@@ -1,0 +1,75 @@
+# 24. Assists and dubious goals
+
+Feature 24 of [SPEC.md](../SPEC.md). Only Craig's answers: `/grill` on the assist rules and the
+dubious goals panel, three rounds (28 Nov 2026), after the rules were settled on match clips the
+same day.
+
+## The rules
+
+- One set of assist rules for the whole site, the same in every league and competition (Craig,
+  28 Nov 2026). `S24.1`
+- The official assist always stands when Sportmonks gives one, and these rules fill only a goal it
+  leaves blank: "we've got official basic assists, thats fine, i mean for the rest" (Craig, 28 Nov
+  2026). `S24.2`
+- The last pass from a team-mate gets the assist. `S24.3`
+- A team-mate's shot saved, blocked or off the woodwork, then scored on the rebound: the shooter
+  gets it. A blocked shot counts even if it brushes defenders: "I'd give Schade that one it hit the
+  def twice briefly" (Craig, 28 Nov 2026). `S24.4`
+- A penalty won: the fouled player gets it. `S24.5`
+- A handball penalty: the player whose shot hit the hand gets it. `S24.6`
+- A deflection off an opponent keeps the passer's assist only if it is small; a real clearance
+  breaks it: "Only if small" (Craig, 28 Nov 2026). `S24.7`
+- The scorer's own shot or header saved or blocked, then his rebound: whoever set up that first
+  chance gets it: "Crosser gets it" (Craig, 28 Nov 2026), and George for Barry, Everton v Coventry,
+  gameweek 10: "it's our game". `S24.8`
+- A long ball flicked on by an opponent to the scorer: no assist (Craig, 28 Nov 2026, on
+  Füllkrug's 90+2', Bremen v Gladbach). `S24.9`
+- A player who wins a penalty and takes it himself gets no assist. `S24.10`
+- A team-mate's cross or shot turned in as an own goal: that player gets it. `S24.11`
+
+## Dubious goals
+
+- A dubious goal is a goal with no official assist that the rules can't settle on their own. `S24.12`
+- These skip the panel, settled by the rules alone: "unless its the pen thing or obvious no
+  assist" (Craig, 28 Nov 2026):
+  - Penalties, when the commentary names the fouled player or the player whose shot hit the hand,
+    or the taker won it himself.
+  - Obvious no-assist goals, when the commentary shows an opponent's mistake (a bad pass, a slip)
+    or the scorer winning the ball himself. `S24.13`
+- Every other goal with no official assist goes on the dubious goals panel: "yes to make sure"
+  (Craig, 28 Nov 2026). `S24.14`
+- The rules' pick counts at once; the admin confirms or changes it. `S24.15`
+- The site admin settles each dubious goal, once for every league: "yes admin" (Craig, 28 Nov
+  2026). `S24.16`
+- A commissioner can still override the points in his own league (`S14.2` to `S14.6`): "comishes
+  can override points annyways if they feel strongly about it eh" (Craig, 28 Nov 2026). `S24.17`
+
+## What managers see
+
+- "Assist under review" on the goal until it is settled, then the assister, or "no assist", with a
+  one-line reason. `S24.18`
+
+## The panel
+
+- It shows the admin, for each dubious goal:
+  - Sportmonks' commentary lines around the goal;
+  - the rules' pick and why it was made;
+  - the scoring side's players to pick from, plus "no assist";
+  - each competition's reading list, by name only, as the Premier League and others don't allow
+    deep links. `S24.19`
+- It gets its picture through `/design`, approved by Craig, before it is built. `S24.20`
+- The admin sees a count of dubious goals next to the panel in the admin menu, like Mail's count,
+  and no email. `S24.21`
+
+## The lock
+
+- A match with a dubious goal locks when the admin settles its last one, or 3 hours after full
+  time, whichever comes first; then the rules' pick stands. Every other match keeps the one-hour
+  lock (`S07.2`). Craig turned down 48 hours: "48 hours is far too long" (28 Nov 2026). `S24.22`
+- Once the match locks, the panel closes for its goals, and any later change goes through the
+  point override, the admin's or the commissioner's (`S14.2` to `S14.6`). `S24.23`
+
+## When
+
+- The rules, the panel and the "under review" mark come in the first release (Craig, 28 Nov
+  2026). `S24.24`
