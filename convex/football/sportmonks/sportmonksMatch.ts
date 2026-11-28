@@ -27,6 +27,10 @@ export interface SportmonksMatch {
   men: SportmonksMan[];
   events: SportmonksEvent[];
   comments: SportmonksComment[];
+  /** Each man's name as the lineups send it, by his Sportmonks id: the commentary names him so. */
+  nameById: Map<number, string>;
+  /** Each side's name as the participants send it, by its Sportmonks id. */
+  teamNameById: Map<number, string>;
 }
 
 /** Sportmonks' lineup types: named to start, or on the bench. */
@@ -125,7 +129,15 @@ export function mapSportmonksMatch(match: RawFixture): SportmonksMatch {
     }),
   );
   const comments = (match.comments ?? []).map(commentOf);
-  return { score: smScoreRead(match), men, events, comments };
+  const nameById = namesBy(match.lineups ?? [], (man) => [man.player_id, man.player_name]);
+  const teamNameById = namesBy(match.participants ?? [], (side) => [side.id, side.name]);
+  return { score: smScoreRead(match), men, events, comments, nameById, teamNameById };
+}
+
+/** The names a read sent, by id. A row sent with no name is left out, so the rules match no one to
+ *  it and its goal stays dubious for the admin (`S24.14`). */
+function namesBy<T>(rows: readonly T[], of: (row: T) => [number, string | null | undefined]): Map<number, string> {
+  return new Map(rows.map(of).filter((pair): pair is [number, string] => typeof pair[1] === "string" && pair[1] !== ""));
 }
 
 function commentOf({ id, comment, minute, extra_minute, is_goal, order }: RawComment): SportmonksComment {

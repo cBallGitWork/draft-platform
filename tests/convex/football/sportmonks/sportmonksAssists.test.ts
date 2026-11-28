@@ -173,11 +173,7 @@ describe("the live read carries Sportmonks' text commentary (S24.2)", () => {
   });
 
   test("the recorded Old Firm's blank goals take the rules' assists: McCowan's saved shot, Kyogo's rebound; Tavernier's penalty won himself", () => {
-    const raw = sportmonksLiveRead().data[0]!;
-    const { events, comments, men } = mapSportmonksMatch(raw);
-    const names = new Map((raw.lineups ?? []).map((man) => [man.player_id, man.player_name ?? ""]));
-    const teams = new Map([[SM.celtic, "Celtic"], [SM.rangers, "Rangers"]]);
-    const ruled = blankGoalAssists({ events, comments, men, nameById: names, teamNameById: teams });
+    const ruled = blankGoalAssists(mapSportmonksMatch(sportmonksLiveRead().data[0]!));
     expect(ruled.find((one) => one.eventId === 502)).toEqual({ eventId: 502, assisterId: SM.mcCowan, rule: ASSIST_RULE.rebound, settled: false });
     expect(ruled.find((one) => one.eventId === 504)).toEqual({ eventId: 504, assisterId: null, rule: ASSIST_RULE.takerWonIt, settled: true });
   });
