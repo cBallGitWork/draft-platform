@@ -1,20 +1,36 @@
 // One Sportmonks match (#1391) as ours: its score and clock, and, from a live read, its lineups
 // (starters, bench, formation places), each man's stats so far (`lineups.details`) and its events
-// timeline (goals, cards, substitutions, VAR, by minute).
+// timeline (goals, cards, substitutions, VAR, by minute), and its text commentary, which the assist
+// rules read (#2811, sportmonksAssists.ts).
 
 import type { Infer } from "convex/values";
 import type { ScoreRead } from "../scoreReads";
 import type { sportmonksEvent, sportmonksLineupMan } from "../../schema";
-import { AWAY, HOME, SM_STATE, SPORTMONKS, type RawEvent, type RawFixture } from "./sportmonksRaw";
+import { AWAY, HOME, SM_STATE, SPORTMONKS, type RawComment, type RawEvent, type RawFixture } from "./sportmonksRaw";
 
 export type SportmonksMan = Infer<typeof sportmonksLineupMan>;
 export type SportmonksEvent = Infer<typeof sportmonksEvent>;
+
+/** One line of Sportmonks' text commentary, in the match's `order`. */
+export interface SportmonksComment {
+  id: number;
+  comment: string;
+  minute: number | null;
+  extraMinute: number | null;
+  isGoal: boolean;
+  order: number | null;
+}
 
 /** One match as a live read gives it. */
 export interface SportmonksMatch {
   score: ScoreRead;
   men: SportmonksMan[];
   events: SportmonksEvent[];
+  comments: SportmonksComment[];
+  /** Each man's name as the lineups send it, by his Sportmonks id: the commentary names him so. */
+  nameById: Map<number, string>;
+  /** Each side's name as the participants send it, by its Sportmonks id. */
+  teamNameById: Map<number, string>;
 }
 
 /** Sportmonks' lineup types: named to start, or on the bench. */
@@ -112,7 +128,20 @@ export function mapSportmonksMatch(match: RawFixture): SportmonksMatch {
       addition: event.addition,
     }),
   );
-  return { score: smScoreRead(match), men, events };
+  const comments = (match.comments ?? []).map(commentOf);
+  const nameById = namesBy(match.lineups ?? [], (man) => [man.player_id, man.player_name]);
+  const teamNameById = namesBy(match.participants ?? [], (side) => [side.id, side.name]);
+  return { score: smScoreRead(match), men, events, comments, nameById, teamNameById };
+}
+
+/** The names a read sent, by id. A row sent with no name is left out, so the rules match no one to
+ *  it and its goal stays dubious for the admin (`S24.14`). */
+function namesBy<T>(rows: readonly T[], of: (row: T) => [number, string | null | undefined]): Map<number, string> {
+  return new Map(rows.map(of).filter((pair): pair is [number, string] => typeof pair[1] === "string" && pair[1] !== ""));
+}
+
+function commentOf({ id, comment, minute, extra_minute, is_goal, order }: RawComment): SportmonksComment {
+  return { id, comment, minute, extraMinute: extra_minute, isGoal: is_goal === true, order };
 }
 
 /** Events by minute, then extra minute: the order they happened in. Sorting is stable, so events in
