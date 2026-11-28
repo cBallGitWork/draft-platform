@@ -54,6 +54,8 @@ export interface RawDetail { type_id: number; data?: { value?: unknown } }
 export interface RawLineup {
   player_id: number;
   team_id: number;
+  /** His name as the commentary names him (#2811). */
+  player_name?: string | null;
   /** 11 named to start, 12 on the bench. */
   type_id: number;
   formation_field: string | null;
@@ -77,6 +79,16 @@ export interface RawEvent {
   extra_minute: number | null;
   sort_order?: number | null;
 }
+/** One line of Sportmonks' text commentary (`comments`), Opta's words: "Attempt saved. Bukayo Saka
+ *  (Arsenal) right footed shot …". `order` runs with the match; its id doesn't (#2811). */
+export interface RawComment {
+  id: number;
+  comment: string;
+  minute: number | null;
+  extra_minute: number | null;
+  is_goal?: boolean | null;
+  order: number | null;
+}
 export interface RawFixture {
   id: number;
   round_id: number | null;
@@ -90,6 +102,7 @@ export interface RawFixture {
   periods?: RawPeriod[];
   lineups?: RawLineup[];
   events?: RawEvent[];
+  comments?: RawComment[];
   formations?: RawFormation[];
 }
 export interface RawRound { id: number; name: string; fixtures?: RawFixture[] }

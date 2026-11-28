@@ -1,20 +1,32 @@
 // One Sportmonks match (#1391) as ours: its score and clock, and, from a live read, its lineups
 // (starters, bench, formation places), each man's stats so far (`lineups.details`) and its events
-// timeline (goals, cards, substitutions, VAR, by minute).
+// timeline (goals, cards, substitutions, VAR, by minute), and its text commentary, which the assist
+// rules read (#2811, sportmonksAssists.ts).
 
 import type { Infer } from "convex/values";
 import type { ScoreRead } from "../scoreReads";
 import type { sportmonksEvent, sportmonksLineupMan } from "../../schema";
-import { AWAY, HOME, SM_STATE, SPORTMONKS, type RawEvent, type RawFixture } from "./sportmonksRaw";
+import { AWAY, HOME, SM_STATE, SPORTMONKS, type RawComment, type RawEvent, type RawFixture } from "./sportmonksRaw";
 
 export type SportmonksMan = Infer<typeof sportmonksLineupMan>;
 export type SportmonksEvent = Infer<typeof sportmonksEvent>;
+
+/** One line of Sportmonks' text commentary, in the match's `order`. */
+export interface SportmonksComment {
+  id: number;
+  comment: string;
+  minute: number | null;
+  extraMinute: number | null;
+  isGoal: boolean;
+  order: number | null;
+}
 
 /** One match as a live read gives it. */
 export interface SportmonksMatch {
   score: ScoreRead;
   men: SportmonksMan[];
   events: SportmonksEvent[];
+  comments: SportmonksComment[];
 }
 
 /** Sportmonks' lineup types: named to start, or on the bench. */
@@ -112,7 +124,12 @@ export function mapSportmonksMatch(match: RawFixture): SportmonksMatch {
       addition: event.addition,
     }),
   );
-  return { score: smScoreRead(match), men, events };
+  const comments = (match.comments ?? []).map(commentOf);
+  return { score: smScoreRead(match), men, events, comments };
+}
+
+function commentOf({ id, comment, minute, extra_minute, is_goal, order }: RawComment): SportmonksComment {
+  return { id, comment, minute, extraMinute: extra_minute, isGoal: is_goal === true, order };
 }
 
 /** Events by minute, then extra minute: the order they happened in. Sorting is stable, so events in
