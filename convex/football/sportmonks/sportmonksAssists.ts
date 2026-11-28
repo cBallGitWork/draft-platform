@@ -251,7 +251,10 @@ function reader(match: AssistMatchRead) {
     obviousNone(goal: Line, side: number, scorer: number | null): boolean {
       return lines.some((line) => {
         if (line.order > goal.order || !within(line, goal, SHOT_LOOKBACK_MINUTES)) return false;
-        const named = [...line.text.matchAll(/([^.,]+?) \(([^)]+)\)/g)].map((found) => ({ side: sideNamed(found[2]!), man: manNamed(found[1]!.trim(), sideNamed(found[2]!)) }));
+        const named = [...line.text.matchAll(/([^.,]+?) \(([^)]+)\)/g)].map((found) => {
+          const its = sideNamed(found[2]!);
+          return { side: its, man: manNamed(found[1]!.trim(), its) };
+        });
         const opponentErred = MISTAKE.test(line.text) && named.some((one) => one.side !== undefined && one.side !== side);
         const scorerWon = WINS_BALL.test(line.text) && named.some((one) => one.man !== null && one.man === scorer);
         return opponentErred || scorerWon;

@@ -5,8 +5,7 @@
 import { describe, expect, test } from "vitest";
 import { ASSIST_RULE, blankGoalAssists, type AssistMatchRead } from "../../../../convex/football/sportmonks/sportmonksAssists";
 import { SM_EVENT_TYPE } from "../../../../convex/football/sportmonks/sportmonksCommentary";
-import type { SportmonksComment, SportmonksEvent, SportmonksMan } from "../../../../convex/football/sportmonks/sportmonksMatch";
-import { mapSportmonksMatch } from "../../../../convex/football/sportmonks/sportmonksMatch";
+import { mapSportmonksMatch, type SportmonksComment, type SportmonksEvent, type SportmonksMan } from "../../../../convex/football/sportmonks/sportmonksMatch";
 import { SPORTMONKS_STAT_IDS } from "../../../../convex/football/sportmonks/sportmonksStats";
 import { SM, sportmonksLiveRead } from "../../../support/recorded/sportmonks.payloads";
 import { liveFixturesUrl } from "../../../../convex/football/sportmonks/sportmonks";
@@ -129,7 +128,7 @@ describe("spec/24's assist rules, one example each", () => {
     expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.firstChance, settled: false });
   });
 
-  test("S24.9: a long ball an opponent flicks on to the scorer gives no assist (Füllkrug's 90+2', Bremen v Gladbach); dubious (S24.14)", () => {
+  test("S24.9: a long ball an opponent flicks on to the scorer gives no assist (Füllkrug's 90+2', Bremen v Gladbach); a dubious goal (S24.12, S24.14)", () => {
     const read = match([[10, "Niclas Füllkrug", HOME], [20, "Nico Elvedi", AWAY]], ["Werder Bremen", "Borussia Mönchengladbach"], { minute: 92, playerId: 10 }, [
       [92, "Goal! Werder Bremen 2, Borussia Mönchengladbach 1. Niclas Füllkrug (Werder Bremen) right footed shot from the centre of the box.", true],
     ]);
