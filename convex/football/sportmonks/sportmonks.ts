@@ -35,9 +35,9 @@ export const SEEDED_COMPETITIONS: readonly SportmonksCompetition[] = [
 const PER_PAGE = 50;
 /** The most matches one `fixtures/multi` read asks for. */
 export const MULTI_FIXTURES_MAX = 50;
-/** What a live read asks for with each match: its score, clock, lineups, each man's stats and the
- *  events timeline, all in one call. */
-const LIVE_INCLUDES = "participants;scores;periods;lineups.details;events";
+/** What a live read asks for with each match: its score, clock, lineups, each man's stats, the
+ *  events timeline and the text commentary the assist rules read (#2811), all in one call. */
+const LIVE_INCLUDES = "participants;scores;periods;lineups.details;events;comments";
 /** What a squad read asks for: each man himself, the club's men out injured or suspended, each
  *  named by its type (#1420), and the club's ground and coaches for its page's header (#1938). */
 const SQUAD_INCLUDES = "players.player;sidelined.type;venue;coaches.coach";

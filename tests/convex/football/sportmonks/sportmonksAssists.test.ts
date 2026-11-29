@@ -1,0 +1,180 @@
+// The assist rules for a goal Sportmonks sends with no assister (#2811, spec/24), one example a rule,
+// each from the back-test of 28 Nov 2026 where one fits: the goal and the commentary lines around it
+// as Sportmonks' `comments` words them (Opta's lines), and what the rules give.
+
+import { describe, expect, test } from "vitest";
+import { ASSIST_RULE, blankGoalAssists, type AssistMatchRead } from "../../../../convex/football/sportmonks/sportmonksAssists";
+import { SM_EVENT_TYPE } from "../../../../convex/football/sportmonks/sportmonksCommentary";
+import { mapSportmonksMatch, type SportmonksComment, type SportmonksEvent, type SportmonksMan } from "../../../../convex/football/sportmonks/sportmonksMatch";
+import { SPORTMONKS_STAT_IDS } from "../../../../convex/football/sportmonks/sportmonksStats";
+import { SM, sportmonksLiveRead } from "../../../support/recorded/sportmonks.payloads";
+import { liveFixturesUrl } from "../../../../convex/football/sportmonks/sportmonks";
+
+const HOME = 1;
+const AWAY = 2;
+const GOAL_ID = 900;
+
+/** The men of an example: a name, his side, and his assists stat where he has one. */
+type Man = [id: number, name: string, side: number, assists?: number];
+
+function match(men: Man[], teams: [string, string], goal: Partial<SportmonksEvent>, lines: [minute: number, text: string, goal?: boolean][]): AssistMatchRead {
+  const comments = lines.map(([minute, comment, isGoal], order): SportmonksComment => ({ id: 1000 - order, comment, minute, extraMinute: null, isGoal: isGoal === true, order }));
+  return {
+    events: [{ id: GOAL_ID, typeId: SM_EVENT_TYPE.goal, minute: 0, extraMinute: null, teamId: HOME, playerId: null, relatedPlayerId: null, result: "1-0", info: null, addition: null, ...goal }],
+    comments,
+    men: men.map(([playerId, , teamId, assists]): SportmonksMan => ({
+      playerId,
+      teamId,
+      started: true,
+      formationField: null,
+      formationPosition: null,
+      stats: assists === undefined ? [] : [{ typeId: SPORTMONKS_STAT_IDS.assists, value: assists }],
+    })),
+    nameById: new Map(men.map(([id, name]) => [id, name])),
+    teamNameById: new Map([[HOME, teams[0]], [AWAY, teams[1]]]),
+  };
+}
+
+const only = (read: AssistMatchRead) => {
+  const [one, ...rest] = blankGoalAssists(read);
+  expect(rest).toEqual([]);
+  return one;
+};
+
+describe("spec/24's assist rules, one example each", () => {
+  test("S24.2: a goal with an official assist keeps it, and the rules leave it alone", () => {
+    const read = match([[10, "Kyogo Furuhashi", HOME], [11, "Luke McCowan", HOME]], ["Celtic", "Rangers"], { minute: 12, playerId: 10, relatedPlayerId: 11 }, [
+      [12, "Goal! Celtic 1, Rangers 0. Kyogo Furuhashi (Celtic) right footed shot from the centre of the box.", true],
+    ]);
+    expect(blankGoalAssists(read)).toEqual([]);
+  });
+
+  test("S24.2: a man whose stats carry an assist no goal names is the blank goal's assister (Gvardiol, gameweek 4)", () => {
+    const read = match([[10, "Erling Haaland", HOME], [11, "Josko Gvardiol", HOME, 1]], ["Manchester City", "Wolves"], { minute: 30, playerId: 10 }, [
+      [30, "Goal! Manchester City 1, Wolves 0. Erling Haaland (Manchester City) header from very close range.", true],
+    ]);
+    expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.statsAssist, settled: true });
+  });
+
+  test("S24.3, S24.7: the goal line's last pass gets it, a small deflection off an opponent kept; dubious (S24.14)", () => {
+    const read = match([[10, "Bukayo Saka", HOME], [11, "Martin Ødegaard", HOME], [20, "Reece James", AWAY]], ["Arsenal", "Chelsea"], { minute: 40, playerId: 10 }, [
+      [40, "Goal! Arsenal 1, Chelsea 0. Bukayo Saka (Arsenal) left footed shot, deflected. Assisted by Martin Odegaard with a through ball.", true],
+    ]);
+    expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.lastPass, settled: false });
+  });
+
+  test("S24.4: a team-mate's saved shot scored on the rebound gives the shooter it (Jackson after Alysson, gameweek 10)", () => {
+    const read = match([[10, "Nicolas Jackson", HOME], [11, "Alysson", HOME]], ["Chelsea", "Fulham"], { minute: 61, playerId: 10 }, [
+      [60, "Attempt saved. Alysson (Chelsea) right footed shot from outside the box is saved in the centre of the goal."],
+      [61, "Goal! Chelsea 1, Fulham 0. Nicolas Jackson (Chelsea) right footed shot from very close range to the bottom left corner.", true],
+    ]);
+    expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.rebound, settled: false });
+  });
+
+  test("S24.4: a shot a later corner followed is skipped", () => {
+    const read = match([[10, "Nicolas Jackson", HOME], [11, "Alysson", HOME]], ["Chelsea", "Fulham"], { minute: 61, playerId: 10 }, [
+      [60, "Attempt blocked. Alysson (Chelsea) right footed shot from outside the box is blocked."],
+      [60, "Corner, Chelsea. Conceded by Calvin Bassey."],
+      [61, "Goal! Chelsea 1, Fulham 0. Nicolas Jackson (Chelsea) header from very close range.", true],
+    ]);
+    expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: null, rule: ASSIST_RULE.none, settled: false });
+  });
+
+  test("S24.4: a team-mate's miss posted straight after the goal line counts as the rebound shot (Barnes for Ramsey 88', gameweek 3)", () => {
+    const read = match([[10, "Jacob Ramsey", HOME], [11, "Harvey Barnes", HOME]], ["Newcastle United", "Leeds United"], { minute: 88, playerId: 10 }, [
+      [88, "Goal! Newcastle United 2, Leeds United 1. Jacob Ramsey (Newcastle United) left footed shot from the centre of the box.", true],
+      [88, "Attempt missed. Harvey Barnes (Newcastle) right footed shot from the left side of the box."],
+    ]);
+    expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.rebound, settled: false });
+  });
+
+  test("S24.5, S24.13: a penalty the fouled man won gives him it, settled", () => {
+    const read = match([[10, "Cole Palmer", HOME], [11, "Pedro Neto", HOME]], ["Chelsea", "Brentford"], { typeId: SM_EVENT_TYPE.penaltyGoal, minute: 70, playerId: 10 }, [
+      [68, "Penalty Chelsea. Pedro Neto draws a foul in the penalty area."],
+      [70, "Goal! Chelsea 1, Brentford 0. Cole Palmer (Chelsea) converts the penalty with a left footed shot.", true],
+    ]);
+    expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.penaltyWon, settled: true });
+  });
+
+  test("S24.6, S24.13: a handball penalty gives the man whose shot hit the hand it (O'Nien's handball, gameweek 9)", () => {
+    const read = match([[10, "Bruno Fernandes", HOME], [11, "Amad Diallo", HOME], [20, "Luke O'Nien", AWAY]], ["Manchester United", "Sunderland"], { typeId: SM_EVENT_TYPE.penaltyGoal, minute: 33, playerId: 10 }, [
+      [31, "Attempt blocked. Amad Diallo (Manchester United) left footed shot from the right side of the box is blocked."],
+      [31, "Penalty conceded by Luke O'Nien (Sunderland) with a hand ball in the penalty area."],
+      [33, "Goal! Manchester United 1, Sunderland 0. Bruno Fernandes (Manchester United) converts the penalty with a right footed shot.", true],
+    ]);
+    expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.handball, settled: true });
+  });
+
+  test("S24.10: a man who wins a penalty and takes it himself gets no assist, settled", () => {
+    const read = match([[10, "Mohamed Salah", HOME]], ["Liverpool", "Everton"], { typeId: SM_EVENT_TYPE.penaltyGoal, minute: 50, playerId: 10 }, [
+      [49, "Penalty Liverpool. Mohamed Salah draws a foul in the penalty area."],
+      [50, "Goal! Liverpool 1, Everton 0. Mohamed Salah (Liverpool) converts the penalty with a left footed shot.", true],
+    ]);
+    expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: null, rule: ASSIST_RULE.takerWonIt, settled: true });
+  });
+
+  test("S24.14: a penalty the commentary doesn't name the winner of is dubious", () => {
+    const read = match([[10, "Mohamed Salah", HOME]], ["Liverpool", "Everton"], { typeId: SM_EVENT_TYPE.penaltyGoal, minute: 50, playerId: 10 }, [
+      [50, "Goal! Liverpool 1, Everton 0. Mohamed Salah (Liverpool) converts the penalty with a left footed shot.", true],
+    ]);
+    expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: null, rule: ASSIST_RULE.none, settled: false });
+  });
+
+  test("S24.8: the scorer's own first chance saved gives whoever set it up it (George for Barry, Everton v Coventry, gameweek 10)", () => {
+    const read = match([[10, "Thierno Barry", HOME], [11, "Tyler George", HOME]], ["Everton", "Coventry City"], { minute: 22, playerId: 10 }, [
+      [22, "Attempt saved. Thierno Barry (Everton) header from the centre of the box is saved. Assisted by Tyler George with a cross."],
+      [22, "Goal! Everton 1, Coventry City 0. Thierno Barry (Everton) right footed shot from very close range.", true],
+    ]);
+    expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.firstChance, settled: false });
+  });
+
+  test("S24.9: a long ball an opponent flicks on to the scorer gives no assist (Füllkrug's 90+2', Bremen v Gladbach); a dubious goal (S24.12, S24.14)", () => {
+    const read = match([[10, "Niclas Füllkrug", HOME], [20, "Nico Elvedi", AWAY]], ["Werder Bremen", "Borussia Mönchengladbach"], { minute: 92, playerId: 10 }, [
+      [92, "Goal! Werder Bremen 2, Borussia Mönchengladbach 1. Niclas Füllkrug (Werder Bremen) right footed shot from the centre of the box.", true],
+    ]);
+    expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: null, rule: ASSIST_RULE.none, settled: false });
+  });
+
+  test("S24.11: a team-mate's shot turned in as an own goal gives the shooter it; dubious (S24.14)", () => {
+    const read = match([[10, "Antoine Semenyo", HOME], [20, "Dan Burn", AWAY]], ["AFC Bournemouth", "Newcastle United"], { typeId: SM_EVENT_TYPE.ownGoal, minute: 15, playerId: 20, teamId: AWAY }, [
+      [15, "Attempt saved. Antoine Semenyo (Bournemouth) right footed shot from the right side of the box is saved."],
+      [15, "Own Goal by Dan Burn (Newcastle United), AFC Bournemouth 1, Newcastle United 0.", true],
+    ]);
+    expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 10, rule: ASSIST_RULE.ownGoal, settled: false });
+  });
+
+  test("S24.13: an opponent's mistake before the goal is an obvious no-assist, settled", () => {
+    const read = match([[10, "Ollie Watkins", HOME], [20, "Jordan Pickford", AWAY]], ["Aston Villa", "Everton"], { minute: 77, playerId: 10 }, [
+      [77, "Jordan Pickford (Everton) makes an error leading to a goal."],
+      [77, "Goal! Aston Villa 1, Everton 0. Ollie Watkins (Aston Villa) right footed shot into an empty net.", true],
+    ]);
+    expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: null, rule: ASSIST_RULE.obviousNone, settled: true });
+  });
+
+  test("S24.1: the same goal gets the same assist read twice: the rules hold no league's settings", () => {
+    const read = () =>
+      match([[10, "Nicolas Jackson", HOME], [11, "Alysson", HOME]], ["Chelsea", "Fulham"], { minute: 61, playerId: 10 }, [
+        [61, "Attempt saved. Alysson (Chelsea) right footed shot is saved."],
+        [61, "Goal! Chelsea 1, Fulham 0. Nicolas Jackson (Chelsea) right footed shot.", true],
+      ]);
+    expect(blankGoalAssists(read())).toEqual(blankGoalAssists(read()));
+  });
+});
+
+describe("the live read carries Sportmonks' text commentary (S24.2)", () => {
+  test("its URL asks for comments", () => {
+    expect(liveFixturesUrl([SM.oldFirm])).toContain("comments");
+  });
+
+  test("the recorded Old Firm's comments come through in order, its goal lines marked", () => {
+    const { comments } = mapSportmonksMatch(sportmonksLiveRead().data[0]!);
+    expect(comments.length).toBeGreaterThan(0);
+    expect(comments.filter((comment) => comment.isGoal).map((comment) => comment.minute)).toEqual([12, 45, 55]);
+  });
+
+  test("the recorded Old Firm's blank goals take the rules' assists: McCowan's saved shot, Kyogo's rebound; Tavernier's penalty won himself", () => {
+    const ruled = blankGoalAssists(mapSportmonksMatch(sportmonksLiveRead().data[0]!));
+    expect(ruled.find((one) => one.eventId === 502)).toEqual({ eventId: 502, assisterId: SM.mcCowan, rule: ASSIST_RULE.rebound, settled: false });
+    expect(ruled.find((one) => one.eventId === 504)).toEqual({ eventId: 504, assisterId: null, rule: ASSIST_RULE.takerWonIt, settled: true });
+  });
+});
