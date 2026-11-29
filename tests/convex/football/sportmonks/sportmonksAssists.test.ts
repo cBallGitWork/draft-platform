@@ -151,6 +151,31 @@ describe("spec/24's assist rules, one example each", () => {
     expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: null, rule: ASSIST_RULE.obviousNone, settled: true });
   });
 
+  test("S24.25, S24.13: a free kick scored directly gives the fouled man it, settled (Nisbet's 12' for Aberdeen at Kilmarnock, 21 Nov 2026)", () => {
+    const read = match([[20, "Kevin Nisbet", AWAY], [21, "Leighton Clarkson", AWAY], [10, "Robbie Deas", HOME]], ["Kilmarnock", "Aberdeen"], { minute: 12, playerId: 20, teamId: AWAY }, [
+      [11, "Foul by Robbie Deas (Kilmarnock)."],
+      [11, "Leighton Clarkson (Aberdeen) wins a free kick in the attacking half."],
+      [12, "Goal! Kilmarnock 0, Aberdeen 1. Kevin Nisbet (Aberdeen) right footed shot from outside the box to the top left corner from a direct free kick.", true],
+    ]);
+    expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 21, rule: ASSIST_RULE.freeKickWon, settled: true });
+  });
+
+  test("S24.3, S24.25: a free kick played short before the goal still follows the last pass", () => {
+    const read = match([[20, "Kevin Nisbet", AWAY], [21, "Leighton Clarkson", AWAY], [22, "Jamie McGrath", AWAY]], ["Kilmarnock", "Aberdeen"], { minute: 12, playerId: 20, teamId: AWAY }, [
+      [11, "Leighton Clarkson (Aberdeen) wins a free kick in the attacking half."],
+      [12, "Goal! Kilmarnock 0, Aberdeen 1. Kevin Nisbet (Aberdeen) right footed shot from outside the box. Assisted by Jamie McGrath following a set piece situation.", true],
+    ]);
+    expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 22, rule: ASSIST_RULE.lastPass, settled: false });
+  });
+
+  test("S24.25, S24.14: a direct free kick whose foul the commentary doesn't name is dubious", () => {
+    const read = match([[20, "Kevin Nisbet", AWAY], [10, "Robbie Deas", HOME]], ["Kilmarnock", "Aberdeen"], { minute: 12, playerId: 20, teamId: AWAY }, [
+      [11, "Foul by Robbie Deas (Kilmarnock)."],
+      [12, "Goal! Kilmarnock 0, Aberdeen 1. Kevin Nisbet (Aberdeen) right footed shot from outside the box to the top left corner from a direct free kick.", true],
+    ]);
+    expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: null, rule: ASSIST_RULE.none, settled: false });
+  });
+
   test("S24.1: the same goal gets the same assist read twice: the rules hold no league's settings", () => {
     const read = () =>
       match([[10, "Nicolas Jackson", HOME], [11, "Alysson", HOME]], ["Chelsea", "Fulham"], { minute: 61, playerId: 10 }, [

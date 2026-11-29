@@ -25,6 +25,8 @@ export const ASSIST_RULE = {
   penaltyWon: "penaltyWon",
   /** The man whose shot hit the hand for a penalty (`S24.6`). */
   handball: "handball",
+  /** The fouled man of a free kick scored directly (`S24.25`). */
+  freeKickWon: "freeKickWon",
   /** The taker won the penalty himself: no assist (`S24.10`). */
   takerWonIt: "takerWonIt",
   /** A team-mate's cross or shot turned in by an opponent (`S24.11`). */
@@ -61,6 +63,8 @@ export interface AssistMatchRead {
 const SHOT_LOOKBACK_MINUTES = 1;
 /** How far before the goal line a penalty's award can be, a VAR check included. */
 const PENALTY_LOOKBACK_MINUTES = 5;
+/** How far before the goal line a direct free kick's foul can be, the wall's wait included. */
+const FREE_KICK_LOOKBACK_MINUTES = 3;
 
 const GOAL_LINE = /^Goal!.*?\d+, .*?\d+\. (.+?) \(([^)]+)\)/;
 const OWN_GOAL_LINE = /^Own Goal by (.+?) \(([^)]+)\)/;
@@ -68,6 +72,8 @@ const SHOT_LINE = [/^Attempt (?:saved|blocked)\. (.+?) \(([^)]+)\)/, /^(.+?) \((
 const MISS_LINE = /^Attempt missed\. (.+?) \(([^)]+)\)/;
 const CORNER_LINE = /^Corner, /;
 const PENALTY_WON_LINE = /^Penalty ([^.]+)\. (.+?) draws a foul in the penalty area/;
+const DIRECT_FREE_KICK = /\bfrom a direct free kick\b/;
+const FREE_KICK_WON_LINE = /^(.+?) \(([^)]+)\) wins a free kick\b/;
 const HANDBALL_LINE = /^Penalty conceded by (.+?) \(([^)]+)\) with a hand ball/;
 const ASSISTED_BY = /Assisted by (.+?)(?= with | following |\.\s*$|\. |$)/;
 const MISTAKE = /\b(?:error|mistake|slips|loses possession|poor pass|bad pass)\b/i;
@@ -94,13 +100,15 @@ function ruled(goal: SportmonksEvent, assisterId: number | null, rule: AssistRul
   return { eventId: goal.id, assisterId, rule, settled };
 }
 
-/** A goal from open play: the goal line's last pass, a rebound, a team-mate's miss posted straight
- *  after the goal (Barnes for Ramsey, gameweek 3), then an obvious no-assist; else dubious, none. */
+/** A goal from open play: the goal line's last pass, a direct free kick's fouled man, a rebound, a
+ *  team-mate's miss posted straight after the goal (Barnes for Ramsey, gameweek 3), then an obvious
+ *  no-assist; else dubious, none. */
 function openPlay(goal: SportmonksEvent, side: number | null, line: Line | undefined, read: Reader): RuledAssist {
   const none = ruled(goal, null, ASSIST_RULE.none, false);
   if (line === undefined || side === null) return none;
   const passer = read.assistedBy(line, side, goal.playerId);
   if (passer !== null) return ruled(goal, passer, ASSIST_RULE.lastPass, false);
+  if (DIRECT_FREE_KICK.test(line.text)) return directFreeKick(goal, side, line, read);
   const shot = read.nearestShot(line, side);
   if (shot !== undefined && shot.man !== goal.playerId) return ruled(goal, shot.man, ASSIST_RULE.rebound, false);
   if (shot !== undefined) return ruled(goal, read.assistedBy(shot.line, side, goal.playerId), ASSIST_RULE.firstChance, false);
@@ -117,6 +125,14 @@ function penalty(goal: SportmonksEvent, side: number | null, line: Line | undefi
   if (award === undefined || award.man === null) return ruled(goal, null, ASSIST_RULE.none, false);
   if (award.man === goal.playerId) return ruled(goal, null, ASSIST_RULE.takerWonIt, true);
   return ruled(goal, award.man, award.rule, true);
+}
+
+/** A free kick scored directly: the man the commentary says won it, settled (`S24.25`); one it
+ *  doesn't name the winner of, or the scorer won himself, is dubious (`S24.14`). */
+function directFreeKick(goal: SportmonksEvent, side: number, line: Line, read: Reader): RuledAssist {
+  const fouled = read.freeKickWon(line, side);
+  if (fouled === null || fouled === goal.playerId) return ruled(goal, null, ASSIST_RULE.none, false);
+  return ruled(goal, fouled, ASSIST_RULE.freeKickWon, true);
 }
 
 /** An own goal: the scoring side's nearest shot, its shooter; dubious either way (`S24.14`). */
@@ -246,6 +262,12 @@ function reader(match: AssistMatchRead) {
         }
       }
       return undefined;
+    },
+    /** The side's man who last won a free kick before the goal line. */
+    freeKickWon(goal: Line, side: number): number | null {
+      const before = lines.filter((line) => line.order < goal.order && within(line, goal, FREE_KICK_LOOKBACK_MINUTES)).reverse();
+      const won = before.map((line) => manOf(FREE_KICK_WON_LINE.exec(line.text))).find((found) => found !== null && found.side === side);
+      return won?.man ?? null;
     },
     /** Whether the lines before the goal show an opponent's mistake, or the scorer winning the ball. */
     obviousNone(goal: Line, side: number, scorer: number | null): boolean {
