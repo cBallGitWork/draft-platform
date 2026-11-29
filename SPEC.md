@@ -64,6 +64,7 @@ One file per feature in [spec/](spec/); this page is the index. A feature's stat
 | 21 | [Player news](spec/21-player-news.md) | after the mini beta | an article about one player gives one note on his card, dated and linked to it, naming nothing of our game |
 | 22 | [Classic mode](spec/22-classic-mode.md) | Craig's go 18 Nov 2026; the server built: the classic switch and each player's line (#2629), a lineup standing on its line limits, auto-subs keeping them (#2638), and classic's own scoring set, scored by line (#2640); no screen shows it yet (#2626) | a classic league refuses an eleven outside a line's limits, and a player scores by his line's row |
 | 23 | [The Guide](spec/23-guide.md) | the server built: its sections and entries held, the admin changing them (#2778), and an entry per formation and classic side, its edit the formation window's description (#2780); no Guide page or top bar link yet (#2747) | a hover help's text and its Guide entry are the same held text, and the hover opens that entry |
+| 24 | [Assists and dubious goals](spec/24-assists.md) | not built | a goal with no official assist takes the rules' pick at once; a dubious one shows "assist under review" until the admin settles it or 3 hours after full time |
 
 ## Second release
 
@@ -259,6 +260,7 @@ follows it; tables and fields already saved keep their names.
 | Premier League | the real competition; its menu section is Football (10 Nov 2026) | league (alone) |
 | match | a real Premier League match | |
 | fixture | a real Premier League match, never a league's head-to-head | |
+| dubious goal | a goal with no official assist that the assist rules can't settle on their own; the admin settles it on the dubious goals panel (spec/24) | VAR, assist review |
 | matchup | a head-to-head between two teams in one gameweek; also "a game in a gameweek" (Craig, 8 Nov 2026) | match, fixture |
 | commentary | the short lines that report a match or a matchup as it is played | feed (that is the data source) |
 | vidiprinter | the matchup's running list of commentary, newest first | |

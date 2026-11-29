@@ -26,6 +26,8 @@ same day.
   Füllkrug's 90+2', Bremen v Gladbach). `S24.9`
 - A player who wins a penalty and takes it himself gets no assist. `S24.10`
 - A team-mate's cross or shot turned in as an own goal: that player gets it. `S24.11`
+- A free kick scored directly: the player fouled for it gets it: "Fouled player gets it" (Craig,
+  29 Nov 2026, on Nisbet's 12' for Aberdeen at Kilmarnock). `S24.25`
 
 ## Dubious goals
 
