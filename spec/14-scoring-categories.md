@@ -118,6 +118,10 @@ Feature 14 of [SPEC.md](../SPEC.md). Only Craig's answers, from `/grill scoring 
   banner goes, and every manager gets a Mail letter saying so; announcing it again gives a fresh 7
   days. An announced patch is never edited in place (Craig, 6 Nov 2026, on #368: "Build take
   recs"). `S14.29`
+- A fix is told to every manager by a Mail letter and a line in the patch notes, with no banner, as
+  it takes effect at once: "Mail + patch notes" (Craig, 30 Nov 2026). `S14.33`
+- A category is removed only by a patch, with its week's notice, never by a fix: "Patch only"
+  (Craig, 30 Nov 2026). `S14.34`
 - A commissioner can override one player's points for one match, with a reason. It re-scores that
   head-to-head and sends Mail to the whole league saying what changed and why.
 - Any player's or team's score can be overridden, in any match or gameweek, open ones included,
@@ -212,6 +216,8 @@ change is good".
   points limits, the minutes and stacking sit behind checkboxes. Its look is two panes, picked
   from three mock-ups (Craig, 22 Oct 2026): the categories down the left, the chosen one on the
   right (#30).
+- It is the admin dashboard's Scoring tab, with Live and Draft patch tabs; managers read the set on
+  the Table page's Scoring tab (`S12.19`): "Admin tab" (Craig, 30 Nov 2026). `S14.35`
 - Two people editing the rules at once: the second save warns rather than silently replacing the
   first (Craig, 22 Oct 2026). It is refused, naming who saved and when; their edits stay on
   screen, with the latest rules offered in their place.
