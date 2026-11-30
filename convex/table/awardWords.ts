@@ -1,5 +1,5 @@
 import type { Words } from "../mail/letterShape";
-import { LOCALE } from "../shared/moments";
+import { andListWords, LOCALE } from "../shared/moments";
 
 // What Mail says of an award (spec/09, Awards; #2677), in one place for Craig to change.
 
@@ -25,12 +25,10 @@ export function managerOfTheMonthLetter(teamName: string, month: string, points:
   };
 }
 
-const NAMES_LIST = new Intl.ListFormat(LOCALE, { type: "conjunction" });
-
 /** Mail's letter telling the whole league its Player of the Season ("Most points", S09.5): each
  *  player who shares it named, with the points and games they won it on. */
 export function playerOfTheSeasonLetter(names: readonly string[], points: number, games: number): Words {
-  const named = NAMES_LIST.format(names);
+  const named = andListWords(names);
   return {
     subject: names.length === 1 ? `${named} is Player of the Season` : `${named} share Player of the Season`,
     body: `${named} scored the most points over the league's gameweeks: ${points}, in ${games} games.`,

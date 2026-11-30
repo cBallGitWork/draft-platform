@@ -52,12 +52,13 @@ export function PageSection({
   );
 }
 
-/** The plate's text on a team's colour: whichever of the two inks reads on it. */
-const PAINT_INKS: Record<Ink, string> = { dark: "text-ground", light: "text-fact" };
+/** Text on a colour (a team's header, a club's scoreboard side): styles.css's two inks, as the
+ *  shirts' numbers take them, whichever reads on it. */
+export const TEXT_INKS: Record<Ink, string> = { dark: "text-ground", light: "text-fact" };
 
 /** A page's title plate (plate.md, Shape), or a team's header in its first colour. */
 function PageTitle({ children, aside, paint }: { children: ReactNode; aside?: ReactNode; paint?: TeamPaint }) {
-  const plate = paint === undefined ? PAGE_PLATE : `${PAINT_INKS[paint.ink]} ${PAGE_PLATE_SHAPE}`;
+  const plate = paint === undefined ? PAGE_PLATE : `${TEXT_INKS[paint.ink]} ${PAGE_PLATE_SHAPE}`;
   const style = paint === undefined ? undefined : { backgroundColor: paint.header };
   if (aside === undefined) {
     return (
