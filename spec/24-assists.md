@@ -29,6 +29,15 @@ same day.
 - A free kick scored directly: the player fouled for it gets it: "Fouled player gets it" (Craig,
   29 Nov 2026, on Nisbet's 12' for Aberdeen at Kilmarnock). `S24.25`
 
+## Premier League goals and FPL
+
+- For a Premier League goal Sportmonks leaves blank, FPL's assist counts: "we can use fpl for all
+  assists" (Craig, 30 Nov 2026). The site still runs its own rules on the goal. `S24.27`
+- Where the rules pick a different player from FPL's, or settle it as no assist, the rules' pick
+  counts and the goal goes on the dubious goals panel, as George for Barry would (`S24.8`): "that
+  george example is a good one" (Craig, 30 Nov 2026). Where the rules have no pick, FPL's stands
+  and the goal skips the panel. `S24.28`
+
 ## Dubious goals
 
 - A dubious goal is a goal with no official assist that the rules can't settle on their own. `S24.12`
