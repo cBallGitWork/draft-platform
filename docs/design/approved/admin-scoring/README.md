@@ -1,7 +1,8 @@
 # Admin dashboard: Scoring
 
-Route: `/admin`, its Scoring tab, between Dubious goals and Feeds (`S14.35`). Only the site admin
-sees it. Managers read the set on the Table page's Scoring tab (`approved/table/1440-scoring.png`),
+Route: `/admin`, its Scoring tab, between Dubious goals and Feeds (S14.35).
+
+Only the site admin sees it. Managers read the set on the Table page's Scoring tab (`approved/table/1440-scoring.png`),
 which stays read-only. Today's editor at `/leagues/$leagueId/scoring` (`src/scoring/ScoringPage.tsx`)
 moves here (#2270, part of #1034).
 
