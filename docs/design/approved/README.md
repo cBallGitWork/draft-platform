@@ -84,6 +84,8 @@ Named after its route: `team` for `/team`, `team-squad` for `/team/squad`.
 - [`commissioner-squads`](commissioner-squads/README.md): Commissioner › Squads, a team's squad and
   the picked player's moves (18 Nov 2026).
 - [`guide`](guide/README.md): the Guide, Roles open and a search (18 Nov 2026).
+- [`admin-feeds`](admin-feeds/README.md): the admin dashboard's Feeds tab, a failing feed picked, scoring
+  behind, corrections after the lock and leagues skipped (30 Nov 2026).
 - [`admin-dubious-goals`](admin-dubious-goals/README.md): the admin dashboard's Dubious goals tab, a
   goal open with its commentary, the rules' pick and the players to pick from (29 Nov 2026).
 - [`admin`](admin/README.md): the admin dashboard's Positions (with each kind of row open), Clubs,
