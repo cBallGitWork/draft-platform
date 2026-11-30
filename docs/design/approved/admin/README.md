@@ -1,7 +1,7 @@
 # Admin dashboard
 
 Route: `/admin` (Positions, its first tab), with Clubs, Matches and Settings beside it. The
-Dubious goals tab is drawn in `admin-dubious-goals`, Availability in `auto-team`; Feeds (#2272)
+Dubious goals tab is drawn in `admin-dubious-goals`, Scoring in `admin-scoring`, Availability in `auto-team`; Feeds (#2272)
 and Feedback have no picture yet. Today's one long page (`src/admin/AdminPage.tsx`) splits into
 these tabs (#2271, part of #1034).
 
