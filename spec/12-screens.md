@@ -122,8 +122,10 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
   - **Squad**: every player in the squad in one table, with his position, club, next fixture,
     season points and last gameweek's points. His season points are his total, the figure his
     card and Scouting show: "Just his total season points" (Craig, 13 Nov 2026, #628, replacing
-    29 Oct 2026's "what his team got from him"). Craig's "ok" to Claude's suggestions for
-    its approved picture (1 Nov 2026):
+    29 Oct 2026's "what his team got from him"). His next fixture is his club's next match not
+    yet kicked off, so a match leaves it at its kickoff (Craig, 17 and 30 Nov 2026, on #2579:
+    "Yes, give it an ID"). `S12.34`
+    Craig's "ok" to Claude's suggestions for its approved picture (1 Nov 2026):
     - Started, in his season panel: games he started for your team.
     - Role points, in his season panel: the points his roles added or took away this season.
     - Set his role, in his season panel: opens Tactics with him selected.
