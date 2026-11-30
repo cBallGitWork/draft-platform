@@ -86,3 +86,5 @@ Named after its route: `team` for `/team`, `team-squad` for `/team/squad`.
 - [`guide`](guide/README.md): the Guide, Roles open and a search (18 Nov 2026).
 - [`admin-dubious-goals`](admin-dubious-goals/README.md): the admin dashboard's Dubious goals tab, a
   goal open with its commentary, the rules' pick and the players to pick from (29 Nov 2026).
+- [`admin`](admin/README.md): the admin dashboard's Positions (with each kind of row open), Clubs,
+  Matches and Settings tabs (30 Nov 2026).
