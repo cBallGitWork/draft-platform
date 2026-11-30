@@ -13,7 +13,7 @@ import { namedFixture } from "../../convex/table/roundRobin";
 import { formOf, teamsInGameweek } from "../../convex/table/standings";
 import { gameNumberAt, gameScore } from "../../convex/table/teamGames";
 import { FIRST_RULES } from "../../convex/rules/firstRules";
-import { previewLatestMail } from "../mail/preview";
+import { previewLatestMail, previewMail } from "../mail/preview";
 import { previewChanceOf, previewSquad, previewStarterCodes } from "../myTeam/tactics/preview";
 import { previewGameweek, previewTeamNames } from "../shared/preview";
 import { previewLeagueTable, previewScored } from "../table/preview";
@@ -143,6 +143,8 @@ const home: LeagueHome = {
     changedTeamId: null,
     text: recapText(),
   },
+  // The Pro League has a commissioner, so no one asks to be it.
+  askToRun: null,
 };
 
 /** The recap's words, its men's points their cards' in the gameweek (#2466): the manager's three
@@ -211,6 +213,7 @@ const news = (before: NewsAsked["before"]): LeagueNews => {
 export const previewHome: HomeSeam = {
   useLeagueHome: () => home,
   useLatestMail: () => previewLatestMail,
+  useAskToRun: () => previewMail.askToBeCommissioner,
   useRecap: (_, gameweek) => (gameweek === undefined || gameweek === SCORED ? home.recap : null),
   useLeagueNews: (_, { before, teamId, kind }) => {
     const page = news(before);

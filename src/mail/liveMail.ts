@@ -1,5 +1,5 @@
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { api } from "../../convex/_generated/api";
 import { refusalOf } from "../shared/refusal";
 import type { MailSeam } from "./seam";
@@ -19,7 +19,7 @@ export function useLiveMail(): { mail: MailSeam; unreadMail: number } {
   const unreadMail = useQuery(api.mail.mail.unreadCount, isAuthenticated ? {} : "skip") ?? 0;
   const open = useMutation(api.mail.mail.open);
   const write = useMutation(api.mail.mail.writeToLeague);
-  const ask = useMutation(api.leagues.commissionerAsks.ask);
+  const askToBeCommissioner = useAskToRun();
 
   const mail = useMemo<MailSeam>(
     () => ({
@@ -32,9 +32,15 @@ export function useLiveMail(): { mail: MailSeam; unreadMail: number } {
         }
       },
       writeToLeague: (letter) => refusalOf(() => write(letter), "Sending a letter to the league", sendFailedWords),
-      askToBeCommissioner: (leagueId) => refusalOf(() => ask({ leagueId }), "Asking to be commissioner", changeFailedWords),
+      askToBeCommissioner,
     }),
-    [open, write, ask],
+    [open, write, askToBeCommissioner],
   );
   return { mail, unreadMail };
+}
+
+/** Asking to be commissioner, by Convex: Mail's, and Home's Run the league's (liveHome.ts). */
+export function useAskToRun(): MailSeam["askToBeCommissioner"] {
+  const ask = useMutation(api.leagues.commissionerAsks.ask);
+  return useCallback((leagueId) => refusalOf(() => ask({ leagueId }), "Asking to be commissioner", changeFailedWords), [ask]);
 }
