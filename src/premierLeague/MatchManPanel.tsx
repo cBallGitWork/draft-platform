@@ -5,12 +5,12 @@ import { playerCardPath } from "../playerCard/paths";
 import { ClubMark } from "../ui/ClubName";
 import { ColumnHeads, cellClassOf } from "../ui/ColumnHeads";
 import { OwnerName } from "../ui/OwnerName";
-import { Panel } from "../ui/Panel";
+import { CloseButton, Panel } from "../ui/Panel";
 import { PositionCode } from "../ui/PositionCodes";
 import { MatchMarks } from "./MatchMarks";
 import { PointsCell } from "./MatchPlayerStats";
 import type { MatchMan } from "./seam";
-import { figureOrNone, manPanelColumns, manPanelLabel, manPanelWords, matchStatColumns, statPointsWords } from "./words";
+import { closeManPanelLabel, figureOrNone, manPanelColumns, manPanelLabel, manPanelWords, matchStatColumns, statPointsWords } from "./words";
 
 // A man's panel on the match page (#2493; spec/10 S10.9: "a player's panel opens on the right when
 // he's clicked (this match's breakdown, then his card)"; the approved picture's Saka panel): at the
@@ -23,8 +23,8 @@ const STATS = Object.keys(MATCH_STAT_KEYS) as MatchStat[];
 const isLeft = (column: keyof typeof manPanelColumns) => column === "stat";
 
 /** `clubCode` is the club he played the match for; null when it is neither side. `prov` is "prov."
- *  while the points are live (S10.10). */
-export function MatchManPanel({ man, clubCode, leagueId, prov }: { man: MatchMan; clubCode: number | null; leagueId: string; prov: ReactNode }) {
+ *  while the points are live (S10.10). `close` is the X at the plate's right, which shuts it. */
+export function MatchManPanel({ man, clubCode, leagueId, prov, close }: { man: MatchMan; clubCode: number | null; leagueId: string; prov: ReactNode; close: () => void }) {
   const { name, position, marks, ownerTeamName, statLine, statPoints } = man;
   const shown = STATS.filter((stat) => (statLine?.[stat] ?? 0) !== 0 || (statPoints?.[stat] ?? 0) !== 0);
   return (
@@ -38,8 +38,9 @@ export function MatchManPanel({ man, clubCode, leagueId, prov }: { man: MatchMan
         </span>
       }
       aside={
-        <span className="font-bold text-fact">
+        <span className="flex items-center gap-2 font-bold text-fact">
           <OwnerName teamName={ownerTeamName} />
+          <CloseButton label={closeManPanelLabel(name)} close={close} className="lg:min-h-0 lg:min-w-0" />
         </span>
       }
     >

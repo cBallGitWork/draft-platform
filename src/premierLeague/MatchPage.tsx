@@ -69,8 +69,10 @@ import {
 export function MatchPage({ league, seam, fixtureCode, picked, isAdmin }: { league: LeagueSummary; seam: PremierLeagueSeam; fixtureCode: number; picked?: number; isAdmin: boolean }) {
   const match = seam.useMatch(league.leagueId, useMinute(), fixtureCode);
   const navigate = useNavigate();
-  // Into the address, replacing it, so Back from his card and a reload keep him.
-  const picking: Picking = { leagueId: league.leagueId, picked, pick: (playerCode) => void navigate({ to: matchPath(fixtureCode), search: { player: playerCode }, replace: true }) };
+  // Into the address, replacing it, so Back from his card and a reload keep him; his name again, or
+  // the panel's X, clears him (Craig, 19 Nov 2026, on #2607: "Yes, name again or an X closes it").
+  const show = (player: number | undefined) => void navigate({ to: matchPath(fixtureCode), search: { player }, replace: true });
+  const picking: Picking = { leagueId: league.leagueId, picked, pick: (playerCode) => show(playerCode === picked ? undefined : playerCode), close: () => show(undefined) };
   return (
     <PageSection title={MATCH_TITLE} className={PAGE_STACK}>
       {match === undefined ? (
@@ -84,8 +86,9 @@ export function MatchPage({ league, seam, fixtureCode, picked, isAdmin }: { leag
   );
 }
 
-/** The man whose panel is open on Overview (S10.9), and opening another's by his name. */
-type Picking = { leagueId: string; picked: number | undefined; pick(playerCode: number): void };
+/** The man whose panel is open on Overview (S10.9): his name opens it, or closes it when his panel
+ *  is the one open, and `close` is the panel's X. */
+type Picking = { leagueId: string; picked: number | undefined; pick(playerCode: number): void; close(): void };
 
 /** `mark` is the admin's abandoned mark, at the scoreboard's foot; null for anyone else. */
 function HeldMatch({ match, picking, mark }: { match: MatchPageData; picking: Picking; mark: ReactNode }) {
@@ -141,7 +144,7 @@ function Overview({ match: { home, away, men, teamStats, commentary }, prov, vie
       {/* Side by side under the lineups on the desk, stacked in the third column on a wide one. */}
       <div className="grid items-start gap-2 lg:col-span-2 lg:grid-cols-2 xl:col-span-1 xl:grid-cols-1">
         {pickedMan !== undefined && (
-          <MatchManPanel man={pickedMan} clubCode={pickedMan.side === null ? null : { home, away }[pickedMan.side].code} leagueId={picking.leagueId} prov={prov} />
+          <MatchManPanel man={pickedMan} clubCode={pickedMan.side === null ? null : { home, away }[pickedMan.side].code} leagueId={picking.leagueId} prov={prov} close={picking.close} />
         )}
         <TeamStats home={home} away={away} stats={teamStats} />
         <Vidiprinter commentary={commentary} title={COMMENTARY_TITLE} noLinesWords={noLinesWords} />

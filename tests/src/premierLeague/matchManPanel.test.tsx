@@ -5,7 +5,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
 import { matchPath } from "../../../src/premierLeague/paths";
-import { lineupViewLabel, lineupViewWords, manPanelLabel, manPanelWords, matchPitchLabel, matchStatColumns, noFigureWords, provWords, sheetLabel } from "../../../src/premierLeague/words";
+import { closeManPanelLabel, lineupViewLabel, lineupViewWords, manPanelLabel, manPanelWords, matchPitchLabel, matchStatColumns, noFigureWords, provWords, sheetLabel } from "../../../src/premierLeague/words";
 import { FIXTURE, man, matchOf, MEN, openMatch } from "../../support/src/matchPage.harness";
 import { ARSENAL, CHELSEA } from "../../support/src/premierLeague.harness";
 import { THEIR_TEAM_NAME } from "../../support/src/teams.harness";
@@ -56,6 +56,20 @@ test("S10.9: the picked man's row has the cyan bar, and the address keeps him, s
   // Another man's name swaps the panel to him.
   await userEvent.click(within(screen.getByRole("table", { name: sheetLabel(CHELSEA.name) })).getByRole("button", { name: "Palmer" }));
   expect(await screen.findByRole("table", { name: manPanelLabel("Palmer") })).toBeTruthy();
+  expect(panelOf()).toBeNull();
+});
+
+test("S10.9: the open man's name again closes his panel, and so does its X (Craig, on #2607)", async () => {
+  openMatch({ match: PICKED_MATCH }, `${matchPath(FIXTURE)}?player=${PICKED.playerCode}`);
+  const arsenal = await screen.findByRole("table", { name: sheetLabel(ARSENAL.name) });
+  expect(panelOf()).toBeTruthy();
+  await userEvent.click(within(arsenal).getByRole("button", { name: "Saka" }));
+  expect(panelOf()).toBeNull();
+  expect(within(arsenal).getByRole("button", { name: "Saka" }).getAttribute("aria-expanded")).toBe("false");
+
+  await userEvent.click(within(arsenal).getByRole("button", { name: "Saka" }));
+  expect(panelOf()).toBeTruthy();
+  await userEvent.click(screen.getByRole("button", { name: closeManPanelLabel(PICKED.name) }));
   expect(panelOf()).toBeNull();
 });
 
