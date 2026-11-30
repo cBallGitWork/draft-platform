@@ -202,7 +202,7 @@ describe("unread", () => {
   test("signed out, there is no Mail", async () => {
     expect(await t.query(api.mail.mail.letters, {})).toEqual([]);
     expect(await t.query(api.mail.mail.unreadCount, {})).toBe(0);
-    expect(await t.query(api.mail.mail.latest, {})).toBeNull();
+    expect(await t.query(api.mail.mail.latest, { leagueId })).toBeNull();
   });
 
   test(`a screen's Mail widget reads the newest ${LATEST_LETTERS} letters, as Mail lists them, and Mail's unread count`, async () => {
@@ -216,7 +216,7 @@ describe("unread", () => {
     const [newest] = await ann.letters();
     await ann.open(newest.letterId);
 
-    const latest = (await (await actingAs(t, ANN)).query(api.mail.mail.latest, {}))!;
+    const latest = (await (await actingAs(t, ANN)).query(api.mail.mail.latest, { leagueId }))!;
     expect(latest.letters).toEqual((await ann.letters()).slice(0, LATEST_LETTERS));
     expect(latest.unread).toBe(await ann.unread());
   });

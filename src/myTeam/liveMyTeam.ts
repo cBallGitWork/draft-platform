@@ -42,7 +42,7 @@ export const liveMyTeam: MyTeamSeam = {
   },
   useOtherSquad: (leagueId, teamId) => useQuery(api.squads.otherSquad.ofTeam, { leagueId, teamId }),
   // My team is for a signed-in manager, so the query is never skipped as Mail's is.
-  useLatestMail: () => useQuery(api.mail.mail.latest, {}),
+  useLatestMail: (leagueId) => useQuery(api.mail.mail.latest, { leagueId }),
   useSquadNumbers: function useSquadNumbers() {
     const set = useMutation(api.squads.squadNumbers.set);
     return useMemo<SquadNumberChanges>(
