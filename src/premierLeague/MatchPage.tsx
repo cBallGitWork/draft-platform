@@ -2,12 +2,12 @@ import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { footballLink, matchPath } from "./paths";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
-import { inkOn, type Ink } from "../../convex/football/clubColours";
+import { inkOn } from "../../convex/football/clubColours";
 import { useClubColours } from "../shared/clubColours";
 import { ClubMark } from "../ui/ClubName";
 import { ClubLink } from "./ClubLink";
 import { ColumnHeads } from "../ui/ColumnHeads";
-import { Loading, Notice, PAGE_STACK, PageSection, Panel, PanelNote, Status } from "../ui/Panel";
+import { Loading, Notice, PAGE_STACK, PageSection, Panel, PanelNote, Status, TEXT_INKS } from "../ui/Panel";
 import { Vidiprinter } from "../matchup/Vidiprinter";
 import { OwnerName } from "../ui/OwnerName";
 import { useMinute } from "../shared/useMinute";
@@ -208,15 +208,12 @@ function Scorers({ club, goals, className }: { club: Club; goals: MatchPageData[
   );
 }
 
-/** The ink a club's name takes on its colour: styles.css's two, as the shirts' numbers take them. */
-const SIDE_INKS: Record<Ink, string> = { dark: "text-ground", light: "text-fact" };
-
 /** One side of the scoreboard: the club's crest and name on its first colour (spec/10, The match
  *  page; spec/12, Club colours), inked in whichever of the two inks reads on it. */
 function ScoreboardSide({ club, className }: { club: Club; className: string }) {
   const { primary } = useClubColours()(club.code);
   return (
-    <span data-club-side={club.shortName} className={`display-face inline-flex items-center px-2 ${SIDE_INKS[inkOn(primary)]} ${className}`} style={{ backgroundColor: primary }}>
+    <span data-club-side={club.shortName} className={`display-face inline-flex items-center px-2 ${TEXT_INKS[inkOn(primary)]} ${className}`} style={{ backgroundColor: primary }}>
       <ClubMark code={club.code} />
       <ClubLink club={club} className="text-inherit">
         {club.name}
