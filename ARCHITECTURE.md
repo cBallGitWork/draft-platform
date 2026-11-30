@@ -144,7 +144,7 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   season, the season's clubs with their squads in one page, the season's schedule), one more per
   50 clubs past the first 50; the live tick makes none with none of its matches on and one a
   minute while any is, all of a round's matches in one `fixtures/multi` read with their lineups,
-  `lineups.details` and events, so 60 an hour on the fixture entity at most for each competition
+  `lineups.details`, events and text commentary, so 60 an hour on the fixture entity at most for each competition
   with a match on, five such well inside its 2,000 and Sportmonks' "no faster than 10 seconds".
   Each catalogue stat's Sportmonks type, or that it has none:
   `convex/football/sportmonks/sportmonksStats.ts`. Each man's stats in each match from the newest
@@ -152,7 +152,9 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   Sportmonks club, player and match's FPL `code` is a row in `sportmonksFplLinks`, null until
   linked, a link once made standing (#1421, `fplLinksSync.ts`), and when each man first played a
   minute a row in `sportmonksFirstMinutes`; `pointsCompare.ts` sets a gameweek's Sportmonks points
-  beside FPL's (#1422).
+  beside FPL's (#1422). A goal sent with no assister takes the site's assist rules, read off that
+  commentary, its rule and whether it is settled or dubious (#2811,
+  `convex/football/sportmonks/sportmonksAssists.ts`, pure: nothing stores its answer yet, #2812).
 - Match stats (#27): one record per player per match in `playerMatchStats`, keyed on FPL's
   player and fixture codes, both feeds merged by spec/07's split
   ([docs/pl-match-stats.md](docs/pl-match-stats.md#one-record-per-player-per-match)).
@@ -331,6 +333,10 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   gameweek in `fixtureEdits`, held while the gameweek still draws as it did when edited; a change
   that redraws it replaces them, and once it begins it is stored as edited
   (`convex/table/fixtureEdits.ts`).
+- Awards (#2711, #2678): each is a row in `awards`, given once from the gameweeks just stored final
+  (`convex/table/awards.ts`) and Mailed once: Manager of the Month a row a league and month, Player
+  of the Season a row a league, season and winner, counted a gameweek a scheduled run so a season of
+  match records stays inside Convex's read limits (`convex/table/playerOfTheSeason.ts`).
 - Season totals: each player's stats for a season are a row in `playerSeasonStats`, kept in step as
   each match record is written (`convex/stats/seasonStats.ts`). Scouting's list reads
   `scoutingPlayers` (#1559), one row a player copying his `players` row, his positions and his
@@ -393,6 +399,9 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   row in `clubColours`; a club's points total in a season's Premier League table, which the admin
   sets for a deduction (#898), a row in `plPointsOverrides`; and each player's number at his club,
   from the Premier League's squad lists (#13), a row in `clubNumbers`; all by FPL's `code`.
+- Team colours (#2797): a team's one to three colours, from the palette of 16 in
+  `convex/leagues/teamColours.ts`, are a field on its `teams` row, a new team starting on two at
+  random and its manager or the admin setting them (`setColours`, `convex/leagues/teams.ts`).
 - Feedback (#357): each message to the admin is a row in `feedback`, kept for him to read on his
   dashboard (`convex/feedback/feedback.ts`).
 - Each person's time zone, as their browser last named it, is a row in `timeZones` by email, so
