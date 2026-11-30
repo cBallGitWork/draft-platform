@@ -4,6 +4,9 @@ Feature 15 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` an
 `/grill admin tools` (16 Oct 2026). Two people run things: Craig as the platform **admin**, and
 each league's **commissioner**.
 
+**Contents:** [The admin](#the-admin-craig) · [The commissioner](#the-commissioner) · [Joining a league](#joining-a-league) ·
+[Assigning players](#assigning-players) · [The mini beta](#the-mini-beta)
+
 ## The admin (Craig)
 
 - The admin always has the option to do whatever is needed, rather than being locked out:
@@ -42,6 +45,13 @@ each league's **commissioner**.
   on #904). `S15.5`
 - A score problem's email is that feed's failure, under its limit of one a day: the same match
   failing every sync for a day sends one email (Craig, 13 Nov 2026, on #904). `S15.6`
+- A feed with no data for longer than its expected gap is Late, and emails the admin as a failing
+  one does. The admin sets each feed's expected gap on Settings: "Late, limits I set" (Craig,
+  30 Nov 2026). `S15.10`
+- A stat correction after the lock stays on the feeds page for 7 days: "7 days" (Craig, 30 Nov
+  2026). `S15.11`
+- The feeds page only shows: a feed retries on its own schedule, with no button to run it: "No,
+  view only" (Craig, 30 Nov 2026). `S15.12`
 - One league whose rules are broken never stops the football feed for the other leagues: it is
   skipped, named in the log and emailed to the admin, and the others carry on (Craig, 1 Nov 2026:
   "no", to whether one league's broken rules should stop the feed for every league; #896).
