@@ -32,6 +32,6 @@ export const liveHome: HomeSeam = {
   },
   useRecap: (leagueId, gameweek) => useQuery(api.home.recaps.ofGameweek, gameweek === undefined ? { leagueId } : { leagueId, gameweek }),
   useLeagueNews: (leagueId, asked) => useQuery(api.home.leagueNews.ofLeague, { leagueId, ...asked }),
-  useLatestMail: () => useQuery(api.mail.mail.latest, {}),
+  useLatestMail: (leagueId) => useQuery(api.mail.mail.latest, { leagueId }),
   useAskToRun,
 };

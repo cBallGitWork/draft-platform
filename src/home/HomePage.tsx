@@ -77,7 +77,7 @@ export function HomePage({ league, seam }: { league: LeagueSummary; seam: HomeSe
   // Mail panel's choice reset); another league's loads afresh.
   const now = useMinute();
   const home = useLastLoaded(seam.useLeagueHome(league.leagueId, now), league.leagueId);
-  const mail = seam.useLatestMail();
+  const mail = seam.useLatestMail(league.leagueId);
   const ask = seam.useAskToRun();
   const gameweek = home?.thisGameweek?.gameweek ?? null;
   const title = (

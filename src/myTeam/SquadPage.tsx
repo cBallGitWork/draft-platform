@@ -43,7 +43,7 @@ export function SquadPage({ league, seam }: { league: LeagueSummary; seam: MyTea
 function SquadBody({ league, seam }: { league: LeagueSummary; seam: MyTeamSeam }) {
   const squad = seam.useTeamSquad(league.leagueId);
   const tactics = seam.useTactics(league.leagueId, useMinute());
-  const mail = seam.useLatestMail();
+  const mail = seam.useLatestMail(league.leagueId);
   const numbers = seam.useSquadNumbers();
   const [selected, setSelected] = useState<number | null>(null);
   if (squad === undefined) {
