@@ -219,6 +219,7 @@ export const matchPitchLabel = (home: string, away: string) => `${home} and ${aw
 export const manPanelLabel = (name: string) => `${name}'s points in this match`;
 export const manPanelColumns = { stat: { short: "This match", long: "What he did in this match" }, count: { short: "No.", long: "How many" }, points: { short: "Pts", long: "The points it earned him" } } as const;
 export const manPanelWords = { total: "Total", hisCard: "His card" } as const;
+export const closeManPanelLabel = (name: string) => `Close ${name}'s panel`;
 
 // A club's page (#1936; spec/18, Club pages).
 
