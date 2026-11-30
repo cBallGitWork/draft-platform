@@ -36,6 +36,7 @@ same day.
   assist" (Craig, 28 Nov 2026):
   - Penalties, when the commentary names the fouled player or the player whose shot hit the hand,
     or the taker won it himself.
+  - Free kicks scored directly, when the commentary names the fouled player (Craig, 30 Nov 2026).
   - Obvious no-assist goals, when the commentary shows an opponent's mistake (a bad pass, a slip)
     or the scorer winning the ball himself. `S24.13`
 - Every other goal with no official assist goes on the dubious goals panel: "yes to make sure"
@@ -67,7 +68,8 @@ same day.
 
 - A match with a dubious goal locks when the admin settles its last one, or 3 hours after full
   time, whichever comes first; then the rules' pick stands. Every other match keeps the one-hour
-  lock (`S07.2`). Craig turned down 48 hours: "48 hours is far too long" (28 Nov 2026). `S24.22`
+  lock (`S07.2`). Craig turned down 48 hours: "48 hours is far too long" (28 Nov 2026). The 3 hours
+  is an admin setting, on Settings beside the one-hour window (Craig, 30 Nov 2026). `S24.22`
 - Once the match locks, the panel closes for its goals, and any later change goes through the
   point override, the admin's or the commissioner's (`S14.2` to `S14.6`). `S24.23`
 
@@ -75,3 +77,6 @@ same day.
 
 - The rules, the panel and the "under review" mark come in the first release (Craig, 28 Nov
   2026). `S24.24`
+- They wait for league points to read Sportmonks. Until then a Premier League match takes FPL's
+  assists (`S07.5`) and keeps FPL's one-hour lock (`S07.2`), even with a dubious goal waiting in
+  Sportmonks' read of it (Craig, 29 Nov 2026). `S24.26`
