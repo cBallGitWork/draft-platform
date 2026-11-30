@@ -202,6 +202,13 @@ describe("names fold as fplLinks' nameWords folds them (#2827)", () => {
     expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.lastPass, settled: false });
   });
 
+  test("S24.3: an apostrophe stays inside the surname, so O'Brien is never a Brien on his side", () => {
+    const read = match([[10, "Ollie Watkins", HOME], [11, "Jake O'Brien", HOME], [12, "Sam Brien", HOME]], ["Aston Villa", "Everton"], { minute: 40, playerId: 10 }, [
+      [40, "Goal! Aston Villa 1, Everton 0. Ollie Watkins (Aston Villa) header. Assisted by Jake O’Brien with a cross.", true],
+    ]);
+    expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.lastPass, settled: false });
+  });
+
   test("S24.3: a surname with ß or æ is the man the commentary spells with ss or ae", () => {
     const read = match([[10, "Ollie Watkins", HOME], [11, "Pascal Groß", HOME], [12, "Mads Bækgaard", HOME]], ["Aston Villa", "Everton"], { minute: 40, playerId: 10 }, [
       [40, "Goal! Aston Villa 1, Everton 0. Ollie Watkins (Aston Villa) header. Assisted by Pascal Gross with a cross.", true],

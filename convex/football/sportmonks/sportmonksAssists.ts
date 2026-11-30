@@ -4,7 +4,7 @@
 // assister, or none, the rule that gave it, and whether the rules settle it or it is a dubious goal
 // for the admin (`S24.12` to `S24.14`). Pure: a match's events, commentary and lineups in.
 // How the commentary is read was set by the back-test of 28 Nov 2026 (257 of 271 FPL assists, PL
-// gameweeks 1 to 11): look back a minute from the goal line for the nearest shot line by the
+// gameweeks 1 to 11, run before names were folded with fplLinks' `nameWords`; #2832 re-runs it): look back a minute from the goal line for the nearest shot line by the
 // commentary's `order`, the line before the goal on a tie, skipping a shot a later corner followed.
 
 import { SM_EVENT_TYPE } from "./sportmonksCommentary";
@@ -79,6 +79,9 @@ const HANDBALL_LINE = /^Penalty conceded by (.+?) \(([^)]+)\) with a hand ball/;
 const ASSISTED_BY = /Assisted by (.+?)(?= with | following |\.\s*$|\. |$)/;
 const MISTAKE = /\b(?:error|mistake|slips|loses possession|poor pass|bad pass)\b/i;
 const WINS_BALL = /\b(?:wins the ball|wins possession|dispossesses|intercepts)\b/i;
+/** A name's words as fplLinks folds them, an apostrophe dropped rather than split on, so "O'Brien"
+ *  and "O’Brien" are one surname, never "Brien". */
+const wordsOf = (name: string): string[] => nameWords(name.replace(/['’]/g, ""));
 const GOAL_TYPES: ReadonlySet<number> = new Set([SM_EVENT_TYPE.goal, SM_EVENT_TYPE.penaltyGoal, SM_EVENT_TYPE.ownGoal]);
 
 /** Each goal Sportmonks sent with no assister, ruled. A goal with one keeps it, and isn't listed. */
@@ -185,9 +188,9 @@ function reader(match: AssistMatchRead) {
   /** The side a commentary team name means: Sportmonks' name holding all its words ("Bournemouth"
    *  for "AFC Bournemouth"). */
   const sideNamed = (team: string): number | undefined => {
-    const words = nameWords(team);
+    const words = wordsOf(team);
     return sides.find((side) => {
-      const name = new Set(nameWords(match.teamNameById.get(side) ?? ""));
+      const name = new Set(wordsOf(match.teamNameById.get(side) ?? ""));
       return words.length > 0 && words.every((word) => name.has(word));
     });
   };
@@ -197,8 +200,8 @@ function reader(match: AssistMatchRead) {
     const exact = men.filter((man) => match.nameById.get(man.playerId) === name);
     if (exact.length === 1) return exact[0]!.playerId;
     if (side === undefined) return null;
-    const surname = nameWords(name).at(-1);
-    const bySurname = men.filter((man) => nameWords(match.nameById.get(man.playerId) ?? "").at(-1) === surname);
+    const surname = wordsOf(name).at(-1);
+    const bySurname = men.filter((man) => wordsOf(match.nameById.get(man.playerId) ?? "").at(-1) === surname);
     return bySurname.length === 1 ? bySurname[0]!.playerId : null;
   };
   /** The man a "Name (Team)" match names, with his side. */
