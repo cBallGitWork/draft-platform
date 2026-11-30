@@ -1,0 +1,64 @@
+# Admin dashboard
+
+Route: `/admin` (Positions, its first tab), with Clubs, Matches and Settings beside it. The
+Dubious goals tab is drawn in `admin-dubious-goals`, Availability in `auto-team`; Feeds (#2272)
+and Feedback have no picture yet. Today's one long page (`src/admin/AdminPage.tsx`) splits into
+these tabs (#2271, part of #1034).
+
+## The pictures
+
+- `1440.png`: Positions, the queue waiting for the admin (new signings, no position, starts,
+  flagged, removed) with Kota Takai, a new signing, open on the right.
+- `1440-positions-starts.png`: Carlos Baleba's proposed CM from his starts, his starts by
+  position, and "Approve Baleba's starts".
+- `1440-positions-flagged.png`: Mohammed Kudus's CAM flagged after 4 starts in a row at W, his
+  starts by position, and "Keep CAM", which sets CAM on him so it stays.
+- `1440-positions-no-position.png`: Jaden Philogene, placed by no feed: his area until one does.
+- `1440-clubs.png`: every club's shirt, trim and pattern, Sunderland first with no colours, its
+  editor empty until set.
+- `1440-matches.png`: a gameweek's fixtures, Man City v Everton picked to move, and the log of
+  matches moved.
+- `1440-settings.png`: how starts count, when positions change, and the site's settings,
+  including the dubious goals lock (3 hours, `S24.22`).
+
+## Approved
+
+30 Nov 2026: Craig, "Approve it". With it:
+- "From the fixture list": the admin picks the match to move from that gameweek's fixtures.
+- "Draw them first": the Positions panel for a starts row, a flagged row and a player with no
+  position.
+- "Its shirt": each club's shirt sits beside its name in the Clubs list.
+
+The four reviewers' fixes, before Craig saw it: matchday mode 3 hours before the first kick-off
+and 2 after the last whistle (spec/12); the stat-correction window in hours (1, `S07.2`; the code
+stores minutes); the dubious goals lock named as a lock; the club inside the Player cell; an
+outline chip for a player with no position; Sunderland's editor empty rather than a made-up red;
+"No colours" in the Pattern column; Save as the white action.
+
+## The Football Manager idea
+
+FM's inbox: the list on the left, the picked item on the right, one tab per job.
+
+## Interaction notes
+
+- **Tab counts:** orange, the items waiting (Positions, Clubs, Dubious goals).
+- **Positions filters:** All and each kind, with its count.
+- **A queue row:** opens the player on the right; its panel follows the row's kind.
+- **✕ on a position:** removes it; a removed one stays off.
+- **Give him / Set:** sets a position, which stays until removed.
+- **Approve (name)'s starts / Approve the club:** the positions from starts count (spec/06).
+- **Keep (position):** sets it on him, so the flag can't remove it.
+- **His area / Set:** the area he counts towards until a feed places him (`S06.1`).
+- **Find any player:** opens that player on the right, queue or not.
+- **Clubs row:** opens the editor; Save sets shirt, trim and pattern.
+- **Matches gameweek tabs and rows:** pick the match; Move it moves it and adds a log line.
+- **Settings:** each panel saves on its own; How starts count saves on click.
+
+## Placeholders
+
+- None. Names, counts and times are samples.
+
+## Canvas
+
+<https://claude.ai/artifact/HjawmrL2GPJ3bJzT1m3Cap>, boards `Admin-Positions` (and its `-Starts`,
+`-Flagged`, `-NoPosition`), `Admin-Clubs`, `Admin-Matches`, `Admin-Settings`.
