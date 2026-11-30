@@ -58,6 +58,7 @@ export const quietHome: LeagueHome = {
   squadMoves: [],
   pinnedLetter: null,
   recap: null,
+  askToRun: null,
 };
 
 /** Gameweek 1's recap, written, no score changed since. */
@@ -92,6 +93,8 @@ export const quietNews: LeagueNews = {
 export type HomeData = { leagueHome?: LeagueHome; loading?: boolean; recaps?: readonly Recap[]; news?: (asked: NewsAsked) => LeagueNews; mail?: LatestMail | null };
 
 export function fakeHome({ leagueHome = quietHome, loading = false, recaps = [], news = () => quietNews, mail = NO_MAIL }: HomeData = {}) {
+  /** Asking to be commissioner, which the tests check was asked. */
+  const askToRun = vi.fn<ReturnType<HomeSeam["useAskToRun"]>>(async () => null);
   return {
     useLatestMail: vi.fn<HomeSeam["useLatestMail"]>(() => (loading ? undefined : mail)),
     useLeagueHome: vi.fn<HomeSeam["useLeagueHome"]>(() => (loading ? undefined : leagueHome)),
@@ -99,5 +102,7 @@ export function fakeHome({ leagueHome = quietHome, loading = false, recaps = [],
       loading ? undefined : ((gameweek === undefined ? recaps.at(-1) : recaps.find((recap) => recap.gameweek === gameweek)) ?? null),
     ),
     useLeagueNews: vi.fn<HomeSeam["useLeagueNews"]>((_, asked) => (loading ? undefined : news(asked))),
+    askToRun,
+    useAskToRun: () => askToRun,
   };
 }

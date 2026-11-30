@@ -78,6 +78,7 @@ export function HomePage({ league, seam }: { league: LeagueSummary; seam: HomeSe
   const now = useMinute();
   const home = useLastLoaded(seam.useLeagueHome(league.leagueId, now), league.leagueId);
   const mail = seam.useLatestMail(league.leagueId);
+  const ask = seam.useAskToRun();
   const gameweek = home?.thisGameweek?.gameweek ?? null;
   const title = (
     <>
@@ -112,7 +113,7 @@ export function HomePage({ league, seam }: { league: LeagueSummary; seam: HomeSe
               {gameweek !== null && home.yours !== null && <PremierLeaguePanel gameweek={gameweek} matches={home.yours.premierLeague} />}
               {home.recap !== null ? <RecapPanel recap={home.recap} /> : gameweek !== null && <RecapToCome gameweek={gameweek} />}
               {home.yours !== null && <SquadNewsPanel leagueId={league.leagueId} news={home.yours.squadNews} />}
-              <RunLeagueToCome league={league} />
+              <RunLeagueToCome league={league} askToRun={home.askToRun} ask={ask} />
             </div>
           </div>
         </>

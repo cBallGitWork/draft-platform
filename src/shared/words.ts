@@ -40,6 +40,10 @@ export const POSITION_NAMES: Record<Position, string> = {
 export const failedWords = (outcome: string) => `Something went wrong, so ${outcome}. Check your connection and try again.`;
 /** When a change failed before the server could say why: the connection, or the server itself. */
 export const changeFailedWords = failedWords("nothing changed");
+/** A commissioner's letter, and Home's Run the league, in a league with none offer to take the role
+ *  (spec/01 S01.2, S01.3), and once asked say it waits. */
+export const askToRunWords = "Ask to be commissioner";
+export const askedToRunWords = "Asked to be commissioner";
 
 /** The bar a tab shows once a release is out that its code can't work with, and its button
  *  (spec/12, S12.13); a save the tab no longer sends, or that failed for it, says the same. */

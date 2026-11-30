@@ -4,6 +4,7 @@
 import type { Id } from "../../convex/_generated/dataModel";
 import type { LeagueHome } from "../../convex/home/leagueHome";
 import type { LeagueNews, NewsMove } from "../../convex/home/leagueNews";
+import type { MailSeam } from "../mail/seam";
 import type { SquadSeam } from "../myTeam/squad/seam";
 
 export type { LeagueHome, LeagueNews, NewsMove };
@@ -23,4 +24,6 @@ export type HomeSeam = Pick<SquadSeam, "useLatestMail"> & {
   useRecap(leagueId: Id<"leagues">, gameweek: number | undefined): Recap | null | undefined;
   /** A page of the News tab's moves (#1356), live (a hook): undefined while it loads. */
   useLeagueNews(leagueId: Id<"leagues">, asked: NewsAsked): LeagueNews | undefined;
+  /** Run the league's ask to be commissioner in a league with none (spec/01 S01.2), Mail's (a hook). */
+  useAskToRun(): MailSeam["askToBeCommissioner"];
 };
