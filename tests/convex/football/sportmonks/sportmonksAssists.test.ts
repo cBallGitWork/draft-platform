@@ -186,6 +186,32 @@ describe("spec/24's assist rules, one example each", () => {
   });
 });
 
+describe("names fold as fplLinks' nameWords folds them (#2827)", () => {
+  test("S24.4: a side Sportmonks names with & is the side commentary names with \"and\"", () => {
+    const read = match([[10, "Danny Welbeck", HOME], [11, "Kaoru Mitoma", HOME]], ["Brighton & Hove Albion", "Fulham"], { minute: 61, playerId: 10 }, [
+      [60, "Attempt saved. Kaoru Mitoma (Brighton and Hove Albion) right footed shot from outside the box is saved."],
+      [61, "Goal! Brighton and Hove Albion 1, Fulham 0. Danny Welbeck (Brighton and Hove Albion) right footed shot from very close range.", true],
+    ]);
+    expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.rebound, settled: false });
+  });
+
+  test("S24.3: a surname whose apostrophe the commentary writes curly is still the man (O’Brien for O'Brien)", () => {
+    const read = match([[10, "Ollie Watkins", HOME], [11, "Jake O'Brien", HOME]], ["Aston Villa", "Everton"], { minute: 40, playerId: 10 }, [
+      [40, "Goal! Aston Villa 1, Everton 0. Ollie Watkins (Aston Villa) header. Assisted by Jake O’Brien with a cross.", true],
+    ]);
+    expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.lastPass, settled: false });
+  });
+
+  test("S24.3: a surname with ß or æ is the man the commentary spells with ss or ae", () => {
+    const read = match([[10, "Ollie Watkins", HOME], [11, "Pascal Groß", HOME], [12, "Mads Bækgaard", HOME]], ["Aston Villa", "Everton"], { minute: 40, playerId: 10 }, [
+      [40, "Goal! Aston Villa 1, Everton 0. Ollie Watkins (Aston Villa) header. Assisted by Pascal Gross with a cross.", true],
+      [50, "Goal! Aston Villa 2, Everton 0. Ollie Watkins (Aston Villa) header. Assisted by Mads Baekgaard with a cross.", true],
+    ]);
+    read.events = [...read.events, { ...read.events[0]!, id: GOAL_ID + 1, minute: 50 }];
+    expect(blankGoalAssists(read).map((one) => one.assisterId)).toEqual([11, 12]);
+  });
+});
+
 describe("the live read carries Sportmonks' text commentary (S24.2)", () => {
   test("its URL asks for comments", () => {
     expect(liveFixturesUrl([SM.oldFirm])).toContain("comments");

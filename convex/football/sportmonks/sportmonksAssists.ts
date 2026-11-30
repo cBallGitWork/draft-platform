@@ -8,6 +8,7 @@
 // commentary's `order`, the line before the goal on a tie, skipping a shot a later corner followed.
 
 import { SM_EVENT_TYPE } from "./sportmonksCommentary";
+import { nameWords } from "./fplLinks";
 import { SPORTMONKS_STAT_IDS } from "./sportmonksStats";
 import type { SportmonksComment, SportmonksEvent, SportmonksMan } from "./sportmonksMatch";
 
@@ -184,9 +185,9 @@ function reader(match: AssistMatchRead) {
   /** The side a commentary team name means: Sportmonks' name holding all its words ("Bournemouth"
    *  for "AFC Bournemouth"). */
   const sideNamed = (team: string): number | undefined => {
-    const words = wordsOf(team);
+    const words = nameWords(team);
     return sides.find((side) => {
-      const name = new Set(wordsOf(match.teamNameById.get(side) ?? ""));
+      const name = new Set(nameWords(match.teamNameById.get(side) ?? ""));
       return words.length > 0 && words.every((word) => name.has(word));
     });
   };
@@ -196,8 +197,8 @@ function reader(match: AssistMatchRead) {
     const exact = men.filter((man) => match.nameById.get(man.playerId) === name);
     if (exact.length === 1) return exact[0]!.playerId;
     if (side === undefined) return null;
-    const surname = wordsOf(name).at(-1);
-    const bySurname = men.filter((man) => wordsOf(match.nameById.get(man.playerId) ?? "").at(-1) === surname);
+    const surname = nameWords(name).at(-1);
+    const bySurname = men.filter((man) => nameWords(match.nameById.get(man.playerId) ?? "").at(-1) === surname);
     return bySurname.length === 1 ? bySurname[0]!.playerId : null;
   };
   /** The man a "Name (Team)" match names, with his side. */
@@ -283,15 +284,4 @@ function reader(match: AssistMatchRead) {
       });
     },
   };
-}
-
-/** A name's words, lower case and without accents, so "Ødegaard" and "Odegaard" are one. */
-function wordsOf(name: string): string[] {
-  return name
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .replace(/ø/gi, "o")
-    .toLowerCase()
-    .split(/[^a-z0-9']+/)
-    .filter(Boolean);
 }
