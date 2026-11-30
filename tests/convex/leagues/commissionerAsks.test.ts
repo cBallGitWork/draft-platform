@@ -78,7 +78,7 @@ describe("asking to be commissioner", () => {
     expect(await offer()).toBeNull();
   });
 
-  test("S01.2 Home's Run the league offers every manager the ask until the league has a commissioner", async () => {
+  test("S01.2 league home offers every manager the ask until the league has a commissioner", async () => {
     const standing = async (email: string) => (await leagueHomeOf(await actingAs(t, email), leagueId, Date.now())).askToRun;
 
     expect(await standing(OTHER)).toEqual({ asked: false });

@@ -14,7 +14,7 @@ import { runs } from "../leagues/access";
 import { offerLink } from "../trades/paths";
 import type { MailSeam } from "./seam";
 import { WriteToLeague } from "./WriteToLeague";
-import { AskToRun } from "./AskToRun";
+import { AskToRun } from "../shared/AskToRun";
 import {
   LETTERS_TITLE,
   MAIL_TABS,

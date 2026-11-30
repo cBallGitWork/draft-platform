@@ -7,11 +7,11 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { HOME_PATH } from "../../../src/frame/menu";
 import { RUN_LEAGUE_TITLE, runLeagueLink } from "../../../src/home/words";
-import { askedToRunWords, askToRunWords } from "../../../src/mail/words";
+import { askedToRunWords, askToRunWords } from "../../../src/shared/words";
 import { withHome } from "../../support/src/homeScreen.harness";
 import { commissioner, league, openApp, panel } from "../../support/src/shell.harness";
 
-describe("Run the league in a league with no commissioner", () => {
+describe(`${RUN_LEAGUE_TITLE} in a league with no commissioner`, () => {
   it("S01.2 shows to a manager, with the ask to be commissioner, which asks for this league", async () => {
     const app = withHome({ askToRun: { asked: false } });
     const run = await panel(RUN_LEAGUE_TITLE);
