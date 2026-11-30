@@ -3,7 +3,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { saveGameweeksInHour } from "../../../convex/gameweeks/saveGameweek";
 import { seasonGameweeks } from "../../../convex/gameweeks/usedGameweeks";
 import { clockHourOf } from "../../../convex/home/homeAt";
-import { DAY_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
+import { DAY_MS, HOUR_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import { clubsByCode } from "../../../convex/shared/players";
 import { api } from "../../../convex/_generated/api";
 import { DEFAULT_DEADLINE_RULE } from "../../../convex/gameweeks/deadline";
@@ -110,5 +110,28 @@ describe("through an hour holding the deadline", () => {
     };
     expect(at(deadline - MINUTE_MS)).toEqual({ scheduleGameweeks: [10, 11, 12, 13, 14, 15], sakas: [10, 12, 12] });
     expect(at(deadline)).toEqual({ scheduleGameweeks: [11, 12, 13, 14, 15, 16], sakas: [12, 12] });
+  });
+
+  test("S12.34 drops a match from his next fixtures at its kickoff inside the hour", async () => {
+    await holdSeason(10);
+    const hour = clockHourOf(Date.now() + KICKS_OFF_IN) + HOUR_MS;
+    const kickoff = hour + 30 * MINUTE_MS;
+    await t.run(async (ctx) => {
+      await ctx.db.insert("fixtures", { code: 104, gameweek: 10, homeClubCode: CHELSEA.code, awayClubCode: ARSENAL.code, kickoff });
+      await insertPlayers(ctx, [{ code: 1001, name: "Saka", fullName: "Saka in full", clubCode: ARSENAL.code, positions: ["W"] }]);
+      await ctx.db.insert("squadPlayers", { leagueId, teamId: annsTeam, playerCode: 1001 });
+    });
+    const held = await (await actingAs(t, ANN)).query(api.squads.teamSquad.ofMyTeam, { leagueId, hour });
+    /** Saka's next fixtures at the minute, by kickoff, the opponent and whether at home. */
+    const nextAt = (now: number) => teamSquadAt(held, now)!.players[0].nextFixtures.map(({ kickoff: at, opponent, home }) => [at === kickoff, opponent.shortName, home]);
+    expect(nextAt(kickoff - MINUTE_MS)).toEqual([
+      [true, "CHE", false],
+      [false, "CHE", true],
+      [false, "CHE", false],
+    ]);
+    expect(nextAt(kickoff)).toEqual([
+      [false, "CHE", true],
+      [false, "CHE", false],
+    ]);
   });
 });
