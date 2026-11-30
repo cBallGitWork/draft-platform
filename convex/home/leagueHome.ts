@@ -15,6 +15,7 @@ import { scoredFixtures } from "../table/sentTables";
 import { formOf, RESULTS } from "../table/standings";
 import { gamesOf } from "../table/teamGames";
 import { draftIsOver, draftOf } from "../draft/draftRow";
+import { askStanding } from "../leagues/commissionerAsks";
 import { leagueDeadlineOf } from "../gameweeks/leagueDeadlines";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
 import { lastPlayedGameweek } from "../gameweeks/usedGameweeks";
@@ -106,6 +107,10 @@ export const leagueHome = v.object({
   recap: v.union(v.null(), shownRecap),
   /** The panels on the reader's own team (yourGameweek.ts); null for someone running no team in it. */
   yours: v.union(v.null(), yourGameweek),
+  /** In a league with no commissioner, where the reader, a manager in it, stands on asking to be
+   *  its commissioner (commissionerAsks.ts's `askStanding`), for Run the league (S01.2): null once
+   *  it has one, or for someone running no team in it. */
+  askToRun: v.union(v.null(), v.object({ asked: v.boolean() })),
 });
 export type LeagueHome = Infer<typeof leagueHome>;
 
@@ -147,7 +152,7 @@ export const ofLeague = query({
   args: { leagueId: v.id("leagues"), gameweek: v.union(v.number(), v.null()) },
   returns: heldLeagueHome,
   handler: async (ctx, { leagueId, gameweek }) => {
-    const { league, team } = await memberOf(ctx, leagueId);
+    const { email, league, team } = await memberOf(ctx, leagueId);
     const season = await seasonRules(ctx, leagueId);
     const { rules, teamIds, schedule, results, scores, table, named } = await standingsOf(ctx, league, season, SCREEN_READ);
     const current = gameweek === null ? undefined : schedule.find((each) => each.gameweek === gameweek);
@@ -176,6 +181,7 @@ export const ofLeague = query({
       pinnedLetter: league.pinnedLetter ?? null,
       recap: await homeRecap(ctx, leagueId, results),
       yours: team ? await yourGameweekOf(ctx, leagueId, team, current && { gameweek: current.gameweek, opponents: opponentsIn(current, team._id) }) : null,
+      askToRun: await askStanding(ctx, league, email),
     };
   },
 });

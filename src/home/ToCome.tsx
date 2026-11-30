@@ -1,5 +1,8 @@
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { LEAGUES_PATH } from "../leagues/paths";
+import { AskToRun } from "../mail/AskToRun";
+import type { MailSeam } from "../mail/seam";
+import type { LeagueHome } from "./seam";
 import { Panel, PanelNote } from "../ui/Panel";
 import { Placeholder } from "../ui/Placeholder";
 import { FoldingPanel } from "./FoldingPanel";
@@ -31,14 +34,21 @@ export function RecapToCome({ gameweek }: { gameweek: number }) {
   );
 }
 
-/** For whoever runs the league only: its to-do list is still to grill; the link opens the
- *  commissioner's pages, each league's on Your leagues. */
-export function RunLeagueToCome({ league }: { league: LeagueSummary }) {
-  if (!league.powers.runs) return null;
+/** For whoever runs the league, and in a league with no commissioner for every manager in it, with
+ *  the ask to be commissioner (spec/01 S01.2): its to-do list is still to grill; the link opens the
+ *  commissioner's pages, each league's on Your leagues, for who may use them, so a job only a
+ *  commissioner can do waits for one. */
+export function RunLeagueToCome({ league, askToRun, ask }: { league: LeagueSummary; askToRun: LeagueHome["askToRun"]; ask: MailSeam["askToBeCommissioner"] }) {
+  if (!league.powers.runs && askToRun === null) return null;
   return (
     <Panel title={RUN_LEAGUE_TITLE} aside={<span className="text-soft">{runLeagueAside}</span>}>
       <PlaceholderLines label={toComeLabel(RUN_LEAGUE_TITLE)} lines={3} />
-      <PanelLink to={LEAGUES_PATH}>{runLeagueLink}</PanelLink>
+      {askToRun !== null && (
+        <div className="flex flex-col gap-2 px-3 py-2">
+          <AskToRun leagueId={league.leagueId} asked={askToRun.asked} ask={ask} />
+        </div>
+      )}
+      {league.powers.runs && <PanelLink to={LEAGUES_PATH}>{runLeagueLink}</PanelLink>}
     </Panel>
   );
 }

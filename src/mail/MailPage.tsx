@@ -6,8 +6,7 @@ import { LETTERS_SHOWN } from "../../convex/mail/mailLimits";
 import { leagueOpens } from "../../convex/leagues/leagueOpens";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import type { Session } from "../signIn/seam";
-import { Loading, PAGE_STACK, PageSection, Panel, PanelNote, Problem } from "../ui/Panel";
-import { useChange } from "../shared/useChange";
+import { Loading, PAGE_STACK, PageSection, Panel, PanelNote } from "../ui/Panel";
 import { PlateTabs } from "../ui/PlateTabs";
 import { KindChip } from "../ui/KindChip";
 import { Placeholder } from "../ui/Placeholder";
@@ -15,11 +14,10 @@ import { runs } from "../leagues/access";
 import { offerLink } from "../trades/paths";
 import type { MailSeam } from "./seam";
 import { WriteToLeague } from "./WriteToLeague";
+import { AskToRun } from "./AskToRun";
 import {
   LETTERS_TITLE,
   MAIL_TABS,
-  askToRunWords,
-  askedToRunWords,
   MAIL_TITLE,
   WRITE_TITLE,
   fromWords,
@@ -221,20 +219,5 @@ function OpenLetter({ letter, ask }: { letter: LetterSummary; ask: MailSeam["ask
         {letter.askToRun !== null && <AskToRun {...letter.askToRun} ask={ask} />}
       </article>
     </Panel>
-  );
-}
-
-/** A commissioner's letter in a league with none ends in asking to be its commissioner (spec/01
- *  S01.2, S01.3), or once asked, saying so. */
-function AskToRun({ leagueId, asked, ask }: { leagueId: Id<"leagues">; asked: boolean; ask: MailSeam["askToBeCommissioner"] }) {
-  const { busy, problem, run } = useChange();
-  if (asked) return <p className="text-muted">{askedToRunWords}</p>;
-  return (
-    <>
-      <button type="button" disabled={busy} onClick={() => void run(() => ask(leagueId))} className="secondary-action self-start">
-        {askToRunWords}
-      </button>
-      <Problem problem={problem} />
-    </>
   );
 }

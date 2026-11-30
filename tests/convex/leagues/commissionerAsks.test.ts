@@ -6,6 +6,7 @@ import { refusals } from "../../../convex/shared/leagueAccess";
 import { draftSteps } from "../../support/convex/draft.harness";
 import { ADMIN, actingAs, LEAGUE_NAME, leagueRow, MANAGERS, noCommissionerLeague, type TestConvex } from "../../support/convex/leagues.harness";
 import { expectRefused } from "../../support/convex/test.harness";
+import { leagueHomeOf } from "../../support/convex/screenReads.harness";
 
 // Asking to be commissioner of a league with none (spec/01 S01.3, S01.2's button; #2661): any
 // manager asks, the admin approves or refuses, and an approved manager has the powers at once.
@@ -75,5 +76,16 @@ describe("asking to be commissioner", () => {
     expect(await offer()).toEqual({ leagueId, asked: true });
     await approve(ASKER);
     expect(await offer()).toBeNull();
+  });
+
+  test("S01.2 Home's Run the league offers every manager the ask until the league has a commissioner", async () => {
+    const standing = async (email: string) => (await leagueHomeOf(await actingAs(t, email), leagueId, Date.now())).askToRun;
+
+    expect(await standing(OTHER)).toEqual({ asked: false });
+    await askToRun(ASKER);
+    expect(await standing(ASKER)).toEqual({ asked: true });
+    await approve(ASKER);
+    expect(await standing(ASKER)).toBeNull();
+    expect(await standing(OTHER)).toBeNull();
   });
 });
