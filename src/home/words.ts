@@ -53,7 +53,6 @@ export const pointsShortWords = "pts";
 
 /** The Mail panel and Mail's All | Needs you | Unread switch (S16.3), open on Needs you (S12.15). */
 export { MAIL_TITLE } from "../shared/words";
-export { allWords, needsYouCountWords, needsYouWords, noUnreadWords, nothingNeedsYouWords, unreadCountWords } from "../shared/words";
 export const mailViewLabel = "Show";
 /** A doubtful or out starter, a Needs you item opening Tactics (S16.7). */
 export const starterNeedsYouWords = (name: string, flag: "doubtful" | "out") => `${name} is ${flag} and starts`;

@@ -34,7 +34,7 @@ export const letterDate = dateWords;
 export const letterWhen = (at: number) => `${dateWords(at)}, ${timeOfDayWords(at)}`;
 
 /** The tabs on Mail's plate (S16.3), the words Home's Mail panel says too. */
-export { MAIL_TABS, mailTabWords, noUnreadWords, nothingNeedsYouWords, type MailTab } from "../shared/words";
+export { MAIL_TABS, mailTabWords, type MailTab } from "../shared/words";
 export const mailTabsLabel = "Which letters";
 export const LETTERS_TITLE = "Letters";
 /** What Mail's list says with no letter in its tab. */

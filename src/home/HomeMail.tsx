@@ -4,11 +4,11 @@ import type { LetterSummary } from "../../convex/mail/mail";
 import { MY_TEAM_PATH } from "../frame/menu";
 import { MailLine, MailWidget } from "../myTeam/squad/MailWidget";
 import type { LatestMail } from "../myTeam/squad/seam";
-import { MAIL_TABS, mailTabWords, type MailTab } from "../shared/words";
+import { MAIL_TABS, mailTabWords, noUnreadWords, nothingNeedsYouWords, type MailTab } from "../shared/words";
 import { Choice } from "../ui/Choice";
 import { PanelNote } from "../ui/Panel";
 import type { LeagueHome } from "./seam";
-import { flagOf, MAIL_TITLE, mailViewLabel, noUnreadWords, nothingNeedsYouWords, starterNeedsYouWords } from "./words";
+import { flagOf, MAIL_TITLE, mailViewLabel, starterNeedsYouWords } from "./words";
 
 type LineupNow = NonNullable<LeagueHome["yours"]>["lineup"];
 
