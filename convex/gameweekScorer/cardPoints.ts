@@ -11,7 +11,7 @@ import { ALL_CELLS, playsCell, positionOfSlot, SLOT_POSITIONS, type Cell, type S
 import { POSITIONS, positionRank, type Position } from "../positions/positionTables";
 import { scoreMatch, type MatchPoints } from "../scoring/scoring";
 import type { MatchStats } from "../scoring/values";
-import { categoryName, categoryShortCode } from "../scoring/categories";
+import { statColumnOf } from "../scoring/categories";
 import { priceFor } from "../scoring/priced";
 import { rankAmong } from "../shared/ranks";
 import { MINUTES_STAT } from "../stats/matchRecords";
@@ -120,9 +120,7 @@ export function logCategories(set: ScoringSet, pricedAt: readonly SlotPosition[]
   return set.rules
     .filter((rule) => rule.stat !== MINUTES_STAT)
     .map((rule) => ({
-      stat: rule.stat,
-      shortCode: categoryShortCode(rule.stat, set.ownStats),
-      name: categoryName(rule.stat, set.ownStats),
+      ...statColumnOf(rule.stat, set.ownStats),
       scoresAt: pricedAt.length === 0 ? [SLOT_POSITIONS.some((position) => scoresAt(rule, position))] : pricedAt.map((position) => scoresAt(rule, position)),
     }));
 }
