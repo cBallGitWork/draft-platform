@@ -36,7 +36,7 @@ test("a starter's goal is in his team's column alone, about him; the full-time l
   expect(fullTime.about).toContain(HULL_SCORER);
 });
 
-test("spec/10:94 an auto-sub's line shows in his team's column on the bench and once he has come on", async () => {
+test("spec/10:94 an auto-sub's line shows in his team's column while a bench man and once he has come on", async () => {
   const league = await scoresLeague();
   const booked = storedLine(1, "30' YELLOW Tzolakis", 30, "yellow card", [HULL_KEEPER]);
   await holdLines(league, [booked]);
