@@ -61,8 +61,8 @@ export const previewMail: MailSeam = {
 
 const unreadMail = previewLetters.filter((each) => !each.read).length;
 // The preview's lineup locks more than a day off (myTeam/tactics/preview.ts), so it isn't due yet,
-// and no offer waits for him.
-export const previewTopBar: TopBarState = { unreadMail, next: nextStep({ unreadMail, lineupDue: false, offersWaiting: 0 }) };
+// and no letter waits on him (previewLatestMail's Needs you is empty).
+export const previewTopBar: TopBarState = { unreadMail, next: nextStep({ unreadMail, lineupDue: false, waiting: null }) };
 
 /** The newest letters a screen's Mail panel shows (My team's Squad tab, League home), how many are
  *  unread, and none waiting on him, as no offer does. */

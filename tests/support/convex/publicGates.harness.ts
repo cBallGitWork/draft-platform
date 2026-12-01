@@ -241,7 +241,6 @@ export const gates: Record<string, Gate> = {
   "table/teamOverrides:removeTeamOverride": "runner",
   "trades/tradeOffers:accept": "manager",
   "trades/tradeOffers:counter": "manager",
-  "trades/tradeOffers:countWaitingForMe": "managerOrNothing",
   "trades/tradeOffers:offer": "manager",
   "trades/tradeOffers:reject": "manager",
   "trades/tradeOffers:withdraw": "manager",
