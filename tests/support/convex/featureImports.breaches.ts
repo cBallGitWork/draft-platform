@@ -12,7 +12,7 @@ export const STILL_REACHING_IN: string[] = [
   "src/frame/LeaguelessFrame -> src/feedback/FeedbackPage",
   "src/home/HomePage -> src/matchup/Vidiprinter",
   "src/premierLeague/MatchPage -> src/matchup/Vidiprinter",
-  "src/home/HomePage -> src/myTeam/squad/MailWidget",
+  "src/home/HomeMail -> src/myTeam/squad/MailWidget",
   "src/leagueSettings/SettingsPage -> src/myTeam/claims/EveryTeamTable",
   "src/leagueSettings/SettingsPage -> src/myTeam/claims/WaiverOrderPanel",
   "src/mail/MailPage -> src/leagues/access",

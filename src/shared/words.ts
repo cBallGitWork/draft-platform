@@ -5,6 +5,7 @@
 import { AREA_WORDS } from "../../convex/lineup/pitchWords";
 import type { Position } from "../../convex/positions/positionTables";
 import type { TradedSide } from "../../convex/schema";
+import { UNREAD_COUNTED } from "../../convex/mail/mailLimits";
 import { LOCALE } from "../../convex/shared/moments";
 import { countInWords, figureWords } from "../../convex/shared/numberWords";
 import type { SquadWarning } from "../../convex/squads/squads";
@@ -193,6 +194,24 @@ export const menuWords = {
 export const TABLE_TITLE = menuWords.table;
 export const MAIL_TITLE = menuWords.mail;
 export const DRAFT_TITLE = menuWords.draft;
+
+/** The menu's and the plate's unread count: past UNREAD_COUNTED, that number and a "+" (S16.6). */
+export const unreadFigure = (unread: number) => (unread > UNREAD_COUNTED ? `${UNREAD_COUNTED}+` : `${unread}`);
+/** The tabs on Mail's plate and Home's Mail panel, All | Needs you | Unread (S16.3), Needs you and
+ *  Unread with their counts. */
+export const MAIL_TABS = ["all", "needsYou", "unread"] as const;
+export type MailTab = (typeof MAIL_TABS)[number];
+export const allWords = "All";
+export const needsYouWords = "Needs you";
+export const needsYouCountWords = (count: number) => `${needsYouWords} (${count})`;
+export const unreadCountWords = (unread: number) => `Unread (${unreadFigure(unread)})`;
+export const mailTabWords = (unread: number, needsYou: number): Record<MailTab, string> => ({
+  all: allWords,
+  needsYou: needsYouCountWords(needsYou),
+  unread: unreadCountWords(unread),
+});
+export const noUnreadWords = "No unread letters.";
+export const nothingNeedsYouWords = "Nothing waits on you.";
 
 /** The league's table, on the table screen, league home, My team and the matchup alike: said
  *  while every team has played nothing, the row of the viewer's team, and the league average. */

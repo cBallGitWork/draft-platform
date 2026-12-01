@@ -3,9 +3,9 @@
 // league's events say is in convex/mail/letterWords.ts.
 
 import { LEAGUES_SHOWN } from "../../convex/leagues/leagueLimits";
-import { LETTERS_SHOWN, UNREAD_COUNTED } from "../../convex/mail/mailLimits";
+import { LETTERS_SHOWN } from "../../convex/mail/mailLimits";
 import type { LetterKind } from "../../convex/mail/letterShape";
-import { failedWords } from "../shared/words";
+import { failedWords, noUnreadWords, nothingNeedsYouWords, unreadFigure, type MailTab } from "../shared/words";
 import { dateWords, dayWords, timeOfDayWords } from "../shared/when/words";
 
 export { MAIL_TITLE } from "../shared/words";
@@ -14,8 +14,7 @@ export const loadingWords = "Fetching your Mail…";
 export const unreadWords = "Unread";
 export const onlyLatestWords = `Only your latest ${LETTERS_SHOWN} letters are shown.`;
 
-/** The menu's and the plate's count: past UNREAD_COUNTED, that number and a "+". */
-export const unreadFigure = (unread: number) => (unread > UNREAD_COUNTED ? `${UNREAD_COUNTED}+` : `${unread}`);
+export { unreadFigure } from "../shared/words";
 export const unreadCount = (unread: number) => `${unreadFigure(unread)} unread`;
 /** A menu tab with unread letters, as a screen reader names it: "Mail, 3 unread". */
 export const unreadTabLabel = (label: string, unread: number) => `${label}, ${unreadCount(unread)}`;
@@ -34,13 +33,12 @@ export const letterTime = timeOfDayWords;
 export const letterDate = dateWords;
 export const letterWhen = (at: number) => `${dateWords(at)}, ${timeOfDayWords(at)}`;
 
-/** The tabs on Mail's plate (the approved picture), Unread with its count. */
-export const MAIL_TABS = ["all", "unread"] as const;
-export type MailTab = (typeof MAIL_TABS)[number];
+/** The tabs on Mail's plate (S16.3), the words Home's Mail panel says too. */
+export { MAIL_TABS, mailTabWords, type MailTab } from "../shared/words";
 export const mailTabsLabel = "Which letters";
-export const mailTabWords = (unread: number): Record<MailTab, string> => ({ all: "All", unread: `Unread (${unreadFigure(unread)})` });
 export const LETTERS_TITLE = "Letters";
-export const noUnreadWords = "No unread letters.";
+/** What Mail's list says with no letter in its tab. */
+export const noneInTabWords: Record<MailTab, string> = { all: noLettersWords, needsYou: nothingNeedsYouWords, unread: noUnreadWords };
 export const noLetterOpenWords = "No letter open.";
 /** A letter's kind chip (the approved picture's Trade, Waivers, Commissioner). */
 export const letterKindWords = {

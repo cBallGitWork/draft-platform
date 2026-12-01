@@ -51,12 +51,9 @@ export { versusWords } from "../shared/match/words";
 export { countdownWords, weekdayTimeWords } from "../shared/when/words";
 export const pointsShortWords = "pts";
 
-/** The Mail panel and its Needs you | All switch, Needs you with how many wait on him (S12.15). */
+/** The Mail panel and Mail's All | Needs you | Unread switch (S16.3), open on Needs you (S12.15). */
 export { MAIL_TITLE } from "../shared/words";
 export const mailViewLabel = "Show";
-export const mailViews = { needsYou: "Needs you", all: "All" } as const;
-export const needsYouCountWords = (count: number) => `${mailViews.needsYou} (${count})`;
-export const nothingNeedsYouWords = "Nothing waits on you.";
 /** A doubtful or out starter, a Needs you item opening Tactics (S16.7). */
 export const starterNeedsYouWords = (name: string, flag: "doubtful" | "out") => `${name} is ${flag} and starts`;
 
