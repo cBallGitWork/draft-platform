@@ -1,0 +1,8 @@
+# Manual regression pack
+
+`manual-regression-pack.xlsx` is for the QA team; `manual-regression-pack.csv` is the same cases, for diffs. Columns match the spec-driven pack in https://github.com/cBallGitWork/draft-platform/pull/2567.
+
+- Every case was written by clicking through the site on its preview data (`npx vite`, then `/?preview=manager`), 1 Dec 2026. Names and numbers in Expected result are that preview data's; on alpha, check the same thing against the real data.
+- Status: Pass and Fail were walked. Blocked means the preview's made-up data or its saves that don't stick got in the way, and Notes says what to recheck on alpha. Not run means the preview can't reach it (commissioner, admin, signed out, a moving clock, a second user), or it is an open question.
+- Open question: the spec doesn't settle it; Notes says what the site does now.
+- IDs start with M and the area code (HM Home and the frame, TM My team, DF draft, MT matchup, table and scoring, SC scouting and the player card, TR trades, FB football and help, LG Mail, leagues and running a league). A new case takes the next number up; an ID is never reused.
