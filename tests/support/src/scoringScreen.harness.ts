@@ -28,7 +28,11 @@ export async function retype(column: string, row: string, text: string) {
   if (text !== "") await userEvent.type(box(column, row), text);
 }
 export const save = () => userEvent.click(screen.getByRole("button", { name: saveWords }));
-export const openDraftTab = () => userEvent.click(screen.getByRole("button", { name: draftTabWords }));
+/** The Draft patch tab, opened once the editor has loaded. */
+export async function openDraftTab() {
+  await categories();
+  await userEvent.click(screen.getByRole("button", { name: draftTabWords }));
+}
 export const saveDraft = () => userEvent.click(screen.getByRole("button", { name: saveDraftWords }));
 /** The scoring set the seam was asked to save. */
 export const savedSet = (app: App): Scoring => app.scoring.save.mock.calls[0][0];

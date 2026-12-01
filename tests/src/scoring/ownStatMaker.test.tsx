@@ -122,7 +122,6 @@ describe("making an own stat", () => {
 
   it("offers its category again once removed on the draft patch (S14.34: only a patch removes one)", async () => {
     const app = openScoring();
-    await screen.findByRole("list");
     await openDraftTab();
     await makeTacklesAndClearances();
     await userEvent.click(screen.getByRole("button", { name: removeCategoryWords }));
