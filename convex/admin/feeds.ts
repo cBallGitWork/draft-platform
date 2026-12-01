@@ -10,12 +10,12 @@ import { takeShown } from "../shared/cappedRead";
 import { fixtureByCode } from "../shared/fixtures";
 import { adminOf } from "../shared/leagueAccess";
 import { findClubByCode, playerByCode } from "../shared/players";
-import { FEED_SCHEDULES, FEEDS, feedValidator, isSportmonksFeed } from "../shared/feedSchedule";
+import { FEED_SCHEDULES, FEEDS, feedValidator, isSportmonksFeed, lateAfterMs } from "../shared/feedSchedule";
 import { liveMatches } from "../stats/liveStats";
 import { dueSheetsAt } from "../football/matchTeamSheets";
 import { sportmonksLiveMatches } from "../football/sportmonks/sportmonksLive";
 import { competitionsHeld } from "../football/sportmonks/sportmonksSync";
-import { LINEUPS_OUT_BEFORE_KICKOFF_MS, seasonStartAt } from "../shared/time";
+import { LINEUPS_OUT_BEFORE_KICKOFF_MS, MINUTE_MS, seasonStartAt } from "../shared/time";
 import { lateStatChange } from "../schema";
 
 // The admin's feeds page (#35; spec/15 The admin): when each feed last arrived and whether it is
@@ -142,8 +142,9 @@ export const owed = query({
   },
 });
 
-/** How often the check for late feeds runs (crons.ts): a live tick is late after 5 minutes. */
-export const LATE_CHECK_EVERY = { minutes: 5 } as const;
+/** How often the check for late feeds runs (crons.ts): as often as a live tick can be late by
+ *  default, 5 minutes. */
+export const LATE_CHECK_EVERY = { minutes: lateAfterMs(FEED_SCHEDULES.liveStats) / MINUTE_MS };
 
 /** Every `LATE_CHECK_EVERY`, emails the admin about each feed late now (S15.10), as a failing one's run
  *  does: at most once a day for each feed (feedFailureEmails.ts). Only where timed jobs are on, as

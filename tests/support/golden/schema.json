@@ -3263,6 +3263,46 @@
                         {
                           "type": "literal",
                           "value": "matchdayHoursAfter"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "footballLateAfterMinutes"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "positionsLateAfterMinutes"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "matchStatsLateAfterMinutes"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "liveStatsLateAfterMinutes"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "teamSheetsLateAfterMinutes"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "teamStatsLateAfterMinutes"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "thresholdStepsLateAfterMinutes"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "sportmonksLateAfterMinutes"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "sportmonksLiveLateAfterMinutes"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "sportmonksPositionsLateAfterMinutes"
                         }
                       ]
                     },
