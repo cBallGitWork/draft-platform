@@ -187,8 +187,9 @@ export type HeldCommentary = Infer<typeof heldCommentary>;
 
 /** The matchup's commentary (spec/10): every line of every match with either lineup's men in it,
  *  each with the men it is about, whose lines a tapped man's cyan bar marks, and a column for each
- *  side, team then opponent, of what it moves that team's score by (readCommentary.ts; the approved
- *  picture's "Saka P / Kroos C"). The league's average has no column. */
+ *  side, team then opponent, of what it is worth to that team's men, bench included
+ *  (readCommentary.ts; the approved picture's "Saka P / Kroos C"). The league's average has no
+ *  column. */
 const teamsLine = commentaryLine.extend({ about: v.array(v.number()), columns: v.array(v.union(v.string(), v.null())) });
 export const teamsCommentary = commentaryOf(teamsLine);
 export type TeamsCommentary = Infer<typeof teamsCommentary>;

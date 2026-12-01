@@ -152,7 +152,7 @@ export { notArrivedWords, overriddenDoneWords, overriddenWords, overrideFailedWo
  *  the stream falls behind or stops; points carry on from FPL (spec/10, The commentary). */
 export { commentaryDelayedWords, livePointsDelayedWords, noCommentaryWords, VIDIPRINTER_TITLE } from "../shared/match/words";
 export const unreadCommentaryWords = (reason: string) => `The commentary can't be shown: ${reason}.`;
-/** Its head row over the lines, and each team's column of what a line moves its score by (the
+/** Its head row over the lines, and each team's column of what a line is worth to its men (the
  *  approved picture's "Commentary", "Saka P", "Kroos C"): a team's first word and the first
  *  letter of its second, read out in full beside each figure. */
 export const commentaryColumnWords = "Commentary";
