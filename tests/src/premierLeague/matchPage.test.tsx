@@ -62,6 +62,7 @@ describe("reaching it", () => {
   const HIS_MATCH = {
     fixtureCode: FIXTURE,
     kickoff: null,
+    minutes: null,
     home: "ARS",
     away: "CHE",
     score: { state: "live" as const, homeGoals: 1, awayGoals: 0, minutes: 67, clockLabel: "67'12" },

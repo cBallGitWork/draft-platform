@@ -68,6 +68,9 @@ const matchBreakdown = v.object({
   ),
   /** His points in the match; null ("—") while his record hasn't arrived. */
   points: v.union(v.number(), v.null()),
+  /** His minutes in the match, the Stats view's Min (spec/10 `S10.14`); null while his whole
+   *  record hasn't arrived. */
+  minutes: v.union(v.number(), v.null()),
   /** Whether his gameweek's points include it: false for the lower of a double gameweek's two under
    *  best match (spec/03), greyed (Craig, 6 Nov 2026). */
   counted: v.boolean(),
@@ -88,6 +91,9 @@ const slot = v.object({
   area: areaShape,
   /** His club, whose colours his shirt wears; null for one the football sync doesn't hold. */
   clubCode: v.union(v.number(), v.null()),
+  /** His club's name and three letters, written after his name in the Stats view (spec/10
+   *  `S10.14`); null for one the football sync doesn't hold. */
+  club: v.union(v.object({ name: v.string(), shortName: v.string() }), v.null()),
   /** His shirt's number (#13): his manager's while the team still holds him, else his club's, else
    *  null (squadNumbers.ts). */
   number: v.union(v.number(), v.null()),
@@ -211,6 +217,10 @@ const gameWith = <Commentary extends GenericValidator>(commentary: Commentary) =
       /** The version of the site's scoring the gameweek is scored under, null for the first set: a
        *  breakdown's last line (spec/14, On screen). */
       version: v.union(v.string(), v.null()),
+      /** The Stats view's columns (spec/10 `S10.14`): each category the gameweek's scoring set
+       *  scores but minutes, which has its own, in its order, by short code and full name (spec/14
+       *  `S14.30`). */
+      stats: v.array(v.object({ stat: v.string(), shortCode: v.string(), name: v.string() })),
     }),
   );
 

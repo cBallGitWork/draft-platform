@@ -213,6 +213,15 @@ export function previewCardPriced(playerCode: number, record: MatchStats | null)
   return { points: total, categories, override: null };
 }
 
+/** The matchup's Stats view's columns, the first set's (spec/10 `S10.14`), as the server sends them. */
+export const PREVIEW_STAT_COLUMNS = logCategories(FIRST_SCORING, []).map(({ stat, shortCode, name }) => ({ stat, shortCode, name }));
+/** His minutes in a priced match, as its minutes category counts them: the matchup's Min; null
+ *  before his record. */
+export function previewMinutesOf(categories: ReturnType<typeof previewCardPriced>["categories"]): number | null {
+  const minutes = categories.find(({ stat }) => stat === MINUTES_STAT);
+  return minutes?.points == null ? null : minutes.why.actions;
+}
+
 /** His rank at a position among the preview's players holding it, by their cards' base points
  *  there, placed by the server's own rule (positionRank.ts). */
 function rankOf(playerCode: number, position: SlotPosition): PositionRank {

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { MatchupCommentary, TeamsCommentary } from "../../convex/matchup/matchupShape";
 import { Panel, PanelNote, Status } from "../ui/Panel";
 import { columnHeadWords, commentaryColumnWords, commentaryDelayedWords, markedLineLabel, minuteColumnWords, splitMinute, unreadCommentaryWords } from "./words";
@@ -15,22 +16,25 @@ export interface VidiprinterTeams {
  *  by, under a head row, and marks the tapped man's lines with the current one's cyan edge (the
  *  approved picture; #1026); league home's and the match page's show what a line is worth to the
  *  men it names. Each has its own
- *  `title` and words for no lines yet; `className` is the caller's place for it in its grid. */
+ *  `title` and words for no lines yet; `className` is the caller's place for it in its grid; a
+ *  `heading` stands on the panel's plate in its title's place (the matchup's tabs, S10.14). */
 export function Vidiprinter({
   commentary,
   title,
   noLinesWords,
   className,
   teams,
+  heading,
 }: {
   commentary: MatchupCommentary | TeamsCommentary;
   title: string;
   noLinesWords: string;
   className?: string;
   teams?: VidiprinterTeams;
+  heading?: ReactNode;
 }) {
   return (
-    <Panel title={title} className={className}>
+    <Panel title={heading ?? title} className={className}>
       {commentary.kind === "unread" ? (
         <PanelNote>{unreadCommentaryWords(commentary.reason)}</PanelNote>
       ) : (

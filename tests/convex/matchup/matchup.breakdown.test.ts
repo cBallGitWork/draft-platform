@@ -3,6 +3,8 @@ import type { Cell } from "../../../convex/lineup/pitch";
 import { everyRoleOf } from "../../../convex/lineup/roles";
 import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
 import { DAY_MS } from "../../../convex/shared/time";
+import { MINUTES_STAT } from "../../../convex/stats/matchRecords";
+import { STAT_CATALOGUE } from "../../../convex/scoring/statCatalogueList";
 import { fullTimeRecords } from "../../support/convex/gameweekScoresMatch.harness";
 import { annsScoredGame, GAMEWEEK, giveAnnsStarterRole, HULL_SCORER, HULL_STARTERS, HULL_STRIKER, PHILLIPS, scoresLeague, slotOf } from "../../support/convex/gameweekScores.harness";
 import { CAT } from "../../support/convex/leagues.harness";
@@ -36,6 +38,18 @@ test("a starter with a role, scored in a recorded gameweek, gets breakdown lines
   expect(lines).toBe(match.points);
   expect(match.points).toBe(scorer.points);
   expect(game.version).not.toBeNull();
+});
+
+test("S10.14: the Stats view is sent his minutes in each match and a column for each stat the league scores but minutes, by short code and full name", async () => {
+  const league = await scoresLeague();
+  await fullTimeRecords(league);
+
+  const game = await annsScoredGame(league, GAMEWEEK);
+  const [match] = slotOf(game.team, HULL_SCORER).breakdown;
+  expect(match.minutes).toBeGreaterThan(0);
+  const goals = STAT_CATALOGUE.find((each) => each.stat === "goals_scored")!;
+  expect(game.stats.find((column) => column.stat === goals.stat)).toEqual({ stat: goals.stat, shortCode: goals.shortCode, name: goals.name });
+  expect(game.stats.map((column) => column.stat)).toEqual(FIRST_SCORING.rules.map((rule) => rule.stat).filter((stat) => stat !== MINUTES_STAT));
 });
 
 test("S14.31 a man the league overrode is marked overridden on the matchup, his points the override's; one it didn't, not", async () => {
