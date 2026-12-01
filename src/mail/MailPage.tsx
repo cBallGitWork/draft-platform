@@ -30,8 +30,7 @@ import {
   mailTabWords,
   mailTabsLabel,
   noLetterOpenWords,
-  noLettersWords,
-  noUnreadWords,
+  noneInTabWords,
   onlyLatestWords,
   openOfferWords,
   senderWords,
@@ -50,7 +49,8 @@ export function leaguesToWriteFrom(session: Session): readonly LeagueSummary[] {
 type Reading = { letter: Id<"letters"> } | "writing" | null;
 
 /** Mail (spec/16; docs/design/approved/mail/): the letters of the league picked in the top bar
- *  (S16.1), with the site's, down the left under their days, newest first, All or only the unread;
+ *  (S16.1), with the site's, down the left under their days, newest first, split All | Needs you |
+ *  Unread (S16.3);
  *  the one selected open on the right, which marks it read; and, for whoever runs a league, Write
  *  to the league on the plate, opening the letter to write there. `opened` is a letter the address
  *  names, open from the start (a screen's Mail widget links to it). */
@@ -80,13 +80,20 @@ export function MailPage({
   }, [unreadOpened, opened, mail]);
 
   const unread = letters?.filter((letter) => !letter.read).length ?? 0;
+  const waiting = letters?.filter((letter) => letter.needsYou).length ?? 0;
+  // Unread keeps the letter opened there, now read, until another is.
+  const inTab: Record<MailTab, (letter: LetterSummary) => boolean> = {
+    all: () => true,
+    needsYou: (letter) => letter.needsYou,
+    unread: (letter) => !letter.read || letter.letterId === openId,
+  };
   const open = (letter: LetterSummary) => {
     read({ letter: letter.letterId });
     if (!letter.read) void mail.open(letter.letterId);
   };
   const plate = (
     <>
-      <PlateTabs label={mailTabsLabel} tabs={MAIL_TABS} words={mailTabWords(unread)} chosen={tab} choose={choose} />
+      <PlateTabs label={mailTabsLabel} tabs={MAIL_TABS} words={mailTabWords(unread, waiting)} chosen={tab} choose={choose} />
       {writableLeagues.length > 0 && (
         <button type="button" aria-pressed={reading === "writing"} onClick={() => read("writing")} className="secondary-action self-center aria-pressed:bg-stepper lg:min-h-bar-control">
           {WRITE_TITLE}
@@ -102,7 +109,7 @@ export function MailPage({
           {letters === undefined ? (
             <Loading className="px-3 py-2">{loadingWords}</Loading>
           ) : (
-            <Letters letters={tab === "unread" ? letters.filter((letter) => !letter.read || letter.letterId === openId) : letters} tab={tab} openId={openId} open={open} />
+            <Letters letters={letters.filter(inTab[tab])} tab={tab} openId={openId} open={open} />
           )}
         </Panel>
         {reading === "writing" ? (
@@ -131,7 +138,7 @@ function Letters({
   openId: Id<"letters"> | null;
   open: (letter: LetterSummary) => void;
 }) {
-  if (letters.length === 0) return <PanelNote>{tab === "unread" ? noUnreadWords : noLettersWords}</PanelNote>;
+  if (letters.length === 0) return <PanelNote>{noneInTabWords[tab]}</PanelNote>;
   return (
     <>
       <ol>

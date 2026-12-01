@@ -54,7 +54,7 @@ describe("empty states", () => {
     openApp(MAIL_PATH, manager);
     expect(await screen.findByText(noLettersWords)).toBeTruthy();
     expect(screen.getByText(noLetterOpenWords)).toBeTruthy();
-    await userEvent.click(within(screen.getByRole("group", { name: mailTabsLabel })).getByRole("button", { name: mailTabWords(0).unread }));
+    await userEvent.click(within(screen.getByRole("group", { name: mailTabsLabel })).getByRole("button", { name: mailTabWords(0, 0).unread }));
     expect(screen.getByText(noUnreadWords)).toBeTruthy();
     expect(screen.getByText(noLetterOpenWords)).toBeTruthy();
   });

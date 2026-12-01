@@ -34,13 +34,25 @@ export const letterTime = timeOfDayWords;
 export const letterDate = dateWords;
 export const letterWhen = (at: number) => `${dateWords(at)}, ${timeOfDayWords(at)}`;
 
-/** The tabs on Mail's plate (the approved picture), Unread with its count. */
-export const MAIL_TABS = ["all", "unread"] as const;
+/** The tabs on Mail's plate and Home's Mail panel, All | Needs you | Unread (S16.3), Needs you and
+ *  Unread with their counts. */
+export const MAIL_TABS = ["all", "needsYou", "unread"] as const;
 export type MailTab = (typeof MAIL_TABS)[number];
 export const mailTabsLabel = "Which letters";
-export const mailTabWords = (unread: number): Record<MailTab, string> => ({ all: "All", unread: `Unread (${unreadFigure(unread)})` });
+export const allWords = "All";
+export const needsYouWords = "Needs you";
+export const needsYouCountWords = (count: number) => `${needsYouWords} (${count})`;
+export const unreadCountWords = (unread: number) => `${unreadWords} (${unreadFigure(unread)})`;
+export const mailTabWords = (unread: number, needsYou: number): Record<MailTab, string> => ({
+  all: allWords,
+  needsYou: needsYouCountWords(needsYou),
+  unread: unreadCountWords(unread),
+});
 export const LETTERS_TITLE = "Letters";
 export const noUnreadWords = "No unread letters.";
+export const nothingNeedsYouWords = "Nothing waits on you.";
+/** What Mail's list says with no letter in its tab. */
+export const noneInTabWords: Record<MailTab, string> = { all: noLettersWords, needsYou: nothingNeedsYouWords, unread: noUnreadWords };
 export const noLetterOpenWords = "No letter open.";
 /** A letter's kind chip (the approved picture's Trade, Waivers, Commissioner). */
 export const letterKindWords = {
