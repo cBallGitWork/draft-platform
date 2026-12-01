@@ -16,7 +16,7 @@ import { averageScore, BYE, FIRST_GAME, gamesOf, type Against } from "../table/t
 import type { SlotPoints } from "../scoring/teamPoints";
 import { instructionLinesOf, namedCategoriesOf, roleLineOf } from "../scoring/breakdownShape";
 import { siteVersionByGameweek } from "../scoring/siteVersions";
-import { logCategories } from "../gameweekScorer/cardPoints";
+import { statColumnOf } from "../scoring/categories";
 import { MINUTES_STAT, statValue } from "../stats/matchRecords";
 import { matchupTeam } from "./matchupGameweek";
 import { heldMatchup, type HeldGame, type HeldTeamsCommentary, type MatchBreakdown, type MatchupBenchSlot, type MatchupSide, type MatchupSlot, type MatchupStarter } from "./matchupShape";
@@ -127,7 +127,7 @@ async function gameOf(
       commentary: await scorer.commentary(sides, `${leagueLabel(league)} can't read ${team.name}'s commentary in gameweek ${gameweek}`),
       pointsDelayed: await lineupPointsDelayed(ctx, inGameweek, sides),
       version: versionIn(gameweek).name,
-      stats: logCategories(inGameweek.set, []).map(({ stat, shortCode, name }) => ({ stat, shortCode, name })),
+      stats: inGameweek.set.rules.filter(({ stat }) => stat !== MINUTES_STAT).map(({ stat }) => statColumnOf(stat, inGameweek.set.ownStats)),
     };
   } catch (error) {
     const reason = logFailure(`${leagueLabel(league)} can't score ${team.name}'s matchup in gameweek ${gameweek}`, error);

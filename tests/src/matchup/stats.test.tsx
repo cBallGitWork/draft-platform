@@ -12,7 +12,7 @@ import { closeBreakdownLabel, statsBenchWords, statsColumnWords, statsTableLabel
 import { finished, headToHead, slot, teamSide } from "../../support/src/matchup.harness";
 import { openMatchup } from "../../support/src/matchupScreen.harness";
 
-const ALL = { by: "all" } as const;
+const PRICED_FOR_ALL = { by: "all" } as const;
 const GOALS = { stat: "goals_scored", shortCode: "G", name: "Goals scored" };
 const ASSISTS = { stat: "assists", shortCode: "A", name: "Assists" };
 
@@ -27,8 +27,8 @@ const match = (minutes: number, goals: number, assists: number, rolePoints: numb
   minutes,
   counted: true,
   categories: [
-    { ...GOALS, points: goals * 4, why: { actions: goals, value: { shape: "perAction", points: 4 }, pricedBy: ALL, cut: null } },
-    { ...ASSISTS, points: assists * 3, why: { actions: assists, value: { shape: "perAction", points: 3 }, pricedBy: ALL, cut: null } },
+    { ...GOALS, points: goals * 4, why: { actions: goals, value: { shape: "perAction", points: 4 }, pricedBy: PRICED_FOR_ALL, cut: null } },
+    { ...ASSISTS, points: assists * 3, why: { actions: assists, value: { shape: "perAction", points: 3 }, pricedBy: PRICED_FOR_ALL, cut: null } },
   ],
   role: { name: "Poacher", points: rolePoints, sides: [] },
   override: null,
