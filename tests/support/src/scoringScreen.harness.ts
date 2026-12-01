@@ -1,4 +1,4 @@
-// Player scoring opened and worked as the admin would, by role and name, for its screen tests
+// The rules editor (the admin dashboard's Scoring tab) opened and worked as the admin would, by role and name, for its screen tests
 // (scoring.harness.ts is its fake seam).
 
 import { screen, within } from "@testing-library/react";

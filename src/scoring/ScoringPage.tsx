@@ -5,7 +5,6 @@ import type { Priced } from "../../convex/scoring/priced";
 import type { OwnStat } from "../../convex/scoring/scoringSet";
 import { STAT_CATALOGUE } from "../../convex/scoring/statCatalogueList";
 import { Loading, PAGE_STACK, PageSection, Panel, PanelNote } from "../ui/Panel";
-import { AdminHeader } from "../admin/AdminHeader";
 import { LeagueHeading } from "../leagues/LeagueLinks";
 import { PatchNotesLink } from "../patches/PatchBanner";
 import { sectionTabClasses } from "../ui/SectionTabs";
@@ -63,12 +62,12 @@ export function ScoringPage({ league, seam }: { league: LeagueSummary; seam: Sco
 
 /** The admin dashboard's Scoring tab (spec/14 The rules editor, `S14.35`;
  *  docs/design/approved/admin-scoring): the rules editor, saved together for every league from the
- *  gameweek the server gives. */
-export function ScoringTab({ seam }: { seam: ScoringSeam }) {
+ *  gameweek the server gives, under the dashboard's `header`. */
+export function ScoringTab({ seam, header }: { seam: ScoringSeam; header: ReactNode }) {
   const view = seam.useScoring();
   return (
     <div className={PAGE_STACK}>
-      <AdminHeader />
+      {header}
       {view === undefined ? <Loading>{loadingWords}</Loading> : view.canEdit ? <AdminsEditor seam={seam} view={view} /> : <Editor view={view} save={seam.save} readOnly />}
     </div>
   );

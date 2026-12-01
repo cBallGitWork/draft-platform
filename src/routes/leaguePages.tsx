@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 import { createRoute, redirect, useParams } from "@tanstack/react-router";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
+import { AdminHeader } from "../admin/AdminHeader";
 import { AdminPage } from "../admin/AdminPage";
 import { AvailabilityTab } from "../admin/AvailabilityTab";
 import { FeedbackTab } from "../admin/FeedbackTab";
@@ -242,7 +243,8 @@ function adminPage<Seam extends keyof AdminSeams, Path extends string>(path: Pat
 }
 
 const adminRoute = adminPage(ADMIN_PATH, "admin", AdminPage); // The admin's dashboard (#87)
-const adminScoringRoute = adminPage(ADMIN_SCORING_PATH, "scoring", ScoringTab); // Its Scoring tab, the rules editor (S14.35)
+// Its Scoring tab, the rules editor (S14.35)
+const adminScoringRoute = adminPage(ADMIN_SCORING_PATH, "scoring", ({ seam }) => <ScoringTab seam={seam} header={<AdminHeader />} />);
 const adminFeedsRoute = adminPage(ADMIN_FEEDS_PATH, "admin", FeedsPage); // Its feeds tab (#35)
 const adminFeedbackRoute = adminPage(ADMIN_FEEDBACK_PATH, "feedback", FeedbackTab); // Its Feedback tab (#357)
 const adminAvailabilityRoute = adminPage(ADMIN_AVAILABILITY_PATH, "admin", AvailabilityTab); // Its Availability tab (#1209)
