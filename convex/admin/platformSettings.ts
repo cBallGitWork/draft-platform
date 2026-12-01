@@ -1,4 +1,5 @@
-import { v } from "convex/values";
+import { v, type VFloat64 } from "convex/values";
+import { FEEDS, lateAfterSetting, type Feed, type LateAfterSetting } from "../shared/feedSchedule";
 import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { adminOf, refuse } from "../shared/leagueAccess";
 import { savedSetting, saveSetting } from "../shared/platformSettingRows";
@@ -18,6 +19,7 @@ const platformSettings = v.object({
   scoutsPerTeam: v.number(),
   matchdayHoursBefore: v.number(),
   matchdayHoursAfter: v.number(),
+  ...(Object.fromEntries(FEEDS.map((feed) => [lateAfterSetting(feed), v.number()])) as Record<LateAfterSetting, VFloat64<number>>),
 });
 
 /** Every platform setting, the admin's or the default, for his dashboard. */
@@ -69,6 +71,13 @@ export const setSettings = internalMutation({
 export async function matchdayMargins(ctx: QueryCtx): Promise<{ beforeMs: number; afterMs: number }> {
   const [before, after] = await Promise.all([valueOf(ctx, "matchdayHoursBefore"), valueOf(ctx, "matchdayHoursAfter")]);
   return { beforeMs: before * HOUR_MS, afterMs: after * HOUR_MS };
+}
+
+/** Each feed's expected gap in milliseconds, past which it is late (S15.10): the admin's setting,
+ *  or the default. */
+export async function lateAfterMsOf(ctx: QueryCtx): Promise<Record<Feed, number>> {
+  const minutes = await Promise.all(FEEDS.map((feed) => valueOf(ctx, lateAfterSetting(feed))));
+  return Object.fromEntries(FEEDS.map((feed, i) => [feed, minutes[i] * MINUTE_MS])) as Record<Feed, number>;
 }
 
 const isWholeAndNotBelowNought = (value: number) => Number.isInteger(value) && value >= 0;

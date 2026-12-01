@@ -2,8 +2,8 @@
 // failing, not running yet or run only by hand. A feed that stops silently is the failure to catch.
 
 import { expect, test, vi } from "vitest";
-import { api } from "../../../convex/_generated/api";
-import { lateAfterMs, FEED_SCHEDULES, FEEDS } from "../../../convex/shared/feedSchedule";
+import { api, internal } from "../../../convex/_generated/api";
+import { lateAfterMs, lateAfterSetting, FEED_SCHEDULES, FEEDS } from "../../../convex/shared/feedSchedule";
 import { RUNS_READ } from "../../../convex/admin/feedStatuses";
 import { ALWAYS_OWED, judgeFeed } from "../../../convex/admin/feedState";
 import { refusals } from "../../../convex/shared/leagueAccess";
@@ -42,6 +42,16 @@ test("a football sync that stops is late once its schedule's interval passes wit
 
   expect(await feedAt(t, "football", ranAt + FOOTBALL_LATE_AFTER)).toMatchObject({ state: "fine", lastSuccessAt: ranAt });
   expect(await feedAt(t, "football", ranAt + FOOTBALL_LATE_AFTER + 1)).toMatchObject({ state: "late", lastSuccessAt: ranAt });
+});
+
+test("S15.10: a feed is late past the expected gap the admin set, not its schedule's", async () => {
+  const t = freshConvex();
+  await t.mutation(internal.admin.platformSettings.setSettings, { [lateAfterSetting("football")]: 60 });
+  await recordRun(t, "football", T0);
+
+  expect(await feedAt(t, "football", T0 + HOUR_MS)).toMatchObject({ state: "fine" });
+  expect(await feedAt(t, "football", T0 + HOUR_MS + 1)).toMatchObject({ state: "late" });
+  expect(FOOTBALL_LATE_AFTER).toBeGreaterThan(HOUR_MS);
 });
 
 test("a football sync that finds FPL with no fixtures in the summer is between seasons, never failing (#66)", async () => {

@@ -2,6 +2,7 @@ import { cronJobs } from "convex/server";
 import { internal } from "./_generated/api";
 import { CRON_TRIGGER } from "./heartbeats/heartbeat";
 import { LEAD_WAKE_CRON } from "./heartbeats/leadWake";
+import { LATE_CHECK_EVERY } from "./admin/feeds";
 import { FEED_SCHEDULES } from "./shared/feedSchedule";
 import { DAILY_RUN_CRON } from "./positions/positionsSync";
 import { PRUNE_EVERY } from "./shared/syncRuns";
@@ -37,6 +38,10 @@ crons.interval("trade offers", OFFER_CHECK_EVERY, internal.trades.tradeClose.clo
 
 // The positions sync (#1194, spec/06): daily at 06:00 UK time, whatever the clocks (positionsSync.ts).
 crons.cron("positions sync", DAILY_RUN_CRON, internal.positions.positionsSync.daily, {});
+
+// Late feeds (S15.10, spec/15): each feed with no data past its expected gap emails the admin
+// (admin/feeds.ts).
+crons.interval("late feeds", LATE_CHECK_EVERY, internal.admin.feeds.emailLateFeeds, {});
 
 // Clearing old run logs (#146, admin/runLogs.ts), then old sign-in asks (signInLinks.ts).
 crons.interval("prune run logs", PRUNE_EVERY, internal.admin.runLogs.prune, {});

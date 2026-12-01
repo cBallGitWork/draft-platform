@@ -3,7 +3,7 @@
 
 import { expect, test, vi } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
-import { settingRefusals } from "../../../convex/admin/platformSettingDefaults";
+import { FIRST_PLATFORM_SETTINGS, settingRefusals } from "../../../convex/admin/platformSettingDefaults";
 import { matchdayMargins, scoutsPerTeam, statCorrectionWindowMs } from "../../../convex/admin/platformSettings";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
@@ -11,7 +11,7 @@ import { ADMIN, COMMISSIONER, actingAs } from "../../support/convex/leagues.harn
 import { asAdmin } from "../../support/convex/positionsSync.harness";
 import { expectRefused, freshConvex } from "../../support/convex/test.harness";
 
-const CHANGED = { statCorrectionWindowMinutes: 90, scoutsPerTeam: 2, matchdayHoursBefore: 4, matchdayHoursAfter: 0 };
+const CHANGED = { ...FIRST_PLATFORM_SETTINGS, statCorrectionWindowMinutes: 90, scoutsPerTeam: 2, matchdayHoursBefore: 4, matchdayHoursAfter: 0 };
 
 test("a window set again replaces the one set before", async () => {
   const t = freshConvex();
@@ -50,7 +50,7 @@ test("matchday hours of 1.5 are refused, and nothing is set", async () => {
 test("the dashboard shows the defaults until set, then what the admin saved, which the rest of the site reads", async () => {
   const t = freshConvex();
   const admin = await asAdmin(t);
-  expect(await admin.query(api.admin.platformSettings.settings, {})).toEqual({
+  expect(await admin.query(api.admin.platformSettings.settings, {})).toMatchObject({
     statCorrectionWindowMinutes: 60,
     scoutsPerTeam: 3,
     matchdayHoursBefore: 3,
