@@ -124,7 +124,7 @@ describe("the card", () => {
     const head = await headOf();
 
     const club = head.getByRole("link", { name: ARSENAL.name }); // His club's page; the mark before it isn't a link (S18.6).
-    expect([club.getAttribute("href"), club.querySelector("img"), club.parentElement!.querySelector("img")!.getAttribute("src")]).toEqual([clubPath(ARSENAL.code), null, crestUrl(ARSENAL.code)]);
+    expect([club.getAttribute("href"), club.querySelector("img"), club.parentElement!.querySelector("img")!.getAttribute("src")]).toEqual([`${clubPath(ARSENAL.code)}?league=${league.leagueId}`, null, crestUrl(ARSENAL.code)]);
     expect(head.getByTitle("Winger").textContent).toBe("W");
     expect(head.getByTitle("Attacking midfielder").textContent).toBe("CAM");
     expect(head.getByText("Saka Potatoes")).toBeTruthy();

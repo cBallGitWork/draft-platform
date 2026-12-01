@@ -57,7 +57,7 @@ export function CardHead({ league, card, shown, seam }: { league: LeagueSummary;
           <span className="flex items-center gap-1">
             <ClubShirt card={card} />
             <ClubMark code={card.club.code} />
-            <ClubLink club={card.club}>{card.club.name}</ClubLink>
+            <ClubLink club={card.club} leagueId={league.leagueId}>{card.club.name}</ClubLink>
           </span>
           <Owner leagueId={league.leagueId} card={card} seam={seam} />
         </span>
