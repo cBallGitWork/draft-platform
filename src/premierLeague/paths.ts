@@ -1,5 +1,6 @@
 import { PREMIER_LEAGUE_PATH } from "../frame/menu";
-import { wholeNumber } from "../shared/search";
+import type { Id } from "../../convex/_generated/dataModel";
+import { idOf, wholeNumber } from "../shared/search";
 
 // Where a real match's page is (#45; spec/10, The match page), and a real club's (#1936; spec/18,
 // Club pages): under the Football section, whose tab stays lit there, the same for every league,
@@ -35,3 +36,13 @@ export const CLUB_ROUTE = `${PREMIER_LEAGUE_PATH}/club/$clubCode`;
 
 /** One club's page, by its code. */
 export const clubPath = (clubCode: number) => CLUB_ROUTE.replace("$clubCode", String(clubCode));
+
+/** The club page's search: the league whose numbers it reads, as a page under a league's own
+ *  address (a player's card) names it, so someone in no league, the admin, reaches it too (S18.6);
+ *  the league the app is in when it names none. */
+export type ClubSearch = { league?: Id<"leagues"> };
+
+/** The search as the address holds it: a league must be an id, else it is dropped. */
+export function clubSearchOf({ league }: Record<string, unknown>): ClubSearch {
+  return { league: idOf<"leagues">(league) };
+}

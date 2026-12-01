@@ -9,7 +9,7 @@ import { FeedsPage } from "../admin/FeedsPage";
 import { ADMIN_AVAILABILITY_PATH, ADMIN_FEEDBACK_PATH, ADMIN_FEEDS_PATH, ADMIN_PATH } from "../admin/paths";
 import { FeedbackPage } from "../feedback/FeedbackPage";
 import { FEEDBACK_PATH } from "../feedback/paths";
-import { MAIL_PATH, SCOUTING_PATH } from "../frame/menu";
+import { MAIL_PATH, PREMIER_LEAGUE_PATH, SCOUTING_PATH } from "../frame/menu";
 import { GameweeksRoute } from "../gameweeks/GameweeksRoute";
 import { GAMEWEEKS_ROUTE } from "../gameweeks/paths";
 import { InvitesPage } from "../joining/InvitesPage";
@@ -28,6 +28,9 @@ import { PATCH_NOTES_PATH } from "../patches/paths";
 import { OTHER_TEAM_ROUTE } from "../myTeam/paths";
 import { OtherTeamPage } from "../myTeam/OtherTeamPage";
 import { PLAYER_CARD_ROUTE } from "../playerCard/paths";
+import { ClubPage } from "../premierLeague/ClubPage";
+import { CLUB_ROUTE, clubSearchOf } from "../premierLeague/paths";
+import type { Session } from "../signIn/seam";
 import { PlayerCardPage } from "../playerCard/PlayerCardPage";
 import { SCORING_ROUTE } from "../scoring/paths";
 import { ScoringPage } from "../scoring/ScoringPage";
@@ -181,6 +184,32 @@ const otherTeamRoute = createRoute({
   },
 });
 
+/** The league a club's page reads: the one its address names, if the person has a part in it (or is
+ *  the admin), else the one the app is in. */
+const clubLeagueOf = (session: Session, named: string | undefined) => (named === undefined ? undefined : leagueIn(session, named)) ?? currentLeagueOf(session);
+
+// A real club's page (#1936; spec/18, Club pages), opened from a club's name wherever it shows
+// (S18.6), so with the leagues pages: a player's card names its league in the link, and the admin,
+// in no league, reaches it from there too. Under Football's address, whose tab stays lit in a league's
+// frame. A code that isn't a number names no club, so it goes to Football; with no league to read,
+// it goes back to their leagues.
+const clubRoute = createRoute({
+  getParentRoute: () => leaguePagesRoute,
+  path: CLUB_ROUTE,
+  validateSearch: clubSearchOf,
+  beforeLoad: ({ context, params, search }) => {
+    if (!CODE_DIGITS.test(params.clubCode)) throw redirect({ to: PREMIER_LEAGUE_PATH });
+    if (!clubLeagueOf(context.session, search.league)) throw redirect({ to: LEAGUES_PATH });
+  },
+  component: function Club() {
+    const { session, premierLeague } = clubRoute.useRouteContext();
+    const code = Number(clubRoute.useParams().clubCode);
+    const league = clubLeagueOf(session, clubRoute.useSearch().league);
+    // Keyed by the club and the league, so going to another club or switching league starts afresh.
+    return league ? <ClubPage key={`${league.leagueId}/${code}`} league={league} seam={premierLeague} clubCode={code} /> : null;
+  },
+});
+
 // Player scoring (#30): the site's scoring, which anyone in the league reads and the admin alone
 // edits (spec/14, Who owns it; #354).
 const scoringRoute = createRoute({
@@ -238,4 +267,4 @@ const joinRoute = createRoute({
   },
 });
 
-export const leaguePagesChildren = [leaguesRoute, newLeagueRoute, mailRoute, invitesRoute, joinRoute, gameweeksRoute, squadsRoute, scoringRoute, playerCardRoute, otherTeamRoute, settingsRoute, adminRoute, adminFeedsRoute, adminFeedbackRoute, adminAvailabilityRoute, feedbackRoute, patchNotesRoute];
+export const leaguePagesChildren = [leaguesRoute, newLeagueRoute, mailRoute, invitesRoute, joinRoute, gameweeksRoute, squadsRoute, scoringRoute, playerCardRoute, clubRoute, otherTeamRoute, settingsRoute, adminRoute, adminFeedsRoute, adminFeedbackRoute, adminAvailabilityRoute, feedbackRoute, patchNotesRoute];
