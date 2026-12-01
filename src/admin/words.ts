@@ -24,6 +24,7 @@ export const loadingWords = "Loading the queue…";
 /** The dashboard's tabs (#35, #357): the positions queue, the feeds page, and managers' feedback. */
 export const adminTabsLabel = "Admin";
 export const positionsTabWords = "Positions";
+export const scoringTabWords = "Scoring";
 export const feedsTabWords = "Feeds";
 export const feedbackTabWords = FEEDBACK_TITLE;
 export const availabilityTabWords = "Availability";

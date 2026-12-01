@@ -45,9 +45,9 @@ import {
 
 const ADD_CATEGORY_ID = "category-to-add";
 
-/** Player scoring (spec/14, Who owns it, and The rules editor; #30, #354): the site's scoring
- *  categories in full names, each opened beside the list. The admin edits them here, saved together
- *  for every league from the gameweek the server gives; everyone else in the league reads them. */
+/** Player scoring (spec/14, Who owns it; #30, #354): the site's scoring categories in full names,
+ *  each opened beside the list, read only by everyone in the league, the admin too: he edits them on
+ *  his dashboard's Scoring tab (`S14.35`). */
 export function ScoringPage({ league, seam }: { league: LeagueSummary; seam: ScoringSeam }) {
   const view = seam.useScoring();
   return (
@@ -55,6 +55,19 @@ export function ScoringPage({ league, seam }: { league: LeagueSummary; seam: Sco
       <PageSection title={SCORING_TITLE} aside={<PatchNotesLink />} className="bg-panel">
         <LeagueHeading name={league.name} />
       </PageSection>
+      {view === undefined ? <Loading>{loadingWords}</Loading> : <Editor view={view} save={seam.save} readOnly />}
+    </div>
+  );
+}
+
+/** The admin dashboard's Scoring tab (spec/14 The rules editor, `S14.35`;
+ *  docs/design/approved/admin-scoring): the rules editor, saved together for every league from the
+ *  gameweek the server gives, under the dashboard's `header`. */
+export function ScoringTab({ seam, header }: { seam: ScoringSeam; header: ReactNode }) {
+  const view = seam.useScoring();
+  return (
+    <div className={PAGE_STACK}>
+      {header}
       {view === undefined ? <Loading>{loadingWords}</Loading> : view.canEdit ? <AdminsEditor seam={seam} view={view} /> : <Editor view={view} save={seam.save} readOnly />}
     </div>
   );

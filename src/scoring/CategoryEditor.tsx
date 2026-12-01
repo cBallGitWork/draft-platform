@@ -230,7 +230,7 @@ function Bands({ row, bands, readOnly, onChange }: { row: string; bands: Band[];
             {bandEarnsWords}
             <NumberBox label={boxLabel(columnWords.points, which)} value={band.points} onChange={(points) => setBand(index, { ...band, points })} />
             {!readOnly && (
-              <button type="button" aria-label={removeBandLabel(which)} onClick={() => onChange(bands.filter((_, at) => at !== index))} className="secondary-action">
+              <button type="button" aria-label={removeBandLabel(which)} onClick={() => onChange(bands.filter((_, at) => at !== index))} className="secondary-action min-w-tap justify-center">
                 {removeBandWords}
               </button>
             )}
