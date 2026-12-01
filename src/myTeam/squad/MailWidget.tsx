@@ -13,8 +13,8 @@ import { allMailWords, MAIL_WIDGET_TITLE, mailLoadingWords, noMailWords } from "
 // Mail's orange edge (plate.md, Marks: Unread); a letter opens it in Mail, and All mail opens Mail.
 
 /** `mail` is undefined while it loads, and null for someone signed out, who has none. League home
- *  passes its own `title`, its Needs you | All switch as `controls`, and, while Needs you is chosen,
- *  its list in place of the letters as `children`. */
+ *  passes its own `title`, its All | Needs you | Unread switch as `controls`, and, while Needs you or
+ *  Unread is chosen, its list in place of the letters as `children`. */
 export function MailWidget({
   mail,
   title = MAIL_WIDGET_TITLE,
