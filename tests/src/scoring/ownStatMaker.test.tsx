@@ -22,7 +22,7 @@ import {
   partWeightLabel,
   removeCategoryWords,
 } from "../../../src/scoring/words";
-import { categories, openScoring, retype, save, savedRule, savedSet } from "../../support/src/scoringScreen.harness";
+import { categories, draftedSet, openDraftTab, openScoring, retype, save, saveDraft, savedRule, savedSet } from "../../support/src/scoringScreen.harness";
 
 const KEY = "league:tackles_clearances";
 
@@ -120,16 +120,19 @@ describe("making an own stat", () => {
     expect(screen.getByText(ownStatProblemWords.weight)).toBeTruthy();
   });
 
-  it("offers its category again once removed", async () => {
+  it("offers its category again once removed on the draft patch (S14.34: only a patch removes one)", async () => {
     const app = openScoring();
+    await screen.findByRole("list");
+    await openDraftTab();
     await makeTacklesAndClearances();
     await userEvent.click(screen.getByRole("button", { name: removeCategoryWords }));
     await userEvent.click(screen.getByRole("button", { name: addCategoryWords }));
     await userEvent.selectOptions(screen.getByRole("combobox", { name: addCategoryLabel }), "Tackles + clearances");
     await userEvent.click(screen.getByRole("button", { name: addWords }));
-    await save();
+    await saveDraft();
 
-    expect(savedSet(app).ownStats).toHaveLength(1);
-    expect(savedRule(app, KEY)).toEqual({ shape: "perAction", stat: KEY, values: { all: 0 } });
+    const drafted = draftedSet(app);
+    expect(drafted.ownStats).toHaveLength(1);
+    expect(drafted.rules.find((rule) => rule.stat === KEY)).toEqual({ shape: "perAction", stat: KEY, values: { all: 0 } });
   });
 });

@@ -59,7 +59,8 @@ function rowWords(key: PriceKey): string {
 }
 
 /** The chosen category (spec/14, The rules editor): the kind of rule, and everything past one value
- *  behind a tick box, so it opens simple. `onChange` hands up the changed rule; `onRemove` drops it.
+ *  behind a tick box, so it opens simple. `onChange` hands up the changed rule; `onRemove`, where
+ *  it may be removed, drops it.
  *  `readOnly`, for everyone but the admin (spec/14, Who owns it), shows the same with every control
  *  disabled and nothing to add or remove. */
 export function CategoryEditor({
@@ -73,7 +74,7 @@ export function CategoryEditor({
   rule: Rule;
   readOnly: boolean;
   onChange: (rule: Rule) => void;
-  onRemove: () => void;
+  onRemove?: () => void;
 }) {
   const pricing = rulePricing(rule);
   const pricedBy = (by: Exclude<Pricing, "all">) => (on: boolean) => onChange(withPricing(rule, on ? by : "all"));
@@ -104,7 +105,7 @@ export function CategoryEditor({
         </div>
         <ValuesTable rule={rule} pricing={pricing} readOnly={readOnly} onChange={onChange} />
       </fieldset>
-      {!readOnly && (
+      {!readOnly && onRemove && (
         <div className="p-3">
           <button type="button" onClick={onRemove} className="secondary-action">
             {removeCategoryWords}
