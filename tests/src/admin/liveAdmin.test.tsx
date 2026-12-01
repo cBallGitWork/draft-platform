@@ -7,6 +7,7 @@ import { ConvexError } from "convex/values";
 import { expect, test, vi } from "vitest";
 import { silenceConsoleError } from "../../support/console.setup";
 import { useLiveAdmin } from "../../../src/admin/liveAdmin";
+import { FIRST_PLATFORM_SETTINGS } from "../../../convex/admin/platformSettingDefaults";
 import { changeFailedWords } from "../../../src/shared/words";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { refusals } from "../../../convex/shared/leagueAccess";
@@ -91,7 +92,8 @@ test("S15.2: the feeds are judged at the minute's time from the two reads togeth
   const minute = Date.parse("2026-10-17T12:00:00Z");
   vi.useFakeTimers({ now: minute });
   const lastRun = { ranAt: minute - HOUR_MS, failure: null };
-  convex.feeds.mockReturnValue({ feeds: [{ feed: "liveStats", lastRun, lastSuccessAt: lastRun.ranAt, lastError: null }], corrections: [], moreCorrections: false });
+  const feed = { feed: "liveStats", lastRun, lastSuccessAt: lastRun.ranAt, lastError: null, lateAfterMs: 5 * MINUTE_MS };
+  convex.feeds.mockReturnValue({ feeds: [feed], corrections: [], moreCorrections: false });
   const owed = { owedSince: { matchStats: null, liveStats: minute - 30 * MINUTE_MS, teamSheets: null }, liveKickoffs: [], behind: [], moreBehind: false };
   convex.owed.mockReturnValue({ now: minute, ...owed });
 
@@ -120,7 +122,7 @@ test("new thresholds go to positions/positionSettings:setChangeThresholds", asyn
 });
 
 test("the site's settings are asked of admin/platformSettings:settings, and saved by admin/platformSettings:save", async () => {
-  const settings = { statCorrectionWindowMinutes: 90, scoutsPerTeam: 2, matchdayHoursBefore: 4, matchdayHoursAfter: 0 };
+  const settings = { ...FIRST_PLATFORM_SETTINGS, statCorrectionWindowMinutes: 90, scoutsPerTeam: 2 };
   convex.platformSettings.mockReturnValue(settings);
   expect(renderHook(() => useLiveAdmin().usePlatformSettings()).result.current).toBe(settings);
   expect(convex.platformSettings).toHaveBeenLastCalledWith({});

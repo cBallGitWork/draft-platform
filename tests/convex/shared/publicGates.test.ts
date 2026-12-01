@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { ConvexError } from "convex/values";
 import { api } from "../../../convex/_generated/api";
+import { FIRST_PLATFORM_SETTINGS } from "../../../convex/admin/platformSettingDefaults";
 import { FPL_SEASON } from "../../support/recorded/plSeasons.payloads";
 import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
 import { LONDON_ZONE } from "../../../convex/shared/moments";
@@ -59,7 +60,7 @@ beforeEach(async () => {
       "admin/feeds:feeds": () => caller.query(api.admin.feeds.feeds, {}),
       "admin/feeds:owed": () => caller.query(api.admin.feeds.owed, { now }),
       "admin/platformSettings:save": () =>
-        caller.mutation(api.admin.platformSettings.save, { statCorrectionWindowMinutes: 60, scoutsPerTeam: 3, matchdayHoursBefore: 3, matchdayHoursAfter: 2 }),
+        caller.mutation(api.admin.platformSettings.save, FIRST_PLATFORM_SETTINGS),
       "admin/platformSettings:settings": () => caller.query(api.admin.platformSettings.settings, {}),
       "auth:isAuthenticated": () => caller.query(api.auth.isAuthenticated, {}),
       "availability/availability:forAdmin": () => caller.query(api.availability.availability.forAdmin, { code: SOME_CODE }),
