@@ -4,7 +4,7 @@ import { idOf, wholeNumber } from "../shared/search";
 
 // Where a real match's page is (#45; spec/10, The match page), and a real club's (#1936; spec/18,
 // Club pages): under the Football section, whose tab stays lit there, the same for every league,
-// read in the one the app is in.
+// read in the one the app is in, or for a club's, the one its address names.
 
 /** Football's address's search: the gameweek its fixtures open on, as the match page's Back names it. */
 export type FootballSearch = { gameweek?: number };
