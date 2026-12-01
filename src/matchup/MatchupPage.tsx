@@ -35,7 +35,8 @@ type Scored = Extract<HeadToHead["game"], { kind: "scored" }>;
 
 /** The matchup (spec/10, The matchup, as a live match; spec/12): one head-to-head in one gameweek,
  *  laid out as its approved picture: the head with the totals, then each side's pitch flanking a
- *  centre column, which holds the vidiprinter and, once a man is tapped, his breakdown at its top.
+ *  centre column, which holds the vidiprinter or the Stats view (S10.14) and, once a man is tapped,
+ *  his breakdown at its top.
  *  Live until every match is final. A manager lands on My team (spec/12); this is a tab away, and
  *  any fixture links here. */
 export function MatchupPage({ league, seam, asked }: { league: LeagueSummary; seam: MatchupSeam; asked: MatchupAsked }) {
