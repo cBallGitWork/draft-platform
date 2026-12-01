@@ -3,6 +3,7 @@
 
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { ADMIN_SCORING_PATH } from "../../../src/admin/paths";
 import type { Rule, Scoring } from "../../../src/scoring/editing";
 import { scoringPath } from "../../../src/scoring/paths";
 import { boxLabel, categoriesLabel, draftTabWords, saveDraftWords } from "../../../src/scoring/words";
@@ -12,8 +13,9 @@ import { adminSeeing, league, openApp, withNoPart } from "./shell.harness";
 
 export const SCORING_PAGE = scoringPath(league.leagueId);
 
-/** The editor opened by the admin, who has no part in the league, on the fake server's `data`. */
-export const openScoring = (data: ScoringData = {}) => openApp(SCORING_PAGE, adminSeeing(withNoPart(league)), { scoring: data });
+/** The editor, the dashboard's Scoring tab (S14.35), opened by the admin, who has no part in the
+ *  league, on the fake server's `data`. */
+export const openScoring = (data: ScoringData = {}) => openApp(ADMIN_SCORING_PATH, adminSeeing(withNoPart(league)), { scoring: data });
 type App = ReturnType<typeof openScoring>;
 
 /** The list of categories, once it has loaded. */

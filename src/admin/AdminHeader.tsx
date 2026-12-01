@@ -1,11 +1,12 @@
 import { PageSection, Problem } from "../ui/Panel";
 import { SectionTab } from "../ui/SectionTabs";
 import { BackToLeagues } from "../leagues/LeagueLinks";
-import { ADMIN_AVAILABILITY_PATH, ADMIN_FEEDBACK_PATH, ADMIN_FEEDS_PATH, ADMIN_PATH } from "./paths";
-import { ADMIN_TITLE, adminTabsLabel, availabilityTabWords, feedbackTabWords, feedsTabWords, positionsTabWords } from "./words";
+import { ADMIN_AVAILABILITY_PATH, ADMIN_FEEDBACK_PATH, ADMIN_FEEDS_PATH, ADMIN_PATH, ADMIN_SCORING_PATH } from "./paths";
+import { ADMIN_TITLE, adminTabsLabel, availabilityTabWords, feedbackTabWords, feedsTabWords, positionsTabWords, scoringTabWords } from "./words";
 
 const TABS = [
   { path: ADMIN_PATH, label: positionsTabWords },
+  { path: ADMIN_SCORING_PATH, label: scoringTabWords },
   { path: ADMIN_FEEDS_PATH, label: feedsTabWords },
   { path: ADMIN_FEEDBACK_PATH, label: feedbackTabWords },
   { path: ADMIN_AVAILABILITY_PATH, label: availabilityTabWords },

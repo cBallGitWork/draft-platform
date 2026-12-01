@@ -6,7 +6,7 @@ import { AdminPage } from "../admin/AdminPage";
 import { AvailabilityTab } from "../admin/AvailabilityTab";
 import { FeedbackTab } from "../admin/FeedbackTab";
 import { FeedsPage } from "../admin/FeedsPage";
-import { ADMIN_AVAILABILITY_PATH, ADMIN_FEEDBACK_PATH, ADMIN_FEEDS_PATH, ADMIN_PATH } from "../admin/paths";
+import { ADMIN_AVAILABILITY_PATH, ADMIN_FEEDBACK_PATH, ADMIN_FEEDS_PATH, ADMIN_PATH, ADMIN_SCORING_PATH } from "../admin/paths";
 import { FeedbackPage } from "../feedback/FeedbackPage";
 import { FEEDBACK_PATH } from "../feedback/paths";
 import { MAIL_PATH, PREMIER_LEAGUE_PATH, SCOUTING_PATH } from "../frame/menu";
@@ -33,7 +33,7 @@ import { CLUB_ROUTE, clubSearchOf } from "../premierLeague/paths";
 import type { Session } from "../signIn/seam";
 import { PlayerCardPage } from "../playerCard/PlayerCardPage";
 import { SCORING_ROUTE } from "../scoring/paths";
-import { ScoringPage } from "../scoring/ScoringPage";
+import { ScoringPage, ScoringTab } from "../scoring/ScoringPage";
 import { SQUADS_ROUTE } from "../squads/paths";
 import { SquadsPage } from "../squads/SquadsPage";
 import { adminOnly, CODE_DIGITS, leaguePagesRoute, membersOnly, runnersOnly, type ShellContext } from "./root";
@@ -210,8 +210,8 @@ const clubRoute = createRoute({
   },
 });
 
-// Player scoring (#30): the site's scoring, which anyone in the league reads and the admin alone
-// edits (spec/14, Who owns it; #354).
+// Player scoring (#30): the site's scoring, which anyone in the league reads; the admin edits it on
+// his dashboard's Scoring tab (spec/14, Who owns it; S14.35).
 const scoringRoute = createRoute({
   getParentRoute: () => leaguePagesRoute,
   path: SCORING_ROUTE,
@@ -224,7 +224,7 @@ const scoringRoute = createRoute({
 });
 
 /** The seams of the admin's dashboard tabs. */
-type AdminSeams = Pick<ShellContext, "admin" | "feedback">;
+type AdminSeams = Pick<ShellContext, "admin" | "feedback" | "scoring">;
 
 /** A tab of the admin's dashboard at `path`, his alone: `Page` is given its seam, selected from the
  *  context so the tab re-renders only when that seam changes. */
@@ -242,6 +242,7 @@ function adminPage<Seam extends keyof AdminSeams, Path extends string>(path: Pat
 }
 
 const adminRoute = adminPage(ADMIN_PATH, "admin", AdminPage); // The admin's dashboard (#87)
+const adminScoringRoute = adminPage(ADMIN_SCORING_PATH, "scoring", ScoringTab); // Its Scoring tab, the rules editor (S14.35)
 const adminFeedsRoute = adminPage(ADMIN_FEEDS_PATH, "admin", FeedsPage); // Its feeds tab (#35)
 const adminFeedbackRoute = adminPage(ADMIN_FEEDBACK_PATH, "feedback", FeedbackTab); // Its Feedback tab (#357)
 const adminAvailabilityRoute = adminPage(ADMIN_AVAILABILITY_PATH, "admin", AvailabilityTab); // Its Availability tab (#1209)
@@ -267,4 +268,4 @@ const joinRoute = createRoute({
   },
 });
 
-export const leaguePagesChildren = [leaguesRoute, newLeagueRoute, mailRoute, invitesRoute, joinRoute, gameweeksRoute, squadsRoute, scoringRoute, playerCardRoute, clubRoute, otherTeamRoute, settingsRoute, adminRoute, adminFeedsRoute, adminFeedbackRoute, adminAvailabilityRoute, feedbackRoute, patchNotesRoute];
+export const leaguePagesChildren = [leaguesRoute, newLeagueRoute, mailRoute, invitesRoute, joinRoute, gameweeksRoute, squadsRoute, scoringRoute, playerCardRoute, clubRoute, otherTeamRoute, settingsRoute, adminRoute, adminScoringRoute, adminFeedsRoute, adminFeedbackRoute, adminAvailabilityRoute, feedbackRoute, patchNotesRoute];
