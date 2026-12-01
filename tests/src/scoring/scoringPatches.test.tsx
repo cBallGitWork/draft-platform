@@ -22,21 +22,18 @@ import {
   liveTabWords,
   patchGameweekWords,
   saveDraftFirstWords,
-  saveDraftWords,
   versionsTitle,
   withdrawWords,
   withdrawYesWords,
 } from "../../../src/scoring/words";
 import { ADMINS_VIEW, DRAFT_SAVED_AT, PATCH_GAMEWEEKS, REVISION } from "../../support/src/scoring.harness";
-import { box, choose, openScoring, retype, save, SCORING_PAGE } from "../../support/src/scoringScreen.harness";
+import { box, choose, openDraftTab, openScoring, retype, save, saveDraft, SCORING_PAGE } from "../../support/src/scoringScreen.harness";
 import { league, managerIn, openApp } from "../../support/src/shell.harness";
 
 const withAssists = (points: number): Scoring => ({
   ...structuredClone(FIRST_SCORING),
   rules: FIRST_SCORING.rules.map((rule): Scoring["rules"][number] => (rule.stat === "assists" ? { shape: "perAction", stat: "assists", values: { all: points } } : structuredClone(rule))),
 });
-const openDraftTab = () => userEvent.click(screen.getByRole("button", { name: draftTabWords }));
-const saveDraft = () => userEvent.click(screen.getByRole("button", { name: saveDraftWords }));
 const announceButton = () => screen.getByRole("button", { name: announceWords }) as HTMLButtonElement;
 
 describe("the tabs", () => {

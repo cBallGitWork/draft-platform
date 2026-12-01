@@ -5,7 +5,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Rule, Scoring } from "../../../src/scoring/editing";
 import { scoringPath } from "../../../src/scoring/paths";
-import { boxLabel, categoriesLabel } from "../../../src/scoring/words";
+import { boxLabel, categoriesLabel, draftTabWords, saveDraftWords } from "../../../src/scoring/words";
 import { saveWords } from "../../../src/rules/words";
 import type { ScoringData } from "./scoring.harness";
 import { adminSeeing, league, openApp, withNoPart } from "./shell.harness";
@@ -28,6 +28,14 @@ export async function retype(column: string, row: string, text: string) {
   if (text !== "") await userEvent.type(box(column, row), text);
 }
 export const save = () => userEvent.click(screen.getByRole("button", { name: saveWords }));
+/** The Draft patch tab, opened once the editor has loaded. */
+export async function openDraftTab() {
+  await categories();
+  await userEvent.click(screen.getByRole("button", { name: draftTabWords }));
+}
+export const saveDraft = () => userEvent.click(screen.getByRole("button", { name: saveDraftWords }));
 /** The scoring set the seam was asked to save. */
 export const savedSet = (app: App): Scoring => app.scoring.save.mock.calls[0][0];
-export const savedRule = (app: App, stat: string): Rule | undefined => savedSet(app).rules.find((rule) => rule.stat === stat);
+/** The scoring set the seam was asked to save as the draft patch. */
+export const draftedSet = (app: App): Scoring => app.scoring.saveDraft.mock.calls[0][0];
+export const savedRule =(app: App, stat: string): Rule | undefined => savedSet(app).rules.find((rule) => rule.stat === stat);
