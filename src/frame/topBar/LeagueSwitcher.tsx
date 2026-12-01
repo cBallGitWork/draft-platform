@@ -21,8 +21,8 @@ const choiceClasses =
   "aria-current:text-fact aria-current:shadow-current-edge";
 
 /** The top bar's league (spec/13, Several leagues): for someone in several, a list to switch
- *  between them; for someone in one, its name. The admin's leagues he has no part in aren't his
- *  to switch to. A manager's list ends with leaving the league they're in (spec/13, Leaving), so
+ *  between them; for someone in one, its name. The admin's list holds every league he oversees
+ *  too (S01.2). A manager's list ends with leaving the league they're in (spec/13, Leaving), so
  *  it opens for a manager in one league too. */
 export function LeagueSwitcher({
   session,

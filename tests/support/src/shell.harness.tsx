@@ -102,7 +102,7 @@ export const adminSeeing = (...leagues: LeagueSummary[]) =>
     isAdmin: true,
     inLeague: false,
     leagues: withPowers(leagues, true),
-    switchableLeagueIds: switchableIdsOf(leagues),
+    switchableLeagueIds: switchableIdsOf(withPowers(leagues, true)),
     currentLeagueId: null,
   }) satisfies Session;
 export const admin = adminSeeing();
