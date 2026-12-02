@@ -60,9 +60,9 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #6bfd
         <span style="color: #caced4">GW9 deadline</span>
         <span style="display: flex; gap: 6px; align-items: baseline; font-size: 15px"><span>Tue 3 Nov 11:00</span><span style="color: #6bfdfa; font-weight: 600">in 1d 17h</span></span>
       </div>
-      <a href="#" aria-label="GW9 opponent Kroos Control: open the matchup" style="display: flex; flex-direction: column; justify-content: center; padding: 4px 16px; border-left: 1px solid #110a4a">
+      <a href="#" aria-label="GW9 opponent Kroos Control, 3rd, 17 points, form latest last: won, lost, won, won, drawn. Open the matchup" style="display: flex; flex-direction: column; justify-content: center; padding: 4px 16px; border-left: 1px solid #110a4a">
         <span style="color: #caced4">v</span>
-        <span style="display: flex; align-items: center; gap: 6px"><span class="disp" style="font-size: 15px">Kroos Control</span><svg width="6" height="10" viewBox="0 0 6 10" aria-hidden="true"><path d="M0 0 L6 5 L0 10 Z" fill="#ffffff"></path></svg></span>
+        <span style="display: flex; align-items: center; gap: 10px"><span class="disp" style="font-size: 15px">Kroos Control</span><span style="font-size: 15px">3rd, <span style="color: #ffe600; font-weight: 700">17</span> pts</span><span aria-hidden="true" style="display: flex; gap: 2px"><sc-for list="{{ oppForm }}" as="f" hint-placeholder-count="5"><span style="width: 18px; height: 20px; text-align: center; background: #050608; color: #ffe600; font-weight: 700">{{f}}</span></sc-for></span><svg width="6" height="10" viewBox="0 0 6 10" aria-hidden="true"><path d="M0 0 L6 5 L0 10 Z" fill="#ffffff"></path></svg></span>
       </a>
       <div style="display: flex; flex-direction: column; justify-content: center; padding: 4px 16px; border-left: 1px solid #110a4a">
         <span style="display: flex; align-items: center; gap: 4px; color: #caced4">GW8<sc-if value="{{ tags }}" hint-placeholder-val="{{ true }}"><span class="tag" style="color: #caced4">sample</span></sc-if></span>
@@ -93,6 +93,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #6bfd
           <sc-for list="{{ lines }}" as="l" hint-placeholder-count="5"><span title="{{l.title}}" style="height: 32px; display: flex; align-items: center; gap: 6px; padding: 0 10px; background: #111214; border-right: 1px solid #2a1f86"><span class="chip" style="background: {{l.bg}}; color: {{l.ink}}">{{l.code}}</span><span style="font-weight: 700; font-size: 15px">{{l.on}}</span><span style="color: #a1a5ab">{{l.range}}</span></span></sc-for>
         </span>
       </div>
+      <div role="status"></div>
       <div style="margin-left: auto; display: flex; align-items: center; gap: 8px">
         <button class="sec">Undo</button>
       </div>
@@ -102,13 +103,13 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #6bfd
 
   <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start">
 
-    <div style="flex: 0 0 356px; max-width: 100%; display: flex; flex-direction: column; gap: 8px">
+    <div style="flex: 0 0 412px; max-width: 100%; display: flex; flex-direction: column; gap: 8px">
     <section aria-labelledby="c-pitch" style="box-sizing: border-box; background: rgba(40, 34, 29, 0.9); display: flex; flex-direction: column">
       <div style="height: 32px; background: #2a1f86; box-shadow: inset 0 2px 0 #6a5fe0, inset 0 -2px 0 #110a4a; display: flex; align-items: center; padding: 0 8px 0 12px">
         <h2 id="c-pitch" style="margin: 0; font-size: 15px; line-height: 20px; font-weight: 700">Pitch</h2>
       </div>
       <div style="padding: 8px; flex: 1 1 auto; display: flex; align-items: flex-start">
-        <div style="position: relative; width: 340px; height: 525px">
+        <div style="position: relative; width: 396px; height: 612px">
           <svg viewBox="0 0 68 105" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%">
             <rect x="0" y="0" width="68" height="21" fill="#2f8535"></rect>
             <rect x="0" y="21" width="68" height="21" fill="#276f2c"></rect>
@@ -133,7 +134,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #6bfd
               <button aria-label="{{p.pickLabel}}" style="background: none; border: 0; padding: 0; color: #ffffff; display: flex; flex-direction: column; align-items: stretch">
                 <span style="position: relative; display: flex; justify-content: center; height: 26px">
                   <svg width="26" height="26" viewBox="0 0 40 40" aria-hidden="true"><path d="M13 4 L7 7 L2 13 L7 18 L10 16 L10 37 L30 37 L30 16 L33 18 L38 13 L33 7 L27 4 Q20 10 13 4 Z" style="fill: {{p.shirt}}; stroke: {{p.ink}}; stroke-width: 1.5"></path><text x="20" y="29" text-anchor="middle" style="fill: {{p.ink}}; font-family: 'Archivo Narrow', sans-serif; font-size: 14px; font-weight: 700">{{p.no}}</text></svg>
-                  <sc-if value="{{ p.isYellow }}" hint-placeholder-val="{{ false }}"><svg role="img" aria-label="One booking from a ban" width="8" height="11" viewBox="0 0 9 12" style="position: absolute; right: 10px; top: 1px"><rect x="0.5" y="0.5" width="8" height="11" fill="#f2c200" stroke="#111214"></rect></svg></sc-if><sc-if value="{{ p.isDoubt }}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="Doubt" title="Doubt" style="position: absolute; right: 8px; top: 2px; width: 10px; height: 10px; background: #ff9b3d; display: flex; align-items: center; justify-content: center"><span style="width: 2px; height: 6px; background: #111214"></span></span></sc-if>
+                  <sc-if value="{{ p.isYellow }}" hint-placeholder-val="{{ false }}"><svg role="img" aria-label="One booking from a ban" width="8" height="11" viewBox="0 0 9 12" style="position: absolute; right: 10px; top: 1px"><title>One booking from a ban</title><rect x="0.5" y="0.5" width="8" height="11" fill="#f2c200" stroke="#111214"></rect></svg></sc-if><sc-if value="{{ p.isDoubt }}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="Doubt, 75% chance of playing" title="Doubt, 75% chance of playing" style="position: absolute; right: 8px; top: 2px; width: 10px; height: 10px; background: #ff9b3d; display: flex; align-items: center; justify-content: center"><span style="width: 2px; height: 6px; background: #111214"></span></span></sc-if>
                 </span>
                 <span style="background: #050608; display: flex; align-items: baseline; justify-content: center; padding: 0 3px; height: 20px">
                   <span style="font-size: 13px; line-height: 20px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{p.name}}</span>
@@ -145,43 +146,28 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #6bfd
         </div>
       </div>
     </section>
-      <section aria-labelledby="c-lc" style="background: rgba(40, 34, 29, 0.9); display: flex; flex-direction: column">
-        <div style="min-height: 32px; background: #2a1f86; box-shadow: inset 0 2px 0 #6a5fe0, inset 0 -2px 0 #110a4a; display: flex; align-items: center; gap: 8px; padding: 0 12px"><h2 id="c-lc" style="margin: 0; font-size: 15px; line-height: 20px; font-weight: 700">Lineup check</h2><span style="color: #caced4">4 to look at</span></div>
-          <div style="min-height: 36px; display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 0 12px; border-bottom: 1px solid #111214"><span role="img" aria-label="Doubt" style="width: 11px; height: 11px; background: #ff9b3d; display: flex; align-items: center; justify-content: center"><span style="width: 2px; height: 7px; background: #111214"></span></span><span><span style="font-weight: 600">Saka</span> <span style="color: #a1a5ab">AM, starting</span></span><span style="color: #ff9b3d">Doubt, 75%</span></div>
-          <div style="min-height: 36px; display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 0 12px; border-bottom: 1px solid #111214"><svg role="img" aria-label="One booking from a ban" width="9" height="12" viewBox="0 0 9 12"><rect x="0.5" y="0.5" width="8" height="11" fill="#f2c200" stroke="#111214"></rect></svg><span><span style="font-weight: 600">Caicedo</span> <span style="color: #a1a5ab">CM, starting</span></span><span>One booking from a ban</span></div>
-          <div style="min-height: 36px; display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 0 12px; border-bottom: 1px solid #111214"><svg role="img" aria-label="Injured" width="12" height="12" viewBox="0 0 12 12"><rect x="0" y="0" width="12" height="12" fill="#ffffff"></rect><path d="M4.5 1.5 H7.5 V4.5 H10.5 V7.5 H7.5 V10.5 H4.5 V7.5 H1.5 V4.5 H4.5 Z" fill="#d4203a"></path></svg><span><span style="font-weight: 600">Watkins</span> <span style="color: #a1a5ab">S4, bench</span></span><span>Injured</span></div>
-          <div style="min-height: 36px; display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 0 12px; border-bottom: 1px solid #111214"><svg role="img" aria-label="Suspended" width="9" height="12" viewBox="0 0 9 12"><rect x="0.5" y="0.5" width="8" height="11" fill="#d4203a" stroke="#111214"></rect></svg><span><span style="font-weight: 600">Tonali</span> <span style="color: #a1a5ab">S7, bench</span></span><span>Suspended</span></div>
-      </section>
     </div>
 
-    <section aria-labelledby="c-squad" style="flex: 999 1 600px; min-width: 0; background: rgba(40, 34, 29, 0.9)">
+    <section aria-labelledby="c-squad" style="flex: 0 0 692px; min-width: 0; background: rgba(40, 34, 29, 0.9)">
       <div style="height: 32px; background: #2a1f86; box-shadow: inset 0 2px 0 #6a5fe0, inset 0 -2px 0 #110a4a; display: flex; align-items: center; justify-content: space-between; padding: 0 12px">
         <h2 id="c-squad" style="margin: 0; font-size: 15px; line-height: 20px; font-weight: 700">Selection</h2>
       </div>
       <div style="overflow-x: auto">
-        <table class="sq" aria-label="Your selection: the eleven, then the bench in order" style="width: 100%; min-width: 560px; border-collapse: collapse; table-layout: fixed">
-          <colgroup><col style="width: 80px"><col style="width: 230px"><col style="width: 96px"><col><col style="width: 58px"></colgroup>
+        <table class="sq" aria-label="Your selection: the eleven, then the bench in order" style="width: 100%; border-collapse: collapse; table-layout: fixed">
+          <colgroup><col style="width: 80px"><col style="width: 330px"><col style="width: 140px"><col style="width: 70px"><col></colgroup>
           <thead><tr>
-            <th aria-label="Position"></th><th>Player</th><th>Next</th><th style="text-align: right">Season</th><th style="text-align: right">Last</th>
+            <th aria-label="Position"></th><th>Player</th><th>Next</th><th style="text-align: right">GW8</th><th style="text-align: right">Season</th>
           </tr></thead>
           <tbody>
             <sc-for list="{{ starters }}" as="p" hint-placeholder-count="11">
               <tr aria-selected="{{p.selected}}" style="border-bottom: 1px solid #111214; background: {{p.rowBg}}">
-                <td style="box-shadow: {{p.rowEdge}}"><span style="display: flex; gap: 2px; align-items: center"><span style="width: 24px; flex: none"></span><span class="chip" style="min-width: 38px; background: {{p.lineBg}}; color: {{p.lineInk}}">{{p.line}}</span></span></td>
-                <td><a href="#" style="font-size: 15px; font-weight: 600">{{p.name}}</a> <span style="color: #a1a5ab">{{p.club}}</span><sc-if value="{{ p.isDoubt }}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="Doubt" title="Doubt" style="display: inline-flex; vertical-align: -1px; margin-left: 6px; width: 11px; height: 11px; background: #ff9b3d; align-items: center; justify-content: center"><span style="width: 2px; height: 7px; background: #111214"></span></span></sc-if><sc-if value="{{ p.isYellow }}" hint-placeholder-val="{{ false }}"><svg role="img" aria-label="One booking from a ban" width="9" height="12" viewBox="0 0 9 12" style="vertical-align: -1px; margin-left: 6px"><rect x="0.5" y="0.5" width="8" height="11" fill="#f2c200" stroke="#111214"></rect></svg></sc-if></td>
-                <td style="padding: 0 1px 0 0"><span role="img" aria-label="{{p.oppLabel}}" title="{{p.oppLabel}}" style="display: block; height: 27px; background: {{p.diffBg}}; color: {{p.diffInk}}; font-weight: 600; padding: 0 6px; line-height: 27px">{{p.opp}}</span></td>
-                <td style="text-align: right; color: #ffe600; font-weight: 700">{{p.season}}</td>
-                <td style="text-align: right; color: #ffe600; font-weight: 700">{{p.last}}</td>
+                <td style="box-shadow: {{p.rowEdge}}"><span style="display: flex; gap: 2px; align-items: center"><span style="width: 24px; flex: none"></span><span class="chip" style="min-width: 38px; background: {{p.lineBg}}; color: {{p.lineInk}}">{{p.line}}</span></span></td><td><a href="#" style="font-size: 15px; font-weight: 600">{{p.name}}</a> <span style="color: #a1a5ab">{{p.club}}</span><sc-if value="{{ p.isDoubt }}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="Doubt, 75% chance of playing" title="Doubt, 75% chance of playing" style="display: inline-flex; vertical-align: -1px; margin-left: 6px; width: 11px; height: 11px; background: #ff9b3d; align-items: center; justify-content: center"><span style="width: 2px; height: 7px; background: #111214"></span></span></sc-if><sc-if value="{{ p.isYellow }}" hint-placeholder-val="{{ false }}"><svg role="img" aria-label="One booking from a ban" width="9" height="12" viewBox="0 0 9 12" style="vertical-align: -1px; margin-left: 6px"><title>One booking from a ban</title><rect x="0.5" y="0.5" width="8" height="11" fill="#f2c200" stroke="#111214"></rect></svg></sc-if></td><td style="padding: 0 1px 0 0"><span role="img" aria-label="{{p.oppLabel}}" title="{{p.oppLabel}}" style="display: block; height: 27px; background: {{p.diffBg}}; color: {{p.diffInk}}; font-weight: 600; padding: 0 6px; line-height: 27px">{{p.opp}}</span></td><td style="text-align: right; color: #ffe600; font-weight: 700">{{p.last}}</td><td style="text-align: right; color: #ffe600; font-weight: 700">{{p.season}}</td>
               </tr>
             </sc-for>
             <tr><th colspan="5" style="background: #2a1f86; color: #ffffff; box-shadow: inset 0 2px 0 #6a5fe0, inset 0 -2px 0 #110a4a; font-weight: 700">Bench <span style="font-weight: 400; color: #caced4">auto-sub order</span></th></tr>
             <sc-for list="{{ bench }}" as="p" hint-placeholder-count="9">
               <tr style="border-bottom: 1px solid #111214">
-                <td><span style="display: flex; gap: 2px; align-items: center"><span style="width: 24px; flex: none; color: #a1a5ab; font-weight: 700">{{p.order}}</span><span class="chip" style="min-width: 38px; background: {{p.lineBg}}; color: {{p.lineInk}}">{{p.line}}</span></span></td>
-                <td><a href="#" style="font-size: 15px; font-weight: 600; color: #a1a5ab">{{p.name}}</a> <span style="color: #a1a5ab">{{p.club}}</span><sc-if value="{{ p.isInjured }}" hint-placeholder-val="{{ false }}"><svg role="img" aria-label="Injured, out" width="12" height="12" viewBox="0 0 12 12" style="vertical-align: -1px; margin-left: 6px"><rect x="0" y="0" width="12" height="12" fill="#ffffff"></rect><path d="M4.5 1.5 H7.5 V4.5 H10.5 V7.5 H7.5 V10.5 H4.5 V7.5 H1.5 V4.5 H4.5 Z" fill="#d4203a"></path></svg></sc-if><sc-if value="{{ p.isRed }}" hint-placeholder-val="{{ false }}"><svg role="img" aria-label="Suspended" width="9" height="12" viewBox="0 0 9 12" style="vertical-align: -1px; margin-left: 6px"><rect x="0.5" y="0.5" width="8" height="11" fill="#d4203a" stroke="#111214"></rect></svg></sc-if></td>
-                <td style="padding: 0 1px 0 0"><span role="img" aria-label="{{p.oppLabel}}" title="{{p.oppLabel}}" style="display: block; height: 27px; background: {{p.diffBg}}; color: {{p.diffInk}}; font-weight: 600; padding: 0 6px; line-height: 27px">{{p.opp}}</span></td>
-                <td style="text-align: right; color: #ffe600; font-weight: 700">{{p.season}}</td>
-                <td style="text-align: right; color: #ffe600; font-weight: 700">{{p.last}}</td>
+                <td><span style="display: flex; gap: 2px; align-items: center"><span style="width: 24px; flex: none; color: #a1a5ab; font-weight: 700">{{p.order}}</span><span class="chip" style="min-width: 38px; background: {{p.lineBg}}; color: {{p.lineInk}}">{{p.line}}</span></span></td><td><a href="#" style="font-size: 15px; font-weight: 600; color: #a1a5ab">{{p.name}}</a> <span style="color: #a1a5ab">{{p.club}}</span><sc-if value="{{ p.isInjured }}" hint-placeholder-val="{{ false }}"><svg role="img" aria-label="Injured" width="12" height="12" viewBox="0 0 12 12" style="vertical-align: -1px; margin-left: 6px"><title>Injured</title><rect x="0" y="0" width="12" height="12" fill="#ffffff"></rect><path d="M4.5 1.5 H7.5 V4.5 H10.5 V7.5 H7.5 V10.5 H4.5 V7.5 H1.5 V4.5 H4.5 Z" fill="#d4203a"></path></svg></sc-if><sc-if value="{{ p.isRed }}" hint-placeholder-val="{{ false }}"><svg role="img" aria-label="Suspended" width="9" height="12" viewBox="0 0 9 12" style="vertical-align: -1px; margin-left: 6px"><title>Suspended</title><rect x="0.5" y="0.5" width="8" height="11" fill="#d4203a" stroke="#111214"></rect></svg></sc-if></td><td style="padding: 0 1px 0 0"><span role="img" aria-label="{{p.oppLabel}}" title="{{p.oppLabel}}" style="display: block; height: 27px; background: {{p.diffBg}}; color: {{p.diffInk}}; font-weight: 600; padding: 0 6px; line-height: 27px">{{p.opp}}</span></td><td style="text-align: right; color: #ffe600; font-weight: 700">{{p.last}}</td><td style="text-align: right; color: #ffe600; font-weight: 700">{{p.season}}</td>
               </tr>
             </sc-for>
           </tbody>
@@ -189,49 +175,30 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #6bfd
       </div>
     </section>
 
-    <div style="flex: 0 0 288px; max-width: 100%; display: flex; flex-direction: column; gap: 8px">
+    <div style="flex: 0 0 288px; max-width: 100%; display: {{colDisplay}}; flex-direction: column; gap: 8px">
       <sc-if value="{{ picked }}" hint-placeholder-val="{{ true }}">
       <aside aria-labelledby="c-panel" style="background: rgba(40, 34, 29, 0.9); display: flex; flex-direction: column">
         <div style="min-height: 32px; background: #2a1f86; box-shadow: inset 0 2px 0 #6a5fe0, inset 0 -2px 0 #110a4a; display: flex; align-items: center; gap: 8px; padding: 0 0 0 12px">
           <h2 id="c-panel" style="margin: 0; font-size: 15px; line-height: 20px; font-weight: 700">Caicedo</h2>
-          <span style="color: #caced4">CHE</span>
+          <span style="color: #caced4">CHE</span><button class="sec" style="height: 26px; margin-left: 4px">Move</button>
           <button aria-label="Close" style="margin-left: auto; width: 32px; height: 32px; background: none; border: 0; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1 L13 13 M13 1 L1 13" stroke="#ffffff" stroke-width="2"></path></svg></button>
         </div>
         <div style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid #111214">
-          <span class="chip" style="min-width: 0; padding: 0 6px; background: #f2c200; color: #111214">Booked 4</span>
-          <span>One booking from a ban</span>
+          <span class="chip" style="min-width: 0; padding: 0 6px; background: #f2c200; color: #111214">4 bookings</span>
+          <span>Ban at 5, before GW19</span>
         </div>
         <div style="height: 24px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; background: #b9bcc4; color: #111214; font-weight: 600"><span>Scores as CM</span><span>Points</span></div>
         <sc-for list="{{ scoring }}" as="s" hint-placeholder-count="8">
           <div style="height: 28px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; border-bottom: 1px solid #111214"><span>{{s.what}}</span><span style="color: #ffe600; font-weight: 700">{{s.pts}}</span></div>
         </sc-for>
         <dl style="margin: 0; display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; row-gap: 8px; column-gap: 8px; padding: 8px 12px">
-          <dt style="color: #a1a5ab">Next 3</dt>
-          <dd style="margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px"><sc-for list="{{ next3 }}" as="n" hint-placeholder-count="3"><span role="img" aria-label="{{n.label}}" title="{{n.label}}" style="height: 24px; background: {{n.bg}}; color: {{n.ink}}; font-weight: 600; text-align: center; line-height: 24px">{{n.opp}}</span></sc-for></dd>
-          <dt style="color: #a1a5ab">Points</dt>
-          <dd style="margin: 0; display: flex; gap: 16px; align-items: baseline"><span><span style="color: #a1a5ab">Last</span> <span style="color: #ffe600; font-weight: 700; font-size: 15px">7</span></span><span><span style="color: #a1a5ab">Season</span> <span style="color: #ffe600; font-weight: 700; font-size: 15px">44</span></span></dd>
+          <dd style="grid-column: 1 / -1; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px"><span style="color: #a1a5ab">GW10</span><span style="color: #a1a5ab">GW11</span><sc-for list="{{ next3 }}" as="n" hint-placeholder-count="2"><span role="img" aria-label="{{n.label}}" title="{{n.label}}" style="height: 24px; background: {{n.bg}}; color: {{n.ink}}; font-weight: 600; text-align: center; line-height: 24px">{{n.opp}}</span></sc-for></dd>
         </dl>
         <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px 12px; border-top: 1px solid #111214">
-          <button class="sec">Move</button>
           <a href="#" style="margin-left: auto; display: flex; align-items: center; gap: 6px">Player card<svg width="6" height="10" viewBox="0 0 6 10" aria-hidden="true"><path d="M0 0 L6 5 L0 10 Z" fill="#ffffff"></path></svg></a>
         </div>
       </aside>
       </sc-if>
-      <section aria-labelledby="c-limits" style="background: rgba(40, 34, 29, 0.9); display: flex; flex-direction: column">
-        <div style="min-height: 32px; background: #2a1f86; box-shadow: inset 0 2px 0 #6a5fe0, inset 0 -2px 0 #110a4a; display: flex; align-items: center; gap: 8px; padding: 0 12px"><h2 id="c-limits" style="margin: 0; font-size: 15px; line-height: 20px; font-weight: 700">Positions</h2></div>
-        <div style="height: 24px; display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 8px; align-items: center; padding: 0 12px; background: #b9bcc4; color: #111214; font-weight: 600"><span aria-label="Position"></span><span>Plays</span></div>
-        <sc-for list="{{ lines }}" as="l" hint-placeholder-count="5">
-          <div style="height: 28px; display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 8px; align-items: center; padding: 0 12px; border-bottom: 1px solid #111214"><span class="chip" style="background: {{l.bg}}; color: {{l.ink}}">{{l.code}}</span><span style="color: #a1a5ab">{{l.positions}}</span></div>
-        </sc-for>
-      </section>
-      <section aria-labelledby="c-opp" style="background: rgba(40, 34, 29, 0.9); display: flex; flex-direction: column">
-        <div style="min-height: 32px; background: #2a1f86; box-shadow: inset 0 2px 0 #6a5fe0, inset 0 -2px 0 #110a4a; display: flex; align-items: center; gap: 8px; padding: 0 12px"><h2 id="c-opp" style="margin: 0; font-size: 15px; line-height: 20px; font-weight: 700">GW9 opponent</h2></div>
-        <a href="#" aria-label="Kroos Control: open the matchup" style="display: flex; align-items: center; gap: 8px; padding: 10px 12px 4px"><span class="disp" style="font-size: 15px">Kroos Control</span><svg width="6" height="10" viewBox="0 0 6 10" aria-hidden="true"><path d="M0 0 L6 5 L0 10 Z" fill="#ffffff"></path></svg></a>
-        <div style="display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 6px 8px; align-items: center; padding: 4px 12px 12px">
-          <span style="color: #a1a5ab">Table</span><span>3rd, <span style="color: #ffe600; font-weight: 700">17</span> pts</span>
-          <span style="color: #a1a5ab">Form</span><span style="display: flex; gap: 2px"><sc-for list="{{ oppForm }}" as="f" hint-placeholder-count="5"><span style="width: 18px; height: 20px; text-align: center; background: #050608; color: #ffe600; font-weight: 700">{{f}}</span></sc-for></span>
-        </div>
-      </section>
     </div>
 
   </div>
@@ -254,7 +221,7 @@ class Component extends DCLogic {
     const fixture = (o, d) => { const [team, side] = o.split(' '); return { opp: o, oppLabel: 'Opponent ' + team + ', ' + (side === '(H)' ? 'home' : 'away') + ', difficulty ' + d + ' of 5, ' + DIFF[d][2], diffBg: DIFF[d][0], diffInk: DIFF[d][1] }; };
     const STAT = { Saka: 'doubt', Caicedo: 'yellow', Watkins: 'injured', Tonali: 'red' };
     const marks = (n) => ({ isDoubt: STAT[n] === 'doubt', isYellow: STAT[n] === 'yellow', isInjured: STAT[n] === 'injured', isRed: STAT[n] === 'red' });
-    const W = 340, H = 525, CW = 78;
+    const W = 396, H = 612, CW = 78;
     const STARTERS = [
       ['Pickford', 'EVE', 1, 'GK', 0, 1, 'IPS (A)', 2, 6, 41],
       ['Gvardiol', 'MCI', 2, 'DEF', 0, 4, 'COV (H)', 1, 2, 28], ['Gabriel', 'ARS', 3, 'DEF', 1, 4, 'FUL (H)', 3, 9, 52], ['Van Dijk', 'LIV', 4, 'DEF', 2, 4, 'BOU (A)', 4, 6, 47], ['Porro', 'TOT', 5, 'DEF', 3, 4, 'HUL (H)', 1, 12, 61],
@@ -275,8 +242,8 @@ class Component extends DCLogic {
     const shape = [count('DEF'), count('CM'), count('AM'), count('FWD')].filter((n) => n > 0).join('-');
     // Classic's base set for the CM line (spec/22 S22.13, S22.15).
     const scoring = [['Appearance', '1, 2 at 60 min'], ['Goal', '5'], ['Assist', '3'], ['Clean sheet, 60 min', '2'], ['Defensive actions, per 4', '+1'], ['Yellow card', '−1'], ['Red card', '−3'], ['Own goal', '−2'], ['Penalty missed', '−2']].map(([what, pts]) => ({ what, pts }));
-    const next3 = [['LEE (A)', 2], ['MCI (H)', 4], ['SUN (H)', 2]].map(([o, d]) => { const f = fixture(o, d); return { opp: o, label: f.oppLabel, bg: f.diffBg, ink: f.diffInk }; });
-    return { tags: false, picked, starters, bench, lines, shape, scoring, next3, oppForm: ['W', 'L', 'W', 'W', 'D'], form: ['W', 'W', 'L', 'W', 'D'] };
+    const next3 = [['LEE (A)', 2], ['MCI (H)', 4], ['SUN (H)', 2]].slice(1).map(([o, d]) => { const f = fixture(o, d); return { opp: o, label: f.oppLabel, bg: f.diffBg, ink: f.diffInk }; });
+    return { tags: false, picked, colDisplay: picked ? 'flex' : 'none', starters, bench, lines, shape, scoring, next3, oppForm: ['W', 'L', 'W', 'W', 'D'], form: ['W', 'W', 'L', 'W', 'D'] };
   }
 }
 </script>
