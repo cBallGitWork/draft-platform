@@ -23,8 +23,8 @@ import { heldClock, NEAR_BEFORE_MS, type HeldClock } from "./homeAt";
 // again only when their data changes. homeAt.ts puts them together.
 
 /** League home's times for any minute of the hour starting at `hour`: the league's head-to-head
- *  gameweeks, or in total points the gameweeks it scores (S12.22), with their deadlines, the matchday margins, and the matches kicking off near. For
- *  anyone with a part in the league. */
+ *  gameweeks, or in total points the gameweeks it scores (S12.22), with their deadlines, the
+ *  matchday margins, and the matches kicking off near. For anyone with a part in the league. */
 export const clockOf = query({
   args: { leagueId: v.id("leagues"), hour: v.number() },
   returns: heldClock,

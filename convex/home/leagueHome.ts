@@ -17,8 +17,9 @@ import { gamesOf } from "../table/teamGames";
 import { draftIsOver, draftOf } from "../draft/draftRow";
 import { askStanding } from "../leagues/commissionerAsks";
 import { leagueDeadlineOf } from "../gameweeks/leagueDeadlines";
+import { gameweekDeadline } from "../gameweeks/nextGameweek";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
-import { lastPlayedGameweek } from "../gameweeks/usedGameweeks";
+import { lastPlayedGameweek, scoredGameweeksOf } from "../gameweeks/usedGameweeks";
 import { shownRows, TICKER_MOST } from "./glance";
 import { heldRecap, homeRecap, shownRecap } from "./recaps";
 import { yourGameweek, yourGameweekOf } from "./yourGameweek";
@@ -93,6 +94,9 @@ export const leagueHome = v.object({
   /** The deadline of the gameweek `clockAt` says, when its lineups lock, in total points too: null
    *  with no gameweek, or while none of its matches has a kickoff time. */
   deadline: v.union(v.number(), v.null()),
+  /** The next gameweek's deadline, in total points the next it scores, which the strip shows once
+   *  this one's has passed (Craig, 19 Nov 2026, on #2694): null after the last, or with no gameweek. */
+  nextDeadline: v.union(gameweekDeadline, v.null()),
   /** While one of the gameweek's matchdays is open, its Vidiprinter: newest first, only the lines
    *  that move a head-to-head, so no full-time line; null while the home is quiet. */
   matchday: v.union(v.null(), v.object({ gameweek: v.number(), commentary })),
@@ -160,11 +164,14 @@ export const ofLeague = query({
     const form = formOf(gameModeOf(rules), teamIds, schedule, scores);
     const mine = team?._id ?? null;
     const thisGameweek = current ? { gameweek: current.gameweek, fixtures: scoredFixtures(current, results, named), byes: current.byes.map(named) } : null;
+    const deadlineIn = gameweek === null ? null : await leagueDeadlineOf(ctx, leagueId);
+    const following = gameweek === null ? undefined : (await gameweeksOf(ctx, league, schedule, gameModeOf(rules).hasMatchups)).find((each) => each > gameweek);
     return {
       format: rules.format,
       stage: await stageOf(ctx, league, gameweek, results),
       thisGameweek,
-      deadline: gameweek === null ? null : (await leagueDeadlineOf(ctx, leagueId))(gameweek),
+      deadline: gameweek !== null && deadlineIn ? deadlineIn(gameweek) : null,
+      nextDeadline: following !== undefined && deadlineIn ? { gameweek: following, deadline: deadlineIn(following) } : null,
       table: shownRows(table.map(({ team, ...row }) => ({ teamId: team, ...row })), mine).map((row) => ({
         position: row.position,
         teamId: row.teamId,
@@ -189,7 +196,7 @@ export const ofLeague = query({
 
 /** Where the league's season stands with `gameweek` shown: its draft until that is over; over once
  *  `gameweek` is the last it plays and every team's score in it is final, in either format. */
-async function stageOf(ctx: QueryCtx, league: Doc<"leagues">, gameweek: number | null, results: ReadonlyMap<number, TeamScores>):Promise<Infer<typeof homeStage>> {
+async function stageOf(ctx: QueryCtx, league: Doc<"leagues">, gameweek: number | null, results: ReadonlyMap<number, TeamScores>): Promise<Infer<typeof homeStage>> {
   if (!(await draftIsOver(ctx, league._id))) {
     const draft = await draftOf(ctx, league._id);
     return { kind: "draft", startsAt: draft?.started?.at ?? draft?.startsAt ?? null };
@@ -202,6 +209,12 @@ async function stageOf(ctx: QueryCtx, league: Doc<"leagues">, gameweek: number |
     scores.size > 0 &&
     [...scores.values()].every(({ provisional }) => !provisional);
   return final ? { kind: "over" } : { kind: "season", gameweek };
+}
+
+/** The gameweeks the strip steps through, as homeClock.ts's `clockOf` reads them: the head-to-heads
+ *  drawn, or in total points those it scores. */
+async function gameweeksOf(ctx: QueryCtx, league: Doc<"leagues">, schedule: readonly { gameweek: number }[], hasMatchups: boolean) {
+  return hasMatchups ? schedule.map((each) => each.gameweek) : scoredGameweeksOf(league, await seasonGameweekCount(ctx));
 }
 
 /** The teams `teamId` meets in `drawn`, each once (a league playing two a gameweek can meet one twice). */

@@ -17,9 +17,9 @@ import type { FlaggedStarter } from "./yourGameweek";
 // moment. Pure, so the screen and the tests put them together alike.
 
 /** What `clockOf` sends: the league's head-to-head gameweeks, or in total points those it scores,
- *  with their deadlines (null where none
- *  is known), in order; the matchday margins (platformSettings.ts); and the matches kicking off near
- *  its hour, with when a read first found each at full time (null before). */
+ *  with their deadlines (null where none is known), in order; the matchday margins
+ *  (platformSettings.ts); and the matches kicking off near its hour, with when a read first found
+ *  each at full time (null before). */
 export const heldClock = v.object({
   gameweeks: v.array(gameweekDeadline),
   margins: v.object({ beforeMs: v.number(), afterMs: v.number() }),

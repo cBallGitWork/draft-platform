@@ -51,6 +51,7 @@ export const quietHome: LeagueHome = {
   stage: { kind: "season", gameweek: 1 },
   thisGameweek: { gameweek: 1, fixtures: [homeFixture(MY_TEAM_NAME, THEIR_TEAM_NAME)], byes: [] },
   deadline: null,
+  nextDeadline: null,
   yours: quietYours,
   matchday: null,
   table: [homeRow(1, MY_TEAM_NAME, { mine: true }), homeRow(2, THEIR_TEAM_NAME)],

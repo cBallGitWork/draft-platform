@@ -1,4 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
+import { leagueDeadlineOf } from "../../../convex/gameweeks/leagueDeadlines";
 import { DAY_MS } from "../../../convex/shared/time";
 import { draftStarted } from "../../support/convex/draft.harness";
 import { fullTimeRecords, lockMatch } from "../../support/convex/gameweekScoresMatch.harness";
@@ -77,5 +78,41 @@ describe("S12.22 the stage league home reads", () => {
     await fullTimeRecords(league);
     await lockMatch(league);
     expect(await stageOf(league)).toEqual({ kind: "over" });
+  });
+
+  // The first box's next deadline (Craig, 19 Nov 2026, on #2694: "The next deadline, with countdown").
+  const homeOf = async ({ t, leagueId }: Pick<ScoresLeague, "t" | "leagueId">) => leagueHomeOf(await actingAs(t, COMMISSIONER), leagueId, Date.now());
+
+  test("the following gameweek's league deadline, to count down to once this one's has passed", async () => {
+    const league = await scoresLeague();
+    await draftStarted(league.t, league.leagueId, [league.annsTeam, league.bobsTeam]);
+    const home = await homeOf(league);
+    const following = home.thisGameweek!.gameweek + 1;
+    const deadline = await league.t.run(async (ctx) => (await leagueDeadlineOf(ctx, league.leagueId))(following));
+    expect(home.nextDeadline).toEqual({ gameweek: following, deadline });
+  });
+
+  test("in total points too, the next gameweek it scores, though no head-to-head is drawn", async () => {
+    const league = await scoresLeague();
+    await draftStarted(league.t, league.leagueId, [league.annsTeam, league.bobsTeam]);
+    await changeEveryRules(league.t, league.leagueId, (rules) => ({ ...rules, format: "totalPoints" }));
+    const home = await homeOf(league);
+    expect(home.thisGameweek).toBeNull();
+    if (home.stage.kind !== "season" || home.stage.gameweek === null) throw new Error("expected the season with a gameweek");
+    const following = home.stage.gameweek + 1;
+    const deadline = await league.t.run(async (ctx) => (await leagueDeadlineOf(ctx, league.leagueId))(following));
+    expect(home.nextDeadline).toEqual({ gameweek: following, deadline });
+  });
+
+  test("in the last gameweek the league plays, no next deadline", async () => {
+    const league = await scoresLeague();
+    await draftStarted(league.t, league.leagueId, [league.annsTeam, league.bobsTeam]);
+    const { thisGameweek } = await homeOf(league);
+    await league.t.run(async (ctx) => {
+      await ctx.db.patch("leagues", league.leagueId, { unusedGameweeks: Array.from({ length: 38 - thisGameweek!.gameweek }, (_, i) => thisGameweek!.gameweek + 1 + i) });
+    });
+    const home = await homeOf(league);
+    expect(home.thisGameweek?.gameweek).toBe(thisGameweek!.gameweek);
+    expect(home.nextDeadline).toBeNull();
   });
 });
