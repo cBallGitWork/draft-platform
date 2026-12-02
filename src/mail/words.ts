@@ -5,8 +5,7 @@
 import { LEAGUES_SHOWN } from "../../convex/leagues/leagueLimits";
 import { LETTERS_SHOWN } from "../../convex/mail/mailLimits";
 import type { LetterKind, LetterPlace } from "../../convex/mail/letterShape";
-import { readRecapLink } from "../home/words";
-import { failedWords, noUnreadWords, nothingNeedsYouWords, unreadFigure, type MailTab } from "../shared/words";
+import { failedWords, noUnreadWords, nothingNeedsYouWords, readRecapLink, unreadFigure, type MailTab } from "../shared/words";
 import { dateWords, dayWords, timeOfDayWords } from "../shared/when/words";
 
 export { MAIL_TITLE } from "../shared/words";
