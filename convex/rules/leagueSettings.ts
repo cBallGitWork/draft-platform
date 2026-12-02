@@ -17,23 +17,30 @@ export const settingsRefusals = {
 
 /** The league's settings as League settings edits them, as `editorView` reads them, with how many
  *  gameweeks the season has, the latest a trade deadline can be (#1618). It takes no minute: the
- *  screen judges the gameweek a change takes effect from at its own (#2008). */
+ *  screen judges the gameweek a change takes effect from at its own (#2008). And the league's
+ *  formation presets by name, which it shows but doesn't edit (#2504). */
 export const settings = query({
   args: { leagueId: v.id("leagues") },
-  returns: v.object({ ...editorViewOf(leagueSettingsShape).fields, seasonGameweeks: v.number() }),
-  handler: async (ctx, { leagueId }) => ({
-    ...(await editorView(ctx, leagueId, leagueSettingsOf)),
-    seasonGameweeks: await seasonGameweekCount(ctx),
-  }),
+  returns: v.object({ ...editorViewOf(leagueSettingsShape).fields, seasonGameweeks: v.number(), presetNames: v.array(v.string()) }),
+  handler: async (ctx, { leagueId }) => {
+    const { part: rules, ...view } = await editorView(ctx, leagueId, (latest) => latest);
+    return {
+      ...view,
+      part: leagueSettingsOf(rules),
+      seasonGameweeks: await seasonGameweekCount(ctx),
+      presetNames: rules.presets.map(({ name }) => name),
+    };
+  },
 });
 
 /** League settings' change: the latest rules with these settings, as `changeLatest` saves them.
  *  Its limits are the rules' check's (leagueRulesCheck.ts): games a gameweek a whole number, 1 or
  *  more, and no more than the league's teams have rounds for; the squad's maximum no more than a
- *  Premier League squad, and the minimums by area adding up to no more than it; the pick clock and
+ *  Premier League squad, and the minimums by area adding up to no more than it; each area's fewest on the
+ *  pitch no more than its most, and every formation preset inside them; the pick clock and
  *  the timeouts before auto-pick within ../draft/draftLimits.ts's; a trade deadline a gameweek of
  *  the season; waivers run at least once a week, never twice at one time; the deadline's minutes a
- *  whole number, 0 or more; no tie-break listed twice. A format change is refused once the league's
+ *  whole number, 0 or more; every tie-break listed, once. A format change is refused once the league's
  *  first scored gameweek has begun (formatLock.ts). */
 export const changeSettings = mutation({
   args: { leagueId: v.id("leagues"), settings: leagueSettingsShape, revision: revisionShape },
@@ -57,6 +64,7 @@ function withLeagueSettings(rules: LeagueRules, settings: LeagueSettings): Leagu
     draft: settings.draft,
     trades: settings.trades,
     waivers: settings.waivers,
+    areaLimits: settings.areaLimits,
     squad: {
       size: size === null || settings.squadMaximum === null ? null : { ...size, maximum: settings.squadMaximum },
       minimumByArea: settings.minimumByArea,

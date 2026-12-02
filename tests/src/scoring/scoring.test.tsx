@@ -239,6 +239,5 @@ describe("#30 Done: an edit saves, from the next gameweek", () => {
 
 it("says the scoring is loading while the server answers, to screen readers too", async () => {
   openScoring({ loading: true });
-  await screen.findByRole("heading", { level: 1, name: SCORING_TITLE });
-  expect(screen.getByRole("status").textContent).toBe(loadingWords);
+  expect((await screen.findByRole("status")).textContent).toBe(loadingWords);
 });

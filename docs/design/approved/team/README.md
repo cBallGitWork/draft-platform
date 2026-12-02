@@ -1,15 +1,16 @@
 # My team: Tactics
 
 **Contents:** [The pictures](#the-pictures) · [Approved](#approved) · [The Football Manager idea](#the-football-manager-idea) ·
-[Interaction notes](#interaction-notes) · [Placeholders](#placeholders) · [Canvas](#canvas)
+[Redrawn 2 Dec 2026](#redrawn-2-dec-2026) · [Interaction notes](#interaction-notes) · [Placeholders](#placeholders) ·
+[Classic mode](#classic-mode) · [Canvas](#canvas)
 
 Route: `/team`, the Tactics tab, checked on `/team?preview=manager`.
 
 ## The pictures
 
-- `1440.png`: the Tactics tab at rest, nobody tapped (Tactics A9a).
+- `1440.png`: the Tactics tab at rest, nobody tapped (source `TacticsA9a.dc.html`).
 - `1440-selected.png`: Caicedo tapped, his panel open on top of the right column, his row and his
-  pitch cell marked (Tactics A9a, selected).
+  pitch cell marked (`TacticsA9a-Selected.dc.html`).
 - `1440-formations.png`: the formation window opened from All formations, on Classics, with AC Milan
   picked and previewed (Formation card A8).
 - `1440-formations-presets.png`: the same window on Your presets, with 4-3-3 press picked and
@@ -18,8 +19,8 @@ Route: `/team`, the Tactics tab, checked on `/team?preview=manager`.
   previewed, GW4 tapped (Role card B1, source `RoleCardB1.dc.html`).
 
 On 1 Nov 2026 Craig floated that the slot behind the striker could read SS, the support striker,
-as in the 4-4-1-1: "maybe am becomes a ss (like a the 4-4-1-1)". It isn't settled (to-grill: Where
-the support striker sits). The formation pictures were taken again from the latest Formation card
+as in the 4-4-1-1: "maybe am becomes a ss (like a the 4-4-1-1)". Settled 18 Nov 2026: the
+label follows the role played there (`spec/06` S06.10). The formation pictures were taken again from the latest Formation card
 A8 the same day and look as before: neither previews a 4-4-1-1, and the Arsenal Invincibles tile's
 thumbnail has no labels.
 
@@ -34,6 +35,27 @@ thumbnail has no labels.
   stats, ranked ("6th"); where he moves on a small pitch; a word beside the stars; "Punishes" for
   the bad side; no notes on the obvious.
 
+## Redrawn 2 Dec 2026
+
+Both modes, to Craig's cuts (2 Dec 2026), then "Yes, save it" the same day:
+
+- The player panel drops Last and Season and shows only the two fixtures after the Next column's (GW10, GW11).
+- Lineup check goes: a doubt or ban is the chip after the name only, its words on hover and in the panel.
+- The GW opponent box goes: its table place and form join the header's "v Kroos Control". With more than
+  one opponent in a gameweek (`spec/03`), "v, 1 of 2 ▾" picks the other (Craig: "we can use a dropdown").
+- Classic's Positions legend goes. With nobody picked the right-hand slot is empty: it is where the panel
+  opens. Filling it with the opponent's eleven was weighed and dropped, as a rival's lineup is hidden
+  before the deadline (`spec/10`).
+- Penalty saved +5 is listed for goalkeepers only (no picture shows a goalkeeper's list).
+- Role points in the panel are words, never figures ("Rewards tackles won, costs shots"), until the
+  backtest sets the thresholds (`spec/05` Roles: whole points, never decimals; Craig, 2 Dec 2026).
+
+Claude's fixes from the review panel and the voice review: GW8 and Season sit beside Next; Move sits by
+the name at the top of the panel; a refused swap is the alert strip in the toolbar row, so nothing below
+moves; the lit and unlit players read "can swap with Mbeumo" / "can't come off" to screen readers;
+"4 bookings, Ban at 5, before GW19" (S05.60); "Injured"; "Can play"; the panel title names no side; the
+pitch grows to end level with the table, and a formation's empty row closes up (plate.md, The pitch).
+
 ## The Football Manager idea
 
 FM27's Tactics Overview: the pitch and the selection table side by side, so a manager sees his shape
@@ -42,8 +64,8 @@ opponent, last gameweek, form, the table). Its organisation, never its colours.
 
 ## Interaction notes
 
-- A player, on the pitch or in a row: opens his panel on top of the right column, with his roles
-  for the slot, the team tactic's line for him, and Move and Player card. The cross closes it.
+- A player, on the pitch or in a row: opens his panel on top of the right column, Move by his
+  name, then his roles for the slot, the team tactic's line for him, and Player card. The cross closes it.
 - Move: picks him up, and his legal cells light (`spec/05`, Moving players): tap a lit cell to move
   him, or a lit player to swap them.
 - Up and Down, on a bench player's panel: move him one place along the bench.
@@ -56,7 +78,8 @@ opponent, last gameweek, form, the table). Its organisation, never its colours.
 - Undo: back through every move since the tab was opened (`spec/05`).
 - Quick Pick: fills the current shape with the best eleven by stars (`spec/05`).
 - The Runs tick: shows or hides every starter's run (`spec/05`, Runs).
-- The opponent's name, in the header or the GW opponent box: opens the matchup.
+- The opponent's name, in the header: opens the matchup. "v, 1 of 2 ▾", with more than one
+  opponent: picks which one the header shows.
 
 ### The formation window
 
@@ -88,16 +111,50 @@ Each shows in its place and size until its data comes.
 |---|---|---|
 | Team tactic: the ▾, the pitch bar's name, the right column's "4-2-3-1 unlocks" box, the pink marks on the Anchors, the panel's team tactic line | Team tactics aren't specced: they are the second release's team instructions (SPEC.md, Second release) | to-grill: Team tactic per formation |
 | The formation window's Unlocks and Costs lines | the same | to-grill: Team tactic per formation |
-| A classic's text and its Gains and Loses lines (marked sample) | Craig's own words for each | to-grill: Formation descriptions |
+| A classic's text and its Gains and Loses lines (marked sample) | settled: Claude drafts each from its real history, Craig's edits win (`spec/05` S05.61) | `spec/05` S05.61 |
 | Preset names (marked sample names) | a manager's own saved presets | `spec/05`, The pitch |
 | "Last 5 in role" | what it counts; scouts decide whose stars a manager sees (#375); Role fit and the panel's stars are built (#11) | #375 |
 | The Next column and fixture chips' colours | where fixture difficulty comes from | to-grill: Where fixture difficulty comes from |
-| The status chips after a name; Lineup check's booking lines | which statuses each chip reads, and a count of bookings; Lineup check lists each starter's FPL note word for word (`spec/12` S12.8; #1976) | to-grill: Status chips' data; to-grill: Who's doubtful, on Tactics |
+| The status chips after a name, their words on hover and in the panel | settled: the chips and the booking chip (`spec/05` S05.57-S05.60), squad news (`spec/12` S12.8) | `spec/05`, What the pitch shows |
 | The formation window's group counts (Back 3 5, Back 4 12, Back 5 4, Classics 6) | the league's presets and the classics listed; the picture's counts are sample | `spec/05`, The pitch |
-| The formation window's Modern row ("to come") | the modern sides to list | to-grill: Formation descriptions |
+| The formation window's Modern row ("to come") | the modern sides to list, drafted by Claude as S05.61 has it | `spec/05` S05.61 |
 
 The issues that build the rest of the screen: #845 (the pitch's chips), #847 (the squad list),
 #848 (the role card), #849 (Quick Pick and the next opponent), #857 (position labels).
+
+## Classic mode
+
+A classic league's Tactics tab (`spec/22`; #2626), the same route. No formations, presets, roles or
+team instructions: any eleven that keep each position (GK, DEF, CM, AM, FWD; the spec's line) inside its
+limits stand (S22.8, S22.9). On screen it is his position, never a line or a group (Craig, 2 Dec 2026:
+"In a fantasy game, that's his position"); his real one (W, CB) is dropped here, kept only on the player card (S22.22).
+
+- `1440-classic.png`: at rest (source `TacticsClassic.dc.html`).
+- `1440-classic-selected.png`: Caicedo tapped, his panel scoring him as CM (`TacticsClassic-Selected.dc.html`).
+- `1440-classic-move.png`: Mbeumo picked up off the bench, the players he can swap with lit, a
+  refused swap with Haaland, and Diomande with no position yet (`TacticsClassic-Move.dc.html`).
+
+Approved 2 Dec 2026, Craig: "Approved", with these answers the same day: the counts stay in the
+strip under the tabs, and the Positions panel keeps only what each position plays; a player with
+no position stays on the bench until he has one (S22.21); a swap's dashed boxes show on the pitch only. Earlier
+the same session: no heading over the position chips and no "11 starting, 9 on the bench" ("we aren't
+stupid football is 11 a side").
+
+The FM idea is the one above: pitch and selection side by side, the header's meters across the top.
+
+- A player, on the pitch or in a row: opens his panel, scoring him by his position's row (S22.19), with
+  Move and Player card.
+- Move: picks him up; each player he can swap with without breaking a position's limits gets a dashed
+  box on the pitch; the rest stay unlit.
+- A refused swap: says which limit in the alert strip in the toolbar row ("FWD needs at least 1").
+- Cancel move: puts him down with nothing changed. Undo: back through the moves, as above.
+- The strip under the tabs: each position's count on the pitch against its limits, the league's rule
+  (S22.9), never constants.
+- A player with no position yet: an empty outlined chip and his points as dashes; he can't be moved
+  onto the pitch (S22.21).
+
+The review panel's other notes left for the reskin: the team tactic named in four places, the form
+chips' fills (plate.md, Form), the "Lineup saved" line, and the normal pitch's two-line role plates.
 
 ## Canvas
 

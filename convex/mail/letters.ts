@@ -5,7 +5,7 @@ import { isAdmin, teamsOf } from "../shared/leagueAccess";
 import { adminByline, eventLetter } from "./letterWords";
 import { marking, type TellMoment } from "./letterMoments";
 import type { LeagueEvent } from "../schema";
-import type { LetterKind } from "./letterShape";
+import type { LetterKind, LetterLink } from "./letterShape";
 import { isSquadMove } from "../squads/squadPlace";
 import { rescoreLive } from "../table/liveRescore";
 
@@ -31,7 +31,22 @@ export async function wholeLeague(ctx: QueryCtx, league: Doc<"leagues">): Promis
   return [league.commissionerEmail, league.coCommissionerEmail, ...managers].filter((email) => email !== undefined);
 }
 
-/** Files `letter`, of `kind`, in the league's name to each of `to`, once each. The copy to `by`,
+/** Who gets the commissioner's letters: him, or in a league with none, everyone in it and its
+ *  set-up manager, team or not (spec/01 S01.2; the set-up manager is Craig's answer on #2724,
+ *  19 Nov 2026: "Yes, send them too", until #2896 puts it in S01.2). */
+export async function commissionerOrAll(ctx: QueryCtx, league: Doc<"leagues">): Promise<string[]> {
+  if (league.commissionerEmail !== undefined) return [league.commissionerEmail];
+  return [...(await wholeLeague(ctx, league)), ...(league.setUpBy === undefined ? [] : [league.setUpBy])];
+}
+
+/** Files the commissioner's `letter` to `commissionerOrAll`; with no commissioner, each copy
+ *  offers to ask to be one (S01.2, S01.3). */
+export async function fileCommissionerLetter(ctx: MutationCtx, league: Doc<"leagues">, kind: LetterKind, letter: Written): Promise<void> {
+  await fileLetter(ctx, league, kind, await commissionerOrAll(ctx, league), letter, undefined, undefined, league.commissionerEmail === undefined);
+}
+
+/** Files `letter`, of `kind`, in the league's name to each of `to`, once each, ending in `link` when
+ *  given (S16.2), and offering to ask to be commissioner when `askToRun` (S01.3). The copy to `by`,
  *  who wrote it or did what it reports, is filed read: they know. With no `by`, every copy is
  *  unread. */
 export async function fileLetter(
@@ -41,6 +56,8 @@ export async function fileLetter(
   to: readonly string[],
   letter: Written,
   by?: string,
+  link?: LetterLink,
+  askToRun = false,
 ): Promise<void> {
   const at = Date.now();
   const copy = filed(letter);
@@ -52,6 +69,8 @@ export async function fileLetter(
       at,
       kind,
       ...copy,
+      ...(link === undefined ? {} : { link }),
+      ...(askToRun ? { askToRun: true as const } : {}),
       readAt: email === by ? at : undefined,
     });
   }
@@ -77,6 +96,8 @@ function takenOut(event: LeagueEvent): string[] {
     case "commissionerNamed":
     case "coCommissionerNamed":
       return event.replaced === null ? [] : [event.replaced];
+    case "commissionerSteppedDown":
+      return [event.replaced];
     case "coCommissionerRemoved":
     case "managerRemoved":
     case "managerLeft":
@@ -138,6 +159,7 @@ function kindOf(event: LeagueEvent): LetterKind {
       return "league";
     case "created":
     case "commissionerNamed":
+    case "commissionerSteppedDown":
     case "coCommissionerNamed":
     case "coCommissionerRemoved":
     case "managerAdded":

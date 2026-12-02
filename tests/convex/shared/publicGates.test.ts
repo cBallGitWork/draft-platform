@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { ConvexError } from "convex/values";
 import { api } from "../../../convex/_generated/api";
+import { FIRST_PLATFORM_SETTINGS } from "../../../convex/admin/platformSettingDefaults";
 import { FPL_SEASON } from "../../support/recorded/plSeasons.payloads";
 import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
 import { LONDON_ZONE } from "../../../convex/shared/moments";
@@ -46,14 +47,20 @@ beforeEach(async () => {
   const versionId = await t.run((ctx) => holdSiteScoring(ctx, { scoring: FIRST_SCORING, kind: "patch", season: FPL_SEASON, number: 1, at: Date.now() }));
   // Marking feedback read and deleting it need a message.
   const feedbackId = await t.run((ctx) => ctx.db.insert("feedback", { from: ANN, at: Date.now(), message: "Love it" }));
+  // Changing the Guide needs a section with an entry in it.
+  const { sectionId, entryId } = await t.run(async (ctx) => {
+    const sectionId = await ctx.db.insert("guideSections", { title: "Basics", order: 0 });
+    return { sectionId, entryId: await ctx.db.insert("guideEntries", { sectionId, title: "Stars", order: 0 }) };
+  });
 
   calls = (caller) => {
     const now = Date.now();
     return {
       ...changesTo({ admin: caller, ann: caller, commissioner: caller }, rows),
-      "admin/feeds:feeds": () => caller.query(api.admin.feeds.feeds, { now }),
+      "admin/feeds:feeds": () => caller.query(api.admin.feeds.feeds, {}),
+      "admin/feeds:owed": () => caller.query(api.admin.feeds.owed, { now }),
       "admin/platformSettings:save": () =>
-        caller.mutation(api.admin.platformSettings.save, { statCorrectionWindowMinutes: 60, scoutsPerTeam: 3, matchdayHoursBefore: 3, matchdayHoursAfter: 2 }),
+        caller.mutation(api.admin.platformSettings.save, FIRST_PLATFORM_SETTINGS),
       "admin/platformSettings:settings": () => caller.query(api.admin.platformSettings.settings, {}),
       "auth:isAuthenticated": () => caller.query(api.auth.isAuthenticated, {}),
       "availability/availability:forAdmin": () => caller.query(api.availability.availability.forAdmin, { code: SOME_CODE }),
@@ -89,6 +96,20 @@ beforeEach(async () => {
       "gameweeks/matchMoves:log": () => caller.query(api.gameweeks.matchMoves.log, {}),
       "gameweeks/matchMoves:move": () => caller.mutation(api.gameweeks.matchMoves.move, { fixtureCode: SOME_CODE, gameweek: null }),
       "gameweeks/scoringStart:ofLeague": () => caller.query(api.gameweeks.scoringStart.ofLeague, { leagueId }),
+      "guide/entryTexts:entryText": () => caller.query(api.guide.entryTexts.entryText, { entry: { entryId } }),
+      "guide/guide:addEntry": () => caller.mutation(api.guide.guide.addEntry, { sectionId, title: "Runs", text: "A run is…" }),
+      "guide/guide:addSection": () => caller.mutation(api.guide.guide.addSection, { title: "Tactics" }),
+      "guide/guide:editEntry": () => caller.mutation(api.guide.guide.editEntry, { entryId, title: "Stars", text: "A star is…" }),
+      "guide/guide:editFormationEntry": () => caller.mutation(api.guide.guide.editFormationEntry, { formation: { kind: "preset", name: "4-4-2" }, text: "Two banks of four." }),
+      "guide/guide:formationDescriptions": () => caller.query(api.guide.guide.formationDescriptions, {}),
+      "guide/guide:moveFormationEntry": () => caller.mutation(api.guide.guide.moveFormationEntry, { formation: { kind: "preset", name: "4-4-2" }, place: 0 }),
+      "guide/guide:list": () => caller.query(api.guide.guide.list, {}),
+      "guide/guide:moveEntry": () => caller.mutation(api.guide.guide.moveEntry, { entryId, sectionId, place: 0 }),
+      "guide/guide:moveSection": () => caller.mutation(api.guide.guide.moveSection, { sectionId, place: 0 }),
+      "guide/guide:removeEntry": () => caller.mutation(api.guide.guide.removeEntry, { entryId }),
+      "guide/guide:removeSection": () => caller.mutation(api.guide.guide.removeSection, { sectionId }),
+      "guide/guide:renameSection": () => caller.mutation(api.guide.guide.renameSection, { sectionId, title: "Basics" }),
+      "home/calendar:ofMonth": () => caller.query(api.home.calendar.ofMonth, { leagueId, year: 2026, month: 10 }),
       "home/homeClock:clockOf": () => caller.query(api.home.homeClock.clockOf, { leagueId, hour: now }),
       "home/leagueHome:matchdayOf": () => caller.query(api.home.leagueHome.matchdayOf, { leagueId, gameweek: 1, fixtureCodes: [] }),
       "home/leagueHome:ofLeague": () => caller.query(api.home.leagueHome.ofLeague, { leagueId, gameweek: null }),
@@ -100,16 +121,17 @@ beforeEach(async () => {
       "joining/joinRequests:ask": () => caller.mutation(api.joining.joinRequests.ask, { token: NO_SUCH_LINK }),
       "joining/joinRequests:joinPage": () => caller.query(api.joining.joinRequests.joinPage, { token: NO_SUCH_LINK }),
       "joining/joinRequests:waitingMine": () => caller.query(api.joining.joinRequests.waitingMine, {}),
+      "leagues/commissionerAsks:waiting": () => caller.query(api.leagues.commissionerAsks.waiting, {}),
       "leagues/leagueDeletion:undo": () => caller.mutation(api.leagues.leagueDeletion.undo, { leagueId: beingDeleted }),
       "leagues/leagues:create": () =>
         caller.mutation(api.leagues.leagues.create, { name: "Another league", maxTeams: 4, commissionerEmail: COMMISSIONER }),
       "lineup/lineupDue:isDue": () => caller.query(api.lineup.lineupDue.isDue, { leagueId }),
       "lineup/roleCard:forSlot": () =>
-        caller.query(api.lineup.roleCard.forSlot, { leagueId, playerCode: SOME_CODE, cell: { area: "goalkeeper", lane: "centre" }, formation: [], now }),
+        caller.query(api.lineup.roleCard.forSlot, { leagueId, playerCode: SOME_CODE, cell: { area: "goalkeeper", lane: "centre" }, formation: [], hour: now }),
       "lineup/autoTeam:ofMyTeam": () => caller.query(api.lineup.autoTeam.ofMyTeam, { leagueId }),
       "lineup/savedPlans:mine": () => caller.query(api.lineup.savedPlans.mine, { leagueId }),
-      "lineup/tactics:ofMyTeam":() => caller.query(api.lineup.tactics.ofMyTeam, { leagueId, now }),
-      "mail/mail:latest": () => caller.query(api.mail.mail.latest, {}),
+      "lineup/tactics:ofMyTeam":() => caller.query(api.lineup.tactics.ofMyTeam, { leagueId, hour: now }),
+      "mail/mail:latest": () => caller.query(api.mail.mail.latest, { leagueId }),
       "mail/mail:letters": () => caller.query(api.mail.mail.letters, {}),
       "mail/mail:open": () => caller.mutation(api.mail.mail.open, { letterId: annsLetter._id }),
       "mail/mail:unreadCount": () => caller.query(api.mail.mail.unreadCount, {}),
@@ -120,6 +142,7 @@ beforeEach(async () => {
       "matchup/matchupGameweek:gameweeksOf": () => caller.query(api.matchup.matchupGameweek.gameweeksOf, { leagueId }),
       "playerCard/playerCard:card": () => caller.query(api.playerCard.playerCard.card, { leagueId, playerCode: SOME_CODE, now }),
       "playerCard/positionRank:atPosition": () => caller.query(api.playerCard.positionRank.atPosition, { leagueId, playerCode: SOME_CODE, position: "CB" }),
+      "positions/playerLines:setLine": () => caller.mutation(api.positions.playerLines.setLine, { code: SOME_CODE, line: "DEF" }),
       "positions/playerPositions:approveClub": () => caller.mutation(api.positions.playerPositions.approveClub, { clubCode: SOME_CODE }),
       "positions/playerPositions:approvePlayer": () => caller.mutation(api.positions.playerPositions.approvePlayer, { code: SOME_CODE }),
       "positions/playerPositions:find": () => caller.query(api.positions.playerPositions.find, { text: SOME_TEXT }),
@@ -161,15 +184,16 @@ beforeEach(async () => {
       "squads/otherSquad:ofTeam": () => caller.query(api.squads.otherSquad.ofTeam, { leagueId, teamId: rows.otherTeam._id }),
       "squads/squads:findPlayers": () => caller.query(api.squads.squads.findPlayers, { leagueId, text: SOME_TEXT }),
       "squads/squads:squads": () => caller.query(api.squads.squads.squads, { leagueId }),
-      "squads/teamSquad:ofMyTeam": () => caller.query(api.squads.teamSquad.ofMyTeam, { leagueId, now }),
+      "squads/teamSquad:ofMyTeam": () => caller.query(api.squads.teamSquad.ofMyTeam, { leagueId, hour: now }),
       "squads/teamTransactions:ofMyTeam": () => caller.query(api.squads.teamTransactions.ofMyTeam, { leagueId }),
       "stars/playerStars:ofPlayer": () => caller.query(api.stars.playerStars.ofPlayer, { leagueId, playerCode: SOME_CODE }),
       "stars/playerStars:ofPlayers": () => caller.query(api.stars.playerStars.ofPlayers, { leagueId, playerCodes: [SOME_CODE] }),
+      "table/awards:ofMyTeam": () => caller.query(api.table.awards.ofMyTeam, { leagueId }),
       "table/leagueTable:ofLeague": () => caller.query(api.table.leagueTable.ofLeague, { leagueId }),
       "table/teamFixtures:ofMyTeam": () => caller.query(api.table.teamFixtures.ofMyTeam, { leagueId }),
+      "trades/reviewScreen:inLeague": () => caller.query(api.trades.reviewScreen.inLeague, { leagueId }),
       "trades/reviewScreen:toReview": () => caller.query(api.trades.reviewScreen.toReview, { leagueId }),
-      "trades/tradeOffers:countWaitingForMe": () => caller.query(api.trades.tradeOffers.countWaitingForMe, { leagueId }),
-      "trades/tradeScreen:ofMyTeam": () => caller.query(api.trades.tradeScreen.ofMyTeam, { leagueId, now }),
+      "trades/tradeScreen:ofMyTeam": () => caller.query(api.trades.tradeScreen.ofMyTeam, { leagueId, hour: now }),
       "waivers/waiverClaims:countMine": () => caller.query(api.waivers.waiverClaims.countMine, { leagueId }),
       "waivers/waiverClaims:pending": () => caller.query(api.waivers.waiverClaims.pending, { leagueId }),
       "waivers/waiverClock:clockOf": () => caller.query(api.waivers.waiverClock.clockOf, { leagueId, hour: now }),

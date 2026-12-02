@@ -7,10 +7,10 @@ import { holdLines, storedLine } from "../../support/convex/matchPage.harness";
 import { EVERTON_CLUB, HULL_CITY, mergedHullEverton } from "../../support/convex/matchStats.harness";
 import { silenceConsoleWarn } from "../../support/convex/test.harness";
 
-// The matchup's vidiprinter gives each team its own column of what a line moves its score by, and
+// The matchup's vidiprinter gives each team its own column of what a line is worth to its men, and
 // each line the men it is about, whom a tapped man's cyan bar marks (the approved picture, #1026).
-// A column shows only what moves its team's score: a bench man's lines show nothing in it, and an
-// auto-sub's lines of the gameweek do once he comes on (Craig, 9 Nov 2026, on #1026). Ann fields
+// A column shows what a line is worth to its team's men, bench included, though the score counts
+// only the men whose points count (spec/10:94; Craig, 1 Dec 2026, on #2856). Ann fields
 // Hull, whose unused keeper Phillips is replaced at full time by the bench's Tzolakis
 // (HULL_KEEPER); Bob fields Everton.
 
@@ -36,18 +36,18 @@ test("a starter's goal is in his team's column alone, about him; the full-time l
   expect(fullTime.about).toContain(HULL_SCORER);
 });
 
-test("an auto-sub's line shows in his team's column only once he has come on", async () => {
+test("spec/10:94 an auto-sub's line shows in his team's column while a bench man and once he has come on", async () => {
   const league = await scoresLeague();
   const booked = storedLine(1, "30' YELLOW Tzolakis", 30, "yellow card", [HULL_KEEPER]);
   await holdLines(league, [booked]);
   // The records write threshold lines too.
   const bookingOf = async (from: typeof league) => (await readLines(from)).find((line) => line.text === booked.text)!;
 
-  // Mid-match, he is still a bench man: the line is priced for him, in neither team's column.
+  // Mid-match, he is still a bench man: the line is priced for him, in his team's column alone.
   await liveRecords(league, mergedHullEverton(), 70);
   const whileOnBench = await bookingOf(league);
   expect(whileOnBench.points).not.toBeNull();
-  expect(whileOnBench.columns).toEqual([null, null]);
+  expect(whileOnBench.columns).toEqual([whileOnBench.points, null]);
 
   // At full time Phillips hasn't played, so Tzolakis comes on, and his line counts for Ann.
   await fullTimeRecords(league);

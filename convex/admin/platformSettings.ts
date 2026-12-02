@@ -1,9 +1,10 @@
-import { v } from "convex/values";
+import { v, type VFloat64 } from "convex/values";
+import { FEEDS, lateAfterSetting, type Feed, type LateAfterSetting } from "../shared/feedSchedule";
 import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { adminOf, refuse } from "../shared/leagueAccess";
 import { savedSetting, saveSetting } from "../shared/platformSettingRows";
 import { HOUR_MS, MINUTE_MS } from "../shared/time";
-import { FIRST_PLATFORM_SETTINGS, settingRefusals, type PlatformSettings, type SettingName } from "./platformSettingDefaults";
+import { FIRST_PLATFORM_SETTINGS, settingFewest, settingRefusals, type PlatformSettings, type SettingName } from "./platformSettingDefaults";
 
 // The platform's own settings, one row each, the admin's to change on his dashboard (spec/15,
 // #1555). The internal setSettings sets any of them, for tests and the command line.
@@ -18,6 +19,7 @@ const platformSettings = v.object({
   scoutsPerTeam: v.number(),
   matchdayHoursBefore: v.number(),
   matchdayHoursAfter: v.number(),
+  ...(Object.fromEntries(FEEDS.map((feed) => [lateAfterSetting(feed), v.number()])) as Record<LateAfterSetting, VFloat64<number>>),
 });
 
 /** Every platform setting, the admin's or the default, for his dashboard. */
@@ -71,12 +73,17 @@ export async function matchdayMargins(ctx: QueryCtx): Promise<{ beforeMs: number
   return { beforeMs: before * HOUR_MS, afterMs: after * HOUR_MS };
 }
 
-const isWholeAndNotBelowNought = (value: number) => Number.isInteger(value) && value >= 0;
+/** Each feed's expected gap in milliseconds, past which it is late (S15.10): the admin's setting,
+ *  or the default. */
+export async function lateAfterMsOf(ctx: QueryCtx): Promise<Record<Feed, number>> {
+  const minutes = await Promise.all(FEEDS.map((feed) => valueOf(ctx, lateAfterSetting(feed))));
+  return Object.fromEntries(FEEDS.map((feed, i) => [feed, minutes[i] * MINUTE_MS])) as Record<Feed, number>;
+}
 
 /** Checks every value before setting any, so a refusal sets nothing. */
 async function saveAll(ctx: MutationCtx, values: Partial<PlatformSettings>) {
   const entries = Object.entries(values) as [SettingName, number][];
-  for (const [name, value] of entries) if (!isWholeAndNotBelowNought(value)) refuse(settingRefusals[name](value));
+  for (const [name, value] of entries) if (!Number.isInteger(value) || value < settingFewest(name)) refuse(settingRefusals[name](value));
   for (const [name, value] of entries) await saveSetting(ctx, name, value);
 }
 

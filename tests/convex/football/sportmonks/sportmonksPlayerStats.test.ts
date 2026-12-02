@@ -152,6 +152,16 @@ test("before half-time no half-time stats are given", () => {
   expect(WORKED_OUT.cleanSheetHalfTime in stats).toBe(false);
 });
 
+test("S07.7: a substitute on after a goal keeps his clean sheet once he has 60 minutes; the man he replaced loses his", () => {
+  const earlySub = (raw: RawFixture) => {
+    goals(raw, [{ minute: 20, result: "0-1", scorer: SM.tavernier }]);
+    raw.events!.find((event) => event.type_id === SM_EVENT_TYPE.substitution)!.minute = 25;
+    raw.lineups!.find((man) => man.player_id === SM.mcCowan)!.details = [{ type_id: 119, data: { value: 65 } }];
+  };
+  const records = sportmonksPlayerStats(oldFirm(SM_STATE.fullTime, earlySub));
+  expect([SM.mcCowan, SM.kyogo].map((player) => recordOf(records, player)[WORKED_OUT.cleanSheet])).toEqual([1, 0]);
+});
+
 test("a match is complete at full time once every man who played has sent his stats", () => {
   expect(sportmonksPlayerStats(oldFirm(SM_STATE.fullTime, mcCowanSent)).map((record) => record.state)).toEqual(["complete", "complete", "complete", "complete"]);
   expect(sportmonksPlayerStats(oldFirm(SM_STATE.secondHalf, mcCowanSent))[0].state).toBe("provisional");

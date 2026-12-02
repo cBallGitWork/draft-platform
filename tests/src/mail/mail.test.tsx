@@ -1,18 +1,21 @@
 // The Mail screen (#26, spec/16; docs/design/approved/mail/): the top bar's league's letters under
-// their days, newest first, the one selected open beside them, which marks it read; and All and
-// Unread on the plate. Write to the league is writeToLeague.test.tsx.
+// their days, newest first, the one selected open beside them, which marks it read; and All, Needs
+// you and Unread on the plate. Write to the league is writeToLeague.test.tsx.
 
 import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
+import type { LetterSummary } from "../../../convex/mail/mail";
 import { LETTERS_SHOWN, UNREAD_COUNTED } from "../../../convex/mail/mailLimits";
-import { MAIL_PATH } from "../../../src/frame/menu";
+import { MAIL_PATH, MY_TEAM_PATH } from "../../../src/frame/menu";
+import { quietHome, quietYours } from "../../support/src/home.harness";
 import { mainMenuLabel } from "../../../src/frame/words";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
 import { LEAGUES_TITLE } from "../../../src/leagues/words";
 import { league, manager, newcomer, openApp, yourLeaguesHeading } from "../../support/src/shell.harness";
-import { MAIL_TITLE, fromWords, kindPlaceholderLabel, letterKindWords, letterTime, loadingWords, mailTabWords, mailTabsLabel, noLetterOpenWords, noUnreadWords, unreadFigure, noLettersWords, onlyLatestWords } from "../../../src/mail/words";
+import { MAIL_TITLE, doubtKindWords, fromWords, kindPlaceholderLabel, letterKindWords, letterTime, loadingWords, mailTabWords, mailTabsLabel, noLetterOpenWords, unreadFigure, noLettersWords, onlyLatestWords } from "../../../src/mail/words";
+import { nothingNeedsYouWords, noUnreadWords, starterNeedsYouWords } from "../../../src/shared/words";
 import { letterButton, lettersPanel, letterShown, mailLetter, mailLetters, twoUnread } from "../../support/src/mailScreen.harness";
 
 const tab = (name: string) => within(screen.getByRole("group", { name: mailTabsLabel })).getByRole("button", { name });
@@ -125,24 +128,62 @@ describe("the letters", () => {
   });
 });
 
-describe("All and Unread", () => {
+describe("All, Needs you and Unread", () => {
+  it("S16.3: Mail splits All | Needs you | Unread, Needs you listing only the letters waiting on you", async () => {
+    const offer: LetterSummary = { ...mailLetter(2, false, null, "trade"), needsYou: true };
+    openApp(MAIL_PATH, manager, { letters: [mailLetter(3, false), offer, mailLetter(1, true)] });
+    await lettersPanel();
+    const tabs = within(screen.getByRole("group", { name: mailTabsLabel })).getAllByRole("button");
+    expect(tabs.map((button) => button.textContent)).toEqual(Object.values(mailTabWords(2, 1)));
+    await userEvent.click(tab(mailTabWords(2, 1).needsYou));
+    expect(letterButton("Letter 2")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Letter 3/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Letter 1/ })).toBeNull();
+  });
+
+  it("S16.7: Needs you and its count list each doubtful or out starter first, as Home's Mail does, each opening Tactics", async () => {
+    const offer: LetterSummary = { ...mailLetter(2, false, null, "trade"), needsYou: true };
+    const flagged = (playerCode: number, name: string, chanceOfPlaying: number | null) => ({ playerCode, name, news: "Knock", chanceOfPlaying, kickoff: null });
+    const lineup = { set: true, flagged: [flagged(1, "Saka", 50), flagged(2, "Watkins", 0), flagged(3, "Rice", 100)] };
+    const app = openApp(MAIL_PATH, manager, { letters: [mailLetter(3, false), offer], home: { leagueHome: { ...quietHome, yours: { ...quietYours, lineup } } } });
+    await lettersPanel();
+    await userEvent.click(tab(mailTabWords(2, 3).needsYou));
+    const rows = within(await lettersPanel()).getAllByRole("link").map((row) => row.textContent);
+    expect(rows).toEqual([
+      expect.stringMatching(new RegExp(`^${doubtKindWords}.*${starterNeedsYouWords("Saka", "doubtful")}$`)),
+      expect.stringMatching(new RegExp(`^${doubtKindWords}.*${starterNeedsYouWords("Watkins", "out")}$`)),
+    ]);
+    expect(letterButton("Letter 2")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Letter 3/ })).toBeNull();
+
+    await userEvent.click(screen.getByRole("link", { name: new RegExp(starterNeedsYouWords("Saka", "doubtful")) }));
+    expect(app.path()).toBe(MY_TEAM_PATH);
+  });
+
+  it("S16.3: Needs you with nothing waiting says so", async () => {
+    openApp(MAIL_PATH, manager, { letters: mailLetters });
+    await lettersPanel();
+    await userEvent.click(tab(mailTabWords(2, 0).needsYou));
+    expect(screen.getByText(nothingNeedsYouWords)).toBeTruthy();
+  });
+
   it("Unread lists only the unread, keeping the one opened there until another is", async () => {
     openApp(MAIL_PATH, manager, { letters: mailLetters });
     await lettersPanel();
-    await userEvent.click(tab(mailTabWords(2).unread));
-    expect(tab(mailTabWords(2).unread).getAttribute("aria-pressed")).toBe("true");
+    await userEvent.click(tab(mailTabWords(2, 0).unread));
+    expect(tab(mailTabWords(2, 0).unread).getAttribute("aria-pressed")).toBe("true");
     expect(screen.queryByRole("button", { name: /Letter 1/ })).toBeNull();
     await userEvent.click(letterButton("Letter 3"));
     expect(letterButton("Letter 3")).toBeTruthy();
 
-    await userEvent.click(tab(mailTabWords(2).all));
+    await userEvent.click(tab(mailTabWords(2, 0).all));
     expect(letterButton("Letter 1")).toBeTruthy();
   });
 
   it("Unread with none unread says so", async () => {
     openApp(MAIL_PATH, manager, { letters: [mailLetter(1, true)] });
     await lettersPanel();
-    await userEvent.click(tab(mailTabWords(0).unread));
+    await userEvent.click(tab(mailTabWords(0, 0).unread));
     expect(screen.getByText(noUnreadWords)).toBeTruthy();
   });
 });
@@ -166,7 +207,7 @@ describe("the unread count", () => {
   it("is the same on Mail's plate and in the menu", async () => {
     openApp(MAIL_PATH, manager, { topBar: twoUnread, letters: mailLetters });
     await lettersPanel();
-    expect(tab(mailTabWords(2).unread)).toBeTruthy();
+    expect(tab(mailTabWords(2, 0).unread)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Mail, 2 unread" })).toBeTruthy();
   });
 
@@ -174,7 +215,7 @@ describe("the unread count", () => {
     openApp(MAIL_PATH, manager, { topBar: twoUnread, letters: mailLetters });
     const title = await screen.findByRole("heading", { level: 1, name: MAIL_TITLE });
     expect(screen.getByRole("region", { name: MAIL_TITLE })).toBeTruthy();
-    expect(title.parentElement?.contains(tab(mailTabWords(2).unread))).toBe(true);
+    expect(title.parentElement?.contains(tab(mailTabWords(2, 0).unread))).toBe(true);
     expect(title.textContent).toBe(MAIL_TITLE);
   });
 

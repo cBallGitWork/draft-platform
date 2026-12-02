@@ -5,7 +5,7 @@ import { pickWords } from "../../convex/mail/tradeLetterWords";
 import { NOTE_MOST, REVIEW_MS } from "../../convex/trades/tradeLimits";
 import { HOUR_MS } from "../../convex/shared/time";
 import { capitalised } from "../../convex/shared/moments";
-import { changeFailedWords, commissionerVetoWords, leagueVoteWords } from "../shared/words";
+import { changeFailedWords, commissionerVetoWords, inReviewWords, leagueVoteWords } from "../shared/words";
 import { afterLastMatchWords, gameweekShort } from "../shared/when/words";
 import type { ClosedOffer, Reviewer } from "./seam";
 
@@ -45,8 +45,10 @@ export const offersColumns = {
 export const groupWords = {
   toYou: "To you",
   fromYou: "From you",
-  inReview: "In review",
+  inReview: inReviewWords,
 } as const;
+/** The review group's head by who reviews it: "With the league" where a league vote does (Craig, 18 Nov 2026). */
+export const inReviewGroupWords = (reviewer: Reviewer | null) => (reviewer === "vote" ? "With the league" : groupWords.inReview);
 export const noOffersWords = "No offers open.";
 
 /** Who an offer waits on: you, the other team, or whoever reviews it. */
@@ -149,7 +151,7 @@ export const closesAtWords = (gameweek: number, when: string) =>
 export const acceptWords = "Accept";
 export const counterWords = "Counter";
 export const rejectWords = "Reject";
-export const withdrawWords = "Withdraw";
+export { withdrawWords } from "../shared/controls/words";
 export const rejectQuestion = (teamName: string) =>
   `Reject ${teamName}'s offer?`;
 export const rejectYesWords = "Reject it";

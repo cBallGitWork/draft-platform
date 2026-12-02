@@ -7,7 +7,7 @@ import type { Availability } from "../../convex/availability/availability";
 import type { FeedState } from "../../convex/admin/feedState";
 import type { PlatformSettings } from "../../convex/admin/platformSettings";
 import type { Pattern } from "../../convex/football/clubColours";
-import { feedNameOf } from "../../convex/shared/feedSchedule";
+import { FEED_NAMES, FEEDS, feedNameOf, lateAfterSetting, type LateAfterSetting } from "../../convex/shared/feedSchedule";
 import { FEEDBACK_TITLE } from "../feedback/words";
 import { LOCALE } from "../../convex/shared/moments";
 import { countInWords } from "../../convex/shared/numberWords";
@@ -16,7 +16,6 @@ import { confirmDeleteWords } from "../shared/controls/words";
 import { versusWords } from "../shared/match/words";
 import { whenWords } from "../shared/when/words";
 import { READING_SITES, siteSearchUrl } from "./paths";
-
 export { findLabel, findTitle, foundListLabel, noneFoundWords, searchingWords } from "../shared/words";
 
 export const ADMIN_TITLE = "Admin dashboard";
@@ -25,6 +24,7 @@ export const loadingWords = "Loading the queue…";
 /** The dashboard's tabs (#35, #357): the positions queue, the feeds page, and managers' feedback. */
 export const adminTabsLabel = "Admin";
 export const positionsTabWords = "Positions";
+export const scoringTabWords = "Scoring";
 export const feedsTabWords = "Feeds";
 export const feedbackTabWords = FEEDBACK_TITLE;
 export const availabilityTabWords = "Availability";
@@ -92,6 +92,10 @@ export const siteSettingLabels: Record<keyof PlatformSettings, string> = {
   scoutsPerTeam: "Scouts each team has",
   matchdayHoursBefore: "Hours matchday mode starts before the first kickoff",
   matchdayHoursAfter: "Hours it runs on after the last final whistle",
+  // Each feed's expected gap (S15.10): with no data for longer, the feeds page says Late and you're emailed.
+  ...(Object.fromEntries(
+    FEEDS.map((feed) => [lateAfterSetting(feed), `Minutes with no data before ${FEED_NAMES[feed].name}, from ${FEED_NAMES[feed].source}, is late`]),
+  ) as Record<LateAfterSetting, string>),
 };
 export const saveSiteSettingsWords = "Save the settings";
 export const siteSettingsLoadingWords = "Loading the settings…";
@@ -239,6 +243,16 @@ export const moreMovesWords = moreCorrectionsWords;
 function gameweekWords(gameweek: number | null) {
   return gameweek === null ? "no gameweek" : `gameweek ${gameweek}`;
 }
+/** Managers' asks to be commissioner of a league with none (spec/01 S01.3). */
+export const commissionerAsksTitle = "Asks to be commissioner";
+export const commissionerAsksLoadingWords = "Loading the asks to be commissioner…";
+export const noCommissionerAsksWords = "No one is asking to be commissioner.";
+export const refuseWords = "Refuse";
+export const approveAskLabel = (email: string, league: string) => `Approve ${email} as commissioner of ${league}`;
+export const refuseAskLabel = (email: string, league: string) => `Refuse ${email} as commissioner of ${league}`;
+/** Past the oldest the panel shows: those decided make room for the rest. */
+export const moreAsksWords = "More are waiting than these: the rest show as you decide these.";
+
 /** One row of his log: a move, or a clear, which sends the match back where the window rule puts it. */
 export const moveLogWords = ({ from, to }: { from: number | null; to: number | null }) =>
   to === null ? `Move cleared, out of ${gameweekWords(from)}` : `From ${gameweekWords(from)} to ${gameweekWords(to)}`;

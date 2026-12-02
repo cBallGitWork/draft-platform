@@ -16,7 +16,7 @@ reason, and a change to either changes this file.
 | Language | TypeScript | the football layer is copied from epl-draft's TypeScript `packages/core` |
 | Backend | [Convex](https://docs.convex.dev): database, live queries, timers, sign-in | a pick's timer is saved with the pick, so pause and undo cancel it; live scores reach browsers with no extra service; one vendor, hard-capped free plan |
 | Pages | Vercel, free (Hobby) plan | the companion's host |
-| Releases | a merge to `main` is a Vercel production build, whose build command (`vercel.json`) is `node scripts/release.mjs`, which runs `npx convex deploy --cmd 'npm run build'`: the server code goes live on the live Convex deployment, then the site is built against it (Craig, 22 Oct 2026). Before deploying, it backs up saved data only if the release could strand it, a table or field removed or a type narrowed (spec/20, Rolling back, S20.9; #1996): it reads the shape of `convex/schema.ts`'s tables and document types (`scripts/schema-shape.mjs`; bundled with esbuild, pinned to the version `convex` uses so there is one copy, and read through Convex's own serialised schema), and compares it with the shape the last release left on the live deployment, compressed in `LIVE_SCHEMA_SHAPE_1`, `_2`, … beside its fingerprint in `LIVE_SCHEMA_FINGERPRINT`. Anything that could strand data, no record yet, a record that doesn't match its fingerprint, or a schema it can't read means `npx convex export` first, which has Convex keep a snapshot on the deployment's Backup & Restore page; if that fails, nothing deploys and the build says why. The same shape, or one that only adds tables or fields or widens a type, deploys with no backup. How to restore: [docs/setup.md](docs/setup.md#restoring-saved-data). Nothing else deploys: `git.deploymentEnabled` turns off every branch but `main`, and `scripts/release.mjs` refuses, before anything else and saying why in the build log, a build whose `VERCEL_ENV` is set and isn't `production`, or one without `CONVEX_DEPLOY_KEY` (Vercel holds it for production only), so a preview, from git or the CLI, can never deploy Convex. A merge that changes only docs, specs, tests, `.claude/`, `.github/` or markdown builds nothing: vercel.json's `ignoreCommand`, `scripts/release-skip.mjs`, compares with the last release (`VERCEL_GIT_PREVIOUS_SHA`) and skips only when git lists every changed file and none ships; any doubt builds, since #512's ignore command once skipped production too (14 Nov 2026: 39 of a day's 86 merges shipped nothing, about half the day's build cost) | one step ships site and server together, and reverting the merge undoes both; no preview sites for now (spec/20); the backup is automatic because the free plan allows it: "Periodic backups require a Convex Pro plan", but "On the Free/Starter plan, up to two backups can stored per deployment at a time", each "accessible for up to 7 days" (docs.convex.dev/database/backup-restore, 28 Oct 2026), and Convex keeps it, since a Vercel build's files are thrown away; Convex documents no way to read a deployment's schema back, so the release records its own |
+| Releases | a merge to `main` is staging: Vercel's preview of `main`, built against the development Convex deployment with a development deploy key, which `scripts/release.mjs` deploys there and nothing else, no backup, no recorded shape, timed jobs left off (spec/20, S20.19, S20.21; #2464). The live site is Vercel's production build of the `release` branch, which `promote.yml` (`scripts/promote.mjs`) moves up once a day from 07:00 London (before 12:00, and only once a London day, read from the branch's push record; GitHub's schedule starts it eight hours late or more, so the lead's passes start it in those hours too) to the commit `main`'s last full test run passed on, when staging's newest real build at or before it succeeded (the "Vercel" status on main's commits, passing over those whose build Vercel skipped) and no Premier League match is on or within the hour (S20.20); a failed night, a failed staging build or a failed GitHub read turns that run red, while a staging build still running waits quietly, and live left two days behind turns any timed run red (2 Dec 2026: it stalled unseen from 16 Nov). The production build command (`vercel.json`) is `node scripts/release.mjs`, which runs `npx convex deploy --cmd 'npm run build'`: the server code goes live on the live Convex deployment, then the site is built against it (Craig, 22 Oct 2026). Before deploying, it backs up saved data only if the release could strand it, a table or field removed or a type narrowed (spec/20, Rolling back, S20.9; #1996): it reads the shape of `convex/schema.ts`'s tables and document types (`scripts/schema-shape.mjs`; bundled with esbuild, pinned to the version `convex` uses so there is one copy, and read through Convex's own serialised schema), and compares it with the shape the last release left on the live deployment, compressed in `LIVE_SCHEMA_SHAPE_1`, `_2`, … beside its fingerprint in `LIVE_SCHEMA_FINGERPRINT`. Anything that could strand data, no record yet, a record that doesn't match its fingerprint, or a schema it can't read means `npx convex export` first, which has Convex keep a snapshot on the deployment's Backup & Restore page; if that fails, nothing deploys and the build says why. The same shape, or one that only adds tables or fields or widens a type, deploys with no backup. How to restore: [docs/setup.md](docs/setup.md#restoring-saved-data). No Claude session deploys around this path: `.claude/settings.json`'s deny list blocks `vercel --prod`, `promote` and `rollback` and the Vercel connector's deploy tools (named by the connector's id, so a reinstalled connector needs its rules renamed; forge#56). Nothing else deploys: `git.deploymentEnabled` turns off every branch but `main` and `release`, and `scripts/release.mjs` refuses, before anything else and saying why in the build log, a preview build of any other branch, one without `CONVEX_DEPLOY_KEY`, and one whose key is the wrong kind (`prod:` for live, `dev:` for staging), so no other preview, from git or the CLI, can deploy Convex, and neither build can reach the other's deployment. A merge that changes only docs, specs, tests, `.claude/`, `.github/` or markdown builds nothing: vercel.json's `ignoreCommand`, `scripts/release-skip.mjs`, compares with the last release (`VERCEL_GIT_PREVIOUS_SHA`) and skips only when git lists every changed file and none ships; any doubt builds, since #512's ignore command once skipped production too (14 Nov 2026: 39 of a day's 86 merges shipped nothing, about half the day's build cost) | one step ships site and server together, and reverting the merge undoes both; staging catches a broken build before managers see it, and once a day keeps live changes few and away from matches (#1347's release gate); no preview sites for unmerged changes (spec/20); the backup is automatic because the free plan allows it: "Periodic backups require a Convex Pro plan", but "On the Free/Starter plan, up to two backups can stored per deployment at a time", each "accessible for up to 7 days" (docs.convex.dev/database/backup-restore, 28 Oct 2026), and Convex keeps it, since a Vercel build's files are thrown away; Convex documents no way to read a deployment's schema back, so the release records its own |
 | The after-release check | `.github/workflows/release-check.yml`, on Vercel's `vercel.deployment.success` dispatch for production (sent only while the project's `gitProviderOptions.disableRepositoryDispatchEvents` is off, which `npm run setup:live` sees to, #512), and by hand, where `site` points it elsewhere: `tests/live/signIn.live.spec.ts` (`playwright.live.config.ts`) opens the live site in Playwright's container image, asks for a sign-in link for its own address, reads the email back through Resend's receiving API (`scripts/sign-in-inbox.mjs`), opens the link and sees Sign out; a failure turns the run red. Its two secrets: `RELEASE_CHECK_EMAIL`, an address Resend receives for the account (`<anything>@<id>.resend.app`, so no mailbox or MX record), put on the live site's allowed list; and `RELEASE_CHECK_RESEND_KEY`, a full-access Resend key, the only kind that reads received emails. While either is missing it skips and says so | it signs in exactly as a manager does, so the live site has no test-only way in; each run spends two of Resend's 3,000 a month, the link sent and then received (Resend's pricing page: "each received email counts towards your transactional emails quota", 28 Oct 2026), and one sent of its 100 a day; the address is a secret, since anyone who knew it could spend the day's emails asking for links; a release within 60 minutes of the last sign-in run (`SIGN_IN_GAP_MINUTES`) skips, saying so, and a run by hand always signs in; otherwise the hour's sign-in link limit turns it red, like any failure (spec/20, Every release; #908) |
 | Timed work | Convex scheduled functions and crons | Vercel Hobby cron runs once a day and GitHub Actions cron can't hold a minute, so every timer lives with the data |
 | The gate in CI | GitHub Actions on `ubuntu-latest`: `.github/workflows/verify.yml` runs the steps of `npm run verify` and `npm run build` split into jobs side by side, `checks`, `unit` (vitest shards) and `build`, and a `verify` job that fails when any of them failed (split to halve a pull request's wait, 5 Nov 2026; its header holds the job list), beside `npm run smoke` (Craig, 4 Nov 2026), on every pull request to main (Craig, 20 Oct 2026), and on main once a night (03:30 UTC) and by hand from the Actions tab, not on every merge (Craig, 4 Nov 2026); on those nightly and manual runs only, a `nightly` job runs `npm run nightly`, the suites too long for a pull request (`scripts/nightly.mjs`, where builds add them; testing plan v3, 14 Nov 2026); a failed nightly run turns main's last commit red and opens or comments on the `nightly-ci` issue, as does a failed manual run started with the `alert` input; GitHub skipped or delayed every scheduled nightly run, 5-13 Nov 2026, so when 26 hours pass with no nightly or manual run on main, the lead starts one with `alert` (`lead.yml`, "The nightly backstop", `NIGHTLY_GAP_HOURS`, #2170); a pull request that changes only docs, spec, `.claude/`, markdown or the agents' prompt workflows skips the unit tests, build and smoke, but still runs the tests that read a doc (`npm run test:docs`, #1556), and the jobs `verify` and `smoke` are the results the ruleset requires (Craig, 3 Nov 2026), with `look-approved` (`.github/workflows/look-gate.yml`), the approved-picture check, the third (Craig, 5 Nov 2026), which lists layout differences for the UI reskin and holds no merge (Craig, 7 Nov 2026), and `review-landed` (`.github/workflows/review-gate.yml`) the fourth, waiting for `pr-reviewer`'s verdict to land (Craig, 5 Nov 2026); the checks job checks out full history, so verify's add-only check on recorded payloads and goldens can compare with origin/main, as its tests-kept check does (`scripts/tests-kept.mjs`, #156); the smoke job runs in Playwright's own container image (`mcr.microsoft.com/playwright`), tagged with the Playwright version the changes job reads from `package-lock.json`, so Chromium and its OS packages come baked in (#281, #372) | two pull requests that pass alone can break main together (#69 and #77), which the nightly run catches once a branch need not hold all of main; Linux is the cheapest runner, and the hook checks need only bash, Python, git and jq; no secrets, since no test in it touches a deployment: the secrets in GitHub are the after-release check's two (below), read only by its workflow; `CLAUDE_CODE_OAUTH_TOKEN`, Craig's Claude subscription, read by `.github/workflows/claude-build.yml`, which builds an issue into a pull request when Craig puts the `build` label on it, when `lead.yml` or `drift-pass.yml` starts it, or when Craig answers its open rules (docs/PLAN.md, "The pipeline"; Craig, 2 Nov 2026), and by `review.yml`; `BUILD_TOKEN`, the pipeline's own account, read by `claude-build.yml` and `lead.yml`; and `HEALTHCHECKS_PING_URL`, read by `lead.yml`; no workflow reads the metered `ANTHROPIC_API_KEY` since 11 Nov 2026, which `verify` enforces |
@@ -144,7 +144,7 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   season, the season's clubs with their squads in one page, the season's schedule), one more per
   50 clubs past the first 50; the live tick makes none with none of its matches on and one a
   minute while any is, all of a round's matches in one `fixtures/multi` read with their lineups,
-  `lineups.details` and events, so 60 an hour on the fixture entity at most for each competition
+  `lineups.details`, events and text commentary, so 60 an hour on the fixture entity at most for each competition
   with a match on, five such well inside its 2,000 and Sportmonks' "no faster than 10 seconds".
   Each catalogue stat's Sportmonks type, or that it has none:
   `convex/football/sportmonks/sportmonksStats.ts`. Each man's stats in each match from the newest
@@ -152,7 +152,9 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   Sportmonks club, player and match's FPL `code` is a row in `sportmonksFplLinks`, null until
   linked, a link once made standing (#1421, `fplLinksSync.ts`), and when each man first played a
   minute a row in `sportmonksFirstMinutes`; `pointsCompare.ts` sets a gameweek's Sportmonks points
-  beside FPL's (#1422).
+  beside FPL's (#1422). A goal sent with no assister takes the site's assist rules, read off that
+  commentary, its rule and whether it is settled or dubious (#2811,
+  `convex/football/sportmonks/sportmonksAssists.ts`, pure: nothing stores its answer yet, #2812).
 - Match stats (#27): one record per player per match in `playerMatchStats`, keyed on FPL's
   player and fixture codes, both feeds merged by spec/07's split
   ([docs/pl-match-stats.md](docs/pl-match-stats.md#one-record-per-player-per-match)).
@@ -234,11 +236,12 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   match due writes no row (#2002): the feeds page owes late stats a success only while a match
   this season is past full time and not locked (`admin/feeds.ts`). `unemailedDeletions` rows
   keep their own 30 days (`leagues/deletionNotices.ts`).
-- The feeds page (#35): `admin/feeds:feeds` reads each run table back and calls a feed late
-  when it has gone longer than its schedule allows without a success. Each feed's interval is in
+- The feeds page (#35): `admin/feeds:feeds` reads each feed's status row, kept as each run is
+  logged (`admin/feedStatuses.ts`, #2500), and the screen calls a feed late when it has gone
+  longer than its schedule allows without a success. Each feed's interval is in
   `convex/shared/feedSchedule.ts`, which `crons.ts` runs from; a feed no cron runs is "not
-  scheduled", never late. The screen passes the time, a new minute each minute, since a query
-  mustn't read the clock.
+  scheduled", never late. `admin/feeds:owed` takes the time, a new minute each minute, since a
+  query mustn't read the clock.
 - Positions (#22): each player's in `playerPositions`, keyed on FPL's `code`, apart from
   `players` so no feed read touches the admin's say; `positionsSync` files each match's starts
   once (`positionSheets`) and runs daily at 06:00 UK time by a cron (#1194, spec/20), each run a
@@ -330,6 +333,10 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   gameweek in `fixtureEdits`, held while the gameweek still draws as it did when edited; a change
   that redraws it replaces them, and once it begins it is stored as edited
   (`convex/table/fixtureEdits.ts`).
+- Awards (#2711, #2678): each is a row in `awards`, given once from the gameweeks just stored final
+  (`convex/table/awards.ts`) and Mailed once: Manager of the Month a row a league and month, Player
+  of the Season a row a league, season and winner, counted a gameweek a scheduled run so a season of
+  match records stays inside Convex's read limits (`convex/table/playerOfTheSeason.ts`).
 - Season totals: each player's stats for a season are a row in `playerSeasonStats`, kept in step as
   each match record is written (`convex/stats/seasonStats.ts`). Scouting's list reads
   `scoutingPlayers` (#1559), one row a player copying his `players` row, his positions and his
@@ -392,6 +399,9 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   row in `clubColours`; a club's points total in a season's Premier League table, which the admin
   sets for a deduction (#898), a row in `plPointsOverrides`; and each player's number at his club,
   from the Premier League's squad lists (#13), a row in `clubNumbers`; all by FPL's `code`.
+- Team colours (#2797): a team's one to three colours, from the palette of 16 in
+  `convex/leagues/teamColours.ts`, are a field on its `teams` row, a new team starting on two at
+  random and its manager or the admin setting them (`setColours`, `convex/leagues/teams.ts`).
 - Feedback (#357): each message to the admin is a row in `feedback`, kept for him to read on his
   dashboard (`convex/feedback/feedback.ts`).
 - Each person's time zone, as their browser last named it, is a row in `timeZones` by email, so
@@ -409,7 +419,15 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
 - The Forge kit: the files `.studio/kit.json` lists (hook helpers and checks every Forge project shares)
   are copies from the private `cBallGitWork/forge` repository, pinned to the commit it names.
   Change them there and copy the kit in again (`node bin/copy-kit.mjs <this checkout>` in Forge);
-  `scripts/studio-kit.mjs`, in verify, fails a copy edited here (11 Nov 2026).
+  `scripts/studio-kit.mjs`, in verify, fails a copy edited here (11 Nov 2026). The QA panel is kit
+  (`/qa-panel`, the `qa-tester` agent, `scripts/qa-walk.mjs`, forge#27; Craig, 16 Nov 2026); this
+  project's own panel, its start command, personas and jobs, is `.studio/qa-panel.json`. knip skips
+  `scripts/qa-walk.mjs`, whose tests are Forge's.
+  Craig's shared skills (`/forge:grill`, `/forge:retro` and the rest) are Forge's `forge` plugin, which
+  `.claude/settings.json` switches on so his sessions on the Mac and the PC get one copy (17 Nov 2026).
+  It follows Forge's `main`, unpinned on purpose: it holds skills only (no hooks, no code), and a
+  pinned copy per project is the drift it replaces. GitHub's runs can't reach the private repo and
+  skip it (tested on sideband, run 44082610565), so builds and reviews use only this repo's files.
 
 - `src/shared/`: non-visual code every screen uses: the hooks, refusal handling, the common words.
   The common words sit in `words.ts` and, by job, three sub-folders' `words.ts` (#2232):
@@ -445,9 +463,12 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
   them.
 - Every other feature folder, one job each. Server (`convex/`): `admin` (the feeds page, run logs,
   failure emails, platform settings), `availability` (a player's availability, #1211), `balanceLab`
-  (the rule balance lab, #843), `feedback`, `football` (the feeds and what they fill), `gameweeks`
-  (deadlines, a league's gameweeks, the scoring start), `heartbeats` (Healthchecks pings and the
-  lead's wake-up), `home` (League home: the glance, matchday, news and recaps), `joining`, `leagues`,
+  (the rule balance lab, #843), `e2e` (test-only functions, every one internal and refused unless
+  the deployment carries `E2E_FUNCTIONS_ON`, which a release refuses on live; S20.17, #2519),
+  `feedback`, `football` (the feeds and what they fill), `gameweeks`
+  (deadlines, a league's gameweeks, the scoring start), `guide` (the Guide's sections and entries,
+  its formation entries following the formations list, spec/23), `heartbeats` (Healthchecks pings and the
+  lead's wake-up), `home` (League home: the glance, matchday, news, recaps and the Calendar), `joining`, `leagues`,
   `lineup` (a team's lineup: its pitch, roles, instructions, saved plans and auto-subs), `mail`,
   `match` (one Premier League match's page), `matchup`, `migrations` (the one-offs run by hand on
   each deployment, `npx convex run migrations/<file>:<name>`, each deleted once every deployment
@@ -459,8 +480,8 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
   and locks), `scoring` (the site's scoring set, its versions and patches, and a team's points),
   `scouting` (the players list, compare, shortlist, scouts and the stat race), `shared` (helpers
   every feature uses), `signIn`, `squads` (a team's squad: its limits, numbers and transactions),
-  `stats` (match records and their totals), `table` (the table, its fixtures, final scores and
-  points overrides), `trades` (#383) and `waivers` (waivers and free agents, #1197). Screens
+  `stats` (match records and their totals), `table` (the table, its fixtures, final scores,
+  points overrides and awards), `trades` (#383) and `waivers` (waivers and free agents, #1197). Screens
   (`src/`): `admin` (the admin's dashboard), `draft` (the draft room), `feedback`, `gameweeks` (the
   commissioner's gameweeks, #74), `home` (League home and its news), `joining`, `leagues`,
   `leagueSettings` (League settings), `mail`, `matchup`, `myTeam` (squad, tactics and waiver claims
@@ -468,6 +489,10 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
   `premierLeague`, `scoring` (Player scoring), `scouting` (with `shortlist/` and `scouts/`),
   `signIn`, `squads` (a league's squads, #31), `table` (the table, fixtures and cup) and `trades`
   (offers, #383).
+- `qa/` (lands with #2847): the QA team's manual regression pack, outside the app's code. Its CSV is
+  the source of truth, plain text that diffs: a case is changed in the CSV and the `.xlsx` re-exported
+  from it in the same commit, never edited on its own (#2849). No script or check does the export
+  yet (#2931).
 - `convex/table/` keeps its name, because the browser and the scheduler call its functions.
 - Where a screen's feature and its server split their jobs differently, they have different names
   (rule 1 holds for every other feature):
@@ -544,7 +569,10 @@ meant to land with the first code; the ones still open are tracked in issues, li
 - [x] **Verify gate**: retired as a Stop hook on 2 Nov 2026 (`docs/PLAN.md`); CI runs
       `npm run verify` on every pull request and the `main` ruleset requires it. A `/verify` skill
       runs the local gate and reports the count (epl-draft's;
-      [what it runs](.claude/skills/verify/SKILL.md)).
+      [what it runs](.claude/skills/verify/SKILL.md)). Since 17 Nov 2026 a lighter Stop hook, Forge's
+      `quick_check.py`, runs `npm run typecheck && npm run lint` (about 18 seconds, `.studio/project.json`)
+      when a turn changed the work, in sessions and in builds alike, and sends Claude back on a failure;
+      it is not the gate, which stays CI's `npm run verify`.
 - [x] **Line ceiling**: a note when a file passes 250 and 300 lines (epl-draft's
       `.claude/hooks/line_ceiling.sh`, landed as `line_ceiling.py`).
 - [x] **UI rules by path**: `docs/design/plate.md`'s "Never" list in `.claude/rules/` so it loads

@@ -1,6 +1,5 @@
 import type { DragEvent } from "react";
-import { positionOfSlot } from "../../../convex/lineup/pitch";
-import { roleIn, type Formation } from "../../../convex/lineup/roles";
+import { roleIn, starterLabelOf, type Formation } from "../../../convex/lineup/roles";
 import { menuGlyph } from "../../shared/controls/words";
 import { cellClassOf, ColumnHeads } from "../../ui/ColumnHeads";
 import { PositionChip } from "../../ui/PositionChip";
@@ -219,7 +218,7 @@ function RoleFit({ player, place }: { player: SquadMember; place: StarterPlace |
 
 /** A starter's slot chip; a bench player's place, then his main position's chip. */
 function PositionCell({ player, place }: { player: SquadMember; place: { starter: Starter } | { benchIndex: number } }) {
-  if ("starter" in place) return <PositionChip label={positionOfSlot(place.starter)} />;
+  if ("starter" in place) return <PositionChip label={starterLabelOf(place.starter)} />;
   const main = player.positions[0];
   return (
     <span className="inline-flex items-center gap-2">

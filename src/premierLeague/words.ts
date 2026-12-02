@@ -2,12 +2,12 @@
 
 import { DAY_MS } from "../../convex/shared/time";
 import type { TableLine } from "../../convex/football/tableLines";
-import { lastSeasonPointsColumn, listSeparator, menuWords, STAT_WORD } from "../shared/words";
+import { lastSeasonPointsColumn, listSeparator, menuWords, noFigureWords, signedWords, STAT_WORD, statColumns, statNames } from "../shared/words";
 import { ascendingGlyph, backWords, descendingGlyph } from "../shared/controls/words";
-import { awayWords, homeWords, scoreWords, versusWords } from "../shared/match/words";
+import { awayWords, homeWords, versusWords } from "../shared/match/words";
 import { dateWords, gameweekColumn, gameweekShort, gameweekWords, seasonShortWords, timeOfDayWords } from "../shared/when/words";
 
-export { clockWords, fullTime, halfTime, liveWords, scoreWords, versusWords } from "../shared/match/words";
+export { goalsWords, liveWords, scoreWords, versusWords } from "../shared/match/words";
 export { gameweekWords } from "../shared/when/words";
 /** Goals for less against, signed: "+4", "−3", "0", as the league table signs its difference. */
 export { signedWords as goalDifferenceWords } from "../shared/words";
@@ -36,12 +36,6 @@ export const kickoffWords = timeOfDayWords;
 /** The heading over matches with no kickoff time: postponed, waiting for a new date. */
 export const noDateWords = "Date to be confirmed";
 
-/** A match's score as the Premier League pages show it, "2–1", once it has kicked off and both
- *  goals are read; null before kickoff or while a goal is unread, where they show "v". */
-export const goalsWords = (score: { state: string; homeGoals: number | null; awayGoals: number | null } | null) =>
-  score !== null && score.state !== "upcoming" && score.homeGoals !== null && score.awayGoals !== null
-    ? scoreWords(score.homeGoals, score.awayGoals)
-    : null;
 
 export const TABLE_TITLE = "Table";
 export const loadingTableWords = "Loading the Premier League table…";
@@ -85,7 +79,7 @@ export const tableLineWords: Record<TableLine, string> = {
 
 // The match page (#45; spec/10, The match page), which each fixture opens.
 
-export { figureWords, freeAgentWords, noFigureWords } from "../shared/words";
+export { figureOrNone, figureWords, freeAgentWords, noFigureWords } from "../shared/words";
 export { commentaryDelayedWords, livePointsDelayedWords, notCountingLabel, SCORE_LABEL } from "../shared/match/words";
 
 /** A fixture's link to its match page, read out for the score or "v" it wraps, which it names:
@@ -144,8 +138,10 @@ export const matchColumns = {
 } as const;
 /** Each mark after a man's name, read out (spec/10 S10.9): one a goal, an assist or a card. */
 export const markLabels = { goals: "Goal", assists: "Assist", yellowCards: "Yellow card", redCards: "Red card" } as const;
-/** A substitute who came on. */
-export const cameOnWords = "On";
+/** A substitute who came on, at his minute ("On 62'") once the commentary holds it. */
+export const cameOnWords = (minute: string | null) => (minute === null ? "On" : `On ${minute}`);
+/** A man who went off ("Off 62'"; the approved picture `1440-pitch.png`). */
+export const wentOffWords = (minute: string) => `Off ${minute}`;
 /** Read out for a substitute who never came on, greyed on screen. */
 export const unusedLabel = "unused substitute";
 
@@ -161,14 +157,69 @@ export const teamStatRows = {
   shotsOnTarget: "Shots on target",
   possession: "Possession",
   corners: "Corners",
-  yellowCards: "Yellow cards",
-  redCards: "Red cards",
+  yellowCards: statColumns.yellowCards.long,
+  redCards: statColumns.redCards.long,
 } as const;
 /** The stats' own column, between the two clubs': its head is read out, not drawn. Each club's
  *  column is headed by its three letters, named by its full name. */
 export const STAT_COLUMN = { short: STAT_WORD, long: "What's counted" };
 /** A side's possession, to the whole percent: Opta's 49.4 is "49%". */
 export const possessionWords = (share: number) => `${Math.round(share)}%`;
+
+// The match page's tabs under the scoreboard, and Player stats (#2490; spec/10 S10.8, S10.11).
+
+export const MATCH_TABS = ["overview", "playerStats", "highlights"] as const;
+export type MatchTab = (typeof MATCH_TABS)[number];
+export const matchTabWords: Record<MatchTab, string> = { overview: "Overview", playerStats: "Player stats", highlights: "Highlights" };
+export const matchTabsLabel = "The match's tabs";
+/** The Highlights tab, greyed until it is built (S10.11). */
+export const highlightsNotHeldLabel = "The match's YouTube highlights: not held yet";
+export const playerStatsLabel = (club: string) => `${club}'s player stats`;
+/** Player stats' columns, as the approved picture heads them: a short head, and what it stands for. */
+export const matchStatColumns = {
+  position: { short: "Pos", long: "Position" },
+  player: { short: "Player", long: "Player" },
+  minutes: { short: "Min", long: statNames.minutes },
+  goals: statColumns.goals,
+  assists: statColumns.assists,
+  shots: { short: "Sh", long: teamStatRows.shots },
+  shotsOnTarget: { short: "SoT", long: teamStatRows.shotsOnTarget },
+  shotsBlocked: { short: "ShB", long: "Shots blocked" },
+  hitWoodwork: { short: "HW", long: "Hit woodwork" },
+  bigChancesMissed: { short: "BCM", long: "Big chances missed" },
+  keyPasses: { short: "KP", long: statNames.keyPasses },
+  tackles: { short: "Tkl", long: "Tackles" },
+  cleanSheets: statColumns.cleanSheets,
+  goalsConceded: { short: "GC", long: statNames.goalsConceded },
+  saves: { short: "Sv", long: "Saves" },
+  yellowCards: statColumns.yellowCards,
+  redCards: statColumns.redCards,
+  points: matchColumns.points,
+} as const;
+/** The Stats | Points switch at the right of the tabs row (S10.8): Points swaps each stat's count
+ *  for the points it earned him. */
+export const STAT_VIEWS = ["stats", "points"] as const;
+export type StatView = (typeof STAT_VIEWS)[number];
+export const statViewWords: Record<StatView, string> = { stats: "Stats", points: "Points" };
+export const statViewLabel = "Show each stat's count or its points";
+/** A stat's points in the Points view, signed ("+2", "−1"); the dash where it earned none, as the
+ *  approved picture draws it. */
+export const statPointsWords = (points: number | null) => (points === null || points === 0 ? noFigureWords : signedWords(points));
+/** The List | Pitch switch at the right of the tabs row while Overview is open (S10.9): the lineups
+ *  as two team sheets or on one pitch. */
+export const LINEUP_VIEWS = ["list", "pitch"] as const;
+export type LineupView = (typeof LINEUP_VIEWS)[number];
+export const lineupViewWords: Record<LineupView, string> = { list: "List", pitch: "Pitch" };
+export const lineupViewLabel = "Show the lineups as team sheets or on a pitch";
+/** The pitch's head, each side's name and its formation ("Chelsea, 4-2-3-1"); the name alone while
+ *  no sheet drawing it is held. */
+export const sideFormationWords = (club: string, formation: string | null) => (formation === null ? club : `${club}, ${formation}`);
+export const matchPitchLabel = (home: string, away: string) => `${home} and ${away} on the pitch`;
+/** A man's panel atop Overview's right column, opened by his name (S10.9): this match's points by stat, then his card. */
+export const manPanelLabel = (name: string) => `${name}'s points in this match`;
+export const manPanelColumns = { stat: { short: "This match", long: "What he did in this match" }, count: { short: "No.", long: "How many" }, points: { short: "Pts", long: "The points it earned him" } } as const;
+export const manPanelWords = { total: "Total", hisCard: "His card" } as const;
+export const closeManPanelLabel = (name: string) => `Close ${name}'s panel`;
 
 // A club's page (#1936; spec/18, Club pages).
 

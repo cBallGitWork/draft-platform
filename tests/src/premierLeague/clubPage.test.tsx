@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
 import { PREMIER_LEAGUE_PATH } from "../../../src/frame/menu";
 import { formLabel } from "../../../src/shared/match/words";
+import { playerCardPath } from "../../../src/playerCard/paths";
 import { clubPath, matchPath } from "../../../src/premierLeague/paths";
 import type { ClubPageData, ClubPageFixture } from "../../../src/premierLeague/seam";
 import {
@@ -27,7 +28,8 @@ import {
   TABLE_TITLE,
 } from "../../../src/premierLeague/words";
 import { ARSENAL, CHELSEA, FOREST, plMatch, SPURS, standingsRow, type PremierLeagueData } from "../../support/src/premierLeague.harness";
-import { manager, openApp } from "../../support/src/shell.harness";
+import { HELD, SAKA } from "../../support/src/playerCardScreen.harness";
+import { adminSeeing, expectSentToLeagues, league, manager, newcomer, openApp } from "../../support/src/shell.harness";
 
 const fullTimeScore = (homeGoals: number, awayGoals: number) => ({ state: "fullTime" as const, homeGoals, awayGoals, minutes: 90, clockLabel: null });
 
@@ -96,6 +98,20 @@ describe("reaching it", () => {
     expect(app.path()).toBe(clubPath(ARSENAL.code));
   });
 
+  it("S18.6: opens from a player card's club name for the admin, who is in no league, reading the card's league", async () => {
+    const app = openApp(playerCardPath(league.leagueId, SAKA.code), adminSeeing(league), { playerCard: HELD, premierLeague: { club: arsenal } });
+    const head = within(await screen.findByRole("region", { name: SAKA.fullName }));
+    await userEvent.click(head.getByRole("link", { name: SAKA.club.name }));
+
+    expect(await screen.findByRole("heading", { level: 1, name: ARSENAL.name })).toBeTruthy();
+    expect(app.path()).toBe(clubPath(ARSENAL.code));
+    expect(app.premierLeague.useClub).toHaveBeenLastCalledWith(league.leagueId, ARSENAL.code);
+  });
+
+  it("S18.6: sends someone in no league, its address naming none of theirs, back to their leagues", async () => {
+    await expectSentToLeagues(clubPath(ARSENAL.code), newcomer);
+  });
+
   it("says when no club with the code is held", async () => {
     openClub({ club: null });
     expect(await screen.findByText(noClubWords)).toBeTruthy();
@@ -109,7 +125,7 @@ describe("the header", () => {
     expect(screen.getAllByRole("img", { name: formLabel(["won", "drawn"]) })).toHaveLength(1);
 
     const card = screen.getByRole("region", { name: NEXT_MATCH_TITLE });
-    expect(within(card).getByRole("link", { name: new RegExp(SPURS.name) }).getAttribute("href")).toBe(clubPath(SPURS.code));
+    expect(within(card).getByRole("link", { name: new RegExp(SPURS.name) }).getAttribute("href")).toBe(`${clubPath(SPURS.code)}?league=${league.leagueId}`);
     expect(within(card).getByText("4th")).toBeTruthy();
     expect(within(card).getByRole("img", { name: formLabel(["lost"]) })).toBeTruthy();
     expect(within(card).getByRole("link", { name: kickoffDayWords(inThreeDays) }).getAttribute("href")).toBe(matchPath(30));

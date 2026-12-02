@@ -11,6 +11,7 @@ import { LINK_REPLY, newcomer, openApp, visitor } from "../../support/src/shell.
 import { LEAGUE_NAME } from "../../support/convex/leagues.harness";
 import type { JoinPageData } from "../../../src/joining/seam";
 import { joinPageWords, signInToJoinWords } from "../../../src/joining/words";
+import { noCommissionerWords } from "../../../src/leagues/words";
 
 const TOKEN = "the-token";
 const SHOWN = { leagueName: LEAGUE_NAME, commissionerEmail: "sam@example.com", teams: 3, maxTeams: 8 };
@@ -62,6 +63,12 @@ describe("someone signed in opening the invite link", () => {
     expect(screen.getByRole("region", { name: joinPageWords.joiningTitle }).textContent).toContain(joinPageWords.joining);
     await userEvent.click(screen.getByRole("button", { name: joinPageWords.ask }));
     expect(app.joining.askToJoin).toHaveBeenCalledWith(TOKEN);
+  });
+
+  it("S01.1: a league made with no commissioner says so, never a blank row (#2725)", async () => {
+    openLink({ ...SHOWN, commissionerEmail: null, standing: "mayAsk" });
+    const term = await screen.findByText(joinPageWords.commissioner, { selector: "dt" });
+    expect(term.nextElementSibling?.textContent).toBe(noCommissionerWords);
   });
 
   it("is told why asking was refused", async () => {

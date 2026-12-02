@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { linkOffWords } from "../../convex/joining/joiningShared";
 import { Loading, PageSection, Panel, PANEL_BODY, Problem, Status } from "../ui/Panel";
 import { LEAGUES_PATH } from "../leagues/paths";
-import { LEAGUES_TITLE, teamsOfMostWords } from "../leagues/words";
+import { LEAGUES_TITLE, noCommissionerWords, teamsOfMostWords } from "../leagues/words";
 import { useChange } from "../shared/useChange";
 import type { JoiningSeam, JoinPageData } from "./seam";
 import { joinPageWords } from "./words";
@@ -52,7 +52,7 @@ function League({ page }: { page: NonNullable<JoinPageData> }) {
       <h2 className="text-heading font-bold">{page.leagueName}</h2>
       <dl className="grid grid-cols-facts gap-x-12 gap-y-1">
         <dt className="text-soft">{joinPageWords.commissioner}</dt>
-        <dd className="wrap-anywhere">{page.commissionerEmail}</dd>
+        <dd className="wrap-anywhere">{page.commissionerEmail ?? noCommissionerWords}</dd>
         <dt className="text-soft">{joinPageWords.teams}</dt>
         <dd>
           <span className="text-figure">{page.teams}</span>

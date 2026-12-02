@@ -4,7 +4,8 @@
 
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { deadlineHead, meterListLabel, formHead, gameweekShort, placeWords, pointsShort, tableHead, versusWords } from "../../../../src/myTeam/header/words";
+import { AWARDS_SHOWN } from "../../../../src/myTeam/header/TeamHeader";
+import { awardLong, awardsHead, awardWords, olderAwardsWords, deadlineHead, meterListLabel, formHead, gameweekShort, placeWords, pointsShort, tableHead, versusWords } from "../../../../src/myTeam/header/words";
 import { formLabel } from "../../../../src/shared/match/words";
 import { opponentTitle } from "../../../../src/myTeam/tactics/words";
 import { byeWords, leagueAverageWords, noFigureWords } from "../../../../src/myTeam/words";
@@ -12,7 +13,10 @@ import { gamesIn } from "../../../../src/myTeam/header/teamStanding";
 import { MATCHUP_PATH } from "../../../../src/frame/menu";
 import { idOf, leagueTableOf } from "../../../../src/table/drawnTable";
 import { withByes } from "../../../support/src/table.harness";
-import { league } from "../../../support/src/shell.harness";
+import { league, managerIn } from "../../../support/src/shell.harness";
+import { drawn, teamPaintShown } from "../../../support/src/teamPaint";
+import { INKS } from "../../../../convex/football/clubColours";
+import type { LeagueSummary } from "../../../../convex/leagues/myLeagues";
 import { TACTICS_GAMEWEEK } from "../../../support/src/tactics.harness";
 import { SAVED, openTacticsTab } from "../../../support/src/tacticsScreen.harness";
 
@@ -54,6 +58,50 @@ describe("My team's header band", () => {
     expect(screen.queryByText(formHead)).toBeNull();
     expect(screen.queryByText(versusWords)).toBeNull();
     expect(meter(gameweekShort(TACTICS_GAMEWEEK - 1)).textContent).toBe(pointsShort(54));
+  });
+
+  it("S09.8 lists the awards the team has won", async () => {
+    const app = openTacticsTab({ tactics: SAVED, leagueTable: TABLE, awards: ["2026-10", "2026-12"] });
+    expect(await screen.findByText(awardsHead)).toBeTruthy();
+    expect(app.myTeam.useMyAwards).toHaveBeenCalledWith(league.leagueId);
+    expect([...meter(awardsHead).firstElementChild!.children].map((award) => award.textContent)).toEqual([awardWords("2026-10"), awardWords("2026-12")]);
+  });
+
+  it("S09.8 caps the awards at the latest few, counting the earlier ones and naming them on hover (#2739)", async () => {
+    const months = ["2026-08", "2026-09", "2026-10", "2026-11", "2026-12"];
+    openTacticsTab({ tactics: SAVED, leagueTable: TABLE, awards: months });
+    await screen.findByText(awardsHead);
+    const [earlier, ...shown] = [...meter(awardsHead).firstElementChild!.children];
+    const older = months.slice(0, months.length - AWARDS_SHOWN);
+    expect(earlier.textContent).toBe(olderAwardsWords(older.length));
+    expect(earlier.getAttribute("title")).toBe(older.map(awardLong).join("\n"));
+    expect(shown.map((award) => award.textContent)).toEqual(months.slice(-AWARDS_SHOWN).map(awardWords));
+  });
+
+  it("S09.8 shows no awards for a team that has won none", async () => {
+    openTacticsTab({ tactics: SAVED, leagueTable: TABLE });
+    await screen.findByRole("heading", { level: 1, name: ME });
+    expect(meter(tableHead)).toBeTruthy();
+    expect(screen.queryByText(awardsHead)).toBeNull();
+  });
+
+  /** The band, for a manager whose team holds `colours`. */
+  const openInColours = async (colours: LeagueSummary["teamColours"]) => {
+    openTacticsTab({ tactics: SAVED, leagueTable: TABLE }, managerIn({ ...league, teamColours: colours }));
+    await screen.findByRole("heading", { level: 1, name: ME });
+    return teamPaintShown();
+  };
+
+  it("S12.25 S12.32 takes the team's dark first colour, inked light, over a stripe of its second and third", async () => {
+    expect(await openInColours(["claret", "skyBlue", "white"])).toEqual({ header: drawn("claret"), plated: false, ink: INKS.light, stripe: [drawn("skyBlue"), drawn("white")] });
+  });
+
+  it("S12.25 S12.32 a light first colour inks it dark; with one colour the stripe is the header's", async () => {
+    expect(await openInColours(["white"])).toEqual({ header: drawn("white"), plated: false, ink: INKS.dark, stripe: [drawn("white")] });
+  });
+
+  it("S12.25 keeps the plate's colour, with no stripe, while the team holds none", async () => {
+    expect(await openInColours([])).toMatchObject({ plated: true, stripe: null });
   });
 });
 

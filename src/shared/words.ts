@@ -5,6 +5,7 @@
 import { AREA_WORDS } from "../../convex/lineup/pitchWords";
 import type { Position } from "../../convex/positions/positionTables";
 import type { TradedSide } from "../../convex/schema";
+import { UNREAD_COUNTED } from "../../convex/mail/mailLimits";
 import { LOCALE } from "../../convex/shared/moments";
 import { countInWords, figureWords } from "../../convex/shared/numberWords";
 import type { SquadWarning } from "../../convex/squads/squads";
@@ -40,6 +41,10 @@ export const POSITION_NAMES: Record<Position, string> = {
 export const failedWords = (outcome: string) => `Something went wrong, so ${outcome}. Check your connection and try again.`;
 /** When a change failed before the server could say why: the connection, or the server itself. */
 export const changeFailedWords = failedWords("nothing changed");
+/** A commissioner's letter, and Home's Run the league, in a league with none offer to take the role
+ *  (spec/01 S01.2, S01.3), and once asked say it waits. */
+export const askToRunWords = "Ask to be commissioner";
+export const askedToRunWords = "Asked to be commissioner";
 
 /** The bar a tab shows once a release is out that its code can't work with, and its button
  *  (spec/12, S12.13); a save the tab no longer sends, or that failed for it, says the same. */
@@ -51,18 +56,24 @@ export const NO_CONVEX_URL = "VITE_CONVEX_URL isn't set, so the app can't reach 
 
 /** A setting nobody has made yet. */
 export const notSetWords = "Not set";
+/** A limit's top end, on Player scoring's values and League settings' club limit. */
+export const atMostWords = "At most";
 
 /** The link from a player's panel to his card (Squad and Tactics). */
 export const playerCardWords = "Player card";
 /** A stat, as a column of stats or the choice of one is headed. */
 export const STAT_WORD = "Stat";
-/** The season stats' column heads the draft list and My team's squad table both show. */
+/** The stats' column heads the draft list, My team's squad table and the match page share. */
 export const statColumns = {
   appearances: { short: "MP", long: "Matches played" },
   goals: { short: "G", long: "Goals" },
   assists: { short: "A", long: "Assists" },
   cleanSheets: { short: "CS", long: "Clean sheets" },
+  yellowCards: { short: "YC", long: "Yellow cards" },
+  redCards: { short: "RC", long: "Red cards" },
 } as const;
+/** Stats' names Scouting, My team's squad and the match page's Player stats share. */
+export const statNames = { minutes: "Minutes played", keyPasses: "Key passes", goalsConceded: "Goals conceded" } as const;
 /** A squad table's name, as My team's and a trade's say it. */
 export const squadTableLabel = (teamName: string) => `${teamName}'s squad`;
 /** A count of players: "1 player", "12 players". */
@@ -84,10 +95,19 @@ export const noPointsYetWords = "No points yet: none of his matches is scored.";
 export const notLastSeasonWords = "No points: he isn't in last season's data.";
 /** Why a player's season points are "—": none priced yet, or not in last season's data. */
 export const noSeasonPointsWords = (pointsSeason: number | null) => (pointsSeason === null ? noPointsYetWords : notLastSeasonWords);
-/** The stat box's two groups (src/ui/StatBox.tsx), once the site's set has own stats of its own
- *  (spec/14, Own stats; #910). */
+/** The stat box's groups (src/ui/StatBox.tsx; spec/19, `S19.5`): first the stats the site's set
+ *  scores, then any own stat it doesn't (spec/14, Own stats; #910), then the feeds' others by kind
+ *  (src/ui/statKinds.ts), in this order. */
+export const scoredGroupWords = "Scored";
 export const ownStatsGroupWords = "The site's own stats";
-export const catalogueGroupWords = "The feeds' stats";
+export const statKindWords = {
+  attacking: "Attacking",
+  passing: "Passing",
+  defending: "Defending",
+  goalkeeping: "Goalkeeping",
+  discipline: "Discipline",
+  other: "Other",
+};
 
 /** Every number a screen shows, with the one minus sign: "−3", and signed, "+4". */
 export { figureWords, signedWords } from "../../convex/shared/numberWords";
@@ -177,6 +197,36 @@ export const TABLE_TITLE = menuWords.table;
 export const MAIL_TITLE = menuWords.mail;
 export const DRAFT_TITLE = menuWords.draft;
 
+/** The menu's and the plate's unread count: past UNREAD_COUNTED, that number and a "+" (S16.6). */
+export const unreadFigure = (unread: number) => (unread > UNREAD_COUNTED ? `${UNREAD_COUNTED}+` : `${unread}`);
+/** The tabs on Mail's plate and Home's Mail panel, All | Needs you | Unread (S16.3), Needs you and
+ *  Unread with their counts. */
+export const MAIL_TABS = ["all", "needsYou", "unread"] as const;
+export type MailTab = (typeof MAIL_TABS)[number];
+export const allWords = "All";
+export const needsYouWords = "Needs you";
+export const needsYouCountWords = (count: number) => `${needsYouWords} (${count})`;
+export const unreadCountWords = (unread: number) => `Unread (${unreadFigure(unread)})`;
+export const mailTabWords = (unread: number, needsYou: number): Record<MailTab, string> => ({
+  all: allWords,
+  needsYou: needsYouCountWords(needsYou),
+  unread: unreadCountWords(unread),
+});
+export const noUnreadWords = "No unread letters.";
+export const nothingNeedsYouWords = "Nothing waits on you.";
+/** A player's flag by FPL's chance he plays: "doubtful" at 25 to 75%, "out" at 0, else none. */
+export const flagOf = (chanceOfPlaying: number | null) =>
+  chanceOfPlaying === 0 ? "out" : chanceOfPlaying !== null && chanceOfPlaying >= 25 && chanceOfPlaying <= 75 ? "doubtful" : null;
+/** A doubtful or out starter, a Needs you item opening Tactics (S16.7). */
+export const starterNeedsYouWords = (name: string, flag: "doubtful" | "out") => `${name} is ${flag} and starts`;
+/** The flagged starters Home's Mail panel and Mail list under Needs you (S16.7), each in its words. */
+export const startersNeedingYou = (flagged: readonly { playerCode: number; name: string; chanceOfPlaying: number | null }[]) =>
+  flagged.flatMap(({ playerCode, name, chanceOfPlaying }) => {
+    const flag = flagOf(chanceOfPlaying);
+    return flag === null ? [] : [{ playerCode, words: starterNeedsYouWords(name, flag) }];
+  });
+export type StarterNeedingYou = ReturnType<typeof startersNeedingYou>[number];
+
 /** The league's table, on the table screen, league home, My team and the matchup alike: said
  *  while every team has played nothing, the row of the viewer's team, and the league average. */
 export const noResultsWords = "No results yet.";
@@ -196,6 +246,8 @@ export const underSiteScoringWords = "under the site's scoring";
 /** A trade review rule by name, as League settings offers it and a trade's Review fact says it. */
 export const commissionerVetoWords = "Commissioner veto";
 export const leagueVoteWords = "League vote";
+/** Trades' Offers group of accepted trades under review, and League settings' widget of them. */
+export const inReviewWords = "In review";
 
 /** A player who has left the Premier League: on a squad (Squads, My team's Squad tab), and on his
  *  card and a shortlist. */

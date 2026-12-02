@@ -20,11 +20,16 @@ const useTeamOrder: LeagueSettingsSeam["useTeamOrder"] = (leagueId) => useQuery(
 
 const useScoringStart: LeagueSettingsSeam["useScoringStart"] = (leagueId) => useQuery(api.gameweeks.scoringStart.ofLeague, { leagueId });
 
-/** The draft's date while it waits; one under way or over has started. */
+const useGameweeks: LeagueSettingsSeam["useGameweeks"] = (leagueId) => useQuery(api.gameweeks.leagueGameweeks.ofLeague, { leagueId });
+
+const useTradesInReview: LeagueSettingsSeam["useTradesInReview"] = (leagueId) => useQuery(api.trades.reviewScreen.inLeague, { leagueId });
+
+/** The draft's date while it waits; one under way or over has started. Its rounds and teams either way. */
 const useDraftStart: LeagueSettingsSeam["useDraftStart"] = (leagueId) => {
   const draft = useQuery(api.draft.draftStart.ofLeague, { leagueId });
   if (draft === undefined) return undefined;
-  return draft.status === "waiting" ? { startsAt: draft.startsAt, started: false } : { startsAt: null, started: true };
+  const size = { rounds: draft.rounds, teams: draft.order.length };
+  return draft.status === "waiting" ? { startsAt: draft.startsAt, started: false, ...size } : { startsAt: null, started: true, ...size };
 };
 
 /** League settings' seam filled in by Convex. A refusal comes back as the server's own words
@@ -33,6 +38,7 @@ export function useLiveLeagueSettings(): LeagueSettingsSeam {
   const changeSettings = useMutation(api.rules.leagueSettings.changeSettings);
   const setTeamOrder = useMutation(api.draft.draftOrder.setTeamOrder);
   const drawTeamOrder = useMutation(api.draft.draftOrder.drawTeamOrder);
+  const mark = useMutation(api.draft.draftCommissioner.markForCommissioner);
   const setScoringStart = useMutation(api.gameweeks.scoringStart.setScoringStart);
   const setStart = useMutation(api.draft.draftStart.setStart);
   return useMemo(
@@ -42,14 +48,18 @@ export function useLiveLeagueSettings(): LeagueSettingsSeam {
       useTeamOrder,
       saveTeamOrder: (leagueId, teamIds) => refusalOf(() => setTeamOrder({ leagueId, teamIds }), "Saving the draft order", teamOrderFailedWords),
       drawTeamOrder: (leagueId) => refusalOf(() => drawTeamOrder({ leagueId }), "Drawing the draft order", teamOrderFailedWords),
+      markForCommissioner: (leagueId, teamId, marked) =>
+        refusalOf(() => mark({ leagueId, teamId, marked }), "Marking a team to pick for", teamOrderFailedWords),
       useScoringStart,
+      useGameweeks,
       setScoringStart: (leagueId, gameweek) =>
         refusalOf(() => setScoringStart({ leagueId, gameweek }), "Setting the scoring start", scoringStartFailedWords),
       useDraftStart,
       setDraftStart: (leagueId, startsAt) => refusalOf(() => setStart({ leagueId, startsAt }), "Setting the draft's start", draftStartFailedWords),
       useWaivers: liveClaims.useWaivers,
       usePendingClaims: liveClaims.usePendingClaims,
+      useTradesInReview,
     }),
-    [changeSettings, setTeamOrder, drawTeamOrder, setScoringStart, setStart],
+    [changeSettings, setTeamOrder, drawTeamOrder, mark, setScoringStart, setStart],
   );
 }

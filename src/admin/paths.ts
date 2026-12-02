@@ -1,5 +1,7 @@
 /** The admin's dashboard (#87, spec/15 The admin): the positions queue and corrections. */
 export const ADMIN_PATH = "/admin";
+/** The dashboard's Scoring tab (spec/14 The rules editor, S14.35): the site's rules editor. */
+export const ADMIN_SCORING_PATH = `${ADMIN_PATH}/scoring`;
 /** The dashboard's feeds page (#35, spec/15 The admin): a tab of it. */
 export const ADMIN_FEEDS_PATH = `${ADMIN_PATH}/feeds`;
 /** The dashboard's Feedback tab (#357, spec/15 The admin): what managers sent. */

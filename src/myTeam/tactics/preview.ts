@@ -1,7 +1,9 @@
 // The Tactics tab in the preview (src/app/preview.ts): a squad of real players in a 4-2-3-1 with
-// four on the bench (fourteen at the league limits, a full 25), under the first rules, the deadline
-// a day and a half off. A save is judged by the server's own check (lineup.ts) and said in its
-// words, so a refusal shows as it would live. Saved plans start none. A role card prices made-up last matches as the server does (roleCardShape.ts).
+// four on the bench (fourteen at the league limits, a full 25), under the first rules, set for the
+// first gameweek the preview league's season (previewDraw.ts) hasn't locked, at its deadline, so
+// My team and League home's strip read one season (#2652). A save is judged by the server's own
+// check (lineup.ts) and said in its words, so a refusal shows as it would live. Saved plans start
+// none. A role card prices made-up last matches as the server does (roleCardShape.ts).
 
 import { useMemo, useSyncExternalStore } from "react";
 import { cardRolesOf, pricedMatch } from "../../../convex/lineup/roleCardShape";
@@ -16,13 +18,17 @@ import { NO_DATA, UNSURE, type RoleStars } from "../../../convex/stars/starsShap
 import type { Position } from "../../../convex/positions/positionTables";
 import { classicFormationsOf, FIRST_RULES, instructionsOf } from "../../../convex/rules/firstRules";
 import { keptOrSwitched } from "../../../convex/lineup/instructions";
-import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
-import { previewAtLimits, previewGameMode, previewSaves } from "../../shared/preview";
+import { nextByDeadlines } from "../../../convex/gameweeks/nextGameweek";
+import { previewAtLimits, previewGameMode, previewGameweek, previewSaves } from "../../shared/preview";
+import { previewSeason } from "../../shared/previewDraw";
 import type { EditedLineup } from "./lineupEdits";
 import type { Plan, PlanChanges, Tactics, TacticsSeam } from "./seam";
 
-export const PREVIEW_GAMEWEEK = 9;
-const PREVIEW_DEADLINE = Date.now() + DAY_MS + 17 * HOUR_MS;
+/** The gameweek being set: the first the preview season hasn't locked, the one after Football's. */
+export const PREVIEW_GAMEWEEK = nextByDeadlines(previewSeason.gameweeks, previewSeason.deadlineOf, Date.now()) ?? (() => {
+  throw new Error("The preview season has locked every gameweek: none is left to set (src/shared/previewDraw.ts).");
+})();
+const PREVIEW_DEADLINE = previewSeason.deadlineOf(PREVIEW_GAMEWEEK);
 
 /** A club's FPL code by its short name, for its shirt's colours. */
 const clubCodeOf = (shortName: string) => Number(Object.entries(CLUB_COLOURS).find(([, club]) => club.shortName === shortName)![0]);
@@ -54,14 +60,14 @@ const PREVIEW_UNRATED = 16;
  *  opens his own card (#2406); the rest take codes Scouting's players don't use. */
 const PLAYERS: readonly PreviewPlayer[] = [
   [8, "Pickford", "EVE", ["GK"], { area: "goalkeeper", lane: "centre" }],
-  [9, "Gvardiol", "MCI", ["CB", "FB"], { area: "defence", lane: "left" }],
+  [9, "Gvardiol", "MCI", ["CB", "FB", "WB"], { area: "defence", lane: "left" }],
   [10, "Gabriel", "ARS", ["CB"], { area: "defence", lane: "leftCentre" }],
   [7, "Van Dijk", "LIV", ["CB"], { area: "defence", lane: "rightCentre" }],
   [11, "Muñoz", "CRY", ["FB", "WB"], { area: "defence", lane: "right" }],
   [12, "Guimarães", "NEW", ["CDM", "CM"], { area: "defensiveMidfield", lane: "leftCentre" }],
   [2, "Rice", "ARS", ["CDM", "CM"], { area: "defensiveMidfield", lane: "rightCentre" }],
   [13, "Rogers", "AVL", ["W", "CAM"], { area: "attackingMidfield", lane: "left" }],
-  [4, "Palmer", "CHE", ["CAM", "W"], { area: "attackingMidfield", lane: "centre" }],
+  [4, "Palmer", "CHE", ["CAM", "CM", "W"], { area: "attackingMidfield", lane: "centre" }],
   [1, "Saka", "ARS", ["W"], { area: "attackingMidfield", lane: "right" }],
   [14, "Haaland", "MCI", ["ST"], { area: "attack", lane: "centre" }],
   [15, "Henderson", "CRY", ["GK"], null],
@@ -141,11 +147,14 @@ const tacticsWith = ({ starters, bench, classicFormation, instructions: picked }
   runs: [...FIRST_RUNS],
 });
 
-// A new object only when it changes, as useSyncExternalStore needs.
-let tactics = tacticsWith({
+/** The first lineup, each starter in his cell, then the bench: the matchup's preview plays it. */
+export const previewFirstLineup = {
   starters: PLAYERS.flatMap(([playerCode, , , , cell]) => (cell === null ? [] : [{ playerCode, ...cell }])),
   bench: PLAYERS.flatMap(([playerCode, , , , cell]) => (cell === null ? [playerCode] : [])),
-});
+};
+
+// A new object only when it changes, as useSyncExternalStore needs.
+let tactics = tacticsWith(previewFirstLineup);
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
@@ -193,7 +202,7 @@ function previewMatches(playerCode: number) {
     const step = (playerCode * 5 + index * 3) % 7;
     const stats = { minutes: index === 4 ? 23 : 90, goals_scored: step === 6 ? 1 : 0, assists: step === 5 ? 1 : 0, accurate_pass: 20 + step * 6, fwd_pass: 8 + step * 2, ball_recovery: step, interception: step % 3, aerial_won: step % 4, won_tackle: step % 3 };
     const club = { code: clubCodeOf(shortName), name: shortName, shortName };
-    return { stats, set: ROLE_SET, gameweek: PREVIEW_GAMEWEEK - 1 - index - (index >= 2 ? 1 : 0), pastSeason: null, opponent: { club, home: index % 2 === 0 } };
+    return { stats, set: ROLE_SET, gameweek: previewGameweek - 1 - index - (index >= 2 ? 1 : 0), pastSeason: null, opponent: { club, home: index % 2 === 0 } };
   });
 }
 
@@ -211,4 +220,5 @@ export const previewTactics: TacticsSeam = {
   usePlans: () => useSyncExternalStore(subscribe, () => plans),
   usePlanChanges: () => planChanges,
   useTacticsOpened: () => {},
+  useFormationDescriptions: () => [],
 };

@@ -60,14 +60,16 @@ vi.mock("convex/react", async () => {
         ...Object.fromEntries(
           [
             ["leagues/leagues:create", "leagues/leagueDeletion:deleteLeague", "leagues/leagueDeletion:undo", "leagues/lastLeague:switchTo", "leagues/teams:leave"],
-            ["mail/mail:open", "mail/mail:writeToLeague"],
+            ["mail/mail:open", "mail/mail:writeToLeague", "leagues/commissionerAsks:ask"],
+            ["leagues/commissionerAsks:approve", "leagues/commissionerAsks:refuseAsk"],
             ["joining/invites:send", "joining/invites:resend", "joining/invites:cancel", "leagues/teams:removeManager", "joining/inviteLink:make"],
             ["joining/inviteLink:switchOff", "joining/joinRequests:approve", "joining/joinRequests:refuseRequest", "joining/joinRequests:ask"],
             ["positions/playerPositions:approvePlayer", "positions/playerPositions:approveClub", "positions/playerPositions:setPosition"],
             ["positions/playerPositions:removePosition", "positions/positionSettings:setApproveMode", "positions/positionSettings:setChangeThresholds", "positions/unplacedAreas:setUnplacedArea"],
             ["squads/squads:assign", "squads/squads:move", "squads/squads:release", "lineup/autoTeam:set"],
             ["scoring/siteScoring:fix", "scoring/siteScoring:saveDraft", "scoring/siteScoring:announce", "scoring/siteScoring:withdraw"],
-            ["rules/leagueSettings:changeSettings", "draft/draftOrder:setTeamOrder", "draft/draftOrder:drawTeamOrder", "gameweeks/scoringStart:setScoringStart"],
+            ["rules/leagueSettings:changeSettings", "draft/draftOrder:setTeamOrder", "draft/draftOrder:drawTeamOrder", "draft/draftCommissioner:markForCommissioner"],
+            ["gameweeks/scoringStart:setScoringStart"],
             ["feedback/feedback:send", "feedback/feedback:markRead", "feedback/feedback:remove", "football/clubKits:set", "availability/availability:set"],
             ["scoring/patchNotes:dismissBanner", "draft/draftStart:setStart", "admin/platformSettings:save", "gameweeks/matchMoves:move"],
           ]

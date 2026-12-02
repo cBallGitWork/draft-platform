@@ -1,12 +1,12 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
-import { mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { mutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { fileLetter } from "../mail/letters";
 import { checkSoon } from "../leagues/leagueChecks";
 import { offerLetter } from "../mail/tradeLetterWords";
 import { tradePick } from "../schema";
-import { managerOf, ownTeamOrNone, playerOrRefuse, refuse, teamIn } from "../shared/leagueAccess";
+import { managerOf, playerOrRefuse, refuse, teamIn } from "../shared/leagueAccess";
 import { placeOf } from "../squads/squadPlace";
 import { squadWarning } from "../squads/squads";
 import { closeOffer, deadlinePassed, endOffer, heldInReview, leagueOffers } from "./tradeClose";
@@ -145,7 +145,7 @@ async function makeOffer(
   const words = await tradeWordsOf(ctx, offer);
   const closes = offerCloses(deadlines, now, await tradeDeadlineInForce(ctx, league._id, deadlines, now));
   const lastMatchOf = closes !== null && closes.at === null ? closes.gameweek : null;
-  await fileLetter(ctx, league, "trade", await managersOf(ctx, offer), offerLetter(words, by, countered, lastMatchOf), by);
+  await fileLetter(ctx, league, "trade", await managersOf(ctx, offer), offerLetter(words, by, countered, lastMatchOf), by, { offer: offerId });
   return { offerId, warnings };
 }
 
@@ -235,17 +235,5 @@ export const withdraw = mutation({
     if (offer.fromTeamId !== team._id) refuse(offerRefusals.notYoursToWithdraw);
     await closeOffer(ctx, offer, { why: "withdrawn" }, email);
     return null;
-  },
-});
-
-/** How many open offers wait for the caller's answer, made to his team and not yet accepted, for
- *  Continue (spec/12; #1553); none for anyone who runs no team there, or a league that doesn't open. */
-export const countWaitingForMe = query({
-  args: { leagueId: v.id("leagues") },
-  returns: v.number(),
-  handler: async (ctx, { leagueId }) => {
-    const own = await ownTeamOrNone(ctx, leagueId);
-    if (own === null) return 0;
-    return (await leagueOffers(ctx, leagueId)).filter((offer) => offer.toTeamId === own.team._id && offer.review === undefined).length;
   },
 });

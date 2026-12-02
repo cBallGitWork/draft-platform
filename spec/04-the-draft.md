@@ -99,8 +99,9 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   `S04.10`
 - A league drafts only from its own competition's players, no player in both (Craig, 9 Nov 2026, on
   #1196). Replaced by `S04.10`, a league mixing competitions (Craig, 10 Nov 2026). `S04.7 withdrawn`
-- A traded pick shows on the board under the team that owns it now, marked "via" the team it came
-  from (Craig, 4 Nov 2026, "yes" to Claude's recommendation).
+- A traded pick shows on the board in the column of the team it came from, where that team's turn
+  comes, named for the team that owns it now "via" the team it came from (Craig, 1 Dec 2026,
+  replacing his 4 Nov "under the team that owns it now"). `S04.33`
 - A pick trade is one pick for one pick: "nah dont allow uneven picks, teams just need to figure
   tha tout" (Craig, 4 Nov 2026, on #1096). An offer with a pick in it holds one pick each way and
   nothing else, no players (Craig, 8 Nov 2026, on #1096). `S04.2`
@@ -155,7 +156,9 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   (Craig, 14 Nov 2026, grill batch 2, on #2204). The site counts as down when a pick runs 1 minute
   or more late; a team with no manager whose clock ran out in the outage is auto-picked for at once
   when the site comes back. Only the web host down while the draft's server runs is no outage: the
-  commissioner can pause and undo (Craig, 15 Nov 2026, on #2241). `S04.22`
+  commissioner can pause and undo (Craig, 15 Nov 2026, on #2241). The restart after an outage sends
+  no up-next letter, the same as a resume (`S04.14`) (Craig, 16 Nov 2026, on #2398: "Yes to your
+  recs"). `S04.22`
 - Players the ranking leaves out come after every ranked player, ordered by last season's points,
   then newcomers by name ("rec"). A manager who takes control back has his timeout count reset to
   0 ("ok"). A new manager taking over an empty team mid-draft starts off auto-pick ("ok") (Craig,
@@ -189,6 +192,8 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   button adds as many as fit under 250 and tells the manager how many were left out. Neither puts
   an already-drafted player in the queue; adding one by hand says he's already taken (Craig, 4 Nov
   2026, on #1137). `S04.26`
+- The shortlist's "Add to queue" shows only while the draft is to come or live: once it is over, it
+  goes, as testers read it during the season as the bid list (Craig, 18 Nov 2026, on #2651). `S04.32`
 - The admin's ranking is a file the admin uploads, a list of players with a rank number, from
   research the admin does himself. It is one ranking for the whole platform. Last season's points
   won't do alone, since players join the league each season (Craig, 2 Nov 2026).

@@ -29,11 +29,25 @@ agent: "keep waivers since its known for draft" (Craig asked; yes).
   - There is always a table ("theres always a table"), everyone on 0 at the start. Teams level in it
     go by its own tie-breaks, then by the reverse of the draft order, which is also rotating's
     starting order. `S08.18`
+- Beside the player card's bid, one line says when bids on him settle, at the first run that can
+  take him, and who bids first: "Bids settle Wed 6pm. Bottom of the table bids first." under reverse
+  table order; "Bids settle Wed 6pm. Bid order rotates: the last team to win a bid goes to the back."
+  under rotating. A team that has won one this gameweek under reverse table order also reads "A team
+  that wins a bid goes to the back until the gameweek ends." Once his bid is in: "Bid in. You'll hear
+  after Wed 6pm, in Mail.", with Withdraw beside it (Craig, 18 and 19 Nov 2026, #2648). `S08.32`
 - Waivers run Wednesday and Thursday at 18:00 UK time, every new league's default "for now"; the
   commissioner can change it (`spec/03`). `S08.22`
+  - Changed run times count from the next deadline: a run time changed mid-gameweek never runs
+    before it, even one still ahead this week, so the gameweek under way finishes on the run times
+    it began with, the only ones managers were shown (Craig, 11 Nov 2026, #1468; 19 Nov 2026,
+    #2706 and #2708: "Both wait for the next gameweek"; S03.11). `S08.34`
   - Changed run times count only from the next one still ahead, so a new time already gone this
     week never runs at once: runs only happen at times managers were shown (Craig, 11 Nov 2026,
-    #1468). `S08.10`
+    #1468). Reworded as S08.34, as every rule change now waits for the next gameweek (Craig,
+    19 Nov 2026, #2706). `S08.10 withdrawn`
+- The commissioner can press **Run waivers now**, which runs the waiver claims at once instead of
+  waiting for the next scheduled run (Craig, 16 Nov 2026, #2267: "A yes"; Fantrax has the same).
+  `S08.31`
 - Both runs work alike: every player whose 24 hours are up is claimed in order. A drop on Tuesday
   at 10:00 makes Wednesday's run; one after 18:00 on Tuesday makes Thursday's.
 - The window: from the first waiver run after a gameweek to the next deadline, when players are free
@@ -107,6 +121,8 @@ From `/grill trades` (25 Oct 2026).
   trade. Once it goes through, any other open offer with one of its players closes, with a letter
   to both managers (Craig, 6 Nov 2026, #383, "Hold players during review"). Waivers' "Dropping is
   never restricted" is said of the churn rule only. `S08.29`
+- On Trades' New offer tab, a player or pick held in a trade under a league vote shows "With the
+  league" (Craig, 18 Nov 2026, #2654). `S08.33`
 - A trade deadline is a league setting, off by default: no trades after a gameweek the
   commissioner picks.
 - An offer made during the trade deadline's gameweek closes once that gameweek's last match is
@@ -144,3 +160,6 @@ From `/grill trades` (25 Oct 2026).
   to "Take back" (Craig, 10 Nov 2026, #383). `S08.3`
 - Nobody sees how a vote stands until the review ends: the blocked or made letter is the result,
   and each voter sees only his own vote (Craig, 10 Nov 2026, #383). `S08.4`
+- League settings' Trades tab lists every trade in review in the league, those its commissioner
+  can't review included, each with its end; with none, it says "None in review", with a Trades ›
+  link (Craig, 17 Nov 2026, on #2504). `S08.30`

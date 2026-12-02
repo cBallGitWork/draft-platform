@@ -1,5 +1,7 @@
 // Player scoring's tests' fake seam (shell.harness.tsx hands it to the app).
 
+import { act } from "@testing-library/react";
+import { useSyncExternalStore } from "react";
 import { vi } from "vitest";
 import type { LabReport } from "../../../convex/balanceLab/labReportShape";
 import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
@@ -84,10 +86,22 @@ export const ADMINS_VIEW: ScoringView = {
 export const VIEW_WITH_LIMITED_BANDS: ScoringView = { ...ADMINS_VIEW, part: { ...FIRST_SCORING, rules: [...FIRST_SCORING.rules, LIMITED_BANDS] } };
 
 /** Saving succeeds from CHANGES_FROM, a draft saves at DRAFT_SAVED_AT, and announcing and
- *  withdrawing succeed, unless a test says otherwise. */
+ *  withdrawing succeed, unless a test says otherwise. The set is live: `arrives` hands the screen a
+ *  newer one, as a save made elsewhere would. */
 export function fakeScoring({ view = structuredClone(ADMINS_VIEW), loading = false }: ScoringData = {}) {
+  let current = loading ? undefined : view;
+  const listeners = new Set<() => void>();
+  const subscribe = (listener: () => void) => {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  };
   return {
-    useScoring: vi.fn<ScoringSeam["useScoring"]>(() => (loading ? undefined : view)),
+    useScoring: vi.fn<ScoringSeam["useScoring"]>(() => useSyncExternalStore(subscribe, () => current)),
+    arrives: (next: ScoringView) =>
+      act(() => {
+        current = next;
+        for (const listener of listeners) listener();
+      }),
     save: vi.fn<ScoringSeam["save"]>(async () => CHANGES_FROM),
     saveDraft: vi.fn<ScoringSeam["saveDraft"]>(async () => DRAFT_SAVED_AT),
     announce: vi.fn<ScoringSeam["announce"]>(async () => ({ name: "26_27.1", fromGameweek: 10 })),

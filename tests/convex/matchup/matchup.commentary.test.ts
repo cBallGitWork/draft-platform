@@ -76,8 +76,10 @@ test("with the tick stopped mid-match, the commentary says delayed once its newe
   expect(await delayedAt(COMMENTARY_BEHIND_MINUTES + 30)).toBe(false);
 });
 
-// "for every player, owned or not, bench included" (spec/10, The commentary; #835).
-test("a line naming a man on a lineup's bench is priced for him, as his greyed slot is", async () => {
+// "for every player, owned or not, bench included" (spec/10-live-matchday.md:94, The commentary;
+// #835): his team's column shows his points too, though its score counts only starters (Craig,
+// 1 Dec 2026, #2856: "show his points").
+test("spec/10:94 a line naming a man on a lineup's bench shows his points in his team's column, as his greyed slot does", async () => {
   const league = await scoresLeague();
   await fullTimeRecords(league);
   const benchMan = HULL_BENCH.find((code) => code !== HULL_KEEPER)!;
@@ -85,7 +87,8 @@ test("a line naming a man on a lineup's bench is priced for him, as his greyed s
   await holdLines(league, [booked]);
   const { commentary, team } = await annsScoredGame(league, GAMEWEEK);
   expect(lineupOf(team).bench.map((slot) => slot.playerCode)).toContain(benchMan);
-  // His points don't count, so neither team's column shows the line (Craig, 9 Nov 2026, on #1026).
-  const line = { key: `${HULL_EVERTON}:1`, text: booked.text, points: "−1", about: [benchMan], columns: [null, null] };
+  const line = { key: `${HULL_EVERTON}:1`, text: booked.text, points: "−1", about: [benchMan], columns: ["−1", null] };
   expect(commentary).toEqual({ kind: "read", lines: [line], delayed: false });
+  // Hull's score still counts only the men whose points count: the booking takes nothing off it.
+  expect(slotOf(team, benchMan).counts).toBe(false);
 });

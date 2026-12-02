@@ -2,7 +2,7 @@
 // tests/src/smokeScreens.test.ts can fail a route none of them reaches.
 
 import { joinPath } from "../../../convex/joining/joiningShared";
-import { ADMIN_AVAILABILITY_PATH, ADMIN_FEEDBACK_PATH, ADMIN_FEEDS_PATH, ADMIN_PATH } from "../../../src/admin/paths";
+import { ADMIN_AVAILABILITY_PATH, ADMIN_FEEDBACK_PATH, ADMIN_FEEDS_PATH, ADMIN_PATH, ADMIN_SCORING_PATH } from "../../../src/admin/paths";
 import { ADMIN_TITLE } from "../../../src/admin/words";
 import type { PreviewName } from "../../../src/app/preview";
 import { FEEDBACK_PATH } from "../../../src/feedback/paths";
@@ -50,7 +50,7 @@ import { scoringPath } from "../../../src/scoring/paths";
 import { SCORING_TITLE } from "../../../src/scoring/words";
 import { previewPlayers } from "../../../src/scouting/preview";
 import { SCOUTING_TITLE } from "../../../src/scouting/words";
-import { previewIdOf } from "../../../src/table/preview";
+import { previewIdOf } from "../../../src/shared/previewDraw";
 import { squadsPath } from "../../../src/squads/paths";
 import { SQUADS_TITLE } from "../../../src/squads/words";
 import { TABLE_PAGE_TITLE } from "../../../src/table/words";
@@ -112,6 +112,7 @@ export const BUILT_SCREENS: readonly BuiltScreen[] = [
   ["newcomer", joinPath("gone"), joinPageWords.title],
   // The dashboard's tabs keep its title.
   ["admin", ADMIN_PATH, ADMIN_TITLE],
+  ["admin", ADMIN_SCORING_PATH, ADMIN_TITLE],
   ["admin", ADMIN_FEEDS_PATH, ADMIN_TITLE],
   ["admin", ADMIN_FEEDBACK_PATH, ADMIN_TITLE],
   ["admin", ADMIN_AVAILABILITY_PATH, ADMIN_TITLE],

@@ -13,6 +13,7 @@ import { useLastLoaded } from "../shared/useLastLoaded";
 import { SaveBar } from "../rules/SaveBar";
 import { BoxRefusalContext } from "../rules/blank";
 import { DraftPanel } from "./DraftPanel";
+import { DraftWidget, GameweeksWidget, InReviewWidget, PresetsWidget, RoundTwoWidget } from "./SettingsWidgets";
 import { FixturesPanels } from "./FixturesPanel";
 import type { LeagueSettingsSeam, SettingsView } from "./seam";
 import { SquadPanel } from "./SquadPanel";
@@ -28,7 +29,9 @@ import {
   blankAreaMinimumWords,
   blankClubMaximumWords,
   blankDeadlineWords,
+  blankFewestStartingWords,
   blankGamesWords,
+  blankMostStartingWords,
   blankPickClockWords,
   blankSquadMaximumWords,
   blankTimeoutsWords,
@@ -48,11 +51,11 @@ import {
  *  that build the league, apart from players' points, saved from the next gameweek with a letter
  *  to the league, a tab each on the title plate (docs/design/approved/settings/; #1034): the
  *  format, the deadline, double gameweeks and the table's tie-breaks (spec/03), the round robin's
- *  two (spec/09), the squad's make-up (spec/03; #341), how the draft runs and when
+ *  two (spec/09), the squad's make-up and each area's limits on the pitch (spec/03; #341, S03.10), how the draft runs and when
  *  it starts (spec/04; #1087, #1476), how waivers run, beside the waiver order (spec/08; #1200),
  *  how trades do (spec/08; #383), and the commissioner's draft order, which saves at once. The way
  *  back to Your leagues sits beside the league's name, as on the league's other runner pages (#2348). */
-export function SettingsPage({ league, seam }: { league: LeagueSummary; seam: LeagueSettingsSeam }) {
+export function SettingsPage({ league, seam, inCurrentLeague }: { league: LeagueSummary; seam: LeagueSettingsSeam; inCurrentLeague: boolean }) {
   // The settings are asked again each minute (liveSettings.ts), and the next minute's load mustn't
   // unmount the editor and throw its unsaved edits away; another league's loads afresh.
   const view = useLastLoaded(seam.useSettings(league.leagueId), league.leagueId);
@@ -70,18 +73,32 @@ export function SettingsPage({ league, seam }: { league: LeagueSummary; seam: Le
   );
   return (
     <PageSection title={SETTINGS_TITLE} aside={aside} className={PAGE_STACK}>
-      {view === undefined ? <Loading>{loadingWords}</Loading> : <Editor league={league} seam={seam} view={view} tab={tab} />}
+      {view === undefined ? <Loading>{loadingWords}</Loading> : <Editor league={league} seam={seam} view={view} tab={tab} choose={choose} inCurrentLeague={inCurrentLeague} />}
     </PageSection>
   );
 }
 
 /** The chosen tab's settings, its panels on the left and what they lead to on the right (the
  *  approved pictures), and the bar that saves them at the end of each tab but Draft order, whose
- *  moves save at once. Edits are kept as the tabs switch, and one Save sends them all
+ *  moves save at once; the right-hand widgets are SettingsWidgets.tsx's. Edits are kept as the tabs switch, and one Save sends them all
  *  (rulesEdits.ts says how the draft follows the latest settings, and what a save over someone
  *  else's does). A save refused for a box left without a number says so beside that box, the
  *  cursor in it. */
-function Editor({ league, seam, view, tab }: { league: LeagueSummary; seam: LeagueSettingsSeam; view: SettingsView; tab: SettingsTab }) {
+function Editor({
+  league,
+  seam,
+  view,
+  tab,
+  choose,
+  inCurrentLeague,
+}: {
+  league: LeagueSummary;
+  seam: LeagueSettingsSeam;
+  view: SettingsView;
+  tab: SettingsTab;
+  choose: (tab: SettingsTab) => void;
+  inCurrentLeague: boolean;
+}) {
   const rulesEdits = useRulesEdits(view, (settings, revision) => seam.save(league.leagueId, settings, revision), blankRefusal);
   const { draft, edit } = rulesEdits;
   const start = useDraftStartEdit(league.leagueId, seam);
@@ -98,13 +115,18 @@ function Editor({ league, seam, view, tab }: { league: LeagueSummary; seam: Leag
           {tab === "draftOrder" ? (
             <TeamOrderPanel leagueId={league.leagueId} seam={seam} />
           ) : (
-            <SaveBar draft={bar} savedWords={savedWords} savedNote={start.saved && bar.unchanged ? draftStartSavedWords : null} />
+            <SaveBar draft={bar} notSaved savedWords={savedWords} savedNote={start.saved && bar.unchanged ? draftStartSavedWords : null} />
           )}
         </BoxRefusalContext>
       </div>
+      {tab === "fixtures" && <GameweeksWidget leagueId={league.leagueId} seam={seam} />}
+      {tab === "squad" && <PresetsWidget presetNames={view.presetNames} />}
+      {tab === "trades" && <InReviewWidget leagueId={league.leagueId} seam={seam} inCurrentLeague={inCurrentLeague} />}
+      {tab === "draftOrder" && <RoundTwoWidget leagueId={league.leagueId} seam={seam} />}
+      {tab === "draft" && <DraftWidget leagueId={league.leagueId} seam={seam} inCurrentLeague={inCurrentLeague} openDraftOrder={() => choose("draftOrder")} />}
       {tab === "waivers" && (
         <div className={PAGE_STACK}>
-          <WaiverOrderBeside league={league} seam={seam} type={draft.waivers.order} />
+          <WaiverOrderBeside league={league} seam={seam} type={draft.waivers.order === view.part.waivers.order ? undefined : draft.waivers.order} />
         </div>
       )}
     </div>
@@ -134,11 +156,13 @@ function withDraftStart(rulesEdits: RulesEdits<LeagueSettings>, start: DraftStar
   };
 }
 
-/** The league's waiver order and its next runs, the order's note following the type about to be
- *  saved: a change starts from today's order, so the order itself stays as it is (#1200). A
+/** The league's waiver order and its next runs, the order's type and note the one in force, or a
+ *  change of `type` not yet saved, previewed: a saved change counts from the next deadline, so
+ *  until then the panel names the type the order is run on, as Claims does (S03.11; Craig, 2 Dec
+ *  2026, on #2770). A
  *  commissioner with no team, and so no Transactions tab, sees every team's pending claims with
  *  them (Craig, 11 Nov 2026, on #1487). */
-function WaiverOrderBeside({ league, seam, type }: { league: LeagueSummary; seam: LeagueSettingsSeam; type: WaiverOrderType }) {
+function WaiverOrderBeside({ league, seam, type }: { league: LeagueSummary; seam: LeagueSettingsSeam; type: WaiverOrderType | undefined }) {
   const waivers = seam.useWaivers(league.leagueId);
   if (waivers === undefined) return <Loading>{waiverOrderLoadingWords}</Loading>;
   if (waivers === null) return null;
@@ -169,8 +193,12 @@ function blankRefusal(settings: LeagueSettings): string | null {
   if (Number.isNaN(settings.gamesPerGameweek)) return blankGamesWords;
   if (Number.isNaN(settings.deadline.minutesBeforeFirstKickoff)) return blankDeadlineWords;
   if (Number.isNaN(settings.squadMaximum)) return blankSquadMaximumWords;
-  const blankArea = AREAS.find((area) => Number.isNaN(settings.minimumByArea?.[area]));
-  if (blankArea !== undefined) return blankAreaMinimumWords(blankArea);
+  // Row by row, as the Squad tab's table shows its boxes.
+  for (const area of AREAS) {
+    if (Number.isNaN(settings.minimumByArea?.[area])) return blankAreaMinimumWords(area);
+    if (Number.isNaN(settings.areaLimits[area].minimum)) return blankFewestStartingWords(area);
+    if (Number.isNaN(settings.areaLimits[area].maximum)) return blankMostStartingWords(area);
+  }
   if (Number.isNaN(settings.maxPerClub)) return blankClubMaximumWords;
   if (Number.isNaN(settings.draft.pickSeconds)) return blankPickClockWords;
   if (Number.isNaN(settings.draft.timeoutsBeforeAutoPick)) return blankTimeoutsWords;

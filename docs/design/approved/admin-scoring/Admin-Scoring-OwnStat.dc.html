@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin-Scoring-OwnStat</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@400;600;700&amp;family=Archivo:wdth,wght@125,800&amp;display=swap">
+<style>
+body{margin:0;background:#111214}
+a{color:#ffffff;text-decoration:none}a:hover{text-decoration:underline;text-decoration-color:#6bfdfa}
+button,select,input{font-family:inherit;font-size:13px;border-radius:0}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #6bfdfa;outline-offset:2px}
+.disp{font-family:'Archivo','Archivo Narrow',sans-serif;font-weight:800;font-stretch:125%}
+.fig{color:#ffe600;font-weight:700}
+.soft{color:#caced4}
+.muted{color:#a1a5ab}
+.ev{color:#ff9b3d}
+.chip{display:inline-block;min-width:30px;padding:0 3px;box-sizing:border-box;text-align:center;font-size:11px;line-height:16px;font-weight:700}
+.panel{background:rgba(26,27,31,0.84);box-shadow:inset 0 1px 0 #34363c}
+.plate{background:#2a1f86;box-shadow:inset 0 2px 0 #6a5fe0,inset 0 -2px 0 #110a4a;height:36px;display:flex;align-items:center;gap:8px;padding:0 12px}
+.plate h2{margin:0;font-size:15px;font-weight:700}
+.plate .aside{margin-left:auto;color:#caced4}
+.tb{width:100%;border-collapse:collapse;table-layout:fixed}
+.tb th{text-align:left;font-weight:600;padding:0 12px;height:24px;background:#caced4;color:#111214;white-space:nowrap}
+.tb td{padding:0 12px;height:28px;box-shadow:inset 0 -1px 0 #111214;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.line{display:flex;align-items:center;gap:12px;min-height:28px;padding:0 12px;box-shadow:inset 0 -1px 0 #111214}
+.body{padding:12px;display:flex;flex-direction:column;gap:8px}
+.well{display:inline-flex;align-items:center;height:32px;padding:0 10px;box-sizing:border-box;background:#050608;box-shadow:inset 0 2px 0 #050608,inset 0 -2px 0 #34363c,0 0 0 1px #caced4;color:#ffffff;border:0}
+.num{width:56px;text-align:right}
+.sec{height:32px;padding:0 12px;background:#2a1f86;border:1px solid #caced4;color:#ffffff}
+.act{height:32px;padding:0 16px;background:#ffffff;color:#111214;border:0;box-shadow:inset 0 2px 0 #ffffff,inset 0 -2px 0 #b9bcc4;font-weight:600}
+.x{width:28px;height:28px;background:none;border:0;color:#caced4;font-size:15px}
+.field{display:flex;align-items:center;gap:8px}
+.field label{flex:1 1 auto;color:#caced4}
+.seg{display:flex}
+.seg button{height:44px;padding:0 12px;border:0;border-left:1px solid #110a4a;background:#2a1f86;box-shadow:inset 0 2px 0 #6a5fe0,inset 0 -2px 0 #110a4a;color:#caced4}
+.seg button[aria-checked="true"]{background:#111214;box-shadow:inset 0 2px 0 #110a4a,inset 0 -2px 0 #6a5fe0;color:#ffffff;font-weight:600}
+.flt{display:flex;box-shadow:inset 0 -1px 0 #34363c}.flt a{display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;color:#caced4;border-right:1px solid #111214}.flt a[aria-current="page"]{color:#ffffff;font-weight:600;box-shadow:inset 0 -2px 0 #6bfdfa}
+.flt{display:flex;box-shadow:inset 0 -1px 0 #34363c}.flt a{display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;color:#caced4;border-right:1px solid #111214}.flt a[aria-current="page"]{color:#ffffff;font-weight:600;box-shadow:inset 0 -2px 0 #6bfdfa}
+.swatch{width:20px;height:20px;display:inline-block;box-shadow:0 0 0 1px #caced4}
+
+.cat{display:flex;align-items:center;gap:8px;height:28px;padding:0 12px;box-shadow:inset 0 -1px 0 #111214}
+.cat .v{margin-left:auto;display:flex;align-items:center;gap:6px}
+.cat[aria-current="true"]{background:#22303a;box-shadow:inset 3px 0 0 #6bfdfa,inset 0 -1px 0 #111214;font-weight:600}
+.state{display:inline-block;padding:0 4px;font-size:11px;line-height:16px;font-weight:700;background:#ff9b3d;color:#111214}
+.state.quiet{background:#caced4}
+.tick{display:flex;align-items:center;gap:10px;min-height:44px;color:#caced4}
+.tick .box{width:22px;height:22px;box-sizing:border-box;background:#050608;box-shadow:inset 0 2px 0 #050608,inset 0 -2px 0 #34363c,0 0 0 1px #caced4;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.tick[data-on]{color:#ffffff}
+.keys{display:flex}
+.keys button{height:44px;padding:0 16px;border:0;border-left:1px solid #110a4a;background:#2a1f86;box-shadow:inset 0 2px 0 #6a5fe0,inset 0 -2px 0 #110a4a;color:#caced4}
+.keys button:first-child{border-left:0}
+.keys button[aria-checked="true"]{background:#111214;box-shadow:inset 0 2px 0 #110a4a,inset 0 -2px 0 #6a5fe0;color:#ffffff;font-weight:600}
+.subtabs{display:flex;background:rgba(26,27,31,0.84);box-shadow:inset 0 1px 0 #34363c;margin-top:8px}
+.subtabs a{display:flex;align-items:center;gap:8px;height:36px;padding:0 16px;color:#caced4;border-right:1px solid #111214}
+.subtabs a[aria-current="page"]{color:#ffffff;font-weight:600;box-shadow:inset 0 -2px 0 #6bfdfa}
+.flag{color:#ff9b3d;font-weight:600}
+.der{color:#6bfdfa}
+.tight th,.tight td{padding:0 8px}
+.tb .well{height:24px;padding:0 8px}
+.tb tr[aria-selected="true"] td{background:#22303a}
+.tb tr[aria-selected="true"] td:first-child{box-shadow:inset 3px 0 0 #6bfdfa,inset 0 -1px 0 #111214}
+.bar{display:flex;align-items:center;gap:12px;padding:12px;box-shadow:inset 0 1px 0 #34363c}
+.danger{height:32px;padding:0 12px;background:#3a1f12;border:1px solid #ff9b3d;color:#ff9b3d;font-weight:600}
+.idle{height:32px;padding:0 16px;background:none;border:1px solid #a1a5ab;color:#a1a5ab;font-weight:600}
+.err{color:#ff9b3d}
+.field label{flex:0 0 96px}
+</style>
+</helmet>
+<div style="width: 1440px; box-sizing: border-box; background-color: #111214; background-image: radial-gradient(ellipse 90% 60% at 50% 0%, rgba(70, 96, 84, 0.22), rgba(70, 96, 84, 0) 70%); font-family: 'Archivo Narrow', 'Arial Narrow', sans-serif; font-size: 13px; line-height: 20px; color: #ffffff; font-variant-numeric: tabular-nums; padding-bottom: 16px">
+<header style="background: #173a94; box-shadow: inset 0 2px 0 #4a6cc8, inset 0 -2px 0 #001a5e; display: flex; align-items: stretch; min-height: 44px; padding: 0 16px">
+  <div class="disp" style="display: flex; align-items: center; font-size: 15px; padding-right: 16px">Draft Manager</div>
+  <button style="display: flex; align-items: center; gap: 8px; background: none; border: 0; border-left: 1px solid #001a5e; border-right: 1px solid #001a5e; color: #ffffff; padding: 0 12px"><span class="soft">League:</span><span style="font-weight: 600">Tim Hortons Pro League</span></button>
+  <nav aria-label="Main" style="display: flex; align-items: stretch"><a href="#" style="display: flex; align-items: center; padding: 0 12px; color: #caced4; border-right: 1px solid #001a5e; font-size: 15px">Home</a><a href="#" style="display: flex; align-items: center; padding: 0 12px; color: #caced4; border-right: 1px solid #001a5e; font-size: 15px">My team</a><a href="#" style="display: flex; align-items: center; padding: 0 12px; color: #caced4; border-right: 1px solid #001a5e; font-size: 15px">Matchup</a><a href="#" style="display: flex; align-items: center; padding: 0 12px; color: #caced4; border-right: 1px solid #001a5e; font-size: 15px">Table</a><a href="#" style="display: flex; align-items: center; padding: 0 12px; color: #caced4; border-right: 1px solid #001a5e; font-size: 15px">Scouting</a><a href="#" style="display: flex; align-items: center; padding: 0 12px; color: #caced4; border-right: 1px solid #001a5e; font-size: 15px">Trades</a><a href="#" style="display: flex; align-items: center; padding: 0 12px; color: #caced4; border-right: 1px solid #001a5e; font-size: 15px">Football</a><a href="#" style="display: flex; align-items: center; padding: 0 12px; color: #caced4; border-right: 1px solid #001a5e; font-size: 15px">Mail<span style="margin-left: 6px; background: #ff9b3d; color: #111214; font-size: 13px; font-weight: 700; padding: 0 5px; line-height: 18px">3</span></a></nav>
+  <div style="margin-left: auto; display: flex; align-items: center; gap: 12px">
+    <button style="height: 32px; padding: 0 16px; background: #ffffff; color: #111214; border: 0; box-shadow: inset 0 2px 0 #ffffff, inset 0 -2px 0 #b9bcc4; font-size: 15px; font-weight: 600">Continue</button>
+    <button style="background: none; border: 0; color: #ffffff">Sign out</button>
+  </div>
+</header>
+<main style="padding: 8px 16px 0">
+  <div style="background: #2a1f86; box-shadow: inset 0 2px 0 #6a5fe0, inset 0 -2px 0 #110a4a; display: flex; align-items: stretch; min-height: 52px; padding-left: 16px">
+    <h1 class="disp" style="margin: 0 24px 0 0; font-size: 26px; line-height: 32px; align-self: center">Admin dashboard</h1>
+    <nav aria-label="Admin dashboard" style="display: flex"><a href="#" style="display: flex; align-items: center; padding: 0 16px; border-left: 1px solid #110a4a; color: #caced4">Positions<span style="margin-left: 6px; background: #ff9b3d; color: #111214; font-weight: 700; padding: 0 5px; line-height: 18px">7</span></a><a href="#" style="display: flex; align-items: center; padding: 0 16px; border-left: 1px solid #110a4a; color: #caced4">Clubs<span style="margin-left: 6px; background: #ff9b3d; color: #111214; font-weight: 700; padding: 0 5px; line-height: 18px">1</span></a><a href="#" style="display: flex; align-items: center; padding: 0 16px; border-left: 1px solid #110a4a; color: #caced4">Matches</a><a href="#" style="display: flex; align-items: center; padding: 0 16px; border-left: 1px solid #110a4a; color: #caced4">Dubious goals<span style="margin-left: 6px; background: #ff9b3d; color: #111214; font-weight: 700; padding: 0 5px; line-height: 18px">6</span></a><a href="#" aria-current=page style="display: flex; align-items: center; padding: 0 16px; border-left: 1px solid #110a4a; font-weight: 600; box-shadow: inset 0 -3px 0 #6bfdfa">Scoring</a><a href="#" style="display: flex; align-items: center; padding: 0 16px; border-left: 1px solid #110a4a; color: #caced4">Feeds</a><a href="#" style="display: flex; align-items: center; padding: 0 16px; border-left: 1px solid #110a4a; color: #caced4">Feedback</a><a href="#" style="display: flex; align-items: center; padding: 0 16px; border-left: 1px solid #110a4a; color: #caced4">Availability</a><a href="#" style="display: flex; align-items: center; padding: 0 16px; border-left: 1px solid #110a4a; color: #caced4; border-right: 1px solid #110a4a">Settings</a></nav>
+  </div>
+<nav class="subtabs" aria-label="Which scoring you edit"><a href="#">Live <span class=muted>26_27.2</span></a><a href="#" aria-current=page>Draft patch <span class=muted>saved 14:02</span></a></nav>
+  <div style="display: grid; grid-template-columns: 340px 660px 392px; column-gap: 8px; row-gap: 8px; align-items: start; margin-top: 8px">
+<section class="panel" aria-labelledby="cats"><div class="plate"><h2><span id=cats>Categories</span></h2><span class=aside>12</span></div><a href="#" class="cat"><span>Goals</span><span class="v"><span class="soft">By area</span></span></a><a href="#" class="cat"><span>Assists</span><span class="v"><span class="fig">3</span></span></a><a href="#" class="cat"><span>Clean sheet</span><span class="v"><span class="soft">By position</span></span></a><a href="#" class="cat"><span>Minutes played</span><span class="v"><span class="soft">Bands</span></span></a><a href="#" class="cat"><span>Saves</span><span class="v"><span class="state">Changed</span><span class="fig">1 per 2</span></span></a><a href="#" class="cat"><span>Penalty saved</span><span class="v"><span class="fig">5</span></span></a><a href="#" class="cat"><span>Penalty missed</span><span class="v"><span class="fig">-2</span></span></a><a href="#" class="cat"><span>Goals conceded</span><span class="v"><span class="fig">-1 per 2</span></span></a><a href="#" class="cat"><span>Yellow card</span><span class="v"><span class="fig">-1</span></span></a><a href="#" class="cat"><span>Red card</span><span class="v"><span class="fig">-3</span></span></a><a href="#" class="cat"><span>Own goal</span><span class="v"><span class="fig">-2</span></span></a><a href="#" class="cat"><span>Tackles won</span><span class="v"><span class="state">New</span><span class="soft">Bands</span></span></a><div class="body">
+  <div style="display:flex;gap:8px"><select class="well" aria-label="Category to add" style="flex:1"><option>Interceptions</option></select><button class="sec">Add</button></div>
+  <a href="#">Make a stat of your own ›</a></div></section>
+<section class="panel" aria-labelledby="own"><div class="plate"><h2><span id=own>Make a stat of your own</span></h2></div><div class="body">
+  <div class="field"><label for="on">Name</label><input id="on" class="well" value="Defensive actions" style="width:300px"></div>
+  <div class="field"><label for="oc">Short code</label><input id="oc" class="well" value="Tkl" style="width:80px;box-shadow:inset 0 2px 0 #050608,inset 0 -2px 0 #34363c,0 0 0 1px #ff9b3d"><span class="err">Tkl is Tackles won's short code. Pick another.</span></div>
+  <table class="tb" style="width:480px"><colgroup><col><col style="width:100px"><col style="width:56px"></colgroup>
+  <thead><tr><th>Stat</th><th style="text-align:right">Weight</th><th></th></tr></thead><tbody><tr><td><select class="well" aria-label="Stat 1" style="width:100%"><option>Tackles won</option></select></td><td style="text-align:right"><input class="well num" value="1" aria-label="Weight of stat 1"></td><td><button class="x" aria-label="Remove stat 1">✕</button></td></tr><tr><td><select class="well" aria-label="Stat 2" style="width:100%"><option>Clearances</option></select></td><td style="text-align:right"><input class="well num" value="0.5" aria-label="Weight of stat 2"></td><td><button class="x" aria-label="Remove stat 2">✕</button></td></tr><tr><td><select class="well" aria-label="Stat 3" style="width:100%"><option>Interceptions</option></select></td><td style="text-align:right"><input class="well num" value="1" aria-label="Weight of stat 3"></td><td><button class="x" aria-label="Remove stat 3">✕</button></td></tr></tbody></table>
+  <a href="#" style="align-self:flex-start">Add a stat</a>
+  <div class="line" style="box-shadow:none;padding:0"><span class="soft">Counts</span><span class="der">Tackles won + 0.5 × Clearances + Interceptions</span></div>
+</div>
+<div class="bar"><span style="margin-left:auto"></span><button class="sec">Discard</button><button class="act">Make it</button></div></section>
+<div style="display:flex;flex-direction:column;gap:8px">
+<section class="panel" aria-labelledby="ann"><div class="plate"><h2><span id=ann>Announce</span></h2></div><div class="line"><span class="soft">Saves</span><span style="margin-left:auto">1 per 3 to 1 per 2</span></div>
+<div class="line"><span class="soft">Tackles won</span><span style="margin-left:auto">New</span></div>
+<div class="body">
+  <div class="field"><label for="from">Takes effect from</label><select id="from" class="well" style="flex:1"><option>GW16, Sat 12 Dec 11:15</option></select></div>
+  <div style="display:flex;justify-content:flex-end"><button class="act">Announce</button></div>
+</div></section>
+<section class="panel" aria-labelledby="set"><div class="plate"><h2><span id=set>This set</span></h2></div><div class="body" style="padding-top:0;padding-bottom:0"><label class="tick"><span class="box" role="checkbox" aria-checked="false"></span>Whole points only</label></div></section>
+<section class="panel" aria-labelledby="ver"><div class="plate"><h2><span id=ver>Versions</span></h2></div><table class="tb tight"><colgroup><col style="width:80px"><col style="width:56px"><col style="width:84px"><col style="width:64px"><col></colgroup>
+<thead><tr><th>Version</th><th>Kind</th><th>Announced</th><th>From</th><th></th></tr></thead><tbody><tr><td style='font-weight:600'>26_27.2</td><td class=soft>Fix</td><td class=soft>21 Nov</td><td>GW13</td><td></td></tr><tr><td style='font-weight:600'>26_27.1</td><td class=soft>Patch</td><td class=soft>24 Oct</td><td>GW10</td><td></td></tr><tr><td style='font-weight:600'>First set</td><td class=soft></td><td class=soft></td><td>GW1</td><td></td></tr></tbody></table></section></div>
+  </div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

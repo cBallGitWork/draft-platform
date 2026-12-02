@@ -70,6 +70,9 @@ Feature 5 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
 - The formation window keeps classic sides as ready-made formation-plus-roles, and the modern ones
   too: "4 yes and re write" (Craig, 1 Nov 2026, asked whether to keep the classic and modern
   formations). Their text is sample until Craig rewrites it.
+- Each formation's and classic side's description is held with it and shows in the formation
+  window and the Guide. Claude drafts each from the formation's or side's real history, and
+  Craig's edits win (Craig, 18 Nov 2026: "Claude drafts, you edit"). `S05.61`
 - Any player who plays in an area can fill any slot in it: the game should not get in the way of
   managers. A centre-back can fill a full-back's cell.
 - For now that is the hard rule: a player fills only slots in the areas his positions play (Craig,
@@ -125,14 +128,29 @@ From `/grill the Tactics pitch` (Craig, 31 Oct 2026).
 - Each starter's shirt, a little bigger than today's, as on FM's, CM's, FPL's and Draft Fantasy's
   pitches.
 - Under it, a chip in his area's colour (goalkeeper, defence, midfield, attack) with his role's
-  short code, his stars for that role, his name, and his real opponent this gameweek ("COV (H)")
-  in the fixture-difficulty colour: both opponents in a double gameweek, none in a blank one.
-- A role's code is at most three letters, one per role, held with the role. The pitch shows the
-  code at every width; the squad list and the role card show the full name.
+  short name, his stars for that role, his name, and his real opponent this gameweek ("COV (H)")
+  in the fixture-difficulty colour: both opponents in a double gameweek, none in a blank one. `S05.63`
+- The pitch shows a role's short name ("Poacher", "No. 10"), held with the role, cut to fit with
+  its full name on hover; a role has no code. The squad list and the role card show the full name
+  (Craig, 18 Nov 2026, #2649; 19 Nov 2026, #2687: "Reword it, drop the code", "Cut the full name
+  to fit", "Drop it"). `S05.62`
 - Each slot shows its position label, which names the position, never its side: `spec/06`'s
   labels. "We don't need side specific, that's the game getting in the
   way."
 - The team's next head-to-head opponent shows on the Tactics tab.
+- A player carries one of three marks: out (red) or doubtful (orange), from Sportmonks' injuries
+  and suspensions, and no game (grey) when his club has no match in the gameweek. Which Sportmonks
+  levels make out and which doubtful is set after the trial (Craig, 18 Nov 2026: "Both", "Three
+  marks"; "has to be sportsmonks for other leagues"). `S05.57`
+- The mark shows on the pitch's starters, the bench and the squad list (Craig, 18 Nov 2026:
+  "Everywhere"). `S05.58`
+- The mark is a chip after his name, split by reason as CM has it: a red cross injured, a red card
+  suspended, an orange knock for doubtful, grey no game, as `docs/design/plate.md` draws them (Craig, 18 Nov 2026: "Split by reason"; 1 Nov
+  2026: "i like a CM like red/yellow cross/card for suspension etc"). `S05.59`
+- A player one booking from a ban carries a yellow card chip wherever the other chips show, and
+  his card says how many bookings he has and where the ban falls ("4 bookings, ban at 5 before
+  GW19"). Each competition's booking limits are held as data, which the admin can edit; built for
+  the beta (Craig, 18 Nov 2026: "Now, for the beta"; "Yes, all four"). `S05.60`
 - Everything settled here is built on the desk first, then cut from the real page: "show ALL
   info first and then refactor from there... I need the context of our full pages built so we can
   then see what's needed".
@@ -321,8 +339,8 @@ From Craig, 1 Nov 2026.
   2026, on #1196). `S05.11`
 - The redrawn roles' backtest runs on all of ai-carling's past seasons, each player matched to his
   Sportmonks player through FPL's code ("All past seasons", Craig, 9 Nov 2026, on #1196). `S05.33`
-- Sportmonks' xG add-on is priced during the paid trial, with no spend agreed ("Price it in the
-  trial", Craig, 9 Nov 2026, on #1196). `S05.34`
+- Sportmonks' xG add-on was priced during the paid trial (Basic €19 a month, per player after full
+  time; live €199) and isn't bought: "leave the extra cost" (Craig, 17 Nov 2026). `S05.34`
 - A role the backtest puts more than 0.25 points a start off its target fails it, and the build
   redrafts its values until it lands within 0.25. The new values go into the site's set as a patch
   from the next gameweek not begun, and the PR lists each role it changed, old against new, for
@@ -479,6 +497,8 @@ From Craig, 1 Nov 2026.
   13 Nov 2026, on #904: yes to both recommendations). `S05.46`
 - A match marked abandoned, by the admin or the feed, files one Mail letter in each league with a
   player in that match (Craig, 13 Nov 2026, on #904). `S05.47`
+- That letter goes only to leagues holding a man on that match's team sheets, never to one holding
+  only other men of either club: "Only who played" (Craig, 15 Nov 2026, on #2166). `S05.56`
 - A postponed match counts as never played, so its players are auto-subbed, unless it is
   rearranged into the same gameweek: "postponed match should mean an auto subbed if the match is
   not rearranged to be in the gameweek" (Craig, 1 Nov 2026; #900). `S05.4`

@@ -24,6 +24,10 @@ approved its rows (6 Nov 2026, #454).
   lineup" state (Craig, 29 Oct 2026).
 - Once a gameweek is final, every screen shows its saved total, the one the table uses, even if a
   later data fix would work it out differently (Craig, 29 Oct 2026).
+- A gameweek that reopens under [S05.54](05-tactics.md) (a postponed match rearranged into it) has
+  its saved total replaced once it is final again, the league table worked out again from it, and
+  every screen's final total changes to the new one (Craig, 16 Nov 2026, on #2390: "Yes to your
+  recs"). `S07.14`
 
 ## Match stats
 
@@ -32,7 +36,7 @@ approved its rows (6 Nov 2026, #454).
 - The correction window (the admin's setting, `spec/15`) is 1 hour after full time; then its
   points lock. If a player's record still hasn't arrived by then, the match stays provisional and
   locks an hour after it does. A correction after the lock doesn't change points, but shows on
-  the feeds page ([15](15-admin-tools.md)). `S07.2`
+  the feeds page ([15](15-admin-tools.md)). A match with a dubious goal locks later (`S24.22`). `S07.2`
 - A correction that takes a stat away (an assist removed) sets it back to 0. `S07.3`
 - Every player in either team sheet is stored; an unused substitute is marked as not having played. `S07.4`
 - Where both feeds have a stat, FPL's counts for goals, assists, minutes, cards, saves, clean

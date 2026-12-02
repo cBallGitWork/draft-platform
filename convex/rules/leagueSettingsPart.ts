@@ -1,12 +1,12 @@
 import { v, type Infer } from "convex/values";
-import { draftRulesOf, drawRulesOf, tradeRulesOf } from "./firstRules";
+import { draftRulesOf, drawRulesOf, tieBreaksOf, tradeRulesOf } from "./firstRules";
 import { squadMaximumOf } from "./squadMaximums";
 import { draftRulesShape, leagueRulesShape, tradeRulesShape, waiverRulesShape, type LeagueRules } from "./leagueRulesShape";
 
 // The part of a league's rules League settings edits (Craig, 22 Oct 2026): those that build the
 // league; players' points are the site's (spec/14, Who owns it). The format, the deadline, the
 // double gameweek rule and the table's tie-breaks (spec/03; #1034), the round robin's games a gameweek (spec/09),
-// the squad's make-up (spec/03, Squad make-up; #341), how the draft runs (spec/04; #1087), how
+// the squad's make-up (spec/03, Squad make-up; #341) and each area's limits on the pitch (S03.10), how the draft runs (spec/04; #1087), how
 // trades do (spec/08; #383) and how waivers do (spec/08; #1200). Pure, so the screens' previews read it too; leagueSettings.ts reads
 // and saves it.
 
@@ -25,6 +25,8 @@ export const leagueSettingsShape = v.object({
   squadMaximum: v.union(v.number(), v.null()),
   minimumByArea: squad.minimumByArea,
   maxPerClub: squad.maxPerClub,
+  /** Each area's fewest and most on the pitch (spec/03, S03.10). */
+  areaLimits: rules.areaLimits,
   draft: draftRulesShape,
   trades: tradeRulesShape,
   /** The waiver order's type and the runs (spec/03, spec/08; #1200). */
@@ -34,16 +36,17 @@ export type LeagueSettings = Infer<typeof leagueSettingsShape>;
 
 /** The league's settings as League settings shows them: the draw's as it plays by them, so rules
  *  saved before they were rules read as the first rules' values (`drawRulesOf`), and the draft's
- *  and the trades' likewise (`draftRulesOf`, `tradeRulesOf`). */
+ *  and the trades' likewise (`draftRulesOf`, `tradeRulesOf`), and every tie-break (`tieBreaksOf`). */
 export const leagueSettingsOf = (rules: LeagueRules): LeagueSettings => ({
   format: rules.format,
   deadline: rules.deadline,
   doubleGameweek: rules.doubleGameweek,
-  tieBreaks: rules.tieBreaks,
+  tieBreaks: tieBreaksOf(rules),
   ...drawRulesOf(rules),
   squadMaximum: squadMaximumOf(rules),
   minimumByArea: rules.squad.minimumByArea,
   maxPerClub: rules.squad.maxPerClub,
+  areaLimits: rules.areaLimits,
   draft: draftRulesOf(rules),
   trades: tradeRulesOf(rules),
   waivers: rules.waivers,

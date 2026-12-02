@@ -4,6 +4,7 @@ import { vi } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { HomeSeam, LeagueHome, LeagueNews, NewsAsked, NewsMove, Recap } from "../../../src/home/seam";
 import type { LatestMail } from "../../../src/myTeam/squad/seam";
+import { NO_MAIL } from "./myTeam.harness";
 import { MY_TEAM_NAME, THEIR_TEAM_NAME } from "./teams.harness";
 
 type Row = LeagueHome["table"][number];
@@ -47,8 +48,10 @@ export const quietYours: NonNullable<LeagueHome["yours"]> = { squadNews: [], lin
  *  what league home holds by default. */
 export const quietHome: LeagueHome = {
   format: "headToHead",
+  stage: { kind: "season", gameweek: 1 },
   thisGameweek: { gameweek: 1, fixtures: [homeFixture(MY_TEAM_NAME, THEIR_TEAM_NAME)], byes: [] },
   deadline: null,
+  nextDeadline: null,
   yours: quietYours,
   matchday: null,
   table: [homeRow(1, MY_TEAM_NAME, { mine: true }), homeRow(2, THEIR_TEAM_NAME)],
@@ -56,6 +59,7 @@ export const quietHome: LeagueHome = {
   squadMoves: [],
   pinnedLetter: null,
   recap: null,
+  askToRun: null,
 };
 
 /** Gameweek 1's recap, written, no score changed since. */
@@ -89,7 +93,9 @@ export const quietNews: LeagueNews = {
  *  letters, none unless `mail` says. */
 export type HomeData = { leagueHome?: LeagueHome; loading?: boolean; recaps?: readonly Recap[]; news?: (asked: NewsAsked) => LeagueNews; mail?: LatestMail | null };
 
-export function fakeHome({ leagueHome = quietHome, loading = false, recaps = [], news = () => quietNews, mail = { letters: [], unread: 0 } }: HomeData = {}) {
+export function fakeHome({ leagueHome = quietHome, loading = false, recaps = [], news = () => quietNews, mail = NO_MAIL }: HomeData = {}) {
+  /** Asking to be commissioner, which the tests check was asked. */
+  const askToRun = vi.fn<ReturnType<HomeSeam["useAskToRun"]>>(async () => null);
   return {
     useLatestMail: vi.fn<HomeSeam["useLatestMail"]>(() => (loading ? undefined : mail)),
     useLeagueHome: vi.fn<HomeSeam["useLeagueHome"]>(() => (loading ? undefined : leagueHome)),
@@ -102,5 +108,7 @@ export function fakeHome({ leagueHome = quietHome, loading = false, recaps = [],
       return own ?? (opensLatest ? latest : undefined) ?? null;
     }),
     useLeagueNews: vi.fn<HomeSeam["useLeagueNews"]>((_, asked) => (loading ? undefined : news(asked))),
+    askToRun,
+    useAskToRun: () => askToRun,
   };
 }

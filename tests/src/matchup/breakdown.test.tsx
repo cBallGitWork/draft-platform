@@ -24,6 +24,7 @@ const match = (fixtureCode: number, kickoff: number, goals: number, rolePoints: 
   away: "BRE",
   score: null,
   points: goals * 4 + rolePoints,
+  minutes: 90,
   counted,
   categories: [{ stat: "goals_scored", name: "Goals scored", points: goals * 4, why: { actions: goals, value: { shape: "perAction", points: 4 }, pricedBy: ALL, cut: null } }],
   role: { name: "Poacher", points: rolePoints, sides: [{ points: rolePoints, lines: [{ stat: "goals_scored", name: "Goals scored", actions: goals }] }] },

@@ -3,7 +3,7 @@
 
 import { expect, test, vi } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
-import { settingRefusals } from "../../../convex/admin/platformSettingDefaults";
+import { FIRST_PLATFORM_SETTINGS, settingRefusals } from "../../../convex/admin/platformSettingDefaults";
 import { matchdayMargins, scoutsPerTeam, statCorrectionWindowMs } from "../../../convex/admin/platformSettings";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
@@ -11,7 +11,7 @@ import { ADMIN, COMMISSIONER, actingAs } from "../../support/convex/leagues.harn
 import { asAdmin } from "../../support/convex/positionsSync.harness";
 import { expectRefused, freshConvex } from "../../support/convex/test.harness";
 
-const CHANGED = { statCorrectionWindowMinutes: 90, scoutsPerTeam: 2, matchdayHoursBefore: 4, matchdayHoursAfter: 0 };
+const CHANGED = { ...FIRST_PLATFORM_SETTINGS, statCorrectionWindowMinutes: 90, scoutsPerTeam: 2, matchdayHoursBefore: 4, matchdayHoursAfter: 0 };
 
 test("a window set again replaces the one set before", async () => {
   const t = freshConvex();
@@ -50,7 +50,7 @@ test("matchday hours of 1.5 are refused, and nothing is set", async () => {
 test("the dashboard shows the defaults until set, then what the admin saved, which the rest of the site reads", async () => {
   const t = freshConvex();
   const admin = await asAdmin(t);
-  expect(await admin.query(api.admin.platformSettings.settings, {})).toEqual({
+  expect(await admin.query(api.admin.platformSettings.settings, {})).toMatchObject({
     statCorrectionWindowMinutes: 60,
     scoutsPerTeam: 3,
     matchdayHoursBefore: 3,
@@ -69,6 +69,23 @@ test("one value refused saves none of them, and says which", async () => {
   const admin = await asAdmin(t);
   await expectRefused(admin.mutation(api.admin.platformSettings.save, { ...CHANGED, scoutsPerTeam: -1 }), settingRefusals.scoutsPerTeam(-1));
   expect(await t.run((ctx) => ctx.db.query("platformSettings").collect())).toEqual([]);
+});
+
+// Craig on #2872: an expected gap is at least 1 minute; 0 would make its feed Late at once.
+test.each([0, -1, 1.5])("S15.10: an expected gap of %s minutes is refused, and nothing is set", async (minutes) => {
+  const t = freshConvex();
+  const admin = await asAdmin(t);
+  const refused = settingRefusals.footballLateAfterMinutes(minutes);
+  expect(refused).toContain(`whole number of minutes, 1 or more, not ${minutes}`);
+  await expectRefused(admin.mutation(api.admin.platformSettings.save, { ...CHANGED, footballLateAfterMinutes: minutes }), refused);
+  expect(await t.run((ctx) => ctx.db.query("platformSettings").collect())).toEqual([]);
+});
+
+test("S15.10: an expected gap of 1 minute is kept", async () => {
+  const t = freshConvex();
+  const admin = await asAdmin(t);
+  await admin.mutation(api.admin.platformSettings.save, { ...CHANGED, footballLateAfterMinutes: 1 });
+  expect((await admin.query(api.admin.platformSettings.settings, {})).footballLateAfterMinutes).toBe(1);
 });
 
 test("the settings are the admin's alone to read and save", async () => {

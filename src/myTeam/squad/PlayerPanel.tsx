@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { positionOfSlot } from "../../../convex/lineup/pitch";
+import { starterLabelOf } from "../../../convex/lineup/roles";
 import { playerCardPath } from "../../playerCard/paths";
 import { useChange } from "../../shared/useChange";
 import { useEscapeCloses } from "../../shared/useEscapeCloses";
@@ -157,7 +157,7 @@ function GameweekPlace({ tactics, code }: { tactics: Tactics | undefined; code: 
   if (tactics?.kind !== "open") return null;
   const place = placeOf(tactics.lineup, code);
   if (place === null) return null;
-  const where = "starter" in place ? startingInWords(positionOfSlot(place.starter), place.starter.lane) : benchedInWords(place.benchIndex + 1);
+  const where = "starter" in place ? startingInWords(starterLabelOf(place.starter), place.starter.lane) : benchedInWords(place.benchIndex + 1);
   return (
     <>
       <dt className="text-soft">

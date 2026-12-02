@@ -7,8 +7,10 @@ import { zoneOf } from "../signIn/timeZone";
 import { fileLetter, wholeLeague } from "./letters";
 import { letterAsRead } from "./letterMoments";
 import type { Doc, Id } from "../_generated/dataModel";
-import { letterKind } from "./letterShape";
+import { letterKind, letterLink } from "./letterShape";
 import { BODY_MAX, LATEST_LETTERS, LETTERS_SHOWN, SUBJECT_MAX } from "./mailLimits";
+import { askStanding } from "../leagues/commissionerAsks";
+import { leagueOpens } from "../leagues/leagueOpens";
 
 // A manager's Mail (#26, spec/16): their letters, newest first, each unread until they open it,
 // and the commissioner's one-way letter to the whole league.
@@ -33,6 +35,14 @@ const letterSummary = v.object({
   subject: v.string(),
   body: v.string(),
   read: v.boolean(),
+  /** Where its one link goes (S16.2); null on a letter with none. */
+  link: v.union(letterLink, v.null()),
+  /** Whether it waits on its reader (S16.3): a trade offer to his team still to answer, or, under a
+   *  commissioner's veto, a trade in review he blocks or lets through. */
+  needsYou: v.boolean(),
+  /** On a commissioner's letter in a league that still has none, to a manager there: its league
+   *  and whether their ask to be commissioner waits (spec/01 S01.2, S01.3); otherwise null. */
+  askToRun: v.union(v.null(), v.object({ leagueId: v.id("leagues"), asked: v.boolean() })),
 });
 export type LetterSummary = Infer<typeof letterSummary>;
 
@@ -70,12 +80,51 @@ export const letters = query({
     if (email === null) return [];
     const zone = await zoneOf(ctx, email);
     const rows = leagueId === undefined ? await listedLetters(ctx, email) : await leagueLetters(ctx, email, leagueId);
-    return rows.map((row) => summaryOf(row, zone));
+    const waiting = await waitingOn(ctx, email, rows);
+    const asks = await asksOn(ctx, email, rows);
+    return rows.map((row) => summaryOf(row, zone, waiting, asks));
   },
 });
 
-/** A letter as the screens list it, its times told in `zone`, the reader's as they read it (#912). */
-const summaryOf = (row: Doc<"letters">, zone: string | undefined): LetterSummary => ({
+/** For each league with one of `rows` offering to ask to be commissioner (S01.3), where `email`
+ *  stands on asking (`askStanding`): null once it has a commissioner or they no longer manage there. */
+async function asksOn(ctx: QueryCtx, email: string, rows: readonly Doc<"letters">[]): Promise<AskStandings> {
+  const asks: AskStandings = new Map();
+  for (const row of rows) {
+    if (!row.askToRun || row.leagueId === undefined || asks.has(row.leagueId)) continue;
+    const league = await ctx.db.get("leagues", row.leagueId);
+    asks.set(row.leagueId, league && leagueOpens(league) ? await askStanding(ctx, league, email) : null);
+  }
+  return asks;
+}
+type AskStandings = Map<Id<"leagues">, { asked: boolean } | null>;
+
+/** Which of `rows`, someone's letters newest first, wait on them (S16.3; Craig, 14 Nov 2026, on
+ *  #1030: a letter leaves Needs you once nothing waits on him, and stays in All): the newest letter
+ *  about an offer still open to their team, or about a trade in review under their veto. */
+async function waitingOn(ctx: QueryCtx, email: string, rows: readonly Doc<"letters">[]): Promise<Set<Id<"letters">>> {
+  const waiting = new Set<Id<"letters">>();
+  const seen = new Set<Id<"tradeOffers">>();
+  for (const row of rows) {
+    const offerId = row.link?.offer;
+    if (offerId === undefined || seen.has(offerId)) continue;
+    seen.add(offerId);
+    const offer = await ctx.db.get("tradeOffers", offerId);
+    if (offer === null) continue;
+    const reviewer = offer.review?.reviewer;
+    const waits =
+      reviewer === undefined
+        ? (await ctx.db.get("teams", offer.toTeamId))?.managerEmail === email
+        : reviewer.kind === "veto" && reviewer.by === email;
+    if (waits) waiting.add(row._id);
+  }
+  return waiting;
+}
+
+/** A letter as the screens list it, its times told in `zone`, the reader's as they read it (#912),
+ *  whether it is among those `waiting` on them, and where they stand on asking to be commissioner
+ *  (`asksOn`). */
+const summaryOf = (row: Doc<"letters">, zone: string | undefined, waiting: ReadonlySet<Id<"letters">>, asks: AskStandings): LetterSummary => ({
   letterId: row._id,
   leagueName: row.leagueName ?? PRODUCT_NAME,
   at: row.at,
@@ -83,32 +132,45 @@ const summaryOf = (row: Doc<"letters">, zone: string | undefined): LetterSummary
   from: row.from ?? null,
   ...letterAsRead(row, zone),
   read: row.readAt !== undefined,
+  link: row.link ?? null,
+  needsYou: waiting.has(row._id),
+  askToRun: row.askToRun && row.leagueId !== undefined ? askOf(row.leagueId, asks.get(row.leagueId)) : null,
 });
 
-/** The signed-in person's newest LATEST_LETTERS letters, and how many of `letters`' are unread:
- *  what a screen's Mail widget shows (My team's Squad tab) without holding every letter open
- *  (#211). Null when signed out. */
+const askOf = (leagueId: Id<"leagues">, standing: { asked: boolean } | null | undefined) => (standing ? { leagueId, ...standing } : null);
+
+/** The signed-in person's newest LATEST_LETTERS letters in `leagueId` (`leagueLetters`, S16.1), how
+ *  many of those Mail lists there are unread, and every one of them waiting on them (S16.3): what a
+ *  screen's Mail widget shows (My team's Squad tab, league home's Needs you) without holding every
+ *  letter open (#211). Never another league's (Craig, 18 Nov 2026, on #2575: "Current league
+ *  only"). Null when signed out. */
 export const latest = query({
-  args: {},
-  returns: v.union(v.object({ letters: v.array(letterSummary), unread: v.number() }), v.null()),
-  handler: async (ctx) => {
+  args: { leagueId: v.id("leagues") },
+  returns: v.union(v.object({ letters: v.array(letterSummary), unread: v.number(), needsYou: v.array(letterSummary) }), v.null()),
+  handler: async (ctx, { leagueId }) => {
     const email = await signedInEmail(ctx);
     if (email === null) return null;
-    const rows = await listedLetters(ctx, email);
+    const rows = await leagueLetters(ctx, email, leagueId);
     const zone = await zoneOf(ctx, email);
-    return { letters: rows.slice(0, LATEST_LETTERS).map((row) => summaryOf(row, zone)), unread: rows.filter((row) => row.readAt === undefined).length };
+    const waiting = await waitingOn(ctx, email, rows);
+    const asks = await asksOn(ctx, email, rows);
+    const summaries = rows.map((row) => summaryOf(row, zone, waiting, asks));
+    return { letters: summaries.slice(0, LATEST_LETTERS), unread: rows.filter((row) => row.readAt === undefined).length, needsYou: summaries.filter((letter) => letter.needsYou) };
   },
 });
 
-/** How many of the letters `letters` lists are unread, so opening every one clears it. At most
- *  LETTERS_SHOWN; the screens show anything past UNREAD_COUNTED as that number and a "+". */
+/** How many of the letters `letters` lists in `leagueId` are unread, so opening every one clears it:
+ *  the top menu's count, which follows the picked league as the Mail widget's does (Craig, 2 Dec
+ *  2026, on #2843: "so one screen never shows two different counts"). At most LETTERS_SHOWN; the
+ *  screens show anything past UNREAD_COUNTED as that number and a "+". */
 export const unreadCount = query({
-  args: {},
+  args: { leagueId: v.optional(v.id("leagues")) },
   returns: v.number(),
-  handler: async (ctx) => {
+  handler: async (ctx, { leagueId }) => {
     const email = await signedInEmail(ctx);
     if (email === null) return 0;
-    return (await listedLetters(ctx, email)).filter((row) => row.readAt === undefined).length;
+    const rows = leagueId === undefined ? await listedLetters(ctx, email) : await leagueLetters(ctx, email, leagueId);
+    return rows.filter((row) => row.readAt === undefined).length;
   },
 });
 

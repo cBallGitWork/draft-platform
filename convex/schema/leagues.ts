@@ -1,5 +1,6 @@
 import { defineTable } from "convex/server";
 import { v, type Infer } from "convex/values";
+import { teamColours } from "../leagues/teamColours";
 import { signInReply } from "../signIn/signInReplies";
 import { joiningEvents } from "./joining";
 import { managerOfTeam, replaced } from "./people";
@@ -45,7 +46,12 @@ const leagueFields = {
   name: v.string(),
   /** The league's own maximum, 2 to 20 (spec/13), which its commissioner changes. */
   maxTeams: v.number(),
-  commissionerEmail: v.string(),
+  /** Absent in a league made with no commissioner (spec/01 S01.1) until someone takes the role. */
+  commissionerEmail: v.optional(v.string()),
+  /** In a league made with no commissioner, the manager who sets it up: until the draft starts he
+   *  has the commissioner's powers but naming either commissioner and deleting the league
+   *  (../shared/leagueAccess.ts `powersIn`); then this goes, and the settings lock (S01.1). */
+  setUpBy: v.optional(v.string()),
   /** Absent while the league has none. */
   coCommissionerEmail: v.optional(v.string()),
   /** What asking for the commissioner's sign-in link answered, when one was sent: a commissioner
@@ -87,6 +93,9 @@ const teamFields = {
    *  switched it on, and the gameweek it ends after, if its manager named one. Absent while off. A
    *  team with no manager is on it whatever this holds, and handing it on clears this. */
   autoTeam: v.optional(v.object({ by: v.string(), endsAfter: v.optional(v.number()) })),
+  /** Its colours from the palette, first to third (spec/12 S12.26, S12.32; ../leagues/teamColours.ts).
+   *  A new team starts on two at random (S12.33); absent only on a team made before them. */
+  colours: v.optional(teamColours),
 };
 
 /** The league switcher (#76): the league each person used last, by email, one row each. */
@@ -97,6 +106,8 @@ const lastLeagueFields = { email: v.string(), leagueId: v.id("leagues") };
 export const leagueEvent = v.union(
   v.object({ kind: v.literal("created"), name: v.string(), maxTeams: v.number() }),
   v.object({ kind: v.literal("commissionerNamed"), email: v.string(), replaced }),
+  /** The commissioner `replaced` stepped down and `email` took the role on (spec/01 S01.5). */
+  v.object({ kind: v.literal("commissionerSteppedDown"), email: v.string(), replaced: v.string() }),
   v.object({ kind: v.literal("coCommissionerNamed"), email: v.string(), replaced }),
   v.object({ kind: v.literal("coCommissionerRemoved"), email: v.string() }),
   v.object({ kind: v.literal("managerAdded"), ...managerOfTeam }),
@@ -206,7 +217,8 @@ const leagueEventFields = {
 export const leagueTables = {
   leagues: defineTable(leagueFields)
     .index("by_commissionerEmail", ["commissionerEmail"])
-    .index("by_coCommissionerEmail", ["coCommissionerEmail"]),
+    .index("by_coCommissionerEmail", ["coCommissionerEmail"])
+    .index("by_setUpBy", ["setUpBy"]),
   teams: defineTable(teamFields)
     .index("by_leagueId_and_number", ["leagueId", "number"])
     .index("by_managerEmail", ["managerEmail"]),
@@ -236,4 +248,15 @@ export const leagueTables = {
     .index("by_waiversAt", ["waiversAt"])
     .index("by_offersAt", ["offersAt"]),
   unemailedDeletions: defineTable(unemailedDeletionFields).index("by_at", ["at"]),
+  /** A manager's ask to be commissioner of a league with none, which the admin approves or
+   *  refuses (spec/01 S01.3; ../leagues/commissionerAsks.ts). */
+  commissionerAsks: defineTable({
+    leagueId: v.id("leagues"),
+    email: v.string(),
+    /** Absent while it waits for the admin. */
+    decision: v.optional(v.union(v.literal("approved"), v.literal("refused"))),
+  })
+    .index("by_leagueId_and_decision", ["leagueId", "decision"])
+    .index("by_leagueId_and_email_and_decision", ["leagueId", "email", "decision"])
+    .index("by_decision", ["decision"]),
 };

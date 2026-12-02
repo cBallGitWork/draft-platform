@@ -8,6 +8,7 @@
 import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import type { Id } from "../../../convex/_generated/dataModel";
 import { screenMoment } from "../../../convex/shared/moments";
 import { HOUR_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import { BOARD_TITLE, clockHead, emptyQueueWords, inWords, loadingWords as draftLoadingWords, QUEUE_TITLE, startsHead, stateWords, youPickHead } from "../../../src/draft/words";
@@ -17,7 +18,8 @@ import { headToHeadsLabel, noResultsWords as homeNoResultsWords, TABLE_TITLE as 
 import { joinFailedWords } from "../../../src/joining/words";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
 import { confirmDeleteWords, deleteLeagueWords, undoWords } from "../../../src/leagues/words";
-import { mailTabsLabel, mailTabWords, noLetterOpenWords, noLettersWords, noUnreadWords } from "../../../src/mail/words";
+import { mailTabsLabel, mailTabWords, noLetterOpenWords, noLettersWords } from "../../../src/mail/words";
+import { noUnreadWords } from "../../../src/shared/words";
 import { noClaimsWords } from "../../../src/myTeam/claims/words";
 import { noTransactionsWords } from "../../../src/myTeam/words";
 import { noClubsWords, TABLE_TITLE as PL_TABLE_TITLE } from "../../../src/premierLeague/words";
@@ -53,7 +55,7 @@ describe("empty states", () => {
     openApp(MAIL_PATH, manager);
     expect(await screen.findByText(noLettersWords)).toBeTruthy();
     expect(screen.getByText(noLetterOpenWords)).toBeTruthy();
-    await userEvent.click(within(screen.getByRole("group", { name: mailTabsLabel })).getByRole("button", { name: mailTabWords(0).unread }));
+    await userEvent.click(within(screen.getByRole("group", { name: mailTabsLabel })).getByRole("button", { name: mailTabWords(0, 0).unread }));
     expect(screen.getByText(noUnreadWords)).toBeTruthy();
     expect(screen.getByText(noLetterOpenWords)).toBeTruthy();
   });
@@ -160,16 +162,15 @@ describe("interaction notes", () => {
     expect(await screen.findByRole("heading", { level: 1, name: league.teamName! })).toBeTruthy();
   });
 
-  // A letter holds no link on main: its one link, to where you act on it, isn't built (#2361).
-  // Marked to fail until it is.
-  it.fails("UI-189 (approved/mail README:44, spec/16): a trade-offer letter ends with its one link, opening the offer in Trades", async () => {
-    const app = openApp(MAIL_PATH, manager, { letters: [mailLetter(1, false, null, "trade")] });
+  it("UI-189 (approved/mail README:44, spec/16): a trade-offer letter ends with its one link, opening the offer in Trades", async () => {
+    const offer = "offer-1" as Id<"tradeOffers">;
+    const app = openApp(MAIL_PATH, manager, { letters: [mailLetter(1, false, null, "trade", { offer })] });
     await userEvent.click(await screen.findByRole("button", { name: /Letter 1/ }));
     const open = screen.getByRole("region", { name: /From/ });
     const links = within(open).getAllByRole("link");
     expect(links).toHaveLength(1);
     await userEvent.click(links[0]);
     expect(app.path()).toBe(TRADES_PATH);
-    expect(app.search()).toMatch(/^\?offer=/);
+    expect(app.search()).toBe(`?offer=${offer}`);
   });
 });

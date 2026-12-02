@@ -29,14 +29,14 @@ test("on the dev server, ?preview=newcomer and ?preview=admin are signed in to n
   expect(previewOnLoad("?preview=admin")).toMatchObject({ signedIn: true, isAdmin: true, inLeague: false });
 });
 
-test("#488: on the dev server, each signed-in preview person's switcher lists the leagues the server's rule would, and the app is in the first", () => {
+test("#488: on the dev server, each signed-in preview person's switcher lists the leagues the server's rule would, and the app is in the first they have a part in", () => {
   vi.stubEnv("DEV", true);
   for (const name of previewNames) {
     const session = previewOnLoad(`?preview=${name}`);
     if (!session?.signedIn) continue;
-    const switchable = switchableLeagues(session.leagues).map((league) => league.leagueId);
-    expect(session.switchableLeagueIds, name).toEqual(switchable);
-    expect(session.currentLeagueId, name).toBe(switchable[0] ?? null);
+    const switchable = switchableLeagues(session.leagues);
+    expect(session.switchableLeagueIds, name).toEqual(switchable.map((league) => league.leagueId));
+    expect(session.currentLeagueId, name).toBe(switchable.find((league) => league.roles.length > 0)?.leagueId ?? null);
   }
 });
 

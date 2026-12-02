@@ -9,7 +9,7 @@ import { ConvexError } from "convex/values";
 import { describe, expect, it } from "vitest";
 import { JOIN_PATH } from "../../../convex/joining/joiningShared";
 import type { Session } from "../../../src/signIn/seam";
-import { ADMIN_AVAILABILITY_PATH, ADMIN_FEEDBACK_PATH, ADMIN_FEEDS_PATH, ADMIN_PATH } from "../../../src/admin/paths";
+import { ADMIN_AVAILABILITY_PATH, ADMIN_FEEDBACK_PATH, ADMIN_FEEDS_PATH, ADMIN_PATH, ADMIN_SCORING_PATH } from "../../../src/admin/paths";
 import { FEEDBACK_PATH } from "../../../src/feedback/paths";
 import {
   DRAFT_PATH,
@@ -182,6 +182,7 @@ const screensThatRead: [string, string, Session, Failing][] = [
   ["League settings", settingsPath(leagueId), runner, { fail: (app, error) => app.leagueSettings.useSettings.mockImplementation(failing(error)) }],
   ["the admin's dashboard", ADMIN_PATH, admin, { fail: (app, error) => app.admin.useQueue.mockImplementation(failing(error)) }],
   ["the admin's Find a player", ADMIN_PATH, admin, { fail: (app, error) => app.admin.useFoundPlayers.mockImplementation((text) => (text.trim() ? failing(error)() : [])), ask: searchForAPlayer }],
+  ["the admin's Scoring", ADMIN_SCORING_PATH, admin, { fail: (app, error) => app.scoring.useScoring.mockImplementation(failing(error)) }],
   ["the admin's feeds", ADMIN_FEEDS_PATH, admin, { fail: (app, error) => app.admin.useFeeds.mockImplementation(failing(error)) }],
   ["the admin's Feedback", ADMIN_FEEDBACK_PATH, admin, { fail: (app, error) => app.feedback.useFeedbackList.mockImplementation(failing(error)) }],
   ["the admin's Availability", ADMIN_AVAILABILITY_PATH, admin, { fail: (app, error) => app.admin.useSetByHand.mockImplementation(failing(error)) }],

@@ -45,8 +45,8 @@ export interface CommentaryOf {
   fixtureCodes?: ReadonlySet<number>;
 }
 
-/** A line with whom it is about and, for each of the teams in the order asked, what it moves that
- *  team's score by: "+4", or null where it moves none of the men whose points count for it. */
+/** A line with whom it is about and, for each of the teams in the order asked, what it is worth to
+ *  that team's men, bench included: "+4", or null where it names none of them (`columnOf`). */
 export interface TeamsLine extends VidiprinterLine {
   about: PlayerCode[];
   columns: (string | null)[];
@@ -91,7 +91,8 @@ export async function commentaryByMatch(
       const his = scored.matchesOf.get(slot.playerCode) ?? [];
       for (const match of his) if (fixtureCodes === undefined || fixtureCodes.has(match.fixture.code)) matches.set(match.fixture.code, match);
       players.set(slot.playerCode, { name: await reads.name(slot.playerCode), cell: slot.cell, role: slot.role, inLineup: true, inMatch: inMatchOf(slot, his), team: vidiprinterTeam(scored) });
-      if (slot.counts) counts.set(slot.playerCode, new Set(scoredByMatch(slot, his).flatMap(({ match, counted }) => (counted ? [match.fixture.code] : []))));
+      const shown = slot.counts ? scoredByMatch(slot, his).flatMap(({ match, counted }) => (counted ? [match] : [])) : his;
+      counts.set(slot.playerCode, new Set(shown.map((match) => match.fixture.code)));
     }
   }
   const held = await Promise.all(
@@ -114,13 +115,14 @@ export async function commentaryByMatch(
   return { lines, delays: held.map(({ fixture, row, score }) => ({ fixtureCode: fixture.code, delayedFrom: row === null ? null : delayedFrom(row, score) })) };
 }
 
-/** Each man whose points count for a team, a starter not subbed off or a sub who came on, and the
- *  matches his points there count from (all but the lower under best match). */
+/** Each man on a team's lineup and the matches whose lines show in its column: for one whose points
+ *  count, a starter not subbed off or a sub who came on, the matches his points there count from
+ *  (all but the lower under best match); for a bench man, every match he plays in. */
 type Counting = Map<PlayerCode, ReadonlySet<number>>;
 
-/** What a line moves a team's score by: only its men whose points count for it, so a bench man's
- *  lines show nothing in his team's column, an auto-sub's every line of the gameweek does once he
- *  comes on, and a column's figures add up to the team's score (Craig, 9 Nov 2026, on #1026). */
+/** What a line's men on a team's lineup earn, in that team's column: a bench man's points show too,
+ *  though the team's score counts only the men whose points count (spec/10, The commentary: "for
+ *  every player, owned or not, bench included"; Craig, 1 Dec 2026, on #2856: "show his points"). */
 function columnOf({ priced: { fixtureCode, moves } }: PricedLine, counts: Counting): string | null {
   const counted = moves.filter(({ playerCode }) => counts.get(playerCode)?.has(fixtureCode) === true);
   if (counted.length === 0) return null;

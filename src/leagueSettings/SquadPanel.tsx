@@ -1,78 +1,135 @@
 import { AREAS, type Area } from "../../convex/lineup/pitch";
 import type { LeagueSettings } from "../../convex/rules/leagueSettingsPart";
 import { blankOrOff } from "../rules/blank";
+import { NumberBox } from "../rules/NumberBox";
 import { AREA_WORDS } from "../shared/words";
-import { PANEL_BODY, Panel } from "../ui/Panel";
+import { Panel } from "../ui/Panel";
 import { TickBox } from "../ui/TickBox";
-import { NumberRow } from "./NumberRow";
+import { SETTING_LINE, SETTING_ROWS, SettingRow, ShownAs } from "./SettingRow";
 import {
+  areaLimitsColumns,
+  areaLimitsLabel,
   areaMinimumLabel,
   areaMinimumsHint,
-  areaMinimumsLabel,
+  carryOverLabel,
+  clubLimitLabel,
   clubMaximumHint,
   clubMaximumLabel,
+  clubMaximumShown,
   clubMaximumWords,
+  fewestStartingLabel,
+  mostStartingLabel,
   noSquadSizeWords,
   squadMaximumHint,
   squadMaximumLabel,
   squadTitle,
+  startingLimitsHint,
 } from "./words";
 
-const AREA_MINIMUMS_ID = "area-minimums";
+const AREA_LIMITS_ID = "settings-area-limits";
 /** Each hint's id, which its boxes are described by (#915). */
 const SQUAD_MAXIMUM_HINT_ID = "settings-squad-maximum-hint";
 const AREA_MINIMUMS_HINT_ID = "settings-area-minimums-hint";
+const STARTING_LIMITS_HINT_ID = "settings-starting-limits-hint";
 const CLUB_MAXIMUM_HINT_ID = "settings-club-maximum-hint";
 
-/** The squad's make-up (spec/03, Squad make-up), League settings' Squad tab: its most players, the
- *  fewest in each area, and the most from one club, off by default. */
-export function SquadPanel({ draft, edit }: { draft: LeagueSettings; edit: (settings: LeagueSettings) => void }) {
+type Edit = { draft: LeagueSettings; edit: (settings: LeagueSettings) => void };
+
+/** The squad's make-up (spec/03, Squad make-up), League settings' Squad tab
+ *  (docs/design/approved/settings/1440-squad.png), one rule to a row: its most players; each area's
+ *  fewest in the squad and fewest and most on the pitch, in one table (S03.10), which count from
+ *  the next gameweek (S03.11); the most from one club, off by default; and carry-over, which no rule
+ *  holds yet, as a placeholder. */
+export function SquadPanel({ draft, edit }: Edit) {
   return (
     <Panel title={squadTitle}>
-      <div className={PANEL_BODY}>
-        {draft.squadMaximum === null ? (
-          <p>{noSquadSizeWords}</p>
-        ) : (
-          <>
-            <NumberRow label={squadMaximumLabel} hintId={SQUAD_MAXIMUM_HINT_ID} value={draft.squadMaximum} onChange={(squadMaximum) => edit({ ...draft, squadMaximum })} />
-            <p id={SQUAD_MAXIMUM_HINT_ID} className="text-muted">
-              {squadMaximumHint}
+      <div className={SETTING_ROWS}>
+        <SettingRow label={squadMaximumLabel}>
+          {draft.squadMaximum === null ? (
+            <p>{noSquadSizeWords}</p>
+          ) : (
+            <>
+              <NumberBox label={squadMaximumLabel} hintId={SQUAD_MAXIMUM_HINT_ID} value={draft.squadMaximum} onChange={(squadMaximum) => edit({ ...draft, squadMaximum })} />
+              <p id={SQUAD_MAXIMUM_HINT_ID} className="text-muted">
+                {squadMaximumHint}
+              </p>
+            </>
+          )}
+        </SettingRow>
+        <SettingRow label={areaLimitsLabel} labelId={AREA_LIMITS_ID}>
+          <AreaLimits draft={draft} edit={edit} />
+          <p id={AREA_MINIMUMS_HINT_ID} className="text-muted">
+            {areaMinimumsHint}
+          </p>
+          <p id={STARTING_LIMITS_HINT_ID} className="text-muted">
+            {startingLimitsHint}
+          </p>
+        </SettingRow>
+        <SettingRow label={clubLimitLabel}>
+          <div className={SETTING_LINE}>
+            <TickBox checked={draft.maxPerClub !== null} onChange={(on) => edit({ ...draft, maxPerClub: blankOrOff(on) })}>
+              <ShownAs shown={clubMaximumShown}>{clubMaximumWords}</ShownAs>
+            </TickBox>
+            {draft.maxPerClub !== null && <NumberBox label={clubMaximumLabel} hintId={CLUB_MAXIMUM_HINT_ID} value={draft.maxPerClub} onChange={(maxPerClub) => edit({ ...draft, maxPerClub })} />}
+          </div>
+          {draft.maxPerClub !== null && (
+            <p id={CLUB_MAXIMUM_HINT_ID} className="text-muted">
+              {clubMaximumHint}
             </p>
-          </>
-        )}
-        <div role="group" aria-labelledby={AREA_MINIMUMS_ID} className="flex flex-col gap-1">
-          <span id={AREA_MINIMUMS_ID} className="text-soft">
-            {areaMinimumsLabel}
-          </span>
-          <div className="grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
-            {AREAS.map((area) => (
-              <NumberRow
-                key={area}
+          )}
+        </SettingRow>
+        <SettingRow label={carryOverLabel} muted>
+          <input type="text" disabled aria-label={carryOverLabel} className="number-box" />
+        </SettingRow>
+      </div>
+    </Panel>
+  );
+}
+
+const HEAD = "px-2 pb-1 text-left font-normal text-soft";
+const CELL = "px-2 py-0.5";
+
+/** Each area's row: its fewest in the squad, then its fewest and most starting, the boxes in the
+ *  order SettingsPage's `blankRefusal` checks them. */
+function AreaLimits({ draft, edit }: Edit) {
+  const limit = (area: Area, end: "minimum" | "maximum", value: number) =>
+    edit({ ...draft, areaLimits: { ...draft.areaLimits, [area]: { ...draft.areaLimits[area], [end]: value } } });
+  return (
+    <table aria-labelledby={AREA_LIMITS_ID} className="border-collapse">
+      <thead>
+        <tr>
+          <td />
+          {Object.values(areaLimitsColumns).map((column) => (
+            <th key={column} scope="col" className={HEAD}>
+              {column}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {AREAS.map((area) => (
+          <tr key={area}>
+            <th scope="row" className={`${CELL} pl-0 text-left font-bold`}>
+              {AREA_WORDS[area]}
+            </th>
+            <td className={CELL}>
+              <NumberBox
                 label={areaMinimumLabel(area)}
-                shown={AREA_WORDS[area]}
                 hintId={AREA_MINIMUMS_HINT_ID}
                 value={draft.minimumByArea?.[area] ?? NO_MINIMUM}
                 onChange={(minimum) => edit({ ...draft, minimumByArea: withMinimum(draft.minimumByArea, area, minimum) })}
               />
-            ))}
-          </div>
-          <p id={AREA_MINIMUMS_HINT_ID} className="text-muted">
-            {areaMinimumsHint}
-          </p>
-        </div>
-        <TickBox checked={draft.maxPerClub !== null} onChange={(on) => edit({ ...draft, maxPerClub: blankOrOff(on) })}>
-          {clubMaximumWords}
-        </TickBox>
-        {draft.maxPerClub !== null && (
-          <>
-            <NumberRow label={clubMaximumLabel} hintId={CLUB_MAXIMUM_HINT_ID} value={draft.maxPerClub} onChange={(maxPerClub) => edit({ ...draft, maxPerClub })} />
-            <p id={CLUB_MAXIMUM_HINT_ID} className="text-muted">
-              {clubMaximumHint}
-            </p>
-          </>
-        )}
-      </div>
-    </Panel>
+            </td>
+            <td className={CELL}>
+              <NumberBox label={fewestStartingLabel(area)} hintId={STARTING_LIMITS_HINT_ID} value={draft.areaLimits[area].minimum} onChange={(value) => limit(area, "minimum", value)} />
+            </td>
+            <td className={CELL}>
+              <NumberBox label={mostStartingLabel(area)} hintId={STARTING_LIMITS_HINT_ID} value={draft.areaLimits[area].maximum} onChange={(value) => limit(area, "maximum", value)} />
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 

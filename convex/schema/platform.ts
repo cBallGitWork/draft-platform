@@ -1,6 +1,7 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
 import { approveMode } from "./positions";
+import { FEEDS, lateAfterSetting } from "../shared/feedSchedule";
 
 // The platform's own settings, the admin's to change (spec/15; admin/platformSettings.ts): every
 // platform-wide setting lives here, one row per setting (#200), so none gets a table of its own. A
@@ -13,6 +14,8 @@ export const platformSettingName = v.union(
   v.literal("scoutsPerTeam"),
   v.literal("matchdayHoursBefore"),
   v.literal("matchdayHoursAfter"),
+  /** Each feed's expected gap in minutes, past which it is late (S15.10). */
+  ...FEEDS.map((feed) => v.literal(lateAfterSetting(feed))),
 );
 
 /** How many starts in a row elsewhere flag a position from starts, and remove it (spec/06). */

@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, test } from "vitest";
-import { api } from "../../../convex/_generated/api";
 import { nextDeadline } from "../../../convex/gameweeks/deadline";
 import { missingPlayerLog } from "../../../convex/trades/tradeScreen";
 import { actingAs, ANN, BOB, CAT } from "../../support/convex/leagues.harness";
@@ -11,6 +10,7 @@ import {
   tradeLeague,
   type TradeLeague,
 } from "../../support/convex/trades.harness";
+import { tradesOf } from "../../support/convex/screenReads.harness";
 import { NEXT } from "../../support/convex/waivers.harness";
 import { silenceConsoleWarn } from "../../support/convex/test.harness";
 import { teamNumbered } from "../../../convex/leagues/teams";
@@ -39,10 +39,7 @@ beforeEach(async () => {
 });
 
 const viewOf = async (email: string) =>
-  (await actingAs(w.t, email)).query(api.trades.tradeScreen.ofMyTeam, {
-    leagueId: w.leagueId,
-    now: Date.now(),
-  });
+  tradesOf(await actingAs(w.t, email), w.leagueId);
 
 describe("the Trades screen", () => {
   test("puts the manager's own team first, then the rest, each with its squad", async () => {
@@ -112,6 +109,9 @@ describe("the Trades screen", () => {
     expect((await viewOf(ANN)).offers[0].warnings).toEqual([]);
   });
 
+  const heldOf = async (code: number) =>
+    (await viewOf(CAT)).teams.find(({ teamId }) => teamId === w.bobsTeam)?.players.find((each) => each.code === code)?.held;
+
   test("once accepted, shows when its review ends, and holds its players", async () => {
     const { offerId } = await w.offer(
       ANN,
@@ -120,15 +120,18 @@ describe("the Trades screen", () => {
       [SAKA],
     );
     await w.accept(BOB, offerId);
-    const view = await viewOf(CAT);
-    expect(
-      view.teams
-        .find(({ teamId }) => teamId === w.bobsTeam)
-        ?.players.find(({ code }) => code === SAKA)?.held,
-    ).toBe(true);
+    expect(await heldOf(SAKA)).toBe("commissioner");
+    expect(await heldOf(PALMER)).toBeNull();
     const [offer] = (await viewOf(ANN)).offers;
     expect(offer.closes).toBeNull();
     expect(offer.reviewEndsAt).toBeGreaterThan(Date.now());
+  });
+
+  test("S08.29: a player held in a trade under a league vote is held by the vote (#2654)", async () => {
+    await w.tradesAre({ review: "vote", deadline: null });
+    const { offerId } = await w.offer(ANN, w.bobsTeam, [ANNS_FIRST_DROP], [SAKA]);
+    await w.accept(BOB, offerId);
+    expect(await heldOf(SAKA)).toBe("vote");
   });
 
   test("an offer made in the trade deadline's gameweek closes after its last match, not at the next deadline, on the screen and in the letter (#1492, S08.9)", async () => {

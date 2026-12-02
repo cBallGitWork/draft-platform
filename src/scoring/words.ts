@@ -6,7 +6,7 @@
 import { SLOT_POSITIONS, type SlotPosition } from "../../convex/lineup/pitch";
 import { screenMoment } from "../../convex/shared/moments";
 import { gameweekWords, noNumberWords, savedFromWords } from "../rules/words";
-import { failedWords, figureWords, POSITION_NAMES } from "../shared/words";
+import { atMostWords, failedWords, figureWords, POSITION_NAMES } from "../shared/words";
 import type { PerCount, Pricing, Shape } from "./editing";
 
 export const SCORING_TITLE = "Player scoring";
@@ -75,7 +75,7 @@ export const columnWords = {
   points: "Points",
   every: "For every",
   bands: "Bands",
-  max: "At most",
+  max: atMostWords,
   min: "At least",
   minutes: "After minutes",
 } as const;
@@ -142,7 +142,7 @@ export const versionColumns = {
 export const comingWords = "Coming";
 export const noVersionsYetWords = "No versions yet: every league plays the first scoring set.";
 export const notesLinkWords = "Notes";
-export const withdrawWords = "Withdraw";
+export { withdrawWords } from "../shared/controls/words";
 export const withdrawQuestion = (name: string) => `Withdraw patch ${name}? It goes back to the draft, its banner goes, and every manager gets a letter saying so.`;
 export const withdrawYesWords = "Withdraw it";
 export const withdrawNoWords = "Keep it";

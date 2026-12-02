@@ -45,9 +45,9 @@ import {
 
 const ADD_CATEGORY_ID = "category-to-add";
 
-/** Player scoring (spec/14, Who owns it, and The rules editor; #30, #354): the site's scoring
- *  categories in full names, each opened beside the list. The admin edits them here, saved together
- *  for every league from the gameweek the server gives; everyone else in the league reads them. */
+/** Player scoring (spec/14, Who owns it; #30, #354): the site's scoring categories in full names,
+ *  each opened beside the list, read only by everyone in the league, the admin too: he edits them on
+ *  his dashboard's Scoring tab (`S14.35`). */
 export function ScoringPage({ league, seam }: { league: LeagueSummary; seam: ScoringSeam }) {
   const view = seam.useScoring();
   return (
@@ -55,6 +55,19 @@ export function ScoringPage({ league, seam }: { league: LeagueSummary; seam: Sco
       <PageSection title={SCORING_TITLE} aside={<PatchNotesLink />} className="bg-panel">
         <LeagueHeading name={league.name} />
       </PageSection>
+      {view === undefined ? <Loading>{loadingWords}</Loading> : <Editor view={view} save={seam.save} readOnly />}
+    </div>
+  );
+}
+
+/** The admin dashboard's Scoring tab (spec/14 The rules editor, `S14.35`;
+ *  docs/design/approved/admin-scoring): the rules editor, saved together for every league from the
+ *  gameweek the server gives, under the dashboard's `header`. */
+export function ScoringTab({ seam, header }: { seam: ScoringSeam; header: ReactNode }) {
+  const view = seam.useScoring();
+  return (
+    <div className={PAGE_STACK}>
+      {header}
       {view === undefined ? <Loading>{loadingWords}</Loading> : view.canEdit ? <AdminsEditor seam={seam} view={view} /> : <Editor view={view} save={seam.save} readOnly />}
     </div>
   );
@@ -77,7 +90,7 @@ function AdminsEditor({ seam, view }: { seam: ScoringSeam; view: ScoringView }) 
           </button>
         ))}
       </div>
-      {tab === "live" ? <Editor key="live" view={view} save={seam.save} /> : <DraftEditor key="draft" seam={seam} view={view} />}
+      {tab === "live" ? <Editor key="live" view={view} save={seam.save} removes={false} /> : <DraftEditor key="draft" seam={seam} view={view} />}
       <VersionsPanel versions={view.versions} withdraw={seam.withdraw} />
     </>
   );
@@ -107,7 +120,8 @@ function DraftEditor({ seam, view }: { seam: ScoringSeam; view: ScoringView }) {
 
 /** The two panes: the categories, and the one chosen; and, unless `readOnly`, the bar that saves
  *  them with `save` (rulesEdits.ts says how the draft follows the latest set, and what a save over
- *  someone else's does), `bar` its words, and `after` what follows it, told whether the set is
+ *  someone else's does), `removes` whether a category can be removed, never by a fix (spec/14
+ *  `S14.34`: a category goes only by a patch), `bar` its words, and `after` what follows it, told whether the set is
  *  edited since it was read. Read only, the same panes, and a line saying who sets them. A save
  *  refused for a box left without a number opens the category it names, and says so beside the
  *  box, the cursor in it. */
@@ -115,12 +129,14 @@ function Editor<Rev>({
   view,
   save,
   readOnly = false,
+  removes = true,
   bar = { savedWords },
   after,
 }: {
   view: RulesView<Scoring, Rev>;
   save: (part: Scoring, revision: Rev) => Promise<number | string>;
   readOnly?: boolean;
+  removes?: boolean;
   bar?: { savedWords: (saved: number) => string; saveLabel?: string; appliesFrom?: boolean };
   after?: (edited: boolean) => ReactNode;
 }) {
@@ -173,7 +189,7 @@ function Editor<Rev>({
       <div className="flex min-w-0 grow flex-col gap-2">
         {rule && (
           <BoxRefusalContext value={rulesEdits.boxRefusal}>
-            <CategoryEditor key={chosen} name={nameOf(rule.stat)} rule={rule} readOnly={readOnly} onChange={(changed) => setRule(chosen, changed)} onRemove={() => remove(chosen)} />
+            <CategoryEditor key={chosen} name={nameOf(rule.stat)} rule={rule} readOnly={readOnly} onChange={(changed) => setRule(chosen, changed)} onRemove={removes ? () => remove(chosen) : undefined} />
           </BoxRefusalContext>
         )}
         {readOnly ? (

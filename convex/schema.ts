@@ -1,6 +1,6 @@
 import { authTables } from "@convex-dev/auth/server";
 import { defineSchema } from "convex/server";
-import { feedCheckTables, feedFailureEmailTables } from "./schema/feeds";
+import { feedCheckTables, feedFailureEmailTables, feedStatusTables } from "./schema/feeds";
 import { footballTables } from "./schema/football";
 import { signInTables } from "./schema/signIn";
 import { matchStatsTables } from "./schema/matchStats";
@@ -12,6 +12,7 @@ import { joiningTables } from "./schema/joining";
 import { squadTables, shortlistTables } from "./schema/squads";
 import { mailTables } from "./schema/mail";
 import { feedbackTables } from "./schema/feedback";
+import { guideTables } from "./schema/guide";
 import { outboundTables } from "./schema/outbound";
 import { leagueRulesTables, squadMaximumTables } from "./schema/rules";
 import { siteScoringTables } from "./schema/scoring";
@@ -33,8 +34,8 @@ import { sportmonksTables } from "./schema/sportmonks";
 export { feedOutcome, feedCheckTrigger, feedCheckFields } from "./schema/feeds";
 export { availability, clubRecord, clubRow, clubColoursRecord, shirtPattern, playerRecord, fixtureRecord, gameweekRecord, matchState, scoreFeed, scoreRead, scoreProblem, scoreWrites, tableWrites, syncTrigger, footballSyncFields } from "./schema/football";
 export { matchStatsState, playerMatchRecord, lateStatChange, matchSyncOutcome, matchStatsSyncFields } from "./schema/matchStats";
-export { position, startRecord, approveMode, changeThresholds, positionsSyncFields } from "./schema/positions";
-export { liveStatsTickFields, sideMatchOutcome, sideRunFields, commentaryLine, sideTeamStats, teamSheetMan, liveTickFeed } from "./schema/live";
+export { position, line, startRecord, approveMode, changeThresholds, positionsSyncFields } from "./schema/positions";
+export { liveStatsTickFields, sideMatchOutcome, sideRunFields, commentaryLine, sideTeamStats, teamSheetMan, formationPlace, liveTickFeed } from "./schema/live";
 export { leagueDeletion, pinnedLetter, leagueEvent } from "./schema/leagues";
 export type { LeagueEvent } from "./schema/leagues";
 export { delivery } from "./schema/joining";
@@ -48,7 +49,7 @@ export { platformSettingName } from "./schema/platform";
 export { recapTeamPoints } from "./schema/recaps";
 export { scoutState } from "./schema/scouting";
 export { tradePick, closedWhy } from "./schema/trades";
-export { sportmonksCompetition, sportmonksLineupMan, sportmonksEvent, sportmonksSyncFields, sportmonksTickFields, sportmonksStart, sportmonksPositionsSyncFields, sportmonksReader, sportmonksPlayerMatchRecord, sportmonksLinkKind } from "./schema/sportmonks";
+export { sportmonksCompetition, sportmonksLineupMan, sportmonksEvent, ruledAssist, sportmonksSyncFields, sportmonksTickFields, sportmonksStart, sportmonksPositionsSyncFields, sportmonksReader, sportmonksPlayerMatchRecord, sportmonksLinkKind } from "./schema/sportmonks";
 
 export default defineSchema({
   ...authTables,
@@ -68,10 +69,12 @@ export default defineSchema({
   ...teamStatsTables,
   ...teamSheetTables,
   ...feedFailureEmailTables,
+  ...feedStatusTables,
   ...leagueTables,
   ...joiningTables,
   ...mailTables,
   ...feedbackTables,
+  ...guideTables,
   ...leagueRulesTables,
   ...siteScoringTables,
   ...squadMaximumTables,
