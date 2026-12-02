@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { STREAM_BEHIND } from "../../../../convex/football/matchCommentary";
+import { ASSIST_RULE } from "../../../../convex/football/sportmonks/sportmonksAssistRule";
 import { mapSportmonksMatch, type SportmonksEvent } from "../../../../convex/football/sportmonks/sportmonksMatch";
 import { SM_EVENT_TYPE, sportmonksCommentary, sportmonksCommentaryRead } from "../../../../convex/football/sportmonks/sportmonksCommentary";
 import { SM, SM_REAL, sportmonksLiveRead, sportmonksRealLiveRead } from "../../../support/recorded/sportmonks.payloads";
@@ -147,4 +148,20 @@ test("an event of a type with no wording is left out and delays the commentary, 
   const { lines, delayed } = sportmonksCommentaryRead([...match.events, shootout], match.score, NAMES);
   expect(lines?.map((line) => line.sourceId)).not.toContain(700);
   expect(delayed).toBe("1 events of a type with no wording (23)");
+});
+
+test("S24.18: a goal the assist rules couldn't settle says its assist is under review; a settled one names the assister, or no assist, with the reason", () => {
+  const match = oldFirm();
+  const ruled = [
+    { eventId: 502, assisterId: SM.mcCowan, rule: ASSIST_RULE.rebound, settled: false },
+    { eventId: 504, assisterId: null, rule: ASSIST_RULE.takerWonIt, settled: true },
+    { eventId: 601, assisterId: SM.mcCowan, rule: ASSIST_RULE.statsAssist, settled: true },
+  ];
+  const added = event({ id: 601, typeId: SM_EVENT_TYPE.goal, minute: 74, teamId: SM.celtic, playerId: SM.kyogo, result: "3-1" });
+  const words = sportmonksCommentary([...match.events, added], NAMES, ruled).lines.map((line) => line.text);
+  expect(words).toContain("74' GOAL Kyogo, assist McCowan (in his stats)");
+  expect(words).toContain("55' GOAL Tavernier, penalty, no assist (the taker won it himself)");
+  expect(words).toContain("12' GOAL Kyogo, assist under review");
+  // A goal the rules didn't rule reads as it did.
+  expect(words).toContain("45+1' GOAL Kyogo");
 });
