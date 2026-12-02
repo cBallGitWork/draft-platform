@@ -83,6 +83,20 @@ describe("letters about the league's events", () => {
     expect(await (await mailOf(ANN)).letters()).toHaveLength(3);
   });
 
+  test("S16.1: the top menu's unread count in one league counts that league's letters and the site's, as its Mail widget does (#2843)", async () => {
+    const otherLeague = await adminCreatesLeague(t, TEST_LEAGUE_TEAMS, "Other");
+    await addManagers(t, leagueId, [ANN]);
+    await addManagers(t, otherLeague, [ANN, BOB]);
+    await t.run((ctx) => ctx.db.insert("letters", { to: ANN, at: Date.now(), subject: "Patch 1.4", body: "Clean sheets." }));
+    const ann = await actingAs(t, ANN);
+    const unreadIn = (league: Id<"leagues">) => ann.query(api.mail.mail.unreadCount, { leagueId: league });
+
+    expect(await unreadIn(leagueId)).toBe(2);
+    expect(await unreadIn(otherLeague)).toBe(3);
+    expect(await unreadIn(leagueId)).toBe((await ann.query(api.mail.mail.latest, { leagueId }))?.unread);
+    expect(await (await mailOf(ANN)).unread()).toBe(4);
+  });
+
   test("the copy to whoever did it is filed read, and everyone else's unread", async () => {
     await addManagers(t, leagueId, [ANN]);
     await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.leagues.setMaxTeams, { leagueId, maxTeams: 6 });

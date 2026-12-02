@@ -159,15 +159,18 @@ export const latest = query({
   },
 });
 
-/** How many of the letters `letters` lists are unread, so opening every one clears it. At most
- *  LETTERS_SHOWN; the screens show anything past UNREAD_COUNTED as that number and a "+". */
+/** How many of the letters `letters` lists in `leagueId` are unread, so opening every one clears it:
+ *  the top menu's count, which follows the picked league as the Mail widget's does (Craig, 2 Dec
+ *  2026, on #2843: "so one screen never shows two different counts"). At most LETTERS_SHOWN; the
+ *  screens show anything past UNREAD_COUNTED as that number and a "+". */
 export const unreadCount = query({
-  args: {},
+  args: { leagueId: v.optional(v.id("leagues")) },
   returns: v.number(),
-  handler: async (ctx) => {
+  handler: async (ctx, { leagueId }) => {
     const email = await signedInEmail(ctx);
     if (email === null) return 0;
-    return (await listedLetters(ctx, email)).filter((row) => row.readAt === undefined).length;
+    const rows = leagueId === undefined ? await listedLetters(ctx, email) : await leagueLetters(ctx, email, leagueId);
+    return rows.filter((row) => row.readAt === undefined).length;
   },
 });
 
