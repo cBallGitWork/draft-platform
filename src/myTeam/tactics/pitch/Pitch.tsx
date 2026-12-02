@@ -1,11 +1,11 @@
-import type { CSSProperties, DragEvent } from "react";
-import { cellKey, GOALKEEPER_AREA, LANES, positionOfSlot, sameCell, type Cell } from "../../../../convex/lineup/pitch";
+import { Fragment, type CSSProperties, type DragEvent } from "react";
+import { cellKey, GOALKEEPER_AREA, LANES, sameCell, type Cell } from "../../../../convex/lineup/pitch";
 import { chipColoursOf } from "../../../ui/PositionChip";
 import { PitchLines } from "../../../ui/pitch/PitchLines";
 import { RoleRuns } from "../../../ui/pitch/RoleRuns";
 import { cellGridOf, EVEN_ROWS, ROWS_DRAWN, rowLayoutOf } from "../../../ui/pitch/rowLayout";
 import { Shirt } from "../../../ui/pitch/Shirt";
-import { MatchMark } from "../../SquadCells";
+import { MatchMark, matchMarkShort } from "../../SquadCells";
 import { markOf } from "../focusMarks";
 import type { SeasonOf } from "../SelectionTable";
 import { pitchChipOf, type PitchChip } from "./pitchChip";
@@ -13,7 +13,7 @@ import { StarRating } from "../../../ui/StarRating";
 import type { RoleRun } from "../../../../convex/scoring/scoringSet";
 import { landingOf, positionsIn, standingIn, type EditedLineup, type Landing, type RatingsOf, type SquadMember } from "../lineupEdits";
 import type { DropTarget, Reach } from "../swaps";
-import { emptySlotLabel, landingSubject, pitchLabel, playerOnPitchLabel, swapLabel } from "../words";
+import { emptySlotLabel, landingSubject, pitchLabel, playerOnPitchLabel, swapOnPitchLabel } from "../words";
 
 // The Tactics tab's pitch (#14; spec/05, The pitch): six areas by five lanes, attack at the top, CM
 // style, the rows nobody stands in closed up (src/ui/pitch/rowLayout.ts). Presets only (Craig, 1 Nov 2026; #1022): a player is moved by picking him up (Move, in his
@@ -131,9 +131,9 @@ export function Pitch({
 }
 
 /** A player on the pitch (spec/05 What the pitch shows): his shirt, a little bigger than a list's;
- *  his chip, the role's code in his area's colour, its name on hover, with his stars for it (#845);
- *  his name plate, which opens with his slot's position label ("ST Haaland": the position, never
- *  its side, so a sweeper or libero reads CB; Craig, 4 Nov 2026); his opponents this gameweek,
+ *  his chip, the role's short name in his area's colour, its full name on hover (#2649), with his
+ *  stars for it (#845); his name plate, which opens with his slot's position label ("ST Haaland":
+ *  the position, never its side, so a sweeper or libero reads CB; Craig, 4 Nov 2026); his opponents this gameweek,
  *  each outlined until fixture difficulty fills it (Craig, 6 Nov 2026: "Build now, colour later").
  *  His positions are in his name for screen readers. A tap opens his panel, and his block is ringed while it is open; picked up, the plate turns white; one the player picked up can swap
  *  with is lit, dashed, with the picked-up player's stars for the role he'd land on there, his name
@@ -145,13 +145,19 @@ function PlayerBlock({ player, cell, chip, landing, moving }: { player: SquadMem
   const isSelected = moving.selected === player.playerCode;
   const plate = isPicked ? "bg-fact text-ground" : "bg-name-plate";
   const swapsWith = landing !== null && picked !== null;
+  // Every bit of text the block shows, in its order, starts its name (WCAG 2.5.3; S12.14); the
+  // role's full name, which the chip may shorten or cut, comes after them all (#2649).
+  const visible = [player.number, chip.shortName, chip.slotLabel, player.name, ...(chip.opponents ?? []).map(matchMarkShort), swapsWith ? picked.name : null]
+    .filter((bit) => bit !== null)
+    .join(" ");
+  const shown = chip.roleName === chip.shortName ? visible : `${visible} ${chip.roleName}`;
   return (
     <button
       type="button"
       draggable
       {...markOf("player", player.playerCode)}
       aria-pressed={isSelected}
-      aria-label={swapsWith ? swapLabel(picked.name, player.name) : playerOnPitchLabel(player.name, player.positions, cell.area, cell.lane)}
+      aria-label={swapsWith ? swapOnPitchLabel(shown, picked.name, player.name) : playerOnPitchLabel(shown, player.positions, cell.area, cell.lane)}
       onClick={(event) => {
         if (swapsWith) moving.onSwap(player.playerCode);
         // His role's chip opens his role card; the rest of him, his panel. A keyboard reaches the
@@ -163,19 +169,22 @@ function PlayerBlock({ player, cell, chip, landing, moving }: { player: SquadMem
       onDragEnd={moving.onDragEnd}
       className={`flex w-full min-w-0 cursor-grab flex-col items-center ${swapsWith ? "outline-2 outline-dashed outline-pitch-line" : isSelected ? "outline-2 outline-pitch-line" : ""}`}
     >
-      <Shirt number={player.number} clubCode={player.clubCode} goalkeeper={cell.area === GOALKEEPER_AREA} size="size-pitch-shirt" />
-      <RoleChip chip={chip} />
+      {/* A space between each bit of text, so none runs into the next as one word (WCAG 2.5.3). */}
+      <Shirt number={player.number} clubCode={player.clubCode} goalkeeper={cell.area === GOALKEEPER_AREA} size="size-pitch-shirt" />{" "}
+      <RoleChip chip={chip} />{" "}
       <span className={`max-w-full truncate px-1 text-lead font-semibold ${plate}`}>
-        <span data-slot-label>{positionOfSlot(cell)}</span> {player.name}
-      </span>
+        <span data-slot-label>{chip.slotLabel}</span> {player.name}
+      </span>{" "}
       {chip.opponents !== undefined && chip.opponents.length > 0 && (
         // One under another: two side by side don't fit a lane in a double gameweek.
         <span className="flex max-w-full flex-col gap-px bg-name-plate leading-pitch-chip">
           {chip.opponents.map((match) => (
-            <MatchMark key={match.kickoff} match={match} />
+            <Fragment key={match.kickoff}>
+              <MatchMark match={match} />{" "}
+            </Fragment>
           ))}
         </span>
-      )}
+      )}{" "}
       {swapsWith && (
         // His name under the stars, as a pitch cell is too narrow for both on one line.
         <span className="flex max-w-full flex-col items-center bg-name-plate px-1">
@@ -190,16 +199,18 @@ function PlayerBlock({ player, cell, chip, landing, moving }: { player: SquadMem
 /** The attribute marking a starter's role chip on the pitch, which opens his role card (#848). */
 export const ROLE_CHIP_MARK = "data-role-chip";
 
-/** The role's code on his area's colour, its name on hover, then his stars for it on the plate. */
+/** The role's short name on his area's colour, on a line of its own so it has the lane's width, cut
+ *  to fit it with its full name on hover (#2649); his stars for it sit on the plate above it, over
+ *  his shirt's hem, so the extra line still fits the shortest cell (4-1-2-1-2's). */
 function RoleChip({ chip }: { chip: PitchChip }) {
   const { fill, ink } = chipColoursOf(chip.position);
   return (
-    <span {...{ [ROLE_CHIP_MARK]: "" }} className="flex max-w-full cursor-pointer items-center leading-pitch-chip">
-      <abbr title={chip.roleName} className={`px-1 font-bold no-underline ${fill} ${ink}`}>
-        {chip.code}
-      </abbr>
-      <span className="flex items-center self-stretch bg-name-plate px-0.5">
+    <span {...{ [ROLE_CHIP_MARK]: "" }} className="-mt-2.5 flex max-w-full cursor-pointer flex-col items-center leading-pitch-chip">
+      <span className="flex items-center bg-name-plate px-0.5 py-px">
         <StarRating stars={chip.stars} subject={chip.roleName} size="h-pitch-star w-pitch-stars" />
+      </span>
+      <span title={chip.roleName} className={`max-w-full truncate px-1 font-bold ${fill} ${ink}`}>
+        {chip.shortName}
       </span>
     </span>
   );

@@ -5,8 +5,8 @@ Feature 8 of [SPEC.md](../SPEC.md). Only Craig's answers.
 **Contents:** [Waivers and free agency](#waivers-and-free-agency) · [Trades](#trades)
 
 - Waivers in the league's waiver order, then free agents, first come first served, until the deadline.
-- Trades between managers: players and picks in the current draft, plus next season's picks in
-  keeper and dynasty leagues.
+- Trades between managers: players and picks in the current draft. Next season's picks, for
+  keeper and dynasty leagues, wait for Later (Craig, 15 Nov 2026: "Later"). `S08.26`
 - Trade review is a league setting: none, a commissioner veto, or a league vote.
 
 ## Waivers and free agency
@@ -29,11 +29,25 @@ agent: "keep waivers since its known for draft" (Craig asked; yes).
   - There is always a table ("theres always a table"), everyone on 0 at the start. Teams level in it
     go by its own tie-breaks, then by the reverse of the draft order, which is also rotating's
     starting order. `S08.18`
+- Beside the player card's bid, one line says when bids on him settle, at the first run that can
+  take him, and who bids first: "Bids settle Wed 6pm. Bottom of the table bids first." under reverse
+  table order; "Bids settle Wed 6pm. Bid order rotates: the last team to win a bid goes to the back."
+  under rotating. A team that has won one this gameweek under reverse table order also reads "A team
+  that wins a bid goes to the back until the gameweek ends." Once his bid is in: "Bid in. You'll hear
+  after Wed 6pm, in Mail.", with Withdraw beside it (Craig, 18 and 19 Nov 2026, #2648). `S08.32`
 - Waivers run Wednesday and Thursday at 18:00 UK time, every new league's default "for now"; the
   commissioner can change it (`spec/03`). `S08.22`
+  - Changed run times count from the next deadline: a run time changed mid-gameweek never runs
+    before it, even one still ahead this week, so the gameweek under way finishes on the run times
+    it began with, the only ones managers were shown (Craig, 11 Nov 2026, #1468; 19 Nov 2026,
+    #2706 and #2708: "Both wait for the next gameweek"; S03.11). `S08.34`
   - Changed run times count only from the next one still ahead, so a new time already gone this
     week never runs at once: runs only happen at times managers were shown (Craig, 11 Nov 2026,
-    #1468). `S08.10`
+    #1468). Reworded as S08.34, as every rule change now waits for the next gameweek (Craig,
+    19 Nov 2026, #2706). `S08.10 withdrawn`
+- The commissioner can press **Run waivers now**, which runs the waiver claims at once instead of
+  waiting for the next scheduled run (Craig, 16 Nov 2026, #2267: "A yes"; Fantrax has the same).
+  `S08.31`
 - Both runs work alike: every player whose 24 hours are up is claimed in order. A drop on Tuesday
   at 10:00 makes Wednesday's run; one after 18:00 on Tuesday makes Thursday's.
 - The window: from the first waiver run after a gameweek to the next deadline, when players are free
@@ -48,6 +62,10 @@ agent: "keep waivers since its known for draft" (Craig asked; yes).
     (Craig, 11 Nov 2026, #1590). `S08.14`
 - A run made late keeps its own check on now, and is skipped if its time fell in the lock (Craig,
   11 Nov 2026, #1470). `S08.11`
+- A run does every claim or none: Wednesday's 18:00 run crashing after 3 of 6 claims leaves all 6
+  undone, and it is tried again at once. A second run for the same time does nothing. Still failing
+  after its retries, the admin is emailed and managers see "Waivers delayed" (Craig, 14 Nov 2026,
+  #2193). `S08.23`
 - A player nobody claims at a run is a free agent straight after it, first come first served, through
   the window.
 - A free agent nobody picks up goes back on waivers at the deadline, so the next run hands him out
@@ -73,6 +91,8 @@ agent: "keep waivers since its known for draft" (Craig asked; yes).
   squad's limits.
 - A claim for a player his team already has, won by his own earlier claim in the same run or put
   there by the commissioner, goes quietly, with no letter (Craig, 11 Nov 2026, #1465). `S08.5`
+- A pending claim for a player who leaves the Premier League (sold abroad, say) is withdrawn as he
+  goes, and its manager gets a Mail letter saying so (Craig, 14 Nov 2026, grill batch 2, #2200). `S08.24`
 - No claim limits per season, week or team ("no limit"), and no can't-drop list.
 - A team holds at most 300 pending claims and 50 open offers at once; a team at the ceiling is told
   to withdraw one first (Craig, 11 Nov 2026, #1609). `S08.16`
@@ -91,10 +111,18 @@ From `/grill trades` (25 Oct 2026).
 - Review: under a commissioner veto, the commissioner has 24 hours to block an accepted trade, or
   it goes through. Under a league vote, the other managers have 24 hours, and it is blocked only if
   most of them vote against.
+- While a league is frozen for deletion, a trade's review clock stops; after an undo it carries on
+  with the time that was left (Craig, 11 Nov 2026, on #1493: "The clock stops"). `S08.27`
 - A trade under a league vote with no other manager able to vote, such as a two-team league or one
   whose other teams are all on the auto team, goes through at once (Craig, 11 Nov 2026, #1607). `S08.15`
 - Once a trade is through, its players move at once. A gameweek already under way keeps their
   points with the old team.
+- Players in a trade under review are held: they can't be dropped or used in another accepted
+  trade. Once it goes through, any other open offer with one of its players closes, with a letter
+  to both managers (Craig, 6 Nov 2026, #383, "Hold players during review"). Waivers' "Dropping is
+  never restricted" is said of the churn rule only. `S08.29`
+- On Trades' New offer tab, a player or pick held in a trade under a league vote shows "With the
+  league" (Craig, 18 Nov 2026, #2654). `S08.33`
 - A trade deadline is a league setting, off by default: no trades after a gameweek the
   commissioner picks.
 - An offer made during the trade deadline's gameweek closes once that gameweek's last match is
@@ -115,9 +143,15 @@ From `/grill trades` (25 Oct 2026).
 - When the commissioner or co-commissioner changes during a review, whoever holds the role now
   reviews the trade: he gets the review letter with Block in it and sees it in To review, the one
   who left can't block it, and the 24 hours don't restart (Craig, 11 Nov 2026, #1472). `S08.12`
+- Under a veto, the admin can block a trade in review in any league, as its reviewer can, and the
+  blocked letter names the admin as who blocked it (spec/15, The admin; Craig, 15 Nov 2026,
+  #2148). `S08.28`
 - While a team is on the auto team (`spec/09`), no offer goes to or from it, and its open offers
   close when the auto team switches on; a trade already accepted and in review finishes it. Its
   manager doesn't vote: "most of them" is most of the managers still playing (31 Oct 2026).
+- A pending trade holding a player who leaves the Premier League (sold abroad, say), open or in
+  review, is cancelled as he goes, and both managers get a Mail letter saying so (Craig, 14 Nov
+  2026, grill batch 2, #2200). `S08.25`
 - A trade you review shows in a "To review" group at the top of Offers: its columns read as the two
   teams' sides, Waiting on shows "You", and Closes shows when the review ends. Selecting it opens
   its panel with both sides, the note, the review's end and Block behind a confirm. The Mail
@@ -126,3 +160,6 @@ From `/grill trades` (25 Oct 2026).
   to "Take back" (Craig, 10 Nov 2026, #383). `S08.3`
 - Nobody sees how a vote stands until the review ends: the blocked or made letter is the result,
   and each voter sees only his own vote (Craig, 10 Nov 2026, #383). `S08.4`
+- League settings' Trades tab lists every trade in review in the league, those its commissioner
+  can't review included, each with its end; with none, it says "None in review", with a Trades ›
+  link (Craig, 17 Nov 2026, on #2504). `S08.30`

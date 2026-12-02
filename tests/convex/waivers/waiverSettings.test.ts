@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { LeagueSettings } from "../../../convex/rules/leagueSettingsPart";
 import { refusals } from "../../../convex/shared/leagueAccess";
@@ -7,12 +7,14 @@ import { changeEveryRules, HELD_FIRST_RULES, rulesInGameweek, rulesRevision } fr
 import { actingAs, COMMISSIONER, eventsIn, ANN, BOB } from "../../support/convex/leagues.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 import { passNextDeadline } from "../../support/convex/lineupSquad.harness";
-import { NEXT, SAKA, waiverLeague, type WaiverLeague } from "../../support/convex/waivers.harness";
+import { waiversOf } from "../../support/convex/screenReads.harness";
+import { NEXT, PALMER, RICE, SAKA, waiverLeague, type WaiverLeague } from "../../support/convex/waivers.harness";
 
 // League settings' Waivers tab (#1200; spec/03, spec/08): the waiver order's type and the runs,
-// saved as the rest of the settings are; a change of type applies at once, from today's order
-// (Craig, 6 Nov 2026: "At once, from today's order"), so nobody jumps the queue by the switch. And
-// the waiver order everyone sees (Craig: "Everyone sees the whole order").
+// saved as the rest of the settings are; a change of type counts from the next deadline (S03.11;
+// Craig, 19 Nov 2026, on #2706: "Both wait for the next gameweek"), from the order as it stood then
+// (Craig, 6 Nov 2026, on #1200), so nobody jumps the queue by the switch. And the waiver order
+// everyone sees (Craig: "Everyone sees the whole order").
 
 let w: WaiverLeague;
 beforeEach(async () => {
@@ -32,7 +34,7 @@ const changeWaivers = async (waivers: LeagueSettings["waivers"], email = COMMISS
   });
 const latestWaivers = () => w.t.run(async (ctx) => (await rulesInGameweek(ctx, w.leagueId, 99)).waivers);
 const order = async (email = BOB) =>
-  (await (await actingAs(w.t, email)).query(api.waivers.waiverOrder.ofLeague, { leagueId: w.leagueId, now: Date.now() }))?.teams.map(({ teamId }) => teamId);
+  (await waiversOf(await actingAs(w.t, email), w.leagueId)).teams.map(({ teamId }) => teamId);
 
 describe("League settings' waivers", () => {
   test("a new league runs them Wednesday and Thursday at 18:00, in reverse table order (spec/08)", async () => {
@@ -69,7 +71,7 @@ describe("League settings' waivers", () => {
 
 describe("the waiver order", () => {
   test("everyone in the league sees it whole, with each team's table place, the next runs and the window", async () => {
-    const view = await (await actingAs(w.t, ANN)).query(api.waivers.waiverOrder.ofLeague, { leagueId: w.leagueId, now: Date.now() });
+    const view = await waiversOf(await actingAs(w.t, ANN), w.leagueId);
 
     // Level on 0 points, the reverse of the draft order: Ann, Bob and Cat drafted first, so go last.
     expect(view?.teams.map(({ teamId }) => teamId)).toEqual(w.teams.toReversed());
@@ -83,7 +85,7 @@ describe("the waiver order", () => {
   });
 
   test("with the next deadline before both runs, each may be skipped, and the window lasts to the deadline after (#1488)", async () => {
-    const ofLeague = async (now: number) => (await actingAs(w.t, ANN)).query(api.waivers.waiverOrder.ofLeague, { leagueId: w.leagueId, now });
+    const ofLeague = async (now: number) => waiversOf(await actingAs(w.t, ANN), w.leagueId, now);
     const nextDeadline = (await ofLeague(Date.now())).windowShuts!.at;
 
     // An hour before NEXT's deadline: the coming Wednesday's and Thursday's runs fall after it.
@@ -116,7 +118,7 @@ describe("the waiver order", () => {
         await ctx.db.insert("finalScores", { leagueId: w.leagueId, gameweek: NEXT, teamId, points, fixtureCodes: [NEXT], storedAt: Date.now() });
       }
     });
-    const view = await (await actingAs(w.t, BOB)).query(api.waivers.waiverOrder.ofLeague, { leagueId: w.leagueId, now: Date.now() });
+    const view = await waiversOf(await actingAs(w.t, BOB), w.leagueId);
     expect(view?.locked).toBe(true);
     expect(view?.resetsAfter).toBe(NEXT);
     expect(view?.teams.map(({ teamId }) => teamId)).toEqual(bobLast);
@@ -127,7 +129,41 @@ describe("the waiver order", () => {
     expect(await order()).toEqual([w.catsTeam, ...w.teams.toReversed().filter((team) => team !== w.catsTeam)]);
   });
 
-  test("a change of type applies at once, from today's order, and under reverse table order the table orders it again once a gameweek ends", async () => {
+  test("S03.11 a change of type saved mid-gameweek keeps the old type until the next deadline, then switches from the order as it stood", async () => {
+    await w.onWaivers([SAKA]);
+    await w.claim(BOB, SAKA);
+    await w.runWaivers();
+    const bobLast = [...w.teams.toReversed().filter((team) => team !== w.bobsTeam), w.bobsTeam];
+    await passNextDeadline(w.t);
+    await changeWaivers({ ...HELD_FIRST_RULES.waivers, order: "rotating" });
+
+    // Gameweek NEXT ends under reverse table order: every score 0, so the reverse of the draft
+    // order again, Bob back above Ann, where rotating would keep him at the bottom.
+    await w.matchIs(NEXT, "fullTime");
+    expect(await waiversOf(await actingAs(w.t, BOB), w.leagueId)).toMatchObject({ type: "reverseStandings" });
+    expect(await order()).toEqual(w.teams.toReversed());
+    // The run keeps the old type too: Bob, above Ann, wins the player both claim.
+    await w.onWaivers([PALMER]);
+    await w.claim(ANN, PALMER);
+    await w.claim(BOB, PALMER);
+    await w.runWaivers();
+    expect(await w.stateOf(PALMER)).toMatchObject({ kind: "owned", teamId: w.bobsTeam });
+
+    // From NEXT + 1's deadline, rotating starts from the order as it stood, Bob at the bottom, and
+    // keeps it once that gameweek ends, where reverse table order would put Bob above Ann again.
+    // Claims reads the order by the hour, so it shows the switch an hour on, in the lock.
+    await w.gameweekEnds(NEXT + 1);
+    vi.advanceTimersByTime(HOUR_MS);
+    expect(await waiversOf(await actingAs(w.t, BOB), w.leagueId)).toMatchObject({ type: "rotating" });
+    expect(await order()).toEqual(bobLast);
+    await w.onWaivers([RICE]);
+    await w.claim(BOB, RICE);
+    await w.claim(ANN, RICE);
+    await w.runWaivers();
+    expect(await w.stateOf(RICE)).toMatchObject({ kind: "owned", teamId: w.annsTeam });
+  });
+
+  test("S03.11 a change to reverse table order keeps rotating's order until the next deadline, and the table orders it again once a gameweek ends", async () => {
     await changeEveryRules(w.t, w.leagueId, (rules) => ({ ...rules, waivers: { ...rules.waivers, order: "rotating" } }));
     await w.onWaivers([SAKA]);
     await w.claim(BOB, SAKA);
@@ -141,7 +177,10 @@ describe("the waiver order", () => {
     // Reverse table order would put Bob back above Ann, as a gameweek has ended since he won.
     expect(await order()).toEqual(bobLast);
 
+    // Every score 0: the team that met the league's average is below the two that met each other
+    // on Head-to-head, a tie-break every league has (S03.2).
     await w.gameweekEnds(NEXT + 1);
-    expect(await order()).toEqual(w.teams.toReversed());
+    const { table } = await (await actingAs(w.t, BOB)).query(api.table.leagueTable.ofLeague, { leagueId: w.leagueId });
+    expect(await order()).toEqual(table.map(({ teamId }) => teamId).toReversed());
   });
 });

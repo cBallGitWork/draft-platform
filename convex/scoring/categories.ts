@@ -12,6 +12,9 @@ export function categoryShortCode(stat: string, ownStats: readonly OwnStat[] = [
   return ownStats.find((own) => own.stat === stat)?.shortCode ?? CATALOGUE_SHORT_CODES.get(stat) ?? stat;
 }
 
+/** A category as a dense table's column (spec/14 `S14.30`): its key, short code and full name. */
+export const statColumnOf = (stat: string, ownStats: readonly OwnStat[] = []) => ({ stat, shortCode: categoryShortCode(stat, ownStats), name: categoryName(stat, ownStats) });
+
 /** A category's full name: the site's own stat's, else the catalogue's, else its key, so a
  *  stat in neither, which a rule is refused for (ruleChecks.ts), can still be named. */
 export function categoryName(stat: string, ownStats: readonly OwnStat[] = []): string {

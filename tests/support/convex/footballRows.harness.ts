@@ -7,6 +7,8 @@ import type { WithoutSystemFields } from "convex/server";
 import type { Doc } from "../../../convex/_generated/dataModel";
 import type { MutationCtx } from "../../../convex/_generated/server";
 import type { Position } from "../../../convex/positions/positionTables";
+import { lineOfPosition } from "../../../convex/positions/lines";
+import type { Line } from "../../../convex/shared/lineNames";
 
 export type Club = WithoutSystemFields<Doc<"clubs">>;
 
@@ -44,6 +46,14 @@ export const insertClubs = async (ctx: MutationCtx, clubs: readonly Club[]) => {
 export const insertSetPositions = (ctx: MutationCtx, code: number, positions: Position[]) =>
   ctx.db.insert("playerPositions", { code, starts: [], approved: [], set: positions, removed: [] });
 
+/** In a classic league (spec/22), each held player's line as the admin sets it (`S22.7`): the line
+ *  of the first position he was set at, or the one `lines` gives him. */
+export const setLines = async (ctx: MutationCtx, lines: ReadonlyMap<number, Line> = new Map()) => {
+  for (const row of await ctx.db.query("playerPositions").collect()) {
+    await ctx.db.patch("playerPositions", row._id, { line: lines.get(row.code) ?? lineOfPosition(row.set[0]) });
+  }
+};
+
 /** Each player's row only, with no positions set, for a test whose reads never ask them. */
 export const insertPlayerRows = async (ctx: MutationCtx, players: readonly HeldPlayer[]) => {
   for (const { positions: _, ...player } of players) await ctx.db.insert("players", player);
@@ -74,6 +84,17 @@ export const GONE: PlayerRow = { code: 2001, name: "Gone", fullName: "Long Gone"
  *  someone still in the league. */
 export const insertDroppedPlayer = async (ctx: MutationCtx, player: PlayerRow, droppedAt: number) => {
   await ctx.db.insert("players", { ...player, droppedAt });
+};
+
+/** A test player's Sportmonks id: his FPL code shifted, so a file naming him by code reads as no one. */
+export const sportmonksIdOf = (player: Pick<PlayerRow, "code">) => player.code + 500_000;
+
+/** Each player's link from his Sportmonks id (`sportmonksIdOf`) to his FPL code, as the link run
+ *  makes it (#1421). */
+export const insertPlayerLinks = async (ctx: MutationCtx, players: readonly Pick<PlayerRow, "code">[]) => {
+  for (const { code } of players) {
+    await ctx.db.insert("sportmonksFplLinks", { kind: "player", code: sportmonksIdOf({ code }), fplCode: code, candidates: [], since: 0 });
+  }
 };
 
 /** A match record both feeds' parts are in, of a player who started and played, unless `parts` says. */

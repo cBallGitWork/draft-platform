@@ -3,6 +3,9 @@
 Feature 10 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and `/grill live
 commentary` (16 Oct 2026).
 
+**Contents:** [The matchup, as a live match](#the-matchup-as-a-live-match) · [The match page](#the-match-page) ·
+[The commentary](#the-commentary)
+
 - Live scores during matches, for every league's head-to-head and table.
 
 ## The matchup, as a live match
@@ -34,6 +37,14 @@ commentary` (16 Oct 2026).
   involves either team's players.
 - No line for an auto-sub: whether a player played is known only after his match.
 - The commentary is kept with the matchup after the gameweek.
+- Beside the vidiprinter, a Stats view: a dense table of both teams' players (`spec/14`, On
+  screen), starters then the bench greyed and not counted, each with his minutes, a column for each
+  stat the league scores, his role's points and his total ("League's scoring stats"; Craig, 18 Nov
+  2026, #2334). `S10.14`
+- The vidiprinter opens first while any of the matchup's players is still to finish; the Stats
+  view once the gameweek is over ("Vidiprinter while live", Craig, 18 Nov 2026, #2334). `S10.15`
+- Tapping a player's row in the Stats view opens his breakdown, as tapping his tile does ("Yes,
+  same as the tile", Craig, 18 Nov 2026, #2334). `S10.16`
 
 ## The match page
 
@@ -44,11 +55,15 @@ commentary` (16 Oct 2026).
   the column naming a player's team is headed "Owner" (Craig, 10 Nov 2026, on #1032). `S10.7`
 - Two tabs: Overview, and Player stats, each player's stats for the match: "A match needs a ten for
   detailed stats Tab" (Craig, 10 Nov 2026, on #1032). Player stats has a Stats | Points switch,
-  Points showing what each stat earned him, and a shot map with each shot's xG (Craig, 10 Nov 2026,
-  on #1032). `S10.8`
+  Points showing what each stat earned him (Craig, 10 Nov 2026, on #1032). In place of a shot map,
+  each player's shots, on target, blocked, woodwork and big chances missed show as numbers in the
+  table: Sportmonks sends no shot's time or position, and no xG ("Keep, no xG"; "Shot counts
+  instead", Craig, 17 Nov 2026). `S10.8`
 - Overview shows the lineups as a list or on a pitch; clicking a player opens his panel; your own
   players are highlighted; a goal, an assist and a card each have a mark after the player's name:
   "We probably need an assist icon somewhere too" (Craig, 10 Nov 2026, on #1032). `S10.9`
+- Until a team sheet has placed the players, the match page doesn't show the pitch (Craig,
+  17 Nov 2026, on #2529). `S10.13`
 - Live points carry a small "prov." tag until the gameweek's points are final (Craig, 10 Nov 2026,
   on #1032). `S10.10`
 - A Highlights tab with the match's YouTube highlights: "Oh highlights tab too for YouTube
@@ -64,6 +79,10 @@ commentary` (16 Oct 2026).
 - A player traded or released after the deadline shows the team that had him at it: "Yes show the
   old team as for the current games he's on that team" (Craig, 31 Oct 2026).
 - From the lineups, about an hour before kickoff, to full time; kept afterwards.
+- If live stats stop coming mid-match, or a read arrives cut off or repeated, points stay as last
+  read, with "Live points delayed" on the scoreboard. A cut-off or repeated read never lowers or
+  doubles anyone's points: the next full read wins, and an older read never overwrites a newer
+  one, full time included (Craig, 14 Nov 2026, grill batch 3, #2208). `S10.12`
 - Opened from a player's status on the matchup, and from the Premier League's fixtures (`spec/18`).
 
 ## The commentary

@@ -70,6 +70,9 @@ Feature 5 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
 - The formation window keeps classic sides as ready-made formation-plus-roles, and the modern ones
   too: "4 yes and re write" (Craig, 1 Nov 2026, asked whether to keep the classic and modern
   formations). Their text is sample until Craig rewrites it.
+- Each formation's and classic side's description is held with it and shows in the formation
+  window and the Guide. Claude drafts each from the formation's or side's real history, and
+  Craig's edits win (Craig, 18 Nov 2026: "Claude drafts, you edit"). `S05.61`
 - Any player who plays in an area can fill any slot in it: the game should not get in the way of
   managers. A centre-back can fill a full-back's cell.
 - For now that is the hard rule: a player fills only slots in the areas his positions play (Craig,
@@ -111,6 +114,9 @@ From `/grill the Tactics pitch` (Craig, 31 Oct 2026), unless dated otherwise.
   the role he has the most stars for in his new slot (Roles).
 - The lineup saves itself after each valid move. A line by the deadline countdown says when it
   last did ("Lineup saved 14:02"; Craig, 1 Nov 2026).
+- With Tactics open in two tabs, a save in one never replaces moves made in the other: the older
+  tab is told the lineup changed and reloads it before saving, so no move is lost ("Reload
+  first"; Craig, 15 Nov 2026, on #2350). `S05.55`
 - Undo goes back through every move since the manager opened the Tactics tab this visit. A save
   doesn't clear it: "save doesn't mean we leave the page" (Craig, 31 Oct 2026).
 - Quick Pick fills the current shape with the best eleven by stars.
@@ -122,14 +128,29 @@ From `/grill the Tactics pitch` (Craig, 31 Oct 2026).
 - Each starter's shirt, a little bigger than today's, as on FM's, CM's, FPL's and Draft Fantasy's
   pitches.
 - Under it, a chip in his area's colour (goalkeeper, defence, midfield, attack) with his role's
-  short code, his stars for that role, his name, and his real opponent this gameweek ("COV (H)")
-  in the fixture-difficulty colour: both opponents in a double gameweek, none in a blank one.
-- A role's code is at most three letters, one per role, held with the role. The pitch shows the
-  code at every width; the squad list and the role card show the full name.
+  short name, his stars for that role, his name, and his real opponent this gameweek ("COV (H)")
+  in the fixture-difficulty colour: both opponents in a double gameweek, none in a blank one. `S05.63`
+- The pitch shows a role's short name ("Poacher", "No. 10"), held with the role, cut to fit with
+  its full name on hover; a role has no code. The squad list and the role card show the full name
+  (Craig, 18 Nov 2026, #2649; 19 Nov 2026, #2687: "Reword it, drop the code", "Cut the full name
+  to fit", "Drop it"). `S05.62`
 - Each slot shows its position label, which names the position, never its side: `spec/06`'s
   labels. "We don't need side specific, that's the game getting in the
   way."
 - The team's next head-to-head opponent shows on the Tactics tab.
+- A player carries one of three marks: out (red) or doubtful (orange), from Sportmonks' injuries
+  and suspensions, and no game (grey) when his club has no match in the gameweek. Which Sportmonks
+  levels make out and which doubtful is set after the trial (Craig, 18 Nov 2026: "Both", "Three
+  marks"; "has to be sportsmonks for other leagues"). `S05.57`
+- The mark shows on the pitch's starters, the bench and the squad list (Craig, 18 Nov 2026:
+  "Everywhere"). `S05.58`
+- The mark is a chip after his name, split by reason as CM has it: a red cross injured, a red card
+  suspended, an orange knock for doubtful, grey no game, as `docs/design/plate.md` draws them (Craig, 18 Nov 2026: "Split by reason"; 1 Nov
+  2026: "i like a CM like red/yellow cross/card for suspension etc"). `S05.59`
+- A player one booking from a ban carries a yellow card chip wherever the other chips show, and
+  his card says how many bookings he has and where the ban falls ("4 bookings, ban at 5 before
+  GW19"). Each competition's booking limits are held as data, which the admin can edit; built for
+  the beta (Craig, 18 Nov 2026: "Now, for the beta"; "Yes, all four"). `S05.60`
 - Everything settled here is built on the desk first, then cut from the real page: "show ALL
   info first and then refactor from there... I need the context of our full pages built so we can
   then see what's needed".
@@ -318,8 +339,8 @@ From Craig, 1 Nov 2026.
   2026, on #1196). `S05.11`
 - The redrawn roles' backtest runs on all of ai-carling's past seasons, each player matched to his
   Sportmonks player through FPL's code ("All past seasons", Craig, 9 Nov 2026, on #1196). `S05.33`
-- Sportmonks' xG add-on is priced during the paid trial, with no spend agreed ("Price it in the
-  trial", Craig, 9 Nov 2026, on #1196). `S05.34`
+- Sportmonks' xG add-on was priced during the paid trial (Basic €19 a month, per player after full
+  time; live €199) and isn't bought: "leave the extra cost" (Craig, 17 Nov 2026). `S05.34`
 - A role the backtest puts more than 0.25 points a start off its target fails it, and the build
   redrafts its values until it lands within 0.25. The new values go into the site's set as a patch
   from the next gameweek not begun, and the PR lists each role it changed, old against new, for
@@ -334,7 +355,7 @@ From Craig, 1 Nov 2026.
 - A patch changes a role's scoring but doesn't remove a role (Craig, 31 Oct 2026). If a role ever
   goes, each starter holding it moves to the role he would get dropped into that slot, when the
   change takes effect, and never has his lineup refused; the patch's letter tells each manager
-  which of his starters changed role, from what to what (for example "Saka: shadow striker → poacher").
+  which of his starters changed role, from what to what (for example "Saka: shadow striker → poacher"). `S05.53`
 - The default set, drafted slot by slot with Craig on 4 and 5 Nov 2026 from FM's and real
   football's roles; it replaces the first list of 21 Oct 2026:
   - goalkeeper: shot-stopper, sweeper keeper, distributor, commanding keeper (added 5 Nov 2026).
@@ -429,6 +450,8 @@ From Craig, 1 Nov 2026.
   9 Nov 2026, on #1196). `S05.20`
 - A gameweek the feed (Sportmonks, from 9 Nov 2026, #1196) stops sending keeps its last deadline
   (Craig, 1 Nov 2026: "Keeps its last deadline"; #202). `S05.21`
+- Ann's laptop clock is 2 minutes slow. The deadline countdown goes by the server's time, so she
+  sees the same time left as everyone else (Craig, 14 Nov 2026, grill batch 3, on #2211). `S05.50`
 - Gameweek N is Sportmonks' round N as first scheduled, a date window running from its deadline
   to the next gameweek's; each match counts in the gameweek it kicks off in (`spec/07`; Craig,
   9 Nov 2026, on #1196). `S05.22`
@@ -448,6 +471,9 @@ From Craig, 1 Nov 2026.
   slot and its role. If none can, the first who keeps the area limits legal comes on in his own
   area, on his best-star role, and the formation changes. If no one can come on without breaking the
   limits, no one does: the slot scores nothing.
+- With several empty slots, they are filled one at a time in lineup order, goalkeeper first, each
+  by the first bench player in bench order who fits, as FPL does: "bench order by slot, fpl rules"
+  (Craig, 15 Nov 2026, on the regression pack's open questions). `S05.52`
 - His best-star role is the one he had the most stars for when the lineup locked at the
   gameweek's deadline, so scoring the gameweek again never moves it: Saka at 4 stars as an inside
   forward at Saturday's deadline still comes on as an inside forward after Monday's match makes
@@ -471,9 +497,16 @@ From Craig, 1 Nov 2026.
   13 Nov 2026, on #904: yes to both recommendations). `S05.46`
 - A match marked abandoned, by the admin or the feed, files one Mail letter in each league with a
   player in that match (Craig, 13 Nov 2026, on #904). `S05.47`
+- That letter goes only to leagues holding a man on that match's team sheets, never to one holding
+  only other men of either club: "Only who played" (Craig, 15 Nov 2026, on #2166). `S05.56`
 - A postponed match counts as never played, so its players are auto-subbed, unless it is
   rearranged into the same gameweek: "postponed match should mean an auto subbed if the match is
   not rearranged to be in the gameweek" (Craig, 1 Nov 2026; #900). `S05.4`
+- A gameweek with a postponed match and no new date goes final once its other matches lock, the
+  postponed match's players auto-subbed as not having played. If the match is later rearranged
+  into that gameweek's window, the gameweek reopens and is scored again: gameweek 12's Arsenal v
+  Spurs postponed, the rest locked by Monday night, so gameweek 12 is final on Monday night (Craig,
+  14 Nov 2026, on #2040). `S05.54`
 - A goalkeeper is replaced only by a goalkeeper, and never comes on for an outfield player, even
   where the league's limits allow two in goal: "dont allow 2 in goal" (Craig, 1 Nov 2026; #900). `S05.5`
 - In a double gameweek, a starter who plays in either match is not subbed.
@@ -481,7 +514,9 @@ From Craig, 1 Nov 2026.
 
 ## Captain and set pieces
 
-- The captain and the vice-captain: [17](17-captain-and-set-pieces.md). `S05.26`
+- No captain and no vice-captain: "we dont have captrain and vice thats fpl" (Craig, 15 Nov 2026,
+  on the regression pack's open questions; [17](17-captain-and-set-pieces.md)). `S05.51`
+- The captain and the vice-captain: [17](17-captain-and-set-pieces.md). `S05.26 withdrawn`
 - No set-piece lists: "we didthced set piece taker (unless its a role)" (Craig, 9 Nov 2026, on
   #1196). A set-piece duty can only come back as a role. `S05.24`
 

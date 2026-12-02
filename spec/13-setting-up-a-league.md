@@ -12,7 +12,7 @@ comes to exist, fills, changes and ends.
 
 - The admin creates a league and sets its name (up to 30 characters, as a team's; 22 Oct 2026),
   its maximum number of teams (2 to 20) and its commissioner's email. Naming a commissioner who
-  has no account yet sends them a sign-in link.
+  has no account yet sends them a sign-in link. `S13.4`
 - The commissioner then ticks the gameweeks the league uses and edits its rules.
 - The commissioner can raise or lower the maximum later, never below the teams already there.
 
@@ -22,6 +22,9 @@ comes to exist, fills, changes and ends.
   stays, for the commissioner to hand to the next person.
 - A team starts as "Team 1", "Team 2" and so on, and its manager renames it. Names are unique
   within the league, up to 30 characters.
+- In a team's or league's name, an emoji counts as 1 character, as it looks, in the browser and
+  the server alike. Spaces at either end are trimmed. Names differing only in capitals are the same
+  name, so "rovers " is refused when "Rovers" exists (Craig, 14 Nov 2026, grill batch 3). `S13.2`
 - The admin can name a team's manager directly, from the command line; the commissioner and
   co-commissioner invite instead (22 Oct 2026).
 
@@ -52,6 +55,8 @@ comes to exist, fills, changes and ends.
 - The commissioner approves or refuses each join request. A person has at most one request
   waiting, sees that it is waiting for the commissioner, and gets an email once approved.
   Refusing files no Mail letter.
+- Approving a join request, the commissioner gives the person a new team or a team with no
+  manager (Craig, 18 Nov 2026: "Pick: new or empty team"). `S13.11`
 - In the beta, a sign-in link goes only to emails on the allowed list; the admin adds emails, and
   so do an invite, the live invite link and naming a team's manager (Craig, 22 Oct 2026). The
   invite link lets anyone who opens it sign in to ask to join (`/grill sign-in`): it's a beta,
@@ -67,6 +72,10 @@ comes to exist, fills, changes and ends.
 - The admin or the commissioner can remove a manager. A removed manager loses the league at once
   and can be invited back later. The team keeps its name.
 - A manager can leave a league themselves. It works like a removal, and files a Mail letter.
+- A manager removed or leaving mid-season: his trade offers, sent and received, are cancelled, and
+  the other side gets a Mail letter; his waiver claims are withdrawn; his lineup stays, and the
+  auto team keeps it legal until a new manager takes over (Craig, 14 Nov 2026, grill batch 2, on
+  #2202). `S13.3`
 
 ## Gameweeks
 
@@ -79,6 +88,25 @@ comes to exist, fills, changes and ends.
   waivers, free agency and trades are locked through it: "when its international break, we lock
   everything and give the league a break" (Craig, 1 Nov 2026), and asked whether that means claims,
   waivers and trades too: "yes".
+
+### Breaks
+
+From the break weeks grill (Craig, 18 Nov 2026).
+
+- A break locks a league's claims, waivers, free agency and trades. Each competition's breaks are
+  held as data: FIFA's international windows between two of its rounds ("check fifa calendar"),
+  and its own, such as the Bundesliga's winter break. The admin can add or move one. Breaks are
+  per competition: a Bundesliga break never locks a Premier League league. `S13.5`
+- A league locks on its competition's breaks by default, and the commissioner can switch that off
+  ("Yes, on by default"). `S13.6`
+- A break locks from the last match before it, "as it lets the international games play out for
+  injuries etc", and reopens the Wednesday before the next deadline the league plays, with a
+  waiver run then ("wed before deadline"). An unticked gameweek is a break too, with the same
+  timing. `S13.7`
+- Claims made during a break wait for the reopening run. A trade already accepted and in review
+  finishes; no trade can be offered or accepted until the reopening. `S13.8`
+- When a break starts, the league gets a Mail letter ("League on break, reopens Wed 25 Nov") and
+  Home's deadline strip says "Break · reopens Wed". `S13.9`
 - The head-to-head round robin ([9. Season admin](09-season-admin.md)) is drawn over the ticked
   gameweeks only, and a change reshuffles only fixtures not yet played.
 - Once a gameweek has begun, its fixtures are fixed: neither the commissioner's edits nor a rule
@@ -90,6 +118,8 @@ comes to exist, fills, changes and ends.
 
 - A manager in several leagues switches between them from a list in the top bar, and the app
   opens the one they used last.
+- A league's name on Your leagues opens its League home and makes it the current league, so the
+  top bar follows (Craig, 18 Nov 2026: "Yes, switch too"). `S13.10`
 
 ## Deleting
 

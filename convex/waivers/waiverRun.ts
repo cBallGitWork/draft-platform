@@ -3,7 +3,7 @@ import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { draftHasStarted, draftIsOver } from "../draft/draftRow";
-import type { LeagueDeadlines } from "../gameweeks/deadline";
+import { latestBegun, type LeagueDeadlines } from "../gameweeks/deadline";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { scheduleHeartbeat, timedJobsOn } from "../heartbeats/heartbeat";
 import { leagueOpens } from "../leagues/leagueOpens";
@@ -13,7 +13,7 @@ import { knownOnJoining } from "../positions/positionWarnings";
 import { claimFailedLetter, type ClaimFailure } from "../mail/waiverLetterWords";
 import { fileLetter, recordEvent } from "../mail/letters";
 import type { LeagueRules } from "../rules/leagueRulesShape";
-import { historyOf, newestRow, seasonRules } from "../rules/rulesHistory";
+import { historyOf, rulesSince, seasonRules } from "../rules/rulesHistory";
 import { checkAgainAt, forgetChecks, leaguesDue, NEVER_DUE } from "../leagues/leagueChecks";
 import { tellShortlistersCleared } from "../scouting/shortlist";
 import { teamIn } from "../shared/leagueAccess";
@@ -26,7 +26,7 @@ import { limitsReader, type LimitsBroken } from "../squads/squads";
 import { heldInReview } from "../trades/tradeClose";
 import { claimedName, leagueClaims } from "./waiverClaims";
 import { latestEnded, runInWaiverLock } from "./waiverLock";
-import { waiverOrderOf, waiverOrderRow, windowShutSince, winnersNow, withWinnersLast, wonBy } from "./waiverOrder";
+import { orderStateKept, waiverOrderOf, waiverOrderRow, windowShutSince, winnersNow, withWinnersLast, wonBy } from "./waiverOrder";
 import { dropAndTell, waiverRowsIn } from "./waiverPlayers";
 import { latestRunAt, nextWaiverCheck, wasRunTime } from "./waiverTimes";
 
@@ -35,14 +35,14 @@ import { latestRunAt, nextWaiverCheck, wasRunTime } from "./waiverTimes";
 // (waiverOrder.ts): the team at the top has its first claim still standing tried; one that
 // succeeds sends the team to the bottom for the rest of the run and after, and one that fails is
 // gone, its manager told why, and the team's next is tried. A claim fails if another team got the
-// player first, if the player has left the Premier League (#1327), if the player he named to drop is no longer his or is held in a trade under review
-// (../trades/, Craig, 6 Nov 2026), or if it would break the squad's
-// limits. A player nobody claims is a free agent straight after, and each manager whose shortlist
-// holds him is told (../scouting/shortlist.ts). A run that falls from the deadline
+// player first, if he has left the Premier League (#1327), if the player named to drop is no longer
+// the team's or is held in a trade under review (../trades/, Craig, 6 Nov 2026), or if it would
+// break the squad's limits. A player nobody claims is a free agent straight after, and each manager
+// whose shortlist holds him is told (../scouting/shortlist.ts). A run that falls from the deadline
 // until the gameweek's last match is over, or while the draft is live, is skipped. One internal
-// function, `run`, makes a run, for the cron here and for any later caller. At each deadline, as
-// the free agent window shuts, every free agent goes back on waivers, so the next run hands him out
-// by the waiver order (`putBackOnWaivers`; Craig, 11 Nov 2026, #1478).
+// function, `run`, makes a run, every claim or none; the cron here retries it (waiverRunRetries.ts).
+// At each deadline, as the free agent window shuts, every free agent goes back on waivers, so the
+// next run hands him out by the waiver order (`putBackOnWaivers`; Craig, 11 Nov 2026, #1478).
 
 /** How often the cron looks for a league whose run time has come: Claude's choice, so a run is at
  *  most this late. */
@@ -166,12 +166,13 @@ async function runWaivers(ctx: MutationCtx, leagueId: Id<"leagues">, at: number)
   const deadlines = await leagueDeadlines(ctx, leagueId);
   // A run skipped in the lock keeps the winners: they stay at the bottom until the gameweek ends.
   const gameweek = await latestEnded(ctx, deadlines, now);
-  let winners = winnersNow(season.latest.waivers.order, held, gameweek);
+  const state = await orderStateKept(ctx, league, season, deadlines, at);
+  let winners = winnersNow(state.type, state.held, gameweek);
   // A skipped run keeps the last made one's moment: the window opens only with a made run.
   const save = (madeAt = held?.madeAt) =>
     held === null
       ? ctx.db.insert("waiverOrders", { leagueId, winners, gameweek, ranAt: at, madeAt })
-      : ctx.db.patch("waiverOrders", held._id, { winners, gameweek, ranAt: at, madeAt });
+      : ctx.db.patch("waiverOrders", held._id, { winners, gameweek, ranAt: at, madeAt, delayedRun: undefined });
   if (!(await draftIsOver(ctx, leagueId)) || (await runInWaiverLock(ctx, deadlines, now, at))) {
     await save();
     return;
@@ -202,7 +203,7 @@ async function runWaivers(ctx: MutationCtx, leagueId: Id<"leagues">, at: number)
     if (!waiting.has(claim.playerCode)) queues.set(claim.teamId, [...(queues.get(claim.teamId) ?? []), claim]);
   }
 
-  let order = await waiverOrderOf(ctx, league, season, winners, gameweek);
+  let order = await waiverOrderOf(ctx, league, season, state.type, state.start, winners, gameweek);
   const wonNow = new Set<Id<"teams">>();
   for (;;) {
     const team = order.find((teamId) => (queues.get(teamId)?.length ?? 0) > 0);
@@ -237,7 +238,7 @@ async function runWaivers(ctx: MutationCtx, leagueId: Id<"leagues">, at: number)
   await save(at);
 }
 
-/** Runs the league's waivers for its run time `at`, unless already run for it. */
+/** Runs the league's waivers for its run time `at`, unless already run for it: every claim or none (waiverRunRetries.ts). */
 export const run = internalMutation({
   args: { leagueId: v.id("leagues"), at: v.number() },
   returns: v.null(),
@@ -261,14 +262,13 @@ export const runDue = internalMutation({
   },
 });
 
-/** Puts the league's free agents back on waivers once its window has shut since a deadline they
- *  weren't yet, its draft over; then starts its run if its latest run time has come unrun and was a
- *  run time when it came (`wasRunTime`), a league never run only if it came since the last check.
- *  Then sets when the league is next looked at (`nextWaiverCheck`). */
+/** Starts the run if its latest run time came unrun and was one then (`wasRunTime`), a league never run only if it came since the last check;
+ *  first, its draft over and its window shut since a deadline, free agents go back on waivers, in the run's tries if any (waiverRunRetries.ts). */
 export const runLeagueDue = internalMutation({
-  args: { leagueId: v.id("leagues") },
+  // `now` is passed only by an e2e test, to run as if it were then (../e2e/runJobNow.ts).
+  args: { leagueId: v.id("leagues"), now: v.optional(v.number()) },
   returns: v.null(),
-  handler: async (ctx, { leagueId }) => {
+  handler: async (ctx, { leagueId, now = Date.now() }) => {
     const league = await ctx.db.get("leagues", leagueId);
     if (league === null) {
       await forgetChecks(ctx, leagueId);
@@ -279,18 +279,18 @@ export const runLeagueDue = internalMutation({
       await checkAgainAt(ctx, leagueId, "waivers", NEVER_DUE);
       return null;
     }
-    const now = Date.now();
     const held = await waiverOrderRow(ctx, leagueId);
     const deadlines = await leagueDeadlines(ctx, leagueId);
     const shut = await windowShutSince(ctx, leagueId, deadlines, now);
     const backDue = shut !== null && held?.backOnWaivers !== shut;
     const drafted = backDue && (await draftIsOver(ctx, leagueId));
-    if (drafted) await ctx.scheduler.runAfter(0, internal.waivers.backOnWaivers.putBackOnWaivers, { leagueId, deadline: shut });
     const history = await historyOf(ctx, leagueId);
-    const runs = newestRow(history, leagueId).rules.waivers.runs;
+    const runs = rulesSince(history, leagueId, latestBegun(deadlines, now)).waivers.runs;
     const at = latestRunAt(runs, now);
-    const runNow = at !== null && wasRunTime(history, at) && (held === null ? at > now - FIRST_RUN_WITHIN_MS : at > held.ranAt);
-    if (runNow) await ctx.scheduler.runAfter(0, internal.waivers.waiverRun.run, { leagueId, at });
+    const runNow = at !== null && wasRunTime(history, leagueId, deadlines, at) && (held === null ? at > now - FIRST_RUN_WITHIN_MS : at > held.ranAt);
+    const backFrom = drafted ? shut : null;
+    if (runNow) await ctx.scheduler.runAfter(0, internal.waivers.waiverRunRetries.runWithRetries, { leagueId, at, backFrom });
+    else if (backFrom !== null) await ctx.scheduler.runAfter(0, internal.waivers.backOnWaivers.putBackOnWaivers, { leagueId, deadline: backFrom });
     // Work started, or free agents waiting on a draft under way, is looked at again next pass, as
     // before #1998; a draft not yet started wakes the league as it starts (../draft/draftStart.ts).
     const waiting = drafted || runNow || (backDue && (await draftHasStarted(ctx, leagueId)));

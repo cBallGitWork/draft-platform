@@ -2,7 +2,7 @@ import { v, type Validator } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import { internalMutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import type { DeadlineRule } from "../gameweeks/deadline";
-import { classicFormationsOf, draftRulesOf, FIRST_RULES, instructionsOf, tradeRulesOf } from "./firstRules";
+import { classicFormationsOf, draftRulesOf, FIRST_RULES, instructionsOf, tieBreaksOf, tradeRulesOf } from "./firstRules";
 import { getLeague, memberOf, refuse, runnerOf } from "../shared/leagueAccess";
 import { bylineOf, recordEvent } from "../mail/letters";
 import { checkSoon } from "../leagues/leagueChecks";
@@ -13,15 +13,15 @@ import { sortedJson } from "../shared/sortedJson";
 import { changesFromAt, changesFromTimes, deadlinesOf, type ChangesFromTimes } from "../gameweeks/nextGameweek";
 import { fixedDeadlinesOf } from "../gameweeks/passedDeadlines";
 import { FIRST_GAMEWEEK, seasonGameweeks } from "../gameweeks/usedGameweeks";
-import { refuseFormatChange } from "./formatLock";
+import { refuseClassicChange, refuseFormatChange } from "./formatLock";
 import { momentIn } from "../shared/moments";
 import { zoneOf } from "../signIn/timeZone";
 import { checkSquadMaximums, squadMaximumBandShape, squadMaximumFor, STARTING_SQUAD_MAXIMUMS, withSquadMaximum, type SquadMaximumBand } from "./squadMaximums";
-import { historyOf, inForce, latestRules, newestRow, RULES_CHANGES_MOST, savedForm, seasonRules, type RulesRow } from "./rulesHistory";
-import { switchWaiverOrder } from "../waivers/waiverOrder";
+import { historyOf, inForce, latestRules, newestRow, RULES_CHANGES_MOST, savedForm, type RulesRow } from "./rulesHistory";
 import { scheduledMatches } from "../gameweeks/leagueDeadlines";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
 import { pickTimeChanging } from "../draft/draftPickTime";
+import { savedWithoutCommissioner } from "../trades/tradeReviewers";
 
 // A league's rules, held as data (spec/03; #25): a new league copies the admin's default rules, and
 // its commissioner changes them from the next gameweek, so a past gameweek keeps the rules it had.
@@ -117,20 +117,24 @@ async function squadMaximumBands(ctx: MutationCtx): Promise<readonly SquadMaximu
   return STARTING_SQUAD_MAXIMUMS;
 }
 
-/** Gives a new league of `maxTeams` the admin's default rules from gameweek 1, its squad maximum
- *  the site's for that many teams. Refused if that many teams can't play their games a gameweek, or
- *  if that maximum leaves the rules unsound. The first league a deployment makes writes the first
- *  rules (firstRules.ts) as those defaults. */
-export async function giveDefaultRules(ctx: MutationCtx, leagueId: Id<"leagues">, maxTeams: number): Promise<void> {
+/** Gives a new league of `maxTeams` the admin's default rules from gameweek 1, every tie-break
+ *  among them (`tieBreaksOf`), its squad maximum the site's for that many teams. Refused if that
+ *  many teams can't play their games a gameweek, or if that maximum leaves the rules unsound. The
+ *  first league a deployment makes writes the first rules (firstRules.ts) as those defaults. A
+ *  classic league's rules say so (spec/22, `S22.2`); no other's carry it. */
+export async function giveDefaultRules(ctx: MutationCtx, leagueId: Id<"leagues">, maxTeams: number, classic = false): Promise<void> {
   const row = await defaultsRow(ctx);
-  const defaults = row === null ? undefined : heldRules(row.rules);
+  const held = row === null ? undefined : heldRules(row.rules);
+  const defaults = held && { ...held, tieBreaks: tieBreaksOf(held) };
   if (defaults === undefined) await writeDefaults(ctx, FIRST_RULES);
-  const rules = withSquadMaximum(defaults ?? FIRST_RULES, squadMaximumFor(await squadMaximumBands(ctx), maxTeams));
+  const { classic: _classic, ...base } = withSquadMaximum(defaults ?? FIRST_RULES, squadMaximumFor(await squadMaximumBands(ctx), maxTeams));
+  const rules: LeagueRules = classic ? { ...base, classic } : base;
   const games = rules.gamesPerGameweek;
   if (games > roundsInARoundRobin(maxTeams)) refuse(rulesRefusals.defaultGamesTooMany(games, maxTeams));
   const gameweeks = await seasonGameweekCount(ctx);
   asRefusal(() => checkLeagueRules(rules, gameweeks, maxTeams), (reason) => rulesRefusals.defaultsUnsound(maxTeams, reason));
-  await ctx.db.insert("leagueRules", { leagueId, fromGameweek: FIRST_GAMEWEEK, rules });
+  const saved = savedWithoutCommissioner(await getLeague(ctx, leagueId), rules);
+  await ctx.db.insert("leagueRules", { leagueId, fromGameweek: FIRST_GAMEWEEK, rules: saved });
 }
 
 /** Refuses `maxTeams` for a league whose `rules` play more games a gameweek than that many teams
@@ -143,7 +147,7 @@ export function refuseTooFewForGames(rules: LeagueRules, maxTeams: number): void
  *  side is read as it plays (firstRules.ts's fallbacks), so rules saved before the draft, the
  *  trades, the team instructions or the classic formations were rules differ from the first rules'
  *  values in none (#147, #1742). */
-function changedParts(from: LeagueRules | undefined, to: LeagueRules): (keyof LeagueRules)[] {
+export function changedParts(from: LeagueRules | undefined, to: LeagueRules): (keyof LeagueRules)[] {
   const parts = Object.keys(leagueRulesShape.fields) as (keyof LeagueRules)[];
   if (from === undefined) return parts;
   const asPlayed = (rules: LeagueRules): LeagueRules => ({
@@ -174,7 +178,7 @@ export const latest = query({
  *  its own deadline, and never earlier than a change already waiting. A later deadline must not
  *  reopen a gameweek the old one locked, nor an earlier one lock a gameweek the moment it is saved;
  *  and a row from before a waiting one would be overridden by it. */
-async function changesFromTimesOf(ctx: QueryCtx, leagueId: Id<"leagues">, history: readonly RulesRow[], rules: LeagueRules): Promise<ChangesFromTimes> {
+export async function changesFromTimesOf(ctx: QueryCtx, leagueId: Id<"leagues">, history: readonly RulesRow[], rules: LeagueRules): Promise<ChangesFromTimes> {
   // The season's gameweeks by count, as leagueDeadlines and siteVersions walk them (#1764).
   const gameweeks = seasonGameweeks(await seasonGameweekCount(ctx)).map((number) => ({ number }));
   const matches = await scheduledMatches(ctx);
@@ -190,24 +194,23 @@ async function changesFromTimesOf(ctx: QueryCtx, leagueId: Id<"leagues">, histor
 /** Saves `rules` as the league's from the gameweek they can take effect, and files the letter
  *  saying what changed and from when. The same rules again change nothing and file nothing.
  *  Returns that gameweek. Refused, with the reason, if someone saved the rules since `loaded` was
- *  the latest, if unsound, or if it changes the format once the season has begun. */
-async function changeRules(ctx: MutationCtx, leagueId: Id<"leagues">, email: string, rules: LeagueRules, loaded: Revision): Promise<number> {
+ *  the latest, if unsound, or if it changes the format once the season has begun. A league with no
+ *  commissioner saves a veto as a vote (`savedWithoutCommissioner`). */
+async function changeRules(ctx: MutationCtx, leagueId: Id<"leagues">, email: string, asked: LeagueRules, loaded: Revision): Promise<number> {
   const history = await historyOf(ctx, leagueId);
   const latestRow = history.at(-1);
   await refuseStale(ctx, leagueId, email, latestRow, loaded);
   const league = await getLeague(ctx, leagueId);
+  const rules = savedWithoutCommissioner(league, asked);
   await refuseUnsound(ctx, rules, league.maxTeams);
   const fromGameweek = changesFromAt(await changesFromTimesOf(ctx, leagueId, history, rules), Date.now());
+  if (latestRow !== undefined) refuseClassicChange(latestRow.rules, rules);
   if (latestRow !== undefined) await refuseFormatChange(ctx, league, latestRow.rules, rules, fromGameweek);
   const changed = changedParts(latestRow?.rules, rules);
   if (latestRow !== undefined && changed.length === 0) return latestRow.fromGameweek;
   if (history.length >= RULES_CHANGES_MOST) refuse(rulesRefusals.tooManyChanges);
   const pickSeconds = draftRulesOf(rules).pickSeconds;
   if (latestRow !== undefined && draftRulesOf(latestRow.rules).pickSeconds !== pickSeconds) await pickTimeChanging(ctx, leagueId, pickSeconds);
-  // A change of waiver order type applies at once, as the run reads the latest rules, and from
-  // today's order (Craig, 6 Nov 2026, on #1200), worked out by the rules before it.
-  const before = latestRow === undefined ? null : await seasonRules(ctx, leagueId);
-  if (before !== null && before.latest.waivers.order !== rules.waivers.order) await switchWaiverOrder(ctx, league, before, Date.now());
   // A second change before the same deadline is a newer row from the same gameweek: it wins.
   await ctx.db.insert("leagueRules", { leagueId, fromGameweek, ...savedForm(rules, latestRow === undefined ? undefined : changed) });
   // New run times or deadlines can bring the league's next waiver or offer check sooner (#1998).
@@ -246,7 +249,7 @@ export async function editorView<Part>(ctx: QueryCtx, leagueId: Id<"leagues">, p
 export const editorViewOf = <Part extends Validator<unknown, "required", string>>(part: Part) =>
   v.object({ part, revision: v.id("leagueRules"), changesFrom: changesFromTimes });
 
-/** A screen's change to part of the rules: the league's latest with `changed` applied, saved as
+/** A screen's change to part of the rules: the league's latest, with every tie-break, with `changed` applied, saved as
  *  `change` saves them, made from the rules `revision` names, so a change to the rest made
  *  meanwhile is neither undone nor saved over. Returns the gameweek it takes effect from. Refused,
  *  with the reason, if they changed since, or if unsound. */
@@ -258,7 +261,9 @@ export async function changeLatest(
 ): Promise<number> {
   const { email } = await runnerOf(ctx, leagueId);
   const latest = await latestRules(ctx, leagueId);
-  return await changeRules(ctx, leagueId, email, changed(latest), revision);
+  // Every tie-break (`tieBreaksOf`), so a league saved with fewer isn't refused a save of another
+  // part, but gets them with it (S03.8; #2266).
+  return await changeRules(ctx, leagueId, email, changed({ ...latest, tieBreaks: tieBreaksOf(latest) }), revision);
 }
 
 /** The admin changes the rules new leagues get. Leagues already made keep their own. */

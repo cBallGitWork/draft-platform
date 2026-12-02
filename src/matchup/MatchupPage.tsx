@@ -11,9 +11,13 @@ import { useMinute } from "../shared/useMinute";
 import { Fixture, GameSwitch, ScoredHead, Stepper, type HeadToHead } from "./MatchupHead";
 import { SidePanel } from "./SidePanel";
 import { Vidiprinter } from "./Vidiprinter";
+import { CENTRE_VIEWS, openingView, StatsView, type CentreView } from "./StatsView";
+import { PlateTabs } from "../ui/PlateTabs";
 import type { MatchupAsked, MatchupSeam } from "./seam";
 import {
   byeWords,
+  centreViewsLabel,
+  centreViewWords,
   loadingWords,
   MATCHUP_TITLE,
   noCommentaryWords,
@@ -31,12 +35,14 @@ type Scored = Extract<HeadToHead["game"], { kind: "scored" }>;
 
 /** The matchup (spec/10, The matchup, as a live match; spec/12): one head-to-head in one gameweek,
  *  laid out as its approved picture: the head with the totals, then each side's pitch flanking a
- *  centre column, which holds the vidiprinter and, once a man is tapped, his breakdown at its top.
+ *  centre column, which holds the vidiprinter or the Stats view (S10.14) and, once a man is tapped,
+ *  his breakdown at its top.
  *  Live until every match is final. A manager lands on My team (spec/12); this is a tab away, and
  *  any fixture links here. */
 export function MatchupPage({ league, seam, asked }: { league: LeagueSummary; seam: MatchupSeam; asked: MatchupAsked }) {
-  // The minute is in the query's arguments, and a live matchup mustn't blank every minute; another
-  // matchup asked for loads afresh.
+  // No query takes the minute: the matchup is worked out at it (liveMatchup.ts). When a deadline
+  // passes, the gameweek it opens on moves and the matchup is read again, so the last one is held
+  // meanwhile rather than blanking; another matchup asked for loads afresh.
   const matchup = useLastLoaded(seam.useMatchup(league.leagueId, useMinute(), asked), `${asked.teamId}/${asked.gameweek}/${asked.game}`);
   return (
     // No title plate: the approved picture's score band sits straight under the top bar.
@@ -104,7 +110,7 @@ function pickedMan(sides: readonly MatchupSide[], picked: number | null) {
 
 function ScoredMatchup({
   leagueId,
-  game: { team, opponent, commentary, version },
+  game: { team, opponent, commentary, version, pointsDelayed, stats },
   stepper,
   gameSwitch,
   overrides,
@@ -119,23 +125,32 @@ function ScoredMatchup({
   // Tapping the man whose breakdown is open closes it.
   const picking = { picked, pick: (playerCode: number) => setPicked((current) => (current === playerCode ? null : playerCode)) };
   const open = pickedMan([team, opponent], picked);
+  // The view opening first follows the gameweek until the manager picks one (S10.15).
+  const [view, setView] = useState<CentreView | null>(null);
+  const shown = view ?? openingView([team, opponent]);
+  const tabs = <PlateTabs label={centreViewsLabel} tabs={CENTRE_VIEWS} words={centreViewWords} chosen={shown} choose={setView} alone />;
   return (
     <>
-      <ScoredHead stepper={stepper} team={team} opponent={opponent} gameSwitch={gameSwitch} overrides={overrides} />
+      <ScoredHead stepper={stepper} team={team} opponent={opponent} gameSwitch={gameSwitch} overrides={overrides} pointsDelayed={pointsDelayed} />
       <div className="grid grid-cols-1 items-start gap-2 lg:grid-cols-3">
         <SidePanel side={team} picking={picking} />
         <div className="flex min-w-0 flex-col gap-2">
           {open !== undefined && <PlayerBreakdown leagueId={leagueId} slot={open.slot} teamName={open.teamName} version={version} close={() => setPicked(null)} />}
-          <Vidiprinter
-            commentary={commentary}
-            title={VIDIPRINTER_TITLE}
-            noLinesWords={noCommentaryWords}
-            // A column for each team, the league's average having none (readCommentary.ts).
-            teams={{
-              names: [team, opponent].flatMap((side) => (side.kind === "team" ? [side.teamName] : [])),
-              marked: open === undefined ? null : { playerCode: open.slot.playerCode, name: open.slot.name },
-            }}
-          />
+          {shown === "stats" ? (
+            <StatsView sides={[team, opponent]} stats={stats} picking={picking} heading={tabs} />
+          ) : (
+            <Vidiprinter
+              commentary={commentary}
+              title={VIDIPRINTER_TITLE}
+              heading={tabs}
+              noLinesWords={noCommentaryWords}
+              // A column for each team, the league's average having none (readCommentary.ts).
+              teams={{
+                names: [team, opponent].flatMap((side) => (side.kind === "team" ? [side.teamName] : [])),
+                marked: open === undefined ? null : { playerCode: open.slot.playerCode, name: open.slot.name },
+              }}
+            />
+          )}
         </div>
         <SidePanel side={opponent} picking={picking} />
       </div>

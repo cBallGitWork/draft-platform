@@ -2,9 +2,9 @@
 // failing, not running yet or run only by hand. A feed that stops silently is the failure to catch.
 
 import { expect, test, vi } from "vitest";
-import { api } from "../../../convex/_generated/api";
-import { lateAfterMs, FEED_SCHEDULES, FEEDS } from "../../../convex/shared/feedSchedule";
-import { RUNS_READ } from "../../../convex/admin/feeds";
+import { api, internal } from "../../../convex/_generated/api";
+import { lateAfterMs, lateAfterSetting, FEED_SCHEDULES, FEEDS } from "../../../convex/shared/feedSchedule";
+import { RUNS_READ } from "../../../convex/admin/feedStatuses";
 import { ALWAYS_OWED, judgeFeed } from "../../../convex/admin/feedState";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { HOUR_MS, JULY, LINEUPS_OUT_BEFORE_KICKOFF_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
@@ -24,7 +24,8 @@ test("the page is the admin's alone", async () => {
   const t = freshConvex();
   vi.stubEnv("ADMIN_EMAIL", ADMIN);
   const commissioner = await actingAs(t, COMMISSIONER);
-  await expectRefused(commissioner.query(api.admin.feeds.feeds, { now: T0 }), refusals.notAdmin);
+  await expectRefused(commissioner.query(api.admin.feeds.feeds, {}), refusals.notAdmin);
+  await expectRefused(commissioner.query(api.admin.feeds.owed, { now: T0 }), refusals.notAdmin);
 });
 
 test("with no run on record, every feed is not running yet", async () => {
@@ -41,6 +42,16 @@ test("a football sync that stops is late once its schedule's interval passes wit
 
   expect(await feedAt(t, "football", ranAt + FOOTBALL_LATE_AFTER)).toMatchObject({ state: "fine", lastSuccessAt: ranAt });
   expect(await feedAt(t, "football", ranAt + FOOTBALL_LATE_AFTER + 1)).toMatchObject({ state: "late", lastSuccessAt: ranAt });
+});
+
+test("S15.10: a feed is late past the expected gap the admin set, not its schedule's", async () => {
+  const t = freshConvex();
+  await t.mutation(internal.admin.platformSettings.setSettings, { [lateAfterSetting("football")]: 60 });
+  await recordRun(t, "football", T0);
+
+  expect(await feedAt(t, "football", T0 + HOUR_MS)).toMatchObject({ state: "fine" });
+  expect(await feedAt(t, "football", T0 + HOUR_MS + 1)).toMatchObject({ state: "late" });
+  expect(FOOTBALL_LATE_AFTER).toBeGreaterThan(HOUR_MS);
 });
 
 test("a football sync that finds FPL with no fixtures in the summer is between seasons, never failing (#66)", async () => {

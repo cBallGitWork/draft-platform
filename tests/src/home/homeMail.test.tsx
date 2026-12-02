@@ -1,0 +1,81 @@
+// League home's Mail panel, top of the left column (spec/12 S12.15; spec/16 S16.3, S16.7): All |
+// Needs you | Unread as Mail has them, open on Needs you. The rest of the board is board.test.tsx's.
+
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import type { LetterSummary } from "../../../convex/mail/mail";
+import { MAIL_PATH, MY_TEAM_PATH } from "../../../src/frame/menu";
+import { loadingWords, MAIL_TITLE } from "../../../src/home/words";
+import { allWords, needsYouCountWords, needsYouWords, noUnreadWords, nothingNeedsYouWords, starterNeedsYouWords, unreadCountWords } from "../../../src/shared/words";
+import { quietYours } from "../../support/src/home.harness";
+import { withHome } from "../../support/src/homeScreen.harness";
+import { mailLetter } from "../../support/src/mailScreen.harness";
+import { manager, panel } from "../../support/src/shell.harness";
+
+describe("Mail", () => {
+  const letter: LetterSummary = { ...mailLetter(1, false), subject: "Draft night", body: "Friday at eight." };
+  const offer: LetterSummary = { ...mailLetter(2, false, null, "trade"), subject: "Trade offer: Rice for Palmer", needsYou: true };
+  const flagged = (playerCode: number, name: string, chanceOfPlaying: number | null) => ({ playerCode, name, news: "Knock", chanceOfPlaying, kickoff: null });
+  const lineup = { set: true, flagged: [flagged(1, "Saka", 50), flagged(2, "Watkins", 0), flagged(3, "Rice", 100)] };
+  const needsYouTab = (mail: HTMLElement) => within(mail).getByRole("radio", { name: new RegExp(`^${needsYouWords}`) }) as HTMLInputElement;
+
+  it("S12.15 S16.7: opens on Needs you: each doubtful or out starter, opening Tactics, then each letter waiting on you, opening Mail", async () => {
+    const app = withHome({ yours: { ...quietYours, lineup } }, { mail: { letters: [letter], unread: 2, needsYou: [offer] } });
+    const mail = await panel(MAIL_TITLE);
+    expect(needsYouTab(mail).checked).toBe(true);
+    expect(needsYouTab(mail).labels?.[0].textContent).toBe(needsYouCountWords(3));
+    const rows = within(mail).getAllByRole("listitem");
+    expect(rows.map((row) => row.textContent)).toEqual([starterNeedsYouWords("Saka", "doubtful"), starterNeedsYouWords("Watkins", "out"), expect.stringContaining(offer.subject)]);
+    expect(within(mail).queryByText(letter.subject)).toBeNull();
+
+    await userEvent.click(within(mail).getByRole("link", { name: starterNeedsYouWords("Saka", "doubtful") }));
+    expect(app.path()).toBe(MY_TEAM_PATH);
+  });
+
+  it("S16.3: a letter waiting on you opens in Mail, and All lists the newest letters", async () => {
+    const app = withHome({}, { mail: { letters: [letter], unread: 2, needsYou: [offer] } });
+    const mail = await panel(MAIL_TITLE);
+    await userEvent.click(within(mail).getByRole("radio", { name: allWords }));
+    expect(within(mail).queryByText(offer.subject)).toBeNull();
+    await userEvent.click(within(mail).getByRole("link", { name: /Draft night/ }));
+    expect(app.path()).toBe(MAIL_PATH);
+  });
+
+  it("S16.3: Home's Mail splits All | Needs you | Unread, Unread listing only the unread letters", async () => {
+    const read: LetterSummary = { ...mailLetter(3, true), subject: "Waivers ran" };
+    withHome({}, { mail: { letters: [letter, read], unread: 1, needsYou: [] } });
+    const mail = await panel(MAIL_TITLE);
+    const labels = within(mail).getAllByRole("radio").map((radio) => (radio as HTMLInputElement).labels?.[0].textContent);
+    expect(labels).toEqual([allWords, needsYouCountWords(0), unreadCountWords(1)]);
+    await userEvent.click(within(mail).getByRole("radio", { name: unreadCountWords(1) }));
+    expect(within(mail).getByText(letter.subject)).toBeTruthy();
+    expect(within(mail).queryByText(read.subject)).toBeNull();
+  });
+
+  it("S16.3: Unread with nothing unread says so", async () => {
+    withHome({}, { mail: { letters: [{ ...letter, read: true }], unread: 0, needsYou: [] } });
+    const mail = await panel(MAIL_TITLE);
+    await userEvent.click(within(mail).getByRole("radio", { name: unreadCountWords(0) }));
+    expect(within(mail).getByText(noUnreadWords)).toBeTruthy();
+  });
+
+  it("S12.15: with nothing waiting, Needs you says so", async () => {
+    withHome({}, { mail: { letters: [letter], unread: 1, needsYou: [] } });
+    const mail = await panel(MAIL_TITLE);
+    expect(needsYouTab(mail).labels?.[0].textContent).toBe(needsYouCountWords(0));
+    expect(within(mail).getByText(nothingNeedsYouWords)).toBeTruthy();
+  });
+
+  it("keeps the board up, and All chosen, while the next minute's league home loads (#1534)", async () => {
+    const app = withHome({}, { mail: { letters: [letter], unread: 1, needsYou: [] } });
+    await userEvent.click(within(await panel(MAIL_TITLE)).getByRole("radio", { name: allWords }));
+
+    app.home.useLeagueHome.mockReturnValue(undefined);
+    app.becomes({ ...manager });
+    await waitFor(() => expect(app.home.useLeagueHome).toHaveLastReturnedWith(undefined));
+
+    expect(screen.queryByText(loadingWords)).toBeNull();
+    expect((within(await panel(MAIL_TITLE)).getByRole("radio", { name: allWords }) as HTMLInputElement).checked).toBe(true);
+  });
+});

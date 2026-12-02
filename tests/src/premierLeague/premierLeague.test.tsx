@@ -14,8 +14,6 @@ import {
   dayWords,
   FIXTURES_TITLE,
   FOOTBALL_TITLE,
-  fullTime,
-  halfTime,
   kickoffWords,
   liveWords,
   loadingGameweekWords,
@@ -27,7 +25,10 @@ import {
   scoreWords,
   versusWords,
 } from "../../../src/premierLeague/words";
-import { gameweekShort, menuWords, nextGameweekLabel, previousGameweekLabel } from "../../../src/shared/words";
+import { fullTime, halfTime } from "../../../src/shared/match/words";
+import { menuWords } from "../../../src/shared/words";
+import { nextGameweekLabel, previousGameweekLabel } from "../../../src/shared/controls/words";
+import { gameweekShort } from "../../../src/shared/when/words";
 import { ARSENAL, CHELSEA, FOREST, plMatch, SPURS } from "../../support/src/premierLeague.harness";
 import { openSection } from "../../support/src/premierLeagueScreen.harness";
 import { manager, openApp } from "../../support/src/shell.harness";

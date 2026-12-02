@@ -36,9 +36,10 @@ flowchart TD
     JOIN["Join a league<br/>/join/$token<br/>manager, commissioner, admin"]
     GW["Gameweeks<br/>/leagues/$leagueId/gameweeks<br/>commissioner, admin"]
     SQ["Squads<br/>/leagues/$leagueId/squads<br/>commissioner, admin"]
-    SC["Player scoring, the rules editor<br/>/leagues/$leagueId/scoring<br/>manager, commissioner; the admin edits"]
+    SC["Player scoring, read only<br/>/leagues/$leagueId/scoring<br/>manager, commissioner, admin"]
     SET["League settings<br/>/leagues/$leagueId/settings<br/>commissioner, admin"]
     ADMIN["Admin dashboard, tab Positions<br/>/admin<br/>admin"]
+    ASC["Scoring, a tab of the admin dashboard: the rules editor<br/>/admin/scoring<br/>admin"]
     FEEDS["Feeds, a tab of the admin dashboard<br/>/admin/feeds<br/>admin"]
     AFB["Feedback, a tab of the admin dashboard<br/>/admin/feedback<br/>admin"]
     AAV["Availability, a tab of the admin dashboard<br/>/admin/availability<br/>admin"]
@@ -48,13 +49,15 @@ flowchart TD
     OTEAM["Another team's squad, read-only<br/>/leagues/$leagueId/teams/$teamId<br/>manager, commissioner"]
   end
   LP -.->|"signed out (an invite link keeps ?join)"| SIGNIN
-  NEW & ADMIN & FEEDS & AFB & AAV -.->|"not the admin"| LEAGUES
+  NEW & ADMIN & ASC & FEEDS & AFB & AAV -.->|"not the admin"| LEAGUES
   GW & SQ & SET & INV -.->|"doesn't run it, or it's being deleted"| LEAGUES
   SC & CARD & OTEAM -.->|"not in it, or it's being deleted"| LEAGUES
   LEAGUES -- "Create a league" --> NEW
   LEAGUES -- "Admin dashboard" --> ADMIN
   ADMIN -- "Feeds" --> FEEDS
   FEEDS -- "Positions" --> ADMIN
+  ADMIN & FEEDS & AFB & AAV -- "Scoring (tab)" --> ASC
+  ASC -- "Positions / Feeds / Feedback / Availability" --> ADMIN & FEEDS & AFB & AAV
   ADMIN & FEEDS -- "Feedback (tab)" --> AFB
   AFB -- "Positions / Feeds" --> ADMIN & FEEDS
   ADMIN & FEEDS & AFB -- "Availability (tab)" --> AAV
@@ -66,7 +69,7 @@ flowchart TD
   SC -- "Patch notes" --> PN
   LEAGUES -- "League settings" --> SET
   NEW -- "Create the league / Back to your leagues" --> LEAGUES
-  GW & SQ & SC & SET & ADMIN & FEEDS & AFB & AAV & INV -- "Back to your leagues" --> LEAGUES
+  GW & SQ & SC & SET & ADMIN & ASC & FEEDS & AFB & AAV & INV -- "Back to your leagues" --> LEAGUES
   JOIN -- "Your leagues" --> LEAGUES
   INV -- "the invite link, sent outside the app" --> JOIN
 
@@ -91,7 +94,7 @@ flowchart TD
   FR -.->|"signed out"| SIGNIN
   FR -.->|"in no league"| LEAGUES
   TEAM -- "Squad / Fixtures / Transactions" --> TSQ & TFX & TTR
-  TEAM -- "a player's name" --> CARD
+  TEAM -- "a player's name, then Player card" --> CARD
 
   MENU(["League frame: top menu and top bar"])
   MENU -- "Home" --> HOME
@@ -153,9 +156,10 @@ and File columns means no route yet. Whether a screen is spec'd or to grill, and
 | Join a league | `/join/$token` | src/joining/JoinPage.tsx | spec/13 Joining | built |
 | Gameweeks | `/leagues/$leagueId/gameweeks` | src/gameweeks/GameweeksPage.tsx | spec/13 Gameweeks | built |
 | Squads | `/leagues/$leagueId/squads` | src/squads/SquadsPage.tsx | spec/15 Assigning players | built |
-| Player scoring, the rules editor | `/leagues/$leagueId/scoring` | src/scoring/ScoringPage.tsx | spec/14 Who owns it, The rules editor | built |
+| Player scoring, read only | `/leagues/$leagueId/scoring` | src/scoring/ScoringPage.tsx | spec/14 Who owns it | built |
 | League settings | `/leagues/$leagueId/settings` | src/leagueSettings/SettingsPage.tsx | spec/03, spec/09 | built |
 | Admin dashboard (Positions) | `/admin` | src/admin/AdminPage.tsx | spec/15 The admin, spec/06 | built |
+| Scoring, a tab of the admin dashboard: the rules editor | `/admin/scoring` | src/scoring/ScoringPage.tsx | spec/14 The rules editor | built |
 | Feeds, a tab of the admin dashboard | `/admin/feeds` | src/admin/FeedsPage.tsx | spec/15 The admin | built |
 | Feedback, a tab of the admin dashboard | `/admin/feedback` | src/admin/FeedbackTab.tsx | spec/15 The admin | built |
 | Availability, a tab of the admin dashboard | `/admin/availability` | src/admin/AvailabilityTab.tsx | spec/06, spec/09 | built |

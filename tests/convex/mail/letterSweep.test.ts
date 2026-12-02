@@ -5,6 +5,7 @@ import { wholeLeague } from "../../../convex/mail/letters";
 import { seasonRules } from "../../../convex/rules/rulesHistory";
 import { leagueSettingsOf } from "../../../convex/rules/leagueSettingsPart";
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
+import { DAY_MS } from "../../../convex/shared/time";
 import { scheduleOf } from "../../../convex/table/playedFixtures";
 import { draftSteps, midfielder } from "../../support/convex/draft.harness";
 import { ARSENAL, insertClubs, insertPlayers, PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
@@ -14,7 +15,7 @@ import { askToJoin, invite, makeLink } from "../../support/convex/joining.harnes
 import { changesTo, NEWCOMER, type Caller, type RowsToChange } from "../../support/convex/leagueMutations.harness";
 import { rulesRevision } from "../../support/convex/leagueRules.harness";
 import { leagueWithPeople } from "../../support/convex/leagueDeletion.harness";
-import { actingAs, addManagers, ADMIN, adminCreatesLeague, COMMISSIONER, teamsIn, type TestConvex, ANN, BOB, CAT, DAN } from "../../support/convex/leagues.harness";
+import { actingAs, ADMIN, COMMISSIONER, teamsIn, type TestConvex, ANN, BOB, CAT, DAN, freshLeague } from "../../support/convex/leagues.harness";
 import { HULL_EVERTON } from "../../support/convex/matchStats.harness";
 import { fakeResend, signInDeployment } from "../../support/convex/signIn.harness";
 import { NEXT, PALMER, SAKA } from "../../support/convex/waivers.harness";
@@ -60,6 +61,17 @@ async function joiningLeague() {
   return { t, leagueId, annsTeam: annsTeam._id, inviteId, requestId };
 }
 
+/** joiningLeague's, with its commissioner gone and ANN asking to be one (spec/01 S01.3): written
+ *  straight in, as a league made with none has no co-commissioner or invites to sweep. */
+async function askingLeague() {
+  const world = await joiningLeague();
+  const askId = await world.t.run(async (ctx) => {
+    await ctx.db.patch("leagues", world.leagueId, { commissionerEmail: undefined });
+    return ctx.db.insert("commissionerAsks", { leagueId: world.leagueId, email: ANN });
+  });
+  return { ...world, askId };
+}
+
 /** A league mid-season, its draft over and squads held: tradeLeague's. */
 const seasonLeague = tradeLeague;
 type Season = Awaited<ReturnType<typeof seasonLeague>>;
@@ -69,10 +81,7 @@ const DRAFTABLE = [701, 702].map((code) => midfielder(code));
 
 /** A league of five teams before its draft, ANN and BOB managing, DRAFTABLE held and each squad two. */
 async function draftLeague() {
-  const t = await signInDeployment();
-  fakeResend();
-  const leagueId = await adminCreatesLeague(t, 5);
-  const teams = await addManagers(t, leagueId, [ANN, BOB]);
+  const { t, leagueId, teams } = await freshLeague({ managers: [ANN, BOB], maxTeams: 5 });
   await t.run(async (ctx) => {
     await insertClubs(ctx, [ARSENAL]);
     await insertPlayers(ctx, DRAFTABLE);
@@ -105,6 +114,7 @@ const SWEPT: Record<string, Sweep<World>> = {
   "leagues/leagues:setMaxTeams": sweep({ world: joiningLeague, change: ({ leagueId }, by) => by.mutation(api.leagues.leagues.setMaxTeams, { leagueId, maxTeams: 6 }) }),
   "leagues/leagues:nameCommissioner": sweep({ world: joiningLeague, change: ({ leagueId }, by) => by.mutation(api.leagues.leagues.nameCommissioner, { leagueId, email: NEWCOMER }) }),
   "leagues/leagues:nameCoCommissioner": sweep({ world: joiningLeague, change: ({ leagueId }, by) => by.mutation(api.leagues.leagues.nameCoCommissioner, { leagueId, email: NEWCOMER }) }),
+  "leagues/leagues:stepDown": sweep({ world: joiningLeague, onlyBy: COMMISSIONER, change: ({ leagueId }, by) => by.mutation(api.leagues.leagues.stepDown, { leagueId }) }),
   "leagues/teams:addManager": sweep({ world: joiningLeague, onlyBy: ADMIN, change: ({ leagueId }, by) => by.mutation(api.leagues.teams.addManager, { leagueId, email: NEWCOMER }) }),
   "leagues/teams:removeManager": sweep({ world: joiningLeague, change: ({ leagueId, annsTeam }, by) => by.mutation(api.leagues.teams.removeManager, { leagueId, teamId: annsTeam }) }),
   // A league being deleted is hidden from its managers, so only its commissioner hears (spec/13, Deleting).
@@ -114,6 +124,7 @@ const SWEPT: Record<string, Sweep<World>> = {
   "joining/invites:cancel": sweep({ world: joiningLeague, change: ({ inviteId }, by) => by.mutation(api.joining.invites.cancel, { inviteId }) }),
   "joining/inviteLink:make": sweep({ world: joiningLeague, change: ({ leagueId }, by) => by.mutation(api.joining.inviteLink.make, { leagueId }) }),
   "joining/inviteLink:switchOff": sweep({ world: joiningLeague, change: ({ leagueId }, by) => by.mutation(api.joining.inviteLink.switchOff, { leagueId }) }),
+  "leagues/commissionerAsks:approve": sweep({ world: askingLeague, onlyBy: ADMIN, change: ({ askId }, by) => by.mutation(api.leagues.commissionerAsks.approve, { askId }) }),
   "joining/joinRequests:approve": sweep({ world: joiningLeague, change: ({ requestId }, by) => by.mutation(api.joining.joinRequests.approve, { requestId }) }),
   "gameweeks/leagueGameweeks:setUsed": sweep({
     world: seasonLeague,
@@ -136,10 +147,8 @@ const SWEPT: Record<string, Sweep<World>> = {
   "squads/squads:move": sweep({ world: seasonLeague, change: ({ leagueId, annsTeam }, by) => by.mutation(api.squads.squads.move, { leagueId, playerCode: SAKA, teamId: annsTeam }) }),
   "squads/squads:release": sweep({ world: seasonLeague, change: ({ leagueId }, by) => by.mutation(api.squads.squads.release, { leagueId, playerCode: PALMER }) }),
   "lineup/autoTeam:set": sweep({ world: seasonLeague, change: ({ leagueId, catsTeam }, by) => by.mutation(api.lineup.autoTeam.set, { leagueId, teamId: catsTeam, on: true }) }),
-  // Only the trade's reviewer may block it, not the admin: whether he should is Craig's call, #2148.
   "trades/tradeReview:block": sweep({
     world: seasonLeague,
-    onlyBy: COMMISSIONER,
     first: ({ annTradesForSaka }) => annTradesForSaka(),
     change: async ({ leagueId, offers }, by) => by.mutation(api.trades.tradeReview.block, { leagueId, offerId: (await offers())[0]._id }),
   }),
@@ -172,6 +181,22 @@ const SWEPT: Record<string, Sweep<World>> = {
     },
     change: ({ leagueId }, by) => by.mutation(api.draft.draftCommissioner.undoPick, { leagueId }),
   }),
+  // The commissioner's changes before the draft each tell the whole league too (S04.31; #2149).
+  "draft/draftOrder:setTeamOrder": sweep({
+    world: draftLeague,
+    change: ({ leagueId, teams }, by) => by.mutation(api.draft.draftOrder.setTeamOrder, { leagueId, teamIds: [...teams].reverse() }),
+  }),
+  "draft/draftOrder:drawTeamOrder": sweep({ world: draftLeague, change: ({ leagueId }, by) => by.mutation(api.draft.draftOrder.drawTeamOrder, { leagueId }) }),
+  "draft/draftStart:setStart": sweep({
+    world: draftLeague,
+    change: ({ leagueId }, by) => by.mutation(api.draft.draftStart.setStart, { leagueId, startsAt: Date.now() + DAY_MS }),
+  }),
+  "draft/draftCommissioner:markForCommissioner": sweep({
+    world: draftLeague,
+    // BOB's team left with no manager, for the commissioner to pick for.
+    first: ({ t, teams }) => t.run((ctx) => ctx.db.patch("teams", teams[1], { managerEmail: undefined })),
+    change: ({ leagueId, teams }, by) => by.mutation(api.draft.draftCommissioner.markForCommissioner, { leagueId, teamId: teams[1], marked: true }),
+  }),
   "draft/draftCommissioner:setPickTime": sweep({ world: joiningLeague, change: ({ leagueId }, by) => by.mutation(api.draft.draftCommissioner.setPickTime, { leagueId, pickSeconds: 60 }) }),
   "table/pointsOverrides:override": sweep({ world: scoredLeague, change: overridesScorer }),
   "table/pointsOverrides:removeOverride": sweep({
@@ -191,16 +216,8 @@ const SWEPT: Record<string, Sweep<World>> = {
 const NO_LETTER: Record<string, string> = {
   "joining/joinRequests:refuseRequest": "Refusing a join request files none (spec/13, Joining; spec/15)",
   "draft/draftPause:resume": "Resume sends none (spec/04, Mail)",
+  "leagues/commissionerAsks:refuseAsk": "spec/01 S01.3 names no letter for a refused ask to be commissioner: the league stays as it was",
   "leagues/lastLeague:switchTo": "Not a change to the league: which league the caller's own screens open (spec/13)",
-};
-
-/** Changes that file no letter today, where the spec's draft letters (spec/04) and "every
- *  commissioner action" (spec/15) disagree: Craig's call, #2149. */
-const AWAITING_CRAIG: Record<string, string> = {
-  "draft/draftOrder:setTeamOrder": "the commissioner puts the teams in draft order",
-  "draft/draftOrder:drawTeamOrder": "the commissioner draws the draft order at random",
-  "draft/draftStart:setStart": "the commissioner sets or clears the draft's start date",
-  "draft/draftCommissioner:markForCommissioner": "the commissioner marks a team with no manager for him to pick for",
 };
 
 /** Each letter filed in the league, oldest first, as who it went to. */
@@ -240,6 +257,6 @@ test("every change the sweep list gives the commissioner or the admin is swept, 
     })
     .map(([name]) => name);
 
-  const named = new Set([...Object.keys(SWEPT), ...Object.keys(NO_LETTER), ...Object.keys(AWAITING_CRAIG)]);
+  const named = new Set([...Object.keys(SWEPT), ...Object.keys(NO_LETTER)]);
   expect(theirs.filter((name) => !named.has(name))).toEqual([]);
 });

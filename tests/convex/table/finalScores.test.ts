@@ -25,15 +25,17 @@ import {
   WRITTEN_OVER,
 } from "../../support/convex/gameweekScoresMatch.harness";
 import { holdTypoRule, TYPO_STAT } from "../../support/convex/gameweekScoresFixes.harness";
+import { seasonGameweekCount } from "../../../convex/gameweeks/seasonGameweeks";
+import { seasonGameweeks } from "../../../convex/gameweeks/usedGameweeks";
+import { MATCHUP_POINTS } from "../../../convex/table/standings";
 
 // Storing a gameweek's scores once final (#418): every match in it locked, each team's points are
 // stored and read from then on, so the table never scores the whole season on each read. A gameweek
 // not yet final is still worked out live; `rescore` stores one again.
 
 const finalRows = ({ t }: ScoresLeague) => t.run((ctx) => ctx.db.query("finalScores").collect());
-/** Each stored row's team and points, in team order, and its no-lineup mark, never written since #1040. */
-const stored = async (league: ScoresLeague) =>
-  (await finalRows(league)).map(({ gameweek, teamId, points, noLineup }) => ({ gameweek, teamId, points, noLineup }));
+/** Each stored row's team and points, in team order. */
+const stored = async (league: ScoresLeague) => (await finalRows(league)).map(({ gameweek, teamId, points }) => ({ gameweek, teamId, points }));
 /** Ann's points in gameweek 6 as the table reads them. */
 const annsPoints = async (league: ScoresLeague) =>
   (await readTable(league))!.results.find((each) => each.gameweek === GAMEWEEK)!.teams.find((team) => team.teamId === league.annsTeam);
@@ -45,8 +47,8 @@ test("once the match locks, each team's points are stored, and the table reads t
 
   expect(await storeLeague(league)).toEqual([GAMEWEEK]);
   expect(await stored(league)).toEqual([
-    { gameweek: GAMEWEEK, teamId: league.annsTeam, points: HULL_POINTS, noLineup: undefined },
-    { gameweek: GAMEWEEK, teamId: league.bobsTeam, points: EVERTON_POINTS, noLineup: undefined },
+    { gameweek: GAMEWEEK, teamId: league.annsTeam, points: HULL_POINTS },
+    { gameweek: GAMEWEEK, teamId: league.bobsTeam, points: EVERTON_POINTS },
   ]);
   await writeOverAnns(league);
   expect(await annsPoints(league)).toMatchObject({ points: WRITTEN_OVER, provisional: false });
@@ -64,7 +66,7 @@ test("a team that held no lineup in a gameweek begun before #637 still scores 0 
   await fullTimeRecords(league);
   await lockMatch(league);
   await storeLeague(league);
-  expect((await stored(league))[1]).toEqual({ gameweek: GAMEWEEK, teamId: league.bobsTeam, points: 0, noLineup: undefined });
+  expect((await stored(league))[1]).toEqual({ gameweek: GAMEWEEK, teamId: league.bobsTeam, points: 0 });
   const bob = (await readTable(league))!.results.find((each) => each.gameweek === GAMEWEEK)!.teams.find((team) => team.teamId === league.bobsTeam);
   expect(bob).toEqual({ teamId: league.bobsTeam, teamName: expect.any(String), points: 0, provisional: false });
 });
@@ -120,9 +122,9 @@ test("a team added after a gameweek was stored is worked out alone and stored be
   expect(await annsPoints(league)).toMatchObject({ points: WRITTEN_OVER, provisional: false });
   expect(await storeLeague(league)).toEqual([GAMEWEEK]);
   expect(await stored(league)).toEqual([
-    { gameweek: GAMEWEEK, teamId: league.annsTeam, points: WRITTEN_OVER, noLineup: undefined },
-    { gameweek: GAMEWEEK, teamId: league.bobsTeam, points: EVERTON_POINTS, noLineup: undefined },
-    { gameweek: GAMEWEEK, teamId: catsTeam, points: 0, noLineup: undefined },
+    { gameweek: GAMEWEEK, teamId: league.annsTeam, points: WRITTEN_OVER },
+    { gameweek: GAMEWEEK, teamId: league.bobsTeam, points: EVERTON_POINTS },
+    { gameweek: GAMEWEEK, teamId: catsTeam, points: 0 },
   ]);
 });
 
@@ -164,6 +166,23 @@ test("a postponed match with no new date never holds its gameweek open: final on
   await lockMovedIn(league);
   expect(await storeLeague(league)).toEqual([GAMEWEEK]);
   expect(await storedCodes(league)).toEqual([[HULL_EVERTON, MOVED_IN].toSorted(), [HULL_EVERTON, MOVED_IN].toSorted()]);
+});
+
+test("S07.14: a reopened gameweek's saved total is replaced, and the table shows the new one as final", async () => {
+  const league = await scoresLeague();
+  await holdMovedIn(league, null);
+  await fullTimeRecords(league);
+  await lockMatch(league);
+  await storeLeague(league);
+  // The saved total differs from what the matches now work out to.
+  await writeOverAnns(league);
+  expect(await annsPoints(league)).toMatchObject({ points: WRITTEN_OVER, provisional: false });
+
+  await rearrangeMovedIn(league);
+  await lockMovedIn(league);
+  expect(await storeLeague(league)).toEqual([GAMEWEEK]);
+  expect((await stored(league)).map(({ points }) => points)).toEqual([HULL_POINTS, EVERTON_POINTS]);
+  expect(await annsPoints(league)).toMatchObject({ points: HULL_POINTS, provisional: false });
 });
 
 test("the last dated match's lock asks every league to store, a postponed one left out (#2040)", async () => {
@@ -234,4 +253,28 @@ test("a gameweek that can't be scored is stored for nobody, logged, and named on
   expect(await finalRows(league)).toEqual([]);
   expect(logged).toHaveBeenCalledWith(expect.stringContaining(`can't score gameweek ${GAMEWEEK}`));
   expect((await readTable(league))!.unscored).toEqual([{ gameweek: GAMEWEEK, reason: expect.stringContaining(`"${TYPO_STAT}"`) }]);
+});
+
+test("S09.5, S09.11: once a month's last gameweek is stored final, its Manager of the Month is stored and Mailed once (#2677)", async () => {
+  const league = await scoresLeague();
+  // Gameweek 6 the league's last, so its month is over once it is final.
+  const count = await league.t.run((ctx) => seasonGameweekCount(ctx));
+  await league.t.run((ctx) => ctx.db.patch("leagues", league.leagueId, { unusedGameweeks: seasonGameweeks(count).filter((gameweek) => gameweek > GAMEWEEK) }));
+  await fullTimeRecords(league);
+  await lockMatch(league);
+  const awards = () => league.t.run((ctx) => ctx.db.query("awards").collect());
+  const awardLetters = async () =>
+    (await league.t.run((ctx) => ctx.db.query("letters").collect())).filter((letter) => letter.subject.includes("Manager of the Month"));
+
+  await storeLeague(league);
+  // Everton's 32 beat Hull's 24: head-to-head, Bob's award is a win's table points (S09.11).
+  expect(await awards()).toEqual([expect.objectContaining({ teamId: league.bobsTeam, points: MATCHUP_POINTS.win })]);
+  const told = await awardLetters();
+  expect(told.length).toBeGreaterThan(0);
+  expect(told.every((letter) => letter.body.includes(`table points`) && letter.body.includes(`: ${MATCHUP_POINTS.win}.`))).toBe(true);
+
+  // Stored again, it is awarded and Mailed no more.
+  await league.t.mutation(internal.table.finalScores.rescore, { leagueId: league.leagueId, gameweek: GAMEWEEK });
+  expect(await awards()).toHaveLength(1);
+  expect(await awardLetters()).toHaveLength(told.length);
 });

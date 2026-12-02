@@ -182,10 +182,10 @@ describe("the top bar's league, for someone in one", () => {
     expect(choices().map((choice) => choice.textContent)).toEqual([LEAGUE_CHOICE]);
   });
 
-  it("is the admin's own league alone, not those he only oversees", async () => {
-    openApp(MY_TEAM_PATH, { ...adminSeeing(league, { ...miniBeta, roles: [] }), inLeague: true, currentLeagueId: league.leagueId });
+  it("S01.2 lists the admin's leagues he only oversees beside his own, so he reaches their draft rooms", async () => {
+    openApp(MY_TEAM_PATH, { ...adminSeeing(league, withNoPart(miniBeta)), inLeague: true, currentLeagueId: league.leagueId });
     await userEvent.click(await switcher());
-    expect(choices().map((choice) => choice.textContent)).toEqual([LEAGUE_CHOICE]);
+    expect(choices().map((choice) => choice.textContent)).toEqual([LEAGUE_CHOICE, miniBeta.name]);
   });
 });
 

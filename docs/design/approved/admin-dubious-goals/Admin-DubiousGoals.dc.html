@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin-DubiousGoals</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@400;600;700&amp;family=Archivo:wdth,wght@125,800&amp;display=swap">
+<style>
+body{margin:0;background:#111214}
+a{color:#ffffff;text-decoration:none}a:hover{text-decoration:underline;text-decoration-color:#6bfdfa}
+button,select,input{font-family:inherit;font-size:13px;border-radius:0}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #6bfdfa;outline-offset:2px}
+.disp{font-family:'Archivo','Archivo Narrow',sans-serif;font-weight:800;font-stretch:125%}
+.fig{color:#ffe600;font-weight:700}
+.soft{color:#caced4}
+.muted{color:#a1a5ab}
+.ev{color:#ff9b3d}
+.chip{display:inline-block;min-width:30px;padding:0 3px;box-sizing:border-box;text-align:center;font-size:11px;line-height:16px;font-weight:700}
+.panel{background:rgba(26,27,31,0.84);box-shadow:inset 0 1px 0 #34363c}
+.plate{background:#2a1f86;box-shadow:inset 0 2px 0 #6a5fe0,inset 0 -2px 0 #110a4a;height:36px;display:flex;align-items:center;gap:8px;padding:0 12px}
+.plate h2{margin:0;font-size:15px;font-weight:700}
+.plate .aside{margin-left:auto;color:#caced4}
+.tb{width:100%;border-collapse:collapse;table-layout:fixed}
+.tb th{text-align:left;font-weight:600;padding:0 12px;height:24px;background:#caced4;color:#111214;white-space:nowrap}
+.tb td{padding:0 12px;height:28px;box-shadow:inset 0 -1px 0 #111214;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.line{display:flex;align-items:center;gap:12px;min-height:28px;padding:0 12px;box-shadow:inset 0 -1px 0 #111214}
+.body{padding:12px;display:flex;flex-direction:column;gap:8px}
+.well{display:inline-flex;align-items:center;height:32px;padding:0 10px;box-sizing:border-box;background:#050608;box-shadow:inset 0 2px 0 #050608,inset 0 -2px 0 #34363c,0 0 0 1px #caced4;color:#ffffff;border:0}
+.num{width:56px;text-align:right}
+.sec{height:32px;padding:0 12px;background:#2a1f86;border:1px solid #caced4;color:#ffffff}
+.act{height:32px;padding:0 16px;background:#ffffff;color:#111214;border:0;box-shadow:inset 0 2px 0 #ffffff,inset 0 -2px 0 #b9bcc4;font-weight:600}
+.x{width:28px;height:28px;background:none;border:0;color:#caced4;font-size:15px}
+.field{display:flex;align-items:center;gap:8px}
+.field label{flex:1 1 auto;color:#caced4}
+.seg{display:flex}
+.seg button{height:44px;padding:0 12px;border:0;border-left:1px solid #110a4a;background:#2a1f86;box-shadow:inset 0 2px 0 #6a5fe0,inset 0 -2px 0 #110a4a;color:#caced4}
+.seg button[aria-checked="true"]{background:#111214;box-shadow:inset 0 2px 0 #110a4a,inset 0 -2px 0 #6a5fe0;color:#ffffff;font-weight:600}
+.flt{display:flex;box-shadow:inset 0 -1px 0 #34363c}.flt a{display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;color:#caced4;border-right:1px solid #111214}.flt a[aria-current="page"]{color:#ffffff;font-weight:600;box-shadow:inset 0 -2px 0 #6bfdfa}
+.flt{display:flex;box-shadow:inset 0 -1px 0 #34363c}.flt a{display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;color:#caced4;border-right:1px solid #111214}.flt a[aria-current="page"]{color:#ffffff;font-weight:600;box-shadow:inset 0 -2px 0 #6bfdfa}
+.sel{background:rgba(107,253,250,0.10);box-shadow:inset 3px 0 0 #6bfdfa,inset 0 -1px 0 #111214}
+.tb td.wrap{white-space:normal;height:auto;padding-top:4px;padding-bottom:4px}
+.goal td{background:rgba(255,255,255,0.05);font-weight:700}
+.der{color:#6bfdfa}
+.swatch{width:20px;height:20px;display:inline-block;box-shadow:0 0 0 1px #caced4}
+</style>
+</helmet>
+<div style="width: 1440px; box-sizing: border-box; background-color: #111214; background-image: radial-gradient(ellipse 90% 60% at 50% 0%, rgba(70, 96, 84, 0.22), rgba(70, 96, 84, 0) 70%); font-family: 'Archivo Narrow', 'Arial Narrow', sans-serif; font-size: 13px; line-height: 20px; color: #ffffff; font-variant-numeric: tabular-nums; padding-bottom: 16px">
+
+<header style="background: #173a94; box-shadow: inset 0 2px 0 #4a6cc8, inset 0 -2px 0 #001a5e; display: flex; align-items: stretch; min-height: 44px; padding: 0 16px">
+  <div class="disp" style="display: flex; align-items: center; font-size: 15px; padding-right: 16px">Draft Manager</div>
+  <button style="display: flex; align-items: center; gap: 8px; background: none; border: 0; border-left: 1px solid #001a5e; border-right: 1px solid #001a5e; color: #ffffff; padding: 0 12px"><span class="soft">League:</span><span style="font-weight: 600">Tim Hortons Pro League</span></button>
+  <nav aria-label="Main" style="display: flex; align-items: stretch">
+    <sc-for list="{{ menu }}" as="m" hint-placeholder-count="8">
+      <a href="#" style="display: flex; align-items: center; padding: 0 12px; color: #caced4; border-right: 1px solid #001a5e; font-size: 15px">{{m.name}}<sc-if value="{{ m.count }}" hint-placeholder-val="{{ false }}"><span style="margin-left: 6px; background: #ff9b3d; color: #111214; font-size: 13px; font-weight: 700; padding: 0 5px; line-height: 18px">{{m.count}}</span></sc-if></a>
+    </sc-for>
+  </nav>
+  <div style="margin-left: auto; display: flex; align-items: center; gap: 12px">
+    <button style="height: 32px; padding: 0 16px; background: #ffffff; color: #111214; border: 0; box-shadow: inset 0 2px 0 #ffffff, inset 0 -2px 0 #b9bcc4; font-size: 15px; font-weight: 600">Continue</button>
+    <button style="background: none; border: 0; color: #ffffff">Sign out</button>
+  </div>
+</header>
+
+<main style="padding: 8px 16px 0">
+  <div style="background: #2a1f86; box-shadow: inset 0 2px 0 #6a5fe0, inset 0 -2px 0 #110a4a; display: flex; align-items: stretch; min-height: 52px; padding-left: 16px">
+    <h1 class="disp" style="margin: 0 24px 0 0; font-size: 26px; line-height: 32px; align-self: center">Admin dashboard</h1>
+    <nav aria-label="Admin dashboard" style="display: flex"><a href="#" style="display: flex; align-items: center; padding: 0 16px; color: #caced4; border-left: 1px solid #110a4a">Positions <span style="margin-left: 6px; background: #ff9b3d; color: #111214; font-weight: 700; padding: 0 5px; line-height: 18px">7</span></a><a href="#" style="display: flex; align-items: center; padding: 0 16px; color: #caced4; border-left: 1px solid #110a4a">Clubs <span style="margin-left: 6px; background: #ff9b3d; color: #111214; font-weight: 700; padding: 0 5px; line-height: 18px">1</span></a><a href="#" style="display: flex; align-items: center; padding: 0 16px; color: #caced4; border-left: 1px solid #110a4a">Matches</a><a href="#" aria-current="page" style="display: flex; align-items: center; padding: 0 16px; font-weight: 600; box-shadow: inset 0 -3px 0 #6bfdfa; border-left: 1px solid #110a4a">Dubious goals <span style="margin-left: 6px; background: #ff9b3d; color: #111214; font-weight: 700; padding: 0 5px; line-height: 18px">6</span></a><a href="#" style="display: flex; align-items: center; padding: 0 16px; color: #caced4; border-left: 1px solid #110a4a">Feeds</a><a href="#" style="display: flex; align-items: center; padding: 0 16px; color: #caced4; border-left: 1px solid #110a4a">Feedback</a><a href="#" style="display: flex; align-items: center; padding: 0 16px; color: #caced4; border-left: 1px solid #110a4a">Availability</a><a href="#" style="display: flex; align-items: center; padding: 0 16px; color: #caced4; border-left: 1px solid #110a4a; border-right: 1px solid #110a4a">Settings</a></nav>
+  </div>
+
+  <div style="display: grid; grid-template-columns: 560px 840px; column-gap: 8px; align-items: start; margin-top: 8px">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+    <section class="panel" aria-labelledby="dg-list">
+      <div class="plate"><h2 id="dg-list">Waiting</h2><span class="aside">6</span></div>
+      <table class="tb" aria-label="Dubious goals waiting, soonest lock first">
+        <colgroup><col style="width: 134px"><col style="width: 168px"><col style="width: 84px"><col style="width: 96px"><col></colgroup>
+        <thead><tr><th>Goal</th><th>Match</th><th>League</th><th>Rules' pick</th><th style="text-align: right">Locks in</th></tr></thead>
+        <tbody>
+          <sc-for list="{{ goals }}" as="g" hint-placeholder-count="6">
+            <tr class="{{g.cls}}" aria-current="{{g.cur}}"><td><a href="#" style="font-weight: 600">{{g.goal}}</a></td><td class="soft">{{g.match}}</td><td class="soft">{{g.league}}</td><td class="{{g.pickCls}}">{{g.pick}}</td><td style="text-align: right" class="{{g.lockCls}}">{{g.locks}}</td></tr>
+          </sc-for>
+        </tbody>
+      </table>
+    </section>
+    <section class="panel" aria-labelledby="dg-read">
+          <div class="plate"><h2 id="dg-read">Bundesliga reading list</h2></div>
+          <sc-for list="{{ reading }}" as="r" hint-placeholder-count="5">
+            <div class="line"><span>{{r.name}}</span></div>
+          </sc-for>
+        </section>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <section class="panel" aria-labelledby="dg-goal">
+        <div class="plate"><h2 id="dg-goal">36' Bah, Augsburg 2 Mainz 0</h2><span class="aside">Bundesliga</span></div>
+        <div class="line"><span class="soft" style="width: 96px; flex: none">Rules' pick</span><span style="font-weight: 600">Schnitzer</span><span>Counting</span><span class="soft">his shot was blocked, Bah scored the rebound</span></div>
+        <div class="line"><span class="soft" style="width: 96px; flex: none">Match locks</span><span>Sun 29 Nov, 19:30 <span style="color: #6bfdfa; margin-left: 4px">in 1h 52m</span></span></div>
+        <table class="tb" aria-label="Sportmonks commentary around the goal">
+          <colgroup><col style="width: 64px"><col></colgroup>
+          <thead><tr><th>Min</th><th>Commentary</th></tr></thead>
+          <tbody>
+            <sc-for list="{{ lines }}" as="l" hint-placeholder-count="7">
+              <tr class="{{l.cls}}"><td class="soft">{{l.min}}</td><td class="wrap">{{l.text}}</td></tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </section>
+
+              <section class="panel" aria-labelledby="dg-pick">
+          <div class="plate"><h2 id="dg-pick">Assist</h2><span class="aside">Augsburg</span></div>
+          <table class="tb" role="radiogroup" aria-label="Who gets the assist">
+            <colgroup><col style="width: 64px"><col><col style="width: 64px"></colgroup>
+            <thead><tr><th>Pos</th><th>Player</th><th style="text-align: right">Shirt</th></tr></thead>
+            <tbody>
+              <sc-for list="{{ players }}" as="p" hint-placeholder-count="10">
+                <tr role="radio" aria-checked="{{p.on}}" class="{{p.cls}}"><td><span class="chip" style="background: {{p.bg}}; color: {{p.ink}}">{{p.pos}}</span></td><td><span style="font-weight: 600">{{p.name}}</span><sc-if value="{{ p.rules }}" hint-placeholder-val="{{ false }}"><span class="soft" style="margin-left: 8px">rules' pick</span></sc-if></td><td class="soft" style="text-align: right">{{p.shirt}}</td></tr>
+              </sc-for>
+              <tr role="radio" aria-checked="false"><td></td><td style="font-weight: 600">No assist</td><td></td></tr>
+            </tbody>
+          </table>
+          <div class="body" style="flex-direction: row; justify-content: flex-end; align-items: center; gap: 12px"><button class="act">Confirm Schnitzer</button></div>
+        </section>
+    </div>
+  </div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const menu = ['Home', 'My team', 'Matchup', 'Table', 'Scouting', 'Trades', 'Football', 'Mail'].map((name) => ({ name, count: name === 'Mail' ? 3 : false }));
+    const AREA = { GK: ['#e3cf98', '#111214'], CB: ['#2f6bd8', '#ffffff'], FB: ['#2f6bd8', '#ffffff'], WB: ['#2f6bd8', '#ffffff'], CDM: ['#4e6b45', '#ffffff'], CM: ['#41c3ae', '#111214'], WM: ['#41c3ae', '#111214'], CAM: ['#9a3db8', '#ffffff'], W: ['#9a3db8', '#ffffff'], SS: ['#f28c8c', '#111214'], ST: ['#f28c8c', '#111214'] };
+    const goals = [
+      { goal: "36' Bah", match: 'Augsburg v Mainz', league: 'Bundesliga', pickCls: '', pick: 'Schnitzer', locks: '1h 52m', cur: 'true', cls: 'sel', lockCls: 'der' },
+      { goal: "88' Naderi, own goal", match: 'Motherwell v Rangers', league: 'SPL', pickCls: '', pick: 'Bouanani', locks: '2h 05m', cur: 'false', cls: '', lockCls: 'der' },
+      { goal: "51' Cameron", match: 'Hibernian v Dundee United', league: 'SPL', pickCls: '', pick: 'Bennie', locks: '2h 05m', cur: 'false', cls: '', lockCls: 'der' },
+      { goal: "53' Woltemade", match: 'Juventus v Venezia', league: 'Serie A', pickCls: '', pick: 'McKennie', locks: '2h 31m', cur: 'false', cls: '', lockCls: 'der' },
+      { goal: "85' Espí", match: 'Real Madrid v Celta', league: 'LaLiga', pickCls: '', pick: 'Vinícius', locks: '2h 44m', cur: 'false', cls: '', lockCls: 'der' },
+      { goal: "59' Robinson", match: 'Monza v Fiorentina', league: 'Serie A', pickCls: 'muted', pick: 'No assist', locks: '2h 58m', cur: 'false', cls: '', lockCls: 'der' }
+    ];
+    const lines = [
+      { min: "33'", text: 'Corner, Augsburg. Conceded by Stefan Posch.', cls: '' },
+      { min: "34'", text: 'Attempt missed. Fabian Rieder (Augsburg) right footed shot from outside the box is high and wide to the right.', cls: '' },
+      { min: "35'", text: 'Corner, Augsburg. Conceded by Danny da Costa.', cls: '' },
+      { min: "36'", text: 'Attempt blocked. Jakob Schnitzer (Augsburg) right footed shot from the centre of the box is blocked.', cls: '' },
+      { min: "36'", text: 'Goal! Augsburg 2, Mainz 0. Bah (Augsburg) left footed shot from very close range to the bottom left corner.', cls: 'goal' },
+      { min: "38'", text: 'Foul by Nadiem Amiri (Mainz).', cls: '' },
+      { min: "38'", text: 'Alexis Claude-Maurice (Augsburg) wins a free kick in the attacking half.', cls: '' }
+    ];
+    const squad = [['GK', 'Dahmen', 1], ['FB', 'Pedersen', 2], ['CB', 'Gouweleeuw', 6], ['CB', 'Schlotterbeck', 31], ['FB', 'Wolf', 32], ['CDM', 'Keitel', 8], ['CM', 'Schnitzer', 20], ['CAM', 'Rieder', 10], ['W', 'Claude-Maurice', 7], ['ST', 'Gregoritsch', 11]];
+    const players = squad.map(([pos, name, shirt]) => ({ pos, name, shirt, bg: AREA[pos][0], ink: AREA[pos][1], on: name === 'Schnitzer' ? 'true' : 'false', rules: name === 'Schnitzer', cls: name === 'Schnitzer' ? 'sel' : '' }));
+    const reading = [
+      { name: 'ZDFheute live ticker' },
+      { name: 'Sportschau live ticker' },
+      { name: 'Augsburg live ticker' },
+      { name: 'kicker' },
+      { name: 'Bundesliga channel highlights' }
+    ];
+    return { menu, goals, lines, players, reading };
+  }
+}
+</script>
+</body>
+</html>

@@ -137,6 +137,14 @@ describe("a fix", () => {
     expect(await inGameweek(10)).toEqual(EDITED);
   });
 
+  test("S14.34: taking a category away is refused, naming it, and saves nothing: a category goes only by a patch", async () => {
+    await holdGameweeks(t, { next: 9 });
+    const withoutOwnGoals = { ...structuredClone(FIRST_SCORING), rules: FIRST_SCORING.rules.filter((rule) => rule.stat !== "own_goals") };
+
+    await expectRefused(fixAs(ADMIN, withoutOwnGoals), siteScoringRefusals.removedByFix("Own goals"));
+    expect(await versions()).toBe(0);
+  });
+
   test("records no league's event: its letter is the site's (#356, patchAnnouncements.test.ts)", async () => {
     await holdGameweeks(t, { next: 9 });
     const leagueId = await adminCreatesLeague(t);
@@ -205,8 +213,8 @@ const ONE_PER_3 = { every: 3, points: 1 };
 
 /** A scoring set of one own stat, tackles won, named as `change` says. */
 const scoringWithOwn = (change: Partial<{ name: string; shortCode: string }>): StoredScoringSet => ({
-  rules: [{ shape: "perAction", stat: "league:tackles", values: { all: 1 } }],
-  wholePointsOnly: false,
+  ...structuredClone(FIRST_SCORING),
+  rules: [...structuredClone(FIRST_SCORING.rules), { shape: "perAction", stat: "league:tackles", values: { all: 1 } }],
   ownStats: [{ stat: "league:tackles", name: "Tackles won", shortCode: "TW+", parts: [{ stat: "won_tackle", weight: 1 }], ...change }],
 });
 

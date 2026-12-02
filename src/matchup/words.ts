@@ -1,30 +1,20 @@
 // What the matchup says, in one place for Craig to change in the pull request.
 
 import type { MatchBreakdown, MatchupSide, SlotStatus } from "../../convex/matchup/matchupShape";
-import {
-  clockWords,
-  fewestTeamsWords,
-  fullTime,
-  gameweekWords,
-  halfTime,
-  leagueAverageWords,
-  noHeadToHeadsTotalPointsWords,
-  overrideLabels,
-  removeOverrideWords,
-  scoreWords,
-  versusWords,
-  weekdayTimeWords,
-  weekdayWords,
-  whenWords,
-} from "../shared/words";
+import { fewestTeamsWords, leagueAverageWords, noHeadToHeadsTotalPointsWords } from "../shared/words";
+import { clockWords, fullTime, halfTime, overrideLabels, removeOverrideWords, scoreWords, versusWords, VIDIPRINTER_TITLE } from "../shared/match/words";
+import { gameweekWords, weekdayTimeWords, weekdayWords, whenWords } from "../shared/when/words";
 
-export { figureWords, gameweekShort, gameweekWords, noFigureWords, versusWords } from "../shared/words";
-export { leagueAverageWords, scoreWords } from "../shared/words";
-export { nextGameweekLabel as nextLabel, nextGlyph, previousGameweekLabel as previousLabel, previousGlyph } from "../shared/words";
+export { figureWords, noFigureWords } from "../shared/words";
+export { versusWords } from "../shared/match/words";
+export { gameweekShort, gameweekWords } from "../shared/when/words";
+export { leagueAverageWords } from "../shared/words";
+export { scoreWords } from "../shared/match/words";
+export { nextGameweekLabel as nextLabel, nextGlyph, previousGameweekLabel as previousLabel, previousGlyph } from "../shared/controls/words";
 
 export const MATCHUP_TITLE = "Matchup";
 /** The totals at the top, the score of the matchup (spec/10). */
-export { SCORE_LABEL } from "../shared/words";
+export { SCORE_LABEL } from "../shared/match/words";
 export const loadingWords = "Loading the matchup…";
 export const totalPointsWords = noHeadToHeadsTotalPointsWords;
 export { noTeamWords } from "../shared/words";
@@ -41,12 +31,13 @@ export const sideName = (side: { kind: "team"; teamName: string } | { kind: Excl
   side.kind === "team" ? side.teamName : leagueAverageWords;
 
 /** Under the score: live and moving, or settled. */
-export { provisionalWords } from "../shared/words";
+export { provisionalWords } from "../shared/match/words";
 export const finalWords = "Final";
 
-/** A fixture's link to its matchup, from the table's fixtures and league home's head-to-heads. */
-export const matchupLinkLabel = (team: string, opponent: string | null, gameweek: number) =>
-  `${team} ${versusWords} ${opponent ?? leagueAverageWords}, ${gameweekWords(gameweek)}: the matchup`;
+/** A fixture's link to its matchup, from the table's fixtures and league home's head-to-heads: what
+ *  it shows first, its score or "v" (WCAG 2.5.3; S12.14). */
+export const matchupLinkLabel = (shown: string, team: string, opponent: string | null, gameweek: number) =>
+  `${shown}, ${team} ${versusWords} ${opponent ?? leagueAverageWords}, ${gameweekWords(gameweek)}: the matchup`;
 
 /** The switch between a team's games in a gameweek, in a league playing more than one (#521):
  *  "Game 1 v Dave", or "Game 2 bye". */
@@ -122,10 +113,16 @@ export const autoSubWords = {
 } as const;
 
 /** Read out for a bench player whose points don't count, greyed on screen (spec/14, On screen). */
-export { notCountingLabel } from "../shared/words";
+export { notCountingLabel } from "../shared/match/words";
+
+/** Read out for a man whose points the league overrode, a colour of their own on screen (spec/14 S14.31). */
+export const overriddenLabel = "overridden";
 
 /** A player's breakdown for the gameweek, opened by tapping his name (spec/10; #798). */
 export const openBreakdownLabel = (name: string) => `${name}: why his points`;
+/** His tile's button: the words the tile shows first, in its order, so a voice saying what it sees
+ *  reaches him (WCAG 2.5.3; S12.14), then what it opens: "67' 9 6 Palmer ST Poacher, Palmer: why his points". */
+export const tileButtonLabel = (shown: string, name: string) => `${shown}, ${openBreakdownLabel(name)}`;
 export { playerCardWords } from "../shared/words";
 export const closeBreakdownLabel = "Close";
 /** One of his matches, opening its page, named by its clubs and score with its clock (the approved
@@ -148,23 +145,14 @@ export const overrideTotalLabel = (teamName: string) => `${OVERRIDE_TOTAL_TITLE}
 export const removeTotalOverrideLabel = (teamName: string) => `${removeOverrideWords}: ${teamName}`;
 export const overrideTotalLabels = { points: "Total", reason: overrideLabels.reason } as const;
 export const totalOverrideRemovedWords = "Override removed: the scored total is back, and the league has a letter.";
-export {
-  cancelWords as cancelOverrideWords,
-  notArrivedWords,
-  overriddenDoneWords,
-  overriddenWords,
-  overrideFailedWords,
-  overrideHint,
-  overrideWords,
-  removeOverrideFailedWords,
-  removeOverrideWords,
-} from "../shared/words";
+export { cancelWords as cancelOverrideWords } from "../shared/controls/words";
+export { notArrivedWords, overriddenDoneWords, overriddenWords, overrideFailedWords, overrideHint, overrideWords, removeOverrideFailedWords, removeOverrideWords } from "../shared/match/words";
 
 /** The matchup's commentary (spec/10): every line of every match either team's men play in; when
  *  the stream falls behind or stops; points carry on from FPL (spec/10, The commentary). */
-export { commentaryDelayedWords, noCommentaryWords, VIDIPRINTER_TITLE } from "../shared/words";
+export { commentaryDelayedWords, livePointsDelayedWords, noCommentaryWords, VIDIPRINTER_TITLE } from "../shared/match/words";
 export const unreadCommentaryWords = (reason: string) => `The commentary can't be shown: ${reason}.`;
-/** Its head row over the lines, and each team's column of what a line moves its score by (the
+/** Its head row over the lines, and each team's column of what a line is worth to its men (the
  *  approved picture's "Commentary", "Saka P", "Kroos C"): a team's first word and the first
  *  letter of its second, read out in full beside each figure. */
 export const commentaryColumnWords = "Commentary";
@@ -182,5 +170,21 @@ export const columnHeadWords = (teamName: string) => {
   const [first = "", second] = teamName.trim().split(/\s+/);
   return second === undefined ? first : `${first} ${[...second][0]}`;
 };
+/** The centre column's tabs (spec/10 S10.14, S10.15; the approved 1440-stats picture). */
+export const STATS_TITLE = "Stats";
+export const centreViewsLabel = "Vidiprinter or stats";
+export const centreViewWords = { vidiprinter: VIDIPRINTER_TITLE, stats: STATS_TITLE } as const;
+/** The Stats view's table for each team, read out by its name; its fixed columns, the league's
+ *  stat columns sitting between Min and Role + (the approved picture); and the bench's head row. */
+export const statsTableLabel = (teamName: string) => `${teamName}'s stats`;
+export const statsColumnWords = {
+  position: { short: "Pos", long: "Position" },
+  player: { short: "Player", long: "Player" },
+  minutes: { short: "Min", long: "Minutes" },
+  role: { short: "Role +", long: "His role's points" },
+  points: { short: "Pts", long: "Points" },
+} as const;
+export const statsBenchWords = "Bench, not counted";
+
 /** Read out on each line about the man whose breakdown is open, marked with the cyan edge. */
 export const markedLineLabel = (name: string) => `(${name})`;

@@ -10,8 +10,8 @@ Feature 9 of [SPEC.md](../SPEC.md). Only Craig's answers.
 - A change to the league's settings never redraws a gameweek already played: it applies from the
   next gameweek on ("yes games played in past are done", 22 Oct 2026).
 - The table is a real football table: 3 points for a win, 1 for a draw, 0 for a loss (21 Oct 2026).
-- With an odd number of teams, the team left over each gameweek plays the league's average, as a
-  league setting (21 Oct 2026).
+- With an odd number of teams, the team left over each gameweek plays the league's average (21 Oct
+  2026). There is no bye (Craig, 15 Nov 2026: "Drop the bye"). `S09.4`
 - The commissioner can hand a team to a new manager mid-season.
 - Auto team, for a manager who stops playing: it sets the lineup only, never claims waivers or
   answers trades. The commissioner or the manager can switch it on, and the app does at the deadline
@@ -42,3 +42,34 @@ From the same grill.
   so every team plays the same number of games ("ok").
 - An edit leaves every other gameweek as drawn; nothing is redrawn to even it out.
 - With an odd number of teams, the league's average can be swapped like a team.
+
+## Awards
+
+From the awards grill (Craig, 18 Nov 2026).
+
+- Manager of the Month goes to the team with the most points over the gameweeks that start in
+  that month; Player of the Season to the player with the most points over the season. Mail
+  announces each ("Most points"). `S09.5`
+- In a head-to-head league, Manager of the Month's most points are table points (3 for a win, 1
+  for a draw) over that month's games; a total-points league uses points scored (Craig, 19 Nov
+  2026, on #2712: "Table points in head-to-head (Bob wins); a total-points league still uses
+  points scored"). `S09.11`
+- Teams level for Manager of the Month are split by the league's table tie-breaks, in its order
+  ("Tie-break"). `S09.6`
+- Those tie-breaks count only that month's gameweeks (Craig, 18 Nov 2026: "That month's
+  games"). `S09.9`
+- A gameweek's month is the one its start falls in on UK time (Craig, 18 Nov 2026: "UK
+  time"). `S09.10`
+- A month in which no gameweek starts has no Manager of the Month, and nothing is sent ("No
+  award"). `S09.7`
+- Player of the Season counts only the league's own gameweeks, from its first scored gameweek on,
+  so a league that drafted mid-season leaves out the ones before (Craig, 19 Nov 2026, on #2678:
+  "because its a draft player of the season"). `S09.12`
+- Players level on points for Player of the Season are split by points per game over those
+  gameweeks (Craig, 19 Nov 2026, on #2678: "best pts per game as tiebreaker"); a game is every
+  match he played in, bench appearances included, and an unused substitute's match doesn't count
+  (Craig, 26 Nov 2026, on #2678). `S09.13`
+- Players still level after points per game share Player of the Season: Mail names each, and
+  each is stored as a winner (Craig, 26 Nov 2026, on #2678). `S09.14`
+- Each team's page lists the awards it has won ("Manager of the Month, Oct"); a league history
+  page is not settled ("On the team's page"). `S09.8`

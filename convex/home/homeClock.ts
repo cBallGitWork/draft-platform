@@ -3,6 +3,8 @@ import type { Doc } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
 import { matchdayMargins } from "../admin/platformSettings";
 import { leagueDeadlineOf } from "../gameweeks/leagueDeadlines";
+import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
+import { scoredGameweeksOf } from "../gameweeks/usedGameweeks";
 import { gameModeOf } from "../rules/gameMode";
 import { seasonRules } from "../rules/rulesHistory";
 import { takeAllOrThrow } from "../shared/cappedRead";
@@ -21,19 +23,21 @@ import { heldClock, NEAR_BEFORE_MS, type HeldClock } from "./homeAt";
 // again only when their data changes. homeAt.ts puts them together.
 
 /** League home's times for any minute of the hour starting at `hour`: the league's head-to-head
- *  gameweeks with their deadlines, the matchday margins, and the matches kicking off near. For
- *  anyone with a part in the league. */
+ *  gameweeks, or in total points the gameweeks it scores (S12.22), with their deadlines, the
+ *  matchday margins, and the matches kicking off near. For anyone with a part in the league. */
 export const clockOf = query({
   args: { leagueId: v.id("leagues"), hour: v.number() },
   returns: heldClock,
   handler: async (ctx, { leagueId, hour }) => {
     const { league } = await memberOf(ctx, leagueId);
     const season = await seasonRules(ctx, leagueId);
-    const schedule = gameModeOf(season.latest).hasMatchups ? await scheduleOf(ctx, league, season) : [];
+    const gameweeks = gameModeOf(season.latest).hasMatchups
+      ? (await scheduleOf(ctx, league, season)).map(({ gameweek }) => gameweek)
+      : scoredGameweeksOf(league, await seasonGameweekCount(ctx));
     const deadlineOf = await leagueDeadlineOf(ctx, leagueId);
     const margins = await matchdayMargins(ctx);
     return {
-      gameweeks: schedule.map(({ gameweek }) => ({ gameweek, deadline: deadlineOf(gameweek) })),
+      gameweeks: gameweeks.map((gameweek) => ({ gameweek, deadline: deadlineOf(gameweek) })),
       margins,
       matches: await nearMatches(ctx, hour, margins),
     };

@@ -3,10 +3,12 @@
 
 import { LANE_WORDS } from "../../../convex/lineup/pitchWords";
 import type { Lane } from "../../../convex/lineup/pitch";
-import { failedWords, gameweekShort, gameweekWords, menuWords, statColumns } from "../../shared/words";
+import { failedWords, menuWords, statColumns, statNames } from "../../shared/words";
+import { gameweekShort, gameweekWords } from "../../shared/when/words";
 import { benchShort, nextMatchesLong, nextMatchesShort } from "../words";
 
-export { figureOrNone, figureWords, signedWords, gameweekShort, gameweekWords, noFigureWords, whenWords, playerCardWords } from "../../shared/words";
+export { figureOrNone, figureWords, signedWords, noFigureWords, playerCardWords } from "../../shared/words";
+export { gameweekShort, gameweekWords, whenWords } from "../../shared/when/words";
 export { leftLeagueWords as goneWords } from "../../shared/words";
 export {
   awayWords,
@@ -74,13 +76,13 @@ export const squadColumns = {
   season: { short: "Pts", long: "Points this season" },
   last: { short: "Last", long: "Points last gameweek" },
   appearances: statColumns.appearances,
-  minutes: { short: "Mins", long: "Minutes played" },
+  minutes: { short: "Mins", long: statNames.minutes },
   goals: statColumns.goals,
   assists: statColumns.assists,
   cleanSheets: statColumns.cleanSheets,
   saves: { short: "Sv", long: "Saves, keepers only" },
-  yellowCards: { short: "YC", long: "Yellow cards" },
-  redCards: { short: "RC", long: "Red cards" },
+  yellowCards: statColumns.yellowCards,
+  redCards: statColumns.redCards,
   next: { short: nextMatchesShort, long: nextMatchesLong },
 } as const;
 /** The Last column's hover, naming the gameweek. */

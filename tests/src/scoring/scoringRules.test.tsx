@@ -8,7 +8,7 @@ import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
 import { AREA_WORDS } from "../../../src/shared/words";
 import { addBandWords, addCategoryLabel, addCategoryWords, addWords, bandFromWords, bandRowWords, byAreaWords, byPositionWords, columnWords, everyoneWords, limitWords, minutesWords, POSITION_WORDS, removeCategoryWords, shapeWords } from "../../../src/scoring/words";
 import { discardWords } from "../../../src/rules/words";
-import { box, choose, openScoring, retype, save, savedRule, savedSet } from "../../support/src/scoringScreen.harness";
+import { box, choose, draftedSet, openDraftTab, openScoring, retype, save, saveDraft, savedRule, savedSet } from "../../support/src/scoringScreen.harness";
 import { VIEW_WITH_LIMITED_BANDS } from "../../support/src/scoring.harness";
 
 describe("behind the tick boxes", () => {
@@ -135,14 +135,18 @@ describe("the categories", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Own goals" })).toBeTruthy();
   });
 
-  it("removes one", async () => {
+  it("S14.34: removes one only on the draft patch, never on Live, which saves a fix", async () => {
     const app = openScoring();
     await choose("Own goals");
-    await userEvent.click(screen.getByRole("button", { name: removeCategoryWords }));
-    await save();
+    expect(screen.queryByRole("button", { name: removeCategoryWords })).toBeNull();
 
-    expect(savedRule(app, "own_goals")).toBeUndefined();
-    expect(savedSet(app).rules).toHaveLength(FIRST_SCORING.rules.length - 1);
+    await openDraftTab();
+    await choose("Own goals");
+    await userEvent.click(screen.getByRole("button", { name: removeCategoryWords }));
+    await saveDraft();
+    const drafted = draftedSet(app);
+    expect(drafted.rules.find((rule) => rule.stat === "own_goals")).toBeUndefined();
+    expect(drafted.rules).toHaveLength(FIRST_SCORING.rules.length - 1);
   });
 });
 

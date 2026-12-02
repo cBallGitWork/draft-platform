@@ -1,15 +1,11 @@
-import { useId, useState } from "react";
 import { TOP_ROWS } from "../../convex/home/glance";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
-import { Choice } from "../ui/Choice";
 import { Loading, PageSection, Panel, PanelNote } from "../ui/Panel";
 import { TABLE_PATH } from "../frame/menu";
 import { MatchupLink } from "../matchup/MatchupLink";
 import { Vidiprinter } from "../matchup/Vidiprinter";
 import { FormChips } from "../ui/FormChips";
-import { MailWidget } from "../myTeam/squad/MailWidget";
-import type { LatestMail } from "../myTeam/squad/seam";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { TOTAL_POINTS_COLUMNS } from "../table/words";
 import { useMinute } from "../shared/useMinute";
@@ -18,6 +14,7 @@ import { PanelLink } from "./PanelLink";
 import { RecapPanel } from "./Recap";
 import type { HomeSeam, LeagueHome } from "./seam";
 import { DeadlineStrip } from "./DeadlineStrip";
+import { HomeMail } from "./HomeMail";
 import { RecapToCome, RunLeagueToCome } from "./ToCome";
 import { YourMatchup } from "./YourMatchup";
 import { PremierLeaguePanel, SquadNewsPanel } from "./YourPlayers";
@@ -29,10 +26,6 @@ import {
   headToHeadsLabel,
   leagueAverageWords,
   loadingWords,
-  MAIL_TITLE,
-  mailViewLabel,
-  mailViews,
-  needsYouToComeWords,
   noHeadToHeadsWords,
   noMatchdayLinesWords,
   noResultsWords,
@@ -73,7 +66,8 @@ export function HomePage({ league, seam }: { league: LeagueSummary; seam: HomeSe
   // Mail panel's choice reset); another league's loads afresh.
   const now = useMinute();
   const home = useLastLoaded(seam.useLeagueHome(league.leagueId, now), league.leagueId);
-  const mail = seam.useLatestMail();
+  const mail = seam.useLatestMail(league.leagueId);
+  const ask = seam.useAskToRun();
   const gameweek = home?.thisGameweek?.gameweek ?? null;
   const title = (
     <>
@@ -92,10 +86,10 @@ export function HomePage({ league, seam }: { league: LeagueSummary; seam: HomeSe
         <Loading>{loadingWords}</Loading>
       ) : (
         <>
-          {gameweek !== null && <DeadlineStrip home={home} gameweek={gameweek} now={now} />}
+          <DeadlineStrip home={home} now={now} />
           <div className="grid grid-cols-1 items-start gap-2 lg:grid-cols-home">
             <div className="flex flex-col gap-2">
-              <HomeMail mail={mail} />
+              <HomeMail mail={mail} lineup={home.yours?.lineup ?? null} />
               <NewsPanel home={home} />
             </div>
             <div className="flex flex-col gap-2">
@@ -108,32 +102,12 @@ export function HomePage({ league, seam }: { league: LeagueSummary; seam: HomeSe
               {gameweek !== null && home.yours !== null && <PremierLeaguePanel gameweek={gameweek} matches={home.yours.premierLeague} />}
               {home.recap !== null ? <RecapPanel recap={home.recap} /> : gameweek !== null && <RecapToCome gameweek={gameweek} />}
               {home.yours !== null && <SquadNewsPanel leagueId={league.leagueId} news={home.yours.squadNews} />}
-              <RunLeagueToCome league={league} />
+              <RunLeagueToCome league={league} askToRun={home.askToRun} ask={ask} />
             </div>
           </div>
         </>
       )}
     </PageSection>
-  );
-}
-
-type MailView = keyof typeof mailViews;
-const MAIL_VIEWS = Object.keys(mailViews) as MailView[];
-
-/** Overview's Mail: the newest letters, with Needs you | All; which letters need a manager is still
- *  to grill, so Needs you holds a line saying so. */
-function HomeMail({ mail }: { mail: LatestMail | null | undefined }) {
-  const [view, setView] = useState<MailView>("all");
-  const name = useId();
-  const controls = (
-    <div className="px-3 py-2">
-      <Choice label={mailViewLabel} name={name} options={MAIL_VIEWS} words={mailViews} chosen={view} onChoose={setView} labelShown={false} />
-    </div>
-  );
-  return (
-    <MailWidget mail={mail} title={MAIL_TITLE} controls={controls}>
-      {view === "needsYou" ? <PanelNote>{needsYouToComeWords}</PanelNote> : undefined}
-    </MailWidget>
   );
 }
 

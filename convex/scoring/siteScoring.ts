@@ -14,6 +14,7 @@ import { versionLetter, withdrawnLetter } from "../mail/scoringLetterWords";
 import { carryFix } from "./carryFix";
 import { repriceAt } from "./patchKickoffs";
 import { scoringChanges } from "./patchChanges";
+import { categoryName } from "./categories";
 import { checkOwnStatsAgainstCatalogue } from "./ownStats";
 import { validateScoringSet } from "./scoringSet";
 import { firstGameweekFrom, firstGameweekFromAny, inForceAt, isWaiting, patchGameweeks, setOf, SITE_SCORING_VERSIONS_MOST, siteVersions, versionName } from "./siteVersions";
@@ -54,6 +55,7 @@ export const siteScoringRefusals = {
   beforeWaiting: (name: string, at: number, zone: string | undefined) => `Version ${name} takes effect on ${momentIn(at, zone)}, so this one can't take effect before it.`,
   fixWhileWaiting: (name: string, at: number, zone: string | undefined) =>
     `Version ${name} is announced to take effect on ${momentIn(at, zone)} and was made without this fix, so the fix wasn't saved. Fix it once ${name} has taken effect.`,
+  removedByFix: (name: string) => `A category is removed only by a patch, with its week's notice, so the fix taking away ${name} wasn't saved.`,
   notWaiting: "That patch isn't waiting to take effect, so it can't be withdrawn.",
   carriedUnsound: (reason: string) => `The fix can't be carried into the draft patch: ${reason}. Change the draft, then save the fix again.`,
   tooManyVersions: `The site's scoring has been changed ${SITE_SCORING_VERSIONS_MOST} times, the most it can hold, so this change wasn't saved.`,
@@ -78,6 +80,14 @@ export function checkScoringSet(scoring: StoredScoringSet, refusal = siteScoring
   }
 }
 
+/** Refuses a fix that takes away a category the latest set scores: a category goes only by a
+ *  patch, with its week's notice (spec/14 `S14.34`; Craig, 30 Nov 2026: "Patch only"). */
+function checkNoneRemoved(latest: StoredScoringSet, fixed: StoredScoringSet): void {
+  const kept = new Set(fixed.rules.map((rule) => rule.stat));
+  const removed = latest.rules.find((rule) => !kept.has(rule.stat));
+  if (removed) refuse(siteScoringRefusals.removedByFix(categoryName(removed.stat, latest.ownStats)));
+}
+
 /** Refuses a change made from a version other than the latest, telling the time in `zone`, the admin's. */
 function checkRevision(latest: Doc<"siteScoring"> | undefined, revision: Id<"siteScoring"> | null, zone: string | undefined): void {
   if ((latest?._id ?? null) !== revision) refuse(siteScoringRefusals.changedSince(latest?._creationTime ?? Date.now(), zone));
@@ -86,7 +96,7 @@ function checkRevision(latest: Doc<"siteScoring"> | undefined, revision: Id<"sit
 /** Adds a version taking effect at `takesEffectAt`, numbered next in its season, and files the
  *  letter from `by` telling every manager what it changes (spec/14: a patch is announced by a Mail
  *  letter, and a fix is announced as a fix, so it gets one too; #356). `by` is null for the one
- *  version with no letter, the roles' first values (Craig, 5 Nov 2026; firstRolesVersion.ts).
+ *  version with no letter, the roles' first values (Craig, 5 Nov 2026; migrations/firstRolesVersion.ts).
  *  Returns its name and the first gameweek it reaches. */
 export async function addVersion(
   ctx: MutationCtx,
@@ -221,7 +231,7 @@ export const announce = mutation({
  *  changes nothing. A draft patch made from the same version gets the fix too, except where it
  *  changes a value itself (carryFix.ts), and is then made from the fix. Returns the first gameweek
  *  it reaches. Refused, with the reason, for anyone but the admin, if saved since `revision`, while
- *  a patch waits to take effect, if unsound, or if the draft with the fix carried in would be. */
+ *  a patch waits to take effect, if unsound, if it takes away a category, or if the draft with the fix carried in would be. */
 export const fix = mutation({
   args: { scoring: scoringSetShape, revision: siteRevisionShape },
   returns: v.number(),
@@ -235,6 +245,7 @@ export const fix = mutation({
     const now = Date.now();
     if (sortedJson(setOf(latest)) === sortedJson(scoring)) return firstGameweekFrom(ctx, now);
     if (latest !== undefined && isWaiting(latest, now)) refuse(siteScoringRefusals.fixWhileWaiting(versionName(latest), latest.takesEffectAt, zone));
+    checkNoneRemoved(setOf(latest), scoring);
     // A draft made from an older version is refused when announced anyway (`draftOvertaken`).
     const draft = await ctx.db.query("siteScoringDraft").unique();
     const carrying = draft !== null && draft.madeFrom === (latest?._id ?? null) ? draft : null;

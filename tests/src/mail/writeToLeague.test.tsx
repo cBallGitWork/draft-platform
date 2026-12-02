@@ -87,7 +87,7 @@ describe("writing to the league", () => {
     expect((screen.getByRole("textbox", { name: writeLabels.body }) as HTMLTextAreaElement).value).toBe("Hello");
   });
 
-  it("the admin writes from a league he has no part in, which the switcher leaves out (#562)", async () => {
+  it("the admin writes from a league he has no part in and isn't in (#562)", async () => {
     const app = openApp(MAIL_PATH, adminSeeing(withNoPart(league)), { topBar: twoUnread, letters: mailLetters });
     await startWriting();
     await userEvent.type(await screen.findByRole("textbox", { name: writeLabels.subject }), "Hi");

@@ -1,16 +1,17 @@
 // "Your leagues" (spec/12): a person's leagues, the page saying they're in none (spec/02), and
 // the admin's "Create a league".
 
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { MY_TEAM_PATH } from "../../../src/frame/menu";
+import { refusals } from "../../../convex/shared/leagueAccess";
+import { HOME_PATH, MY_TEAM_PATH } from "../../../src/frame/menu";
 import { mainMenuLabel, signOutWords } from "../../../src/frame/words";
 import { joinFailedWords, joiningALeagueWords, yourJoinRequestWords } from "../../../src/joining/words";
 import { MAIL_TITLE } from "../../../src/mail/words";
 import { SIGN_IN_PATH } from "../../../src/signIn/paths";
-import { admin, adminSeeing, beingDeleted, commissioned, league, manager, managerIn, newcomer, openApp, visitor, withNoPart, yourLeaguesHeading } from "../../support/src/shell.harness";
+import { admin, adminSeeing, beingDeleted, commissioned, league, manager, managerIn, miniBeta, newcomer, openApp, visitor, withNoPart, yourLeaguesHeading } from "../../support/src/shell.harness";
 import { gameweeksPath } from "../../../src/gameweeks/paths";
 import { GAMEWEEKS_TITLE } from "../../../src/gameweeks/words";
 import { scoringPath } from "../../../src/scoring/paths";
@@ -115,18 +116,28 @@ describe("the admin, with no part in a league", () => {
     expect(app.path()).toBe(NEW_LEAGUE_PATH);
   });
 
+  // Craig, 15 Nov 2026, on #2358: Create a league replaces the not-in-a-league words.
+  it("S02.4: in no league, sees Create a league instead of the page saying he's in none", async () => {
+    openApp(LEAGUES_PATH, admin);
+    expect(await screen.findByRole("link", { name: NEW_LEAGUE_TITLE })).toBeTruthy();
+    expect(screen.queryByText(notInALeagueWords(admin.email))).toBeNull();
+    expect(screen.queryAllByRole("rowheader")).toEqual([]);
+    expectColumnHeads(screen.getByRole("table"), Object.values(leagueColumns));
+  });
+
   it("sees every league, as the admin where he has no other part, and a commissioner's link that didn't go", async () => {
-    const unsentCommissionerLink = { email: league.commissionerEmail, reply: "paused" } as const;
+    const email = "unreached@example.com";
+    const unsentCommissionerLink = { email, reply: "paused" } as const;
     openApp(LEAGUES_PATH, adminSeeing({ ...withNoPart(league), unsentCommissionerLink }));
 
     const row = await rowOf(league.name);
     expect(cellsOf(row)).toEqual([adminWords, noTeamCellWords, teamsOfMost(3, 4)]);
-    expect(screen.getByText(unsentLink(league.commissionerEmail, unsentLinkWords.paused))).toBeTruthy();
+    expect(screen.getByText(unsentLink(email, unsentLinkWords.paused))).toBeTruthy();
     expect(screen.getByRole("link", { name: NEW_LEAGUE_TITLE })).toBeTruthy();
     expect(screen.queryByText(leaguesCutWords)).toBeNull();
   });
 
-  // Not the switcher's list, which leaves out a league he has no part in (#562).
+  // Not by switching into it (#562): his row's links open it from wherever he is.
   it("opens a league he has no part in from its row, by its runner's links", async () => {
     const app = openApp(LEAGUES_PATH, adminSeeing(withNoPart(league)));
     const row = await rowOf(league.name);
@@ -201,6 +212,43 @@ describe("a manager in a league", () => {
     openApp(LEAGUES_PATH, manager);
     await rowOf(league.name);
     expectColumnHeads(screen.getByRole("table"), Object.values(leagueColumns));
+  });
+
+  describe("clicking a league's name (S13.10)", () => {
+    const inTwo = managerIn(league, miniBeta);
+    const nameLink = (name: string) => screen.findByRole("link", { name });
+
+    it("S13.10 switches to that league and opens its League home", async () => {
+      const app = openApp(LEAGUES_PATH, inTwo);
+      await userEvent.click(await nameLink(miniBeta.name));
+
+      expect(app.leagues.switchLeague).toHaveBeenCalledWith(miniBeta.leagueId);
+      await waitFor(() => expect(app.path()).toBe(HOME_PATH));
+    });
+
+    it("S13.10 on the league they're in opens its League home without asking the server", async () => {
+      const app = openApp(LEAGUES_PATH, inTwo);
+      await userEvent.click(await nameLink(league.name));
+
+      await waitFor(() => expect(app.path()).toBe(HOME_PATH));
+      expect(app.leagues.switchLeague).not.toHaveBeenCalled();
+    });
+
+    it("S13.10 is told why a switch was refused, staying on Your leagues", async () => {
+      const app = openApp(LEAGUES_PATH, inTwo);
+      app.leagues.switchLeague.mockResolvedValue(refusals.notInLeague);
+      await userEvent.click(await nameLink(miniBeta.name));
+
+      expect((await screen.findByRole("alert")).textContent).toBe(refusals.notInLeague);
+      expect(app.path()).toBe(LEAGUES_PATH);
+    });
+
+    it("S01.2 S13.10 the admin's league he has no part in switches him into it from its name", async () => {
+      const app = openApp(LEAGUES_PATH, adminSeeing(withNoPart(league)));
+      await userEvent.click(await nameLink(league.name));
+
+      expect(app.leagues.switchLeague).toHaveBeenCalledWith(league.leagueId);
+    });
   });
 
   it("opening the app still lands on My team", async () => {

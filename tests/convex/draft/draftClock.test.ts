@@ -4,13 +4,13 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { PICK_GAP_MS } from "../../../convex/draft/draftClock";
 import { UP_NEXT_SUBJECT } from "../../../convex/mail/draftLetterWords";
 import type { LeagueRules } from "../../../convex/rules/leagueRulesShape";
-import { SECOND_MS } from "../../../convex/shared/time";
+import { MINUTE_MS, SECOND_MS } from "../../../convex/shared/time";
 import { draftSteps, FIRST_PICK_MS, midfielder } from "../../support/convex/draft.harness";
 import { ARSENAL, CHELSEA, insertClubs, insertPlayers } from "../../support/convex/footballRows.harness";
 import { historyOf } from "../../../convex/rules/rulesHistory";
 import { changeEveryRules } from "../../support/convex/leagueRules.harness";
-import { addManagers, adminCreatesLeague, COMMISSIONER, eventsIn, lettersCount, type TestConvex, ANN, BOB } from "../../support/convex/leagues.harness";
-import { fakeResend, signInDeployment } from "../../support/convex/signIn.harness";
+import { COMMISSIONER, eventsIn, lettersCount, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
+import { silenceConsoleWarn, siteDown } from "../../support/convex/test.harness";
 import { teamNumbered } from "../../../convex/leagues/teams";
 
 // The pick clock (spec/04, The picks; #1091): each pick runs on the league's pick time, the first
@@ -36,10 +36,7 @@ const letterCount = () => lettersCount(t);
 const newLetterSubjects = (after: number) => t.run(async (ctx) => (await ctx.db.query("letters").collect()).slice(after).map(({ subject }) => subject));
 
 beforeEach(async () => {
-  t = await signInDeployment();
-  fakeResend();
-  leagueId = await adminCreatesLeague(t, 5);
-  teams = await addManagers(t, leagueId, [ANN, BOB]);
+  ({ t, leagueId, teams } = await freshLeague({ managers: [ANN, BOB], maxTeams: 5 }));
   await t.run(async (ctx) => {
     await insertClubs(ctx, [ARSENAL, CHELSEA]);
     await insertPlayers(ctx, [...ARSENAL_MIDS, ...CHELSEA_MIDS]);
@@ -161,6 +158,79 @@ describe("Mail", () => {
   });
 });
 
+// spec/04, Auto-pick, S04.22 (Craig, 14 Nov 2026, grill batch 2, on #2204): a clock that ran out
+// while the site was down fires no auto-pick and counts no timeout; the turn gets its full clock
+// again, as after a resume, and everyone sees the draft resumed after a break.
+describe("after the site was down", () => {
+  const OUTAGE_MS = 20 * MINUTE_MS;
+  const timeouts = () => t.run(async (ctx) => (await ctx.db.query("drafts").unique())?.timeouts ?? []);
+
+  test("S04.22 a clock that ran out in the outage fires no auto-pick, counts no timeout and restarts on its full clock", async () => {
+    await start();
+    await pass(FIRST_PICK_MS / 2);
+    siteDown(OUTAGE_MS);
+    await pass(FIRST_PICK_MS / 2);
+    const back = Date.now();
+
+    expect(await picks()).toEqual([]);
+    expect(await timeouts()).toEqual([]);
+    expect(await read()).toMatchObject({ onTheClock: { pick: 1, teamId: teams[0] }, clock: { startsAt: back, endsAt: back + FIRST_PICK_MS, afterBreak: true } });
+  });
+
+  test("S04.22 a pick running under a minute late is no outage: it is made and its timeout counted (Craig, 15 Nov 2026, on #2241)", async () => {
+    await start();
+    siteDown(45 * SECOND_MS);
+    await pass(FIRST_PICK_MS);
+
+    expect((await picks()).map(({ playerCode }) => playerCode)).toEqual([A1]);
+    expect(await timeouts()).toMatchObject([{ teamId: teams[0], count: 1 }]);
+  });
+
+  test("S04.22 a pick running a minute late means the site was down: its clock restarts (Craig, 15 Nov 2026, on #2241)", async () => {
+    await start();
+    siteDown(MINUTE_MS);
+    await pass(FIRST_PICK_MS);
+
+    expect(await picks()).toEqual([]);
+    expect(await read()).toMatchObject({ onTheClock: { pick: 1 }, clock: { afterBreak: true } });
+  });
+
+  // As after a resume, which sends none (S04.14): Craig, 15 Nov 2026, on #2275.
+  test("S04.22 the clock that restarts after the outage sends its manager no fresh up-next letter", async () => {
+    await start();
+    const before = await letterCount();
+    siteDown(OUTAGE_MS);
+    await pass(FIRST_PICK_MS);
+
+    expect(await read()).toMatchObject({ onTheClock: { pick: 1 }, clock: { afterBreak: true } });
+    expect(await newLetterSubjects(before)).toEqual([]);
+  });
+
+  test("S04.22 the restarted clock runs out as any other: the pick is made, a timeout counted, and the next clock is no longer after a break", async () => {
+    await start();
+    siteDown(OUTAGE_MS);
+    await pass(FIRST_PICK_MS);
+    await pass(FIRST_PICK_MS);
+
+    expect((await picks()).map(({ playerCode }) => playerCode)).toEqual([A1]);
+    expect(await timeouts()).toMatchObject([{ teamId: teams[0], count: 1 }]);
+    expect(await read()).toMatchObject({ onTheClock: { pick: 2 }, clock: expect.not.objectContaining({ afterBreak: true }) });
+  });
+
+  test("S04.22 a team with no manager, whose turn came in the outage, is picked for at once on the clock that restarts", async () => {
+    await t.run((ctx) => ctx.db.patch("teams", teams[1], { managerEmail: undefined }));
+    await start();
+    await pick(ANN, A2);
+    siteDown(OUTAGE_MS);
+    await pass(PICK_GAP_MS);
+
+    expect((await picks()).map(({ teamId, playerCode }) => ({ teamId, playerCode }))).toEqual([
+      { teamId: teams[0], playerCode: A2 },
+      { teamId: teams[1], playerCode: A1 },
+    ]);
+  });
+});
+
 // spec/04, Auto-pick, S04.5 (Craig, 8 Nov 2026, on #1334: "Auto-pick at once"): nobody can pick for
 // a team whose manager has gone, so the draft does, without waiting for the clock.
 describe("a manager who goes while his pick is on the clock", () => {
@@ -175,6 +245,19 @@ describe("a manager who goes while his pick is on the clock", () => {
     await leave(ANN);
     await pass(0);
     expect(await pickedCodes()).toEqual([A1]);
+  });
+
+  // #2236: a clock begun 40 seconds ago is no outage, so the at-once pick is made, with no restart.
+  test("S04.22 leaves 40 seconds into a 60-second clock: the pick is made at once, and the draft didn't resume after a break", async () => {
+    const warned = silenceConsoleWarn();
+    await setPickSeconds(60);
+    await start();
+    await pass(40 * SECOND_MS);
+
+    await leave(ANN);
+    await pass(0);
+    expect(await pickedCodes()).toEqual([A1]);
+    expect(warned).not.toHaveBeenCalled();
   });
 
   test("is removed by the commissioner: the draft picks for his team at once", async () => {

@@ -17,6 +17,13 @@
       "placeholder": false,
       "has_odds": true,
       "starting_at_timestamp": 1794139200,
+      "comments": [
+        { "id": 7010, "fixture_id": 19134512, "comment": "Attempt saved. Luke McCowan (Celtic) right footed shot from outside the box is saved in the centre of the goal.", "minute": 11, "extra_minute": null, "is_goal": false, "is_important": false, "order": 10 },
+        { "id": 7008, "fixture_id": 19134512, "comment": "Goal! Celtic 1, Rangers 0. Kyogo Furuhashi (Celtic) right footed shot from very close range to the bottom left corner.", "minute": 12, "extra_minute": null, "is_goal": true, "is_important": true, "order": 11 },
+        { "id": 7020, "fixture_id": 19134512, "comment": "Goal! Celtic 2, Rangers 0. Kyogo Furuhashi (Celtic) header from the centre of the box to the top right corner.", "minute": 45, "extra_minute": 1, "is_goal": true, "is_important": true, "order": 30 },
+        { "id": 7031, "fixture_id": 19134512, "comment": "Penalty Rangers. James Tavernier draws a foul in the penalty area.", "minute": 53, "extra_minute": null, "is_goal": false, "is_important": true, "order": 40 },
+        { "id": 7032, "fixture_id": 19134512, "comment": "Goal! Celtic 2, Rangers 1. James Tavernier (Rangers) converts the penalty with a right footed shot to the bottom right corner.", "minute": 55, "extra_minute": null, "is_goal": true, "is_important": true, "order": 42 }
+      ],
       "participants": [
         { "id": 53, "name": "Celtic", "short_code": "CEL", "meta": { "location": "home", "winner": null, "position": 1 } },
         { "id": 62, "name": "Rangers", "short_code": "RAN", "meta": { "location": "away", "winner": null, "position": 2 } }

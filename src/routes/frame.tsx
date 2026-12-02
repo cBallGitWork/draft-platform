@@ -16,8 +16,7 @@ import { tacticsSearchOf } from "../myTeam/tactics/paths";
 import { TacticsPage } from "../myTeam/tactics/TacticsPage";
 import { TransactionsPage } from "../myTeam/TransactionsPage";
 import { MatchPage } from "../premierLeague/MatchPage";
-import { ClubPage } from "../premierLeague/ClubPage";
-import { CLUB_ROUTE, MATCH_ROUTE } from "../premierLeague/paths";
+import { footballSearchOf, MATCH_ROUTE, matchSearchOf } from "../premierLeague/paths";
 import { PremierLeaguePage } from "../premierLeague/PremierLeaguePage";
 import { ScoutingPage } from "../scouting/ScoutingPage";
 import { TablePage } from "../table/TablePage";
@@ -113,8 +112,10 @@ const recapRoute = createRoute({
 const premierLeagueRoute = createRoute({
   getParentRoute: () => frameRoute,
   path: PREMIER_LEAGUE_PATH,
+  validateSearch: footballSearchOf,
   component: function PremierLeague() {
-    return <PremierLeaguePage seam={premierLeagueRoute.useRouteContext({ select: (context) => context.premierLeague })} />;
+    const { gameweek } = premierLeagueRoute.useSearch();
+    return <PremierLeaguePage seam={premierLeagueRoute.useRouteContext({ select: (context) => context.premierLeague })} asked={gameweek} />;
   },
 });
 
@@ -123,40 +124,20 @@ const premierLeagueRoute = createRoute({
 const matchRoute = createRoute({
   getParentRoute: () => frameRoute,
   path: MATCH_ROUTE,
+  validateSearch: matchSearchOf,
   beforeLoad: ({ params }) => {
     if (!CODE_DIGITS.test(params.fixtureCode)) throw redirect({ to: PREMIER_LEAGUE_PATH });
   },
   component: function Match() {
     const { session, premierLeague } = matchRoute.useRouteContext();
     const { fixtureCode } = matchRoute.useParams();
+    const { player } = matchRoute.useSearch();
     const code = Number(fixtureCode);
     return (
       <CurrentLeague
         session={session}
-        page={(league) => <MatchPage league={league} seam={premierLeague} fixtureCode={code} isAdmin={session.signedIn && session.isAdmin} />}
+        page={(league) => <MatchPage league={league} seam={premierLeague} fixtureCode={code} picked={player} isAdmin={session.signedIn && session.isAdmin} />}
         // Keyed by the match as well as the league, so going to another match starts afresh too.
-        keyOf={(league) => `${league.leagueId}/${code}`}
-      />
-    );
-  },
-});
-
-// A real club's page (#1936; spec/18, Club pages), for anyone in a league, opened from a club's name
-// wherever it shows. A code that isn't a number names no club, so it goes to Football.
-const clubRoute = createRoute({
-  getParentRoute: () => frameRoute,
-  path: CLUB_ROUTE,
-  beforeLoad: ({ params }) => {
-    if (!CODE_DIGITS.test(params.clubCode)) throw redirect({ to: PREMIER_LEAGUE_PATH });
-  },
-  component: function Club() {
-    const { session, premierLeague } = clubRoute.useRouteContext();
-    const code = Number(clubRoute.useParams().clubCode);
-    return (
-      <CurrentLeague
-        session={session}
-        page={(league) => <ClubPage league={league} seam={premierLeague} clubCode={code} />}
-        // Keyed by the club as well as the league, so going to another club starts afresh too.
         keyOf={(league) => `${league.leagueId}/${code}`}
       />
     );
@@ -204,7 +185,6 @@ export const frameChildren = [
   matchupRoute,
   premierLeagueRoute,
   matchRoute,
-  clubRoute,
   tradesRoute,
   newOfferRoute,
 ];

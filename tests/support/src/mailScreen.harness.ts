@@ -8,8 +8,9 @@ import type { LetterKind, LetterLink } from "../../../convex/mail/letterShape";
 import { LETTERS_TITLE, WRITE_TITLE } from "../../../src/mail/words";
 import { league } from "./shell.harness";
 
-/** A letter in `league`, of `kind` (null: filed before letters held one), linking to `link`. Noon
- *  UTC, so its day is the same in London, where vitest.config.ts pins every test's zone. */
+/** A letter in `league`, of `kind` (null: filed before letters held one), ending in `link` if
+ *  given. Noon UTC, so its day is the same in London, where vitest.config.ts pins every test's
+ *  zone. */
 export const mailLetter = (
   number: number,
   read: boolean,
@@ -21,11 +22,13 @@ export const mailLetter = (
   leagueName: league.name,
   at: Date.UTC(2026, 9, 10 + number, 12),
   kind,
-  link,
   from,
   subject: `Letter ${number}`,
   body: `The text of letter ${number}.`,
   read,
+  link,
+  needsYou: false,
+  askToRun: null,
 });
 export const mailLetters = [mailLetter(3, false, "commish@example.com", "commissioner"), mailLetter(2, false, null, "trade"), mailLetter(1, true)];
 export const twoUnread = { unreadMail: 2, next: null };

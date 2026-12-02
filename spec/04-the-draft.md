@@ -60,6 +60,19 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   why: "Can't start without a max" (Craig, 5 Nov 2026, on #1088).
 - A team left with no legal pick is an error, not the end of that team's draft: greying out always
   leaves a legal pick (Craig, 4 Nov 2026, on #1090: "ok").
+- A player already drafted counts at the positions he had when he was drafted, for the rest of the
+  draft; a position he gains or loses meanwhile shows only after the draft, so a team is never left
+  with no legal pick (Craig, 11 Nov 2026, on #1484: "Accept all"). `S04.27`
+- A pick counts only for the turn it was made on. Ann's clock runs out and auto-pick takes Saka for
+  her; a second later her own pick (Palmer) arrives: it is refused, and she sees "Too late:
+  auto-pick took Saka for you". Palmer stays in her queue. A pick her app re-sends on reconnecting,
+  after that turn has passed, is refused too, and she's shown what happened, even when her next turn
+  is on the clock and Palmer is free (Craig, 14 Nov 2026, grill batch 1, on #2191). `S04.20`
+- Ann reloads the draft room while she's on the clock. She's back on her turn with the time left as
+  it was (the clock never stopped), her queue and lists as saved. A pick not yet sent is lost
+  (Craig, 14 Nov 2026, grill batch 2, on #2201). `S04.21`
+- Ann's laptop clock is 2 minutes slow. The draft clock goes by the server's time, so she sees
+  the same time left as everyone else (Craig, 14 Nov 2026, grill batch 3, on #2211). `S04.24`
 - The draft can't start until every squad is empty (Craig, 4 Nov 2026, on #1090: "ok"). A start
   date can still be set while squads hold players; if they still do when it comes, the draft
   doesn't start, its date is cleared and the commissioner gets the letter, as with too few teams
@@ -86,8 +99,9 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   `S04.10`
 - A league drafts only from its own competition's players, no player in both (Craig, 9 Nov 2026, on
   #1196). Replaced by `S04.10`, a league mixing competitions (Craig, 10 Nov 2026). `S04.7 withdrawn`
-- A traded pick shows on the board under the team that owns it now, marked "via" the team it came
-  from (Craig, 4 Nov 2026, "yes" to Claude's recommendation).
+- A traded pick shows on the board in the column of the team it came from, where that team's turn
+  comes, named for the team that owns it now "via" the team it came from (Craig, 1 Dec 2026,
+  replacing his 4 Nov "under the team that owns it now"). `S04.33`
 - A pick trade is one pick for one pick: "nah dont allow uneven picks, teams just need to figure
   tha tout" (Craig, 4 Nov 2026, on #1096). An offer with a pick in it holds one pick each way and
   nothing else, no players (Craig, 8 Nov 2026, on #1096). `S04.2`
@@ -123,6 +137,12 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
 - A manager on auto-pick gets his full clock for his first auto-pick: "run for the first time incase
   they forgot to switch off". After that his pick is made at once, and the next team's clock waits
   10 seconds (Craig, 4 Nov 2026, on #1091).
+- A manager can turn auto-pick on himself, before the draft or during it. Then the pick on his
+  clock and every later one are made at once, and his timeout count stays as it is (Craig, 5 Nov
+  2026, on #1100: "Build all, take recs"). `S04.28`
+- An auto-pick shows "auto" in its cell on the board for the whole league, and his panel says "On
+  auto-pick: your last pick, 4.03, was made for you" with a Take control back button (Craig, 5 Nov
+  2026, on #1100). `S04.29`
 - A team with no manager, which the commissioner hasn't taken on, is auto-picked at once, and the
   next team's clock starts after the 10-second gap (Craig, 4 Nov 2026, on #1091).
 - When a manager leaves or is removed while his team's pick is on the clock, the pick is made for
@@ -130,6 +150,15 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   "Auto-pick at once"). `S04.5`
 - After a timed-out pick, the next clock waits the usual 10 seconds, as after every other pick
   (Craig, 4 Nov 2026, on #1091).
+- A draft with a 60-second clock, the site down for 20 minutes: when it comes back, clocks that ran
+  out during the outage fire no auto-picks and count no timeouts. The team that was on the clock
+  gets its full clock again, as after a resume, and everyone sees "Draft resumed after a break"
+  (Craig, 14 Nov 2026, grill batch 2, on #2204). The site counts as down when a pick runs 1 minute
+  or more late; a team with no manager whose clock ran out in the outage is auto-picked for at once
+  when the site comes back. Only the web host down while the draft's server runs is no outage: the
+  commissioner can pause and undo (Craig, 15 Nov 2026, on #2241). The restart after an outage sends
+  no up-next letter, the same as a resume (`S04.14`) (Craig, 16 Nov 2026, on #2398: "Yes to your
+  recs"). `S04.22`
 - Players the ranking leaves out come after every ranked player, ordered by last season's points,
   then newcomers by name ("rec"). A manager who takes control back has his timeout count reset to
   0 ("ok"). A new manager taking over an empty team mid-draft starts off auto-pick ("ok") (Craig,
@@ -155,12 +184,16 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   (Craig, 11 Nov 2026, on #1606: "Auto-pick only, then wiped"). `S04.15`
 - A manager can change his queue and do-not-draft list between picks once the draft has started. A
   drafted player stays listed but is skipped (Craig, 4 Nov 2026, on #1092).
+- A player who leaves the Premier League (sold abroad, say) stays listed in a queue, greyed out, and
+  auto-pick skips him (Craig, 14 Nov 2026, grill batch 2, on #2200). `S04.25`
 - The shortlist feeds the queue both ways: a shortlisted player added one at a time, and an "add my
   whole shortlist" button that adds them to the bottom of the queue in name order. Shortlisted
   players already in the queue keep their place; any on the do-not-draft list move off it. The
   button adds as many as fit under 250 and tells the manager how many were left out. Neither puts
   an already-drafted player in the queue; adding one by hand says he's already taken (Craig, 4 Nov
-  2026, on #1137).
+  2026, on #1137). `S04.26`
+- The shortlist's "Add to queue" shows only while the draft is to come or live: once it is over, it
+  goes, as testers read it during the season as the bid list (Craig, 18 Nov 2026, on #2651). `S04.32`
 - The admin's ranking is a file the admin uploads, a list of players with a rank number, from
   research the admin does himself. It is one ranking for the whole platform. Last season's points
   won't do alone, since players join the league each season (Craig, 2 Nov 2026).
@@ -171,6 +204,8 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   rank; gaps are fine (1, 2, 5); a player left out falls back to last season's points; a bad row
   refuses the whole file, with every bad row listed and the old ranking kept (Craig, 4 Nov 2026,
   on #1093, "your suggestions 1 to 5 stand"). `S04.8`
+- In the ranking file, a byte-order mark at the start (as Excel saves one) is ignored, and ";"
+  works like "," when the whole file uses it (Craig, 14 Nov 2026, grill batch 3, on #2210). `S04.23`
 - "remember that new plahyers will be added/removed and drafts can take place mid season" (Craig,
   4 Nov 2026, on #1093). So an id for a player no longer in the game is skipped and listed as
   skipped, not a bad row; a player added after the upload falls back like any unranked player; and
@@ -209,6 +244,10 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   - An undo or pick-for while the draft is paused sends the next manager's "you're up next" at
     once, with no deadline: "You're up next. The draft is paused; your clock starts when it
     resumes." Resume still sends none (Craig, 11 Nov 2026, on #1461: "Accept all"). `S04.14`
+- The commissioner putting the teams in draft order, drawing it at random (each draw), setting or
+  clearing the start date, and marking or unmarking a team "I'll pick for this one" each send a
+  letter to the whole league, as every commissioner action does (`spec/15`; Craig, 15 Nov 2026,
+  on #2149: "All four actions file a letter"). `S04.31`
 
 ## The commissioner
 
@@ -217,6 +256,9 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
 - While the draft is paused, he can change the pick time; the new time applies when it resumes.
   The pick on the clock restarts on the full new time (Craig, 4 Nov 2026, on #1135: "90s with 30s
   left, changed to 60s: it resumes on 60s").
+- A draft starts on the newest pick time, timeout limit and undrafted-players setting, those last
+  typed in League settings, even a change waiting for the next gameweek: "Last typed" (Craig, 10
+  Nov 2026, on #1439). `S04.30`
 - The commissioner's undo is a plain button, with no confirm (Craig, 4 Nov 2026, "ok" to Claude's
   recommendation).
 - Undo takes back the last pick only, and can be repeated to go back further. The pick put back

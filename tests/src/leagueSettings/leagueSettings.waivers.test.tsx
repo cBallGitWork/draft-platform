@@ -34,8 +34,10 @@ import {
 } from "../../../src/leagueSettings/words";
 import { ARSENAL } from "../../support/convex/footballRows.harness";
 import { NO_WAIVERS } from "../../support/src/myTeam.harness";
-import { TEAMS_IN_ORDER } from "../../support/src/leagueSettings.harness";
+import { REVISION, TEAMS_IN_ORDER } from "../../support/src/leagueSettings.harness";
+import { CHANGES_FROM } from "../../support/src/scoring.harness";
 import {
+  FIRST_SETTINGS,
   openedOn,
   openTab,
   save,
@@ -124,6 +126,34 @@ describe("the waiver settings (#1200)", () => {
       within(order()).getByText(waiverOrderNote("rotating", null)),
     ).toBeTruthy();
   });
+
+  // Craig, 2 Dec 2026, on #2770: "until the deadline the waiver order panel shows the type in
+  // force, matching the order on screen and Claims".
+  it("S03.11: shows the type in force over a saved change of type until it counts, previewing only one not saved", async () => {
+    await openedOn("waivers", {
+      waivers: NO_WAIVERS,
+      view: {
+        part: { ...FIRST_SETTINGS, waivers: { ...FIRST_SETTINGS.waivers, order: "rotating" } },
+        revision: REVISION,
+        changesFrom: CHANGES_FROM,
+      },
+    });
+    const order = () =>
+      screen.getByRole("region", { name: WAIVER_ORDER_TITLE });
+    expect(radio(waiverOrderWords.rotating).checked).toBe(true);
+    expect(
+      within(order()).getByText(waiverOrderWords.reverseStandings),
+    ).toBeTruthy();
+    expect(
+      within(order()).getByText(waiverOrderNote("reverseStandings", null)),
+    ).toBeTruthy();
+
+    await userEvent.click(radio(waiverOrderWords.reverseStandings));
+    await userEvent.click(radio(waiverOrderWords.rotating));
+    expect(
+      within(order()).getByText(waiverOrderNote("reverseStandings", null)),
+    ).toBeTruthy();
+  });
 });
 
 // A commissioner with no team has no Transactions tab, so League settings shows him every team's
@@ -178,9 +208,9 @@ describe("every team's pending claims, for a commissioner with no team (#1487)",
 
     expect(rows).toEqual([
       `Kroos Control ${teamGroupWords(2, 1)}`,
-      `1WEzeARS${runShort(WED)}${freePlaceWords}`,
+      `1WEze ARS${runShort(WED)}${freePlaceWords}`,
       `Saka Potatoes ${teamGroupWords(3, 1)}`,
-      `1WSemenyoARS${runShort(WED)}${freePlaceWords}`,
+      `1WSemenyo ARS${runShort(WED)}${freePlaceWords}`,
     ]);
     expect(
       within(claimsPanel()).getByText(teamsWithoutClaimsWords(1)),

@@ -75,7 +75,7 @@ test("each match's sheets are read once: a second run files nothing again, and r
   const { outcome, urls } = await syncPositionsWith(t, recordedPositions());
 
   expect(outcome).toMatchObject({ ok: true, matchesRead: 1, startsAdded: 0, matchesRefused: [REFUSED_MATCH] });
-  expect(urls.filter((url) => /\/fixtures\/\d+$/.test(url))).toEqual([plFixtureUrl(SHEET.cityCoventryRefused)]);
+  expect(urls.filter((url) => /\/fixtures\/\d+(\?|$)/.test(url))).toEqual([plFixtureUrl(SHEET.cityCoventryRefused)]);
   expect(await heldStarts(t, PLAYER.barnes)).toHaveLength(3);
   expect(logged.mock.calls).toEqual([[reported()], [reported()]]);
 });

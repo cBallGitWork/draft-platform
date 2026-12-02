@@ -3,10 +3,10 @@
 // and the runs' the same way.
 
 import type { WaiverOrderType } from "../../../convex/rules/leagueRulesShape";
-import type { RunAhead } from "../../../convex/waivers/waiverLock";
+import type { RunAhead } from "../../../convex/waivers/runsAhead";
 import { placeWords, pointsShort } from "../header/words";
 import { capitalised } from "../../../convex/shared/moments";
-import { afterLastMatchWords, gameweekShort, weekdayTimeWords, weekdayWords, whenWords } from "../../shared/words";
+import { afterLastMatchWords, gameweekShort, weekdayTimeWords, weekdayWords, whenWords } from "../../shared/when/words";
 
 export { placeWords, pointsShort };
 
@@ -73,11 +73,12 @@ export const dropLabel = "Out";
 export const dropNobodyWords = "Nobody";
 export const moveUpWords = "Move up";
 export const moveDownWords = "Move down";
-export const withdrawWords = "Withdraw";
+export { withdrawWords } from "../../shared/controls/words";
 export const playerCardWords = "Player card ›";
 export const dragHandleLabel = (playerName: string) => `Drag the claim for ${playerName} to reorder it`;
 export const dragGlyph = "⋮⋮";
-export const selectClaimLabel = (playerName: string) => `Open the claim for ${playerName}`;
+/** A claim's player button: his name and club as it shows them first (WCAG 2.5.3; S12.14). */
+export const selectClaimLabel = (playerName: string, club: string) => `${playerName} ${club}: open the claim`;
 export const claimFailedWords = "That claim couldn't be changed. Try again.";
 
 /** The commissioner's switch between his own claims and every team's. */
@@ -106,6 +107,8 @@ export const waiverOrderLoadingWords = "Loading the waiver order…";
 export const RUNS_TITLE = "Runs";
 export const nextRunWords = "Next";
 export const freeAgentsWords = "Free agents";
+/** A run still failing after its retries (Craig, 14 Nov 2026, S08.23). */
+export const waiversDelayedWords = "Waivers delayed";
 /** Free agents before the league's draft is over (S08.1), matching `claimsNotOpenWords`. */
 export const freeAgentsNotOpenWords = "Open once the league's draft is over";
 /** A run that falls after a gameweek's deadline: it is skipped if that gameweek's last match isn't

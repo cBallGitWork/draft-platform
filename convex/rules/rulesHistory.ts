@@ -1,7 +1,9 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { takeAllOrThrow } from "../shared/cappedRead";
-import { heldRules, type LeagueRules, type RulesChanges } from "./leagueRulesShape";
+import { latestBegun, latestOf, type LeagueDeadlines } from "../gameweeks/deadline";
+import { passedDeadlinesOf } from "../gameweeks/passedDeadlines";
+import { heldChanges, heldRules, type LeagueRules, type RulesChanges } from "./leagueRulesShape";
 
 // A league's rules history (spec/03; #25), read: its rows, and the rules in force in a gameweek.
 // leagueRules.ts saves the changes, each in the form `savedForm` gives.
@@ -49,12 +51,12 @@ export function savedForm(rules: LeagueRules, changed: readonly (keyof LeagueRul
 function rulesOfRow(
   before: LeagueRules | undefined,
   whole: Doc<"leagueRules">["rules"],
-  changes: RulesChanges | undefined,
+  changes: Doc<"leagueRules">["changes"],
   rowId: Id<"leagueRules">,
 ): LeagueRules {
   if (whole !== undefined) return heldRules(whole);
   if (changes === undefined || before === undefined) throw new Error(`Rules row ${rowId} holds changes with no rules before them`);
-  return { ...before, ...changes };
+  return { ...before, ...heldChanges(changes) };
 }
 
 /** The row in force in this gameweek: the latest to take effect at or before it, and of two from
@@ -72,8 +74,9 @@ export function newestRow(history: readonly RulesRow[], leagueId: Id<"leagues">)
   return row;
 }
 
-/** The league's latest rules, a waiting change's among them: what the squad's warnings read (#31),
- *  as a change of squad limits is best known at once. Trades read `rulesSinceBegun` instead. */
+/** The league's latest rules, a waiting change's among them: what the draft and position warnings
+ *  read. Squads, trades, free agents, plans and the waiver runs read `rulesInForceNow`,
+ *  `rulesSinceBegun` or `rulesInForceAt` instead. */
 export async function latestRules(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<LeagueRules> {
   return newestRow(await historyOf(ctx, leagueId), leagueId).rules;
 }
@@ -86,23 +89,52 @@ function rulesInForce(history: readonly RulesRow[], leagueId: Id<"leagues">, gam
   return row.rules;
 }
 
-/** The league's rules in force while `begun` is the latest gameweek it has begun, or with none begun
+/** The rules in force while `begun` is the latest gameweek the league has begun, or with none begun
  *  (null), those its first gameweek starts on; a change waiting for a later gameweek isn't among
- *  them. What trades read: their review and deadline change from the next gameweek, like any rule
- *  (spec/03; #25, #1473). */
-export async function rulesSinceBegun(ctx: QueryCtx, leagueId: Id<"leagues">, begun: number | null): Promise<LeagueRules> {
-  const history = await historyOf(ctx, leagueId);
+ *  them. What the waiver run reads at its own moment (../waivers/waiverRun.ts). */
+export function rulesSince(history: readonly RulesRow[], leagueId: Id<"leagues">, begun: number | null): LeagueRules {
   const first = (history[0] ?? newestRow(history, leagueId)).fromGameweek;
   return rulesInForce(history, leagueId, Math.max(begun ?? first, first));
 }
 
-/** The league's rules over the season: its latest, a waiting change's among them, and those in
- *  force in each gameweek. */
-export type SeasonRules = { latest: LeagueRules; inGameweek: (gameweek: number) => LeagueRules };
+/** The league's `rulesSince` from its history. What trades read: their review and deadline change
+ *  from the next gameweek, like any rule (spec/03; #25, #1473). */
+export async function rulesSinceBegun(ctx: QueryCtx, leagueId: Id<"leagues">, begun: number | null): Promise<LeagueRules> {
+  return rulesSince(await historyOf(ctx, leagueId), leagueId, begun);
+}
+
+/** The rules in force at the moment `at`, `deadlines` saying which gameweek had begun by then: of
+ *  those saved by then, so a waiver run time saved once its moment had gone never ran (#1468), a
+ *  change saved mid-gameweek only from the next deadline (S03.11). Throws for a moment before the
+ *  league had rules. Pure. */
+export function rulesInForceAt(history: readonly RulesRow[], leagueId: Id<"leagues">, deadlines: LeagueDeadlines, at: number): LeagueRules {
+  const saved = history.filter((row) => row._creationTime <= at);
+  if (saved.length === 0) throw new Error(`League ${leagueId} has no rules saved by ${at}`);
+  return rulesSince(saved, leagueId, latestBegun(deadlines, at));
+}
+
+/** The league's `rulesSinceBegun` for the latest gameweek its recorded deadlines say has begun
+ *  (passedDeadlines.ts), so a read needs no clock. What squads, trades, free agents and plans read: a
+ *  change saved mid-gameweek acts only from the next deadline (S03.11). */
+export async function rulesInForceNow(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<LeagueRules> {
+  return rulesSinceBegun(ctx, leagueId, latestOf([...(await passedDeadlinesOf(ctx, leagueId)).keys()]));
+}
+
+/** The league's rules over the season: its latest, a waiting change's among them, those in force in
+ *  each gameweek, and those in force while a gameweek is the latest begun (`rulesSince`). */
+export type SeasonRules = {
+  latest: LeagueRules;
+  inGameweek: (gameweek: number) => LeagueRules;
+  sinceBegun: (begun: number | null) => LeagueRules;
+};
 
 /** The league's SeasonRules from one read of its history, as the fixtures read them (#266). */
 export async function seasonRules(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<SeasonRules> {
   const history = await historyOf(ctx, leagueId);
   const latest = newestRow(history, leagueId);
-  return { latest: latest.rules, inGameweek: (gameweek) => rulesInForce(history, leagueId, gameweek) };
+  return {
+    latest: latest.rules,
+    inGameweek: (gameweek) => rulesInForce(history, leagueId, gameweek),
+    sinceBegun: (begun) => rulesSince(history, leagueId, begun),
+  };
 }

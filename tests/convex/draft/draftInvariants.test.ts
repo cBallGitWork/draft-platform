@@ -5,14 +5,13 @@ import { pickRefusals } from "../../../convex/draft/draftPicks";
 import type { Area } from "../../../convex/lineup/pitch";
 import type { Position } from "../../../convex/positions/positionTables";
 import type { LeagueRules } from "../../../convex/rules/leagueRulesShape";
-import { draftSteps, midfielder } from "../../support/convex/draft.harness";
+import { draftSteps, FIRST_PICK_MS, midfielder } from "../../support/convex/draft.harness";
 import { ARSENAL, CHELSEA, COVENTRY, insertClubs, insertPlayers, type HeldPlayer } from "../../support/convex/footballRows.harness";
 import { changeEveryRules, NO_AREA_MINIMUMS } from "../../support/convex/leagueRules.harness";
-import { actingAs, addManagers, adminCreatesLeague, ANN, BOB, CAT, COMMISSIONER, MANAGERS, teamName, type TestConvex } from "../../support/convex/leagues.harness";
+import { actingAs, ANN, BOB, CAT, COMMISSIONER, MANAGERS, teamName, type TestConvex, freshLeague } from "../../support/convex/leagues.harness";
 import { pickGapPasses } from "../../support/convex/pickWindow.harness";
-import { fakeResend, signInDeployment } from "../../support/convex/signIn.harness";
 import { everyRow, expectRefused, SLOW_TEST } from "../../support/convex/test.harness";
-import { seededRandom } from "../../support/seededRandom";
+import { seededRandom } from "../../support/seededDraw";
 
 // The draft's invariants, held under every league's rules (#2127): whatever the teams, rounds and
 // squad rules, the picks run the snake over as many rounds as the squad's maximum (S04.18), each
@@ -62,10 +61,7 @@ function leagueFrom(seed: number) {
 
 /** A league with `managers` running its teams, these players and squad rules: its draft not started. */
 async function leagueWith(managers: readonly string[], players: readonly HeldPlayer[], squad: SquadRules) {
-  const t: TestConvex = await signInDeployment();
-  fakeResend();
-  const leagueId = await adminCreatesLeague(t, managers.length);
-  const teams = await addManagers(t, leagueId, [...managers]);
+  const { t, leagueId, teams } = await freshLeague({ managers: [...managers], maxTeams: managers.length });
   await t.run(async (ctx) => {
     await insertClubs(ctx, CLUBS);
     await insertPlayers(ctx, players);
@@ -213,6 +209,30 @@ describe("every reason a pick is refused", () => {
       },
       refused: async ({ as, leagueId }) => [async () => (await as(ANN)).mutation(api.draft.pickWindow.undoMyPick, { leagueId }), pickRefusals.undoOver],
     },
+    // A pick sent for a turn that has passed (S04.20): auto-pick's, the commissioner's or her own.
+    tooLateAuto: {
+      setUp: async ({ start, pass }) => {
+        await start();
+        await pass(FIRST_PICK_MS);
+      },
+      refused: async ({ pick }) => [() => pick(ANN, M2, 1), pickRefusals.tooLateAuto(`Player ${M1}`)],
+    },
+    tooLateFor: {
+      setUp: async ({ start, as, leagueId, t, teams }) => {
+        await start();
+        await (await as(COMMISSIONER)).mutation(api.draft.draftPicks.pickFor, { leagueId, teamId: teams[0], playerCode: M1 });
+        await pickGapPasses(t);
+      },
+      refused: async ({ pick }) => [() => pick(ANN, M2, 1), pickRefusals.tooLateFor(`Player ${M1}`)],
+    },
+    tooLateOwn: {
+      setUp: async ({ start, pickAndWait }) => {
+        await start();
+        await pickAndWait(ANN, M1);
+      },
+      refused: async ({ pick }) => [() => pick(ANN, M2, 1), pickRefusals.tooLateOwn(`Player ${M1}`)],
+    },
+    notThisPick: { setUp: ({ start }) => start(), refused: async ({ pick }) => [() => pick(ANN, M1, 6), pickRefusals.notThisPick] },
     notOnAutoPick: {
       setUp: ({ start }) => start(),
       refused: async ({ as, leagueId }) => [async () => (await as(ANN)).mutation(api.draft.autoPickSwitch.takeControlBack, { leagueId }), pickRefusals.notOnAutoPick],

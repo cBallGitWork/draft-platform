@@ -1,14 +1,13 @@
 // League home's board, as its approved picture lays it out (#387; docs/design/approved/home/1440.png):
 // Mail and News on the left; Your matchup at the top of the centre; and on the right, the Premier
 // League's gameweek, the recap and Your squad news, each folding on its ▾. The title plate and the
-// deadline strip are deadlineStrip.test.tsx's; the head-to-heads, the table and matchday mode
-// home.test.tsx's. `S12.8`, `S12.11`, `S12.12`
+// deadline strip are deadlineStrip.test.tsx's; the Mail panel homeMail.test.tsx's; the
+// head-to-heads, the table and matchday mode home.test.tsx's. `S12.8`, `S12.11`, `S12.12`
 
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
-import type { LetterSummary } from "../../../convex/mail/mail";
 import { DAY_MS } from "../../../convex/shared/time";
 import { HOME_NEWS_PATH, HOME_PATH, MAIL_PATH, MATCHUP_PATH, MY_TEAM_PATH, PREMIER_LEAGUE_PATH } from "../../../src/frame/menu";
 import { playerCardPath } from "../../../src/playerCard/paths";
@@ -17,11 +16,7 @@ import {
   allFixturesLink,
   foldLabel,
   LETTER_TITLE,
-  loadingWords,
-  MAIL_TITLE,
-  mailViews,
   moreOnNewsLink,
-  needsYouToComeWords,
   NEWS_PANEL_TITLE,
   noMatchesWords,
   noMovesWords,
@@ -43,41 +38,11 @@ import {
   youWords,
 } from "../../../src/home/words";
 import { scoreWords } from "../../../src/matchup/words";
-import { formLabel } from "../../../src/shared/words";
+import { clockWords, formLabel, fullTime } from "../../../src/shared/match/words";
 import { gameweekOneRecap, homeFixture, homeRow, quietYours } from "../../support/src/home.harness";
 import { openHome, withHome } from "../../support/src/homeScreen.harness";
-import { commissioner, league, manager, openApp, panel } from "../../support/src/shell.harness";
+import { commissioner, league, openApp, panel } from "../../support/src/shell.harness";
 const follows = (first: Element, second: Element) => Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
-
-describe("Mail", () => {
-  const letter: LetterSummary = { letterId: "letter-1" as Id<"letters">, leagueName: league.name, at: Date.now(), kind: null, link: null, from: null, subject: "Set your lineup", body: "GW1 locks soon.", read: false };
-
-  it("lists the newest letters, each opening in Mail; Needs you holds a line until its grill", async () => {
-    const app = withHome({}, { mail: { letters: [letter], unread: 1 } });
-    const mail = await panel(MAIL_TITLE);
-    expect(within(mail).getByText("Set your lineup")).toBeTruthy();
-
-    await userEvent.click(within(mail).getByRole("radio", { name: mailViews.needsYou }));
-    expect(within(mail).getByText(needsYouToComeWords)).toBeTruthy();
-    expect(within(mail).queryByText("Set your lineup")).toBeNull();
-
-    await userEvent.click(within(mail).getByRole("radio", { name: mailViews.all }));
-    await userEvent.click(within(mail).getByRole("link", { name: /Set your lineup/ }));
-    expect(app.path()).toBe(MAIL_PATH);
-  });
-
-  it("keeps the board up, and Needs you chosen, while the next minute's league home loads (#1534)", async () => {
-    const app = withHome({}, { mail: { letters: [letter], unread: 1 } });
-    await userEvent.click(within(await panel(MAIL_TITLE)).getByRole("radio", { name: mailViews.needsYou }));
-
-    app.home.useLeagueHome.mockReturnValue(undefined);
-    app.becomes({ ...manager });
-    await waitFor(() => expect(app.home.useLeagueHome).toHaveLastReturnedWith(undefined));
-
-    expect(screen.queryByText(loadingWords)).toBeNull();
-    expect((within(await panel(MAIL_TITLE)).getByRole("radio", { name: mailViews.needsYou }) as HTMLInputElement).checked).toBe(true);
-  });
-});
 
 describe("News", () => {
   it("pins the commissioner's latest letter on top, opening Mail", async () => {
@@ -197,7 +162,7 @@ describe("the right-hand column", () => {
   it("lists this gameweek's matches with the reader's players or his opponent's, each opening its page, and All fixtures the Premier League (#1976)", async () => {
     const kickoff = Date.now() + DAY_MS;
     const club = (code: number, shortName: string) => ({ code, name: shortName, shortName });
-    const match = { fixtureCode: 501, kickoff, home: club(3, "ARS"), away: club(54, "FUL"), you: ["Saka", "Rice"], them: ["Raya"] };
+    const match = { fixtureCode: 501, kickoff, home: club(3, "ARS"), away: club(54, "FUL"), you: ["Saka", "Rice"], them: ["Raya"], score: null };
     const app = withHome({ yours: { ...quietYours, premierLeague: [match, { ...match, fixtureCode: 502, home: club(43, "MCI"), away: club(8, "CHE"), you: [], them: ["Dias"] }] } });
     const premierLeague = await panel(premierLeagueTitle(1));
     expect(within(premierLeague).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
@@ -207,6 +172,22 @@ describe("the right-hand column", () => {
     expect(within(premierLeague).getByRole("link", { name: allFixturesLink }).getAttribute("href")).toBe(PREMIER_LEAGUE_PATH);
     await userEvent.click(within(premierLeague).getByRole("link", { name: "ARS v FUL" }));
     expect(app.path()).toBe(matchPath(501));
+  });
+
+  it("S12.23: shows a match's live score and clock once it kicks off, and its full-time score after, each still opening its page", async () => {
+    const kickoff = Date.now() - DAY_MS;
+    const club = (code: number, shortName: string) => ({ code, name: shortName, shortName });
+    const score = { homeGoals: 2, awayGoals: 1, minutes: 67, clockLabel: null };
+    const live = { fixtureCode: 501, kickoff, home: club(3, "ARS"), away: club(54, "FUL"), you: ["Saka"], them: [], score: { ...score, state: "live" as const } };
+    const fullTimeMatch = { ...live, fixtureCode: 502, home: club(43, "MCI"), away: club(8, "CHE"), score: { ...score, minutes: 90, state: "fullTime" as const } };
+    const app = withHome({ yours: { ...quietYours, premierLeague: [live, fullTimeMatch] } });
+    const premierLeague = await panel(premierLeagueTitle(1));
+    expect(within(premierLeague).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      `ARS ${scoreWords(2, 1)} FUL${clockWords("live", null, 67)}${youWords} Saka`,
+      `MCI ${scoreWords(2, 1)} CHE${fullTime.short}${youWords} Saka`,
+    ]);
+    await userEvent.click(within(premierLeague).getByRole("link", { name: `MCI ${scoreWords(2, 1)} CHE` }));
+    expect(app.path()).toBe(matchPath(502));
   });
 
   it("lists Your squad news, FPL's note word for word, each name opening his card; and says when there is none (#1976)", async () => {

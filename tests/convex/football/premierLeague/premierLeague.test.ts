@@ -50,6 +50,10 @@ test("one gameweek's fixture list asks for that gameweek of this season's Premie
   expect(new URL(plFixturesUrl(PL_THIS_SEASON)).searchParams.has("gameweekNumbers")).toBe(false);
 });
 
+test("one fixture's read asks for altIds too: since about 8 Nov 2026 the feed sends a single match with no join to FPL without it", () => {
+  expect(new URL(plFixtureUrl(128978)).searchParams.get("altIds")).toBe("true");
+});
+
 test("a named season's fixture list asks for that season, with altIds", () => {
   const query = new URL(plFixturesUrl(PL_LAST_SEASON)).searchParams;
   expect(["compSeasons", "altIds"].map((key) => query.get(key))).toEqual(["777", "true"]);
@@ -98,7 +102,7 @@ test("each read asks the URL it names and hands back all that came", async () =>
   expect(await readFplBootstrap()).toEqual(bootstrap);
   expect(fetch.mock.calls.map(([url]) => url)).toEqual([
     plFixturesUrl(PL_THIS_SEASON, 6),
-    "https://footballapi.pulselive.com/football/fixtures/128978",
+    "https://footballapi.pulselive.com/football/fixtures/128978?altIds=true",
     "https://footballapi.pulselive.com/football/stats/player/13486?fixtures=128978",
     "https://fantasy.premierleague.com/api/event/6/live/",
     "https://footballapi.pulselive.com/football/fixtures/128978/textstream/EN?pageSize=200&sort=desc",

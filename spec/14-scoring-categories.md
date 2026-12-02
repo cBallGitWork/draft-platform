@@ -48,6 +48,10 @@ Feature 14 of [SPEC.md](../SPEC.md). Only Craig's answers, from `/grill scoring 
   | attacking midfield | W | CAM |
   | attack | ST | ST |
 
+- A sending-off for a second yellow costs what a straight red does, never the first yellow on top:
+  -3 in all under the first scoring set, not -4 (Craig, 15 Nov 2026, on the regression pack's open
+  questions). `S14.27`
+
   SS will have its own price, so a support striker can score differently (Craig, 22 Oct 2026);
   how a slot becomes SS is to grill (`spec/06`).
 - Three kinds of rule:
@@ -107,6 +111,17 @@ Feature 14 of [SPEC.md](../SPEC.md). Only Craig's answers, from `/grill scoring 
 - A patch is announced by a Mail letter to every manager (`spec/16`), and by a site banner from the
   announcement until it takes effect, which each manager can dismiss. The banner links to the patch
   notes, a page listing every version's changes.
+- Player scoring shows a manager only the values in force now; a waiting patch's values stay in
+  its patch notes until it takes effect: "dont confuse player, just show the values that are live"
+  (Craig, 11 Nov 2026, on #1591). `S14.28`
+- Until it takes effect, the admin can withdraw an announced patch: it goes back to a draft, its
+  banner goes, and every manager gets a Mail letter saying so; announcing it again gives a fresh 7
+  days. An announced patch is never edited in place (Craig, 6 Nov 2026, on #368: "Build take
+  recs"). `S14.29`
+- A fix is told to every manager by a Mail letter and a line in the patch notes, with no banner, as
+  it takes effect at once: "Mail + patch notes" (Craig, 30 Nov 2026). `S14.33`
+- A category is removed only by a patch, with its week's notice, never by a fix: "Patch only"
+  (Craig, 30 Nov 2026). `S14.34`
 - A commissioner can override one player's points for one match, with a reason. It re-scores that
   head-to-head and sends Mail to the whole league saying what changed and why.
 - Any player's or team's score can be overridden, in any match or gameweek, open ones included,
@@ -122,6 +137,9 @@ Feature 14 of [SPEC.md](../SPEC.md). Only Craig's answers, from `/grill scoring 
   row: "we can always admin update later" (Craig, 31 Oct 2026, #810). `S14.5`
 - The team override is on the matchup, for the commissioner, the co-commissioner and the admin;
   the player override stays on the player card: "matchup" (Craig, 7 Nov 2026, on #903). `S14.6`
+- The player override is made only on his card. His row on the matchup shows the overridden
+  points in a colour of their own: "card only, 'marked' could be just a colour change" (Craig,
+  18 Nov 2026). `S14.31`
 
 ## The rule balance lab
 
@@ -149,6 +167,9 @@ change is good".
 - Its numbers go in the patch notes.
 - On Announce the lab runs once more by itself, on exactly the announced draft, and those numbers
   go in the patch notes: "5 a" (Craig, 6 Nov 2026, on #843). `S14.12`
+- Only the admin sees the lab's numbers in the patch notes; a manager sees what changed and from
+  when: "Show the lab only to the admin; a manager sees what changed and from when" (Craig, 18 Nov
+  2026, #2653). `S14.32`
 - Past seasons: "not much data this season, might need last". The five seasons 2021/22 to 2025/26
   from ai-carling-premiership, copied once into our own data by a script, stay, each player matched
   to his Sportmonks player through his FPL `code`: "sure" (Craig, 9 Nov 2026, on #1196). They hold
@@ -195,6 +216,8 @@ change is good".
   points limits, the minutes and stacking sit behind checkboxes. Its look is two panes, picked
   from three mock-ups (Craig, 22 Oct 2026): the categories down the left, the chosen one on the
   right (#30).
+- It is the admin dashboard's Scoring tab, with Live and Draft patch tabs; managers read the set on
+  the Table page's Scoring tab (`S12.19`): "Admin tab" (Craig, 30 Nov 2026). `S14.35`
 - Two people editing the rules at once: the second save warns rather than silently replacing the
   first (Craig, 22 Oct 2026). It is refused, naming who saved and when; their edits stay on
   screen, with the latest rules offered in their place.
@@ -210,5 +233,6 @@ change is good".
 - Bench players' points show greyed on the matchup, and count only if the player is subbed on
   (`spec/05`). The player card shows every match at his base points, the bench's included
   (`spec/12`; Craig, 31 Oct 2026).
-- Dense tables use short codes (G goals, A assists, CS clean sheet, KP key passes, TW tackles
-  won) with the full name on hover; the rules editor uses full names.
+- Dense tables use short codes (G goals, A assists, CS clean sheet, KP key passes, Tkl tackles
+  won) with the full name on hover; the rules editor uses full names. Tackles won is Tkl, not TW,
+  which is the Touchline winger role's initials (18 Nov 2026, the matchup's Stats picture). `S14.30`

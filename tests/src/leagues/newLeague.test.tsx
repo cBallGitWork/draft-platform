@@ -32,9 +32,20 @@ describe("creating a league", () => {
     const app = openApp(NEW_LEAGUE_PATH, admin);
     await fillIn();
 
-    expect(app.leagues.createLeague).toHaveBeenCalledWith({ name: "Mini beta", maxTeams: 4, commissionerEmail: "commish@example.com" });
+    expect(app.leagues.createLeague).toHaveBeenCalledWith({ name: "Mini beta", maxTeams: 4, commissionerEmail: "commish@example.com", noCommissioner: false });
     expect(await yourLeaguesHeading()).toBeTruthy();
     expect(app.path()).toBe(LEAGUES_PATH);
+  });
+
+  it("S01.1: ticking No commissioner makes the email its set-up manager's", async () => {
+    const app = openApp(NEW_LEAGUE_PATH, admin);
+    await userEvent.click(await screen.findByRole("checkbox", { name: newLeagueLabels.noCommissioner }));
+    await userEvent.type(screen.getByRole("textbox", { name: newLeagueLabels.name }), "Mini beta");
+    await userEvent.type(screen.getByRole("spinbutton", { name: newLeagueLabels.maxTeams }), "4");
+    await userEvent.type(screen.getByRole("textbox", { name: newLeagueLabels.setUpEmail }), "setup@example.com");
+    await userEvent.click(screen.getByRole("button", { name: newLeagueLabels.create }));
+
+    expect(app.leagues.createLeague).toHaveBeenCalledWith({ name: "Mini beta", maxTeams: 4, commissionerEmail: "setup@example.com", noCommissioner: true });
   });
 
   it("says why a league wasn't made, and stays on the form with what was typed", async () => {
@@ -62,6 +73,15 @@ describe("creating a league", () => {
     await fillIn();
 
     expect((screen.getByRole("button", { name: newLeagueLabels.create }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("LG-046 S13.4: Create the league double-clicked asks for one league, not two", async () => {
+    const app = openApp(NEW_LEAGUE_PATH, admin);
+    app.leagues.createLeague.mockReturnValue(new Promise(() => {}));
+    await fillIn();
+    await userEvent.dblClick(screen.getByRole("button", { name: newLeagueLabels.create }));
+
+    expect(app.leagues.createLeague).toHaveBeenCalledTimes(1);
   });
 
   it("says the name's limit, and under Create the league that a link is emailed, with no line under the email (#1498)", async () => {

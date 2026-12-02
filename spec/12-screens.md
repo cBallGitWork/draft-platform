@@ -15,6 +15,11 @@ The look's exact values are in [docs/design/plate.md](../docs/design/plate.md).
   joke name like "Fergie time" (22 Oct 2026).
 - A screen that can't load its data says so in the alert strip, in plain words for a manager,
   never the server's, with a way to try again (24 Oct 2026).
+- A release goes out while a manager has a tab open, and the tab's code can't work with the new
+  server: she sees a bar, "A new version is out. Reload". A save that fails because of it shows
+  the same bar, and nothing she typed is saved wrongly (Craig, 14 Nov 2026, #2203). `S12.13`
+- Every screen meets the whole of WCAG 2.1 AA, not only the plate's contrast and link rules
+  (Craig, 15 Nov 2026, #2176: "Full WCAG 2.1 AA"). `S12.14`
 - A Feedback link in the top bar sends the admin a message (`spec/15`, 25 Oct 2026).
 - A signed-in manager lands on **My team**. Mail shows an unread count in the menu.
 - **Continue**, the top bar's button, takes the manager to the next thing that needs him: an
@@ -23,15 +28,28 @@ The look's exact values are in [docs/design/plate.md](../docs/design/plate.md).
   Continue takes him to his Tactics tab, whether or not anything is wrong with his lineup, until
   he opens Tactics that gameweek. A manager with no team in the league has no lineup step (Craig,
   1 Nov 2026).
+- Continue walks the same list as Mail's Needs you (`spec/16`), then unread letters, then "nothing
+  to do": one to-do list (Craig, 18 Nov 2026: "Yes, all four"). `S12.21`
 - Logged out, in the closed beta: a sign-in page only (the name, "invite only", an email box for
   the sign-in link). No league is visible without signing in.
 - Table stays in the top menu, though League home shows the table too (Craig, 1 Nov 2026: "yes
   to all").
+- The commissioner and co-commissioner see a to-do list on Home that no one else sees. It lists
+  only what needs them now, each line opening where it's done: join requests waiting (a count),
+  teams with no lineup yet (a number only, never whose: neither sees a lineup before the deadline,
+  `spec/10`), the draft order not set before the draft, trades waiting their veto, and a team with
+  no manager (Craig, 16 Nov 2026, #2267). `S12.17`
+- The commissioner's screens move off Your leagues' rows into a **Commissioner** item in the top
+  menu, shown only to the commissioner and co-commissioner, with the tabs Gameweeks | Invites |
+  Squads | Settings; deleting the league is under Settings, for the commissioner alone
+  (`spec/13`, Who runs it; Craig, 16 Nov 2026, #2267). `S12.18`
+- Player scoring becomes a Scoring tab on the Table page, for every manager (Craig, 16 Nov 2026,
+  #2267). `S12.19`
 - The screens: sign in, your leagues, league home, my team (squad and tactics pitch), matchup (live
   head-to-head; live matchday is folded in here), match (one real match, live: `spec/10`), table and
   fixtures (the draft league's), Premier League (`spec/18`), Scouting (`spec/19`: the players list,
   free agents, waivers, stats), player card, trades, draft room (with the queue before it), Mail,
-  league settings (commissioner), admin (Craig).
+  Commissioner (Gameweeks, Invites, Squads, Settings), admin (Craig). `S12.20`
 
 ## The look: Plate
 
@@ -58,17 +76,29 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
   all").
   - Craig, 13 Nov 2026, on #1976, "yes to all five" of Claude's recommendations, wiring the
     panels the picture draws:
-    - Flagged means any player FPL gives a news note, the note shown word for word, with no chip:
-      the status chips stay placeholders until they are settled. Your squad news lists the whole
-      squad's; Tactics' Lineup check lists only the starters'. `S12.8`
+    - Flagged means any player with a mark from `spec/05` (S05.57, S05.59, S05.60): his chip, and
+      Sportmonks' reason when it sends one ("Hamstring"), in place of FPL's news note (Craig,
+      18 Nov 2026: "Mark + Sportmonks reason"). Your squad news lists the whole squad's, by name
+      ("sorry whole squad"). Tactics has no Lineup check: a starter's doubt or ban is the chip
+      after his name, its words on hover and in the player panel (Craig, 2 Dec 2026, redrawing
+      Tactics). `S12.8`
     - The deadline strip's Your lineup box names the first flagged starter in the pitch's order,
-      "doubtful" when FPL gives him 25 to 75% and "out" at 0%, with "and 1 more" when there are
-      others; with none flagged it says Set, and with no lineup yet Not set. `S12.9`
+      "out" or "doubtful" by Tactics' marks from Sportmonks (`spec/05`, S05.57; Craig, 18 Nov
+      2026: "Same marks"), with "and 1 more" when there are others; with none flagged it says Set,
+      and with no lineup yet Not set. `S12.9`
+      - Craig, 17 Nov 2026, on #2466: from his match's kickoff, Your lineup leaves him out ("Leave
+        him out from his match's kickoff"), while Your squad news still shows his note. A starter
+        whose club has no match dated this gameweek stays in (Craig, 30 Nov 2026, on #2591: "Keep
+        him in"). `S12.16`
     - The strip's other three boxes are built as pictured and open nothing: GW9 locks shows its
       day, time and how long is left ("Tue 11:00 in 1d 17h"); Claims close the next waiver run
       and how many claims you have waiting ("Mon 20:00, 2 claims"); Table your place, points and
       the gap ("2nd, 18 pts, 1 behind 1st", or "N ahead of 2nd" on top), in total points only
       place and points. `S12.10`
+    - The strip keeps its four boxes all season, each saying what is true now: before the draft
+      the first reads "Draft Sat 19:00", in a break "Break · reopens Wed" (`spec/13`, S13.9), and
+      once the season is over "Season over" (Craig, 18 Nov 2026: "Same 4 boxes, say what's
+      true"). `S12.22`
     - A placeholder keeps its outline, with its label written inside in muted words ("Role fit:
       not rated yet"); a tiny one, a status chip or stars, stays an empty outline
       (`docs/design/plate.md`, Marks). `S12.11`
@@ -76,6 +106,17 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
       matches with kickoff times, under each your players ("You") and your opponent's ("Them"),
       only the matches where one of the two of you has a player; All fixtures opens the Premier
       League. `S12.12`
+    - Once a match kicks off, the panel shows its live score, and the full-time score after; the
+      live screen keeps the detail (Craig, 18 Nov 2026: "Yes, live scores"). `S12.23`
+  - Home's Calendar tab is a month grid, as FM's is: each day holds the league's deadlines, the
+    draft, breaks (`spec/13`) and waiver runs (`spec/08`); a gameweek shows only as its deadline
+    (Craig, 18 Nov 2026: "Deadlines only"). It is drawn and approved through `/design` before it
+    is built (Craig, 18 Nov 2026: "Month grid, like FM"). `S12.24`
+  - Craig, 16 Nov 2026, on #2443, how Home shows what needs a manager: no new panel. The
+    deadline strip and Mail's Needs you are the to-do: Mail's panel sits at the top of the left
+    column, under the strip, and opens on Needs you. Nothing more says what happens if he does
+    nothing: the strip's Your lineup box keeps "Saka doubtful". Claims waiting stay in the
+    strip's Claims box, never a Needs you letter. `S12.15`
 - **My team** shows the tactics pitch, the squad and Mail side by side.
   - The Tactics tab's squad list, beside the pitch as on FM's tactics screen: each row opens
     with the slot's position label (`spec/06`) in its area's colour, then the role's full name, the player,
@@ -86,8 +127,10 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
   - **Squad**: every player in the squad in one table, with his position, club, next fixture,
     season points and last gameweek's points. His season points are his total, the figure his
     card and Scouting show: "Just his total season points" (Craig, 13 Nov 2026, #628, replacing
-    29 Oct 2026's "what his team got from him"). Craig's "ok" to Claude's suggestions for
-    its approved picture (1 Nov 2026):
+    29 Oct 2026's "what his team got from him"). His next fixture is his club's next match not
+    yet kicked off, so a match leaves it at its kickoff (Craig, 17 and 30 Nov 2026, on #2579:
+    "Yes, give it an ID"). `S12.34`
+    Craig's "ok" to Claude's suggestions for its approved picture (1 Nov 2026):
     - Started, in his season panel: games he started for your team.
     - Role points, in his season panel: the points his roles added or took away this season.
     - Set his role, in his season panel: opens Tactics with him selected.
@@ -153,8 +196,8 @@ From `/grill club colours` (31 Oct 2026).
 - A club mark, a small square in the club's two colours, stands before a club code wherever the
   code stands alone: Squad, Scouting, the player card, the Premier League table ("thats very CM 99
   like"). Never inside a fixture-difficulty cell.
-- A Premier League match's scoreboard puts each club on its own colour (`spec/10`). The matchup
-  waits for managers' crests (SPEC.md, Later).
+- A Premier League match's scoreboard puts each club on its own colour (`spec/10`). The matchup's
+  header takes the two teams' own colours (S12.27); their crests stay Later. `S12.31`
 - The player card's title plate stays the plate's colour; his club shows by its mark and his shirt
   (Craig left this to Claude).
 - Who keeps the colours: `spec/15`, The admin.
@@ -164,6 +207,39 @@ From `/grill club colours` (31 Oct 2026).
   difficulty, shown as a coloured cell). (Craig left this to Claude.)
 - Not liked, so not used: no pitch view (Terminal, Kit room), a terminal look, the first broadcast
   look's generic-AI tells, a strip of position slots, and the pitch-first layout.
+
+### Team colours
+
+From the look grill (Craig, 18 Nov 2026).
+
+- A team's colour shows on its page's header and a stripe only; title plates stay the plate's
+  indigo, so the contrast and meaning colours keep working ("Header + stripe only"). `S12.25`
+- The manager picks his team's primary and second colour from a set palette on his team's
+  settings, from the beta; it is stored on the team, and crests stay Later ("Manager, from the
+  beta"). `S12.26`
+- A matchup's header splits into both teams' colours. When the two are too close to tell apart,
+  the second team listed shows its second colour, as with a kit clash ("Away uses its second
+  colour"). `S12.27`
+- A team holds one, two or three colours from a palette of 16 (red, maroon, claret, orange, yellow,
+  green, dark green, teal, sky blue, royal blue, navy, purple, pink, grey, black, white): three
+  slots, the first required and the other two optional, and the same colour may fill two ("no full
+  red is a real choice"). The header takes the first; the stripe shows the second and third side by
+  side, like a kit's trim, and with one colour the stripe is the header's. Its manager or the admin
+  sets them, on a Team settings panel on his Team page (Craig, 19 and 26 Nov 2026, on #2684). `S12.32`
+- A new team starts on two different colours from the 16 at random, and no two teams in a league
+  start on the same first colour while the palette has one free ("randomise but force them to
+  choose a colour"). Until its manager saves his colours, a Needs you letter, "Pick your team's
+  colours", opens his Team settings panel; saving the random ones counts as choosing, and nothing
+  else is blocked (Craig, 19 and 26 Nov 2026, on #2684). `S12.33`
+
+### Colour that means something
+
+- Each team's last five results show as W/D/L squares, green, grey and red, in the table and on
+  League home (Craig, 18 Nov 2026). `S12.28`
+- Wherever a squad is listed, each player's position line takes his area's colour (goalkeeper,
+  defence, midfield, attack), as the pitch's chips do (Craig, 18 Nov 2026). `S12.29`
+- A player with several positions shows each code in its own area's colour ("DM CM") (Craig,
+  18 Nov 2026: "Each code its own colour"). `S12.30`
 
 ## Data in mock-ups
 

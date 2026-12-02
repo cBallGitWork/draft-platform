@@ -80,12 +80,11 @@ test("a co-commissioner with no team in a league they help run switches into it"
 });
 
 test("switching to a league they have no part in is refused, and they stay where they were", async () => {
-  const { first, second } = await annInTwoLeagues();
+  const { second } = await annInTwoLeagues();
   const strangers = await adminCreatesLeague(t, TEST_LEAGUE_TEAMS, "Strangers");
   await switchTo(ANN, second);
 
   await expectRefused(switchTo(ANN, strangers), refusals.notInLeague);
-  await expectRefused(switchTo(ADMIN, first), refusals.notInLeague);
   expect(await currentLeagueOf(ANN)).toBe(second);
 });
 
@@ -100,19 +99,28 @@ test("a manager removed from the league they used last is in another of theirs, 
   expect(await currentLeagueOf(ANN)).toBeNull();
 });
 
-test("the admin, removed from the league he used last, isn't left in it, though he still sees it", async () => {
+test("S01.2 the admin, removed as a manager from the league he used last, stays in it, as its last resort", async () => {
   const { first, second } = await annInTwoLeagues();
   const [adminsTeam] = await addManagers(t, second, [ADMIN]);
   await addManagers(t, first, [ADMIN]);
   await switchTo(ADMIN, second);
   await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.teams.removeManager, { leagueId: second, teamId: adminsTeam });
 
-  expect(await currentLeagueOf(ADMIN)).toBe(first);
+  expect(await currentLeagueOf(ADMIN)).toBe(second);
 });
 
 test("the admin, with no part in any league, is in none, though he sees them all", async () => {
   await annInTwoLeagues();
   expect(await currentLeagueOf(ADMIN)).toBeNull();
+});
+
+test("S01.2 the admin switches into a league he has no part in, so he reaches its draft room, and it opens next time", async () => {
+  const { second } = await annInTwoLeagues();
+  await switchTo(ADMIN, second);
+
+  expect(await currentLeagueOf(ADMIN)).toBe(second);
+  expect((await accountOf(t, ADMIN)).switchableLeagueIds).toContain(second);
+  expect(await (await actingAs(t, ADMIN)).query(api.draft.draftBoard.inMenu, { leagueId: second })).toBe(true);
 });
 
 test("a league being deleted is never the one the app is in, nor one to switch to, for whoever deleted it either", async () => {
@@ -142,12 +150,12 @@ test("the admin with a team in a league someone else is deleting is told it is b
   await expectRefused(switchTo(ADMIN, first), refusals.beingDeleted);
 });
 
-test("the admin with no part in a league being deleted, which he sees, is told he isn't in it", async () => {
+test("S01.2 the admin with no part in a league being deleted, which he sees, is told it is being deleted", async () => {
   const { first } = await annInTwoLeagues();
   await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.leagueDeletion.deleteLeague, { leagueId: first });
 
   expect((await accountOf(t, ADMIN)).leagues.map((league) => league.leagueId)).toContain(first);
-  await expectRefused(switchTo(ADMIN, first), refusals.notInLeague);
+  await expectRefused(switchTo(ADMIN, first), refusals.beingDeleted);
 });
 
 test("switching to a league that doesn't exist is refused as one they have no part in", async () => {
@@ -167,19 +175,19 @@ test("#207: the switcher's list is the server's, by the one rule that picks the 
   await addManagers(t, second, [ADMIN]);
   await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.leagueDeletion.deleteLeague, { leagueId: first });
 
-  // Who, the leagues they see, and those they can switch between: never one being deleted, nor
-  // one the admin only oversees.
-  const cases: [email: string, sees: Id<"leagues">[], switchable: Id<"leagues">[]][] = [
-    [ANN, [second], [second]],
-    [COMMISSIONER, [first, second, third], [second, third]],
-    [ADMIN, [first, second, third], [second]],
+  // Who, the leagues they see, those they can switch between and the one the app is in: never one
+  // being deleted, but one the admin only oversees (S01.2), and the first they have a part in.
+  const cases: [email: string, sees: Id<"leagues">[], switchable: Id<"leagues">[], current: Id<"leagues">][] = [
+    [ANN, [second], [second], second],
+    [COMMISSIONER, [first, second, third], [second, third], second],
+    [ADMIN, [first, second, third], [second, third], second],
   ];
-  for (const [email, sees, switchable] of cases) {
+  for (const [email, sees, switchable, current] of cases) {
     const account = await accountOf(t, email);
     expect(account.leagues.map((league) => league.leagueId)).toEqual(sees);
     expect(account.switchableLeagueIds).toEqual(switchable);
     expect(account.switchableLeagueIds).toEqual(switchableLeagues(account.leagues).map((league) => league.leagueId));
-    expect(account.currentLeagueId).toBe(switchable[0]);
+    expect(account.currentLeagueId).toBe(current);
   }
 });
 

@@ -82,10 +82,12 @@ export const slot = (name: string, rest: Partial<Slot> = {}): Slot => ({
   name,
   area: "midfield",
   clubCode: null,
+  club: null,
   number: null,
   points: null,
   counts: true,
   provisional: true,
+  overridden: false,
   status: { kind: "yetToPlay", fixtureCode: SLOT_MATCH, kickoff: null },
   autoSub: null,
   breakdown: [],
@@ -140,9 +142,10 @@ export const commentaryLine = (key: string, text: string, rest: Partial<Omit<Tea
 });
 
 /** Team 1's matchup in `gameweek`, of the gameweeks it plays, holding `game`; a scored one with no
- *  commentary, scored under the first set, unless it gives some. */
+ *  commentary, scored under the first set, its live points keeping up, with no stat columns, unless it gives otherwise. */
+type Defaulted = "commentary" | "version" | "pointsDelayed" | "stats";
 export const headToHead = (
-  game: Exclude<Game, Scored> | (Omit<Scored, "commentary" | "version"> & Partial<Pick<Scored, "commentary" | "version">>),
+  game: Exclude<Game, Scored> | (Omit<Scored, Defaulted> & Partial<Pick<Scored, Defaulted>>),
   {
     gameweek = 6,
     gameweeks = [5, 6, 7],
@@ -159,6 +162,6 @@ export const headToHead = (
   deadline,
   gameNumber,
   games,
-  game: game.kind === "scored" ? { commentary: NO_COMMENTARY, version: null, ...game } : game,
+  game: game.kind === "scored" ? { commentary: NO_COMMENTARY, version: null, pointsDelayed: false, stats: [], ...game } : game,
   mode: previewGameMode,
 });

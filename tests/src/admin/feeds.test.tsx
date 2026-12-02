@@ -29,7 +29,7 @@ import {
   positionsTabWords,
   seenWords,
 } from "../../../src/admin/words";
-import { whenWords } from "../../../src/shared/words";
+import { whenWords } from "../../../src/shared/when/words";
 import { expectColumnHeads } from "../../support/src/columnHeads";
 import { admin, commissioner, expectSentToLeagues, openApp } from "../../support/src/shell.harness";
 
@@ -94,7 +94,7 @@ describe("the feeds", () => {
   it("#35 Done: a feed stopped past its schedule shows as late, in the event colour, with when it last arrived", async () => {
     const stoppedAt = NOW - lateAfterMs(FEED_SCHEDULES.football) - MINUTE_MS;
     const runs = { lastRun: { ranAt: stoppedAt, failure: null }, lastSuccessAt: stoppedAt };
-    const state = judgeFeed(runs, FEED_SCHEDULES.football, ALWAYS_OWED, NOW);
+    const state = judgeFeed(runs, lateAfterMs(FEED_SCHEDULES.football), ALWAYS_OWED, NOW);
     openFeeds(withFeed(QUIET, { feed: "football", state, lastRunAt: stoppedAt, lastSuccessAt: stoppedAt, lastError: null }));
 
     const rows = await feedRows(FEED_NAMES.football.name);

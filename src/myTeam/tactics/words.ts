@@ -3,8 +3,10 @@
 import { andListWords } from "../../../convex/shared/moments";
 import type { Area, Lane } from "../../../convex/lineup/pitch";
 import type { Side } from "../../../convex/lineup/instructions";
+import type { AreaLimit } from "../../../convex/lineup/lineup";
 import { AREA_WORDS, LANE_WORDS } from "../../../convex/lineup/pitchWords";
-import { failedWords, listSeparator, menuWords, timeOfDayWords } from "../../shared/words";
+import { failedWords, listSeparator, menuWords } from "../../shared/words";
+import { timeOfDayWords } from "../../shared/when/words";
 import { gameweekShort } from "../header/words";
 import { benchShort, nextMatchesShort } from "../words";
 import type { MoveRefusal } from "./swaps";
@@ -29,8 +31,13 @@ const cellWords = (area: Area, lane: Lane) => `${AREA_WORDS[area]}, ${LANE_WORDS
 export const swapLabel = (name: string, other: string) => `Swap ${name} with ${other}`;
 /** What a lit player's stars rate: the player who would land in that slot, on his role there (#11). */
 export const landingSubject = (name: string, role: string) => `${name} as ${role}`;
-export const playerOnPitchLabel = (name: string, positions: readonly string[], area: Area, lane: Lane) =>
-  `${name}, ${positionsWords(positions)}, in ${cellWords(area, lane)}`;
+/** A player on the pitch, for screen readers: the words his block shows first, in its order, so a
+ *  voice saying what it sees reaches him (WCAG 2.5.3; S12.14), then his positions and his cell:
+ *  "11 PCH ST Haaland IPS (A), ST, in Attack, centre". */
+export const playerOnPitchLabel = (shown: string, positions: readonly string[], area: Area, lane: Lane) => `${shown}, ${onPitchWords(positions, area, lane)}`;
+export const onPitchWords = (positions: readonly string[], area: Area, lane: Lane) => `${positionsWords(positions)}, in ${cellWords(area, lane)}`;
+/** A lit player on the pitch: what his block shows, then the swap (WCAG 2.5.3; S12.14). */
+export const swapOnPitchLabel = (shown: string, name: string, other: string) => `${shown}, ${swapLabel(name, other)}`;
 export const emptySlotLabel = (area: Area, lane: Lane) => `Empty slot: ${cellWords(area, lane)}`;
 
 /** The desk's switch for the roles' runs on the pitch (spec/05 Runs). */
@@ -65,6 +72,9 @@ export const undoWords = "Undo";
 /** When the lineup last saved, by the viewer's own clock (spec/05, Moving players). */
 export const savedWords = (at: number) => `Line-up saved ${timeOfDayWords(at)}`;
 export const saveFailedWords = failedWords("the line-up wasn't saved");
+/** Said once the tab reloads a line-up another tab saved (spec/05 `S05.55`); a move this tab sent
+ *  meanwhile is refused in the server's words (lineupWords.ts `changedElsewhere`). */
+export const reloadedWords = "Line-up changed in another tab: reloaded.";
 export const planSaveFailedWords = failedWords("the preset wasn't saved");
 export const planDeleteFailedWords = failedWords("the preset wasn't deleted");
 /** A plan loaded with roles the league no longer offers in their slot (Craig, 6 Nov 2026, #992). */
@@ -92,6 +102,9 @@ export const SELECTION_TITLE = "Selection";
 export const startingWords = (starting: number) => `${starting} starting`;
 export const onTheBenchWords = (bench: number) => `${bench} on the bench`;
 export const selectionTableLabel = "Your squad: the eleven, then the bench in order";
+/** A lit player's name in the Selection table: the name his row shows, then the swap (WCAG 2.5.3;
+ *  S12.14): "Watkins, Swap Haaland with Watkins". */
+export const swapInTableLabel = (name: string, other: string) => `${other}, ${swapLabel(name, other)}`;
 /** What a row's stars rate, named on them: "Role fit 4 of 5" (plate.md, Marks: Stars); also the
  *  Selection table's and the role card's column head. */
 export const ROLE_FIT_SUBJECT = "Role fit";
@@ -107,8 +120,10 @@ export const BEST_ROLE_HEAD = "Best role";
 /** A bench player's place in the bench order, by his index: "S1", the first on. */
 export const benchPlaceWords = (index: number) => benchShort(index + 1);
 export const benchPlaceLong = (index: number) => `Substitute ${index + 1}`;
-/** A starter's role picker, for screen readers (spec/05 Roles). */
-export const roleLabel = (name: string) => `${name}'s role`;
+/** A starter's role picker, for screen readers (spec/05 Roles): the role it shows first (WCAG
+ *  2.5.3; S12.14), "Poacher, Haaland's role". */
+export const roleLabel = (name: string, role: string) => `${role}, ${whoseRoleWords(name)}`;
+export const whoseRoleWords = (name: string) => `${name}'s role`;
 export const emptyBenchWords = "Nobody on the bench.";
 
 /** The selected player's panel, on top of the right-hand column (plate.md, Tables and panels). */
@@ -149,6 +164,10 @@ export const LINEUP_CHECK_TITLE = "Line-up check";
 export const outOfPositionLineWords = (position: string) => `: out of position at ${position}`;
 /** A line for each starter with FPL news, the note word for word (Craig, 13 Nov 2026, on #1976). */
 export const newsLineWords = (news: string) => `: ${news}`;
+/** A line for each area whose starters a lowered or raised league limit leaves outside it, to fix
+ *  before the deadline (S03.11; Craig, 2 Dec 2026, on #2788). */
+export const areaLimitLineWords = (area: Area, starting: number, { minimum, maximum }: AreaLimit) =>
+  starting > maximum ? `${AREA_WORDS[area]}: ${starting} starting, the league's most is ${maximum}` : `${AREA_WORDS[area]}: ${starting} starting, the league's fewest is ${minimum}`;
 export const nothingToCheckWords = "No starter is out of position or has news.";
 export const opponentTitle = (gameweek: number) => `${gameweekShort(gameweek)} opponent`;
 

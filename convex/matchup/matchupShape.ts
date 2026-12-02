@@ -2,7 +2,7 @@ import { v, type GenericValidator, type Infer, type Validator } from "convex/val
 import { gameModeShape } from "../rules/gameMode";
 import { playingState } from "../football/matchScores";
 import { shownDeadline } from "../gameweeks/usedGameweeks";
-import { areaShape, laneShape, slotPosition } from "../lineup/pitchShape";
+import { areaShape, laneShape, slotLabel } from "../lineup/pitchShape";
 import { scoreRead } from "../schema";
 import { instructionLines, namedCategories, roleLine } from "../scoring/breakdownShape";
 import { roleRunShape } from "../scoring/scoringSetShape";
@@ -68,6 +68,9 @@ const matchBreakdown = v.object({
   ),
   /** His points in the match; null ("—") while his record hasn't arrived. */
   points: v.union(v.number(), v.null()),
+  /** His minutes in the match, the Stats view's Min (spec/10 `S10.14`); null while his whole
+   *  record hasn't arrived. */
+  minutes: v.union(v.number(), v.null()),
   /** Whether his gameweek's points include it: false for the lower of a double gameweek's two under
    *  best match (spec/03), greyed (Craig, 6 Nov 2026). */
   counted: v.boolean(),
@@ -88,6 +91,9 @@ const slot = v.object({
   area: areaShape,
   /** His club, whose colours his shirt wears; null for one the football sync doesn't hold. */
   clubCode: v.union(v.number(), v.null()),
+  /** His club's name and three letters, written after his name in the Stats view (spec/10
+   *  `S10.14`); null for one the football sync doesn't hold. */
+  club: v.union(v.object({ name: v.string(), shortName: v.string() }), v.null()),
   /** His shirt's number (#13): his manager's while the team still holds him, else his club's, else
    *  null (squadNumbers.ts). */
   number: v.union(v.number(), v.null()),
@@ -96,6 +102,9 @@ const slot = v.object({
   /** Whether his points count: false is greyed, a bench player not on or a starter subbed off. */
   counts: v.boolean(),
   provisional: v.boolean(),
+  /** Whether the league has overridden his points in a match they count (spec/14 S14.31): the
+   *  tile's figure then takes a colour of its own. */
+  overridden: v.boolean(),
   status: slotStatus,
   autoSub,
   /** Each of his matches in the gameweek, broken down, kickoff first; none in a blank one. */
@@ -109,8 +118,8 @@ const role = v.object({ key: v.string(), name: v.string() });
 
 /** The slot a man plays his role in (spec/10, The matchup, as a live match: "his slot's position
  *  label and his role's run, as on the Tactics pitch"): its lane, which with his `area` is the cell
- *  his role's run (the side's `runs`) is drawn from, and its position label (pitch.ts's positionOfSlot). */
-const place = v.object({ lane: laneShape, label: slotPosition });
+ *  his role's run (the side's `runs`) is drawn from, and its label (pitch.ts's slotLabelOf: SS for the support striker). */
+const place = v.object({ lane: laneShape, label: slotLabel });
 export type MatchupPlace = Infer<typeof place>;
 
 /** A starter: a slot, his role (the one he was given, or the slot's first) and where he plays it. */
@@ -178,8 +187,9 @@ export type HeldCommentary = Infer<typeof heldCommentary>;
 
 /** The matchup's commentary (spec/10): every line of every match with either lineup's men in it,
  *  each with the men it is about, whose lines a tapped man's cyan bar marks, and a column for each
- *  side, team then opponent, of what it moves that team's score by (readCommentary.ts; the approved
- *  picture's "Saka P / Kroos C"). The league's average has no column. */
+ *  side, team then opponent, of what it is worth to that team's men, bench included
+ *  (readCommentary.ts; the approved picture's "Saka P / Kroos C"). The league's average has no
+ *  column. */
 const teamsLine = commentaryLine.extend({ about: v.array(v.number()), columns: v.array(v.union(v.string(), v.null())) });
 export const teamsCommentary = commentaryOf(teamsLine);
 export type TeamsCommentary = Infer<typeof teamsCommentary>;
@@ -202,9 +212,16 @@ const gameWith = <Commentary extends GenericValidator>(commentary: Commentary) =
       team: side,
       opponent: side,
       commentary,
+      /** Whether a match either lineup's men play in has its live points delayed, held as last
+       *  read: "Live points delayed" on the scoreboard (spec/10 `S10.12`). */
+      pointsDelayed: v.boolean(),
       /** The version of the site's scoring the gameweek is scored under, null for the first set: a
        *  breakdown's last line (spec/14, On screen). */
       version: v.union(v.string(), v.null()),
+      /** The Stats view's columns (spec/10 `S10.14`): each category the gameweek's scoring set
+       *  scores but minutes, which has its own, in its order, by short code and full name (spec/14
+       *  `S14.30`). */
+      stats: v.array(v.object({ stat: v.string(), shortCode: v.string(), name: v.string() })),
     }),
   );
 

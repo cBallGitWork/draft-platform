@@ -3,7 +3,6 @@ import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { Lineup } from "../../../convex/lineup/lineup";
 import { lineupRefusals } from "../../../convex/lineup/lineupWords";
-import { DEFAULT_ROLES } from "../../../convex/lineup/roles";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { FIRST_GAMEWEEK } from "../../../convex/gameweeks/usedGameweeks";
 import { PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
@@ -11,8 +10,7 @@ import { MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import { DEFAULT_DEADLINE_RULE } from "../../../convex/gameweeks/deadline";
 import { holdGameweeks, holdGameweeksPastTheSeason, holdMatchState, KICKS_OFF_IN, rulesWith, setUsed } from "../../support/convex/leagueRules.harness";
 import { expectRefused } from "../../support/convex/test.harness";
-import { COMMISSIONER, actingAs, addManagers, adminCreatesLeague, type TestConvex, ANN, BOB, EVE } from "../../support/convex/leagues.harness";
-import { fakeResend, signInDeployment } from "../../support/convex/signIn.harness";
+import { COMMISSIONER, actingAs, type TestConvex, ANN, BOB, EVE, freshLeague } from "../../support/convex/leagues.harness";
 import { FIRST_SUB, REMOVED_ROLE } from "../../support/convex/lineup.harness";
 import { BOBS, FOUR_FOUR_TWO, FREE_AGENT, holdPlayers, holdSquad, nameOf, NEXT, REVERSED_BENCH, saved, sent, SQUAD, STARTERS } from "../../support/convex/lineupSquad.harness";
 import { lineupInGameweek } from "../../../convex/lineup/lineups";
@@ -28,11 +26,7 @@ let leagueId: Id<"leagues">;
 let annsTeam: Id<"teams">;
 let bobsTeam: Id<"teams">;
 beforeEach(async () => {
-  t = await signInDeployment();
-  fakeResend();
-  await holdGameweeks(t, { next: NEXT });
-  leagueId = await adminCreatesLeague(t);
-  [annsTeam, bobsTeam] = await addManagers(t, leagueId, [ANN, BOB]);
+  ({ t, leagueId, teams: [annsTeam, bobsTeam] } = await freshLeague({ managers: [ANN, BOB], before: (t) => holdGameweeks(t, { next: NEXT }) }));
   await holdSquad(t, leagueId, annsTeam);
   await holdSquad(t, leagueId, bobsTeam, [BOBS]);
   await holdPlayers(t, [FREE_AGENT]);
@@ -80,8 +74,21 @@ describe("a saved lineup", () => {
     const [keeper, ...rest] = FOUR_FOUR_TWO.starters;
     const removed: Lineup = { ...FOUR_FOUR_TWO, starters: [{ ...keeper, role: REMOVED_ROLE }, ...rest] };
     await ann.save(removed);
-    const onFirst: Lineup = { ...FOUR_FOUR_TWO, starters: [{ ...keeper, role: DEFAULT_ROLES.GK[0].key }, ...rest] };
+    // With no stars, the slot's first: saved as no role, as a dropped starter is (stars/bestRole.ts).
+    const onFirst: Lineup = { ...FOUR_FOUR_TWO, starters: [keeper, ...rest] };
     expect(await ann.mine(NEXT)).toEqual(saved(onFirst, NEXT));
+  });
+
+  test("S05.53 saves a starter on a removed role on the role he'd get dropped into that slot: his best-star one", async () => {
+    const ann = await as(ANN);
+    const [keeper, ...rest] = FOUR_FOUR_TWO.starters;
+    const ratings = [
+      { area: "goalkeeper" as const, role: "shotStopper", perMatch: 2, stars: 2 },
+      { area: "goalkeeper" as const, role: "distributor", perMatch: 3, stars: 4.5 },
+    ];
+    await t.run((ctx) => ctx.db.insert("playerRoleStars", { playerCode: keeper.playerCode, matches: 3, ratings }));
+    await ann.save({ ...FOUR_FOUR_TWO, starters: [{ ...keeper, role: REMOVED_ROLE }, ...rest] });
+    expect(await ann.mine(NEXT)).toEqual(saved({ ...FOUR_FOUR_TWO, starters: [{ ...keeper, role: "distributor" }, ...rest] }, NEXT));
   });
 
   test("saved again before the same deadline replaces the first, one row for the gameweek", async () => {
