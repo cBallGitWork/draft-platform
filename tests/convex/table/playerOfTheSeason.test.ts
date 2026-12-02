@@ -26,13 +26,13 @@ describe("the season's winner", () => {
     expect(playersOfTheSeason(tallies)).toEqual([tallies[1]]);
   });
 
-  test("S09.5: players level on points are split by the best points per game", () => {
+  test("S09.13: players level on points are split by the best points per game", () => {
     const saka = { playerCode: SAKA, points: 231.5, games: 34 };
     const palmer = { playerCode: PALMER, points: 231.5, games: 30 };
     expect(playersOfTheSeason([saka, palmer])).toEqual([palmer]);
   });
 
-  test("S09.5: players still level after points per game share it", () => {
+  test("S09.14: players still level after points per game share it", () => {
     const saka = { playerCode: SAKA, points: 231.5, games: 34 };
     const palmer = { playerCode: PALMER, points: 231.5, games: 34 };
     expect(playersOfTheSeason([saka, palmer, { playerCode: HAALAND, points: 100, games: 20 }])).toEqual([saka, palmer]);
