@@ -2785,6 +2785,15 @@
                                     }
                                   },
                                   "optional": false
+                                },
+                                "sheetFaults": {
+                                  "fieldType": {
+                                    "type": "array",
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "optional": true
                                 }
                               }
                             },
@@ -3504,6 +3513,15 @@
                                     }
                                   },
                                   "optional": false
+                                },
+                                "sheetFaults": {
+                                  "fieldType": {
+                                    "type": "array",
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "optional": true
                                 }
                               }
                             },

@@ -7,7 +7,7 @@ import { zoneOf } from "../signIn/timeZone";
 import { fileLetter, wholeLeague } from "./letters";
 import { letterAsRead } from "./letterMoments";
 import type { Doc, Id } from "../_generated/dataModel";
-import { letterKind, letterLink } from "./letterShape";
+import { letterKind, letterLink, offerOf } from "./letterShape";
 import { BODY_MAX, LATEST_LETTERS, LETTERS_SHOWN, SUBJECT_MAX } from "./mailLimits";
 import { askStanding } from "../leagues/commissionerAsks";
 import { leagueOpens } from "../leagues/leagueOpens";
@@ -106,7 +106,7 @@ async function waitingOn(ctx: QueryCtx, email: string, rows: readonly Doc<"lette
   const waiting = new Set<Id<"letters">>();
   const seen = new Set<Id<"tradeOffers">>();
   for (const row of rows) {
-    const offerId = row.link !== undefined && "offer" in row.link ? row.link.offer : undefined;
+    const offerId = offerOf(row.link);
     if (offerId === undefined || seen.has(offerId)) continue;
     seen.add(offerId);
     const offer = await ctx.db.get("tradeOffers", offerId);

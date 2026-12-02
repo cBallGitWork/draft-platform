@@ -219,13 +219,17 @@ async function syncMatch(
   const fullTime = summary.status === PL_FULL_TIME;
   if (!fullTime && beforeFullTime === "wait") return null;
   const fixture = await readPlFixture(summary.id);
-  const { slots, unmatched } = matchSlots(fixture, codeByOpta);
+  // Its records need only who started, so a sheet that does not draw its starters (#2967) is
+  // reported on the run row and logged, and its men are still read.
+  const { slots, unmatched, faults } = matchSlots(fixture, codeByOpta, "report");
+  for (const fault of faults) logFailure(`match ${fixtureCode}'s sheet`, fault);
+  const sheetFaults = faults.length > 0 ? { sheetFaults: faults } : {};
   const reads = new Map(
     await Promise.all(namedMen(fixture).map(async (man) => [man.id, await readPlPlayerStats(man.id, fixture.id)] as const)),
   );
   const { lines } = plStatLines(fixture, reads, codeByOpta);
   const records = matchRecords(fixtureCode, slots, fplLines, lines);
-  const matchOutcome = (written: Infer<typeof matchWrites>): MatchOutcome => ({ fixtureCode, ok: true, ...written, players: records.length, unmatched });
+  const matchOutcome = (written: Infer<typeof matchWrites>): MatchOutcome => ({ fixtureCode, ok: true, ...written, players: records.length, unmatched, ...sheetFaults });
   if (fullTime) {
     const written = await ctx.runMutation(internal.stats.matchStats.upsertMatch, { fixtureCode, readAt, records });
     return { outcome: matchOutcome(written), thresholdSteps: null };

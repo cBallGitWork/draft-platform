@@ -1,5 +1,5 @@
-// Where a letter's one link goes on screen (S16.2, S16.10): the path for each place a letter names
-// (convex/mail/letterShape.ts, `LetterLink`), and its words (words.ts, `letterLinkWords`).
+// Where a letter's one link goes on screen (S16.2, S16.10): the path and words for each place a
+// letter names (convex/mail/letterShape.ts, `LetterLink`). Its words are in words.ts.
 
 import type { Id } from "../../convex/_generated/dataModel";
 import type { LetterLink, LetterPlace } from "../../convex/mail/letterShape";
@@ -16,7 +16,7 @@ import { recapLink } from "../home/paths";
 import { settingsPath } from "../leagueSettings/paths";
 import { PATCH_NOTES_PATH } from "../patches/paths";
 import { offerLink } from "../trades/paths";
-import { letterLinkWords } from "./words";
+import { letterLinkWords, openOfferWords } from "./words";
 
 const placePaths = {
   trades: TRADES_PATH,
@@ -29,11 +29,14 @@ const placePaths = {
   patchNotes: PATCH_NOTES_PATH,
 } as const satisfies Record<LetterPlace, string>;
 
-/** The letter's link as shown: where it goes and its words, or null when the reader can't open it:
- *  a league's settings, for someone who doesn't run that league (S16.10: a change that shows
- *  nowhere they can reach has no link). */
-export function shownLink(link: LetterLink, runs: (leagueId: Id<"leagues">) => boolean): { target: { to: string; search?: object }; words: string } | null {
-  if ("offer" in link) return { target: offerLink(link.offer), words: letterLinkWords.offer };
+/** Where the letter's link goes (a link's `to` and `search`) and what it says, or null when the
+ *  reader can't open it: a league's settings, for someone who doesn't run that league (S16.10: a
+ *  change that shows nowhere they can reach has no link). */
+export function letterLinkTarget(
+  link: LetterLink,
+  runs: (leagueId: Id<"leagues">) => boolean,
+): { target: { to: string; search?: object }; words: string } | null {
+  if ("offer" in link) return { target: offerLink(link.offer), words: openOfferWords };
   const words = letterLinkWords[link.to];
   switch (link.to) {
     case "recap":

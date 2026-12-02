@@ -11,9 +11,9 @@ import { PlateTabs } from "../ui/PlateTabs";
 import { KindChip } from "../ui/KindChip";
 import { Placeholder } from "../ui/Placeholder";
 import { runs } from "../leagues/access";
-import { foldedGlyph } from "../shared/controls/words";
 import type { MailSeam } from "./seam";
-import { shownLink } from "./letterLinks";
+import { foldedGlyph } from "../shared/controls/words";
+import { letterLinkTarget } from "./letterLinks";
 import { WriteToLeague } from "./WriteToLeague";
 import { AskToRun } from "../shared/AskToRun";
 import type { StarterNeedingYou } from "../shared/words";
@@ -121,7 +121,7 @@ export function MailPage({
         {reading === "writing" ? (
           <WriteToLeague leagues={writableLeagues} cut={leaguesCut} writeToLeague={mail.writeToLeague} />
         ) : openLetter ? (
-          <OpenLetter letter={openLetter} ask={mail.askToBeCommissioner} runs={(id) => writableLeagues.some((league) => league.leagueId === id)} />
+          <OpenLetter letter={openLetter} runs={(id) => writableLeagues.some((league) => league.leagueId === id)} ask={mail.askToBeCommissioner} />
         ) : (
           <div className="bg-panel">
             <PanelNote>{noLetterOpenWords}</PanelNote>
@@ -226,10 +226,10 @@ function LetterRow({ letter, isOpen, open }: { letter: LetterSummary; isOpen: bo
 }
 
 /** The open letter: its kind, who it's from and when on the plate, then its subject over its text,
- *  and last its one link to where you act on it or where its news shows, when the reader can open
- *  it (S16.2, S16.10), or the ask to be commissioner (`AskToRun`). */
-function OpenLetter({ letter, ask, runs }: { letter: LetterSummary; ask: MailSeam["askToBeCommissioner"]; runs: (leagueId: Id<"leagues">) => boolean }) {
-  const link = letter.link === null ? null : shownLink(letter.link, runs);
+ *  and last its one link, where the reader can open it (S16.2), or the ask to be commissioner
+ *  (`AskToRun`). */
+function OpenLetter({ letter, runs, ask }: { letter: LetterSummary; runs: (leagueId: Id<"leagues">) => boolean; ask: MailSeam["askToBeCommissioner"] }) {
+  const link = letter.link === null ? null : letterLinkTarget(letter.link, runs);
   const from = fromWords(senderWords(letter.leagueName, letter.from));
   const title = letter.kind === null ? from : (
     <span className="flex items-center gap-2">

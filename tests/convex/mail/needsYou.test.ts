@@ -63,8 +63,8 @@ describe("each letter ends with one link (S16.2)", () => {
     expect((await letterAbout(COMMISSIONER, /^Block the trade/)).link).toEqual({ offer: offerId });
   });
 
-  // A claim shows in My team's Transactions (S16.10), so its letter links there.
-  test("BG-206 S16.2: a claim letter with nothing to do links to the squad, or has no link (#1030)", async () => {
+  // A claim shows in My team's Transactions, so its letter links there (S16.10).
+  test("BG-206 S16.2 S16.10: a claim letter with nothing to do links to where the claim shows, My team's Transactions (#1030)", async () => {
     await holdPlayers(w.t, [9100]);
     await w.onWaivers([9100]);
     await w.claim(ANN, 9100);

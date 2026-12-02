@@ -16,7 +16,8 @@ import {
   type PickNews,
 } from "../mail/draftLetterWords";
 import type { MovedStart } from "../gameweeks/scoringStart";
-import { bylineOf, fileCommissionerLetter, fileLetter, settingsLink, wholeLeague } from "../mail/letters";
+import { bylineOf, fileCommissionerLetter, fileLetter, wholeLeague } from "../mail/letters";
+import { settingsLink } from "../mail/letterLinks";
 import { tellIn } from "../mail/letterMoments";
 import { sendEmail } from "../outbound/email";
 import { takeTodaysEmail } from "../outbound/emailLimit";

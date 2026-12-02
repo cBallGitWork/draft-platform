@@ -8,16 +8,16 @@ import { describe, expect, it } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { LetterSummary } from "../../../convex/mail/mail";
 import { LETTERS_SHOWN, UNREAD_COUNTED } from "../../../convex/mail/mailLimits";
-import { MAIL_PATH, MY_TEAM_PATH, TABLE_PATH, TRADES_PATH } from "../../../src/frame/menu";
+import { MAIL_PATH, MY_TEAM_PATH, TRADES_PATH } from "../../../src/frame/menu";
+import { settingsPath } from "../../../src/leagueSettings/paths";
 import { quietHome, quietYours } from "../../support/src/home.harness";
 import { mainMenuLabel } from "../../../src/frame/words";
-import { settingsPath } from "../../../src/leagueSettings/paths";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
 import { LEAGUES_TITLE } from "../../../src/leagues/words";
-import { foldedGlyph } from "../../../src/shared/controls/words";
 import { commissioner, league, manager, newcomer, openApp, yourLeaguesHeading } from "../../support/src/shell.harness";
 import { MAIL_TITLE, doubtKindWords, fromWords, kindPlaceholderLabel, letterKindWords, letterLinkWords, letterTime, loadingWords, mailTabWords, mailTabsLabel, noLetterOpenWords, unreadFigure, noLettersWords, onlyLatestWords } from "../../../src/mail/words";
 import { nothingNeedsYouWords, noUnreadWords, starterNeedsYouWords } from "../../../src/shared/words";
+import { foldedGlyph } from "../../../src/shared/controls/words";
 import { letterButton, lettersPanel, letterShown, mailLetter, mailLetters, twoUnread } from "../../support/src/mailScreen.harness";
 
 const tab = (name: string) => within(screen.getByRole("group", { name: mailTabsLabel })).getByRole("button", { name });
@@ -109,15 +109,9 @@ describe("the letters", () => {
     expect(screen.getByRole("region", { name: fromWords(league.name) })).toBeTruthy();
   });
 
-  it("S16.2 S16.10: the open one ends with its one link, to where you act on it or where it shows; a league's settings only for whoever runs it", async () => {
-    const offer = "offer-1" as Id<"tradeOffers">;
+  it("the open one ends with its one link, to where it shows; a league's settings only for whoever runs it (S16.2, S16.10)", async () => {
     const rules = { to: "settings", leagueId: league.leagueId } as const;
-    const letters = [
-      mailLetter(4, true, null, "trade", { offer }),
-      mailLetter(3, true, null, "league", { to: "table" }),
-      mailLetter(2, true, null, "commissioner", rules),
-      mailLetter(1, true),
-    ];
+    const letters = [mailLetter(3, true, null, "trade", { to: "trades" }), mailLetter(2, true, null, "commissioner", rules), mailLetter(1, true)];
     openApp(MAIL_PATH, manager, { letters });
     await lettersPanel();
     const openOne = async (subject: string) => {
@@ -125,18 +119,16 @@ describe("the letters", () => {
       return screen.getByRole("article");
     };
 
-    const toOffer = within(await openOne("Letter 4")).getByRole("link", { name: `${letterLinkWords.offer} ${foldedGlyph}` });
-    expect(toOffer.getAttribute("href")).toBe(`${TRADES_PATH}?offer=${offer}`);
-    const toTable = within(await openOne("Letter 3")).getByRole("link", { name: `${letterLinkWords.table} ${foldedGlyph}` });
-    expect(toTable.getAttribute("href")).toBe(TABLE_PATH);
+    const trade = within(await openOne("Letter 3")).getByRole("link", { name: `${letterLinkWords.trades} ${foldedGlyph}` });
+    expect(trade.getAttribute("href")).toBe(TRADES_PATH);
     expect(within(await openOne("Letter 2")).queryByRole("link")).toBeNull();
     expect(within(await openOne("Letter 1")).queryByRole("link")).toBeNull();
     cleanup();
 
     openApp(MAIL_PATH, commissioner, { letters });
     await lettersPanel();
-    const toSettings = within(await openOne("Letter 2")).getByRole("link", { name: `${letterLinkWords.settings} ${foldedGlyph}` });
-    expect(toSettings.getAttribute("href")).toBe(settingsPath(league.leagueId));
+    const settings = within(await openOne("Letter 2")).getByRole("link", { name: `${letterLinkWords.settings} ${foldedGlyph}` });
+    expect(settings.getAttribute("href")).toBe(settingsPath(league.leagueId));
   });
 
   it("with none, says so", async () => {

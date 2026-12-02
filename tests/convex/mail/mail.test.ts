@@ -159,7 +159,7 @@ describe("letters about the league's events", () => {
     ]);
   });
 
-  test("S16.2 S16.10: each carries its one link to where what it reports shows: a join or a leaving to the table, a rule change to League settings; one about nothing shown has none", async () => {
+  test("each carries its one link to where what it reports shows: a join or a leaving to the table, a rule change to League settings; one about nothing shown has none (S16.2, S16.10)", async () => {
     await addManagers(t, leagueId, [ANN, BOB]);
     vi.advanceTimersByTime(MINUTE_MS);
     await (await actingAs(t, ANN)).mutation(api.leagues.teams.leave, { leagueId });
