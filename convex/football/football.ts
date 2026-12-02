@@ -71,7 +71,7 @@ export function plFixturesUrl(compSeason: number, gameweek?: number): string {
 }
 
 export function plFixtureUrl(fixtureId: number): string {
-  return `${PL_API_BASE}/fixtures/${fixtureId}`;
+  return `${PL_API_BASE}/fixtures/${fixtureId}?altIds=true`;
 }
 
 export function plPlayerStatsUrl(playerId: number, fixtureId: number): string {
