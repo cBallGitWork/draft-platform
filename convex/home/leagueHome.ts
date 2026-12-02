@@ -1,7 +1,7 @@
 import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
-import { hasBegun, liveScoresIn, SCREEN_READ } from "../gameweekScorer/gameweekScores";
+import { hasBegun, liveScoresIn, SCREEN_READ, type TeamScores } from "../gameweekScorer/gameweekScores";
 import { seasonRules } from "../rules/rulesHistory";
 import { commentary, heldCommentary } from "../matchup/matchupShape";
 import { gameModeOf } from "../rules/gameMode";
@@ -75,10 +75,11 @@ const squadMove = v.union(playerMove, tradeMove);
 
 /** Where the league's season stands, for the deadline strip's first box (spec/12, S12.22): before
  *  its draft is over, the draft and when it starts (null while no start is set); once the last
- *  gameweek it plays is final, over; otherwise the season. */
+ *  gameweek it plays is final, over; otherwise the season, with the gameweek whose deadline the
+ *  strip shows, in total points too (Craig, 19 Nov 2026, on #2716): null with none. */
 const homeStage = v.union(
   v.object({ kind: v.literal("draft"), startsAt: v.union(v.number(), v.null()) }),
-  v.object({ kind: v.literal("season") }),
+  v.object({ kind: v.literal("season"), gameweek: v.union(v.number(), v.null()) }),
   v.object({ kind: v.literal("over") }),
 );
 
@@ -89,8 +90,8 @@ export const leagueHome = v.object({
    *  gameweek has begun, live until final; null with none, as in total points or with fewer than
    *  two teams. */
   thisGameweek: v.union(v.null(), v.object({ gameweek: v.number(), fixtures: v.array(scoredFixture), byes: v.array(v.string()) })),
-  /** This gameweek's deadline, when its lineups lock: null with no gameweek, or while none of its
-   *  matches has a kickoff time. */
+  /** The deadline of the gameweek `clockAt` says, when its lineups lock, in total points too: null
+   *  with no gameweek, or while none of its matches has a kickoff time. */
   deadline: v.union(v.number(), v.null()),
   /** While one of the gameweek's matchdays is open, its Vidiprinter: newest first, only the lines
    *  that move a head-to-head, so no full-time line; null while the home is quiet. */
@@ -161,9 +162,9 @@ export const ofLeague = query({
     const thisGameweek = current ? { gameweek: current.gameweek, fixtures: scoredFixtures(current, results, named), byes: current.byes.map(named) } : null;
     return {
       format: rules.format,
-      stage: await stageOf(ctx, league, thisGameweek),
+      stage: await stageOf(ctx, league, gameweek, results),
       thisGameweek,
-      deadline: current ? (await leagueDeadlineOf(ctx, leagueId))(current.gameweek) : null,
+      deadline: gameweek === null ? null : (await leagueDeadlineOf(ctx, leagueId))(gameweek),
       table: shownRows(table.map(({ team, ...row }) => ({ teamId: team, ...row })), mine).map((row) => ({
         position: row.position,
         teamId: row.teamId,
@@ -186,19 +187,21 @@ export const ofLeague = query({
   },
 });
 
-/** Where the league's season stands with `thisGameweek` shown: its draft until that is over; over
- *  once `thisGameweek` is the last it plays and every head-to-head in it is final. */
-async function stageOf(ctx: QueryCtx, league: Doc<"leagues">, thisGameweek: LeagueHome["thisGameweek"]): Promise<Infer<typeof homeStage>> {
+/** Where the league's season stands with `gameweek` shown: its draft until that is over; over once
+ *  `gameweek` is the last it plays and every team's score in it is final, in either format. */
+async function stageOf(ctx: QueryCtx, league: Doc<"leagues">, gameweek: number | null, results: ReadonlyMap<number, TeamScores>):Promise<Infer<typeof homeStage>> {
   if (!(await draftIsOver(ctx, league._id))) {
     const draft = await draftOf(ctx, league._id);
     return { kind: "draft", startsAt: draft?.started?.at ?? draft?.startsAt ?? null };
   }
+  const scores = gameweek === null ? undefined : results.get(gameweek);
   const final =
-    thisGameweek !== null &&
-    thisGameweek.gameweek >= lastPlayedGameweek(league, await seasonGameweekCount(ctx)) &&
-    thisGameweek.fixtures.length > 0 &&
-    thisGameweek.fixtures.every(({ points }) => points !== null && !points.provisional);
-  return { kind: final ? "over" : "season" };
+    gameweek !== null &&
+    gameweek >= lastPlayedGameweek(league, await seasonGameweekCount(ctx)) &&
+    scores !== undefined &&
+    scores.size > 0 &&
+    [...scores.values()].every(({ provisional }) => !provisional);
+  return final ? { kind: "over" } : { kind: "season", gameweek };
 }
 
 /** The teams `teamId` meets in `drawn`, each once (a league playing two a gameweek can meet one twice). */

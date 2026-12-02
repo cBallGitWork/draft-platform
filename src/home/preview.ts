@@ -95,7 +95,7 @@ const yours: LeagueHome["yours"] = {
 
 const home: LeagueHome = {
   format: "headToHead",
-  stage: { kind: "season" },
+  stage: { kind: "season", gameweek: current.gameweek },
   thisGameweek: {
     gameweek: current.gameweek,
     fixtures: current.fixtures.map((each, index) => {
