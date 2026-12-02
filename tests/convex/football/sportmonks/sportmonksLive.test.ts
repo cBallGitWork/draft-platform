@@ -91,3 +91,24 @@ test("S24.14: the live tick stores each goal Sportmonks sent with no assister, r
   const [reread] = await t.run((ctx) => ctx.db.query("sportmonksMatches").collect());
   expect(reread.ruledAssists?.map(({ eventId }) => eventId)).toEqual([506, 504]);
 });
+
+test("#1422: a played round is read once, after the live tick's window, for the points comparison", async () => {
+  const t = freshConvex();
+  await sync(t);
+  const fixture = await t.run((ctx) => ctx.db.query("sportmonksFixtures").withIndex("by_code", (q) => q.eq("code", SM.oldFirm)).unique());
+  const { competition, gameweek } = fixture!;
+  const round = await t.query(live.roundMatches, { competition: competition!, gameweek: gameweek! });
+  expect(round).toContain(SM.oldFirm);
+  const held = await t.run((ctx) => ctx.db.query("sportmonksFixtures").collect());
+  expect(round).toEqual(held.filter((match) => match.gameweek === gameweek).map(({ code }) => code));
+
+  // A week on, the live tick has long stopped reading the match; the round read still reads it.
+  vi.setSystemTime(Date.now() + 7 * 24 * 60 * MINUTE);
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json(sportmonksLiveRead())));
+  const outcomes = await t.action(live.readRound, { competition: competition!, gameweek: gameweek! });
+  expect(outcomes).toContainEqual({ fixtureCode: SM.oldFirm, ok: true });
+  const stats = await t.run((ctx) => ctx.db.query("sportmonksPlayerMatchStats").collect());
+  expect(stats.some(({ fixtureCode }) => fixtureCode === SM.oldFirm)).toBe(true);
+
+  await expect(t.action(live.readRound, { competition: competition!, gameweek: 999 })).rejects.toThrow("holds no matches in gameweek 999");
+});
