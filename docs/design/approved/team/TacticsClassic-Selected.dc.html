@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tactics, classic mode</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@400;600;700&family=Archivo:wdth,wght@125,800&display=swap">
+<style>
+body{margin:0;background:#1b1916}
+a{color:#ffffff;text-decoration:none}a:hover{text-decoration:underline;text-decoration-color:#6bfdfa}
+button{font-family:inherit;border-radius:0;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #6bfdfa;outline-offset:2px}
+.disp{font-family:'Archivo','Archivo Narrow',sans-serif;font-weight:800;font-stretch:125%}
+.lnk{background:none;border:0;padding:0;color:#ffffff;font-size:13px;line-height:20px;text-align:left}
+.lnk:hover{text-decoration:underline;text-decoration-color:#6bfdfa}
+.sq td{height:28px;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sq th{height:24px;padding:0 6px;text-align:left;font-weight:600;color:#111214;background:#b9bcc4;white-space:nowrap}
+.chip{display:inline-block;min-width:30px;padding:0 3px;box-sizing:border-box;text-align:center;font-size:11px;line-height:18px;font-weight:700}
+.smp{border:1px dashed #111214;padding:0 3px;margin:0 -4px}
+.smpd{border:1px dashed #a1a5ab;padding:0 3px;margin:0 -4px}
+.tag{display:inline-block;padding:0 3px;font-size:10px;line-height:13px;font-weight:600;border:1px dashed currentColor}
+.sec{height:32px;padding:0 12px;background:#2a1f86;color:#ffffff;border:1px solid #caced4;font-size:13px;display:flex;align-items:center;gap:6px}
+@media (hover: hover){.sec:hover{background:#3529a8;border-color:#ffffff}}
+</style>
+</helmet>
+<div style="min-height: 1030px; background-color: #1b1916; background-image: radial-gradient(ellipse 90% 60% at 50% 0%, rgba(70, 96, 84, 0.22), rgba(70, 96, 84, 0) 70%); font-family: 'Archivo Narrow', 'Arial Narrow', sans-serif; font-size: 13px; line-height: 20px; color: #ffffff; font-variant-numeric: tabular-nums">
+
+<header style="background: #173a94; box-shadow: inset 0 2px 0 #4a6cc8, inset 0 -2px 0 #001a5e; display: flex; flex-wrap: wrap; align-items: stretch; min-height: 44px; padding: 0 16px">
+  <div class="disp" style="display: flex; align-items: center; font-size: 15px; padding-right: 16px">Draft Manager</div>
+  <button style="display: flex; align-items: center; gap: 8px; background: none; border: 0; border-left: 1px solid #001a5e; border-right: 1px solid #001a5e; color: #ffffff; font-size: 13px; padding: 0 12px">
+    <span style="color: #caced4">League:</span><span style="font-weight: 600">Tim Hortons Pro League</span>
+    <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M0 0 L10 0 L5 6 Z" fill="#ffffff"></path></svg>
+  </button>
+  <nav aria-label="Main" style="display: flex; align-items: stretch">
+    <a href="#" style="display: flex; align-items: center; padding: 0 12px; color: #caced4; border-right: 1px solid #001a5e; font-size: 15px">Home</a>
+    <a href="#" aria-current="page" style="display: flex; align-items: center; padding: 0 12px; color: #ffffff; font-weight: 600; border-right: 1px solid #001a5e; font-size: 15px; box-shadow: inset 0 -3px 0 #6bfdfa">My team</a>
+    <a href="#" style="display: flex; align-items: center; padding: 0 12px; color: #caced4; border-right: 1px solid #001a5e; font-size: 15px">Matchup</a>
+    <a href="#" style="display: flex; align-items: center; padding: 0 12px; color: #caced4; border-right: 1px solid #001a5e; font-size: 15px">Table</a>
+    <a href="#" style="display: flex; align-items: center; padding: 0 12px; color: #caced4; border-right: 1px solid #001a5e; font-size: 15px">Scouting</a>
+    <a href="#" style="display: flex; align-items: center; padding: 0 12px; color: #caced4; border-right: 1px solid #001a5e; font-size: 15px">Trades</a>
+    <a href="#" style="display: flex; align-items: center; padding: 0 12px; color: #caced4; border-right: 1px solid #001a5e; font-size: 15px">Premier League</a>
+    <a href="#" style="display: flex; align-items: center; gap: 6px; padding: 0 12px; color: #caced4; border-right: 1px solid #001a5e; font-size: 15px">Mail <span style="background: #ff9b3d; color: #111214; font-size: 13px; font-weight: 700; padding: 0 5px; line-height: 18px">3</span></a>
+  </nav>
+  <div style="margin-left: auto; display: flex; align-items: center; gap: 12px">
+    <button aria-label="Continue: 3 unread letters" style="height: 32px; padding: 0 16px; background: #ffffff; color: #111214; border: 0; box-shadow: inset 0 2px 0 #ffffff, inset 0 -2px 0 #b9bcc4; font-size: 15px; font-weight: 600">Continue</button>
+    <button class="lnk">Sign out</button>
+  </div>
+</header>
+
+<main style="max-width: 1440px; margin: 0 auto; padding: 8px 16px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px">
+
+  <div style="background: #2a1f86; box-shadow: inset 0 2px 0 #6a5fe0, inset 0 -2px 0 #110a4a; display: flex; flex-wrap: wrap; align-items: stretch; gap: 0 16px; padding: 0 0 0 16px; min-height: 52px">
+    <h1 class="disp" style="margin: 0; font-size: 26px; line-height: 32px; align-self: center">Saka Potatoes</h1>
+    <div aria-label="Gameweek 9" style="margin-left: auto; display: flex; flex-wrap: wrap; align-items: stretch">
+      <div style="display: flex; flex-direction: column; justify-content: center; padding: 4px 16px; border-left: 1px solid #110a4a">
+        <span style="color: #caced4">GW9 deadline</span>
+        <span style="display: flex; gap: 6px; align-items: baseline; font-size: 15px"><span>Tue 3 Nov 11:00</span><span style="color: #6bfdfa; font-weight: 600">in 1d 17h</span></span>
+      </div>
+      <a href="#" aria-label="GW9 opponent Kroos Control: open the matchup" style="display: flex; flex-direction: column; justify-content: center; padding: 4px 16px; border-left: 1px solid #110a4a">
+        <span style="color: #caced4">v</span>
+        <span style="display: flex; align-items: center; gap: 6px"><span class="disp" style="font-size: 15px">Kroos Control</span><svg width="6" height="10" viewBox="0 0 6 10" aria-hidden="true"><path d="M0 0 L6 5 L0 10 Z" fill="#ffffff"></path></svg></span>
+      </a>
+      <div style="display: flex; flex-direction: column; justify-content: center; padding: 4px 16px; border-left: 1px solid #110a4a">
+        <span style="display: flex; align-items: center; gap: 4px; color: #caced4">GW8<sc-if value="{{ tags }}" hint-placeholder-val="{{ true }}"><span class="tag" style="color: #caced4">sample</span></sc-if></span>
+        <span style="font-size: 15px">Won <span style="color: #ffe600; font-weight: 700">54–41</span> v Rovers XI</span>
+      </div>
+      <div style="display: flex; flex-direction: column; justify-content: center; padding: 4px 16px; border-left: 1px solid #110a4a">
+        <span style="color: #caced4">Form</span>
+        <span aria-label="Form, latest last: won, won, lost, won, drawn" style="display: flex; gap: 2px"><sc-for list="{{ form }}" as="f" hint-placeholder-count="5"><span style="width: 18px; height: 20px; text-align: center; background: #050608; color: #ffe600; font-weight: 700">{{f}}</span></sc-for></span>
+      </div>
+      <div style="display: flex; flex-direction: column; justify-content: center; padding: 4px 16px; border-left: 1px solid #110a4a">
+        <span style="display: flex; align-items: center; gap: 4px; color: #caced4">Table<sc-if value="{{ tags }}" hint-placeholder-val="{{ true }}"><span class="tag" style="color: #caced4">sample</span></sc-if></span>
+        <span style="font-size: 15px">2nd, <span style="color: #ffe600; font-weight: 700">18</span> pts</span>
+      </div>
+    </div>
+  </div>
+  <div style="display: flex; flex-direction: column; background: rgba(40, 34, 29, 0.9); box-shadow: inset 0 1px 0 #34363c">
+    <nav aria-label="Section" style="display: flex; height: 36px">
+      <a href="#" aria-current="page" style="display: flex; align-items: center; padding: 0 16px; font-weight: 600; box-shadow: inset 0 -2px 0 #6bfdfa; border-right: 1px solid #111214">Tactics</a>
+      <a href="#" style="display: flex; align-items: center; padding: 0 16px; color: #caced4; border-right: 1px solid #111214">Squad</a>
+      <a href="#" style="display: flex; align-items: center; padding: 0 16px; color: #caced4; border-right: 1px solid #111214">Fixtures</a>
+      <a href="#" style="display: flex; align-items: center; padding: 0 16px; color: #caced4; border-right: 1px solid #111214">Transactions</a>
+    </nav>
+
+    <div role="toolbar" aria-label="Lines and actions" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 12px; border-top: 1px solid #111214">
+      <div style="display: flex; align-items: center; gap: 8px">
+        <span style="color: #caced4">Lines</span>
+        <span style="display: flex" aria-label="Players on the pitch in each line, against its limits">
+          <sc-for list="{{ lines }}" as="l" hint-placeholder-count="5"><span title="{{l.title}}" style="height: 32px; display: flex; align-items: center; gap: 6px; padding: 0 10px; background: #111214; border-right: 1px solid #2a1f86"><span class="chip" style="background: {{l.bg}}; color: {{l.ink}}">{{l.code}}</span><span style="font-weight: 700; font-size: 15px">{{l.on}}</span><span style="color: #a1a5ab">{{l.range}}</span></span></sc-for>
+        </span>
+      </div>
+      <div style="margin-left: auto; display: flex; align-items: center; gap: 8px">
+        <button class="sec">Undo</button>
+      </div>
+    </div>
+
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start">
+
+    <div style="flex: 0 0 356px; max-width: 100%; display: flex; flex-direction: column; gap: 8px">
+    <section aria-labelledby="c-pitch" style="box-sizing: border-box; background: rgba(40, 34, 29, 0.9); display: flex; flex-direction: column">
+      <div style="height: 32px; background: #2a1f86; box-shadow: inset 0 2px 0 #6a5fe0, inset 0 -2px 0 #110a4a; display: flex; align-items: center; padding: 0 8px 0 12px">
+        <h2 id="c-pitch" style="margin: 0; font-size: 15px; line-height: 20px; font-weight: 700">Pitch</h2>
+      </div>
+      <div style="padding: 8px; flex: 1 1 auto; display: flex; align-items: flex-start">
+        <div style="position: relative; width: 340px; height: 525px">
+          <svg viewBox="0 0 68 105" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%">
+            <rect x="0" y="0" width="68" height="21" fill="#2f8535"></rect>
+            <rect x="0" y="21" width="68" height="21" fill="#276f2c"></rect>
+            <rect x="0" y="42" width="68" height="21" fill="#2f8535"></rect>
+            <rect x="0" y="63" width="68" height="21" fill="#276f2c"></rect>
+            <rect x="0" y="84" width="68" height="21" fill="#2f8535"></rect>
+            <g fill="none" stroke="#e6f2e6">
+              <rect x="0.15" y="0.15" width="67.7" height="104.7" stroke-width="2" vector-effect="non-scaling-stroke"></rect>
+              <line x1="0" y1="52.5" x2="68" y2="52.5" stroke-width="2" vector-effect="non-scaling-stroke"></line>
+              <circle cx="34" cy="52.5" r="9.15" stroke-width="2" vector-effect="non-scaling-stroke"></circle>
+              <rect x="13.84" y="0" width="40.32" height="16.5" stroke-width="2" vector-effect="non-scaling-stroke"></rect>
+              <rect x="24.84" y="0" width="18.32" height="5.5" stroke-width="2" vector-effect="non-scaling-stroke"></rect>
+              <path d="M 26.688 16.5 A 9.15 9.15 0 0 0 41.312 16.5" stroke-width="2" vector-effect="non-scaling-stroke"></path>
+              <rect x="13.84" y="88.5" width="40.32" height="16.5" stroke-width="2" vector-effect="non-scaling-stroke"></rect>
+              <rect x="24.84" y="99.5" width="18.32" height="5.5" stroke-width="2" vector-effect="non-scaling-stroke"></rect>
+              <path d="M 26.688 88.5 A 9.15 9.15 0 0 1 41.312 88.5" stroke-width="2" vector-effect="non-scaling-stroke"></path>
+            </g>
+            <g fill="#e6f2e6"><circle cx="34" cy="52.5" r="0.5"></circle><circle cx="34" cy="11" r="0.7"></circle><circle cx="34" cy="94" r="0.7"></circle></g>
+          </svg>
+          <sc-for list="{{ starters }}" as="p" hint-placeholder-count="11">
+            <div style="position: absolute; left: {{p.left}}px; top: {{p.top}}px; width: {{p.cw}}px; display: flex; flex-direction: column; outline: {{p.mark}}; outline-offset: 2px">
+              <button aria-label="{{p.pickLabel}}" style="background: none; border: 0; padding: 0; color: #ffffff; display: flex; flex-direction: column; align-items: stretch">
+                <span style="position: relative; display: flex; justify-content: center; height: 26px">
+                  <svg width="26" height="26" viewBox="0 0 40 40" aria-hidden="true"><path d="M13 4 L7 7 L2 13 L7 18 L10 16 L10 37 L30 37 L30 16 L33 18 L38 13 L33 7 L27 4 Q20 10 13 4 Z" style="fill: {{p.shirt}}; stroke: {{p.ink}}; stroke-width: 1.5"></path><text x="20" y="29" text-anchor="middle" style="fill: {{p.ink}}; font-family: 'Archivo Narrow', sans-serif; font-size: 14px; font-weight: 700">{{p.no}}</text></svg>
+                  <sc-if value="{{ p.isYellow }}" hint-placeholder-val="{{ false }}"><svg role="img" aria-label="One booking from a ban" width="8" height="11" viewBox="0 0 9 12" style="position: absolute; right: 10px; top: 1px"><rect x="0.5" y="0.5" width="8" height="11" fill="#f2c200" stroke="#111214"></rect></svg></sc-if><sc-if value="{{ p.isDoubt }}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="Doubt" title="Doubt" style="position: absolute; right: 8px; top: 2px; width: 10px; height: 10px; background: #ff9b3d; display: flex; align-items: center; justify-content: center"><span style="width: 2px; height: 6px; background: #111214"></span></span></sc-if>
+                </span>
+                <span style="background: #050608; display: flex; align-items: baseline; justify-content: center; padding: 0 3px; height: 20px">
+                  <span style="font-size: 13px; line-height: 20px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{p.name}}</span>
+                </span>
+                <span style="height: 4px; background: {{p.lineBg}}"></span>
+              </button>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </section>
+      <section aria-labelledby="c-lc" style="background: rgba(40, 34, 29, 0.9); display: flex; flex-direction: column">
+        <div style="min-height: 32px; background: #2a1f86; box-shadow: inset 0 2px 0 #6a5fe0, inset 0 -2px 0 #110a4a; display: flex; align-items: center; gap: 8px; padding: 0 12px"><h2 id="c-lc" style="margin: 0; font-size: 15px; line-height: 20px; font-weight: 700">Lineup check</h2><span style="color: #caced4">4 to look at</span></div>
+          <div style="min-height: 36px; display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 0 12px; border-bottom: 1px solid #111214"><span role="img" aria-label="Doubt" style="width: 11px; height: 11px; background: #ff9b3d; display: flex; align-items: center; justify-content: center"><span style="width: 2px; height: 7px; background: #111214"></span></span><span><span style="font-weight: 600">Saka</span> <span style="color: #a1a5ab">AM, starting</span></span><span style="color: #ff9b3d">Doubt, 75%</span></div>
+          <div style="min-height: 36px; display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 0 12px; border-bottom: 1px solid #111214"><svg role="img" aria-label="One booking from a ban" width="9" height="12" viewBox="0 0 9 12"><rect x="0.5" y="0.5" width="8" height="11" fill="#f2c200" stroke="#111214"></rect></svg><span><span style="font-weight: 600">Caicedo</span> <span style="color: #a1a5ab">CM, starting</span></span><span>One booking from a ban</span></div>
+          <div style="min-height: 36px; display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 0 12px; border-bottom: 1px solid #111214"><svg role="img" aria-label="Injured" width="12" height="12" viewBox="0 0 12 12"><rect x="0" y="0" width="12" height="12" fill="#ffffff"></rect><path d="M4.5 1.5 H7.5 V4.5 H10.5 V7.5 H7.5 V10.5 H4.5 V7.5 H1.5 V4.5 H4.5 Z" fill="#d4203a"></path></svg><span><span style="font-weight: 600">Watkins</span> <span style="color: #a1a5ab">S4, bench</span></span><span>Injured</span></div>
+          <div style="min-height: 36px; display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 0 12px; border-bottom: 1px solid #111214"><svg role="img" aria-label="Suspended" width="9" height="12" viewBox="0 0 9 12"><rect x="0.5" y="0.5" width="8" height="11" fill="#d4203a" stroke="#111214"></rect></svg><span><span style="font-weight: 600">Tonali</span> <span style="color: #a1a5ab">S7, bench</span></span><span>Suspended</span></div>
+      </section>
+    </div>
+
+    <section aria-labelledby="c-squad" style="flex: 999 1 600px; min-width: 0; background: rgba(40, 34, 29, 0.9)">
+      <div style="height: 32px; background: #2a1f86; box-shadow: inset 0 2px 0 #6a5fe0, inset 0 -2px 0 #110a4a; display: flex; align-items: center; justify-content: space-between; padding: 0 12px">
+        <h2 id="c-squad" style="margin: 0; font-size: 15px; line-height: 20px; font-weight: 700">Selection</h2>
+      </div>
+      <div style="overflow-x: auto">
+        <table class="sq" aria-label="Your selection: the eleven, then the bench in order" style="width: 100%; min-width: 560px; border-collapse: collapse; table-layout: fixed">
+          <colgroup><col style="width: 80px"><col style="width: 230px"><col style="width: 96px"><col><col style="width: 58px"></colgroup>
+          <thead><tr>
+            <th aria-label="Line"></th><th>Player</th><th>Next</th><th style="text-align: right">Season</th><th style="text-align: right">Last</th>
+          </tr></thead>
+          <tbody>
+            <sc-for list="{{ starters }}" as="p" hint-placeholder-count="11">
+              <tr aria-selected="{{p.selected}}" style="border-bottom: 1px solid #111214; background: {{p.rowBg}}">
+                <td style="box-shadow: {{p.rowEdge}}"><span style="display: flex; gap: 2px; align-items: center"><span style="width: 24px; flex: none"></span><span class="chip" style="min-width: 38px; background: {{p.lineBg}}; color: {{p.lineInk}}">{{p.line}}</span></span></td>
+                <td><a href="#" style="font-size: 15px; font-weight: 600">{{p.name}}</a> <span style="color: #a1a5ab">{{p.club}}</span><sc-if value="{{ p.isDoubt }}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="Doubt" title="Doubt" style="display: inline-flex; vertical-align: -1px; margin-left: 6px; width: 11px; height: 11px; background: #ff9b3d; align-items: center; justify-content: center"><span style="width: 2px; height: 7px; background: #111214"></span></span></sc-if><sc-if value="{{ p.isYellow }}" hint-placeholder-val="{{ false }}"><svg role="img" aria-label="One booking from a ban" width="9" height="12" viewBox="0 0 9 12" style="vertical-align: -1px; margin-left: 6px"><rect x="0.5" y="0.5" width="8" height="11" fill="#f2c200" stroke="#111214"></rect></svg></sc-if></td>
+                <td style="padding: 0 1px 0 0"><span role="img" aria-label="{{p.oppLabel}}" title="{{p.oppLabel}}" style="display: block; height: 27px; background: {{p.diffBg}}; color: {{p.diffInk}}; font-weight: 600; padding: 0 6px; line-height: 27px">{{p.opp}}</span></td>
+                <td style="text-align: right; color: #ffe600; font-weight: 700">{{p.season}}</td>
+                <td style="text-align: right; color: #ffe600; font-weight: 700">{{p.last}}</td>
+              </tr>
+            </sc-for>
+            <tr><th colspan="5" style="background: #2a1f86; color: #ffffff; box-shadow: inset 0 2px 0 #6a5fe0, inset 0 -2px 0 #110a4a; font-weight: 700">Bench <span style="font-weight: 400; color: #caced4">auto-sub order</span></th></tr>
+            <sc-for list="{{ bench }}" as="p" hint-placeholder-count="9">
+              <tr style="border-bottom: 1px solid #111214">
+                <td><span style="display: flex; gap: 2px; align-items: center"><span style="width: 24px; flex: none; color: #a1a5ab; font-weight: 700">{{p.order}}</span><span class="chip" style="min-width: 38px; background: {{p.lineBg}}; color: {{p.lineInk}}">{{p.line}}</span></span></td>
+                <td><a href="#" style="font-size: 15px; font-weight: 600; color: #a1a5ab">{{p.name}}</a> <span style="color: #a1a5ab">{{p.club}}</span><sc-if value="{{ p.isInjured }}" hint-placeholder-val="{{ false }}"><svg role="img" aria-label="Injured, out" width="12" height="12" viewBox="0 0 12 12" style="vertical-align: -1px; margin-left: 6px"><rect x="0" y="0" width="12" height="12" fill="#ffffff"></rect><path d="M4.5 1.5 H7.5 V4.5 H10.5 V7.5 H7.5 V10.5 H4.5 V7.5 H1.5 V4.5 H4.5 Z" fill="#d4203a"></path></svg></sc-if><sc-if value="{{ p.isRed }}" hint-placeholder-val="{{ false }}"><svg role="img" aria-label="Suspended" width="9" height="12" viewBox="0 0 9 12" style="vertical-align: -1px; margin-left: 6px"><rect x="0.5" y="0.5" width="8" height="11" fill="#d4203a" stroke="#111214"></rect></svg></sc-if></td>
+                <td style="padding: 0 1px 0 0"><span role="img" aria-label="{{p.oppLabel}}" title="{{p.oppLabel}}" style="display: block; height: 27px; background: {{p.diffBg}}; color: {{p.diffInk}}; font-weight: 600; padding: 0 6px; line-height: 27px">{{p.opp}}</span></td>
+                <td style="text-align: right; color: #ffe600; font-weight: 700">{{p.season}}</td>
+                <td style="text-align: right; color: #ffe600; font-weight: 700">{{p.last}}</td>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div style="flex: 0 0 288px; max-width: 100%; display: flex; flex-direction: column; gap: 8px">
+      <sc-if value="{{ picked }}" hint-placeholder-val="{{ true }}">
+      <aside aria-labelledby="c-panel" style="background: rgba(40, 34, 29, 0.9); display: flex; flex-direction: column">
+        <div style="min-height: 32px; background: #2a1f86; box-shadow: inset 0 2px 0 #6a5fe0, inset 0 -2px 0 #110a4a; display: flex; align-items: center; gap: 8px; padding: 0 0 0 12px">
+          <h2 id="c-panel" style="margin: 0; font-size: 15px; line-height: 20px; font-weight: 700">Caicedo</h2>
+          <span style="color: #caced4">CHE, CDM</span>
+          <button aria-label="Close" style="margin-left: auto; width: 32px; height: 32px; background: none; border: 0; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1 L13 13 M13 1 L1 13" stroke="#ffffff" stroke-width="2"></path></svg></button>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid #111214">
+          <span class="chip" style="min-width: 0; padding: 0 6px; background: #f2c200; color: #111214">Booked 4</span>
+          <span>One booking from a ban</span>
+        </div>
+        <div style="height: 24px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; background: #b9bcc4; color: #111214; font-weight: 600"><span>Scores as CM</span><span>Points</span></div>
+        <sc-for list="{{ scoring }}" as="s" hint-placeholder-count="8">
+          <div style="height: 28px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; border-bottom: 1px solid #111214"><span>{{s.what}}</span><span style="color: #ffe600; font-weight: 700">{{s.pts}}</span></div>
+        </sc-for>
+        <dl style="margin: 0; display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; row-gap: 8px; column-gap: 8px; padding: 8px 12px">
+          <dt style="color: #a1a5ab">Next 3</dt>
+          <dd style="margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px"><sc-for list="{{ next3 }}" as="n" hint-placeholder-count="3"><span role="img" aria-label="{{n.label}}" title="{{n.label}}" style="height: 24px; background: {{n.bg}}; color: {{n.ink}}; font-weight: 600; text-align: center; line-height: 24px">{{n.opp}}</span></sc-for></dd>
+          <dt style="color: #a1a5ab">Points</dt>
+          <dd style="margin: 0; display: flex; gap: 16px; align-items: baseline"><span><span style="color: #a1a5ab">Last</span> <span style="color: #ffe600; font-weight: 700; font-size: 15px">7</span></span><span><span style="color: #a1a5ab">Season</span> <span style="color: #ffe600; font-weight: 700; font-size: 15px">44</span></span></dd>
+        </dl>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px 12px; border-top: 1px solid #111214">
+          <button class="sec">Move</button>
+          <a href="#" style="margin-left: auto; display: flex; align-items: center; gap: 6px">Player card<svg width="6" height="10" viewBox="0 0 6 10" aria-hidden="true"><path d="M0 0 L6 5 L0 10 Z" fill="#ffffff"></path></svg></a>
+        </div>
+      </aside>
+      </sc-if>
+      <section aria-labelledby="c-limits" style="background: rgba(40, 34, 29, 0.9); display: flex; flex-direction: column">
+        <div style="min-height: 32px; background: #2a1f86; box-shadow: inset 0 2px 0 #6a5fe0, inset 0 -2px 0 #110a4a; display: flex; align-items: center; gap: 8px; padding: 0 12px"><h2 id="c-limits" style="margin: 0; font-size: 15px; line-height: 20px; font-weight: 700">Lines</h2></div>
+        <div style="height: 24px; display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 8px; align-items: center; padding: 0 12px; background: #b9bcc4; color: #111214; font-weight: 600"><span aria-label="Line"></span><span>Plays</span></div>
+        <sc-for list="{{ lines }}" as="l" hint-placeholder-count="5">
+          <div style="height: 28px; display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 8px; align-items: center; padding: 0 12px; border-bottom: 1px solid #111214"><span class="chip" style="background: {{l.bg}}; color: {{l.ink}}">{{l.code}}</span><span style="color: #a1a5ab">{{l.positions}}</span></div>
+        </sc-for>
+      </section>
+      <section aria-labelledby="c-opp" style="background: rgba(40, 34, 29, 0.9); display: flex; flex-direction: column">
+        <div style="min-height: 32px; background: #2a1f86; box-shadow: inset 0 2px 0 #6a5fe0, inset 0 -2px 0 #110a4a; display: flex; align-items: center; gap: 8px; padding: 0 12px"><h2 id="c-opp" style="margin: 0; font-size: 15px; line-height: 20px; font-weight: 700">GW9 opponent</h2></div>
+        <a href="#" aria-label="Kroos Control: open the matchup" style="display: flex; align-items: center; gap: 8px; padding: 10px 12px 4px"><span class="disp" style="font-size: 15px">Kroos Control</span><svg width="6" height="10" viewBox="0 0 6 10" aria-hidden="true"><path d="M0 0 L6 5 L0 10 Z" fill="#ffffff"></path></svg></a>
+        <div style="display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 6px 8px; align-items: center; padding: 4px 12px 12px">
+          <span style="color: #a1a5ab">Table</span><span>3rd, <span style="color: #ffe600; font-weight: 700">17</span> pts</span>
+          <span style="color: #a1a5ab">Form</span><span style="display: flex; gap: 2px"><sc-for list="{{ oppForm }}" as="f" hint-placeholder-count="5"><span style="width: 18px; height: 20px; text-align: center; background: #050608; color: #ffe600; font-weight: 700">{{f}}</span></sc-for></span>
+        </div>
+      </section>
+    </div>
+
+  </div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"selected":{"editor":"enum","options":["none","Caicedo"],"default":"Caicedo"},"$preview":{"width":1440,"height":1030}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const sel = this.props.selected ?? 'none';
+    const picked = sel === 'Caicedo';
+    const CLUB = { EVE: ['#003399', '#FFFFFF'], MCI: ['#6CABDD', '#1C2C5B'], ARS: ['#E50107', '#FFFFFF'], LIV: ['#C8102E', '#00B2A9'], TOT: ['#FFFFFF', '#132257'], CHE: ['#034694', '#FFFFFF'], AVL: ['#670E36', '#95BFE5'] };
+    // Classic lines (spec/22 S22.3), drawn in the area colours of the positions under them.
+    const LINE = { GK: ['#e3cf98', '#111214', 'GK, exactly 1', 1, 1, 'GK'], DEF: ['#2f6bd8', '#ffffff', 'DEF, 3 to 5', 3, 5, 'CB, FB, WB'], CM: ['#41c3ae', '#111214', 'CM, 1 to 5', 1, 5, 'CDM, CM, WM'], AM: ['#9a3db8', '#ffffff', 'AM, 0 to 4', 0, 4, 'CAM, W'], FWD: ['#f28c8c', '#111214', 'FWD, 1 to 3', 1, 3, 'ST, SS'] };
+    const ROW = { FWD: 0, AM: 1, CM: 2, DEF: 3, GK: 4 };
+    const DIFF = [null, ['#57e08a', '#04130a', 'very easy'], ['#93b83a', '#0c1a06', 'easy'], ['#8a90a0', '#08090b', 'average'], ['#c9304f', '#ffffff', 'hard'], ['#8c1236', '#ffffff', 'very hard']];
+    const lum = (h) => [1, 3, 5].map((i) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }).reduce((s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i], 0);
+    const con = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+    const kit = (club, gk) => { const shirt = CLUB[club][gk ? 1 : 0]; return { shirt, ink: con(shirt, '#111214') >= con(shirt, '#ffffff') ? '#111214' : '#ffffff' }; };
+    const fixture = (o, d) => { const [team, side] = o.split(' '); return { opp: o, oppLabel: 'Opponent ' + team + ', ' + (side === '(H)' ? 'home' : 'away') + ', difficulty ' + d + ' of 5, ' + DIFF[d][2], diffBg: DIFF[d][0], diffInk: DIFF[d][1] }; };
+    const STAT = { Saka: 'doubt', Caicedo: 'yellow', Watkins: 'injured', Tonali: 'red' };
+    const marks = (n) => ({ isDoubt: STAT[n] === 'doubt', isYellow: STAT[n] === 'yellow', isInjured: STAT[n] === 'injured', isRed: STAT[n] === 'red' });
+    const W = 340, H = 525, CW = 78;
+    const STARTERS = [
+      ['Pickford', 'EVE', 1, 'GK', 0, 1, 'IPS (A)', 2, 6, 41],
+      ['Gvardiol', 'MCI', 2, 'DEF', 0, 4, 'COV (H)', 1, 2, 28], ['Gabriel', 'ARS', 3, 'DEF', 1, 4, 'FUL (H)', 3, 9, 52], ['Van Dijk', 'LIV', 4, 'DEF', 2, 4, 'BOU (A)', 4, 6, 47], ['Porro', 'TOT', 5, 'DEF', 3, 4, 'HUL (H)', 1, 12, 61],
+      ['Caicedo', 'CHE', 6, 'CM', 0, 2, 'LEE (A)', 2, 7, 44], ['Rice', 'ARS', 7, 'CM', 1, 2, 'FUL (H)', 3, 5, 39],
+      ['Rogers', 'AVL', 8, 'AM', 0, 3, 'BHA (H)', 4, 3, 30], ['Palmer', 'CHE', 9, 'AM', 1, 3, 'LEE (A)', 2, 15, 78], ['Saka', 'ARS', 10, 'AM', 2, 3, 'FUL (H)', 3, 8, 55],
+      ['Haaland', 'MCI', 11, 'FWD', 0, 1, 'COV (H)', 1, 13, 82]
+    ];
+    const starters = STARTERS.map(([name, club, no, line, i, n, o, d, last, season]) => {
+      const k = kit(club, line === 'GK');
+      const cx = (i + 0.5) * (W / n), cy = (ROW[line] + 0.5) * (H / 5);
+      const me = picked && name === sel;
+      return Object.assign({ name, club, no, line, lineBg: LINE[line][0], lineInk: LINE[line][1], shirt: k.shirt, ink: k.ink, cw: CW, left: Math.max(0, Math.min(W - CW, Math.round(cx - CW / 2))), top: Math.round(cy - 25), last, season, selected: me ? 'true' : 'false', rowBg: me ? '#050608' : 'transparent', rowEdge: me ? 'inset 3px 0 0 #6bfdfa' : 'none', mark: me ? '2px solid #ffffff' : 'none', pickLabel: name + ', ' + line + ': pick him up' }, fixture(o, d), marks(name));
+    });
+    const BENCH = [['S1', 'Henderson', 'CRY', 'GK', 'SUN (A)', 3, 2, 22], ['S2', 'Murillo', 'NFO', 'DEF', 'BRE (H)', 2, 1, 19], ['S3', 'Mbeumo', 'MUN', 'AM', 'NEW (A)', 5, 9, 49], ['S4', 'Watkins', 'AVL', 'FWD', 'BHA (H)', 4, 4, 40], ['S5', 'Kerkez', 'LIV', 'DEF', 'BOU (A)', 4, 2, 24], ['S6', 'Andersen', 'FUL', 'DEF', 'ARS (A)', 5, 1, 18], ['S7', 'Tonali', 'NEW', 'CM', 'MUN (H)', 4, 5, 31], ['S8', 'Kudus', 'TOT', 'AM', 'HUL (H)', 1, 3, 27], ['S9', 'João Pedro', 'CHE', 'FWD', 'LEE (A)', 2, 6, 35]];
+    const bench = BENCH.map(([order, name, club, line, o, d, last, season]) => Object.assign({ order, name, club, line, lineBg: LINE[line][0], lineInk: LINE[line][1], last, season }, fixture(o, d), marks(name)));
+    const count = (l) => STARTERS.filter((s) => s[3] === l).length;
+    const lines = ['GK', 'DEF', 'CM', 'AM', 'FWD'].map((code) => { const [bg, ink, title, lo, hi, positions] = LINE[code]; return { code, bg, ink, positions, on: count(code), range: lo === hi ? '(' + lo + ')' : '(' + lo + ' to ' + hi + ')', title: count(code) + ' on the pitch; ' + title, limits: lo === hi ? 'exactly ' + lo : lo + ' to ' + hi }; });
+    const shape = [count('DEF'), count('CM'), count('AM'), count('FWD')].filter((n) => n > 0).join('-');
+    // Classic's base set for the CM line (spec/22 S22.13, S22.15).
+    const scoring = [['Appearance', '1, 2 at 60 min'], ['Goal', '5'], ['Assist', '3'], ['Clean sheet, 60 min', '2'], ['Defensive actions, per 4', '+1'], ['Yellow card', '−1'], ['Red card', '−3'], ['Own goal', '−2'], ['Penalty missed', '−2']].map(([what, pts]) => ({ what, pts }));
+    const next3 = [['LEE (A)', 2], ['MCI (H)', 4], ['SUN (H)', 2]].map(([o, d]) => { const f = fixture(o, d); return { opp: o, label: f.oppLabel, bg: f.diffBg, ink: f.diffInk }; });
+    return { tags: false, picked, starters, bench, lines, shape, scoring, next3, oppForm: ['W', 'L', 'W', 'W', 'D'], form: ['W', 'W', 'L', 'W', 'D'] };
+  }
+}
+</script>
+</body>
+</html>

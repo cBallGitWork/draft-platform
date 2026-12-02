@@ -43,6 +43,7 @@ Named after its route: `team` for `/team`, `team-squad` for `/team/squad`.
   (1 Nov 2026).
 - The role card, opened from a starter's Role ▾ on the Tactics tab; its picture is in `team`
   (9 Nov 2026).
+- Classic mode's Tactics tab, a classic league's `/team`; its pictures are in `team` (2 Dec 2026).
 - [`team-squad`](team-squad/README.md): My team's Squad tab (1 Nov 2026).
 - [`team-fixtures`](team-fixtures/README.md): My team's Fixtures tab, Fixtures and Results with
   any cups (10 Nov 2026).
