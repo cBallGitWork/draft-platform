@@ -71,6 +71,23 @@ test("one value refused saves none of them, and says which", async () => {
   expect(await t.run((ctx) => ctx.db.query("platformSettings").collect())).toEqual([]);
 });
 
+// Craig on #2872: an expected gap is at least 1 minute; 0 would make its feed Late at once.
+test.each([0, -1, 1.5])("S15.10: an expected gap of %s minutes is refused, and nothing is set", async (minutes) => {
+  const t = freshConvex();
+  const admin = await asAdmin(t);
+  const refused = settingRefusals.footballLateAfterMinutes(minutes);
+  expect(refused).toContain(`whole number of minutes, 1 or more, not ${minutes}`);
+  await expectRefused(admin.mutation(api.admin.platformSettings.save, { ...CHANGED, footballLateAfterMinutes: minutes }), refused);
+  expect(await t.run((ctx) => ctx.db.query("platformSettings").collect())).toEqual([]);
+});
+
+test("S15.10: an expected gap of 1 minute is kept", async () => {
+  const t = freshConvex();
+  const admin = await asAdmin(t);
+  await admin.mutation(api.admin.platformSettings.save, { ...CHANGED, footballLateAfterMinutes: 1 });
+  expect((await admin.query(api.admin.platformSettings.settings, {})).footballLateAfterMinutes).toBe(1);
+});
+
 test("the settings are the admin's alone to read and save", async () => {
   const t = freshConvex();
   vi.stubEnv("ADMIN_EMAIL", ADMIN);
