@@ -36,6 +36,10 @@ export interface SportmonksMatch {
 /** Sportmonks' lineup types: named to start, or on the bench. */
 export const LINEUP_STARTER = 11;
 const LINEUP_BENCH = 12;
+/** Stats Sportmonks sends as an object and the site doesn't read, left out by name: 172863, a
+ *  man's rating split into attacking, passing, defending, duels, possession, goalkeeping and
+ *  discipline (first sent in gameweek 13, 2026/27). Any other stat that isn't a number still throws. */
+const UNREAD_OBJECT_STATS: ReadonlySet<number> = new Set([172863]);
 
 /** Sportmonks' match states (its `state_id`), as our four. A postponed, delayed or unsettled match
  *  is not started. An abandoned one counts as never played (S05.6, S05.7), so it is read as not
@@ -89,8 +93,9 @@ export function smScoreRead(match: RawFixture): ScoreRead {
 }
 
 /** One match as a live read gives it. Each man's stats are Sportmonks' running totals, kept as
- *  sent; a yes-or-no stat, as `captain` comes (true, in a real read of 8 Nov 2026), is 1 or 0; any
- *  other stat that isn't a number throws, naming it, rather than be dropped. A man sent twice is
+ *  sent; a yes-or-no stat, as `captain` comes (true, in a real read of 8 Nov 2026), is 1 or 0; a stat
+ *  in `UNREAD_OBJECT_STATS` is left out; any other stat that isn't a number throws, naming it,
+ *  rather than be dropped. A man sent twice is
  *  one man, his later row winning, in his first row's place (spec/07 `S07.13`). */
 export function mapSportmonksMatch(match: RawFixture): SportmonksMatch {
   const sent = (match.lineups ?? []).map((man): SportmonksMan => {
@@ -103,7 +108,7 @@ export function mapSportmonksMatch(match: RawFixture): SportmonksMatch {
       started: man.type_id === LINEUP_STARTER,
       formationField: man.formation_field,
       formationPosition: man.formation_position,
-      stats: (man.details ?? []).map(({ type_id, data }) => {
+      stats: (man.details ?? []).filter(({ type_id }) => !UNREAD_OBJECT_STATS.has(type_id)).map(({ type_id, data }) => {
         const value = typeof data?.value === "boolean" ? Number(data.value) : data?.value;
         if (typeof value !== "number") {
           throw new Error(`${SPORTMONKS} sent stat ${type_id} for player ${man.player_id} in match ${match.id} as ${JSON.stringify(value)}`);

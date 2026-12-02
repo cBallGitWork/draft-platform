@@ -8,7 +8,7 @@ import { afterRunLogged } from "../../admin/feedStatuses";
 import { LIVE_WINDOW_MS } from "../../shared/dueMatches";
 import { takeAllOrThrow } from "../../shared/cappedRead";
 import { MATCH_RECORDS_MOST } from "../../stats/matchRecordReads";
-import { ruledAssist, scoreRead, sideRunFields, sportmonksEvent, sportmonksLineupMan, sportmonksPlayerMatchRecord, sportmonksTickFields, type sideMatchOutcome } from "../../schema";
+import { ruledAssist, scoreRead, sideRunFields, sportmonksEvent, sportmonksLineupMan, sportmonksPlayerMatchRecord, sportmonksTickFields, sideMatchOutcome } from "../../schema";
 import { getData, liveFixturesUrl, MULTI_FIXTURES_MAX, sides, sportmonksToken } from "./sportmonks";
 import { mapSportmonksMatch } from "./sportmonksMatch";
 import { blankGoalAssists } from "./sportmonksAssists";
@@ -87,6 +87,41 @@ export const tick = internalAction({
         return live.length > 0;
       }, FEED_SCHEDULES.sportmonksLive.every),
     );
+  },
+});
+
+/** The most matches of one competition read whole to find a round's: a season's 380, with room. */
+const COMPETITION_MATCHES_MOST = 2000;
+
+/** A round's matches, by Sportmonks' ids: the ones of `competition`'s gameweek not dropped. */
+export const roundMatches = internalQuery({
+  args: { competition: v.number(), gameweek: v.number() },
+  returns: v.array(v.number()),
+  handler: async (ctx, { competition, gameweek }) => {
+    const held = await takeAllOrThrow(
+      ctx.db.query("sportmonksFixtures").withIndex("by_competition", (q) => q.eq("competition", competition)),
+      COMPETITION_MATCHES_MOST,
+      `Competition ${competition} holds more than ${COMPETITION_MATCHES_MOST} matches, so its gameweek ${gameweek} would be cut short`,
+    );
+    return held.filter((match) => match.gameweek === gameweek && match.droppedAt === undefined).map(({ code }) => code);
+  },
+});
+
+/** A played round read once, as the live tick reads a match being played (#1422): the points
+ *  comparison needs a whole gameweek's stats, and a deployment whose timed jobs are off (S20.23)
+ *  never ticked through it. Run from the CLI:
+ *  `npx convex run football/sportmonks/sportmonksLive:readRound '{"competition":8,"gameweek":13}'`. */
+export const readRound = internalAction({
+  args: { competition: v.number(), gameweek: v.number() },
+  returns: v.array(sideMatchOutcome),
+  handler: async (ctx, args) => {
+    const token = sportmonksToken();
+    if (token === null) throw new Error(`This deployment has no ${SPORTMONKS} token, so gameweek ${args.gameweek} can't be read`);
+    const codes = await ctx.runQuery(internal.football.sportmonks.sportmonksLive.roundMatches, args);
+    if (codes.length === 0) throw new Error(`Competition ${args.competition} holds no matches in gameweek ${args.gameweek}`);
+    const outcome = await tickCompetition(ctx, token, codes, Date.now());
+    if (!outcome.ok) throw new Error(outcome.error);
+    return outcome.matches;
   },
 });
 
