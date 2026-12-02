@@ -128,10 +128,12 @@ From `/grill the Tactics pitch` (Craig, 31 Oct 2026).
 - Each starter's shirt, a little bigger than today's, as on FM's, CM's, FPL's and Draft Fantasy's
   pitches.
 - Under it, a chip in his area's colour (goalkeeper, defence, midfield, attack) with his role's
-  short code, his stars for that role, his name, and his real opponent this gameweek ("COV (H)")
+  short name, his stars for that role, his name, and his real opponent this gameweek ("COV (H)")
   in the fixture-difficulty colour: both opponents in a double gameweek, none in a blank one.
-- A role's code is at most three letters, one per role, held with the role. The pitch shows the
-  code at every width; the squad list and the role card show the full name.
+- The pitch shows a role's short name ("Poacher", "No. 10"), held with the role, cut to fit with
+  its full name on hover; a role has no code. The squad list and the role card show the full name
+  (Craig, 18 Nov 2026, #2649; 19 Nov 2026, #2687: "Reword it, drop the code", "Cut the full name
+  to fit", "Drop it"). `S05.62`
 - Each slot shows its position label, which names the position, never its side: `spec/06`'s
   labels. "We don't need side specific, that's the game getting in the
   way."
