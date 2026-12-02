@@ -9,7 +9,7 @@ import { leagueHomeOf } from "../../support/convex/screenReads.harness";
 
 // Where league home says the season stands, for the deadline strip's first box (spec/12, S12.22;
 // #2674): the draft and its start until the draft is over, then the season, then over once the last
-// gameweek the league plays is final.
+// gameweek the league plays is final, in total points too (Craig, 19 Nov 2026, on #2716).
 
 /** The stage as the commissioner reads it: he runs no team, so the scores league's own panels, whose
  *  clubs it doesn't hold, aren't read. */
@@ -52,7 +52,7 @@ describe("S12.22 the stage league home reads", () => {
     return league;
   }
 
-  test("in its last gameweek, the season, with that gameweek's deadline, while a score may still move", async () => {
+  test("in its last gameweek, the season while a score may still move", async () => {
     const league = await endingAtSix();
     expect(await stageOf(league)).toEqual({ kind: "season", gameweek: GAMEWEEK });
   });
