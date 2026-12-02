@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
-import { changeRules, HELD_FIRST_RULES, holdGameweeks, holdGameweeksPastTheSeason, latestRules, moveFplDeadline, rulesIn, rulesRevision, rulesWith, TOTAL_POINTS } from "../../support/convex/leagueRules.harness";
+import { changeEveryRules, changeRules, HELD_FIRST_RULES, holdGameweeks, holdGameweeksPastTheSeason, latestRules, moveFplDeadline, rulesIn, rulesRevision, rulesWith, TOTAL_POINTS } from "../../support/convex/leagueRules.harness";
 import { HOUR_MS } from "../../../convex/shared/time";
 import { changesFromAt } from "../../../convex/gameweeks/nextGameweek";
 import { actingAs, adminCreatesLeague, ANN, COMMISSIONER, type TestConvex } from "../../support/convex/leagues.harness";
@@ -192,6 +192,18 @@ describe("a change saved mid-gameweek acts only from the next deadline (S03.11)"
     await passNextDeadline(w.t);
     expect(await clockRuns()).toEqual(friday);
     expect(await homeRuns()).toEqual(friday);
+  });
+
+  test("S03.11 the most teams can't go below what the gameweek under way plays", async () => {
+    const setMaxTeams = async (maxTeams: number) =>
+      (await actingAs(w.t, COMMISSIONER)).mutation(api.leagues.leagues.setMaxTeams, { leagueId: w.leagueId, maxTeams });
+    await setMaxTeams(6);
+    await changeEveryRules(w.t, w.leagueId, (rules) => ({ ...rules, gamesPerGameweek: 5 }));
+    await saveNow({ ...HELD_FIRST_RULES, gamesPerGameweek: 1 });
+    await expectRefused(setMaxTeams(4), "With 4 teams, a team can play at most 3 games a gameweek, not 5: one against each of the other 3."); // one-home-ok: the refusal as the commissioner reads it, as refusedAtSave.test.ts holds it
+
+    await passNextDeadline(w.t);
+    await setMaxTeams(4);
   });
 
   test("S03.11 the instructions a saved plan may hold", async () => {
