@@ -5,10 +5,14 @@
 // and the 60 types the starters of three finished Scottish Premiership matches carried (checked
 // 9 Nov 2026, on #1391, against `/v3/core/types`). Sportmonks has no in-box split, no shot
 // placement, no FPL index and no pass zones, which is most of what is missing (Craig, 9 Nov 2026,
-// on #1196). Clearances off the line have two types (582, 2271) and no match sent either, so the
-// stat waits for one that does.
+// on #1196). Clearances off the line have two types (582, 2271): the Premier League's gameweek 10
+// (17 Nov 2026, #2545) sent 582, as it did 95, 121 and 27269 (PASSES_IN_FINAL_THIRD). 27269 is
+// left out until Sportmonks' docs say whether it counts every final-third pass or the successful
+// ones. No match sends CLEANSHEET (194): it is a season-only type, so the clean sheet is worked out
+// in sportmonksPlayerStats.ts.
 
 import { ACCURATE_LAUNCHES, LAUNCHES } from "../../scoring/statKeys";
+import { CLEAN_SHEETS } from "../../stats/matchRecords";
 
 /** A catalogue stat Sportmonks doesn't send. */
 export const MISSING = "missing";
@@ -30,7 +34,7 @@ export const SPORTMONKS_STAT_IDS: Readonly<Record<string, number>> = {
   big_chance_missed: 581, // BIG_CHANCES_MISSED
   blocked_scoring_att: 58, // SHOTS_BLOCKED
   challenge_lost: 110, // DRIBBLED_PAST
-  clean_sheets: 194, // CLEANSHEET
+  clearance_off_line: 582, // CLEARANCE_OFFLINE
   dispossessed: 94, // DISPOSSESSED
   duel_lost: 1491, // DUELS_LOST
   duel_won: 106, // DUELS_WON
@@ -45,6 +49,7 @@ export const SPORTMONKS_STAT_IDS: Readonly<Record<string, number>> = {
   interception: 100, // INTERCEPTIONS
   last_man_tackle: 583, // LAST_MAN_TACKLE
   minutes: 119, // MINUTES_PLAYED
+  offside_provoked: 95, // OFFSIDES_PROVOKED
   ontarget_scoring_att: 86, // SHOTS_ON_TARGET
   outfielder_block: 97, // BLOCKED_SHOTS
   own_goals: 324, // OWN_GOALS
@@ -71,6 +76,7 @@ export const SPORTMONKS_STAT_IDS: Readonly<Record<string, number>> = {
   total_scoring_att: 42, // SHOTS_TOTAL
   total_tackle: 78, // TACKLES
   total_through_ball: 124, // THROUGH_BALLS
+  turnover: 121, // TURN_OVER
   touches: 120, // TOUCHES
   was_fouled: 96, // FOULS_DRAWN
   won_contest: 109, // SUCCESSFUL_DRIBBLES
@@ -79,11 +85,12 @@ export const SPORTMONKS_STAT_IDS: Readonly<Record<string, number>> = {
 };
 
 /** The catalogue stats Sportmonks doesn't send. A match's appearance, start, subs, result and
- *  winning goal come from its lineups, events and score, never a statistic type; so do the
- *  half-time clean sheet and goals conceded (#990), from its goal events' minutes: all worked out
- *  in sportmonksPlayerStats.ts (#1415). */
+ *  winning goal come from its lineups, events and score, never a statistic type; so do the clean
+ *  sheet, from the goals conceded while a man was on (#2545), and the half-time clean sheet and
+ *  goals conceded (#990), from its goal events' minutes: all worked out in sportmonksPlayerStats.ts
+ *  (#1415). */
 export const NOT_IN_SPORTMONKS: readonly string[] = [
-  "clean_sheet_half_time", "goals_conceded_half_time",
+  CLEAN_SHEETS, "clean_sheet_half_time", "goals_conceded_half_time",
   "accurate_back_zone_pass", "accurate_chipped_pass", "accurate_corners_intobox", "accurate_cross_nocorner", "accurate_flick_on",
   "accurate_freekick_cross", "accurate_fwd_zone_pass", "accurate_goal_kicks", "accurate_keeper_sweeper",
   "accurate_keeper_throws", ACCURATE_LAUNCHES, "accurate_layoffs", "accurate_pull_back", "accurate_throws", "appearances",
@@ -101,7 +108,7 @@ export const NOT_IN_SPORTMONKS: readonly string[] = [
   "att_post_right", "att_rf_goal", "att_rf_target", "att_rf_total", "att_setpiece", "att_sv_high_centre", "att_sv_high_left",
   "att_sv_high_right", "att_sv_low_centre", "att_sv_low_left", "att_sv_low_right", "attempted_tackle_foul",
   "attempts_conceded_ibox", "attempts_conceded_obox", "attempts_ibox", "attempts_obox", "big_chance_saves", "big_chance_scored",
-  "blocked_cross", "blocked_pass", "carries", "clearance_off_line", "clearances_blocks_interceptions", "corner_taken",
+  "blocked_cross", "blocked_pass", "carries", "clearances_blocks_interceptions", "corner_taken",
   "creativity", "cross_not_claimed", "crosses_18yard", "crosses_18yardplus", "dangerous_play", "defensive_contribution",
   "dive_catch", "dive_save", "diving_save", "draws", "effective_blocked_cross", "effective_clearance",
   "effective_head_clearance", "expected_assists", "expected_goal_involvements", "expected_goals_conceded", "final_third_entries",
@@ -109,7 +116,7 @@ export const NOT_IN_SPORTMONKS: readonly string[] = [
   "gk_smother", "goal_assist_deadball", "goal_assist_intentional", "goal_assist_openplay", "goal_assist_setplay",
   "goal_fastbreak", "goal_kicks", "goals_conceded_ibox", "goals_conceded_obox", "goals_openplay", "hand_ball", "head_clearance",
   "head_pass", "ict_index", "influence", "interception_won", "interceptions_in_box", "keeper_pick_up", "keeper_throws",
-  "leftside_pass", "long_pass_own_to_opp", "long_pass_own_to_opp_success", "losses", "lost_corners", "offside_provoked",
+  "leftside_pass", "long_pass_own_to_opp", "long_pass_own_to_opp_success", "losses", "lost_corners",
   "offtarget_att_assist", "ontarget_att_assist", "open_play_pass", "overrun", "own_goals_conceded", "passes_left",
   "passes_right", "pen_area_entries", "pen_area_entries_open_play", "pen_goals_conceded", "penalty_faced", "poss_lost_ctrl",
   "poss_won_att_3rd", "poss_won_def_3rd", "poss_won_mid_3rd", "post_scoring_att", "progressive_carries", "put_through",
@@ -119,7 +126,7 @@ export const NOT_IN_SPORTMONKS: readonly string[] = [
   "successful_pen_area_entries_open_play", "successful_put_through", "threat", "times_tackled", "total_back_zone_pass",
   "total_chipped_pass", "total_corners_intobox", "total_cross_nocorner", "total_fastbreak", "total_final_third_passes",
   "total_flick_on", "total_fwd_zone_pass", "total_high_claim", "total_keeper_sweeper", LAUNCHES, "total_layoffs",
-  "total_pull_back", "total_sub_off", "total_sub_on", "total_throws", "touches_in_final_third", "touches_in_opp_box", "turnover",
+  "total_pull_back", "total_sub_off", "total_sub_on", "total_throws", "touches_in_final_third", "touches_in_opp_box",
   "unsuccessful_touch", "winning_goal", "wins", "won_corners",
 ];
 
