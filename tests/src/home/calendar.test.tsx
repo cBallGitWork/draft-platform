@@ -25,12 +25,8 @@ const events: CalendarEvent[] = [
 ];
 const openCalendar = (home: HomeData = { calendar: events }) => openApp(HOME_CALENDAR_PATH, manager, { home });
 const grid = (name: string) => screen.findByRole("grid", { name });
-/** A day's cell, its name its day's then its events. */
-const day = (name: string) => screen.getByRole("gridcell", { name: (cellName) => cellName.startsWith(`${name} `) || cellName === name });
-/** What a cell shows on screen: its date and events, without the day's name a screen reader hears. */
-const shown = (cell: HTMLElement) => [...cell.children].filter((child) => !child.classList.contains("sr-only")).map((child) => child.textContent).join("");
-/** The day's name a screen reader hears first. */
-const dayName = (cell: HTMLElement | undefined) => cell?.querySelector(".sr-only")?.textContent?.trim();
+/** A day's cell, named by its day and then what it holds; its text after the day's name. */
+const day = (name: string) => screen.getByRole("gridcell", { name: new RegExp(`^${name}\\b`) }).textContent?.slice(name.length);
 
 describe("S12.24 the month grid", () => {
   it("S12.24 opens from Home's Calendar tab on this UK month, Monday first, six weeks", async () => {
@@ -40,30 +36,30 @@ describe("S12.24 the month grid", () => {
     const month = await grid("November 2026");
     expect(within(month).getAllByRole("columnheader").map((head) => head.textContent)).toEqual(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]);
     const cells = within(month).getAllByRole("gridcell");
-    expect([cells.length, dayName(cells[0]), dayName(cells.at(-1))]).toEqual([42, "Monday 26 October", "Sunday 6 December"]);
+    expect([cells.length, cells[0].textContent, cells.at(-1)?.textContent]).toEqual([42, "Monday 26 October26", "Sunday 6 December6"]);
     expect(app.home.useCalendarMonth).toHaveBeenCalledWith(league.leagueId, { year: 2026, month: 11 });
   });
 
   it("S12.24 each day holds its deadline, the draft and its waiver runs at their UK times; a gameweek shows only as its deadline", async () => {
     openCalendar();
     await grid("November 2026");
-    expect(shown(day("Saturday 7 November"))).toBe(`7${calendarEventWords.deadline(11)}11:00`);
-    expect(shown(day("Friday 6 November"))).toBe("6");
-    expect(shown(day("Saturday 14 November"))).toBe(`14${calendarEventWords.draft}19:00`);
-    expect(shown(day("Thursday 19 November"))).toBe(`19${calendarEventWords.waiverRun}18:00`);
+    expect(day("Saturday 7 November")).toBe(`7${calendarEventWords.deadline(11)}11:00`);
+    expect(day("Friday 6 November")).toBe("6");
+    expect(day("Saturday 14 November")).toBe(`14${calendarEventWords.draft}19:00`);
+    expect(day("Thursday 19 November")).toBe(`19${calendarEventWords.waiverRun}18:00`);
   });
 
   it("S12.24 shows the months either side's events in their days on the grid", async () => {
     openCalendar();
     await grid("November 2026");
-    expect(shown(day("Thursday 29 October"))).toBe(`29${calendarEventWords.waiverRun}18:00`);
-    expect(shown(day("Saturday 5 December"))).toBe(`5${calendarEventWords.deadline(14)}11:00`);
+    expect(day("Thursday 29 October")).toBe(`29${calendarEventWords.waiverRun}18:00`);
+    expect(day("Saturday 5 December")).toBe(`5${calendarEventWords.deadline(14)}11:00`);
   });
 
   it("S12.24 marks today", async () => {
     openCalendar();
     await grid("November 2026");
-    expect(shown(screen.getByRole("gridcell", { current: "date" }))).toBe(`18${todayWords}`);
+    expect(screen.getByRole("gridcell", { current: "date" }).textContent).toBe(`Wednesday 18 November18${todayWords}`);
   });
 
   it("S12.24 ◄ and ► step a month, and Today comes back", async () => {

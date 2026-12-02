@@ -12,8 +12,7 @@ import { calendarEventWords, calendarLoadingWords, dayNameWords, monthWords, tod
 // League home's Calendar tab (#2683; spec/12 S12.24; docs/design/approved/home/, The Calendar tab):
 // a UK month as FM's month grid, Monday first, six weeks, each day holding the league's deadlines,
 // the draft and the waiver runs at their UK times. Today has the current edge; days gone and other
-// months' days are dimmed. ◄ and ► step a month, Today comes back; a day opens nothing. No breaks:
-// Craig dropped them (19 Nov 2026, on #2663); an unplayed gameweek simply has no deadline.
+// months' days are dimmed. ◄ and ► step a month, Today comes back; a day opens nothing.
 
 /** A day as the UTC midnight of the UK day it stands for, as the month's query counts them. */
 const ukDayOf = (at: number) => Math.floor((at + londonOffset(at)) / DAY_MS) * DAY_MS;
@@ -72,7 +71,7 @@ export function CalendarPage({ league, seam }: { league: LeagueSummary; seam: Ho
       {events === undefined ? (
         <Loading className="bg-panel px-3 py-2">{calendarLoadingWords}</Loading>
       ) : (
-        <div role="grid" aria-label={monthWords(firstDayOf(shown))} className="overflow-x-auto">
+        <div role="grid" aria-label={monthWords(firstDayOf(shown))} className="relative overflow-x-auto">
           <div role="row" className="grid min-w-max grid-cols-7 gap-px bg-head font-semibold text-ground lg:min-w-0">
             {days.slice(0, 7).map((day) => (
               <div key={day} role="columnheader" className="px-2.5 py-0.5">
@@ -102,18 +101,18 @@ function Day({ day, today, inMonth, events }: { day: number; today: number; inMo
     <div
       role="gridcell"
       aria-current={isToday ? "date" : undefined}
-      className={`relative min-h-28 min-w-28 bg-panel px-2.5 pt-1.5 pb-2 ${isToday ? "shadow-current-edge" : "shadow-panel-top"}`}
+      className={`min-h-28 min-w-28 bg-panel px-2.5 pt-1.5 pb-2 ${isToday ? "shadow-current-edge" : "shadow-panel-top"}`}
     >
-      {/* The day's full name is read first and its events after it: an aria-label would hide them. */}
-      <span className="sr-only">{dayNameWords(day)} </span>
       <div className="flex items-baseline gap-2 text-lead">
+        {/* The day's full name is read out with what it holds, the number alone is seen. */}
+        <span className="sr-only">{dayNameWords(day)}</span>
         <span aria-hidden="true" className={isToday ? "font-bold" : dimmed ? "text-muted" : "font-semibold text-soft"}>
           {new Date(day).getUTCDate()}
         </span>
         {isToday && <span className="text-data font-semibold">{todayWords}</span>}
       </div>
+      {/* A dimmed day's events take the muted colour, never a fade, so they keep their contrast. */}
       {events.map((event) => (
-        // A dimmed day's events take the muted colour, never an opacity: faded text fails WCAG AA (S12.14).
         <div key={`${event.kind}-${event.at}`} className={`flex gap-2 ${dimmed ? "text-muted" : ""}`}>
           <span className={EVENT_CLASSES[event.kind]}>{event.kind === "deadline" ? calendarEventWords.deadline(event.gameweek) : calendarEventWords[event.kind]}</span>
           <span className={`ml-auto ${dimmed ? "" : "text-soft"}`}>{ukTimeOfDayWords(event.at)}</span>

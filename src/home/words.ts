@@ -3,7 +3,7 @@
 import { TOP_ROWS } from "../../convex/home/glance";
 import { YOUR_LINEUP } from "../../convex/lineup/instructionsWords";
 import { andListWords, LOCALE } from "../../convex/shared/moments";
-import { DRAFT_TITLE, fewestTeamsWords, flagOf, noHeadToHeadsTotalPointsWords, notSetWords, placeWords, TABLE_TITLE, tradedNames } from "../shared/words";
+import { DRAFT_TITLE, fewestTeamsWords, flagOf,noHeadToHeadsTotalPointsWords, notSetWords, placeWords, TABLE_TITLE, tradedNames } from "../shared/words";
 import { foldedGlyph } from "../shared/controls/words";
 import { gameweekShort } from "../shared/when/words";
 import { columns as tableColumns } from "../table/words";
@@ -109,7 +109,7 @@ export const LETTER_TITLE = "From the commissioner";
 /** The weekly recap (spec/12, League home): its panel, Read the recap's page, and the line under it
  *  once a score has changed since it was written (Craig, 6 Nov 2026). */
 export const recapTitle = (gameweek: number) => `${gameweekShort(gameweek)} recap`;
-export const readRecapLink = "Read the recap";
+export { readRecapLink } from "../shared/words";
 export const scoreChangedWords = "A score has changed since this recap was written.";
 export const changedMatchupLink = "See the matchup";
 export const loadingRecapWords = "Loading the recap…";
@@ -178,7 +178,7 @@ export const calendarEventWords = {
   waiverRun: "Waivers",
 } as const;
 
-export const noMovesWords = "No player has joined or left a squad yet.";
+export const noMovesWords ="No player has joined or left a squad yet.";
 type SquadMove = LeagueHome["squadMoves"][number];
 /** A squad move in a line: "Saka joined Kroos Control", or a trade as one: "Lions traded Saka to
  *  Tigers for Palmer and Rice" (#1491). */
