@@ -19,6 +19,9 @@ each league's **commissioner**.
   strikers, positions worked out from starts, any player; and tunes the position-change thresholds.
   The feeds page below is a tab of it (`/grill positions`, 20 Oct 2026).
 - Sets the stat-correction window (`spec/07`).
+- Sets the dubious goals lock on the dashboard's Settings tab, beside the stat-correction window:
+  how long after full time a match with a dubious goal waits for him before the rules' pick
+  stands, 3 hours by default (`S24.22`; Craig, 30 Nov 2026, on #2831). `S15.13`
 - Can remove a manager from a league. The team stays, for the commissioner to hand to someone
   new (`spec/09`).
 - Owns the site's scoring set and changes it by patch (`spec/14`, 25 Oct 2026).
