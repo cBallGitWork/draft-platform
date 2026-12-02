@@ -5,11 +5,11 @@
 // and the 60 types the starters of three finished Scottish Premiership matches carried (checked
 // 9 Nov 2026, on #1391, against `/v3/core/types`). Sportmonks has no in-box split, no shot
 // placement, no FPL index and no pass zones, which is most of what is missing (Craig, 9 Nov 2026,
-// on #1196). Gameweek 10's Premier League lineups (17 Nov 2026, #2545) sent clearances off the line
-// (582), offsides provoked (95) and turnovers (121); they sent no CLEANSHEET (194), a season stat
-// only, so the clean sheet is worked out. They sent 27269 PASSES_IN_FINAL_THIRD too, but whether it
-// counts every pass or the successful ones wasn't checked against Sportmonks' docs, so neither
-// final-third pass stat is mapped to it yet.
+// on #1196). Clearances off the line have two types (582, 2271): the Premier League's gameweek 10
+// (17 Nov 2026, #2545) sent 582, as it did 95, 121 and 27269 (PASSES_IN_FINAL_THIRD). 27269 is
+// left out until Sportmonks' docs say whether it counts every final-third pass or the successful
+// ones. No match sends CLEANSHEET (194): it is a season-only type, so the clean sheet is worked out
+// in sportmonksPlayerStats.ts.
 
 import { ACCURATE_LAUNCHES, LAUNCHES } from "../../scoring/statKeys";
 import { CLEAN_SHEETS } from "../../stats/matchRecords";
@@ -76,8 +76,8 @@ export const SPORTMONKS_STAT_IDS: Readonly<Record<string, number>> = {
   total_scoring_att: 42, // SHOTS_TOTAL
   total_tackle: 78, // TACKLES
   total_through_ball: 124, // THROUGH_BALLS
-  touches: 120, // TOUCHES
   turnover: 121, // TURN_OVER
+  touches: 120, // TOUCHES
   was_fouled: 96, // FOULS_DRAWN
   won_contest: 109, // SUCCESSFUL_DRIBBLES
   won_tackle: 27267, // TACKLES_WON
@@ -85,9 +85,10 @@ export const SPORTMONKS_STAT_IDS: Readonly<Record<string, number>> = {
 };
 
 /** The catalogue stats Sportmonks doesn't send. A match's appearance, start, subs, result and
- *  winning goal come from its lineups, events and score, never a statistic type; so do the
- *  half-time clean sheet and goals conceded (#990), from its goal events' minutes, and the clean
- *  sheet (#2545): all worked out in sportmonksPlayerStats.ts (#1415). */
+ *  winning goal come from its lineups, events and score, never a statistic type; so do the clean
+ *  sheet, from the goals conceded while a man was on (#2545), and the half-time clean sheet and
+ *  goals conceded (#990), from its goal events' minutes: all worked out in sportmonksPlayerStats.ts
+ *  (#1415). */
 export const NOT_IN_SPORTMONKS: readonly string[] = [
   CLEAN_SHEETS, "clean_sheet_half_time", "goals_conceded_half_time",
   "accurate_back_zone_pass", "accurate_chipped_pass", "accurate_corners_intobox", "accurate_cross_nocorner", "accurate_flick_on",
@@ -107,7 +108,7 @@ export const NOT_IN_SPORTMONKS: readonly string[] = [
   "att_post_right", "att_rf_goal", "att_rf_target", "att_rf_total", "att_setpiece", "att_sv_high_centre", "att_sv_high_left",
   "att_sv_high_right", "att_sv_low_centre", "att_sv_low_left", "att_sv_low_right", "attempted_tackle_foul",
   "attempts_conceded_ibox", "attempts_conceded_obox", "attempts_ibox", "attempts_obox", "big_chance_saves", "big_chance_scored",
-  "blocked_cross", "blocked_pass", "carries","clearances_blocks_interceptions", "corner_taken",
+  "blocked_cross", "blocked_pass", "carries", "clearances_blocks_interceptions", "corner_taken",
   "creativity", "cross_not_claimed", "crosses_18yard", "crosses_18yardplus", "dangerous_play", "defensive_contribution",
   "dive_catch", "dive_save", "diving_save", "draws", "effective_blocked_cross", "effective_clearance",
   "effective_head_clearance", "expected_assists", "expected_goal_involvements", "expected_goals_conceded", "final_third_entries",
