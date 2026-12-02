@@ -174,7 +174,7 @@ export const columnHeadWords = (teamName: string) => {
 };
 /** The centre column's tabs (spec/10 S10.14, S10.15; the approved 1440-stats picture). */
 export const STATS_TITLE = "Stats";
-export const centreViewsLabel = "Vidiprinter or stats";
+export const centreViewsLabel = `${VIDIPRINTER_TITLE} or stats`;
 export const centreViewWords = { vidiprinter: VIDIPRINTER_TITLE, stats: STATS_TITLE } as const;
 /** The Stats view's table for each team, read out by its name; its fixed columns, the league's
  *  stat columns sitting between Min and Role + (the approved picture); and the bench's head row. */
