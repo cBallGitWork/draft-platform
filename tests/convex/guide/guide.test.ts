@@ -77,7 +77,17 @@ describe("the admin changes it, and managers see it at once", () => {
     ]);
   });
 
-  test("S23.13: entries reorder within a section and move to another", async () => {
+  test("S23.13: entries reorder within a section", async () => {
+    const { basics, runs } = await aGuide();
+    await (await asAdmin(t)).mutation(api.guide.guide.moveEntry, { entryId: runs, sectionId: basics, place: 0 });
+    expect(await outline()).toEqual([
+      ["Basics", ["Runs", "Stars"]],
+      ["Tactics", ["Formations"]],
+    ]);
+  });
+
+  // The Guide tab's "Move to" choice and its two hints (the rest of S23.17) are #2914's screen.
+  test("S23.17: the admin moves an added entry into another section, and the one it left closes up", async () => {
     const { runs, stars, tactics } = await aGuide();
     await (await asAdmin(t)).mutation(api.guide.guide.moveEntry, { entryId: runs, sectionId: tactics, place: 0 });
     expect(await outline()).toEqual([

@@ -46,3 +46,8 @@ Feature 23 of [SPEC.md](../SPEC.md). Only Craig's answers: `/grill guide`, four 
   and moves them within Tactics, but can't remove them or add new ones, and the Guide adds one by
   itself when a formation is added: "Follow the formations list, edit only" (Craig, 19 Nov 2026, on
   #2745). `S23.16`
+- The admin can move an added entry into another section, as well as up and down in its own. Beside
+  a section with entries, the admin's Guide tab says "Remove or move its entries first", and beside
+  Tactics, which holds the formations, "Holds the formations, so it stays" (Craig, 2 Dec 2026, on
+  #2786, under his 5 Nov 2026 standing answer: "always give an admin the option to do whatever").
+  `S23.17`
