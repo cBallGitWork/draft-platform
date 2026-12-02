@@ -4,11 +4,11 @@ import type { LetterSummary } from "../../convex/mail/mail";
 import { MY_TEAM_PATH } from "../frame/menu";
 import { MailLine, MailWidget } from "../myTeam/squad/MailWidget";
 import type { LatestMail } from "../myTeam/squad/seam";
-import { MAIL_TABS, mailTabWords, noUnreadWords, nothingNeedsYouWords, type MailTab } from "../shared/words";
+import { MAIL_TABS, mailTabWords, noUnreadWords, nothingNeedsYouWords, startersNeedingYou, type MailTab } from "../shared/words";
 import { Choice } from "../ui/Choice";
 import { PanelNote } from "../ui/Panel";
 import type { LeagueHome } from "./seam";
-import { flagOf, MAIL_TITLE, mailViewLabel, starterNeedsYouWords } from "./words";
+import { MAIL_TITLE, mailViewLabel } from "./words";
 
 type LineupNow = NonNullable<LeagueHome["yours"]>["lineup"];
 
@@ -19,10 +19,7 @@ type LineupNow = NonNullable<LeagueHome["yours"]>["lineup"];
 export function HomeMail({ mail, lineup }: { mail: LatestMail | null | undefined; lineup: LineupNow }) {
   const [view, setView] = useState<MailTab>("needsYou");
   const name = useId();
-  const starters = (lineup?.flagged ?? []).flatMap((starter) => {
-    const flag = flagOf(starter.chanceOfPlaying);
-    return flag === null ? [] : [{ playerCode: starter.playerCode, words: starterNeedsYouWords(starter.name, flag) }];
-  });
+  const starters = startersNeedingYou(lineup?.flagged ?? []);
   const letters = mail?.needsYou ?? [];
   const waiting = starters.length + letters.length;
   const controls = (

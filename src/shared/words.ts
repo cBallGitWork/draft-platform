@@ -214,6 +214,18 @@ export const mailTabWords = (unread: number, needsYou: number): Record<MailTab, 
 });
 export const noUnreadWords = "No unread letters.";
 export const nothingNeedsYouWords = "Nothing waits on you.";
+/** A player's flag by FPL's chance he plays: "doubtful" at 25 to 75%, "out" at 0, else none. */
+export const flagOf = (chanceOfPlaying: number | null) =>
+  chanceOfPlaying === 0 ? "out" : chanceOfPlaying !== null && chanceOfPlaying >= 25 && chanceOfPlaying <= 75 ? "doubtful" : null;
+/** A doubtful or out starter, a Needs you item opening Tactics (S16.7). */
+export const starterNeedsYouWords = (name: string, flag: "doubtful" | "out") => `${name} is ${flag} and starts`;
+/** The flagged starters Home's Mail panel and Mail list under Needs you (S16.7), each in its words. */
+export const startersNeedingYou = (flagged: readonly { playerCode: number; name: string; chanceOfPlaying: number | null }[]) =>
+  flagged.flatMap(({ playerCode, name, chanceOfPlaying }) => {
+    const flag = flagOf(chanceOfPlaying);
+    return flag === null ? [] : [{ playerCode, words: starterNeedsYouWords(name, flag) }];
+  });
+export type StarterNeedingYou = ReturnType<typeof startersNeedingYou>[number];
 
 /** The league's table, on the table screen, league home, My team and the matchup alike: said
  *  while every team has played nothing, the row of the viewer's team, and the league average. */
