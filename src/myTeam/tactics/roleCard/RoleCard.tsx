@@ -1,8 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { Id } from "../../../../convex/_generated/dataModel";
-import { positionOfSlot } from "../../../../convex/lineup/pitch";
 import type { RoleCard as RoleCardData } from "../../../../convex/lineup/roleCardShape";
-import { roleIn, type Formation } from "../../../../convex/lineup/roles";
+import { roleIn, starterLabelOf, type Formation } from "../../../../convex/lineup/roles";
 import type { RoleRun } from "../../../../convex/scoring/scoringSet";
 import { starsIn } from "../../../../convex/stars/bestRole";
 import { NO_DATA, UNSURE } from "../../../../convex/stars/starsShape";
@@ -73,7 +72,7 @@ export function RoleCard({ player, starter, runs, card, onPlay, onClose }: Shown
   }, []);
   const inUse = roleIn(starter, starter.role);
   const [previewed, setPreviewed] = useState(inUse.key);
-  const position = positionOfSlot(starter);
+  const position = starterLabelOf(starter);
   const role = card?.roles.find(({ key }) => key === previewed) ?? card?.roles[0];
   const title = player.clubShortName === null ? player.name : `${player.name} ${player.clubShortName}`;
   return (

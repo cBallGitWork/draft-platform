@@ -6,7 +6,7 @@
 // role is for.
 
 import type { Position } from "../positions/positionTables";
-import { positionOfSlot, SUPPORT_STRIKER_ROLE, type Cell, type SlotPosition } from "./pitch";
+import { positionOfSlot, slotLabelOf, SUPPORT_STRIKER_ROLE, type Cell, type SlotLabel, type SlotPosition } from "./pitch";
 
 export interface Role {
   /** Saved with a lineup, so never renamed: a new name is a new role. */
@@ -193,6 +193,10 @@ export const offersRole = (cell: Cell, key: string, formation: Formation): boole
  *  first. Whether the formation offers it is checked when the lineup is saved (lineup.ts), never
  *  here, so an auto-sub that leaves two centre-backs changes no other starter's role. */
 export const roleIn = (cell: Cell, given: string | undefined): Role => everyRoleOf(cell).find(({ key }) => key === given) ?? everyRoleOf(cell)[0];
+
+/** The label a starter's slot reads in the role he plays there (pitch.ts's `slotLabelOf`): SS on
+ *  the support striker, everywhere the slot shows (spec/06 `S06.10`; Craig, 19 Nov 2026, on #2721). */
+export const starterLabelOf = (starter: Cell & { role?: string }): SlotLabel => slotLabelOf(starter, roleIn(starter, starter.role).key);
 
 /** Each slot position as spec/05's list names it, to tell apart two roles of one name. */
 const POSITION_WORDS: Record<SlotPosition, string> = {

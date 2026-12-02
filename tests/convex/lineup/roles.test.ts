@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { lineupProblems, type Lineup } from "../../../convex/lineup/lineup";
 import { problemWords } from "../../../convex/lineup/lineupWords";
 import { AREAS, LANES, positionOfSlot, type SlotPosition } from "../../../convex/lineup/pitch";
-import { centreBacksIn, DEFAULT_ROLES, everyRoleOf, isRole, offersRole, roleIn, roleName, rolesOfSlot } from "../../../convex/lineup/roles";
+import { centreBacksIn, DEFAULT_ROLES, everyRoleOf, isRole, offersRole, roleIn, roleName, rolesOfSlot, starterLabelOf } from "../../../convex/lineup/roles";
 import { FIRST_ROLE_OWN_STATS, FIRST_ROLES } from "../../../convex/scoring/draftedRoleAdjustments";
 import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
 import { scoreTeam } from "../../../convex/scoring/teamPoints";
@@ -251,4 +251,13 @@ describe("an auto-sub (spec/05 Auto-subs)", () => {
     const result = subbed(pressing, positions, plays(pressing, [STRIKER]));
     expect(result.lineup.starters).toContainEqual({ playerCode: FIRST, ...STRIKERS_CELL, role: "pressingForward" });
   });
+});
+
+// A starter's slot label follows the role he plays there, everywhere the slot shows (spec/06
+// `S06.10`; Craig, 19 Nov 2026, on #2721).
+test("S06.10: a starter behind the striker reads SS only on the shadow striker", () => {
+  const cell = { area: "attackingMidfield", lane: "centre" } as const;
+  expect(starterLabelOf({ ...cell, role: "attackingMidfieldShadowStriker" })).toBe("SS");
+  expect(starterLabelOf({ ...cell, role: "carrier" })).toBe("CAM");
+  expect(starterLabelOf({ area: "attack", lane: "centre", role: "attackingMidfieldShadowStriker" })).toBe("ST");
 });
