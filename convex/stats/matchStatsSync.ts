@@ -219,7 +219,9 @@ async function syncMatch(
   const fullTime = summary.status === PL_FULL_TIME;
   if (!fullTime && beforeFullTime === "wait") return null;
   const fixture = await readPlFixture(summary.id);
-  const { slots, unmatched } = matchSlots(fixture, codeByOpta);
+  // Only who started is stored, so a sheet's formation, which the positions sync reads and refuses
+  // when it doesn't draw the starters, never stops the stats (#2967).
+  const { slots, unmatched } = matchSlots(fixture, codeByOpta, { placed: false });
   const reads = new Map(
     await Promise.all(namedMen(fixture).map(async (man) => [man.id, await readPlPlayerStats(man.id, fixture.id)] as const)),
   );

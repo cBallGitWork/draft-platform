@@ -21,7 +21,7 @@ export interface MatchSlot {
   fixtureCode: number;
   started: boolean;
   /** The side's formation as its sheet labels it, e.g. "4-2-3-1"; null on the bench, or for a sheet
-   *  that carries none. The label need not count the lines drawn: 2025/26's "4-5-1"s draw 4-3-2-1. */
+   *  that carries none or is read unplaced (`matchSlots`). The label need not count the lines drawn: 2025/26's "4-5-1"s draw 4-3-2-1. */
   formation: string | null;
   /** His line of it: 0 the keeper, counting up the pitch. Null whenever `formation` is. */
   line: number | null;
@@ -40,17 +40,21 @@ export interface PlStatLine {
   stats: Record<string, number>;
 }
 
-/** Every named man's slot, from both sides' sheets. A side not yet named has no slots. */
+/** Every named man's slot, from both sides' sheets. A side not yet named has no slots. Read
+ *  `placed: false`, for a reader that needs only who started (the match stats, #2967), every slot
+ *  is unplaced and the formation is never read, so a sheet whose formation does not draw its
+ *  starters (`startingPlaces`) still names its men. */
 export function matchSlots(
   fixture: RawPlFixture,
   codeByOpta: ReadonlyMap<string, number>,
+  { placed }: { placed: boolean } = { placed: true },
 ): { slots: MatchSlot[]; unmatched: UnmatchedPlayer[] } {
   const fixtureCode = requireFixtureCode(fixture);
   const { codes, unmatched } = matchPlayers(fixture, codeByOpta);
   const slots: MatchSlot[] = [];
   for (const list of fixture.teamLists ?? []) {
     if (list === null) continue;
-    const places = startingPlaces(fixture.id, list);
+    const places = placed ? startingPlaces(fixture.id, list) : null;
     const addSlot = (id: number, started: boolean): void => {
       const playerCode = codes.get(id);
       if (playerCode === undefined) return; // In `unmatched`, which the caller reports.

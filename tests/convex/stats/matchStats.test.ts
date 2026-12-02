@@ -103,6 +103,19 @@ test("a match FPL has not filled in stays provisional, and a starter's minutes a
   expect(statValue(mcBurnie, "goals_scored")).toBeNull();
 });
 
+// S07.4, #2967: Man City's sheet at PL fixture 128950 drew a substitute and left a starter out.
+test("S07.4: a sheet whose formation does not draw its starters still has every named man's record", async () => {
+  const t = await withHullEverton();
+  const payloads = recordedGw6();
+  const hull = payloads.pl.fixtures.find((fixture) => fixture.id === MATCH.hullEverton.pl)!.teamLists![0]!;
+  hull.formation!.players[3][0] = hull.substitutes[0].id;
+
+  const run = await syncAt(t, FULL_TIME_READ, payloads);
+
+  expect(run.outcome).toMatchObject({ ok: true, matches: [{ fixtureCode: HULL_EVERTON, ok: true, state: "complete", players: 40 }] });
+  expect([...(await heldMatch(t)).records.values()].filter((record) => record.started)).toHaveLength(22);
+});
+
 // S07.2
 test("a correction after the lock changes nothing, and is recorded once for the feeds page", async () => {
   const t = await withHullEverton();
