@@ -104,7 +104,7 @@ The issues that build the rest of the screen: #845 (the pitch's chips), #847 (th
 A classic league's Tactics tab (`spec/22`; #2626), the same route. No formations, presets, roles or
 team instructions: any eleven that keep each position (GK, DEF, CM, AM, FWD; the spec's line) inside its
 limits stand (S22.8, S22.9). On screen it is his position, never a line or a group (Craig, 2 Dec 2026:
-"In a fantasy game, that's his position"); his real one (W, CB) isn't shown beside it.
+"In a fantasy game, that's his position"); his real one (W, CB) is dropped here, kept only on the player card (S22.22).
 
 - `1440-classic.png`: at rest (source `TacticsClassic.dc.html`).
 - `1440-classic-selected.png`: Caicedo tapped, his panel scoring him as CM (`TacticsClassic-Selected.dc.html`).
