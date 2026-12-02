@@ -82,6 +82,18 @@ describe("the title plate and the deadline strip", () => {
     expect((await boxes())[0]).toBe(`${locksLabel(9)}${weekdayTimeWords(deadline)} in 1h 30m`);
   });
 
+  it("S12.22 S12.10 once this gameweek's deadline has passed, the first box counts down to the next one's", async () => {
+    const next = Date.now() + DAY_MS + 30 * MINUTE_MS;
+    withHome({ stage: { kind: "season" }, thisGameweek: gameweekNine, deadline: Date.now() - 6 * DAY_MS, nextDeadline: { gameweek: 10, deadline: next } });
+    expect((await boxes())[0]).toBe(`${locksLabel(10)}${weekdayTimeWords(next)} in 1d 0h`);
+  });
+
+  it("S12.22 in the last gameweek, with no deadline to come, the first box keeps its own with no countdown", async () => {
+    const passed = Date.now() - DAY_MS;
+    withHome({ stage: { kind: "season" }, thisGameweek: gameweekNine, deadline: passed, nextDeadline: null });
+    expect((await boxes())[0]).toBe(`${locksLabel(9)}${weekdayTimeWords(passed)}`);
+  });
+
   it("S12.22 once the season is over, the first box says so and the strip keeps its four boxes", async () => {
     withHome({ stage: { kind: "over" }, thisGameweek: gameweekNine, deadline: Date.now() - DAY_MS, yours: null, table: [] });
     expect(await boxes()).toEqual([`${seasonBoxLabel}${seasonOverWords}`, ...stripBoxes(seasonBoxLabel).slice(1).map((box) => `${box}${noFigureWords}`)]);

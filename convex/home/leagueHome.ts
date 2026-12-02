@@ -17,6 +17,7 @@ import { gamesOf } from "../table/teamGames";
 import { draftIsOver, draftOf } from "../draft/draftRow";
 import { askStanding } from "../leagues/commissionerAsks";
 import { leagueDeadlineOf } from "../gameweeks/leagueDeadlines";
+import { gameweekDeadline } from "../gameweeks/nextGameweek";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
 import { lastPlayedGameweek } from "../gameweeks/usedGameweeks";
 import { shownRows, TICKER_MOST } from "./glance";
@@ -92,6 +93,9 @@ export const leagueHome = v.object({
   /** This gameweek's deadline, when its lineups lock: null with no gameweek, or while none of its
    *  matches has a kickoff time. */
   deadline: v.union(v.number(), v.null()),
+  /** The next head-to-head gameweek's deadline, which the strip shows once this one's has passed
+   *  (Craig, 19 Nov 2026, on #2694): null after the last, or with no gameweek. */
+  nextDeadline: v.union(gameweekDeadline, v.null()),
   /** While one of the gameweek's matchdays is open, its Vidiprinter: newest first, only the lines
    *  that move a head-to-head, so no full-time line; null while the home is quiet. */
   matchday: v.union(v.null(), v.object({ gameweek: v.number(), commentary })),
@@ -159,11 +163,14 @@ export const ofLeague = query({
     const form = formOf(gameModeOf(rules), teamIds, schedule, scores);
     const mine = team?._id ?? null;
     const thisGameweek = current ? { gameweek: current.gameweek, fixtures: scoredFixtures(current, results, named), byes: current.byes.map(named) } : null;
+    const following = current && schedule.find((each) => each.gameweek > current.gameweek);
+    const deadlineIn = current ? await leagueDeadlineOf(ctx, leagueId) : null;
     return {
       format: rules.format,
       stage: await stageOf(ctx, league, thisGameweek),
       thisGameweek,
-      deadline: current ? (await leagueDeadlineOf(ctx, leagueId))(current.gameweek) : null,
+      deadline: current && deadlineIn ? deadlineIn(current.gameweek) : null,
+      nextDeadline: following && deadlineIn ? { gameweek: following.gameweek, deadline: deadlineIn(following.gameweek) } : null,
       table: shownRows(table.map(({ team, ...row }) => ({ teamId: team, ...row })), mine).map((row) => ({
         position: row.position,
         teamId: row.teamId,
