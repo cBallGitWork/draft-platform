@@ -18,8 +18,9 @@ Routes: My team's Transactions tab (`/team/transactions`, checked on
 
 8 Nov 2026: Craig, "Approve". On the way there:
 
-- His answers on #1200 (6 Nov 2026): a change of order type applies at once, from today's order;
-  everyone sees the whole waiver order; a claim's drop can be changed, and the claim keeps its rank;
+- His answers on #1200 (6 Nov 2026): a change of order type applies at once, from today's order
+  (since replaced by S03.11, 18 Nov 2026: it counts from the next deadline, from the order as it
+  stands then; the picture's hint says so, 2 Dec 2026, #2772); everyone sees the whole waiver order; a claim's drop can be changed, and the claim keeps its rank;
   Scouting shows the run that can first take a player on waivers.
 - He asked Claude to check other fantasy sites. ESPN keeps pending claims on My Team, where you
   drag them into order. Yahoo keeps them on the team page and lists them by processing date. Fantrax
