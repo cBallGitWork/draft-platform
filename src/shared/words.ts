@@ -56,6 +56,8 @@ export const NO_CONVEX_URL = "VITE_CONVEX_URL isn't set, so the app can't reach 
 
 /** A setting nobody has made yet. */
 export const notSetWords = "Not set";
+/** A limit's top end, on Player scoring's values and League settings' club limit. */
+export const atMostWords = "At most";
 
 /** The link from a player's panel to his card (Squad and Tactics). */
 export const playerCardWords = "Player card";
