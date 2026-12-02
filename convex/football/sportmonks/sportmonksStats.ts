@@ -12,6 +12,7 @@
 // in sportmonksPlayerStats.ts.
 
 import { ACCURATE_LAUNCHES, LAUNCHES } from "../../scoring/statKeys";
+import { CLEAN_SHEETS } from "../../stats/matchRecords";
 
 /** A catalogue stat Sportmonks doesn't send. */
 export const MISSING = "missing";
@@ -89,7 +90,7 @@ export const SPORTMONKS_STAT_IDS: Readonly<Record<string, number>> = {
  *  goals conceded (#990), from its goal events' minutes: all worked out in sportmonksPlayerStats.ts
  *  (#1415). */
 export const NOT_IN_SPORTMONKS: readonly string[] = [
-  "clean_sheets", "clean_sheet_half_time", "goals_conceded_half_time",
+  CLEAN_SHEETS, "clean_sheet_half_time", "goals_conceded_half_time",
   "accurate_back_zone_pass", "accurate_chipped_pass", "accurate_corners_intobox", "accurate_cross_nocorner", "accurate_flick_on",
   "accurate_freekick_cross", "accurate_fwd_zone_pass", "accurate_goal_kicks", "accurate_keeper_sweeper",
   "accurate_keeper_throws", ACCURATE_LAUNCHES, "accurate_layoffs", "accurate_pull_back", "accurate_throws", "appearances",
