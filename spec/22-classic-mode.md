@@ -41,6 +41,12 @@ from 18 Nov 2026: "Yes, do both" (Craig, on the spec PR and the build issues).
 - An auto-sub brings on the first bench player, in bench order, who keeps the lineup valid. `S22.11`
 - When no bench player keeps the lineup valid, the slot stays empty: "yes empty like classic fpl
   autosub logic" (Craig, 15 Nov 2026). `S22.12`
+- A player with no line yet stays on the bench until starts, Sportmonks' label or the admin give
+  him one: he can't be moved onto the pitch (Craig, 2 Dec 2026, on the classic Tactics picture:
+  "Bench until he has one"). `S22.21`
+- On screen a line is his position, never a line or a group: "In a fantasy game, that's his
+  position" (Craig, 2 Dec 2026). His real position (W, CB) is dropped in classic, kept only where wanted, such as the player card:
+  "drop real life pos in classic. We can keep it somewhere in player card, team card if wanted". `S22.22`
 
 ## Scoring
 

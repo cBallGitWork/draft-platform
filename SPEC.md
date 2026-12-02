@@ -234,7 +234,7 @@ follows it; tables and fields already saved keep their names.
 | join request | what opening the invite link makes, for the commissioner to approve or refuse | |
 | club | a real Premier League club | team, franchise |
 | club mark | the small square in a club's two colours before its code (spec/12) | badge, crest |
-| position | where a player can play in real life (CB, FB, CAM, W); no side. A slot has one too, from its area and lane (spec/14) | right back, left winger |
+| position | where a player can play in real life (CB, FB, CAM, W); no side. A slot has one too, from its area and lane (spec/14). In a classic league, his one of GK, DEF, CM, AM, FWD (spec/22 S22.22) | right back, left winger; in classic, line or position group |
 | admin dashboard | the admin's one screen: the positions queue and corrections, thresholds, and the feeds page | |
 | role | what you tell him to do in your slot, which changes his points; the pitch shows its short name, cut to fit | role code |
 | trait | what he does in real life (inverted full-back, cuts inside) | style |

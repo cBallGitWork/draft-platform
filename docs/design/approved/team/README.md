@@ -1,7 +1,7 @@
 # My team: Tactics
 
 **Contents:** [The pictures](#the-pictures) · [Approved](#approved) · [The Football Manager idea](#the-football-manager-idea) ·
-[Interaction notes](#interaction-notes) · [Placeholders](#placeholders) · [Canvas](#canvas)
+[Interaction notes](#interaction-notes) · [Placeholders](#placeholders) · [Classic mode](#classic-mode) · [Canvas](#canvas)
 
 Route: `/team`, the Tactics tab, checked on `/team?preview=manager`.
 
@@ -98,6 +98,40 @@ Each shows in its place and size until its data comes.
 
 The issues that build the rest of the screen: #845 (the pitch's chips), #847 (the squad list),
 #848 (the role card), #849 (Quick Pick and the next opponent), #857 (position labels).
+
+## Classic mode
+
+A classic league's Tactics tab (`spec/22`; #2626), the same route. No formations, presets, roles or
+team instructions: any eleven that keep each position (GK, DEF, CM, AM, FWD; the spec's line) inside its
+limits stand (S22.8, S22.9). On screen it is his position, never a line or a group (Craig, 2 Dec 2026:
+"In a fantasy game, that's his position"); his real one (W, CB) is dropped here, kept only on the player card (S22.22).
+
+- `1440-classic.png`: at rest (source `TacticsClassic.dc.html`).
+- `1440-classic-selected.png`: Caicedo tapped, his panel scoring him as CM (`TacticsClassic-Selected.dc.html`).
+- `1440-classic-move.png`: Mbeumo picked up off the bench, the players he can swap with lit, a
+  refused swap with Haaland, and Diomande with no position yet (`TacticsClassic-Move.dc.html`).
+
+Approved 2 Dec 2026, Craig: "Approved", with these answers the same day: the counts stay in the
+strip under the tabs, and the Positions panel keeps only what each position plays; a player with
+no position stays on the bench until he has one (S22.21); a swap's dashed boxes show on the pitch only. Earlier
+the same session: no heading over the position chips and no "11 starting, 9 on the bench" ("we aren't
+stupid football is 11 a side").
+
+The FM idea is the one above: pitch and selection side by side, the header's meters across the top.
+
+- A player, on the pitch or in a row: opens his panel, scoring him by his position's row (S22.19), with
+  Move and Player card.
+- Move: picks him up; each player he can swap with without breaking a position's limits gets a dashed
+  box on the pitch; the rest stay unlit.
+- A refused swap: says which limit in the line under the toolbar ("FWD needs at least 1").
+- Cancel move: puts him down with nothing changed. Undo: back through the moves, as above.
+- The strip under the tabs: each position's count on the pitch against its limits, the league's rule
+  (S22.9), never constants.
+- A player with no position yet: an empty outlined chip, his points as dashes, a Lineup check row; he
+  can't be moved onto the pitch (S22.21).
+
+The review panel's other notes left for the reskin: the columns' ragged bottoms, the GW opponent
+box repeating the header, and whether Lineup check rows open the player.
 
 ## Canvas
 
