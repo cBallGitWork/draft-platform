@@ -86,10 +86,10 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #6bfd
       <a href="#" style="display: flex; align-items: center; padding: 0 16px; color: #caced4; border-right: 1px solid #111214">Transactions</a>
     </nav>
 
-    <div role="toolbar" aria-label="Position groups and actions" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 12px; border-top: 1px solid #111214">
+    <div role="toolbar" aria-label="Positions and actions" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 12px; border-top: 1px solid #111214">
       <div style="display: flex; align-items: center; gap: 8px">
-        <span style="color: #caced4">Groups</span>
-        <span style="display: flex" aria-label="Players on the pitch in each position group, against its limits">
+        <span style="color: #caced4">Positions</span>
+        <span style="display: flex" aria-label="Players on the pitch in each position, against its limits">
           <sc-for list="{{ lines }}" as="l" hint-placeholder-count="5"><span title="{{l.title}}" style="height: 32px; display: flex; align-items: center; gap: 6px; padding: 0 10px; background: #111214; border-right: 1px solid #2a1f86"><span class="chip" style="background: {{l.bg}}; color: {{l.ink}}">{{l.code}}</span><span style="font-weight: 700; font-size: 15px">{{l.on}}</span><span style="color: #a1a5ab">{{l.range}}</span></span></sc-for>
         </span>
       </div>
@@ -162,7 +162,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #6bfd
         <table class="sq" aria-label="Your selection: the eleven, then the bench in order" style="width: 100%; min-width: 560px; border-collapse: collapse; table-layout: fixed">
           <colgroup><col style="width: 80px"><col style="width: 230px"><col style="width: 96px"><col><col style="width: 58px"></colgroup>
           <thead><tr>
-            <th aria-label="Position group"></th><th>Player</th><th>Next</th><th style="text-align: right">Season</th><th style="text-align: right">Last</th>
+            <th aria-label="Position"></th><th>Player</th><th>Next</th><th style="text-align: right">Season</th><th style="text-align: right">Last</th>
           </tr></thead>
           <tbody>
             <sc-for list="{{ starters }}" as="p" hint-placeholder-count="11">
@@ -194,7 +194,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #6bfd
       <aside aria-labelledby="c-panel" style="background: rgba(40, 34, 29, 0.9); display: flex; flex-direction: column">
         <div style="min-height: 32px; background: #2a1f86; box-shadow: inset 0 2px 0 #6a5fe0, inset 0 -2px 0 #110a4a; display: flex; align-items: center; gap: 8px; padding: 0 0 0 12px">
           <h2 id="c-panel" style="margin: 0; font-size: 15px; line-height: 20px; font-weight: 700">Caicedo</h2>
-          <span style="color: #caced4">CHE, CDM</span>
+          <span style="color: #caced4">CHE</span>
           <button aria-label="Close" style="margin-left: auto; width: 32px; height: 32px; background: none; border: 0; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1 L13 13 M13 1 L1 13" stroke="#ffffff" stroke-width="2"></path></svg></button>
         </div>
         <div style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid #111214">
@@ -218,8 +218,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #6bfd
       </aside>
       </sc-if>
       <section aria-labelledby="c-limits" style="background: rgba(40, 34, 29, 0.9); display: flex; flex-direction: column">
-        <div style="min-height: 32px; background: #2a1f86; box-shadow: inset 0 2px 0 #6a5fe0, inset 0 -2px 0 #110a4a; display: flex; align-items: center; gap: 8px; padding: 0 12px"><h2 id="c-limits" style="margin: 0; font-size: 15px; line-height: 20px; font-weight: 700">Position groups</h2></div>
-        <div style="height: 24px; display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 8px; align-items: center; padding: 0 12px; background: #b9bcc4; color: #111214; font-weight: 600"><span aria-label="Position group"></span><span>Plays</span></div>
+        <div style="min-height: 32px; background: #2a1f86; box-shadow: inset 0 2px 0 #6a5fe0, inset 0 -2px 0 #110a4a; display: flex; align-items: center; gap: 8px; padding: 0 12px"><h2 id="c-limits" style="margin: 0; font-size: 15px; line-height: 20px; font-weight: 700">Positions</h2></div>
+        <div style="height: 24px; display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 8px; align-items: center; padding: 0 12px; background: #b9bcc4; color: #111214; font-weight: 600"><span aria-label="Position"></span><span>Plays</span></div>
         <sc-for list="{{ lines }}" as="l" hint-placeholder-count="5">
           <div style="height: 28px; display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 8px; align-items: center; padding: 0 12px; border-bottom: 1px solid #111214"><span class="chip" style="background: {{l.bg}}; color: {{l.ink}}">{{l.code}}</span><span style="color: #a1a5ab">{{l.positions}}</span></div>
         </sc-for>
