@@ -22,8 +22,8 @@ import {
 
 const ROW = "flex items-baseline gap-3 border-t border-panel-rule px-3 py-1 first:border-t-0";
 
-/** The order, its plate naming its type; `type`, where given, is one League settings is about to
- *  save, whose note it shows: the order itself starts from today's either way. */
+/** The order, its plate naming its type; `type`, where given, is a change League settings hasn't
+ *  saved yet, whose note it previews: the order itself is today's either way. */
 export function WaiverOrderPanel({ waivers, type = waivers.type }: { waivers: WaiversView; type?: WaiverOrderType }) {
   return (
     <Panel title={WAIVER_ORDER_TITLE} aside={<span className="text-soft">{waiverOrderWords[type]}</span>}>
