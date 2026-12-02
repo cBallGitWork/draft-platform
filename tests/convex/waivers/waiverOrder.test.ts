@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { startingFrom, winnersNow, withWinnersLast, wonBy } from "../../../convex/waivers/waiverOrder";
+import { startingFrom } from "../../../convex/waivers/orderSwitch";
+import { winnersNow, withWinnersLast, wonBy } from "../../../convex/waivers/waiverOrder";
 
 // The waiver order's rules (#1198, spec/08), pure.
 
