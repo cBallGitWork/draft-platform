@@ -489,9 +489,10 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
   `premierLeague`, `scoring` (Player scoring), `scouting` (with `shortlist/` and `scouts/`),
   `signIn`, `squads` (a league's squads, #31), `table` (the table, fixtures and cup) and `trades`
   (offers, #383).
-- `qa/`: the QA team's manual regression pack (#2847), outside the app's code. Its CSV is the source
-  of truth, plain text that diffs; the `.xlsx` is made from the CSV and never edited by hand, so the
-  two can't drift apart (#2849).
+- `qa/` (lands with #2847): the QA team's manual regression pack, outside the app's code. Its CSV is
+  the source of truth, plain text that diffs: a case is changed in the CSV and the `.xlsx` re-exported
+  from it in the same commit, never edited on its own (#2849). No script or check does the export
+  yet (#2931).
 - `convex/table/` keeps its name, because the browser and the scheduler call its functions.
 - Where a screen's feature and its server split their jobs differently, they have different names
   (rule 1 holds for every other feature):
