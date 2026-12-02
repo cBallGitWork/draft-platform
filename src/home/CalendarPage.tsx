@@ -71,7 +71,7 @@ export function CalendarPage({ league, seam }: { league: LeagueSummary; seam: Ho
       {events === undefined ? (
         <Loading className="bg-panel px-3 py-2">{calendarLoadingWords}</Loading>
       ) : (
-        <div role="grid" aria-label={monthWords(firstDayOf(shown))} className="overflow-x-auto">
+        <div role="grid" aria-label={monthWords(firstDayOf(shown))} className="relative overflow-x-auto">
           <div role="row" className="grid min-w-max grid-cols-7 gap-px bg-head font-semibold text-ground lg:min-w-0">
             {days.slice(0, 7).map((day) => (
               <div key={day} role="columnheader" className="px-2.5 py-0.5">
