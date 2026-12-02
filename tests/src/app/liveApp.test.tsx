@@ -72,6 +72,8 @@ vi.mock("convex/react", async () => {
             ["gameweeks/scoringStart:setScoringStart"],
             ["feedback/feedback:send", "feedback/feedback:markRead", "feedback/feedback:remove", "football/clubKits:set", "availability/availability:set"],
             ["scoring/patchNotes:dismissBanner", "draft/draftStart:setStart", "admin/platformSettings:save", "gameweeks/matchMoves:move"],
+            ["guide/guide:addSection", "guide/guide:removeSection", "guide/guide:moveSection", "guide/guide:addEntry", "guide/guide:editEntry"],
+            ["guide/guide:removeEntry", "guide/guide:moveEntry", "guide/guide:editFormationEntry", "guide/guide:moveFormationEntry"],
           ]
             .flat()
             .map((name) => [name, vi.fn()]),
