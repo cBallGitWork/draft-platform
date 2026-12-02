@@ -6,7 +6,7 @@
 import { SLOT_POSITIONS, type SlotPosition } from "../../convex/lineup/pitch";
 import { screenMoment } from "../../convex/shared/moments";
 import { gameweekWords, noNumberWords, savedFromWords } from "../rules/words";
-import { failedWords, figureWords, POSITION_NAMES } from "../shared/words";
+import { atMostWords, failedWords, figureWords, POSITION_NAMES } from "../shared/words";
 import type { PerCount, Pricing, Shape } from "./editing";
 
 export const SCORING_TITLE = "Player scoring";
@@ -75,7 +75,7 @@ export const columnWords = {
   points: "Points",
   every: "For every",
   bands: "Bands",
-  max: "At most",
+  max: atMostWords,
   min: "At least",
   minutes: "After minutes",
 } as const;

@@ -36,7 +36,8 @@ export const settings = query({
 /** League settings' change: the latest rules with these settings, as `changeLatest` saves them.
  *  Its limits are the rules' check's (leagueRulesCheck.ts): games a gameweek a whole number, 1 or
  *  more, and no more than the league's teams have rounds for; the squad's maximum no more than a
- *  Premier League squad, and the minimums by area adding up to no more than it; the pick clock and
+ *  Premier League squad, and the minimums by area adding up to no more than it; each area's fewest on the
+ *  pitch no more than its most, and every formation preset inside them; the pick clock and
  *  the timeouts before auto-pick within ../draft/draftLimits.ts's; a trade deadline a gameweek of
  *  the season; waivers run at least once a week, never twice at one time; the deadline's minutes a
  *  whole number, 0 or more; every tie-break listed, once. A format change is refused once the league's
@@ -63,6 +64,7 @@ function withLeagueSettings(rules: LeagueRules, settings: LeagueSettings): Leagu
     draft: settings.draft,
     trades: settings.trades,
     waivers: settings.waivers,
+    areaLimits: settings.areaLimits,
     squad: {
       size: size === null || settings.squadMaximum === null ? null : { ...size, maximum: settings.squadMaximum },
       minimumByArea: settings.minimumByArea,

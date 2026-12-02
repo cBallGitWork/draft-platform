@@ -34,6 +34,7 @@ const FIRST: LeagueSettings = {
   squadMaximum: HELD_FIRST_RULES.squad.size!.maximum,
   minimumByArea: null,
   maxPerClub: null,
+  areaLimits: HELD_FIRST_RULES.areaLimits,
   draft: { pickSeconds: 90, timeoutsBeforeAutoPick: 2, undrafted: "waivers" },
   trades: { review: "veto", deadline: null },
   waivers: HELD_FIRST_RULES.waivers,
