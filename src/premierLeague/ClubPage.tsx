@@ -82,9 +82,9 @@ export function ClubPage({ league, seam, clubCode }: { league: LeagueSummary; se
             <ClubDetails club={page.club} />
           </dl>
         </Panel>
-        <NextMatch next={page.next} />
+        <NextMatch leagueId={league.leagueId} next={page.next} />
       </div>
-      {tab === "squad" ? <SquadTab leagueId={league.leagueId} squad={squad} /> : <ClubFixtures club={page.club} fixtures={page.fixtures} />}
+      {tab === "squad" ? <SquadTab leagueId={league.leagueId} squad={squad} /> : <ClubFixtures leagueId={league.leagueId} club={page.club} fixtures={page.fixtures} />}
     </PageSection>
   );
 }
@@ -107,7 +107,7 @@ function ClubDetails({ club }: { club: ClubPageData["club"] }) {
 
 /** The opponent card (`S18.7`): who the club meets next and where, their table place and form, and
  *  how many days away, the kickoff opening the match page. */
-function NextMatch({ next }: { next: ClubPageData["next"] }) {
+function NextMatch({ leagueId, next }: { leagueId: LeagueSummary["leagueId"]; next: ClubPageData["next"] }) {
   const now = useMinute();
   return (
     <Panel title={NEXT_MATCH_TITLE}>
@@ -117,7 +117,7 @@ function NextMatch({ next }: { next: ClubPageData["next"] }) {
         <div className="flex flex-col gap-2 p-3">
           <span className="text-lead font-semibold">
             <ClubMark code={next.opponent.code} />
-            <ClubLink club={next.opponent} /> {venueWords(next.atHome)}
+            <ClubLink club={next.opponent} leagueId={leagueId} /> {venueWords(next.atHome)}
           </span>
           <dl className="grid grid-cols-facts items-center gap-x-3 gap-y-2">
             <dt className="text-muted">{tableHead}</dt>
@@ -142,7 +142,7 @@ const cellClasses = (column: Column) => cellClassOf(column !== "gameweek");
 
 /** The Fixtures tab (`S18.9`): every match the club plays this season, in kickoff order, with its
  *  gameweek, the opponent and home or away, and its result or kick-off opening its match page. */
-function ClubFixtures({ club, fixtures }: { club: ClubPageData["club"]; fixtures: ClubPageData["fixtures"] }) {
+function ClubFixtures({ leagueId, club, fixtures }: { leagueId: LeagueSummary["leagueId"]; club: ClubPageData["club"]; fixtures: ClubPageData["fixtures"] }) {
   return (
     <Panel title={clubTabWords.fixtures}>
       {fixtures.length === 0 ? (
@@ -156,7 +156,7 @@ function ClubFixtures({ club, fixtures }: { club: ClubPageData["club"]; fixtures
                 <td className={`${cellClasses("gameweek")} text-muted`}>{fixture.gameweek === null ? "" : gameweekShort(fixture.gameweek)}</td>
                 <th scope="row" className={`${cellClasses("opponent")} font-semibold`}>
                   <ClubMark code={fixture.opponent.code} />
-                  <ClubLink club={fixture.opponent} /> <span className="font-normal text-muted">{venueWords(fixture.atHome)}</span>
+                  <ClubLink club={fixture.opponent} leagueId={leagueId} /> <span className="font-normal text-muted">{venueWords(fixture.atHome)}</span>
                 </th>
                 <td className={cellClasses("result")}>
                   <FixtureResult club={club} fixture={fixture} />

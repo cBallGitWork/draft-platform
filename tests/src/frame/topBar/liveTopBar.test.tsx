@@ -1,27 +1,28 @@
-// The top bar's live wiring (#526), with Convex faked by name: the next job in spec/12's order, an
-// unread letter first, then a lineup the server says is due, then a trade offer waiting for his
-// answer, else nowhere; and the minute it is
+// The top bar's live wiring (#526), with Convex faked by name: the next job walks Mail's Needs you
+// first (S12.21), a lineup the server says is due, then the newest letter waiting on him, then an
+// unread letter, else nowhere; and the minute it is
 // asked at held by its watch alone, so the shell doesn't re-render each minute.
 
 import { act, render } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import type { Id } from "../../../../convex/_generated/dataModel";
+import type { LetterSummary } from "../../../../convex/mail/mail";
 import { HOUR_MS, MINUTE_MS } from "../../../../convex/shared/time";
 import { MAIL_PATH, MY_TEAM_PATH, TRADES_PATH } from "../../../../src/frame/menu";
 import { useLiveTopBar } from "../../../../src/frame/topBar/liveTopBar";
 import type { TopBarState } from "../../../../src/frame/topBar/topBarState";
-import { answerOffersJob, setLineupJob } from "../../../../src/frame/words";
 import { menuWords } from "../../../../src/shared/words";
 import { unreadCount } from "../../../../src/mail/words";
+import { answerOfferJob, setLineupJob } from "../../../../src/frame/words";
 import { A_LEAGUE_ID } from "../../../support/src/convexReact.harness";
 
-const convex = vi.hoisted(() => ({ isDue: vi.fn(), countMine: vi.fn(), offersWaiting: vi.fn() }));
+const convex = vi.hoisted(() => ({ isDue: vi.fn(), countMine: vi.fn(), latest: vi.fn() }));
 vi.mock("convex/react", async () =>
   (await import("../../../support/src/convexReact.harness")).fakeConvexReact({
     queries: {
       "lineup/lineupDue:isDue": convex.isDue,
       "waivers/waiverClaims:countMine": convex.countMine,
-      "trades/tradeOffers:countWaitingForMe": convex.offersWaiting,
+      "mail/mail:latest": convex.latest,
     },
   }),
 );
@@ -29,7 +30,7 @@ vi.mock("convex/react", async () =>
 beforeEach(() => {
   convex.isDue.mockReturnValue(null);
   convex.countMine.mockReturnValue(0);
-  convex.offersWaiting.mockReturnValue(0);
+  convex.latest.mockReturnValue(null);
 });
 
 /** The times `isDue` sends for a lineup due now: the one gameweek's deadline an hour away, not
@@ -39,6 +40,13 @@ const dueNow = () => ({ deadlines: [{ gameweek: 1, deadline: Date.now() + HOUR_M
 const UNREAD = 3;
 const TO_MAIL = { path: MAIL_PATH, job: unreadCount(UNREAD), place: menuWords.mail };
 const TO_TACTICS = { path: MY_TEAM_PATH, job: setLineupJob, place: menuWords.tactics };
+
+/** Mail's latest in the league, with these letters waiting on him, newest first. */
+const needsYou = (...letters: Pick<LetterSummary, "letterId" | "subject" | "link">[]) => ({ letters: [], unread: 0, needsYou: letters });
+const OFFER_ID = "offer-1" as Id<"tradeOffers">;
+const AN_OFFER = { letterId: "letter-1" as Id<"letters">, subject: "Ann offers you a trade", link: { offer: OFFER_ID } };
+const A_REVIEW = { letterId: "letter-2" as Id<"letters">, subject: "A trade to review", link: { offer: "offer-2" as Id<"tradeOffers"> } };
+const TO_OFFER = { path: TRADES_PATH, search: { offer: OFFER_ID }, job: answerOfferJob, place: menuWords.offers };
 
 /** The hook in a shell of its own, rendering its watch as liveApp.tsx does: the latest top bar,
  *  and how many times the shell rendered. */
@@ -54,6 +62,19 @@ function liveShell(unreadMail: number, leagueId: Id<"leagues"> | null = A_LEAGUE
   return seen;
 }
 const live = (unreadMail: number, leagueId?: Id<"leagues"> | null) => liveShell(unreadMail, leagueId).topBar;
+
+/** A shell whose league can be switched, and the Continue it last showed. */
+function switchingShell(first: Id<"leagues">) {
+  const seen = { next: null as TopBarState["next"] };
+  function Shell({ leagueId }: { leagueId: Id<"leagues"> }) {
+    const { topBar, watch } = useLiveTopBar(0, leagueId);
+    seen.next = topBar.next;
+    return <>{watch}</>;
+  }
+  const { rerender } = render(<Shell leagueId={first} />);
+  return { seen, switchTo: (leagueId: Id<"leagues">) => rerender(<Shell leagueId={leagueId} />) };
+}
+const OTHER_LEAGUE_ID = "league-2" as Id<"leagues">;
 
 test("unread letters are the top bar's count, and Continue goes to Mail", () => {
   expect(live(UNREAD)).toEqual({ unreadMail: UNREAD, next: TO_MAIL, pendingClaims: 0 });
@@ -71,9 +92,9 @@ test("a lineup the server says is due, with nothing unread, is Continue's: his T
   expect(live(0)).toEqual({ unreadMail: 0, next: TO_TACTICS, pendingClaims: 0 });
 });
 
-test("an unread letter still comes before a lineup that is due", () => {
+test("S12.21 a lineup that is due, being Needs you's, comes before an unread letter", () => {
   convex.isDue.mockReturnValue(dueNow());
-  expect(live(UNREAD)?.next).toEqual(TO_MAIL);
+  expect(live(UNREAD)?.next).toEqual(TO_TACTICS);
 });
 
 test("it asks lineup/lineupDue:isDue for the league the app is in, with no minute, and not at all with none", () => {
@@ -104,19 +125,12 @@ test("a minute passing asks with the same arguments, and judges the times again,
 });
 
 test("switching league, Continue doesn't carry the last league's lineup over before the new one answers", () => {
-  const OTHER_LEAGUE_ID = "league-2" as Id<"leagues">;
-  let next: TopBarState["next"] = null;
-  function Shell({ leagueId }: { leagueId: Id<"leagues"> }) {
-    const { topBar, watch } = useLiveTopBar(0, leagueId);
-    next = topBar.next;
-    return <>{watch}</>;
-  }
   convex.isDue.mockReturnValue(dueNow());
-  const { rerender } = render(<Shell leagueId={A_LEAGUE_ID} />);
-  expect(next).toEqual(TO_TACTICS);
+  const { seen, switchTo } = switchingShell(A_LEAGUE_ID);
+  expect(seen.next).toEqual(TO_TACTICS);
   convex.isDue.mockReturnValue(undefined);
-  rerender(<Shell leagueId={OTHER_LEAGUE_ID} />);
-  expect(next).toBeNull();
+  switchTo(OTHER_LEAGUE_ID);
+  expect(seen.next).toBeNull();
 });
 
 test("while new times load, Continue stays where the last answer sent it", () => {
@@ -138,15 +152,34 @@ test("the manager's pending claims in the league the app is in are the Transacti
   expect(live(0)?.pendingClaims).toBe(0);
 });
 
-test("a trade offer waiting for his answer is Continue's after a letter and a lineup: the Offers tab (#1553)", () => {
-  const TO_OFFERS = { path: TRADES_PATH, job: answerOffersJob(1), place: menuWords.offers };
-  convex.offersWaiting.mockReturnValue(1);
-  expect(live(0)?.next).toEqual(TO_OFFERS);
-  expect(convex.offersWaiting).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID });
-  expect(live(UNREAD)?.next).toEqual(TO_MAIL);
+test("S12.21 Continue walks Needs you, then unread letters: a lineup that is due, the newest letter waiting on him by its link, then Mail", () => {
+  convex.latest.mockReturnValue(needsYou(AN_OFFER, A_REVIEW));
   convex.isDue.mockReturnValue(dueNow());
-  expect(live(0)?.next).toEqual(TO_TACTICS);
+  expect(live(UNREAD)?.next).toEqual(TO_TACTICS);
   convex.isDue.mockReturnValue(null);
-  convex.offersWaiting.mockReturnValue(undefined);
+  expect(live(UNREAD)?.next).toEqual(TO_OFFER);
+  expect(convex.latest).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID });
+  // The offer answered, it leaves Needs you, and the trade to review is next.
+  convex.latest.mockReturnValue(needsYou(A_REVIEW));
+  expect(live(UNREAD)?.next).toEqual({ path: TRADES_PATH, search: { offer: A_REVIEW.link.offer }, job: answerOfferJob, place: menuWords.offers });
+  convex.latest.mockReturnValue(needsYou());
+  expect(live(UNREAD)?.next).toEqual(TO_MAIL);
   expect(live(0)?.next).toBeNull();
+});
+
+test("S12.21 a waiting letter with no link opens in Mail, and none waits while Mail's latest loads", () => {
+  const letterId = "letter-3" as Id<"letters">;
+  convex.latest.mockReturnValue(needsYou({ letterId, subject: "Saka is doubtful and starts", link: null }));
+  expect(live(0)?.next).toEqual({ path: MAIL_PATH, search: { letter: letterId }, job: "Saka is doubtful and starts", place: menuWords.mail });
+  convex.latest.mockReturnValue(undefined);
+  expect(live(0)?.next).toBeNull();
+});
+
+test("S12.21 switching league, Continue doesn't carry the last league's waiting letter over before the new one answers", () => {
+  convex.latest.mockReturnValue(needsYou(AN_OFFER));
+  const { seen, switchTo } = switchingShell(A_LEAGUE_ID);
+  expect(seen.next).toEqual(TO_OFFER);
+  convex.latest.mockReturnValue(undefined);
+  switchTo(OTHER_LEAGUE_ID);
+  expect(seen.next).toBeNull();
 });

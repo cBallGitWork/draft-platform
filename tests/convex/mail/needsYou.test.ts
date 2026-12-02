@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import { LATEST_LETTERS } from "../../../convex/mail/mailLimits";
 import { MINUTE_MS } from "../../../convex/shared/time";
-import { actingAs, ANN, BOB, CAT, COMMISSIONER } from "../../support/convex/leagues.harness";
+import { actingAs, addManagers, adminCreatesLeague, ANN, BOB, CAT, COMMISSIONER, TEST_LEAGUE_TEAMS } from "../../support/convex/leagues.harness";
 import { holdPlayers, STARTERS } from "../../support/convex/lineupSquad.harness";
 import { ANNS_FIRST_DROP, SAKA, tradeLeague, type TradeLeague } from "../../support/convex/trades.harness";
 
@@ -108,9 +108,22 @@ describe("Needs you and Unread (S16.3)", () => {
       await commissioner.mutation(api.mail.mail.writeToLeague, { leagueId: w.leagueId, subject: `Letter ${letter}`, body: "Hello" });
     }
 
-    const latest = (await (await actingAs(w.t, BOB)).query(api.mail.mail.latest, {}))!;
+    const latest = (await (await actingAs(w.t, BOB)).query(api.mail.mail.latest, { leagueId: w.leagueId }))!;
     expect(latest.letters.map(({ letterId }) => letterId)).not.toContain(offer.letterId);
     expect(latest.needsYou).toEqual([offer]);
+  });
+
+  test("S16.1 S16.3: a Mail widget in another league holds none of this league's letters, Needs you's included (#2575)", async () => {
+    await annOffersForSaka();
+    const otherLeague = await adminCreatesLeague(w.t, TEST_LEAGUE_TEAMS, "Other");
+    await addManagers(w.t, otherLeague, [BOB]);
+
+    const bob = await actingAs(w.t, BOB);
+    const here = (await bob.query(api.mail.mail.latest, { leagueId: w.leagueId }))!;
+    const there = (await bob.query(api.mail.mail.latest, { leagueId: otherLeague }))!;
+    expect(here.needsYou).toHaveLength(1);
+    expect(there.needsYou).toEqual([]);
+    expect(there.letters.map(({ leagueName }) => leagueName)).toEqual(["Other"]);
   });
 
   test("BG-210 S16.3: under a veto the trade to review is in the commissioner's Needs you, never the manager's", async () => {

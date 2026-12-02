@@ -12,7 +12,6 @@ import { columnWords, everyoneWords } from "../../../src/scoring/words";
 import { discardWords, loadLatestWords, overtakenWords, unchangedWords } from "../../../src/rules/words";
 import { ADMINS_VIEW, REVISION } from "../../support/src/scoring.harness";
 import { box, choose, openScoring, retype, save } from "../../support/src/scoringScreen.harness";
-import { adminSeeing, league, withNoPart } from "../../support/src/shell.harness";
 
 /** The set saved elsewhere: assists paying 5, in a newer version. */
 const THEIRS: ScoringView = {
@@ -33,8 +32,7 @@ function openThenOvertaken() {
   return {
     app,
     overtake: async () => {
-      app.scoring.useScoring.mockReturnValue(THEIRS);
-      app.becomes(adminSeeing(withNoPart(league)));
+      app.scoring.arrives(THEIRS);
       await waitFor(() => expect(app.scoring.useScoring).toHaveLastReturnedWith(THEIRS));
     },
   };

@@ -18,7 +18,8 @@ import { headToHeadsLabel, noResultsWords as homeNoResultsWords, TABLE_TITLE as 
 import { joinFailedWords } from "../../../src/joining/words";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
 import { confirmDeleteWords, deleteLeagueWords, undoWords } from "../../../src/leagues/words";
-import { mailTabsLabel, mailTabWords, noLetterOpenWords, noLettersWords, noUnreadWords } from "../../../src/mail/words";
+import { mailTabsLabel, mailTabWords, noLetterOpenWords, noLettersWords } from "../../../src/mail/words";
+import { noUnreadWords } from "../../../src/shared/words";
 import { noClaimsWords } from "../../../src/myTeam/claims/words";
 import { noTransactionsWords } from "../../../src/myTeam/words";
 import { noClubsWords, TABLE_TITLE as PL_TABLE_TITLE } from "../../../src/premierLeague/words";
@@ -54,7 +55,7 @@ describe("empty states", () => {
     openApp(MAIL_PATH, manager);
     expect(await screen.findByText(noLettersWords)).toBeTruthy();
     expect(screen.getByText(noLetterOpenWords)).toBeTruthy();
-    await userEvent.click(within(screen.getByRole("group", { name: mailTabsLabel })).getByRole("button", { name: mailTabWords(0).unread }));
+    await userEvent.click(within(screen.getByRole("group", { name: mailTabsLabel })).getByRole("button", { name: mailTabWords(0, 0).unread }));
     expect(screen.getByText(noUnreadWords)).toBeTruthy();
     expect(screen.getByText(noLetterOpenWords)).toBeTruthy();
   });

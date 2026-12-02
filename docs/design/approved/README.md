@@ -43,13 +43,14 @@ Named after its route: `team` for `/team`, `team-squad` for `/team/squad`.
   (1 Nov 2026).
 - The role card, opened from a starter's Role ▾ on the Tactics tab; its picture is in `team`
   (9 Nov 2026).
+- Classic mode's Tactics tab, a classic league's `/team`; its pictures are in `team` (2 Dec 2026).
 - [`team-squad`](team-squad/README.md): My team's Squad tab (1 Nov 2026).
 - [`team-fixtures`](team-fixtures/README.md): My team's Fixtures tab, Fixtures and Results with
   any cups (10 Nov 2026).
 - [`team-transactions`](team-transactions/README.md): My team's Transactions tab, trades in
   History, its Show keys and the claim panel's In and Out (10 Nov 2026).
 - [`home`](home/README.md): League home's Overview, with the season's other states as the plan for
-  later (1 Nov 2026).
+  later (1 Nov 2026); the commissioner's Run the league and its Calendar tab (18 Nov 2026).
 - [`sign-in`](sign-in/README.md): Sign in (1 Nov 2026).
 - [`leagues`](leagues/README.md): Your leagues, and the page for someone in none (1 Nov 2026).
 - [`leagues-new`](leagues-new/README.md): Create a league, the admin's (1 Nov 2026).
@@ -62,11 +63,11 @@ Named after its route: `team` for `/team`, `team-squad` for `/team/squad`.
   gameweek (8 Nov 2026).
 - [`scouting`](scouting/README.md): Scouting's players, compare, a scout's report and the stat race (8 Nov 2026).
 - [`table`](table/README.md): Table and fixtures, live, a total-points league and a placeholder cup
-  (8 Nov 2026).
+  (8 Nov 2026), and the Scoring tab (18 Nov 2026).
 - [`premier-league`](premier-league/README.md): Football's fixtures and table, live, with a tab per
   competition (10 Nov 2026).
 - [`premier-league-match`](premier-league-match/README.md): The match page, live: Overview as a list
-  or a pitch, Player stats with its shot map, and Highlights (10 Nov 2026).
+  or a pitch, Player stats with shot counts in place of its shot map, and Highlights (10 Nov 2026).
 - [`club`](club/README.md): A club's page, its Squad and Fixtures tabs (16 Nov 2026).
 - [`waivers`](waivers/README.md): Waivers: pending claims on My team's Transactions, the commissioner's
   every team, and League settings' Waivers tab (8 Nov 2026).
@@ -79,3 +80,16 @@ Named after its route: `team` for `/team`, `team-squad` for `/team/squad`.
 - [`mail`](mail/README.md): Mail, a trade offer open (9 Nov 2026).
 - [`commissioner-gameweeks`](commissioner-gameweeks/README.md): Commissioner › Gameweeks, mid-season
   (17 Nov 2026).
+- [`commissioner-invites`](commissioner-invites/README.md): Commissioner › Invites, join requests,
+  emailed invites and the invite link (18 Nov 2026).
+- [`commissioner-squads`](commissioner-squads/README.md): Commissioner › Squads, a team's squad and
+  the picked player's moves (18 Nov 2026).
+- [`guide`](guide/README.md): the Guide, Roles open and a search (18 Nov 2026).
+- [`admin-feeds`](admin-feeds/README.md): the admin dashboard's Feeds tab, a failing feed picked, scoring
+  behind, corrections after the lock and leagues skipped (30 Nov 2026).
+- [`admin-dubious-goals`](admin-dubious-goals/README.md): the admin dashboard's Dubious goals tab, a
+  goal open with its commentary, the rules' pick and the players to pick from (29 Nov 2026).
+- [`admin`](admin/README.md): the admin dashboard's Positions (with each kind of row open), Clubs,
+  Matches and Settings tabs (30 Nov 2026).
+- [`admin-scoring`](admin-scoring/README.md): the admin dashboard's Scoring tab, Live with a fix,
+  the Draft patch with Announce and the rule balance lab, and making a stat of your own (30 Nov 2026).

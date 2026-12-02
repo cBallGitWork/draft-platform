@@ -5,12 +5,11 @@
 // the UI reskin, and never fail it (lookRules.ts).
 
 import { expect } from "@playwright/test";
-import { tapsUnderTapSize } from "../../scripts/tap-targets.mjs";
 import { DESK, PHONE } from "../../scripts/viewports.mjs";
 import { BUILT_SCREENS } from "../support/smoke/builtScreens";
 import { test } from "../support/smoke/errorsTest";
 import { lookBreaks } from "../support/smoke/lookRules";
-import { expectPageSound } from "../support/smoke/pageChecks";
+import { expectPageSound, expectTapsBigEnough } from "../support/smoke/pageChecks";
 import { previewUrl } from "../support/smoke/previewUrl";
 
 /** The annotation a break of the plate's look rules is listed under, in the run's report. */
@@ -28,10 +27,8 @@ test.describe("dev server, signed out of Convex", { tag: "@dev" }, () => {
           await page.goto(previewUrl(path, session));
           await expect(page.getByRole("main").getByRole("heading", { level: 1, name: title, exact: true })).toBeVisible();
           await expectPageSound(page);
-          if (onPhone) {
-            const { tapSize, small } = await page.evaluate(tapsUnderTapSize);
-            expect(small, `taps under ${tapSize}px`).toEqual([]);
-          } else {
+          if (onPhone) await expectTapsBigEnough(page);
+          else {
             for (const description of await page.evaluate(lookBreaks)) test.info().annotations.push({ type: LOOK_BREAK, description });
           }
         });

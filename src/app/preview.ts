@@ -52,7 +52,8 @@ const previewSessions = {
     isAdmin: true,
     inLeague: false,
     leagues: [miniBeta, { ...proLeague, roles: [], powers: adminPowers, teamName: null }],
-    switchableLeagueIds: [],
+    // He may switch into either (S01.2), and is in neither until he does.
+    switchableLeagueIds: [miniBeta.leagueId, proLeague.leagueId],
     currentLeagueId: null,
   },
   visitor: { signedIn: false },

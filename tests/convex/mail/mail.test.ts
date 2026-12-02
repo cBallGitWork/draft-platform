@@ -83,6 +83,20 @@ describe("letters about the league's events", () => {
     expect(await (await mailOf(ANN)).letters()).toHaveLength(3);
   });
 
+  test("S16.1: the top menu's unread count in one league counts that league's letters and the site's, as its Mail widget does (#2843)", async () => {
+    const otherLeague = await adminCreatesLeague(t, TEST_LEAGUE_TEAMS, "Other");
+    await addManagers(t, leagueId, [ANN]);
+    await addManagers(t, otherLeague, [ANN, BOB]);
+    await t.run((ctx) => ctx.db.insert("letters", { to: ANN, at: Date.now(), subject: "Patch 1.4", body: "Clean sheets." }));
+    const ann = await actingAs(t, ANN);
+    const unreadIn = (league: Id<"leagues">) => ann.query(api.mail.mail.unreadCount, { leagueId: league });
+
+    expect(await unreadIn(leagueId)).toBe(2);
+    expect(await unreadIn(otherLeague)).toBe(3);
+    expect(await unreadIn(leagueId)).toBe((await ann.query(api.mail.mail.latest, { leagueId }))?.unread);
+    expect(await (await mailOf(ANN)).unread()).toBe(4);
+  });
+
   test("the copy to whoever did it is filed read, and everyone else's unread", async () => {
     await addManagers(t, leagueId, [ANN]);
     await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.leagues.setMaxTeams, { leagueId, maxTeams: 6 });
@@ -202,7 +216,7 @@ describe("unread", () => {
   test("signed out, there is no Mail", async () => {
     expect(await t.query(api.mail.mail.letters, {})).toEqual([]);
     expect(await t.query(api.mail.mail.unreadCount, {})).toBe(0);
-    expect(await t.query(api.mail.mail.latest, {})).toBeNull();
+    expect(await t.query(api.mail.mail.latest, { leagueId })).toBeNull();
   });
 
   test(`a screen's Mail widget reads the newest ${LATEST_LETTERS} letters, as Mail lists them, and Mail's unread count`, async () => {
@@ -216,7 +230,7 @@ describe("unread", () => {
     const [newest] = await ann.letters();
     await ann.open(newest.letterId);
 
-    const latest = (await (await actingAs(t, ANN)).query(api.mail.mail.latest, {}))!;
+    const latest = (await (await actingAs(t, ANN)).query(api.mail.mail.latest, { leagueId }))!;
     expect(latest.letters).toEqual((await ann.letters()).slice(0, LATEST_LETTERS));
     expect(latest.unread).toBe(await ann.unread());
   });

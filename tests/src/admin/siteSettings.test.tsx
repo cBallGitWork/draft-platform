@@ -5,6 +5,8 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { FIRST_PLATFORM_SETTINGS, settingRefusals } from "../../../convex/admin/platformSettingDefaults";
+import { FEED_SCHEDULES, FEEDS, lateAfterMs, lateAfterSetting } from "../../../convex/shared/feedSchedule";
+import { MINUTE_MS } from "../../../convex/shared/time";
 import { ADMIN_PATH } from "../../../src/admin/paths";
 import { saveSiteSettingsWords, siteSettingLabels, siteSettingsLoadingWords, siteSettingsTitle } from "../../../src/admin/words";
 import type { AdminData } from "../../support/src/admin.harness";
@@ -20,7 +22,7 @@ async function settingsPanel() {
 
 describe("the site's settings", () => {
   it("shows the stat-correction window, each team's scouts and matchday mode's hours", async () => {
-    openDashboard({ platformSettings: { statCorrectionWindowMinutes: 45, scoutsPerTeam: 4, matchdayHoursBefore: 5, matchdayHoursAfter: 1 } });
+    openDashboard({ platformSettings: { ...FIRST_PLATFORM_SETTINGS, statCorrectionWindowMinutes: 45, scoutsPerTeam: 4, matchdayHoursBefore: 5, matchdayHoursAfter: 1 } });
     const { input } = await settingsPanel();
     const shown = (["statCorrectionWindowMinutes", "scoutsPerTeam", "matchdayHoursBefore", "matchdayHoursAfter"] as const).map((name) => input(name).value);
     expect(shown).toEqual(["45", "4", "5", "1"]);
@@ -36,6 +38,23 @@ describe("the site's settings", () => {
     await userEvent.click(within(panel).getByRole("button", { name: saveSiteSettingsWords }));
 
     expect(app.admin.savePlatformSettings).toHaveBeenCalledExactlyOnceWith({ ...FIRST_PLATFORM_SETTINGS, statCorrectionWindowMinutes: 90, scoutsPerTeam: 2 });
+  });
+
+  it("S15.10: shows each feed's expected gap in minutes, its schedule's until set, and saves one changed", async () => {
+    const app = openDashboard({ platformSettings: { ...FIRST_PLATFORM_SETTINGS, [lateAfterSetting("sportmonksLive")]: 15 } });
+    const { panel, input } = await settingsPanel();
+    expect(FEEDS.map((feed) => input(lateAfterSetting(feed)).value)).toEqual(
+      FEEDS.map((feed) => String(feed === "sportmonksLive" ? 15 : lateAfterMs(FEED_SCHEDULES[feed]) / MINUTE_MS)),
+    );
+    await userEvent.clear(input(lateAfterSetting("football")));
+    await userEvent.type(input(lateAfterSetting("football")), "720");
+    await userEvent.click(within(panel).getByRole("button", { name: saveSiteSettingsWords }));
+
+    expect(app.admin.savePlatformSettings).toHaveBeenCalledExactlyOnceWith({
+      ...FIRST_PLATFORM_SETTINGS,
+      [lateAfterSetting("sportmonksLive")]: 15,
+      [lateAfterSetting("football")]: 720,
+    });
   });
 
   it("shows why a setting was refused", async () => {

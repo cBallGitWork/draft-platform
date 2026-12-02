@@ -12,20 +12,20 @@
 // screenshots.
 
 import { useEffect, useMemo, useState } from "react";
-import { areasOf, positionOfSlot, type Area, type Cell, type Lane } from "../../convex/lineup/pitch";
-import { namedRole, roleIn } from "../../convex/lineup/roles";
+import { areasOf, type Area, type Cell, type Lane } from "../../convex/lineup/pitch";
+import { namedRole, roleIn, starterLabelOf } from "../../convex/lineup/roles";
 import { signedWords } from "../../convex/shared/numberWords";
 import type { MatchBreakdown, MatchupCommentary, TeamsCommentary, MatchupSide, MatchupBenchSlot, MatchupSlot, MatchupStarter } from "../../convex/matchup/matchupShape";
 import { MINUTE_MS } from "../../convex/shared/time";
 import { previewClubMatch, previewFullTimeGoals, previewGameweekMatches } from "../premierLeague/preview";
 import type { GameweekMatch } from "../premierLeague/seam";
 import { FIRST_RUNS } from "../../convex/scoring/draftedRoleRuns";
-import { previewDone, previewGameMode, previewGameweek, previewTeamNames } from "../shared/preview";
+import { previewClubs, previewDone, previewGameMode, previewGameweek, previewTeamNames } from "../shared/preview";
 import { previewIdOf, previewOpponent, previewOpponentOf, previewSeason } from "../shared/previewDraw";
 import { previewFirstLineup, previewSquad } from "../myTeam/tactics/preview";
 import { previewPlayers } from "../scouting/preview";
 import { GOALS } from "../../convex/stats/matchRecords";
-import { previewCardGoalWorth, previewCardMatchIn, previewCardPriced, previewCardScore } from "../playerCard/preview";
+import { previewCardGoalWorth, previewCardMatchIn, previewCardPriced, previewCardScore, PREVIEW_STAT_COLUMNS, previewMinutesOf } from "../playerCard/preview";
 import { THEIR_AREAS, type Man, type Men } from "./previewMen";
 import { goalsOf, kickoffsOf, KICKOFF_GAP, linesOf, MATCH_MINUTES, recordAt, SAT_OUT, scoreAt, type Clock, type ReplayMatch } from "./previewMatches";
 import type { Matchup, MatchupSeam } from "./seam";
@@ -120,14 +120,15 @@ function slotAt({ code, name, area, clubCode, number }: Man, at: GameweekAt, onB
   const scored = cardScoreAt(code, match, played, at);
   const satOut = code === STARTING_KEEPER.code && status.kind === "finished" && previewCardMatchIn(code, at.gameweek, true) === null;
   const autoSub = satOut ? { kind: "off" as const, playerCode: BENCH_KEEPER.code, playerName: BENCH_KEEPER.name } : null;
-  const breakdown: MatchBreakdown = { fixtureCode, kickoff, home: match.home.shortName, away: match.away.shortName, score, counted: true, ...scored };
-  return { playerCode: code, name, area, clubCode, number, points: scored.points, counts: !onBench, provisional: true, overridden: scored.override !== null, status, autoSub, breakdown: [breakdown] };
+  const breakdown: MatchBreakdown = { fixtureCode, kickoff, home: match.home.shortName, away: match.away.shortName, score, minutes: previewMinutesOf(scored.categories), counted: true, ...scored };
+  const club = previewClubs.find((each) => each.code === clubCode) ?? null;
+  return { playerCode: code, name, area, clubCode, club, number, points: scored.points, counts: !onBench, provisional: true, overridden: scored.override !== null, status, autoSub, breakdown: [breakdown] };
 }
 
 /** A man in `cell`, in its first role. */
 const slotOf = (cell: Cell): Pick<MatchupStarter, "role" | "place"> => ({
   role: namedRole(roleIn(cell, undefined)),
-  place: { lane: cell.lane, label: positionOfSlot(cell) },
+  place: { lane: cell.lane, label: starterLabelOf(cell) },
 });
 
 /** A man playing his area's centre slot. */
@@ -245,6 +246,7 @@ function matchupAt(clock: Clock, gameweek: number): Matchup {
       commentary,
       pointsDelayed: false,
       version: null,
+      stats: PREVIEW_STAT_COLUMNS,
     },
     mode: previewGameMode,
   };

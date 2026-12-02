@@ -13,18 +13,21 @@ import { LOCALE, LONDON_ZONE } from "../shared/moments";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { managerOf, teamsOf } from "../shared/leagueAccess";
 import { managerOfTheMonthLetter } from "./awardWords";
+import { startPlayerOfTheSeason } from "./playerOfTheSeason";
 import { scheduleOf } from "./playedFixtures";
 import type { GameweekFixtures } from "./roundRobin";
 import { pointsOf, type Results } from "./sentTables";
 import { headToHeadTable, totalPointsTable, type GameweekScores, type TieBreak } from "./standings";
 
 // Manager of the Month (spec/09, Awards; #2677): the team with the most points over the gameweeks
-// that start in a month (S09.5), a gameweek's start its league deadline (deadline.ts) and its month
+// that start in a month (S09.5), table points head-to-head and points scored in total points
+// (S09.11), a gameweek's start its league deadline (deadline.ts) and its month
 // the one that falls in on UK time (S09.10). Teams level are split by the league's table tie-breaks,
 // in its order, counting only that month's gameweeks (S09.6, S09.9). A month in which no gameweek
 // starts has no award and sends nothing (S09.7). It is awarded once its gameweeks are all final and
 // the month is over: the league's next gameweek starts in a later month, or it has none. Stored in
 // `awards`, so it is awarded and Mailed once, and a score changed after never awards it again.
+// Player of the Season is playerOfTheSeason.ts's, started here once the league's season is final.
 
 const LONDON_MONTH = new Intl.DateTimeFormat(LOCALE, { timeZone: LONDON_ZONE, year: "numeric", month: "2-digit" });
 
@@ -66,10 +69,11 @@ export function monthsToAward(
     .map(([month, inMonth]) => ({ month, gameweeks: inMonth }));
 }
 
-/** The month's Manager of the Month and their points for over `gameweeks`, the month's: the most
- *  points (the fewest, where the lower score wins), level teams split by `tieBreaks` over the
- *  month's games alone, any still level after the last in the league's order. Null with no
- *  gameweek of the month scored, or no team. Pure. */
+/** The month's Manager of the Month and their points over `gameweeks`, the month's: the top of the
+ *  month's table, its table points from the month's matchups head-to-head and points scored in total
+ *  points (S09.11; the fewest scored, where the lower score wins), level teams split by `tieBreaks`
+ *  over the month's games alone, any still level after the last in the league's order. Null with
+ *  no gameweek of the month scored, or no team. Pure. */
 export function managerOfTheMonth<Team>(
   format: LeagueRules["format"],
   teams: readonly Team[],
@@ -83,15 +87,16 @@ export function managerOfTheMonth<Team>(
   const mode = gameModeOf({ format });
   const monthSchedule = schedule.filter((drawn) => gameweeks.includes(drawn.gameweek));
   const [top] = mode.hasMatchups
-    ? headToHeadTable(mode, teams, monthSchedule, monthScores, tieBreaks, (row) => (mode.higherWins ? row.pointsFor : -row.pointsFor))
+    ? headToHeadTable(mode, teams, monthSchedule, monthScores, tieBreaks)
     : totalPointsTable(mode, teams, monthScores);
-  return { team: top.team, points: top.pointsFor };
+  return { team: top.team, points: top.points };
 }
 
-/** Awards each month made ready by the gameweeks just stored final (finalScores.ts), from
- *  `results`, every gameweek of the league's season scored, begun or not, and Mails the whole league. A month
- *  awarded already is left as it is. */
-export async function awardMonths(
+/** Gives the awards the gameweeks just stored final make ready (finalScores.ts), from `results`,
+ *  every gameweek of the league's season scored, begun or not: each month's, and once every one of
+ *  the league's gameweeks is final, the season's Player of the Season. An award given already is
+ *  left as it is. */
+export async function giveAwards(
   ctx: MutationCtx,
   league: Doc<"leagues">,
   season: SeasonRules,
@@ -100,23 +105,38 @@ export async function awardMonths(
 ): Promise<void> {
   if (stored.length === 0) return;
   const gameweeks = scoredGameweeksOf(league, await seasonGameweekCount(ctx));
-  const deadlineIn = deadlineOf(await leagueDeadlines(ctx, league._id));
   const isFinal = (gameweek: number) => {
     const scored = results.get(gameweek);
     return scored !== undefined && [...scored.values()].every((total) => !total.provisional);
   };
+  await awardMonths(ctx, league, season, results, gameweeks, isFinal, stored);
+  if (gameweeks.length > 0 && gameweeks.every(isFinal)) await startPlayerOfTheSeason(ctx, league._id, gameweeks);
+}
+
+/** Awards each month made ready by the gameweeks just `stored` final, and Mails the whole league. */
+async function awardMonths(
+  ctx: MutationCtx,
+  league: Doc<"leagues">,
+  season: SeasonRules,
+  results: Results,
+  gameweeks: readonly number[],
+  isFinal: (gameweek: number) => boolean,
+  stored: readonly number[],
+): Promise<void> {
+  const deadlineIn = deadlineOf(await leagueDeadlines(ctx, league._id));
   for (const { month, gameweeks: inMonth } of monthsToAward(gameweeks, deadlineIn, isFinal, stored)) {
     if ((await awardOf(ctx, league._id, month)) !== null) continue;
     const teams = await teamsOf(ctx, league._id);
     const rules = season.latest;
-    const schedule = gameModeOf(rules).hasMatchups ? await scheduleOf(ctx, league, season) : [];
+    const { hasMatchups } = gameModeOf(rules);
+    const schedule = hasMatchups ? await scheduleOf(ctx, league, season) : [];
     const { tieBreaks } = season.sinceBegun(inMonth.at(-1)!);
     const teamIds = teams.map((team) => team._id);
     const winner = managerOfTheMonth(rules.format, teamIds, schedule, pointsOf(results), tieBreaks, inMonth);
     if (winner === null) continue;
     await ctx.db.insert("awards", { leagueId: league._id, month, teamId: winner.team, points: winner.points, awardedAt: Date.now() });
     const teamName = teams.find((team) => team._id === winner.team)!.name;
-    await fileLetter(ctx, league, "league", await wholeLeague(ctx, league), managerOfTheMonthLetter(teamName, month, winner.points));
+    await fileLetter(ctx, league, "league", await wholeLeague(ctx, league), managerOfTheMonthLetter(teamName, month, winner.points, hasMatchups));
   }
 }
 
@@ -137,7 +157,7 @@ export async function awardsOfTeam(ctx: QueryCtx, teamId: Id<"teams">): Promise<
     TEAM_AWARDS_MOST,
     `A team holds more than ${TEAM_AWARDS_MOST} awards, so its page would leave some out`,
   );
-  return awards.map((award) => award.month);
+  return awards.flatMap((award) => ("month" in award ? [award.month] : []));
 }
 
 /** The awards the caller's own team has won, for My team's header band (S09.8). */

@@ -213,6 +213,15 @@ export function previewCardPriced(playerCode: number, record: MatchStats | null)
   return { points: total, categories, override: null };
 }
 
+/** The matchup's Stats view's columns, the first set's (spec/10 `S10.14`), as the server sends them. */
+export const PREVIEW_STAT_COLUMNS = logCategories(FIRST_SCORING, []).map(({ stat, shortCode, name }) => ({ stat, shortCode, name }));
+/** His minutes in a priced match, as its minutes category counts them: the matchup's Min; null
+ *  before his record. */
+export function previewMinutesOf(categories: ReturnType<typeof previewCardPriced>["categories"]): number | null {
+  const minutes = categories.find(({ stat }) => stat === MINUTES_STAT);
+  return minutes?.points == null ? null : minutes.why.actions;
+}
+
 /** His rank at a position among the preview's players holding it, by their cards' base points
  *  there, placed by the server's own rule (positionRank.ts). */
 function rankOf(playerCode: number, position: SlotPosition): PositionRank {
@@ -227,11 +236,13 @@ const overrideNothing = previewDone;
 export const previewWaiverOutcomes = {
   drop: "nobody was dropped",
   claim: "no claim was put in",
+  withdraw: "no claim was withdrawn",
   pickUp: "nobody was picked up",
 } as const;
 const waiverChanges: WaiverChanges = {
   drop: previewSays(previewWaiverOutcomes.drop),
   claim: previewSays(previewWaiverOutcomes.claim),
+  withdraw: previewSays(previewWaiverOutcomes.withdraw),
   pickUp: previewSays(previewWaiverOutcomes.pickUp),
 };
 
@@ -246,7 +257,7 @@ function cardActionOf(playerCode: number): CardAction {
   const player = playerOf(playerCode);
   if (player === undefined) return { kind: "none" };
   if (player.ownerTeamName !== null) return { kind: player.ownerTeamName === OWN_TEAM ? "drop" : "none" };
-  return player.onWaivers === null ? { kind: "pickUp", squad: PREVIEW_SQUAD } : { kind: "claim", firstRun: player.onWaivers.firstRun, squad: PREVIEW_SQUAD };
+  return player.onWaivers === null ? { kind: "pickUp", squad: PREVIEW_SQUAD } : { kind: "claim", firstRun: player.onWaivers.firstRun, squad: PREVIEW_SQUAD, order: "reverseStandings", wonBid: false };
 }
 
 export const previewPlayerCard: PlayerCardSeam = {

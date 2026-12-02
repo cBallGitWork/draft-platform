@@ -82,6 +82,19 @@ test("S12.16: leaves a flagged starter out of Your lineup from his match's kicko
   expect(yours.squadNews).toContainEqual(knock);
 });
 
+test("S12.16: keeps a flagged starter in Your lineup while his club has no match dated this gameweek", async () => {
+  const league = await scoresLeague();
+  await giveNews(league, HULL_SCORER, KNOCK, 75);
+  // Hull v Everton is postponed: still in gameweek 6, with no kickoff.
+  await league.t.run(async (ctx) => {
+    const match = await ctx.db.query("fixtures").withIndex("by_code", (q) => q.eq("code", HULL_EVERTON)).unique();
+    await ctx.db.patch("fixtures", match!._id, { kickoff: null });
+  });
+  const knock = { playerCode: HULL_SCORER, name: await nameOf(league, HULL_SCORER), news: KNOCK, chanceOfPlaying: 75 };
+
+  expect((await homeAt(league, LEAGUE_FULL_TIME_READ))!.yours!.lineup).toEqual({ set: true, flagged: [{ ...knock, kickoff: null }] });
+});
+
 test("holds the league's waiver runs and his claims waiting", async () => {
   const league = await scoresLeague();
   const yours = (await homeAt(league, LEAGUE_FULL_TIME_READ))!.yours!;

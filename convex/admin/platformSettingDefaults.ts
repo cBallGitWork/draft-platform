@@ -3,6 +3,8 @@
 
 import type { Infer } from "convex/values";
 import type { platformSettingName } from "../schema";
+import { FEED_NAMES, FEED_SCHEDULES, FEEDS, lateAfterMs, lateAfterSetting, type FeedSchedule, type LateAfterSetting } from "../shared/feedSchedule";
+import { MINUTE_MS } from "../shared/time";
 
 export type SettingName = Infer<typeof platformSettingName>;
 
@@ -21,13 +23,32 @@ export const DEFAULT_SCOUTS_PER_TEAM = 3;
 const DEFAULT_MATCHDAY_HOURS_BEFORE = 3;
 const DEFAULT_MATCHDAY_HOURS_AFTER = 2;
 
+/** The shortest expected gap the admin can set (S15.10): 0 would make a feed Late at once (Craig,
+ *  on #2872: "at least 1 minute"). */
+const FEWEST_LATE_AFTER_MINUTES = 1;
+
+/** Each feed's expected gap in minutes (S15.10), until set: its schedule's interval and grace, as
+ *  lateness was judged before the admin could set it. A feed no cron runs can't be late, so its
+ *  gap is never read, and holds the shortest only so the settings still save. */
+const DEFAULT_LATE_AFTER_MINUTES = Object.fromEntries(
+  FEEDS.map((feed) => {
+    const schedule: FeedSchedule | null = FEED_SCHEDULES[feed];
+    return [lateAfterSetting(feed), schedule === null ? FEWEST_LATE_AFTER_MINUTES : lateAfterMs(schedule) / MINUTE_MS];
+  }),
+) as Record<LateAfterSetting, number>;
+
 /** Each setting until the admin sets it. */
 export const FIRST_PLATFORM_SETTINGS: PlatformSettings = {
   statCorrectionWindowMinutes: DEFAULT_STAT_CORRECTION_WINDOW_MINUTES,
   scoutsPerTeam: DEFAULT_SCOUTS_PER_TEAM,
   matchdayHoursBefore: DEFAULT_MATCHDAY_HOURS_BEFORE,
   matchdayHoursAfter: DEFAULT_MATCHDAY_HOURS_AFTER,
+  ...DEFAULT_LATE_AFTER_MINUTES,
 };
+
+/** The fewest each setting can be: 0, but for an expected gap's 1 minute. */
+export const settingFewest = (name: SettingName): number =>
+  name in DEFAULT_LATE_AFTER_MINUTES ? FEWEST_LATE_AFTER_MINUTES : 0;
 
 /** Why a setting is refused, as the admin is told it. */
 export const settingRefusals: Record<SettingName, (value: number) => string> = {
@@ -35,4 +56,10 @@ export const settingRefusals: Record<SettingName, (value: number) => string> = {
   scoutsPerTeam: (value) => `A team's scouts are a whole number, 0 or more, not ${value}.`,
   matchdayHoursBefore: (value) => `Matchday mode's hours before are a whole number, 0 or more, not ${value}.`,
   matchdayHoursAfter: (value) => `Matchday mode's hours after are a whole number, 0 or more, not ${value}.`,
+  ...(Object.fromEntries(
+    FEEDS.map((feed) => [
+      lateAfterSetting(feed),
+      (value: number) => `The expected gap of ${FEED_NAMES[feed].name}, from ${FEED_NAMES[feed].source}, is a whole number of minutes, ${FEWEST_LATE_AFTER_MINUTES} or more, not ${value}.`,
+    ]),
+  ) as Record<LateAfterSetting, (value: number) => string>),
 };

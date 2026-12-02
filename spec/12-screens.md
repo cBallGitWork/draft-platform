@@ -79,13 +79,17 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
     - Flagged means any player with a mark from `spec/05` (S05.57, S05.59, S05.60): his chip, and
       Sportmonks' reason when it sends one ("Hamstring"), in place of FPL's news note (Craig,
       18 Nov 2026: "Mark + Sportmonks reason"). Your squad news lists the whole squad's, by name
-      ("sorry whole squad"); Tactics' Lineup check lists only the starters'. `S12.8`
+      ("sorry whole squad"). Tactics has no Lineup check: a starter's doubt or ban is the chip
+      after his name, its words on hover and in the player panel (Craig, 2 Dec 2026, redrawing
+      Tactics). `S12.8`
     - The deadline strip's Your lineup box names the first flagged starter in the pitch's order,
       "out" or "doubtful" by Tactics' marks from Sportmonks (`spec/05`, S05.57; Craig, 18 Nov
       2026: "Same marks"), with "and 1 more" when there are others; with none flagged it says Set,
       and with no lineup yet Not set. `S12.9`
       - Craig, 17 Nov 2026, on #2466: from his match's kickoff, Your lineup leaves him out ("Leave
-        him out from his match's kickoff"), while Your squad news still shows his note. `S12.16`
+        him out from his match's kickoff"), while Your squad news still shows his note. A starter
+        whose club has no match dated this gameweek stays in (Craig, 30 Nov 2026, on #2591: "Keep
+        him in"). `S12.16`
     - The strip's other three boxes are built as pictured and open nothing: GW9 locks shows its
       day, time and how long is left ("Tue 11:00 in 1d 17h"); Claims close the next waiver run
       and how many claims you have waiting ("Mon 20:00, 2 claims"); Table your place, points and
@@ -104,9 +108,10 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
       League. `S12.12`
     - Once a match kicks off, the panel shows its live score, and the full-time score after; the
       live screen keeps the detail (Craig, 18 Nov 2026: "Yes, live scores"). `S12.23`
-  - Home's Calendar tab is a month grid, as FM's is: each day holds the league's gameweeks and
-    deadlines, the draft, breaks (`spec/13`) and waiver runs (`spec/08`). It is drawn and approved
-    through `/design` before it is built (Craig, 18 Nov 2026: "Month grid, like FM"). `S12.24`
+  - Home's Calendar tab is a month grid, as FM's is: each day holds the league's deadlines, the
+    draft, breaks (`spec/13`) and waiver runs (`spec/08`); a gameweek shows only as its deadline
+    (Craig, 18 Nov 2026: "Deadlines only"). It is drawn and approved through `/design` before it
+    is built (Craig, 18 Nov 2026: "Month grid, like FM"). `S12.24`
   - Craig, 16 Nov 2026, on #2443, how Home shows what needs a manager: no new panel. The
     deadline strip and Mail's Needs you are the to-do: Mail's panel sits at the top of the left
     column, under the strip, and opens on Needs you. Nothing more says what happens if he does
@@ -122,8 +127,10 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
   - **Squad**: every player in the squad in one table, with his position, club, next fixture,
     season points and last gameweek's points. His season points are his total, the figure his
     card and Scouting show: "Just his total season points" (Craig, 13 Nov 2026, #628, replacing
-    29 Oct 2026's "what his team got from him"). Craig's "ok" to Claude's suggestions for
-    its approved picture (1 Nov 2026):
+    29 Oct 2026's "what his team got from him"). His next fixture is his club's next match not
+    yet kicked off, so a match leaves it at its kickoff (Craig, 17 and 30 Nov 2026, on #2579:
+    "Yes, give it an ID"). `S12.34`
+    Craig's "ok" to Claude's suggestions for its approved picture (1 Nov 2026):
     - Started, in his season panel: games he started for your team.
     - Role points, in his season panel: the points his roles added or took away this season.
     - Set his role, in his season panel: opens Tactics with him selected.
@@ -213,6 +220,17 @@ From the look grill (Craig, 18 Nov 2026).
 - A matchup's header splits into both teams' colours. When the two are too close to tell apart,
   the second team listed shows its second colour, as with a kit clash ("Away uses its second
   colour"). `S12.27`
+- A team holds one, two or three colours from a palette of 16 (red, maroon, claret, orange, yellow,
+  green, dark green, teal, sky blue, royal blue, navy, purple, pink, grey, black, white): three
+  slots, the first required and the other two optional, and the same colour may fill two ("no full
+  red is a real choice"). The header takes the first; the stripe shows the second and third side by
+  side, like a kit's trim, and with one colour the stripe is the header's. Its manager or the admin
+  sets them, on a Team settings panel on his Team page (Craig, 19 and 26 Nov 2026, on #2684). `S12.32`
+- A new team starts on two different colours from the 16 at random, and no two teams in a league
+  start on the same first colour while the palette has one free ("randomise but force them to
+  choose a colour"). Until its manager saves his colours, a Needs you letter, "Pick your team's
+  colours", opens his Team settings panel; saving the random ones counts as choosing, and nothing
+  else is blocked (Craig, 19 and 26 Nov 2026, on #2684). `S12.33`
 
 ### Colour that means something
 

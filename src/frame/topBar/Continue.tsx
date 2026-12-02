@@ -15,6 +15,7 @@ export function Continue({ next }: { next: NextStep | null }) {
   return (
     <Link
       to={next.path}
+      search={next.search}
       aria-label={continueLabel(next.job, next.place)}
       className="action"
     >

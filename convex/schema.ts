@@ -12,6 +12,7 @@ import { joiningTables } from "./schema/joining";
 import { squadTables, shortlistTables } from "./schema/squads";
 import { mailTables } from "./schema/mail";
 import { feedbackTables } from "./schema/feedback";
+import { guideTables } from "./schema/guide";
 import { outboundTables } from "./schema/outbound";
 import { leagueRulesTables, squadMaximumTables } from "./schema/rules";
 import { siteScoringTables } from "./schema/scoring";
@@ -48,7 +49,7 @@ export { platformSettingName } from "./schema/platform";
 export { recapTeamPoints } from "./schema/recaps";
 export { scoutState } from "./schema/scouting";
 export { tradePick, closedWhy } from "./schema/trades";
-export { sportmonksCompetition, sportmonksLineupMan, sportmonksEvent, sportmonksSyncFields, sportmonksTickFields, sportmonksStart, sportmonksPositionsSyncFields, sportmonksReader, sportmonksPlayerMatchRecord, sportmonksLinkKind } from "./schema/sportmonks";
+export { sportmonksCompetition, sportmonksLineupMan, sportmonksEvent, ruledAssist, sportmonksSyncFields, sportmonksTickFields, sportmonksStart, sportmonksPositionsSyncFields, sportmonksReader, sportmonksPlayerMatchRecord, sportmonksLinkKind } from "./schema/sportmonks";
 
 export default defineSchema({
   ...authTables,
@@ -73,6 +74,7 @@ export default defineSchema({
   ...joiningTables,
   ...mailTables,
   ...feedbackTables,
+  ...guideTables,
   ...leagueRulesTables,
   ...siteScoringTables,
   ...squadMaximumTables,

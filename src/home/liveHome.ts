@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { api } from "../../convex/_generated/api";
 import { clockAt, clockHourOf, leagueHomeAt } from "../../convex/home/homeAt";
 import { useLastLoaded } from "../shared/useLastLoaded";
+import { useAskToRun } from "../mail/liveMail";
 import type { HomeSeam } from "./seam";
 
 /** The league home seam filled in by Convex. No read takes the minute: the small clock query takes
@@ -31,5 +32,6 @@ export const liveHome: HomeSeam = {
   },
   useRecap: (leagueId, gameweek) => useQuery(api.home.recaps.ofGameweek, gameweek === undefined ? { leagueId } : { leagueId, gameweek }),
   useLeagueNews: (leagueId, asked) => useQuery(api.home.leagueNews.ofLeague, { leagueId, ...asked }),
-  useLatestMail: () => useQuery(api.mail.mail.latest, {}),
+  useLatestMail: (leagueId) => useQuery(api.mail.mail.latest, { leagueId }),
+  useAskToRun,
 };

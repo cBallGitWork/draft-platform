@@ -1,14 +1,13 @@
 // League home's board, as its approved picture lays it out (#387; docs/design/approved/home/1440.png):
 // Mail and News on the left; Your matchup at the top of the centre; and on the right, the Premier
 // League's gameweek, the recap and Your squad news, each folding on its ▾. The title plate and the
-// deadline strip are deadlineStrip.test.tsx's; the head-to-heads, the table and matchday mode
-// home.test.tsx's. `S12.8`, `S12.11`, `S12.12`
+// deadline strip are deadlineStrip.test.tsx's; the Mail panel homeMail.test.tsx's; the
+// head-to-heads, the table and matchday mode home.test.tsx's. `S12.8`, `S12.11`, `S12.12`
 
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
-import type { LetterSummary } from "../../../convex/mail/mail";
 import { DAY_MS } from "../../../convex/shared/time";
 import { HOME_NEWS_PATH, HOME_PATH, MAIL_PATH, MATCHUP_PATH, MY_TEAM_PATH, PREMIER_LEAGUE_PATH } from "../../../src/frame/menu";
 import { playerCardPath } from "../../../src/playerCard/paths";
@@ -17,14 +16,8 @@ import {
   allFixturesLink,
   foldLabel,
   LETTER_TITLE,
-  loadingWords,
-  MAIL_TITLE,
-  mailViews,
   moreOnNewsLink,
-  needsYouCountWords,
   NEWS_PANEL_TITLE,
-  nothingNeedsYouWords,
-  starterNeedsYouWords,
   noMatchesWords,
   noMovesWords,
   newsKindWords,
@@ -49,58 +42,8 @@ import { scoreWords } from "../../../src/matchup/words";
 import { clockWords, formLabel, fullTime } from "../../../src/shared/match/words";
 import { gameweekOneRecap, homeFixture, homeRow, quietYours } from "../../support/src/home.harness";
 import { openHome, withHome } from "../../support/src/homeScreen.harness";
-import { mailLetter } from "../../support/src/mailScreen.harness";
-import { commissioner, league, manager, openApp, panel } from "../../support/src/shell.harness";
+import { commissioner, league, openApp, panel } from "../../support/src/shell.harness";
 const follows = (first: Element, second: Element) => Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
-
-describe("Mail", () => {
-  const letter: LetterSummary = { ...mailLetter(1, false), subject: "Draft night", body: "Friday at eight." };
-  const offer: LetterSummary = { ...mailLetter(2, false, null, "trade"), subject: "Trade offer: Rice for Palmer", needsYou: true };
-  const flagged = (playerCode: number, name: string, chanceOfPlaying: number | null) => ({ playerCode, name, news: "Knock", chanceOfPlaying, kickoff: null });
-  const lineup = { set: true, flagged: [flagged(1, "Saka", 50), flagged(2, "Watkins", 0), flagged(3, "Rice", 100)] };
-  const needsYouTab = (mail: HTMLElement) => within(mail).getByRole("radio", { name: new RegExp(`^${mailViews.needsYou}`) }) as HTMLInputElement;
-
-  it("S12.15 S16.7: opens on Needs you: each doubtful or out starter, opening Tactics, then each letter waiting on you, opening Mail", async () => {
-    const app = withHome({ yours: { ...quietYours, lineup } }, { mail: { letters: [letter], unread: 2, needsYou: [offer] } });
-    const mail = await panel(MAIL_TITLE);
-    expect(needsYouTab(mail).checked).toBe(true);
-    expect(needsYouTab(mail).labels?.[0].textContent).toBe(needsYouCountWords(3));
-    const rows = within(mail).getAllByRole("listitem");
-    expect(rows.map((row) => row.textContent)).toEqual([starterNeedsYouWords("Saka", "doubtful"), starterNeedsYouWords("Watkins", "out"), expect.stringContaining(offer.subject)]);
-    expect(within(mail).queryByText(letter.subject)).toBeNull();
-
-    await userEvent.click(within(mail).getByRole("link", { name: starterNeedsYouWords("Saka", "doubtful") }));
-    expect(app.path()).toBe(MY_TEAM_PATH);
-  });
-
-  it("S16.3: a letter waiting on you opens in Mail, and All lists the newest letters", async () => {
-    const app = withHome({}, { mail: { letters: [letter], unread: 2, needsYou: [offer] } });
-    const mail = await panel(MAIL_TITLE);
-    await userEvent.click(within(mail).getByRole("radio", { name: mailViews.all }));
-    expect(within(mail).queryByText(offer.subject)).toBeNull();
-    await userEvent.click(within(mail).getByRole("link", { name: /Draft night/ }));
-    expect(app.path()).toBe(MAIL_PATH);
-  });
-
-  it("S12.15: with nothing waiting, Needs you says so", async () => {
-    withHome({}, { mail: { letters: [letter], unread: 1, needsYou: [] } });
-    const mail = await panel(MAIL_TITLE);
-    expect(needsYouTab(mail).labels?.[0].textContent).toBe(needsYouCountWords(0));
-    expect(within(mail).getByText(nothingNeedsYouWords)).toBeTruthy();
-  });
-
-  it("keeps the board up, and All chosen, while the next minute's league home loads (#1534)", async () => {
-    const app = withHome({}, { mail: { letters: [letter], unread: 1, needsYou: [] } });
-    await userEvent.click(within(await panel(MAIL_TITLE)).getByRole("radio", { name: mailViews.all }));
-
-    app.home.useLeagueHome.mockReturnValue(undefined);
-    app.becomes({ ...manager });
-    await waitFor(() => expect(app.home.useLeagueHome).toHaveLastReturnedWith(undefined));
-
-    expect(screen.queryByText(loadingWords)).toBeNull();
-    expect((within(await panel(MAIL_TITLE)).getByRole("radio", { name: mailViews.all }) as HTMLInputElement).checked).toBe(true);
-  });
-});
 
 describe("News", () => {
   it("pins the commissioner's latest letter on top, opening Mail", async () => {

@@ -4,6 +4,7 @@ import { clubRow, droppedAt, failure, fixtureRecord, gameweekRecord, playerRecor
 import { sideRunFields } from "./live";
 import { matchStatsState } from "./matchStats";
 import { startRecord } from "./positions";
+import { ASSIST_RULE } from "../football/sportmonks/sportmonksAssistRule";
 
 // Sportmonks' reads (#1391), slice 1 of the switch off FPL and the Premier League feeds: each
 // competition on the list that is on (#1414), every row naming its own, kept apart from the tables
@@ -39,6 +40,16 @@ export const sportmonksEvent = v.object({
   result: v.union(v.string(), v.null()),
   info: v.union(v.string(), v.null()),
   addition: v.union(v.string(), v.null()),
+});
+
+/** One goal Sportmonks sent with no assister, ruled by the site's assist rules (spec/24, #2819). */
+export const ruledAssist = v.object({
+  /** The goal's Sportmonks event id. */
+  eventId: v.number(),
+  assisterId: v.union(v.number(), v.null()),
+  rule: v.union(...Object.values(ASSIST_RULE).map((rule) => v.literal(rule))),
+  /** Settled by the rules alone (`S24.13`); otherwise a dubious goal (`S24.14`). */
+  settled: v.boolean(),
 });
 
 /** The competition a row was read for, by Sportmonks' league id (#1414). Absent only on rows read
@@ -151,6 +162,8 @@ export const sportmonksTables = {
     men: v.array(sportmonksLineupMan),
     /** By minute, then extra minute, as Sportmonks orders them. */
     events: v.array(sportmonksEvent),
+    /** Its goals sent with no assister, each ruled (spec/24); absent on a row read before the rules ran. */
+    ruledAssists: v.optional(v.array(ruledAssist)),
     readAt: v.number(),
   }).index("by_fixtureCode", ["fixtureCode"]),
   /** Each man's stats in each match from its newest live read (#1415): a row a man in either team

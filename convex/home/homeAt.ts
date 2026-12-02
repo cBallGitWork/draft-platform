@@ -16,9 +16,10 @@ import type { FlaggedStarter } from "./yourGameweek";
 // its recap with the moment it leaves; and `matchdayOf` the open matchday's Vidiprinter, its delay a
 // moment. Pure, so the screen and the tests put them together alike.
 
-/** What `clockOf` sends: the league's head-to-head gameweeks with their deadlines (null where none
- *  is known), in order; the matchday margins (platformSettings.ts); and the matches kicking off near
- *  its hour, with when a read first found each at full time (null before). */
+/** What `clockOf` sends: the league's head-to-head gameweeks, or in total points those it scores,
+ *  with their deadlines (null where none is known), in order; the matchday margins
+ *  (platformSettings.ts); and the matches kicking off near its hour, with when a read first found
+ *  each at full time (null before). */
 export const heldClock = v.object({
   gameweeks: v.array(gameweekDeadline),
   margins: v.object({ beforeMs: v.number(), afterMs: v.number() }),
@@ -28,8 +29,8 @@ export type HeldClock = Infer<typeof heldClock>;
 
 /** League home's clock at a minute. */
 export type HomeClock = {
-  /** This gameweek (nextGameweek.ts's `thisGameweekOf`) among the league's head-to-heads; null
-   *  with none, as in total points or with fewer than two teams. */
+  /** This gameweek (nextGameweek.ts's `thisGameweekOf`) among the league's head-to-heads, or in
+   *  total points among the gameweeks it scores; null with none, as with fewer than two teams. */
   gameweek: number | null;
   /** The matchday open, by its gameweek and its matches' codes, smallest first; null while the
    *  home is quiet. */

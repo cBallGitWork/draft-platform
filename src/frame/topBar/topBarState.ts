@@ -1,15 +1,19 @@
 import { unreadCount } from "../../mail/words";
-import { MAIL_PATH, MY_TEAM_PATH, TRADES_PATH } from "../menu";
+import { letterLink } from "../../mail/paths";
+import { offerLink } from "../../trades/paths";
+import type { LetterSummary } from "../../../convex/mail/mail";
+import { MAIL_PATH, MY_TEAM_PATH } from "../menu";
 import { menuWords } from "../../shared/words";
-import { answerOffersJob, setLineupJob } from "../words";
+import { answerOfferJob, setLineupJob } from "../words";
 
 // What the top bar tells a signed-in manager: Mail's unread count, and the next job and where it is.
 // Mail (#26) feeds the count (src/mail/liveMail.ts); the server says whether his lineup is due
-// (convex/lineup/lineupDue.ts, #526) and how many trade offers wait for his answer
-// (convex/trades/tradeOffers.ts, #1553); liveTopBar.tsx puts them together.
+// (convex/lineup/lineupDue.ts, #526) and which of the league's letters wait on him (Mail's Needs
+// you, convex/mail/mail.ts `latest`); liveTopBar.tsx puts them together.
 
-/** The next job: where it is (`path`, the screen `place`), and what it is (`job`, the button's words). */
-export type NextStep = { path: string; job: string; place: string };
+/** The next job: where it is (`path`, `search`, the screen `place`), and what it is (`job`, the
+ *  button's words). */
+export type NextStep = { path: string; search?: Record<string, unknown>; job: string; place: string };
 export type TopBarState = {
   unreadMail: number;
   next: NextStep | null;
@@ -18,12 +22,23 @@ export type TopBarState = {
   pendingClaims?: number;
 };
 
-/** The next job, in spec/12's order: an unread letter, then a lineup before the deadline
- *  (his Tactics tab, My team's own page), then a trade offer waiting for his answer (the Offers
- *  tab); with none, nowhere. */
-export function nextStep({ unreadMail, lineupDue, offersWaiting }: { unreadMail: number; lineupDue: boolean; offersWaiting: number }): NextStep | null {
-  if (unreadMail > 0) return { path: MAIL_PATH, job: unreadCount(unreadMail), place: menuWords.mail };
+/** A letter waiting on the manager, as the next-job button needs it: what it is and where it opens. */
+export type WaitingLetter = Pick<LetterSummary, "letterId" | "subject" | "link">;
+
+/** The next job, walking Mail's Needs you first (spec/12 S12.21, S16.3): a lineup before the
+ *  deadline (his Tactics tab, My team's own page), then the newest letter waiting on him, by its
+ *  link (S16.2: an offer is answered in Offers) or, with none, opened in Mail under its subject;
+ *  then an unread letter; with none, nowhere. */
+export function nextStep({ unreadMail, lineupDue, waiting }: { unreadMail: number; lineupDue: boolean; waiting: WaitingLetter | null }): NextStep | null {
   if (lineupDue) return { path: MY_TEAM_PATH, job: setLineupJob, place: menuWords.tactics };
-  if (offersWaiting > 0) return { path: TRADES_PATH, job: answerOffersJob(offersWaiting), place: menuWords.offers };
+  if (waiting !== null) {
+    if (waiting.link === null) {
+      const { to, search } = letterLink(waiting.letterId);
+      return { path: to, search, job: waiting.subject, place: menuWords.mail };
+    }
+    const { to, search } = offerLink(waiting.link.offer);
+    return { path: to, search, job: answerOfferJob, place: menuWords.offers };
+  }
+  if (unreadMail > 0) return { path: MAIL_PATH, job: unreadCount(unreadMail), place: menuWords.mail };
   return null;
 }

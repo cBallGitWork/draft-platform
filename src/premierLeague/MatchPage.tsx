@@ -2,12 +2,12 @@ import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { footballLink, matchPath } from "./paths";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
-import { inkOn, type Ink } from "../../convex/football/clubColours";
+import { inkOn } from "../../convex/football/clubColours";
 import { useClubColours } from "../shared/clubColours";
 import { ClubMark } from "../ui/ClubName";
 import { ClubLink } from "./ClubLink";
 import { ColumnHeads } from "../ui/ColumnHeads";
-import { Loading, Notice, PAGE_STACK, PageSection, Panel, PanelNote, Status } from "../ui/Panel";
+import { Loading, Notice, PAGE_STACK, PageSection, Panel, PanelNote, Status, TEXT_INKS } from "../ui/Panel";
 import { Vidiprinter } from "../matchup/Vidiprinter";
 import { OwnerName } from "../ui/OwnerName";
 import { useMinute } from "../shared/useMinute";
@@ -69,8 +69,10 @@ import {
 export function MatchPage({ league, seam, fixtureCode, picked, isAdmin }: { league: LeagueSummary; seam: PremierLeagueSeam; fixtureCode: number; picked?: number; isAdmin: boolean }) {
   const match = seam.useMatch(league.leagueId, useMinute(), fixtureCode);
   const navigate = useNavigate();
-  // Into the address, replacing it, so Back from his card and a reload keep him.
-  const picking: Picking = { leagueId: league.leagueId, picked, pick: (playerCode) => void navigate({ to: matchPath(fixtureCode), search: { player: playerCode }, replace: true }) };
+  // Into the address, replacing it, so Back from his card and a reload keep him; his name again, or
+  // the panel's X, clears him (Craig, 19 Nov 2026, on #2607: "Yes, name again or an X closes it").
+  const show = (player: number | undefined) => void navigate({ to: matchPath(fixtureCode), search: { player }, replace: true });
+  const picking: Picking = { leagueId: league.leagueId, picked, pick: (playerCode) => show(playerCode === picked ? undefined : playerCode), close: () => show(undefined) };
   return (
     <PageSection title={MATCH_TITLE} className={PAGE_STACK}>
       {match === undefined ? (
@@ -84,8 +86,9 @@ export function MatchPage({ league, seam, fixtureCode, picked, isAdmin }: { leag
   );
 }
 
-/** The man whose panel is open on Overview (S10.9), and opening another's by his name. */
-type Picking = { leagueId: string; picked: number | undefined; pick(playerCode: number): void };
+/** The man whose panel is open on Overview (S10.9): his name opens it, or closes it when his panel
+ *  is the one open, and `close` is the panel's X. */
+type Picking = { leagueId: string; picked: number | undefined; pick(playerCode: number): void; close(): void };
 
 /** `mark` is the admin's abandoned mark, at the scoreboard's foot; null for anyone else. */
 function HeldMatch({ match, picking, mark }: { match: MatchPageData; picking: Picking; mark: ReactNode }) {
@@ -141,7 +144,7 @@ function Overview({ match: { home, away, men, teamStats, commentary }, prov, vie
       {/* Side by side under the lineups on the desk, stacked in the third column on a wide one. */}
       <div className="grid items-start gap-2 lg:col-span-2 lg:grid-cols-2 xl:col-span-1 xl:grid-cols-1">
         {pickedMan !== undefined && (
-          <MatchManPanel man={pickedMan} clubCode={pickedMan.side === null ? null : { home, away }[pickedMan.side].code} leagueId={picking.leagueId} prov={prov} />
+          <MatchManPanel man={pickedMan} clubCode={pickedMan.side === null ? null : { home, away }[pickedMan.side].code} leagueId={picking.leagueId} prov={prov} close={picking.close} />
         )}
         <TeamStats home={home} away={away} stats={teamStats} />
         <Vidiprinter commentary={commentary} title={COMMENTARY_TITLE} noLinesWords={noLinesWords} />
@@ -208,15 +211,12 @@ function Scorers({ club, goals, className }: { club: Club; goals: MatchPageData[
   );
 }
 
-/** The ink a club's name takes on its colour: styles.css's two, as the shirts' numbers take them. */
-const SIDE_INKS: Record<Ink, string> = { dark: "text-ground", light: "text-fact" };
-
 /** One side of the scoreboard: the club's crest and name on its first colour (spec/10, The match
  *  page; spec/12, Club colours), inked in whichever of the two inks reads on it. */
 function ScoreboardSide({ club, className }: { club: Club; className: string }) {
   const { primary } = useClubColours()(club.code);
   return (
-    <span data-club-side={club.shortName} className={`display-face inline-flex items-center px-2 ${SIDE_INKS[inkOn(primary)]} ${className}`} style={{ backgroundColor: primary }}>
+    <span data-club-side={club.shortName} className={`display-face inline-flex items-center px-2 ${TEXT_INKS[inkOn(primary)]} ${className}`} style={{ backgroundColor: primary }}>
       <ClubMark code={club.code} />
       <ClubLink club={club} className="text-inherit">
         {club.name}

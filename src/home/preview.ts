@@ -13,7 +13,7 @@ import { namedFixture } from "../../convex/table/roundRobin";
 import { formOf, teamsInGameweek } from "../../convex/table/standings";
 import { gameNumberAt, gameScore } from "../../convex/table/teamGames";
 import { FIRST_RULES } from "../../convex/rules/firstRules";
-import { previewLatestMail } from "../mail/preview";
+import { previewLatestMail, previewMail } from "../mail/preview";
 import { previewChanceOf, previewSquad, previewStarterCodes } from "../myTeam/tactics/preview";
 import { previewGameweek, previewTeamNames } from "../shared/preview";
 import { previewLeagueTable, previewScored } from "../table/preview";
@@ -60,6 +60,8 @@ const form = formOf(mode, previewTeamNames, schedule, scores);
 const sides = new Map([...scores].map(([gameweek, teams]) => [gameweek, new Map([...teams].map(([team, points]) => [team, { points, provisional: provisional.includes(team) }]))]));
 const current = thisGameweekOf(schedule, deadlineOf, Date.now())!;
 const deadline = deadlineOf(current.gameweek);
+const following = schedule.find(({ gameweek }) => gameweek > current.gameweek);
+const nextDeadline = following === undefined ? null : { gameweek: following.gameweek, deadline: deadlineOf(following.gameweek) };
 
 /** The reader's own panels (#1976): Tactics' squad, its news and its lineup, made-up claims, and
  *  Football's matches this gameweek with one of his players or his opponent's, Scouting's, by the
@@ -95,7 +97,7 @@ const yours: LeagueHome["yours"] = {
 
 const home: LeagueHome = {
   format: "headToHead",
-  stage: { kind: "season" },
+  stage: { kind: "season", gameweek: current.gameweek },
   thisGameweek: {
     gameweek: current.gameweek,
     fixtures: current.fixtures.map((each, index) => {
@@ -106,6 +108,7 @@ const home: LeagueHome = {
     byes: current.byes,
   },
   deadline,
+  nextDeadline,
   yours,
   // A matchday open, its lines the matchup's as Football's gameweek stands (#2466).
   matchday: { gameweek: current.gameweek, commentary: previewMatchdayLines(current.gameweek) },
@@ -143,6 +146,8 @@ const home: LeagueHome = {
     changedTeamId: null,
     text: recapText(),
   },
+  // The Pro League has a commissioner, so no one asks to be it.
+  askToRun: null,
 };
 
 /** The recap's words, its men's points their cards' in the gameweek (#2466): the manager's three
@@ -211,6 +216,7 @@ const news = (before: NewsAsked["before"]): LeagueNews => {
 export const previewHome: HomeSeam = {
   useLeagueHome: () => home,
   useLatestMail: () => previewLatestMail,
+  useAskToRun: () => previewMail.askToBeCommissioner,
   useRecap: (_, gameweek) => (gameweek === undefined || gameweek === SCORED ? home.recap : null),
   useLeagueNews: (_, { before, teamId, kind }) => {
     const page = news(before);

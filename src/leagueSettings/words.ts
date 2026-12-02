@@ -16,7 +16,7 @@ import type { TieBreak } from "../../convex/table/standings";
 import { REVIEW_MS } from "../../convex/trades/tradeLimits";
 import { WAIVER_MS } from "../../convex/waivers/waiverLimits";
 import { noNumberWords, savedFromWords } from "../rules/words";
-import { AREA_PLAYER_WORDS, BID_ORDER_TITLE, commissionerVetoWords, failedWords, inReviewWords, leagueVoteWords, menuWords, notSetWords, pointsAgainstWords, pointsForWords } from "../shared/words";
+import { AREA_WORDS, atMostWords, BID_ORDER_TITLE, commissionerVetoWords, failedWords, inReviewWords, leagueVoteWords, menuWords, notSetWords, pointsAgainstWords, pointsForWords } from "../shared/words";
 import { inUnit, type PickClockUnit } from "./pickClock";
 
 export const SETTINGS_TITLE = "League settings";
@@ -57,12 +57,28 @@ export const squadMaximumHint = `A whole number from ${STARTER_COUNT} to ${MOST_
  *  without a max"). */
 export const noSquadSizeWords = "The draft can't start without a squad size limit. It has one round for each squad place.";
 export const blankSquadMaximumWords = noNumberWords(squadMaximumLabel);
-export const areaMinimumsLabel = "Fewest players by area";
-/** One area's box, for screen readers: "Fewest defenders". */
-export const areaMinimumLabel = (area: Area) => `Fewest ${AREA_PLAYER_WORDS[area]}`;
-export const areaMinimumsHint = "Whole numbers, 0 for none. Together they can't be more than the squad size. A player who plays in two, such as defence and midfield, counts in whichever helps.";
+/** Each area's limits, one table (the approved picture): the fewest in the squad (spec/03, Squad
+ *  make-up), and the fewest and most on the pitch (S03.10). */
+export const areaLimitsLabel = "Each area";
+export const areaLimitsColumns = { squad: "In the squad", fewestStarting: "Fewest starting", mostStarting: "Most starting" } as const;
+/** Each area's boxes, for screen readers: "Defence, fewest in the squad". */
+export const areaMinimumLabel = (area: Area) => `${AREA_WORDS[area]}, fewest in the squad`;
+export const fewestStartingLabel = (area: Area) => `${AREA_WORDS[area]}, fewest starting`;
+export const mostStartingLabel = (area: Area) => `${AREA_WORDS[area]}, most starting`;
+export const areaMinimumsHint = "In the squad: whole numbers, 0 for none, adding up to no more than the squad's most. A player who plays two areas counts in one, whichever helps.";
+/** S03.11 and Craig's answer on #2788 (2 Dec 2026): a saved line-up outside new limits is flagged
+ *  and its manager fixes it before the deadline. */
+export const startingLimitsHint =
+  "Starting: whole numbers, the fewest no more than the most, with every formation preset inside them. From the next gameweek, a saved line-up outside them is flagged for its manager to fix before the deadline.";
 export const blankAreaMinimumWords = (area: Area) => noNumberWords(areaMinimumLabel(area), "put 0");
+export const blankFewestStartingWords = (area: Area) => noNumberWords(fewestStartingLabel(area), "put 0");
+export const blankMostStartingWords = (area: Area) => noNumberWords(mostStartingLabel(area));
+export const clubLimitLabel = "Players from one club";
+/** The club limit's tick: "At most" on screen, read out whole. */
+export const clubMaximumShown = atMostWords;
 export const clubMaximumWords = "A limit on players from one club";
+/** spec/03's carry-over, which no rule holds yet: a placeholder in its place (the approved picture). */
+export const carryOverLabel = "Carry-over";
 export const clubMaximumLabel = "Most players from one club";
 export const clubMaximumHint = `A whole number, ${MAX_PER_CLUB_FEWEST} or more.`;
 export const blankClubMaximumWords = noNumberWords(clubMaximumLabel, "turn the limit off");
@@ -125,9 +141,9 @@ export const blankTradeDeadlineWords = "The trade deadline has no gameweek. Choo
  *  "Waivers" as the rule's name; the rest says bids (SPEC.md Glossary, Craig, 18 Nov 2026). */
 export const waiversTitle = "Waivers";
 export const waiverOrderLabel = BID_ORDER_TITLE;
-/** Each order type explained, and when a change applies (Craig, 6 Nov 2026, on #1200). */
+/** Each order type explained, and when a change applies (Craig, 6 Nov 2026, on #1200; S03.11). */
 export const waiverOrderHint =
-  "Reverse table order: the bottom of the table bids first. A team that wins a bid drops to the bottom until the gameweek ends, then the order resets. Rolling: a team that signs a player goes to the back, and it never resets. A change applies at once, from today's order.";
+  "Reverse table order: the bottom of the table bids first. A team that wins a bid drops to the bottom until the gameweek ends, then the order resets. Rolling: a team that signs a player goes to the back, and it never resets. A change counts from the next deadline, from the order as it stands then.";
 export const runsLabel = "Bids settle, UK time";
 export const runDayLabel = (run: number) => `Settle ${run}, day`;
 export const runTimeLabel = (run: number) => `Settle ${run}, time`;
@@ -151,7 +167,20 @@ export const runTimeWords = (hour: number, minute: number) => twelveHourWords(ho
 /** The draft order, which the commissioner sets or draws at random (Craig, 4 Nov 2026, on #1087
  *  and #1089). */
 export const teamOrderTitle = "Draft order";
-export const teamOrderHint = "Teams start in the order they joined. Later joiners go to the bottom. Moves and draws save at once.";
+export const teamOrderHint = "A team that joins later goes to the bottom.";
+/** At the title plate's far end: the order turns each round (S04.18). */
+export const snakeWords = "Snake";
+/** The table's heads; the place and the moves are read out only. */
+export const teamOrderColumns = {
+  place: { short: "Pick", long: "Pick" },
+  team: { short: "Team", long: "Team" },
+  iPick: { short: "I'll pick", long: "You pick for this team" },
+  moves: { short: "Move", long: "Move" },
+};
+/** Each "I'll pick" tick, for screen readers. */
+export const iPickLabel = (team: string) => `I'll pick for ${team}`; // one-home-ok: the draft room's own words are another feature's, which featureImports keeps out
+/** Beside Draw at random once the last move, draw or tick has saved: there is no Save bar. */
+export const orderSavedWords = "Saved";
 export const drawOrderWords = "Draw at random";
 export const draftStartedWords = "The draft has started, so this order is fixed.";
 export const teamOrderLoadingWords = "Loading the draft order…";

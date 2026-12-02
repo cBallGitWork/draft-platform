@@ -10,17 +10,22 @@ import {
   areaMinimumsHint,
   blankAreaMinimumWords,
   blankClubMaximumWords,
+  blankFewestStartingWords,
   blankGamesWords,
+  blankMostStartingWords,
   blankSquadMaximumWords,
   clubMaximumHint,
   clubMaximumLabel,
   clubMaximumWords,
+  fewestStartingLabel,
   gamesHint,
   gamesLabel,
+  mostStartingLabel,
   noSquadSizeWords,
   savedWords,
   squadMaximumHint,
   squadMaximumLabel,
+  startingLimitsHint,
 } from "../../../src/leagueSettings/words";
 import { notSavedWords } from "../../../src/rules/words";
 import { REVISION } from "../../support/src/leagueSettings.harness";
@@ -120,7 +125,11 @@ describe("the squad (#341)", () => {
     await openTab("squad");
     const named: (readonly [label: string, words: string])[] = [
       [squadMaximumLabel, blankSquadMaximumWords],
-      ...AREAS.map((area) => [areaMinimumLabel(area), blankAreaMinimumWords(area)] as const),
+      ...AREAS.flatMap((area) => [
+        [areaMinimumLabel(area), blankAreaMinimumWords(area)] as const,
+        [fewestStartingLabel(area), blankFewestStartingWords(area)] as const,
+        [mostStartingLabel(area), blankMostStartingWords(area)] as const,
+      ]),
       [clubMaximumLabel, blankClubMaximumWords],
     ];
     await userEvent.click(clubTick());
@@ -147,7 +156,11 @@ describe("the squad (#341)", () => {
     await userEvent.click(clubTick());
     const hinted: (readonly [label: string, hint: string])[] = [
       [squadMaximumLabel, squadMaximumHint],
-      ...AREAS.map((area) => [areaMinimumLabel(area), areaMinimumsHint] as const),
+      ...AREAS.flatMap((area) => [
+        [areaMinimumLabel(area), areaMinimumsHint] as const,
+        [fewestStartingLabel(area), startingLimitsHint] as const,
+        [mostStartingLabel(area), startingLimitsHint] as const,
+      ]),
       [clubMaximumLabel, clubMaximumHint],
     ];
     for (const [label, hint] of hinted) expect(descriptionOf(box(label))).toBe(hint);
@@ -176,6 +189,39 @@ describe("the squad (#341)", () => {
     await save();
 
     expect(document.activeElement).toBe(box(squadMaximumLabel));
+  });
+
+  it("S03.10: opens on each area's fewest and most starting, as the league's rules hold them", async () => {
+    await openedOn("squad");
+
+    for (const area of AREAS) {
+      expect(box(fewestStartingLabel(area)).value).toBe(String(FIRST_SETTINGS.areaLimits[area].minimum));
+      expect(box(mostStartingLabel(area)).value).toBe(String(FIRST_SETTINGS.areaLimits[area].maximum));
+    }
+  });
+
+  it("S03.11: saves a lowered most and a raised fewest starting, from the next gameweek", async () => {
+    const app = await openedOn("squad");
+    await fill(mostStartingLabel("attack"), "3");
+    await fill(fewestStartingLabel("defence"), "3");
+    await save();
+
+    expect(savedSettings(app).areaLimits).toEqual({
+      ...FIRST_SETTINGS.areaLimits,
+      attack: { ...FIRST_SETTINGS.areaLimits.attack, maximum: 3 },
+      defence: { ...FIRST_SETTINGS.areaLimits.defence, minimum: 3 },
+    });
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe(savedWords(CHANGES_FROM)));
+  });
+
+  it("S03.10: shows the server's refusal of a most starting a formation preset breaks", async () => {
+    const app = await openedOn("squad");
+    const refusal = "The preset 4-4-2 puts 2 in attack, outside its limits of 0 to 1.";
+    app.leagueSettings.save.mockResolvedValueOnce(refusal);
+    await fill(mostStartingLabel("attack"), "1");
+    await save();
+
+    expect((await screen.findByRole("alert")).textContent).toBe(refusal);
   });
 
   it("says a league with no squad size limit has none, with no box for it", async () => {

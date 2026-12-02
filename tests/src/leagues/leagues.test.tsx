@@ -137,7 +137,7 @@ describe("the admin, with no part in a league", () => {
     expect(screen.queryByText(leaguesCutWords)).toBeNull();
   });
 
-  // Not the switcher's list, which leaves out a league he has no part in (#562).
+  // Not by switching into it (#562): his row's links open it from wherever he is.
   it("opens a league he has no part in from its row, by its runner's links", async () => {
     const app = openApp(LEAGUES_PATH, adminSeeing(withNoPart(league)));
     const row = await rowOf(league.name);
@@ -243,10 +243,11 @@ describe("a manager in a league", () => {
       expect(app.path()).toBe(LEAGUES_PATH);
     });
 
-    it("S13.10 the admin's league he has no part in is named with no link", async () => {
-      openApp(LEAGUES_PATH, adminSeeing(withNoPart(league)));
-      await rowOf(league.name);
-      expect(screen.queryByRole("link", { name: league.name })).toBeNull();
+    it("S01.2 S13.10 the admin's league he has no part in switches him into it from its name", async () => {
+      const app = openApp(LEAGUES_PATH, adminSeeing(withNoPart(league)));
+      await userEvent.click(await nameLink(league.name));
+
+      expect(app.leagues.switchLeague).toHaveBeenCalledWith(league.leagueId);
     });
   });
 

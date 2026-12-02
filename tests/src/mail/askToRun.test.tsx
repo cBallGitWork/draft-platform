@@ -5,7 +5,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { MAIL_PATH } from "../../../src/frame/menu";
-import { askToRunWords, askedToRunWords } from "../../../src/mail/words";
+import { askToRunWords, askedToRunWords } from "../../../src/shared/words";
 import { league, manager, openApp } from "../../support/src/shell.harness";
 import { letterButton, lettersPanel, mailLetter } from "../../support/src/mailScreen.harness";
 

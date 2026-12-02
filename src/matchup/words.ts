@@ -2,7 +2,7 @@
 
 import type { MatchBreakdown, MatchupSide, SlotStatus } from "../../convex/matchup/matchupShape";
 import { fewestTeamsWords, leagueAverageWords, noHeadToHeadsTotalPointsWords } from "../shared/words";
-import { clockWords, fullTime, halfTime, overrideLabels, removeOverrideWords, scoreWords, versusWords } from "../shared/match/words";
+import { clockWords, fullTime, halfTime, overrideLabels, removeOverrideWords, scoreWords, versusWords, VIDIPRINTER_TITLE } from "../shared/match/words";
 import { gameweekWords, weekdayTimeWords, weekdayWords, whenWords } from "../shared/when/words";
 
 export { figureWords, noFigureWords } from "../shared/words";
@@ -154,7 +154,7 @@ export { notArrivedWords, overriddenDoneWords, overriddenWords, overrideFailedWo
  *  the stream falls behind or stops; points carry on from FPL (spec/10, The commentary). */
 export { commentaryDelayedWords, livePointsDelayedWords, noCommentaryWords, VIDIPRINTER_TITLE } from "../shared/match/words";
 export const unreadCommentaryWords = (reason: string) => `The commentary can't be shown: ${reason}.`;
-/** Its head row over the lines, and each team's column of what a line moves its score by (the
+/** Its head row over the lines, and each team's column of what a line is worth to its men (the
  *  approved picture's "Commentary", "Saka P", "Kroos C"): a team's first word and the first
  *  letter of its second, read out in full beside each figure. */
 export const commentaryColumnWords = "Commentary";
@@ -172,5 +172,21 @@ export const columnHeadWords = (teamName: string) => {
   const [first = "", second] = teamName.trim().split(/\s+/);
   return second === undefined ? first : `${first} ${[...second][0]}`;
 };
+/** The centre column's tabs (spec/10 S10.14, S10.15; the approved 1440-stats picture). */
+export const STATS_TITLE = "Stats";
+export const centreViewsLabel = "Vidiprinter or stats";
+export const centreViewWords = { vidiprinter: VIDIPRINTER_TITLE, stats: STATS_TITLE } as const;
+/** The Stats view's table for each team, read out by its name; its fixed columns, the league's
+ *  stat columns sitting between Min and Role + (the approved picture); and the bench's head row. */
+export const statsTableLabel = (teamName: string) => `${teamName}'s stats`;
+export const statsColumnWords = {
+  position: { short: "Pos", long: "Position" },
+  player: { short: "Player", long: "Player" },
+  minutes: { short: "Min", long: "Minutes" },
+  role: { short: "Role +", long: "His role's points" },
+  points: { short: "Pts", long: "Points" },
+} as const;
+export const statsBenchWords = "Bench, not counted";
+
 /** Read out on each line about the man whose breakdown is open, marked with the cyan edge. */
 export const markedLineLabel = (name: string) => `(${name})`;

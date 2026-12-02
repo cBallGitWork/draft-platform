@@ -2,9 +2,9 @@
 
 import { TOP_ROWS } from "../../convex/home/glance";
 import { YOUR_LINEUP } from "../../convex/lineup/instructionsWords";
-import { wonBidWords } from "../../convex/mail/waiverLetterWords";
 import { andListWords } from "../../convex/shared/moments";
-import { BIDS_SETTLE_TITLE, fewestTeamsWords, noHeadToHeadsTotalPointsWords, notSetWords, placeWords, TABLE_TITLE, tradedNames } from "../shared/words";
+import { wonBidWords } from "../../convex/mail/waiverLetterWords";
+import { BIDS_SETTLE_TITLE, fewestTeamsWords, flagOf, noHeadToHeadsTotalPointsWords, notSetWords, placeWords, TABLE_TITLE, tradedNames } from "../shared/words";
 import { foldedGlyph } from "../shared/controls/words";
 import { gameweekShort } from "../shared/when/words";
 import { columns as tableColumns } from "../table/words";
@@ -36,8 +36,6 @@ export const seasonOverWords = "Over";
  *  "out" at 0), and how many more are flagged; or whether it is set at all. */
 export const lineupSetWords = "Set";
 export const lineupNotSetWords = notSetWords;
-export const flagOf = (chanceOfPlaying: number | null) =>
-  chanceOfPlaying === 0 ? "out" : chanceOfPlaying !== null && chanceOfPlaying >= 25 && chanceOfPlaying <= 75 ? "doubtful" : null;
 export const flaggedStarterWords = (name: string, chanceOfPlaying: number | null) => {
   const flag = flagOf(chanceOfPlaying);
   return flag === null ? name : `${name} ${flag}`;
@@ -52,14 +50,9 @@ export { versusWords } from "../shared/match/words";
 export { countdownWords, weekdayTimeWords } from "../shared/when/words";
 export const pointsShortWords = "pts";
 
-/** The Mail panel and its Needs you | All switch, Needs you with how many wait on him (S12.15). */
+/** The Mail panel and Mail's All | Needs you | Unread switch (S16.3), open on Needs you (S12.15). */
 export { MAIL_TITLE } from "../shared/words";
 export const mailViewLabel = "Show";
-export const mailViews = { needsYou: "Needs you", all: "All" } as const;
-export const needsYouCountWords = (count: number) => `${mailViews.needsYou} (${count})`;
-export const nothingNeedsYouWords = "Nothing to do.";
-/** A doubtful or out starter, a Needs you item opening Tactics (S16.7). */
-export const starterNeedsYouWords = (name: string, flag: "doubtful" | "out") => `${name} is ${flag} and starts`;
 
 /** Your matchup: the reader's head-to-head this gameweek. */
 export const MATCHUP_PANEL_TITLE = "Your matchup";

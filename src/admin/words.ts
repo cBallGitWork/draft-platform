@@ -7,7 +7,7 @@ import type { Availability } from "../../convex/availability/availability";
 import type { FeedState } from "../../convex/admin/feedState";
 import type { PlatformSettings } from "../../convex/admin/platformSettings";
 import type { Pattern } from "../../convex/football/clubColours";
-import { feedNameOf } from "../../convex/shared/feedSchedule";
+import { FEED_NAMES, FEEDS, feedNameOf, lateAfterSetting, type LateAfterSetting } from "../../convex/shared/feedSchedule";
 import { FEEDBACK_TITLE } from "../feedback/words";
 import { LOCALE } from "../../convex/shared/moments";
 import { countInWords } from "../../convex/shared/numberWords";
@@ -24,6 +24,7 @@ export const loadingWords = "Loading the queue…";
 /** The dashboard's tabs (#35, #357): the positions queue, the feeds page, and managers' feedback. */
 export const adminTabsLabel = "Admin";
 export const positionsTabWords = "Positions";
+export const scoringTabWords = "Scoring";
 export const feedsTabWords = "Feeds";
 export const feedbackTabWords = FEEDBACK_TITLE;
 export const availabilityTabWords = "Availability";
@@ -91,6 +92,10 @@ export const siteSettingLabels: Record<keyof PlatformSettings, string> = {
   scoutsPerTeam: "Scouts each team has",
   matchdayHoursBefore: "Hours matchday mode starts before the first kick-off",
   matchdayHoursAfter: "Hours matchday mode runs after the last match",
+  // Each feed's expected gap (S15.10): with no data for longer, the feeds page says Late and you're emailed.
+  ...(Object.fromEntries(
+    FEEDS.map((feed) => [lateAfterSetting(feed), `Minutes with no data before ${FEED_NAMES[feed].name}, from ${FEED_NAMES[feed].source}, is late`]),
+  ) as Record<LateAfterSetting, string>),
 };
 export const saveSiteSettingsWords = "Save the settings";
 export const siteSettingsLoadingWords = "Loading the settings…";

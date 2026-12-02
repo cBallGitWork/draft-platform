@@ -6,8 +6,7 @@ import { LETTERS_SHOWN } from "../../convex/mail/mailLimits";
 import { leagueOpens } from "../../convex/leagues/leagueOpens";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import type { Session } from "../signIn/seam";
-import { Loading, PAGE_STACK, PageSection, Panel, PanelNote, Problem } from "../ui/Panel";
-import { useChange } from "../shared/useChange";
+import { Loading, PAGE_STACK, PageSection, Panel, PanelNote } from "../ui/Panel";
 import { PlateTabs } from "../ui/PlateTabs";
 import { KindChip } from "../ui/KindChip";
 import { Placeholder } from "../ui/Placeholder";
@@ -15,13 +14,15 @@ import { runs } from "../leagues/access";
 import { offerLink } from "../trades/paths";
 import type { MailSeam } from "./seam";
 import { WriteToLeague } from "./WriteToLeague";
+import { AskToRun } from "../shared/AskToRun";
+import type { StarterNeedingYou } from "../shared/words";
+import { MY_TEAM_PATH } from "../frame/menu";
 import {
   LETTERS_TITLE,
   MAIL_TABS,
-  askToRunWords,
-  askedToRunWords,
   MAIL_TITLE,
   WRITE_TITLE,
+  doubtKindWords,
   fromWords,
   kindPlaceholderLabel,
   letterDate,
@@ -32,8 +33,7 @@ import {
   mailTabWords,
   mailTabsLabel,
   noLetterOpenWords,
-  noLettersWords,
-  noUnreadWords,
+  noneInTabWords,
   onlyLatestWords,
   openOfferWords,
   senderWords,
@@ -52,8 +52,9 @@ export function leaguesToWriteFrom(session: Session): readonly LeagueSummary[] {
 type Reading = { letter: Id<"letters"> } | "writing" | null;
 
 /** Mail (spec/16; docs/design/approved/mail/): the letters of the league picked in the top bar
- *  (S16.1), with the site's, down the left under their days, newest first, All or only the unread;
- *  the one selected open on the right, which marks it read; and, for whoever runs a league, Write
+ *  (S16.1), with the site's, down the left under their days, newest first, split All | Needs you |
+ *  Unread (S16.3), Needs you opening on the manager's doubtful or out `starters`, each opening Tactics
+ *  (S16.7); the one selected open on the right, which marks it read; and, for whoever runs a league, Write
  *  to the league on the plate, opening the letter to write there. `opened` is a letter the address
  *  names, open from the start (a screen's Mail widget links to it). */
 export function MailPage({
@@ -62,6 +63,7 @@ export function MailPage({
   writableLeagues,
   leaguesCut,
   opened,
+  starters,
 }: {
   mail: MailSeam;
   /** The league picked in the top bar; null for someone in none, who reads every letter. */
@@ -70,6 +72,8 @@ export function MailPage({
   /** The person's leagues stop short, so `writableLeagues` may miss one they run (#297). */
   leaguesCut: boolean;
   opened?: Id<"letters">;
+  /** The manager's starters flagged doubtful or out, Needs you letters too (S16.7). */
+  starters: readonly StarterNeedingYou[];
 }) {
   const [tab, choose] = useState<MailTab>("all");
   const [reading, read] = useState<Reading>(opened === undefined ? null : { letter: opened });
@@ -82,13 +86,20 @@ export function MailPage({
   }, [unreadOpened, opened, mail]);
 
   const unread = letters?.filter((letter) => !letter.read).length ?? 0;
+  const waiting = starters.length + (letters?.filter((letter) => letter.needsYou).length ?? 0);
+  // Unread keeps the letter opened there, now read, until another is.
+  const inTab: Record<MailTab, (letter: LetterSummary) => boolean> = {
+    all: () => true,
+    needsYou: (letter) => letter.needsYou,
+    unread: (letter) => !letter.read || letter.letterId === openId,
+  };
   const open = (letter: LetterSummary) => {
     read({ letter: letter.letterId });
     if (!letter.read) void mail.open(letter.letterId);
   };
   const plate = (
     <>
-      <PlateTabs label={mailTabsLabel} tabs={MAIL_TABS} words={mailTabWords(unread)} chosen={tab} choose={choose} />
+      <PlateTabs label={mailTabsLabel} tabs={MAIL_TABS} words={mailTabWords(unread, waiting)} chosen={tab} choose={choose} />
       {writableLeagues.length > 0 && (
         <button type="button" aria-pressed={reading === "writing"} onClick={() => read("writing")} className="secondary-action self-center aria-pressed:bg-stepper lg:min-h-bar-control">
           {WRITE_TITLE}
@@ -104,7 +115,7 @@ export function MailPage({
           {letters === undefined ? (
             <Loading className="px-3 py-2">{loadingWords}</Loading>
           ) : (
-            <Letters letters={tab === "unread" ? letters.filter((letter) => !letter.read || letter.letterId === openId) : letters} tab={tab} openId={openId} open={open} />
+            <Letters letters={letters.filter(inTab[tab])} starters={tab === "needsYou" ? starters : []} tab={tab} openId={openId} open={open} />
           )}
         </Panel>
         {reading === "writing" ? (
@@ -121,21 +132,38 @@ export function MailPage({
   );
 }
 
-/** The letters, grouped under the day each came, newest first. */
+/** The flagged `starters` first, each opening Tactics, then the letters, grouped under the day each
+ *  came, newest first. */
 function Letters({
   letters,
+  starters,
   tab,
   openId,
   open,
 }: {
   letters: readonly LetterSummary[];
+  starters: readonly StarterNeedingYou[];
   tab: MailTab;
   openId: Id<"letters"> | null;
   open: (letter: LetterSummary) => void;
 }) {
-  if (letters.length === 0) return <PanelNote>{tab === "unread" ? noUnreadWords : noLettersWords}</PanelNote>;
+  if (letters.length === 0 && starters.length === 0) return <PanelNote>{noneInTabWords[tab]}</PanelNote>;
   return (
     <>
+      {starters.length > 0 && (
+        <ol>
+          {starters.map(({ playerCode, words }) => (
+            <li key={playerCode} className="border-b border-panel-rule">
+              <Link to={MY_TEAM_PATH} className="grid min-h-tap grid-cols-letter-row items-center gap-3 px-3 py-1 font-semibold text-fact shadow-event-edge hover:bg-stepper">
+                <span>
+                  <KindChip>{doubtKindWords}</KindChip>
+                </span>
+                <span className="min-w-0 truncate">{words}</span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      )}
       <ol>
         {byDay(letters).map(({ day, letters: ofDay }) => (
           <li key={day}>
@@ -221,20 +249,5 @@ function OpenLetter({ letter, ask }: { letter: LetterSummary; ask: MailSeam["ask
         {letter.askToRun !== null && <AskToRun {...letter.askToRun} ask={ask} />}
       </article>
     </Panel>
-  );
-}
-
-/** A commissioner's letter in a league with none ends in asking to be its commissioner (spec/01
- *  S01.2, S01.3), or once asked, saying so. */
-function AskToRun({ leagueId, asked, ask }: { leagueId: Id<"leagues">; asked: boolean; ask: MailSeam["askToBeCommissioner"] }) {
-  const { busy, problem, run } = useChange();
-  if (asked) return <p className="text-muted">{askedToRunWords}</p>;
-  return (
-    <>
-      <button type="button" disabled={busy} onClick={() => void run(() => ask(leagueId))} className="secondary-action self-start">
-        {askToRunWords}
-      </button>
-      <Problem problem={problem} />
-    </>
   );
 }

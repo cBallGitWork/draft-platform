@@ -17,7 +17,7 @@ export const nothingNeedsYouWords = "Nothing to do";
 /** The next-job button says the job ("3 unread", "Set line-up", "Answer offer"; Craig, 18 Nov
  *  2026: FM's "Continue" said nothing), and names where it goes for screen readers. */
 export { setLineupLink as setLineupJob } from "../shared/words";
-export const answerOffersJob = (offers: number) => (offers === 1 ? "Answer offer" : "Answer offers");
+export const answerOfferJob = "Answer offer";
 export const continueLabel = (job: string, place: string) => `${job}, in ${place}`;
 export const signOutWords = "Sign out";
 

@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { lineupProblems, type Lineup } from "../../../convex/lineup/lineup";
 import { problemWords } from "../../../convex/lineup/lineupWords";
 import { AREAS, LANES, positionOfSlot, type SlotPosition } from "../../../convex/lineup/pitch";
-import { centreBacksIn, DEFAULT_ROLES, everyRoleOf, isRole, offersRole, roleIn, roleName, rolesOfSlot } from "../../../convex/lineup/roles";
+import { centreBacksIn, DEFAULT_ROLES, everyRoleOf, isRole, offersRole, roleIn, roleName, rolesOfSlot, starterLabelOf } from "../../../convex/lineup/roles";
 import { FIRST_ROLE_OWN_STATS, FIRST_ROLES } from "../../../convex/scoring/draftedRoleAdjustments";
 import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
 import { scoreTeam } from "../../../convex/scoring/teamPoints";
@@ -61,9 +61,12 @@ describe("the default set (spec/05 Roles, as merged 5 Nov 2026)", () => {
 
   const everyRole = Object.values(DEFAULT_ROLES).flat();
 
-  test("every role holds a code of at most three, its own, shown on the pitch", () => {
-    for (const { key, code } of everyRole) expect(code, key).toMatch(/^[A-Z0-9]{1,3}$/);
-    expect(new Set(everyRole.map(({ code }) => code)).size).toBe(new Set(everyRole.map(({ key }) => key)).size);
+  test("S05.62 every role holds a short name for the pitch and no code", () => {
+    for (const role of everyRole) {
+      expect(role.shortName.length, role.key).toBeGreaterThan(0);
+      expect(role, role.key).not.toHaveProperty("code");
+    }
+    expect(everyRole.find(({ key }) => key === "numberTen")?.shortName).toBe("No. 10");
   });
 
   test("every role holds a description and what it rewards and costs, as categories without values", () => {
@@ -251,4 +254,13 @@ describe("an auto-sub (spec/05 Auto-subs)", () => {
     const result = subbed(pressing, positions, plays(pressing, [STRIKER]));
     expect(result.lineup.starters).toContainEqual({ playerCode: FIRST, ...STRIKERS_CELL, role: "pressingForward" });
   });
+});
+
+// A starter's slot label follows the role he plays there, everywhere the slot shows (spec/06
+// `S06.10`; Craig, 19 Nov 2026, on #2721).
+test("S06.10: a starter behind the striker reads SS only on the shadow striker", () => {
+  const cell = { area: "attackingMidfield", lane: "centre" } as const;
+  expect(starterLabelOf({ ...cell, role: "attackingMidfieldShadowStriker" })).toBe("SS");
+  expect(starterLabelOf({ ...cell, role: "carrier" })).toBe("CAM");
+  expect(starterLabelOf({ area: "attack", lane: "centre", role: "attackingMidfieldShadowStriker" })).toBe("ST");
 });

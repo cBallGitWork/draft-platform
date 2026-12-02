@@ -3263,6 +3263,46 @@
                         {
                           "type": "literal",
                           "value": "matchdayHoursAfter"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "footballLateAfterMinutes"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "positionsLateAfterMinutes"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "matchStatsLateAfterMinutes"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "liveStatsLateAfterMinutes"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "teamSheetsLateAfterMinutes"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "teamStatsLateAfterMinutes"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "thresholdStepsLateAfterMinutes"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "sportmonksLateAfterMinutes"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "sportmonksLiveLateAfterMinutes"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "sportmonksPositionsLateAfterMinutes"
                         }
                       ]
                     },
@@ -5151,6 +5191,81 @@
                   },
                   "optional": true
                 }
+              }
+            },
+            "optional": true
+          },
+          "colours": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "union",
+                "value": [
+                  {
+                    "type": "literal",
+                    "value": "red"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "maroon"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "claret"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "orange"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "yellow"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "green"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "darkGreen"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "teal"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "skyBlue"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "royalBlue"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "navy"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "purple"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "pink"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "grey"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "black"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "white"
+                  }
+                ]
               }
             },
             "optional": true
@@ -7546,6 +7661,183 @@
             "optional": false
           },
           "readAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          }
+        }
+      }
+    },
+    {
+      "tableName": "guideSections",
+      "indexes": [
+        {
+          "indexDescriptor": "by_order",
+          "fields": [
+            "order"
+          ]
+        }
+      ],
+      "stagedDbIndexes": [],
+      "searchIndexes": [],
+      "stagedSearchIndexes": [],
+      "vectorIndexes": [],
+      "stagedVectorIndexes": [],
+      "documentType": {
+        "type": "object",
+        "value": {
+          "title": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "order": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "holdsFormations": {
+            "fieldType": {
+              "type": "literal",
+              "value": true
+            },
+            "optional": true
+          }
+        }
+      }
+    },
+    {
+      "tableName": "guideEntries",
+      "indexes": [
+        {
+          "indexDescriptor": "by_section_and_order",
+          "fields": [
+            "sectionId",
+            "order"
+          ]
+        }
+      ],
+      "stagedDbIndexes": [],
+      "searchIndexes": [],
+      "stagedSearchIndexes": [],
+      "vectorIndexes": [],
+      "stagedVectorIndexes": [],
+      "documentType": {
+        "type": "object",
+        "value": {
+          "sectionId": {
+            "fieldType": {
+              "type": "id",
+              "tableName": "guideSections"
+            },
+            "optional": false
+          },
+          "title": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "text": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "order": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          }
+        }
+      }
+    },
+    {
+      "tableName": "guideEntryTexts",
+      "indexes": [
+        {
+          "indexDescriptor": "by_entry",
+          "fields": [
+            "entryId"
+          ]
+        }
+      ],
+      "stagedDbIndexes": [],
+      "searchIndexes": [],
+      "stagedSearchIndexes": [],
+      "vectorIndexes": [],
+      "stagedVectorIndexes": [],
+      "documentType": {
+        "type": "object",
+        "value": {
+          "entryId": {
+            "fieldType": {
+              "type": "id",
+              "tableName": "guideEntries"
+            },
+            "optional": false
+          },
+          "text": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          }
+        }
+      }
+    },
+    {
+      "tableName": "guideFormationEntries",
+      "indexes": [
+        {
+          "indexDescriptor": "by_kind_and_name",
+          "fields": [
+            "kind",
+            "name"
+          ]
+        }
+      ],
+      "stagedDbIndexes": [],
+      "searchIndexes": [],
+      "stagedSearchIndexes": [],
+      "vectorIndexes": [],
+      "stagedVectorIndexes": [],
+      "documentType": {
+        "type": "object",
+        "value": {
+          "kind": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "preset"
+                },
+                {
+                  "type": "literal",
+                  "value": "classic"
+                }
+              ]
+            },
+            "optional": false
+          },
+          "name": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "text": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "order": {
             "fieldType": {
               "type": "number"
             },
@@ -26515,6 +26807,13 @@
           ]
         },
         {
+          "indexDescriptor": "by_leagueId_and_season",
+          "fields": [
+            "leagueId",
+            "season"
+          ]
+        },
+        {
           "indexDescriptor": "by_teamId_and_month",
           "fields": [
             "teamId",
@@ -26528,41 +26827,88 @@
       "vectorIndexes": [],
       "stagedVectorIndexes": [],
       "documentType": {
-        "type": "object",
-        "value": {
-          "leagueId": {
-            "fieldType": {
-              "type": "id",
-              "tableName": "leagues"
-            },
-            "optional": false
+        "type": "union",
+        "value": [
+          {
+            "type": "object",
+            "value": {
+              "leagueId": {
+                "fieldType": {
+                  "type": "id",
+                  "tableName": "leagues"
+                },
+                "optional": false
+              },
+              "month": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              },
+              "teamId": {
+                "fieldType": {
+                  "type": "id",
+                  "tableName": "teams"
+                },
+                "optional": false
+              },
+              "points": {
+                "fieldType": {
+                  "type": "number"
+                },
+                "optional": false
+              },
+              "awardedAt": {
+                "fieldType": {
+                  "type": "number"
+                },
+                "optional": false
+              }
+            }
           },
-          "month": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": false
-          },
-          "teamId": {
-            "fieldType": {
-              "type": "id",
-              "tableName": "teams"
-            },
-            "optional": false
-          },
-          "points": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "awardedAt": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
+          {
+            "type": "object",
+            "value": {
+              "leagueId": {
+                "fieldType": {
+                  "type": "id",
+                  "tableName": "leagues"
+                },
+                "optional": false
+              },
+              "season": {
+                "fieldType": {
+                  "type": "number"
+                },
+                "optional": false
+              },
+              "playerCode": {
+                "fieldType": {
+                  "type": "number"
+                },
+                "optional": false
+              },
+              "points": {
+                "fieldType": {
+                  "type": "number"
+                },
+                "optional": false
+              },
+              "games": {
+                "fieldType": {
+                  "type": "number"
+                },
+                "optional": false
+              },
+              "awardedAt": {
+                "fieldType": {
+                  "type": "number"
+                },
+                "optional": false
+              }
+            }
           }
-        }
+        ]
       }
     },
     {
@@ -27580,6 +27926,34 @@
                       }
                     },
                     "optional": false
+                  },
+                  "line": {
+                    "fieldType": {
+                      "type": "union",
+                      "value": [
+                        {
+                          "type": "literal",
+                          "value": "GK"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "DEF"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "CM"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "AM"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "FWD"
+                        }
+                      ]
+                    },
+                    "optional": true
                   }
                 }
               }
@@ -30487,6 +30861,95 @@
               }
             },
             "optional": false
+          },
+          "ruledAssists": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "object",
+                "value": {
+                  "eventId": {
+                    "fieldType": {
+                      "type": "number"
+                    },
+                    "optional": false
+                  },
+                  "assisterId": {
+                    "fieldType": {
+                      "type": "union",
+                      "value": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "optional": false
+                  },
+                  "rule": {
+                    "fieldType": {
+                      "type": "union",
+                      "value": [
+                        {
+                          "type": "literal",
+                          "value": "statsAssist"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "lastPass"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "rebound"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "firstChance"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "penaltyWon"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "handball"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "freeKickWon"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "takerWonIt"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "ownGoal"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "obviousNone"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "none"
+                        }
+                      ]
+                    },
+                    "optional": false
+                  },
+                  "settled": {
+                    "fieldType": {
+                      "type": "boolean"
+                    },
+                    "optional": false
+                  }
+                }
+              }
+            },
+            "optional": true
           },
           "readAt": {
             "fieldType": {

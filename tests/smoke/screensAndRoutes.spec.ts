@@ -5,8 +5,8 @@
 // The Integration-level cases are in tests/src/routes/screensAndRoutes.test.tsx.
 
 import { expect, type Page } from "@playwright/test";
-import { ADMIN_AVAILABILITY_PATH, ADMIN_FEEDBACK_PATH, ADMIN_FEEDS_PATH, ADMIN_PATH } from "../../src/admin/paths";
-import { ADMIN_TITLE, adminTabsLabel, availabilityTabWords, feedbackTabWords, feedsTabWords, positionsTabWords } from "../../src/admin/words";
+import { ADMIN_AVAILABILITY_PATH, ADMIN_FEEDBACK_PATH, ADMIN_FEEDS_PATH, ADMIN_PATH, ADMIN_SCORING_PATH } from "../../src/admin/paths";
+import { ADMIN_TITLE, adminTabsLabel, availabilityTabWords, feedbackTabWords, feedsTabWords, positionsTabWords, scoringTabWords } from "../../src/admin/words";
 import { MY_TEAM_PATH } from "../../src/frame/menu";
 import { playerCardLabel, selectionTableLabel } from "../../src/myTeam/tactics/words";
 import { gameweeksPath } from "../../src/gameweeks/paths";
@@ -53,6 +53,7 @@ test.describe("screens and routes, on the dev server's preview", { tag: "@dev" }
     await page.goto(previewUrl(ADMIN_PATH, "admin"));
     const tabs = page.getByRole("navigation", { name: adminTabsLabel });
     for (const [label, path] of [
+      [scoringTabWords, ADMIN_SCORING_PATH],
       [feedsTabWords, ADMIN_FEEDS_PATH],
       [feedbackTabWords, ADMIN_FEEDBACK_PATH],
       [availabilityTabWords, ADMIN_AVAILABILITY_PATH],
@@ -65,7 +66,7 @@ test.describe("screens and routes, on the dev server's preview", { tag: "@dev" }
     }
   });
 
-  for (const path of [gameweeksPath(L1), squadsPath(L1), scoringPath(L1), invitesPath(L1), ADMIN_PATH, ADMIN_FEEDS_PATH, ADMIN_FEEDBACK_PATH, ADMIN_AVAILABILITY_PATH, NEW_LEAGUE_PATH]) {
+  for (const path of [gameweeksPath(L1), squadsPath(L1), scoringPath(L1), invitesPath(L1), ADMIN_PATH, ADMIN_SCORING_PATH, ADMIN_FEEDS_PATH, ADMIN_FEEDBACK_PATH, ADMIN_AVAILABILITY_PATH, NEW_LEAGUE_PATH]) {
     test(`UI-074 (flow.md:68, 70): the admin's ${backToLeaguesWords} on ${path} lands on Your leagues`, async ({ page }) => {
       await page.goto(previewUrl(path, "admin"));
       await page.getByRole("link", { name: backToLeaguesWords, exact: true }).click();

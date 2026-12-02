@@ -5,15 +5,15 @@ import { draftOrderOf } from "../draft/draftOrder";
 import { draftIsOver } from "../draft/draftRow";
 import { latestBegun, type LeagueDeadlines } from "../gameweeks/deadline";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
-import { WAIVER_ORDERS, type LeagueRules } from "../rules/leagueRulesShape";
+import { WAIVER_ORDERS } from "../rules/leagueRulesShape";
 import { seasonRules, type SeasonRules } from "../rules/rulesHistory";
 import { memberOf, teamsOf } from "../shared/leagueAccess";
 import { standingsOf } from "../table/leagueTable";
 import { tableOf } from "../table/sentTables";
 import type { TableRow } from "../table/standings";
+import { keepStart, startingFrom, typeSwitches, waiverStartRow, type OrderStart, type OrderState, type OrderType } from "./orderSwitch";
 import { endedInHour, heldWaiverClock, windowOpenAt, type RunAhead } from "./runsAhead";
 import { waiverClockOf } from "./waiverClock";
-import { latestEnded } from "./waiverLock";
 
 // The waiver order (#1198, spec/08 Waivers and free agency): who a run tries first. Its starting
 // order is the reverse of the table, the bottom first, under reverse table order (the default), or
@@ -24,22 +24,12 @@ import { latestEnded } from "./waiverLock";
 // last match is over the winners stay and the table behind the order is the one the last gameweek
 // ended on (#1480). There is always a table, everyone on 0 at the start; teams level in it go by
 // its own tie-breaks, then by the reverse of the draft order.
-// A change of order type applies at once, from today's order (Craig, 6 Nov 2026, on #1200), so
-// nobody jumps the queue by the switch: `switchWaiverOrder` keeps it as the order's start.
+// A change of order type, and the order it starts from, is orderSwitch.ts's.
 
 /** The league's waiver order row, or null before any run. */
 export function waiverOrderRow(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Doc<"waiverOrders"> | null> {
   return ctx.db
     .query("waiverOrders")
-    .withIndex("by_leagueId", (q) => q.eq("leagueId", leagueId))
-    .unique();
-}
-
-/** The order the league's waivers start from since its last change of order type, or null if the
- *  type was never changed. */
-function waiverStartRow(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Doc<"waiverStarts"> | null> {
-  return ctx.db
-    .query("waiverStarts")
     .withIndex("by_leagueId", (q) => q.eq("leagueId", leagueId))
     .unique();
 }
@@ -57,25 +47,12 @@ export const wonBy = <Team>(winners: readonly Team[], team: Team): Team[] => [..
 /** Which winners still count, with the latest gameweek ended now (waiverLock.ts `latestEnded`):
  *  under reverse table order, none once a gameweek has ended since they were written. Pure. */
 export function winnersNow<Team>(
-  order: LeagueRules["waivers"]["order"],
+  order: OrderType,
   held: { winners: readonly Team[]; gameweek: number | null } | null,
   gameweek: number | null,
 ): Team[] {
   if (held === null) return [];
   return order === "reverseStandings" && held.gameweek !== gameweek ? [] : [...held.winners];
-}
-
-/** The order a switch of type left, if it still stands with the latest gameweek ended `gameweek`:
- *  under rotating for good, under reverse table order until a later gameweek ends. Teams no longer
- *  in the league are passed over, and any not in it go last, in `teams`' order. Pure. */
-export function startingFrom<Team>(
-  order: LeagueRules["waivers"]["order"],
-  start: { teams: readonly Team[]; gameweek: number | null } | null,
-  gameweek: number | null,
-  teams: readonly Team[],
-): Team[] | null {
-  if (start === null || (order === "reverseStandings" && start.gameweek !== gameweek)) return null;
-  return [...start.teams.filter((team) => teams.includes(team)), ...teams.filter((team) => !start.teams.includes(team))];
 }
 
 type WaiverTable = TableRow<Id<"teams">>[];
@@ -97,46 +74,56 @@ async function waiverTable(
 
 const draftOrderIn = async (ctx: QueryCtx, league: Doc<"leagues">) => draftOrderOf(await teamsOf(ctx, league._id), league.draftOrder).map(({ _id }) => _id);
 
-/** The league's waiver order at a run before any of its claims are tried, first first, given the
- *  winners that still count and the latest gameweek ended. `table`, the league's `waiverTable`,
- *  is read here unless the caller already has it. */
+/** The league's waiver order under `type` at a run before any of its claims are tried, first first,
+ *  given the start a switch of type left, the winners that still count and the latest gameweek
+ *  ended. `table`, the league's `waiverTable`, is read here unless the caller already has it. */
 export async function waiverOrderOf(
   ctx: QueryCtx,
   league: Doc<"leagues">,
   season: SeasonRules,
+  type: OrderType,
+  switchStart: OrderStart | null,
   winners: readonly Id<"teams">[],
   gameweek: number | null,
   table?: WaiverTable,
 ): Promise<Id<"teams">[]> {
-  const order = season.latest.waivers.order;
   const draftOrder = await draftOrderIn(ctx, league);
-  const start = startingFrom(order, await waiverStartRow(ctx, league._id), gameweek, draftOrder.toReversed());
+  const start = startingFrom(type, switchStart, gameweek, draftOrder.toReversed());
   if (start !== null) return withWinnersLast(start, winners);
-  if (order === "rotating") return withWinnersLast(draftOrder.toReversed(), winners);
+  if (type === "rotating") return withWinnersLast(draftOrder.toReversed(), winners);
   // Teams still level after the table's tie-breaks keep the order they come in: the draft order,
   // so reversed they go by its reverse.
   const standings = table ?? (await waiverTable(ctx, league, season, draftOrder, gameweek));
   return withWinnersLast(standings.map(({ team }) => team).toReversed(), winners);
 }
 
-/** The league's waiver order now, first first, under the rules `season` holds, with the latest
- *  gameweek ended `gameweek`. */
-async function orderNow(ctx: QueryCtx, league: Doc<"leagues">, season: SeasonRules, gameweek: number | null, table?: WaiverTable): Promise<Id<"teams">[]> {
-  const winners = winnersNow(season.latest.waivers.order, await waiverOrderRow(ctx, league._id), gameweek);
-  return waiverOrderOf(ctx, league, season, winners, gameweek, table);
+/** The league's waiver order, first first, as `state` holds it, with the latest gameweek ended
+ *  `gameweek`. */
+function orderNow(ctx: QueryCtx, league: Doc<"leagues">, season: SeasonRules, state: OrderState, gameweek: number | null, table?: WaiverTable): Promise<Id<"teams">[]> {
+  return waiverOrderOf(ctx, league, season, state.type, state.start, winnersNow(state.type, state.held, gameweek), gameweek, table);
 }
 
-/** Keeps today's waiver order as the start of the order from now on: called as the commissioner
- *  changes the order type, before the new rules are saved, so `season` is the rules it had. The
- *  winners go into the start, so none count again. */
-export async function switchWaiverOrder(ctx: MutationCtx, league: Doc<"leagues">, season: SeasonRules, now: number): Promise<void> {
-  const gameweek = await latestEnded(ctx, await leagueDeadlines(ctx, league._id), now);
-  const teams = await orderNow(ctx, league, season, gameweek);
-  const start = await waiverStartRow(ctx, league._id);
-  if (start === null) await ctx.db.insert("waiverStarts", { leagueId: league._id, teams, gameweek });
-  else await ctx.db.patch("waiverStarts", start._id, { teams, gameweek });
+/** The league's OrderState at `at`: the type in force for the latest gameweek begun (S03.11), with
+ *  each switch of type whose deadline passed since the last run worked in turn. The order as it
+ *  stood at that deadline, under the type before, becomes the start, and its winners go into it, so
+ *  none count again. A run saves what it worked out (`orderStateKept`). */
+async function orderStateAt(ctx: QueryCtx, league: Doc<"leagues">, season: SeasonRules, deadlines: LeagueDeadlines, at: number): Promise<OrderState> {
   const held = await waiverOrderRow(ctx, league._id);
-  if (held !== null) await ctx.db.patch("waiverOrders", held._id, { winners: [], gameweek });
+  const type = season.sinceBegun(latestBegun(deadlines, at)).waivers.order;
+  let state: OrderState = { type, start: await waiverStartRow(ctx, league._id), held, switched: false };
+  for (const { before, ended } of typeSwitches(season, deadlines, held?.ranAt ?? null, at)) {
+    const teams = await orderNow(ctx, league, season, { ...state, type: before }, ended);
+    state = { type, start: { teams, gameweek: ended }, held: { winners: [], gameweek: ended }, switched: true };
+  }
+  return state;
+}
+
+/** The league's `orderStateAt` the run at `at`, the start a switch of type left saved as the
+ *  league's: a run counts a change of type from the deadline it waited for, by its own time. */
+export async function orderStateKept(ctx: MutationCtx, league: Doc<"leagues">, season: SeasonRules, deadlines: LeagueDeadlines, at: number): Promise<OrderState> {
+  const state = await orderStateAt(ctx, league, season, deadlines, at);
+  await keepStart(ctx, league._id, state);
+  return state;
 }
 
 /** Whether the free agent window is open at `now`, the lock aside (runsAhead.ts's `windowOpenAt`):
@@ -204,6 +191,9 @@ export const ofLeague = query({
     const { league, team } = await memberOf(ctx, leagueId);
     const season = await seasonRules(ctx, leagueId);
     const deadlines = await leagueDeadlines(ctx, leagueId);
+    // By the hour's start: a switch of type at a deadline in the hour shows from the next, in the
+    // lock, when no claim can be made.
+    const state = await orderStateAt(ctx, league, season, deadlines, hour);
     const clock = await waiverClockOf(ctx, leagueId, deadlines, hour);
     const names = new Map((await teamsOf(ctx, leagueId)).map(({ _id, name }) => [_id, name]));
     const draftOrder = await draftOrderIn(ctx, league);
@@ -212,7 +202,7 @@ export const ofLeague = query({
     const orders = await Promise.all(
       endedInHour(deadlines, clock.underWay, hour).map(async (ended) => {
         const table = await waiverTable(ctx, league, season, draftOrder, ended);
-        const order = await orderNow(ctx, league, season, ended, table);
+        const order = await orderNow(ctx, league, season, state, ended, table);
         const teams = order.map((teamId) => {
           const place = table.findIndex(({ team }) => team === teamId);
           const name = names.get(teamId);
@@ -224,7 +214,7 @@ export const ofLeague = query({
     );
     const held = await waiverOrderRow(ctx, leagueId);
     return {
-      type: season.latest.waivers.order,
+      type: state.type,
       orders,
       drafted: await draftIsOver(ctx, leagueId),
       madeAt: held?.madeAt ?? null,

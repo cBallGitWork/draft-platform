@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin-Clubs</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@400;600;700&amp;family=Archivo:wdth,wght@125,800&amp;display=swap">
+<style>
+body{margin:0;background:#111214}
+a{color:#ffffff;text-decoration:none}a:hover{text-decoration:underline;text-decoration-color:#6bfdfa}
+button,select,input{font-family:inherit;font-size:13px;border-radius:0}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #6bfdfa;outline-offset:2px}
+.disp{font-family:'Archivo','Archivo Narrow',sans-serif;font-weight:800;font-stretch:125%}
+.fig{color:#ffe600;font-weight:700}
+.soft{color:#caced4}
+.muted{color:#a1a5ab}
+.ev{color:#ff9b3d}
+.chip{display:inline-block;min-width:30px;padding:0 3px;box-sizing:border-box;text-align:center;font-size:11px;line-height:16px;font-weight:700}
+.panel{background:rgba(26,27,31,0.84);box-shadow:inset 0 1px 0 #34363c}
+.plate{background:#2a1f86;box-shadow:inset 0 2px 0 #6a5fe0,inset 0 -2px 0 #110a4a;height:36px;display:flex;align-items:center;gap:8px;padding:0 12px}
+.plate h2{margin:0;font-size:15px;font-weight:700}
+.plate .aside{margin-left:auto;color:#caced4}
+.tb{width:100%;border-collapse:collapse;table-layout:fixed}
+.tb th{text-align:left;font-weight:600;padding:0 12px;height:24px;background:#caced4;color:#111214;white-space:nowrap}
+.tb td{padding:0 12px;height:28px;box-shadow:inset 0 -1px 0 #111214;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.line{display:flex;align-items:center;gap:12px;min-height:28px;padding:0 12px;box-shadow:inset 0 -1px 0 #111214}
+.body{padding:12px;display:flex;flex-direction:column;gap:8px}
+.well{display:inline-flex;align-items:center;height:32px;padding:0 10px;box-sizing:border-box;background:#050608;box-shadow:inset 0 2px 0 #050608,inset 0 -2px 0 #34363c,0 0 0 1px #caced4;color:#ffffff;border:0}
+.num{width:56px;text-align:right}
+.sec{height:32px;padding:0 12px;background:#2a1f86;border:1px solid #caced4;color:#ffffff}
+.act{height:32px;padding:0 16px;background:#ffffff;color:#111214;border:0;box-shadow:inset 0 2px 0 #ffffff,inset 0 -2px 0 #b9bcc4;font-weight:600}
+.x{width:28px;height:28px;background:none;border:0;color:#caced4;font-size:15px}
+.field{display:flex;align-items:center;gap:8px}
+.field label{flex:1 1 auto;color:#caced4}
+.seg{display:flex}
+.seg button{height:44px;padding:0 12px;border:0;border-left:1px solid #110a4a;background:#2a1f86;box-shadow:inset 0 2px 0 #6a5fe0,inset 0 -2px 0 #110a4a;color:#caced4}
+.seg button[aria-checked="true"]{background:#111214;box-shadow:inset 0 2px 0 #110a4a,inset 0 -2px 0 #6a5fe0;color:#ffffff;font-weight:600}
+.flt{display:flex;box-shadow:inset 0 -1px 0 #34363c}.flt a{display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;color:#caced4;border-right:1px solid #111214}.flt a[aria-current="page"]{color:#ffffff;font-weight:600;box-shadow:inset 0 -2px 0 #6bfdfa}
+.flt{display:flex;box-shadow:inset 0 -1px 0 #34363c}.flt a{display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;color:#caced4;border-right:1px solid #111214}.flt a[aria-current="page"]{color:#ffffff;font-weight:600;box-shadow:inset 0 -2px 0 #6bfdfa}
+.swatch{width:20px;height:20px;display:inline-block;box-shadow:0 0 0 1px #caced4}
+</style>
+</helmet>
+<div style="width: 1440px; box-sizing: border-box; background-color: #111214; background-image: radial-gradient(ellipse 90% 60% at 50% 0%, rgba(70, 96, 84, 0.22), rgba(70, 96, 84, 0) 70%); font-family: 'Archivo Narrow', 'Arial Narrow', sans-serif; font-size: 13px; line-height: 20px; color: #ffffff; font-variant-numeric: tabular-nums; padding-bottom: 16px">
+
+<header style="background: #173a94; box-shadow: inset 0 2px 0 #4a6cc8, inset 0 -2px 0 #001a5e; display: flex; align-items: stretch; min-height: 44px; padding: 0 16px">
+  <div class="disp" style="display: flex; align-items: center; font-size: 15px; padding-right: 16px">Draft Manager</div>
+  <button style="display: flex; align-items: center; gap: 8px; background: none; border: 0; border-left: 1px solid #001a5e; border-right: 1px solid #001a5e; color: #ffffff; padding: 0 12px"><span class="soft">League:</span><span style="font-weight: 600">Tim Hortons Pro League</span></button>
+  <nav aria-label="Main" style="display: flex; align-items: stretch">
+    <sc-for list="{{ menu }}" as="m" hint-placeholder-count="8">
+      <a href="#" style="display: flex; align-items: center; padding: 0 12px; color: #caced4; border-right: 1px solid #001a5e; font-size: 15px">{{m.name}}<sc-if value="{{ m.count }}" hint-placeholder-val="{{ false }}"><span style="margin-left: 6px; background: #ff9b3d; color: #111214; font-size: 13px; font-weight: 700; padding: 0 5px; line-height: 18px">{{m.count}}</span></sc-if></a>
+    </sc-for>
+  </nav>
+  <div style="margin-left: auto; display: flex; align-items: center; gap: 12px">
+    <button style="height: 32px; padding: 0 16px; background: #ffffff; color: #111214; border: 0; box-shadow: inset 0 2px 0 #ffffff, inset 0 -2px 0 #b9bcc4; font-size: 15px; font-weight: 600">Continue</button>
+    <button style="background: none; border: 0; color: #ffffff">Sign out</button>
+  </div>
+</header>
+
+<main style="padding: 8px 16px 0">
+  <div style="background: #2a1f86; box-shadow: inset 0 2px 0 #6a5fe0, inset 0 -2px 0 #110a4a; display: flex; align-items: stretch; min-height: 52px; padding-left: 16px">
+    <h1 class="disp" style="margin: 0 24px 0 0; font-size: 26px; line-height: 32px; align-self: center">Admin dashboard</h1>
+    <nav aria-label="Admin dashboard" style="display: flex">
+      <a href="#" style="display: flex; align-items: center; padding: 0 16px; color: #caced4; border-left: 1px solid #110a4a">Positions <span style="margin-left: 6px; background: #ff9b3d; color: #111214; font-weight: 700; padding: 0 5px; line-height: 18px">7</span></a>
+      <a href="#" aria-current="page" style="display: flex; align-items: center; padding: 0 16px; font-weight: 600; border-left: 1px solid #110a4a; box-shadow: inset 0 -3px 0 #6bfdfa">Clubs <span style="margin-left: 6px; background: #ff9b3d; color: #111214; font-weight: 700; padding: 0 5px; line-height: 18px">1</span></a>
+      <a href="#" style="display: flex; align-items: center; padding: 0 16px; color: #caced4; border-left: 1px solid #110a4a">Matches</a>
+      <a href="#" style="display: flex; align-items: center; padding: 0 16px; color: #caced4; border-left: 1px solid #110a4a">Dubious goals <span style="margin-left: 6px; background: #ff9b3d; color: #111214; font-weight: 700; padding: 0 5px; line-height: 18px">6</span></a>
+      <a href="#" style="display: flex; align-items: center; padding: 0 16px; color: #caced4; border-left: 1px solid #110a4a">Feeds</a>
+      <a href="#" style="display: flex; align-items: center; padding: 0 16px; color: #caced4; border-left: 1px solid #110a4a">Feedback</a>
+      <a href="#" style="display: flex; align-items: center; padding: 0 16px; color: #caced4; border-left: 1px solid #110a4a">Availability</a>
+      <a href="#" style="display: flex; align-items: center; padding: 0 16px; color: #caced4; border-left: 1px solid #110a4a; border-right: 1px solid #110a4a">Settings</a>
+    </nav>
+  </div>
+
+  <div style="display: grid; grid-template-columns: 1004px 396px; column-gap: 8px; align-items: start; margin-top: 8px">
+    <section class="panel" aria-labelledby="ad-clubs">
+      <div class="plate"><h2 id="ad-clubs">Clubs</h2><span class="aside">Premier League</span></div>
+      <table class="tb" aria-label="Every club's colours, the ones with none first">
+        <colgroup><col style="width: 52px"><col style="width: 320px"><col style="width: 240px"><col style="width: 240px"><col></colgroup>
+        <thead><tr><th></th><th>Club</th><th>Shirt</th><th>Trim</th><th>Pattern</th></tr></thead>
+        <tbody>
+          <sc-for list="{{ clubs }}" as="c" hint-placeholder-count="20">
+            <tr style="background: {{c.bg}}; box-shadow: {{c.edge}}">
+              <td><svg width="20" height="20" viewBox="0 0 32 32" aria-hidden="true"><path d="M10 3 L4 7 L6 13 L9 12 L9 29 L23 29 L23 12 L26 13 L28 7 L22 3 Q16 7 10 3 Z" fill="{{c.shirt}}" stroke="#a1a5ab" stroke-width="1"></path></svg></td>
+              <td><a href="#" style="font-weight: 600">{{c.name}}</a></td>
+              <td><span style="display: inline-flex; align-items: center; gap: 8px"><span class="swatch" style="width: 14px; height: 14px; background: {{c.shirt}}"></span><span class="soft">{{c.shirtHex}}</span></span></td>
+              <td><span style="display: inline-flex; align-items: center; gap: 8px"><span class="swatch" style="width: 14px; height: 14px; background: {{c.trim}}"></span><span class="soft">{{c.trimHex}}</span></span></td>
+              <td><span style="color: {{c.patInk}}">{{c.pattern}}</span></td>
+            </tr>
+          </sc-for>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="panel" aria-labelledby="ad-colours">
+      <div class="plate"><h2 id="ad-colours">Sunderland</h2><span class="aside ev">No colours</span></div>
+      <div class="body">
+        <div class="field"><label for="cc-shirt">Shirt</label><span class="swatch" style="background: #FFFFFF"></span><input id="cc-shirt" class="well" style="width: 120px" placeholder="Pick a colour"></div>
+        <div class="field"><label for="cc-trim">Trim</label><span class="swatch" style="background: #FFFFFF"></span><input id="cc-trim" class="well" style="width: 120px" placeholder="Pick a colour"></div>
+        <div class="field"><span style="flex: 1 1 auto" class="soft">Pattern</span><div class="seg" role="radiogroup" aria-label="Pattern"><button role="radio" aria-checked="true" style="border-left: 0">Plain</button><button role="radio" aria-checked="false">Stripes</button></div></div>
+        <div style="display: flex; align-items: center; gap: 12px"><svg width="72" height="72" viewBox="0 0 32 32" role="img" aria-label="Sunderland's shirt: white until set"><path d="M10 3 L4 7 L6 13 L9 12 L9 29 L23 29 L23 12 L26 13 L28 7 L22 3 Q16 7 10 3 Z" fill="#FFFFFF" stroke="#a1a5ab" stroke-width="1"></path></svg><span style="margin-left: auto"><button class="act">Save</button></span></div>
+      </div>
+    </section>
+  </div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const menu = ['Home', 'My team', 'Matchup', 'Table', 'Scouting', 'Trades', 'Football', 'Mail'].map((name) => ({ name, count: name === 'Mail' ? 3 : false }));
+    const AREA = { GK: ['#e3cf98', '#111214'], CB: ['#2f6bd8', '#ffffff'], FB: ['#2f6bd8', '#ffffff'], WB: ['#2f6bd8', '#ffffff'], CDM: ['#4e6b45', '#ffffff'], CM: ['#41c3ae', '#111214'], WM: ['#41c3ae', '#111214'], CAM: ['#9a3db8', '#ffffff'], W: ['#9a3db8', '#ffffff'], SS: ['#f28c8c', '#111214'], ST: ['#f28c8c', '#111214'] };
+    const chips = (list) => list ? list.split('/').map((pos) => ({ pos, bg: AREA[pos][0], ink: AREA[pos][1] })) : [];
+const C = [['Sunderland', '', '', '', 'No colours'], ['Arsenal', '#E50107', '#FFFFFF', 'Plain'], ['Aston Villa', '#670E36', '#95BFE5', 'Plain'], ['Bournemouth', '#DA291C', '#000000', 'Stripes'], ['Brentford', '#E30613', '#FFFFFF', 'Stripes'], ['Brighton', '#0057B8', '#FFFFFF', 'Stripes'], ['Burnley', '#6C1D45', '#99D6EA', 'Plain'], ['Chelsea', '#034694', '#FFFFFF', 'Plain'], ['Crystal Palace', '#1B458F', '#C4122E', 'Stripes'], ['Everton', '#003399', '#FFFFFF', 'Plain'], ['Fulham', '#FFFFFF', '#000000', 'Plain'], ['Leeds United', '#FFFFFF', '#1D428A', 'Plain'], ['Liverpool', '#C8102E', '#00B2A9', 'Plain'], ['Manchester City', '#6CABDD', '#1C2C5B', 'Plain'], ['Manchester United', '#DA291C', '#FBE122', 'Plain'], ['Newcastle United', '#241F20', '#FFFFFF', 'Stripes'], ['Nottingham Forest', '#DD0000', '#FFFFFF', 'Plain'], ['Tottenham Hotspur', '#FFFFFF', '#132257', 'Plain'], ['West Ham United', '#7A263A', '#1BB1E7', 'Plain'], ['Wolves', '#F5A12D', '#000000', 'Plain']];
+    const clubs = C.map(([name, shirt, trim, pattern, state], i) => ({
+      name, pattern: pattern || 'No colours', patInk: pattern ? '#caced4' : '#ff9b3d',
+      shirt: shirt || '#FFFFFF', trim: trim || '#FFFFFF', shirtHex: shirt || 'White until set', trimHex: trim || 'White until set',
+      bg: i === 0 ? 'rgba(255, 255, 255, 0.07)' : 'transparent',
+      edge: i === 0 ? 'inset 0 -1px 0 #111214, inset 3px 0 0 #6bfdfa' : 'inset 0 -1px 0 #111214'
+    }));
+    return { menu, clubs };
+  }
+}
+</script>
+</body>
+</html>

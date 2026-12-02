@@ -57,6 +57,7 @@ export const league: LeagueSummary = {
   roles: ["manager"],
   powers: powersOf(["manager"], false),
   teamName: MY_TEAM_NAME,
+  teamColours: [],
   teams: 3,
   maxTeams: 4,
   unsentCommissionerLink: null,
@@ -101,7 +102,7 @@ export const adminSeeing = (...leagues: LeagueSummary[]) =>
     isAdmin: true,
     inLeague: false,
     leagues: withPowers(leagues, true),
-    switchableLeagueIds: switchableIdsOf(leagues),
+    switchableLeagueIds: switchableIdsOf(withPowers(leagues, true)),
     currentLeagueId: null,
   }) satisfies Session;
 export const admin = adminSeeing();

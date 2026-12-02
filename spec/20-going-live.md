@@ -44,6 +44,8 @@ Feature 20 of [SPEC.md](../SPEC.md). Only Craig's answers, from `/grill #203 dep
   (Craig, 1 Nov 2026: "sure"; #908). `S20.18`
 - A release within the hour of the last check skips it, saying so, so a run of releases doesn't
   go red on the link limit alone (Craig, 12 Nov 2026: "Yes, write it in"; #1722). `S20.7`
+- Signed in, the check also opens a league's table and a matchup, so a broken main screen turns
+  it red (Craig, 1 Dec 2026, #2876). `S20.22`
 - No preview sites for unmerged changes, for now.
 
 ## Rolling back
@@ -60,6 +62,9 @@ Feature 20 of [SPEC.md](../SPEC.md). Only Craig's answers, from `/grill #203 dep
 
 These run on the live site. On development the feeds, waiver runs and trade offers are off, so
 they spend none of the free plan's database reads (Craig, 13 Nov 2026, #1997). `S20.8`
+Sportmonks' every-minute live read is off there too, so staging spends none of the plan the live
+site shares; staging's test mode moves matches on with fake data instead (Craig, 2 Dec 2026,
+#1347, #2887). `S20.23`
 
 - the football sync, every six hours;
 - live stats, every minute;

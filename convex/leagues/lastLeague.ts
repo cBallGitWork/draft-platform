@@ -11,12 +11,16 @@ import { leaguesOf, type LeagueSummary } from "./myLeagues";
 /** Having a part in a league is a role in it (`leaguesOf`), which the admin's override alone isn't. */
 const hasPart = (league: LeagueSummary) => league.roles.length > 0;
 
-/** The leagues a person can be in and switch between, in `leagues`' order: those they have a part
- *  in that open (`leagueOpens`). The one rule for the league the app is in, the switcher's list,
- *  which signIn/account:signedInAs sends (#207), and the leagues `switchTo` lets them switch to
- *  (#488). */
+/** Whether the person may be in the league: they have a part in it or run it, so the admin, the
+ *  last resort for its draft's controls (S01.2), reaches a league he has no part in. */
+const mayBeIn = (league: LeagueSummary) => hasPart(league) || league.powers.runs;
+
+/** The leagues a person can be in and switch between, in `leagues`' order: those they may be in
+ *  (`mayBeIn`) that open (`leagueOpens`). The one rule for the league the app is in, the
+ *  switcher's list, which signIn/account:signedInAs sends (#207), and the leagues `switchTo` lets
+ *  them switch to (#488). */
 export const switchableLeagues = (leagues: readonly LeagueSummary[]): LeagueSummary[] =>
-  leagues.filter((league) => hasPart(league) && leagueOpens(league));
+  leagues.filter((league) => mayBeIn(league) && leagueOpens(league));
 
 const rememberedRow = (ctx: QueryCtx, email: string) =>
   ctx.db
@@ -25,19 +29,20 @@ const rememberedRow = (ctx: QueryCtx, email: string) =>
     .unique();
 
 /** The league the app is in: the one used last while it is still among their `switchableLeagues`,
- *  or else the first of those by name, or null when there are none. `leagues` are theirs, by name
+ *  or else the first by name they have a part in, or null when there is none. So the admin is in a
+ *  league he has no part in only once he switches to it. `leagues` are theirs, by name
  *  (`leaguesOf`), the admin's partless ones among them. */
 export async function currentLeagueOf(ctx: QueryCtx, email: string, leagues: readonly LeagueSummary[]): Promise<Id<"leagues"> | null> {
   const theirs = switchableLeagues(leagues);
   const remembered = await rememberedRow(ctx, email);
-  const current = theirs.find((league) => league.leagueId === remembered?.leagueId) ?? theirs[0];
+  const current = theirs.find((league) => league.leagueId === remembered?.leagueId) ?? theirs.find(hasPart);
   return current?.leagueId ?? null;
 }
 
 /** The person switches to one of the leagues their switcher lists, their `switchableLeagues`, which
  *  the app then opens until they switch again. Any other is refused: as being deleted when they
- *  have a part in it and are shown that it is (`leaguesOf` shows it to its commissioner and the
- *  admin alone), and otherwise as one they aren't in. */
+ *  may be in it and are shown that it is (`leaguesOf` shows it to its commissioner and the admin
+ *  alone), and otherwise as one they aren't in. */
 export const switchTo = mutation({
   args: { leagueId: v.id("leagues") },
   returns: v.null(),
@@ -46,7 +51,7 @@ export const switchTo = mutation({
     const { leagues } = await leaguesOf(ctx, email);
     if (!switchableLeagues(leagues).some((league) => league.leagueId === leagueId)) {
       const league = leagues.find((theirs) => theirs.leagueId === leagueId);
-      refuse(league && hasPart(league) && !leagueOpens(league) ? refusals.beingDeleted : refusals.notInLeague);
+      refuse(league && mayBeIn(league) && !leagueOpens(league) ? refusals.beingDeleted : refusals.notInLeague);
     }
 
     const remembered = await rememberedRow(ctx, email);

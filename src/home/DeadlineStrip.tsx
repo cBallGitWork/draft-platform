@@ -26,8 +26,8 @@ import {
  *  the season stands (`firstBox`), the reader's lineup, when claims close and how many he has
  *  waiting, and his place in the table. It reads only; none of its boxes opens anything. "—" where
  *  he runs no team in the league. */
-export function DeadlineStrip({ home, gameweek, now }: { home: LeagueHome; gameweek: number | null; now: number }) {
-  const first = firstBox(home, gameweek, now);
+export function DeadlineStrip({ home, now }: { home: LeagueHome; now: number }) {
+  const first = firstBox(home, now);
   if (first === null) return null;
   const [, lineup, claims, table] = stripBoxes(first.label);
   return (
@@ -56,13 +56,18 @@ function Box({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** The first box, saying where the season stands (S12.22): the draft and when it starts until it is
- *  over, then when this gameweek locks, and "Season over" once the last is final. Null with no
- *  gameweek once the draft is over, as in total points: no strip. */
-function firstBox({ stage, deadline }: LeagueHome, gameweek: number | null, now: number): { label: string; value: ReactNode } | null {
+ *  over, then the next deadline with its countdown: this gameweek's until it passes, then the next
+ *  one's, as My team's header (Craig, 19 Nov 2026, on #2694), in total points too (Craig, 19 Nov
+ *  2026, on #2716); "Season over" once the last is final. Null with no gameweek in the season, as
+ *  with fewer than two teams in head-to-head: no strip. */
+function firstBox({ stage, deadline, nextDeadline }: LeagueHome, now: number): { label: string; value: ReactNode } | null {
   if (stage.kind === "draft") return { label: draftBoxLabel, value: <When at={stage.startsAt} now={now} /> };
-  if (gameweek === null) return null;
   if (stage.kind === "over") return { label: seasonBoxLabel, value: seasonOverWords };
-  return { label: locksLabel(gameweek), value: <When at={deadline} now={now} /> };
+  if (stage.gameweek === null) return null;
+  if (deadline !== null && deadline <= now && nextDeadline !== null) {
+    return { label: locksLabel(nextDeadline.gameweek), value: <When at={nextDeadline.deadline} now={now} /> };
+  }
+  return { label: locksLabel(stage.gameweek), value: <When at={deadline} now={now} /> };
 }
 
 /** A day and time, with how long is left while it is to come; "—" with none. */

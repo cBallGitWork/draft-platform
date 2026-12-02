@@ -20,7 +20,7 @@ import { recordEvent } from "../mail/letters";
 import { checkSoon } from "./leagueChecks";
 import { FEWEST_TEAMS, LEAGUE_NAME_MAX, MOST_TEAMS } from "./leagueLimits";
 import { giveDefaultRules, refuseTooFewForGames } from "../rules/leagueRules";
-import { latestRules } from "../rules/rulesHistory";
+import { latestRules, rulesInForceNow } from "../rules/rulesHistory";
 import { askForLink, hasOpenedALink } from "../signIn/signInLinks";
 import { signInReply } from "../signIn/signInReplies";
 import { passReviews } from "../trades/tradeReviewers";
@@ -78,7 +78,8 @@ export const create = mutation({
 });
 
 /** spec/13: the commissioner raises or lowers the maximum, never below the teams already there,
- *  nor lowered below the teams its latest rules' games a gameweek need. */
+ *  nor lowered below the teams the games a gameweek need: the rules in force's, as the gameweek
+ *  under way plays them, and a change's waiting for the next gameweek (S03.11). */
 export const setMaxTeams = mutation({
   args: { leagueId: v.id("leagues"), maxTeams: v.number() },
   returns: v.null(),
@@ -87,7 +88,9 @@ export const setMaxTeams = mutation({
     checkMaxTeams(maxTeams);
     const teamCount = (await teamsOf(ctx, leagueId)).length;
     if (maxTeams < teamCount) refuse(refusals.belowTeams(teamCount));
-    if (maxTeams < league.maxTeams) refuseTooFewForGames(await latestRules(ctx, leagueId), maxTeams);
+    if (maxTeams < league.maxTeams) {
+      for (const rules of [await rulesInForceNow(ctx, leagueId), await latestRules(ctx, leagueId)]) refuseTooFewForGames(rules, maxTeams);
+    }
     if (maxTeams === league.maxTeams) return null;
     await ctx.db.patch("leagues", leagueId, { maxTeams });
     await recordEvent(ctx, leagueId, email, { kind: "maxTeamsChanged", from: league.maxTeams, to: maxTeams });

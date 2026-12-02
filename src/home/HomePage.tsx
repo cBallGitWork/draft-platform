@@ -1,16 +1,11 @@
-import { useId, useState } from "react";
-import { Link } from "@tanstack/react-router";
 import { TOP_ROWS } from "../../convex/home/glance";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
-import { Choice } from "../ui/Choice";
 import { Loading, PageSection, Panel, PanelNote } from "../ui/Panel";
-import { MY_TEAM_PATH, TABLE_PATH } from "../frame/menu";
+import { TABLE_PATH } from "../frame/menu";
 import { MatchupLink } from "../matchup/MatchupLink";
 import { Vidiprinter } from "../matchup/Vidiprinter";
 import { FormChips } from "../ui/FormChips";
-import { MailLine, MailWidget } from "../myTeam/squad/MailWidget";
-import type { LatestMail } from "../myTeam/squad/seam";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { TOTAL_POINTS_COLUMNS } from "../table/words";
 import { useMinute } from "../shared/useMinute";
@@ -19,6 +14,7 @@ import { PanelLink } from "./PanelLink";
 import { RecapPanel } from "./Recap";
 import type { HomeSeam, LeagueHome } from "./seam";
 import { DeadlineStrip } from "./DeadlineStrip";
+import { HomeMail } from "./HomeMail";
 import { RecapToCome, RunLeagueToCome } from "./ToCome";
 import { YourMatchup } from "./YourMatchup";
 import { PremierLeaguePanel, SquadNewsPanel } from "./YourPlayers";
@@ -30,14 +26,7 @@ import {
   headToHeadsLabel,
   leagueAverageWords,
   loadingWords,
-  MAIL_TITLE,
-  mailViewLabel,
-  mailViews,
-  flagOf,
-  needsYouCountWords,
   noHeadToHeadsWords,
-  nothingNeedsYouWords,
-  starterNeedsYouWords,
   noMatchdayLinesWords,
   noResultsWords,
   partTableWords,
@@ -77,7 +66,8 @@ export function HomePage({ league, seam }: { league: LeagueSummary; seam: HomeSe
   // Mail panel's choice reset); another league's loads afresh.
   const now = useMinute();
   const home = useLastLoaded(seam.useLeagueHome(league.leagueId, now), league.leagueId);
-  const mail = seam.useLatestMail();
+  const mail = seam.useLatestMail(league.leagueId);
+  const ask = seam.useAskToRun();
   const gameweek = home?.thisGameweek?.gameweek ?? null;
   const title = (
     <>
@@ -96,7 +86,7 @@ export function HomePage({ league, seam }: { league: LeagueSummary; seam: HomeSe
         <Loading>{loadingWords}</Loading>
       ) : (
         <>
-          <DeadlineStrip home={home} gameweek={gameweek} now={now} />
+          <DeadlineStrip home={home} now={now} />
           <div className="grid grid-cols-1 items-start gap-2 lg:grid-cols-home">
             <div className="flex flex-col gap-2">
               <HomeMail mail={mail} lineup={home.yours?.lineup ?? null} />
@@ -112,56 +102,12 @@ export function HomePage({ league, seam }: { league: LeagueSummary; seam: HomeSe
               {gameweek !== null && home.yours !== null && <PremierLeaguePanel gameweek={gameweek} matches={home.yours.premierLeague} />}
               {home.recap !== null ? <RecapPanel recap={home.recap} /> : gameweek !== null && <RecapToCome gameweek={gameweek} />}
               {home.yours !== null && <SquadNewsPanel leagueId={league.leagueId} news={home.yours.squadNews} />}
-              <RunLeagueToCome league={league} />
+              <RunLeagueToCome league={league} askToRun={home.askToRun} ask={ask} />
             </div>
           </div>
         </>
       )}
     </PageSection>
-  );
-}
-
-type MailView = keyof typeof mailViews;
-type LineupNow = NonNullable<LeagueHome["yours"]>["lineup"];
-const MAIL_VIEWS = Object.keys(mailViews) as MailView[];
-
-/** Overview's Mail, top of the left column and open on Needs you (S12.15): what waits on the
- *  manager, his doubtful or out starters first, each opening Tactics (S16.7), then the letters
- *  waiting on him, each opening in Mail; All is the newest letters. */
-function HomeMail({ mail, lineup }: { mail: LatestMail | null | undefined; lineup: LineupNow }) {
-  const [view, setView] = useState<MailView>("needsYou");
-  const name = useId();
-  const starters = (lineup?.flagged ?? []).flatMap((starter) => {
-    const flag = flagOf(starter.chanceOfPlaying);
-    return flag === null ? [] : [{ playerCode: starter.playerCode, words: starterNeedsYouWords(starter.name, flag) }];
-  });
-  const letters = mail?.needsYou ?? [];
-  const waiting = starters.length + letters.length;
-  const words = (option: MailView) => (option === "needsYou" ? needsYouCountWords(waiting) : mailViews[option]);
-  const controls = (
-    <div className="px-3 py-2">
-      <Choice label={mailViewLabel} name={name} options={MAIL_VIEWS} words={words} chosen={view} onChoose={setView} labelShown={false} />
-    </div>
-  );
-  return (
-    <MailWidget mail={mail} title={MAIL_TITLE} controls={controls}>
-      {view !== "needsYou" ? undefined : waiting === 0 ? (
-        <PanelNote>{nothingNeedsYouWords}</PanelNote>
-      ) : (
-        <ol>
-          {starters.map(({ playerCode, words }) => (
-            <li key={playerCode} className="border-b border-panel-rule">
-              <Link to={MY_TEAM_PATH} className="flex min-h-tap items-center px-3 py-1 font-semibold lg:min-h-0 shadow-event-edge hover:bg-stepper">
-                {words}
-              </Link>
-            </li>
-          ))}
-          {letters.map((letter) => (
-            <MailLine key={letter.letterId} letter={letter} />
-          ))}
-        </ol>
-      )}
-    </MailWidget>
   );
 }
 

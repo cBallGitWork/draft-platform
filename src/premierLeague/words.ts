@@ -2,7 +2,7 @@
 
 import { DAY_MS } from "../../convex/shared/time";
 import type { TableLine } from "../../convex/football/tableLines";
-import { lastSeasonPointsColumn, listSeparator, menuWords, noFigureWords, notHeldLabel, notHeldShown, signedWords, STAT_WORD, statColumns, statNames } from "../shared/words";
+import { lastSeasonPointsColumn, listSeparator, menuWords, noFigureWords, notHeldLabel, signedWords, STAT_WORD, statColumns, statNames } from "../shared/words";
 import { ascendingGlyph, backWords, descendingGlyph } from "../shared/controls/words";
 import { awayWords, homeWords, versusWords } from "../shared/match/words";
 import { dateWords, gameweekColumn, gameweekShort, gameweekWords, seasonShortWords, timeOfDayWords } from "../shared/when/words";
@@ -157,8 +157,8 @@ export const teamStatRows = {
   shotsOnTarget: "Shots on target",
   possession: "Possession",
   corners: "Corners",
-  yellowCards: "Yellow cards",
-  redCards: "Red cards",
+  yellowCards: statColumns.yellowCards.long,
+  redCards: statColumns.redCards.long,
 } as const;
 /** The stats' own column, between the two clubs': its head is read out, not drawn. Each club's
  *  column is headed by its three letters, named by its full name. */
@@ -184,13 +184,16 @@ export const matchStatColumns = {
   assists: statColumns.assists,
   shots: { short: "Sh", long: teamStatRows.shots },
   shotsOnTarget: { short: "SoT", long: teamStatRows.shotsOnTarget },
+  shotsBlocked: { short: "ShB", long: "Shots blocked" },
+  hitWoodwork: { short: "HW", long: "Hit woodwork" },
+  bigChancesMissed: { short: "BCM", long: "Big chances missed" },
   keyPasses: { short: "KP", long: statNames.keyPasses },
   tackles: { short: "Tkl", long: "Tackles" },
   cleanSheets: statColumns.cleanSheets,
   goalsConceded: { short: "GC", long: statNames.goalsConceded },
   saves: { short: "Sv", long: "Saves" },
-  yellowCards: { short: "YC", long: teamStatRows.yellowCards },
-  redCards: { short: "RC", long: teamStatRows.redCards },
+  yellowCards: statColumns.yellowCards,
+  redCards: statColumns.redCards,
   points: matchColumns.points,
 } as const;
 /** The Stats | Points switch at the right of the tabs row (S10.8): Points swaps each stat's count
@@ -216,11 +219,7 @@ export const matchPitchLabel = (home: string, away: string) => `${home} and ${aw
 export const manPanelLabel = (name: string) => `${name}'s points in this match`;
 export const manPanelColumns = { stat: { short: "This match", long: "What he did in this match" }, count: { short: "No.", long: "How many" }, points: { short: "Pts", long: "The points it earned him" } } as const;
 export const manPanelWords = { total: "Total", hisCard: "His card" } as const;
-export const SHOTS_TITLE = "Shots";
-/** The Shots panel, greyed until its shot counts are built (spec/10: counts, no xG; #2560). */
-export const shotsNotHeldLabel = notHeldLabel("Shot counts");
-/** What the Shots panel's placeholder writes inside it: "Shot counts —". */
-export const shotsNotHeldShown = notHeldShown("Shot counts");
+export const closeManPanelLabel = (name: string) => `Close ${name}'s panel`;
 
 // A club's page (#1936; spec/18, Club pages).
 

@@ -1,11 +1,13 @@
 import { v, type Infer } from "convex/values";
-import { FEED_SCHEDULES, lateAfterMs, type Feed, type FeedSchedule } from "../shared/feedSchedule";
+import type { Feed } from "../shared/feedSchedule";
+import { earliestOf } from "../gameweeks/deadline";
 import type { FeedsOwed, FeedsRead, FeedsReport } from "./feeds";
 
 // How the feeds page (spec/15) judges one feed from its runs: a feed that stops silently is the
-// failure to catch, so one with no success for longer than its schedule allows is late.
+// failure to catch, so one with no success for longer than its expected gap, the admin's to set,
+// is late (S15.10).
 
-/** Fine; late (no success for longer than its schedule allows); failing (its last run failed);
+/** Fine; late (no success for longer than its expected gap); failing (its last run failed);
  *  not running yet (no run on record); not scheduled (runs only by hand, so it can't be late);
  *  between seasons (its last run found FPL with no fixtures in the summer, #66). */
 export const feedState = v.union(
@@ -52,40 +54,53 @@ export type FeedRuns = {
   lastSuccessAt: number | null;
 };
 
+/** A feed's state at `now`: late once it has owed a success for longer than `lateAfterMs`, its
+ *  expected gap (S15.10), which is null for a feed no cron runs, as it can't be late. */
 export function judgeFeed(
   { lastRun, lastSuccessAt }: FeedRuns,
-  schedule: FeedSchedule | null,
+  lateAfterMs: number | null,
   owedSince: number | null,
   now: number,
 ): FeedState {
   if (lastRun !== null && lastRun.failure !== null) return "failing";
   if (lastRun?.betweenSeasons === true) return "betweenSeasons";
-  if (schedule === null) return lastRun === null ? "notRunningYet" : "notScheduled";
+  if (lateAfterMs === null) return lastRun === null ? "notRunningYet" : "notScheduled";
   const since = owedSince === null ? null : Math.max(lastSuccessAt ?? owedSince, owedSince);
-  if (since !== null && since !== ALWAYS_OWED && now - since > lateAfterMs(schedule)) return "late";
+  if (since !== null && since !== ALWAYS_OWED && now - since > lateAfterMs) return "late";
   return lastRun === null ? "notRunningYet" : "fine";
 }
 
-/** The first of some times; null for none. */
-export const earliest = (times: number[]) => (times.length === 0 ? null : Math.min(...times));
+/** One feed's row judged at `owed.now`, against its expected gap: the page's, and the late email's
+ *  (feeds.ts's `emailLateFeeds`). */
+export function stateOfRow({ feed, competitionId, lastRun, lastSuccessAt, lateAfterMs }: FeedsRead["feeds"][number], owed: FeedsOwed): FeedState {
+  return judgeFeed({ lastRun, lastSuccessAt }, lateAfterMs, owedSinceOf(feed, competitionId, owed), owed.now);
+}
+
+/** From when `feed` (a Sportmonks feed, `competitionId`'s) owes a success at `owed.now`. */
+function owedSinceOf(feed: Feed, competitionId: number | undefined, { owedSince, liveKickoffs }: FeedsOwed): number | null {
+  if (feed === "matchStats" || feed === "liveStats" || feed === "teamSheets") return owedSince[feed];
+  // The live tick's side reads run on it, so they owe one as it does.
+  if (feed === "teamStats" || feed === "thresholdSteps") return owedSince.liveStats;
+  if (feed === "sportmonksLive") return earliestOf(liveKickoffs.filter((match) => match.competition === competitionId).map((match) => match.kickoff));
+  return ALWAYS_OWED;
+}
 
 /** The page at `owed.now`, each feed's status judged against it (#2500): what the screen shows,
  *  put together in the browser from the clock-free read and the minute's. */
-export function feedsReportAt({ feeds, ...read }: FeedsRead, { owedSince, liveKickoffs, ...owed }: FeedsOwed): FeedsReport {
-  const owedSinceOf = (feed: Feed, competitionId: number | undefined): number | null => {
-    if (feed === "matchStats" || feed === "liveStats" || feed === "teamSheets") return owedSince[feed];
-    // The live tick's side reads run on it, so they owe one as it does.
-    if (feed === "teamStats" || feed === "thresholdSteps") return owedSince.liveStats;
-    if (feed === "sportmonksLive") return earliest(liveKickoffs.filter((match) => match.competition === competitionId).map((match) => match.kickoff));
-    return ALWAYS_OWED;
-  };
+export function feedsReportAt({ feeds, ...read }: FeedsRead, owed: FeedsOwed): FeedsReport {
+  const { now, behind, moreBehind } = owed;
   return {
     ...read,
-    ...owed,
-    feeds: feeds.map(({ competitionId, lastRun, ...row }) => ({
-      ...row,
-      state: judgeFeed({ lastRun, lastSuccessAt: row.lastSuccessAt }, FEED_SCHEDULES[row.feed], owedSinceOf(row.feed, competitionId), owed.now),
-      lastRunAt: lastRun?.ranAt ?? null,
+    now,
+    behind,
+    moreBehind,
+    feeds: feeds.map((row) => ({
+      feed: row.feed,
+      ...(row.competition === undefined ? {} : { competition: row.competition }),
+      state: stateOfRow(row, owed),
+      lastRunAt: row.lastRun?.ranAt ?? null,
+      lastSuccessAt: row.lastSuccessAt,
+      lastError: row.lastError,
     })),
   };
 }

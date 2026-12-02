@@ -99,8 +99,9 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   `S04.10`
 - A league drafts only from its own competition's players, no player in both (Craig, 9 Nov 2026, on
   #1196). Replaced by `S04.10`, a league mixing competitions (Craig, 10 Nov 2026). `S04.7 withdrawn`
-- A traded pick shows on the board under the team that owns it now, marked "via" the team it came
-  from (Craig, 4 Nov 2026, "yes" to Claude's recommendation).
+- A traded pick shows on the board in the column of the team it came from, where that team's turn
+  comes, named for the team that owns it now "via" the team it came from (Craig, 1 Dec 2026,
+  replacing his 4 Nov "under the team that owns it now"). `S04.33`
 - A pick trade is one pick for one pick: "nah dont allow uneven picks, teams just need to figure
   tha tout" (Craig, 4 Nov 2026, on #1096). An offer with a pick in it holds one pick each way and
   nothing else, no players (Craig, 8 Nov 2026, on #1096). `S04.2`

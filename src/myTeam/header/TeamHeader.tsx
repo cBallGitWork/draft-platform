@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { LeagueSummary } from "../../../convex/leagues/myLeagues";
+import { teamPaintOf } from "../../../convex/leagues/teamColours";
 import { gameModeOf, type GameMode } from "../../../convex/rules/gameMode";
 import { BYE } from "../../../convex/table/teamGames";
 import { matchupLink } from "../../matchup/paths";
@@ -27,6 +28,7 @@ import {
   noDeadlineWords,
   noFigureWords,
   noTeamWords,
+  olderAwardsWords,
   placeWords,
   pointsShort,
   tableHead,
@@ -35,7 +37,7 @@ import {
 } from "./words";
 
 // My team's header band, one on every My team tab (the approved Tactics picture; FM's team meters
-// across the header): the team's name on the page's plate, then the next deadline and its
+// across the header): the team's name on its header in its colours (S12.25), then the next deadline and its
 // countdown, the opponent then, the last result, the form, the table place, its awards and the auto team's
 // switch (AutoTeamSwitch.tsx, the approved auto-team picture). Each reading shows
 // once its data has loaded, and only where the league has it: no opponent or form in total points.
@@ -47,6 +49,7 @@ export function TeamPage({ league, teamName, seam, children }: { league: LeagueS
   return (
     <PageSection
       title={teamName}
+      paint={teamPaintOf(league.teamColours)}
       aside={
         <div role="group" aria-label={meterListLabel}>
           <TeamMeters league={league} teamName={teamName} seam={seam} />
@@ -77,14 +80,26 @@ function Meter({ head, children }: { head: string; children: ReactNode }) {
   );
 }
 
+/** How many awards the reading lists, so a team that has won many doesn't grow the band (#2739;
+ *  Craig, 19 Nov 2026: "Cap it"). */
+export const AWARDS_SHOWN = 3;
+
 /** The awards a team has won, oldest first, as a reading on its plate (S09.8): nothing until it
- *  has one. The band's and another team's page's. */
+ *  has one. Past AWARDS_SHOWN it lists the latest, under a line counting the older ones, which
+ *  name them on hover. The band's and another team's page's. */
 export function AwardsMeter({ months }: { months: readonly string[] | undefined }) {
   if (months === undefined || months.length === 0) return null;
+  const older = months.slice(0, -AWARDS_SHOWN);
+  const shown = months.slice(-AWARDS_SHOWN);
   return (
     <Meter head={awardsHead}>
       <span className="flex flex-col">
-        {months.map((month) => (
+        {older.length > 0 && (
+          <span title={older.map(awardLong).join("\n")} className="text-soft">
+            {olderAwardsWords(older.length)}
+          </span>
+        )}
+        {shown.map((month) => (
           <span key={month} title={awardLong(month)}>
             {awardWords(month)}
           </span>
