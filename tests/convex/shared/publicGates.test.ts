@@ -50,7 +50,7 @@ beforeEach(async () => {
   // Changing the Guide needs a section with an entry in it.
   const { sectionId, entryId } = await t.run(async (ctx) => {
     const sectionId = await ctx.db.insert("guideSections", { title: "Basics", order: 0 });
-    return { sectionId, entryId: await ctx.db.insert("guideEntries", { sectionId, title: "Stars", text: "A star is…", order: 0 }) };
+    return { sectionId, entryId: await ctx.db.insert("guideEntries", { sectionId, title: "Stars", order: 0 }) };
   });
 
   calls = (caller) => {
@@ -96,6 +96,7 @@ beforeEach(async () => {
       "gameweeks/matchMoves:log": () => caller.query(api.gameweeks.matchMoves.log, {}),
       "gameweeks/matchMoves:move": () => caller.mutation(api.gameweeks.matchMoves.move, { fixtureCode: SOME_CODE, gameweek: null }),
       "gameweeks/scoringStart:ofLeague": () => caller.query(api.gameweeks.scoringStart.ofLeague, { leagueId }),
+      "guide/entryTexts:entryText": () => caller.query(api.guide.entryTexts.entryText, { entry: { entryId } }),
       "guide/guide:addEntry": () => caller.mutation(api.guide.guide.addEntry, { sectionId, title: "Runs", text: "A run is…" }),
       "guide/guide:addSection": () => caller.mutation(api.guide.guide.addSection, { title: "Tactics" }),
       "guide/guide:editEntry": () => caller.mutation(api.guide.guide.editEntry, { entryId, title: "Stars", text: "A star is…" }),

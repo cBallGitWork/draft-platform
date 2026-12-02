@@ -12,6 +12,9 @@ import { FIRST_PRESETS, presetDescriptionOf } from "../lineup/presets";
 export const formationKind = v.union(v.literal("preset"), v.literal("classic"));
 export type FormationKind = Infer<typeof formationKind>;
 
+/** Which formation entry: its list, and its name. */
+export const formationKey = v.object({ kind: formationKind, name: v.string() });
+
 /** One formation entry's text: the admin's edit, or Claude's. */
 export const heldDescription = v.object({ kind: formationKind, name: v.string(), text: v.string() });
 export type HeldDescription = Infer<typeof heldDescription>;

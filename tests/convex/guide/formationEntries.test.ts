@@ -38,6 +38,9 @@ async function aGuide() {
 
 /** Tactics as Ann, a manager, reads it. */
 const tacticsEntries = async () => (await (await actingAs(t, ANN)).query(api.guide.guide.list, {}))[1].entries;
+/** A formation entry's text as Ann opens it. */
+const textOf = async (formation: typeof KEEGANS_ENTRY | typeof FOUR_FOUR_TWO) =>
+  (await actingAs(t, ANN)).query(api.guide.entryTexts.entryText, { entry: { formation } });
 const descriptions = async () => describedWith(await (await actingAs(t, ANN)).query(api.guide.guide.formationDescriptions, {}));
 
 describe("formation entries follow the formations list", () => {
@@ -45,8 +48,8 @@ describe("formation entries follow the formations list", () => {
     await aGuide();
     const entries = await tacticsEntries();
     expect(entries.map((entry) => entry.title)).toEqual([OWN, ...FIRST_PRESETS.map(({ name }) => name), ...FIRST_CLASSIC_FORMATIONS.map(({ name }) => name)]);
-    expect(entries.find((entry) => entry.title === "4-4-2")!.text).toBe(presetDescriptionOf("4-4-2"));
-    expect(entries.find((entry) => entry.title === KEEGANS.name)!.text).toBe(classicDescriptionOf(KEEGANS));
+    expect(await textOf(FOUR_FOUR_TWO)).toBe(presetDescriptionOf("4-4-2"));
+    expect(await textOf(KEEGANS_ENTRY)).toBe(classicDescriptionOf(KEEGANS));
   });
 
   test("S23.7: a Tactics the admin already added becomes the one listing the formation entries, and running the one-off again does nothing", async () => {
@@ -62,7 +65,7 @@ describe("formation entries follow the formations list", () => {
   test("S23.7 S05.61: the admin's edit shows in the Guide and in the formation window's description, at once", async () => {
     await aGuide();
     await (await asAdmin(t)).mutation(api.guide.guide.editFormationEntry, { formation: KEEGANS_ENTRY, text: "  Entertainers.  " });
-    expect((await tacticsEntries()).find((entry) => entry.title === KEEGANS.name)!.text).toBe("Entertainers.");
+    expect(await textOf(KEEGANS_ENTRY)).toBe("Entertainers.");
     const describe = await descriptions();
     expect(describe.classic({ name: KEEGANS.name, description: "A league's older copy" })).toBe("Entertainers.");
     // An unedited one keeps Claude's.
@@ -85,6 +88,8 @@ describe("formation entries follow the formations list", () => {
     // A preset's name isn't a classic side's.
     await expectRefused(admin.mutation(api.guide.guide.moveFormationEntry, { formation: { kind: "classic", name: "4-4-2" }, place: 0 }), guideRefusals.noFormation);
     expect(await tacticsEntries()).toHaveLength(1 + LISTED_FORMATIONS.length);
+    // Nor is there text to open for one.
+    expect(await (await actingAs(t, ANN)).query(api.guide.entryTexts.entryText, { entry: { formation: { kind: "classic", name: "Leeds 1992" } } })).toBeNull();
   });
 
   test("S23.16 S23.14: a formation entry can't be removed, so Tactics never empties", async () => {

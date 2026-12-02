@@ -5,7 +5,8 @@ import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { adminOf, callerEmail, refuse } from "../shared/leagueAccess";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { typedName, typedText } from "../shared/typedText";
-import { formationKind, heldDescription, LISTED_FORMATIONS, type FormationKind } from "./formationEntries";
+import { dropText, formationEditOf, holdText } from "./entryTexts";
+import { formationKey as formation, heldDescription, LISTED_FORMATIONS, type FormationKind } from "./formationEntries";
 import { GUIDE_ENTRIES_MOST, GUIDE_FORMATIONS_MOST, GUIDE_SECTIONS_MOST, GUIDE_TEXT_MAX, GUIDE_TITLE_MAX } from "./guideLimits";
 
 // The Guide (spec/23): sections down the left, each with its entries in order. Every signed-in
@@ -31,11 +32,12 @@ export const guideRefusals = {
   formationsFull: `The Guide holds up to ${GUIDE_FORMATIONS_MOST} formation entries.`,
 } as const;
 
-const formation = v.object({ kind: formationKind, name: v.string() });
+// The list carries titles alone, and an entry's text loads when it is opened (entryTexts.ts), so
+// the Guide at its caps stays under Convex's read limit (#2779).
 const guideEntry = v.union(
-  v.object({ entryId: v.id("guideEntries"), title: v.string(), text: v.string() }),
-  // A formation's or classic side's entry, keyed by its name, which is its title.
-  v.object({ formation, title: v.string(), text: v.string() }),
+  v.object({ entryId: v.id("guideEntries"), title: v.string() }),
+  // A formation's entry's title is its name.
+  v.object({ formation, title: v.string() }),
 );
 const guideSection = v.object({ sectionId: v.id("guideSections"), title: v.string(), entries: v.array(guideEntry) });
 
@@ -59,19 +61,17 @@ function formationEditsOf(ctx: QueryCtx) {
 }
 
 /** Every listed formation's entry in its place among Tactics' formation entries: those the admin
- *  moved in his order, then the rest in the list's, each with its held text (S23.7, S05.61). */
+ *  moved in his order, then the rest in the list's (S23.7). */
 async function formationEntriesOf(ctx: QueryCtx) {
   const edits = await formationEditsOf(ctx);
-  const editOf = (kind: FormationKind, name: string) => edits.find((row) => row.kind === kind && row.name === name);
-  const placeOf = ({ kind, name }: { kind: FormationKind; name: string }) => editOf(kind, name)?.order ?? Infinity;
+  const placeOf = ({ kind, name }: { kind: FormationKind; name: string }) =>
+    edits.find((row) => row.kind === kind && row.name === name)?.order ?? Infinity;
   // Array.sort is stable, so the formations at the foot keep the list's order.
-  return [...LISTED_FORMATIONS]
-    .sort((a, b) => placeOf(a) - placeOf(b))
-    .map(({ kind, name, text }) => ({ formation: { kind, name }, title: name, text: editOf(kind, name)?.text ?? text }));
+  return [...LISTED_FORMATIONS].sort((a, b) => placeOf(a) - placeOf(b)).map(({ kind, name }) => ({ formation: { kind, name }, title: name }));
 }
 
-/** The whole Guide, sections and their entries in order, for anyone signed in (S23.4). Tactics
- *  lists its own entries, then the formation entries (S23.7). */
+/** The whole Guide, sections and their entries' titles in order, for anyone signed in (S23.4).
+ *  Tactics lists its own entries, then the formation entries (S23.7). */
 export const list = query({
   args: {},
   returns: v.array(guideSection),
@@ -82,7 +82,7 @@ export const list = query({
         sectionId: section._id,
         title: section.title,
         entries: [
-          ...(await entriesOf(ctx, section._id)).map((entry) => ({ entryId: entry._id, title: entry.title, text: entry.text })),
+          ...(await entriesOf(ctx, section._id)).map((entry) => ({ entryId: entry._id, title: entry.title })),
           ...(section.holdsFormations ? await formationEntriesOf(ctx) : []),
         ],
       })),
@@ -188,7 +188,9 @@ export const addEntry = mutation({
     const text = typedText(args.text, GUIDE_TEXT_MAX, guideRefusals.text);
     const entries = await entriesOf(ctx, args.sectionId);
     if (entries.length >= GUIDE_ENTRIES_MOST) refuse(guideRefusals.sectionFull);
-    return ctx.db.insert("guideEntries", { sectionId: args.sectionId, title, text, order: entries.length });
+    const entryId = await ctx.db.insert("guideEntries", { sectionId: args.sectionId, title, order: entries.length });
+    await holdText(ctx, entryId, text);
+    return entryId;
   },
 });
 
@@ -198,10 +200,10 @@ export const editEntry = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     await adminsEntry(ctx, args.entryId);
-    await ctx.db.patch("guideEntries", args.entryId, {
-      title: typedName(args.title, GUIDE_TITLE_MAX, guideRefusals.title),
-      text: typedText(args.text, GUIDE_TEXT_MAX, guideRefusals.text),
-    });
+    const title = typedName(args.title, GUIDE_TITLE_MAX, guideRefusals.title);
+    const text = typedText(args.text, GUIDE_TEXT_MAX, guideRefusals.text);
+    await ctx.db.patch("guideEntries", args.entryId, { title });
+    await holdText(ctx, args.entryId, text);
     return null;
   },
 });
@@ -213,6 +215,7 @@ export const removeEntry = mutation({
   handler: async (ctx, { entryId }) => {
     const entry = await adminsEntry(ctx, entryId);
     await ctx.db.delete("guideEntries", entryId);
+    await dropText(ctx, entryId);
     await renumber(ctx, await entriesOf(ctx, entry.sectionId));
     return null;
   },
@@ -246,10 +249,7 @@ async function adminsFormation(ctx: MutationCtx, kind: FormationKind, name: stri
 
 /** Holds `change` on the formation's row, over it or in a new one. */
 async function holdFormation(ctx: MutationCtx, kind: FormationKind, name: string, change: { text?: string; order?: number }) {
-  const row = await ctx.db
-    .query("guideFormationEntries")
-    .withIndex("by_kind_and_name", (q) => q.eq("kind", kind).eq("name", name))
-    .unique();
+  const row = await formationEditOf(ctx, kind, name);
   if (row === null) await ctx.db.insert("guideFormationEntries", { kind, name, ...change });
   else await ctx.db.patch("guideFormationEntries", row._id, change);
 }
