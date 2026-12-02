@@ -54,6 +54,8 @@ export const letterKindWords = {
   recap: "Recap",
   patch: "Patch",
 } as const satisfies Record<LetterKind, string>;
+/** The chip on a starter flagged doubtful or out (S16.7), the approved picture's Doubt. */
+export const doubtKindWords = "Doubt";
 /** The kind chip's placeholder, on a letter filed before letters held their kind. */
 export const kindPlaceholderLabel = "Kind: not held yet";
 

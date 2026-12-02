@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import type { ComponentProps, ComponentType } from "react";
 import { createRoute, redirect, useParams } from "@tanstack/react-router";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
@@ -12,6 +12,10 @@ import { FeedbackPage } from "../feedback/FeedbackPage";
 import { FEEDBACK_PATH } from "../feedback/paths";
 import { MAIL_PATH, PREMIER_LEAGUE_PATH, SCOUTING_PATH } from "../frame/menu";
 import { GameweeksRoute } from "../gameweeks/GameweeksRoute";
+import type { HomeSeam } from "../home/seam";
+import { useLastLoaded } from "../shared/useLastLoaded";
+import { useMinute } from "../shared/useMinute";
+import { startersNeedingYou } from "../shared/words";
 import { GAMEWEEKS_ROUTE } from "../gameweeks/paths";
 import { InvitesPage } from "../joining/InvitesPage";
 import { JoinPage } from "../joining/JoinPage";
@@ -75,22 +79,35 @@ const mailRoute = createRoute({
   path: MAIL_PATH,
   validateSearch: mailSearchOf,
   component: function MailScreen() {
-    const { mail, session } = mailRoute.useRouteContext();
+    const { mail, session, home } = mailRoute.useRouteContext();
     const { letter } = mailRoute.useSearch();
     const leagueId = currentLeagueOf(session)?.leagueId ?? null;
+    const page = {
+      mail,
+      writableLeagues: leaguesToWriteFrom(session),
+      leaguesCut: session.signedIn && session.leaguesCut === true,
+      opened: letter,
+    };
     // Keyed by the league, so a switch in the top bar starts Mail afresh (S16.1).
-    return (
-      <MailPage
-        key={leagueId}
-        mail={mail}
-        leagueId={leagueId}
-        writableLeagues={leaguesToWriteFrom(session)}
-        leaguesCut={session.signedIn && session.leaguesCut === true}
-        opened={letter}
-      />
+    return leagueId === null ? (
+      <MailPage {...page} leagueId={null} starters={[]} />
+    ) : (
+      <LeagueMail key={leagueId} {...page} leagueId={leagueId} home={home} />
     );
   },
 });
+
+/** Mail in a league, its Needs you with the manager's doubtful or out starters (S16.7), read as
+ *  league home reads them, so the two list the same. */
+function LeagueMail({
+  home,
+  leagueId,
+  ...page
+}: Omit<ComponentProps<typeof MailPage>, "starters" | "leagueId"> & { home: HomeSeam; leagueId: Id<"leagues"> }) {
+  const now = useMinute();
+  const flagged = useLastLoaded(home.useLeagueHome(leagueId, now), leagueId)?.yours?.lineup?.flagged ?? [];
+  return <MailPage {...page} leagueId={leagueId} starters={startersNeedingYou(flagged)} />;
+}
 
 /** The seams of the pages a league's runners open from its row on Your leagues. */
 type RunnerSeams = Pick<ShellContext, "gameweeks" | "squads" | "leagueSettings">;
