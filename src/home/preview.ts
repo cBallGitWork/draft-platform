@@ -60,6 +60,8 @@ const form = formOf(mode, previewTeamNames, schedule, scores);
 const sides = new Map([...scores].map(([gameweek, teams]) => [gameweek, new Map([...teams].map(([team, points]) => [team, { points, provisional: provisional.includes(team) }]))]));
 const current = thisGameweekOf(schedule, deadlineOf, Date.now())!;
 const deadline = deadlineOf(current.gameweek);
+const following = schedule.find(({ gameweek }) => gameweek > current.gameweek);
+const nextDeadline = following === undefined ? null : { gameweek: following.gameweek, deadline: deadlineOf(following.gameweek) };
 
 /** The reader's own panels (#1976): Tactics' squad, its news and its lineup, made-up claims, and
  *  Football's matches this gameweek with one of his players or his opponent's, Scouting's, by the
@@ -106,6 +108,7 @@ const home: LeagueHome = {
     byes: current.byes,
   },
   deadline,
+  nextDeadline,
   yours,
   // A matchday open, its lines the matchup's as Football's gameweek stands (#2466).
   matchday: { gameweek: current.gameweek, commentary: previewMatchdayLines(current.gameweek) },
