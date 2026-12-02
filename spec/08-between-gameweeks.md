@@ -116,6 +116,8 @@ From `/grill trades` (25 Oct 2026).
   trade. Once it goes through, any other open offer with one of its players closes, with a letter
   to both managers (Craig, 6 Nov 2026, #383, "Hold players during review"). Waivers' "Dropping is
   never restricted" is said of the churn rule only. `S08.29`
+- On Trades' New offer tab, a player or pick held in a trade under a league vote shows "With the
+  league" (Craig, 18 Nov 2026, #2654). `S08.33`
 - A trade deadline is a league setting, off by default: no trades after a gameweek the
   commissioner picks.
 - An offer made during the trade deadline's gameweek closes once that gameweek's last match is
