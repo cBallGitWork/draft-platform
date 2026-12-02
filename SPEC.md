@@ -240,6 +240,7 @@ follows it; tables and fields already saved keep their names.
 | trait | what he does in real life (inverted full-back, cuts inside) | style |
 | slot | a place in your formation | |
 | area | a band of the pitch a formation is built from: goalkeeper, defence, defensive midfield, midfield, attacking midfield, attack | line |
+| position group | classic mode's five (GK, DEF, CM, AM, FWD), each a bundle of real positions; "Groups" where space is short (Craig, 2 Dec 2026) | line |
 | lane | one of five columns across an area: left, left-centre, centre, right-centre, right | |
 | deadline | the one moment each gameweek that locks every lineup | lock time |
 | formation | how a lineup stands on the pitch's grid: a preset, a classic formation, or custom | shape |

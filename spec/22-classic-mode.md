@@ -44,6 +44,8 @@ from 18 Nov 2026: "Yes, do both" (Craig, on the spec PR and the build issues).
 - A player with no line yet stays on the bench until starts, Sportmonks' label or the admin give
   him one: he can't be moved onto the pitch (Craig, 2 Dec 2026, on the classic Tactics picture:
   "Bench until he has one"). `S22.21`
+- On screen a line is a position group, "Groups" where space is short (Craig, 2 Dec 2026, on the
+  review panel's split: "Position group"). `S22.22`
 
 ## Scoring
 
