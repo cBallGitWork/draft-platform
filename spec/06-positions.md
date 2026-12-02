@@ -49,6 +49,8 @@ Feature 6 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   there, with its own scoring, rules and tactics (Craig, 22 Oct 2026). Nobody marks him by hand.
   He sits in both attacking midfield and attack, as `S06.6` has it (Craig, 18 Nov 2026: "Yes,
   both"). `S06.9`
+- The admin can still give or take a player's SS by hand, as with any position (Craig, 1 Dec 2026:
+  "Yes, admin override"). `S06.11`
 - The slot behind the striker (as in a 4-4-1-1) is labelled by the role played there: a
   support-striker role reads SS, a playmaker or attacking-midfield role reads CAM ("no not always,
   different roles", 1 Nov 2026; "The role played there", 18 Nov 2026). `S06.10`
