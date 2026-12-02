@@ -124,7 +124,7 @@ function Editor({
       {tab === "draft" && <DraftWidget leagueId={league.leagueId} seam={seam} inCurrentLeague={inCurrentLeague} openDraftOrder={() => choose("draftOrder")} />}
       {tab === "waivers" && (
         <div className={PAGE_STACK}>
-          <WaiverOrderBeside league={league} seam={seam} type={draft.waivers.order} />
+          <WaiverOrderBeside league={league} seam={seam} type={draft.waivers.order === view.part.waivers.order ? undefined : draft.waivers.order} />
         </div>
       )}
     </div>
@@ -154,11 +154,13 @@ function withDraftStart(rulesEdits: RulesEdits<LeagueSettings>, start: DraftStar
   };
 }
 
-/** The league's waiver order and its next runs, the order's note following the type about to be
- *  saved: a change starts from today's order, so the order itself stays as it is (#1200). A
+/** The league's waiver order and its next runs, the order's type and note the one in force, or a
+ *  change of `type` not yet saved, previewed: a saved change counts from the next deadline, so
+ *  until then the panel names the type the order is run on, as Claims does (S03.11; Craig, 2 Dec
+ *  2026, on #2770). A
  *  commissioner with no team, and so no Transactions tab, sees every team's pending claims with
  *  them (Craig, 11 Nov 2026, on #1487). */
-function WaiverOrderBeside({ league, seam, type }: { league: LeagueSummary; seam: LeagueSettingsSeam; type: WaiverOrderType }) {
+function WaiverOrderBeside({ league, seam, type }: { league: LeagueSummary; seam: LeagueSettingsSeam; type: WaiverOrderType | undefined }) {
   const waivers = seam.useWaivers(league.leagueId);
   if (waivers === undefined) return <Loading>{waiverOrderLoadingWords}</Loading>;
   if (waivers === null) return null;
