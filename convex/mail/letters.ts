@@ -220,13 +220,14 @@ function kindOf(event: LeagueEvent): LetterKind {
 }
 
 /** Where the letter reporting the event links, when not where its kind's do (`kindLink`): a rule
- *  change to League settings (S16.10, League rules), a manager added or removed to the table that
- *  lists the league's teams, a fixture swap to the table's fixtures. */
+ *  change to League settings (S16.10, League rules), a manager added, approved to join or removed
+ *  to the table that lists the league's teams, a fixture swap to the table's fixtures. */
 function eventLink(event: LeagueEvent, league: Doc<"leagues">): LetterLink | undefined {
   switch (event.kind) {
     case "rulesChanged":
       return settingsLink(league);
     case "managerAdded":
+    case "joinRequestApproved":
     case "managerRemoved":
     case "fixturesSwapped":
       return { to: "table" };
