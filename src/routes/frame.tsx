@@ -24,7 +24,7 @@ import { NewOfferPage } from "../trades/NewOfferPage";
 import { OffersPage } from "../trades/OffersPage";
 import { newOfferSearchOf, offersSearchOf } from "../trades/paths";
 import { NEWS_TITLE, RECAP_TAB_TITLE } from "../home/words";
-import { MATCH_TITLE,PREMIER_LEAGUE_TITLE } from "../premierLeague/words";
+import { MATCH_TITLE, PREMIER_LEAGUE_TITLE } from "../premierLeague/words";
 import { menuWords } from "../shared/words";
 import { CODE_DIGITS, LANDING_PATH, frameRoute, titled, type ShellContext } from "./root";
 
