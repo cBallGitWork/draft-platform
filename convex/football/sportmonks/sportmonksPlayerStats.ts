@@ -3,12 +3,15 @@
 // man in either team sheet, in `playerMatchStats`' shape. Each statistic type Sportmonks sends becomes
 // the catalogue stats SPORTMONKS_STAT_IDS gives it; the ones no type sends (NOT_IN_SPORTMONKS) that a
 // match settles are worked out here: appearance, start and subs from the lineups and substitution
-// events, result and winning goal from the score and goal events, and the half-time clean sheet and
+// events, result and winning goal from the score and goal events, the clean sheet from his minutes
+// and the goals let in while he was on, as FPL gives it (#2545), and the half-time clean sheet and
 // goals conceded from the goal events' minutes. Pure; sportmonksLive.ts stores what it gives.
 
 import type { Infer } from "convex/values";
 import type { ScoreRead } from "../scoreReads";
 import type { sportmonksPlayerMatchRecord } from "../../schema";
+import { CLEAN_SHEET_MINUTES } from "../../scoring/statKeys";
+import { CLEAN_SHEETS, MINUTES_STAT } from "../../stats/matchRecords";
 import { HALF_TIME_STATS } from "../premierLeague/plMatch";
 import { SM_EVENT_TYPE } from "./sportmonksCommentary";
 import { SPORTMONKS_STAT_IDS } from "./sportmonksStats";
@@ -27,6 +30,7 @@ export const WORKED_OUT = {
   draws: "draws",
   losses: "losses",
   winningGoal: "winning_goal",
+  cleanSheet: CLEAN_SHEETS,
   cleanSheetHalfTime: HALF_TIME_STATS.cleanSheet,
   goalsConcededHalfTime: HALF_TIME_STATS.goalsConceded,
 } as const;
@@ -71,8 +75,9 @@ export interface SportmonksMatchRead {
   events: readonly SportmonksEvent[];
 }
 
-/** One goal: the side that scored it, its scorer, whether it was an own goal, and its minute. */
+/** One goal: its event, the side that scored it, its scorer, whether it was an own goal, and its minute. */
 interface Goal {
+  eventId: number;
   side: "home" | "away";
   playerId: number | null;
   ownGoal: boolean;
@@ -100,7 +105,7 @@ export function goalsOf(match: Pick<SportmonksMatchRead, "score" | "events">): G
     if (side === null) {
       throw new Error(`${SPORTMONKS} sent goal ${event.id} in match ${fixtureCode} as ${event.result} after ${home}-${away}`);
     }
-    goals.push({ side, playerId: event.playerId, ownGoal: event.typeId === SM_EVENT_TYPE.ownGoal, minute: event.minute });
+    goals.push({ eventId: event.id, side, playerId: event.playerId, ownGoal: event.typeId === SM_EVENT_TYPE.ownGoal, minute: event.minute });
     [home, away] = [nextHome, nextAway];
   }
   const { state, homeGoals, awayGoals } = match.score;
@@ -125,9 +130,36 @@ export function winningGoal(goals: readonly Goal[], winner: "home" | "away"): Go
   return ahead === null || ahead.ownGoal ? null : ahead;
 }
 
+/** The sendings-off: a straight red and a second yellow. */
+const SENT_OFF_TYPES: ReadonlySet<number> = new Set([SM_EVENT_TYPE.redCard, SM_EVENT_TYPE.secondYellow]);
+
+/** How many goals each man's side let in while he was on, by his id, walking the events in the
+ *  order they happened: a starter is on from kick-off, a substitute from coming on, until he goes
+ *  off or is sent off. A man never on has no count. */
+function concededWhileOn(match: SportmonksMatchRead, sideOf: ReadonlyMap<number, Goal["side"]>, goals: readonly Goal[]): Map<number, number> {
+  const scoredBy = new Map(goals.map((goal) => [goal.eventId, goal.side]));
+  const conceded = new Map(match.men.filter((man) => man.started).map((man) => [man.playerId, 0]));
+  const on = new Set<number | null>(conceded.keys());
+  for (const event of match.events) {
+    const scorers = scoredBy.get(event.id);
+    if (event.typeId === SM_EVENT_TYPE.substitution) {
+      on.delete(event.relatedPlayerId);
+      if (event.playerId === null) continue;
+      on.add(event.playerId);
+      conceded.set(event.playerId, conceded.get(event.playerId) ?? 0);
+    } else if (SENT_OFF_TYPES.has(event.typeId)) {
+      on.delete(event.playerId);
+    } else if (scorers !== undefined) {
+      for (const man of on) if (man !== null && sideOf.get(man) !== scorers) conceded.set(man, conceded.get(man)! + 1);
+    }
+  }
+  return conceded;
+}
+
 /** One record per man in either team sheet. A man who started, or came on, played; an unused
  *  substitute did not, and has no stats (`S07.4`). Results and the winning goal are given at full
- *  time, to men who played only (`S07.12`); the half-time stats from half-time,
+ *  time, to men who played only (`S07.12`); the clean sheet as the match goes, to a man on
+ *  60 minutes with nothing let in while he was on; the half-time stats from half-time,
  *  to starters only (`S05.16`). The match stays provisional until full time and until every man who
  *  played has sent his `lineups.details` (`S07.10`). A man on neither side, or a stat type sent twice
  *  for one man, throws. */
@@ -143,10 +175,17 @@ export function sportmonksPlayerStats(match: SportmonksMatchRead): SportmonksPla
   const winnersGoal = winner === null ? null : winningGoal(goals, winner);
   const conceded = (side: "home" | "away") =>
     goals.filter((goal) => goal.side !== side && goal.minute !== null && goal.minute <= HALF_TIME_MINUTE).length;
+  const sideOf = new Map(
+    match.men.map((man): [number, Goal["side"]] => {
+      const side = man.teamId === homeTeamId ? "home" : man.teamId === awayTeamId ? "away" : null;
+      if (side === null) throw new Error(`${SPORTMONKS} put player ${man.playerId} in match ${fixtureCode} for team ${man.teamId}, neither side`);
+      return [man.playerId, side];
+    }),
+  );
+  const concededOn = concededWhileOn(match, sideOf, goals);
 
   const records = match.men.map((man) => {
-    const side = man.teamId === homeTeamId ? "home" : man.teamId === awayTeamId ? "away" : null;
-    if (side === null) throw new Error(`${SPORTMONKS} put player ${man.playerId} in match ${fixtureCode} for team ${man.teamId}, neither side`);
+    const side = sideOf.get(man.playerId)!;
     const played = man.started || cameOn.has(man.playerId);
     const stats = played ? sentStats(man, fixtureCode) : {};
     if (played) {
@@ -154,6 +193,7 @@ export function sportmonksPlayerStats(match: SportmonksMatchRead): SportmonksPla
       stats[WORKED_OUT.started] = man.started ? 1 : 0;
       stats[WORKED_OUT.subOn] = man.started ? 0 : 1;
       stats[WORKED_OUT.subOff] = wentOff.has(man.playerId) ? 1 : 0;
+      stats[WORKED_OUT.cleanSheet] = (stats[MINUTES_STAT] ?? 0) >= CLEAN_SHEET_MINUTES && concededOn.get(man.playerId) === 0 ? 1 : 0;
       if (fullTime) {
         stats[WORKED_OUT.wins] = winner === side ? 1 : 0;
         stats[WORKED_OUT.draws] = winner === null ? 1 : 0;
