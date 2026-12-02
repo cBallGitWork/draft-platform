@@ -140,7 +140,6 @@ function LiveShell({ linkCode }: { linkCode: string | null }) {
   const { signIn, signOut } = useAuthActions();
   const ask = useAction(api.signIn.signInLinks.ask);
   const leagues = useLiveLeagues();
-  const { mail, unreadMail } = useLiveMail();
   const joining = useLiveJoining();
   const admin = useLiveAdmin();
   const squads = useLiveSquads();
@@ -149,6 +148,8 @@ function LiveShell({ linkCode }: { linkCode: string | null }) {
   const feedback = useLiveFeedback();
   const patches = useLivePatches();
   const account = useQuery(api.signIn.account.signedInAs, isAuthenticated ? {} : "skip");
+  // The top menu's Mail count follows the picked league, as its Mail widget does (#2843).
+  const { mail, unreadMail } = useLiveMail(account?.currentLeagueId ?? null);
   const clubColours = useQuery(api.football.clubKits.all, isAuthenticated ? {} : "skip");
   const [checkingLink, setCheckingLink] = useState(linkCode !== null);
   const redeemed = useRef(false);

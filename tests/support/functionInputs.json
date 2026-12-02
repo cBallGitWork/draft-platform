@@ -202,7 +202,7 @@
   "mail/mail:latest": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}}},
   "mail/mail:letters": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":true}}},
   "mail/mail:open": {"type":"object","value":{"letterId":{"fieldType":{"type":"id","tableName":"letters"},"optional":false}}},
-  "mail/mail:unreadCount": {"type":"object","value":{}},
+  "mail/mail:unreadCount": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":true}}},
   "mail/mail:writeToLeague": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"subject":{"fieldType":{"type":"string"},"optional":false},"body":{"fieldType":{"type":"string"},"optional":false}}},
   "match/abandonedMatches:inLeague": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"fixtureCode":{"fieldType":{"type":"number"},"optional":false},"matchName":{"fieldType":{"type":"string"},"optional":false},"gameweek":{"fieldType":{"type":"number"},"optional":false},"by":{"fieldType":{"type":"string"},"optional":false},"abandoned":{"fieldType":{"type":"boolean"},"optional":false},"playerCodes":{"fieldType":{"type":"array","value":{"type":"number"}},"optional":false}}},
   "match/abandonedMatches:mark": {"type":"object","value":{"fixtureCode":{"fieldType":{"type":"number"},"optional":false}}},
