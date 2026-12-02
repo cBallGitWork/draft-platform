@@ -66,7 +66,7 @@ test.describe("the player card, on the dev server's preview", { tag: "@dev" }, (
     await said(previewWaiverOutcomes.claim);
 
     await card(RAYA);
-    await page.getByRole("button", { name: pickUpWords }).click();
+    await page.getByRole("button", { name: pickUpWords, exact: true }).click();
     await said(previewWaiverOutcomes.pickUp);
   });
 });
