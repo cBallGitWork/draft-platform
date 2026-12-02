@@ -194,13 +194,13 @@ describe("a change saved mid-gameweek acts only from the next deadline (S03.11)"
     expect(await homeRuns()).toEqual(friday);
   });
 
-  test("S03.11 the most teams can't go below the games a gameweek of the gameweek under way", async () => {
+  test("S03.11 the most teams can't go below what the gameweek under way plays", async () => {
     const setMaxTeams = async (maxTeams: number) =>
       (await actingAs(w.t, COMMISSIONER)).mutation(api.leagues.leagues.setMaxTeams, { leagueId: w.leagueId, maxTeams });
     await setMaxTeams(6);
     await changeEveryRules(w.t, w.leagueId, (rules) => ({ ...rules, gamesPerGameweek: 5 }));
     await saveNow({ ...HELD_FIRST_RULES, gamesPerGameweek: 1 });
-    await expectRefused(setMaxTeams(4), "With 4 teams, a team can play at most 3 games a gameweek, not 5: one against each of the other 3.");
+    await expectRefused(setMaxTeams(4), "With 4 teams, a team can play at most 3 games a gameweek, not 5: one against each of the other 3."); // one-home-ok: the refusal as the commissioner reads it, as refusedAtSave.test.ts holds it
 
     await passNextDeadline(w.t);
     await setMaxTeams(4);
