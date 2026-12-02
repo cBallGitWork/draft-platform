@@ -129,7 +129,7 @@ From `/grill the Tactics pitch` (Craig, 31 Oct 2026).
   pitches.
 - Under it, a chip in his area's colour (goalkeeper, defence, midfield, attack) with his role's
   short name, his stars for that role, his name, and his real opponent this gameweek ("COV (H)")
-  in the fixture-difficulty colour: both opponents in a double gameweek, none in a blank one.
+  in the fixture-difficulty colour: both opponents in a double gameweek, none in a blank one. `S05.63`
 - The pitch shows a role's short name ("Poacher", "No. 10"), held with the role, cut to fit with
   its full name on hover; a role has no code. The squad list and the role card show the full name
   (Craig, 18 Nov 2026, #2649; 19 Nov 2026, #2687: "Reword it, drop the code", "Cut the full name
