@@ -15,6 +15,7 @@ import {
   lettersTo,
   MANAGERS,
   noCommissionerLeague,
+  OUTSIDER,
   TEST_LEAGUE_TEAMS,
   type TestConvex,
 } from "../../support/convex/leagues.harness";
@@ -78,5 +79,12 @@ describe("a league with no commissioner", () => {
     for (const email of MANAGERS.slice(0, 3)) {
       expect((await lettersTo(t, email)).map(({ subject }) => subject)).toContain(`${LEAGUE_NAME} is being deleted`);
     }
+  });
+
+  test("S01.2 the commissioner's letters reach a set-up manager with no team too (#2724)", async () => {
+    await t.run((ctx) => ctx.db.patch("leagues", leagueId, { setUpBy: OUTSIDER }));
+    await (await actingAs(t, ADMIN)).mutation(api.leagues.leagueDeletion.deleteLeague, { leagueId });
+
+    expect((await lettersTo(t, OUTSIDER)).map(({ subject }) => subject)).toContain(`${LEAGUE_NAME} is being deleted`);
   });
 });
