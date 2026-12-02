@@ -31,9 +31,12 @@ export async function wholeLeague(ctx: QueryCtx, league: Doc<"leagues">): Promis
   return [league.commissionerEmail, league.coCommissionerEmail, ...managers].filter((email) => email !== undefined);
 }
 
-/** Who gets the commissioner's letters: him, or in a league with none, everyone in it (spec/01 S01.2). */
+/** Who gets the commissioner's letters: him, or in a league with none, everyone in it and its
+ *  set-up manager, team or not (spec/01 S01.2; the set-up manager is Craig's answer on #2724,
+ *  19 Nov 2026: "Yes, send them too", until #2896 puts it in S01.2). */
 export async function commissionerOrAll(ctx: QueryCtx, league: Doc<"leagues">): Promise<string[]> {
-  return league.commissionerEmail === undefined ? await wholeLeague(ctx, league) : [league.commissionerEmail];
+  if (league.commissionerEmail !== undefined) return [league.commissionerEmail];
+  return [...(await wholeLeague(ctx, league)), ...(league.setUpBy === undefined ? [] : [league.setUpBy])];
 }
 
 /** Files the commissioner's `letter` to `commissionerOrAll`; with no commissioner, each copy
