@@ -5,7 +5,7 @@ import { ANNS_FIRST_DROP, SAKA, tradeLeague, type TradeLeague } from "../../supp
 
 // A trade letter's one link (S16.2; docs/design/approved/mail, The one link): a letter about an
 // offer still to act on, made or in review, ends with a link opening that offer on Trades, as Mail
-// reads it; a letter with nowhere to act has none.
+// reads it; a letter with nowhere to act links to Trades, where the trade shows (S16.10).
 
 let w: TradeLeague;
 beforeEach(async () => {
@@ -27,8 +27,8 @@ test("S16.2: under a veto, both managers' accepted letter and the commissioner's
   for (const email of [ANN, BOB, COMMISSIONER]) expect((await linksTo(email))[0]?.link).toEqual({ offer: offerId });
 });
 
-test("S16.2: a letter with nowhere to act, such as the trade gone through, has no link", async () => {
+test("S16.10: a letter with nowhere to act, such as the trade gone through, links to Trades, where it shows", async () => {
   await w.tradesAre({ review: "none", deadline: null });
   await w.annTradesForSaka();
-  expect((await linksTo(COMMISSIONER))[0]?.link).toBeNull();
+  expect((await linksTo(COMMISSIONER))[0]?.link).toEqual({ to: "trades" });
 });

@@ -3,7 +3,8 @@ import { createRoute, redirect } from "@tanstack/react-router";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { CurrentLeague } from "./CurrentLeague";
 import { DraftPage } from "../draft/DraftPage";
-import { DRAFT_PATH, HOME_NEWS_PATH, HOME_PATH, MATCHUP_PATH, MY_TEAM_FIXTURES_PATH, MY_TEAM_PATH, MY_TEAM_SQUAD_PATH, MY_TEAM_TRANSACTIONS_PATH, PREMIER_LEAGUE_PATH, SCOUTING_PATH, TABLE_PATH, TRADES_NEW_PATH, TRADES_PATH } from "../frame/menu";
+import { DRAFT_PATH, HOME_CALENDAR_PATH, HOME_NEWS_PATH, HOME_PATH, MATCHUP_PATH, MY_TEAM_FIXTURES_PATH, MY_TEAM_PATH, MY_TEAM_SQUAD_PATH, MY_TEAM_TRANSACTIONS_PATH, PREMIER_LEAGUE_PATH, SCOUTING_PATH, TABLE_PATH, TRADES_NEW_PATH, TRADES_PATH } from "../frame/menu";
+import { CalendarPage } from "../home/CalendarPage";
 import { HomePage } from "../home/HomePage";
 import { NewsPage } from "../home/NewsPage";
 import { recapSearchOf, RECAP_PATH } from "../home/paths";
@@ -67,6 +68,7 @@ function leaguePage<Seam extends keyof LeaguePageSeams, Path extends string>(
 const tableRoute = leaguePage(TABLE_PATH, menuWords.table, "table", TablePage); // The league's table and fixtures (#33)
 const homeRoute = leaguePage(HOME_PATH, menuWords.home, "home", HomePage); // League home (#387)
 const homeNewsRoute = leaguePage(HOME_NEWS_PATH, NEWS_TITLE, "home", NewsPage); // League home's News tab (#1356)
+const homeCalendarRoute = leaguePage(HOME_CALENDAR_PATH, menuWords.calendar, "home", CalendarPage); // League home's Calendar tab (#2683)
 const scoutingRoute = leaguePage(SCOUTING_PATH, menuWords.scouting, "scouting", ScoutingPage); // Scouting's players list (#373)
 // The draft room (#1098): its menu tab leaves once the draft is over, and its address still opens it.
 const draftRoute = leaguePage(DRAFT_PATH, menuWords.draft, "draft", DraftPage);
@@ -186,6 +188,7 @@ export const frameChildren = [
   landingRoute,
   homeRoute,
   homeNewsRoute,
+  homeCalendarRoute,
   recapRoute,
   tableRoute,
   scoutingRoute,

@@ -34,7 +34,8 @@ GO_WORDS = re.compile(
     r"file (it|them|that|these|those|all|both|the rest|an issue|issues)|"
     # "post" files too: Craig's "Post it" was refused, 16 Nov 2026 (#2459)
     r"post (it|them|that|these|those|all|both|the rest|the run|an issue|issues)|"
-    r"ship|merge (it|them|that|this|these|those|the|a|an|now|#\d+)|open (a|the) (pr|pull request)|start (it|them|the build|building)|run it|make it|create|"
+    # a PR's bare number, "both" or "all" after merge: Craig's "merge 2847 and 2858" was refused, 2 Dec 2026
+    r"ship|merge (it|them|that|this|these|those|the|a|an|now|both|all|#?\d+|pr|https://github\.com/)|open (a|the) (pr|pull request)|start (it|them|the build|building)|run it|make it|create|"
     r"sort it|set it up|set up|implement|land|label it|fix (it|that|them|those|the|this|all|everything|where|what)|"
     r"just do|get on with|crack on|carry on|proceed|"
     # Craig's go-aheads it missed, 5 Nov 2026 (#1228): "get as many features done as you can", "fix where we can"
