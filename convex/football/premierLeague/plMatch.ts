@@ -4,6 +4,7 @@
 // sheet and sums a few stats, where this keeps the place and every stat as the feed names it.
 // Players and matches come out as FPL's codes, through the bridge in `feedIds.ts`.
 
+import { errorMessage } from "../../shared/errors";
 import { fixtureCodeIn, matchPlayers, namedMen, type UnmatchedPlayer } from "../feedIds";
 import {
   PL_FULL_TIME,
@@ -40,17 +41,31 @@ export interface PlStatLine {
   stats: Record<string, number>;
 }
 
+/** What `matchSlots` does with a sheet whose formation does not draw its starters: throw, or, for a
+ *  read that needs only who started (the stats sync, #2967), leave that side's starters unplaced and
+ *  report the fault. */
+export type SheetFaults = "throw" | "report";
+
 /** Every named man's slot, from both sides' sheets. A side not yet named has no slots. */
 export function matchSlots(
   fixture: RawPlFixture,
   codeByOpta: ReadonlyMap<string, number>,
-): { slots: MatchSlot[]; unmatched: UnmatchedPlayer[] } {
+  onFault: SheetFaults = "throw",
+): { slots: MatchSlot[]; unmatched: UnmatchedPlayer[]; faults: string[] } {
   const fixtureCode = requireFixtureCode(fixture);
   const { codes, unmatched } = matchPlayers(fixture, codeByOpta);
   const slots: MatchSlot[] = [];
+  const faults: string[] = [];
   for (const list of fixture.teamLists ?? []) {
     if (list === null) continue;
-    const places = startingPlaces(fixture.id, list);
+    let places: Map<number, Place> | null;
+    try {
+      places = startingPlaces(fixture.id, list);
+    } catch (error: unknown) {
+      if (onFault === "throw") throw error;
+      faults.push(errorMessage(error));
+      places = null;
+    }
     const addSlot = (id: number, started: boolean): void => {
       const playerCode = codes.get(id);
       if (playerCode === undefined) return; // In `unmatched`, which the caller reports.
@@ -67,7 +82,7 @@ export function matchSlots(
     for (const man of list.lineup) addSlot(man.id, true);
     for (const man of list.substitutes) addSlot(man.id, false);
   }
-  return { slots, unmatched };
+  return { slots, unmatched, faults };
 }
 
 /** Each starter's line and place, or null for a sheet with no formation. A formation that does not

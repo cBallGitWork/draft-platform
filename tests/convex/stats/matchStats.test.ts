@@ -240,6 +240,25 @@ test("a named man FPL does not list is reported on the run row, and has no recor
   expect((await heldMatch(t)).records.has(FULL_STATS.coyle.code)).toBe(false);
 });
 
+// #2967: Man City's sheet at 128950 drew a substitute and left a starter out, and failed the match.
+test("S07.4: a sheet that does not draw its starters still stores every named man, its fault on the run row", async () => {
+  const t = await withHullEverton();
+  const payloads = recordedGw6();
+  const hull = payloads.pl.fixtures.find((each) => each.id === MATCH.hullEverton.pl)!.teamLists![0]!;
+  hull.formation!.players[3][0] = FULL_STATS.phillips.pl;
+  silenceConsoleError();
+
+  const run = await syncAt(t, FULL_TIME_READ, payloads);
+
+  expect(run.outcome).toMatchObject({
+    matches: [{ ok: true, players: 40, sheetFaults: [expect.stringContaining("team 41's 5-4-1 does not draw the 11 men")] }],
+  });
+  const { records } = await heldMatch(t);
+  expect(records.size).toBe(40);
+  expect(records.get(FULL_STATS.coyle.code)).toMatchObject({ started: true });
+  expect(records.get(FULL_STATS.phillips.code)).toMatchObject({ started: false });
+});
+
 test("with no match due, no feed is read and the run is still recorded", async () => {
   const t = freshConvex();
   const fetch = vi.fn();
