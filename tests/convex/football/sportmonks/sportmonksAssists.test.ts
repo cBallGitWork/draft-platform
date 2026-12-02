@@ -220,8 +220,8 @@ describe("names fold as fplLinks' nameWords folds them (#2827)", () => {
 });
 
 describe("the live read carries Sportmonks' text commentary (S24.2)", () => {
-  test("its URL asks for comments", () => {
-    expect(liveFixturesUrl([SM.oldFirm])).toContain("comments");
+  test("its URL holds back comments until the assist rules read them (#2819, #2821)", () => {
+    expect(liveFixturesUrl([SM.oldFirm])).not.toContain("comments");
   });
 
   test("the recorded Old Firm's comments come through in order, its goal lines marked", () => {
