@@ -191,7 +191,7 @@ describe("the squad (#341)", () => {
     expect(document.activeElement).toBe(box(squadMaximumLabel));
   });
 
-  it("S03.10: opens on each area's fewest and most starting, the league's limits on the pitch", async () => {
+  it("S03.10: opens on each area's fewest and most starting, as the league's rules hold them", async () => {
     await openedOn("squad");
 
     for (const area of AREAS) {

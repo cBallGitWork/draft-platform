@@ -24,7 +24,7 @@ async function changeTo(areaLimits: LeagueSettings["areaLimits"]) {
 
 const FIRST = HELD_FIRST_RULES.areaLimits;
 
-describe("each area's limits on the pitch (S03.10)", () => {
+describe("each area's fewest and most starting (S03.10)", () => {
   test("read as the league's rules have them", async () => {
     expect((await settingsNow()).areaLimits).toEqual(FIRST);
   });

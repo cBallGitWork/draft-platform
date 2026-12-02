@@ -5,19 +5,22 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { FIRST_RULES } from "../../../../convex/rules/firstRules";
-import { LINEUP_CHECK_TITLE, nothingToCheckWords } from "../../../../src/myTeam/tactics/words";
+import { areaLimitLineWords, LINEUP_CHECK_TITLE, nothingToCheckWords } from "../../../../src/myTeam/tactics/words";
 import { IN_A_442, openTacticsTab } from "../../../support/src/tacticsScreen.harness";
 
 const limited = (areaLimits: typeof FIRST_RULES.areaLimits) => ({ tactics: { ...IN_A_442.tactics, areaLimits } });
 const lineupCheck = async () => (await screen.findByRole("heading", { name: LINEUP_CHECK_TITLE })).closest("section")!;
 
-describe("the Line-up check, under the gameweek's limits on the pitch", () => {
+describe("the Line-up check, under the gameweek's fewest and most starting", () => {
   it("S03.11: flags each area a saved line-up starts more or fewer in than the league now allows", async () => {
-    openTacticsTab(limited({ ...FIRST_RULES.areaLimits, defence: { minimum: 5, maximum: 6 }, attack: { minimum: 0, maximum: 1 } }));
+    const defence = { minimum: 5, maximum: 6 };
+    const attack = { minimum: 0, maximum: 1 };
+    openTacticsTab(limited({ ...FIRST_RULES.areaLimits, defence, attack }));
 
+    // The 4-4-2 starts four in defence and two in attack.
     expect(within(await lineupCheck()).getAllByRole("listitem").map((line) => line.textContent)).toEqual([
-      "Defence: 4 starting, the league's fewest is 5",
-      "Attack: 2 starting, the league's most is 1",
+      areaLimitLineWords("defence", 4, defence),
+      areaLimitLineWords("attack", 2, attack),
     ]);
   });
 

@@ -15,6 +15,7 @@ import type { TieBreak } from "../../convex/table/standings";
 import { REVIEW_MS } from "../../convex/trades/tradeLimits";
 import { WAIVER_MS } from "../../convex/waivers/waiverLimits";
 import { noNumberWords, savedFromWords } from "../rules/words";
+import { columnWords } from "../scoring/words";
 import { AREA_WORDS, commissionerVetoWords, failedWords, inReviewWords, leagueVoteWords, menuWords, notSetWords, pointsAgainstWords, pointsForWords } from "../shared/words";
 import { inUnit, type PickClockUnit } from "./pickClock";
 
@@ -74,7 +75,7 @@ export const blankFewestStartingWords = (area: Area) => noNumberWords(fewestStar
 export const blankMostStartingWords = (area: Area) => noNumberWords(mostStartingLabel(area));
 export const clubLimitLabel = "Players from one club";
 /** The club limit's tick: "At most" on screen, read out whole. */
-export const clubMaximumShown = "At most";
+export const clubMaximumShown = columnWords.max;
 export const clubMaximumWords = "A limit on players from one club";
 /** spec/03's carry-over, which no rule holds yet: a placeholder in its place (the approved picture). */
 export const carryOverLabel = "Carry-over";
