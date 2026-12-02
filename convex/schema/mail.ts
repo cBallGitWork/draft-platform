@@ -23,7 +23,8 @@ export const letterFields = {
   /** The moments its subject and body name, each marked where it goes and told in the reader's
    *  zone as they read it (#912, `letterMoments.ts`); absent on a letter that names none. */
   moments: v.optional(v.array(v.number())),
-  /** Where its one link goes (S16.2); absent on a letter with nowhere to act on it. */
+  /** Its one link, to where you act on it or where what it reports shows (S16.2, S16.10); absent
+   *  on a letter whose news shows nowhere, or one filed before letters held it. */
   link: v.optional(letterLink),
   /** A commissioner's letter filed to everyone in a league with none (spec/01 S01.2): it offers
    *  to ask to be commissioner while the league still has none (S01.3). */

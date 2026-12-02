@@ -192,6 +192,7 @@ import type * as lineup_roles from "../lineup/roles.js";
 import type * as lineup_savedPlans from "../lineup/savedPlans.js";
 import type * as lineup_tactics from "../lineup/tactics.js";
 import type * as mail_draftLetterWords from "../mail/draftLetterWords.js";
+import type * as mail_letterLinks from "../mail/letterLinks.js";
 import type * as mail_letterMoments from "../mail/letterMoments.js";
 import type * as mail_letterShape from "../mail/letterShape.js";
 import type * as mail_letterWords from "../mail/letterWords.js";
@@ -658,6 +659,7 @@ declare const fullApi: ApiFromModules<{
   "lineup/savedPlans": typeof lineup_savedPlans;
   "lineup/tactics": typeof lineup_tactics;
   "mail/draftLetterWords": typeof mail_draftLetterWords;
+  "mail/letterLinks": typeof mail_letterLinks;
   "mail/letterMoments": typeof mail_letterMoments;
   "mail/letterShape": typeof mail_letterShape;
   "mail/letterWords": typeof mail_letterWords;

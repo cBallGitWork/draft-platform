@@ -112,7 +112,7 @@ describe("the draft settings (#1087)", () => {
 
   it("shows the server's refusal of a clock under 15 seconds", async () => {
     const app = await openedOn("draft");
-    const refusal = "The pick clock's seconds must be a whole number from 15 to 86400, not 10.";
+    const refusal = "The pick clock must be from 15 seconds to 24 hours, in whole seconds, not 10 seconds.";
     app.leagueSettings.save.mockResolvedValueOnce(refusal);
     await fill(pickClockLabel, "10");
     await save();

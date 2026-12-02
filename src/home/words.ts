@@ -2,9 +2,9 @@
 
 import { TOP_ROWS } from "../../convex/home/glance";
 import { YOUR_LINEUP } from "../../convex/lineup/instructionsWords";
-import { andListWords } from "../../convex/shared/moments";
+import { andListWords, LOCALE } from "../../convex/shared/moments";
 import { wonBidWords } from "../../convex/mail/waiverLetterWords";
-import { BIDS_SETTLE_TITLE, fewestTeamsWords, flagOf, noHeadToHeadsTotalPointsWords, notSetWords, placeWords, TABLE_TITLE, tradedNames } from "../shared/words";
+import { BIDS_SETTLE_TITLE, DRAFT_TITLE, fewestTeamsWords, flagOf, noHeadToHeadsTotalPointsWords, notSetWords, placeWords, TABLE_TITLE, tradedNames } from "../shared/words";
 import { foldedGlyph } from "../shared/controls/words";
 import { gameweekShort } from "../shared/when/words";
 import { columns as tableColumns } from "../table/words";
@@ -110,7 +110,7 @@ export const LETTER_TITLE = "From the commissioner";
 /** The weekly recap (spec/12, League home): its panel, Read the recap's page, and the line under it
  *  once a score has changed since it was written (Craig, 6 Nov 2026). */
 export const recapTitle = (gameweek: number) => `${gameweekShort(gameweek)} recap`;
-export const readRecapLink = "Read the recap";
+export { readRecapLink } from "../shared/words";
 export const scoreChangedWords = "A score has changed since this recap was written.";
 export const changedMatchupLink = "See the matchup";
 export const loadingRecapWords = "Loading the recap…";
@@ -157,7 +157,29 @@ export const gotWords = (teamName: string) => `${teamName} got`;
 export const letGoWords = (teamName: string) => `Left ${teamName}`;
 export const leftToWords = (toWaivers: boolean) => (toWaivers ? "Released" : "Back to the free agents");
 
-export const noMovesWords = "No player has joined or left a squad yet.";
+/** League home's Calendar tab (#2683; docs/design/approved/home/, The Calendar tab): a UK month,
+ *  Monday first, each day's events in its cell. Days and months are named as UTC reads the UK day
+ *  each stands for. */
+export const calendarLoadingWords = "Loading the month…";
+export const ukTimeWords = "UK time";
+export const todayWords = "Today";
+const monthFormat = new Intl.DateTimeFormat(LOCALE, { month: "long", year: "numeric", timeZone: "UTC" });
+/** "November 2026": the month's plate, and the label of the arrow stepping to it. */
+export const monthWords = (firstDay: number) => monthFormat.format(firstDay);
+const weekdayFormat = new Intl.DateTimeFormat(LOCALE, { weekday: "short", timeZone: "UTC" });
+/** A column's head: "Mon". */
+export const weekdayHeadWords = (day: number) => weekdayFormat.format(day);
+const dayNameFormat = new Intl.DateTimeFormat(LOCALE, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+/** A day's cell, to a screen reader: "Monday 26 October". */
+export const dayNameWords = (day: number) => dayNameFormat.format(day);
+/** Each event's words: a gameweek shows only as its deadline (Craig, 18 Nov 2026: "Deadlines only"). */
+export const calendarEventWords = {
+  deadline: (gameweek: number) => `${gameweekShort(gameweek)} deadline`,
+  draft: DRAFT_TITLE,
+  waiverRun: BIDS_SETTLE_TITLE,
+} as const;
+
+export const noMovesWords ="No player has joined or left a squad yet.";
 type SquadMove = LeagueHome["squadMoves"][number];
 /** A squad move in a line: "Saka joined Kroos Control", or a trade as one: "Lions traded Saka to
  *  Tigers for Palmer and Rice" (#1491). */

@@ -2,6 +2,7 @@ import { unreadCount } from "../../mail/words";
 import { letterLink } from "../../mail/paths";
 import { offerLink } from "../../trades/paths";
 import type { LetterSummary } from "../../../convex/mail/mail";
+import { offerOf } from "../../../convex/mail/letterShape";
 import { MAIL_PATH, MY_TEAM_PATH } from "../menu";
 import { menuWords } from "../../shared/words";
 import { answerOfferJob, setLineupJob } from "../words";
@@ -32,11 +33,12 @@ export type WaitingLetter = Pick<LetterSummary, "letterId" | "subject" | "link">
 export function nextStep({ unreadMail, lineupDue, waiting }: { unreadMail: number; lineupDue: boolean; waiting: WaitingLetter | null }): NextStep | null {
   if (lineupDue) return { path: MY_TEAM_PATH, job: setLineupJob, place: menuWords.tactics };
   if (waiting !== null) {
-    if (waiting.link === null) {
+    const offer = offerOf(waiting.link);
+    if (offer === undefined) {
       const { to, search } = letterLink(waiting.letterId);
       return { path: to, search, job: waiting.subject, place: menuWords.mail };
     }
-    const { to, search } = offerLink(waiting.link.offer);
+    const { to, search } = offerLink(offer);
     return { path: to, search, job: answerOfferJob, place: menuWords.offers };
   }
   if (unreadMail > 0) return { path: MAIL_PATH, job: unreadCount(unreadMail), place: menuWords.mail };

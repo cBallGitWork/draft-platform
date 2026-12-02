@@ -63,14 +63,14 @@ describe("each letter ends with one link (S16.2)", () => {
     expect((await letterAbout(COMMISSIONER, /^Stop the trade/)).link).toEqual({ offer: offerId });
   });
 
-  // A link to the squad isn't built (#1030), so a claim letter has none yet.
-  test("BG-206 S16.2: a claim letter with nothing to do links to the squad, or has no link (#1030)", async () => {
+  // A claim shows in My team's Transactions, so its letter links there (S16.10).
+  test("BG-206 S16.2 S16.10: a claim letter with nothing to do links to where the claim shows, My team's Transactions (#1030)", async () => {
     await holdPlayers(w.t, [9100]);
     await w.onWaivers([9100]);
     await w.claim(ANN, 9100);
     await w.runWaivers();
 
-    expect((await letterAbout(ANN, /won the bid for Player 9100$/)).link).toBeNull();
+    expect((await letterAbout(ANN, /won the bid for Player 9100$/)).link).toEqual({ to: "transactions" });
   });
 });
 

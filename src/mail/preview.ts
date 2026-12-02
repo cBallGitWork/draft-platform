@@ -14,15 +14,15 @@ import type { MailSeam } from "./seam";
 const NEWEST = Date.now() - HOUR_MS;
 const { commissionerEmail: commissioner } = proLeague;
 
-type Made = Pick<LetterSummary, "subject" | "body" | "read"> & Partial<Pick<LetterSummary, "from" | "kind">>;
-const letter = (number: number, hoursAgo: number, { from = null, kind = "commissioner", ...made }: Made): LetterSummary => ({
+type Made = Pick<LetterSummary, "subject" | "body" | "read"> & Partial<Pick<LetterSummary, "from" | "kind" | "link">>;
+const letter = (number: number, hoursAgo: number, { from = null, kind = "commissioner", link = null, ...made }: Made): LetterSummary => ({
   letterId: `preview-letter-${number}` as Id<"letters">,
   leagueName: proLeague.name,
   at: NEWEST - hoursAgo * HOUR_MS,
   kind,
+  link,
   from,
   ...made,
-  link: null,
   needsYou: false,
   askToRun: null,
 });
@@ -37,9 +37,16 @@ const previewLetters: LetterSummary[] = [
   letter(2, 5, {
     subject: `bob@example.com joined as manager of ${previewTeamNames[8]}`,
     body: `${commissioner} added bob@example.com as the manager of ${previewTeamNames[8]}.`,
+    link: { to: "table" },
     read: false,
   }),
-  letter(3, 26, { subject: `Team 4 is now ${previewTeamNames[3]}`, body: `ann@example.com renamed Team 4 to ${previewTeamNames[3]}.`, kind: "league", read: false }),
+  letter(3, 26, {
+    subject: `Team 4 is now ${previewTeamNames[3]}`,
+    body: `ann@example.com renamed Team 4 to ${previewTeamNames[3]}.`,
+    kind: "league",
+    link: { to: "table" },
+    read: false,
+  }),
   letter(4, 49, {
     subject: "The league now holds up to 12 teams",
     body: `${commissioner} changed the league's team limit from 10 to 12.`,

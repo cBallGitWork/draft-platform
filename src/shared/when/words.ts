@@ -1,7 +1,7 @@
 // When things happen, as every screen says it alike: times and days in the viewer's own zone,
 // countdowns, gameweeks and seasons.
 
-import { LOCALE, partOf, TIME_PARTS, twelveHourOfParts } from "../../../convex/shared/moments";
+import { LOCALE, LONDON_ZONE, partOf, TIME_PARTS, twelveHourOfParts } from "../../../convex/shared/moments";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 
 /** A gameweek by name, as its tick box and the fixtures' stepper say it. */
@@ -46,6 +46,9 @@ const timeOfDayFormat = new Intl.DateTimeFormat(LOCALE, TIME_PARTS);
 /** The time of day alone, 12-hour in the viewer's own zone: "3pm", "7.45pm", a kickoff or when a
  *  letter was filed. */
 export const timeOfDayWords = (at: number) => twelveHourOfParts(timeOfDayFormat.formatToParts(at));
+const ukTimeOfDayFormat = new Intl.DateTimeFormat(LOCALE, { ...TIME_PARTS, timeZone: LONDON_ZONE });
+/** The time of day in the UK, whoever reads it: "6pm", on Home's Calendar, a UK month. */
+export const ukTimeOfDayWords = (at: number) => twelveHourOfParts(ukTimeOfDayFormat.formatToParts(at));
 const weekdayTimeFormat = new Intl.DateTimeFormat(LOCALE, { weekday: "short", ...TIME_PARTS });
 /** A time within the week, in the viewer's own zone: "Thu 6pm", a kickoff or a waiver run. */
 export function weekdayTimeWords(at: number): string {

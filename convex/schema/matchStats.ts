@@ -49,6 +49,9 @@ export const matchSyncOutcome = v.union(
     changed: v.optional(v.array(v.number())),
     /** Men a team sheet names whom FPL does not list: no record, since there is no code to key it on. */
     unmatched: v.array(v.object({ plPlayerId: v.number(), name: v.string(), opta: v.union(v.string(), v.null()) })),
+    /** Sheets whose formation does not draw the men they start: those starters are stored unplaced
+     *  (#2967). Absent when both sheets drew clean. */
+    sheetFaults: v.optional(v.array(v.string())),
   }),
   matchFailure,
 );

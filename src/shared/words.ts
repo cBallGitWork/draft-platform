@@ -200,6 +200,7 @@ export const menuWords = {
   home: "Home",
   overview: "Overview",
   news: "News",
+  calendar: "Calendar",
   myTeam: "My team",
   tactics: "Tactics",
   squad: "Squad",
@@ -218,6 +219,8 @@ export const menuWords = {
 } as const;
 export const TABLE_TITLE = menuWords.table;
 export const MAIL_TITLE = menuWords.mail;
+/** The way to a gameweek's recap, from League home's recap and a recap letter in Mail (S16.2). */
+export const readRecapLink = "Read the recap";
 export const DRAFT_TITLE = menuWords.draft;
 
 /** The menu's and the plate's unread count: past UNREAD_COUNTED, that number and a "+" (S16.6). */
