@@ -48,7 +48,7 @@ export const quietYours: NonNullable<LeagueHome["yours"]> = { squadNews: [], lin
  *  what league home holds by default. */
 export const quietHome: LeagueHome = {
   format: "headToHead",
-  stage: { kind: "season" },
+  stage: { kind: "season", gameweek: 1 },
   thisGameweek: { gameweek: 1, fixtures: [homeFixture(MY_TEAM_NAME, THEIR_TEAM_NAME)], byes: [] },
   deadline: null,
   nextDeadline: null,
