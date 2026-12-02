@@ -1,9 +1,11 @@
 // A player's points for one match under a scoring set (spec/14, How a rule scores; #29): the
 // site's in force that gameweek (siteVersions.ts), data the admin saves, so always an argument.
 
-import { MINUTES_STAT } from "../stats/matchRecords";
+import { MINUTES_STAT, RED_CARDS, SECOND_YELLOWS, YELLOW_CARDS } from "./statKeys";
 import { withOwnStats } from "./ownStats";
 import { AREAS, LANES, positionOfSlot, type Cell, type SlotPosition } from "../lineup/pitch";
+import { LINE_NAMES, type Line } from "../shared/lineNames";
+import { LINE_CELL } from "./classicScoring";
 import { priceFor, pricingOf, type Priced } from "./priced";
 import { checkedOnce, type Area, type Band, type RoleSide, type ScoringRule, type ScoringSet } from "./scoringSet";
 import { backLineAt, instructionPoints, withBackLine, type InstructionPoints, type TeamScoring } from "./teamScoring";
@@ -33,8 +35,14 @@ export type SlotValue =
   | { shape: "bands"; earned: Band[] };
 
 /** How finely the rule sets its value (spec/14): the same for all, by his slot's area, or by its
- *  position; or his team's formation set it, as two at the back's back line does (#990). */
-export type PricedBy = { by: "all" } | { by: "area"; area: Area } | { by: "position"; position: SlotPosition } | { by: "formation"; formation: string };
+ *  position; or his team's formation set it, as two at the back's back line does (#990); or, in a
+ *  classic league, his line (spec/22 `S22.19`). */
+export type PricedBy =
+  | { by: "all" }
+  | { by: "area"; area: Area }
+  | { by: "position"; position: SlotPosition }
+  | { by: "formation"; formation: string }
+  | { by: "line"; line: Line };
 
 /** What changed his points from the value's: he played fewer minutes than the rule needs, so it
  *  gave nothing; or its points limit held them to its most or its least. Or, though it changed
@@ -80,27 +88,32 @@ interface Slot {
 
 /**
  * A player's points for one match, by the slot he starts in, whatever his own positions: a
- * centre-back played at full-back scores as a full-back. `record` is null while his whole record
+ * centre-back played at full-back scores as a full-back. In a classic league `at` is his line
+ * instead, and he scores by its row whatever slot he fills, with no back line (spec/22 `S22.19`,
+ * `S22.8`). `record` is null while his whole record
  * for the match hasn't arrived: every category is then "—" and so is the total, never a guess.
  * Once it has arrived, a stat it leaves out is 0 (spec/14). A bad set, cell or stat throws.
  * Points are kept in tenths, so 0.1 three times is 0.3, never 0.30000000000000004.
  */
-export function scoreMatch(record: MatchStats | null, set: ScoringSet, cell: Cell, role?: string, team?: TeamScoring): MatchPoints {
+export function scoreMatch(record: MatchStats | null, set: ScoringSet, at: Cell | Line, role?: string, team?: TeamScoring): MatchPoints {
   checkedOnce(set);
+  const line = typeof at === "string" ? at : null;
+  if (line !== null && !LINE_NAMES.includes(line)) throw new Error(`${showValue(line)} is not one of the five lines`);
+  const cell = line === null ? (at as Cell) : LINE_CELL[line];
   if (!AREAS.includes(cell.area)) throw new Error(`${showValue(cell.area)} is not one of the pitch's six areas`);
   if (!LANES.includes(cell.lane)) throw new Error(`${showValue(cell.lane)} is not one of the pitch's five lanes`);
   if (record === null) {
     return { total: null, categories: set.rules.map((rule) => ({ stat: rule.stat, points: null })) };
   }
   const slot = { area: cell.area, position: positionOfSlot(cell) };
-  record = withOwnStats(record, set);
+  record = scoredRecord(record, set);
   const minutes = statIn(record, MINUTES_STAT);
-  const backLine = backLineAt(team, slot.area);
+  const backLine = line === null ? backLineAt(team, slot.area) : null;
   const rules = backLine === null ? set.rules : withBackLine(set.rules, backLine.scoring);
   const categories = rules.map((rule, index) => {
     const actions = statIn(record, rule.stat);
     const { points, value, cut } = ruleScore(rule, slot, actions, minutes);
-    const by = rule === set.rules[index] ? pricedBy(rule.values, slot) : { by: "formation" as const, formation: backLine!.formation };
+    const by = rule === set.rules[index] ? pricedBy(rule.values, slot, line) : { by: "formation" as const, formation: backLine!.formation };
     return { stat: rule.stat, points, why: { actions, value, pricedBy: by, cut } };
   });
   const base = sum(categories.map((category) => category.points));
@@ -110,18 +123,27 @@ export function scoreMatch(record: MatchStats | null, set: ScoringSet, cell: Cel
   return { total, categories, ...(adjusted !== undefined && { role: adjusted }), ...(instructed.length > 0 && { instructions: instructed }) };
 }
 
+/** His record as a set scores it: a sending-off for a second yellow counted as a straight red,
+ *  never his first yellow on top, whether or not the feed's red cards count it (spec/14 `S14.27`);
+ *  then the site's own stats worked out (ownStats.ts). */
+export function scoredRecord(record: MatchStats, set: ScoringSet): MatchStats {
+  const sentOff = statIn(record, SECOND_YELLOWS);
+  const cards = sentOff === 0 ? record : { ...record, [YELLOW_CARDS]: 0, [RED_CARDS]: Math.max(statIn(record, RED_CARDS), sentOff) };
+  return withOwnStats(cards, set);
+}
+
 /** What `role` gives a man with this record under `set`, own stats worked out: 0 for no role, or
  *  one the set doesn't score. What a threshold line adds for his role (vidiprinter.ts). */
 export function roleTotal(record: MatchStats, set: ScoringSet, role: string | undefined): number {
   if (role === undefined) return 0;
-  return rolePoints(withOwnStats(record, set), set, role)?.points ?? 0;
+  return rolePoints(scoredRecord(record, set), set, role)?.points ?? 0;
 }
 
 /** What team instruction `key` gives a man with this record at a slot standing for `position`
  *  under `set`, own stats worked out, on his whole match's minutes: 0 for one the set doesn't
  *  score. A club XI's test in the rule balance lab (spec/14 S14.9). */
 export function instructionTotal(record: MatchStats, set: ScoringSet, key: string, position: SlotPosition): number {
-  const own = withOwnStats(record, set);
+  const own = scoredRecord(record, set);
   return instructionPoints(own, set, key, position, statIn(own, MINUTES_STAT))?.points ?? 0;
 }
 
@@ -181,8 +203,10 @@ export function rulePointsIn(rule: ScoringRule, cell: Cell, actions: number, min
 /** A rule's setting for the slot being scored. */
 type Price = <Value>(priced: Priced<Value>) => Value;
 
-function pricedBy(values: Priced<unknown>, slot: Slot): PricedBy {
-  switch (pricingOf(values)) {
+function pricedBy(values: Priced<unknown>, slot: Slot, line: Line | null): PricedBy {
+  const pricing = pricingOf(values);
+  if (pricing !== "all" && line !== null) return { by: "line", line };
+  switch (pricing) {
     case "all":
       return { by: "all" };
     case "byArea":

@@ -8,7 +8,7 @@ import type { LeagueRules } from "../rules/leagueRulesShape";
 import { memberOf, refuse, runnerOf, teamsOf } from "../shared/leagueAccess";
 import { closePickTrades, undoCutTrades } from "../trades/tradePicks";
 import { startClock } from "./draftClock";
-import { tellNotStarted, tellUpNext } from "./draftLetters";
+import { tellNotStarted, tellStartDate, tellUpNext } from "./draftLetters";
 import { checkSoon } from "../leagues/leagueChecks";
 import { DRAFT_FEWEST_TEAMS } from "./draftLimits";
 import { draftOrderOf, teamInOrder, teamOrderOf } from "./draftOrder";
@@ -82,6 +82,8 @@ export async function begin(ctx: MutationCtx, league: Doc<"leagues">, draft: Doc
   const pickSeconds = can.pickSeconds;
   if (draft === null) await ctx.db.insert("drafts", { leagueId: league._id, started, pickSeconds });
   else await ctx.db.patch("drafts", draft._id, { started, pickSeconds, startsAt: undefined, startJob: undefined });
+  // A league with no commissioner: its set-up manager's role ends, and its settings lock (spec/01 S01.1).
+  if (league.setUpBy !== undefined) await ctx.db.patch("leagues", league._id, { setUpBy: undefined });
   // Free agents waiting on the draft go back on waivers once it is over: the waiver cron looks (#1998).
   await checkSoon(ctx, league._id, ["waivers"]);
   await closePickTrades(ctx, league._id);
@@ -94,12 +96,12 @@ export async function begin(ctx: MutationCtx, league: Doc<"leagues">, draft: Doc
 /** The commissioner sets the date the draft starts, or clears it with null, so the draft waits for
  *  him to press start. Refused once it has started, for a date not in the future, and for a league
  *  the draft couldn't start in, but for its squads: one still holding players can be emptied before
- *  the date comes (Craig, 11 Nov 2026, on #1459). */
+ *  the date comes (Craig, 11 Nov 2026, on #1459). The whole league is told (S04.31). */
 export const setStart = mutation({
   args: { leagueId: v.id("leagues"), startsAt: v.union(v.number(), v.null()) },
   returns: v.null(),
   handler: async (ctx, { leagueId, startsAt }) => {
-    await runnerOf(ctx, leagueId);
+    const { email, league } = await runnerOf(ctx, leagueId);
     const draft = await draftOf(ctx, leagueId);
     if (draft?.started !== undefined) refuse(draftStartRefusals.started);
     if (startsAt !== null) {
@@ -108,6 +110,7 @@ export const setStart = mutation({
       if (can.refusal !== null) refuse(can.refusal);
     }
     await scheduleStart(ctx, leagueId, draft, startsAt);
+    await tellStartDate(ctx, league, email, startsAt);
     return null;
   },
 });
@@ -158,8 +161,9 @@ async function waitWithNoDate(ctx: MutationCtx, draft: Doc<"drafts">, refusal: s
 
 const onTheClock = v.object({ pick: v.number(), round: v.number(), teamId: v.id("teams"), name: v.string() });
 /** A pick's clock: when it starts and runs out, and, while the draft is paused (draftPause.ts),
- *  when it was paused, its time left counted from then. */
-const pickClock = v.object({ startsAt: v.number(), endsAt: v.number(), pausedAt: v.optional(v.number()) });
+ *  when it was paused, its time left counted from then; `afterBreak` while the pick is back on its
+ *  full clock after the site was down (draftClock.ts `restartAfterBreak`; S04.22). */
+const pickClock = v.object({ startsAt: v.number(), endsAt: v.number(), pausedAt: v.optional(v.number()), afterBreak: v.optional(v.literal(true)) });
 /** The team whose manager made the draft's last pick himself (pickWindow.ts), or null. */
 const ownPickBy = v.union(v.id("teams"), v.null());
 
@@ -210,8 +214,8 @@ export const ofLeague = query({
     const ownPickBy = last?.own === undefined ? null : last.teamId;
     if (turn === null && draft.clock?.closing) return { status: "ending" as const, ...started, endsAt: draft.clock.startsAt, pausedAt: draft.clock.paused?.at, ownPickBy };
     if (turn === null) return { status: "over" as const, ...started };
-    const { startsAt, endsAt, paused } = liveClockOf(draft);
-    const clock = { startsAt, endsAt, pausedAt: paused?.at };
+    const { startsAt, endsAt, paused, afterBreak } = liveClockOf(draft);
+    const clock = { startsAt, endsAt, pausedAt: paused?.at, ...(afterBreak && { afterBreak }) };
     // A traded pick's owner is one of the draft's teams, each named in `order` above.
     const { name } = order.find(({ teamId }) => teamId === turn.team)!;
     return { status: "live" as const, ...started, onTheClock: { pick: turn.pick, round: turn.round, teamId: turn.team, name }, clock, ownPickBy };

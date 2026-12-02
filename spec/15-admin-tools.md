@@ -4,6 +4,9 @@ Feature 15 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` an
 `/grill admin tools` (16 Oct 2026). Two people run things: Craig as the platform **admin**, and
 each league's **commissioner**.
 
+**Contents:** [The admin](#the-admin-craig) · [The commissioner](#the-commissioner) · [Joining a league](#joining-a-league) ·
+[Assigning players](#assigning-players) · [The mini beta](#the-mini-beta)
+
 ## The admin (Craig)
 
 - The admin always has the option to do whatever is needed, rather than being locked out:
@@ -16,6 +19,9 @@ each league's **commissioner**.
   strikers, positions worked out from starts, any player; and tunes the position-change thresholds.
   The feeds page below is a tab of it (`/grill positions`, 20 Oct 2026).
 - Sets the stat-correction window (`spec/07`).
+- Sets the dubious goals lock on the dashboard's Settings tab, beside the stat-correction window:
+  how long after full time a match with a dubious goal waits for him before the rules' pick
+  stands, 3 hours by default (`S24.22`; Craig, 30 Nov 2026, on #2831). `S15.13`
 - Can remove a manager from a league. The team stays, for the commissioner to hand to someone
   new (`spec/09`).
 - Owns the site's scoring set and changes it by patch (`spec/14`, 25 Oct 2026).
@@ -42,6 +48,13 @@ each league's **commissioner**.
   on #904). `S15.5`
 - A score problem's email is that feed's failure, under its limit of one a day: the same match
   failing every sync for a day sends one email (Craig, 13 Nov 2026, on #904). `S15.6`
+- A feed with no data for longer than its expected gap is Late, and emails the admin as a failing
+  one does. The admin sets each feed's expected gap on Settings: "Late, limits I set" (Craig,
+  30 Nov 2026). `S15.10`
+- A stat correction after the lock stays on the feeds page for 7 days: "7 days" (Craig, 30 Nov
+  2026). `S15.11`
+- The feeds page only shows: a feed retries on its own schedule, with no button to run it: "No,
+  view only" (Craig, 30 Nov 2026). `S15.12`
 - One league whose rules are broken never stops the football feed for the other leagues: it is
   skipped, named in the log and emailed to the admin, and the others carry on (Craig, 1 Nov 2026:
   "no", to whether one league's broken rules should stop the feed for every league; #896).
@@ -77,6 +90,10 @@ How invites, the invite link and join requests work in detail is in
 - The commissioner and the admin can both put any player on any team, one at a time (search, pick
   a team), move a player between teams, and release one to free agency.
 - The league's squad limits warn but don't block. `S15.8`
+- Except the platform's own ceiling: no squad ever holds more than 25, whatever the league's
+  limits, so an assignment, a trade, a waiver claim or a free agent pickup that would make a 26th
+  is refused: "squad should have an absolute hard max of 25 on our end" (Craig, 15 Nov 2026, on
+  #2298). `S15.9`
 - A squad holding a player the football data no longer has: a notice says the data is broken, and
   his row stays, as an error message (Craig, 31 Oct 2026, #323: "b but dont hide the row, mabe an
   error message. easier to spot/debug"). A player who has left his fantasy league's competition is

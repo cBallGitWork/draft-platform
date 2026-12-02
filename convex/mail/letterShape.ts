@@ -10,14 +10,17 @@ export const LETTER_KINDS = ["trade", "waivers", "assigned", "commissioner", "le
 export type LetterKind = (typeof LETTER_KINDS)[number];
 export const letterKind = v.union(...LETTER_KINDS.map((kind) => v.literal(kind)));
 
-/** The screens a letter's one link goes to with nothing more to name (S16.2, S16.8), each where
+/** The screens a letter's one link goes to with nothing more to name (S16.2, S16.10), each where
  *  what the letter reports shows or is acted on; their words and paths in src/mail/letterLinks.ts. */
 export const LETTER_PLACES = ["trades", "transactions", "tactics", "squad", "scouting", "table", "draft", "patchNotes"] as const;
 export type LetterPlace = (typeof LETTER_PLACES)[number];
 
-/** Where a letter's one link goes: a screen, a gameweek's recap, or a league's settings, which only
- *  whoever runs the league opens (S16.8: a rule change links to League rules). */
+/** Where a letter's one link goes, to act on what it reports or see where it shows (S16.2;
+ *  approved/mail, The one link): the trade offer it is about, opened on Trades; a screen; a
+ *  gameweek's recap; or a league's settings, which only whoever runs the league opens (S16.10: a
+ *  rule change links to League rules). */
 export const letterLink = v.union(
+  v.object({ offer: v.id("tradeOffers") }),
   v.object({ to: v.union(...LETTER_PLACES.map((place) => v.literal(place))) }),
   v.object({ to: v.literal("recap"), gameweek: v.number() }),
   v.object({ to: v.literal("settings"), leagueId: v.id("leagues") }),
@@ -26,3 +29,4 @@ export type LetterLink = Infer<typeof letterLink>;
 
 /** A letter's subject and body. */
 export type Words = { subject: string; body: string };
+

@@ -4,14 +4,15 @@ import { internalAction, internalMutation, internalQuery, type ActionCtx, type Q
 import { errorMessage, logFailure } from "../../shared/errors";
 import { withHeartbeat } from "../../heartbeats/heartbeat";
 import { FEED_SCHEDULES } from "../../shared/feedSchedule";
-import { emailIfFailed } from "../../admin/feedFailureEmails";
+import { afterRunLogged } from "../../admin/feedStatuses";
 import { LIVE_WINDOW_MS } from "../../shared/dueMatches";
 import { takeAllOrThrow } from "../../shared/cappedRead";
 import { MATCH_RECORDS_MOST } from "../../stats/matchRecordReads";
-import { scoreRead, sideRunFields, sportmonksEvent, sportmonksLineupMan, sportmonksPlayerMatchRecord, sportmonksTickFields, type sideMatchOutcome } from "../../schema";
+import { ruledAssist, scoreRead, sideRunFields, sportmonksEvent, sportmonksLineupMan, sportmonksPlayerMatchRecord, sportmonksTickFields, sideMatchOutcome } from "../../schema";
 import { getData, liveFixturesUrl, MULTI_FIXTURES_MAX, sides, sportmonksToken } from "./sportmonks";
 import { mapSportmonksMatch } from "./sportmonksMatch";
-import { halfTimeReached, sportmonksPlayerStats } from "./sportmonksPlayerStats";
+import { blankGoalAssists } from "./sportmonksAssists";
+import { halfTimeReached, sportmonksPlayerStats, withLastRead } from "./sportmonksPlayerStats";
 import { SPORTMONKS, type RawFixture } from "./sportmonksRaw";
 import { competitionNamed, competitionsHeld, scoreOf, writeScore } from "./sportmonksSync";
 import { sameValue } from "../../scouting/scoutingPlayers";
@@ -89,6 +90,41 @@ export const tick = internalAction({
   },
 });
 
+/** The most matches of one competition read whole to find a round's: a season's 380, with room. */
+const COMPETITION_MATCHES_MOST = 2000;
+
+/** A round's matches, by Sportmonks' ids: the ones of `competition`'s gameweek not dropped. */
+export const roundMatches = internalQuery({
+  args: { competition: v.number(), gameweek: v.number() },
+  returns: v.array(v.number()),
+  handler: async (ctx, { competition, gameweek }) => {
+    const held = await takeAllOrThrow(
+      ctx.db.query("sportmonksFixtures").withIndex("by_competition", (q) => q.eq("competition", competition)),
+      COMPETITION_MATCHES_MOST,
+      `Competition ${competition} holds more than ${COMPETITION_MATCHES_MOST} matches, so its gameweek ${gameweek} would be cut short`,
+    );
+    return held.filter((match) => match.gameweek === gameweek && match.droppedAt === undefined).map(({ code }) => code);
+  },
+});
+
+/** A played round read once, as the live tick reads a match being played (#1422): the points
+ *  comparison needs a whole gameweek's stats, and a deployment whose timed jobs are off (S20.23)
+ *  never ticked through it. Run from the CLI:
+ *  `npx convex run football/sportmonks/sportmonksLive:readRound '{"competition":8,"gameweek":13}'`. */
+export const readRound = internalAction({
+  args: { competition: v.number(), gameweek: v.number() },
+  returns: v.array(sideMatchOutcome),
+  handler: async (ctx, args) => {
+    const token = sportmonksToken();
+    if (token === null) throw new Error(`This deployment has no ${SPORTMONKS} token, so gameweek ${args.gameweek} can't be read`);
+    const codes = await ctx.runQuery(internal.football.sportmonks.sportmonksLive.roundMatches, args);
+    if (codes.length === 0) throw new Error(`Competition ${args.competition} holds no matches in gameweek ${args.gameweek}`);
+    const outcome = await tickCompetition(ctx, token, codes, Date.now());
+    if (!outcome.ok) throw new Error(outcome.error);
+    return outcome.matches;
+  },
+});
+
 /** One competition's live matches read, `MULTI_FIXTURES_MAX` to a call, and written. */
 async function tickCompetition(ctx: ActionCtx, token: string, live: number[], ranAt: number): Promise<Infer<typeof sideRunFields.outcome>> {
   try {
@@ -110,8 +146,10 @@ async function writeLiveMatch(ctx: ActionCtx, fixtureCode: number, read: RawFixt
   try {
     const raw = read.find((match) => match.id === fixtureCode);
     if (raw === undefined) throw new Error(`${SPORTMONKS} sent no match ${fixtureCode}`);
-    const { score, men, events } = mapSportmonksMatch(raw);
-    await ctx.runMutation(internal.football.sportmonks.sportmonksLive.writeMatch, { score, men, events, readAt });
+    const match = mapSportmonksMatch(raw);
+    const { score, men, events } = match;
+    const ruledAssists = blankGoalAssists(match);
+    await ctx.runMutation(internal.football.sportmonks.sportmonksLive.writeMatch, { score, men, events, ruledAssists, readAt });
     // The score and lineups are written first: a match whose stats can't be worked out still shows.
     try {
       const { home, away } = sides(raw);
@@ -129,16 +167,22 @@ async function writeLiveMatch(ctx: ActionCtx, fixtureCode: number, read: RawFixt
 /** What a match's failure says, before the error, when its players' stats couldn't be worked out. */
 export const PLAYER_STATS_FAILED = "players' stats";
 
-/** One match's players' stats, replaced whole: a man the newest read no longer names loses his row.
- *  A row the read leaves as it was isn't written again (#2000: the free plan's database I/O). */
+/** One match's players' stats, replaced whole, except that a man who played and has no stats row in
+ *  the newest read keeps his last read (`withLastRead`, `S07.13`): a man it no longer names who
+ *  never played loses his row. A row the read leaves as it was isn't written again (#2000: the free
+ *  plan's database I/O). */
 export const writePlayerStats = internalMutation({
   args: { fixtureCode: v.number(), records: v.array(sportmonksPlayerMatchRecord) },
   returns: v.null(),
-  handler: async (ctx, { fixtureCode, records }) => {
+  handler: async (ctx, { fixtureCode, records: read }) => {
     const held = await takeAllOrThrow(
       ctx.db.query("sportmonksPlayerMatchStats").withIndex("by_fixtureCode_and_playerCode", (q) => q.eq("fixtureCode", fixtureCode)),
       MATCH_RECORDS_MOST,
       `Match ${fixtureCode} holds more than ${MATCH_RECORDS_MOST} players' stats, so their rewrite would be cut short`,
+    );
+    const records = withLastRead(
+      read,
+      held.map(({ _id, _creationTime, ...record }) => record),
     );
     const byPlayer = new Map(held.map((row) => [row.playerCode, row]));
     for (const record of records) {
@@ -156,13 +200,14 @@ export const writePlayerStats = internalMutation({
   },
 });
 
-/** One match's live read: its score, and its lineups and events replaced whole, each man playing
- *  his first minute of its competition noted (#1421). Lineups and events a read leaves as they were
- *  aren't written again only to move `readAt` on, which nothing reads (#2000). */
+/** One match's live read: its score, and its lineups, events and blank goals' ruled assists
+ *  (spec/24) replaced whole, each man playing his first minute of its competition noted (#1421).
+ *  What a read leaves as it was isn't written again only to move `readAt` on, which nothing reads
+ *  (#2000). */
 export const writeMatch = internalMutation({
-  args: { score: scoreRead, men: v.array(sportmonksLineupMan), events: v.array(sportmonksEvent), readAt: v.number() },
+  args: { score: scoreRead, men: v.array(sportmonksLineupMan), events: v.array(sportmonksEvent), ruledAssists: v.array(ruledAssist), readAt: v.number() },
   returns: v.null(),
-  handler: async (ctx, { score, men, events, readAt }) => {
+  handler: async (ctx, { score, men, events, ruledAssists, readAt }) => {
     await writeScore(ctx, score, readAt, "live");
     const { fixtureCode } = score;
     const held = await ctx.db
@@ -170,9 +215,10 @@ export const writeMatch = internalMutation({
       .withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode))
       .unique();
     await noteFirstMinutes(ctx, fixtureCode, men, held?.men ?? [], readAt);
-    if (held === null) await ctx.db.insert("sportmonksMatches", { fixtureCode, men, events, readAt });
-    else if (!sameValue({ men: held.men, events: held.events }, { men, events })) {
-      await ctx.db.replace("sportmonksMatches", held._id, { fixtureCode, men, events, readAt });
+    const row = { fixtureCode, men, events, ruledAssists, readAt };
+    if (held === null) await ctx.db.insert("sportmonksMatches", row);
+    else if (!sameValue({ men: held.men, events: held.events, ruledAssists: held.ruledAssists }, { men, events, ruledAssists })) {
+      await ctx.db.replace("sportmonksMatches", held._id, row);
     }
     return null;
   },
@@ -183,7 +229,7 @@ export const recordTick = internalMutation({
   returns: v.null(),
   handler: async (ctx, row) => {
     await ctx.db.insert("sportmonksLiveTicks", row);
-    await emailIfFailed(ctx, "sportmonksLive", row, await competitionNamed(ctx, row.competition));
+    await afterRunLogged(ctx, "sportmonksLive", row, await competitionNamed(ctx, row.competition));
     return null;
   },
 });

@@ -12,6 +12,7 @@ import { firstKickoffs } from "../../gameweeks/gameweekStarts";
 import { readEach } from "../scoreReads";
 import type { gameweekRecord, sportmonksCompetition } from "../../schema";
 import { SECOND_MS } from "../../shared/time";
+import { outsideUrl } from "../../outbound/outsideWorld";
 import { smScoreRead } from "./sportmonksMatch";
 import { AWAY, HOME, SPORTMONKS, type RawFixture, type RawLeague, type RawRound, type RawSeason, type RawSideline, type RawStage, type RawTeam, type RawTeamCoach, type SportmonksPayloads } from "./sportmonksRaw";
 
@@ -34,8 +35,9 @@ export const SEEDED_COMPETITIONS: readonly SportmonksCompetition[] = [
 const PER_PAGE = 50;
 /** The most matches one `fixtures/multi` read asks for. */
 export const MULTI_FIXTURES_MAX = 50;
-/** What a live read asks for with each match: its score, clock, lineups, each man's stats and the
- *  events timeline, all in one call. */
+/** What a live read asks for with each match: its score, clock, lineups, each man's stats, the
+ *  and the events timeline, all in one call. The text commentary the assist rules read (`comments`,
+ *  #2811) waits until they are wired into the live read (#2819), to save quota (Craig, #2821). */
 const LIVE_INCLUDES = "participants;scores;periods;lineups.details;events";
 /** What a squad read asks for: each man himself, the club's men out injured or suspended, each
  *  named by its type (#1420), and the club's ground and coaches for its page's header (#1938). */
@@ -85,7 +87,7 @@ export function sportmonksToken(): string | null {
  *  log line ever holds it. A status that is not OK, or a body with no `data`, throws, naming the
  *  URL and Sportmonks' own message. */
 export async function getData<T>(url: string, token: string): Promise<{ data: T; hasMore: boolean }> {
-  const res = await fetch(url, { headers: { Authorization: token, Accept: "application/json" }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  const res = await fetch(outsideUrl(url), { headers: { Authorization: token, Accept: "application/json" }, signal: AbortSignal.timeout(TIMEOUT_MS) });
   const body = (await res.json().catch(() => null)) as { data?: T | null; message?: string; pagination?: { has_more?: boolean } } | null;
   const message = body?.message ? `: ${body.message}` : "";
   if (!res.ok) throw new Error(`${url} answered ${res.status}${message}`);

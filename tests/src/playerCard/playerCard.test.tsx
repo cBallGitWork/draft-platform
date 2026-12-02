@@ -48,7 +48,9 @@ import { addToShortlistWords } from "../../../src/scouting/shortlist/words";
 import { squadsPath } from "../../../src/squads/paths";
 import { crestUrl } from "../../../src/ui/ClubName";
 import { clubPath } from "../../../src/premierLeague/paths";
-import { difficultyNotRatedWords, freeAgentWords, gameweekShort, menuWords } from "../../../src/shared/words";
+import { freeAgentWords, menuWords } from "../../../src/shared/words";
+import { difficultyNotRatedWords } from "../../../src/shared/match/words";
+import { gameweekShort } from "../../../src/shared/when/words";
 import { ARSENAL, COVENTRY } from "../../support/convex/footballRows.harness";
 import { HELD, NOT_ARRIVED, openCard, PRICED, RICE, SAKA, SAKA_POTATOES } from "../../support/src/playerCardScreen.harness";
 import { commissioned, league, manager, managerIn, miniBeta, openApp } from "../../support/src/shell.harness";
@@ -122,7 +124,7 @@ describe("the card", () => {
     const head = await headOf();
 
     const club = head.getByRole("link", { name: ARSENAL.name }); // His club's page; the mark before it isn't a link (S18.6).
-    expect([club.getAttribute("href"), club.querySelector("img"), club.parentElement!.querySelector("img")!.getAttribute("src")]).toEqual([clubPath(ARSENAL.code), null, crestUrl(ARSENAL.code)]);
+    expect([club.getAttribute("href"), club.querySelector("img"), club.parentElement!.querySelector("img")!.getAttribute("src")]).toEqual([`${clubPath(ARSENAL.code)}?league=${league.leagueId}`, null, crestUrl(ARSENAL.code)]);
     expect(head.getByTitle("Winger").textContent).toBe("W");
     expect(head.getByTitle("Attacking midfielder").textContent).toBe("CAM");
     expect(head.getByText("Saka Potatoes")).toBeTruthy();

@@ -43,11 +43,15 @@ export const waiverTables = {
     /** The deadline whose free agents were last put back on waivers as the window shut (#1478),
      *  so each deadline does it once. */
     backOnWaivers: v.optional(v.number()),
+    /** The run time still failing after its retries (#2193, S08.23), until a run is made or skipped:
+     *  the admin was emailed about it once, and managers see "Waivers delayed". */
+    delayedRun: v.optional(v.number()),
   }).index("by_leagueId", ["leagueId"]),
   /** The order a league's waivers start from after its commissioner changed the order type, one row
-   *  at most (#1200; Craig, 6 Nov 2026: "At once, from today's order"): the order that day, first
-   *  first, so nobody jumps the queue by the switch. Rotating starts from it for good; reverse table
-   *  order only until the next gameweek begins, when the table orders it again. */
+   *  at most (#1200; Craig, 6 Nov 2026: "from today's order"): the order at the deadline the change
+   *  counts from (S03.11), first first, so nobody jumps the queue by the switch; a run saves it.
+   *  Rotating starts from it for good; reverse table order only until a later gameweek ends, when
+   *  the table orders it again. */
   waiverStarts: defineTable({
     leagueId: v.id("leagues"),
     teams: v.array(v.id("teams")),

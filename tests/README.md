@@ -1,14 +1,22 @@
 # Tests
 
 Every Vitest and Playwright test sits here (the hook checks are in `.claude/hooks/tests/`), under
-one of five roots: at the path of the code it tests, or at the root for a test that spans many
+one of six roots: at the path of the code it tests, or at the root for a test that spans many
 files (`tests/src/flow.test.ts`). The Convex tests that play the whole product through are under
 `tests/convex/endToEnd/`: `miniBetaGameweek.test.ts`, from a league made to a gameweek's scores
 stored, `matchPageReplay.test.ts`, a replayed match on its page from the team sheets to full
 time, `seasonChain.test.ts`, two gameweeks from the draft's end to a waiver claim's points, and
 `clockChange.test.ts`, that chain carried on across the clocks going back on 25 Oct 2026.
 
-**Contents:** [The five roots](#the-five-roots) ·
+The season simulation, `tests/convex/simulation/season.sim.ts`, is not a test file: no project of
+`vitest.config.ts` runs it, and `npm run simulate` does (`vitest.simulate.config.ts`), by hand
+until a nightly job calls it (#2185). Six leagues of 80 teams play a seeded season of 39 gameweeks,
+held to Convex's limits, in about an hour (the timings in `vitest.simulate.config.ts`, 14 Nov
+2026); it prints its seed, and `SIM_SEED=<seed> npm run simulate` plays one again.
+Its world is `tests/support/convex/seasonSimulation.harness.ts`, which `seasonWorld.test.ts` beside
+it checks on every pull request.
+
+**Contents:** [The six roots](#the-six-roots) ·
 [What `tests/support/` holds](#what-testssupport-holds) · [Never cut a test](#never-cut-a-test) ·
 [The scoring proof](#the-scoring-proof) · [Citing the spec](#citing-the-spec)
 
@@ -16,11 +24,11 @@ time, `seasonChain.test.ts`, two gameweeks from the draft's end to a waiver clai
 Convex deploys, or lists one it doesn't: after adding, moving or deleting a file in `convex/`, run
 `npx convex codegen` with a deployment selected.
 
-**Contents:** [The five roots](#the-five-roots) ·
+**Contents:** [The six roots](#the-six-roots) ·
 [What `tests/support/` holds](#what-testssupport-holds) · [Never cut a test](#never-cut-a-test) ·
 [The scoring proof](#the-scoring-proof) · [Citing the spec](#citing-the-spec)
 
-## The five roots
+## The six roots
 
 | Root | What it tests | Runs with | An example |
 | --- | --- | --- | --- |
@@ -28,6 +36,7 @@ Convex deploys, or lists one it doesn't: after adding, moving or deleting a file
 | `tests/src/` | `src/`, the screens, in jsdom | Vitest, the `app` project: `*.test.ts`, `*.test.tsx` | `tests/src/table/table.test.tsx` |
 | `tests/scripts/` | `scripts/`, in Node | Vitest, the `scripts` project: `*.test.mjs` | `tests/scripts/port.test.mjs` |
 | `tests/smoke/` | the app loaded in a real browser, no Convex | Playwright (`npm run smoke`, `playwright.config.ts`) | `tests/smoke/smoke.spec.ts` |
+| `tests/clicker/` | every built screen pressed at random from a seed on preview data, no Convex, the smoke checks after each step; `&chaos=slow` or `fail` makes the preview's saves slow or fail (`src/shared/preview.ts`) | Playwright (`npm run clicker`, `playwright.clicker.config.ts`), by hand: it prints its seed, `CLICKER_SEED=<seed>` replays it and `CLICKER_STEPS` sets each screen's steps | `tests/clicker/clicker.spec.ts` |
 | `tests/live/` | the live site after each release, signed in to for real (ARCHITECTURE.md, The after-release check) | Playwright (`npx playwright test -c playwright.live.config.ts`), run only by `.github/workflows/release-check.yml`; it skips without its two secrets. The test account's sign-in beside it runs only by hand, `npm run test-account` (`playwright.testAccount.config.ts`) | `tests/live/signIn.live.spec.ts` |
 
 `npm test` runs the three Vitest projects (`vitest.config.ts` holds their include patterns); a
@@ -62,12 +71,11 @@ Nothing in it is a test. Each kind of file:
   `describedBy.ts` (what a screen reader hears after a box's name), `colorTokens.ts` (styles.css's
   colour tokens as written), `styledColour.ts` (a colour as jsdom hands it back) and
   `serverStore.ts` (a fake server's value a test changes under an open screen);
-  `specExamples.ts`, a spec file's example table read as rows; `seededDraw.ts`, the seeded draw
-  the tests on random inputs run on, so a failure names the seed that runs it again; `ruleRuns.ts`,
+  `specExamples.ts`, a spec file's example table read as rows; `seededDraw.ts`, the seeded random
+  source the tests on random inputs run on, so a failure names the seed that runs it again; `ruleRuns.ts`,
   how many random inputs the rule tests (`*.rules.test.ts`, fast-check) try, short on every pull
-  request and long in `npm run test:rules-long` (run by hand until a nightly job calls it, #2139),
-  and a failure's seed to replay; `seededRandom.ts`, a seeded random source for a test that tries
-  many generated cases; `smoke/errorsTest.ts`, the smoke
+  request and long in `npm run test:rules-long` (every night, #2139,
+  with a time limit that grows with the run, #2257), and a failure's seed to replay; `smoke/errorsTest.ts`, the smoke
   suite's own `test`, failing on any console or page error it didn't expect; and
   `scripts/repoRoot.mjs`, the repository's root for the script tests.
 - **`importLines.ts`**, how the import checks (`tests/convex/importCycles.test.ts`,

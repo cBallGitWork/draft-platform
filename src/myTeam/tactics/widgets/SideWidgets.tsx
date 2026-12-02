@@ -1,5 +1,5 @@
 import { Panel, PanelNote } from "../../../ui/Panel";
-import { FormChips } from "../../header/FormChips";
+import { FormChips } from "../../../ui/FormChips";
 import { formHead, placeWords, pointsShort, tableHead } from "../../header/words";
 import { noFigureWords } from "../../../shared/words";
 import { OpponentLink } from "../../header/TeamHeader";
@@ -7,9 +7,10 @@ import { gamesIn, standingOf } from "../../header/teamStanding";
 import type { LeagueTable } from "../../../table/seam";
 import { startersInOrder, type EditedLineup, type SquadMember } from "../lineupEdits";
 import { positionMarksOf } from "../positionMarks";
-import { instructionsTitle, LINEUP_CHECK_TITLE, newsLineWords, nothingToCheckWords, opponentTitle, outOfPositionLineWords, pickedWords, SIDE_WORDS } from "../words";
+import { areaLimitLineWords, instructionsTitle, LINEUP_CHECK_TITLE, newsLineWords, nothingToCheckWords, opponentTitle, outOfPositionLineWords, pickedWords, SIDE_WORDS } from "../words";
 import { offeredOn, SIDES, type Instruction, type InstructionPair } from "../../../../convex/lineup/instructions";
-import type { Cell } from "../../../../convex/lineup/pitch";
+import { AREAS, type Cell } from "../../../../convex/lineup/pitch";
+import type { LineupRules } from "../../../../convex/lineup/lineup";
 import { gameModeOf } from "../../../../convex/rules/gameMode";
 
 // The Tactics tab's widgets, each a panel with its title plate (plate.md, Tables and panels): the
@@ -17,8 +18,25 @@ import { gameModeOf } from "../../../../convex/rules/gameMode";
 
 /** Who to look at before the deadline, in the pitch's order, his name selecting him: a line for
  *  each starter out of position (#23; Craig, 6 Nov 2026), and one for each starter FPL gives a news
- *  note, the note word for word, with no chip (Craig, 13 Nov 2026, on #1976). */
-export function LineupCheck({ draft, squad, onSelect }: { draft: EditedLineup; squad: ReadonlyMap<number, SquadMember>; onSelect(playerCode: number): void }) {
+ *  note, the note word for word, with no chip (Craig, 13 Nov 2026, on #1976). First, a line for
+ *  each area whose starters a changed league limit leaves outside it, which the manager fixes before
+ *  the deadline (S03.11; Craig, 2 Dec 2026, on #2788). */
+export function LineupCheck({
+  draft,
+  squad,
+  areaLimits,
+  onSelect,
+}: {
+  draft: EditedLineup;
+  squad: ReadonlyMap<number, SquadMember>;
+  areaLimits: LineupRules["areaLimits"];
+  onSelect(playerCode: number): void;
+}) {
+  const areaLines = AREAS.flatMap((area) => {
+    const starting = draft.starters.filter((starter) => starter.area === area).length;
+    const limit = areaLimits[area];
+    return starting > limit.maximum || starting < limit.minimum ? [{ area, words: areaLimitLineWords(area, starting, limit) }] : [];
+  });
   const lines = startersInOrder(draft).flatMap((starter) => {
     const player = squad.get(starter.playerCode);
     if (player === undefined) return [];
@@ -31,10 +49,15 @@ export function LineupCheck({ draft, squad, onSelect }: { draft: EditedLineup; s
   });
   return (
     <Panel title={LINEUP_CHECK_TITLE}>
-      {lines.length === 0 ? (
+      {lines.length + areaLines.length === 0 ? (
         <PanelNote>{nothingToCheckWords}</PanelNote>
       ) : (
         <ul className="p-3">
+          {areaLines.map(({ area, words }) => (
+            <li key={area} className="text-event">
+              {words}
+            </li>
+          ))}
           {lines.map(({ key, player, words }) => (
             <li key={key}>
               <button type="button" onClick={() => onSelect(player.playerCode)} className="min-h-tap min-w-tap font-semibold text-event lg:min-h-0 lg:min-w-0">

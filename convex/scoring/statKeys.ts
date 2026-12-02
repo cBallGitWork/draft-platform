@@ -27,8 +27,12 @@ export {
  *  long, in base scoring and in Park the bus alike. */
 export const CLEAN_SHEET_MINUTES = 60;
 
+/** Sendings-off for a second yellow, which cost what a straight red does (spec/14 `S14.27`). */
+export const SECOND_YELLOWS = "second_yellow";
 export const SHOTS = "total_scoring_att";
 export const SHOTS_ON_TARGET = "ontarget_scoring_att";
+export const SHOTS_BLOCKED = "blocked_scoring_att";
+export const HIT_WOODWORK = "hit_woodwork";
 export const BIG_CHANCES_MISSED = "big_chance_missed";
 export const BIG_CHANCES_CREATED = "big_chance_created";
 export const KEY_PASSES = "total_att_assist";

@@ -1,14 +1,17 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import { positionOfSlot } from "../lineup/pitch";
+import { slotLabelOf } from "../lineup/pitch";
 import { namedRole, roleIn, type Role } from "../lineup/roles";
 import type { SlotPoints } from "../scoring/teamPoints";
 import { shirtNumber } from "../squads/squadNumbers";
 import { placeOf as squadPlaceOf } from "../squads/squadPlace";
-import type { MatchBreakdown, MatchupPlace, MatchupSlot } from "./matchupShape";
+import { isPlaying } from "../football/matchScores";
+import { isFinished, type HeldMatch } from "../gameweekScorer/heldMatches";
+import { byKickoff } from "../shared/fixtures";
+import type { MatchBreakdown, MatchupPlace, MatchupSlot, SlotStatus } from "./matchupShape";
 
 // The parts of a matchup slot that matchup.ts reads beside the scorer's points: his role, his
-// place, his shirt and how his breakdown names each match.
+// place, his shirt, his status and how his breakdown names each match.
 
 /** The role the scorer priced him in at his cell, so the matchup and the table never disagree. Its
  *  run is read from the role set at his place (spec/05 Runs), so only its key is sent. */
@@ -17,24 +20,46 @@ export function pricedRole({ playerCode, cell, role }: SlotPoints): Pick<Role, "
   return namedRole(roleIn(cell, role));
 }
 
-/** The slot he plays in: its lane and its position label, as the Tactics pitch labels it. */
-export const placeOf = ({ cell }: SlotPoints): MatchupPlace => ({ lane: cell.lane, label: positionOfSlot(cell) });
+/** The slot he plays in: its lane and its label by the role he plays there, as the Tactics pitch
+ *  labels it (spec/06 `S06.10`). */
+export const placeOf = ({ cell, role }: SlotPoints): MatchupPlace => ({ lane: cell.lane, label: slotLabelOf(cell, roleIn(cell, role).key) });
 
-/** His shirt on the matchup's pitch (#1026): his club, whose colours it wears, and the number his
- *  manager gave him while the side's team still holds him, else his club's (squadNumbers.ts).
- *  `player` is his row as the matchup already read it, null for one the football sync doesn't hold. */
+/** His shirt on the matchup's pitch (#1026): his club, whose colours it wears and whose names the
+ *  Stats view writes after his (spec/10 `S10.14`), and the number his manager gave him while the
+ *  side's team still holds him, else his club's (squadNumbers.ts). `player` is his row as the
+ *  matchup already read it, null for one the football sync doesn't hold; `club` reads a club once. */
 export async function shirtOf(
   ctx: QueryCtx,
   leagueId: Id<"leagues">,
   playerCode: number,
   player: Pick<Doc<"players">, "clubCode"> | null,
   teamId: Id<"teams">,
-): Promise<Pick<MatchupSlot, "clubCode" | "number">> {
+  club: (code: number) => Promise<Doc<"clubs"> | null>,
+): Promise<Pick<MatchupSlot, "clubCode" | "club" | "number">> {
   const place = await squadPlaceOf(ctx, leagueId, playerCode);
+  const held = player === null ? null : await club(player.clubCode);
   return {
     clubCode: player?.clubCode ?? null,
+    club: held === null ? null : { name: held.name, shortName: held.shortName },
     number: await shirtNumber(ctx, { playerCode, number: place?.teamId === teamId ? place.number : undefined }),
   };
+}
+
+/** On while any of his matches is; over once all are (at full time, though his points stay
+ *  provisional until the match locks), naming the last to kick off; otherwise yet to play, at
+ *  the next kickoff. */
+export async function statusOf(matches: readonly HeldMatch[], score: (fixtureCode: number) => Promise<Doc<"matchScores"> | null>): Promise<SlotStatus> {
+  if (matches.length === 0) return { kind: "noMatch" };
+  const states = await Promise.all(matches.map(async (match) => ({ match, score: await score(match.fixture.code) })));
+  for (const { match, score } of states) {
+    if (!isFinished(match) && score !== null && isPlaying(score.state)) {
+      return { kind: "playing", fixtureCode: match.fixture.code, state: score.state, minute: score.minutes, clockLabel: score.clockLabel };
+    }
+  }
+  const toCome = states.filter(({ match, score }) => !isFinished(match) && score?.state !== "fullTime").map(({ match }) => match.fixture);
+  if (toCome.length === 0) return { kind: "finished", fixtureCode: byKickoff(matches.map(({ fixture }) => fixture)).at(-1)!.code };
+  const [next] = byKickoff(toCome);
+  return { kind: "yetToPlay", fixtureCode: next.code, kickoff: next.kickoff };
 }
 
 /** The log when the football sync doesn't hold a match's club, so his breakdown names it by kickoff. */

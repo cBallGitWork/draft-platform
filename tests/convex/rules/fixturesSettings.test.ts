@@ -4,8 +4,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import type { LeagueSettings } from "../../../convex/rules/leagueSettingsPart";
 import { HELD_FIRST_RULES, holdGameweeks, NEXT, rulesIn, rulesRevision } from "../../support/convex/leagueRules.harness";
 import { expectRefused } from "../../support/convex/test.harness";
-import { actingAs, adminCreatesLeague, COMMISSIONER, eventsIn, type TestConvex } from "../../support/convex/leagues.harness";
-import { fakeResend, signInDeployment } from "../../support/convex/signIn.harness";
+import { actingAs, COMMISSIONER, eventsIn, type TestConvex, freshLeague } from "../../support/convex/leagues.harness";
 
 // The Fixtures tab's league rules (spec/03; #1034): the format (S03.1), the deadline (S03.3), double
 // gameweeks and the table's tie-breaks, whose order the commissioner changes (S03.2), saved through League settings as its other rules are. The format's lock
@@ -14,10 +13,7 @@ import { fakeResend, signInDeployment } from "../../support/convex/signIn.harnes
 let t: TestConvex;
 let leagueId: Id<"leagues">;
 beforeEach(async () => {
-  t = await signInDeployment();
-  fakeResend();
-  await holdGameweeks(t, { next: NEXT });
-  leagueId = await adminCreatesLeague(t);
+  ({ t, leagueId } = await freshLeague({ before: (t) => holdGameweeks(t, { next: NEXT }) }));
 });
 
 const settingsNow = async () => (await (await actingAs(t, COMMISSIONER)).query(api.rules.leagueSettings.settings, { leagueId })).part;
@@ -38,7 +34,7 @@ describe("the Fixtures tab's rules", () => {
       format: "totalPoints",
       deadline: { minutesBeforeFirstKickoff: 90 },
       doubleGameweek: "bestMatch",
-      tieBreaks: ["headToHead", "pointsFor"],
+      tieBreaks: ["headToHead", "pointsAgainst", "pointsFor"],
     } as const satisfies Partial<LeagueSettings>;
     await changeTo(changed);
 
@@ -52,6 +48,7 @@ describe("the Fixtures tab's rules", () => {
     ["a fractional deadline", { deadline: { minutesBeforeFirstKickoff: 2.5 } }, "The deadline's minutes before the first kickoff must be a whole number, 0 or more, not 2.5."],
     ["a deadline after the first kickoff", { deadline: { minutesBeforeFirstKickoff: -1 } }, "The deadline's minutes before the first kickoff must be a whole number, 0 or more, not -1."],
     ["a tie-break listed twice", { tieBreaks: ["pointsFor", "pointsFor"] }, "The tie-break pointsFor is listed twice."],
+    ["a tie-break left out (S03.2)", { tieBreaks: ["headToHead", "pointsFor"] }, "The tie-break pointsAgainst is missing: every league has all 3."],
   ] satisfies [string, Partial<LeagueSettings>, string][])("refuse %s with the reason, and save nothing", async (_, changed, reason) => {
     await expectRefused(changeTo(changed), reason);
     expect(await rulesIn(t, leagueId, NEXT)).toEqual(HELD_FIRST_RULES);

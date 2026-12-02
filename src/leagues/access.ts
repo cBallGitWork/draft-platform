@@ -15,7 +15,7 @@ export const deletes = (league: LeagueSummary) => league.powers.names;
 
 /** The league with this id, if the person has a part in it (or is the admin) and it opens, by the
  *  server's rule (`leagueOpens`): a league being deleted is frozen and hidden (spec/13, Deleting).
- *  Not the switcher's list, which leaves out the admin's leagues he has no part in. */
+ *  Not the switcher's list, which the server sends (signIn/account:signedInAs). */
 export function leagueIn(session: Session, leagueId: string): LeagueSummary | undefined {
   if (!session.signedIn) return undefined;
   const league = session.leagues.find((each) => each.leagueId === leagueId);

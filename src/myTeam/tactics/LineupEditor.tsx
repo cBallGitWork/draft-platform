@@ -40,6 +40,7 @@ export function LineupEditor({ league, teamName, tactics, seam, opened, now }: E
   const teamSquad = seam.useTeamSquad(league.leagueId);
   const season = useMemo(() => (teamSquad === undefined ? undefined : new Map(teamSquad.players.map((row) => [row.code, row]))), [teamSquad]);
   const table = seam.useLeagueTable(league.leagueId);
+  const heldDescriptions = seam.useFormationDescriptions();
   const [pickedCode, setPickedCode] = useState<number | null>(null);
   // The player whose panel is open on top of the right-hand column (plate.md, Tables and panels): at
   // first the one the address names, unless he isn't in the squad.
@@ -50,7 +51,7 @@ export function LineupEditor({ league, teamName, tactics, seam, opened, now }: E
   // The desk's switch for the roles' runs, on until it is turned off (spec/05 Runs).
   const [runsShown, setRunsShown] = useState(true);
   const squadCodes = useMemo(() => tactics.squad.map(({ playerCode }) => playerCode), [tactics.squad]);
-  const edits = useLineupEdits({ leagueId: league.leagueId, opening, squadCodes, changes: seam.useLineupChanges(), onShown: () => setPickedCode(null) });
+  const edits = useLineupEdits({ leagueId: league.leagueId, opening, lineupEdit: tactics.lineupEdit, squadCodes, changes: seam.useLineupChanges(), onShown: () => setPickedCode(null) });
   const { draft } = edits;
   const picked = pickedCode === null ? null : (squad.get(pickedCode) ?? null);
   const rules: MoveRules = useMemo(
@@ -207,6 +208,7 @@ export function LineupEditor({ league, teamName, tactics, seam, opened, now }: E
           onDeletePlan={plans.remove}
           presets={tactics.presets}
           classicFormations={tactics.classicFormations}
+          heldDescriptions={heldDescriptions}
           inUse={inUse}
           draft={draft}
           rules={rules}
@@ -238,6 +240,7 @@ export function LineupEditor({ league, teamName, tactics, seam, opened, now }: E
           <LineupCheck
             draft={draft}
             squad={squad}
+            areaLimits={tactics.areaLimits}
             onSelect={(playerCode) => {
               setPickedCode(null);
               setSelectedCode(playerCode);

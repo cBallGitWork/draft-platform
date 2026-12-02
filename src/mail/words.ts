@@ -3,10 +3,10 @@
 // league's events say is in convex/mail/letterWords.ts.
 
 import { LEAGUES_SHOWN } from "../../convex/leagues/leagueLimits";
-import { LETTERS_SHOWN, UNREAD_COUNTED } from "../../convex/mail/mailLimits";
+import { LETTERS_SHOWN } from "../../convex/mail/mailLimits";
 import type { LetterKind, LetterLink } from "../../convex/mail/letterShape";
-import { readRecapLink } from "../home/words";
-import { dateWords, dayWords, failedWords, timeOfDayWords } from "../shared/words";
+import { failedWords, noUnreadWords, nothingNeedsYouWords, readRecapLink, unreadFigure, type MailTab } from "../shared/words";
+import { dateWords, dayWords, timeOfDayWords } from "../shared/when/words";
 
 export { MAIL_TITLE } from "../shared/words";
 export const noLettersWords = "No letters yet.";
@@ -14,8 +14,7 @@ export const loadingWords = "Fetching your Mail…";
 export const unreadWords = "Unread";
 export const onlyLatestWords = `Only your latest ${LETTERS_SHOWN} letters are shown.`;
 
-/** The menu's and the plate's count: past UNREAD_COUNTED, that number and a "+". */
-export const unreadFigure = (unread: number) => (unread > UNREAD_COUNTED ? `${UNREAD_COUNTED}+` : `${unread}`);
+export { unreadFigure } from "../shared/words";
 export const unreadCount = (unread: number) => `${unreadFigure(unread)} unread`;
 /** A menu tab with unread letters, as a screen reader names it: "Mail, 3 unread". */
 export const unreadTabLabel = (label: string, unread: number) => `${label}, ${unreadCount(unread)}`;
@@ -24,6 +23,21 @@ export const unreadTabLabel = (label: string, unread: number) => `${label}, ${un
 export const senderWords = (leagueName: string, from: string | null) => from ?? leagueName;
 /** The open letter's plate: "From Kroos Control". */
 export const fromWords = (sender: string) => `From ${sender}`;
+/** The open letter's one link, its last line (S16.2, S16.10; approved/mail, The one link: "Open
+ *  the offer in Trades"), by where it goes (`LetterLink`). */
+export const letterLinkWords = {
+  offer: "Open the offer in Trades",
+  trades: "Open Trades",
+  transactions: "Open your Transactions",
+  tactics: "Open your Tactics",
+  squad: "Open your Squad",
+  scouting: "Open Scouting",
+  table: "Open the table",
+  draft: "Open the draft room",
+  patchNotes: "Read the patch notes",
+  recap: readRecapLink,
+  settings: "Open League settings",
+} as const satisfies Record<"offer" | Extract<LetterLink, { to: string }>["to"], string>;
 
 /** When a letter was filed, in the reader's own time: "20 Oct" and "09:00"; the day its group in
  *  the list stands under, "Tue 10 Nov"; and when the open letter came, "Tue 10 Nov, 08:12". */
@@ -32,13 +46,12 @@ export const letterTime = timeOfDayWords;
 export const letterDate = dateWords;
 export const letterWhen = (at: number) => `${dateWords(at)}, ${timeOfDayWords(at)}`;
 
-/** The tabs on Mail's plate (the approved picture), Unread with its count. */
-export const MAIL_TABS = ["all", "unread"] as const;
-export type MailTab = (typeof MAIL_TABS)[number];
+/** The tabs on Mail's plate (S16.3), the words Home's Mail panel says too. */
+export { MAIL_TABS, mailTabWords, type MailTab } from "../shared/words";
 export const mailTabsLabel = "Which letters";
-export const mailTabWords = (unread: number): Record<MailTab, string> => ({ all: "All", unread: `Unread (${unreadFigure(unread)})` });
 export const LETTERS_TITLE = "Letters";
-export const noUnreadWords = "No unread letters.";
+/** What Mail's list says with no letter in its tab. */
+export const noneInTabWords: Record<MailTab, string> = { all: noLettersWords, needsYou: nothingNeedsYouWords, unread: noUnreadWords };
 export const noLetterOpenWords = "No letter open.";
 /** A letter's kind chip (the approved picture's Trade, Waivers, Commissioner). */
 export const letterKindWords = {
@@ -54,19 +67,8 @@ export const letterKindWords = {
   recap: "Recap",
   patch: "Patch",
 } as const satisfies Record<LetterKind, string>;
-/** A letter's one link, its last line (S16.2, the approved picture's "Open the offer in Trades"). */
-export const letterLinkWords = {
-  trades: "Open it in Trades",
-  transactions: "Open your Transactions",
-  tactics: "Open your Tactics",
-  squad: "Open your Squad",
-  scouting: "Open Scouting",
-  table: "Open the table",
-  draft: "Open the draft room",
-  patchNotes: "Read the patch notes",
-  recap: readRecapLink,
-  settings: "Open League settings",
-} as const satisfies Record<LetterLink["to"], string>;
+/** The chip on a starter flagged doubtful or out (S16.7), the approved picture's Doubt. */
+export const doubtKindWords = "Doubt";
 /** The kind chip's placeholder, on a letter filed before letters held their kind. */
 export const kindPlaceholderLabel = "Kind: not held yet";
 

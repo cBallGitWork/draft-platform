@@ -1,25 +1,45 @@
 // One Sportmonks match (#1391) as ours: its score and clock, and, from a live read, its lineups
 // (starters, bench, formation places), each man's stats so far (`lineups.details`) and its events
-// timeline (goals, cards, substitutions, VAR, by minute).
+// timeline (goals, cards, substitutions, VAR, by minute), and its text commentary, which the assist
+// rules read (#2811, sportmonksAssists.ts).
 
 import type { Infer } from "convex/values";
 import type { ScoreRead } from "../scoreReads";
 import type { sportmonksEvent, sportmonksLineupMan } from "../../schema";
-import { AWAY, HOME, SM_STATE, SPORTMONKS, type RawEvent, type RawFixture } from "./sportmonksRaw";
+import { AWAY, HOME, SM_STATE, SPORTMONKS, type RawComment, type RawEvent, type RawFixture } from "./sportmonksRaw";
 
 export type SportmonksMan = Infer<typeof sportmonksLineupMan>;
 export type SportmonksEvent = Infer<typeof sportmonksEvent>;
+
+/** One line of Sportmonks' text commentary, in the match's `order`. */
+export interface SportmonksComment {
+  id: number;
+  comment: string;
+  minute: number | null;
+  extraMinute: number | null;
+  isGoal: boolean;
+  order: number | null;
+}
 
 /** One match as a live read gives it. */
 export interface SportmonksMatch {
   score: ScoreRead;
   men: SportmonksMan[];
   events: SportmonksEvent[];
+  comments: SportmonksComment[];
+  /** Each man's name as the lineups send it, by his Sportmonks id: the commentary names him so. */
+  nameById: Map<number, string>;
+  /** Each side's name as the participants send it, by its Sportmonks id. */
+  teamNameById: Map<number, string>;
 }
 
 /** Sportmonks' lineup types: named to start, or on the bench. */
 export const LINEUP_STARTER = 11;
 const LINEUP_BENCH = 12;
+/** Stats Sportmonks sends as an object and the site doesn't read, left out by name: 172863, a
+ *  man's rating split into attacking, passing, defending, duels, possession, goalkeeping and
+ *  discipline (first sent in gameweek 13, 2026/27). Any other stat that isn't a number still throws. */
+const UNREAD_OBJECT_STATS: ReadonlySet<number> = new Set([172863]);
 
 /** Sportmonks' match states (its `state_id`), as our four. A postponed, delayed or unsettled match
  *  is not started. An abandoned one counts as never played (S05.6, S05.7), so it is read as not
@@ -73,10 +93,12 @@ export function smScoreRead(match: RawFixture): ScoreRead {
 }
 
 /** One match as a live read gives it. Each man's stats are Sportmonks' running totals, kept as
- *  sent; a yes-or-no stat, as `captain` comes (true, in a real read of 8 Nov 2026), is 1 or 0; any
- *  other stat that isn't a number throws, naming it, rather than be dropped. */
+ *  sent; a yes-or-no stat, as `captain` comes (true, in a real read of 8 Nov 2026), is 1 or 0; a stat
+ *  in `UNREAD_OBJECT_STATS` is left out; any other stat that isn't a number throws, naming it,
+ *  rather than be dropped. A man sent twice is
+ *  one man, his later row winning, in his first row's place (spec/07 `S07.13`). */
 export function mapSportmonksMatch(match: RawFixture): SportmonksMatch {
-  const men = (match.lineups ?? []).map((man): SportmonksMan => {
+  const sent = (match.lineups ?? []).map((man): SportmonksMan => {
     if (man.type_id !== LINEUP_STARTER && man.type_id !== LINEUP_BENCH) {
       throw new Error(`${SPORTMONKS} sent lineup type ${man.type_id} for player ${man.player_id} in match ${match.id}`);
     }
@@ -86,7 +108,7 @@ export function mapSportmonksMatch(match: RawFixture): SportmonksMatch {
       started: man.type_id === LINEUP_STARTER,
       formationField: man.formation_field,
       formationPosition: man.formation_position,
-      stats: (man.details ?? []).map(({ type_id, data }) => {
+      stats: (man.details ?? []).filter(({ type_id }) => !UNREAD_OBJECT_STATS.has(type_id)).map(({ type_id, data }) => {
         const value = typeof data?.value === "boolean" ? Number(data.value) : data?.value;
         if (typeof value !== "number") {
           throw new Error(`${SPORTMONKS} sent stat ${type_id} for player ${man.player_id} in match ${match.id} as ${JSON.stringify(value)}`);
@@ -95,6 +117,8 @@ export function mapSportmonksMatch(match: RawFixture): SportmonksMatch {
       }),
     };
   });
+  // A Map keeps each key where it was first set, and the value last set.
+  const men = [...new Map(sent.map((man) => [man.playerId, man])).values()];
   const events = [...(match.events ?? [])].sort(byMinute).map(
     (event): SportmonksEvent => ({
       id: event.id,
@@ -109,7 +133,20 @@ export function mapSportmonksMatch(match: RawFixture): SportmonksMatch {
       addition: event.addition,
     }),
   );
-  return { score: smScoreRead(match), men, events };
+  const comments = (match.comments ?? []).map(commentOf);
+  const nameById = namesBy(match.lineups ?? [], (man) => [man.player_id, man.player_name]);
+  const teamNameById = namesBy(match.participants ?? [], (side) => [side.id, side.name]);
+  return { score: smScoreRead(match), men, events, comments, nameById, teamNameById };
+}
+
+/** The names a read sent, by id. A row sent with no name is left out, so the rules match no one to
+ *  it and its goal stays dubious for the admin (`S24.14`). */
+function namesBy<T>(rows: readonly T[], of: (row: T) => [number, string | null | undefined]): Map<number, string> {
+  return new Map(rows.map(of).filter((pair): pair is [number, string] => typeof pair[1] === "string" && pair[1] !== ""));
+}
+
+function commentOf({ id, comment, minute, extra_minute, is_goal, order }: RawComment): SportmonksComment {
+  return { id, comment, minute, extraMinute: extra_minute, isGoal: is_goal === true, order };
 }
 
 /** Events by minute, then extra minute: the order they happened in. Sorting is stable, so events in

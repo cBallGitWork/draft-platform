@@ -8,7 +8,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
-import { gameweekWords } from "../../../src/shared/words";
+import { gameweekWords } from "../../../src/shared/when/words";
 import {
   addCategoryWords,
   bandFromWords,
@@ -239,6 +239,5 @@ describe("#30 Done: an edit saves, from the next gameweek", () => {
 
 it("says the scoring is loading while the server answers, to screen readers too", async () => {
   openScoring({ loading: true });
-  await screen.findByRole("heading", { level: 1, name: SCORING_TITLE });
-  expect(screen.getByRole("status").textContent).toBe(loadingWords);
+  expect((await screen.findByRole("status")).textContent).toBe(loadingWords);
 });

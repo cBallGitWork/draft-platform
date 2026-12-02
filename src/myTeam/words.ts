@@ -1,15 +1,34 @@
 // What My team's tabs say, in one place for Craig to change in the pull request.
 
+import { LOCALE } from "../../convex/shared/moments";
 import { countInWords } from "../../convex/shared/numberWords";
+import { monthStart, monthWords } from "../../convex/table/awardWords";
 import { NEXT_MATCHES_SHOWN } from "../../convex/squads/squadLimits";
-import { fewestTeamsWords, gameweekColumn, gameweekShort, menuWords, versusWords, withTeamWords } from "../shared/words";
+import { fewestTeamsWords, menuWords, withTeamWords } from "../shared/words";
+import { versusWords } from "../shared/match/words";
+import { gameweekColumn, gameweekShort } from "../shared/when/words";
 import type { TeamTransactions } from "./seam";
 
-export { dateWords, figureOrNone, figureWords, liveWords, noFigureWords, noTeamWords, placeWords, shortThenLongName, tradedPickWords, versusWords, whenWords, withTeamWords } from "../shared/words";
+export { figureOrNone, figureWords, noFigureWords, noTeamWords, placeWords, tradedPickWords, withTeamWords } from "../shared/words";
+export { shortThenLongName } from "../shared/controls/words";
+export { liveWords, versusWords } from "../shared/match/words";
+export { dateWords, whenWords } from "../shared/when/words";
+
+// A team's awards, on its page and My team's header band (spec/09, Awards, S09.8).
+
+/** The reading's head over a team's awards. */
+export const awardsHead = "Awards";
+const awardMonthFormat = new Intl.DateTimeFormat(LOCALE, { timeZone: "UTC", month: "short" });
+/** An award, as the spec says it: "Manager of the Month, Oct", from its month kept as "2026-10". */
+export const awardWords = (month: string) => `Manager of the Month, ${awardMonthFormat.format(monthStart(month))}`;
+/** Its hover, with the year: "Manager of the Month, October 2026". */
+export const awardLong = (month: string) => `Manager of the Month, ${monthWords(month)}`;
+/** Over the latest awards, once there are more than the reading lists: "2 earlier". */
+export const olderAwardsWords = (count: number) => `${count} earlier`;
 
 // What the Squad and Tactics tabs' tables and panels both say (#1042).
 
-export { awayWords, difficultyNotRatedWords, homeWords, nextFixtureShort, statusNotSettledLabel } from "../shared/words";
+export { awayWords, difficultyNotRatedWords, homeWords, nextFixtureShort, statusNotSettledLabel } from "../shared/match/words";
 /** A match's hover: "Chelsea, at home, Sat 5 Sep, 15:00". */
 export const nextFixtureLong = (opponent: string, home: boolean, kickoff: string) => `${opponent}, ${home ? "at home" : "away"}, ${kickoff}`;
 export const noNextFixtureWords = "No match with a kickoff time yet.";
@@ -47,7 +66,8 @@ export const matchupMoreWords = "Matchup";
 export const SEASON_TITLE = "Season";
 export const tableMoreWords = "Table";
 export const byeWords = "Bye";
-export { leagueAverageWords, provisionalWords, scoreWords, unscoredWords } from "../shared/words";
+export { leagueAverageWords, unscoredWords } from "../shared/words";
+export { provisionalWords, scoreWords } from "../shared/match/words";
 export const totalPointsWords = "The league plays total points, so your team has no head-to-head fixtures.";
 export const noFixturesWords = `No fixtures yet: they're drawn once the league has ${fewestTeamsWords} and a gameweek to play.`;
 

@@ -15,14 +15,13 @@ import {
   markedLineLabel,
   minuteColumnWords,
   noCommentaryWords,
-  openBreakdownLabel,
   SCORE_LABEL,
   scoreWords,
   unreadCommentaryWords,
   VIDIPRINTER_TITLE,
 } from "../../../src/matchup/words";
 import { commentaryLine, headToHead, liveMatchup, slot, teamSide } from "../../support/src/matchup.harness";
-import { openMatchup } from "../../support/src/matchupScreen.harness";
+import { openMatchup, tileOf } from "../../support/src/matchupScreen.harness";
 
 describe("the vidiprinter", () => {
   const COYLE = slot("Coyle", { area: "attack" });
@@ -96,7 +95,7 @@ describe("the vidiprinter", () => {
         .map((item) => item.textContent);
     expect(marked()).toEqual([]);
 
-    await userEvent.click(screen.getByRole("button", { name: openBreakdownLabel("Coyle") }));
+    await userEvent.click(screen.getByRole("button", { name: tileOf("Coyle") }));
     expect(marked()).toEqual([`~61' Coyle: 60 minutes ${markedLineLabel("Coyle")}Team 1 +1`]);
     await userEvent.click(screen.getByRole("button", { name: closeBreakdownLabel }));
     expect(marked()).toEqual([]);
@@ -117,7 +116,8 @@ describe("the vidiprinter", () => {
 
   it("says when the commentary is delayed, keeping the lines it has", async () => {
     openMatchup({ matchup: scored({ kind: "read", lines: [kickoffLine], delayed: true }) });
-    expect((await screen.findByRole("status")).textContent).toBe(commentaryDelayedWords);
+    // The scoreboard's "Live points delayed" is a status too, empty while they keep up (S10.12).
+    expect((await screen.findByText(commentaryDelayedWords)).getAttribute("role")).toBe("status");
     expect(vidiprinterLines()).toEqual(["KO HUL v EVE"]);
   });
 

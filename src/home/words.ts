@@ -3,11 +3,16 @@
 import { TOP_ROWS } from "../../convex/home/glance";
 import { YOUR_LINEUP } from "../../convex/lineup/instructionsWords";
 import { andListWords } from "../../convex/shared/moments";
-import { fewestTeamsWords, foldedGlyph, gameweekShort, noHeadToHeadsTotalPointsWords, notSetWords, placeWords, tradedNames } from "../shared/words";
+import { fewestTeamsWords, flagOf,noHeadToHeadsTotalPointsWords, notSetWords, placeWords, TABLE_TITLE, tradedNames } from "../shared/words";
+import { foldedGlyph } from "../shared/controls/words";
+import { gameweekShort } from "../shared/when/words";
 import { columns as tableColumns } from "../table/words";
 import type { LeagueHome, NewsMove } from "./seam";
 
-export { figureWords, foldedGlyph, gameweekShort, openGlyph, scoreWords, tradedNames, whenWords, withTeamWords } from "../shared/words";
+export { figureWords, tradedNames, withTeamWords } from "../shared/words";
+export { foldedGlyph, openGlyph } from "../shared/controls/words";
+export { scoreWords } from "../shared/match/words";
+export { gameweekShort, whenWords } from "../shared/when/words";
 export { andListWords };
 export { leagueAverageWords, noResultsWords, TABLE_TITLE } from "../shared/words";
 
@@ -19,32 +24,40 @@ export const toComeLabel = (what: string) => `${what}: still to come`;
 
 /** The deadline strip's boxes, as the picture has them (Craig, 13 Nov 2026, on #1976). */
 export const stripLabel = "This gameweek at a glance";
-export const stripBoxes = (gameweek: number) => [`${gameweekShort(gameweek)} locks`, YOUR_LINEUP, "Claims close", "Table"] as const;
+export const stripBoxes = (first: string) => [first, YOUR_LINEUP, "Claims close", TABLE_TITLE] as const;
+/** The first box's label all season (S12.22): when this gameweek locks; before the draft is over,
+ *  when it starts ("Draft Sat 19:00"); once the season is over, "Season over". */
+export const locksLabel = (gameweek: number) => `${gameweekShort(gameweek)} locks`;
+export const draftBoxLabel = "Draft";
+export const seasonBoxLabel = "Season";
+export const seasonOverWords = "Over";
 /** Your line-up's box: its first flagged starter, by FPL's chance he plays ("doubtful" at 25 to 75%,
  *  "out" at 0), and how many more are flagged; or whether it is set at all. */
 export const lineupSetWords = "Set";
 export const lineupNotSetWords = notSetWords;
-export const flaggedStarterWords = (name: string, chanceOfPlaying: number | null) =>
-  chanceOfPlaying === 0 ? `${name} out` : chanceOfPlaying !== null && chanceOfPlaying >= 25 && chanceOfPlaying <= 75 ? `${name} doubtful` : name;
+export const flaggedStarterWords = (name: string, chanceOfPlaying: number | null) => {
+  const flag = flagOf(chanceOfPlaying);
+  return flag === null ? name : `${name} ${flag}`;
+};
 export const moreFlaggedWords = (more: number) => ` and ${more} more`;
 /** Claims close's box: the next waiver run, then the claims waiting on it. */
 export const claimsWaitingWords = (claims: number) => (claims === 1 ? "claim" : "claims");
 /** The Table box: "2nd, 18 pts", then the gap: "1 behind 1st", or "3 ahead of 2nd" on top. */
 export const gapWords = (gap: number, onTop: boolean) => (onTop ? `${gap} ahead of 2nd` : `${gap} behind 1st`);
-export { countdownWords, noFigureWords, placeWords, versusWords, weekdayTimeWords } from "../shared/words";
+export { listSeparator, noFigureWords, placeWords } from "../shared/words";
+export { versusWords } from "../shared/match/words";
+export { countdownWords, weekdayTimeWords } from "../shared/when/words";
 export const pointsShortWords = "pts";
 
-/** The Mail panel and its Needs you | All switch; which letters need a manager is still to grill. */
+/** The Mail panel and Mail's All | Needs you | Unread switch (S16.3), open on Needs you (S12.15). */
 export { MAIL_TITLE } from "../shared/words";
 export const mailViewLabel = "Show";
-export const mailViews = { needsYou: "Needs you", all: "All" } as const;
-export const needsYouToComeWords = "Which letters need you is still to come.";
 
 /** Your matchup: the reader's head-to-head this gameweek. */
 export const MATCHUP_PANEL_TITLE = "Your matchup";
 export const openMatchupLink = "Open the matchup";
 export const setLineupLink = "Set line-up";
-export const standingWords = (place: number, points: number) => `${placeWords(place)}, ${points} pts`;
+export const standingWords = (place: number, points: number) => `${placeWords(place)}, ${points} ${pointsShortWords}`;
 export const scoreToComeLabel = toComeLabel("The score");
 
 export const THIS_GAMEWEEK_TITLE = "This gameweek";
@@ -88,7 +101,7 @@ export { yourTeamWords } from "../shared/words";
 export const wholeTableLink = "Whole table and fixtures";
 
 /** The matchday's Vidiprinter, and its words before any line, the matchup's own. */
-export { noCommentaryWords as noMatchdayLinesWords, VIDIPRINTER_TITLE } from "../shared/words";
+export { noCommentaryWords as noMatchdayLinesWords, VIDIPRINTER_TITLE } from "../shared/match/words";
 
 /** The chip on the commissioner's latest letter, pinned on top of News. */
 export const LETTER_TITLE = "From the commissioner";
@@ -96,7 +109,7 @@ export const LETTER_TITLE = "From the commissioner";
 /** The weekly recap (spec/12, League home): its panel, Read the recap's page, and the line under it
  *  once a score has changed since it was written (Craig, 6 Nov 2026). */
 export const recapTitle = (gameweek: number) => `${gameweekShort(gameweek)} recap`;
-export const readRecapLink = "Read the recap";
+export { readRecapLink } from "../shared/words";
 export const scoreChangedWords = "A score has changed since this recap was written.";
 export const changedMatchupLink = "See the matchup";
 export const loadingRecapWords = "Loading the recap…";

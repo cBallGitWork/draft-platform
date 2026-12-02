@@ -5,7 +5,7 @@ import { LEAGUE_AVERAGE } from "../table/roundRobin";
 /** A gameweek's head-to-head fixtures, and the teams left over with a bye. */
 const gameweekGames = {
   fixtures: v.array(v.object({ team: v.id("teams"), opponent: v.union(v.id("teams"), v.literal(LEAGUE_AVERAGE)) })),
-  /** The teams left over with a bye, in a league whose odd team out has one. */
+  /** The teams left over with a bye: only in a gameweek stored before Craig dropped the bye (S03.4). */
   byes: v.array(v.id("teams")),
 };
 
@@ -40,14 +40,39 @@ export const tableTables = {
     gameweek: v.number(),
     teamId: v.id("teams"),
     points: v.number(),
-    /** No longer written or read: it marked a team that held no lineup in a gameweek begun before
-     *  #637, so scored 0. The #1040 backfill (lineup/firstLineupBackfill.ts) takes it off every
-     *  row, and once it has run on each deployment this field can go. */
-    noLineup: v.optional(v.boolean()),
     /** The gameweek's matches it was scored from: a match moved in or out since reopens it. */
     fixtureCodes: v.array(v.number()),
     storedAt: v.number(),
   }).index("by_leagueId_and_gameweek", ["leagueId", "gameweek"]),
+  /** A league's awards (spec/09, Awards), each awarded once and never again, so Mail tells it once,
+   *  written only by convex/table/awards.ts, which says when. Manager of the Month (#2677): the team
+   *  with the most points over the gameweeks that start in the month on UK time, and those points,
+   *  one row a league and month. Player of the Season (#2678): the player with the most points over
+   *  the league's gameweeks, and his points and games, a row for each who shares it. */
+  awards: defineTable(
+    v.union(
+      v.object({
+        leagueId: v.id("leagues"),
+        /** The month on UK time, as "2026-10". */
+        month: v.string(),
+        teamId: v.id("teams"),
+        points: v.number(),
+        awardedAt: v.number(),
+      }),
+      v.object({
+        leagueId: v.id("leagues"),
+        /** The year the season starts, as shared/time.ts's `seasonStartYear`. */
+        season: v.number(),
+        playerCode: v.number(),
+        points: v.number(),
+        games: v.number(),
+        awardedAt: v.number(),
+      }),
+    ),
+  )
+    .index("by_leagueId_and_month", ["leagueId", "month"])
+    .index("by_leagueId_and_season", ["leagueId", "season"])
+    .index("by_teamId_and_month", ["teamId", "month"]),
   /** The live gameweek as the league's screens read it while a match is on (#2007): each team's
    *  points and the matchday Vidiprinter's lines, scored once a live tick rather than once a
    *  viewer. One row a league and gameweek, written only by convex/table/liveScores.ts, which says

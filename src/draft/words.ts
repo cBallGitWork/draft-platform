@@ -10,6 +10,11 @@ import type { DraftList } from "./seam";
 export { DRAFT_TITLE } from "../shared/words";
 export const stateWords = { waiting: "Not started", live: "Live", paused: "Paused", ending: "Ending", over: "Over" } as const;
 export const loadingWords = "Loading the draft…";
+/** Beside the state while the pick on the clock is back on its full clock after the site was down
+ *  (Craig, 14 Nov 2026, on #2204; S04.22). */
+export const afterBreakWords = "Draft resumed after a break";
+/** A queued player who has left the Premier League, greyed out in his place (S04.25), as the shortlist says it. */
+export { noLongerInLeagueWords as goneWords } from "../shared/words";
 
 /** The header's heads and readings, before the start. */
 export const draftOrderHead = "Draft order";
@@ -118,7 +123,7 @@ export const moveLabel = (name: string, place: number) => `Move ${name}, ${place
 /** A queued row's handle, decoration, as moveLabel says it. */
 export const dragGlyph = "⠿";
 /** A row's cross and a link onwards ("Player card ▸"), decoration, as each carries its label. */
-export { closeGlyph, foldedGlyph } from "../shared/words";
+export { closeGlyph, foldedGlyph } from "../shared/controls/words";
 export const listChangeFailedWords = failedWords("your draft lists didn't change");
 
 /** The auto-pick panel (spec/04, Auto-pick; #1100). */

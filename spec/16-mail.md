@@ -7,6 +7,8 @@ letters, newest first. It reports; it never advises.
 
 - Its own screen, and also down the side of My team.
 - An unread count in the menu.
+- The count stops at 99: past it, the menu shows "99+" (Craig, 7 Nov 2026, on #906: "sure keep";
+  #2351). `S16.6`
 - It files: the next deadline; your results; injury doubts, yours and your next opponent's (from
   Sportmonks' injuries and suspensions, judged in the trial (`spec/20`; Craig, 9 Nov 2026, on
   #1196: "ive heard its not great but lets see"));
@@ -29,13 +31,16 @@ letters, newest first. It reports; it never advises.
 - Needs you: the letters waiting on you are a lineup to set, a trade offer to you and, for the
   commissioner, a trade to review; Mail and Home's Mail panel both split All | Needs you | Unread
   (Craig, 9 Nov 2026). `S16.3`
+- A starter flagged doubtful or out (`spec/12` S12.9) is a Needs you letter too, such as "Saka is
+  doubtful and starts", opening Tactics; claims waiting are not (Craig, 16 Nov 2026, on #2443).
+  `S16.7`
 - The deadline letter says how your lineup stands, such as "Lineup set, 1 doubt in your eleven"
   (Craig, 9 Nov 2026: "Yes, show it"). `S16.4`
 - A letter leaves Needs you once nothing waits on you any more: the offer is answered or closed,
   the review is over, or the gameweek's deadline has passed. It stays in All (Craig, 14 Nov 2026,
-  on #1030). `S16.6`
+  on #1030). `S16.8`
 - A deadline letter is in Needs you only when the lineup needs something: an empty slot, or a
-  doubt or an injured player in the eleven (Craig, 14 Nov 2026, on #1030). `S16.7`
+  doubt or an injured player in the eleven (Craig, 14 Nov 2026, on #1030). `S16.9`
 - A letter with nothing to act on links to where the change shows: a rule change to League rules,
   a join or a rename to the league's teams. A letter whose change shows nowhere has no link (Craig,
-  14 Nov 2026, on #1030). `S16.8`
+  14 Nov 2026, on #1030). `S16.10`

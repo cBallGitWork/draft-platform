@@ -1,7 +1,7 @@
 // The live app's wiring to Convex Auth, with Convex's React hooks faked by name: opening the app
 // from a link, who it then thinks is signed in, and the reply to asking for a link.
 
-import { act, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ConvexError } from "convex/values";
 import { StrictMode } from "react";
@@ -49,21 +49,27 @@ vi.mock("convex/react", async () => {
         "scoring/patchNotes:banner": unlessSkipped(() => null),
         // Every club's colours, for the shirts and club marks: none held, so the file's first.
         "football/clubKits:all": unlessSkipped(() => undefined),
+        // The server's version, still loading, so no new-version bar (newVersion.test.tsx has it).
+        "release/version:current": () => undefined,
       },
       mutations: {
         "signIn/timeZone:recordZone": convex.recordZone,
+        // The server's time, asked once as the app opens: this machine's own (S04.24).
+        "release/serverTime:now": async () => Date.now(),
         // The rest the seams take hold of as the app opens, seam by seam; these tests call none of them.
         ...Object.fromEntries(
           [
             ["leagues/leagues:create", "leagues/leagueDeletion:deleteLeague", "leagues/leagueDeletion:undo", "leagues/lastLeague:switchTo", "leagues/teams:leave"],
-            ["mail/mail:open", "mail/mail:writeToLeague"],
+            ["mail/mail:open", "mail/mail:writeToLeague", "leagues/commissionerAsks:ask"],
+            ["leagues/commissionerAsks:approve", "leagues/commissionerAsks:refuseAsk"],
             ["joining/invites:send", "joining/invites:resend", "joining/invites:cancel", "leagues/teams:removeManager", "joining/inviteLink:make"],
             ["joining/inviteLink:switchOff", "joining/joinRequests:approve", "joining/joinRequests:refuseRequest", "joining/joinRequests:ask"],
             ["positions/playerPositions:approvePlayer", "positions/playerPositions:approveClub", "positions/playerPositions:setPosition"],
             ["positions/playerPositions:removePosition", "positions/positionSettings:setApproveMode", "positions/positionSettings:setChangeThresholds", "positions/unplacedAreas:setUnplacedArea"],
             ["squads/squads:assign", "squads/squads:move", "squads/squads:release", "lineup/autoTeam:set"],
             ["scoring/siteScoring:fix", "scoring/siteScoring:saveDraft", "scoring/siteScoring:announce", "scoring/siteScoring:withdraw"],
-            ["rules/leagueSettings:changeSettings", "draft/draftOrder:setTeamOrder", "draft/draftOrder:drawTeamOrder", "gameweeks/scoringStart:setScoringStart"],
+            ["rules/leagueSettings:changeSettings", "draft/draftOrder:setTeamOrder", "draft/draftOrder:drawTeamOrder", "draft/draftCommissioner:markForCommissioner"],
+            ["gameweeks/scoringStart:setScoringStart"],
             ["feedback/feedback:send", "feedback/feedback:markRead", "feedback/feedback:remove", "football/clubKits:set", "availability/availability:set"],
             ["scoring/patchNotes:dismissBanner", "draft/draftStart:setStart", "admin/platformSettings:save", "gameweeks/matchMoves:move"],
           ]
@@ -153,6 +159,19 @@ test("a link that can't be checked says so, and the error is logged", async () =
 
   expect((await screen.findByRole("alert")).textContent).toBe(linkProblemWords.unchecked);
   expect(logged).toHaveBeenCalledWith(LINK_CHECK_FAILED_LOG,expect.any(Error));
+});
+
+test("LG-023 S02.2: a link opened while the server can't be reached says so, and opened again once it can, it still signs in", async () => {
+  convex.signIn.mockRejectedValueOnce(new Error("network down")).mockResolvedValueOnce({ signingIn: true });
+  silenceConsoleError();
+  openAt("/?code=fresh-code");
+  expect((await screen.findByRole("alert")).textContent).toBe(linkProblemWords.unchecked);
+  cleanup();
+
+  await act(async () => openAt("/?code=fresh-code"));
+
+  expect(convex.signIn).toHaveBeenNthCalledWith(2, undefined, { code: "fresh-code" });
+  expect(screen.queryByText(linkProblemWords.unchecked)).toBeNull();
 });
 
 test("signed in, in no league, the app opens on the leagues page", async () => {

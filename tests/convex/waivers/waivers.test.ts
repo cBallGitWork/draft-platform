@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "vitest";
-import { api, internal } from "../../../convex/_generated/api";
+import { internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { DAY_MS } from "../../../convex/shared/time";
 import { dropRefusals } from "../../../convex/waivers/waivers";
@@ -7,6 +7,7 @@ import { WAIVER_MS } from "../../../convex/waivers/waiverLimits";
 import { playerLeaves } from "../../support/convex/draftLists.harness";
 import { actingAs, adminCreatesLeague, COMMISSIONER, eventsIn, TEST_LEAGUE_TEAMS, type TestConvex, ANN, BOB, TEAM_1 } from "../../support/convex/leagues.harness";
 import { holdPlayers, nameOf, passNextDeadline, SQUAD, squadMoves } from "../../support/convex/lineupSquad.harness";
+import { cardActionOf } from "../../support/convex/screenReads.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 import { NEXT, waiverLeague, type WaiverLeague } from "../../support/convex/waivers.harness";
 import { teamNumbered } from "../../../convex/leagues/teams";
@@ -18,7 +19,7 @@ import { teamNumbered } from "../../../convex/leagues/teams";
 // as do those nobody drafts when the league says so; each drop files a Mail letter.
 
 const DROPPED = SQUAD[SQUAD.length - 1];
-/** A player the test holds itself, past waiverLeague's Saka, Palmer and Rice (9001 to 9003). */
+/** A player the test holds itself, none of waiverLeague's Saka, Palmer and Rice. */
 const FREE_AGENT = 9004;
 
 let t: TestConvex;
@@ -173,8 +174,7 @@ describe("players no team holds", () => {
 });
 
 describe("the player card's action (#1200)", () => {
-  const actionOn = async (email: string, playerCode: number, now = Date.now()) =>
-    (await actingAs(t, email)).query(api.waivers.waivers.cardActionOn, { leagueId, playerCode, now });
+  const actionOn = async (email: string, playerCode: number, now = Date.now()) => cardActionOf(await actingAs(t, email), leagueId, playerCode, now);
   const annsSquad = () => [...SQUAD].map((playerCode) => ({ playerCode, playerName: nameOf(playerCode) })).sort((one, other) => one.playerName.localeCompare(other.playerName));
 
   test("is a drop for the manager's own player, and nothing for another team's", async () => {
@@ -198,13 +198,24 @@ describe("the player card's action (#1200)", () => {
     await w.drop(ANN, DROPPED);
     const action = await actionOn(BOB, DROPPED);
     const { claimableFrom } = (await w.stateOf(DROPPED)) as { claimableFrom: number };
-    expect(action).toEqual({ kind: "claim", firstRun: expect.objectContaining({ at: expect.any(Number) }), squad: [] });
+    expect(action).toEqual({ kind: "claim", firstRun: expect.objectContaining({ at: expect.any(Number) }), squad: [], order: "reverseStandings", wonBid: false });
     const firstRunAt = (action as { firstRun: { at: number } }).firstRun.at;
     expect(firstRunAt).toBeGreaterThanOrEqual(claimableFrom);
     expect(firstRunAt).toBeLessThan(claimableFrom + 7 * DAY_MS);
     // Once that run has gone by without taking him, the card names the next (#1467).
     const later = (await actionOn(BOB, DROPPED, firstRunAt + 1)) as { firstRun: { at: number } };
     expect(later.firstRun.at).toBeGreaterThan(firstRunAt);
+  });
+
+  test("S08.32: a claim says the league's bid order, and whether a bid his team won still holds it at the back", async () => {
+    await w.drop(ANN, DROPPED);
+    // Bob's team won a claim at a run after gameweek 4 ended, and none has since.
+    await t.run((ctx) => ctx.db.insert("waiverOrders", { leagueId, winners: [bobsTeam], gameweek: NEXT - 1, ranAt: Date.now() - DAY_MS }));
+    expect(await actionOn(BOB, DROPPED)).toMatchObject({ kind: "claim", order: "reverseStandings", wonBid: true });
+    expect(await actionOn(ANN, DROPPED)).toMatchObject({ kind: "claim", order: "reverseStandings", wonBid: false });
+    // Under reverse table order the win counts only until the next gameweek ends.
+    await w.gameweekEnds(NEXT);
+    expect(await actionOn(BOB, DROPPED)).toMatchObject({ kind: "claim", wonBid: false });
   });
 
   test("is nothing for the commissioner, who runs no team", async () => {

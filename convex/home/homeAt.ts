@@ -7,6 +7,7 @@ import { groupedBy } from "../shared/groupedBy";
 import { DAY_MS, HOUR_MS } from "../shared/time";
 import type { HeldLeagueHome, LeagueHome } from "./leagueHome";
 import { matchdayAt } from "./matchday";
+import type { FlaggedStarter } from "./yourGameweek";
 
 // League home as the screen shows it at its minute (#1550). A query taking the minute runs again,
 // uncached, every minute for every open screen, so league home is read in three, none taking it
@@ -15,9 +16,10 @@ import { matchdayAt } from "./matchday";
 // its recap with the moment it leaves; and `matchdayOf` the open matchday's Vidiprinter, its delay a
 // moment. Pure, so the screen and the tests put them together alike.
 
-/** What `clockOf` sends: the league's head-to-head gameweeks with their deadlines (null where none
- *  is known), in order; the matchday margins (platformSettings.ts); and the matches kicking off near
- *  its hour, with when a read first found each at full time (null before). */
+/** What `clockOf` sends: the league's head-to-head gameweeks, or in total points those it scores,
+ *  with their deadlines (null where none is known), in order; the matchday margins
+ *  (platformSettings.ts); and the matches kicking off near its hour, with when a read first found
+ *  each at full time (null before). */
 export const heldClock = v.object({
   gameweeks: v.array(gameweekDeadline),
   margins: v.object({ beforeMs: v.number(), afterMs: v.number() }),
@@ -27,8 +29,8 @@ export type HeldClock = Infer<typeof heldClock>;
 
 /** League home's clock at a minute. */
 export type HomeClock = {
-  /** This gameweek (nextGameweek.ts's `thisGameweekOf`) among the league's head-to-heads; null
-   *  with none, as in total points or with fewer than two teams. */
+  /** This gameweek (nextGameweek.ts's `thisGameweekOf`) among the league's head-to-heads, or in
+   *  total points among the gameweeks it scores; null with none, as with fewer than two teams. */
   gameweek: number | null;
   /** The matchday open, by its gameweek and its matches' codes, smallest first; null while the
    *  home is quiet. */
@@ -67,15 +69,23 @@ function matchdayOpen(matches: HeldClock["matches"], margins: HeldClock["margins
 /** The open matchday's Vidiprinter as `matchdayOf` sends it; null while none is open. */
 export type HeldMatchday = { gameweek: number; commentary: HeldCommentary } | null;
 
-/** League home at `now`, from `ofLeague`'s read and the open matchday's. */
+/** League home at `now`, from `ofLeague`'s read and the open matchday's, its lineup's flagged
+ *  starters those not yet kicked off (`flaggedStartersAt`). */
 export function leagueHomeAt(held: HeldLeagueHome, matchday: HeldMatchday, now: number): LeagueHome {
-  const { recap, ...home } = held;
+  const { recap, yours, ...home } = held;
   return {
     ...home,
+    yours: yours?.lineup ? { ...yours, lineup: { ...yours.lineup, flagged: flaggedStartersAt(yours.lineup.flagged, now) } } : yours,
     matchday: matchday === null ? null : { gameweek: matchday.gameweek, commentary: commentaryAt(matchday.commentary, now) },
     recap: recap === null ? null : recapAt(recap, now),
   };
 }
+
+/** The flagged starters still in doubt at `now`: those whose club has yet to kick off this gameweek,
+ *  or has no match dated in it (Craig, 17 Nov 2026, on #2466). The preview judges its own alike.
+ *  `S12.16` */
+export const flaggedStartersAt = (flagged: readonly FlaggedStarter[], now: number): FlaggedStarter[] =>
+  flagged.filter(({ kickoff }) => kickoff === null || kickoff > now);
 
 /** The recap at `now`: gone once the moment it leaves has come. */
 function recapAt({ until, ...recap }: NonNullable<HeldLeagueHome["recap"]>, now: number): LeagueHome["recap"] {

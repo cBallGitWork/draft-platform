@@ -22,15 +22,11 @@ import {
   noXisWords,
   offTargetWords,
 } from "../../../src/patches/words";
-import { draftTabWords, runLabWords, saveDraftToRunLabWords } from "../../../src/scoring/words";
+import { runLabWords, saveDraftToRunLabWords } from "../../../src/scoring/words";
 import { ADMINS_VIEW, DRAFT_SAVED_AT, LAB_REPORT } from "../../support/src/scoring.harness";
-import { openScoring } from "../../support/src/scoringScreen.harness";
+import { openDraftTab, openScoring } from "../../support/src/scoringScreen.harness";
 import { manager, openApp } from "../../support/src/shell.harness";
 
-const openDraftTab = async () => {
-  await screen.findByRole("list");
-  await userEvent.click(screen.getByRole("button", { name: draftTabWords }));
-};
 const runButton = () => screen.getByRole("button", { name: runLabWords }) as HTMLButtonElement;
 
 describe("on the draft patch", () => {

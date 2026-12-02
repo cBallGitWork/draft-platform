@@ -11,25 +11,23 @@ import type { Area } from "../../convex/lineup/pitch";
 import type { LeagueRules, TradeReview, WEEKDAYS } from "../../convex/rules/leagueRulesShape";
 import type { DoubleGameweekRule } from "../../convex/scoring/values";
 import { hoursWords } from "../../convex/shared/time";
-import type { OddTeamOut } from "../../convex/table/roundRobin";
 import type { TieBreak } from "../../convex/table/standings";
 import { REVIEW_MS } from "../../convex/trades/tradeLimits";
 import { WAIVER_MS } from "../../convex/waivers/waiverLimits";
 import { noNumberWords, savedFromWords } from "../rules/words";
-import { AREA_WORDS, commissionerVetoWords, failedWords, leagueVoteWords, notSetWords, pointsAgainstWords, pointsForWords } from "../shared/words";
+import { AREA_WORDS, atMostWords, commissionerVetoWords, failedWords, inReviewWords, leagueVoteWords, menuWords, notSetWords, pointsAgainstWords, pointsForWords } from "../shared/words";
 import { inUnit, type PickClockUnit } from "./pickClock";
 
 export const SETTINGS_TITLE = "League settings";
 export const loadingWords = "Loading the league settings…";
 
 export const fixturesTitle = "Fixtures";
-export const oddTeamOutLabel = "With an odd number of teams, the team left over plays";
-export const oddTeamOutWords: Record<OddTeamOut, string> = { leagueAverage: "The league's average", bye: "No one (a bye)" };
-export const gamesLabel = "Head-to-head games each team plays a gameweek";
+export const gamesLabel = "Games a gameweek";
+export const gamesUnit = "head-to-heads per team";
 export const gamesHint = `A whole number, ${GAMES_FEWEST} or more. With fewer other teams than that, each team plays every other once a gameweek.`;
 /** Craig, 22 Oct 2026 (#266): "games played in past are done". */
-export const redrawWords = "Saving either redraws the fixtures from the gameweek it applies from. Gameweeks already played keep theirs.";
-export const blankGamesWords = noNumberWords("Games a gameweek");
+export const redrawWords = "Saving it redraws the fixtures from the gameweek it applies from. Gameweeks already played keep theirs.";
+export const blankGamesWords = noNumberWords(gamesLabel);
 /** The format (spec/03, S03.1): its lock, and why, is said again by the server's refusal. */
 export const formatLabel = "Format";
 export const formatWords: Record<LeagueRules["format"], string> = { headToHead: "Head-to-head", totalPoints: "Total points" };
@@ -38,14 +36,18 @@ export const formatHint = "Locked once the league's first scored gameweek begins
 export const doubleGameweekLabel = "Double gameweeks";
 export const doubleGameweekWords: Record<DoubleGameweekRule, string> = { bothMatches: "Both matches count", bestMatch: "Best match" };
 /** The deadline (spec/03, S03.3). */
-export const deadlineLabel = "Deadline, in minutes before the gameweek's first kickoff";
+export const deadlineLabel = "Deadline";
+export const deadlineUnit = "minutes before the gameweek's first kickoff";
 export const deadlineHint = "A whole number, 0 or more.";
-export const blankDeadlineWords = noNumberWords("Deadline");
+export const blankDeadlineWords = noNumberWords(deadlineLabel);
 
 /** The table's tie-breaks, whose order the commissioner changes (spec/03, S03.2). */
 export const tableTitle = "Table";
 export const tieBreaksLabel = "Tie-breaks, in order";
 export const tieBreakWords: Record<TieBreak, string> = { pointsFor: pointsForWords, headToHead: formatWords.headToHead, pointsAgainst: pointsAgainstWords };
+/** spec/03's play-offs, which no rule holds yet: placeholders in their place (the approved picture). */
+export const playOffTeamsLabel = "Play-off teams";
+export const playOffLegsLabel = "Play-off legs";
 
 export const squadTitle = "Squad";
 export const squadMaximumLabel = "Most players in a squad";
@@ -54,12 +56,28 @@ export const squadMaximumHint = `A whole number, ${STARTER_COUNT} to ${MOST_IN_S
  *  without a max"). */
 export const noSquadSizeWords = "This league's squads have no size limit, so its draft can't start: the draft's rounds are the squads' most players.";
 export const blankSquadMaximumWords = noNumberWords(squadMaximumLabel);
-export const areaMinimumsLabel = "Fewest players in each area";
-/** One area's box, for screen readers: "Fewest in Defence". */
-export const areaMinimumLabel = (area: Area) => `Fewest in ${AREA_WORDS[area]}`;
-export const areaMinimumsHint = "Whole numbers, 0 for none, adding up to no more than the squad's most. A player who plays two areas counts in one, whichever helps.";
+/** Each area's limits, one table (the approved picture): the fewest in the squad (spec/03, Squad
+ *  make-up), and the fewest and most on the pitch (S03.10). */
+export const areaLimitsLabel = "Each area";
+export const areaLimitsColumns = { squad: "In the squad", fewestStarting: "Fewest starting", mostStarting: "Most starting" } as const;
+/** Each area's boxes, for screen readers: "Defence, fewest in the squad". */
+export const areaMinimumLabel = (area: Area) => `${AREA_WORDS[area]}, fewest in the squad`;
+export const fewestStartingLabel = (area: Area) => `${AREA_WORDS[area]}, fewest starting`;
+export const mostStartingLabel = (area: Area) => `${AREA_WORDS[area]}, most starting`;
+export const areaMinimumsHint = "In the squad: whole numbers, 0 for none, adding up to no more than the squad's most. A player who plays two areas counts in one, whichever helps.";
+/** S03.11 and Craig's answer on #2788 (2 Dec 2026): a saved line-up outside new limits is flagged
+ *  and its manager fixes it before the deadline. */
+export const startingLimitsHint =
+  "Starting: whole numbers, the fewest no more than the most, with every formation preset inside them. From the next gameweek, a saved line-up outside them is flagged for its manager to fix before the deadline.";
 export const blankAreaMinimumWords = (area: Area) => noNumberWords(areaMinimumLabel(area), "put 0");
+export const blankFewestStartingWords = (area: Area) => noNumberWords(fewestStartingLabel(area), "put 0");
+export const blankMostStartingWords = (area: Area) => noNumberWords(mostStartingLabel(area));
+export const clubLimitLabel = "Players from one club";
+/** The club limit's tick: "At most" on screen, read out whole. */
+export const clubMaximumShown = atMostWords;
 export const clubMaximumWords = "A limit on players from one club";
+/** spec/03's carry-over, which no rule holds yet: a placeholder in its place (the approved picture). */
+export const carryOverLabel = "Carry-over";
 export const clubMaximumLabel = "Most players from one club";
 export const clubMaximumHint = `A whole number, ${MAX_PER_CLUB_FEWEST} or more.`;
 export const blankClubMaximumWords = noNumberWords(clubMaximumLabel, "turn the limit off");
@@ -82,17 +100,25 @@ export const pickClockUnitLabel = "Time for each pick, in";
 export const pickClockUnitWords: Record<PickClockUnit, string> = { seconds: "Seconds", minutes: "Minutes", hours: "Hours" };
 export const pickClockHint = `From ${PICK_SECONDS_FEWEST} seconds to ${inUnit(PICK_SECONDS_MOST, "hours")} hours.`;
 export const blankPickClockWords = noNumberWords(pickClockLabel);
+/** The Draft tab's row for auto-pick, the approved picture's short label. */
+export const autoPickLabel = "Auto-pick"; // literal-ok: the settings row's label; the draft room's AUTO_PICK_TITLE is another feature's, which featureImports keeps out
 export const autoPickWords = "Auto-pick after timeouts";
+/** The Auto-pick line as 1440-draft.png has it: a tick, "After", the box, "timeouts". */
+export const autoPickAfterWords = "After";
+export const timeoutsUnitWords = "timeouts";
 export const timeoutsLabel = "Timeouts before auto-pick";
 /** spec/04, Auto-pick. */
 export const timeoutsHint = `A whole number, ${TIMEOUTS_FEWEST} to ${TIMEOUTS_MOST}. A clock that runs out makes the pick and counts as a timeout; a manager on auto-pick can take control back himself.`;
 export const neverAutoPickWords = "Never: the clock runs for every pick.";
 export const blankTimeoutsWords = noNumberWords(timeoutsLabel, "turn auto-pick after timeouts off");
-export const undraftedLabel = "Players nobody drafts go to";
+export const undraftedLabel = "Undrafted players go to";
 export const undraftedWords: Record<UndraftedGoTo, string> = { waivers: "Waivers", freeAgents: "Free agents" };
 
 export const tradesTitle = "Trades";
 export const tradeReviewLabel = "An accepted trade is reviewed by";
+/** The Trades tab's rows, the approved picture's short labels. */
+export const tradeReviewRowLabel = "Review";
+export const tradeDeadlineRowLabel = "Trade deadline";
 export const tradeReviewWords: Record<TradeReview, string> = {
   none: "No one",
   veto: commissionerVetoWords,
@@ -102,18 +128,20 @@ export const tradeReviewWords: Record<TradeReview, string> = {
 export const tradeReviewHint =
   `With no one, an accepted trade goes through at once; a review lasts ${hoursWords(REVIEW_MS)}. Under a veto, a trade the commissioner is in goes to the co-commissioner, or to a vote if there is none. Under a vote, it is blocked only if most of the managers still playing vote against it.`;
 export const tradeDeadlineWords = "A trade deadline";
+/** The Trade deadline line as 1440-trades.png has it: a tick, "No trades after", the gameweek. */
+export const tradeDeadlineAfterWords = "No trades after";
 export const tradeDeadlineLabel = "No trades after gameweek";
 /** Craig, 6 Nov 2026, on #383; the season's last gameweek is however many it has (#1618). */
 export const tradeDeadlineHint = (seasonGameweeks: number) =>
   `A gameweek, ${FIRST_GAMEWEEK} to ${seasonGameweeks}. Trades stop once its last match is over: open offers close, and a trade already in review finishes it.`;
-export const blankTradeDeadlineWords = noNumberWords(tradeDeadlineLabel, "turn the trade deadline off");
+export const blankTradeDeadlineWords = "The trade deadline has no gameweek. Choose one, or turn the deadline off, then save.";
 
 /** How waivers run (spec/03, spec/08; #1200, the waivers picture's Waivers tab). */
 export const waiversTitle = "Waivers";
 export const waiverOrderLabel = "Waiver order";
-/** Each order type explained, and when a change applies (Craig, 6 Nov 2026, on #1200). */
+/** Each order type explained, and when a change applies (Craig, 6 Nov 2026, on #1200; S03.11). */
 export const waiverOrderHint =
-  "Reverse table order: the bottom of the table claims first; a team that wins a claim drops to the bottom until the gameweek ends, when the order is worked out again. Rotating: whoever last won a claim drops to the bottom, and it never resets. A change applies at once, from today's order.";
+  "Reverse table order: the bottom of the table claims first; a team that wins a claim drops to the bottom until the gameweek ends, when the order is worked out again. Rotating: whoever last won a claim drops to the bottom, and it never resets. A change counts from the next deadline, from the order as it stands then.";
 export const runsLabel = "Runs, UK time";
 export const runDayLabel = (run: number) => `Run ${run}'s day`;
 export const runTimeLabel = (run: number) => `Run ${run}'s time`;
@@ -137,7 +165,20 @@ export const runTimeWords = (hour: number, minute: number) => `${String(hour).pa
 /** The draft order, which the commissioner sets or draws at random (Craig, 4 Nov 2026, on #1087
  *  and #1089). */
 export const teamOrderTitle = "Draft order";
-export const teamOrderHint = "Teams start in the order they joined, and a team that joins later goes to the bottom. A move or a draw saves at once.";
+export const teamOrderHint = "A team that joins later goes to the bottom.";
+/** At the title plate's far end: the order turns each round (S04.18). */
+export const snakeWords = "Snake";
+/** The table's heads; the place and the moves are read out only. */
+export const teamOrderColumns = {
+  place: { short: "Pick", long: "Pick" },
+  team: { short: "Team", long: "Team" },
+  iPick: { short: "I'll pick", long: "You pick for this team" },
+  moves: { short: "Move", long: "Move" },
+};
+/** Each "I'll pick" tick, for screen readers. */
+export const iPickLabel = (team: string) => `I'll pick for ${team}`; // one-home-ok: the draft room's own words are another feature's, which featureImports keeps out
+/** Beside Draw at random once the last move, draw or tick has saved: there is no Save bar. */
+export const orderSavedWords = "Saved";
 export const drawOrderWords = "Draw at random";
 export const draftStartedWords = "The draft has started, so this order is fixed.";
 export const teamOrderLoadingWords = "Loading the draft order…";
@@ -188,3 +229,32 @@ export const settingsTabWords: Record<SettingsTab, string> = {
   trades: tradesTitle,
   draftOrder: teamOrderTitle,
 };
+
+/** The right-hand widgets (README, Interaction notes): what each tab's rules lead to. */
+export const gameweeksWidgetTitle = "Gameweeks";
+export const editGameweeksWords = "Edit ›";
+export const gameweeksLoadingWords = "Loading the gameweeks…"; // one-home-ok: the Gameweeks screen's own words are another feature's, which featureImports keeps out
+/** A ticked gameweek before the scoring start, the start itself, and an unticked gameweek. */
+export const noScoresWords = "No scores";
+export const scoringStartsWords = "Scoring starts";
+export const notUsedWords = "Not used";
+export const draftWidgetTitle = "The draft";
+export const draftRoundsLabel = "Rounds";
+export const draftPicksLabel = "Picks";
+export const draftTeamsLabel = "Teams";
+/** The draft's start once it has begun. */
+export const draftBegunWords = "Started";
+export const draftRoomWords = "Draft room ›";
+export const draftOrderLinkWords = "Draft order ›";
+/** The Trades tab's widget (S08.30). */
+export const inReviewWidgetTitle = inReviewWords;
+export const inReviewLoadingWords = "Loading the trades in review…";
+export const tradeInReviewWords = (fromTeamName: string, toTeamName: string) => `${fromTeamName} ⇄ ${toTeamName}`;
+export const reviewEndsAtWords = (when: string) => `Ends ${when}`;
+export const noneInReviewWords = "None in review";
+export const tradesLinkWords = `${menuWords.trades} ›`;
+/** The Draft order tab's widget: the snake's second round (S04.18). */
+export const roundTwoWidgetTitle = "Round 2";
+export const reversedWords = "Reversed";
+/** The Squad tab's widget, read-only (S03.10). */
+export const presetsWidgetTitle = "Formation presets";

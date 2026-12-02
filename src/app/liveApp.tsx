@@ -9,7 +9,9 @@ import { liveTrades } from "../trades/liveTrades";
 import { useLiveFeedback } from "../feedback/liveFeedback";
 import { useLivePatches } from "../patches/livePatches";
 import { Loading } from "../ui/Panel";
+import { NewVersionBar, NewVersionWatch } from "../frame/NewVersionBar";
 import { ReadFailed } from "../frame/ReadFailed";
+import { syncServerTime } from "../shared/serverClock";
 import { SignOut } from "../frame/topBar/SignOut";
 import { useLiveTopBar } from "../frame/topBar/liveTopBar";
 import type { AuthActions, Session } from "../signIn/seam";
@@ -71,11 +73,29 @@ export function LiveApp({ linkCode }: { linkCode: string | null }) {
   // would turn a good link into "expired" (liveApp.provider.test.tsx).
   return (
     <ConvexAuthProvider client={client} shouldHandleCode={false}>
+      <LiveNewVersionWatch />
+      <LiveServerTime />
+      <NewVersionBar />
       <ShellFailed>
         <LiveShell linkCode={linkCode} />
       </ShellFailed>
     </ConvexAuthProvider>
   );
+}
+
+/** Compares the server's version with this tab's, live, so a release this tab can't work with
+ *  shows the bar above it, signed in or not (spec/12, S12.13). */
+function LiveNewVersionWatch() {
+  return <NewVersionWatch serverVersion={useQuery(api.release.version.current, {})} />;
+}
+
+/** Asks the server its time once, as the tab opens, so every countdown goes by it (S04.24, S05.50). */
+function LiveServerTime() {
+  const now = useMutation(api.release.serverTime.now);
+  useEffect(() => {
+    void syncServerTime(() => now({}));
+  }, [now]);
+  return null;
 }
 
 /** The thrown value is wrapped, as it can itself be null. */
@@ -120,7 +140,6 @@ function LiveShell({ linkCode }: { linkCode: string | null }) {
   const { signIn, signOut } = useAuthActions();
   const ask = useAction(api.signIn.signInLinks.ask);
   const leagues = useLiveLeagues();
-  const { mail, unreadMail } = useLiveMail();
   const joining = useLiveJoining();
   const admin = useLiveAdmin();
   const squads = useLiveSquads();
@@ -129,6 +148,8 @@ function LiveShell({ linkCode }: { linkCode: string | null }) {
   const feedback = useLiveFeedback();
   const patches = useLivePatches();
   const account = useQuery(api.signIn.account.signedInAs, isAuthenticated ? {} : "skip");
+  // The top menu's Mail count follows the picked league, as its Mail widget does (#2843).
+  const { mail, unreadMail } = useLiveMail(account?.currentLeagueId ?? null);
   const clubColours = useQuery(api.football.clubKits.all, isAuthenticated ? {} : "skip");
   const [checkingLink, setCheckingLink] = useState(linkCode !== null);
   const redeemed = useRef(false);

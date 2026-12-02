@@ -4,8 +4,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { draftOrderRefusals } from "../../../convex/draft/draftOrder";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { expectRefused } from "../../support/convex/test.harness";
-import { actingAs, addManagers, adminCreatesLeague, COMMISSIONER, MANAGERS, type TestConvex } from "../../support/convex/leagues.harness";
-import { fakeResend, signInDeployment } from "../../support/convex/signIn.harness";
+import { actingAs, addManagers, COMMISSIONER, MANAGERS, type TestConvex, freshLeague } from "../../support/convex/leagues.harness";
 import { teamNumbered } from "../../../convex/leagues/teams";
 
 // The commissioner's draft order (spec/04, Starting it; #1087): it starts as the order the teams
@@ -15,10 +14,7 @@ let t: TestConvex;
 let leagueId: Id<"leagues">;
 let teams: Id<"teams">[];
 beforeEach(async () => {
-  t = await signInDeployment();
-  fakeResend();
-  leagueId = await adminCreatesLeague(t, 5);
-  teams = await addManagers(t, leagueId, MANAGERS.slice(0, 3));
+  ({ t, leagueId, teams } = await freshLeague({ managers: MANAGERS.slice(0, 3), maxTeams: 5 }));
 });
 
 const readWhole = async (email = COMMISSIONER) => (await actingAs(t, email)).query(api.draft.draftOrder.teamOrder, { leagueId });
@@ -30,10 +26,20 @@ const set = async (teamIds: Id<"teams">[], email = COMMISSIONER) =>
 describe("the commissioner's draft order", () => {
   test("starts as the order the teams joined in, with their names", async () => {
     expect(await read()).toEqual([
-      { teamId: teams[0], name: teamNumbered(1) },
-      { teamId: teams[1], name: teamNumbered(2) },
-      { teamId: teams[2], name: teamNumbered(3) },
+      { teamId: teams[0], name: teamNumbered(1), commissionerPicks: null },
+      { teamId: teams[1], name: teamNumbered(2), commissionerPicks: null },
+      { teamId: teams[2], name: teamNumbered(3), commissionerPicks: null },
     ]);
+  });
+
+  test("S04.31 says which teams with no manager the commissioner picks for, and none for a managed team", async () => {
+    await t.run(async (ctx) => {
+      await ctx.db.patch("teams", teams[1], { managerEmail: undefined });
+      await ctx.db.patch("teams", teams[2], { managerEmail: undefined });
+    });
+    await (await actingAs(t, COMMISSIONER)).mutation(api.draft.draftCommissioner.markForCommissioner, { leagueId, teamId: teams[2], marked: true });
+
+    expect((await read()).map(({ commissionerPicks }) => commissionerPicks)).toEqual([null, false, true]);
   });
 
   test("is saved as he orders it", async () => {

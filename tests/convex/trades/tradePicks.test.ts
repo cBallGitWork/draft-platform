@@ -8,9 +8,9 @@ import { pickTradeRefusals } from "../../../convex/trades/tradePicks";
 import { REVIEW_MS } from "../../../convex/trades/tradeLimits";
 import { ARSENAL, insertClubs, insertPlayers, type HeldPlayer } from "../../support/convex/footballRows.harness";
 import { changeEveryRules } from "../../support/convex/leagueRules.harness";
-import { addManagers, adminCreatesLeague, COMMISSIONER, eventsIn, lettersTo, type TestConvex, ANN, BOB, CAT } from "../../support/convex/leagues.harness";
+import { COMMISSIONER, eventsIn, lettersTo, type TestConvex, ANN, BOB, CAT, freshLeague } from "../../support/convex/leagues.harness";
+import { tradesOf } from "../../support/convex/screenReads.harness";
 import { pickOf, pickTradeSteps } from "../../support/convex/trades.harness";
-import { fakeResend, signInDeployment } from "../../support/convex/signIn.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 // Draft picks in trades (spec/04, The picks; #1096): before the draft starts only, one pick for one
 // pick and nothing else. A traded pick is a team's pick in a round, not a fixed slot (Craig, 8 Nov
@@ -39,10 +39,7 @@ const tradesAre =(trades: TradeRules) => changeEveryRules(t, leagueId, (rules) =
 
 beforeEach(async () => {
   vi.useFakeTimers();
-  t = await signInDeployment();
-  fakeResend();
-  leagueId = await adminCreatesLeague(t, 5);
-  [ann, bob, cat] = await addManagers(t, leagueId, [ANN, BOB, CAT]);
+  ({ t, leagueId, teams: [ann, bob, cat] } = await freshLeague({ managers: [ANN, BOB, CAT], maxTeams: 5 }));
   await t.run(async (ctx) => {
     await insertClubs(ctx, [ARSENAL]);
     await insertPlayers(ctx, PLAYERS);
@@ -90,34 +87,34 @@ describe("a pick swap", () => {
   test("is on the Trades screen: each team's picks it holds now, held while in review, none once the draft starts", async () => {
     await tradesAre({ review: "veto", deadline: null });
     const picksOn = async (email: string) => {
-      const view = await (await as(email)).query(api.trades.tradeScreen.ofMyTeam, { leagueId, now: Date.now() });
+      const view = await tradesOf(await as(email), leagueId);
       return new Map(view.teams.map((team) => [team.teamId, team.picks.map(({ round, teamId, held }) => ({ round, teamId, held }))]));
     };
     expect((await picksOn(ANN)).get(ann)).toEqual([
-      { round: 1, teamId: ann, held: false },
-      { round: 2, teamId: ann, held: false },
+      { round: 1, teamId: ann, held: null },
+      { round: 2, teamId: ann, held: null },
     ]);
     const { offerId } = await offerPicks(ANN, bob, pickOf(ann, 1), pickOf(bob, 2));
     // The open offer carries its picks for a counter to start with (#1471).
-    const open = await (await as(BOB)).query(api.trades.tradeScreen.ofMyTeam, { leagueId, now: Date.now() });
+    const open = await tradesOf(await as(BOB), leagueId);
     expect(open.offers[0].pickTerms).toEqual({ gives: pickOf(ann, 1), gets: pickOf(bob, 2) });
     await accept(BOB, offerId);
     const inReview = await picksOn(CAT);
-    expect(inReview.get(ann)?.[0]).toEqual({ round: 1, teamId: ann, held: true });
-    expect(inReview.get(cat)?.every(({ held }) => !held)).toBe(true);
+    expect(inReview.get(ann)?.[0]).toEqual({ round: 1, teamId: ann, held: "commissioner" });
+    expect(inReview.get(cat)?.every(({ held }) => held === null)).toBe(true);
 
     vi.setSystemTime(Date.now() + REVIEW_MS);
     await t.mutation(internal.trades.tradeReview.finish, { offerId });
     const after = await picksOn(ANN);
     expect(after.get(ann)).toEqual([
-      { round: 2, teamId: ann, held: false },
-      { round: 2, teamId: bob, held: false },
+      { round: 2, teamId: ann, held: null },
+      { round: 2, teamId: bob, held: null },
     ]);
     expect(after.get(bob)).toEqual([
-      { round: 1, teamId: ann, held: false },
-      { round: 1, teamId: bob, held: false },
+      { round: 1, teamId: ann, held: null },
+      { round: 1, teamId: bob, held: null },
     ]);
-    const view = await (await as(ANN)).query(api.trades.tradeScreen.ofMyTeam, { leagueId, now: Date.now() });
+    const view = await tradesOf(await as(ANN), leagueId);
     expect(view.teams[0].picks[1].teamName).toBe(await teamName(bob));
 
     await start();
@@ -176,7 +173,7 @@ describe("a pick swap", () => {
     await offerPicks(ANN, bob, pickOf(ann, 1), pickOf(bob, 2));
     const annsTeam = await teamName(ann);
     const bobsTeam = await teamName(bob);
-    const { offers: [shown] } = await (await as(BOB)).query(api.trades.tradeScreen.ofMyTeam, { leagueId, now: Date.now() });
+    const { offers: [shown] } = await tradesOf(await as(BOB), leagueId);
     expect(shown.picks).toEqual({ gives: `the ${annsTeam} round 1 pick`, gets: `the ${bobsTeam} round 2 pick` });
     expect(shown.pickTerms).toEqual({ gives: { round: 1, teamId: ann }, gets: { round: 2, teamId: bob } });
     expect(shown.gives).toEqual([]);

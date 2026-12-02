@@ -43,6 +43,17 @@ fails_loudly() { # text hook payload [env...]: the hook exits 1, prints nothing 
 bad_payloads=( # each with what the hook says of it
   '' 'is empty'  'not json' "isn't JSON"  '[]' 'is JSON but not an object'  '"x"' 'is JSON but not an object'
 )
+rejects_bad_payloads() { # hook...: each hook exits 1 on each payload it can't read, saying what came
+  local hook i
+  for hook in "$@"; do
+    for ((i = 0; i < ${#bad_payloads[@]}; i += 2)); do
+      fails_loudly "${bad_payloads[i + 1]}" "$hook" "${bad_payloads[i]}"
+    done
+  done
+}
+tool_call() { # tool input [session]: a hook payload calling the tool, with the session id when given
+  "$jq" -nc --arg t "$1" --argjson i "$2" --arg s "${3:-}" '{tool_name:$t,tool_input:$i} + (if $s == "" then {} else {session_id:$s} end)'
+}
 denies_unreadable() { # hook: a guard denies each payload it can't read, saying what came, never lets it through
   local i
   for ((i = 0; i < ${#bad_payloads[@]}; i += 2)); do
@@ -60,13 +71,14 @@ stand_in_gh() { # the stand-in's bash script on stdin: it runs as gh, first on P
 }
 stand_in_api() { # every stand-in's answer to gh api's reads of a pull request (pull_request.py): the open
   # pull requests ($FAKE_OPEN_PRS, one on feat/x by default), and one titled $FAKE_TITLE with $FAKE_BODY's file
-  # for its body and $FAKE_LABELS
+  # for its body, $FAKE_LABELS and GitHub's mergeable_state $FAKE_STATE (clean by default)
   cat <<'EOF'
 if [ "$1" = api ]; then
   case "$2" in
     *"pulls?"*) open_prs=${FAKE_OPEN_PRS:-'[{"number":5,"head":{"ref":"feat/x"}}]'}; echo "$open_prs";;
     */pulls/*) /usr/bin/jq -nc --arg t "${FAKE_TITLE:-feat: x}" --rawfile b "${FAKE_BODY:-/dev/null}" \
-      --argjson l "${FAKE_LABELS:-[]}" '{title:$t,body:$b,labels:$l,head:{sha:"abc"},base:{ref:"main"}}';;
+      --argjson l "${FAKE_LABELS:-[]}" --arg m "${FAKE_STATE:-clean}" \
+      '{title:$t,body:$b,labels:$l,head:{sha:"abc"},base:{ref:"main"},mergeable_state:$m}';;
     *) echo "stand-in gh: no answer for $2" >&2; exit 1;;
   esac
   exit 0
@@ -76,4 +88,5 @@ EOF
 bash_cmd() { "$jq" -nc --arg c "$1" '{tool_name:"Bash",tool_input:{command:$c}}'; }
 bash_in() { "$jq" -nc --arg c "$2" --arg d "$1" '{tool_name:"Bash",tool_input:{command:$c},cwd:$d}'; }  # dir command
 gh_call() { "$jq" -nc --arg t "mcp__github__$1" --argjson i "$2" '{tool_name:$t,tool_input:$i}'; }  # tool input-json
+filled_body() { printf '## What\n\nA manager sees his squad.\n\nPart of #12\n'; }  # a pull request body that passes (Flol)
 template_body() { sed 's/^Part of #.*/Part of #12/' "$hooks/../../.github/pull_request_template.md"; }  # the whole template, filled in

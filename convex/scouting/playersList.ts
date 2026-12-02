@@ -14,12 +14,13 @@ import { DEFAULT_PERIOD, period } from "./periods";
 import { listFigures, shownStat } from "./playersOrder";
 import { shownSeasonPoints } from "./shownSeasonPoints";
 import { withOwnStats } from "../scoring/ownStats";
+import { scoredStats } from "../scoring/scoringSet";
 import type { StoredScoringSet } from "../scoring/scoringSetShape";
 import { gameModeOf, gameModeShape } from "../rules/gameMode";
 import { seasonRules } from "../rules/rulesHistory";
 import { latestSiteScoring } from "../scoring/siteVersions";
 import { CATALOGUE_STATS } from "../scoring/statCatalogue";
-import { firstRunsIn, runAhead, type RunAhead } from "../waivers/waiverLock";
+import type { RunAhead } from "../waivers/runsAhead";
 import { squadRowsIn } from "../squads/squadPlace";
 import { waiverRowsIn } from "../waivers/waiverPlayers";
 
@@ -82,7 +83,8 @@ const listedPlayer = v.object({
   ownerTeamName: v.union(v.string(), v.null()),
   /** While he is on waivers (spec/08), from when a run may take him; null when he isn't. The run
    *  that can first take him moves with the clock, which this list doesn't take, so the browser
-   *  asks it of `firstRuns` and adds it (`ListedPlayer`, #1467). */
+   *  works it out at its minute from ../waivers/waiverClock.ts's `clockOf` and adds it
+   *  (`ListedPlayer`, #1467, #2008). */
   onWaivers: v.union(v.object({ claimableFrom: v.number() }), v.null()),
   /** His points this season under the site's scoring, as his card adds them up in this league
    *  (seasonPoints.ts), or null ("—") while none of his matches is priced; before the new season's
@@ -112,6 +114,9 @@ const playersList = v.object({
   clubs: v.array(clubRecord),
   /** The site's latest set's own stats, in its order, offered beside the catalogue's (#910). */
   ownStats: v.array(offeredOwnStat),
+  /** The stats that set scores, by key (a catalogue stat's or an own stat's), in its order: the
+   *  stat box's short list, above the rest (spec/19, `S19.5`). */
+  scored: v.array(v.string()),
   players: v.array(listedPlayer),
   /** The season the points are from while they are last season's, by the year it starts, for the
    *  head to name ("Pts 25/26"); null while they are this season's. */
@@ -182,7 +187,7 @@ export const list = query({
     };
     const rows = players.map(rowOf);
     const mode = gameModeOf((await seasonRules(ctx, leagueId)).latest);
-    const listed = { clubs: [...listedClubOf.values()], ownStats, players: rows, pointsSeason: lastSeason, periodGameweeks: over?.gameweeks ?? [], mode };
+    const listed = { clubs: [...listedClubOf.values()], ownStats, scored: scoredStats(set), players: rows, pointsSeason: lastSeason, periodGameweeks: over?.gameweeks ?? [], mode };
     if (keep === undefined) return listed;
     const kept = rows.find(({ code }) => code === keep) ?? (await keptOutside(ctx, keep, listedClubOf, rowOf));
     return { ...listed, kept };
@@ -237,19 +242,3 @@ export async function onWaiversIn(ctx: QueryCtx, leagueId: Id<"leagues">): Promi
   const onWaivers = await waiverRowsIn(ctx, leagueId);
   return new Map(onWaivers.map((row) => [row.playerCode, { claimableFrom: row.claimableFrom }]));
 }
-
-const firstRunOfPlayer = v.object({ playerCode: v.number(), firstRun: v.union(runAhead, v.null()) });
-export type FirstRunOfPlayer = Infer<typeof firstRunOfPlayer>;
-
-/** Each player on the league's waivers at `now` with the run that can first take him, still to
- *  come, and the gameweek whose lock it may fall in (#1467), for the list's rows. A query of its
- *  own, so the minute never reads the list again. Anyone not in the league is refused. */
-export const firstRuns = query({
-  args: { leagueId: v.id("leagues"), now: v.number() },
-  returns: v.array(firstRunOfPlayer),
-  handler: async (ctx, { leagueId, now }): Promise<FirstRunOfPlayer[]> => {
-    await memberOf(ctx, leagueId);
-    const firstRunOf = await firstRunsIn(ctx, leagueId, now);
-    return [...(await onWaiversIn(ctx, leagueId))].map(([playerCode, { claimableFrom }]) => ({ playerCode, firstRun: firstRunOf(claimableFrom) }));
-  },
-});

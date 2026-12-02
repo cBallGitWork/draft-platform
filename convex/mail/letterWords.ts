@@ -17,6 +17,11 @@ export const adminByline = "The admin";
 const handOn = "The team stays, for the commissioner to hand to someone new.";
 const inPlaceOf = (replaced: string | null) => (replaced === null ? "" : ` in place of ${replaced}`);
 const forTeam = (teamName: string | null) => teamName ?? aNewTeamWords;
+/** The letter's words when commissioner `replaced` steps down and `email` takes the role on (S01.5). */
+export const steppedDownBody = (replaced: string, email: string) =>
+  `${replaced} stepped down as the league's commissioner, and ${email} takes the role on.`;
+/** The subject of the letter naming `email` the league's commissioner, however the role came. */
+export const commissionerSubject = (email: string) => `${email} is the commissioner`;
 const joinedSubject = ({ email, teamName }: { email: string; teamName: string }) => `${email} joined as manager of ${teamName}`;
 
 /** The letter reporting `event`, done by `who`, telling any time with `tell`, in the reader's zone. */
@@ -26,8 +31,13 @@ export function eventLetter(event: LeagueEvent, who: string, tell: TellMoment): 
       return { subject: `${event.name} was created`, body: `${who} created the league, for up to ${event.maxTeams} teams.` };
     case "commissionerNamed":
       return {
-        subject: `${event.email} is the commissioner`,
+        subject: commissionerSubject(event.email),
         body: `${who} named ${event.email} the league's commissioner${inPlaceOf(event.replaced)}.`,
+      };
+    case "commissionerSteppedDown":
+      return {
+        subject: commissionerSubject(event.email),
+        body: steppedDownBody(event.replaced, event.email),
       };
     case "coCommissionerNamed":
       return {
@@ -181,9 +191,10 @@ function swappedBody(event: Extract<LeagueEvent, { kind: "fixturesSwapped" }>, w
 /** A match as a letter names it: "Arsenal v Chelsea". */
 export const matchWords = (home: string, away: string) => `${home} v ${away}`;
 
-/** Each part of a league's rules as a letter names it, and the scoring, which letters filed before
- *  it became the site's (#354) name. */
-const RULES_PART_WORDS: Record<keyof LeagueRules | "scoring", string> = {
+/** Each part of a league's rules as a letter names it, the scoring, which letters filed before it
+ *  became the site's (#354) name, and the odd team out, which those filed before the bye was
+ *  dropped (S03.4) do. */
+const RULES_PART_WORDS: Record<keyof LeagueRules | "scoring" | "oddTeamOut", string> = {
   format: "format",
   squad: "squad limits",
   areaLimits: "limits on the pitch",
@@ -198,6 +209,8 @@ const RULES_PART_WORDS: Record<keyof LeagueRules | "scoring", string> = {
   draft: "draft settings",
   trades: "trade settings",
   instructions: "team instructions",
+  classic: "classic mode",
+  lineLimits: "classic mode's limits on the pitch",
   scoring: "scoring",
 };
 

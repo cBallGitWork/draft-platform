@@ -90,6 +90,18 @@ const killChains = (t: TestConvex) =>
   });
 const lateStatsRun = (t: TestConvex) => t.action(internal.stats.matchStatsSync.run, { trigger: CRON_TRIGGER });
 
+test("S20.23 where timed jobs are off, as on development, Sportmonks' tick is never armed, token or not", async () => {
+  vi.stubEnv(SPORTMONKS_TOKEN_ENV, TOKEN);
+  vi.stubEnv(TIMED_JOBS_SETTING, "");
+  vi.setSystemTime(LIVE_NOW);
+  const t = freshConvex();
+  await sync(t);
+
+  await t.mutation(internal.stats.liveTicks.arrange, { feed: "sportmonksLive", ranTick: false, busy: null });
+  await lateStatsRun(t);
+  expect(await pendingJobs(t, internal.football.sportmonks.sportmonksLive.tick)).toEqual([]);
+});
+
 test("a chain that died starts again at the next late stats run", async () => {
   const t = await withHullEverton();
   vi.setSystemTime(KICKOFF - 2 * 24 * 60 * MINUTE_MS);

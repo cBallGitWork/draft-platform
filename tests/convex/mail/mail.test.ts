@@ -2,11 +2,10 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { refusals } from "../../../convex/shared/leagueAccess";
-import { ADMIN, COMMISSIONER, CO_COMMISSIONER, LEAGUE_NAME, actingAs, addManagers, adminCreatesLeague, TEST_LEAGUE_TEAMS, type TestConvex, ANN, BOB, CAT, TEAM_1, TEAM_2, TEAM_3 } from "../../support/convex/leagues.harness";
+import { ADMIN, COMMISSIONER, CO_COMMISSIONER, LEAGUE_NAME, actingAs, addManagers, adminCreatesLeague, TEST_LEAGUE_TEAMS, type TestConvex, ANN, BOB, CAT, TEAM_1, TEAM_2, TEAM_3, freshLeague } from "../../support/convex/leagues.harness";
 import { adminByline } from "../../../convex/mail/letterWords";
 import { mailRefusals } from "../../../convex/mail/mail";
 import { BODY_MAX, LATEST_LETTERS, LETTERS_SHOWN, SUBJECT_MAX, UNREAD_COUNTED } from "../../../convex/mail/mailLimits";
-import { fakeResend, signInDeployment } from "../../support/convex/signIn.harness";
 import { MINUTE_MS } from "../../../convex/shared/time";
 import { PRODUCT_NAME } from "../../../convex/shared/product";
 import { expectRefused } from "../../support/convex/test.harness";
@@ -18,9 +17,7 @@ import { changeRulesTo } from "../../support/convex/leagueRules.harness";
 let t: TestConvex;
 let leagueId: Id<"leagues">;
 beforeEach(async () => {
-  t = await signInDeployment();
-  fakeResend();
-  leagueId = await adminCreatesLeague(t);
+  ({ t, leagueId } = await freshLeague());
 });
 
 async function mailOf(email: string) {
@@ -87,6 +84,20 @@ describe("letters about the league's events", () => {
     expect(await (await mailOf(ANN)).letters()).toHaveLength(3);
   });
 
+  test("S16.1: the top menu's unread count in one league counts that league's letters and the site's, as its Mail widget does (#2843)", async () => {
+    const otherLeague = await adminCreatesLeague(t, TEST_LEAGUE_TEAMS, "Other");
+    await addManagers(t, leagueId, [ANN]);
+    await addManagers(t, otherLeague, [ANN, BOB]);
+    await t.run((ctx) => ctx.db.insert("letters", { to: ANN, at: Date.now(), subject: "Patch 1.4", body: "Clean sheets." }));
+    const ann = await actingAs(t, ANN);
+    const unreadIn = (league: Id<"leagues">) => ann.query(api.mail.mail.unreadCount, { leagueId: league });
+
+    expect(await unreadIn(leagueId)).toBe(2);
+    expect(await unreadIn(otherLeague)).toBe(3);
+    expect(await unreadIn(leagueId)).toBe((await ann.query(api.mail.mail.latest, { leagueId }))?.unread);
+    expect(await (await mailOf(ANN)).unread()).toBe(4);
+  });
+
   test("the copy to whoever did it is filed read, and everyone else's unread", async () => {
     await addManagers(t, leagueId, [ANN]);
     await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.leagues.setMaxTeams, { leagueId, maxTeams: 6 });
@@ -148,7 +159,7 @@ describe("letters about the league's events", () => {
     ]);
   });
 
-  test("each carries its one link to where what it reports shows: a join or a leaving to the table, a rule change to League settings; one about nothing shown has none (S16.2, S16.8)", async () => {
+  test("S16.2 S16.10: each carries its one link to where what it reports shows: a join or a leaving to the table, a rule change to League settings; one about nothing shown has none", async () => {
     await addManagers(t, leagueId, [ANN, BOB]);
     vi.advanceTimersByTime(MINUTE_MS);
     await (await actingAs(t, ANN)).mutation(api.leagues.teams.leave, { leagueId });
@@ -219,7 +230,7 @@ describe("unread", () => {
   test("signed out, there is no Mail", async () => {
     expect(await t.query(api.mail.mail.letters, {})).toEqual([]);
     expect(await t.query(api.mail.mail.unreadCount, {})).toBe(0);
-    expect(await t.query(api.mail.mail.latest, {})).toBeNull();
+    expect(await t.query(api.mail.mail.latest, { leagueId })).toBeNull();
   });
 
   test(`a screen's Mail widget reads the newest ${LATEST_LETTERS} letters, as Mail lists them, and Mail's unread count`, async () => {
@@ -233,7 +244,7 @@ describe("unread", () => {
     const [newest] = await ann.letters();
     await ann.open(newest.letterId);
 
-    const latest = (await (await actingAs(t, ANN)).query(api.mail.mail.latest, {}))!;
+    const latest = (await (await actingAs(t, ANN)).query(api.mail.mail.latest, { leagueId }))!;
     expect(latest.letters).toEqual((await ann.letters()).slice(0, LATEST_LETTERS));
     expect(latest.unread).toBe(await ann.unread());
   });

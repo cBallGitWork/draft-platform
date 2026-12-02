@@ -12,7 +12,7 @@ export const STILL_REACHING_IN: string[] = [
   "src/frame/LeaguelessFrame -> src/feedback/FeedbackPage",
   "src/home/HomePage -> src/matchup/Vidiprinter",
   "src/premierLeague/MatchPage -> src/matchup/Vidiprinter",
-  "src/home/HomePage -> src/myTeam/squad/MailWidget",
+  "src/home/HomeMail -> src/myTeam/squad/MailWidget",
   "src/leagueSettings/SettingsPage -> src/myTeam/claims/EveryTeamTable",
   "src/leagueSettings/SettingsPage -> src/myTeam/claims/WaiverOrderPanel",
   "src/mail/MailPage -> src/leagues/access",
@@ -79,7 +79,7 @@ export const STILL_IMPORTING_SCHEMA: string[] = [
 /** Files three or more other features import (rule 5), without the extension. Each goes when it
  *  moves to shared/ or ui/, or its users drop to two. */
 export const STILL_USED_BY_THREE: string[] = [
-  "convex/admin/feedFailureEmails",
+  "convex/admin/feedStatuses",  // feedFailureEmails' users, which log runs through its afterRunLogged since #2500
   "convex/admin/platformSettings",
   "convex/admin/sideRuns",  // matchup/thresholdSteps reads its SideMatchOutcome type since #2068
   "convex/draft/draftRow",
@@ -154,6 +154,7 @@ export const STILL_USED_BY_THREE: string[] = [
   "convex/table/playedFixtures",
   "convex/table/standings",
   "convex/trades/tradeClose",
+  "convex/waivers/waiverClaims",  // football/afterFootballSync withdraws claims for leavers since #2200
   "convex/waivers/waiverPlayers",
   "src/myTeam/claims/words",
 ];

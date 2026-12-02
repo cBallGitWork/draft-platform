@@ -31,7 +31,14 @@ export const liveStatsTables = {
   liveMatchPrints: defineTable({
     fixtureCode: v.number(),
     prints: v.array(v.object({ playerCode: v.number(), print: v.number() })),
+    /** When the last read written was read, so an older one never overwrites it (spec/10
+     *  `S10.12`); absent on rows from before it. */
+    readAt: v.optional(v.number()),
   }).index("by_fixtureCode", ["fixtureCode"]),
+  /** A live match whose points stay as last read (spec/10 `S10.12`): a tick couldn't read it, or
+   *  its read was cut off. Apart from `liveMatchPrints`, which moves every minute, so a scoreboard
+   *  reading it runs again only when the delay starts or ends. Gone at the next full read. */
+  livePointsDelays: defineTable({ fixtureCode: v.number(), delayedFrom: v.number() }).index("by_fixtureCode", ["fixtureCode"]),
 };
 
 // The live tick's side reads, each its own feed (#522, admin/sideRuns.ts): one row per run with a
@@ -166,8 +173,14 @@ export const teamStatsTables = {
 // made in the warm-up shows. From kickoff the match's records, written from the same sheets, are
 // what the page shows (football/matchTeamSheets.ts).
 
-/** One man the sheets name, by FPL's code: a starter, or a substitute. */
-export const teamSheetMan = v.object({ playerCode: v.number(), started: v.boolean() });
+/** A starter's place in his side's formation, as the sheet draws it (football/premierLeague/plMatch.ts's
+ *  `MatchSlot`): the formation's label, his line (0 the keeper, counting up the pitch) and his place
+ *  along it from the side's right. The match page's pitch stands him there (spec/10 S10.9). */
+export const formationPlace = v.object({ formation: v.string(), line: v.number(), place: v.number() });
+
+/** One man the sheets name, by FPL's code: a starter, or a substitute. `formationPlace` only for a
+ *  starter on a sheet that draws its formation; absent on sheets held before it was kept. */
+export const teamSheetMan = v.object({ playerCode: v.number(), started: v.boolean(), formationPlace: v.optional(formationPlace) });
 
 export const teamSheetTables = {
   matchTeamSheets: defineTable({

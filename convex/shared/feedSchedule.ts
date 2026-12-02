@@ -12,6 +12,8 @@ export const SIDE_FEEDS = ["teamSheets", "teamStats", "thresholdSteps"] as const
 /** Sportmonks' reads run for each competition on its list that is on (#1414), each its own row on
  *  the feeds page, beside FPL's until a later slice switches the site over (football/sportmonks/). */
 export const SPORTMONKS_FEEDS = ["sportmonks", "sportmonksLive"] as const;
+export type SportmonksFeed = (typeof SPORTMONKS_FEEDS)[number];
+export const isSportmonksFeed = (feed: Feed): feed is SportmonksFeed => (SPORTMONKS_FEEDS as readonly Feed[]).includes(feed);
 
 /** The feeds, each a sync or tick with its own run table. Sportmonks' positions read (#1419) is
  *  for the Scottish Premiership alone, so it is one row, as FPL's are. */
@@ -96,10 +98,15 @@ export const FEED_SCHEDULES = {
   sportmonksPositions: DAILY_AT_SIX,
 } as const satisfies Record<Feed, FeedSchedule | null>;
 
-/** How long a scheduled feed may go without a success before it is late. */
+/** How long a scheduled feed may go without a success before it is late, until the admin sets its
+ *  expected gap (S15.10). */
 export function lateAfterMs({ every, graceMs }: FeedSchedule): number {
   return everyMs(every) + graceMs;
 }
+
+/** The site setting holding a feed's expected gap in minutes, the admin's to set (S15.10). */
+export const lateAfterSetting = <F extends Feed>(feed: F) => `${feed}LateAfterMinutes` as const;
+export type LateAfterSetting = `${Feed}LateAfterMinutes`;
 
 /** An interval in milliseconds. */
 export function everyMs(every: Every): number {

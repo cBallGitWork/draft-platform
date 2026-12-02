@@ -129,7 +129,7 @@ function* scoredMeetings<Team>(schedule: readonly GameweekFixtures<Team>[], scor
 
 /** The head-to-head table: each fixture of a gameweek scored counts once for each team in it; the
  *  team left over plays the league's average of the gameweek's teams (`teamsInGameweek`), or, on a
- *  bye, nothing. */
+ *  bye, nothing. Ranked by the table's points, higher first, then by the league's tie-breaks. */
 export function headToHeadTable<Team>(
   mode: Winner,
   teams: readonly Team[],

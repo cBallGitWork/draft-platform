@@ -1,15 +1,16 @@
 import { beforeEach, describe, expect, test } from "vitest";
-import { api } from "../../../convex/_generated/api";
 import { nextDeadline } from "../../../convex/gameweeks/deadline";
 import { missingPlayerLog } from "../../../convex/trades/tradeScreen";
 import { actingAs, ANN, BOB, CAT } from "../../support/convex/leagues.harness";
 import { nameOf } from "../../support/convex/lineupSquad.harness";
 import {
   ANNS_FIRST_DROP,
+  PALMER,
   SAKA,
   tradeLeague,
   type TradeLeague,
 } from "../../support/convex/trades.harness";
+import { tradesOf } from "../../support/convex/screenReads.harness";
 import { NEXT } from "../../support/convex/waivers.harness";
 import { silenceConsoleWarn } from "../../support/convex/test.harness";
 import { teamNumbered } from "../../../convex/leagues/teams";
@@ -38,10 +39,7 @@ beforeEach(async () => {
 });
 
 const viewOf = async (email: string) =>
-  (await actingAs(w.t, email)).query(api.trades.tradeScreen.ofMyTeam, {
-    leagueId: w.leagueId,
-    now: Date.now(),
-  });
+  tradesOf(await actingAs(w.t, email), w.leagueId);
 
 describe("the Trades screen", () => {
   test("puts the manager's own team first, then the rest, each with its squad", async () => {
@@ -53,7 +51,7 @@ describe("the Trades screen", () => {
       onAutoTeam: false,
     });
     expect(view.teams[0].players.map(({ code }) => code).sort()).toEqual(
-      [SAKA, 9002].sort(),
+      [SAKA, PALMER].sort(),
     );
     expect(view.teams.map(({ teamId }) => teamId)).toContain(w.annsTeam);
     expect(view.shut).toBeNull();
@@ -63,14 +61,14 @@ describe("the Trades screen", () => {
     await w.t.run(async (ctx) => {
       const player = await ctx.db
         .query("players")
-        .filter((q) => q.eq(q.field("code"), 9002))
+        .filter((q) => q.eq(q.field("code"), PALMER))
         .unique();
       await ctx.db.delete(player!._id);
     });
     const warn = silenceConsoleWarn();
     const view = await viewOf(BOB);
     expect(view.teams[0].players.map(({ code }) => code)).toEqual([SAKA]);
-    expect(warn).toHaveBeenCalledWith(missingPlayerLog(teamNumbered(2), 9002));
+    expect(warn).toHaveBeenCalledWith(missingPlayerLog(teamNumbered(2), PALMER));
   });
 
   test("shows an open offer to both managers, closing at the next deadline, reviewed by the commissioner once accepted", async () => {
@@ -111,6 +109,9 @@ describe("the Trades screen", () => {
     expect((await viewOf(ANN)).offers[0].warnings).toEqual([]);
   });
 
+  const heldOf = async (code: number) =>
+    (await viewOf(CAT)).teams.find(({ teamId }) => teamId === w.bobsTeam)?.players.find((each) => each.code === code)?.held;
+
   test("once accepted, shows when its review ends, and holds its players", async () => {
     const { offerId } = await w.offer(
       ANN,
@@ -119,15 +120,18 @@ describe("the Trades screen", () => {
       [SAKA],
     );
     await w.accept(BOB, offerId);
-    const view = await viewOf(CAT);
-    expect(
-      view.teams
-        .find(({ teamId }) => teamId === w.bobsTeam)
-        ?.players.find(({ code }) => code === SAKA)?.held,
-    ).toBe(true);
+    expect(await heldOf(SAKA)).toBe("commissioner");
+    expect(await heldOf(PALMER)).toBeNull();
     const [offer] = (await viewOf(ANN)).offers;
     expect(offer.closes).toBeNull();
     expect(offer.reviewEndsAt).toBeGreaterThan(Date.now());
+  });
+
+  test("S08.29: a player held in a trade under a league vote is held by the vote (#2654)", async () => {
+    await w.tradesAre({ review: "vote", deadline: null });
+    const { offerId } = await w.offer(ANN, w.bobsTeam, [ANNS_FIRST_DROP], [SAKA]);
+    await w.accept(BOB, offerId);
+    expect(await heldOf(SAKA)).toBe("vote");
   });
 
   test("an offer made in the trade deadline's gameweek closes after its last match, not at the next deadline, on the screen and in the letter (#1492, S08.9)", async () => {

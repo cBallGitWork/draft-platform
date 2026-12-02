@@ -40,7 +40,8 @@ import {
   yourSquadWords,
 } from "../../../src/draft/words";
 import { columns } from "../../../src/scouting/words";
-import { columnHeadName, POSITION_NAMES, sortByLabel } from "../../../src/shared/words";
+import { POSITION_NAMES } from "../../../src/shared/words";
+import { columnHeadName, sortByLabel } from "../../../src/shared/controls/words";
 import { ARSENAL, CHELSEA } from "../../support/convex/footballRows.harness";
 import { draftOrder, emptyBoard, liveDraft, YOUR_TEAM, type DraftData } from "../../support/src/draft.harness";
 import { manager, openApp } from "../../support/src/shell.harness";
@@ -245,7 +246,8 @@ describe("the Draft button", () => {
     expect(button).toHaveProperty("disabled", false);
 
     await userEvent.click(button);
-    expect(app.draft.changes.makePick).toHaveBeenCalledWith(expect.anything(), SAKA.code);
+    // With the pick on the clock, so a pick arriving after its turn is refused (S04.20).
+    expect(app.draft.changes.makePick).toHaveBeenCalledWith(expect.anything(), draftAt(true).onTheClock.pick, SAKA.code);
   });
 
   it("can't be pressed for a greyed-out player", async () => {

@@ -4,31 +4,35 @@ import type { LeagueHome } from "./seam";
 import {
   claimsWaitingWords,
   countdownWords,
+  draftBoxLabel,
   figureWords,
   flaggedStarterWords,
   gapWords,
   lineupNotSetWords,
   lineupSetWords,
+  locksLabel,
   moreFlaggedWords,
   noFigureWords,
   placeWords,
   pointsShortWords,
+  seasonBoxLabel,
+  seasonOverWords,
   stripBoxes,
   stripLabel,
   weekdayTimeWords,
 } from "./words";
 
-/** The deadline strip under the tabs, as the picture has it (Craig, 13 Nov 2026, on #1976): when
- *  this gameweek locks, the reader's lineup, when claims close and how many he has waiting, and his
- *  place in the table. It reads only; none of its boxes opens anything. "—" where he runs no team
- *  in the league. */
-export function DeadlineStrip({ home, gameweek, now }: { home: LeagueHome; gameweek: number; now: number }) {
-  const [locks, lineup, claims, table] = stripBoxes(gameweek);
+/** The deadline strip under the tabs, as the picture has it (Craig, 13 Nov 2026, on #1976): where
+ *  the season stands (`firstBox`), the reader's lineup, when claims close and how many he has
+ *  waiting, and his place in the table. It reads only; none of its boxes opens anything. "—" where
+ *  he runs no team in the league. */
+export function DeadlineStrip({ home, now }: { home: LeagueHome; now: number }) {
+  const first = firstBox(home, now);
+  if (first === null) return null;
+  const [, lineup, claims, table] = stripBoxes(first.label);
   return (
     <ul aria-label={stripLabel} className="flex flex-wrap bg-panel">
-      <Box label={locks}>
-        <Locks deadline={home.deadline} now={now} />
-      </Box>
+      <Box label={first.label}>{first.value}</Box>
       <Box label={lineup}>
         <Lineup lineup={home.yours?.lineup ?? null} />
       </Box>
@@ -51,12 +55,28 @@ function Box({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function Locks({ deadline, now }: { deadline: number | null; now: number }) {
-  if (deadline === null) return noFigureWords;
+/** The first box, saying where the season stands (S12.22): the draft and when it starts until it is
+ *  over, then the next deadline with its countdown: this gameweek's until it passes, then the next
+ *  one's, as My team's header (Craig, 19 Nov 2026, on #2694), in total points too (Craig, 19 Nov
+ *  2026, on #2716); "Season over" once the last is final. Null with no gameweek in the season, as
+ *  with fewer than two teams in head-to-head: no strip. */
+function firstBox({ stage, deadline, nextDeadline }: LeagueHome, now: number): { label: string; value: ReactNode } | null {
+  if (stage.kind === "draft") return { label: draftBoxLabel, value: <When at={stage.startsAt} now={now} /> };
+  if (stage.kind === "over") return { label: seasonBoxLabel, value: seasonOverWords };
+  if (stage.gameweek === null) return null;
+  if (deadline !== null && deadline <= now && nextDeadline !== null) {
+    return { label: locksLabel(nextDeadline.gameweek), value: <When at={nextDeadline.deadline} now={now} /> };
+  }
+  return { label: locksLabel(stage.gameweek), value: <When at={deadline} now={now} /> };
+}
+
+/** A day and time, with how long is left while it is to come; "—" with none. */
+function When({ at, now }: { at: number | null; now: number }) {
+  if (at === null) return noFigureWords;
   return (
     <>
-      {weekdayTimeWords(deadline)}
-      {deadline > now && <span className="text-derived"> {countdownWords(deadline - now)}</span>}
+      {weekdayTimeWords(at)}
+      {at > now && <span className="text-derived"> {countdownWords(at - now)}</span>}
     </>
   );
 }

@@ -25,7 +25,8 @@ import { leagueOf, managersOf, tradedName, tradeWordsOf } from "./tradeWords";
 // answers it; when the trade deadline passes or a break starts; when either team goes on the auto
 // team; and the moment one of its players leaves his squad, by a drop, a claim, a pickup, the
 // commissioner or another trade (Craig, 6 Nov 2026). A trade already accepted and in review isn't
-// closed by any of these: it finishes its review (tradeReview.ts). Its players are held meanwhile:
+// closed by any of these: it finishes its review (tradeReview.ts). A player leaving the Premier
+// League cancels an offer holding him, in review too (S08.25, #2200). Its players are held meanwhile:
 // they can't be dropped, and an accepted trade can't take them. Nothing closes while the league is
 // frozen for deletion; an offer due meanwhile closes at the cron's first check after an undo (#1493).
 
@@ -91,6 +92,18 @@ export async function closeOffersHolding(ctx: MutationCtx, leagueId: Id<"leagues
   }
 }
 
+/** Cancels each offer in the league, open or in review, holding a player in `left`, each just gone
+ *  from the Premier League: its review's timer goes with it, and both managers are told (S08.25,
+ *  Craig, 14 Nov 2026, on #2200). */
+export async function cancelOffersHoldingLeavers(ctx: MutationCtx, leagueId: Id<"leagues">, left: ReadonlySet<number>): Promise<void> {
+  for (const offer of await leagueOffers(ctx, leagueId)) {
+    const gone = [...offer.gives, ...offer.gets].find((code) => left.has(code));
+    if (gone === undefined) continue;
+    if (offer.review !== undefined) await ctx.scheduler.cancel(offer.review.scheduledId);
+    await closeOffer(ctx, offer, { why: "leftPremierLeague", playerName: await tradedName(ctx, gone) });
+  }
+}
+
 /** Closes each open offer to or from the team, which just went on the auto team. */
 export async function closeOffersOfTeam(ctx: MutationCtx, team: Doc<"teams">): Promise<void> {
   for (const offer of await leagueOffers(ctx, team.leagueId)) {
@@ -146,9 +159,10 @@ export const closeDue = internalMutation({
  *  offers are next looked at. A league gone closes nothing, and one frozen for deletion nothing
  *  until an undo wakes it (#1493); a league with no open offer waits for one to be made. */
 export const closeLeagueDue = internalMutation({
-  args: { leagueId: v.id("leagues") },
+  // `now` is passed only by an e2e test, to run as if it were then (../e2e/runJobNow.ts).
+  args: { leagueId: v.id("leagues"), now: v.optional(v.number()) },
   returns: v.null(),
-  handler: async (ctx, { leagueId }) => {
+  handler: async (ctx, { leagueId, now = Date.now() }) => {
     const league = await ctx.db.get("leagues", leagueId);
     if (league === null) {
       await forgetChecks(ctx, leagueId);
@@ -159,7 +173,6 @@ export const closeLeagueDue = internalMutation({
       await checkAgainAt(ctx, leagueId, "offers", NEVER_DUE);
       return null;
     }
-    const now = Date.now();
     const deadlines = await leagueDeadlines(ctx, leagueId);
     const shut = await tradesShut(ctx, league, deadlines, now);
     let left = 0;
