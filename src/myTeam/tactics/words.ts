@@ -3,6 +3,7 @@
 import { andListWords } from "../../../convex/shared/moments";
 import type { Area, Lane } from "../../../convex/lineup/pitch";
 import type { Side } from "../../../convex/lineup/instructions";
+import type { AreaLimit } from "../../../convex/lineup/lineup";
 import { AREA_WORDS, LANE_WORDS } from "../../../convex/lineup/pitchWords";
 import { failedWords, listSeparator, menuWords } from "../../shared/words";
 import { timeOfDayWords } from "../../shared/when/words";
@@ -163,6 +164,10 @@ export const LINEUP_CHECK_TITLE = "Line-up check";
 export const outOfPositionLineWords = (position: string) => `: out of position at ${position}`;
 /** A line for each starter with FPL news, the note word for word (Craig, 13 Nov 2026, on #1976). */
 export const newsLineWords = (news: string) => `: ${news}`;
+/** A line for each area whose starters a lowered or raised league limit leaves outside it, to fix
+ *  before the deadline (S03.11; Craig, 2 Dec 2026, on #2788). */
+export const areaLimitLineWords = (area: Area, starting: number, { minimum, maximum }: AreaLimit) =>
+  starting > maximum ? `${AREA_WORDS[area]}: ${starting} starting, the league's most is ${maximum}` : `${AREA_WORDS[area]}: ${starting} starting, the league's fewest is ${minimum}`;
 export const nothingToCheckWords = "No starter is out of position or has news.";
 export const opponentTitle = (gameweek: number) => `${gameweekShort(gameweek)} opponent`;
 

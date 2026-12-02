@@ -56,12 +56,28 @@ export const squadMaximumHint = `A whole number, ${STARTER_COUNT} to ${MOST_IN_S
  *  without a max"). */
 export const noSquadSizeWords = "This league's squads have no size limit, so its draft can't start: the draft's rounds are the squads' most players.";
 export const blankSquadMaximumWords = noNumberWords(squadMaximumLabel);
-export const areaMinimumsLabel = "Fewest players in each area";
-/** One area's box, for screen readers: "Fewest in Defence". */
-export const areaMinimumLabel = (area: Area) => `Fewest in ${AREA_WORDS[area]}`;
-export const areaMinimumsHint = "Whole numbers, 0 for none, adding up to no more than the squad's most. A player who plays two areas counts in one, whichever helps.";
+/** Each area's limits, one table (the approved picture): the fewest in the squad (spec/03, Squad
+ *  make-up), and the fewest and most on the pitch (S03.10). */
+export const areaLimitsLabel = "Each area";
+export const areaLimitsColumns = { squad: "In the squad", fewestStarting: "Fewest starting", mostStarting: "Most starting" } as const;
+/** Each area's boxes, for screen readers: "Defence, fewest in the squad". */
+export const areaMinimumLabel = (area: Area) => `${AREA_WORDS[area]}, fewest in the squad`;
+export const fewestStartingLabel = (area: Area) => `${AREA_WORDS[area]}, fewest starting`;
+export const mostStartingLabel = (area: Area) => `${AREA_WORDS[area]}, most starting`;
+export const areaMinimumsHint = "In the squad: whole numbers, 0 for none, adding up to no more than the squad's most. A player who plays two areas counts in one, whichever helps.";
+/** S03.11 and Craig's answer on #2788 (2 Dec 2026): a saved line-up outside new limits is flagged
+ *  and its manager fixes it before the deadline. */
+export const startingLimitsHint =
+  "Starting: whole numbers, the fewest no more than the most, with every formation preset inside them. From the next gameweek, a saved line-up outside them is flagged for its manager to fix before the deadline.";
 export const blankAreaMinimumWords = (area: Area) => noNumberWords(areaMinimumLabel(area), "put 0");
+export const blankFewestStartingWords = (area: Area) => noNumberWords(fewestStartingLabel(area), "put 0");
+export const blankMostStartingWords = (area: Area) => noNumberWords(mostStartingLabel(area));
+export const clubLimitLabel = "Players from one club";
+/** The club limit's tick: "At most" on screen, read out whole. */
+export const clubMaximumShown = "At most";
 export const clubMaximumWords = "A limit on players from one club";
+/** spec/03's carry-over, which no rule holds yet: a placeholder in its place (the approved picture). */
+export const carryOverLabel = "Carry-over";
 export const clubMaximumLabel = "Most players from one club";
 export const clubMaximumHint = `A whole number, ${MAX_PER_CLUB_FEWEST} or more.`;
 export const blankClubMaximumWords = noNumberWords(clubMaximumLabel, "turn the limit off");

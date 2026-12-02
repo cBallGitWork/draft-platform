@@ -29,7 +29,9 @@ import {
   blankAreaMinimumWords,
   blankClubMaximumWords,
   blankDeadlineWords,
+  blankFewestStartingWords,
   blankGamesWords,
+  blankMostStartingWords,
   blankPickClockWords,
   blankSquadMaximumWords,
   blankTimeoutsWords,
@@ -49,7 +51,7 @@ import {
  *  that build the league, apart from players' points, saved from the next gameweek with a letter
  *  to the league, a tab each on the title plate (docs/design/approved/settings/; #1034): the
  *  format, the deadline, double gameweeks and the table's tie-breaks (spec/03), the round robin's
- *  two (spec/09), the squad's make-up (spec/03; #341), how the draft runs and when
+ *  two (spec/09), the squad's make-up and each area's limits on the pitch (spec/03; #341, S03.10), how the draft runs and when
  *  it starts (spec/04; #1087, #1476), how waivers run, beside the waiver order (spec/08; #1200),
  *  how trades do (spec/08; #383), and the commissioner's draft order, which saves at once. The way
  *  back to Your leagues sits beside the league's name, as on the league's other runner pages (#2348). */
@@ -189,8 +191,12 @@ function blankRefusal(settings: LeagueSettings): string | null {
   if (Number.isNaN(settings.gamesPerGameweek)) return blankGamesWords;
   if (Number.isNaN(settings.deadline.minutesBeforeFirstKickoff)) return blankDeadlineWords;
   if (Number.isNaN(settings.squadMaximum)) return blankSquadMaximumWords;
-  const blankArea = AREAS.find((area) => Number.isNaN(settings.minimumByArea?.[area]));
-  if (blankArea !== undefined) return blankAreaMinimumWords(blankArea);
+  // Row by row, as the Squad tab's table shows its boxes.
+  for (const area of AREAS) {
+    if (Number.isNaN(settings.minimumByArea?.[area])) return blankAreaMinimumWords(area);
+    if (Number.isNaN(settings.areaLimits[area].minimum)) return blankFewestStartingWords(area);
+    if (Number.isNaN(settings.areaLimits[area].maximum)) return blankMostStartingWords(area);
+  }
   if (Number.isNaN(settings.maxPerClub)) return blankClubMaximumWords;
   if (Number.isNaN(settings.draft.pickSeconds)) return blankPickClockWords;
   if (Number.isNaN(settings.draft.timeoutsBeforeAutoPick)) return blankTimeoutsWords;

@@ -240,6 +240,7 @@ export function LineupEditor({ league, teamName, tactics, seam, opened, now }: E
           <LineupCheck
             draft={draft}
             squad={squad}
+            areaLimits={tactics.areaLimits}
             onSelect={(playerCode) => {
               setPickedCode(null);
               setSelectedCode(playerCode);
