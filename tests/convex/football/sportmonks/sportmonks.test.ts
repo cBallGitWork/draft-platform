@@ -210,6 +210,16 @@ test("a lineup type or a stat value not seen before throws, naming it, rather th
   expect(() => mapSportmonksMatch(shaped)).toThrow(`Sportmonks sent stat 119 for player ${SM.schmeichel} in match ${SM.oldFirm} as {"total":67}`);
 });
 
+test("the rating split Sportmonks sends as an object (stat 172863) is left out, and the man's other stats kept", () => {
+  const raw = oldFirm();
+  const man = raw.lineups![0];
+  const kept = man.details!.length;
+  man.details!.push({ type_id: 172863, data: { value: { attacking: 0.01, passing: 0.17, defending: -0.19 } } });
+  const [mapped] = mapSportmonksMatch(raw).men;
+  expect(mapped.stats).toHaveLength(kept);
+  expect(mapped.stats.some(({ typeId }) => typeId === 172863)).toBe(false);
+});
+
 test("the defensive, keeper and possession stats a Scottish starter carried (9 Nov 2026, #1391) are mapped, not marked missing", () => {
   // Type ids from the starters' `lineups.details` in three finished Scottish Premiership matches.
   const sent: Record<string, number> = {
