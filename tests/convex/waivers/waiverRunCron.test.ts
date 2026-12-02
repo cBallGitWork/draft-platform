@@ -45,7 +45,7 @@ describe("the cron", () => {
     expect(await w.stateOf(PALMER)).toMatchObject({ kind: "onWaivers" });
   });
 
-  test("S03.11 S08.10 a run time the commissioner adds mid-gameweek never runs before the next deadline, gone or still ahead", async () => {
+  test("S03.11 S08.34 a run time the commissioner adds mid-gameweek never runs before the next deadline, gone or still ahead", async () => {
     vi.setSystemTime(runTime + 2 * MINUTE_MS);
     await runDue();
     expect(await ranAt()).toBe(runTime);

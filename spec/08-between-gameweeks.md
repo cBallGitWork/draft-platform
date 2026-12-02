@@ -37,9 +37,14 @@ agent: "keep waivers since its known for draft" (Craig asked; yes).
   after Wed 6pm, in Mail.", with Withdraw beside it (Craig, 18 and 19 Nov 2026, #2648). `S08.32`
 - Waivers run Wednesday and Thursday at 18:00 UK time, every new league's default "for now"; the
   commissioner can change it (`spec/03`). `S08.22`
+  - Changed run times count from the next deadline: a run time changed mid-gameweek never runs
+    before it, even one still ahead this week, so the gameweek under way finishes on the run times
+    it began with, the only ones managers were shown (Craig, 11 Nov 2026, #1468; 19 Nov 2026,
+    #2706 and #2708: "Both wait for the next gameweek"; S03.11). `S08.34`
   - Changed run times count only from the next one still ahead, so a new time already gone this
     week never runs at once: runs only happen at times managers were shown (Craig, 11 Nov 2026,
-    #1468). `S08.10`
+    #1468). Reworded as S08.34, as every rule change now waits for the next gameweek (Craig,
+    19 Nov 2026, #2706). `S08.10 withdrawn`
 - The commissioner can press **Run waivers now**, which runs the waiver claims at once instead of
   waiting for the next scheduled run (Craig, 16 Nov 2026, #2267: "A yes"; Fantrax has the same).
   `S08.31`
