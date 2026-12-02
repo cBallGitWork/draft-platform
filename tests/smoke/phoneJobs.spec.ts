@@ -1,0 +1,75 @@
+// A manager's weekly jobs on a phone, 390 wide, on the dev server's preview (#2879): set a lineup,
+// make a waiver claim, read a matchup, read Mail. After every step the page still fits the window
+// sideways and has no tap under the tap size, the checks builtScreens.spec.ts makes only as each
+// screen opens (S12.14: the whole of WCAG 2.1 AA, its reflow among it). Fails on any console or
+// page error (errorsTest.ts).
+
+import { expect, type Page } from "@playwright/test";
+import { MAIL_PATH, MATCHUP_PATH, MY_TEAM_PATH } from "../../src/frame/menu";
+import { closeBreakdownLabel, openBreakdownLabel } from "../../src/matchup/words";
+import { LETTERS_TITLE } from "../../src/mail/words";
+import { moveLabel, savedWords, selectionTableLabel, swapLabel } from "../../src/myTeam/tactics/words";
+import { playerCardPath } from "../../src/playerCard/paths";
+import { previewWaiverOutcomes } from "../../src/playerCard/preview";
+import { claimWords, whoGoesLabel } from "../../src/playerCard/words";
+import { previewPlayers } from "../../src/scouting/preview";
+import { previewSaid, proLeague } from "../../src/shared/preview";
+import { FIXED_NOW } from "../../scripts/fixedClock.mjs";
+import { PHONE } from "../../scripts/viewports.mjs";
+import { test } from "../support/smoke/errorsTest";
+import { expectPageSound, expectTapsBigEnough } from "../support/smoke/pageChecks";
+import { previewUrl } from "../support/smoke/previewUrl";
+
+/** The page fits the phone and every tap on it is big enough for a thumb. */
+async function expectFitsThePhone(page: Page) {
+  await expectPageSound(page);
+  await expectTapsBigEnough(page);
+}
+
+test.describe("the weekly jobs on a phone, on the dev server's preview", { tag: "@dev" }, () => {
+  test.use({ viewport: PHONE });
+
+  // S05.9: tap a player, then a lit one, to swap them.
+  test("S05.9 S12.14: swaps a starter with a bench player on the phone", async ({ page }) => {
+    await page.goto(previewUrl(MY_TEAM_PATH, "manager"));
+    await expectFitsThePhone(page);
+    await page.getByRole("table", { name: selectionTableLabel }).getByRole("button", { name: "Haaland", exact: true }).click();
+    await expectFitsThePhone(page);
+    await page.getByRole("button", { name: moveLabel("Haaland") }).click();
+    await expectFitsThePhone(page);
+    await page.getByRole("button", { name: swapLabel("Haaland", "Watkins") }).first().click();
+    await expect(page.getByRole("status").filter({ hasText: savedWords(FIXED_NOW) })).toBeVisible();
+    await expectFitsThePhone(page);
+  });
+
+  // S08.32: the player card's bid, with the line saying when bids settle beside it.
+  test("S08.32 S12.14: claims a player off waivers on the phone", async ({ page }) => {
+    const james = previewPlayers.find((player) => player.name === "James")!.code;
+    await page.goto(previewUrl(playerCardPath(proLeague.leagueId, james), "manager"));
+    await expectFitsThePhone(page);
+    await page.getByLabel(whoGoesLabel).selectOption({ label: "Saka" });
+    await page.getByRole("button", { name: claimWords }).click();
+    await expect(page.getByRole("alert")).toHaveText(previewSaid(previewWaiverOutcomes.claim));
+    await expectFitsThePhone(page);
+  });
+
+  // S12.31: the matchup's header in the two teams' colours, over both sides' pitches.
+  test("S12.31 S12.14: reads the matchup and a man's breakdown on the phone", async ({ page }) => {
+    await page.goto(previewUrl(`${MATCHUP_PATH}?minute=60`, "manager"));
+    await expectFitsThePhone(page);
+    await page.getByRole("button", { name: openBreakdownLabel("Mateta") }).click();
+    await expect(page.getByRole("button", { name: closeBreakdownLabel })).toBeVisible();
+    await expectFitsThePhone(page);
+  });
+
+  // S16.3: Mail split All | Needs you | Unread, a letter opened from the list.
+  test("S16.3 S12.14: opens a letter in Mail on the phone", async ({ page }) => {
+    await page.goto(previewUrl(MAIL_PATH, "manager"));
+    await expectFitsThePhone(page);
+    const letters = page.getByRole("region", { name: LETTERS_TITLE });
+    const first = letters.getByRole("button").first();
+    await first.click();
+    await expect(first).toHaveAttribute("aria-current", "true");
+    await expectFitsThePhone(page);
+  });
+});

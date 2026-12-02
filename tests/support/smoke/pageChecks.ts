@@ -3,6 +3,7 @@
 // scroll. The console and outside-request checks are errorsTest.ts's.
 
 import { expect, type Page } from "@playwright/test";
+import { tapsUnderTapSize } from "../../../scripts/tap-targets.mjs";
 import { ERROR_PAGE_TITLE } from "../../../src/frame/words";
 
 /** Fails if the page shows the app's error page or is wider than its window. */
@@ -13,4 +14,10 @@ export async function expectPageSound(page: Page) {
     innerWidth: window.innerWidth,
   }));
   expect(scrollWidth, "the page's width, against the window's").toBeLessThanOrEqual(innerWidth);
+}
+
+/** Fails if any tap on the page is under the tap size (scripts/tap-targets.mjs): the phone's check. */
+export async function expectTapsBigEnough(page: Page) {
+  const { tapSize, small } = await page.evaluate(tapsUnderTapSize);
+  expect(small, `taps under ${tapSize}px`).toEqual([]);
 }
