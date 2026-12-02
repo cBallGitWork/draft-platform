@@ -113,7 +113,7 @@ From `/grill the Tactics pitch` (Craig, 31 Oct 2026), unless dated otherwise.
 - Dropping a player on another swaps them, starter for starter or bench for starter. Each lands on
   the role he has the most stars for in his new slot (Roles).
 - The lineup saves itself after each valid move. A line by the deadline countdown says when it
-  last did ("Lineup saved 14:02"; Craig, 1 Nov 2026).
+  last did ("Lineup saved 14:02"; Craig, 1 Nov 2026). `S05.64`
 - With Tactics open in two tabs, a save in one never replaces moves made in the other: the older
   tab is told the lineup changed and reloads it before saving, so no move is lost ("Reload
   first"; Craig, 15 Nov 2026, on #2350). `S05.55`

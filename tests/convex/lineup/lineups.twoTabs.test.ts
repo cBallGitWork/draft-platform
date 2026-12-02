@@ -8,7 +8,7 @@ import { rowInForce } from "../../../convex/lineup/lineupRows";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 import { actingAs, ANN, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
-import { FOUR_FOUR_TWO, holdSquad, NEXT, REVERSED_BENCH, saved, sent } from "../../support/convex/lineupSquad.harness";
+import { FOUR_FOUR_TWO, holdSquad, NEXT, REVERSED_BENCH, saved, sent, SQUAD } from "../../support/convex/lineupSquad.harness";
 
 // Tactics open in two tabs (spec/05 `S05.55`, #2350): a save says what it was made from, and one
 // made from a lineup another tab has saved over since is refused, so the older tab reloads rather
@@ -57,6 +57,30 @@ test("S05.55: a save from a tab loaded before another tab saved is refused, and 
   const bothMoves: Lineup = { ...SWAPPED, bench: SWAPPED.bench.toReversed() };
   expect(await tabB.save(bothMoves)).toBe(NEXT);
   expect(await annsLineup()).toEqual(saved(bothMoves, NEXT));
+});
+
+// The catalogue's "B's save replaces A's row" was last write wins; Craig's "Reload first" (#2350)
+// replaced it, so B's stale save is refused and B saves again from the live lineup.
+test("TC-058 (S05.55): tab B, not reloaded, never replaces tab A's swap; after its reload the row names every squad player once", async () => {
+  await (await actingAs(t, ANN)).mutation(api.lineup.lineups.save, { leagueId, lineup: sent(FOUR_FOUR_TWO) });
+  const tabA = await tabOf("A");
+  const tabB = await tabOf("B");
+  await tabA.save(SWAPPED);
+
+  /** The last sub moved up one place on the bench: tab B's move. */
+  const lastSubUp = (lineup: Lineup): Lineup => {
+    const bench = [...lineup.bench];
+    bench.splice(-2, 2, bench.at(-1)!, bench.at(-2)!);
+    return { ...lineup, bench };
+  };
+  await expectRefused(tabB.save(lastSubUp(FOUR_FOUR_TWO)), lineupRefusals.changedElsewhere);
+  expect(await annsLineup()).toEqual(saved(SWAPPED, NEXT));
+
+  await tabB.reload();
+  expect(await tabB.save(lastSubUp(SWAPPED))).toBe(NEXT);
+  const final = await annsLineup();
+  expect(final).toEqual(saved(lastSubUp(SWAPPED), NEXT));
+  expect([...final!.starters.map((starter) => starter.playerCode), ...final!.bench].toSorted()).toEqual(SQUAD.toSorted());
 });
 
 test("S05.55: a tab's own saves one after another all land, before its read catches up with them", async () => {
