@@ -98,7 +98,7 @@ describe("whether a moment was a run time", () => {
     expect(wasRun(Date.UTC(2027, 0, 22, 10, 0))).toBe(true);
   });
 
-  test("S08.10 none before the league's rules were saved", () => {
+  test("S08.34 none before the league's rules were saved", () => {
     expect(wasRun(Date.UTC(2026, 11, 30, 18, 0))).toBe(false);
   });
 });
