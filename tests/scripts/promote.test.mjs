@@ -3,10 +3,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { BROKEN, BUILDING, BUILT, KICKOFF_GAP_MINUTES, PROMOTE_HOUR, PROMOTE_UNTIL_HOUR, RELEASE_BRANCH, STAGING_ENVIRONMENT, decide, ghApi, hourInLondon, matchOn, nightlyPass, sameLondonDay, stagingState } from "../../scripts/promote.mjs";
+import { BROKEN, BUILDING, BUILT, COMMITS_SEARCHED, KICKOFF_GAP_MINUTES, PROMOTE_HOUR, PROMOTE_UNTIL_HOUR, RELEASE_BRANCH, STALE_DAYS, decide, ghApi, hourInLondon, matchOn, nightlyPass, sameLondonDay, stagingState } from "../../scripts/promote.mjs";
 import { REPO_ROOT } from "../support/scripts/repoRoot.mjs";
 
 const workflow = readFileSync(join(REPO_ROOT, ".github/workflows/promote.yml"), "utf8");
+const lead = readFileSync(join(REPO_ROOT, ".github/workflows/lead.yml"), "utf8");
 const SEVEN_WINTER = new Date("2026-11-17T07:00:00Z"); // 07:00 GMT
 const SEVEN_SUMMER = new Date("2026-08-17T06:00:00Z"); // 07:00 BST
 const TESTED = "a".repeat(40);
@@ -70,10 +71,22 @@ test("a match is on while started and not finished, or kicking off within the ga
   expect(matchOn([{ id: 5, started: false, kickoff_time: null }], now)).toBeNull();
 });
 
-test("staging is Vercel's preview environment", () => {
-  expect(STAGING_ENVIRONMENT.test("Preview")).toBe(true);
-  expect(STAGING_ENVIRONMENT.test("Preview – draft-platform")).toBe(true);
-  expect(STAGING_ENVIRONMENT.test("Production")).toBe(false);
+test("live left behind for two days turns a timed run red, whatever kept it back; one by hand doesn't", () => {
+  expect(STALE_DAYS).toBe(2);
+  const longAgo = new Date(SEVEN_WINTER.getTime() - STALE_DAYS * 86_400_000);
+  const afternoon = new Date("2026-11-17T15:00:00Z");
+  expect(decide({ ...ready, now: afternoon, lastMoved: longAgo })).toMatchObject({ move: false, red: true });
+  expect(decide({ ...ready, now: afternoon, lastMoved: YESTERDAY })).toMatchObject({ move: false, red: false });
+  expect(decide({ ...ready, lastMoved: longAgo, match: "a match is on" })).toMatchObject({ move: false, red: true });
+  expect(decide({ ...ready, now: afternoon, lastMoved: longAgo, scheduled: false }).move).toBe(true);
+  // nothing new to move: never red
+  expect(decide({ ...ready, now: afternoon, lastMoved: longAgo, released: TESTED })).toMatchObject({ move: false, red: false });
+});
+
+test("the lead starts the timed run from 07:00 to 12:00 London, since GitHub's schedule runs late", () => {
+  expect(workflow).toContain("TIMED: ${{ inputs.timed == true }}");
+  expect(lead).toContain("gh workflow run promote.yml --ref \"$MAIN\" -f timed=true");
+  expect(lead).toContain(`[ "$hour" -lt ${PROMOTE_HOUR} ] || [ "$hour" -ge ${PROMOTE_UNTIL_HOUR} ]`);
 });
 
 /** A stand-in for `gh api`: answers each call from the first route whose text the path holds, and throws as ghApi does for one it has none for. */
@@ -93,28 +106,27 @@ test("the candidate is the newest full test pass on main, only while it is under
   expect(nightlyPass(REPO, SEVEN_WINTER, github({ "actions/workflows": runs() }))).toBeNull();
 });
 
-test("staging's newest build at or before the candidate decides: built, still building, or broken (S20.20)", () => {
-  const staging = (state, environment = "Preview") => github({
-    "/deployments?": [{ id: 1, sha: OLD, environment: "Production" }, { id: 2, sha: OLD, environment }],
-    compare: { status: "ahead" },
-    "/statuses": state ? [{ state }] : [],
-  });
-  expect(stagingState(REPO, TESTED, staging("success"))).toBe(BUILT);
-  for (const state of ["pending", "queued", "in_progress", null]) expect(stagingState(REPO, TESTED, staging(state))).toBe(BUILDING);
-  for (const state of ["failure", "error"]) expect(stagingState(REPO, TESTED, staging(state))).toBe(BROKEN);
-  // no preview build among the newest deployments
-  expect(stagingState(REPO, TESTED, staging("success", "Production"))).toBe(BROKEN);
+/** GitHub's answers for the commits up to TESTED, each with its Vercel status: [sha, state, description]. */
+const history = (...commits) => github({
+  "/commits?": commits.map(([sha]) => ({ sha })),
+  ...Object.fromEntries(commits.map(([sha, state, description]) => [`commits/${sha}/status`, { statuses: state ? [{ context: "Vercel", state, description }, { context: "other", state: "failure" }] : [] }])),
 });
 
-test("a build after the candidate is passed over for the one at or before it (S20.20)", () => {
-  const gh = github({
-    "/deployments?": [{ id: 9, sha: LATER, environment: "Preview" }, { id: 2, sha: OLD, environment: "Preview" }],
-    [`compare/${LATER}`]: { status: "behind" },
-    [`compare/${OLD}`]: { status: "ahead" },
-    "/deployments/9/statuses": [{ state: "failure" }],
-    "/deployments/2/statuses": [{ state: "success" }],
-  });
-  expect(stagingState(REPO, TESTED, gh)).toBe(BUILT);
+test("staging's build of the candidate decides, read from Vercel's status: built, still building, or broken (S20.20)", () => {
+  expect(stagingState(REPO, TESTED, history([TESTED, "success", "Deployment has completed"]))).toBe(BUILT);
+  expect(stagingState(REPO, TESTED, history([TESTED, "pending", "Building"]))).toBe(BUILDING);
+  // Vercel hasn't posted yet on the candidate
+  expect(stagingState(REPO, TESTED, history([TESTED, null]))).toBe(BUILDING);
+  for (const state of ["failure", "error"]) expect(stagingState(REPO, TESTED, history([TESTED, state, "Deployment has failed"]))).toBe(BROKEN);
+});
+
+test("a commit whose build Vercel skipped takes the newest real build before it (S20.20)", () => {
+  const skipped = [TESTED, "success", "Canceled by Ignored Build Step"];
+  expect(stagingState(REPO, TESTED, history(skipped, [LATER, "success", "Canceled by Ignored Build Step"], [OLD, "success", "Deployment has completed"]))).toBe(BUILT);
+  expect(stagingState(REPO, TESTED, history(skipped, [OLD, "failure", "Deployment has failed"]))).toBe(BROKEN);
+  // no real build in the commits searched
+  expect(COMMITS_SEARCHED).toBe(100);
+  expect(stagingState(REPO, TESTED, history(skipped))).toBe(BROKEN);
 });
 
 test("a failed gh call stops the run naming the call, never reading as no pass or a failed staging build (S20.20)", () => {
@@ -122,6 +134,6 @@ test("a failed gh call stops the run naming the call, never reading as no pass o
   expect(() => ghApi("repos/owner/repo/branches/release", failed)).toThrow("gh api repos/owner/repo/branches/release failed: HTTP 502: Bad Gateway");
   expect(ghApi("any", () => ({ status: 0, stdout: "[1,2]", stderr: "" }))).toEqual([1, 2]);
   expect(() => nightlyPass(REPO, SEVEN_WINTER, github({}))).toThrow(/actions\/workflows.*failed/);
-  // the compare call failing part-way through the staging search
-  expect(() => stagingState(REPO, TESTED, github({ "/deployments?": [{ id: 2, sha: OLD, environment: "Preview" }] }))).toThrow(/compare.*failed/);
+  // the status call failing part-way through the staging search
+  expect(() => stagingState(REPO, TESTED, github({ "/commits?": [{ sha: OLD }] }))).toThrow(/status.*failed/);
 });

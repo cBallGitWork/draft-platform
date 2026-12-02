@@ -577,6 +577,23 @@ jobs:
           fi
           echo "No nightly run on $MAIN in $NIGHTLY_GAP_HOURS hours (last: ${last:-none}): starting one."
           [ "$DRY_RUN" = true ] || GH_TOKEN="$DISPATCH_TOKEN" gh workflow run verify.yml --ref "$MAIN" -f alert=true
+      # The morning move to live (S20.20): GitHub's schedule starts promote.yml eight hours late or more, so from
+      # 07:00 to 12:00 London each pass on main starts it as the timed run until live has moved that London day;
+      # promote.mjs decides whether to move, and its own once-a-day check stops a second move.
+      - name: The morning move to live
+        if: always() && (github.ref_name == github.event.repository.default_branch || inputs.dry_run == true)
+        env:
+          DISPATCH_TOKEN: ${{ secrets.BUILD_TOKEN || github.token }}
+          MAIN: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          hour=$(TZ=Europe/London date +%-H)
+          if [ "$hour" -lt 7 ] || [ "$hour" -ge 12 ]; then echo "It's $hour:00 in London: not the morning's move."; exit 0; fi
+          today=$(TZ=Europe/London date +%F)
+          moved=$(gh api "repos/$GITHUB_REPOSITORY/activity?ref=refs/heads/release&per_page=1" --jq '.[0].timestamp // ""')
+          if [ -n "$moved" ] && [ "$(TZ=Europe/London date -d "$moved" +%F)" = "$today" ]; then echo "Live moved today ($moved): nothing to do."; exit 0; fi
+          echo "Live hasn't moved today: starting the timed move up."
+          [ "$DRY_RUN" = true ] || GH_TOKEN="$DISPATCH_TOKEN" gh workflow run promote.yml --ref "$MAIN" -f timed=true || echo "::warning::couldn't start promote: the next pass tries again"
       # The tripwire (the env block says what trips it). It runs even when the pass above failed, and on main only, as
       # the heartbeat. A trip pings TRIP_CHECK as failed with the reasons, so Healthchecks emails them to Craig; a clean
       # pass pings it as fine, so the check comes back up on its own once the window has passed.
