@@ -54,10 +54,27 @@ function checkTrades({ deadline }: TradeRules, seasonGameweeks: number): void {
 
 /** The pick clock and timeouts within Craig's limits (../draft/draftLimits.ts). */
 function checkDraft({ pickSeconds, timeoutsBeforeAutoPick }: DraftRules): void {
-  checkWholeNumberWithin(pickSeconds, "The pick clock's seconds", PICK_SECONDS_FEWEST, PICK_SECONDS_MOST);
+  if (!Number.isInteger(pickSeconds) || pickSeconds < PICK_SECONDS_FEWEST || pickSeconds > PICK_SECONDS_MOST) {
+    throw new UnsoundRules(
+      `The pick clock must be from ${pickClockWords(PICK_SECONDS_FEWEST)} to ${pickClockWords(PICK_SECONDS_MOST)}, in whole seconds, not ${pickClockWords(pickSeconds)}.`,
+    );
+  }
   if (timeoutsBeforeAutoPick !== null) {
     checkWholeNumberWithin(timeoutsBeforeAutoPick, "The timeouts before auto-pick", TIMEOUTS_FEWEST, TIMEOUTS_MOST);
   }
+}
+
+const PICK_CLOCK_UNITS = [
+  { unit: "hour", seconds: 60 * 60 },
+  { unit: "minute", seconds: 60 },
+] as const;
+
+/** A pick clock as the commissioner typed it (#2950): in the largest unit it is a whole number of,
+ *  "25 hours", "14 seconds", never the stored 90000 seconds. */
+function pickClockWords(seconds: number): string {
+  const { unit, seconds: inOne } = PICK_CLOCK_UNITS.find((each) => seconds > 0 && seconds % each.seconds === 0) ?? { unit: "second", seconds: 1 };
+  const amount = seconds / inOne;
+  return `${amount} ${unit}${amount === 1 ? "" : "s"}`;
 }
 
 function checkWholeNumberWithin(value: number, what: string, least: number, most: number): void {

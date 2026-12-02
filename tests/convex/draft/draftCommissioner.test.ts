@@ -259,7 +259,7 @@ describe("the pick time", () => {
     await elevenRounds();
     await start();
     await pause();
-    await expectRefused(setPickTime(5), "The pick clock's seconds must be a whole number from 15 to 86400, not 5.");
+    await expectRefused(setPickTime(5), "The pick clock must be from 15 seconds to 24 hours, in whole seconds, not 5 seconds.");
     await expectRefused(setPickTime(60, ANN), refusals.notRunner);
   });
 });
