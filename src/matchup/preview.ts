@@ -12,8 +12,8 @@
 // screenshots.
 
 import { useEffect, useMemo, useState } from "react";
-import { areasOf, positionOfSlot, type Area, type Cell, type Lane } from "../../convex/lineup/pitch";
-import { namedRole, roleIn } from "../../convex/lineup/roles";
+import { areasOf, type Area, type Cell, type Lane } from "../../convex/lineup/pitch";
+import { namedRole, roleIn, starterLabelOf } from "../../convex/lineup/roles";
 import { signedWords } from "../../convex/shared/numberWords";
 import type { MatchBreakdown, MatchupCommentary, TeamsCommentary, MatchupSide, MatchupBenchSlot, MatchupSlot, MatchupStarter } from "../../convex/matchup/matchupShape";
 import { MINUTE_MS } from "../../convex/shared/time";
@@ -128,7 +128,7 @@ function slotAt({ code, name, area, clubCode, number }: Man, at: GameweekAt, onB
 /** A man in `cell`, in its first role. */
 const slotOf = (cell: Cell): Pick<MatchupStarter, "role" | "place"> => ({
   role: namedRole(roleIn(cell, undefined)),
-  place: { lane: cell.lane, label: positionOfSlot(cell) },
+  place: { lane: cell.lane, label: starterLabelOf(cell) },
 });
 
 /** A man playing his area's centre slot. */
