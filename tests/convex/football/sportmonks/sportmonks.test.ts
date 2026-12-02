@@ -220,6 +220,12 @@ test("the defensive, keeper and possession stats a Scottish starter carried (9 N
   for (const [stat, id] of Object.entries(sent)) expect(SPORTMONKS_STAT_TYPES[stat]).toBe(id);
 });
 
+test("S07.7: the stats gameweek 10's Premier League lineups sent (17 Nov 2026, #2545) are mapped; the season-only clean sheet is worked out", () => {
+  const sent: Record<string, number> = { offside_provoked: 95, turnover: 121, clearance_off_line: 582 };
+  for (const [stat, id] of Object.entries(sent)) expect(SPORTMONKS_STAT_TYPES[stat]).toBe(id);
+  expect(SPORTMONKS_STAT_TYPES.clean_sheets).toBe(MISSING);
+});
+
 test("every catalogue stat has its Sportmonks type id or is marked missing, in one table, and nothing else is in it", () => {
   const catalogue = STAT_CATALOGUE.map(({ stat }) => stat).sort();
   expect(Object.keys(SPORTMONKS_STAT_TYPES).sort()).toEqual(catalogue);

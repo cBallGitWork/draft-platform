@@ -3,12 +3,15 @@
 // man in either team sheet, in `playerMatchStats`' shape. Each statistic type Sportmonks sends becomes
 // the catalogue stats SPORTMONKS_STAT_IDS gives it; the ones no type sends (NOT_IN_SPORTMONKS) that a
 // match settles are worked out here: appearance, start and subs from the lineups and substitution
-// events, result and winning goal from the score and goal events, and the half-time clean sheet and
-// goals conceded from the goal events' minutes. Pure; sportmonksLive.ts stores what it gives.
+// events, result and winning goal from the score and goal events, the half-time clean sheet and
+// goals conceded from the goal events' minutes, and the clean sheet from the goals let in while each
+// man was on (#2545). Pure; sportmonksLive.ts stores what it gives.
 
 import type { Infer } from "convex/values";
 import type { ScoreRead } from "../scoreReads";
 import type { sportmonksPlayerMatchRecord } from "../../schema";
+import { CLEAN_SHEET_MINUTES } from "../../scoring/statKeys";
+import { CLEAN_SHEETS, MINUTES_STAT } from "../../stats/matchRecords";
 import { HALF_TIME_STATS } from "../premierLeague/plMatch";
 import { SM_EVENT_TYPE } from "./sportmonksCommentary";
 import { SPORTMONKS_STAT_IDS } from "./sportmonksStats";
@@ -29,6 +32,7 @@ export const WORKED_OUT = {
   winningGoal: "winning_goal",
   cleanSheetHalfTime: HALF_TIME_STATS.cleanSheet,
   goalsConcededHalfTime: HALF_TIME_STATS.goalsConceded,
+  cleanSheet: CLEAN_SHEETS,
 } as const;
 
 /** The last minute of the first half: a goal in its added time (45+2') is before half-time
@@ -71,8 +75,9 @@ export interface SportmonksMatchRead {
   events: readonly SportmonksEvent[];
 }
 
-/** One goal: the side that scored it, its scorer, whether it was an own goal, and its minute. */
+/** One goal: its event, the side that scored it, its scorer, whether it was an own goal, and its minute. */
 interface Goal {
+  eventId: number;
   side: "home" | "away";
   playerId: number | null;
   ownGoal: boolean;
@@ -100,7 +105,7 @@ export function goalsOf(match: Pick<SportmonksMatchRead, "score" | "events">): G
     if (side === null) {
       throw new Error(`${SPORTMONKS} sent goal ${event.id} in match ${fixtureCode} as ${event.result} after ${home}-${away}`);
     }
-    goals.push({ side, playerId: event.playerId, ownGoal: event.typeId === SM_EVENT_TYPE.ownGoal, minute: event.minute });
+    goals.push({ eventId: event.id, side, playerId: event.playerId, ownGoal: event.typeId === SM_EVENT_TYPE.ownGoal, minute: event.minute });
     [home, away] = [nextHome, nextAway];
   }
   const { state, homeGoals, awayGoals } = match.score;
@@ -125,6 +130,31 @@ export function winningGoal(goals: readonly Goal[], winner: "home" | "away"): Go
   return ahead === null || ahead.ownGoal ? null : ahead;
 }
 
+/** The events that send a man off: a straight red, a second yellow. */
+const SENT_OFF: ReadonlySet<number> = new Set([SM_EVENT_TYPE.redCard, SM_EVENT_TYPE.secondYellow]);
+
+/** The men who let in a goal while on the pitch, as FPL counts a clean sheet: each goal, in the
+ *  order the events happened, counts against every man of the other side on at the time, a
+ *  substitute from his coming on, and nobody after his going off or sending-off. */
+function concededWhileOn(match: Pick<SportmonksMatchRead, "men" | "events" | "homeTeamId">, goals: readonly Goal[]): Set<number> {
+  const scorersOf = new Map(goals.map((goal) => [goal.eventId, goal.side]));
+  const homeMen = new Set(match.men.filter((man) => man.teamId === match.homeTeamId).map((man) => man.playerId));
+  const on = new Set(match.men.filter((man) => man.started).map((man) => man.playerId));
+  const conceded = new Set<number>();
+  for (const event of match.events) {
+    const scorers = scorersOf.get(event.id);
+    if (scorers !== undefined) {
+      for (const player of on) if (homeMen.has(player) !== (scorers === "home")) conceded.add(player);
+    } else if (event.typeId === SM_EVENT_TYPE.substitution) {
+      if (event.playerId !== null) on.add(event.playerId);
+      if (event.relatedPlayerId !== null) on.delete(event.relatedPlayerId);
+    } else if (SENT_OFF.has(event.typeId) && event.playerId !== null) {
+      on.delete(event.playerId);
+    }
+  }
+  return conceded;
+}
+
 /** One record per man in either team sheet. A man who started, or came on, played; an unused
  *  substitute did not, and has no stats (`S07.4`). Results and the winning goal are given at full
  *  time, to men who played only (`S07.12`); the half-time stats from half-time,
@@ -141,6 +171,7 @@ export function sportmonksPlayerStats(match: SportmonksMatchRead): SportmonksPla
   const fullTime = score.state === "fullTime";
   const winner = !fullTime || score.homeGoals === score.awayGoals ? null : score.homeGoals! > score.awayGoals! ? "home" : "away";
   const winnersGoal = winner === null ? null : winningGoal(goals, winner);
+  const letInWhileOn = concededWhileOn(match, goals);
   const conceded = (side: "home" | "away") =>
     goals.filter((goal) => goal.side !== side && goal.minute !== null && goal.minute <= HALF_TIME_MINUTE).length;
 
@@ -160,6 +191,9 @@ export function sportmonksPlayerStats(match: SportmonksMatchRead): SportmonksPla
         stats[WORKED_OUT.losses] = winner !== null && winner !== side ? 1 : 0;
         stats[WORKED_OUT.winningGoal] = winnersGoal?.playerId === man.playerId ? 1 : 0;
       }
+      // FPL's clean sheet: none let in while he was on, once he has played its minutes. Sportmonks'
+      // CLEANSHEET type is a season stat no match sends.
+      stats[WORKED_OUT.cleanSheet] = (stats[MINUTES_STAT] ?? 0) >= CLEAN_SHEET_MINUTES && !letInWhileOn.has(man.playerId) ? 1 : 0;
       if (match.halfTime && man.started) {
         stats[WORKED_OUT.goalsConcededHalfTime] = conceded(side);
         stats[WORKED_OUT.cleanSheetHalfTime] = conceded(side) === 0 ? 1 : 0;

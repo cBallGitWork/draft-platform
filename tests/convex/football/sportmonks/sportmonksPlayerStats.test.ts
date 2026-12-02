@@ -16,7 +16,7 @@ import {
 import { SM_STATE, type RawFixture } from "../../../../convex/football/sportmonks/sportmonksRaw";
 import { SM_EVENT_TYPE } from "../../../../convex/football/sportmonks/sportmonksCommentary";
 import { freshConvex, silenceConsoleError } from "../../../support/convex/test.harness";
-import { SM, sportmonksLiveRead } from "../../../support/recorded/sportmonks.payloads";
+import { SM, SM_REAL, sportmonksLiveRead, sportmonksRealLiveRead } from "../../../support/recorded/sportmonks.payloads";
 import { sync, ticks, useSportmonks } from "../../../support/convex/sportmonks.harness";
 import { recordOf } from "../../../support/convex/teamPoints.harness";
 
@@ -150,6 +150,38 @@ test("a goal in the first half's added time (45+1') is before half-time; the hal
 test("before half-time no half-time stats are given", () => {
   const stats = recordOf(sportmonksPlayerStats(oldFirm(SM_STATE.firstHalf)), SM.schmeichel);
   expect(WORKED_OUT.cleanSheetHalfTime in stats).toBe(false);
+});
+
+test("S07.7: in the real Celtic 1-0 Kilmarnock, Celtic's men on for 60 minutes keep a clean sheet, its men under 60 and Kilmarnock's don't", () => {
+  const raw = sportmonksRealLiveRead().data[0];
+  const { score, men, events } = mapSportmonksMatch(raw);
+  const records = sportmonksPlayerStats({ score, homeTeamId: sides(raw).home, awayTeamId: sides(raw).away, halfTime: true, men, events });
+  const cleanSheet = (player: number) => recordOf(records, player)[WORKED_OUT.cleanSheet];
+  // Johnstone 90 minutes, Høgh off at 71', Jota off at half-time, McCowan on for 8, Kilmarnock's keeper.
+  expect([1008, 15061513, 163711, 1548366, 1846812].map(cleanSheet)).toEqual([1, 1, 0, 0, 0]);
+  expect(WORKED_OUT.cleanSheet in recordOf(records, SM_REAL.sinisalo)).toBe(false);
+});
+
+test("S07.7: a goal costs the clean sheet only of the men on: one subbed off or sent off before it keeps his", () => {
+  const lateGoal = (raw: RawFixture) => goals(raw, [{ minute: 70, result: "0-1", scorer: SM.tavernier }]);
+  const late = sportmonksPlayerStats(oldFirm(SM_STATE.fullTime, lateGoal));
+  // Kyogo went off at 68' with 67 minutes; Schmeichel was on at 70'; Rangers let in none.
+  expect([SM.kyogo, SM.schmeichel, SM.tavernier].map((player) => recordOf(late, player)[WORKED_OUT.cleanSheet])).toEqual([1, 0, 1]);
+  const sentOff = (raw: RawFixture) => {
+    lateGoal(raw);
+    raw.events!.push({ ...raw.events![0], id: 950, type_id: SM_EVENT_TYPE.redCard, player_id: SM.schmeichel, related_player_id: null, minute: 67 });
+  };
+  expect(recordOf(sportmonksPlayerStats(oldFirm(SM_STATE.fullTime, sentOff)), SM.schmeichel)[WORKED_OUT.cleanSheet]).toBe(1);
+});
+
+test("S07.7: a substitute on after a goal keeps his clean sheet once he has 60 minutes; the man he replaced loses his", () => {
+  const earlySub = (raw: RawFixture) => {
+    goals(raw, [{ minute: 20, result: "0-1", scorer: SM.tavernier }]);
+    raw.events!.find((event) => event.type_id === SM_EVENT_TYPE.substitution)!.minute = 25;
+    raw.lineups!.find((man) => man.player_id === SM.mcCowan)!.details = [{ type_id: 119, data: { value: 65 } }];
+  };
+  const records = sportmonksPlayerStats(oldFirm(SM_STATE.fullTime, earlySub));
+  expect([SM.mcCowan, SM.kyogo].map((player) => recordOf(records, player)[WORKED_OUT.cleanSheet])).toEqual([1, 0]);
 });
 
 test("a match is complete at full time once every man who played has sent his stats", () => {
