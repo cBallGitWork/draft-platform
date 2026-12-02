@@ -4,7 +4,8 @@
 
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { awardsHead, awardWords, deadlineHead, meterListLabel, formHead, gameweekShort, placeWords, pointsShort, tableHead, versusWords } from "../../../../src/myTeam/header/words";
+import { AWARDS_SHOWN } from "../../../../src/myTeam/header/TeamHeader";
+import { awardLong, awardsHead, awardWords, olderAwardsWords, deadlineHead, meterListLabel, formHead, gameweekShort, placeWords, pointsShort, tableHead, versusWords } from "../../../../src/myTeam/header/words";
 import { formLabel } from "../../../../src/shared/match/words";
 import { opponentTitle } from "../../../../src/myTeam/tactics/words";
 import { byeWords, leagueAverageWords, noFigureWords } from "../../../../src/myTeam/words";
@@ -64,6 +65,17 @@ describe("My team's header band", () => {
     expect(await screen.findByText(awardsHead)).toBeTruthy();
     expect(app.myTeam.useMyAwards).toHaveBeenCalledWith(league.leagueId);
     expect([...meter(awardsHead).firstElementChild!.children].map((award) => award.textContent)).toEqual([awardWords("2026-10"), awardWords("2026-12")]);
+  });
+
+  it("S09.8 caps the awards at the latest few, counting the earlier ones and naming them on hover (#2739)", async () => {
+    const months = ["2026-08", "2026-09", "2026-10", "2026-11", "2026-12"];
+    openTacticsTab({ tactics: SAVED, leagueTable: TABLE, awards: months });
+    await screen.findByText(awardsHead);
+    const [earlier, ...shown] = [...meter(awardsHead).firstElementChild!.children];
+    const older = months.slice(0, months.length - AWARDS_SHOWN);
+    expect(earlier.textContent).toBe(olderAwardsWords(older.length));
+    expect(earlier.getAttribute("title")).toBe(older.map(awardLong).join("\n"));
+    expect(shown.map((award) => award.textContent)).toEqual(months.slice(-AWARDS_SHOWN).map(awardWords));
   });
 
   it("S09.8 shows no awards for a team that has won none", async () => {

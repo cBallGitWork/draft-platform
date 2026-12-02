@@ -28,6 +28,7 @@ import {
   noDeadlineWords,
   noFigureWords,
   noTeamWords,
+  olderAwardsWords,
   placeWords,
   pointsShort,
   tableHead,
@@ -79,14 +80,26 @@ function Meter({ head, children }: { head: string; children: ReactNode }) {
   );
 }
 
+/** How many awards the reading lists, so a team that has won many doesn't grow the band (#2739;
+ *  Craig, 19 Nov 2026: "Cap it"). */
+export const AWARDS_SHOWN = 3;
+
 /** The awards a team has won, oldest first, as a reading on its plate (S09.8): nothing until it
- *  has one. The band's and another team's page's. */
+ *  has one. Past AWARDS_SHOWN it lists the latest, under a line counting the older ones, which
+ *  name them on hover. The band's and another team's page's. */
 export function AwardsMeter({ months }: { months: readonly string[] | undefined }) {
   if (months === undefined || months.length === 0) return null;
+  const older = months.slice(0, -AWARDS_SHOWN);
+  const shown = months.slice(-AWARDS_SHOWN);
   return (
     <Meter head={awardsHead}>
       <span className="flex flex-col">
-        {months.map((month) => (
+        {older.length > 0 && (
+          <span title={older.map(awardLong).join("\n")} className="text-soft">
+            {olderAwardsWords(older.length)}
+          </span>
+        )}
+        {shown.map((month) => (
           <span key={month} title={awardLong(month)}>
             {awardWords(month)}
           </span>
