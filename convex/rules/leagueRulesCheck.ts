@@ -11,6 +11,7 @@ import { FIRST_GAMEWEEK } from "../gameweeks/usedGameweeks";
 import { PICK_SECONDS_FEWEST, PICK_SECONDS_MOST, TIMEOUTS_FEWEST, TIMEOUTS_MOST } from "../draft/draftLimits";
 import { GAMES_FEWEST, MAX_PER_CLUB_FEWEST, MOST_IN_SQUAD, PREMIER_LEAGUE_CLUBS } from "../leagues/leagueLimits";
 import { roundsInARoundRobin } from "../table/roundRobin";
+import { HOUR_MS, MINUTE_MS, SECOND_MS } from "../shared/time";
 import { TIE_BREAKS, type TieBreak } from "../table/standings";
 
 // What makes a league's rules sound beyond their stored shape (spec/03; #25): each check throws an
@@ -64,15 +65,16 @@ function checkDraft({ pickSeconds, timeoutsBeforeAutoPick }: DraftRules): void {
   }
 }
 
-const PICK_CLOCK_UNITS = [
-  { unit: "hour", seconds: 60 * 60 },
-  { unit: "minute", seconds: 60 },
+/** The units a pick clock is told in above seconds, largest first. */
+const CLOCK_WORD_UNITS = [
+  { unit: "hour", seconds: HOUR_MS / SECOND_MS },
+  { unit: "minute", seconds: MINUTE_MS / SECOND_MS },
 ] as const;
 
 /** A pick clock as the commissioner typed it (#2950): in the largest unit it is a whole number of,
  *  "25 hours", "14 seconds", never the stored 90000 seconds. */
 function pickClockWords(seconds: number): string {
-  const { unit, seconds: inOne } = PICK_CLOCK_UNITS.find((each) => seconds > 0 && seconds % each.seconds === 0) ?? { unit: "second", seconds: 1 };
+  const { unit, seconds: inOne } = CLOCK_WORD_UNITS.find((each) => seconds > 0 && seconds % each.seconds === 0) ?? { unit: "second", seconds: 1 };
   const amount = seconds / inOne;
   return `${amount} ${unit}${amount === 1 ? "" : "s"}`;
 }
