@@ -30862,6 +30862,95 @@
             },
             "optional": false
           },
+          "ruledAssists": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "object",
+                "value": {
+                  "eventId": {
+                    "fieldType": {
+                      "type": "number"
+                    },
+                    "optional": false
+                  },
+                  "assisterId": {
+                    "fieldType": {
+                      "type": "union",
+                      "value": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "optional": false
+                  },
+                  "rule": {
+                    "fieldType": {
+                      "type": "union",
+                      "value": [
+                        {
+                          "type": "literal",
+                          "value": "statsAssist"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "lastPass"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "rebound"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "firstChance"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "penaltyWon"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "handball"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "freeKickWon"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "takerWonIt"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "ownGoal"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "obviousNone"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "none"
+                        }
+                      ]
+                    },
+                    "optional": false
+                  },
+                  "settled": {
+                    "fieldType": {
+                      "type": "boolean"
+                    },
+                    "optional": false
+                  }
+                }
+              }
+            },
+            "optional": true
+          },
           "readAt": {
             "fieldType": {
               "type": "number"

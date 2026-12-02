@@ -7,47 +7,16 @@
 // gameweeks 1 to 11, run before names were folded with fplLinks' `nameWords`; #2832 re-runs it): look back a minute from the goal line for the nearest shot line by the
 // commentary's `order`, the line before the goal on a tie, skipping a shot a later corner followed.
 
+import type { Infer } from "convex/values";
+import type { ruledAssist } from "../../schema";
+import { ASSIST_RULE, type AssistRule } from "./sportmonksAssistRule";
 import { SM_EVENT_TYPE } from "./sportmonksCommentary";
 import { nameWords } from "./fplLinks";
 import { SPORTMONKS_STAT_IDS } from "./sportmonksStats";
 import type { SportmonksComment, SportmonksEvent, SportmonksMan } from "./sportmonksMatch";
 
-/** Why a blank goal's assist went where it did. */
-export const ASSIST_RULE = {
-  /** A man's own stats carry an assist no goal event names (Gvardiol, gameweek 4): official. */
-  statsAssist: "statsAssist",
-  /** The goal line names the last pass (`S24.3`, `S24.7`). */
-  lastPass: "lastPass",
-  /** A team-mate's shot saved, blocked or off the woodwork, scored on the rebound (`S24.4`). */
-  rebound: "rebound",
-  /** The scorer's own first chance saved: whoever set it up (`S24.8`). */
-  firstChance: "firstChance",
-  /** The fouled man of a penalty (`S24.5`). */
-  penaltyWon: "penaltyWon",
-  /** The man whose shot hit the hand for a penalty (`S24.6`). */
-  handball: "handball",
-  /** The fouled man of a free kick scored directly (`S24.25`). */
-  freeKickWon: "freeKickWon",
-  /** The taker won the penalty himself: no assist (`S24.10`). */
-  takerWonIt: "takerWonIt",
-  /** A team-mate's cross or shot turned in by an opponent (`S24.11`). */
-  ownGoal: "ownGoal",
-  /** An opponent's mistake, or the scorer winning the ball himself: obviously no assist (`S24.13`). */
-  obviousNone: "obviousNone",
-  /** Nothing in the commentary gives one, as a flick-on or a real clearance (`S24.7`, `S24.9`). */
-  none: "none",
-} as const;
-export type AssistRule = (typeof ASSIST_RULE)[keyof typeof ASSIST_RULE];
-
-/** One blank goal's assist by the rules. */
-export interface RuledAssist {
-  /** The goal's Sportmonks event id. */
-  eventId: number;
-  assisterId: number | null;
-  rule: AssistRule;
-  /** Settled by the rules alone (`S24.13`); otherwise a dubious goal (`S24.14`). */
-  settled: boolean;
-}
+/** One blank goal's assist by the rules, as each match stores it. */
+export type RuledAssist = Infer<typeof ruledAssist>;
 
 /** What the rules read of one match. */
 export interface AssistMatchRead {

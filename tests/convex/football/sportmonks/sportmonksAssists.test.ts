@@ -3,7 +3,8 @@
 // as Sportmonks' `comments` words them (Opta's lines), and what the rules give.
 
 import { describe, expect, test } from "vitest";
-import { ASSIST_RULE, blankGoalAssists, type AssistMatchRead } from "../../../../convex/football/sportmonks/sportmonksAssists";
+import { blankGoalAssists, type AssistMatchRead } from "../../../../convex/football/sportmonks/sportmonksAssists";
+import { ASSIST_RULE } from "../../../../convex/football/sportmonks/sportmonksAssistRule";
 import { SM_EVENT_TYPE } from "../../../../convex/football/sportmonks/sportmonksCommentary";
 import { mapSportmonksMatch, type SportmonksComment, type SportmonksEvent, type SportmonksMan } from "../../../../convex/football/sportmonks/sportmonksMatch";
 import { SPORTMONKS_STAT_IDS } from "../../../../convex/football/sportmonks/sportmonksStats";

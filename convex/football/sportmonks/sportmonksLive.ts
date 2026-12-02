@@ -8,9 +8,10 @@ import { afterRunLogged } from "../../admin/feedStatuses";
 import { LIVE_WINDOW_MS } from "../../shared/dueMatches";
 import { takeAllOrThrow } from "../../shared/cappedRead";
 import { MATCH_RECORDS_MOST } from "../../stats/matchRecordReads";
-import { scoreRead, sideRunFields, sportmonksEvent, sportmonksLineupMan, sportmonksPlayerMatchRecord, sportmonksTickFields, type sideMatchOutcome } from "../../schema";
+import { ruledAssist, scoreRead, sideRunFields, sportmonksEvent, sportmonksLineupMan, sportmonksPlayerMatchRecord, sportmonksTickFields, type sideMatchOutcome } from "../../schema";
 import { getData, liveFixturesUrl, MULTI_FIXTURES_MAX, sides, sportmonksToken } from "./sportmonks";
 import { mapSportmonksMatch } from "./sportmonksMatch";
+import { blankGoalAssists } from "./sportmonksAssists";
 import { halfTimeReached, sportmonksPlayerStats, withLastRead } from "./sportmonksPlayerStats";
 import { SPORTMONKS, type RawFixture } from "./sportmonksRaw";
 import { competitionNamed, competitionsHeld, scoreOf, writeScore } from "./sportmonksSync";
@@ -110,8 +111,10 @@ async function writeLiveMatch(ctx: ActionCtx, fixtureCode: number, read: RawFixt
   try {
     const raw = read.find((match) => match.id === fixtureCode);
     if (raw === undefined) throw new Error(`${SPORTMONKS} sent no match ${fixtureCode}`);
-    const { score, men, events } = mapSportmonksMatch(raw);
-    await ctx.runMutation(internal.football.sportmonks.sportmonksLive.writeMatch, { score, men, events, readAt });
+    const match = mapSportmonksMatch(raw);
+    const { score, men, events } = match;
+    const ruledAssists = blankGoalAssists(match);
+    await ctx.runMutation(internal.football.sportmonks.sportmonksLive.writeMatch, { score, men, events, ruledAssists, readAt });
     // The score and lineups are written first: a match whose stats can't be worked out still shows.
     try {
       const { home, away } = sides(raw);
@@ -162,13 +165,14 @@ export const writePlayerStats = internalMutation({
   },
 });
 
-/** One match's live read: its score, and its lineups and events replaced whole, each man playing
- *  his first minute of its competition noted (#1421). Lineups and events a read leaves as they were
- *  aren't written again only to move `readAt` on, which nothing reads (#2000). */
+/** One match's live read: its score, and its lineups, events and blank goals' ruled assists
+ *  (spec/24) replaced whole, each man playing his first minute of its competition noted (#1421).
+ *  What a read leaves as it was isn't written again only to move `readAt` on, which nothing reads
+ *  (#2000). */
 export const writeMatch = internalMutation({
-  args: { score: scoreRead, men: v.array(sportmonksLineupMan), events: v.array(sportmonksEvent), readAt: v.number() },
+  args: { score: scoreRead, men: v.array(sportmonksLineupMan), events: v.array(sportmonksEvent), ruledAssists: v.array(ruledAssist), readAt: v.number() },
   returns: v.null(),
-  handler: async (ctx, { score, men, events, readAt }) => {
+  handler: async (ctx, { score, men, events, ruledAssists, readAt }) => {
     await writeScore(ctx, score, readAt, "live");
     const { fixtureCode } = score;
     const held = await ctx.db
@@ -176,9 +180,10 @@ export const writeMatch = internalMutation({
       .withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode))
       .unique();
     await noteFirstMinutes(ctx, fixtureCode, men, held?.men ?? [], readAt);
-    if (held === null) await ctx.db.insert("sportmonksMatches", { fixtureCode, men, events, readAt });
-    else if (!sameValue({ men: held.men, events: held.events }, { men, events })) {
-      await ctx.db.replace("sportmonksMatches", held._id, { fixtureCode, men, events, readAt });
+    const row = { fixtureCode, men, events, ruledAssists, readAt };
+    if (held === null) await ctx.db.insert("sportmonksMatches", row);
+    else if (!sameValue({ men: held.men, events: held.events, ruledAssists: held.ruledAssists }, { men, events, ruledAssists })) {
+      await ctx.db.replace("sportmonksMatches", held._id, row);
     }
     return null;
   },
