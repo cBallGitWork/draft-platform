@@ -271,7 +271,8 @@ export const guideWords = {
   downLabel: (title: string) => `Down: move ${title} down`,
   remove: "Remove",
   removeSectionLabel: (title: string) => `Remove the ${title} section`,
-  /** S23.14: a section goes only once it is empty; the tab moves an entry only within its section. */
+  /** S23.14: a section goes only once it is empty; the tab moves an entry only within its section
+   *  until #2914 builds S23.17 (Move to another section, "Remove or move its entries first"). */
   notEmpty: "Remove its entries first",
   newEntry: "New entry",
   newEntryLabel: (section: string) => `New entry in ${section}`,
