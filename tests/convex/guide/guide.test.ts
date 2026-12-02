@@ -77,7 +77,7 @@ describe("the admin changes it, and managers see it at once", () => {
     ]);
   });
 
-  test("S23.13: entries reorder within a section and move to another", async () => {
+  test("S23.13 S23.17: entries reorder within a section and move to another", async () => {
     const { runs, stars, tactics } = await aGuide();
     await (await asAdmin(t)).mutation(api.guide.guide.moveEntry, { entryId: runs, sectionId: tactics, place: 0 });
     expect(await outline()).toEqual([
