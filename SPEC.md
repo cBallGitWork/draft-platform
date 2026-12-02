@@ -212,6 +212,7 @@ follows it; tables and fields already saved keep their names.
 | base points | what a player earns from the site's scoring set for what he did, as in FPL: so many for a goal, an assist, a clean sheet | |
 | role adjustment | the points a starter's role adds or takes on top of his base points, in whole points by bars: +1 at each of up to three bars of the role's bonus stats, −1 at each of up to three bars of its one bad action, ±3 at most a match ([05](spec/05-tactics.md#roles)) | role bonus, multiplier, pays, paid |
 | earns, loses | what a player does with points | pays, is paid |
+| Total | the last line under a player's match breakdown, on his card and the matchup: his base points and role adjustment together in that match (Craig, 19 Nov 2026: "Add both to the word list") | |
 | run | where a starter's role goes as if in a real match, drawn as a dashed arrow on the pitch; it never changes points | lean |
 | chip | the coloured label under a shirt on the pitch, or at the start of a squad list row | plate, badge |
 | role card | the card that opens from a starter's role: every role for his slot, with his stars, what each scores more and less for, its description and his recent matches under it | role picker, drop-down |
@@ -275,7 +276,7 @@ follows it; tables and fields already saved keep their names.
 | note | one item in a player's News: a match note or real news, dated and linked to its source (spec/21) | blurb, snippet |
 | squad number | the number a manager gives a player, shown on his shirt ("shirt number" means the same) | |
 | football | the game itself | soccer |
-| table | a league's teams, or the Premier League's clubs, ranked by points | standings |
+| table | a league's teams, or the Premier League's clubs, ranked by points; its position column has no heading, read out to screen readers as "Position in the table" (Craig, 19 Nov 2026: "Add both to the word list") | standings |
 | waivers | the claims on a dropped player, made in the league's waiver order before he is a free agent | waiver wire |
 | the window | from the first waiver run after a gameweek to the next deadline, when players are free agents (spec/08) | week, break (for the window), transfer window (the real one opens in January) |
 | Guide | the one page saying how the game works, the basics and our own mechanics (spec/23) | Help |
