@@ -62,6 +62,9 @@ Feature 20 of [SPEC.md](../SPEC.md). Only Craig's answers, from `/grill #203 dep
 
 These run on the live site. On development the feeds, waiver runs and trade offers are off, so
 they spend none of the free plan's database reads (Craig, 13 Nov 2026, #1997). `S20.8`
+Sportmonks' every-minute live read is off there too, so staging spends none of the plan the live
+site shares; staging's test mode moves matches on with fake data instead (Craig, 2 Dec 2026,
+#1347, #2887). `S20.23`
 
 - the football sync, every six hours;
 - live stats, every minute;

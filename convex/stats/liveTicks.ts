@@ -17,8 +17,8 @@ import { sportmonksToken } from "../football/sportmonks/sportmonks";
 // at kickoff. A tick that throws still schedules its next. The six-hourly syncs, and late stats every
 // 10 minutes, arm it: so a moved kickoff is picked up, and a chain that died (a tick killed before
 // it could schedule) starts again within 10 minutes. One row a feed holds its next run, so arming
-// never starts a second chain. Each runs only where its feed does: FPL's where timed jobs are on
-// (#1997), Sportmonks' where its token is set.
+// never starts a second chain. Each runs only where timed jobs are on, the live site (#1997), and
+// Sportmonks' only where its token is set too: never on development, which serves staging (S20.23).
 
 type LiveTickFeed = Infer<typeof liveTickFeed>;
 
@@ -44,7 +44,7 @@ const CHAINS: Record<LiveTickFeed, Chain> = {
     },
   },
   sportmonksLive: {
-    on: () => sportmonksToken() !== null,
+    on: () => timedJobsOn() && sportmonksToken() !== null,
     busy: async (ctx, now) => (await sportmonksLiveMatches(ctx, now)).length > 0,
     nextOpens: async (ctx, now) => {
       const on = new Set((await competitionsHeld(ctx)).filter((each) => each.on).map(({ competition }) => competition));
