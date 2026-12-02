@@ -49,6 +49,10 @@ test("once the gameweek is final, Claude writes the recap from its facts, and Ma
   expect(await recapOf(league)).toMatchObject(recap);
   expect((await homeAt(league, AFTER))!.recap).toMatchObject(recap);
   for (const email of [ANN, BOB]) expect(await lettersTo(league.t, email)).toContainEqual(recapUpLetter(GAMEWEEK));
+  // Its one link is that gameweek's recap, never the latest one a later week's would be (S16.2).
+  const links = await league.t.run(async (ctx) => (await ctx.db.query("letters").collect()).filter(({ kind }) => kind === "recap").map(({ link }) => link));
+  expect(links.length).toBeGreaterThan(0);
+  for (const link of links) expect(link).toEqual({ to: "recap", gameweek: GAMEWEEK });
 });
 
 test("it is written once: the gameweek stored again writes no second recap", async () => {
@@ -109,6 +113,21 @@ test("with no gameweek named, the recap page opens the latest written, even once
   expect((await homeAt(league, nextKickoff))!.recap).toBeNull();
   expect(await latestRecapOf(league)).toEqual(await recapOf(league));
   expect((await latestRecapOf(league))?.gameweek).toBe(GAMEWEEK);
+});
+
+test.each([
+  ["a gameweek not yet played", GAMEWEEK + 1],
+  ["a gameweek past the season's end", 99],
+  ["gameweek 0", 0],
+])("UI-061 (spec/12 League home: the weekly recap): %s in the address opens the latest written", async (_, asked) => {
+  const { league } = await finalLeague();
+  expect(await recapOf(league, asked)).toEqual(await latestRecapOf(league));
+  expect((await recapOf(league, asked))?.gameweek).toBe(GAMEWEEK);
+});
+
+test("UI-061: a played gameweek before the latest, with no recap of its own, still has none to show", async () => {
+  const { league } = await finalLeague();
+  expect(await recapOf(league, GAMEWEEK - 1)).toBeNull();
 });
 
 test("before it is written there is none to show", async () => {

@@ -2,7 +2,7 @@
 
 import { vi } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
-import type { HomeSeam, LeagueHome, LeagueNews, NewsAsked, NewsMove, Recap } from "../../../src/home/seam";
+import type { CalendarEvent, HomeSeam, LeagueHome, LeagueNews, NewsAsked, NewsMove, Recap } from "../../../src/home/seam";
 import type { LatestMail } from "../../../src/myTeam/squad/seam";
 import { NO_MAIL } from "./myTeam.harness";
 import { MY_TEAM_NAME, THEIR_TEAM_NAME } from "./teams.harness";
@@ -91,17 +91,33 @@ export const quietNews: LeagueNews = {
 /** What the fake server holds: league home, null for a league with no rules, or nothing yet while
  *  it loads; its recaps, by gameweek; the News tab's pages, by what each asks; and the newest
  *  letters, none unless `mail` says. */
-export type HomeData = { leagueHome?: LeagueHome; loading?: boolean; recaps?: readonly Recap[]; news?: (asked: NewsAsked) => LeagueNews; mail?: LatestMail | null };
+export type HomeData = {
+  leagueHome?: LeagueHome;
+  loading?: boolean;
+  recaps?: readonly Recap[];
+  news?: (asked: NewsAsked) => LeagueNews;
+  mail?: LatestMail | null;
+  /** The Calendar's events, every month's: each month is handed its own. */
+  calendar?: readonly CalendarEvent[];
+};
 
-export function fakeHome({ leagueHome = quietHome, loading = false, recaps = [], news = () => quietNews, mail = NO_MAIL }: HomeData = {}) {
+export function fakeHome({ leagueHome = quietHome, loading = false, recaps = [], news = () => quietNews, mail = NO_MAIL, calendar = [] }: HomeData = {}) {
   /** Asking to be commissioner, which the tests check was asked. */
   const askToRun = vi.fn<ReturnType<HomeSeam["useAskToRun"]>>(async () => null);
   return {
+    useCalendarMonth: vi.fn<HomeSeam["useCalendarMonth"]>((_, { year, month }) =>
+      loading ? undefined : calendar.filter(({ at }) => new Date(at).getUTCFullYear() === year && new Date(at).getUTCMonth() + 1 === month),
+    ),
     useLatestMail: vi.fn<HomeSeam["useLatestMail"]>(() => (loading ? undefined : mail)),
     useLeagueHome: vi.fn<HomeSeam["useLeagueHome"]>(() => (loading ? undefined : leagueHome)),
-    useRecap: vi.fn<HomeSeam["useRecap"]>((_, gameweek) =>
-      loading ? undefined : ((gameweek === undefined ? recaps.at(-1) : recaps.find((recap) => recap.gameweek === gameweek)) ?? null),
-    ),
+    // As convex/home/recaps.ts's askedRecap: a gameweek no recap can be of yet opens the latest.
+    useRecap: vi.fn<HomeSeam["useRecap"]>((_, gameweek) => {
+      if (loading) return undefined;
+      const latest = recaps.at(-1);
+      const own = recaps.find((recap) => recap.gameweek === gameweek);
+      const opensLatest = gameweek === undefined || gameweek < 1 || gameweek > (latest?.gameweek ?? 0);
+      return own ?? (opensLatest ? latest : undefined) ?? null;
+    }),
     useLeagueNews: vi.fn<HomeSeam["useLeagueNews"]>((_, asked) => (loading ? undefined : news(asked))),
     askToRun,
     useAskToRun: () => askToRun,

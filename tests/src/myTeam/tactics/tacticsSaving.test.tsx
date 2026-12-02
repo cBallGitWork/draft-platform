@@ -7,7 +7,8 @@
 import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { HOUR_MS } from "../../../../convex/shared/time";
+import { HOUR_MS, MINUTE_MS } from "../../../../convex/shared/time";
+import { forgetServerTime, serverNow, syncServerTime } from "../../../../src/shared/serverClock";
 import { lineupRefusals } from "../../../../convex/lineup/lineupWords";
 import { reloadedWords, saveFailedWords, savedWords, startingWords } from "../../../../src/myTeam/tactics/words";
 import { league } from "../../../support/src/shell.harness";
@@ -68,12 +69,32 @@ describe("saving", () => {
     expect(statusesBefore).toContain(saved);
   });
 
-  it("says when the save landed, by the manager's own clock: \"Lineup saved 14:02\" (spec/05, Moving players)", async () => {
+  it("says when the save landed: \"Lineup saved 14:02\" (spec/05, Moving players)", async () => {
     await openedPitch({ tactics: SAVED });
     const before = Date.now();
     await whiteForSaliba();
     const line = (await screen.findByText(SAVED_LINE)).textContent;
     expect([savedWords(before), savedWords(Date.now())]).toContain(line);
+  });
+
+  it("TC-053 (S05.50: the server's clock, not the laptop's): with the laptop two hours slow, the line says the server's time", async () => {
+    await openedPitch({ tactics: SAVED });
+    await act(() => syncServerTime(async () => Date.now() + 2 * HOUR_MS));
+    try {
+      await whiteForSaliba();
+      const line = (await screen.findByText(SAVED_LINE)).textContent;
+      expect([savedWords(serverNow() - MINUTE_MS), savedWords(serverNow())]).toContain(line);
+      expect(line).not.toBe(savedWords(Date.now()));
+    } finally {
+      forgetServerTime();
+    }
+  });
+
+  it("TC-065 (spec/05 Moving players): a move saved after the deadline, for the next gameweek, says which", async () => {
+    await openedPitch({ tactics: SAVED, saveAnswer: TACTICS_GAMEWEEK + 1 });
+    await whiteForSaliba();
+    expect(await screen.findByText(savedWords(Date.now(), TACTICS_GAMEWEEK + 1))).toBeTruthy();
+    expect(savedWords(Date.now(), TACTICS_GAMEWEEK + 1)).toContain(`for GW${TACTICS_GAMEWEEK + 1}`);
   });
 
   it("shows the server's refusal in its words, keeping the move", async () => {
@@ -145,6 +166,27 @@ describe("saving", () => {
       await answerLands(TACTICS_GAMEWEEK, null);
       expect(screen.getByText(SAVED_LINE)).toBeTruthy();
     });
+  });
+});
+
+// TC-056 (S05.64): Bob swaps, then loses the network before the save answers. Convex holds the
+// save until he is back, so the fake server holds its answer; one that fails instead reaches the
+// page as saveFailedWords (liveTactics.test.tsx turns an offline error into them).
+describe("TC-056 (S05.64): a save cut off by the network", () => {
+  it("never says saved while it waits, and says when it landed once it does", async () => {
+    const app = openTacticsTab({ tactics: SAVED, saveHeld: true });
+    await whiteForSaliba();
+    expect(screen.queryByText(SAVED_LINE)).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    await act(async () => app.myTeam.letSaveGo());
+    expect(await screen.findByText(SAVED_LINE)).toBeTruthy();
+  });
+
+  it("that fails says so, and never says saved", async () => {
+    const { alert } = await refusedWith(saveFailedWords);
+    expect(alert.textContent).toBe(saveFailedWords);
+    expect(screen.queryByText(SAVED_LINE)).toBeNull();
   });
 });
 

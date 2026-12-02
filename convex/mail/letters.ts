@@ -6,6 +6,7 @@ import { adminByline, eventLetter } from "./letterWords";
 import { marking, type TellMoment } from "./letterMoments";
 import type { LeagueEvent } from "../schema";
 import type { LetterKind, LetterLink } from "./letterShape";
+import { eventLink, kindLink } from "./letterLinks";
 import { isSquadMove } from "../squads/squadPlace";
 import { rescoreLive } from "../table/liveRescore";
 
@@ -41,14 +42,14 @@ export async function commissionerOrAll(ctx: QueryCtx, league: Doc<"leagues">): 
 
 /** Files the commissioner's `letter` to `commissionerOrAll`; with no commissioner, each copy
  *  offers to ask to be one (S01.2, S01.3). */
-export async function fileCommissionerLetter(ctx: MutationCtx, league: Doc<"leagues">, kind: LetterKind, letter: Written): Promise<void> {
-  await fileLetter(ctx, league, kind, await commissionerOrAll(ctx, league), letter, undefined, undefined, league.commissionerEmail === undefined);
+export async function fileCommissionerLetter(ctx: MutationCtx, league: Doc<"leagues">, kind: LetterKind, letter: Written, link?: LetterLink): Promise<void> {
+  await fileLetter(ctx, league, kind, await commissionerOrAll(ctx, league), letter, undefined, link, league.commissionerEmail === undefined);
 }
 
-/** Files `letter`, of `kind`, in the league's name to each of `to`, once each, ending in `link` when
- *  given (S16.2), and offering to ask to be commissioner when `askToRun` (S01.3). The copy to `by`,
- *  who wrote it or did what it reports, is filed read: they know. With no `by`, every copy is
- *  unread. */
+/** Files `letter`, of `kind`, in the league's name to each of `to`, once each, ending in `link`,
+ *  or with none given its kind's (`kindLink`, S16.2), and offering to ask to be commissioner when
+ *  `askToRun` (S01.3). The copy to `by`, who wrote it or did what it reports, is filed read: they
+ *  know. With no `by`, every copy is unread. */
 export async function fileLetter(
   ctx: MutationCtx,
   league: Doc<"leagues">,
@@ -61,6 +62,7 @@ export async function fileLetter(
 ): Promise<void> {
   const at = Date.now();
   const copy = filed(letter);
+  const linkTo = link ?? kindLink(kind);
   for (const email of new Set(to)) {
     await ctx.db.insert("letters", {
       to: email,
@@ -69,7 +71,7 @@ export async function fileLetter(
       at,
       kind,
       ...copy,
-      ...(link === undefined ? {} : { link }),
+      ...(linkTo === undefined ? {} : { link: linkTo }),
       ...(askToRun ? { askToRun: true as const } : {}),
       readAt: email === by ? at : undefined,
     });
@@ -85,8 +87,9 @@ export async function fileSiteLetter(ctx: MutationCtx, kind: LetterKind, letter:
   const everyone = new Set((await Promise.all(leagues.map((league) => wholeLeague(ctx, league)))).flat());
   const at = Date.now();
   const copy = filed(letter);
+  const link = kindLink(kind);
   for (const email of everyone) {
-    await ctx.db.insert("letters", { to: email, at, kind, ...copy, readAt: email === by ? at : undefined });
+    await ctx.db.insert("letters", { to: email, at, kind, ...copy, ...(link === undefined ? {} : { link }), readAt: email === by ? at : undefined });
   }
 }
 
@@ -205,7 +208,7 @@ async function fileEventLetter(
   if (!league) throw new Error(`League ${leagueId} doesn't exist, so its ${event.kind} letter can't be filed`);
   const to = only ?? [...(await wholeLeague(ctx, league)), ...takenOut(event)];
   const who = bylineOf(by);
-  await fileLetter(ctx, league, kindOf(event), to, (tell) => eventLetter(event, who, tell), unread ? undefined : by);
+  await fileLetter(ctx, league, kindOf(event), to, (tell) => eventLetter(event, who, tell), unread ? undefined : by, eventLink(event, league));
 }
 
 /** Files what happened, with no Mail letter: a draft pick, which Mail doesn't report (Craig, 4 Nov

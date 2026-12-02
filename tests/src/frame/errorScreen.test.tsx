@@ -9,10 +9,11 @@ import { ConvexError } from "convex/values";
 import { describe, expect, it } from "vitest";
 import { JOIN_PATH } from "../../../convex/joining/joiningShared";
 import type { Session } from "../../../src/signIn/seam";
-import { ADMIN_AVAILABILITY_PATH, ADMIN_FEEDBACK_PATH, ADMIN_FEEDS_PATH, ADMIN_PATH, ADMIN_SCORING_PATH } from "../../../src/admin/paths";
+import { ADMIN_AVAILABILITY_PATH, ADMIN_FEEDBACK_PATH, ADMIN_FEEDS_PATH, ADMIN_GUIDE_PATH, ADMIN_PATH, ADMIN_SCORING_PATH } from "../../../src/admin/paths";
 import { FEEDBACK_PATH } from "../../../src/feedback/paths";
 import {
   DRAFT_PATH,
+  HOME_CALENDAR_PATH,
   HOME_NEWS_PATH,
   HOME_PATH,
   MAIL_PATH,
@@ -186,8 +187,10 @@ const screensThatRead: [string, string, Session, Failing][] = [
   ["the admin's feeds", ADMIN_FEEDS_PATH, admin, { fail: (app, error) => app.admin.useFeeds.mockImplementation(failing(error)) }],
   ["the admin's Feedback", ADMIN_FEEDBACK_PATH, admin, { fail: (app, error) => app.feedback.useFeedbackList.mockImplementation(failing(error)) }],
   ["the admin's Availability", ADMIN_AVAILABILITY_PATH, admin, { fail: (app, error) => app.admin.useSetByHand.mockImplementation(failing(error)) }],
+  ["the admin's Guide", ADMIN_GUIDE_PATH, admin, { fail: (app, error) => app.guide.useGuide.mockImplementation(failing(error)) }],
   ["League home", HOME_PATH, manager, { fail: (app, error) => app.home.useLeagueHome.mockImplementation(failing(error)) }],
   ["League home's News", HOME_NEWS_PATH, manager, { fail: (app, error) => app.home.useLeagueNews.mockImplementation(failing(error)) }],
+  ["League home's Calendar", HOME_CALENDAR_PATH, manager, { fail: (app, error) => app.home.useCalendarMonth.mockImplementation(failing(error)) }],
   ["the recap", RECAP_PATH, manager, { fail: (app, error) => app.home.useRecap.mockImplementation(failing(error)) }],
   ["Scouting", SCOUTING_PATH, manager, { fail: (app, error) => app.scouting.usePlayersList.mockImplementation(failing(error)) }],
   ["the draft room", DRAFT_PATH, manager, { fail: (app, error) => app.draft.useDraft.mockImplementation(failing(error)) }],
