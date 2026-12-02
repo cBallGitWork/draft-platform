@@ -14,6 +14,10 @@ on:
     - cron: '0 6,7 * * *'  # 06:00 and 07:00 UTC: one of them is 07:00 London, summer or winter; the script skips the other
   workflow_dispatch:
     inputs:
+      timed:
+        description: Count this as the morning's timed run (the lead starts it so, since GitHub's schedule runs late)
+        type: boolean
+        default: false
       dry_run:
         description: Say what it would do, and move nothing
         type: boolean
@@ -30,7 +34,7 @@ on:
 permissions:
   contents: write  # pushes the release branch
   actions: read    # reads the nightly run
-  deployments: read
+  statuses: read   # reads Vercel's status on main's commits
 
 concurrency:
   group: promote
@@ -54,5 +58,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           DRY_RUN: ${{ github.event_name == 'pull_request' || inputs.dry_run == true }}
           BACK_TO: ${{ inputs.back_to }}
+          TIMED: ${{ inputs.timed == true }}
         run: |
           if [ "$DRY_RUN" = "true" ]; then node scripts/promote.mjs --dry-run; else node scripts/promote.mjs; fi
