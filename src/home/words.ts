@@ -109,7 +109,7 @@ export const LETTER_TITLE = "From the commissioner";
 /** The weekly recap (spec/12, League home): its panel, Read the recap's page, and the line under it
  *  once a score has changed since it was written (Craig, 6 Nov 2026). */
 export const recapTitle = (gameweek: number) => `${gameweekShort(gameweek)} recap`;
-export const readRecapLink = "Read the recap";
+export { readRecapLink } from "../shared/words";
 export const scoreChangedWords = "A score has changed since this recap was written.";
 export const changedMatchupLink = "See the matchup";
 export const loadingRecapWords = "Loading the recap…";
