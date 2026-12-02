@@ -61,9 +61,12 @@ describe("the default set (spec/05 Roles, as merged 5 Nov 2026)", () => {
 
   const everyRole = Object.values(DEFAULT_ROLES).flat();
 
-  test("every role holds a code of at most three, its own, shown on the pitch", () => {
-    for (const { key, code } of everyRole) expect(code, key).toMatch(/^[A-Z0-9]{1,3}$/);
-    expect(new Set(everyRole.map(({ code }) => code)).size).toBe(new Set(everyRole.map(({ key }) => key)).size);
+  test("S05.62 every role holds a short name for the pitch and no code", () => {
+    for (const role of everyRole) {
+      expect(role.shortName.length, role.key).toBeGreaterThan(0);
+      expect(role, role.key).not.toHaveProperty("code");
+    }
+    expect(everyRole.find(({ key }) => key === "numberTen")?.shortName).toBe("No. 10");
   });
 
   test("every role holds a description and what it rewards and costs, as categories without values", () => {
