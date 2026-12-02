@@ -101,12 +101,15 @@ function Day({ day, today, inMonth, events }: { day: number; today: number; inMo
   return (
     <div
       role="gridcell"
-      aria-label={dayNameWords(day)}
       aria-current={isToday ? "date" : undefined}
       className={`min-h-28 min-w-28 bg-panel px-2.5 pt-1.5 pb-2 ${isToday ? "shadow-current-edge" : "shadow-panel-top"}`}
     >
+      {/* The day's full name is read first and its events after it: an aria-label would hide them. */}
+      <span className="sr-only">{dayNameWords(day)} </span>
       <div className="flex items-baseline gap-2 text-lead">
-        <span className={isToday ? "font-bold" : dimmed ? "text-muted" : "font-semibold text-soft"}>{new Date(day).getUTCDate()}</span>
+        <span aria-hidden="true" className={isToday ? "font-bold" : dimmed ? "text-muted" : "font-semibold text-soft"}>
+          {new Date(day).getUTCDate()}
+        </span>
         {isToday && <span className="text-data font-semibold">{todayWords}</span>}
       </div>
       {events.map((event) => (
