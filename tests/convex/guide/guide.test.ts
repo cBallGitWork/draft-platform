@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "vitest";
-import { api } from "../../../convex/_generated/api";
+import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { guideRefusals } from "../../../convex/guide/guide";
 import { GUIDE_TITLE_MAX } from "../../../convex/guide/guideLimits";
@@ -20,6 +20,8 @@ beforeEach(async () => {
 /** The Guide as Ann, a manager, reads it: each section's title and its entries' titles. */
 const outline = async () =>
   (await (await actingAs(t, ANN)).query(api.guide.guide.list, {})).map((section) => [section.title, section.entries.map((entry) => entry.title)]);
+/** An entry's text as Ann opens it. */
+const textOf = async (entryId: Id<"guideEntries">) => (await actingAs(t, ANN)).query(api.guide.entryTexts.entryText, { entry: { entryId } });
 const addSection = async (title: string) => (await asAdmin(t)).mutation(api.guide.guide.addSection, { title });
 const addEntry = async (sectionId: Id<"guideSections">, title: string) =>
   (await asAdmin(t)).mutation(api.guide.guide.addEntry, { sectionId, title, text: `${title}, explained.` });
@@ -43,8 +45,27 @@ describe("reading the Guide", () => {
     ]);
   });
 
+  test("S23.4: the list holds each entry's title, and its text loads as it is opened", async () => {
+    const { stars } = await aGuide();
+    const [basics] = await (await actingAs(t, ANN)).query(api.guide.guide.list, {});
+    expect(basics.entries[0]).toEqual({ entryId: stars, title: "Stars" });
+    expect(await textOf(stars)).toBe("Stars, explained.");
+  });
+
+  test("S23.4: an entry added before its text was held apart keeps its text once the one-off has run, and running it again does nothing", async () => {
+    const stars = await t.run(async (ctx) => {
+      const sectionId = await ctx.db.insert("guideSections", { title: "Basics", order: 0 });
+      return ctx.db.insert("guideEntries", { sectionId, title: "Stars", text: "A star is…", order: 0 });
+    });
+    expect(await t.mutation(internal.migrations.guideEntryTexts.moveTexts, {})).toBe(1);
+    expect(await t.mutation(internal.migrations.guideEntryTexts.moveTexts, {})).toBe(0);
+    expect(await textOf(stars)).toBe("A star is…");
+    expect((await t.run((ctx) => ctx.db.get("guideEntries", stars)))?.text).toBeUndefined();
+  });
+
   test("S23.4: someone signed out can't read it", async () => {
     await expectRefused(t.query(api.guide.guide.list, {}), refusals.signedOut);
+    await expectRefused(t.query(api.guide.entryTexts.entryText, { entry: { formation: { kind: "preset", name: "4-4-2" } } }), refusals.signedOut);
   });
 });
 
@@ -53,7 +74,8 @@ describe("the admin changes it, and managers see it at once", () => {
     const { stars } = await aGuide();
     await (await asAdmin(t)).mutation(api.guide.guide.editEntry, { entryId: stars, title: " Stars ", text: "  A star is a player picked.\nFor a gameweek. " });
     const [basics] = await (await actingAs(t, ANN)).query(api.guide.guide.list, {});
-    expect(basics.entries[0]).toMatchObject({ title: "Stars", text: "A star is a player picked.\nFor a gameweek." });
+    expect(basics.entries[0]).toEqual({ entryId: stars, title: "Stars" });
+    expect(await textOf(stars)).toBe("A star is a player picked.\nFor a gameweek.");
   });
 
   test("S23.13: an added entry goes at the foot of its section, and an added section at the foot of the list", async () => {
@@ -75,6 +97,8 @@ describe("the admin changes it, and managers see it at once", () => {
       ["Basics", ["Runs", "Prov."]],
       ["Tactics", ["Formations"]],
     ]);
+    expect(await textOf(stars)).toBeNull();
+    expect(await t.run((ctx) => ctx.db.query("guideEntryTexts").collect())).toHaveLength(3);
   });
 
   test("S23.13: entries reorder within a section", async () => {

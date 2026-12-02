@@ -15,11 +15,19 @@ export const guideTables = {
   guideEntries: defineTable({
     sectionId: v.id("guideSections"),
     title: v.string(),
-    /** Plain text for now (S23.9). */
-    text: v.string(),
+    /** Left on an entry added before its text moved to guideEntryTexts; the one-off
+     *  migrations/guideEntryTexts moves it there, and then this goes (#2779). */
+    text: v.optional(v.string()),
     /** Where it stands in its section: 0 first, with no gaps. */
     order: v.number(),
   }).index("by_section_and_order", ["sectionId", "order"]),
+  /** An entry's text, plain for now (S23.9), held apart from the entry so reading the Guide's list
+   *  reads titles alone and stays under Convex's read limit at its caps; it loads when the entry is
+   *  opened (#2779). */
+  guideEntryTexts: defineTable({
+    entryId: v.id("guideEntries"),
+    text: v.string(),
+  }).index("by_entry", ["entryId"]),
   /** The admin's edit to a formation's or classic side's entry, by its name: the one held
    *  description the Guide and the formation window both show (S23.7, S05.61), and its place among
    *  Tactics' formation entries. A formation with no row shows Claude's description, at the foot. */

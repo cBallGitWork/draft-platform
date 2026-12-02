@@ -7745,11 +7745,45 @@
             "fieldType": {
               "type": "string"
             },
-            "optional": false
+            "optional": true
           },
           "order": {
             "fieldType": {
               "type": "number"
+            },
+            "optional": false
+          }
+        }
+      }
+    },
+    {
+      "tableName": "guideEntryTexts",
+      "indexes": [
+        {
+          "indexDescriptor": "by_entry",
+          "fields": [
+            "entryId"
+          ]
+        }
+      ],
+      "stagedDbIndexes": [],
+      "searchIndexes": [],
+      "stagedSearchIndexes": [],
+      "vectorIndexes": [],
+      "stagedVectorIndexes": [],
+      "documentType": {
+        "type": "object",
+        "value": {
+          "entryId": {
+            "fieldType": {
+              "type": "id",
+              "tableName": "guideEntries"
+            },
+            "optional": false
+          },
+          "text": {
+            "fieldType": {
+              "type": "string"
             },
             "optional": false
           }
