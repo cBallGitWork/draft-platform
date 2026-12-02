@@ -102,7 +102,7 @@ function Day({ day, today, inMonth, events }: { day: number; today: number; inMo
     <div
       role="gridcell"
       aria-current={isToday ? "date" : undefined}
-      className={`min-h-28 min-w-28 bg-panel px-2.5 pt-1.5 pb-2 ${isToday ? "shadow-current-edge" : "shadow-panel-top"}`}
+      className={`relative min-h-28 min-w-28 bg-panel px-2.5 pt-1.5 pb-2 ${isToday ? "shadow-current-edge" : "shadow-panel-top"}`}
     >
       {/* The day's full name is read first and its events after it: an aria-label would hide them. */}
       <span className="sr-only">{dayNameWords(day)} </span>
