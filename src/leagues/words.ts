@@ -92,7 +92,7 @@ export const deleteLeagueWords = "Delete league";
 export { confirmDeleteWords } from "../shared/controls/words";
 export const confirmDelete = (leagueName: string) =>
   `Delete ${leagueName}? It's frozen at once and hidden from everyone but its commissioner and the admin. ` +
-  `You can undo this for ${DELETION_UNDO_HOURS} hours. After that it's gone for good, with its teams, Mail and history, and everyone else in it is emailed.`;
+  `You can undo it for ${DELETION_UNDO_HOURS} hours. After that it's gone for good, with its teams, Mail and history, and everyone else in it is emailed.`;
 
 /** After the league's name, on its strip under Your leagues: when it goes, in the viewer's own zone
  *  (convex/shared/moments.ts, #442). */
