@@ -94,7 +94,7 @@ export const notArrivedWords = "His stats for this match aren't all in yet.";
  *  2026, on #2655; 19 Nov: "Always: one quiet line in place"): role points on the role card and the
  *  player card's role line; stars on the role card beside them, and the same words on Role fit's and
  *  Best role's hover (spec/05 Roles). */
-export const rolePointsExplained = "Role points are scored for doing the role's job, on top of the stat points.";
+export const rolePointsExplained = "His role adds or takes points for how he does its job, on top of his stat points.";
 export const starsExplained = `Stars rank him in a role against players in his area over his last ${STARS_WINDOW} matches. They never change his points.`;
 export const roleFitExplained = `His stars for the role he plays. ${starsExplained}`;
 export const bestRoleExplained = `The role he has the most stars for. ${starsExplained}`;

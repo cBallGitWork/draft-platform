@@ -44,7 +44,7 @@ export const emptySlotLabel = (area: Area, lane: Lane) => `Empty position: ${cel
 /** The desk's switch for the roles' runs on the pitch (spec/05 Runs), shown as "movement" (Glossary, run). */
 export const runsWords = "Show movement";
 /** Beside the switch, what movement is (Craig, 18 Nov 2026, on #2655; Glossary, run: it never changes points). */
-export const runsExplained = "Each arrow is where his role takes him in a match. It never changes his points.";
+export const runsExplained = "Each arrow shows where a player's role takes him in a match. Movement never changes points.";
 
 /** For screen readers, what is in hand: nobody, or the player picked up. */
 export const pickHintWords = "Choose a player to move or swap.";

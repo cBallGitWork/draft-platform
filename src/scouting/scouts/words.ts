@@ -13,7 +13,7 @@ export const freeScoutsWords = (free: number, scouts: number) => `${free} of ${s
 /** Under the action, what a scout gets you, always shown (Craig, 18 Nov 2026, on #2655; spec/19,
  *  The report and Role stars). */
 export const scoutExplained = "A scout writes you a report on him and shows you his role stars for the rest of the season.";
-export const sendScoutFailedWords ="Couldn't get a scout report. Try again.";
+export const sendScoutFailedWords = "Couldn't get a scout report. Try again.";
 
 /** The card's report panel (spec/19, The report; Craig, 6 Nov 2026, on #375): his newest report,
  *  dated, and the older ones under it. */
