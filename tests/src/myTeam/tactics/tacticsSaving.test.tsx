@@ -69,7 +69,7 @@ describe("saving", () => {
     expect(statusesBefore).toContain(saved);
   });
 
-  it("says when the save landed: \"Lineup saved 14:02\" (spec/05, Moving players)", async () => {
+  it("says when the save landed: \"Line-up saved 2.02pm\" (spec/05, Moving players)", async () => {
     await openedPitch({ tactics: SAVED });
     const before = Date.now();
     await whiteForSaliba();

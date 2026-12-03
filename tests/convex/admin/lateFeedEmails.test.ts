@@ -42,7 +42,7 @@ test("S15.10: a feed past the gap the admin set emails the admin which feed, its
   expect(sent[0].subject).toBe(LATE_SUBJECT);
   expect(sent[0].text).toContain("longer than its expected gap of 60 minutes");
   // 09:00 UTC on 20 Oct 2026 is 10:00 in London.
-  expect(sent[0].text).toContain("It last arrived on Tuesday 20 October at 10:00 BST.");
+  expect(sent[0].text).toContain("It last arrived on Tuesday 20 October at 10am BST.");
 });
 
 test("S15.10: a feed still late emails at most once a day, as a failing one does", async () => {

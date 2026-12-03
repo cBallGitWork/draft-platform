@@ -1,4 +1,4 @@
-// The top bar's live wiring (#526), with Convex faked by name: Continue walks Mail's Needs you
+// The top bar's live wiring (#526), with Convex faked by name: the next job walks Mail's Needs you
 // first (S12.21), a lineup the server says is due, then the newest letter waiting on him, then an
 // unread letter, else nowhere; and the minute it is
 // asked at held by its watch alone, so the shell doesn't re-render each minute.
@@ -13,6 +13,7 @@ import { useLiveTopBar } from "../../../../src/frame/topBar/liveTopBar";
 import type { TopBarState } from "../../../../src/frame/topBar/topBarState";
 import { menuWords } from "../../../../src/shared/words";
 import { unreadCount } from "../../../../src/mail/words";
+import { answerOfferJob, setLineupJob } from "../../../../src/frame/words";
 import { A_LEAGUE_ID } from "../../../support/src/convexReact.harness";
 
 const convex = vi.hoisted(() => ({ isDue: vi.fn(), countMine: vi.fn(), latest: vi.fn() }));
@@ -37,15 +38,15 @@ beforeEach(() => {
 const dueNow = () => ({ deadlines: [{ gameweek: 1, deadline: Date.now() + HOUR_MS }], lastGameweek: 1, openedIn: null });
 
 const UNREAD = 3;
-const TO_MAIL = { path: MAIL_PATH, reason: unreadCount(UNREAD) };
-const TO_TACTICS = { path: MY_TEAM_PATH, reason: menuWords.tactics };
+const TO_MAIL = { path: MAIL_PATH, job: unreadCount(UNREAD), place: menuWords.mail };
+const TO_TACTICS = { path: MY_TEAM_PATH, job: setLineupJob, place: menuWords.tactics };
 
 /** Mail's latest in the league, with these letters waiting on him, newest first. */
 const needsYou = (...letters: Pick<LetterSummary, "letterId" | "subject" | "link">[]) => ({ letters: [], unread: 0, needsYou: letters });
 const OFFER_ID = "offer-1" as Id<"tradeOffers">;
 const AN_OFFER = { letterId: "letter-1" as Id<"letters">, subject: "Ann offers you a trade", link: { offer: OFFER_ID } };
 const A_REVIEW = { letterId: "letter-2" as Id<"letters">, subject: "A trade to review", link: { offer: "offer-2" as Id<"tradeOffers"> } };
-const TO_OFFER = { path: TRADES_PATH, search: { offer: OFFER_ID }, reason: AN_OFFER.subject };
+const TO_OFFER = { path: TRADES_PATH, search: { offer: OFFER_ID }, job: answerOfferJob, place: menuWords.offers };
 
 /** The hook in a shell of its own, rendering its watch as liveApp.tsx does: the latest top bar,
  *  and how many times the shell rendered. */
@@ -160,7 +161,7 @@ test("S12.21 Continue walks Needs you, then unread letters: a lineup that is due
   expect(convex.latest).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID });
   // The offer answered, it leaves Needs you, and the trade to review is next.
   convex.latest.mockReturnValue(needsYou(A_REVIEW));
-  expect(live(UNREAD)?.next).toEqual({ path: TRADES_PATH, search: { offer: A_REVIEW.link.offer }, reason: A_REVIEW.subject });
+  expect(live(UNREAD)?.next).toEqual({ path: TRADES_PATH, search: { offer: A_REVIEW.link.offer }, job: answerOfferJob, place: menuWords.offers });
   convex.latest.mockReturnValue(needsYou());
   expect(live(UNREAD)?.next).toEqual(TO_MAIL);
   expect(live(0)?.next).toBeNull();
@@ -169,7 +170,7 @@ test("S12.21 Continue walks Needs you, then unread letters: a lineup that is due
 test("S12.21 a waiting letter with no link opens in Mail, and none waits while Mail's latest loads", () => {
   const letterId = "letter-3" as Id<"letters">;
   convex.latest.mockReturnValue(needsYou({ letterId, subject: "Saka is doubtful and starts", link: null }));
-  expect(live(0)?.next).toEqual({ path: MAIL_PATH, search: { letter: letterId }, reason: "Saka is doubtful and starts" });
+  expect(live(0)?.next).toEqual({ path: MAIL_PATH, search: { letter: letterId }, job: "Saka is doubtful and starts", place: menuWords.mail });
   convex.latest.mockReturnValue(undefined);
   expect(live(0)?.next).toBeNull();
 });

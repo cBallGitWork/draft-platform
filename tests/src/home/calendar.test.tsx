@@ -43,17 +43,17 @@ describe("S12.24 the month grid", () => {
   it("S12.24 each day holds its deadline, the draft and its waiver runs at their UK times; a gameweek shows only as its deadline", async () => {
     openCalendar();
     await grid("November 2026");
-    expect(day("Saturday 7 November")).toBe(`7${calendarEventWords.deadline(11)}11:00`);
+    expect(day("Saturday 7 November")).toBe(`7${calendarEventWords.deadline(11)}11am`);
     expect(day("Friday 6 November")).toBe("6");
-    expect(day("Saturday 14 November")).toBe(`14${calendarEventWords.draft}19:00`);
-    expect(day("Thursday 19 November")).toBe(`19${calendarEventWords.waiverRun}18:00`);
+    expect(day("Saturday 14 November")).toBe(`14${calendarEventWords.draft}7pm`);
+    expect(day("Thursday 19 November")).toBe(`19${calendarEventWords.waiverRun}6pm`);
   });
 
   it("S12.24 shows the months either side's events in their days on the grid", async () => {
     openCalendar();
     await grid("November 2026");
-    expect(day("Thursday 29 October")).toBe(`29${calendarEventWords.waiverRun}18:00`);
-    expect(day("Saturday 5 December")).toBe(`5${calendarEventWords.deadline(14)}11:00`);
+    expect(day("Thursday 29 October")).toBe(`29${calendarEventWords.waiverRun}6pm`);
+    expect(day("Saturday 5 December")).toBe(`5${calendarEventWords.deadline(14)}11am`);
   });
 
   it("S12.24 marks today", async () => {
