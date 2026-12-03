@@ -68,7 +68,7 @@ export const availabilityWords: Record<HeldByFilter, string> = {
 };
 /** Under the filters while Released is chosen, what released means (Craig, 18 Nov 2026, on #2655;
  *  spec/08, Waivers and free agency). */
-export const releasedExplained = "Bids on a released player settle when his Status says. The team highest in the bid order gets him.";
+export const releasedExplained = "Bids on a released player settle when his Status says. The league's bid order decides who gets him.";
 export const positionLabel = "Position";
 export const everyPositionWords = "Every position";
 export const clubLabel = "Club";
