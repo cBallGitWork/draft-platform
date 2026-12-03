@@ -71,7 +71,7 @@ export function matchOn(fixtures, now) {
  * Whether to move `release` up to `candidate`, and why not when it mustn't. Every input is read
  * before this, so the decision itself is pure. `red` marks a reason Craig should hear about.
  * - `scheduled`: a timed run, which moves only between PROMOTE_HOUR and PROMOTE_UNTIL_HOUR London,
- *   and only once a London day; a run by hand moves any time. One that doesn't move while live is
+ *   and only once a London day; a run by hand moves any time. One from PROMOTE_HOUR on that doesn't move while live is
  *   STALE_DAYS behind a tested commit turns red.
  * - `lastMoved`: when `release` last moved, or null when GitHub has no record.
  * - `candidate`: the commit the newest full test pass on main ran on, null when none is fresh.
@@ -82,7 +82,9 @@ export function matchOn(fixtures, now) {
 export function decide(state) {
   const decision = decideToday(state);
   const { now, scheduled, lastMoved, candidate, released } = state;
-  const stale = scheduled && !decision.move && candidate !== released && (!lastMoved || now.getTime() - lastMoved.getTime() >= STALE_DAYS * DAY_MS);
+  // A run before the window (the winter 06:00 UTC one) is never red: the 07:00 run after it may move.
+  const beforeWindow = hourInLondon(now) < PROMOTE_HOUR;
+  const stale = scheduled && !beforeWindow && !decision.move && candidate !== released && (!lastMoved || now.getTime() - lastMoved.getTime() >= STALE_DAYS * DAY_MS);
   return stale ? { ...decision, red: true, why: `${decision.why}; live hasn't moved in ${STALE_DAYS} days` } : decision;
 }
 
