@@ -413,7 +413,7 @@ From Craig, 1 Nov 2026.
   "?", with a tooltip saying we aren't sure yet. Stars start on this season's matches held so
   far; last season's join once recorded (26 Oct 2026). Stars are a hint; they never change his
   points. Once scouts exist, a manager sees them for their own squad and for players they have
-  scouted; until then, for every player (`spec/19`).
+  scouted; until then, for every player (`spec/19`). `S05.65`
 - How stars are worked out (Craig, 1 Nov 2026):
   - A match counts once its stats are final, if he got on the pitch: cameos count, an unused
     substitute's doesn't.
