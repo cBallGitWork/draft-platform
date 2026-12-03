@@ -70,6 +70,14 @@ describe("a join request", () => {
     expect(await waitingRequests()).toEqual([]);
   });
 
+  test("approved, its letter links to the table that lists the league's teams, as any join's does (S16.10)", async () => {
+    const requestId = await askToJoin(t, leagueId, token, ANN);
+    await (await asCommissioner(t)).mutation(api.joining.joinRequests.approve, { requestId });
+
+    const [joined] = await (await actingAs(t, ANN)).query(api.mail.mail.letters, {});
+    expect(joined.link).toEqual({ to: "table" });
+  });
+
   test("approved to a vacated team hands them that team", async () => {
     const [annsTeam] = await addManagers(t, leagueId, [ANN, BOB]);
     await (await asCommissioner(t)).mutation(api.leagues.teams.removeManager, { leagueId, teamId: annsTeam });

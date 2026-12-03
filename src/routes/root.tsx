@@ -1,4 +1,4 @@
-import { Navigate, Outlet, createRootRouteWithContext, createRoute, redirect, type ErrorComponentProps } from "@tanstack/react-router";
+import { HeadContent, Navigate, Outlet, createRootRouteWithContext, createRoute, redirect, type ErrorComponentProps } from "@tanstack/react-router";
 import type { ComponentProps } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { AdminSeam } from "../admin/seam";
@@ -6,6 +6,7 @@ import type { DraftSeam } from "../draft/seam";
 import type { AuthActions, Session } from "../signIn/seam";
 import { AppFrame } from "../frame/AppFrame";
 import { ErrorScreen } from "../frame/ErrorScreen";
+import { tabTitle } from "../frame/words";
 import type { FeedbackSeam } from "../feedback/seam";
 import { LeagueSwitcher } from "../frame/topBar/LeagueSwitcher";
 import { SignOut } from "../frame/topBar/SignOut";
@@ -15,6 +16,7 @@ import type { HomeSeam } from "../home/seam";
 import { JOIN_ROUTE, joinTokenAt } from "../joining/paths";
 import type { JoiningSeam } from "../joining/seam";
 import { signInToJoinWords } from "../joining/words";
+import { signInWords } from "../signIn/words";
 import { LeaguelessFrame } from "../frame/LeaguelessFrame";
 import { LEAGUES_PATH } from "../leagues/paths";
 import { leagueIn, leagueRunBy } from "../leagues/access";
@@ -29,7 +31,7 @@ import type { PlayerCardSeam } from "../playerCard/seam";
 import type { PremierLeagueSeam } from "../premierLeague/seam";
 import type { ScoringSeam } from "../scoring/seam";
 import type { ScoutingSeam } from "../scouting/seam";
-import { SIGN_IN_PATH, signInSearchOf, type SignInSearch } from "../signIn/paths";
+import { SIGN_IN_PATH, signInSearchFor, signInSearchOf } from "../signIn/paths";
 import { SignInPage } from "../signIn/SignInPage";
 import type { SquadsSeam } from "../squads/seam";
 import type { TableScreenSeam } from "../table/seam";
@@ -77,9 +79,19 @@ export const CODE_DIGITS = /^\d+$/;
 // for a visitor, to their leagues for someone in none, to My team for a manager. So a visitor only
 // ever sees the sign-in page (spec/12).
 export const rootRoute = createRootRouteWithContext<ShellContext>()({
-  component: Outlet,
+  component: function Root() {
+    return (
+      <>
+        <HeadContent />
+        <Outlet />
+      </>
+    );
+  },
   notFoundComponent: () => <Navigate to={LANDING_PATH} replace />,
 });
+
+/** A route's `head`: the browser tab names the page (UI-184), never only the product. */
+export const titled = (page: string) => () => ({ meta: [{ title: tabTitle(page) }] });
 
 /** The app's frame for someone in a league: the menu, the top bar and the league switcher. */
 function LeagueFrame({ context: { session, topBar, auth, leagues, patches, draft } }: { context: ShellContext }) {
@@ -121,17 +133,26 @@ export const membersOnly = ({ context, params }: { context: ShellContext; params
   if (!leagueIn(context.session, params.leagueId)) throw redirect({ to: LEAGUES_PATH });
 };
 
+/** A signed-out visitor sent to sign in from the address they opened, which their link leads back
+ *  to (UI-063, UI-064). */
+const toSignIn = (location: { pathname: string; href: string }) =>
+  redirect({ to: SIGN_IN_PATH, search: signInSearchFor(location.href, joinTokenAt(location.pathname), LANDING_PATH) });
+
 export const signInRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: SIGN_IN_PATH,
+  head: titled(signInWords.title),
   validateSearch: signInSearchOf,
   beforeLoad: ({ context, search }) => {
-    if (context.session.signedIn) throw redirect(search.join ? { to: JOIN_ROUTE, params: { token: search.join } } : { to: LANDING_PATH });
+    if (!context.session.signedIn) return;
+    if (search.join) throw redirect({ to: JOIN_ROUTE, params: { token: search.join } });
+    if (search.next) throw redirect({ href: search.next });
+    throw redirect({ to: LANDING_PATH });
   },
   component: function SignIn() {
     const { auth, joining } = signInRoute.useRouteContext();
-    const { link, join } = signInRoute.useSearch();
-    const requestSignInLink = join ? (email: string) => joining.signInToJoin(join, email) : auth.requestSignInLink;
+    const { link, join, next } = signInRoute.useSearch();
+    const requestSignInLink = join ? (email: string) => joining.signInToJoin(join, email) : (email: string) => auth.requestSignInLink(email, next);
     return <SignInPage requestSignInLink={requestSignInLink} linkProblem={link} intro={join && signInToJoinWords} />;
   },
 });
@@ -143,7 +164,7 @@ export const leaguePagesRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: "leaguePages",
   beforeLoad: ({ context, location }) => {
-    if (!context.session.signedIn) throw redirect({ to: SIGN_IN_PATH, search: { join: joinTokenAt(location.pathname) ?? undefined } satisfies SignInSearch });
+    if (!context.session.signedIn) throw toSignIn(location);
   },
   component: function LeaguePages() {
     const context = leaguePagesRoute.useRouteContext();
@@ -159,8 +180,8 @@ export const leaguePagesRoute = createRoute({
 export const frameRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: "frame",
-  beforeLoad: ({ context }) => {
-    if (!context.session.signedIn) throw redirect({ to: SIGN_IN_PATH });
+  beforeLoad: ({ context, location }) => {
+    if (!context.session.signedIn) throw toSignIn(location);
     if (!context.session.inLeague) throw redirect({ to: LEAGUES_PATH });
   },
   component: function Frame() {
