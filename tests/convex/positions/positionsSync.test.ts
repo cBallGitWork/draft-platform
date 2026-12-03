@@ -128,6 +128,22 @@ test("each squad man's number is his club number (#13), and a run with it unchan
   expect(logged).toHaveBeenCalledWith(reported());
 });
 
+test("S05.65 a man two squads list keeps the number one gives him when the other gives none (#2954)", async () => {
+  const t = freshConvex();
+  silenceConsoleError();
+  const payloads = recordedPositions();
+  manIn(payloads.squads[NEWCASTLE.pl].players, PLAYER.steur).info!.shirtNum = 41;
+  // Steur listed again without a number in every squad, Newcastle's too, so a list read after the
+  // one with his number names him with none, whatever order the clubs are read in.
+  const steur = manIn(payloads.squads[NEWCASTLE.pl].players, PLAYER.steur);
+  for (const squad of Object.values(payloads.squads)) squad.players.push({ ...steur, info: { positionInfo: steur.info!.positionInfo } });
+
+  await syncPositionsWith(t, payloads);
+
+  const held = await t.run((ctx) => ctx.db.query("clubNumbers").withIndex("by_code", (q) => q.eq("code", PLAYER.steur)).unique());
+  expect(held?.number).toBe(41);
+});
+
 test("a squad's label wins over a sheet's, and a man no squad lists keeps his newest sheet's", async () => {
   const t = freshConvex();
   const logged = silenceConsoleError();
