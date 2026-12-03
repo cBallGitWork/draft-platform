@@ -78,6 +78,5 @@ from 18 Nov 2026: "Yes, do both" (Craig, on the spec PR and the build issues).
 ## Sportmonks' stats
 
 - The rates stand on Sportmonks' stats: "we got the api back and it seemed fine" (Craig, 18 Nov
-  2026). It sends the stats the midfield and defender stats are made of (tackles, interceptions,
-  blocked shots, recoveries, clearances). The 9 Nov numbers came from five Premier League seasons
+  2026). The 9 Nov numbers came from five Premier League seasons
   (21-22 to 25-26) of FotMob and Sofascore counts. `S22.20`
