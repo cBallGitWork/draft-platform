@@ -4,7 +4,7 @@ import { CategoryLines, RoleWords, TotalLine } from "./Breakdown";
 import { opponentWords, pointsOf, scoreOf } from "./gameLog";
 import type { PlayedMatch } from "./seam";
 import { MatchName } from "./MatchName";
-import { breakdownLabel, figureWords, liveWords, matchTitle, noFigureWords, notArrivedWords, overriddenWords, provisionalWords, roleLineLabel } from "./words";
+import { breakdownLabel, figureWords, liveWords, matchTitle, noFigureWords, notArrivedWords, overriddenWords, provisionalWords, roleLineLabel, rolePointsExplained } from "./words";
 
 /** The selected match's breakdown, at the top of the right column (the approved picture): its
  *  title with his points, a line for each category he earned or lost points in, saying why, the
@@ -41,9 +41,12 @@ export function MatchBreakdown({ match, shown, clubCode, children }: { match: Pl
         </div>
       )}
       {override === null && match.role !== undefined && match.points[shown].total !== null && (
-        <p aria-label={roleLineLabel(match.role.name)} className="border-t border-panel-rule px-3 py-2 text-soft">
-          <RoleWords role={match.role} label={roleLineLabel(match.role.name)} />
-        </p>
+        <>
+          <p aria-label={roleLineLabel(match.role.name)} className="border-t border-panel-rule px-3 pt-2 text-soft">
+            <RoleWords role={match.role} label={roleLineLabel(match.role.name)} />
+          </p>
+          <p className="px-3 pb-2 text-muted">{rolePointsExplained}</p>
+        </>
       )}
       {override === null && total !== null && <TotalLine points={total} className="border-t border-panel-rule px-3 py-2" />}
       {override !== null && <p className="border-t border-panel-rule px-3 py-2 text-event">{overriddenWords(override.points, override.reason)}</p>}

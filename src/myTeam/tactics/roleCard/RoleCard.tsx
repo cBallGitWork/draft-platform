@@ -34,9 +34,11 @@ import {
   rewardsWords,
   ROLE_COLUMNS,
   roleLimitWords,
+  rolePointsExplained,
   ROLES_TITLE,
   seasonStatsPlaceholder,
   signedWords,
+  starsExplained,
   starWords,
   whereHeMovesWords,
 } from "./words";
@@ -196,6 +198,7 @@ function RolesTable({
         <span className="text-muted">{pointsHead}</span>
         <span>{roleLimitWords}</span>
       </p>
+      <p className="px-3 pb-2 text-muted">{rolePointsExplained}</p>
     </section>
   );
 }
@@ -228,6 +231,7 @@ function Preview({
           <span className="ml-auto text-derived">{againstInUseWords(sumsOf(card.matches, role.key).points - sumsOf(card.matches, against.key).points, against.name, played)}</span>
         )}
       </div>
+      <p className="px-3 pt-1 text-muted">{starsExplained}</p>
       <p className="px-3 py-2 text-lead">{role.description}</p>
       <div className="flex gap-3 px-3">
         <Placeholder label={seasonStatsPlaceholder} className="h-mini-pitch min-w-0 grow" />
