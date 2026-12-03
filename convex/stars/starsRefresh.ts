@@ -46,9 +46,9 @@ import { LEAST_MATCHES_RATED, UNSURE } from "./starsShape";
 // Every player's refresh reads every current player's records: about 700 × 38 at a season's end, in
 // PLAYERS_PAGE pages, then the players gone from the Premier League who still hold stars,
 // PLAYERS_PAGE rows at a time. Both grow with players, roles a player is rated for and matches
-// (capped at STARS_WINDOW), and not with teams; the daily look for moved players reads every current
-// player's positions and row, and the records of only those it works out again; but each gone player is looked for on every
-// league's squads, so that part grows with gone players × leagues (the leagues read once a
+// (capped at STARS_WINDOW), and not with teams; the daily look for moved players reads every
+// current player's positions and row, and the records of only those it works out again; but each
+// gone player is looked for on every league's squads, so that part grows with gone players × leagues (the leagues read once a
 // transaction). A season-sized page and lock run in the tests (starsRefresh.season.test.ts);
 // Convex's real time limit on them is unmeasured on a deployment.
 
