@@ -19,6 +19,7 @@ import {
   periodLabel,
   periodWords,
   positionLabel,
+  releasedExplained,
   statLabel,
 } from "./words";
 
@@ -84,6 +85,7 @@ export function Filters({
           <input id={NAME_ID} type="search" value={name} placeholder={namePlaceholder} onChange={(event) => find(event.target.value)} className="text-box w-full lg:w-44" />
         </span>
       </div>
+      {filters.availability === "onWaivers" && <p className="text-muted">{releasedExplained}</p>}
       <div className="flex flex-wrap gap-3">
         <span className="flex items-center gap-2">
           <label htmlFor={POSITION_ID} className="text-soft">

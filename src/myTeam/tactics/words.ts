@@ -6,6 +6,7 @@ import type { Side } from "../../../convex/lineup/instructions";
 import type { AreaLimit } from "../../../convex/lineup/lineup";
 import { AREA_IN_WORDS, AREA_WORDS, LANE_WORDS } from "../../../convex/lineup/pitchWords";
 import { failedWords, listSeparator, menuWords, notHeldLabel } from "../../shared/words";
+import { bestRoleExplained, roleFitExplained } from "../../shared/match/words";
 import { timeOfDayWords } from "../../shared/when/words";
 import { gameweekShort } from "../header/words";
 import { benchShort, nextMatchesShort } from "../words";
@@ -42,6 +43,8 @@ export const emptySlotLabel = (area: Area, lane: Lane) => `Empty position: ${cel
 
 /** The desk's switch for the roles' runs on the pitch (spec/05 Runs), shown as "movement" (Glossary, run). */
 export const runsWords = "Show movement";
+/** Beside the switch, what movement is (Craig, 18 Nov 2026, on #2655; Glossary, run: it never changes points). */
+export const runsExplained = "Each arrow is where his role takes him in a match. It never changes his points.";
 
 /** For screen readers, what is in hand: nobody, or the player picked up. */
 export const pickHintWords = "Choose a player to move or swap.";
@@ -114,11 +117,12 @@ export const selectionColumns = {
   position: { short: "Pos", long: "His place in your formation, or bench place and main position" },
   player: { short: "Player", long: "Player" },
   next: { short: "Next", long: "Next fixture" },
-  roleFit: { short: ROLE_FIT_SUBJECT, long: "His stars for the role" },
+  roleFit: { short: ROLE_FIT_SUBJECT, long: roleFitExplained },
   role: { short: "Role", long: "The role he plays in your formation" },
 } as const;
 /** Over the bench's Role column: the role each has the most stars for at his main position. */
 export const BEST_ROLE_HEAD = "Best role";
+export { bestRoleExplained };
 /** A bench player's place in the bench order, by his index: "S1", the first on. */
 export const benchPlaceWords = (index: number) => benchShort(index + 1);
 export const benchPlaceLong = (index: number) => `Substitute ${index + 1}`;

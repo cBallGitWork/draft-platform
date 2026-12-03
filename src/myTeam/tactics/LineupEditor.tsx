@@ -21,7 +21,7 @@ import { RoleCardWindow } from "./roleCard/RoleCard";
 import { LineupCheck, OpponentWidget, TeamInstructionsWidget } from "./widgets/SideWidgets";
 import type { MyTeamSeam } from "../seam";
 import type { OpenTactics } from "./seam";
-import { joinedBenchWords, movingHintWords, onTheBenchWords, pickHintWords, pitchTitle, refusalWords, SELECTION_TITLE, startingWords } from "./words";
+import { joinedBenchWords, movingHintWords, onTheBenchWords, pickHintWords, pitchTitle, refusalWords, runsExplained, SELECTION_TITLE, startingWords } from "./words";
 
 // The Tactics tab's lineup, once it has loaded (TacticsPage.tsx): the toolbar, then the pitch with
 // the lineup check under it, the Selection table beside it with the bench in order, and down the
@@ -241,6 +241,7 @@ export function LineupEditor({ league, teamName, tactics, seam, opened, now }: E
             <div className="p-2">
               <Pitch draft={draft} squad={squad} moving={moving} slots={shapePicked ?? []} runs={tactics.runs} runsShown={runsShown} ratingsOf={ratingsOf} season={season} gameweek={tactics.gameweek} />
             </div>
+            <p className="px-2 pb-2 text-muted">{runsExplained}</p>
           </Panel>
           <LineupCheck
             draft={draft}
