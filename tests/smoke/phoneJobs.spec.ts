@@ -10,6 +10,9 @@ import { closeBreakdownLabel, openBreakdownLabel } from "../../src/matchup/words
 import { LETTERS_TITLE } from "../../src/mail/words";
 import { moveLabel, savedWords, selectionTableLabel, swapLabel } from "../../src/myTeam/tactics/words";
 import { playerCardPath } from "../../src/playerCard/paths";
+import { previewMatch } from "../../src/premierLeague/matchPreview";
+import { matchPath } from "../../src/premierLeague/paths";
+import { matchTabWords, playerStatsLabel, statViewWords } from "../../src/premierLeague/words";
 import { previewWaiverOutcomes } from "../../src/playerCard/preview";
 import { claimWords, whoGoesLabel } from "../../src/playerCard/words";
 import { previewPlayers } from "../../src/scouting/preview";
@@ -59,6 +62,18 @@ test.describe("the weekly jobs on a phone, on the dev server's preview", { tag: 
     await expectFitsThePhone(page);
     await page.getByRole("button", { name: openBreakdownLabel("Mateta") }).click();
     await expect(page.getByRole("button", { name: closeBreakdownLabel })).toBeVisible();
+    await expectFitsThePhone(page);
+  });
+
+  // S10.8: a match's Player stats tab, its stats then its points; each club's table scrolls sideways
+  // in its own panel, never the page (#3006: the random clicker found the page 648 wide at 602).
+  test("S10.8 S12.14: reads a match's Player stats on the phone", async ({ page }) => {
+    await page.goto(previewUrl(matchPath(previewMatch.fixtureCode), "manager"));
+    await expectFitsThePhone(page);
+    await page.getByRole("button", { name: matchTabWords.playerStats }).click();
+    await expect(page.getByRole("table", { name: playerStatsLabel(previewMatch.home.name) })).toBeVisible();
+    await expectFitsThePhone(page);
+    await page.getByRole("radio", { name: statViewWords.points }).check({ force: true });
     await expectFitsThePhone(page);
   });
 
