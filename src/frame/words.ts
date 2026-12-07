@@ -1,7 +1,7 @@
 // What the frame says, in one place for Craig to change in the pull request.
 
 import { PRODUCT_NAME } from "../../convex/shared/product";
-import { bidsWord } from "../myTeam/claims/words";
+import { bidsWord } from "../shared/words";
 
 /** A page whose data couldn't be read (ReadFailed.tsx): its title, the alert strip's words, the
  *  same whatever failed, a refusal too (spec/12), with no guess at the cause, and the button that

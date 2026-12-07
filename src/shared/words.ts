@@ -139,6 +139,7 @@ export const freeAgentWords = "Free agent";
  *  (SPEC.md Glossary: bid order, settle; Craig, 18 Nov 2026). */
 export const BID_ORDER_TITLE = "Bid order";
 export const BIDS_SETTLE_TITLE = "Bids settle";
+export const bidsWord = (bids: number) => (bids === 1 ? "bid" : "bids");
 /** Between the items of a short list in a line: a player's positions, "CDM, CM". */
 export const listSeparator = ", ";
 

@@ -15,7 +15,7 @@ import type { MailSeam } from "./seam";
 import { foldedGlyph } from "../shared/controls/words";
 import { letterLinkTarget } from "./letterLinks";
 import { WriteToLeague } from "./WriteToLeague";
-import { AskToRun } from "../shared/AskToRun";
+import { AskToRun } from "../ui/AskToRun";
 import type { StarterNeedingYou } from "../shared/words";
 import { MY_TEAM_PATH } from "../frame/menu";
 import {

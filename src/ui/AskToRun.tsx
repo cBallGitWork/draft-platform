@@ -1,8 +1,8 @@
 import type { Id } from "../../convex/_generated/dataModel";
-import { Problem } from "../ui/Panel";
-import type { Change } from "./refusal";
-import { useChange } from "./useChange";
-import { askedToRunWords, askToRunWords } from "./words";
+import { Problem } from "./Panel";
+import type { Change } from "../shared/refusal";
+import { useChange } from "../shared/useChange";
+import { askedToRunWords, askToRunWords } from "../shared/words";
 
 /** In a league with no commissioner, asking to be its commissioner (spec/01 S01.2, S01.3), or once
  *  asked, saying so: under a commissioner's letter in Mail, and on Home's Run the league. */

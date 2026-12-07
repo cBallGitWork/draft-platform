@@ -1,6 +1,6 @@
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { LEAGUES_PATH } from "../leagues/paths";
-import { AskToRun } from "../shared/AskToRun";
+import { AskToRun } from "../ui/AskToRun";
 import type { MailSeam } from "../mail/seam";
 import type { LeagueHome } from "./seam";
 import { Panel, PanelNote } from "../ui/Panel";

@@ -136,9 +136,10 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   files each played match's lineups once (`sportmonksLineupsRead`) into each man's newest starts
   and Sportmonks' label for him (`sportmonksPlayerStarts`), each run a row in
   `sportmonksPositionsSyncs`. Our commentary lines from a match's events are worded in
-  `convex/football/sportmonks/sportmonksCommentary.ts` (#1418), which nothing calls yet. Its two
+  `convex/football/sportmonks/sportmonksCommentary.ts` (#1418), whose lines nothing shows yet; its event type ids serve the assist and stats reads. Its two
   crons, the six-hourly run and the positions read, do nothing where `SPORTMONKS_API_TOKEN`
-  isn't set (the live deployment), and its live tick is never scheduled there (#1999). Calls, per competition that is on,
+  isn't set (the live deployment), and its live tick is never scheduled there (#1999), nor where
+  timed jobs are off (`TIMED_JOBS_ON`), so never on development (S20.23, #2887). Calls, per competition that is on,
   against the plan's 2,000 an entity an hour (Sportmonks' plan page and livescores docs, checked
   9 Nov 2026, as league 501 was): a six-hourly run makes three (the league with its current
   season, the season's clubs with their squads in one page, the season's schedule), one more per
@@ -154,7 +155,10 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   minute a row in `sportmonksFirstMinutes`; `pointsCompare.ts` sets a gameweek's Sportmonks points
   beside FPL's (#1422). A goal sent with no assister takes the site's assist rules, read off that
   commentary, its rule and whether it is settled or dubious (#2811,
-  `convex/football/sportmonks/sportmonksAssists.ts`, pure: nothing stores its answer yet, #2812).
+  `convex/football/sportmonks/sportmonksAssists.ts`, pure); each live read stores the answers on the
+  match's `sportmonksMatches` row as `ruledAssists`, the rules named in `sportmonksAssistRule.ts` so
+  the schema needn't import the rules (#2819); points don't count them yet (#2812). A played
+  round is read once by hand through the live tick's writer (`sportmonksLive:readRound`, #1422).
 - Match stats (#27): one record per player per match in `playerMatchStats`, keyed on FPL's
   player and fixture codes, both feeds merged by spec/07's split
   ([docs/pl-match-stats.md](docs/pl-match-stats.md#one-record-per-player-per-match)).
@@ -238,7 +242,9 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   keep their own 30 days (`leagues/deletionNotices.ts`).
 - The feeds page (#35): `admin/feeds:feeds` reads each feed's status row, kept as each run is
   logged (`admin/feedStatuses.ts`, #2500), and the screen calls a feed late when it has gone
-  longer than its schedule allows without a success. Each feed's interval is in
+  longer than its expected gap without data: the admin's, a platform setting per feed of a minute
+  or more, else its schedule and grace (`admin/platformSettingDefaults.ts`, S15.10, #2866, #2872);
+  the `late feeds` cron emails him, in the failure email's once-a-day slot. Each feed's interval is in
   `convex/shared/feedSchedule.ts`, which `crons.ts` runs from; a feed no cron runs is "not
   scheduled", never late. `admin/feeds:owed` takes the time, a new minute each minute, since a
   query mustn't read the clock.
@@ -429,13 +435,15 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
   pinned copy per project is the drift it replaces. GitHub's runs can't reach the private repo and
   skip it (tested on sideband, run 44082610565), so builds and reviews use only this repo's files.
 
-- `src/shared/`: non-visual code every screen uses: the hooks, refusal handling, the common words.
+- `src/shared/`: non-visual code every screen uses: the hooks (`useEscapeCloses.ts`: Escape closes a
+  panel as its cross does, #2312), refusal handling, the common words.
   The common words sit in `words.ts` and, by job, three sub-folders' `words.ts` (#2232):
   `when/` (times and days, countdowns, gameweeks, seasons), `match/` (a match's sides, score and
   clock, results and form, commentary) and `controls/` (Cancel and Delete, the stepper and folding
   glyphs, Back, sortable column heads).
 - `src/ui/`: `docs/design/plate.md`'s controls and panel parts that no feature owns. It imports only
-  `src/shared/` and convex's pure modules.
+  `src/shared/` and convex's pure modules. `AskToRun.tsx`, asking to run a league with no
+  commissioner, serves Mail and Home alike.
 - Code one feature owns but others import stays with its owner: `src/matchup/MatchupLink.tsx`,
   `src/leagues/LeagueLinks.tsx`, `src/mail/DateBlock.tsx`.
 - `src/rules/`: the editing kit the two rules screens share, League settings (`src/leagueSettings/`)
@@ -443,7 +451,8 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
   blank (`blank.ts`), `NumberBox.tsx`, `SaveBar.tsx`, and their words and preview.
 - `src/frame/menu.ts`: the top menu, its sections' tabs and the sections' paths (`HOME_PATH`,
   `MY_TEAM_PATH` and the rest); a feature's `paths.ts` builds its own pages' paths from them.
-- `src/app/`: how the app starts. `src/routes/`: the routes and the router. `src/`'s top level
+- `src/app/`: how the app starts. `src/routes/`: the routes and the router, the league pages in
+  `leaguePages.tsx` and the admin dashboard's tabs in `adminPages.tsx` (#2312). `src/`'s top level
   keeps only `main.tsx` and `styles.css`. The tokens stay in `styles.css`; a screen's own long
   utilities sit beside it and `styles.css` imports them (the pitch's, `src/ui/pitch/pitch.css`, 31 Oct 2026),
   as it does the controls' shared styles (`src/ui/controls.css`: the action, keys, boxes, the tick well, the radio well).
@@ -467,9 +476,11 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
   the deployment carries `E2E_FUNCTIONS_ON`, which a release refuses on live; S20.17, #2519),
   `feedback`, `football` (the feeds and what they fill), `gameweeks`
   (deadlines, a league's gameweeks, the scoring start), `guide` (the Guide's sections and entries,
-  its formation entries following the formations list, spec/23), `heartbeats` (Healthchecks pings and the
+  its formation entries following the formations list, spec/23; an entry's text read only as it is
+  opened, `entryTexts.ts`, #2779), `heartbeats` (Healthchecks pings and the
   lead's wake-up), `home` (League home: the glance, matchday, news, recaps and the Calendar), `joining`, `leagues`,
-  `lineup` (a team's lineup: its pitch, roles, instructions, saved plans and auto-subs), `mail`,
+  `lineup` (a team's lineup: its pitch, roles, instructions, saved plans and auto-subs), `mail`
+  (letters, each ending with its one link, `letterLinks.ts`, S16.2, #2968),
   `match` (one Premier League match's page), `matchup`, `migrations` (the one-offs run by hand on
   each deployment, `npx convex run migrations/<file>:<name>`, each deleted once every deployment
   has run it, #1581), `outbound` (what leaves the app: email
@@ -479,17 +490,20 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
   for the Reload bar, S12.13, and its time for countdowns, S05.50), `rules` (a league's rules: its settings, their checks, history
   and locks), `scoring` (the site's scoring set, its versions and patches, and a team's points),
   `scouting` (the players list, compare, shortlist, scouts and the stat race), `shared` (helpers
-  every feature uses), `signIn`, `squads` (a team's squad: its limits, numbers and transactions),
+  every feature uses), `signIn` (with `nextPath.ts`, the address a sign-in link leads back to,
+  #2312), `squads` (a team's squad: its limits, numbers and transactions),
   `stats` (match records and their totals), `table` (the table, its fixtures, final scores,
-  points overrides and awards), `trades` (#383) and `waivers` (waivers and free agents, #1197). Screens
+  points overrides and awards), `trades` (#383) and `waivers` (waivers and free agents, #1197; a switch of the order's type in
+  `orderSwitch.ts`, #2773). Screens
   (`src/`): `admin` (the admin's dashboard), `draft` (the draft room), `feedback`, `gameweeks` (the
-  commissioner's gameweeks, #74), `home` (League home and its news), `joining`, `leagues`,
-  `leagueSettings` (League settings), `mail`, `matchup`, `myTeam` (squad, tactics and waiver claims
+  commissioner's gameweeks, #74), `home` (League home, its news and its Calendar tab), `joining`,
+  `leagues`, `leagueSettings` (League settings), `mail` (with `letterLinks.ts`, where a letter's link
+  opens), `matchup` (with its Stats view, S10.14), `myTeam` (squad, tactics and waiver claims
   in `claims/`), `patches` (patch notes, the banner, the lab's report), `playerCard`,
   `premierLeague`, `scoring` (Player scoring), `scouting` (with `shortlist/` and `scouts/`),
   `signIn`, `squads` (a league's squads, #31), `table` (the table, fixtures and cup) and `trades`
   (offers, #383).
-- `qa/` (lands with #2847): the QA team's manual regression pack, outside the app's code. Its CSV is
+- `qa/` (#2847): the QA team's manual regression pack, outside the app's code. Its CSV is
   the source of truth, plain text that diffs: a case is changed in the CSV and the `.xlsx` re-exported
   from it in the same commit, never edited on its own (#2849). No script or check does the export
   yet (#2931).
@@ -520,7 +534,8 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
 2. A feature folder's parts carry fixed names: the screen `<Name>Page.tsx`; `seam.ts`, what the
    screen reads and does, so tests can stand in; `live<Feature>.ts`, the Convex side of the seam;
    `preview.ts`, its stand-in data for previews and tests; `paths.ts`, its pages' paths beyond its
-   section's own in `src/frame/menu.ts`; `words.ts`, everything it says. The server's numbers sit
+   section's own in `src/frame/menu.ts`; `words.ts`, everything it says (a letter's words, convex's
+  `*Words.ts`; both read once for the words tests by `tests/support/wordsFiles.ts`, #2448). The server's numbers sit
    in `convex/<feature>/<name>Limits.ts`, which `words.ts` imports, never retypes. A sub-folder
    uses the same names (27 `words.ts`, 22 `seam.ts`, 21 `preview.ts` and 16 `paths.ts` on
    8 Nov 2026, the sub-folders `src/myTeam/tactics/` and `src/scouting/shortlist/` among them).
