@@ -22,10 +22,16 @@ export function ukMoment(day: number, hour: number, minute: number): number {
   return wall - londonOffset(first);
 }
 
+/** The UK day `at` falls in, as that day's midnight read as UTC: the `day` ukMoment takes. */
+export const ukDayOf = (at: number) => Math.floor((at + londonOffset(at)) / DAY_MS) * DAY_MS;
+
+/** The moment a UK month starts, `month` 1 for January; 13 is the next year's January. */
+export const ukMonthStart = (year: number, month: number) => ukMoment(Date.UTC(year, month - 1, 1), 0, 0);
+
 /** Each of the league's run times on the UK day `moment` falls in and the 7 days back from it
  *  (`way` -1) or on (`way` 1): every weekday's latest before it, or first after, is among them. */
 function* runsAround(runs: readonly WaiverRun[], moment: number, way: -1 | 1): Generator<number> {
-  const today = Math.floor((moment + londonOffset(moment)) / DAY_MS) * DAY_MS;
+  const today = ukDayOf(moment);
   for (let step = 0; step <= WEEK_MS / DAY_MS; step += 1) {
     const day = today + way * step * DAY_MS;
     const weekday = DATE_DAYS[new Date(day).getUTCDay()];

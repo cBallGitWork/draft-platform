@@ -7,9 +7,13 @@ import type { MailSeam } from "./seam";
 import { changeFailedWords } from "../shared/words";
 import { sendFailedWords } from "./words";
 
+/** A Mail read's arguments: the picked league's, every league's with none, and none signed out. */
+const mailArgs = (isAuthenticated: boolean, leagueId: Id<"leagues"> | null) =>
+  isAuthenticated ? (leagueId === null ? {} : { leagueId }) : "skip";
+
 const useLetters: MailSeam["useLetters"] = (leagueId) => {
   const { isAuthenticated } = useConvexAuth();
-  return useQuery(api.mail.mail.letters, isAuthenticated ? (leagueId === null ? {} : { leagueId }) : "skip");
+  return useQuery(api.mail.mail.letters, mailArgs(isAuthenticated, leagueId));
 };
 
 /** The Mail seam filled in by Convex, and the top bar's unread count from it in `leagueId`, the
@@ -18,7 +22,7 @@ const useLetters: MailSeam["useLetters"] = (leagueId) => {
  *  (convex/mail/mail.ts); any other failure is logged and said plainly. */
 export function useLiveMail(leagueId: Id<"leagues"> | null): { mail: MailSeam; unreadMail: number } {
   const { isAuthenticated } = useConvexAuth();
-  const unreadMail = useQuery(api.mail.mail.unreadCount, isAuthenticated ? (leagueId === null ? {} : { leagueId }) : "skip") ?? 0;
+  const unreadMail = useQuery(api.mail.mail.unreadCount, mailArgs(isAuthenticated, leagueId)) ?? 0;
   const open = useMutation(api.mail.mail.open);
   const write = useMutation(api.mail.mail.writeToLeague);
   const askToBeCommissioner = useAskToRun();

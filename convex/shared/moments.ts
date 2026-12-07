@@ -37,7 +37,7 @@ const LONDON_WALL = new Intl.DateTimeFormat(LOCALE, {
 /** How far UK time is ahead of UTC at `at`, in ms: nothing in winter, an hour in summer. */
 export function londonOffset(at: number): number {
   const parts = LONDON_WALL.formatToParts(at);
-  const part = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((each) => each.type === type)?.value);
+  const part = (type: Intl.DateTimeFormatPartTypes) => Number(partOf(parts, type));
   const wall = Date.UTC(part("year"), part("month") - 1, part("day"), part("hour"), part("minute"), part("second"));
   return wall - Math.floor(at / 1000) * 1000; // whole seconds: the parts hold no milliseconds
 }

@@ -25,7 +25,7 @@ import { previewPlayers, previewRivals } from "../scouting/preview";
 import { playsIn, previewClubMatch, previewGameweekMatches } from "../premierLeague/preview";
 import { flaggedStartersAt } from "../../convex/home/homeAt";
 import type { Id } from "../../convex/_generated/dataModel";
-import { firstRunFrom, ukMoment } from "../../convex/waivers/waiverTimes";
+import { firstRunFrom, ukMonthStart } from "../../convex/waivers/waiverTimes";
 import type { CalendarEvent, CalendarMonth, HomeSeam, LeagueHome, LeagueNews, NewsAsked, NewsMove } from "./seam";
 
 /** A trade that went through (#1491): Lingard Franca's Strand Larsen for Expected Toulouse's Neto
@@ -216,7 +216,7 @@ const news = (before: NewsAsked["before"]): LeagueNews => {
 
 /** The Calendar's month: each used gameweek's deadline and the first rules' waiver runs. */
 function calendarMonth({ year, month }: CalendarMonth): CalendarEvent[] {
-  const [from, to] = [ukMoment(Date.UTC(year, month - 1, 1), 0, 0), ukMoment(Date.UTC(year, month, 1), 0, 0)];
+  const [from, to] = [ukMonthStart(year, month), ukMonthStart(year, month + 1)];
   const deadlines = previewSeason.gameweeks.map((gameweek) => ({ kind: "deadline" as const, at: previewSeason.deadlineOf(gameweek), gameweek }));
   const runs: CalendarEvent[] = [];
   for (let at = firstRunFrom(FIRST_RULES.waivers.runs, from); at !== null && at < to; at = firstRunFrom(FIRST_RULES.waivers.runs, at + 1)) runs.push({ kind: "waiverRun", at });

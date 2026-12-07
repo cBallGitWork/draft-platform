@@ -7,7 +7,7 @@ import { leagueDeadlinesIn, scheduledMatches } from "../gameweeks/leagueDeadline
 import { playedGameweekTimes, type PlayedGameweekTimes } from "../gameweeks/playedGameweekTimes";
 import { historyOf, type RulesRow } from "../rules/rulesHistory";
 import { memberOf } from "../shared/leagueAccess";
-import { firstRunFrom, ukMoment, wasRunTime } from "../waivers/waiverTimes";
+import { firstRunFrom, ukMonthStart, wasRunTime } from "../waivers/waiverTimes";
 
 // Home's Calendar tab (spec/12, S12.24): a month's league events, for FM's month grid. Each gameweek
 // the league plays, when its matches start and its deadline; the draft; and the waiver runs, each
@@ -25,9 +25,6 @@ export const calendarEvent = v.union(
   v.object({ kind: v.literal("waiverRun"), at: v.number() }),
 );
 export type CalendarEvent = Infer<typeof calendarEvent>;
-
-/** The moment a UK month starts, `month` 1 for January; 13 is the next year's January. */
-const ukMonthStart = (year: number, month: number) => ukMoment(Date.UTC(year, month - 1, 1), 0, 0);
 
 /** The league's events in the UK month, in time order. For anyone with a part in the league. */
 export const ofMonth = query({
