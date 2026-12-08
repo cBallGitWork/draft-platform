@@ -20,6 +20,7 @@ import {
   nameLabel,
   onWaiversWords,
   positionLabel,
+  releasedExplained,
   SCOUTING_TITLE,
   seasonColumns,
   seasonPointsColumn,
@@ -175,6 +176,16 @@ describe("the filters ask the server", () => {
 
     await userEvent.click(screen.getByRole("radio", { name: availabilityWords.freeAgents }));
     expect(namesShown()).toEqual(["Rice"]);
+  });
+
+  it("says in one line what released means, only while Released is chosen (#2655)", async () => {
+    openScouting();
+    await screen.findByRole("radio", { name: availabilityWords.onWaivers });
+    expect(screen.queryByText(releasedExplained)).toBeNull();
+    await userEvent.click(screen.getByRole("radio", { name: availabilityWords.onWaivers }));
+    expect(screen.getByText(releasedExplained)).toBeTruthy();
+    await userEvent.click(screen.getByRole("radio", { name: availabilityWords.all }));
+    expect(screen.queryByText(releasedExplained)).toBeNull();
   });
 
   it("on waivers with nobody on them says none matches", async () => {

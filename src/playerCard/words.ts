@@ -196,3 +196,5 @@ export const roleMadeOfWords = (sides: readonly { points: number; lines: readonl
 /** The role line, after his stats' lines, and its name for screen readers (Craig, 18 Nov 2026);
  *  then the breakdown's last line, his stat points and role points together. */
 export { roleLineLabel, TOTAL_WORDS as totalWords } from "../shared/words";
+/** Under the role line, what role points are, always shown (Craig, 19 Nov 2026, on #2655). */
+export { rolePointsExplained } from "../shared/match/words";

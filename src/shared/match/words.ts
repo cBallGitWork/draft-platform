@@ -1,8 +1,9 @@
 // What every screen says alike about a match: its sides, score, clock and commentary, a result and
-// form, and a player's points for it.
+// form, a player's points for it, and what his role points and stars mean.
 
 import type { PlayingState } from "../../../convex/football/matchScores";
 import { figureWords } from "../../../convex/shared/numberWords";
+import { STARS_WINDOW } from "../../../convex/stars/stars";
 import type { Result } from "../../../convex/table/standings";
 import { listSeparator, notHeldLabel, notYetWords } from "../words";
 
@@ -88,3 +89,12 @@ export const removeOverrideWords = "Remove override";
 export const removeOverrideFailedWords = "The override couldn't be removed. Try again.";
 /** A player's points for a match whose record hasn't fully arrived, on hover. */
 export const notArrivedWords = "His stats for this match aren't all in yet.";
+
+/** Our own mechanics, one plain line each where a manager meets them, always shown (Craig, 18 Nov
+ *  2026, on #2655; 19 Nov: "Always: one quiet line in place"): role points on the role card and the
+ *  player card's role line; stars on the role card beside them, and the same words on Role fit's and
+ *  Best role's hover (spec/05 Roles). */
+export const rolePointsExplained = "His role adds or takes points for how he does its job, on top of his stat points.";
+export const starsExplained = `Stars rank him in a role against players in his area over his last ${STARS_WINDOW} matches. They never change his points.`;
+export const roleFitExplained = `His stars for the role he plays. ${starsExplained}`;
+export const bestRoleExplained = `The role he has the most stars for. ${starsExplained}`;

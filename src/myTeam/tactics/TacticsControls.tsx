@@ -8,6 +8,7 @@ import {
   presetLabel,
   presetsWords,
   quickPickWords,
+  runsExplained,
   runsWords,
   savePresetWords,
   SIDE_WORDS,
@@ -137,11 +138,11 @@ function InstructionPicker({ side, offered, picked, onPick }: { side: Side; offe
   );
 }
 
-/** The desk's switch for the roles' runs; a phone shows just the tapped player's run (spec/05
- *  Runs). */
+/** The desk's switch for the roles' runs, what movement is on its hover; a phone shows just the
+ *  tapped player's run (spec/05 Runs). */
 export function RunsSwitch({ shown, onChange }: { shown: boolean; onChange: (shown: boolean) => void }) {
   return (
-    <div className="max-lg:hidden">
+    <div title={runsExplained} className="max-lg:hidden">
       <TickBox checked={shown} onChange={onChange}>
         {runsWords}
       </TickBox>
