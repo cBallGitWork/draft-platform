@@ -7,6 +7,7 @@ import { changeRules, HELD_FIRST_RULES, rulesWith, TOTAL_POINTS } from "../../su
 import { playerLeaves } from "../../support/convex/draftLists.harness";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { actingAs, ADMIN, eventsIn, ANN, BOB, CAT, TEAM_1, TEAM_2 } from "../../support/convex/leagues.harness";
+import { displayNameOf } from "../../../convex/mail/letterWords";
 import { nameOf, SQUAD } from "../../support/convex/lineupSquad.harness";
 import { ANNS_FIRST_DROP, ANNS_SECOND_DROP, NEXT, PALMER, RICE, SAKA, waiverLeague, type WaiverLeague } from "../../support/convex/waivers.harness";
 
@@ -76,7 +77,7 @@ describe("the letters", () => {
     await (await actingAs(w.t, ANN)).mutation(api.waivers.waivers.drop, { leagueId: w.leagueId, playerCode: ANNS_FIRST_DROP });
     await w.runWaivers();
 
-    const won = { subject: `${TEAM_2} won the bid for ${nameOf(SAKA)}`, body: `${BOB} won ${nameOf(SAKA)} for ${TEAM_2} with a bid.` }; // one-home-ok: pins the exact words a manager reads
+    const won = { subject: `${TEAM_2} won the bid for ${nameOf(SAKA)}`, body: `${displayNameOf(BOB)} won ${nameOf(SAKA)} for ${TEAM_2} with a bid.` }; // one-home-ok: pins the exact words a manager reads
     expect(await w.lettersTo(CAT)).toContainEqual(won);
     expect(await w.lettersTo(ANN)).toContainEqual(won);
     const ahead = claimFailedLetter({ playerName: nameOf(SAKA), dropName: null, why: "ahead" });
@@ -129,7 +130,7 @@ describe("the letters", () => {
 
     expect(await w.lettersTo(BOB)).toContainEqual({
       subject: `${TEAM_1} won the bid for ${nameOf(SAKA)}`, // one-home-ok: pins the exact words a manager reads
-      body: `${ANN} won ${nameOf(SAKA)} for ${TEAM_1} with a bid and dropped ${nameOf(ANNS_FIRST_DROP)}. He's released, and bids on him settle in at least 24 hours.`, // one-home-ok: pins the exact words a manager reads
+      body: `${displayNameOf(ANN)} won ${nameOf(SAKA)} for ${TEAM_1} with a bid and dropped ${nameOf(ANNS_FIRST_DROP)}. He's released, and bids on him settle in at least 24 hours.`, // one-home-ok: pins the exact words a manager reads
     });
     expect((await eventsIn(w.t, w.leagueId)).slice(-2)).toMatchObject([
       { kind: "playerDropped", playerCode: ANNS_FIRST_DROP, teamId: w.annsTeam, toWaivers: true },

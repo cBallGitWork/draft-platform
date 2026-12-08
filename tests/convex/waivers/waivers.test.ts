@@ -6,6 +6,7 @@ import { dropRefusals } from "../../../convex/waivers/waivers";
 import { WAIVER_MS } from "../../../convex/waivers/waiverLimits";
 import { playerLeaves } from "../../support/convex/draftLists.harness";
 import { actingAs, adminCreatesLeague, COMMISSIONER, eventsIn, TEST_LEAGUE_TEAMS, type TestConvex, ANN, BOB, TEAM_1 } from "../../support/convex/leagues.harness";
+import { displayNameOf } from "../../../convex/mail/letterWords";
 import { holdPlayers, nameOf, passNextDeadline, SQUAD, squadMoves } from "../../support/convex/lineupSquad.harness";
 import { cardActionOf } from "../../support/convex/screenReads.harness";
 import { expectRefused } from "../../support/convex/test.harness";
@@ -45,7 +46,7 @@ describe("a drop", () => {
     expect(await lastEvent()).toMatchObject({ kind: "playerDropped", playerCode: DROPPED, teamId: annsTeam, toWaivers: true, by: ANN });
     expect(await w.lettersTo(BOB)).toContainEqual({
       subject: `${TEAM_1} dropped ${nameOf(DROPPED)}`,
-      body: `${ANN} dropped ${nameOf(DROPPED)} from ${TEAM_1}. He's released, and bids on him settle in at least 24 hours.`, // one-home-ok: pins the whole letter a manager reads
+      body: `${displayNameOf(ANN)} dropped ${nameOf(DROPPED)} from ${TEAM_1}. He's released, and bids on him settle in at least 24 hours.`, // one-home-ok: pins the whole letter a manager reads
     });
     const squad = await t.run((ctx) => ctx.db.query("squadPlayers").withIndex("by_teamId", (q) => q.eq("teamId", annsTeam)).collect());
     expect(squad.map(({ playerCode }) => playerCode)).not.toContain(DROPPED);

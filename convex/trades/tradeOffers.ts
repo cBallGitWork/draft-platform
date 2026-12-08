@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { mutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
-import { fileLetter } from "../mail/letters";
+import { bylineOf, fileLetter } from "../mail/letters";
 import { checkSoon } from "../leagues/leagueChecks";
 import { offerLetter } from "../mail/tradeLetterWords";
 import { tradePick } from "../schema";
@@ -145,7 +145,7 @@ async function makeOffer(
   const words = await tradeWordsOf(ctx, offer);
   const closes = offerCloses(deadlines, now, await tradeDeadlineInForce(ctx, league._id, deadlines, now));
   const lastMatchOf = closes !== null && closes.at === null ? closes.gameweek : null;
-  await fileLetter(ctx, league, "trade", await managersOf(ctx, offer), offerLetter(words, by, countered, lastMatchOf), by, { offer: offerId });
+  await fileLetter(ctx, league, "trade", await managersOf(ctx, offer), offerLetter(words, bylineOf(by), countered, lastMatchOf), by, { offer: offerId });
   return { offerId, warnings };
 }
 

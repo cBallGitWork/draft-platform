@@ -18,6 +18,7 @@ import {
 } from "../../support/convex/gameweekScores.harness";
 import { fullTimeRecords, lockMatch, storedLeague, storeLeague } from "../../support/convex/gameweekScoresMatch.harness";
 import { actingAs, ADMIN, COMMISSIONER, teamName, ANN } from "../../support/convex/leagues.harness";
+import { displayNameOf } from "../../../convex/mail/letterWords";
 import { HULL_EVERTON } from "../../support/convex/matchStats.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 
@@ -63,7 +64,7 @@ test("a team's override sets its gameweek total: the head-to-head, the table and
   const name = await teamNameOf(league);
   const letter = await lastLetter(league);
   expect(letter.subject).toBe(`${name}'s total in gameweek ${GAMEWEEK} was overridden`);
-  expect(letter.body).toBe(`${COMMISSIONER} overrode ${name}'s total in gameweek ${GAMEWEEK}, from ${HULL_POINTS} to ${SET}. Why: ${REASON}`);
+  expect(letter.body).toBe(`${displayNameOf(COMMISSIONER)} overrode ${name}'s total in gameweek ${GAMEWEEK}, from ${HULL_POINTS} to ${SET}. Why: ${REASON}`);
 });
 
 test("a team's override stands over a player override in its gameweek (S14.4)", async () => {
