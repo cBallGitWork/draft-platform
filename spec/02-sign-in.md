@@ -13,6 +13,8 @@ Feature 2 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
 - Signed in, a manager stays signed in on that device for 30 days. Sign out is in the top bar. `S02.3`
 - One email can ask for at most 3 links an hour; past that, "try again later". When the day's
   email limit is reached, the sign-in page says links are paused until tomorrow.
+- Sign-in links come first when Resend's 100 a day runs short; other mail can wait. No Resend
+  upgrade for now (Craig, 8 Dec 2026, #2881: "sign-in links first (free)"). `S02.5`
 - A used or expired link opens the sign-in page saying the link has expired, to send a new one.
 - Signed in but in no league: a page saying so. The admin sees "Create a league" there instead;
   in the beta only the admin creates leagues (anyone can, later, when signups open). `S02.4`
