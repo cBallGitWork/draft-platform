@@ -26,3 +26,6 @@ coverage/
 # Stryker's sandbox and report (npm run mutation, #2173).
 /.stryker-tmp/
 /reports/
+
+# Spark runs: their logs and state stay on the machine (forge#93)
+.spark/

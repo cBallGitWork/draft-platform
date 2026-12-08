@@ -53,6 +53,7 @@ import type * as draft_undrafted from "../draft/undrafted.js";
 import type * as e2e_e2eGate from "../e2e/e2eGate.js";
 import type * as e2e_runJobNow from "../e2e/runJobNow.js";
 import type * as e2e_seed from "../e2e/seed.js";
+import type * as e2e_spark from "../e2e/spark.js";
 import type * as feedback_feedback from "../feedback/feedback.js";
 import type * as feedback_feedbackLimits from "../feedback/feedbackLimits.js";
 import type * as football_afterFootballSync from "../football/afterFootballSync.js";
@@ -521,6 +522,7 @@ declare const fullApi: ApiFromModules<{
   "e2e/e2eGate": typeof e2e_e2eGate;
   "e2e/runJobNow": typeof e2e_runJobNow;
   "e2e/seed": typeof e2e_seed;
+  "e2e/spark": typeof e2e_spark;
   "feedback/feedback": typeof feedback_feedback;
   "feedback/feedbackLimits": typeof feedback_feedbackLimits;
   "football/afterFootballSync": typeof football_afterFootballSync;

@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
-import { internalMutation } from "../_generated/server";
+import type { Id } from "../_generated/dataModel";
+import { internalMutation, type MutationCtx } from "../_generated/server";
 import { sendInvite } from "../joining/invites";
 import { createLeague } from "../leagues/leagues";
 import { getLeague } from "../shared/leagueAccess";
@@ -37,13 +38,23 @@ export const seed = internalMutation({
     const managers = Array.from({ length: SEEDED_MANAGERS }, (_, i) => `manager${i + 1}-${tag}@${SEEDED_DOMAIN}`);
     const leagueName = `E2E ${tag}`;
 
-    const leagueId = await createLeague(ctx, admin, { name: leagueName, maxTeams: SEEDED_MANAGERS, commissionerEmail: commissioner });
-    for (const email of managers) {
-      const inviteId = await sendInvite(ctx, commissioner, await getLeague(ctx, leagueId), { email });
-      await ctx.runMutation(internal.joining.invites.takeUp, { inviteId, email });
-      const invite = await ctx.db.get("invites", inviteId);
-      if (invite?.joined === undefined) throw new Error(`${email} couldn't take up the seed's invite: ${invite?.couldNotJoin ?? "it is gone"}`);
-    }
+    const leagueId = await seededLeague(ctx, { leagueName, maxTeams: SEEDED_MANAGERS, commissioner, managers });
     return { leagueId, leagueName, admin, commissioner, managers };
   },
 });
+
+/** A league the admin makes, naming `commissioner`, who invites each of `managers`, each taking a
+ *  team by taking the invite up, as people would. Shared with a Spark run's accounts (spark.ts). */
+export async function seededLeague(
+  ctx: MutationCtx,
+  { leagueName, maxTeams, commissioner, managers }: { leagueName: string; maxTeams: number; commissioner: string; managers: string[] },
+): Promise<Id<"leagues">> {
+  const leagueId = await createLeague(ctx, adminEmail(), { name: leagueName, maxTeams, commissionerEmail: commissioner });
+  for (const email of managers) {
+    const inviteId = await sendInvite(ctx, commissioner, await getLeague(ctx, leagueId), { email });
+    await ctx.runMutation(internal.joining.invites.takeUp, { inviteId, email });
+    const invite = await ctx.db.get("invites", inviteId);
+    if (invite?.joined === undefined) throw new Error(`${email} couldn't take up the seed's invite: ${invite?.couldNotJoin ?? "it is gone"}`);
+  }
+  return leagueId;
+}
