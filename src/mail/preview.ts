@@ -55,8 +55,8 @@ const previewLetters: LetterSummary[] = [
     read: true,
   }),
   letter(5, 72, {
-    subject: `${manager.email} joined as manager of ${proLeague.teamName}`,
-    body: `${commissioner} added ${manager.email} as the manager of ${proLeague.teamName}.`,
+    subject: `${displayNameOf(manager.email)} joined as manager of ${proLeague.teamName}`,
+    body: `${commissioner} added ${displayNameOf(manager.email)} as the manager of ${proLeague.teamName}.`,
     read: true,
   }),
 ];
