@@ -156,7 +156,6 @@ const gameweeksRoute = runnersPage(GAMEWEEKS_ROUTE, GAMEWEEKS_TITLE, "gameweeks"
 const squadsRoute = runnersPage(SQUADS_ROUTE, SQUADS_TITLE, "squads", SquadsPage); // #31
 const settingsRoute = runnersPage(SETTINGS_ROUTE, SETTINGS_TITLE, "leagueSettings", SettingsPage); // League settings
 
-// Feedback to the admin (#357), from the top bar's link on either frame.
 // A manager's own account (spec/25), from the top bar's link beside Sign out on either frame.
 const accountRoute = createRoute({
   getParentRoute: () => leaguePagesRoute,
@@ -168,6 +167,7 @@ const accountRoute = createRoute({
   },
 });
 
+// Feedback to the admin (#357), from the top bar's link on either frame.
 const feedbackRoute = createRoute({
   getParentRoute: () => leaguePagesRoute,
   path: FEEDBACK_PATH,
