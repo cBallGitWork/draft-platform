@@ -1,3 +1,4 @@
+import { STARTER_COUNT } from "../../convex/lineup/lineup";
 import { AREAS, type Area } from "../../convex/lineup/pitch";
 import type { LeagueSettings } from "../../convex/rules/leagueSettingsPart";
 import { blankOrOff } from "../rules/blank";
@@ -19,6 +20,7 @@ import {
   clubMaximumWords,
   fewestStartingLabel,
   mostStartingLabel,
+  noMaximumWords,
   noSquadSizeWords,
   squadMaximumHint,
   squadMaximumLabel,
@@ -124,7 +126,10 @@ function AreaLimits({ draft, edit }: Edit) {
               <NumberBox label={fewestStartingLabel(area)} hintId={STARTING_LIMITS_HINT_ID} value={draft.areaLimits[area].minimum} onChange={(value) => limit(area, "minimum", value)} />
             </td>
             <td className={CELL}>
-              <NumberBox label={mostStartingLabel(area)} hintId={STARTING_LIMITS_HINT_ID} value={draft.areaLimits[area].maximum} onChange={(value) => limit(area, "maximum", value)} />
+              <div className={SETTING_LINE}>
+                <NumberBox label={mostStartingLabel(area)} hintId={STARTING_LIMITS_HINT_ID} value={draft.areaLimits[area].maximum} onChange={(value) => limit(area, "maximum", value)} />
+                {draft.areaLimits[area].maximum === STARTER_COUNT && <span className="text-muted">{noMaximumWords}</span>}
+              </div>
             </td>
           </tr>
         ))}
