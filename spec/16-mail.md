@@ -19,6 +19,9 @@ letters, newest first. It reports; it never advises.
   draft-day letters (on the clock, pick made); a scout's report being in, the league's weekly recap
   being up (`spec/12`), and a shortlisted player dropped or clearing waivers (`spec/19`); and every
   patch to the site's scoring, to every manager (`spec/14`, 25 Oct 2026). `S16.5`
+- Letters name people by their display name, never their email, so no manager sees another's
+  address. A person's display name is filled in from their email, the part before the @, when they
+  join, and they can change it later (Craig, 8 Dec 2026, review-gaps grill: "yes" to Claude's recommendation). `S16.11`
 - A cancelled invite files no letter of its own: the removal or leaving already files one (Craig,
   1 Nov 2026: "no"; #914).
 - Real-life news: a letter for each real-news note about a player in your squad (`spec/21`).
