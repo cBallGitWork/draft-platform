@@ -13,6 +13,7 @@ import { draftSteps, FIRST_PICK_MS, midfielder } from "../../support/convex/draf
 import { ARSENAL, insertClubs, insertPlayers } from "../../support/convex/footballRows.harness";
 import { changeEveryRules, holdGameweeks } from "../../support/convex/leagueRules.harness";
 import { COMMISSIONER, type TestConvex, ANN, BOB, TEAM_1, TEAM_2, freshLeague } from "../../support/convex/leagues.harness";
+import { displayNameOf } from "../../../convex/mail/letterWords";
 import { fakeResend, spendTodaysEmails, type SentEmail } from "../../support/convex/signIn.harness";
 import { silenceConsoleError, silenceConsoleWarn } from "../../support/convex/test.harness";
 
@@ -222,7 +223,7 @@ describe("a pause", () => {
     const before = (await letters()).length;
     await pause();
 
-    const paused = { subject: "The draft is paused", body: `${COMMISSIONER} paused the draft. No pick is made until it resumes.` };
+    const paused = { subject: "The draft is paused", body: `${displayNameOf(COMMISSIONER)} paused the draft. No pick is made until it resumes.` };
     expect(await lettersSince(before)).toEqual([
       { to: COMMISSIONER, ...paused, read: true },
       { to: ANN, ...paused, read: false },

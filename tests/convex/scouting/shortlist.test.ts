@@ -6,6 +6,7 @@ import { SHORTLIST_MOST } from "../../../convex/scouting/shortlist";
 import { shortlistRefusals } from "../../../convex/scouting/shortlistWords";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { ADMIN, COMMISSIONER, MANAGERS, actingAs, addManagers, adminCreatesLeague, TEST_LEAGUE_TEAMS, type TestConvex, ANN, BOB, CAT, freshLeague } from "../../support/convex/leagues.harness";
+import { displayNameOf } from "../../../convex/mail/letterWords";
 import { ARSENAL, CHELSEA, GONE, PALMER, SAKA, UNHELD, insertClubs, insertDroppedPlayer, insertPlayerRows } from "../../support/convex/footballRows.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 import { teamNumbered } from "../../../convex/leagues/teams";
@@ -149,7 +150,7 @@ describe("a shortlisted player released", () => {
     await (await as(BOB)).add(SAKA.code);
     await release();
     expect(await shortlistLetters(ANN)).toEqual([
-      expect.objectContaining({ ...shortlistedReleasedLetter("Saka", teamNumbered(3), COMMISSIONER), leagueName: expect.any(String), read: false }),
+      expect.objectContaining({ ...shortlistedReleasedLetter("Saka", teamNumbered(3), displayNameOf(COMMISSIONER)),leagueName: expect.any(String), read: false }),
     ]);
     expect(await shortlistLetters(BOB)).toHaveLength(1);
     expect(await shortlistLetters(CAT)).toEqual([]);

@@ -3,7 +3,7 @@ import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { EVENTS_SEARCHED_FOR_SAVER, rulesRefusals } from "../../../convex/rules/leagueRules";
 import { leagueSettingsOf } from "../../../convex/rules/leagueSettingsPart";
-import { adminByline } from "../../../convex/mail/letterWords";
+import { adminByline, displayNameOf } from "../../../convex/mail/letterWords";
 import { holdGameweeks, latestRules, rulesRevision, rulesWith, TOTAL_POINTS, HELD_FIRST_RULES } from "../../support/convex/leagueRules.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 import { ADMIN, actingAs, COMMISSIONER, CO_COMMISSIONER, eventsIn, lastEventAt, type TestConvex, freshLeague } from "../../support/convex/leagues.harness";
@@ -40,7 +40,7 @@ const rulesLetters = () =>
 const coCommissionerSavesOver = async () => {
   const opened = await rulesRevision(t, leagueId);
   await changeGames(CO_COMMISSIONER, 2, opened);
-  return { opened, refusal: rulesRefusals.changedSince(CO_COMMISSIONER, await lastEventAt(t, leagueId), undefined) };
+  return { opened, refusal: rulesRefusals.changedSince(displayNameOf(CO_COMMISSIONER), await lastEventAt(t, leagueId), undefined) };
 };
 
 describe("a save made from rules someone has saved over since", () => {

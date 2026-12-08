@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { eventLetter } from "../../../convex/mail/letterWords";
+import { displayNameOf, eventLetter } from "../../../convex/mail/letterWords";
 import { tellIn } from "../../../convex/mail/letterMoments";
 import type { LeagueEvent } from "../../../convex/schema";
 import { ANN } from "../../support/convex/leagues.harness";
@@ -26,15 +26,15 @@ const LETTERS: [LeagueEvent, string, string][] = [
   ],
   [{ kind: "scoringStartSet", from: 9, to: 12 }, "Scoring starts in gameweek 12", "Scoring starts in gameweek 12, not 9. Squads and line-ups count"],
   [{ kind: "scoringStartSet", from: null, to: 5 }, "Scoring starts in gameweek 5", "Scoring starts in gameweek 5. Squads"],
-  [{ kind: "invited", email: ANN, teamId: null, teamName: null }, `${ANN} was invited`, "to manage a new team"],
-  [{ kind: "inviteResent", email: ANN, teamId: TEAM, teamName: "Saka Potatoes" }, `${ANN}'s invite was sent again`, "Saka Potatoes"],
-  [{ kind: "inviteCancelled", email: ANN, teamId: null, teamName: null }, `${ANN}'s invite was cancelled`, "cancelled"],
+  [{ kind: "invited", email: ANN, teamId: null, teamName: null }, `${displayNameOf(ANN)} was invited`, "to manage a new team"],
+  [{ kind: "inviteResent", email: ANN, teamId: TEAM, teamName: "Saka Potatoes" }, `${displayNameOf(ANN)}'s invite was sent again`, "Saka Potatoes"],
+  [{ kind: "inviteCancelled", email: ANN, teamId: null, teamName: null }, `${displayNameOf(ANN)}'s invite was cancelled`, "cancelled"],
   [
     { kind: "joinedByInvite", email: ANN, teamId: TEAM, teamName: "Saka Potatoes", invitedBy: WHO },
-    `${ANN} joined as manager of Saka Potatoes`,
-    `accepted ${WHO}'s invite`,
+    `${displayNameOf(ANN)} joined as manager of Saka Potatoes`,
+    `accepted ${displayNameOf(WHO)}'s invite`,
   ],
-  [{ kind: "joinRequestApproved", email: ANN, teamId: TEAM, teamName: "Saka Potatoes" }, `${ANN} joined as manager of Saka Potatoes`, "approved"],
+  [{ kind: "joinRequestApproved", email: ANN, teamId: TEAM, teamName: "Saka Potatoes" }, `${displayNameOf(ANN)} joined as manager of Saka Potatoes`, "approved"],
   [{ kind: "inviteLinkMade", replacedOne: true }, "The league has a new invite link", "the old one no longer works"],
   [{ kind: "inviteLinkSwitchedOff" }, "The invite link is off", "switched"],
   [
@@ -74,6 +74,31 @@ test.each(LETTERS)("the %o letter names it and who did it", (event, subject, inB
   expect(letter.subject).toBe(subject);
   expect(letter.body).toContain(inBody);
   if (event.kind !== "joinedByInvite") expect(letter.body).toContain(WHO);
+});
+
+const PEOPLE_LETTERS: LeagueEvent[] = [
+  { kind: "commissionerNamed", email: ANN, replaced: WHO },
+  { kind: "commissionerSteppedDown", email: ANN, replaced: WHO },
+  { kind: "coCommissionerNamed", email: ANN, replaced: WHO },
+  { kind: "coCommissionerRemoved", email: ANN },
+  { kind: "managerAdded", email: ANN, teamId: TEAM, teamName: "Saka Potatoes" },
+  { kind: "managerRemoved", email: ANN, teamId: TEAM, teamName: "Saka Potatoes" },
+  { kind: "managerLeft", email: ANN, teamId: TEAM, teamName: "Saka Potatoes" },
+  { kind: "invited", email: ANN, teamId: null, teamName: null },
+  { kind: "inviteResent", email: ANN, teamId: TEAM, teamName: "Saka Potatoes" },
+  { kind: "inviteCancelled", email: ANN, teamId: null, teamName: null },
+  { kind: "joinedByInvite", email: ANN, teamId: TEAM, teamName: "Saka Potatoes", invitedBy: WHO },
+  { kind: "joinRequestApproved", email: ANN, teamId: TEAM, teamName: "Saka Potatoes" },
+];
+
+test.each(PEOPLE_LETTERS)("S16.11: the %o letter names people by display name, never an email address", (event) => {
+  const letter = eventLetter(event, displayNameOf(WHO), LONDON);
+  expect(`${letter.subject} ${letter.body}`).not.toContain("@");
+  expect(`${letter.subject} ${letter.body}`).toContain(displayNameOf(ANN));
+});
+
+test("S16.11: a new joiner's display name is their email's part before the @", () => {
+  expect(displayNameOf("ann.smith@example.com")).toBe("ann.smith");
 });
 
 test("an override letter writes points below 0 with the true minus, never a hyphen (#564)", () => {

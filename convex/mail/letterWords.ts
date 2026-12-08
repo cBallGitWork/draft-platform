@@ -9,20 +9,24 @@ import type { TellMoment } from "./letterMoments";
 import type { Words } from "./letterShape";
 
 // What the letters Mail files about a league's events say (spec/15: nothing changes quietly), in
-// one place for Craig to change. Each names who did it: an email, or `adminByline`. The draft's
-// letters are in draftLetterWords.ts, and the site scoring's in scoringLetterWords.ts.
+// one place for Craig to change. Each names who did it: a display name, or `adminByline`. The
+// draft's letters are in draftLetterWords.ts, and the site scoring's in scoringLetterWords.ts.
 
 export const adminByline = "The admin";
 
+/** How a letter names the person with `email`: by their display name, never the address, so no
+ *  manager reads another's (spec/16 S16.11). It starts as the part before the @ when they join. */
+export const displayNameOf = (email: string) => email.split("@")[0];
+
 const handOn = "The team stays, for the commissioner to hand to someone new.";
-const inPlaceOf = (replaced: string | null) => (replaced === null ? "" : ` in place of ${replaced}`);
+const inPlaceOf = (replaced: string | null) => (replaced === null ? "" : ` in place of ${displayNameOf(replaced)}`);
 const forTeam = (teamName: string | null) => teamName ?? aNewTeamWords;
 /** The letter's words when commissioner `replaced` steps down and `email` takes the role on (S01.5). */
 export const steppedDownBody = (replaced: string, email: string) =>
-  `${replaced} stepped down as the league's commissioner, and ${email} takes the role on.`;
+  `${displayNameOf(replaced)} stepped down as the league's commissioner, and ${displayNameOf(email)} takes the role on.`;
 /** The subject of the letter naming `email` the league's commissioner, however the role came. */
-export const commissionerSubject = (email: string) => `${email} is the commissioner`;
-const joinedSubject = ({ email, teamName }: { email: string; teamName: string }) => `${email} joined as manager of ${teamName}`;
+export const commissionerSubject = (email: string) => `${displayNameOf(email)} is the commissioner`;
+const joinedSubject = ({ email, teamName }: { email: string; teamName: string }) => `${displayNameOf(email)} joined as manager of ${teamName}`;
 
 /** The letter reporting `event`, done by `who`, telling any time with `tell`, in the reader's zone. */
 export function eventLetter(event: LeagueEvent, who: string, tell: TellMoment): Words {
@@ -32,7 +36,7 @@ export function eventLetter(event: LeagueEvent, who: string, tell: TellMoment): 
     case "commissionerNamed":
       return {
         subject: commissionerSubject(event.email),
-        body: `${who} named ${event.email} the league's commissioner${inPlaceOf(event.replaced)}.`,
+        body: `${who} named ${displayNameOf(event.email)} the league's commissioner${inPlaceOf(event.replaced)}.`,
       };
     case "commissionerSteppedDown":
       return {
@@ -41,20 +45,20 @@ export function eventLetter(event: LeagueEvent, who: string, tell: TellMoment): 
       };
     case "coCommissionerNamed":
       return {
-        subject: `${event.email} is the co-commissioner`,
-        body: `${who} named ${event.email} the league's co-commissioner${inPlaceOf(event.replaced)}.`,
+        subject: `${displayNameOf(event.email)} is the co-commissioner`,
+        body: `${who} named ${displayNameOf(event.email)} the league's co-commissioner${inPlaceOf(event.replaced)}.`,
       };
     case "coCommissionerRemoved":
-      return { subject: `${event.email} is no longer co-commissioner`, body: `${who} removed ${event.email} as co-commissioner.` };
+      return { subject: `${displayNameOf(event.email)} is no longer co-commissioner`, body: `${who} removed ${displayNameOf(event.email)} as co-commissioner.` };
     case "managerAdded":
-      return { subject: joinedSubject(event), body: `${who} added ${event.email} as the manager of ${event.teamName}.` };
+      return { subject: joinedSubject(event), body: `${who} added ${displayNameOf(event.email)} as the manager of ${event.teamName}.` };
     case "managerRemoved":
       return {
-        subject: `${event.email} was removed from ${event.teamName}`,
-        body: `${who} removed ${event.email} as the manager of ${event.teamName}. ${handOn}`,
+        subject: `${displayNameOf(event.email)} was removed from ${event.teamName}`,
+        body: `${who} removed ${displayNameOf(event.email)} as the manager of ${event.teamName}. ${handOn}`,
       };
     case "managerLeft":
-      return { subject: `${event.email} left ${event.teamName}`, body: `${event.email} left the league. ${handOn}` };
+      return { subject: `${displayNameOf(event.email)} left ${event.teamName}`, body: `${displayNameOf(event.email)} left the league. ${handOn}` };
     case "teamRenamed":
       return { subject: `${event.from} is now ${event.to}`, body: `${who} renamed ${event.from} to ${event.to}.` };
     case "maxTeamsChanged":
@@ -82,15 +86,15 @@ export function eventLetter(event: LeagueEvent, who: string, tell: TellMoment): 
         body: `${who} changed when the league's scoring starts. ${startsInWords(event.to, event.from)}`,
       };
     case "invited":
-      return { subject: `${event.email} was invited`, body: `${who} invited ${event.email} to manage ${forTeam(event.teamName)}.` };
+      return { subject: `${displayNameOf(event.email)} was invited`, body: `${who} invited ${displayNameOf(event.email)} to manage ${forTeam(event.teamName)}.` };
     case "inviteResent":
-      return { subject: `${event.email}'s invite was sent again`, body: `${who} sent ${event.email}'s invite to manage ${forTeam(event.teamName)} again.` };
+      return { subject: `${displayNameOf(event.email)}'s invite was sent again`, body: `${who} sent ${displayNameOf(event.email)}'s invite to manage ${forTeam(event.teamName)} again.` };
     case "inviteCancelled":
-      return { subject: `${event.email}'s invite was cancelled`, body: `${who} cancelled ${event.email}'s invite to manage ${forTeam(event.teamName)}.` };
+      return { subject: `${displayNameOf(event.email)}'s invite was cancelled`, body: `${who} cancelled ${displayNameOf(event.email)}'s invite to manage ${forTeam(event.teamName)}.` };
     case "joinedByInvite":
-      return { subject: joinedSubject(event), body: `${event.email} accepted ${event.invitedBy}'s invite and now manages ${event.teamName}.` };
+      return { subject: joinedSubject(event), body: `${displayNameOf(event.email)} accepted ${displayNameOf(event.invitedBy)}'s invite and now manages ${event.teamName}.` };
     case "joinRequestApproved":
-      return { subject: joinedSubject(event), body: `${who} approved ${event.email}'s request to join. They manage ${event.teamName}.` };
+      return { subject: joinedSubject(event), body: `${who} approved ${displayNameOf(event.email)}'s request to join. They manage ${event.teamName}.` };
     case "inviteLinkMade":
       return {
         subject: "The league has a new invite link",

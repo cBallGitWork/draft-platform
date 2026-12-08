@@ -9,6 +9,7 @@ import { dropRefusals } from "../../../convex/waivers/waivers";
 import { DAY_MS } from "../../../convex/shared/time";
 import { draftStarted } from "../../support/convex/draft.harness";
 import { actingAs, addManager, COMMISSIONER, CO_COMMISSIONER, eventsIn, MANAGERS, ANN, BOB, CAT, TEAM_1, TEAM_2, TEAM_3, TEAM_4 } from "../../support/convex/leagues.harness";
+import { displayNameOf } from "../../../convex/mail/letterWords";
 import { holdPlayers, nameOf } from "../../support/convex/lineupSquad.harness";
 import { expectRefused, pendingJobs } from "../../support/convex/test.harness";
 import { ANNS_FIRST_DROP, PALMER, RICE, SAKA, tradeLeague, type TradeLeague } from "../../support/convex/trades.harness";
@@ -105,7 +106,7 @@ describe("under a commissioner veto, a new league's", () => {
     expect(await pendingJobs(w.t, internal.trades.tradeReview.finish)).toEqual([]);
     expect(await w.lettersTo(CAT)).toContainEqual({
       subject: `The trade between ${TEAM_1} and ${TEAM_2} was stopped`,
-      body: `${COMMISSIONER} stopped it, so nobody moves. The trade was: ${TEAM_1} give ${nameOf(ANNS_FIRST_DROP)}; ${TEAM_2} give ${nameOf(SAKA)}.`,
+      body: `${displayNameOf(COMMISSIONER)} stopped it, so nobody moves. The trade was: ${TEAM_1} give ${nameOf(ANNS_FIRST_DROP)}; ${TEAM_2} give ${nameOf(SAKA)}.`,
     });
     await w.reviewEnds(offerId);
     expect(await squadOf(w.bobsTeam)).toContain(SAKA);

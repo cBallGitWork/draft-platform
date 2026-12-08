@@ -2,7 +2,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { everyLeague } from "../shared/cappedRead";
 import { isAdmin, teamsOf } from "../shared/leagueAccess";
-import { adminByline, eventLetter } from "./letterWords";
+import { adminByline, displayNameOf, eventLetter } from "./letterWords";
 import { marking, type TellMoment } from "./letterMoments";
 import type { LeagueEvent } from "../schema";
 import type { LetterKind, LetterLink } from "./letterShape";
@@ -188,9 +188,10 @@ function kindOf(event: LeagueEvent): LetterKind {
   }
 }
 
-/** How whoever did something is named: the admin by `adminByline`, anyone else by their email. */
+/** How whoever did something is named: the admin by `adminByline`, anyone else by their display
+ *  name (S16.11). */
 export function bylineOf(email: string): string {
-  return isAdmin(email) ? adminByline : email;
+  return isAdmin(email) ? adminByline : displayNameOf(email);
 }
 
 /** Files the letter reporting a league's event to the whole league, as it is after the event, or

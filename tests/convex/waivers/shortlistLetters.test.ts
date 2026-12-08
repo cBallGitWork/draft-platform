@@ -6,6 +6,7 @@ import { MOST_TEAMS } from "../../../convex/leagues/leagueLimits";
 import { CLEARED_READ_ONE_BY_ONE_MOST, SHORTLIST_MOST } from "../../../convex/scouting/shortlist";
 import { playerLeaves } from "../../support/convex/draftLists.harness";
 import { actingAs, ANN, BOB, CAT, TEAM_1, TEAM_2 } from "../../support/convex/leagues.harness";
+import { displayNameOf } from "../../../convex/mail/letterWords";
 import { nameOf } from "../../support/convex/lineupSquad.harness";
 import { ANNS_FIRST_DROP, PALMER, RICE, SAKA, waiverLeague, type WaiverLeague } from "../../support/convex/waivers.harness";
 import { teamNumbered } from "../../../convex/leagues/teams";
@@ -25,7 +26,7 @@ const shortlist = async (email: string, codes: readonly number[]) => {
 };
 const drop = (email: string, playerCode: number) => w.drop(email, playerCode);
 const dropped = (toWaivers: boolean, who: string, playerCode = ANNS_FIRST_DROP, teamName = teamNumbered(1)) =>
-  shortlistedDroppedLetter({ playerName: nameOf(playerCode), teamName, toWaivers }, who);
+  shortlistedDroppedLetter({ playerName: nameOf(playerCode), teamName, toWaivers }, displayNameOf(who));
 const shortlistLettersTo = async (email: string) => (await w.lettersTo(email)).filter(({ subject }) => subject.includes("on your shortlist"));
 
 describe("a shortlisted player dropped", () => {
@@ -37,7 +38,7 @@ describe("a shortlisted player dropped", () => {
     const letter = dropped(true, ANN);
     expect(letter).toEqual({
       subject: `${nameOf(ANNS_FIRST_DROP)}, on your shortlist, was dropped`,
-      body: `${ANN} dropped ${nameOf(ANNS_FIRST_DROP)} from ${TEAM_1}. He's released, and bids on him settle in at least 24 hours.`, // one-home-ok: pins the whole letter a manager reads
+      body: `${displayNameOf(ANN)} dropped ${nameOf(ANNS_FIRST_DROP)} from ${TEAM_1}. He's released, and bids on him settle in at least 24 hours.`, // one-home-ok: pins the whole letter a manager reads
     });
     expect(await shortlistLettersTo(BOB)).toEqual([letter]);
     expect(await shortlistLettersTo(CAT)).toEqual([letter]);
@@ -50,7 +51,7 @@ describe("a shortlisted player dropped", () => {
     await drop(BOB, SAKA);
 
     const letter = dropped(false, BOB, SAKA, teamNumbered(2));
-    expect(letter.body).toBe(`${BOB} dropped ${nameOf(SAKA)} from ${TEAM_2}. He's a free agent again.`); // one-home-ok: pins the whole letter a manager reads
+    expect(letter.body).toBe(`${displayNameOf(BOB)} dropped ${nameOf(SAKA)} from ${TEAM_2}. He's a free agent again.`); // one-home-ok: pins the whole letter a manager reads
     expect(await shortlistLettersTo(CAT)).toEqual([letter]);
   });
 

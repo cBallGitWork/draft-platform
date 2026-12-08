@@ -8,6 +8,7 @@ import { refusals } from "../../../convex/shared/leagueAccess";
 import { DAY_MS } from "../../../convex/shared/time";
 import { WAIVER_MS } from "../../../convex/waivers/waiverLimits";
 import { actingAs, addManagers, adminCreatesLeague, COMMISSIONER, TEST_LEAGUE_TEAMS, ANN, BOB, CAT, TEAM_1, TEAM_2 } from "../../support/convex/leagues.harness";
+import { displayNameOf } from "../../../convex/mail/letterWords";
 import { nameOf } from "../../support/convex/lineupSquad.harness";
 import { expectRefused, pendingJobs } from "../../support/convex/test.harness";
 import { ANNS_FIRST_DROP, PALMER, RICE, SAKA, tradeLeague, type TradeLeague } from "../../support/convex/trades.harness";
@@ -47,7 +48,7 @@ describe("an offer", () => {
     expect(await w.mine(CAT)).toEqual([]);
     expect(await w.lettersTo(BOB)).toContainEqual({
       subject: `${TEAM_1} offered ${TEAM_2} a trade`,
-      body: `${ANN} offered ${TEAM_2} a trade for ${TEAM_1}. ${TEAM_1} give ${nameOf(ANNS_FIRST_DROP)}; ${TEAM_2} give ${nameOf(SAKA)} and ${nameOf(PALMER)}. Note: "Fancy a swap?" ${TEAM_2} can accept, reject or counter. If nobody answers, it closes at the next deadline.`, // one-home-ok: pins the exact words a manager reads
+      body: `${displayNameOf(ANN)} offered ${TEAM_2} a trade for ${TEAM_1}. ${TEAM_1} give ${nameOf(ANNS_FIRST_DROP)}; ${TEAM_2} give ${nameOf(SAKA)} and ${nameOf(PALMER)}. Note: "Fancy a swap?" ${TEAM_2} can accept, reject or counter. If nobody answers, it closes at the next deadline.`, // one-home-ok: pins the exact words a manager reads
     });
     expect(await w.subjectsTo(ANN)).toContain(`${TEAM_1} offered ${TEAM_2} a trade`);
   });
@@ -160,7 +161,7 @@ describe("answering an offer", () => {
     expect(await w.offers()).toEqual([expect.objectContaining({ _id: countered.offerId, fromTeamId: w.bobsTeam, toTeamId: w.annsTeam, gives: [SAKA], gets: [ANNS_FIRST_DROP] })]);
     expect(await w.lettersTo(ANN)).toContainEqual({
       subject: `${TEAM_2} offered ${TEAM_1} a trade`,
-      body: `${BOB} countered ${TEAM_1}'s offer for ${TEAM_2}, which closes the old one. ${TEAM_2} give ${nameOf(SAKA)}; ${TEAM_1} give ${nameOf(ANNS_FIRST_DROP)}. ${TEAM_1} can accept, reject or counter. If nobody answers, it closes at the next deadline.`, // one-home-ok: pins the whole letter a manager reads
+      body: `${displayNameOf(BOB)} countered ${TEAM_1}'s offer for ${TEAM_2}, which closes the old one. ${TEAM_2} give ${nameOf(SAKA)}; ${TEAM_1} give ${nameOf(ANNS_FIRST_DROP)}. ${TEAM_1} can accept, reject or counter. If nobody answers, it closes at the next deadline.`, // one-home-ok: pins the whole letter a manager reads
     });
     await expectRefused(w.accept(BOB, offerId), offerRefusals.closed);
   });

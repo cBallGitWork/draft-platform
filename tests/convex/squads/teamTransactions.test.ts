@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
-import { adminByline } from "../../../convex/mail/letterWords";
+import { adminByline, displayNameOf } from "../../../convex/mail/letterWords";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { MINUTE_MS } from "../../../convex/shared/time";
 import { TRANSACTIONS_READ_OF_EACH_KIND } from "../../../convex/squads/teamTransactions";
@@ -85,8 +85,8 @@ describe("the transactions", () => {
 
     const saka = { players: [{ playerCode: SAKA, playerName: "Saka" }], picks: [] };
     const riceAndPick = { players: [{ playerCode: RICE, playerName: "Rice" }], picks };
-    expect((await read()).transactions).toEqual([{ at: expect.any(Number), kind: "traded", in: riceAndPick, out: saka, otherTeamName: teamNumbered(2), by: BOB, yours: false }]);
-    expect((await read(BOB)).transactions).toEqual([{ at: expect.any(Number), kind: "traded", in: saka, out: riceAndPick, otherTeamName: teamNumbered(1), by: BOB, yours: true }]);
+    expect((await read()).transactions).toEqual([{ at: expect.any(Number), kind: "traded", in: riceAndPick, out: saka, otherTeamName: teamNumbered(2), by: displayNameOf(BOB), yours: false }]);
+    expect((await read(BOB)).transactions).toEqual([{ at: expect.any(Number), kind: "traded", in: saka, out: riceAndPick, otherTeamName: teamNumbered(1), by: displayNameOf(BOB), yours: true }]);
   });
 
   test.each(["playerClaimed", "playerPickedUp"] as const)("list a %s as one with the drop it made, which has no row of its own (#1031)", async (kind) => {
@@ -111,7 +111,7 @@ describe("the transactions", () => {
     await (await squadsAs(COMMISSIONER)).assign(SAKA, annTeam);
     await (await squadsAs(ADMIN)).assign(RICE, annTeam);
     const [byAdmin, byCommissioner] = (await read()).transactions;
-    expect([byAdmin.by, byCommissioner.by]).toEqual([adminByline, COMMISSIONER]);
+    expect([byAdmin.by, byCommissioner.by]).toEqual([adminByline, displayNameOf(COMMISSIONER)]);
     expect([byAdmin.yours, byCommissioner.yours]).toEqual([false, false]);
     expect(byAdmin.at).toBeGreaterThan(byCommissioner.at);
   });
