@@ -30,7 +30,10 @@ import type { ScoringSet } from "../scoring/scoringSet";
 // ranked again; when a version of the site's scoring takes effect (siteScoring.ts), every current
 // player's are, a page at a time. The first lock with no row held yet does every player, so a
 // deployment fills the table by itself. A row is written only when it changes, so a screen reading
-// stars isn't sent them again for nothing.
+// stars isn't sent them again for nothing. A row rates the roles his positions gave him when it was
+// worked out, so after each good positions sync (positionsSync.ts's `record`) every player whose
+// row no longer rates the roles his positions give him now is worked out again (#2953): one placed
+// after his matches locked had no row and showed "—", as if he had never played.
 //
 // A player gone from the Premier League keeps his stars while a squad in any league holds him. One
 // whom no squad holds stays in the pools until the next refresh of everyone drops his row: a lock
@@ -46,8 +49,9 @@ import type { ScoringSet } from "../scoring/scoringSet";
 // Every player's refresh reads every current player's records: about 700 × 38 at a season's end, in
 // PLAYERS_PAGE pages, then the players gone from the Premier League who still hold stars,
 // PLAYERS_PAGE rows at a time. Both grow with players, roles a player is rated for and matches
-// (capped at STARS_WINDOW), and not with teams; but each gone player is looked for on every
-// league's squads, so that part grows with gone players × leagues (the leagues read once a
+// (capped at STARS_WINDOW), and not with teams; the daily look for moved players reads every
+// current player's positions and row, and the records of only those it works out again; but each
+// gone player is looked for on every league's squads, so that part grows with gone players × leagues (the leagues read once a
 // transaction). A season-sized page and lock run in the tests (starsRefresh.season.test.ts);
 // Convex's real time limit on them is unmeasured on a deployment.
 
@@ -86,10 +90,7 @@ export const refreshAll = internalMutation({
   args: { cursor: v.union(v.string(), v.null()) },
   returns: v.null(),
   handler: async (ctx, { cursor }) => {
-    const page = await ctx.db
-      .query("players")
-      .withIndex("by_droppedAt", (q) => q.eq("droppedAt", undefined))
-      .paginate({ numItems: PLAYERS_PAGE, cursor });
+    const page = await currentPlayers(ctx, cursor);
     await refreshPlayers(
       ctx,
       page.page.map((player) => player.code),
@@ -99,6 +100,39 @@ export const refreshAll = internalMutation({
     return null;
   },
 });
+
+/** Every current player whose row doesn't rate the roles his positions give him now (`ratesRoles`)
+ *  worked out again, a page from `cursor` (null for the first) a run; after the last, everyone
+ *  ranked. A good positions sync calls it. */
+export const refreshMoved = internalMutation({
+  args: { cursor: v.union(v.string(), v.null()) },
+  returns: v.null(),
+  handler: async (ctx, { cursor }) => {
+    const page = await currentPlayers(ctx, cursor);
+    const positionsOf = await positionsNow(ctx, EVERY_LEAGUE);
+    const moved: number[] = [];
+    for (const { code } of page.page) if (!ratesRoles(await starsRow(ctx, code), ratedRoles(await positionsOf(code)))) moved.push(code);
+    await refreshPlayers(ctx, moved);
+    if (page.isDone) await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.rank, {});
+    else await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshMoved, { cursor: page.continueCursor });
+    return null;
+  },
+});
+
+/** Whether his row rates these roles, each in its area, and no others. No row rates none, so a
+ *  player with positions and no row is looked at again: his records say whether he has played. */
+function ratesRoles(row: Doc<"playerRoleStars"> | null, roles: readonly { area: string; role: string }[]): boolean {
+  const ratings = row?.ratings ?? [];
+  return ratings.length === roles.length && roles.every(({ area, role }) => ratings.some((each) => each.area === area && each.role === role));
+}
+
+/** A page of the players the football sync holds as current. */
+function currentPlayers(ctx: QueryCtx, cursor: string | null) {
+  return ctx.db
+    .query("players")
+    .withIndex("by_droppedAt", (q) => q.eq("droppedAt", undefined))
+    .paginate({ numItems: PLAYERS_PAGE, cursor });
+}
 
 /** The rows of players gone from the Premier League, which a refresh of every current player never
  *  reaches, worked out again PLAYERS_PAGE rows from `cursor` a run: kept while a squad holds him,

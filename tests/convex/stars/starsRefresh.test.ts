@@ -7,6 +7,7 @@ import { MATCH_RECORDS_MOST } from "../../../convex/stats/matchRecordReads";
 import { REFRESH_COMMAND } from "../../../convex/stars/starsRefresh";
 import { PLAYERS_PAGE } from "../../../convex/stats/matchRecords";
 import { UNSURE } from "../../../convex/stars/starsShape";
+import type { Position } from "../../../convex/positions/positionTables";
 import { pricedRole } from "../../support/convex/scoring.example";
 import { holdSiteScoring } from "../../support/convex/siteScoring.harness";
 import { everyJobRuns, freshConvex, pendingJobs, silenceConsoleError, type TestConvex } from "../../support/convex/test.harness";
@@ -158,6 +159,47 @@ test("a player who loses every position drops his row on the next refresh", asyn
   await refreshEveryone(t);
 
   expect((await starsRows(t)).has(STEADY.code)).toBe(false);
+});
+
+/** His positions as the admin's set, all he has. */
+const setPositions = (t: TestConvex, code: number, set: Position[]) =>
+  t.run(async (ctx) => {
+    const row = (await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", code)).unique())!;
+    await ctx.db.patch("playerPositions", row._id, { set });
+  });
+
+/** A good positions sync's run logged, and every job it starts run. */
+async function positionsSynced(t: TestConvex) {
+  await t.mutation(internal.positions.positionsSync.record, {
+    trigger: "cron",
+    ranAt: Date.now(),
+    outcome: { ok: true, matchesRead: 0, matchesLeft: 0, matchesRefused: [], startsAdded: 0, unmatchedPlayers: 0, labelsReceived: 0, labelsChanged: 0, unknownFormations: [], unknownLabels: [] },
+  });
+  await everyJobRuns(t);
+}
+
+test("S05.65: a player placed only after his two matches locked shows “?” once the positions sync runs, never “—” (#2953)", async () => {
+  const t = freshConvex();
+  await holdStarsPlayers(t);
+  await setPositions(t, NEWCOMER.code, []);
+  await refreshEveryone(t);
+  expect((await starsRows(t)).has(NEWCOMER.code)).toBe(false);
+
+  await setPositions(t, NEWCOMER.code, ["ST"]);
+  await positionsSynced(t);
+
+  expect(await asOne(t, NEWCOMER.code)).toBe(UNSURE);
+});
+
+test("S05.65: a striker given centre-back after his matches locked is rated in defence too once the positions sync runs (#2953)", async () => {
+  const t = await rated();
+  await setPositions(t, STEADY.code, ["CB", "ST"]);
+
+  await positionsSynced(t);
+
+  const stars = await starsOf(t, STEADY.code);
+  expect([...stars.keys()]).toEqual(expect.arrayContaining([...DEFAULT_ROLES.CB.map((role) => `defence/${role.key}`), ...STRIKER_ROLES]));
+  expect([...stars.values()].every((each) => typeof each === "number")).toBe(true);
 });
 
 test("a match with records but no kickoff held is left out, said, and everyone else is still rated", async () => {

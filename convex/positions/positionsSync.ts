@@ -157,7 +157,11 @@ export const record = internalMutation({
     await ctx.db.insert("positionsSyncs", row);
     await afterRunLogged(ctx, "positions", row);
     // A good sync after a league's deadline moves where its starts are judged: warn of what changed.
-    if (row.outcome.ok) await warnEveryLeague(ctx);
+    if (row.outcome.ok) {
+      await warnEveryLeague(ctx);
+      // And stars for the roles his positions give him now, as a player placed late has none (#2953).
+      await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshMoved, { cursor: null });
+    }
     return null;
   },
 });
