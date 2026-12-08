@@ -1,0 +1,60 @@
+import { describe, expect, test } from "vitest";
+import { api } from "../../../convex/_generated/api";
+import { nameOf } from "../../../convex/signIn/displayName";
+import { displayNameRefusals } from "../../../convex/signIn/displayNameWords";
+import { ANN, BOB, actingAs, addManager, adminCreatesLeague, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
+import { expectRefused } from "../../support/convex/test.harness";
+
+// A manager's one display name across his leagues (spec/25 S25.2, S25.3).
+
+const nameHeld = (t: TestConvex, email: string) => t.run((ctx) => nameOf(ctx, email));
+const changes = async (t: TestConvex, email: string, name: string) => (await actingAs(t, email)).mutation(api.signIn.displayName.change, { name });
+
+describe("S25.2: one display name across all his leagues", () => {
+  test("it starts as his email before the @, and a change shows in every league at once", async () => {
+    const { t } = await freshLeague({ managers: [ANN] });
+    expect(await (await actingAs(t, ANN)).query(api.signIn.displayName.mine, {})).toBe("ann");
+    await changes(t, ANN, "  Annie  Lennox ");
+    expect(await nameHeld(t, ANN)).toBe("Annie Lennox");
+    expect(await (await actingAs(t, ANN)).query(api.signIn.displayName.mine, {})).toBe("Annie Lennox");
+  });
+});
+
+describe("S25.3: 1 to 30 characters, an emoji one, unique in each of his leagues", () => {
+  test("30 characters with an emoji among them are kept; 31 and blank are refused", async () => {
+    const { t } = await freshLeague({ managers: [ANN] });
+    const thirty = `${"a".repeat(28)}🏴󠁧󠁢󠁥󠁮󠁧󠁿⚽`;
+    await changes(t, ANN, thirty);
+    expect(await nameHeld(t, ANN)).toBe(thirty);
+    await expectRefused(changes(t, ANN, "a".repeat(31)), displayNameRefusals.tooLong);
+    await expectRefused(changes(t, ANN, "   "), displayNameRefusals.blank);
+    expect(await nameHeld(t, ANN)).toBe(thirty);
+  });
+
+  test("a rename is refused when anyone in any of his leagues has the name, whatever its case", async () => {
+    const { t } = await freshLeague({ managers: [ANN] });
+    const other = await adminCreatesLeague(t, 4, "Sunday League");
+    await addManager(t, other, ANN);
+    await addManager(t, other, BOB);
+    await expectRefused(changes(t, ANN, "BOB"), displayNameRefusals.taken("BOB"));
+    await expectRefused(changes(t, ANN, "commish"), displayNameRefusals.taken("commish"));
+    await changes(t, ANN, "Ann");
+    expect(await nameHeld(t, ANN)).toBe("Ann");
+  });
+
+  test('a joiner whose name clashes gets a number added: "craig2"', async () => {
+    const { t, leagueId } = await freshLeague({ managers: ["craig@one.example"] });
+    await addManager(t, leagueId, "craig@two.example");
+    expect(await nameHeld(t, "craig@one.example")).toBe("craig");
+    expect(await nameHeld(t, "craig@two.example")).toBe("craig2");
+    await addManager(t, leagueId, "craig@three.example");
+    expect(await nameHeld(t, "craig@three.example")).toBe("craig3");
+  });
+
+  test("a numbered name stays within 30 characters", async () => {
+    const long = "b".repeat(30);
+    const { t, leagueId } = await freshLeague({ managers: [`${long}@one.example`] });
+    await addManager(t, leagueId, `${long}@two.example`);
+    expect(await nameHeld(t, `${long}@two.example`)).toBe(`${"b".repeat(29)}2`);
+  });
+});

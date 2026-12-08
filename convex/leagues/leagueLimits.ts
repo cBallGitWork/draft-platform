@@ -5,6 +5,8 @@ export const FEWEST_TEAMS = 2;
 export const MOST_TEAMS = 20;
 /** How long a team's name may be (spec/13, Teams). */
 export const TEAM_NAME_MAX = 30;
+/** How long a manager's display name may be, an emoji counting as one (spec/25 S25.3). */
+export const DISPLAY_NAME_MAX = 30;
 /** How long a league's name may be: the same as a team's (Craig, 22 Oct 2026). */
 export const LEAGUE_NAME_MAX = TEAM_NAME_MAX;
 /** The most colours a team holds (spec/12 S12.32): the first required, two more optional. */
