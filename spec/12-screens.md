@@ -3,7 +3,7 @@
 Feature 12 of [SPEC.md](../SPEC.md). Only Craig's answers, from `/grill screens` (16 Oct 2026).
 The look's exact values are in [docs/design/plate.md](../docs/design/plate.md).
 
-**Contents:** [The frame](#the-frame) · [The look: Plate](#the-look-plate) · [Club colours](#club-colours) ·
+**Contents:** [The frame](#the-frame) · [The look: Plate](#the-look-plate) · [Club colours](#club-colours) · [Fixture difficulty](#fixture-difficulty) ·
 [Data in mock-ups](#data-in-mock-ups) · [Times](#times)
 
 ## The frame
@@ -143,8 +143,7 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
     from the same events Mail files. `S12.5`
 - **The player card** is its own page, with Back, opened from any player's name anywhere (25 Oct
   2026). It holds:
-  - his portrait (Craig, 7 Nov 2026: "a", of FPL's photos, our own drawn portraits or none), its
-    source open after the move to Sportmonks (`docs/to-grill.md`); `S12.7`
+  - his portrait: his club's shirt, as the site draws it, never a photo (Craig, 8 Dec 2026, difficulty and portraits grill: "yes" to Claude's recommendation); `S12.7`
   - beside his name, his base points this season (the same total Scouting shows), his points a
     match, his rank at the position the switch is on, and his last five matches' points (Claude's
     call, 7 Nov 2026: "Your call on design, il approve");
@@ -243,6 +242,26 @@ From the look grill (Craig, 18 Nov 2026).
   defence, midfield, attack), as the pitch's chips do (Craig, 18 Nov 2026). `S12.29`
 - A player with several positions shows each code in its own area's colour ("DM CM") (Craig,
   18 Nov 2026: "Each code its own colour"). `S12.30`
+- A club's mark is the drawn square in its two colours everywhere, never a crest image, until the
+  site holds a licence for real crests (Craig, 8 Dec 2026, difficulty and portraits grill: "yes" to Claude's recommendation). `S12.36`
+
+## Fixture difficulty
+
+How hard a club is to play, in five levels, shown as a filled cell (`docs/design/plate.md`).
+
+- Each club has one difficulty, the same for every match against it, never worked out match by
+  match: "needs to be a league wide thing, not match by mathc, simpler" (Craig, 8 Dec 2026).
+  `S12.37`
+- It comes from the bookies' odds: once a month, each club's average chance of winning in the odds
+  on its matches that month. "use bookies odds or something, update every month or so" (Craig,
+  8 Dec 2026), then "yes" to reading the odds Sportmonks already sends. `S12.38`
+- The clubs of a competition are ranked on that chance and split as evenly as they go into the 5
+  levels, 4 a level for 20 clubs (Craig, 8 Dec 2026: "yes" to Claude's recommendation). `S12.39`
+- Home or away doesn't change it (Craig, 8 Dec 2026: "yes" to Claude's recommendation). `S12.40`
+- One difficulty per club for the whole site, never set per league (Craig, 8 Dec 2026: "yes" to
+  Claude's recommendation). `S12.41`
+- The admin can set a club's level by hand, as he can any feed value (Craig's standing answer,
+  5 Nov 2026). `S12.42`
 
 ## Data in mock-ups
 
