@@ -140,7 +140,9 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
     in his competition belong on the players screen (Craig, 9 Nov 2026, on #1196: the beta plays
     the Premier League and the Scottish Premiership).
   - **Transactions**: the team's claims, drops, trades and commissioner assignments, newest first,
-    from the same events Mail files. `S12.5`
+    from the same events Mail files. A draft pick shows as "drafted"; "assigned" is only the
+    commissioner's hand moves (Craig, 8 Dec 2026, review-gaps grill: "yes" to Claude's
+    recommendation). `S12.5`
 - **The player card** is its own page, with Back, opened from any player's name anywhere (25 Oct
   2026). It holds:
   - his portrait (Craig, 7 Nov 2026: "a", of FPL's photos, our own drawn portraits or none), its
