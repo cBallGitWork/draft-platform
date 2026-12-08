@@ -21,6 +21,7 @@ import {
   gamesHint,
   gamesLabel,
   mostStartingLabel,
+  noMaximumWords,
   noSquadSizeWords,
   savedWords,
   squadMaximumHint,
@@ -222,6 +223,16 @@ describe("the squad (#341)", () => {
     await save();
 
     expect((await screen.findByRole("alert")).textContent).toBe(refusal);
+  });
+
+  it("S05.65: a most starting of 11 shows as no max, and only that one", async () => {
+    await openedOn("squad");
+    expect(screen.queryByText(noMaximumWords)).toBeNull();
+
+    await fill(mostStartingLabel("attack"), "11");
+
+    expect(screen.getAllByText(noMaximumWords)).toHaveLength(1);
+    expect(box(mostStartingLabel("attack")).closest("td")?.textContent).toContain(noMaximumWords);
   });
 
   it("says a league with no squad size limit has none, with no box for it", async () => {

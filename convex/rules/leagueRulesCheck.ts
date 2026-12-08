@@ -128,7 +128,12 @@ const cellWords = ({ area, lane }: Cell) => `${areaWords(area)} ${LANE_WORDS[lan
 /** Each area's limits on the pitch, or in classic mode each line's (spec/22 `S22.9`): each sound,
  *  and room for the eleven who start. */
 function checkPitchLimits<Key extends string>(limits: Record<Key, AreaLimit>, keys: readonly Key[], what: (key: Key) => string, whose: string): void {
-  for (const key of keys) checkLimit(limits[key], what(key));
+  for (const key of keys) {
+    checkLimit(limits[key], what(key));
+    // S05.65: no more than the eleven who start; 11 is no max.
+    const { maximum } = limits[key];
+    if (maximum > STARTER_COUNT) throw new UnsoundRules(`${what(key)}'s maximum, ${maximum}, is above the ${STARTER_COUNT} who start.`);
+  }
   const sumOf = (end: keyof AreaLimit) => keys.reduce((total, key) => total + limits[key][end], 0);
   const minimums = sumOf("minimum");
   const maximums = sumOf("maximum");

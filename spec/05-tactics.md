@@ -82,6 +82,8 @@ Feature 5 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   (25 Oct 2026).
 - Each area's minimum and maximum are league rules. There are no defaults yet: leagues get a lot
   of freedom.
+- An area's maximum is a number from its minimum to 11, and 11 shows as "no max" (Craig, 8 Dec
+  2026, review-gaps grill, #3028). `S05.65`
 - A lineup rolls over to the next gameweek if the manager doesn't touch it.
 - A team has a lineup from the moment it has its squad: "you don't save to create, you save to
   edit". The first is a 4-4-2 filled in draft selection order, each slot by the first player
