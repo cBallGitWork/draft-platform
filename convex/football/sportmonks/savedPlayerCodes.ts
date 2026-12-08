@@ -131,6 +131,11 @@ export const findUnlinked = internalAction({
   },
 });
 
+/** The unlinked codes held, longest waiting first. */
+function heldUnlinked(ctx: QueryCtx) {
+  return takeAllOrThrow(ctx.db.query("unlinkedSavedPlayers").withIndex("by_since"), UNLINKED_MOST, `More than ${UNLINKED_MOST} unlinked saved players are held`);
+}
+
 /** The unlinked codes now: a new one waits from `ranAt`, one still unlinked keeps when it was first
  *  found, and one linked or no longer held comes off. */
 export const noteUnlinked = internalMutation({
@@ -139,7 +144,7 @@ export const noteUnlinked = internalMutation({
   handler: async (ctx, { fplCodes, ranAt }) => {
     if (fplCodes.length > UNLINKED_MOST) throw new Error(`More than ${UNLINKED_MOST} FPL player codes in saved league data are unlinked`);
     const now = new Set(fplCodes);
-    const rows = await takeAllOrThrow(ctx.db.query("unlinkedSavedPlayers"), UNLINKED_MOST, `More than ${UNLINKED_MOST} unlinked saved players are held`);
+    const rows = await heldUnlinked(ctx);
     const held = new Set(rows.map(({ fplCode }) => fplCode));
     for (const row of rows) if (!now.has(row.fplCode)) await ctx.db.delete("unlinkedSavedPlayers", row._id);
     for (const fplCode of now) if (!held.has(fplCode)) await ctx.db.insert("unlinkedSavedPlayers", { fplCode, since: ranAt });
@@ -153,7 +158,7 @@ export const unlinkedSaved = internalQuery({
   args: {},
   returns: v.array(v.object({ fplCode: v.number(), name: v.union(v.string(), v.null()), since: v.number() })),
   handler: async (ctx) => {
-    const rows = await takeAllOrThrow(ctx.db.query("unlinkedSavedPlayers").withIndex("by_since"), UNLINKED_MOST, `More than ${UNLINKED_MOST} unlinked saved players are held`);
+    const rows = await heldUnlinked(ctx);
     return await Promise.all(
       rows.map(async ({ fplCode, since }) => {
         const player = await ctx.db

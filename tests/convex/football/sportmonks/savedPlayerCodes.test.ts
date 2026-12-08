@@ -11,7 +11,7 @@ import { PLAYER_CODE } from "../../../support/recorded/fpl.payloads";
 
 const RAN_AT = Date.parse("2026-11-12T06:00:00Z");
 const LATER = RAN_AT + 6 * 60 * 60_000;
-const saved = internal.football.sportmonks.savedPlayerCodes;
+const unlinkedCodes = internal.football.sportmonks.savedPlayerCodes;
 
 /** FPL codes no Sportmonks man links to: a squad's, a lineup bench's and a past season's man. */
 const [IN_SQUAD, ON_BENCH, PAST_SEASON] = [MADE_UP_CODES + 1, MADE_UP_CODES + 2, MADE_UP_CODES + 3];
@@ -33,28 +33,28 @@ async function leagueHoldingUnlinkedMen() {
 test("S14.16: the admin's list holds every FPL code in saved league data with no Sportmonks link, a linked man never", SLOW_TEST, async () => {
   const { t } = await leagueHoldingUnlinkedMen();
 
-  await t.action(saved.findUnlinked, { ranAt: RAN_AT });
+  await t.action(unlinkedCodes.findUnlinked, { ranAt: RAN_AT });
 
-  const listed = await t.query(saved.unlinkedSaved, {});
+  const listed = await t.query(unlinkedCodes.unlinkedSaved, {});
   expect(listed.map(({ fplCode }) => fplCode).sort()).toEqual([IN_SQUAD, ON_BENCH, PAST_SEASON]);
   expect(listed.every(({ since, name }) => since === RAN_AT && name === null)).toBe(true);
 });
 
 test("S14.16: a man still unlinked keeps how long he has waited, and one no longer held comes off the list", SLOW_TEST, async () => {
   const { t, squadRowId } = await leagueHoldingUnlinkedMen();
-  await t.action(saved.findUnlinked, { ranAt: RAN_AT });
+  await t.action(unlinkedCodes.findUnlinked, { ranAt: RAN_AT });
 
   await t.run(async (ctx) => {
     await ctx.db.delete("squadPlayers", squadRowId);
     await ctx.db.insert("playerRoleStars", { playerCode: MADE_UP_CODES + 4, matches: 1, ratings: [] });
   });
-  await t.action(saved.findUnlinked, { ranAt: LATER });
+  await t.action(unlinkedCodes.findUnlinked, { ranAt: LATER });
 
-  expect(await t.query(saved.unlinkedSaved, {})).toEqual([
+  expect(await t.query(unlinkedCodes.unlinkedSaved, {})).toEqual([
     expect.objectContaining({ since: RAN_AT }),
     expect.objectContaining({ since: RAN_AT }),
     { fplCode: MADE_UP_CODES + 4, name: null, since: LATER },
   ]);
-  const codes = (await t.query(saved.unlinkedSaved, {})).map(({ fplCode }) => fplCode);
+  const codes = (await t.query(unlinkedCodes.unlinkedSaved, {})).map(({ fplCode }) => fplCode);
   expect(codes).not.toContain(IN_SQUAD);
 });
