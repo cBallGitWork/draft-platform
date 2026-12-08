@@ -478,6 +478,9 @@ From Craig, 1 Nov 2026.
   gameweek's deadline, so scoring the gameweek again never moves it: Saka at 4 stars as an inside
   forward at Saturday's deadline still comes on as an inside forward after Monday's match makes
   him a 4.5-star winger (Craig, 1 Nov 2026).
+- If keeping the bench's stars at the deadline fails, that gameweek's auto-subs use the stars as
+  they stood at the deadline, worked out again from the stats held then, never the slot's first
+  role: a glitch on our side never costs a manager his roles (Craig, 8 Dec 2026, review-gaps grill: "yes" to Claude's recommendation). `S05.66`
 - A starter's slot left empty because he left the squad (dropped, traded or claimed away) is
   filled from the bench the same way, as if he hadn't played (Craig, 28 Oct 2026).
 - A player in the lineup whom the football data no longer holds: "score him like he didnt play,

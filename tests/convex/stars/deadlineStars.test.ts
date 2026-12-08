@@ -144,7 +144,7 @@ const lockOneOfNext = () =>
     await insertLockedStatus(ctx, fixture.code, Date.now());
   });
 
-test("not kept as they are once one of the gameweek's matches has locked, after which stars may have moved", async () => {
+test("not asked for again once one of the gameweek's matches has locked, after which stars may have moved", async () => {
   await passNextDeadline(t);
   const before = await askedForNext();
   await lockOneOfNext();
