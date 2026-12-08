@@ -2,7 +2,6 @@ import { MOST_IN_SQUAD } from "../leagues/leagueLimits";
 import { andListWords } from "../shared/moments";
 import { shutWords } from "../trades/tradeShutWords";
 import type { TellMoment } from "./letterMoments";
-import { bylineOf } from "./letters";
 import type { Words } from "./letterShape";
 
 // What trades' Mail letters say (spec/08 Trades, spec/16; #383): split from letterWords.ts, as
@@ -105,7 +104,7 @@ export function acceptedLetter(trade: TradeWords, review: ReviewWords, endsAt: n
   const until = tell(endsAt);
   const who =
     review.kind === "veto"
-      ? `${bylineOf(review.by)} can stop it until ${until}.`
+      ? `${review.by} can stop it until ${until}.`
       : `The other managers can vote against it until ${until}. It's stopped only if most of them do.`;
   return {
     subject: `${trade.toTeamName} accepted ${trade.fromTeamName}'s trade`,
@@ -141,7 +140,7 @@ export function tradeMadeLetter(trade: TradeWords, overLimits: readonly string[]
 
 /** To the whole league when a trade is blocked in review. */
 export function tradeBlockedLetter(trade: TradeWords, review: ReviewWords): Words {
-  const by = review.kind === "veto" ? `${bylineOf(review.by)} stopped it` : "Most of the managers voted against it";
+  const by = review.kind === "veto" ? `${review.by} stopped it` : "Most of the managers voted against it";
   return {
     subject: `The trade between ${trade.fromTeamName} and ${trade.toTeamName} was stopped`,
     body: `${by}, so nobody moves. The trade was: ${sides(trade)}`,
