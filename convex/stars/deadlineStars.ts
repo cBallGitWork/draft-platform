@@ -167,6 +167,8 @@ export const rebuildLeague = internalMutation({
       const mode = gameModeOf((await seasonRules(ctx, leagueId)).inGameweek(gameweek));
       const teamIds = (await teamsOf(ctx, leagueId)).map((team) => team._id);
       for (const [teamId, held] of await lineupsInGameweek(ctx, leagueId, teamIds, gameweek)) {
+        // A bench man with no rated matches by the deadline had no stars then either, so none is
+        // kept for him, as a working keeping keeps none: not a failure, so nothing is logged.
         const stars = new Map(held.bench.map((playerCode) => [playerCode, starsOf.get(playerCode) ?? []]));
         rows.push({ leagueId, gameweek, teamId, bench: keptBench(held.bench, stars, mode) });
       }
