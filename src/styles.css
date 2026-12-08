@@ -121,9 +121,9 @@
      tile: "Our shirt too small", Craig, 8 Nov 2026) */
   --spacing-tile: 84px;
   --spacing-shirt-tile: 44px;
-  /* the small shirt in the player card's club line, as its approved picture draws it */
-  --spacing-shirt-inline: 20px;
-  /* a club's mark before its code or name: its crest, or its two colours (plate.md, Marks) */
+  /* the player card's portrait: his club's drawn shirt, never a photo (spec/12 S12.7) */
+  --spacing-shirt-portrait: 56px;
+  /* a club's mark before its code or name: a square in its two colours (plate.md, Marks) */
   --spacing-club-mark: 16px;
   /* a position chip's least width, so GK and CDM line up down the Tactics Selection table */
   --spacing-chip: 30px;

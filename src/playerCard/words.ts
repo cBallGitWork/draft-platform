@@ -36,7 +36,6 @@ export const rankLabel = (position: string | null) => (position === null ? "Rank
 export const rankOfWords = (of: number) => `of ${figureWords(of)}`;
 export { placeWords } from "../shared/words";
 /** The placeholders the card keeps in their places until their data comes (the README's table). */
-export const portraitLabel = notHeldLabel("Photo");
 /** Opens Trades' New offer with his owner chosen and him asked for (Craig, 9 Nov 2026, on #1027). */
 export const offerTradeWords = "Offer a trade";
 

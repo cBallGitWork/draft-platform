@@ -14,7 +14,7 @@ import { closeManPanelLabel, figureOrNone, manPanelColumns, manPanelLabel, manPa
 
 // A man's panel on the match page (#2493; spec/10 S10.9: "a player's panel opens on the right when
 // he's clicked (this match's breakdown, then his card)"; the approved picture's Saka panel): at the
-// top of Overview's right column, his crest, name, position and marks, the team his points are for,
+// top of Overview's right column, his club's mark, name, position and marks, the team his points are for,
 // then a row for each stat he has a count or points in, with its points, his total, and His card.
 // The breakdown is the match's own stat line and its points (the Player stats tab's), so it never
 // disagrees with the sheets' Pts.

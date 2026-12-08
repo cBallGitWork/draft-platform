@@ -11,7 +11,6 @@ import { MATCHUP_PATH, PREMIER_LEAGUE_PATH } from "../../../src/frame/menu";
 import { breakdownMatchWords, noMatchBreakdownWords, statusLabels } from "../../../src/matchup/words";
 import { tileOf } from "../../support/src/matchupScreen.harness";
 import { CLUB_COLOURS, contrast, INKS } from "../../../convex/football/clubColours";
-import { crestUrl } from "../../../src/ui/ClubName";
 import { matchPath } from "../../../src/premierLeague/paths";
 import {
   commentaryDelayedWords,
@@ -148,14 +147,14 @@ describe("the score and clock", () => {
     expect(await scoreboard()).toContain(`${scoreWords(1, 1)}${CHELSEA.name}${fullTime.long}`);
   });
 
-  it("puts each club's crest and name on its first colour, in the ink that reads on it", async () => {
+  it("puts each club's mark and name on its first colour, in the ink that reads on it", async () => {
     openMatch({ match: matchOf() });
     const board = await screen.findByRole("region", { name: "Score" });
     for (const club of [ARSENAL, CHELSEA]) {
       const side = board.querySelector<HTMLElement>(`[data-club-side="${club.shortName}"]`)!;
       const { primary } = CLUB_COLOURS[club.code];
       expect(side.style.backgroundColor).toBe(styledColour(primary));
-      expect(side.firstElementChild!.getAttribute("src")).toBe(crestUrl(club.code));
+      expect(side.firstElementChild!.getAttribute("data-club-mark")).toBe("drawn");
       const ink = side.className.includes("text-fact") ? INKS.light : INKS.dark;
       expect(contrast(primary, ink)).toBeGreaterThanOrEqual(4.5);
     }

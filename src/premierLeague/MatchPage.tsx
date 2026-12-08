@@ -211,7 +211,7 @@ function Scorers({ club, goals, className }: { club: Club; goals: MatchPageData[
   );
 }
 
-/** One side of the scoreboard: the club's crest and name on its first colour (spec/10, The match
+/** One side of the scoreboard: the club's mark and name on its first colour (spec/10, The match
  *  page; spec/12, Club colours), inked in whichever of the two inks reads on it. */
 function ScoreboardSide({ club, className }: { club: Club; className: string }) {
   const { primary } = useClubColours()(club.code);
