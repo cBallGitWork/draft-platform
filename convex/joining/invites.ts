@@ -120,7 +120,7 @@ export const deliver = internalAction({
   handler: async (ctx, { inviteId }) => {
     const email: string | null = await ctx.runQuery(internal.joining.invites.emailToDeliver, { inviteId });
     if (email === null) return null;
-    const reply = await askForLink(ctx, email, invitedPath(inviteId));
+    const reply = await askForLink(ctx, email, invitedPath(inviteId), "otherMail");
     await ctx.runMutation(internal.joining.invites.recordDelivery, { inviteId, reply });
     return null;
   },

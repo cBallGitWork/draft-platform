@@ -79,8 +79,9 @@ const CARRIED_KINDS: ReadonlySet<LineupProblem["kind"]> = new Set(["wrongStarter
 /** A starter who left the squad plays nowhere now: only the slot he left counts. */
 const NO_POSITIONS: readonly Position[] = [];
 
-/** Each bench player's stars as they stood at the gameweek's deadline (stars/deadlineStars.ts):
- *  none for a gameweek with no copy kept, whose subs play the slot's first role. */
+/** Each bench player's stars as they stood at the gameweek's deadline (stars/deadlineStars.ts, which
+ *  works them out again where keeping them failed): none for a gameweek with no copy kept, whose
+ *  subs play the slot's first role. */
 export type DeadlineRatings = (playerCode: PlayerCode) => readonly RoleStars[];
 
 const NO_DEADLINE_STARS: DeadlineRatings = () => [];

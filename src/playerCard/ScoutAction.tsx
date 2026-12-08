@@ -1,6 +1,6 @@
 import type { Id } from "../../convex/_generated/dataModel";
 import type { ScoutsSeam } from "../scouting/scouts/seam";
-import { freeScoutsWords, sendScoutWords } from "../scouting/scouts/words";
+import { freeScoutsWords, scoutExplained, sendScoutWords } from "../scouting/scouts/words";
 import { useChange } from "../shared/useChange";
 import { Problem } from "../ui/Panel";
 
@@ -42,6 +42,7 @@ export function ScoutAction({
         </button>
         <span className="text-soft">{freeScoutsWords(free, mine.scouts)}</span>
       </div>
+      <p className="text-muted">{scoutExplained}</p>
     </div>
   );
 }

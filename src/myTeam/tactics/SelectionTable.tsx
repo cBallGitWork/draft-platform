@@ -14,6 +14,7 @@ import { startDrag, type Moving } from "./pitch/Pitch";
 import {
   BEST_ROLE_HEAD,
   BENCH_TITLE,
+  bestRoleExplained,
   benchPlaceLong,
   benchPlaceWords,
   emptyBenchWords,
@@ -102,7 +103,7 @@ export function SelectionTable({
           <th scope="rowgroup" colSpan={BEFORE_ROLE} className="px-2 text-left font-bold">
             {BENCH_TITLE}
           </th>
-          <th scope="col" className={`${cellClasses("role")} font-bold`}>
+          <th scope="col" title={bestRoleExplained} className={`${cellClasses("role")} font-bold`}>
             {BEST_ROLE_HEAD}
           </th>
           <td colSpan={COLUMNS.length - BEFORE_ROLE - 1} />

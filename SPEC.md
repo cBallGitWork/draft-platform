@@ -65,6 +65,7 @@ One file per feature in [spec/](spec/); this page is the index. A feature's stat
 | 22 | [Classic mode](spec/22-classic-mode.md) | Craig's go 18 Nov 2026; the server built: the classic switch and each player's line (#2629), a lineup standing on its line limits, auto-subs keeping them (#2638), classic's own scoring set, scored by line (#2640), and the saved lineup, the auto team, the live check and scored auto-subs judging its lines, scoring by the lines kept at the deadline (S22.6, #2637); no screen shows it yet (#2626) | a classic league refuses an eleven outside a line's limits, and a player scores by his line's row |
 | 23 | [The Guide](spec/23-guide.md) | the server built: its sections and entries held, the admin changing them (#2778), and an entry per formation and classic side, its edit the formation window's description (#2780), the list carrying titles alone and an entry's text loading as it is opened (#2779); no Guide page or top bar link yet (#2747) | a hover help's text and its Guide entry are the same held text, and the hover opens that entry |
 | 24 | [Assists and dubious goals](spec/24-assists.md) | the server's rules built: a goal Sportmonks sends with no assister given the rules' assister, or none, read off its commentary, settled or dubious (S24.1 to S24.14, #2811), and a free kick scored directly giving the fouled player the assist (S24.25, #2823); the live read storing each blank goal's ruling, a dubious goal's commentary line reading "assist under review", on no screen until the vidiprinter reads Sportmonks (S24.18, #2819); not yet a dubious goal waiting for the admin (#2812), his panel (#2814) or the mark a manager sees (#2813) | a goal with no official assist takes the rules' pick at once; a dubious one shows "assist under review" until the admin settles it or 3 hours after full time, the 3 hours an admin setting (S24.22); none of it applies until league points read Sportmonks, so a Premier League match keeps FPL's assists and one-hour lock till then (S24.26) |
+| 25 | [Your account](spec/25-your-account.md) | not built | a confirmed email change signs him in at the new address and not the old; a deleted account's letters say "Caretaker" |
 
 ## Second release
 
@@ -280,6 +281,8 @@ follows it; tables and fields already saved keep their names.
 | super sub | a bench player who scores extra if he comes on in the real match | |
 | the market | money in the game: salaries, fees, wages, money in trades | |
 | Mail | the inbox in the app; each item in it is a "letter", Championship Manager's word (Craig, 18 Nov 2026) | email |
+| display name | the one name a person goes by across his leagues, unique in each; letters use it, never an email (Craig, 8 Dec 2026) | username, email (on screen) |
+| Caretaker | what letters show in place of a manager who deleted his account (Craig, 8 Dec 2026) | former manager, deleted user |
 | time | on screen 12-hour, as UK football sites write a kick-off: "Sat 3pm", "Wed 7.45pm" (Craig, 18 Nov 2026) | 24-hour (on screen) |
 | email | a message sent to a manager's own inbox | Mail |
 | club captain | the real club's captain, shown as a hint | captain (for the real one) |

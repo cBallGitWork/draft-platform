@@ -4,6 +4,7 @@ import { REVIEW_MS } from "../../../convex/trades/tradeLimits";
 import { reviewRefusals } from "../../../convex/trades/tradeReview";
 import { draftStarted } from "../../support/convex/draft.harness";
 import { actingAs, addManager, ADMIN, COMMISSIONER, CO_COMMISSIONER, ANN, BOB, CAT, TEAM_1, TEAM_2 } from "../../support/convex/leagues.harness";
+import { adminByline } from "../../../convex/mail/letterWords";
 import { nameOf } from "../../support/convex/lineupSquad.harness";
 import { tradesOf } from "../../support/convex/screenReads.harness";
 import { expectRefused } from "../../support/convex/test.harness";
@@ -127,6 +128,6 @@ test("S08.28: the admin sees a vetoed trade in To review and blocks it as its re
   expect(await w.offers()).toEqual([]);
   expect(await w.lettersTo(CAT)).toContainEqual({
     subject: `The trade between ${TEAM_1} and ${TEAM_2} was stopped`,
-    body: `${ADMIN} stopped it, so nobody moves. The trade was: ${TEAM_1} give ${nameOf(ANNS_FIRST_DROP)}; ${TEAM_2} give ${nameOf(SAKA)}.`,
+    body: `${adminByline} stopped it, so nobody moves. The trade was: ${TEAM_1} give ${nameOf(ANNS_FIRST_DROP)}; ${TEAM_2} give ${nameOf(SAKA)}.`,
   });
 });

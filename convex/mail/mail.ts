@@ -4,7 +4,7 @@ import { callerEmail, refuse, runnerOf, signedInEmail } from "../shared/leagueAc
 import { PRODUCT_NAME } from "../shared/product";
 import { typedName, typedText } from "../shared/typedText";
 import { zoneOf } from "../signIn/timeZone";
-import { fileLetter, wholeLeague } from "./letters";
+import { bylineOf, fileLetter, wholeLeague } from "./letters";
 import { letterAsRead } from "./letterMoments";
 import type { Doc, Id } from "../_generated/dataModel";
 import { letterKind, letterLink, offerOf } from "./letterShape";
@@ -129,7 +129,7 @@ const summaryOf = (row: Doc<"letters">, zone: string | undefined, waiting: Reado
   leagueName: row.leagueName ?? PRODUCT_NAME,
   at: row.at,
   kind: row.kind ?? null,
-  from: row.from ?? null,
+  from: row.from === undefined ? null : bylineOf(row.from),
   ...letterAsRead(row, zone),
   read: row.readAt !== undefined,
   link: row.link ?? null,

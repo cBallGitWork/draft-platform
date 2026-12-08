@@ -36,7 +36,6 @@ export const rankLabel = (position: string | null) => (position === null ? "Rank
 export const rankOfWords = (of: number) => `of ${figureWords(of)}`;
 export { placeWords } from "../shared/words";
 /** The placeholders the card keeps in their places until their data comes (the README's table). */
-export const portraitLabel = notHeldLabel("Photo");
 /** Opens Trades' New offer with his owner chosen and him asked for (Craig, 9 Nov 2026, on #1027). */
 export const offerTradeWords = "Offer a trade";
 
@@ -197,3 +196,5 @@ export const roleMadeOfWords = (sides: readonly { points: number; lines: readonl
 /** The role line, after his stats' lines, and its name for screen readers (Craig, 18 Nov 2026);
  *  then the breakdown's last line, his stat points and role points together. */
 export { roleLineLabel, TOTAL_WORDS as totalWords } from "../shared/words";
+/** Under the role line, what role points are, always shown (Craig, 19 Nov 2026, on #2655). */
+export { rolePointsExplained } from "../shared/match/words";

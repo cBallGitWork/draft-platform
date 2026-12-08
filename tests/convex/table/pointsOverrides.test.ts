@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import type { TableNames } from "../../../convex/_generated/dataModel";
-import { adminByline, matchWords } from "../../../convex/mail/letterWords";
+import { adminByline, displayNameOf, matchWords } from "../../../convex/mail/letterWords";
 import schema from "../../../convex/schema";
 import { inTenths } from "../../../convex/scoring/values";
 import { refusals } from "../../../convex/shared/leagueAccess";
@@ -93,7 +93,7 @@ test("an override changes the player's points, the team's total and the head-to-
   for (const letter of letters) {
     expect(letter.subject).toBe(`${name}'s points in ${MATCH_NAME} were overridden`);
     expect(letter.body).toBe(
-      `${COMMISSIONER} overrode ${name}'s points in ${MATCH_NAME}, gameweek ${GAMEWEEK}, from ${SCORERS_POINTS} to ${OVERRIDDEN}. ` +
+      `${displayNameOf(COMMISSIONER)} overrode ${name}'s points in ${MATCH_NAME}, gameweek ${GAMEWEEK}, from ${SCORERS_POINTS} to ${OVERRIDDEN}. ` +
         `Why: ${REASON}\n\n${annsTeamName} now have ${ANNS_AFTER} in gameweek ${GAMEWEEK}, not ${HULL_POINTS}.`,
     );
   }

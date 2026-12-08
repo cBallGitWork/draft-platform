@@ -15,20 +15,25 @@ import {
   seasonGameweeks,
   shownDeadline,
   unusedAfter,
+  usedGameweeksOf,
 } from "./usedGameweeks";
 
 // The commissioner ticks the gameweeks the league plays, all its season's by default (#74; spec/13,
 // Gameweeks). A gameweek has begun once the league's own deadline for it has passed, under the
 // deadline rule in force in it (leagueDeadlines.ts's `leagueDeadlines`; #138), and from then on it
-// can't be ticked or unticked; before gameweek 1 begins, every one can be. FPL's deadline plays no
-// part (deadline.ts's `leagueDeadline` says why). Unticking the league's scoring start moves it to
-// the next ticked gameweek (scoringStart.ts).
+// can't be ticked or unticked; before gameweek 1 begins, every one can be, but the last ticked
+// gameweek still to come can't be unticked, so the league always has one left to play (S13.12); a
+// ticked gameweek with no deadline yet hasn't begun, so it counts. FPL's deadline plays no part
+// (deadline.ts's `leagueDeadline` says why). Unticking the league's scoring start moves it to the
+// next ticked gameweek (scoringStart.ts).
 
 /** Why a change to the league's gameweeks was refused, as the commissioner is told it. */
 export const gameweekRefusals = {
   notAGameweek: noSuchGameweek,
   begun: (gameweek: number) => begunRefusal(gameweek, "it can't be ticked or unticked"),
   noDeadline: (gameweek: number) => noKickoffRefusal(gameweek, "when its deadline falls or whether it has begun"),
+  lastToCome: (gameweek: number) =>
+    `Gameweek ${gameweek} is the last one the league has still to play, so it can't be unticked: the league would have no gameweeks left.`,
 } as const;
 
 const leagueGameweek = v.object({
@@ -63,10 +68,14 @@ export const setUsed = mutation({
     const { email, league } = await runnerOf(ctx, leagueId);
     const count = await seasonGameweekCount(ctx);
     if (!isGameweek(gameweek, count)) refuse(gameweekRefusals.notAGameweek(gameweek, count));
-    const deadline = (await leagueDeadlineOf(ctx, leagueId))(gameweek);
+    const deadlineIn = await leagueDeadlineOf(ctx, leagueId);
+    const deadline = deadlineIn(gameweek);
+    const now = Date.now();
     if (deadline === null) refuse(gameweekRefusals.noDeadline(gameweek));
-    if (isLocked(deadline, Date.now())) refuse(gameweekRefusals.begun(gameweek));
+    if (isLocked(deadline, now)) refuse(gameweekRefusals.begun(gameweek));
     if (isGameweekUsed(league, gameweek, count) === used) return null;
+    const anotherToCome = usedGameweeksOf(league, count).some((each) => each !== gameweek && !isLocked(deadlineIn(each), now));
+    if (!used && !anotherToCome) refuse(gameweekRefusals.lastToCome(gameweek));
     const scoringStart = used ? league.scoringStart : startAfterUntick(league, gameweek, count);
     await ctx.db.patch("leagues", leagueId, { unusedGameweeks: unusedAfter(league, gameweek, used), scoringStart });
     const moved = scoringStart === league.scoringStart ? {} : { startMovedTo: scoringStart };

@@ -82,6 +82,8 @@ Feature 5 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   (25 Oct 2026).
 - Each area's minimum and maximum are league rules. There are no defaults yet: leagues get a lot
   of freedom.
+- An area's maximum is a number from its minimum to 11, and 11 shows as "no max" (Craig, 8 Dec
+  2026, review-gaps grill, #3028). `S05.65`
 - A lineup rolls over to the next gameweek if the manager doesn't touch it.
 - A team has a lineup from the moment it has its squad: "you don't save to create, you save to
   edit". The first is a 4-4-2 filled in draft selection order, each slot by the first player
@@ -413,7 +415,7 @@ From Craig, 1 Nov 2026.
   "?", with a tooltip saying we aren't sure yet. Stars start on this season's matches held so
   far; last season's join once recorded (26 Oct 2026). Stars are a hint; they never change his
   points. Once scouts exist, a manager sees them for their own squad and for players they have
-  scouted; until then, for every player (`spec/19`).
+  scouted; until then, for every player (`spec/19`). `S05.65`
 - How stars are worked out (Craig, 1 Nov 2026):
   - A match counts once its stats are final, if he got on the pitch: cameos count, an unused
     substitute's doesn't.
@@ -478,6 +480,9 @@ From Craig, 1 Nov 2026.
   gameweek's deadline, so scoring the gameweek again never moves it: Saka at 4 stars as an inside
   forward at Saturday's deadline still comes on as an inside forward after Monday's match makes
   him a 4.5-star winger (Craig, 1 Nov 2026).
+- If keeping the bench's stars at the deadline fails, that gameweek's auto-subs use the stars as
+  they stood at the deadline, worked out again from the stats held then, never the slot's first
+  role: a glitch on our side never costs a manager his roles (Craig, 8 Dec 2026, review-gaps grill: "yes" to Claude's recommendation). `S05.66`
 - A starter's slot left empty because he left the squad (dropped, traded or claimed away) is
   filled from the bench the same way, as if he hadn't played (Craig, 28 Oct 2026).
 - A player in the lineup whom the football data no longer holds: "score him like he didnt play,
@@ -523,7 +528,7 @@ From Craig, 1 Nov 2026.
 ## Squad numbers
 
 - A manager can give his players numbers, shown on their shirts. They start from each player's
-  real club number.
+  real club number. `S05.65`
 - A manager changes them on My team's Squad tab, any number from 1 to 99. Two of a team's players
   may wear the same number. A player who moves to another team starts afresh there, on his real
   club number (Craig, 26 Oct 2026; #13).

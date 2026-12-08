@@ -5,6 +5,7 @@
 import type { Id } from "../../convex/_generated/dataModel";
 import type { LetterSummary } from "../../convex/mail/mail";
 import { LATEST_LETTERS } from "../../convex/mail/mailLimits";
+import { displayNameOf } from "../../convex/mail/letterWords";
 import { HOUR_MS } from "../../convex/shared/time";
 import { nextStep, type TopBarState } from "../frame/topBar/topBarState";
 import { manager, previewChristmasBreak, previewSays, previewTeamNames, proLeague } from "../shared/preview";
@@ -12,7 +13,8 @@ import type { MailSeam } from "./seam";
 
 /** The newest letter came an hour ago, so the unread ones are this week's whenever the preview opens (#2450). */
 const NEWEST = Date.now() - HOUR_MS;
-const { commissionerEmail: commissioner } = proLeague;
+/** The commissioner, as letters name him: by his display name (S16.11). */
+const commissioner = proLeague.commissionerEmail && displayNameOf(proLeague.commissionerEmail);
 
 type Made = Pick<LetterSummary, "subject" | "body" | "read"> & Partial<Pick<LetterSummary, "from" | "kind" | "link">>;
 const letter = (number: number, hoursAgo: number, { from = null, kind = "commissioner", link = null, ...made }: Made): LetterSummary => ({
@@ -35,14 +37,14 @@ const previewLetters: LetterSummary[] = [
     read: false,
   }),
   letter(2, 5, {
-    subject: `bob@example.com joined as manager of ${previewTeamNames[8]}`,
-    body: `${commissioner} added bob@example.com as the manager of ${previewTeamNames[8]}.`,
+    subject: `bob joined as manager of ${previewTeamNames[8]}`,
+    body: `${commissioner} added bob as the manager of ${previewTeamNames[8]}.`,
     link: { to: "table" },
     read: false,
   }),
   letter(3, 26, {
     subject: `Team 4 is now ${previewTeamNames[3]}`,
-    body: `ann@example.com renamed Team 4 to ${previewTeamNames[3]}.`,
+    body: `ann renamed Team 4 to ${previewTeamNames[3]}.`,
     kind: "league",
     link: { to: "table" },
     read: false,
@@ -53,8 +55,8 @@ const previewLetters: LetterSummary[] = [
     read: true,
   }),
   letter(5, 72, {
-    subject: `${manager.email} joined as manager of ${proLeague.teamName}`,
-    body: `${commissioner} added ${manager.email} as the manager of ${proLeague.teamName}.`,
+    subject: `${displayNameOf(manager.email)} joined as manager of ${proLeague.teamName}`,
+    body: `${commissioner} added ${displayNameOf(manager.email)} as the manager of ${proLeague.teamName}.`,
     read: true,
   }),
 ];

@@ -37,7 +37,6 @@ import {
   noSuchPlayerWords,
   notInLastSeasonWords,
   pickUpWords,
-  portraitLabel,
   ROLE_FIT_TITLE,
   roleFitLabel,
   roleFitShown,
@@ -48,7 +47,8 @@ import {
 import { freeScoutsWords, sendScoutWords } from "../../../src/scouting/scouts/words";
 import { addToShortlistWords } from "../../../src/scouting/shortlist/words";
 import { squadsPath } from "../../../src/squads/paths";
-import { crestUrl } from "../../../src/ui/ClubName";
+import { CLUB_COLOURS } from "../../../convex/football/clubColours";
+import { styledColour } from "../../support/src/styledColour";
 import { clubPath } from "../../../src/premierLeague/paths";
 import { freeAgentWords, menuWords } from "../../../src/shared/words";
 import { difficultyNotRatedWords } from "../../../src/shared/match/words";
@@ -126,7 +126,7 @@ describe("the card", () => {
     const head = await headOf();
 
     const club = head.getByRole("link", { name: ARSENAL.name }); // His club's page; the mark before it isn't a link (S18.6).
-    expect([club.getAttribute("href"), club.querySelector("img"), club.parentElement!.querySelector("img")!.getAttribute("src")]).toEqual([`${clubPath(ARSENAL.code)}?league=${league.leagueId}`, null, crestUrl(ARSENAL.code)]);
+    expect([club.getAttribute("href"), club.parentElement!.querySelector('[data-club-mark="drawn"]') !== null]).toEqual([`${clubPath(ARSENAL.code)}?league=${league.leagueId}`, true]);
     expect(head.getByTitle("Winger").textContent).toBe("W");
     expect(head.getByTitle("Attacking midfielder").textContent).toBe("CAM");
     expect(head.getByText("Saka Potatoes")).toBeTruthy();
@@ -148,7 +148,7 @@ describe("the card", () => {
   it("keeps its title plate the plate's colour, never his club's (spec/12, Club colours)", async () => {
     openCard();
     await headOf();
-    expect(document.body.querySelectorAll('[style*="background"]')).toHaveLength(0);
+    expect([...document.body.querySelectorAll('[style*="background"]')].filter((el) => el.closest("[data-club-mark]") === null)).toHaveLength(0);
   });
 
   it("a chance of playing with no news stands alone", async () => {
@@ -281,14 +281,15 @@ describe("the card's head (#1027)", () => {
     expect(scouting.getAttribute("aria-current")).toBe("page");
   });
 
-  it("names his club after his shirt in its colours, as the approved picture has it", async () => {
+  it("S12.7: his portrait is his club's shirt as the site draws it, in its colours, never a photo", async () => {
     openCard();
-    expect((await headOf()).getByRole("link", { name: ARSENAL.name }).parentElement!.querySelector("svg")).toBeTruthy();
+    const shirt = (await headOf()).getByRole("img", { name: clubNumberLabel(7) }).querySelector<SVGPathElement>("svg path")!;
+    expect([shirt.style.fill, screen.getByRole("region", { name: SAKA.fullName }).querySelector("img")]).toEqual([styledColour(CLUB_COLOURS[ARSENAL.code].primary), null]);
   });
 
-  it("keeps the portrait, a news note, role fit and the club captain hint (S17.7) in their places as placeholders", async () => {
+  it("keeps a news note, role fit and the club captain hint (S17.7) in their places as placeholders", async () => {
     openCard();
-    expect((await headOf()).getByRole("img", { name: portraitLabel })).toBeTruthy();
+    await headOf();
     expect(within(screen.getByRole("region", { name: NEWS_TITLE })).getByRole("img", { name: newsNotesLabel }).textContent).toBe(newsNotesShown);
     expect(within(screen.getByRole("region", { name: ROLE_FIT_TITLE })).getByRole("img", { name: roleFitLabel }).textContent).toBe(roleFitShown);
     const captain = within(screen.getByRole("region", { name: CAPTAIN_TITLE }));

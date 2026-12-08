@@ -15,6 +15,6 @@ test("the admin's email is named by the admin's byline", () => {
   expect(bylineOf(ADMIN)).toBe(adminByline);
 });
 
-test("anyone else's email names them as itself", () => {
-  expect(bylineOf(ANN)).toBe(ANN);
+test("S16.11: anyone else is named by their display name, never their email", () => {
+  expect(bylineOf(ANN)).toBe(ANN.split("@")[0]);
 });

@@ -157,7 +157,11 @@ export const record = internalMutation({
     await ctx.db.insert("positionsSyncs", row);
     await afterRunLogged(ctx, "positions", row);
     // A good sync after a league's deadline moves where its starts are judged: warn of what changed.
-    if (row.outcome.ok) await warnEveryLeague(ctx);
+    if (row.outcome.ok) {
+      await warnEveryLeague(ctx);
+      // And stars for the roles his positions give him now, as a player placed late has none (#2953).
+      await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshMoved, { cursor: null });
+    }
     return null;
   },
 });
@@ -265,11 +269,12 @@ function noteLabels(men: RawPlSquadPlayer[], codeByOpta: ReadonlyMap<string, num
 }
 
 /** Each squad man FPL lists, by his FPL code, with his squad number or null; one FPL does not
- *  list is noted as unmatched by noteLabels. */
+ *  list is noted as unmatched by noteLabels. A man two lists name (one he left, say) keeps the
+ *  number one gives him, never the other's blank (#2954). */
 function noteClubNumbers(men: RawPlSquadPlayer[], codeByOpta: ReadonlyMap<string, number>, numbers: Map<number, number | null>): void {
   for (const man of men) {
     const code = codeOf(man, codeByOpta);
-    if (code !== undefined) numbers.set(code, man.info?.shirtNum ?? null);
+    if (code !== undefined) numbers.set(code, man.info?.shirtNum ?? numbers.get(code) ?? null);
   }
 }
 

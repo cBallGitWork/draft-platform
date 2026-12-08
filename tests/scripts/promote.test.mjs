@@ -79,6 +79,8 @@ test("live left behind for two days turns a timed run red, whatever kept it back
   expect(decide({ ...ready, now: afternoon, lastMoved: YESTERDAY })).toMatchObject({ move: false, red: false });
   expect(decide({ ...ready, lastMoved: longAgo, match: "a match is on" })).toMatchObject({ move: false, red: true });
   expect(decide({ ...ready, now: afternoon, lastMoved: longAgo, scheduled: false }).move).toBe(true);
+  // the early run before 07:00 London (3 Dec 2026's 06:00 winter run) waits for the 07:00 one, never red
+  expect(decide({ ...ready, now: new Date("2026-11-17T06:54:00Z"), lastMoved: longAgo })).toMatchObject({ move: false, red: false });
   // nothing new to move: never red
   expect(decide({ ...ready, now: afternoon, lastMoved: longAgo, released: TESTED })).toMatchObject({ move: false, red: false });
 });

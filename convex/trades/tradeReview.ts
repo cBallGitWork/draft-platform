@@ -5,7 +5,7 @@ import { internalMutation, mutation, type MutationCtx, type QueryCtx } from "../
 import { overMostInSquad } from "../leagues/leagueLimits";
 import { pickFirstLineupAgain } from "../lineup/lineups";
 import { knownOnJoining } from "../positions/positionWarnings";
-import { fileEvent, fileLetter, wholeLeague } from "../mail/letters";
+import { bylineOf, fileEvent, fileLetter, wholeLeague } from "../mail/letters";
 import {
   acceptedLetter,
   reviewLetter,
@@ -48,6 +48,9 @@ export const reviewRefusals = {
   notVoted: "You haven't voted against that trade.",
 };
 
+/** `review` as its letters name the one who may block it: by their byline, never their email (S16.11). */
+const named = (review: ReviewWords): ReviewWords => (review.kind === "veto" ? { ...review, by: bylineOf(review.by) } : review);
+
 /** The accepted offer goes into review, or through at once with none. */
 export async function startReview(ctx: MutationCtx, offer: Doc<"tradeOffers">, acceptedBy: string): Promise<void> {
   const league = await leagueOf(ctx, offer.leagueId);
@@ -63,7 +66,7 @@ export async function startReview(ctx: MutationCtx, offer: Doc<"tradeOffers">, a
   await ctx.db.patch("tradeOffers", offer._id, { review: { acceptedBy, endsAt, scheduledId, reviewer: storedReviewer(review) } });
   const words = await tradeWordsOf(ctx, offer);
   const link = { offer: offer._id };
-  await fileLetter(ctx, league, "trade", await managersOf(ctx, offer), (tell) => acceptedLetter(words, review, endsAt, tell), acceptedBy, link);
+  await fileLetter(ctx, league, "trade", await managersOf(ctx, offer), (tell) => acceptedLetter(words, named(review), endsAt, tell), acceptedBy, link);
   await fileLetter(ctx, league, "trade", reviewers, (tell) => reviewLetter(words, review, endsAt, tell), undefined, link);
 }
 
@@ -162,7 +165,7 @@ async function blockTrade(ctx: MutationCtx, offer: Doc<"tradeOffers">, review: R
   const words = await tradeWordsOf(ctx, offer);
   if (offer.review !== undefined) await ctx.scheduler.cancel(offer.review.scheduledId);
   await endOffer(ctx, offer, "blocked");
-  await fileLetter(ctx, league, "trade", await wholeLeague(ctx, league), tradeBlockedLetter(words, review), by);
+  await fileLetter(ctx, league, "trade", await wholeLeague(ctx, league), tradeBlockedLetter(words, named(review)), by);
 }
 
 /** The offer in review in the league, or the refusal that it isn't. */

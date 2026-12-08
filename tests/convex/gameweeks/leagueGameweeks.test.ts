@@ -208,6 +208,19 @@ describe("the league's own deadline decides, never FPL's (Craig: \"ours, we aren
   });
 });
 
+describe("the last gameweek still to come", () => {
+  test("S13.12: with two left, one can be unticked; the last can't, saying why, though the ticked gameweeks before it have begun", async () => {
+    await holdGameweeks();
+    for (let gameweek = NEXT + 2; gameweek <= PL_GAMEWEEKS; gameweek += 1) await setUsedBy(COMMISSIONER, gameweek, false);
+
+    await setUsedBy(COMMISSIONER, NEXT + 1, false);
+    expect(await used(NEXT + 1)).toBe(false);
+    await expectRefused(setUsedBy(COMMISSIONER, NEXT, false), gameweekRefusals.lastToCome(NEXT));
+    expect(await used(NEXT)).toBe(true);
+    expect((await gameweekEvents()).at(-1)).toMatchObject({ gameweek: NEXT + 1, used: false });
+  });
+});
+
 describe("what can't be ticked", () => {
   test.each([0, PL_GAMEWEEKS + 1, 1.5])("gameweek %s isn't one of the season's", async (gameweek) => {
     await holdGameweeks();
