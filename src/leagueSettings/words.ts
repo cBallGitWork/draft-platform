@@ -68,7 +68,7 @@ export const mostStartingLabel = (area: Area) => `${AREA_WORDS[area]}, most star
 export const areaMinimumsHint = "In the squad: whole numbers, 0 for none, adding up to no more than the squad's most. A player who plays two areas counts in one, whichever helps.";
 /** S03.11 and Craig's answer on #2788 (2 Dec 2026): a saved line-up outside new limits is flagged
  *  and its manager fixes it before the deadline. */
-export const startingLimitsHint = `Starting: whole numbers, the fewest no more than the most, and the most ${STARTER_COUNT} at most, with every formation preset inside them. From the next gameweek, a saved line-up outside them is flagged for its manager to fix before the deadline.`;
+export const startingLimitsHint = `Starting: whole numbers. The fewest can't be more than the most, and the most can't be more than ${STARTER_COUNT}. Every formation preset must fit inside them. From the next gameweek, a saved line-up outside them is flagged for its manager to fix before the deadline.`;
 /** S05.65: a most starting of 11 is no limit at all, said beside its box. */
 export const noMaximumWords = "no max";
 export const blankAreaMinimumWords = (area: Area) => noNumberWords(areaMinimumLabel(area), "put 0");
