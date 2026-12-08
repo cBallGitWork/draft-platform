@@ -22,9 +22,10 @@ import {
 // Gameweeks). A gameweek has begun once the league's own deadline for it has passed, under the
 // deadline rule in force in it (leagueDeadlines.ts's `leagueDeadlines`; #138), and from then on it
 // can't be ticked or unticked; before gameweek 1 begins, every one can be, but the last ticked
-// gameweek still to come can't be unticked, so the league always has one left to play (S13.12). FPL's deadline plays no
-// part (deadline.ts's `leagueDeadline` says why). Unticking the league's scoring start moves it to
-// the next ticked gameweek (scoringStart.ts).
+// gameweek still to come can't be unticked, so the league always has one left to play (S13.12); a
+// ticked gameweek with no deadline yet hasn't begun, so it counts. FPL's deadline plays no part
+// (deadline.ts's `leagueDeadline` says why). Unticking the league's scoring start moves it to the
+// next ticked gameweek (scoringStart.ts).
 
 /** Why a change to the league's gameweeks was refused, as the commissioner is told it. */
 export const gameweekRefusals = {
