@@ -178,7 +178,7 @@ async function positionsSynced(t: TestConvex) {
   await everyJobRuns(t);
 }
 
-test("S05.65: a player placed only after his two matches locked shows “?” once the positions sync runs, never “—” (#2953)", async () => {
+test("S05.67: a player placed only after his two matches locked shows “?” once the positions sync runs, never “—” (#2953)", async () => {
   const t = freshConvex();
   await holdStarsPlayers(t);
   await setPositions(t, NEWCOMER.code, []);
@@ -191,7 +191,7 @@ test("S05.65: a player placed only after his two matches locked shows “?” on
   expect(await asOne(t, NEWCOMER.code)).toBe(UNSURE);
 });
 
-test("S05.65: a striker given centre-back after his matches locked is rated in defence too once the positions sync runs (#2953)", async () => {
+test("S05.67: a striker given centre-back after his matches locked is rated in defence too once the positions sync runs (#2953)", async () => {
   const t = await rated();
   await setPositions(t, STEADY.code, ["CB", "ST"]);
 

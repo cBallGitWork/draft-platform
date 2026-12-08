@@ -128,7 +128,7 @@ test("each squad man's number is his club number (#13), and a run with it unchan
   expect(logged).toHaveBeenCalledWith(reported());
 });
 
-test("S05.65 a man two squads list keeps the number one gives him when the other gives none (#2954)", async () => {
+test("S05.68: a man two squads list keeps the number one gives him when the other gives none (#2954)", async () => {
   const t = freshConvex();
   silenceConsoleError();
   const payloads = recordedPositions();
