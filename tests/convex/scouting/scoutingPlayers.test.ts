@@ -170,7 +170,7 @@ test("two rows are the same whatever their fields' order, an absent field and an
 // football sync writes `players` through its tables' shared upsert and drop, so it is named by
 // hand, and keeps the copy through afterFootballSync.ts's afterPlayersSent and afterPlayersDropped
 // (#1581). A new writer fails here until it keeps the copy and is added.
-const SOURCE_WRITERS = ["football/footballSync.ts", "positions/playerPositions.ts", "stats/seasonStats.ts"];
+const SOURCE_WRITERS = ["football/footballSync.ts", "football/sportmonks/fplLinksSync.ts", "positions/playerPositions.ts", "stats/seasonStats.ts"];
 /** A writer that keeps the copy through another module: the calls it makes, and that module. */
 const KEPT_THROUGH: Record<string, { calls: RegExp; module: string }> = {
   "football/footballSync.ts": { calls: /afterPlayersSent\([\s\S]*afterPlayersDropped\(/, module: "football/afterFootballSync.ts" },

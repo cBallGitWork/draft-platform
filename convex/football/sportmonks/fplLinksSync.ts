@@ -1,6 +1,7 @@
 import { v, type Infer } from "convex/values";
 import type { Doc } from "../../_generated/dataModel";
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "../../_generated/server";
+import { keepScoutingPlayer } from "../../scouting/scoutingPlayers";
 import { takeAllOrThrow } from "../../shared/cappedRead";
 import { sportmonksLineupMan, sportmonksLinkKind } from "../../schema";
 import { linkAll, type Found, type HeldLinks, type LinkKind, type LinkRows } from "./fplLinks";
@@ -48,7 +49,9 @@ export const link = internalMutation({
  *  move to Sportmonks' ids (spec/20; Craig, 12 Nov 2026, on #1423: "FPL's old code stays only as a
  *  note on the player"). Until that move a row's `code` is FPL's. */
 async function noteFplCode(ctx: MutationCtx, player: Doc<"players">) {
-  if (player.fplCode !== player.code) await ctx.db.patch("players", player._id, { fplCode: player.code });
+  if (player.fplCode === player.code) return;
+  await ctx.db.patch("players", player._id, { fplCode: player.code });
+  await keepScoutingPlayer(ctx, player.code);
 }
 
 const KINDS: readonly LinkKind[] = ["club", "player", "match"];
@@ -135,7 +138,10 @@ export const linkByHand = internalMutation({
 async function notePlayerLink(ctx: MutationCtx, was: number | null, fplCode: number) {
   const rowOf = (code: number) => ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", code)).first();
   const before = was === null || was === fplCode ? null : await rowOf(was);
-  if (before !== null) await ctx.db.patch("players", before._id, { fplCode: undefined });
+  if (before !== null) {
+    await ctx.db.patch("players", before._id, { fplCode: undefined });
+    await keepScoutingPlayer(ctx, before.code);
+  }
   const now = await rowOf(fplCode);
   if (now !== null) await noteFplCode(ctx, now);
 }
