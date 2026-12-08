@@ -59,6 +59,8 @@
   "draft/undrafted:putUndraftedOnWaivers": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"claimableFrom":{"fieldType":{"type":"number"},"optional":false}}},
   "e2e/runJobNow:runJobNow": {"type":"object","value":{"job":{"fieldType":{"type":"union","value":[{"type":"literal","value":"deadlines"},{"type":"literal","value":"waivers"},{"type":"literal","value":"offers"}]},"optional":false},"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"now":{"fieldType":{"type":"number"},"optional":true}}},
   "e2e/seed:seed": {"type":"object","value":{}},
+  "e2e/spark:clearAccounts": {"type":"object","value":{"runId":{"fieldType":{"type":"string"},"optional":false}}},
+  "e2e/spark:makeAccounts": {"type":"object","value":{"runId":{"fieldType":{"type":"string"},"optional":false},"count":{"fieldType":{"type":"number"},"optional":false}}},
   "feedback/feedback:list": {"type":"object","value":{}},
   "feedback/feedback:markRead": {"type":"object","value":{"feedbackId":{"fieldType":{"type":"id","tableName":"feedback"},"optional":false}}},
   "feedback/feedback:remove": {"type":"object","value":{"feedbackId":{"fieldType":{"type":"id","tableName":"feedback"},"optional":false}}},

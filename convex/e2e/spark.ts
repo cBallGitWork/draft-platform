@@ -2,20 +2,19 @@ import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx } from "../_generated/server";
-import { createLeague } from "../leagues/leagues";
 import { FEWEST_TEAMS } from "../leagues/leagueLimits";
-import { putOnTeam } from "../leagues/teams";
 import { everyLeague, takeAllOrThrow } from "../shared/cappedRead";
-import { getLeague } from "../shared/leagueAccess";
+import { teamsOf } from "../shared/leagueAccess";
 import { adminEmail } from "../signIn/allowedEmails";
 import { refuseUnlessE2E } from "./e2eGate";
+import { seededLeague } from "./seed";
 
 // A Spark run's throwaway accounts (Forge's bug hunt, forge#93): Forge's Cortana script makes them
 // at a run's start and clears them at its end, and calls the site's public functions as each one.
-// One league of the run's own: account A is its commissioner and manager of team 1, each other
-// account manages the next team. Each account's email carries the run's id, so a run's people are
-// found again by email alone. Every account has opened a sign-in link already, so making the
-// league emails no one. Like the seed beside it, it runs only where the test-only setting is on.
+// One league of the run's own, made as the e2e seed makes one: account A is its commissioner, who
+// invites each other account, and each takes a team by taking the invite up. Each account's email carries the run's id, so a run's people are
+// found again by email alone. Every account has opened a sign-in link already, so none is sent one;
+// invites are emailed, which the dev deployment's dead OUTSIDE_WORLD_URL keeps from leaving it. Like the seed beside it, it runs only where the test-only setting is on.
 
 /** Josh's cap, which Cortana also holds: at most this many accounts a run. */
 export const MOST_ACCOUNTS = 7;
@@ -44,24 +43,25 @@ async function openedUser(ctx: MutationCtx, email: string): Promise<Id<"users">>
 
 export const makeAccounts = internalMutation({
   args: { runId: v.string(), count: v.number() },
-  returns: v.array(v.object({ userId: v.id("users"), email: v.string(), leagueId: v.id("leagues"), teamId: v.id("teams"), role: v.string() })),
+  returns: v.array(v.object({ userId: v.id("users"), email: v.string(), leagueId: v.id("leagues"), teamId: v.optional(v.id("teams")), role: v.string() })),
   handler: async (ctx, { runId, count }) => {
     refuseUnlessE2E();
     checkRunId(runId);
     if (!Number.isInteger(count) || count < 1 || count > MOST_ACCOUNTS) throw new Error(`a Spark run has 1 to ${MOST_ACCOUNTS} accounts`);
     const emails = Array.from({ length: count }, (_, i) => sparkEmail(runId, i));
-    const userIds = [];
+    const userIds: Id<"users">[] = [];
     for (const email of emails) userIds.push(await openedUser(ctx, email));
-    const leagueId = await createLeague(ctx, adminEmail(), {
-      name: `Spark ${runId.slice(-4)}`,
-      maxTeams: Math.max(count, FEWEST_TEAMS),
-      commissionerEmail: emails[0],
+    const leagueId = await seededLeague(ctx, {
+      leagueName: `Spark ${runId.slice(-4)}`,
+      maxTeams: Math.max(count - 1, FEWEST_TEAMS),
+      commissioner: emails[0],
+      managers: emails.slice(1),
     });
-    const accounts = [];
-    for (const [i, email] of emails.entries()) {
-      const { teamId } = await putOnTeam(ctx, await getLeague(ctx, leagueId), email, undefined);
-      accounts.push({ userId: userIds[i], email, leagueId, teamId, role: i === 0 ? "commissioner, manages team 1" : `manages team ${i + 1}` });
-    }
+    const teams = await teamsOf(ctx, leagueId);
+    const accounts = emails.map((email, i) => {
+      const team = teams.find((each) => each.managerEmail === email);
+      return { userId: userIds[i], email, leagueId, ...(team ? { teamId: team._id } : {}), role: team ? `manages team ${team.number}` : "commissioner" };
+    });
     return accounts;
   },
 });
