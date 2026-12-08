@@ -220,7 +220,6 @@ export const gates: Record<string, Gate> = {
   "scouting/yourPlayer:at": "member",
   "signIn/account:signedInAs": "signedInOrNothing",
   "signIn/displayName:change": "signedIn",
-  "signIn/displayName:mine": "signedInOrNothing",
   "signIn/signInLinks:ask": "open",
   "signIn/timeZone:recordZone": "signedIn",
   "squads/otherSquad:ofTeam": "member",

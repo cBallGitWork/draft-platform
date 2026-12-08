@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import { JOIN_PATH } from "../../../convex/joining/joiningShared";
 import type { Session } from "../../../src/signIn/seam";
 import { ADMIN_AVAILABILITY_PATH, ADMIN_FEEDBACK_PATH, ADMIN_FEEDS_PATH, ADMIN_PATH, ADMIN_SCORING_PATH } from "../../../src/admin/paths";
+import { ACCOUNT_PATH } from "../../../src/account/paths";
 import { FEEDBACK_PATH } from "../../../src/feedback/paths";
 import {
   DRAFT_PATH,
@@ -214,6 +215,7 @@ const READS_NOTHING: ReadonlyMap<string, string> = new Map([
   [SIGN_IN_PATH, "it reads nothing: asking for a link says its own failure (liveApp.test.tsx)"],
   [NEW_LEAGUE_PATH, "it reads nothing: creating a league says its own failure"],
   [FEEDBACK_PATH, "it reads nothing: sending says its own failure"],
+  [ACCOUNT_PATH, "it reads nothing of its own: the name comes with the session, and saving says its own failure"],
 ]);
 
 describe("no screen shows a failed read as the server's words", () => {

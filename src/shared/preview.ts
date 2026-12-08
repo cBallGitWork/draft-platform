@@ -132,6 +132,7 @@ const managerInMiniBeta: LeagueSummary = { ...miniBeta, roles: ["manager"], powe
 export const manager = {
   signedIn: true,
   email: "manager@example.com",
+  displayName: "manager",
   isAdmin: false,
   inLeague: true,
   leagues: [proLeague, managerInMiniBeta],

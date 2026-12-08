@@ -7,6 +7,7 @@ import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { PRODUCT_NAME } from "../../../convex/shared/product";
+import { ACCOUNT_PATH } from "../../../src/account/paths";
 import { FEEDBACK_PATH } from "../../../src/feedback/paths";
 import { feedbackLinkWords } from "../../../src/feedback/words";
 import { DRAFT_PATH, MAIL_PATH, MY_TEAM_PATH, TABLE_PATH, TRADES_PATH } from "../../../src/frame/menu";
@@ -143,12 +144,12 @@ describe("the menu and the top bar (spec/12 The frame, spec/16)", () => {
     expect(mail.textContent).toBe(`${MAIL_TITLE} 99+`);
   });
 
-  it("UI-085 (flow.md:107-109, spec/13 Several leagues): someone in no league sees the name, Your leagues, Mail and its count, Feedback and Sign out, and nothing of a league", async () => {
+  it("UI-085 (flow.md:107-109, spec/13 Several leagues): someone in no league sees the name, Your leagues, Mail and its count, Feedback, Account (S25.1) and Sign out, and nothing of a league", async () => {
     openApp(LEAGUES_PATH, newcomer, { topBar: { unreadMail: 1, next: null } });
     await yourLeaguesHeading();
     const bar = screen.getByRole("banner");
     expect(within(bar).getByText(PRODUCT_NAME)).toBeTruthy();
-    expect(within(bar).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([LEAGUES_PATH, MAIL_PATH, FEEDBACK_PATH]);
+    expect(within(bar).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([LEAGUES_PATH, MAIL_PATH, FEEDBACK_PATH, ACCOUNT_PATH]);
     expect(within(bar).getByRole("link", { name: unreadTabLabel(MAIL_TITLE, 1) })).toBeTruthy();
     expect(within(bar).getAllByRole("button").map((button) => button.textContent)).toEqual([signOutWords]);
     expect(within(screen.getByRole("navigation", { name: mainMenuLabel })).getAllByRole("link").map((link) => link.textContent)).toEqual([

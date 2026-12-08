@@ -180,7 +180,6 @@ beforeEach(async () => {
       "scouting/yourPlayer:at": () => caller.query(api.scouting.yourPlayer.at, { leagueId, playerCode: SOME_CODE, now }),
       "signIn/account:signedInAs": () => caller.query(api.signIn.account.signedInAs, {}),
       "signIn/displayName:change": () => caller.mutation(api.signIn.displayName.change, { name: "Gaffer" }),
-      "signIn/displayName:mine": () => caller.query(api.signIn.displayName.mine, {}),
       "signIn/signInLinks:ask": () => caller.action(api.signIn.signInLinks.ask, { email: OUTSIDER }),
       "signIn/timeZone:recordZone": () => caller.mutation(api.signIn.timeZone.recordZone, { zone: LONDON_ZONE }),
       "squads/otherSquad:ofTeam": () => caller.query(api.squads.otherSquad.ofTeam, { leagueId, teamId: rows.otherTeam._id }),

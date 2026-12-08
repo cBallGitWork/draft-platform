@@ -1,11 +1,11 @@
 import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
-import { mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { mutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { DISPLAY_NAME_MAX } from "../leagues/leagueLimits";
 import { leaguesOf } from "../leagues/myLeagues";
 import { displayNameOf } from "../mail/letterWords";
 import { wholeLeague } from "../mail/letters";
-import { callerEmail, refuse, signedInEmail } from "../shared/leagueAccess";
+import { callerEmail, refuse } from "../shared/leagueAccess";
 import { firstCharacters, nameKey, typedName } from "../shared/typedText";
 import { displayNameRefusals } from "./displayNameWords";
 
@@ -56,16 +56,6 @@ export async function nameOnJoining(ctx: MutationCtx, league: Doc<"leagues">, em
     if (!taken.has(nameKey(numbered))) return keep(ctx, email, numbered);
   }
 }
-
-/** The signed-in person's display name, for the Account page (S25.1), or null when signed out. */
-export const mine = query({
-  args: {},
-  returns: v.union(v.string(), v.null()),
-  handler: async (ctx) => {
-    const email = await signedInEmail(ctx);
-    return email === null ? null : nameOf(ctx, email);
-  },
-});
 
 /** The signed-in person changes their display name, everywhere at once (S25.2): 1 to
  *  DISPLAY_NAME_MAX characters, refused when it is anyone else's in any of their leagues (S25.3). */

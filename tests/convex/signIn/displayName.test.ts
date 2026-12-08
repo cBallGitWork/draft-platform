@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import { nameOf } from "../../../convex/signIn/displayName";
 import { displayNameRefusals } from "../../../convex/signIn/displayNameWords";
-import { ANN, BOB, actingAs, addManager, adminCreatesLeague, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
+import { ANN, BOB, accountOf, actingAs,addManager, adminCreatesLeague, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 
 // A manager's one display name across his leagues (spec/25 S25.2, S25.3).
@@ -13,10 +13,9 @@ const changes = async (t: TestConvex, email: string, name: string) => (await act
 describe("S25.2: one display name across all his leagues", () => {
   test("it starts as his email before the @, and a change shows in every league at once", async () => {
     const { t } = await freshLeague({ managers: [ANN] });
-    expect(await (await actingAs(t, ANN)).query(api.signIn.displayName.mine, {})).toBe("ann");
+    expect((await accountOf(t, ANN)).displayName).toBe("ann");
     await changes(t, ANN, "  Annie  Lennox ");
-    expect(await nameHeld(t, ANN)).toBe("Annie Lennox");
-    expect(await (await actingAs(t, ANN)).query(api.signIn.displayName.mine, {})).toBe("Annie Lennox");
+    expect((await accountOf(t, ANN)).displayName).toBe("Annie Lennox");
   });
 });
 

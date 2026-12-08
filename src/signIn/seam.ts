@@ -3,6 +3,7 @@
 
 import type { Id } from "../../convex/_generated/dataModel";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
+import type { Change } from "../shared/refusal";
 
 /** Who is at the screen, their leagues, and the one the app is in (convex/signIn/account.ts): in a league
  *  is having a part in one, as a commissioner, co-commissioner or manager. */
@@ -11,6 +12,8 @@ export type Session =
   | {
       signedIn: true;
       email: string;
+      /** Their one display name across their leagues (spec/25 S25.2). */
+      displayName: string;
       isAdmin: boolean;
       inLeague: boolean;
       leagues: readonly LeagueSummary[];
@@ -28,4 +31,6 @@ export type AuthActions = {
   requestSignInLink(email: string, next?: string): Promise<string>;
   /** Ends this device's session. It never rejects. */
   signOut(): Promise<void>;
+  /** Changes the signed-in person's display name in all their leagues (spec/25 S25.2, S25.3). */
+  changeDisplayName(name: string): Change;
 };

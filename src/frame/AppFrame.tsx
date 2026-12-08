@@ -1,6 +1,7 @@
 import { Outlet, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { AuthActions } from "../signIn/seam";
+import { AccountLink } from "../account/AccountPage";
 import { FeedbackLink } from "../feedback/FeedbackPage";
 import { Continue } from "./topBar/Continue";
 import { MAIL_PATH, menuPathBesides, MY_TEAM_TRANSACTIONS_PATH, sectionAt, sectionsWith } from "./menu";
@@ -13,7 +14,7 @@ import type { TopBarState } from "./topBar/topBarState";
 import { CountBadge, SectionTab } from "../ui/SectionTabs";
 import { pendingClaimsTabLabel, sectionTabsLabel } from "./words";
 
-/** The signed-in frame: the top menu with the league it is in, Feedback, Continue and Sign out, the
+/** The signed-in frame: the top menu with the league it is in, Feedback, Continue, Account and Sign out, the
  *  active section's tabs under it, and the page, under the banner, if one shows. The menu holds the
  *  draft room while `draftInMenu`. */
 export function AppFrame({
@@ -52,6 +53,7 @@ export function AppFrame({
           <span className="grow" />
           <FeedbackLink />
           <Continue next={topBar.next} />
+          <AccountLink />
           <SignOut onSignOut={onSignOut} />
         </div>
         {tabs.length > 0 && (
