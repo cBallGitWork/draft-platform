@@ -25,8 +25,8 @@ const LINKS_MOST = CLUBS_MOST + PLAYERS_MOST + MATCHES_MOST;
 const kindCount = v.object({ linked: v.number(), unlinked: v.number() });
 const linkCounts = v.object({ club: kindCount, player: kindCount, match: kindCount });
 
-/** Links every Premier League club, man and match held with none yet, and says how many of each
- *  are linked and unlinked now. */
+/** Links every Premier League club, man and match held with none yet, notes FPL's code on each
+ *  linked man's player row (S14.16), and says how many of each are linked and unlinked now. */
 export const link = internalMutation({
   args: { ranAt: v.number() },
   returns: linkCounts,
@@ -34,12 +34,22 @@ export const link = internalMutation({
     const rows = await heldLinks(ctx);
     const held = { club: new Map<number, number>(), player: new Map<number, number>(), match: new Map<number, number>() } satisfies HeldLinks;
     for (const row of rows) if (row.fplCode !== null) held[row.kind].set(row.code, row.fplCode);
-    const found = linkAll(await sportmonksRows(ctx), await fplRows(ctx), held);
+    const fpl = await fplRows(ctx);
+    const found = linkAll(await sportmonksRows(ctx), fpl, held);
     const byKey = new Map(rows.map((row) => [keyOf(row.kind, row.code), row]));
     for (const kind of KINDS) for (const each of found[kind]) await write(ctx, kind, each, byKey.get(keyOf(kind, each.code)), ranAt);
+    const linkedMen = new Set([...held.player.values(), ...found.player.flatMap(({ fplCode }) => (fplCode === null ? [] : [fplCode]))]);
+    for (const player of fpl.players) if (linkedMen.has(player.code)) await noteFplCode(ctx, player);
     return countsOf(await heldLinks(ctx));
   },
 });
+
+/** FPL's code noted on his player row where it isn't yet: the widen-and-fill step before players
+ *  move to Sportmonks' ids (spec/20; Craig, 12 Nov 2026, on #1423: "FPL's old code stays only as a
+ *  note on the player"). Until that move a row's `code` is FPL's. */
+async function noteFplCode(ctx: MutationCtx, player: Doc<"players">) {
+  if (player.fplCode !== player.code) await ctx.db.patch("players", player._id, { fplCode: player.code });
+}
 
 const KINDS: readonly LinkKind[] = ["club", "player", "match"];
 const keyOf = (kind: LinkKind, code: number) => `${kind}:${code}`;
@@ -80,7 +90,7 @@ async function sportmonksRows(ctx: QueryCtx): Promise<LinkRows> {
 }
 
 /** FPL's clubs, men and matches, none dropped. */
-async function fplRows(ctx: QueryCtx): Promise<LinkRows> {
+async function fplRows(ctx: QueryCtx): Promise<LinkRows & { players: Doc<"players">[] }> {
   const tooMany = (what: string, most: number) => `More than ${most} FPL ${what} are held`;
   const clubs = ctx.db.query("clubs").withIndex("by_droppedAt", (q) => q.eq("droppedAt", undefined));
   const players = ctx.db.query("players").withIndex("by_droppedAt", (q) => q.eq("droppedAt", undefined));
@@ -116,9 +126,19 @@ export const linkByHand = internalMutation({
       .first();
     if (other !== null && other.code !== code) throw new Error(`FPL's ${kind} ${fplCode} is already Sportmonks' ${other.code}`);
     await ctx.db.patch("sportmonksFplLinks", held._id, { fplCode, candidates: [], byHand: true });
+    if (kind === "player") await notePlayerLink(ctx, held.fplCode, fplCode);
     return null;
   },
 });
+
+/** A man linked by hand: FPL's code noted on his row, and taken off the row he was linked to before. */
+async function notePlayerLink(ctx: MutationCtx, was: number | null, fplCode: number) {
+  const rowOf = (code: number) => ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", code)).first();
+  const before = was === null || was === fplCode ? null : await rowOf(was);
+  if (before !== null) await ctx.db.patch("players", before._id, { fplCode: undefined });
+  const now = await rowOf(fplCode);
+  if (now !== null) await noteFplCode(ctx, now);
+}
 
 async function fplHolds(ctx: QueryCtx, kind: LinkKind, fplCode: number): Promise<boolean> {
   const table = ({ club: "clubs", player: "players", match: "fixtures" } as const)[kind];

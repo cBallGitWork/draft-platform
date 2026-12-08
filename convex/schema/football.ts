@@ -152,7 +152,9 @@ export const footballSyncFields = {
 
 export const footballTables = {
   clubs: defineTable(clubRow.extend({ droppedAt })).index("by_code", ["code"]).index("by_droppedAt", ["droppedAt"]),
-  players: defineTable(playerRecord.extend({ droppedAt }))
+  /** `fplCode`: FPL's code for him, once Sportmonks' man is linked to him (S14.16, #1421), kept as a
+   *  note when players move to Sportmonks' ids (Craig, 12 Nov 2026, on #1423). Absent while unlinked. */
+  players: defineTable(playerRecord.extend({ droppedAt, fplCode: v.optional(v.number()) }))
     .index("by_code", ["code"])
     .index("by_clubCode_and_droppedAt", ["clubCode", "droppedAt"])
     .index("by_droppedAt", ["droppedAt"])
