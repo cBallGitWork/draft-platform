@@ -285,7 +285,6 @@
   "signIn/account:signedInAs": {"type":"object","value":{}},
   "signIn/allowedEmails:add": {"type":"object","value":{"email":{"fieldType":{"type":"string"},"optional":false}}},
   "signIn/displayName:change": {"type":"object","value":{"name":{"fieldType":{"type":"string"},"optional":false}}},
-  "signIn/displayName:mine": {"type":"object","value":{}},
   "signIn/signInLinks:ask": {"type":"object","value":{"email":{"fieldType":{"type":"string"},"optional":false},"next":{"fieldType":{"type":"string"},"optional":true}}},
   "signIn/signInLinks:pruneSignInAsks": {"type":"object","value":{}},
   "signIn/signInLinks:recordAsk": {"type":"object","value":{"email":{"fieldType":{"type":"string"},"optional":false},"kind":{"fieldType":{"type":"union","value":[{"type":"literal","value":"signInLink"},{"type":"literal","value":"otherMail"}]},"optional":true}}},
