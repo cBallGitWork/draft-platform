@@ -110,6 +110,9 @@
      approved Tactics picture's 340px and the room a player's block needs, so each stays in his
      cell (a phone's is the screen's width; both checked by tests/smoke/smoke.spec.ts); a shirt */
   --flex-basis-squad: 320px;
+  /* the formation window's preview: its lines beside the pitch on the desk (220px free there), and
+     under it on a phone, where the pitch leaves them too little room to read */
+  --flex-basis-preview-lines: 192px;
   --spacing-pitch-desk: 360px;
   --spacing-shirt: 32px;
   /* a starter's shirt on the pitch, a little bigger than a list's (spec/05 What the pitch shows),
