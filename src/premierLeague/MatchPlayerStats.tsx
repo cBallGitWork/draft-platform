@@ -62,7 +62,8 @@ export function MatchPlayerStats({ match: { home, away, men }, aside, view }: { 
   const moved = men.filter((man) => man.side === null);
   return (
     <>
-      <div className="grid items-start gap-2 lg:grid-cols-2">
+      {/* One column held to the window's width, so each club's table scrolls in its panel, never the page (#3006). */}
+      <div className="grid grid-cols-1 items-start gap-2 lg:grid-cols-2">
         <ClubStats title={home.name} men={men.filter((man) => man.side === "home")} aside={aside} view={view} />
         <ClubStats title={away.name} men={men.filter((man) => man.side === "away")} aside={aside} view={view} />
         {moved.length > 0 && <ClubStats title={MOVED_TITLE} men={moved} aside={aside} view={view} />}
@@ -81,29 +82,33 @@ function ClubStats({ title, men, aside, view }: { title: string; men: MatchMan[]
       {shown.length === 0 ? (
         <PanelNote>{noMenWords}</PanelNote>
       ) : (
-        <table aria-label={playerStatsLabel(title)} className="w-full border-collapse">
-          <ColumnHeads columns={matchStatColumns} classOf={(column: Column) => cellClassOf(column === "player" || column === "position")} />
-          <tbody>
-            {shown.map((man) => (
-              <tr key={man.playerCode} className={`border-t border-panel-rule ${man.mine ? "bg-row-lit" : ""}`}>
-                <td className={cellClassOf(true)}>{man.position === null ? noFigureWords : <PositionCode position={man.position} />}</td>
-                <th scope="row" className={`${cellClassOf(true)} font-semibold text-lead`}>
-                  {man.name}
-                </th>
-                {STAT_COLUMNS.map((stat) =>
-                  view === "stats" ? (
-                    <td key={stat} className={cellClassOf(false)}>
-                      {figureOrNone(man.statLine?.[stat] ?? null)}
-                    </td>
-                  ) : (
-                    <StatPointsCell key={stat} points={man.statPoints?.[stat] ?? null} />
-                  ),
-                )}
-                <PointsCell man={man} />
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        // Relative, so the hidden "not counting" words scroll with the table, never past the page;
+        // focusable, so the keys scroll it (S12.14), as the matchup's Stats view does.
+        <div tabIndex={0} className="relative overflow-x-auto">
+          <table aria-label={playerStatsLabel(title)} className="w-full border-collapse">
+            <ColumnHeads columns={matchStatColumns} classOf={(column: Column) => cellClassOf(column === "player" || column === "position")} />
+            <tbody>
+              {shown.map((man) => (
+                <tr key={man.playerCode} className={`border-t border-panel-rule ${man.mine ? "bg-row-lit" : ""}`}>
+                  <td className={cellClassOf(true)}>{man.position === null ? noFigureWords : <PositionCode position={man.position} />}</td>
+                  <th scope="row" className={`${cellClassOf(true)} font-semibold text-lead`}>
+                    {man.name}
+                  </th>
+                  {STAT_COLUMNS.map((stat) =>
+                    view === "stats" ? (
+                      <td key={stat} className={cellClassOf(false)}>
+                        {figureOrNone(man.statLine?.[stat] ?? null)}
+                      </td>
+                    ) : (
+                      <StatPointsCell key={stat} points={man.statPoints?.[stat] ?? null} />
+                    ),
+                  )}
+                  <PointsCell man={man} />
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </Panel>
   );
