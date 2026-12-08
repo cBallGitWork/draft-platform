@@ -56,7 +56,7 @@ export const previewTeamNames: readonly string[] = previewAtLimits
   ? limitsTeamNames
   : ["Saka Potatoes", "Kroos Control", "Lingard Franca", "Neville Wears Prada", "Team 5", "Murder on Zidane's Floor", "Dinamo Kiev Leave", "Haaland Oates", "Expected Toulouse"];
 
-/** The preview's twenty Premier League clubs, each by its real FPL `code`, so its crest and colours
+/** The preview's twenty Premier League clubs, each by its real FPL `code`, so its mark and colours
  *  are its own (#840): the Premier League section plays them, and every other preview's men are
  *  theirs. */
 const CLUB_ROWS = [

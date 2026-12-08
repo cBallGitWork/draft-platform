@@ -41,7 +41,7 @@ async function tableLines() {
   return rows.map((row) => [...row.children].map((cell, index) => (index === 1 ? cell.querySelector(".sm\\:inline")!.textContent : cell.textContent)));
 }
 
-/** The club mark heading a row, before the club's name: its crest by the club's code. */
+/** The club mark heading a row, before the club's name: a square in its two colours (S12.36). */
 const markOf = (row: HTMLElement) => row.querySelector<HTMLElement>("[data-club-mark]");
 
 describe("the Premier League table", () => {
