@@ -17,7 +17,10 @@ import { PLAYERS_PAGE, SEASON_PLAYERS_MOST } from "../stats/matchRecords";
 import { playerRecords } from "../stats/seasonRecords";
 import { starsRow } from "./playerStars";
 import { perMatchUnder, ratedMatches, ratedRoles, starsFor, type RatedRecord } from "./stars";
-import { LEAST_MATCHES_RATED, UNSURE } from "./starsShape";
+import { LEAST_MATCHES_RATED, UNSURE, type Stars } from "./starsShape";
+import type { Area } from "../lineup/pitch";
+import type { Position } from "../positions/positionTables";
+import type { ScoringSet } from "../scoring/scoringSet";
 
 // Stars kept up to date (#11; spec/05 Roles), stored in playerRoleStars so no read prices every
 // player under every role. Two steps, each its own transaction:
@@ -120,23 +123,38 @@ export const rank = internalMutation({
   returns: v.null(),
   handler: async (ctx) => {
     const kept = await starsRows(ctx);
-    // Early in a season the pools are small: last season's matches are to fill them once recorded
-    // (Craig, 1 Nov 2026: "use past data"; #842). Until then a pool is whoever has played.
-    const pools = new Map<string, number[]>();
-    for (const row of kept.filter((each) => each.matches >= LEAST_MATCHES_RATED)) {
-      for (const { area, role, perMatch } of row.ratings) {
-        const pool = pools.get(poolKey(area, role)) ?? [];
-        pool.push(perMatch);
-        pools.set(poolKey(area, role), pool);
-      }
-    }
-    for (const row of kept) {
-      const ratings = row.ratings.map((rating) => ({ ...rating, stars: starsFor(row.matches, rating.perMatch, pools.get(poolKey(rating.area, rating.role)) ?? []) }));
-      if (ratings.some((rating, index) => rating.stars !== row.ratings[index].stars)) await ctx.db.patch("playerRoleStars", row._id, { ratings });
+    const ranked = rankedRatings(kept);
+    for (const [index, row] of kept.entries()) {
+      const ratings = ranked[index];
+      if (ratings.some((rating, at) => rating.stars !== row.ratings[at].stars)) await ctx.db.patch("playerRoleStars", row._id, { ratings });
     }
     return null;
   },
 });
+
+/** A player's points per match under each role he is rated for, over `matches` counted matches. */
+export interface PricedRow {
+  matches: number;
+  ratings: readonly { area: Area; role: string; perMatch: number }[];
+}
+
+/** Each row's ratings with their stars, in the rows' order: every role in every area ranked against
+ *  the rows rated on LEAST_MATCHES_RATED matches or more. */
+export function rankedRatings(rows: readonly PricedRow[]): (PricedRow["ratings"][number] & { stars: Stars })[][] {
+  // Early in a season the pools are small: last season's matches are to fill them once recorded
+  // (Craig, 1 Nov 2026: "use past data"; #842). Until then a pool is whoever has played.
+  const pools = new Map<string, number[]>();
+  for (const row of rows.filter((each) => each.matches >= LEAST_MATCHES_RATED)) {
+    for (const { area, role, perMatch } of row.ratings) {
+      const pool = pools.get(poolKey(area, role)) ?? [];
+      pool.push(perMatch);
+      pools.set(poolKey(area, role), pool);
+    }
+  }
+  return rows.map((row) =>
+    row.ratings.map(({ area, role, perMatch }) => ({ area, role, perMatch, stars: starsFor(row.matches, perMatch, pools.get(poolKey(area, role)) ?? []) })),
+  );
+}
 
 const poolKey = (area: string, role: string) => `${area}/${role}`;
 
@@ -177,32 +195,17 @@ async function refreshPlayers(ctx: MutationCtx, playerCodes: readonly number[]):
   const set = await siteScoringAt(ctx, Date.now());
   const positionsOf = await positionsNow(ctx, EVERY_LEAGUE);
   const keepsStars = starsKeeper(ctx);
-  const kickoffOf = readOnce(async (fixtureCode: number) => {
-    const kickoff = (await fixtureByCode(ctx, fixtureCode))?.kickoff ?? null;
-    if (kickoff === null) logFailure(`Stars leave out match ${fixtureCode}`, "it has records but no kickoff held");
-    return kickoff;
-  });
+  const kickoffOf = kickoffReader(ctx);
   for (const playerCode of new Set(playerCodes)) {
     const row = await starsRow(ctx, playerCode);
     let fields: Omit<Doc<"playerRoleStars">, "_id" | "_creationTime"> | null;
     try {
-      const records = await playerRecords(ctx, playerCode, "stars");
-      const dated: RatedRecord[] = [];
-      for (const record of records) {
-        const kickoff = await kickoffOf(record.fixtureCode);
-        if (kickoff !== null) dated.push({ ...record, kickoff });
-      }
-      const matches = ratedMatches(dated);
-      const roles = (await keepsStars(playerCode)) ? ratedRoles(await positionsOf(playerCode)) : [];
+      const priced = await pricedRow(ctx, playerCode, set, (await keepsStars(playerCode)) ? await positionsOf(playerCode) : [], kickoffOf);
       const heldStars = (area: string, role: string) => row?.ratings.find((each) => each.area === area && each.role === role)?.stars ?? UNSURE;
       fields =
-        matches.length === 0 || roles.length === 0
+        priced === null
           ? null
-          : {
-              playerCode,
-              matches: matches.length,
-              ratings: roles.map(({ area, role, cell }) => ({ area, role, perMatch: perMatchUnder(matches, set, cell, role), stars: heldStars(area, role) })),
-            };
+          : { playerCode, matches: priced.matches, ratings: priced.ratings.map((rating) => ({ ...rating, stars: heldStars(rating.area, rating.role) })) };
     } catch (error: unknown) {
       logFailure(`Player ${playerCode}'s stars weren't worked out again, so he keeps those he had`, error);
       continue;
@@ -212,4 +215,35 @@ async function refreshPlayers(ctx: MutationCtx, playerCodes: readonly number[]):
     } else if (row === null) await ctx.db.insert("playerRoleStars", fields);
     else if (sortedJson({ playerCode: row.playerCode, matches: row.matches, ratings: row.ratings }) !== sortedJson(fields)) await ctx.db.replace("playerRoleStars", row._id, fields);
   }
+}
+
+/** Each match's kickoff, read once: null, logged, for one with none held, which stars leave out. */
+export function kickoffReader(ctx: QueryCtx): (fixtureCode: number) => Promise<number | null> {
+  return readOnce(async (fixtureCode: number) => {
+    const kickoff = (await fixtureByCode(ctx, fixtureCode))?.kickoff ?? null;
+    if (kickoff === null) logFailure(`Stars leave out match ${fixtureCode}`, "it has records but no kickoff held");
+    return kickoff;
+  });
+}
+
+/** His points per match under `set` for each role his `positions` rate, over his counted matches:
+ *  null with no counted match or no role. Only the records of matches `counts` (all, unless given)
+ *  are read. */
+export async function pricedRow(
+  ctx: QueryCtx,
+  playerCode: number,
+  set: ScoringSet,
+  positions: readonly Position[],
+  kickoffOf: (fixtureCode: number) => Promise<number | null>,
+  counts: (fixtureCode: number, kickoff: number) => Promise<boolean> = async () => true,
+): Promise<PricedRow | null> {
+  const dated: RatedRecord[] = [];
+  for (const record of await playerRecords(ctx, playerCode, "stars")) {
+    const kickoff = await kickoffOf(record.fixtureCode);
+    if (kickoff !== null && (await counts(record.fixtureCode, kickoff))) dated.push({ ...record, kickoff });
+  }
+  const matches = ratedMatches(dated);
+  const roles = ratedRoles(positions);
+  if (matches.length === 0 || roles.length === 0) return null;
+  return { matches: matches.length, ratings: roles.map(({ area, role, cell }) => ({ area, role, perMatch: perMatchUnder(matches, set, cell, role) })) };
 }
