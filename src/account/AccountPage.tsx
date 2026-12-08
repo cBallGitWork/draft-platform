@@ -1,22 +1,11 @@
-import { Link } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { PANEL_BODY, PageSection, Problem, Status } from "../ui/Panel";
 import { useChange } from "../shared/useChange";
 import type { AuthActions } from "../signIn/seam";
-import { ACCOUNT_PATH } from "./paths";
-import { ACCOUNT_TITLE, accountLinkWords, displayNameHint, displayNameLabel, nameSavedWords, saveNameWords } from "./words";
+import { ACCOUNT_TITLE, displayNameHint, displayNameLabel, nameSavedWords, saveNameWords } from "./words";
 
 const NAME_ID = "account-display-name";
 const HINT_ID = "account-display-name-hint";
-
-/** The top bar's Account link, beside Sign out, on either signed-in frame (spec/25 S25.1). */
-export function AccountLink() {
-  return (
-    <Link to={ACCOUNT_PATH} className="flex min-h-tap items-center px-4 text-lead">
-      {accountLinkWords}
-    </Link>
-  );
-}
 
 /** A manager's own account (spec/25): his one display name across his leagues, which he changes
  *  here (S25.2); the server holds its length and that it is nobody else's in his leagues (S25.3). */

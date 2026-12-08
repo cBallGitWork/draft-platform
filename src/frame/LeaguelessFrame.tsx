@@ -1,7 +1,7 @@
 import { Outlet } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { AuthActions } from "../signIn/seam";
-import { AccountLink } from "../account/AccountPage";
+import { AccountLink } from "../account/AccountLink";
 import { FeedbackLink } from "../feedback/FeedbackPage";
 import { MAIL_PATH } from "./menu";
 import { MainMenu, MenuTab } from "./topBar/MenuTab";
