@@ -422,7 +422,12 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
   `scripts/studio-kit.mjs`, in verify, fails a copy edited here (11 Nov 2026). The QA panel is kit
   (`/qa-panel`, the `qa-tester` agent, `scripts/qa-walk.mjs`, forge#27; Craig, 16 Nov 2026); this
   project's own panel, its start command, personas and jobs, is `.studio/qa-panel.json`. knip skips
-  `scripts/qa-walk.mjs`, whose tests are Forge's.
+  `scripts/qa-walk.mjs`, whose tests are Forge's. Spark, Forge's bug hunt, is kit too
+  (forge#93; Craig, 8 Dec 2026): `scripts/cortana.mjs` calls one public function on the dev
+  deployment `.studio/spark.json` names, and no other, as a run's throwaway account or signed out;
+  `scripts/sightings.mjs` checks each find's shape; knip skips both and `spark-secrets.mjs`, whose
+  tests are Forge's. A run's accounts are `convex/e2e/spark.ts`'s, behind the test-only setting like
+  the seed; its logs are in `.spark/`, which git ignores.
   Craig's shared skills (`/forge:grill`, `/forge:retro` and the rest) are Forge's `forge` plugin, which
   `.claude/settings.json` switches on so his sessions on the Mac and the PC get one copy (17 Nov 2026).
   It follows Forge's `main`, unpinned on purpose: it holds skills only (no hooks, no code), and a

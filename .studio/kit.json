@@ -25,7 +25,10 @@
     ".github/claude-build/prompt.md": "2768eff48420293852d3fe1852d25ec672bbf70e3fd32236be739acd98fc91ae",
     ".github/claude-build/settings.mjs": "4e27d083dd3b9875963295924191c5a51b1fd00d57b2e9c3966ddbf02e0e4b07",
     ".github/workflows/claude-build.yml": "dabf4659681afea44ad241d1e6e0e3f9d69f65723e210d6075f1f79150ab8b9f",
+    "scripts/cortana.mjs": "dd72a77c1c1148e5262a2f0e0afda9e21345ddabeb4ba03d6123eda66c68fe91",
     "scripts/qa-walk.mjs": "ab89ea7b7581bc3e176a6d2146e3abadf37a427364b26378646180db1fd767c8",
+    "scripts/sightings.mjs": "59982f9277e8cd27c90c41656f41d901745ba7bb276bfa3f9bacd88be2c7c658",
+    "scripts/spark-secrets.mjs": "ee4cad7e36f388f9068cd8e1a6b87543eacbf4c32105b69b67f54231c88379c0",
     "scripts/studio-kit.mjs": "4f846bf9940ffb98085050e19292d1dd89ba29e1425a72f48d82f3b770bc3b51"
   }
 }
