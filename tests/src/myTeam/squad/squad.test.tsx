@@ -32,8 +32,7 @@ import {
   whenWords,
 } from "../../../../src/myTeam/squad/words";
 import { unheldNoticeWords, unheldPlayerWords } from "../../../../src/shared/words";
-import { crestUrl } from "../../../../src/ui/ClubName";
-import { ARSENAL, UNHELD } from "../../../support/convex/footballRows.harness";
+import { UNHELD } from "../../../support/convex/footballRows.harness";
 import { columnHeadIn, expectColumnHeads } from "../../../support/src/columnHeads";
 import { commissioner, league, manager, openApp } from "../../../support/src/shell.harness";
 import { cells, KICKOFF, openSquad, PALMER, RAYA, rows, SAKA, squadOf, tacticsWith } from "../../../support/src/squadTab.harness";
@@ -163,11 +162,11 @@ describe("the rows", () => {
     expect(matches.every((match) => match.className.includes("border-muted"))).toBe(true);
   });
 
-  it("put his club's crest before his club's code, and none in a next-match cell (spec/12, Club colours)", async () => {
+  it("put his club's mark before his club's code, and none in a next-match cell (spec/12, Club colours)", async () => {
     openSquad({ squad: squadOf([SAKA]) });
     await screen.findByRole("table");
     const [row] = rows();
-    expect(within(row).getByTitle("Arsenal").previousElementSibling!.getAttribute("src")).toBe(crestUrl(ARSENAL.code));
+    expect(within(row).getByTitle("Arsenal").previousElementSibling!.getAttribute("data-club-mark")).toBe("drawn");
     expect(row.querySelectorAll("[data-club-mark]")).toHaveLength(1);
   });
 

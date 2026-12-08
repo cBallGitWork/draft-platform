@@ -27,7 +27,7 @@ names the [plate.md](../../docs/design/plate.md) section it draws; the values ar
 - `PositionChip.tsx`: one position's coloured chip.
 - `PositionCodes.tsx`: position codes, each named in full on hover, in a line or `spaced` as a table's chips (Tables and panels: Roles in full).
 - `StarRating.tsx`: a player's stars for a role, in half-star steps, or "?" and "—" unrated (Marks: Stars).
-- `ClubName.tsx`: a club's name, or its three letters (`ClubShort`), and its mark (`ClubMark`): its crest, or its two colours where that won't load (Marks: A club's mark).
+- `ClubName.tsx`: a club's name, or its three letters (`ClubShort`), and its mark (`ClubMark`): a square in its two colours, never a crest image (Marks: A club's mark).
 - `StatBox.tsx`: the stat box, every stat of the catalogue and the site's own, as a box or a title-bar button (Controls), on Scouting and the draft room.
 - `FormChips.tsx`: a team's or a club's form, its last results as square chips (`FormChips`), and one result's chip (`ResultChip`) (Marks: form), on My team, League home, the table and a club's page.
 - `AutoTeamChip.tsx`: a team on the auto team, the event chip after its name, its hover saying what it does (Colour roles: event), on the table and the matchup.

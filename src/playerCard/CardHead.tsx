@@ -26,7 +26,6 @@ import {
   offerTradeWords,
   ownedByWords,
   placeWords,
-  portraitLabel,
   rankLabel,
   rankOfWords,
   releasedWords,
@@ -41,7 +40,7 @@ export function CardHead({ league, card, shown, seam }: { league: LeagueSummary;
   return (
     <section aria-labelledby={titleId} className="flex flex-wrap items-center gap-x-6 gap-y-2 bg-plate px-3 py-2 shadow-bevel-plate">
       <Back />
-      <Placeholder label={portraitLabel} className="h-16 w-14 shrink-0" />
+      <ClubShirt card={card} />
       <div className="flex flex-col gap-1">
         <span className="flex items-center gap-2">
           <h1 id={titleId} className="text-title display-face">
@@ -55,7 +54,6 @@ export function CardHead({ league, card, shown, seam }: { league: LeagueSummary;
             {card.positions.length === 0 ? <span className="text-muted">{noPositionsWords}</span> : card.positions.map((position) => <PositionChip key={position} label={position} />)}
           </span>
           <span className="flex items-center gap-1">
-            <ClubShirt card={card} />
             <ClubMark code={card.club.code} />
             <ClubLink club={card.club} leagueId={league.leagueId}>{card.club.name}</ClubLink>
           </span>
@@ -70,10 +68,11 @@ export function CardHead({ league, card, shown, seam }: { league: LeagueSummary;
   );
 }
 
-/** His shirt with his club number on it, named as his club's so a rival never takes it for his
- *  owner's squad number (Craig, 12 Nov 2026, on #1496); a blank shirt while no number is held. */
+/** His portrait: his club's shirt as the site draws it, never a photo (S12.7), with his club number
+ *  on it, named as his club's so a rival never takes it for his owner's squad number (Craig, 12 Nov
+ *  2026, on #1496); a blank shirt while no number is held. */
 function ClubShirt({ card }: { card: PlayerCard }) {
-  const shirt = <Shirt number={card.clubNumber} clubCode={card.club.code} goalkeeper={card.positions.includes("GK")} size="size-shirt-inline" />;
+  const shirt = <Shirt number={card.clubNumber} clubCode={card.club.code} goalkeeper={card.positions.includes("GK")} size="size-shirt-portrait" />;
   if (card.clubNumber === null) return shirt;
   const label = clubNumberLabel(card.clubNumber);
   return (

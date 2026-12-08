@@ -143,8 +143,8 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
     from the same events Mail files. `S12.5`
 - **The player card** is its own page, with Back, opened from any player's name anywhere (25 Oct
   2026). It holds:
-  - his portrait (Craig, 7 Nov 2026: "a", of FPL's photos, our own drawn portraits or none), its
-    source open after the move to Sportmonks (`docs/to-grill.md`); `S12.7`
+  - his portrait: his club's shirt as the site draws it, never a photo (the difficulty and
+    portraits grill, 8 Dec 2026, #3048); `S12.7`
   - beside his name, his base points this season (the same total Scouting shows), his points a
     match, his rank at the position the switch is on, and his last five matches' points (Claude's
     call, 7 Nov 2026: "Your call on design, il approve");
@@ -199,6 +199,8 @@ From `/grill club colours` (31 Oct 2026).
 - A club mark, a small square in the club's two colours, stands before a club code wherever the
   code stands alone: Squad, Scouting, the player card, the Premier League table ("thats very CM 99
   like"). Never inside a fixture-difficulty cell.
+- Every club mark is that drawn square in its two colours, never a crest image, until we hold a
+  crest licence (the difficulty and portraits grill, 8 Dec 2026, #3048). `S12.36`
 - A Premier League match's scoreboard puts each club on its own colour (`spec/10`). The matchup's
   header takes the two teams' own colours (S12.27); their crests stay Later. `S12.31`
 - The player card's title plate stays the plate's colour; his club shows by its mark and his shirt

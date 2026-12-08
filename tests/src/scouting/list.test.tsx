@@ -26,7 +26,6 @@ import {
 } from "../../../src/scouting/words";
 import { freeAgentWords, menuWords, noPointsYetWords, notLastSeasonWords, POSITION_NAMES } from "../../../src/shared/words";
 import { columnHeadName } from "../../../src/shared/controls/words";
-import { crestUrl } from "../../../src/ui/ClubName";
 import { ARSENAL } from "../../support/convex/footballRows.harness";
 import { columnHeadIn } from "../../support/src/columnHeads";
 import { HELD, lastAsk, namesShown, openOnAll, openScouting, RICE, rowOf, table } from "../../support/src/scoutingScreen.harness";
@@ -73,7 +72,7 @@ describe("the list", () => {
     await screen.findByRole("table");
     const rice = within(rowOf("Rice"));
     expect(rice.getByText("ARS").getAttribute("title")).toBe("Arsenal");
-    expect(rice.getByText("ARS").previousElementSibling!.getAttribute("src")).toBe(crestUrl(ARSENAL.code));
+    expect(rice.getByText("ARS").previousElementSibling!.getAttribute("data-club-mark")).toBe("drawn");
     // His main position's chip, every position of his on hover.
     expect(rice.getByText("CDM").closest("td")!.getAttribute("title")).toBe("CDM, CM");
     expect(rice.queryByText("CM")).toBeNull();

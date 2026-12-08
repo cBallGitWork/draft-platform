@@ -3,7 +3,8 @@
 
 import { within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { crestUrl } from "../../../src/ui/ClubName";
+import { CLUB_COLOURS } from "../../../convex/football/clubColours";
+import { styledColour } from "../../support/src/styledColour";
 import type { PlStandings } from "../../../src/premierLeague/seam";
 import { COMPETITION_TABLE_LINES } from "../../../convex/football/tableLines";
 import {
@@ -40,8 +41,8 @@ async function tableLines() {
   return rows.map((row) => [...row.children].map((cell, index) => (index === 1 ? cell.querySelector(".sm\\:inline")!.textContent : cell.textContent)));
 }
 
-/** The club mark heading a row, before the club's name: its crest by the club's code. */
-const markOf = (row: HTMLElement) => row.querySelector<HTMLImageElement>("[data-club-mark]");
+/** The club mark heading a row, before the club's name: a square in its two colours (S12.36). */
+const markOf = (row: HTMLElement) => row.querySelector<HTMLElement>("[data-club-mark]");
 
 describe("the Premier League table", () => {
   it("says so while it loads", async () => {
@@ -71,12 +72,13 @@ describe("the Premier League table", () => {
     ]);
   });
 
-  it("puts each club's crest before its name, fetched by the club's code", async () => {
+  it("S12.36: puts each club's drawn mark before its name, in its own first colour, never a crest image", async () => {
     openSection({ standings });
     const clubs = within(await tablePanel()).getAllByRole("rowheader");
-    expect(clubs.map((club) => markOf(club)?.getAttribute("src"))).toEqual(
-      [ARSENAL, CHELSEA, SPURS, FOREST].map(({ code }) => crestUrl(code)),
+    expect(clubs.map((club) => (markOf(club)?.firstElementChild as HTMLElement | null)?.style.backgroundColor)).toEqual(
+      [ARSENAL, CHELSEA, SPURS, FOREST].map(({ code }) => styledColour(CLUB_COLOURS[code].primary)),
     );
+    expect(clubs.flatMap((club) => [...club.querySelectorAll("img")])).toEqual([]);
     expect(clubs[0].firstElementChild).toBe(markOf(clubs[0]));
   });
 
