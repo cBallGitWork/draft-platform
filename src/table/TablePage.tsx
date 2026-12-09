@@ -5,6 +5,7 @@ import { FormChips } from "../ui/FormChips";
 import { standingOf } from "../myTeam/header/teamStanding";
 import { tenthsFigure } from "../shared/figures";
 import { AutoTeamChip } from "../ui/AutoTeamChip";
+import { ManagerName } from "../ui/ManagerName";
 import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
 import { Loading, PAGE_STACK, PageSection, Panel, PANEL_COLUMNS, PanelNote } from "../ui/Panel";
 import { PlateTabs } from "../ui/PlateTabs";
@@ -143,6 +144,7 @@ function TableCell({ column, row, position, mine, leagueTable }: { column: Colum
             {row.teamName}
             {row.onAutoTeam && <AutoTeamChip />}
           </span>
+          <ManagerName name={row.managerName} />
         </th>
       );
     case "difference":

@@ -56,6 +56,13 @@ export const previewTeamNames: readonly string[] = previewAtLimits
   ? limitsTeamNames
   : ["Saka Potatoes", "Kroos Control", "Lingard Franca", "Neville Wears Prada", "Team 5", "Murder on Zidane's Floor", "Dinamo Kiev Leave", "Haaland Oates", "Expected Toulouse"];
 
+/** Each Pro League team's manager's display name, by team name (spec/25 S25.12): the preview
+ *  manager's own first; at the limits, each as long as a display name may be, its team's name. */
+const MANAGER_NAMES = ["manager", "kroosy", "franca", "nev", "teamfive", "zizou", "kievleave", "hallandoates", "xtoulouse"];
+export const previewManagerNames: Readonly<Record<string, string>> = Object.fromEntries(
+  previewTeamNames.map((team, index) => [team, previewAtLimits ? team : MANAGER_NAMES[index]]),
+);
+
 /** The preview's twenty Premier League clubs, each by its real FPL `code`, so its mark and colours
  *  are its own (#840): the Premier League section plays them, and every other preview's men are
  *  theirs. */

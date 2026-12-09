@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import type { Doc } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import { mutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { DISPLAY_NAME_MAX } from "../leagues/leagueLimits";
 import { leaguesOf } from "../leagues/myLeagues";
@@ -22,6 +22,16 @@ const rowOf = (ctx: QueryCtx, email: string) =>
 /** What `email` is called: their own name, or the part of their email before the @. */
 export async function nameOf(ctx: QueryCtx, email: string): Promise<string> {
   return (await rowOf(ctx, email))?.name ?? displayNameOf(email);
+}
+
+/** The display name shown under `team`'s name wherever a team appears (S25.12): its manager's,
+ *  or null while it has none. */
+export const managerNameOf = async (ctx: QueryCtx, team: Doc<"teams">): Promise<string | null> =>
+  team.managerEmail === undefined ? null : nameOf(ctx, team.managerEmail);
+
+/** Each of `teams`' managerNameOf, by team. */
+export async function managerNamesOf(ctx: QueryCtx, teams: readonly Doc<"teams">[]): Promise<Map<Id<"teams">, string | null>> {
+  return new Map(await Promise.all(teams.map(async (team) => [team._id, await managerNameOf(ctx, team)] as const)));
 }
 
 async function keep(ctx: MutationCtx, email: string, name: string): Promise<void> {
