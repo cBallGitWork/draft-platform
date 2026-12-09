@@ -47,7 +47,9 @@ finds it and nothing else.
 ## 4. Hunt
 
 Start Kat and Linda side by side (the `kat` and `linda` agents), each with the brief's path and their own
-sightings file. When each returns, run `node scripts/sightings.mjs` on its file. A file that fails goes
+sightings file. When any agent returns, add its tokens, as its result reports them, to the run's
+`usage.jsonl`: `{"agent":"kat","tokens":N}`. Boot Camp reads them for the allowance spent per real bug.
+When each returns, run `node scripts/sightings.mjs` on its file. A file that fails goes
 back to its hunter once with the problems; still failing, its bad lines are dropped and counted.
 
 ## 5. Judge
@@ -87,6 +89,6 @@ The hunters and the Arbiter never post, commit or push.
 ## A miss
 
 When a real bug turns up that a hunt should have found (in an area it hunted, or a lens's kind), keep it,
-with why it counts:
+with the hunter whose kind it is and why it counts:
 
-    node ~/forge/bin/library.mjs miss <project> <issue address> "<the run or lens that should have seen it>"
+    node ~/forge/bin/library.mjs miss <project> <issue address> <kat|linda|…> "<the run that should have seen it>"
