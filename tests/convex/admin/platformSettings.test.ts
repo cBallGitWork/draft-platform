@@ -4,7 +4,8 @@
 import { expect, test, vi } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import { FIRST_PLATFORM_SETTINGS, settingRefusals } from "../../../convex/admin/platformSettingDefaults";
-import { matchdayMargins, scoutsPerTeam, statCorrectionWindowMs } from "../../../convex/admin/platformSettings";
+import { lateAfterMsOf, matchdayMargins, scoutsPerTeam, statCorrectionWindowMs } from "../../../convex/admin/platformSettings";
+import { saveSetting } from "../../../convex/shared/platformSettingRows";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { ADMIN, COMMISSIONER, actingAs } from "../../support/convex/leagues.harness";
@@ -86,6 +87,18 @@ test("S15.10: an expected gap of 1 minute is kept", async () => {
   const admin = await asAdmin(t);
   await admin.mutation(api.admin.platformSettings.save, { ...CHANGED, footballLateAfterMinutes: 1 });
   expect((await admin.query(api.admin.platformSettings.settings, {})).footballLateAfterMinutes).toBe(1);
+});
+
+// #2933: a 0 saved before #2872's refusal reads as 1 minute, so its feed isn't Late at once and
+// the dashboard can save again.
+test("S15.10: an expected gap of 0 saved before the refusal reads as 1 minute", async () => {
+  const t = freshConvex();
+  const admin = await asAdmin(t);
+  await t.run((ctx) => saveSetting(ctx, "footballLateAfterMinutes", 0));
+  expect((await t.run((ctx) => lateAfterMsOf(ctx))).football).toBe(MINUTE_MS);
+  const shown = await admin.query(api.admin.platformSettings.settings, {});
+  expect(shown.footballLateAfterMinutes).toBe(1);
+  await admin.mutation(api.admin.platformSettings.save, shown);
 });
 
 test("the settings are the admin's alone to read and save", async () => {
