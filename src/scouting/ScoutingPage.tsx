@@ -73,6 +73,7 @@ function PlayersTab({ league, seam }: { league: LeagueSummary; seam: ScoutingSea
   const [selected, setSelected] = useState<ListedPlayer | null>(null);
   const list = useLastLoaded(seam.usePlayersList(league.leagueId, filters, sort, stat?.stat ?? null, period, selected?.code));
   const shortlist = seam.useShortlist(league.leagueId);
+  const bidOrder = seam.useWaivers(league.leagueId)?.type;
   const shortlisted = new Set((shortlist ?? []).map(({ code }) => code));
   const [comparing, setComparing] = useState(false);
   const [compared, setCompared] = useState<readonly [number, number] | null>(null);
@@ -114,6 +115,7 @@ function PlayersTab({ league, seam }: { league: LeagueSummary; seam: ScoutingSea
           count={players?.length}
           period={period}
           choosePeriod={choosePeriod}
+          bidOrder={bidOrder}
         />
         {players === undefined ? (
           <Loading className="px-3 py-2">{loadingWords}</Loading>

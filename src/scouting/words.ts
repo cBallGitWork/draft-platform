@@ -1,6 +1,7 @@
 // What Scouting says, in one place for Craig to change in the pull request.
 
 import type { Area } from "../../convex/lineup/pitch";
+import type { WaiverOrderType } from "../../convex/rules/leagueRulesShape";
 import { RANKED_MINUTES } from "../../convex/scouting/per90Figures";
 import { PERIOD_GAMEWEEKS } from "../../convex/scouting/periods";
 import {
@@ -18,7 +19,7 @@ import {
   TACKLES_WON,
 } from "../../convex/scoring/statKeys";
 import { runNameWords, type FirstRun } from "../myTeam/claims/words";
-import { AREA_PLAYER_WORDS, lastSeasonPointsColumn, PLAYERS_TITLE, STAT_WORD, statNames, underSiteScoringWords } from "../shared/words";
+import { AREA_PLAYER_WORDS, bottomBidsFirstWords, lastSeasonPointsColumn, PLAYERS_TITLE, STAT_WORD, statNames, underSiteScoringWords } from "../shared/words";
 import { afterLastMatchWords, gameweekShort, seasonShortWords, weekdayTimeWords } from "../shared/when/words";
 import type { HeldByFilter, Period } from "./seam";
 
@@ -66,9 +67,16 @@ export const availabilityWords: Record<HeldByFilter, string> = {
   onWaivers: "Released",
   owned: "Owned",
 };
-/** Under the filters while Released is chosen, what released means (Craig, 18 Nov 2026, on #2655;
- *  spec/08, Waivers and free agency). */
-export const releasedExplained = "Bids on a released player settle when his Status says. The league's bid order decides who gets him.";
+/** Under the filters while Released is chosen, what released means and who bids first in the
+ *  league's own order (Craig, 18 Nov 2026, on #2655, and 9 Dec 2026, on #2999; spec/08, Waivers and
+ *  free agency), or only when bids settle while the order loads. */
+export const releasedExplained = (order: WaiverOrderType | undefined) =>
+  [
+    "The Status column shows when bids on a released player settle.",
+    order === undefined ? null : order === "rotating" ? "Last winner goes to the back." : bottomBidsFirstWords,
+  ]
+    .filter((line) => line !== null)
+    .join(" ");
 export const positionLabel = "Position";
 export const everyPositionWords = "Every position";
 export const clubLabel = "Club";
