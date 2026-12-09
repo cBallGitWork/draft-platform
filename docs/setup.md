@@ -200,13 +200,25 @@ move up doesn't bring it back.
 
 ## Restoring saved data
 
+The team is on Convex Professional (2 Dec 2026, #2875). Live (`quirky-pig-255`) backs up every day
+at 08:07 GMT, tables only, about 150 MB, on its **Backup & Restore** page. Spending caps are on the
+team's Billing page ($5 warning, $10 hard stop, which switches off every deployment, live too);
+dev (`spotted-mosquito-905`) switches itself off past 20 GB of database I/O a month, on its
+**Usage Limits** page.
+
 A release that could strand saved data (a table or field removed, or a type narrowed) backs it up
 first (`scripts/release.mjs`); one that only adds tables or fields, or widens a type, doesn't, and
 its log says it strands nothing. The backup's Vercel
 build log says `Backup taken: snapshot <timestamp>`, and Convex keeps it on the production
-deployment's **Backup & Restore** page, two at most on the free plan, each for 7 days. If the
-backup fails the release stops, nothing goes live, and the log says why: with two already kept,
-delete the older there and redeploy from Vercel.
+deployment's **Backup & Restore** page for 7 days. If the
+backup fails the release stops, nothing goes live, and the log says why.
+
+To check a backup restores, put live's onto dev (this replaces staging's data; tested 2 Dec 2026):
+
+1. Dev's **Backup & Restore** page: **Backup Now**, so dev's own data can come back.
+2. **Restore from**: pick Production; on the backup's row menu, **Restore**. Only dev's tables are
+   replaced; its code, environment variables, schedules and files stay.
+3. Check the `leagues` table on dev holds live's leagues, with the same ids.
 
 To undo such a release with its data:
 
