@@ -83,3 +83,41 @@ test("the admin's link by hand stands through the next link run, and an FPL code
   );
   await expect(t.mutation(links.linkByHand, { kind: "player", code: SM_PL.wrenfield, fplCode: 1 })).rejects.toThrow("FPL holds no player with code 1");
 });
+
+/** Luton's 2024 squad as both feeds held it: Morris in each, and a man FPL's list doesn't name. */
+const [MORRIS, STRANGER, FPL_MORRIS, FPL_ONLY] = [70001, 70002, 80001, 80002];
+
+async function pastSeasonHeld(t: TestConvex) {
+  await t.run(async (ctx) => {
+    const luton = { season: 2024, clubCode: 102, club: "Luton Town" };
+    await ctx.db.insert("sportmonksPastSquadMen", { ...luton, playerCode: MORRIS, shortName: "C. Morris", fullName: "Carlton Morris" });
+    await ctx.db.insert("sportmonksPastSquadMen", { ...luton, playerCode: STRANGER, shortName: "A. Stranger", fullName: "Alan Stranger" });
+    await ctx.db.insert("pastSeasonPlayers", { season: 2024, playerCode: FPL_MORRIS, shortName: "Morris", fullName: "Carlton Morris", club: "Luton" });
+    await ctx.db.insert("pastSeasonPlayers", { season: 2023, playerCode: FPL_ONLY, shortName: "Someone", fullName: "Some One", club: "Luton" });
+  });
+}
+
+const linkRow = (t: TestConvex, code: number) =>
+  t.run((ctx) => ctx.db.query("sportmonksFplLinks").withIndex("by_kind_and_code", (q) => q.eq("kind", "player").eq("code", code)).unique());
+
+test("S14.16: the link run links each past season's man to that season's FPL man by name, within the club his own is named as, and holds the rest unlinked", async () => {
+  const t = freshConvex();
+  await bothFeedsHeld(t, RAN_AT);
+  await pastSeasonHeld(t);
+
+  expect((await t.mutation(links.link, { ranAt: RAN_AT })).player).toEqual({ linked: 8, unlinked: 3 });
+  expect(await linkRow(t, MORRIS)).toMatchObject({ fplCode: FPL_MORRIS, candidates: [], since: RAN_AT });
+  expect(await linkRow(t, STRANGER)).toMatchObject({ fplCode: null, candidates: [] });
+});
+
+test("S14.16: the admin links a past squad's man by hand to a code only a past season's FPL list holds, before the link run has held him, and it stands", async () => {
+  const t = freshConvex();
+  await bothFeedsHeld(t, RAN_AT);
+  await pastSeasonHeld(t);
+
+  await t.mutation(links.linkByHand, { kind: "player", code: STRANGER, fplCode: FPL_ONLY });
+  await t.mutation(links.link, { ranAt: RAN_AT });
+
+  expect(await linkRow(t, STRANGER)).toMatchObject({ fplCode: FPL_ONLY, candidates: [], byHand: true });
+  await expect(t.mutation(links.linkByHand, { kind: "player", code: 1, fplCode: FPL_ONLY })).rejects.toThrow("No Sportmonks player 1 is held for linking");
+});

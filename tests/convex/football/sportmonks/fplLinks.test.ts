@@ -3,7 +3,7 @@
 // are matched to Sportmonks' players through (S14.16). Stored and run: fplLinksSync.test.ts.
 
 import { expect, test } from "vitest";
-import { linkAll, linkPlayers, nameWords, type HeldLinks } from "../../../../convex/football/sportmonks/fplLinks";
+import { linkAll, linkPastSeasons, linkPlayers, nameWords, type HeldLinks } from "../../../../convex/football/sportmonks/fplLinks";
 import { mapFpl } from "../../../../convex/football/fpl/fpl";
 import { mapSportmonks } from "../../../../convex/football/sportmonks/sportmonks";
 import { CLUB_CODE, FIXTURE_CODE, PLAYER_CODE, recordedFpl } from "../../../support/recorded/fpl.payloads";
@@ -91,4 +91,55 @@ test("a name's words are lower case and unaccented, Ø and all", () => {
   expect(nameWords("Martin Ødegaard")).toEqual(["martin", "odegaard"]);
   expect(nameWords("David Raya Martín")).toEqual(["david", "raya", "martin"]);
   expect(nameWords("Brighton & Hove Albion")).toEqual(["brighton", "and", "hove", "albion"]);
+});
+
+/** A past season's man: Sportmonks' at a club by its id and name, or FPL's at a club by its name. */
+const pastSm = (code: number, fullName: string, clubCode: number, club: string) => ({ code, name: fullName, fullName, clubCode, club });
+const pastFpl = (code: number, fullName: string, club: string) => ({ code, name: fullName, fullName, club });
+
+test("S14.16: a past season's man links within the FPL club his own is named as that season: by the name it is linked to now, the same name, or one within the other", () => {
+  const season = {
+    men: [pastSm(1, "Harry Kane", 101, "Tottenham Hotspur"), pastSm(2, "Carlton Morris", 102, "Luton Town"), pastSm(3, "Oli McBurnie", 103, "Sheffield United")],
+    fplMen: [pastFpl(11, "Harry Kane", "Spurs"), pastFpl(12, "Carlton Morris", "Luton"), pastFpl(13, "Oli McBurnie", "Sheffield Utd"), pastFpl(14, "Harry Kane", "Luton")],
+  };
+
+  expect(linkPastSeasons([season], new Map([[101, "Spurs"]]), new Map())).toEqual([
+    { code: 1, fplCode: 11, candidates: [] },
+    { code: 2, fplCode: 12, candidates: [] },
+    { code: 3, fplCode: 13, candidates: [] },
+  ]);
+  // With no link to "Spurs", Tottenham's name fits no FPL club that season: Kane stays unlinked.
+  expect(linkPastSeasons([season], new Map(), new Map())[0]).toEqual({ code: 1, fplCode: null, candidates: [] });
+});
+
+test("S14.16: a past man linked in one season is held through the others, and one no season links keeps every candidate any found", () => {
+  const latest = {
+    men: [pastSm(1, "Ben White", 101, "Arsenal"), pastSm(2, "John Smith", 101, "Arsenal")],
+    fplMen: [pastFpl(11, "Ben White", "Arsenal"), pastFpl(21, "John Smith", "Arsenal"), pastFpl(22, "John Smith", "Arsenal")],
+  };
+  const earlier = {
+    men: [pastSm(1, "Ben White", 102, "Brighton"), pastSm(2, "John Smith", 102, "Brighton")],
+    fplMen: [pastFpl(12, "Ben White", "Brighton"), pastFpl(23, "John Smith", "Brighton"), pastFpl(24, "John Smith", "Brighton")],
+  };
+
+  expect(linkPastSeasons([latest, earlier], new Map(), new Map())).toEqual([
+    { code: 1, fplCode: 11, candidates: [] },
+    { code: 2, fplCode: null, candidates: [21, 22, 23, 24] },
+  ]);
+  // A man held already is never worked out again, and the FPL code he holds is taken.
+  expect(linkPastSeasons([latest], new Map(), new Map([[1, 11], [3, 21]]))).toEqual([{ code: 2, fplCode: null, candidates: [21, 22] }]);
+});
+
+test("S14.16: a man this season's names leave unlinked links through a past season, and a past man never takes a code this season's man holds", () => {
+  const { fpl, sportmonks } = recordedRows();
+  const past = {
+    men: [pastSm(SM_PL.wrenfield, "Tobias Wrenfield", SM_PL.arsenal, "Arsenal"), pastSm(70, "Bukayo Saka", SM_PL.arsenal, "Arsenal")],
+    fplMen: [pastFpl(990001, "Tobias Wrenfield", "Arsenal"), pastFpl(PLAYER_CODE.saka, "Bukayo Saka", "Arsenal")],
+  };
+
+  const found = new Map(linkAll(sportmonks, fpl, NONE_HELD, [past]).player.map((each) => [each.code, each]));
+
+  expect(found.get(SM_PL.wrenfield)).toEqual({ code: SM_PL.wrenfield, fplCode: 990001, candidates: [] });
+  expect(found.get(SM_PL.saka)?.fplCode).toBe(PLAYER_CODE.saka);
+  expect(found.get(70)).toEqual({ code: 70, fplCode: null, candidates: [PLAYER_CODE.saka] });
 });

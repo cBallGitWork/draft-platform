@@ -4,13 +4,14 @@ import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from
 import { keepScoutingPlayer } from "../../scouting/scoutingPlayers";
 import { takeAllOrThrow } from "../../shared/cappedRead";
 import { sportmonksLineupMan, sportmonksLinkKind } from "../../schema";
-import { linkAll, type Found, type HeldLinks, type LinkKind, type LinkRows } from "./fplLinks";
+import { linkAll, type Found, type HeldLinks, type LinkKind, type LinkRows, type PastSeason } from "./fplLinks";
 import { PREMIER_LEAGUE } from "./sportmonks";
 import { SPORTMONKS_STAT_IDS } from "./sportmonksStats";
 
 // The links to FPL's codes stored (#1421): after each six-hourly read of the Premier League, every
-// club, man and match Sportmonks holds for it and has no link yet is linked by fplLinks.ts, and
-// each one that links to nothing or to two is held unlinked, never dropped or guessed. The admin
+// club, man and match Sportmonks holds for it, and each man of a past season's squad (#3092), with
+// no link yet is linked by fplLinks.ts, and each one that links to nothing or to two is held
+// unlinked, never dropped or guessed. The admin
 // links those by hand, a link that stands. Until the admin dashboard has a picture with a place
 // for them, the list and the hand link run from the CLI:
 // `npx convex run football/sportmonks/fplLinksSync:unlinked`, and
@@ -36,7 +37,7 @@ export const link = internalMutation({
     const held = { club: new Map<number, number>(), player: new Map<number, number>(), match: new Map<number, number>() } satisfies HeldLinks;
     for (const row of rows) if (row.fplCode !== null) held[row.kind].set(row.code, row.fplCode);
     const fpl = await fplRows(ctx);
-    const found = linkAll(await sportmonksRows(ctx), fpl, held);
+    const found = linkAll(await sportmonksRows(ctx), fpl, held, await pastSeasons(ctx));
     const byKey = new Map(rows.map((row) => [keyOf(row.kind, row.code), row]));
     for (const kind of KINDS) for (const each of found[kind]) await write(ctx, kind, each, byKey.get(keyOf(kind, each.code)), ranAt);
     const linkedMen = new Set([...held.player.values(), ...found.player.flatMap(({ fplCode }) => (fplCode === null ? [] : [fplCode]))]);
@@ -105,6 +106,34 @@ async function fplRows(ctx: QueryCtx): Promise<LinkRows & { players: Doc<"player
   };
 }
 
+/** Each past season's men, Sportmonks' squads (sportmonksPastSquads.ts) and FPL's list (#3090),
+ *  newest season first, so a man is linked by his latest names: one index step a season. */
+async function pastSeasons(ctx: QueryCtx): Promise<PastSeason[]> {
+  const seasons: PastSeason[] = [];
+  const squads = () => ctx.db.query("sportmonksPastSquadMen");
+  let row = await squads().withIndex("by_season_and_playerCode").order("desc").first();
+  while (row !== null) {
+    const { season } = row;
+    const tooMany = (what: string) => `More than ${PLAYERS_MOST} ${what} are held for ${season}`;
+    const men = squads().withIndex("by_season_and_playerCode", (q) => q.eq("season", season));
+    const fplMen = ctx.db.query("pastSeasonPlayers").withIndex("by_season_and_playerCode", (q) => q.eq("season", season));
+    seasons.push({
+      men: (await takeAllOrThrow(men, PLAYERS_MOST, tooMany("Sportmonks past squad men"))).map((man) => ({ ...asPastMan(man), clubCode: man.clubCode })),
+      fplMen: (await takeAllOrThrow(fplMen, PLAYERS_MOST, tooMany("past FPL men"))).map(asPastMan),
+    });
+    row = await squads()
+      .withIndex("by_season_and_playerCode", (q) => q.lt("season", season))
+      .order("desc")
+      .first();
+  }
+  return seasons;
+}
+
+/** A past season's man, Sportmonks' or FPL's, as the linking reads him. */
+function asPastMan({ playerCode, shortName, fullName, club, birthDate }: { playerCode: number; shortName: string; fullName: string; club: string; birthDate?: string }) {
+  return { code: playerCode, name: shortName, fullName, club, ...(birthDate !== undefined && { birthDate }) };
+}
+
 /** One row's link, null for one the link run hasn't held yet. */
 export function linkOf(ctx: QueryCtx, kind: LinkKind, code: number) {
   return ctx.db
@@ -114,25 +143,35 @@ export function linkOf(ctx: QueryCtx, kind: LinkKind, code: number) {
 }
 
 /** The admin's link of one Sportmonks row to FPL's code for it, over whatever the link run found:
- *  his standing override. An FPL code another row of its kind holds is refused, as is a row or a
- *  code neither feed holds. */
+ *  his standing override. A man a past season's squad holds can be linked before the link run has
+ *  held him, and to a code only a past season's FPL list holds (S14.16). An FPL code another row of
+ *  its kind holds is refused, as is a row or a code neither feed holds. */
 export const linkByHand = internalMutation({
   args: { kind: sportmonksLinkKind, code: v.number(), fplCode: v.number() },
   returns: v.null(),
   handler: async (ctx, { kind, code, fplCode }) => {
     const held = await linkOf(ctx, kind, code);
-    if (held === null) throw new Error(`No Sportmonks ${kind} ${code} is held for linking`);
+    if (held === null && !(kind === "player" && (await pastSquadHolds(ctx, code)))) throw new Error(`No Sportmonks ${kind} ${code} is held for linking`);
     if (!(await fplHolds(ctx, kind, fplCode))) throw new Error(`FPL holds no ${kind} with code ${fplCode}`);
     const other = await ctx.db
       .query("sportmonksFplLinks")
       .withIndex("by_kind_and_fplCode", (q) => q.eq("kind", kind).eq("fplCode", fplCode))
       .first();
     if (other !== null && other.code !== code) throw new Error(`FPL's ${kind} ${fplCode} is already Sportmonks' ${other.code}`);
-    await ctx.db.patch("sportmonksFplLinks", held._id, { fplCode, candidates: [], byHand: true });
-    if (kind === "player") await notePlayerLink(ctx, held.fplCode, fplCode);
+    if (held === null) await ctx.db.insert("sportmonksFplLinks", { kind, code, fplCode, candidates: [], byHand: true, since: Date.now() });
+    else await ctx.db.patch("sportmonksFplLinks", held._id, { fplCode, candidates: [], byHand: true });
+    if (kind === "player") await notePlayerLink(ctx, held?.fplCode ?? null, fplCode);
     return null;
   },
 });
+
+async function pastSquadHolds(ctx: QueryCtx, playerCode: number): Promise<boolean> {
+  const man = await ctx.db
+    .query("sportmonksPastSquadMen")
+    .withIndex("by_playerCode", (q) => q.eq("playerCode", playerCode))
+    .first();
+  return man !== null;
+}
 
 /** A man linked by hand: FPL's code noted on his row, and taken off the row he was linked to before. */
 async function notePlayerLink(ctx: MutationCtx, was: number | null, fplCode: number) {
@@ -152,7 +191,17 @@ async function fplHolds(ctx: QueryCtx, kind: LinkKind, fplCode: number): Promise
     .query(table)
     .withIndex("by_code", (q) => q.eq("code", fplCode))
     .first();
-  return row !== null;
+  if (row !== null || kind !== "player") return row !== null;
+  return (await pastFplMan(ctx, fplCode)) !== null;
+}
+
+/** A man in a past season's FPL list by his code, the latest season's where several hold him. */
+export function pastFplMan(ctx: QueryCtx, playerCode: number) {
+  return ctx.db
+    .query("pastSeasonPlayers")
+    .withIndex("by_playerCode_and_season", (q) => q.eq("playerCode", playerCode))
+    .order("desc")
+    .first();
 }
 
 const unlinkedRow = v.object({

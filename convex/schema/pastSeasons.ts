@@ -55,7 +55,9 @@ export const pastSeasonPlayer = v.object({
 
 export const pastSeasonTables = {
   pastPlayerMatchStats: defineTable(pastSeasonRow).index("by_season_and_playerCode", ["season", "playerCode"]),
-  pastSeasonPlayers: defineTable(pastSeasonPlayer).index("by_season_and_playerCode", ["season", "playerCode"]),
+  pastSeasonPlayers: defineTable(pastSeasonPlayer)
+    .index("by_season_and_playerCode", ["season", "playerCode"])
+    .index("by_playerCode_and_season", ["playerCode", "season"]),
   /** Each player's points in a past season under the site's set as it stands (#1114; spec/19, and
    *  spec/04's fallback ranking): a row a player in that season's data, one who played none on no
    *  points. `points` holds his matches' sum at each position (positionTables.ts's POSITIONS), as
