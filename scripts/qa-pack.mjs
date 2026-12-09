@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // qa/'s manual regression pack (#3107): its CSV is the source of truth and the .xlsx is made from it,
 // never edited on its own (#2849). `npm run qa:xlsx` writes the .xlsx from the CSV; `--check` (in
-// `npm run check:rules` and `npm run verify`, so CI) fails when the .xlsx no longer matches it.
+// `npm run check:rules`) fails when the .xlsx no longer matches it.
 // The workbook is written by hand, plain XML in a zip, so it needs no library, and the check compares
 // each part's unzipped XML, which doesn't change with the zlib version that packed it.
 
