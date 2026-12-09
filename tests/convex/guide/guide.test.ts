@@ -63,6 +63,14 @@ describe("reading the Guide", () => {
     expect((await t.run((ctx) => ctx.db.get("guideEntries", stars)))?.text).toBeUndefined();
   });
 
+  test("S23.4: an entry added before its text was held apart opens with its text before the one-off has run", async () => {
+    const stars = await t.run(async (ctx) => {
+      const sectionId = await ctx.db.insert("guideSections", { title: "Basics", order: 0 });
+      return ctx.db.insert("guideEntries", { sectionId, title: "Stars", text: "A star is…", order: 0 });
+    });
+    expect(await textOf(stars)).toBe("A star is…");
+  });
+
   test("S23.4: someone signed out can't read it", async () => {
     await expectRefused(t.query(api.guide.guide.list, {}), refusals.signedOut);
     await expectRefused(t.query(api.guide.entryTexts.entryText, { entry: { formation: { kind: "preset", name: "4-4-2" } } }), refusals.signedOut);
