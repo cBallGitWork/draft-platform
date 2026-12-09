@@ -13,7 +13,7 @@ import { leagueTableFrom, pointsOf, tableOf } from "./sentTables";
 import { shownDeadline } from "../gameweeks/usedGameweeks";
 import { onAutoTeam } from "../lineup/autoTeamSwitch";
 import { heldFixturesSeason } from "../shared/fixtures";
-import { managerNamesOf } from "../signIn/displayName";
+import { managerNamesOf } from "../shared/displayNames";
 
 // The league's fixtures and table (#33; spec/09, spec/12 "table and fixtures"), for anyone with a
 // part in it. Each gameweek the league has begun has its fixtures as stored once it began, none in

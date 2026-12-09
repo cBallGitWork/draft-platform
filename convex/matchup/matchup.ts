@@ -26,7 +26,7 @@ import { byKickoffOrder } from "../shared/fixtures";
 import { findClubByCode } from "../shared/players";
 import { readOnce } from "../shared/readOnce";
 import { onAutoTeam } from "../lineup/autoTeamSwitch";
-import { managerNameOf } from "../signIn/displayName";
+import { managerNameOf } from "../shared/displayNames";
 import { lineupPointsDelayed } from "../stats/livePrints";
 
 // One head-to-head in one gameweek (#34; spec/10, The matchup, as a live match; spec/14, On

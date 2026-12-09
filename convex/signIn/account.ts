@@ -3,7 +3,7 @@ import { query } from "../_generated/server";
 import { currentLeagueOf, switchableLeagues } from "../leagues/lastLeague";
 import { isAdmin, signedInEmail } from "../shared/leagueAccess";
 import { leagueSummary, leaguesOf } from "../leagues/myLeagues";
-import { nameOf } from "./displayName";
+import { nameOf } from "../shared/displayNames";
 
 /** Who this browser is signed in as, or null when signed out, their leagues (spec/12), those the
  *  league switcher offers, and the one the app is in (#76), always one of those: in a league is
