@@ -5,7 +5,7 @@ import { internalAction, internalMutation, internalQuery, type QueryCtx } from "
 import { takeAllOrThrow } from "../../shared/cappedRead";
 import { londonHour } from "../../shared/moments";
 import { DAILY_RUN_UK_HOUR } from "../../positions/positionsSync";
-import { PLAYERS_MOST } from "./fplLinksSync";
+import { pastFplMan, PLAYERS_MOST } from "./fplLinksSync";
 import { sportmonksToken } from "./sportmonks";
 
 // Every FPL player code saved league data still holds that no Sportmonks man is linked to (#3016),
@@ -172,7 +172,8 @@ export const noteUnlinked = internalMutation({
 });
 
 /** What the admin links before the switch: each unlinked FPL code saved league data holds, his name
- *  where FPL's player list has him, and since when he has waited, longest first. */
+ *  where FPL's player list has him, or else a past season's (S14.16), and since when he has waited,
+ *  longest first. */
 export const unlinkedSaved = internalQuery({
   args: {},
   returns: v.array(v.object({ fplCode: v.number(), name: v.union(v.string(), v.null()), since: v.number() })),
@@ -184,7 +185,8 @@ export const unlinkedSaved = internalQuery({
           .query("players")
           .withIndex("by_code", (q) => q.eq("code", fplCode))
           .first();
-        return { fplCode, name: player?.fullName ?? null, since };
+        const name = player?.fullName ?? (await pastFplMan(ctx, fplCode))?.fullName ?? null;
+        return { fplCode, name, since };
       }),
     );
   },

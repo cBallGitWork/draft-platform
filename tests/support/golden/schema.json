@@ -28965,6 +28965,13 @@
             "season",
             "playerCode"
           ]
+        },
+        {
+          "indexDescriptor": "by_playerCode_and_season",
+          "fields": [
+            "playerCode",
+            "season"
+          ]
         }
       ],
       "stagedDbIndexes": [],

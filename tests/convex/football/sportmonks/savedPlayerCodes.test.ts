@@ -41,6 +41,18 @@ test("S14.16: the admin's list holds every FPL code in saved league data with no
   expect(listed.every(({ since, name }) => since === RAN_AT && name === null)).toBe(true);
 });
 
+test("S14.16: a man who has left the Premier League is named on the admin's list from the latest past season's FPL list", async () => {
+  const t = freshConvex();
+  await t.run(async (ctx) => {
+    await ctx.db.insert("pastSeasonPlayers", { season: 2023, playerCode: PAST_SEASON, shortName: "Morris", fullName: "C. Morris", club: "Luton" });
+    await ctx.db.insert("pastSeasonPlayers", { season: 2024, playerCode: PAST_SEASON, shortName: "Morris", fullName: "Carlton Morris", club: "Luton" });
+  });
+
+  await t.mutation(unlinkedCodes.noteUnlinked, { fplCodes: [PAST_SEASON], ranAt: RAN_AT });
+
+  expect(await t.query(unlinkedCodes.unlinkedSaved, {})).toEqual([{ fplCode: PAST_SEASON, name: "Carlton Morris", since: RAN_AT }]);
+});
+
 test("S14.16: a man still unlinked keeps how long he has waited, and one no longer held comes off the list", SLOW_TEST, async () => {
   const { t, squadRowId } = await leagueHoldingUnlinkedMen();
   await t.action(unlinkedCodes.findUnlinked, { ranAt: RAN_AT });
