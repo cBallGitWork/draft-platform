@@ -103,7 +103,7 @@ async function readJson(path) {
 
 /** The season's FPL clubs, read from a JSON list or a CSV whose header names its columns (a quoted
  *  value throws, as the CSV isn't read that far). */
-export async function readTeams(path) {
+async function readTeams(path) {
   const text = await readFile(path, "utf8");
   if (!path.endsWith(".csv")) return parseJson(text);
   if (text.includes('"')) throw new Error(`${path} quotes a value, which the clubs' CSV read doesn't take`);
