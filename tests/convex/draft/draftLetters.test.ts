@@ -33,7 +33,7 @@ const [A1, A2, A3, A4] = MIDS.map(({ code }) => code);
 const { as, start, pick, pause, resume, pass, read, setPickSeconds, setSquadSize } = draftSteps(() => ({ t, leagueId }));
 const letters = () =>
   t.run(async (ctx) =>
-    (await ctx.db.query("letters").collect()).map((row) => ({ to: row.to, ...letterAsRead(row, undefined), read: row.readAt !== undefined })),
+    (await ctx.db.query("letters").collect()).map((row) => ({ to: row.to, ...letterAsRead(row, undefined, new Map()), read: row.readAt !== undefined })),
   );
 /** The letters filed since `before` of them were. */
 const lettersSince = async (before: number) => (await letters()).slice(before);

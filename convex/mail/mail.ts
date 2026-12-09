@@ -4,8 +4,9 @@ import { callerEmail, refuse, runnerOf, signedInEmail } from "../shared/leagueAc
 import { PRODUCT_NAME } from "../shared/product";
 import { typedName, typedText } from "../shared/typedText";
 import { zoneOf } from "../signIn/timeZone";
-import { bylineOf, fileLetter, wholeLeague } from "./letters";
-import { letterAsRead } from "./letterMoments";
+import { fileLetter, wholeLeague } from "./letters";
+import { letterAsRead, peopleIn } from "./letterMoments";
+import { bylineNow, nameIn, namesOf } from "../signIn/displayName";
 import type { Doc, Id } from "../_generated/dataModel";
 import { letterKind, letterLink, offerOf } from "./letterShape";
 import { BODY_MAX, LATEST_LETTERS, LETTERS_SHOWN, SUBJECT_MAX } from "./mailLimits";
@@ -82,7 +83,8 @@ export const letters = query({
     const rows = leagueId === undefined ? await listedLetters(ctx, email) : await leagueLetters(ctx, email, leagueId);
     const waiting = await waitingOn(ctx, email, rows);
     const asks = await asksOn(ctx, email, rows);
-    return rows.map((row) => summaryOf(row, zone, waiting, asks));
+    const names = await namesIn(ctx, rows);
+    return rows.map((row) => summaryOf(row, zone, waiting, asks, names));
   },
 });
 
@@ -121,16 +123,29 @@ async function waitingOn(ctx: QueryCtx, email: string, rows: readonly Doc<"lette
   return waiting;
 }
 
+/** What `rows` call each person they name, and each who wrote one, as they are called now (S25.13). */
+async function namesIn(ctx: QueryCtx, rows: readonly Doc<"letters">[]): Promise<LetterNames> {
+  const writers = rows.flatMap((row) => (row.from === undefined ? [] : [row.from]));
+  return { named: await namesOf(ctx, rows.flatMap(peopleIn)), bylines: await namesOf(ctx, writers, bylineNow) };
+}
+type LetterNames = { named: ReadonlyMap<string, string>; bylines: ReadonlyMap<string, string> };
+
 /** A letter as the screens list it, its times told in `zone`, the reader's as they read it (#912),
- *  whether it is among those `waiting` on them, and where they stand on asking to be commissioner
- *  (`asksOn`). */
-const summaryOf = (row: Doc<"letters">, zone: string | undefined, waiting: ReadonlySet<Id<"letters">>, asks: AskStandings): LetterSummary => ({
+ *  its people as `names` calls them, whether it is among those `waiting` on them, and where they
+ *  stand on asking to be commissioner (`asksOn`). */
+const summaryOf = (
+  row: Doc<"letters">,
+  zone: string | undefined,
+  waiting: ReadonlySet<Id<"letters">>,
+  asks: AskStandings,
+  names: LetterNames,
+): LetterSummary => ({
   letterId: row._id,
   leagueName: row.leagueName ?? PRODUCT_NAME,
   at: row.at,
   kind: row.kind ?? null,
-  from: row.from === undefined ? null : bylineOf(row.from),
-  ...letterAsRead(row, zone),
+  from: row.from === undefined ? null : nameIn(names.bylines, row.from),
+  ...letterAsRead(row, zone, names.named),
   read: row.readAt !== undefined,
   link: row.link ?? null,
   needsYou: waiting.has(row._id),
@@ -154,7 +169,8 @@ export const latest = query({
     const zone = await zoneOf(ctx, email);
     const waiting = await waitingOn(ctx, email, rows);
     const asks = await asksOn(ctx, email, rows);
-    const summaries = rows.map((row) => summaryOf(row, zone, waiting, asks));
+    const names = await namesIn(ctx, rows);
+    const summaries = rows.map((row) => summaryOf(row, zone, waiting, asks, names));
     return { letters: summaries.slice(0, LATEST_LETTERS), unread: rows.filter((row) => row.readAt === undefined).length, needsYou: summaries.filter((letter) => letter.needsYou) };
   },
 });

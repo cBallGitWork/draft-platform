@@ -1,7 +1,7 @@
 import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { query } from "../_generated/server";
-import { bylineOf } from "../mail/letters";
+import { bylineNow, nameIn, namesOf } from "../signIn/displayName";
 import { tradedSide } from "../schema";
 import { takeShown } from "../shared/cappedRead";
 import { managerOf } from "../shared/leagueAccess";
@@ -84,10 +84,10 @@ export const teamTransactions = v.object({
 export type TeamTransactions = Infer<typeof teamTransactions>;
 type Transaction = Infer<typeof transaction>;
 
-/** The team's transaction in a league event, if it is one. */
-function transactionOf({ at, by, event }: Doc<"leagueEvents">, teamId: Id<"teams">, email: string): Transaction | null {
+/** The team's transaction in a league event, if it is one, naming whoever made it as `bylines` does. */
+function transactionOf({ at, by, event }: Doc<"leagueEvents">, teamId: Id<"teams">, email: string, bylines: ReadonlyMap<string, string>): Transaction | null {
   if (!isListedMove(event)) return null;
-  const done = { at, by: bylineOf(by), yours: by === email };
+  const done = { at, by: nameIn(bylines, by), yours: by === email };
   if (event.kind === "tradeMade") {
     if (event.fromTeamId === teamId) return { ...done, kind: "traded", in: event.gets, out: event.gives, otherTeamName: event.toTeamName };
     if (event.toTeamId === teamId) return { ...done, kind: "traded", in: event.gives, out: event.gets, otherTeamName: event.fromTeamName };
@@ -136,7 +136,8 @@ export const ofMyTeam = query({
       ),
     );
     const moves = ofEachKind.flatMap((ofKind) => ofKind.rows).toSorted(newestFirst);
-    const transactions = moves.flatMap((row) => transactionOf(row, team._id, email) ?? []);
+    const bylines = await namesOf(ctx, moves.map((row) => row.by), bylineNow);
+    const transactions = moves.flatMap((row) => transactionOf(row, team._id, email, bylines) ?? []);
     return {
       transactions: transactions.filter((transaction) => !madeFor(transaction, transactions)),
       cut: ofEachKind.some((ofKind) => ofKind.more),

@@ -4,7 +4,8 @@ import { internalMutation, query, type MutationCtx, type QueryCtx } from "../_ge
 import type { DeadlineRule } from "../gameweeks/deadline";
 import { classicFormationsOf, draftRulesOf, FIRST_RULES, instructionsOf, tieBreaksOf, tradeRulesOf } from "./firstRules";
 import { getLeague, memberOf, refuse, runnerOf } from "../shared/leagueAccess";
-import { bylineOf, recordEvent } from "../mail/letters";
+import { recordEvent } from "../mail/letters";
+import { bylineNow } from "../signIn/displayName";
 import { checkSoon } from "../leagues/leagueChecks";
 import { checkGamesFor, checkLeagueRules, gamesWords, UnsoundRules, whyMostGames } from "./leagueRulesCheck";
 import { roundsInARoundRobin } from "../table/roundRobin";
@@ -71,7 +72,7 @@ async function refuseStale(ctx: QueryCtx, leagueId: Id<"leagues">, email: string
     .order("desc")
     .take(EVENTS_SEARCHED_FOR_SAVER);
   for (const { by, at, event } of events) {
-    if (event.kind === "rulesChanged") refuse(rulesRefusals.changedSince(bylineOf(by), at, zone));
+    if (event.kind === "rulesChanged") refuse(rulesRefusals.changedSince(await bylineNow(ctx, by), at, zone));
   }
   refuse(rulesRefusals.changedSince(null, latestRow?._creationTime ?? Date.now(), zone));
 }

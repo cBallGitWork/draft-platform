@@ -2,7 +2,8 @@ import { describe, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import { nameOf } from "../../../convex/signIn/displayName";
 import { displayNameRefusals } from "../../../convex/signIn/displayNameWords";
-import { ANN, BOB, accountOf, actingAs,addManager, adminCreatesLeague, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
+import { ANN, BOB, COMMISSIONER, TEAM_2, accountOf, actingAs,addManager, adminCreatesLeague, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
+import { ARSENAL, SAKA, insertClubs, insertPlayerRows } from "../../support/convex/footballRows.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 
 // A manager's one display name across his leagues (spec/25 S25.2, S25.3).
@@ -55,5 +56,32 @@ describe("S25.3: 1 to 30 characters, an emoji one, unique in each of his leagues
     const { t, leagueId } = await freshLeague({ managers: [`${long}@one.example`] });
     await addManager(t, leagueId, `${long}@two.example`);
     expect(await nameHeld(t, `${long}@two.example`)).toBe(`${"b".repeat(29)}2`);
+  });
+});
+
+describe("S25.13: a changed name shows everywhere, old letters included", () => {
+  const mailOf = async (t: TestConvex, email: string) => (await actingAs(t, email)).query(api.mail.mail.letters, {});
+
+  test("letters filed before the change name him by his new name, as their writer too", async () => {
+    const { t, leagueId } = await freshLeague({ managers: [ANN, BOB] });
+    await (await actingAs(t, COMMISSIONER)).mutation(api.mail.mail.writeToLeague, { leagueId, subject: "Draft night", body: "Friday at eight." });
+    await changes(t, BOB, "Bobby Moore");
+    await changes(t, COMMISSIONER, "The Gaffer");
+    const letters = await mailOf(t, ANN);
+    expect(letters.map(({ subject }) => subject)).toContain(`Bobby Moore joined as manager of ${TEAM_2}`);
+    expect(letters.find(({ subject }) => subject === "Draft night")?.from).toBe("The Gaffer");
+    expect(letters.flatMap(({ subject, body, from }) => [subject, body, from])).not.toContainEqual(expect.stringMatching(/@|\{person:/));
+  });
+
+  test("the Transactions tab names whoever made a move by his name now", async () => {
+    const { t, leagueId, teams } = await freshLeague({ managers: [ANN] });
+    await t.run(async (ctx) => {
+      await insertClubs(ctx, [ARSENAL]);
+      await insertPlayerRows(ctx, [SAKA]);
+    });
+    await (await actingAs(t, COMMISSIONER)).mutation(api.squads.squads.assign, { leagueId, playerCode: SAKA.code, teamId: teams[0] });
+    await changes(t, COMMISSIONER, "The Gaffer");
+    const { transactions } = await (await actingAs(t, ANN)).query(api.squads.teamTransactions.ofMyTeam, { leagueId });
+    expect(transactions.map(({ by }) => by)).toEqual(["The Gaffer"]);
   });
 });

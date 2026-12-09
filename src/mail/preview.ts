@@ -5,7 +5,7 @@
 import type { Id } from "../../convex/_generated/dataModel";
 import type { LetterSummary } from "../../convex/mail/mail";
 import { LATEST_LETTERS } from "../../convex/mail/mailLimits";
-import { displayNameOf } from "../../convex/mail/letterWords";
+import { startingName } from "../../convex/mail/letterWords";
 import { HOUR_MS } from "../../convex/shared/time";
 import { nextStep, type TopBarState } from "../frame/topBar/topBarState";
 import { manager, previewChristmasBreak, previewSays, previewTeamNames, proLeague } from "../shared/preview";
@@ -14,7 +14,7 @@ import type { MailSeam } from "./seam";
 /** The newest letter came an hour ago, so the unread ones are this week's whenever the preview opens (#2450). */
 const NEWEST = Date.now() - HOUR_MS;
 /** The commissioner, as letters name him: by his display name (S16.11). */
-const commissioner = proLeague.commissionerEmail && displayNameOf(proLeague.commissionerEmail);
+const commissioner = proLeague.commissionerEmail && startingName(proLeague.commissionerEmail);
 
 type Made = Pick<LetterSummary, "subject" | "body" | "read"> & Partial<Pick<LetterSummary, "from" | "kind" | "link">>;
 const letter = (number: number, hoursAgo: number, { from = null, kind = "commissioner", link = null, ...made }: Made): LetterSummary => ({
@@ -55,8 +55,8 @@ const previewLetters: LetterSummary[] = [
     read: true,
   }),
   letter(5, 72, {
-    subject: `${displayNameOf(manager.email)} joined as manager of ${proLeague.teamName}`,
-    body: `${commissioner} added ${displayNameOf(manager.email)} as the manager of ${proLeague.teamName}.`,
+    subject: `${startingName(manager.email)} joined as manager of ${proLeague.teamName}`,
+    body: `${commissioner} added ${startingName(manager.email)} as the manager of ${proLeague.teamName}.`,
     read: true,
   }),
 ];
