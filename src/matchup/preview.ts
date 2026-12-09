@@ -174,7 +174,7 @@ function sideAt(teamName: string, men: Men, at: GameweekAt): MatchupSide {
     managerName: previewManagerNames[teamName] ?? null,
     points: counting.reduce((sum, slot) => sum + (slot.points ?? 0), 0),
     provisional: !final,
-    ...{ overridden: false, autoTeam: false },
+    overridden: false, autoTeam: false,
     lineup: { starters, bench },
     formation: null,
     runs: [...FIRST_RUNS],
