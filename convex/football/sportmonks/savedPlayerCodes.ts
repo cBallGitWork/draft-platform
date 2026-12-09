@@ -3,13 +3,18 @@ import { internal } from "../../_generated/api";
 import type { Doc, TableNames } from "../../_generated/dataModel";
 import { internalAction, internalMutation, internalQuery, type QueryCtx } from "../../_generated/server";
 import { takeAllOrThrow } from "../../shared/cappedRead";
+import { londonHour } from "../../shared/moments";
+import { DAILY_RUN_UK_HOUR } from "../../positions/positionsSync";
 import { PLAYERS_MOST } from "./fplLinksSync";
+import { sportmonksToken } from "./sportmonks";
 
 // Every FPL player code saved league data still holds that no Sportmonks man is linked to (#3016),
 // and how long each has waited: what the players switch waits on (Craig, 12 Nov 2026, on #1423:
 // "Wait for every link"; any player the conversion can't place goes on the admin's list). Searched
-// after each link run, a page at a time. Until the admin dashboard has a picture with a place for
-// it (#3011), the list runs from the CLI:
+// a page at a time, once a day at 06:00 UK rather than after each six-hourly link run, as it reads
+// every row of about 20 tables (Craig, 8 Dec 2026, on #3024), and on demand:
+// `npx convex run football/sportmonks/savedPlayerCodes:findUnlinked '{}'`. Until the admin
+// dashboard has a picture with a place for it (#3011), the list runs from the CLI:
 // `npx convex run football/sportmonks/savedPlayerCodes:unlinkedSaved`.
 
 /** Rows read a page. */
@@ -111,11 +116,25 @@ export const linkedFplCodes = internalQuery({
   },
 });
 
-/** Every place searched, and the codes in them no link holds noted at `ranAt`. */
-export const findUnlinked = internalAction({
-  args: { ranAt: v.number() },
+/** The cron's: starts a search at `DAILY_RUN_UK_HOUR` in the UK, only where Sportmonks is read, as
+ *  the links it checks against come from there. */
+export const daily = internalMutation({
+  args: {},
   returns: v.null(),
-  handler: async (ctx, { ranAt }) => {
+  handler: async (ctx) => {
+    const now = Date.now();
+    if (sportmonksToken() !== null && londonHour(now) === DAILY_RUN_UK_HOUR) {
+      await ctx.scheduler.runAfter(0, internal.football.sportmonks.savedPlayerCodes.findUnlinked, { ranAt: now });
+    }
+    return null;
+  },
+});
+
+/** Every place searched, and the codes in them no link holds noted at `ranAt`, or now. */
+export const findUnlinked = internalAction({
+  args: { ranAt: v.optional(v.number()) },
+  returns: v.null(),
+  handler: async (ctx, { ranAt = Date.now() }) => {
     const held = new Set<number>();
     for (const source of SOURCE_NAMES) {
       let cursor: string | null = null;
