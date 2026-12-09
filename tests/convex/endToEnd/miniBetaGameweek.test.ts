@@ -137,5 +137,5 @@ test("the four-team league plays gameweek 6 end to end: live, provisional, then 
     };
   };
   const byTeam = (one: { teamId: string }, other: { teamId: string }) => one.teamId.localeCompare(other.teamId);
-  expect(table.table.map(({ teamName: _name, ...row }) => row).sort(byTeam)).toEqual([...teams.values()].map(rowFor).sort(byTeam));
+  expect(table.table.map(({ teamName: _name, managerName: _manager, ...row }) => row).sort(byTeam)).toEqual([...teams.values()].map(rowFor).sort(byTeam));
 });

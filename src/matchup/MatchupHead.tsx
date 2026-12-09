@@ -6,6 +6,7 @@ import type { Matchup } from "./seam";
 import { matchupLink } from "./paths";
 import { onPitch } from "./SidePitch";
 import { Status } from "../ui/Panel";
+import { ManagerName } from "../ui/ManagerName";
 import {
   figureWords,
   finalWords,
@@ -118,6 +119,7 @@ function TeamHead({ side, control }: { side: MatchupSide; control: ReactNode }) 
   return (
     <div className="flex min-w-0 flex-col items-center gap-1 text-center">
       <p className="text-lead wrap-break-word display-face lg:text-title">{sideName(side)}</p>
+      {side.kind === "team" && <ManagerName name={side.managerName} />}
       <Standing side={side} />
       {control}
     </div>

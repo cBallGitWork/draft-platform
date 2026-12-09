@@ -12,6 +12,7 @@ import { tellNotStarted, tellStartDate, tellUpNext } from "./draftLetters";
 import { checkSoon } from "../leagues/leagueChecks";
 import { DRAFT_FEWEST_TEAMS } from "./draftLimits";
 import { draftOrderOf, teamInOrder, teamOrderOf } from "./draftOrder";
+import { managerNamesOf } from "../shared/displayNames";
 import { draftOf, lastPickIn, liveClockOf, turnAfter } from "./draftRow";
 import { roundsOf } from "./draftRules";
 
@@ -196,16 +197,17 @@ export const ofLeague = query({
   handler: async (ctx, { leagueId }) => {
     const { league } = await memberOf(ctx, leagueId);
     const [draft, teams] = await Promise.all([draftOf(ctx, leagueId), teamsOf(ctx, leagueId)]);
+    const managers = await managerNamesOf(ctx, teams);
     if (draft?.started === undefined) {
       const rounds = roundsOf(await latestRules(ctx, leagueId));
-      return { status: "waiting" as const, startsAt: draft?.startsAt ?? null, rounds, order: teamOrderOf(teams, league) };
+      return { status: "waiting" as const, startsAt: draft?.startsAt ?? null, rounds, order: teamOrderOf(teams, league, managers) };
     }
     const { at, teamIds, rounds } = draft.started;
     const names = new Map(teams.map((team) => [team._id, team.name]));
     const order = teamIds.map((teamId) => {
       const name = names.get(teamId);
       if (name === undefined) throw new Error(`League ${leagueId}'s draft names team ${teamId}, which isn't in the league`);
-      return { teamId, name };
+      return { teamId, name, managerName: managers.get(teamId) ?? null };
     });
     const last = await lastPickIn(ctx, leagueId);
     const picksMade = last?.pick ?? 0;

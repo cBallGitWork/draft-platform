@@ -32,6 +32,8 @@ export type Drawn = Partial<DrawRules> & {
   unscored?: LeagueTable["unscored"];
   /** The teams on the auto team: none by default. */
   autoTeams?: readonly string[];
+  /** Each team's manager's display name, by team name: none by default. */
+  managers?: Readonly<Record<string, string>>;
 };
 
 /** The draw's defaults, as the server's would be for a league with no rule changed. */

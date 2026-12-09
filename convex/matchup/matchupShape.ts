@@ -138,6 +138,8 @@ const side = v.union(
     kind: v.literal("team"),
     teamId: v.id("teams"),
     teamName: v.string(),
+    /** Its manager's display name, under its name (spec/25 S25.12); null while it has none. */
+    managerName: v.union(v.string(), v.null()),
     points: v.number(),
     provisional: v.boolean(),
     /** Whether the league has overridden its total for the gameweek, which `points` then is

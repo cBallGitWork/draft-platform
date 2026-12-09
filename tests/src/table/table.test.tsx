@@ -157,6 +157,13 @@ describe("the table", () => {
     expect(within(bob).getByText(autoTeamWords).getAttribute("title")).toBe(awayModeHoverWords);
   });
 
+  it("S25.12: shows each team's manager's display name under its name, and none under a team with no manager", async () => {
+    openTable({ leagueTable: leagueTableOf(["Ann's", "Bob's"], { managers: { "Ann's": "annie" } }) });
+    const [ann, bob] = (await screen.findAllByRole("row")).slice(1).map((row) => within(row).getByRole("rowheader"));
+    expect(ann.textContent).toBe("Ann'sannie");
+    expect(bob.textContent).toBe("Bob's");
+  });
+
   it("shows each team's form as chips, and the gameweek the table counts up to", async () => {
     const scores = new Map([[1, new Map([["Ann's", 10], ["Bob's", 30.5]])]]);
     openTable({ leagueTable: leagueTableOf(["Ann's", "Bob's"], { scores }) });
