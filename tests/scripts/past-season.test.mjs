@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import { PAST_ROWS_ADDED_MOST } from "../../convex/pastSeasons/pastSeasonLimits.ts";
-import { ADD_ROWS, CLEAR_SEASON, PYTHON, READ_LOG, REPRICE, SEASONS, loadPastSeason, parseJson } from "../../scripts/past-season.mjs";
+import { ADD_PLAYERS, ADD_ROWS, CLEAR_SEASON, CLEAR_SEASON_PLAYERS, PYTHON, READ_LOG, REPRICE, SEASONS, loadPastSeason, parseJson } from "../../scripts/past-season.mjs";
 import { REPO_ROOT } from "../support/scripts/repoRoot.mjs";
 
 // The copy run on the sample in tests/support/scripts/aiCarling/ (laid out as ai-carling is), with
@@ -21,6 +21,12 @@ const CONVEX = join(REPO_ROOT, "node_modules", ".bin", "convex");
 const SAMPLE_LOG = await readFile(join(FROM, "playerMatchLog.sample.json"), "utf8");
 /** The rows the load adds from the sample's log. */
 const SAMPLE_ROWS_ADDED = 9;
+/** The sample's FPL players, its manager left out. */
+const SAMPLE_PLAYERS = 6;
+/** An older season's FPL list, its elements alone, and its clubs as a CSV. */
+const OLDER_PLAYERS = "data/raw/fpl_history/sample/players_raw.json";
+const OLDER_TEAMS = "data/raw/fpl_history/sample/teams.csv";
+const playersAdded = (calls) => calls.filter((call) => call.args[1] === ADD_PLAYERS).flatMap((call) => JSON.parse(call.args[2]).players);
 
 /** A faked exec: Python prints the sample's log; `convex run` answers as the deployment would,
  *  `clearing` old rows over pages of `page`. Every call is kept. */
@@ -38,6 +44,8 @@ async function fakeTools({ clearing = 0, page = 1000 } = {}) {
       return { code: 0, stdout: JSON.stringify({ deleted, more: left > 0 }), stderr: "" };
     }
     if (args[1] === REPRICE) return { code: 0, stdout: "null", stderr: "" };
+    if (args[1] === CLEAR_SEASON_PLAYERS) return { code: 0, stdout: JSON.stringify({ deleted: 0, more: false }), stderr: "" };
+    if (args[1] === ADD_PLAYERS) return { code: 0, stdout: String(body.players.length), stderr: "" };
     return { code: 0, stdout: String(body.rows.length), stderr: "" };
   };
   return { exec, calls };
@@ -61,9 +69,9 @@ test("the log is read by ai-carling's own Python, the columns the copy keeps and
 
 test("the season's old rows are cleared page by page, then its rows added and last season re-priced, on dev", async () => {
   const { exec, calls } = await fakeTools({ clearing: 2500 });
-  expect(await run(exec)).toEqual({ counts: SAMPLE[2025].counts, cleared: 2500, added: SAMPLE_ROWS_ADDED, noCode: [] });
+  expect(await run(exec)).toEqual({ counts: SAMPLE[2025].counts, cleared: 2500, added: SAMPLE_ROWS_ADDED, players: SAMPLE_PLAYERS, noCode: [] });
   const convexCalls = calls.filter((call) => call.command === CONVEX).map((call) => call.args);
-  expect(convexCalls.map((args) => args[1])).toEqual([CLEAR_SEASON, CLEAR_SEASON, CLEAR_SEASON, ADD_ROWS, REPRICE]);
+  expect(convexCalls.map((args) => args[1])).toEqual([CLEAR_SEASON, CLEAR_SEASON, CLEAR_SEASON, ADD_ROWS, CLEAR_SEASON_PLAYERS, ADD_PLAYERS, REPRICE]);
   expect(JSON.parse(convexCalls.at(-1)[2])).toEqual({ cursor: null });
   expect(convexCalls.every((args) => !args.includes("--prod"))).toBe(true);
 });
@@ -121,6 +129,31 @@ test("a player with no FPL code keeps his played rows under his person id and is
   expect(result.added).toBe(SAMPLE_ROWS_ADDED + unmatchedPlayed);
   expect(result.noCode.map(({ root }) => root)).toEqual(["no-fpl-seven"]);
   expect(printed[0]).toBe(`2025: 1 with no FPL code kept under their person id, ${unmatchedPlayed} played matches in all: no-fpl-seven (${unmatchedPlayed} played)`);
+});
+
+test("S14.16: the season's FPL players are stored with their names and club, their clubs from the list itself", async () => {
+  const { exec, calls } = await fakeTools();
+  await run(exec);
+  const players = playersAdded(calls);
+  expect(players).toHaveLength(SAMPLE_PLAYERS);
+  expect(players[2]).toEqual({ season: 2025, playerCode: 100003, shortName: "Middle", fullName: "Mo Middle", club: "Everton", birthDate: "2001-01-15" });
+});
+
+test("S14.16: an older season's FPL players take their clubs from the CSV named with --teams, and without it the run stops before writing", async () => {
+  const { exec, calls } = await fakeTools();
+  const older = { 2021: { log: SAMPLE[2025].log, players: null, counts: { matches: 2 } } };
+  await expect(run(exec, { season: 2021, seasons: older, players: OLDER_PLAYERS })).rejects.toThrow("The FPL list names no clubs: name the season's with --teams");
+  expect(calls.some((call) => call.command === CONVEX)).toBe(false);
+  const result = await run(exec, { season: 2021, seasons: older, players: OLDER_PLAYERS, teams: OLDER_TEAMS });
+  expect(result.players).toBe(SAMPLE_PLAYERS);
+  expect(playersAdded(calls).map(({ playerCode, club }) => [playerCode, club])).toEqual([
+    [100001, "Arsenal"],
+    [100002, "Arsenal"],
+    [100003, "Everton"],
+    [100004, "Everton"],
+    [100005, "Arsenal"],
+    [100006, "Everton"],
+  ]);
 });
 
 test("a season the copy doesn't know is refused", async () => {

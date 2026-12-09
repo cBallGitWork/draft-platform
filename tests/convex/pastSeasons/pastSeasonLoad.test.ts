@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import { PAST_ROWS_ADDED_MOST, PAST_ROWS_CLEARED } from "../../../convex/pastSeasons/pastSeasonLimits";
-import { SAMPLE_SEASON, sampleRows } from "../../support/convex/pastSeason.harness";
+import { SAMPLE_SEASON, samplePlayers, sampleRows } from "../../support/convex/pastSeason.harness";
 import { freshConvex } from "../../support/convex/test.harness";
 
 const load = internal.pastSeasons.pastSeasonLoad;
@@ -24,6 +24,20 @@ test("clearing a season deletes only its rows, a page at a time, saying when mor
   expect(await t.mutation(load.clearSeason, { season: SAMPLE_SEASON })).toEqual({ deleted: PAST_ROWS_CLEARED, more: true });
   expect(await t.mutation(load.clearSeason, { season: SAMPLE_SEASON })).toEqual({ deleted: 1, more: false });
   expect((await storedRows(t)).map((each) => each.season)).toEqual([SAMPLE_SEASON - 1]);
+});
+
+const storedPlayers = (t: ReturnType<typeof freshConvex>) =>
+  t.run(async (ctx) => (await ctx.db.query("pastSeasonPlayers").collect()).map(({ _id, _creationTime, ...player }) => player));
+
+test("S14.16: the season's FPL players load as the copy made them, and clearing the season deletes only its own", async () => {
+  const t = freshConvex();
+  const players = samplePlayers();
+  expect(await t.mutation(load.addPlayers, { players })).toBe(players.length);
+  await t.mutation(load.addPlayers, { players: [{ ...players[0], season: SAMPLE_SEASON - 1 }] });
+  expect(await t.mutation(load.clearSeasonPlayers, { season: SAMPLE_SEASON })).toEqual({ deleted: players.length, more: false });
+  expect(await storedPlayers(t)).toEqual([{ ...players[0], season: SAMPLE_SEASON - 1 }]);
+  const tooMany = Array.from({ length: PAST_ROWS_ADDED_MOST + 1 }, () => players[0]);
+  await expect(t.mutation(load.addPlayers, { players: tooMany })).rejects.toThrow(`A batch of ${PAST_ROWS_ADDED_MOST + 1} rows is over`);
 });
 
 test("a batch over the most one call adds is refused whole", async () => {

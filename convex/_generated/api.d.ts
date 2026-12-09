@@ -242,6 +242,7 @@ import type * as outbound_timeouts from "../outbound/timeouts.js";
 import type * as pastSeasons_lastSeasonPoints from "../pastSeasons/lastSeasonPoints.js";
 import type * as pastSeasons_pastSeasonLimits from "../pastSeasons/pastSeasonLimits.js";
 import type * as pastSeasons_pastSeasonLoad from "../pastSeasons/pastSeasonLoad.js";
+import type * as pastSeasons_pastSeasonPlayers from "../pastSeasons/pastSeasonPlayers.js";
 import type * as pastSeasons_pastSeasonPoints from "../pastSeasons/pastSeasonPoints.js";
 import type * as pastSeasons_pastSeasonRows from "../pastSeasons/pastSeasonRows.js";
 import type * as pastSeasons_pastStatColumns from "../pastSeasons/pastStatColumns.js";
@@ -712,6 +713,7 @@ declare const fullApi: ApiFromModules<{
   "pastSeasons/lastSeasonPoints": typeof pastSeasons_lastSeasonPoints;
   "pastSeasons/pastSeasonLimits": typeof pastSeasons_pastSeasonLimits;
   "pastSeasons/pastSeasonLoad": typeof pastSeasons_pastSeasonLoad;
+  "pastSeasons/pastSeasonPlayers": typeof pastSeasons_pastSeasonPlayers;
   "pastSeasons/pastSeasonPoints": typeof pastSeasons_pastSeasonPoints;
   "pastSeasons/pastSeasonRows": typeof pastSeasons_pastSeasonRows;
   "pastSeasons/pastStatColumns": typeof pastSeasons_pastStatColumns;

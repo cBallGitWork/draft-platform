@@ -1,34 +1,65 @@
-// The two writes scripts/past-season.mjs loads a past season with, through `convex run`: the
-// season's old rows cleared a page at a time, then its rows added a batch at a time. Internal, so
-// only a signed-in deployment admin's CLI calls them.
+// The writes scripts/past-season.mjs loads a past season with, through `convex run`: the season's
+// old rows cleared a page at a time, then its rows added a batch at a time; its match rows, and its
+// FPL players with their names and clubs (#3090). Internal, so only a signed-in deployment admin's
+// CLI calls them.
 
 import { v } from "convex/values";
-import { internalMutation } from "../_generated/server";
-import { pastSeasonRow } from "../schema";
+import { internalMutation, type MutationCtx } from "../_generated/server";
+import { pastSeasonPlayer, pastSeasonRow } from "../schema";
 import { PAST_ROWS_ADDED_MOST, PAST_ROWS_CLEARED } from "./pastSeasonLimits";
 
-/** Deletes up to PAST_ROWS_CLEARED of the season's rows; `more` while any are left. */
+type SeasonTable = "pastPlayerMatchStats" | "pastSeasonPlayers";
+
+const cleared = v.object({ deleted: v.number(), more: v.boolean() });
+
+/** Deletes up to PAST_ROWS_CLEARED of the season's rows in `table`; `more` while any are left. */
+async function clearPage(ctx: MutationCtx, table: SeasonTable, season: number) {
+  const rows = await ctx.db
+    .query(table)
+    .withIndex("by_season_and_playerCode", (q) => q.eq("season", season))
+    .take(PAST_ROWS_CLEARED + 1);
+  const page = rows.slice(0, PAST_ROWS_CLEARED);
+  for (const row of page) await ctx.db.delete(table, row._id);
+  return { deleted: page.length, more: rows.length > PAST_ROWS_CLEARED };
+}
+
+/** More than PAST_ROWS_ADDED_MOST throws, so a batch is never cut. */
+function checkBatch(size: number): void {
+  if (size > PAST_ROWS_ADDED_MOST) throw new Error(`A batch of ${size} rows is over the ${PAST_ROWS_ADDED_MOST} one call adds`);
+}
+
+/** Deletes a page of the season's match rows. */
 export const clearSeason = internalMutation({
   args: { season: v.number() },
-  returns: v.object({ deleted: v.number(), more: v.boolean() }),
-  handler: async (ctx, { season }) => {
-    const rows = await ctx.db
-      .query("pastPlayerMatchStats")
-      .withIndex("by_season_and_playerCode", (q) => q.eq("season", season))
-      .take(PAST_ROWS_CLEARED + 1);
-    const page = rows.slice(0, PAST_ROWS_CLEARED);
-    for (const row of page) await ctx.db.delete("pastPlayerMatchStats", row._id);
-    return { deleted: page.length, more: rows.length > PAST_ROWS_CLEARED };
-  },
+  returns: cleared,
+  handler: (ctx, { season }) => clearPage(ctx, "pastPlayerMatchStats", season),
 });
 
-/** Adds one batch of rows; more than PAST_ROWS_ADDED_MOST throws, so a batch is never cut. */
+/** Adds one batch of match rows. */
 export const addRows = internalMutation({
   args: { rows: v.array(pastSeasonRow) },
   returns: v.number(),
   handler: async (ctx, { rows }) => {
-    if (rows.length > PAST_ROWS_ADDED_MOST) throw new Error(`A batch of ${rows.length} rows is over the ${PAST_ROWS_ADDED_MOST} one call adds`);
+    checkBatch(rows.length);
     for (const row of rows) await ctx.db.insert("pastPlayerMatchStats", row);
     return rows.length;
+  },
+});
+
+/** Deletes a page of the season's FPL players. */
+export const clearSeasonPlayers = internalMutation({
+  args: { season: v.number() },
+  returns: cleared,
+  handler: (ctx, { season }) => clearPage(ctx, "pastSeasonPlayers", season),
+});
+
+/** Adds one batch of the season's FPL players. */
+export const addPlayers = internalMutation({
+  args: { players: v.array(pastSeasonPlayer) },
+  returns: v.number(),
+  handler: async (ctx, { players }) => {
+    checkBatch(players.length);
+    for (const player of players) await ctx.db.insert("pastSeasonPlayers", player);
+    return players.length;
   },
 });

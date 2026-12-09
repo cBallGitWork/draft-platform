@@ -6,6 +6,7 @@
 
 import bootstrap from "../scripts/aiCarling/data/raw/fpl/wayback_bootstrap/bootstrap_sample.json";
 import log from "../scripts/aiCarling/playerMatchLog.sample.json";
+import { fplClubsById, pastSeasonPlayers } from "../../../convex/pastSeasons/pastSeasonPlayers";
 import { fplCodesByRoot, fplPositionsByCode, pastSeasonRows, type LogRow, type PastSeasonRow, type PersonFile } from "../../../convex/pastSeasons/pastSeasonRows";
 
 const people = import.meta.glob("../scripts/aiCarling/data/identity/persons/root/*.json", { eager: true, import: "default" });
@@ -15,7 +16,10 @@ export const SAMPLE_LOG: readonly LogRow[] = log;
 export const SAMPLE_BOOTSTRAP: unknown = bootstrap;
 export const SAMPLE_PERSONS: PersonFile[] = Object.entries(people).map(([path, json]) => ({ name: path.split("/").pop()!, json }));
 
-type CodedRow = Extract<PastSeasonRow, { playerCode: number }>;
+/** The sample's FPL players as the copy stores them. */
+export const samplePlayers = () => pastSeasonPlayers(SAMPLE_SEASON, SAMPLE_BOOTSTRAP, fplClubsById(SAMPLE_BOOTSTRAP));
+
+type CodedRow =Extract<PastSeasonRow, { playerCode: number }>;
 
 /** The sample's rows as the copy stores them: every one under an FPL code, as the sample's log
  *  names no one without one. */
