@@ -24,7 +24,9 @@ lens, tokens per real bug.
 
     node ~/forge/bin/bootcamp.mjs exam <project>
 
-From merged `fix:` PRs that close an issue; again whenever fixes have landed since. Misses kept in the
+From merged `fix:` PRs that close an issue, run in the project's own folder; again whenever fixes have
+landed since. A fix over more than three folders is left out as a grab bag. It won't write a smaller exam
+over the one kept unless given `--replace`. Misses kept in the
 Library become questions, sat first.
 
 ## Sit
@@ -35,13 +37,15 @@ Library become questions, sat first.
 
    It prints a brief per question. The briefs hold the commit and the area, never the bug.
 2. Start the hunter on each brief, side by side, as its own agent (`kat`, `linda`). Give it the brief's
-   path and nothing else: no lead, no hint, no issue, no PR. When each returns, add its tokens, as the
-   agent's result reports them, to the run's `usage.jsonl`: `{"agent":"linda","question":"pr-12","tokens":N}`.
+   path and nothing else: no lead, no hint, no issue, no PR. Wait for each hunter's completion notice, not
+   only its report: the notice gives its tokens. Add them to the run's `usage.jsonl`:
+   `{"agent":"linda","question":"pr-12","tokens":N}`.
 3. Score and keep it:
 
        node ~/forge/bin/bootcamp.mjs score <project> .spark/bootcamp/<run>
 
-   Sightings out of shape go back to their hunter once.
+   It won't score while a question has no sightings file or no token line, so an early score can't keep a
+   false miss. Sightings out of shape go back to their hunter once; `--no-tokens` only if the notice is lost.
 4. Tell Craig in a few lines: caught of sat, each question as caught or missed with its fix's title and
    address, and the other leads the hunter raised. Those are unproven: say so, and ask once whether to run
    `/spark` on any of them. Nothing is filed from an exam.
