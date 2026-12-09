@@ -2,11 +2,12 @@
 // players switch waits on (Craig, 12 Nov 2026, on #1423: "Wait for every link"), each with how long
 // it has waited. The link run itself: fplLinksSync.test.ts.
 
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { internal } from "../../../../convex/_generated/api";
+import { SPORTMONKS_TOKEN_ENV } from "../../../../convex/football/sportmonks/sportmonks";
 import { ANN, freshLeague } from "../../../support/convex/leagues.harness";
 import { bothFeedsHeld } from "../../../support/convex/sportmonks.harness";
-import { MADE_UP_CODES, SLOW_TEST } from "../../../support/convex/test.harness";
+import { freshConvex, MADE_UP_CODES, pendingJobs, SLOW_TEST } from "../../../support/convex/test.harness";
 import { PLAYER_CODE } from "../../../support/recorded/fpl.payloads";
 
 const RAN_AT = Date.parse("2026-11-12T06:00:00Z");
@@ -57,4 +58,33 @@ test("S14.16: a man still unlinked keeps how long he has waited, and one no long
   ]);
   const codes = (await t.query(unlinkedCodes.unlinkedSaved, {})).map(({ fplCode }) => fplCode);
   expect(codes).not.toContain(IN_SQUAD);
+});
+
+// Once a day at 06:00 UK, not after each six-hourly link run, as it reads every row of about 20
+// tables (Craig, 8 Dec 2026, on #3024); only where Sportmonks is read, as the links come from there.
+test.each([
+  ["a winter 06:00 UTC, Sportmonks read", 1, "token", "2026-11-10T06:00:00Z"],
+  ["a winter 05:00 UTC, Sportmonks read", 0, "token", "2026-11-10T05:00:00Z"],
+  ["a summer 05:00 UTC, Sportmonks read", 1, "token", "2027-07-10T05:00:00Z"],
+  ["a winter 06:00 UTC, Sportmonks not read", 0, "", "2026-11-10T06:00:00Z"],
+])("S14.16: the daily cron at %s starts %i searches", async (_, searches, token, at) => {
+  vi.useFakeTimers();
+  vi.setSystemTime(Date.parse(at));
+  vi.stubEnv(SPORTMONKS_TOKEN_ENV, token);
+  const t = freshConvex();
+
+  await t.mutation(unlinkedCodes.daily, {});
+
+  const pending = await pendingJobs(t, unlinkedCodes.findUnlinked);
+  expect(pending.map((job) => job.args)).toEqual(Array.from({ length: searches }, () => [{ ranAt: Date.parse(at) }]));
+});
+
+test("S14.16: a search run by hand notes the codes it finds as found now", SLOW_TEST, async () => {
+  const { t } = await leagueHoldingUnlinkedMen();
+  vi.useFakeTimers();
+  vi.setSystemTime(LATER);
+
+  await t.action(unlinkedCodes.findUnlinked, {});
+
+  expect((await t.query(unlinkedCodes.unlinkedSaved, {})).map(({ since }) => since)).toEqual([LATER, LATER, LATER]);
 });
