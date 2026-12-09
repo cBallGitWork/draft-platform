@@ -42,7 +42,7 @@ export function previewApp(): ReactNode | null {
       scoring={previewScoringFor(session)}
       leagueSettings={previewLeagueSettings}
       table={previewTable}
-      scouting={{ ...previewScouting, usePendingClaims: previewClaims.usePendingClaims, useCardAction: previewPlayerCard.useCardAction, useWaiverChanges: previewPlayerCard.useWaiverChanges }}
+      scouting={{ ...previewScouting, usePendingClaims: previewClaims.usePendingClaims, useWaivers: previewClaims.useWaivers, useCardAction: previewPlayerCard.useCardAction, useWaiverChanges: previewPlayerCard.useWaiverChanges }}
       playerCard={previewPlayerCard}
       home={previewHome}
       myTeam={previewMyTeam}

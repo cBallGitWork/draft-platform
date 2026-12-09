@@ -1,4 +1,5 @@
 import { POSITIONS, type Position } from "../../convex/positions/positionTables";
+import type { WaiverOrderType } from "../../convex/rules/leagueRulesShape";
 import type { CatalogueStat } from "../../convex/scoring/statCatalogueList";
 import { PANEL_BODY } from "../ui/Panel";
 import { Choice } from "../ui/Choice";
@@ -49,6 +50,7 @@ export function Filters({
   count,
   period,
   choosePeriod,
+  bidOrder,
 }: {
   filters: PlayersFilters;
   clubs: PlayersList["clubs"] | undefined;
@@ -65,6 +67,8 @@ export function Filters({
   /** What the figures are over, and a change to it. */
   period: Period;
   choosePeriod: (period: Period) => void;
+  /** The league's bid order, which the Released line names, or undefined while it loads. */
+  bidOrder: WaiverOrderType | undefined;
 }) {
   return (
     <div className={PANEL_BODY}>
@@ -85,7 +89,7 @@ export function Filters({
           <input id={NAME_ID} type="search" value={name} placeholder={namePlaceholder} onChange={(event) => find(event.target.value)} className="text-box w-full lg:w-44" />
         </span>
       </div>
-      {filters.availability === "onWaivers" && <p className="text-muted">{releasedExplained}</p>}
+      {filters.availability === "onWaivers" && <p className="text-muted">{releasedExplained(bidOrder)}</p>}
       <div className="flex flex-wrap gap-3">
         <span className="flex items-center gap-2">
           <label htmlFor={POSITION_ID} className="text-soft">

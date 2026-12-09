@@ -181,11 +181,20 @@ describe("the filters ask the server", () => {
   it("says in one line what released means, only while Released is chosen (#2655)", async () => {
     openScouting();
     await screen.findByRole("radio", { name: availabilityWords.onWaivers });
-    expect(screen.queryByText(releasedExplained)).toBeNull();
+    const line = releasedExplained("reverseStandings");
+    expect(screen.queryByText(line)).toBeNull();
     await userEvent.click(screen.getByRole("radio", { name: availabilityWords.onWaivers }));
-    expect(screen.getByText(releasedExplained)).toBeTruthy();
+    expect(screen.getByText(line)).toBeTruthy();
     await userEvent.click(screen.getByRole("radio", { name: availabilityWords.all }));
-    expect(screen.queryByText(releasedExplained)).toBeNull();
+    expect(screen.queryByText(line)).toBeNull();
+  });
+
+  it("S08.32: the Released line says who bids first in the league's own order (#2999)", async () => {
+    openScouting();
+    await userEvent.click(await screen.findByRole("radio", { name: availabilityWords.onWaivers }));
+    expect(screen.getByText("Bids on a released player settle when his Status says. Bottom of the table bids first.")).toBeTruthy(); // one-home-ok: pins the whole line a manager reads
+    expect(releasedExplained("rotating")).toBe("Bids on a released player settle when his Status says. Last winner goes to the back.");
+    expect(releasedExplained(undefined)).toBe("Bids on a released player settle when his Status says.");
   });
 
   it("on waivers with nobody on them says none matches", async () => {
