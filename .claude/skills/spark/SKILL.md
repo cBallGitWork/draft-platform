@@ -60,7 +60,12 @@ Start the `arbiter` agent with the brief, both sightings files and its verdicts 
 
     node scripts/cortana.mjs finish <run>
 
-Anything left behind is listed: clear it before you report, or report it at the top.
+Anything left behind is listed: clear it before you report, or report it at the top. Then keep the run in
+the Library, Forge's private record of every hunt, which Boot Camp learns from:
+
+    node ~/forge/bin/library.mjs keep <project> .spark/runs/<run>
+
+A refusal (a line out of shape, something that looks like a secret) is fixed in the run's files, then kept.
 
 ## 7. Report to Craig
 
@@ -73,6 +78,15 @@ Short, ranked, plain words. Confirmed first, high severity first:
 - the run: areas, commit, calls made, writes used.
 
 Then ask Craig, as one question, which confirmed bugs to file. File only what he picks, as `bug` issues
-with the proof in the body. The hunters and the Arbiter never post, commit or push.
+with the proof in the body, and note each in the Library:
 
-The run's files stay in `.spark/runs/<run>/`, which git ignores, until the Library keeps them (forge#93).
+    node ~/forge/bin/library.mjs file <project> <run> <find id> <issue address>
+
+The hunters and the Arbiter never post, commit or push.
+
+## A miss
+
+When a real bug turns up that a hunt should have found (in an area it hunted, or a lens's kind), keep it,
+with why it counts:
+
+    node ~/forge/bin/library.mjs miss <project> <issue address> "<the run or lens that should have seen it>"
