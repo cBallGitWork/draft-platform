@@ -42,7 +42,7 @@ const STATUS_STYLE = { Pass: 3, Fail: 4, Blocked: 5 };
 const SUMMARY_HEADER = 6;
 
 /** RFC 4180 CSV: quoted fields may hold commas, doubled quotes and line breaks. */
-function parseCsv(text) {
+export function parseCsv(text) {
   const rows = [];
   let row = [];
   let field = "";
@@ -130,7 +130,7 @@ const STYLES =
   '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
 
 /** The workbook's parts, path → XML, made from the CSV's text. */
-function workbookParts(csvText) {
+export function workbookParts(csvText) {
   const cases = parseCsv(csvText);
   const sheet = "application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml";
   return {
@@ -158,7 +158,7 @@ function workbookParts(csvText) {
 const DOS_DATE = 0x21;
 
 /** A zip of `parts` (path → text), each deflated. */
-function zip(parts) {
+export function zip(parts) {
   const locals = [];
   const centrals = [];
   let offset = 0;
@@ -212,7 +212,7 @@ function unzip(buf) {
 }
 
 /** The parts where the .xlsx in `xlsx` differs from the workbook the CSV makes: missing, extra or changed. */
-function partsOutOfStep(csvText, xlsx) {
+export function partsOutOfStep(csvText, xlsx) {
   const want = workbookParts(csvText);
   const have = unzip(xlsx);
   return [...new Set([...Object.keys(want), ...Object.keys(have)])].filter((path) => want[path] !== have[path]);
