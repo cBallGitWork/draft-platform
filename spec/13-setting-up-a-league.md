@@ -84,8 +84,9 @@ comes to exist, fills, changes and ends.
 - A gameweek begins at the league's own deadline, never FPL's: "ours, we arent fpl so stop
   copying them" (Craig, 22 Oct 2026).
 - After the season starts, only gameweeks that haven't begun can be ticked or unticked.
-- Unticking the last gameweek still to come is refused: a league always plays at least one (Craig, 8 Dec 2026, review-gaps grill: "yes" to Claude's recommendation).
-  `S13.12`
+- Unticking the last gameweek still to come is refused, so a league always has one left to play:
+  "A league can't untick its last gameweek still to come; ending a season early is the admin's
+  job" (Craig, 9 Dec 2026, on #3055). `S13.12`
 - An unticked gameweek scores nothing and has no head-to-head; its lineups don't matter. Lineups,
   waivers, free agency and trades are locked through it: "when its international break, we lock
   everything and give the league a break" (Craig, 1 Nov 2026), and asked whether that means claims,
