@@ -1,5 +1,5 @@
 {
-  "studio": "ab9bec54947849656ac3c505ab632ef6ee1abdf2",
+  "studio": "8c112465b78bdb8b94278fd74038709159f5f394",
   "hash": "sha256",
   "files": {
     ".claude/agents/arbiter.md": "f3e250b6cf364bf7b90203661b2eaf784de2ecd947e3db8d2631746f316d840f",
@@ -25,7 +25,7 @@
     ".claude/hooks/tests/quick_check.sh": "3697b07bacd3d426ab44f38444e76b5e193899db388df011024b2134953d3dcb",
     ".claude/hooks/where.py": "52f1e76fbc899ee28c32c11a68e029780a6f4a7d86f07f0aeccb0fc3a8d29f5a",
     ".claude/skills/qa-panel/SKILL.md": "985193b0520879df5714291f0f2f6fc9c31e4aae8202cc4bfc3d1f932c722086",
-    ".claude/skills/spark/SKILL.md": "f0b71448bced1ae689c058131a040255bdd65bc8c19def530c2b82303bef0e06",
+    ".claude/skills/spark/SKILL.md": "bb10c87ed6fd2ed809be2053ff676a8aeb16ef54144f75a3e573bfe9cf91d8a6",
     ".github/claude-build/prompt.md": "2768eff48420293852d3fe1852d25ec672bbf70e3fd32236be739acd98fc91ae",
     ".github/claude-build/settings.mjs": "4e27d083dd3b9875963295924191c5a51b1fd00d57b2e9c3966ddbf02e0e4b07",
     ".github/workflows/claude-build.yml": "dabf4659681afea44ad241d1e6e0e3f9d69f65723e210d6075f1f79150ab8b9f",
