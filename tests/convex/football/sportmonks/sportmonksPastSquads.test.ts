@@ -14,7 +14,7 @@ import { internal } from "../../../../convex/_generated/api";
 useSportmonks();
 
 const SEASON_IDS: Record<number, number> = { 2024: 23614, 2025: 25583 };
-const LEAGUE = { id: PREMIER_LEAGUE, name: "Premier League", currentseason: { id: 26000, name: "2026/2027" }, seasons: Object.entries(SEASON_IDS).map(([year, id]) => ({ id, name: `${year}/${Number(year) + 1}` })) };
+const LEAGUE = { id: PREMIER_LEAGUE, currentseason: { id: 26000, name: "2026/2027" }, seasons: Object.entries(SEASON_IDS).map(([year, id]) => ({ id, name: `${year}/${Number(year) + 1}` })) };
 const squadsUrl = (season: number) => seasonTeamsUrl(SEASON_IDS[season], 1, PAST_SQUAD_INCLUDES);
 
 /** Sportmonks as the harness fakes it, with the Premier League's seasons and each past season's
