@@ -5,6 +5,8 @@ import { joinPath } from "../../../convex/joining/joiningShared";
 import { ADMIN_AVAILABILITY_PATH, ADMIN_FEEDBACK_PATH, ADMIN_FEEDS_PATH, ADMIN_PATH, ADMIN_SCORING_PATH } from "../../../src/admin/paths";
 import { ADMIN_TITLE } from "../../../src/admin/words";
 import type { PreviewName } from "../../../src/app/preview";
+import { ACCOUNT_PATH } from "../../../src/account/paths";
+import { ACCOUNT_TITLE } from "../../../src/account/words";
 import { FEEDBACK_PATH } from "../../../src/feedback/paths";
 import { FEEDBACK_TITLE } from "../../../src/feedback/words";
 import { DRAFT_TITLE, stateWords } from "../../../src/draft/words";
@@ -105,6 +107,7 @@ export const BUILT_SCREENS: readonly BuiltScreen[] = [
   ["manager", scoringPath(proLeague.leagueId), SCORING_TITLE],
   ["manager", PATCH_NOTES_PATH, PATCH_NOTES_TITLE],
   ["manager", FEEDBACK_PATH, FEEDBACK_TITLE],
+  ["manager", ACCOUNT_PATH, ACCOUNT_TITLE],
   ["commissioner", gameweeksPath(miniBeta.leagueId), GAMEWEEKS_TITLE],
   ["commissioner", squadsPath(miniBeta.leagueId), SQUADS_TITLE],
   ["commissioner", invitesPath(miniBeta.leagueId), INVITES_TITLE],
