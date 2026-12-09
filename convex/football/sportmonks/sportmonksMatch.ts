@@ -1,7 +1,8 @@
 // One Sportmonks match (#1391) as ours: its score and clock, and, from a live read, its lineups
 // (starters, bench, formation places), each man's stats so far (`lineups.details`) and its events
-// timeline (goals, cards, substitutions, VAR, by minute), and its text commentary, which the assist
-// rules read (#2811, sportmonksAssists.ts).
+// timeline (goals, cards, substitutions, VAR, by minute). Its text commentary, which the assist
+// rules read (#2811, sportmonksAssists.ts), comes only where the read asks for `comments`: the live
+// read holds that include back for now (Craig, #2821; `LIVE_INCLUDES` in sportmonks.ts).
 
 import type { Infer } from "convex/values";
 import type { ScoreRead } from "../scoreReads";
