@@ -2,9 +2,12 @@ import { expect, test } from "vitest";
 import { annsScoredGame, GAMEWEEK, HULL_SCORER, scoresLeague, slotOf } from "../../support/convex/gameweekScores.harness";
 import { fullTimeRecords } from "../../support/convex/gameweekScoresMatch.harness";
 import { HULL } from "../../support/convex/matchStats.harness";
+import { actingAs, ANN } from "../../support/convex/leagues.harness";
+import { api } from "../../../convex/_generated/api";
 
 // Each man's shirt on the matchup's pitch (#1026): his club's colours and the number on it, his
-// manager's while the team still holds him (#13), and each side's "Auto team" tag (#1207).
+// manager's while the team still holds him (#13), each side's "Auto team" tag (#1207) and its
+// manager's display name (S25.12).
 
 /** Ann gives her scorer squad number 10. */
 const numbersScorer = ({ t, leagueId }: Awaited<ReturnType<typeof scoresLeague>>) =>
@@ -34,4 +37,14 @@ test("a team with no manager shows on the auto team", async () => {
   await fullTimeRecords(league);
 
   expect((await annsScoredGame(league, GAMEWEEK)).opponent).toMatchObject({ autoTeam: true });
+});
+
+test("S25.12: each side carries its manager's display name as he last set it, and none for a team with no manager", async () => {
+  const league = await scoresLeague();
+  await (await actingAs(league.t, ANN)).mutation(api.signIn.displayName.change, { name: "Gaffer" });
+  await league.t.run((ctx) => ctx.db.patch("teams", league.bobsTeam, { managerEmail: undefined }));
+  await fullTimeRecords(league);
+
+  const game = await annsScoredGame(league, GAMEWEEK);
+  expect([game.team, game.opponent]).toMatchObject([{ managerName: "Gaffer" }, { managerName: null }]);
 });

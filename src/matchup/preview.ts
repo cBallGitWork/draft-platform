@@ -20,7 +20,7 @@ import { MINUTE_MS } from "../../convex/shared/time";
 import { previewClubMatch, previewFullTimeGoals, previewGameweekMatches } from "../premierLeague/preview";
 import type { GameweekMatch } from "../premierLeague/seam";
 import { FIRST_RUNS } from "../../convex/scoring/draftedRoleRuns";
-import { previewClubs, previewDone, previewGameMode, previewGameweek, previewTeamNames } from "../shared/preview";
+import { previewClubs, previewDone, previewGameMode, previewGameweek, previewManagerNames, previewTeamNames } from "../shared/preview";
 import { previewIdOf, previewOpponent, previewOpponentOf, previewSeason } from "../shared/previewDraw";
 import { previewFirstLineup, previewSquad } from "../myTeam/tactics/preview";
 import { previewPlayers } from "../scouting/preview";
@@ -171,10 +171,10 @@ function sideAt(teamName: string, men: Men, at: GameweekAt): MatchupSide {
     kind: "team",
     teamId: previewIdOf(teamName),
     teamName,
+    managerName: previewManagerNames[teamName] ?? null,
     points: counting.reduce((sum, slot) => sum + (slot.points ?? 0), 0),
     provisional: !final,
-    overridden: false,
-    autoTeam: false,
+    ...{ overridden: false, autoTeam: false },
     lineup: { starters, bench },
     formation: null,
     runs: [...FIRST_RUNS],
