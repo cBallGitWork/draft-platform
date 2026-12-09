@@ -139,6 +139,23 @@ export const sportmonksPlayerMatchRecord = v.object({
   held: v.optional(v.literal(true)),
 });
 
+/** One man in a past Premier League season's squads as Sportmonks sends them (#3091; spec/14
+ *  S14.16; Craig, 8 Dec 2026, on #3022), so the link run can link a man who has since left the
+ *  league. football/sportmonks/sportmonksPastSquads.ts stores each season once. */
+export const sportmonksPastSquadMan = v.object({
+  /** The year the season starts. */
+  season: v.number(),
+  /** His Sportmonks id. */
+  playerCode: v.number(),
+  shortName: v.string(),
+  fullName: v.string(),
+  /** YYYY-MM-DD, where Sportmonks sends one. */
+  birthDate: v.optional(v.string()),
+  /** His club that season, by its Sportmonks id and name: of two, the one he joined last. */
+  clubCode: v.number(),
+  club: v.string(),
+});
+
 /** Which Sportmonks read gave a match's held score: the six-hourly sync's or the live tick's. */
 export const sportmonksReader = v.union(v.literal("sync"), v.literal("live"));
 
@@ -215,4 +232,5 @@ export const sportmonksTables = {
    *  when a search first found it (football/sportmonks/savedPlayerCodes.ts): what the players switch
    *  waits on (Craig, 12 Nov 2026, on #1423: "Wait for every link"). Gone once linked or no longer held. */
   unlinkedSavedPlayers: defineTable({ fplCode: v.number(), since: v.number() }).index("by_fplCode", ["fplCode"]).index("by_since", ["since"]),
+  sportmonksPastSquadMen: defineTable(sportmonksPastSquadMan).index("by_season_and_playerCode", ["season", "playerCode"]).index("by_playerCode", ["playerCode"]),
 };

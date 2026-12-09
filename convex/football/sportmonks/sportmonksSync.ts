@@ -10,6 +10,7 @@ import { clubRow, fixtureRecord, gameweekRecord, playerRecord, scoreRead, sportm
 import { isPlaying, wins } from "../matchScores";
 import { keyOf, sameFields } from "../footballSync";
 import { PREMIER_LEAGUE, readSportmonks, SEEDED_COMPETITIONS, sportmonksToken, type SportmonksCompetition } from "./sportmonks";
+import { readPastSquads } from "./sportmonksPastSquads";
 
 // Sportmonks' six-hourly read stored (#1391): each competition that is on (#1414), its clubs,
 // players, fixtures and rounds, every row naming its competition, and each match's score, on the
@@ -64,6 +65,9 @@ async function syncCompetition(ctx: ActionCtx, token: string, competition: numbe
     const written = await ctx.runMutation(sync.writeScores, { reads, readAt: ranAt });
     // The Premier League's rows linked to FPL's codes (#1421); a link run that fails fails the run.
     if (competition === PREMIER_LEAGUE) {
+      // Each past season's squads, once each (#3091), so the link run has its men.
+      const pastSeasons = await readPastSquads(ctx, token);
+      if (pastSeasons.length > 0) console.log(`Sportmonks' past Premier League squads stored: ${pastSeasons.join(", ")}`);
       const links = await ctx.runMutation(internal.football.sportmonks.fplLinksSync.link, { ranAt });
       console.log(`Sportmonks' Premier League linked to FPL's codes: ${JSON.stringify(links)}`);
     }

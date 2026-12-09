@@ -14,7 +14,7 @@ import type { gameweekRecord, sportmonksCompetition } from "../../schema";
 import { SECOND_MS } from "../../shared/time";
 import { outsideUrl } from "../../outbound/outsideWorld";
 import { smScoreRead } from "./sportmonksMatch";
-import { AWAY, HOME, SPORTMONKS, type RawFixture, type RawLeague, type RawRound, type RawSeason, type RawSideline, type RawStage, type RawTeam, type RawTeamCoach, type SportmonksPayloads } from "./sportmonksRaw";
+import { AWAY, HOME, SPORTMONKS, type RawFixture, type RawLeague, type RawPlayer, type RawRound, type RawSeason, type RawSideline, type RawStage, type RawTeam, type RawTeamCoach, type SportmonksPayloads } from "./sportmonksRaw";
 
 /** The deployment's setting holding Sportmonks' API token. Unset, nothing reads Sportmonks. */
 export const SPORTMONKS_TOKEN_ENV = "SPORTMONKS_API_TOKEN";
@@ -44,6 +44,8 @@ const LIVE_INCLUDES = "participants;scores;periods;lineups.details;events";
 const SQUAD_INCLUDES = "players.player;sidelined.type;venue;coaches.coach";
 /** What the positions read asks for with each squad man: himself, with Sportmonks' positions for him. */
 export const POSITIONS_SQUAD_INCLUDES = "players.player.position;players.player.detailedPosition";
+/** What the past squads' read asks for with each squad man: himself alone (#3091). */
+export const PAST_SQUAD_INCLUDES = "players.player";
 /** What the positions read asks for with each played match: each side's formation and where each
  *  man lined up in it. */
 const LINEUPS_INCLUDES = "formations;lineups.detailedPosition";
@@ -138,29 +140,40 @@ function shortNameOf(team: RawTeam): string {
   return made;
 }
 
-/** The payloads as the seam's records: each club, each squad's men (a man in two squads once,
- *  under the club he joined last, his current one: of two spells, the one whose `start` is later;
- *  one with no `start` counts as earliest, and of two equal, the club listed last, #2043), each
- *  round as a gameweek (rounds sharing a number as one) and each match under its round's number. */
+/** Each squad man by his Sportmonks id, with the club he is under: a man in two squads once, under
+ *  the club he joined last, his current one (of two spells, the one whose `start` is later; one
+ *  with no `start` counts as earliest, and of two equal, the club listed last, #2043). A squad man
+ *  sent with no player throws, naming him. */
+export function squadMen(teams: RawTeam[]): Map<number, { team: RawTeam; player: RawPlayer }> {
+  const men = new Map<number, { team: RawTeam; player: RawPlayer }>();
+  const joined = new Map<number, string>();
+  for (const team of teams) {
+    for (const man of team.players ?? []) {
+      if (!man.player) throw new Error(`${SPORTMONKS} sent squad man ${man.player_id} of club ${team.id} with no player`);
+      const start = man.start ?? "";
+      if (start < (joined.get(man.player.id) ?? "")) continue;
+      joined.set(man.player.id, start);
+      men.set(man.player.id, { team, player: man.player });
+    }
+  }
+  return men;
+}
+
+/** A man's short name (his display name, else his common one, else his full one), full name and
+ *  date of birth where Sportmonks sends one. */
+export function namesOf({ name, display_name, common_name, date_of_birth }: RawPlayer): { name: string; fullName: string; birthDate?: string } {
+  return { name: display_name ?? common_name ?? name, fullName: name, ...(date_of_birth ? { birthDate: date_of_birth } : {}) };
+}
+
+/** The payloads as the seam's records: each club, each squad's men (`squadMen`), each round as a
+ *  gameweek (rounds sharing a number as one) and each match under its round's number. */
 export function mapSportmonks({ league, teams, schedule }: SportmonksPayloads): Football {
   if (!league.currentseason) throw new Error(`${SPORTMONKS} sent no current season`);
   const season = seasonStart(league.currentseason);
   if (teams.length === 0) throw new Error(`${SPORTMONKS} sent no clubs`);
   const clubs = teams.map((team) => ({ code: team.id, name: team.name, shortName: shortNameOf(team), ...detailsOf(team) }));
-  const players = new Map<number, Football["players"][number]>();
-  const joined = new Map<number, string>();
   const out = openSidelines(teams);
-  for (const team of teams) {
-    for (const man of team.players ?? []) {
-      if (!man.player) throw new Error(`${SPORTMONKS} sent squad man ${man.player_id} of club ${team.id} with no player`);
-      const { id, name, display_name, common_name, date_of_birth } = man.player;
-      const start = man.start ?? "";
-      if (start < (joined.get(id) ?? "")) continue;
-      joined.set(id, start);
-      const born = date_of_birth ? { birthDate: date_of_birth } : {};
-      players.set(id, { code: id, name: display_name ?? common_name ?? name, fullName: name, clubCode: team.id, ...availabilityOf(out.get(id)), ...born });
-    }
-  }
+  const players = [...squadMen(teams)].map(([id, { team, player }]) => ({ code: id, ...namesOf(player), clubCode: team.id, ...availabilityOf(out.get(id)) }));
   const fixtures: Football["fixtures"] = [];
   const matches: RawFixture[] = [];
   for (const round of schedule.flatMap((stage) => stage.rounds ?? [])) {
@@ -176,7 +189,7 @@ export function mapSportmonks({ league, teams, schedule }: SportmonksPayloads): 
   const gameweeks: Infer<typeof gameweekRecord>[] = [...firstKickoffs(fixtures)].map(([number, deadline]) => ({ season, number, deadline }));
   return {
     clubs,
-    players: [...players.values()],
+    players,
     fixtures,
     gameweeks,
     betweenSeasons: fixtures.length === 0,
