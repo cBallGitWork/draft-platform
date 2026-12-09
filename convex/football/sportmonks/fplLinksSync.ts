@@ -10,8 +10,8 @@ import { SPORTMONKS_STAT_IDS } from "./sportmonksStats";
 
 // The links to FPL's codes stored (#1421): after each six-hourly read of the Premier League, every
 // club, man and match Sportmonks holds for it, and each man of a past season's squad (#3092), with
-// no link yet is linked by fplLinks.ts, and
-// each one that links to nothing or to two is held unlinked, never dropped or guessed. The admin
+// no link yet is linked by fplLinks.ts, and each one that links to nothing or to two is held
+// unlinked, never dropped or guessed. The admin
 // links those by hand, a link that stands. Until the admin dashboard has a picture with a place
 // for them, the list and the hand link run from the CLI:
 // `npx convex run football/sportmonks/fplLinksSync:unlinked`, and

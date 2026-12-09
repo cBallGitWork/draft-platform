@@ -4,9 +4,8 @@
 // linked clubs and kickoff, players by name within their linked club, and by date of birth where
 // both feeds send one. Past seasons' men too, season by season, within the FPL club their club is
 // linked to by name that season (#3092; Craig, 8 Dec 2026, on #3022: "every past man is linked").
-// Pure: rows in, links out. One that links to nothing, or to two, is never
-// guessed: it stays unlinked with what it might be, for the admin to link by hand. Stored and run:
-// fplLinksSync.ts.
+// Pure: rows in, links out. One that links to nothing, or to two, is never guessed: it stays
+// unlinked with what it might be, for the admin to link by hand. Stored and run: fplLinksSync.ts.
 
 import type { Infer } from "convex/values";
 import type { sportmonksLinkKind } from "../../schema";
