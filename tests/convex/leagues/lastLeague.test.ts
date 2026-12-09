@@ -176,7 +176,7 @@ test("#207: the switcher's list is the server's, by the one rule that picks the 
   await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.leagueDeletion.deleteLeague, { leagueId: first });
 
   // Who, the leagues they see, those they can switch between and the one the app is in: never one
-  // being deleted, but one the admin only oversees (S01.2), and the first they have a part in.
+  // being deleted, but one the admin only oversees (S01.2, S13.13), and the first they have a part in.
   const cases: [email: string, sees: Id<"leagues">[], switchable: Id<"leagues">[], current: Id<"leagues">][] = [
     [ANN, [second], [second], second],
     [COMMISSIONER, [first, second, third], [second, third], second],
