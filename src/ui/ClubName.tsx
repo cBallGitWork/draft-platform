@@ -31,7 +31,7 @@ export function ClubShort({ club, className }: { club: { name: string; shortName
 export function ClubMark({ code }: { code: number }) {
   const { primary, secondary } = useClubColours()(code);
   return (
-    <span aria-hidden="true" data-club-mark="drawn" className="mr-1 inline-flex size-club-mark shrink-0 border border-plate-rule align-middle shadow-bevel-panel">
+    <span aria-hidden="true" data-club-mark="drawn" className="mr-1 inline-flex size-club-mark shrink-0 align-middle shadow-bevel-panel outline outline-plate-rule -outline-offset-1">
       <span className="h-full w-1/2" style={{ backgroundColor: primary }} />
       <span className="h-full w-1/2" style={{ backgroundColor: secondary }} />
     </span>

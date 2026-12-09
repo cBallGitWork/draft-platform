@@ -25,7 +25,7 @@ describe("a club's mark", () => {
   it("S12.36: keeps a one-pixel rim in the plate's rule colour, so a white mark shows on a white plate or row", () => {
     const { container } = render(<ClubMark code={999} />);
     const square = container.querySelector<HTMLElement>('[data-club-mark="drawn"]')!;
-    expect(square.className.split(" ")).toEqual(expect.arrayContaining(["border", "border-plate-rule"]));
+    expect(square.className.split(" ")).toEqual(expect.arrayContaining(["outline", "outline-plate-rule", "-outline-offset-1"]));
   });
 
   it("S12.36: draws a club with no colours held in white, so every code still has a mark", () => {
