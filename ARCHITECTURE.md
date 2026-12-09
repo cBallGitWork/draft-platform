@@ -496,8 +496,8 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
   (offers, #383).
 - `qa/` (#2847): the QA team's manual regression pack, outside the app's code. Its CSV is the
   source of truth, plain text that diffs: a case is changed in the CSV and the `.xlsx` re-exported
-  from it in the same commit, never edited on its own (#2849). No script or check does the export
-  yet (#3107).
+  from it in the same commit, never edited on its own (#2849): `npm run qa:xlsx`
+  (`scripts/qa-pack.mjs`) writes it, and `npm run check:rules` fails when the two differ (#3107).
 - `convex/table/` keeps its name, because the browser and the scheduler call its functions.
 - Where a screen's feature and its server split their jobs differently, they have different names
   (rule 1 holds for every other feature):

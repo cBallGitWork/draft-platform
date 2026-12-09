@@ -3,7 +3,7 @@
 // unticked, up to the preview's gameweek.
 
 import { previewGamePoints } from "../matchup/preview";
-import { previewGameweek, previewSays, previewTeamNames } from "../shared/preview";
+import { previewGameweek, previewManagerNames, previewSays, previewTeamNames } from "../shared/preview";
 import { previewSeason, type Drawn } from "../shared/previewDraw";
 import type { TableScreenSeam } from "./seam";
 import { leagueTableOf } from "./drawnTable";
@@ -26,7 +26,7 @@ const scores = new Map(Array.from({ length: BEGUN }, (_, index) => [index + 1, s
 export const previewScored = { ...previewSeason, scores, provisional: previewTeamNames } satisfies Drawn;
 /** The preview league's table: League home's table card and the waiver order read it too, so every
  *  screen tells the same story (#1969). */
-export const previewLeagueTable = leagueTableOf(previewTeamNames, { ...previewScored, autoTeams: [previewAutoTeam] });
+export const previewLeagueTable = leagueTableOf(previewTeamNames, { ...previewScored, autoTeams: [previewAutoTeam], managers: previewManagerNames });
 
 const previewSwap = { swap: previewSays(swapUnsavedOutcome) };
 

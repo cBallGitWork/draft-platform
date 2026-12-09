@@ -114,6 +114,7 @@ export const teamSide = (
   kind: "team",
   teamId: `team-${teamName}` as Id<"teams">,
   teamName,
+  managerName: null,
   points,
   provisional,
   overridden: false,

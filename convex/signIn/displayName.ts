@@ -3,8 +3,8 @@ import type { Doc } from "../_generated/dataModel";
 import { mutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { DISPLAY_NAME_MAX } from "../leagues/leagueLimits";
 import { leaguesOf } from "../leagues/myLeagues";
-import { startingName } from "../mail/letterWords";
 import { wholeLeague } from "../mail/letters";
+import { displayNameRowOf, nameOf } from "../shared/displayNames";
 import { callerEmail, refuse } from "../shared/leagueAccess";
 import { firstCharacters, nameKey, typedName } from "../shared/typedText";
 import { displayNameRefusals } from "./displayNameWords";
@@ -13,19 +13,8 @@ import { displayNameRefusals } from "./displayNameWords";
 // of their email before the @ (S16.11), and they change it on the Account page. It differs from
 // everyone else's in each of their leagues; one that clashes when they join gets a number (S25.3).
 
-const rowOf = (ctx: QueryCtx, email: string) =>
-  ctx.db
-    .query("displayNames")
-    .withIndex("by_email", (q) => q.eq("email", email))
-    .unique();
-
-/** What `email` is called: their own name, or the part of their email before the @. */
-export async function nameOf(ctx: QueryCtx, email: string): Promise<string> {
-  return (await rowOf(ctx, email))?.name ?? startingName(email);
-}
-
 async function keep(ctx: MutationCtx, email: string, name: string): Promise<void> {
-  const row = await rowOf(ctx, email);
+  const row = await displayNameRowOf(ctx, email);
   if (!row) await ctx.db.insert("displayNames", { email, name });
   else if (row.name !== name) await ctx.db.patch("displayNames", row._id, { name });
 }

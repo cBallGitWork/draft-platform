@@ -20,6 +20,7 @@ export const liveScouting: ScoutingSeam = {
   useCardAction: livePlayerCard.useCardAction,
   useWaiverChanges: livePlayerCard.useWaiverChanges,
   usePendingClaims: liveClaims.usePendingClaims,
+  useWaivers: liveClaims.useWaivers,
   useAddToQueue: () => {
     const add = useMutation(api.draft.draftLists.addFromShortlist);
     return useCallback(

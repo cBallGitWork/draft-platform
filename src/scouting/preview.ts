@@ -246,7 +246,7 @@ export const previewPlayersListOf =
 /** Scouting's own part of the preview; the app adds the player card's pickup and claim, whose
  *  preview reads these players, and the pending claims, whose waiver order reads the table, which
  *  the matchup scores from these players' cards (src/app/previewApp.tsx; #2478). */
-export const previewScouting: Omit<ScoutingSeam, keyof WaiverActionSeam | "usePendingClaims"> = {
+export const previewScouting: Omit<ScoutingSeam, keyof WaiverActionSeam | "usePendingClaims" | "useWaivers"> = {
   ...previewShortlist,
   ...previewScouts,
   useAddToQueue: () => addToQueue,

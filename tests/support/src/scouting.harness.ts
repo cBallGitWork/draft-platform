@@ -10,11 +10,12 @@ import { MINUTES_STAT } from "../../../convex/stats/matchRecords";
 import type { Stats } from "../../../convex/stats/statTotals";
 import { mostFirst, raceOrder } from "../../../convex/scouting/raceOrder";
 import type { PlayersList, RacingTeam, ScoutingSeam, StatRace, YourPlayer } from "../../../src/scouting/seam";
-import type { PendingClaim } from "../../../src/myTeam/claims/seam";
+import type { PendingClaim, WaiversView } from "../../../src/myTeam/claims/seam";
 import { previewGameMode } from "../../../src/shared/preview";
 import type { CardAction } from "../../../src/playerCard/seam";
 import { fakePlayerCard } from "./playerCard.harness";
 import { fakeScouts, type ScoutsData } from "./scouts.harness";
+import { NO_WAIVERS } from "./myTeam.harness";
 import { fakeShortlist, type ShortlistData } from "./shortlist.harness";
 
 /** What the fake server holds: its clubs, the site set's own stats, players and their season totals
@@ -44,6 +45,8 @@ export type ScoutingData = {
   actions?: ReadonlyMap<number, CardAction>;
   /** The manager's pending claims, as My team's Transactions tab reads them. */
   claims?: PendingClaim[];
+  /** The league's bid order, which the Released line names; reverse table order by default. */
+  waivers?: WaiversView;
   /** The manager's own player at the selected player's main position, and whether his squad is
    *  full; null (the default) for someone running no team. */
   yours?: YourPlayer;
@@ -52,7 +55,7 @@ export type ScoutingData = {
 /** The gameweeks the fake server says each short period counts: 9 have finished. */
 export const PERIOD_GAMEWEEKS_SHOWN = { last4: [6, 7, 8, 9], last6: [4, 5, 6, 7, 8, 9] };
 
-export function fakeScouting({ clubs = [], ownStats = [], scored = [], players = [], totals = {}, pointsSeason = null, loading = false, comparing = false, shortlist, draftOver = false, scouts, race, actions, claims = [], yours = null }: ScoutingData = {}) {
+export function fakeScouting({ clubs = [], ownStats = [], scored = [], players = [], totals = {}, pointsSeason = null, loading = false, comparing = false, shortlist, draftOver = false, scouts, race, actions, claims = [], waivers = NO_WAIVERS, yours = null }: ScoutingData = {}) {
   const addToQueue = vi.fn<ReturnType<ScoutingSeam["useAddToQueue"]>>(async () => shortlist?.refusal ?? null);
   const playerOf = (playerCode: number) => players.find(({ code }) => code === playerCode)!;
   const weighed = (player: ListedPlayer) => ({ area: mainArea(player.positions), totals: totals[player.code] ?? {} });
@@ -62,6 +65,7 @@ export function fakeScouting({ clubs = [], ownStats = [], scored = [], players =
     useWaiverChanges,
     waiverChanges,
     usePendingClaims: () => claims,
+    useWaivers: () => waivers,
     ...fakeShortlist(shortlist),
     ...fakeScouts(scouts),
     useAddToQueue: () => addToQueue,

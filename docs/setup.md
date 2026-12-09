@@ -204,9 +204,8 @@ A release that could strand saved data (a table or field removed, or a type narr
 first (`scripts/release.mjs`); one that only adds tables or fields, or widens a type, doesn't, and
 its log says it strands nothing. The backup's Vercel
 build log says `Backup taken: snapshot <timestamp>`, and Convex keeps it on the production
-deployment's **Backup & Restore** page, two at most on the free plan, each for 7 days. If the
-backup fails the release stops, nothing goes live, and the log says why: with two already kept,
-delete the older there and redeploy from Vercel.
+deployment's **Backup & Restore** page. If the backup fails the release stops, nothing goes live,
+and the log says why: check that page and Convex's status, then redeploy from Vercel.
 
 To undo such a release with its data:
 

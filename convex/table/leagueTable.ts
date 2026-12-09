@@ -13,6 +13,7 @@ import { leagueTableFrom, pointsOf, tableOf } from "./sentTables";
 import { shownDeadline } from "../gameweeks/usedGameweeks";
 import { onAutoTeam } from "../lineup/autoTeamSwitch";
 import { heldFixturesSeason } from "../shared/fixtures";
+import { managerNamesOf } from "../shared/displayNames";
 
 // The league's fixtures and table (#33; spec/09, spec/12 "table and fixtures"), for anyone with a
 // part in it. Each gameweek the league has begun has its fixtures as stored once it began, none in
@@ -67,6 +68,8 @@ const gameweekFixtures = v.object({
 const tableRow = v.object({
   teamId: v.id("teams"),
   teamName: v.string(),
+  /** Its manager's display name, under its name (spec/25 S25.12); null while it has none. */
+  managerName: v.union(v.string(), v.null()),
   played: v.number(),
   won: v.number(),
   drawn: v.number(),
@@ -119,7 +122,7 @@ export async function standingsOf(ctx: QueryCtx, league: Doc<"leagues">, season:
   const { tieBreaks } = season.sinceBegun(latestOf(begun));
   const table = tableOf(rules.format, teamIds, schedule, scores, tieBreaks);
   const autoTeams = new Set(teams.filter(onAutoTeam).map((team) => team._id));
-  return { rules, teamIds, schedule, results, unscored, scores, tieBreaks, table, named, autoTeams };
+  return { rules, teams, teamIds, schedule, results, unscored, scores, tieBreaks, table, named, autoTeams };
 }
 
 /** The league's fixtures by gameweek and its table. */
@@ -129,8 +132,10 @@ export const ofLeague = query({
   handler: async (ctx, { leagueId }) => {
     const { league } = await memberOf(ctx, leagueId);
     const season = await seasonRules(ctx, leagueId);
-    const { rules, schedule, results, unscored, table, named, autoTeams } = await standingsOf(ctx, league, season, SCREEN_READ);
+    const { rules, teams, schedule, results, unscored, table, named, autoTeams } = await standingsOf(ctx, league, season, SCREEN_READ);
     const deadlineIn = await leagueDeadlineOf(ctx, leagueId);
-    return leagueTableFrom({ format: rules.format, season: await heldFixturesSeason(ctx), schedule, results, unscored, table, deadlineOf: deadlineIn, named, autoTeams });
+    const managers = await managerNamesOf(ctx, teams);
+    const managerOf = (teamId: Id<"teams">) => managers.get(teamId) ?? null;
+    return leagueTableFrom({ format: rules.format, season: await heldFixturesSeason(ctx), schedule, results, unscored, table, deadlineOf: deadlineIn, named, managerOf, autoTeams });
   },
 });

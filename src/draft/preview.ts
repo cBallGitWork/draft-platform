@@ -12,7 +12,9 @@ import { previewLists, previewListsPlayers, setPreviewPlayers, usePreviewAutoPic
 import type { BoardPick, CommissionerChanges, DraftChanges, DraftSeam, DraftState, GreyedPlayer, RoomFigures } from "./seam";
 
 const NAMES = ["Kroos Control", "Rovers XI", "Bale Out", "Pep Talk", "Klopp Shop", "Havertz Rent", "Xhaka Laka", "Saka Potatoes", "Show Me Your Moyes", "Dirty Dozen"];
-const order = NAMES.map((name, index) => ({ teamId: `preview-draft-team-${index + 1}` as Id<"teams">, name }));
+/** Each team's manager's display name, under its name on the board (spec/25 S25.12). */
+const MANAGERS = ["kroosy", "rovers", "baleout", "pep", "klopper", "kai", "granit", "manager", "moyesy", "dozen"];
+const order = NAMES.map((name, index) => ({ teamId: `preview-draft-team-${index + 1}` as Id<"teams">, name, managerName: MANAGERS[index] }));
 const YOURS = order[7].teamId;
 const ROUNDS = 20;
 

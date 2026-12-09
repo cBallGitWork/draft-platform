@@ -3,7 +3,7 @@
 import type { CategoryWhy, Cut, PricedBy, SlotValue } from "../../convex/scoring/scoring";
 import type { WaiverOrderType } from "../../convex/rules/leagueRulesShape";
 import type { FirstRun } from "../myTeam/claims/words";
-import { AREA_PLAYER_WORDS, figureWords, notHeldLabel, notHeldShown, SEASON_POINTS_WORDS, signedWords, statNames, thousandsWords, underSiteScoringWords } from "../shared/words";
+import { AREA_PLAYER_WORDS, bottomBidsFirstWords, figureWords, notHeldLabel, notHeldShown, SEASON_POINTS_WORDS, signedWords, statNames, thousandsWords, underSiteScoringWords } from "../shared/words";
 import { versusWords } from "../shared/match/words";
 import { afterLastMatchWords, gameweekColumn, gameweekShort, gameweekWords, whenWords } from "../shared/when/words";
 
@@ -177,7 +177,7 @@ export const dropNobodyWords = "Nobody, I have room";
 export const bidOrderWords = (firstRun: FirstRun, order: WaiverOrderType, wonBid: boolean) =>
   [
     firstRun === null ? null : `Bids settle ${settleWords(firstRun)}.`,
-    order === "rotating" ? "Bid order rotates: the last team to win a bid goes to the back." : "Bottom of the table bids first.",
+    order === "rotating" ? "Bid order rotates: the last team to win a bid goes to the back." : bottomBidsFirstWords,
     order === "reverseStandings" && wonBid ? "A team that wins a bid goes to the back until the gameweek ends." : null,
   ]
     .filter((line) => line !== null)

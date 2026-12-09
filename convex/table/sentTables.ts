@@ -49,6 +49,7 @@ export function leagueTableFrom({
   table,
   deadlineOf,
   named,
+  managerOf,
   autoTeams,
 }: {
   format: LeagueRules["format"];
@@ -59,6 +60,8 @@ export function leagueTableFrom({
   table: readonly TableRow<TeamId>[];
   deadlineOf: DeadlineOf;
   named: (teamId: TeamId) => string;
+  /** Each team's manager's display name, null while it has none (spec/25 S25.12). */
+  managerOf: (teamId: TeamId) => string | null;
   /** The teams on the auto team now, which the table marks (spec/09). */
   autoTeams: ReadonlySet<TeamId>;
 }): LeagueTable {
@@ -74,7 +77,7 @@ export function leagueTableFrom({
       }),
       byes: drawn.byes.map(named),
     })),
-    table: table.map(({ team, ...row }) => ({ teamId: team, teamName: named(team), ...row, onAutoTeam: autoTeams.has(team) })),
+    table: table.map(({ team, ...row }) => ({ teamId: team, teamName: named(team), managerName: managerOf(team), ...row, onAutoTeam: autoTeams.has(team) })),
     results: [...results].map(([gameweek, teamScores]) => ({
       gameweek,
       teams: [...teamScores].map(([teamId, result]) => ({ teamId, teamName: named(teamId), ...result })),

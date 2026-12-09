@@ -2,9 +2,10 @@
 // past seasons, keyed on FPL's codes, can be converted to Sportmonks' ids (S14.16; Craig, 12 Nov
 // 2026, on #1421: "one player list keyed on Sportmonks' id"). Clubs by name, matches by their
 // linked clubs and kickoff, players by name within their linked club, and by date of birth where
-// both feeds send one. Pure: rows in, links out. One that links to nothing, or to two, is never
-// guessed: it stays unlinked with what it might be, for the admin to link by hand. Stored and run:
-// fplLinksSync.ts.
+// both feeds send one. Past seasons' men too, season by season, within the FPL club their club is
+// linked to by name that season (#3092; Craig, 8 Dec 2026, on #3022: "every past man is linked").
+// Pure: rows in, links out. One that links to nothing, or to two, is never guessed: it stays
+// unlinked with what it might be, for the admin to link by hand. Stored and run: fplLinksSync.ts.
 
 import type { Infer } from "convex/values";
 import type { sportmonksLinkKind } from "../../schema";
@@ -29,6 +30,8 @@ export type HeldLinks = Record<LinkKind, ReadonlyMap<number, number>>;
 const LETTERS: Readonly<Record<string, string>> = { ø: "o", æ: "ae", œ: "oe", ß: "ss", ł: "l", đ: "d", ð: "d", þ: "th", ı: "i" };
 /** Words in a club's name that don't tell clubs apart: "AFC Bournemouth" is "Bournemouth". */
 const CLUB_FILLER = new Set(["fc", "afc"]);
+/** A club-name word FPL shortens: "Sheffield Utd" is "Sheffield United". */
+const CLUB_WORDS: Readonly<Record<string, string>> = { utd: "united" };
 
 /** A name's words, lower case and unaccented: "Martin Ødegaard" is ["martin", "odegaard"]. */
 export function nameWords(name: string): string[] {
@@ -42,7 +45,8 @@ export function nameWords(name: string): string[] {
 }
 
 const joined = (words: string[]) => words.join(" ");
-const clubKey = (name: string) => joined(nameWords(name).filter((word) => !CLUB_FILLER.has(word)));
+const clubWords = (name: string) => nameWords(name).flatMap((word) => (CLUB_FILLER.has(word) ? [] : [CLUB_WORDS[word] ?? word]));
+const clubKey = (name: string) => joined(clubWords(name));
 
 /** Each Sportmonks club not held, linked by its name, or, where no FPL club has it, by its three
  *  letters ("Manchester United" and FPL's "Man Utd" are both MUN). */
@@ -127,16 +131,78 @@ function oneEach<Row extends { code: number }>(rows: readonly Row[], candidatesO
 /** One feed's rows, as the linking reads them. */
 export type LinkRows = { clubs: readonly Club[]; players: readonly Player[]; matches: readonly Match[] };
 
+/** A man in a past season, his club by its name that season. */
+type PastMan = { code: number; name: string; fullName: string; club: string; birthDate?: string };
+/** One past season's men: Sportmonks' squads, each man's club by its id too, and FPL's list. */
+export type PastSeason = { men: readonly (PastMan & { clubCode: number })[]; fplMen: readonly PastMan[] };
+
 /** Every Sportmonks row not held, linked or not: clubs first, since men and matches link through
- *  their clubs' links. */
-export function linkAll(sportmonks: LinkRows, fpl: LinkRows, held: HeldLinks): Record<LinkKind, Found[]> {
+ *  their clubs' links. Then each past season's men not held, in the order given (S14.16). */
+export function linkAll(sportmonks: LinkRows, fpl: LinkRows, held: HeldLinks, past: readonly PastSeason[] = []): Record<LinkKind, Found[]> {
   const club = linkClubs(sportmonks.clubs, fpl.clubs, held.club);
   const clubLinks = withFound(held.club, club);
+  const player = linkPlayers(sportmonks.players, fpl.players, clubLinks, held.player);
+  const fplClubName = new Map(fpl.clubs.map(({ code, name }) => [code, name]));
+  const linkedNames = new Map<number, string>();
+  for (const [code, fplCode] of clubLinks) {
+    const name = fplClubName.get(fplCode);
+    if (name !== undefined) linkedNames.set(code, name);
+  }
   return {
     club,
-    player: linkPlayers(sportmonks.players, fpl.players, clubLinks, held.player),
+    player: [...withMerged(new Map(), [...player, ...linkPastSeasons(past, linkedNames, withFound(held.player, player))]).values()],
     match: linkMatches(sportmonks.matches, fpl.matches, clubLinks, held.match),
   };
+}
+
+/** Each past season's Sportmonks men not held, linked season by season to that season's FPL men, a
+ *  man linked in one season held from then on. One no season links keeps every candidate any
+ *  season found. `linkedNames` is the FPL club's name each Sportmonks club is linked to now. */
+export function linkPastSeasons(seasons: readonly PastSeason[], linkedNames: ReadonlyMap<number, string>, held: ReadonlyMap<number, number>): Found[] {
+  const links = new Map(held);
+  const found = new Map<number, Found>();
+  for (const season of seasons) {
+    const linked = linkPastSeason(season, linkedNames, links);
+    withMerged(found, linked);
+    for (const { code, fplCode } of linked) if (fplCode !== null) links.set(code, fplCode);
+  }
+  return [...found.values()];
+}
+
+/** The tests a past season's Sportmonks club is linked to an FPL club's name by, closest first: the
+ *  name of the FPL club it is linked to now, the same name, then one name's every word in the
+ *  other's ("Luton" in "Luton Town"). */
+const PAST_CLUB_TIERS: readonly ((club: string, fpl: string, linkedName: string | undefined) => boolean)[] = [
+  (_club, fpl, linkedName) => linkedName !== undefined && clubKey(linkedName) === clubKey(fpl),
+  (club, fpl) => clubKey(club) === clubKey(fpl),
+  (club, fpl) => within(clubWords(club), clubWords(fpl)),
+];
+
+/** One past season's men linked: each Sportmonks club to an FPL club's name that season, then each
+ *  man by `linkPlayers`' name tests within his club. FPL's clubs are numbered for the season. */
+function linkPastSeason({ men, fplMen }: PastSeason, linkedNames: ReadonlyMap<number, string>, held: ReadonlyMap<number, number>): Found[] {
+  const fplClubCodes = new Map<string, number>();
+  for (const { club } of fplMen) if (!fplClubCodes.has(club)) fplClubCodes.set(club, fplClubCodes.size);
+  const fplClubs = [...fplClubCodes].map(([name, code]) => ({ name, code }));
+  const clubs = [...new Map(men.map(({ clubCode, club }) => [clubCode, club]))].map(([code, name]) => ({ code, name }));
+  const clubFound = oneEach(
+    clubs,
+    (club) => PAST_CLUB_TIERS.map((fits) => fplClubs.filter((fpl) => fits(club.name, fpl.name, linkedNames.get(club.code)))).find((found) => found.length > 0) ?? [],
+    new Map(),
+  );
+  const fplByClub = fplMen.map((man) => ({ ...man, clubCode: fplClubCodes.get(man.club) ?? -1 }));
+  return linkPlayers(men, fplByClub, withFound(new Map(), clubFound), held);
+}
+
+/** `found` with `more` merged in by Sportmonks code: a link stands, and two unlinked rows of one man
+ *  keep both rows' candidates. */
+function withMerged(found: Map<number, Found>, more: readonly Found[]): Map<number, Found> {
+  for (const each of more) {
+    const was = found.get(each.code);
+    if (was === undefined || each.fplCode !== null) found.set(each.code, each);
+    else if (was.fplCode === null) found.set(each.code, { ...each, candidates: [...new Set([...was.candidates, ...each.candidates])] });
+  }
+  return found;
 }
 
 /** The held links with the newly found ones added: what the next kind links through. */

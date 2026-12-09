@@ -22,9 +22,10 @@ export type { HeldByFilter, ListedPlayer, SortColumn } from "../../convex/scouti
 export type WaiverActionSeam = Pick<PlayerCardSeam, "useCardAction" | "useWaiverChanges">;
 
 /** The players list, and beside it the selected player's panel, which picks him up or claims him
- *  and says where the manager's pending claim on him stands, the manager's shortlist, which feeds
- *  his draft queue, and his team's scouts. */
-export type ScoutingSeam = ShortlistSeam & QueueFromShortlist & ScoutsSeam & WaiverActionSeam & Pick<ClaimsSeam, "usePendingClaims"> & {
+ *  and says where the manager's pending claim on him stands, the league's bid order, which the
+ *  Released line names, the manager's shortlist, which feeds his draft queue, and his team's
+ *  scouts. */
+export type ScoutingSeam = ShortlistSeam & QueueFromShortlist & ScoutsSeam & WaiverActionSeam & Pick<ClaimsSeam, "usePendingClaims" | "useWaivers"> & {
   /** The two players with these codes side by side, each with his minutes and per-90 figures over
    *  the list's period for the first's area and the list's stat (or null), live (a hook): undefined
    *  while it loads, and with null for the codes, as nothing is asked. */

@@ -95,6 +95,7 @@ import type * as football_sportmonks_sportmonksAssists from "../football/sportmo
 import type * as football_sportmonks_sportmonksCommentary from "../football/sportmonks/sportmonksCommentary.js";
 import type * as football_sportmonks_sportmonksLive from "../football/sportmonks/sportmonksLive.js";
 import type * as football_sportmonks_sportmonksMatch from "../football/sportmonks/sportmonksMatch.js";
+import type * as football_sportmonks_sportmonksPastSquads from "../football/sportmonks/sportmonksPastSquads.js";
 import type * as football_sportmonks_sportmonksPlayerStats from "../football/sportmonks/sportmonksPlayerStats.js";
 import type * as football_sportmonks_sportmonksPositions from "../football/sportmonks/sportmonksPositions.js";
 import type * as football_sportmonks_sportmonksPositionsSync from "../football/sportmonks/sportmonksPositionsSync.js";
@@ -351,6 +352,7 @@ import type * as scouting_shownSeasonPoints from "../scouting/shownSeasonPoints.
 import type * as scouting_statRace from "../scouting/statRace.js";
 import type * as scouting_yourPlayer from "../scouting/yourPlayer.js";
 import type * as shared_cappedRead from "../shared/cappedRead.js";
+import type * as shared_displayNames from "../shared/displayNames.js";
 import type * as shared_dueMatches from "../shared/dueMatches.js";
 import type * as shared_errors from "../shared/errors.js";
 import type * as shared_feedSchedule from "../shared/feedSchedule.js";
@@ -569,6 +571,7 @@ declare const fullApi: ApiFromModules<{
   "football/sportmonks/sportmonksCommentary": typeof football_sportmonks_sportmonksCommentary;
   "football/sportmonks/sportmonksLive": typeof football_sportmonks_sportmonksLive;
   "football/sportmonks/sportmonksMatch": typeof football_sportmonks_sportmonksMatch;
+  "football/sportmonks/sportmonksPastSquads": typeof football_sportmonks_sportmonksPastSquads;
   "football/sportmonks/sportmonksPlayerStats": typeof football_sportmonks_sportmonksPlayerStats;
   "football/sportmonks/sportmonksPositions": typeof football_sportmonks_sportmonksPositions;
   "football/sportmonks/sportmonksPositionsSync": typeof football_sportmonks_sportmonksPositionsSync;
@@ -825,6 +828,7 @@ declare const fullApi: ApiFromModules<{
   "scouting/statRace": typeof scouting_statRace;
   "scouting/yourPlayer": typeof scouting_yourPlayer;
   "shared/cappedRead": typeof shared_cappedRead;
+  "shared/displayNames": typeof shared_displayNames;
   "shared/dueMatches": typeof shared_dueMatches;
   "shared/errors": typeof shared_errors;
   "shared/feedSchedule": typeof shared_feedSchedule;

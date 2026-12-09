@@ -2,11 +2,11 @@ import { beforeEach, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { draftOrderLetter, draftPickerLetter, draftStartDateLetter } from "../../../convex/mail/draftLetterWords";
-import { letterAsRead, tellIn } from "../../../convex/mail/letterMoments";
-import { displayNameOf } from "../../../convex/mail/letterWords";
+import { tellIn } from "../../../convex/mail/letterMoments";
+import { startingName } from "../../../convex/mail/letterWords";
 import { DAY_MS } from "../../../convex/shared/time";
 import { draftSteps } from "../../support/convex/draft.harness";
-import { COMMISSIONER, type TestConvex, ANN, BOB, TEAM_1, TEAM_2, freshLeague } from "../../support/convex/leagues.harness";
+import { COMMISSIONER, type TestConvex, ANN, BOB, TEAM_1, TEAM_2, freshLeague, lettersAsRead } from "../../support/convex/leagues.harness";
 
 // The commissioner's changes before the draft each send the whole league a letter (spec/04, Mail,
 // S04.31): setting the draft order, each draw of it at random, setting or clearing the start date,
@@ -18,10 +18,9 @@ let leagueId: Id<"leagues">;
 let teams: Id<"teams">[];
 
 const { as, setSquadSize } = draftSteps(() => ({ t, leagueId }));
-const letters = () =>
-  t.run(async (ctx) =>
-    (await ctx.db.query("letters").collect()).map((row) => ({ to: row.to, ...letterAsRead(row, undefined, new Map()), read: row.readAt !== undefined })),
-  );
+const letters = () => lettersAsRead(t);
+/** The commissioner as the letters name him: by his display name (S25.13). */
+const BY = startingName(COMMISSIONER);
 /** The letters filed since `before` of them were. */
 const lettersSince = async (before: number) => (await letters()).slice(before);
 /** `words` to the commissioner, read, as he made the change, then to each manager, unread. */
@@ -41,7 +40,7 @@ test("S04.31: setting the draft order files a letter to everyone in the league, 
   const before = (await letters()).length;
   await (await as(COMMISSIONER)).mutation(api.draft.draftOrder.setTeamOrder, { leagueId, teamIds: [teams[1], teams[0]] });
 
-  expect(await lettersSince(before)).toEqual(toEveryone(draftOrderLetter(displayNameOf(COMMISSIONER),[TEAM_2, TEAM_1], false)));
+  expect(await lettersSince(before)).toEqual(toEveryone(draftOrderLetter(BY,[TEAM_2, TEAM_1], false)));
 });
 
 test("S04.31: each draw at random files its own letter, naming the order drawn", async () => {
@@ -53,7 +52,7 @@ test("S04.31: each draw at random files its own letter, naming the order drawn",
   const filed = await lettersSince(before);
   expect(filed).toHaveLength(6);
   const drawn = (await commissioner.query(api.draft.draftOrder.teamOrder, { leagueId })).teams.map(({ name }) => name);
-  expect(filed.slice(3)).toEqual(toEveryone(draftOrderLetter(displayNameOf(COMMISSIONER),drawn, true)));
+  expect(filed.slice(3)).toEqual(toEveryone(draftOrderLetter(BY,drawn, true)));
 });
 
 test("S04.31: setting the start date, then clearing it, each files a letter to everyone in the league", async () => {
@@ -64,8 +63,8 @@ test("S04.31: setting the start date, then clearing it, each files a letter to e
   await commissioner.mutation(api.draft.draftStart.setStart, { leagueId, startsAt: null });
 
   expect(await lettersSince(before)).toEqual([
-    ...toEveryone(draftStartDateLetter(displayNameOf(COMMISSIONER),startsAt, tellIn(undefined))),
-    ...toEveryone(draftStartDateLetter(displayNameOf(COMMISSIONER),null, tellIn(undefined))),
+    ...toEveryone(draftStartDateLetter(BY,startsAt, tellIn(undefined))),
+    ...toEveryone(draftStartDateLetter(BY,null, tellIn(undefined))),
   ]);
 });
 
@@ -79,7 +78,7 @@ test("S04.31: marking a team with no manager, then unmarking it, each files a le
 
   const toBoth = (words: { subject: string; body: string }) => toEveryone(words).filter(({ to }) => to !== BOB);
   expect(await lettersSince(before)).toEqual([
-    ...toBoth(draftPickerLetter(displayNameOf(COMMISSIONER),TEAM_2, true)),
-    ...toBoth(draftPickerLetter(displayNameOf(COMMISSIONER),TEAM_2, false)),
+    ...toBoth(draftPickerLetter(BY,TEAM_2, true)),
+    ...toBoth(draftPickerLetter(BY,TEAM_2, false)),
   ]);
 });

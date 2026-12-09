@@ -1,6 +1,6 @@
 import type { QueryCtx } from "../_generated/server";
 import { isAdmin } from "../shared/leagueAccess";
-import { nameOf } from "../signIn/displayName";
+import { nameOf } from "../shared/displayNames";
 import { adminByline } from "./letterWords";
 
 // People named as they are called now, not when what names them was filed, so a display name

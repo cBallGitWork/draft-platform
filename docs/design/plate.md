@@ -108,7 +108,8 @@ name (the score).
   that reads on the first colour and gains a 1.5-unit outline in the other ink. A keeper's shirt is
   always plain.
 - **A club's mark** (spec/12, Club colours, S12.36): a drawn `--spacing-club-mark` square, split
-  down the middle, the club's first colour left and its second right, 4px before its code or name
+  down the middle, the club's first colour left and its second right, ringed by a 1px
+  `--color-plate-rule` rim so a white mark keeps its edge on any ground, 4px before its code or name
   where that stands alone (Squad, Scouting, the player card, the Premier League table), never in a
   fixture-difficulty cell, and never a crest image until we hold a crest licence. Built once,
   `src/ui/ClubName.tsx`.

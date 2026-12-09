@@ -25,12 +25,13 @@ export function ClubShort({ club, className }: { club: { name: string; shortName
 
 /** The mark before a club's code or name where it stands alone (spec/12, Club colours): a small
  *  square, the club's first colour on the left and its second on the right, never a crest image
- *  until we hold a crest licence (S12.36). Its code or name beside it says which club, so screen
- *  readers skip the mark. */
+ *  until we hold a crest licence (S12.36). A 1px rim in the plate's rule colour keeps a white mark's
+ *  edge on a white plate or row. Its code or name beside it says which club, so screen readers skip
+ *  the mark. */
 export function ClubMark({ code }: { code: number }) {
   const { primary, secondary } = useClubColours()(code);
   return (
-    <span aria-hidden="true" data-club-mark="drawn" className="mr-1 inline-flex size-club-mark shrink-0 align-middle shadow-bevel-panel">
+    <span aria-hidden="true" data-club-mark="drawn" className="mr-1 inline-flex size-club-mark shrink-0 align-middle shadow-bevel-panel outline outline-plate-rule -outline-offset-1">
       <span className="h-full w-1/2" style={{ backgroundColor: primary }} />
       <span className="h-full w-1/2" style={{ backgroundColor: secondary }} />
     </span>

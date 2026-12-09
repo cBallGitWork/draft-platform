@@ -6,6 +6,8 @@ import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { ADMIN, fakeResend, signInDeployment } from "./signIn.harness";
 import { teamNumbered } from "../../../convex/leagues/teams";
+import { letterAsRead, peopleIn } from "../../../convex/mail/letterMoments";
+import { namesOf } from "../../../convex/mail/namesNow";
 import type { TestConvex } from "./test.harness";
 
 export { ADMIN };
@@ -47,6 +49,14 @@ export const teamName = (t: TestConvex, teamId: Id<"teams">) => t.run(async (ctx
 /** The letters `email` has been sent, oldest first, as their subjects and bodies. */
 export const lettersTo = (t: TestConvex, email: string) =>
   t.run(async (ctx) => (await ctx.db.query("letters").withIndex("by_to_and_at", (q) => q.eq("to", email)).collect()).map(({ subject, body }) => ({ subject, body })));
+/** Every letter filed, oldest first, its times told with no zone and each person it names by the
+ *  display name they have now, as Mail shows it (S25.13). */
+export const lettersAsRead = (t: TestConvex) =>
+  t.run(async (ctx) => {
+    const rows = await ctx.db.query("letters").collect();
+    const names = await namesOf(ctx, rows.flatMap(peopleIn));
+    return rows.map((row) => ({ to: row.to, ...letterAsRead(row, undefined, names), read: row.readAt !== undefined }));
+  });
 /** How many letters the deployment holds. */
 export const lettersCount = (t: TestConvex) => t.run(async (ctx) => (await ctx.db.query("letters").collect()).length);
 

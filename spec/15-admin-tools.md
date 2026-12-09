@@ -51,6 +51,8 @@ each league's **commissioner**.
 - A feed with no data for longer than its expected gap is Late, and emails the admin as a failing
   one does. The admin sets each feed's expected gap on Settings: "Late, limits I set" (Craig,
   30 Nov 2026). `S15.10`
+- A feed's expected gap is at least 1 minute: 0 is refused with a plain line on the field, and
+  nothing is saved (Craig, 2 Dec 2026, on #2872). `S15.14`
 - A stat correction after the lock stays on the feeds page for 7 days: "7 days" (Craig, 30 Nov
   2026). `S15.11`
 - The feeds page only shows: a feed retries on its own schedule, with no button to run it: "No,
