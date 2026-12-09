@@ -10,7 +10,7 @@ import { ARSENAL } from "../convex/footballRows.harness";
 import { fakeScouting } from "./scouting.harness";
 
 /** Three teams in the draft order, Team 2 the reader's. */
-export const draftOrder = ["Team 1", "Team 2", "Team 3"].map((name, index) => ({ teamId: `team-${index + 1}` as Id<"teams">, name }));
+export const draftOrder = ["Team 1", "Team 2", "Team 3"].map((name, index) => ({ teamId: `team-${index + 1}` as Id<"teams">, name, managerName: null }));
 export const YOUR_TEAM = draftOrder[1].teamId;
 
 /** A draft of three teams over two rounds, waiting for the commissioner to press start. */

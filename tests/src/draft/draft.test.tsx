@@ -88,6 +88,13 @@ describe("before the start", () => {
     expect(within(rows[0]).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["1.01", "1.02", "1.03"]);
     expect(within(rows[1]).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["2.03", "2.02", "2.01"]);
   });
+
+  it("S25.12: shows each team's manager's display name under its name over the board, and none for a team with no manager", async () => {
+    const order = draftOrder.map((team, index) => ({ ...team, managerName: index === 2 ? null : `boss${index + 1}` }));
+    openDraft({ draft: { status: "waiting", startsAt: null, rounds: 2, order } });
+    const heads = within(await board()).getAllByRole("columnheader").map((head) => head.textContent);
+    expect(heads).toEqual(["Rd", "Team 1boss1", "Team 2, youboss2", "Team 3"]);
+  });
 });
 
 describe("while it runs", () => {

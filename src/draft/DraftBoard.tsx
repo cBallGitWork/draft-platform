@@ -3,6 +3,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { pickOwner } from "../../convex/draft/snakeOrder";
 import { Panel, PanelNote } from "../ui/Panel";
 import { PositionChip } from "../ui/PositionChip";
+import { ManagerName } from "../ui/ManagerName";
 import { pickAt, pickInRoundAt, roundOf, roundsShown, runsLeftToRight } from "./board";
 import { ClockLeft, type OnTheClock } from "./ClockLeft";
 import type { BoardPick, DraftBoard as DraftBoardRead, DraftState } from "./seam";
@@ -78,9 +79,10 @@ export function DraftBoard({
                   {roundHead.short}
                 </abbr>
               </th>
-              {order.map(({ teamId, name }) => (
+              {order.map(({ teamId, name, managerName }) => (
                 <th key={teamId} scope="col" className={`truncate border-l border-panel-rule px-2 text-left font-semibold ${teamId === yourTeamId ? "bg-fact" : ""}`}>
                   {teamId === yourTeamId ? yourTeamWords(name) : name}
+                  <ManagerName name={managerName} />
                 </th>
               ))}
             </tr>
