@@ -87,6 +87,8 @@ async function saveAll(ctx: MutationCtx, values: Partial<PlatformSettings>) {
   for (const [name, value] of entries) await saveSetting(ctx, name, value);
 }
 
+/** The admin's setting, or the default, never under its fewest: an expected gap of 0 saved before
+ *  #2872 refused it reads as 1 minute (#2933). */
 async function valueOf(ctx: QueryCtx, name: SettingName): Promise<number> {
-  return (await savedSetting(ctx, name)) ?? FIRST_PLATFORM_SETTINGS[name];
+  return Math.max((await savedSetting(ctx, name)) ?? FIRST_PLATFORM_SETTINGS[name], settingFewest(name));
 }
