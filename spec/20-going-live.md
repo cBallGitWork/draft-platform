@@ -93,6 +93,10 @@ best").
 - It passes when every player in the league's squads has, for each of his matches, the stats FPL
   itself gives for that match (minutes, goals, assists, clean sheets, cards and the rest), and his
   points follow the league's scoring. `S20.13`
+- A clean sheet shows live, as provisional, once a man reaches 60 minutes with nothing let in
+  while he is on, and is taken away if his side then concedes while he is still on (Craig,
+  9 Dec 2026, #2960: "yes. A clean sheet shows live (provisional) once a man reaches 60 minutes
+  with nothing let in, taken away if his side then concedes"). `S20.32`
 - A session follows the feeds page and the run logs while matches play. Craig looks at the matchup
   screen at least once live and once after full time. `S20.14`
 - Every fault found is its own bug issue, and the check passes only when a whole gameweek ends

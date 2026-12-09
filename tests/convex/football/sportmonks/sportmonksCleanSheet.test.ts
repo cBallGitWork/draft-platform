@@ -12,7 +12,7 @@ import {
   WORKED_OUT,
   type SportmonksMatchRead,
 } from "../../../../convex/football/sportmonks/sportmonksPlayerStats";
-import type { RawFixture } from "../../../../convex/football/sportmonks/sportmonksRaw";
+import { SM_STATE, type RawFixture } from "../../../../convex/football/sportmonks/sportmonksRaw";
 import { SPORTMONKS_STAT_IDS } from "../../../../convex/football/sportmonks/sportmonksStats";
 import { SM_REAL, sportmonksRealLiveRead } from "../../../support/recorded/sportmonks.payloads";
 import { recordOf } from "../../../support/convex/teamPoints.harness";
@@ -65,4 +65,21 @@ test("S20.13: a clean sheet counts only the goals let in while he was on: one wh
     }),
   );
   expect(cleanSheetOf(sentOff, REAL.offAt89)).toBe(1);
+});
+
+test("S20.32: live, a man past 60 minutes with nothing let in shows a provisional clean sheet, taken away once his side concedes while he is on", () => {
+  const live = (goalMinute: number | null) =>
+    sportmonksPlayerStats(
+      celticKilmarnock((raw) => {
+        raw.state_id = SM_STATE.secondHalf;
+        const goal = raw.events!.findIndex((event) => event.type_id === SM_EVENT_TYPE.goal);
+        if (goalMinute === null) raw.events!.splice(goal, 1);
+        else raw.events![goal].minute = goalMinute;
+      }),
+    );
+  const before = live(null);
+  expect(cleanSheetOf(before, REAL.kilmarnockKeeper)).toBe(1);
+  expect(before.find((record) => record.playerCode === REAL.kilmarnockKeeper)?.state).toBe("provisional");
+  const after = live(88);
+  expect([REAL.kilmarnockKeeper, REAL.offAt89, REAL.offAt70].map((player) => cleanSheetOf(after, player))).toEqual([0, 0, 1]);
 });
