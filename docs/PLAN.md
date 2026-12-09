@@ -142,7 +142,7 @@ About seven weeks to a beta with a live draft and trades, or five without trades
 
 ## Built for hundreds of users
 
-**Beta scale (Craig, 2 Nov 2026): one or two leagues.** The rows below are the size to grow into, not the beta's. For the beta, defer the paid Resend tier, Convex Pro, the 500-league test and per-league job splitting; keep staging, Sentry, the heartbeats, the feed's terms and a privacy notice before any outsider signs up.
+**Beta scale (Craig, 2 Nov 2026): one or two leagues.** The rows below are the size to grow into, not the beta's. For the beta, defer the paid Resend tier, the 500-league test and per-league job splitting; keep staging, Sentry, the heartbeats, the feed's terms and a privacy notice before any outsider signs up.
 
 Hundreds of users means roughly 20 to 50 leagues: small for Convex. The risks at that size are email, sign-up, access and environments, not raw scale.
 
@@ -151,7 +151,7 @@ Hundreds of users means roughly 20 to 50 leagues: small for Convex. The risks at
 | Email | Resend free tier: 100 emails a day; sign-in by emailed link | Sign-ins, pick alerts and trade letters exceed it | Free tier is enough for one or two leagues; paid Resend before outsiders join; sessions that last weeks; league events in one daily email |
 | Sign-up | An allowed-email list kept from the command line | Craig adds every user by hand | Finish invite-link joining (`joinByInvites` in `convex/auth.ts`) so commissioners bring their own managers |
 | Admin | One email in an environment variable, every power everywhere | Strangers' leagues open to one account | Admins table, audit rows, decided read limits |
-| Environments | Per-developer dev deployments, staging on the development deployment, and production moved up from it once a day (spec/20, S20.19 to S20.21; #2464); free-plan backups only on schema changes that could strand saved data (2 kept, 7 days) | A bad release hits every league mid-gameweek | Staging plus production; Convex Pro for preview deployments and scheduled backups |
+| Environments | Per-developer dev deployments, staging on the development deployment, and production moved up from it once a day (spec/20, S20.19 to S20.21; #2464); Convex Professional since 2 Dec 2026 (#2875): production backs up daily at 08:07 GMT, and a release takes its own backup before a schema change that could strand saved data | A bad release hits every league mid-gameweek | Staging plus production; preview deployments, which Convex Professional allows |
 | Cross-league jobs | 4 jobs read across every league, capped at 200 (`finalScores.ts`, `teamSeasonStats.ts`, `positionSettings.ts`, `starsRefresh.ts`) | Only past 200 leagues | Split per league after the beta; `finalScores.ts` already has a per-league path |
 | Live scoring | One feed read a minute; scores worked out live in queries, so every league updates by itself | Nothing at this size | Leave as it is |
 | Drafts | No tables | Many leagues drafting on one evening | The design below; 50 seeded drafts in one test |
@@ -214,7 +214,7 @@ These need Craig's accounts, so no build can do them:
 
 - [x] An Anthropic API key with a monthly spend cap, for the build workflow (no longer read since 11 Nov 2026: builds bill to the subscription only).
 - [x] Install the Claude GitHub App on `cBallGitWork`.
-- [ ] Convex deploy keys for preview and production, added to Vercel and GitHub; decide on Convex Pro.
+- [ ] Convex deploy keys for preview and production, added to Vercel and GitHub. Convex Professional is on (Craig, 2 Dec 2026, #2875).
 - [ ] Sentry, Healthchecks.io and Argos accounts, with their keys added as secrets.
 - [ ] The release-check secrets in `docs/setup.md`. The paid Resend tier waits until outsiders join (Craig, 2 Nov 2026).
 - [ ] Spending alerts on Convex, Vercel, Resend and Anthropic.
@@ -225,7 +225,7 @@ These need Craig's accounts, so no build can do them:
 1. **Re-draft or new league?** Your league is mid-season with assigned squads. Your league keeps this season. It first uses the draft room at its next split or when the next season starts, the natural points for a re-draft. The beta does not wait on it.
 2. **Trades in the beta, or straight after?** Kept in by your call; cutting them brings the beta forward about two weeks.
 3. **Licensed feed:** which provider, once the terms check is back. Not needed for the beta.
-4. **Convex Pro:** needed for preview deployments and scheduled backups.
+4. **Convex Pro:** decided; Convex Professional since 2 Dec 2026, with daily backups (#2875).
 
 ## Costs to watch
 
