@@ -5,7 +5,7 @@
 //
 //   node scripts/past-season.mjs --season 2025 --from ~/path/to/ai-carling-premiership          (dev)
 //   node scripts/past-season.mjs --season 2025 --from ~/path/to/ai-carling-premiership --prod   (live)
-//   node scripts/past-season.mjs --season 2021 --from ~/path/to/ai-carling-premiership --players <that season's FPL list>
+//   node scripts/past-season.mjs --season 2021 --from ~/path/to/ai-carling-premiership --players <that season's FPL list> --teams <its clubs>
 //
 // The parquet is read by ai-carling's own Python (pyarrow) and printed as JSON, so this checkout
 // adds no parquet reader. Before anything is written the season's sizes are checked against the
@@ -13,7 +13,10 @@
 // older ones). A player with no FPL code keeps his played rows under his person id, and his name is
 // printed (Craig, 13 Nov 2026, on #1541; spec/14 S14.24); every other row's player must have a
 // position in the season's FPL list: a miss stops the run, naming him. The season's old rows are cleared
-// first, so a second run replaces the first. Then last season's points are re-priced under the
+// first, so a second run replaces the first. The season's FPL players are stored too, with their
+// names and club, so the link run can match each to a Sportmonks man (#3090; pastSeasonPlayers.ts):
+// an older season's list names clubs only by id, so its clubs are named with --teams (a JSON list or
+// a CSV with `id` and `name` columns). Then last season's points are re-priced under the
 // site's set as it stands (#1114; convex/pastSeasons/pastSeasonPoints.ts), a job that pages on by
 // itself.
 
@@ -21,6 +24,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { PAST_ROWS_ADDED_MOST } from "../convex/pastSeasons/pastSeasonLimits.ts";
+import { fplClubsById, pastSeasonPlayers } from "../convex/pastSeasons/pastSeasonPlayers.ts";
 import { SOURCE_COLUMNS, fplCodesByRoot, fplPositionsByCode, pastSeasonRows, seasonCounts, withNoFplCode } from "../convex/pastSeasons/pastSeasonRows.ts";
 import { bin, captured, cli } from "./live-setup/tools.mjs";
 import { ranDirectly } from "./thisScript.mjs";
@@ -77,6 +81,9 @@ const LOAD = "pastSeasons/pastSeasonLoad";
 /** The load's two writes: a page of a season's old rows cleared, then a batch of its rows added. */
 export const CLEAR_SEASON = `${LOAD}:clearSeason`;
 export const ADD_ROWS = `${LOAD}:addRows`;
+/** The same two for the season's FPL players. */
+export const CLEAR_SEASON_PLAYERS = `${LOAD}:clearSeasonPlayers`;
+export const ADD_PLAYERS = `${LOAD}:addPlayers`;
 /** The job that prices last season under today's set, started once the rows are in. */
 export const REPRICE = "pastSeasons/pastSeasonPoints:reprice";
 
@@ -92,6 +99,16 @@ export const parseJson = (text) => JSON.parse(text.replace(BARE_NAN, "$1null"));
 
 async function readJson(path) {
   return parseJson(await readFile(path, "utf8"));
+}
+
+/** The season's FPL clubs, read from a JSON list or a CSV whose header names its columns (a quoted
+ *  value throws, as the CSV isn't read that far). */
+export async function readTeams(path) {
+  const text = await readFile(path, "utf8");
+  if (!path.endsWith(".csv")) return parseJson(text);
+  if (text.includes('"')) throw new Error(`${path} quotes a value, which the clubs' CSV read doesn't take`);
+  const [header, ...lines] = text.trim().split(/\r?\n/).map((line) => line.split(","));
+  return lines.map((cells) => Object.fromEntries(header.map((column, index) => [column, cells[index]])));
 }
 
 /** ai-carling's person files, each with its name. */
@@ -116,7 +133,7 @@ const batches = (rows, size) => Array.from({ length: Math.ceil(rows.length / siz
 /** Reads `season` from the ai-carling checkout at `from`, checks it, and loads it into the
  *  deployment the checkout at `cwd` points at (the live one with `prod`). `exec` and `print` are
  *  swapped in tests. */
-export async function loadPastSeason({ season, from, players, prod = false, cwd = process.cwd(), seasons = SEASONS, exec = captured, print = console.log }) {
+export async function loadPastSeason({ season, from, players, teams, prod = false, cwd = process.cwd(), seasons = SEASONS, exec = captured, print = console.log }) {
   const plan = seasons[season];
   if (plan === undefined) throw new Error(`No past season ${season}: the copy knows ${Object.keys(seasons).join(", ")}`);
   const list = players ?? plan.players;
@@ -125,7 +142,9 @@ export async function loadPastSeason({ season, from, players, prod = false, cwd 
   const counts = seasonCounts(log);
   checkCounts(season, counts, plan.counts);
   const codes = fplCodesByRoot(await personFiles(from));
-  const positions = fplPositionsByCode(await readJson(join(from, list)));
+  const fplList = await readJson(join(from, list));
+  const positions = fplPositionsByCode(fplList);
+  const men = pastSeasonPlayers(season, fplList, fplClubsById(fplList, teams === undefined ? undefined : await readTeams(join(from, teams))));
   const noCode = withNoFplCode(log, codes);
   if (noCode.length > 0) {
     const names = noCode.map(({ root, played }) => `${root} (${played} played)`).join(", ");
@@ -136,31 +155,38 @@ export async function loadPastSeason({ season, from, players, prod = false, cwd 
   const convex = bin(cwd, "convex");
   const target = prod ? ["--prod"] : [];
   const call = async (fn, args) => JSON.parse(await run(exec, convex, ["run", fn, JSON.stringify(args), ...target], cwd));
-  let cleared = 0;
-  for (let more = true; more; ) {
-    const page = await call(CLEAR_SEASON, { season });
-    cleared += page.deleted;
-    more = page.more;
-  }
-  let added = 0;
-  for (const batch of batches(rows, PAST_ROWS_ADDED_MOST)) added += await call(ADD_ROWS, { rows: batch });
+  /** Clears the season's old rows a page at a time with `clear`, then adds `items` a batch at a
+   *  time with `add`, each batch under `key`: how many went and came. */
+  const refill = async (clear, add, key, items) => {
+    let deleted = 0;
+    for (let more = true; more; ) {
+      const page = await call(clear, { season });
+      deleted += page.deleted;
+      more = page.more;
+    }
+    let added = 0;
+    for (const batch of batches(items, PAST_ROWS_ADDED_MOST)) added += await call(add, { [key]: batch });
+    return { deleted, added };
+  };
+  const { deleted: cleared, added } = await refill(CLEAR_SEASON, ADD_ROWS, "rows", rows);
+  const stored = await refill(CLEAR_SEASON_PLAYERS, ADD_PLAYERS, "players", men);
   await run(exec, convex, ["run", REPRICE, JSON.stringify({ cursor: null }), ...target], cwd);
   print(
     `${season}: ${counts.matches} matches, ${counts.playedRows} played rows, ${counts.played} who played and ${counts.named} named; ` +
-      `${cleared} old rows cleared and ${added} added to ${prod ? "the live deployment" : "dev"}, last season's points re-priced`,
+      `${cleared} old rows cleared and ${added} added, and ${stored.added} FPL players stored, on ${prod ? "the live deployment" : "dev"}; last season's points re-priced`,
   );
-  return { counts, cleared, added, noCode };
+  return { counts, cleared, added, players: stored.added, noCode };
 }
 
 if (ranDirectly(import.meta.url)) {
   try {
     const { values } = parseArgs({
-      options: { season: { type: "string" }, from: { type: "string" }, players: { type: "string" }, prod: { type: "boolean", default: false } },
+      options: { season: { type: "string" }, from: { type: "string" }, players: { type: "string" }, teams: { type: "string" }, prod: { type: "boolean", default: false } },
     });
     if (values.season === undefined || values.from === undefined) {
-      throw new Error("usage: node scripts/past-season.mjs --season 2025 --from <ai-carling-premiership> [--players <FPL list>] [--prod]");
+      throw new Error("usage: node scripts/past-season.mjs --season 2025 --from <ai-carling-premiership> [--players <FPL list> --teams <its clubs>] [--prod]");
     }
-    await loadPastSeason({ season: Number(values.season), from: values.from, players: values.players, prod: values.prod });
+    await loadPastSeason({ season: Number(values.season), from: values.from, players: values.players, teams: values.teams, prod: values.prod });
   } catch (error) {
     console.error(`past-season: ${error.message}`);
     process.exit(1);

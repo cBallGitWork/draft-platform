@@ -38,8 +38,24 @@ const personRow = v.object({
 
 export const pastSeasonRow = v.union(codedRow, personRow);
 
+/** One man in a past season's FPL player list, with his names and his FPL club that season, so the
+ *  link run can match him to a Sportmonks man once he has left the Premier League (#3090; spec/14
+ *  S14.16; Craig, 8 Dec 2026, on #3022). Copied with the season by scripts/past-season.mjs. */
+export const pastSeasonPlayer = v.object({
+  season: v.number(),
+  playerCode: v.number(),
+  /** FPL's `web_name`. */
+  shortName: v.string(),
+  /** FPL's `first_name` and `second_name`. */
+  fullName: v.string(),
+  club: v.string(),
+  /** FPL's `birth_date` (YYYY-MM-DD), where the season's list gives one. */
+  birthDate: v.optional(v.string()),
+});
+
 export const pastSeasonTables = {
   pastPlayerMatchStats: defineTable(pastSeasonRow).index("by_season_and_playerCode", ["season", "playerCode"]),
+  pastSeasonPlayers: defineTable(pastSeasonPlayer).index("by_season_and_playerCode", ["season", "playerCode"]),
   /** Each player's points in a past season under the site's set as it stands (#1114; spec/19, and
    *  spec/04's fallback ranking): a row a player in that season's data, one who played none on no
    *  points. `points` holds his matches' sum at each position (positionTables.ts's POSITIONS), as

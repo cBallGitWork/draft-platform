@@ -28924,6 +28924,64 @@
       }
     },
     {
+      "tableName": "pastSeasonPlayers",
+      "indexes": [
+        {
+          "indexDescriptor": "by_season_and_playerCode",
+          "fields": [
+            "season",
+            "playerCode"
+          ]
+        }
+      ],
+      "stagedDbIndexes": [],
+      "searchIndexes": [],
+      "stagedSearchIndexes": [],
+      "vectorIndexes": [],
+      "stagedVectorIndexes": [],
+      "documentType": {
+        "type": "object",
+        "value": {
+          "season": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "playerCode": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "shortName": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "fullName": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "club": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "birthDate": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          }
+        }
+      }
+    },
+    {
       "tableName": "pastSeasonPoints",
       "indexes": [
         {

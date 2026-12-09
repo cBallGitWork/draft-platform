@@ -1,0 +1,8 @@
+[
+  { "code": 100001, "element_type": 1, "web_name": "Keeper", "first_name": "Kev", "second_name": "Keeper", "team": 1, "birth_date": null },
+  { "code": 100002, "element_type": 2, "web_name": "Fullback", "first_name": "Fred", "second_name": "Fullback", "team": 1 },
+  { "code": 100003, "element_type": 3, "web_name": "Middle", "first_name": "Mo", "second_name": "Middle", "team": 7 },
+  { "code": 100004, "element_type": 4, "web_name": "Striker", "first_name": "Stan", "second_name": "Striker", "team": 7 },
+  { "code": 100005, "element_type": 3, "web_name": "Bench", "first_name": "Ben", "second_name": "Bench", "team": 1 },
+  { "code": 100006, "element_type": 4, "web_name": "Cups", "first_name": "Col", "second_name": "Cups", "team": 7 }
+]

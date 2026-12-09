@@ -100,7 +100,18 @@ export interface PersonFile {
   json: unknown;
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+export const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** A season's FPL player list, bootstrap-static or its `elements` alone, less its managers: each
+ *  with a `code`, or it throws. */
+export function fplPlayers(bootstrap: unknown): (Record<string, unknown> & { code: number })[] {
+  const elements = Array.isArray(bootstrap) ? bootstrap : isRecord(bootstrap) ? bootstrap.elements : undefined;
+  if (!Array.isArray(elements)) throw new Error("The FPL player list has no `elements`");
+  return elements.filter((element): element is Record<string, unknown> & { code: number } => {
+    if (!isRecord(element) || typeof element.code !== "number") throw new Error("An FPL player has no `code`");
+    return element.element_type !== FPL_MANAGER;
+  });
+}
 
 /** Each person's FPL `code` by his person root id, the file's `root_id` (the log's `person_root_id`).
  *  A person with no FPL code is left out; a file with no `root_id`, or one id naming two codes, throws. */
@@ -126,12 +137,8 @@ export function fplCodesByRoot(files: readonly PersonFile[]): Map<string, number
  *  its `elements` alone, as the past-season source keeps the older seasons' lists
  *  (`data/raw/fpl_history/<season>/players_raw.json`). */
 export function fplPositionsByCode(bootstrap: unknown): Map<number, FplPosition> {
-  const elements = Array.isArray(bootstrap) ? bootstrap : isRecord(bootstrap) ? bootstrap.elements : undefined;
-  if (!Array.isArray(elements)) throw new Error("The FPL player list has no `elements`");
   const positions = new Map<number, FplPosition>();
-  for (const element of elements) {
-    if (!isRecord(element) || typeof element.code !== "number") throw new Error("An FPL player has no `code`");
-    if (element.element_type === FPL_MANAGER) continue;
+  for (const element of fplPlayers(bootstrap)) {
     const position = FPL_POSITIONS.find((each) => each === element.element_type);
     if (position === undefined) throw new Error(`FPL player ${element.code} has position ${String(element.element_type)}, not one of FPL's four`);
     positions.set(element.code, position);
