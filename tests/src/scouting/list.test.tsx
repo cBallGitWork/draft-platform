@@ -192,9 +192,9 @@ describe("the filters ask the server", () => {
   it("S08.32: the Released line says who bids first in the league's own order (#2999)", async () => {
     openScouting();
     await userEvent.click(await screen.findByRole("radio", { name: availabilityWords.onWaivers }));
-    expect(screen.getByText("Bids on a released player settle when his Status says. Bottom of the table bids first.")).toBeTruthy(); // one-home-ok: pins the whole line a manager reads
-    expect(releasedExplained("rotating")).toBe("Bids on a released player settle when his Status says. Last winner goes to the back.");
-    expect(releasedExplained(undefined)).toBe("Bids on a released player settle when his Status says.");
+    expect(screen.getByText("The Status column shows when bids on a released player settle. Bottom of the table bids first.")).toBeTruthy(); // one-home-ok: pins the whole line a manager reads
+    expect(releasedExplained("rotating")).toBe("The Status column shows when bids on a released player settle. Last winner goes to the back.");
+    expect(releasedExplained(undefined)).toBe("The Status column shows when bids on a released player settle.");
   });
 
   it("on waivers with nobody on them says none matches", async () => {

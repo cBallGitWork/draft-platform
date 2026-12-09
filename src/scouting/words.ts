@@ -19,7 +19,7 @@ import {
   TACKLES_WON,
 } from "../../convex/scoring/statKeys";
 import { runNameWords, type FirstRun } from "../myTeam/claims/words";
-import { AREA_PLAYER_WORDS, lastSeasonPointsColumn, PLAYERS_TITLE, STAT_WORD, statNames, underSiteScoringWords } from "../shared/words";
+import { AREA_PLAYER_WORDS, bottomBidsFirstWords, lastSeasonPointsColumn, PLAYERS_TITLE, STAT_WORD, statNames, underSiteScoringWords } from "../shared/words";
 import { afterLastMatchWords, gameweekShort, seasonShortWords, weekdayTimeWords } from "../shared/when/words";
 import type { HeldByFilter, Period } from "./seam";
 
@@ -72,8 +72,8 @@ export const availabilityWords: Record<HeldByFilter, string> = {
  *  free agency), or only when bids settle while the order loads. */
 export const releasedExplained = (order: WaiverOrderType | undefined) =>
   [
-    "Bids on a released player settle when his Status says.",
-    order === undefined ? null : order === "rotating" ? "Last winner goes to the back." : "Bottom of the table bids first.",
+    "The Status column shows when bids on a released player settle.",
+    order === undefined ? null : order === "rotating" ? "Last winner goes to the back." : bottomBidsFirstWords,
   ]
     .filter((line) => line !== null)
     .join(" ");
