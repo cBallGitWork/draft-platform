@@ -1,7 +1,7 @@
 # 25. Your account
 
 Feature 25 of [SPEC.md](../SPEC.md). Only Craig's answers: `/grill` on Your account, two rounds
-(8 Dec 2026). Each answer was "yes" to Claude's recommendation unless it quotes Craig.
+(8 Dec 2026), and a third on display names (9 Dec 2026). Each answer was "yes" to Claude's recommendation unless it quotes Craig.
 
 ## The page
 
@@ -14,6 +14,14 @@ Feature 25 of [SPEC.md](../SPEC.md). Only Craig's answers: `/grill` on Your acco
 - A display name is 1 to 30 characters, an emoji counting as one, and differs from everyone else's
   in each of his leagues. One that clashes when he joins gets a number added: "craig2" (Craig,
   8 Dec 2026). `S25.3`
+- His display name shows under his team's name wherever a team appears (the table, a matchup, the
+  draft board, Mail), small and muted (Craig, 9 Dec 2026). `S25.12`
+- He changes it on the Account page at any time, under the same rules as `S25.3`, and the new name
+  shows everywhere, old letters included (Craig, 9 Dec 2026). `S25.13`
+- A freed name can be taken again; a "craig2" stays "craig2" until he changes it himself (Craig,
+  9 Dec 2026). `S25.14`
+- The display name is stored: the part of his email before the @ fills it when he joins (`S16.11`),
+  and from then on it is his to change (Craig, 9 Dec 2026). `S25.15`
 
 ## Emails
 
