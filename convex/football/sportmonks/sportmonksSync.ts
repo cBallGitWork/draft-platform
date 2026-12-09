@@ -66,6 +66,8 @@ async function syncCompetition(ctx: ActionCtx, token: string, competition: numbe
     if (competition === PREMIER_LEAGUE) {
       const links = await ctx.runMutation(internal.football.sportmonks.fplLinksSync.link, { ranAt });
       console.log(`Sportmonks' Premier League linked to FPL's codes: ${JSON.stringify(links)}`);
+      // Then saved league data searched for the FPL player codes still unlinked (#3016).
+      await ctx.scheduler.runAfter(0, internal.football.sportmonks.savedPlayerCodes.findUnlinked, { ranAt });
     }
     return {
       ok: true as const,

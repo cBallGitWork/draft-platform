@@ -1,10 +1,13 @@
 {
-  "studio": "ab9bec54947849656ac3c505ab632ef6ee1abdf2",
+  "studio": "c1fe157236f56298f3f98708a77b7d42a42dfcec",
   "hash": "sha256",
   "files": {
+    ".claude/agents/arbiter.md": "f3e250b6cf364bf7b90203661b2eaf784de2ecd947e3db8d2631746f316d840f",
     ".claude/agents/backend-engineer.md": "91e4e537a538219e77131c546bc610d38ee8c2678816ff674da169c8548ecff0",
     ".claude/agents/cto.md": "962a2353686e447dd86b2c7c0919a35c76d02af6437952ced6dc4453df8f9a4b",
     ".claude/agents/devops-engineer.md": "3434d527af84ac0bf023b627fe7f8a4a234eb68ea25ccf43f6f46adb9343f922",
+    ".claude/agents/kat.md": "04cf0d1f981fe34ad3ba10da5d54cd1e3e502dd6b558b5d55185fd6e725a068d",
+    ".claude/agents/linda.md": "f349da212df5eb9c936a3968ba8f6217faf8d51f84e7a15a17c7e7e4f8bb9803",
     ".claude/agents/qa-tester.md": "4010ec5293e706a8157de91a9ab898e5ce9a734188b58e8003e747facf36a053",
     ".claude/hooks/commands.py": "65bdbd6324e8552acd09620c836afe87dbafb6e32f4af8f949eef9538faaa906",
     ".claude/hooks/context_size.py": "984b1af83c1d9caf54b1e7b6d2e9c7be44d9c4bc751933cf6f25634f09f2247b",
@@ -21,11 +24,16 @@
     ".claude/hooks/tests/line_ceiling.sh": "3d458d4b072ece4eac372f0c5c91dc747ead427ac9fc2b111b0a71ba31bf387f",
     ".claude/hooks/tests/quick_check.sh": "3697b07bacd3d426ab44f38444e76b5e193899db388df011024b2134953d3dcb",
     ".claude/hooks/where.py": "52f1e76fbc899ee28c32c11a68e029780a6f4a7d86f07f0aeccb0fc3a8d29f5a",
+    ".claude/skills/bootcamp/SKILL.md": "a5ce7c039a5fbd55f47a5e354b50bec437a0c183cb288404ac114416aa8850e0",
     ".claude/skills/qa-panel/SKILL.md": "985193b0520879df5714291f0f2f6fc9c31e4aae8202cc4bfc3d1f932c722086",
+    ".claude/skills/spark/SKILL.md": "bfcf1419699b16b7adc2df3a7f162adeb27ee6c2f0304ceb018523660c5f2b48",
     ".github/claude-build/prompt.md": "2768eff48420293852d3fe1852d25ec672bbf70e3fd32236be739acd98fc91ae",
     ".github/claude-build/settings.mjs": "4e27d083dd3b9875963295924191c5a51b1fd00d57b2e9c3966ddbf02e0e4b07",
     ".github/workflows/claude-build.yml": "dabf4659681afea44ad241d1e6e0e3f9d69f65723e210d6075f1f79150ab8b9f",
+    "scripts/cortana.mjs": "dd72a77c1c1148e5262a2f0e0afda9e21345ddabeb4ba03d6123eda66c68fe91",
     "scripts/qa-walk.mjs": "ab89ea7b7581bc3e176a6d2146e3abadf37a427364b26378646180db1fd767c8",
+    "scripts/sightings.mjs": "59982f9277e8cd27c90c41656f41d901745ba7bb276bfa3f9bacd88be2c7c658",
+    "scripts/spark-secrets.mjs": "ee4cad7e36f388f9068cd8e1a6b87543eacbf4c32105b69b67f54231c88379c0",
     "scripts/studio-kit.mjs": "4f846bf9940ffb98085050e19292d1dd89ba29e1425a72f48d82f3b770bc3b51"
   }
 }

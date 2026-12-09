@@ -211,4 +211,8 @@ export const sportmonksTables = {
     "playerCode",
     "competition",
   ]),
+  /** Each FPL player code saved league data still holds that no Sportmonks man is linked to, and
+   *  when a search first found it (football/sportmonks/savedPlayerCodes.ts): what the players switch
+   *  waits on (Craig, 12 Nov 2026, on #1423: "Wait for every link"). Gone once linked or no longer held. */
+  unlinkedSavedPlayers: defineTable({ fplCode: v.number(), since: v.number() }).index("by_fplCode", ["fplCode"]).index("by_since", ["since"]),
 };

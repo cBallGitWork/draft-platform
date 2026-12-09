@@ -415,7 +415,7 @@ From Craig, 1 Nov 2026.
   "?", with a tooltip saying we aren't sure yet. Stars start on this season's matches held so
   far; last season's join once recorded (26 Oct 2026). Stars are a hint; they never change his
   points. Once scouts exist, a manager sees them for their own squad and for players they have
-  scouted; until then, for every player (`spec/19`). `S05.65`
+  scouted; until then, for every player (`spec/19`). `S05.67`
 - How stars are worked out (Craig, 1 Nov 2026):
   - A match counts once its stats are final, if he got on the pitch: cameos count, an unused
     substitute's doesn't.
@@ -528,7 +528,7 @@ From Craig, 1 Nov 2026.
 ## Squad numbers
 
 - A manager can give his players numbers, shown on their shirts. They start from each player's
-  real club number. `S05.65`
+  real club number. `S05.68`
 - A manager changes them on My team's Squad tab, any number from 1 to 99. Two of a team's players
   may wear the same number. A player who moves to another team starts afresh there, on his real
   club number (Craig, 26 Oct 2026; #13).

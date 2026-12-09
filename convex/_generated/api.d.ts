@@ -53,6 +53,7 @@ import type * as draft_undrafted from "../draft/undrafted.js";
 import type * as e2e_e2eGate from "../e2e/e2eGate.js";
 import type * as e2e_runJobNow from "../e2e/runJobNow.js";
 import type * as e2e_seed from "../e2e/seed.js";
+import type * as e2e_spark from "../e2e/spark.js";
 import type * as feedback_feedback from "../feedback/feedback.js";
 import type * as feedback_feedbackLimits from "../feedback/feedbackLimits.js";
 import type * as football_afterFootballSync from "../football/afterFootballSync.js";
@@ -87,6 +88,7 @@ import type * as football_sportmonks_fplLinks from "../football/sportmonks/fplLi
 import type * as football_sportmonks_fplLinksSync from "../football/sportmonks/fplLinksSync.js";
 import type * as football_sportmonks_pointsCompare from "../football/sportmonks/pointsCompare.js";
 import type * as football_sportmonks_pointsCompareReport from "../football/sportmonks/pointsCompareReport.js";
+import type * as football_sportmonks_savedPlayerCodes from "../football/sportmonks/savedPlayerCodes.js";
 import type * as football_sportmonks_sportmonks from "../football/sportmonks/sportmonks.js";
 import type * as football_sportmonks_sportmonksAssistRule from "../football/sportmonks/sportmonksAssistRule.js";
 import type * as football_sportmonks_sportmonksAssists from "../football/sportmonks/sportmonksAssists.js";
@@ -523,6 +525,7 @@ declare const fullApi: ApiFromModules<{
   "e2e/e2eGate": typeof e2e_e2eGate;
   "e2e/runJobNow": typeof e2e_runJobNow;
   "e2e/seed": typeof e2e_seed;
+  "e2e/spark": typeof e2e_spark;
   "feedback/feedback": typeof feedback_feedback;
   "feedback/feedbackLimits": typeof feedback_feedbackLimits;
   "football/afterFootballSync": typeof football_afterFootballSync;
@@ -557,6 +560,7 @@ declare const fullApi: ApiFromModules<{
   "football/sportmonks/fplLinksSync": typeof football_sportmonks_fplLinksSync;
   "football/sportmonks/pointsCompare": typeof football_sportmonks_pointsCompare;
   "football/sportmonks/pointsCompareReport": typeof football_sportmonks_pointsCompareReport;
+  "football/sportmonks/savedPlayerCodes": typeof football_sportmonks_savedPlayerCodes;
   "football/sportmonks/sportmonks": typeof football_sportmonks_sportmonks;
   "football/sportmonks/sportmonksAssistRule": typeof football_sportmonks_sportmonksAssistRule;
   "football/sportmonks/sportmonksAssists": typeof football_sportmonks_sportmonksAssists;
