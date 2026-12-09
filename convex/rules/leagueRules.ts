@@ -42,7 +42,7 @@ export const EVENTS_SEARCHED_FOR_SAVER = 100;
 export const rulesRefusals = {
   tooManyChanges: `This league's rules have been changed ${RULES_CHANGES_MOST} times, the most a league can hold, so this change wasn't saved.`,
   /** Someone saved the rules after these were loaded (Craig, 22 Oct 2026: a second save warns,
-   *  never silently replaces the first). `who` is an email, or `adminByline`; null when no letter
+   *  never silently replaces the first). `who` is their display name, or `adminByline`; null when no letter
    *  names them. */
   changedSince: (who: string | null, at: number, zone: string | undefined) =>
     `${who ?? "Someone"} saved the league's rules on ${momentIn(at, zone)}, after you opened them, so yours weren't saved.`,
