@@ -34,6 +34,22 @@ test("the link run links every club and match and every man but the two stranger
   expect(saka).toMatchObject({ fplCode: PLAYER_CODE.saka, candidates: [], since: RAN_AT });
 });
 
+const playerRow = (t: TestConvex, code: number) => t.run((ctx) => ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", code)).first());
+
+test("S14.16: each linked man's player row carries FPL's code, an unlinked one none", async () => {
+  const t = freshConvex();
+  await bothFeedsHeld(t, RAN_AT);
+  const fplCode = 990001;
+  await t.mutation(internal.football.footballSync.upsertPlayers, { rows: [{ code: fplCode, name: "Wrenfield", fullName: "Toby Wren-Field", clubCode: CLUB_CODE.arsenal }] });
+
+  await t.mutation(links.link, { ranAt: RAN_AT });
+  expect((await playerRow(t, PLAYER_CODE.saka))?.fplCode).toBe(PLAYER_CODE.saka);
+  expect((await playerRow(t, fplCode))?.fplCode).toBeUndefined();
+
+  await t.mutation(links.linkByHand, { kind: "player", code: SM_PL.wrenfield, fplCode });
+  expect((await playerRow(t, fplCode))?.fplCode).toBe(fplCode);
+});
+
 test("an unlinked man is listed for the admin only from his first Premier League minute; a man who sits the match out is not", async () => {
   const t = freshConvex();
   await bothFeedsHeld(t, RAN_AT);

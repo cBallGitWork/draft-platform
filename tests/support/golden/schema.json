@@ -874,6 +874,12 @@
               "type": "number"
             },
             "optional": true
+          },
+          "fplCode": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
           }
         }
       }
@@ -31968,6 +31974,45 @@
             "optional": false
           },
           "at": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          }
+        }
+      }
+    },
+    {
+      "tableName": "unlinkedSavedPlayers",
+      "indexes": [
+        {
+          "indexDescriptor": "by_fplCode",
+          "fields": [
+            "fplCode"
+          ]
+        },
+        {
+          "indexDescriptor": "by_since",
+          "fields": [
+            "since"
+          ]
+        }
+      ],
+      "stagedDbIndexes": [],
+      "searchIndexes": [],
+      "stagedSearchIndexes": [],
+      "vectorIndexes": [],
+      "stagedVectorIndexes": [],
+      "documentType": {
+        "type": "object",
+        "value": {
+          "fplCode": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "since": {
             "fieldType": {
               "type": "number"
             },
