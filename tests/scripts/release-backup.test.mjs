@@ -118,12 +118,14 @@ test("a field removed: a backup is taken, naming the field, then it deploys, the
   expect(said).toContain(`Backup taken: snapshot ${SNAPSHOT}`);
 });
 
-test("a changed shape whose backup fails: the release stops before deploying, and says why", () => {
+test("S20.9: a changed shape whose backup fails: the release stops before deploying, says why and what to check, with no free plan's limit", () => {
   const { code, calls, said } = run({ shape: FEWER, answers: { "export --path": { status: 1, stderr: "too many backups" } } });
   expect(code).toBe(1);
   expect(calls).toEqual([readFingerprint, ...reading(NOW), BACKUP]);
   expect(said).toContain("Release stopped, nothing went live");
   expect(said).toContain("too many backups");
+  expect(said).toContain("Check the production deployment's Backup & Restore page and Convex's status, then redeploy from Vercel.");
+  expect(said).not.toMatch(/free plan|delete the older/);
 });
 
 test("a first release, with no shape on record yet, backs up first", () => {
