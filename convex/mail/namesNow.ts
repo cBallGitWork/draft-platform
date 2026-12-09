@@ -16,10 +16,3 @@ export async function bylineNow(ctx: QueryCtx, email: string): Promise<string> {
 export async function namesOf(ctx: QueryCtx, emails: Iterable<string>, name = nameOf): Promise<Map<string, string>> {
   return new Map(await Promise.all([...new Set(emails)].map(async (email) => [email, await name(ctx, email)] as const)));
 }
-
-/** `email`'s name in `names`, which `namesOf` read for everyone it is asked about. */
-export function nameIn(names: ReadonlyMap<string, string>, email: string): string {
-  const name = names.get(email);
-  if (name === undefined) throw new Error(`No display name was read for ${email}`);
-  return name;
-}

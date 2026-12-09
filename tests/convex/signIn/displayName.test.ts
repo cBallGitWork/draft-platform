@@ -71,6 +71,10 @@ describe("S25.13: a changed name shows everywhere, old letters included", () => 
     expect(letters.map(({ subject }) => subject)).toContainEqual(expect.stringMatching(/^Bobby Moore joined/));
     expect(letters.find(({ subject }) => subject === "Draft night")?.from).toBe("The Gaffer");
     expect(letters.flatMap(({ subject, body, from }) => [subject, body, from])).not.toContainEqual(expect.stringMatching(/@|\{person:/));
+    const widget = await (await actingAs(t, ANN)).query(api.mail.mail.latest, { leagueId });
+    const shown = [...(widget?.letters ?? []), ...(widget?.needsYou ?? [])];
+    expect(shown.map(({ subject }) => subject)).toContainEqual(expect.stringMatching(/^Bobby Moore joined/));
+    expect(shown.flatMap(({ subject, body, from }) => [subject, body, from])).not.toContainEqual(expect.stringMatching(/@|\{person:/));
   });
 
   test("the Transactions tab names whoever made a move by his name now", async () => {

@@ -1,7 +1,8 @@
 import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { query } from "../_generated/server";
-import { bylineNow, nameIn, namesOf } from "../mail/namesNow";
+import { nameIn } from "../mail/letterMoments";
+import { bylineNow, namesOf } from "../mail/namesNow";
 import { tradedSide } from "../schema";
 import { takeShown } from "../shared/cappedRead";
 import { managerOf } from "../shared/leagueAccess";

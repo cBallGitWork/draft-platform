@@ -188,8 +188,8 @@ function kindOf(event: LeagueEvent): LetterKind {
   }
 }
 
-/** How whoever did something is named: the admin by `adminByline`, anyone else by their display
- *  name (S16.11). */
+/** How a letter names whoever did something: the admin by `adminByline`, anyone else by a mark
+ *  Mail tells as their display name when the letter is read (S16.11, S25.13). */
 export function bylineOf(email: string): string {
   return isAdmin(email) ? adminByline : displayNameOf(email);
 }
