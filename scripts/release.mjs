@@ -247,7 +247,7 @@ export function release({ convex, shape, backupPath, log = console.log }) {
     if (backup.status !== 0) {
       log(
         `${STOPPED}: it could strand saved data and the backup before it failed (${failure(backup)}). ` +
-          `Convex's free plan keeps two backups a deployment: if both are there, delete the older on ${BACKUP_PAGE}, then redeploy from Vercel.`,
+          `Check ${BACKUP_PAGE} and Convex's status, then redeploy from Vercel.`,
       );
       return 1;
     }
