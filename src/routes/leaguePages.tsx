@@ -2,6 +2,9 @@ import type { ComponentProps, ComponentType } from "react";
 import { createRoute, redirect, useParams } from "@tanstack/react-router";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
+import { AccountPage } from "../account/AccountPage";
+import { ACCOUNT_PATH } from "../account/paths";
+import { ACCOUNT_TITLE } from "../account/words";
 import { FeedbackPage } from "../feedback/FeedbackPage";
 import { FEEDBACK_PATH } from "../feedback/paths";
 import { MAIL_PATH, PREMIER_LEAGUE_PATH, SCOUTING_PATH } from "../frame/menu";
@@ -153,6 +156,17 @@ const gameweeksRoute = runnersPage(GAMEWEEKS_ROUTE, GAMEWEEKS_TITLE, "gameweeks"
 const squadsRoute = runnersPage(SQUADS_ROUTE, SQUADS_TITLE, "squads", SquadsPage); // #31
 const settingsRoute = runnersPage(SETTINGS_ROUTE, SETTINGS_TITLE, "leagueSettings", SettingsPage); // League settings
 
+// A manager's own account (spec/25), from the top bar's link beside Sign out on either frame.
+const accountRoute = createRoute({
+  getParentRoute: () => leaguePagesRoute,
+  path: ACCOUNT_PATH,
+  head: titled(ACCOUNT_TITLE),
+  component: function Account() {
+    const { session, auth } = accountRoute.useRouteContext();
+    return session.signedIn ? <AccountPage displayName={session.displayName} changeDisplayName={auth.changeDisplayName} /> : null;
+  },
+});
+
 // Feedback to the admin (#357), from the top bar's link on either frame.
 const feedbackRoute = createRoute({
   getParentRoute: () => leaguePagesRoute,
@@ -282,4 +296,4 @@ const joinRoute = createRoute({
   },
 });
 
-export const leaguePagesChildren = [leaguesRoute, newLeagueRoute, mailRoute, invitesRoute, joinRoute, gameweeksRoute, squadsRoute, scoringRoute, playerCardRoute, clubRoute, otherTeamRoute, settingsRoute, ...adminPagesChildren, feedbackRoute, patchNotesRoute];
+export const leaguePagesChildren = [leaguesRoute, newLeagueRoute, mailRoute, invitesRoute, joinRoute, gameweeksRoute, squadsRoute, scoringRoute, playerCardRoute, clubRoute, otherTeamRoute, settingsRoute, ...adminPagesChildren, accountRoute, feedbackRoute, patchNotesRoute];

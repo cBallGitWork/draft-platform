@@ -30,7 +30,8 @@ import { livePlayerCard } from "../playerCard/livePlayerCard";
 import { liveScouting } from "../scouting/liveScouting";
 import { useLiveSquads } from "../squads/liveSquads";
 import { liveTable } from "../table/liveTable";
-import { answerOf } from "../shared/refusal";
+import { answerOf, refusalOf } from "../shared/refusal";
+import { nameChangeFailedWords } from "../account/words";
 import { ClubColoursProvider } from "../shared/clubColours";
 import { ShellApp } from "./ShellApp";
 import { LINK_CODE_PARAM, signInAddress, signInSearchFor } from "../signIn/paths";
@@ -155,6 +156,7 @@ function LiveShell({ linkCode }: { linkCode: string | null }) {
   const [checkingLink, setCheckingLink] = useState(linkCode !== null);
   const redeemed = useRef(false);
   const recordZone = useMutation(api.signIn.timeZone.recordZone);
+  const changeDisplayName = useMutation(api.signIn.displayName.change);
   const email = account?.email;
 
   useEffect(() => {
@@ -177,8 +179,9 @@ function LiveShell({ linkCode }: { linkCode: string | null }) {
     () => ({
       requestSignInLink: (email, next) => answerOf(async () => replyWords[await ask({ email, next })], "Asking for a sign-in link", askFailedWords),
       signOut,
+      changeDisplayName: (name) => refusalOf(() => changeDisplayName({ name }), "Changing a display name", nameChangeFailedWords),
     }),
-    [ask, signOut],
+    [ask, signOut, changeDisplayName],
   );
 
   const session = useMemo<Session | null>(() => {

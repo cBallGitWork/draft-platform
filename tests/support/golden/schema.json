@@ -485,6 +485,39 @@
       }
     },
     {
+      "tableName": "displayNames",
+      "indexes": [
+        {
+          "indexDescriptor": "by_email",
+          "fields": [
+            "email"
+          ]
+        }
+      ],
+      "stagedDbIndexes": [],
+      "searchIndexes": [],
+      "stagedSearchIndexes": [],
+      "vectorIndexes": [],
+      "stagedVectorIndexes": [],
+      "documentType": {
+        "type": "object",
+        "value": {
+          "email": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "name": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          }
+        }
+      }
+    },
+    {
       "tableName": "emailSends",
       "indexes": [
         {

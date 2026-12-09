@@ -43,11 +43,12 @@ test("signed out, the browser is signed in as nobody", async () => {
   expect(await t.query(api.signIn.account.signedInAs, {})).toBeNull();
 });
 
-test("signed in by a link, a manager is seen by their email, as no admin, and in no league", async () => {
+test("signed in by a link, a manager is seen by their email, named by its part before the @ (S25.2), as no admin, and in no league", async () => {
   const { asUser } = await signIn(LISTED);
 
   expect(await asUser.query(api.signIn.account.signedInAs, {})).toEqual({
     email: LISTED,
+    displayName: "manager",
     isAdmin: false,
     inLeague: false,
     leagues: [],

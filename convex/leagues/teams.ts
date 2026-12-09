@@ -15,7 +15,8 @@ import {
   teamIn,
   teamsOf,
 } from "../shared/leagueAccess";
-import { typedName } from "../shared/typedText";
+import { nameKey, typedName } from "../shared/typedText";
+import { nameOnJoining } from "../signIn/displayName";
 import { recordEvent } from "../mail/letters";
 import { closeOffersOfTeam } from "../trades/tradeClose";
 import { withdrawClaimsOfTeam } from "../waivers/waiverClaims";
@@ -32,9 +33,6 @@ import { clearDraftLists } from "../draft/draftLists";
 
 // A league's teams and their managers (#24, spec/13, Teams and Leaving). Each change files an
 // event for Mail (#26). One manager runs one team; a team whose manager goes stays, vacated.
-
-/** How a team's name is compared, so "Red Army" and "red army " are one name in a league. */
-const nameKey = (name: string) => name.trim().toLowerCase();
 
 /** A new team's name until its manager renames it: "Team 3". */
 export const teamNumbered = (number: number) => `Team ${number}`;
@@ -116,6 +114,7 @@ export async function putOnTeam(
     teamId = await ctx.db.insert("teams", { leagueId: league._id, number, name: teamName, managerEmail: email, colours });
   }
   await admitEmail(ctx, email);
+  await nameOnJoining(ctx, league, email);
   return { teamId, teamName };
 }
 

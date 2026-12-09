@@ -12,6 +12,13 @@ const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
  *  (spec/13, Teams, S13.2). */
 const nameCharacters = (name: string) => [...graphemes.segment(name)].length;
 
+/** How a name is compared, so "Red Army" and "red army " are one name in a league. */
+export const nameKey = (name: string) => name.trim().toLowerCase();
+
+/** The first `count` characters of `name`, counted as they look (`nameCharacters`). */
+export const firstCharacters = (name: string, count: number) =>
+  [...graphemes.segment(name)].slice(0, count).map(({ segment }) => segment).join("");
+
 function kept(typed: string, max: number, refusals: TypedTextRefusals, count: (text: string) => number): string {
   const text = typed.trim();
   if (text === "") refuse(refusals.blank);
