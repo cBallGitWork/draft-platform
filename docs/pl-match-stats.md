@@ -100,7 +100,8 @@ Checked on 20 Oct 2026 against the whole season's 380 fixtures and every man on 
 twenty team sheets (#27; `convex/football/feedIds.ts`):
 
 - A fixture's `altIds.opta` is `g` + FPL's fixture `code` (380 of 380). It comes only when the
-  fixture list is read with `altIds=true`; the full fixture read carries it anyway. FPL's own
+  fixture list or one match (`/fixtures/{id}`) is read with `altIds=true`: since about 8 Nov 2026
+  a match read without it carries none (match 129034, checked on the feed 2 Dec 2026, #2946). FPL's own
   `pulse_id` on a fixture is 0 on all 380, so it is no join.
 - A man's `altIds.opta` equals FPL's `opta_code` (400 of 400), which is `p` + his `code` (668 of 668).
 - A club's `altIds.opta` is `t` + FPL's club `code`, and FPL's `pulse_id` on a club is the Premier
