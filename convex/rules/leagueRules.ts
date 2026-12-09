@@ -5,7 +5,7 @@ import type { DeadlineRule } from "../gameweeks/deadline";
 import { classicFormationsOf, draftRulesOf, FIRST_RULES, instructionsOf, tieBreaksOf, tradeRulesOf } from "./firstRules";
 import { getLeague, memberOf, refuse, runnerOf } from "../shared/leagueAccess";
 import { recordEvent } from "../mail/letters";
-import { bylineNow } from "../signIn/displayName";
+import { bylineNow } from "../mail/namesNow";
 import { checkSoon } from "../leagues/leagueChecks";
 import { checkGamesFor, checkLeagueRules, gamesWords, UnsoundRules, whyMostGames } from "./leagueRulesCheck";
 import { roundsInARoundRobin } from "../table/roundRobin";

@@ -3,9 +3,9 @@ import type { Doc } from "../_generated/dataModel";
 import { mutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { DISPLAY_NAME_MAX } from "../leagues/leagueLimits";
 import { leaguesOf } from "../leagues/myLeagues";
-import { adminByline, startingName } from "../mail/letterWords";
+import { startingName } from "../mail/letterWords";
 import { wholeLeague } from "../mail/letters";
-import { callerEmail, isAdmin, refuse } from "../shared/leagueAccess";
+import { callerEmail, refuse } from "../shared/leagueAccess";
 import { firstCharacters, nameKey, typedName } from "../shared/typedText";
 import { displayNameRefusals } from "./displayNameWords";
 
@@ -22,24 +22,6 @@ const rowOf = (ctx: QueryCtx, email: string) =>
 /** What `email` is called: their own name, or the part of their email before the @. */
 export async function nameOf(ctx: QueryCtx, email: string): Promise<string> {
   return (await rowOf(ctx, email))?.name ?? startingName(email);
-}
-
-/** What each of `emails` is called now, by email: by `nameOf`, or by `bylineNow`. */
-export async function namesOf(ctx: QueryCtx, emails: Iterable<string>, name = nameOf): Promise<Map<string, string>> {
-  return new Map(await Promise.all([...new Set(emails)].map(async (email) => [email, await name(ctx, email)] as const)));
-}
-
-/** `email`'s name in `names`, which `namesOf` read for everyone it is asked about. */
-export function nameIn(names: ReadonlyMap<string, string>, email: string): string {
-  const name = names.get(email);
-  if (name === undefined) throw new Error(`No display name was read for ${email}`);
-  return name;
-}
-
-/** How a screen names whoever did something, as they are called now: the admin by `adminByline`,
- *  anyone else by their display name (S16.11, S25.13). */
-export async function bylineNow(ctx: QueryCtx, email: string): Promise<string> {
-  return isAdmin(email) ? adminByline : nameOf(ctx, email);
 }
 
 async function keep(ctx: MutationCtx, email: string, name: string): Promise<void> {

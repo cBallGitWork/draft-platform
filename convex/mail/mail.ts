@@ -6,7 +6,7 @@ import { typedName, typedText } from "../shared/typedText";
 import { zoneOf } from "../signIn/timeZone";
 import { fileLetter, wholeLeague } from "./letters";
 import { letterAsRead, peopleIn } from "./letterMoments";
-import { bylineNow, nameIn, namesOf } from "../signIn/displayName";
+import { bylineNow, nameIn, namesOf } from "./namesNow";
 import type { Doc, Id } from "../_generated/dataModel";
 import { letterKind, letterLink, offerOf } from "./letterShape";
 import { BODY_MAX, LATEST_LETTERS, LETTERS_SHOWN, SUBJECT_MAX } from "./mailLimits";

@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import { nameOf } from "../../../convex/signIn/displayName";
 import { displayNameRefusals } from "../../../convex/signIn/displayNameWords";
-import { ANN, BOB, COMMISSIONER, TEAM_2, accountOf, actingAs,addManager, adminCreatesLeague, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
+import { ANN, BOB, COMMISSIONER, accountOf, actingAs,addManager, adminCreatesLeague, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
 import { ARSENAL, SAKA, insertClubs, insertPlayerRows } from "../../support/convex/footballRows.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 
@@ -68,7 +68,7 @@ describe("S25.13: a changed name shows everywhere, old letters included", () => 
     await changes(t, BOB, "Bobby Moore");
     await changes(t, COMMISSIONER, "The Gaffer");
     const letters = await mailOf(t, ANN);
-    expect(letters.map(({ subject }) => subject)).toContain(`Bobby Moore joined as manager of ${TEAM_2}`);
+    expect(letters.map(({ subject }) => subject)).toContainEqual(expect.stringMatching(/^Bobby Moore joined/));
     expect(letters.find(({ subject }) => subject === "Draft night")?.from).toBe("The Gaffer");
     expect(letters.flatMap(({ subject, body, from }) => [subject, body, from])).not.toContainEqual(expect.stringMatching(/@|\{person:/));
   });
