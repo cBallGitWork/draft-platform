@@ -5,7 +5,8 @@ Feature 20 of [SPEC.md](../SPEC.md). Only Craig's answers, from `/grill #203 dep
 
 **Contents:** [The live site](#the-live-site) · [Setting it up](#setting-it-up) ·
 [Every release](#every-release) · [Rolling back](#rolling-back) · [Timed jobs](#timed-jobs) ·
-[The first live-data check](#the-first-live-data-check) · [Moving to Sportmonks](#moving-to-sportmonks)
+[The first live-data check](#the-first-live-data-check) · [Moving to Sportmonks](#moving-to-sportmonks) ·
+[Test mode and the nightly run](#test-mode-and-the-nightly-run)
 
 ## The live site
 
@@ -110,3 +111,29 @@ fpl and prem, thats not scalable").
 - The FPL and Premier League code is removed only after that comparison and the switch. `S20.5`
 - The terms check (#79) checks that Sportmonks' licence allows a public fantasy game, in place of
   FPL's and the Premier League's terms. `S20.6`
+
+## Test mode and the nightly run
+
+From `/grill test mode` (Craig, 9 Dec 2026, #2873). For Craig's own testing on staging, and for
+catching regressions every night.
+
+- Staging has a test mode, never the live site: its test-only functions run on the development
+  database as well as a test run's throwaway server (S20.17), and a release still refuses a live
+  deployment carrying them. `S20.24`
+- Only site admins see test mode's debug panel; a test manager sees the normal site. `S20.25`
+- The panel can set a gameweek's deadline to any time; move time on to the next deadline, the next
+  waiver run or full time; play a whole gameweek in one click from last season's recorded matches;
+  and reset a league to before its draft. `S20.26`
+- Staging has a seeded test league of 8 to 10 bot managers. Bots draft from the rankings and keep
+  a lineup each week; they make no trades or claims. `S20.27`
+- On staging, an admin signs in as a test manager by picking him from a list, with no email.
+  `S20.28`
+- Every night a run drafts a league of bots and plays a whole season, sped up, from recorded
+  matches. It runs on a test run's throwaway server, never staging, so it spends none of
+  staging's plan, in a throwaway league of its own, never Craig's test league. A red run files an
+  issue; it never blocks a merge. `S20.29`
+- The first project hunters are the draft's: one that picks with a second left, one that never
+  turns up, a commissioner who pauses, reorders and undoes, and a manager stacking one club.
+  `S20.30`
+- Later: bots that trade and claim; hunters who play like FPL managers (the tinkerer, the
+  set-and-forget, the waiver shark, the stats nerd); a breaker on real accounts. `S20.31`
