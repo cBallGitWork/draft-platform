@@ -11,7 +11,7 @@ import { elapse, expectRefused, everyJobRuns, silenceConsoleWarn } from "../../s
 import { invitesPage } from "../../support/convex/joining.harness";
 import { actingAs, addManager, adminCreatesLeague, COMMISSIONER, MANAGERS, OUTSIDER, TEST_LEAGUE_TEAMS, type TestConvex, freshLeague } from "../../support/convex/leagues.harness";
 import { teamNumbered } from "../../../convex/leagues/teams";
-import { displayNameOf } from "../../../convex/mail/letterWords";
+import { startingName } from "../../../convex/mail/letterWords";
 
 // Starting the draft (spec/04, Starting it; #1089): on the commissioner's date or when he presses
 // start, with the teams there, at least 2, in a league with a squad size limit; in the draft order
@@ -35,7 +35,7 @@ const draw = async () => (await as()).mutation(api.draft.draftOrder.drawTeamOrde
 const setOrder = async (teamIds: Id<"teams">[]) => (await as()).mutation(api.draft.draftOrder.setTeamOrder, { leagueId, teamIds });
 const orderOf = async () => (await read()).order.map(({ teamId }) => teamId);
 /** The three teams in the order they joined, each with its name and its manager's display name. */
-const inJoiningOrder = () => [0, 1, 2].map((index) => ({ teamId: teams[index], name: teamNumbered(index + 1), managerName: displayNameOf(MANAGERS[index]) }));
+const inJoiningOrder = () => [0, 1, 2].map((index) => ({ teamId: teams[index], name: teamNumbered(index + 1), managerName: startingName(MANAGERS[index]) }));
 const status = async () => (await read()).status;
 /** The clock moves on `ms`, and every start scheduled by then runs. */
 const pass = (ms: number) => elapse(t, ms);
@@ -276,12 +276,12 @@ describe("once it has started", () => {
 
   test("shows a team renamed since under its new name", async () => {
     await (await as(MANAGERS[1])).mutation(api.leagues.teams.rename, { teamId: teams[1], name: "Kroos Control" });
-    expect((await read()).order[1]).toEqual({ teamId: teams[1], name: "Kroos Control", managerName: displayNameOf(MANAGERS[1]) });
+    expect((await read()).order[1]).toEqual({ teamId: teams[1], name: "Kroos Control", managerName: startingName(MANAGERS[1]) });
   });
 
   test("S25.12: names each team's manager by his display name as he last set it, and none for a team with no manager", async () => {
     await (await as(MANAGERS[1])).mutation(api.signIn.displayName.change, { name: "Gaffer" });
     await (await as()).mutation(api.leagues.teams.removeManager, { leagueId, teamId: teams[2] });
-    expect((await read()).order.map(({ managerName }) => managerName)).toEqual([displayNameOf(MANAGERS[0]), "Gaffer", null]);
+    expect((await read()).order.map(({ managerName }) => managerName)).toEqual([startingName(MANAGERS[0]), "Gaffer", null]);
   });
 });

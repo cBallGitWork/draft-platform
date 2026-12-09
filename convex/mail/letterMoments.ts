@@ -33,8 +33,29 @@ export function toldIn(text: string, moments: readonly number[] | undefined, zon
   });
 }
 
-/** A letter's subject and body as someone in `zone` reads them. */
+// A letter names people the same way: a mark for each (`displayNameOf`), told as the name they
+// have as it is read, so a name changed later reaches old letters too (spec/25 S25.13).
+
+const PERSON = /\{person:([^{}]+)\}/g;
+
+/** Everyone a letter's subject or body names, by email. */
+export const peopleIn = ({ subject, body }: { subject: string; body: string }) =>
+  [subject, body].flatMap((text) => [...text.matchAll(PERSON)].map(([, email]) => email));
+
+/** `email`'s name in `names`, which `namesOf` read for everyone it is asked about. */
+export function nameIn(names: ReadonlyMap<string, string>, email: string): string {
+  const name = names.get(email);
+  if (name === undefined) throw new Error(`No display name was read for ${email}`);
+  return name;
+}
+
+/** `text` with each person's mark told as their name in `names`, which must hold everyone
+ *  `peopleIn` finds: a mark never reaches the screen. */
+const namedIn = (text: string, names: ReadonlyMap<string, string>) => text.replace(PERSON, (_mark, email: string) => nameIn(names, email));
+
+/** A letter's subject and body as someone in `zone` reads them, each person named as in `names`. */
 export const letterAsRead = (
   { subject, body, moments }: { subject: string; body: string; moments?: readonly number[] },
   zone: string | undefined,
-) => ({ subject: toldIn(subject, moments, zone), body: toldIn(body, moments, zone) });
+  names: ReadonlyMap<string, string>,
+) => ({ subject: namedIn(toldIn(subject, moments, zone), names), body: namedIn(toldIn(body, moments, zone), names) });

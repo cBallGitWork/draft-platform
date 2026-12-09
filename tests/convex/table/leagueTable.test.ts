@@ -14,7 +14,7 @@ import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { LEAGUE_AVERAGE, type GameweekFixtures } from "../../../convex/table/roundRobin";
 import { scoredFixtures } from "../../../convex/table/sentTables";
 import { teamNumbered } from "../../../convex/leagues/teams";
-import { displayNameOf } from "../../../convex/mail/letterWords";
+import { startingName } from "../../../convex/mail/letterWords";
 
 // The league's fixtures and table (#33), read from its teams, the gameweeks it plays and its
 // rules, by anyone with a part in it. No gameweek has begun in these, so the table is all noughts;
@@ -177,8 +177,8 @@ test("the table has every team on nothing, in the order they were made, until ma
   const [annTeam, bobTeam] = await addManagers(t, leagueId, [ANN, BOB]);
   const nothing = { played: 0, won: 0, drawn: 0, lost: 0, pointsFor: 0, pointsAgainst: 0, difference: 0, points: 0, onAutoTeam: false };
   expect((await read())?.table).toEqual([
-    { teamId: annTeam, teamName: teamNumbered(1), managerName: displayNameOf(ANN), ...nothing },
-    { teamId: bobTeam, teamName: teamNumbered(2), managerName: displayNameOf(BOB), ...nothing },
+    { teamId: annTeam, teamName: teamNumbered(1), managerName: startingName(ANN), ...nothing },
+    { teamId: bobTeam, teamName: teamNumbered(2), managerName: startingName(BOB), ...nothing },
   ]);
 });
 

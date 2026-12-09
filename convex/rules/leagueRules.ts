@@ -4,7 +4,8 @@ import { internalMutation, query, type MutationCtx, type QueryCtx } from "../_ge
 import type { DeadlineRule } from "../gameweeks/deadline";
 import { classicFormationsOf, draftRulesOf, FIRST_RULES, instructionsOf, tieBreaksOf, tradeRulesOf } from "./firstRules";
 import { getLeague, memberOf, refuse, runnerOf } from "../shared/leagueAccess";
-import { bylineOf, recordEvent } from "../mail/letters";
+import { recordEvent } from "../mail/letters";
+import { bylineNow } from "../mail/namesNow";
 import { checkSoon } from "../leagues/leagueChecks";
 import { checkGamesFor, checkLeagueRules, gamesWords, UnsoundRules, whyMostGames } from "./leagueRulesCheck";
 import { roundsInARoundRobin } from "../table/roundRobin";
@@ -41,7 +42,7 @@ export const EVENTS_SEARCHED_FOR_SAVER = 100;
 export const rulesRefusals = {
   tooManyChanges: `This league's rules have been changed ${RULES_CHANGES_MOST} times, the most a league can hold, so this change wasn't saved.`,
   /** Someone saved the rules after these were loaded (Craig, 22 Oct 2026: a second save warns,
-   *  never silently replaces the first). `who` is an email, or `adminByline`; null when no letter
+   *  never silently replaces the first). `who` is their display name, or `adminByline`; null when no letter
    *  names them. */
   changedSince: (who: string | null, at: number, zone: string | undefined) =>
     `${who ?? "Someone"} saved the league's rules on ${momentIn(at, zone)}, after you opened them, so yours weren't saved.`,
@@ -71,7 +72,7 @@ async function refuseStale(ctx: QueryCtx, leagueId: Id<"leagues">, email: string
     .order("desc")
     .take(EVENTS_SEARCHED_FOR_SAVER);
   for (const { by, at, event } of events) {
-    if (event.kind === "rulesChanged") refuse(rulesRefusals.changedSince(bylineOf(by), at, zone));
+    if (event.kind === "rulesChanged") refuse(rulesRefusals.changedSince(await bylineNow(ctx, by), at, zone));
   }
   refuse(rulesRefusals.changedSince(null, latestRow?._creationTime ?? Date.now(), zone));
 }

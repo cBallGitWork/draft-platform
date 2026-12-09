@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { displayNameOf, eventLetter } from "../../../convex/mail/letterWords";
-import { tellIn } from "../../../convex/mail/letterMoments";
+import { displayNameOf, eventLetter, startingName } from "../../../convex/mail/letterWords";
+import { letterAsRead, tellIn } from "../../../convex/mail/letterMoments";
 import type { LeagueEvent } from "../../../convex/schema";
 import { ANN } from "../../support/convex/leagues.harness";
 
@@ -91,14 +91,20 @@ const PEOPLE_LETTERS: LeagueEvent[] = [
   { kind: "joinRequestApproved", email: ANN, teamId: TEAM, teamName: "Saka Potatoes" },
 ];
 
-test.each(PEOPLE_LETTERS)("S16.11: the %o letter names people by display name, never an email address", (event) => {
-  const letter = eventLetter(event, displayNameOf(WHO), LONDON);
-  expect(`${letter.subject} ${letter.body}`).not.toContain("@");
-  expect(`${letter.subject} ${letter.body}`).toContain(displayNameOf(ANN));
+/** What Mail calls ANN and WHO as the letter is read (S25.13). */
+const NAMES = new Map([
+  [ANN, "Ann the Gaffer"],
+  [WHO, "Commish"],
+]);
+
+test.each(PEOPLE_LETTERS)("S16.11, S25.13: the %o letter, as read, names people by their display name now, never an email address", (event) => {
+  const read = letterAsRead(eventLetter(event, displayNameOf(WHO), LONDON), undefined, NAMES);
+  expect(`${read.subject} ${read.body}`).not.toContain("@");
+  expect(`${read.subject} ${read.body}`).toContain("Ann the Gaffer");
 });
 
 test("S16.11: a new joiner's display name is their email's part before the @", () => {
-  expect(displayNameOf("ann.smith@example.com")).toBe("ann.smith");
+  expect(startingName("ann.smith@example.com")).toBe("ann.smith");
 });
 
 test("an override letter writes points below 0 with the true minus, never a hyphen (#564)", () => {

@@ -6,14 +6,13 @@ import { UP_NEXT_EMAIL_OVER_MS } from "../../../convex/draft/draftLetters";
 import { draftOf } from "../../../convex/draft/draftRow";
 import { draftStartRefusals } from "../../../convex/draft/draftStart";
 import { momentIn } from "../../../convex/shared/moments";
-import { letterAsRead } from "../../../convex/mail/letterMoments";
 import { UP_NEXT_SUBJECT as UP_NEXT } from "../../../convex/mail/draftLetterWords";
 import { DAY_MS, HOUR_MS, SECOND_MS } from "../../../convex/shared/time";
 import { draftSteps, FIRST_PICK_MS, midfielder } from "../../support/convex/draft.harness";
 import { ARSENAL, insertClubs, insertPlayers } from "../../support/convex/footballRows.harness";
 import { changeEveryRules, holdGameweeks } from "../../support/convex/leagueRules.harness";
-import { COMMISSIONER, type TestConvex, ANN, BOB, TEAM_1, TEAM_2, freshLeague } from "../../support/convex/leagues.harness";
-import { displayNameOf } from "../../../convex/mail/letterWords";
+import { COMMISSIONER, type TestConvex, ANN, BOB, TEAM_1, TEAM_2, freshLeague, lettersAsRead } from "../../support/convex/leagues.harness";
+import { startingName } from "../../../convex/mail/letterWords";
 import { fakeResend, spendTodaysEmails, type SentEmail } from "../../support/convex/signIn.harness";
 import { silenceConsoleError, silenceConsoleWarn } from "../../support/convex/test.harness";
 
@@ -31,10 +30,7 @@ const MIDS = [101, 102, 103, 104].map((code) => midfielder(code));
 const [A1, A2, A3, A4] = MIDS.map(({ code }) => code);
 
 const { as, start, pick, pause, resume, pass, read, setPickSeconds, setSquadSize } = draftSteps(() => ({ t, leagueId }));
-const letters = () =>
-  t.run(async (ctx) =>
-    (await ctx.db.query("letters").collect()).map((row) => ({ to: row.to, ...letterAsRead(row, undefined), read: row.readAt !== undefined })),
-  );
+const letters = () => lettersAsRead(t);
 /** The letters filed since `before` of them were. */
 const lettersSince = async (before: number) => (await letters()).slice(before);
 /** The up-next emails sent, leaving out the harness's sign-in links. */
@@ -223,7 +219,7 @@ describe("a pause", () => {
     const before = (await letters()).length;
     await pause();
 
-    const paused = { subject: "The draft is paused", body: `${displayNameOf(COMMISSIONER)} paused the draft. No pick is made until it resumes.` };
+    const paused = { subject: "The draft is paused", body: `${startingName(COMMISSIONER)} paused the draft. No pick is made until it resumes.` };
     expect(await lettersSince(before)).toEqual([
       { to: COMMISSIONER, ...paused, read: true },
       { to: ANN, ...paused, read: false },

@@ -3,9 +3,8 @@ import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { ADMIN, COMMISSIONER, CO_COMMISSIONER, LEAGUE_NAME, actingAs, addManagers, adminCreatesLeague, TEST_LEAGUE_TEAMS, type TestConvex, ANN, BOB, CAT, TEAM_1, TEAM_2, TEAM_3, freshLeague } from "../../support/convex/leagues.harness";
-import { adminByline, displayNameOf } from "../../../convex/mail/letterWords";
+import { adminByline, displayNameOf, startingName } from "../../../convex/mail/letterWords";
 import { mailRefusals } from "../../../convex/mail/mail";
-import { bylineOf } from "../../../convex/mail/letters";
 import { BODY_MAX, LATEST_LETTERS, LETTERS_SHOWN, SUBJECT_MAX, UNREAD_COUNTED } from "../../../convex/mail/mailLimits";
 import { MINUTE_MS } from "../../../convex/shared/time";
 import { PRODUCT_NAME } from "../../../convex/shared/product";
@@ -39,9 +38,9 @@ describe("letters about the league's events", () => {
   test("each goes to everyone in the league as it is after the event, and to nobody else", async () => {
     await addManagers(t, leagueId, [ANN, BOB]);
 
-    expect(await (await mailOf(ANN)).subjects()).toEqual([`${displayNameOf(BOB)} joined as manager of ${TEAM_2}`, `${displayNameOf(ANN)} joined as manager of ${TEAM_1}`]);
+    expect(await (await mailOf(ANN)).subjects()).toEqual([`${startingName(BOB)} joined as manager of ${TEAM_2}`, `${startingName(ANN)} joined as manager of ${TEAM_1}`]);
     // Bob joined after Ann, so her letter was never his.
-    expect(await (await mailOf(BOB)).subjects()).toEqual([`${displayNameOf(BOB)} joined as manager of ${TEAM_2}`]);
+    expect(await (await mailOf(BOB)).subjects()).toEqual([`${startingName(BOB)} joined as manager of ${TEAM_2}`]);
     expect(await (await mailOf(CAT)).letters()).toEqual([]);
     expect(await (await mailOf(ADMIN)).letters()).toEqual([]);
   });
@@ -79,8 +78,8 @@ describe("letters about the league's events", () => {
     const ann = await actingAs(t, ANN);
     const subjectsIn = async (league: Id<"leagues">) => (await ann.query(api.mail.mail.letters, { leagueId: league })).map((letter) => letter.subject);
 
-    expect(await subjectsIn(leagueId)).toEqual(["Patch 1.4", `${displayNameOf(ANN)} joined as manager of ${TEAM_1}`]);
-    expect(await subjectsIn(otherLeague)).toEqual(["Patch 1.4", `${displayNameOf(ANN)} joined as manager of ${TEAM_1}`]);
+    expect(await subjectsIn(leagueId)).toEqual(["Patch 1.4", `${startingName(ANN)} joined as manager of ${TEAM_1}`]);
+    expect(await subjectsIn(otherLeague)).toEqual(["Patch 1.4", `${startingName(ANN)} joined as manager of ${TEAM_1}`]);
     expect((await ann.query(api.mail.mail.letters, { leagueId })).map((letter) => letter.leagueName)).toEqual([PRODUCT_NAME, LEAGUE_NAME]);
     expect(await (await mailOf(ANN)).letters()).toHaveLength(3);
   });
@@ -122,10 +121,10 @@ describe("letters about the league's events", () => {
     await addManagers(t, leagueId, [CAT]);
 
     const ann = await (await mailOf(ANN)).subjects();
-    expect(ann[0]).toBe(`${displayNameOf(ANN)} was removed from ${TEAM_1}`);
-    expect(ann).not.toContain(`${displayNameOf(CAT)} joined as manager of ${TEAM_3}`);
-    expect(await (await mailOf(BOB)).subjects()).toContain(`${displayNameOf(CAT)} joined as manager of ${TEAM_3}`);
-    expect(await (await mailOf(BOB)).subjects()).toContain(`${displayNameOf(ANN)} was removed from ${TEAM_1}`);
+    expect(ann[0]).toBe(`${startingName(ANN)} was removed from ${TEAM_1}`);
+    expect(ann).not.toContain(`${startingName(CAT)} joined as manager of ${TEAM_3}`);
+    expect(await (await mailOf(BOB)).subjects()).toContain(`${startingName(CAT)} joined as manager of ${TEAM_3}`);
+    expect(await (await mailOf(BOB)).subjects()).toContain(`${startingName(ANN)} was removed from ${TEAM_1}`);
   });
 
   test("a co-commissioner who is replaced is told, as is the one named", async () => {
@@ -133,7 +132,7 @@ describe("letters about the league's events", () => {
     await commissioner.mutation(api.leagues.leagues.nameCoCommissioner, { leagueId, email: CO_COMMISSIONER });
     await commissioner.mutation(api.leagues.leagues.nameCoCommissioner, { leagueId, email: ANN });
 
-    const replacing = `${displayNameOf(ANN)} is the co-commissioner`;
+    const replacing = `${startingName(ANN)} is the co-commissioner`;
     expect((await (await mailOf(CO_COMMISSIONER)).subjects())[0]).toBe(replacing);
     expect((await (await mailOf(ANN)).subjects())[0]).toBe(replacing);
   });
@@ -143,7 +142,7 @@ describe("letters about the league's events", () => {
     await (await actingAs(t, ANN)).mutation(api.leagues.teams.leave, { leagueId });
 
     const [left] = await (await mailOf(ANN)).letters();
-    expect(left).toMatchObject({ subject: `${displayNameOf(ANN)} left ${TEAM_1}`, read: true });
+    expect(left).toMatchObject({ subject: `${startingName(ANN)} left ${TEAM_1}`, read: true });
   });
 
   test("each carries its kind: the commissioner's doing, or a manager's own; one filed before letters held a kind carries none (#1030)", async () => {
@@ -155,8 +154,8 @@ describe("letters about the league's events", () => {
     const kinds = (await (await mailOf(BOB)).letters()).map(({ subject, kind }) => [subject, kind]);
     expect(kinds).toEqual([
       ["Old", null],
-      [`${displayNameOf(ANN)} left ${TEAM_1}`, "league"],
-      [`${displayNameOf(BOB)} joined as manager of ${TEAM_2}`, "commissioner"],
+      [`${startingName(ANN)} left ${TEAM_1}`, "league"],
+      [`${startingName(BOB)} joined as manager of ${TEAM_2}`, "commissioner"],
     ]);
   });
 
@@ -261,7 +260,7 @@ describe("the commissioner's letter to the league", () => {
     await (await mailOf(COMMISSIONER)).writeToLeague("  Draft night  ", " Friday at eight. ");
 
     const [newest, older] = await (await mailOf(BOB)).letters();
-    expect(newest).toMatchObject({ subject: "Draft night", body: "Friday at eight.", from: displayNameOf(COMMISSIONER), kind: "commissioner", read: false });
+    expect(newest).toMatchObject({ subject: "Draft night", body: "Friday at eight.", from: startingName(COMMISSIONER), kind: "commissioner", read: false });
     expect(newest.at).toBeGreaterThan(older.at);
     expect((await everyLetter()).filter(([, subject]) => subject === "Draft night").map(([to]) => to).sort()).toEqual(
       [ANN, BOB, COMMISSIONER].sort(),
@@ -272,7 +271,7 @@ describe("the commissioner's letter to the league", () => {
   test.each([CO_COMMISSIONER, ADMIN])("%s can write one too", async (writer) => {
     await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.leagues.nameCoCommissioner, { leagueId, email: CO_COMMISSIONER });
     await (await mailOf(writer)).writeToLeague("Hello", "From me.");
-    expect((await (await mailOf(ANN)).letters())[0]).toMatchObject({ subject: "Hello", from: bylineOf(writer) });
+    expect((await (await mailOf(ANN)).letters())[0]).toMatchObject({ subject: "Hello", from: writer === ADMIN ? adminByline : startingName(writer) });
   });
 
   test("a manager can't write one", async () => {

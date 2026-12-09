@@ -15,8 +15,12 @@ import type { Words } from "./letterShape";
 export const adminByline = "The admin";
 
 /** How a letter names the person with `email`: by their display name, never the address, so no
- *  manager reads another's (spec/16 S16.11). It starts as the part before the @ when they join. */
-export const displayNameOf = (email: string) => email.split("@")[0];
+ *  manager reads another's (spec/16 S16.11). It is a mark Mail tells as the name they have when
+ *  the letter is read (`letterMoments.ts`), so a name they change reaches old letters too (S25.13). */
+export const displayNameOf = (email: string) => `{person:${email}}`;
+
+/** The display name someone starts with: the part of their email before the @ (S16.11, S25.15). */
+export const startingName = (email: string) => email.split("@")[0];
 
 const handOn = "The team stays, for the commissioner to hand to someone new.";
 const inPlaceOf = (replaced: string | null) => (replaced === null ? "" : ` in place of ${displayNameOf(replaced)}`);

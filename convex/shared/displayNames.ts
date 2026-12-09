@@ -1,6 +1,6 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import { displayNameOf } from "../mail/letterWords";
+import { startingName } from "../mail/letterWords";
 
 // Reading each person's one display name (spec/25 S25.2), which ../signIn/displayName.ts keeps,
 // for every feature that shows it: under a team's name wherever a team appears (S25.12).
@@ -14,7 +14,7 @@ export const displayNameRowOf = (ctx: QueryCtx, email: string) =>
 
 /** What `email` is called: their own name, or the part of their email before the @. */
 export async function nameOf(ctx: QueryCtx, email: string): Promise<string> {
-  return (await displayNameRowOf(ctx, email))?.name ?? displayNameOf(email);
+  return (await displayNameRowOf(ctx, email))?.name ?? startingName(email);
 }
 
 /** The display name shown under `team`'s name wherever a team appears (S25.12): its manager's,
