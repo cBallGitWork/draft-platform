@@ -82,7 +82,7 @@ export function DraftBoard({
               {order.map(({ teamId, name, managerName }) => (
                 <th key={teamId} scope="col" className={`truncate border-l border-panel-rule px-2 text-left font-semibold ${teamId === yourTeamId ? "bg-fact" : ""}`}>
                   {teamId === yourTeamId ? yourTeamWords(name) : name}
-                  <ManagerName name={managerName} />
+                  <ManagerName name={managerName} onLight />
                 </th>
               ))}
             </tr>
