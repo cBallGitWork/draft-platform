@@ -20,6 +20,7 @@ these tabs (#2271, part of #1034).
   matches moved.
 - `1440-settings.png`: how starts count, when positions change, and the site's settings,
   including the dubious goals lock (3 hours, `S24.22`).
+- `1440-guide.png`: the Guide tab, Roles open (`spec/23`, Writing it; source `Admin-Guide.dc.html`).
 
 ## Approved
 
@@ -34,6 +35,9 @@ and 2 after the last whistle (spec/12); the stat-correction window in hours (1, 
 stores minutes); the dubious goals lock named as a lock; the club inside the Player cell; an
 outline chip for a player with no position; Sunderland's editor empty rather than a made-up red;
 "No colours" in the Pattern column; Save as the white action.
+
+10 Dec 2026: Craig, "Approve", of the Guide tab (#2984, #2980; the tab built in #2975 was never
+merged): Guide's sections and entries in the order managers see them, the open entry beside them.
 
 ## The Football Manager idea
 
@@ -53,6 +57,13 @@ FM's inbox: the list on the left, the picked item on the right, one tab per job.
 - **Clubs row:** opens the editor; Save sets shirt, trim and pattern.
 - **Matches gameweek tabs and rows:** pick the match; Move it moves it and adds a log line.
 - **Settings:** each panel saves on its own; How starts count saves on click.
+- **Guide:** an entry opens it on the right; Save shows the change to managers at once (S23.15).
+  Up and Down move a section or an entry, the end one's greyed; Move to puts an added entry in
+  another section (S23.17); Rename and Add a section name a section; Add an entry adds one to the
+  open section. Remove section is there only for an empty one; one with entries says "Remove or
+  move its entries first", and Tactics "Holds the formations, so it stays" (S23.14, S23.17).
+  Formations and Classic sides follow the formations list: Up and Down only, no Move to or Remove
+  (S23.16). The text is plain; [Rules] marks the link to the reader's league rules (S23.18).
 
 ## Placeholders
 
