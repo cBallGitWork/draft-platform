@@ -65,8 +65,9 @@ async function syncCompetition(ctx: ActionCtx, token: string, competition: numbe
     const written = await ctx.runMutation(sync.writeScores, { reads, readAt: ranAt });
     // The Premier League's rows linked to FPL's codes (#1421); a link run that fails fails the run.
     if (competition === PREMIER_LEAGUE) {
-      // Each past season's squads, once each (#3091), so the link run has its men.
-      const pastSeasons = await readPastSquads(ctx, token);
+      // Each past season's squads, once each (#3091), so the link run has its men; one that fails
+      // is emailed and tried again next run, never stopping this season's links (S14.36).
+      const pastSeasons = await readPastSquads(ctx, token, ranAt);
       if (pastSeasons.length > 0) console.log(`Sportmonks' past Premier League squads stored: ${pastSeasons.join(", ")}`);
       const links = await ctx.runMutation(internal.football.sportmonks.fplLinksSync.link, { ranAt });
       console.log(`Sportmonks' Premier League linked to FPL's codes: ${JSON.stringify(links)}`);

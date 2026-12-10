@@ -4892,6 +4892,10 @@
                 {
                   "type": "literal",
                   "value": "skippedLeague"
+                },
+                {
+                  "type": "literal",
+                  "value": "sportmonksPastSquads"
                 }
               ]
             },
