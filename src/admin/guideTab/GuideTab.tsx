@@ -1,16 +1,18 @@
-import { useId, useState, type FormEvent, type ReactNode } from "react";
-import { GUIDE_TEXT_MAX, GUIDE_TITLE_MAX } from "../../../convex/guide/guideLimits";
+import { useState, type ReactNode } from "react";
 import { keyOf, sameEntry } from "../../guide/paths";
 import type { EntryKey, GuideEdits, GuideSeam, GuideSection } from "../../guide/seam";
+import { MOVE_ACTION } from "../../leagueSettings/FixturesPanel";
 import { foldedGlyph, openGlyph } from "../../shared/controls/words";
 import { useChange, type Changing } from "../../shared/useChange";
-import { Loading, PAGE_STACK, PANEL_BODY, Panel, PanelNote } from "../../ui/Panel";
+import { Loading, PAGE_STACK, Panel, PanelNote } from "../../ui/Panel";
 import { AdminHeader } from "../AdminHeader";
+import { EntryForm } from "./EntryForm";
 import { guideEditWords as words } from "./words";
 
 // The dashboard's Guide tab (spec/23 S23.13; docs/design/approved/admin, 1440-guide.png): the
-// Guide's sections in the order managers see them down the left, each opening to its entries, and
-// the open entry on the right, its text saved at once (S23.15).
+// Guide's sections in the order managers see them down the left, each opening to its entries, which
+// move up and down, and the open entry on the right, its text saved at once (S23.15), or a new
+// entry being written.
 
 type Entry = GuideSection["entries"][number];
 /** An entry and the section it is in. */
@@ -19,17 +21,23 @@ type Place = { section: GuideSection; entry: Entry };
 const placesIn = (sections: readonly GuideSection[]): Place[] => sections.flatMap((section) => section.entries.map((entry) => ({ section, entry })));
 
 const ROW = "flex min-h-tap w-full items-center gap-2 border-t border-panel-rule px-3 text-left lg:min-h-row";
-/** The text box's height: a few paragraphs in view (S23.9). */
-const TEXT_ROWS = 10;
 
-/** The Guide tab: the entry picked, else the first, open on the right. */
+type Editing = { edits: GuideEdits; change: Changing };
+
+/** The Guide tab: a new entry being written, else the entry picked, else the first, open on the
+ *  right. */
 export function GuideTab({ seam }: { seam: GuideSeam }) {
   const sections = seam.useSections();
   const edits = seam.useEdits();
   const change = useChange();
-  const [picked, pick] = useState<EntryKey | null>(null);
+  const [picked, setPicked] = useState<EntryKey | null>(null);
+  const [adding, setAdding] = useState<GuideSection | null>(null);
   const places = sections === undefined ? [] : placesIn(sections);
-  const open = places.find(({ entry }) => picked !== null && sameEntry(keyOf(entry), picked)) ?? places[0];
+  const open = adding !== null ? undefined : (places.find(({ entry }) => picked !== null && sameEntry(keyOf(entry), picked)) ?? places[0]);
+  const pick = (entry: EntryKey) => {
+    setAdding(null);
+    setPicked(entry);
+  };
   return (
     <div className={PAGE_STACK}>
       <AdminHeader problem={change.problem} />
@@ -38,8 +46,13 @@ export function GuideTab({ seam }: { seam: GuideSeam }) {
       ) : (
         <div className="grid items-start gap-2 lg:grid-cols-3">
           <Panel title={words.listTitle} aside={<span className="text-soft">{words.listAside}</span>} className="lg:col-span-2">
-            {sections.length === 0 ? <PanelNote>{words.empty}</PanelNote> : <SectionList sections={sections} open={open} pick={pick} />}
+            {sections.length === 0 ? (
+              <PanelNote>{words.empty}</PanelNote>
+            ) : (
+              <SectionList sections={sections} open={open} pick={pick} add={setAdding} edits={edits} change={change} />
+            )}
           </Panel>
+          {adding !== null && <NewEntry key={adding.sectionId} section={adding} edits={edits} change={change} done={() => setAdding(null)} />}
           {open !== undefined && <OpenEntry key={JSON.stringify(keyOf(open.entry))} place={open} seam={seam} edits={edits} change={change} />}
         </div>
       )}
@@ -62,9 +75,37 @@ function Fold({ open, toggle, title, count, indent, note }: { open: boolean; tog
   );
 }
 
+/** Up and Down on an entry among the rows shown with it, the end one's greyed. `among` is the list
+ *  the server places it in: the section's added entries, or Tactics' formation entries (S23.16). */
+function MoveButtons({ entry, shownWith, among, section, edits, change }: { entry: Entry; shownWith: readonly Entry[]; among: readonly Entry[]; section: GuideSection } & Editing) {
+  const at = shownWith.indexOf(entry);
+  // Before or after its neighbour: the neighbour's place once the entry is lifted out is its own.
+  const moveTo = (neighbour: Entry) => {
+    const place = among.indexOf(neighbour);
+    void change.run(() => ("entryId" in entry ? edits.moveEntry(entry.entryId, section.sectionId, place) : edits.moveFormationEntry(entry.formation, place)));
+  };
+  const button = (label: string, shown: string, neighbour: Entry | undefined) => (
+    <button type="button" aria-label={label} disabled={change.busy || neighbour === undefined} onClick={() => neighbour !== undefined && moveTo(neighbour)} className={MOVE_ACTION}>
+      {shown}
+    </button>
+  );
+  return (
+    <span className="ml-auto flex gap-1">
+      {button(words.moveUpLabel(entry.title), words.up, shownWith[at - 1])}
+      {button(words.moveDownLabel(entry.title), words.down, shownWith[at + 1])}
+    </span>
+  );
+}
+
 /** The sections, the open entry's unfolded; Tactics' formation and classic-side entries under a row
- *  each (S23.7). */
-function SectionList({ sections, open, pick }: { sections: readonly GuideSection[]; open: Place | undefined; pick: (entry: EntryKey) => void }) {
+ *  each (S23.7); "+ Add an entry" at the foot of each open section. */
+function SectionList({
+  sections,
+  open,
+  pick,
+  add,
+  ...editing
+}: { sections: readonly GuideSection[]; open: Place | undefined; pick: (entry: EntryKey) => void; add: (section: GuideSection) => void } & Editing) {
   const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(() => {
     const folds = new Set<string>();
     if (open !== undefined) folds.add(open.section.sectionId);
@@ -77,119 +118,89 @@ function SectionList({ sections, open, pick }: { sections: readonly GuideSection
       if (!next.delete(fold)) next.add(fold);
       return next;
     });
-  const entryRow = (entry: Entry, indent: string) => {
+  const entryRow = (section: GuideSection, entry: Entry, shownWith: readonly Entry[], among: readonly Entry[], indent: string) => {
     const current = open !== undefined && sameEntry(keyOf(entry), keyOf(open.entry));
     return (
-      <button
-        key={JSON.stringify(keyOf(entry))}
-        type="button"
-        aria-pressed={current}
-        onClick={() => pick(keyOf(entry))}
-        className={`${ROW} ${indent}${current ? " bg-ground font-semibold shadow-current-edge" : ""}`}
-      >
-        {entry.title}
-      </button>
+      <div key={JSON.stringify(keyOf(entry))} className={`${ROW} ${indent}${current ? " bg-ground font-semibold shadow-current-edge" : ""}`}>
+        <button type="button" aria-pressed={current} onClick={() => pick(keyOf(entry))} className="flex min-h-tap flex-1 items-center text-left lg:min-h-row">
+          {entry.title}
+        </button>
+        <MoveButtons entry={entry} shownWith={shownWith} among={among} section={section} {...editing} />
+      </div>
     );
   };
-  const formationFold = (section: GuideSection, kind: "preset" | "classic", title: string): ReactNode => {
-    const entries = section.entries.filter((entry) => "formation" in entry && entry.formation.kind === kind);
+  const formationFold = (section: GuideSection, formations: readonly Entry[], kind: "preset" | "classic", title: string): ReactNode => {
+    const entries = formations.filter((entry) => "formation" in entry && entry.formation.kind === kind);
     if (entries.length === 0) return null;
     return (
       <div key={kind}>
         <Fold open={unfolded.has(kind)} toggle={toggle(kind)} title={title} count={entries.length} indent="pl-8" note={words.followsFormations} />
-        {unfolded.has(kind) && entries.map((entry) => entryRow(entry, "pl-14"))}
+        {unfolded.has(kind) && entries.map((entry) => entryRow(section, entry, entries, formations, "pl-14"))}
       </div>
     );
   };
   return (
     <div>
-      {sections.map((section) => (
-        <div key={section.sectionId}>
-          <Fold open={unfolded.has(section.sectionId)} toggle={toggle(section.sectionId)} title={section.title} count={section.entries.length} indent="" />
-          {unfolded.has(section.sectionId) && (
-            <>
-              {section.entries.filter((entry) => "entryId" in entry).map((entry) => entryRow(entry, "pl-8"))}
-              {formationFold(section, "preset", words.presets)}
-              {formationFold(section, "classic", words.classics)}
-            </>
-          )}
-        </div>
-      ))}
+      {sections.map((section) => {
+        // The list's two shapes: the admin's own entries, then Tactics' formation entries (S23.16).
+        const added = section.entries.filter((entry) => "entryId" in entry);
+        const formations = section.entries.filter((entry) => "formation" in entry);
+        return (
+          <div key={section.sectionId}>
+            <Fold open={unfolded.has(section.sectionId)} toggle={toggle(section.sectionId)} title={section.title} count={section.entries.length} indent="" />
+            {unfolded.has(section.sectionId) && (
+              <>
+                {added.map((entry) => entryRow(section, entry, added, added, "pl-8"))}
+                {formationFold(section, formations, "preset", words.presets)}
+                {formationFold(section, formations, "classic", words.classics)}
+                <button type="button" onClick={() => add(section)} className={`${ROW} pl-8 font-semibold`}>
+                  {words.addEntry(section.title)}
+                </button>
+              </>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
 
-type OpenProps = { place: Place; seam: GuideSeam; edits: GuideEdits; change: Changing };
+type OpenProps = { place: Place; seam: GuideSeam } & Editing;
 
-/** The open entry, once its text has loaded (the list carries titles alone, #2779). */
-function OpenEntry(props: OpenProps) {
-  const text = props.seam.useEntryText(keyOf(props.place.entry));
+/** The open entry, once its text has loaded (the list carries titles alone, #2779). A formation's or
+ *  classic side's entry is titled by its name, so only its text is edited, and it can't be removed
+ *  (S23.16). */
+function OpenEntry({ place: { section, entry }, seam, edits, change }: OpenProps) {
+  const text = seam.useEntryText(keyOf(entry));
   if (text === undefined) return <Loading>{words.loading}</Loading>;
   // Null: the entry has just gone, and the list follows.
-  return text === null ? null : <EntryForm {...props} held={text} />;
-}
-
-/** A label on the left of its one box, as the picture's Title and Section. */
-function SideField({ id, label, children }: { id: string; label: string; children: ReactNode }) {
+  if (text === null) return null;
+  const save = (title: string, newText: string) =>
+    change.run(() => ("entryId" in entry ? edits.editEntry(entry.entryId, title, newText) : edits.editFormationEntry(entry.formation, newText)));
   return (
-    <span className="grid grid-cols-3 items-center gap-2">
-      <label htmlFor={id}>{label}</label>
-      <span className="col-span-2 flex flex-col">{children}</span>
-    </span>
-  );
-}
-
-/** Its title, section and text, saved together. A formation's or classic side's entry is titled by
- *  its name, so only its text is edited (S23.16). The section is shown, not changed, here. */
-function EntryForm({ place: { section, entry }, edits, change, held }: OpenProps & { held: string }) {
-  const [title, setTitle] = useState(entry.title);
-  const [text, setText] = useState(held);
-  const titleId = useId();
-  const sectionId = useId();
-  const textId = useId();
-  const hintId = useId();
-  function save(event: FormEvent) {
-    event.preventDefault();
-    void change.run(() => ("entryId" in entry ? edits.editEntry(entry.entryId, title, text) : edits.editFormationEntry(entry.formation, text)));
-  }
-  return (
-    <Panel title={entry.title} aside={<span className="text-soft">{section.title}</span>}>
-      <form onSubmit={save} className={PANEL_BODY}>
-        <SideField id={titleId} label={words.title}>
-          <input
-            id={titleId}
-            required
-            readOnly={"formation" in entry}
-            maxLength={GUIDE_TITLE_MAX}
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            className="text-box"
-          />
-        </SideField>
-        <SideField id={sectionId} label={words.section}>
-          <input id={sectionId} readOnly value={section.title} className="text-box" />
-        </SideField>
-        <label htmlFor={textId}>{words.text}</label>
-        <textarea
-          id={textId}
-          required
-          maxLength={GUIDE_TEXT_MAX}
-          rows={TEXT_ROWS}
-          value={text}
-          aria-describedby={hintId}
-          onChange={(event) => setText(event.target.value)}
-          className="text-box py-1"
-        />
-        <p id={hintId} className="text-soft">
-          {words.textHint}
-        </p>
-        <span className="flex items-center gap-3">
-          <button type="submit" disabled={change.busy} className="action">
-            {words.save}
+    <EntryForm
+      heading={entry.title}
+      section={section}
+      heldTitle={entry.title}
+      titleFixed={"formation" in entry}
+      heldText={text}
+      save={save}
+      change={change}
+      remove={
+        "entryId" in entry && (
+          <button type="button" disabled={change.busy} onClick={() => void change.run(() => edits.removeEntry(entry.entryId))} className="secondary-action ml-auto">
+            {words.removeEntry}
           </button>
-          <span className="text-soft">{words.savedAtOnce}</span>
-        </span>
-      </form>
-    </Panel>
+        )
+      }
+    />
   );
+}
+
+/** A new entry for the section, written on the right and added at its foot (S23.13). */
+function NewEntry({ section, edits, change, done }: { section: GuideSection; done: () => void } & Editing) {
+  async function save(title: string, text: string) {
+    if (await change.run(() => edits.addEntry(section.sectionId, title, text))) done();
+  }
+  return <EntryForm heading={words.newEntry} section={section} heldTitle="" titleFixed={false} heldText="" save={save} change={change} />;
 }

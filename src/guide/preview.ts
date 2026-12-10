@@ -36,7 +36,14 @@ const textOf = (entry: EntryKey) =>
     : (LISTED_FORMATIONS.find(({ kind, name }) => kind === entry.formation.kind && name === entry.formation.name)?.text ?? null);
 
 const nothingSaved = previewSays("nothing was saved");
-const edits = { editEntry: nothingSaved, editFormationEntry: nothingSaved };
+const edits = {
+  editEntry: nothingSaved,
+  editFormationEntry: nothingSaved,
+  addEntry: nothingSaved,
+  removeEntry: nothingSaved,
+  moveEntry: nothingSaved,
+  moveFormationEntry: nothingSaved,
+};
 
 export const previewGuide: GuideSeam = {
   useSections: () => sections,
