@@ -122,7 +122,7 @@ function Editor({
           )}
         </BoxRefusalContext>
       </fieldset>
-      {tab === "fixtures" && <GameweeksWidget leagueId={league.leagueId} seam={seam} />}
+      {tab === "fixtures" && <GameweeksWidget leagueId={league.leagueId} seam={seam} editable={editable} />}
       {tab === "squad" && <PresetsWidget presetNames={view.presetNames} />}
       {tab === "trades" && editable && <InReviewWidget leagueId={league.leagueId} seam={seam} inCurrentLeague={inCurrentLeague} />}
       {tab === "draftOrder" && <RoundTwoWidget leagueId={league.leagueId} seam={seam} />}

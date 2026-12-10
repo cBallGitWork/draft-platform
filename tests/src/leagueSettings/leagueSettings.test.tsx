@@ -12,6 +12,7 @@ import type { SettingsView } from "../../../src/leagueSettings/seam";
 import {
   blankGamesWords,
   draftTitle,
+  editGameweeksWords,
   fixturesTitle,
   gamesHint,
   gamesLabel,
@@ -67,6 +68,8 @@ describe("reaching it", () => {
     expect(await screen.findByRole("heading", { level: 1, name: SETTINGS_TITLE })).toBeTruthy();
     expect(gamesBox().matches(":disabled")).toBe(true);
     expect(option("bestMatch").matches(":disabled")).toBe(true);
+    // Only those who run the league can open the Gameweeks screen, so nothing links a manager there.
+    expect(screen.queryByRole("link", { name: editGameweeksWords })).toBeNull();
     for (const tab of SETTINGS_TABS) {
       await openTab(tab);
       const controls = ["textbox", "radio", "combobox", "checkbox", "spinbutton"].flatMap((role) => screen.queryAllByRole(role));
