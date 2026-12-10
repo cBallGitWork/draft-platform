@@ -69,6 +69,7 @@ export function changesTo(
     "leagues/commissionerAsks:ask": () => ann.mutation(api.leagues.commissionerAsks.ask, { leagueId }),
     "leagues/commissionerAsks:approve": () => admin.mutation(api.leagues.commissionerAsks.approve, { askId }),
     "leagues/commissionerAsks:refuseAsk": () => admin.mutation(api.leagues.commissionerAsks.refuseAsk, { askId }),
+    "leagues/commissionerAsks:vote": () => ann.mutation(api.leagues.commissionerAsks.vote, { leagueId, choice: "for" }),
     "leagues/leagueDeletion:deleteLeague":() => admin.mutation(api.leagues.leagueDeletion.deleteLeague, { leagueId }),
     "admin/testMode:resetLeague": () => admin.mutation(api.admin.testMode.resetLeague, { leagueId }),
     "admin/testMode:nextWaiverRun": () => admin.mutation(api.admin.testMode.nextWaiverRun, { leagueId }),
