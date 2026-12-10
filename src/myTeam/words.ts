@@ -40,7 +40,7 @@ export const noPointsWords = "No points yet. None of his matches has been scored
  *  are none. */
 export const LAST_GAMEWEEK_HEAD = "Last GW";
 export const lastGameweekLoadingWords = "Loading his last gameweek…";
-export const notInLineupWords = (gameweek: number) => `Not in your squad for ${gameweekShort(gameweek)}.`;
+export const notInLineupWords = (gameweek: number) => `Not in your line-up for ${gameweekShort(gameweek)}.`;
 export const lastGameweekUnscoredWords = (reason: string) => `His points can't be worked out (${reason}).`;
 export { noMatchBreakdownWords } from "../shared/match/words";
 /** A bench place's short name, first sub S1. */
