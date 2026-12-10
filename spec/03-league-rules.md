@@ -7,8 +7,9 @@ build the league, starting with the odd team out and the games a gameweek (Craig
 Players' points by position, on **Player scoring** (once called Scoring), are the site's, not the
 league's: the admin changes them by patch, and every manager can read them (`spec/14`, 25 Oct 2026).
 What the two screens say alike, they word alike (Craig, 1 Nov 2026: "Word them alike"; #351).
-League settings opens read-only for every manager in the league, and the commissioner still edits
-it there; a league's "Rules" are this page (Craig, 10 Dec 2026, on #2747). `S03.12`
+Every manager reads the league's rules on its **Rules** page, read-only, in the league's own menu;
+the commissioner edits the same rules on League settings, in the Commissioner section (`S01.6`)
+(Craig, 10 Dec 2026, on #2747 and #2865). `S03.12`
 
 A league's rules can change many times a season: the most changes a league can hold is set much
 higher than 200 (Craig, 1 Nov 2026: "limit much higher"; #894).
