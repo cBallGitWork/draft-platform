@@ -43,7 +43,7 @@ describe("each line says why", () => {
   it("a points limit that held his points says so", async () => {
     const held: Why = { actions: 14, value: { shape: "bands", earned: [{ atLeast: 10, points: 2 }, { atLeast: 12, points: 2 }] }, pricedBy: { by: "all" }, cut: { by: "max", limit: 2 } };
     expect(await linesOf(cardWith([category("defensive_contribution", "Defensive contribution", 2, held)]))).toContain(
-      "Defensive contribution 14, 2 for 10 or more and 2 for 12 or more, capped at 2 2",
+      "Defensive contribution 14, 2 for 10 or more and 2 for 12 or more, limited to 2 2",
     );
   });
 
@@ -56,8 +56,8 @@ describe("each line says why", () => {
     const atMost: Why = { ...perAction(2, 1), cut: { by: "atMax", limit: 2 } };
     const atLeast: Why = { ...perAction(2, -2), cut: { by: "atMin", limit: -4 } };
     const lines = await linesOf(cardWith([category("won_tackle", "Tackles won", 2, atMost), category("own_goals", "Own goals", -4, atLeast)]));
-    expect(lines).toContain("Tackles won 2 at 1 each, right on its cap of 2 2");
-    expect(lines).toContain("Own goals 2 at −2 each, right on its floor of −4 −4");
+    expect(lines).toContain("Tackles won 2 at 1 each, right on its limit of 2 2");
+    expect(lines).toContain("Own goals 2 at −2 each, right on its limit of −4 −4");
   });
 
   it("a minutes rule that took his points away shows its line at 0, though it earned nothing", async () => {
