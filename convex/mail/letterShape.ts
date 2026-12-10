@@ -7,7 +7,7 @@ import type { Id } from "../_generated/dataModel";
 
 /** What a letter is about, which its chip on Mail names (approved/mail): one for each kind of
  *  letter Mail files (spec/16, S16.5), its words in src/mail/words.ts (`letterKindWords`). */
-export const LETTER_KINDS = ["trade", "waivers", "assigned", "commissioner", "league", "draft", "lineup", "positions", "scout", "recap", "patch"] as const;
+export const LETTER_KINDS = ["trade", "waivers", "assigned", "commissioner", "league", "draft", "lineup", "deadline", "positions", "scout", "recap", "patch"] as const;
 export type LetterKind = (typeof LETTER_KINDS)[number];
 export const letterKind = v.union(...LETTER_KINDS.map((kind) => v.literal(kind)));
 

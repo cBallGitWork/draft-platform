@@ -17,7 +17,7 @@ beforeEach(async () => {
 });
 
 const mailOf = async (email: string) => (await actingAs(w.t, email)).query(api.mail.mail.letters, { leagueId: w.leagueId });
-const deadlineLettersOf = async (email: string) => (await mailOf(email)).filter((letter) => letter.kind === "lineup");
+const deadlineLettersOf = async (email: string) => (await mailOf(email)).filter((letter) => letter.kind === "deadline");
 const fileLeague = () => w.t.mutation(internal.mail.deadlineLetter.fileLeague, { leagueId: w.leagueId });
 
 test("S16.5: the deadline letter is filed a day before the deadline, once, to each manager with a team (#2971)", async () => {

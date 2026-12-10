@@ -83,7 +83,7 @@ const previewLetters: LetterSummary[] = [
   // than a day off in the preview.
   letter(6, 30, {
     ...deadlineLetter(previewGameweek - 1, NEWEST - 29 * HOUR_MS, true, { empty: 0, doubts: 1, out: 0 }, screenMoment),
-    kind: "lineup",
+    kind: "deadline",
     sender: { by: "league" },
     link: { to: "tactics" },
     read: true,

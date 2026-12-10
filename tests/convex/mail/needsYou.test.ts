@@ -34,9 +34,9 @@ const letterAbout = async (email: string, subject: RegExp) => {
   expect(found).toHaveLength(1);
   return found[0];
 };
-/** `email`'s deadline letter for the next gameweek: a lineup letter. */
+/** `email`'s deadline letter for the next gameweek. */
 const deadlineLetterOf = async (email: string) => {
-  const found = (await mailOf(email)).filter((letter) => letter.kind === "lineup");
+  const found = (await mailOf(email)).filter((letter) => letter.kind === "deadline");
   expect(found).toHaveLength(1);
   return found[0];
 };

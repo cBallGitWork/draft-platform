@@ -70,6 +70,7 @@ export const letterKindWords = {
   league: "League",
   draft: "Draft",
   lineup: "Line-up", // literal-ok: a Mail kind, not the matchup panel's title
+  deadline: "Deadline",
   positions: "Positions",
   scout: "Scout",
   recap: "Recap",
