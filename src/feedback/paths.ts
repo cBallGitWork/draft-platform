@@ -1,4 +1,4 @@
-import { reportedPage } from "../../convex/feedback/feedbackPage";
+import { appPathWithoutSecrets } from "../../convex/signIn/nextPath";
 
 /** Where a manager writes to the admin, from the top bar's Feedback link (#357, spec/12 The frame). */
 export const FEEDBACK_PATH = "/feedback";
@@ -8,5 +8,5 @@ export type FeedbackSearch = { page?: string };
 
 /** The search as the address holds it, anything else dropped: the page only as a report keeps it. */
 export function feedbackSearchOf(search: Record<string, unknown>): FeedbackSearch {
-  return { page: reportedPage(search.page) };
+  return { page: appPathWithoutSecrets(search.page) };
 }

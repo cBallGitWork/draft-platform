@@ -1,6 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
-import { reportedPage } from "../../convex/feedback/feedbackPage";
+import { appPathWithoutSecrets } from "../../convex/signIn/nextPath";
 import { FEEDBACK_MAX } from "../../convex/feedback/feedbackLimits";
 import { PANEL_BODY, PageSection, Problem, Status } from "../ui/Panel";
 import { useChange } from "../shared/useChange";
@@ -19,7 +19,7 @@ const MESSAGE_ROWS = 8;
  *  itself, it keeps the page that one came from. Never an invite's token or a sign-in code (S15.17). */
 export function FeedbackLink() {
   const page = useRouterState({
-    select: ({ location }) => (location.pathname === FEEDBACK_PATH ? feedbackSearchOf(location.search).page : reportedPage(location.href)),
+    select: ({ location }) => (location.pathname === FEEDBACK_PATH ? feedbackSearchOf(location.search).page : appPathWithoutSecrets(location.href)),
   });
   return (
     <Link to={FEEDBACK_PATH} search={{ page }} className="flex min-h-tap items-center px-4 text-lead">
