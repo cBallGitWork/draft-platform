@@ -5,12 +5,31 @@ import { refuse } from "../shared/leagueAccess";
 import { MINUTE_MS } from "../shared/time";
 import { DEFAULT_DEADLINE_RULE } from "./deadline";
 import { recordPassedDeadlines } from "./deadlineRecorder";
-import { keepGameweekKickoffs } from "./gameweekKickoffs";
+import { heldKickoffs, keepGameweekKickoffs } from "./gameweekKickoffs";
+import { firstKickoffs } from "./gameweekStarts";
+import { nextByDeadlines } from "./nextGameweek";
 import { seasonGameweekCount } from "./seasonGameweeks";
 import { isGameweek, noKickoffRefusal, noSuchGameweek } from "./usedGameweeks";
 
 // Setting a gameweek's deadline by moving its kickoffs, for test mode's panel on staging (spec/20
-// S20.26; #3081; admin/testMode.ts).
+// S20.26; #3081, #3082; admin/testMode.ts).
+
+/** Why "Next deadline" can't move time on: every gameweek with a kickoff time has begun. */
+export const noDeadlineToComeRefusal = "No deadline left. Every gameweek with a kick-off time has begun.";
+
+/** Brings the next gameweek not yet begun, by the default 15-minute deadline, to its deadline now,
+ *  so its lineups lock in every league at once (#3082): its kickoffs move as `setGameweekDeadline`
+ *  moves them, for the whole site, as a real gameweek's do. A gameweek with no kickoff time is
+ *  passed over. Returns the gameweek moved. */
+export async function bringNextDeadline(ctx: MutationCtx, now: number): Promise<number> {
+  const inOrder = [...firstKickoffs(await heldKickoffs(ctx))]
+    .map(([gameweek, kickoff]) => ({ gameweek, deadline: kickoff - DEFAULT_DEADLINE_RULE.minutesBeforeFirstKickoff * MINUTE_MS }))
+    .toSorted((one, other) => one.gameweek - other.gameweek);
+  const next = nextByDeadlines(inOrder, ({ deadline }) => deadline, now);
+  if (next === undefined) refuse(noDeadlineToComeRefusal);
+  await setGameweekDeadline(ctx, next.gameweek, now);
+  return next.gameweek;
+}
 
 /** Sets gameweek `gameweek`'s deadline to `deadline`: the default 15-minute one, so the gameweek's
  *  first kickoff moves to 15 minutes after it, and each league's own deadline moves with it

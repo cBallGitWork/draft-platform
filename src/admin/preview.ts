@@ -112,4 +112,5 @@ export const previewAdmin: AdminSeam = {
   refuseAsk: previewSays("no ask was refused"),
   useTestModeOn: () => true,
   setDeadline: previewSays("no deadline was set"),
+  nextDeadline: previewSays("no gameweek was moved on"),
 };

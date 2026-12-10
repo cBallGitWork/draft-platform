@@ -2,10 +2,20 @@ import { useState, type FormEvent } from "react";
 import { Notice, PANEL_BODY, Panel, PanelNote } from "../ui/Panel";
 import { LabelledField, NumberField } from "./fields";
 import { gameweekTyped, type MovePanelProps } from "./MatchMovePanels";
-import { deadlineSetWords, moveGameweekLabel, setDeadlineHint, setDeadlineWords, testDeadlineLabel, testModeTitle } from "./words";
+import {
+  deadlineSetWords,
+  moveGameweekLabel,
+  nextDeadlineDoneWords,
+  nextDeadlineHint,
+  nextDeadlineWords,
+  setDeadlineHint,
+  setDeadlineWords,
+  testDeadlineLabel,
+  testModeTitle,
+} from "./words";
 
-// Test mode's panel (spec/20 S20.25, S20.26; #3081): on staging only, the admin's tools for moving
-// time on, its first setting a gameweek's deadline. Shown only while the server says test mode is
+// Test mode's panel (spec/20 S20.25, S20.26; #3081, #3082): on staging only, the admin's tools for
+// moving time on: setting a gameweek's deadline, and moving on to the next deadline. Shown only while the server says test mode is
 // on; the server refuses anyone but the admin, and refuses even him on the live site. The
 // dashboard's approved picture (docs/design/approved/admin/) has no test mode panel yet: this copies
 // its other panels.
@@ -13,7 +23,38 @@ import { deadlineSetWords, moveGameweekLabel, setDeadlineHint, setDeadlineWords,
 /** The panel, while test mode is on; nothing otherwise, or while that loads. */
 export function TestMode({ seam, change }: MovePanelProps) {
   const on = seam.useTestModeOn();
-  return on === true ? <SetDeadline seam={seam} change={change} /> : null;
+  if (on !== true) return null;
+  return (
+    <Panel title={testModeTitle}>
+      <SetDeadline seam={seam} change={change} />
+      <NextDeadline seam={seam} change={change} />
+    </Panel>
+  );
+}
+
+/** "Next deadline" (#3082): the next gameweek not yet begun locks now, and says which it was. */
+function NextDeadline({ seam, change }: MovePanelProps) {
+  const [moved, setMoved] = useState<number | null>(null);
+  function moveOn() {
+    setMoved(null);
+    void change.run(async () => {
+      const answer = await seam.nextDeadline();
+      if (typeof answer === "string") return answer;
+      setMoved(answer);
+      return null;
+    });
+  }
+  return (
+    <>
+      <div className={`${PANEL_BODY} border-t border-panel-rule`}>
+        <button type="button" onClick={moveOn} disabled={change.busy} className="secondary-action self-start">
+          {nextDeadlineWords}
+        </button>
+        {moved !== null && <Notice>{nextDeadlineDoneWords(moved)}</Notice>}
+      </div>
+      <PanelNote edge="b">{nextDeadlineHint}</PanelNote>
+    </>
+  );
 }
 
 function SetDeadline({ seam, change }: MovePanelProps) {
@@ -30,7 +71,7 @@ function SetDeadline({ seam, change }: MovePanelProps) {
     void change.run(() => seam.setDeadline(gameweek, deadline)).then((made) => made && setSetFor(gameweek));
   }
   return (
-    <Panel title={testModeTitle}>
+    <>
       <form onSubmit={submit} className={PANEL_BODY}>
         <NumberField id="test-gameweek" label={moveGameweekLabel} value={typedGameweek} onChange={setTypedGameweek} />
         <LabelledField id="test-deadline" label={testDeadlineLabel}>
@@ -42,6 +83,6 @@ function SetDeadline({ seam, change }: MovePanelProps) {
         {setFor !== null && <Notice>{deadlineSetWords(setFor)}</Notice>}
       </form>
       <PanelNote edge="b">{setDeadlineHint}</PanelNote>
-    </Panel>
+    </>
   );
 }

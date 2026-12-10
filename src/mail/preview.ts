@@ -7,8 +7,10 @@ import type { LetterSummary } from "../../convex/mail/mail";
 import { LATEST_LETTERS } from "../../convex/mail/mailLimits";
 import { startingName } from "../../convex/mail/letterWords";
 import { HOUR_MS } from "../../convex/shared/time";
+import type { LetterOffer } from "../../convex/trades/letterOffer";
 import { nextStep, type TopBarState } from "../frame/topBar/topBarState";
 import { manager, previewChristmasBreak, previewManagerNames, previewSays, previewTeamNames, proLeague } from "../shared/preview";
+import { previewOfferToYou } from "../trades/preview";
 import type { MailSeam } from "./seam";
 
 /** The newest letter came an hour ago, so the unread ones are this week's whenever the preview opens (#2450). */
@@ -31,7 +33,29 @@ const letter = (number: number, hoursAgo: number, { sender = fromCommissioner, k
   askToRun: null,
 });
 
+/** The offer to him from Trades' preview, its letter open on the approved picture (#2970). */
+const offerLetter = letter(0, 0, {
+  subject: `Trade offer: ${previewOfferToYou.gives.map(({ name }) => name).join(" and ")} for ${previewOfferToYou.gets.map(({ name }) => name).join(" and ")}`,
+  body: `${previewOfferToYou.fromTeamName} offered you a trade.`,
+  kind: "trade",
+  sender: { by: "team", name: previewOfferToYou.fromTeamName, manager: previewManagerNames[previewOfferToYou.fromTeamName] ?? null },
+  link: { offer: previewOfferToYou.offerId },
+  read: false,
+});
+
+const previewLetterOffer: LetterOffer = {
+  youGet: previewOfferToYou.gives,
+  youGive: previewOfferToYou.gets,
+  pickYouGet: null,
+  pickYouGive: null,
+  note: previewOfferToYou.note,
+  closes: previewOfferToYou.closes,
+  reviewer: previewOfferToYou.reviewer,
+  toYou: true,
+};
+
 const previewLetters: LetterSummary[] = [
+  offerLetter,
   letter(1, 0, {
     subject: `No league games in gameweeks ${previewChristmasBreak[0]} to ${previewChristmasBreak.at(-1)}`,
     body: `We're off over Christmas: gameweeks ${previewChristmasBreak[0]} to ${previewChristmasBreak.at(-1)} don't count.`,
@@ -65,6 +89,7 @@ const previewLetters: LetterSummary[] = [
 
 export const previewMail: MailSeam = {
   useLetters: () => previewLetters,
+  useOffer: (letterId) => (letterId === offerLetter.letterId ? previewLetterOffer : null),
   open: async () => {},
   writeToLeague: previewSays("no letter was sent"),
   askToBeCommissioner: previewSays("nobody asked to be commissioner"),

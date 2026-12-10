@@ -2,9 +2,9 @@ import { useState } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
 import { Panel, PanelNote } from "../ui/Panel";
+import { TradedSide } from "../ui/TradedPlayer";
 import { tradeSidesOf } from "./offerSides";
 import type { ClosedOffer } from "./seam";
-import { TradedSide } from "./TradedPlayer";
 import {
   CLOSED_TITLE,
   closedColumns,

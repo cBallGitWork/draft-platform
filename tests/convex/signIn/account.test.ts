@@ -49,6 +49,7 @@ test("signed in by a link, a manager is seen by their email, named by its part b
   expect(await asUser.query(api.signIn.account.signedInAs, {})).toEqual({
     email: LISTED,
     displayName: "manager",
+    emailsOff: [],
     isAdmin: false,
     inLeague: false,
     leagues: [],
