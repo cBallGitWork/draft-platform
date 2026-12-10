@@ -60,11 +60,11 @@ export const inWords = (left: number) => `in ${timeLeftWords(left)}`;
 export const pickOfHead = (pick: number, picks: number) => `Pick ${pick} of ${picks}`;
 export const roundPickWords = (round: number, pickInRound: number) => `Round ${round}, pick ${pickInRound}`;
 export const onTheClockHead = "On the clock";
-export const yourTeamWords = (name: string) => `${name}, you`;
+export const yourTeamWords = (name: string) => `${name} (you)`;
 export const clockAPickHead = (seconds: number) => `${clockHead}, ${aPickWords(seconds)}`;
 export const nextHead = "Next";
 export const nextWords = (names: readonly string[]) => names.join(", then ");
-export const yourNextHead = (onTheClock: boolean) => (onTheClock ? "Your next after this" : "Your next pick");
+export const yourNextHead = (onTheClock: boolean) => (onTheClock ? "Your next pick after this" : "Your next pick");
 export const inPicksWords = (picks: number) => (picks === 1 ? "in 1 pick" : `in ${picks} picks`);
 
 /** The board. */
@@ -132,7 +132,7 @@ export const autoPickAside = (on: boolean) => (on ? "on auto-pick" : "you pick")
 export const timeoutsHead = "Timeouts";
 /** After "Timeouts 1 of 2": what the limit does, or that the league has none. */
 export const timeoutsWords = (limit: number | null) =>
-  limit === null ? "Your league never puts you on auto-pick." : `At ${limit} you go on auto-pick. It picks from your queue first, then the site's ranking.`;
+  limit === null ? "Your league never puts you on auto-pick." : `After ${limit} timeouts you go on auto-pick. It picks from your queue first, then the site's ranking.`;
 /** While on it: his last pick, if the draft made it (Craig, 5 Nov 2026, on #1100). */
 export const onAutoPickWords = (lastAutoSlot: string | null) =>
   lastAutoSlot === null
@@ -148,7 +148,7 @@ export const leftWords =(count: number) => `${count} left`;
 export const notLegalWords = {
   squadFull: "Squad full",
   clubFull: "Club full",
-  areasShort: "Squad needs other positions",
+  areasShort: "Leaves a position short",
   /** Picking him would leave no legal squad from the players still undrafted (#1088). */
   noFinish: "Can't complete your squad",
 } as const;
@@ -181,7 +181,7 @@ export const leftSuffixWords = " left";
 export const undoMyPickWords = "Undo";
 export const notYourPickWords = "Not your pick";
 export const pausedPickWords = "The draft is paused";
-export const allPickedWords = "Every pick is made";
+export const allPickedWords = "The draft is over";
 export const notStartedPickWords = "The draft hasn't started";
 export const takenWords = (teamName: string) => `On ${teamName}`;
 export const playsHead = "Plays";

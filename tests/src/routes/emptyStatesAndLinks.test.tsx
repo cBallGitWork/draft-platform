@@ -110,7 +110,7 @@ describe("empty states", () => {
     const draft: DraftState = { status: "waiting", startsAt, rounds: 2, order: draftOrder };
     openApp(DRAFT_PATH, manager, { draft: { draft, board: emptyBoard, lists: { queue: [], doNotDraft: [] } } });
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toContain(stateWords.waiting);
-    expect(within(await panel(BOARD_TITLE)).getAllByRole("columnheader").map((head) => head.textContent)).toEqual(["Rd", "Team 1", "Team 2, you", "Team 3"]);
+    expect(within(await panel(BOARD_TITLE)).getAllByRole("columnheader").map((head) => head.textContent)).toEqual(["Rd", "Team 1", "Team 2 (you)", "Team 3"]);
     expect(fact(youPickHead)).toBe("2nd, then 5th");
     expect(fact(clockHead)).toBeTruthy();
     // The countdown runs from the minute's start (useMinute), so the test reads from it too (#2374).

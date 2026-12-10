@@ -136,7 +136,7 @@ describe("an offer to you", () => {
     expect(text).toContain("Palmer");
     expect(text).toContain("Saka");
     expect(text).toContain("“Fancy it?”");
-    expect(text).toContain("2 of 20 after it");
+    expect(text).toContain("2 of 20 after the trade");
     expect(text).toContain("Commissioner can stop trades for 24 hours after you accept"); // one-home-ok: pins the Review fact word for word
     expect(text).toContain(
       `GW10 deadline, ${whenWords(Date.parse("2026-11-14T11:00:00Z"))}`,

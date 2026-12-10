@@ -119,7 +119,7 @@ export const yourSquadWords = "Your squad";
 export const theirSquadWords = "Their squad";
 export const reviewEndsWords = "Review ends";
 export const squadAfterWords = (count: number, maximum: number | null) =>
-  maximum === null ? `${count} after it` : `${count} of ${maximum} after it`;
+  maximum === null ? `${count} after the trade` : `${count} of ${maximum} after the trade`;
 export const afterItWords = (warning: string) => `After the trade: ${warning}`;
 
 export const acceptWords = "Accept";
