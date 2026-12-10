@@ -37,7 +37,7 @@ export const scoutingTabsLabel = "Scouting's views";
 /** Leaders, once the stat race (#800, spec/19 The stat race; SPEC.md Glossary, Craig, 18 Nov 2026). */
 export const STAT_RACE_TITLE = scoutingTabWords.statRace;
 export const rankByLabel = "Rank by";
-export const countsWhatCountedWords = "Counts starters, and bench players only in matches they came on.";
+export const countsWhatCountedWords = "Counts players who started, and bench players only in matches they came on.";
 /** Where a league drafted mid-season's totals start (Craig, 6 Nov 2026, on #800). */
 export const sinceWords = (gameweek: number) => `Since ${gameweekShort(gameweek)}`;
 export const raceLoadingWords = "Loading the leaders…";

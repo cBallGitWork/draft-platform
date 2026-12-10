@@ -15,7 +15,7 @@ export const scoutRefusals = {
 
 /** To the manager, once a scout's report is written: that it is in, and nothing more (spec/19). */
 export function reportInLetter(playerName: string): Words {
-  return { subject: `Your scout's report on ${playerName} is in`, body: `Your scout is back from watching ${playerName}. His report is in.` };
+  return { subject: `Your scout's report on ${playerName} is in`, body: `Your scout is back from watching ${playerName}. The report is in.` };
 }
 
 /** To the manager, when the player left the Premier League while a scout was out on him: the scout
@@ -23,7 +23,7 @@ export function reportInLetter(playerName: string): Words {
 export function playerLeftLetter(playerName: string): Words {
   return {
     subject: `Your scout is back from ${playerName} with no report`,
-    body: `${playerName} has left the Premier League, so your scout came back with no report. He is free to send again.`,
+    body: `${playerName} has left the Premier League, so your scout came back with no report. Your scout is free to send again.`,
   };
 }
 

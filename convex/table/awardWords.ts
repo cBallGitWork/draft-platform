@@ -21,7 +21,7 @@ export function managerOfTheMonthLetter(teamName: string, month: string, points:
   const won = tablePoints ? "took the most table points" : "scored the most points";
   return {
     subject: `${teamName} is Manager of the Month for ${named}`,
-    body: `${teamName} ${won} over the gameweeks that started in ${named}: ${points}.`,
+    body: `${teamName} ${won} over the gameweeks that started in ${named}, with ${points}.`,
   };
 }
 
@@ -31,6 +31,6 @@ export function playerOfTheSeasonLetter(names: readonly string[], points: number
   const named = andListWords(names);
   return {
     subject: names.length === 1 ? `${named} is Player of the Season` : `${named} share Player of the Season`,
-    body: `${named} scored the most points over the league's gameweeks: ${points} in ${games} games.`,
+    body: `${named} scored the most points over the league's gameweeks, with ${points} in ${games} matches.`,
   };
 }

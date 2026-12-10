@@ -119,8 +119,8 @@ export const noMatchBreakdownWords = "No match this gameweek.";
 export const nothingEarnedWords = "No category earned him points.";
 /** Why a category's points are what they are (spec/14, On screen), after its name, with its points
  *  apart at the line's end (the approved picture): "1 at 5 each for Midfield", "4, 1 for every 3",
- *  "14, 2 for 10 or more and 2 for 12 or more, held to at most 2", "1 at 4 each for Defence, but
- *  none under 60 minutes", "2 at 1 each, reaching its limit of at most 2": the last cost him
+ *  "14, 2 for 10 or more and 2 for 12 or more, capped at 2", "1 at 4 each for Defence, but
+ *  none under 60 minutes", "2 at 1 each, right on its cap of 2": the last cost him
  *  nothing (#863). */
 export const whyWords = ({ actions, value, pricedBy, cut }: CategoryWhy) => `${valueWords(value, actions)}${pricedByWords(pricedBy)}${cutWords(cut)}`;
 const valueWords = (value: SlotValue, actions: number) => {
@@ -154,13 +154,13 @@ const cutWords = (cut: Cut | null) => {
     case "minutes":
       return `, but none under ${figureWords(cut.atLeast)} minutes`;
     case "max":
-      return `, held to at most ${figureWords(cut.limit)}`;
+      return `, capped at ${figureWords(cut.limit)}`;
     case "min":
-      return `, held to at least ${figureWords(cut.limit)}`;
+      return `, no lower than ${figureWords(cut.limit)}`;
     case "atMax":
-      return `, reaching its limit of at most ${figureWords(cut.limit)}`;
+      return `, right on its cap of ${figureWords(cut.limit)}`;
     case "atMin":
-      return `, reaching its limit of at least ${figureWords(cut.limit)}`;
+      return `, right on its floor of ${figureWords(cut.limit)}`;
   }
 };
 /** The breakdown's last line: the version of the site's scoring the match was scored under. */
