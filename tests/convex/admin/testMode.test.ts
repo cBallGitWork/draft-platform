@@ -89,7 +89,10 @@ describe("resetting a league to before its draft", () => {
   const resetLeague = async (id = leagueId) => (await asAdmin(t)).mutation(api.admin.testMode.resetLeague, { leagueId: id });
   const { read, start, pickAndWait, pass, setSquadSize } = draftSteps(() => ({ t, leagueId }));
 
+  /** The league the file's own setup made, which a reset leaves alone. */
+  let firstLeague: Id<"leagues">;
   beforeEach(async () => {
+    firstLeague = leagueId;
     leagueId = await leagueWithPeople(t);
   });
 
@@ -121,6 +124,14 @@ describe("resetting a league to before its draft", () => {
     await start();
     await pickAndWait(ANN, 101);
     expect(await t.run(async (ctx) => (await ctx.db.query("squadPlayers").collect()).map(({ playerCode }) => playerCode))).toEqual([101]);
+  });
+
+  test("S20.26: the admin picks from every league but one being deleted", async () => {
+    const deleted = await leagueWithPeople(t, "Going");
+    await (await asAdmin(t)).mutation(api.leagues.leagueDeletion.deleteLeague, { leagueId: deleted });
+    const { leagues, more } = await (await asAdmin(t)).query(api.admin.testMode.leagues, {});
+    expect(leagues.map(({ leagueId: id }) => id).sort()).toEqual([firstLeague, leagueId].sort());
+    expect(more).toBe(false);
   });
 
   test("S20.24: without the test-only setting the reset is refused and nothing goes", async () => {

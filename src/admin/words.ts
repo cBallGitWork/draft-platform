@@ -266,3 +266,11 @@ export const setDeadlineWords = "Set deadline";
 export const setDeadlineHint =
   "This is the default deadline, 15 minutes before the first kick-off. All the gameweek's kick-offs move to fit it. Leagues with a different deadline rule move too. The next football sync can put the real kick-off times back.";
 export const deadlineSetWords = (gameweek: number) => `${gameweekTitle(gameweek)}'s deadline is set.`;
+/** Resetting a league to before its draft (S20.26; #3074): what goes and what stays is Craig's. */
+export const resetLeagueTitle = "Reset a league";
+export const resetLeagueLabel = "League";
+export const resetLeagueWords = "Reset to before the draft";
+export const resetLeagueHint = "Squads, picks, lineups and results go. Managers and settings stay, and the draft can run again.";
+export const noTestLeaguesWords = "No leagues to reset.";
+export const moreTestLeaguesWords = "There are more leagues than these.";
+export const leagueResetWords = (league: string) => `${league} is back to before its draft.`;

@@ -59,6 +59,7 @@ export const gates: Record<string, Gate> = {
   "admin/testMode:isOn": "admin",
   "admin/testMode:setDeadline": "admin",
   "admin/testMode:resetLeague": "admin",
+  "admin/testMode:leagues": "admin",
   "auth:isAuthenticated": "open",
   "availability/availability:forAdmin": "admin",
   "availability/availability:ofPlayer": "admin",

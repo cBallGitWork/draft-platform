@@ -15,6 +15,8 @@ import type { Position } from "../../convex/positions/positionTables";
 import type { Change } from "../shared/refusal";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { WaitingAsk } from "../../convex/leagues/commissionerAsks";
+import type { FunctionReturnType } from "convex/server";
+import type { api } from "../../convex/_generated/api";
 
 export type { Availability, AvailabilityRow, FeedsReport, FoundPlayerPositions, GameweekMatch, MatchMoveLogRow, PlatformSettings, PositionsQueue };
 
@@ -69,4 +71,11 @@ export type AdminSeam = {
   useTestModeOn(): boolean | undefined;
   /** Sets the gameweek's 15-minute deadline to `deadline`, moving its kickoffs (S20.26; #3081). */
   setDeadline(gameweek: number, deadline: number): Change;
+  /** The leagues test mode can reset, by name, and whether there were more than these, live (a
+   *  hook): undefined while they load (S20.26; #3074). */
+  useTestLeagues(): TestLeagues | undefined;
+  /** Resets the league to before its draft: its managers and settings stay (S20.26; #3074). */
+  resetLeague(leagueId: Id<"leagues">): Change;
 };
+
+export type TestLeagues = FunctionReturnType<typeof api.admin.testMode.leagues>;

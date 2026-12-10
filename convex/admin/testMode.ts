@@ -3,6 +3,7 @@ import { mutation, query } from "../_generated/server";
 import { refuseUnlessE2E } from "../e2e/e2eGate";
 import { resetToBeforeDraft } from "../e2e/resetDraft";
 import { setGameweekDeadline } from "../gameweeks/setDeadline";
+import { leaguesOf } from "../leagues/myLeagues";
 import { E2E_FUNCTIONS_SETTING } from "../outbound/deploymentSettings";
 import { adminOf, getLeague } from "../shared/leagueAccess";
 
@@ -31,6 +32,18 @@ export const setDeadline = mutation({
     refuseUnlessE2E();
     await setGameweekDeadline(ctx, gameweek, deadline);
     return null;
+  },
+});
+
+/** The leagues a reset can take, by name, as the admin's list of leagues holds them (myLeagues.ts),
+ *  and whether there were more than it read. */
+export const leagues = query({
+  args: {},
+  returns: v.object({ leagues: v.array(v.object({ leagueId: v.id("leagues"), name: v.string() })), more: v.boolean() }),
+  handler: async (ctx) => {
+    const { leagues, cut } = await leaguesOf(ctx, await adminOf(ctx));
+    const resettable = leagues.filter(({ deletion }) => deletion === undefined);
+    return { leagues: resettable.map(({ leagueId, name }) => ({ leagueId, name })), more: cut };
   },
 });
 

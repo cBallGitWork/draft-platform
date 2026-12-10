@@ -11,6 +11,7 @@ import { FIRST_PLATFORM_SETTINGS } from "../../../convex/admin/platformSettingDe
 import { changeFailedWords } from "../../../src/shared/words";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { refusals } from "../../../convex/shared/leagueAccess";
+import type { Id } from "../../../convex/_generated/dataModel";
 
 const convex = vi.hoisted(() => ({
   find: vi.fn(),
@@ -30,6 +31,7 @@ const convex = vi.hoisted(() => ({
   moveLog: vi.fn(),
   moveMatch: vi.fn(),
   setDeadline: vi.fn(),
+  resetLeague: vi.fn(),
 }));
 vi.mock("convex/react", async () =>
   (await import("../../support/src/convexReact.harness")).fakeConvexReact({
@@ -57,6 +59,7 @@ vi.mock("convex/react", async () =>
       "leagues/commissionerAsks:approve": vi.fn(),
       "leagues/commissionerAsks:refuseAsk": vi.fn(),
       "admin/testMode:setDeadline": convex.setDeadline,
+      "admin/testMode:resetLeague": convex.resetLeague,
     },
   }),
 );
@@ -109,6 +112,13 @@ test("S20.26: setting a deadline asks admin/testMode:setDeadline for the gamewee
   const at = Date.parse("2026-12-12T14:00:00Z");
   expect(await seam().setDeadline(16, at)).toBeNull();
   expect(convex.setDeadline).toHaveBeenCalledWith({ gameweek: 16, deadline: at });
+});
+
+test("S20.26: resetting a league asks admin/testMode:resetLeague for the league", async () => {
+  convex.resetLeague.mockResolvedValue(null);
+  const leagueId = "mini-beta" as Id<"leagues">;
+  expect(await seam().resetLeague(leagueId)).toBeNull();
+  expect(convex.resetLeague).toHaveBeenCalledWith({ leagueId });
 });
 
 test("a change positions/playerPositions:setPosition makes resolves with no problem", async () => {
