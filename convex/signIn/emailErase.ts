@@ -32,7 +32,8 @@ export function erasedRow<R extends Row>(table: EmailTable, row: R, email: strin
   return rowOnEmail(table, row, email, ERASED_EMAIL, Date.now());
 }
 
-/** Erases `email` (normalised) from saved data: his link asks now, every place `EMAIL_PLACES` lists after. */
+/** Erases `email` (normalised) from saved data: his sign-in and change-email link asks now, every
+ *  place `EMAIL_PLACES` lists after. */
 export async function eraseEmail(ctx: MutationCtx, email: string): Promise<void> {
   const asks = await takeAllOrThrow(
     ctx.db.query("signInAsks").withIndex("by_email_and_askedAt", (q) => q.eq("email", email)),
@@ -40,6 +41,12 @@ export async function eraseEmail(ctx: MutationCtx, email: string): Promise<void>
     `${email} has more than ${SIGN_IN_ASKS_MOST} link asks`,
   );
   for (const ask of asks) await ctx.db.delete("signInAsks", ask._id);
+  const changeAsks = await takeAllOrThrow(
+    ctx.db.query("emailChanges").withIndex("by_from_and_askedAt", (q) => q.eq("from", email)),
+    SIGN_IN_ASKS_MOST,
+    `${email} has more than ${SIGN_IN_ASKS_MOST} change-email asks`,
+  );
+  for (const ask of changeAsks) await ctx.db.delete("emailChanges", ask._id);
   await ctx.scheduler.runAfter(0, internal.signIn.emailErase.erasePage, { email, table: EMAIL_TABLES[0]!, cursor: null });
 }
 
