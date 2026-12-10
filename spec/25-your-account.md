@@ -18,6 +18,8 @@ Feature 25 of [SPEC.md](../SPEC.md). Only Craig's answers: `/grill` on Your acco
   draft board, Mail), small and muted (Craig, 9 Dec 2026). `S25.12`
 - He changes it on the Account page at any time, under the same rules as `S25.3`, and the new name
   shows everywhere, old letters included (Craig, 9 Dec 2026). `S25.13`
+- A change to a name another manager in one of his leagues already has is refused, and no number
+  is added: "Someone in your league is already called Craig" (Craig, 10 Dec 2026). `S25.16`
 - A freed name can be taken again; a "craig2" stays "craig2" until he changes it himself (Craig,
   9 Dec 2026). `S25.14`
 - The display name is stored: the part of his email before the @ fills it when he joins (`S16.11`),

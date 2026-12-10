@@ -31,13 +31,14 @@ describe("S25.3: 1 to 30 characters, an emoji one, unique in each of his leagues
     expect(await nameHeld(t, ANN)).toBe(thirty);
   });
 
-  test("a rename is refused when anyone in any of his leagues has the name, whatever its case", async () => {
+  test("S25.16: a rename is refused when anyone in any of his leagues has the name, whatever its case, and no number is added", async () => {
     const { t } = await freshLeague({ managers: [ANN] });
     const other = await adminCreatesLeague(t, 4, "Sunday League");
     await addManager(t, other, ANN);
     await addManager(t, other, BOB);
     await expectRefused(changes(t, ANN, "BOB"), displayNameRefusals.taken("BOB"));
     await expectRefused(changes(t, ANN, "commish"), displayNameRefusals.taken("commish"));
+    expect(await nameHeld(t, ANN)).toBe("ann");
     await changes(t, ANN, "Ann");
     expect(await nameHeld(t, ANN)).toBe("Ann");
   });
