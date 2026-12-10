@@ -24,7 +24,7 @@ export const byeWords = (teamName: string) => `${teamName} has a bye this gamewe
 /** Before the deadline: no lineup is shown, the manager's own is on My team. */
 export const notBegunWords = (deadline: number | null) =>
   `Line-ups show at the deadline${deadline === null ? "" : `, ${whenWords(deadline)}`}.`;
-export const unscoredWords = (reason: string) => `This matchup can't be scored (${reason}), so it doesn't count in the table.`;
+export const unscoredWords = (reason: string) => `This matchup can't be scored (${reason}). It doesn't count in the table.`;
 export const averageWords = "Every team counted once.";
 /** A side's or an opponent's name: its team's, or the league's average. */
 export const sideName = (side: { kind: "team"; teamName: string } | { kind: Exclude<MatchupSide["kind"], "team"> }) =>
@@ -37,7 +37,7 @@ export const finalWords = "Final";
 /** A fixture's link to its matchup, from the table's fixtures and league home's head-to-heads: what
  *  it shows first, its score or "v" (WCAG 2.5.3; S12.14). */
 export const matchupLinkLabel = (shown: string, team: string, opponent: string | null, gameweek: number) =>
-  `${shown}, ${team} ${versusWords} ${opponent ?? leagueAverageWords}, ${gameweekWords(gameweek)}: the matchup`;
+  `${shown}, ${team} ${versusWords} ${opponent ?? leagueAverageWords}, ${gameweekWords(gameweek)} matchup`;
 
 /** The switch between a team's games in a gameweek, in a league playing more than one (#521):
  *  "Game 1 v Dave", or "Game 2 bye". */
@@ -109,7 +109,7 @@ export const statusLabels = {
 export const autoSubWords = {
   off: (playerName: string) => `Didn't play. ${playerName} came on`,
   on: (playerName: string) => `On for ${playerName}`,
-  unreplaced: "Didn't play, and no one could come on",
+  unreplaced: "Didn't play. No one could come on",
 } as const;
 
 /** Read out for a bench player whose points don't count, greyed on screen (spec/14, On screen). */
@@ -169,7 +169,7 @@ export const statsColumnWords = {
   position: { short: "Pos", long: "Position" },
   player: { short: "Player", long: "Player" },
   minutes: { short: "Min", long: "Minutes" },
-  role: { short: "Role +", long: "His role's points" },
+  role: { short: "Role +", long: "Role points" },
   points: { short: "Pts", long: "Points" },
 } as const;
 export const statsBenchWords = "Bench, not counted";

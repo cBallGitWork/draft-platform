@@ -36,9 +36,9 @@ export const goalsWords = (score: { state: string; homeGoals: number | null; awa
 export const liveWords = "Live";
 /** Under points, or a table, that a live match may still move: the state, not how it works. */
 export const provisionalWords = "Not final";
-/** A match at half-time and at full time, short as a column says it and in full. */
+/** A match at half-time and at full-time, short as a column says it and in full. */
 export const halfTime = { short: "HT", long: "Half-time" } as const;
-export const fullTime = { short: "FT", long: "Full time" } as const;
+export const fullTime = { short: "FT", long: "Full-time" } as const;
 /** A match's one clock while it is played, on the matchup and the Premier League's pages alike:
  *  "HT" at half-time; otherwise the Premier League's label, with stoppage time ("45+1'"), or the
  *  newest read's whole minutes where it has none (FPL's: "46'"); "Live" before either (spec/10,
@@ -75,7 +75,7 @@ export const notCountingLabel = "not counting";
  *  stream falls behind or stops; points carry on from FPL (spec/10, The commentary). */
 export const VIDIPRINTER_TITLE = "Live feed";
 export const commentaryDelayedWords = "Commentary delayed";
-export const noCommentaryWords = "No lines yet.";
+export const noCommentaryWords = "No commentary yet.";
 /** The matchup's and match page's scoreboards, while live points are held as last read (S10.12). */
 export const livePointsDelayedWords = "Live points delayed";
 
@@ -119,8 +119,8 @@ export const noMatchBreakdownWords = "No match this gameweek.";
 export const nothingEarnedWords = "No category earned him points.";
 /** Why a category's points are what they are (spec/14, On screen), after its name, with its points
  *  apart at the line's end (the approved picture): "1 at 5 each for Midfield", "4, 1 for every 3",
- *  "14, 2 for 10 or more and 2 for 12 or more, held to at most 2", "1 at 4 each for Defence, but
- *  none under 60 minutes", "2 at 1 each, reaching its limit of at most 2": the last cost him
+ *  "14, 2 for 10 or more and 2 for 12 or more, limited to 2", "1 at 4 each for Defence, but
+ *  none under 60 minutes", "2 at 1 each, right on its limit of 2": the last cost him
  *  nothing (#863). */
 export const whyWords = ({ actions, value, pricedBy, cut }: CategoryWhy) => `${valueWords(value, actions)}${pricedByWords(pricedBy)}${cutWords(cut)}`;
 const valueWords = (value: SlotValue, actions: number) => {
@@ -154,13 +154,12 @@ const cutWords = (cut: Cut | null) => {
     case "minutes":
       return `, but none under ${figureWords(cut.atLeast)} minutes`;
     case "max":
-      return `, held to at most ${figureWords(cut.limit)}`;
+      return `, limited to ${figureWords(cut.limit)}`;
     case "min":
-      return `, held to at least ${figureWords(cut.limit)}`;
+      return `, no lower than ${figureWords(cut.limit)}`;
     case "atMax":
-      return `, reaching its limit of at most ${figureWords(cut.limit)}`;
     case "atMin":
-      return `, reaching its limit of at least ${figureWords(cut.limit)}`;
+      return `, right on its limit of ${figureWords(cut.limit)}`;
   }
 };
 /** The breakdown's last line: the version of the site's scoring the match was scored under. */
