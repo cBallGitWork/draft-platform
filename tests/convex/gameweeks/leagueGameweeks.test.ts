@@ -117,11 +117,12 @@ describe("a league's gameweeks", () => {
     expect(await unusedGameweeks()).toEqual([17, 38]);
   });
 
-  test("a manager can neither change nor read them", async () => {
+  test("S03.12: a manager reads them as the commissioner does, and can't change them", async () => {
     await holdGameweeks();
     await addManagers(t, leagueId, [ANN]);
     await expectRefused(setUsedBy(ANN, 17, false), refusals.notRunner);
-    await expectRefused((await actingAs(t, ANN)).query(api.gameweeks.leagueGameweeks.ofLeague, { leagueId }), refusals.notRunner);
+    const readBy = async (email: string) => (await actingAs(t, email)).query(api.gameweeks.leagueGameweeks.ofLeague, { leagueId });
+    expect(await readBy(ANN)).toEqual(await readBy(COMMISSIONER));
   });
 });
 
