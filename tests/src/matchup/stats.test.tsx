@@ -10,6 +10,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { MatchBreakdown } from "../../../convex/matchup/matchupShape";
+import { STAT_CATALOGUE } from "../../../convex/scoring/statCatalogueList";
 import { closeBreakdownLabel, everyStatWords, statsBenchWords, statsColumnWords, statsTableLabel, STATS_TITLE, VIDIPRINTER_TITLE } from "../../../src/matchup/words";
 import { finished, headToHead, slot, teamSide } from "../../support/src/matchup.harness";
 import { openMatchup } from "../../support/src/matchupScreen.harness";
@@ -95,6 +96,22 @@ describe("the matchup's Stats view", () => {
     await screen.findByRole("table", { name: statsTableLabel("Saka Potatoes") });
     await everyStat();
     expect(screen.queryByRole("columnheader", { name: /Saves/ })).toBeNull();
+  });
+
+  it("S14.30: the full table's heads are the catalogue's G, A, CS, KP and Tkl, each giving its full name on hover", async () => {
+    const codes = ["G", "A", "CS", "KP", "Tkl"];
+    const stats = codes.map((code) => STAT_CATALOGUE.find(({ shortCode }) => shortCode === code)!);
+    // One of each, a point apiece, so every stat gets its column (S10.18).
+    const categories = stats.map(({ stat, name }) => ({ stat, name, points: 1, why: { actions: 1, value: { shape: "perAction" as const, points: 1 }, pricedBy: PRICED_FOR_ALL, cut: null } }));
+    const doneItAll = slot("Rice", { area: "midfield", status: finished, points: 5, breakdown: [{ ...match(90, 0, 0, 0), points: 5, categories }] });
+    openMatchup({ matchup: headToHead({ kind: "scored", team: teamSide("Saka Potatoes", [doneItAll], [], 5), opponent: teamSide("Kroos Control", [WOOD], [], 3), stats }) });
+    await screen.findByRole("table", { name: statsTableLabel("Saka Potatoes") });
+    await everyStat();
+    const table = within(screen.getByRole("table", { name: statsTableLabel("Saka Potatoes") }));
+    for (const { shortCode, name } of stats) {
+      const head = table.getByRole("columnheader", { name: `${shortCode}, ${name}` });
+      expect([head.textContent, head.title]).toEqual([shortCode, name]);
+    }
   });
 
   describe("S10.19: the order of its players", () => {

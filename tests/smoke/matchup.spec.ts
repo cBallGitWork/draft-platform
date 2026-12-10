@@ -1,14 +1,14 @@
 // The matchup built to its approved picture (#1026), in a real browser on the dev server's preview,
 // held at minute 60 of its replay: both sides' pitches with all eleven on each, a tile opening its
 // man's breakdown at the top of the centre column and its cross closing it, and the ◄ GW ► stepper
-// moving to the next gameweek; and the breakdown's short-code heads (SC-028, expected to fail until
-// built). Fails on any console or page error (errorsTest.ts).
+// moving to the next gameweek; and, at full time, the Every stat table's short-code heads (SC-028).
+// Fails on any console or page error (errorsTest.ts).
 
 import { expect } from "@playwright/test";
 import { STARTER_COUNT } from "../../convex/lineup/lineup";
 import { ASSISTS, GOALS, KEY_PASSES, TACKLES_WON } from "../../convex/scoring/statKeys";
 import { MATCHUP_PATH } from "../../src/frame/menu";
-import { closeBreakdownLabel, gameweekWords, nextLabel, openBreakdownLabel, VIDIPRINTER_TITLE } from "../../src/matchup/words";
+import { closeBreakdownLabel, everyStatWords, gameweekWords, nextLabel, openBreakdownLabel, VIDIPRINTER_TITLE } from "../../src/matchup/words";
 import { DESK } from "../../scripts/viewports.mjs";
 import { previewGameweek, proLeague } from "../../src/shared/preview";
 import { scoringPath } from "../../src/scoring/paths";
@@ -25,8 +25,12 @@ const SHORT_CODES = {
   A: PER90_STAT_NAMES[ASSISTS],
   CS: "Clean sheet",
   KP: PER90_STAT_NAMES[KEY_PASSES],
-  TW: PER90_STAT_NAMES[TACKLES_WON],
+  Tkl: PER90_STAT_NAMES[TACKLES_WON],
 };
+/** The codes the preview's matchup has a column for at full time: none of its men scores a clean
+ *  sheet, a key pass or a tackle won, so those get no column (S10.18) and CS, KP and Tkl are
+ *  tests/src/matchup/stats.test.tsx's. */
+const SHOWN_IN_PREVIEW = ["G", "A"] as const;
 
 test.describe("the matchup, on the dev server's preview", { tag: "@dev" }, () => {
   test.use({ viewport: DESK });
@@ -51,22 +55,26 @@ test.describe("the matchup, on the dev server's preview", { tag: "@dev" }, () =>
     await expect(page.getByRole("navigation", { name: gameweekWords(previewGameweek + 1) })).toBeVisible();
   });
 
-  // Regression catalogue, 15 Nov 2026 (#2303). Expected to fail: a man's breakdown is written as
-  // lines, with no dense table of short codes yet. When one is built, drop `test.fail()`.
-  test("SC-028 spec/14 On screen: the breakdown's G, A, CS, KP and TW heads each give the full name on hover; the rules editor uses full names", async ({ page }) => {
-    test.fail();
-    await page.goto(previewUrl(`${MATCHUP_PATH}?minute=60`, "manager"));
-    await page.getByRole("button", { name: openBreakdownLabel(OPPONENTS_STRIKER) }).click();
-    const breakdown = page.getByRole("region", { name: new RegExp(OPPONENTS_STRIKER) });
-    for (const [code, name] of Object.entries(SHORT_CODES)) {
-      const head = breakdown.getByRole("columnheader", { name: code, exact: true });
+  // Regression catalogue, 15 Nov 2026 (#2303), built on the Stats view's Every stat table (#2334).
+  test("SC-028 S14.30 spec/14 On screen: the Every stat table's short-code heads each give the full name on hover", async ({ page }) => {
+    // At full time, where the Stats view opens on its own (S10.15).
+    await page.goto(previewUrl(`${MATCHUP_PATH}?minute=final`, "manager"));
+    await page.getByRole("checkbox", { name: everyStatWords }).check();
+    const table = page.getByRole("table", { name: /'s stats$/ }).first();
+    for (const code of SHOWN_IN_PREVIEW) {
+      // Spoken as "G, Goals scored" (columnHeadName), seen as the code alone.
+      const head = table.getByRole("columnheader", { name: new RegExp(`^${code}, `) });
       // Seen first, so a missing head fails here rather than timing the test out on the hover.
-      await expect(head).toBeVisible();
+      await expect(head).toHaveText(code);
       await head.hover();
-      // On the head itself or on an <abbr> in it; "Clean sheet" or "Clean sheets".
-      await expect(head.locator("xpath=descendant-or-self::*[@title]").first()).toHaveAttribute("title", new RegExp(`^${name}`, "i"));
+      await expect(head).toHaveAttribute("title", new RegExp(`^${SHORT_CODES[code]}`, "i"));
     }
+  });
 
+  // Expected to fail: the rules editor shows the catalogue's placeholder names ("Total att assist"
+  // for key passes), which #265 replaces. When it is built, drop `test.fail()`.
+  test("SC-028 spec/14 On screen: the rules editor uses full names, never the short codes", async ({ page }) => {
+    test.fail();
     await page.goto(previewUrl(scoringPath(proLeague.leagueId), "manager"));
     for (const [code, name] of Object.entries(SHORT_CODES)) {
       await expect(page.getByRole("columnheader", { name: code, exact: true })).toHaveCount(0);
