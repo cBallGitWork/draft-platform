@@ -43,9 +43,9 @@ Feature 14 of [SPEC.md](../SPEC.md). Only Craig's answers, from `/grill scoring 
   |---|---|---|
   | goalkeeper | | GK |
   | defence | FB | CB |
-  | defensive midfield | WB | CDM |
+  | defensive midfield | WB | DM |
   | midfield | WM | CM |
-  | attacking midfield | W | CAM |
+  | attacking midfield | W | AM |
   | attack | ST | ST |
 
 - A sending-off for a second yellow costs what a straight red does, never the first yellow on top:

@@ -46,3 +46,10 @@ From the grill on #2634 (Craig, 18 Nov 2026).
   manager who joined the league first, who can hand it on. So a league has no commissioner only
   when it was made that way: "auto assign to the first person who joined, can always just hand if
   off to another player later". `S01.5`
+
+## The Commissioner section
+
+- Every commissioner tool lives in one Commissioner section, as Fantrax has it, never around the
+  site: League settings, Run waivers now, the draft's controls and the Squads tools among them;
+  tools built elsewhere move into it ("Fantrax has a commissioner section, that's where these
+  things should sit rather than all over the site"; Craig, 10 Dec 2026, on #2865). `S01.10`
