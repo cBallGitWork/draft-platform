@@ -8,7 +8,7 @@ import type { LeagueEvent } from "../schema";
 import type { LetterKind, LetterLink, LetterSender } from "./letterShape";
 import { eventLink, kindLink } from "./letterLinks";
 import { isSquadMove } from "../squads/squadPlace";
-import { rescoreLive } from "../table/liveRescore";
+import { rescoreLive } from "../shared/liveRescore";
 
 // Filing Mail's letters (#26, spec/16): the one way any feature puts a letter in someone's Mail.
 

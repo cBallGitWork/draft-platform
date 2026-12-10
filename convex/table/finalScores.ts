@@ -9,7 +9,7 @@ import { teamsOf } from "../shared/leagueAccess";
 import { leagueScores } from "../gameweekScorer/gameweekScores";
 import { startRecap } from "../home/recaps";
 import { giveAwards } from "./awards";
-import { rescoreLive } from "./liveRescore";
+import { rescoreLive } from "../shared/liveRescore";
 
 // Stores each team's points in a gameweek once they are final (#418), so the table reads them
 // rather than scoring the whole season on every read. Final means every match in the gameweek has

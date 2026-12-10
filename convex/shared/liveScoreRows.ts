@@ -5,7 +5,7 @@ import { takeAllOrThrow } from "./cappedRead";
 
 // The live rows (table/liveScores.ts) as the scorer, the tick and the rescores read them (#2007).
 // Plain reads: the scorer (gameweekScorer/gameweekScores.ts) says whether a row still stands, and
-// table/liveRescore.ts asks for rows again.
+// liveRescore.ts asks for rows again.
 
 /** The most live rows a league holds: one a gameweek at most. More throws, never a silent cut. */
 const LIVE_SCORES_MOST = GAMEWEEKS_MOST;

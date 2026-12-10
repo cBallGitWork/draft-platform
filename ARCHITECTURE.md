@@ -322,7 +322,7 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   average, working out only its own two sides. A row stands only while the league's teams and the gameweek's matches are those it was
   scored from; otherwise the screen works the gameweek out as before. A change between ticks that
   moves scores (a match's records, full time or lock, an override, a squad move) asks for the row
-  again at once (`convex/table/liveRescore.ts`), and the first tick with no match live clears every
+  again at once (`convex/shared/liveRescore.ts`), and the first tick with no match live clears every
   row. A change that stores scores never reads the row.
 - Points overrides (#32): a commissioner's override of one player's points in one locked match is a
   row in `pointsOverrides`, a second replacing the first, and it rescores that gameweek

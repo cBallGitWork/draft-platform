@@ -1,12 +1,12 @@
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
-import { everyLeague } from "../shared/cappedRead";
-import { anyLiveScores, heldLiveScores } from "../shared/liveScoreRows";
+import { everyLeague } from "./cappedRead";
+import { anyLiveScores, heldLiveScores } from "./liveScoreRows";
 
-// The live rows (liveScores.ts) as the changes that move them ask for them again, kept apart from
-// the scorer they run so a match's records (stats/matchStats.ts), an override or a squad move can
-// ask without importing it. Plain helpers: no Convex function lives here.
+// The live rows (table/liveScores.ts) as the changes that move them ask for them again, kept apart
+// from the scorer they run so a match's records (stats/matchStats.ts), an override, a squad move or
+// a scoring fix (scoring/siteScoring.ts) can ask without importing it. Plain helpers: no Convex function lives here.
 
 /** Asks for the league's live rows again, now, where it holds any: for a change between ticks
  *  that moves the gameweek's scores. */
