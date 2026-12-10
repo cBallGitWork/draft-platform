@@ -14,7 +14,7 @@ export const nameSavedWords = "Name saved.";
 /** His email, and asking to move to a new one (S25.5, S25.6). */
 export const emailLabel = "Email";
 export const changeEmailWords = "Change email";
-export const changeEmailHint = "We'll send a link to the new one";
+export const changeEmailHint = "We'll send a link to the new one.";
 export const newEmailLabel = "New email";
 export const sendLinkWords = "Send link";
 export const linkSentWords = (email: string) => `Link sent to ${email}. Your email changes when you open it.`;

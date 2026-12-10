@@ -78,7 +78,12 @@ vi.mock("convex/react", async () => {
             .map((name) => [name, vi.fn()]),
         ),
       },
-      actions: { "signIn/signInLinks:ask": convex.ask, "joining/inviteLink:signInToJoin": vi.fn(), "balanceLab/balanceLabRun:run": vi.fn() },
+      actions: {
+        "signIn/signInLinks:ask": convex.ask,
+        "joining/inviteLink:signInToJoin": vi.fn(),
+        "balanceLab/balanceLabRun:run": vi.fn(),
+        "signIn/emailChange:ask": vi.fn(),
+      },
     }),
     ConvexReactClient: class {},
     useConvexAuth: () => convex.auth,
