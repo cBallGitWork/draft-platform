@@ -58,7 +58,7 @@ export const newLeagueLabels = {
   commissionerEmail: "Commissioner's email",
   /** With no commissioner (spec/01 S01.1), the email field names the set-up manager. */
   setUpEmail: "Set-up manager's email",
-  noCommissioner: "No commissioner: the set-up manager runs the league until the draft starts, then the settings lock",
+  noCommissioner: "No commissioner. The set-up manager runs the league until the draft starts, then the settings lock.",
   create: "Create the league",
 } as const;
 

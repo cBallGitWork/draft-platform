@@ -57,7 +57,7 @@ const pastStarterWords = ({ name, club, kickoff }: PastStarter) => [name, ...(cl
 /** Past starters whose match gives no position the pitch has, so each is given none (spec/14
  *  S14.25; Craig, 13 Nov 2026, on #1541): the count, and the first ones named. */
 export const noPositionWords = (count: number, first: readonly PastStarter[]) =>
-  `Past starters with no position: ${thousandsWords(count)}.${first.length === 0 ? "" : ` The first ${first.length} were ${first.map(pastStarterWords).join("; ")}.`}`;
+  `Players in past XIs with no position: ${thousandsWords(count)}.${first.length === 0 ? "" : ` The first ${first.length} were ${first.map(pastStarterWords).join("; ")}.`}`;
 /** The set scores no team instructions (spec/05 Team instructions), so none are checked. */
 export const noTeamInstructionsWords = "The set scores no team instructions.";
 /** How a team instruction is tested (spec/14 S14.9; Craig, 12 Nov 2026, on #1541): over the clubs'
