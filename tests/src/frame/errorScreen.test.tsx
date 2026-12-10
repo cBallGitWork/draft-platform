@@ -14,6 +14,10 @@ import { ACCOUNT_PATH } from "../../../src/account/paths";
 import { FEEDBACK_PATH } from "../../../src/feedback/paths";
 import { GUIDE_PATH } from "../../../src/guide/paths";
 import {
+  COMMISSIONER_INVITES_PATH,
+  COMMISSIONER_PATH,
+  COMMISSIONER_SETTINGS_PATH,
+  COMMISSIONER_SQUADS_PATH,
   DRAFT_PATH,
   HOME_CALENDAR_PATH,
   HOME_NEWS_PATH,
@@ -183,6 +187,10 @@ const screensThatRead: [string, string, Session, Failing][] = [
   ["Squads' Find a player", squadsPath(leagueId), runner, { fail: (app, error) => app.squads.useFoundPlayers.mockImplementation((_leagueId, text) => (text.trim() ? failing(error)() : [])), ask: searchForAPlayer }],
   ["Player scoring", scoringPath(leagueId), runner, { fail: (app, error) => app.scoring.useScoring.mockImplementation(failing(error)) }],
   ["League settings", settingsPath(leagueId), runner, { fail: (app, error) => app.leagueSettings.useSettings.mockImplementation(failing(error)) }],
+  ["Commissioner's Gameweeks (S12.18)", COMMISSIONER_PATH, runner, { fail: (app, error) => app.gameweeks.useLeagueGameweeks.mockImplementation(failing(error)) }],
+  ["Commissioner's Invites (S12.18)", COMMISSIONER_INVITES_PATH, runner, joiningFails],
+  ["Commissioner's Squads (S12.18)", COMMISSIONER_SQUADS_PATH, runner, { fail: (app, error) => app.squads.useSquads.mockImplementation(failing(error)) }],
+  ["Commissioner's Settings (S12.18)", COMMISSIONER_SETTINGS_PATH, runner, { fail: (app, error) => app.leagueSettings.useSettings.mockImplementation(failing(error)) }],
   ["the admin's dashboard", ADMIN_PATH, admin, { fail: (app, error) => app.admin.useQueue.mockImplementation(failing(error)) }],
   ["the admin's Find a player", ADMIN_PATH, admin, { fail: (app, error) => app.admin.useFoundPlayers.mockImplementation((text) => (text.trim() ? failing(error)() : [])), ask: searchForAPlayer }],
   ["the admin's Scoring", ADMIN_SCORING_PATH, admin, { fail: (app, error) => app.scoring.useScoring.mockImplementation(failing(error)) }],

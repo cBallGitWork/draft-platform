@@ -143,12 +143,12 @@ export const runnersOnly = ({ context, params }: { context: ShellContext; params
   if (!leagueRunBy(context.session, params.leagueId)) throw redirect({ to: LEAGUES_PATH });
 };
 /** Whether the person runs the league the app is in: the Commissioner section is theirs (S12.18). */
-export const runsCurrentLeague = (session: Session) => session.signedIn && session.currentLeagueId !== null && leagueRunBy(session, session.currentLeagueId) !== undefined;
+const runsCurrentLeague =(session: Session) => session.signedIn && session.currentLeagueId !== null && leagueRunBy(session, session.currentLeagueId) !== undefined;
 /** The guard on the Commissioner section's pages: anyone who doesn't run the league goes to its Home. */
 export const currentRunnersOnly = ({ context }: { context: ShellContext }) => {
   if (!runsCurrentLeague(context.session)) throw redirect({ to: HOME_PATH });
 };
-export const membersOnly =({ context, params }: { context: ShellContext; params: { leagueId: string } }) => {
+export const membersOnly = ({ context, params }: { context: ShellContext; params: { leagueId: string } }) => {
   if (!leagueIn(context.session, params.leagueId)) throw redirect({ to: LEAGUES_PATH });
 };
 
