@@ -89,5 +89,7 @@ export function fakeAdmin({
     refuseAsk: vi.fn<AdminSeam["refuseAsk"]>(async () => null),
     useTestModeOn: vi.fn<AdminSeam["useTestModeOn"]>(() => testMode),
     setDeadline: vi.fn<AdminSeam["setDeadline"]>(async () => null),
+    /** Moves gameweek 14 on to its deadline, unless a test says otherwise. */
+    nextDeadline: vi.fn<AdminSeam["nextDeadline"]>(async () => 14),
   };
 }

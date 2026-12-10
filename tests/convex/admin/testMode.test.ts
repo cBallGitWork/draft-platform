@@ -2,6 +2,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { leagueDeadlines } from "../../../convex/gameweeks/leagueDeadlines";
+import { noDeadlineToComeRefusal } from "../../../convex/gameweeks/setDeadline";
 import { noKickoffRefusal, noSuchGameweek } from "../../../convex/gameweeks/usedGameweeks";
 import { E2E_FUNCTIONS_SETTING } from "../../../convex/outbound/deploymentSettings";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
@@ -72,6 +73,31 @@ test("S20.26: once the deadline set passes, the gameweek has begun and stays whe
   expect(passed.map(({ gameweek, deadline }) => ({ gameweek, deadline }))).toEqual([{ gameweek: 14, deadline: at }]);
   await setDeadline(14, at + DAY_MS);
   expect(await deadlineOf14()).toBe(at);
+});
+
+const nextDeadline = async () => (await asAdmin(t)).mutation(api.admin.testMode.nextDeadline, {});
+const passedDeadlines = () => t.run(async (ctx) => (await ctx.db.query("passedDeadlines").collect()).map(({ gameweek, deadline }) => ({ gameweek, deadline })));
+
+test("S20.26: next deadline brings the next gameweek to its deadline now, so it has begun and its lineups lock", async () => {
+  const now = Date.now();
+  expect(await nextDeadline()).toBe(14);
+
+  expect(await deadlineOf14()).toBe(now);
+  expect(await passedDeadlines()).toEqual([{ gameweek: 14, deadline: now }]);
+  expect((await kickoffs())[0]).toEqual([141, now + 15 * MINUTE_MS]);
+});
+
+test("S20.26: next deadline passes over a gameweek with no kickoff time, and is refused once every one has begun", async () => {
+  expect(await nextDeadline()).toBe(14);
+  expect(await nextDeadline()).toBe(16);
+  await expectRefused(nextDeadline(), noDeadlineToComeRefusal);
+});
+
+test("S20.24: without the test-only setting next deadline is refused and no kickoff moves", async () => {
+  vi.stubEnv(E2E_FUNCTIONS_SETTING, "");
+  const before = await kickoffs();
+  await expect(nextDeadline()).rejects.toThrow(`${E2E_FUNCTIONS_SETTING} isn't set`);
+  expect(await kickoffs()).toEqual(before);
 });
 
 test("S20.26: a gameweek the season doesn't have, or one with no kickoff time, is refused", async () => {
