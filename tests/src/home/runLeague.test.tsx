@@ -13,19 +13,19 @@ import { commissioner, league, openApp, panel } from "../../support/src/shell.ha
 
 describe(`${RUN_LEAGUE_TITLE} in a league with no commissioner`, () => {
   it("S01.2 shows to a manager, with the ask to be commissioner, which asks for this league", async () => {
-    const app = withHome({ askToRun: { asked: false } });
+    const app = withHome({ askToRun: { asked: false, voteRunning: false } });
     const run = await panel(RUN_LEAGUE_TITLE);
     await userEvent.click(within(run).getByRole("button", { name: askToRunWords }));
     expect(app.home.askToRun).toHaveBeenCalledExactlyOnceWith(league.leagueId);
   });
 
   it("S01.2 a job only a commissioner can do waits for one: no way into the commissioner's pages", async () => {
-    withHome({ askToRun: { asked: false } });
+    withHome({ askToRun: { asked: false, voteRunning: false } });
     expect(within(await panel(RUN_LEAGUE_TITLE)).queryByRole("link", { name: runLeagueLink })).toBeNull();
   });
 
   it("S01.3 once asked, says so in place of the button", async () => {
-    withHome({ askToRun: { asked: true } });
+    withHome({ askToRun: { asked: true, voteRunning: false } });
     const run = await panel(RUN_LEAGUE_TITLE);
     expect(within(run).getByText(askedToRunWords)).toBeTruthy();
     expect(within(run).queryByRole("button", { name: askToRunWords })).toBeNull();

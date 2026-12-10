@@ -116,7 +116,8 @@ export async function handOver(
     setUpBy: undefined,
     ...(email === league.coCommissionerEmail ? { coCommissionerEmail: undefined } : {}),
   });
-  await recordEvent(ctx, league._id, by, event);
+  // Nobody watched a vote's result happen, so its letter is unread for everyone (spec/01 S01.9).
+  await recordEvent(ctx, league._id, by, event, { unread: event.kind === "commissionerNamed" && event.byVote === true });
   await admitCommissioner(ctx, email, league._id);
   await passReviews(ctx, league._id);
 }

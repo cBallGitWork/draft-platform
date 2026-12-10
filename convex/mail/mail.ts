@@ -11,7 +11,7 @@ import { managerNamesOf } from "../shared/displayNames";
 import type { Doc, Id } from "../_generated/dataModel";
 import { letterKind, letterLink, offerOf, runnerPart } from "./letterShape";
 import { BODY_MAX, LATEST_LETTERS, LETTERS_SHOWN, SUBJECT_MAX } from "./mailLimits";
-import { askStanding } from "../leagues/commissionerAsks";
+import { askStanding, askStandingShape } from "../leagues/commissionerAsks";
 import { leagueOpens } from "../leagues/leagueOpens";
 
 // A manager's Mail (#26, spec/16): their letters, newest first, each unread until they open it,
@@ -50,8 +50,9 @@ const letterSummary = v.object({
    *  commissioner's veto, a trade in review he blocks or lets through. */
   needsYou: v.boolean(),
   /** On a commissioner's letter in a league that still has none, to a manager there: its league
-   *  and whether their ask to be commissioner waits (spec/01 S01.2, S01.3); otherwise null. */
-  askToRun: v.union(v.null(), v.object({ leagueId: v.id("leagues"), asked: v.boolean() })),
+   *  and where they stand on asking to be commissioner (`askStanding`: spec/01 S01.2, S01.3,
+   *  S01.7); otherwise null. */
+  askToRun: v.union(v.null(), v.object({ leagueId: v.id("leagues"), ...askStandingShape.fields })),
 });
 export type LetterSummary = Infer<typeof letterSummary>;
 
@@ -107,7 +108,7 @@ async function asksOn(ctx: QueryCtx, email: string, rows: readonly Doc<"letters"
   }
   return asks;
 }
-type AskStandings = Map<Id<"leagues">, { asked: boolean } | null>;
+type AskStandings = Map<Id<"leagues">, Infer<typeof askStandingShape> | null>;
 
 /** Which of `rows`, someone's letters newest first, wait on them (S16.3; Craig, 14 Nov 2026, on
  *  #1030: a letter leaves Needs you once nothing waits on him, and stays in All): the newest letter
@@ -178,7 +179,7 @@ const summaryOf = (
   askToRun: row.askToRun && row.leagueId !== undefined ? askOf(row.leagueId, asks.get(row.leagueId)) : null,
 });
 
-const askOf = (leagueId: Id<"leagues">, standing: { asked: boolean } | null | undefined) => (standing ? { leagueId, ...standing } : null);
+const askOf = (leagueId: Id<"leagues">, standing: Infer<typeof askStandingShape> | null | undefined) => (standing ? { leagueId, ...standing } : null);
 
 /** The signed-in person's newest LATEST_LETTERS letters in `leagueId` (`leagueLetters`, S16.1), how
  *  many of those Mail lists there are unread, and every one of them waiting on them (S16.3): what a
