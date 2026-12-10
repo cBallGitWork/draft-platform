@@ -36,6 +36,30 @@ test("S25.13 a letter filed before names showed live names him by his new name o
   expect(subjects).not.toContainEqual(expect.stringMatching(/^bob /));
 });
 
+test("S25.13 a name inside a sentence takes the new name, and the same word as ordinary prose stays a word", async () => {
+  const WILL = "will@example.com";
+  const prose = "Pick 1 will go first";
+  const { t, leagueId } = await freshLeague({ managers: [WILL] });
+  await t.run((ctx) => ctx.db.insert("letters", { to: WILL, leagueId, at: 1, subject: prose, body: "commish added will as the manager. It will open soon." }));
+  await changes(t, WILL, "Will Grigg");
+  await migrate(t);
+
+  const letter = (await mailOf(t, WILL)).find(({ subject }) => subject === prose);
+  expect(letter?.body).toMatch(/^\S+ added Will Grigg as the manager\. It will open soon\.$/);
+});
+
+test("S25.13 a starting name two people share stays as it is, since it can't say whose it is", async () => {
+  const OTHER_BOB = "bob@elsewhere.com";
+  const { t } = await freshLeague({ managers: [BOB, OTHER_BOB] });
+  await asFiledBefore(t);
+  await changes(t, BOB, "Bobby Moore");
+  await migrate(t);
+
+  const subjects = (await mailOf(t, OTHER_BOB)).map(({ subject }) => subject);
+  expect(subjects).toContainEqual(expect.stringMatching(/^bob joined/));
+  expect(subjects).not.toContainEqual(expect.stringMatching(/Bobby Moore/));
+});
+
 test("S25.13 a letter a person wrote keeps their words, and running it again changes nothing", async () => {
   const { t, leagueId } = await freshLeague({ managers: [ANN, BOB] });
   await (await actingAs(t, COMMISSIONER)).mutation(api.mail.mail.writeToLeague, { leagueId, subject: "bob owes a round", body: "Ask bob." });
