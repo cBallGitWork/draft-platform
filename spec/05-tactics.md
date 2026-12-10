@@ -309,7 +309,7 @@ From Craig, 1 Nov 2026.
   "yes"). `S05.28`
 - Where a plain mix can't tell two roles apart, who may take a role does: "maybe we tighthe
   position eligibitluty in that case" (Craig, 9 Nov 2026, on #1196). The attack's roles go to an
-  ST or SS; a CAM may play up front, as false 9 only ("if you put an am at fwd, can only be a
+  ST or SS; an AM may play up front, as false 9 only ("if you put an am at fwd, can only be a
   false 9", then "any AM"); a winger never takes a striker role ("make it so wingers cant be false
   9"); the pressing winger goes to a W only (Craig, 9 and 10 Nov 2026, on #1196). A role a player
   can't take isn't offered to him. `S05.29`

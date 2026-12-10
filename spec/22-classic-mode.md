@@ -15,7 +15,7 @@ from 18 Nov 2026: "Yes, do both" (Craig, on the spec PR and the build issues).
 
 ## Lines
 
-- Lines, not detailed positions: GK; DEF (CB, FB, WB); CM (CDM, CM, WM); AM (CAM, W); FWD (ST,
+- Lines, not detailed positions: GK; DEF (CB, FB, WB); CM (DM, CM, WM); AM (AM, W); FWD (ST,
   SS). A second striker is FWD (Craig, 16 Nov 2026). `S22.3`
 - Each player is hard-locked to one line: "dont allow am's to be cm's, just hard lock a player into
   a role" (Craig, 9 Nov 2026). `S22.4`
