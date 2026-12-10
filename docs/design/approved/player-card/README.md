@@ -25,7 +25,8 @@ log's columns follow the position switch, with common sense ("so strikers don't 
 
 10 Dec 2026: Craig, "Approve", of the shirt portrait (#3051, #3058): his club's shirt, 56px, with
 his club number, where the empty photo box was. The small shirt beside his club's name went, as it
-said the same thing.
+said the same thing. Later the same day Craig chose Sportmonks' photos ("Use them now"): a photo
+takes the shirt's spot at the same size, and the shirt stays for a player with none.
 
 ## The Football Manager idea
 
@@ -61,7 +62,7 @@ Each shows in its place and size until its data comes.
 
 | Placeholder | Waits for | Where it's tracked |
 |---|---|---|
-| The portrait | His club's shirt with his club number, never a photo (the portraits grill, 8 Dec 2026); drawn 10 Dec 2026 | #3048, `spec/12` (S12.7) |
+| The portrait | Sportmonks' photo of him in the shirt's 56px spot, the drawn shirt with his club number where there is none (Craig, 10 Dec 2026: "Use them now") | `spec/12` (S12.7, S12.45) |
 | Captain and set pieces | the hints after the mini beta | `spec/17`, Both |
 | Role fit and the scout report | scouts: hidden for a player you haven't scouted | #375 |
 | News notes | the news job | `spec/21` |

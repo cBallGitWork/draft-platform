@@ -152,8 +152,11 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
     from the same events Mail files. `S12.5`
 - **The player card** is its own page, with Back, opened from any player's name anywhere (25 Oct
   2026). It holds:
-  - his portrait: his club's shirt as the site draws it, never a photo (the difficulty and
-    portraits grill, 8 Dec 2026, #3048); `S12.7`
+  - his portrait: Sportmonks' photo of him, and his club's shirt as the site draws it where
+    Sportmonks has none (their stand-in counts as none): "Use them now" (Craig, 10 Dec 2026, over
+    "never a photo" from the portraits grill of 8 Dec, #3048); `S12.7`
+  - Sportmonks is credited for the photos on the site's terms page: "if in doubt we give credit
+    too" (Craig, 10 Dec 2026); `S12.45`
   - beside his name, his base points this season (the same total Scouting shows), his points a
     match, his rank at the position the switch is on, and his last five matches' points (Claude's
     call, 7 Nov 2026: "Your call on design, il approve");
