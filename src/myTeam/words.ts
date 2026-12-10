@@ -4,6 +4,7 @@ import { LOCALE } from "../../convex/shared/moments";
 import { countInWords } from "../../convex/shared/numberWords";
 import { monthStart, monthWords } from "../../convex/table/awardWords";
 import { NEXT_MATCHES_SHOWN } from "../../convex/squads/squadLimits";
+import { lineupRefusals } from "../../convex/lineup/lineupWords";
 import { fewestTeamsWords, menuWords, withTeamWords } from "../shared/words";
 import { versusWords } from "../shared/match/words";
 import { gameweekColumn, gameweekShort } from "../shared/when/words";
@@ -126,4 +127,4 @@ export const noneShownWords = "None of this kind.";
 export const transactionsCutWords = "Showing the most recent moves.";
 
 /** When every gameweek the league plays has begun: Squad's eleven and Tactics say it alike. */
-export const seasonOverWords = "No line-ups left to set this season.";
+export const seasonOverWords = lineupRefusals.seasonOver;
