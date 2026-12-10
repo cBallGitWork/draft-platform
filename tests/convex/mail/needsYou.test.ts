@@ -128,11 +128,18 @@ describe("Needs you and Unread (S16.3)", () => {
 });
 
 describe("the deadline letter (S16.4)", () => {
-  test("BG-209 S16.3 S16.4 S16.9: a legal lineup with no doubts isn't in Needs you; one with a starter out is (#1030)", async () => {
+  test("BG-209 S16.3 S16.4: a legal lineup with no doubts isn't in Needs you; one with an injured starter is (#1030)", async () => {
     await w.deadlineLettersDue();
-    expect(await needsYouOf(ANN)).not.toContain((await deadlineLetterOf(ANN)).subject);
+    await w.playerIs(SAKA, "out");
 
+    expect(await needsYouOf(ANN)).not.toContain((await deadlineLetterOf(ANN)).subject);
+    expect(await needsYouOf(BOB)).toContain((await deadlineLetterOf(BOB)).subject);
+  });
+
+  test("S16.9: a starter out puts the deadline letter in Needs you (#2971)", async () => {
+    await w.deadlineLettersDue();
     await w.playerIs(STARTERS[0], "out");
+
     expect(await needsYouOf(ANN)).toContain((await deadlineLetterOf(ANN)).subject);
   });
 
