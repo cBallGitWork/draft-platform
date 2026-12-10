@@ -56,7 +56,7 @@ test("with the tick stopped mid-match, the commentary says delayed once its newe
   await fullTimeRecords(league);
   const readAt = Date.now();
   await scoreRead(league, "live", 60);
-  await holdLines(league, [storedLine(2, "58' YELLOW Bench", 58, "yellow card"), storedLine(1, "KO HUL v EVE", 0, "start")]);
+  await holdLines(league, [storedLine(2, "58' YELLOW Bench", 58, "yellow card"), storedLine(1, "KO HUL v EVE", 0, "start")]); // one-home-ok: the feed's event type, not words on screen
   const delayedAt = async (minutesLater: number) => {
     vi.setSystemTime(readAt + minutesLater * MINUTE_MS);
     const { commentary } = await annsScoredGame(league, GAMEWEEK);
@@ -83,7 +83,7 @@ test("spec/10:94 a line naming a man on a lineup's bench shows his points in his
   const league = await scoresLeague();
   await fullTimeRecords(league);
   const benchMan = HULL_BENCH.find((code) => code !== HULL_KEEPER)!;
-  const booked = storedLine(1, "80' YELLOW Bench", 80, "yellow card", [benchMan]);
+  const booked = storedLine(1, "80' YELLOW Bench", 80, "yellow card", [benchMan]); // one-home-ok: the feed's event type, not words on screen
   await holdLines(league, [booked]);
   const { commentary, team } = await annsScoredGame(league, GAMEWEEK);
   expect(lineupOf(team).bench.map((slot) => slot.playerCode)).toContain(benchMan);

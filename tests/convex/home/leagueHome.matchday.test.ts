@@ -32,7 +32,7 @@ async function leagueWithLines() {
   const goal = storedLine(3, `64' GOAL ${await nameOf(league, HULL_SCORER)}`, 64, "goal", [HULL_SCORER]);
   await holdLines(league, [
     storedLine(4, "FT HUL 1–2 EVE", 1, "end 14"),
-    storedLine(2, "80' YELLOW Bench", 80, "yellow card", [benchMan]),
+    storedLine(2, "80' YELLOW Bench", 80, "yellow card", [benchMan]), // one-home-ok: the feed's event type, not words on screen
     goal,
     storedLine(1, "KO HUL v EVE", 0, "start"),
   ]);
