@@ -13,6 +13,7 @@ import type { GuideSection } from "../../../src/guide/seam";
 import { GUIDE_TITLE, goneWords, guideLinkWords, hitsWords, presetsFoldWords, searchPlaceholder, sectionsTitle } from "../../../src/guide/words";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
 import { settingsPath } from "../../../src/leagueSettings/paths";
+import { SETTINGS_TITLE } from "../../../src/leagueSettings/words";
 import { SIGN_IN_PATH } from "../../../src/signIn/paths";
 import { league, manager, newcomer, openApp, visitor } from "../../support/src/shell.harness";
 
@@ -116,7 +117,7 @@ describe("searching", () => {
 describe("links to the reader's league", () => {
   const linking = {
     ...guide,
-    texts: { ...guide.texts, "The table": "Whether your league plays roles is in its [Rules].\n\nThe draft order is in [League settings]. See [Tactics] too." },
+    texts: { ...guide.texts, "The table": `Whether your league plays roles is in its [Rules].\n\nThe draft order is in [${SETTINGS_TITLE}]. See [Tactics] too.` },
   };
   const opened = async () => screen.findByRole("region", { name: /The table$/ });
 
@@ -124,10 +125,10 @@ describe("links to the reader's league", () => {
     openApp(GUIDE_PATH, manager, { guide: linking });
     const entry = await opened();
     expect(within(entry).getByRole("link", { name: "Rules" }).getAttribute("href")).toBe(settingsPath(league.leagueId));
-    expect(within(entry).getByRole("link", { name: "League settings" }).getAttribute("href")).toBe(settingsPath(league.leagueId));
+    expect(within(entry).getByRole("link", { name: SETTINGS_TITLE }).getAttribute("href")).toBe(settingsPath(league.leagueId));
     expect(within(entry).getAllByRole("paragraph").map((line) => line.textContent)).toEqual([
       "Whether your league plays roles is in its Rules.",
-      "The draft order is in League settings. See [Tactics] too.",
+      `The draft order is in ${SETTINGS_TITLE}. See [Tactics] too.`,
     ]);
   });
 

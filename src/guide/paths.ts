@@ -25,7 +25,7 @@ export type TermEntry = (typeof TERM_ENTRIES)[keyof typeof TERM_ENTRIES];
 /** The league pages an entry links by name in square brackets ("Whether your league plays roles is
  *  in its [Rules]."), each opening the reader's current league's (S23.8, S23.18). Rules is League
  *  settings, read-only for every manager (S03.12). */
-export const LEAGUE_PAGE_LINKS: Readonly<Record<string, (leagueId: string) => string>> = { Rules: settingsPath, "League settings": settingsPath };
+export const LEAGUE_PAGE_LINKS: Readonly<Record<string, (leagueId: string) => string>> = { Rules: settingsPath, "League settings": settingsPath }; // one-home-ok: the name an entry's held text brackets, matched as written there (S23.18)
 
 /** The search that opens `entry`. */
 export function guideSearchFor(entry: EntryKey): GuideSearch {
