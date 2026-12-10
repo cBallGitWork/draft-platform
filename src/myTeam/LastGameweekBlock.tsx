@@ -9,7 +9,7 @@ import { LAST_GAMEWEEK_HEAD, lastGameweekLoadingWords, lastGameweekUnscoredWords
  *  breakdown has it, its rule under each line and his role's line last. Nothing before any gameweek
  *  has begun. */
 export function LastGameweekBlock({ lastGameweek }: { lastGameweek: LastGameweek | undefined }) {
-  if (lastGameweek?.kind === "none") return null;
+  if (lastGameweek?.kind === "notBegun") return null;
   return (
     <section aria-label={LAST_GAMEWEEK_HEAD}>
       <h3 className="flex justify-between bg-head px-3 font-semibold text-ground">
@@ -21,7 +21,7 @@ export function LastGameweekBlock({ lastGameweek }: { lastGameweek: LastGameweek
   );
 }
 
-function Lines({ lastGameweek }: { lastGameweek: Exclude<LastGameweek, { kind: "none" }> | undefined }) {
+function Lines({ lastGameweek }: { lastGameweek: Exclude<LastGameweek, { kind: "notBegun" }> | undefined }) {
   if (lastGameweek === undefined) return <Loading className="px-3 py-2">{lastGameweekLoadingWords}</Loading>;
   switch (lastGameweek.kind) {
     case "notInLineup":

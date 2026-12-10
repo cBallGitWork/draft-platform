@@ -299,7 +299,7 @@ function usePreviewMatchup(gameweek: number): Matchup {
 export function previewLastGameweek(playerCode: number): LastGameweek {
   const matchup = matchupAt({ kind: "replay", minute: FINAL_MINUTE }, previewGameweek);
   const game = matchup.kind === "headToHead" ? matchup.game : null;
-  if (game?.kind !== "scored" || game.team.kind !== "team") return { kind: "none" };
+  if (game?.kind !== "scored" || game.team.kind !== "team") return { kind: "notBegun" };
   const slot = [...game.team.lineup.starters, ...game.team.lineup.bench].find((each) => each.playerCode === playerCode);
   return slot === undefined
     ? { kind: "notInLineup", gameweek: previewGameweek }

@@ -56,7 +56,7 @@ export function fakeMyTeam({
   squad = { teamName: MY_TEAM_NAME, lastGameweek: null, players: [], unheld: [], squadMaximum: null, scheduleGameweeks: [], limits: [] },
   otherSquad = { teamName: THEIR_TEAM_NAME, colours: [], players: [], awards: [] },
   awards = [],
-  lastGameweek = { kind: "none" },
+  lastGameweek = { kind: "notBegun" },
   numberAnswer = null,
   mail = NO_MAIL,
   leagueTable = undefined,

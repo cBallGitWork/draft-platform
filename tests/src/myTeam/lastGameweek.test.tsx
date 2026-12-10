@@ -24,7 +24,7 @@ const lineup = tacticsWith(players, [
 ]);
 
 /** His one match last gameweek: a goal at 5, and his role's point. */
-const MATCH: MatchBreakdown = {
+const SAKAS_MATCH: MatchBreakdown = {
   fixtureCode: 801,
   kickoff: Date.UTC(2026, 9, 24, 14),
   home: "ARS",
@@ -37,9 +37,9 @@ const MATCH: MatchBreakdown = {
   role: { name: "Inside forward", points: 1, sides: [{ points: 1, lines: [{ stat: "goals_scored", name: "Goals scored", actions: 1 }] }] },
   override: null,
 };
-const SCORED: LastGameweek = { kind: "scored", gameweek: 8, version: "26_27.4", breakdown: [MATCH] };
+const SCORED: LastGameweek = { kind: "scored", gameweek: 8, version: "26_27.4", breakdown: [SAKAS_MATCH] };
 
-const blockOf = (panel: HTMLElement) => within(panel).getByRole("region", { name: LAST_GAMEWEEK_HEAD });
+const lastGameweekIn = (panel: HTMLElement) => within(panel).getByRole("region", { name: LAST_GAMEWEEK_HEAD });
 
 async function openSquadPanel(lastGameweek: LastGameweek) {
   const app = openSquad({ squad: squadOf(players), tactics: lineup, lastGameweek });
@@ -51,10 +51,10 @@ async function openSquadPanel(lastGameweek: LastGameweek) {
 describe("S12.44: the Last GW block", () => {
   it("S12.44: a Squad row's panel shows his last gameweek's match, each line and his role's line, in place of Role last GW", async () => {
     const { app, panel } = await openSquadPanel(SCORED);
-    const block = blockOf(panel);
+    const block = lastGameweekIn(panel);
 
     expect(within(block).getByText("GW8")).toBeTruthy();
-    expect(within(block).getByRole("link", { name: breakdownMatchWords(MATCH) })).toBeTruthy();
+    expect(within(block).getByRole("link", { name: breakdownMatchWords(SAKAS_MATCH) })).toBeTruthy();
     expect(within(block).getByText("Goals scored")).toBeTruthy();
     expect(within(block).getByText(new RegExp(roleLineLabel("Inside forward")))).toBeTruthy();
     expect(within(panel).queryByText("Role last GW")).toBeNull();
@@ -66,16 +66,16 @@ describe("S12.44: the Last GW block", () => {
     await userEvent.click(within(panel).getByRole("link", { name: setRoleWords }));
     const tacticsPanel = (await screen.findByRole("button", { name: closeSelectedLabel("Saka") })).closest("section")!;
 
-    expect(within(blockOf(tacticsPanel)).getByRole("link", { name: breakdownMatchWords(MATCH) })).toBeTruthy();
+    expect(within(lastGameweekIn(tacticsPanel)).getByRole("link", { name: breakdownMatchWords(SAKAS_MATCH) })).toBeTruthy();
   });
 
   it("S12.44: a player in none of that gameweek's lineup gets the gameweek and no lines", async () => {
     const { panel } = await openSquadPanel({ kind: "notInLineup", gameweek: 8 });
-    expect(within(blockOf(panel)).getByText(notInLineupWords(8))).toBeTruthy();
+    expect(within(lastGameweekIn(panel)).getByText(notInLineupWords(8))).toBeTruthy();
   });
 
   it("S12.44: before any gameweek has begun, the panel has no block", async () => {
-    const { panel } = await openSquadPanel({ kind: "none" });
+    const { panel } = await openSquadPanel({ kind: "notBegun" });
     expect(within(panel).queryByRole("region", { name: LAST_GAMEWEEK_HEAD })).toBeNull();
   });
 });

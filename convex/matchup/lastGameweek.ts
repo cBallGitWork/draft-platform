@@ -18,7 +18,7 @@ import { breakdownOf } from "./slotParts";
 
 export const lastGameweek = v.union(
   /** No gameweek has begun yet. */
-  v.object({ kind: v.literal("none") }),
+  v.object({ kind: v.literal("notBegun") }),
   /** The gameweek begun last, with him in none of its lineup: signed since, say. */
   v.object({ kind: v.literal("notInLineup"), gameweek: v.number() }),
   v.object({ kind: v.literal("unscored"), gameweek: v.number(), reason: v.string() }),
@@ -33,7 +33,7 @@ export const ofPlayer = query({
   handler: async (ctx, { leagueId, playerCode }): Promise<LastGameweek> => {
     const { league, team } = await managerOf(ctx, leagueId);
     const gameweek = (await begunGameweeks(ctx, league)).at(-1);
-    if (gameweek === undefined) return { kind: "none" };
+    if (gameweek === undefined) return { kind: "notBegun" };
     try {
       const versionIn = await siteVersionByGameweek(ctx);
       const season = await seasonRules(ctx, leagueId);
