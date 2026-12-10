@@ -1,6 +1,7 @@
 // What the matchup says, in one place for Craig to change in the pull request.
 
 import type { MatchBreakdown, MatchupSide, SlotStatus } from "../../convex/matchup/matchupShape";
+import { shownPosition } from "../../convex/positions/positionTables";
 import { fewestTeamsWords, leagueAverageWords, noHeadToHeadsTotalPointsWords } from "../shared/words";
 import { clockWords, fullTime, halfTime, overrideLabels, removeOverrideWords, scoreWords, versusWords, VIDIPRINTER_TITLE } from "../shared/match/words";
 import { gameweekWords, weekdayTimeWords, weekdayWords, whenWords } from "../shared/when/words";
@@ -47,7 +48,7 @@ export const gameSwitchWords = (game: number, opponent: string | null) => `${GAM
 /** A side's pitch (spec/10, The matchup, as a live match; #850), and each man on it: "Haaland, ST
  *  Poacher, 13". */
 export const sidePitchLabel = (teamName: string) => `${teamName}'s pitch`;
-export const pitchPlayerLabel = (name: string, position: string, role: string, points: string) => `${name}, ${position} ${role}, ${points}`;
+export const pitchPlayerLabel = (name: string, position: string, role: string, points: string) => `${name}, ${shownPosition(position)} ${role}, ${points}`;
 export { BENCH_TITLE } from "../shared/words";
 /** Each side's panel's title (the approved picture): its team's name, read out, is the panel's. */
 export const LINEUP_TITLE = "Line-up";

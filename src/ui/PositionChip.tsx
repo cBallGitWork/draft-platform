@@ -1,4 +1,4 @@
-import type { Position } from "../../convex/positions/positionTables";
+import { type Position, shownPosition } from "../../convex/positions/positionTables";
 import { POSITION_NAMES } from "../shared/words";
 
 // A position's code on a square solid chip in its area's colour (plate.md, Marks: position chips):
@@ -47,7 +47,7 @@ export function PositionChip({ label, dimmed = false }: { label: Position; dimme
   const { fill, ink } = CHIP_COLOURS[label];
   return (
     <abbr title={POSITION_NAMES[label]} className={`inline-block min-w-chip px-1 text-center font-bold no-underline ${fill} ${ink}${dimmed ? ` ${DIMMED}` : ""}`}>
-      {label}
+      {shownPosition(label)}
     </abbr>
   );
 }

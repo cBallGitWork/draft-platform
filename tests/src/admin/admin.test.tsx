@@ -219,7 +219,7 @@ describe("correcting a player", () => {
     const positions = within(await findWoltemade()).getByRole("list", { name: positionsListLabel(WOLTEMADE.name) });
     expect(within(positions).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
       "ST from his starts, flagged: 4 starts in a row elsewhereRemove",
-      "CAM from his label, unconfirmedRemove",
+      "AM from his label, unconfirmedRemove",
     ]);
   });
 
@@ -235,6 +235,16 @@ describe("correcting a player", () => {
     await userEvent.click(within(found).getByRole("button", { name: setWords }));
     expect(app.admin.setPosition).toHaveBeenCalledExactlyOnceWith(WOLTEMADE.code, "SS");
     expect(within(found).queryByRole("combobox", { name: unplacedAreaLabel(WOLTEMADE.name) })).toBeNull();
+  });
+
+  it("S06.13: the list reads DM, and choosing it saves the stored CDM", async () => {
+    const app = openDashboard();
+    const found = await findWoltemade();
+    const give = within(found).getByRole("combobox", { name: setLabel(WOLTEMADE.name) });
+    expect(within(give).queryByRole("option", { name: "CDM" })).toBeNull();
+    await userEvent.selectOptions(give, within(give).getByRole("option", { name: "DM" }));
+    await userEvent.click(within(found).getByRole("button", { name: setWords }));
+    expect(app.admin.setPosition).toHaveBeenCalledExactlyOnceWith(WOLTEMADE.code, "CDM");
   });
 
   it("#911: sets the area a player no feed has placed counts towards, and clears it", async () => {

@@ -57,7 +57,7 @@ describe("the page", () => {
     openTeam();
     const rows = (await table()).getAllByRole("row").slice(1);
     expect(rows.map((row) => within(row).getAllByRole("cell").map((cell) => cell.textContent))).toEqual([
-      ["CAM W", "41.5"],
+      ["AM W", "41.5"],
       ["W", "—"],
     ]);
     expect(within(rows[0]).getByRole("rowheader").textContent).toContain("CHE");

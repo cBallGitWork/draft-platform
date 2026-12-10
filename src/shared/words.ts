@@ -140,7 +140,7 @@ export const freeAgentWords = "Free agent";
 export const BID_ORDER_TITLE = "Bid order";
 export const BIDS_SETTLE_TITLE = "Bids settle";
 export const bottomBidsFirstWords = "Bottom of the table bids first.";
-/** Between the items of a short list in a line: a player's positions, "CDM, CM". */
+/** Between the items of a short list in a line: a player's positions, "DM, CM". */
 export const listSeparator = ", ";
 
 /** The bench's title, on Tactics and under a matchup's lineup alike. */

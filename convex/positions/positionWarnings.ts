@@ -18,7 +18,7 @@ import type { Line } from "../shared/lineNames";
 import { lineNow } from "./playerLines";
 import { workedOutNow } from "./playerPositions";
 import { howPositionsCount, type HowPositionsCount } from "./positionSettings";
-import { POSITIONS, type Position } from "./positionTables";
+import { POSITIONS, shownPosition, type Position } from "./positionTables";
 import { position as positionArg } from "../schema";
 
 // Warning a manager when one of his players is losing a position (#23; spec/06, When positions
@@ -44,7 +44,8 @@ const staysPut = `${staysInSlot}, and the line-up check shows him out of positio
 
 /** The letter warning a manager of `news`, in one place for Craig to change. */
 export function positionLetter(news: PositionNews): { subject: string; body: string } {
-  const { playerName, position, fromGameweek } = news;
+  const { playerName, fromGameweek } = news;
+  const position = shownPosition(news.position);
   switch (news.step) {
     case "flagged":
       return {

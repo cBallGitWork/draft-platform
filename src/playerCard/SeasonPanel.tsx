@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { STAT_CATALOGUE } from "../../convex/scoring/statCatalogueList";
 import { MINUTES_STAT } from "../../convex/stats/matchRecords";
+import { shownPosition } from "../../convex/positions/positionTables";
 import { useChoiceAmong } from "../shared/useChoiceAmong";
 import { Choice } from "../ui/Choice";
 import { cellClassOf, ColumnHeads, type ColumnWords } from "../ui/ColumnHeads";
@@ -103,7 +104,7 @@ export function Season({
   const switches = (
     <span className="flex flex-wrap items-center gap-3">
       {chosen !== undefined && card.pricedAt.length > 1 && (
-        <Choice label={pricedAtLabel} name={PRICED_AT_CHOICE} options={card.pricedAt} words={(position) => position} chosen={chosen} onChoose={choose} labelShown={false} />
+        <Choice label={pricedAtLabel} name={PRICED_AT_CHOICE} options={card.pricedAt} words={shownPosition} chosen={chosen} onChoose={choose} labelShown={false} />
       )}
       {rows.length > 0 && <Choice label={logViewLabel} name={LOG_VIEW_CHOICE} options={LOG_VIEWS} words={logViews} chosen={view} onChoose={setView} labelShown={false} />}
     </span>

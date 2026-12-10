@@ -1,4 +1,4 @@
-import type { Position } from "../../convex/positions/positionTables";
+import { type Position, shownPosition } from "../../convex/positions/positionTables";
 import { listSeparator, POSITION_NAMES } from "../shared/words";
 import { chipColoursOf } from "./PositionChip";
 
@@ -11,12 +11,12 @@ export function PositionCode({ position }: { position: Position }) {
   const colours = text ?? `px-1 ${fill} ${ink}`;
   return (
     <abbr title={POSITION_NAMES[position]} className={`no-underline ${colours}`}>
-      {position}
+      {shownPosition(position)}
     </abbr>
   );
 }
 
-/** His positions in a line: "CDM, CM". `spaced` sets them side by side as a table's chips are
+/** His positions in a line: "DM, CM". `spaced` sets them side by side as a table's chips are
  *  (the Squad tab), a gap drawn between them and a space for screen readers. */
 export function PositionCodes({ positions, spaced = false }: { positions: readonly Position[]; spaced?: boolean }) {
   const codes = positions.map((position, index) => (

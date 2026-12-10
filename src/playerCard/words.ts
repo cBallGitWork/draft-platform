@@ -2,6 +2,7 @@
 
 import type { CategoryWhy, Cut, PricedBy, SlotValue } from "../../convex/scoring/scoring";
 import type { WaiverOrderType } from "../../convex/rules/leagueRulesShape";
+import { shownPosition } from "../../convex/positions/positionTables";
 import type { FirstRun } from "../myTeam/claims/words";
 import { AREA_PLAYER_WORDS, bottomBidsFirstWords, figureWords, notHeldLabel, notHeldShown, SEASON_POINTS_WORDS, signedWords, statNames, thousandsWords, underSiteScoringWords } from "../shared/words";
 import { versusWords } from "../shared/match/words";
@@ -31,8 +32,8 @@ export const chanceWords = (percent: number) => `${percent}% chance of playing n
 /** His figures beside his name, at the position the switch is on (spec/12 S12.1; #1027). */
 export const figureLabels = { seasonPoints: SEASON_POINTS_WORDS, aMatch: "Pts per game", minutes: "Minutes", lastFive: "Form" } as const;
 /** His rank among every player holding the position the switch is on (Craig, 9 Nov 2026, on
- *  #1027): "Rank at CAM", "4th of 38". */
-export const rankLabel = (position: string | null) => (position === null ? "Rank" : `Rank at ${position}`);
+ *  #1027): "Rank at AM", "4th of 38". */
+export const rankLabel = (position: string | null) => (position === null ? "Rank" : `Rank at ${shownPosition(position)}`);
 export const rankOfWords = (of: number) => `of ${figureWords(of)}`;
 export { placeWords } from "../shared/words";
 /** The placeholders the card keeps in their places until their data comes (the README's table). */
@@ -112,7 +113,7 @@ const pricedByWords = (pricedBy: PricedBy) => {
     case "area":
       return ` for ${AREA_PLAYER_WORDS[pricedBy.area]}`;
     case "position":
-      return ` for ${pricedBy.position}`;
+      return ` for ${shownPosition(pricedBy.position)}`;
     case "formation":
       return ` for a ${pricedBy.formation}`;
     default:

@@ -8,6 +8,16 @@
 export const POSITIONS = ["GK", "CB", "FB", "WB", "CDM", "CM", "WM", "CAM", "W", "SS", "ST"] as const;
 export type Position = (typeof POSITIONS)[number];
 
+/** The stored codes a manager reads otherwise (spec/06 `S06.13`): DM and AM, never CDM and CAM.
+ *  Saved data keeps the codes; only what a screen, a letter or a brief prints changes. */
+const SAID_AS: Partial<Record<string, string>> = { CDM: "DM", CAM: "AM" };
+
+/** A position's code as a manager reads it; any other code (a classic line's) as it is. */
+export const shownPosition = (code: string) => SAID_AS[code] ?? code;
+
+/** Positions in a line as a manager reads them: "DM, CM". */
+export const shownPositions = (codes: readonly string[]) => codes.map(shownPosition).join(", ");
+
 /** Where a position falls in POSITIONS, back to front; none goes last. */
 export const positionRank = (position: Position | null) => (position === null ? POSITIONS.length : POSITIONS.indexOf(position));
 

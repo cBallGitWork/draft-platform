@@ -2,6 +2,7 @@
 // docs/design/approved/draft-room/), in one place for Craig to change in the pull request.
 
 import { DRAFT_LIST_MOST } from "../../convex/draft/draftLimits";
+import { shownPosition } from "../../convex/positions/positionTables";
 import { DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS } from "../../convex/shared/time";
 import { failedWords, placeWords, playersCount, statColumns, viaWords } from "../shared/words";
 import type { DraftList } from "./seam";
@@ -192,10 +193,10 @@ export const inGamesWords = (games: number) => (games === 1 ? " in 1 game" : ` i
 /** A player not in last season's data (Craig, 4 Nov 2026). */
 export const newcomerWords = "Not in last season's data";
 export const yourSquadHead = "Your squad";
-/** How many of his position and of his club the reader's squad holds: "CAM 0, MUN 1 of 2", the club
+/** How many of his position and of his club the reader's squad holds: "AM 0, MUN 1 of 2", the club
  *  maximum left off where the league sets none. */
 export const yourSquadWords = (position: string, atPosition: number, club: string, atClub: number, maxPerClub: number | null) =>
-  `${position} ${atPosition}, ${club} ${atClub}${maxPerClub === null ? "" : ` of ${maxPerClub}`}`;
+  `${shownPosition(position)} ${atPosition}, ${club} ${atClub}${maxPerClub === null ? "" : ` of ${maxPerClub}`}`;
 export { playerCardWords } from "../shared/words";
 export const pickFailedWords = "The pick couldn't be made. Try again.";
 export const undoFailedWords = "The pick couldn't be undone. Try again.";

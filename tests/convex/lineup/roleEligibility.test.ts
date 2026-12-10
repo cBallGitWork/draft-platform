@@ -53,7 +53,7 @@ describe("a lineup with a starter on a role he can't take", () => {
   test("on any other attack role, the slot's first included, it is refused, said in words", () => {
     const problems = lineupProblems(onRole("targetMan"), asCam, openLimits());
     expect(problems).toEqual([{ kind: "roleNotHis", playerCode: striker.playerCode, role: "targetMan", positions: ["CAM"] }]);
-    expect(problemWords(problems[0], (code) => `Player ${code}`)).toBe(`Player ${striker.playerCode} plays CAM, so he can't play Target man.`);
+    expect(problemWords(problems[0], (code) => `Player ${code}`)).toBe(`Player ${striker.playerCode} plays AM, so he can't play Target man.`);
     expect(lineupProblems(onRole(undefined), asCam, openLimits())).toMatchObject([{ kind: "roleNotHis", role: "poacher" }]);
   });
 });

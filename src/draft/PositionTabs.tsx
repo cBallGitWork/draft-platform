@@ -1,4 +1,4 @@
-import { POSITIONS, type Position } from "../../convex/positions/positionTables";
+import { POSITIONS, shownPosition, type Position } from "../../convex/positions/positionTables";
 import { POSITION_NAMES } from "../shared/words";
 import { everyPositionTabWords, positionTabsLabel } from "./words";
 
@@ -22,7 +22,7 @@ export function PositionTabs({ chosen, choose }: { chosen: Position | null; choo
       onClick={() => choose(position)}
       className={TAB}
     >
-      {position ?? everyPositionTabWords}
+      {position === null ? everyPositionTabWords : shownPosition(position)}
     </button>
   );
   return (

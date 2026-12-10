@@ -80,11 +80,11 @@ describe("this season", () => {
     const { season } = await seasonOf();
     const keys = within(season.getByRole("radiogroup", { name: pricedAtLabel })).getAllByRole("radio");
 
-    expect(keys.map((key) => key.closest("label")!.textContent)).toEqual(["CAM", "W"]);
+    expect(keys.map((key) => key.closest("label")!.textContent)).toEqual(["AM", "W"]);
     expect(keys.map((key) => (key as HTMLInputElement).checked)).toEqual([true, false]);
     expect(cellsOf(season, 1)).toEqual(["2", "2–1", "90", "1", "1", "0", "12"]);
     await selectMatch(PRICED_OPPONENT, 1);
-    expect(breakdownLines(2)).toEqual(["Goals scored 1 at 5 each 5", "Assists 1 at 5 each for CAM 5", "Minutes 90, 2 for 60 or more 2", scoredUnderWords(PRICED_VERSION)]);
+    expect(breakdownLines(2)).toEqual(["Goals scored 1 at 5 each 5", "Assists 1 at 5 each for AM 5", "Minutes 90, 2 for 60 or more 2", scoredUnderWords(PRICED_VERSION)]);
   });
 
   it("choosing another position re-prices every match there", async () => {
@@ -101,7 +101,7 @@ describe("this season", () => {
   it("the arrow keys move the switch, as a radio group", async () => {
     openCard();
     const { season } = await seasonOf();
-    await userEvent.click(season.getByRole("radio", { name: "CAM" }));
+    await userEvent.click(season.getByRole("radio", { name: "AM" }));
     await userEvent.keyboard("{ArrowRight}");
     expect((season.getByRole("radio", { name: "W" }) as HTMLInputElement).checked).toBe(true);
   });

@@ -9,7 +9,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { RoomFigure } from "../../../convex/draft/draftPlayers";
 import { cardOpensAt } from "../../../convex/playerCard/cardPoints";
-import { POSITIONS } from "../../../convex/positions/positionTables";
+import { POSITIONS, shownPosition } from "../../../convex/positions/positionTables";
 import type { ListedPlayer } from "../../../convex/scouting/playersList";
 import { NO_FIGURES } from "../../../convex/scouting/playersOrder";
 import { STAT_CATALOGUE } from "../../../convex/scoring/statCatalogueList";
@@ -136,8 +136,8 @@ describe("the players list", () => {
   it("keeps only the position tab's players, every position a tab in its fixed order, All again showing everyone", async () => {
     openDraft({ draft: draftAt(true), figures: FIGURES });
     const tabs = within(await list()).getByRole("group", { name: positionTabsLabel });
-    expect(within(tabs).getAllByRole("button").map((each) => each.textContent)).toEqual([everyPositionTabWords, ...POSITIONS]);
-    await userEvent.click(within(tabs).getByRole("button", { name: "CAM" }));
+    expect(within(tabs).getAllByRole("button").map((each) => each.textContent)).toEqual([everyPositionTabWords, ...POSITIONS.map(shownPosition)]);
+    await userEvent.click(within(tabs).getByRole("button", { name: "AM" }));
     expect(await rowNames()).toEqual([PALMER.name]);
     await userEvent.click(within(tabs).getByRole("button", { name: everyPositionTabWords }));
     expect(await rowNames()).toHaveLength(3);
