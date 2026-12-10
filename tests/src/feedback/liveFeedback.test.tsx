@@ -23,7 +23,7 @@ const FEEDBACK_ID = "feedback-1" as Id<"feedback">;
 
 const seam = () => renderHook(() => useLiveFeedback()).result.current;
 
-test("S15.15: sending asks feedback/feedback:send with the message and its page, and resolves with no problem once stored", async () => {
+test("sending asks feedback/feedback:send with the message, and resolves with no problem once stored", async () => {
   convex.send.mockResolvedValue(null);
   expect(await seam().send("Hello", "/table")).toBeNull();
   expect(convex.send).toHaveBeenCalledWith({ message: "Hello", page: "/table" });
