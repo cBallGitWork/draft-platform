@@ -14,8 +14,6 @@ export const classicsFoldWords = (count: number) => `Classic sides (${count})`;
 export const hitsWords = (count: number, more: boolean) => (more ? `More than ${count} entries` : count === 1 ? "1 entry" : `${count} entries`);
 export const noHitsWords = "Nothing found.";
 export const searchingWords = "Searching…";
-export const loadingWords = "Loading the Guide…";
-export const emptyGuideWords = "Nothing in the Guide yet.";
 /** An entry whose address is old: it was removed, or never was. */
 export const goneWords = "That entry isn't in the Guide. Pick one from the sections.";
 /** Between the open entry's section and its title on its plate. */

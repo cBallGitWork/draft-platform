@@ -2,12 +2,14 @@
 // sections and entries down the left, the open entry on the right. The entries themselves are
 // held data.
 
+import { emptyGuideWords, loadingGuideWords } from "../../shared/guideWords";
+
 export const guideEditWords = {
   listTitle: "Sections and entries",
   listAside: "What managers see in the Guide, in this order",
-  loading: "Loading the Guide…",
-  empty: "Nothing in the Guide yet.",
-  entries: (count: number) => (count === 0 ? "empty" : count === 1 ? "1 entry" : `${count} entries`),
+  loading: loadingGuideWords,
+  empty: emptyGuideWords,
+  entries: (count: number) => (count === 0 ? "empty" : `${count} ${count === 1 ? "entry" : "entries"}`),
   /** Tactics' formation and classic-side entries, each under a row of its own (S23.7). */
   presets: "Formations",
   classics: "Classic sides",

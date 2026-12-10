@@ -2,16 +2,15 @@ import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { LEAGUE_DESK, LEAGUE_DESK_MAIN } from "../leagues/LeagueLinks";
 import { foldedGlyph, openGlyph } from "../shared/controls/words";
+import { emptyGuideWords, loadingGuideWords } from "../shared/guideWords";
 import { Loading, PageSection, Panel, PanelNote } from "../ui/Panel";
 import { entryOf, GUIDE_PATH, guideSearchFor, keyOf, LEAGUE_PAGE_LINKS, sameEntry, type GuideSearch } from "./paths";
 import type { EntryKey, GuideSection, GuideSeam } from "./seam";
 import {
   classicsFoldWords,
-  emptyGuideWords,
   GUIDE_TITLE,
   goneWords,
   hitsWords,
-  loadingWords,
   noHitsWords,
   pathGlyph,
   presetsFoldWords,
@@ -38,7 +37,7 @@ const ENTRY_ROW = `${ROW} aria-[current=page]:shadow-current-edge`;
 export function GuidePage({ seam, search, leagueId }: { seam: GuideSeam; search: GuideSearch; leagueId: string | null }) {
   const sections = seam.useSections();
   const [term, setTerm] = useState("");
-  if (sections === undefined) return <Loading className="p-2">{loadingWords}</Loading>;
+  if (sections === undefined) return <Loading className="p-2">{loadingGuideWords}</Loading>;
   const first = placesIn(sections)[0];
   const opened = entryOf(search) ?? (first === undefined ? null : keyOf(first.entry));
   return (
@@ -187,7 +186,7 @@ function OpenEntry({ seam, place, entry, leagueId }: { seam: GuideSeam; place: P
       {place === undefined || text === null ? (
         <PanelNote>{goneWords}</PanelNote>
       ) : text === undefined ? (
-        <Loading className="p-3">{loadingWords}</Loading>
+        <Loading className="p-3">{loadingGuideWords}</Loading>
       ) : (
         <div className="flex max-w-3xl flex-col gap-3 p-3">
           {text.split(/\n\s*\n/).map((paragraph, index) => (
