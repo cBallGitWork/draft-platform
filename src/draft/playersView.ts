@@ -10,9 +10,9 @@ import { folded } from "../scouting/findPlayers";
 import type { ListedPlayer } from "../scouting/seam";
 import type { RoomFigure } from "./seam";
 
-/** A player on the list: Scouting's, with his draft figures, or none while he has none (a player
- *  who joined since they were read). */
-export type RoomPlayer = ListedPlayer & { figure: RoomFigure | null };
+/** A player on the list: Scouting's, with his draft figures (`withFigures` lists only those who have
+ *  them). */
+export type RoomPlayer = ListedPlayer & { figure: RoomFigure };
 
 /** The overview's columns, in the picture's order. */
 export const OVERVIEW_COLUMNS = ["appearances", "goals", "assists", "cleanSheets"] as const satisfies readonly OverviewStat[];
@@ -36,10 +36,14 @@ export const FIRST_DESCENDING: Record<RoomSortColumn, boolean> = {
   stat: true,
 };
 
-/** Each player with his figure, by his code. */
+/** Each player with his figure, by his code. One the figures leave out has no position yet, so he
+ *  isn't listed, never greyed out (`S04.34`); one who joined since they were read waits for them. */
 export function withFigures(players: readonly ListedPlayer[], figures: readonly RoomFigure[]): RoomPlayer[] {
   const byCode = new Map(figures.map((figure) => [figure.code, figure]));
-  return players.map((player) => ({ ...player, figure: byCode.get(player.code) ?? null }));
+  return players.flatMap((player) => {
+    const figure = byCode.get(player.code);
+    return figure === undefined ? [] : [{ ...player, figure }];
+  });
 }
 
 /** Whether Find's `text` names the player, in his short or full name, or his club's name or code. */
@@ -56,13 +60,13 @@ export function keptPlayers<Player extends ListedPlayer>(players: readonly Playe
 function figureOf(player: RoomPlayer, by: Exclude<RoomSortColumn, "name">): number | null {
   switch (by) {
     case "rank":
-      return player.figure?.rank ?? null;
+      return player.figure.rank;
     case "lastSeasonPoints":
-      return player.figure?.lastSeasonPoints ?? null;
+      return player.figure.lastSeasonPoints;
     case "stat":
       return player.stat;
     default:
-      return player.figure?.overview[by] ?? null;
+      return player.figure.overview[by];
   }
 }
 
