@@ -51,7 +51,7 @@ const EXPLAINED: [said: string, entry: string][] = [
   ["role codes", "Roles"],
   // The basics the commissioner reader missed (Craig, 10 Dec 2026, on #3154).
   ["joining with an invite", "Joining with an invite"],
-  ["the draft order", "Draft order"],
+  ["the draft order", "Draft order"], // one-home-ok: Craig's topic and its entry
   ["table tie-breaks", "Table tie-breaks"],
   ["play-offs", "Play-offs"],
 ];
