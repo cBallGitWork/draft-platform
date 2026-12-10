@@ -17,6 +17,7 @@ export function kindLink(kind: LetterKind): LetterLink | undefined {
     case "waivers":
       return { to: "transactions" };
     case "lineup":
+    case "deadline":
       return { to: "tactics" };
     case "positions":
       return { to: "squad" };

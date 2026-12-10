@@ -7,7 +7,7 @@ import type { Id } from "../_generated/dataModel";
 
 /** What a letter is about, which its chip on Mail names (approved/mail): one for each kind of
  *  letter Mail files (spec/16, S16.5), its words in src/mail/words.ts (`letterKindWords`). */
-export const LETTER_KINDS = ["trade", "waivers", "assigned", "commissioner", "league", "draft", "lineup", "positions", "scout", "recap", "patch"] as const;
+export const LETTER_KINDS = ["trade", "waivers", "assigned", "commissioner", "league", "draft", "lineup", "deadline", "positions", "scout", "recap", "patch"] as const;
 export type LetterKind = (typeof LETTER_KINDS)[number];
 export const letterKind = v.union(...LETTER_KINDS.map((kind) => v.literal(kind)));
 
@@ -38,6 +38,11 @@ export const runnerPart = v.union(...RUNNER_PARTS.map((part) => v.literal(part))
  *  with none is the league's, the scout's or the site's, by its kind. */
 export const letterSender = v.union(v.object({ team: v.id("teams") }), v.object({ runner: v.string(), part: runnerPart }));
 export type LetterSender = Infer<typeof letterSender>;
+
+/** How a lineup stands, as its deadline letter tells it (S16.4): its eleven's empty slots, and its
+ *  starters flagged doubtful and out (S12.9). */
+export const lineupStanding = v.object({ empty: v.number(), doubts: v.number(), out: v.number() });
+export type LineupStanding = Infer<typeof lineupStanding>;
 
 /** The trade offer a letter links to, if it links to one. */
 export const offerOf = (link: LetterLink | null | undefined): Id<"tradeOffers"> | undefined =>

@@ -44,6 +44,12 @@ letters, newest first. It reports; it never advises.
   on #1030). `S16.8`
 - A deadline letter is in Needs you only when the lineup needs something: an empty slot, or a
   doubt or an injured player in the eleven (Craig, 14 Nov 2026, on #1030). `S16.9`
+- The deadline letter is filed 24 hours before each gameweek's deadline, to every manager with a
+  team, every gameweek, whether or not the lineup needs something (Craig, 10 Dec 2026, on #2971).
+  `S16.14`
+- Once the deadline has passed, the deadline letter reads "GW10 locked Sat 14 Nov, 11:00", with no
+  countdown and the lineup line as it locked, still linking to Tactics (Craig, 10 Dec 2026, on
+  #2971). `S16.15`
 - A letter with nothing to act on links to where the change shows: a rule change to League rules,
   a join or a rename to the league's teams. A letter whose change shows nowhere has no link (Craig,
   14 Nov 2026, on #1030). `S16.10`

@@ -1,6 +1,6 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
-import { letterKind, letterLink, letterSender } from "../mail/letterShape";
+import { letterKind, letterLink, letterSender, lineupStanding } from "../mail/letterShape";
 
 // Mail (#26, spec/16). A letter is filed as one row for each person it's to, so who got it is
 // fixed when it's filed: someone who joins later doesn't get the league's old letters.
@@ -39,6 +39,10 @@ export const letterFields = {
   /** The ask to be commissioner this letter asks its reader to vote on (spec/01 S01.8), with For
    *  and Against while the vote runs; absent on every other letter. */
   askVote: v.optional(v.id("commissionerAsks")),
+  /** On a deadline letter (S16.5), the gameweek, its deadline and whose lineup it tells, its words
+   *  read when it is shown (`deadlineLetter.ts`), and `stood`, how the lineup stood as it locked,
+   *  kept once it has; absent on every other letter. */
+  deadline: v.optional(v.object({ gameweek: v.number(), at: v.number(), teamId: v.id("teams"), stood: v.optional(lineupStanding) })),
   /** When `to` opened it; absent while unread. */
   readAt: v.optional(v.number()),
 };

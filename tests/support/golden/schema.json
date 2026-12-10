@@ -7312,6 +7312,12 @@
               "type": "number"
             },
             "optional": false
+          },
+          "deadlineLetterFiled": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
           }
         }
       }
@@ -7859,6 +7865,10 @@
                 },
                 {
                   "type": "literal",
+                  "value": "deadline"
+                },
+                {
+                  "type": "literal",
                   "value": "positions"
                 },
                 {
@@ -8081,6 +8091,59 @@
             "fieldType": {
               "type": "id",
               "tableName": "commissionerAsks"
+            },
+            "optional": true
+          },
+          "deadline": {
+            "fieldType": {
+              "type": "object",
+              "value": {
+                "gameweek": {
+                  "fieldType": {
+                    "type": "number"
+                  },
+                  "optional": false
+                },
+                "at": {
+                  "fieldType": {
+                    "type": "number"
+                  },
+                  "optional": false
+                },
+                "teamId": {
+                  "fieldType": {
+                    "type": "id",
+                    "tableName": "teams"
+                  },
+                  "optional": false
+                },
+                "stood": {
+                  "fieldType": {
+                    "type": "object",
+                    "value": {
+                      "empty": {
+                        "fieldType": {
+                          "type": "number"
+                        },
+                        "optional": false
+                      },
+                      "doubts": {
+                        "fieldType": {
+                          "type": "number"
+                        },
+                        "optional": false
+                      },
+                      "out": {
+                        "fieldType": {
+                          "type": "number"
+                        },
+                        "optional": false
+                      }
+                    }
+                  },
+                  "optional": true
+                }
+              }
             },
             "optional": true
           },
