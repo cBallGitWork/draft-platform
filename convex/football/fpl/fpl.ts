@@ -4,12 +4,12 @@
 // player's news (#381) and flag (#1206) and each match's score (#49). One change: FPL names a club by its
 // per-season id, and this hands on the club's season-stable code instead. A player comes out on
 // FPL's code, or on his Sportmonks id once the `playerKey` setting says so (S20.34, #3017); a club
-// likewise once the `clubKey` setting does (#3159).
+// likewise once the `clubKey` setting does (#3159), and a match once the `matchKey` setting does (#3163).
 
 import { internal } from "../../_generated/api";
 import type { ActionCtx } from "../../_generated/server";
 import { FPL_BOOTSTRAP_URL, FPL_FIXTURES_URL, getJson, getShaped, type Football } from "../football";
-import { keyedClubs, keyedPlayers } from "../feedIds";
+import { keyedClubs, keyedMatches, keyedPlayers, type MatchIds } from "../feedIds";
 import { fplScoreRead, readEach } from "../scoreReads";
 import type { Infer } from "convex/values";
 import type { availability } from "../../schema";
@@ -84,15 +84,29 @@ export interface RawFixture {
   team_a_score?: number | null;
 }
 
-/** Bootstrap and the season's fixtures, each man and club on the key players and clubs are on
- *  (`keyedPlayers` and `keyedClubs` in feedIds.ts): `hiddenIds` holds FPL's per-season ids for the
- *  men that leaves out. */
-export type FplPayloads = { bootstrap: RawBootstrap; fixtures: RawFixture[]; hiddenIds: ReadonlySet<number> };
+/** Bootstrap and the season's fixtures, each man, club and match on the key its kind is on
+ *  (`keyedPlayers`, `keyedClubs` and `keyedMatches` in feedIds.ts): `hiddenIds` holds FPL's
+ *  per-season ids for the men that leaves out and `hiddenMatchIds` for the matches, and `matchIds`
+ *  puts the Premier League's matches on the same key (`fixtureCodeIn`). */
+export type FplPayloads = {
+  bootstrap: RawBootstrap;
+  fixtures: RawFixture[];
+  hiddenIds: ReadonlySet<number>;
+  hiddenMatchIds: ReadonlySet<number>;
+  matchIds: MatchIds;
+};
 
 /** FPL's bootstrap and the season's fixtures, read now. */
 export async function readFplPayloads(ctx: ActionCtx): Promise<FplPayloads> {
-  const [bootstrap, fixtures, keyed] = await Promise.all([getJson(FPL_BOOTSTRAP_URL), getJson(FPL_FIXTURES_URL), keyer(ctx)]);
-  return { ...keyed(bootstrap as RawBootstrap), fixtures: fixtures as RawFixture[] };
+  const [bootstrap, fixtures, keyed, matchIds] = await Promise.all([getJson(FPL_BOOTSTRAP_URL), getJson(FPL_FIXTURES_URL), keyer(ctx), readMatchIds(ctx)]);
+  const matches = keyedMatches(fixtures as RawFixture[], matchIds);
+  return { ...keyed(bootstrap as RawBootstrap), fixtures: matches.fixtures, hiddenMatchIds: matches.hiddenIds, matchIds };
+}
+
+/** Each FPL fixture code's Sportmonks id through the link, or null while the `matchKey` setting is
+ *  FPL's code. */
+export async function readMatchIds(ctx: ActionCtx): Promise<MatchIds> {
+  return sportmonksIds(await ctx.runQuery(internal.football.sportmonks.fplLinksSync.matchKeys, {}));
 }
 
 /** Bootstrap, each man and club on the key players and clubs are on. */

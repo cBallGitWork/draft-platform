@@ -231,6 +231,15 @@ export const clubKeys = internalQuery({
   handler: async (ctx) => ((await savedSetting(ctx, "clubKey")) === "sportmonksId" ? await linkedClubs(ctx) : null),
 });
 
+/** What FPL's and the Premier League's reads hand matches over on (S20.34, `keyedMatches` and
+ *  `fixtureCodeIn` in feedIds.ts): null while the `matchKey` setting is FPL's code, as it is until
+ *  the matches switch (#3020) sets it, otherwise every match's link. */
+export const matchKeys = internalQuery({
+  args: {},
+  returns: keyLinks,
+  handler: async (ctx) => ((await savedSetting(ctx, "matchKey")) === "sportmonksId" ? await linkedOf(ctx, "match", MATCHES_MOST, "matches") : null),
+});
+
 /** Every club linked to FPL's code for it: its Sportmonks id and that code. */
 export function linkedClubs(ctx: QueryCtx): Promise<{ code: number; fplCode: number }[]> {
   return linkedOf(ctx, "club", CLUBS_MOST, "clubs");

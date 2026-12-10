@@ -2,10 +2,10 @@
 // sheet (#22's raw material) and every stat Opta counted for him (#27's). Adapted from epl-draft's
 // premierleague/teamSheet.ts and playerMatch.ts (20 Oct 2026), not shared: epl-draft draws the
 // sheet and sums a few stats, where this keeps the place and every stat as the feed names it.
-// Players and matches come out as FPL's codes, through the bridge in `feedIds.ts`.
+// Players and matches come out on the keys their kinds are on, through the bridge in `feedIds.ts`.
 
 import { errorMessage } from "../../shared/errors";
-import { fixtureCodeIn, matchPlayers, namedMen, type UnmatchedPlayer } from "../feedIds";
+import { fixtureCodeIn, matchPlayers, namedMen, type MatchIds, type UnmatchedPlayer } from "../feedIds";
 import {
   PL_FULL_TIME,
   PL_FULL_TIME_PHASE,
@@ -46,13 +46,14 @@ export interface PlStatLine {
  *  report the fault. */
 export type SheetFaults = "throw" | "report";
 
-/** Every named man's slot, from both sides' sheets. A side not yet named has no slots. */
+/** Every named man's slot, from both sides' sheets, under the match's key (`matchIds`, as
+ *  `fixtureCodeIn`). A side not yet named has no slots. */
 export function matchSlots(
   fixture: RawPlFixture,
   codeByOpta: ReadonlyMap<string, number>,
-  onFault: SheetFaults = "throw",
+  { onFault = "throw", matchIds = null }: { onFault?: SheetFaults; matchIds?: MatchIds } = {},
 ): { slots: MatchSlot[]; unmatched: UnmatchedPlayer[]; faults: string[] } {
-  const fixtureCode = requireFixtureCode(fixture);
+  const fixtureCode = requireFixtureCode(fixture, matchIds);
   const { codes, unmatched } = matchPlayers(fixture, codeByOpta);
   const slots: MatchSlot[] = [];
   const faults: string[] = [];
@@ -149,13 +150,15 @@ export function halfTimeStats(fixture: RawPlFixture): Map<number, Record<string,
 }
 
 /** A line for each man read, by the Premier League's player id. A read for another man than asked,
- *  or for one neither sheet names, is a caller's or the feed's mistake: it throws. */
+ *  or for one neither sheet names, is a caller's or the feed's mistake: it throws. Each line is under
+ *  the match's key (`matchIds`, as `fixtureCodeIn`). */
 export function plStatLines(
   fixture: RawPlFixture,
   reads: ReadonlyMap<number, RawPlPlayerStats>,
   codeByOpta: ReadonlyMap<string, number>,
+  matchIds: MatchIds = null,
 ): { lines: PlStatLine[]; unmatched: UnmatchedPlayer[] } {
-  const fixtureCode = requireFixtureCode(fixture);
+  const fixtureCode = requireFixtureCode(fixture, matchIds);
   const { codes, unmatched } = matchPlayers(fixture, codeByOpta);
   const named = new Set(namedMen(fixture).map((man) => man.id));
   const halfTime = halfTimeStats(fixture);
@@ -174,12 +177,14 @@ export function plStatLines(
   return { lines, unmatched: unmatched.filter((man) => reads.has(man.plPlayerId)) };
 }
 
-/** FPL's code for a Premier League fixture; one that carries none throws rather than file
- *  anything under no match. */
-export function requireFixtureCode(fixture: RawPlFixture): number {
-  const code = fixtureCodeIn(fixture);
-  if (code === null) {
+/** A Premier League fixture's key (`fixtureCodeIn`); one that carries no FPL code, or that no link
+ *  places once matches are on Sportmonks' ids, throws rather than file anything under no match. */
+export function requireFixtureCode(fixture: RawPlFixture, matchIds: MatchIds = null): number {
+  const fplCode = fixtureCodeIn(fixture);
+  if (fplCode === null) {
     throw new Error(`PL fixture ${fixture.id} carries no FPL fixture code (altIds ${JSON.stringify(fixture.altIds)})`);
   }
+  const code = fixtureCodeIn(fixture, matchIds);
+  if (code === null) throw new Error(`PL fixture ${fixture.id} is FPL's match ${fplCode}, which no link places on a Sportmonks id`);
   return code;
 }

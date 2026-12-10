@@ -53,13 +53,13 @@ export async function syncTeamSheets(ctx: ActionCtx, now: number, due: DueMatch[
 async function readTeamSheets(ctx: ActionCtx, due: DueMatch[], fpl: () => Promise<FplPayloads>): Promise<SideRunOutcome> {
   const matches: SideMatchOutcome[] = [];
   try {
-    const { bootstrap } = await fpl();
+    const { bootstrap, matchIds } = await fpl();
     const codeByOpta = codesByOpta(bootstrap.elements);
     const seasons = await readPlSeasons(fplSeason(bootstrap));
     for (const [gameweek, codes] of byGameweek(due)) {
       let listed: Map<number | null, number>;
       try {
-        listed = new Map((await readPlFixtures(seasons.current, gameweek)).map((each) => [fixtureCodeIn(each), each.id]));
+        listed = new Map((await readPlFixtures(seasons.current, gameweek)).map((each) => [fixtureCodeIn(each, matchIds), each.id]));
       } catch (error: unknown) {
         const message = logFailure(`gameweek ${gameweek}'s team sheets failed`, error);
         matches.push(...codes.map((fixtureCode) => ({ fixtureCode, ok: false as const, error: message })));
@@ -69,7 +69,7 @@ async function readTeamSheets(ctx: ActionCtx, due: DueMatch[], fpl: () => Promis
         try {
           const id = listed.get(fixtureCode);
           if (id === undefined) throw new Error(`the Premier League lists no match ${fixtureCode} in gameweek ${gameweek}`);
-          const { slots } = matchSlots(await readPlFixture(id), codeByOpta);
+          const { slots } = matchSlots(await readPlFixture(id), codeByOpta, { matchIds });
           const men = slots.map(sheetManOf);
           if (men.length > 0) await ctx.runMutation(internal.football.matchTeamSheets.store, { fixtureCode, men });
           matches.push({ fixtureCode, ok: true });

@@ -96,7 +96,10 @@ export const insertPlayerLinks = (ctx: MutationCtx, players: readonly Pick<Playe
 /** Each club's link from its Sportmonks id (`sportmonksIdOf`, shifted as a man's is) to its FPL code. */
 export const insertClubLinks = (ctx: MutationCtx, clubs: readonly { code: number }[]) => insertLinks(ctx, "club", clubs);
 
-async function insertLinks(ctx: MutationCtx, kind: "club" | "player", rows: readonly { code: number }[]) {
+/** Each match's link from its Sportmonks id (`sportmonksIdOf`, shifted as a man's is) to its FPL code. */
+export const insertMatchLinks = (ctx: MutationCtx, matches: readonly { code: number }[]) => insertLinks(ctx, "match", matches);
+
+async function insertLinks(ctx: MutationCtx, kind: "club" | "player" | "match", rows: readonly { code: number }[]) {
   for (const { code } of rows) {
     await ctx.db.insert("sportmonksFplLinks", { kind, code: sportmonksIdOf({ code }), fplCode: code, candidates: [], since: 0 });
   }
