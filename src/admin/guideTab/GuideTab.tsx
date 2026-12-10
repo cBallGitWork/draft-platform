@@ -150,8 +150,9 @@ function SectionList({
   const entryRow = (section: GuideSection, entry: Entry, shownWith: readonly Entry[], among: readonly Entry[], indent: string) => {
     const current = open !== undefined && sameEntry(keyOf(entry), keyOf(open.entry));
     return (
-      <div key={JSON.stringify(keyOf(entry))} className={`${ROW} ${indent}${current ? " bg-ground font-semibold shadow-current-edge" : ""}`}>
-        <button type="button" aria-pressed={current} onClick={() => pick(keyOf(entry))} className="flex min-h-tap flex-1 items-center text-left lg:min-h-row">
+      // On the phone the title takes its own line, its moves under it, so none is squeezed under the tap size.
+      <div key={JSON.stringify(keyOf(entry))} className={`${ROW} flex-wrap lg:flex-nowrap ${indent}${current ? " bg-ground font-semibold shadow-current-edge" : ""}`}>
+        <button type="button" aria-pressed={current} onClick={() => pick(keyOf(entry))} className="flex min-h-tap w-full items-center text-left lg:min-h-row lg:w-auto lg:flex-1">
           {entry.title}
         </button>
         <MoveButtons entry={entry} shownWith={shownWith} among={among} section={section} {...editing} />
