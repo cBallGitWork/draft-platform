@@ -1,9 +1,11 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import { action, internalAction, internalMutation, internalQuery, type ActionCtx } from "../_generated/server";
+import { pastFplMan } from "../football/sportmonks/fplLinksSync";
 import { siteScoringRefusals } from "../scoring/siteScoring";
 import { scoringSetShape, type StoredScoringSet } from "../scoring/scoringSetShape";
 import { adminOf, refuse } from "../shared/leagueAccess";
+import { savedSetting } from "../shared/platformSettingRows";
 import { zoneOf } from "../signIn/timeZone";
 import { balanceLab, startersWithNoPosition, type PastStart } from "./balanceLab";
 import { labReportShape, type LabReport } from "./labReportShape";
@@ -67,28 +69,31 @@ async function labOn(ctx: ActionCtx, set: StoredScoringSet): Promise<LabReport> 
   return { ...balanceLab(set, starts), noPosition: { count, first: named } };
 }
 
-/** A past player today's players table no longer holds, by his FPL code. */
-const pastCodeWords = (code: number) => `FPL code ${code}`;
+/** A past player no players list names, by the key his rows are on: FPL's code, or Sportmonks' id
+ *  once players are on them (S20.34). */
+const pastKeyWords = (key: number, onSportmonksIds: boolean) => (onSportmonksIds ? `Sportmonks id ${key}` : `FPL code ${key}`);
 /** A past player with no FPL code, by ai-carling's person id. */
 const pastPersonWords = (person: string) => `Person ${person}`;
 
-/** Each past player's name, in order: an FPL code's from the players table, falling back on the
- *  code where today's list no longer holds him; a person id (a man with no FPL code, S14.24) is
- *  the only name the copy keeps for him. */
+/** Each past player's name, in order: a keyed man's from today's players table, else from a past
+ *  season's FPL player list, else his key; a person id (a man with no FPL code, S14.24) is the only
+ *  name the copy keeps for him. */
 export const pastNames = internalQuery({
   args: { players: v.array(v.union(v.number(), v.string())) },
   returns: v.array(v.string()),
-  handler: async (ctx, { players }) =>
-    Promise.all(
+  handler: async (ctx, { players }) => {
+    const onSportmonksIds = (await savedSetting(ctx, "playerKey")) === "sportmonksId";
+    return Promise.all(
       players.map(async (player) => {
         if (typeof player === "string") return pastPersonWords(player);
         const known = await ctx.db
           .query("players")
           .withIndex("by_code", (q) => q.eq("code", player))
           .first();
-        return known?.fullName ?? pastCodeWords(player);
+        return known?.fullName ?? (await pastFplMan(ctx, player))?.fullName ?? pastKeyWords(player, onSportmonksIds);
       }),
-    ),
+    );
+  },
 });
 
 /** The admin's draft patch saved at `draftSavedAt`. Refused, with the reason, for anyone but the
