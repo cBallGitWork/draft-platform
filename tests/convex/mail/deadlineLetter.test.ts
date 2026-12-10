@@ -6,7 +6,7 @@ import { passNextDeadline, STARTERS } from "../../support/convex/lineupSquad.har
 import { NEXT } from "../../support/convex/waivers.harness";
 import { tradeLeague, type TradeLeague } from "../../support/convex/trades.harness";
 
-// The deadline letter (spec/16 S16.4, S16.5, S16.8, S16.9; Craig, 10 Dec 2026, on #2971): filed a
+// The deadline letter (spec/16 S16.4, S16.5, S16.8, S16.9, S16.14, S16.15; Craig, 10 Dec 2026, on #2971): filed a
 // day before the deadline to every manager with a team, every gameweek; in Needs you only while
 // the lineup needs something and the deadline is to come; once it passes, "locked", with no
 // countdown and the lineup as it locked.
@@ -20,7 +20,7 @@ const mailOf = async (email: string) => (await actingAs(w.t, email)).query(api.m
 const deadlineLettersOf = async (email: string) => (await mailOf(email)).filter((letter) => letter.kind === "deadline");
 const fileLeague = () => w.t.mutation(internal.mail.deadlineLetter.fileLeague, { leagueId: w.leagueId });
 
-test("S16.5: the deadline letter is filed a day before the deadline, once, to each manager with a team (#2971)", async () => {
+test("S16.5 S16.14: the deadline letter is filed a day before the deadline, once, to each manager with a team (#2971)", async () => {
   await fileLeague();
   expect(await deadlineLettersOf(ANN)).toEqual([]);
 
@@ -46,7 +46,7 @@ test("S16.4 S16.9: with nobody in his eleven, the letter says so and needs him (
   expect(letter.needsYou).toBe(true);
 });
 
-test("S16.8: once the deadline passes it reads locked, leaves Needs you, counts down no more and keeps the lineup as it locked (#2971)", async () => {
+test("S16.8 S16.15: once the deadline passes it reads locked, leaves Needs you, counts down no more and keeps the lineup as it locked (#2971)", async () => {
   await w.deadlineLettersDue();
   await w.playerIs(STARTERS[0], "doubtful");
   expect((await deadlineLettersOf(ANN))[0].needsYou).toBe(true);

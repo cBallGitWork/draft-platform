@@ -22,7 +22,7 @@ import type { LineupStanding } from "./letterShape";
 import { fileLetter } from "./letters";
 import { LETTERS_SHOWN } from "./mailLimits";
 
-// The deadline letter (spec/16 S16.4, S16.5; Craig, 10 Dec 2026, on #2971): each manager with a
+// The deadline letter (spec/16 S16.4, S16.5, S16.14, S16.15; Craig, 10 Dec 2026, on #2971): each manager with a
 // team gets one every gameweek the league plays, filed 24 hours before its deadline, as Continue
 // starts leading him to Tactics (spec/12). Its words are read as it is shown: the deadline, "locks"
 // until it passes and "locked" after, and how his lineup stands, now until it locks, then as it

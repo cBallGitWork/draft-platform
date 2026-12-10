@@ -16,8 +16,8 @@ import crons from "../../convex/crons";
 // live ticks, FPL's and Sportmonks': each runs only near matches, arming itself (#1999,
 // stats/liveTicks.test.ts). The eleventh searches saved league data for players no Sportmonks man
 // links to, daily (S14.16; Craig, 8 Dec 2026, on #3024). The twelfth files each league's deadline
-// letters a day before its deadline (S16.5; Craig, 10 Dec 2026, on #2971).
-test("S15.10 S16.5: exactly twelve timed jobs run: football and Sportmonks every six hours, late stats every 10 minutes, waiver runs and trade offers every 5 minutes, the late-feeds check every 5 minutes, deadline letters every 15 minutes, positions, Sportmonks positions and the unlinked players' search daily at 06:00 UK, clean-up daily, and the lead's wake-up every half hour", () => {
+// letters a day before its deadline (S16.5, S16.14; Craig, 10 Dec 2026, on #2971).
+test("S15.10 S16.5 S16.14: exactly twelve timed jobs run: football and Sportmonks every six hours, late stats every 10 minutes, waiver runs and trade offers every 5 minutes, the late-feeds check every 5 minutes, deadline letters every 15 minutes, positions, Sportmonks positions and the unlinked players' search daily at 06:00 UK, clean-up daily, and the lead's wake-up every half hour", () => {
   expect(crons.crons).toEqual({
     // 05:00 and 06:00 UTC, and only the one at 06:00 UK runs it (positionsSync.daily).
     "positions sync": { name: "positions/positionsSync:daily", args: [{}], schedule: { type: "cron", cron: "0 5,6 * * *" } },
