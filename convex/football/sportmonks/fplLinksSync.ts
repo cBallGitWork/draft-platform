@@ -197,19 +197,35 @@ async function fplHolds(ctx: QueryCtx, kind: LinkKind, fplCode: number): Promise
 }
 
 /** Every man linked to FPL's code for him: his Sportmonks id and that code. */
-export async function linkedMen(ctx: QueryCtx): Promise<{ code: number; fplCode: number }[]> {
-  const linked = ctx.db.query("sportmonksFplLinks").withIndex("by_kind_and_fplCode", (q) => q.eq("kind", "player").gt("fplCode", null));
-  const rows = await takeAllOrThrow(linked, PLAYERS_MOST, `More than ${PLAYERS_MOST} men are linked to FPL's codes`);
+export function linkedMen(ctx: QueryCtx): Promise<{ code: number; fplCode: number }[]> {
+  return linkedOf(ctx, "player", PLAYERS_MOST, "men");
+}
+
+/** Every `kind` linked to FPL's code for it: its Sportmonks id and that code. */
+async function linkedOf(ctx: QueryCtx, kind: "club" | "player", most: number, what: string): Promise<{ code: number; fplCode: number }[]> {
+  const linked = ctx.db.query("sportmonksFplLinks").withIndex("by_kind_and_fplCode", (q) => q.eq("kind", kind).gt("fplCode", null));
+  const rows = await takeAllOrThrow(linked, most, `More than ${most} ${what} are linked to FPL's codes`);
   return rows.flatMap(({ code, fplCode }) => (fplCode === null ? [] : [{ code, fplCode }]));
 }
+
+const keyLinks = v.union(v.null(), v.array(v.object({ code: v.number(), fplCode: v.number() })));
 
 /** What FPL's reads hand players over on (S04.8, `keyedPlayers` in feedIds.ts): null while the
  *  `playerKey` setting is FPL's code, as it is until the players switch (#3018) sets it, otherwise
  *  every man's link. */
 export const playerKeys = internalQuery({
   args: {},
-  returns: v.union(v.null(), v.array(v.object({ code: v.number(), fplCode: v.number() }))),
+  returns: keyLinks,
   handler: async (ctx) => ((await savedSetting(ctx, "playerKey")) === "sportmonksId" ? await linkedMen(ctx) : null),
+});
+
+/** What FPL's reads hand clubs over on (S04.8, `keyedClubs` in feedIds.ts): null while the
+ *  `clubKey` setting is FPL's code, as it is until the clubs switch (#3019) sets it, otherwise every
+ *  club's link. */
+export const clubKeys = internalQuery({
+  args: {},
+  returns: keyLinks,
+  handler: async (ctx) => ((await savedSetting(ctx, "clubKey")) === "sportmonksId" ? await linkedOf(ctx, "club", CLUBS_MOST, "clubs") : null),
 });
 
 /** A man in a past season's FPL list by his code, the latest season's where several hold him. */
