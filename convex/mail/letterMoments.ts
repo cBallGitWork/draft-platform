@@ -33,14 +33,33 @@ export function toldIn(text: string, moments: readonly number[] | undefined, zon
   });
 }
 
-// A letter names people the same way: a mark for each (`displayNameOf`), told as the name they
-// have as it is read, so a name changed later reaches old letters too (spec/25 S25.13).
+// A letter names people the same way: a mark for each (`personMark`), told as the name they have
+// as it is read, so a name changed later reaches old letters too (spec/25 S25.13). Only the site
+// makes one (Craig, 10 Dec 2026, on #3133: "block it"): its mark sits between two characters no
+// keyboard types, and a letter keeps whom its marks name in `people`, so text a person typed,
+// `{person:…}` included, reads as they typed it.
 
-const PERSON = /\{person:([^{}]+)\}/g;
+const MARK_END = "";
+const PERSON = new RegExp(`${MARK_END}([^${MARK_END}]+)${MARK_END}`, "g");
+/** How a letter filed before `people` was kept marked a person: told on such a letter alone. */
+const FILED_BEFORE = /\{person:([^{}]+)\}/g;
 
-/** Everyone a letter's subject or body names, by email. */
-export const peopleIn = ({ subject, body }: { subject: string; body: string }) =>
-  [subject, body].flatMap((text) => [...text.matchAll(PERSON)].map(([, email]) => email));
+/** The mark a letter holds for the person with `email`, told as their name when it is read. */
+export const personMark = (email: string) => `${MARK_END}${email}${MARK_END}`;
+
+/** The marks a letter's text tells: the site's, and on a letter with no `people`, the old kind. */
+const marksOf = (people: readonly string[] | undefined) => (people === undefined ? [PERSON, FILED_BEFORE] : [PERSON]);
+
+const markedIn = (texts: readonly string[], marks: readonly RegExp[]) =>
+  texts.flatMap((text) => marks.flatMap((mark) => [...text.matchAll(mark)].map(([, email]) => email)));
+
+/** Whom the site's marks in `subject` and `body` name, by email, kept with the letter as filed. */
+export const peopleMarked = ({ subject, body }: { subject: string; body: string }) => [...new Set(markedIn([subject, body], [PERSON]))];
+
+/** Everyone a letter's subject or body names, by email: its `people`, or every mark's on a letter
+ *  filed before it kept them. */
+export const peopleIn = ({ subject, body, people }: Named) => people ?? markedIn([subject, body], marksOf(undefined));
+type Named = { subject: string; body: string; people?: readonly string[] };
 
 /** `email`'s name in `names`, which `namesOf` read for everyone it is asked about. */
 export function nameIn(names: ReadonlyMap<string, string>, email: string): string {
@@ -51,11 +70,15 @@ export function nameIn(names: ReadonlyMap<string, string>, email: string): strin
 
 /** `text` with each person's mark told as their name in `names`, which must hold everyone
  *  `peopleIn` finds: a mark never reaches the screen. */
-const namedIn = (text: string, names: ReadonlyMap<string, string>) => text.replace(PERSON, (_mark, email: string) => nameIn(names, email));
+const namedIn = (text: string, marks: readonly RegExp[], names: ReadonlyMap<string, string>) =>
+  marks.reduce((told, mark) => told.replace(mark, (_mark, email: string) => nameIn(names, email)), text);
 
 /** A letter's subject and body as someone in `zone` reads them, each person named as in `names`. */
 export const letterAsRead = (
-  { subject, body, moments }: { subject: string; body: string; moments?: readonly number[] },
+  { subject, body, moments, people }: Named & { moments?: readonly number[] },
   zone: string | undefined,
   names: ReadonlyMap<string, string>,
-) => ({ subject: namedIn(toldIn(subject, moments, zone), names), body: namedIn(toldIn(body, moments, zone), names) });
+) => {
+  const marks = marksOf(people);
+  return { subject: namedIn(toldIn(subject, moments, zone), marks, names), body: namedIn(toldIn(body, moments, zone), marks, names) };
+};

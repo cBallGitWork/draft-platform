@@ -78,6 +78,24 @@ describe("S25.13: a changed name shows everywhere, old letters included", () => 
     expect(shown.flatMap(({ subject, body, sender }) => [subject, body, JSON.stringify(sender)])).not.toContainEqual(expect.stringMatching(/@|\{person:/));
   });
 
+  test("a {person:…} mark typed in a letter or a team name reads as typed, never as his name (#3133)", async () => {
+    const { t, leagueId, teams } = await freshLeague({ managers: [ANN, BOB] });
+    const typed = `{person:${BOB}}`;
+    await (await actingAs(t, COMMISSIONER)).mutation(api.mail.mail.writeToLeague, { leagueId, subject: typed, body: `Ask ${typed}.` });
+    await (await actingAs(t, ANN)).mutation(api.leagues.teams.rename, { teamId: teams[0]!, name: typed });
+    await changes(t, BOB, "Bobby Moore");
+    const letters = await mailOf(t, ANN);
+    expect(letters.find(({ subject }) => subject === typed)?.body).toBe(`Ask ${typed}.`);
+    expect(letters.map(({ subject }) => subject)).toContain(`Team 1 is now ${typed}`);
+  });
+
+  test("a letter filed before the site kept whom it names still names him by his name now", async () => {
+    const { t, leagueId } = await freshLeague({ managers: [ANN, BOB] });
+    await t.run((ctx) => ctx.db.insert("letters", { to: ANN, leagueId, at: 0, subject: `{person:${BOB}} joined`, body: "" }));
+    await changes(t, BOB, "Bobby Moore");
+    expect((await mailOf(t, ANN)).map(({ subject }) => subject)).toContain("Bobby Moore joined");
+  });
+
   test("the Transactions tab names whoever made a move by his name now", async () => {
     const { t, leagueId, teams } = await freshLeague({ managers: [ANN] });
     await t.run(async (ctx) => {
