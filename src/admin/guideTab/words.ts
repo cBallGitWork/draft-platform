@@ -20,6 +20,9 @@ export const guideEditWords = {
   down: "Down",
   moveUpLabel: (entry: string) => `Move ${entry} up`,
   moveDownLabel: (entry: string) => `Move ${entry} down`,
+  /** S23.17: an added entry goes to the foot of another section. */
+  moveTo: "Move to",
+  moveToLabel: (entry: string) => `Move ${entry} to another section`,
   addEntry: (section: string) => `+ Add an entry to ${section}`,
   newEntry: "New entry",
   /** An added entry's; a formation's or classic side's has none (S23.16). */

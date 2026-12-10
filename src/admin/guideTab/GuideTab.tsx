@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import type { Id } from "../../../convex/_generated/dataModel";
 import { keyOf, sameEntry } from "../../guide/paths";
 import type { EntryKey, GuideEdits, GuideSeam, GuideSection } from "../../guide/seam";
 import { foldedGlyph, openGlyph } from "../../shared/controls/words";
@@ -96,6 +97,35 @@ function MoveButtons({ entry, shownWith, among, section, edits, change }: { entr
   );
 }
 
+/** Move to on an added entry: the other sections, choosing one puts the entry at its foot (S23.17).
+ *  A formation's or classic side's entry has none (S23.16). */
+function MoveTo({ entryId, title, from, sections, edits, change }: { entryId: Id<"guideEntries">; title: string; from: GuideSection; sections: readonly GuideSection[] } & Editing) {
+  const move = (to: GuideSection) => {
+    const place = to.entries.filter((each) => "entryId" in each).length;
+    void change.run(() => edits.moveEntry(entryId, to.sectionId, place));
+  };
+  const others = sections.filter((each) => each.sectionId !== from.sectionId);
+  return (
+    <select
+      aria-label={words.moveToLabel(title)}
+      value=""
+      disabled={change.busy || others.length === 0}
+      onChange={(event) => {
+        const to = others.find((each) => each.sectionId === event.target.value);
+        if (to !== undefined) move(to);
+      }}
+      className={MOVE_ACTION}
+    >
+      <option value="">{words.moveTo}</option>
+      {others.map((each) => (
+        <option key={each.sectionId} value={each.sectionId}>
+          {each.title}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 /** The sections, the open entry's unfolded; Tactics' formation and classic-side entries under a row
  *  each (S23.7); "+ Add an entry" at the foot of each open section. */
 function SectionList({
@@ -120,11 +150,13 @@ function SectionList({
   const entryRow = (section: GuideSection, entry: Entry, shownWith: readonly Entry[], among: readonly Entry[], indent: string) => {
     const current = open !== undefined && sameEntry(keyOf(entry), keyOf(open.entry));
     return (
-      <div key={JSON.stringify(keyOf(entry))} className={`${ROW} ${indent}${current ? " bg-ground font-semibold shadow-current-edge" : ""}`}>
-        <button type="button" aria-pressed={current} onClick={() => pick(keyOf(entry))} className="flex min-h-tap flex-1 items-center text-left lg:min-h-row">
+      // On the phone the title takes its own line, its moves under it, so none is squeezed under the tap size.
+      <div key={JSON.stringify(keyOf(entry))} className={`${ROW} flex-wrap lg:flex-nowrap ${indent}${current ? " bg-ground font-semibold shadow-current-edge" : ""}`}>
+        <button type="button" aria-pressed={current} onClick={() => pick(keyOf(entry))} className="flex min-h-tap w-full items-center text-left lg:min-h-row lg:w-auto lg:flex-1">
           {entry.title}
         </button>
         <MoveButtons entry={entry} shownWith={shownWith} among={among} section={section} {...editing} />
+        {"entryId" in entry && <MoveTo entryId={entry.entryId} title={entry.title} from={section} sections={sections} {...editing} />}
       </div>
     );
   };
