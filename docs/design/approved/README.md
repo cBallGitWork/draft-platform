@@ -79,7 +79,7 @@ Named after its route: `team` for `/team`, `team-squad` for `/team/squad`.
   Trades and Draft order tabs; its Waivers tab is in `waivers` (9 Nov 2026).
 - [`mail`](mail/README.md): Mail, a trade offer open (9 Nov 2026).
 - [`commissioner-gameweeks`](commissioner-gameweeks/README.md): Commissioner › Gameweeks, mid-season
-  (17 Nov 2026).
+  (17 Nov 2026), with its Waivers panel and Run waivers now, open, confirm and locked (10 Dec 2026).
 - [`commissioner-invites`](commissioner-invites/README.md): Commissioner › Invites, join requests,
   emailed invites and the invite link (18 Nov 2026).
 - [`commissioner-squads`](commissioner-squads/README.md): Commissioner › Squads, a team's squad and
