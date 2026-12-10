@@ -145,7 +145,7 @@ describe("the menu and the top bar (spec/12 The frame, spec/16)", () => {
     expect(mail.textContent).toBe(`${MAIL_TITLE} 99+`);
   });
 
-  it("UI-085 (flow.md:107-109, spec/13 Several leagues): someone in no league sees the name, Your leagues, Mail and its count, the Guide (S23.3), Feedback, Account (S25.1) and Sign out, and nothing of a league", async () => {
+  it("UI-085 (flow.md:107-109, spec/13 Several leagues): someone in no league sees the name, Your leagues, Mail and its count, Feedback, Account (S25.1) and Sign out, and nothing of a league", async () => {
     openApp(LEAGUES_PATH, newcomer, { topBar: { unreadMail: 1, next: null } });
     await yourLeaguesHeading();
     const bar = screen.getByRole("banner");
