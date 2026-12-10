@@ -27,7 +27,12 @@ export function GuideTerm({ entry, ...term }: Term & { entry: TermEntry }) {
 function EntryLink({ guide, entry, className, fallback, children }: Term & { guide: GuideSeam; entry: EntryKey }) {
   const text = guide.useEntryText(entry);
   return (
-    <Link to={GUIDE_PATH} search={guideSearchFor(entry)} title={text ?? fallback} className={className}>
+    <Link
+      to={GUIDE_PATH}
+      search={guideSearchFor(entry)}
+      title={text ?? fallback}
+      className={`inline-flex min-h-tap min-w-tap items-center lg:min-h-0 lg:min-w-0${className === undefined ? "" : ` ${className}`}`}
+    >
       {children}
     </Link>
   );
