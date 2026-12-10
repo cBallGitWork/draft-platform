@@ -16,7 +16,7 @@ const isNot = (names: readonly string[]) => (names.length === 1 ? "isn't" : "are
 
 /** Why a lineup can't be saved, as the manager is told it. */
 export const lineupRefusals = {
-  seasonOver: "There are no gameweeks left to set a line-up for.",
+  seasonOver: "No line-ups left to set this season.",
   unplayedGameweek: "No league games this gameweek. Line-ups unlock after its last match.",
   notInSquad: (names: readonly string[]) => `${andListWords(names)} ${isNot(names)} in your squad.`,
   leftOut: (names: readonly string[]) =>
@@ -24,7 +24,7 @@ export const lineupRefusals = {
   noSuchClassicFormation: (name: string) => `This league no longer has the ${name} classic formation. Pick another formation to save your line-up.`,
   notInClassicFormationShape: (name: string) => `${name}'s formation is fixed. Pick another formation to change it.`,
   /** Another Tactics tab saved since this one loaded (spec/05 `S05.55`): the tab reloads on it. */
-  changedElsewhere: "Line-up changed in another tab, so it has reloaded here. Make your move again.",
+  changedElsewhere: "Line-up changed in another tab and reloaded here. Make your move again.",
 };
 
 /** How many plans a manager keeps, and how long a plan's name may be (spec/05, Saved plans;
@@ -70,9 +70,9 @@ export function problemWords(problem: LineupProblem, nameOf: NameOf): string {
     case "lineUnknown":
       return `${nameOf(problem.playerCode)} plays none of ${LINE_NAMES.join(", ")} yet, so he can't start.`;
     case "lineAboveMaximum":
-      return `The league starts at most ${problem.maximum} ${problem.line}; this line-up starts ${problem.starterCount}.`;
+      return `The league allows at most ${problem.maximum} ${problem.line}. You have ${problem.starterCount}.`;
     case "lineBelowMinimum":
-      return `The league starts at least ${problem.minimum} ${problem.line}; this line-up starts ${problem.starterCount}.`;
+      return `The league needs at least ${problem.minimum} ${problem.line}. You have ${problem.starterCount}.`;
   }
 }
 

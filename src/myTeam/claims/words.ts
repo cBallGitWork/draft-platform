@@ -65,7 +65,7 @@ export const claimsInWords = (claims: number) => `${claims} ${claims === 1 ? "bi
 /** Who goes when a claim names nobody. */
 export const freePlaceWords = "No drop";
 /** A claim whose drop an earlier claim in its run names too. */
-export const failsIfWords = (rank: number) => `Off if bid ${rank} goes through: it drops the same player`;
+export const failsIfWords = (rank: number) => `Fails if bid ${rank} goes through. Both drop the same player.`;
 /** The selected claim's panel title, "Claim 2", its run on the plate (the team-transactions
  *  picture, #1031). */
 export const claimPanelTitle = (rank: number) => `Bid ${rank}`;
