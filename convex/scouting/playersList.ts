@@ -12,7 +12,7 @@ import { checkScoutingPlayersHeld, currentScoutingPlayersAt, scoutingPlayerByCod
 import { periodPointsIn, periodTotals } from "./period";
 import { DEFAULT_PERIOD, period } from "./periods";
 import { listFigures, shownStat } from "./playersOrder";
-import { shownSeasonPoints } from "./shownSeasonPoints";
+import { pointsPositions, shownSeasonPoints } from "./shownSeasonPoints";
 import { withOwnStats } from "../scoring/ownStats";
 import { scoredStats } from "../scoring/scoringSet";
 import type { StoredScoringSet } from "../scoring/scoringSetShape";
@@ -170,6 +170,7 @@ export const list = query({
 
     const rowOf = (player: ScoutingPlayer): ListedRow => {
       const positions = positionListFrom(player.positions, how);
+      const pricedAt = pointsPositions(positions, player.positions.starts);
       const totals = totalsOf(player);
       return {
         code: player.code,
@@ -179,8 +180,8 @@ export const list = query({
         positions,
         ownerTeamName: ownerOf.get(player.code) ?? null,
         onWaivers: onWaiversOf.get(player.code) ?? null,
-        seasonPoints: pointsOf(player.code, positions),
-        points: periodPointsOf(player.code, positions),
+        seasonPoints: pointsOf(player.code, pricedAt),
+        points: periodPointsOf(player.code, pricedAt),
         figures: listFigures(totals),
         stat: shownStat(withOwnTotals(totals, stat, set), stat),
       };

@@ -24,6 +24,8 @@ players. A scout's report judges a player; Mail only reports (`spec/16`).
   2026: "ok you do it", to the recommendation on #647).
 - A player's season points are at his main position, as his player card opens on: "Has to be his
   main as that's consistent week to week" (Craig, 1 Nov 2026).
+- A player with no position at all has his points at the position his starts give most, approved
+  or not; "—" only when no start places him (Craig, 10 Dec 2026, on #2955). `S19.6`
 - They take in the league's overrides: Scouting shows the same total his player card does in that
   league (Craig, 1 Nov 2026).
 - Last season's, shown before the new season's first match, are priced under the site's scoring as
