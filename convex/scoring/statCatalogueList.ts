@@ -46,7 +46,7 @@ export const STAT_CATALOGUE: readonly CatalogueStat[] = [
   { stat: "accurate_throws", name: "Accurate throws", shortCode: "AT" },
   { stat: AERIALS_LOST, name: "Aerial lost", shortCode: "ALO" },
   { stat: AERIALS_WON, name: "Aerial won", shortCode: "AW" },
-  { stat: "appearances", name: "Appearances", shortCode: "App" },
+  { stat: "appearances", name: "Appearances", shortCode: "Apps" },
   { stat: "assist_attempt_saved", name: "Assist attempt saved", shortCode: "AAS" },
   { stat: "assist_blocked_shot", name: "Assist blocked shot", shortCode: "ABS" },
   { stat: "assist_free_kick_won", name: "Assist free kick won", shortCode: "AFKW" },

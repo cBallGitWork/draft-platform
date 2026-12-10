@@ -115,6 +115,11 @@ describe("the catalogue, placeholders for now (spec/14)", () => {
     expect([GOALS, ASSISTS, CLEAN_SHEETS, KEY_PASSES, TACKLES_WON].map(codeOf)).toEqual(["G", "A", "CS", "KP", "Tkl"]);
   });
 
+  test("S14.17: no two catalogue stats share a short code, case and spaces aside", () => {
+    const keys = STAT_CATALOGUE.map((entry) => entry.shortCode.replace(/\s/g, "").toLowerCase());
+    expect(keys.filter((key, index) => keys.indexOf(key) !== index)).toEqual([]);
+  });
+
   test("no key holds a colon: that namespace is the own stats' (#136)", () => {
     expect(STAT_CATALOGUE.map((entry) => entry.stat).filter((stat) => stat.includes(":"))).toEqual([]);
   });
