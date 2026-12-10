@@ -184,6 +184,10 @@ change is good".
   failed past-season squad read is logged (and emails as a feed failure does) while this season's
   link run goes ahead; past seasons are tried again on the next run" (Craig, 10 Dec 2026, on
   #3134). `S14.36`
+- An unlinked man a past season's squad holds is on the admin's unlinked list even if he never
+  plays again: "The admin's unlinked list also shows an unlinked man a past season's squad holds,
+  with his candidates, so he can be linked by hand before the players switch" (Craig, 10 Dec 2026,
+  on #3141). `S14.38`
 - A role or team instruction whose stats weren't copied from the past seasons is listed as "not
   tested", naming its missing stats, with no average and no flag, in the lab and the patch notes
   (Craig, 7 Nov 2026, on #843: "a"). `S14.13`
