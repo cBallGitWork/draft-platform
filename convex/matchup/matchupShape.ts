@@ -48,7 +48,7 @@ const autoSub = v.union(
 /** One of his matches in the gameweek, broken down as the table's scorer scored his slot (spec/10:
  *  "the opposition manager needs to see why his opponent got the points"; #798): each category and
  *  his role's line, which add up to his points there, or the league's override in their place. */
-const matchBreakdown = v.object({
+export const matchBreakdown = v.object({
   /** The match, which its page opens by, and its kickoff, null while it has no time. */
   fixtureCode: v.number(),
   kickoff: v.union(v.number(), v.null()),
