@@ -1,12 +1,14 @@
 // A manager's Account page (spec/25): reached from the top bar beside Sign out (S25.1), where he
-// changes his one display name (S25.2); the server's refusals (S25.3) show as it words them.
+// changes his one display name (S25.2); the server's refusals (S25.3) show as it words them; and he
+// switches the on the clock and waiver results emails off or on (S25.4).
 
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { displayNameRefusals } from "../../../convex/signIn/displayNameWords";
 import { ACCOUNT_PATH } from "../../../src/account/paths";
-import { ACCOUNT_TITLE, accountLinkWords, displayNameLabel, nameSavedWords, saveNameWords } from "../../../src/account/words";
+import type { SwitchableEmail } from "../../../convex/signIn/emailSwitches";
+import { ACCOUNT_TITLE, accountLinkWords, displayNameLabel, emailSwitchWords, emailsTitle, nameSavedWords, saveNameWords, switchFailedWords } from "../../../src/account/words";
 import { TABLE_PATH } from "../../../src/frame/menu";
 import { signOutWords } from "../../../src/frame/words";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
@@ -50,5 +52,37 @@ describe("S25.2: he changes his one display name there", () => {
     await userEvent.click(screen.getByRole("button", { name: saveNameWords }));
     expect(await screen.findByText(displayNameRefusals.taken("bob"))).toBeTruthy();
     expect(screen.queryByText(nameSavedWords)).toBeNull();
+  });
+});
+
+describe("S25.4: a switch each for on the clock and waiver results", () => {
+  const tick = (kind: SwitchableEmail) => screen.getByRole("checkbox", { name: emailSwitchWords[kind] }) as HTMLInputElement;
+  const ticks = () => [tick("onTheClock").checked, tick("waiverResults").checked];
+
+  it("both are ticked to start, and unticking one switches that email off", async () => {
+    const app = openApp(ACCOUNT_PATH, manager);
+    await screen.findByRole("group", { name: emailsTitle });
+    expect(ticks()).toEqual([true, true]);
+    await userEvent.click(tick("onTheClock"));
+    expect(app.auth.switchEmail).toHaveBeenCalledWith("onTheClock", false);
+    expect(ticks()).toEqual([false, true]);
+  });
+
+  it("one he switched off shows unticked, and ticking it switches it back on", async () => {
+    const app = openApp(ACCOUNT_PATH, { ...manager, emailsOff: ["waiverResults"] });
+    await screen.findByRole("group", { name: emailsTitle });
+    expect(ticks()).toEqual([true, false]);
+    await userEvent.click(tick("waiverResults"));
+    expect(app.auth.switchEmail).toHaveBeenCalledWith("waiverResults", true);
+    expect(ticks()).toEqual([true, true]);
+  });
+
+  it("a switch that fails says so and stays as it was", async () => {
+    const app = openApp(ACCOUNT_PATH, manager);
+    app.auth.switchEmail.mockResolvedValue(switchFailedWords);
+    await screen.findByRole("group", { name: emailsTitle });
+    await userEvent.click(tick("onTheClock"));
+    expect(await screen.findByText(switchFailedWords)).toBeTruthy();
+    expect(ticks()).toEqual([true, true]);
   });
 });

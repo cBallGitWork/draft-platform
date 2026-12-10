@@ -156,6 +156,7 @@ export const manager = {
   signedIn: true,
   email: "manager@example.com",
   displayName: "manager",
+  emailsOff: [],
   isAdmin: false,
   inLeague: true,
   leagues: [proLeague, managerInMiniBeta],
