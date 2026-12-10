@@ -2,7 +2,7 @@
 // the site lists, and a few entries' made-up text; the search finds a word in that text.
 
 import type { Id } from "../../convex/_generated/dataModel";
-import { LISTED_FORMATIONS } from "../../convex/guide/formationEntries";
+import { holdsAtWordStart, LISTED_FORMATIONS } from "../../convex/guide/formationEntries";
 import type { EntryKey, GuideSeam, GuideSection } from "./seam";
 
 const texts: Record<string, string> = {
@@ -39,7 +39,7 @@ export const previewGuide: GuideSeam = {
   useEntryText: textOf,
   useTextHits: (term) => ({
     entries: Object.entries(texts)
-      .filter(([, text]) => term.trim() !== "" && text.toLowerCase().includes(term.trim().toLowerCase()))
+      .filter(([, text]) => holdsAtWordStart(text, term))
       .map(([title]) => ({ entryId: `preview-${title}` as Id<"guideEntries"> })),
     more: false,
   }),
