@@ -133,6 +133,7 @@ function fakeAuth() {
     switchEmail: vi.fn<AuthActions["switchEmail"]>(async () => null),
     deleteAccount: vi.fn<AuthActions["deleteAccount"]>(async () => null),
     changeEmail: vi.fn<AuthActions["changeEmail"]>(async () => null),
+    confirmEmailChange: vi.fn<AuthActions["confirmEmailChange"]>(async () => null),
   };
 }
 

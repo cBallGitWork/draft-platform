@@ -69,7 +69,7 @@ vi.mock("convex/react", async () => {
             ["squads/squads:assign", "squads/squads:move", "squads/squads:release", "lineup/autoTeam:set"],
             ["scoring/siteScoring:fix", "scoring/siteScoring:saveDraft", "scoring/siteScoring:announce", "scoring/siteScoring:withdraw"],
             ["rules/leagueSettings:changeSettings", "draft/draftOrder:setTeamOrder", "draft/draftOrder:drawTeamOrder", "draft/draftCommissioner:markForCommissioner"],
-            ["gameweeks/scoringStart:setScoringStart"],
+            ["gameweeks/scoringStart:setScoringStart", "signIn/emailChange:confirm"],
             ["feedback/feedback:send", "feedback/feedback:markRead", "feedback/feedback:remove", "football/clubKits:set", "availability/availability:set"],
             ["scoring/patchNotes:dismissBanner", "draft/draftStart:setStart", "admin/platformSettings:save", "gameweeks/matchMoves:move"],
             ["admin/testMode:setDeadline", "admin/testMode:nextDeadline", "admin/testMode:resetLeague", "admin/testMode:nextWaiverRun"],

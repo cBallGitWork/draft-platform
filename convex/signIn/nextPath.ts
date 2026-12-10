@@ -3,9 +3,13 @@
 
 import { JOIN_PATH } from "../joining/joiningShared";
 
-/** The search params a sign-in link's address carries a secret in: Convex Auth's code, and the
- *  invite a sign-in leads back to (src/signIn/paths.ts). */
-const SECRET_PARAMS = ["code", "join"];
+/** The name a change-email link's token goes under in the Account page's address (spec/25 S25.6;
+ *  emailChange.ts, src/account/paths.ts). */
+export const EMAIL_CHANGE_PARAM = "emailChange";
+
+/** The search params an address carries a secret in: Convex Auth's code, the invite a sign-in
+ *  leads back to (src/signIn/paths.ts), and a change-email link's token. */
+const SECRET_PARAMS = ["code", "join", EMAIL_CHANGE_PARAM];
 
 /** `path` when it is an address in this app (one leading slash, never "//" or "/\", which a browser
  *  reads as another site, and no control character or space: a browser drops tabs and line breaks,

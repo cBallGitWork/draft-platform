@@ -188,6 +188,7 @@ beforeEach(async () => {
       "signIn/account:signedInAs": () => caller.query(api.signIn.account.signedInAs, {}),
       "signIn/displayName:change": () => caller.mutation(api.signIn.displayName.change, { name: "Gaffer" }),
       "signIn/emailChange:ask": () => caller.action(api.signIn.emailChange.ask, { email: OUTSIDER }),
+      "signIn/emailChange:confirm": () => caller.mutation(api.signIn.emailChange.confirm, { token: "no-such-link" }),
       "signIn/emailSwitches:switchEmail": () => caller.mutation(api.signIn.emailSwitches.switchEmail, { kind: "onTheClock", on: false }),
       "signIn/signInLinks:ask": () => caller.action(api.signIn.signInLinks.ask, { email: OUTSIDER }),
       "signIn/timeZone:recordZone": () => caller.mutation(api.signIn.timeZone.recordZone, { zone: LONDON_ZONE }),

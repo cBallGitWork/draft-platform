@@ -215,12 +215,13 @@ describe("S15.16: what a message carries", () => {
     expect(await t.run(async (ctx) => (await ctx.db.query("feedback").first())?.page)).toBe(`/${"a".repeat(FEEDBACK_PAGE_MAX - 1)}`);
   });
 
-  test("S15.18: an invite's token and a sign-in link's code and invite never reach the page kept", async () => {
+  test("S15.18 S25.6: an invite's token, a sign-in link's code and invite and a change-email link's token never reach the page kept", async () => {
     await sendFrom("/join/secret-token", "Invite.");
     await sendFrom("/sign-in?join=secret-token&code=123456&next=%2Ftable#top", "Sign-in.");
     await sendFrom("https://elsewhere.example/table", "Another site.");
+    await sendFrom("/account?emailChange=secret-token", "Email change.");
     const pages = await t.run(async (ctx) => (await ctx.db.query("feedback").collect()).map(({ page }) => page ?? null));
-    expect(pages).toEqual(["/join", "/sign-in?next=%2Ftable", null]);
+    expect(pages).toEqual(["/join", "/sign-in?next=%2Ftable", null, "/account"]);
   });
 });
 

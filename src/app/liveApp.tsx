@@ -161,6 +161,7 @@ function LiveShell({ linkCode }: { linkCode: string | null }) {
   const switchEmail = useMutation(api.signIn.emailSwitches.switchEmail);
   const deleteAccount = useMutation(api.signIn.deleteAccount.deleteAccount);
   const changeEmail = useAction(api.signIn.emailChange.ask);
+  const confirmEmailChange = useMutation(api.signIn.emailChange.confirm);
   const email = account?.email;
 
   useEffect(() => {
@@ -187,8 +188,9 @@ function LiveShell({ linkCode }: { linkCode: string | null }) {
       switchEmail: (kind, on) => refusalOf(() => switchEmail({ kind, on }), "Switching an email", switchFailedWords),
       deleteAccount: () => refusalOf(() => deleteAccount(), "Deleting an account", deleteFailedWords),
       changeEmail: (email) => refusalOf(() => changeEmail({ email }), "Asking to change an email", emailChangeFailedWords),
+      confirmEmailChange: (token) => refusalOf(() => confirmEmailChange({ token }), "Opening a change-email link", emailChangeFailedWords),
     }),
-    [ask, signOut, changeDisplayName, switchEmail, deleteAccount, changeEmail],
+    [ask, signOut, changeDisplayName, switchEmail, deleteAccount, changeEmail, confirmEmailChange],
   );
 
   const session = useMemo<Session | null>(() => {

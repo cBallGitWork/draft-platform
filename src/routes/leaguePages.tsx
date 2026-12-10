@@ -1,9 +1,10 @@
 import type { ComponentProps, ComponentType } from "react";
-import { createRoute, redirect, useParams } from "@tanstack/react-router";
+import { createRoute, redirect, useNavigate, useParams } from "@tanstack/react-router";
+import { EMAIL_CHANGE_PARAM } from "../../convex/signIn/nextPath";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { AccountPage } from "../account/AccountPage";
-import { ACCOUNT_PATH } from "../account/paths";
+import { ACCOUNT_PATH, accountSearchOf } from "../account/paths";
 import { ACCOUNT_TITLE } from "../account/words";
 import { MAIL_PATH, PREMIER_LEAGUE_PATH, SCOUTING_PATH } from "../frame/menu";
 import { GameweeksRoute } from "../gameweeks/GameweeksRoute";
@@ -159,10 +160,19 @@ const accountRoute = createRoute({
   getParentRoute: () => leaguePagesRoute,
   path: ACCOUNT_PATH,
   head: titled(ACCOUNT_TITLE),
+  validateSearch: accountSearchOf,
   component: function Account() {
     const { session, auth } = accountRoute.useRouteContext();
+    const { [EMAIL_CHANGE_PARAM]: linkToken } = accountRoute.useSearch();
+    const navigate = useNavigate();
     return session.signedIn ? (
-      <AccountPage displayName={session.displayName} email={session.email} emailsOff={session.emailsOff} {...auth} />
+      <AccountPage
+        displayName={session.displayName}
+        email={session.email}
+        emailsOff={session.emailsOff}
+        {...auth}
+        emailLink={linkToken === undefined ? undefined : { token: linkToken, confirm: auth.confirmEmailChange, done: () => void navigate({ to: ACCOUNT_PATH, search: {}, replace: true }) }}
+      />
     ) : null;
   },
 });

@@ -96,4 +96,5 @@ export const previewAuth: AuthActions = {
   switchEmail: previewSays(emailNotSwitchedWords),
   deleteAccount: previewSays(accountNotDeletedWords),
   changeEmail: previewSays(emailNotChangedWords),
+  confirmEmailChange: previewSays(emailNotChangedWords),
 };

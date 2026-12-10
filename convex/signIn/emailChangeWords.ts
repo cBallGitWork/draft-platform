@@ -12,6 +12,8 @@ export const emailChangeRefusals = {
   tooMany: `You've asked for ${ASKS_PER_HOUR} links this hour. Try again later.`,
   paused: "We've sent all the emails we can today. Try again tomorrow.",
   notSent: "The link didn't send. Try again.",
+  linkEnded: "That link has run out or been replaced. Ask for a new one below.",
+  notYours: "That link is for another account. Sign in to that one, then open the link again.",
 };
 
 /** The email to the new address. The subject ends with `sentAt` (datedSubject). */
@@ -25,5 +27,13 @@ export function emailChangeEmail(url: string, sentAt: number) {
       "",
       `It ${LINK_WORKS_WORDS}. Until then, you sign in with your old email. If you didn't ask for this, ignore this email.`,
     ].join("\n"),
+  };
+}
+
+/** The note to the old address once the change is made (S25.6). The subject ends with `sentAt`. */
+export function emailChangedNote(sentAt: number) {
+  return {
+    subject: datedSubject(`Your email for ${PRODUCT_NAME} has changed`, sentAt),
+    text: `Your ${PRODUCT_NAME} account now uses a new email. Sign in with that one from now on. We won't send anything more to this address.`,
   };
 }

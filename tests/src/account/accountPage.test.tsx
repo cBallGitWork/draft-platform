@@ -11,11 +11,13 @@ import { ACCOUNT_PATH } from "../../../src/account/paths";
 import type { SwitchableEmail } from "../../../convex/signIn/emailSwitches";
 import { deleteAccountRefusals } from "../../../convex/signIn/accountWords";
 import { emailChangeRefusals } from "../../../convex/signIn/emailChangeWords";
+import { EMAIL_CHANGE_PARAM } from "../../../convex/signIn/nextPath";
 import {
   ACCOUNT_TITLE,
   accountLinkWords,
   changeEmailWords,
   deleteAccountWords,
+  emailChangedWords,
   displayNameLabel,
   emailSwitchWords,
   emailsTitle,
@@ -125,6 +127,32 @@ describe("S25.5: he changes his email there, a link going to the new one (S25.6)
     await asksFor("taken@example.com");
     expect(await screen.findByText(emailChangeRefusals.taken)).toBeTruthy();
     expect(screen.queryByText(linkSentWords("taken@example.com"))).toBeNull();
+  });
+});
+
+describe("S25.6: the emailed link opens the Account page, which makes the change", () => {
+  const fromLink = `${ACCOUNT_PATH}?${EMAIL_CHANGE_PARAM}=the-token`;
+
+  it("S25.6 S25.7 opening the link sends its token once, says the email changed and takes the token out of the address", async () => {
+    const app = openApp(fromLink, manager);
+    expect((await screen.findByText(emailChangedWords)).getAttribute("role")).toBe("status");
+    expect(app.auth.confirmEmailChange.mock.calls).toEqual([["the-token"]]);
+    expect(app.path()).toBe(ACCOUNT_PATH);
+    expect(app.search()).toBe("");
+  });
+
+  it("S25.6 an old, used or replaced link says why, and nothing is said changed", async () => {
+    const app = openApp(fromLink, manager);
+    app.auth.confirmEmailChange.mockResolvedValue(emailChangeRefusals.linkEnded);
+    expect(await screen.findByText(emailChangeRefusals.linkEnded)).toBeTruthy();
+    expect(screen.queryByText(emailChangedWords)).toBeNull();
+    expect(app.search()).toBe("");
+  });
+
+  it("S25.6 the page opened without a link changes nothing", async () => {
+    const app = openApp(ACCOUNT_PATH, manager);
+    await screen.findByText(manager.email);
+    expect(app.auth.confirmEmailChange).not.toHaveBeenCalled();
   });
 });
 
