@@ -37,7 +37,7 @@ export const scoutingTabsLabel = "Scouting's views";
 /** Leaders, once the stat race (#800, spec/19 The stat race; SPEC.md Glossary, Craig, 18 Nov 2026). */
 export const STAT_RACE_TITLE = scoutingTabWords.statRace;
 export const rankByLabel = "Rank by";
-export const countsWhatCountedWords = "Counts players who started, and bench players only in matches they came on.";
+export const countsWhatCountedWords = "Counts starters, and bench players only in matches they came on.";
 /** Where a league drafted mid-season's totals start (Craig, 6 Nov 2026, on #800). */
 export const sinceWords = (gameweek: number) => `Since ${gameweekShort(gameweek)}`;
 export const raceLoadingWords = "Loading the leaders…";
@@ -117,7 +117,7 @@ export const columns = {
   name: { short: "Player", long: "Player" },
   club: { short: "Club", long: "Club" },
   positions: { short: "Pos", long: "Positions" },
-  owner: { short: "Status", long: "The team that owns him in this league, or when bids on him settle" },
+  owner: { short: "Status", long: "Who owns him, or when bids on him settle" },
   minutes: { short: "Mins", long: `${FIGURE_NAMES.minutes} this season` },
   seasonPoints: { short: "Pts", long: `Season points ${underSiteScoringWords}` },
   goals: { short: "G", long: `${FIGURE_NAMES.goals} this season` },
@@ -212,7 +212,7 @@ export function seasonColumns(lastSeason: number | null) {
 /** Why a figure isn't there yet (shared/words.ts), and Suits waits on role stars and scouts
  *  (spec/19, Role stars). */
 export { noSeasonPointsWords } from "../shared/words";
-export const noPeriodPointsWords = "No points: none of his matches in these gameweeks is scored.";
+export const noPeriodPointsWords = "No points. None of his matches in these gameweeks is scored.";
 export const noRoleFitYetWords = "Nothing here until stars and scouts are in.";
 
 /** Two players side by side (spec/19, The players list); "with your player" when the second is the

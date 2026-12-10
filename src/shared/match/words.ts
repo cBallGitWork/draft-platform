@@ -36,9 +36,9 @@ export const goalsWords = (score: { state: string; homeGoals: number | null; awa
 export const liveWords = "Live";
 /** Under points, or a table, that a live match may still move: the state, not how it works. */
 export const provisionalWords = "Not final";
-/** A match at half-time and at full time, short as a column says it and in full. */
+/** A match at half-time and at full-time, short as a column says it and in full. */
 export const halfTime = { short: "HT", long: "Half-time" } as const;
-export const fullTime = { short: "FT", long: "Full time" } as const;
+export const fullTime = { short: "FT", long: "Full-time" } as const;
 /** A match's one clock while it is played, on the matchup and the Premier League's pages alike:
  *  "HT" at half-time; otherwise the Premier League's label, with stoppage time ("45+1'"), or the
  *  newest read's whole minutes where it has none (FPL's: "46'"); "Live" before either (spec/10,
@@ -75,7 +75,7 @@ export const notCountingLabel = "not counting";
  *  stream falls behind or stops; points carry on from FPL (spec/10, The commentary). */
 export const VIDIPRINTER_TITLE = "Live feed";
 export const commentaryDelayedWords = "Commentary delayed";
-export const noCommentaryWords = "No lines yet.";
+export const noCommentaryWords = "No commentary yet.";
 /** The matchup's and match page's scoreboards, while live points are held as last read (S10.12). */
 export const livePointsDelayedWords = "Live points delayed";
 

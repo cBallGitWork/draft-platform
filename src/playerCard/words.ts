@@ -100,7 +100,7 @@ export const lastSeasonNotHeldWords = "No stats from last season yet.";
 /** His club's next fixtures, in a single row (Craig, 7 Nov 2026). */
 export const nextFixturesTitle = (club: string) => `${club}'s next fixtures`;
 export { difficultyNotRatedWords, statusNotSettledLabel } from "../shared/match/words";
-export const noFixturesWords = "No fixtures ahead with a date.";
+export const noFixturesWords = "No dated fixtures ahead.";
 
 /** A commissioner's override of his points in a match (#32, spec/14). */
 export { cancelWords as cancelOverrideWords } from "../shared/controls/words";

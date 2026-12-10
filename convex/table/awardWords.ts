@@ -31,6 +31,6 @@ export function playerOfTheSeasonLetter(names: readonly string[], points: number
   const named = andListWords(names);
   return {
     subject: names.length === 1 ? `${named} is Player of the Season` : `${named} share Player of the Season`,
-    body: `${named} scored the most points over the league's gameweeks: ${points}, in ${games} games.`,
+    body: `${named} scored the most points over the league's gameweeks: ${points} in ${games} games.`,
   };
 }

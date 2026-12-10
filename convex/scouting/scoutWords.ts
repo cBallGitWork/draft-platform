@@ -32,7 +32,7 @@ export function playerLeftLetter(playerName: string): Words {
 export function notFiledLetter(playerName: string): Words {
   return {
     subject: `Your scout couldn't file a report on ${playerName}`,
-    body: `Your scout couldn't file a report on ${playerName}. Send one again.`,
+    body: `The report didn't come through. Your scout is free, so send him again.`,
   };
 }
 
