@@ -5,7 +5,7 @@ import { autoTeamSwitchedWords } from "../lineup/autoTeamWords";
 import type { LeagueEvent } from "../schema";
 import { overrideLetterWords } from "./overrideLetterWords";
 import { backToFreeAgentsWords, claimedBody, letGoBody, onWaiversWords, pickedUpBody, wonBidWords } from "./waiverLetterWords";
-import type { TellMoment } from "./letterMoments";
+import { personMark, type TellMoment } from "./letterMoments";
 import type { Words } from "./letterShape";
 
 // What the letters Mail files about a league's events say (spec/15: nothing changes quietly), in
@@ -17,7 +17,7 @@ export const adminByline = "The admin";
 /** How a letter names the person with `email`: by their display name, never the address, so no
  *  manager reads another's (spec/16 S16.11). It is a mark Mail tells as the name they have when
  *  the letter is read (`letterMoments.ts`), so a name they change reaches old letters too (S25.13). */
-export const displayNameOf = (email: string) => `{person:${email}}`;
+export const displayNameOf = personMark;
 
 /** The display name someone starts with: the part of their email before the @ (S16.11, S25.15). */
 export const startingName = (email: string) => email.split("@")[0];

@@ -1,8 +1,9 @@
 import { describe, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
+import { personMark } from "../../../convex/mail/letterMoments";
 import { nameOf } from "../../../convex/shared/displayNames";
 import { displayNameRefusals } from "../../../convex/signIn/displayNameWords";
-import { ANN, BOB, COMMISSIONER, accountOf, actingAs,addManager, adminCreatesLeague, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
+import { ANN, BOB, COMMISSIONER, TEAM_1, accountOf, actingAs,addManager, adminCreatesLeague, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
 import { ARSENAL, SAKA, insertClubs, insertPlayerRows } from "../../support/convex/footballRows.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 
@@ -76,6 +77,34 @@ describe("S25.13: a changed name shows everywhere, old letters included", () => 
     const shown = [...(widget?.letters ?? []), ...(widget?.needsYou ?? [])];
     expect(shown.map(({ subject }) => subject)).toContainEqual(expect.stringMatching(/^Bobby Moore joined/));
     expect(shown.flatMap(({ subject, body, sender }) => [subject, body, JSON.stringify(sender)])).not.toContainEqual(expect.stringMatching(/@|\{person:/));
+  });
+
+  test("a {person:…} mark typed in a letter or a team name reads as typed, never as his name (#3133)", async () => {
+    const { t, leagueId, teams } = await freshLeague({ managers: [ANN, BOB] });
+    const typed = `{person:${BOB}}`;
+    await (await actingAs(t, COMMISSIONER)).mutation(api.mail.mail.writeToLeague, { leagueId, subject: typed, body: `Ask ${typed}.` });
+    await (await actingAs(t, ANN)).mutation(api.leagues.teams.rename, { teamId: teams[0]!, name: typed });
+    await changes(t, BOB, "Bobby Moore");
+    const letters = await mailOf(t, ANN);
+    expect(letters.find(({ subject }) => subject === typed)?.body).toBe(`Ask ${typed}.`);
+    expect(letters.map(({ subject }) => subject)).toContain(`${TEAM_1} is now ${typed}`);
+  });
+
+  test("the site's own mark pasted in a letter or a team name never names him either (#3133)", async () => {
+    const { t, leagueId, teams } = await freshLeague({ managers: [ANN, BOB] });
+    const pasted = personMark(BOB);
+    await (await actingAs(t, COMMISSIONER)).mutation(api.mail.mail.writeToLeague, { leagueId, subject: `${pasted} rules`, body: `Ask ${pasted}.` });
+    await (await actingAs(t, ANN)).mutation(api.leagues.teams.rename, { teamId: teams[0]!, name: `${pasted} FC` });
+    await changes(t, BOB, "Bobby Moore");
+    const told = (await mailOf(t, ANN)).flatMap(({ subject, body }) => [subject, body]);
+    expect(told).toEqual(expect.arrayContaining([`${BOB} rules`, `Ask ${BOB}.`, `${TEAM_1} is now ${BOB} FC`]));
+  });
+
+  test("a letter filed before the site kept whom it names still names him by his name now", async () => {
+    const { t, leagueId } = await freshLeague({ managers: [ANN, BOB] });
+    await t.run((ctx) => ctx.db.insert("letters", { to: ANN, leagueId, at: 0, subject: `{person:${BOB}} joined`, body: "" }));
+    await changes(t, BOB, "Bobby Moore");
+    expect((await mailOf(t, ANN)).map(({ subject }) => subject)).toContain("Bobby Moore joined");
   });
 
   test("the Transactions tab names whoever made a move by his name now", async () => {

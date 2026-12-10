@@ -7907,6 +7907,15 @@
             },
             "optional": true
           },
+          "people": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "string"
+              }
+            },
+            "optional": true
+          },
           "link": {
             "fieldType": {
               "type": "union",

@@ -3,7 +3,7 @@ import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { everyLeague } from "../shared/cappedRead";
 import { isAdmin, teamsOf } from "../shared/leagueAccess";
 import { adminByline, displayNameOf, eventLetter } from "./letterWords";
-import { marking, type TellMoment } from "./letterMoments";
+import { marking, peopleMarked, type TellMoment } from "./letterMoments";
 import type { LeagueEvent } from "../schema";
 import type { LetterKind, LetterLink, LetterSender } from "./letterShape";
 import { eventLink, kindLink } from "./letterLinks";
@@ -18,12 +18,13 @@ export type Letter = Pick<Doc<"letters">, "subject" | "body" | "from">;
 /** A letter, or one that tells a time, which each reader reads in their own zone (#442, #912). */
 export type Written = Letter | ((tell: TellMoment) => Letter);
 
-/** `letter` as it is filed: any moment it tells marked, and kept with it (`letterMoments.ts`). */
-function filed(letter: Written): Letter & { moments?: number[] } {
-  if (typeof letter !== "function") return letter;
+/** `letter` as it is filed: any moment it tells marked, and kept with it, and whom the site's marks
+ *  in it name, so no mark typed in it is told (`letterMoments.ts`). */
+function filed(letter: Written): Letter & { moments?: number[]; people: string[] } {
+  if (typeof letter !== "function") return { ...letter, people: peopleMarked(letter) };
   const { tell, moments } = marking();
   const words = letter(tell);
-  return moments.length === 0 ? words : { ...words, moments };
+  return { ...words, people: peopleMarked(words), ...(moments.length === 0 ? {} : { moments }) };
 }
 
 /** Everyone with a part in the league, by email: its commissioner, co-commissioner and managers. */

@@ -1,4 +1,5 @@
 import { refuse } from "./leagueAccess";
+import { SITE_MARK } from "./siteMark";
 
 /** What a typed text is told when it can't be kept: blank, or longer than its most. */
 export type TypedTextRefusals = { blank: string; tooLong: string };
@@ -19,8 +20,12 @@ export const nameKey = (name: string) => name.trim().toLowerCase();
 export const firstCharacters = (name: string, count: number) =>
   [...graphemes.segment(name)].slice(0, count).map(({ segment }) => segment).join("");
 
+/** `typed` trimmed, without any `SITE_MARK` pasted in it, so nothing typed
+ *  reads as one of the site's marks (Craig, 10 Dec 2026, on #3133: "block it"). */
+export const unmarked = (typed: string) => typed.replaceAll(SITE_MARK, "").trim();
+
 function kept(typed: string, max: number, refusals: TypedTextRefusals, count: (text: string) => number): string {
-  const text = typed.trim();
+  const text = unmarked(typed);
   if (text === "") refuse(refusals.blank);
   if (count(text) > max) refuse(refusals.tooLong);
   return text;
