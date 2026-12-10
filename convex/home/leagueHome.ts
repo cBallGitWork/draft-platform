@@ -7,7 +7,7 @@ import { commentary, heldCommentary } from "../matchup/matchupShape";
 import { gameModeOf } from "../rules/gameMode";
 import { leagueRulesShape } from "../rules/leagueRulesShape";
 import { pinnedLetter, tradedSide } from "../schema";
-import { isListedMove, LISTED_MOVES, newestFirst, playerMoveKind } from "../squads/squadPlace";
+import { anyoneHeld, isListedMove, LISTED_MOVES, newestFirst, playerMoveKind } from "../squads/squadPlace";
 import { memberOf, teamsOf } from "../shared/leagueAccess";
 import { scoredFixture, standingsOf } from "../table/leagueTable";
 import { gameweekVidiprinter, matchdayOfLines } from "../table/liveScores";
@@ -195,11 +195,13 @@ export const ofLeague = query({
 });
 
 /** Where the league's season stands with `gameweek` shown: its draft until that is over; over once
- *  `gameweek` is the last it plays and every team's score in it is final, in either format. */
+ *  `gameweek` is the last it plays and every team's score in it is final, in either format. A league
+ *  with no draft row whose squads were filled without one, as one moved from Fantrax, skips the draft
+ *  (Craig, 10 Dec 2026, on #2717). */
 async function stageOf(ctx: QueryCtx, league: Doc<"leagues">, gameweek: number | null, results: ReadonlyMap<number, TeamScores>): Promise<Infer<typeof homeStage>> {
   if (!(await draftIsOver(ctx, league._id))) {
     const draft = await draftOf(ctx, league._id);
-    return { kind: "draft", startsAt: draft?.started?.at ?? draft?.startsAt ?? null };
+    if (draft !== null || !(await anyoneHeld(ctx, league._id))) return { kind: "draft", startsAt: draft?.started?.at ?? draft?.startsAt ?? null };
   }
   const scores = gameweek === null ? undefined : results.get(gameweek);
   const final =
