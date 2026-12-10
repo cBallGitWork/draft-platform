@@ -22,7 +22,9 @@ import { LeaguelessFrame } from "../frame/LeaguelessFrame";
 import { LEAGUES_PATH } from "../leagues/paths";
 import { leagueIn, leagueRunBy } from "../leagues/access";
 import type { LeaguesSeam } from "../leagues/seam";
+import { settingsPath } from "../leagueSettings/paths";
 import type { LeagueSettingsSeam } from "../leagueSettings/seam";
+import { RULES_TITLE } from "../leagueSettings/words";
 import type { MailSeam } from "../mail/seam";
 import type { MatchupSeam } from "../matchup/seam";
 import type { MyTeamSeam } from "../myTeam/seam";
@@ -95,14 +97,15 @@ export const rootRoute = createRootRouteWithContext<ShellContext>()({
 /** A route's `head`: the browser tab names the page (UI-184), never only the product. */
 export const titled = (page: string) => () => ({ meta: [{ title: tabTitle(page) }] });
 
-/** The app's frame for someone in a league: the menu, the top bar and the league switcher. */
+/** The app's frame for someone in a league: the menu, its Rules opening the league's settings
+ *  (S03.12), the top bar and the league switcher. */
 function LeagueFrame({ context: { session, topBar, auth, leagues, patches, draft } }: { context: ShellContext }) {
   const leagueSwitcher = <LeagueSwitcher session={session} switchLeague={leagues.switchLeague} leaveLeague={leagues.leaveLeague} />;
   const banner = <PatchBanner seam={patches} />;
   if (!(session.signedIn && session.currentLeagueId !== null)) {
-    return <AppFrame topBar={topBar} onSignOut={auth.signOut} leagueSwitcher={leagueSwitcher} banner={banner} draftInMenu={false} />;
+    return <AppFrame topBar={topBar} onSignOut={auth.signOut} leagueSwitcher={leagueSwitcher} banner={banner} draftInMenu={false} rules={null} />;
   }
-  return <DraftMenuFrame leagueId={session.currentLeagueId} draft={draft} topBar={topBar} onSignOut={auth.signOut} leagueSwitcher={leagueSwitcher} banner={banner} />;
+  return <DraftMenuFrame leagueId={session.currentLeagueId} draft={draft} topBar={topBar} onSignOut={auth.signOut} leagueSwitcher={leagueSwitcher} banner={banner} rules={{ path: settingsPath(session.currentLeagueId), label: RULES_TITLE }} />;
 }
 
 /** The frame in a league, its menu holding the draft room while the league says it is there; not
