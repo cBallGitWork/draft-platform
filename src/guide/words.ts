@@ -17,6 +17,6 @@ export const searchingWords = "Searching…";
 export const loadingWords = "Loading the Guide…";
 export const emptyGuideWords = "Nothing in the Guide yet.";
 /** An entry whose address is old: it was removed, or never was. */
-export const goneWords = "That entry has been removed.";
+export const goneWords = "That entry isn't in the Guide. Pick one from the sections.";
 /** Between the open entry's section and its title on its plate. */
 export const pathGlyph = "›";

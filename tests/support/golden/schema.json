@@ -7939,7 +7939,13 @@
         }
       ],
       "stagedDbIndexes": [],
-      "searchIndexes": [],
+      "searchIndexes": [
+        {
+          "indexDescriptor": "search_text",
+          "searchField": "text",
+          "filterFields": []
+        }
+      ],
       "stagedSearchIndexes": [],
       "vectorIndexes": [],
       "stagedVectorIndexes": [],

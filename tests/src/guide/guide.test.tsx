@@ -29,11 +29,11 @@ const PRESETS = LISTED_FORMATIONS.filter((each) => each.kind === "preset");
 const [FIRST_PRESET] = PRESETS;
 
 const guide = {
-  sections: [section("The basics", ["The table"]), section("Tactics", ["Roles", "Runs"], true), section("Matchday", ["Live points and prov.", "Auto-subs"])],
+  sections: [section("The basics", ["The table"]), section("Tactics", ["Roles", "Runs"], true), section("Matchday", ["Provisional points", "Auto-subs"])],
   texts: {
     "The table": "Three for a win.",
     Roles: "A role is what you tell a starter to do.\n\nEvery role has a run.",
-    "Live points and prov.": "A total is provisional until every match locks.",
+    "Provisional points": "A total is provisional until every match locks.",
     "Auto-subs": "A bench player comes on.",
     [FIRST_PRESET.name]: FIRST_PRESET.text,
   },
@@ -105,9 +105,9 @@ describe("searching", () => {
     await userEvent.type(await screen.findByRole("searchbox", { name: searchPlaceholder }), "prov");
     const left = sectionsPanel();
     expect(within(left).getByRole("status").textContent).toBe(hitsWords(3, false));
-    expect(within(left).getAllByRole("link").map((link) => link.textContent)).toEqual(["MatchdayLive points and prov.", "MatchdayAuto-subs", "The basicsThe table"]);
+    expect(within(left).getAllByRole("link").map((link) => link.textContent)).toEqual(["MatchdayProvisional points", "MatchdayAuto-subs", "The basicsThe table"]);
     await userEvent.click(within(left).getAllByRole("link")[0]);
-    expect(new URLSearchParams(app.search()).get("entry")).toBe(entryId("Live points and prov."));
-    expect(within(entryPanel("Live points and prov.")).getByText("A total is provisional until every match locks.")).toBeTruthy();
+    expect(new URLSearchParams(app.search()).get("entry")).toBe(entryId("Provisional points"));
+    expect(within(entryPanel("Provisional points")).getByText("A total is provisional until every match locks.")).toBeTruthy();
   });
 });

@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
+import { LEAGUE_DESK, LEAGUE_DESK_MAIN } from "../leagues/LeagueLinks";
 import { foldedGlyph, openGlyph } from "../shared/controls/words";
 import { Loading, PageSection, Panel, PanelNote } from "../ui/Panel";
 import { entryOf, GUIDE_PATH, guideSearchFor, type GuideSearch } from "./paths";
@@ -9,7 +10,6 @@ import {
   emptyGuideWords,
   GUIDE_TITLE,
   goneWords,
-  guideLinkWords,
   hitsWords,
   loadingWords,
   noHitsWords,
@@ -23,15 +23,6 @@ import {
 // The Guide (spec/23; docs/design/approved/guide): sections down the left under a search box, the
 // open entry on the right, each entry at an address of its own (S23.10).
 
-/** The top bar's Guide link, beside Feedback, underlined while the Guide is open (S23.3). */
-export function GuideLink() {
-  return (
-    <Link to={GUIDE_PATH} className="flex min-h-tap items-center px-4 text-lead data-[status=active]:shadow-tab-active">
-      {guideLinkWords}
-    </Link>
-  );
-}
-
 type Entry = GuideSection["entries"][number];
 /** An entry and the section it is in. */
 type Place = { section: GuideSection; entry: Entry };
@@ -42,8 +33,8 @@ const sameEntry = (a: EntryKey, b: EntryKey) =>
 const placesIn = (sections: readonly GuideSection[]): Place[] => sections.flatMap((section) => section.entries.map((entry) => ({ section, entry })));
 const placeOf = (sections: readonly GuideSection[], key: EntryKey) => placesIn(sections).find((place) => sameEntry(keyOf(place.entry), key));
 
-const ROW = "flex min-h-tap w-full items-center gap-2 border-b border-panel-rule px-3 text-align-inherit";
-const ENTRY_ROW = `${ROW} aria-current:shadow-current-edge`;
+const ROW = "flex min-h-tap w-full items-center gap-2 border-b border-panel-rule px-3 text-align-inherit lg:min-h-row";
+const ENTRY_ROW = `${ROW} aria-[current=page]:shadow-current-edge`;
 
 /** The Guide, the entry the address names open, else the first. */
 export function GuidePage({ seam, search }: { seam: GuideSeam; search: GuideSearch }) {
@@ -54,7 +45,7 @@ export function GuidePage({ seam, search }: { seam: GuideSeam; search: GuideSear
   const opened = entryOf(search) ?? (first === undefined ? null : keyOf(first.entry));
   return (
     <PageSection title={GUIDE_TITLE}>
-      <div className="mt-2 grid items-start gap-2 lg:grid-cols-4">
+      <div className={`mt-2 ${LEAGUE_DESK}`}>
         <Panel title={sectionsTitle}>
           <div className="p-3">
             <input
@@ -73,7 +64,7 @@ export function GuidePage({ seam, search }: { seam: GuideSeam; search: GuideSear
           )}
         </Panel>
         {opened === null ? (
-          <Panel title={GUIDE_TITLE} className="lg:col-span-3">
+          <Panel title={GUIDE_TITLE} className={LEAGUE_DESK_MAIN}>
             <PanelNote>{emptyGuideWords}</PanelNote>
           </Panel>
         ) : (
@@ -120,7 +111,7 @@ function SectionTree({ sections, opened }: { sections: readonly GuideSection[]; 
       return next;
     });
   const entryLink = (entry: Entry, indent: string) => (
-    <EntryLink key={"entryId" in entry ? entry.entryId : `${entry.formation.kind}-${entry.formation.name}`} entry={keyOf(entry)} opened={opened} indent={indent}>
+    <EntryLink key={JSON.stringify(keyOf(entry))} entry={keyOf(entry)} opened={opened} indent={indent}>
       {entry.title}
     </EntryLink>
   );
@@ -194,7 +185,7 @@ function OpenEntry({ seam, place, entry }: { seam: GuideSeam; place: Place | und
       </>
     );
   return (
-    <Panel title={title} className="lg:col-span-3">
+    <Panel title={title} className={LEAGUE_DESK_MAIN}>
       {place === undefined || text === null ? (
         <PanelNote>{goneWords}</PanelNote>
       ) : text === undefined ? (

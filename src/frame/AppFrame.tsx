@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { AuthActions } from "../signIn/seam";
 import { AccountLink } from "../account/AccountLink";
 import { FeedbackLink } from "../feedback/FeedbackPage";
-import { GuideLink } from "../guide/GuidePage";
+import { GuideLink } from "../guide/GuideLink";
 import { Continue } from "./topBar/Continue";
 import { MAIL_PATH, menuPathBesides, MY_TEAM_TRANSACTIONS_PATH, sectionAt, sectionsWith } from "./menu";
 import { figureWords } from "../shared/words";
