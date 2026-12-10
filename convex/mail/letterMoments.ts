@@ -1,4 +1,5 @@
 import { momentIn } from "../shared/moments";
+import { SITE_MARK } from "../shared/typedText";
 
 // A letter's times are told in the reader's zone as they read it, not the one it was filed in
 // (Craig, 1 Nov 2026: "users time zone"; #912), so a manager who travels reads every letter, old
@@ -35,17 +36,16 @@ export function toldIn(text: string, moments: readonly number[] | undefined, zon
 
 // A letter names people the same way: a mark for each (`personMark`), told as the name they have
 // as it is read, so a name changed later reaches old letters too (spec/25 S25.13). Only the site
-// makes one (Craig, 10 Dec 2026, on #3133: "block it"): its mark sits between two characters no
-// keyboard types, and a letter keeps whom its marks name in `people`, so text a person typed,
-// `{person:…}` included, reads as they typed it.
+// makes one (Craig, 10 Dec 2026, on #3133: "block it"): its mark sits between two `SITE_MARK`s,
+// which typed text never keeps (`unmarked`), and a letter keeps whom its marks name in `people`,
+// so text a person typed, `{person:…}` included, reads as they typed it.
 
-const MARK_END = "";
-const PERSON = new RegExp(`${MARK_END}([^${MARK_END}]+)${MARK_END}`, "g");
+const PERSON = new RegExp(`${SITE_MARK}([^${SITE_MARK}]+)${SITE_MARK}`, "g");
 /** How a letter filed before `people` was kept marked a person: told on such a letter alone. */
 const FILED_BEFORE = /\{person:([^{}]+)\}/g;
 
 /** The mark a letter holds for the person with `email`, told as their name when it is read. */
-export const personMark = (email: string) => `${MARK_END}${email}${MARK_END}`;
+export const personMark = (email: string) => `${SITE_MARK}${email}${SITE_MARK}`;
 
 /** The marks a letter's text tells: the site's, and on a letter with no `people`, the old kind. */
 const marksOf = (people: readonly string[] | undefined) => (people === undefined ? [PERSON, FILED_BEFORE] : [PERSON]);

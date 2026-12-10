@@ -19,8 +19,16 @@ export const nameKey = (name: string) => name.trim().toLowerCase();
 export const firstCharacters = (name: string, count: number) =>
   [...graphemes.segment(name)].slice(0, count).map(({ segment }) => segment).join("");
 
+/** The character the site's marks in a letter sit between (`letterMoments.ts`), which no keyboard
+ *  types, so typed text never keeps it and nothing typed reads as a mark (Craig, 10 Dec 2026, on
+ *  #3133: "block it"). */
+export const SITE_MARK = "";
+
+/** `typed` trimmed, without any `SITE_MARK` pasted in it. */
+export const unmarked = (typed: string) => typed.replaceAll(SITE_MARK, "").trim();
+
 function kept(typed: string, max: number, refusals: TypedTextRefusals, count: (text: string) => number): string {
-  const text = typed.trim();
+  const text = unmarked(typed);
   if (text === "") refuse(refusals.blank);
   if (count(text) > max) refuse(refusals.tooLong);
   return text;
