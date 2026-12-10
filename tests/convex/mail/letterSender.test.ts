@@ -52,15 +52,15 @@ describe("S16.13: a letter about what a team did is from that team", () => {
   test("a manager renaming his team writes from it, by its name now", async () => {
     const { t, teams } = await freshLeague({ managers: [ANN, BOB] });
     await (await actingAs(t, ANN)).mutation(api.leagues.teams.rename, { teamId: teams[0], name: "Rovers XI" });
-    expect(await newestSender(t, BOB)).toEqual({ by: "team", name: "Rovers XI" });
+    expect(await newestSender(t, BOB)).toEqual({ by: "team", name: "Rovers XI", manager: startingName(ANN) });
   });
 
   test("a trade offer is from the offering team, its accept from the team accepting, the veto from the commissioner", async () => {
     const trade = await tradeLeague();
     const { offerId } = await trade.offer(ANN, trade.bobsTeam, [ANNS_FIRST_DROP], [SAKA]);
-    expect(await newestSender(trade.t, BOB)).toEqual({ by: "team", name: await teamName(trade.t, trade.annsTeam) });
+    expect(await newestSender(trade.t, BOB)).toEqual({ by: "team", name: await teamName(trade.t, trade.annsTeam), manager: startingName(ANN) });
     await trade.accept(BOB, offerId);
-    expect(await newestSender(trade.t, ANN)).toEqual({ by: "team", name: await teamName(trade.t, trade.bobsTeam) });
+    expect(await newestSender(trade.t, ANN)).toEqual({ by: "team", name: await teamName(trade.t, trade.bobsTeam), manager: startingName(BOB) });
     await trade.block(COMMISSIONER, offerId);
     expect(await newestSender(trade.t, ANN)).toEqual({ by: "person", name: startingName(COMMISSIONER), part: "commissioner" });
   });

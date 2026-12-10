@@ -9,7 +9,7 @@ import { startingName } from "../../convex/mail/letterWords";
 import { HOUR_MS } from "../../convex/shared/time";
 import type { LetterOffer } from "../../convex/trades/letterOffer";
 import { nextStep, type TopBarState } from "../frame/topBar/topBarState";
-import { manager, previewChristmasBreak, previewSays, previewTeamNames, proLeague } from "../shared/preview";
+import { manager, previewChristmasBreak, previewManagerNames, previewSays, previewTeamNames, proLeague } from "../shared/preview";
 import { previewOfferToYou } from "../trades/preview";
 import type { MailSeam } from "./seam";
 
@@ -38,7 +38,7 @@ const offerLetter = letter(0, 0, {
   subject: `Trade offer: ${previewOfferToYou.gives.map(({ name }) => name).join(" and ")} for ${previewOfferToYou.gets.map(({ name }) => name).join(" and ")}`,
   body: `${previewOfferToYou.fromTeamName} offered you a trade.`,
   kind: "trade",
-  sender: { by: "team", name: previewOfferToYou.fromTeamName },
+  sender: { by: "team", name: previewOfferToYou.fromTeamName, manager: previewManagerNames[previewOfferToYou.fromTeamName] ?? null },
   link: { offer: previewOfferToYou.offerId },
   read: false,
 });
@@ -71,7 +71,7 @@ const previewLetters: LetterSummary[] = [
     subject: `Team 4 is now ${previewTeamNames[3]}`,
     body: `ann renamed Team 4 to ${previewTeamNames[3]}.`,
     kind: "league",
-    sender: { by: "team", name: previewTeamNames[3] },
+    sender: { by: "team", name: previewTeamNames[3], manager: previewManagerNames[previewTeamNames[3]] },
     link: { to: "table" },
     read: false,
   }),

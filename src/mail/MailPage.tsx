@@ -15,6 +15,7 @@ import type { MailSeam } from "./seam";
 import { foldedGlyph } from "../shared/controls/words";
 import { letterLinkTarget } from "./letterLinks";
 import { WriteToLeague } from "./WriteToLeague";
+import { ManagerName } from "../ui/ManagerName";
 import { LetterText, OfferLetter } from "./OfferLetter";
 import { AskToRun } from "../shared/AskToRun";
 import type { StarterNeedingYou } from "../shared/words";
@@ -219,6 +220,7 @@ function LetterRow({ letter, isOpen, open }: { letter: LetterSummary; isOpen: bo
         <span className="min-w-0">
           {!letter.read && <span className="sr-only">{unreadWords}: </span>}
           <span className="block truncate text-muted">{senderWords(letter.sender)}</span>
+          {letter.sender.by === "team" && <ManagerName name={letter.sender.manager} />}
           <span className={`block truncate ${letter.read ? "text-soft" : "font-semibold text-fact"}`}>{letter.subject}</span>
         </span>
         <time dateTime={new Date(letter.at).toISOString()} className="text-muted">
@@ -244,7 +246,12 @@ function OpenLetter({
   useOffer: MailSeam["useOffer"];
 }) {
   const link = letter.link === null ? null : letterLinkTarget(letter.link, inLeague);
-  const from = fromWords(senderWords(letter.sender));
+  const from = (
+    <span className="min-w-0">
+      {fromWords(senderWords(letter.sender))}
+      {letter.sender.by === "team" && <ManagerName name={letter.sender.manager} />}
+    </span>
+  );
   const title = letter.kind === null ? from : (
     <span className="flex items-center gap-2">
       <KindChip>{letterKindWords[letter.kind]}</KindChip>
