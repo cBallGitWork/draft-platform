@@ -7,6 +7,7 @@ import { GuideLink } from "../guide/GuideLink";
 import { Continue } from "./topBar/Continue";
 import { MAIL_PATH, menuPathBesides, MY_TEAM_TRANSACTIONS_PATH, sectionAt, sectionsWith } from "./menu";
 import { figureWords } from "../shared/words";
+import { RULES_TITLE } from "../leagueSettings/words";
 import { MainMenu, MenuTab } from "./topBar/MenuTab";
 import { TOP_BAR, TOP_BAR_ROW } from "../ui/Panel";
 import { ProductName } from "./topBar/ProductName";
@@ -17,19 +18,22 @@ import { pendingClaimsTabLabel, sectionTabsLabel } from "./words";
 
 /** The signed-in frame: the top menu with the league it is in, Guide, Feedback, Continue, Account and Sign out, the
  *  active section's tabs under it, and the page, under the banner, if one shows. The menu holds the
- *  draft room while `draftInMenu`. */
+ *  draft room while `draftInMenu`, and, last, the league's Rules at `rulesPath` while the app is in
+ *  one (S03.12). */
 export function AppFrame({
   topBar,
   onSignOut,
   leagueSwitcher,
   banner,
   draftInMenu,
+  rulesPath,
 }: {
   topBar: TopBarState;
   onSignOut: AuthActions["signOut"];
   leagueSwitcher: ReactNode;
   banner: ReactNode;
   draftInMenu: boolean;
+  rulesPath: string | null;
 }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const tabs = sectionAt(pathname)?.tabs ?? [];
@@ -50,6 +54,7 @@ export function AppFrame({
                 current={section.path === menuPathBesides(pathname)}
               />
             ))}
+            {rulesPath !== null && <MenuTab path={rulesPath} label={RULES_TITLE} />}
           </MainMenu>
           <span className="grow" />
           <GuideLink />

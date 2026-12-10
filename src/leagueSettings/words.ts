@@ -20,6 +20,8 @@ import { AREA_WORDS, atMostWords, BID_ORDER_TITLE, commissionerVetoWords, failed
 import { inUnit, type PickClockUnit } from "./pickClock";
 
 export const SETTINGS_TITLE = "League settings";
+/** League settings' name in the league's own menu, where every manager reads the rules (S03.12). */
+export const RULES_TITLE = "Rules";
 export const loadingWords = "Loading the league settings…";
 
 export const fixturesTitle = "Fixtures";
