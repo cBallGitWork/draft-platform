@@ -173,6 +173,7 @@ export const gates: Record<string, Gate> = {
   "lineup/savedPlans:save": "manager",
   "lineup/savedPlans:remove": "manager",
   "lineup/tactics:ofMyTeam": "manager",
+  "mail/letterOffer:offer": "addressee",
   "mail/mail:latest": "signedInOrNothing",
   "mail/mail:letters": "signedInOrNothing",
   "mail/mail:open": "addressee",
