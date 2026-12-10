@@ -15,7 +15,6 @@ export { viaWords } from "../shared/words";
 /** An offer's sides and facts, which Mail's trade offer letter says too (#2970). */
 export {
   closesWords,
-  noteWords,
   reviewRuleWords,
   reviewWords,
   youGetWords,

@@ -4,7 +4,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { useChange } from "../shared/useChange";
 import { Confirm } from "../ui/Confirm";
 import { Notice, Panel, Problem } from "../ui/Panel";
-import { Fact, noTimeYet, OfferSide } from "../ui/OfferParts";
+import { Fact, noTimeYet, OfferNote, OfferSide } from "../ui/OfferParts";
 import { closesOf, type OfferSides } from "./offerSides";
 import { counterLink } from "./paths";
 import type { ScreenOffer, TradeChanges } from "./seam";
@@ -13,7 +13,6 @@ import {
   afterItWords,
   closesWords,
   counterWords,
-  noteWords,
   offerToYouTitle,
   rejectNoWords,
   rejectQuestion,
@@ -81,11 +80,7 @@ export function OfferPanel({
         players={sides.youGive}
         pick={sides.pickYouGive}
       />
-      {offer.note !== null && (
-        <p className="border-b border-panel-rule px-3 py-2 italic">
-          {noteWords(offer.note)}
-        </p>
-      )}
+      {offer.note !== null && <OfferNote note={offer.note} />}
       <dl className="grid grid-cols-facts">
         {sides.group !== "fromYou" && (
           <Fact label={yourSquadWords}>
