@@ -190,38 +190,42 @@ export async function onPlayerKey<Row extends Record<string, unknown>>(ctx: Muta
   const links = await playerKeyLinks(ctx);
   if (links === null) return rows;
   const sportmonksIds = new Map(links.map(({ code, fplCode }) => [fplCode, code]));
-  const unplaced = new Set<number>();
+  // Each man left out, with his name where the row gives one (a past season's FPL player list).
+  const unplaced = new Map<number, string | undefined>();
   const placed = rows.flatMap((row) => {
     const missing = playerCodesOf(table, row).filter((code) => !sportmonksIds.has(code));
-    for (const code of missing) unplaced.add(code);
+    const name = typeof row.fullName === "string" ? row.fullName : undefined;
+    for (const code of missing) unplaced.set(code, name ?? unplaced.get(code));
     return missing.length > 0 ? [] : [rowOnSportmonksIds(table, row, sportmonksIds)];
   });
-  for (const fplCode of unplaced) {
+  for (const [fplCode, name] of unplaced) {
     const held = await ctx.db
       .query("unlinkedSavedPlayers")
       .withIndex("by_fplCode", (q) => q.eq("fplCode", fplCode))
       .first();
-    if (held === null) await ctx.db.insert("unlinkedSavedPlayers", { fplCode, since: Date.now(), pastSeasonLoad: true });
-    else if (held.pastSeasonLoad !== true) await ctx.db.patch("unlinkedSavedPlayers", held._id, { pastSeasonLoad: true });
+    const named = name === undefined ? {} : { name };
+    if (held === null) await ctx.db.insert("unlinkedSavedPlayers", { fplCode, since: Date.now(), pastSeasonLoad: true, ...named });
+    else if (held.pastSeasonLoad !== true || (name !== undefined && held.name !== name)) await ctx.db.patch("unlinkedSavedPlayers", held._id, { pastSeasonLoad: true, ...named });
   }
   return placed;
 }
 
 /** What the admin links before the switch: each unlinked FPL code saved league data holds, his name
- *  where FPL's player list has him, or else a past season's (S14.16), and since when he has waited,
- *  longest first. */
+ *  where FPL's player list has him, or else a past season's (S14.16): its saved row's, or, for a man
+ *  a past season's load left out on Sportmonks' ids (S20.35), the name kept with him on the list;
+ *  and since when he has waited, longest first. */
 export const unlinkedSaved = internalQuery({
   args: {},
   returns: v.array(v.object({ fplCode: v.number(), name: v.union(v.string(), v.null()), since: v.number() })),
   handler: async (ctx) => {
     const rows = await heldUnlinked(ctx);
     return await Promise.all(
-      rows.map(async ({ fplCode, since }) => {
+      rows.map(async ({ fplCode, since, name: kept }) => {
         const player = await ctx.db
           .query("players")
           .withIndex("by_code", (q) => q.eq("code", fplCode))
           .first();
-        const name = player?.fullName ?? (await pastFplMan(ctx, fplCode))?.fullName ?? null;
+        const name = player?.fullName ?? (await pastFplMan(ctx, fplCode))?.fullName ?? kept ?? null;
         return { fplCode, name, since };
       }),
     );

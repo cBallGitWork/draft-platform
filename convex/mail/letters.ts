@@ -47,7 +47,8 @@ export async function fileCommissionerLetter(ctx: MutationCtx, league: Doc<"leag
 
 /** Files `letter`, of `kind`, in the league's name to each of `to`, once each, ending in `link`,
  *  or with none given its kind's (`kindLink`, S16.2), from `sender` if a team or a runner did what
- *  it reports (S16.13), and offering to ask to be commissioner when `askToRun` (S01.3). The copy
+ *  it reports (S16.13), offering to ask to be commissioner when `askToRun` (S01.3), and asking for
+ *  a vote on `askVote`, an ask to be commissioner (S01.8). The copy
  *  to `by`, who wrote it or did what it reports, is filed read: they know. With no `by`, every copy
  *  is unread. */
 export async function fileLetter(
@@ -58,7 +59,7 @@ export async function fileLetter(
   letter: Written,
   by?: string,
   link?: LetterLink,
-  { askToRun = false, sender }: { askToRun?: boolean; sender?: LetterSender } = {},
+  { askToRun = false, sender, askVote }: { askToRun?: boolean; sender?: LetterSender; askVote?: Id<"commissionerAsks"> } = {},
 ): Promise<void> {
   const at = Date.now();
   const copy = filed(letter);
@@ -74,6 +75,7 @@ export async function fileLetter(
       ...(linkTo === undefined ? {} : { link: linkTo }),
       ...(sender === undefined ? {} : { sender }),
       ...(askToRun ? { askToRun: true as const } : {}),
+      ...(askVote === undefined ? {} : { askVote }),
       readAt: email === by ? at : undefined,
     });
   }

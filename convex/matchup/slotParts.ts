@@ -6,12 +6,16 @@ import type { SlotPoints } from "../scoring/teamPoints";
 import { shirtNumber } from "../squads/squadNumbers";
 import { placeOf as squadPlaceOf } from "../squads/squadPlace";
 import { isPlaying } from "../football/matchScores";
-import { isFinished, type HeldMatch } from "../gameweekScorer/heldMatches";
-import { byKickoff } from "../shared/fixtures";
+import { isFinished, overrideOf, type HeldMatch } from "../gameweekScorer/heldMatches";
+import { scoredByMatch, type TeamInGameweek } from "../gameweekScorer/teamGameweek";
+import { instructionLinesOf, namedCategoriesOf, roleLineOf } from "../scoring/breakdownShape";
+import type { StoredScoringSet } from "../scoring/scoringSetShape";
+import { MINUTES_STAT, statValue } from "../stats/matchRecords";
+import { byKickoff, byKickoffOrder } from "../shared/fixtures";
 import type { MatchBreakdown, MatchupPlace, MatchupSlot, SlotStatus } from "./matchupShape";
 
 // The parts of a matchup slot that matchup.ts reads beside the scorer's points: his role, his
-// place, his shirt, his status and how his breakdown names each match.
+// place, his shirt, his status and his breakdown, which My team's Last GW block shows too (S12.44).
 
 /** The role the scorer priced him in at his cell, so the matchup and the table never disagree. Its
  *  run is read from the role set at his place (spec/05 Runs), so only its key is sent. */
@@ -88,4 +92,43 @@ export async function namedMatch(
         ? null
         : { state: read.state, homeGoals: read.homeGoals, awayGoals: read.awayGoals, minutes: read.minutes, clockLabel: read.clockLabel },
   };
+}
+
+/** What a breakdown reads once a screen: each club and each match's score. */
+type BreakdownReads = {
+  club: (code: number) => Promise<Doc<"clubs"> | null>;
+  score: (fixtureCode: number) => Promise<Doc<"matchScores"> | null>;
+};
+
+/** Each of his matches as his slot scored it, kickoff first: its categories, his role's line and
+ *  the league's override, from the scorer's own points, so they add up to his. */
+export async function breakdownOf(
+  ctx: QueryCtx,
+  leagueId: Id<"leagues">,
+  { ownStats }: StoredScoringSet,
+  { club, score }: BreakdownReads,
+  slotPoints: SlotPoints,
+  matches: readonly HeldMatch[],
+  instructions: TeamInGameweek["instructions"],
+): Promise<MatchBreakdown[]> {
+  const { playerCode } = slotPoints;
+  const scored = scoredByMatch(slotPoints, matches).toSorted((one, other) => byKickoffOrder(one.match.fixture, other.match.fixture));
+  return Promise.all(
+    scored.map(async ({ match: { fixture, overrides, records }, points: { total, categories, role, instructions: instructed }, counted }) => {
+      const overridden = overrides.has(playerCode) ? await overrideOf(ctx, leagueId, fixture.code, playerCode) : null;
+      const record = records.get(playerCode);
+      return {
+        fixtureCode: fixture.code,
+        kickoff: fixture.kickoff,
+        ...(await namedMatch(fixture, club, score)),
+        points: total,
+        minutes: record === undefined ? null : statValue(record, MINUTES_STAT),
+        counted,
+        categories: namedCategoriesOf(categories, ownStats),
+        ...(role === undefined ? {} : { role: roleLineOf(role, ownStats) }),
+        ...(instructed === undefined ? {} : { instructions: instructionLinesOf(instructed, instructions, ownStats) }),
+        override: overridden === null ? null : { points: overridden.points, reason: overridden.reason },
+      };
+    }),
+  );
 }

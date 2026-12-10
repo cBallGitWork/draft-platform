@@ -227,6 +227,7 @@ import type * as match_sheetOrder from "../match/sheetOrder.js";
 import type * as match_unownedPoints from "../match/unownedPoints.js";
 import type * as matchup_commentaryAt from "../matchup/commentaryAt.js";
 import type * as matchup_instructionLines from "../matchup/instructionLines.js";
+import type * as matchup_lastGameweek from "../matchup/lastGameweek.js";
 import type * as matchup_matchup from "../matchup/matchup.js";
 import type * as matchup_matchupGameweek from "../matchup/matchupGameweek.js";
 import type * as matchup_matchupShape from "../matchup/matchupShape.js";
@@ -718,6 +719,7 @@ declare const fullApi: ApiFromModules<{
   "match/unownedPoints": typeof match_unownedPoints;
   "matchup/commentaryAt": typeof matchup_commentaryAt;
   "matchup/instructionLines": typeof matchup_instructionLines;
+  "matchup/lastGameweek": typeof matchup_lastGameweek;
   "matchup/matchup": typeof matchup_matchup;
   "matchup/matchupGameweek": typeof matchup_matchupGameweek;
   "matchup/matchupShape": typeof matchup_matchupShape;

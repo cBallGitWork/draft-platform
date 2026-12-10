@@ -29,6 +29,7 @@ export const mailLetter = (
   link,
   needsYou: false,
   askToRun: null,
+  askVote: null,
 });
 export const mailLetters = [mailLetter(3, false, { by: "person", name: "commish", part: "commissioner" }, "commissioner"), mailLetter(2, false, null, "trade"), mailLetter(1, true)];
 export const twoUnread = { unreadMail: 2, next: null };

@@ -144,6 +144,7 @@ beforeEach(async () => {
       "match/abandonedMatches:mark": () => caller.mutation(api.match.abandonedMatches.mark, { fixtureCode: SOME_CODE }),
       "match/abandonedMatches:unmark": () => caller.mutation(api.match.abandonedMatches.unmark, { fixtureCode: SOME_CODE }),
       "match/matchPage:ofMatch": () => caller.query(api.match.matchPage.ofMatch, { leagueId, fixtureCode: SOME_CODE }),
+      "matchup/lastGameweek:ofPlayer": () => caller.query(api.matchup.lastGameweek.ofPlayer, { leagueId, playerCode: SOME_CODE }),
       "matchup/matchup:ofTeam": () => caller.query(api.matchup.matchup.ofTeam, { leagueId, gameweek: null }),
       "matchup/matchupGameweek:gameweeksOf": () => caller.query(api.matchup.matchupGameweek.gameweeksOf, { leagueId }),
       "playerCard/playerCard:card": () => caller.query(api.playerCard.playerCard.card, { leagueId, playerCode: SOME_CODE, now }),

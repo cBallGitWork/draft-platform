@@ -45,7 +45,7 @@ export function RunLeagueToCome({ league, askToRun, ask }: { league: LeagueSumma
       <PlaceholderLines label={toComeLabel(RUN_LEAGUE_TITLE)} lines={3} />
       {askToRun !== null && (
         <div className="flex flex-col gap-2 px-3 py-2">
-          <AskToRun leagueId={league.leagueId} asked={askToRun.asked} ask={ask} />
+          <AskToRun leagueId={league.leagueId} {...askToRun} ask={ask} />
         </div>
       )}
       {league.powers.runs && <PanelLink to={LEAGUES_PATH}>{runLeagueLink}</PanelLink>}

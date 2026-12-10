@@ -32,6 +32,9 @@ export const letterFields = {
   /** A commissioner's letter filed to everyone in a league with none (spec/01 S01.2): it offers
    *  to ask to be commissioner while the league still has none (S01.3). */
   askToRun: v.optional(v.literal(true)),
+  /** The ask to be commissioner this letter asks its reader to vote on (spec/01 S01.8), with For
+   *  and Against while the vote runs; absent on every other letter. */
+  askVote: v.optional(v.id("commissionerAsks")),
   /** When `to` opened it; absent while unread. */
   readAt: v.optional(v.number()),
 };

@@ -16,6 +16,10 @@ drawn whole) and #1190 (the scoring start). The Waivers tab's picture is in
 - `1440-draft.png`: Draft, before the draft starts.
 - `1440-trades.png`: Trades, under a league vote, with a trade deadline.
 - `1440-draft-order.png`: Draft order, one team the commissioner picks for.
+- `1440-commissioner.png`: the same Fixtures tab where it now lives, inside the Commissioner section
+  (`spec/12` S12.18, `spec/01` S01.10): the Commissioner tabs on the plate with Settings open, League
+  settings' tabs in a row under them, and Delete league down the right; no bye row (source
+  `Commissioner-Settings.dc.html`). The other tabs move the same way, under the same row.
 
 ## Approved
 
@@ -24,6 +28,10 @@ drawn whole) and #1190 (the scoring start). The Waivers tab's picture is in
 - The format locks when the league's first scored gameweek begins (the scoring start, GW11 here),
   not the first gameweek it ticks: "First scored GW".
 - The commissioner can change the order of the table's tie-breaks with Up and Down: "Yes, Up/Down".
+
+10 Dec 2026: Craig, "Approve", of League settings inside the Commissioner section, with Delete
+league, the commissioner's alone, as a panel down the right: it hides the league from every manager
+at once, and he can undo it from Your leagues for 24 hours (#2514).
 
 ## The Football Manager idea
 

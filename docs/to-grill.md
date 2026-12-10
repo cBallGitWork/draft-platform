@@ -65,6 +65,19 @@ when its feature is built (`docs/design/approved/home/`).
 - When each state starts and ends.
 - Each board is grilled when its feature is built (Craig, 18 Nov 2026: "Yes, as each is built").
 
+**A terms page** (Craig, 10 Dec 2026, crediting Sportmonks for player photos "somewhere in the t
+and c page", `S12.45`). The site has none yet.
+- What it holds beyond the credits, and who writes it.
+- Where it is linked from: the sign-in page, the footer, the Account page.
+
+**Our own simple player art** (Craig, 10 Dec 2026, after seeing FPLReview's: "fun player art
+that's basic"). If Sportmonks says no to its photos (`S12.7`), the card gets this instead: "Either
+way we show a picture" (Craig, 10 Dec 2026). Drawn in the site's own style, never a copy of anyone
+else's.
+- What it looks like: a face, a bust, or a figure in club colours.
+- Who draws it, and how a new signing gets one.
+- Whether a drawing that looks like the player needs his image rights.
+
 ## Suggested, not yet picked
 
 | What | Why |

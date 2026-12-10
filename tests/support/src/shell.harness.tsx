@@ -152,6 +152,7 @@ const fakeMail = (letters: readonly LetterSummary[], loading: boolean, offer: Le
   open: vi.fn<MailSeam["open"]>(async () => {}),
   writeToLeague: vi.fn<MailSeam["writeToLeague"]>(async () => null),
   askToBeCommissioner: vi.fn<MailSeam["askToBeCommissioner"]>(async () => null),
+  voteOnAsk: vi.fn<MailSeam["voteOnAsk"]>(async () => null),
 });
 
 /** The seams faked straight from a test's data, by the name both the set-up and ShellApp give

@@ -37,10 +37,18 @@ commentary` (16 Oct 2026).
   involves either team's players.
 - No line for an auto-sub: whether a player played is known only after his match.
 - The commentary is kept with the matchup after the gameweek.
-- Beside the vidiprinter, a Stats view: a dense table of both teams' players (`spec/14`, On
-  screen), starters then the bench greyed and not counted, each with his minutes, a column for each
-  stat the league scores, his role's points and his total ("League's scoring stats"; Craig, 18 Nov
-  2026, #2334). `S10.14`
+- Beside the vidiprinter, a Stats view: both teams' players (`spec/14`, On screen), starters then
+  the bench greyed and not counted ("League's scoring stats"; Craig, 18 Nov 2026, #2334). `S10.14`
+- The Stats view opens lean: each player's position, name with his club, minutes, how he scored in
+  a few words ("2 goals, role +3") and his points. An "Every stat" switch shows the full table
+  instead, a column per stat with his role's points ("Lean, grid on switch"; Craig, 10 Dec 2026,
+  after a review panel called the full table "a sea of columns"). `S10.17`
+- The full table has a column only for a stat someone in the matchup scored that gameweek; the rest
+  are in each player's breakdown ("Only scored stats"; Craig, 10 Dec 2026). `S10.18`
+- The Stats view lists players in pitch order while any of the matchup's players is still to
+  finish, and highest points first once the gameweek is over ("Pitch, then by Pts"; Craig,
+  10 Dec 2026). `S10.19`
+- Points stay the last column ("Last column"; Craig, 10 Dec 2026). `S10.20`
 - The vidiprinter opens first while any of the matchup's players is still to finish; the Stats
   view once the gameweek is over ("Vidiprinter while live", Craig, 18 Nov 2026, #2334). `S10.15`
 - Tapping a player's row in the Stats view opens his breakdown, as tapping his tile does ("Yes,

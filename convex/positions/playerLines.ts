@@ -1,19 +1,39 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
+import type { Id } from "../_generated/dataModel";
 import { mutation, type QueryCtx } from "../_generated/server";
+import { isClassic } from "../rules/gameMode";
+import { latestRules } from "../rules/rulesHistory";
 import { line } from "../schema";
 import { adminOf } from "../shared/leagueAccess";
-import { findRow, heldRow, patchRow } from "./playerPositions";
-import { lineFrom, type PlayerLine } from "./lines";
+import { findRow, heldRow, patchRow, playerPositionsNow } from "./playerPositions";
+import { hasPosition, lineFrom, type PlayerLine } from "./lines";
 import type { HowPositionsCount } from "./positionSettings";
 
 // Each player's line in a classic league (spec/22, Lines), worked out from his positions row on
-// every read, as his positions are (playerPositions.ts; lines.ts `lineFrom`), and the admin's
-// override of it (`S22.7`).
+// every read, as his positions are (playerPositions.ts; lines.ts `lineFrom`), the admin's
+// override of it (`S22.7`), and whether a player has a position in a league, his line in a classic
+// one (`S04.34`).
 
 /** His line now, as `how` judges it; a player no feed has named yet has none unless the admin set one. */
 export async function lineNow(ctx: QueryCtx, code: number, how: HowPositionsCount): Promise<PlayerLine> {
   return lineFrom((await findRow(ctx, code)) ?? { starts: [] }, how);
+}
+
+/** Whether a player has a position now, by his code, in the league's own terms (lines.ts
+ *  `hasPosition`): one with none is hidden from the draft room and can't be picked, by hand or by
+ *  auto-pick (`S04.34`). */
+export type PositionedNow = (code: number) => Promise<boolean>;
+
+/** Each player's `PositionedNow` in the league, read through `lookup` when the caller has one. */
+export async function positionedIn(
+  ctx: QueryCtx,
+  leagueId: Id<"leagues">,
+  lookup?: Pick<Awaited<ReturnType<typeof playerPositionsNow>>, "positionsOf" | "lineOf">,
+): Promise<PositionedNow> {
+  const classic = isClassic(await latestRules(ctx, leagueId));
+  const { positionsOf, lineOf } = lookup ?? (await playerPositionsNow(ctx, leagueId));
+  return async (code) => hasPosition({ positions: await positionsOf(code), line: await lineOf(code) }, classic);
 }
 
 /** Sets the line a player plays in every classic league, whatever his starts say, or with null

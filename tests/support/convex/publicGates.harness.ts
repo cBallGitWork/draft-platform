@@ -187,6 +187,7 @@ export const gates: Record<string, Gate> = {
   "match/abandonedMatches:mark": "admin",
   "match/abandonedMatches:unmark": "admin",
   "match/matchPage:ofMatch": "member",
+  "matchup/lastGameweek:ofPlayer": "manager",
   "matchup/matchup:ofTeam": "member",
   "matchup/matchupGameweek:gameweeksOf": "member",
   "playerCard/playerCard:card": "member",

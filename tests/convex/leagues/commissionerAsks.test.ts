@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { commissionerAskRefusals } from "../../../convex/leagues/commissionerAsks";
-import { askVotedDownLetter, commissionerSubject, displayNameOf } from "../../../convex/mail/letterWords";
+import { askVotedDownLetter, askVoteLetter, commissionerSubject, displayNameOf } from "../../../convex/mail/letterWords";
 import { REVIEW_MS } from "../../../convex/trades/tradeLimits";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { draftSteps } from "../../support/convex/draft.harness";
@@ -113,6 +113,21 @@ describe("an ask to be commissioner goes to a league vote", () => {
     await vote(SET_UP_BY, "for");
     expect(await myVote(SET_UP_BY)).toBe("for");
     expect(await commissionerNow()).toBeUndefined();
+  });
+
+  test("S01.8 each other manager gets a letter asking for their vote, which shows only their own until the vote ends", async () => {
+    await askToRun(ASKER);
+    const asking = askVoteLetter(ASKER);
+    for (const email of [SET_UP_BY, OTHER]) expect(await lettersTo(t, email)).toContainEqual(asking);
+    expect(await lettersTo(t, ASKER)).not.toContainEqual(asking);
+
+    const onMail = async (email: string) => (await (await actingAs(t, email)).query(api.mail.mail.letters, { leagueId })).find((each) => each.askVote !== null)?.askVote ?? null;
+    expect(await onMail(OTHER)).toEqual({ leagueId, mine: null });
+    await vote(OTHER, "against");
+    expect(await onMail(OTHER)).toEqual({ leagueId, mine: "against" });
+    expect(await onMail(SET_UP_BY)).toEqual({ leagueId, mine: null });
+    await voteEnds();
+    expect(await onMail(OTHER)).toBeNull();
   });
 
   test("S01.9 a win gets the whole league the usual letter, from the league", async () => {
