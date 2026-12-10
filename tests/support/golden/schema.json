@@ -4892,6 +4892,10 @@
                 {
                   "type": "literal",
                   "value": "skippedLeague"
+                },
+                {
+                  "type": "literal",
+                  "value": "sportmonksPastSquads"
                 }
               ]
             },
@@ -5616,6 +5620,13 @@
                         ]
                       },
                       "optional": false
+                    },
+                    "byVote": {
+                      "fieldType": {
+                        "type": "literal",
+                        "value": true
+                      },
+                      "optional": true
                     }
                   }
                 },
@@ -7379,6 +7390,45 @@
                   "value": "refused"
                 }
               ]
+            },
+            "optional": true
+          },
+          "vote": {
+            "fieldType": {
+              "type": "object",
+              "value": {
+                "endsAt": {
+                  "fieldType": {
+                    "type": "number"
+                  },
+                  "optional": false
+                },
+                "scheduledId": {
+                  "fieldType": {
+                    "type": "id",
+                    "tableName": "_scheduled_functions"
+                  },
+                  "optional": false
+                },
+                "for": {
+                  "fieldType": {
+                    "type": "array",
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "optional": false
+                },
+                "against": {
+                  "fieldType": {
+                    "type": "array",
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "optional": false
+                }
+              }
             },
             "optional": true
           }
@@ -32386,6 +32436,19 @@
               "type": "number"
             },
             "optional": false
+          },
+          "pastSeasonLoad": {
+            "fieldType": {
+              "type": "literal",
+              "value": true
+            },
+            "optional": true
+          },
+          "name": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
           }
         }
       }

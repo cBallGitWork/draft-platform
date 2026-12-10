@@ -9,7 +9,7 @@ import { askToRunWords, askedToRunWords } from "../../../src/shared/words";
 import { league, manager, openApp } from "../../support/src/shell.harness";
 import { letterButton, lettersPanel, mailLetter } from "../../support/src/mailScreen.harness";
 
-const offering = (asked: boolean) => ({ ...mailLetter(1, true, null, "draft"), askToRun: { leagueId: league.leagueId, asked } });
+const offering = (asked: boolean) => ({ ...mailLetter(1, true, null, "draft"), askToRun: { leagueId: league.leagueId, asked, voteRunning: false } });
 
 describe("a commissioner's letter in a league with none", () => {
   it("S01.2 ends in the ask to be commissioner, which asks for the letter's league (S01.3)", async () => {

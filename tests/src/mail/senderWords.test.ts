@@ -7,7 +7,7 @@ import { leagueSenderWords, scoutSenderWords, senderWords } from "../../../src/m
 
 describe("S16.13: a letter's sender, as the approved picture names them", () => {
   test.each([
-    [{ by: "team", name: "Kroos Control" }, "Kroos Control"],
+    [{ by: "team", name: "Kroos Control", manager: "kroosy" }, "Kroos Control"],
     [{ by: "person", name: "Ann", part: "commissioner" }, "Ann, the commissioner"], // one-home-ok: the picture's sender, checked
     [{ by: "person", name: "Bob", part: "co-commissioner" }, "Bob, the co-commissioner"], // one-home-ok: Craig's #2969 answer, checked
     [{ by: "person", name: "Cat", part: "set-up manager" }, "Cat, the set-up manager"], // one-home-ok: the role's name with hers, checked

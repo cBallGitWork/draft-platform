@@ -8,21 +8,23 @@ import type { Words } from "./letterShape";
 
 /** How long until bids on a dropped player settle, as a letter says it: "at least 24 hours" (spec/08). */
 export const onWaiversWords = `at least ${hoursWords(WAIVER_MS)}`;
+/** Where a dropped player goes when he was signed after the last deadline (spec/08). */
+export const backToFreeAgentsWords = "He was signed after the last deadline, so he's a free agent again.";
 
 /** A won bid as a headline: "Lions won the bid for Saka". */
 export const wonBidWords = (teamName: string, playerName: string) => `${teamName} won the bid for ${playerName}`;
 
-/** A commissioner's letting a player go to free agency: "ann@example.com took Saka off Lions. He's a
- *  free agent." */
+/** A commissioner's letting a player go to free agency: "Ann took Saka off Lions. He's a free
+ *  agent." */
 export const letGoBody = (who: string, playerName: string, teamName: string) => `${who} took ${playerName} off ${teamName}. He's a free agent.`;
 
-/** "ann@example.com won Saka for Lions with a bid and dropped Rice. He's released, and bids on
+/** "Ann won Saka for Lions with a bid and dropped Rice. He's released, and bids on
  *  him settle in at least 24 hours." */
 export function claimedBody({ playerName, teamName, dropped }: Extract<LeagueEvent, { kind: "playerClaimed" }>, who: string): string {
   return withDropped(`${who} won ${playerName} for ${teamName} with a bid`, dropped);
 }
 
-/** "ann@example.com signed Saka for Lions as a free agent and dropped Rice. He's released, and
+/** "Ann signed Saka for Lions as a free agent and dropped Rice. He's released, and
  *  bids on him settle in at least 24 hours." */
 export function pickedUpBody({ playerName, teamName, dropped }: Extract<LeagueEvent, { kind: "playerPickedUp" }>, who: string): string {
   return withDropped(`${who} signed ${playerName} for ${teamName} as a free agent`, dropped);
@@ -33,7 +35,7 @@ function withDropped(joined: string, dropped: Extract<LeagueEvent, { kind: "play
   if (dropped === null) return `${joined}.`;
   return dropped.toWaivers
     ? `${joined} and dropped ${dropped.playerName}. He's released, and bids on him settle in ${onWaiversWords}.`
-    : `${joined} and dropped ${dropped.playerName}. He was signed since the last deadline, so he's a free agent again.`;
+    : `${joined} and dropped ${dropped.playerName}. ${backToFreeAgentsWords}`;
 }
 
 /** Why a waiver claim failed (spec/08): another team was ahead, the player claimed has left the

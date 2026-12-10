@@ -15,6 +15,8 @@ import { benchBestRole, placeOf, type SquadMember } from "../lineupEdits";
 import type { Moving } from "../pitch/Pitch";
 import type { SeasonOf } from "../SelectionTable";
 import { Figure, inDoubt, NextMatches, StatusMark } from "../../SquadCells";
+import { LastGameweekBlock } from "../../LastGameweekBlock";
+import type { LastGameweek } from "../../seam";
 import {
   benchWhereWords,
   closeSelectedLabel,
@@ -54,7 +56,7 @@ type PanelPlace = NonNullable<ReturnType<typeof placeOf>>;
 /** The selected player's panel, on top of the right-hand column (plate.md, Tables and panels; the
  *  approved Tactics picture, selected): where he stands, his status, the roles his slot offers (a
  *  bench player's, his main position's) with the one he plays marked, the team tactic's line for
- *  him, his positions, his next fixtures, his points, and what can be done to him: Move, Up and
+ *  him, his positions, his next fixtures, his points, his Last GW block (S12.44), and what can be done to him: Move, Up and
  *  Down on the bench, and his player card. The cross closes it. Data not held yet is its
  *  placeholder (plate.md, Marks). */
 export function TacticsPlayerPanel({
@@ -63,6 +65,7 @@ export function TacticsPlayerPanel({
   place,
   season,
   moving,
+  lastGameweek,
   onClose,
   onBenchAt,
 }: {
@@ -71,6 +74,7 @@ export function TacticsPlayerPanel({
   place: PanelPlace;
   season: SeasonOf;
   moving: Moving;
+  lastGameweek: LastGameweek | undefined;
   onClose(): void;
   onBenchAt(playerCode: number, index: number, pressed: "up" | "down"): void;
 }) {
@@ -150,6 +154,7 @@ export function TacticsPlayerPanel({
           </span>
         </dd>
       </dl>
+      <LastGameweekBlock lastGameweek={lastGameweek} />
       <div className="flex flex-wrap items-center gap-2 border-t border-panel-rule px-3 py-2">
         <button
           type="button"

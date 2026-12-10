@@ -23,8 +23,8 @@ const awardMonthFormat = new Intl.DateTimeFormat(LOCALE, { timeZone: "UTC", mont
 export const awardWords = (month: string) => `Manager of the Month, ${awardMonthFormat.format(monthStart(month))}`;
 /** Its hover, with the year: "Manager of the Month, October 2026". */
 export const awardLong = (month: string) => `Manager of the Month, ${monthWords(month)}`;
-/** Over the latest awards, once there are more than the reading lists: "2 earlier". */
-export const olderAwardsWords = (count: number) => `${count} earlier`;
+/** Under the newest awards, once there are more than the reading lists, opening the rest (S09.8): "and 4 more". */
+export const moreAwardsWords = (count: number) => `and ${count} more`;
 
 // What the Squad and Tactics tabs' tables and panels both say (#1042).
 
@@ -36,6 +36,13 @@ export const noNextFixtureWords = "No match with a kick-off time yet.";
 export const noKickoffWords = "kick-off time not set";
 /** A points cell with no figure: none of his matches is priced yet. */
 export const noPointsWords = "No points yet. None of his matches has been scored.";
+/** A player panel's Last GW block (S12.44): its bar, then his last gameweek's lines, or why there
+ *  are none. */
+export const LAST_GAMEWEEK_HEAD = "Last GW";
+export const lastGameweekLoadingWords = "Loading his last gameweek…";
+export const notInLineupWords = (gameweek: number) => `Not in your line-up for ${gameweekShort(gameweek)}.`;
+export const lastGameweekUnscoredWords = (reason: string) => `His points can't be worked out (${reason}).`;
+export { noMatchBreakdownWords } from "../shared/match/words";
 /** A bench place's short name, first sub S1. */
 export const benchShort = (place: number) => `S${place}`;
 /** A squad row's next matches, as a head says it: "Next 3", and in full. */

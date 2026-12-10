@@ -10,12 +10,14 @@ Feature 6 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
 ## The labels
 
 - Modern position labels, not FPL's four, which can be wrong. No side: a full back is a full back
-  on either flank. The labels: GK, CB, FB (full back), WB (wing back), CDM, CM, WM (wide
-  midfielder), CAM, W (winger), SS, ST.
+  on either flank. The labels: GK, CB, FB (full back), WB (wing back), DM, CM, WM (wide
+  midfielder), AM, W (winger), SS, ST. DM and AM, not CDM and CAM: Craig left it to the site's
+  voice ("match voice decision", 10 Dec 2026), and its readers chose DM and AM as what UK fans and
+  FPL players say; CDM and CAM read as a game's menu. Craig's quotes below keep his words. `S06.13`
 - Areas each position can play (`spec/05`): GK in goal; CB and FB in defence; WB in defence and
-  the wide lanes of defensive midfield and midfield; CDM in defensive midfield and midfield
+  the wide lanes of defensive midfield and midfield; DM in defensive midfield and midfield
   ("every CDM can play CM", Craig, 1 Nov 2026, after Wieffer and Lavia could only go in defensive
-  midfield); CM in midfield; WM in midfield and the wide lanes of attacking midfield; CAM in
+  midfield); CM in midfield; WM in midfield and the wide lanes of attacking midfield; AM in
   attacking midfield, and in attack as false 9 only (`spec/05` Roles; "any AM", Craig, 9 Nov 2026,
   on #1196); W in attacking midfield and the wide lanes of midfield ("yes", Craig, 1 Nov
   2026, #1025, asked whether a W can fill a 4-4-2's wide-midfield slots and a WM the wide
@@ -33,7 +35,7 @@ Feature 6 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
 - The starts are read once a day, early morning UK time (06:00); a run with matches still to read
   carries on straight away rather than waiting a day (Craig, 5 Nov 2026, #1194). `S06.8`
 - Claude builds the table from a formation's places to labels from Sportmonks' lineups (formation
-  position, detailed position): in a 4-2-3-1 the two deepest midfielders are CDM; in a 4-3-3 the
+  position, detailed position): in a 4-2-3-1 the two deepest midfielders are DM; in a 4-3-3 the
   three are CM. Craig checks the result on a list of last season's regulars before it is used.
   `S06.3`
 - The rules follow Craig's depth chart work (starts only, 3 to get a position, a run elsewhere
@@ -45,14 +47,14 @@ Feature 6 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   them, a whole club or one player at a time. A setting later lets them count straight away, with
   only changes waiting for him.
 - A position the admin sets stays until he removes it; starts can still add others.
-- Support striker (SS): any forward (ST) or attacking midfielder (CAM, for now; not W) can play
+- Support striker (SS): any forward (ST) or attacking midfielder (AM, for now; not W) can play
   there, with its own scoring, rules and tactics (Craig, 22 Oct 2026). Nobody marks him by hand.
   He sits in both attacking midfield and attack, as `S06.6` has it (Craig, 18 Nov 2026: "Yes,
   both"). `S06.9`
 - The admin can still give or take a player's SS by hand, as with any position (Craig, 1 Dec 2026:
   "Yes, admin override"). `S06.11`
 - The slot behind the striker (as in a 4-4-1-1) is labelled by the role played there: a
-  support-striker role reads SS, a playmaker or attacking-midfield role reads CAM ("no not always,
+  support-striker role reads SS, a playmaker or attacking-midfield role reads AM ("no not always,
   different roles", 1 Nov 2026; "The role played there", 18 Nov 2026). `S06.10`
 - One admin dashboard in the beta ([15](15-admin-tools.md)): a queue (new signings, flagged and
   removed positions), search to correct any player, the thresholds, and the feeds page as a tab.

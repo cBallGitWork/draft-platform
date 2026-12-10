@@ -37,7 +37,7 @@ describe("the game switch", () => {
   });
 
   it("shows before the deadline too, and names a bye", async () => {
-    openMatchup({ matchup: headToHead({ kind: "notBegun", opponent: { kind: "team", teamName: "Team 3" } }, { games: [TWO_GAMES[1], { kind: "bye" }] }) });
+    openMatchup({ matchup: headToHead({ kind: "notBegun", opponent: { kind: "team", teamName: "Team 3", colours: [] } }, { games: [TWO_GAMES[1], { kind: "bye" }] }) });
     const gameSwitch = await screen.findByRole("navigation", { name: GAME_SWITCH_LABEL });
     expect(within(gameSwitch).getByRole("link", { name: gameSwitchWords(2, null) })).toBeTruthy();
   });

@@ -216,6 +216,8 @@ export function runnerSender(league: Doc<"leagues">, email: string): LetterSende
  *  trade's or a line-up's, from the league. */
 async function eventSender(ctx: QueryCtx, league: Doc<"leagues">, by: string, event: LeagueEvent): Promise<LetterSender | undefined> {
   const kind = kindOf(event);
+  // A vote's result is the league's, as a trade vote's is.
+  if (event.kind === "commissionerNamed" && event.byVote) return undefined;
   if (kind === "league" && "teamId" in event && event.teamId !== null) {
     const team = await ctx.db.get("teams", event.teamId);
     if (team?.managerEmail === by) return { team: event.teamId };

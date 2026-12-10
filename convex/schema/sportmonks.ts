@@ -231,6 +231,9 @@ export const sportmonksTables = {
   /** Each FPL player code saved league data still holds that no Sportmonks man is linked to, and
    *  when a search first found it (football/sportmonks/savedPlayerCodes.ts): what the players switch
    *  waits on (Craig, 12 Nov 2026, on #1423: "Wait for every link"). Gone once linked or no longer held. */
-  unlinkedSavedPlayers: defineTable({ fplCode: v.number(), since: v.number() }).index("by_fplCode", ["fplCode"]).index("by_since", ["since"]),
+  /** `pastSeasonLoad`: found by a past season's load, which saves no row of his (S20.35), so he
+   *  stays listed till linked rather than till no saved row holds him; `name`: his name from that
+   *  season's FPL player list, kept here as no `pastSeasonPlayers` row of his is saved. */
+  unlinkedSavedPlayers: defineTable({ fplCode: v.number(), since: v.number(), pastSeasonLoad: v.optional(v.literal(true)), name: v.optional(v.string()) }).index("by_fplCode", ["fplCode"]).index("by_since", ["since"]),
   sportmonksPastSquadMen: defineTable(sportmonksPastSquadMan).index("by_season_and_playerCode", ["season", "playerCode"]).index("by_playerCode", ["playerCode"]),
 };

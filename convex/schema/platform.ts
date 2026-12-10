@@ -22,7 +22,7 @@ export const platformSettingName = v.union(
 const positionsThresholdName = v.union(v.literal("positionsFlagAfter"), v.literal("positionsRemoveAfter"));
 
 /** The key players (`playerKey`) or clubs (`clubKey`) are on: FPL's code until their switch (#3018
- *  for players, #3019 for clubs) sets Sportmonks' id (S04.8; Craig, 12 Nov 2026, on #1423). Absent
+ *  for players, #3019 for clubs) sets Sportmonks' id (S20.34; Craig, 12 Nov 2026, on #1423). Absent
  *  is FPL's code. */
 export const feedKey = v.union(v.literal("fplCode"), v.literal("sportmonksId"));
 

@@ -72,7 +72,7 @@ vi.mock("convex/react", async () => {
             ["gameweeks/scoringStart:setScoringStart"],
             ["feedback/feedback:send", "feedback/feedback:markRead", "feedback/feedback:remove", "football/clubKits:set", "availability/availability:set"],
             ["scoring/patchNotes:dismissBanner", "draft/draftStart:setStart", "admin/platformSettings:save", "gameweeks/matchMoves:move"],
-            ["admin/testMode:setDeadline"],
+            ["admin/testMode:setDeadline", "admin/testMode:nextDeadline", "admin/testMode:resetLeague", "admin/testMode:nextWaiverRun"],
           ]
             .flat()
             .map((name) => [name, vi.fn()]),

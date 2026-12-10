@@ -4,6 +4,7 @@ import { internalMutation, mutation, type MutationCtx, type QueryCtx } from "../
 import { pickFirstLineupAgain } from "../lineup/lineups";
 import { adminEmail } from "../signIn/allowedEmails";
 import { fileEvent } from "../mail/letters";
+import { positionedIn } from "../positions/playerLines";
 import { playerPositionsNow, positionsNow } from "../positions/playerPositions";
 import { knownOnJoining } from "../positions/positionWarnings";
 import { managerOf, playerOrRefuse, refuse, runnerOf, teamIn } from "../shared/leagueAccess";
@@ -21,7 +22,7 @@ import { draftOf, lastPickIn, liveClockOf, turnNow, undoWindowOpen, type Started
 import { afterTimeout, choseAutoPick, timeoutEffect } from "./draftTimeouts";
 import { lastSeasonPoints } from "../pastSeasons/lastSeasonPoints";
 import { offWaivers } from "../waivers/waiverPlayers";
-import { undraftedIn } from "./undrafted";
+import { pickableIn } from "./undrafted";
 
 // Making a pick (spec/04, The picks; #1090). The manager whose team is on the clock picks a player
 // it may legally take (draftLegal.ts, under the squad rules the draft started under, leaving a
@@ -51,6 +52,7 @@ export const pickRefusals = {
   notYourTurn: (teamName: string) => `It isn't your pick: ${teamName} is on the clock.`,
   alreadyPicked: (teamName: string) => `${teamName} has already picked.`,
   taken: (name: string, teamName: string) => `${name} is already on ${teamName}.`,
+  noPosition: (name: string) => `${name} has no position yet.`,
   breaksSquadRules: (name: string) => `${name} would leave your squad unable to meet the league's squad rules.`,
   undoing: `The last pick can still be undone: the next clock starts once its ${undoSeconds} seconds are up.`,
   allPicked: "Every pick is made: the draft ends in a few seconds.",
@@ -155,12 +157,14 @@ async function liveTurn(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<{ draft
   return { draft, started, turn };
 }
 
-/** The player the team on the clock picks, or the refusal: he isn't there to take, or would break
- *  the team's squad rules. */
+/** The player the team on the clock picks, or the refusal: he isn't there to take, has no position
+ *  yet (`S04.34`), or would break the team's squad rules. */
 async function legalPick(ctx: QueryCtx, leagueId: Id<"leagues">, draft: Doc<"drafts">, started: StartedDraft, turn: Turn, playerCode: number): Promise<Doc<"players">> {
   const player = await pickable(ctx, leagueId, playerCode);
-  const { minimumAreasOf } = await playerPositionsNow(ctx, leagueId);
-  const legal = await legalForTurn(ctx, leagueId, draft, started, turn, await undraftedIn(ctx, leagueId), minimumAreasOf);
+  const lookup = await playerPositionsNow(ctx, leagueId);
+  const positioned = await positionedIn(ctx, leagueId, lookup);
+  if (!(await positioned(player.code))) refuse(pickRefusals.noPosition(player.name));
+  const legal = await legalForTurn(ctx, leagueId, draft, started, turn, await pickableIn(ctx, leagueId, positioned), lookup.minimumAreasOf);
   if (!(await legal(player))) refuse(pickRefusals.breaksSquadRules(player.name));
   return player;
 }
@@ -191,11 +195,12 @@ export const pickFor = mutation({
 });
 
 /** The player auto-pick takes for the team on the clock: the first in its order (autoPickOrder.ts)
- *  still in the Premier League, held by no team in the league, whom the team may legally take. None
- *  is an error: greying out always leaves a legal pick (#1090). */
+ *  still in the Premier League, held by no team in the league, with a position (`S04.34`), whom the
+ *  team may legally take. None is an error: greying out always leaves a legal pick (#1090). */
 async function autoPickFor(ctx: QueryCtx, leagueId: Id<"leagues">, draft: Doc<"drafts">, started: StartedDraft, turn: Turn): Promise<Doc<"players">> {
-  const players = await undraftedIn(ctx, leagueId);
-  const { positionsOf, minimumAreasOf } = await playerPositionsNow(ctx, leagueId);
+  const lookup = await playerPositionsNow(ctx, leagueId);
+  const { positionsOf, minimumAreasOf } = lookup;
+  const players = await pickableIn(ctx, leagueId, await positionedIn(ctx, leagueId, lookup));
   const legal = await legalForTurn(ctx, leagueId, draft, started, turn, players, minimumAreasOf);
   const order = autoPickOrder(
     players,

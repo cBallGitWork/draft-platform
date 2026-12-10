@@ -40,7 +40,7 @@ const LETTERS: [LeagueEvent, string, string][] = [
   [
     { kind: "pointsOverrideRemoved", playerCode: 1, playerName: "Saka", fixtureCode: 1, matchName: "Arsenal v Chelsea", gameweek: 6, from: 8, to: null, teams: [] },
     "Saka's override in Arsenal v Chelsea was removed",
-    "gameweek 6. The 8 no longer stands.\n\nNo team's total changed, as no line-up counted him.", // one-home-ok: pins the exact words a manager reads
+    "gameweek 6. The override to 8 no longer stands.\n\nNo team's total changed, as no line-up counted him.", // one-home-ok: pins the exact words a manager reads
   ],
   [
     { kind: "teamPointsOverridden", teamId: TEAM, teamName: "Lions", gameweek: 6, from: 54, to: 60, reason: "two subs missed" },

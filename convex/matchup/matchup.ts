@@ -8,21 +8,19 @@ import { leagueLabel, logFailure } from "../shared/errors";
 import { teamsOf } from "../shared/leagueAccess";
 import { hasBegun, liveScoresIn, liveTeamScores, tableGameweek, type GameweekTeams, type TeamScores } from "../gameweekScorer/gameweekScores";
 import { scheduleOf } from "../table/playedFixtures";
-import { overrideOf, type HeldMatch } from "../gameweekScorer/heldMatches";
-import { leagueReads, scoredByMatch, type TeamInGameweek } from "../gameweekScorer/teamGameweek";
+import type { HeldMatch } from "../gameweekScorer/heldMatches";
+import { leagueReads, type TeamInGameweek } from "../gameweekScorer/teamGameweek";
 import { LEAGUE_AVERAGE, type GameweekFixtures } from "../table/roundRobin";
 import { teamsInGameweek } from "../table/standings";
 import { averageScore, BYE, FIRST_GAME, gamesOf, type Against } from "../table/teamGames";
 import type { SlotPoints } from "../scoring/teamPoints";
-import { instructionLinesOf, namedCategoriesOf, roleLineOf } from "../scoring/breakdownShape";
 import { siteVersionByGameweek } from "../scoring/siteVersions";
 import { statColumnOf } from "../scoring/categories";
-import { MINUTES_STAT, statValue } from "../stats/matchRecords";
+import { MINUTES_STAT } from "../stats/matchRecords";
 import { matchupTeam } from "./matchupGameweek";
 import { heldMatchup, type HeldGame, type HeldTeamsCommentary, type MatchBreakdown, type MatchupBenchSlot, type MatchupSide, type MatchupSlot, type MatchupStarter } from "./matchupShape";
 import { commentaryReads, readCommentary, type CommentaryReads } from "./readCommentary";
-import { namedMatch, placeOf, pricedRole, shirtOf, statusOf } from "./slotParts";
-import { byKickoffOrder } from "../shared/fixtures";
+import { breakdownOf, placeOf, pricedRole, shirtOf, statusOf } from "./slotParts";
 import { findClubByCode } from "../shared/players";
 import { readOnce } from "../shared/readOnce";
 import { onAutoTeam } from "../lineup/autoTeamSwitch";
@@ -73,6 +71,7 @@ export const ofTeam = query({
       kind: "headToHead" as const,
       teamId: team._id,
       teamName: team.name,
+      colours: team.colours ?? [],
       gameweeks: [...new Set(games.map((each) => each.gameweek))],
       mode: gameModeOf(gameweek === null ? season.latest : season.inGameweek(gameweek)),
     };
@@ -109,8 +108,7 @@ async function gameOf(
   if (against === undefined || drawn === undefined) return { kind: "none" };
   const { gameweek } = drawn;
   if (against.kind === BYE) return { kind: BYE };
-  const nameOf = nameIn(teams, gameweek);
-  const opponent = opponentOf(against, nameOf);
+  const opponent = fixtureOpponentOf(against, fixtureTeamIn(teams, gameweek));
   if (!(await hasBegun(ctx, league, gameweek))) return { kind: "notBegun", opponent };
   try {
     const teamIds = teams.map((each) => each._id);
@@ -149,6 +147,13 @@ const nameIn = (teams: readonly Doc<"teams">[], gameweek: number) => (teamId: Te
 /** Who a game is against: another team, by name, or the league's average. */
 const opponentOf = (against: Opponent, nameOf: (teamId: TeamId) => string) =>
   against.kind === "team" ? { kind: "team" as const, teamName: nameOf(against.team) } : { kind: LEAGUE_AVERAGE as typeof LEAGUE_AVERAGE };
+
+/** Who a game not yet scored is against: a team with its colours (S12.27), or the league's average. */
+const fixtureOpponentOf = (against: Opponent, teamOf: (teamId: TeamId) => Doc<"teams">) => {
+  if (against.kind !== "team") return { kind: LEAGUE_AVERAGE as typeof LEAGUE_AVERAGE };
+  const { name, colours } = teamOf(against.team);
+  return { kind: "team" as const, teamName: name, colours: colours ?? [] };
+};
 
 /** Each side of the matchup, from the table's scorer: each slot worked out, and each total the
  *  table's, its saved final total where the table reads one. A stored total is final, so should the
@@ -262,29 +267,7 @@ class SideScorer {
     };
   }
 
-  /** Each of his matches as his slot scored it, kickoff first: its categories, his role's line and
-   *  the league's override, from the scorer's own points, so they add up to his. */
-  private async breakdown(slotPoints: SlotPoints, matches: readonly HeldMatch[], instructions: TeamInGameweek["instructions"]): Promise<MatchBreakdown[]> {
-    const { playerCode } = slotPoints;
-    const { ownStats } = this.inGameweek.set;
-    const scored = scoredByMatch(slotPoints, matches).toSorted((one, other) => byKickoffOrder(one.match.fixture, other.match.fixture));
-    return Promise.all(
-      scored.map(async ({ match: { fixture, overrides, records }, points: { total, categories, role, instructions: instructed }, counted }) => {
-        const overridden = overrides.has(playerCode) ? await overrideOf(this.ctx, this.leagueId, fixture.code, playerCode) : null;
-        const record = records.get(playerCode);
-        return {
-          fixtureCode: fixture.code,
-          kickoff: fixture.kickoff,
-          ...(await namedMatch(fixture, this.club, this.score)),
-          points: total,
-          minutes: record === undefined ? null : statValue(record, MINUTES_STAT),
-          counted,
-          categories: namedCategoriesOf(categories, ownStats),
-          ...(role === undefined ? {} : { role: roleLineOf(role, ownStats) }),
-          ...(instructed === undefined ? {} : { instructions: instructionLinesOf(instructed, instructions, ownStats) }),
-          override: overridden === null ? null : { points: overridden.points, reason: overridden.reason },
-        };
-      }),
-    );
+  private breakdown(slotPoints: SlotPoints, matches: readonly HeldMatch[], instructions: TeamInGameweek["instructions"]): Promise<MatchBreakdown[]> {
+    return breakdownOf(this.ctx, this.leagueId, this.inGameweek.set, { club: this.club, score: this.score }, slotPoints, matches, instructions);
   }
 }

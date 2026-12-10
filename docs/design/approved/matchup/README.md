@@ -2,13 +2,17 @@
 
 Route: `/matchup`, checked on `/matchup?preview=manager`.
 
+**Contents:** [The pictures](#the-pictures) · [Approved](#approved) · [The Football Manager idea](#the-football-manager-idea) · [Interaction notes](#interaction-notes) · [What each tile says](#what-each-tile-says) · [Placeholders](#placeholders) · [Builds it unblocks](#builds-it-unblocks) · [Canvas](#canvas)
+
 ## The pictures
 
 - `1440.png`: a live Saturday in GW9 as Saka Potatoes' manager sees it, with the opponent's Wood
   tapped so his breakdown shows at the top of the centre column.
-- `1440-stats.png`: the same live Saturday with the centre column on Stats and nobody tapped: both
-  teams' players in a dense table, starters then the bench greyed, each code's full name on hover
-  (source `Matchup-Stats.dc.html`; #2334).
+- `1440-stats.png`: the same live Saturday with the centre column on Stats and nobody tapped: the
+  lean view it opens on, each player's minutes, how he scored in words and his points, starters then
+  the bench greyed (source `Matchup-Stats.dc.html`).
+- `1440-stats-every.png`: the same, with Every stat ticked: the full table, a column per stat, each
+  code's full name on hover (source `Matchup-Stats-Every.dc.html`; #2334).
 - `1440-states.png`: the same matchup as the commissioner sees it, in a league with two games a
   gameweek: Override total under each team, the game switch under the score, Kroos Control on the
   auto team, the vidiprinter's "Commentary delayed", and nobody tapped, so the vidiprinter takes the
@@ -30,6 +34,13 @@ Route: `/matchup`, checked on `/matchup?preview=manager`.
 18 Nov 2026: Craig, of the Stats view, "Approve it". On the way: "Vidiprinter while live" (which
 view opens first), "League's scoring stats" (where the columns come from) and "Yes, same as the
 tile" (a row opens his breakdown).
+
+10 Dec 2026: Craig, of the lean Stats view, "Approve". He asked for fresh looks ("Looks like a sea of
+columns and stats. Should all the stats be the first default view"); the four reviewers (FM player,
+fantasy manager, UX, PM) went over the 18 Nov picture, three of them for a lean default, and he chose
+"Lean, grid on switch", "Only scored stats", "Pitch, then by Pts" and "Last column" (`spec/10`,
+S10.17 to S10.20). FPL and Sleeper lead with points and keep the detail behind the player; ESPN and
+Yahoo open on the full grid.
 
 ## The Football Manager idea
 
@@ -57,11 +68,16 @@ and are still to play. Their organisation, never their colours.
 - Vidiprinter | Stats, the centre column's tabs: the vidiprinter opens first while anyone is still
   to finish, Stats once the gameweek is over (`spec/10`, S10.15).
 - The Stats view: per team, its name and total, then Pos, Player with his club, Min (a live
-  player's minute in cyan), one column for each stat the league scores (the picture's are a
-  sample), Role + and Pts; then "Bench, not counted", greyed. A player yet to play shows his day and
-  "–". Each code's full name shows on hover and to screen readers (`spec/14`, S14.30). It scrolls
-  inside its panel. A row opens his breakdown at the top of the centre column, as his tile does
-  (S10.16).
+  player's minute in cyan), How he scored and Pts; then "Bench, not counted", greyed. How he scored
+  lists in words what earned or cost him points, his role's points last ("Goal, assist, conceded 1,
+  role +1"); minutes alone leave it empty, since Min shows them. A player yet to play shows his day
+  and "–". Players run in pitch order while anyone is still to finish, highest points first once
+  the gameweek is over (S10.19). It scrolls inside its panel. A row opens his breakdown at the top
+  of the centre column, as his tile does (S10.16).
+- Every stat, the switch in the tab bar: shows the full table instead (`1440-stats-every.png`):
+  Min, a column for each stat someone in the matchup scored this gameweek (S10.18; the picture's
+  are a sample), Role + and Pts. Each code's full name shows on hover and to screen readers
+  (`spec/14`, S14.30).
 
 ## What each tile says
 

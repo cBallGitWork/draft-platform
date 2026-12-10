@@ -38,3 +38,13 @@ export const leaveWords = {
   yes: "Leave",
   no: "Stay",
 } as const;
+
+/** The Commissioner section's item and tabs in the top menu (S12.18), as its approved picture
+ *  names them. */
+export const commissionerMenuWords = {
+  commissioner: "Commissioner",
+  gameweeks: "Gameweeks",
+  invites: "Invites",
+  squads: "Squads",
+  settings: "Settings",
+} as const;

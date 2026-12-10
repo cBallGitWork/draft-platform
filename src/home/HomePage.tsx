@@ -5,6 +5,7 @@ import { Loading, PageSection, Panel, PanelNote } from "../ui/Panel";
 import { TABLE_PATH } from "../frame/menu";
 import { MatchupLink } from "../matchup/MatchupLink";
 import { Vidiprinter } from "../matchup/Vidiprinter";
+import { TERM_ENTRIES } from "../guide/paths";
 import { FormChips } from "../ui/FormChips";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { TOTAL_POINTS_COLUMNS } from "../table/words";
@@ -98,7 +99,7 @@ export function HomePage({ league, seam }: { league: LeagueSummary; seam: HomeSe
               <TablePanel home={home} />
             </div>
             <div className="flex flex-col gap-2">
-              {home.matchday !== null && <Vidiprinter commentary={home.matchday.commentary} title={VIDIPRINTER_TITLE} noLinesWords={noMatchdayLinesWords} leagueId={league.leagueId} />}
+              {home.matchday !== null && <Vidiprinter commentary={home.matchday.commentary} title={VIDIPRINTER_TITLE} term={TERM_ENTRIES.liveFeed} noLinesWords={noMatchdayLinesWords} leagueId={league.leagueId} />}
               {gameweek !== null && home.yours !== null && <PremierLeaguePanel leagueId={league.leagueId} gameweek={gameweek} matches={home.yours.premierLeague} />}
               {home.recap !== null ? <RecapPanel recap={home.recap} /> : gameweek !== null && <RecapToCome gameweek={gameweek} />}
               {home.yours !== null && <SquadNewsPanel leagueId={league.leagueId} news={home.yours.squadNews} />}

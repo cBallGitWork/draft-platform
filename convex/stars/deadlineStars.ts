@@ -237,8 +237,9 @@ export function playerReader(ctx: QueryCtx, now: { positionsOf: PositionsNow; li
 type KeptPlayer =Omit<LineupPlayer, "line"> & { line?: Line };
 
 /** In a classic league (spec/22), each of `codes`' line as the team's row kept it at the deadline,
- *  so a line changed since never re-works the gameweek's auto-subs (`S22.6`); as he is now only
- *  where none was kept. None is read in any other league. */
+ *  so a line changed since never re-works the gameweek's auto-subs (`S22.6`), null for one
+ *  kept without one; as he is now only where nothing of him, or no line at all, was kept. None is
+ *  read in any other league. */
 export async function linesAtDeadline(
   rules: Pick<LeagueRules, "format" | "classic">,
   kept: KeptAtDeadline | undefined,
@@ -247,7 +248,13 @@ export async function linesAtDeadline(
 ): Promise<Map<number, Line | null>> {
   const lines = new Map<number, Line | null>();
   if (!gameModeOf(rules).classic) return lines;
-  for (const code of codes) lines.set(code, kept?.players.get(code)?.line ?? (await now(code)).line);
+  // A row that kept anyone's line kept every line there was: one it holds without a line had none
+  // then, so he is never brought on (`S22.23`). A row that kept none predates kept lines (#2637).
+  const keptLines = [...(kept?.players.values() ?? [])].some(({ line }) => line !== undefined);
+  for (const code of codes) {
+    const then = kept?.players.get(code);
+    lines.set(code, then !== undefined && keptLines ? (then.line ?? null) : (await now(code)).line);
+  }
   return lines;
 }
 

@@ -1,7 +1,7 @@
-import { ClubMark, ClubShort } from "../ui/ClubName";
-import { PositionChip } from "../ui/PositionChip";
-import type { TradedPlayer as Player } from "./seam";
-import { nobodyWords } from "./words";
+import type { TradedPlayer as Player } from "../../convex/trades/tradedPlayers";
+import { nobodyWords } from "../shared/trade/words";
+import { ClubMark, ClubShort } from "./ClubName";
+import { PositionChip } from "./PositionChip";
 
 // A player in a trade as Trades shows him: his position and club only, no points (the approved
 // picture's "1 pos club").

@@ -87,7 +87,7 @@ function HeadToHeadMatchup({ league, seam, matchup }: { league: LeagueSummary; s
           </>
         ) : (
           <>
-            <Fixture teamName={teamName} opponent={sideName(game.opponent)} />
+            <Fixture team={matchup} opponent={game.opponent} />
             {gameSwitch}
             <PanelNote>{game.kind === "notBegun" ? notBegunWords(deadline) : unscoredWords(game.reason)}</PanelNote>
           </>

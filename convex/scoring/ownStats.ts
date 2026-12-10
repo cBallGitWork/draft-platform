@@ -51,7 +51,7 @@ export function validateOwnStats(ownStats: unknown): void {
 }
 
 /** How a name or short code is compared with the catalogue's: case and spaces aside, so "Won
- *  Tackle" is the catalogue's "Won tackle" and "w t" its "WT" (Craig, 22 Oct 2026). */
+ *  Tackle" is the catalogue's "Won tackle" and "t kl" its "Tkl" (Craig, 22 Oct 2026). */
 const nameKey = (value: string) => value.replace(/\s/g, "").toLowerCase();
 
 /** The catalogue stat's name for each name and short code, keyed as `nameKey` compares them. */

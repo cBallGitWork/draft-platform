@@ -28,7 +28,7 @@ async function heldArsenal(t: TestConvex) {
   };
 }
 
-test("S04.8: while the setting says FPL's code, clubs, their players and their matches stay on FPL's club codes", async () => {
+test("S20.34: while the setting says FPL's code, clubs, their players and their matches stay on FPL's club codes", async () => {
   const t = freshConvex();
   await linkedOn(t, "fplCode");
 
@@ -40,7 +40,7 @@ test("S04.8: while the setting says FPL's code, clubs, their players and their m
   expect(arsenal.sides).toEqual([[CLUB_CODE.arsenal, CLUB_CODE.coventry]]);
 });
 
-test("S04.8: once it says Sportmonks' id, a club, its players and its matches come over on the club's Sportmonks id", async () => {
+test("S20.34: once it says Sportmonks' id, a club, its players and its matches come over on the club's Sportmonks id", async () => {
   const t = freshConvex();
   await linkedOn(t, "sportmonksId");
 
@@ -52,7 +52,7 @@ test("S04.8: once it says Sportmonks' id, a club, its players and its matches co
   expect(arsenal.sides).toEqual([[sportmonksIdOf({ code: CLUB_CODE.arsenal }), sportmonksIdOf({ code: CLUB_CODE.coventry })]]);
 });
 
-test("S04.8: a club no link places refuses the sync rather than file its players and matches under no club", async () => {
+test("S20.34: a club no link places refuses the sync rather than file its players and matches under no club", async () => {
   const t = freshConvex();
   silenceConsoleError();
   await linkedOn(t, "sportmonksId", [CLUB_CODE.coventry]);

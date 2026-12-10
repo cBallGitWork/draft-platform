@@ -21,6 +21,7 @@ import { previewScored, previewTable } from "../table/preview";
 import { previewIdOf } from "../shared/previewDraw";
 import { PREVIEW_GAMEWEEK, previewChanceOf, previewSquad, previewTactics } from "./tactics/preview";
 import { previewClaims } from "./claims/preview";
+import { previewLastGameweek } from "../matchup/preview";
 import type { MyAutoTeam, MyTeamSeam, TeamSquad, TeamTransactions } from "./seam";
 
 const [previewTeam, otherTeam] = previewTeamNames;
@@ -157,6 +158,7 @@ export const previewMyTeam: MyTeamSeam = {
     players: players.map(({ code, name, fullName, positions, club, gone, seasonPoints }) => ({ code, name, fullName, positions, club, gone, seasonPoints })),
     awards: [],
   }),
+  useLastGameweek: (_leagueId, playerCode) => (playerCode === null ? undefined : previewLastGameweek(playerCode)),
   useSquadNumbers: () => previewNumbers,
   useLatestMail: () => previewLatestMail,
   // Off, as the approved picture draws it; the preview holds no server, so a switch goes nowhere.

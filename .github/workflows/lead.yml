@@ -448,11 +448,28 @@ jobs:
           # an issue whose "Blocked by" (a `**Blocked by**:` line, colon or not (#2421: `Blocked by #2288.` slipped through), read to its first full stop so a `Part of #n` after it is no blocker, or a `## Blocked by` section) names an issue still
           # open waits on that issue: built, it only stops and says so again each day (14 Nov 2026: #1424-#1431 waited
           # on #1423 and each stopped daily). It shows on the board with what it waits on, and builds once those close
-          waits=$(jq -r '[.[].number] as $open | .[] | .number as $n
-              | [(.body // "") | (scan("(?i)\\*{0,2}\\bblocked by\\*{0,2}:?([^\\n.]*)") | .[0]),
+          # the same lines in Craig's own comments hold it too (#3302: #2865's comment added `Blocked by: #2267, #3144` and
+          # a build started anyway), read only for issues the queue would build, as the timeline below is
+          blocked_by='def blocked_by($n; $open): [(scan("(?i)\\*{0,2}\\bblocked by\\*{0,2}:?([^\\n.]*)") | .[0]),
                                  (split("\n## ") | .[] | select(test("^#* ?blocked by\\s*\\n"; "i")) | sub("^[^\\n]*\\n"; ""))
-                 | scan("#([0-9]+)") | .[0] | tonumber | select(. != $n) | select(. as $b | $open | index($b))] | unique
+                 | scan("#([0-9]+)") | .[0] | tonumber | select(. != $n) | select(. as $b | $open | index($b))];'
+          open_issues=$(jq -c '[.[].number]' <<<"$issues")
+          waits=$(jq -r --argjson open "$open_issues" "$blocked_by"'.[] | .number as $n
+              | (.body // "") | blocked_by($n; $open) | unique
               | select(length > 0) | "\($n) \(map("#\(.)") | join(" "))"' <<<"$issues")
+          comment_waits=$(for row in $ready; do
+              n=${row%%:*}
+              [ "${row#*:}" = build ] || continue
+              grep -q "^$n " <<<"$waits" && continue
+              # a failed read is said, and the issue builds: the build reads every owner comment and stops on a blocker itself
+              if ! comments=$(gh api "repos/$GH_REPO/issues/$n/comments" --paginate); then
+                echo "::warning::couldn't read #$n's comments for a Blocked by, so only its body was read" >&2; continue
+              fi
+              jq -rs --argjson open "$open_issues" --argjson n "$n" "$blocked_by"'[.[][] | select(.user.login == env.OWNER)
+                  | (.body // "") | blocked_by($n; $open)[]] | unique
+                | select(length > 0) | "\($n) \(map("#\(.)") | join(" "))"' <<<"$comments"
+            done)
+          if [ -n "$comment_waits" ]; then waits=$(printf '%s\n%s' "$waits" "$comment_waits"); fi
           ready=$(for row in $ready; do n=${row%%:*}; if [ "${row#*:}" = build ] && grep -q "^$n " <<<"$waits"; then echo "$n:waits"; else echo "$row"; fi; done)
           # a build that ended in the last STOPPED_HOURS with no pull request stopped on purpose (blocked by another
           # issue, or already done), and says why on the issue: built again it stops again, and since a build's end

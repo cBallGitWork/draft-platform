@@ -16,6 +16,8 @@ import {
 import { MAIL_TITLE, unreadCount, unreadTabLabel } from "../../src/mail/words";
 import { menuWords } from "../../src/shared/words";
 import { MATCHUP_TITLE } from "../../src/matchup/words";
+import { settingsPath } from "../../src/leagueSettings/paths";
+import { RULES_TITLE, SETTINGS_TITLE } from "../../src/leagueSettings/words";
 import { SIGN_IN_PATH } from "../../src/signIn/paths";
 import { descriptionOf } from "../support/src/describedBy";
 import { LINK_REPLY, league, manager, openApp, visitor } from "../support/src/shell.harness";
@@ -126,7 +128,7 @@ describe("a signed-in manager", () => {
     expect(within(tabs).getByRole("link", { current: "page" }).textContent).toBe(menuWords.tactics);
   });
 
-  it("sees the eight sections in the menu, in order", async () => {
+  it("sees the eight sections in the menu, in order, then the league's Rules", async () => {
     openApp(MY_TEAM_PATH, manager);
     const main = await screen.findByRole("navigation", { name: mainMenuLabel });
     expect(within(main).getAllByRole("link").map((link) => link.textContent)).toEqual([
@@ -138,7 +140,18 @@ describe("a signed-in manager", () => {
       menuWords.trades,
       menuWords.football,
       MAIL_TITLE,
+      RULES_TITLE,
     ]);
+  });
+
+  it("S03.12: who doesn't run the league opens its Rules from the menu, on League settings read-only, Rules marked", async () => {
+    const app = openApp(MY_TEAM_PATH, manager);
+    const main = await screen.findByRole("navigation", { name: mainMenuLabel });
+    await userEvent.click(within(main).getByRole("link", { name: RULES_TITLE }));
+    expect(await screen.findByRole("heading", { level: 1, name: SETTINGS_TITLE })).toBeTruthy();
+    expect(app.path()).toBe(settingsPath(league.leagueId));
+    // League settings draws its own frame, so the menu is found again.
+    expect(within(screen.getByRole("navigation", { name: mainMenuLabel })).getByRole("link", { current: "page" }).textContent).toBe(RULES_TITLE);
   });
 
   it("on a section's tab, sees that tab marked, and the section still marked in the menu", async () => {

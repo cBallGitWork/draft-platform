@@ -1,9 +1,8 @@
 // What the player card says, in one place for Craig to change in the pull request.
 
-import type { CategoryWhy, Cut, PricedBy, SlotValue } from "../../convex/scoring/scoring";
 import type { WaiverOrderType } from "../../convex/rules/leagueRulesShape";
 import type { FirstRun } from "../myTeam/claims/words";
-import { AREA_PLAYER_WORDS, bottomBidsFirstWords, figureWords, notHeldLabel, notHeldShown, SEASON_POINTS_WORDS, signedWords, statNames, thousandsWords, underSiteScoringWords } from "../shared/words";
+import { bottomBidsFirstWords, figureWords, notHeldLabel, notHeldShown, SEASON_POINTS_WORDS, statNames, thousandsWords, underSiteScoringWords } from "../shared/words";
 import { versusWords } from "../shared/match/words";
 import { afterLastMatchWords, gameweekColumn, gameweekShort, gameweekWords, whenWords } from "../shared/when/words";
 
@@ -39,7 +38,7 @@ export { placeWords } from "../shared/words";
 /** Opens Trades' New offer with his owner chosen and him asked for (Craig, 9 Nov 2026, on #1027). */
 export const offerTradeWords = "Offer a trade";
 
-/** The left column: FPL's news on him, his news notes, and his role fit. */
+/** The left column: FPL's news on him, his news notes, and Suits, his stars in his role. */
 export const NEWS_TITLE = "News";
 export const noNewsWords = "No news on him.";
 /** Each placeholder's name, and what it writes inside it: its heading and the empty-figure mark
@@ -47,7 +46,7 @@ export const noNewsWords = "No news on him.";
 const NEWS_NOTES_HEAD = "News notes";
 export const newsNotesLabel = notHeldLabel(NEWS_NOTES_HEAD);
 export const newsNotesShown = notHeldShown(NEWS_NOTES_HEAD);
-export const ROLE_FIT_TITLE = "Role fit";
+export const ROLE_FIT_TITLE = "Suits";
 export const roleFitLabel = notHeldLabel(ROLE_FIT_TITLE);
 export const roleFitShown = notHeldShown(ROLE_FIT_TITLE);
 /** Under the game log: the club captain hint (spec/17 `S17.7`, after the mini beta). Set-piece
@@ -88,55 +87,6 @@ export const matchTitle = (gameweek: number | null, opponent: string, score: str
 /** The lines in a match's breakdown: each category he earned or lost points in, as "Goals scored
  *  5", and why. */
 export const breakdownLabel = (gameweek: number | null) => (gameweek === null ? "Points by category" : `${gameweekWords(gameweek)} points by category`);
-export const nothingEarnedWords = "No category earned him points.";
-/** Why a category's points are what they are (spec/14, On screen), after its name, with its points
- *  apart at the line's end (the approved picture): "1 at 5 each for Midfield", "4, 1 for every 3",
- *  "14, 2 for 10 or more and 2 for 12 or more, held to at most 2", "1 at 4 each for Defence, but
- *  none under 60 minutes", "2 at 1 each, reaching its limit of at most 2": the last cost him
- *  nothing (#863). */
-export const whyWords = ({ actions, value, pricedBy, cut }: CategoryWhy) => `${valueWords(value, actions)}${pricedByWords(pricedBy)}${cutWords(cut)}`;
-const valueWords = (value: SlotValue, actions: number) => {
-  switch (value.shape) {
-    case "perAction":
-      return `${figureWords(actions)} at ${figureWords(value.points)} each`;
-    case "perCount":
-      return `${figureWords(actions)}, ${figureWords(value.points)} for every ${figureWords(value.every)}`;
-    case "bands":
-      return `${figureWords(actions)}, ${value.earned.length === 0 ? "no band reached" : value.earned.map(({ atLeast, points }) => `${figureWords(points)} for ${figureWords(atLeast)} or more`).join(" and ")}`;
-  }
-};
-const pricedByWords = (pricedBy: PricedBy) => {
-  switch (pricedBy.by) {
-    case "all":
-      return "";
-    case "area":
-      return ` for ${AREA_PLAYER_WORDS[pricedBy.area]}`;
-    case "position":
-      return ` for ${pricedBy.position}`;
-    case "formation":
-      return ` for a ${pricedBy.formation}`;
-    default:
-      // A classic league's: "for CM" (spec/22 `S22.19`).
-      return ` for ${pricedBy.line}`;
-  }
-};
-const cutWords = (cut: Cut | null) => {
-  if (cut === null) return "";
-  switch (cut.by) {
-    case "minutes":
-      return `, but none under ${figureWords(cut.atLeast)} minutes`;
-    case "max":
-      return `, held to at most ${figureWords(cut.limit)}`;
-    case "min":
-      return `, held to at least ${figureWords(cut.limit)}`;
-    case "atMax":
-      return `, reaching its limit of at most ${figureWords(cut.limit)}`;
-    case "atMin":
-      return `, reaching its limit of at least ${figureWords(cut.limit)}`;
-  }
-};
-/** The breakdown's last line: the version of the site's scoring the match was scored under. */
-export const scoredUnderWords = (version: string | null) => `Scored under ${version === null ? "the first scoring set" : `version ${version}`}`;
 
 /** Last season's one line under the game log (spec/12; Craig, 6 Nov 2026), as the approved picture
  *  has it: "2025/26: 36 matches, 3,012 min," then his points, picked out, then "pts". */
@@ -187,14 +137,7 @@ export const bidInWords = (firstRun: FirstRun) => (firstRun === null ? "Bid in. 
 export { withdrawWords } from "../shared/controls/words";
 export const waiverFailedWords = "That couldn't be done. Try again.";
 
-/** A role's points, signed: "+2", "−1", "0". */
-export const adjustmentWords = signedWords;
-/** What made his role's points, each side that moved him with its stats (Craig, 5 Nov 2026): "+2:
- *  1 goal in box, 1 shot on target in box; −1: 1 big chance missed". */
-export const roleMadeOfWords = (sides: readonly { points: number; lines: readonly { name: string; actions: number }[] }[]) =>
-  sides.map(({ points, lines }) => `${signedWords(points)}: ${lines.map(({ name, actions }) => `${actions} ${name.toLowerCase()}`).join(", ")}`).join("; ");
-/** The role line, after his stats' lines, and its name for screen readers (Craig, 18 Nov 2026);
- *  then the breakdown's last line, his stat points and role points together. */
-export { roleLineLabel, TOTAL_WORDS as totalWords } from "../shared/words";
+/** The role line, after his stats' lines, and its name for screen readers (Craig, 18 Nov 2026). */
+export { roleLineLabel } from "../shared/words";
 /** Under the role line, what role points are, always shown (Craig, 19 Nov 2026, on #2655). */
 export { rolePointsExplained } from "../shared/match/words";

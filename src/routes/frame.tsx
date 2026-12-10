@@ -1,9 +1,20 @@
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { createRoute, redirect } from "@tanstack/react-router";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { CurrentLeague } from "./CurrentLeague";
 import { DraftPage } from "../draft/DraftPage";
-import { DRAFT_PATH, HOME_CALENDAR_PATH, HOME_NEWS_PATH, HOME_PATH, MATCHUP_PATH, MY_TEAM_FIXTURES_PATH, MY_TEAM_PATH, MY_TEAM_SQUAD_PATH, MY_TEAM_TRANSACTIONS_PATH, PREMIER_LEAGUE_PATH, SCOUTING_PATH, TABLE_PATH, TRADES_NEW_PATH, TRADES_PATH } from "../frame/menu";
+import { commissionerMenuWords } from "../frame/words";
+import { GameweeksRoute } from "../gameweeks/GameweeksRoute";
+import { InvitesPage } from "../joining/InvitesPage";
+import { SettingsPage } from "../leagueSettings/SettingsPage";
+import { SquadsPage } from "../squads/SquadsPage";
+import {
+  COMMISSIONER_INVITES_PATH,
+  COMMISSIONER_PATH,
+  COMMISSIONER_SETTINGS_PATH,
+  COMMISSIONER_SQUADS_PATH,
+  DRAFT_PATH,
+  HOME_CALENDAR_PATH, HOME_NEWS_PATH, HOME_PATH, MATCHUP_PATH, MY_TEAM_FIXTURES_PATH, MY_TEAM_PATH, MY_TEAM_SQUAD_PATH, MY_TEAM_TRANSACTIONS_PATH, PREMIER_LEAGUE_PATH, SCOUTING_PATH, TABLE_PATH, TRADES_NEW_PATH, TRADES_PATH } from "../frame/menu";
 import { CalendarPage } from "../home/CalendarPage";
 import { HomePage } from "../home/HomePage";
 import { NewsPage } from "../home/NewsPage";
@@ -27,7 +38,7 @@ import { newOfferSearchOf, offersSearchOf } from "../trades/paths";
 import { NEWS_TITLE, RECAP_TAB_TITLE } from "../home/words";
 import { MATCH_TITLE, PREMIER_LEAGUE_TITLE } from "../premierLeague/words";
 import { menuWords } from "../shared/words";
-import { CODE_DIGITS, LANDING_PATH, frameRoute, titled, type ShellContext } from "./root";
+import { CODE_DIGITS, LANDING_PATH, currentRunnersOnly, frameRoute, titled, type ShellContext } from "./root";
 
 // The pages under root.tsx's frameRoute, for anyone in a league, in its frame: every menu page but
 // Mail, whose route is with the league pages (leaguePages.tsx). Each league page is the current
@@ -184,6 +195,35 @@ const newOfferRoute = createRoute({
   },
 });
 
+/** A tab of the Commissioner section (S12.18), for whoever runs the league the app is in: `page`
+ *  draws it for that league from the context. */
+function commissionerPage<Path extends string>(path: Path, title: string, page: (league: LeagueSummary, context: ShellContext) => ReactNode) {
+  const route = createRoute({
+    getParentRoute: () => frameRoute,
+    path,
+    head: titled(title),
+    beforeLoad: currentRunnersOnly,
+    component: function CommissionerPage() {
+      const context = route.useRouteContext();
+      return <CurrentLeague session={context.session} page={(league) => page(league, context)} />;
+    },
+  });
+  return route;
+}
+
+const commissionerGameweeksRoute = commissionerPage(COMMISSIONER_PATH, commissionerMenuWords.gameweeks, (league, { gameweeks }) => (
+  <GameweeksRoute league={league} seam={gameweeks} settingsPath={COMMISSIONER_SETTINGS_PATH} />
+));
+const commissionerInvitesRoute = commissionerPage(COMMISSIONER_INVITES_PATH, commissionerMenuWords.invites, (league, { joining }) => (
+  <InvitesPage leagueId={league.leagueId} joining={joining} />
+));
+const commissionerSquadsRoute = commissionerPage(COMMISSIONER_SQUADS_PATH, commissionerMenuWords.squads, (league, { squads }) => (
+  <SquadsPage league={league} seam={squads} />
+));
+const commissionerSettingsRoute = commissionerPage(COMMISSIONER_SETTINGS_PATH, commissionerMenuWords.settings, (league, { leagueSettings }) => (
+  <SettingsPage league={league} seam={leagueSettings} inCurrentLeague />
+));
+
 export const frameChildren = [
   landingRoute,
   homeRoute,
@@ -202,4 +242,8 @@ export const frameChildren = [
   matchRoute,
   tradesRoute,
   newOfferRoute,
+  commissionerGameweeksRoute,
+  commissionerInvitesRoute,
+  commissionerSquadsRoute,
+  commissionerSettingsRoute,
 ];

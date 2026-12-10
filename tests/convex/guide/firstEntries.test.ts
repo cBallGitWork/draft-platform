@@ -29,14 +29,14 @@ const EXPLAINED: [said: string, entry: string][] = [
   // #2448's words.
   ["Quick Pick", "Best XI"], // one-home-ok: #2448's word and its entry
   ["Auto team", "Away mode"], // one-home-ok: #2448's word and its entry
-  ["Role fit", "Role fit and Best role"], // one-home-ok: #2448's word and its entry
+  ["Role fit", "Suits and Best role"], // one-home-ok: #2448's word and its entry
   ["Provisional", "Not final"], // one-home-ok: #2448's word and its entry
   ["Vidiprinter", "Live feed"], // one-home-ok: #2448's word and its entry
   ["Claims", "Released players and bids"], // one-home-ok: #2448's word and its entry
   ["Continue", "Getting around"], // one-home-ok: #2448's word and its entry
   ["Rule balance lab", "Scoring changes"], // one-home-ok: #2448's word and its entry
   ["unlocks", "Team instructions"], // one-home-ok: #2448's word and its entry
-  ["Best role", "Role fit and Best role"], // one-home-ok: #2448's word and its entry
+  ["Best role", "Suits and Best role"], // one-home-ok: #2448's word and its entry
   ["Role points", "Role points"], // one-home-ok: #2448's word and its entry
   ["Presets", "Formations"],
   ["Custom", "Formations"],
@@ -49,10 +49,15 @@ const EXPLAINED: [said: string, entry: string][] = [
   ["Overridden, was 109", "Overrides"],
   ["not counting", "Not counting"], // one-home-ok: #2448's word and its entry
   ["role codes", "Roles"],
+  // The basics the commissioner reader missed (Craig, 10 Dec 2026, on #3154).
+  ["joining with an invite", "Joining with an invite"],
+  ["the draft order", "Draft order"], // one-home-ok: Craig's topic and its entry
+  ["table tie-breaks", "Table tie-breaks"],
+  ["play-offs", "Play-offs"],
 ];
 
 /** The entries a league's own figure belongs to, which point to its settings (S23.8). */
-const POINTING = ["Squad and line-up", "The deadline", "Bids settle", "Trades and trade review"]; // one-home-ok: the entries' titles
+const POINTING = ["Squad and line-up", "The deadline", "Bids settle", "Trades and trade review", "Draft order", "Table tie-breaks", "Play-offs"]; // one-home-ok: the entries' titles
 
 describe("what the first Guide holds", () => {
   test.each(EXPLAINED)("S23.5: %s has an entry, %s", (_, title) => {
@@ -88,7 +93,7 @@ describe("what the first Guide holds", () => {
   });
 
   test("S23.5: entries say today's words, never the ones renamed on screen", () => {
-    for (const { text } of drafted) expect(text).not.toMatch(/quick pick|auto team|provisional|vidiprinter|\bclaims?\b|stat race|\bveto|\bslot|starter/i);
+    for (const { text } of drafted) expect(text).not.toMatch(/quick pick|auto team|provisional|vidiprinter|\bclaims?\b|stat race|\bveto|\bslot|starter|role fit/i);
   });
 });
 

@@ -17,19 +17,25 @@ import { pendingClaimsTabLabel, sectionTabsLabel } from "./words";
 
 /** The signed-in frame: the top menu with the league it is in, Guide, Feedback, Continue, Account and Sign out, the
  *  active section's tabs under it, and the page, under the banner, if one shows. The menu holds the
- *  draft room while `draftInMenu`. */
+ *  draft room while `draftInMenu`, the Commissioner section while `runsLeague`, and, last, the league's `rules`
+ *  while the app is in one (S03.12). */
 export function AppFrame({
   topBar,
   onSignOut,
   leagueSwitcher,
   banner,
   draftInMenu,
+  runsLeague = false,
+  rules,
 }: {
   topBar: TopBarState;
   onSignOut: AuthActions["signOut"];
   leagueSwitcher: ReactNode;
   banner: ReactNode;
   draftInMenu: boolean;
+  /** Whether the person runs the league the app is in, so the menu holds the Commissioner section (S12.18). */
+  runsLeague?: boolean;
+  rules: { path: string; label: string } | null;
 }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const tabs = sectionAt(pathname)?.tabs ?? [];
@@ -41,7 +47,7 @@ export function AppFrame({
           <ProductName />
           {leagueSwitcher}
           <MainMenu>
-            {sectionsWith(draftInMenu).map((section) => (
+            {sectionsWith(draftInMenu, runsLeague).map((section) => (
               <MenuTab
                 key={section.path}
                 path={section.path}
@@ -50,6 +56,7 @@ export function AppFrame({
                 current={section.path === menuPathBesides(pathname)}
               />
             ))}
+            {rules && <MenuTab path={rules.path} label={rules.label} />}
           </MainMenu>
           <span className="grow" />
           <GuideLink />

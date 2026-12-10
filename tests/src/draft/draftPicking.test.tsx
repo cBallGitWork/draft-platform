@@ -184,7 +184,7 @@ describe("the selected player's panel", () => {
 
   it("names an SS and ST player's main position as Scouting does, ST, on his chip and in the squad count (#1790)", async () => {
     const board = { ...emptyBoard, maxPerClub: 2, picks: [{ pick: 1, teamId: YOUR_TEAM, auto: false, player: { code: 99, name: "Watkins", clubShortName: "AVL", position: "ST" as const } }] };
-    openDraft({ draft: draftAt(true), board, figures: FIGURES, players: [...players, JACKSON] });
+    openDraft({ draft: draftAt(true), board, figures: { ...FIGURES, players: [...FIGURES.players, figure(JACKSON.code, 5, null)] }, players: [...players, JACKSON] });
     expect(cardOpensAt(JACKSON.positions)).toBe("ST");
     const row = within(await list()).getByRole("button", { name: selectLabel(JACKSON.name) }).closest("tr")!;
     expect(within(row).getByTitle(POSITION_NAMES.ST)).toBeTruthy();

@@ -8,6 +8,14 @@ import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 export const gameweekWords = (gameweek: number) => `Gameweek ${gameweek}`;
 /** A gameweek, short, as a head says it: "GW9" (My team's header band, the player card). */
 export const gameweekShort = (gameweek: number) => `GW${gameweek}`;
+/** Beside a gameweek: the league's scoring start, and a gameweek the league doesn't play (League
+ *  settings' Gameweeks widget, the commissioner's Gameweeks). */
+export const scoringStartsWords = "Scoring starts";
+export const notUsedWords = "Not used";
+/** The season so far, as a panel names it (a player's season panel, the commissioner's Gameweeks). */
+export const THIS_SEASON = "This season";
+/** The next gameweek's deadline, as a label says it (the admin's test mode, the commissioner's Gameweeks). */
+export const nextDeadlineWords = "Next deadline";
 /** A table's Gameweek column head (the player card, My team's fixtures, Gameweeks). */
 export const gameweekColumn = { short: "GW", long: "Gameweek" } as const;
 /** When a waiver run or an offer's close falls in `gameweek`'s lock: after its last match, whose

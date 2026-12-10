@@ -49,7 +49,7 @@ test("S14.16: a trade moves the players each side gives, never its draft picks' 
   expect(rowOnSportmonksIds("closedTradeOffers", pickTrade, SPORTMONKS_IDS)).toEqual(pickTrade);
 });
 
-test("S04.8: a draft queue, do-not-draft list and the admin's ranking move onto Sportmonks' ids, ranks as they were", () => {
+test("S20.34: a draft queue, do-not-draft list and the admin's ranking move onto Sportmonks' ids, ranks as they were", () => {
   expect(rowOnSportmonksIds("draftLists", { queue: [SALAH, SAKA], doNotDraft: [HAALAND] }, SPORTMONKS_IDS)).toEqual({ queue: [9003, 9001], doNotDraft: [9004] });
   expect(rowOnSportmonksIds("draftRanking", { players: [{ code: RICE, rank: 1 }], uploadedAt: 5 }, SPORTMONKS_IDS)).toEqual({
     players: [{ code: 9002, rank: 1 }],
