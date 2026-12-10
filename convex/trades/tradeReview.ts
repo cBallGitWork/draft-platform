@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, mutation, type MutationCtx, type QueryCtx } from "../_generated/server";
-import { emailLeagueJobFailed } from "../admin/leagueJobEmails";
+import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
 import { overMostInSquad } from "../leagues/leagueLimits";
 import { logFailure } from "../shared/errors";
 import { pickFirstLineupAgain } from "../lineup/lineups";

@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import { internalAction, internalMutation } from "../_generated/server";
-import { emailLeagueJobFailed } from "../admin/leagueJobEmails";
+import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { logFailure } from "../shared/errors";
 import { latestEnded } from "./waiverLock";

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { emailLeagueJobFailed } from "../../../convex/admin/leagueJobEmails";
+import { emailLeagueJobFailed } from "../../../convex/shared/leagueJobFailures";
 import { FAILURE_EMAIL_GAP_MS } from "../../../convex/admin/feedFailureEmails";
 import type { LeagueJob } from "../../../convex/shared/feedSchedule";
 import { PRODUCT_NAME } from "../../../convex/shared/product";
@@ -21,7 +21,7 @@ async function fails(t: TestConvex, leagueId: Id<"leagues">, job: LeagueJob, at:
 }
 
 /** A league with its sign-in links sent, and the admin's emails from then on. */
-async function league() {
+async function watchedLeague() {
   const fresh = await freshLeague();
   await everyJobRuns(fresh.t);
   const before = fresh.sent.length;
@@ -29,7 +29,7 @@ async function league() {
 }
 
 test("S15.15: a league job's first failure emails the admin at once, naming the league, the job and why", async () => {
-  const { t, leagueId, toAdmin } = await league();
+  const { t, leagueId, toAdmin } = await watchedLeague();
   const counted = await sentToday(t);
   await fails(t, leagueId, "tradeClose", Date.now());
 
@@ -40,7 +40,7 @@ test("S15.15: a league job's first failure emails the admin at once, naming the 
 });
 
 test("S15.15: repeats that day go only to the run logs; another job, another league or the next day emails again", async () => {
-  const { t, leagueId, toAdmin } = await league();
+  const { t, leagueId, toAdmin } = await watchedLeague();
   const other = await adminCreatesLeague(t, undefined, OTHER_LEAGUE);
   const now = Date.now();
 
@@ -60,7 +60,7 @@ test("S15.15: repeats that day go only to the run logs; another job, another lea
 });
 
 test("S15.15: with the day's emails all gone it is logged and not sent, and the next failure tries again", async () => {
-  const { t, leagueId, toAdmin } = await league();
+  const { t, leagueId, toAdmin } = await watchedLeague();
   const logged = silenceConsoleError();
   await spendTodaysEmails(t);
 
