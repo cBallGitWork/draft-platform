@@ -239,5 +239,7 @@ export const sportmonksTables = {
    *  before it, and the table and page it has reached, so a run cut off carries on where it stopped.
    *  Gone once the switch is done. */
   playerSwitchRuns: defineTable({ exportedTo: v.string(), startedAt: v.number(), table: v.string(), cursor: v.union(v.string(), v.null()) }),
+  /** The clubs switch under way (migrations/clubsOnSportmonksIds.ts), one row, as the players'. */
+  clubSwitchRuns: defineTable({ exportedTo: v.string(), startedAt: v.number(), table: v.string(), cursor: v.union(v.string(), v.null()) }),
   sportmonksPastSquadMen: defineTable(sportmonksPastSquadMan).index("by_season_and_playerCode", ["season", "playerCode"]).index("by_playerCode", ["playerCode"]),
 };
