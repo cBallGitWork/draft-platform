@@ -1,6 +1,7 @@
 import { v, type Infer } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
+import { positionedIn } from "../positions/playerLines";
 import { playerPositionsNow } from "../positions/playerPositions";
 import { ASSISTS, CLEAN_SHEETS, GOALS } from "../scoring/statKeys";
 import { memberOf, runnerOf } from "../shared/leagueAccess";
@@ -8,7 +9,7 @@ import { newestSeasonWithTotals, seasonTotals } from "../stats/seasonStats";
 import type { Stats } from "../stats/statTotals";
 import { autoPickOrder } from "./autoPickOrder";
 import { whyNotLegalFor } from "./draftLegal";
-import { everyPlayerNow, pickableIn, positionedIn, withAPosition } from "./undrafted";
+import { everyPlayerNow, pickableIn, withAPosition } from "./undrafted";
 import { draftRanking } from "./draftRanking";
 import { notLegal } from "./legalPlayers";
 import { draftOf, picksLeftOf, turnNow, type Turn } from "./draftRow";

@@ -2,6 +2,7 @@ import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { cardOpensAt } from "../playerCard/cardPoints";
+import { positionedIn } from "../positions/playerLines";
 import { playerPositionsNow } from "../positions/playerPositions";
 import { position } from "../schema";
 import { listedPlayers, ownListPlayer, shortlistOf } from "../scouting/shortlist";
@@ -9,7 +10,7 @@ import { memberOf, ownTeam, playerOrRefuse, refuse, teamIn } from "../shared/lea
 import { heldPlayerByCode } from "../shared/players";
 import { placeOf } from "../squads/squadPlace";
 import { DRAFT_LIST_MOST } from "./draftLimits";
-import { positionedIn, withAPosition } from "./undrafted";
+import { withAPosition } from "./undrafted";
 
 // A manager's draft queue and do-not-draft list (spec/04, The queue and the ranking; #1092). The
 // queue is the players he ranks to draft, first choice first, and needn't be complete; auto-pick

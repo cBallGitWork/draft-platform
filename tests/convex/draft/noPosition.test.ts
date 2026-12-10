@@ -22,7 +22,7 @@ const PLAYERS: HeldPlayer[] = [midfielder(M1), midfielder(M2, CHELSEA), { ...mid
 const TWO_EACH: LeagueRules["squad"] = { size: { minimum: 1, maximum: 2 }, maxPerClub: null, minimumByArea: null };
 
 /** Ann and Bob's league with these players and squad rules, its draft not started. */
-async function league({ classic = false, squad = TWO_EACH, players = PLAYERS }: { classic?: boolean; squad?: LeagueRules["squad"]; players?: HeldPlayer[] } = {}) {
+async function noPositionLeague({ classic = false, squad = TWO_EACH, players = PLAYERS }: { classic?: boolean; squad?: LeagueRules["squad"]; players?: HeldPlayer[] } = {}) {
   const made = await freshLeague({ managers: [ANN, BOB], maxTeams: 2, classic });
   const { t, leagueId } = made;
   await t.run(async (ctx) => {
@@ -38,12 +38,12 @@ const figureCodes = async (t: TestConvex, leagueId: Id<"leagues">) =>
 
 describe("a player with no position (S04.34)", () => {
   test("S04.34: has no draft room figures, so the room's list hides him rather than greying him out", async () => {
-    const { t, leagueId } = await league();
+    const { t, leagueId } = await noPositionLeague();
     expect(await figureCodes(t, leagueId)).toEqual([M1, M2, KEEPER]);
   });
 
   test("S04.34: can't be picked by his manager or the commissioner", async () => {
-    const { t, leagueId, teams, as, start, pick } = await league();
+    const { t, leagueId, teams, as, start, pick } = await noPositionLeague();
     await start();
     await expectRefused(pick(ANN, NEW), pickRefusals.noPosition(`Player ${NEW}`));
     await expectRefused((await as(COMMISSIONER)).mutation(api.draft.draftPicks.pickFor, { leagueId, teamId: teams[0], playerCode: NEW }), pickRefusals.noPosition(`Player ${NEW}`));
@@ -51,7 +51,7 @@ describe("a player with no position (S04.34)", () => {
   });
 
   test("S04.34: auto-pick never takes him, even at the top of the queue", async () => {
-    const { t, leagueId, teams, start, pass } = await league();
+    const { t, leagueId, teams, start, pass } = await noPositionLeague();
     await t.run((ctx) => ctx.db.insert("draftLists", { leagueId, teamId: teams[0], queue: [NEW, M2], doNotDraft: [] }));
     await start();
     await pass(FIRST_PICK_MS);
@@ -63,7 +63,7 @@ describe("a player with no position (S04.34)", () => {
     // with, and the only one is the new signing, by the admin's area alone.
     const squad = { ...TWO_EACH, maxPerClub: 1, minimumByArea: { ...NO_AREA_MINIMUMS, goalkeeper: 1 } };
     const newKeeper: HeldPlayer = { ...midfielder(NEW, CHELSEA), positions: [] };
-    const { t, leagueId, as, start } = await league({ squad, players: [...PLAYERS.slice(0, 3), newKeeper] });
+    const { t, leagueId, as, start } = await noPositionLeague({ squad, players: [...PLAYERS.slice(0, 3), newKeeper] });
     await t.run(async (ctx) => {
       const row = (await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", NEW)).unique())!;
       await ctx.db.patch("playerPositions", row._id, { unplacedArea: "goalkeeper" });
@@ -74,7 +74,7 @@ describe("a player with no position (S04.34)", () => {
   });
 
   test("S04.34: is hidden from the queue and do-not-draft list, and can't be queued", async () => {
-    const { t, leagueId, teams, as } = await league();
+    const { t, leagueId, teams, as } = await noPositionLeague();
     await t.run((ctx) => ctx.db.insert("draftLists", { leagueId, teamId: teams[0], queue: [NEW, M1], doNotDraft: [NEW] }));
     const mine = await (await as(ANN)).query(api.draft.draftLists.mine, { leagueId });
     expect(mine?.queue.map(({ code }) => code)).toEqual([M1]);
@@ -83,7 +83,7 @@ describe("a player with no position (S04.34)", () => {
   });
 
   test("S04.34: in a classic league, one with positions but no line is hidden and can't be picked", async () => {
-    const { t, leagueId, start, pick } = await league({ classic: true });
+    const { t, leagueId, start, pick } = await noPositionLeague({ classic: true });
     await t.run(async (ctx) => {
       await setLines(ctx);
       const row = (await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", M2)).unique())!;

@@ -4,6 +4,7 @@ import { internalMutation, mutation, type MutationCtx, type QueryCtx } from "../
 import { pickFirstLineupAgain } from "../lineup/lineups";
 import { adminEmail } from "../signIn/allowedEmails";
 import { fileEvent } from "../mail/letters";
+import { positionedIn } from "../positions/playerLines";
 import { playerPositionsNow, positionsNow } from "../positions/playerPositions";
 import { knownOnJoining } from "../positions/positionWarnings";
 import { managerOf, playerOrRefuse, refuse, runnerOf, teamIn } from "../shared/leagueAccess";
@@ -21,7 +22,7 @@ import { draftOf, lastPickIn, liveClockOf, turnNow, undoWindowOpen, type Started
 import { afterTimeout, choseAutoPick, timeoutEffect } from "./draftTimeouts";
 import { lastSeasonPoints } from "../pastSeasons/lastSeasonPoints";
 import { offWaivers } from "../waivers/waiverPlayers";
-import { pickableIn, positionedIn } from "./undrafted";
+import { pickableIn } from "./undrafted";
 
 // Making a pick (spec/04, The picks; #1090). The manager whose team is on the clock picks a player
 // it may legally take (draftLegal.ts, under the squad rules the draft started under, leaving a
