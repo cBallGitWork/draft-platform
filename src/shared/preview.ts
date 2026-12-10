@@ -64,11 +64,19 @@ export const previewManagerNames: Readonly<Record<string, string>> = Object.from
   previewTeamNames.map((team, index) => [team, previewAtLimits ? team : MANAGER_NAMES[index]]),
 );
 
-/** The preview manager's team's colours (spec/12 S12.32), and his first opponent's, whose red is too
- *  close to his claret, so the matchup's header shows its white (S12.27). Any other team has none. */
+/** Each Pro League team's colours (spec/12 S12.32), by its place in previewTeamNames; Team 5 has
+ *  none yet. Murder on Zidane's Floor, the matchup's opponent, is red, too close to the preview
+ *  manager's claret, so its half shows its white (S12.27). */
 export const previewTeamColours: readonly (readonly TeamColour[])[] = [
   ["claret", "skyBlue"],
+  ["royalBlue", "white"],
+  ["orange", "black"],
+  ["pink", "black"],
+  [],
   ["red", "white"],
+  ["green", "white", "black"],
+  ["yellow", "navy"],
+  ["purple"],
 ];
 
 /** The preview's twenty Premier League clubs, each by its real FPL `code`, so its mark and colours
