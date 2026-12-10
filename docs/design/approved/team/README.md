@@ -2,7 +2,7 @@
 
 **Contents:** [The pictures](#the-pictures) · [Approved](#approved) · [The Football Manager idea](#the-football-manager-idea) ·
 [Redrawn 2 Dec 2026](#redrawn-2-dec-2026) · [Interaction notes](#interaction-notes) · [Placeholders](#placeholders) ·
-[Classic mode](#classic-mode) · [Canvas](#canvas)
+[Classic mode](#classic-mode) · [Settings](#settings) · [Canvas](#canvas)
 
 Route: `/team`, the Tactics tab, checked on `/team?preview=manager`.
 
@@ -155,6 +155,34 @@ The FM idea is the one above: pitch and selection side by side, the header's met
 
 The review panel's other notes left for the reskin: the team tactic named in four places, the form
 chips' fills (plate.md, Form), the "Lineup saved" line, and the normal pitch's two-line role plates.
+
+## Settings
+
+The Settings tab, after Transactions: the team's name and its colours (spec/12 S12.25, S12.32,
+S12.33; spec/13). Approved by Craig, 10 Dec 2026: "Approve", after two review rounds (FM player,
+fantasy manager, UX, PM) and his calls in the same session.
+
+- `1440-settings.png`: a new team's random colours, not saved yet (`Team-Settings.dc.html`).
+- `1440-settings-light.png`: a light main colour (yellow) and a taken name (`Team-Settings-Light.dc.html`).
+- `1440-settings-admin.png`: the admin on a team, Second on None so Third waits (`Team-Settings-Admin.dc.html`).
+
+Craig's calls: a fifth tab, Settings; the header in the team's colours over its stripe (#2805); on a
+light main colour (white, yellow, sky blue, pink) the header's words and figures turn dark ink,
+and every colour stays pickable; the Preview shows the header and the matchup against the real
+next opponent; Third is greyed until a Second is picked; the admin uses the same tab with one line,
+"Editing as the admin".
+
+Interaction notes:
+
+- **One panel, one Save** for the name and the three colours. Save is live while the colours are
+  still the random ones (saving them counts as choosing, S12.33), or once something changed;
+  otherwise it is the muted action. Discard shows only once something changed.
+- **Name:** checked on Save. A taken name shows "That name's taken. Pick another." on the field's
+  edge, and Save waits. Up to 30 characters; capitals don't make a name different (spec/13).
+- **Swatches:** 16, each with a rim; the chosen one ringed and ticked, its name beside the row.
+  Second and Third offer None. A Third already set clears when Second goes back to None.
+- **"Random, not saved yet"** sits by Save until the first save; the Needs you letter "Pick your
+  team's colours" (S12.33) opens this tab.
 
 ## Canvas
 
