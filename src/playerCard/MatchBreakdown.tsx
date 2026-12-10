@@ -45,7 +45,14 @@ export function MatchBreakdown({ match, shown, clubCode, children }: { match: Pl
       {override === null && match.role !== undefined && match.points[shown].total !== null && (
         <>
           <p aria-label={roleLineLabel(match.role.name)} className="border-t border-panel-rule px-3 pt-2 text-soft">
-            <RoleWords role={match.role} label={roleLineLabel(match.role.name)} />
+            <RoleWords
+              role={match.role}
+              label={
+                <GuideTerm entry={TERM_ENTRIES.rolePoints} className="text-inherit">
+                  {roleLineLabel(match.role.name)}
+                </GuideTerm>
+              }
+            />
           </p>
           <p className="px-3 pb-2 text-muted">{rolePointsExplained}</p>
         </>

@@ -2,8 +2,9 @@ import { ClubMark, ClubShort } from "../ui/ClubName";
 import { ColumnHeads } from "../ui/ColumnHeads";
 import { PositionChip } from "../ui/PositionChip";
 import { TickBox } from "../ui/TickBox";
+import { HeldChip } from "./HeldChip";
 import type { ScreenTeam } from "./seam";
-import { inReviewGroupWords, squadColumns, squadTableLabel, tickLabel } from "./words";
+import { squadColumns, squadTableLabel, tickLabel } from "./words";
 
 type Column = keyof typeof squadColumns;
 const COLUMNS = Object.keys(squadColumns) as Column[];
@@ -77,11 +78,7 @@ export function SquadTable({
                     <ClubMark code={player.club.code} />
                     <ClubShort club={player.club} />
                   </span>
-                  {player.held !== null && (
-                    <span className="bg-head px-1 text-ground">
-                      {inReviewGroupWords(player.held)}
-                    </span>
-                  )}
+                  {player.held !== null && <HeldChip reviewer={player.held} />}
                 </span>
               </th>
             </tr>
