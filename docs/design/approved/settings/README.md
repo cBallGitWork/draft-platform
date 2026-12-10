@@ -17,7 +17,7 @@ drawn whole) and #1190 (the scoring start). The Waivers tab's picture is in
 - `1440-trades.png`: Trades, under a league vote, with a trade deadline.
 - `1440-draft-order.png`: Draft order, one team the commissioner picks for.
 - `1440-commissioner.png`: the same Fixtures tab where it now lives, inside the Commissioner section
-  (`spec/12` S12.18, `spec/01` S01.6): the Commissioner tabs on the plate with Settings open, League
+  (`spec/12` S12.18, `spec/01` S01.10): the Commissioner tabs on the plate with Settings open, League
   settings' tabs in a row under them, and Delete league down the right; no bye row (source
   `Commissioner-Settings.dc.html`). The other tabs move the same way, under the same row.
 

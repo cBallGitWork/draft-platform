@@ -8,7 +8,7 @@ Players' points by position, on **Player scoring** (once called Scoring), are th
 league's: the admin changes them by patch, and every manager can read them (`spec/14`, 25 Oct 2026).
 What the two screens say alike, they word alike (Craig, 1 Nov 2026: "Word them alike"; #351).
 Every manager reads the league's rules on its **Rules** page, read-only, in the league's own menu;
-the commissioner edits the same rules on League settings, in the Commissioner section (`S01.6`)
+the commissioner edits the same rules on League settings, in the Commissioner section (`S01.10`)
 (Craig, 10 Dec 2026, on #2747 and #2865). `S03.12`
 
 A league's rules can change many times a season: the most changes a league can hold is set much

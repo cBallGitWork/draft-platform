@@ -52,4 +52,4 @@ From the grill on #2634 (Craig, 18 Nov 2026).
 - Every commissioner tool lives in one Commissioner section, as Fantrax has it, never around the
   site: League settings, Run waivers now, the draft's controls and the Squads tools among them;
   tools built elsewhere move into it ("Fantrax has a commissioner section, that's where these
-  things should sit rather than all over the site"; Craig, 10 Dec 2026, on #2865). `S01.6`
+  things should sit rather than all over the site"; Craig, 10 Dec 2026, on #2865). `S01.10`
