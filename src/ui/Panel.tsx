@@ -200,6 +200,10 @@ export const PANEL_BODY = "flex flex-col gap-2 p-3";
 /** One row of a list in a panel: its lines stacked, ruled off from the next (#292). */
 export const PANEL_LIST_ROW = "flex flex-col gap-1 border-b border-panel-rule px-3 py-2";
 
+/** Up and Down on a panel's row: the secondary action, desk-sized, greyed where the row can't move
+ *  that way (the approved pictures). */
+export const MOVE_ACTION = "secondary-action lg:min-h-0 lg:py-1 disabled:border-muted disabled:text-muted";
+
 /** A page's panels stacked across the page's full width, as the 1440 pictures fill it (#296; Craig,
  *  11 Nov 2026, #1499: "Fill 1440"), and two panels side by side from `lg` up. */
 export const PAGE_STACK = "flex flex-col gap-2";

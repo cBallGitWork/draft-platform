@@ -1,10 +1,9 @@
 import { useState, type ReactNode } from "react";
 import { keyOf, sameEntry } from "../../guide/paths";
 import type { EntryKey, GuideEdits, GuideSeam, GuideSection } from "../../guide/seam";
-import { MOVE_ACTION } from "../../leagueSettings/FixturesPanel";
 import { foldedGlyph, openGlyph } from "../../shared/controls/words";
 import { useChange, type Changing } from "../../shared/useChange";
-import { Loading, PAGE_STACK, Panel, PanelNote } from "../../ui/Panel";
+import { Loading, MOVE_ACTION, PAGE_STACK, Panel, PanelNote } from "../../ui/Panel";
 import { AdminHeader } from "../AdminHeader";
 import { EntryForm } from "./EntryForm";
 import { guideEditWords as words } from "./words";
