@@ -2,7 +2,9 @@ import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { HomeCommentary, MatchupCommentary, NamedMan, TeamsCommentary } from "../../convex/matchup/matchupShape";
+import type { TermEntry } from "../guide/paths";
 import { playerCardOnMatch } from "../playerCard/paths";
+import { GuideTerm } from "../ui/GuideTerm";
 import { Panel, PanelNote, Status } from "../ui/Panel";
 import { columnHeadWords, commentaryColumnWords, commentaryDelayedWords, markedLineLabel, minuteColumnWords, splitMinute, unreadCommentaryWords } from "./words";
 
@@ -24,6 +26,7 @@ export interface VidiprinterTeams {
 export function Vidiprinter({
   commentary,
   title,
+  term,
   noLinesWords,
   className,
   teams,
@@ -32,6 +35,8 @@ export function Vidiprinter({
 }: {
   commentary: MatchupCommentary | HomeCommentary | TeamsCommentary;
   title: string;
+  /** The Guide entry its title's hover help opens (S23.11). */
+  term?: TermEntry;
   noLinesWords: string;
   className?: string;
   teams?: VidiprinterTeams;
@@ -40,7 +45,19 @@ export function Vidiprinter({
   leagueId?: Id<"leagues">;
 }) {
   return (
-    <Panel title={heading ?? title} className={className}>
+    <Panel
+      title={
+        heading ??
+        (term === undefined ? (
+          title
+        ) : (
+          <GuideTerm entry={term} className="text-inherit">
+            {title}
+          </GuideTerm>
+        ))
+      }
+      className={className}
+    >
       {commentary.kind === "unread" ? (
         <PanelNote>{unreadCommentaryWords(commentary.reason)}</PanelNote>
       ) : (
