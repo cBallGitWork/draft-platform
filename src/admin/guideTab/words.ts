@@ -24,8 +24,7 @@ export const guideEditWords = {
   /** S23.13: a section is named in place, and added at the foot of the list. */
   rename: "Rename",
   renameLabel: (section: string) => `Rename ${section}`,
-  sectionName: (section: string) => `${section}'s new name`,
-  cancel: "Cancel",
+  sectionName: (section: string) => `New name for ${section}`,
   newSectionName: "New section's name",
   addSection: "Add a section",
   /** S23.14 and S23.17: only an empty section goes, and Tactics never does. */

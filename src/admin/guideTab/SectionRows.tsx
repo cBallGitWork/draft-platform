@@ -1,7 +1,7 @@
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { GUIDE_TITLE_MAX } from "../../../convex/guide/guideLimits";
 import type { GuideEdits, GuideSection } from "../../guide/seam";
-import { foldedGlyph, openGlyph } from "../../shared/controls/words";
+import { cancelWords, foldedGlyph, openGlyph } from "../../shared/controls/words";
 import type { Changing } from "../../shared/useChange";
 import { MOVE_ACTION } from "../../ui/Panel";
 import { guideEditWords as words } from "./words";
@@ -84,7 +84,7 @@ export function SectionRow({ section, at, count, open, toggle, edits, change }: 
           {words.save}
         </button>
         <button type="button" onClick={() => setRenaming(false)} className={MOVE_ACTION}>
-          {words.cancel}
+          {cancelWords}
         </button>
       </form>
     );
