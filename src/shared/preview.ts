@@ -4,6 +4,7 @@
 
 import type { Id } from "../../convex/_generated/dataModel";
 import { MOST_TEAMS } from "../../convex/leagues/leagueLimits";
+import type { TeamColour } from "../../convex/leagues/teamColours";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { FIRST_RULES } from "../../convex/rules/firstRules";
 import { gameModeOf } from "../../convex/rules/gameMode";
@@ -63,6 +64,13 @@ export const previewManagerNames: Readonly<Record<string, string>> = Object.from
   previewTeamNames.map((team, index) => [team, previewAtLimits ? team : MANAGER_NAMES[index]]),
 );
 
+/** The preview manager's team's colours (spec/12 S12.32), and his first opponent's, whose red is too
+ *  close to his claret, so the matchup's header shows its white (S12.27). Any other team has none. */
+export const previewTeamColours: readonly (readonly TeamColour[])[] = [
+  ["claret", "skyBlue"],
+  ["red", "white"],
+];
+
 /** The preview's twenty Premier League clubs, each by its real FPL `code`, so its mark and colours
  *  are its own (#840): the Premier League section plays them, and every other preview's men are
  *  theirs. */
@@ -112,7 +120,7 @@ export const proLeague: LeagueSummary = {
   roles: ["manager"],
   powers: managerPowers,
   teamName: previewTeamNames[0],
-  teamColours: ["claret", "skyBlue"],
+  teamColours: [...previewTeamColours[0]],
   teams: previewTeamNames.length,
   maxTeams: previewAtLimits ? MOST_TEAMS : 12,
   unsentCommissionerLink: null,

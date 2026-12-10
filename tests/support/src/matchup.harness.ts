@@ -115,6 +115,7 @@ export const teamSide = (
   teamId: `team-${teamName}` as Id<"teams">,
   teamName,
   managerName: null,
+  colours: [],
   points,
   provisional,
   overridden: false,

@@ -76,4 +76,39 @@ export function teamPaintOf(colours: readonly TeamColour[] | undefined): TeamPai
   return { header: first, ink: inkOn(first), stripe: trim.length > 0 ? trim : [first] };
 }
 
+/** The palette's families: two colours from one are too close to tell apart in a matchup (Craig,
+ *  10 Dec 2026, on #2686: red v royal blue isn't). A colour in none is only too close to itself. */
+const COLOUR_FAMILIES: readonly (readonly TeamColour[])[] = [
+  ["red", "maroon", "claret"],
+  ["green", "darkGreen", "teal"],
+  ["skyBlue", "royalBlue", "navy"],
+  ["black", "grey"],
+  ["white", "yellow", "pink"],
+];
+
+/** Whether two palette colours are too close to tell apart: the same colour, or one family. */
+export function tooClose(one: TeamColour, other: TeamColour): boolean {
+  return one === other || COLOUR_FAMILIES.some((family) => family.includes(one) && family.includes(other));
+}
+
+/** The colour each half of a matchup's header takes (S12.27): the team listed first its first, the
+ *  second its first colour that isn't too close to that, as with a kit clash; with none, the plate's
+ *  indigo (null), so the halves always differ (Craig, 10 Dec 2026, on #2686). A side with no colours,
+ *  the league's average or a team before any are held, stays on the plate (null). */
+export function matchupColours(
+  first: readonly TeamColour[] | undefined,
+  second: readonly TeamColour[] | undefined,
+): [TeamColour | null, TeamColour | null] {
+  const left = first?.[0];
+  if (left === undefined) return [null, second?.[0] ?? null];
+  return [left, second?.find((colour) => !tooClose(colour, left)) ?? null];
+}
+
+/** A matchup half's colour as drawn, with the ink that reads on it; undefined on the plate. */
+export function sidePaintOf(colour: TeamColour | null): { colour: string; ink: Ink } | undefined {
+  if (colour === null) return undefined;
+  const value = TEAM_COLOUR_VALUES[colour];
+  return { colour: value, ink: inkOn(value) };
+}
+
 const pickOne =<Item>(items: readonly Item[], random: () => number): Item => items[Math.floor(random() * items.length)];

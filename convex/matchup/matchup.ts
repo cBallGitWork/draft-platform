@@ -191,6 +191,7 @@ class SideScorer {
       teamId,
       teamName: team.name,
       managerName: await managerNameOf(this.ctx, team),
+      colours: team.colours ?? [],
       points,
       provisional,
       overridden: this.inGameweek.overridden(teamId),
