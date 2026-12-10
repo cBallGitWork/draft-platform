@@ -14,10 +14,10 @@ import { LINK_LIFETIME_MS } from "./signInLimits";
 
 // Changing your email from the Account page (spec/25 S25.5-S25.7; #3371 and #3372, part of #3039):
 // a link goes to the new address, and nothing changes until it is opened; opening it moves him
-// there (emailMove.ts) and the old address gets a note. An address that already has an account is refused when typed, with no link sent;
-// only the newest link works; otherwise each link keeps the sign-in link's rules (S02.2, S02.5):
-// it lasts an hour, at most ASKS_PER_HOUR are asked for an hour, and none past the day's email
-// limit (Craig, 10 Dec 2026, on #3039).
+// there (emailMove.ts) and the old address gets a note. An address that already has an account is
+// refused when typed, with no link sent; only the newest link works; otherwise each link keeps the
+// sign-in link's rules (S02.2, S02.5): it lasts an hour, at most ASKS_PER_HOUR are asked for an
+// hour, and none past the day's email limit (Craig, 10 Dec 2026, on #3039).
 
 /** Where the link opens: the Account page, holding the ask's token. */
 const linkTo = (token: string) => `${siteUrl()}/account?${EMAIL_CHANGE_PARAM}=${token}`;
