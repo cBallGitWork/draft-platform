@@ -118,7 +118,7 @@ describe("a starter who lost a position, left where he stands", () => {
     expect(await save(REVERSED_BENCH)).toBe(NEXT + 1);
   });
 
-  test("S05.69 is refused even where he stands once he has lost his last position, and saves on the bench", async () => {
+  test("S05.69 is refused even where he stands once he has lost his last position, and saves once benched", async () => {
     await t.run(async (ctx) => {
       const row = (await ctx.db.query("playerPositions").collect()).find(({ code }) => code === STRIKER)!;
       await ctx.db.patch("playerPositions", row._id, { set: [], approved: [], starts: [], removed: ["ST", BENCH_POSITION] });
