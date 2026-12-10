@@ -95,6 +95,23 @@ describe("the Guide tab", () => {
     expect(app.guide.edits.moveEntry).not.toHaveBeenCalled();
   });
 
+  it("S23.17: the admin moves an added entry to the foot of another section", async () => {
+    const app = openGuideTab();
+    await userEvent.click(await fold("Tactics"));
+    const moveTo = screen.getByRole("combobox", { name: guideEditWords.moveToLabel("Roles") });
+    expect(within(moveTo).queryByRole("option", { name: "Tactics" })).toBeNull();
+    await userEvent.selectOptions(moveTo, "section-The basics");
+    expect(app.guide.edits.moveEntry).toHaveBeenCalledWith(entryId("Roles"), "section-The basics", 1);
+  });
+
+  it("S23.16: a formation's entry offers no Move to", async () => {
+    openGuideTab();
+    await userEvent.click(await fold("Tactics"));
+    await userEvent.click(await fold(guideEditWords.presets));
+    expect(screen.queryByRole("combobox", { name: guideEditWords.moveToLabel(FIRST_PRESET.name) })).toBeNull();
+    expect(screen.getByRole("combobox", { name: guideEditWords.moveToLabel("Runs") })).toBeTruthy();
+  });
+
   it("S23.13: the admin adds an entry to the open section", async () => {
     const app = openGuideTab();
     await userEvent.click(await fold("Tactics"));
