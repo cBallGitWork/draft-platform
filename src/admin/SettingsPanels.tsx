@@ -51,10 +51,10 @@ export function ApproveMode({ queue, seam, change }: PanelProps) {
   return (
     <Panel title={modeTitle}>
       <div className={PANEL_BODY}>
-        <p>{modeWords[queue.approveMode]}</p>
         <button type="button" disabled={change.busy} onClick={() => void change.run(() => seam.setApproveMode(other))} className="secondary-action self-start">
           {switchModeWords[other]}
         </button>
+        <p>{modeWords}</p>
       </div>
     </Panel>
   );
