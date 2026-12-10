@@ -32434,6 +32434,12 @@
               "value": true
             },
             "optional": true
+          },
+          "name": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
           }
         }
       }

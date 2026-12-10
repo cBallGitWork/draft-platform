@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
-import { api } from "../../../convex/_generated/api";
+import { api, internal } from "../../../convex/_generated/api";
 import { siteScoringRefusals } from "../../../convex/scoring/siteScoring";
+import { saveSetting } from "../../../convex/shared/platformSettingRows";
 import { ARSENAL, insertPlayers } from "../../support/convex/footballRows.harness";
 import { ADMIN, MANAGERS } from "../../support/convex/leagues.harness";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
@@ -78,6 +79,18 @@ describe("the admin's button on the draft patch", () => {
   test("is refused with no draft", async () => {
     await expectRefused(runAs(ADMIN, 0), siteScoringRefusals.noDraft);
   });
+});
+
+test("S20.34 once players are on Sportmonks' ids, the lab names a past man today's list lacks from his past season's list, else by his Sportmonks id", async () => {
+  const [named, nameless] = [500_001, 500_002];
+  const pastNames = () => t.query(internal.balanceLab.balanceLabRun.pastNames, { players: [named, nameless] });
+  await t.run(async (ctx) => {
+    await ctx.db.insert("pastSeasonPlayers", { season: 2024, playerCode: named, shortName: "Morris", fullName: "Carlton Morris", club: "LUT" });
+  });
+  expect(await pastNames()).toEqual(["Carlton Morris", `FPL code ${nameless}`]);
+
+  await t.run((ctx) => saveSetting(ctx, "playerKey", "sportmonksId"));
+  expect(await pastNames()).toEqual(["Carlton Morris", `Sportmonks id ${nameless}`]);
 });
 
 test("an announced patch's lab runs by itself on exactly its set, and its report reaches the admin's patch notes alone (S14.12, S14.32)", async () => {
