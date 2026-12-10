@@ -268,5 +268,5 @@ export const setDeadlineHint =
 export const deadlineSetWords = (gameweek: number) => `${gameweekTitle(gameweek)}'s deadline is set.`;
 /** Moving on to the next deadline (#3082): every league's, as the whole gameweek moves. */
 export const nextDeadlineWords = "Next deadline";
-export const nextDeadlineHint = "Brings the next gameweek to its deadline now, in every league on this site.";
-export const nextDeadlineDoneWords = (gameweek: number) => `${gameweekTitle(gameweek)}'s deadline has passed. Lineups are locked.`;
+export const nextDeadlineHint = "Moves the next gameweek's deadline to now, in every league on this site. Line-ups lock.";
+export const nextDeadlineDoneWords = (gameweek: number) => `${gameweekTitle(gameweek)}'s deadline has passed. Line-ups are locked.`;

@@ -15,7 +15,7 @@ import { isGameweek, noKickoffRefusal, noSuchGameweek } from "./usedGameweeks";
 // S20.26; #3081, #3082; admin/testMode.ts).
 
 /** Why "Next deadline" can't move time on: every gameweek with a kickoff time has begun. */
-export const noDeadlineToComeRefusal = "Every gameweek with a kick-off time has begun, so there's no deadline left to move on to.";
+export const noDeadlineToComeRefusal = "No deadline left. Every gameweek with a kick-off time has begun.";
 
 /** Brings the next gameweek not yet begun, by the default 15-minute deadline, to its deadline now,
  *  so its lineups lock in every league at once (#3082): its kickoffs move as `setGameweekDeadline`

@@ -58,6 +58,7 @@ export const gates: Record<string, Gate> = {
   "admin/platformSettings:settings": "admin",
   "admin/testMode:isOn": "admin",
   "admin/testMode:setDeadline": "admin",
+  "admin/testMode:nextDeadline": "admin",
   "auth:isAuthenticated": "open",
   "availability/availability:forAdmin": "admin",
   "availability/availability:ofPlayer": "admin",
