@@ -1,6 +1,6 @@
 # Account
 
-Route: the Account page (`src/account/`), opened from Account beside Sign out in the top bar (`spec/25`, S25.1).
+Route: none yet. The Account page (`src/account/`), opened from Account beside Sign out in the top bar (`spec/25`, S25.1).
 
 ## The pictures
 
