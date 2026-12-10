@@ -230,6 +230,7 @@
   "match/abandonedMatches:mark": {"type":"object","value":{"fixtureCode":{"fieldType":{"type":"number"},"optional":false}}},
   "match/abandonedMatches:unmark": {"type":"object","value":{"fixtureCode":{"fieldType":{"type":"number"},"optional":false}}},
   "match/matchPage:ofMatch": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"fixtureCode":{"fieldType":{"type":"number"},"optional":false}}},
+  "matchup/lastGameweek:ofPlayer": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"playerCode":{"fieldType":{"type":"number"},"optional":false}}},
   "matchup/matchup:ofTeam": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"teamId":{"fieldType":{"type":"id","tableName":"teams"},"optional":true},"gameweek":{"fieldType":{"type":"union","value":[{"type":"number"},{"type":"null"}]},"optional":false},"game":{"fieldType":{"type":"number"},"optional":true}}},
   "matchup/matchupGameweek:gameweeksOf": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"teamId":{"fieldType":{"type":"id","tableName":"teams"},"optional":true}}},
   "migrations/deadlineDefaultBackfill:moveDeadlinesToDefault": {"type":"object","value":{}},

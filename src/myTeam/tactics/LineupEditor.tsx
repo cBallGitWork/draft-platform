@@ -45,6 +45,7 @@ export function LineupEditor({ league, teamName, tactics, seam, opened, now }: E
   // The player whose panel is open on top of the right-hand column (plate.md, Tables and panels): at
   // first the one the address names, unless he isn't in the squad.
   const [selectedCode, setSelectedCode] = useState<number | null>(() => (opened !== undefined && squad.has(opened) ? opened : null));
+  const lastGameweek = seam.useLastGameweek(league.leagueId, selectedCode);
   // The formation window: opened by All formations, or by Save preset… on Your presets, its form
   // open; or a starter's role card, by his code (#848). One at a time, in the same place.
   const [windowOpen, setWindowOpen] = useState<"formations" | "saving" | { roleCard: number } | null>(null);
@@ -273,6 +274,7 @@ export function LineupEditor({ league, teamName, tactics, seam, opened, now }: E
               place={selectedPlace}
               season={season}
               moving={moving}
+              lastGameweek={lastGameweek}
               onClose={() => setSelectedCode(null)}
               onBenchAt={toBenchAt}
             />

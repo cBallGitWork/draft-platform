@@ -108,14 +108,12 @@ export const panelRows = {
   plays: "Plays",
   bestRole: "Best role",
   next: nextMatchesShort,
-  roleLastGameweek: "Role last GW",
 } as const;
 export const seasonWords = "Season";
 export const lastWords = "Last";
 export const formLabel = (gameweeks: number) => `Points in the league's last ${gameweeks} gameweeks, oldest first`;
 /** The panel's placeholders: each names what will show there. */
 export const bestRoleNotRatedLabel = notHeldLabel("Best role");
-export const roleLastGameweekNotSettledLabel = notHeldLabel("Role last gameweek");
 /** The panel's link to Tactics, with him selected there (#1008). */
 export const setRoleWords = "Set his role";
 /** Where he stands in the gameweek being set, under its gameweekShort: "Starting, W right"; "Bench, S3". */
