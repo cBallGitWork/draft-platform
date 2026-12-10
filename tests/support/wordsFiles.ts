@@ -1,12 +1,13 @@
 // What the site shows, read once for the words checks: tests/src/glossaryAvoid.test.ts (SPEC.md's
 // Avoid column) and tests/src/siteVoice.test.ts (matchday-voice.md's Never table). A words file is
 // everything a screen or a letter says (ARCHITECTURE.md, Where code lives): `src/**/words.ts` and
-// convex's `*Words.ts`.
+// convex's `*Words.ts`. The Guide's first entries are read too: held as data the admin edits, so
+// never a words file's one home, but managers read them (spec/23 S23.12).
 
 import ts from "typescript";
 import { SOURCE_PREFIX } from "./importLines";
 
-const RAW = import.meta.glob<string>(["../../src/**/words.ts", "../../convex/**/*Words.ts"], {
+const RAW = import.meta.glob<string>(["../../src/**/words.ts", "../../convex/**/*Words.ts", "../../convex/guide/firstEntries.ts"], {
   query: "?raw",
   import: "default",
   eager: true,
