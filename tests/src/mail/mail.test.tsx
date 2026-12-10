@@ -109,7 +109,7 @@ describe("the letters", () => {
     expect(screen.getByRole("region", { name: fromWords(leagueSenderWords) })).toBeTruthy();
   });
 
-  it("the open one ends with its one link, to where it shows; a league's settings only for whoever runs it (S16.2, S16.10)", async () => {
+  it("the open one ends with its one link, to where it shows; a league's settings for everyone in it (S16.2, S16.10, S03.12)", async () => {
     const rules = { to: "settings", leagueId: league.leagueId } as const;
     const letters = [mailLetter(3, true, null, "trade", { to: "trades" }), mailLetter(2, true, null, "commissioner", rules), mailLetter(1, true)];
     openApp(MAIL_PATH, manager, { letters });
@@ -121,14 +121,19 @@ describe("the letters", () => {
 
     const trade = within(await openOne("Letter 3")).getByRole("link", { name: `${letterLinkWords.trades} ${foldedGlyph}` });
     expect(trade.getAttribute("href")).toBe(TRADES_PATH);
-    expect(within(await openOne("Letter 2")).queryByRole("link")).toBeNull();
     expect(within(await openOne("Letter 1")).queryByRole("link")).toBeNull();
+    for (const reader of [manager, commissioner]) {
+      cleanup();
+      openApp(MAIL_PATH, reader, { letters });
+      await lettersPanel();
+      const settings = within(await openOne("Letter 2")).getByRole("link", { name: `${letterLinkWords.settings} ${foldedGlyph}` });
+      expect(settings.getAttribute("href")).toBe(settingsPath(league.leagueId));
+    }
     cleanup();
 
-    openApp(MAIL_PATH, commissioner, { letters });
+    openApp(MAIL_PATH, newcomer, { letters });
     await lettersPanel();
-    const settings = within(await openOne("Letter 2")).getByRole("link", { name: `${letterLinkWords.settings} ${foldedGlyph}` });
-    expect(settings.getAttribute("href")).toBe(settingsPath(league.leagueId));
+    expect(within(await openOne("Letter 2")).queryByRole("link")).toBeNull();
   });
 
   it("with none, says so", async () => {

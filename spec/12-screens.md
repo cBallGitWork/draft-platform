@@ -101,6 +101,9 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
       true"). Once a gameweek's deadline has passed, the first box shows the next deadline with
       its countdown ("GW10 locks Thu 14:02 in 1d 0h"), as My team's header does (Craig, 19 Nov
       2026, on #2694: "The next deadline, with countdown"). `S12.22`
+    - Once this gameweek's deadline has passed and the next gameweek has no kickoff time yet, the
+      first box names the next gameweek with a dash for its time, "GW10 locks —", until it is
+      known (Craig, 10 Dec 2026, on #2892). `S12.38`
     - A placeholder keeps its outline, with its label written inside in muted words ("Role fit:
       not rated yet"); a tiny one, a status chip or stars, stays an empty outline
       (`docs/design/plate.md`, Marks). `S12.11`

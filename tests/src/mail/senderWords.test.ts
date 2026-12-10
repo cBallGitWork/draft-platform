@@ -3,9 +3,9 @@ import { adminByline } from "../../../convex/mail/letterWords";
 import { PRODUCT_NAME } from "../../../convex/shared/product";
 import { leagueSenderWords, scoutSenderWords, senderWords } from "../../../src/mail/words";
 
-// How Mail names who a letter is from (S16.12; docs/design/approved/mail/1440.png's rows).
+// How Mail names who a letter is from (S16.13; docs/design/approved/mail/1440.png's rows).
 
-describe("S16.12: a letter's sender, as the approved picture names them", () => {
+describe("S16.13: a letter's sender, as the approved picture names them", () => {
   test.each([
     [{ by: "team", name: "Kroos Control" }, "Kroos Control"],
     [{ by: "person", name: "Ann", part: "commissioner" }, "Ann, the commissioner"], // one-home-ok: the picture's sender, checked

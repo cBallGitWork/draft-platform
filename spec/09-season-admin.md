@@ -72,4 +72,5 @@ From the awards grill (Craig, 18 Nov 2026).
 - Players still level after points per game share Player of the Season: Mail names each, and
   each is stored as a winner (Craig, 26 Nov 2026, on #2678). `S09.14`
 - Each team's page lists the awards it has won ("Manager of the Month, Oct"); a league history
-  page is not settled ("On the team's page"). `S09.8`
+  page is not settled ("On the team's page"). A team's page and My team's header show the three
+  newest, with "and 4 more" opening the full list (Craig, 10 Dec 2026, on #2905). `S09.8`

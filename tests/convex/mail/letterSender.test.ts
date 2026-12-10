@@ -7,13 +7,13 @@ import { draftSteps, SHORT_PICK_SECONDS } from "../../support/convex/draft.harne
 import { ADMIN, ANN, BOB, COMMISSIONER, CO_COMMISSIONER, actingAs, freshLeague, teamName, type TestConvex } from "../../support/convex/leagues.harness";
 import { tradeLeague, ANNS_FIRST_DROP, SAKA } from "../../support/convex/trades.harness";
 
-// Who a letter is from (S16.12; Craig, 10 Dec 2026, on #2969): the team that acted, whoever runs
+// Who a letter is from (S16.13; Craig, 10 Dec 2026, on #2969): the team that acted, whoever runs
 // the league by name and role, or else the scout, the site or the league.
 
 /** The sender of `email`'s newest letter, as Mail lists it. */
 const newestSender = async (t: TestConvex, email: string) => (await (await actingAs(t, email)).query(api.mail.mail.letters, {}))[0].sender;
 
-describe("S16.12: a letter from whoever runs the league names them and their role", () => {
+describe("S16.13: a letter from whoever runs the league names them and their role", () => {
   test.each([
     [COMMISSIONER, "commissioner"],
     [CO_COMMISSIONER, "co-commissioner"],
@@ -48,7 +48,7 @@ describe("S16.12: a letter from whoever runs the league names them and their rol
   });
 });
 
-describe("S16.12: a letter about what a team did is from that team", () => {
+describe("S16.13: a letter about what a team did is from that team", () => {
   test("a manager renaming his team writes from it, by its name now", async () => {
     const { t, teams } = await freshLeague({ managers: [ANN, BOB] });
     await (await actingAs(t, ANN)).mutation(api.leagues.teams.rename, { teamId: teams[0], name: "Rovers XI" });
@@ -66,7 +66,7 @@ describe("S16.12: a letter about what a team did is from that team", () => {
   });
 });
 
-describe("S16.12: a letter nobody sent is the scout's, the site's or the league's", () => {
+describe("S16.13: a letter nobody sent is the scout's, the site's or the league's", () => {
   test.each([
     ["scout", true, { by: "scout" }],
     ["patch", false, { by: "site" }],
