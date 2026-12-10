@@ -115,22 +115,22 @@ describe("S22.7 the admin's line", () => {
     expect(lineFrom([], { adminLine: "GK" }).line).toBe("GK");
   });
 
-  test("S22.7 S22.23 wins over his label, confirming his line", () => {
+  test("S22.7 S22.24 wins over his label, confirming his line", () => {
     expect(lineFrom([], { adminLine: "AM", labelPositions: ["ST"] })).toMatchObject({ line: "AM", source: "admin" });
   });
 });
 
-describe("S22.23 a new signing no start places", () => {
+describe("S22.24 a new signing no start places", () => {
   const fromLabel = (label: string, starts: Start[] = []) => lineFrom(starts, { labelPositions: labelPositions(label) ?? [] });
   const fromSportmonksLabel = (label: string) => lineFrom([], { labelPositions: sportmonksLabelPositions(label) ?? [] });
 
-  test("S22.23 his label gives his line at once, unconfirmed", () => {
+  test("S22.24 his label gives his line at once, unconfirmed", () => {
     expect(fromLabel("Striker")).toEqual({ line: "FWD", source: "label", movedFrom: null, flagged: null });
     expect(fromLabel("Centre Attacking Midfielder").line).toBe("AM");
     expect(fromLabel("Defender").line).toBe("DEF");
   });
 
-  test("S22.23 the detailed position first: an attacking midfielder or a winger is AM, a central or defensive midfielder CM", () => {
+  test("S22.24 the detailed position first: an attacking midfielder or a winger is AM, a central or defensive midfielder CM", () => {
     expect(["Attacking Midfield", "Left Wing", "Right Wing", "Central Midfield", "Defensive Midfield"].map((label) => fromSportmonksLabel(label).line)).toEqual([
       "AM",
       "AM",
@@ -140,24 +140,24 @@ describe("S22.23 a new signing no start places", () => {
     ]);
   });
 
-  test("S22.23 a label covering two lines gives the one most of its positions sit in: Midfielder CM, Attacker FWD", () => {
+  test("S22.24 a label covering two lines gives the one most of its positions sit in: Midfielder CM, Attacker FWD", () => {
     expect(fromSportmonksLabel("Midfielder").line).toBe("CM");
     expect(fromSportmonksLabel("Attacker").line).toBe("FWD");
     expect(fromLabel("Midfielder").line).toBe("CM");
     expect(fromLabel("Forward").line).toBe("FWD");
   });
 
-  test("S22.23 his starts take over once he has them", () => {
+  test("S22.24 his starts take over once he has them", () => {
     expect(fromLabel("Forward", played(CENTRE_BACK))).toMatchObject({ line: "DEF", source: "starts" });
   });
 
-  test("S22.23 reads the label his positions row holds, as his positions do", () => {
+  test("S22.24 reads the label his positions row holds, as his positions do", () => {
     const how = { thresholds: FIRST_THRESHOLDS, judgedBefore: null };
     expect(lineFromRow({ starts: [], plLabel: "Midfielder" }, how)).toMatchObject({ line: "CM", source: "label" });
     expect(lineFromRow({ starts: [], plLabel: "Midfielder", line: "AM" }, how)).toMatchObject({ line: "AM", source: "admin" });
   });
 
-  test("S22.21 S22.23 has none with no label, or one no table knows", () => {
+  test("S22.21 S22.24 has none with no label, or one no table knows", () => {
     expect(lineFrom([]).line).toBeNull();
     expect(fromLabel("Sweeper")).toMatchObject({ line: null, source: null });
   });
