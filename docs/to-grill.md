@@ -65,6 +65,16 @@ when its feature is built (`docs/design/approved/home/`).
 - When each state starts and ends.
 - Each board is grilled when its feature is built (Craig, 18 Nov 2026: "Yes, as each is built").
 
+**A picture of the player** (Craig, 10 Dec 2026: "Art, sports monk or free usage"). Today his card
+shows his club's shirt (`S12.7`). Craig wants a real picture if one can be used.
+- Sportmonks sends a photo link for each player (`image_path`). Does our plan allow showing it?
+  Ask Sportmonks in writing.
+- Free-licence photos (Wikimedia Commons, CC0 or CC BY): do they cover most players, and where does
+  the credit go?
+- Drawn art in the site's own style: who draws it, how new signings get one, and whether a drawn
+  likeness needs the player's image rights.
+- What shows while a player has none: the shirt.
+
 ## Suggested, not yet picked
 
 | What | Why |
