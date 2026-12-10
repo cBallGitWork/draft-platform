@@ -94,6 +94,12 @@ export const doubtKindWords = "Doubt";
 /** The kind chip's placeholder, on a letter filed before letters held their kind. */
 export const kindPlaceholderLabel = notHeldLabel("Move");
 
+/** A letter asking for a vote on an ask to be commissioner (spec/01 S01.8): its two buttons, and
+ *  once voted, the reader's own vote, never the count. */
+export const askVoteWords = { for: "For", against: "Against" } as const;
+export const askVoteLabel = "Your vote";
+export const votedWords = (choice: keyof typeof askVoteWords) => `You voted ${askVoteWords[choice]}. You can change it until the vote ends.`;
+
 export const WRITE_TITLE = "Write to the league";
 export const writeHint = "Nobody can reply. There's no chat.";
 export const writeLabels = { league: "League", subject: "Subject", body: "Letter" } as const;
