@@ -210,6 +210,7 @@ follows it; tables and fields already saved keep their names.
 | Term | Meaning | Avoid |
 |---|---|---|
 | team | a fantasy side: a manager's draft team | |
+| played gameweek | a final one: a fix never touches it; a gameweek under way isn't played yet (Craig, 10 Dec 2026) | begun, kicked off (for played) |
 | points per game | a player's average points a match he played, on screen "Pts per game" (Craig, 18 Nov 2026) | a match (for it) |
 | base points | what a player earns from the site's scoring set for what he did, as in FPL: so many for a goal, an assist, a clean sheet; on screen "stat points"; with his role points they make his "total", and his season's total is "Season points" (Craig, 18 Nov 2026, after the four readers) | base points (on screen), bonus |
 | role adjustment | on screen "role points": the points a starter's role adds or takes on top of his base points, in whole points by bars: +1 at each of up to three bars of the role's bonus stats, −1 at each of up to three bars of its one bad action, ±3 at most a match ([05](spec/05-tactics.md#roles)) | role bonus, multiplier, pays, paid |
