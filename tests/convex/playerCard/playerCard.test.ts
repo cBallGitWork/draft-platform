@@ -143,8 +143,8 @@ test("the game log's columns are the site's categories but minutes, each saying 
   // At W, then ST: a striker's and a winger's goals, assists and yellow cards score; saves, goals
   // conceded score only at the back, and defensive contribution everywhere outfield.
   expect(categories.map(({ stat, shortCode, name, scoresAt }) => [stat, shortCode, name, scoresAt])).toEqual([
-    ["goals_scored", "GSC", "Goals scored", [true, true]],
-    ["assists", "AS", "Assists", [true, true]],
+    ["goals_scored", "G", "Goals scored", [true, true]],
+    ["assists", "A", "Assists", [true, true]],
     ["saves", "S", "Saves", [false, false]],
     ["goals_conceded", "GC", "Goals conceded", [false, false]],
     ["defensive_contribution", "DC", "Defensive contribution", [true, true]],
