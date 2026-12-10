@@ -1,9 +1,9 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { FEEDBACK_MAX } from "../../convex/feedback/feedbackLimits";
 import { PANEL_BODY, PageSection, Problem, Status } from "../ui/Panel";
 import { useChange } from "../shared/useChange";
-import { FEEDBACK_PATH } from "./paths";
+import { FEEDBACK_PATH, feedbackSearchOf } from "./paths";
 import type { FeedbackSeam } from "./seam";
 import { FEEDBACK_TITLE, feedbackHint, feedbackLinkWords, messageLabel, sendWords, sentWords } from "./words";
 
@@ -13,10 +13,15 @@ const HINT_ID = "feedback-hint";
 /** How many lines the box shows before it scrolls. */
 const MESSAGE_ROWS = 8;
 
-/** The top bar's Feedback link (spec/12 The frame), on either signed-in frame. */
+/** The top bar's Feedback link (spec/12 The frame), on either signed-in frame. It carries the page
+ *  it was followed from, so the report says where the problem was (#2880); followed from Feedback
+ *  itself, it keeps the page that one came from. */
 export function FeedbackLink() {
+  const page = useRouterState({
+    select: ({ location }) => (location.pathname === FEEDBACK_PATH ? feedbackSearchOf(location.search).page : location.href),
+  });
   return (
-    <Link to={FEEDBACK_PATH} className="flex min-h-tap items-center px-4 text-lead">
+    <Link to={FEEDBACK_PATH} search={{ page }} className="flex min-h-tap items-center px-4 text-lead">
       {feedbackLinkWords}
     </Link>
   );
@@ -24,7 +29,7 @@ export function FeedbackLink() {
 
 /** What the Feedback link opens (spec/15 The admin): one text box, sent to the admin's dashboard,
  *  with no email. */
-export function FeedbackPage({ send }: { send: FeedbackSeam["send"] }) {
+export function FeedbackPage({ send, page }: { send: FeedbackSeam["send"]; page: string | undefined }) {
   const [message, setMessage] = useState("");
   const [sent, setSent] = useState(false);
   const { busy, problem, run } = useChange();
@@ -32,7 +37,7 @@ export function FeedbackPage({ send }: { send: FeedbackSeam["send"] }) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSent(false);
-    if (await run(() => send(message))) {
+    if (await run(() => send(message, page))) {
       setSent(true);
       setMessage("");
     }

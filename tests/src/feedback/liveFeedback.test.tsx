@@ -23,21 +23,21 @@ const FEEDBACK_ID = "feedback-1" as Id<"feedback">;
 
 const seam = () => renderHook(() => useLiveFeedback()).result.current;
 
-test("sending asks feedback/feedback:send with the message, and resolves with no problem once stored", async () => {
+test("S15.15: sending asks feedback/feedback:send with the message and its page, and resolves with no problem once stored", async () => {
   convex.send.mockResolvedValue(null);
-  expect(await seam().send("Hello")).toBeNull();
-  expect(convex.send).toHaveBeenCalledWith({ message: "Hello" });
+  expect(await seam().send("Hello", "/table")).toBeNull();
+  expect(convex.send).toHaveBeenCalledWith({ message: "Hello", page: "/table" });
 });
 
 test("a refusal resolves with the server's own words", async () => {
   convex.send.mockRejectedValue(new ConvexError(feedbackRefusals.blank));
-  expect(await seam().send(" ")).toBe(feedbackRefusals.blank);
+  expect(await seam().send(" ", undefined)).toBe(feedbackRefusals.blank);
 });
 
 test("any other failure is logged and said plainly", async () => {
   const consoleError = silenceConsoleError();
   convex.send.mockRejectedValue(new Error("offline"));
-  expect(await seam().send("Hello")).toBe(sendFailedWords);
+  expect(await seam().send("Hello", undefined)).toBe(sendFailedWords);
   expect(consoleError).toHaveBeenCalledWith("Sending feedback failed:", expect.any(Error));
 });
 
