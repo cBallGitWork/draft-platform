@@ -101,14 +101,15 @@ describe("the matchup's Stats view", () => {
     const PALMER = slot("Palmer", { area: "midfield", status: finished, points: 13, breakdown: [match(90, 1, 3, 0)] });
     const startersShown = () => rowsOf("Saka Potatoes").slice(1, 3).map(([, name]) => name);
 
-    it("S10.19: pitch order while anyone is still to finish", async () => {
-      openMatchup({ matchup: scored({ starters: [HAALAND, PALMER], wood: { ...WOOD, status: { kind: "yetToPlay", fixtureCode: 1, kickoff: null } } }) });
+    // The lineup comes back to front; the pitch on screen runs front to back.
+    it("S10.19: pitch order, top of the pitch first, while anyone is still to finish", async () => {
+      openMatchup({ matchup: scored({ starters: [PALMER, HAALAND], wood: { ...WOOD, status: { kind: "yetToPlay", fixtureCode: 1, kickoff: null } } }) });
       await userEvent.click(await screen.findByRole("button", { name: STATS_TITLE }));
       expect(startersShown()).toEqual(["Haaland MCI", "Palmer"]);
     });
 
     it("S10.19: highest points first once the gameweek is over", async () => {
-      openMatchup({ matchup: scored({ starters: [HAALAND, PALMER] }) });
+      openMatchup({ matchup: scored({ starters: [PALMER, HAALAND] }) });
       await screen.findByRole("table", { name: statsTableLabel("Saka Potatoes") });
       expect(startersShown()).toEqual(["Palmer", "Haaland MCI"]);
     });

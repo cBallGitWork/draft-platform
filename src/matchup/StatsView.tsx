@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { positionOfSlot } from "../../convex/lineup/pitch";
+import { AREAS, LANES, positionOfSlot } from "../../convex/lineup/pitch";
 import type { MatchupSide } from "../../convex/matchup/matchupShape";
 import { signedWords } from "../../convex/shared/numberWords";
 import { MINUTES_STAT } from "../../convex/stats/matchRecords";
@@ -67,7 +67,11 @@ const actionsOf = (man: TileMan, stat: string) =>
   });
 const roleOf = (man: TileMan) => countedSum(man, (match) => match.role?.points ?? 0);
 
-/** Highest points first (S10.19), a man with none yet last; men level keep their pitch order. */
+/** The starters as the pitch shows them, top to bottom (front to back), then left to right (S10.19;
+ *  the approved picture). */
+const laneOf = ({ place }: TileMan) => LANES.indexOf(place?.lane ?? "centre");
+const byPitch = (men: readonly TileMan[]) => [...men].sort((one, other) => AREAS.indexOf(other.area) - AREAS.indexOf(one.area) || laneOf(one) - laneOf(other));
+/** Highest points first (S10.19), a man with none yet last; men level keep their order. */
 const byPoints = (men: readonly TileMan[]) => [...men].sort((one, other) => (other.points ?? -Infinity) - (one.points ?? -Infinity));
 
 export function StatsView({ sides, stats, picking, heading }: { sides: readonly MatchupSide[]; stats: readonly StatColumn[]; picking: Picking; heading: ReactNode }) {
@@ -82,7 +86,8 @@ export function StatsView({ sides, stats, picking, heading }: { sides: readonly 
   const shown = everyStat
     ? ["position", "player", "minutes", ...scored.map(({ stat }) => `stat:${stat}`), "role", "points"]
     : ["position", "player", "minutes", "howHeScored", "points"];
-  const ordered = anyToFinish(sides) ? (each: readonly TileMan[]) => each : byPoints;
+  const toFinish = anyToFinish(sides);
+  const ordered = (each: readonly TileMan[]) => (toFinish ? each : byPoints(each));
   const row = (man: TileMan) => <ManRow key={man.playerCode} man={man} stats={everyStat ? scored : null} picking={picking} />;
   return (
     <Panel
@@ -107,7 +112,7 @@ export function StatsView({ sides, stats, picking, heading }: { sides: readonly 
                 <table aria-label={statsTableLabel(side.teamName)} className="w-full border-collapse whitespace-nowrap">
                   <ColumnHeads columns={heads} shown={shown} classOf={headClassOf} />
                   <tbody>
-                    {ordered(side.lineup.starters).map(row)}
+                    {ordered(byPitch(side.lineup.starters)).map(row)}
                     {side.lineup.bench.length > 0 && (
                       <tr className="border-t border-panel-rule">
                         <th scope="rowgroup" colSpan={shown.length} className={`${cellClassOf(true)} font-semibold text-soft`}>
