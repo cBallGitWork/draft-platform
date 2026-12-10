@@ -10,6 +10,7 @@ import type { SettingName } from "../../convex/admin/platformSettingDefaults";
 import type { Pattern } from "../../convex/football/clubColours";
 import { FEED_NAMES, FEEDS, feedNameOf, lateAfterSetting, type LateAfterSetting } from "../../convex/shared/feedSchedule";
 import { FEEDBACK_TITLE } from "../feedback/words";
+import { GUIDE_TITLE } from "../guide/words";
 import { LOCALE } from "../../convex/shared/moments";
 import { gameweekWords as gameweekTitle } from "../shared/when/words";
 import { countInWords } from "../../convex/shared/numberWords";
@@ -287,3 +288,6 @@ export const nextWaiverRunWords = "Settle bids";
 export const nextWaiverRunHint = "Settles this league's bids as if it were their next settle time. If a deadline comes first, its free agents are released too.";
 export const nextWaiverRunDoneWords = (at: number | null) =>
   at === null ? "This league has no settle times. Nothing settled." : `Bids settling as at ${whenWords(at)}. Results in a moment.`;
+
+/** The Guide tab (spec/23 S23.13); its own words are the Guide's (src/guide/words.ts). */
+export const guideTabWords = GUIDE_TITLE;

@@ -5,15 +5,16 @@ import { AdminPage } from "../admin/AdminPage";
 import { AvailabilityTab } from "../admin/AvailabilityTab";
 import { FeedbackTab } from "../admin/FeedbackTab";
 import { FeedsPage } from "../admin/FeedsPage";
-import { ADMIN_AVAILABILITY_PATH, ADMIN_FEEDBACK_PATH, ADMIN_FEEDS_PATH, ADMIN_PATH, ADMIN_SCORING_PATH } from "../admin/paths";
-import { ADMIN_TITLE, availabilityTabWords, feedbackTabWords, feedsTabWords, positionsTabWords, scoringTabWords } from "../admin/words";
+import { GuideTab } from "../admin/GuideTab";
+import { ADMIN_AVAILABILITY_PATH, ADMIN_FEEDBACK_PATH, ADMIN_FEEDS_PATH, ADMIN_GUIDE_PATH, ADMIN_PATH, ADMIN_SCORING_PATH } from "../admin/paths";
+import { ADMIN_TITLE, availabilityTabWords, feedbackTabWords, feedsTabWords, guideTabWords, positionsTabWords, scoringTabWords } from "../admin/words";
 import { ScoringTab } from "../scoring/ScoringPage";
 import { adminOnly, leaguePagesRoute, titled, type ShellContext } from "./root";
 
 // The admin's dashboard, under root.tsx's leaguePagesRoute with the league pages (leaguePages.tsx).
 
 /** The seams of the admin's dashboard tabs. */
-type AdminSeams = Pick<ShellContext, "admin" | "feedback" | "scoring">;
+type AdminSeams = Pick<ShellContext, "admin" | "feedback" | "scoring" | "guide">;
 
 /** A tab of the admin's dashboard at `path`, his alone, named `tab` in the browser tab: `Page` is
  *  given its seam, selected from the context so the tab re-renders only when that seam changes. */
@@ -37,5 +38,6 @@ const adminScoringRoute = adminPage(ADMIN_SCORING_PATH, scoringTabWords, "scorin
 const adminFeedsRoute = adminPage(ADMIN_FEEDS_PATH, feedsTabWords, "admin", FeedsPage); // Its feeds tab (#35)
 const adminFeedbackRoute = adminPage(ADMIN_FEEDBACK_PATH, feedbackTabWords, "feedback", FeedbackTab); // Its Feedback tab (#357)
 const adminAvailabilityRoute = adminPage(ADMIN_AVAILABILITY_PATH, availabilityTabWords, "admin", AvailabilityTab); // Its Availability tab (#1209)
+const adminGuideRoute = adminPage(ADMIN_GUIDE_PATH, guideTabWords, "guide", GuideTab); // Its Guide tab (S23.13)
 
-export const adminPagesChildren = [adminRoute, adminScoringRoute, adminFeedsRoute, adminFeedbackRoute, adminAvailabilityRoute];
+export const adminPagesChildren = [adminRoute, adminScoringRoute, adminFeedsRoute, adminFeedbackRoute, adminAvailabilityRoute, adminGuideRoute];
