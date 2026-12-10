@@ -1,3 +1,4 @@
+import { SITE_MARK } from "../mail/letterMoments";
 import { refuse } from "./leagueAccess";
 
 /** What a typed text is told when it can't be kept: blank, or longer than its most. */
@@ -19,12 +20,8 @@ export const nameKey = (name: string) => name.trim().toLowerCase();
 export const firstCharacters = (name: string, count: number) =>
   [...graphemes.segment(name)].slice(0, count).map(({ segment }) => segment).join("");
 
-/** The character the site's marks in a letter sit between (`letterMoments.ts`), which no keyboard
- *  types, so typed text never keeps it and nothing typed reads as a mark (Craig, 10 Dec 2026, on
- *  #3133: "block it"). */
-export const SITE_MARK = "";
-
-/** `typed` trimmed, without any `SITE_MARK` pasted in it. */
+/** `typed` trimmed, without any `SITE_MARK` (`letterMoments.ts`) pasted in it, so nothing typed
+ *  reads as one of the site's marks (Craig, 10 Dec 2026, on #3133: "block it"). */
 export const unmarked = (typed: string) => typed.replaceAll(SITE_MARK, "").trim();
 
 function kept(typed: string, max: number, refusals: TypedTextRefusals, count: (text: string) => number): string {
