@@ -76,7 +76,7 @@ const FACT_ROW ="flex items-center justify-between border-t border-panel-rule px
 
 /** The selected player's panel at the top of the right column (the approved picture; FM's player
  *  search): who he is and who holds him, his season points, his minutes over the list's period,
- *  role fit's placeholder, his figures per 90 over the period, the
+ *  Suits' placeholder, his figures per 90 over the period, the
  *  player card's pickup or claim and shortlist actions, Compare with another… (then a second row
  *  of the list), and his card. `pointsSeason` names last season's points, as the list does. The
  *  cross, or Escape, closes it. */

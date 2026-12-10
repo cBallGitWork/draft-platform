@@ -19,7 +19,7 @@ export const keyOf = (entry: GuideSection["entries"][number]): EntryKey =>
 
 /** The Guide entries our own terms' hover help opens, by title (S23.11). Never one of the basics
  *  (S23.6). */
-export const TERM_ENTRIES = { awayMode: "Away mode", notFinal: "Not final", bestRole: "Role fit and Best role" } as const;
+export const TERM_ENTRIES = { awayMode: "Away mode", notFinal: "Not final", bestRole: "Suits and Best role" } as const;
 export type TermEntry = (typeof TERM_ENTRIES)[keyof typeof TERM_ENTRIES];
 
 /** The league pages an entry links by name in square brackets ("Whether your league plays roles is

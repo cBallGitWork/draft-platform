@@ -5,8 +5,8 @@ import type { ReactNode } from "react";
 // that inside, in muted words (Craig, 13 Nov 2026, on #1976), while a small one, a chip or stars,
 // stays empty. Never a made-up figure (Craig, 1 Nov 2026: "placeholders, always placeholders").
 
-/** `label` says what will show there ("Role fit: not yet available"); `className` gives its size
- *  and its place in the caller's layout; `written`, where given, is what it writes inside ("Role fit
+/** `label` says what will show there ("Suits: not yet available"); `className` gives its size
+ *  and its place in the caller's layout; `written`, where given, is what it writes inside ("Suits
  *  —"); `children`, where given, is what is held already (a fixture whose difficulty colour isn't),
  *  which `label` then names too. */
 export function Placeholder({ label, className, written, children }: { label: string; className: string; written?: string; children?: ReactNode }) {
