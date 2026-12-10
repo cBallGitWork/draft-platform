@@ -1,8 +1,13 @@
 // What the matchup says, in one place for Craig to change in the pull request.
 
-import type { MatchBreakdown, MatchupSide, SlotStatus } from "../../convex/matchup/matchupShape";
+import type { MatchupSide, SlotStatus } from "../../convex/matchup/matchupShape";
+import { shownPosition } from "../../convex/positions/positionTables";
+import {
+  ASSISTS, CLEAN_SHEETS, GOALS, GOALS_CONCEDED, KEY_PASSES, OWN_GOALS, PENALTIES_MISSED, PENALTIES_SAVED, RED_CARDS, SAVES, TACKLES_WON, YELLOW_CARDS,
+} from "../../convex/scoring/statKeys";
+import { signedWords } from "../../convex/shared/numberWords";
 import { fewestTeamsWords, leagueAverageWords, noHeadToHeadsTotalPointsWords } from "../shared/words";
-import { clockWords, fullTime, halfTime, overrideLabels, removeOverrideWords, scoreWords, versusWords, VIDIPRINTER_TITLE } from "../shared/match/words";
+import { clockWords, fullTime, halfTime, overrideLabels, removeOverrideWords, versusWords, VIDIPRINTER_TITLE } from "../shared/match/words";
 import { gameweekWords, weekdayTimeWords, weekdayWords, whenWords } from "../shared/when/words";
 
 export { figureWords, noFigureWords } from "../shared/words";
@@ -24,7 +29,7 @@ export const byeWords = (teamName: string) => `${teamName} has a bye this gamewe
 /** Before the deadline: no lineup is shown, the manager's own is on My team. */
 export const notBegunWords = (deadline: number | null) =>
   `Line-ups show at the deadline${deadline === null ? "" : `, ${whenWords(deadline)}`}.`;
-export const unscoredWords = (reason: string) => `This matchup can't be scored (${reason}), so it doesn't count in the table.`;
+export const unscoredWords = (reason: string) => `This matchup can't be scored (${reason}). It doesn't count in the table.`;
 export const averageWords = "Every team counted once.";
 /** A side's or an opponent's name: its team's, or the league's average. */
 export const sideName = (side: { kind: "team"; teamName: string } | { kind: Exclude<MatchupSide["kind"], "team"> }) =>
@@ -37,7 +42,7 @@ export const finalWords = "Final";
 /** A fixture's link to its matchup, from the table's fixtures and league home's head-to-heads: what
  *  it shows first, its score or "v" (WCAG 2.5.3; S12.14). */
 export const matchupLinkLabel = (shown: string, team: string, opponent: string | null, gameweek: number) =>
-  `${shown}, ${team} ${versusWords} ${opponent ?? leagueAverageWords}, ${gameweekWords(gameweek)}: the matchup`;
+  `${shown}, ${team} ${versusWords} ${opponent ?? leagueAverageWords}, ${gameweekWords(gameweek)} matchup`;
 
 /** The switch between a team's games in a gameweek, in a league playing more than one (#521):
  *  "Game 1 v Dave", or "Game 2 bye". */
@@ -47,7 +52,7 @@ export const gameSwitchWords = (game: number, opponent: string | null) => `${GAM
 /** A side's pitch (spec/10, The matchup, as a live match; #850), and each man on it: "Haaland, ST
  *  Poacher, 13". */
 export const sidePitchLabel = (teamName: string) => `${teamName}'s pitch`;
-export const pitchPlayerLabel = (name: string, position: string, role: string, points: string) => `${name}, ${position} ${role}, ${points}`;
+export const pitchPlayerLabel = (name: string, position: string, role: string, points: string) => `${name}, ${shownPosition(position)} ${role}, ${points}`;
 export { BENCH_TITLE } from "../shared/words";
 /** Each side's panel's title (the approved picture): its team's name, read out, is the panel's. */
 export const LINEUP_TITLE = "Line-up";
@@ -109,14 +114,12 @@ export const statusLabels = {
 export const autoSubWords = {
   off: (playerName: string) => `Didn't play. ${playerName} came on`,
   on: (playerName: string) => `On for ${playerName}`,
-  unreplaced: "Didn't play, and no one could come on",
+  unreplaced: "Didn't play. No one could come on",
 } as const;
 
 /** Read out for a bench player whose points don't count, greyed on screen (spec/14, On screen). */
 export { notCountingLabel } from "../shared/match/words";
 
-/** His role's line in the breakdown, as the player card says it: "Role points, Poacher". */
-export { roleLineLabel } from "../shared/words";
 /** Read out for a man whose points the league overrode, a colour of their own on screen (spec/14 S14.31). */
 export const overriddenLabel = "overridden";
 
@@ -127,19 +130,7 @@ export const openBreakdownLabel = (name: string) => `${name}'s points breakdown`
 export const tileButtonLabel = (shown: string, name: string) => `${shown}, ${openBreakdownLabel(name)}`;
 export { playerCardWords } from "../shared/words";
 export const closeBreakdownLabel = "Close";
-/** One of his matches, opening its page, named by its clubs and score with its clock (the approved
- *  picture's "NFO 1–0 BRE 67'", "NFO 1–0 BRE FT"); before kickoff, "NFO v BRE Sat 3pm". With a
- *  club the football sync doesn't hold, by its kickoff alone ("Sat 3pm"). */
-export const breakdownMatchWords = ({ home, away, kickoff, score }: Pick<MatchBreakdown, "home" | "away" | "kickoff" | "score">) => {
-  if (home === null || away === null) return kickoff === null ? "His match" : weekdayTimeWords(kickoff);
-  if (score === null || score.state === "upcoming") return [home, versusWords, away, ...(kickoff === null ? [] : [weekdayTimeWords(kickoff)])].join(" ");
-  const goals = score.homeGoals !== null && score.awayGoals !== null ? scoreWords(score.homeGoals, score.awayGoals) : versusWords;
-  const when = score.state === "fullTime" ? fullTime.short : clockWords(score.state, score.clockLabel, score.minutes);
-  return `${home} ${goals} ${away} ${when}`;
-};
-/** Under best match, the lower of his double gameweek's two (spec/03; Craig, 6 Nov 2026). */
-export const notCountedWords = "Not counted: best match";
-export const noMatchBreakdownWords = "No match this gameweek.";
+export { noMatchBreakdownWords } from "../shared/match/words";
 /** The team override under each team's name, for whoever runs the league (spec/14 S14.3 to S14.6;
  *  #903): "set the total". The rest of its words are the player card's override's, in shared. */
 export const OVERRIDE_TOTAL_TITLE = "Override total";
@@ -148,7 +139,7 @@ export const removeTotalOverrideLabel = (teamName: string) => `${removeOverrideW
 export const overrideTotalLabels = { points: "Total", reason: overrideLabels.reason } as const;
 export const totalOverrideRemovedWords = "Override removed. The scored total is back and the league got a letter.";
 export { cancelWords as cancelOverrideWords } from "../shared/controls/words";
-export { notArrivedWords, overriddenDoneWords, overriddenWords, overrideFailedWords, overrideHint, overrideWords, removeOverrideFailedWords, removeOverrideWords } from "../shared/match/words";
+export { overriddenDoneWords, overrideFailedWords, overrideHint, overrideWords, removeOverrideFailedWords, removeOverrideWords } from "../shared/match/words";
 
 /** The matchup's commentary (spec/10): every line of every match either team's men play in; when
  *  the stream falls behind or stops; points carry on from FPL (spec/10, The commentary). */
@@ -183,10 +174,42 @@ export const statsColumnWords = {
   position: { short: "Pos", long: "Position" },
   player: { short: "Player", long: "Player" },
   minutes: { short: "Min", long: "Minutes" },
-  role: { short: "Role +", long: "His role's points" },
+  role: { short: "Role +", long: "Role points" },
+  howHeScored: { short: "How he scored", long: "How he scored" },
   points: { short: "Pts", long: "Points" },
 } as const;
 export const statsBenchWords = "Bench, not counted";
+/** The switch in the tab bar from the lean view to the full table (S10.17). */
+export const everyStatWords = "Every stat";
+
+/** How a stat that earned or cost him points reads in the lean view's How he scored: one, and
+ *  more than one. A stat not here reads "3 " and its name, as the vidiprinter's steps do. */
+const SCORED_STAT_WORDS: Record<string, { one: string; many: (count: number) => string }> = {
+  [GOALS]: { one: "goal", many: (count) => `${count} goals` },
+  [ASSISTS]: { one: "assist", many: (count) => `${count} assists` },
+  [CLEAN_SHEETS]: { one: "clean sheet", many: (count) => `${count} clean sheets` },
+  [GOALS_CONCEDED]: { one: "conceded 1", many: (count) => `conceded ${count}` },
+  [YELLOW_CARDS]: { one: "yellow card", many: (count) => `${count} yellow cards` },
+  [RED_CARDS]: { one: "red card", many: (count) => `${count} red cards` },
+  [OWN_GOALS]: { one: "own goal", many: (count) => `${count} own goals` },
+  [PENALTIES_SAVED]: { one: "penalty saved", many: (count) => `${count} penalties saved` },
+  [PENALTIES_MISSED]: { one: "penalty missed", many: (count) => `${count} penalties missed` },
+  [SAVES]: { one: "save", many: (count) => `${count} saves` },
+  [KEY_PASSES]: { one: "key pass", many: (count) => `${count} key passes` },
+  [TACKLES_WON]: { one: "tackle won", many: (count) => `${count} tackles won` },
+};
+const scoredStatWords = ({ stat, name, count }: { stat: string; name: string; count: number }) => {
+  const words = SCORED_STAT_WORDS[stat];
+  if (words === undefined) return `${count} ${name.toLowerCase()}`;
+  return count === 1 ? words.one : words.many(count);
+};
+/** What earned or cost him points, his role's last: "Goal, assist, conceded 1, role +1"; empty
+ *  where nothing but his minutes did (the approved 1440-stats picture). The role's figure comes
+ *  apart, as the screen colours it. */
+export function howHeScoredWords(stats: readonly { stat: string; name: string; count: number }[], role: number): { lead: string; role: string | null } {
+  const said = [...stats.map(scoredStatWords), ...(role === 0 ? [] : ["role "])].join(", ");
+  return { lead: said.charAt(0).toUpperCase() + said.slice(1), role: role === 0 ? null : signedWords(role) };
+}
 
 /** Read out on each line about the man whose breakdown is open, marked with the cyan edge. */
 export const markedLineLabel = (name: string) => `(${name})`;

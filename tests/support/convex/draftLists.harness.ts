@@ -6,14 +6,15 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { afterPlayersDropped } from "../../../convex/football/afterFootballSync";
 import { pendingJobs } from "./test.harness";
 import { actingAs, type TestConvex, ANN, BOB, freshLeague } from "./leagues.harness";
-import { ARSENAL, CHELSEA, GONE, ODEGAARD, PALMER, SAKA, insertClubs, insertDroppedPlayer, insertPlayerRows } from "./footballRows.harness";
+import { ARSENAL, CHELSEA, GONE, ODEGAARD, PALMER, SAKA, insertClubs, insertDroppedPlayer, insertPlayers, insertSetPositions } from "./footballRows.harness";
 
-/** A league for 4 with Ann's and Bob's teams, in that order, and Saka, Palmer, Ødegaard and Gone. */
+/** A league for 4 with Ann's and Bob's teams, in that order, Gone, and Saka, Palmer and Ødegaard,
+ *  each with his position, as only one with a position can be queued (S04.34). */
 export async function listsLeague(): Promise<{ t: TestConvex; leagueId: Id<"leagues">; teams: Id<"teams">[] }> {
   const { t, leagueId, teams } = await freshLeague({ managers: [ANN, BOB] });
   await t.run(async (ctx) => {
     await insertClubs(ctx, [ARSENAL, CHELSEA]);
-    await insertPlayerRows(ctx, [SAKA, PALMER, ODEGAARD]);
+    await insertPlayers(ctx, [SAKA, PALMER, ODEGAARD]);
     await insertDroppedPlayer(ctx, GONE, Date.now());
   });
   return { t, leagueId, teams };
@@ -62,11 +63,14 @@ export async function playerSoldAbroad(t: TestConvex, code: number): Promise<voi
   }
 }
 
-/** Writes `count` players, codes 1 up, named "Player <code>", and returns their codes. */
+/** Writes `count` central midfielders, codes 1 up, named "Player <code>", and returns their codes. */
 export async function manyPlayers(t: TestConvex, count: number): Promise<number[]> {
   const codes = Array.from({ length: count }, (_, index) => index + 1);
   await t.run(async (ctx) => {
-    for (const code of codes) await ctx.db.insert("players", { code, name: `Player ${code}`, fullName: `Player ${code}`, clubCode: ARSENAL.code });
+    for (const code of codes) {
+      await ctx.db.insert("players", { code, name: `Player ${code}`, fullName: `Player ${code}`, clubCode: ARSENAL.code });
+      await insertSetPositions(ctx, code, ["CM"]);
+    }
   });
   return codes;
 }

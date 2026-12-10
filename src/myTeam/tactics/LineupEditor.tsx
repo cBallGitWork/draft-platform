@@ -45,6 +45,7 @@ export function LineupEditor({ league, teamName, tactics, seam, opened, now }: E
   // The player whose panel is open on top of the right-hand column (plate.md, Tables and panels): at
   // first the one the address names, unless he isn't in the squad.
   const [selectedCode, setSelectedCode] = useState<number | null>(() => (opened !== undefined && squad.has(opened) ? opened : null));
+  const lastGameweek = seam.useLastGameweek(league.leagueId, selectedCode);
   // The formation window: opened by All formations, or by Save preset… on Your presets, its form
   // open; or a starter's role card, by his code (#848). One at a time, in the same place.
   const [windowOpen, setWindowOpen] = useState<"formations" | "saving" | { roleCard: number } | null>(null);
@@ -108,11 +109,13 @@ export function LineupEditor({ league, teamName, tactics, seam, opened, now }: E
     picked,
     reach,
     selected: selectedCode,
+    // A tap opens his panel and picks him up at once (spec/05, Moving players; S12.44); a tap on
+    // the player in hand puts him down and closes it.
     onSelect: (playerCode) => {
-      setPickedCode(null);
-      setSelectedCode((current) => (current === playerCode ? null : playerCode));
+      const putDown = pickedCode === playerCode && selectedCode === playerCode;
+      setPickedCode(putDown ? null : playerCode);
+      setSelectedCode(putDown ? null : playerCode);
     },
-    onPick: (playerCode) => setPickedCode((current) => (current === playerCode ? null : playerCode)),
     onGrab: setPickedCode,
     onSwap: (playerCode) => {
       if (picked !== null) change(swapped(draft, picked.playerCode, playerCode, ratingsOf, rules.positionsOf), picked.playerCode);
@@ -272,8 +275,11 @@ export function LineupEditor({ league, teamName, tactics, seam, opened, now }: E
               player={selected}
               place={selectedPlace}
               season={season}
-              moving={moving}
-              onClose={() => setSelectedCode(null)}
+              lastGameweek={lastGameweek}
+              onClose={() => {
+                setPickedCode(null);
+                setSelectedCode(null);
+              }}
               onBenchAt={toBenchAt}
             />
           )}

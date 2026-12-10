@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Panel } from "../ui/Panel";
 import { GuideTerm } from "../ui/GuideTerm";
 import { TERM_ENTRIES } from "../guide/paths";
-import { CategoryLines, RoleWords, TotalLine } from "./Breakdown";
+import { CategoryLines, RoleWords, TotalLine } from "../shared/match/Breakdown";
 import { opponentWords, pointsOf, scoreOf } from "./gameLog";
 import type { PlayedMatch } from "./seam";
 import { MatchName } from "./MatchName";

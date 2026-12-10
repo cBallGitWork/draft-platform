@@ -101,6 +101,6 @@ describe("the months to award", () => {
   test("S09.11: head-to-head, Mail says the points are table points", () => {
     const { body } = managerOfTheMonthLetter("Ann's XI", "2026-10", 9, true);
     expect(body).toContain("table points");
-    expect(body).toContain(": 9.");
+    expect(body).toContain("with 9.");
   });
 });

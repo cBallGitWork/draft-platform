@@ -15,7 +15,7 @@ export const INVITES_TITLE = "Invites and join requests";
 
 /** The team an invite or an approval is for, when it isn't a vacated one. */
 export const newTeamWords = capitalised(aNewTeamWords);
-export const noTeamWords = "The league is full, and no team is free to hand on.";
+export const noTeamWords = "The league is full, and no team is free for a new manager.";
 export const forTeamWords = (teamName: string | null) => `For ${teamName ?? aNewTeamWords}`;
 
 export const inviteHint = `No approval needed. An invite lasts ${INVITE_DAYS} days.`;

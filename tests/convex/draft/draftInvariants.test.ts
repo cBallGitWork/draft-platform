@@ -139,9 +139,12 @@ describe("every reason a pick is refused", () => {
   /** Three Arsenal midfielders and three Chelsea keepers. */
   const [M1, M2, M3] = [101, 102, 103];
   const [K1, K2, K3] = [301, 302, 303];
+  /** A new signing with no position yet (S04.34). */
+  const NEW = 401;
   const PLAYERS: HeldPlayer[] = [
     ...[M1, M2, M3].map((code) => midfielder(code)),
     ...[K1, K2, K3].map((code): HeldPlayer => ({ ...midfielder(code, CHELSEA), positions: ["GK"] })),
+    { ...midfielder(NEW), positions: [] },
   ];
   /** Squads of 2, with no club or area limits. */
   const TWO_A_SIDE: SquadRules = { size: { minimum: 1, maximum: 2 }, maxPerClub: null, minimumByArea: null };
@@ -180,6 +183,7 @@ describe("every reason a pick is refused", () => {
       },
       refused: async ({ pick, t, teams }) => [() => pick(BOB, M1), pickRefusals.taken(`Player ${M1}`, await teamName(t, teams[0]))],
     },
+    noPosition: { setUp: ({ start }) => start(), refused: async ({ pick }) => [() => pick(ANN, NEW), pickRefusals.noPosition(`Player ${NEW}`)] },
     breaksSquadRules: {
       // One player each, a keeper: a midfielder would leave no room for one.
       squad: { size: { minimum: 1, maximum: 1 }, maxPerClub: null, minimumByArea: { ...NO_AREA_MINIMUMS, goalkeeper: 1 } },

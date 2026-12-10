@@ -82,7 +82,7 @@ test("a straight red and a second yellow each name the man sent off", () => {
   const { lines } = mapped(COMMENTARY_MATCH.brentfordLiverpool);
   const codesOf = (type: string) => lines.filter((line) => line.type === type).map((line) => line.playerCodes);
 
-  expect(codesOf("red card")).toEqual([[CODE.yarmoliuk]]);
+  expect(codesOf("red card")).toEqual([[CODE.yarmoliuk]]); // one-home-ok: the feed's event type, not words on screen
   expect(codesOf("secondyellow card")).toEqual([[CODE.janelt]]);
 });
 

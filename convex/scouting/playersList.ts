@@ -2,6 +2,7 @@ import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
 import { positionListFrom } from "../positions/playerPositions";
+import { positionedFromRows } from "../positions/playerLines";
 import { howPositionsCount } from "../positions/positionSettings";
 import { clubRecord, position } from "../schema";
 import { memberOf, teamsOf } from "../shared/leagueAccess";
@@ -86,6 +87,9 @@ const listedPlayer = v.object({
    *  works it out at its minute from ../waivers/waiverClock.ts's `clockOf` and adds it
    *  (`ListedPlayer`, #1467, #2008). */
   onWaivers: v.union(v.object({ claimableFrom: v.number() }), v.null()),
+  /** Whether he has a position now, in the league's own terms: one with none is hidden from the
+   *  free agents and those on waivers, never greyed out (`S08.36`). */
+  positioned: v.boolean(),
   /** His points this season under the site's scoring, as his card adds them up in this league
    *  (seasonPoints.ts), or null ("—") while none of his matches is priced; before the new season's
    *  first match, last season's, null for a newcomer (shownSeasonPoints.ts). */
@@ -168,7 +172,8 @@ export const list = query({
     const periodPointsOf = over === null ? pointsOf : await periodPointsIn(ctx, leagueId, over);
     const listedClubOf = new Map(clubs.map((each) => [each.code, clubOf(each)]));
 
-    const rowOf = (player: ScoutingPlayer): ListedRow => {
+    const positionedOf = await positionedFromRows(ctx, leagueId, how);
+    const rowOf = async (player: ScoutingPlayer): Promise<ListedRow> => {
       const positions = positionListFrom(player.positions, how);
       const pricedAt = pointsPositions(positions, player.positions.starts);
       const totals = totalsOf(player);
@@ -180,13 +185,14 @@ export const list = query({
         positions,
         ownerTeamName: ownerOf.get(player.code) ?? null,
         onWaivers: onWaiversOf.get(player.code) ?? null,
+        positioned: await positionedOf(player.code, player.positions, positions),
         seasonPoints: pointsOf(player.code, pricedAt),
         points: periodPointsOf(player.code, pricedAt),
         figures: listFigures(totals),
         stat: shownStat(withOwnTotals(totals, stat, set), stat),
       };
     };
-    const rows = players.map(rowOf);
+    const rows = await Promise.all(players.map(rowOf));
     const mode = gameModeOf((await seasonRules(ctx, leagueId)).latest);
     const listed = { clubs: [...listedClubOf.values()], ownStats, scored: scoredStats(set), players: rows, pointsSeason: lastSeason, periodGameweeks: over?.gameweeks ?? [], mode };
     if (keep === undefined) return listed;
@@ -201,7 +207,7 @@ async function keptOutside(
   ctx: QueryCtx,
   code: number,
   clubs: ReadonlyMap<number, unknown>,
-  rowOf: (player: ScoutingPlayer) => ListedRow,
+  rowOf: (player: ScoutingPlayer) => Promise<ListedRow>,
 ): Promise<ListedRow | null> {
   const player = await scoutingPlayerByCode(ctx, code);
   if (player === null || player.droppedAt !== undefined || !clubs.has(player.clubCode)) return null;

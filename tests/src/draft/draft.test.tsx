@@ -83,7 +83,7 @@ describe("before the start", () => {
     const shown = await board();
     expect(within(shown).getByText(theOrderRoundsWords(1, 2, 2))).toBeTruthy();
     const heads = within(shown).getAllByRole("columnheader").map((head) => head.textContent);
-    expect(heads).toEqual(["Rd", "Team 1", "Team 2, you", "Team 3"]);
+    expect(heads).toEqual(["Rd", "Team 1", "Team 2 (you)", "Team 3"]);
     const rows = await boardRows();
     expect(within(rows[0]).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["1.01", "1.02", "1.03"]);
     expect(within(rows[1]).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["2.03", "2.02", "2.01"]);
@@ -93,7 +93,7 @@ describe("before the start", () => {
     const order = draftOrder.map((team, index) => ({ ...team, managerName: index === 2 ? null : `boss${index + 1}` }));
     openDraft({ draft: { status: "waiting", startsAt: null, rounds: 2, order } });
     const heads = within(await board()).getAllByRole("columnheader").map((head) => head.textContent);
-    expect(heads).toEqual(["Rd", "Team 1boss1", "Team 2, youboss2", "Team 3"]);
+    expect(heads).toEqual(["Rd", "Team 1boss1", "Team 2 (you)boss2", "Team 3"]);
   });
 });
 
@@ -102,7 +102,7 @@ describe("while it runs", () => {
     openDraft({ draft: liveDraft(), board: { ...emptyBoard, picks: [pickOf(1, 0, "Saka")] } });
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toContain(stateWords.live);
     expect(fact("Pick 2 of 6")).toBe("Round 1, pick 2");
-    expect(fact(onTheClockHead)).toBe("Team 2, you");
+    expect(fact(onTheClockHead)).toBe("Team 2 (you)");
     expect(fact(clockAPickHead(90))).toBe("0:48");
     expect(fact(nextHead)).toBe("Team 3, then Team 3");
     expect(fact(yourNextHead(true))).toBe("Round 2, pick 2 in 3 picks");

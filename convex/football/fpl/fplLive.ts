@@ -48,12 +48,14 @@ export async function readFplLive(gameweek: number): Promise<RawLive> {
  *  than guessed. A block with no `minutes` is one FPL has not filled in yet, so it gives no line:
  *  every recorded block carries them, 0 for an unused substitute. A player or a match FPL's other
  *  reads do not list is a changed payload: it throws. A man in `hiddenIds`, whom no link places
- *  (`keyedPlayers` in feedIds.ts), gives no line. */
+ *  (`keyedPlayers` in feedIds.ts), gives no line, and nor does a match in `hiddenMatchIds`
+ *  (`keyedMatches`). */
 export function fplStatLines(
   live: RawLive,
   elements: RawBootstrap["elements"],
   fixtures: RawFixture[],
   hiddenIds: ReadonlySet<number> = new Set(),
+  hiddenMatchIds: ReadonlySet<number> = new Set(),
 ): FplStatLine[] {
   const playerCode = codeById("player", new Map(elements.map((element) => [element.id, element.code])));
   const fixtureCode = codeById("match", new Map(fixtures.map((fixture) => [fixture.id, fixture.code])));
@@ -61,6 +63,7 @@ export function fplStatLines(
     if (hiddenIds.has(element.id)) return [];
     const totals = element.explain.length === 1 ? gameweekTotals(element) : {};
     return element.explain.flatMap((block) => {
+      if (hiddenMatchIds.has(block.fixture)) return [];
       const line = { playerCode: playerCode(element.id), fixtureCode: fixtureCode(block.fixture) };
       const values = matchValues(element.id, block.stats);
       return "minutes" in values ? [{ ...line, stats: { ...totals, ...values } }] : [];

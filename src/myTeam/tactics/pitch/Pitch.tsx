@@ -1,6 +1,7 @@
 import { Fragment, type CSSProperties, type DragEvent } from "react";
 import { cellKey, GOALKEEPER_AREA, LANES, sameCell, type Cell } from "../../../../convex/lineup/pitch";
 import { chipColoursOf } from "../../../ui/PositionChip";
+import { shownPosition } from "../../../../convex/positions/positionTables";
 import { PitchLines } from "../../../ui/pitch/PitchLines";
 import { RoleRuns } from "../../../ui/pitch/RoleRuns";
 import { cellGridOf, EVEN_ROWS, ROWS_DRAWN, rowLayoutOf } from "../../../ui/pitch/rowLayout";
@@ -32,10 +33,9 @@ export type Moving = {
   reach: Reach | null;
   /** The player whose panel is open, tapped on the pitch or in a row; null with none. */
   selected: number | null;
-  /** A click, a tap or Enter on a player: opens his panel, or closes it if it is open. */
+  /** A click, a tap or Enter on a player: opens his panel and picks him up, or on the player in
+   *  hand, puts him down and closes it. */
   onSelect(playerCode: number): void;
-  /** Move, in his panel: picks him up, or puts him back if he is already. */
-  onPick(playerCode: number): void;
   /** A drag starting: picks him up, whoever was. */
   onGrab(playerCode: number): void;
   /** Swapped with the player, on the pitch or the bench: a lit one tapped. */
@@ -135,7 +135,7 @@ export function Pitch({
  *  stars for it (#845); his name plate, which opens with his slot's position label ("ST Haaland":
  *  the position, never its side, so a sweeper or libero reads CB; Craig, 4 Nov 2026); his opponents this gameweek,
  *  each outlined until fixture difficulty fills it (Craig, 6 Nov 2026: "Build now, colour later").
- *  His positions are in his name for screen readers. A tap opens his panel, and his block is ringed while it is open; picked up, the plate turns white; one the player picked up can swap
+ *  His positions are in his name for screen readers. A tap opens his panel and picks him up, and his block is ringed while it is open; picked up, the plate turns white; one the player picked up can swap
  *  with is lit, dashed, with the picked-up player's stars for the role he'd land on there, his name
  *  under them (spec/05, Moving players; Craig, 7 Nov 2026, #11), and a tap swaps them. `landing`
  *  is null on a player who isn't lit. */
@@ -147,7 +147,8 @@ function PlayerBlock({ player, cell, chip, landing, moving }: { player: SquadMem
   const swapsWith = landing !== null && picked !== null;
   // Every bit of text the block shows, in its order, starts its name (WCAG 2.5.3; S12.14); the
   // role's full name, which the chip may shorten or cut, comes after them all (#2649).
-  const visible = [player.number, chip.shortName, chip.slotLabel, player.name, ...(chip.opponents ?? []).map(matchMarkShort), swapsWith ? picked.name : null]
+  const slotLabel = shownPosition(chip.slotLabel);
+  const visible = [player.number, chip.shortName, slotLabel, player.name, ...(chip.opponents ?? []).map(matchMarkShort), swapsWith ? picked.name : null]
     .filter((bit) => bit !== null)
     .join(" ");
   const shown = chip.roleName === chip.shortName ? visible : `${visible} ${chip.roleName}`;
@@ -162,7 +163,7 @@ function PlayerBlock({ player, cell, chip, landing, moving }: { player: SquadMem
         if (swapsWith) moving.onSwap(player.playerCode);
         // His role's chip opens his role card; the rest of him, his panel. A keyboard reaches the
         // card by his Role ▾ in the Selection table, as a block holds one button.
-        else if (picked === null && event.target instanceof Element && event.target.closest(`[${ROLE_CHIP_MARK}]`) !== null) moving.onRoleCard(player.playerCode);
+        else if (event.target instanceof Element && event.target.closest(`[${ROLE_CHIP_MARK}]`) !== null) moving.onRoleCard(player.playerCode);
         else moving.onSelect(player.playerCode);
       }}
       onDragStart={(event) => startDrag(event, player.playerCode, moving)}
@@ -173,7 +174,7 @@ function PlayerBlock({ player, cell, chip, landing, moving }: { player: SquadMem
       <Shirt number={player.number} clubCode={player.clubCode} goalkeeper={cell.area === GOALKEEPER_AREA} size="size-pitch-shirt" />{" "}
       <RoleChip chip={chip} />{" "}
       <span className={`max-w-full truncate px-1 text-lead font-semibold ${plate}`}>
-        <span data-slot-label>{chip.slotLabel}</span> {player.name}
+        <span data-slot-label>{slotLabel}</span> {player.name}
       </span>{" "}
       {chip.opponents !== undefined && chip.opponents.length > 0 && (
         // One under another: two side by side don't fit a lane in a double gameweek.

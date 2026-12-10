@@ -46,7 +46,7 @@ describe("the season's winner", () => {
     const { subject, body } = playerOfTheSeasonLetter(["Saka"], 231.5, 34);
     expect(subject).toContain("Saka");
     expect(body).toContain("231.5");
-    expect(body).toContain("34 games");
+    expect(body).toContain("34 matches");
     expect(playerOfTheSeasonLetter(["Saka", "Palmer"], 231.5, 34).subject).toContain("Saka and Palmer share");
   });
 });

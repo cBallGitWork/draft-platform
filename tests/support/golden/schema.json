@@ -3519,6 +3519,34 @@
               "name": {
                 "fieldType": {
                   "type": "literal",
+                  "value": "matchKey"
+                },
+                "optional": false
+              },
+              "value": {
+                "fieldType": {
+                  "type": "union",
+                  "value": [
+                    {
+                      "type": "literal",
+                      "value": "fplCode"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "sportmonksId"
+                    }
+                  ]
+                },
+                "optional": false
+              }
+            }
+          },
+          {
+            "type": "object",
+            "value": {
+              "name": {
+                "fieldType": {
+                  "type": "literal",
                   "value": "showPlayerPhotos"
                 },
                 "optional": false
@@ -7931,6 +7959,15 @@
             },
             "optional": true
           },
+          "people": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "string"
+              }
+            },
+            "optional": true
+          },
           "link": {
             "fieldType": {
               "type": "union",
@@ -8037,6 +8074,13 @@
             "fieldType": {
               "type": "literal",
               "value": true
+            },
+            "optional": true
+          },
+          "askVote": {
+            "fieldType": {
+              "type": "id",
+              "tableName": "commissionerAsks"
             },
             "optional": true
           },
@@ -32464,6 +32508,104 @@
               "value": true
             },
             "optional": true
+          },
+          "name": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          }
+        }
+      }
+    },
+    {
+      "tableName": "playerSwitchRuns",
+      "indexes": [],
+      "stagedDbIndexes": [],
+      "searchIndexes": [],
+      "stagedSearchIndexes": [],
+      "vectorIndexes": [],
+      "stagedVectorIndexes": [],
+      "documentType": {
+        "type": "object",
+        "value": {
+          "exportedTo": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "startedAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "table": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "cursor": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "optional": false
+          }
+        }
+      }
+    },
+    {
+      "tableName": "clubSwitchRuns",
+      "indexes": [],
+      "stagedDbIndexes": [],
+      "searchIndexes": [],
+      "stagedSearchIndexes": [],
+      "vectorIndexes": [],
+      "stagedVectorIndexes": [],
+      "documentType": {
+        "type": "object",
+        "value": {
+          "exportedTo": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "startedAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "table": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "cursor": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "optional": false
           }
         }
       }

@@ -47,15 +47,16 @@ export function listOf<Row extends OrderedRow>(players: readonly Row[], filters:
 }
 
 /** Whether the who-holds-him filter keeps the player: a free agent is on no team and not on
- *  waivers (spec/08). */
-function keptByHolder(chosen: HeldByFilter, { ownerTeamName, onWaivers }: Pick<OrderedRow, "ownerTeamName" | "onWaivers">): boolean {
+ *  waivers (spec/08). One with no position is hidden from the free agents and those on waivers
+ *  (`S08.36`). */
+function keptByHolder(chosen: HeldByFilter, { ownerTeamName, onWaivers, positioned }: Pick<OrderedRow, "ownerTeamName" | "onWaivers" | "positioned">): boolean {
   switch (chosen) {
     case "all":
       return true;
     case "freeAgents":
-      return ownerTeamName === null && onWaivers === null;
+      return positioned && ownerTeamName === null && onWaivers === null;
     case "onWaivers":
-      return onWaivers !== null;
+      return positioned && onWaivers !== null;
     case "owned":
       return ownerTeamName !== null;
   }

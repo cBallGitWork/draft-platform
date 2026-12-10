@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { Id } from "../../convex/_generated/dataModel";
 import { cardOpensAt } from "../../convex/playerCard/cardPoints";
+import { shownPositions } from "../../convex/positions/positionTables";
 import type { CatalogueStat } from "../../convex/scoring/statCatalogueList";
 import { playerCardPath } from "../playerCard/paths";
 import { PositionChip } from "../ui/PositionChip";
@@ -132,7 +133,7 @@ function PlayerCell({
     case "positions": {
       const main = cardOpensAt(player.positions);
       return (
-        <td className={className} title={player.positions.join(", ")}>
+        <td className={className} title={shownPositions(player.positions)}>
           <button type="button" aria-label={selectPlayerLabel(player.name, main)} className="flex min-h-tap min-w-tap items-center lg:min-h-0 lg:min-w-0">
             {main === null ? noFigureWords : <PositionChip label={main} />}
           </button>

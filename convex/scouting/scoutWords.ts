@@ -1,5 +1,6 @@
 import type { Words } from "../mail/letterShape";
 import type { GameMode } from "../rules/gameMode";
+import { shownPosition, shownPositions } from "../positions/positionTables";
 import { NO_DATA, UNSURE, type Stars } from "../stars/starsShape";
 
 // What scouts say (spec/19, Scouts and The report; #375), in one place for Craig to change: the
@@ -15,7 +16,7 @@ export const scoutRefusals = {
 
 /** To the manager, once a scout's report is written: that it is in, and nothing more (spec/19). */
 export function reportInLetter(playerName: string): Words {
-  return { subject: `Your scout's report on ${playerName} is in`, body: `Your scout is back from watching ${playerName}. His report is in.` };
+  return { subject: `Your scout's report on ${playerName} is in`, body: `Your scout is back from watching ${playerName}. The report is in.` };
 }
 
 /** To the manager, when the player left the Premier League while a scout was out on him: the scout
@@ -23,7 +24,7 @@ export function reportInLetter(playerName: string): Words {
 export function playerLeftLetter(playerName: string): Words {
   return {
     subject: `Your scout is back from ${playerName} with no report`,
-    body: `${playerName} has left the Premier League, so your scout came back with no report. He is free to send again.`,
+    body: `${playerName} has left the Premier League, so your scout came back with no report. Your scout is free to send again.`,
   };
 }
 
@@ -32,7 +33,7 @@ export function playerLeftLetter(playerName: string): Words {
 export function notFiledLetter(playerName: string): Words {
   return {
     subject: `Your scout couldn't file a report on ${playerName}`,
-    body: `Your scout couldn't file a report on ${playerName}. Send one again.`,
+    body: `The report didn't come through. Your scout is free, so send him again.`,
   };
 }
 
@@ -78,9 +79,9 @@ const venue = (home: boolean) => (home ? "home" : "away");
  *  its role stars only where the league shows stars, and its slots' roles only where it scores them
  *  (gameMode.ts, #1582; every league does both today). */
 export function reportPrompt(brief: ScoutBrief, mode: Pick<GameMode, "showsStars" | "scoresRoles">): string {
-  const slotWords = (slot: BriefSlot) => (mode.scoresRoles ? `${slot.position} as ${slot.role}` : slot.position);
+  const slotWords = (slot: BriefSlot) => (mode.scoresRoles ? `${shownPosition(slot.position)} as ${slot.role}` : shownPosition(slot.position));
   const lines = [
-    `Player: ${brief.playerName}, ${brief.clubName}. Positions: ${brief.positions.join(", ") || "none yet"}.`,
+    `Player: ${brief.playerName}, ${brief.clubName}. Positions: ${shownPositions(brief.positions) || "none yet"}.`,
     `News: ${brief.news ?? "none"}.${brief.chanceOfPlaying === null ? "" : ` Chance of playing next round: ${brief.chanceOfPlaying}%.`}`,
     ...(mode.showsStars ? ["Role stars: " + (brief.stars.map((each) => `${each.role} (${each.area}) ${starsWords(each.stars)}`).join("; ") || "none") + "."] : []),
     "Manager's formation: " + (brief.shape.length === 0 ? "no lineup set yet" : brief.shape.map(slotWords).join(", ")) + ".",
@@ -88,7 +89,7 @@ export function reportPrompt(brief: ScoutBrief, mode: Pick<GameMode, "showsStars
     ...(brief.matches.length === 0
       ? ["none"]
       : brief.matches.map((match) => {
-          const points = match.points.map((each) => `${each.total ?? "not yet scored"}${each.position === null ? "" : ` at ${each.position}`}`).join(", ");
+          const points = match.points.map((each) => `${each.total ?? "not yet scored"}${each.position === null ? "" : ` at ${shownPosition(each.position)}`}`).join(", ");
           return `- v ${match.opponent} (${venue(match.home)}): ${match.minutes ?? "unknown"} minutes, ${points || "no points"}`;
         })),
     "Fixtures ahead:",

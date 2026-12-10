@@ -8,7 +8,7 @@ import { expect, type Page } from "@playwright/test";
 import { MAIL_PATH, MATCHUP_PATH, MY_TEAM_PATH } from "../../src/frame/menu";
 import { closeBreakdownLabel, openBreakdownLabel } from "../../src/matchup/words";
 import { LETTERS_TITLE } from "../../src/mail/words";
-import { moveLabel, savedWords, selectionTableLabel, swapLabel } from "../../src/myTeam/tactics/words";
+import { savedWords, selectionTableLabel, swapLabel } from "../../src/myTeam/tactics/words";
 import { playerCardPath } from "../../src/playerCard/paths";
 import { previewMatch } from "../../src/premierLeague/matchPreview";
 import { matchPath } from "../../src/premierLeague/paths";
@@ -37,8 +37,6 @@ test.describe("the weekly jobs on a phone, on the dev server's preview", { tag: 
     await page.goto(previewUrl(MY_TEAM_PATH, "manager"));
     await expectFitsThePhone(page);
     await page.getByRole("table", { name: selectionTableLabel }).getByRole("button", { name: "Haaland", exact: true }).click();
-    await expectFitsThePhone(page);
-    await page.getByRole("button", { name: moveLabel("Haaland") }).click();
     await expectFitsThePhone(page);
     await page.getByRole("button", { name: swapLabel("Haaland", "Watkins") }).first().click();
     await expect(page.getByRole("status").filter({ hasText: savedWords(FIXED_NOW) })).toBeVisible();

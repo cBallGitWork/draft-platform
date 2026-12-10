@@ -82,6 +82,13 @@ export type DraftData = {
 /** No player ranked, priced or counted. */
 export const noFigures: RoomFigures = { players: [], lastSeason: null, statsSeason: null };
 
+/** Each of `players` level on the ranking, so the list falls back to names, unpriced and with no
+ *  stats: every one has a position, so the list shows him (S04.34). */
+const blankFigures = (players: readonly ListedPlayer[]): RoomFigures => ({
+  ...noFigures,
+  players: players.map(({ code }) => ({ code, rank: 1, lastSeasonPoints: null, overview: { appearances: 0, goals: 0, assists: 0, cleanSheets: 0 } })),
+});
+
 export function fakeDraft({
   draft = waitingDraft,
   board = emptyBoard,
@@ -89,7 +96,7 @@ export function fakeDraft({
   loading = false,
   players = [],
   greyed = [],
-  figures = noFigures,
+  figures = blankFigures(players),
   queue = [],
   pickAnswer = null,
   lists,

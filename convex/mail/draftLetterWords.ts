@@ -16,9 +16,9 @@ export const DRAFT_OVER_SUBJECT = "The draft is over";
 export function upNextLetter({ round, pick, teamName, endsAt }: { round: number; pick: number; teamName: string; endsAt: number | null }, tell: TellMoment): Words {
   const subject = UP_NEXT_SUBJECT;
   if (endsAt === null) {
-    return { subject, body: `${teamName} is up next: round ${round}, pick ${pick}. The draft is paused; your clock starts when it resumes.` };
+    return { subject, body: `You're up next for ${teamName}: round ${round}, pick ${pick}. The draft is paused; your clock starts when it resumes.` };
   }
-  return { subject, body: `${teamName} is on the clock: round ${round}, pick ${pick}. Make your pick by ${tell(endsAt)}, or the draft picks for you.` };
+  return { subject, body: `You're on the clock for ${teamName}: round ${round}, pick ${pick}. Make your pick by ${tell(endsAt)}, or the draft picks for you.` };
 }
 
 /** To the whole league once the last pick is made. */

@@ -40,7 +40,7 @@ describe("the To review group", () => {
     expect(rows[0]).toBe(toReviewWords);
     expect(rows[1]).toContain("Team 3 and Team 4");
     expect(rows[1]).toContain("Team 3 getFBJames");
-    expect(rows[1]).toContain("Team 4 getCDMRice");
+    expect(rows[1]).toContain("Team 4 getDMRice");
     expect(rows[1]).toContain("You");
     expect(rows[1]).toContain(whenWords(ENDS));
     expect(rows[2]).toBe(groupWords.toYou);

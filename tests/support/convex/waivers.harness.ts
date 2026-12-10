@@ -62,6 +62,12 @@ export async function waiverLeague(atConvexLimits = false) {
     bobsTeam,
     catsTeam,
     matchIs,
+    /** The player's positions taken away, as a new signing no start or label has placed has none. */
+    losesPosition: (code: number) =>
+      t.run(async (ctx) => {
+        const row = (await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", code)).unique())!;
+        await ctx.db.patch("playerPositions", row._id, { set: [] });
+      }),
     /** `codes` on waivers, a run able to take them from `from` (now unless given). */
     onWaivers: (codes: readonly number[], from = Date.now()) =>
       t.run(async (ctx) => {

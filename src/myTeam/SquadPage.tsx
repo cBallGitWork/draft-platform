@@ -46,6 +46,7 @@ function SquadBody({ league, seam }: { league: LeagueSummary; seam: MyTeamSeam }
   const mail = seam.useLatestMail(league.leagueId);
   const numbers = seam.useSquadNumbers();
   const [selected, setSelected] = useState<number | null>(null);
+  const lastGameweek = seam.useLastGameweek(league.leagueId, selected);
   if (squad === undefined) {
     return (
       <div className="bg-panel">
@@ -70,7 +71,7 @@ function SquadBody({ league, seam }: { league: LeagueSummary; seam: MyTeamSeam }
         {picked !== null && mailWidget}
       </div>
       <div className="flex min-w-0 grow basis-widgets flex-col gap-2 lg:grow-0">
-        {picked !== null && <SquadPlayerPanel key={picked.code} leagueId={league.leagueId} player={picked} tactics={tactics} numbers={numbers} onClose={() => setSelected(null)} />}
+        {picked !== null && <SquadPlayerPanel key={picked.code} leagueId={league.leagueId} player={picked} tactics={tactics} numbers={numbers} lastGameweek={lastGameweek} onClose={() => setSelected(null)} />}
         <YourEleven tactics={tactics} players={new Map(squad.players.map((player) => [player.code, player]))} selected={picked?.code ?? null} />
         {picked === null && mailWidget}
       </div>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { AREAS, type Area } from "../../convex/lineup/pitch";
-import { POSITIONS, type Position } from "../../convex/positions/positionTables";
+import { POSITIONS, shownPosition, type Position } from "../../convex/positions/positionTables";
 import { AREA_WORDS } from "../shared/words";
 import { FindPlayerPanel } from "../ui/FindPlayerPanel";
 import { PANEL_LIST_ROW } from "../ui/Panel";
@@ -54,7 +54,7 @@ function PlayerPositions({ player, seam, change }: { player: FoundPlayerPosition
           {player.positions.map((each) => (
             <li key={each.position} className="flex items-center justify-between gap-2">
               <span>
-                <span className="font-semibold">{each.position}</span>{" "}
+                <span className="font-semibold">{shownPosition(each.position)}</span>{" "}
                 <span className="text-muted">
                   {sourceWords[each.source]}
                   {each.confirmed ? "" : unconfirmedNote}
@@ -82,7 +82,7 @@ function PlayerPositions({ player, seam, change }: { player: FoundPlayerPosition
           <select id={selectId} value={position} onChange={(event) => choose(event.target.value as Position)} className="text-box">
             {givable.map((each) => (
               <option key={each} value={each}>
-                {each}
+                {shownPosition(each)}
               </option>
             ))}
           </select>

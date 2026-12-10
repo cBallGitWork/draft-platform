@@ -85,8 +85,8 @@ describe("the rows", () => {
     await screen.findByRole("table");
 
     expect(rows().map(cells)).toEqual([
-      ["", "CAM", "Palmer CHE", noFigureWords, noFigureWords, "8", "590", "3", "4", "3", "", "1", "0", `ARS ${awayWords}`],
-      ["7", "W CAM", "Saka ARS", "42", "7", "8", "590", "3", "4", "3", "", "1", "0", `CHE ${homeWords}`],
+      ["", "AM", "Palmer CHE", noFigureWords, noFigureWords, "8", "590", "3", "4", "3", "", "1", "0", `ARS ${awayWords}`],
+      ["7", "W AM", "Saka ARS", "42", "7", "8", "590", "3", "4", "3", "", "1", "0", `CHE ${homeWords}`],
     ]);
   });
 

@@ -288,7 +288,7 @@ test("S09.5, S09.11: once a month's last gameweek is stored final, its Manager o
   expect(await awards()).toEqual([expect.objectContaining({ teamId: league.bobsTeam, points: MATCHUP_POINTS.win })]);
   const told = await awardLetters();
   expect(told.length).toBeGreaterThan(0);
-  expect(told.every((letter) => letter.body.includes(`table points`) && letter.body.includes(`: ${MATCHUP_POINTS.win}.`))).toBe(true);
+  expect(told.every((letter) => letter.body.includes(`table points`) && letter.body.includes(`with ${MATCHUP_POINTS.win}.`))).toBe(true);
 
   // Stored again, it is awarded and Mailed no more.
   await league.t.mutation(internal.table.finalScores.rescore, { leagueId: league.leagueId, gameweek: GAMEWEEK });

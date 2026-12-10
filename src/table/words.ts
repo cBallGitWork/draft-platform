@@ -35,7 +35,7 @@ export const columns = {
   pointsAgainst: { short: "A", long: pointsAgainstWords },
   difference: { short: "+/-", long: "Points difference" },
   points: { short: "Pts", long: "Points" },
-  form: { short: "Form", long: `Form, the latest ${FORM_RESULTS} results, oldest first` },
+  form: { short: "Form", long: `Form, last ${FORM_RESULTS} results, oldest first` },
 } as const;
 
 /** A total-points table's columns, on the Table page and League home alike: total points has no
@@ -77,7 +77,7 @@ export const byeWords = (teamNames: readonly string[]) => `${andListWords(teamNa
 export const fixturesListLabel = (gameweek: number) => `${gameweekWords(gameweek)}'s matchups`;
 
 export const tooFewTeamsWords = `No matchups until the league has ${fewestTeamsWords}.`;
-export const noGameweeksWords = "The league plays no gameweeks, so it has no matchups.";
+export const noGameweeksWords = "No matchups. The league plays no gameweeks.";
 
 /** A commissioner's fixture swap (spec/09, Fixture edits; the approved auto-team picture): the
  *  plate's state once a side is picked, the hint, the buttons, and each side's button for screen

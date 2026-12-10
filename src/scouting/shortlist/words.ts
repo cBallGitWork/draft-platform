@@ -19,10 +19,10 @@ export const removeFromShortlistWords = "Take off shortlist";
 export const takeOffWords = "Take off";
 /** On the shortlist's Take off button, for screen readers: its own words first (WCAG 2.5.3; S12.14),
  *  then whom it takes off. */
-export const removeNamedLabel = (name: string) => `${takeOffWords}: ${name}, from your shortlist`;
+export const removeNamedLabel = (name: string) => `${takeOffWords} ${name} from your shortlist`;
 /** Feeding the draft queue from a row (spec/04; #1100), its label for screen readers, and what it did. */
 export { addToQueueWords };
-export const addToQueueNamedLabel = (name: string) => `${addToQueueWords}: ${name}, in your draft queue`;
+export const addToQueueNamedLabel = (name: string) => `${addToQueueWords}: ${name}`;
 export const queuedWords = (name: string) => `${name} is in your draft queue.`;
 /** On the player card, beside the action: whether he is on it now. */
 export const onShortlistWords = "On your shortlist.";

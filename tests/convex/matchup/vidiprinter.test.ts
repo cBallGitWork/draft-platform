@@ -168,7 +168,7 @@ const murillo = (stat: string, from: number, to: number, minute: number): Stored
 const murillosLines = (steps: StoredStep[], set = FIRST_SCORING as ScoringSet) => shown(set, [{ ...MATCH, steps }]).filter((line) => line.includes("Murillo:"));
 
 test("an own goal is priced like a card: the set's own-goal points", () => {
-  const ownGoal = { sourceId: 900, text: "77' OWN GOAL Murillo", minute: 77, addedMinute: 0, type: "own goal", playerCodes: [CODE.murillo] };
+  const ownGoal = { sourceId: 900, text: "77' OWN GOAL Murillo", minute: 77, addedMinute: 0, type: "own goal", playerCodes: [CODE.murillo] }; // one-home-ok: the feed's event type, not words on screen
   const players = new Map(PLAYERS);
   players.set(CODE.murillo, { ...PLAYERS.get(CODE.murillo)!, inMatch: new Map([[IPSWICH_FOREST, played({ own_goals: 1 }, -1)]]) });
   const line = vidiprinter([{ ...MATCH, lines: [ownGoal, ...STORED] }], players, FIRST_SCORING as ScoringSet).find((each) => each.text === ownGoal.text);

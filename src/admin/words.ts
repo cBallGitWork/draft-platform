@@ -2,6 +2,7 @@
 // server refused a change reaches the screen as is.
 
 import type { ChangeThresholds } from "../../convex/positions/positionChanges";
+import { shownPosition, shownPositions } from "../../convex/positions/positionTables";
 import { STARTS_FOR_A_POSITION, type ApproveMode, type PositionSource } from "../../convex/positions/positions";
 import type { Availability } from "../../convex/availability/availability";
 import type { FeedState } from "../../convex/admin/feedState";
@@ -40,7 +41,7 @@ export const confirmLabel = (name: string) => `Confirm ${name}'s label`;
 export const waitingTitle = "Starts waiting for you";
 export const waitingHint = `A position needs ${countInWords(STARTS_FOR_A_POSITION)} starts there. It counts once you approve it.`;
 export const noWaitingWords = "Nothing to approve.";
-export const proposalsWords = (positions: readonly string[]) => `From his starts: ${positions.join(", ")}`;
+export const proposalsWords = (positions: readonly string[]) => `From his starts: ${shownPositions(positions)}`;
 export const approveWords = "Approve";
 export const approveLabel = (name: string) => `Approve ${name}'s starts`;
 
@@ -52,9 +53,9 @@ export const changesHint = ({ flagAfter, removeAfter }: ChangeThresholds) =>
   `A position from his starts is flagged after ${flagAfter} ${IN_A_ROW_ELSEWHERE} and removed after ${removeAfter}, checked between gameweeks. To keep one, set it by hand.`;
 export const noChangesWords = "Nothing flagged or removed.";
 export const flaggedTitle = "Flagged";
-export const flaggedWords = (position: string, startsElsewhere: number) => `${position}: ${startsElsewhere} ${IN_A_ROW_ELSEWHERE}`;
+export const flaggedWords = (position: string, startsElsewhere: number) => `${shownPosition(position)}: ${startsElsewhere} ${IN_A_ROW_ELSEWHERE}`;
 export const removedTitle = "Removed";
-export const removedWords = (position: string) => `${position} removed`;
+export const removedWords = (position: string) => `${shownPosition(position)} removed`;
 
 export const clubTitle = "Approve a whole club";
 export const clubLabel = "Club";
@@ -113,7 +114,7 @@ export const sourceWords: Record<PositionSource, string> = { starts: "from his s
 /** What follows where a held position came from: that it is unconfirmed, or flagged. */
 export const unconfirmedNote = ", unconfirmed";
 export const flaggedNote = (startsElsewhere: number) => `, flagged: ${startsElsewhere} ${IN_A_ROW_ELSEWHERE}`;
-export const removeLabel = (position: string, name: string) => `Remove ${position} from ${name}`;
+export const removeLabel = (position: string, name: string) => `Remove ${shownPosition(position)} from ${name}`;
 export const setLabel = (name: string) => `Position to give ${name}`;
 export const setWords = "Set";
 export const removeWords = "Remove";
@@ -254,7 +255,7 @@ export const refuseWords = "Refuse";
 export const approveAskLabel = (email: string, league: string) => `Approve ${email} as commissioner of ${league}`;
 export const refuseAskLabel = (email: string, league: string) => `Refuse ${email} as commissioner of ${league}`;
 /** Past the oldest the panel shows: those decided make room for the rest. */
-export const moreAsksWords = "More are waiting than these: the rest show as you decide these.";
+export const moreAsksWords = "More are waiting. The rest show as you decide these.";
 
 /** One row of his log: a move, or a clear, which sends the match back where the window rule puts it. */
 export const moveLogWords = ({ from, to }: { from: number | null; to: number | null }) =>

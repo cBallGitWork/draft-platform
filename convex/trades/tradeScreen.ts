@@ -2,7 +2,8 @@ import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
-import { positionsNow, type PositionsNow } from "../positions/playerPositions";
+import { positionedIn } from "../positions/playerLines";
+import { playerPositionsNow, type PositionsNow } from "../positions/playerPositions";
 import { positionRank } from "../positions/positionTables";
 import { rulesInForceNow } from "../rules/rulesHistory";
 import { squadMaximumOf } from "../rules/squadMaximums";
@@ -36,7 +37,8 @@ import { tradePick } from "../schema";
 // The Trades screen's read (#383; spec/12 Trades, its approved picture docs/design/approved/trades):
 // the offers to and from the manager's team, open or in review, each with when it closes, who it
 // waits on and the squad limits it would break for him; and every team's squad to make an offer
-// from, a player held in a trade under review marked.
+// from, a player held in a trade under review marked, and one with no position yet left off
+// (`S08.37`).
 
 export type { ClosedOffer, TradedPlayer };
 
@@ -83,8 +85,8 @@ const screenTeam = v.object({
   teamName: v.string(),
   /** On the auto team: no offer goes to or from it (spec/09). */
   onAutoTeam: v.boolean(),
-  /** Its squad by position, then name; `held` is who reviews the trade a player is in while it is
-   *  under review, null while he is free. */
+  /** Its squad by position, then name, never a player with no position yet (`S08.37`); `held` is
+   *  who reviews the trade a player is in while it is under review, null while he is free. */
   players: v.array(v.object({ ...tradedPlayer.fields, held: v.union(screenReviewer, v.null()) })),
   /** The draft picks it holds now, round by round, to trade before the draft starts (spec/04, The
    *  picks; #1096): `teamId`'s pick in `round`, `teamName` its team, its own or one traded to it;
@@ -172,7 +174,9 @@ export const ofMyTeam = query({
     const { league, team: mine } = await managerOf(ctx, leagueId);
     const rules = await rulesInForceNow(ctx, leagueId);
     const deadlines = await leagueDeadlines(ctx, leagueId);
-    const positionsOf = await positionsNow(ctx, leagueId);
+    const lookup = await playerPositionsNow(ctx, leagueId);
+    const { positionsOf } = lookup;
+    const positioned = await positionedIn(ctx, leagueId, lookup);
     const clubOf = clubsByCode(ctx);
     const offers = await leagueOffers(ctx, leagueId);
     const inReview = inReviewAmong(league, offers);
@@ -198,6 +202,7 @@ export const ofMyTeam = query({
         async (team) => {
           const players = await Promise.all(
             (squads.get(team._id) ?? []).map(async (code) => {
+              if (!(await positioned(code))) return null;
               const shown = await shownPlayer(ctx, code, positionsOf, clubOf);
               if (shown === null) {
                 console.warn(missingPlayerLog(team.name, code));

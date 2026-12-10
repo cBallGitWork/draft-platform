@@ -47,7 +47,7 @@ test("no line for an instruction his team didn't pick, nor for a man in no lineu
 });
 
 test("a card's line shows its instruction's move on a line of its own, above it", () => {
-  const card = { sourceId: 7, text: "54' YELLOW Rice", minute: 54, addedMinute: 0, type: "yellow card", playerCodes: [RICE] };
+  const card = { sourceId: 7, text: "54' YELLOW Rice", minute: 54, addedMinute: 0, type: "yellow card", playerCodes: [RICE] }; // one-home-ok: the feed's event type, not words on screen
   expect(shown(rice({ yellow_cards: 1 }, team("getItWide", "getStuckIn")), { lines: [card] })).toEqual([
     "54' Rice: Get stuck in | −2",
     "54' YELLOW Rice | −1",

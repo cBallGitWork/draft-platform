@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { internal } from "../../_generated/api";
-import { internalAction, internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "../../_generated/server";
+import { internalAction, internalMutation, internalQuery, type ActionCtx, type MutationCtx, type QueryCtx } from "../../_generated/server";
 import { takeAllOrThrow } from "../../shared/cappedRead";
 import { londonHour } from "../../shared/moments";
 import { DAILY_RUN_UK_HOUR } from "../../positions/positionsSync";
@@ -99,11 +99,11 @@ export const codesPage = internalQuery({
   handler: (ctx, { source, cursor }) => SOURCES[source](ctx, cursor),
 });
 
-/** The FPL codes of every man linked to Sportmonks'. */
-export const linkedFplCodes = internalQuery({
+/** Every man linked to Sportmonks': his Sportmonks id and FPL's code for him. */
+export const linkedPlayers = internalQuery({
   args: {},
-  returns: v.array(v.number()),
-  handler: async (ctx) => (await linkedMen(ctx)).map(({ fplCode }) => fplCode),
+  returns: v.array(v.object({ code: v.number(), fplCode: v.number() })),
+  handler: (ctx) => linkedMen(ctx),
 });
 
 /** The cron's: starts a search at `DAILY_RUN_UK_HOUR` in the UK, only where Sportmonks is read, as
@@ -125,25 +125,30 @@ export const findUnlinked = internalAction({
   args: { ranAt: v.optional(v.number()) },
   returns: v.null(),
   handler: async (ctx, { ranAt = Date.now() }) => {
-    const held = new Set<number>();
-    for (const source of SOURCE_NAMES) {
-      let cursor: string | null = null;
-      for (let done = false; !done; ) {
-        const page: Page = await ctx.runQuery(internal.football.sportmonks.savedPlayerCodes.codesPage, { source, cursor });
-        for (const code of page.codes) held.add(code);
-        ({ cursor, isDone: done } = page);
-      }
-    }
-    // While players are on Sportmonks' ids, a man FPL lists whom no link places is hidden, and waits
-    // here for the admin's link too (Craig, 12 Nov 2026, on #1423: "Hidden until linked").
-    if ((await ctx.runQuery(internal.football.sportmonks.fplLinksSync.playerKeys, {})) !== null) {
-      for (const { code } of (await readFplBootstrap()).elements) held.add(code);
-    }
-    for (const code of await ctx.runQuery(internal.football.sportmonks.savedPlayerCodes.linkedFplCodes, {})) held.delete(code);
-    await ctx.runMutation(internal.football.sportmonks.savedPlayerCodes.noteUnlinked, { fplCodes: [...held], ranAt });
+    await searchUnlinked(ctx, ranAt);
     return null;
   },
 });
+
+/** `findUnlinked`'s search, which the players switch runs afresh before it starts. */
+export async function searchUnlinked(ctx: ActionCtx, ranAt: number): Promise<void> {
+  const held = new Set<number>();
+  for (const source of SOURCE_NAMES) {
+    let cursor: string | null = null;
+    for (let done = false; !done; ) {
+      const page: Page = await ctx.runQuery(internal.football.sportmonks.savedPlayerCodes.codesPage, { source, cursor });
+      for (const code of page.codes) held.add(code);
+      ({ cursor, isDone: done } = page);
+    }
+  }
+  // While players are on Sportmonks' ids, a man FPL lists whom no link places is hidden, and waits
+  // here for the admin's link too (Craig, 12 Nov 2026, on #1423: "Hidden until linked").
+  if ((await ctx.runQuery(internal.football.sportmonks.fplLinksSync.playerKeys, {})) !== null) {
+    for (const { code } of (await readFplBootstrap()).elements) held.add(code);
+  }
+  for (const { fplCode } of await ctx.runQuery(internal.football.sportmonks.savedPlayerCodes.linkedPlayers, {})) held.delete(fplCode);
+  await ctx.runMutation(internal.football.sportmonks.savedPlayerCodes.noteUnlinked, { fplCodes: [...held], ranAt });
+}
 
 /** The unlinked codes held, longest waiting first. */
 function heldUnlinked(ctx: QueryCtx) {
@@ -185,38 +190,42 @@ export async function onPlayerKey<Row extends Record<string, unknown>>(ctx: Muta
   const links = await playerKeyLinks(ctx);
   if (links === null) return rows;
   const sportmonksIds = new Map(links.map(({ code, fplCode }) => [fplCode, code]));
-  const unplaced = new Set<number>();
+  // Each man left out, with his name where the row gives one (a past season's FPL player list).
+  const unplaced = new Map<number, string | undefined>();
   const placed = rows.flatMap((row) => {
     const missing = playerCodesOf(table, row).filter((code) => !sportmonksIds.has(code));
-    for (const code of missing) unplaced.add(code);
+    const name = typeof row.fullName === "string" ? row.fullName : undefined;
+    for (const code of missing) unplaced.set(code, name ?? unplaced.get(code));
     return missing.length > 0 ? [] : [rowOnSportmonksIds(table, row, sportmonksIds)];
   });
-  for (const fplCode of unplaced) {
+  for (const [fplCode, name] of unplaced) {
     const held = await ctx.db
       .query("unlinkedSavedPlayers")
       .withIndex("by_fplCode", (q) => q.eq("fplCode", fplCode))
       .first();
-    if (held === null) await ctx.db.insert("unlinkedSavedPlayers", { fplCode, since: Date.now(), pastSeasonLoad: true });
-    else if (held.pastSeasonLoad !== true) await ctx.db.patch("unlinkedSavedPlayers", held._id, { pastSeasonLoad: true });
+    const named = name === undefined ? {} : { name };
+    if (held === null) await ctx.db.insert("unlinkedSavedPlayers", { fplCode, since: Date.now(), pastSeasonLoad: true, ...named });
+    else if (held.pastSeasonLoad !== true || (name !== undefined && held.name !== name)) await ctx.db.patch("unlinkedSavedPlayers", held._id, { pastSeasonLoad: true, ...named });
   }
   return placed;
 }
 
 /** What the admin links before the switch: each unlinked FPL code saved league data holds, his name
- *  where FPL's player list has him, or else a past season's (S14.16), and since when he has waited,
- *  longest first. */
+ *  where FPL's player list has him, or else a past season's (S14.16): its saved row's, or, for a man
+ *  a past season's load left out on Sportmonks' ids (S20.35), the name kept with him on the list;
+ *  and since when he has waited, longest first. */
 export const unlinkedSaved = internalQuery({
   args: {},
   returns: v.array(v.object({ fplCode: v.number(), name: v.union(v.string(), v.null()), since: v.number() })),
   handler: async (ctx) => {
     const rows = await heldUnlinked(ctx);
     return await Promise.all(
-      rows.map(async ({ fplCode, since }) => {
+      rows.map(async ({ fplCode, since, name: kept }) => {
         const player = await ctx.db
           .query("players")
           .withIndex("by_code", (q) => q.eq("code", fplCode))
           .first();
-        const name = player?.fullName ?? (await pastFplMan(ctx, fplCode))?.fullName ?? null;
+        const name = player?.fullName ?? (await pastFplMan(ctx, fplCode))?.fullName ?? kept ?? null;
         return { fplCode, name, since };
       }),
     );

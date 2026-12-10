@@ -47,11 +47,11 @@ describe("behind the tick boxes", () => {
       "Full-back (FB)",
       "Centre-back (CB)",
       "Wing-back (WB)",
-      "Defensive midfielder (CDM)",
+      "Defensive midfielder (DM)",
       "Wide midfielder (WM)",
       "Central midfielder (CM)",
       "Winger (W)",
-      "Attacking midfielder (CAM)",
+      "Attacking midfielder (AM)",
       "Striker (ST)",
     ]);
     expect(box(columnWords.points, "Centre-back (CB)").value).toBe("6");

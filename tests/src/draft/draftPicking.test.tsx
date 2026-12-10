@@ -9,7 +9,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { RoomFigure } from "../../../convex/draft/draftPlayers";
 import { cardOpensAt } from "../../../convex/playerCard/cardPoints";
-import { POSITIONS } from "../../../convex/positions/positionTables";
+import { POSITIONS, shownPosition } from "../../../convex/positions/positionTables";
 import type { ListedPlayer } from "../../../convex/scouting/playersList";
 import { NO_FIGURES } from "../../../convex/scouting/playersOrder";
 import { STAT_CATALOGUE } from "../../../convex/scoring/statCatalogueList";
@@ -53,6 +53,7 @@ const listed = (code: number, name: string, ownerTeamName: string | null = null,
   positions,
   ownerTeamName,
   onWaivers: null,
+  positioned: true,
   seasonPoints: null,
   points: null,
   figures: NO_FIGURES,
@@ -136,8 +137,8 @@ describe("the players list", () => {
   it("keeps only the position tab's players, every position a tab in its fixed order, All again showing everyone", async () => {
     openDraft({ draft: draftAt(true), figures: FIGURES });
     const tabs = within(await list()).getByRole("group", { name: positionTabsLabel });
-    expect(within(tabs).getAllByRole("button").map((each) => each.textContent)).toEqual([everyPositionTabWords, ...POSITIONS]);
-    await userEvent.click(within(tabs).getByRole("button", { name: "CAM" }));
+    expect(within(tabs).getAllByRole("button").map((each) => each.textContent)).toEqual([everyPositionTabWords, ...POSITIONS.map(shownPosition)]);
+    await userEvent.click(within(tabs).getByRole("button", { name: "AM" }));
     expect(await rowNames()).toEqual([PALMER.name]);
     await userEvent.click(within(tabs).getByRole("button", { name: everyPositionTabWords }));
     expect(await rowNames()).toHaveLength(3);
@@ -184,7 +185,7 @@ describe("the selected player's panel", () => {
 
   it("names an SS and ST player's main position as Scouting does, ST, on his chip and in the squad count (#1790)", async () => {
     const board = { ...emptyBoard, maxPerClub: 2, picks: [{ pick: 1, teamId: YOUR_TEAM, auto: false, player: { code: 99, name: "Watkins", clubShortName: "AVL", position: "ST" as const } }] };
-    openDraft({ draft: draftAt(true), board, figures: FIGURES, players: [...players, JACKSON] });
+    openDraft({ draft: draftAt(true), board, figures: { ...FIGURES, players: [...FIGURES.players, figure(JACKSON.code, 5, null)] }, players: [...players, JACKSON] });
     expect(cardOpensAt(JACKSON.positions)).toBe("ST");
     const row = within(await list()).getByRole("button", { name: selectLabel(JACKSON.name) }).closest("tr")!;
     expect(within(row).getByTitle(POSITION_NAMES.ST)).toBeTruthy();

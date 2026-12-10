@@ -1,25 +1,10 @@
-import { Link } from "@tanstack/react-router";
-import type { MatchBreakdown } from "../../convex/matchup/matchupShape";
 import { PositionChip } from "../ui/PositionChip";
 import type { TileMan } from "./PlayerTile";
-import { CategoryLines, RoleWords, TotalLine } from "../playerCard/Breakdown";
+import { MatchLines } from "../shared/match/Breakdown";
 import { playerCardPath } from "../playerCard/paths";
-import { matchPath } from "../premierLeague/paths";
 import { MoreLink } from "../ui/MoreLink";
 import { CloseButton, Panel, PanelNote } from "../ui/Panel";
-import {
-  breakdownMatchWords,
-  breakdownRoleWords,
-  closeBreakdownLabel,
-  figureWords,
-  noFigureWords,
-  noMatchBreakdownWords,
-  notArrivedWords,
-  notCountedWords,
-  overriddenWords,
-  playerCardWords,
-  roleLineLabel,
-} from "./words";
+import { breakdownRoleWords, closeBreakdownLabel, noMatchBreakdownWords, playerCardWords } from "./words";
 
 // A lineup player's breakdown for the gameweek, opened by tapping him on the matchup (spec/10: "the
 // opposition manager needs to see why his opponent got the points"; #798): each of his matches,
@@ -49,42 +34,5 @@ export function PlayerBreakdown({ leagueId, slot, teamName, version, close }: { 
         <MoreLink to={playerCardPath(leagueId, slot.playerCode)}>{playerCardWords}</MoreLink>
       </div>
     </Panel>
-  );
-}
-
-/** One match: its clubs, score and clock, opening its page, and his points there, then the lines that make them,
- *  or the league's override in their place. */
-function MatchLines({ match, version }: { match: MatchBreakdown; version: string | null }) {
-  const { points, counted, override } = match;
-  return (
-    <section className={`border-b border-panel-rule px-3 py-2 ${counted ? "" : "text-muted"}`}>
-      <p className="flex items-center justify-between gap-2">
-        <Link to={matchPath(match.fixtureCode)} className="flex min-h-tap shrink-0 items-center font-semibold text-inherit lg:min-h-0">
-          {breakdownMatchWords(match)}
-        </Link>
-        <span className={counted && points !== null ? "font-bold text-figure" : ""} title={points === null ? notArrivedWords : undefined}>
-          {points === null ? noFigureWords : figureWords(points)}
-        </span>
-      </p>
-      {!counted && <p>{notCountedWords}</p>}
-      {points !== null && (
-        <div className={counted ? "text-soft" : ""}>
-          <CategoryLines categories={match.categories} version={version} />
-          {override === null && match.role !== undefined && (
-            <p>
-              <RoleWords role={match.role} label={roleLineLabel(match.role.name)} />
-            </p>
-          )}
-          {override === null &&
-            match.instructions?.map((instruction) => (
-              <p key={instruction.name}>
-                <RoleWords role={instruction} />
-              </p>
-            ))}
-          {override === null && <TotalLine points={points} />}
-        </div>
-      )}
-      {override !== null && <p className="text-event">{overriddenWords(override.points, override.reason)}</p>}
-    </section>
   );
 }

@@ -4,6 +4,7 @@ import { LOCALE } from "../../convex/shared/moments";
 import { countInWords } from "../../convex/shared/numberWords";
 import { monthStart, monthWords } from "../../convex/table/awardWords";
 import { NEXT_MATCHES_SHOWN } from "../../convex/squads/squadLimits";
+import { lineupRefusals } from "../../convex/lineup/lineupWords";
 import { fewestTeamsWords, menuWords, withTeamWords } from "../shared/words";
 import { versusWords } from "../shared/match/words";
 import { gameweekColumn, gameweekShort } from "../shared/when/words";
@@ -36,6 +37,13 @@ export const noNextFixtureWords = "No match with a kick-off time yet.";
 export const noKickoffWords = "kick-off time not set";
 /** A points cell with no figure: none of his matches is priced yet. */
 export const noPointsWords = "No points yet. None of his matches has been scored.";
+/** A player panel's Last GW block (S12.44): its bar, then his last gameweek's lines, or why there
+ *  are none. */
+export const LAST_GAMEWEEK_HEAD = "Last GW";
+export const lastGameweekLoadingWords = "Loading his last gameweek…";
+export const notInLineupWords = (gameweek: number) => `Not in your line-up for ${gameweekShort(gameweek)}.`;
+export const lastGameweekUnscoredWords = (reason: string) => `His points can't be worked out (${reason}).`;
+export { noMatchBreakdownWords } from "../shared/match/words";
 /** A bench place's short name, first sub S1. */
 export const benchShort = (place: number) => `S${place}`;
 /** A squad row's next matches, as a head says it: "Next 3", and in full. */
@@ -126,4 +134,4 @@ export const noneShownWords = "None of this kind.";
 export const transactionsCutWords = "Showing the most recent moves.";
 
 /** When every gameweek the league plays has begun: Squad's eleven and Tactics say it alike. */
-export const seasonOverWords = "No line-ups left to set this season.";
+export const seasonOverWords = lineupRefusals.seasonOver;

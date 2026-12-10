@@ -19,7 +19,7 @@ export const autoTeamRefusals = {
 
 /** What Away mode does, as its letters say. */
 const autoTeamDoes =
-  "At each deadline it keeps the last line-up and swaps anyone in your XI who is out for the first bench player who fits. It never signs or drops a player.";
+  "At each deadline it keeps the last line-up and swaps any starter who is out for the first bench player who fits. It never signs or drops a player.";
 
 /** The letter for a person switching Away mode on or off, done by `who`. */
 export function autoTeamSwitchedWords(event: Switched, who: string): Words {
@@ -41,6 +41,6 @@ export const autoTeamLetters = {
   /** The gameweek its manager named has begun, so it is off from the next. */
   ended: (teamName: string, gameweek: number): Words => ({
     subject: `${teamName} is out of Away mode`,
-    body: `Away mode ran ${teamName} to the end of gameweek ${gameweek}, as its manager asked. It's off from gameweek ${gameweek + 1}.`,
+    body: `Away mode looked after ${teamName} to the end of gameweek ${gameweek}, as its manager asked. It's off from gameweek ${gameweek + 1}.`,
   }),
 };

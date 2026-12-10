@@ -2,8 +2,8 @@ import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
 import { internalAction, internalMutation, internalQuery, type ActionCtx } from "../_generated/server";
 import { errorMessage, outcomeOf } from "../shared/errors";
-import { codesByOpta, namedMen } from "../football/feedIds";
-import { fplSeason, readKeyedBootstrap } from "../football/fpl/fpl";
+import { codesByOpta, fixtureCodeIn, namedMen, type MatchIds } from "../football/feedIds";
+import { fplSeason, readKeyedBootstrap, readMatchIds } from "../football/fpl/fpl";
 import { readPlSeasons } from "../football/premierLeague/plSeasons";
 import { heldRow, patchRow } from "./playerPositions";
 import { warnEveryLeague } from "./positionWarnings";
@@ -178,21 +178,22 @@ function withStart(starts: Start[], start: Start): Start[] {
 /** Reads the sheets of up to `MATCHES_PER_RUN` played matches not yet read, oldest first, then this
  *  season's squads. A failed read throws, and the matches filed before it stay filed. */
 async function syncPositions(ctx: ActionCtx): Promise<Synced> {
-  const bootstrap = await readKeyedBootstrap(ctx);
+  const [bootstrap, matchIds] = await Promise.all([readKeyedBootstrap(ctx), readMatchIds(ctx)]);
   const codeByOpta = codesByOpta(bootstrap.elements);
   const seasons = await readPlSeasons(fplSeason(bootstrap));
   const [lastSeason, thisSeason] = await Promise.all([readPlFixtures(seasons.last), readPlFixtures(seasons.current)]);
-  const played = [...lastSeason, ...thisSeason].filter((fixture) => fixture.status === PL_FULL_TIME);
-  const unread = new Set<number>(
-    await ctx.runQuery(internal.positions.positionsSync.unreadMatches, { fixtureCodes: played.map(requireFixtureCode) }),
-  );
-  const toRead = played.filter((fixture) => unread.has(requireFixtureCode(fixture))).sort((a, b) => kickoffOf(a) - kickoffOf(b));
+  // A match no link places stays out once matches are on Sportmonks' ids, as an unlinked signing does (S20.34).
+  const unlinked = (fixture: RawPlFixture) => fixtureCodeIn(fixture) !== null && fixtureCodeIn(fixture, matchIds) === null;
+  const played = [...lastSeason, ...thisSeason].filter((fixture) => fixture.status === PL_FULL_TIME && !unlinked(fixture));
+  const keyOf = (fixture: RawPlFixture) => requireFixtureCode(fixture, matchIds);
+  const unread = new Set<number>(await ctx.runQuery(internal.positions.positionsSync.unreadMatches, { fixtureCodes: played.map(keyOf) }));
+  const toRead = played.filter((fixture) => unread.has(keyOf(fixture))).sort((a, b) => kickoffOf(a) - kickoffOf(b));
   const found: Found = { labels: new Map(), unmatched: new Set(), unknownFormations: new Set(), matchesRefused: [] };
   let startsAdded = 0;
   for (const listed of toRead.slice(0, MATCHES_PER_RUN)) {
-    const starts = matchStartsOf(await readPlFixture(listed.id), codeByOpta, found);
+    const starts = matchStartsOf(await readPlFixture(listed.id), codeByOpta, matchIds, found);
     if (starts !== null) {
-      startsAdded += await ctx.runMutation(internal.positions.positionsSync.recordStarts, { fixtureCode: requireFixtureCode(listed), starts });
+      startsAdded += await ctx.runMutation(internal.positions.positionsSync.recordStarts, { fixtureCode: keyOf(listed), starts });
     }
   }
   // After the sheets, so a squad's label, this season's, wins over a sheet's.
@@ -238,10 +239,10 @@ interface Found {
 /** A played match's starts, each under the starter's FPL code. A match whose sheets do not draw the
  *  men they start (Manchester City's at 128950 drew a substitute) is refused and noted, not filed,
  *  so every run reads it again and reports it until the feed corrects it. */
-function matchStartsOf(sheet: RawPlFixture, codeByOpta: ReadonlyMap<string, number>, found: Found) {
+function matchStartsOf(sheet: RawPlFixture, codeByOpta: ReadonlyMap<string, number>, matchIds: MatchIds, found: Found) {
   let slots: MatchSlot[];
   try {
-    const matched = matchSlots(sheet, codeByOpta);
+    const matched = matchSlots(sheet, codeByOpta, { matchIds });
     slots = matched.slots;
     matched.unmatched.forEach((man) => found.unmatched.add(man.plPlayerId));
   } catch (error: unknown) {

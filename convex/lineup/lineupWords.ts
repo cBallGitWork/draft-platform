@@ -8,6 +8,7 @@ import { STARTER_COUNT, type LineupProblem } from "./lineup";
 import { AREA_COUNT_WORDS, AREA_IN_WORDS, LANE_WORDS } from "./pitchWords";
 import { BACK_THREE, roleName } from "./roles";
 import { LINE_NAMES } from "../shared/lineNames";
+import { shownPositions } from "../positions/positionTables";
 
 /** A player's name, by his code. */
 type NameOf = (playerCode: number) => string;
@@ -16,7 +17,7 @@ const isNot = (names: readonly string[]) => (names.length === 1 ? "isn't" : "are
 
 /** Why a lineup can't be saved, as the manager is told it. */
 export const lineupRefusals = {
-  seasonOver: "There are no gameweeks left to set a line-up for.",
+  seasonOver: "No line-ups left to set this season.",
   unplayedGameweek: "No league games this gameweek. Line-ups unlock after its last match.",
   notInSquad: (names: readonly string[]) => `${andListWords(names)} ${isNot(names)} in your squad.`,
   leftOut: (names: readonly string[]) =>
@@ -24,7 +25,7 @@ export const lineupRefusals = {
   noSuchClassicFormation: (name: string) => `This league no longer has the ${name} classic formation. Pick another formation to save your line-up.`,
   notInClassicFormationShape: (name: string) => `${name}'s formation is fixed. Pick another formation to change it.`,
   /** Another Tactics tab saved since this one loaded (spec/05 `S05.55`): the tab reloads on it. */
-  changedElsewhere: "Line-up changed in another tab, so it has reloaded here. Make your move again.",
+  changedElsewhere: "Line-up changed in another tab and reloaded here. Make your move again.",
 };
 
 /** How many plans a manager keeps, and how long a plan's name may be (spec/05, Saved plans;
@@ -47,32 +48,32 @@ export function problemWords(problem: LineupProblem, nameOf: NameOf): string {
     case "playerTwice":
       return `${nameOf(problem.playerCode)} is in the line-up twice.`;
     case "noSuchCell":
-      return `${nameOf(problem.playerCode)}'s spot ("${problem.area}", "${problem.lane}") isn't on the pitch.`;
+      return `${nameOf(problem.playerCode)}'s spot isn't on the pitch.`;
     case "cellShared":
       return `${andListWords(problem.playerCodes.map(nameOf))} are in the same spot, ${LANE_WORDS[problem.lane]} ${AREA_IN_WORDS[problem.area]}. Only one player fits there.`;
     case "positionsUnknown":
       return `${nameOf(problem.playerCode)} has no positions yet, so he can't start.`;
     case "outsideHisAreas": {
       // A starter with no positions row is held with none (heldPositionsOf), so he is refused here.
-      const plays = problem.positions.length === 0 ? "has no positions" : `plays ${problem.positions.join(", ")}`;
+      const plays = problem.positions.length === 0 ? "has no positions" : `plays ${shownPositions(problem.positions)}`;
       return `${nameOf(problem.playerCode)} ${plays}, so he can't play ${LANE_WORDS[problem.lane]} ${AREA_IN_WORDS[problem.area]}.`;
     }
     case "aboveMaximum":
       return `The league allows at most ${problem.maximum} ${AREA_COUNT_WORDS[problem.area]}. You have ${problem.starterCount}.`;
     case "roleNotOffered":
-      return `"${problem.role}" isn't a role for ${LANE_WORDS[problem.lane]} ${AREA_IN_WORDS[problem.area]}, so ${nameOf(problem.playerCode)} can't play it.`;
+      return `${roleName(problem.role)} isn't a role for ${LANE_WORDS[problem.lane]} ${AREA_IN_WORDS[problem.area]}, so ${nameOf(problem.playerCode)} can't play it.`;
     case "belowMinimum":
       return `The league needs at least ${problem.minimum} ${AREA_COUNT_WORDS[problem.area]}. You have ${problem.starterCount}.`;
     case "noBackThree":
       return `${nameOf(problem.playerCode)} can only play ${roleName(problem.role)} with ${BACK_THREE} or more centre-backs. You have ${problem.centreBacks}.`;
     case "roleNotHis":
-      return `${nameOf(problem.playerCode)} plays ${problem.positions.join(", ")}, so he can't play ${roleName(problem.role)}.`;
+      return `${nameOf(problem.playerCode)} plays ${shownPositions(problem.positions)}, so he can't play ${roleName(problem.role)}.`;
     case "lineUnknown":
       return `${nameOf(problem.playerCode)} plays none of ${LINE_NAMES.join(", ")} yet, so he can't start.`;
     case "lineAboveMaximum":
-      return `The league starts at most ${problem.maximum} ${problem.line}; this line-up starts ${problem.starterCount}.`;
+      return `The league allows at most ${problem.maximum} ${problem.line}. You have ${problem.starterCount}.`;
     case "lineBelowMinimum":
-      return `The league starts at least ${problem.minimum} ${problem.line}; this line-up starts ${problem.starterCount}.`;
+      return `The league needs at least ${problem.minimum} ${problem.line}. You have ${problem.starterCount}.`;
   }
 }
 

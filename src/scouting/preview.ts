@@ -37,6 +37,7 @@ export const previewListedPlayer = (code: number, name: string, fullName: string
   positions,
   ownerTeamName,
   onWaivers: null,
+  positioned: true,
   seasonPoints: null,
   points: null,
   figures: NO_FIGURES,

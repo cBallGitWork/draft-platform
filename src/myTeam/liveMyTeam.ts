@@ -41,6 +41,7 @@ export const liveMyTeam: MyTeamSeam = {
     return useLastLoaded(useMemo(() => loaded && teamSquadAt(loaded, minute), [loaded, minute]), leagueId);
   },
   useOtherSquad: (leagueId, teamId) => useQuery(api.squads.otherSquad.ofTeam, { leagueId, teamId }),
+  useLastGameweek: (leagueId, playerCode) => useQuery(api.matchup.lastGameweek.ofPlayer, playerCode === null ? "skip" : { leagueId, playerCode }),
   // My team is for a signed-in manager, so the query is never skipped as Mail's is.
   useLatestMail: (leagueId) => useQuery(api.mail.mail.latest, { leagueId }),
   useSquadNumbers: function useSquadNumbers() {

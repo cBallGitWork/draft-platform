@@ -1,6 +1,7 @@
 // What Scouting says, in one place for Craig to change in the pull request.
 
 import type { Area } from "../../convex/lineup/pitch";
+import { shownPosition } from "../../convex/positions/positionTables";
 import type { WaiverOrderType } from "../../convex/rules/leagueRulesShape";
 import { RANKED_MINUTES } from "../../convex/scouting/per90Figures";
 import { PERIOD_GAMEWEEKS } from "../../convex/scouting/periods";
@@ -117,7 +118,7 @@ export const columns = {
   name: { short: "Player", long: "Player" },
   club: { short: "Club", long: "Club" },
   positions: { short: "Pos", long: "Positions" },
-  owner: { short: "Status", long: "The team that owns him in this league, or when bids on him settle" },
+  owner: { short: "Status", long: "Who owns him, or when bids on him settle" },
   minutes: { short: "Mins", long: `${FIGURE_NAMES.minutes} this season` },
   seasonPoints: { short: "Pts", long: `Season points ${underSiteScoringWords}` },
   goals: { short: "G", long: `${FIGURE_NAMES.goals} this season` },
@@ -144,8 +145,8 @@ export function periodColumns(period: Period, gameweeks: readonly number[]) {
 /** The star after a shortlisted player's name, for screen readers and the hover. */
 export const shortlistedLabel = "On your shortlist";
 /** A row of the list, for screen readers: pressing it opens his panel. The chip it shows, if any,
- *  comes first (WCAG 2.5.3; S12.14): "CDM: show Rice's panel". */
-export const selectPlayerLabel = (name: string, chip: string | null) => `${chip === null ? "" : `${chip}: `}Show ${name}'s panel`;
+ *  comes first (WCAG 2.5.3; S12.14): "DM: show Rice's panel". */
+export const selectPlayerLabel = (name: string, chip: string | null) => `${chip === null ? "" : `${shownPosition(chip)}: `}Show ${name}'s panel`;
 
 /** The selected player's panel at the top of the right column (the approved picture). */
 export { SEASON_POINTS_WORDS as panelSeasonPointsWords } from "../shared/words";
@@ -186,7 +187,7 @@ export const yourClaimWords = (rank: number, run: FirstRun) => {
 };
 export const compareWithAnotherWords = "Compare with another…";
 /** The manager's own player at his main position (Craig, 9 Nov 2026, on #1028, answer 1). */
-export const compareWithYourWords = (position: string, name: string) => `Compare with your ${position}, ${name}`;
+export const compareWithYourWords = (position: string, name: string) => `Compare with your ${shownPosition(position)}, ${name}`;
 export const pickSecondWords = (name: string) => `Pick a second player in the list to compare with ${name}.`;
 export const playerCardLinkWords = "Player card ›";
 
@@ -212,7 +213,7 @@ export function seasonColumns(lastSeason: number | null) {
 /** Why a figure isn't there yet (shared/words.ts), and Suits waits on role stars and scouts
  *  (spec/19, Role stars). */
 export { noSeasonPointsWords } from "../shared/words";
-export const noPeriodPointsWords = "No points: none of his matches in these gameweeks is scored.";
+export const noPeriodPointsWords = "No points. None of his matches in these gameweeks is scored.";
 export const noRoleFitYetWords = "Nothing here until stars and scouts are in.";
 
 /** Two players side by side (spec/19, The players list); "with your player" when the second is the
