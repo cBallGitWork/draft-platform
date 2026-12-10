@@ -270,7 +270,7 @@ export const deadlineSetWords = (gameweek: number) => `${gameweekTitle(gameweek)
 export const resetLeagueTitle = "Reset a league";
 export const resetLeagueLabel = "League";
 export const resetLeagueWords = "Reset to before the draft";
-export const resetLeagueHint = "Squads, picks, lineups and results go. Managers and settings stay, and the draft can run again.";
+export const resetLeagueHint = "Squads, picks, line-ups and results go. Managers and settings stay, and the draft can run again.";
 export const noTestLeaguesWords = "No leagues to reset.";
 export const moreTestLeaguesWords = "There are more leagues than these.";
 export const leagueResetWords = (league: string) => `${league} is back to before its draft.`;
