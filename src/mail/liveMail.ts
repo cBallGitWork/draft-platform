@@ -27,6 +27,7 @@ export function useLiveMail(leagueId: Id<"leagues"> | null): { mail: MailSeam; u
   const open = useMutation(api.mail.mail.open);
   const write = useMutation(api.mail.mail.writeToLeague);
   const askToBeCommissioner = useAskToRun();
+  const vote = useMutation(api.leagues.commissionerAsks.vote);
 
   const mail = useMemo<MailSeam>(
     () => ({
@@ -41,8 +42,9 @@ export function useLiveMail(leagueId: Id<"leagues"> | null): { mail: MailSeam; u
       },
       writeToLeague: (letter) => refusalOf(() => write(letter), "Sending a letter to the league", sendFailedWords),
       askToBeCommissioner,
+      voteOnAsk: (leagueId, choice) => refusalOf(() => vote({ leagueId, choice }), "Voting on an ask to be commissioner", changeFailedWords),
     }),
-    [open, write, askToBeCommissioner],
+    [open, write, askToBeCommissioner, vote],
   );
   return { mail, unreadMail };
 }

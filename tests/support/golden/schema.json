@@ -8016,6 +8016,13 @@
             },
             "optional": true
           },
+          "askVote": {
+            "fieldType": {
+              "type": "id",
+              "tableName": "commissionerAsks"
+            },
+            "optional": true
+          },
           "readAt": {
             "fieldType": {
               "type": "number"

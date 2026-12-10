@@ -3,7 +3,7 @@ import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { fileLetter } from "../mail/letters";
-import { askVotedDownLetter } from "../mail/letterWords";
+import { askVotedDownLetter, askVoteLetter } from "../mail/letterWords";
 import { LEAGUES_READ_MOST, takeAllOrThrow, takeShown } from "../shared/cappedRead";
 import { adminOf, getLeague, managerOf, refuse, teamOf, teamsOf } from "../shared/leagueAccess";
 import { REVIEW_MS } from "../trades/tradeLimits";
@@ -100,7 +100,8 @@ export const ask = mutation({
     if (await runningVoteIn(ctx, leagueId)) refuse(commissionerAskRefusals.voteRunning);
     // One other manager at most, as in a two-team league: it passes at once (S01.6). Whether a
     // bigger league with one other manager does the same is Craig's call (#3284).
-    if ((await votersOnAsk(ctx, leagueId, email)).length <= 1) {
+    const voters = await votersOnAsk(ctx, leagueId, email);
+    if (voters.length <= 1) {
       await votedIn(ctx, league, email);
       return null;
     }
@@ -108,6 +109,7 @@ export const ask = mutation({
     const endsAt = Date.now() + REVIEW_MS;
     const scheduledId = await ctx.scheduler.runAt(endsAt, internal.leagues.commissionerAsks.finishVote, { askId });
     await ctx.db.patch("commissionerAsks", askId, { vote: { endsAt, scheduledId, for: [], against: [] } });
+    await fileLetter(ctx, league, "commissioner", voters, askVoteLetter(email), undefined, undefined, { askVote: askId });
     return null;
   },
 });
@@ -141,6 +143,9 @@ export const vote = mutation({
   },
 });
 
+/** How `email` voted on the running vote: only their own vote, never how it stands (S01.8). */
+const voteOf = (vote: RunningVote["vote"], email: string) => (vote.for.includes(email) ? "for" : vote.against.includes(email) ? "against" : null);
+
 /** How the caller voted on the ask the league is voting on: only their own vote, never how it
  *  stands, until the result (S01.8); null if they haven't voted or no vote runs. */
 export const myVote = query({
@@ -149,10 +154,21 @@ export const myVote = query({
   handler: async (ctx, { leagueId }) => {
     const { email } = await managerOf(ctx, leagueId);
     const running = await runningVoteIn(ctx, leagueId);
-    if (running === null) return null;
-    return running.vote.for.includes(email) ? "for" : running.vote.against.includes(email) ? "against" : null;
+    return running === null ? null : voteOf(running.vote, email);
   },
 });
+
+export const askVoteShape = v.object({ leagueId: v.id("leagues"), mine: v.union(v.null(), voteChoice) });
+export type AskVote = Infer<typeof askVoteShape>;
+
+/** Where `email` stands on the vote on `askId` a letter asks them for (S01.8): their league and
+ *  their own vote while it runs and they may vote, never the count; null once it has ended. */
+export async function askVoteStanding(ctx: QueryCtx, askId: Id<"commissionerAsks">, email: string): Promise<AskVote | null> {
+  const ask = await ctx.db.get("commissionerAsks", askId);
+  if (ask === null || ask.decision !== undefined || ask.vote === undefined) return null;
+  if (!(await votersOnAsk(ctx, ask.leagueId, ask.email)).includes(email)) return null;
+  return { leagueId: ask.leagueId, mine: voteOf(ask.vote, email) };
+}
 
 /** The vote's 24 hours are up: short of a majority for, the ask fails and only the asker is told,
  *  free to ask again at once (S01.9). An ask already decided, or a league since deleted, leaves

@@ -22,6 +22,7 @@ const convex = vi.hoisted(() => ({
   queried: [] as string[],
   open: vi.fn(),
   write: vi.fn(),
+  vote: vi.fn(),
 }));
 vi.mock("convex/react", async () => {
   /** A query's fake that notes it was asked for, and gives what `answer` reads unless skipped. */
@@ -35,7 +36,7 @@ vi.mock("convex/react", async () => {
         "mail/mail:letters": noted("mail/mail:letters", () => convex.letters),
         "mail/mail:unreadCount": noted("mail/mail:unreadCount", () => convex.unread),
       },
-      mutations: { "mail/mail:open": convex.open, "mail/mail:writeToLeague": convex.write, "leagues/commissionerAsks:ask": vi.fn() },
+      mutations: { "mail/mail:open": convex.open, "mail/mail:writeToLeague": convex.write, "leagues/commissionerAsks:ask": vi.fn(), "leagues/commissionerAsks:vote": convex.vote },
     }),
     useConvexAuth: () => ({ isAuthenticated: convex.signedIn }),
   };
@@ -97,6 +98,14 @@ test("any other failure to send is logged and said plainly", async () => {
 
   expect(await live().mail.writeToLeague(letter)).toBe(sendFailedWords);
   expect(logged).toHaveBeenCalledWith("Sending a letter to the league failed:", failure);
+});
+
+test("S01.8 a vote on an ask to be commissioner goes to the server, and a refusal comes back in its own words", async () => {
+  convex.vote.mockResolvedValue(null);
+  expect(await live().mail.voteOnAsk(A_LEAGUE_ID, "for")).toBeNull();
+  expect(convex.vote).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID, choice: "for" });
+  convex.vote.mockRejectedValue(new ConvexError("There's no commissioner vote on."));
+  expect(await live().mail.voteOnAsk(A_LEAGUE_ID, "against")).toBe("There's no commissioner vote on.");
 });
 
 test("a letter that can't be marked read is logged, and opening it doesn't reject", async () => {

@@ -11,7 +11,7 @@ import { admin, openApp } from "../../support/src/shell.harness";
 
 const ASK = { askId: "ask-1" as Id<"commissionerAsks">, leagueName: "Sunday League", email: "ann@example.com" };
 
-describe("asks to be commissioner", () => {
+describe("asks to be commissioner", () => { // one-home-ok: a test's title, not the letter's words
   it("S01.3 lists each ask, and Approve and Refuse decide it", async () => {
     const app = openApp(ADMIN_PATH, admin, { admin: { commissionerAsks: [ASK] } });
     const asks = await screen.findByRole("list", { name: commissionerAsksTitle });
