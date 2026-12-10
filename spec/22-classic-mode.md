@@ -28,6 +28,12 @@ from 18 Nov 2026: "Yes, do both" (Craig, on the spec PR and the build issues).
   admin-tunable, and the change counts from each league's own deadline, only between gameweeks.
   `S22.6`
 - The admin can override a player's line. `S22.7`
+- A new signing with no starts takes his line from Sportmonks' label for him, its detailed
+  position first, so an attacking midfielder or a winger is AM and a central or defensive
+  midfielder CM. It counts at once, shown as unconfirmed until the admin confirms it, and starts
+  take over once he has them (Craig, 19 Nov 2026, on #2639). A label that covers two lines gives
+  the one most of its positions sit in: "Midfielder" is CM, "Attacker" FWD (Craig, 10 Dec 2026,
+  on #2760). `S22.23`
 
 ## The lineup
 
