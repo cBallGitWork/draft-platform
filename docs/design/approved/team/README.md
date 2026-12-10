@@ -1,7 +1,7 @@
 # My team: Tactics
 
 **Contents:** [The pictures](#the-pictures) · [Approved](#approved) · [The Football Manager idea](#the-football-manager-idea) ·
-[Redrawn 2 Dec 2026](#redrawn-2-dec-2026) · [Interaction notes](#interaction-notes) · [Placeholders](#placeholders) ·
+[Last GW, 10 Dec 2026](#last-gw-10-dec-2026) · [Redrawn 2 Dec 2026](#redrawn-2-dec-2026) · [Interaction notes](#interaction-notes) · [Placeholders](#placeholders) ·
 [Classic mode](#classic-mode) · [Settings](#settings) · [Canvas](#canvas)
 
 Route: `/team`, the Tactics tab, checked on `/team?preview=manager`.
@@ -10,7 +10,7 @@ Route: `/team`, the Tactics tab, checked on `/team?preview=manager`.
 
 - `1440.png`: the Tactics tab at rest, nobody tapped (source `TacticsA9a.dc.html`).
 - `1440-selected.png`: Caicedo tapped, his panel open on top of the right column, his row and his
-  pitch cell marked (`TacticsA9a-Selected.dc.html`).
+  pitch cell marked, the Last GW block under Last 5 in role (`TacticsA9a-Selected.dc.html`).
 - `1440-formations.png`: the formation window opened from All formations, on Classics, with AC Milan
   picked and previewed (Formation card A8).
 - `1440-formations-presets.png`: the same window on Your presets, with 4-3-3 press picked and
@@ -34,6 +34,13 @@ thumbnail has no labels.
   order; a tapped match shows what earned the role's points; his season per 90 for the role's
   stats, ranked ("6th"); where he moves on a small pitch; a word beside the stars; "Punishes" for
   the bad side; no notes on the obvious.
+
+## Last GW, 10 Dec 2026
+
+Craig, "Approve", of the Last GW block in Caicedo's panel (#3180, for #2445; `spec/12` S12.44):
+a grey "Last GW" bar with the gameweek, the match ("CHE 2–0 WOL FT", which opens its match page)
+and his total, then a line per category with its rule under it in muted ink, as the matchup's
+breakdown has them, his role's line last, and the scoring set's version. The lines are a sample.
 
 ## Redrawn 2 Dec 2026
 
