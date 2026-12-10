@@ -84,6 +84,7 @@ export const SAKA: PlayerCard = {
   fullName: "Bukayo Saka",
   club: ARSENAL,
   clubNumber: 7,
+  photo: null,
   gone: false,
   positions: ["W", "CAM"],
   pricedAt: ["CAM", "W"],

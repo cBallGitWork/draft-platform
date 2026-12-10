@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
-import { settingRefusals } from "../../convex/admin/platformSettingDefaults";
+import { settingRefusals, type SettingName } from "../../convex/admin/platformSettingDefaults";
 import { useChoiceAmong } from "../shared/useChoiceAmong";
 import { Loading, PANEL_BODY, Panel } from "../ui/Panel";
+import { TickBox } from "../ui/TickBox";
 import { ClubSelect, NumberField } from "./fields";
 import type { PanelProps } from "./panelProps";
 import type { PlatformSettings } from "./seam";
@@ -15,6 +16,7 @@ import {
   removeAfterLabel,
   saveSiteSettingsWords,
   saveThresholdsWords,
+  showPlayerPhotosLabel,
   siteSettingLabels,
   siteSettingsLoadingWords,
   siteSettingsTitle,
@@ -87,11 +89,11 @@ export function Thresholds({ queue, seam, change }: PanelProps) {
   );
 }
 
-const SITE_SETTINGS = Object.keys(siteSettingLabels) as (keyof PlatformSettings)[];
+const SITE_SETTINGS = Object.keys(siteSettingLabels) as SettingName[];
 
 /** The site's own settings (spec/15, #1555): the stat-correction window (spec/07), each team's
- *  scouts (spec/19) and matchday mode's hours (spec/12), saved together; the server says why a
- *  value is refused. */
+ *  scouts (spec/19), matchday mode's hours (spec/12) and whether cards show photos (S12.46), saved
+ *  together; the server says why a value is refused. */
 export function SiteSettings({ seam, change }: Omit<PanelProps, "queue">) {
   const settings = seam.usePlatformSettings();
   return (
@@ -107,13 +109,14 @@ export function SiteSettings({ seam, change }: Omit<PanelProps, "queue">) {
 
 function SiteSettingsForm({ settings, seam, change }: { settings: PlatformSettings } & Omit<PanelProps, "queue">) {
   const [typed, setTyped] = useState(() => Object.fromEntries(SITE_SETTINGS.map((name) => [name, String(settings[name])])));
+  const [showPhotos, setShowPhotos] = useState(settings.showPlayerPhotos);
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const values = Object.fromEntries(SITE_SETTINGS.map((name) => [name, Number(typed[name])])) as PlatformSettings;
-    void change.run(() => seam.savePlatformSettings(values));
+    const numbers = Object.fromEntries(SITE_SETTINGS.map((name) => [name, Number(typed[name])])) as Record<SettingName, number>;
+    void change.run(() => seam.savePlatformSettings({ ...numbers, showPlayerPhotos: showPhotos }));
   }
   // The field a refusal names, while it still holds the refused value (S15.14).
-  const refusalOf = (name: keyof PlatformSettings) => (change.problem === settingRefusals[name](Number(typed[name])) ? change.problem : null);
+  const refusalOf = (name: SettingName) => (change.problem === settingRefusals[name](Number(typed[name])) ? change.problem : null);
   return (
     <form onSubmit={save} className={PANEL_BODY}>
       {SITE_SETTINGS.map((name) => (
@@ -126,6 +129,9 @@ function SiteSettingsForm({ settings, seam, change }: { settings: PlatformSettin
           refusal={refusalOf(name)}
         />
       ))}
+      <TickBox checked={showPhotos} onChange={setShowPhotos}>
+        {showPlayerPhotosLabel}
+      </TickBox>
       <button type="submit" disabled={change.busy} className="secondary-action self-start">
         {saveSiteSettingsWords}
       </button>

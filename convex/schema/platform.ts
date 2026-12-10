@@ -34,6 +34,8 @@ export const platformTables = {
       v.object({ name: v.literal("positionsApproveMode"), value: approveMode }),
       v.object({ name: v.literal("playerKey"), value: feedKey }),
       v.object({ name: v.literal("clubKey"), value: feedKey }),
+      /** Whether cards show Sportmonks' photos, or every one his club's shirt (S12.46). */
+      v.object({ name: v.literal("showPlayerPhotos"), value: v.boolean() }),
     ),
   ).index("by_name", ["name"]),
 };

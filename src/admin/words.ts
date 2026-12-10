@@ -5,7 +5,7 @@ import type { ChangeThresholds } from "../../convex/positions/positionChanges";
 import { STARTS_FOR_A_POSITION, type ApproveMode, type PositionSource } from "../../convex/positions/positions";
 import type { Availability } from "../../convex/availability/availability";
 import type { FeedState } from "../../convex/admin/feedState";
-import type { PlatformSettings } from "../../convex/admin/platformSettings";
+import type { SettingName } from "../../convex/admin/platformSettingDefaults";
 import type { Pattern } from "../../convex/football/clubColours";
 import { FEED_NAMES, FEEDS, feedNameOf, lateAfterSetting, type LateAfterSetting } from "../../convex/shared/feedSchedule";
 import { FEEDBACK_TITLE } from "../feedback/words";
@@ -88,7 +88,7 @@ export const removeAfterLabel = `Remove after this many ${IN_A_ROW_ELSEWHERE}`;
 export const saveThresholdsWords = "Save";
 
 export const siteSettingsTitle = "Site settings";
-export const siteSettingLabels: Record<keyof PlatformSettings, string> = {
+export const siteSettingLabels: Record<SettingName, string> = {
   statCorrectionWindowMinutes: "Minutes after full time that stats can be corrected",
   scoutsPerTeam: "Scouts each team has",
   matchdayHoursBefore: "Hours matchday mode starts before the first kick-off",
@@ -98,6 +98,8 @@ export const siteSettingLabels: Record<keyof PlatformSettings, string> = {
     FEEDS.map((feed) => [lateAfterSetting(feed), `Minutes with no data before ${FEED_NAMES[feed].name}, from ${FEED_NAMES[feed].source}, is late`]),
   ) as Record<LateAfterSetting, string>),
 };
+/** The tick box that turns Sportmonks' photos off on every card (S12.46), as Craig worded it. */
+export const showPlayerPhotosLabel = "Show player photos, from Sportmonks";
 export const saveSiteSettingsWords = "Save the settings";
 export const siteSettingsLoadingWords = "Loading the settings…";
 

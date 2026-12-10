@@ -51,6 +51,8 @@ export const playerRecord = v.object({
   /** His date of birth, "2001-09-05", where the feed sends one (#1421): what tells two men of one
    *  name at a club apart when Sportmonks' players are linked to FPL's. */
   birthDate: v.optional(v.string()),
+  /** His photo's address, where Sportmonks has one (S12.7); FPL's rows never hold one. */
+  photo: v.optional(v.string()),
 });
 
 export const fixtureRecord = v.object({

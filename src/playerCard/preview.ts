@@ -147,6 +147,8 @@ function cardOf(player: PreviewPlayer): PlayerCard {
     club: player.club,
     // A made-up club number, a different one each.
     clubNumber: player.code + 6,
+    // No photo, so the preview asks no outside host for one.
+    photo: null,
     gone: false,
     positions: player.positions,
     pricedAt: cardPositions(player.positions),

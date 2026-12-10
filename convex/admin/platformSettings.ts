@@ -12,7 +12,8 @@ import { FIRST_PLATFORM_SETTINGS, settingFewest, settingRefusals, type PlatformS
 
 export type { PlatformSettings };
 
-const NAMES = Object.keys(FIRST_PLATFORM_SETTINGS) as SettingName[];
+/** The settings that are numbers. */
+const NAMES = Object.keys(settingRefusals) as SettingName[];
 
 const platformSettings = v.object({
   statCorrectionWindowMinutes: v.number(),
@@ -20,6 +21,7 @@ const platformSettings = v.object({
   matchdayHoursBefore: v.number(),
   matchdayHoursAfter: v.number(),
   ...(Object.fromEntries(FEEDS.map((feed) => [lateAfterSetting(feed), v.number()])) as Record<LateAfterSetting, VFloat64<number>>),
+  showPlayerPhotos: v.boolean(),
 });
 
 /** Every platform setting, the admin's or the default, for his dashboard. */
@@ -29,7 +31,7 @@ export const settings = query({
   handler: async (ctx): Promise<PlatformSettings> => {
     await adminOf(ctx);
     const values = await Promise.all(NAMES.map((name) => valueOf(ctx, name)));
-    return Object.fromEntries(NAMES.map((name, i) => [name, values[i]])) as PlatformSettings;
+    return { ...Object.fromEntries(NAMES.map((name, i) => [name, values[i]])), showPlayerPhotos: await showPlayerPhotos(ctx) } as PlatformSettings;
   },
 });
 
@@ -80,11 +82,17 @@ export async function lateAfterMsOf(ctx: QueryCtx): Promise<Record<Feed, number>
   return Object.fromEntries(FEEDS.map((feed, i) => [feed, minutes[i] * MINUTE_MS])) as Record<Feed, number>;
 }
 
-/** Checks every value before setting any, so a refusal sets nothing. */
-async function saveAll(ctx: MutationCtx, values: Partial<PlatformSettings>) {
-  const entries = Object.entries(values) as [SettingName, number][];
+/** Whether cards show Sportmonks' photos: the admin's setting, or on (S12.46). */
+export async function showPlayerPhotos(ctx: QueryCtx): Promise<boolean> {
+  return (await savedSetting(ctx, "showPlayerPhotos")) ?? FIRST_PLATFORM_SETTINGS.showPlayerPhotos;
+}
+
+/** Checks every number before setting any, so a refusal sets nothing. */
+async function saveAll(ctx: MutationCtx, { showPlayerPhotos, ...numbers }: Partial<PlatformSettings>) {
+  const entries = Object.entries(numbers) as [SettingName, number][];
   for (const [name, value] of entries) if (!Number.isInteger(value) || value < settingFewest(name)) refuse(settingRefusals[name](value));
   for (const [name, value] of entries) await saveSetting(ctx, name, value);
+  if (showPlayerPhotos !== undefined) await saveSetting(ctx, "showPlayerPhotos", showPlayerPhotos);
 }
 
 /** The admin's setting, or the default, never under its fewest: an expected gap of 0 saved before

@@ -12,7 +12,8 @@ import { seasonRules } from "../rules/rulesHistory";
 import { siteScoringAt, siteVersionByGameweek } from "../scoring/siteVersions";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { memberOf } from "../shared/leagueAccess";
-import { clubNumberOf, clubsByCode, hasLeft, playerByCode, type Clubs } from "../shared/players";
+import { clubNumberOf, clubsByCode, hasLeft, playerByCode, sportmonksPhotoOf, type Clubs } from "../shared/players";
+import { showPlayerPhotos } from "../admin/platformSettings";
 import { ownerOf, placeOf } from "../squads/squadPlace";
 import { MINUTES_STAT, statsIfWhole, statValue } from "../stats/matchRecords";
 import { playsIn } from "../gameweekScorer/heldMatches";
@@ -102,6 +103,9 @@ const playerCard = v.object({
    *  him one: the card shows his club's number, never his owner's squad number (Craig, 12 Nov 2026,
    *  on #1496). */
   clubNumber: v.union(v.number(), v.null()),
+  /** Sportmonks' photo of him, which his portrait shows in place of his shirt (S12.7), or null where
+   *  it has none or the admin has turned photos off (S12.46). */
+  photo: v.union(v.string(), v.null()),
   /** The feed no longer sends him: he has left the Premier League. */
   gone: v.boolean(),
   positions: v.array(position),
@@ -153,6 +157,7 @@ export const card = query({
       fullName: player.fullName,
       club: await clubs(player.clubCode),
       clubNumber: await clubNumberOf(ctx, player.code),
+      photo: (await showPlayerPhotos(ctx)) ? await sportmonksPhotoOf(ctx, player.code) : null,
       gone: hasLeft(player),
       positions,
       pricedAt,

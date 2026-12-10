@@ -1,5 +1,5 @@
 import { Link, useCanGoBack, useRouter } from "@tanstack/react-router";
-import { useId, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { SCOUTING_PATH } from "../frame/menu";
 import { otherTeamPath } from "../myTeam/paths";
@@ -40,7 +40,7 @@ export function CardHead({ league, card, shown, seam }: { league: LeagueSummary;
   return (
     <section aria-labelledby={titleId} className="flex flex-wrap items-center gap-x-6 gap-y-2 bg-plate px-3 py-2 shadow-bevel-plate">
       <Back />
-      <ClubShirt card={card} />
+      <Portrait card={card} />
       <div className="flex flex-col gap-1">
         <span className="flex items-center gap-2">
           <h1 id={titleId} className="text-title display-face">
@@ -68,9 +68,18 @@ export function CardHead({ league, card, shown, seam }: { league: LeagueSummary;
   );
 }
 
-/** His portrait: his club's shirt as the site draws it, never a photo (S12.7), with his club number
- *  on it, named as his club's so a rival never takes it for his owner's squad number (Craig, 12 Nov
- *  2026, on #1496); a blank shirt while no number is held. */
+/** His portrait (S12.7): Sportmonks' photo of him in the shirt's spot and size, and his club's shirt
+ *  where there is none, the admin has turned photos off (S12.46) or the photo fails to load. */
+function Portrait({ card }: { card: PlayerCard }) {
+  const [failed, setFailed] = useState<string | null>(null);
+  if (card.photo === null || failed === card.photo) return <ClubShirt card={card} />;
+  const photo = card.photo;
+  return <img src={photo} alt="" onError={() => setFailed(photo)} className="size-shirt-portrait shrink-0 object-cover" />;
+}
+
+/** His club's shirt as the site draws it, with his club number on it, named as his club's so a
+ *  rival never takes it for his owner's squad number (Craig, 12 Nov 2026, on #1496); a blank shirt
+ *  while no number is held. */
 function ClubShirt({ card }: { card: PlayerCard }) {
   const shirt = <Shirt number={card.clubNumber} clubCode={card.club.code} goalkeeper={card.positions.includes("GK")} size="size-shirt-portrait" />;
   if (card.clubNumber === null) return shirt;
