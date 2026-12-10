@@ -8,7 +8,7 @@ import { FIRST_PLATFORM_SETTINGS, settingRefusals } from "../../../convex/admin/
 import { FEED_SCHEDULES, FEEDS, lateAfterMs, lateAfterSetting } from "../../../convex/shared/feedSchedule";
 import { MINUTE_MS } from "../../../convex/shared/time";
 import { ADMIN_PATH } from "../../../src/admin/paths";
-import { saveSiteSettingsWords, siteSettingLabels, siteSettingsLoadingWords, siteSettingsTitle } from "../../../src/admin/words";
+import { saveSiteSettingsWords, showPlayerPhotosLabel, siteSettingLabels, siteSettingsLoadingWords, siteSettingsTitle } from "../../../src/admin/words";
 import type { AdminData } from "../../support/src/admin.harness";
 import { descriptionOf } from "../../support/src/describedBy";
 import { admin, openApp } from "../../support/src/shell.harness";
@@ -80,6 +80,17 @@ describe("the site's settings", () => {
     expect(descriptionOf(gap)).toBe(refused);
     expect(gap.nextElementSibling?.textContent).toBe(refused);
     expect(descriptionOf(input(lateAfterSetting("sportmonksLive")))).toBe("");
+  });
+
+  it("S12.46: shows the photos tick box, ticked until turned off, and saves it with the rest", async () => {
+    const app = openDashboard();
+    const { panel } = await settingsPanel();
+    const photos = within(panel).getByRole("checkbox", { name: showPlayerPhotosLabel }) as HTMLInputElement;
+    expect(photos.checked).toBe(true);
+    await userEvent.click(photos);
+    await userEvent.click(within(panel).getByRole("button", { name: saveSiteSettingsWords }));
+
+    expect(app.admin.savePlatformSettings).toHaveBeenCalledExactlyOnceWith({ ...FIRST_PLATFORM_SETTINGS, showPlayerPhotos: false });
   });
 
   it("says so while they load", async () => {

@@ -281,7 +281,7 @@ describe("the card's head (#1027)", () => {
     expect(scouting.getAttribute("aria-current")).toBe("page");
   });
 
-  it("S12.7: his portrait is his club's shirt as the site draws it, in its colours, never a photo", async () => {
+  it("S12.7: with no photo, his portrait is his club's shirt as the site draws it, in its colours", async () => {
     openCard();
     const shirt = (await headOf()).getByRole("img", { name: clubNumberLabel(7) }).querySelector<SVGPathElement>("svg path")!;
     expect([shirt.style.fill, screen.getByRole("region", { name: SAKA.fullName }).querySelector("img")]).toEqual([styledColour(CLUB_COLOURS[ARSENAL.code].primary), null]);
