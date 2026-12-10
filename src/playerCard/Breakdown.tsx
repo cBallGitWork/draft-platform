@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { NamedCategories, RoleLine } from "../../convex/scoring/breakdownShape";
 import { adjustmentWords, figureWords, nothingEarnedWords, roleMadeOfWords, scoredUnderWords, totalWords, whyWords } from "./words";
 
@@ -36,7 +37,7 @@ export function CategoryLines({ categories, version }: { categories: NamedCatego
 
 /** What his role or an instruction did to his points: "Role points, Poacher: +1" (`label`, the role's
  *  name by default), and what made it, each side apart. */
-export function RoleWords({ role, label = role.name }: { role: RoleLine; label?: string }) {
+export function RoleWords({ role, label = role.name }: { role: RoleLine; label?: ReactNode }) {
   return (
     <>
       {label}: <span className="text-figure">{adjustmentWords(role.points)}</span>
