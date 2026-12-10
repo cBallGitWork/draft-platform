@@ -2,10 +2,13 @@
 // form, a player's points for it, and what his role points and stars mean.
 
 import type { PlayingState } from "../../../convex/football/matchScores";
+import type { MatchBreakdown } from "../../../convex/matchup/matchupShape";
+import type { CategoryWhy, Cut, PricedBy, SlotValue } from "../../../convex/scoring/scoring";
 import { figureWords } from "../../../convex/shared/numberWords";
 import { STARS_WINDOW } from "../../../convex/stars/stars";
 import type { Result } from "../../../convex/table/standings";
-import { listSeparator, notHeldLabel, notYetWords } from "../words";
+import { AREA_PLAYER_WORDS, listSeparator, notHeldLabel, notYetWords, signedWords } from "../words";
+import { weekdayTimeWords } from "../when/words";
 
 /** Between the two sides of a match or a fixture: "Hull City v Everton". */
 export const versusWords = "v";
@@ -98,3 +101,72 @@ export const rolePointsExplained = "His role adds or takes points for how he doe
 export const starsExplained = `Stars rank him in a role against players in his area over his last ${STARS_WINDOW} matches. They never change his points.`;
 export const roleFitExplained = `His stars for the role he plays. ${starsExplained}`;
 export const bestRoleExplained = `The role he has the most stars for. ${starsExplained}`;
+
+/** A match's breakdown (spec/14, On screen): the player card's, the matchup's and My team's Last GW
+ *  block's (S12.44). One of his matches, opening its page, named by its clubs and score with its
+ *  clock (the approved picture's "NFO 1–0 BRE 67'", "NFO 1–0 BRE FT"); before kickoff, "NFO v BRE
+ *  Sat 3pm". With a club the football sync doesn't hold, by its kickoff alone ("Sat 3pm"). */
+export const breakdownMatchWords = ({ home, away, kickoff, score }: Pick<MatchBreakdown, "home" | "away" | "kickoff" | "score">) => {
+  if (home === null || away === null) return kickoff === null ? "His match" : weekdayTimeWords(kickoff);
+  if (score === null || score.state === "upcoming") return [home, versusWords, away, ...(kickoff === null ? [] : [weekdayTimeWords(kickoff)])].join(" ");
+  const goals = score.homeGoals !== null && score.awayGoals !== null ? scoreWords(score.homeGoals, score.awayGoals) : versusWords;
+  const when = score.state === "fullTime" ? fullTime.short : clockWords(score.state, score.clockLabel, score.minutes);
+  return `${home} ${goals} ${away} ${when}`;
+};
+/** Under best match, the lower of his double gameweek's two (spec/03; Craig, 6 Nov 2026). */
+export const notCountedWords = "Not counted: best match";
+export const nothingEarnedWords = "No category earned him points.";
+/** Why a category's points are what they are (spec/14, On screen), after its name, with its points
+ *  apart at the line's end (the approved picture): "1 at 5 each for Midfield", "4, 1 for every 3",
+ *  "14, 2 for 10 or more and 2 for 12 or more, held to at most 2", "1 at 4 each for Defence, but
+ *  none under 60 minutes", "2 at 1 each, reaching its limit of at most 2": the last cost him
+ *  nothing (#863). */
+export const whyWords = ({ actions, value, pricedBy, cut }: CategoryWhy) => `${valueWords(value, actions)}${pricedByWords(pricedBy)}${cutWords(cut)}`;
+const valueWords = (value: SlotValue, actions: number) => {
+  switch (value.shape) {
+    case "perAction":
+      return `${figureWords(actions)} at ${figureWords(value.points)} each`;
+    case "perCount":
+      return `${figureWords(actions)}, ${figureWords(value.points)} for every ${figureWords(value.every)}`;
+    case "bands":
+      return `${figureWords(actions)}, ${value.earned.length === 0 ? "no band reached" : value.earned.map(({ atLeast, points }) => `${figureWords(points)} for ${figureWords(atLeast)} or more`).join(" and ")}`;
+  }
+};
+const pricedByWords = (pricedBy: PricedBy) => {
+  switch (pricedBy.by) {
+    case "all":
+      return "";
+    case "area":
+      return ` for ${AREA_PLAYER_WORDS[pricedBy.area]}`;
+    case "position":
+      return ` for ${pricedBy.position}`;
+    case "formation":
+      return ` for a ${pricedBy.formation}`;
+    default:
+      // A classic league's: "for CM" (spec/22 `S22.19`).
+      return ` for ${pricedBy.line}`;
+  }
+};
+const cutWords = (cut: Cut | null) => {
+  if (cut === null) return "";
+  switch (cut.by) {
+    case "minutes":
+      return `, but none under ${figureWords(cut.atLeast)} minutes`;
+    case "max":
+      return `, held to at most ${figureWords(cut.limit)}`;
+    case "min":
+      return `, held to at least ${figureWords(cut.limit)}`;
+    case "atMax":
+      return `, reaching its limit of at most ${figureWords(cut.limit)}`;
+    case "atMin":
+      return `, reaching its limit of at least ${figureWords(cut.limit)}`;
+  }
+};
+/** The breakdown's last line: the version of the site's scoring the match was scored under. */
+export const scoredUnderWords = (version: string | null) => `Scored under ${version === null ? "the first scoring set" : `version ${version}`}`;
+/** A role's points, signed: "+2", "−1", "0". */
+export const adjustmentWords = signedWords;
+/** What made his role's points, each side that moved him with its stats (Craig, 5 Nov 2026): "+2:
+ *  1 goal in box, 1 shot on target in box; −1: 1 big chance missed". */
+export const roleMadeOfWords = (sides: readonly { points: number; lines: readonly { name: string; actions: number }[] }[]) =>
+  sides.map(({ points, lines }) => `${signedWords(points)}: ${lines.map(({ name, actions }) => `${actions} ${name.toLowerCase()}`).join(", ")}`).join("; ");

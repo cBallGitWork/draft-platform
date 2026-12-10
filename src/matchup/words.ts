@@ -1,8 +1,8 @@
 // What the matchup says, in one place for Craig to change in the pull request.
 
-import type { MatchBreakdown, MatchupSide, SlotStatus } from "../../convex/matchup/matchupShape";
+import type { MatchupSide, SlotStatus } from "../../convex/matchup/matchupShape";
 import { fewestTeamsWords, leagueAverageWords, noHeadToHeadsTotalPointsWords } from "../shared/words";
-import { clockWords, fullTime, halfTime, overrideLabels, removeOverrideWords, scoreWords, versusWords, VIDIPRINTER_TITLE } from "../shared/match/words";
+import { clockWords, fullTime, halfTime, overrideLabels, removeOverrideWords, versusWords, VIDIPRINTER_TITLE } from "../shared/match/words";
 import { gameweekWords, weekdayTimeWords, weekdayWords, whenWords } from "../shared/when/words";
 
 export { figureWords, noFigureWords } from "../shared/words";
@@ -127,18 +127,8 @@ export const openBreakdownLabel = (name: string) => `${name}'s points breakdown`
 export const tileButtonLabel = (shown: string, name: string) => `${shown}, ${openBreakdownLabel(name)}`;
 export { playerCardWords } from "../shared/words";
 export const closeBreakdownLabel = "Close";
-/** One of his matches, opening its page, named by its clubs and score with its clock (the approved
- *  picture's "NFO 1–0 BRE 67'", "NFO 1–0 BRE FT"); before kickoff, "NFO v BRE Sat 3pm". With a
- *  club the football sync doesn't hold, by its kickoff alone ("Sat 3pm"). */
-export const breakdownMatchWords = ({ home, away, kickoff, score }: Pick<MatchBreakdown, "home" | "away" | "kickoff" | "score">) => {
-  if (home === null || away === null) return kickoff === null ? "His match" : weekdayTimeWords(kickoff);
-  if (score === null || score.state === "upcoming") return [home, versusWords, away, ...(kickoff === null ? [] : [weekdayTimeWords(kickoff)])].join(" ");
-  const goals = score.homeGoals !== null && score.awayGoals !== null ? scoreWords(score.homeGoals, score.awayGoals) : versusWords;
-  const when = score.state === "fullTime" ? fullTime.short : clockWords(score.state, score.clockLabel, score.minutes);
-  return `${home} ${goals} ${away} ${when}`;
-};
-/** Under best match, the lower of his double gameweek's two (spec/03; Craig, 6 Nov 2026). */
-export const notCountedWords = "Not counted: best match";
+/** One of his matches, and the lower of a best match double gameweek's two: shared. */
+export { breakdownMatchWords, notCountedWords } from "../shared/match/words";
 export const noMatchBreakdownWords = "No match this gameweek.";
 /** The team override under each team's name, for whoever runs the league (spec/14 S14.3 to S14.6;
  *  #903): "set the total". The rest of its words are the player card's override's, in shared. */
