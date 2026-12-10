@@ -256,3 +256,12 @@ export const moreAsksWords = "More are waiting than these: the rest show as you 
 /** One row of his log: a move, or a clear, which sends the match back where the window rule puts it. */
 export const moveLogWords = ({ from, to }: { from: number | null; to: number | null }) =>
   to === null ? `Move cleared from ${gameweekWords(from)}` : `From ${gameweekWords(from)} to ${gameweekWords(to)}`;
+
+/** Test mode's panel, on staging only (spec/20 S20.25, S20.26; #3081). */
+export const testModeTitle = "Test mode";
+export const testDeadlineLabel = "Deadline";
+export const setDeadlineWords = "Set deadline";
+/** What setting it moves (Craig, 10 Dec 2026, on #3081): the time is the 15-minute deadline's. */
+export const setDeadlineHint =
+  "Moves the gameweek's kick-offs so the first is 15 minutes after this. Leagues with a different deadline move with it. The next football sync can put the real times back.";
+export const deadlineSetWords = (gameweek: number) => `Gameweek ${gameweek}'s deadline is set.`;

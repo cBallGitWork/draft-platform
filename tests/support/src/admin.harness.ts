@@ -34,6 +34,8 @@ export type AdminData = {
   moveLog?: { rows: readonly MatchMoveLogRow[]; more: boolean };
   /** Managers' asks to be commissioner (spec/01 S01.3). */
   commissionerAsks?: readonly WaitingAsk[];
+  /** Whether test mode is on (spec/20 S20.25): off, as on the live site, unless a test says. */
+  testMode?: boolean;
 };
 export const EMPTY_QUEUE: PositionsQueue = {
   newSignings: [],
@@ -60,6 +62,7 @@ export function fakeAdmin({
   gameweekMatches = [],
   moveLog,
   commissionerAsks = [],
+  testMode = false,
 }: AdminData = {}) {
   return {
     useQueue: vi.fn<AdminSeam["useQueue"]>(() => (loading ? undefined : queue)),
@@ -84,5 +87,7 @@ export function fakeAdmin({
     useCommissionerAsks: vi.fn<AdminSeam["useCommissionerAsks"]>(() => ({ asks: commissionerAsks, more: false })),
     approveAsk: vi.fn<AdminSeam["approveAsk"]>(async () => null),
     refuseAsk: vi.fn<AdminSeam["refuseAsk"]>(async () => null),
+    useTestModeOn: vi.fn<AdminSeam["useTestModeOn"]>(() => testMode),
+    setDeadline: vi.fn<AdminSeam["setDeadline"]>(async () => null),
   };
 }

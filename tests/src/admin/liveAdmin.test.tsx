@@ -29,6 +29,7 @@ const convex = vi.hoisted(() => ({
   gameweekMatches: vi.fn(),
   moveLog: vi.fn(),
   moveMatch: vi.fn(),
+  setDeadline: vi.fn(),
 }));
 vi.mock("convex/react", async () =>
   (await import("../../support/src/convexReact.harness")).fakeConvexReact({
@@ -55,6 +56,7 @@ vi.mock("convex/react", async () =>
       "gameweeks/matchMoves:move": convex.moveMatch,
       "leagues/commissionerAsks:approve": vi.fn(),
       "leagues/commissionerAsks:refuseAsk": vi.fn(),
+      "admin/testMode:setDeadline": convex.setDeadline,
     },
   }),
 );
@@ -100,6 +102,13 @@ test("S15.2: the feeds are judged at the minute's time from the two reads togeth
   expect(renderHook(() => useLiveAdmin().useFeeds()).result.current?.feeds).toEqual([
     { feed: "liveStats", state: "late", lastRunAt: lastRun.ranAt, lastSuccessAt: lastRun.ranAt, lastError: null },
   ]);
+});
+
+test("S20.26: setting a deadline asks admin/testMode:setDeadline for the gameweek and the time", async () => {
+  convex.setDeadline.mockResolvedValue(null);
+  const at = Date.parse("2026-12-12T14:00:00Z");
+  expect(await seam().setDeadline(16, at)).toBeNull();
+  expect(convex.setDeadline).toHaveBeenCalledWith({ gameweek: 16, deadline: at });
 });
 
 test("a change positions/playerPositions:setPosition makes resolves with no problem", async () => {

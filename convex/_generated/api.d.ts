@@ -17,6 +17,7 @@ import type * as admin_platformSettingDefaults from "../admin/platformSettingDef
 import type * as admin_platformSettings from "../admin/platformSettings.js";
 import type * as admin_runLogs from "../admin/runLogs.js";
 import type * as admin_sideRuns from "../admin/sideRuns.js";
+import type * as admin_testMode from "../admin/testMode.js";
 import type * as auth from "../auth.js";
 import type * as availability_availabilities from "../availability/availabilities.js";
 import type * as availability_availability from "../availability/availability.js";
@@ -500,6 +501,7 @@ declare const fullApi: ApiFromModules<{
   "admin/platformSettings": typeof admin_platformSettings;
   "admin/runLogs": typeof admin_runLogs;
   "admin/sideRuns": typeof admin_sideRuns;
+  "admin/testMode": typeof admin_testMode;
   auth: typeof auth;
   "availability/availabilities": typeof availability_availabilities;
   "availability/availability": typeof availability_availability;
