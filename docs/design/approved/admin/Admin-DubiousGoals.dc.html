@@ -81,12 +81,12 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
     <section class="panel" aria-labelledby="dg-list">
       <div class="plate"><h2 id="dg-list">Waiting for you</h2><span class="aside">The rules' pick counts until you settle it</span></div>
       <table class="tb" aria-label="Goals with no official assist the rules couldn't settle">
-        <colgroup><col style="width: 150px"><col style="width: 96px"><col style="width: 104px"><col><col style="width: 60px"></colgroup>
+        <colgroup><col style="width: 178px"><col style="width: 92px"><col style="width: 98px"><col><col style="width: 56px"></colgroup>
         <thead><tr><th>Goal</th><th>For</th><th>Match</th><th>Rules' pick</th><th>Locks</th></tr></thead>
         <tbody>
           <sc-for list="{{ goals }}" as="g" hint-placeholder-count="6">
             <tr style="background: {{g.bg}}; box-shadow: {{g.edge}}">
-              <td><a href="#" style="font-weight: 600">{{g.scorer}}</a> <span class="soft">{{g.min}}</span></td>
+              <td><span class="muted" style="display: inline-block; width: 20px; text-align: right; margin-right: 6px">{{g.no}}</span><a href="#" style="font-weight: 600">{{g.scorer}}</a> <span class="soft">{{g.min}}</span></td>
               <td class="soft">{{g.club}}</td>
               <td class="soft">{{g.match}}</td>
               <td>{{g.pick}}</td>
@@ -98,7 +98,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
     </section>
 
     <section class="panel" aria-labelledby="dg-goal">
-      <div class="plate"><h2 id="dg-goal">Kaoru Mitoma 34', Brighton</h2><span class="aside">Brighton 2–1 Fulham, Premier League, full time 15:52</span></div>
+      <div class="plate"><h2 id="dg-goal">22 Kaoru Mitoma 34', Brighton</h2><span class="aside">Brighton 2–1 Fulham, Premier League, full time 15:52</span></div>
       <div style="display: grid; grid-template-columns: 1fr 300px">
         <div style="box-shadow: inset -1px 0 0 #111214">
           <div class="line" style="background: #caced4; color: #111214; font-weight: 600; min-height: 24px">Around the goal, from Sportmonks</div>
@@ -114,7 +114,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
           <div class="line" style="background: #caced4; color: #111214; font-weight: 600; min-height: 24px">Who made it, Brighton</div>
           <div role="radiogroup" aria-label="Who assisted Kaoru Mitoma's goal">
             <sc-for list="{{ players }}" as="p" hint-placeholder-count="6">
-              <div class="pick" role="radio" aria-checked="{{p.on}}"><span class="{{p.cls}}"></span><span style="font-weight: {{p.weight}}">{{p.name}}</span><span class="muted" style="margin-left: auto">{{p.note}}</span></div>
+              <div class="pick" role="radio" aria-checked="{{p.on}}"><span class="{{p.cls}}"></span><span class="muted" style="width: 20px; text-align: right">{{p.no}}</span><span style="font-weight: {{p.weight}}">{{p.name}}</span><span class="muted" style="margin-left: auto">{{p.note}}</span></div>
             </sc-for>
           </div>
           <div class="body">
@@ -140,14 +140,14 @@ class Component extends DCLogic {
     const menu = ['Home', 'My team', 'Matchup', 'Table', 'Scouting', 'Trades', 'Football', 'Mail'].map((name) => ({ name, count: name === 'Mail' ? 3 : false }));
 // scorer, minute, match, rules' pick, locks
     const G = [
-      ['Kaoru Mitoma', "34'", 'Brighton', 'BHA 2–1 FUL', 'Carlos Baleba', '18:52'],
-      ['Yoane Wissa', "61'", 'Newcastle', 'NEW 1–1 EVE', 'No assist', '18:55'],
-      ['Morgan Gibbs-White', "12'", "Nott'm Forest", 'NFO 3–0 BUR', 'Elliot Anderson', '18:50'],
-      ['Ross McCrorie', "77'", 'Aberdeen', 'ABE 2–2 HEA', 'Kevin Nisbet', '18:58'],
-      ['Ermedin Demirović', "40'", 'Stuttgart', 'VFB 1–0 SCF', 'No assist', '19:21'],
-      ['Ademola Lookman', "55'", 'Atalanta', 'ATA 2–0 TOR', 'Charles De Ketelaere', '20:47']
+      [22, 'Kaoru Mitoma', "34'", 'Brighton', 'BHA 2–1 FUL', 'Carlos Baleba', '18:52'],
+      [11, 'Yoane Wissa', "61'", 'Newcastle', 'NEW 1–1 EVE', 'No assist', '18:55'],
+      [10, 'Morgan Gibbs-White', "12'", "Nott'm Forest", 'NFO 3–0 BUR', 'Elliot Anderson', '18:50'],
+      [6, 'Ross McCrorie', "77'", 'Aberdeen', 'ABE 2–2 HEA', 'Kevin Nisbet', '18:58'],
+      [9, 'Ermedin Demirović', "40'", 'Stuttgart', 'VFB 1–0 SCF', 'No assist', '19:21'],
+      [11, 'Ademola Lookman', "55'", 'Atalanta', 'ATA 2–0 TOR', 'Charles De Ketelaere', '20:47']
     ];
-    const goals = G.map(([scorer, min, club, match, pick, locks], i) => ({ scorer, min, club, match, pick, locks,
+    const goals = G.map(([no, scorer, min, club, match, pick, locks], i) => ({ no, scorer, min, club, match, pick, locks,
       bg: i === 0 ? 'rgba(255, 255, 255, 0.07)' : 'transparent',
       edge: i === 0 ? 'inset 0 -1px 0 #111214, inset 3px 0 0 #6bfdfa' : 'inset 0 -1px 0 #111214' }));
     const L = [
@@ -158,8 +158,8 @@ class Component extends DCLogic {
       ["36'", 'Foul by Sasa Lukic (Fulham).', 0]
     ];
     const lines = L.map(([min, text, goal]) => ({ min, text, ink: goal ? '#ffffff' : '#caced4', bg: goal ? 'rgba(255, 230, 0, 0.08)' : 'transparent' }));
-    const P = [['Carlos Baleba', "the rules' pick"], ['Yankuba Minteh', ''], ['Georginio Rutter', ''], ['Jack Hinshelwood', ''], ['Pascal Groß', ''], ['No assist', '']];
-    const players = P.map(([name, note], i) => ({ name, note, on: i === 0 ? 'true' : 'false', cls: i === 0 ? 'dot on' : 'dot', weight: i === 0 ? 600 : 400 }));
+    const P = [[17, 'Carlos Baleba', "the rules' pick"], [11, 'Yankuba Minteh', ''], [14, 'Georginio Rutter', ''], [41, 'Jack Hinshelwood', ''], [13, 'Pascal Groß', ''], ['', 'No assist', '']];
+    const players = P.map(([no, name, note], i) => ({ no, name, note, on: i === 0 ? 'true' : 'false', cls: i === 0 ? 'dot on' : 'dot', weight: i === 0 ? 600 : 400 }));
     const R = [['@OfficialFPL on X', ''], ['Sky Sports match report, key moments', ''], ["Brighton's match report", ''], ["The Premier League's matchweek blog, Reporting tab", ''], ['Sky Sports Football on YouTube', 'the highlights, up about 25 minutes after full time']];
     const reads = R.map(([name, note], i) => ({ n: i + 1, name, note, link: i === R.length - 1 }));
     return { menu, goals, lines, players, reads };

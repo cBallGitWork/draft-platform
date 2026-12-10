@@ -47,8 +47,9 @@ merged): Guide's sections and entries in the order managers see them, the open e
 in minutes with the same time in hours beside it. The same day the first box was reworded, Craig
 having found it confusing: "Positions from starts", I check them first or Use them straight away.
 
-10 Dec 2026: Craig approved the Dubious goals tab (#2814) after two changes: each scorer's club
-shown, and the highlights linked as a YouTube search for the match.
+10 Dec 2026: Craig approved the Dubious goals tab (#2814) after three changes: each scorer's club
+shown, the highlights linked as a YouTube search for the match, and each player's real club
+number beside his name.
 
 ## The Football Manager idea
 
