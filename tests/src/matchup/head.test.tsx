@@ -58,6 +58,16 @@ describe("the matchup's heads", () => {
     expect(within(head).getByText("Team 2").dataset.teamColour).toBe("skyBlue");
   });
 
+  it.each([
+    ["not yet begun", { kind: "notBegun" as const }],
+    ["unscored", { kind: "unscored" as const, reason: "a rule is broken" }],
+  ])("S12.27: a game %s puts each name on its colour too, the second team's first that doesn't clash", async (_, game) => {
+    const opponent = { kind: "team" as const, teamName: "Team 2", colours: ["claret" as const, "skyBlue" as const] };
+    openApp(MATCHUP_PATH, manager, { matchup: { matchup: headToHead({ ...game, opponent }, { colours: ["red", "white"] }) } });
+    expect((await screen.findByText("Team 1")).dataset.teamColour).toBe("red");
+    expect(screen.getByText("Team 2").dataset.teamColour).toBe("skyBlue");
+  });
+
   it("says the live points are delayed under the score while a match the lineups' men play in has its points held as last read (S10.12)", async () => {
     const sides = { team: teamSide("Team 1", [], []), opponent: teamSide("Team 2", [], []) };
     openApp(MATCHUP_PATH, manager, { matchup: { matchup: headToHead({ kind: "scored", ...sides, pointsDelayed: true }) } });

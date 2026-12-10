@@ -235,6 +235,7 @@ function matchupAt(clock: Clock, gameweek: number): Matchup {
     kind: "headToHead",
     teamId: previewIdOf(MINE),
     teamName: MINE,
+    colours: sides[0].kind === "team" ? sides[0].colours : [],
     gameweeks: [...previewSeason.gameweeks],
     gameweek,
     deadline: previewSeason.deadlineOf(gameweek),

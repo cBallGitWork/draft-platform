@@ -167,6 +167,10 @@ export type MatchupSide = Infer<typeof side>;
 
 const opponent = v.union(v.object({ kind: v.literal("team"), teamName: v.string() }), v.object({ kind: v.literal(LEAGUE_AVERAGE) }));
 
+/** Who a game not yet scored is against: a team with its colours, which its half of the header
+ *  takes as a scored game's does (S12.27), or the league's average. */
+const fixtureOpponent = v.union(v.object({ kind: v.literal("team"), teamName: v.string(), colours: teamColours }), v.object({ kind: v.literal(LEAGUE_AVERAGE) }));
+
 /** A commentary line (matchup/vidiprinter.ts): its words, and what it is worth to the men it is
  *  priced for. */
 const commentaryLine = v.object({ key: v.string(), text: v.string(), points: v.union(v.string(), v.null()) });
@@ -221,9 +225,9 @@ const gameWith = <Commentary extends GenericValidator>(commentary: Commentary) =
     v.object({ kind: v.literal("none") }),
     v.object({ kind: v.literal(BYE) }),
     /** Before the deadline: who it meets, and no lineup yet. */
-    v.object({ kind: v.literal("notBegun"), opponent }),
+    v.object({ kind: v.literal("notBegun"), opponent: fixtureOpponent }),
     /** Begun, but it can't be scored (#287), and why. */
-    v.object({ kind: v.literal("unscored"), opponent, reason: v.string() }),
+    v.object({ kind: v.literal("unscored"), opponent: fixtureOpponent, reason: v.string() }),
     /** The team on the left, its opponent on the right. */
     v.object({
       kind: v.literal("scored"),
@@ -257,6 +261,8 @@ const matchupWith = <Game extends GenericValidator>(game: Game) =>
       kind: v.literal("headToHead"),
       teamId: v.id("teams"),
       teamName: v.string(),
+      /** Its colours, first to third (spec/12 S12.32), which its half of the header takes (S12.27). */
+      colours: teamColours,
       /** Every gameweek the team plays a head-to-head or has a bye in, for the stepper. */
       gameweeks: v.array(v.number()),
       /** Null while the team plays no head-to-head gameweek at all (fewer than two teams, say). */
