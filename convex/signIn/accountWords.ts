@@ -6,5 +6,5 @@ import { andListWords } from "../shared/moments";
 export const deleteAccountRefusals = {
   /** He still runs `leagues`, by name: as commissioner, co-commissioner or the manager setting it up. */
   stillRunning: (leagues: readonly string[]) =>
-    `You still run ${andListWords(leagues)}. Step down from that role first, then you can delete your account.`,
+    `You still run ${andListWords(leagues)}. Step down first, then you can delete your account.`,
 };
