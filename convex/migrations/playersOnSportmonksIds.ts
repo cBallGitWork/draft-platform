@@ -4,6 +4,7 @@ import type { Id } from "../_generated/dataModel";
 import { internalAction, internalMutation, internalQuery } from "../_generated/server";
 import { PLAYER_CODE_TABLES, playerCodesOf, rowOnSportmonksIds, type PlayerCodeTable } from "../football/sportmonks/playerSwitchRows";
 import { searchUnlinked } from "../football/sportmonks/savedPlayerCodes";
+import { keepScoutingPlayer } from "../scouting/scoutingPlayers";
 import { saveSetting, savedSetting } from "../shared/platformSettingRows";
 
 // The players switch (#3158, part of #3018): one player list keyed on Sportmonks' id, every saved
@@ -64,6 +65,7 @@ export const switchPage = internalMutation({
         const id = sportmonksIds.get(code);
         if (id === undefined) throw new Error(`FPL player code ${code} in players has no Sportmonks link`);
         await ctx.db.patch("players", _id as Id<"players">, { code: id, fplCode: code });
+        await keepScoutingPlayer(ctx, id);
       } else if (playerCodesOf(table, row).length > 0) {
         await ctx.db.replace(table, _id as never, rowOnSportmonksIds(table, row, sportmonksIds) as never);
       }
