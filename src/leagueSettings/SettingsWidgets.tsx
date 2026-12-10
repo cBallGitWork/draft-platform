@@ -48,12 +48,13 @@ export const GAMEWEEKS_SHOWN = 7;
 
 /** The league's next gameweeks from the first not begun (the season's last ones once every one
  *  has), the scoring start marked in cyan, a ticked gameweek before it scoring nothing and an
- *  unticked one muted; Edit › opens the Gameweeks screen. */
-export function GameweeksWidget({ leagueId, seam }: { leagueId: Id<"leagues">; seam: LeagueSettingsSeam }) {
+ *  unticked one muted; Edit › opens the Gameweeks screen, offered only to those who run the league
+ *  (`editable`), as only they can open it (S03.12). */
+export function GameweeksWidget({ leagueId, seam, editable }: { leagueId: Id<"leagues">; seam: LeagueSettingsSeam; editable: boolean }) {
   const gameweeks = seam.useGameweeks(leagueId);
   const scoring = seam.useScoringStart(leagueId);
   const now = useNowEachMinute();
-  const aside = (
+  const aside = editable && (
     <Link to={gameweeksPath(leagueId)} className="inline-flex min-h-tap min-w-tap items-center justify-end lg:min-h-0 lg:min-w-0">
       {editGameweeksWords}
     </Link>

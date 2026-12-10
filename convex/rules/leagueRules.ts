@@ -238,9 +238,10 @@ export const change = internalMutation({
  *  latest rules have it, a waiting change's among them, the rules row it is from (for the save to
  *  carry), and what the gameweek a change would take effect from is judged on, which the screen
  *  judges at its own minute (nextGameweek.ts's `changesFromAt`): it takes no minute, so it isn't
- *  asked again every minute (#2008). For whoever runs the league. */
+ *  asked again every minute (#2008). For anyone in the league: a manager who doesn't run it reads
+ *  them without editing (S03.12); saving is still for whoever runs it (`changeLatest`). */
 export async function editorView<Part>(ctx: QueryCtx, leagueId: Id<"leagues">, partOf: (rules: LeagueRules) => Part) {
-  await runnerOf(ctx, leagueId);
+  await memberOf(ctx, leagueId);
   const history = await historyOf(ctx, leagueId);
   const latestRow = newestRow(history, leagueId);
   return { part: partOf(latestRow.rules), revision: latestRow._id, changesFrom: await changesFromTimesOf(ctx, leagueId, history, latestRow.rules) };
