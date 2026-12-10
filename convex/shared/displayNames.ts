@@ -1,6 +1,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import { startingName } from "../mail/letterWords";
+import { caretakerName, startingName } from "../mail/letterWords";
+import { ERASED_EMAIL } from "./siteMark";
 
 // Reading each person's one display name (spec/25 S25.2), which ../signIn/displayName.ts keeps,
 // for every feature that shows it: under a team's name wherever a team appears (S25.12).
@@ -12,8 +13,10 @@ export const displayNameRowOf = (ctx: QueryCtx, email: string) =>
     .withIndex("by_email", (q) => q.eq("email", email))
     .unique();
 
-/** What `email` is called: their own name, or the part of their email before the @. */
+/** What `email` is called: their own name, or the part of their email before the @, or
+ *  `caretakerName` once a deleted account's email is erased to `ERASED_EMAIL` (S25.11). */
 export async function nameOf(ctx: QueryCtx, email: string): Promise<string> {
+  if (email === ERASED_EMAIL) return caretakerName;
   return (await displayNameRowOf(ctx, email))?.name ?? startingName(email);
 }
 
