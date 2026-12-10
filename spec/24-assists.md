@@ -69,6 +69,10 @@ same day.
   - the scoring side's players to pick from, plus "no assist";
   - each competition's reading list, by name only, as the Premier League and others don't allow
     deep links. `S24.19`
+- The highlights video in the reading list is a link: a YouTube search for the match on that
+  channel, so it finds the video once it is up. The written sources stay names. Each goal shows
+  the scorer's club: "Link potential videos. State which team the player plays for" (Craig,
+  10 Dec 2026). `S24.29`
 - It gets its picture through `/design`, approved by Craig, before it is built. `S24.20`
 - The admin sees a count of dubious goals next to the panel in the admin menu, like Mail's count,
   and no email. `S24.21`
