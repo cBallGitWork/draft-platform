@@ -3,6 +3,7 @@
 
 import type { Id } from "../../convex/_generated/dataModel";
 import type { Change } from "../shared/refusal";
+import type { LastGameweek } from "../../convex/matchup/lastGameweek";
 import type { OtherSquad } from "../../convex/squads/otherSquad";
 import type { TeamSquad } from "../../convex/squads/teamSquad";
 import type { TeamTransactions } from "../../convex/squads/teamTransactions";
@@ -12,7 +13,7 @@ import type { SquadSeam } from "./squad/seam";
 import type { ClaimsSeam } from "./claims/seam";
 import type { TableSeam } from "../table/seam";
 
-export type { OtherSquad, TeamFixtures, TeamSquad, TeamTransactions };
+export type { LastGameweek, OtherSquad, TeamFixtures, TeamSquad, TeamTransactions };
 
 /** The manager's own team's auto team (spec/09): its id, on or off, the gameweek it ends after, and
  *  the gameweeks he may name for it to end after: those the league plays, from the next not begun. */
@@ -41,6 +42,9 @@ export type MyTeamSeam = TacticsSeam & TableSeam & SquadSeam & ClaimsSeam & {
   useTeamSquad(leagueId: Id<"leagues">): TeamSquad | undefined;
   /** Another team's squad, read-only (#1027), live (a hook): undefined while it loads. */
   useOtherSquad(leagueId: Id<"leagues">, teamId: Id<"teams">): OtherSquad | undefined;
+  /** One of its players' last gameweek, for his panel's Last GW block (spec/12 S12.44), live (a
+   *  hook): undefined while it loads, or with no player picked (null). */
+  useLastGameweek(leagueId: Id<"leagues">, playerCode: number | null): LastGameweek | undefined;
   /** The changes to its squad numbers (a hook). */
   useSquadNumbers(): SquadNumberChanges;
   /** The months it was Manager of the Month in, as "2026-10", oldest first, for the header band

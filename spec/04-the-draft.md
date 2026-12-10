@@ -97,6 +97,12 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   player on one team only: "we said we can mix and match", "one from the competitions picked, and
   its 1 player to one team" (Craig, 10 Nov 2026, in chat, on #1196). Who picks them is still open.
   `S04.10`
+- A player with no position can't be picked, by his manager, the commissioner or auto-pick: "A
+  player can't be available for selection by anyone until he has a position" (Craig, 2 Dec 2026,
+  #2801). The admin's area isn't a position: "he can't be drafted or claimed until a start or
+  Sportmonks' label gives him one". He is "hidden from the draft board ... until he has a position
+  (not greyed out). Auto-pick never sees him" (Craig, 10 Dec 2026). In a classic league his line is
+  his position. `S04.34`
 - A league drafts only from its own competition's players, no player in both (Craig, 9 Nov 2026, on
   #1196). Replaced by `S04.10`, a league mixing competitions (Craig, 10 Nov 2026). `S04.7 withdrawn`
 - A traded pick shows on the board in the column of the team it came from, where that team's turn

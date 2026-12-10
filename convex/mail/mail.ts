@@ -11,7 +11,7 @@ import { managerNamesOf } from "../shared/displayNames";
 import type { Doc, Id } from "../_generated/dataModel";
 import { letterKind, letterLink, offerOf, runnerPart } from "./letterShape";
 import { BODY_MAX, LATEST_LETTERS, LETTERS_SHOWN, SUBJECT_MAX } from "./mailLimits";
-import { askStanding, askStandingShape, type AskStanding } from "../leagues/commissionerAsks";
+import { askStanding, askStandingShape, askVoteShape, askVoteStanding, type AskStanding, type AskVote } from "../leagues/commissionerAsks";
 import { leagueOpens } from "../leagues/leagueOpens";
 
 // A manager's Mail (#26, spec/16): their letters, newest first, each unread until they open it,
@@ -53,6 +53,9 @@ const letterSummary = v.object({
    *  and where they stand on asking to be commissioner (`askStanding`: spec/01 S01.2, S01.3,
    *  S01.7); otherwise null. */
   askToRun: v.union(v.null(), v.object({ leagueId: v.id("leagues"), ...askStandingShape.fields })),
+  /** On a letter asking its reader to vote on an ask to be commissioner, while the vote runs: its
+   *  league and their own vote, never the count (`askVoteStanding`, spec/01 S01.8); otherwise null. */
+  askVote: v.union(v.null(), askVoteShape),
 });
 export type LetterSummary = Infer<typeof letterSummary>;
 
@@ -91,9 +94,9 @@ export const letters = query({
     const zone = await zoneOf(ctx, email);
     const rows = leagueId === undefined ? await listedLetters(ctx, email) : await leagueLetters(ctx, email, leagueId);
     const waiting = await waitingOn(ctx, email, rows);
-    const asks = await asksOn(ctx, email, rows);
+    const standings = await standingsOn(ctx, email, rows);
     const names = await namesIn(ctx, rows);
-    return rows.map((row) => summaryOf(row, zone, waiting, asks, names));
+    return rows.map((row) => summaryOf(row, zone, waiting, standings, names));
   },
 });
 
@@ -109,6 +112,24 @@ async function asksOn(ctx: QueryCtx, email: string, rows: readonly Doc<"letters"
   return asks;
 }
 type AskStandings = Map<Id<"leagues">, AskStanding | null>;
+
+/** For each vote on an ask to be commissioner one of `rows` asks `email` for, where they stand on
+ *  it (`askVoteStanding`): null once it has ended. */
+async function votesOn(ctx: QueryCtx, email: string, rows: readonly Doc<"letters">[]): Promise<AskVotes> {
+  const votes: AskVotes = new Map();
+  for (const row of rows) {
+    if (row.askVote !== undefined && !votes.has(row.askVote)) votes.set(row.askVote, await askVoteStanding(ctx, row.askVote, email));
+  }
+  return votes;
+}
+type AskVotes = Map<Id<"commissionerAsks">, AskVote | null>;
+
+/** Where `email` stands on the commissioner asks and votes `rows` offer (`asksOn`, `votesOn`). */
+const standingsOn = async (ctx: QueryCtx, email: string, rows: readonly Doc<"letters">[]): Promise<Standings> => ({
+  asks: await asksOn(ctx, email, rows),
+  votes: await votesOn(ctx, email, rows),
+});
+type Standings = { asks: AskStandings; votes: AskVotes };
 
 /** Which of `rows`, someone's letters newest first, wait on them (S16.3; Craig, 14 Nov 2026, on
  *  #1030: a letter leaves Needs you once nothing waits on him, and stays in All): the newest letter
@@ -159,12 +180,12 @@ function senderOf(row: Doc<"letters">, names: LetterNames): LetterSummary["sende
 
 /** A letter as the screens list it, its times told in `zone`, the reader's as they read it (#912),
  *  its people as `names` calls them, whether it is among those `waiting` on them, and where they
- *  stand on asking to be commissioner (`asksOn`). */
+ *  stand on asking to be commissioner and on a vote it asks them for (`standingsOn`). */
 const summaryOf = (
   row: Doc<"letters">,
   zone: string | undefined,
   waiting: ReadonlySet<Id<"letters">>,
-  asks: AskStandings,
+  { asks, votes }: Standings,
   names: LetterNames,
 ): LetterSummary => ({
   letterId: row._id,
@@ -177,6 +198,7 @@ const summaryOf = (
   link: row.link ?? null,
   needsYou: waiting.has(row._id),
   askToRun: row.askToRun && row.leagueId !== undefined ? askOf(row.leagueId, asks.get(row.leagueId)) : null,
+  askVote: row.askVote === undefined ? null : (votes.get(row.askVote) ?? null),
 });
 
 const askOf = (leagueId: Id<"leagues">, standing: AskStanding | null | undefined) => (standing ? { leagueId, ...standing } : null);
@@ -195,9 +217,9 @@ export const latest = query({
     const rows = await leagueLetters(ctx, email, leagueId);
     const zone = await zoneOf(ctx, email);
     const waiting = await waitingOn(ctx, email, rows);
-    const asks = await asksOn(ctx, email, rows);
+    const standings = await standingsOn(ctx, email, rows);
     const names = await namesIn(ctx, rows);
-    const summaries = rows.map((row) => summaryOf(row, zone, waiting, asks, names));
+    const summaries = rows.map((row) => summaryOf(row, zone, waiting, standings, names));
     return { letters: summaries.slice(0, LATEST_LETTERS), unread: rows.filter((row) => row.readAt === undefined).length, needsYou: summaries.filter((letter) => letter.needsYou) };
   },
 });

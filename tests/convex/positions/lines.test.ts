@@ -3,10 +3,11 @@
 // admin's line winning over all of it.
 
 import { describe, expect, test } from "vitest";
-import { lineOf, lineOfPosition, type LineInputs } from "../../../convex/positions/lines";
+import { lineFrom as lineFromRow, lineOf, lineOfPosition, type LineInputs } from "../../../convex/positions/lines";
 import { LINE_NAMES } from "../../../convex/shared/lineNames";
 import { FIRST_THRESHOLDS } from "../../../convex/positions/positionChanges";
-import { POSITIONS } from "../../../convex/positions/positionTables";
+import { labelPositions, POSITIONS } from "../../../convex/positions/positionTables";
+import { labelPositions as sportmonksLabelPositions } from "../../../convex/football/sportmonks/sportmonksPositions";
 import type { Start } from "../../../convex/positions/positions";
 import { CENTRE_BACK, HOLDING, LEFT_WINGER, played, RIGHT_BACK, times } from "../../support/convex/positionStarts.harness";
 import { DAY_MS } from "../../../convex/shared/time";
@@ -14,6 +15,7 @@ import { DAY_MS } from "../../../convex/shared/time";
 const inputs = (starts: Start[], more: Partial<LineInputs> = {}): LineInputs => ({
   starts,
   adminLine: null,
+  labelPositions: [],
   thresholds: FIRST_THRESHOLDS,
   judgedBefore: null,
   ...more,
@@ -111,5 +113,52 @@ describe("S22.7 the admin's line", () => {
       flagged: null,
     });
     expect(lineFrom([], { adminLine: "GK" }).line).toBe("GK");
+  });
+
+  test("S22.7 S22.24 wins over his label, confirming his line", () => {
+    expect(lineFrom([], { adminLine: "AM", labelPositions: ["ST"] })).toMatchObject({ line: "AM", source: "admin" });
+  });
+});
+
+describe("S22.24 a new signing no start places", () => {
+  const fromLabel = (label: string, starts: Start[] = []) => lineFrom(starts, { labelPositions: labelPositions(label) ?? [] });
+  const fromSportmonksLabel = (label: string) => lineFrom([], { labelPositions: sportmonksLabelPositions(label) ?? [] });
+
+  test("S22.24 his label gives his line at once, unconfirmed", () => {
+    expect(fromLabel("Striker")).toEqual({ line: "FWD", source: "label", movedFrom: null, flagged: null });
+    expect(fromLabel("Centre Attacking Midfielder").line).toBe("AM");
+    expect(fromLabel("Defender").line).toBe("DEF");
+  });
+
+  test("S22.24 the detailed position first: an attacking midfielder or a winger is AM, a central or defensive midfielder CM", () => {
+    expect(["Attacking Midfield", "Left Wing", "Right Wing", "Central Midfield", "Defensive Midfield"].map((label) => fromSportmonksLabel(label).line)).toEqual([
+      "AM",
+      "AM",
+      "AM",
+      "CM",
+      "CM",
+    ]);
+  });
+
+  test("S22.24 a label covering two lines gives the one most of its positions sit in: Midfielder CM, Attacker FWD", () => {
+    expect(fromSportmonksLabel("Midfielder").line).toBe("CM");
+    expect(fromSportmonksLabel("Attacker").line).toBe("FWD");
+    expect(fromLabel("Midfielder").line).toBe("CM");
+    expect(fromLabel("Forward").line).toBe("FWD");
+  });
+
+  test("S22.24 his starts take over once he has them", () => {
+    expect(fromLabel("Forward", played(CENTRE_BACK))).toMatchObject({ line: "DEF", source: "starts" });
+  });
+
+  test("S22.24 reads the label his positions row holds, as his positions do", () => {
+    const how = { thresholds: FIRST_THRESHOLDS, judgedBefore: null };
+    expect(lineFromRow({ starts: [], plLabel: "Midfielder" }, how)).toMatchObject({ line: "CM", source: "label" });
+    expect(lineFromRow({ starts: [], plLabel: "Midfielder", line: "AM" }, how)).toMatchObject({ line: "AM", source: "admin" });
+  });
+
+  test("S22.21 S22.24 has none with no label, or one no table knows", () => {
+    expect(lineFrom([]).line).toBeNull();
+    expect(fromLabel("Sweeper")).toMatchObject({ line: null, source: null });
   });
 });

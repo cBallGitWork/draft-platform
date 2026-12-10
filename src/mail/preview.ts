@@ -31,6 +31,7 @@ const letter = (number: number, hoursAgo: number, { sender = fromCommissioner, k
   ...made,
   needsYou: false,
   askToRun: null,
+  askVote: null,
 });
 
 /** The offer to him from Trades' preview, its letter open on the approved picture (#2970). */
@@ -93,6 +94,7 @@ export const previewMail: MailSeam = {
   open: async () => {},
   writeToLeague: previewSays("no letter was sent"),
   askToBeCommissioner: previewSays("nobody asked to be commissioner"),
+  voteOnAsk: previewSays("no vote was cast"),
 };
 
 const unreadMail = previewLetters.filter((each) => !each.read).length;

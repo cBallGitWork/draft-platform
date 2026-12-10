@@ -8016,6 +8016,13 @@
             },
             "optional": true
           },
+          "askVote": {
+            "fieldType": {
+              "type": "id",
+              "tableName": "commissionerAsks"
+            },
+            "optional": true
+          },
           "readAt": {
             "fieldType": {
               "type": "number"
@@ -32432,6 +32439,12 @@
             "fieldType": {
               "type": "literal",
               "value": true
+            },
+            "optional": true
+          },
+          "name": {
+            "fieldType": {
+              "type": "string"
             },
             "optional": true
           }

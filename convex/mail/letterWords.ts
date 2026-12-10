@@ -28,6 +28,12 @@ const forTeam = (teamName: string | null) => teamName ?? aNewTeamWords;
 /** The letter's words when commissioner `replaced` steps down and `email` takes the role on (S01.5). */
 export const steppedDownBody = (replaced: string, email: string) =>
   `${displayNameOf(replaced)} stepped down as the league's commissioner, and ${displayNameOf(email)} takes the role on.`;
+/** The letter asking each other manager still playing to vote on `email`'s ask to be commissioner
+ *  (spec/01 S01.8): nobody sees how it stands until the result. */
+export const askVoteLetter = (email: string): Words => ({
+  subject: `${displayNameOf(email)} asks to be commissioner`,
+  body: `Vote For or Against. ${displayNameOf(email)} becomes commissioner as soon as most of the other managers vote For. If that doesn't happen within 24 hours, the ask fails. Nobody sees how the vote stands until it ends.`,
+});
 /** The letter to a manager whose ask to be commissioner the league voted down (spec/01 S01.9). */
 export const askVotedDownLetter: Words = {
   subject: "You weren't voted commissioner",

@@ -2,9 +2,10 @@
 // which stay the same in every league (`S22.5`). He is hard-locked to it (`S22.4`): it starts as
 // the line he has most starts in, and a run of starts in another line warns his manager, then
 // moves him there (`S22.6`), as a run elsewhere does a position (positionChanges.ts). The admin's
-// line wins (`S22.7`). Pure: the same starts always give the same line.
+// line wins (`S22.7`). A new signing no start places takes his line from his label (`S22.24`).
+// Pure: the same starts always give the same line.
 
-import { formationPosition, SQUAD_GROUPS, type Position } from "./positionTables";
+import { formationPosition, labelPositions, SQUAD_GROUPS, type Position } from "./positionTables";
 import { START_WINDOW, type PositionInputs, type Start } from "./positions";
 import { LINE_NAMES, type Line } from "../shared/lineNames";
 
@@ -24,7 +25,8 @@ export const lineOfPosition = (position: Position): Line =>
 export interface PlayerLine {
   /** Null while no judged start places him and the admin has set none. */
   line: Line | null;
-  source: "starts" | "admin" | null;
+  /** "label" is unconfirmed until the admin sets his line (`S22.24`). */
+  source: "starts" | "label" | "admin" | null;
   /** The line he left when a run of starts last moved him to `line`; null if none in his window has. */
   movedFrom: Line | null;
   /** His newest starts in a row in another line, once they warn his manager; null otherwise. */
@@ -35,6 +37,8 @@ export type LineInputs = Pick<PositionInputs, "thresholds" | "judgedBefore"> & {
   starts: readonly Start[];
   /** The admin's line for him, which no start overrides; null for none. */
   adminLine: Line | null;
+  /** The positions his label gives him (spec/06 `S06.4`); empty for none or a label no table knows. */
+  labelPositions: readonly Position[];
 };
 
 /** His line. Only starts kicked off before `judgedBefore` count, so it changes only between
@@ -42,8 +46,9 @@ export type LineInputs = Pick<PositionInputs, "thresholds" | "judgedBefore"> & {
  *  them. His line starts as the one he has most of them in, a tie going to the line he started
  *  in last (`S22.5`; "recent starts win"); then, oldest first, a run of `flagAfter` starts in a
  *  row in one other line flags him, and `removeAfter` moves him there. A start that places him
- *  nowhere neither adds to a run nor ends it. */
-export function lineOf({ starts, adminLine, thresholds, judgedBefore }: LineInputs): PlayerLine {
+ *  nowhere neither adds to a run nor ends it. While none places him, his label gives the line
+ *  most of its positions sit in ("Midfielder" CM, "Forward" FWD), unconfirmed (`S22.24`). */
+export function lineOf({ starts, adminLine, labelPositions: fromLabel, thresholds, judgedBefore }: LineInputs): PlayerLine {
   if (adminLine !== null) return { line: adminLine, source: "admin", movedFrom: null, flagged: null };
   const judged = starts.filter((start) => judgedBefore === null || start.kickoff < judgedBefore);
   const lines = judged
@@ -54,7 +59,10 @@ export function lineOf({ starts, adminLine, thresholds, judgedBefore }: LineInpu
       return position === null ? [] : [lineOfPosition(position)];
     });
   const mostStarted = mostStartedLine(lines);
-  if (mostStarted === null) return { line: null, source: null, movedFrom: null, flagged: null };
+  if (mostStarted === null) {
+    const labelLine = mostStartedLine(fromLabel.map(lineOfPosition));
+    return { line: labelLine, source: labelLine === null ? null : "label", movedFrom: null, flagged: null };
+  }
   let line = mostStarted;
   let movedFrom: Line | null = null;
   let run = 0;
@@ -72,7 +80,7 @@ export function lineOf({ starts, adminLine, thresholds, judgedBefore }: LineInpu
 /** A player's line now, by his code: null while he has none. */
 export type LineNow = (code: number) => Promise<Line | null>;
 
-/** Whether he has a position, in the league's own terms (`S05.69`, `S22.23`): in a classic league his
+/** Whether he has a position, in the league's own terms (`S05.69`, `S22.24`): in a classic league his
  *  line, in any other at least one position (playerPositions.ts `playerPositionsNow` reads both).
  *  The admin's area for an unplaced player (`S06.1`) never counts. One without may sit on a bench
  *  but is never started or brought on. */
@@ -80,9 +88,11 @@ export function hasPosition({ positions, line }: { positions: readonly Position[
   return classic ? line !== null : positions.length > 0;
 }
 
-/** His line from his positions row, as `how` judges his starts. */
-export function lineFrom(row: { starts: readonly Start[]; line?: Line }, how: Pick<PositionInputs, "thresholds" | "judgedBefore">): PlayerLine {
-  return lineOf({ starts: row.starts, adminLine: row.line ?? null, thresholds: how.thresholds, judgedBefore: how.judgedBefore });
+/** His line from his positions row, as `how` judges his starts; his label is the one his positions
+ *  read (`S06.4`). */
+export function lineFrom(row: { starts: readonly Start[]; line?: Line; plLabel?: string }, how: Pick<PositionInputs, "thresholds" | "judgedBefore">): PlayerLine {
+  const fromLabel = row.plLabel === undefined ? [] : (labelPositions(row.plLabel) ?? []);
+  return lineOf({ starts: row.starts, adminLine: row.line ?? null, labelPositions: fromLabel, thresholds: how.thresholds, judgedBefore: how.judgedBefore });
 }
 
 /** The line most of `lines` (oldest first) are in, a tie going to the newest; null for none. */
