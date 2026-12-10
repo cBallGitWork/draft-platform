@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import { LEAGUE_DESK, LEAGUE_DESK_MAIN } from "../leagues/LeagueLinks";
 import { foldedGlyph, openGlyph } from "../shared/controls/words";
 import { Loading, PageSection, Panel, PanelNote } from "../ui/Panel";
-import { entryOf, GUIDE_PATH, guideSearchFor, type GuideSearch } from "./paths";
+import { entryOf, GUIDE_PATH, guideSearchFor, keyOf, type GuideSearch } from "./paths";
 import type { EntryKey, GuideSection, GuideSeam } from "./seam";
 import {
   classicsFoldWords,
@@ -27,7 +27,6 @@ type Entry = GuideSection["entries"][number];
 /** An entry and the section it is in. */
 type Place = { section: GuideSection; entry: Entry };
 
-const keyOf = (entry: Entry): EntryKey => ("entryId" in entry ? { entryId: entry.entryId } : { formation: entry.formation });
 const sameEntry = (a: EntryKey, b: EntryKey) =>
   "entryId" in a ? "entryId" in b && a.entryId === b.entryId : "formation" in b && a.formation.kind === b.formation.kind && a.formation.name === b.formation.name;
 const placesIn = (sections: readonly GuideSection[]): Place[] => sections.flatMap((section) => section.entries.map((entry) => ({ section, entry })));
