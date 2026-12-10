@@ -111,7 +111,7 @@ const figures: RoomFigures = {
     })),
     // The lists' players, ranked after the seven and unpriced: each has a position, so the list
     // shows him (S04.34).
-    ...previewListsPlayers.map(({ code }, index) => ({ code, rank: FIGURES.length + index + 1, lastSeasonPoints: null, overview: { appearances: 0, goals: 0, assists: 0, cleanSheets: 0 } })),
+    ...previewListsPlayers.map(({ code }, index) => ({ code, rank: Math.max(...FIGURES.map(([, rank]) => rank)) + index + 1, lastSeasonPoints: null, overview: { appearances: 0, goals: 0, assists: 0, cleanSheets: 0 } })),
   ],
   lastSeason: 2025,
   statsSeason: 2025,
