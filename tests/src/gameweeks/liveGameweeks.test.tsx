@@ -10,10 +10,10 @@ import { liveGameweeks } from "../../../src/gameweeks/liveGameweeks";
 import { setFailedWords } from "../../../src/gameweeks/words";
 import { A_LEAGUE_ID } from "../../support/src/convexReact.harness";
 
-const convex = vi.hoisted(() => ({ ofLeague: vi.fn(), setUsed: vi.fn() }));
+const convex = vi.hoisted(() => ({ ofLeague: vi.fn(), scoringStart: vi.fn(), setUsed: vi.fn() }));
 vi.mock("convex/react", async () =>
   (await import("../../support/src/convexReact.harness")).fakeConvexReact({
-    queries: { "gameweeks/leagueGameweeks:ofLeague": convex.ofLeague },
+    queries: { "gameweeks/leagueGameweeks:ofLeague": convex.ofLeague, "gameweeks/scoringStart:ofLeague": convex.scoringStart },
     mutations: { "gameweeks/leagueGameweeks:setUsed": convex.setUsed },
   }),
 );
@@ -26,6 +26,14 @@ test("it reads the league's gameweeks from gameweeks/leagueGameweeks:ofLeague, a
   convex.ofLeague.mockReturnValue(gameweeks);
   expect(view().gameweeks).toBe(gameweeks);
   expect(convex.ofLeague).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID });
+});
+
+test("it reads the scoring start from gameweeks/scoringStart:ofLeague, undefined while it loads", () => {
+  convex.scoringStart.mockReturnValue({ start: 11, ticked: [], seasonBegun: false });
+  expect(view().scoringStart).toBe(11);
+  expect(convex.scoringStart).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID });
+  convex.scoringStart.mockReturnValue(undefined);
+  expect(view().scoringStart).toBeUndefined();
 });
 
 test("a tick gameweeks/leagueGameweeks:setUsed makes resolves with no problem", async () => {

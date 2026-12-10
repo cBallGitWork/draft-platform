@@ -1,14 +1,14 @@
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { isLocked } from "../../convex/gameweeks/deadline";
 import type { LeagueGameweek } from "../../convex/gameweeks/leagueGameweeks";
-import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { ColumnHeads } from "../ui/ColumnHeads";
-import { Loading, PageSection, Problem } from "../ui/Panel";
-import { BackToLeagues } from "../leagues/LeagueLinks";
+import { Loading, Panel, Problem } from "../ui/Panel";
 import { TickBox } from "../ui/TickBox";
 import { useChange } from "../shared/useChange";
 import { useNowEachMinute } from "../shared/useMinute";
-import { gameweekWords, whenWords } from "../shared/when/words";
+import { notSetWords } from "../shared/words";
+import { countdownWords, gameweekShort, gameweekWords, whenWords } from "../shared/when/words";
 import type { LeagueGameweeksView } from "./seam";
 import {
   begunWords,
@@ -17,18 +17,27 @@ import {
   howTickingWorks,
   loadingWords,
   noDeadlineWords,
-  playsWords,
+  notUsedWords,
+  scoringStartsWords,
+  seasonWidgetTitle,
+  seasonWords,
 } from "./words";
 
 const cellClasses = "px-2 text-left align-middle";
+const WIDGET_ROW = "flex items-baseline gap-3 border-t border-panel-rule px-3 py-1 first:border-t-0";
 
-/** The commissioner's gameweeks (spec/13, Gameweeks): a tick for each one the league plays, all
- *  of its season's by default (#1618), until it begins. Each tick is sent as it's made; the server says why one wasn't. */
-export function GameweeksPage({ league, view }: { league: LeagueSummary; view: LeagueGameweeksView }) {
-  const { gameweeks, setUsed } = view;
+/** The commissioner's gameweeks (spec/13, Gameweeks), built to docs/design/approved/commissioner-gameweeks:
+ *  the season in two halves, a tick for each gameweek the league plays, all of its season's by
+ *  default (#1618), until it begins, and beside them This season, what the ticks lead to. Each
+ *  tick is sent as it's made; the server says why one wasn't. The scoring start's Edit › opens
+ *  `settingsPath`. */
+export function GameweeksPage({ view, settingsPath }: { view: LeagueGameweeksView; settingsPath: string }) {
+  const { gameweeks, scoringStart, setUsed } = view;
   /** Which gameweek's tick is waiting on the server; useChange's own busy can't say which row. */
   const [sending, setSending] = useState<number | null>(null);
   const { problem, run } = useChange();
+  // A gameweek that begins while the page is open stops taking ticks.
+  const now = useNowEachMinute();
 
   async function tick({ gameweek, used }: LeagueGameweek) {
     setSending(gameweek);
@@ -36,31 +45,25 @@ export function GameweeksPage({ league, view }: { league: LeagueSummary; view: L
     setSending(null);
   }
 
-  const plays = playsWords(league.name, gameweeks?.length ?? 0);
   return (
-    <PageSection title={GAMEWEEKS_TITLE} className="max-w-3xl bg-panel">
-      <div className="flex flex-col gap-2 px-3 py-2">
-        {gameweeks && (
-          <p className="text-lead">
-            {plays.before}
-            <span className="text-figure">{gameweeks.filter((each) => each.used).length}</span>
-            {plays.after}
-          </p>
-        )}
-        <p className="text-muted">{howTickingWorks}</p>
-        <Problem problem={problem} />
-        {gameweeks ? (
-          <div className="grid gap-2 lg:grid-cols-2">
-            {halves(gameweeks).map((rows, index) => (
-              <GameweekTable key={index} rows={rows} sending={sending} onTick={tick} />
-            ))}
-          </div>
-        ) : (
-          <Loading>{loadingWords}</Loading>
-        )}
-        <BackToLeagues className="self-start" />
-      </div>
-    </PageSection>
+    <div className="grid items-start gap-2 lg:grid-cols-4">
+      <Panel title={GAMEWEEKS_TITLE} pageTitle className="lg:col-span-3">
+        <div className="flex flex-col gap-2 px-2 py-2">
+          <Problem problem={problem} />
+          {gameweeks ? (
+            <div className="grid gap-2 lg:grid-cols-2">
+              {halves(gameweeks).map((rows, index) => (
+                <GameweekTable key={index} rows={rows} start={scoringStart ?? null} now={now} sending={sending} onTick={tick} />
+              ))}
+            </div>
+          ) : (
+            <Loading>{loadingWords}</Loading>
+          )}
+          <p>{howTickingWorks}</p>
+        </div>
+      </Panel>
+      {gameweeks && scoringStart !== undefined && <SeasonWidget gameweeks={gameweeks} start={scoringStart} now={now} settingsPath={settingsPath} />}
+    </div>
   );
 }
 
@@ -72,29 +75,41 @@ function halves<T>(rows: readonly T[]): T[][] {
 
 function GameweekTable({
   rows,
+  start,
+  now,
   sending,
   onTick,
 }: {
   rows: readonly LeagueGameweek[];
+  start: number | null;
+  now: number;
   sending: number | null;
   onTick: (gameweek: LeagueGameweek) => void;
 }) {
-  // A gameweek that begins while the page is open stops taking ticks.
-  const now = useNowEachMinute();
   return (
     <table className="w-full self-start border-collapse">
       <ColumnHeads columns={gameweekColumns} classOf={() => cellClasses} />
       <tbody>
         {rows.map((row) => {
           const begun = isLocked(row.deadline, now);
+          const starts = row.used && row.gameweek === start;
+          const marks = begun || !row.used ? "text-muted" : starts ? "bg-row-lit shadow-current-edge" : "";
           return (
-            <tr key={row.gameweek} className={`border-t border-panel-rule ${row.used ? "" : "text-muted"}`}>
-              <th scope="row" className={`${cellClasses} font-semibold`}>{row.gameweek}</th>
-              <DeadlineCell deadline={row.deadline} begun={begun} />
+            <tr key={row.gameweek} className={`border-t border-panel-rule ${marks}`}>
+              <th scope="row" className={`${cellClasses} font-semibold`}>{gameweekShort(row.gameweek)}</th>
+              <td className={cellClasses}>{row.deadline === null ? noDeadlineWords : whenWords(row.deadline)}</td>
               <td className={cellClasses}>
-                <TickBox checked={row.used} disabled={begun || sending === row.gameweek} onChange={() => onTick(row)} labelHidden inTableRow>
-                  {gameweekWords(row.gameweek)}
-                </TickBox>
+                {begun ? (
+                  begunWords
+                ) : (
+                  <span className="flex items-center gap-2">
+                    <TickBox checked={row.used} disabled={sending === row.gameweek} onChange={() => onTick(row)} labelHidden inTableRow>
+                      {gameweekWords(row.gameweek)}
+                    </TickBox>
+                    {starts && <span className="font-semibold text-derived">{scoringStartsWords}</span>}
+                    {!row.used && <span>{notUsedWords}</span>}
+                  </span>
+                )}
               </td>
             </tr>
           );
@@ -104,10 +119,53 @@ function GameweekTable({
   );
 }
 
-/** When the gameweek begins, or, muted, that it has begun or that the app doesn't know when. */
-function DeadlineCell({ deadline, begun }: { deadline: number | null; begun: boolean }) {
-  if (deadline === null || begun) {
-    return <td className={`${cellClasses} text-muted`}>{deadline === null ? noDeadlineWords : begunWords}</td>;
-  }
-  return <td className={cellClasses}>{whenWords(deadline)}</td>;
+/** This season (the picture's widget): how many gameweeks the league plays, those it doesn't, the
+ *  scoring start with Edit › to the league's settings, and the next deadline with its countdown. */
+function SeasonWidget({
+  gameweeks,
+  start,
+  now,
+  settingsPath,
+}: {
+  gameweeks: readonly LeagueGameweek[];
+  start: number | null;
+  now: number;
+  settingsPath: string;
+}) {
+  const used = gameweeks.filter((each) => each.used);
+  const notUsed = gameweeks.filter((each) => !each.used).map(({ gameweek }) => gameweekShort(gameweek));
+  const next = used.find(({ deadline }) => deadline !== null && !isLocked(deadline, now));
+  const facts = [
+    [
+      seasonWords.plays,
+      <>
+        <span className="text-figure">{used.length}</span>
+        {seasonWords.playsOf(gameweeks.length)}
+      </>,
+    ],
+    [seasonWords.notUsed, notUsed.length === 0 ? seasonWords.none : notUsed.join(", ")],
+    [
+      seasonWords.scoringStarts,
+      <>
+        {start === null ? notSetWords : gameweekShort(start)}{" "}
+        <Link to={settingsPath} className="ml-2 inline-flex min-h-tap items-center lg:min-h-0">
+          {seasonWords.edit}
+        </Link>
+      </>,
+    ],
+    [seasonWords.nextDeadline, next ? `${gameweekShort(next.gameweek)} ${whenWords(next.deadline!)}` : seasonWords.none],
+    [seasonWords.locks, next ? <span className="text-derived">{countdownWords(next.deadline! - now)}</span> : seasonWords.none],
+  ] as const;
+  return (
+    <Panel title={seasonWidgetTitle}>
+      <dl>
+        {facts.map(([label, value]) => (
+          <div key={label} className={WIDGET_ROW}>
+            <dt className="grow">{label}</dt>
+            <dd className="font-semibold">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </Panel>
+  );
 }
