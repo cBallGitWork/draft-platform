@@ -253,7 +253,7 @@ export const refuseWords = "Refuse";
 export const approveAskLabel = (email: string, league: string) => `Approve ${email} as commissioner of ${league}`;
 export const refuseAskLabel = (email: string, league: string) => `Refuse ${email} as commissioner of ${league}`;
 /** Past the oldest the panel shows: those decided make room for the rest. */
-export const moreAsksWords = "More are waiting than these: the rest show as you decide these.";
+export const moreAsksWords = "More are waiting. The rest show as you decide these.";
 
 /** One row of his log: a move, or a clear, which sends the match back where the window rule puts it. */
 export const moveLogWords = ({ from, to }: { from: number | null; to: number | null }) =>
