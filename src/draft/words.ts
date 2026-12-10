@@ -219,7 +219,7 @@ export const pickForWords = (team: string) => `Pick for ${team}`;
 /** Why the team on the clock can't take the selected player: "Rice for Saka Potatoes: Club full". */
 export const pickForWhyNotWords = (player: string, team: string, why: string) => `${player} for ${team}: ${why}`;
 export const unmanagedWords = (team: string) => `${team} has no manager. It's on auto-pick unless you pick for it`;
-export const youPickForWords = (team: string) => `You pick for ${team}. If its clock runs out, the draft picks for it`;
+export const youPickForWords = (team: string) => `You pick for ${team}. If its clock runs out, auto-pick takes over`;
 export const lastPickWords = (team: string, player: string, slot: string) => `Last pick: ${team} took ${player}, ${slot}`;
 export const pickTimeLabel = "Pick time";
 export const whilePausedWords = "change it while paused";

@@ -19,14 +19,14 @@ export const reviewWords = "Review";
 const reviewHours = REVIEW_MS / HOUR_MS;
 /** How an accepted offer is reviewed: `byYou` when the manager is the one to accept it. */
 export function reviewRuleWords(reviewer: Reviewer | null, byYou: boolean): string {
-  const once = byYou ? "once you accept" : "once they accept";
-  if (reviewer === null) return `None: it goes through ${once}`;
+  const accepter = byYou ? "you" : "they";
+  if (reviewer === null) return `None. It goes through once ${accepter} accept`;
   const who = {
     commissioner: commissionerVetoWords,
     coCommissioner: "Co-commissioner can stop trades",
     vote: leagueVoteWords,
   }[reviewer];
-  return `${who}: ${reviewHours} hours ${once}`;
+  return `${who} for ${reviewHours} hours after ${accepter} accept`;
 }
 
 /** When an offer made in the trade deadline's gameweek closes: its last match has no time known
@@ -35,7 +35,7 @@ export const closesAfterLastMatchWords = (gameweek: number) => capitalised(after
 
 /** When an open offer closes unanswered at a known deadline, in its panel; its row shows the time
  *  alone. */
-const closesAtWords = (gameweek: number, when: string) => `At the ${gameweekShort(gameweek)} deadline, ${when}`;
+const closesAtWords = (gameweek: number, when: string) => `${gameweekShort(gameweek)} deadline, ${when}`;
 
 /** When an open offer closes unanswered, in its row's short form and its panel's long one: at the
  *  next deadline, or once the trade deadline's gameweek's last match is over; null when no deadline

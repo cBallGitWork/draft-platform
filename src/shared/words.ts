@@ -99,8 +99,8 @@ export const SEASON_POINTS_WORDS = "Season points";
 export const roleLineLabel = (name: string) => `${ROLE_POINTS_WORDS}, ${name}`;
 /** Why a figure isn't there yet: none of his matches is priced, or, before the first match, he
  *  wasn't in last season's data (Scouting and a club's Squad tab). */
-export const noPointsYetWords = "No points yet: none of his matches is scored.";
-export const notLastSeasonWords = "No points: he isn't in last season's data.";
+export const noPointsYetWords = "No points yet. None of his matches is scored.";
+export const notLastSeasonWords = "No points. He isn't in last season's data.";
 /** Why a player's season points are "—": none priced yet, or not in last season's data. */
 export const noSeasonPointsWords = (pointsSeason: number | null) => (pointsSeason === null ? noPointsYetWords : notLastSeasonWords);
 /** The stat box's groups (src/ui/StatBox.tsx; spec/19, `S19.5`): first the stats the site's set
