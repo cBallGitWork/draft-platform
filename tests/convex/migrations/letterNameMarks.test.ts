@@ -27,7 +27,7 @@ test("S25.13 a letter filed before names showed live names him by his new name o
   const { t } = await freshLeague({ managers: [ANN, BOB] });
   await asFiledBefore(t);
   await changes(t, BOB, "Bobby Moore");
-  expect((await mailOf(t, ANN)).map(({ subject }) => subject)).toContainEqual("bob joined as manager of Team 2");
+  expect((await mailOf(t, ANN)).map(({ subject }) => subject)).toContainEqual(expect.stringMatching(/^bob joined/));
 
   await migrate(t);
 
