@@ -43,6 +43,7 @@ flowchart TD
     FEEDS["Feeds, a tab of the admin dashboard<br/>/admin/feeds<br/>admin"]
     AFB["Feedback, a tab of the admin dashboard<br/>/admin/feedback<br/>admin"]
     AAV["Availability, a tab of the admin dashboard<br/>/admin/availability<br/>admin"]
+    AGD["Guide, a tab of the admin dashboard<br/>/admin/guide<br/>admin"]
     FB["Feedback<br/>/feedback<br/>manager, commissioner, admin"]
     GUIDE["Guide<br/>/guide<br/>manager, commissioner, admin"]
     ACC["Account<br/>/account<br/>manager, commissioner, admin"]
@@ -51,7 +52,7 @@ flowchart TD
     OTEAM["Another team's squad, read-only<br/>/leagues/$leagueId/teams/$teamId<br/>manager, commissioner"]
   end
   LP -.->|"signed out (an invite link keeps ?join)"| SIGNIN
-  NEW & ADMIN & ASC & FEEDS & AFB & AAV -.->|"not the admin"| LEAGUES
+  NEW & ADMIN & ASC & FEEDS & AFB & AAV & AGD -.->|"not the admin"| LEAGUES
   GW & SQ & SET & INV -.->|"doesn't run it, or it's being deleted"| LEAGUES
   SC & CARD & OTEAM -.->|"not in it, or it's being deleted"| LEAGUES
   LEAGUES -- "Create a league" --> NEW
@@ -64,11 +65,13 @@ flowchart TD
   AFB -- "Positions / Feeds" --> ADMIN & FEEDS
   ADMIN & FEEDS & AFB -- "Availability (tab)" --> AAV
   AAV -- "Positions / Feeds / Feedback" --> ADMIN & FEEDS & AFB
+  ADMIN & FEEDS & AFB & AAV -- "Guide (tab)" --> AGD
+  AGD -- "Positions / Scoring / Feeds / Feedback / Availability" --> ADMIN & ASC & FEEDS & AFB & AAV
   LEAGUES -- "a row's Gameweeks, Invites and join requests, Squads, League settings (built today; the approved picture has no links on its rows, to-grill: Run the league)" --> GW & INV & SQ & SET
   LEAGUES -- "a row's Player scoring (built today; off the rows in the approved picture)" --> SC
   SC -- "Patch notes" --> PN
   NEW -- "Create the league / Back to your leagues" --> LEAGUES
-  GW & SQ & SC & SET & ADMIN & ASC & FEEDS & AFB & AAV & INV -- "Back to your leagues" --> LEAGUES
+  GW & SQ & SC & SET & ADMIN & ASC & FEEDS & AFB & AAV & AGD & INV -- "Back to your leagues" --> LEAGUES
   JOIN -- "Your leagues" --> LEAGUES
   INV -- "the invite link, sent outside the app" --> JOIN
 
@@ -174,6 +177,7 @@ and File columns means no route yet. Whether a screen is spec'd or to grill, and
 | Feeds, a tab of the admin dashboard | `/admin/feeds` | src/admin/FeedsPage.tsx | spec/15 The admin | built |
 | Feedback, a tab of the admin dashboard | `/admin/feedback` | src/admin/FeedbackTab.tsx | spec/15 The admin | built |
 | Availability, a tab of the admin dashboard | `/admin/availability` | src/admin/AvailabilityTab.tsx | spec/06, spec/09 | built |
+| Guide, a tab of the admin dashboard | `/admin/guide` | src/admin/guideTab/GuideTab.tsx | spec/23 | built |
 | Feedback | `/feedback` | src/feedback/FeedbackPage.tsx | spec/12 The frame, spec/15 The admin | built |
 | Guide | `/guide` | src/guide/GuidePage.tsx | spec/23 | built |
 | Account | `/account` | src/account/AccountPage.tsx | spec/25 The page, Display name | built |

@@ -5,7 +5,7 @@ import { AdminPage } from "../admin/AdminPage";
 import { AvailabilityTab } from "../admin/AvailabilityTab";
 import { FeedbackTab } from "../admin/FeedbackTab";
 import { FeedsPage } from "../admin/FeedsPage";
-import { GuideTab } from "../admin/GuideTab";
+import { GuideTab } from "../admin/guideTab/GuideTab";
 import { ADMIN_AVAILABILITY_PATH, ADMIN_FEEDBACK_PATH, ADMIN_FEEDS_PATH, ADMIN_GUIDE_PATH, ADMIN_PATH, ADMIN_SCORING_PATH } from "../admin/paths";
 import { ADMIN_TITLE, availabilityTabWords, feedbackTabWords, feedsTabWords, guideTabWords, positionsTabWords, scoringTabWords } from "../admin/words";
 import { ScoringTab } from "../scoring/ScoringPage";

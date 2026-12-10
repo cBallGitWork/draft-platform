@@ -1,12 +1,12 @@
 import { useId, useState, type FormEvent, type ReactNode } from "react";
-import { GUIDE_TEXT_MAX, GUIDE_TITLE_MAX } from "../../convex/guide/guideLimits";
-import { keyOf, sameEntry } from "../guide/paths";
-import type { EntryKey, GuideEdits, GuideSeam, GuideSection } from "../guide/seam";
-import { emptyGuideWords, guideEditWords as words, loadingWords } from "../guide/words";
-import { foldedGlyph, openGlyph } from "../shared/controls/words";
-import { useChange, type Changing } from "../shared/useChange";
-import { Loading, PAGE_STACK, PANEL_BODY, Panel, PanelNote } from "../ui/Panel";
-import { AdminHeader } from "./AdminHeader";
+import { GUIDE_TEXT_MAX, GUIDE_TITLE_MAX } from "../../../convex/guide/guideLimits";
+import { keyOf, sameEntry } from "../../guide/paths";
+import type { EntryKey, GuideEdits, GuideSeam, GuideSection } from "../../guide/seam";
+import { foldedGlyph, openGlyph } from "../../shared/controls/words";
+import { useChange, type Changing } from "../../shared/useChange";
+import { Loading, PAGE_STACK, PANEL_BODY, Panel, PanelNote } from "../../ui/Panel";
+import { AdminHeader } from "../AdminHeader";
+import { guideEditWords as words } from "./words";
 
 // The dashboard's Guide tab (spec/23 S23.13; docs/design/approved/admin, 1440-guide.png): the
 // Guide's sections in the order managers see them down the left, each opening to its entries, and
@@ -34,11 +34,11 @@ export function GuideTab({ seam }: { seam: GuideSeam }) {
     <div className={PAGE_STACK}>
       <AdminHeader problem={change.problem} />
       {sections === undefined ? (
-        <Loading>{loadingWords}</Loading>
+        <Loading>{words.loading}</Loading>
       ) : (
         <div className="grid items-start gap-2 lg:grid-cols-3">
           <Panel title={words.listTitle} aside={<span className="text-soft">{words.listAside}</span>} className="lg:col-span-2">
-            {sections.length === 0 ? <PanelNote>{emptyGuideWords}</PanelNote> : <SectionList sections={sections} open={open} pick={pick} />}
+            {sections.length === 0 ? <PanelNote>{words.empty}</PanelNote> : <SectionList sections={sections} open={open} pick={pick} />}
           </Panel>
           {open !== undefined && <OpenEntry key={JSON.stringify(keyOf(open.entry))} place={open} seam={seam} edits={edits} change={change} />}
         </div>
@@ -124,7 +124,7 @@ type OpenProps = { place: Place; seam: GuideSeam; edits: GuideEdits; change: Cha
 /** The open entry, once its text has loaded (the list carries titles alone, #2779). */
 function OpenEntry(props: OpenProps) {
   const text = props.seam.useEntryText(keyOf(props.place.entry));
-  if (text === undefined) return <Loading>{loadingWords}</Loading>;
+  if (text === undefined) return <Loading>{words.loading}</Loading>;
   // Null: the entry has just gone, and the list follows.
   return text === null ? null : <EntryForm {...props} held={text} />;
 }

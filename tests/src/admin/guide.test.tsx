@@ -9,7 +9,7 @@ import { LISTED_FORMATIONS } from "../../../convex/guide/formationEntries";
 import { ADMIN_GUIDE_PATH, ADMIN_PATH } from "../../../src/admin/paths";
 import { adminTabsLabel, guideTabWords } from "../../../src/admin/words";
 import type { GuideSection } from "../../../src/guide/seam";
-import { guideEditWords } from "../../../src/guide/words";
+import { guideEditWords } from "../../../src/admin/guideTab/words";
 import { admin, openApp } from "../../support/src/shell.harness";
 
 const entryId = (title: string) => `entry-${title}` as Id<"guideEntries">;
