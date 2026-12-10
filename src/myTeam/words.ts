@@ -23,8 +23,8 @@ const awardMonthFormat = new Intl.DateTimeFormat(LOCALE, { timeZone: "UTC", mont
 export const awardWords = (month: string) => `Manager of the Month, ${awardMonthFormat.format(monthStart(month))}`;
 /** Its hover, with the year: "Manager of the Month, October 2026". */
 export const awardLong = (month: string) => `Manager of the Month, ${monthWords(month)}`;
-/** Over the latest awards, once there are more than the reading lists: "2 earlier". */
-export const olderAwardsWords = (count: number) => `${count} earlier`;
+/** Under the newest awards, once there are more than the reading lists, opening the rest (S09.8): "and 4 more". */
+export const moreAwardsWords = (count: number) => `and ${count} more`;
 
 // What the Squad and Tactics tabs' tables and panels both say (#1042).
 
