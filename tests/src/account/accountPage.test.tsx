@@ -1,6 +1,7 @@
 // A manager's Account page (spec/25): reached from the top bar beside Sign out (S25.1), where he
 // changes his one display name (S25.2); the server's refusals (S25.3) show as it words them; and he
-// switches the on the clock and waiver results emails off or on (S25.4).
+// switches the on the clock and waiver results emails off or on (S25.4); and he deletes his account
+// after two are you sures (S25.8), unless he still runs a league (S25.10).
 
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -8,7 +9,8 @@ import { describe, expect, it } from "vitest";
 import { displayNameRefusals } from "../../../convex/signIn/displayNameWords";
 import { ACCOUNT_PATH } from "../../../src/account/paths";
 import type { SwitchableEmail } from "../../../convex/signIn/emailSwitches";
-import { ACCOUNT_TITLE, accountLinkWords, displayNameLabel, emailSwitchWords, emailsTitle, nameSavedWords, saveNameWords, switchFailedWords } from "../../../src/account/words";
+import { deleteAccountRefusals } from "../../../convex/signIn/accountWords";
+import { ACCOUNT_TITLE, accountLinkWords, deleteAccountWords, displayNameLabel, emailSwitchWords, emailsTitle, nameSavedWords, saveNameWords, switchFailedWords } from "../../../src/account/words";
 import { TABLE_PATH } from "../../../src/frame/menu";
 import { signOutWords } from "../../../src/frame/words";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
@@ -84,5 +86,54 @@ describe("S25.4: a switch each for on the clock and waiver results", () => {
     await userEvent.click(tick("onTheClock"));
     expect(await screen.findByText(switchFailedWords)).toBeTruthy();
     expect(ticks()).toEqual([true, true]);
+  });
+});
+
+describe("S25.8: deleting the account takes two are you sures, then signs him out at once", () => {
+  const press = (name: string) => userEvent.click(screen.getByRole("button", { name }));
+  const openDelete = async () => userEvent.click(await screen.findByRole("button", { name: deleteAccountWords.open }));
+
+  it("Yes, then Delete it, deletes the account and signs him out", async () => {
+    const app = openApp(ACCOUNT_PATH, manager);
+    await openDelete();
+    expect(screen.getByText(deleteAccountWords.first.question)).toBeTruthy();
+    await press(deleteAccountWords.first.yes);
+    expect(app.auth.deleteAccount).not.toHaveBeenCalled();
+    expect(screen.getByText(deleteAccountWords.second.question)).toBeTruthy();
+    await press(deleteAccountWords.second.yes);
+    expect(app.auth.deleteAccount).toHaveBeenCalledTimes(1);
+    expect(app.auth.signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it("No at the first leaves the account", async () => {
+    const app = openApp(ACCOUNT_PATH, manager);
+    await openDelete();
+    await press(deleteAccountWords.first.no);
+    expect(screen.queryByText(deleteAccountWords.first.question)).toBeNull();
+    expect(screen.getByRole("button", { name: deleteAccountWords.open })).toBeTruthy();
+    expect(app.auth.deleteAccount).not.toHaveBeenCalled();
+  });
+
+  it("Keep it at the second leaves the account", async () => {
+    const app = openApp(ACCOUNT_PATH, manager);
+    await openDelete();
+    await press(deleteAccountWords.first.yes);
+    await press(deleteAccountWords.second.no);
+    expect(screen.queryByText(deleteAccountWords.second.question)).toBeNull();
+    expect(app.auth.deleteAccount).not.toHaveBeenCalled();
+    expect(app.auth.signOut).not.toHaveBeenCalled();
+  });
+});
+
+describe("S25.10: a delete refused while he runs a league", () => {
+  it("shows the refusal naming his leagues, and he stays signed in", async () => {
+    const app = openApp(ACCOUNT_PATH, manager);
+    const refusal = deleteAccountRefusals.stillRunning(["Pro League", "Mini Beta"]);
+    app.auth.deleteAccount.mockResolvedValue(refusal);
+    await userEvent.click(await screen.findByRole("button", { name: deleteAccountWords.open }));
+    await userEvent.click(screen.getByRole("button", { name: deleteAccountWords.first.yes }));
+    await userEvent.click(screen.getByRole("button", { name: deleteAccountWords.second.yes }));
+    expect(await screen.findByText(refusal)).toBeTruthy();
+    expect(app.auth.signOut).not.toHaveBeenCalled();
   });
 });

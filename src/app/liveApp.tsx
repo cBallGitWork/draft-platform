@@ -32,7 +32,7 @@ import { liveScouting } from "../scouting/liveScouting";
 import { useLiveSquads } from "../squads/liveSquads";
 import { liveTable } from "../table/liveTable";
 import { answerOf, refusalOf } from "../shared/refusal";
-import { nameChangeFailedWords, switchFailedWords } from "../account/words";
+import { deleteFailedWords, nameChangeFailedWords, switchFailedWords } from "../account/words";
 import { ClubColoursProvider } from "../shared/clubColours";
 import { ShellApp } from "./ShellApp";
 import { LINK_CODE_PARAM, signInAddress, signInSearchFor } from "../signIn/paths";
@@ -159,6 +159,7 @@ function LiveShell({ linkCode }: { linkCode: string | null }) {
   const recordZone = useMutation(api.signIn.timeZone.recordZone);
   const changeDisplayName = useMutation(api.signIn.displayName.change);
   const switchEmail = useMutation(api.signIn.emailSwitches.switchEmail);
+  const deleteAccount = useMutation(api.signIn.deleteAccount.deleteAccount);
   const email = account?.email;
 
   useEffect(() => {
@@ -183,8 +184,9 @@ function LiveShell({ linkCode }: { linkCode: string | null }) {
       signOut,
       changeDisplayName: (name) => refusalOf(() => changeDisplayName({ name }), "Changing a display name", nameChangeFailedWords),
       switchEmail: (kind, on) => refusalOf(() => switchEmail({ kind, on }), "Switching an email", switchFailedWords),
+      deleteAccount: () => refusalOf(() => deleteAccount(), "Deleting an account", deleteFailedWords),
     }),
-    [ask, signOut, changeDisplayName, switchEmail],
+    [ask, signOut, changeDisplayName, switchEmail, deleteAccount],
   );
 
   const session = useMemo<Session | null>(() => {

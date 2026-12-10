@@ -14,7 +14,7 @@ import { HOUR_MS } from "../../convex/shared/time";
 import type { AuthActions, Session } from "../signIn/seam";
 import type { LeaguesSeam } from "../leagues/seam";
 import { replyWords } from "../signIn/words";
-import { emailNotSwitchedWords, nameNotChangedWords } from "../account/words";
+import { accountNotDeletedWords, emailNotSwitchedWords, nameNotChangedWords } from "../account/words";
 import { adminPowers, coCommissionerPowers, commissionerPowers, manager, miniBeta, previewSays, proLeague } from "../shared/preview";
 
 /** A league the preview's commissioner deleted an hour ago, whose last two
@@ -94,4 +94,5 @@ export const previewAuth: AuthActions = {
   signOut: async () => {},
   changeDisplayName: previewSays(nameNotChangedWords),
   switchEmail: previewSays(emailNotSwitchedWords),
+  deleteAccount: previewSays(accountNotDeletedWords),
 };

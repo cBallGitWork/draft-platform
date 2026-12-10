@@ -4,6 +4,7 @@ import { PANEL_BODY, PageSection, Problem, Status } from "../ui/Panel";
 import { TickBox } from "../ui/TickBox";
 import { useChange } from "../shared/useChange";
 import type { AuthActions } from "../signIn/seam";
+import { DeleteAccount } from "./DeleteAccount";
 import { ACCOUNT_TITLE, displayNameHint, displayNameLabel, emailSwitchWords, emailsTitle, nameSavedWords, saveNameWords } from "./words";
 
 const NAME_ID = "account-display-name";
@@ -13,18 +14,18 @@ const SWITCHES = Object.keys(emailSwitchWords) as SwitchableEmail[];
 
 /** A manager's own account (spec/25): his one display name across his leagues, which he changes
  *  here (S25.2); the server holds its length and that it is nobody else's in his leagues (S25.3).
- *  Below it, the two emails he can switch off (S25.4). */
+ *  Below it, the two emails he can switch off (S25.4), then deleting his account (S25.8). */
 export function AccountPage({
   displayName,
   emailsOff,
   changeDisplayName,
   switchEmail,
+  deleteAccount,
+  signOut,
 }: {
   displayName: string;
   emailsOff: readonly SwitchableEmail[];
-  changeDisplayName: AuthActions["changeDisplayName"];
-  switchEmail: AuthActions["switchEmail"];
-}) {
+} & Pick<AuthActions, "changeDisplayName" | "switchEmail" | "deleteAccount" | "signOut">) {
   const [name, setName] = useState(displayName);
   const [saved, setSaved] = useState(false);
   const { busy, problem, run } = useChange();
@@ -52,6 +53,7 @@ export function AccountPage({
         </button>
       </form>
       <EmailSwitches emailsOff={emailsOff} switchEmail={switchEmail} />
+      <DeleteAccount deleteAccount={deleteAccount} signOut={signOut} />
     </PageSection>
   );
 }
