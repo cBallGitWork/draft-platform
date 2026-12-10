@@ -70,6 +70,7 @@ export function changesTo(
     "leagues/commissionerAsks:approve": () => admin.mutation(api.leagues.commissionerAsks.approve, { askId }),
     "leagues/commissionerAsks:refuseAsk": () => admin.mutation(api.leagues.commissionerAsks.refuseAsk, { askId }),
     "leagues/leagueDeletion:deleteLeague":() => admin.mutation(api.leagues.leagueDeletion.deleteLeague, { leagueId }),
+    "admin/testMode:resetLeague": () => admin.mutation(api.admin.testMode.resetLeague, { leagueId }),
     "joining/invites:send": () => admin.mutation(api.joining.invites.send, { leagueId, email: NEWCOMER }),
     "joining/invites:resend": () => admin.mutation(api.joining.invites.resend, { inviteId }),
     "joining/invites:cancel": () => admin.mutation(api.joining.invites.cancel, { inviteId }),
