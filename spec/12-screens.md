@@ -98,9 +98,11 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
     - The strip keeps its four boxes all season, each saying what is true now: before the draft
       the first reads "Draft Sat 19:00", in a break "Break · reopens Wed" (`spec/13`, S13.9), and
       once the season is over "Season over" (Craig, 18 Nov 2026: "Same 4 boxes, say what's
-      true"). A total-points league keeps the strip all season too (Craig, 19 Nov 2026, on
-      #2716: "Show deadlines all season: the same strip as head-to-head, next deadline with
-      countdown, then "Season over" at the end"). `S12.22`
+      true"). Once a gameweek's deadline has passed, the first box shows the next deadline with
+      its countdown ("GW10 locks Thu 14:02 in 1d 0h"), as My team's header does (Craig, 19 Nov
+      2026, on #2694: "The next deadline, with countdown"). A total-points league keeps the strip
+      all season too (Craig, 19 Nov 2026, on #2716: "Show deadlines all season: the same strip as
+      head-to-head, next deadline with countdown, then "Season over" at the end"). `S12.22`
     - A placeholder keeps its outline, with its label written inside in muted words ("Role fit:
       not rated yet"); a tiny one, a status chip or stars, stays an empty outline
       (`docs/design/plate.md`, Marks). `S12.11`

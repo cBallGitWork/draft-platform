@@ -10,6 +10,8 @@ import { ColumnHeads } from "../ui/ColumnHeads";
 import { Loading, Notice, PAGE_STACK, PageSection, Panel, PanelNote, Status, TEXT_INKS } from "../ui/Panel";
 import { Vidiprinter } from "../matchup/Vidiprinter";
 import { OwnerName } from "../ui/OwnerName";
+import { GuideTerm } from "../ui/GuideTerm";
+import { TERM_ENTRIES } from "../guide/paths";
 import { useMinute } from "../shared/useMinute";
 import { PositionCode } from "../ui/PositionCodes";
 import type { MatchMan, MatchPageData, PremierLeagueSeam } from "./seam";
@@ -171,9 +173,9 @@ function BackRow({ gameweek }: { gameweek: number | null }) {
 /** The sheets' points are live until the gameweek's are final (spec/10 S10.10). */
 function ProvTag() {
   return (
-    <span title={provisionalWords} className="font-normal text-muted">
+    <GuideTerm entry={TERM_ENTRIES.notFinal} fallback={provisionalWords} className="font-normal text-muted">
       {provWords}
-    </span>
+    </GuideTerm>
   );
 }
 
