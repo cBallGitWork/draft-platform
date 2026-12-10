@@ -1,6 +1,6 @@
 import { v, type Infer } from "convex/values";
 import { query } from "../_generated/server";
-import { positionsNow } from "../positions/playerPositions";
+import { findRow, positionsNow } from "../positions/playerPositions";
 import { clubRecord, position } from "../schema";
 import { memberOf } from "../shared/leagueAccess";
 import { clubByCode, clubOf, heldPlayerByCode } from "../shared/players";
@@ -10,7 +10,7 @@ import { COMPARED_PLAYERS } from "./comparedPlayers";
 import { per90Figure, weigher } from "./per90";
 import { DEFAULT_PERIOD, period } from "./periods";
 import { per90FiguresIn, totalOf } from "./per90Figures";
-import { shownSeasonPoints } from "./shownSeasonPoints";
+import { pointsPositions, shownSeasonPoints } from "./shownSeasonPoints";
 
 // Two players side by side (spec/19, The players list: "Two players side by side, to compare";
 // #373; the approved picture's compare, #1028), for anyone in the league: who each is and who owns
@@ -70,7 +70,7 @@ export const players = query({
           club: clubOf(await clubByCode(ctx, player.clubCode)),
           positions,
           ownerTeamName: (await ownerOfCode(code))?.name ?? null,
-          seasonPoints: seasonPointsOf(code, positions),
+          seasonPoints: seasonPointsOf(code, pointsPositions(positions, (await findRow(ctx, code))?.starts ?? [])),
           minutes: totalOf(totals, MINUTES_STAT),
           figures: area === null ? [] : per90FiguresIn(area, totals, ranked, stat),
         };

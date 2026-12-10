@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { FIRST_THRESHOLDS } from "../../../convex/positions/positionChanges";
-import { positionsOf, type AdminPositions, type PositionInputs, type Start } from "../../../convex/positions/positions";
+import { mostStartedPosition, positionsOf, type AdminPositions, type PositionInputs, type Start } from "../../../convex/positions/positions";
 import type { Position } from "../../../convex/positions/positionTables";
 import {
   CENTRE_BACK,
@@ -65,6 +65,16 @@ describe("from starts", () => {
 
     expect(result.positions).toEqual([]);
     expect(result.unknownFormations).toEqual(["2-3-5"]);
+  });
+});
+
+describe("the position his starts give most (spec/19)", () => {
+  test("S19.6: the place he started at most, however few, the newest first on a tie; none with no placed start", () => {
+    expect(mostStartedPosition(played(CENTRE_BACK, HOLDING, HOLDING))).toBe("CDM");
+    expect(mostStartedPosition(played(CENTRE_BACK, HOLDING))).toBe("CDM");
+    expect(mostStartedPosition(played(HOLDING, CENTRE_BACK))).toBe("CB");
+    expect(mostStartedPosition(startsFrom(1, { formation: null, line: null, place: null }))).toBeNull();
+    expect(mostStartedPosition([])).toBeNull();
   });
 });
 
@@ -217,10 +227,22 @@ describe("when positions change (spec/06)", () => {
     expect(positionsOf(given).removed).toEqual(["CB"]);
   });
 
-  test("a position a run removed never comes back from a vague label that would give it", () => {
+  test("S06.12: while the new position waits for the admin, his label gives back the one a run took, and no letter says he lost it", () => {
+    const given = inputs({ starts: movedToFullBack(6), plLabel: "Centre Central Defender", admin: { approved: ["CB"] } });
+    expect(held(given)).toEqual({ CB: "label?" });
+    expect([positionsOf(given).proposals, positionsOf(given).removed]).toEqual([["FB"], []]);
+  });
+
+  test("S06.12: a vague label gives it back too, with every other position it could mean", () => {
     const given = inputs({ starts: played(...times(RIGHT_BACK, 5), ...times(LEFT_WINGER, 6)), plLabel: "Defender", admin: { ...NO_ADMIN, approved: ["FB"] } });
-    expect(positionsOf(given).removed).toEqual(["FB"]);
-    expect(flags(given)).toEqual({ CB: "label" });
+    expect(positionsOf(given).removed).toEqual([]);
+    expect(flags(given)).toEqual({ CB: "label", FB: "label" });
+  });
+
+  test("S06.12: once the admin approves the new position, the label no longer keeps the old one, and he lost it", () => {
+    const given = inputs({ starts: movedToFullBack(6), plLabel: "Centre Central Defender", admin: bothApproved });
+    expect(held(given)).toEqual({ FB: "starts" });
+    expect(positionsOf(given).removed).toEqual(["CB"]);
   });
 
   test("an unapproved position from starts that a run removes is no longer proposed, nor listed as removed", () => {

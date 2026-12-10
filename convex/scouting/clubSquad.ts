@@ -11,7 +11,7 @@ import { newestSeasonWithTotals } from "../stats/seasonStats";
 import { lastGameweeksTotals, periodPointsIn } from "./period";
 import { onWaiversIn, ownersIn } from "./playersList";
 import { currentScoutingPlayersAt, type ScoutingPlayer } from "./scoutingPlayers";
-import { shownSeasonPoints } from "./shownSeasonPoints";
+import { pointsPositions, shownSeasonPoints } from "./shownSeasonPoints";
 
 // A club page's Squad tab and its header's top three scorers (#1937; spec/18, Club pages, `S18.7`,
 // `S18.8`, `S18.10`), in the league's own numbers, Scouting's reads (playersList.ts) reused: the
@@ -93,6 +93,7 @@ export const ofClub = query({
 
     const rowOf = (player: ScoutingPlayer): SquadPlayer => {
       const positions = positionListFrom(player.positions, how);
+      const pricedAt = pointsPositions(positions, player.positions.starts);
       const totals = player.totals?.season === season ? player.totals.stats : {};
       return {
         code: player.code,
@@ -102,8 +103,8 @@ export const ofClub = query({
         group: squadGroupOf(positions),
         ownerTeamName: ownerOf.get(player.code) ?? null,
         onWaivers: onWaiversOf.has(player.code),
-        seasonPoints: pointsOf(player.code, positions),
-        lastGameweeks: pointsIn.map((of) => of(player.code, positions)),
+        seasonPoints: pointsOf(player.code, pricedAt),
+        lastGameweeks: pointsIn.map((of) => of(player.code, pricedAt)),
         starts: totals[STARTS_STAT] ?? 0,
         minutes: totals[MINUTES_STAT] ?? 0,
         chanceOfPlaying: chanceOf.get(player.code) ?? null,

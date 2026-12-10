@@ -65,6 +65,9 @@ Feature 6 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   it could mean ("Defender" counts as CB and FB). `S06.4`
 - So does any player with fewer than 3 starts anywhere, or whose positions from starts the admin
   hasn't approved yet: he plays on his label until they are.
+- That includes a position his starts took away: while the new one waits for the admin, his label
+  gives it back ("Central Midfielder" gives CM back until CDM is approved), and no "lost CM"
+  letter goes out while the label keeps it (Craig, 10 Dec 2026, on #2955). `S06.12`
 - A player no feed has placed yet: the admin sets his area, and he counts towards that area's
   minimum (`spec/03`) until a feed places him. With no area set he fills none: "admin set that"
   (Craig, 7 Nov 2026, on #911). `S06.1`
