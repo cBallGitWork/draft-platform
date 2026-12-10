@@ -100,7 +100,7 @@ export function AwardsMeter({ months }: { months: readonly string[] | undefined 
           </span>
         ))}
         {more > 0 && (
-          <button type="button" aria-expanded={false} onClick={() => setOpen(true)} className="min-h-tap text-left text-soft lg:min-h-0">
+          <button type="button" onClick={() => setOpen(true)} className="min-h-tap text-left text-soft lg:min-h-0">
             {moreAwardsWords(more)}
           </button>
         )}
