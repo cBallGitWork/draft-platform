@@ -6,9 +6,7 @@
 
 import { v } from "convex/values";
 import { internalMutation, type MutationCtx } from "../_generated/server";
-import { playerKeyLinks } from "../football/sportmonks/fplLinksSync";
-import { playerCodesOf, rowOnSportmonksIds } from "../football/sportmonks/playerSwitchRows";
-import { noteUnlinkedPastMen } from "../football/sportmonks/savedPlayerCodes";
+import { onPlayerKey } from "../football/sportmonks/savedPlayerCodes";
 import { pastSeasonPlayer, pastSeasonRow } from "../schema";
 import { PAST_ROWS_ADDED_MOST, PAST_ROWS_CLEARED } from "./pastSeasonLimits";
 
@@ -30,23 +28,6 @@ async function clearPage(ctx: MutationCtx, table: SeasonTable, season: number) {
 /** More than PAST_ROWS_ADDED_MOST throws, so a batch is never cut. */
 function checkBatch(size: number): void {
   if (size > PAST_ROWS_ADDED_MOST) throw new Error(`A batch of ${size} rows is over the ${PAST_ROWS_ADDED_MOST} one call adds`);
-}
-
-/** `rows` as `table` saves them: as they come while players are on FPL's codes; otherwise each on
- *  Sportmonks' ids, a row naming a man no link places left out and he put on the admin's list,
- *  never saved on his FPL code. */
-async function onPlayerKey<Row extends Record<string, unknown>>(ctx: MutationCtx, table: SeasonTable, rows: readonly Row[]): Promise<readonly Row[]> {
-  const links = await playerKeyLinks(ctx);
-  if (links === null) return rows;
-  const sportmonksIds = new Map(links.map(({ code, fplCode }) => [fplCode, code]));
-  const unplaced = new Set<number>();
-  const placed = rows.flatMap((row) => {
-    const missing = playerCodesOf(table, row).filter((code) => !sportmonksIds.has(code));
-    for (const code of missing) unplaced.add(code);
-    return missing.length > 0 ? [] : [rowOnSportmonksIds(table, row, sportmonksIds)];
-  });
-  await noteUnlinkedPastMen(ctx, unplaced, Date.now());
-  return placed;
 }
 
 /** Deletes a page of the season's match rows. */

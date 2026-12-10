@@ -32381,6 +32381,13 @@
               "type": "number"
             },
             "optional": false
+          },
+          "pastSeasonLoad": {
+            "fieldType": {
+              "type": "literal",
+              "value": true
+            },
+            "optional": true
           }
         }
       }
