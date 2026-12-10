@@ -142,7 +142,7 @@ function NamedWords({ text, men, leagueId, fixtureCode }: { text: string; men: r
     if (at < from) continue;
     parts.push(text.slice(from, at));
     parts.push(
-      <Link key={man.playerCode} {...playerCardOnMatch(leagueId, man.playerCode, fixtureCode)} className="inline-flex min-h-tap items-center font-semibold lg:min-h-0">
+      <Link key={man.playerCode} {...playerCardOnMatch(leagueId, man.playerCode, fixtureCode)} className="inline-flex min-h-tap min-w-tap items-center font-semibold lg:min-h-0 lg:min-w-0">
         {man.name}
       </Link>,
     );

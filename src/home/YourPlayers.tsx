@@ -80,7 +80,7 @@ function Side({ leagueId, fixtureCode, label, men }: { leagueId: Id<"leagues">; 
       {men.map((man, index) => (
         <Fragment key={man.playerCode}>
           {index > 0 && listSeparator}
-          <Link {...playerCardOnMatch(leagueId, man.playerCode, fixtureCode)} className="inline-flex min-h-tap items-center font-semibold lg:min-h-0">
+          <Link {...playerCardOnMatch(leagueId, man.playerCode, fixtureCode)} className="inline-flex min-h-tap min-w-tap items-center font-semibold lg:min-h-0 lg:min-w-0">
             {man.name}
           </Link>
         </Fragment>
