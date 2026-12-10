@@ -212,8 +212,8 @@ describe("the game log (#1027)", () => {
       columns.opponent,
       columns.score,
       columns.minutes,
-      { short: "AS", long: "Assists" },
-      { short: "GSC", long: "Goals scored" },
+      { short: "A", long: "Assists" },
+      { short: "G", long: "Goals scored" },
       { short: "TOU", long: "Touches" },
       columns.points,
     ]);

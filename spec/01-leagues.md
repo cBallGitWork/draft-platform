@@ -24,9 +24,22 @@ From the grill on #2634 (Craig, 18 Nov 2026).
   commissioner can do (pausing the draft, undoing a pick, picking for a team, handing a team on)
   waits until someone takes the role; the admin is the last resort ("imagine if we have 30
   leagues"). `S01.2`
-- Any manager can ask to be commissioner at any time, mid-draft included; the admin approves or
-  refuses, and the new commissioner has the powers at once: "allow somebody to be comish still
+- Any manager can ask to be commissioner at any time, mid-draft included; the league votes on it
+  (`S01.6`), and the new commissioner has the powers at once: "allow somebody to be comish still
   incase its needed". `S01.3`
+- An ask to be commissioner goes to a league vote, not the admin (Craig, 19 Nov 2026, on #2735:
+  "why would an admin ask i cant look after potentially hundreds of leagues"). Like a trade vote,
+  the other managers still playing have 24 hours. A majority is most of them (5 of 9 in a 10-team
+  league), and the asker is commissioner the moment the 5th votes for. Short of it when the 24
+  hours end, the ask fails. In a two-team league it passes at once (Craig, 10 Dec 2026, on
+  #2735). `S01.6`
+- One vote at a time: while one runs, another manager's letter shows "A vote is running" with no
+  button; he can ask once it ends (Craig, 10 Dec 2026, on #2735). `S01.7`
+- Each other manager gets a Mail letter, "Ann asks to be commissioner", with For and Against. Like
+  trades, nobody sees how it stands, only their own vote, until the result letter (Craig, 10 Dec
+  2026, on #2735). `S01.8`
+- A win gets the whole league the usual "Ann is now commissioner" letter. A loss is told only to
+  Ann, and she can ask again at once (Craig, 10 Dec 2026, on #2735). `S01.9`
 - A trade review set to a commissioner veto becomes a league vote while there is no commissioner,
   and stays one until a commissioner changes it. `S01.4`
 - A commissioner who steps down passes the role on: to the co-commissioner, or with none, to the

@@ -6,6 +6,7 @@
 
 import { PLAYER_CARD_ROUTE } from "../playerCard/paths";
 import { DRAFT_TITLE, MAIL_TITLE, menuWords } from "../shared/words";
+import { commissionerMenuWords } from "./words";
 
 type Page = { label: string; path: string };
 export type Section = Page & { tabs: readonly Page[] };
@@ -27,6 +28,11 @@ export const TRADES_PATH = "/trades";
 /** Trades' New offer tab (#383). */
 export const TRADES_NEW_PATH = `${TRADES_PATH}/new`;
 export const PREMIER_LEAGUE_PATH = "/premier-league";
+/** The Commissioner section (S12.18): its Gameweeks tab, then Invites, Squads and Settings. */
+export const COMMISSIONER_PATH = "/commissioner";
+export const COMMISSIONER_INVITES_PATH = `${COMMISSIONER_PATH}/invites`;
+export const COMMISSIONER_SQUADS_PATH = `${COMMISSIONER_PATH}/squads`;
+export const COMMISSIONER_SETTINGS_PATH = `${COMMISSIONER_PATH}/settings`;
 
 export const sections: readonly Section[] = [
   {
@@ -70,9 +76,26 @@ export const sections: readonly Section[] = [
 export const DRAFT_PATH = "/draft";
 const draftSection: Section = { label: DRAFT_TITLE, path: DRAFT_PATH, tabs: [] };
 
-/** The menu's sections, with the draft room's while it is in the menu. */
-export const sectionsWith = (draftInMenu: boolean): readonly Section[] =>
-  draftInMenu ? [sections[0], sections[1], draftSection, ...sections.slice(2)] : sections;
+/** The Commissioner section (S12.18): after Mail, for the commissioner and co-commissioner only,
+ *  its tabs Gameweeks | Invites | Squads | Settings, as docs/design/approved/commissioner-gameweeks
+ *  draws them. */
+const commissionerSection: Section = {
+  label: commissionerMenuWords.commissioner,
+  path: COMMISSIONER_PATH,
+  tabs: [
+    { label: commissionerMenuWords.gameweeks, path: COMMISSIONER_PATH },
+    { label: commissionerMenuWords.invites, path: COMMISSIONER_INVITES_PATH },
+    { label: commissionerMenuWords.squads, path: COMMISSIONER_SQUADS_PATH },
+    { label: commissionerMenuWords.settings, path: COMMISSIONER_SETTINGS_PATH },
+  ],
+};
+
+/** The menu's sections, with the draft room's while it is in the menu, and the Commissioner's for
+ *  whoever runs the league (`runsLeague`). */
+export const sectionsWith = (draftInMenu: boolean, runsLeague = false): readonly Section[] => [
+  ...(draftInMenu ? [sections[0], sections[1], draftSection, ...sections.slice(2)] : sections),
+  ...(runsLeague ? [commissionerSection] : []),
+];
 
 /** A player's card, its route's `$` parts matching any one segment. */
 const PLAYER_CARD_AT = new RegExp(`^${PLAYER_CARD_ROUTE.replace(/\$\w+/g, "[^/]+")}/?$`);
@@ -82,5 +105,5 @@ const PLAYER_CARD_AT = new RegExp(`^${PLAYER_CARD_ROUTE.replace(/\$\w+/g, "[^/]+
 export const menuPathBesides = (pathname: string): string | undefined => (PLAYER_CARD_AT.test(pathname) ? SCOUTING_PATH : undefined);
 
 export function sectionAt(pathname: string): Section | undefined {
-  return sections.find((section) => pathname === section.path || pathname.startsWith(`${section.path}/`));
+  return [...sections, commissionerSection].find((section) => pathname === section.path || pathname.startsWith(`${section.path}/`));
 }

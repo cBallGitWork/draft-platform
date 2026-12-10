@@ -5,6 +5,7 @@ import type { AdminSeam } from "../admin/seam";
 import type { DraftSeam } from "../draft/seam";
 import type { AuthActions, Session } from "../signIn/seam";
 import { AppFrame } from "../frame/AppFrame";
+import { HOME_PATH } from "../frame/menu";
 import { ErrorScreen } from "../frame/ErrorScreen";
 import { tabTitle } from "../frame/words";
 import type { FeedbackSeam } from "../feedback/seam";
@@ -105,7 +106,18 @@ function LeagueFrame({ context: { session, topBar, auth, leagues, patches, draft
   if (!(session.signedIn && session.currentLeagueId !== null)) {
     return <AppFrame topBar={topBar} onSignOut={auth.signOut} leagueSwitcher={leagueSwitcher} banner={banner} draftInMenu={false} rules={null} />;
   }
-  return <DraftMenuFrame leagueId={session.currentLeagueId} draft={draft} topBar={topBar} onSignOut={auth.signOut} leagueSwitcher={leagueSwitcher} banner={banner} rules={{ path: settingsPath(session.currentLeagueId), label: RULES_TITLE }} />;
+  return (
+    <DraftMenuFrame
+      leagueId={session.currentLeagueId}
+      draft={draft}
+      topBar={topBar}
+      onSignOut={auth.signOut}
+      leagueSwitcher={leagueSwitcher}
+      banner={banner}
+      runsLeague={runsCurrentLeague(session)}
+      rules={{ path: settingsPath(session.currentLeagueId), label: RULES_TITLE }}
+    />
+  );
 }
 
 /** The frame in a league, its menu holding the draft room while the league says it is there; not
@@ -133,6 +145,12 @@ export const adminOnly = ({ context }: { context: ShellContext }) => {
 };
 export const runnersOnly = ({ context, params }: { context: ShellContext; params: { leagueId: string } }) => {
   if (!leagueRunBy(context.session, params.leagueId)) throw redirect({ to: LEAGUES_PATH });
+};
+/** Whether the person runs the league the app is in: the Commissioner section is theirs (S12.18). */
+const runsCurrentLeague = (session: Session) => session.signedIn && session.currentLeagueId !== null && leagueRunBy(session, session.currentLeagueId) !== undefined;
+/** The guard on the Commissioner section's pages: anyone who doesn't run the league goes to its Home. */
+export const currentRunnersOnly = ({ context }: { context: ShellContext }) => {
+  if (!runsCurrentLeague(context.session)) throw redirect({ to: HOME_PATH });
 };
 export const membersOnly = ({ context, params }: { context: ShellContext; params: { leagueId: string } }) => {
   if (!leagueIn(context.session, params.leagueId)) throw redirect({ to: LEAGUES_PATH });

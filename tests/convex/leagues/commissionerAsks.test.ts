@@ -1,15 +1,19 @@
 import { beforeEach, describe, expect, test } from "vitest";
-import { api } from "../../../convex/_generated/api";
+import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { commissionerAskRefusals } from "../../../convex/leagues/commissionerAsks";
+import { askVotedDownLetter, commissionerSubject, displayNameOf } from "../../../convex/mail/letterWords";
+import { REVIEW_MS } from "../../../convex/trades/tradeLimits";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { draftSteps } from "../../support/convex/draft.harness";
-import { ADMIN, actingAs, LEAGUE_NAME, leagueRow, MANAGERS, noCommissionerLeague, type TestConvex } from "../../support/convex/leagues.harness";
-import { expectRefused } from "../../support/convex/test.harness";
+import { ADMIN, actingAs, LEAGUE_NAME, leagueRow, lettersTo, MANAGERS, noCommissionerLeague, type TestConvex } from "../../support/convex/leagues.harness";
+import { expectRefused, pendingJobs } from "../../support/convex/test.harness";
 import { leagueHomeOf } from "../../support/convex/screenReads.harness";
 
-// Asking to be commissioner of a league with none (spec/01 S01.3, S01.2's button; #2661): any
-// manager asks, the admin approves or refuses, and an approved manager has the powers at once.
+// Asking to be commissioner of a league with none (spec/01 S01.3, S01.6-S01.9, S01.2's button;
+// #2661, #3174): any manager asks, the other managers still playing vote for 24 hours, and the
+// asker is commissioner the moment most of them vote for. Asks made before the vote wait for the
+// admin, who approves or refuses them.
 
 const [SET_UP_BY, ASKER, OTHER] = MANAGERS;
 
@@ -20,46 +24,149 @@ beforeEach(async () => {
 });
 
 const askToRun = async (email: string) => (await actingAs(t, email)).mutation(api.leagues.commissionerAsks.ask, { leagueId });
+const vote = async (email: string, choice: "for" | "against") => (await actingAs(t, email)).mutation(api.leagues.commissionerAsks.vote, { leagueId, choice });
+const myVote = async (email: string) => (await actingAs(t, email)).query(api.leagues.commissionerAsks.myVote, { leagueId });
+const commissionerNow = async () => (await leagueRow(t, leagueId))?.commissionerEmail;
+const askRows = () => t.run((ctx) => ctx.db.query("commissionerAsks").collect());
+const voteEnds = async () => {
+  const [running] = (await askRows()).filter((row) => row.decision === undefined && row.vote !== undefined);
+  await t.mutation(internal.leagues.commissionerAsks.finishVote, { askId: running._id });
+};
+/** An ask made before the vote, waiting for the admin. */
+const askedBeforeTheVote = (email: string) => t.run((ctx) => ctx.db.insert("commissionerAsks", { leagueId, email }));
 const waiting = async () => (await actingAs(t, ADMIN)).query(api.leagues.commissionerAsks.waiting, {});
-const askIdOf = async (email: string) => (await waiting()).asks.find((each) => each.email === email)!.askId;
-const approve = async (email: string) => (await actingAs(t, ADMIN)).mutation(api.leagues.commissionerAsks.approve, { askId: await askIdOf(email) });
+const approve = async (askId: Id<"commissionerAsks">) => (await actingAs(t, ADMIN)).mutation(api.leagues.commissionerAsks.approve, { askId });
+const wonSubject = commissionerSubject(ASKER);
 
-describe("asking to be commissioner", () => {
-  test("S01.3 a manager asks, and the ask waits for the admin, once however often he asks", async () => {
+describe("an ask to be commissioner goes to a league vote", () => {
+  test("S01.6 the other managers vote for 24 hours, and the asker is commissioner the moment most of them are for", async () => {
     await askToRun(ASKER);
     await askToRun(ASKER);
-    expect((await waiting()).asks).toEqual([expect.objectContaining({ leagueName: LEAGUE_NAME, email: ASKER })]);
+    const [row] = await askRows();
+    expect(row.vote?.endsAt).toBe(Date.now() + REVIEW_MS);
+    expect(await pendingJobs(t, internal.leagues.commissionerAsks.finishVote)).toHaveLength(1);
+
+    // Two others vote: one for is short of a majority, two is it.
+    await vote(SET_UP_BY, "for");
+    expect(await commissionerNow()).toBeUndefined();
+    await vote(OTHER, "for");
+
+    expect(await commissionerNow()).toBe(ASKER);
+    expect(await pendingJobs(t, internal.leagues.commissionerAsks.finishVote)).toEqual([]);
+    expect(await waiting()).toEqual({ asks: [], more: false });
   });
 
+  test("S01.6 the asker votes on nobody's ask, and nor does anyone outside the league", async () => {
+    await askToRun(ASKER);
+    await expectRefused(vote(ASKER, "for"), commissionerAskRefusals.notYourVote);
+    await expectRefused(vote("outsider@example.com", "for"), refusals.runsNoTeam);
+  });
+
+  test("S01.6 in a two-team league the ask passes at once", async () => {
+    await t.run(async (ctx) => {
+      const team = (await ctx.db.query("teams").collect()).find((each) => each.managerEmail === OTHER)!;
+      await ctx.db.delete("teams", team._id);
+    });
+    await askToRun(ASKER);
+    expect(await commissionerNow()).toBe(ASKER);
+    expect(await pendingJobs(t, internal.leagues.commissionerAsks.finishVote)).toEqual([]);
+  });
+
+  test("S01.6 short of a majority when the 24 hours end, the ask fails", async () => {
+    await askToRun(ASKER);
+    await vote(SET_UP_BY, "for");
+    await vote(OTHER, "against");
+    await voteEnds();
+    expect(await commissionerNow()).toBeUndefined();
+  });
+
+  test("S01.7 one vote at a time: another manager's ask is refused while it runs, and taken once it ends", async () => {
+    await askToRun(ASKER);
+    await expectRefused(askToRun(OTHER), commissionerAskRefusals.voteRunning);
+    await voteEnds();
+    await askToRun(OTHER);
+    expect((await askRows()).filter((row) => row.decision === undefined).map((row) => row.email)).toEqual([OTHER]);
+  });
+
+  test("S01.7 Mail and league home say when another manager's vote runs", async () => {
+    await t.run(async (ctx) => {
+      const league = (await ctx.db.get("leagues", leagueId))!;
+      await ctx.db.insert("letters", { to: OTHER, leagueId, leagueName: league.name, at: Date.now(), kind: "draft", subject: "A commissioner's letter", body: "", askToRun: true });
+    });
+    const offer = async () => (await (await actingAs(t, OTHER)).query(api.mail.mail.letters, { leagueId })).find((each) => each.askToRun !== null)?.askToRun ?? null;
+    const standing = async (email: string) => (await leagueHomeOf(await actingAs(t, email), leagueId, Date.now())).askToRun;
+
+    expect(await offer()).toEqual({ leagueId, asked: false, voteRunning: false });
+    await askToRun(ASKER);
+    expect(await offer()).toEqual({ leagueId, asked: false, voteRunning: true });
+    expect(await standing(ASKER)).toEqual({ asked: true, voteRunning: false });
+    await voteEnds();
+    expect(await offer()).toEqual({ leagueId, asked: false, voteRunning: false });
+  });
+
+  test("S01.8 a voter reads back only their own vote, and can change it", async () => {
+    await askToRun(ASKER);
+    expect(await myVote(SET_UP_BY)).toBeNull();
+    await vote(SET_UP_BY, "against");
+    expect(await myVote(SET_UP_BY)).toBe("against");
+    expect(await myVote(OTHER)).toBeNull();
+    await vote(SET_UP_BY, "for");
+    expect(await myVote(SET_UP_BY)).toBe("for");
+    expect(await commissionerNow()).toBeUndefined();
+  });
+
+  test("S01.9 a win gets the whole league the usual letter, from the league", async () => {
+    await askToRun(ASKER);
+    await vote(SET_UP_BY, "for");
+    await vote(OTHER, "for");
+    for (const email of [SET_UP_BY, ASKER, OTHER]) {
+      expect(await lettersTo(t, email)).toContainEqual({ subject: wonSubject, body: `The league voted ${displayNameOf(ASKER)} in as commissioner.` });
+    }
+    const [won] = await t.run((ctx) => ctx.db.query("letters").collect()).then((rows) => rows.filter((row) => row.to === ASKER && row.subject === wonSubject));
+    expect(won.readAt).toBeUndefined();
+    expect(won.sender).toBeUndefined();
+  });
+
+  test("S01.9 a loss is told only to the asker, who can ask again at once", async () => {
+    await askToRun(ASKER);
+    await voteEnds();
+    expect(await lettersTo(t, ASKER)).toContainEqual(askVotedDownLetter);
+    expect(await lettersTo(t, OTHER)).not.toContainEqual(askVotedDownLetter);
+    await askToRun(ASKER);
+    expect((await askRows()).filter((row) => row.decision === undefined)).toEqual([expect.objectContaining({ email: ASKER, vote: expect.anything() })]);
+  });
+});
+
+describe("an ask made before the vote, waiting for the admin", () => {
   test("S01.3 approved mid-draft, the manager is commissioner at once and can pause the draft; the other asks are refused", async () => {
     const steps = draftSteps(() => ({ t, leagueId }));
     await steps.setSquadSize(2);
     await (await steps.as(SET_UP_BY)).mutation(api.draft.draftStart.start, { leagueId });
     await expectRefused((await actingAs(t, ASKER)).mutation(api.draft.draftPause.pause, { leagueId }), refusals.notRunner);
 
-    await askToRun(ASKER);
-    await askToRun(OTHER);
-    await approve(ASKER);
+    const askId = await askedBeforeTheVote(ASKER);
+    await askedBeforeTheVote(OTHER);
+    expect((await waiting()).asks).toEqual([expect.objectContaining({ leagueName: LEAGUE_NAME, email: ASKER }), expect.objectContaining({ email: OTHER })]);
+    await approve(askId);
 
-    expect((await leagueRow(t, leagueId))?.commissionerEmail).toBe(ASKER);
+    expect(await commissionerNow()).toBe(ASKER);
     await (await actingAs(t, ASKER)).mutation(api.draft.draftPause.pause, { leagueId });
     expect((await waiting()).asks).toEqual([]);
     await expectRefused(askToRun(OTHER), commissionerAskRefusals.hasCommissioner);
   });
 
   test("S01.3 refused, the league still has none and the manager may ask again", async () => {
-    await askToRun(ASKER);
-    await (await actingAs(t, ADMIN)).mutation(api.leagues.commissionerAsks.refuseAsk, { askId: await askIdOf(ASKER) });
+    const askId = await askedBeforeTheVote(ASKER);
+    await (await actingAs(t, ADMIN)).mutation(api.leagues.commissionerAsks.refuseAsk, { askId });
 
-    expect((await leagueRow(t, leagueId))?.commissionerEmail).toBeUndefined();
+    expect(await commissionerNow()).toBeUndefined();
     expect((await waiting()).asks).toEqual([]);
     await askToRun(ASKER);
-    expect((await waiting()).asks).toHaveLength(1);
+    expect(await pendingJobs(t, internal.leagues.commissionerAsks.finishVote)).toHaveLength(1);
   });
 
   test("S01.3 only the admin approves or refuses", async () => {
-    await askToRun(ASKER);
-    const askId = await askIdOf(ASKER);
+    const askId = await askedBeforeTheVote(ASKER);
     await expectRefused((await actingAs(t, SET_UP_BY)).mutation(api.leagues.commissionerAsks.approve, { askId }), refusals.notAdmin);
     await expectRefused((await actingAs(t, ASKER)).mutation(api.leagues.commissionerAsks.refuseAsk, { askId }), refusals.notAdmin);
   });
@@ -71,20 +178,20 @@ describe("asking to be commissioner", () => {
     });
     const offer = async () => (await (await actingAs(t, ASKER)).query(api.mail.mail.letters, { leagueId })).find((each) => each.askToRun !== null)?.askToRun ?? null;
 
-    expect(await offer()).toEqual({ leagueId, asked: false });
-    await askToRun(ASKER);
-    expect(await offer()).toEqual({ leagueId, asked: true });
-    await approve(ASKER);
+    expect(await offer()).toEqual({ leagueId, asked: false, voteRunning: false });
+    const askId = await askedBeforeTheVote(ASKER);
+    expect(await offer()).toEqual({ leagueId, asked: true, voteRunning: false });
+    await approve(askId);
     expect(await offer()).toBeNull();
   });
 
   test("S01.2 league home offers every manager the ask until the league has a commissioner", async () => {
     const standing = async (email: string) => (await leagueHomeOf(await actingAs(t, email), leagueId, Date.now())).askToRun;
 
-    expect(await standing(OTHER)).toEqual({ asked: false });
-    await askToRun(ASKER);
-    expect(await standing(ASKER)).toEqual({ asked: true });
-    await approve(ASKER);
+    expect(await standing(OTHER)).toEqual({ asked: false, voteRunning: false });
+    const askId = await askedBeforeTheVote(ASKER);
+    expect(await standing(ASKER)).toEqual({ asked: true, voteRunning: false });
+    await approve(askId);
     expect(await standing(ASKER)).toBeNull();
     expect(await standing(OTHER)).toBeNull();
   });
