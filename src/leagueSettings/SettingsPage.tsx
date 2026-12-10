@@ -3,7 +3,6 @@ import { useState } from "react";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { AREAS } from "../../convex/lineup/pitch";
 import type { LeagueSettings } from "../../convex/rules/leagueSettingsPart";
-import { runs } from "../leagues/access";
 import { BackToLeagues } from "../leagues/LeagueLinks";
 import { Loading, PAGE_STACK, PageSection, Panel, PanelNote } from "../ui/Panel";
 import { PlateTabs } from "../ui/PlateTabs";
@@ -106,7 +105,7 @@ function Editor({
   const start = useDraftStartEdit(league.leagueId, seam);
   const bar = withDraftStart(rulesEdits, start);
   // A manager who doesn't run the league reads every setting with nothing to edit (S03.12).
-  const editable = runs(league);
+  const editable = league.powers.runs;
   return (
     <div ref={rulesEdits.area} className="grid items-start gap-2 lg:grid-cols-table">
       <fieldset disabled={!editable} className={`${PAGE_STACK} min-w-0`}>
@@ -172,7 +171,7 @@ function WaiverOrderBeside({ league, seam, type }: { league: LeagueSummary; seam
   if (waivers === null) return null;
   return (
     <>
-      {league.teamName === null && runs(league) && <EveryTeamClaims leagueId={league.leagueId} seam={seam} waivers={waivers} />}
+      {league.teamName === null && league.powers.runs && <EveryTeamClaims leagueId={league.leagueId} seam={seam} waivers={waivers} />}
       <WaiverOrderPanel waivers={waivers} type={type} />
       <RunsPanel waivers={waivers} />
     </>
