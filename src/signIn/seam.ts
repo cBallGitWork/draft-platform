@@ -38,6 +38,8 @@ export type AuthActions = {
   changeDisplayName(name: string): Change;
   /** Switches the signed-in person's `kind` email on or off (spec/25 S25.4). */
   switchEmail(kind: SwitchableEmail, on: boolean): Change;
+  /** Deletes the signed-in person's account, unless they still run a league (spec/25 S25.8-S25.10). */
+  deleteAccount(): Change;
   /** Asks to move the signed-in person to `email`: a link goes there, and nothing changes until it
    *  is opened (spec/25 S25.5, S25.6). */
   changeEmail(email: string): Change;
