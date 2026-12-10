@@ -2,6 +2,7 @@ import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { lineupInGameweek } from "../lineup/lineups";
+import { namedMan } from "../matchup/matchupShape";
 import { byPitchOrder, heldCell } from "../lineup/pitch";
 import { waiverRulesShape } from "../rules/leagueRulesShape";
 import { rulesInForceNow } from "../rules/rulesHistory";
@@ -37,9 +38,10 @@ const premierLeagueMatch = v.object({
   kickoff: v.union(v.number(), v.null()),
   home: clubRecord,
   away: clubRecord,
-  /** The reader's squad's players in it, and his opponents' this gameweek. */
-  you: v.array(v.string()),
-  them: v.array(v.string()),
+  /** The reader's squad's players in it, and his opponents' this gameweek, each name opening his
+   *  player card on it (`S12.37`). */
+  you: v.array(namedMan),
+  them: v.array(namedMan),
   /** Its newest score, with the clock or full time (S12.23); null until a feed has read one. */
   score: v.union(scoreRead.omit("fixtureCode"), v.null()),
 });
@@ -117,7 +119,7 @@ async function premierLeagueOf(ctx: QueryCtx, current: ThisGameweek, squad: read
   const theirs = (await Promise.all(current.opponents.map((opponent) => heldSquad(ctx, opponent)))).flat();
   const clubs = clubsByCode(ctx);
   const playing = (players: readonly HeldPlayer[], fixture: Doc<"fixtures">) =>
-    players.filter(({ clubCode }) => clubCode === fixture.homeClubCode || clubCode === fixture.awayClubCode).map(({ name }) => name);
+    players.filter(({ clubCode }) => clubCode === fixture.homeClubCode || clubCode === fixture.awayClubCode).map(({ code, name }) => ({ playerCode: code, name }));
   const matches = byKickoff(await gameweekFixtures(ctx, current.gameweek, "league home's Premier League panel would be cut short"));
   const shown = matches.map((fixture) => ({ fixture, you: playing(squad, fixture), them: playing(theirs, fixture) })).filter(({ you, them }) => you.length > 0 || them.length > 0);
   return Promise.all(

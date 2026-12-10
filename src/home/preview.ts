@@ -82,8 +82,8 @@ const premierLeague = previewGameweekMatches(current.gameweek)
     kickoff,
     home,
     away,
-    you: previewSquad.filter(({ clubCode }) => playsIn(clubCode, { home, away })).map(({ name }) => name),
-    them: theirs.filter(({ club }) => playsIn(club.code, { home, away })).map(({ name }) => name),
+    you: previewSquad.filter(({ clubCode }) => playsIn(clubCode, { home, away })).map(({ playerCode, name }) => ({ playerCode, name })),
+    them: theirs.filter(({ club }) => playsIn(club.code, { home, away })).map(({ code, name }) => ({ playerCode: code, name })),
     score,
   }))
   .filter(({ you, them }) => you.length > 0 || them.length > 0)

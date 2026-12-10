@@ -116,20 +116,21 @@ export async function gameweekVidiprinter(
   try {
     const inGameweek = await tableGameweek(ctx, await leagueReads(ctx, league, season), gameweek, teamIds);
     const { lines, delays } = await commentaryByMatch(ctx, inGameweek, teamIds, commentaryReads(ctx), { countingOnly: true });
-    return { kind: "read", lines: lines.filter((line) => line.points !== null).map((line) => ({ fixtureCode: line.fixtureCode, ...shownLine(line) })), delays };
+    return { kind: "read", lines: lines.filter((line) => line.points !== null).map((line) => ({ fixtureCode: line.fixtureCode, men: line.men, ...shownLine(line) })), delays };
   } catch (error) {
     return { kind: "unread", reason: logFailure(`${leagueLabel(league)} can't read gameweek ${gameweek}'s Vidiprinter`, error) };
   }
 }
 
 /** The matchday's Vidiprinter, of its matches `fixtureCodes`, from the gameweek's: their lines,
- *  newest first, and the earliest of their delays, as `matchdayOf` (home/leagueHome.ts) returns
- *  them: its validator checks the shape, so this file needs no Matchup import. */
+ *  newest first, each with its match and the men it names (`S12.37`), and the earliest of their
+ *  delays, as `matchdayOf` (home/leagueHome.ts) returns them: its validator checks the shape, so
+ *  this file needs no Matchup import. */
 export function matchdayOfLines(priced: LiveVidiprinter, fixtureCodes: ReadonlySet<number>) {
   if (priced.kind === "unread") return priced;
   return {
     kind: "read" as const,
-    lines: priced.lines.filter((line) => fixtureCodes.has(line.fixtureCode)).map(shownLine),
+    lines: priced.lines.filter((line) => fixtureCodes.has(line.fixtureCode)).map((line) => ({ ...shownLine(line), fixtureCode: line.fixtureCode, men: line.men ?? [] })),
     delayedFrom: earliestDelay(priced.delays.filter((delay) => fixtureCodes.has(delay.fixtureCode)).map(({ delayedFrom }) => delayedFrom)),
   };
 }

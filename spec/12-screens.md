@@ -108,6 +108,10 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
       League. `S12.12`
     - Once a match kicks off, the panel shows its live score, and the full-time score after; the
       live screen keeps the detail (Craig, 18 Nov 2026: "Yes, live scores"). `S12.23`
+    - Any player click opens why he scored his points (Craig, 17 Nov 2026, on #2445: "Yes, any
+      player click"). On Home, a name in a Vidiprinter line and a name under a Premier League
+      match each open his player card on that match (Craig, 10 Dec 2026, on #2445: "yes").
+      `S12.37`
   - Home's Calendar tab is a month grid, as FM's is: each day holds the league's deadlines, the
     draft, breaks (`spec/13`) and waiver runs (`spec/08`); a gameweek shows only as its deadline
     (Craig, 18 Nov 2026: "Deadlines only"). It is drawn and approved through `/design` before it

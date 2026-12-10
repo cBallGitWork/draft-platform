@@ -11,6 +11,7 @@ import { inTenths } from "../scoring/values";
 import { signedWords } from "../shared/numberWords";
 import { thresholdStepsOf } from "./thresholdSteps";
 import { vidiprinterTeam } from "./instructionLines";
+import type { NamedMan } from "./matchupShape";
 import { shownLine, vidiprinter, type PricedLine, type VidiprinterLine, type VidiprinterMatch, type VidiprinterPlayer } from "./vidiprinter";
 
 // The commentary of the matches some teams' men play in, read and priced for them (vidiprinter.ts):
@@ -62,11 +63,12 @@ export async function readCommentary(
   of: CommentaryOf,
 ): Promise<{ lines: TeamsLine[]; delayedFrom: number | null }> {
   const { lines, delays } = await commentaryByMatch(ctx, inGameweek, teamIds, reads, of);
-  return { lines: lines.map(({ fixtureCode: _match, ...line }) => line), delayedFrom: earliestDelay(delays.map(({ delayedFrom }) => delayedFrom)) };
+  return { lines: lines.map(({ fixtureCode: _match, men: _named, ...line }) => line), delayedFrom: earliestDelay(delays.map(({ delayedFrom }) => delayedFrom)) };
 }
 
-/** A line of `commentaryByMatch`'s, with its match. */
-type MatchLine = TeamsLine & { fixtureCode: number };
+/** A line of `commentaryByMatch`'s, with its match and the men it is about by name, for league
+ *  home's links (`S12.37`). */
+type MatchLine = TeamsLine & { fixtureCode: number; men: NamedMan[] };
 
 /** `readCommentary`'s lines, each with its match, and each match's own delay, for a reader that
  *  keeps only some matches' lines (table/liveScores.ts): each match's lines are placed apart and
@@ -110,6 +112,10 @@ export async function commentaryByMatch(
     ...shownLine(line),
     fixtureCode: line.priced.fixtureCode,
     about: line.priced.about,
+    men: line.priced.about.flatMap((playerCode) => {
+      const name = players.get(playerCode)?.name;
+      return name === undefined ? [] : [{ playerCode, name }];
+    }),
     columns: counting.map((counts) => columnOf(line, counts)),
   }));
   return { lines, delays: held.map(({ fixture, row, score }) => ({ fixtureCode: fixture.code, delayedFrom: row === null ? null : delayedFrom(row, score) })) };
