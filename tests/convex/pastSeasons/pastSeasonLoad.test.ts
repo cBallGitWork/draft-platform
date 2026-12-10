@@ -1,6 +1,8 @@
 import { expect, test } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import { PAST_ROWS_ADDED_MOST, PAST_ROWS_CLEARED } from "../../../convex/pastSeasons/pastSeasonLimits";
+import { saveSetting } from "../../../convex/shared/platformSettingRows";
+import { insertPlayerLinks, sportmonksIdOf } from "../../support/convex/footballRows.harness";
 import { SAMPLE_SEASON, samplePlayers, sampleRows } from "../../support/convex/pastSeason.harness";
 import { freshConvex } from "../../support/convex/test.harness";
 
@@ -45,4 +47,36 @@ test("a batch over the most one call adds is refused whole", async () => {
   const rows = Array.from({ length: PAST_ROWS_ADDED_MOST + 1 }, () => sampleRows()[0]);
   await expect(t.mutation(load.addRows, { rows })).rejects.toThrow(`A batch of ${PAST_ROWS_ADDED_MOST + 1} rows is over the ${PAST_ROWS_ADDED_MOST} one call adds`);
   expect(await storedRows(t)).toEqual([]);
+});
+
+test("S20.34 S20.35 on Sportmonks' ids, each man is saved on his, and a man no link places is left out and listed till linked", async () => {
+  const t = freshConvex();
+  const rows = sampleRows();
+  const players = samplePlayers();
+  const [unplaced, ...placed] = [...new Set(rows.map((row) => row.playerCode))];
+  await t.run(async (ctx) => {
+    await insertPlayerLinks(ctx, placed.map((code) => ({ code })));
+    await saveSetting(ctx, "playerKey", "sportmonksId");
+  });
+
+  const savedRows = await t.mutation(load.addRows, { rows });
+  const savedPlayers = await t.mutation(load.addPlayers, { players });
+
+  const kept = rows.filter((row) => row.playerCode !== unplaced);
+  expect(savedRows).toBe(kept.length);
+  expect(await storedRows(t)).toEqual(kept.map((row) => ({ ...row, playerCode: sportmonksIdOf({ code: row.playerCode }) })));
+  const linkedPlayers = players.filter((player) => placed.includes(player.playerCode));
+  expect(savedPlayers).toBe(linkedPlayers.length);
+  expect(await storedPlayers(t)).toEqual(linkedPlayers.map((player) => ({ ...player, playerCode: sportmonksIdOf({ code: player.playerCode }) })));
+  const unlisted = players.map((player) => player.playerCode).filter((code) => !placed.includes(code));
+  const listed = async () => (await t.run((ctx) => ctx.db.query("unlinkedSavedPlayers").collect())).map(({ fplCode }) => fplCode).sort();
+  expect(await listed()).toEqual(unlisted.sort());
+  expect(unlisted).toContain(unplaced);
+
+  // No saved row holds them, so the daily search finds nothing, yet they wait on the list till linked.
+  await t.mutation(internal.football.sportmonks.savedPlayerCodes.noteUnlinked, { fplCodes: [], ranAt: 1 });
+  expect(await listed()).toEqual(unlisted.sort());
+  await t.run((ctx) => insertPlayerLinks(ctx, unlisted.map((code) => ({ code }))));
+  await t.mutation(internal.football.sportmonks.savedPlayerCodes.noteUnlinked, { fplCodes: [], ranAt: 2 });
+  expect(await listed()).toEqual([]);
 });
