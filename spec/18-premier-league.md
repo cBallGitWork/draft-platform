@@ -52,7 +52,7 @@ fixtures are a different screen (`spec/12`, "table and fixtures").
   column (Craig, 12 Nov 2026). The top three are the club's three with the most season points;
   a tie goes to points per game (Craig, 12 Nov 2026). `S18.7`
 - A Squad tab, players grouped GK, DEF, MID, AM, FWD (Craig, 12 Nov 2026: "GK DEF MID AM FWD"):
-  DEF is CB, FB, WB; MID is CDM, CM, WM; AM is CAM, W; FWD is SS, ST; a player goes by his first
+  DEF is CB, FB, WB; MID is DM, CM, WM; AM is AM, W; FWD is SS, ST; a player goes by his first
   position. Each with his positions, his team in the league
   or Free agent or Waivers, his season points, his points in each of his last five gameweeks, his
   starts and minutes, and a doubt chip, a greyed placeholder until the status chips are settled

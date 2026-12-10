@@ -80,3 +80,19 @@ test("S20.34 S20.35 on Sportmonks' ids, each man is saved on his, and a man no l
   await t.mutation(internal.football.sportmonks.savedPlayerCodes.noteUnlinked, { fplCodes: [], ranAt: 2 });
   expect(await listed()).toEqual([]);
 });
+
+test("S20.35 a man a past season's load leaves out on Sportmonks' ids keeps that season's name on the admin's unlinked list", async () => {
+  const t = freshConvex();
+  const players = samplePlayers();
+  const [unplaced, ...placed] = players;
+  await t.run(async (ctx) => {
+    await insertPlayerLinks(ctx, placed.map(({ playerCode }) => ({ code: playerCode })));
+    await saveSetting(ctx, "playerKey", "sportmonksId");
+  });
+
+  await t.mutation(load.addRows, { rows: sampleRows() });
+  await t.mutation(load.addPlayers, { players });
+
+  const listed = await t.query(internal.football.sportmonks.savedPlayerCodes.unlinkedSaved, {});
+  expect(listed.find(({ fplCode }) => fplCode === unplaced.playerCode)?.name).toBe(unplaced.fullName);
+});

@@ -12,7 +12,7 @@ import { dateWords, dayWords, timeOfDayWords } from "../shared/when/words";
 
 export { MAIL_TITLE } from "../shared/words";
 export const noLettersWords = "No letters yet.";
-export const loadingWords = "Fetching your Mail…";
+export const loadingWords = "Loading your Mail…";
 export const unreadWords = "Unread";
 export const onlyLatestWords = `Showing your latest ${LETTERS_SHOWN} letters.`;
 

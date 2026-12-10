@@ -1,13 +1,14 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, type QueryCtx } from "../_generated/server";
+import type { PositionedNow } from "../positions/playerLines";
 import { currentClubs, currentPlayersAt } from "../shared/players";
 import { heldCodesIn } from "../squads/squadPlace";
 import { putOnWaivers } from "../waivers/waiverPlayers";
 
-// The players a league's draft leaves: what each pick chooses from (draftPicks.ts), what the draft
-// room greys out against (draftPlayers.ts), and, once the draft is over, those who go on waivers
-// when its setting says so (#1197).
+// The players a league's draft leaves: what each pick chooses from (draftPicks.ts), those with a
+// position (`S04.34`), what the draft room greys out against (draftPlayers.ts), and, once the draft
+// is over, those who go on waivers when its setting says so (#1197).
 
 /** Every Premier League player now. */
 export async function everyPlayerNow(ctx: QueryCtx): Promise<Doc<"players">[]> {
@@ -20,6 +21,17 @@ export async function everyPlayerNow(ctx: QueryCtx): Promise<Doc<"players">[]> {
 export async function undraftedIn(ctx: QueryCtx, leagueId: Id<"leagues">, players?: Doc<"players">[]): Promise<Doc<"players">[]> {
   const held = await heldCodesIn(ctx, leagueId);
   return (players ?? (await everyPlayerNow(ctx))).filter(({ code }) => !held.has(code));
+}
+
+/** The players a pick chooses from: undrafted (`undraftedIn`), each with a position (`S04.34`). */
+export async function pickableIn(ctx: QueryCtx, leagueId: Id<"leagues">, positioned: PositionedNow, players?: Doc<"players">[]): Promise<Doc<"players">[]> {
+  return withAPosition(await undraftedIn(ctx, leagueId, players), positioned);
+}
+
+/** Those of `players` with a position now (`S04.34`). */
+export async function withAPosition<Player extends { code: number }>(players: readonly Player[], positioned: PositionedNow): Promise<Player[]> {
+  const kept = await Promise.all(players.map(({ code }) => positioned(code)));
+  return players.filter((_, index) => kept[index]);
 }
 
 /** The players nobody drafted go on the league's waivers, a run taking them from `claimableFrom`:
