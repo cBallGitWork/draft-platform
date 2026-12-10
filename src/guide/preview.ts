@@ -1,46 +1,35 @@
-// The Guide in the preview (src/app/preview.ts): four sections, Tactics with the formation entries
-// the site lists, and a few entries' made-up text; the search finds a word in that text.
+// The Guide in the preview (src/app/preview.ts): Claude's first draft (FIRST_GUIDE), its real titles
+// and text, so the hover help on our own terms finds its entries (S23.11); Tactics lists the
+// formation entries after its own, as the site does (S23.7). The search finds a word in that text.
 
 import type { Id } from "../../convex/_generated/dataModel";
+import { FIRST_GUIDE, TACTICS } from "../../convex/guide/firstEntries";
 import { holdsAtWordStart, LISTED_FORMATIONS } from "../../convex/guide/formationEntries";
 import type { EntryKey, GuideSeam, GuideSection } from "./seam";
 
-const texts: Record<string, string> = {
-  "The table": "Three points for a win, one for a draw. A total marked prov. can still change.",
-  Roles: "A role is what you tell a starter to do in his slot.\n\nEvery role has a run, where he goes on the pitch.",
-  Runs: "A run is where a role sends him on the pitch. A run never changes points.",
-  "Live points and prov.": "During a match, points move as it is played. Until every match locks, a total is provisional, marked prov.",
-  "Auto-subs": "Once a starter's match is over without him, a bench player comes on. Until then his points are prov.",
-};
+const entryIdOf = (title: string) => `preview-${title}` as Id<"guideEntries">;
 
-const section = (number: number, title: string, entries: readonly string[], formations = false): GuideSection => ({
-  sectionId: `preview-section-${number}` as Id<"guideSections">,
-  title,
+const texts = new Map(FIRST_GUIDE.flatMap(({ entries }) => entries.map(({ title, text }) => [entryIdOf(title), text] as const)));
+
+const sections: GuideSection[] = FIRST_GUIDE.map(({ section, entries }, index) => ({
+  sectionId: `preview-section-${index + 1}` as Id<"guideSections">,
+  title: section,
   entries: [
-    ...entries.map((entry) => ({ entryId: `preview-${entry}` as Id<"guideEntries">, title: entry })),
-    ...(formations ? LISTED_FORMATIONS.map(({ kind, name }) => ({ formation: { kind, name }, title: name })) : []),
+    ...entries.map(({ title }) => ({ entryId: entryIdOf(title), title })),
+    ...(section === TACTICS ? LISTED_FORMATIONS.map(({ kind, name }) => ({ formation: { kind, name }, title: name })) : []),
   ],
-});
-
-const sections = [
-  section(1, "The basics", ["The table"]),
-  section(2, "Tactics", ["Roles", "Runs", "Stars", "Team instructions", "Quick Pick"], true),
-  section(3, "Matchday", ["Live points and prov.", "Auto-subs"]),
-  section(4, "Between gameweeks", ["Waivers", "Trades"]),
-];
+}));
 
 const textOf = (entry: EntryKey) =>
   "entryId" in entry
-    ? (texts[entry.entryId.replace("preview-", "")] ?? "")
+    ? (texts.get(entry.entryId) ?? null)
     : (LISTED_FORMATIONS.find(({ kind, name }) => kind === entry.formation.kind && name === entry.formation.name)?.text ?? null);
 
 export const previewGuide: GuideSeam = {
   useSections: () => sections,
   useEntryText: textOf,
   useTextHits: (term) => ({
-    entries: Object.entries(texts)
-      .filter(([, text]) => holdsAtWordStart(text, term))
-      .map(([title]) => ({ entryId: `preview-${title}` as Id<"guideEntries"> })),
+    entries: [...texts].filter(([, text]) => holdsAtWordStart(text, term)).map(([entryId]) => ({ entryId })),
     more: false,
   }),
 };

@@ -7,7 +7,8 @@ import { expect, it } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { FIRST_GUIDE } from "../../../convex/guide/firstEntries";
 import { TABLE_PATH } from "../../../src/frame/menu";
-import { GUIDE_PATH, TERM_ENTRIES } from "../../../src/guide/paths";
+import { GUIDE_PATH, keyOf, TERM_ENTRIES } from "../../../src/guide/paths";
+import { previewGuide } from "../../../src/guide/preview";
 import type { GuideSection } from "../../../src/guide/seam";
 import { autoTeamWords, awayModeHoverWords } from "../../../src/shared/words";
 import { leagueTableOf } from "../../../src/table/drawnTable";
@@ -45,5 +46,15 @@ it("S23.6: every term's hover help is one of our own mechanics' entries, never o
   for (const title of Object.values(TERM_ENTRIES)) {
     expect(titlesIn(ours)).toContain(title);
     expect(titlesIn([basics])).not.toContain(title);
+  }
+});
+
+it("S23.11: the preview's Guide holds every entry a term's hover help opens, with its held text", () => {
+  const entries = previewGuide.useSections()?.flatMap((section) => section.entries) ?? [];
+  const held = FIRST_GUIDE.flatMap((section) => section.entries);
+  for (const title of Object.values(TERM_ENTRIES)) {
+    const found = entries.find((entry) => entry.title === title);
+    expect(found, title).toBeDefined();
+    expect(found && previewGuide.useEntryText(keyOf(found))).toBe(held.find((entry) => entry.title === title)?.text);
   }
 });
