@@ -9,7 +9,7 @@ const nameOf = (playerCode: number) => `Player ${playerCode}`;
 test.each<[LineupProblem, string]>([
   [{ kind: "wrongStarterCount", starterCount: 10 }, "A line-up starts 11. This one starts 10."],
   [{ kind: "playerTwice", playerCode: 7 }, "Player 7 is in the line-up twice."],
-  [{ kind: "noSuchCell", playerCode: 7, area: "bench", lane: "middle" }, 'Player 7\'s spot ("bench", "middle") isn\'t on the pitch.'],
+  [{ kind: "noSuchCell", playerCode: 7, area: "bench", lane: "middle" }, "Player 7's spot isn't on the pitch."],
   [{ kind: "cellShared", area: "midfield", lane: "rightCentre", playerCodes: [1, 2, 3] }, "Player 1, Player 2 and Player 3 are in the same spot, right-centre in midfield. Only one player fits there."], // one-home-ok: pins the exact words a manager reads
   [{ kind: "positionsUnknown", playerCode: 7 }, "Player 7 has no positions yet, so he can't start."],
   [

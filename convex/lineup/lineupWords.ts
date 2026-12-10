@@ -47,7 +47,7 @@ export function problemWords(problem: LineupProblem, nameOf: NameOf): string {
     case "playerTwice":
       return `${nameOf(problem.playerCode)} is in the line-up twice.`;
     case "noSuchCell":
-      return `${nameOf(problem.playerCode)}'s spot ("${problem.area}", "${problem.lane}") isn't on the pitch.`;
+      return `${nameOf(problem.playerCode)}'s spot isn't on the pitch.`;
     case "cellShared":
       return `${andListWords(problem.playerCodes.map(nameOf))} are in the same spot, ${LANE_WORDS[problem.lane]} ${AREA_IN_WORDS[problem.area]}. Only one player fits there.`;
     case "positionsUnknown":
@@ -60,7 +60,7 @@ export function problemWords(problem: LineupProblem, nameOf: NameOf): string {
     case "aboveMaximum":
       return `The league allows at most ${problem.maximum} ${AREA_COUNT_WORDS[problem.area]}. You have ${problem.starterCount}.`;
     case "roleNotOffered":
-      return `"${problem.role}" isn't a role for ${LANE_WORDS[problem.lane]} ${AREA_IN_WORDS[problem.area]}, so ${nameOf(problem.playerCode)} can't play it.`;
+      return `${roleName(problem.role)} isn't a role for ${LANE_WORDS[problem.lane]} ${AREA_IN_WORDS[problem.area]}, so ${nameOf(problem.playerCode)} can't play it.`;
     case "belowMinimum":
       return `The league needs at least ${problem.minimum} ${AREA_COUNT_WORDS[problem.area]}. You have ${problem.starterCount}.`;
     case "noBackThree":

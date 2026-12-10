@@ -53,5 +53,5 @@ test("one the formation blocks is refused, saying what it needs", async () => {
 
 test("one the league doesn't hold, or on the wrong side, is refused", async () => {
   const manager = await ann();
-  await expectRefused(manager.save(FOUR_FOUR_TWO, { attacking: "pressHigh", defensive: "clearIt" }), `"pressHigh" isn't one of this league's attacking instructions.`);
+  await expectRefused(manager.save(FOUR_FOUR_TWO, { attacking: "pressHigh", defensive: "clearIt" }), "That isn't one of this league's attacking instructions.");
 });
