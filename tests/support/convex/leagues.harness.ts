@@ -180,4 +180,4 @@ export async function managerGoes(t: TestConvex, how: (typeof MANAGER_GOES)[numb
   else await (await actingAs(t, email)).mutation(api.signIn.deleteAccount.deleteAccount, {});
 }
 
-export const leagueRow =(t: TestConvex, leagueId: Id<"leagues">) => t.run((ctx) => ctx.db.get("leagues", leagueId));
+export const leagueRow = (t: TestConvex, leagueId: Id<"leagues">) => t.run((ctx) => ctx.db.get("leagues", leagueId));
