@@ -15,7 +15,7 @@ import { useEffect, useMemo, useState } from "react";
 import { areasOf, type Area, type Cell, type Lane } from "../../convex/lineup/pitch";
 import { namedRole, roleIn, starterLabelOf } from "../../convex/lineup/roles";
 import { signedWords } from "../../convex/shared/numberWords";
-import type { MatchBreakdown, MatchupCommentary, TeamsCommentary, MatchupSide, MatchupBenchSlot, MatchupSlot, MatchupStarter } from "../../convex/matchup/matchupShape";
+import type { HomeCommentary, MatchBreakdown, MatchupSide, MatchupBenchSlot, MatchupSlot, MatchupStarter } from "../../convex/matchup/matchupShape";
 import { MINUTE_MS } from "../../convex/shared/time";
 import { previewClubMatch, previewFullTimeGoals, previewGameweekMatches } from "../premierLeague/preview";
 import type { GameweekMatch } from "../premierLeague/seam";
@@ -185,10 +185,11 @@ function sideAt(teamName: string, men: Men, at: GameweekAt): MatchupSide {
 const DELAYED_FROM = 70;
 const DELAYED_UNTIL = 75;
 
-/** The lines of the men's matches so far at `at`, newest first. A goal line is worth to its scorer
- *  what a goal is on his card (#2478), and moves the column of the side he counts for, team then
- *  opponent, as the server's (readCommentary.ts): a bench man not on moves none (#2466). */
-function commentaryAt(at: GameweekAt, sides: readonly MatchupSide[]): TeamsCommentary {
+/** The lines of the men's matches so far at `at`, newest first, each with its match (S12.37). A goal
+ *  line is worth to its scorer what a goal is on his card (#2478), and moves the column of the side
+ *  he counts for, team then opponent, as the server's (readCommentary.ts): a bench man not on moves
+ *  none (#2466). */
+function commentaryAt(at: GameweekAt, sides: readonly MatchupSide[]) {
   const counting = sides.map((side) => (side.kind === "team" ? new Set([...side.lineup.starters, ...side.lineup.bench].filter((slot) => slot.counts).map((slot) => slot.playerCode)) : new Set<number>()));
   const priced = (about: readonly number[]) => {
     const goalWorth = about.length === 0 ? null : previewCardGoalWorth(previewCardMatchIn(about[0], at.gameweek, true));
@@ -198,13 +199,13 @@ function commentaryAt(at: GameweekAt, sides: readonly MatchupSide[]): TeamsComme
   const lines = at.played
     .flatMap((match) =>
       linesOf(match, at.goalsIn(match))
-        .map(({ minute, text, about }, index) => ({ minute, when: at.when(match, minute), line: { key: `${match.fixtureCode}-${index}`, text, about, ...priced(about) } }))
+        .map(({ minute, text, about }, index) => ({ minute, when: at.when(match, minute), line: { key: `${match.fixtureCode}-${index}`, fixtureCode: match.fixtureCode, text, about, ...priced(about) } }))
         .filter(({ minute }) => minute <= at.playedIn(match)),
     )
     .sort((one, other) => other.when - one.when)
     .map(({ line }) => line);
   const delayed = at.clock.kind === "replay" && at.clock.minute >= DELAYED_FROM && at.clock.minute < DELAYED_UNTIL;
-  return { kind: "read", lines, delayed };
+  return { kind: "read" as const, lines, delayed };
 }
 
 /** The gameweek's game at `clock`: the draw's opponent, both sides, the manager's first, and their
@@ -255,10 +256,11 @@ function matchupAt(clock: Clock, gameweek: number): Matchup {
 /** League home's matchday Vidiprinter (#2466): the matchup's lines as Football's gameweek stands,
  *  each priced only where it moves a man whose points count, as the server's matchday reads only
  *  those men (home/matchday.ts). */
-export function previewMatchdayLines(gameweek: number): MatchupCommentary {
+export function previewMatchdayLines(gameweek: number): HomeCommentary {
   const { commentary } = gameAt({ kind: "now" }, gameweek);
-  if (commentary.kind !== "read") return commentary;
-  return { ...commentary, lines: commentary.lines.map(({ key, text, points, columns }) => ({ key, text, points: columns.some((column) => column !== null) ? points : null })) };
+  const named = (about: readonly number[]) => EVERY_MAN.filter(({ code }) => about.includes(code)).map(({ code, name }) => ({ playerCode: code, name }));
+  const lines = commentary.lines.map(({ columns, about, ...line }) => ({ ...line, points: columns.some((column) => column !== null) ? line.points : null, men: named(about) }));
+  return { ...commentary, lines };
 }
 
 /** Where `?minute=` holds the matchup, or null to run the replay (`?minute=replay`); with none,

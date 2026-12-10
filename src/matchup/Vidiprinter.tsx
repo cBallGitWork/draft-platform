@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
-import type { MatchupCommentary, TeamsCommentary } from "../../convex/matchup/matchupShape";
+import { Link } from "@tanstack/react-router";
+import type { Id } from "../../convex/_generated/dataModel";
+import type { HomeCommentary, MatchupCommentary, NamedMan, TeamsCommentary } from "../../convex/matchup/matchupShape";
+import { playerCardOnMatch } from "../playerCard/paths";
 import { Panel, PanelNote, Status } from "../ui/Panel";
 import { columnHeadWords, commentaryColumnWords, commentaryDelayedWords, markedLineLabel, minuteColumnWords, splitMinute, unreadCommentaryWords } from "./words";
 
@@ -25,13 +28,16 @@ export function Vidiprinter({
   className,
   teams,
   heading,
+  leagueId,
 }: {
-  commentary: MatchupCommentary | TeamsCommentary;
+  commentary: MatchupCommentary | HomeCommentary | TeamsCommentary;
   title: string;
   noLinesWords: string;
   className?: string;
   teams?: VidiprinterTeams;
   heading?: ReactNode;
+  /** League home's league, whose player cards its lines' names open (S12.37). */
+  leagueId?: Id<"leagues">;
 }) {
   return (
     <Panel title={heading ?? title} className={className}>
@@ -59,7 +65,7 @@ export function Vidiprinter({
               {/* Scrolled within itself, so it is a stop for the keyboard too. */}
               <ol aria-label={title} tabIndex={0} className="max-h-vidiprinter overflow-y-auto">
                 {commentary.lines.map((line) => (
-                  <Line key={line.key} line={line} teams={teams} />
+                  <Line key={line.key} line={line} teams={teams} leagueId={leagueId} />
                 ))}
               </ol>
             </>
@@ -70,12 +76,13 @@ export function Vidiprinter({
   );
 }
 
-/** A line as league home and the match page get it, or as the matchup does, with its columns. */
-type LineOf = Extract<MatchupCommentary | TeamsCommentary, { kind: "read" }>["lines"][number];
+/** A line as the match page gets it, as league home does, with the men it names, or as the matchup
+ *  does, with its columns. */
+type LineOf = Extract<MatchupCommentary | HomeCommentary | TeamsCommentary, { kind: "read" }>["lines"][number];
 
 /** One line: on the matchup, its figure in each team's column and, when it is about the tapped man,
- *  his cyan edge; elsewhere, its one figure. */
-function Line({ line, teams }: { line: LineOf; teams: VidiprinterTeams | undefined }) {
+ *  his cyan edge; elsewhere, its one figure, and on league home each man it names a link. */
+function Line({ line, teams, leagueId }: { line: LineOf; teams: VidiprinterTeams | undefined; leagueId: Id<"leagues"> | undefined }) {
   const marked = teams?.marked != null && "about" in line && line.about.includes(teams.marked.playerCode) ? teams.marked : null;
   // The matchup gives each line's minute its own column; elsewhere the minute leads the line.
   const { minute, rest } = teams === undefined ? { minute: null, rest: line.text } : splitMinute(line.text);
@@ -89,7 +96,7 @@ function Line({ line, teams }: { line: LineOf; teams: VidiprinterTeams | undefin
         </span>
       )}
       <span className="grow">
-        {rest}
+        {leagueId !== undefined && "men" in line ? <NamedWords text={rest} men={line.men} leagueId={leagueId} fixtureCode={line.fixtureCode} /> : rest}
         {marked !== null && <span className="sr-only"> {markedLineLabel(marked.name)}</span>}
       </span>
       {teams !== undefined && "columns" in line
@@ -109,4 +116,38 @@ function Line({ line, teams }: { line: LineOf; teams: VidiprinterTeams | undefin
         : line.points !== null && <span className="shrink-0 whitespace-nowrap font-bold text-figure">{line.points}</span>}
     </li>
   );
+}
+
+const LETTER = /\p{L}/u;
+
+/** Where `text` first says `name` as a whole word ("Rice", never inside "Price"); -1 for nowhere. */
+function wordAt(text: string, name: string): number {
+  for (let at = text.indexOf(name); at !== -1; at = text.indexOf(name, at + 1)) {
+    if (!LETTER.test(text.charAt(at - 1)) && !LETTER.test(text.charAt(at + name.length))) return at;
+  }
+  return -1;
+}
+
+/** A line's words with each man it names a link to his player card on its match (S12.37), where
+ *  the words first say his name; a name they don't say has nothing to link. */
+function NamedWords({ text, men, leagueId, fixtureCode }: { text: string; men: readonly NamedMan[]; leagueId: Id<"leagues">; fixtureCode: number }) {
+  const named = men
+    .map((man) => ({ man, at: wordAt(text, man.name) }))
+    .filter(({ at }) => at !== -1)
+    .toSorted((one, other) => one.at - other.at);
+  const parts: ReactNode[] = [];
+  let from = 0;
+  for (const { man, at } of named) {
+    // Two names in one place (one inside the other's) link the first.
+    if (at < from) continue;
+    parts.push(text.slice(from, at));
+    parts.push(
+      <Link key={man.playerCode} {...playerCardOnMatch(leagueId, man.playerCode, fixtureCode)} className="inline-flex min-h-tap items-center lg:min-h-0">
+        {man.name}
+      </Link>,
+    );
+    from = at + man.name.length;
+  }
+  parts.push(text.slice(from));
+  return <>{parts}</>;
 }

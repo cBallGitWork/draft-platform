@@ -1,7 +1,9 @@
+import { Fragment } from "react";
 import { Link } from "@tanstack/react-router";
 import type { Id } from "../../convex/_generated/dataModel";
+import type { NamedMan } from "../../convex/matchup/matchupShape";
 import { PREMIER_LEAGUE_PATH } from "../frame/menu";
-import { playerCardPath } from "../playerCard/paths";
+import { playerCardOnMatch, playerCardPath } from "../playerCard/paths";
 import { matchPath } from "../premierLeague/paths";
 import { hasKickedOff, PlayedState } from "../shared/match/PlayedState";
 import { goalsWords } from "../shared/match/words";
@@ -28,8 +30,8 @@ type Yours = NonNullable<LeagueHome["yours"]>;
 // League home's right-hand panels on the reader's own players (Craig, 13 Nov 2026, on #1976).
 
 /** This gameweek's matches with one of his players or his opponent's, by kickoff, each naming
- *  them; a match opens its page, All fixtures the Premier League. */
-export function PremierLeaguePanel({ gameweek, matches }: { gameweek: number; matches: Yours["premierLeague"] }) {
+ *  them; a match opens its page, a name his card on it, All fixtures the Premier League. */
+export function PremierLeaguePanel({ leagueId, gameweek, matches }: { leagueId: Id<"leagues">; gameweek: number; matches: Yours["premierLeague"] }) {
   return (
     <FoldingPanel title={premierLeagueTitle(gameweek)}>
       {matches.length === 0 ? (
@@ -40,8 +42,8 @@ export function PremierLeaguePanel({ gameweek, matches }: { gameweek: number; ma
             <li key={match.fixtureCode} className="flex flex-col border-b border-panel-rule px-3 py-2">
               <MatchLine match={match} />
 
-              <Side label={youWords} names={match.you} />
-              <Side label={themWords} names={match.them} />
+              <Side leagueId={leagueId} fixtureCode={match.fixtureCode} label={youWords} men={match.you} />
+              <Side leagueId={leagueId} fixtureCode={match.fixtureCode} label={themWords} men={match.them} />
             </li>
           ))}
         </ul>
@@ -69,11 +71,20 @@ function MatchLine({ match: { fixtureCode, kickoff, home, away, score } }: { mat
   );
 }
 
-function Side({ label, names }: { label: string; names: readonly string[] }) {
-  if (names.length === 0) return null;
+/** One side's men in the match, each name opening his player card on it (S12.37). */
+function Side({ leagueId, fixtureCode, label, men }: { leagueId: Id<"leagues">; fixtureCode: number; label: string; men: readonly NamedMan[] }) {
+  if (men.length === 0) return null;
   return (
     <span>
-      <span className="text-soft">{label}</span> {names.join(listSeparator)}
+      <span className="text-soft">{label}</span>{" "}
+      {men.map((man, index) => (
+        <Fragment key={man.playerCode}>
+          {index > 0 && listSeparator}
+          <Link {...playerCardOnMatch(leagueId, man.playerCode, fixtureCode)} className="inline-flex min-h-tap items-center lg:min-h-0">
+            {man.name}
+          </Link>
+        </Fragment>
+      ))}
     </span>
   );
 }

@@ -181,11 +181,23 @@ const heldCommentaryOf = <Line extends Validator<Infer<typeof commentaryLine>, "
 
 const unreadCommentary = v.object({ kind: v.literal("unread"), reason: v.string() });
 
-/** League home's and the match page's commentary (spec/10, spec/12). */
+/** The match page's commentary (spec/10). */
 export const commentary = commentaryOf(commentaryLine);
 export type MatchupCommentary = Infer<typeof commentary>;
 export const heldCommentary = heldCommentaryOf(commentaryLine);
 export type HeldCommentary = Infer<typeof heldCommentary>;
+
+/** One of the lineups' men a line names, by FPL's code and as the line names him ("Saka"). */
+export const namedMan = v.object({ playerCode: v.number(), name: v.string() });
+export type NamedMan = Infer<typeof namedMan>;
+
+/** League home's commentary (spec/12): each line with its match and the lineups' men it names, so
+ *  each name opens his player card on that match (`S12.37`). */
+const homeLine = commentaryLine.extend({ fixtureCode: v.number(), men: v.array(namedMan) });
+export const homeCommentary = commentaryOf(homeLine);
+export type HomeCommentary = Infer<typeof homeCommentary>;
+export const heldHomeCommentary = heldCommentaryOf(homeLine);
+export type HeldHomeCommentary = Infer<typeof heldHomeCommentary>;
 
 /** The matchup's commentary (spec/10): every line of every match with either lineup's men in it,
  *  each with the men it is about, whose lines a tapped man's cyan bar marks, and a column for each

@@ -29,7 +29,7 @@ import { PatchNotesPage } from "../patches/PatchNotesPage";
 import { PATCH_NOTES_PATH } from "../patches/paths";
 import { OTHER_TEAM_ROUTE } from "../myTeam/paths";
 import { OtherTeamPage } from "../myTeam/OtherTeamPage";
-import { PLAYER_CARD_ROUTE } from "../playerCard/paths";
+import { PLAYER_CARD_ROUTE, playerCardSearchOf } from "../playerCard/paths";
 import { ClubPage } from "../premierLeague/ClubPage";
 import { CLUB_ROUTE, clubSearchOf } from "../premierLeague/paths";
 import type { Session } from "../signIn/seam";
@@ -193,6 +193,7 @@ const playerCardRoute = createRoute({
   getParentRoute: () => leaguePagesRoute,
   path: PLAYER_CARD_ROUTE,
   head: titled(PLAYER_TITLE),
+  validateSearch: playerCardSearchOf,
   beforeLoad: ({ context, params }) => {
     membersOnly({ context, params });
     if (!CODE_DIGITS.test(params.playerCode)) throw redirect({ to: SCOUTING_PATH });
@@ -200,18 +201,11 @@ const playerCardRoute = createRoute({
   component: function PlayerCard() {
     const context = playerCardRoute.useRouteContext();
     const { leagueId, playerCode } = playerCardRoute.useParams();
+    const { match } = playerCardRoute.useSearch();
     const league = leagueIn(context.session, leagueId);
     if (!league) return null;
-    return (
-      <PlayerCardPage
-        // Keyed by the player, so going from one card to another starts afresh.
-        key={playerCode}
-        league={league}
-        runs={runs(league)}
-        playerCode={Number(playerCode)}
-        seam={context.playerCard}
-      />
-    );
+    // Keyed by the player, so going from one card to another starts afresh; on the match the address names (S12.37).
+    return <PlayerCardPage key={playerCode} league={league} runs={runs(league)} playerCode={Number(playerCode)} match={match} seam={context.playerCard} />;
   },
 });
 
