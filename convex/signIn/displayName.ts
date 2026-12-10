@@ -47,7 +47,7 @@ export async function nameOnJoining(ctx: MutationCtx, league: Doc<"leagues">, em
 }
 
 /** The signed-in person changes their display name, everywhere at once (S25.2): 1 to
- *  DISPLAY_NAME_MAX characters, refused when it is anyone else's in any of their leagues (S25.3). */
+ *  DISPLAY_NAME_MAX characters, refused when it is anyone else's in any of their leagues, with no number added (S25.16). */
 export const change = mutation({
   args: { name: v.string() },
   returns: v.null(),
