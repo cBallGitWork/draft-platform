@@ -203,6 +203,9 @@
     background: transparent;
     padding-inline: 0;
     color: var(--color-muted);
+    /* as wide as its figure, so the unit beside it follows on */
+    width: auto;
+    field-sizing: content;
   }
   & input::-webkit-calendar-picker-indicator {
     display: none;
@@ -218,6 +221,10 @@
     border-left: none;
     color: var(--color-muted);
     cursor: default;
+  }
+  /* the row's first key starts where the figures do */
+  & .key:first-child {
+    padding-left: 0;
   }
   & .key:has(:checked) {
     color: var(--color-fact);
