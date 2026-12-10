@@ -78,7 +78,7 @@ export function FormationPreview({
             );
           })}
         </div>
-        <dl className="grid min-w-0 flex-1 grid-cols-facts content-start gap-x-3 gap-y-2">
+        <dl className="grid min-w-0 flex-1 basis-preview-lines grid-cols-facts content-start gap-x-3 gap-y-2">
           {description !== undefined && <p className="col-span-full text-lead">{description}</p>}
           <dt className="text-muted">{appliesHead}</dt>
           <dd>{applies}</dd>
