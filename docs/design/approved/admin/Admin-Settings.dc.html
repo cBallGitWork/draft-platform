@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Admin-Settings</title>
+<title>Admin, Settings with late feeds: Admin-Settings</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -102,6 +102,14 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
       </div>
     </section>
   </div>
+  <section class="panel" aria-labelledby="ad-late" style="margin-top: 8px">
+    <div class="plate"><h2 id="ad-late">Late feeds</h2><span class="aside">Late after this long with no data: the Feeds tab says Late and you're emailed</span></div>
+    <table class="tb" style="table-layout: auto">
+      <thead><tr><th style="width: 260px">Feed</th><th>From</th><th>Runs</th><th style="text-align: right; width: 150px">Late after, minutes</th><th style="width: 200px">That's</th></tr></thead>
+      <tbody><tr><td style="font-weight: 600">Clubs, players and fixtures</td><td style="color: #caced4">FPL</td><td style="color: #caced4">Every 6 hours</td><td style="text-align: right"><input class="well num" value="390" aria-label="Minutes with no data before Clubs, players and fixtures, from FPL, is late"></td><td style="color: #a1a5ab">6 hours 30 minutes</td></tr><tr><td style="font-weight: 600">Positions sync</td><td style="color: #caced4">the Premier League</td><td style="color: #caced4">Daily, 06:00</td><td style="text-align: right"><input class="well num" value="1560" aria-label="Minutes with no data before Positions sync, from the Premier League, is late"></td><td style="color: #a1a5ab">26 hours</td></tr><tr><td style="font-weight: 600">Match stats</td><td style="color: #caced4">FPL and the Premier League</td><td style="color: #caced4">Every 10 minutes</td><td style="text-align: right"><input class="well num" value="20" aria-label="Minutes with no data before Match stats, from FPL and the Premier League, is late"></td><td style="color: #a1a5ab">20 minutes</td></tr><tr><td style="font-weight: 600">Live stats</td><td style="color: #caced4">FPL and the Premier League</td><td style="color: #caced4">Each minute, during matches</td><td style="text-align: right"><input class="well num" value="5" aria-label="Minutes with no data before Live stats, from FPL and the Premier League, is late"></td><td style="color: #a1a5ab">5 minutes</td></tr><tr><td style="font-weight: 600">Team sheets before kickoff</td><td style="color: #caced4">the Premier League</td><td style="color: #caced4">Each minute, the hour before a match</td><td style="text-align: right"><input class="well num" value="5" aria-label="Minutes with no data before Team sheets before kickoff, from the Premier League, is late"></td><td style="color: #a1a5ab">5 minutes</td></tr><tr><td style="font-weight: 600">Team stats</td><td style="color: #caced4">the Premier League</td><td style="color: #caced4">Each minute, during matches</td><td style="text-align: right"><input class="well num" value="5" aria-label="Minutes with no data before Team stats, from the Premier League, is late"></td><td style="color: #a1a5ab">5 minutes</td></tr><tr><td style="font-weight: 600">Threshold lines</td><td style="color: #caced4">worked out from the live stats</td><td style="color: #caced4">Each minute, during matches</td><td style="text-align: right"><input class="well num" value="5" aria-label="Minutes with no data before Threshold lines, from worked out from the live stats, is late"></td><td style="color: #a1a5ab">5 minutes</td></tr><tr><td style="font-weight: 600">Clubs, players and fixtures</td><td style="color: #caced4">Sportmonks</td><td style="color: #caced4">Every 6 hours</td><td style="text-align: right"><input class="well num" value="390" aria-label="Minutes with no data before Clubs, players and fixtures, from Sportmonks, is late"></td><td style="color: #a1a5ab">6 hours 30 minutes</td></tr><tr><td style="font-weight: 600">Live matches</td><td style="color: #caced4">Sportmonks</td><td style="color: #caced4">Each minute, during matches</td><td style="text-align: right"><input class="well num" value="5" aria-label="Minutes with no data before Live matches, from Sportmonks, is late"></td><td style="color: #a1a5ab">5 minutes</td></tr><tr><td style="font-weight: 600">Scottish positions</td><td style="color: #caced4">Sportmonks' lineups</td><td style="color: #caced4">Daily, 06:00</td><td style="text-align: right"><input class="well num" value="1560" aria-label="Minutes with no data before Scottish positions, from Sportmonks' lineups, is late"></td><td style="color: #a1a5ab">26 hours</td></tr></tbody>
+    </table>
+    <div style="display: flex; justify-content: flex-end; padding: 10px 12px"><button class="act">Save</button></div>
+  </section>
 </main>
 </div>
 </x-dc>
