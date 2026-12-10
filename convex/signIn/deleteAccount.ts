@@ -1,0 +1,67 @@
+import { v } from "convex/values";
+import type { Doc } from "../_generated/dataModel";
+import { mutation, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { takeAllOrThrow } from "../shared/cappedRead";
+import { callerEmail, refuse } from "../shared/leagueAccess";
+import { leaveTeam } from "../leagues/teams";
+import { deleteAccountRefusals } from "./accountWords";
+
+// Deleting your account (spec/25, Deleting the account): refused while you run a league (S25.10),
+// otherwise it works as leaving each of your leagues (S25.9), and your sign-in ends at once (S25.8).
+
+/** The most rows of one kind one person holds: past it, something is wrong, and nothing is deleted. */
+const MOST_ROWS = 200;
+
+const tooMany = (email: string, what: string) => `${email} holds more than ${MOST_ROWS} ${what}: delete the account by hand`;
+
+/** The leagues `email` runs: as commissioner (S25.10), co-commissioner, or the manager running one
+ *  until a commissioner is named (S01.1; Craig, 10 Dec 2026, on #3040). A league being deleted
+ *  counts: the role is his until it is gone. */
+async function leaguesRunBy(ctx: QueryCtx, email: string): Promise<Doc<"leagues">[]> {
+  const why = tooMany(email, "leagues");
+  const leagues = [
+    ...(await takeAllOrThrow(ctx.db.query("leagues").withIndex("by_commissionerEmail", (q) => q.eq("commissionerEmail", email)), MOST_ROWS, why)),
+    ...(await takeAllOrThrow(ctx.db.query("leagues").withIndex("by_coCommissionerEmail", (q) => q.eq("coCommissionerEmail", email)), MOST_ROWS, why)),
+    ...(await takeAllOrThrow(ctx.db.query("leagues").withIndex("by_setUpBy", (q) => q.eq("setUpBy", email)), MOST_ROWS, why)),
+  ];
+  return leagues.filter((league, index) => leagues.findIndex((other) => other._id === league._id) === index);
+}
+
+/** Ends `email`'s sign-in at once: his sessions and their refresh tokens, his accounts and their
+ *  codes, his user, and his row on the beta's allowed list (S25.8). */
+async function endSignIn(ctx: MutationCtx, email: string): Promise<void> {
+  const why = tooMany(email, "sign-in rows");
+  for (const allowed of await takeAllOrThrow(ctx.db.query("allowedEmails").withIndex("by_email", (q) => q.eq("email", email)), MOST_ROWS, why)) {
+    await ctx.db.delete("allowedEmails", allowed._id);
+  }
+  for (const user of await takeAllOrThrow(ctx.db.query("users").withIndex("email", (q) => q.eq("email", email)), MOST_ROWS, why)) {
+    for (const session of await takeAllOrThrow(ctx.db.query("authSessions").withIndex("userId", (q) => q.eq("userId", user._id)), MOST_ROWS, why)) {
+      for (const token of await takeAllOrThrow(ctx.db.query("authRefreshTokens").withIndex("sessionId", (q) => q.eq("sessionId", session._id)), MOST_ROWS, why)) {
+        await ctx.db.delete("authRefreshTokens", token._id);
+      }
+      await ctx.db.delete("authSessions", session._id);
+    }
+    for (const account of await takeAllOrThrow(ctx.db.query("authAccounts").withIndex("userIdAndProvider", (q) => q.eq("userId", user._id)), MOST_ROWS, why)) {
+      for (const code of await takeAllOrThrow(ctx.db.query("authVerificationCodes").withIndex("accountId", (q) => q.eq("accountId", account._id)), MOST_ROWS, why)) {
+        await ctx.db.delete("authVerificationCodes", code._id);
+      }
+      await ctx.db.delete("authAccounts", account._id);
+    }
+    await ctx.db.delete("users", user._id);
+  }
+}
+
+/** The signed-in person deletes his account (S25.8-S25.10). */
+export const deleteAccount = mutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const email = await callerEmail(ctx);
+    const running = await leaguesRunBy(ctx, email);
+    if (running.length > 0) refuse(deleteAccountRefusals.stillRunning(running.map((league) => league.name)));
+    const teams = await takeAllOrThrow(ctx.db.query("teams").withIndex("by_managerEmail", (q) => q.eq("managerEmail", email)), MOST_ROWS, tooMany(email, "teams"));
+    for (const team of teams) await leaveTeam(ctx, team, email);
+    await endSignIn(ctx, email);
+    return null;
+  },
+});

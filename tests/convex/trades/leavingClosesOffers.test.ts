@@ -1,6 +1,5 @@
 import { beforeEach, expect, test } from "vitest";
-import { api } from "../../../convex/_generated/api";
-import { actingAs, COMMISSIONER, ANN, BOB, CAT, TEAM_1 } from "../../support/convex/leagues.harness";
+import { ANN, BOB, CAT, MANAGER_GOES, managerGoes, TEAM_1 } from "../../support/convex/leagues.harness";
 import { ANNS_FIRST_DROP, PALMER, RICE, SAKA, tradeLeague, type TradeLeague } from "../../support/convex/trades.harness";
 
 // spec/13, Leaving, S13.3 (Craig, 14 Nov 2026, on #2202): a manager removed or leaving mid-season has
@@ -13,13 +12,11 @@ beforeEach(async () => {
   w = await tradeLeague();
 });
 
-test.each(["removed", "leaves"])("a manager %s mid-season: his offers, sent and received, close with a letter to the other side; others stay open (S13.3)", async (how) => {
+test.each(MANAGER_GOES)("a manager %s mid-season: his offers, sent and received, close with a letter to the other side; others stay open (S13.3, S25.9)", async (how) => {
   await w.offer(ANN, w.bobsTeam, [ANNS_FIRST_DROP], [SAKA]);
   await w.offer(CAT, w.annsTeam, [RICE], []);
   const { offerId: othersOffer } = await w.offer(CAT, w.bobsTeam, [RICE], [PALMER]);
-  const leagueId = w.leagueId;
-  if (how === "removed") await (await actingAs(w.t, COMMISSIONER)).mutation(api.leagues.teams.removeManager, { leagueId, teamId: w.annsTeam });
-  else await (await actingAs(w.t, ANN)).mutation(api.leagues.teams.leave, { leagueId });
+  await managerGoes(w.t, how, w.leagueId, w.annsTeam, ANN);
 
   expect((await w.offers()).map(({ _id }) => _id)).toEqual([othersOffer]);
   for (const email of [BOB, CAT]) {

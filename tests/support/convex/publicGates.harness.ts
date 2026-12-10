@@ -229,6 +229,7 @@ export const gates: Record<string, Gate> = {
   "scouting/statRace:teams": "member",
   "scouting/yourPlayer:at": "member",
   "signIn/account:signedInAs": "signedInOrNothing",
+  "signIn/deleteAccount:deleteAccount": "signedIn",
   "signIn/displayName:change": "signedIn",
   "signIn/emailSwitches:switchEmail": "signedIn",
   "signIn/signInLinks:ask": "open",
