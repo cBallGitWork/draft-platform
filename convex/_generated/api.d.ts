@@ -402,6 +402,7 @@ import type * as signIn_account from "../signIn/account.js";
 import type * as signIn_allowedEmails from "../signIn/allowedEmails.js";
 import type * as signIn_displayName from "../signIn/displayName.js";
 import type * as signIn_displayNameWords from "../signIn/displayNameWords.js";
+import type * as signIn_emailMove from "../signIn/emailMove.js";
 import type * as signIn_emailSwitches from "../signIn/emailSwitches.js";
 import type * as signIn_nextPath from "../signIn/nextPath.js";
 import type * as signIn_signInEmail from "../signIn/signInEmail.js";
@@ -904,6 +905,7 @@ declare const fullApi: ApiFromModules<{
   "signIn/allowedEmails": typeof signIn_allowedEmails;
   "signIn/displayName": typeof signIn_displayName;
   "signIn/displayNameWords": typeof signIn_displayNameWords;
+  "signIn/emailMove": typeof signIn_emailMove;
   "signIn/emailSwitches": typeof signIn_emailSwitches;
   "signIn/nextPath": typeof signIn_nextPath;
   "signIn/signInEmail": typeof signIn_signInEmail;

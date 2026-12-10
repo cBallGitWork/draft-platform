@@ -34,7 +34,7 @@ export function toldIn(text: string, moments: readonly number[] | undefined, zon
   });
 }
 
-// A letter names people the same way: a mark for each (`personMark`), told as the name they have
+// A letter names people the same way: a mark for each (`personMark`, ../shared/siteMark.ts), told as the name they have
 // as it is read, so a name changed later reaches old letters too (spec/25 S25.13). Only the site
 // makes one (Craig, 10 Dec 2026, on #3133: "block it"): its mark sits between two `SITE_MARK`s,
 // which typed text never keeps (`unmarked`), and a letter keeps whom its marks name in `people`,
@@ -43,9 +43,6 @@ export function toldIn(text: string, moments: readonly number[] | undefined, zon
 const PERSON = new RegExp(`${SITE_MARK}([^${SITE_MARK}]+)${SITE_MARK}`, "g");
 /** How a letter filed before `people` was kept marked a person: told on such a letter alone. */
 const FILED_BEFORE = /\{person:([^{}]+)\}/g;
-
-/** The mark a letter holds for the person with `email`, told as their name when it is read. */
-export const personMark = (email: string) => `${SITE_MARK}${email}${SITE_MARK}`;
 
 /** The marks a letter's text tells: the site's, and on a letter with no `people`, the old kind. */
 const marksOf = (people: readonly string[] | undefined) => (people === undefined ? [PERSON, FILED_BEFORE] : [PERSON]);
