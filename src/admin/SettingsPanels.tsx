@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { settingRefusals } from "../../convex/admin/platformSettingDefaults";
 import { useChoiceAmong } from "../shared/useChoiceAmong";
 import { Loading, PANEL_BODY, Panel } from "../ui/Panel";
 import { ClubSelect, NumberField } from "./fields";
@@ -111,10 +112,19 @@ function SiteSettingsForm({ settings, seam, change }: { settings: PlatformSettin
     const values = Object.fromEntries(SITE_SETTINGS.map((name) => [name, Number(typed[name])])) as PlatformSettings;
     void change.run(() => seam.savePlatformSettings(values));
   }
+  // The field a refusal names, while it still holds the refused value (S15.14).
+  const refusalOf = (name: keyof PlatformSettings) => (change.problem === settingRefusals[name](Number(typed[name])) ? change.problem : null);
   return (
     <form onSubmit={save} className={PANEL_BODY}>
       {SITE_SETTINGS.map((name) => (
-        <NumberField key={name} id={name} label={siteSettingLabels[name]} value={typed[name]} onChange={(value) => setTyped({ ...typed, [name]: value })} />
+        <NumberField
+          key={name}
+          id={name}
+          label={siteSettingLabels[name]}
+          value={typed[name]}
+          onChange={(value) => setTyped({ ...typed, [name]: value })}
+          refusal={refusalOf(name)}
+        />
       ))}
       <button type="submit" disabled={change.busy} className="secondary-action self-start">
         {saveSiteSettingsWords}

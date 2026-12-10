@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { PRODUCT_NAME } from "../../../convex/shared/product";
 import { ACCOUNT_PATH } from "../../../src/account/paths";
 import { FEEDBACK_PATH } from "../../../src/feedback/paths";
-import { feedbackLinkWords } from "../../../src/feedback/words";
+import { FEEDBACK_TITLE, feedbackLinkWords } from "../../../src/feedback/words";
 import { GUIDE_PATH } from "../../../src/guide/paths";
 import { DRAFT_PATH, MAIL_PATH, MY_TEAM_PATH, TABLE_PATH, TRADES_PATH } from "../../../src/frame/menu";
 import { currentLeagueLabel, mainMenuLabel, nothingNeedsYouWords, signOutWords } from "../../../src/frame/words";
@@ -26,7 +26,7 @@ import { matchPath } from "../../../src/premierLeague/paths";
 import { playerCardPath } from "../../../src/playerCard/paths";
 import { scoringPath } from "../../../src/scoring/paths";
 import { SIGN_IN_PATH } from "../../../src/signIn/paths";
-import { signInWords } from "../../../src/signIn/words";
+import { privacyWords, signInWords } from "../../../src/signIn/words";
 import { squadsPath } from "../../../src/squads/paths";
 import { SQUADS_TITLE } from "../../../src/squads/words";
 import type { Session } from "../../../src/signIn/seam";
@@ -150,7 +150,13 @@ describe("the menu and the top bar (spec/12 The frame, spec/16)", () => {
     await yourLeaguesHeading();
     const bar = screen.getByRole("banner");
     expect(within(bar).getByText(PRODUCT_NAME)).toBeTruthy();
-    expect(within(bar).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([LEAGUES_PATH, MAIL_PATH, GUIDE_PATH, FEEDBACK_PATH, ACCOUNT_PATH]);
+    expect(within(bar).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      LEAGUES_PATH,
+      MAIL_PATH,
+      GUIDE_PATH,
+      `${FEEDBACK_PATH}?page=${encodeURIComponent(LEAGUES_PATH)}`,
+      ACCOUNT_PATH,
+    ]);
     expect(within(bar).getByRole("link", { name: unreadTabLabel(MAIL_TITLE, 1) })).toBeTruthy();
     expect(within(bar).getAllByRole("button").map((button) => button.textContent)).toEqual([signOutWords]);
     expect(within(screen.getByRole("navigation", { name: mainMenuLabel })).getAllByRole("link").map((link) => link.textContent)).toEqual([
@@ -218,5 +224,17 @@ describe("signing in keeps the address asked for (S16.2: a letter's link leads t
     const app = openApp(`${SIGN_IN_PATH}?next=${encodeURIComponent("//elsewhere.example")}`, visitor);
     await askForALink();
     expect(app.auth.requestSignInLink).toHaveBeenCalledWith("craig@example.com", undefined);
+  });
+});
+
+describe("the sign-in page's privacy note (S02.6)", () => {
+  it("S02.6: a visitor reads what is kept and who sees it, and Ask us leads, once signed in, to Feedback", async () => {
+    const app = openApp(SIGN_IN_PATH, visitor);
+    expect(await screen.findByText(privacyWords.note, { exact: false })).toBeTruthy();
+    await userEvent.click(screen.getByRole("link", { name: privacyWords.askUs }));
+    expect(app.path()).toBe(SIGN_IN_PATH);
+    app.becomes(manager);
+    expect(await screen.findByRole("heading", { level: 1, name: FEEDBACK_TITLE })).toBeTruthy();
+    expect(app.path()).toBe(FEEDBACK_PATH);
   });
 });

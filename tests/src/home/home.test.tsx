@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import { TOP_ROWS } from "../../../convex/home/glance";
 import { MINUTE_MS } from "../../../convex/shared/time";
 import { HOME_PATH, MY_TEAM_PATH, TABLE_PATH } from "../../../src/frame/menu";
+import { playerCardPath } from "../../../src/playerCard/paths";
 import {
   columns,
   headToHeadsLabel,
@@ -28,7 +29,7 @@ import { scoreWords } from "../../../src/matchup/words";
 import { menuWords } from "../../../src/shared/words";
 import { formLabel } from "../../../src/shared/match/words";
 import { expectColumnHeads } from "../../support/src/columnHeads";
-import { homeFixture, homeRow } from "../../support/src/home.harness";
+import { homeFixture, homeRow, man } from "../../support/src/home.harness";
 import { openHome, withHome } from "../../support/src/homeScreen.harness";
 import { commissioner, league, manager, openApp, panel } from "../../support/src/shell.harness";
 const tableRows = async () => within(await panel(TABLE_TITLE)).getAllByRole("row").slice(1);
@@ -128,8 +129,8 @@ describe("the table", () => {
 
 describe("matchday mode", () => {
   const lines = [
-    { key: "a", text: "78' GOAL Haaland", points: "+9" },
-    { key: "b", text: "71' YELLOW Rice", points: "−1" },
+    { key: "a", fixtureCode: 501, text: "78' GOAL Haaland", points: "+9", men: [man(9, "Haaland")] },
+    { key: "b", fixtureCode: 502, text: "71' YELLOW Rice", points: "−1", men: [man(12, "Rice")] },
   ];
 
   it("while a matchday is open, the Vidiprinter tops the right-hand column, each line with what it moves", async () => {
@@ -137,6 +138,19 @@ describe("matchday mode", () => {
     const vidiprinter = await panel(VIDIPRINTER_TITLE);
     expect(within(vidiprinter).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["78' GOAL Haaland+9", "71' YELLOW Rice−1"]);
     expect(vidiprinter.compareDocumentPosition(await panel(premierLeagueTitle(1))) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("S12.37: each man a line names opens his player card on that match; a name inside another word, or one the line doesn't say, opens nothing", async () => {
+    const named = [
+      ...lines,
+      { key: "c", fixtureCode: 503, text: "64' GOAL Price, assist Saka", points: "Saka +3", men: [man(12, "Rice"), man(7, "Saka"), man(4, "Palmer")] },
+    ];
+    const app = withHome({ matchday: { gameweek: 1, commentary: { kind: "read", delayed: false, lines: named } } });
+    const vidiprinter = await panel(VIDIPRINTER_TITLE);
+    expect(within(vidiprinter).getAllByRole("link").map((link) => link.textContent)).toEqual(["Haaland", "Rice", "Saka"]);
+    await userEvent.click(within(vidiprinter).getByRole("link", { name: "Saka" }));
+    expect(app.path()).toBe(playerCardPath(league.leagueId, 7));
+    expect(app.search()).toBe("?match=503");
   });
 
   it("says so before its first line", async () => {

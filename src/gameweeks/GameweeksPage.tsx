@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { isLocked } from "../../convex/gameweeks/deadline";
 import type { LeagueGameweek } from "../../convex/gameweeks/leagueGameweeks";
-import { LEAGUE_DESK, LEAGUE_DESK_MAIN } from "../leagues/LeagueLinks";
+import { BackToLeagues, LEAGUE_DESK, LEAGUE_DESK_MAIN } from "../leagues/LeagueLinks";
 import { ColumnHeads } from "../ui/ColumnHeads";
 import { Loading, Panel, Problem } from "../ui/Panel";
 import { TickBox } from "../ui/TickBox";
@@ -61,6 +61,7 @@ export function GameweeksPage({ view, settingsPath }: { view: LeagueGameweeksVie
             <Loading>{loadingWords}</Loading>
           )}
           <p>{howTickingWorks}</p>
+          <BackToLeagues className="self-start lg:min-h-0" />
         </div>
       </Panel>
       {gameweeks && scoringStart !== undefined && <SeasonWidget gameweeks={gameweeks} start={scoringStart} now={now} settingsPath={settingsPath} />}
@@ -149,7 +150,7 @@ function SeasonWidget({
       seasonWords.scoringStarts,
       <>
         {start === null ? notSetWords : gameweekShort(start)}{" "}
-        <Link to={settingsPath} className="ml-2 inline-flex min-h-tap items-center lg:min-h-0">
+        <Link to={settingsPath} className="ml-2 inline-flex min-h-tap min-w-tap items-center lg:min-h-0 lg:min-w-0">
           {seasonWords.edit}
         </Link>
       </>,

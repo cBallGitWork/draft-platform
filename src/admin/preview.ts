@@ -7,7 +7,7 @@
 import { FIRST_PLATFORM_SETTINGS } from "../../convex/admin/platformSettingDefaults";
 import { FIRST_THRESHOLDS } from "../../convex/positions/positionChanges";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../convex/shared/time";
-import { previewSays } from "../shared/preview";
+import { miniBeta, previewSays, proLeague } from "../shared/preview";
 import type { AdminSeam, AvailabilityRow, FeedsReport, GameweekMatch, MatchMoveLogRow, PositionsQueue } from "./seam";
 
 const queue: PositionsQueue = {
@@ -110,4 +110,10 @@ export const previewAdmin: AdminSeam = {
   useCommissionerAsks: () => ({ asks: [], more: false }),
   approveAsk: previewSays("nobody was made commissioner"),
   refuseAsk: previewSays("no ask was refused"),
+  useTestModeOn: () => true,
+  setDeadline: previewSays("no deadline was set"),
+  nextDeadline: previewSays("no gameweek was moved on"),
+  useTestLeagues: () => ({ leagues: [proLeague, miniBeta].map(({ leagueId, name }) => ({ leagueId, name })), more: false }),
+  resetLeague: previewSays("no league was reset"),
+  nextWaiverRun: previewSays("no bids settled"),
 };

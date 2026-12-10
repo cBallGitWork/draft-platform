@@ -104,4 +104,7 @@ export const AT_ONE: PlayerCard = { ...SAKA, pricedAt: ["W"] };
 export const RICE: PlayerCard = { ...SAKA, code: 1002, name: "Rice", fullName: "Declan Rice", ownerTeamName: null, ownerTeamId: null, news: null, chanceOfPlaying: null, matches: [], nextFixtures: [] };
 export const HELD: PlayerCardData = { cards: [SAKA, RICE] };
 
-export const openCard = (card: PlayerCard = SAKA, playerCard: PlayerCardData = HELD) => openApp(playerCardPath(league.leagueId, card.code), manager, { playerCard });
+/** His card, opened on the match `match` names, as a league home name opens it (S12.37); on his
+ *  newest without. */
+export const openCard = (card: PlayerCard = SAKA, playerCard: PlayerCardData = HELD, match?: number) =>
+  openApp(`${playerCardPath(league.leagueId, card.code)}${match === undefined ? "" : `?match=${match}`}`, manager, { playerCard });

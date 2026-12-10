@@ -4,10 +4,10 @@ import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from
 import { keepScoutingPlayer } from "../../scouting/scoutingPlayers";
 import { takeAllOrThrow } from "../../shared/cappedRead";
 import { savedSetting } from "../../shared/platformSettingRows";
-import { sportmonksLineupMan, sportmonksLinkKind } from "../../schema";
+import { sportmonksLinkKind } from "../../schema";
+import { firstMinuteOf } from "./firstMinutes";
 import { linkAll, type Found, type HeldLinks, type LinkKind, type LinkRows, type PastSeason } from "./fplLinks";
 import { PREMIER_LEAGUE } from "./sportmonks";
-import { SPORTMONKS_STAT_IDS } from "./sportmonksStats";
 
 // The links to FPL's codes stored (#1421): after each six-hourly read of the Premier League, every
 // club, man and match Sportmonks holds for it, and each man of a past season's squad (#3092), with
@@ -152,7 +152,7 @@ export const linkByHand = internalMutation({
   returns: v.null(),
   handler: async (ctx, { kind, code, fplCode }) => {
     const held = await linkOf(ctx, kind, code);
-    if (held === null && !(kind === "player" && (await pastSquadHolds(ctx, code)))) throw new Error(`No Sportmonks ${kind} ${code} is held for linking`);
+    if (held === null && !(kind === "player" && (await pastSquadMan(ctx, code)) !== null)) throw new Error(`No Sportmonks ${kind} ${code} is held for linking`);
     if (!(await fplHolds(ctx, kind, fplCode))) throw new Error(`FPL holds no ${kind} with code ${fplCode}`);
     const other = await ctx.db
       .query("sportmonksFplLinks")
@@ -166,12 +166,12 @@ export const linkByHand = internalMutation({
   },
 });
 
-async function pastSquadHolds(ctx: QueryCtx, playerCode: number): Promise<boolean> {
-  const man = await ctx.db
+/** A past season's squad's row for a man, null where no past squad holds him. */
+function pastSquadMan(ctx: QueryCtx, playerCode: number) {
+  return ctx.db
     .query("sportmonksPastSquadMen")
     .withIndex("by_playerCode", (q) => q.eq("playerCode", playerCode))
     .first();
-  return man !== null;
 }
 
 /** A man linked by hand: FPL's code noted on his row, and taken off the row he was linked to before. */
@@ -210,7 +210,7 @@ async function linkedOf(ctx: QueryCtx, kind: "club" | "player", most: number, wh
 
 const keyLinks = v.union(v.null(), v.array(v.object({ code: v.number(), fplCode: v.number() })));
 
-/** What FPL's reads hand players over on (S04.8, `keyedPlayers` in feedIds.ts): null while the
+/** What FPL's reads hand players over on (S20.34, `keyedPlayers` in feedIds.ts): null while the
  *  `playerKey` setting is FPL's code, as it is until the players switch (#3018) sets it, otherwise
  *  every man's link. */
 export const playerKeys = internalQuery({
@@ -219,7 +219,7 @@ export const playerKeys = internalQuery({
   handler: async (ctx) => ((await savedSetting(ctx, "playerKey")) === "sportmonksId" ? await linkedMen(ctx) : null),
 });
 
-/** What FPL's reads hand clubs over on (S04.8, `keyedClubs` in feedIds.ts): null while the
+/** What FPL's reads hand clubs over on (S20.34, `keyedClubs` in feedIds.ts): null while the
  *  `clubKey` setting is FPL's code, as it is until the clubs switch (#3019) sets it, otherwise every
  *  club's link. */
 export const clubKeys = internalQuery({
@@ -245,11 +245,14 @@ const unlinkedRow = v.object({
   since: v.number(),
   /** A man's first Premier League minute: what put him on the list. */
   firstPlayedAt: v.optional(v.number()),
+  /** For a man yet to play, a past season whose squad holds him: what put him on the list. */
+  pastSeason: v.optional(v.number()),
 });
 
 /** What the admin links by hand: every unlinked club and match, and every unlinked man once he has
- *  played a Premier League minute (Craig, 12 Nov 2026: "Once he plays"); the rest stay unlinked
- *  quietly. Clubs, then men, then matches, each oldest first. */
+ *  played a Premier League minute (Craig, 12 Nov 2026: "Once he plays") or a past season's squad
+ *  holds him, so he is linked before the players switch (S14.38); the rest stay unlinked quietly.
+ *  Clubs, then men, then matches, each oldest first. */
 export const unlinked = internalQuery({
   args: {},
   returns: v.array(unlinkedRow),
@@ -263,37 +266,15 @@ export const unlinked = internalQuery({
           continue;
         }
         const played = await firstMinuteOf(ctx, code);
-        if (played !== null) listed.push({ kind, code, candidates, since, firstPlayedAt: played.at });
+        if (played !== null) {
+          listed.push({ kind, code, candidates, since, firstPlayedAt: played.at });
+          continue;
+        }
+        const pastMan = await pastSquadMan(ctx, code);
+        if (pastMan !== null) listed.push({ kind, code, candidates, since, pastSeason: pastMan.season });
       }
     }
     return listed;
   },
 });
 
-function firstMinuteOf(ctx: QueryCtx, playerCode: number, competition = PREMIER_LEAGUE) {
-  return ctx.db
-    .query("sportmonksFirstMinutes")
-    .withIndex("by_playerCode_and_competition", (q) => q.eq("playerCode", playerCode).eq("competition", competition))
-    .unique();
-}
-
-type LineupMan = Infer<typeof sportmonksLineupMan>;
-
-const hasPlayed = (man: LineupMan) => man.stats.some(({ typeId, value }) => typeId === SPORTMONKS_STAT_IDS.minutes && value > 0);
-
-/** Each man a live read shows playing his first minute of a match's competition, noted at `at`:
- *  only those the held read of the match didn't already show playing are looked up. */
-export async function noteFirstMinutes(ctx: MutationCtx, fixtureCode: number, men: readonly LineupMan[], heldMen: readonly LineupMan[], at: number) {
-  const before = new Set(heldMen.filter(hasPlayed).map(({ playerId }) => playerId));
-  const starting = men.filter((man) => hasPlayed(man) && !before.has(man.playerId));
-  if (starting.length === 0) return;
-  const match = await ctx.db
-    .query("sportmonksFixtures")
-    .withIndex("by_code", (q) => q.eq("code", fixtureCode))
-    .first();
-  const competition = match?.competition;
-  if (competition === undefined) return;
-  for (const { playerId } of starting) {
-    if ((await firstMinuteOf(ctx, playerId, competition)) === null) await ctx.db.insert("sportmonksFirstMinutes", { playerCode: playerId, competition, at });
-  }
-}

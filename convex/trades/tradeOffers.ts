@@ -10,7 +10,7 @@ import { managerOf, playerOrRefuse, refuse, teamIn } from "../shared/leagueAcces
 import { placeOf } from "../squads/squadPlace";
 import { squadWarning } from "../squads/squads";
 import { closeOffer, deadlinePassed, endOffer, heldInReview, leagueOffers } from "./tradeClose";
-import { managersOf, tradedName, tradeWordsOf } from "./tradeWords";
+import { managersOf, tradedName, tradeSenderOf, tradeWordsOf } from "./tradeWords";
 import { startReview } from "./tradeReview";
 import { tradeWarnings } from "./tradeSquads";
 import { NOTE_MOST, OFFERS_PER_TEAM_MOST } from "./tradeLimits";
@@ -145,7 +145,9 @@ async function makeOffer(
   const words = await tradeWordsOf(ctx, offer);
   const closes = offerCloses(deadlines, now, await tradeDeadlineInForce(ctx, league._id, deadlines, now));
   const lastMatchOf = closes !== null && closes.at === null ? closes.gameweek : null;
-  await fileLetter(ctx, league, "trade", await managersOf(ctx, offer), offerLetter(words, bylineOf(by), countered, lastMatchOf), by, { offer: offerId });
+  await fileLetter(ctx, league, "trade", await managersOf(ctx, offer), offerLetter(words, bylineOf(by), countered, lastMatchOf), by, { offer: offerId }, {
+    sender: await tradeSenderOf(ctx, league, offer, by),
+  });
   return { offerId, warnings };
 }
 

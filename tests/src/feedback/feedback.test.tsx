@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { feedbackRefusals } from "../../../convex/feedback/feedback";
 import { FEEDBACK_MAX, FEEDBACK_SHOWN } from "../../../convex/feedback/feedbackLimits";
+import { JOIN_PATH, joinPath } from "../../../convex/joining/joiningShared";
 import { MINUTE_MS } from "../../../convex/shared/time";
 import { ADMIN_FEEDBACK_PATH, ADMIN_FEEDS_PATH } from "../../../src/admin/paths";
 import {
@@ -57,6 +58,40 @@ describe("the Feedback link", () => {
     expect(app.path()).toBe(FEEDBACK_PATH);
   });
 
+  it("S15.16: the message sent carries the address of the page the link was followed from", async () => {
+    const page = `${TABLE_PATH}?view=form`;
+    const app = openApp(page, manager);
+    await userEvent.click(await screen.findByRole("link", { name: feedbackLinkWords }));
+    await userEvent.type(box(), "The form column is blank.");
+    await userEvent.click(screen.getByRole("button", { name: sendWords }));
+    expect(app.feedback.send).toHaveBeenCalledWith("The form column is blank.", page);
+  });
+
+  it("S15.16: followed again from Feedback itself, it keeps the page Feedback came from", async () => {
+    const app = openApp(TABLE_PATH, manager);
+    await userEvent.click(await screen.findByRole("link", { name: feedbackLinkWords }));
+    await userEvent.click(screen.getByRole("link", { name: feedbackLinkWords }));
+    await userEvent.type(box(), "Still blank.");
+    await userEvent.click(screen.getByRole("button", { name: sendWords }));
+    expect(app.feedback.send).toHaveBeenCalledWith("Still blank.", TABLE_PATH);
+  });
+
+  it("S15.18: followed from an invite link, it sends the page without the invite's token", async () => {
+    const app = openApp(joinPath("secret-token"), manager);
+    await userEvent.click(await screen.findByRole("link", { name: feedbackLinkWords }));
+    expect(app.path()).toBe(FEEDBACK_PATH);
+    await userEvent.type(box(), "The invite looks odd.");
+    await userEvent.click(screen.getByRole("button", { name: sendWords }));
+    expect(app.feedback.send).toHaveBeenCalledWith("The invite looks odd.", JOIN_PATH);
+  });
+
+  it("S15.18: a page in Feedback's own address is kept only as a report keeps it", async () => {
+    const app = openApp(`${FEEDBACK_PATH}?page=${encodeURIComponent(joinPath("secret-token"))}`, manager);
+    await userEvent.type(await screen.findByRole("textbox", { name: messageLabel }), "Typed.");
+    await userEvent.click(screen.getByRole("button", { name: sendWords }));
+    expect(app.feedback.send).toHaveBeenCalledWith("Typed.", JOIN_PATH);
+  });
+
   it("a visitor is sent to sign in", async () => {
     const app = openApp(FEEDBACK_PATH, visitor);
     await waitFor(() => expect(app.path()).toBe(SIGN_IN_PATH));
@@ -71,7 +106,7 @@ describe("sending", () => {
     expect(status.textContent).toBe("");
     await userEvent.click(screen.getByRole("button", { name: sendWords }));
 
-    expect(app.feedback.send).toHaveBeenCalledWith("The table looks wrong.");
+    expect(app.feedback.send).toHaveBeenCalledWith("The table looks wrong.", undefined);
     await waitFor(() => expect(status.textContent).toBe(sentWords));
     expect(screen.getByRole("status")).toBe(status);
     expect(box()).toHaveProperty("value", "");

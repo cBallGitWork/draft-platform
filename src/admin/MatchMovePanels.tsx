@@ -27,10 +27,11 @@ import {
 // moves, which only he sees (spec/15). The dashboard has no approved picture: these copy its
 // other panels.
 
-type MovePanelProps = Omit<PanelProps, "queue">;
+/** What a panel that needs no queue is handed. */
+export type MovePanelProps = Omit<PanelProps, "queue">;
 
 /** A whole gameweek number typed, or null for none. */
-const gameweekTyped = (typed: string) => (/^\d+$/.test(typed.trim()) ? Number(typed) : null);
+export const gameweekTyped = (typed: string) => (/^\d+$/.test(typed.trim()) ? Number(typed) : null);
 
 export function MoveMatch({ seam, change }: MovePanelProps) {
   const [typed, setTyped] = useState("");

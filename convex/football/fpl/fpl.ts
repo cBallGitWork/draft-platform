@@ -3,7 +3,7 @@
 // map.ts and client.ts, 19 Oct 2026), not shared, and cut to the fields #21 holds, each
 // player's news (#381) and flag (#1206) and each match's score (#49). One change: FPL names a club by its
 // per-season id, and this hands on the club's season-stable code instead. A player comes out on
-// FPL's code, or on his Sportmonks id once the `playerKey` setting says so (S04.8, #3017); a club
+// FPL's code, or on his Sportmonks id once the `playerKey` setting says so (S20.34, #3017); a club
 // likewise once the `clubKey` setting does (#3159).
 
 import { internal } from "../../_generated/api";

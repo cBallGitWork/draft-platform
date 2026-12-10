@@ -2,6 +2,7 @@
 // server refused a change is in convex/gameweeks/leagueGameweeks.ts (`gameweekRefusals`), and reaches the
 // screen as is.
 
+import { nextDeadlineWords } from "../admin/words";
 import { failedWords } from "../shared/words";
 import { gameweekColumn, notUsedWords, scoringStartsWords, THIS_SEASON } from "../shared/when/words";
 
@@ -32,7 +33,7 @@ export const seasonWords = {
   playsOf: (seasonGameweeks: number) => ` of ${seasonGameweeks}`,
   notUsed: notUsedWords,
   scoringStarts: scoringStartsWords,
-  nextDeadline: "Next deadline",
+  nextDeadline: nextDeadlineWords,
   /** The picture's "Locks in"; the Glossary says "deadline", never "locks", and the countdown says
    *  "in 4d 1h" itself. */
   locks: "Countdown",

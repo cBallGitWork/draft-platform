@@ -3,7 +3,7 @@ import { query } from "../_generated/server";
 import { takeShown } from "../shared/cappedRead";
 import { callerEmail } from "../shared/leagueAccess";
 import { entryKey } from "./entryTexts";
-import { LISTED_FORMATIONS, type HeldDescription } from "./formationEntries";
+import { holdsAtWordStart, LISTED_FORMATIONS, type HeldDescription } from "./formationEntries";
 import { formationEditsOf } from "./guide";
 import { GUIDE_SEARCH_MOST } from "./guideLimits";
 
@@ -12,7 +12,7 @@ import { GUIDE_SEARCH_MOST } from "./guideLimits";
 
 /** The entries whose text holds `term`, for anyone signed in (S23.4): the admin's own by the
  *  search index, best first, its last word matching a word's start ("prov" finds "prov."), then
- *  the formation entries whose text holds it, in the list's order. `more` says the admin's own
+ *  the formation entries whose text holds it at a word's start, in the list's order. `more` says the admin's own
  *  were cut at GUIDE_SEARCH_MOST. */
 export const search = query({
   args: { term: v.string() },
@@ -27,7 +27,7 @@ export const search = query({
     );
     const edits = await formationEditsOf(ctx);
     const textOf = ({ kind, name, text }: HeldDescription) => edits.find((row) => row.kind === kind && row.name === name)?.text ?? text;
-    const formations = LISTED_FORMATIONS.filter((each) => textOf(each).toLowerCase().includes(term.toLowerCase()));
+    const formations = LISTED_FORMATIONS.filter((each) => holdsAtWordStart(textOf(each), term));
     return {
       entries: [...rows.map(({ entryId }) => ({ entryId })), ...formations.map(({ kind, name }) => ({ formation: { kind, name } }))],
       more,

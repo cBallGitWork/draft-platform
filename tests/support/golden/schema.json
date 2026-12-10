@@ -518,6 +518,50 @@
       }
     },
     {
+      "tableName": "emailsOff",
+      "indexes": [
+        {
+          "indexDescriptor": "by_email_and_kind",
+          "fields": [
+            "email",
+            "kind"
+          ]
+        }
+      ],
+      "stagedDbIndexes": [],
+      "searchIndexes": [],
+      "stagedSearchIndexes": [],
+      "vectorIndexes": [],
+      "stagedVectorIndexes": [],
+      "documentType": {
+        "type": "object",
+        "value": {
+          "email": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "kind": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "onTheClock"
+                },
+                {
+                  "type": "literal",
+                  "value": "waiverResults"
+                }
+              ]
+            },
+            "optional": false
+          }
+        }
+      }
+    },
+    {
       "tableName": "emailSends",
       "indexes": [
         {
@@ -4848,6 +4892,10 @@
                 {
                   "type": "literal",
                   "value": "skippedLeague"
+                },
+                {
+                  "type": "literal",
+                  "value": "sportmonksPastSquads"
                 }
               ]
             },
@@ -4858,6 +4906,65 @@
               "type": "number"
             },
             "optional": true
+          },
+          "emailedAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          }
+        }
+      }
+    },
+    {
+      "tableName": "leagueJobFailureEmails",
+      "indexes": [
+        {
+          "indexDescriptor": "by_leagueId_and_job",
+          "fields": [
+            "leagueId",
+            "job"
+          ]
+        }
+      ],
+      "stagedDbIndexes": [],
+      "searchIndexes": [],
+      "stagedSearchIndexes": [],
+      "vectorIndexes": [],
+      "stagedVectorIndexes": [],
+      "documentType": {
+        "type": "object",
+        "value": {
+          "leagueId": {
+            "fieldType": {
+              "type": "id",
+              "tableName": "leagues"
+            },
+            "optional": false
+          },
+          "job": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "waiverRun"
+                },
+                {
+                  "type": "literal",
+                  "value": "tradeClose"
+                },
+                {
+                  "type": "literal",
+                  "value": "liveScores"
+                },
+                {
+                  "type": "literal",
+                  "value": "gameweekScoring"
+                }
+              ]
+            },
+            "optional": false
           },
           "emailedAt": {
             "fieldType": {
@@ -7678,6 +7785,61 @@
             },
             "optional": true
           },
+          "sender": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "object",
+                  "value": {
+                    "team": {
+                      "fieldType": {
+                        "type": "id",
+                        "tableName": "teams"
+                      },
+                      "optional": false
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "value": {
+                    "runner": {
+                      "fieldType": {
+                        "type": "string"
+                      },
+                      "optional": false
+                    },
+                    "part": {
+                      "fieldType": {
+                        "type": "union",
+                        "value": [
+                          {
+                            "type": "literal",
+                            "value": "commissioner"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "co-commissioner"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "set-up manager"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "admin"
+                          }
+                        ]
+                      },
+                      "optional": false
+                    }
+                  }
+                }
+              ]
+            },
+            "optional": true
+          },
           "subject": {
             "fieldType": {
               "type": "string"
@@ -7832,6 +7994,13 @@
             "from",
             "at"
           ]
+        },
+        {
+          "indexDescriptor": "by_copiedAt_and_at",
+          "fields": [
+            "copiedAt",
+            "at"
+          ]
         }
       ],
       "stagedDbIndexes": [],
@@ -7860,7 +8029,19 @@
             },
             "optional": false
           },
+          "page": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
           "readAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "copiedAt": {
             "fieldType": {
               "type": "number"
             },
@@ -27287,6 +27468,29 @@
                                 ]
                               },
                               "optional": false
+                            },
+                            "men": {
+                              "fieldType": {
+                                "type": "array",
+                                "value": {
+                                  "type": "object",
+                                  "value": {
+                                    "playerCode": {
+                                      "fieldType": {
+                                        "type": "number"
+                                      },
+                                      "optional": false
+                                    },
+                                    "name": {
+                                      "fieldType": {
+                                        "type": "string"
+                                      },
+                                      "optional": false
+                                    }
+                                  }
+                                }
+                              },
+                              "optional": true
                             }
                           }
                         }

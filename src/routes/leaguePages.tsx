@@ -25,7 +25,7 @@ import { MailPage, leaguesToWriteFrom } from "../mail/MailPage";
 import { mailSearchOf } from "../mail/paths";
 import { OTHER_TEAM_ROUTE } from "../myTeam/paths";
 import { OtherTeamPage } from "../myTeam/OtherTeamPage";
-import { PLAYER_CARD_ROUTE } from "../playerCard/paths";
+import { PLAYER_CARD_ROUTE, playerCardSearchOf } from "../playerCard/paths";
 import { ClubPage } from "../premierLeague/ClubPage";
 import { CLUB_ROUTE, clubSearchOf } from "../premierLeague/paths";
 import type { Session } from "../signIn/seam";
@@ -94,6 +94,7 @@ const mailRoute = createRoute({
       mail,
       writableLeagues: leaguesToWriteFrom(session),
       leaguesCut: session.signedIn && session.leaguesCut === true,
+      inLeague: (id: Id<"leagues">) => leagueIn(session, id) !== undefined,
       opened: letter,
     };
     // Keyed by the league, so a switch in the top bar starts Mail afresh (S16.1).
@@ -160,7 +161,9 @@ const accountRoute = createRoute({
   head: titled(ACCOUNT_TITLE),
   component: function Account() {
     const { session, auth } = accountRoute.useRouteContext();
-    return session.signedIn ? <AccountPage displayName={session.displayName} changeDisplayName={auth.changeDisplayName} /> : null;
+    return session.signedIn ? (
+      <AccountPage displayName={session.displayName} emailsOff={session.emailsOff} changeDisplayName={auth.changeDisplayName} switchEmail={auth.switchEmail} />
+    ) : null;
   },
 });
 
@@ -170,6 +173,7 @@ const playerCardRoute = createRoute({
   getParentRoute: () => leaguePagesRoute,
   path: PLAYER_CARD_ROUTE,
   head: titled(PLAYER_TITLE),
+  validateSearch: playerCardSearchOf,
   beforeLoad: ({ context, params }) => {
     membersOnly({ context, params });
     if (!CODE_DIGITS.test(params.playerCode)) throw redirect({ to: SCOUTING_PATH });
@@ -177,18 +181,11 @@ const playerCardRoute = createRoute({
   component: function PlayerCard() {
     const context = playerCardRoute.useRouteContext();
     const { leagueId, playerCode } = playerCardRoute.useParams();
+    const { match } = playerCardRoute.useSearch();
     const league = leagueIn(context.session, leagueId);
     if (!league) return null;
-    return (
-      <PlayerCardPage
-        // Keyed by the player, so going from one card to another starts afresh.
-        key={playerCode}
-        league={league}
-        runs={runs(league)}
-        playerCode={Number(playerCode)}
-        seam={context.playerCard}
-      />
-    );
+    // Keyed by the player, so going from one card to another starts afresh; on the match the address names (S12.37).
+    return <PlayerCardPage key={playerCode} league={league} runs={runs(league)} playerCode={Number(playerCode)} match={match} seam={context.playerCard} />;
   },
 });
 

@@ -8,13 +8,15 @@ import { MoveLog, MoveMatch } from "./MatchMovePanels";
 import { NewSignings, PositionChanges, Waiting } from "./QueuePanels";
 import type { AdminSeam } from "./seam";
 import { ApproveClub, ApproveMode, SiteSettings, Thresholds } from "./SettingsPanels";
+import { TestMode } from "./TestModePanel";
 import { loadingWords } from "./words";
 /** The admin's dashboard (spec/06 The admin oversees them; spec/15 The admin): the queue of new
  *  signings, starts waiting for him, positions flagged or removed, clubs with no colours and
  *  managers asking to be commissioner (spec/01 S01.3);
  *  approving a club whole, setting its colours, how starts count and when positions change; the
  *  site's own settings; correcting any player's positions; and moving a match to another gameweek,
- *  with his log of moves (#1417). Its first tab. */
+ *  with his log of moves (#1417); and, on staging, test mode's panel (spec/20 S20.25). Its first
+ *  tab. */
 export function AdminPage({ seam }: { seam: AdminSeam }) {
   const queue = seam.useQueue();
   const change = useChange();
@@ -41,6 +43,7 @@ export function AdminPage({ seam }: { seam: AdminSeam }) {
             <FindPlayer seam={seam} change={change} />
             <MoveMatch seam={seam} change={change} />
             <MoveLog seam={seam} />
+            <TestMode seam={seam} change={change} />
           </div>
         </div>
       )}

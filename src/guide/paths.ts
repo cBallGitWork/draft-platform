@@ -2,6 +2,8 @@
 
 import type { Id } from "../../convex/_generated/dataModel";
 import type { EntryKey } from "../../convex/guide/entryTexts";
+import type { GuideSection } from "../../convex/guide/guide";
+import { settingsPath } from "../leagueSettings/paths";
 import { idOf } from "../shared/search";
 
 /** The Guide, from the top bar's link (S23.3). */
@@ -10,6 +12,20 @@ export const GUIDE_PATH = "/guide";
 /** The address's search: the entry open, the admin's own by its id or a formation's or classic
  *  side's by its name; none opens the first. */
 export type GuideSearch = { entry?: Id<"guideEntries">; preset?: string; classic?: string };
+
+/** Which entry a listed one is, without its title. */
+export const keyOf = (entry: GuideSection["entries"][number]): EntryKey =>
+  "entryId" in entry ? { entryId: entry.entryId } : { formation: entry.formation };
+
+/** The Guide entries our own terms' hover help opens, by title (S23.11). Never one of the basics
+ *  (S23.6). */
+export const TERM_ENTRIES = { awayMode: "Away mode", notFinal: "Not final", bestRole: "Role fit and Best role" } as const;
+export type TermEntry = (typeof TERM_ENTRIES)[keyof typeof TERM_ENTRIES];
+
+/** The league pages an entry links by name in square brackets ("Whether your league plays roles is
+ *  in its [Rules]."), each opening the reader's current league's (S23.8, S23.18). Rules is League
+ *  settings, read-only for every manager (S03.12). */
+export const LEAGUE_PAGE_LINKS: Readonly<Record<string, (leagueId: string) => string>> = { Rules: settingsPath, "League settings": settingsPath }; // one-home-ok: the name an entry's held text brackets, matched as written there (S23.18)
 
 /** The search that opens `entry`. */
 export function guideSearchFor(entry: EntryKey): GuideSearch {

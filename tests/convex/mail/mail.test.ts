@@ -260,7 +260,7 @@ describe("the commissioner's letter to the league", () => {
     await (await mailOf(COMMISSIONER)).writeToLeague("  Draft night  ", " Friday at eight. ");
 
     const [newest, older] = await (await mailOf(BOB)).letters();
-    expect(newest).toMatchObject({ subject: "Draft night", body: "Friday at eight.", from: startingName(COMMISSIONER), kind: "commissioner", read: false });
+    expect(newest).toMatchObject({ subject: "Draft night", body: "Friday at eight.", sender: { by: "person", name: startingName(COMMISSIONER), part: "commissioner" }, kind: "commissioner", read: false });
     expect(newest.at).toBeGreaterThan(older.at);
     expect((await everyLetter()).filter(([, subject]) => subject === "Draft night").map(([to]) => to).sort()).toEqual(
       [ANN, BOB, COMMISSIONER].sort(),
@@ -271,7 +271,7 @@ describe("the commissioner's letter to the league", () => {
   test.each([CO_COMMISSIONER, ADMIN])("%s can write one too", async (writer) => {
     await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.leagues.nameCoCommissioner, { leagueId, email: CO_COMMISSIONER });
     await (await mailOf(writer)).writeToLeague("Hello", "From me.");
-    expect((await (await mailOf(ANN)).letters())[0]).toMatchObject({ subject: "Hello", from: writer === ADMIN ? adminByline : startingName(writer) });
+    expect((await (await mailOf(ANN)).letters())[0]).toMatchObject({ subject: "Hello", sender: { name: writer === ADMIN ? adminByline : startingName(writer) } });
   });
 
   test("a manager can't write one", async () => {

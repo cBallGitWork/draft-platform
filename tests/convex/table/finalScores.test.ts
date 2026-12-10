@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
-import { silenceConsoleError, everyJobRuns } from "../../support/convex/test.harness";
+import { silenceConsoleError, everyJobRuns, pendingJobs } from "../../support/convex/test.harness";
 import { fakeClaude } from "../../support/convex/scouts.harness";
-import { actingAs, addManagers, COMMISSIONER, CAT } from "../../support/convex/leagues.harness";
+import { actingAs, addManagers, COMMISSIONER, CAT, leagueRow } from "../../support/convex/leagues.harness";
 import { HULL_EVERTON } from "../../support/convex/matchStats.harness";
 import {
   EVERTON_POINTS,
@@ -253,6 +253,23 @@ test("a gameweek that can't be scored is stored for nobody, logged, and named on
   expect(await finalRows(league)).toEqual([]);
   expect(logged).toHaveBeenCalledWith(expect.stringContaining(`can't score gameweek ${GAMEWEEK}`));
   expect((await readTable(league))!.unscored).toEqual([{ gameweek: GAMEWEEK, reason: expect.stringContaining(`"${TYPO_STAT}"`) }]);
+});
+
+test("S15.15: a gameweek that can't be scored emails the admin which league, which gameweek and why", async () => {
+  const league = await scoresLeague();
+  await fullTimeRecords(league);
+  await lockMatch(league);
+  await holdTypoRule(league);
+  silenceConsoleError();
+
+  await storeLeague(league);
+  const [email, ...more] = await pendingJobs(league.t, internal.admin.leagueJobEmails.send);
+  expect(more).toEqual([]);
+  expect(email.args[0]).toMatchObject({
+    job: "gameweekScoring",
+    leagueName: (await leagueRow(league.t, league.leagueId))!.name,
+    failure: expect.stringMatching(new RegExp(`^Gameweek ${GAMEWEEK}: .*"${TYPO_STAT}"`)),
+  });
 });
 
 test("S09.5, S09.11: once a month's last gameweek is stored final, its Manager of the Month is stored and Mailed once (#2677)", async () => {

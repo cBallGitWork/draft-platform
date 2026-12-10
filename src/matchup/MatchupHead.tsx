@@ -8,6 +8,8 @@ import { onPitch } from "./SidePitch";
 import { matchupColours, sidePaintOf, type TeamColour } from "../../convex/shared/teamColours";
 import { Status, TEXT_INKS } from "../ui/Panel";
 import { ManagerName } from "../ui/ManagerName";
+import { GuideTerm } from "../ui/GuideTerm";
+import { TERM_ENTRIES } from "../guide/paths";
 import {
   figureWords,
   finalWords,
@@ -175,7 +177,7 @@ export function ScoredHead({
         {/* One flex item, so the empty status adds no gap while the points keep up. */}
         <div className="flex flex-col items-center">
           <p aria-live="polite" className={provisional ? "text-soft" : "text-fact"}>
-            {provisional ? provisionalWords : finalWords}
+            {provisional ? <GuideTerm entry={TERM_ENTRIES.notFinal} className="text-inherit">{provisionalWords}</GuideTerm> : finalWords}
           </p>
           <Status words={pointsDelayed ? livePointsDelayedWords : null} className="alert-strip" />
         </div>

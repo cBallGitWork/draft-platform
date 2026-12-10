@@ -146,6 +146,9 @@ const toReview: TradeToReview[] = [
   },
 ];
 
+/** The offer to the manager, as Mail's trade offer letter lays it out too (mail/preview.ts). */
+export const previewOfferToYou = view.offers[0]!;
+
 export const previewTrades: TradesSeam = {
   useTrades: () => view,
   useReviews: () => toReview,

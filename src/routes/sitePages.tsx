@@ -1,10 +1,11 @@
 import { createRoute } from "@tanstack/react-router";
 import { FeedbackPage } from "../feedback/FeedbackPage";
-import { FEEDBACK_PATH } from "../feedback/paths";
+import { FEEDBACK_PATH, feedbackSearchOf } from "../feedback/paths";
 import { FEEDBACK_TITLE } from "../feedback/words";
 import { GuidePage } from "../guide/GuidePage";
 import { GUIDE_PATH, guideSearchOf } from "../guide/paths";
 import { GUIDE_TITLE } from "../guide/words";
+import { currentLeagueOf } from "../leagues/access";
 import { PatchNotesPage } from "../patches/PatchNotesPage";
 import { PATCH_NOTES_PATH } from "../patches/paths";
 import { PATCH_NOTES_TITLE } from "../patches/words";
@@ -18,8 +19,14 @@ const feedbackRoute = createRoute({
   getParentRoute: () => leaguePagesRoute,
   path: FEEDBACK_PATH,
   head: titled(FEEDBACK_TITLE),
+  validateSearch: feedbackSearchOf,
   component: function Feedback() {
-    return <FeedbackPage send={feedbackRoute.useRouteContext({ select: (context) => context.feedback.send })} />;
+    return (
+      <FeedbackPage
+        send={feedbackRoute.useRouteContext({ select: (context) => context.feedback.send })}
+        page={feedbackRoute.useSearch({ select: (search) => search.page })}
+      />
+    );
   },
 });
 
@@ -30,7 +37,8 @@ const guideRoute = createRoute({
   head: titled(GUIDE_TITLE),
   validateSearch: guideSearchOf,
   component: function Guide() {
-    return <GuidePage seam={guideRoute.useRouteContext({ select: (context) => context.guide })} search={guideRoute.useSearch()} />;
+    const { guide, session } = guideRoute.useRouteContext();
+    return <GuidePage seam={guide} search={guideRoute.useSearch()} leagueId={currentLeagueOf(session)?.leagueId ?? null} />;
   },
 });
 

@@ -24,9 +24,10 @@ export const feedValidator = v.union(...FEEDS.map((feed) => v.literal(feed)));
 export const sideFeedValidator = v.union(...SIDE_FEEDS.map((feed) => v.literal(feed)));
 
 /** What the admin's failure email can be about, each with its own once-a-day slot
- *  (admin/feedFailureEmails.ts): a feed, or a league the football feed skipped for broken rules,
- *  so a skip's email never hides a real football failure's that day (#980). */
-export const FAILURE_EMAIL_KINDS = [...FEEDS, "skippedLeague"] as const;
+ *  (admin/feedFailureEmails.ts): a feed, a league the football feed skipped for broken rules, so a
+ *  skip's email never hides a real football failure's that day (#980), or a past season's
+ *  Sportmonks squads that failed to read, which never fails the run (S14.36). */
+export const FAILURE_EMAIL_KINDS = [...FEEDS, "skippedLeague", "sportmonksPastSquads"] as const;
 export type FailureEmailKind = (typeof FAILURE_EMAIL_KINDS)[number];
 export const failureEmailKindValidator = v.union(...FAILURE_EMAIL_KINDS.map((kind) => v.literal(kind)));
 
@@ -113,10 +114,27 @@ export function everyMs(every: Every): number {
   return "hours" in every ? every.hours * HOUR_MS : every.minutes * MINUTE_MS;
 }
 
+/** The league jobs whose failure emails the admin (#2874): those that change a real league's saved
+ *  data or points, Craig's "waiver runs, trade closes, the live tick and gameweek scoring" (10 Dec
+ *  2026). Each has its own once-a-day slot in each league (admin/leagueJobEmails.ts). */
+export const LEAGUE_JOBS = ["waiverRun", "tradeClose", "liveScores", "gameweekScoring"] as const;
+export type LeagueJob = (typeof LEAGUE_JOBS)[number];
+export const leagueJobValidator = v.union(...LEAGUE_JOBS.map((job) => v.literal(job)));
+
+/** What the admin's email says went wrong in a league, as its subject has it: "<this> in <league>".
+ *  Wording for Craig to change in the pull request. */
+export const LEAGUE_JOB_FAILED: Record<LeagueJob, string> = {
+  waiverRun: "waivers delayed",
+  tradeClose: "a trade couldn't be made",
+  liveScores: "live scores failed",
+  gameweekScoring: "gameweek scoring failed",
+};
+
 /** What the admin's failure email calls each kind: a feed's own name, or the skipped league's. */
 export const FAILURE_EMAIL_NAMES: Record<FailureEmailKind, { name: string; source: string }> = {
   ...FEED_NAMES,
   skippedLeague: { name: "A league's step in the football feed", source: "the league's saved rules" },
+  sportmonksPastSquads: { name: "Past Premier League squads", source: "Sportmonks" },
 };
 
 /** A feed's name, with its competition's where it reads one (#1414), as the feeds page and the
