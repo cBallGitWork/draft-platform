@@ -30,8 +30,8 @@ export const steppedDownBody = (replaced: string, email: string) =>
   `${displayNameOf(replaced)} stepped down as the league's commissioner, and ${displayNameOf(email)} takes the role on.`;
 /** The letter to a manager whose ask to be commissioner the league voted down (spec/01 S01.9). */
 export const askVotedDownLetter: Words = {
-  subject: "The league voted no",
-  body: "Your ask to be commissioner didn't get a majority in 24 hours. You can ask again whenever you like.",
+  subject: "You weren't voted commissioner",
+  body: "Your ask to be commissioner didn't get a majority in 24 hours. You can ask again now.",
 };
 /** The subject of the letter naming `email` the league's commissioner, however the role came. */
 export const commissionerSubject = (email: string) => `${displayNameOf(email)} is the commissioner`;

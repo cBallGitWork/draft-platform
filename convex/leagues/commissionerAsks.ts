@@ -26,9 +26,9 @@ export const commissionerAskRefusals = {
   noAsk: "There's no such ask to be commissioner.",
   decided: "That ask has already been approved or refused.",
   leftLeague: "They no longer run a team in this league.",
-  voteRunning: "A vote on who runs the league is already on. You can ask once it ends.",
-  noVote: "There's no vote on who runs the league just now.",
-  notYourVote: "Only the managers of the other teams still playing can vote on that.",
+  voteRunning: "A commissioner vote is already on. You can ask once it ends.",
+  noVote: "There's no commissioner vote on.",
+  notYourVote: "Only the other managers still playing can vote.",
 } as const;
 
 /** The manager's ask waiting in this league, if any. */
@@ -69,7 +69,7 @@ export const askStandingShape = v.object({
   /** Whether the league is voting on another manager's ask, so they can't ask now (S01.7). */
   voteRunning: v.boolean(),
 });
-type AskStanding = Infer<typeof askStandingShape>;
+export type AskStanding = Infer<typeof askStandingShape>;
 
 /** Where `email` stands on asking to be the league's commissioner: null when they can't, as the
  *  league has one or they manage no team in it; otherwise whether their ask waits, or another's
