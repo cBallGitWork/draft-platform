@@ -4,25 +4,44 @@ import { PANEL_BODY, PageSection, Problem, Status } from "../ui/Panel";
 import { TickBox } from "../ui/TickBox";
 import { useChange } from "../shared/useChange";
 import type { AuthActions } from "../signIn/seam";
-import { ACCOUNT_TITLE, displayNameHint, displayNameLabel, emailSwitchWords, emailsTitle, nameSavedWords, saveNameWords } from "./words";
+import {
+  ACCOUNT_TITLE,
+  changeEmailHint,
+  changeEmailWords,
+  displayNameHint,
+  displayNameLabel,
+  emailLabel,
+  emailSwitchWords,
+  emailsTitle,
+  linkSentWords,
+  nameSavedWords,
+  newEmailLabel,
+  saveNameWords,
+  sendLinkWords,
+} from "./words";
 
 const NAME_ID = "account-display-name";
 const HINT_ID = "account-display-name-hint";
+const NEW_EMAIL_ID = "account-new-email";
 /** The emails he can switch off, in the page's order. */
 const SWITCHES = Object.keys(emailSwitchWords) as SwitchableEmail[];
 
 /** A manager's own account (spec/25): his one display name across his leagues, which he changes
  *  here (S25.2); the server holds its length and that it is nobody else's in his leagues (S25.3).
- *  Below it, the two emails he can switch off (S25.4). */
+ *  Below it, his email, which he asks to change (S25.5), and the two emails he can switch off (S25.4). */
 export function AccountPage({
   displayName,
+  email,
   emailsOff,
   changeDisplayName,
+  changeEmail,
   switchEmail,
 }: {
   displayName: string;
+  email: string;
   emailsOff: readonly SwitchableEmail[];
   changeDisplayName: AuthActions["changeDisplayName"];
+  changeEmail: AuthActions["changeEmail"];
   switchEmail: AuthActions["switchEmail"];
 }) {
   const [name, setName] = useState(displayName);
@@ -51,8 +70,52 @@ export function AccountPage({
           {saveNameWords}
         </button>
       </form>
+      <EmailChange email={email} changeEmail={changeEmail} />
       <EmailSwitches emailsOff={emailsOff} switchEmail={switchEmail} />
     </PageSection>
+  );
+}
+
+/** His email, and Change email opening a box for the new one: Send link emails a link there, and
+ *  nothing changes until he opens it (S25.5, S25.6). The server refuses an address with an account. */
+function EmailChange({ email, changeEmail }: { email: string; changeEmail: AuthActions["changeEmail"] }) {
+  const [open, setOpen] = useState(false);
+  const [newEmail, setNewEmail] = useState("");
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const { busy, problem, run } = useChange();
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSentTo(null);
+    if (!(await run(() => changeEmail(newEmail)))) return;
+    setSentTo(newEmail.trim());
+    setNewEmail("");
+    setOpen(false);
+  }
+
+  return (
+    <div className={PANEL_BODY}>
+      <span className="font-semibold">{emailLabel}</span>
+      <Problem problem={problem} />
+      <Status words={sentTo === null ? null : linkSentWords(sentTo)} className="text-derived" />
+      <p>{email}</p>
+      {open ? (
+        <form onSubmit={submit} className="flex flex-col gap-2">
+          <label htmlFor={NEW_EMAIL_ID}>{newEmailLabel}</label>
+          <input id={NEW_EMAIL_ID} type="email" required value={newEmail} onChange={(event) => setNewEmail(event.target.value)} className="text-box" />
+          <button type="submit" disabled={busy} className="action self-start">
+            {sendLinkWords}
+          </button>
+        </form>
+      ) : (
+        <>
+          <button type="button" onClick={() => setOpen(true)} className="action self-start">
+            {changeEmailWords}
+          </button>
+          <p className="text-muted">{changeEmailHint}</p>
+        </>
+      )}
+    </div>
   );
 }
 

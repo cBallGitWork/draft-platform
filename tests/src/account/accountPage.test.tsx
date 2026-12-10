@@ -2,13 +2,27 @@
 // changes his one display name (S25.2); the server's refusals (S25.3) show as it words them; and he
 // switches the on the clock and waiver results emails off or on (S25.4).
 
-import { screen, within } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { displayNameRefusals } from "../../../convex/signIn/displayNameWords";
 import { ACCOUNT_PATH } from "../../../src/account/paths";
 import type { SwitchableEmail } from "../../../convex/signIn/emailSwitches";
-import { ACCOUNT_TITLE, accountLinkWords, displayNameLabel, emailSwitchWords, emailsTitle, nameSavedWords, saveNameWords, switchFailedWords } from "../../../src/account/words";
+import { emailChangeRefusals } from "../../../convex/signIn/emailChangeWords";
+import {
+  ACCOUNT_TITLE,
+  accountLinkWords,
+  changeEmailWords,
+  displayNameLabel,
+  emailSwitchWords,
+  emailsTitle,
+  linkSentWords,
+  nameSavedWords,
+  newEmailLabel,
+  saveNameWords,
+  sendLinkWords,
+  switchFailedWords,
+} from "../../../src/account/words";
 import { TABLE_PATH } from "../../../src/frame/menu";
 import { signOutWords } from "../../../src/frame/words";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
@@ -41,7 +55,7 @@ describe("S25.2: he changes his one display name there", () => {
     await userEvent.type(nameBox(), "Gaffer");
     await userEvent.click(screen.getByRole("button", { name: saveNameWords }));
     expect(app.auth.changeDisplayName).toHaveBeenCalledWith("Gaffer");
-    expect(within(screen.getByRole("status")).getByText(nameSavedWords)).toBeTruthy();
+    expect(screen.getByText(nameSavedWords).getAttribute("role")).toBe("status");
   });
 
   it("S25.3: a name the server refuses says why, and nothing is said saved", async () => {
@@ -84,5 +98,29 @@ describe("S25.4: a switch each for on the clock and waiver results", () => {
     await userEvent.click(tick("onTheClock"));
     expect(await screen.findByText(switchFailedWords)).toBeTruthy();
     expect(ticks()).toEqual([true, true]);
+  });
+});
+
+describe("S25.5: he changes his email there, a link going to the new one (S25.6)", () => {
+  const asksFor = async (email: string) => {
+    await userEvent.click(await screen.findByRole("button", { name: changeEmailWords }));
+    await userEvent.type(screen.getByLabelText(newEmailLabel), email);
+    await userEvent.click(screen.getByRole("button", { name: sendLinkWords }));
+  };
+
+  it("S25.5 S25.6 his email shows, and Send link asks for the address he typed and says where the link went", async () => {
+    const app = openApp(ACCOUNT_PATH, manager);
+    expect(await screen.findByText(manager.email)).toBeTruthy();
+    await asksFor("new@example.com");
+    expect(app.auth.changeEmail).toHaveBeenCalledWith("new@example.com");
+    expect(screen.getByText(linkSentWords("new@example.com")).getAttribute("role")).toBe("status");
+  });
+
+  it("S25.6 an address the server refuses says why, and no link is said sent", async () => {
+    const app = openApp(ACCOUNT_PATH, manager);
+    app.auth.changeEmail.mockResolvedValue(emailChangeRefusals.taken);
+    await asksFor("taken@example.com");
+    expect(await screen.findByText(emailChangeRefusals.taken)).toBeTruthy();
+    expect(screen.queryByText(linkSentWords("taken@example.com"))).toBeNull();
   });
 });

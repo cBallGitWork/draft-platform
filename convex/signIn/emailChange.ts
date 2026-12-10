@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
 import { action, internalMutation } from "../_generated/server";
 import { anEmailLeftToday, countTodaysEmail } from "../outbound/emailLimit";
@@ -28,7 +28,8 @@ export const ask = action({
   args: { email: v.string() },
   returns: v.null(),
   handler: async (ctx, { email }) => {
-    const asked = await ctx.runMutation(internal.signIn.emailChange.recordAsk, { email });
+    // Typed here: the module's own functions' types can't be read back while they are inferred.
+    const asked: Infer<typeof recorded> = await ctx.runMutation(internal.signIn.emailChange.recordAsk, { email });
     if ("refused" in asked) refuse(asked.refused);
     try {
       await sendEmail(asked.to, emailChangeEmail(linkTo(asked.token), Date.now()));
