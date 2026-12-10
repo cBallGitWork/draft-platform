@@ -272,7 +272,7 @@ export const nextDeadlineHint = "Moves the next gameweek's deadline to now, in e
 export const nextDeadlineDoneWords = (gameweek: number) => `${gameweekTitle(gameweek)}'s deadline has passed. Line-ups are locked.`;
 /** Running one league's waivers as at its next run time (#3083). */
 export const testLeagueLabel = "League";
-export const nextWaiverRunWords = "Next waiver run";
-export const nextWaiverRunHint = "Runs this league's waivers as if it were their next run time. If a deadline comes first, free agents go back on waivers too.";
+export const nextWaiverRunWords = "Settle bids";
+export const nextWaiverRunHint = "Settles this league's bids as if it were their next settle time. If a deadline comes first, its free agents are released too.";
 export const nextWaiverRunDoneWords = (at: number | null) =>
-  at === null ? "This league has no waiver run times, so nothing ran." : `Waivers run as at ${whenWords(at)}. Claims are being decided.`;
+  at === null ? "This league has no settle times. Nothing settled." : `Bids settling as at ${whenWords(at)}. Results in a moment.`;

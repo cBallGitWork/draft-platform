@@ -90,7 +90,7 @@ export function useLiveAdmin(): AdminSeam {
       refuseAsk: (askId) => refusalOf(() => refuseAsk({ askId }), "Refusing an ask to be commissioner", changeFailedWords),
       setDeadline: (gameweek, deadline) => refusalOf(() => setDeadline({ gameweek, deadline }), "Setting a deadline", changeFailedWords),
       nextDeadline: () => answerOf(() => nextDeadline({}), "Moving on to the next deadline", changeFailedWords),
-      nextWaiverRun: (leagueId) => answerOf(() => nextWaiverRun({ leagueId }), "Moving on to the next waiver run", changeFailedWords),
+      nextWaiverRun: (leagueId) => answerOf(() => nextWaiverRun({ leagueId }), "Settling bids", changeFailedWords),
     }),
     [
       setDeadline,
