@@ -131,6 +131,7 @@ import type * as gameweeks_roundStarts from "../gameweeks/roundStarts.js";
 import type * as gameweeks_saveGameweek from "../gameweeks/saveGameweek.js";
 import type * as gameweeks_scoringStart from "../gameweeks/scoringStart.js";
 import type * as gameweeks_seasonGameweeks from "../gameweeks/seasonGameweeks.js";
+import type * as gameweeks_setDeadline from "../gameweeks/setDeadline.js";
 import type * as gameweeks_usedGameweeks from "../gameweeks/usedGameweeks.js";
 import type * as guide_entryTexts from "../guide/entryTexts.js";
 import type * as guide_firstEntries from "../guide/firstEntries.js";
@@ -615,6 +616,7 @@ declare const fullApi: ApiFromModules<{
   "gameweeks/saveGameweek": typeof gameweeks_saveGameweek;
   "gameweeks/scoringStart": typeof gameweeks_scoringStart;
   "gameweeks/seasonGameweeks": typeof gameweeks_seasonGameweeks;
+  "gameweeks/setDeadline": typeof gameweeks_setDeadline;
   "gameweeks/usedGameweeks": typeof gameweeks_usedGameweeks;
   "guide/entryTexts": typeof guide_entryTexts;
   "guide/firstEntries": typeof guide_firstEntries;

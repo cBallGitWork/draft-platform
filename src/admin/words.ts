@@ -10,6 +10,7 @@ import type { Pattern } from "../../convex/football/clubColours";
 import { FEED_NAMES, FEEDS, feedNameOf, lateAfterSetting, type LateAfterSetting } from "../../convex/shared/feedSchedule";
 import { FEEDBACK_TITLE } from "../feedback/words";
 import { LOCALE } from "../../convex/shared/moments";
+import { gameweekWords as gameweekTitle } from "../shared/when/words";
 import { countInWords } from "../../convex/shared/numberWords";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../convex/shared/time";
 import { confirmDeleteWords } from "../shared/controls/words";
@@ -263,5 +264,5 @@ export const testDeadlineLabel = "Deadline";
 export const setDeadlineWords = "Set deadline";
 /** What setting it moves (Craig, 10 Dec 2026, on #3081): the time is the 15-minute deadline's. */
 export const setDeadlineHint =
-  "Moves the gameweek's kick-offs so the first is 15 minutes after this. Leagues with a different deadline move with it. The next football sync can put the real times back.";
-export const deadlineSetWords = (gameweek: number) => `Gameweek ${gameweek}'s deadline is set.`;
+  "This is the default deadline, 15 minutes before the first kick-off. All the gameweek's kick-offs move to fit it. Leagues with a different deadline rule move too. The next football sync can put the real kick-off times back.";
+export const deadlineSetWords = (gameweek: number) => `${gameweekTitle(gameweek)}'s deadline is set.`;
