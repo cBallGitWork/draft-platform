@@ -124,7 +124,7 @@ describe("S22.23 a new signing no start places", () => {
   const fromLabel = (label: string, starts: Start[] = []) => lineFrom(starts, { labelPositions: labelPositions(label) ?? [] });
   const fromSportmonksLabel = (label: string) => lineFrom([], { labelPositions: sportmonksLabelPositions(label) ?? [] });
 
-  test("S22.23 takes his line from his label at once, unconfirmed", () => {
+  test("S22.23 his label gives his line at once, unconfirmed", () => {
     expect(fromLabel("Striker")).toEqual({ line: "FWD", source: "label", movedFrom: null, flagged: null });
     expect(fromLabel("Centre Attacking Midfielder").line).toBe("AM");
     expect(fromLabel("Defender").line).toBe("DEF");
