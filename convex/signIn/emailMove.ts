@@ -3,8 +3,8 @@ import { internal } from "../_generated/api";
 import type { Doc, TableNames } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx } from "../_generated/server";
 import { hasEnded } from "../joining/liveInvites";
-import { personMark } from "../mail/letterMoments";
 import { takeAllOrThrow } from "../shared/cappedRead";
+import { personMark } from "../shared/siteMark";
 import type { Row } from "../football/sportmonks/playerSwitchRows";
 
 // Moving a person from one email to another (spec/25 S25.6, S25.7; #3370, part of #3039): every

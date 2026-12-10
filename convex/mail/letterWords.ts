@@ -5,7 +5,8 @@ import { autoTeamSwitchedWords } from "../lineup/autoTeamWords";
 import type { LeagueEvent } from "../schema";
 import { overrideLetterWords } from "./overrideLetterWords";
 import { backToFreeAgentsWords, claimedBody, letGoBody, onWaiversWords, pickedUpBody, wonBidWords } from "./waiverLetterWords";
-import { personMark, type TellMoment } from "./letterMoments";
+import { personMark } from "../shared/siteMark";
+import type { TellMoment } from "./letterMoments";
 import type { Words } from "./letterShape";
 
 // What the letters Mail files about a league's events say (spec/15: nothing changes quietly), in

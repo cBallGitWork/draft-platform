@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
-import { personMark } from "../../../convex/mail/letterMoments";
+import { personMark } from "../../../convex/shared/siteMark";
 import { nameOf } from "../../../convex/shared/displayNames";
 import { displayNameRefusals } from "../../../convex/signIn/displayNameWords";
 import { ANN, BOB, COMMISSIONER, TEAM_1, accountOf, actingAs,addManager, adminCreatesLeague, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import schema from "../../../convex/schema";
 import { EMAIL_PLACES, MOVED_AT_ONCE, NOT_MOVED, moveEmail, rowOnEmail } from "../../../convex/signIn/emailMove";
-import { personMark } from "../../../convex/mail/letterMoments";
+import { personMark } from "../../../convex/shared/siteMark";
 import { DAY_MS } from "../../../convex/shared/time";
 import { LISTED, ask, fakeResend, linkCode, openLink, signInDeployment } from "../../support/convex/signIn.harness";
 import { everyJobRuns, silenceConsoleError, type TestConvex } from "../../support/convex/test.harness";
