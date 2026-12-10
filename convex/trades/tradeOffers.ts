@@ -8,6 +8,7 @@ import { offerLetter } from "../mail/tradeLetterWords";
 import { tradePick } from "../schema";
 import { managerOf, playerOrRefuse, refuse, teamIn } from "../shared/leagueAccess";
 import { unmarked } from "../shared/typedText";
+import { positionedIn } from "../positions/playerLines";
 import { placeOf } from "../squads/squadPlace";
 import { squadWarning } from "../squads/squads";
 import { closeOffer, deadlinePassed, endOffer, heldInReview, leagueOffers } from "./tradeClose";
@@ -41,6 +42,7 @@ export const offerRefusals = {
   notYoursToWithdraw: "That offer isn't one you made.",
   closed: "That offer is closed.",
   held: (playerName: string) => `${playerName} is in another trade under review.`,
+  noPosition: (playerName: string) => `${playerName} has no position yet.`,
   alreadyOffered: (teamName: string) => `You've already offered ${teamName} this trade.`,
   tooMany: `You have ${OFFERS_PER_TEAM_MOST} offers open, the most a team can: withdraw one before making another.`,
 };
@@ -73,15 +75,18 @@ async function checkOpen(ctx: QueryCtx, league: Doc<"leagues">, teams: readonly 
   for (const team of teams) if (onAutoTeam(team)) refuse(offerRefusals.autoTeam(team.name));
 }
 
-/** Refuses players not each on his side's team, once each. */
+/** Refuses players not each on his side's team, once each, or with no position yet: offered or
+ *  accepted, the same check (`S08.37`). */
 async function checkPlayers(ctx: QueryCtx, leagueId: Id<"leagues">, sides: readonly { team: Doc<"teams">; codes: readonly number[] }[]) {
   const codes = sides.flatMap((side) => side.codes);
   if (codes.length === 0) refuse(offerRefusals.noPlayers);
   if (new Set(codes).size !== codes.length) refuse(offerRefusals.twice);
+  const positioned = await positionedIn(ctx, leagueId);
   for (const { team, codes } of sides) {
     for (const code of codes) {
       const player = await playerOrRefuse(ctx, code);
       if ((await placeOf(ctx, leagueId, code))?.teamId !== team._id) refuse(offerRefusals.notOnTeam(player.name, team.name));
+      if (!(await positioned(code))) refuse(offerRefusals.noPosition(player.name));
     }
   }
 }

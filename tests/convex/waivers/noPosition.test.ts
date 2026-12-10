@@ -18,12 +18,7 @@ beforeEach(async () => {
   w = await waiverLeague();
 });
 
-/** The player's positions taken away, as a new signing no start or label has placed has none. */
-const losesPosition = (code: number) =>
-  w.t.run(async (ctx) => {
-    const row = (await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", code)).unique())!;
-    await ctx.db.patch("playerPositions", row._id, { set: [] });
-  });
+const losesPosition = (code: number) => w.losesPosition(code);
 
 const namesListed = async (availability: (typeof ALL)["availability"]) => {
   await keepEveryScoutingPlayer(w.t);

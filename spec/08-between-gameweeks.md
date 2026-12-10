@@ -133,6 +133,12 @@ From `/grill trades` (25 Oct 2026).
   trade. Once it goes through, any other open offer with one of its players closes, with a letter
   to both managers (Craig, 6 Nov 2026, #383, "Hold players during review"). Waivers' "Dropping is
   never restricted" is said of the churn rule only. `S08.29`
+- A player with no position can't be traded: "A player can't be available for selection by anyone
+  until he has a position" (Craig, 2 Dec 2026, #2801). He is hidden from the trade screen "until he
+  has a position (not greyed out)"; an offer naming him can't be made, and an open offer made
+  before he lost it can't be accepted, saying why ("X has no position yet"). A squad that holds him
+  keeps him and can still drop him (Craig, 10 Dec 2026, #2801). In a classic league his line is his
+  position. `S08.37`
 - On Trades' New offer tab, a player or pick held in a trade under a league vote shows "With the
   league" (Craig, 18 Nov 2026, #2654). `S08.33`
 - A trade deadline is a league setting, off by default: no trades after a gameweek the
