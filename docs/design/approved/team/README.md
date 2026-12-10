@@ -1,7 +1,7 @@
 # My team: Tactics
 
 **Contents:** [The pictures](#the-pictures) · [Approved](#approved) · [The Football Manager idea](#the-football-manager-idea) ·
-[Last GW, 10 Dec 2026](#last-gw-10-dec-2026) · [Redrawn 2 Dec 2026](#redrawn-2-dec-2026) · [Interaction notes](#interaction-notes) · [Placeholders](#placeholders) ·
+[Tap to swap, 10 Dec 2026](#tap-to-swap-10-dec-2026) · [Last GW, 10 Dec 2026](#last-gw-10-dec-2026) · [Redrawn 2 Dec 2026](#redrawn-2-dec-2026) · [Interaction notes](#interaction-notes) · [Placeholders](#placeholders) ·
 [Classic mode](#classic-mode) · [Settings](#settings) · [Canvas](#canvas)
 
 Route: `/team`, the Tactics tab, checked on `/team?preview=manager`.
@@ -10,7 +10,8 @@ Route: `/team`, the Tactics tab, checked on `/team?preview=manager`.
 
 - `1440.png`: the Tactics tab at rest, nobody tapped (source `TacticsA9a.dc.html`).
 - `1440-selected.png`: Caicedo tapped, his panel open on top of the right column, his row and his
-  pitch cell marked, the Last GW block under Last 5 in role (`TacticsA9a-Selected.dc.html`).
+  pitch cell marked, Rice and Tonali lit with a dashed edge as the players he can swap with, the
+  Last GW block under Last 5 in role (`TacticsA9a-Selected.dc.html`).
 - `1440-formations.png`: the formation window opened from All formations, on Classics, with AC Milan
   picked and previewed (Formation card A8).
 - `1440-formations-presets.png`: the same window on Your presets, with 4-3-3 press picked and
@@ -34,6 +35,13 @@ thumbnail has no labels.
   order; a tapped match shows what earned the role's points; his season per 90 for the role's
   stats, ranked ("6th"); where he moves on a small pitch; a word beside the stars; "Punishes" for
   the bad side; no notes on the obvious.
+
+## Tap to swap, 10 Dec 2026
+
+Craig, "Approve", of tapping a player to pick him up (#2446, the fresh-eyes testers' "info dump"
+and their fumbled swaps): the tap lights who he can swap with, as `spec/05` says, and the panel's
+Move button goes. On a line saying what a formation change does: "Dot treat user like idiot they
+know what would be needed", so none. The 2 Dec redraw had already cut the rest of the dump.
 
 ## Last GW, 10 Dec 2026
 
@@ -71,10 +79,11 @@ opponent, last gameweek, form, the table). Its organisation, never its colours.
 
 ## Interaction notes
 
-- A player, on the pitch or in a row: opens his panel on top of the right column, Move by his
-  name, then his roles for the slot, the team tactic's line for him, and Player card. The cross closes it.
-- Move: picks him up, and his legal cells light (`spec/05`, Moving players): tap a lit cell to move
-  him, or a lit player to swap them.
+- A player, on the pitch or in a row: opens his panel on top of the right column (his roles for
+  the slot, the team tactic's line for him, Last GW and Player card) and picks him up at once:
+  everyone he can swap with gets a dashed edge, on the pitch and in the table (`spec/05`, Moving
+  players). Tap a lit player to swap them, or drag him onto one. No Move button and no hint line
+  (Craig, 10 Dec 2026). The cross puts him down and closes the panel.
 - Up and Down, on a bench player's panel: move him one place along the bench.
 - The Role ▾, on the pitch or in a row: opens the role card (`spec/05`, Roles).
 - The Formation keys (4-4-2, 4-3-3 …): reshape the pitch to that formation.

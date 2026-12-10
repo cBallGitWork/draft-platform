@@ -128,8 +128,10 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
     31 Oct 2026, `/grill the Tactics pitch`).
   - A player's panel, opened from the Tactics pitch or list or a Squad row, has a Last GW block:
     his last gameweek's match and total, then each line as the matchup's breakdown has it, the rule
-    under each and his role's line last; Move and Player card stay. On Squad it replaces "Role last
-    GW" (Craig, 10 Dec 2026, on #2445; the picture approved the same day). `S12.44`
+    under each and his role's line last; Player card stays. On Squad it replaces "Role last GW"
+    (Craig, 10 Dec 2026, on #2445; the picture approved the same day). On Tactics the tap also
+    picks him up and lights who he can swap with, so the panel has no Move (`spec/05`, Moving
+    players; Craig, 10 Dec 2026, on #2446: "Tap lights them up"). `S12.44`
 - My team's other tabs, after the Tactics tab (25 Oct 2026):
   - **Squad**: every player in the squad in one table, with his position, club, next fixture,
     season points and last gameweek's points. His season points are his total, the figure his
