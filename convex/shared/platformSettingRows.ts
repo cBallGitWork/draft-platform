@@ -10,9 +10,9 @@ import type { MutationCtx, QueryCtx } from "../_generated/server";
 type SettingRow = Doc<"platformSettings">;
 export type PlatformSettingName = SettingRow["name"];
 
-/** The settings that aren't a number: whether positions from starts wait for the admin, and the keys
- *  players, clubs and matches are on. */
-type WordRow = Extract<SettingRow, { name: "positionsApproveMode" | "playerKey" | "clubKey" | "matchKey" }>;
+/** The settings that aren't a number: whether positions from starts wait for the admin, the keys
+ *  players, clubs and matches are on, and whether cards show photos. */
+type WordRow = Extract<SettingRow, { name: "positionsApproveMode" | "playerKey" | "clubKey" | "matchKey" | "showPlayerPhotos" }>;
 
 /** What a setting holds: a number, or for those that aren't, its word. */
 export type PlatformSettingValue<N extends PlatformSettingName> = N extends WordRow["name"] ? Extract<WordRow, { name: N }>["value"] : number;

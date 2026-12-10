@@ -43,6 +43,20 @@ test("a real season read maps to the seam: clubs, each squad's men by Sportmonks
   });
 });
 
+test("S12.7: each man's photo is held from the real read; Sportmonks' stand-in counts as none, and so does an empty path", () => {
+  const payloads = sportmonksRealSeason();
+  const photos = () => mapSportmonks(payloads).players.map(({ code, photo }) => ({ code, photo }));
+  expect(photos()).toEqual([
+    { code: SM_REAL.owen, photo: undefined },
+    { code: SM_REAL.trusty, photo: "https://cdn.sportmonks.com/images/soccer/players/8/262280.png" },
+    { code: SM_REAL.donovan, photo: "https://cdn.sportmonks.com/images/soccer/players/29/37732189.png" },
+    { code: SM_REAL.ramsey, photo: "https://cdn.sportmonks.com/images/soccer/players/14/37260590.png" },
+  ]);
+
+  for (const man of payloads.teams.flatMap((team) => team.players ?? [])) man.player!.image_path = "";
+  expect(photos().every(({ photo }) => photo === undefined)).toBe(true);
+});
+
 test("a real read of a finished match maps its lineups, each man's totals and its events, the captaincy sent as true held as 1", () => {
   const { score, men, events } = mapSportmonksMatch(sportmonksRealLiveRead().data[0]);
 

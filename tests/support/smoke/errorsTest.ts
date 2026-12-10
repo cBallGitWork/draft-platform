@@ -1,6 +1,6 @@
 // The smoke suite's test (tests/smoke/): each fails on any console error or uncaught page error it
 // didn't expect, so a boot crash can't pass, and on any request outside the app, so an outside
-// host's outage can't turn a pull request red (#2014; no club mark or portrait is an image, S12.36, S12.7).
+// host's outage can't turn a pull request red (#2014; no club mark is an image, S12.36, and the preview's cards hold no photo, S12.7).
 // Every page opens on one fixed clock in Europe/London (scripts/fixedClock.mjs), as
 // scripts/shoot.mjs's shots do, so a run's day is the same wherever and whenever it runs (#2135).
 

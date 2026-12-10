@@ -124,7 +124,8 @@ function withDetailsSent(row: Infer<typeof clubRow>): Infer<typeof clubRow> {
 export const syncPlayers = internalMutation({
   args: { ...syncArgs, rows: v.array(playerRecord) },
   returns: tableWrites,
-  handler: (ctx, { rows, ...run }) => syncRows(ctx, "sportmonksPlayers", rows, run),
+  // A photo set to undefined where none came, so one Sportmonks takes back is cleared, as a club's details are.
+  handler: (ctx, { rows, ...run }) => syncRows(ctx, "sportmonksPlayers", rows.map((row) => ({ photo: undefined, ...row })), run),
 });
 
 export const syncFixtures = internalMutation({

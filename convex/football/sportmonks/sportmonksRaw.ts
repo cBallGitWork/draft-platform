@@ -14,6 +14,9 @@ export interface RawPlayer {
   common_name?: string | null;
   /** "2001-09-05"; null for a man Sportmonks has none for. */
   date_of_birth?: string | null;
+  /** His photo, "https://cdn.sportmonks.com/images/soccer/players/8/262280.png", or Sportmonks'
+   *  stand-in (`SPORTMONKS_NO_PHOTO`) where it has none. */
+  image_path?: string | null;
   /** Asked for only by the positions read (`players.player.position;players.player.detailedPosition`). */
   position?: RawPosition | null;
   detailedposition?: RawPosition | null;

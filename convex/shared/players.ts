@@ -3,6 +3,7 @@ import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import type { clubRecord } from "../schema";
 import { takeAllOrThrow } from "./cappedRead";
+import { savedSetting } from "./platformSettingRows";
 import { readOnce } from "./readOnce";
 
 // The Premier League's clubs and players as the football sync holds them (#21): the reads that
@@ -80,6 +81,26 @@ export function playerByCode(ctx: QueryCtx, code: number): Promise<Doc<"players"
     .query("players")
     .withIndex("by_code", (q) => q.eq("code", code))
     .unique();
+}
+
+/** His Sportmonks photo, or null where it has none (S12.7). His code is his Sportmonks id once the
+ *  players switch has run (`playerKey`), and FPL's before it, found through his link. */
+export async function sportmonksPhotoOf(ctx: QueryCtx, code: PlayerCode): Promise<string | null> {
+  const sportmonksCode =
+    (await savedSetting(ctx, "playerKey")) === "sportmonksId"
+      ? code
+      : (
+          await ctx.db
+            .query("sportmonksFplLinks")
+            .withIndex("by_kind_and_fplCode", (q) => q.eq("kind", "player").eq("fplCode", code))
+            .first()
+        )?.code;
+  if (sportmonksCode === undefined) return null;
+  const man = await ctx.db
+    .query("sportmonksPlayers")
+    .withIndex("by_code", (q) => q.eq("code", sportmonksCode))
+    .first();
+  return man?.photo ?? null;
 }
 
 /** A squad's row whose player the football sync doesn't hold, in place of his name. Such a row is

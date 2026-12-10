@@ -4,7 +4,7 @@
 import { expect, test, vi } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import { FIRST_PLATFORM_SETTINGS, settingRefusals } from "../../../convex/admin/platformSettingDefaults";
-import { lateAfterMsOf, matchdayMargins, scoutsPerTeam, statCorrectionWindowMs } from "../../../convex/admin/platformSettings";
+import { lateAfterMsOf, matchdayMargins, scoutsPerTeam, showPlayerPhotos, statCorrectionWindowMs } from "../../../convex/admin/platformSettings";
 import { saveSetting } from "../../../convex/shared/platformSettingRows";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
@@ -108,4 +108,21 @@ test("the settings are the admin's alone to read and save", async () => {
   await expectRefused(commissioner.query(api.admin.platformSettings.settings, {}), refusals.notAdmin);
   await expectRefused(commissioner.mutation(api.admin.platformSettings.save, CHANGED), refusals.notAdmin);
   expect(await t.run((ctx) => ctx.db.query("platformSettings").collect())).toEqual([]);
+});
+
+test("S12.46: player photos are on until the admin turns them off, and saved with the rest", async () => {
+  const t = freshConvex();
+  const admin = await asAdmin(t);
+  const shown = async () => [(await admin.query(api.admin.platformSettings.settings, {})).showPlayerPhotos, await t.run((ctx) => showPlayerPhotos(ctx))];
+  expect(await shown()).toEqual([true, true]);
+
+  await admin.mutation(api.admin.platformSettings.save, { ...CHANGED, showPlayerPhotos: false });
+  expect(await shown()).toEqual([false, false]);
+});
+
+test("S12.46: a refused number leaves the photos switch as it was", async () => {
+  const t = freshConvex();
+  const admin = await asAdmin(t);
+  await expectRefused(admin.mutation(api.admin.platformSettings.save, { ...CHANGED, scoutsPerTeam: -1, showPlayerPhotos: false }), settingRefusals.scoutsPerTeam(-1));
+  expect(await t.run((ctx) => showPlayerPhotos(ctx))).toBe(true);
 });

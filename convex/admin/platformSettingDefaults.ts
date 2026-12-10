@@ -8,8 +8,9 @@ import { MINUTE_MS } from "../shared/time";
 
 export type SettingName = Infer<typeof platformSettingName>;
 
-/** Every platform setting, as the admin's dashboard shows and saves them. */
-export type PlatformSettings = Record<SettingName, number>;
+/** Every platform setting, as the admin's dashboard shows and saves them: the numbers, and whether
+ *  cards show Sportmonks' photos (S12.46). */
+export type PlatformSettings = Record<SettingName, number> & { showPlayerPhotos: boolean };
 
 /** How long after full time a match's stats stay open to corrections (spec/07), until set. */
 const DEFAULT_STAT_CORRECTION_WINDOW_MINUTES = 60;
@@ -44,6 +45,8 @@ export const FIRST_PLATFORM_SETTINGS: PlatformSettings = {
   matchdayHoursBefore: DEFAULT_MATCHDAY_HOURS_BEFORE,
   matchdayHoursAfter: DEFAULT_MATCHDAY_HOURS_AFTER,
   ...DEFAULT_LATE_AFTER_MINUTES,
+  /** On until the admin turns it off (S12.46). */
+  showPlayerPhotos: true,
 };
 
 /** The fewest each setting can be: 0, but for an expected gap's 1 minute. */

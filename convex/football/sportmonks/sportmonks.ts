@@ -165,6 +165,14 @@ export function namesOf({ name, display_name, common_name, date_of_birth }: RawP
   return { name: display_name ?? common_name ?? name, fullName: name, ...(date_of_birth ? { birthDate: date_of_birth } : {}) };
 }
 
+/** The picture Sportmonks sends for a man it has no photo of (seen in its real reads). */
+export const SPORTMONKS_NO_PHOTO = "https://cdn.sportmonks.com/images/soccer/placeholder.png";
+
+/** His photo where Sportmonks has one: none for an empty path or its stand-in (S12.7). */
+export function photoOf({ image_path }: RawPlayer): { photo?: string } {
+  return image_path && image_path !== SPORTMONKS_NO_PHOTO ? { photo: image_path } : {};
+}
+
 /** The payloads as the seam's records: each club, each squad's men (`squadMen`), each round as a
  *  gameweek (rounds sharing a number as one) and each match under its round's number. */
 export function mapSportmonks({ league, teams, schedule }: SportmonksPayloads): Football {
@@ -173,7 +181,7 @@ export function mapSportmonks({ league, teams, schedule }: SportmonksPayloads): 
   if (teams.length === 0) throw new Error(`${SPORTMONKS} sent no clubs`);
   const clubs = teams.map((team) => ({ code: team.id, name: team.name, shortName: shortNameOf(team), ...detailsOf(team) }));
   const out = openSidelines(teams);
-  const players = [...squadMen(teams)].map(([id, { team, player }]) => ({ code: id, ...namesOf(player), clubCode: team.id, ...availabilityOf(out.get(id)) }));
+  const players = [...squadMen(teams)].map(([id, { team, player }]) => ({ code: id, ...namesOf(player), ...photoOf(player), clubCode: team.id, ...availabilityOf(out.get(id)) }));
   const fixtures: Football["fixtures"] = [];
   const matches: RawFixture[] = [];
   for (const round of schedule.flatMap((stage) => stage.rounds ?? [])) {
