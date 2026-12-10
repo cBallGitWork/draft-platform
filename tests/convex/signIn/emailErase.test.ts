@@ -2,13 +2,14 @@ import { describe, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import schema from "../../../convex/schema";
 import { ONLY_HIS, erasedRow } from "../../../convex/signIn/emailErase";
+import { caretakerName } from "../../../convex/mail/letterWords";
 import { ERASED_EMAIL, personMark } from "../../../convex/shared/siteMark";
 import { DAY_MS } from "../../../convex/shared/time";
 import { ANN, BOB, actingAs, freshLeague } from "../../support/convex/leagues.harness";
 import { everyJobRuns } from "../../support/convex/test.harness";
 
-// Erasing a deleted account's email (spec/25 S25.11, first half): every saved row that held it
-// holds `ERASED_EMAIL`, and a row that was only his is deleted. "Caretaker" in letters is #3375's.
+// Erasing a deleted account's email (spec/25 S25.11): every saved row that held it holds
+// `ERASED_EMAIL`, a row that was only his is deleted, and letters that named him read "Caretaker".
 
 describe("a row with his email erased", () => {
   test("S25.11 every place in a row holding him holds the one erased marker, and the rest stay", () => {
@@ -71,4 +72,18 @@ test("S25.11 after a delete, no saved row holds his email", async () => {
   expect(holdingHim).toEqual([]);
   const bobsLetters = await t.run((ctx) => ctx.db.query("letters").collect());
   expect(bobsLetters.filter((letter) => letter.from === ERASED_EMAIL)).toHaveLength(1);
+});
+
+test("S25.11 a letter filed before the delete that named him reads Caretaker after it, sender and subject alike", async () => {
+  const { t, leagueId } = await freshLeague({ managers: [ANN, BOB] });
+  await t.run((ctx) => ctx.db.insert("letters", { to: BOB, leagueId, at: Date.now(), from: ANN, people: [ANN], subject: `${personMark(ANN)} wrote`, body: "Hello" }));
+
+  await (await actingAs(t, ANN)).mutation(api.signIn.deleteAccount.deleteAccount, {});
+  await everyJobRuns(t);
+
+  const letters = await (await actingAs(t, BOB)).query(api.mail.mail.letters, {});
+  const his = letters.find((letter) => letter.subject.endsWith(" wrote"));
+  expect(his?.subject).toBe(`${caretakerName} wrote`);
+  expect(JSON.stringify(his)).toContain(caretakerName);
+  expect(JSON.stringify(his)).not.toContain(ERASED_EMAIL);
 });

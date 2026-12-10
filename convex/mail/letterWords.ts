@@ -15,6 +15,9 @@ import type { Words } from "./letterShape";
 
 export const adminByline = "The admin";
 
+/** What a letter, or anywhere a name shows, calls a manager who deleted his account (spec/25 S25.11). */
+export const caretakerName = "Caretaker";
+
 /** How a letter names the person with `email`: by their display name, never the address, so no
  *  manager reads another's (spec/16 S16.11). It is a mark Mail tells as the name they have when
  *  the letter is read (`letterMoments.ts`), so a name they change reaches old letters too (S25.13). */
