@@ -5,7 +5,8 @@ import { BYE, FIRST_GAME } from "../../convex/table/teamGames";
 import type { Matchup } from "./seam";
 import { matchupLink } from "./paths";
 import { onPitch } from "./SidePitch";
-import { Status } from "../ui/Panel";
+import { matchupColours, sidePaintOf, type TeamColour } from "../../convex/shared/teamColours";
+import { Status, TEXT_INKS } from "../ui/Panel";
 import { ManagerName } from "../ui/ManagerName";
 import {
   figureWords,
@@ -113,18 +114,29 @@ function Standing({ side }: { side: MatchupSide }) {
   );
 }
 
-/** A team's name over its standing, and its override control, if any, centred in its outer half of
- *  the band (the approved picture). */
-function TeamHead({ side, control }: { side: MatchupSide; control: ReactNode }) {
+/** A team's name, on its half's colour (S12.27) as a club's name sits on its own on the match
+ *  page's scoreboard, over its standing and its override control, if any, centred in its outer half
+ *  of the band (the approved picture). */
+function TeamHead({ side, colour, control }: { side: MatchupSide; colour: TeamColour | null; control: ReactNode }) {
+  const paint = sidePaintOf(colour);
   return (
     <div className="flex min-w-0 flex-col items-center gap-1 text-center">
-      <p className="text-lead wrap-break-word display-face lg:text-title">{sideName(side)}</p>
+      <p
+        data-team-colour={colour ?? undefined}
+        className={`text-lead wrap-break-word display-face lg:text-title ${paint === undefined ? "" : `px-2 ${TEXT_INKS[paint.ink]}`}`}
+        style={paint === undefined ? undefined : { backgroundColor: paint.colour }}
+      >
+        {sideName(side)}
+      </p>
       {side.kind === "team" && <ManagerName name={side.managerName} />}
       <Standing side={side} />
       {control}
     </div>
   );
 }
+
+/** A side's colours: none for the league's average. */
+const coloursOf = (side: MatchupSide) => (side.kind === "team" ? side.colours : undefined);
 
 /** A total on its plate. */
 const ScorePlate = ({ points }: { points: number }) => <span className="bg-name-plate px-2 text-title font-bold text-figure lg:px-3 lg:text-score">{figureWords(points)}</span>;
@@ -148,9 +160,10 @@ export function ScoredHead({
   overrides: ((layout: (controlOf: (side: MatchupSide) => ReactNode) => ReactNode) => ReactNode) | null;
 }) {
   const provisional = team.provisional || opponent.provisional;
+  const [teamColour, opponentColour] = matchupColours(coloursOf(team), coloursOf(opponent));
   const middle = (controlOf: (side: MatchupSide) => ReactNode) => (
     <div className="grid grid-cols-sides items-start gap-x-2 px-2 py-2 lg:gap-x-6 lg:px-4">
-      <TeamHead side={team} control={controlOf(team)} />
+      <TeamHead side={team} colour={teamColour} control={controlOf(team)} />
       <div className="flex flex-col items-center gap-1">
         <p className="flex gap-2">
           <span className="sr-only">{scoreWords(team.points, opponent.points)}</span>
@@ -168,7 +181,7 @@ export function ScoredHead({
         </div>
         {gameSwitch}
       </div>
-      <TeamHead side={opponent} control={controlOf(opponent)} />
+      <TeamHead side={opponent} colour={opponentColour} control={controlOf(opponent)} />
     </div>
   );
   return (

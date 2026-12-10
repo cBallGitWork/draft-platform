@@ -6,6 +6,7 @@ import { areaShape, laneShape, slotLabel } from "../lineup/pitchShape";
 import { scoreRead } from "../schema";
 import { instructionLines, namedCategories, roleLine } from "../scoring/breakdownShape";
 import { roleRunShape } from "../scoring/scoringSetShape";
+import { teamColours } from "../shared/teamColours";
 import { LEAGUE_AVERAGE } from "../table/roundRobin";
 import { BYE } from "../table/teamGames";
 
@@ -140,6 +141,9 @@ const side = v.union(
     teamName: v.string(),
     /** Its manager's display name, under its name (spec/25 S25.12); null while it has none. */
     managerName: v.union(v.string(), v.null()),
+    /** Its colours, first to third (spec/12 S12.32), which its half of the header takes (S12.27);
+     *  none for a team before any are held. */
+    colours: teamColours,
     points: v.number(),
     provisional: v.boolean(),
     /** Whether the league has overridden its total for the gameweek, which `points` then is

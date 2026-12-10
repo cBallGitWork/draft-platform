@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import { INKS } from "../../../convex/football/clubColours";
-import { TEAM_COLOUR_VALUES, type TeamColour } from "../../../convex/leagues/teamColours";
+import { TEAM_COLOUR_VALUES, type TeamColour } from "../../../convex/shared/teamColours";
 import { styledColour } from "./styledColour";
 
 /** A team's page as it wears its colours (spec/12 S12.25): its header's colour, the ink its name
