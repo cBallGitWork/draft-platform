@@ -56,7 +56,7 @@ describe("you're up next", () => {
         to: ANN,
         // Written out here, as in the draft-over letter below, so the subject's wording stays pinned.
         subject: "You're up next in the draft",
-        body: `${TEAM_1} is on the clock: round 1, pick 1. Make your pick by ${momentIn(now + FIRST_PICK_MS, undefined)}, or the draft picks for you.`,
+        body: `You're on the clock for ${TEAM_1}: round 1, pick 1. Make your pick by ${momentIn(now + FIRST_PICK_MS, undefined)}, or the draft picks for you.`,
         read: false,
       },
     ]);
@@ -76,7 +76,7 @@ describe("you're up next", () => {
       {
         to: BOB,
         subject: UP_NEXT,
-        body: `${TEAM_2} is on the clock: round 1, pick 2. Make your pick by ${momentIn(at + PICK_GAP_MS + FIRST_PICK_MS, undefined)}, or the draft picks for you.`,
+        body: `You're on the clock for ${TEAM_2}: round 1, pick 2. Make your pick by ${momentIn(at + PICK_GAP_MS + FIRST_PICK_MS, undefined)}, or the draft picks for you.`,
         read: false,
       },
     ]);
@@ -142,7 +142,7 @@ describe("the email", () => {
       {
         to: ANN,
         subject: UP_NEXT,
-        text: `${TEAM_1} is on the clock: round 1, pick 1. Make your pick by ${momentIn(now + pickSeconds * SECOND_MS, undefined)}, or the draft picks for you.`,
+        text: `You're on the clock for ${TEAM_1}: round 1, pick 1. Make your pick by ${momentIn(now + pickSeconds * SECOND_MS, undefined)}, or the draft picks for you.`,
       },
     ]);
   });
@@ -234,7 +234,7 @@ describe("a pause", () => {
 
 // Craig, 11 Nov 2026, on #1461: told at once, with no deadline, as his clock starts on resume.
 describe("you're up next while the draft is paused (Craig, 11 Nov 2026, on #1461, S04.14)", () => {
-  const PAUSED_ANN = `${TEAM_1} is up next: round 1, pick 1. The draft is paused; your clock starts when it resumes.`;
+  const PAUSED_ANN = `You're up next for ${TEAM_1}: round 1, pick 1. The draft is paused; your clock starts when it resumes.`;
   const undo = async () => (await as(COMMISSIONER)).mutation(api.draft.draftCommissioner.undoPick, { leagueId });
   const pickFor = async (teamId: Id<"teams">, playerCode: number) =>
     (await as(COMMISSIONER)).mutation(api.draft.draftPicks.pickFor, { leagueId, teamId, playerCode });
@@ -266,7 +266,7 @@ describe("you're up next while the draft is paused (Craig, 11 Nov 2026, on #1461
     await pickFor(teams[0], A1);
 
     expect((await lettersSince(before)).filter(({ subject }) => subject === UP_NEXT)).toEqual([
-      { to: BOB, subject: UP_NEXT, body: `${TEAM_2} is up next: round 1, pick 2. The draft is paused; your clock starts when it resumes.`, read: false },
+      { to: BOB, subject: UP_NEXT, body: `You're up next for ${TEAM_2}: round 1, pick 2. The draft is paused; your clock starts when it resumes.`, read: false },
     ]);
   });
 });

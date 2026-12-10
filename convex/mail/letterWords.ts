@@ -4,7 +4,7 @@ import type { LeagueRules } from "../rules/leagueRulesShape";
 import { autoTeamSwitchedWords } from "../lineup/autoTeamWords";
 import type { LeagueEvent } from "../schema";
 import { overrideLetterWords } from "./overrideLetterWords";
-import { claimedBody, letGoBody, onWaiversWords, pickedUpBody, wonBidWords } from "./waiverLetterWords";
+import { backToFreeAgentsWords, claimedBody, letGoBody, onWaiversWords, pickedUpBody, wonBidWords } from "./waiverLetterWords";
 import type { TellMoment } from "./letterMoments";
 import type { Words } from "./letterShape";
 
@@ -130,7 +130,7 @@ export function eventLetter(event: LeagueEvent, who: string, tell: TellMoment): 
         subject: `${event.teamName} dropped ${event.playerName}`,
         body: event.toWaivers
           ? `${who} dropped ${event.playerName} from ${event.teamName}. He's released, and bids on him settle in ${onWaiversWords}.`
-          : `${who} dropped ${event.playerName} from ${event.teamName}. He was signed since the last deadline, so he's a free agent again.`,
+          : `${who} dropped ${event.playerName} from ${event.teamName}. ${backToFreeAgentsWords}`,
       };
     case "playerClaimed":
       return { subject: wonBidWords(event.teamName, event.playerName), body: claimedBody(event, who) };

@@ -181,7 +181,7 @@ export const calendarEventWords = {
   waiverRun: BIDS_SETTLE_TITLE,
 } as const;
 
-export const noMovesWords ="No player has joined or left a squad yet.";
+export const noMovesWords = "No player has joined or left a squad yet.";
 type SquadMove = LeagueHome["squadMoves"][number];
 /** A squad move in a line: "Saka joined Kroos Control", or a trade as one: "Lions traded Saka to
  *  Tigers for Palmer and Rice" (#1491). */
@@ -196,7 +196,7 @@ export function moveWords(move: SquadMove): string {
     case "playerMoved":
       return `${playerName} moved from ${fromTeamName} to ${teamName}`;
     case "playerReleased":
-      return `${teamName} let ${playerName} go`;
+      return `${playerName} was removed from ${teamName}`;
     case "playerDropped":
       return `${teamName} dropped ${playerName}`;
     case "playerClaimed":

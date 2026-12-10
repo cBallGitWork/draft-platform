@@ -31,7 +31,7 @@ function overriddenBody(event: Extract<LeagueEvent, { kind: "pointsOverridden" }
  *  back to 2, as scored. / Lions now have 55 in gameweek 6, not 61." */
 function overrideRemovedBody(event: Extract<LeagueEvent, { kind: "pointsOverrideRemoved" }>, who: string): string {
   const { playerName, matchName, gameweek, from, to, teams } = event;
-  const change = to === null ? `The ${figureWords(from)} no longer stands` : `They go from ${figureWords(from)} back to ${figureWords(to)}, as scored`;
+  const change = to === null ? `The override to ${figureWords(from)} no longer stands` : `They go from ${figureWords(from)} back to ${figureWords(to)}, as scored`;
   return `${who} removed the override on ${playerName}'s points in ${matchName}, gameweek ${gameweek}. ${change}.\n\n${movedTotals(teams, gameweek)}`;
 }
 
