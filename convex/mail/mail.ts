@@ -5,13 +5,13 @@ import { PRODUCT_NAME } from "../shared/product";
 import { typedName, typedText } from "../shared/typedText";
 import { zoneOf } from "../signIn/timeZone";
 import { fileLetter, runnerSender, wholeLeague } from "./letters";
-import { letterAsRead, nameIn, peopleIn, tellIn } from "./letterMoments";
-import { deadlinesNow, lineupNeedsYou, type DeadlineNow } from "./deadlineLetter";
+import { letterAsRead, nameIn, tellIn } from "./letterMoments";
+import { deadlinesNow, type DeadlineNow } from "./deadlineLetter";
 import { deadlineLetter } from "./deadlineLetterWords";
-import { bylineNow, namesOf } from "./namesNow";
-import { managerNamesOf } from "../shared/displayNames";
+import { namesIn, type LetterNames } from "./namesNow";
+import { waitingOn } from "./needsYou";
 import type { Doc, Id } from "../_generated/dataModel";
-import { letterKind, letterLink, offerOf, runnerPart } from "./letterShape";
+import { letterKind, letterLink, runnerPart } from "./letterShape";
 import { BODY_MAX, LATEST_LETTERS, LETTERS_SHOWN, SUBJECT_MAX } from "./mailLimits";
 import { askStanding, askStandingShape, askVoteShape, askVoteStanding, type AskStanding, type AskVote } from "../leagues/commissionerAsks";
 import { leagueOpens } from "../leagues/leagueOpens";
@@ -138,48 +138,6 @@ const standingsOn = async (ctx: QueryCtx, email: string, rows: readonly Doc<"let
   deadlines: await deadlinesNow(ctx, rows),
 });
 type Standings = { asks: AskStandings; votes: AskVotes; deadlines: ReadonlyMap<Id<"letters">, DeadlineNow> };
-
-/** Which of `rows`, someone's letters newest first, wait on them (S16.3; Craig, 14 Nov 2026, on
- *  #1030: a letter leaves Needs you once nothing waits on him, and stays in All): the newest letter
- *  about an offer still open to their team, or about a trade in review under their veto, and each
- *  of `deadlines` whose lineup needs something before the deadline (S16.9). */
-async function waitingOn(
-  ctx: QueryCtx,
-  email: string,
-  rows: readonly Doc<"letters">[],
-  deadlines: ReadonlyMap<Id<"letters">, DeadlineNow>,
-): Promise<Set<Id<"letters">>> {
-  const waiting = new Set([...deadlines].flatMap(([letterId, { locked, standing }]) => (!locked && lineupNeedsYou(standing) ? [letterId] : [])));
-  const seen = new Set<Id<"tradeOffers">>();
-  for (const row of rows) {
-    const offerId = offerOf(row.link);
-    if (offerId === undefined || seen.has(offerId)) continue;
-    seen.add(offerId);
-    const offer = await ctx.db.get("tradeOffers", offerId);
-    if (offer === null) continue;
-    const reviewer = offer.review?.reviewer;
-    const waits =
-      reviewer === undefined
-        ? (await ctx.db.get("teams", offer.toTeamId))?.managerEmail === email
-        : reviewer.kind === "veto" && reviewer.by === email;
-    if (waits) waiting.add(row._id);
-  }
-  return waiting;
-}
-
-/** What `rows` call each person they name, each who wrote or sent one, and each team that sent
- *  one with its manager, as they are called now (S25.12, S25.13). */
-async function namesIn(ctx: QueryCtx, rows: readonly Doc<"letters">[]): Promise<LetterNames> {
-  const writers = rows.flatMap((row) => (row.sender !== undefined && "runner" in row.sender ? [row.sender.runner] : row.from === undefined ? [] : [row.from]));
-  const teamIds = new Set(rows.flatMap((row) => (row.sender !== undefined && "team" in row.sender ? [row.sender.team] : [])));
-  const teams = (await Promise.all([...teamIds].map((teamId) => ctx.db.get("teams", teamId)))).flatMap((team) => (team === null ? [] : [team]));
-  const managers = await managerNamesOf(ctx, teams);
-  const teamNames = new Map(teams.map((team) => [team._id, { name: team.name, manager: managers.get(team._id) ?? null }] as const));
-  return { named: await namesOf(ctx, rows.flatMap(peopleIn)), bylines: await namesOf(ctx, writers, bylineNow), teams: teamNames };
-}
-type LetterNames = { named: ReadonlyMap<string, string>; bylines: ReadonlyMap<string, string>; teams: ReadonlyMap<Id<"teams">, SendingTeam> };
-/** A team that sent a letter, as it is called now, and its manager's display name (S25.12). */
-type SendingTeam = { name: string; manager: string | null };
 
 /** Who `row` is from, as `names` calls them now (#2969): with no sender stored, or a team gone, its
  *  writer, else by its kind the scout, the site or the league. */
