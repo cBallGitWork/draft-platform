@@ -1,11 +1,31 @@
 // How the two feeds name the same match and the same man. The Premier League keys both on its own
 // ids and carries Opta's alongside (`altIds.opta`); FPL carries Opta's too, so Opta's is the join:
 // a fixture's is "g" + FPL's fixture `code`, and a player's is FPL's `opta_code` (checked in
-// docs/pl-match-stats.md). Only FPL's season-stable codes come out, never its per-season ids. A man
-// who matches no one is reported to the caller, never dropped.
+// docs/pl-match-stats.md). Only FPL's season-stable codes come out, never its per-season ids, and a
+// man's comes out as his Sportmonks id once players are keyed on them (`keyedPlayers`). A man who
+// matches no one is reported to the caller, never dropped.
 
 import type { RawBootstrap } from "./fpl/fpl";
 import type { RawPlFixture, RawPlSquadPlayer } from "./premierLeague/premierLeague";
+
+/** FPL's bootstrap with each man on the key players are on (S04.8). `sportmonksIds`, each FPL
+ *  code's Sportmonks id through the link, is null while players are on FPL's codes, and the
+ *  bootstrap passes as it is. Otherwise each man comes out on his Sportmonks id, so nothing past the
+ *  seam sees an FPL code, and a man no link places (a deadline-day signing) is left out, hidden until
+ *  the admin links him (Craig, 12 Nov 2026, on #1423), his per-season id in `hiddenIds`. */
+export function keyedPlayers(
+  bootstrap: RawBootstrap,
+  sportmonksIds: ReadonlyMap<number, number> | null,
+): { bootstrap: RawBootstrap; hiddenIds: Set<number> } {
+  const hiddenIds = new Set<number>();
+  if (sportmonksIds === null) return { bootstrap, hiddenIds };
+  const elements = bootstrap.elements.flatMap((element) => {
+    const code = sportmonksIds.get(element.code);
+    if (code === undefined) hiddenIds.add(element.id);
+    return code === undefined ? [] : [{ ...element, code }];
+  });
+  return { bootstrap: { ...bootstrap, elements }, hiddenIds };
+}
 
 /** A man a team sheet names whom FPL does not list (a new signing FPL has not added, say). */
 export interface UnmatchedPlayer {

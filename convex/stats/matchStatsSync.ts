@@ -4,7 +4,7 @@ import { internalAction, type ActionCtx } from "../_generated/server";
 import { codesByOpta, fixtureCodeIn, namedMen } from "../football/feedIds";
 import { logFailure, outcomeOf } from "../shared/errors";
 import { CRON_TRIGGER, cronRunOff, withHeartbeat } from "../heartbeats/heartbeat";
-import { fplSeason, readFplPayloads } from "../football/fpl/fpl";
+import { fplSeason, readFplPayloads, type FplPayloads } from "../football/fpl/fpl";
 import { readPlSeasons } from "../football/premierLeague/plSeasons";
 import type { PlSeasons } from "../football/football";
 import { fplStatLines, readFplLive, type FplStatLine } from "../football/fpl/fplLive";
@@ -96,9 +96,9 @@ export async function syncDue(
   due: DueMatch[],
   readAt: number,
   beforeFullTime: BeforeFullTime,
-  fpl: typeof readFplPayloads = readFplPayloads,
+  fpl: () => Promise<FplPayloads> = () => readFplPayloads(ctx),
 ) {
-  const { bootstrap, fixtures } = await fpl();
+  const { bootstrap, fixtures, hiddenIds } = await fpl();
   const codeByOpta = codesByOpta(bootstrap.elements);
   // Read once, inside each gameweek's try: a season the Premier League doesn't list fails each due
   // match with the reason, not the whole run (#300).
@@ -116,7 +116,7 @@ export async function syncDue(
       seasons ??= readPlSeasons(fplSeason(bootstrap));
       const { current } = await seasons;
       const [live, round] = await Promise.all([readFplLive(gameweek), readPlFixtures(current, gameweek)]);
-      const fplLines = fplStatLines(live, bootstrap.elements, fixtures);
+      const fplLines = fplStatLines(live, bootstrap.elements, fixtures, hiddenIds);
       const listed = byFixtureCode(round);
       // A postponed match FPL moves to another gameweek stays in the Premier League's list for the
       // one it was first set in (#2044), so one this gameweek's list leaves out is looked for in

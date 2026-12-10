@@ -1,5 +1,7 @@
 import { expect, test } from "vitest";
-import { codesByOpta, fixtureCodeIn, matchPlayers, namedMen } from "../../../convex/football/feedIds";
+import { codesByOpta, fixtureCodeIn, keyedPlayers, matchPlayers, namedMen } from "../../../convex/football/feedIds";
+import { fplStatLines } from "../../../convex/football/fpl/fplLive";
+import { MADE_UP_CODES } from "../../support/convex/test.harness";
 import { fplElementsWithout, FULL_STATS, MATCH, recordedGw6, recordedPlFixture } from "../../support/recorded/gw6.payloads";
 
 const { fpl, pl } = recordedGw6();
@@ -62,4 +64,40 @@ test("an opta_code FPL gives two players throws rather than match the wrong one"
   expect(() => codesByOpta([first, { ...second, opta_code: first.opta_code }])).toThrow(
     `FPL gave opta_code ${first.opta_code} to two players`,
   );
+});
+
+/** Each man's made-up Sportmonks id, every man but `unlinked` linked. */
+function linksBut(...unlinked: number[]): Map<number, number> {
+  return new Map(fpl.bootstrap.elements.flatMap(({ code }) => (unlinked.includes(code) ? [] : [[code, MADE_UP_CODES + code] as const])));
+}
+const COYLE_LINKLESS = linksBut(FULL_STATS.coyle.code);
+
+test("S04.8: with players on FPL's codes the bootstrap passes as it is, and no man is hidden", () => {
+  const keyed = keyedPlayers(fpl.bootstrap, null);
+
+  expect(keyed.bootstrap).toBe(fpl.bootstrap);
+  expect(keyed.hiddenIds.size).toBe(0);
+});
+
+test("S04.8: on Sportmonks' ids a team sheet's men come out on theirs, and a man no link places is reported, never on FPL's code", () => {
+  const { bootstrap, hiddenIds } = keyedPlayers(fpl.bootstrap, COYLE_LINKLESS);
+  const { codes, unmatched } = matchPlayers(hullEverton, codesByOpta(bootstrap.elements));
+
+  expect(codes.get(FULL_STATS.mcBurnie.pl)).toBe(MADE_UP_CODES + FULL_STATS.mcBurnie.code);
+  expect(unmatched.map(({ plPlayerId }) => plPlayerId)).toEqual([FULL_STATS.coyle.pl]);
+  expect([...codes.values()].every((code) => code > MADE_UP_CODES)).toBe(true);
+  const coyleIds = fpl.bootstrap.elements.filter(({ code }) => code === FULL_STATS.coyle.code).map(({ id }) => id);
+  expect(hiddenIds).toEqual(new Set(coyleIds));
+});
+
+test("S04.8: on Sportmonks' ids FPL's live stats come out on them, and a man no link places gives no line", () => {
+  const { bootstrap, hiddenIds } = keyedPlayers(fpl.bootstrap, COYLE_LINKLESS);
+  const lines = fplStatLines(fpl.live, bootstrap.elements, fpl.fixtures, hiddenIds);
+  const unkeyed = fplStatLines(fpl.live, fpl.bootstrap.elements, fpl.fixtures);
+  const codes = lines.map(({ playerCode }) => playerCode);
+
+  expect(codes).not.toContain(MADE_UP_CODES + FULL_STATS.coyle.code);
+  expect(codes).not.toContain(FULL_STATS.coyle.code);
+  expect(codes).toContain(MADE_UP_CODES + FULL_STATS.mcBurnie.code);
+  expect(lines).toHaveLength(unkeyed.filter(({ playerCode }) => playerCode !== FULL_STATS.coyle.code).length);
 });

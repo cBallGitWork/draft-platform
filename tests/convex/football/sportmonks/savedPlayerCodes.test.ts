@@ -7,8 +7,10 @@ import { internal } from "../../../../convex/_generated/api";
 import { SPORTMONKS_TOKEN_ENV } from "../../../../convex/football/sportmonks/sportmonks";
 import { ANN, freshLeague } from "../../../support/convex/leagues.harness";
 import { bothFeedsHeld } from "../../../support/convex/sportmonks.harness";
-import { freshConvex, MADE_UP_CODES, pendingJobs, SLOW_TEST } from "../../../support/convex/test.harness";
-import { PLAYER_CODE } from "../../../support/recorded/fpl.payloads";
+import { FPL_BOOTSTRAP_URL } from "../../../../convex/football/football";
+import { saveSetting } from "../../../../convex/shared/platformSettingRows";
+import { fakeFetch, freshConvex, MADE_UP_CODES, pendingJobs, SLOW_TEST } from "../../../support/convex/test.harness";
+import { PLAYER_CODE, recordedFpl } from "../../../support/recorded/fpl.payloads";
 
 const RAN_AT = Date.parse("2026-11-12T06:00:00Z");
 const LATER = RAN_AT + 6 * 60 * 60_000;
@@ -99,4 +101,27 @@ test("S14.16: a search run by hand notes the codes it finds as found now", SLOW_
   await t.action(unlinkedCodes.findUnlinked, {});
 
   expect((await t.query(unlinkedCodes.unlinkedSaved, {})).map(({ since }) => since)).toEqual([LATER, LATER, LATER]);
+});
+
+/** FPL's recorded men all linked but Saka, a deadline-day signing, with players keyed on `key`. */
+async function sakaUnlinkedOn(key: "fplCode" | "sportmonksId") {
+  const t = freshConvex();
+  const { bootstrap } = recordedFpl();
+  vi.stubGlobal("fetch", fakeFetch(new Map([[FPL_BOOTSTRAP_URL, bootstrap]])));
+  await t.run(async (ctx) => {
+    for (const { code: fplCode } of bootstrap.elements) {
+      if (fplCode !== PLAYER_CODE.saka) await ctx.db.insert("sportmonksFplLinks", { kind: "player", code: MADE_UP_CODES + fplCode, fplCode, candidates: [], since: 0 });
+    }
+    await saveSetting(ctx, "playerKey", key);
+  });
+  await t.action(unlinkedCodes.findUnlinked, { ranAt: RAN_AT });
+  return t.query(unlinkedCodes.unlinkedSaved, {});
+}
+
+test("S04.8: once players are on Sportmonks' ids, a man FPL lists whom no link places, hidden, waits on the admin's list", async () => {
+  expect(await sakaUnlinkedOn("sportmonksId")).toEqual([{ fplCode: PLAYER_CODE.saka, name: null, since: RAN_AT }]);
+});
+
+test("S04.8: while players are on FPL's codes, a man FPL lists is never hidden, so he isn't on the list for it", async () => {
+  expect(await sakaUnlinkedOn("fplCode")).toEqual([]);
 });
