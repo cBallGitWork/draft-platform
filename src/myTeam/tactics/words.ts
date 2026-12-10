@@ -173,7 +173,7 @@ export const newsLineWords = (news: string) => `: ${news}`;
 /** A line for each area whose starters a lowered or raised league limit leaves outside it, to fix
  *  before the deadline (S03.11; Craig, 2 Dec 2026, on #2788). */
 export const areaLimitLineWords = (area: Area, starting: number, { minimum, maximum }: AreaLimit) =>
-  starting > maximum ? `${AREA_WORDS[area]}: ${starting} starting. The league allows ${maximum} at most.` : `${AREA_WORDS[area]}: ${starting} starting. The league needs at least ${minimum}.`;
+  starting > maximum ? `${AREA_WORDS[area]}: ${starting} starting. The league allows at most ${maximum}.` : `${AREA_WORDS[area]}: ${starting} starting. The league needs at least ${minimum}.`;
 export const nothingToCheckWords = "No one in your XI is out of position or has news.";
 export const opponentTitle = (gameweek: number) => `${gameweekShort(gameweek)} opponent`;
 
