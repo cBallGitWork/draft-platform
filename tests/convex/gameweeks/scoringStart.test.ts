@@ -126,7 +126,11 @@ describe("the commissioner sets it", () => {
 
     await setStart(5);
     expect((await read()).start).toBe(5);
-    await expectRefused(read(ANN), refusals.notRunner);
+  });
+
+  test("S03.12: a manager who doesn't run the league reads it too", async () => {
+    const read = async (by = COMMISSIONER) => (await actingAs(t, by)).query(api.gameweeks.scoringStart.ofLeague, { leagueId });
+    expect(await read(ANN)).toEqual(await read());
   });
 
   test("unticking it moves it to the next ticked gameweek", async () => {

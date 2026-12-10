@@ -49,7 +49,7 @@ export function sectionsOf(ctx: QueryCtx) {
 }
 
 /** A section's entries, in order. */
-function entriesOf(ctx: QueryCtx, sectionId: Id<"guideSections">) {
+export function entriesOf(ctx: QueryCtx, sectionId: Id<"guideSections">) {
   return takeAllOrThrow(
     ctx.db.query("guideEntries").withIndex("by_section_and_order", (q) => q.eq("sectionId", sectionId)),
     GUIDE_ENTRIES_MOST,

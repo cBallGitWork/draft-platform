@@ -86,6 +86,7 @@ import type * as football_premierLeague_premierLeague from "../football/premierL
 import type * as football_scoreReads from "../football/scoreReads.js";
 import type * as football_sportmonks_fplLinks from "../football/sportmonks/fplLinks.js";
 import type * as football_sportmonks_fplLinksSync from "../football/sportmonks/fplLinksSync.js";
+import type * as football_sportmonks_playerSwitchRows from "../football/sportmonks/playerSwitchRows.js";
 import type * as football_sportmonks_pointsCompare from "../football/sportmonks/pointsCompare.js";
 import type * as football_sportmonks_pointsCompareReport from "../football/sportmonks/pointsCompareReport.js";
 import type * as football_sportmonks_savedPlayerCodes from "../football/sportmonks/savedPlayerCodes.js";
@@ -130,6 +131,7 @@ import type * as gameweeks_scoringStart from "../gameweeks/scoringStart.js";
 import type * as gameweeks_seasonGameweeks from "../gameweeks/seasonGameweeks.js";
 import type * as gameweeks_usedGameweeks from "../gameweeks/usedGameweeks.js";
 import type * as guide_entryTexts from "../guide/entryTexts.js";
+import type * as guide_firstEntries from "../guide/firstEntries.js";
 import type * as guide_formationEntries from "../guide/formationEntries.js";
 import type * as guide_guide from "../guide/guide.js";
 import type * as guide_guideLimits from "../guide/guideLimits.js";
@@ -232,6 +234,7 @@ import type * as migrations_everyTieBreak from "../migrations/everyTieBreak.js";
 import type * as migrations_firstInstructionsVersion from "../migrations/firstInstructionsVersion.js";
 import type * as migrations_firstRolesVersion from "../migrations/firstRolesVersion.js";
 import type * as migrations_guideEntryTexts from "../migrations/guideEntryTexts.js";
+import type * as migrations_guideFirstEntries from "../migrations/guideFirstEntries.js";
 import type * as migrations_guideTactics from "../migrations/guideTactics.js";
 import type * as migrations_teamColoursBackfill from "../migrations/teamColoursBackfill.js";
 import type * as outbound_claude from "../outbound/claude.js";
@@ -563,6 +566,7 @@ declare const fullApi: ApiFromModules<{
   "football/scoreReads": typeof football_scoreReads;
   "football/sportmonks/fplLinks": typeof football_sportmonks_fplLinks;
   "football/sportmonks/fplLinksSync": typeof football_sportmonks_fplLinksSync;
+  "football/sportmonks/playerSwitchRows": typeof football_sportmonks_playerSwitchRows;
   "football/sportmonks/pointsCompare": typeof football_sportmonks_pointsCompare;
   "football/sportmonks/pointsCompareReport": typeof football_sportmonks_pointsCompareReport;
   "football/sportmonks/savedPlayerCodes": typeof football_sportmonks_savedPlayerCodes;
@@ -607,6 +611,7 @@ declare const fullApi: ApiFromModules<{
   "gameweeks/seasonGameweeks": typeof gameweeks_seasonGameweeks;
   "gameweeks/usedGameweeks": typeof gameweeks_usedGameweeks;
   "guide/entryTexts": typeof guide_entryTexts;
+  "guide/firstEntries": typeof guide_firstEntries;
   "guide/formationEntries": typeof guide_formationEntries;
   "guide/guide": typeof guide_guide;
   "guide/guideLimits": typeof guide_guideLimits;
@@ -709,6 +714,7 @@ declare const fullApi: ApiFromModules<{
   "migrations/firstInstructionsVersion": typeof migrations_firstInstructionsVersion;
   "migrations/firstRolesVersion": typeof migrations_firstRolesVersion;
   "migrations/guideEntryTexts": typeof migrations_guideEntryTexts;
+  "migrations/guideFirstEntries": typeof migrations_guideFirstEntries;
   "migrations/guideTactics": typeof migrations_guideTactics;
   "migrations/teamColoursBackfill": typeof migrations_teamColoursBackfill;
   "outbound/claude": typeof outbound_claude;

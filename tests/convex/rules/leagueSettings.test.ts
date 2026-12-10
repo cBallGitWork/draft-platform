@@ -62,9 +62,14 @@ describe("reading them", () => {
     });
   });
 
-  test("is refused to a manager", async () => {
+  test("S03.12: a manager who doesn't run the league reads them as the commissioner does, and can't save them", async () => {
     await addManagers(t, leagueId, [MANAGERS[0]]);
-    await expectRefused(read(MANAGERS[0]), refusals.notRunner);
+    expect(await read(MANAGERS[0])).toEqual(await read());
+    await expectRefused(change({ ...FIRST, gamesPerGameweek: 2 }, MANAGERS[0]), refusals.notRunner);
+  });
+
+  test("S03.12: is refused to someone not in the league", async () => {
+    await expectRefused(read(MANAGERS[0]), refusals.notInLeague);
   });
 });
 

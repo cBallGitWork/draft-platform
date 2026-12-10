@@ -1,7 +1,7 @@
 import { v, type Infer } from "convex/values";
 import { mutation, query } from "../_generated/server";
 import { isLocked } from "./deadline";
-import { refuse, runnerOf } from "../shared/leagueAccess";
+import { memberOf, refuse, runnerOf } from "../shared/leagueAccess";
 import { recordEvent } from "../mail/letters";
 import { leagueDeadlineOf } from "./leagueDeadlines";
 import { startAfterUntick } from "./scoringStart";
@@ -43,13 +43,14 @@ const leagueGameweek = v.object({
 });
 export type LeagueGameweek = Infer<typeof leagueGameweek>;
 
-/** The league's gameweeks, however many its season has (#1618), for its commissioner's screen. Whether one has begun is for
- *  the screen to work out from its deadline: a query doesn't read the clock. */
+/** The league's gameweeks, however many its season has (#1618), for League settings, which anyone in the league reads
+ *  (S03.12). Whether one has begun is for the screen to work out from its deadline: a query doesn't
+ *  read the clock. */
 export const ofLeague = query({
   args: { leagueId: v.id("leagues") },
   returns: v.array(leagueGameweek),
   handler: async (ctx, { leagueId }) => {
-    const { league } = await runnerOf(ctx, leagueId);
+    const { league } = await memberOf(ctx, leagueId);
     const deadlineIn = await leagueDeadlineOf(ctx, leagueId);
     const count = await seasonGameweekCount(ctx);
     return seasonGameweeks(count).map((gameweek) => ({

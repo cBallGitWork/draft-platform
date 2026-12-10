@@ -120,25 +120,25 @@ function LeagueMail({
 /** The seams of the pages a league's runners open from its row on Your leagues. */
 type RunnerSeams = Pick<ShellContext, "gameweeks" | "squads" | "leagueSettings">;
 
-/** A page of one league's for whoever runs it, at `path`, named `title` in the browser tab: `Page`
- *  is given the league in the address and its seam from the context. The guard lets in only someone
- *  who runs the league; should they stop while here, this shows nothing until the guard sends them on. */
+/** A page of one league's at `path`, titled `title`, given the league and its seam: for whoever runs it, or with `members`
+ *  anyone in it (S03.12). Should they stop while here, it shows nothing until the guard sends them on. */
 function runnersPage<Seam extends keyof RunnerSeams, Path extends `${string}/$leagueId/${string}`>(
   path: Path,
   title: string,
   seam: Seam,
   Page: ComponentType<{ league: LeagueSummary; seam: RunnerSeams[Seam]; inCurrentLeague: boolean }>,
+  members = false,
 ) {
   const route = createRoute({
     getParentRoute: () => leaguePagesRoute,
     path,
     head: titled(title),
-    beforeLoad: runnersOnly,
+    beforeLoad: members ? membersOnly : runnersOnly,
     component: function RunnersPage() {
       const context = route.useRouteContext();
       // Read loosely: the registered router can't look up a generic Path, and every Path has $leagueId.
       const { leagueId } = useParams({ strict: false });
-      const league = leagueId === undefined ? undefined : leagueRunBy(context.session, leagueId);
+      const league = leagueId === undefined ? undefined : (members ? leagueIn : leagueRunBy)(context.session, leagueId);
       // Whether it's the league the app is in, whose frame pages (the draft room) a page may link to.
       const inCurrentLeague = currentLeagueOf(context.session)?.leagueId === leagueId;
       return league ? <Page league={league} seam={context[seam]} inCurrentLeague={inCurrentLeague} /> : null;
@@ -149,7 +149,7 @@ function runnersPage<Seam extends keyof RunnerSeams, Path extends `${string}/$le
 
 const gameweeksRoute = runnersPage(GAMEWEEKS_ROUTE, GAMEWEEKS_TITLE, "gameweeks", GameweeksRoute); // #74
 const squadsRoute = runnersPage(SQUADS_ROUTE, SQUADS_TITLE, "squads", SquadsPage); // #31
-const settingsRoute = runnersPage(SETTINGS_ROUTE, SETTINGS_TITLE, "leagueSettings", SettingsPage); // League settings
+const settingsRoute = runnersPage(SETTINGS_ROUTE, SETTINGS_TITLE, "leagueSettings", SettingsPage, true); // League settings, read by every manager (S03.12)
 
 // A manager's own account (spec/25), from the top bar's link beside Sign out on either frame.
 const accountRoute = createRoute({

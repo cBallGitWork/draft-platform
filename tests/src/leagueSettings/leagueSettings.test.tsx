@@ -12,6 +12,7 @@ import type { SettingsView } from "../../../src/leagueSettings/seam";
 import {
   blankGamesWords,
   draftTitle,
+  editGameweeksWords,
   fixturesTitle,
   gamesHint,
   gamesLabel,
@@ -37,7 +38,7 @@ import { REVISION } from "../../support/src/leagueSettings.harness";
 import { box, fill, FIRST_SETTINGS, openedOn, openedSettings, openSettings, openTab, save, saveButton, savedSettings, SETTINGS_PAGE } from "../../support/src/leagueSettingsScreen.harness";
 import { CHANGES_FROM } from "../../support/src/scoring.harness";
 import { descriptionOf, refusalBeside } from "../../support/src/describedBy";
-import { adminSeeing, coCommissioned, commissioner, expectNotOffered, expectSentToLeagues, league, managerIn, openApp, withNoPart } from "../../support/src/shell.harness";
+import { adminSeeing, coCommissioned, commissioner, expectNotOffered, expectSentToLeagues, league, managerIn, miniBeta, openApp, withNoPart } from "../../support/src/shell.harness";
 
 const gamesBox = () => box(gamesLabel);
 const option = (rule: keyof typeof doubleGameweekWords) => screen.getByRole("radio", { name: doubleGameweekWords[rule] }) as HTMLInputElement;
@@ -58,9 +59,36 @@ describe("reaching it", () => {
     expect(app.leagueSettings.useSettings).toHaveBeenCalledWith(league.leagueId);
   });
 
-  it("a manager isn't offered it, and is sent back to Your leagues if they go there", async () => {
+  it("a manager isn't offered it on Your leagues", async () => {
     await expectNotOffered(SETTINGS_TITLE, managerIn(league));
-    await expectSentToLeagues(SETTINGS_PAGE, managerIn(league));
+  });
+
+  it("S03.12: a manager who doesn't run the league reads every tab, with nothing to edit or save", async () => {
+    const app = openApp(SETTINGS_PAGE, managerIn(league));
+    expect(await screen.findByRole("heading", { level: 1, name: SETTINGS_TITLE })).toBeTruthy();
+    expect(gamesBox().matches(":disabled")).toBe(true);
+    expect(option("bestMatch").matches(":disabled")).toBe(true);
+    // Only those who run the league can open the Gameweeks screen, so nothing links a manager there.
+    expect(screen.queryByRole("link", { name: editGameweeksWords })).toBeNull();
+    for (const tab of SETTINGS_TABS) {
+      await openTab(tab);
+      const controls = ["textbox", "radio", "combobox", "checkbox", "spinbutton"].flatMap((role) => screen.queryAllByRole(role));
+      expect(controls.filter((control) => !control.matches(":disabled"))).toEqual([]);
+      expect(screen.queryByRole("button", { name: saveWords })).toBeNull();
+    }
+    expect(app.leagueSettings.useTradesInReview).not.toHaveBeenCalled();
+    expect(app.leagueSettings.save).not.toHaveBeenCalled();
+  });
+
+  it("S03.12: someone with no part in the league is sent back to Your leagues", async () => {
+    await expectSentToLeagues(SETTINGS_PAGE, managerIn(miniBeta));
+  });
+
+  it("S03.12: the commissioner still edits and saves it", async () => {
+    const app = await openedSettings();
+    await setGames("2");
+    await save();
+    expect(savedSettings(app).gamesPerGameweek).toBe(2);
   });
 });
 

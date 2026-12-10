@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { mutation, query, type MutationCtx } from "../_generated/server";
-import { refuse, runnerOf, teamsOf } from "../shared/leagueAccess";
+import { memberOf, refuse, runnerOf, teamsOf } from "../shared/leagueAccess";
 import { shuffle } from "../shared/shuffle";
 import { tellDraftOrder } from "./draftLetters";
 import { draftHasStarted } from "./draftRow";
@@ -44,12 +44,12 @@ export const teamOrderOf = (teams: Doc<"teams">[], league: Doc<"leagues">, manag
 const settingsTeam = v.object({ teamId: v.id("teams"), name: v.string(), commissionerPicks: v.union(v.boolean(), v.null()) });
 
 /** The draft order as League settings shows it, first pick first, and whether the draft has
- *  started, which fixes it. For whoever runs the league. */
+ *  started, which fixes it. For anyone in the league, who reads League settings (S03.12). */
 export const teamOrder = query({
   args: { leagueId: v.id("leagues") },
   returns: v.object({ teams: v.array(settingsTeam), started: v.boolean() }),
   handler: async (ctx, { leagueId }) => {
-    const { league } = await runnerOf(ctx, leagueId);
+    const { league } = await memberOf(ctx, leagueId);
     const teams = draftOrderOf(await teamsOf(ctx, leagueId), league.draftOrder).map(({ _id, name, managerEmail, commissionerPicks }) => ({
       teamId: _id,
       name,
