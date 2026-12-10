@@ -1,15 +1,55 @@
-import { useConvexAuth, useMutation, useQuery } from "convex/react";
-import { useCallback, useMemo } from "react";
+import { useConvexAuth, useMutation, useQueries, useQuery } from "convex/react";
+import { useCallback, useMemo, useState } from "react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
+import type { LetterSummary } from "../../convex/mail/mail";
+import { LETTERS_SHOWN } from "../../convex/mail/mailLimits";
 import { refusalOf } from "../shared/refusal";
 import type { MailSeam } from "./seam";
 import { changeFailedWords } from "../shared/words";
 import { sendFailedWords } from "./words";
 
+/** Mail's letters a page at a time: the newest page, and under it each page Older opened, each read
+ *  under the last letter of the page above as that page stands now, so a new letter pushing the
+ *  pages down leaves none out and none twice. A page whose letter to read under has moved waits,
+ *  unshown, until it is read under the new one. */
 const useLetters: MailSeam["useLetters"] = (leagueId) => {
   const { isAuthenticated } = useConvexAuth();
-  return useQuery(api.mail.mail.letters, isAuthenticated ? (leagueId === null ? {} : { leagueId }) : "skip");
+  const [opened, open] = useState<{ leagueId: Id<"leagues"> | null; under: Id<"letters">[] }>({ leagueId, under: [] });
+  const under = opened.leagueId === leagueId ? opened.under : [];
+  const argsOf = (before: Id<"letters"> | undefined) => {
+    const args: Record<string, string> = {};
+    if (leagueId !== null) args.leagueId = leagueId;
+    if (before !== undefined) args.before = before;
+    return args;
+  };
+  const asked = isAuthenticated ? [undefined, ...under].map((before) => ({ query: api.mail.mail.letters, args: argsOf(before) })) : [];
+  const pages = useQueries(Object.fromEntries(asked.entries())) as Record<number, LetterSummary[] | Error | undefined>;
+
+  const letters: LetterSummary[] = [];
+  let ready = true;
+  for (const [page, before] of [undefined, ...under].entries()) {
+    const read = pages[page];
+    if (read instanceof Error) throw read;
+    if (read === undefined || before !== letters.at(-1)?.letterId) {
+      ready = false;
+      break;
+    }
+    letters.push(...read);
+  }
+  const lastOf = (page: number) => {
+    const read = pages[page];
+    return Array.isArray(read) ? read.at(-1)?.letterId : undefined;
+  };
+  // A page whose letter above has moved is asked again under the one there now (React's state
+  // set while rendering, which renders again before the screen draws).
+  const moved = under.map((before, page) => lastOf(page) ?? before);
+  if (moved.some((before, page) => before !== under[page])) open({ leagueId, under: moved });
+
+  if (pages[0] === undefined) return undefined;
+  const last = pages[under.length];
+  const more = ready && Array.isArray(last) && last.length >= LETTERS_SHOWN;
+  return { letters, older: more ? () => open({ leagueId, under: [...under, letters.at(-1)!.letterId] }) : null };
 };
 
 const useOffer: MailSeam["useOffer"] = (letterId) => {

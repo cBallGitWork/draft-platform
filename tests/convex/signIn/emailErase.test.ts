@@ -54,6 +54,7 @@ test("S25.11 after a delete, no saved row holds his email", async () => {
     await ctx.db.insert("emailsOff", { email: ANN, kind: "onTheClock" });
     await ctx.db.insert("lastLeagues", { email: ANN, leagueId });
     await ctx.db.insert("signInAsks", { email: ANN, askedAt: Date.now(), listed: true });
+    await ctx.db.insert("emailChanges", { from: ANN, to: "ann.new@example.com", askedAt: Date.now(), token: "t", expiresAt: Date.now() + DAY_MS });
     await ctx.db.insert("letters", { to: ANN, leagueId, at: Date.now(), subject: "Ann's own copy", body: "Hello" });
     await ctx.db.insert("letters", { to: BOB, leagueId, at: Date.now(), from: ANN, people: [ANN], subject: `${personMark(ANN)} wrote`, body: "Hello" });
     await ctx.db.insert("feedback", { from: ANN, at: Date.now(), message: "Lovely" });

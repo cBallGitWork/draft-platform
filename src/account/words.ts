@@ -12,6 +12,16 @@ export const displayNameLabel = "Display name";
 export const displayNameHint = "Shown in all your leagues.";
 export const saveNameWords = "Save name";
 export const nameSavedWords = "Name saved.";
+/** His email, and asking to move to a new one (S25.5, S25.6). */
+export const emailLabel = "Email";
+export const changeEmailWords = "Change email";
+export const changeEmailHint = "We'll send a link to the new one.";
+export const newEmailLabel = "New email";
+export const sendLinkWords = "Send link";
+export const linkSentWords = (email: string) => `Link sent to ${email}. Your email changes when you open it.`;
+/** What an ask that failed left, and what the preview's ask leaves. */
+export const emailNotChangedWords = "your email wasn't changed";
+export const emailChangeFailedWords = failedWords(emailNotChangedWords);
 /** The emails he can switch off (S25.4): every other one always goes. */
 export const emailsTitle = "Emails";
 export const emailSwitchWords: Record<SwitchableEmail, string> = { onTheClock: "When you're on the clock in a draft", waiverResults: "When your bids settle" };

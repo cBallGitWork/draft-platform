@@ -58,6 +58,8 @@ export const MOVED_AT_ONCE = {
 export const NOT_MOVED = {
   "authVerificationCodes.emailVerified": "a link to the old address not yet opened: the move deletes it",
   "signInAsks.email": "each address's asks for a link, which its hourly limit counts",
+  "emailChanges.from": "an ask to move this address, which opening its link uses up (emailChange.ts)",
+  "emailChanges.to": "the address an ask moves to",
   "joinRequests.approvedEmailError": "what the email service said, no address",
   "leagueEvents.event.from": "a renamed team's old name",
   "leagueEvents.event.to": "a renamed team's new name",
