@@ -6,7 +6,8 @@ import userEvent from "@testing-library/user-event";
 import { expect, it } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { FIRST_GUIDE } from "../../../convex/guide/firstEntries";
-import { TABLE_PATH } from "../../../src/frame/menu";
+import { MY_TEAM_TRANSACTIONS_PATH, TABLE_PATH } from "../../../src/frame/menu";
+import { PENDING_CLAIMS_TITLE } from "../../../src/myTeam/claims/words";
 import { GUIDE_PATH, TERM_ENTRIES } from "../../../src/guide/paths";
 import type { GuideSection } from "../../../src/guide/seam";
 import { autoTeamWords, awayModeHoverWords } from "../../../src/shared/words";
@@ -14,7 +15,8 @@ import { leagueTableOf } from "../../../src/table/drawnTable";
 import { manager, openApp } from "../../support/src/shell.harness";
 
 const AWAY_TEXT = "Away mode sets your line-up while you can't.";
-const awayEntry = "entry-away" as Id<"guideEntries">;
+const BIDS_TEXT = "Released players go on waivers, and bids on them are settled in order.";
+const awayEntry ="entry-away" as Id<"guideEntries">;
 const sections: GuideSection[] = [
   { sectionId: "section-tactics" as Id<"guideSections">, title: "Tactics", entries: [{ entryId: awayEntry, title: TERM_ENTRIES.awayMode }] },
 ];
@@ -36,6 +38,19 @@ it("S23.11: a term whose entry the Guide doesn't hold keeps its own hover and op
   const chip = await awayChip();
   expect(chip.getAttribute("title")).toBe(awayModeHoverWords);
   expect(chip.closest("a")).toBeNull();
+});
+
+it("S23.11: the Bids panel's title opens its Guide entry, its hover the entry's held text", async () => {
+  const bidsEntry = "entry-bids" as Id<"guideEntries">;
+  const bids: GuideSection[] = [
+    { sectionId: "section-waivers" as Id<"guideSections">, title: "Waivers and trades", entries: [{ entryId: bidsEntry, title: TERM_ENTRIES.bids }] },
+  ];
+  const app = openApp(MY_TEAM_TRANSACTIONS_PATH, manager, { guide: { sections: bids, texts: { [TERM_ENTRIES.bids]: BIDS_TEXT } } });
+  const title = await screen.findByRole("link", { name: PENDING_CLAIMS_TITLE });
+  expect(title.getAttribute("title")).toBe(BIDS_TEXT);
+  await userEvent.click(title);
+  expect(app.path()).toBe(GUIDE_PATH);
+  expect(app.search()).toContain(bidsEntry);
 });
 
 it("S23.6: every term's hover help is one of our own mechanics' entries, never one of the basics", () => {
