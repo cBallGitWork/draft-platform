@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { isLocked } from "../../convex/gameweeks/deadline";
 import type { LeagueGameweek } from "../../convex/gameweeks/leagueGameweeks";
+import { LEAGUE_DESK, LEAGUE_DESK_MAIN } from "../leagues/LeagueLinks";
 import { ColumnHeads } from "../ui/ColumnHeads";
 import { Loading, Panel, Problem } from "../ui/Panel";
 import { TickBox } from "../ui/TickBox";
@@ -46,8 +47,8 @@ export function GameweeksPage({ view, settingsPath }: { view: LeagueGameweeksVie
   }
 
   return (
-    <div className="grid items-start gap-2 lg:grid-cols-4">
-      <Panel title={GAMEWEEKS_TITLE} pageTitle className="lg:col-span-3">
+    <div className={LEAGUE_DESK}>
+      <Panel title={GAMEWEEKS_TITLE} pageTitle className={LEAGUE_DESK_MAIN}>
         <div className="flex flex-col gap-2 px-2 py-2">
           <Problem problem={problem} />
           {gameweeks ? (

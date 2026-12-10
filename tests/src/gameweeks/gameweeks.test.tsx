@@ -189,7 +189,7 @@ describe("the gameweeks page", () => {
   });
 });
 
-describe("This season", () => {
+describe("the season widget", () => {
   it("counts the gameweeks played, names those not used, and gives the scoring start and the next deadline", async () => {
     const app = openApp(COMMISSIONER_PATH, commissioner);
     const gameweeks = season([15, 29]);

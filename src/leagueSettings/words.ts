@@ -239,8 +239,7 @@ export const editGameweeksWords = "Edit ›";
 export const gameweeksLoadingWords = "Loading the gameweeks…"; // one-home-ok: the Gameweeks screen's own words are another feature's, which featureImports keeps out
 /** A ticked gameweek before the scoring start, the start itself, and an unticked gameweek. */
 export const noScoresWords = "No scores";
-export const scoringStartsWords = "Scoring starts";
-export const notUsedWords = "Not used";
+export { notUsedWords, scoringStartsWords } from "../shared/when/words";
 export const draftWidgetTitle = "The draft";
 export const draftRoundsLabel = "Rounds";
 export const draftPicksLabel = "Picks";

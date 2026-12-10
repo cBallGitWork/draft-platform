@@ -3,13 +3,13 @@
 // screen as is.
 
 import { failedWords } from "../shared/words";
-import { gameweekColumn } from "../shared/when/words";
+import { gameweekColumn, notUsedWords, scoringStartsWords, THIS_SEASON } from "../shared/when/words";
 
 export const GAMEWEEKS_TITLE = "Gameweeks";
 
 /** The line under the table (the approved picture's; spec/13, Gameweeks). */
 export const howTickingWorks =
-  "Through a gameweek not used, lineups, waivers, free agency and trades are locked. " +
+  "Line-ups, bids, signings and trades stay locked through a gameweek not used. " +
   "A change redraws only head-to-heads not yet played.";
 
 export const gameweekColumns = {
@@ -17,15 +17,15 @@ export const gameweekColumns = {
   deadline: { short: "Deadline", long: "Its deadline, when it begins" },
   plays: { short: "Plays", long: "Whether the league plays it" },
 } as const;
-/** In the Plays column, in place of the tick once the gameweek has begun. */
-export const begunWords = "Begun";
+/** In the Plays column, in place of the tick once the gameweek has begun. The picture's "Begun" is
+ *  the Glossary's Avoid word for "under way" (Craig, 18 Nov 2026). */
+export const begunWords = "Under way";
 export const noDeadlineWords = "Not known yet";
 /** Beside a gameweek's tick: the league's scoring start, and a gameweek not ticked. */
-export const scoringStartsWords = "Scoring starts";
-export const notUsedWords = "Not used";
+export { notUsedWords, scoringStartsWords };
 
 /** The This season widget (the approved picture's): what the ticks lead to. */
-export const seasonWidgetTitle = "This season";
+export const seasonWidgetTitle = THIS_SEASON;
 export const seasonWords = {
   plays: "Plays",
   /** "36 of 38": its gameweeks played of however many the season has (#1618). */
@@ -33,7 +33,9 @@ export const seasonWords = {
   notUsed: notUsedWords,
   scoringStarts: scoringStartsWords,
   nextDeadline: "Next deadline",
-  locks: "Locks",
+  /** The picture's "Locks in"; the Glossary says "deadline", never "locks", and the countdown says
+   *  "in 4d 1h" itself. */
+  locks: "Countdown",
   none: "None",
   edit: "Edit ›",
 } as const;

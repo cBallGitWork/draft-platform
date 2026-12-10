@@ -90,7 +90,14 @@ flowchart TD
     PL["Premier League<br/>/premier-league<br/>manager"]
     MATCH["Match<br/>/premier-league/match/$fixtureCode<br/>manager"]
     CLUB["Club<br/>/premier-league/club/$clubCode<br/>manager"]
+    CGW["Commissioner, tab Gameweeks<br/>/commissioner<br/>commissioner"]
+    CINV["Commissioner, tab Invites<br/>/commissioner/invites<br/>commissioner"]
+    CSQ["Commissioner, tab Squads<br/>/commissioner/squads<br/>commissioner"]
+    CSET["Commissioner, tab Settings<br/>/commissioner/settings<br/>commissioner"]
   end
+  CGW & CINV & CSQ & CSET -.->|"doesn't run the league"| HOME
+  CGW & CINV & CSQ & CSET -- "Gameweeks / Invites / Squads / Settings (tabs)" --> CGW & CINV & CSQ & CSET
+  CGW -- "This season's Edit ›" --> CSET
   FR -.->|"signed out"| SIGNIN
   FR -.->|"in no league"| LEAGUES
   TEAM -- "Squad / Fixtures / Transactions" --> TSQ & TFX & TTR
@@ -106,6 +113,7 @@ flowchart TD
   MENU -- "Trades" --> TRADES
   MENU -- "Premier League" --> PL
   MENU -- "Mail / Continue (unread)" --> MAIL
+  MENU -- "Commissioner (whoever runs the league)" --> CGW
   MENU -- "All your leagues (switcher)" --> LEAGUES
   NOLEAGUE(["Frame for someone in no league"])
   NOLEAGUE -- "Your leagues" --> LEAGUES
@@ -189,6 +197,10 @@ and File columns means no route yet. Whether a screen is spec'd or to grill, and
 | Player card | `/leagues/$leagueId/players/$playerCode` | src/playerCard/PlayerCardPage.tsx | spec/12 The player card, spec/05, spec/14, spec/19 | built |
 | Another team's squad, read-only | `/leagues/$leagueId/teams/$teamId` | src/myTeam/OtherTeamPage.tsx | spec/12 The player card | built |
 | Club | `/premier-league/club/$clubCode` | src/premierLeague/ClubPage.tsx | spec/18 Club pages | built |
+| Commissioner, tab Gameweeks | `/commissioner` | src/gameweeks/GameweeksPage.tsx | spec/12 S12.18, spec/13 Gameweeks | built |
+| Commissioner, tab Invites | `/commissioner/invites` | src/joining/InvitesPage.tsx | spec/12 S12.18, spec/13 Joining | built |
+| Commissioner, tab Squads | `/commissioner/squads` | src/squads/SquadsPage.tsx | spec/12 S12.18, spec/15 Assigning players | built |
+| Commissioner, tab Settings | `/commissioner/settings` | src/leagueSettings/SettingsPage.tsx | spec/12 S12.18, spec/03, spec/09 | built |
 
 ## Gaps
 
