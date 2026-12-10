@@ -131,6 +131,7 @@ function fakeAuth() {
     signOut: vi.fn<AuthActions["signOut"]>(async () => {}),
     changeDisplayName: vi.fn<AuthActions["changeDisplayName"]>(async () => null),
     switchEmail: vi.fn<AuthActions["switchEmail"]>(async () => null),
+    changeEmail: vi.fn<AuthActions["changeEmail"]>(async () => null),
   };
 }
 

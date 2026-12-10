@@ -162,7 +162,14 @@ const accountRoute = createRoute({
   component: function Account() {
     const { session, auth } = accountRoute.useRouteContext();
     return session.signedIn ? (
-      <AccountPage displayName={session.displayName} emailsOff={session.emailsOff} changeDisplayName={auth.changeDisplayName} switchEmail={auth.switchEmail} />
+      <AccountPage
+        displayName={session.displayName}
+        email={session.email}
+        emailsOff={session.emailsOff}
+        changeDisplayName={auth.changeDisplayName}
+        changeEmail={auth.changeEmail}
+        switchEmail={auth.switchEmail}
+      />
     ) : null;
   },
 });

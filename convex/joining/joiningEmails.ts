@@ -1,7 +1,6 @@
 import { INVITE_DAYS, aNewTeamWords } from "./joiningShared";
 import { PRODUCT_NAME } from "../shared/product";
-import { SITE_URL_SETTING } from "../outbound/deploymentSettings";
-import { datedSubject } from "../outbound/email";
+import { datedSubject, siteUrl } from "../outbound/email";
 import { LINK_WORKS_WORDS } from "../signIn/signInEmail";
 
 // Joining's emails (#73), in words for Craig to change in the pull request: an invite, which
@@ -37,10 +36,4 @@ export function approvedEmail({ leagueName, teamName }: { leagueName: string; te
       siteUrl(),
     ].join("\n"),
   };
-}
-
-function siteUrl(): string {
-  const url = process.env[SITE_URL_SETTING];
-  if (!url) throw new Error(`${SITE_URL_SETTING} isn't set on this deployment, so an email can't say where the app is`);
-  return url;
 }
