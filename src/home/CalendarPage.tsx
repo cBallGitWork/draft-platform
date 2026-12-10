@@ -30,10 +30,6 @@ function daysOf(month: CalendarMonth): number[] {
   return Array.from({ length: WEEKS * 7 }, (_, index) => start + index * DAY_MS);
 }
 
-/** What a day shows: a gameweek only as its deadline (Craig, 18 Nov 2026: "Deadlines only"). */
-type Shown = Exclude<CalendarEvent, { kind: "firstKickoff" }>;
-const isShown = (event: CalendarEvent): event is Shown => event.kind !== "firstKickoff";
-
 export function CalendarPage({ league, seam }: { league: LeagueSummary; seam: HomeSeam }) {
   const today = ukDayOf(useMinute());
   const [shown, show] = useState<CalendarMonth>(() => monthOf(today));
@@ -41,8 +37,8 @@ export function CalendarPage({ league, seam }: { league: LeagueSummary; seam: Ho
   // The grid's first and last week reach into the months either side: their events show there too.
   const before = seam.useCalendarMonth(league.leagueId, monthAfter(shown, -1));
   const after = seam.useCalendarMonth(league.leagueId, monthAfter(shown, 1));
-  const byDay = new Map<number, Shown[]>();
-  for (const event of [...(before ?? []), ...(events ?? []), ...(after ?? [])].filter(isShown)) {
+  const byDay = new Map<number, CalendarEvent[]>();
+  for (const event of [...(before ?? []), ...(events ?? []), ...(after ?? [])]) {
     byDay.set(ukDayOf(event.at), [...(byDay.get(ukDayOf(event.at)) ?? []), event]);
   }
   const days = daysOf(shown);
@@ -92,9 +88,9 @@ export function CalendarPage({ league, seam }: { league: LeagueSummary; seam: Ho
   );
 }
 
-const EVENT_CLASSES = { deadline: "font-semibold", draft: "font-semibold", waiverRun: "text-muted" } as const satisfies Record<Shown["kind"], string>;
+const EVENT_CLASSES = { deadline: "font-semibold", draft: "font-semibold", waiverRun: "text-muted" } as const satisfies Record<CalendarEvent["kind"], string>;
 
-function Day({ day, today, inMonth, events }: { day: number; today: number; inMonth: boolean; events: readonly Shown[] }) {
+function Day({ day, today, inMonth, events }: { day: number; today: number; inMonth: boolean; events: readonly CalendarEvent[] }) {
   const isToday = day === today;
   const dimmed = !inMonth || day < today;
   return (

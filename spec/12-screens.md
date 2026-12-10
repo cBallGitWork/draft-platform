@@ -103,6 +103,9 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
       2026, on #2694: "The next deadline, with countdown"). A total-points league keeps the strip
       all season too (Craig, 19 Nov 2026, on #2716: "Show deadlines all season: the same strip as
       head-to-head, next deadline with countdown, then "Season over" at the end"). `S12.22`
+    - Once this gameweek's deadline has passed and the next gameweek has no kickoff time yet, the
+      first box names the next gameweek with a dash for its time, "GW10 locks —", until it is
+      known (Craig, 10 Dec 2026, on #2892). `S12.38`
     - A placeholder keeps its outline, with its label written inside in muted words ("Role fit:
       not rated yet"); a tiny one, a status chip or stars, stays an empty outline
       (`docs/design/plate.md`, Marks). `S12.11`

@@ -17,7 +17,6 @@ afterEach(() => vi.useRealTimers());
 
 const events: CalendarEvent[] = [
   { kind: "waiverRun", at: Date.parse("2026-10-29T18:00:00Z") },
-  { kind: "firstKickoff", at: Date.parse("2026-11-06T20:00:00Z"), gameweek: 11 },
   { kind: "deadline", at: Date.parse("2026-11-07T11:00:00Z"), gameweek: 11 },
   { kind: "draft", at: Date.parse("2026-11-14T19:00:00Z") },
   { kind: "waiverRun", at: Date.parse("2026-11-19T18:00:00Z") },
