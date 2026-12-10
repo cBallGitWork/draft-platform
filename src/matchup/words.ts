@@ -115,8 +115,6 @@ export const autoSubWords = {
 /** Read out for a bench player whose points don't count, greyed on screen (spec/14, On screen). */
 export { notCountingLabel } from "../shared/match/words";
 
-/** His role's line in the breakdown, as the player card says it: "Role points, Poacher". */
-export { roleLineLabel } from "../shared/words";
 /** Read out for a man whose points the league overrode, a colour of their own on screen (spec/14 S14.31). */
 export const overriddenLabel = "overridden";
 
@@ -127,8 +125,7 @@ export const openBreakdownLabel = (name: string) => `${name}'s points breakdown`
 export const tileButtonLabel = (shown: string, name: string) => `${shown}, ${openBreakdownLabel(name)}`;
 export { playerCardWords } from "../shared/words";
 export const closeBreakdownLabel = "Close";
-/** One of his matches, and the lower of a best match double gameweek's two: shared. */
-export { breakdownMatchWords, noMatchBreakdownWords, notCountedWords } from "../shared/match/words";
+export { noMatchBreakdownWords } from "../shared/match/words";
 /** The team override under each team's name, for whoever runs the league (spec/14 S14.3 to S14.6;
  *  #903): "set the total". The rest of its words are the player card's override's, in shared. */
 export const OVERRIDE_TOTAL_TITLE = "Override total";
@@ -137,7 +134,7 @@ export const removeTotalOverrideLabel = (teamName: string) => `${removeOverrideW
 export const overrideTotalLabels = { points: "Total", reason: overrideLabels.reason } as const;
 export const totalOverrideRemovedWords = "Override removed. The scored total is back and the league got a letter.";
 export { cancelWords as cancelOverrideWords } from "../shared/controls/words";
-export { notArrivedWords, overriddenDoneWords, overriddenWords, overrideFailedWords, overrideHint, overrideWords, removeOverrideFailedWords, removeOverrideWords } from "../shared/match/words";
+export { overriddenDoneWords, overrideFailedWords, overrideHint, overrideWords, removeOverrideFailedWords, removeOverrideWords } from "../shared/match/words";
 
 /** The matchup's commentary (spec/10): every line of every match either team's men play in; when
  *  the stream falls behind or stops; points carry on from FPL (spec/10, The commentary). */

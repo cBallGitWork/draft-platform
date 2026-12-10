@@ -14,15 +14,14 @@ import {
   logViews,
   noFigureWords,
   noMatchesWords,
-  nothingEarnedWords,
   overriddenWasWords,
   postponedWords,
   pricedAtLabel,
   provisionalWords,
   roleLineLabel,
-  scoredUnderWords,
   SEASON_TITLE,
 } from "../../../src/playerCard/words";
+import { nothingEarnedWords, scoredUnderWords } from "../../../src/shared/match/words";
 import { ARSENAL, CHELSEA, COVENTRY } from "../../support/convex/footballRows.harness";
 import { STAT_CATALOGUE } from "../../../convex/scoring/statCatalogueList";
 import { GOALS } from "../../../convex/scoring/statKeys";

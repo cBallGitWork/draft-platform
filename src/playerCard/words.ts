@@ -87,7 +87,6 @@ export const matchTitle = (gameweek: number | null, opponent: string, score: str
 /** The lines in a match's breakdown: each category he earned or lost points in, as "Goals scored
  *  5", and why. */
 export const breakdownLabel = (gameweek: number | null) => (gameweek === null ? "Points by category" : `${gameweekWords(gameweek)} points by category`);
-export { nothingEarnedWords, scoredUnderWords } from "../shared/match/words";
 
 /** Last season's one line under the game log (spec/12; Craig, 6 Nov 2026), as the approved picture
  *  has it: "2025/26: 36 matches, 3,012 min," then his points, picked out, then "pts". */
@@ -138,8 +137,7 @@ export const bidInWords = (firstRun: FirstRun) => (firstRun === null ? "Bid in. 
 export { withdrawWords } from "../shared/controls/words";
 export const waiverFailedWords = "That couldn't be done. Try again.";
 
-/** The role line, after his stats' lines, and its name for screen readers (Craig, 18 Nov 2026);
- *  then the breakdown's last line, his stat points and role points together. */
-export { roleLineLabel, TOTAL_WORDS as totalWords } from "../shared/words";
+/** The role line, after his stats' lines, and its name for screen readers (Craig, 18 Nov 2026). */
+export { roleLineLabel } from "../shared/words";
 /** Under the role line, what role points are, always shown (Craig, 19 Nov 2026, on #2655). */
 export { rolePointsExplained } from "../shared/match/words";
