@@ -7,7 +7,8 @@ import { deadlineSetWords, moveGameweekLabel, setDeadlineHint, setDeadlineWords,
 // Test mode's panel (spec/20 S20.25, S20.26; #3081): on staging only, the admin's tools for moving
 // time on, its first setting a gameweek's deadline. Shown only while the server says test mode is
 // on; the server refuses anyone but the admin, and refuses even him on the live site. The
-// dashboard has no approved picture: this copies its other panels.
+// dashboard's approved picture (docs/design/approved/admin/) has no test mode panel yet: this copies
+// its other panels.
 
 /** The panel, while test mode is on; nothing otherwise, or while that loads. */
 export function TestMode({ seam, change }: MovePanelProps) {
