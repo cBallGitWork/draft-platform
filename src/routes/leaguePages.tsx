@@ -94,6 +94,7 @@ const mailRoute = createRoute({
       mail,
       writableLeagues: leaguesToWriteFrom(session),
       leaguesCut: session.signedIn && session.leaguesCut === true,
+      inLeague: (id: Id<"leagues">) => leagueIn(session, id) !== undefined,
       opened: letter,
     };
     // Keyed by the league, so a switch in the top bar starts Mail afresh (S16.1).
