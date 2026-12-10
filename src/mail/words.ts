@@ -3,7 +3,6 @@
 // league's events say is in convex/mail/letterWords.ts.
 
 import { LEAGUES_SHOWN } from "../../convex/leagues/leagueLimits";
-import { LETTERS_SHOWN } from "../../convex/mail/mailLimits";
 import type { LetterKind, LetterPlace } from "../../convex/mail/letterShape";
 import type { LetterSummary } from "../../convex/mail/mail";
 import { PRODUCT_NAME } from "../../convex/shared/product";
@@ -14,7 +13,8 @@ export { MAIL_TITLE } from "../shared/words";
 export const noLettersWords = "No letters yet.";
 export const loadingWords = "Loading your Mail…";
 export const unreadWords = "Unread";
-export const onlyLatestWords = `Showing your latest ${LETTERS_SHOWN} letters.`;
+/** At the foot of the letters, opening the next page of them (the approved picture's). */
+export const olderLettersWords = "Older ›";
 
 export { unreadFigure } from "../shared/words";
 export const unreadCount = (unread: number) => `${unreadFigure(unread)} unread`;

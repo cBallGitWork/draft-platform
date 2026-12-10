@@ -155,7 +155,7 @@ it("opens each Premier League match pressed on its own clubs, gameweek and score
 });
 
 it("dates Mail's unread letters this week (#2450)", () => {
-  const unread = previewMail.useLetters(leagueId)!.filter(({ read }) => !read);
+  const unread = previewMail.useLetters(leagueId)!.letters.filter(({ read }) => !read);
   expect(unread.length).toBeGreaterThan(0);
   for (const { at } of unread) expect(now - at).toBeLessThan(WEEK_MS);
 });
