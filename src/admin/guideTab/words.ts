@@ -21,6 +21,18 @@ export const guideEditWords = {
   moveUpLabel: (entry: string) => `Move ${entry} up`,
   moveDownLabel: (entry: string) => `Move ${entry} down`,
   addEntry: (section: string) => `+ Add an entry to ${section}`,
+  /** S23.13: a section is named in place, and added at the foot of the list. */
+  rename: "Rename",
+  renameLabel: (section: string) => `Rename ${section}`,
+  sectionName: (section: string) => `${section}'s new name`,
+  cancel: "Cancel",
+  newSectionName: "New section's name",
+  addSection: "Add a section",
+  /** S23.14 and S23.17: only an empty section goes, and Tactics never does. */
+  removeSection: "Remove section",
+  removeSectionLabel: (section: string) => `Remove ${section}`,
+  notEmpty: "Remove or move its entries first",
+  holdsFormations: "Holds the formations, so it stays",
   newEntry: "New entry",
   /** An added entry's; a formation's or classic side's has none (S23.16). */
   removeEntry: "Remove entry",

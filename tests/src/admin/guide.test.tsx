@@ -122,6 +122,47 @@ describe("the Guide tab", () => {
     expect(within(panel).queryByRole("button", { name: guideEditWords.removeEntry })).toBeNull();
   });
 
+  it("S23.13: the admin moves a section, and the end ones can't go further", async () => {
+    const app = openGuideTab();
+    const up = (await screen.findByRole("button", { name: guideEditWords.moveUpLabel("The basics") })) as HTMLButtonElement;
+    expect(up.disabled).toBe(true);
+    expect((screen.getByRole("button", { name: guideEditWords.moveDownLabel("Tactics") }) as HTMLButtonElement).disabled).toBe(true);
+    await userEvent.click(screen.getByRole("button", { name: guideEditWords.moveUpLabel("Tactics") }));
+    expect(app.guide.edits.moveSection).toHaveBeenCalledWith("section-Tactics", 0);
+  });
+
+  it("S23.13: the admin renames a section in place", async () => {
+    const app = openGuideTab();
+    await userEvent.click(await screen.findByRole("button", { name: guideEditWords.renameLabel("The basics") }));
+    const name = screen.getByLabelText(guideEditWords.sectionName("The basics"));
+    await userEvent.clear(name);
+    await userEvent.type(name, "Starting out{Enter}");
+    expect(app.guide.edits.renameSection).toHaveBeenCalledWith("section-The basics", "Starting out");
+    expect(await fold("The basics")).toBeTruthy();
+  });
+
+  it("S23.13: the admin adds a section at the foot", async () => {
+    const app = openGuideTab();
+    await userEvent.type(await screen.findByLabelText(guideEditWords.newSectionName), "Draft day");
+    await userEvent.click(screen.getByRole("button", { name: guideEditWords.addSection }));
+    expect(app.guide.edits.addSection).toHaveBeenCalledWith("Draft day");
+    expect((screen.getByLabelText(guideEditWords.newSectionName) as HTMLInputElement).value).toBe("");
+  });
+
+  it("S23.14: only an empty section offers Remove section; one with entries says to move or remove them first", async () => {
+    const app = openApp(ADMIN_GUIDE_PATH, admin, { guide: { ...guide, sections: [...guide.sections, section("Draft day", [])] } });
+    await userEvent.click(await screen.findByRole("button", { name: guideEditWords.removeSectionLabel("Draft day") }));
+    expect(app.guide.edits.removeSection).toHaveBeenCalledWith("section-Draft day");
+    expect(screen.queryByRole("button", { name: guideEditWords.removeSectionLabel("The basics") })).toBeNull();
+    expect(screen.getByText(guideEditWords.notEmpty)).toBeTruthy();
+  });
+
+  it("S23.17: Tactics, which holds the formations, offers no Remove section and says it stays", async () => {
+    openGuideTab();
+    expect(await screen.findByText(guideEditWords.holdsFormations)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: guideEditWords.removeSectionLabel("Tactics") })).toBeNull();
+  });
+
   it("S23.13: a refused save says why on the dashboard", async () => {
     const app = openGuideTab();
     app.guide.edits.editEntry.mockResolvedValue("Write the entry first.");

@@ -1,27 +1,23 @@
 import { useState, type ReactNode } from "react";
 import { keyOf, sameEntry } from "../../guide/paths";
-import type { EntryKey, GuideEdits, GuideSeam, GuideSection } from "../../guide/seam";
-import { foldedGlyph, openGlyph } from "../../shared/controls/words";
-import { useChange, type Changing } from "../../shared/useChange";
-import { Loading, MOVE_ACTION, PAGE_STACK, Panel, PanelNote } from "../../ui/Panel";
+import type { EntryKey, GuideSeam, GuideSection } from "../../guide/seam";
+import { useChange } from "../../shared/useChange";
+import { Loading, PAGE_STACK, Panel, PanelNote } from "../../ui/Panel";
 import { AdminHeader } from "../AdminHeader";
 import { EntryForm } from "./EntryForm";
+import { Fold, NewSection, ROW, SectionRow, UpDown, type Editing } from "./SectionRows";
 import { guideEditWords as words } from "./words";
 
 // The dashboard's Guide tab (spec/23 S23.13; docs/design/approved/admin, 1440-guide.png): the
 // Guide's sections in the order managers see them down the left, each opening to its entries, which
 // move up and down, and the open entry on the right, its text saved at once (S23.15), or a new
-// entry being written.
+// entry being written. The sections move, are renamed and added, and go once empty (SectionRows).
 
 type Entry = GuideSection["entries"][number];
 /** An entry and the section it is in. */
 type Place = { section: GuideSection; entry: Entry };
 
 const placesIn = (sections: readonly GuideSection[]): Place[] => sections.flatMap((section) => section.entries.map((entry) => ({ section, entry })));
-
-const ROW = "flex min-h-tap w-full items-center gap-2 border-t border-panel-rule px-3 text-left lg:min-h-row";
-
-type Editing = { edits: GuideEdits; change: Changing };
 
 /** The Guide tab: a new entry being written, else the entry picked, else the first, open on the
  *  right. */
@@ -50,6 +46,7 @@ export function GuideTab({ seam }: { seam: GuideSeam }) {
             ) : (
               <SectionList sections={sections} open={open} pick={pick} add={setAdding} edits={edits} change={change} />
             )}
+            <NewSection edits={edits} change={change} />
           </Panel>
           {adding !== null && <NewEntry key={adding.sectionId} section={adding} edits={edits} change={change} done={() => setAdding(null)} />}
           {open !== undefined && <OpenEntry key={JSON.stringify(keyOf(open.entry))} place={open} seam={seam} edits={edits} change={change} />}
@@ -59,39 +56,18 @@ export function GuideTab({ seam }: { seam: GuideSeam }) {
   );
 }
 
-/** A row that opens or folds what is under it, ▾ open and ▸ folded, with how many entries it holds
- *  and, on the right, a note. */
-function Fold({ open, toggle, title, count, indent, note }: { open: boolean; toggle: () => void; title: string; count: number; indent: string; note?: string }) {
-  return (
-    <div className={`${ROW} ${indent}`}>
-      <button type="button" aria-expanded={open} onClick={toggle} className="flex min-h-tap items-center gap-2 text-left lg:min-h-row">
-        <span aria-hidden="true">{open ? openGlyph : foldedGlyph}</span>
-        <span className="font-semibold">{title}</span>
-        <span className="text-soft">{words.entries(count)}</span>
-      </button>
-      {note !== undefined && <span className="ml-auto text-soft">{note}</span>}
-    </div>
-  );
-}
-
-/** Up and Down on an entry among the rows shown with it, the end one's greyed. `among` is the list
- *  the server places it in: the section's added entries, or Tactics' formation entries (S23.16). */
+/** Up and Down on an entry among the rows shown with it. `among` is the list the server places it
+ *  in: the section's added entries, or Tactics' formation entries (S23.16). */
 function MoveButtons({ entry, shownWith, among, section, edits, change }: { entry: Entry; shownWith: readonly Entry[]; among: readonly Entry[]; section: GuideSection } & Editing) {
   const at = shownWith.indexOf(entry);
   // Before or after its neighbour: the neighbour's place once the entry is lifted out is its own.
-  const moveTo = (neighbour: Entry) => {
-    const place = among.indexOf(neighbour);
+  const move = (by: -1 | 1) => {
+    const place = among.indexOf(shownWith[at + by]);
     void change.run(() => ("entryId" in entry ? edits.moveEntry(entry.entryId, section.sectionId, place) : edits.moveFormationEntry(entry.formation, place)));
   };
-  const button = (label: string, shown: string, neighbour: Entry | undefined) => (
-    <button type="button" aria-label={label} disabled={change.busy || neighbour === undefined} onClick={() => neighbour !== undefined && moveTo(neighbour)} className={MOVE_ACTION}>
-      {shown}
-    </button>
-  );
   return (
     <span className="ml-auto flex gap-1">
-      {button(words.moveUpLabel(entry.title), words.up, shownWith[at - 1])}
-      {button(words.moveDownLabel(entry.title), words.down, shownWith[at + 1])}
+      <UpDown title={entry.title} first={at === 0} last={at === shownWith.length - 1} move={move} busy={change.busy} />
     </span>
   );
 }
@@ -140,13 +116,13 @@ function SectionList({
   };
   return (
     <div>
-      {sections.map((section) => {
+      {sections.map((section, at) => {
         // The list's two shapes: the admin's own entries, then Tactics' formation entries (S23.16).
         const added = section.entries.filter((entry) => "entryId" in entry);
         const formations = section.entries.filter((entry) => "formation" in entry);
         return (
           <div key={section.sectionId}>
-            <Fold open={unfolded.has(section.sectionId)} toggle={toggle(section.sectionId)} title={section.title} count={section.entries.length} indent="" />
+            <SectionRow section={section} at={at} count={sections.length} open={unfolded.has(section.sectionId)} toggle={toggle(section.sectionId)} {...editing} />
             {unfolded.has(section.sectionId) && (
               <>
                 {added.map((entry) => entryRow(section, entry, added, added, "pl-8"))}
