@@ -25,6 +25,7 @@ const SAKA: ListedPlayer = {
   positions: ["W"],
   ownerTeamName: null,
   onWaivers: null,
+  positioned: true,
   seasonPoints: null,
   points: null,
   figures: NO_FIGURES,

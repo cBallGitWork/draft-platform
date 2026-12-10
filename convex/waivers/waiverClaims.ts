@@ -3,6 +3,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { fileLetter } from "../mail/letters";
 import { claimWithdrawnLetter } from "../mail/waiverLetterWords";
+import { positionedIn } from "../positions/playerLines";
 import { positionsNow } from "../positions/playerPositions";
 import { clubRecord, position } from "../schema";
 import { takeAllOrThrow } from "../shared/cappedRead";
@@ -30,6 +31,7 @@ export const claimRefusals = {
   locked: "Claims can't be put in from the deadline until the gameweek's last match is over.",
   notOnWaivers: (name: string) => `${name} isn't on waivers.`,
   playerGone: squadRefusals.playerGone,
+  noPosition: (name: string) => `${name} has no position yet.`,
   dropNotYours: dropRefusals.notYours,
   twice: "You have that claim in already.",
   tooMany: `You have ${CLAIMS_PER_TEAM_MOST} claims in, the most a team can: withdraw one before putting in another.`,
@@ -85,7 +87,7 @@ export async function claimedName(ctx: QueryCtx, playerCode: number): Promise<st
 }
 
 /** The manager claims a player on waivers, last of his claims, naming who he drops if it succeeds,
- *  if anyone. Its id. Refused while his team has CLAIMS_PER_TEAM_MOST in (Craig, 11 Nov 2026, #1609). */
+ *  if anyone; never one with no position yet (`S08.36`). Its id. Refused while his team has CLAIMS_PER_TEAM_MOST in (Craig, 11 Nov 2026, #1609). */
 export const putIn = mutation({
   args: { leagueId: v.id("leagues"), playerCode: v.number(), dropCode: v.union(v.number(), v.null()) },
   returns: v.id("waiverClaims"),
@@ -95,6 +97,7 @@ export const putIn = mutation({
     const player = await playerOrRefuse(ctx, playerCode);
     if ((await waiverRowOf(ctx, leagueId, playerCode)) === null) refuse(claimRefusals.notOnWaivers(player.name));
     if (player.droppedAt !== undefined) refuse(claimRefusals.playerGone(player.name));
+    if (!(await (await positionedIn(ctx, leagueId))(playerCode))) refuse(claimRefusals.noPosition(player.name));
     await checkDrop(ctx, leagueId, team._id, dropCode);
     const claims = await claimsOf(ctx, leagueId, team._id);
     if (claims.some((claim) => claim.playerCode === playerCode && claim.dropCode === dropCode)) refuse(claimRefusals.twice);

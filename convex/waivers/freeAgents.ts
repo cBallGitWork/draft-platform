@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { mutation } from "../_generated/server";
 import { pickFirstLineupAgain } from "../lineup/lineups";
+import { positionedIn } from "../positions/playerLines";
 import { knownOnJoining } from "../positions/positionWarnings";
 import { recordEvent } from "../mail/letters";
 import { rulesInForceNow } from "../rules/rulesHistory";
@@ -9,7 +10,7 @@ import { placeOf } from "../squads/squadPlace";
 import { waiversOpenFor } from "./waiverLock";
 import { windowOpen } from "./waiverOrder";
 import { dropAndTell, waiverRowOf } from "./waiverPlayers";
-import { joiningBreaksLimits } from "./waiverRun";
+import { joiningBreaksLimits } from "./joiningLimits";
 import { claimRefusals } from "./waiverClaims";
 import { placeToDrop } from "./waivers";
 
@@ -18,7 +19,7 @@ import { placeToDrop } from "./waivers";
 // full squad he names who goes, and both happen at once, "like a trade with the waiver bin": the
 // player he drops goes on waivers, or straight back to the free agents under the churn rule. A
 // pickup that would break the squad's limits is refused, as a claim is at the run. The league gets
-// a Mail letter for each.
+// a Mail letter for each. One with no position yet can't be picked up (`S08.36`).
 
 export const pickUpRefusals = {
   notDrafted: claimRefusals.notDrafted,
@@ -26,6 +27,7 @@ export const pickUpRefusals = {
   notOpen: "Free agents can be picked up from the first waiver run after a gameweek until the next deadline.",
   notFreeAgent: (name: string) => `${name} isn't a free agent.`,
   playerGone: claimRefusals.playerGone,
+  noPosition: claimRefusals.noPosition,
   limits: (name: string) => `Picking up ${name} would break your squad's limits.`,
 };
 
@@ -42,6 +44,7 @@ export const pickUp = mutation({
       refuse(pickUpRefusals.notFreeAgent(player.name));
     }
     if (player.droppedAt !== undefined) refuse(pickUpRefusals.playerGone(player.name));
+    if (!(await (await positionedIn(ctx, leagueId))(playerCode))) refuse(pickUpRefusals.noPosition(player.name));
     const dropPlayer = dropCode === null ? null : (await playerOrRefuse(ctx, dropCode));
     const dropPlace = dropPlayer === null ? null : await placeToDrop(ctx, leagueId, team._id, dropPlayer);
     const squadRules = (await rulesInForceNow(ctx, leagueId)).squad;

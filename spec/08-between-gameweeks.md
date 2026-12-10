@@ -98,6 +98,13 @@ agent: "keep waivers since its known for draft" (Craig asked; yes).
   there by the commissioner, goes quietly, with no letter (Craig, 11 Nov 2026, #1465). `S08.5`
 - A pending claim for a player who leaves the Premier League (sold abroad, say) is withdrawn as he
   goes, and its manager gets a Mail letter saying so (Craig, 14 Nov 2026, grill batch 2, #2200). `S08.24`
+- A player with no position can't be claimed or picked up: "A player can't be available for
+  selection by anyone until he has a position" (Craig, 2 Dec 2026, #2801). The admin's area isn't a
+  position: "he can't be drafted or claimed until a start or Sportmonks' label gives him one". He is
+  hidden from the free agents list and the waivers list "until he has a position (not greyed out)".
+  A claim put in before he lost it fails at the run, its manager told why ("X has no position
+  yet"); a squad that holds him can still drop him (Craig, 10 Dec 2026, #2801). In a classic league
+  his line is his position. `S08.36`
 - No claim limits per season, week or team ("no limit"), and no can't-drop list.
 - A team holds at most 300 pending claims and 50 open offers at once; a team at the ceiling is told
   to withdraw one first (Craig, 11 Nov 2026, #1609). `S08.16`

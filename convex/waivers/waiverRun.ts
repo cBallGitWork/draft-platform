@@ -7,12 +7,11 @@ import { latestBegun, type LeagueDeadlines } from "../gameweeks/deadline";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { scheduleHeartbeat, timedJobsOn } from "../heartbeats/heartbeat";
 import { leagueOpens } from "../leagues/leagueOpens";
-import { overMostInSquad } from "../leagues/leagueLimits";
 import { pickFirstLineupAgain } from "../lineup/lineups";
+import { positionedIn, type PositionedNow } from "../positions/playerLines";
 import { knownOnJoining } from "../positions/positionWarnings";
 import { claimFailedLetter, type ClaimFailure } from "../mail/waiverLetterWords";
 import { fileLetter, recordEvent } from "../mail/letters";
-import type { LeagueRules } from "../rules/leagueRulesShape";
 import { historyOf, rulesSince, seasonRules } from "../rules/rulesHistory";
 import { checkAgainAt, forgetChecks, leaguesDue, NEVER_DUE } from "../leagues/leagueChecks";
 import { tellShortlistersCleared } from "../scouting/shortlist";
@@ -21,9 +20,9 @@ import { playerByCode } from "../shared/players";
 import { readOnce } from "../shared/readOnce";
 import { MINUTE_MS } from "../shared/time";
 import { placeOf, squadCodes } from "../squads/squadPlace";
-import { breaksLimits } from "../squads/limitsCompare";
 import { limitsReader, type LimitsBroken } from "../squads/squads";
 import { heldInReview } from "../trades/tradeClose";
+import { joinBreaks } from "./joiningLimits";
 import { claimedName, leagueClaims } from "./waiverClaims";
 import { latestEnded, runInWaiverLock } from "./waiverLock";
 import { orderStateKept, waiverOrderOf, waiverOrderRow, windowShutSince, winnersNow, withWinnersLast, wonBy } from "./waiverOrder";
@@ -35,7 +34,7 @@ import { latestRunAt, nextWaiverCheck, wasRunTime } from "./waiverTimes";
 // (waiverOrder.ts): the team at the top has its first claim still standing tried; one that
 // succeeds sends the team to the bottom for the rest of the run and after, and one that fails is
 // gone, its manager told why, and the team's next is tried. A claim fails if another team got the
-// player first, if he has left the Premier League (#1327), if the player named to drop is no longer
+// player first, if he has left the Premier League (#1327) or has no position yet (`S08.36`), if the player named to drop is no longer
 // the team's or is held in a trade under review (../trades/, Craig, 6 Nov 2026), or if it would
 // break the squad's limits. A player nobody claims is a free agent straight after, and each manager
 // whose shortlist holds him is told (../scouting/shortlist.ts). A run that falls from the deadline
@@ -51,29 +50,6 @@ const CHECK_MS = WAIVER_CHECK_EVERY.minutes * MINUTE_MS;
 
 /** A league that has never run waivers runs one only if its time came within this of now. */
 export const FIRST_RUN_WITHIN_MS = 2 * CHECK_MS;
-
-/** Whether the player joining the team, `dropCode` going for him if anyone, would break the
- *  squad's limits (`breaksLimits`, ../squads/limitsCompare.ts) or the platform's most in a squad: a claim at the run, or a
- *  free agent pickup (freeAgents.ts). */
-export async function joiningBreaksLimits(
-  ctx: QueryCtx,
-  leagueId: Id<"leagues">,
-  teamId: Id<"teams">,
-  playerCode: number,
-  dropCode: number | null,
-  squadRules: LeagueRules["squad"] | null,
-): Promise<boolean> {
-  const squad = await squadCodes(ctx, teamId);
-  return joinBreaks(squad, playerCode, dropCode, await limitsReader(ctx, leagueId, squadRules));
-}
-
-/** `joiningBreaksLimits` for the squad `squad`, its limits read by `limits`. */
-async function joinBreaks(squad: readonly number[], playerCode: number, dropCode: number | null, limits: LimitsBroken): Promise<boolean> {
-  const after = [...squad.filter((code) => code !== dropCode), playerCode];
-  if (overMostInSquad(after)) return true;
-  const [before, broken] = await Promise.all([limits(squad), limits(after)]);
-  return breaksLimits(before, broken);
-}
 
 /** A failed claim's `why` is null when its team already holds the player, won by its own earlier
  *  claim this run or put there by the commissioner: it goes quietly, with no letter (Craig, 11 Nov
@@ -99,6 +75,8 @@ type Run = {
   /** Each player's row and name, read once for the run however many claims name him (#1538). */
   playerOf: (code: number) => Promise<Doc<"players"> | null>;
   nameOf: (code: number) => Promise<string>;
+  /** Whether a player has a position now, in the league's own terms (`S08.36`). */
+  positioned: PositionedNow;
 };
 
 /** The team's squad by code, as the run has it. */
@@ -117,6 +95,7 @@ async function tryClaim(ctx: MutationCtx, run: Run, claim: Doc<"waiverClaims">):
   const onWaivers = claimable.get(claim.playerCode);
   if (onWaivers === undefined) return { won: false, why: squad.includes(claim.playerCode) ? null : "ahead" };
   if ((await run.playerOf(claim.playerCode))?.droppedAt !== undefined) return { won: false, why: "playerGone" };
+  if (!(await run.positioned(claim.playerCode))) return { won: false, why: "noPosition" };
   if (claim.dropCode !== null && !squad.includes(claim.dropCode)) return { won: false, why: "dropGone" };
   if (claim.dropCode !== null && held.has(claim.dropCode)) return { won: false, why: "dropHeld" };
   if (await joinBreaks(squad, claim.playerCode, claim.dropCode, limits)) return { won: false, why: "limits" };
@@ -193,6 +172,7 @@ async function runWaivers(ctx: MutationCtx, leagueId: Id<"leagues">, at: number)
     squads: new Map(),
     playerOf: readOnce((code: number) => playerByCode(ctx, code)),
     nameOf: readOnce((code: number) => claimedName(ctx, code)),
+    positioned: await positionedIn(ctx, leagueId),
   };
   // A run tries every claim but those for a player whose 24 hours aren't up: one for a player no
   // longer on waivers at all, taken by the commissioner say, fails as another team's, or quietly
