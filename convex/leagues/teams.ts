@@ -156,11 +156,17 @@ export const leave = mutation({
   returns: v.null(),
   handler: async (ctx, { leagueId }) => {
     const { email, team } = await managerOf(ctx, leagueId);
-    await vacateTeam(ctx, team, email);
-    await recordEvent(ctx, leagueId, email, { kind: "managerLeft", email, teamId: team._id, teamName: team.name });
+    await leaveTeam(ctx, team, email);
     return null;
   },
 });
+
+/** Its manager, `email`, leaves the team and the league files it: `leave`, and deleting an account
+ *  in each of his leagues (spec/25 S25.9). */
+export async function leaveTeam(ctx: MutationCtx, team: Doc<"teams">, email: string): Promise<void> {
+  await vacateTeam(ctx, team, email);
+  await recordEvent(ctx, team.leagueId, email, { kind: "managerLeft", email, teamId: team._id, teamName: team.name });
+}
 
 /** The team loses its manager, `email`, by removal or leaving alike (spec/13, Leaving): a pick of
  *  its on the clock is made at once, and their live invites to the league are cancelled (#133).

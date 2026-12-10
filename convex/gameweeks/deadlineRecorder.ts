@@ -123,6 +123,8 @@ async function recordLeague(
     // other, so the stars always read the auto team's lineups (#2041), each in a transaction of its
     // own, so a failure there never holds a kickoff back.
     await ctx.scheduler.runAfter(0, internal.lineup.autoTeam.atDeadline, { leagueId: league._id, gameweek });
+    // Its deadline letters keep how each lineup stood as it locked (mail/deadlineLetter.ts).
+    await ctx.scheduler.runAfter(0, internal.mail.deadlineLetter.keepStood, { leagueId: league._id, gameweek });
     recorded += 1;
   }
   // Once a gameweek has begun, its fixtures are stored, so nothing after can redraw them (#137).

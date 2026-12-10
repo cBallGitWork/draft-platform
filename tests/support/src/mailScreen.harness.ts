@@ -28,6 +28,7 @@ export const mailLetter = (
   read,
   link,
   needsYou: false,
+  locks: null,
   askToRun: null,
   askVote: null,
 });

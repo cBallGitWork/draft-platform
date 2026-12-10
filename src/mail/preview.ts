@@ -6,10 +6,12 @@ import type { Id } from "../../convex/_generated/dataModel";
 import type { LetterSummary } from "../../convex/mail/mail";
 import { LATEST_LETTERS } from "../../convex/mail/mailLimits";
 import { startingName } from "../../convex/mail/letterWords";
+import { deadlineLetter } from "../../convex/mail/deadlineLetterWords";
+import { screenMoment } from "../../convex/shared/moments";
 import { HOUR_MS } from "../../convex/shared/time";
 import type { LetterOffer } from "../../convex/trades/letterOffer";
 import { nextStep, type TopBarState } from "../frame/topBar/topBarState";
-import { manager, previewChristmasBreak, previewManagerNames, previewSays, previewTeamNames, proLeague } from "../shared/preview";
+import { manager, previewChristmasBreak, previewGameweek, previewManagerNames, previewSays, previewTeamNames, proLeague } from "../shared/preview";
 import { previewOfferToYou } from "../trades/preview";
 import type { MailSeam } from "./seam";
 
@@ -30,6 +32,7 @@ const letter = (number: number, hoursAgo: number, { sender = fromCommissioner, k
   sender,
   ...made,
   needsYou: false,
+  locks: null,
   askToRun: null,
   askVote: null,
 });
@@ -75,6 +78,15 @@ const previewLetters: LetterSummary[] = [
     sender: { by: "team", name: previewTeamNames[3], manager: previewManagerNames[previewTeamNames[3]] },
     link: { to: "table" },
     read: false,
+  }),
+  // Last gameweek's deadline letter, locked: this one's is filed a day before its deadline, more
+  // than a day off in the preview.
+  letter(6, 30, {
+    ...deadlineLetter(previewGameweek - 1, NEWEST - 29 * HOUR_MS, true, { empty: 0, doubts: 1, out: 0 }, screenMoment),
+    kind: "deadline",
+    sender: { by: "league" },
+    link: { to: "tactics" },
+    read: true,
   }),
   letter(4, 49, {
     subject: "The league now holds up to 12 teams",

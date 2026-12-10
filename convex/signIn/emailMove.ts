@@ -4,7 +4,7 @@ import type { Doc, TableNames } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx } from "../_generated/server";
 import { hasEnded } from "../joining/liveInvites";
 import { takeAllOrThrow } from "../shared/cappedRead";
-import { personMark } from "../shared/siteMark";
+import { ERASED_EMAIL, personMark } from "../shared/siteMark";
 import type { Row } from "../football/sportmonks/playerSwitchRows";
 
 // Moving a person from one email to another (spec/25 S25.6, S25.7; #3370, part of #3039): every
@@ -45,7 +45,7 @@ export const EMAIL_PLACES = {
 } as const satisfies Partial<Record<TableNames, readonly string[]>>;
 
 export type EmailTable = keyof typeof EMAIL_PLACES;
-const EMAIL_TABLES = Object.keys(EMAIL_PLACES) as EmailTable[];
+export const EMAIL_TABLES = Object.keys(EMAIL_PLACES) as EmailTable[];
 
 /** The places `moveEmail` rewrites at once, outside the pages: the sign-in rows and the allowed list. */
 export const MOVED_AT_ONCE = {
@@ -82,9 +82,10 @@ function moveAt(value: unknown, path: readonly string[], from: string, to: strin
 }
 
 /** A row of `table` with each place holding `from` holding `to`, at `now`. A letter's subject and
- *  body name people by marks (letterMoments.ts), the site's and the kind filed before `people`. */
+ *  body name people by marks (letterMoments.ts), the site's and the kind filed before `people`.
+ *  Erasing (`to` is `ERASED_EMAIL`, S25.11) reaches ended invites and decided requests too. */
 export function rowOnEmail<R extends Row>(table: EmailTable, row: R, from: string, to: string, now: number): R {
-  const waitingOnly = WHILE_WAITING[table];
+  const waitingOnly = to === ERASED_EMAIL ? undefined : WHILE_WAITING[table];
   let moved: Row = row;
   for (const path of EMAIL_PLACES[table]) {
     if (path === waitingOnly?.field && !waitingOnly.waiting(row, now)) continue;
@@ -151,16 +152,30 @@ export const movePage = internalMutation({
   args: { from: v.string(), to: v.string(), table: v.string(), cursor: v.union(v.string(), v.null()) },
   returns: v.null(),
   handler: async (ctx, { from, to, table, cursor }) => {
-    const emailTable = table as EmailTable;
-    if (!EMAIL_TABLES.includes(emailTable)) throw new Error(`${table} holds no emails to move`);
-    const page = await ctx.db.query(emailTable).paginate({ numItems: ROWS_A_PAGE, cursor });
     const now = Date.now();
-    for (const { _id, _creationTime, ...row } of page.page) {
-      const moved = rowOnEmail(emailTable, row, from, to, now);
-      if (JSON.stringify(moved) !== JSON.stringify(row)) await ctx.db.replace(emailTable, _id as never, moved as never);
-    }
-    const next = page.isDone ? { table: EMAIL_TABLES[EMAIL_TABLES.indexOf(emailTable) + 1], cursor: null } : { table, cursor: page.continueCursor };
-    if (next.table !== undefined) await ctx.scheduler.runAfter(0, internal.signIn.emailMove.movePage, { from, to, table: next.table, cursor: next.cursor });
+    const next = await rewritePage(ctx, table, cursor, (emailTable, row) => rowOnEmail(emailTable, row, from, to, now));
+    if (next !== null) await ctx.scheduler.runAfter(0, internal.signIn.emailMove.movePage, { from, to, ...next });
     return null;
   },
 });
+
+/** One page of `table` from `cursor`, each row replaced by what `rewrite` makes of it, or deleted
+ *  when it says so; then where the next page starts, the next table's first, or null when done. */
+export async function rewritePage(
+  ctx: MutationCtx,
+  table: string,
+  cursor: string | null,
+  rewrite: (table: EmailTable, row: Row) => Row | "delete",
+): Promise<{ table: string; cursor: string | null } | null> {
+  const emailTable = table as EmailTable;
+  if (!EMAIL_TABLES.includes(emailTable)) throw new Error(`${table} holds no emails`);
+  const page = await ctx.db.query(emailTable).paginate({ numItems: ROWS_A_PAGE, cursor });
+  for (const { _id, _creationTime, ...row } of page.page) {
+    const rewritten = rewrite(emailTable, row);
+    if (rewritten === "delete") await ctx.db.delete(emailTable, _id as never);
+    else if (JSON.stringify(rewritten) !== JSON.stringify(row)) await ctx.db.replace(emailTable, _id as never, rewritten as never);
+  }
+  if (!page.isDone) return { table, cursor: page.continueCursor };
+  const nextTable = EMAIL_TABLES[EMAIL_TABLES.indexOf(emailTable) + 1];
+  return nextTable === undefined ? null : { table: nextTable, cursor: null };
+}

@@ -5,7 +5,7 @@ import { claimRefusals } from "../../../convex/waivers/waiverClaims";
 import { CLAIMS_PER_TEAM_MOST, WAIVER_MS } from "../../../convex/waivers/waiverLimits";
 import { playerLeaves } from "../../support/convex/draftLists.harness";
 import { setUsed } from "../../support/convex/leagueRules.harness";
-import { actingAs, addManager, COMMISSIONER, MANAGERS, ANN, BOB } from "../../support/convex/leagues.harness";
+import { actingAs, addManager, COMMISSIONER, MANAGER_GOES, MANAGERS, managerGoes, ANN, BOB } from "../../support/convex/leagues.harness";
 import { nameOf, passNextDeadline } from "../../support/convex/lineupSquad.harness";
 import { waiversOf } from "../../support/convex/screenReads.harness";
 import { expectRefused } from "../../support/convex/test.harness";
@@ -181,14 +181,13 @@ describe("a manager's claims", () => {
   });
 
   // Craig, 11 Nov 2026, on #1464, and S13.3: withdrawn when the manager goes; the next manager starts with none.
-  test.each(["removed", "leaves"])("are withdrawn when their manager is %s: none is tried, and whoever takes the team on starts with none", async (how) => {
+  test.each(MANAGER_GOES)("are withdrawn when their manager %s: none is tried, and whoever takes the team on starts with none (S13.3, S25.9)", async (how) => {
     await w.onWaivers([SAKA, PALMER]);
     await w.claim(ANN, SAKA, ANNS_FIRST_DROP);
     await w.claim(ANN, PALMER, ANNS_SECOND_DROP);
     await w.claim(BOB, PALMER);
     const leagueId = w.leagueId;
-    if (how === "removed") await (await actingAs(w.t, COMMISSIONER)).mutation(api.leagues.teams.removeManager, { leagueId, teamId: w.annsTeam });
-    else await (await actingAs(w.t, ANN)).mutation(api.leagues.teams.leave, { leagueId });
+    await managerGoes(w.t, how, leagueId, w.annsTeam, ANN);
 
     expect((await w.pending(COMMISSIONER)).map(({ teamId }) => teamId)).toEqual([w.bobsTeam]);
     const dan = MANAGERS[3];

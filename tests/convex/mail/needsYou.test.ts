@@ -12,12 +12,10 @@ import { ANNS_FIRST_DROP, SAKA, tradeLeague, type TradeLeague } from "../../supp
 // an empty slot, or a doubt or an injured player in the eleven; a letter with nothing to do links
 // to where its change shows, or has no link.
 //
-// The trade letters' link is built (#2361), and their place in Needs you (#2443); the deadline
-// letter isn't yet (#1030), so its tests are marked expected to fail: once #1030 builds it, each
-// fails as passing, and is unmarked then. The
-// catalogue puts BG-205, BG-206 and BG-207 in a browser (E2E) and BG-211 in a unit test; neither
-// `npm run e2e` (#2288) nor the deadline letter's words exist yet, so each is checked here through
-// Mail's own reads.
+// The trade letters' link is built (#2361), their place in Needs you (#2443), and the deadline
+// letter (#2971), filed here a day before gameweek 5's deadline. The catalogue puts BG-205, BG-206
+// and BG-207 in a browser (E2E) and BG-211 in a unit test; each is checked here through Mail's own
+// reads.
 
 let w: TradeLeague;
 beforeEach(async () => {
@@ -36,19 +34,12 @@ const letterAbout = async (email: string, subject: RegExp) => {
   expect(found).toHaveLength(1);
   return found[0];
 };
-/** `email`'s deadline letter for the next gameweek: a lineup letter. */
+/** `email`'s deadline letter for the next gameweek. */
 const deadlineLetterOf = async (email: string) => {
-  const found = (await mailOf(email)).filter((letter) => letter.kind === "lineup");
+  const found = (await mailOf(email)).filter((letter) => letter.kind === "deadline");
   expect(found).toHaveLength(1);
   return found[0];
 };
-/** `code`'s availability, as the feed or the admin set it. */
-const playerIs = (code: number, availability: "doubtful" | "out") =>
-  w.t.run(async (ctx) => {
-    const player = await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", code)).unique();
-    await ctx.db.patch("players", player!._id, { availability });
-  });
-
 /** Ann offers her first drop for Bob's Saka: an offer letter to Bob. The offer's id. */
 const annOffersForSaka = async () => (await w.offer(ANN, w.bobsTeam, [ANNS_FIRST_DROP], [SAKA])).offerId;
 
@@ -75,7 +66,8 @@ describe("each letter ends with one link (S16.2)", () => {
 });
 
 describe("Needs you and Unread (S16.3)", () => {
-  test.fails("BG-207 S16.3: Needs you holds the offer and the lineup letter only; Unread holds every unread letter", async () => {
+  test("BG-207 S16.3: Needs you holds the offer and the lineup letter only; Unread holds every unread letter", async () => {
+    await w.deadlineLettersDue();
     await annOffersForSaka();
     await holdPlayers(w.t, [9100]);
     await w.onWaivers([9100]);
@@ -136,15 +128,24 @@ describe("Needs you and Unread (S16.3)", () => {
 });
 
 describe("the deadline letter (S16.4)", () => {
-  test.fails("BG-209 S16.3 S16.4: a legal lineup with no doubts isn't in Needs you; one with an injured starter is (#1030)", async () => {
-    await playerIs(SAKA, "out");
+  test("BG-209 S16.3 S16.4: a legal lineup with no doubts isn't in Needs you; one with an injured starter is (#1030)", async () => {
+    await w.deadlineLettersDue();
+    await w.playerIs(SAKA, "out");
 
     expect(await needsYouOf(ANN)).not.toContain((await deadlineLetterOf(ANN)).subject);
     expect(await needsYouOf(BOB)).toContain((await deadlineLetterOf(BOB)).subject);
   });
 
-  test.fails("BG-211 S16.4: with one doubt in the eleven it reads 'Lineup set, 1 doubt in your eleven'", async () => {
-    await playerIs(STARTERS[0], "doubtful");
+  test("S16.9: a starter out puts the deadline letter in Needs you (#2971)", async () => {
+    await w.deadlineLettersDue();
+    await w.playerIs(STARTERS[0], "out");
+
+    expect(await needsYouOf(ANN)).toContain((await deadlineLetterOf(ANN)).subject);
+  });
+
+  test("BG-211 S16.4: with one doubt in the eleven it reads 'Lineup set, 1 doubt in your eleven'", async () => {
+    await w.deadlineLettersDue();
+    await w.playerIs(STARTERS[0], "doubtful");
 
     const letter = await deadlineLetterOf(ANN);
     expect(`${letter.subject} ${letter.body}`).toContain("Lineup set, 1 doubt in your eleven");

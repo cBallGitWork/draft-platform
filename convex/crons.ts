@@ -8,6 +8,7 @@ import { DAILY_RUN_CRON } from "./positions/positionsSync";
 import { PRUNE_EVERY } from "./shared/syncRuns";
 import { OFFER_CHECK_EVERY } from "./trades/tradeClose";
 import { WAIVER_CHECK_EVERY } from "./waivers/waiverRun";
+import { DEADLINE_LETTER_CHECK_EVERY } from "./mail/deadlineLetter";
 
 // The timed jobs: spec/20's "Timed jobs", Sportmonks' three (#1391, #1414, #1419), and the build
 // pipeline's wake-up for the lead, the last below. FPL's and the Premier League's feeds, waiver runs
@@ -35,6 +36,9 @@ crons.interval("waiver runs", WAIVER_CHECK_EVERY, internal.waivers.waiverRun.run
 // Trade offers (#383, spec/08): each open offer closes at the next deadline, when the trade
 // deadline passes or a break starts (tradeClose.ts).
 crons.interval("trade offers", OFFER_CHECK_EVERY, internal.trades.tradeClose.closeDue, {});
+
+// Deadline letters (S16.5): each league's, 24 hours before its next deadline (mail/deadlineLetter.ts).
+crons.interval("deadline letters", DEADLINE_LETTER_CHECK_EVERY, internal.mail.deadlineLetter.fileDue, {});
 
 // The positions sync (#1194, spec/06): daily at 06:00 UK time, whatever the clocks (positionsSync.ts).
 crons.cron("positions sync", DAILY_RUN_CRON, internal.positions.positionsSync.daily, {});
