@@ -27,6 +27,8 @@ log's columns follow the position switch, with common sense ("so strikers don't 
 his club number, where the empty photo box was. The small shirt beside his club's name went, as it
 said the same thing. Later the same day Craig chose Sportmonks' photos ("Use them now"): a photo
 takes the shirt's spot at the same size, and the shirt stays for a player with none.
+The spot stays on the card whatever fills it, photo, shirt or our own art later: "Either way we show
+a picture", "So keep the space" (Craig, 10 Dec 2026).
 
 ## The Football Manager idea
 
