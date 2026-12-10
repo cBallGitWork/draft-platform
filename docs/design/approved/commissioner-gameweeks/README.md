@@ -8,13 +8,23 @@ Today's Gameweeks page is at /leagues/$leagueId/gameweeks, on Your leagues' rows
 ## The picture
 
 - `1440.png`: mid-season, GW1-10 begun, scoring starting in GW11, GW15 and GW29 not used, and
-  GW38's deadline not known yet.
+  GW38's deadline not known yet. The Waivers panel is open: Tuesday after GW10, 4 claims due.
+- `1440-confirm.png`: Run waivers now pressed, its confirm in place of the button.
+- `1440-locked.png`: Saturday, GW11 under way: the button greyed with its line.
 
 ## Approved
 
 17 Nov 2026: Craig, "Approve", for the picture as drawn. That settles the panel's two open calls
 the way the picture draws them: a tick saves straight away, with no confirm, and the season shows in
 two halves, GW1-19 and GW20-38.
+
+10 Dec 2026: Craig, "Approve", for the Waivers panel (Run waivers now, #2865) in its three
+states, with his calls in the same session: the button is the secondary action, so Continue stays
+the one main button; Claims due counts only claims a run would decide now; the count links to the
+league's Transactions, filtered to claims waiting; a press just before a scheduled run is allowed;
+the confirm's yes is the plain action, as a run deletes nothing. The review panel (FM player,
+fantasy manager, UX, PM) asked for the locked and confirm states drawn, one line under the button,
+"Closed" as a state word and the lock line naming the gameweek under way; all are in.
 
 ## The Football Manager idea
 
@@ -34,6 +44,13 @@ As drawn; the top menu and its tabs are Craig's Run the league answer (16 Nov 20
 - **Deadline:** the league's own; "Not known yet" while the feed has no date.
 - **The line under the table:** what a gameweek not used locks, and that a change redraws only
   head-to-heads not yet played (spec/13, Gameweeks).
+- **Waivers panel:** Free agency (Closed, Open, Locked), Next run (the league's next run time;
+  `—` with none ahead), Claims due (due claims only, with See them › to Transactions' claims
+  waiting), and Run waivers now for the commissioner and co-commissioner. A press opens its
+  confirm in place: "Run waivers now? 4 claims will be decided and managers told in Mail." with
+  Run them and Cancel. It counts as the first run after a gameweek, so free agency opens. From the
+  deadline to the gameweek's last match the button is greyed with "Waivers can't run from the
+  deadline until GW11's last match." (spec/08 S08.31, Craig's answers on #2865).
 - **This season widget:** Plays N of 38, the gameweeks not used, Scoring starts with Edit › to
   Settings › Fixtures, the next deadline and its countdown.
 

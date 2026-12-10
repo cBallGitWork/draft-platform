@@ -19,7 +19,7 @@ import { LeaguesPage } from "../leagues/LeaguesPage";
 import { NewLeaguePage } from "../leagues/NewLeaguePage";
 import { LEAGUES_PATH, NEW_LEAGUE_PATH } from "../leagues/paths";
 import { currentLeagueOf, leagueIn, leagueRunBy, runs } from "../leagues/access";
-import { SETTINGS_ROUTE } from "../leagueSettings/paths";
+import { SETTINGS_ROUTE, settingsPath } from "../leagueSettings/paths";
 import { SettingsPage } from "../leagueSettings/SettingsPage";
 import { MailPage, leaguesToWriteFrom } from "../mail/MailPage";
 import { mailSearchOf } from "../mail/paths";
@@ -148,7 +148,9 @@ function runnersPage<Seam extends keyof RunnerSeams, Path extends `${string}/$le
   return route;
 }
 
-const gameweeksRoute = runnersPage(GAMEWEEKS_ROUTE, GAMEWEEKS_TITLE, "gameweeks", GameweeksRoute); // #74
+const gameweeksRoute = runnersPage(GAMEWEEKS_ROUTE, GAMEWEEKS_TITLE, "gameweeks", ({ league, seam }) => (
+  <GameweeksRoute league={league} seam={seam} settingsPath={settingsPath(league.leagueId)} />
+)); // #74
 const squadsRoute = runnersPage(SQUADS_ROUTE, SQUADS_TITLE, "squads", SquadsPage); // #31
 const settingsRoute = runnersPage(SETTINGS_ROUTE, SETTINGS_TITLE, "leagueSettings", SettingsPage, true); // League settings, read by every manager (S03.12)
 
@@ -159,7 +161,9 @@ const accountRoute = createRoute({
   head: titled(ACCOUNT_TITLE),
   component: function Account() {
     const { session, auth } = accountRoute.useRouteContext();
-    return session.signedIn ? <AccountPage displayName={session.displayName} changeDisplayName={auth.changeDisplayName} /> : null;
+    return session.signedIn ? (
+      <AccountPage displayName={session.displayName} emailsOff={session.emailsOff} changeDisplayName={auth.changeDisplayName} switchEmail={auth.switchEmail} />
+    ) : null;
   },
 });
 

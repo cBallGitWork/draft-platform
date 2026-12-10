@@ -6,7 +6,8 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { PlayedMatch, PlayerCard } from "../../../src/playerCard/seam";
-import { breakdownLabel, scoredUnderWords } from "../../../src/playerCard/words";
+import { breakdownLabel } from "../../../src/playerCard/words";
+import { scoredUnderWords } from "../../../src/shared/match/words";
 import { AT_ONE, AT_W, breakdownLines, category, openCard, perAction, type Category, type Why } from "../../support/src/playerCardScreen.harness";
 
 /** The card priced at one position, holding one match with these categories and version. */

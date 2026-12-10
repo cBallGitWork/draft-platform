@@ -9,6 +9,8 @@ import { weeklySeason } from "../../../src/gameweeks/weeklySeason";
 
 /** Gameweeks 1 to BEGUN have begun when a test opens the app; BEGUN + 1's deadline is an hour on. */
 export const BEGUN = 10;
+/** The league's scoring start: the first gameweek not begun. */
+export const SCORING_START = BEGUN + 1;
 
 /** The season as the server sends it, `unused` unticked. */
 export function season(unused: number[] = []): LeagueGameweek[] {
@@ -22,6 +24,6 @@ export function season(unused: number[] = []): LeagueGameweek[] {
 export function fakeGameweeks() {
   const setUsed = vi.fn<LeagueGameweeksView["setUsed"]>(async () => null);
   const gameweeks = season();
-  const useLeagueGameweeks = vi.fn<GameweeksSeam["useLeagueGameweeks"]>(() => ({ gameweeks, setUsed }));
+  const useLeagueGameweeks = vi.fn<GameweeksSeam["useLeagueGameweeks"]>(() => ({ gameweeks, scoringStart: SCORING_START, setUsed }));
   return { useLeagueGameweeks, setUsed, gameweeks };
 }

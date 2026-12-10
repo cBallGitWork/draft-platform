@@ -96,6 +96,10 @@ Feature 5 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   "or find a legal formatin with 2 defenders"; then, 1 Nov 2026, on which shapes: "just the first
   that works from our preset list"; #866). Only if none fits does a slot stay empty: it
   scores nothing, and never makes the lineup illegal or switches the auto team on. `S05.49`
+- A player with no position can't be started, in any league, and auto-subs never bring him on: "A
+  player can't be available for selection by anyone until he has a position" (Craig, 2 Dec 2026,
+  #2801). Already in a squad, "he stays in the squad, on the bench. He can't be started, auto-subs
+  never bring him on, he can be dropped" (Craig, 10 Dec 2026). `S05.69`
 
 ## Moving players
 
@@ -309,7 +313,7 @@ From Craig, 1 Nov 2026.
   "yes"). `S05.28`
 - Where a plain mix can't tell two roles apart, who may take a role does: "maybe we tighthe
   position eligibitluty in that case" (Craig, 9 Nov 2026, on #1196). The attack's roles go to an
-  ST or SS; a CAM may play up front, as false 9 only ("if you put an am at fwd, can only be a
+  ST or SS; an AM may play up front, as false 9 only ("if you put an am at fwd, can only be a
   false 9", then "any AM"); a winger never takes a striker role ("make it so wingers cant be false
   9"); the pressing winger goes to a W only (Craig, 9 and 10 Nov 2026, on #1196). A role a player
   can't take isn't offered to him. `S05.29`

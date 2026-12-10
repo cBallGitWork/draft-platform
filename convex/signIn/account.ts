@@ -4,6 +4,8 @@ import { currentLeagueOf, switchableLeagues } from "../leagues/lastLeague";
 import { isAdmin, signedInEmail } from "../shared/leagueAccess";
 import { leagueSummary, leaguesOf } from "../leagues/myLeagues";
 import { nameOf } from "../shared/displayNames";
+import { switchableEmail } from "../schema";
+import { emailsOffOf } from "./emailSwitches";
 
 /** Who this browser is signed in as, or null when signed out, their leagues (spec/12), those the
  *  league switcher offers, and the one the app is in (#76), always one of those: in a league is
@@ -17,6 +19,8 @@ export const signedInAs = query({
       email: v.string(),
       /** Their one display name across their leagues (spec/25 S25.2). */
       displayName: v.string(),
+      /** The emails they switched off on the Account page (S25.4). */
+      emailsOff: v.array(switchableEmail),
       isAdmin: v.boolean(),
       inLeague: v.boolean(),
       leagues: v.array(leagueSummary),
@@ -37,6 +41,7 @@ export const signedInAs = query({
     return {
       email,
       displayName: await nameOf(ctx, email),
+      emailsOff: await emailsOffOf(ctx, email),
       isAdmin: admin,
       inLeague: currentLeagueId !== null,
       leagues,

@@ -2,10 +2,10 @@
 // team's name, the deadline and its countdown, the opponent then, the last result, the form and the
 // table place, from the league's table and fixtures; and the Tactics tab's GW opponent widget.
 
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { AWARDS_SHOWN } from "../../../../src/myTeam/header/TeamHeader";
-import { awardLong, awardsHead, awardWords, olderAwardsWords, deadlineHead, meterListLabel, formHead, gameweekShort, placeWords, pointsShort, tableHead, versusWords } from "../../../../src/myTeam/header/words";
+import { awardsHead, awardWords, moreAwardsWords, deadlineHead, meterListLabel, formHead, gameweekShort, placeWords, pointsShort, tableHead, versusWords } from "../../../../src/myTeam/header/words";
 import { formLabel } from "../../../../src/shared/match/words";
 import { opponentTitle } from "../../../../src/myTeam/tactics/words";
 import { byeWords, leagueAverageWords, noFigureWords } from "../../../../src/myTeam/words";
@@ -67,15 +67,26 @@ describe("My team's header band", () => {
     expect([...meter(awardsHead).firstElementChild!.children].map((award) => award.textContent)).toEqual([awardWords("2026-10"), awardWords("2026-12")]);
   });
 
-  it("S09.8 caps the awards at the latest few, counting the earlier ones and naming them on hover (#2739)", async () => {
-    const months = ["2026-08", "2026-09", "2026-10", "2026-11", "2026-12"];
+  it("S09.8 shows the three newest awards, with \"and 4 more\" opening the full list", async () => {
+    const months = ["2026-08", "2026-09", "2026-10", "2026-11", "2026-12", "2027-01", "2027-02"];
     openTacticsTab({ tactics: SAVED, leagueTable: TABLE, awards: months });
     await screen.findByText(awardsHead);
-    const [earlier, ...shown] = [...meter(awardsHead).firstElementChild!.children];
-    const older = months.slice(0, months.length - AWARDS_SHOWN);
-    expect(earlier.textContent).toBe(olderAwardsWords(older.length));
-    expect(earlier.getAttribute("title")).toBe(older.map(awardLong).join("\n"));
-    expect(shown.map((award) => award.textContent)).toEqual(months.slice(-AWARDS_SHOWN).map(awardWords));
+    const reading = () => [...meter(awardsHead).firstElementChild!.children].map((line) => line.textContent);
+    expect(AWARDS_SHOWN).toBe(3);
+    expect(moreAwardsWords(4)).toBe("and 4 more"); // one-home-ok: S09.8's wording, pinned
+    expect(reading()).toEqual([...months.slice(-AWARDS_SHOWN).map(awardWords), moreAwardsWords(4)]);
+
+    fireEvent.click(within(meter(awardsHead) as HTMLElement).getByRole("button", { name: moreAwardsWords(4) }));
+    expect(reading()).toEqual(months.map(awardWords));
+    expect(within(meter(awardsHead) as HTMLElement).queryByRole("button")).toBeNull();
+  });
+
+  it("S09.8 shows every award with no \"more\" line when there are three or fewer", async () => {
+    const months = ["2026-10", "2026-11", "2026-12"];
+    openTacticsTab({ tactics: SAVED, leagueTable: TABLE, awards: months });
+    await screen.findByText(awardsHead);
+    expect(within(meter(awardsHead) as HTMLElement).queryByRole("button")).toBeNull();
+    expect([...meter(awardsHead).firstElementChild!.children].map((line) => line.textContent)).toEqual(months.map(awardWords));
   });
 
   it("S09.8 shows no awards for a team that has won none", async () => {

@@ -63,6 +63,16 @@ describe("who comes on", () => {
     expect(result.substitutions).toEqual([strikerReplacedBy(THIRD)]);
   });
 
+  test("S05.69 a bench player with no position is never brought on, even first on the bench", () => {
+    const { lineup, positions } = withBench([], ["ST"]);
+    expect(subbed(lineup, positions, plays(lineup, [STRIKER])).substitutions).toEqual([strikerReplacedBy(SECOND)]);
+
+    const alone = withBench([]);
+    const result = subbed(alone.lineup, alone.positions, plays(alone.lineup, [STRIKER]));
+    expect(result.substitutions).toEqual([]);
+    expect(result.unfilled).toEqual([STRIKER]);
+  });
+
   test("a sub who also didn't play is passed over", () => {
     const { lineup, positions } = withBench(["ST"], ["ST"]);
     const result = subbed(lineup, positions, plays(lineup, [STRIKER, FIRST]));

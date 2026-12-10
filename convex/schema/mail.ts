@@ -26,12 +26,19 @@ export const letterFields = {
   /** The moments its subject and body name, each marked where it goes and told in the reader's
    *  zone as they read it (#912, `letterMoments.ts`); absent on a letter that names none. */
   moments: v.optional(v.array(v.number())),
+  /** Whom its subject and body name, by email, each where the site marked them, told as their
+   *  name as it is read (S25.13, `letterMoments.ts`); a mark typed in it is never told (#3133).
+   *  Absent on a letter filed before it was kept, whose `{person:…}` marks are told as before. */
+  people: v.optional(v.array(v.string())),
   /** Its one link, to where you act on it or where what it reports shows (S16.2, S16.10); absent
    *  on a letter whose news shows nowhere, or one filed before letters held it. */
   link: v.optional(letterLink),
   /** A commissioner's letter filed to everyone in a league with none (spec/01 S01.2): it offers
    *  to ask to be commissioner while the league still has none (S01.3). */
   askToRun: v.optional(v.literal(true)),
+  /** The ask to be commissioner this letter asks its reader to vote on (spec/01 S01.8), with For
+   *  and Against while the vote runs; absent on every other letter. */
+  askVote: v.optional(v.id("commissionerAsks")),
   /** When `to` opened it; absent while unread. */
   readAt: v.optional(v.number()),
 };

@@ -9,11 +9,11 @@
 import type { RawBootstrap } from "./fpl/fpl";
 import type { RawPlFixture, RawPlSquadPlayer } from "./premierLeague/premierLeague";
 
-/** FPL's bootstrap with each man on the key players are on (S04.8). `sportmonksIds`, each FPL
+/** FPL's bootstrap with each man on the key players are on (S20.34). `sportmonksIds`, each FPL
  *  code's Sportmonks id through the link, is null while players are on FPL's codes, and the
  *  bootstrap passes as it is. Otherwise each man comes out on his Sportmonks id, so nothing past the
  *  seam sees an FPL code, and a man no link places (a deadline-day signing) is left out, hidden until
- *  the admin links him (Craig, 12 Nov 2026, on #1423), his per-season id in `hiddenIds`. */
+ *  the admin links him (S20.35; Craig, 12 Nov 2026, on #1423), his per-season id in `hiddenIds`. */
 export function keyedPlayers<Bootstrap extends Pick<RawBootstrap, "elements">>(
   bootstrap: Bootstrap,
   sportmonksIds: ReadonlyMap<number, number> | null,
@@ -28,7 +28,7 @@ export function keyedPlayers<Bootstrap extends Pick<RawBootstrap, "elements">>(
   return { bootstrap: { ...bootstrap, elements }, hiddenIds };
 }
 
-/** FPL's bootstrap with each club on the key clubs are on (S04.8). `sportmonksIds`, each FPL club
+/** FPL's bootstrap with each club on the key clubs are on (S20.34). `sportmonksIds`, each FPL club
  *  code's Sportmonks id through the link, is null while clubs are on FPL's codes, and the bootstrap
  *  passes as it is. Otherwise each club comes out on its Sportmonks id, and with it every player's
  *  club and every match's sides (`mapFpl`), so nothing past the seam sees an FPL club code. The

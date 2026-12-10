@@ -105,7 +105,8 @@ const lastLeagueFields = { email: v.string(), leagueId: v.id("leagues") };
  *  each says all a letter needs, as it was at the time. */
 export const leagueEvent = v.union(
   v.object({ kind: v.literal("created"), name: v.string(), maxTeams: v.number() }),
-  v.object({ kind: v.literal("commissionerNamed"), email: v.string(), replaced }),
+  /** `byVote` when the league voted them in (spec/01 S01.6), not someone named them. */
+  v.object({ kind: v.literal("commissionerNamed"), email: v.string(), replaced, byVote: v.optional(v.literal(true)) }),
   /** The commissioner `replaced` stepped down and `email` took the role on (spec/01 S01.5). */
   v.object({ kind: v.literal("commissionerSteppedDown"), email: v.string(), replaced: v.string() }),
   v.object({ kind: v.literal("coCommissionerNamed"), email: v.string(), replaced }),
@@ -248,13 +249,19 @@ export const leagueTables = {
     .index("by_waiversAt", ["waiversAt"])
     .index("by_offersAt", ["offersAt"]),
   unemailedDeletions: defineTable(unemailedDeletionFields).index("by_at", ["at"]),
-  /** A manager's ask to be commissioner of a league with none, which the admin approves or
-   *  refuses (spec/01 S01.3; ../leagues/commissionerAsks.ts). */
+  /** A manager's ask to be commissioner of a league with none, which the league votes on (spec/01
+   *  S01.6), or, asked before the vote, the admin approves or refuses (S01.3;
+   *  ../leagues/commissionerAsks.ts). */
   commissionerAsks: defineTable({
     leagueId: v.id("leagues"),
     email: v.string(),
-    /** Absent while it waits for the admin. */
+    /** Absent while it waits for the admin or its vote. */
     decision: v.optional(v.union(v.literal("approved"), v.literal("refused"))),
+    /** Its league vote, on an ask made since the vote: when it ends, its scheduled end, and who
+     *  voted each way, which nobody else reads before the result (S01.8). */
+    vote: v.optional(
+      v.object({ endsAt: v.number(), scheduledId: v.id("_scheduled_functions"), for: v.array(v.string()), against: v.array(v.string()) }),
+    ),
   })
     .index("by_leagueId_and_decision", ["leagueId", "decision"])
     .index("by_leagueId_and_email_and_decision", ["leagueId", "email", "decision"])

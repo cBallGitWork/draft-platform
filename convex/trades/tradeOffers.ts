@@ -7,6 +7,7 @@ import { checkSoon } from "../leagues/leagueChecks";
 import { offerLetter } from "../mail/tradeLetterWords";
 import { tradePick } from "../schema";
 import { managerOf, playerOrRefuse, refuse, teamIn } from "../shared/leagueAccess";
+import { unmarked } from "../shared/typedText";
 import { placeOf } from "../squads/squadPlace";
 import { squadWarning } from "../squads/squads";
 import { closeOffer, deadlinePassed, endOffer, heldInReview, leagueOffers } from "./tradeClose";
@@ -57,9 +58,9 @@ const offerArgs = {
 
 type OfferTerms = { gives: number[]; gets: number[]; picks?: TradePicks; note: string | null };
 
-/** The note as kept: trimmed, absent when blank. */
+/** The note as kept: trimmed, with no site mark (`unmarked`), absent when blank. */
 function keptNote(note: string | null): string | undefined {
-  const trimmed = note?.trim() ?? "";
+  const trimmed = unmarked(note ?? "");
   if (/[\r\n]/.test(trimmed)) refuse(offerRefusals.noteOneLine);
   if (trimmed.length > NOTE_MOST) refuse(offerRefusals.noteTooLong);
   return trimmed === "" ? undefined : trimmed;

@@ -15,7 +15,7 @@ import { scoredFixtures } from "../table/sentTables";
 import { formOf, RESULTS } from "../table/standings";
 import { gamesOf } from "../table/teamGames";
 import { draftIsOver, draftOf } from "../draft/draftRow";
-import { askStanding } from "../leagues/commissionerAsks";
+import { askStanding, askStandingShape } from "../leagues/commissionerAsks";
 import { leagueDeadlineOf } from "../gameweeks/leagueDeadlines";
 import { gameweekDeadline } from "../gameweeks/nextGameweek";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
@@ -115,7 +115,7 @@ export const leagueHome = v.object({
   /** In a league with no commissioner, where the reader, a manager in it, stands on asking to be
    *  its commissioner (commissionerAsks.ts's `askStanding`), for Run the league (S01.2): null once
    *  it has one, or for someone running no team in it. */
-  askToRun: v.union(v.null(), v.object({ asked: v.boolean() })),
+  askToRun: v.union(v.null(), askStandingShape),
 });
 export type LeagueHome = Infer<typeof leagueHome>;
 

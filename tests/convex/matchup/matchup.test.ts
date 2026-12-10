@@ -178,6 +178,16 @@ test("before a gameweek's deadline neither lineup shows, only who meets whom", a
   expect(read).toMatchObject({ kind: "headToHead", gameweek: GAMEWEEK + 1, game: { kind: "notBegun", opponent: { kind: "team", teamName: BOBS_TEAM } } });
 });
 
+test("S12.27: before a gameweek's deadline the matchup still carries both teams' colours, for its header", async () => {
+  const league = await scoresLeague();
+  await league.t.run(async (ctx) => {
+    await ctx.db.patch(league.annsTeam, { colours: ["red", "white"] });
+    await ctx.db.patch(league.bobsTeam, { colours: ["claret", "skyBlue"] });
+  });
+  const read = await matchupAs(league, ANN, { gameweek: GAMEWEEK + 1 });
+  expect(read).toMatchObject({ colours: ["red", "white"], game: { kind: "notBegun", opponent: { teamName: BOBS_TEAM, colours: ["claret", "skyBlue"] } } });
+});
+
 test("anyone in the league sees another team's matchup once the gameweek has begun", async () => {
   const league = await scoresLeague({ catToo: true });
   const read = await matchupAs(league, CAT, { teamId: league.annsTeam, gameweek: GAMEWEEK });

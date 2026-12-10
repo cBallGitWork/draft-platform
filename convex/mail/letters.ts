@@ -3,7 +3,7 @@ import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { everyLeague } from "../shared/cappedRead";
 import { isAdmin, teamsOf } from "../shared/leagueAccess";
 import { adminByline, displayNameOf, eventLetter } from "./letterWords";
-import { marking, type TellMoment } from "./letterMoments";
+import { marking, peopleMarked, type TellMoment } from "./letterMoments";
 import type { LeagueEvent } from "../schema";
 import type { LetterKind, LetterLink, LetterSender } from "./letterShape";
 import { eventLink, kindLink } from "./letterLinks";
@@ -18,12 +18,13 @@ export type Letter = Pick<Doc<"letters">, "subject" | "body" | "from">;
 /** A letter, or one that tells a time, which each reader reads in their own zone (#442, #912). */
 export type Written = Letter | ((tell: TellMoment) => Letter);
 
-/** `letter` as it is filed: any moment it tells marked, and kept with it (`letterMoments.ts`). */
-function filed(letter: Written): Letter & { moments?: number[] } {
-  if (typeof letter !== "function") return letter;
+/** `letter` as it is filed: any moment it tells marked, and kept with it, and whom the site's marks
+ *  in it name, so no mark typed in it is told (`letterMoments.ts`). */
+function filed(letter: Written): Letter & { moments?: number[]; people: string[] } {
+  if (typeof letter !== "function") return { ...letter, people: peopleMarked(letter) };
   const { tell, moments } = marking();
   const words = letter(tell);
-  return moments.length === 0 ? words : { ...words, moments };
+  return { ...words, people: peopleMarked(words), ...(moments.length === 0 ? {} : { moments }) };
 }
 
 /** Everyone with a part in the league, by email: its commissioner, co-commissioner and managers. */
@@ -47,7 +48,8 @@ export async function fileCommissionerLetter(ctx: MutationCtx, league: Doc<"leag
 
 /** Files `letter`, of `kind`, in the league's name to each of `to`, once each, ending in `link`,
  *  or with none given its kind's (`kindLink`, S16.2), from `sender` if a team or a runner did what
- *  it reports (S16.13), and offering to ask to be commissioner when `askToRun` (S01.3). The copy
+ *  it reports (S16.13), offering to ask to be commissioner when `askToRun` (S01.3), and asking for
+ *  a vote on `askVote`, an ask to be commissioner (S01.8). The copy
  *  to `by`, who wrote it or did what it reports, is filed read: they know. With no `by`, every copy
  *  is unread. */
 export async function fileLetter(
@@ -58,7 +60,7 @@ export async function fileLetter(
   letter: Written,
   by?: string,
   link?: LetterLink,
-  { askToRun = false, sender }: { askToRun?: boolean; sender?: LetterSender } = {},
+  { askToRun = false, sender, askVote }: { askToRun?: boolean; sender?: LetterSender; askVote?: Id<"commissionerAsks"> } = {},
 ): Promise<void> {
   const at = Date.now();
   const copy = filed(letter);
@@ -74,6 +76,7 @@ export async function fileLetter(
       ...(linkTo === undefined ? {} : { link: linkTo }),
       ...(sender === undefined ? {} : { sender }),
       ...(askToRun ? { askToRun: true as const } : {}),
+      ...(askVote === undefined ? {} : { askVote }),
       readAt: email === by ? at : undefined,
     });
   }
@@ -215,6 +218,8 @@ export function runnerSender(league: Doc<"leagues">, email: string): LetterSende
  *  trade's or a line-up's, from the league. */
 async function eventSender(ctx: QueryCtx, league: Doc<"leagues">, by: string, event: LeagueEvent): Promise<LetterSender | undefined> {
   const kind = kindOf(event);
+  // A vote's result is the league's, as a trade vote's is.
+  if (event.kind === "commissionerNamed" && event.byVote) return undefined;
   if (kind === "league" && "teamId" in event && event.teamId !== null) {
     const team = await ctx.db.get("teams", event.teamId);
     if (team?.managerEmail === by) return { team: event.teamId };

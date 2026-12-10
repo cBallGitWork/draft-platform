@@ -14,15 +14,14 @@ import {
   logViews,
   noFigureWords,
   noMatchesWords,
-  nothingEarnedWords,
   overriddenWasWords,
   postponedWords,
   pricedAtLabel,
   provisionalWords,
   roleLineLabel,
-  scoredUnderWords,
   SEASON_TITLE,
 } from "../../../src/playerCard/words";
+import { nothingEarnedWords, scoredUnderWords } from "../../../src/shared/match/words";
 import { ARSENAL, CHELSEA, COVENTRY } from "../../support/convex/footballRows.harness";
 import { STAT_CATALOGUE } from "../../../convex/scoring/statCatalogueList";
 import { GOALS } from "../../../convex/scoring/statKeys";
@@ -212,8 +211,8 @@ describe("the game log (#1027)", () => {
       columns.opponent,
       columns.score,
       columns.minutes,
-      { short: "AS", long: "Assists" },
-      { short: "GSC", long: "Goals scored" },
+      { short: "A", long: "Assists" },
+      { short: "G", long: "Goals scored" },
       { short: "TOU", long: "Touches" },
       columns.points,
     ]);

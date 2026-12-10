@@ -518,6 +518,50 @@
       }
     },
     {
+      "tableName": "emailsOff",
+      "indexes": [
+        {
+          "indexDescriptor": "by_email_and_kind",
+          "fields": [
+            "email",
+            "kind"
+          ]
+        }
+      ],
+      "stagedDbIndexes": [],
+      "searchIndexes": [],
+      "stagedSearchIndexes": [],
+      "vectorIndexes": [],
+      "stagedVectorIndexes": [],
+      "documentType": {
+        "type": "object",
+        "value": {
+          "email": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "kind": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "onTheClock"
+                },
+                {
+                  "type": "literal",
+                  "value": "waiverResults"
+                }
+              ]
+            },
+            "optional": false
+          }
+        }
+      }
+    },
+    {
       "tableName": "emailSends",
       "indexes": [
         {
@@ -4848,6 +4892,10 @@
                 {
                   "type": "literal",
                   "value": "skippedLeague"
+                },
+                {
+                  "type": "literal",
+                  "value": "sportmonksPastSquads"
                 }
               ]
             },
@@ -5572,6 +5620,13 @@
                         ]
                       },
                       "optional": false
+                    },
+                    "byVote": {
+                      "fieldType": {
+                        "type": "literal",
+                        "value": true
+                      },
+                      "optional": true
                     }
                   }
                 },
@@ -7337,6 +7392,45 @@
               ]
             },
             "optional": true
+          },
+          "vote": {
+            "fieldType": {
+              "type": "object",
+              "value": {
+                "endsAt": {
+                  "fieldType": {
+                    "type": "number"
+                  },
+                  "optional": false
+                },
+                "scheduledId": {
+                  "fieldType": {
+                    "type": "id",
+                    "tableName": "_scheduled_functions"
+                  },
+                  "optional": false
+                },
+                "for": {
+                  "fieldType": {
+                    "type": "array",
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "optional": false
+                },
+                "against": {
+                  "fieldType": {
+                    "type": "array",
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "optional": false
+                }
+              }
+            },
+            "optional": true
           }
         }
       }
@@ -7813,6 +7907,15 @@
             },
             "optional": true
           },
+          "people": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "string"
+              }
+            },
+            "optional": true
+          },
           "link": {
             "fieldType": {
               "type": "union",
@@ -7919,6 +8022,13 @@
             "fieldType": {
               "type": "literal",
               "value": true
+            },
+            "optional": true
+          },
+          "askVote": {
+            "fieldType": {
+              "type": "id",
+              "tableName": "commissionerAsks"
             },
             "optional": true
           },
@@ -32331,6 +32441,65 @@
           "since": {
             "fieldType": {
               "type": "number"
+            },
+            "optional": false
+          },
+          "pastSeasonLoad": {
+            "fieldType": {
+              "type": "literal",
+              "value": true
+            },
+            "optional": true
+          },
+          "name": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          }
+        }
+      }
+    },
+    {
+      "tableName": "playerSwitchRuns",
+      "indexes": [],
+      "stagedDbIndexes": [],
+      "searchIndexes": [],
+      "stagedSearchIndexes": [],
+      "vectorIndexes": [],
+      "stagedVectorIndexes": [],
+      "documentType": {
+        "type": "object",
+        "value": {
+          "exportedTo": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "startedAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "table": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "cursor": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "optional": false
           }

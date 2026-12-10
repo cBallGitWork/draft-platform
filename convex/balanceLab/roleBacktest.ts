@@ -17,7 +17,8 @@ import type { LabRole } from "./labReportShape";
 // until it lands within the margin, for a session Craig watches to put in a patch, old against new
 // (Craig, 17 Nov 2026, on #1446). Pure: run on dev by roleBacktestRun.ts.
 
-/** Each past man matched to his Sportmonks player, by his FPL code: his Sportmonks positions. */
+/** Each past man matched to his Sportmonks player, by the key past rows are on (his FPL code, or
+ *  his Sportmonks id after the switch): his Sportmonks positions. */
 export type MatchedPositions = ReadonlyMap<number, readonly Position[]>;
 
 /** Whether a past man may take a role: one matched, by his Sportmonks positions; one unmatched (no

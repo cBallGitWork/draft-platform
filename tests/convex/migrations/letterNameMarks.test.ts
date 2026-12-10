@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import { startingName } from "../../../convex/mail/letterWords";
+import { SITE_MARK } from "../../../convex/shared/siteMark";
 import { ANN, BOB, COMMISSIONER, actingAs, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
 import { everyJobRuns } from "../../support/convex/test.harness";
 
@@ -8,12 +9,14 @@ import { everyJobRuns } from "../../support/convex/test.harness";
 // #3129 baked each person's starting name in; the one-off swaps each for the mark Mail tells as the
 // name they have now.
 
-/** Each letter as one filed before #3129 held it: each person's starting name, never a mark. */
+/** Each letter as one filed before #3129 held it: each person's starting name, never a mark, and no
+ *  `people` kept with it. */
 const asFiledBefore = (t: TestConvex) =>
   t.run(async (ctx) => {
-    const unmarked = (text: string) => text.replace(/\{person:([^{}]+)\}/g, (_mark, email: string) => startingName(email));
+    const mark = new RegExp(`${SITE_MARK}([^${SITE_MARK}]+)${SITE_MARK}`, "g");
+    const unmarked = (text: string) => text.replace(mark, (_mark, email: string) => startingName(email));
     for (const row of await ctx.db.query("letters").collect()) {
-      await ctx.db.patch("letters", row._id, { subject: unmarked(row.subject), body: unmarked(row.body) });
+      await ctx.db.patch("letters", row._id, { subject: unmarked(row.subject), body: unmarked(row.body), people: undefined });
     }
   });
 const migrate = async (t: TestConvex) => {
@@ -46,6 +49,17 @@ test("S25.13 a name inside a sentence takes the new name, and the same word as o
 
   const letter = (await mailOf(t, WILL)).find(({ subject }) => subject === prose);
   expect(letter?.body).toMatch(/^\S+ added Will Grigg as the manager\. It will open soon\.$/);
+});
+
+test("S25.13 a letter filed keeping whom it names already marks them, so the one-off leaves it as filed", async () => {
+  const WILL = "will@example.com";
+  const { t, leagueId } = await freshLeague({ managers: [WILL] });
+  const filed = { subject: "Team news", body: "commish added will as the manager." };
+  await t.run((ctx) => ctx.db.insert("letters", { to: WILL, leagueId, at: 1, ...filed, people: [] }));
+  await changes(t, WILL, "Will Grigg");
+  await migrate(t);
+
+  expect((await mailOf(t, WILL)).find(({ subject }) => subject === filed.subject)?.body).toBe(filed.body);
 });
 
 test("S25.13 a starting name two people share stays as it is, since it can't say whose it is", async () => {

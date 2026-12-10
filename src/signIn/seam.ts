@@ -3,6 +3,7 @@
 
 import type { Id } from "../../convex/_generated/dataModel";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
+import type { SwitchableEmail } from "../../convex/signIn/emailSwitches";
 import type { Change } from "../shared/refusal";
 
 /** Who is at the screen, their leagues, and the one the app is in (convex/signIn/account.ts): in a league
@@ -14,6 +15,8 @@ export type Session =
       email: string;
       /** Their one display name across their leagues (spec/25 S25.2). */
       displayName: string;
+      /** The emails they switched off on the Account page (spec/25 S25.4). */
+      emailsOff: readonly SwitchableEmail[];
       isAdmin: boolean;
       inLeague: boolean;
       leagues: readonly LeagueSummary[];
@@ -33,4 +36,6 @@ export type AuthActions = {
   signOut(): Promise<void>;
   /** Changes the signed-in person's display name in all their leagues (spec/25 S25.2, S25.3). */
   changeDisplayName(name: string): Change;
+  /** Switches the signed-in person's `kind` email on or off (spec/25 S25.4). */
+  switchEmail(kind: SwitchableEmail, on: boolean): Change;
 };

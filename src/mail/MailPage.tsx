@@ -15,7 +15,10 @@ import type { MailSeam } from "./seam";
 import { foldedGlyph } from "../shared/controls/words";
 import { letterLinkTarget } from "./letterLinks";
 import { WriteToLeague } from "./WriteToLeague";
+import { ManagerName } from "../ui/ManagerName";
+import { LetterText, OfferLetter } from "./OfferLetter";
 import { AskToRun } from "../shared/AskToRun";
+import { AskVote } from "./AskVote";
 import type { StarterNeedingYou } from "../shared/words";
 import { MY_TEAM_PATH } from "../frame/menu";
 import {
@@ -124,7 +127,7 @@ export function MailPage({
         {reading === "writing" ? (
           <WriteToLeague leagues={writableLeagues} cut={leaguesCut} writeToLeague={mail.writeToLeague} />
         ) : openLetter ? (
-          <OpenLetter letter={openLetter} inLeague={inLeague} ask={mail.askToBeCommissioner} />
+          <OpenLetter letter={openLetter} inLeague={inLeague} mail={mail} />
         ) : (
           <div className="bg-panel">
             <PanelNote>{noLetterOpenWords}</PanelNote>
@@ -218,6 +221,7 @@ function LetterRow({ letter, isOpen, open }: { letter: LetterSummary; isOpen: bo
         <span className="min-w-0">
           {!letter.read && <span className="sr-only">{unreadWords}: </span>}
           <span className="block truncate text-muted">{senderWords(letter.sender)}</span>
+          {letter.sender.by === "team" && <ManagerName name={letter.sender.manager} />}
           <span className={`block truncate ${letter.read ? "text-soft" : "font-semibold text-fact"}`}>{letter.subject}</span>
         </span>
         <time dateTime={new Date(letter.at).toISOString()} className="text-muted">
@@ -230,10 +234,15 @@ function LetterRow({ letter, isOpen, open }: { letter: LetterSummary; isOpen: bo
 
 /** The open letter: its kind, who it's from and when on the plate, then its subject over its text,
  *  and last its one link, where the reader can open it (S16.2), or the ask to be commissioner
- *  (`AskToRun`). */
-function OpenLetter({ letter, inLeague, ask }: { letter: LetterSummary; inLeague: (leagueId: Id<"leagues">) => boolean; ask: MailSeam["askToBeCommissioner"] }) {
+ *  (`AskToRun`), or the vote on one (`AskVote`). */
+function OpenLetter({ letter, inLeague, mail }: { letter: LetterSummary; inLeague: (leagueId: Id<"leagues">) => boolean; mail: MailSeam }) {
   const link = letter.link === null ? null : letterLinkTarget(letter.link, inLeague);
-  const from = fromWords(senderWords(letter.sender));
+  const from = (
+    <span className="min-w-0">
+      {fromWords(senderWords(letter.sender))}
+      {letter.sender.by === "team" && <ManagerName name={letter.sender.manager} />}
+    </span>
+  );
   const title = letter.kind === null ? from : (
     <span className="flex items-center gap-2">
       <KindChip>{letterKindWords[letter.kind]}</KindChip>
@@ -244,13 +253,18 @@ function OpenLetter({ letter, inLeague, ask }: { letter: LetterSummary; inLeague
     <Panel title={title} aside={<time dateTime={new Date(letter.at).toISOString()}>{letterWhen(letter.at)}</time>} className="min-w-0">
       <article className="flex flex-col gap-3 p-4">
         <h3 className="text-heading font-bold text-fact">{letter.subject}</h3>
-        <p className="whitespace-pre-line wrap-anywhere">{letter.body}</p>
+        {letter.link !== null && "offer" in letter.link ? (
+          <OfferLetter letterId={letter.letterId} body={letter.body} useOffer={mail.useOffer} />
+        ) : (
+          <LetterText body={letter.body} />
+        )}
         {link !== null && (
           <Link {...link.target} className="secondary-action self-start">
             {link.words} {foldedGlyph}
           </Link>
         )}
-        {letter.askToRun !== null && <AskToRun {...letter.askToRun} ask={ask} />}
+        {letter.askToRun !== null && <AskToRun {...letter.askToRun} ask={mail.askToBeCommissioner} />}
+        {letter.askVote !== null && <AskVote {...letter.askVote} vote={mail.voteOnAsk} />}
       </article>
     </Panel>
   );

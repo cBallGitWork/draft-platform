@@ -3,6 +3,7 @@ import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import { internalMutation } from "../_generated/server";
 import { scheduleEveryLeague, takeAllOrThrow } from "../shared/cappedRead";
+import { SITE_MARK } from "../shared/siteMark";
 import { displayNameOf, startingName } from "../mail/letterWords";
 
 // The one-off for #3131 (Craig, 10 Dec 2026: "yes, old letters included", spec/25 S25.13): a letter
@@ -57,13 +58,17 @@ const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  *  ordinary word ("the draft will open", for will@…) stays a word. */
 const NAME_GOES = String.raw`(?<=^|\. |\n\n|(?:named|removed|added|invited|sent|cancelled|approved|accepted|in place of|, and) )`;
 
+/** Any mark a letter holds: the site's for a person (`personMark`), or one in braces, such as a
+ *  moment's or a person's from before the site's marks. */
+const A_MARK = `${SITE_MARK}[^${SITE_MARK}]*${SITE_MARK}|\\{[^{}]*\\}`;
+
 /** Rewrites `text` with each starting name in `owners`, where a letter puts a name, swapped for its
- *  owner's mark, leaving any mark it holds, such as a moment's, as it is. */
+ *  owner's mark, leaving any mark it holds as it is. */
 function marked(text: string, owners: ReadonlyMap<string, string>): string {
   if (owners.size === 0) return text;
   // Longest first, so "ann.lee" is never read as "ann"; a name's characters can't run on after it.
   const names = [...owners.keys()].sort((a, b) => b.length - a.length).map(escaped).join("|");
-  const pattern = new RegExp(`(\\{[^{}]*\\})|${NAME_GOES}(${names})(?![\\w%+-]|\\.\\w)`, "g");
+  const pattern = new RegExp(`(${A_MARK})|${NAME_GOES}(${names})(?![\\w%+-]|\\.\\w)`, "g");
   return text.replace(pattern, (_whole, mark: string | undefined, name: string) => (mark !== undefined ? mark : displayNameOf(owners.get(name)!)));
 }
 
@@ -83,7 +88,8 @@ export const markLeagueLetterNames = internalMutation({
     if (shared.length > 0) console.warn(`League ${leagueId}: letters naming ${shared.join(", ")} keep the name, as two or more people start with it`);
     let changed = 0;
     for (const letter of letters) {
-      if (letter.from !== undefined) continue;
+      // A letter keeping its `people` was filed with every name marked, so only one without is old.
+      if (letter.from !== undefined || letter.people !== undefined) continue;
       const subject = marked(letter.subject, owners);
       const body = marked(letter.body, owners);
       if (subject === letter.subject && body === letter.body) continue;

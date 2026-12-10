@@ -8,6 +8,7 @@ import { position } from "../schema";
 import { latestSiteScoring } from "../scoring/siteVersions";
 import { scoringSetShape, type StoredScoringSet } from "../scoring/scoringSetShape";
 import { takeAllOrThrow } from "../shared/cappedRead";
+import { savedSetting } from "../shared/platformSettingRows";
 import { pastStarts } from "./balanceLabRun";
 import { backtestLines, roleAverages, roleBacktest, type RoleAverage } from "./roleBacktest";
 
@@ -20,17 +21,19 @@ import { backtestLines, roleAverages, roleBacktest, type RoleAverage } from "./r
 // than 0.25 off its target. A session Craig watches runs it, commits that file and puts any refit
 // in a patch (Craig, 17 Nov 2026, on #1446).
 
-/** Each Premier League man linked to FPL's code (#1421), by that code: his Sportmonks positions,
- *  none where Sportmonks has given him none yet. */
+/** Each Premier League man linked to FPL's code (#1421), by the key past rows are on: that code
+ *  while players are on FPL's codes, his Sportmonks id once the switch has converted them (S20.34).
+ *  His Sportmonks positions, none where Sportmonks has given him none yet. */
 export const matchedPositions = internalQuery({
   args: {},
-  returns: v.array(v.object({ fplCode: v.number(), positions: v.array(position) })),
+  returns: v.array(v.object({ player: v.number(), positions: v.array(position) })),
   handler: async (ctx) => {
     const links = await takeAllOrThrow(
       ctx.db.query("sportmonksFplLinks").withIndex("by_kind_and_code", (q) => q.eq("kind", "player")),
       PLAYERS_MOST,
       `More than ${PLAYERS_MOST} men are linked to FPL's codes`,
     );
+    const onSportmonksIds = (await savedSetting(ctx, "playerKey")) === "sportmonksId";
     return Promise.all(
       links.flatMap(({ code, fplCode }) => {
         if (fplCode === null) return [];
@@ -39,7 +42,10 @@ export const matchedPositions = internalQuery({
             .query("sportmonksPlayerStarts")
             .withIndex("by_playerCode", (q) => q.eq("playerCode", code))
             .unique()
-            .then((row) => ({ fplCode, positions: row === null ? [] : sportmonksPositionsOf(row.starts, row.label ?? null).positions.map(({ position }) => position) })),
+            .then((row) => ({
+              player: onSportmonksIds ? code : fplCode,
+              positions: row === null ? [] : sportmonksPositionsOf(row.starts, row.label ?? null).positions.map(({ position }) => position),
+            })),
         ];
       }),
     );
@@ -58,9 +64,9 @@ export const run = internalAction({
   }),
   handler: async (ctx): Promise<{ lines: string[]; averages: RoleAverage[] }> => {
     const set: StoredScoringSet = await ctx.runQuery(internal.balanceLab.roleBacktestRun.latestSet, {});
-    const matched: { fplCode: number; positions: Position[] }[] = await ctx.runQuery(internal.balanceLab.roleBacktestRun.matchedPositions, {});
+    const matched: { player: number; positions: Position[] }[] = await ctx.runQuery(internal.balanceLab.roleBacktestRun.matchedPositions, {});
     const starts = await pastStarts(ctx);
-    const backtest = roleBacktest(set, starts, new Map(matched.map(({ fplCode, positions }) => [fplCode, positions])));
+    const backtest = roleBacktest(set, starts, new Map(matched.map(({ player, positions }) => [player, positions])));
     const lines = backtestLines(backtest);
     for (const line of lines) console.log(line);
     return { lines, averages: roleAverages(backtest.roles) };

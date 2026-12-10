@@ -66,7 +66,7 @@ describe("a saved lineup", () => {
     await ann.save(sweeper);
     expect(await ann.mine(NEXT)).toEqual(saved(sweeper, NEXT));
     const misplaced: Lineup = { ...FOUR_FOUR_TWO, starters: [{ ...keeper, role: "poacher" }, ...rest] };
-    await expectRefused(ann.save(misplaced), `"poacher" isn't a role for centre in goal, so ${nameOf(keeper.playerCode)} can't play it.`);
+    await expectRefused(ann.save(misplaced), `Poacher isn't a role for centre in goal, so ${nameOf(keeper.playerCode)} can't play it.`); // one-home-ok: pins the exact words a manager reads
   });
 
   test("saves a role removed from the set as the slot's first, never refused for it (#841)", async () => {

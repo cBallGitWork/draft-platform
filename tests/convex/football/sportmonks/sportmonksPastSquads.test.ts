@@ -6,7 +6,7 @@ import { expect, test, vi } from "vitest";
 import { leagueSeasonsUrl, PAST_SQUAD_INCLUDES, seasonTeamsUrl } from "../../../../convex/football/sportmonks/sportmonks";
 import { pastSquadMen } from "../../../../convex/football/sportmonks/sportmonksPastSquads";
 import type { RawTeam } from "../../../../convex/football/sportmonks/sportmonksRaw";
-import { freshConvex, silenceConsoleError, type TestConvex } from "../../../support/convex/test.harness";
+import { freshConvex, pendingJobs, silenceConsoleError, type TestConvex } from "../../../support/convex/test.harness";
 import { SM, sportmonksSeason } from "../../../support/recorded/sportmonks.payloads";
 import { fakeSportmonks, PREMIER_LEAGUE, premierLeagueOn, REFUSED, syncs, useSportmonks } from "../../../support/convex/sportmonks.harness";
 import { internal } from "../../../../convex/_generated/api";
@@ -64,14 +64,19 @@ test("S14.16: the Premier League's run stores each past season held, a row a man
   expect(await stored(t)).toHaveLength(men.length);
 });
 
-test("S14.16: a past season's failed read fails the Premier League's run naming the season, and stores none of that season", async () => {
-  silenceConsoleError();
+test("S14.36: a past season's failed read is logged and emailed naming the season, stores none of it, and the Premier League's run still links", async () => {
+  const logged = silenceConsoleError();
   const t = freshConvex();
   await holdPastSeasons(t, [2024, 2025]);
   await run(t, fakeWithPast(squadsUrl(2025)));
 
-  const failed = (await syncs(t)).find((row) => row.competition === PREMIER_LEAGUE);
-  expect(failed?.outcome).toEqual({ ok: false, error: expect.stringContaining(`squads for 2025 failed: ${squadsUrl(2025)} answered 403: ${REFUSED}`) });
+  const failure = `squads for 2025 failed: ${squadsUrl(2025)} answered 403: ${REFUSED}`;
+  const premierLeague = (await syncs(t)).find((row) => row.competition === PREMIER_LEAGUE);
+  expect(premierLeague?.outcome.ok).toBe(true);
+  expect(await t.run((ctx) => ctx.db.query("sportmonksFplLinks").first())).not.toBeNull();
+  expect(logged).toHaveBeenCalledWith(expect.stringContaining(failure));
+  const emails = await pendingJobs(t, internal.admin.feedFailureEmails.send);
+  expect(emails.map((job) => job.args[0])).toEqual([expect.objectContaining({ feed: "sportmonksPastSquads", about: { failure: expect.stringContaining(failure) } })]);
   expect([...new Set((await stored(t)).map(({ season }) => season))]).toEqual([2024]);
 
   // The next run reads only the season still missing.

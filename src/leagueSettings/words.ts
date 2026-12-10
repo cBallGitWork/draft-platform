@@ -20,6 +20,8 @@ import { AREA_WORDS, atMostWords, BID_ORDER_TITLE, commissionerVetoWords, failed
 import { inUnit, type PickClockUnit } from "./pickClock";
 
 export const SETTINGS_TITLE = "League settings";
+/** League settings' name in the league's own menu, where every manager reads the rules (S03.12). */
+export const RULES_TITLE = "Rules";
 export const loadingWords = "Loading the league settings…";
 
 export const fixturesTitle = "Fixtures";
@@ -239,8 +241,7 @@ export const editGameweeksWords = "Edit ›";
 export const gameweeksLoadingWords = "Loading the gameweeks…"; // one-home-ok: the Gameweeks screen's own words are another feature's, which featureImports keeps out
 /** A ticked gameweek before the scoring start, the start itself, and an unticked gameweek. */
 export const noScoresWords = "No scores";
-export const scoringStartsWords = "Scoring starts";
-export const notUsedWords = "Not used";
+export { notUsedWords, scoringStartsWords } from "../shared/when/words";
 export const draftWidgetTitle = "The draft";
 export const draftRoundsLabel = "Rounds";
 export const draftPicksLabel = "Picks";

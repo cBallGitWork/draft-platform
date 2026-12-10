@@ -45,6 +45,7 @@ export { siteScoringKind } from "./schema/scoring";
 export { placementShape, planSlotShape } from "./schema/lineup";
 export { rankedPlayer, tradedPick } from "./schema/draft";
 export { pastSeasonPlayer, pastSeasonRow } from "./schema/pastSeasons";
+export { SWITCHABLE_EMAILS, switchableEmail } from "./schema/signIn";
 export { platformSettingName } from "./schema/platform";
 export { recapTeamPoints } from "./schema/recaps";
 export { scoutState } from "./schema/scouting";

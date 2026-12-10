@@ -79,7 +79,7 @@ export const savedWords = (at: number, forGameweek?: number) =>
 export const saveFailedWords = failedWords("the line-up wasn't saved");
 /** Said once the tab reloads a line-up another tab saved (spec/05 `S05.55`); a move this tab sent
  *  meanwhile is refused in the server's words (lineupWords.ts `changedElsewhere`). */
-export const reloadedWords = "Line-up changed in another tab: reloaded.";
+export const reloadedWords = "Line-up reloaded. It was changed in another tab.";
 export const planSaveFailedWords = failedWords("the preset wasn't saved");
 export const planDeleteFailedWords = failedWords("the preset wasn't deleted");
 /** A plan loaded with roles the league no longer offers in their slot (Craig, 6 Nov 2026, #992). */
@@ -110,9 +110,9 @@ export const selectionTableLabel = "Your squad: the eleven, then the bench in or
 /** A lit player's name in the Selection table: the name his row shows, then the swap (WCAG 2.5.3;
  *  S12.14): "Watkins, Swap Haaland with Watkins". */
 export const swapInTableLabel = (name: string, other: string) => `${other}, ${swapLabel(name, other)}`;
-/** What a row's stars rate, named on them: "Role fit 4 of 5" (plate.md, Marks: Stars); also the
- *  Selection table's and the role card's column head. */
-export const ROLE_FIT_SUBJECT = "Role fit";
+/** What a row's stars rate, named on them: "Suits 4 of 5" (plate.md, Marks: Stars; #2448's
+ *  name for it); also the Selection table's and the role card's column head. */
+export const ROLE_FIT_SUBJECT = "Suits";
 export const selectionColumns = {
   position: { short: "Pos", long: "His place in your formation, or bench place and main position" },
   player: { short: "Player", long: "Player" },
@@ -173,7 +173,7 @@ export const newsLineWords = (news: string) => `: ${news}`;
 /** A line for each area whose starters a lowered or raised league limit leaves outside it, to fix
  *  before the deadline (S03.11; Craig, 2 Dec 2026, on #2788). */
 export const areaLimitLineWords = (area: Area, starting: number, { minimum, maximum }: AreaLimit) =>
-  starting > maximum ? `${AREA_WORDS[area]}: ${starting} starting, the league's most is ${maximum}` : `${AREA_WORDS[area]}: ${starting} starting, the league's fewest is ${minimum}`;
+  starting > maximum ? `${AREA_WORDS[area]}: ${starting} starting. The league allows at most ${maximum}.` : `${AREA_WORDS[area]}: ${starting} starting. The league needs at least ${minimum}.`;
 export const nothingToCheckWords = "No one in your XI is out of position or has news.";
 export const opponentTitle = (gameweek: number) => `${gameweekShort(gameweek)} opponent`;
 

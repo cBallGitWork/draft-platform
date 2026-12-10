@@ -117,10 +117,10 @@ async function sakaUnlinkedOn(key: "fplCode" | "sportmonksId") {
   return t.query(unlinkedCodes.unlinkedSaved, {});
 }
 
-test("S04.8: once players are on Sportmonks' ids, a man FPL lists whom no link places, hidden, waits on the admin's list", async () => {
+test("S20.35: once players are on Sportmonks' ids, a man FPL lists whom no link places, hidden, waits on the admin's list", async () => {
   expect(await sakaUnlinkedOn("sportmonksId")).toEqual([{ fplCode: PLAYER_CODE.saka, name: null, since: RAN_AT }]);
 });
 
-test("S04.8: while players are on FPL's codes, a man FPL lists is never hidden, so he isn't on the list for it", async () => {
+test("S20.35: while players are on FPL's codes, a man FPL lists is never hidden, so he isn't on the list for it", async () => {
   expect(await sakaUnlinkedOn("fplCode")).toEqual([]);
 });

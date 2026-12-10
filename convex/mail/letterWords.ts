@@ -4,8 +4,8 @@ import type { LeagueRules } from "../rules/leagueRulesShape";
 import { autoTeamSwitchedWords } from "../lineup/autoTeamWords";
 import type { LeagueEvent } from "../schema";
 import { overrideLetterWords } from "./overrideLetterWords";
-import { claimedBody, letGoBody, onWaiversWords, pickedUpBody, wonBidWords } from "./waiverLetterWords";
-import type { TellMoment } from "./letterMoments";
+import { backToFreeAgentsWords, claimedBody, letGoBody, onWaiversWords, pickedUpBody, wonBidWords } from "./waiverLetterWords";
+import { personMark, type TellMoment } from "./letterMoments";
 import type { Words } from "./letterShape";
 
 // What the letters Mail files about a league's events say (spec/15: nothing changes quietly), in
@@ -17,7 +17,7 @@ export const adminByline = "The admin";
 /** How a letter names the person with `email`: by their display name, never the address, so no
  *  manager reads another's (spec/16 S16.11). It is a mark Mail tells as the name they have when
  *  the letter is read (`letterMoments.ts`), so a name they change reaches old letters too (S25.13). */
-export const displayNameOf = (email: string) => `{person:${email}}`;
+export const displayNameOf = personMark;
 
 /** The display name someone starts with: the part of their email before the @ (S16.11, S25.15). */
 export const startingName = (email: string) => email.split("@")[0];
@@ -28,6 +28,17 @@ const forTeam = (teamName: string | null) => teamName ?? aNewTeamWords;
 /** The letter's words when commissioner `replaced` steps down and `email` takes the role on (S01.5). */
 export const steppedDownBody = (replaced: string, email: string) =>
   `${displayNameOf(replaced)} stepped down as the league's commissioner, and ${displayNameOf(email)} takes the role on.`;
+/** The letter asking each other manager still playing to vote on `email`'s ask to be commissioner
+ *  (spec/01 S01.8): nobody sees how it stands until the result. */
+export const askVoteLetter = (email: string): Words => ({
+  subject: `${displayNameOf(email)} asks to be commissioner`,
+  body: `Vote For or Against. ${displayNameOf(email)} becomes commissioner as soon as most of the other managers vote For. If that doesn't happen within 24 hours, the ask fails. Nobody sees how the vote stands until it ends.`,
+});
+/** The letter to a manager whose ask to be commissioner the league voted down (spec/01 S01.9). */
+export const askVotedDownLetter: Words = {
+  subject: "You weren't voted commissioner",
+  body: "Your ask to be commissioner didn't get a majority in 24 hours. You can ask again now.",
+};
 /** The subject of the letter naming `email` the league's commissioner, however the role came. */
 export const commissionerSubject = (email: string) => `${displayNameOf(email)} is the commissioner`;
 const joinedSubject = ({ email, teamName }: { email: string; teamName: string }) => `${displayNameOf(email)} joined as manager of ${teamName}`;
@@ -40,7 +51,9 @@ export function eventLetter(event: LeagueEvent, who: string, tell: TellMoment): 
     case "commissionerNamed":
       return {
         subject: commissionerSubject(event.email),
-        body: `${who} named ${displayNameOf(event.email)} the league's commissioner${inPlaceOf(event.replaced)}.`,
+        body: event.byVote
+          ? `The league voted ${displayNameOf(event.email)} in as commissioner.`
+          : `${who} named ${displayNameOf(event.email)} the league's commissioner${inPlaceOf(event.replaced)}.`,
       };
     case "commissionerSteppedDown":
       return {
@@ -123,7 +136,7 @@ export function eventLetter(event: LeagueEvent, who: string, tell: TellMoment): 
         subject: `${event.teamName} dropped ${event.playerName}`,
         body: event.toWaivers
           ? `${who} dropped ${event.playerName} from ${event.teamName}. He's released, and bids on him settle in ${onWaiversWords}.`
-          : `${who} dropped ${event.playerName} from ${event.teamName}. He was signed since the last deadline, so he's a free agent again.`,
+          : `${who} dropped ${event.playerName} from ${event.teamName}. ${backToFreeAgentsWords}`,
       };
     case "playerClaimed":
       return { subject: wonBidWords(event.teamName, event.playerName), body: claimedBody(event, who) };
@@ -205,7 +218,7 @@ export const matchWords = (home: string, away: string) => `${home} v ${away}`;
 const RULES_PART_WORDS: Record<keyof LeagueRules | "scoring" | "oddTeamOut", string> = {
   format: "format",
   squad: "squad limits",
-  areaLimits: "limits on the pitch",
+  areaLimits: "limits for each area",
   presets: "formations",
   classics: "classic formations",
   deadline: "deadline",

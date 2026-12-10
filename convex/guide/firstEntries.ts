@@ -21,7 +21,15 @@ export const FIRST_GUIDE: readonly { section: string; entries: readonly DraftEnt
         text: "A draft league is you and your mates, each running a team. Nobody shares a player. Once he's on your team, he's yours until you drop or trade him.\n\nEach gameweek you play one other team head to head. A win is 3 points in the table and a draw is 1, as in real football.",
       },
       {
+        title: "Joining with an invite",
+        text: "Your commissioner can email you an invite, for a team already in the league or a new one. You join the first time you sign in. It lasts 7 days. If yours has run out or been cancelled, ask your commissioner for a new one.\n\nA league can also have an invite link. Open it, sign in and ask to join. Your commissioner says yes or no, and you get an email once you're in.",
+      },
+      {
         title: "The draft",        text: "Before the season, the teams take turns picking players until every squad is full. Your queue is your own ranked list. If it's your turn and you're not there, auto-pick takes the top player left on it. When your queue runs out, auto-pick uses the site's ranking.\n\nAuto-pick never takes a player on your do-not-draft list. A player you can't fit in your squad is greyed out.",
+      },
+      {
+        title: "Draft order",
+        text: "The draft is a snake. The order flips every round, so the team that picks last in one round picks first in the next.\n\nYour commissioner sets the order, or draws it at random, before the draft starts. If they do neither, teams pick in the order they joined. A team that joins after the order is set goes to the bottom. See [Rules].",
       },
       {
         title: "Squad and line-up",
@@ -30,6 +38,14 @@ export const FIRST_GUIDE: readonly { section: string; entries: readonly DraftEnt
       {
         title: "The deadline",
         text: "One deadline each gameweek locks every line-up at once: players, formation, roles and team instructions. Every player locks at the same time.\n\nYour league sets when it falls. See [League settings]. Once it has passed it stays put, even if a match is then postponed.",
+      },
+      {
+        title: "Table tie-breaks",
+        text: "When teams are level on points, the tie-breaks split them: Points for, Head-to-head and Points against. Your league sets their order. See [Rules].\n\nA change to the order counts from the next gameweek. Places in gameweeks already played stay as they were.",
+      },
+      {
+        title: "Play-offs",
+        text: "Play-offs are extra games after the season that settle the final places. Your league sets how many teams are in them and how many legs each tie has. See [Rules].",
       },
       {
         title: "Getting around",
@@ -56,8 +72,8 @@ export const FIRST_GUIDE: readonly { section: string; entries: readonly DraftEnt
         text: "Stars rank a player in a role against everyone who can play in the same part of the pitch. They go by what he'd have scored in that role over his recent matches. Five stars is the best and half a star the lowest.\n\nA question mark means he hasn't played enough for us to be sure. A dash means he's new to the Premier League and we have no matches for him.\n\nStars are a guide. They never change his points.",
       },
       {
-        title: "Role fit and Best role",
-        text: "Role fit is his stars for the role he plays now. Best role is the role he has the most stars for.\n\nNeither changes his points. They show where he's likely to earn the most.",
+        title: "Suits and Best role",
+        text: "Suits is how many stars he has in the role he plays now. Best role is the role he has the most stars for.\n\nNeither changes his points. They show where he's likely to earn the most.",
       },
       {
         title: "Best XI",        text: "Best XI picks the strongest eleven for your formation, going by stars. You can change any of it before the deadline.",
