@@ -73,8 +73,8 @@ const reportForLead = v.object({
 });
 
 /** The reports the lead hasn't copied to GitHub yet, oldest first, at most FEEDBACK_COPIED_A_PASS;
- *  `more` says others wait for its next pass. Internal: the lead runs it with the deployment's key
- *  (Craig, 10 Dec 2026, on #2880). */
+ *  `more` says others wait for its next pass (S15.16). Internal, so the site can't reach it: the
+ *  lead runs it from GitHub with the deployment's key. */
 export const forLead = internalQuery({
   args: {},
   returns: v.object({ reports: v.array(reportForLead), more: v.boolean() }),
