@@ -99,6 +99,9 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
       the first reads "Draft Sat 19:00", in a break "Break · reopens Wed" (`spec/13`, S13.9), and
       once the season is over "Season over" (Craig, 18 Nov 2026: "Same 4 boxes, say what's
       true"). `S12.22`
+    - A league with no draft row whose teams already hold players (filled without a draft, as one
+      moved from Fantrax) skips the Draft box and goes straight to the next deadline; one with no
+      draft row and empty squads keeps "Draft —" (Craig, 19 Nov and 10 Dec 2026, on #2717). `S12.43`
     - A placeholder keeps its outline, with its label written inside in muted words ("Role fit:
       not rated yet"); a tiny one, a status chip or stars, stays an empty outline
       (`docs/design/plate.md`, Marks). `S12.11`
