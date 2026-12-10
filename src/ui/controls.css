@@ -192,6 +192,44 @@
   }
 }
 
+/* A form read by someone who can't change it (League settings for a manager who doesn't run the
+   league, S03.12): its controls drawn muted, with no well, no plate and no picker, so it reads as a
+   list of rules (Craig, 10 Dec 2026, on #3149). A key row keeps its chosen key white, the rule, and a
+   tick box its muted rim, so an unticked one still shows. */
+@utility read-only-controls {
+  & :is(.number-box, .text-box) {
+    appearance: none;
+    border-color: transparent;
+    background: transparent;
+    padding-inline: 0;
+    color: var(--color-muted);
+  }
+  & input::-webkit-calendar-picker-indicator {
+    display: none;
+  }
+  & .tick-well {
+    background: transparent;
+    box-shadow: none;
+  }
+  & .key,
+  & .key:hover {
+    background: transparent;
+    box-shadow: none;
+    border-left: none;
+    color: var(--color-muted);
+    cursor: default;
+  }
+  & .key:has(:checked) {
+    color: var(--color-fact);
+  }
+  & .secondary-action,
+  & .secondary-action:hover {
+    background: transparent;
+    border-color: var(--color-muted);
+    color: var(--color-muted);
+  }
+}
+
 /* A button's words keep its cell's side instead of the button's own centring (a sortable column
    head over figures, #817). */
 @utility text-align-inherit {
