@@ -113,6 +113,7 @@ export const STILL_USED_BY_THREE: string[] = [
   "convex/outbound/email",
   "convex/outbound/emailLimit",
   "convex/playerCard/cardPoints",
+  "convex/positions/playerLines",  // whether a player has a position, which the draft, waivers and scouting's list each check (S04.34, S08.36)
   "convex/positions/playerPositions",
   "convex/positions/positionSettings",
   "convex/positions/positionTables",

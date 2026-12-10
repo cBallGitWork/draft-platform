@@ -2,10 +2,8 @@ import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
 import { positionListFrom } from "../positions/playerPositions";
-import { lineFrom } from "../positions/lines";
-import { positionedIn } from "../positions/playerLines";
-import { howPositionsCount, type HowPositionsCount } from "../positions/positionSettings";
-import type { Position } from "../positions/positionTables";
+import { positionedFromRows } from "../positions/playerLines";
+import { howPositionsCount } from "../positions/positionSettings";
 import { clubRecord, position } from "../schema";
 import { memberOf, teamsOf } from "../shared/leagueAccess";
 import { clubOf, currentClubs } from "../shared/players";
@@ -187,7 +185,7 @@ export const list = query({
         positions,
         ownerTeamName: ownerOf.get(player.code) ?? null,
         onWaivers: onWaiversOf.get(player.code) ?? null,
-        positioned: await positionedOf(player, positions),
+        positioned: await positionedOf(player.code, player.positions, positions),
         seasonPoints: pointsOf(player.code, pricedAt),
         points: periodPointsOf(player.code, pricedAt),
         figures: listFigures(totals),
@@ -214,16 +212,6 @@ async function keptOutside(
   const player = await scoutingPlayerByCode(ctx, code);
   if (player === null || player.droppedAt !== undefined || !clubs.has(player.clubCode)) return null;
   return rowOf(player);
-}
-
-/** Whether each listed player has a position now, in the league's own terms (`S08.36`), from his
- *  Scouting row and `positions` worked out from it. One with a position and a line there has one
- *  either way; any other is read again from his positions row (`positionedIn`), which holds the
- *  admin's line the Scouting row leaves out. */
-async function positionedFromRows(ctx: QueryCtx, leagueId: Id<"leagues">, how: HowPositionsCount) {
-  const positioned = await positionedIn(ctx, leagueId);
-  return async (player: ScoutingPlayer, positions: readonly Position[]): Promise<boolean> =>
-    (positions.length > 0 && lineFrom(player.positions, how).line !== null) || (await positioned(player.code));
 }
 
 /** Refuses a stat that is neither the catalogue's nor one of `ownStats`. */

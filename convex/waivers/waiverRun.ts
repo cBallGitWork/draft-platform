@@ -34,9 +34,9 @@ import { latestRunAt, nextWaiverCheck, wasRunTime } from "./waiverTimes";
 // (waiverOrder.ts): the team at the top has its first claim still standing tried; one that
 // succeeds sends the team to the bottom for the rest of the run and after, and one that fails is
 // gone, its manager told why, and the team's next is tried. A claim fails if another team got the
-// player first, if he has left the Premier League (#1327) or has no position yet (`S08.36`), if the player named to drop is no longer
-// the team's or is held in a trade under review (../trades/, Craig, 6 Nov 2026), or if it would
-// break the squad's limits. A player nobody claims is a free agent straight after, and each manager
+// player first, if he has left the Premier League (#1327) or has no position yet (`S08.36`), if
+// the player named to drop is no longer the team's or is held in a trade under review (../trades/,
+// Craig, 6 Nov 2026), or if it would break the squad's limits (joiningLimits.ts). A player nobody claims is a free agent straight after, and each manager
 // whose shortlist holds him is told (../scouting/shortlist.ts). A run that falls from the deadline
 // until the gameweek's last match is over, or while the draft is live, is skipped. One internal
 // function, `run`, makes a run, every claim or none; the cron here retries it (waiverRunRetries.ts).

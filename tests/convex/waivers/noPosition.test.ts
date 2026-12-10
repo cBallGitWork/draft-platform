@@ -48,7 +48,7 @@ describe("a player with no position (S08.36)", () => {
     expect(await w.pending(BOB)).toEqual([]);
   });
 
-  test("S08.36: can't be picked up as a free agent", async () => {
+  test("S08.36: can't be picked up from the free agents", async () => {
     await w.runWaivers();
     await losesPosition(SAKA);
     await expectRefused(w.pickUp(BOB, SAKA), pickUpRefusals.noPosition(nameOf(SAKA)));
