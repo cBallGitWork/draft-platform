@@ -13,7 +13,7 @@ export const saveNameWords = "Save name";
 export const nameSavedWords = "Name saved.";
 /** The emails he can switch off (S25.4): every other one always goes. */
 export const emailsTitle = "Emails";
-export const emailSwitchWords: Record<SwitchableEmail, string> = { onTheClock: "When you're on the clock in a draft", waiverResults: "Waiver results" };
+export const emailSwitchWords: Record<SwitchableEmail, string> = { onTheClock: "When you're on the clock in a draft", waiverResults: "When your bids settle" };
 /** What a switch that failed left, and what the preview's switch leaves. */
 export const emailNotSwitchedWords = "your email setting wasn't changed";
 export const switchFailedWords = failedWords(emailNotSwitchedWords);
