@@ -14,6 +14,8 @@ export const scoringStartsWords = "Scoring starts";
 export const notUsedWords = "Not used";
 /** The season so far, as a panel names it (a player's season panel, the commissioner's Gameweeks). */
 export const THIS_SEASON = "This season";
+/** The next gameweek's deadline, as a label says it (the admin's test mode, the commissioner's Gameweeks). */
+export const nextDeadlineWords = "Next deadline";
 /** A table's Gameweek column head (the player card, My team's fixtures, Gameweeks). */
 export const gameweekColumn = { short: "GW", long: "Gameweek" } as const;
 /** When a waiver run or an offer's close falls in `gameweek`'s lock: after its last match, whose

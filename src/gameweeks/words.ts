@@ -2,9 +2,8 @@
 // server refused a change is in convex/gameweeks/leagueGameweeks.ts (`gameweekRefusals`), and reaches the
 // screen as is.
 
-import { nextDeadlineWords } from "../admin/words";
 import { failedWords } from "../shared/words";
-import { gameweekColumn, notUsedWords, scoringStartsWords, THIS_SEASON } from "../shared/when/words";
+import { gameweekColumn, nextDeadlineWords, notUsedWords, scoringStartsWords, THIS_SEASON } from "../shared/when/words";
 
 export const GAMEWEEKS_TITLE = "Gameweeks";
 
