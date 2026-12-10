@@ -60,6 +60,7 @@ export function useLiveAdmin(): AdminSeam {
   const approveAsk = useMutation(api.leagues.commissionerAsks.approve);
   const refuseAsk = useMutation(api.leagues.commissionerAsks.refuseAsk);
   const setDeadline = useMutation(api.admin.testMode.setDeadline);
+  const nextDeadline = useMutation(api.admin.testMode.nextDeadline);
   const resetLeague = useMutation(api.admin.testMode.resetLeague);
   return useMemo(
     () => ({
@@ -88,10 +89,12 @@ export function useLiveAdmin(): AdminSeam {
       approveAsk: (askId) => refusalOf(() => approveAsk({ askId }), "Approving an ask to be commissioner", changeFailedWords),
       refuseAsk: (askId) => refusalOf(() => refuseAsk({ askId }), "Refusing an ask to be commissioner", changeFailedWords),
       setDeadline: (gameweek, deadline) => refusalOf(() => setDeadline({ gameweek, deadline }), "Setting a deadline", changeFailedWords),
+      nextDeadline: () => answerOf(() => nextDeadline({}), "Moving on to the next deadline", changeFailedWords),
       resetLeague: (leagueId) => refusalOf(() => resetLeague({ leagueId }), "Resetting a league", changeFailedWords),
     }),
     [
       setDeadline,
+      nextDeadline,
       resetLeague,
       approveAsk,
       refuseAsk,

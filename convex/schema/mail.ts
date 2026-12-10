@@ -1,6 +1,6 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
-import { letterKind, letterLink } from "../mail/letterShape";
+import { letterKind, letterLink, letterSender } from "../mail/letterShape";
 
 // Mail (#26, spec/16). A letter is filed as one row for each person it's to, so who got it is
 // fixed when it's filed: someone who joins later doesn't get the league's old letters.
@@ -18,6 +18,9 @@ export const letterFields = {
   kind: v.optional(letterKind),
   /** Who wrote it, by email: absent on a letter the app files about something that happened. */
   from: v.optional(v.string()),
+  /** Who it is from, where a team or a runner did what it reports (`letterSender`); absent on the
+   *  league's, the scout's and the site's own, and on one filed before letters held it (#2969). */
+  sender: v.optional(letterSender),
   subject: v.string(),
   body: v.string(),
   /** The moments its subject and body name, each marked where it goes and told in the reader's

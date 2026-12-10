@@ -71,6 +71,9 @@ export type AdminSeam = {
   useTestModeOn(): boolean | undefined;
   /** Sets the gameweek's 15-minute deadline to `deadline`, moving its kickoffs (S20.26; #3081). */
   setDeadline(gameweek: number, deadline: number): Change;
+  /** Brings the next gameweek not yet begun to its deadline now, so its lineups lock (S20.26;
+   *  #3082): resolves with the gameweek moved, or with the words saying why it was refused. */
+  nextDeadline(): Promise<number | string>;
   /** The leagues test mode can reset, by name, and whether there were more than these, live (a
    *  hook): undefined while they load (S20.26; #3074). */
   useTestLeagues(): TestLeagues | undefined;

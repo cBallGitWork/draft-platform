@@ -10,6 +10,7 @@ import { MINUTE_MS } from "../../../convex/shared/time";
 import { ADMIN_PATH } from "../../../src/admin/paths";
 import { saveSiteSettingsWords, siteSettingLabels, siteSettingsLoadingWords, siteSettingsTitle } from "../../../src/admin/words";
 import type { AdminData } from "../../support/src/admin.harness";
+import { descriptionOf } from "../../support/src/describedBy";
 import { admin, openApp } from "../../support/src/shell.harness";
 
 const openDashboard = (data: AdminData = {}) => openApp(ADMIN_PATH, admin, { admin: data });
@@ -63,6 +64,22 @@ describe("the site's settings", () => {
     app.admin.savePlatformSettings.mockResolvedValueOnce(refused);
     await userEvent.click(await screen.findByRole("button", { name: saveSiteSettingsWords }));
     expect((await screen.findByRole("alert")).textContent).toBe(refused);
+  });
+
+  it("S15.14: an expected gap of 0 is refused with a plain line on its field", async () => {
+    const app = openDashboard();
+    const { panel, input } = await settingsPanel();
+    const gap = input(lateAfterSetting("football"));
+    const refused = settingRefusals[lateAfterSetting("football")](0);
+    app.admin.savePlatformSettings.mockResolvedValueOnce(refused);
+    await userEvent.clear(gap);
+    await userEvent.type(gap, "0");
+    await userEvent.click(within(panel).getByRole("button", { name: saveSiteSettingsWords }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(refused);
+    expect(descriptionOf(gap)).toBe(refused);
+    expect(gap.nextElementSibling?.textContent).toBe(refused);
+    expect(descriptionOf(input(lateAfterSetting("sportmonksLive")))).toBe("");
   });
 
   it("says so while they load", async () => {

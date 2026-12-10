@@ -73,7 +73,7 @@ export const miniBeta: LeagueSummary = {
   teamName: null,
 };
 
-const signedIn = { signedIn: true, email: "manager@example.com", displayName: "manager", isAdmin: false } as const;
+const signedIn = { signedIn: true, email: "manager@example.com", displayName: "manager", emailsOff: [], isAdmin: false } as const;
 /** Of `leagues`, those the switcher offers, by the server's own rule. */
 const switchableIdsOf = (leagues: readonly LeagueSummary[]) => switchableLeagues(leagues).map((each) => each.leagueId);
 /** A manager in these leagues, the app in the first. Each league's powers follow its roles. */
@@ -129,6 +129,7 @@ function fakeAuth() {
     requestSignInLink: vi.fn<AuthActions["requestSignInLink"]>(async () => LINK_REPLY),
     signOut: vi.fn<AuthActions["signOut"]>(async () => {}),
     changeDisplayName: vi.fn<AuthActions["changeDisplayName"]>(async () => null),
+    switchEmail: vi.fn<AuthActions["switchEmail"]>(async () => null),
   };
 }
 

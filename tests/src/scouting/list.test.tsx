@@ -189,7 +189,7 @@ describe("the filters ask the server", () => {
     expect(screen.queryByText(line)).toBeNull();
   });
 
-  it("S08.32: the Released line says who bids first in the league's own order (#2999)", async () => {
+  it("S08.35: the Released line says who bids first in the league's own order (#2999)", async () => {
     openScouting();
     await userEvent.click(await screen.findByRole("radio", { name: availabilityWords.onWaivers }));
     expect(screen.getByText("The Status column shows when bids on a released player settle. Bottom of the table bids first.")).toBeTruthy(); // one-home-ok: pins the whole line a manager reads

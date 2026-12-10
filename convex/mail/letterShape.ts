@@ -27,6 +27,18 @@ export const letterLink = v.union(
 );
 export type LetterLink = Infer<typeof letterLink>;
 
+/** A runner's part in the league, as a letter they sent names it (Craig, 10 Dec 2026, on #2969:
+ *  "their name and role"): the set-up manager runs a league with no commissioner (spec/01 S01.1). */
+export const RUNNER_PARTS = ["commissioner", "co-commissioner", "set-up manager", "admin"] as const;
+export type RunnerPart = (typeof RUNNER_PARTS)[number];
+export const runnerPart = v.union(...RUNNER_PARTS.map((part) => v.literal(part)));
+
+/** Who a letter is from, where someone did what it reports (Craig, 10 Dec 2026, on #2969): a team,
+ *  on its own offer, counter, accept or league move, or a runner and their part on the day. A letter
+ *  with none is the league's, the scout's or the site's, by its kind. */
+export const letterSender = v.union(v.object({ team: v.id("teams") }), v.object({ runner: v.string(), part: runnerPart }));
+export type LetterSender = Infer<typeof letterSender>;
+
 /** The trade offer a letter links to, if it links to one. */
 export const offerOf = (link: LetterLink | null | undefined): Id<"tradeOffers"> | undefined =>
   link != null && "offer" in link ? link.offer : undefined;

@@ -112,6 +112,7 @@ export const previewAdmin: AdminSeam = {
   refuseAsk: previewSays("no ask was refused"),
   useTestModeOn: () => true,
   setDeadline: previewSays("no deadline was set"),
+  nextDeadline: previewSays("no gameweek was moved on"),
   useTestLeagues: () => ({ leagues: [proLeague, miniBeta].map(({ leagueId, name }) => ({ leagueId, name })), more: false }),
   resetLeague: previewSays("no league was reset"),
 };

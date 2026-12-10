@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import { mutation, query } from "../_generated/server";
 import { refuseUnlessE2E } from "../e2e/e2eGate";
 import { resetToBeforeDraft } from "../e2e/resetDraft";
-import { setGameweekDeadline } from "../gameweeks/setDeadline";
+import { bringNextDeadline, setGameweekDeadline } from "../gameweeks/setDeadline";
 import { leaguesOf } from "../leagues/myLeagues";
 import { E2E_FUNCTIONS_SETTING } from "../outbound/deploymentSettings";
 import { adminOf, getLeague } from "../shared/leagueAccess";
@@ -32,6 +32,18 @@ export const setDeadline = mutation({
     refuseUnlessE2E();
     await setGameweekDeadline(ctx, gameweek, deadline);
     return null;
+  },
+});
+
+/** Brings the next gameweek not yet begun to its deadline now, so its lineups lock (#3082):
+ *  returns which gameweek it moved. */
+export const nextDeadline = mutation({
+  args: {},
+  returns: v.number(),
+  handler: async (ctx) => {
+    await adminOf(ctx);
+    refuseUnlessE2E();
+    return await bringNextDeadline(ctx, Date.now());
   },
 });
 

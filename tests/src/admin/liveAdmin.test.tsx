@@ -31,6 +31,7 @@ const convex = vi.hoisted(() => ({
   moveLog: vi.fn(),
   moveMatch: vi.fn(),
   setDeadline: vi.fn(),
+  nextDeadline: vi.fn(),
   resetLeague: vi.fn(),
 }));
 vi.mock("convex/react", async () =>
@@ -59,6 +60,7 @@ vi.mock("convex/react", async () =>
       "leagues/commissionerAsks:approve": vi.fn(),
       "leagues/commissionerAsks:refuseAsk": vi.fn(),
       "admin/testMode:setDeadline": convex.setDeadline,
+      "admin/testMode:nextDeadline": convex.nextDeadline,
       "admin/testMode:resetLeague": convex.resetLeague,
     },
   }),
@@ -119,6 +121,12 @@ test("S20.26: resetting a league asks admin/testMode:resetLeague for the league"
   const leagueId = "mini-beta" as Id<"leagues">;
   expect(await seam().resetLeague(leagueId)).toBeNull();
   expect(convex.resetLeague).toHaveBeenCalledWith({ leagueId });
+});
+
+test("S20.26: next deadline asks admin/testMode:nextDeadline, and resolves with the gameweek it moved", async () => {
+  convex.nextDeadline.mockResolvedValue(14);
+  expect(await seam().nextDeadline()).toBe(14);
+  expect(convex.nextDeadline).toHaveBeenCalledWith({});
 });
 
 test("a change positions/playerPositions:setPosition makes resolves with no problem", async () => {
