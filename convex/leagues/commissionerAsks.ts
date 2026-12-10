@@ -98,7 +98,8 @@ export const ask = mutation({
     if (league.commissionerEmail !== undefined) refuse(commissionerAskRefusals.hasCommissioner);
     if (await waitingAskOf(ctx, leagueId, email)) return null;
     if (await runningVoteIn(ctx, leagueId)) refuse(commissionerAskRefusals.voteRunning);
-    // One other manager at most, as in a two-team league: it passes at once (S01.6).
+    // One other manager at most, as in a two-team league: it passes at once (S01.6). Whether a
+    // bigger league with one other manager does the same is Craig's call (#3284).
     if ((await votersOnAsk(ctx, leagueId, email)).length <= 1) {
       await votedIn(ctx, league, email);
       return null;
