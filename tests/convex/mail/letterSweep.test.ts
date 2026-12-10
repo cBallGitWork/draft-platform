@@ -219,6 +219,7 @@ const NO_LETTER: Record<string, string> = {
   "leagues/commissionerAsks:refuseAsk": "spec/01 S01.3 names no letter for a refused ask to be commissioner: the league stays as it was",
   "leagues/lastLeague:switchTo": "Not a change to the league: which league the caller's own screens open (spec/13)",
   "admin/testMode:resetLeague": "spec/20 S20.26 names no letter for test mode's reset: a staging-only tool for the admin's own testing, never on live",
+  "admin/testMode:nextWaiverRun": "spec/20 S20.26 names no letter for test mode's next waiver run: a staging-only tool, and the run it starts is the league's own (spec/08)",
 };
 
 /** Each letter filed in the league, oldest first, as who it went to. */

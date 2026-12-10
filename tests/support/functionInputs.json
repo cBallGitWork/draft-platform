@@ -15,6 +15,7 @@
   "admin/testMode:isOn": {"type":"object","value":{}},
   "admin/testMode:leagues": {"type":"object","value":{}},
   "admin/testMode:nextDeadline": {"type":"object","value":{}},
+  "admin/testMode:nextWaiverRun": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}}},
   "admin/testMode:resetLeague": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}}},
   "admin/testMode:setDeadline": {"type":"object","value":{"gameweek":{"fieldType":{"type":"number"},"optional":false},"deadline":{"fieldType":{"type":"number"},"optional":false}}},
   "auth:isAuthenticated": {"type":"object","value":{}},

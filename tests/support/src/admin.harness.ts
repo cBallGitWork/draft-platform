@@ -16,6 +16,9 @@ import type {
 } from "../../../src/admin/seam";
 import type { WaitingAsk } from "../../../convex/leagues/commissionerAsks";
 
+/** The run time "Next waiver run" says it used, unless a test says otherwise. */
+export const NEXT_WAIVER_RUN = Date.parse("2026-12-16T18:00:00Z");
+
 /** What the fake server holds: the queue, who a search finds, the feeds page's report
  *  (undefined: still loading), and players' availability: `setByHand` lists those set by hand
  *  (undefined: still loading), and `players` every one the Availability tab can open. */
@@ -97,5 +100,7 @@ export function fakeAdmin({
     nextDeadline: vi.fn<AdminSeam["nextDeadline"]>(async () => 14),
     useTestLeagues: vi.fn<AdminSeam["useTestLeagues"]>(() => testLeagues),
     resetLeague: vi.fn<AdminSeam["resetLeague"]>(async () => null),
+    /** Runs waivers as at NEXT_WAIVER_RUN, unless a test says otherwise. */
+    nextWaiverRun: vi.fn<AdminSeam["nextWaiverRun"]>(async () => NEXT_WAIVER_RUN),
   };
 }

@@ -272,9 +272,15 @@ export const nextDeadlineHint = "Moves the next gameweek's deadline to now, in e
 export const nextDeadlineDoneWords = (gameweek: number) => `${gameweekTitle(gameweek)}'s deadline has passed. Line-ups are locked.`;
 /** Resetting a league to before its draft (S20.26; #3074): what goes and what stays is Craig's. */
 export const resetLeagueTitle = "Reset a league";
-export const resetLeagueLabel = "League";
+/** Test mode's league pickers' label: the reset's and the next waiver run's (#3083). */
+export const testLeagueLabel = "League";
 export const resetLeagueWords = "Reset to before the draft";
 export const resetLeagueHint = "Squads, picks, line-ups and results go. Managers and settings stay, and the draft can run again.";
 export const noTestLeaguesWords = "No leagues to reset.";
 export const moreTestLeaguesWords = "There are more leagues than these.";
 export const leagueResetWords = (league: string) => `${league} is back to before its draft.`;
+/** Running one league's waivers as at its next run time (#3083). */
+export const nextWaiverRunWords = "Settle bids";
+export const nextWaiverRunHint = "Settles this league's bids as if it were their next settle time. If a deadline comes first, its free agents are released too.";
+export const nextWaiverRunDoneWords = (at: number | null) =>
+  at === null ? "This league has no settle times. Nothing settled." : `Bids settling as at ${whenWords(at)}. Results in a moment.`;

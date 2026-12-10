@@ -74,11 +74,14 @@ export type AdminSeam = {
   /** Brings the next gameweek not yet begun to its deadline now, so its lineups lock (S20.26;
    *  #3082): resolves with the gameweek moved, or with the words saying why it was refused. */
   nextDeadline(): Promise<number | string>;
-  /** The leagues test mode can reset, by name, and whether there were more than these, live (a
-   *  hook): undefined while they load (S20.26; #3074). */
+  /** The leagues test mode's league pickers offer (a reset, the next waiver run), by name, and
+   *  whether there were more than these, live (a hook): undefined while they load (S20.26; #3074). */
   useTestLeagues(): TestLeagues | undefined;
   /** Resets the league to before its draft: its managers and settings stay (S20.26; #3074). */
   resetLeague(leagueId: Id<"leagues">): Change;
+  /** Runs the league's waivers as at its next run time (S20.26; #3083): resolves with that run
+   *  time, null for a league with none, or with the words saying why it was refused. */
+  nextWaiverRun(leagueId: Id<"leagues">): Promise<number | null | string>;
 };
 
 export type TestLeagues = FunctionReturnType<typeof api.admin.testMode.leagues>;

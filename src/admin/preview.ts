@@ -115,4 +115,5 @@ export const previewAdmin: AdminSeam = {
   nextDeadline: previewSays("no gameweek was moved on"),
   useTestLeagues: () => ({ leagues: [proLeague, miniBeta].map(({ leagueId, name }) => ({ leagueId, name })), more: false }),
   resetLeague: previewSays("no league was reset"),
+  nextWaiverRun: previewSays("no bids settled"),
 };
