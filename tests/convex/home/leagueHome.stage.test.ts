@@ -28,6 +28,23 @@ describe("S12.22 the stage league home reads", () => {
     expect(await stageOf(league)).toEqual({ kind: "draft", startsAt });
   });
 
+  // Craig, 10 Dec 2026, on #2717: "Skip the Draft box when the league has no draft row and at least
+  // one of its teams already holds players. A league with no draft row and empty squads keeps
+  // 'Draft —'."
+  test("with no draft row, a league whose squads were filled without one, as one moved from Fantrax, skips to the season", async () => {
+    const league = await scoresLeague();
+    expect(await league.t.run((ctx) => ctx.db.query("drafts").first())).toBeNull();
+    expect((await stageOf(league)).kind).toBe("season");
+  });
+
+  test("with no draft row and every squad empty, the draft with no start", async () => {
+    const league = await scoresLeague();
+    await league.t.run(async (ctx) => {
+      for (const { _id } of await ctx.db.query("squadPlayers").collect()) await ctx.db.delete("squadPlayers", _id);
+    });
+    expect(await stageOf(league)).toEqual({ kind: "draft", startsAt: null });
+  });
+
   test("while the draft is live, the draft and when it started", async () => {
     const league = await freshLeague({ managers: [ANN] });
     await draftStarted(league.t, league.leagueId, league.teams, 15);
