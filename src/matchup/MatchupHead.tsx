@@ -177,7 +177,7 @@ export function ScoredHead({
         {/* One flex item, so the empty status adds no gap while the points keep up. */}
         <div className="flex flex-col items-center">
           <p aria-live="polite" className={provisional ? "text-soft" : "text-fact"}>
-            {provisional ? <GuideTerm entry={TERM_ENTRIES.notFinal}>{provisionalWords}</GuideTerm> : finalWords}
+            {provisional ? <GuideTerm entry={TERM_ENTRIES.notFinal} className="text-inherit">{provisionalWords}</GuideTerm> : finalWords}
           </p>
           <Status words={pointsDelayed ? livePointsDelayedWords : null} className="alert-strip" />
         </div>

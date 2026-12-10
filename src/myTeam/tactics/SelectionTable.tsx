@@ -106,7 +106,7 @@ export function SelectionTable({
             {BENCH_TITLE}
           </th>
           <th scope="col" className={`${cellClasses("role")} font-bold`}>
-            <GuideTerm entry={TERM_ENTRIES.bestRole} fallback={bestRoleExplained}>
+            <GuideTerm entry={TERM_ENTRIES.bestRole} fallback={bestRoleExplained} className="text-inherit">
               {BEST_ROLE_HEAD}
             </GuideTerm>
           </th>
