@@ -12,7 +12,8 @@ import { namesIn, type LetterNames } from "./namesNow";
 import { waitingOn } from "./needsYou";
 import type { Doc, Id } from "../_generated/dataModel";
 import { letterKind, letterLink, runnerPart } from "./letterShape";
-import { BODY_MAX, LATEST_LETTERS, LETTERS_SHOWN, SUBJECT_MAX } from "./mailLimits";
+import { BODY_MAX, LATEST_LETTERS, SUBJECT_MAX } from "./mailLimits";
+import { leagueLetters, listedLetters, type PageStart } from "./letterPages";
 import { askStanding, askStandingShape, askVoteShape, askVoteStanding, type AskStanding, type AskVote } from "../leagues/commissionerAsks";
 import { leagueOpens } from "../leagues/leagueOpens";
 
@@ -65,40 +66,26 @@ const letterSummary = v.object({
 });
 export type LetterSummary = Infer<typeof letterSummary>;
 
-/** The letters Mail lists for someone: their latest LETTERS_SHOWN, newest first. */
-const listedLetters = (ctx: QueryCtx, email: string) =>
-  ctx.db
-    .query("letters")
-    .withIndex("by_to_and_at", (q) => q.eq("to", email))
-    .order("desc")
-    .take(LETTERS_SHOWN);
-
-/** The latest LETTERS_SHOWN letters to someone from one league, or from the site (`undefined`). */
-const lettersFrom = (ctx: QueryCtx, email: string, leagueId: Id<"leagues"> | undefined) =>
-  ctx.db
-    .query("letters")
-    .withIndex("by_to_and_leagueId_and_at", (q) => q.eq("to", email).eq("leagueId", leagueId))
-    .order("desc")
-    .take(LETTERS_SHOWN);
-
-/** The letters Mail lists for someone in `leagueId`, the league picked in the top bar (S16.1): the
- *  league's and the site's to everyone, such as a scoring patch, their latest LETTERS_SHOWN, newest
- *  first. */
-async function leagueLetters(ctx: QueryCtx, email: string, leagueId: Id<"leagues">) {
-  const [league, site] = await Promise.all([lettersFrom(ctx, email, leagueId), lettersFrom(ctx, email, undefined)]);
-  return [...league, ...site].sort((a, b) => b.at - a.at).slice(0, LETTERS_SHOWN);
+/** Where the page under `before`, a letter to `email`, starts (`PageStart`). */
+async function pageStart(ctx: QueryCtx, email: string, before: Id<"letters"> | undefined): Promise<PageStart> {
+  if (before === undefined) return null;
+  const letter = await ctx.db.get("letters", before);
+  if (letter === null || letter.to !== email) refuse(mailRefusals.noLetter);
+  return { at: letter.at, made: letter._creationTime };
 }
 
-/** The signed-in person's letters in `leagueId` (`leagueLetters`), or, with none, every league's
- *  (`listedLetters`). None when signed out. */
+/** A page of the signed-in person's letters in `leagueId` (`leagueLetters`), or, with none, every
+ *  league's (`listedLetters`): the newest, or with `before`, the page under that letter, which
+ *  Mail's Older opens (docs/design/approved/mail/). None when signed out. */
 export const letters = query({
-  args: { leagueId: v.optional(v.id("leagues")) },
+  args: { leagueId: v.optional(v.id("leagues")), before: v.optional(v.id("letters")) },
   returns: v.array(letterSummary),
-  handler: async (ctx, { leagueId }) => {
+  handler: async (ctx, { leagueId, before }) => {
     const email = await signedInEmail(ctx);
     if (email === null) return [];
     const zone = await zoneOf(ctx, email);
-    const rows = leagueId === undefined ? await listedLetters(ctx, email) : await leagueLetters(ctx, email, leagueId);
+    const start = await pageStart(ctx, email, before);
+    const rows = leagueId === undefined ? await listedLetters(ctx, email, start) : await leagueLetters(ctx, email, leagueId, start);
     const standings = await standingsOn(ctx, email, rows);
     const waiting = await waitingOn(ctx, email, rows, standings.deadlines);
     const names = await namesIn(ctx, rows);
@@ -212,7 +199,7 @@ export const unreadCount = query({
   handler: async (ctx, { leagueId }) => {
     const email = await signedInEmail(ctx);
     if (email === null) return 0;
-    const rows = leagueId === undefined ? await listedLetters(ctx, email) : await leagueLetters(ctx, email, leagueId);
+    const rows = leagueId === undefined ? await listedLetters(ctx, email, null) : await leagueLetters(ctx, email, leagueId);
     return rows.filter((row) => row.readAt === undefined).length;
   },
 });

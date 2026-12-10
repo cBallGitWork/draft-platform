@@ -9,12 +9,16 @@ import type { Change } from "../shared/refusal";
 
 export type LeagueLetter = { leagueId: Id<"leagues">; subject: string; body: string };
 
+/** Mail's letters as far down as it has read, newest first, and `older`, which reads the next page
+ *  under them (the picture's Older); null when there is none. */
+type MailLetters = { letters: readonly LetterSummary[]; older: (() => void) | null };
+
 export type MailSeam = {
   /** The signed-in person's letters in a league, the one picked in the top bar (S16.1), with the
-   *  site's; in none, every league's. Newest first, live (a hook): undefined while they load. Only
-   *  Mail calls it, so no other screen holds the letters' query open: each letter filed re-sends
-   *  them all (#211). */
-  useLetters(leagueId: Id<"leagues"> | null): readonly LetterSummary[] | undefined;
+   *  site's; in none, every league's. Newest first, a page at a time, live (a hook): undefined
+   *  while they load. Only Mail calls it, so no other screen holds the letters' query open: each
+   *  letter filed re-sends them all (#211). */
+  useLetters(leagueId: Id<"leagues"> | null): MailLetters | undefined;
   /** The open trade offer a letter links to, from the reader's side (#2970), live (a hook):
    *  undefined while it loads, null once the offer is answered, closed or in review. */
   useOffer(letterId: Id<"letters">): LetterOffer | null | undefined;

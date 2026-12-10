@@ -3,7 +3,7 @@
 // the hook Mail calls (#211), and what opening and sending resolve with when the server refuses or
 // can't be reached.
 
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { getFunctionName } from "convex/server";
 import { ConvexError } from "convex/values";
 import { beforeEach, expect, test, vi } from "vitest";
@@ -11,13 +11,15 @@ import { silenceConsoleError } from "../../support/console.setup";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { useLiveMail } from "../../../src/mail/liveMail";
+import { LETTERS_SHOWN } from "../../../convex/mail/mailLimits";
 import { sendFailedWords } from "../../../src/mail/words";
 import { A_LEAGUE_ID } from "../../support/src/convexReact.harness";
 
 const convex = vi.hoisted(() => ({
   signedIn: true,
   unread: 0 as number | undefined,
-  letters: [] as unknown[],
+  /** The letters' pages, by the letter each is read under, the newest page under "newest". */
+  pages: {} as Record<string, unknown[]>,
   /** Each query asked for, by name, and "skip" when it was skipped. */
   queried: [] as string[],
   open: vi.fn(),
@@ -26,14 +28,14 @@ const convex = vi.hoisted(() => ({
 }));
 vi.mock("convex/react", async () => {
   /** A query's fake that notes it was asked for, and gives what `answer` reads unless skipped. */
-  const noted = (name: string, answer: () => unknown) => (args: unknown) => {
+  const noted = (name: string, answer: (args: { before?: string }) => unknown) => (args: "skip" | { before?: string }) => {
     convex.queried.push(args === "skip" ? "skip" : name);
-    return args === "skip" ? undefined : answer();
+    return args === "skip" ? undefined : answer(args);
   };
   return {
     ...(await import("../../support/src/convexReact.harness")).fakeConvexReact({
       queries: {
-        "mail/mail:letters": noted("mail/mail:letters", () => convex.letters),
+        "mail/mail:letters": noted("mail/mail:letters", ({ before }) => convex.pages[before ?? "newest"]),
         "mail/mail:unreadCount": noted("mail/mail:unreadCount", () => convex.unread),
       },
       mutations: { "mail/mail:open": convex.open, "mail/mail:writeToLeague": convex.write, "leagues/commissionerAsks:ask": vi.fn(), "leagues/commissionerAsks:vote": convex.vote },
@@ -45,15 +47,23 @@ vi.mock("convex/react", async () => {
 beforeEach(() => {
   convex.signedIn = true;
   convex.unread = 0;
-  convex.letters = [];
+  convex.pages = {};
   convex.queried = [];
 });
 
 const LETTERS_QUERY = getFunctionName(api.mail.mail.letters);
 const UNREAD_QUERY = getFunctionName(api.mail.mail.unreadCount);
 const live = () => renderHook(useLiveMail).result.current;
-/** The letters as Mail reads them, through the seam's hook. */
-const lettersOnMail = () => renderHook(live().mail.useLetters).result.current;
+/** Mail's letters in the league, read through the seam's hook, which a test can render again. */
+const mailHook = () => {
+  const { mail } = live();
+  return renderHook(() => mail.useLetters(A_LEAGUE_ID));
+};
+const lettersOnMail = () => mailHook().result.current;
+/** Letters by id, as the server sends them. */
+const lettersNamed = (...ids: string[]) => ids.map((letterId) => ({ letterId }));
+/** A whole page of letters, numbered from `first`. */
+const fullPage = (first: number) => lettersNamed(...Array.from({ length: LETTERS_SHOWN }, (_, at) => `letter-${first + at}`));
 const letter = { leagueId: A_LEAGUE_ID, subject: "Hi", body: "Hello" };
 
 test("the unread count is the server's, and none while it loads", () => {
@@ -68,16 +78,38 @@ test("the shell asks only for the unread count, never the letters", () => {
   expect(convex.queried).toEqual([UNREAD_QUERY]);
 });
 
-test("Mail's hook asks for the letters, and gives them back", () => {
-  convex.letters = [{ subject: "Hi" }];
-  expect(lettersOnMail()).toBe(convex.letters);
+test("Mail's hook asks for the letters, and gives them back, with no Older under a page that isn't full", () => {
+  convex.pages.newest = lettersNamed("letter-1");
+  expect(lettersOnMail()).toEqual({ letters: convex.pages.newest, older: null });
   expect(convex.queried).toContain(LETTERS_QUERY);
 });
 
 test("signed out, Mail isn't asked for", () => {
   convex.signedIn = false;
   expect(lettersOnMail()).toBeUndefined();
-  expect(convex.queried).toEqual(["skip", "skip"]);
+  expect(convex.queried).toEqual(["skip"]);
+});
+
+test("S16.1: Older reads the page under the last letter shown and lists it under them", () => {
+  convex.pages.newest = fullPage(0);
+  convex.pages[`letter-${LETTERS_SHOWN - 1}`] = lettersNamed("oldest");
+  const { result } = mailHook();
+
+  act(() => result.current!.older!());
+  expect(result.current!.letters).toEqual([...fullPage(0), ...lettersNamed("oldest")]);
+  expect(result.current!.older).toBeNull();
+});
+
+test("S16.1: a new letter pushing the newest page down reads the page under its new last letter, so none shows twice or goes missing", () => {
+  convex.pages.newest = fullPage(1);
+  convex.pages[`letter-${LETTERS_SHOWN}`] = lettersNamed("oldest");
+  const { result, rerender } = mailHook();
+  act(() => result.current!.older!());
+
+  convex.pages.newest = fullPage(0);
+  convex.pages[`letter-${LETTERS_SHOWN - 1}`] = lettersNamed(`letter-${LETTERS_SHOWN}`, "oldest");
+  rerender();
+  expect(result.current!.letters).toEqual([...fullPage(0), ...lettersNamed(`letter-${LETTERS_SHOWN}`, "oldest")]);
 });
 
 test("a letter the server sends resolves with no problem", async () => {

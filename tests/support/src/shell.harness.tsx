@@ -146,9 +146,10 @@ const fakeLeagues = () => ({
 
 /** Mail holding `letters`, whose letter to the league is sent, unless a test says otherwise;
  *  `loading` keeps the letters still on their way (undefined). A test can see which screens read
- *  the letters through `useLetters`; `offer` is the open trade offer any letter links to. */
-const fakeMail = (letters: readonly LetterSummary[], loading: boolean, offer: LetterOffer | null) => ({
-  useLetters: vi.fn<MailSeam["useLetters"]>(() => (loading ? undefined : letters)),
+ *  the letters through `useLetters`; `offer` is the open trade offer any letter links to; `older`
+ *  opens the page under the letters, null with none. */
+const fakeMail = (letters: readonly LetterSummary[], loading: boolean, offer: LetterOffer | null, older: (() => void) | null) => ({
+  useLetters: vi.fn<MailSeam["useLetters"]>(() => (loading ? undefined : { letters, older })),
   useOffer: vi.fn<MailSeam["useOffer"]>(() => offer),
   open: vi.fn<MailSeam["open"]>(async () => {}),
   writeToLeague: vi.fn<MailSeam["writeToLeague"]>(async () => null),
@@ -191,6 +192,7 @@ export type AppSetUp = {
   letters?: readonly LetterSummary[];
   mailLoading?: boolean;
   offer?: LetterOffer | null;
+  olderLetters?: () => void;
   joining?: JoiningData;
 } & { [K in keyof Faked]?: Parameters<Faked[K]>[0] };
 
@@ -198,11 +200,11 @@ export type AppSetUp = {
  *  league, Mail, joining and gameweeks seams and each seam in FAKES, and a way to change the
  *  session as signing in or out, or a league changing, would. */
 export function openApp(path: string, session: Session, setUp: AppSetUp = {}) {
-  const { topBar = { unreadMail: 0, next: null }, letters = [], mailLoading = false, offer = null, joining: joiningData = {} } = setUp;
+  const { topBar = { unreadMail: 0, next: null }, letters = [], mailLoading = false, offer = null, olderLetters = null, joining: joiningData = {} } = setUp;
   const history = createMemoryHistory({ initialEntries: [path] });
   const auth = fakeAuth();
   const leagues = fakeLeagues();
-  const mail = fakeMail(letters, mailLoading, offer);
+  const mail = fakeMail(letters, mailLoading, offer, olderLetters);
   const joining = fakeJoining(joiningData, LINK_REPLY);
   const gameweeks = fakeGameweeks();
   const seams = fakeSeams(setUp);

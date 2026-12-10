@@ -101,7 +101,8 @@ const previewLetters: LetterSummary[] = [
 ];
 
 export const previewMail: MailSeam = {
-  useLetters: () => previewLetters,
+  // Older shows as on the picture, though the preview holds no page under these.
+  useLetters: () => ({ letters: previewLetters, older: () => {} }),
   useOffer: (letterId) => (letterId === offerLetter.letterId ? previewLetterOffer : null),
   open: async () => {},
   writeToLeague: previewSays("no letter was sent"),
