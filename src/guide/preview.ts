@@ -3,6 +3,7 @@
 
 import type { Id } from "../../convex/_generated/dataModel";
 import { holdsAtWordStart, LISTED_FORMATIONS } from "../../convex/guide/formationEntries";
+import { previewSays } from "../shared/preview";
 import type { EntryKey, GuideSeam, GuideSection } from "./seam";
 
 const texts: Record<string, string> = {
@@ -34,6 +35,9 @@ const textOf = (entry: EntryKey) =>
     ? (texts[entry.entryId.replace("preview-", "")] ?? "")
     : (LISTED_FORMATIONS.find(({ kind, name }) => kind === entry.formation.kind && name === entry.formation.name)?.text ?? null);
 
+const nothingSaved = previewSays("nothing was saved");
+const edits = { editEntry: nothingSaved, editFormationEntry: nothingSaved };
+
 export const previewGuide: GuideSeam = {
   useSections: () => sections,
   useEntryText: textOf,
@@ -43,4 +47,5 @@ export const previewGuide: GuideSeam = {
       .map(([title]) => ({ entryId: `preview-${title}` as Id<"guideEntries"> })),
     more: false,
   }),
+  useEdits: () => edits,
 };

@@ -17,6 +17,10 @@ export type GuideSearch = { entry?: Id<"guideEntries">; preset?: string; classic
 export const keyOf = (entry: GuideSection["entries"][number]): EntryKey =>
   "entryId" in entry ? { entryId: entry.entryId } : { formation: entry.formation };
 
+/** Whether two keys name the same entry. */
+export const sameEntry = (a: EntryKey, b: EntryKey) =>
+  "entryId" in a ? "entryId" in b && a.entryId === b.entryId : "formation" in b && a.formation.kind === b.formation.kind && a.formation.name === b.formation.name;
+
 /** The Guide entries our own terms' hover help opens, by title (S23.11). Never one of the basics
  *  (S23.6). */
 export const TERM_ENTRIES = {

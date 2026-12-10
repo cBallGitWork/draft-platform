@@ -1,14 +1,26 @@
 // The seam for the Guide (spec/23): its sections and entries' titles, an entry's text as it is
-// opened, and a search of its text. Convex fills it in live (liveGuide.ts); the preview and the
-// tests hand the page their own.
+// opened, a search of its text, and the admin's edits (S23.13). Convex fills it in live
+// (liveGuide.ts); the preview and the tests hand the page their own.
 
+import type { Id } from "../../convex/_generated/dataModel";
 import type { EntryKey } from "../../convex/guide/entryTexts";
 import type { GuideSection } from "../../convex/guide/guide";
+import type { Change } from "../shared/refusal";
 
 export type { EntryKey, GuideSection };
 
 /** What a search of the Guide's text found: the entries, and whether there were more. */
 export type TextHits = { entries: readonly EntryKey[]; more: boolean };
+
+/** A formation's or classic side's entry, by its list and name. */
+type FormationKey = Extract<EntryKey, { formation: unknown }>["formation"];
+
+/** The admin's edits to an entry, shown to managers at once (S23.15). */
+export type GuideEdits = {
+  editEntry(entryId: Id<"guideEntries">, title: string, text: string): Change;
+  /** A formation's or classic side's entry keeps its name as its title: only its text (S23.16). */
+  editFormationEntry(formation: FormationKey, text: string): Change;
+};
 
 export type GuideSeam = {
   /** Every section with its entries' titles, in order, live (a hook): undefined while it loads. */
@@ -17,4 +29,6 @@ export type GuideSeam = {
   useEntryText(entry: EntryKey): string | null | undefined;
   /** The entries whose text holds `term`, live (a hook): undefined while it loads. */
   useTextHits(term: string): TextHits | undefined;
+  /** The admin's edits (a hook). */
+  useEdits(): GuideEdits;
 };

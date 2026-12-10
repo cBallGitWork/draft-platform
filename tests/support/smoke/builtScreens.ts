@@ -2,7 +2,7 @@
 // tests/src/smokeScreens.test.ts can fail a route none of them reaches.
 
 import { joinPath } from "../../../convex/joining/joiningShared";
-import { ADMIN_AVAILABILITY_PATH, ADMIN_FEEDBACK_PATH, ADMIN_FEEDS_PATH, ADMIN_PATH, ADMIN_SCORING_PATH } from "../../../src/admin/paths";
+import { ADMIN_AVAILABILITY_PATH, ADMIN_FEEDBACK_PATH, ADMIN_FEEDS_PATH, ADMIN_GUIDE_PATH, ADMIN_PATH, ADMIN_SCORING_PATH } from "../../../src/admin/paths";
 import { ADMIN_TITLE } from "../../../src/admin/words";
 import type { PreviewName } from "../../../src/app/preview";
 import { ACCOUNT_PATH } from "../../../src/account/paths";
@@ -135,4 +135,5 @@ export const BUILT_SCREENS: readonly BuiltScreen[] = [
   ["admin", ADMIN_FEEDS_PATH, ADMIN_TITLE],
   ["admin", ADMIN_FEEDBACK_PATH, ADMIN_TITLE],
   ["admin", ADMIN_AVAILABILITY_PATH, ADMIN_TITLE],
+  ["admin", ADMIN_GUIDE_PATH, ADMIN_TITLE],
 ];
