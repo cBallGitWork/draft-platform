@@ -87,7 +87,7 @@ export interface RawFixture {
  *  feedIds.ts): `hiddenIds` holds FPL's per-season ids for the men that leaves out. */
 export type FplPayloads = { bootstrap: RawBootstrap; fixtures: RawFixture[]; hiddenIds: ReadonlySet<number> };
 
-/** Bootstrap and the season's fixtures as FPL sent them, each man on the key players are on. */
+/** FPL's bootstrap and the season's fixtures, read now. */
 export async function readFplPayloads(ctx: ActionCtx): Promise<FplPayloads> {
   const [bootstrap, fixtures, ids] = await Promise.all([getJson(FPL_BOOTSTRAP_URL), getJson(FPL_FIXTURES_URL), sportmonksIds(ctx)]);
   return { ...keyedPlayers(bootstrap as RawBootstrap, ids), fixtures: fixtures as RawFixture[] };

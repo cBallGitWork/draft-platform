@@ -7,6 +7,7 @@ import { internal } from "../../../../convex/_generated/api";
 import { SPORTMONKS_TOKEN_ENV } from "../../../../convex/football/sportmonks/sportmonks";
 import { ANN, freshLeague } from "../../../support/convex/leagues.harness";
 import { bothFeedsHeld } from "../../../support/convex/sportmonks.harness";
+import { insertPlayerLinks } from "../../../support/convex/footballRows.harness";
 import { FPL_BOOTSTRAP_URL } from "../../../../convex/football/football";
 import { saveSetting } from "../../../../convex/shared/platformSettingRows";
 import { fakeFetch, freshConvex, MADE_UP_CODES, pendingJobs, SLOW_TEST } from "../../../support/convex/test.harness";
@@ -109,9 +110,7 @@ async function sakaUnlinkedOn(key: "fplCode" | "sportmonksId") {
   const { bootstrap } = recordedFpl();
   vi.stubGlobal("fetch", fakeFetch(new Map([[FPL_BOOTSTRAP_URL, bootstrap]])));
   await t.run(async (ctx) => {
-    for (const { code: fplCode } of bootstrap.elements) {
-      if (fplCode !== PLAYER_CODE.saka) await ctx.db.insert("sportmonksFplLinks", { kind: "player", code: MADE_UP_CODES + fplCode, fplCode, candidates: [], since: 0 });
-    }
+    await insertPlayerLinks(ctx, bootstrap.elements.filter(({ code }) => code !== PLAYER_CODE.saka));
     await saveSetting(ctx, "playerKey", key);
   });
   await t.action(unlinkedCodes.findUnlinked, { ranAt: RAN_AT });

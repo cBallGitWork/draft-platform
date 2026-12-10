@@ -43,7 +43,7 @@ export async function dueSheetsAt(ctx: QueryCtx, now: number): Promise<DueSheets
 /** Every due match's sheets (`due`, from the tick's one query, stats/liveStats.ts's `due`) read and
  *  stored, and the run recorded as the team sheets feed's row (#522); none while no match is due.
  *  The read never throws: a failure is logged and on the row, and the held sheets stand. `fpl` is
- *  the tick's read of FPL, shared with its live matches, for each man's FPL code. */
+ *  the tick's read of FPL, shared with its live matches, for each man's key. */
 export async function syncTeamSheets(ctx: ActionCtx, now: number, due: DueMatch[], fpl: () => Promise<FplPayloads>): Promise<void> {
   if (due.length === 0) return;
   await recordSideRun(ctx, "teamSheets", now, await readTeamSheets(ctx, due, fpl));

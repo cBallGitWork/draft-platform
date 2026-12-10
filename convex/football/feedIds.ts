@@ -13,10 +13,10 @@ import type { RawPlFixture, RawPlSquadPlayer } from "./premierLeague/premierLeag
  *  bootstrap passes as it is. Otherwise each man comes out on his Sportmonks id, so nothing past the
  *  seam sees an FPL code, and a man no link places (a deadline-day signing) is left out, hidden until
  *  the admin links him (Craig, 12 Nov 2026, on #1423), his per-season id in `hiddenIds`. */
-export function keyedPlayers(
-  bootstrap: RawBootstrap,
+export function keyedPlayers<Bootstrap extends Pick<RawBootstrap, "elements">>(
+  bootstrap: Bootstrap,
   sportmonksIds: ReadonlyMap<number, number> | null,
-): { bootstrap: RawBootstrap; hiddenIds: Set<number> } {
+): { bootstrap: Bootstrap; hiddenIds: Set<number> } {
   const hiddenIds = new Set<number>();
   if (sportmonksIds === null) return { bootstrap, hiddenIds };
   const elements = bootstrap.elements.flatMap((element) => {
@@ -58,7 +58,7 @@ export function namedMen(fixture: RawPlFixture): RawPlSquadPlayer[] {
   return (fixture.teamLists ?? []).flatMap((list) => (list === null ? [] : [...list.lineup, ...list.substitutes]));
 }
 
-/** Each named man's FPL code, by the Premier League's player id. */
+/** Each named man's key (`keyedPlayers`), by the Premier League's player id. */
 export function matchPlayers(
   fixture: RawPlFixture,
   codeByOpta: ReadonlyMap<string, number>,
