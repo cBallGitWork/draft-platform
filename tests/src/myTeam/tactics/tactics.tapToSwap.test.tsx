@@ -1,0 +1,54 @@
+// My team's Tactics tab, tap to swap (`spec/12` S12.44; spec/05, Moving players; the team
+// README's "Tap to swap, 10 Dec 2026"): one tap on a player opens his panel and picks him up at
+// once, lighting who he can swap with; a tap on a lit player swaps them; the panel has no Move, and
+// its cross puts him down. The rest of moving a player is in tactics.moving.test.tsx.
+
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import { closeSelectedLabel, downLabel, selectionTableLabel, swapLabel, upLabel } from "../../../../src/myTeam/tactics/words";
+import { ARRIZABALAGA, SALIBA, SALIBAS_CELL, WHITE, allSwaps, benchOrder, blockOf, openedPitch, swapNamed } from "../../../support/src/tacticsScreen.harness";
+
+const panelOf = (name: string) => screen.queryByRole("region", { name });
+
+describe("tap to swap (S12.44)", () => {
+  it("S12.44: one tap on a starter opens his panel and lights the bench players he can swap with; the panel has no Move", async () => {
+    await openedPitch();
+    await userEvent.click(blockOf(SALIBA, SALIBAS_CELL));
+    expect(blockOf(SALIBA, SALIBAS_CELL).getAttribute("aria-pressed")).toBe("true");
+    expect(allSwaps()).toEqual([swapLabel(SALIBA.name, WHITE.name)]);
+    const panel = panelOf(SALIBA.name)!;
+    expect(within(panel).queryByRole("button", { name: `Move ${SALIBA.name}` })).toBeNull();
+    expect(within(panel).queryByRole("button", { name: "Move" })).toBeNull();
+  });
+
+  it("S12.44: a second tap, on a lit player, swaps them", async () => {
+    await openedPitch();
+    await userEvent.click(blockOf(SALIBA, SALIBAS_CELL));
+    await userEvent.click(within(screen.getByRole("table", { name: selectionTableLabel })).getByRole("button", { name: swapNamed(SALIBA.name, WHITE.name) }));
+    expect(benchOrder()).toEqual([ARRIZABALAGA.name, SALIBA.name]);
+  });
+
+  it("S12.44: the cross puts him down and closes his panel, and so does a second tap on him", async () => {
+    await openedPitch();
+    await userEvent.click(blockOf(SALIBA, SALIBAS_CELL));
+    await userEvent.click(screen.getByRole("button", { name: closeSelectedLabel(SALIBA.name) }));
+    expect(allSwaps()).toEqual([]);
+    expect(panelOf(SALIBA.name)).toBeNull();
+
+    await userEvent.click(blockOf(SALIBA, SALIBAS_CELL));
+    expect(allSwaps()).not.toEqual([]);
+    await userEvent.click(blockOf(SALIBA, SALIBAS_CELL));
+    expect(allSwaps()).toEqual([]);
+    expect(panelOf(SALIBA.name)).toBeNull();
+  });
+
+  it("S12.44: a bench player's panel keeps Up and Down", async () => {
+    await openedPitch();
+    await userEvent.click(within(screen.getByRole("table", { name: selectionTableLabel })).getByRole("button", { name: WHITE.name }));
+    const panel = panelOf(WHITE.name)!;
+    expect(within(panel).getByRole("button", { name: upLabel(WHITE.name) })).toBeTruthy();
+    expect(within(panel).getByRole("button", { name: downLabel(WHITE.name) })).toBeTruthy();
+    expect(allSwaps()).not.toEqual([]);
+  });
+});

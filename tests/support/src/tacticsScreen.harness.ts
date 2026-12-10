@@ -8,7 +8,7 @@ import { ROWS_DRAWN } from "../../../src/ui/pitch/rowLayout";
 import type { Position } from "../../../convex/positions/positionTables";
 import { MY_TEAM_PATH } from "../../../src/frame/menu";
 import type { OpenTactics } from "../../../src/myTeam/tactics/seam";
-import { allFormationsWords, BENCH_TITLE, moveLabel, onPitchWords, pitchLabel, selectionTableLabel, swapLabel, undoWords, whoseRoleWords } from "../../../src/myTeam/tactics/words";
+import { allFormationsWords, BENCH_TITLE, onPitchWords, pitchLabel, selectionTableLabel, swapLabel, undoWords, whoseRoleWords } from "../../../src/myTeam/tactics/words";
 import { applyWords, backGroupPattern } from "../../../src/myTeam/tactics/formationWindow/words";
 import { playAsWords } from "../../../src/myTeam/tactics/roleCard/words";
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
@@ -82,12 +82,8 @@ export async function openPanel(player: Member) {
   const name = within(await screen.findByRole("table", { name: selectionTableLabel })).getByRole("button", { name: player.name });
   if (name.getAttribute("aria-pressed") !== "true") await userEvent.click(name);
 }
-/** The player picked up: his panel opened, then Move (the approved Tactics picture's interaction
- *  notes). */
-export async function pickUp(player: Member) {
-  await openPanel(player);
-  await userEvent.click(screen.getByRole("button", { name: moveLabel(player.name) }));
-}
+/** The player picked up: the tap that opens his panel picks him up too (S12.44). */
+export const pickUp = openPanel;
 /** A formation picked: its key where the toolbar has one, or from the formation window, through
  *  its back-line groups. */
 export async function pickFormation(name: string) {

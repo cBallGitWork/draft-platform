@@ -33,10 +33,9 @@ export type Moving = {
   reach: Reach | null;
   /** The player whose panel is open, tapped on the pitch or in a row; null with none. */
   selected: number | null;
-  /** A click, a tap or Enter on a player: opens his panel, or closes it if it is open. */
+  /** A click, a tap or Enter on a player: opens his panel and picks him up, or on the player in
+   *  hand, puts him down and closes it. */
   onSelect(playerCode: number): void;
-  /** Move, in his panel: picks him up, or puts him back if he is already. */
-  onPick(playerCode: number): void;
   /** A drag starting: picks him up, whoever was. */
   onGrab(playerCode: number): void;
   /** Swapped with the player, on the pitch or the bench: a lit one tapped. */
@@ -136,7 +135,7 @@ export function Pitch({
  *  stars for it (#845); his name plate, which opens with his slot's position label ("ST Haaland":
  *  the position, never its side, so a sweeper or libero reads CB; Craig, 4 Nov 2026); his opponents this gameweek,
  *  each outlined until fixture difficulty fills it (Craig, 6 Nov 2026: "Build now, colour later").
- *  His positions are in his name for screen readers. A tap opens his panel, and his block is ringed while it is open; picked up, the plate turns white; one the player picked up can swap
+ *  His positions are in his name for screen readers. A tap opens his panel and picks him up, and his block is ringed while it is open; picked up, the plate turns white; one the player picked up can swap
  *  with is lit, dashed, with the picked-up player's stars for the role he'd land on there, his name
  *  under them (spec/05, Moving players; Craig, 7 Nov 2026, #11), and a tap swaps them. `landing`
  *  is null on a player who isn't lit. */
@@ -164,7 +163,7 @@ function PlayerBlock({ player, cell, chip, landing, moving }: { player: SquadMem
         if (swapsWith) moving.onSwap(player.playerCode);
         // His role's chip opens his role card; the rest of him, his panel. A keyboard reaches the
         // card by his Role ▾ in the Selection table, as a block holds one button.
-        else if (picked === null && event.target instanceof Element && event.target.closest(`[${ROLE_CHIP_MARK}]`) !== null) moving.onRoleCard(player.playerCode);
+        else if (event.target instanceof Element && event.target.closest(`[${ROLE_CHIP_MARK}]`) !== null) moving.onRoleCard(player.playerCode);
         else moving.onSelect(player.playerCode);
       }}
       onDragStart={(event) => startDrag(event, player.playerCode, moving)}

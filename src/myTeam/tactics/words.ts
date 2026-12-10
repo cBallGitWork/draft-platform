@@ -150,9 +150,6 @@ export const pointsHead = "Points";
 export const inUseWords = "In use";
 export const lastShort = "Last";
 export const seasonShort = "Season";
-export const moveWords = "Move";
-export const movingWords = "Moving";
-export const moveLabel = (name: string) => `Move ${name}`;
 /** A bench player's buttons for the bench order (spec/05 Auto-subs), and what each says. */
 export const upWords = "Up";
 export const downWords = "Down";
