@@ -98,6 +98,11 @@ export function squadOf(ctx: QueryCtx, teamId: Id<"teams">) {
     .take(MOST_IN_SQUAD);
 }
 
+/** Whether any team in the league holds a player. */
+export async function anyoneHeld(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<boolean> {
+  return (await ctx.db.query("squadPlayers").withIndex("by_leagueId_and_playerCode", (q) => q.eq("leagueId", leagueId)).first()) !== null;
+}
+
 /** The squad's player codes, in the order they joined it. */
 export async function squadCodes(ctx: QueryCtx, teamId: Id<"teams">): Promise<number[]> {
   return (await squadOf(ctx, teamId)).map(({ playerCode }) => playerCode);

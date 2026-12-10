@@ -4,6 +4,8 @@ import { menuGlyph } from "../../shared/controls/words";
 import { cellClassOf, ColumnHeads } from "../../ui/ColumnHeads";
 import { PositionChip } from "../../ui/PositionChip";
 import { StarRating } from "../../ui/StarRating";
+import { GuideTerm } from "../../ui/GuideTerm";
+import { TERM_ENTRIES } from "../../guide/paths";
 import { starsIn } from "../../../convex/stars/bestRole";
 import type { SquadRow } from "../../../convex/squads/teamSquad";
 import { NextMatches, StatusMark } from "../SquadCells";
@@ -31,8 +33,8 @@ type Column = keyof typeof selectionColumns;
  *  next fixture; the season's points stay on the Squad tab (spec/12; Craig, 6 Nov 2026, on #847:
  *  "Drop both"). */
 const COLUMNS: readonly Column[] = ["position", "role", "player", "roleFit", "next"];
-/** A phone leaves out the role fit and next fixture, for room (plate.md, The phone: the squad table
- *  keeps the player column and drops Role fit). */
+/** A phone leaves out Suits and the next fixture, for room (plate.md, The phone: the squad table
+ *  keeps the player column and drops Suits, there still called Role fit). */
 const DESK_ONLY: readonly Column[] = ["next", "roleFit"];
 const cellClasses = (column: Column) => cellClassOf(true, DESK_ONLY.includes(column));
 /** The bench plate's first cell spans the columns before Role, where Best role heads the bench's. */
@@ -53,7 +55,7 @@ type StarterPlace = { starter: Starter; formation: Formation };
  *  player dropped on another bench row takes its place (spec/05 Auto-subs). A starter leaves the
  *  pitch only by a swap (Craig, 4 Nov 2026), so any other drop of one is refused, saying why. With
  *  a starter picked up, each lit bench row shows, beside his name, his stars for the role he'd land
- *  on in that starter's slot, and his Role fit stays his own (spec/05, Moving players; Craig, 7 Nov
+ *  on in that starter's slot, and his Suits stays his own (spec/05, Moving players; Craig, 7 Nov
  *  2026, #11); `ratingsOf` gives those stars. */
 export function SelectionTable({
   draft,
@@ -103,8 +105,10 @@ export function SelectionTable({
           <th scope="rowgroup" colSpan={BEFORE_ROLE} className="px-2 text-left font-bold">
             {BENCH_TITLE}
           </th>
-          <th scope="col" title={bestRoleExplained} className={`${cellClasses("role")} font-bold`}>
-            {BEST_ROLE_HEAD}
+          <th scope="col" className={`${cellClasses("role")} font-bold`}>
+            <GuideTerm entry={TERM_ENTRIES.bestRole} fallback={bestRoleExplained} className="text-inherit">
+              {BEST_ROLE_HEAD}
+            </GuideTerm>
           </th>
           <td colSpan={COLUMNS.length - BEFORE_ROLE - 1} />
         </tr>

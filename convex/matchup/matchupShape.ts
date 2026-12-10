@@ -6,6 +6,7 @@ import { areaShape, laneShape, slotLabel } from "../lineup/pitchShape";
 import { scoreRead } from "../schema";
 import { instructionLines, namedCategories, roleLine } from "../scoring/breakdownShape";
 import { roleRunShape } from "../scoring/scoringSetShape";
+import { teamColours } from "../shared/teamColours";
 import { LEAGUE_AVERAGE } from "../table/roundRobin";
 import { BYE } from "../table/teamGames";
 
@@ -140,6 +141,9 @@ const side = v.union(
     teamName: v.string(),
     /** Its manager's display name, under its name (spec/25 S25.12); null while it has none. */
     managerName: v.union(v.string(), v.null()),
+    /** Its colours, first to third (spec/12 S12.32), which its half of the header takes (S12.27);
+     *  none for a team before any are held. */
+    colours: teamColours,
     points: v.number(),
     provisional: v.boolean(),
     /** Whether the league has overridden its total for the gameweek, which `points` then is
@@ -163,6 +167,10 @@ export type MatchupSide = Infer<typeof side>;
 
 const opponent = v.union(v.object({ kind: v.literal("team"), teamName: v.string() }), v.object({ kind: v.literal(LEAGUE_AVERAGE) }));
 
+/** Who a game not yet scored is against: a team with its colours, which its half of the header
+ *  takes as a scored game's does (S12.27), or the league's average. */
+const fixtureOpponent = v.union(v.object({ kind: v.literal("team"), teamName: v.string(), colours: teamColours }), v.object({ kind: v.literal(LEAGUE_AVERAGE) }));
+
 /** A commentary line (matchup/vidiprinter.ts): its words, and what it is worth to the men it is
  *  priced for. */
 const commentaryLine = v.object({ key: v.string(), text: v.string(), points: v.union(v.string(), v.null()) });
@@ -181,11 +189,23 @@ const heldCommentaryOf = <Line extends Validator<Infer<typeof commentaryLine>, "
 
 const unreadCommentary = v.object({ kind: v.literal("unread"), reason: v.string() });
 
-/** League home's and the match page's commentary (spec/10, spec/12). */
+/** The match page's commentary (spec/10). */
 export const commentary = commentaryOf(commentaryLine);
 export type MatchupCommentary = Infer<typeof commentary>;
 export const heldCommentary = heldCommentaryOf(commentaryLine);
 export type HeldCommentary = Infer<typeof heldCommentary>;
+
+/** One of the lineups' men a line names, by FPL's code and as the line names him ("Saka"). */
+export const namedMan = v.object({ playerCode: v.number(), name: v.string() });
+export type NamedMan = Infer<typeof namedMan>;
+
+/** League home's commentary (spec/12): each line with its match and the lineups' men it names, so
+ *  each name opens his player card on that match (`S12.37`). */
+const homeLine = commentaryLine.extend({ fixtureCode: v.number(), men: v.array(namedMan) });
+export const homeCommentary = commentaryOf(homeLine);
+export type HomeCommentary = Infer<typeof homeCommentary>;
+export const heldHomeCommentary = heldCommentaryOf(homeLine);
+export type HeldHomeCommentary = Infer<typeof heldHomeCommentary>;
 
 /** The matchup's commentary (spec/10): every line of every match with either lineup's men in it,
  *  each with the men it is about, whose lines a tapped man's cyan bar marks, and a column for each
@@ -205,9 +225,9 @@ const gameWith = <Commentary extends GenericValidator>(commentary: Commentary) =
     v.object({ kind: v.literal("none") }),
     v.object({ kind: v.literal(BYE) }),
     /** Before the deadline: who it meets, and no lineup yet. */
-    v.object({ kind: v.literal("notBegun"), opponent }),
+    v.object({ kind: v.literal("notBegun"), opponent: fixtureOpponent }),
     /** Begun, but it can't be scored (#287), and why. */
-    v.object({ kind: v.literal("unscored"), opponent, reason: v.string() }),
+    v.object({ kind: v.literal("unscored"), opponent: fixtureOpponent, reason: v.string() }),
     /** The team on the left, its opponent on the right. */
     v.object({
       kind: v.literal("scored"),
@@ -241,6 +261,8 @@ const matchupWith = <Game extends GenericValidator>(game: Game) =>
       kind: v.literal("headToHead"),
       teamId: v.id("teams"),
       teamName: v.string(),
+      /** Its colours, first to third (spec/12 S12.32), which its half of the header takes (S12.27). */
+      colours: teamColours,
       /** Every gameweek the team plays a head-to-head or has a bye in, for the stepper. */
       gameweeks: v.array(v.number()),
       /** Null while the team plays no head-to-head gameweek at all (fewer than two teams, say). */

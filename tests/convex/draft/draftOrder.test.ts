@@ -74,8 +74,8 @@ describe("the commissioner's draft order", () => {
     expect((await readWhole()).started).toBe(true);
   });
 
-  test("is read and set only by whoever runs the league", async () => {
-    await expectRefused(read(MANAGERS[0]), refusals.notRunner);
+  test("S03.12: is read by any manager in the league, and set only by whoever runs it", async () => {
+    expect(await read(MANAGERS[0])).toEqual(await read());
     await expectRefused(set([teams[2], teams[1], teams[0]], MANAGERS[0]), refusals.notRunner);
     expect(await order()).toEqual(teams);
   });

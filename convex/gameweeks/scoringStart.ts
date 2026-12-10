@@ -3,7 +3,7 @@ import type { Doc } from "../_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { begunGameweeks } from "../gameweekScorer/gameweekScores";
 import { recordEvent } from "../mail/letters";
-import { refuse, runnerOf } from "../shared/leagueAccess";
+import { memberOf, refuse, runnerOf } from "../shared/leagueAccess";
 import { isLocked, type DeadlineOf } from "./deadline";
 import { leagueDeadlineOf } from "./leagueDeadlines";
 import { nextByDeadlines } from "./nextGameweek";
@@ -52,13 +52,13 @@ const scoringStartView = v.object({
 export type ScoringStartView = Infer<typeof scoringStartView>;
 
 /** The league's scoring start and the ticked gameweeks it can be set to, for League settings
- *  (#1190). Which have begun is for the screen to work out from their deadlines: a query doesn't
- *  read the clock. */
+ *  (#1190), which anyone in the league reads (S03.12). Which have begun is for the screen to work
+ *  out from their deadlines: a query doesn't read the clock. */
 export const ofLeague = query({
   args: { leagueId: v.id("leagues") },
   returns: scoringStartView,
   handler: async (ctx, { leagueId }) => {
-    const { league } = await runnerOf(ctx, leagueId);
+    const { league } = await memberOf(ctx, leagueId);
     const deadlineIn = await leagueDeadlineOf(ctx, leagueId);
     return {
       start: league.scoringStart ?? null,

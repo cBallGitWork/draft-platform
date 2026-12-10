@@ -70,6 +70,17 @@ export async function emailIfFailed(
   if (failure !== null) await emailAdmin(ctx, feed, ranAt, { failure }, of);
 }
 
+/** `emailIfFailed` for a failure an action caught and logged without failing its run, such as a
+ *  past season's Sportmonks squads (S14.36). */
+export const emailFailure = internalMutation({
+  args: { kind: failureEmailKindValidator, ranAt: v.number(), failure: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { kind, ranAt, failure }) => {
+    await emailIfFailed(ctx, kind, { ranAt, outcome: { ok: false, error: failure } });
+    return null;
+  },
+});
+
 /** Emails the admin that `feed` is late at `now` (S15.10), "as a failing one does": in the same
  *  once-a-day slot as its failures, so a feed both late and failing emails once a day. */
 export function emailLate(ctx: MutationCtx, feed: Feed, now: number, late: { lateAfterMs: number; lastSuccessAt: number | null }, of: FailedCompetition | null) {

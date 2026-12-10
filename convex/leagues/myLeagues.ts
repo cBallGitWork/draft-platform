@@ -5,7 +5,7 @@ import { isAdmin, leaguePowers, leaguePart, powersIn, partsIn, seesWhileDeleted,
 import { leagueDeletion } from "../schema";
 import { LEAGUES_SHOWN } from "./leagueLimits";
 import { takeShown } from "../shared/cappedRead";
-import { teamColours } from "./teamColours";
+import { teamColours } from "../shared/teamColours";
 import { hasOpenedALink } from "../signIn/signInLinks";
 import { noLinkReply } from "../signIn/signInReplies";
 

@@ -4,11 +4,12 @@ import { callerEmail, refuse, runnerOf, signedInEmail } from "../shared/leagueAc
 import { PRODUCT_NAME } from "../shared/product";
 import { typedName, typedText } from "../shared/typedText";
 import { zoneOf } from "../signIn/timeZone";
-import { fileLetter, wholeLeague } from "./letters";
+import { fileLetter, runnerSender, wholeLeague } from "./letters";
 import { letterAsRead, nameIn, peopleIn } from "./letterMoments";
 import { bylineNow, namesOf } from "./namesNow";
+import { managerNamesOf } from "../shared/displayNames";
 import type { Doc, Id } from "../_generated/dataModel";
-import { letterKind, letterLink, offerOf } from "./letterShape";
+import { letterKind, letterLink, offerOf, runnerPart } from "./letterShape";
 import { BODY_MAX, LATEST_LETTERS, LETTERS_SHOWN, SUBJECT_MAX } from "./mailLimits";
 import { askStanding } from "../leagues/commissionerAsks";
 import { leagueOpens } from "../leagues/leagueOpens";
@@ -32,7 +33,14 @@ const letterSummary = v.object({
   at: v.number(),
   /** What it is about; null on a letter filed before letters held it. */
   kind: v.union(letterKind, v.null()),
-  from: v.union(v.string(), v.null()),
+  /** Who it is from (#2969): a team, by its name now, its manager's display name going under it
+   *  (S25.12), null while it has none; a person, with their part when it was filed,
+   *  null on a letter filed before letters held it; or else the league, the scout or the site. */
+  sender: v.union(
+    v.object({ by: v.literal("team"), name: v.string(), manager: v.union(v.string(), v.null()) }),
+    v.object({ by: v.literal("person"), name: v.string(), part: v.union(runnerPart, v.null()) }),
+    v.object({ by: v.union(v.literal("league"), v.literal("scout"), v.literal("site")) }),
+  ),
   subject: v.string(),
   body: v.string(),
   read: v.boolean(),
@@ -123,12 +131,30 @@ async function waitingOn(ctx: QueryCtx, email: string, rows: readonly Doc<"lette
   return waiting;
 }
 
-/** What `rows` call each person they name, and each who wrote one, as they are called now (S25.13). */
+/** What `rows` call each person they name, each who wrote or sent one, and each team that sent
+ *  one with its manager, as they are called now (S25.12, S25.13). */
 async function namesIn(ctx: QueryCtx, rows: readonly Doc<"letters">[]): Promise<LetterNames> {
-  const writers = rows.flatMap((row) => (row.from === undefined ? [] : [row.from]));
-  return { named: await namesOf(ctx, rows.flatMap(peopleIn)), bylines: await namesOf(ctx, writers, bylineNow) };
+  const writers = rows.flatMap((row) => (row.sender !== undefined && "runner" in row.sender ? [row.sender.runner] : row.from === undefined ? [] : [row.from]));
+  const teamIds = new Set(rows.flatMap((row) => (row.sender !== undefined && "team" in row.sender ? [row.sender.team] : [])));
+  const teams = (await Promise.all([...teamIds].map((teamId) => ctx.db.get("teams", teamId)))).flatMap((team) => (team === null ? [] : [team]));
+  const managers = await managerNamesOf(ctx, teams);
+  const teamNames = new Map(teams.map((team) => [team._id, { name: team.name, manager: managers.get(team._id) ?? null }] as const));
+  return { named: await namesOf(ctx, rows.flatMap(peopleIn)), bylines: await namesOf(ctx, writers, bylineNow), teams: teamNames };
 }
-type LetterNames = { named: ReadonlyMap<string, string>; bylines: ReadonlyMap<string, string> };
+type LetterNames = { named: ReadonlyMap<string, string>; bylines: ReadonlyMap<string, string>; teams: ReadonlyMap<Id<"teams">, SendingTeam> };
+/** A team that sent a letter, as it is called now, and its manager's display name (S25.12). */
+type SendingTeam = { name: string; manager: string | null };
+
+/** Who `row` is from, as `names` calls them now (#2969): with no sender stored, or a team gone, its
+ *  writer, else by its kind the scout, the site or the league. */
+function senderOf(row: Doc<"letters">, names: LetterNames): LetterSummary["sender"] {
+  const sender = row.sender;
+  const team = sender !== undefined && "team" in sender ? names.teams.get(sender.team) : undefined;
+  if (team !== undefined) return { by: "team", ...team };
+  if (sender !== undefined && "runner" in sender) return { by: "person", name: nameIn(names.bylines, sender.runner), part: sender.part };
+  if (row.from !== undefined) return { by: "person", name: nameIn(names.bylines, row.from), part: null };
+  return { by: row.kind === "scout" ? "scout" : row.leagueId === undefined ? "site" : "league" };
+}
 
 /** A letter as the screens list it, its times told in `zone`, the reader's as they read it (#912),
  *  its people as `names` calls them, whether it is among those `waiting` on them, and where they
@@ -144,7 +170,7 @@ const summaryOf = (
   leagueName: row.leagueName ?? PRODUCT_NAME,
   at: row.at,
   kind: row.kind ?? null,
-  from: row.from === undefined ? null : nameIn(names.bylines, row.from),
+  sender: senderOf(row, names),
   ...letterAsRead(row, zone, names.named),
   read: row.readAt !== undefined,
   link: row.link ?? null,
@@ -213,7 +239,8 @@ export const writeToLeague = mutation({
     const { email, league } = await runnerOf(ctx, args.leagueId);
     const subject = typedName(args.subject, SUBJECT_MAX, { blank: mailRefusals.blankSubject, tooLong: mailRefusals.subjectTooLong });
     const body = typedText(args.body, BODY_MAX, { blank: mailRefusals.blankBody, tooLong: mailRefusals.bodyTooLong });
-    await fileLetter(ctx, league, "commissioner", await wholeLeague(ctx, league), { subject, body, from: email }, email);
+    const sender = runnerSender(league, email);
+    await fileLetter(ctx, league, "commissioner", await wholeLeague(ctx, league), { subject, body, from: email }, email, undefined, { sender });
     await ctx.db.patch("leagues", league._id, { pinnedLetter: { at: Date.now(), from: email, subject, body } });
     return null;
   },

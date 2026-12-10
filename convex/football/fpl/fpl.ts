@@ -2,9 +2,14 @@
 // shapes and the mapping are copied from epl-draft's packages/core/src/football/fpl/ (raw.ts,
 // map.ts and client.ts, 19 Oct 2026), not shared, and cut to the fields #21 holds, each
 // player's news (#381) and flag (#1206) and each match's score (#49). One change: FPL names a club by its
-// per-season id, and this hands on the club's season-stable code instead.
+// per-season id, and this hands on the club's season-stable code instead. A player comes out on
+// FPL's code, or on his Sportmonks id once the `playerKey` setting says so (S20.34, #3017); a club
+// likewise once the `clubKey` setting does (#3159).
 
+import { internal } from "../../_generated/api";
+import type { ActionCtx } from "../../_generated/server";
 import { FPL_BOOTSTRAP_URL, FPL_FIXTURES_URL, getJson, getShaped, type Football } from "../football";
+import { keyedClubs, keyedPlayers } from "../feedIds";
 import { fplScoreRead, readEach } from "../scoreReads";
 import type { Infer } from "convex/values";
 import type { availability } from "../../schema";
@@ -79,15 +84,40 @@ export interface RawFixture {
   team_a_score?: number | null;
 }
 
-/** Bootstrap and the season's fixtures as FPL sent them. */
-export async function readFplPayloads(): Promise<{ bootstrap: RawBootstrap; fixtures: RawFixture[] }> {
-  const [bootstrap, fixtures] = await Promise.all([getJson(FPL_BOOTSTRAP_URL), getJson(FPL_FIXTURES_URL)]);
-  return { bootstrap: bootstrap as RawBootstrap, fixtures: fixtures as RawFixture[] };
+/** Bootstrap and the season's fixtures, each man and club on the key players and clubs are on
+ *  (`keyedPlayers` and `keyedClubs` in feedIds.ts): `hiddenIds` holds FPL's per-season ids for the
+ *  men that leaves out. */
+export type FplPayloads = { bootstrap: RawBootstrap; fixtures: RawFixture[]; hiddenIds: ReadonlySet<number> };
+
+/** FPL's bootstrap and the season's fixtures, read now. */
+export async function readFplPayloads(ctx: ActionCtx): Promise<FplPayloads> {
+  const [bootstrap, fixtures, keyed] = await Promise.all([getJson(FPL_BOOTSTRAP_URL), getJson(FPL_FIXTURES_URL), keyer(ctx)]);
+  return { ...keyed(bootstrap as RawBootstrap), fixtures: fixtures as RawFixture[] };
+}
+
+/** Bootstrap, each man and club on the key players and clubs are on. */
+export async function readKeyedBootstrap(ctx: ActionCtx): Promise<RawBootstrap> {
+  const [bootstrap, keyed] = await Promise.all([readFplBootstrap(), keyer(ctx)]);
+  return keyed(bootstrap).bootstrap;
+}
+
+/** Puts a bootstrap's men and clubs on the keys the settings name, through their links. */
+async function keyer(ctx: ActionCtx): Promise<(bootstrap: RawBootstrap) => { bootstrap: RawBootstrap; hiddenIds: Set<number> }> {
+  const [players, clubs] = await Promise.all([
+    ctx.runQuery(internal.football.sportmonks.fplLinksSync.playerKeys, {}),
+    ctx.runQuery(internal.football.sportmonks.fplLinksSync.clubKeys, {}),
+  ]);
+  return (bootstrap) => keyedPlayers(keyedClubs(bootstrap, sportmonksIds(clubs)), sportmonksIds(players));
+}
+
+/** Each FPL code's Sportmonks id through the link, or null while that kind is on FPL's codes. */
+function sportmonksIds(links: { code: number; fplCode: number }[] | null): Map<number, number> | null {
+  return links === null ? null : new Map(links.map(({ code, fplCode }) => [fplCode, code]));
 }
 
 /** Bootstrap and the season's fixtures, mapped onto the seam. */
-export async function readFpl(): Promise<Football> {
-  const { bootstrap, fixtures } = await readFplPayloads();
+export async function readFpl(ctx: ActionCtx): Promise<Football> {
+  const { bootstrap, fixtures } = await readFplPayloads(ctx);
   return mapFpl(bootstrap, fixtures, Date.now());
 }
 

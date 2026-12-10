@@ -5,8 +5,11 @@ import { BYE, FIRST_GAME } from "../../convex/table/teamGames";
 import type { Matchup } from "./seam";
 import { matchupLink } from "./paths";
 import { onPitch } from "./SidePitch";
-import { Status } from "../ui/Panel";
+import { matchupColours, sidePaintOf, type TeamColour } from "../../convex/shared/teamColours";
+import { Status, TEXT_INKS } from "../ui/Panel";
 import { ManagerName } from "../ui/ManagerName";
+import { GuideTerm } from "../ui/GuideTerm";
+import { TERM_ENTRIES } from "../guide/paths";
 import {
   figureWords,
   finalWords,
@@ -34,6 +37,7 @@ import {
 // gameweek. Whoever runs the league has Override total under each name (spec/14 S14.6; #903).
 
 export type HeadToHead = Extract<Matchup, { kind: "headToHead" }>;
+type FixtureOpponent = Extract<HeadToHead["game"], { kind: "notBegun" }>["opponent"];
 
 const switchClasses = "flex min-h-tap items-center px-3 font-semibold no-underline lg:min-h-bar-control";
 
@@ -88,13 +92,33 @@ export function Stepper({ matchup: { teamId, gameweeks }, gameweek }: { matchup:
   );
 }
 
-/** Two sides, before there is a score. */
-export function Fixture({ teamName, opponent }: { teamName: string; opponent: string }) {
+/** A team's name on its half's colour (S12.27), as a club's name sits on its own on the match
+ *  page's scoreboard; plain on the plate with none. */
+function NameOnColour({ colour, className = "", children }: { colour: TeamColour | null; className?: string; children: ReactNode }) {
+  const paint = sidePaintOf(colour);
+  return (
+    <span
+      data-team-colour={colour ?? undefined}
+      className={`display-face ${className} ${paint === undefined ? "" : `px-2 ${TEXT_INKS[paint.ink]}`}`}
+      style={paint === undefined ? undefined : { backgroundColor: paint.colour }}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** Two sides, before there is a score, each name on its colour as a scored game's are (S12.27). */
+export function Fixture({ team, opponent }: { team: { teamName: string; colours: readonly TeamColour[] }; opponent: FixtureOpponent }) {
+  const [teamColour, opponentColour] = matchupColours(team.colours, opponent.kind === "team" ? opponent.colours : undefined);
   return (
     <p className="grid grid-cols-sides items-baseline gap-3 px-3 py-2 text-lead font-bold sm:text-title">
-      <span className="display-face text-right">{teamName}</span>
+      <span className="text-right">
+        <NameOnColour colour={teamColour}>{team.teamName}</NameOnColour>
+      </span>
       <span className="text-muted">{versusWords}</span>
-      <span className="display-face">{opponent}</span>
+      <span>
+        <NameOnColour colour={opponentColour}>{sideName(opponent)}</NameOnColour>
+      </span>
     </p>
   );
 }
@@ -113,18 +137,24 @@ function Standing({ side }: { side: MatchupSide }) {
   );
 }
 
-/** A team's name over its standing, and its override control, if any, centred in its outer half of
- *  the band (the approved picture). */
-function TeamHead({ side, control }: { side: MatchupSide; control: ReactNode }) {
+/** A team's name, on its half's colour (S12.27) as a club's name sits on its own on the match
+ *  page's scoreboard, over its standing and its override control, if any, centred in its outer half
+ *  of the band (the approved picture). */
+function TeamHead({ side, colour, control }: { side: MatchupSide; colour: TeamColour | null; control: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col items-center gap-1 text-center">
-      <p className="text-lead wrap-break-word display-face lg:text-title">{sideName(side)}</p>
+      <NameOnColour colour={colour} className="text-lead wrap-break-word lg:text-title">
+        {sideName(side)}
+      </NameOnColour>
       {side.kind === "team" && <ManagerName name={side.managerName} />}
       <Standing side={side} />
       {control}
     </div>
   );
 }
+
+/** A side's colours: none for the league's average. */
+const coloursOf = (side: MatchupSide) => (side.kind === "team" ? side.colours : undefined);
 
 /** A total on its plate. */
 const ScorePlate = ({ points }: { points: number }) => <span className="bg-name-plate px-2 text-title font-bold text-figure lg:px-3 lg:text-score">{figureWords(points)}</span>;
@@ -148,9 +178,10 @@ export function ScoredHead({
   overrides: ((layout: (controlOf: (side: MatchupSide) => ReactNode) => ReactNode) => ReactNode) | null;
 }) {
   const provisional = team.provisional || opponent.provisional;
+  const [teamColour, opponentColour] = matchupColours(coloursOf(team), coloursOf(opponent));
   const middle = (controlOf: (side: MatchupSide) => ReactNode) => (
     <div className="grid grid-cols-sides items-start gap-x-2 px-2 py-2 lg:gap-x-6 lg:px-4">
-      <TeamHead side={team} control={controlOf(team)} />
+      <TeamHead side={team} colour={teamColour} control={controlOf(team)} />
       <div className="flex flex-col items-center gap-1">
         <p className="flex gap-2">
           <span className="sr-only">{scoreWords(team.points, opponent.points)}</span>
@@ -162,13 +193,13 @@ export function ScoredHead({
         {/* One flex item, so the empty status adds no gap while the points keep up. */}
         <div className="flex flex-col items-center">
           <p aria-live="polite" className={provisional ? "text-soft" : "text-fact"}>
-            {provisional ? provisionalWords : finalWords}
+            {provisional ? <GuideTerm entry={TERM_ENTRIES.notFinal} className="text-inherit">{provisionalWords}</GuideTerm> : finalWords}
           </p>
           <Status words={pointsDelayed ? livePointsDelayedWords : null} className="alert-strip" />
         </div>
         {gameSwitch}
       </div>
-      <TeamHead side={opponent} control={controlOf(opponent)} />
+      <TeamHead side={opponent} colour={opponentColour} control={controlOf(opponent)} />
     </div>
   );
   return (

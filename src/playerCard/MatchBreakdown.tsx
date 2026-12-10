@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { Panel } from "../ui/Panel";
+import { GuideTerm } from "../ui/GuideTerm";
+import { TERM_ENTRIES } from "../guide/paths";
 import { CategoryLines, RoleWords, TotalLine } from "./Breakdown";
 import { opponentWords, pointsOf, scoreOf } from "./gameLog";
 import type { PlayedMatch } from "./seam";
@@ -26,9 +28,9 @@ export function MatchBreakdown({ match, shown, clubCode, children }: { match: Pl
         ) : (
           <span className="font-bold text-figure">
             {match.provisional && (
-              <span title={provisionalWords} className="mr-1 font-normal text-derived">
+              <GuideTerm entry={TERM_ENTRIES.notFinal} fallback={provisionalWords} className="mr-1 font-normal text-derived">
                 {liveWords}
-              </span>
+              </GuideTerm>
             )}
             {figureWords(total)}
           </span>

@@ -78,16 +78,40 @@ export function positionsFromStarts<S extends Start>(
   starts: S[],
   positionOf: (start: S) => Position | null = formationPosition,
 ): { positions: Position[]; unknownFormations: string[] } {
-  const window = [...starts].sort((a, b) => b.kickoff - a.kickoff).slice(0, START_WINDOW);
-  const startsAt = new Map<Position, number>();
+  const window = newestStarts(starts);
+  const startsAt = startsAtEach(window, positionOf);
   const unknownFormations = new Set<string>();
   for (const start of window) {
     if (isDrawn(start) && formationPosition(start) === null) unknownFormations.add(start.formation);
-    const position = positionOf(start);
-    if (position !== null) startsAt.set(position, (startsAt.get(position) ?? 0) + 1);
   }
   const positions = POSITIONS.filter((position) => (startsAt.get(position) ?? 0) >= STARTS_FOR_A_POSITION);
   return { positions, unknownFormations: [...unknownFormations].sort() };
+}
+
+/** The position his newest `START_WINDOW` starts put him at most, however few and whether the
+ *  admin approved it or not, the newest first on a tie; null when no start places him. Scouting
+ *  prices a player with no positions at it (spec/19, `S19.6`). */
+export function mostStartedPosition(starts: Start[]): Position | null {
+  let most: { position: Position; count: number } | null = null;
+  for (const [position, count] of startsAtEach(newestStarts(starts), formationPosition)) {
+    if (most === null || count > most.count) most = { position, count };
+  }
+  return most?.position ?? null;
+}
+
+/** His newest `START_WINDOW` starts, newest first. */
+function newestStarts<S extends Start>(starts: S[]): S[] {
+  return [...starts].sort((a, b) => b.kickoff - a.kickoff).slice(0, START_WINDOW);
+}
+
+/** How many of `window`'s starts put him at each position, in the order each first appears. */
+function startsAtEach<S extends Start>(window: S[], positionOf: (start: S) => Position | null): Map<Position, number> {
+  const startsAt = new Map<Position, number>();
+  for (const start of window) {
+    const position = positionOf(start);
+    if (position !== null) startsAt.set(position, (startsAt.get(position) ?? 0) + 1);
+  }
+  return startsAt;
 }
 
 /** His positions, each once, in `POSITIONS` order. An admin's position wins over one from starts,
@@ -113,14 +137,15 @@ export function positionsOf({ starts, plLabel, admin, approveMode, thresholds, j
     const run = runElsewhere.get(position)!;
     hold(position, "starts", isApproved(position), run >= thresholds.flagAfter ? run : null);
   }
-  // A position his run elsewhere removed stays gone: a vague label ("Defender") never hands it back.
+  // His label gives back a position a run elsewhere took while the new one waits for the admin
+  // (spec/06, `S06.12`), and no letter says he lost it while the label keeps it.
   if (counted.length === 0) {
-    for (const position of fromLabel ?? []) if (!kept.some((each) => each === position && isRemoved(each))) hold(position, "label", plLabel === admin.confirmedLabel);
+    for (const position of fromLabel ?? []) hold(position, "label", plLabel === admin.confirmedLabel);
   }
   return {
     positions: POSITIONS.flatMap((position) => held.get(position) ?? []),
     proposals: standing.filter((position) => !isApproved(position)),
-    removed: kept.filter((position) => isRemoved(position) && wouldCount(position) && !admin.set.includes(position)),
+    removed: kept.filter((position) => isRemoved(position) && wouldCount(position) && !held.has(position)),
     unknownFormations: fromStarts.unknownFormations,
     unknownLabel: fromLabel === null ? plLabel : null,
   };

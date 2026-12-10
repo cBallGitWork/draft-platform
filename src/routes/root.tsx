@@ -12,6 +12,7 @@ import { LeagueSwitcher } from "../frame/topBar/LeagueSwitcher";
 import { SignOut } from "../frame/topBar/SignOut";
 import type { TopBarState } from "../frame/topBar/topBarState";
 import type { GameweeksSeam } from "../gameweeks/seam";
+import type { GuideSeam } from "../guide/seam";
 import type { HomeSeam } from "../home/seam";
 import { JOIN_ROUTE, joinTokenAt } from "../joining/paths";
 import type { JoiningSeam } from "../joining/seam";
@@ -21,7 +22,9 @@ import { LeaguelessFrame } from "../frame/LeaguelessFrame";
 import { LEAGUES_PATH } from "../leagues/paths";
 import { leagueIn, leagueRunBy } from "../leagues/access";
 import type { LeaguesSeam } from "../leagues/seam";
+import { settingsPath } from "../leagueSettings/paths";
 import type { LeagueSettingsSeam } from "../leagueSettings/seam";
+import { RULES_TITLE } from "../leagueSettings/words";
 import type { MailSeam } from "../mail/seam";
 import type { MatchupSeam } from "../matchup/seam";
 import type { MyTeamSeam } from "../myTeam/seam";
@@ -41,7 +44,7 @@ import type { TradesSeam } from "../trades/seam";
 // sign-in, and the two frames the app's pages hang from, leaguePages.tsx's and frame.tsx's.
 
 // A seam is a top-level useLive* hook holding root state (mail, joining, squads, scoring, league
-// settings, admin, leagues, feedback, patches) or a constant object of hooks (gameweeks, table, scouting, player card, home, my team, matchup, Premier League, draft, trades). Each new one needs a
+// settings, admin, leagues, feedback, patches) or a constant object of hooks (gameweeks, table, scouting, player card, home, my team, matchup, Premier League, draft, trades, guide). Each new one needs a
 // preview (previewApp.tsx), a live value (liveApp.tsx) and a fake (shell.harness.tsx), and the
 // typechecker flags any that's missing.
 export type ShellContext = {
@@ -67,6 +70,7 @@ export type ShellContext = {
   patches: PatchesSeam;
   draft: DraftSeam;
   trades: TradesSeam;
+  guide: GuideSeam;
 };
 
 /** Where the app opens: the guards below send each visitor on from here. */
@@ -93,14 +97,15 @@ export const rootRoute = createRootRouteWithContext<ShellContext>()({
 /** A route's `head`: the browser tab names the page (UI-184), never only the product. */
 export const titled = (page: string) => () => ({ meta: [{ title: tabTitle(page) }] });
 
-/** The app's frame for someone in a league: the menu, the top bar and the league switcher. */
+/** The app's frame for someone in a league: the menu, its Rules opening the league's settings
+ *  (S03.12), the top bar and the league switcher. */
 function LeagueFrame({ context: { session, topBar, auth, leagues, patches, draft } }: { context: ShellContext }) {
   const leagueSwitcher = <LeagueSwitcher session={session} switchLeague={leagues.switchLeague} leaveLeague={leagues.leaveLeague} />;
   const banner = <PatchBanner seam={patches} />;
   if (!(session.signedIn && session.currentLeagueId !== null)) {
-    return <AppFrame topBar={topBar} onSignOut={auth.signOut} leagueSwitcher={leagueSwitcher} banner={banner} draftInMenu={false} />;
+    return <AppFrame topBar={topBar} onSignOut={auth.signOut} leagueSwitcher={leagueSwitcher} banner={banner} draftInMenu={false} rules={null} />;
   }
-  return <DraftMenuFrame leagueId={session.currentLeagueId} draft={draft} topBar={topBar} onSignOut={auth.signOut} leagueSwitcher={leagueSwitcher} banner={banner} />;
+  return <DraftMenuFrame leagueId={session.currentLeagueId} draft={draft} topBar={topBar} onSignOut={auth.signOut} leagueSwitcher={leagueSwitcher} banner={banner} rules={{ path: settingsPath(session.currentLeagueId), label: RULES_TITLE }} />;
 }
 
 /** The frame in a league, its menu holding the draft room while the league says it is there; not

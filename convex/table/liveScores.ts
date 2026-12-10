@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
 import { begunGameweeks, cantScoreGameweek, gameweekScorer, tableGameweek } from "../gameweekScorer/gameweekScores";
 import { heldFixtures } from "../gameweekScorer/heldMatches";
 import { heldLiveScores } from "../shared/liveScoreRows";
@@ -78,7 +79,8 @@ async function keep(ctx: MutationCtx, row: Doc<"liveScores"> | null, fields: Liv
 const sameFields = ({ _id, _creationTime, ...held }: Doc<"liveScores">, fields: LiveFields) => JSON.stringify(held) === JSON.stringify(fields);
 
 /** The gameweek scored as the table scores it, and its Vidiprinter. One that can't be scored, or
- *  whose scorer can't even be read, leaves no row, so the screens work it out and show why. */
+ *  whose scorer can't even be read, leaves no row, so the screens work it out and show why, and
+ *  emails the admin, at most once a day in the league (S15.15). */
 async function scoredLive(ctx: MutationCtx, league: Doc<"leagues">, teamIds: Id<"teams">[], gameweek: number): Promise<LiveFields | null> {
   const season = await seasonRules(ctx, league._id);
   const fixtureCodes = (await heldFixtures(ctx, gameweek)).map((fixture) => fixture.code);
@@ -86,7 +88,8 @@ async function scoredLive(ctx: MutationCtx, league: Doc<"leagues">, teamIds: Id<
   try {
     scoredGameweek = await gameweekScorer(ctx, league, season);
   } catch (error) {
-    logFailure(`${leagueLabel(league)} can't read its scorer for gameweek ${gameweek}'s live scores`, error);
+    const failure = logFailure(`${leagueLabel(league)} can't read its scorer for gameweek ${gameweek}'s live scores`, error);
+    await emailLeagueJobFailed(ctx, "liveScores", league, { at: Date.now(), failure: `Gameweek ${gameweek}: ${failure}` });
     return null;
   }
   let teams: LiveFields["teams"];
@@ -95,6 +98,7 @@ async function scoredLive(ctx: MutationCtx, league: Doc<"leagues">, teamIds: Id<
     teams = { kind: "scored", scores: teamIds.map((teamId) => ({ teamId, ...scores.get(teamId)! })) };
   } catch (error) {
     teams = { kind: "unscored", reason: logFailure(cantScoreGameweek(league, gameweek), error) };
+    await emailLeagueJobFailed(ctx, "liveScores", league, { at: Date.now(), failure: `Gameweek ${gameweek}: ${teams.reason}` });
   }
   return { leagueId: league._id, gameweek, teamIds, fixtureCodes, teams, vidiprinter: await gameweekVidiprinter(ctx, league, season, teamIds, gameweek) };
 }
@@ -112,20 +116,21 @@ export async function gameweekVidiprinter(
   try {
     const inGameweek = await tableGameweek(ctx, await leagueReads(ctx, league, season), gameweek, teamIds);
     const { lines, delays } = await commentaryByMatch(ctx, inGameweek, teamIds, commentaryReads(ctx), { countingOnly: true });
-    return { kind: "read", lines: lines.filter((line) => line.points !== null).map((line) => ({ fixtureCode: line.fixtureCode, ...shownLine(line) })), delays };
+    return { kind: "read", lines: lines.filter((line) => line.points !== null).map((line) => ({ fixtureCode: line.fixtureCode, men: line.men, ...shownLine(line) })), delays };
   } catch (error) {
     return { kind: "unread", reason: logFailure(`${leagueLabel(league)} can't read gameweek ${gameweek}'s Vidiprinter`, error) };
   }
 }
 
 /** The matchday's Vidiprinter, of its matches `fixtureCodes`, from the gameweek's: their lines,
- *  newest first, and the earliest of their delays, as `matchdayOf` (home/leagueHome.ts) returns
- *  them: its validator checks the shape, so this file needs no Matchup import. */
+ *  newest first, each with its match and the men it names (`S12.37`), and the earliest of their
+ *  delays, as `matchdayOf` (home/leagueHome.ts) returns them: its validator checks the shape, so
+ *  this file needs no Matchup import. */
 export function matchdayOfLines(priced: LiveVidiprinter, fixtureCodes: ReadonlySet<number>) {
   if (priced.kind === "unread") return priced;
   return {
     kind: "read" as const,
-    lines: priced.lines.filter((line) => fixtureCodes.has(line.fixtureCode)).map(shownLine),
+    lines: priced.lines.filter((line) => fixtureCodes.has(line.fixtureCode)).map((line) => ({ ...shownLine(line), fixtureCode: line.fixtureCode, men: line.men ?? [] })),
     delayedFrom: earliestDelay(priced.delays.filter((delay) => fixtureCodes.has(delay.fixtureCode)).map(({ delayedFrom }) => delayedFrom)),
   };
 }

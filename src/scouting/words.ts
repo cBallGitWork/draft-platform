@@ -123,7 +123,7 @@ export const columns = {
   goals: { short: "G", long: `${FIGURE_NAMES.goals} this season` },
   assists: { short: "A", long: `${FIGURE_NAMES.assists} this season` },
   shotsOnTarget: { short: "SOT", long: `${FIGURE_NAMES.shotsOnTarget} this season` },
-  roleFit: { short: "Fit", long: "Role fit" },
+  roleFit: { short: "Suits", long: "Suits" },
 } as const;
 
 /** The heads of the figures that follow the list's period, as its hover says them: over the last
@@ -209,11 +209,11 @@ export function seasonColumns(lastSeason: number | null) {
   };
 }
 
-/** Why a figure isn't there yet (shared/words.ts), and role fit waits on role stars and scouts
+/** Why a figure isn't there yet (shared/words.ts), and Suits waits on role stars and scouts
  *  (spec/19, Role stars). */
 export { noSeasonPointsWords } from "../shared/words";
 export const noPeriodPointsWords = "No points: none of his matches in these gameweeks is scored.";
-export const noRoleFitYetWords = "No role fit until stars and scouts are in.";
+export const noRoleFitYetWords = "Nothing here until stars and scouts are in.";
 
 /** Two players side by side (spec/19, The players list); "with your player" when the second is the
  *  manager's own at the first's position (the approved picture). */

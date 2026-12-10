@@ -3,7 +3,7 @@ import { api } from "../../../convex/_generated/api";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { TEAM_COLOURS_MOST } from "../../../convex/leagues/leagueLimits";
-import { startingColours, TEAM_COLOURS, type TeamColour } from "../../../convex/leagues/teamColours";
+import { matchupColours, startingColours, TEAM_COLOURS, type TeamColour } from "../../../convex/shared/teamColours";
 import { ADMIN, ANN, BOB, COMMISSIONER, accountOf, actingAs, addManagers, freshLeague, teamsIn, type TestConvex } from "../../support/convex/leagues.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 
@@ -17,6 +17,33 @@ beforeEach(async () => {
 
 const coloursOf = async (teamId: Id<"teams">) => (await teamsIn(t, leagueId)).find((team) => team._id === teamId)?.colours;
 const teamOn = (first: TeamColour) => ({ colours: [first, "white"] }) as Doc<"teams">;
+
+describe("a matchup's two colours", () => {
+  test("S12.27: two teams far enough apart each take their first colour, red v royal blue included", () => {
+    expect(matchupColours(["red", "white"], ["royalBlue", "white"])).toEqual(["red", "royalBlue"]);
+    expect(matchupColours(["red"], ["green"])).toEqual(["red", "green"]);
+  });
+
+  test("S12.27: the second team listed shows its second colour when its first is the same or of one family", () => {
+    expect(matchupColours(["red", "white"], ["red", "black"])).toEqual(["red", "black"]);
+    expect(matchupColours(["navy"], ["skyBlue", "yellow"])).toEqual(["navy", "yellow"]);
+    expect(matchupColours(["white"], ["pink", "black"])).toEqual(["white", "black"]);
+  });
+
+  test("S12.27: when its second clashes too, it takes its first colour that doesn't", () => {
+    expect(matchupColours(["red"], ["red", "maroon", "white"])).toEqual(["red", "white"]);
+  });
+
+  test("S12.27: with no colour that doesn't clash, such as two all-red teams, its half is the plate's", () => {
+    expect(matchupColours(["red", "red"], ["red", "red"])).toEqual(["red", null]);
+    expect(matchupColours(["grey"], ["black", "grey"])).toEqual(["grey", null]);
+  });
+
+  test("S12.27: a side with no colours stays on the plate", () => {
+    expect(matchupColours(["red"], undefined)).toEqual(["red", null]);
+    expect(matchupColours(undefined, ["red", "white"])).toEqual([null, "red"]);
+  });
+});
 
 describe("the palette and the random start", () => {
   test("S12.32: the palette is 16 different colours", () => {

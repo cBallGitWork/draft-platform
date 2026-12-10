@@ -70,7 +70,7 @@ describe("the letter", () => {
 
     expect(letter).toMatchObject({
       leagueName: PRODUCT_NAME,
-      from: null,
+      sender: { by: "site" },
       read: false,
       subject: `Scoring changes from ${momentIn(TODAY + NOTICE, undefined)}`,
     });

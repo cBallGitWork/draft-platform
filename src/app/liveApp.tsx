@@ -16,6 +16,7 @@ import { SignOut } from "../frame/topBar/SignOut";
 import { useLiveTopBar } from "../frame/topBar/liveTopBar";
 import type { AuthActions, Session } from "../signIn/seam";
 import { liveGameweeks } from "../gameweeks/liveGameweeks";
+import { liveGuide } from "../guide/liveGuide";
 import { liveHome } from "../home/liveHome";
 import { livePremierLeague } from "../premierLeague/livePremierLeague";
 import { useLiveJoining } from "../joining/liveJoining";
@@ -31,7 +32,7 @@ import { liveScouting } from "../scouting/liveScouting";
 import { useLiveSquads } from "../squads/liveSquads";
 import { liveTable } from "../table/liveTable";
 import { answerOf, refusalOf } from "../shared/refusal";
-import { nameChangeFailedWords } from "../account/words";
+import { nameChangeFailedWords, switchFailedWords } from "../account/words";
 import { ClubColoursProvider } from "../shared/clubColours";
 import { ShellApp } from "./ShellApp";
 import { LINK_CODE_PARAM, signInAddress, signInSearchFor } from "../signIn/paths";
@@ -157,6 +158,7 @@ function LiveShell({ linkCode }: { linkCode: string | null }) {
   const redeemed = useRef(false);
   const recordZone = useMutation(api.signIn.timeZone.recordZone);
   const changeDisplayName = useMutation(api.signIn.displayName.change);
+  const switchEmail = useMutation(api.signIn.emailSwitches.switchEmail);
   const email = account?.email;
 
   useEffect(() => {
@@ -180,8 +182,9 @@ function LiveShell({ linkCode }: { linkCode: string | null }) {
       requestSignInLink: (email, next) => answerOf(async () => replyWords[await ask({ email, next })], "Asking for a sign-in link", askFailedWords),
       signOut,
       changeDisplayName: (name) => refusalOf(() => changeDisplayName({ name }), "Changing a display name", nameChangeFailedWords),
+      switchEmail: (kind, on) => refusalOf(() => switchEmail({ kind, on }), "Switching an email", switchFailedWords),
     }),
-    [ask, signOut, changeDisplayName],
+    [ask, signOut, changeDisplayName, switchEmail],
   );
 
   const session = useMemo<Session | null>(() => {
@@ -198,7 +201,7 @@ function LiveShell({ linkCode }: { linkCode: string | null }) {
   return (
     <ClubColoursProvider held={clubColours}>
       {lineupDueWatch}
-      <ShellApp session={session} auth={auth} leagues={leagues} mail={mail} joining={joining} topBar={topBar} gameweeks={liveGameweeks} squads={squads} scoring={scoring} leagueSettings={leagueSettings} table={liveTable} scouting={liveScouting} playerCard={livePlayerCard} home={liveHome} myTeam={liveMyTeam} matchup={liveMatchup} premierLeague={livePremierLeague} admin={admin} feedback={feedback} patches={patches} draft={liveDraft} trades={liveTrades} />
+      <ShellApp session={session} auth={auth} leagues={leagues} mail={mail} joining={joining} topBar={topBar} gameweeks={liveGameweeks} squads={squads} scoring={scoring} leagueSettings={leagueSettings} table={liveTable} scouting={liveScouting} playerCard={livePlayerCard} home={liveHome} myTeam={liveMyTeam} matchup={liveMatchup} premierLeague={livePremierLeague} admin={admin} feedback={feedback} patches={patches} draft={liveDraft} trades={liveTrades} guide={liveGuide} />
     </ClubColoursProvider>
   );
 }

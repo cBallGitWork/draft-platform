@@ -6,7 +6,7 @@ import { timedJobsOn, withHeartbeat } from "../heartbeats/heartbeat";
 import { FEED_SCHEDULES } from "../shared/feedSchedule";
 import { delayLivePoints, syncDue } from "./matchStatsSync";
 import { delayCommentary } from "../football/matchCommentary";
-import { readFplPayloads } from "../football/fpl/fpl";
+import { readFplPayloads, type FplPayloads } from "../football/fpl/fpl";
 import { syncTeamSheets } from "../football/matchTeamSheets";
 import { recordSideMatches, type SideMatches } from "../admin/sideRuns";
 import type { liveStatsTickFields } from "../schema";
@@ -38,8 +38,8 @@ export const tick = internalAction({
           return null;
         }
         // FPL read at most once a tick, by whichever of the two reads needs it first.
-        let read: ReturnType<typeof readFplPayloads> | undefined;
-        const fpl = () => (read ??= readFplPayloads());
+        let read: Promise<FplPayloads> | undefined;
+        const fpl = () => (read ??= readFplPayloads(ctx));
         await tickLive(ctx, ranAt, due.live, fpl);
         // The matchday is over: the screens work their scores out again (table/liveScores.ts).
         if (due.live.length === 0 && due.liveScoresHeld) {
@@ -63,7 +63,7 @@ async function recordFailedTick(ctx: ActionCtx, ranAt: number, error: unknown): 
  *  threshold steps, owed while a match is live; no read and no row while none is. A tick that
  *  read no match, whole or match by match, leaves those two without a row, so they show late
  *  beside its failure (#824), rather than emailing it three times. */
-async function tickLive(ctx: ActionCtx, ranAt: number, live: DueMatch[], fpl: typeof readFplPayloads): Promise<void> {
+async function tickLive(ctx: ActionCtx, ranAt: number, live: DueMatch[], fpl: () => Promise<FplPayloads>): Promise<void> {
   if (live.length === 0) return;
   let outcome: Outcome;
   let sides: SideMatches | null = null;

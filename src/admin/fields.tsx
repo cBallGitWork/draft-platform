@@ -15,11 +15,39 @@ export function LabelledField({ id, label, children }: { id: string; label: stri
   );
 }
 
-/** A whole number the admin types, the server saying why it is refused. */
-export function NumberField({ id, label, value, onChange }: { id: string; label: string; value: string; onChange: (typed: string) => void }) {
+/** A whole number the admin types, the server saying why it is refused. A `refusal` of this
+ *  field is said under it and tied to it; the header's alert announces it (S15.14). */
+export function NumberField({
+  id,
+  label,
+  value,
+  onChange,
+  refusal = null,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (typed: string) => void;
+  refusal?: string | null;
+}) {
+  const refusalId = `${id}-refusal`;
   return (
     <LabelledField id={id} label={label}>
-      <input id={id} type="number" required value={value} onChange={(event) => onChange(event.target.value)} className="text-box w-wide-number-box" />
+      <input
+        id={id}
+        type="number"
+        required
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        aria-invalid={refusal !== null || undefined}
+        aria-describedby={refusal === null ? undefined : refusalId}
+        className="text-box w-wide-number-box"
+      />
+      {refusal !== null && (
+        <p id={refusalId} className="alert-strip">
+          {refusal}
+        </p>
+      )}
     </LabelledField>
   );
 }

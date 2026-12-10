@@ -13,7 +13,7 @@ Feature 6 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   on either flank. The labels: GK, CB, FB (full back), WB (wing back), DM, CM, WM (wide
   midfielder), AM, W (winger), SS, ST. DM and AM, not CDM and CAM: Craig left it to the site's
   voice ("match voice decision", 10 Dec 2026), and its readers chose DM and AM as what UK fans and
-  FPL players say; CDM and CAM read as a game's menu. Craig's quotes below keep his words. `S06.12`
+  FPL players say; CDM and CAM read as a game's menu. Craig's quotes below keep his words. `S06.13`
 - Areas each position can play (`spec/05`): GK in goal; CB and FB in defence; WB in defence and
   the wide lanes of defensive midfield and midfield; DM in defensive midfield and midfield
   ("every CDM can play CM", Craig, 1 Nov 2026, after Wieffer and Lavia could only go in defensive
@@ -67,6 +67,9 @@ Feature 6 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   it could mean ("Defender" counts as CB and FB). `S06.4`
 - So does any player with fewer than 3 starts anywhere, or whose positions from starts the admin
   hasn't approved yet: he plays on his label until they are.
+- That includes a position his starts took away: while the new one waits for the admin, his label
+  gives it back ("Central Midfielder" gives CM back until CDM is approved), and no "lost CM"
+  letter goes out while the label keeps it (Craig, 10 Dec 2026, on #2955). `S06.12`
 - A player no feed has placed yet: the admin sets his area, and he counts towards that area's
   minimum (`spec/03`) until a feed places him. With no area set he fills none: "admin set that"
   (Craig, 7 Nov 2026, on #911). `S06.1`

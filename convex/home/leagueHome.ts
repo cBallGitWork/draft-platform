@@ -3,11 +3,11 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
 import { hasBegun, liveScoresIn, SCREEN_READ, type TeamScores } from "../gameweekScorer/gameweekScores";
 import { seasonRules } from "../rules/rulesHistory";
-import { commentary, heldCommentary } from "../matchup/matchupShape";
+import { heldHomeCommentary, homeCommentary } from "../matchup/matchupShape";
 import { gameModeOf } from "../rules/gameMode";
 import { leagueRulesShape } from "../rules/leagueRulesShape";
 import { pinnedLetter, tradedSide } from "../schema";
-import { isListedMove, LISTED_MOVES, newestFirst, playerMoveKind } from "../squads/squadPlace";
+import { anyoneHeld, isListedMove, LISTED_MOVES, newestFirst, playerMoveKind } from "../squads/squadPlace";
 import { memberOf, teamsOf } from "../shared/leagueAccess";
 import { scoredFixture, standingsOf } from "../table/leagueTable";
 import { gameweekVidiprinter, matchdayOfLines } from "../table/liveScores";
@@ -99,7 +99,7 @@ export const leagueHome = v.object({
   nextDeadline: v.union(gameweekDeadline, v.null()),
   /** While one of the gameweek's matchdays is open, its Vidiprinter: newest first, only the lines
    *  that move a head-to-head, so no full-time line; null while the home is quiet. */
-  matchday: v.union(v.null(), v.object({ gameweek: v.number(), commentary })),
+  matchday: v.union(v.null(), v.object({ gameweek: v.number(), commentary: homeCommentary })),
   /** The rows league home shows (glance.ts's `shownRows`), in the table's order. */
   table: v.array(homeRow),
   /** How many teams the whole table has. */
@@ -195,11 +195,13 @@ export const ofLeague = query({
 });
 
 /** Where the league's season stands with `gameweek` shown: its draft until that is over; over once
- *  `gameweek` is the last it plays and every team's score in it is final, in either format. */
+ *  `gameweek` is the last it plays and every team's score in it is final, in either format. A league
+ *  with no draft row whose squads were filled without one, as one moved from Fantrax, skips the draft
+ *  (Craig, 10 Dec 2026, on #2717). */
 async function stageOf(ctx: QueryCtx, league: Doc<"leagues">, gameweek: number | null, results: ReadonlyMap<number, TeamScores>): Promise<Infer<typeof homeStage>> {
   if (!(await draftIsOver(ctx, league._id))) {
     const draft = await draftOf(ctx, league._id);
-    return { kind: "draft", startsAt: draft?.started?.at ?? draft?.startsAt ?? null };
+    if (draft !== null || !(await anyoneHeld(ctx, league._id))) return { kind: "draft", startsAt: draft?.started?.at ?? draft?.startsAt ?? null };
   }
   const scores = gameweek === null ? undefined : results.get(gameweek);
   const final =
@@ -226,7 +228,7 @@ const opponentsIn = (drawn: Parameters<typeof scoredFixtures>[0], teamId: Id<"te
  *  `clockAt` says which. Its delay is a moment (commentaryAt.ts). */
 export const matchdayOf = query({
   args: { leagueId: v.id("leagues"), gameweek: v.number(), fixtureCodes: v.array(v.number()) },
-  returns: heldCommentary,
+  returns: heldHomeCommentary,
   handler: async (ctx, { leagueId, gameweek, fixtureCodes }) => {
     const { league } = await memberOf(ctx, leagueId);
     const season = await seasonRules(ctx, leagueId);

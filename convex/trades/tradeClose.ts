@@ -18,7 +18,7 @@ import { OFFERS_PER_TEAM_MOST } from "./tradeLimits";
 import { onAutoTeam } from "../lineup/autoTeamSwitch";
 import { tradeDeadlineInForce, tradesShut } from "./tradeShut";
 import type { TradesShut } from "./tradeShutWords";
-import { leagueOf, managersOf, tradedName, tradeWordsOf } from "./tradeWords";
+import { leagueOf, managersOf, tradedName, tradeSenderOf, tradeWordsOf } from "./tradeWords";
 
 // Closing trade offers (spec/08 Trades; #383). An open offer closes, with a letter to both
 // managers saying why, when it is withdrawn, rejected or countered; at the next deadline if nobody
@@ -73,7 +73,9 @@ export async function endOffer(ctx: MutationCtx, offer: Doc<"tradeOffers">, why:
 export async function closeOffer(ctx: MutationCtx, offer: Doc<"tradeOffers">, closed: OfferClosed, by?: string): Promise<void> {
   const words = await tradeWordsOf(ctx, offer);
   await endOffer(ctx, offer, closed.why);
-  await fileLetter(ctx, await leagueOf(ctx, offer.leagueId), "trade", await managersOf(ctx, offer), offerClosedLetter(words, closed), by);
+  const league = await leagueOf(ctx, offer.leagueId);
+  const sender = await tradeSenderOf(ctx, league, offer, by);
+  await fileLetter(ctx, league, "trade", await managersOf(ctx, offer), offerClosedLetter(words, closed), by, undefined, { sender });
 }
 
 /** Whether a deadline of the league's has passed since the offer was made: unanswered, it is closed. */

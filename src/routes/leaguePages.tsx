@@ -5,8 +5,6 @@ import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { AccountPage } from "../account/AccountPage";
 import { ACCOUNT_PATH } from "../account/paths";
 import { ACCOUNT_TITLE } from "../account/words";
-import { FeedbackPage } from "../feedback/FeedbackPage";
-import { FEEDBACK_PATH } from "../feedback/paths";
 import { MAIL_PATH, PREMIER_LEAGUE_PATH, SCOUTING_PATH } from "../frame/menu";
 import { GameweeksRoute } from "../gameweeks/GameweeksRoute";
 import type { HomeSeam } from "../home/seam";
@@ -25,11 +23,9 @@ import { SETTINGS_ROUTE } from "../leagueSettings/paths";
 import { SettingsPage } from "../leagueSettings/SettingsPage";
 import { MailPage, leaguesToWriteFrom } from "../mail/MailPage";
 import { mailSearchOf } from "../mail/paths";
-import { PatchNotesPage } from "../patches/PatchNotesPage";
-import { PATCH_NOTES_PATH } from "../patches/paths";
 import { OTHER_TEAM_ROUTE } from "../myTeam/paths";
 import { OtherTeamPage } from "../myTeam/OtherTeamPage";
-import { PLAYER_CARD_ROUTE } from "../playerCard/paths";
+import { PLAYER_CARD_ROUTE, playerCardSearchOf } from "../playerCard/paths";
 import { ClubPage } from "../premierLeague/ClubPage";
 import { CLUB_ROUTE, clubSearchOf } from "../premierLeague/paths";
 import type { Session } from "../signIn/seam";
@@ -39,18 +35,17 @@ import { ScoringPage } from "../scoring/ScoringPage";
 import { SQUADS_ROUTE } from "../squads/paths";
 import { SquadsPage } from "../squads/SquadsPage";
 import { CLUB_TITLE } from "../premierLeague/words";
-import { FEEDBACK_TITLE } from "../feedback/words";
 import { GAMEWEEKS_TITLE } from "../gameweeks/words";
 import { INVITES_TITLE, joinPageWords } from "../joining/words";
 import { LEAGUES_TITLE, NEW_LEAGUE_TITLE } from "../leagues/words";
 import { SETTINGS_TITLE } from "../leagueSettings/words";
 import { SQUAD_TITLE } from "../myTeam/squad/words";
-import { PATCH_NOTES_TITLE } from "../patches/words";
 import { PLAYER_TITLE } from "../playerCard/words";
 import { SCORING_TITLE } from "../scoring/words";
 import { MAIL_TITLE } from "../shared/words";
 import { SQUADS_TITLE } from "../squads/words";
 import { adminPagesChildren } from "./adminPages";
+import { sitePagesChildren } from "./sitePages";
 import { adminOnly, CODE_DIGITS, leaguePagesRoute, membersOnly, runnersOnly, titled, type ShellContext } from "./root";
 
 // The pages under root.tsx's leaguePagesRoute, for anyone signed in, in a league or not.
@@ -99,6 +94,7 @@ const mailRoute = createRoute({
       mail,
       writableLeagues: leaguesToWriteFrom(session),
       leaguesCut: session.signedIn && session.leaguesCut === true,
+      inLeague: (id: Id<"leagues">) => leagueIn(session, id) !== undefined,
       opened: letter,
     };
     // Keyed by the league, so a switch in the top bar starts Mail afresh (S16.1).
@@ -125,25 +121,25 @@ function LeagueMail({
 /** The seams of the pages a league's runners open from its row on Your leagues. */
 type RunnerSeams = Pick<ShellContext, "gameweeks" | "squads" | "leagueSettings">;
 
-/** A page of one league's for whoever runs it, at `path`, named `title` in the browser tab: `Page`
- *  is given the league in the address and its seam from the context. The guard lets in only someone
- *  who runs the league; should they stop while here, this shows nothing until the guard sends them on. */
+/** A page of one league's at `path`, titled `title`, given the league and its seam: for whoever runs it, or with `members`
+ *  anyone in it (S03.12). Should they stop while here, it shows nothing until the guard sends them on. */
 function runnersPage<Seam extends keyof RunnerSeams, Path extends `${string}/$leagueId/${string}`>(
   path: Path,
   title: string,
   seam: Seam,
   Page: ComponentType<{ league: LeagueSummary; seam: RunnerSeams[Seam]; inCurrentLeague: boolean }>,
+  members = false,
 ) {
   const route = createRoute({
     getParentRoute: () => leaguePagesRoute,
     path,
     head: titled(title),
-    beforeLoad: runnersOnly,
+    beforeLoad: members ? membersOnly : runnersOnly,
     component: function RunnersPage() {
       const context = route.useRouteContext();
       // Read loosely: the registered router can't look up a generic Path, and every Path has $leagueId.
       const { leagueId } = useParams({ strict: false });
-      const league = leagueId === undefined ? undefined : leagueRunBy(context.session, leagueId);
+      const league = leagueId === undefined ? undefined : (members ? leagueIn : leagueRunBy)(context.session, leagueId);
       // Whether it's the league the app is in, whose frame pages (the draft room) a page may link to.
       const inCurrentLeague = currentLeagueOf(context.session)?.leagueId === leagueId;
       return league ? <Page league={league} seam={context[seam]} inCurrentLeague={inCurrentLeague} /> : null;
@@ -154,7 +150,7 @@ function runnersPage<Seam extends keyof RunnerSeams, Path extends `${string}/$le
 
 const gameweeksRoute = runnersPage(GAMEWEEKS_ROUTE, GAMEWEEKS_TITLE, "gameweeks", GameweeksRoute); // #74
 const squadsRoute = runnersPage(SQUADS_ROUTE, SQUADS_TITLE, "squads", SquadsPage); // #31
-const settingsRoute = runnersPage(SETTINGS_ROUTE, SETTINGS_TITLE, "leagueSettings", SettingsPage); // League settings
+const settingsRoute = runnersPage(SETTINGS_ROUTE, SETTINGS_TITLE, "leagueSettings", SettingsPage, true); // League settings, read by every manager (S03.12)
 
 // A manager's own account (spec/25), from the top bar's link beside Sign out on either frame.
 const accountRoute = createRoute({
@@ -163,27 +159,9 @@ const accountRoute = createRoute({
   head: titled(ACCOUNT_TITLE),
   component: function Account() {
     const { session, auth } = accountRoute.useRouteContext();
-    return session.signedIn ? <AccountPage displayName={session.displayName} changeDisplayName={auth.changeDisplayName} /> : null;
-  },
-});
-
-// Feedback to the admin (#357), from the top bar's link on either frame.
-const feedbackRoute = createRoute({
-  getParentRoute: () => leaguePagesRoute,
-  path: FEEDBACK_PATH,
-  head: titled(FEEDBACK_TITLE),
-  component: function Feedback() {
-    return <FeedbackPage send={feedbackRoute.useRouteContext({ select: (context) => context.feedback.send })} />;
-  },
-});
-
-// The patch notes (#356), from the banner's link and Player scoring's, for anyone signed in.
-const patchNotesRoute = createRoute({
-  getParentRoute: () => leaguePagesRoute,
-  path: PATCH_NOTES_PATH,
-  head: titled(PATCH_NOTES_TITLE),
-  component: function PatchNotes() {
-    return <PatchNotesPage seam={patchNotesRoute.useRouteContext({ select: (context) => context.patches })} />;
+    return session.signedIn ? (
+      <AccountPage displayName={session.displayName} emailsOff={session.emailsOff} changeDisplayName={auth.changeDisplayName} switchEmail={auth.switchEmail} />
+    ) : null;
   },
 });
 
@@ -193,6 +171,7 @@ const playerCardRoute = createRoute({
   getParentRoute: () => leaguePagesRoute,
   path: PLAYER_CARD_ROUTE,
   head: titled(PLAYER_TITLE),
+  validateSearch: playerCardSearchOf,
   beforeLoad: ({ context, params }) => {
     membersOnly({ context, params });
     if (!CODE_DIGITS.test(params.playerCode)) throw redirect({ to: SCOUTING_PATH });
@@ -200,18 +179,11 @@ const playerCardRoute = createRoute({
   component: function PlayerCard() {
     const context = playerCardRoute.useRouteContext();
     const { leagueId, playerCode } = playerCardRoute.useParams();
+    const { match } = playerCardRoute.useSearch();
     const league = leagueIn(context.session, leagueId);
     if (!league) return null;
-    return (
-      <PlayerCardPage
-        // Keyed by the player, so going from one card to another starts afresh.
-        key={playerCode}
-        league={league}
-        runs={runs(league)}
-        playerCode={Number(playerCode)}
-        seam={context.playerCard}
-      />
-    );
+    // Keyed by the player, so going from one card to another starts afresh; on the match the address names (S12.37).
+    return <PlayerCardPage key={playerCode} league={league} runs={runs(league)} playerCode={Number(playerCode)} match={match} seam={context.playerCard} />;
   },
 });
 
@@ -296,4 +268,4 @@ const joinRoute = createRoute({
   },
 });
 
-export const leaguePagesChildren = [leaguesRoute, newLeagueRoute, mailRoute, invitesRoute, joinRoute, gameweeksRoute, squadsRoute, scoringRoute, playerCardRoute, clubRoute, otherTeamRoute, settingsRoute, ...adminPagesChildren, accountRoute, feedbackRoute, patchNotesRoute];
+export const leaguePagesChildren = [leaguesRoute, newLeagueRoute, mailRoute, invitesRoute, joinRoute, gameweeksRoute, squadsRoute, scoringRoute, playerCardRoute, clubRoute, otherTeamRoute, settingsRoute, ...adminPagesChildren, accountRoute, ...sitePagesChildren];

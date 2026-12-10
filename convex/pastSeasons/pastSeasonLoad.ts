@@ -1,10 +1,12 @@
 // The writes scripts/past-season.mjs loads a past season with, through `convex run`: the season's
 // old rows cleared a page at a time, then its rows added a batch at a time; its match rows, and its
 // FPL players with their names and clubs (#3090). Internal, so only a signed-in deployment admin's
-// CLI calls them.
+// CLI calls them. Once players are on Sportmonks' ids (S20.34), each man is saved on his through
+// the link, and a man no link places is left out and goes on the admin's unlinked list (S20.35).
 
 import { v } from "convex/values";
 import { internalMutation, type MutationCtx } from "../_generated/server";
+import { onPlayerKey } from "../football/sportmonks/savedPlayerCodes";
 import { pastSeasonPlayer, pastSeasonRow } from "../schema";
 import { PAST_ROWS_ADDED_MOST, PAST_ROWS_CLEARED } from "./pastSeasonLimits";
 
@@ -35,14 +37,15 @@ export const clearSeason = internalMutation({
   handler: (ctx, { season }) => clearPage(ctx, "pastPlayerMatchStats", season),
 });
 
-/** Adds one batch of match rows. */
+/** Adds one batch of match rows, and says how many it saved. */
 export const addRows = internalMutation({
   args: { rows: v.array(pastSeasonRow) },
   returns: v.number(),
   handler: async (ctx, { rows }) => {
     checkBatch(rows.length);
-    for (const row of rows) await ctx.db.insert("pastPlayerMatchStats", row);
-    return rows.length;
+    const placed = await onPlayerKey(ctx, "pastPlayerMatchStats", rows);
+    for (const row of placed) await ctx.db.insert("pastPlayerMatchStats", row);
+    return placed.length;
   },
 });
 
@@ -53,13 +56,14 @@ export const clearSeasonPlayers = internalMutation({
   handler: (ctx, { season }) => clearPage(ctx, "pastSeasonPlayers", season),
 });
 
-/** Adds one batch of the season's FPL players. */
+/** Adds one batch of the season's FPL players, and says how many it saved. */
 export const addPlayers = internalMutation({
   args: { players: v.array(pastSeasonPlayer) },
   returns: v.number(),
   handler: async (ctx, { players }) => {
     checkBatch(players.length);
-    for (const player of players) await ctx.db.insert("pastSeasonPlayers", player);
-    return players.length;
+    const placed = await onPlayerKey(ctx, "pastSeasonPlayers", players);
+    for (const player of placed) await ctx.db.insert("pastSeasonPlayers", player);
+    return placed.length;
   },
 });

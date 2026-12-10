@@ -130,7 +130,7 @@
   /* a form chip's least width: one letter, W, L or D (plate.md, Marks: form) */
   --spacing-chip-tight: 18px;
   /* a player's stars for a role, five side by side, each 13px, as the approved Tactics picture's
-     Role fit (plate.md, Marks: Stars) */
+     Suits, there called Role fit (plate.md, Marks: Stars) */
   --spacing-star: 13px;
   --spacing-stars: 65px;
   /* The widest a lost player's error words run in the Tactics squad list on a phone, wrapping
@@ -150,7 +150,7 @@
   --grid-template-columns-match-row: 3.5rem minmax(0, 1fr) 3.5rem minmax(0, 1fr);
   --grid-template-columns-fixture-row: minmax(0, 1fr) 5rem minmax(0, 1fr);
   /* Two sides and what stands between them, a date and its line, the home page's three columns,
-     the player card's three columns (News and Role fit, the game log, the match's breakdown: the
+     the player card's three columns (News and Suits, the game log, the match's breakdown: the
      approved picture), and a label beside its value */
   --grid-template-columns-sides: minmax(0, 1fr) auto minmax(0, 1fr);
   --grid-template-columns-dated-row: auto minmax(0, 1fr);

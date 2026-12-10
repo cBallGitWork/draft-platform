@@ -110,7 +110,7 @@ test("names this gameweek's match with his players and his opponent's", async ()
   const [match] = home.yours!.premierLeague;
   expect(home.yours!.premierLeague).toHaveLength(1);
   expect({ fixtureCode: match.fixtureCode, home: match.home, away: match.away }).toEqual({ fixtureCode: HULL_EVERTON, home: HULL_CITY, away: EVERTON_CLUB });
-  expect(match.you).toContain(await nameOf(league, HULL_SCORER));
+  expect(match.you).toContainEqual({ playerCode: HULL_SCORER, name: await nameOf(league, HULL_SCORER) });
   expect(match.them).toHaveLength(20);
 });
 

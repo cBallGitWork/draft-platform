@@ -3,7 +3,7 @@ import { internal } from "../_generated/api";
 import { internalAction, internalMutation, internalQuery, type ActionCtx } from "../_generated/server";
 import { errorMessage, outcomeOf } from "../shared/errors";
 import { codesByOpta, namedMen } from "../football/feedIds";
-import { fplSeason, readFplBootstrap } from "../football/fpl/fpl";
+import { fplSeason, readKeyedBootstrap } from "../football/fpl/fpl";
 import { readPlSeasons } from "../football/premierLeague/plSeasons";
 import { heldRow, patchRow } from "./playerPositions";
 import { warnEveryLeague } from "./positionWarnings";
@@ -178,7 +178,7 @@ function withStart(starts: Start[], start: Start): Start[] {
 /** Reads the sheets of up to `MATCHES_PER_RUN` played matches not yet read, oldest first, then this
  *  season's squads. A failed read throws, and the matches filed before it stay filed. */
 async function syncPositions(ctx: ActionCtx): Promise<Synced> {
-  const bootstrap = await readFplBootstrap();
+  const bootstrap = await readKeyedBootstrap(ctx);
   const codeByOpta = codesByOpta(bootstrap.elements);
   const seasons = await readPlSeasons(fplSeason(bootstrap));
   const [lastSeason, thisSeason] = await Promise.all([readPlFixtures(seasons.last), readPlFixtures(seasons.current)]);

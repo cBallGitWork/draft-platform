@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { BROKEN, BUILDING, BUILT, COMMITS_SEARCHED, KICKOFF_GAP_MINUTES, PROMOTE_HOUR, PROMOTE_UNTIL_HOUR, RELEASE_BRANCH, STALE_DAYS, decide, ghApi, hourInLondon, matchOn, nightlyPass, sameLondonDay, stagingState } from "../../scripts/promote.mjs";
+import { BROKEN, BUILDING, BUILT, COMMITS_SEARCHED, DEPLOY_KEY, KICKOFF_GAP_MINUTES, PROMOTE_HOUR, PROMOTE_UNTIL_HOUR, RELEASE_BRANCH, RELEASE_HOLDS, STALE_DAYS, decide, ghApi, hourInLondon, leaguesHold, matchOn, nightlyPass, readLeaguesHold, sameLondonDay, stagingState } from "../../scripts/promote.mjs";
 import { REPO_ROOT } from "../support/scripts/repoRoot.mjs";
 
 const workflow = readFileSync(join(REPO_ROOT, ".github/workflows/promote.yml"), "utf8");
@@ -59,6 +59,31 @@ test("a staging build still running waits quietly", () => {
 test("live already on the tested commit, or a match on, waits quietly", () => {
   expect(decide({ ...ready, released: TESTED })).toMatchObject({ move: false, red: false });
   expect(decide({ ...ready, match: "a match is on" })).toMatchObject({ move: false, red: false, why: "a match is on" });
+});
+
+test("a league's draft day or first deadline waits quietly, as a match does (S20.33)", () => {
+  const held = leaguesHold({ draftsToday: 1, draftsRunning: 0, firstDeadlinesToday: 2 });
+  expect(held).toBe("1 league draft(s) set for today, 2 league(s) with their first deadline today: live waits for tomorrow morning");
+  expect(leaguesHold({ draftsToday: 0, draftsRunning: 1, firstDeadlinesToday: 0 })).toContain("1 league draft(s) still running");
+  expect(leaguesHold({ draftsToday: 0, draftsRunning: 0, firstDeadlinesToday: 0 })).toBeNull();
+  expect(decide({ ...ready, leagues: held })).toEqual({ move: false, red: false, why: held });
+  expect(decide({ ...ready, leagues: null }).move).toBe(true);
+});
+
+test("the leagues are read from the live deployment with its key; unreadable holds, no key warns and checks nothing (S20.33)", () => {
+  const key = { [DEPLOY_KEY]: "prod:secret" };
+  const answering = (status, stdout, stderr = "") => (command, args, options) => {
+    expect(args.slice(0, 2)).toEqual(["run", RELEASE_HOLDS]);
+    expect(JSON.parse(args[2])).toEqual({ now: SEVEN_WINTER.getTime() });
+    expect(options.env).toBe(key);
+    return { status, stdout, stderr };
+  };
+  expect(readLeaguesHold(SEVEN_WINTER, key, answering(0, '{"draftsToday":0,"draftsRunning":1,"firstDeadlinesToday":0}'))).toContain("still running");
+  expect(readLeaguesHold(SEVEN_WINTER, key, answering(0, '{"draftsToday":0,"draftsRunning":0,"firstDeadlinesToday":0}'))).toBeNull();
+  expect(readLeaguesHold(SEVEN_WINTER, key, answering(1, "", "Unauthorized"))).toContain("couldn't be read (Unauthorized), so not moving");
+  expect(readLeaguesHold(SEVEN_WINTER, key, answering(0, "not json"))).toContain("so not moving");
+  const never = () => { throw new Error("ran convex with no key"); };
+  expect(readLeaguesHold(SEVEN_WINTER, {}, never)).toBeNull();
 });
 
 test("a match is on while started and not finished, or kicking off within the gap", () => {

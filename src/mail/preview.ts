@@ -7,33 +7,58 @@ import type { LetterSummary } from "../../convex/mail/mail";
 import { LATEST_LETTERS } from "../../convex/mail/mailLimits";
 import { startingName } from "../../convex/mail/letterWords";
 import { HOUR_MS } from "../../convex/shared/time";
+import type { LetterOffer } from "../../convex/trades/letterOffer";
 import { nextStep, type TopBarState } from "../frame/topBar/topBarState";
-import { manager, previewChristmasBreak, previewSays, previewTeamNames, proLeague } from "../shared/preview";
+import { manager, previewChristmasBreak, previewManagerNames, previewSays, previewTeamNames, proLeague } from "../shared/preview";
+import { previewOfferToYou } from "../trades/preview";
 import type { MailSeam } from "./seam";
 
 /** The newest letter came an hour ago, so the unread ones are this week's whenever the preview opens (#2450). */
 const NEWEST = Date.now() - HOUR_MS;
 /** The commissioner, as letters name him: by his display name (S16.11). */
 const commissioner = proLeague.commissionerEmail && startingName(proLeague.commissionerEmail);
+/** A letter he sent, or about what he did, is from him (#2969). */
+const fromCommissioner: LetterSummary["sender"] = { by: "person", name: commissioner ?? "", part: "commissioner" };
 
-type Made = Pick<LetterSummary, "subject" | "body" | "read"> & Partial<Pick<LetterSummary, "from" | "kind" | "link">>;
-const letter = (number: number, hoursAgo: number, { from = null, kind = "commissioner", link = null, ...made }: Made): LetterSummary => ({
+type Made = Pick<LetterSummary, "subject" | "body" | "read"> & Partial<Pick<LetterSummary, "sender" | "kind" | "link">>;
+const letter = (number: number, hoursAgo: number, { sender = fromCommissioner, kind = "commissioner", link = null, ...made }: Made): LetterSummary => ({
   letterId: `preview-letter-${number}` as Id<"letters">,
   leagueName: proLeague.name,
   at: NEWEST - hoursAgo * HOUR_MS,
   kind,
   link,
-  from,
+  sender,
   ...made,
   needsYou: false,
   askToRun: null,
 });
 
+/** The offer to him from Trades' preview, its letter open on the approved picture (#2970). */
+const offerLetter = letter(0, 0, {
+  subject: `Trade offer: ${previewOfferToYou.gives.map(({ name }) => name).join(" and ")} for ${previewOfferToYou.gets.map(({ name }) => name).join(" and ")}`,
+  body: `${previewOfferToYou.fromTeamName} offered you a trade.`,
+  kind: "trade",
+  sender: { by: "team", name: previewOfferToYou.fromTeamName, manager: previewManagerNames[previewOfferToYou.fromTeamName] ?? null },
+  link: { offer: previewOfferToYou.offerId },
+  read: false,
+});
+
+const previewLetterOffer: LetterOffer = {
+  youGet: previewOfferToYou.gives,
+  youGive: previewOfferToYou.gets,
+  pickYouGet: null,
+  pickYouGive: null,
+  note: previewOfferToYou.note,
+  closes: previewOfferToYou.closes,
+  reviewer: previewOfferToYou.reviewer,
+  toYou: true,
+};
+
 const previewLetters: LetterSummary[] = [
+  offerLetter,
   letter(1, 0, {
     subject: `No league games in gameweeks ${previewChristmasBreak[0]} to ${previewChristmasBreak.at(-1)}`,
     body: `We're off over Christmas: gameweeks ${previewChristmasBreak[0]} to ${previewChristmasBreak.at(-1)} don't count.`,
-    from: commissioner,
     read: false,
   }),
   letter(2, 5, {
@@ -46,6 +71,7 @@ const previewLetters: LetterSummary[] = [
     subject: `Team 4 is now ${previewTeamNames[3]}`,
     body: `ann renamed Team 4 to ${previewTeamNames[3]}.`,
     kind: "league",
+    sender: { by: "team", name: previewTeamNames[3], manager: previewManagerNames[previewTeamNames[3]] },
     link: { to: "table" },
     read: false,
   }),
@@ -63,6 +89,7 @@ const previewLetters: LetterSummary[] = [
 
 export const previewMail: MailSeam = {
   useLetters: () => previewLetters,
+  useOffer: (letterId) => (letterId === offerLetter.letterId ? previewLetterOffer : null),
   open: async () => {},
   writeToLeague: previewSays("no letter was sent"),
   askToBeCommissioner: previewSays("nobody asked to be commissioner"),

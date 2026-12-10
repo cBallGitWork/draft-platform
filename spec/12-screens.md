@@ -98,7 +98,15 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
     - The strip keeps its four boxes all season, each saying what is true now: before the draft
       the first reads "Draft Sat 19:00", in a break "Break · reopens Wed" (`spec/13`, S13.9), and
       once the season is over "Season over" (Craig, 18 Nov 2026: "Same 4 boxes, say what's
-      true"). `S12.22`
+      true"). Once a gameweek's deadline has passed, the first box shows the next deadline with
+      its countdown ("GW10 locks Thu 14:02 in 1d 0h"), as My team's header does (Craig, 19 Nov
+      2026, on #2694: "The next deadline, with countdown"). `S12.22`
+      - Total-points leagues get the strip all season too, as head-to-head does (Craig, 19 Nov
+        2026, on #2716: "Show deadlines all season: the same strip as head-to-head, next deadline
+        with countdown, then "Season over" at the end"). `S12.39`
+    - Once this gameweek's deadline has passed and the next gameweek has no kickoff time yet, the
+      first box names the next gameweek with a dash for its time, "GW10 locks —", until it is
+      known (Craig, 10 Dec 2026, on #2892). `S12.38`
     - A league with no draft row whose teams already hold players (filled without a draft, as one
       moved from Fantrax) skips the Draft box and goes straight to the next deadline; one with no
       draft row and empty squads keeps "Draft —" (Craig, 19 Nov and 10 Dec 2026, on #2717). `S12.43`
@@ -111,6 +119,10 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
       League. `S12.12`
     - Once a match kicks off, the panel shows its live score, and the full-time score after; the
       live screen keeps the detail (Craig, 18 Nov 2026: "Yes, live scores"). `S12.23`
+    - Any player click opens why he scored his points (Craig, 17 Nov 2026, on #2445: "Yes, any
+      player click"). On Home, a name in a Vidiprinter line and a name under a Premier League
+      match each open his player card on that match (Craig, 10 Dec 2026, on #2445: "yes").
+      `S12.37`
   - Home's Calendar tab is a month grid, as FM's is: each day holds the league's deadlines, the
     draft, breaks (`spec/13`) and waiver runs (`spec/08`); a gameweek shows only as its deadline
     (Craig, 18 Nov 2026: "Deadlines only"). It is drawn and approved through `/design` before it

@@ -9,7 +9,7 @@ import { playerByCode } from "../shared/players";
 import { byGameweek, type DueMatch } from "../shared/dueMatches";
 import { LINEUPS_OUT_BEFORE_KICKOFF_MS } from "../shared/time";
 import { codesByOpta, fixtureCodeIn } from "./feedIds";
-import { fplSeason, type readFplPayloads } from "./fpl/fpl";
+import { fplSeason, type FplPayloads } from "./fpl/fpl";
 import { matchSlots, type MatchSlot } from "./premierLeague/plMatch";
 import { readPlSeasons } from "./premierLeague/plSeasons";
 import { readPlFixture, readPlFixtures } from "./premierLeague/premierLeague";
@@ -43,14 +43,14 @@ export async function dueSheetsAt(ctx: QueryCtx, now: number): Promise<DueSheets
 /** Every due match's sheets (`due`, from the tick's one query, stats/liveStats.ts's `due`) read and
  *  stored, and the run recorded as the team sheets feed's row (#522); none while no match is due.
  *  The read never throws: a failure is logged and on the row, and the held sheets stand. `fpl` is
- *  the tick's read of FPL, shared with its live matches, for each man's FPL code. */
-export async function syncTeamSheets(ctx: ActionCtx, now: number, due: DueMatch[], fpl: typeof readFplPayloads): Promise<void> {
+ *  the tick's read of FPL, shared with its live matches, for each man's key. */
+export async function syncTeamSheets(ctx: ActionCtx, now: number, due: DueMatch[], fpl: () => Promise<FplPayloads>): Promise<void> {
   if (due.length === 0) return;
   await recordSideRun(ctx, "teamSheets", now, await readTeamSheets(ctx, due, fpl));
 }
 
 /** Each due match's sheets read and stored, and how each went. */
-async function readTeamSheets(ctx: ActionCtx, due: DueMatch[], fpl: typeof readFplPayloads): Promise<SideRunOutcome> {
+async function readTeamSheets(ctx: ActionCtx, due: DueMatch[], fpl: () => Promise<FplPayloads>): Promise<SideRunOutcome> {
   const matches: SideMatchOutcome[] = [];
   try {
     const { bootstrap } = await fpl();

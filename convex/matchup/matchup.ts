@@ -73,6 +73,7 @@ export const ofTeam = query({
       kind: "headToHead" as const,
       teamId: team._id,
       teamName: team.name,
+      colours: team.colours ?? [],
       gameweeks: [...new Set(games.map((each) => each.gameweek))],
       mode: gameModeOf(gameweek === null ? season.latest : season.inGameweek(gameweek)),
     };
@@ -109,8 +110,7 @@ async function gameOf(
   if (against === undefined || drawn === undefined) return { kind: "none" };
   const { gameweek } = drawn;
   if (against.kind === BYE) return { kind: BYE };
-  const nameOf = nameIn(teams, gameweek);
-  const opponent = opponentOf(against, nameOf);
+  const opponent = fixtureOpponentOf(against, fixtureTeamIn(teams, gameweek));
   if (!(await hasBegun(ctx, league, gameweek))) return { kind: "notBegun", opponent };
   try {
     const teamIds = teams.map((each) => each._id);
@@ -149,6 +149,13 @@ const nameIn = (teams: readonly Doc<"teams">[], gameweek: number) => (teamId: Te
 /** Who a game is against: another team, by name, or the league's average. */
 const opponentOf = (against: Opponent, nameOf: (teamId: TeamId) => string) =>
   against.kind === "team" ? { kind: "team" as const, teamName: nameOf(against.team) } : { kind: LEAGUE_AVERAGE as typeof LEAGUE_AVERAGE };
+
+/** Who a game not yet scored is against: a team with its colours (S12.27), or the league's average. */
+const fixtureOpponentOf = (against: Opponent, teamOf: (teamId: TeamId) => Doc<"teams">) => {
+  if (against.kind !== "team") return { kind: LEAGUE_AVERAGE as typeof LEAGUE_AVERAGE };
+  const { name, colours } = teamOf(against.team);
+  return { kind: "team" as const, teamName: name, colours: colours ?? [] };
+};
 
 /** Each side of the matchup, from the table's scorer: each slot worked out, and each total the
  *  table's, its saved final total where the table reads one. A stored total is final, so should the
@@ -191,6 +198,7 @@ class SideScorer {
       teamId,
       teamName: team.name,
       managerName: await managerNameOf(this.ctx, team),
+      colours: team.colours ?? [],
       points,
       provisional,
       overridden: this.inGameweek.overridden(teamId),

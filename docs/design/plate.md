@@ -53,7 +53,7 @@ isn't flat (Craig, 31 Oct 2026; see Decided: Look B).
 | danger action | the secondary action's shape: fill `--color-alert`, 1px border `--color-event`, ink `--color-event` 600 | the yes on a confirm that deletes or removes (Delete it, Remove them, Leave); hover its edge doubled and ink `--color-fact`, never filled orange (that is Continue near the deadline); pressed fill `--color-ground`; busy, border and ink `--color-muted` |
 | active tab | text `--color-fact` 600, 3px underline `--color-derived` (2px on a sub-tab) | inactive tabs `--color-soft`; never `--color-muted` on the bar (4.1:1) |
 | focus | 2px outline `--color-derived`, offset 2px | every control |
-| link | `--color-fact`, no underline at rest; a 1px `--color-derived` underline under the pointer (where a pointer hovers, as Controls' Hover) and with the focus ring | a link, and a button drawn as one (Move, Dismiss). A bare link inside a sentence of running text keeps a 1px `--color-fact` underline at rest, as nothing else tells it from the words around it (WCAG 1.4.1); none exists yet (Craig, 31 Oct 2026; see Decided) |
+| link | `--color-fact`, no underline at rest; a 1px `--color-derived` underline under the pointer (where a pointer hovers, as Controls' Hover) and with the focus ring | a link, and a button drawn as one (Move, Dismiss). A bare link inside a sentence of running text keeps a 1px `--color-fact` underline at rest, as nothing else tells it from the words around it (WCAG 1.4.1); its first use is "Ask us" in the sign-in page's privacy note (S02.6) (Craig, 31 Oct 2026; see Decided) |
 
 **Fixture difficulty** fills the whole cell, CM style, with no digit (Craig), so colour carries it on screen by choice; the labels below carry it for
 screen readers. The fills fall in

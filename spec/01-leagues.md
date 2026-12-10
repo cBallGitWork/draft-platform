@@ -19,9 +19,11 @@ From the grill on #2634 (Craig, 18 Nov 2026).
   the role ends and the settings lock ("FPL Draft's"; "draft date etc would be set by comish
   though"). `S01.1`
 - With no commissioner, the commissioner's letters and Home's to-do list go to every manager in the
-  league, with a button to ask to be commissioner. A job only a commissioner can do (pausing the
-  draft, undoing a pick, picking for a team, handing a team on) waits until someone takes the
-  role; the admin is the last resort ("imagine if we have 30 leagues"). `S01.2`
+  league, with a button to ask to be commissioner. The letters also go to the manager who set the
+  league up, even with no team ("Yes, send them too", 19 Nov 2026, on #2724). A job only a
+  commissioner can do (pausing the draft, undoing a pick, picking for a team, handing a team on)
+  waits until someone takes the role; the admin is the last resort ("imagine if we have 30
+  leagues"). `S01.2`
 - Any manager can ask to be commissioner at any time, mid-draft included; the admin approves or
   refuses, and the new commissioner has the powers at once: "allow somebody to be comish still
   incase its needed". `S01.3`

@@ -35,6 +35,14 @@ each league's **commissioner**.
 - One person sends the admin at most 5 feedback messages a day: a 6th is refused, and the sender
   is told so in plain words. The admin can delete a message, and can mark one read (Craig,
   13 Nov 2026, on #395: "5 a day, delete and read"). `S15.7`
+- A feedback message carries the address of the page it was sent from and the time, as well as
+  the text (Craig, 10 Dec 2026, on #2880). `S15.16`
+- Every half hour the lead reads the feedback it hasn't copied, files each as a GitHub issue
+  labelled `feedback` and `lane:craig` for Craig to triage, then marks it copied; the site holds
+  the copied mark and the lead's read, and the live site never a GitHub token (Craig, 10 Dec 2026,
+  on #2880). `S15.17`
+- The issue names who sent it by their team and league names only, never an email: personal
+  details stay out of the repository (Craig, 10 Dec 2026, on #2880). `S15.18`
 - A feeds page: when Sportmonks' data last arrived, and whether scoring is behind. Sportmonks
   replaces FPL's and the Premier League's feeds (Craig, 9 Nov 2026, on #1196: "stop with fpl and
   prem, thats not scalable"). A feed that stops silently is the failure to catch. A feed or sync
@@ -60,6 +68,11 @@ each league's **commissioner**.
 - One league whose rules are broken never stops the football feed for the other leagues: it is
   skipped, named in the log and emailed to the admin, and the others carry on (Craig, 1 Nov 2026:
   "no", to whether one league's broken rules should stop the feed for every league; #896).
+- A league job that fails emails the admin, naming the league: waiver runs, trade closes, the live
+  tick and gameweek scoring, anything that changes a real league's saved data or points.
+  Housekeeping (positions syncs, pruning logs, waking the lead) stays in the run logs only. At most
+  once a day per job, as feeds do: the first failure emails at once, repeats that day go only to
+  the run logs, under the feed email's daily email limit (Craig, 10 Dec 2026, on #2874). `S15.15`
 - His actions are logged where only he sees them. One files a Mail letter in a league when it
   changes a score, a squad or who runs a team there; a position correction doesn't, since managers
   already get its warning (`spec/06`). (Craig left this to Claude.)

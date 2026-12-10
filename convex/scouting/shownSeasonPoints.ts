@@ -1,6 +1,8 @@
 import type { Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { lastPricedSeason, lastSeasonRows, pointsAtMain } from "../pastSeasons/lastSeasonPoints";
+import { mostStartedPosition, type Start } from "../positions/positions";
+import type { Position } from "../positions/positionTables";
 import { heldFixturesSeason } from "../shared/fixtures";
 import { seasonPointsIn, seasonPriced, type SeasonPointsOf } from "../stats/seasonPoints";
 
@@ -16,6 +18,14 @@ interface ShownSeasonPoints {
    *  screen can say so ("Pts 25/26"); null while they are this season's. */
   lastSeason: number | null;
   pointsOf: SeasonPointsOf;
+}
+
+/** The positions Scouting prices his points at: his own, or with none the one his starts put him
+ *  at most (spec/19, `S19.6`), so only a player no start places reads "—". */
+export function pointsPositions(positions: Position[], starts: Start[]): Position[] {
+  if (positions.length > 0) return positions;
+  const most = mostStartedPosition(starts);
+  return most === null ? [] : [most];
 }
 
 /** Each player's shown season points in the league. `only` reads just those players' rows; without

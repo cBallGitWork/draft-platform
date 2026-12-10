@@ -10,7 +10,9 @@ import { useLiveAdmin } from "../../../src/admin/liveAdmin";
 import { FIRST_PLATFORM_SETTINGS } from "../../../convex/admin/platformSettingDefaults";
 import { changeFailedWords } from "../../../src/shared/words";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
+import { NEXT_WAIVER_RUN } from "../../support/src/admin.harness";
 import { refusals } from "../../../convex/shared/leagueAccess";
+import type { Id } from "../../../convex/_generated/dataModel";
 
 const convex = vi.hoisted(() => ({
   find: vi.fn(),
@@ -29,6 +31,10 @@ const convex = vi.hoisted(() => ({
   gameweekMatches: vi.fn(),
   moveLog: vi.fn(),
   moveMatch: vi.fn(),
+  setDeadline: vi.fn(),
+  nextDeadline: vi.fn(),
+  resetLeague: vi.fn(),
+  nextWaiverRun: vi.fn(),
 }));
 vi.mock("convex/react", async () =>
   (await import("../../support/src/convexReact.harness")).fakeConvexReact({
@@ -55,6 +61,10 @@ vi.mock("convex/react", async () =>
       "gameweeks/matchMoves:move": convex.moveMatch,
       "leagues/commissionerAsks:approve": vi.fn(),
       "leagues/commissionerAsks:refuseAsk": vi.fn(),
+      "admin/testMode:setDeadline": convex.setDeadline,
+      "admin/testMode:nextDeadline": convex.nextDeadline,
+      "admin/testMode:resetLeague": convex.resetLeague,
+      "admin/testMode:nextWaiverRun": convex.nextWaiverRun,
     },
   }),
 );
@@ -100,6 +110,33 @@ test("S15.2: the feeds are judged at the minute's time from the two reads togeth
   expect(renderHook(() => useLiveAdmin().useFeeds()).result.current?.feeds).toEqual([
     { feed: "liveStats", state: "late", lastRunAt: lastRun.ranAt, lastSuccessAt: lastRun.ranAt, lastError: null },
   ]);
+});
+
+test("S20.26: setting a deadline asks admin/testMode:setDeadline for the gameweek and the time", async () => {
+  convex.setDeadline.mockResolvedValue(null);
+  const at = Date.parse("2026-12-12T14:00:00Z");
+  expect(await seam().setDeadline(16, at)).toBeNull();
+  expect(convex.setDeadline).toHaveBeenCalledWith({ gameweek: 16, deadline: at });
+});
+
+test("S20.26: resetting a league asks admin/testMode:resetLeague for the league", async () => {
+  convex.resetLeague.mockResolvedValue(null);
+  const leagueId = "mini-beta" as Id<"leagues">;
+  expect(await seam().resetLeague(leagueId)).toBeNull();
+  expect(convex.resetLeague).toHaveBeenCalledWith({ leagueId });
+});
+
+test("S20.26: next deadline asks admin/testMode:nextDeadline, and resolves with the gameweek it moved", async () => {
+  convex.nextDeadline.mockResolvedValue(14);
+  expect(await seam().nextDeadline()).toBe(14);
+  expect(convex.nextDeadline).toHaveBeenCalledWith({});
+});
+
+test("S20.26: next waiver run asks admin/testMode:nextWaiverRun for the league, and resolves with the run time it used", async () => {
+  convex.nextWaiverRun.mockResolvedValue(NEXT_WAIVER_RUN);
+  const leagueId = "mini-beta" as Id<"leagues">;
+  expect(await seam().nextWaiverRun(leagueId)).toBe(NEXT_WAIVER_RUN);
+  expect(convex.nextWaiverRun).toHaveBeenCalledWith({ leagueId });
 });
 
 test("a change positions/playerPositions:setPosition makes resolves with no problem", async () => {

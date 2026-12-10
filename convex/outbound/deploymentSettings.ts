@@ -38,7 +38,8 @@ export const TIMED_JOBS_SETTING = "TIMED_JOBS_ON";
  *  refuses a live deployment that carries it (scripts/release.mjs). */
 export const OUTSIDE_WORLD_SETTING = "OUTSIDE_WORLD_URL";
 
-/** Turns on the test-only functions (convex/e2e/), such as the seed: set only on an e2e run's
- *  throwaway server (spec/20, S20.17; #2288). A release refuses a live deployment that carries it
- *  (scripts/release.mjs). */
+/** Turns on the test-only functions (convex/e2e/), such as the seed, and test mode's panel
+ *  (admin/testMode.ts): set only on an e2e run's throwaway server and the development database,
+ *  staging (spec/20, S20.17, S20.24; #2288, #3081). A release refuses a live deployment that
+ *  carries it (scripts/release.mjs). */
 export const E2E_FUNCTIONS_SETTING = "E2E_FUNCTIONS_ON";

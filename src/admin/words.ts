@@ -10,6 +10,7 @@ import type { Pattern } from "../../convex/football/clubColours";
 import { FEED_NAMES, FEEDS, feedNameOf, lateAfterSetting, type LateAfterSetting } from "../../convex/shared/feedSchedule";
 import { FEEDBACK_TITLE } from "../feedback/words";
 import { LOCALE } from "../../convex/shared/moments";
+import { gameweekWords as gameweekTitle } from "../shared/when/words";
 import { countInWords } from "../../convex/shared/numberWords";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../convex/shared/time";
 import { confirmDeleteWords } from "../shared/controls/words";
@@ -256,3 +257,30 @@ export const moreAsksWords = "More are waiting than these: the rest show as you 
 /** One row of his log: a move, or a clear, which sends the match back where the window rule puts it. */
 export const moveLogWords = ({ from, to }: { from: number | null; to: number | null }) =>
   to === null ? `Move cleared from ${gameweekWords(from)}` : `From ${gameweekWords(from)} to ${gameweekWords(to)}`;
+
+/** Test mode's panel, on staging only (spec/20 S20.25, S20.26; #3081). */
+export const testModeTitle = "Test mode";
+export const testDeadlineLabel = "Deadline";
+export const setDeadlineWords = "Set deadline";
+/** What setting it moves (Craig, 10 Dec 2026, on #3081): the time is the 15-minute deadline's. */
+export const setDeadlineHint =
+  "This is the default deadline, 15 minutes before the first kick-off. All the gameweek's kick-offs move to fit it. Leagues with a different deadline rule move too. The next football sync can put the real kick-off times back.";
+export const deadlineSetWords = (gameweek: number) => `${gameweekTitle(gameweek)}'s deadline is set.`;
+/** Moving on to the next deadline (#3082): every league's, as the whole gameweek moves. */
+export const nextDeadlineWords = "Next deadline";
+export const nextDeadlineHint = "Moves the next gameweek's deadline to now, in every league on this site. Line-ups lock.";
+export const nextDeadlineDoneWords = (gameweek: number) => `${gameweekTitle(gameweek)}'s deadline has passed. Line-ups are locked.`;
+/** Resetting a league to before its draft (S20.26; #3074): what goes and what stays is Craig's. */
+export const resetLeagueTitle = "Reset a league";
+/** Test mode's league pickers' label: the reset's and the next waiver run's (#3083). */
+export const testLeagueLabel = "League";
+export const resetLeagueWords = "Reset to before the draft";
+export const resetLeagueHint = "Squads, picks, line-ups and results go. Managers and settings stay, and the draft can run again.";
+export const noTestLeaguesWords = "No leagues to reset.";
+export const moreTestLeaguesWords = "There are more leagues than these.";
+export const leagueResetWords = (league: string) => `${league} is back to before its draft.`;
+/** Running one league's waivers as at its next run time (#3083). */
+export const nextWaiverRunWords = "Settle bids";
+export const nextWaiverRunHint = "Settles this league's bids as if it were their next settle time. If a deadline comes first, its free agents are released too.";
+export const nextWaiverRunDoneWords = (at: number | null) =>
+  at === null ? "This league has no settle times. Nothing settled." : `Bids settling as at ${whenWords(at)}. Results in a moment.`;

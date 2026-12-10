@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { AuthActions } from "../signIn/seam";
 import { AccountLink } from "../account/AccountLink";
 import { FeedbackLink } from "../feedback/FeedbackPage";
+import { GuideLink } from "../guide/GuideLink";
 import { Continue } from "./topBar/Continue";
 import { MAIL_PATH, menuPathBesides, MY_TEAM_TRANSACTIONS_PATH, sectionAt, sectionsWith } from "./menu";
 import { figureWords } from "../shared/words";
@@ -14,21 +15,23 @@ import type { TopBarState } from "./topBar/topBarState";
 import { CountBadge, SectionTab } from "../ui/SectionTabs";
 import { pendingClaimsTabLabel, sectionTabsLabel } from "./words";
 
-/** The signed-in frame: the top menu with the league it is in, Feedback, Continue, Account and Sign out, the
+/** The signed-in frame: the top menu with the league it is in, Guide, Feedback, Continue, Account and Sign out, the
  *  active section's tabs under it, and the page, under the banner, if one shows. The menu holds the
- *  draft room while `draftInMenu`. */
+ *  draft room while `draftInMenu`, and, last, the league's `rules` while the app is in one (S03.12). */
 export function AppFrame({
   topBar,
   onSignOut,
   leagueSwitcher,
   banner,
   draftInMenu,
+  rules,
 }: {
   topBar: TopBarState;
   onSignOut: AuthActions["signOut"];
   leagueSwitcher: ReactNode;
   banner: ReactNode;
   draftInMenu: boolean;
+  rules: { path: string; label: string } | null;
 }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const tabs = sectionAt(pathname)?.tabs ?? [];
@@ -49,8 +52,10 @@ export function AppFrame({
                 current={section.path === menuPathBesides(pathname)}
               />
             ))}
+            {rules && <MenuTab path={rules.path} label={rules.label} />}
           </MainMenu>
           <span className="grow" />
+          <GuideLink />
           <FeedbackLink />
           <Continue next={topBar.next} />
           <AccountLink />

@@ -26,7 +26,7 @@ reason, and a change to either changes this file.
 | Football data | Sportmonks, in place of FPL's and the Premier League's public APIs, on its Starter plan's five leagues (England, Scotland, Italy, Spain, Germany) once paid (SPEC, *What it is*). For now the free plan's Scottish Premiership only, read into its own tables only where `SPORTMONKS_API_TOKEN` is set, which the live deployment isn't (#1391; Data, below); FPL and the Premier League still feed the site | "stop with fpl and prem, thats not scalable" (Craig, 9 Nov 2026, on #1196): one feed for every league the product will run |
 | Email | Resend | free: 3,000 a month, **100 a day**, which is why a live draft sends no "on the clock" email |
 | AI | Anthropic's API, Claude Haiku 5.5, with a $10 monthly spending cap in Anthropic's console (Craig, 29 Oct 2026); called with one `fetch` to the Messages API and no SDK (`convex/outbound/claude.ts`), its key the deployment's `ANTHROPIC_API_KEY`; used by a scout's report (spec/19, `convex/scouting/scoutReports.ts`) and League home's weekly recap (#387, `convex/home/recaps.ts`) | the cheapest big lab's price, $0.10 in and $0.50 out per million tokens (Anthropic's model table, as of 6 Oct 2026), from a model able to name the right player from an article; a note is the player's, so the bill follows players, not leagues |
-| Money | free plans through the mini beta; Craig sets a monthly ceiling before August 2027 | |
+| Money | Convex Professional from 2 Dec 2026 for daily backups (#2875), with its $5/$10 spending caps; every other service on its free plan; Craig sets a monthly ceiling for the whole bill before August 2027 | |
 
 **Before building on Convex:** a short test that its servers can fetch FPL's and the Premier
 League's public APIs (until then only ever called from Vercel in London), and that a scheduled
@@ -400,7 +400,7 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   sets for a deduction (#898), a row in `plPointsOverrides`; and each player's number at his club,
   from the Premier League's squad lists (#13), a row in `clubNumbers`; all by FPL's `code`.
 - Team colours (#2797): a team's one to three colours, from the palette of 16 in
-  `convex/leagues/teamColours.ts`, are a field on its `teams` row, a new team starting on two at
+  `convex/shared/teamColours.ts`, are a field on its `teams` row, a new team starting on two at
   random and its manager or the admin setting them (`setColours`, `convex/leagues/teams.ts`).
 - Feedback (#357): each message to the admin is a row in `feedback`, kept for him to read on his
   dashboard (`convex/feedback/feedback.ts`).

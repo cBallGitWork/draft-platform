@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
-import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { internalMutation, mutation, query, type MutationCtx } from "../_generated/server";
 import { draftRulesOf } from "../rules/firstRules";
 import { latestRules } from "../rules/rulesHistory";
 import type { LeagueRules } from "../rules/leagueRulesShape";
@@ -15,6 +15,7 @@ import { draftOrderOf, teamInOrder, teamOrderOf } from "./draftOrder";
 import { managerNamesOf } from "../shared/displayNames";
 import { draftOf, lastPickIn, liveClockOf, turnAfter } from "./draftRow";
 import { roundsOf } from "./draftRules";
+import { anyoneHeld } from "../squads/squadPlace";
 
 // Starting the draft (spec/04, Starting it; #1089). It starts on a date the commissioner sets or
 // when he presses start; with no date set, it waits for him (Craig, 4 Nov 2026). It runs with the
@@ -39,11 +40,6 @@ export const draftStartRefusals = {
   notAhead: "The start has to be in the future.",
   squadsNotEmpty: "The draft can't start until every squad is empty.",
 };
-
-/** Whether any team in the league holds a player. */
-async function anyoneHeld(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<boolean> {
-  return (await ctx.db.query("squadPlayers").withIndex("by_leagueId_and_playerCode", (q) => q.eq("leagueId", leagueId)).first()) !== null;
-}
 
 /** Why the league's draft can't be given a date, or start now but for its squads (`begin` checks
  *  those); otherwise what it starts with: its

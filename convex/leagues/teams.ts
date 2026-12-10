@@ -24,7 +24,7 @@ import { seasonRules } from "../rules/rulesHistory";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { storeBegunFixtures } from "../table/playedFixtures";
 import { TEAM_COLOURS_MOST, TEAM_NAME_MAX } from "./leagueLimits";
-import { startingColours, teamColours } from "./teamColours";
+import { startingColours, teamColours } from "../shared/teamColours";
 import { cancelLiveInvites } from "../joining/liveInvites";
 import { draftHasStarted, draftOf } from "../draft/draftRow";
 import { rescheduleIfOnTheClock } from "../draft/draftClock";

@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { v, type Infer } from "convex/values";
 import { query } from "../_generated/server";
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
@@ -11,7 +11,8 @@ import { formationKey, LISTED_FORMATIONS, type FormationKind } from "./formation
 // held by name, else Claude's (S23.7, S05.61).
 
 /** Which entry: the admin's own, or a formation's or classic side's, by its name. */
-const entryKey = v.union(v.object({ entryId: v.id("guideEntries") }), v.object({ formation: formationKey }));
+export const entryKey = v.union(v.object({ entryId: v.id("guideEntries") }), v.object({ formation: formationKey }));
+export type EntryKey = Infer<typeof entryKey>;
 
 /** The row holding an entry's text. */
 function textRowOf(ctx: QueryCtx, entryId: Id<"guideEntries">) {
