@@ -23,6 +23,10 @@ drawn ideas: "Your call on design, il approve, its a good base". Claude chose id
 the name, a postponed week kept as a row, and a Scoring | All stats switch on the game log. The game
 log's columns follow the position switch, with common sense ("so strikers don't see CS").
 
+10 Dec 2026: Craig, "Approve", of the shirt portrait (#3051, #3058): his club's shirt, 56px, with
+his club number, where the empty photo box was. The small shirt beside his club's name went, as it
+said the same thing.
+
 ## The Football Manager idea
 
 FM's player profile: the player across the top with his actions, his roles and their stars down the
@@ -57,7 +61,7 @@ Each shows in its place and size until its data comes.
 
 | Placeholder | Waits for | Where it's tracked |
 |---|---|---|
-| The portrait | FPL's photo of him (Craig, 7 Nov 2026: "a"), once FPL's terms allow it | #79, `spec/12` (S12.1) |
+| The portrait | His club's shirt with his club number, never a photo (the portraits grill, 8 Dec 2026); drawn 10 Dec 2026 | #3048, `spec/12` (S12.7) |
 | Captain and set pieces | the hints after the mini beta | `spec/17`, Both |
 | Role fit and the scout report | scouts: hidden for a player you haven't scouted | #375 |
 | News notes | the news job | `spec/21` |
