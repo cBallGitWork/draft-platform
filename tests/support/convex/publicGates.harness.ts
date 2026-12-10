@@ -232,6 +232,7 @@ export const gates: Record<string, Gate> = {
   "signIn/deleteAccount:deleteAccount": "signedIn",
   "signIn/displayName:change": "signedIn",
   "signIn/emailChange:ask": "signedIn",
+  "signIn/emailChange:confirm": "signedIn",
   "signIn/emailSwitches:switchEmail": "signedIn",
   "signIn/signInLinks:ask": "open",
   "signIn/timeZone:recordZone": "signedIn",
