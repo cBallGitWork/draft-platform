@@ -9,9 +9,9 @@ import type { LineupStanding, Words } from "./letterShape";
 const counted = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 /** How the lineup stands, in a line: "Lineup set", "Lineup set, 1 doubt in your eleven", or with
- *  nobody in the eleven, "No lineup set yet". */
-export function lineupLine({ empty, doubts, out }: LineupStanding): string {
-  if (empty >= STARTER_COUNT) return "No lineup set yet";
+ *  nobody in the eleven, "No lineup set yet", once `locked` "No lineup set". */
+function lineupLine({ empty, doubts, out }: LineupStanding, locked: boolean): string {
+  if (empty >= STARTER_COUNT) return locked ? "No lineup set" : "No lineup set yet";
   const wrong = [
     ...(empty > 0 ? [counted(empty, "empty slot", "empty slots")] : []),
     ...(doubts > 0 ? [counted(doubts, "doubt", "doubts")] : []),
@@ -26,6 +26,6 @@ export function lineupLine({ empty, doubts, out }: LineupStanding): string {
 export function deadlineLetter(gameweek: number, at: number, locked: boolean, standing: LineupStanding, tell: TellMoment): Words {
   return {
     subject: `GW${gameweek} ${locked ? "locked" : "locks"} ${tell(at)}`,
-    body: `${lineupLine(standing)}.`,
+    body: `${lineupLine(standing, locked)}.`,
   };
 }

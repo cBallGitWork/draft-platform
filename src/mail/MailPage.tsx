@@ -27,6 +27,7 @@ import {
   MAIL_TABS,
   MAIL_TITLE,
   WRITE_TITLE,
+  deadlineInWords,
   doubtKindWords,
   fromWords,
   kindPlaceholderLabel,
@@ -35,7 +36,6 @@ import {
   letterTime,
   letterWhen,
   loadingWords,
-  locksInWords,
   mailTabWords,
   mailTabsLabel,
   noLetterOpenWords,
@@ -237,11 +237,12 @@ function LetterRow({ letter, isOpen, open }: { letter: LetterSummary; isOpen: bo
 /** A deadline letter's countdown to the deadline it `locks` at (S16.4), gone once it passes. */
 function Countdown({ locks }: { locks: number }) {
   const now = useNowEachMinute();
-  return locks > now ? <p className="text-derived">{locksInWords(locks - now)}</p> : null;
+  return locks > now ? <p className="text-derived">{deadlineInWords(locks - now)}</p> : null;
 }
 
 /** The open letter: its kind, who it's from and when on the plate, then its subject over its text,
- *  a deadline letter's countdown between them, and last its one link, where the reader can open it (S16.2), or the ask to be commissioner
+ *  a deadline letter's countdown between them, and last its one link, where the reader can open it
+ *  (S16.2), or the ask to be commissioner
  *  (`AskToRun`), or the vote on one (`AskVote`). */
 function OpenLetter({ letter, inLeague, mail }: { letter: LetterSummary; inLeague: (leagueId: Id<"leagues">) => boolean; mail: MailSeam }) {
   const link = letter.link === null ? null : letterLinkTarget(letter.link, inLeague);

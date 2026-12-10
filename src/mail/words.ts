@@ -91,8 +91,9 @@ export const letterLinkWords = {
 } as const satisfies Record<LetterPlace | "recap" | "settings", string>;
 /** The chip on a starter flagged doubtful or out (S16.7), the approved picture's Doubt. */
 export const doubtKindWords = "Doubt";
-/** Under a deadline letter's subject while the deadline is to come (S16.4): "Locks in 1d 2h". */
-export const locksInWords = (left: number) => `Locks ${countdownWords(left)}`;
+/** Under a deadline letter's subject while the deadline is to come (S16.4): "Deadline in 1d 2h".
+ *  The Glossary says "deadline", never "locks", for the moment itself. */
+export const deadlineInWords =(left: number) => `Deadline ${countdownWords(left)}`;
 /** The kind chip's placeholder, on a letter filed before letters held their kind. */
 export const kindPlaceholderLabel = notHeldLabel("Move");
 

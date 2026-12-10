@@ -76,10 +76,11 @@ export const fileLeague = internalMutation({
     if (!(await markDeadlineLetterFiled(ctx, leagueId, next.gameweek))) return null;
     const { gameweek, at } = next;
     for (const team of await teamsOf(ctx, leagueId)) {
-      const standing = team.managerEmail === undefined ? null : await lineupStandingOf(ctx, leagueId, team._id, gameweek);
-      if (standing === null || team.managerEmail === undefined) continue;
+      const to = team.managerEmail;
+      const standing = to === undefined ? null : await lineupStandingOf(ctx, leagueId, team._id, gameweek);
+      if (to === undefined || standing === null) continue;
       const deadline = { gameweek, at, teamId: team._id };
-      await fileLetter(ctx, league, "lineup", [team.managerEmail], (tell) => deadlineLetter(gameweek, at, false, standing, tell), undefined, undefined, { deadline });
+      await fileLetter(ctx, league, "lineup", [to], (tell) => deadlineLetter(gameweek, at, false, standing, tell), undefined, undefined, { deadline });
     }
     return null;
   },
