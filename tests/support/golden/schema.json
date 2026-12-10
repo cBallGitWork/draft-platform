@@ -27253,6 +27253,29 @@
                                 ]
                               },
                               "optional": false
+                            },
+                            "men": {
+                              "fieldType": {
+                                "type": "array",
+                                "value": {
+                                  "type": "object",
+                                  "value": {
+                                    "playerCode": {
+                                      "fieldType": {
+                                        "type": "number"
+                                      },
+                                      "optional": false
+                                    },
+                                    "name": {
+                                      "fieldType": {
+                                        "type": "string"
+                                      },
+                                      "optional": false
+                                    }
+                                  }
+                                }
+                              },
+                              "optional": true
                             }
                           }
                         }

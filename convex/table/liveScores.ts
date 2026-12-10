@@ -119,8 +119,9 @@ export async function gameweekVidiprinter(
 }
 
 /** The matchday's Vidiprinter, of its matches `fixtureCodes`, from the gameweek's: their lines,
- *  newest first, each with its match and the men it names (`S12.37`), and the earliest of their delays, as `matchdayOf` (home/leagueHome.ts) returns
- *  them: its validator checks the shape, so this file needs no Matchup import. */
+ *  newest first, each with its match and the men it names (`S12.37`), and the earliest of their
+ *  delays, as `matchdayOf` (home/leagueHome.ts) returns them: its validator checks the shape, so
+ *  this file needs no Matchup import. */
 export function matchdayOfLines(priced: LiveVidiprinter, fixtureCodes: ReadonlySet<number>) {
   if (priced.kind === "unread") return priced;
   return {
