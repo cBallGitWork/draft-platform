@@ -1,12 +1,12 @@
 import { v } from "convex/values";
 import { internal } from "../../_generated/api";
-import { internalAction, internalMutation, internalQuery, type QueryCtx } from "../../_generated/server";
+import { internalAction, internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "../../_generated/server";
 import { takeAllOrThrow } from "../../shared/cappedRead";
 import { londonHour } from "../../shared/moments";
 import { DAILY_RUN_UK_HOUR } from "../../positions/positionsSync";
 import { readFplBootstrap } from "../fpl/fpl";
-import { linkedMen, pastFplMan } from "./fplLinksSync";
-import { PLAYER_CODE_TABLES, playerCodesOf, type PlayerCodeTable } from "./playerSwitchRows";
+import { linkedMen, pastFplMan, playerKeyLinks } from "./fplLinksSync";
+import { PLAYER_CODE_TABLES, playerCodesOf, rowOnSportmonksIds, type PlayerCodeTable } from "./playerSwitchRows";
 import { sportmonksToken } from "./sportmonks";
 
 // Every FPL player code saved league data still holds that no Sportmonks man is linked to (#3016),
@@ -160,11 +160,47 @@ export const noteUnlinked = internalMutation({
     const now = new Set(fplCodes);
     const rows = await heldUnlinked(ctx);
     const held = new Set(rows.map(({ fplCode }) => fplCode));
-    for (const row of rows) if (!now.has(row.fplCode)) await ctx.db.delete("unlinkedSavedPlayers", row._id);
+    for (const row of rows) {
+      const stays = now.has(row.fplCode) || (row.pastSeasonLoad === true && !(await isLinked(ctx, row.fplCode)));
+      if (!stays) await ctx.db.delete("unlinkedSavedPlayers", row._id);
+    }
     for (const fplCode of now) if (!held.has(fplCode)) await ctx.db.insert("unlinkedSavedPlayers", { fplCode, since: ranAt });
     return null;
   },
 });
+
+/** Whether a Sportmonks man is linked to FPL's `fplCode`. */
+async function isLinked(ctx: QueryCtx, fplCode: number): Promise<boolean> {
+  const link = await ctx.db
+    .query("sportmonksFplLinks")
+    .withIndex("by_kind_and_fplCode", (q) => q.eq("kind", "player").eq("fplCode", fplCode))
+    .first();
+  return link !== null;
+}
+
+/** A past season's `rows` (pastSeasonLoad.ts) as `table` saves them: as they come while players are
+ *  on FPL's codes; otherwise each on Sportmonks' ids (S20.34), and a row naming a man no link
+ *  places left out, never saved on his FPL code, and he put on the admin's list till linked (S20.35). */
+export async function onPlayerKey<Row extends Record<string, unknown>>(ctx: MutationCtx, table: PlayerCodeTable, rows: readonly Row[]): Promise<readonly Row[]> {
+  const links = await playerKeyLinks(ctx);
+  if (links === null) return rows;
+  const sportmonksIds = new Map(links.map(({ code, fplCode }) => [fplCode, code]));
+  const unplaced = new Set<number>();
+  const placed = rows.flatMap((row) => {
+    const missing = playerCodesOf(table, row).filter((code) => !sportmonksIds.has(code));
+    for (const code of missing) unplaced.add(code);
+    return missing.length > 0 ? [] : [rowOnSportmonksIds(table, row, sportmonksIds)];
+  });
+  for (const fplCode of unplaced) {
+    const held = await ctx.db
+      .query("unlinkedSavedPlayers")
+      .withIndex("by_fplCode", (q) => q.eq("fplCode", fplCode))
+      .first();
+    if (held === null) await ctx.db.insert("unlinkedSavedPlayers", { fplCode, since: Date.now(), pastSeasonLoad: true });
+    else if (held.pastSeasonLoad !== true) await ctx.db.patch("unlinkedSavedPlayers", held._id, { pastSeasonLoad: true });
+  }
+  return placed;
+}
 
 /** What the admin links before the switch: each unlinked FPL code saved league data holds, his name
  *  where FPL's player list has him, or else a past season's (S14.16), and since when he has waited,
