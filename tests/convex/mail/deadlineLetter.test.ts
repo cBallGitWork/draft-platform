@@ -42,7 +42,7 @@ test("S16.4 S16.9: with nobody in his eleven, the letter says so and needs him (
   await w.deadlineLettersDue();
 
   const [letter] = await deadlineLettersOf(BOB);
-  expect(letter.body).toBe("No lineup set yet.");
+  expect(letter.body).toBe("No lineup set yet."); // one-home-ok: the test pins what the letter says
   expect(letter.needsYou).toBe(true);
 });
 
