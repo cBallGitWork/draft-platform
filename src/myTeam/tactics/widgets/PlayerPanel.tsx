@@ -13,7 +13,6 @@ import { StarRating } from "../../../ui/StarRating";
 import { starsIn } from "../../../../convex/stars/bestRole";
 import { markOf } from "../focusMarks";
 import { benchBestRole, placeOf, type SquadMember } from "../lineupEdits";
-import type { Moving } from "../pitch/Pitch";
 import type { SeasonOf } from "../SelectionTable";
 import { Figure, inDoubt, NextMatches, StatusMark } from "../../SquadCells";
 import { LastGameweekBlock } from "../../LastGameweekBlock";
@@ -26,9 +25,6 @@ import {
   lastFiveHead,
   lastFivePlaceholder,
   lastShort,
-  moveLabel,
-  movingWords,
-  moveWords,
   nextThreeHead,
   nowWords,
   playerCardLabel,
@@ -47,7 +43,7 @@ import {
 /** How many of his gameweeks in the role the panel shows. */
 const GAMEWEEKS_BACK = 5;
 
-/** Move, Up and Down: the secondary action, desk-sized; Up or Down greys at either end of the bench. */
+/** Up and Down: the secondary action, desk-sized; either greys at its end of the bench. */
 const PANEL_ACTION = "secondary-action lg:min-h-0 lg:py-1";
 const BENCH_ORDER_ACTION = `${PANEL_ACTION} disabled:border-muted disabled:text-muted`;
 
@@ -57,15 +53,15 @@ type PanelPlace = NonNullable<ReturnType<typeof placeOf>>;
 /** The selected player's panel, on top of the right-hand column (plate.md, Tables and panels; the
  *  approved Tactics picture, selected): where he stands, his status, the roles his slot offers (a
  *  bench player's, his main position's) with the one he plays marked, the team tactic's line for
- *  him, his positions, his next fixtures, his points, his Last GW block (S12.44), and what can be done to him: Move, Up and
- *  Down on the bench, and his player card. The cross closes it. Data not held yet is its
+ *  him, his positions, his next fixtures, his points, his Last GW block (S12.44), and what can be done to him: Up and
+ *  Down on the bench, and his player card. The tap that opened it picked him up, so there is no
+ *  Move (S12.44); the cross puts him down and closes it. Data not held yet is its
  *  placeholder (plate.md, Marks). */
 export function TacticsPlayerPanel({
   leagueId,
   player,
   place,
   season,
-  moving,
   lastGameweek,
   onClose,
   onBenchAt,
@@ -74,13 +70,11 @@ export function TacticsPlayerPanel({
   player: SquadMember;
   place: PanelPlace;
   season: SeasonOf;
-  moving: Moving;
   lastGameweek: LastGameweek | undefined;
   onClose(): void;
   onBenchAt(playerCode: number, index: number, pressed: "up" | "down"): void;
 }) {
   const titleId = useId();
-  const isPicked = moving.picked?.playerCode === player.playerCode;
   const starter = "starter" in place ? place.starter : null;
   const slot = starter === null ? (benchBestRole(player)?.cell ?? null) : starter;
   const label = starter !== null ? starterLabelOf(starter) : slot === null ? null : positionOfSlot(slot);
@@ -157,15 +151,6 @@ export function TacticsPlayerPanel({
       </dl>
       <LastGameweekBlock lastGameweek={lastGameweek} />
       <div className="flex flex-wrap items-center gap-2 border-t border-panel-rule px-3 py-2">
-        <button
-          type="button"
-          aria-pressed={isPicked}
-          aria-label={moveLabel(player.name)}
-          onClick={() => moving.onPick(player.playerCode)}
-          className={PANEL_ACTION}
-        >
-          {isPicked ? movingWords : moveWords}
-        </button>
         {"benchIndex" in place && (
           <>
             <button

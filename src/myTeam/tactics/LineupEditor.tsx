@@ -109,11 +109,13 @@ export function LineupEditor({ league, teamName, tactics, seam, opened, now }: E
     picked,
     reach,
     selected: selectedCode,
+    // A tap opens his panel and picks him up at once (spec/05, Moving players; S12.44); a tap on
+    // the player in hand puts him down and closes it.
     onSelect: (playerCode) => {
-      setPickedCode(null);
-      setSelectedCode((current) => (current === playerCode ? null : playerCode));
+      const putDown = pickedCode === playerCode && selectedCode === playerCode;
+      setPickedCode(putDown ? null : playerCode);
+      setSelectedCode(putDown ? null : playerCode);
     },
-    onPick: (playerCode) => setPickedCode((current) => (current === playerCode ? null : playerCode)),
     onGrab: setPickedCode,
     onSwap: (playerCode) => {
       if (picked !== null) change(swapped(draft, picked.playerCode, playerCode, ratingsOf, rules.positionsOf), picked.playerCode);
@@ -273,9 +275,11 @@ export function LineupEditor({ league, teamName, tactics, seam, opened, now }: E
               player={selected}
               place={selectedPlace}
               season={season}
-              moving={moving}
               lastGameweek={lastGameweek}
-              onClose={() => setSelectedCode(null)}
+              onClose={() => {
+                setPickedCode(null);
+                setSelectedCode(null);
+              }}
               onBenchAt={toBenchAt}
             />
           )}

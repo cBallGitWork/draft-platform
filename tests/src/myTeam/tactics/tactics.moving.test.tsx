@@ -1,5 +1,5 @@
 // My team's Tactics tab (#14; spec/05, The pitch; the approved Tactics picture): a player tapped
-// (a click, a tap, Enter) opens his panel, whose Move picks him up, or he is dragged; then swapped
+// (a click, a tap, Enter) opens his panel and picks him up at once (S12.44), or he is dragged; then swapped
 // with a lit player, never moved into an empty cell (presets only; #1022; refused drops and a back
 // five's swaps are in tactics.swapping.test.tsx); and the bench put in order from a bench player's
 // panel.
@@ -10,7 +10,6 @@ import { describe, expect, it } from "vitest";
 import {
   downLabel,
   landingSubject,
-  moveLabel,
   movingHintWords,
   playerCardLabel,
   pickHintWords,
@@ -112,16 +111,6 @@ describe("moving a player", () => {
     expect(within(table).queryByRole("img", { name: whitesStars })).toBeNull();
   });
 
-  it("a starter picked up by Move in the panel a tap on him opens lights the bench players he can swap with", async () => {
-    await openedPitch();
-    await userEvent.click(blockOf(SALIBA, SALIBAS_CELL));
-    expect(blockOf(SALIBA, SALIBAS_CELL).getAttribute("aria-pressed")).toBe("true");
-    // Open, his panel lights nothing: Move picks him up.
-    expect(allSwaps()).toEqual([]);
-    await userEvent.click(screen.getByRole("button", { name: moveLabel(SALIBA.name) }));
-    expect(allSwaps()).toEqual([swapLabel(SALIBA.name, WHITE.name)]);
-  });
-
   it("a keeper lights only the other keeper, and an outfield player no keeper", async () => {
     await openedPitch();
     await pickUp(ARRIZABALAGA);
@@ -174,11 +163,9 @@ describe("moving a player", () => {
     expect(lit.getAttribute("aria-label")).toBe(`${ARRIZABALAGA.name}, ${swapLabel(RAYA.name, ARRIZABALAGA.name)}`);
   });
 
-  it("works from the keyboard: Enter opens his panel, Enter on Move picks him up, Escape puts him back", async () => {
+  it("S12.44: works from the keyboard: Enter opens his panel and picks him up, Escape puts him back", async () => {
     await openedPitch();
     blockOf(SALIBA, SALIBAS_CELL).focus();
-    await userEvent.keyboard("{Enter}");
-    screen.getByRole("button", { name: moveLabel(SALIBA.name) }).focus();
     await userEvent.keyboard("{Enter}");
     expect(allSwaps().length).toBeGreaterThan(0);
     await userEvent.keyboard("{Escape}");
@@ -280,7 +267,7 @@ describe("the selected player's panel (the approved Tactics picture)", () => {
 
   it("has no Move column in the table: what can be done to a player is in his panel", async () => {
     await openedPitch();
-    expect(within(screen.getByRole("table", { name: selectionTableLabel })).queryByRole("button", { name: moveLabel(WHITE.name) })).toBeNull();
+    expect(within(screen.getByRole("table", { name: selectionTableLabel })).queryByRole("button", { name: `Move ${WHITE.name}` })).toBeNull();
     expect(squadRows().some((row) => row.includes("Move"))).toBe(false);
   });
 });

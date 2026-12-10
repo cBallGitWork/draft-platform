@@ -6,7 +6,7 @@
 
 import { expect } from "@playwright/test";
 import { MY_TEAM_PATH } from "../../src/frame/menu";
-import { moveLabel, onPitchWords, pitchLabel, savedWords, selectionTableLabel, swapLabel } from "../../src/myTeam/tactics/words";
+import { onPitchWords, pitchLabel, savedWords, selectionTableLabel, swapLabel } from "../../src/myTeam/tactics/words";
 import { FIXED_NOW } from "../../scripts/fixedClock.mjs";
 import { DESK } from "../../scripts/viewports.mjs";
 import { test } from "../support/smoke/errorsTest";
@@ -28,7 +28,6 @@ test.describe("the lineup, on the dev server's preview", { tag: "@dev" }, () => 
     await expect(onPitch(HAALAND)).toBeVisible();
 
     await page.getByRole("table", { name: selectionTableLabel }).getByRole("button", { name: HAALAND, exact: true }).click();
-    await page.getByRole("button", { name: moveLabel(HAALAND) }).click();
     await page.getByRole("button", { name: swapLabel(HAALAND, WATKINS) }).first().click();
 
     await expect(onPitch(WATKINS)).toBeVisible();
