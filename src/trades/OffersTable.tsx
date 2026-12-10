@@ -1,10 +1,10 @@
 import { Fragment, type ReactNode } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
-import { noTimeYet } from "./OfferParts";
+import { noTimeYet } from "../ui/OfferParts";
+import { TradedSide } from "../ui/TradedPlayer";
 import { closesOf, OFFER_GROUPS, type OfferSides } from "./offerSides";
 import type { ScreenOffer, TradeToReview } from "./seam";
-import { TradedSide } from "./TradedPlayer";
 import {
   betweenWords,
   groupWords,

@@ -15,6 +15,7 @@ import type { MailSeam } from "./seam";
 import { foldedGlyph } from "../shared/controls/words";
 import { letterLinkTarget } from "./letterLinks";
 import { WriteToLeague } from "./WriteToLeague";
+import { LetterText, OfferLetter } from "./OfferLetter";
 import { AskToRun } from "../shared/AskToRun";
 import type { StarterNeedingYou } from "../shared/words";
 import { MY_TEAM_PATH } from "../frame/menu";
@@ -124,7 +125,7 @@ export function MailPage({
         {reading === "writing" ? (
           <WriteToLeague leagues={writableLeagues} cut={leaguesCut} writeToLeague={mail.writeToLeague} />
         ) : openLetter ? (
-          <OpenLetter letter={openLetter} inLeague={inLeague} ask={mail.askToBeCommissioner} />
+          <OpenLetter letter={openLetter} inLeague={inLeague} ask={mail.askToBeCommissioner} useOffer={mail.useOffer} />
         ) : (
           <div className="bg-panel">
             <PanelNote>{noLetterOpenWords}</PanelNote>
@@ -231,7 +232,17 @@ function LetterRow({ letter, isOpen, open }: { letter: LetterSummary; isOpen: bo
 /** The open letter: its kind, who it's from and when on the plate, then its subject over its text,
  *  and last its one link, where the reader can open it (S16.2), or the ask to be commissioner
  *  (`AskToRun`). */
-function OpenLetter({ letter, inLeague, ask }: { letter: LetterSummary; inLeague: (leagueId: Id<"leagues">) => boolean; ask: MailSeam["askToBeCommissioner"] }) {
+function OpenLetter({
+  letter,
+  inLeague,
+  ask,
+  useOffer,
+}: {
+  letter: LetterSummary;
+  inLeague: (leagueId: Id<"leagues">) => boolean;
+  ask: MailSeam["askToBeCommissioner"];
+  useOffer: MailSeam["useOffer"];
+}) {
   const link = letter.link === null ? null : letterLinkTarget(letter.link, inLeague);
   const from = fromWords(senderWords(letter.sender));
   const title = letter.kind === null ? from : (
@@ -244,7 +255,11 @@ function OpenLetter({ letter, inLeague, ask }: { letter: LetterSummary; inLeague
     <Panel title={title} aside={<time dateTime={new Date(letter.at).toISOString()}>{letterWhen(letter.at)}</time>} className="min-w-0">
       <article className="flex flex-col gap-3 p-4">
         <h3 className="text-heading font-bold text-fact">{letter.subject}</h3>
-        <p className="whitespace-pre-line wrap-anywhere">{letter.body}</p>
+        {letter.link !== null && "offer" in letter.link ? (
+          <OfferLetter letterId={letter.letterId} body={letter.body} useOffer={useOffer} />
+        ) : (
+          <LetterText body={letter.body} />
+        )}
         {link !== null && (
           <Link {...link.target} className="secondary-action self-start">
             {link.words} {foldedGlyph}

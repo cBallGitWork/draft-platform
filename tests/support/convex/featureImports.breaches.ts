@@ -21,7 +21,6 @@ export const STILL_REACHING_IN: string[] = [
   "src/matchup/PlayerBreakdown -> src/playerCard/Breakdown",
   "src/matchup/SidePanel -> src/myTeam/tactics/TacticsControls",
   "src/matchup/SidePitch -> src/myTeam/tactics/lineupEdits",
-  "src/myTeam/FixturesSidePanels -> src/trades/OfferParts",
   "src/myTeam/preview -> src/table/drawnTable",
   "src/myTeam/tactics/roleCard/RoleMatches -> src/playerCard/Breakdown",
   "src/scoring/Patches -> src/patches/LabReport",
