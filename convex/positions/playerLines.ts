@@ -9,6 +9,7 @@ import { adminOf } from "../shared/leagueAccess";
 import { findRow, heldRow, patchRow, playerPositionsNow } from "./playerPositions";
 import { hasPosition, lineFrom, type PlayerLine } from "./lines";
 import type { HowPositionsCount } from "./positionSettings";
+import type { Position } from "./positionTables";
 
 // Each player's line in a classic league (spec/22, Lines), worked out from his positions row on
 // every read, as his positions are (playerPositions.ts; lines.ts `lineFrom`), the admin's
@@ -34,6 +35,16 @@ export async function positionedIn(
   const classic = isClassic(await latestRules(ctx, leagueId));
   const { positionsOf, lineOf } = lookup ?? (await playerPositionsNow(ctx, leagueId));
   return async (code) => hasPosition({ positions: await positionsOf(code), line: await lineOf(code) }, classic);
+}
+
+/** `positionedIn` for a list that has already worked each player's positions out from a copy of his
+ *  positions row (scouting's players list, `S08.36`): one with a position and a line there has one
+ *  either way; any other is read again from his own row, which holds the admin's line the copy
+ *  leaves out. */
+export async function positionedFromRows(ctx: QueryCtx, leagueId: Id<"leagues">, how: HowPositionsCount) {
+  const positioned = await positionedIn(ctx, leagueId);
+  return async (code: number, row: Parameters<typeof lineFrom>[0], positions: readonly Position[]): Promise<boolean> =>
+    (positions.length > 0 && lineFrom(row, how).line !== null) || (await positioned(code));
 }
 
 /** Sets the line a player plays in every classic league, whatever his starts say, or with null

@@ -483,6 +483,7 @@ import type * as trades_tradedPlayers from "../trades/tradedPlayers.js";
 import type * as trades_tradesAt from "../trades/tradesAt.js";
 import type * as waivers_backOnWaivers from "../waivers/backOnWaivers.js";
 import type * as waivers_freeAgents from "../waivers/freeAgents.js";
+import type * as waivers_joiningLimits from "../waivers/joiningLimits.js";
 import type * as waivers_orderSwitch from "../waivers/orderSwitch.js";
 import type * as waivers_runsAhead from "../waivers/runsAhead.js";
 import type * as waivers_waiverClaims from "../waivers/waiverClaims.js";
@@ -978,6 +979,7 @@ declare const fullApi: ApiFromModules<{
   "trades/tradesAt": typeof trades_tradesAt;
   "waivers/backOnWaivers": typeof waivers_backOnWaivers;
   "waivers/freeAgents": typeof waivers_freeAgents;
+  "waivers/joiningLimits": typeof waivers_joiningLimits;
   "waivers/orderSwitch": typeof waivers_orderSwitch;
   "waivers/runsAhead": typeof waivers_runsAhead;
   "waivers/waiverClaims": typeof waivers_waiverClaims;
