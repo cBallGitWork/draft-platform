@@ -212,7 +212,7 @@ export const matchWords = (home: string, away: string) => `${home} v ${away}`;
 const RULES_PART_WORDS: Record<keyof LeagueRules | "scoring" | "oddTeamOut", string> = {
   format: "format",
   squad: "squad limits",
-  areaLimits: "limits on the pitch",
+  areaLimits: "limits for each area",
   presets: "formations",
   classics: "classic formations",
   deadline: "deadline",
