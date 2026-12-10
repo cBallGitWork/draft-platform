@@ -242,8 +242,8 @@ describe.each<[string, StoredScoringSet, string]>([
   ],
   [
     "an own stat with a catalogue stat's short code, case and spaces aside",
-    scoringWithOwn({ shortCode: "a s" }),
-    'The scoring set can\'t be saved: the own stat league:tackles has the short code "a s", which the catalogue\'s Assists has.',
+    scoringWithOwn({ shortCode: "k p" }),
+    'The scoring set can\'t be saved: the own stat league:tackles has the short code "k p", which the catalogue\'s Total att assist has.',
   ],
 ])("%s", (_name, scoring, reason) => {
   test("is refused with the reason, as a fix or a draft, and nothing is saved", async () => {

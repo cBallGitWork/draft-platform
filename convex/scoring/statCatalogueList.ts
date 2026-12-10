@@ -5,7 +5,7 @@
 // and the two built on them) are never in it (spec/14: no FPL bonus points). Opta may send stats not
 // yet seen in a recording; each is added here once seen, and only then can a rule score it (129 were
 // added from the live feed's 26/27 gameweeks 1 to 9, after the recorded match). A stat's
-// key is the feed's own name (one statKeys.ts names is its constant there, #1808): rename its name and short code freely, never its key, which an own
+// key is the feed's own name (one statKeys.ts names is its constant there, #1808); spec/14's own codes (S14.30) are kept as it lists them. Rename its name and short code freely, never its key, which an own
 // stat stores its parts by and a rule its stat by: a key gone from here makes every saved set that
 // scores it throw when scored (#135).
 
@@ -46,7 +46,7 @@ export const STAT_CATALOGUE: readonly CatalogueStat[] = [
   { stat: "accurate_throws", name: "Accurate throws", shortCode: "AT" },
   { stat: AERIALS_LOST, name: "Aerial lost", shortCode: "ALO" },
   { stat: AERIALS_WON, name: "Aerial won", shortCode: "AW" },
-  { stat: "appearances", name: "Appearances", shortCode: "A" },
+  { stat: "appearances", name: "Appearances", shortCode: "App" },
   { stat: "assist_attempt_saved", name: "Assist attempt saved", shortCode: "AAS" },
   { stat: "assist_blocked_shot", name: "Assist blocked shot", shortCode: "ABS" },
   { stat: "assist_free_kick_won", name: "Assist free kick won", shortCode: "AFKW" },
@@ -55,7 +55,7 @@ export const STAT_CATALOGUE: readonly CatalogueStat[] = [
   { stat: "assist_pass_lost", name: "Assist pass lost", shortCode: "APL" },
   { stat: "assist_penalty_won", name: "Assist penalty won", shortCode: "APW" },
   { stat: "assist_post", name: "Assist post", shortCode: "APO" },
-  { stat: ASSISTS, name: "Assists", shortCode: "AS" },
+  { stat: ASSISTS, name: "Assists", shortCode: "A" },
   { stat: "att_assist_openplay", name: "Att assist openplay", shortCode: "AAO" },
   { stat: "att_assist_setplay", name: "Att assist setplay", shortCode: "AASE" },
   { stat: "att_bx_centre", name: "Att bx centre", shortCode: "ABC" },
@@ -193,7 +193,7 @@ export const STAT_CATALOGUE: readonly CatalogueStat[] = [
   { stat: "goals_conceded_ibox", name: "Goals conceded ibox", shortCode: "GCI" },
   { stat: "goals_conceded_obox", name: "Goals conceded obox", shortCode: "GCO" },
   { stat: "goals_openplay", name: "Goals openplay", shortCode: "GO" },
-  { stat: GOALS, name: "Goals scored", shortCode: "GSC" },
+  { stat: GOALS, name: "Goals scored", shortCode: "G" },
   { stat: HIGH_CLAIMS, name: "Good high claim", shortCode: "GHC" },
   { stat: "hand_ball", name: "Hand ball", shortCode: "HB" },
   { stat: "head_clearance", name: "Head clearance", shortCode: "HC" },
@@ -266,7 +266,7 @@ export const STAT_CATALOGUE: readonly CatalogueStat[] = [
   { stat: "tackles", name: "Tackles", shortCode: "T" },
   { stat: "threat", name: "Threat", shortCode: "TH" },
   { stat: "times_tackled", name: "Times tackled", shortCode: "TT" },
-  { stat: KEY_PASSES, name: "Total att assist", shortCode: "TAA" },
+  { stat: KEY_PASSES, name: "Total att assist", shortCode: "KP" },
   { stat: "total_back_zone_pass", name: "Total back zone pass", shortCode: "TBZP" },
   { stat: "total_chipped_pass", name: "Total chipped pass", shortCode: "TCP" },
   { stat: CLEARANCES, name: "Total clearance", shortCode: "TC" },
@@ -302,6 +302,6 @@ export const STAT_CATALOGUE: readonly CatalogueStat[] = [
   { stat: "wins", name: "Wins", shortCode: "W" },
   { stat: DRIBBLES_WON, name: "Won contest", shortCode: "WC" },
   { stat: "won_corners", name: "Won corners", shortCode: "WCO" },
-  { stat: TACKLES_WON, name: "Won tackle", shortCode: "WT" },
+  { stat: TACKLES_WON, name: "Won tackle", shortCode: "Tkl" },
   { stat: YELLOW_CARDS, name: "Yellow cards", shortCode: "YC" },
 ];

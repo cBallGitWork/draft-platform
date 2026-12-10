@@ -10,6 +10,7 @@ import type { MatchStats } from "../../../convex/scoring/values";
 import { centreOf, TACKLES_AND_CLEARANCES } from "../../support/convex/scoring.example";
 import { validateScoringSet, type OwnStat, type ScoringSet } from "../../../convex/scoring/scoringSet";
 import { STAT_CATALOGUE } from "../../../convex/scoring/statCatalogueList";
+import { ASSISTS, CLEAN_SHEETS, GOALS, KEY_PASSES, TACKLES_WON } from "../../../convex/scoring/statKeys";
 
 // The site's own stats (#112, spec/14 Own stats): catalogue stats added up with weights, scored
 // like any category, whole actions only under whole points only; and the placeholder catalogue.
@@ -85,7 +86,7 @@ describe("refused, with the reason", () => {
 });
 
 test("an own stat named as a catalogue stat now is, saved before, still scores: only a save refuses it (#212)", () => {
-  const clash = { ...TACKLES_AND_CLEARANCES, name: "Won tackle", shortCode: "WT" };
+  const clash = { ...TACKLES_AND_CLEARANCES, name: "Won tackle", shortCode: "Tkl" };
   expect(scoreMatch(coyle, setWith([clash]), centreOf("defence")).total).toBe(1.5);
 });
 
@@ -107,6 +108,11 @@ describe("the catalogue, placeholders for now (spec/14)", () => {
     expect(new Set(keys).size).toBe(keys.length);
     expect(new Set(codes).size).toBe(codes.length);
     expect(STAT_CATALOGUE.every((entry) => entry.name.trim() && entry.shortCode.trim())).toBe(true);
+  });
+
+  test("S14.30: the dense tables' codes are spec/14's own (G, A, CS, KP, Tkl)", () => {
+    const codeOf = (stat: string) => STAT_CATALOGUE.find((entry) => entry.stat === stat)?.shortCode;
+    expect([GOALS, ASSISTS, CLEAN_SHEETS, KEY_PASSES, TACKLES_WON].map(codeOf)).toEqual(["G", "A", "CS", "KP", "Tkl"]);
   });
 
   test("no key holds a colon: that namespace is the own stats' (#136)", () => {
