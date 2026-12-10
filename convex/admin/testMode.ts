@@ -1,11 +1,17 @@
 import { v } from "convex/values";
+import { internal } from "../_generated/api";
 import { mutation, query } from "../_generated/server";
 import { refuseUnlessE2E } from "../e2e/e2eGate";
+import { latestBegun } from "../gameweeks/deadline";
+import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { bringNextDeadline, setGameweekDeadline } from "../gameweeks/setDeadline";
 import { E2E_FUNCTIONS_SETTING } from "../outbound/deploymentSettings";
-import { adminOf } from "../shared/leagueAccess";
+import { historyOf, rulesSince } from "../rules/rulesHistory";
+import { everyLeague } from "../shared/cappedRead";
+import { adminOf, getLeague } from "../shared/leagueAccess";
+import { firstRunFrom } from "../waivers/waiverTimes";
 
-// Test mode's debug panel (spec/20, S20.24 to S20.26; #3081): on staging, the admin's tools for
+// Test mode's debug panel (spec/20, S20.24 to S20.26; #3081 to #3083): on staging, the admin's tools for
 // moving time on. Only the admin is let in, and each tool refuses on a deployment without the
 // test-only setting (e2eGate.ts), so on the live site it refuses even him. His panel is
 // src/admin/TestModePanel.tsx, shown only while `isOn` says so.
@@ -42,5 +48,35 @@ export const nextDeadline = mutation({
     await adminOf(ctx);
     refuseUnlessE2E();
     return await bringNextDeadline(ctx, Date.now());
+  },
+});
+
+/** Every league on the site, by name, for "Next waiver run"'s picker (#3083). */
+export const leagues = query({
+  args: {},
+  returns: v.array(v.object({ leagueId: v.id("leagues"), name: v.string() })),
+  handler: async (ctx) => {
+    await adminOf(ctx);
+    refuseUnlessE2E();
+    const leagues = await everyLeague(ctx, "so test mode's league picker would leave some out");
+    return leagues.map(({ _id, name }) => ({ leagueId: _id, name })).toSorted((one, other) => one.name.localeCompare(other.name));
+  },
+});
+
+/** Runs the league's waivers, or its free agents' return to waivers, as they would run at its next
+ *  run time under the rules in force now (spec/08), through the e2e waivers job (#3083): returns
+ *  that run time, or null for a league with no run times, where nothing runs. */
+export const nextWaiverRun = mutation({
+  args: { leagueId: v.id("leagues") },
+  returns: v.union(v.number(), v.null()),
+  handler: async (ctx, { leagueId }) => {
+    await adminOf(ctx);
+    refuseUnlessE2E();
+    await getLeague(ctx, leagueId);
+    const now = Date.now();
+    const begun = latestBegun(await leagueDeadlines(ctx, leagueId), now);
+    const at = firstRunFrom(rulesSince(await historyOf(ctx, leagueId), leagueId, begun).waivers.runs, now);
+    if (at !== null) await ctx.runMutation(internal.e2e.runJobNow.runJobNow, { job: "waivers", leagueId, now: at });
+    return at;
   },
 });
