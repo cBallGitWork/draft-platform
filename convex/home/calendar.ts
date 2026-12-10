@@ -10,14 +10,13 @@ import { memberOf } from "../shared/leagueAccess";
 import { firstRunFrom, ukMoment, wasRunTime } from "../waivers/waiverTimes";
 
 // Home's Calendar tab (spec/12, S12.24): a month's league events, for FM's month grid. Each gameweek
-// the league plays, when its matches start and its deadline; the draft; and the waiver runs, each
-// under the rules in force then (waiverTimes.ts's `wasRunTime`), a waiting change's from its deadline.
+// the league plays, only as its deadline (Craig, 18 Nov 2026: "Deadlines only"); the draft; and the
+// waiver runs, each under the rules in force then (waiverTimes.ts's `wasRunTime`), a waiting
+// change's from its deadline.
 // Breaks (spec/13) join once a break's window is held (#2663, #2665). A month is the UK's, as the
 // runs' times are. Takes no clock, so the same month is read once and cached.
 
 export const calendarEvent = v.union(
-  /** The first match of a gameweek the league plays kicks off: the one recorded once passed. */
-  v.object({ kind: v.literal("firstKickoff"), at: v.number(), gameweek: v.number() }),
   /** The league's own deadline for a gameweek it plays, when that gameweek begins (spec/13). */
   v.object({ kind: v.literal("deadline"), at: v.number(), gameweek: v.number() }),
   /** The draft: when it started, else when the commissioner set it to start. */
@@ -39,9 +38,9 @@ export const ofMonth = query({
     const [from, to] = [ukMonthStart(year, month), ukMonthStart(year, month + 1)];
     const matches = await scheduledMatches(ctx);
     const deadlines = await leagueDeadlinesIn(ctx, leagueId, matches);
-    const gameweeks = await playedGameweekTimes(ctx, league, matches, deadlines);
+    const gameweeks = await playedGameweekTimes(ctx, league, deadlines);
     const events: CalendarEvent[] = [
-      ...gameweeks.flatMap(gameweekEvents),
+      ...gameweeks.flatMap(deadlineEvent),
       ...draftEvent(await draftOf(ctx, leagueId)),
       ...runsBetween(await historyOf(ctx, leagueId), leagueId, deadlines, from, to).map((at) => ({ kind: "waiverRun" as const, at })),
     ];
@@ -49,11 +48,8 @@ export const ofMonth = query({
   },
 });
 
-function gameweekEvents({ gameweek, firstKickoff, deadline }: PlayedGameweekTimes): CalendarEvent[] {
-  return [
-    ...(firstKickoff === null ? [] : [{ kind: "firstKickoff" as const, at: firstKickoff, gameweek }]),
-    ...(deadline === null ? [] : [{ kind: "deadline" as const, at: deadline, gameweek }]),
-  ];
+function deadlineEvent({ gameweek, deadline }: PlayedGameweekTimes): CalendarEvent[] {
+  return deadline === null ? [] : [{ kind: "deadline", at: deadline, gameweek }];
 }
 
 function draftEvent(draft: Doc<"drafts"> | null): CalendarEvent[] {
