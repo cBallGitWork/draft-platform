@@ -75,6 +75,53 @@ describe("the Guide tab", () => {
     expect(app.guide.edits.editEntry).not.toHaveBeenCalled();
   });
 
+  it("S23.13: the admin moves an entry down within its section, and the end ones can't go further", async () => {
+    const app = openGuideTab();
+    await userEvent.click(await fold("Tactics"));
+    expect((screen.getByRole("button", { name: guideEditWords.moveUpLabel("Roles") }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: guideEditWords.moveDownLabel("Runs") }) as HTMLButtonElement).disabled).toBe(true);
+    await userEvent.click(screen.getByRole("button", { name: guideEditWords.moveDownLabel("Roles") }));
+    expect(app.guide.edits.moveEntry).toHaveBeenCalledWith(entryId("Roles"), "section-Tactics", 1);
+  });
+
+  it("S23.16: a formation's entry moves only among Tactics' formation entries", async () => {
+    const app = openGuideTab();
+    await userEvent.click(await fold("Tactics"));
+    await userEvent.click(await fold(guideEditWords.presets));
+    const [, second] = LISTED_FORMATIONS.filter((each) => each.kind === "preset");
+    expect((screen.getByRole("button", { name: guideEditWords.moveUpLabel(FIRST_PRESET.name) }) as HTMLButtonElement).disabled).toBe(true);
+    await userEvent.click(screen.getByRole("button", { name: guideEditWords.moveUpLabel(second.name) }));
+    expect(app.guide.edits.moveFormationEntry).toHaveBeenCalledWith({ kind: "preset", name: second.name }, 0);
+    expect(app.guide.edits.moveEntry).not.toHaveBeenCalled();
+  });
+
+  it("S23.13: the admin adds an entry to the open section", async () => {
+    const app = openGuideTab();
+    await userEvent.click(await fold("Tactics"));
+    await userEvent.click(screen.getByRole("button", { name: guideEditWords.addEntry("Tactics") }));
+    const panel = await entryPanel(guideEditWords.newEntry);
+    await userEvent.type(within(panel).getByLabelText(guideEditWords.title), "Captains");
+    await userEvent.type(within(panel).getByLabelText(guideEditWords.text), "There are none.");
+    await userEvent.click(within(panel).getByRole("button", { name: guideEditWords.save }));
+    expect(app.guide.edits.addEntry).toHaveBeenCalledWith("section-Tactics", "Captains", "There are none.");
+    expect(await entryPanel("The table")).toBeTruthy();
+  });
+
+  it("S23.13: the admin removes an added entry", async () => {
+    const app = openGuideTab();
+    await userEvent.click(within(await entryPanel("The table")).getByRole("button", { name: guideEditWords.removeEntry }));
+    expect(app.guide.edits.removeEntry).toHaveBeenCalledWith(entryId("The table"));
+  });
+
+  it("S23.16: a formation's entry offers no Remove", async () => {
+    openGuideTab();
+    await userEvent.click(await fold("Tactics"));
+    await userEvent.click(await fold(guideEditWords.presets));
+    await userEvent.click(screen.getByRole("button", { name: FIRST_PRESET.name }));
+    const panel = await entryPanel(FIRST_PRESET.name);
+    expect(within(panel).queryByRole("button", { name: guideEditWords.removeEntry })).toBeNull();
+  });
+
   it("S23.13: a refused save says why on the dashboard", async () => {
     const app = openGuideTab();
     app.guide.edits.editEntry.mockResolvedValue("Write the entry first.");

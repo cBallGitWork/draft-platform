@@ -15,11 +15,19 @@ export type TextHits = { entries: readonly EntryKey[]; more: boolean };
 /** A formation's or classic side's entry, by its list and name. */
 type FormationKey = Extract<EntryKey, { formation: unknown }>["formation"];
 
-/** The admin's edits to an entry, shown to managers at once (S23.15). */
+/** The admin's edits to the entries, shown to managers at once (S23.15). */
 export type GuideEdits = {
   editEntry(entryId: Id<"guideEntries">, title: string, text: string): Change;
   /** A formation's or classic side's entry keeps its name as its title: only its text (S23.16). */
   editFormationEntry(formation: FormationKey, text: string): Change;
+  /** A new entry at the foot of the section (S23.13). */
+  addEntry(sectionId: Id<"guideSections">, title: string, text: string): Change;
+  removeEntry(entryId: Id<"guideEntries">): Change;
+  /** Moves the entry to `place` in the section, 0 first (S23.13). */
+  moveEntry(entryId: Id<"guideEntries">, sectionId: Id<"guideSections">, place: number): Change;
+  /** Moves a formation's or classic side's entry to `place` among Tactics' formation entries, 0
+   *  first (S23.16). */
+  moveFormationEntry(formation: FormationKey, place: number): Change;
 };
 
 export type GuideSeam = {

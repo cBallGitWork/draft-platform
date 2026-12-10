@@ -20,12 +20,20 @@ export const liveGuide: GuideSeam = {
   useEdits: function useEdits() {
     const editEntry = useMutation(api.guide.guide.editEntry);
     const editFormationEntry = useMutation(api.guide.guide.editFormationEntry);
+    const addEntry = useMutation(api.guide.guide.addEntry);
+    const removeEntry = useMutation(api.guide.guide.removeEntry);
+    const moveEntry = useMutation(api.guide.guide.moveEntry);
+    const moveFormationEntry = useMutation(api.guide.guide.moveFormationEntry);
     return useMemo<GuideEdits>(
       () => ({
         editEntry: (entryId, title, text) => refusalOf(() => editEntry({ entryId, title, text }), "Editing a Guide entry", changeFailedWords),
         editFormationEntry: (formation, text) => refusalOf(() => editFormationEntry({ formation, text }), "Editing a formation's Guide entry", changeFailedWords),
+        addEntry: (sectionId, title, text) => refusalOf(() => addEntry({ sectionId, title, text }), "Adding a Guide entry", changeFailedWords),
+        removeEntry: (entryId) => refusalOf(() => removeEntry({ entryId }), "Removing a Guide entry", changeFailedWords),
+        moveEntry: (entryId, sectionId, place) => refusalOf(() => moveEntry({ entryId, sectionId, place }), "Moving a Guide entry", changeFailedWords),
+        moveFormationEntry: (formation, place) => refusalOf(() => moveFormationEntry({ formation, place }), "Moving a formation's Guide entry", changeFailedWords),
       }),
-      [editEntry, editFormationEntry],
+      [editEntry, editFormationEntry, addEntry, removeEntry, moveEntry, moveFormationEntry],
     );
   },
 };

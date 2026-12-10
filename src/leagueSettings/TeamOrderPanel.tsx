@@ -1,9 +1,8 @@
 import type { Id } from "../../convex/_generated/dataModel";
 import { useChange } from "../shared/useChange";
 import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
-import { Loading, PANEL_BODY, Panel, Problem, Status } from "../ui/Panel";
+import { Loading, MOVE_ACTION, PANEL_BODY, Panel, Problem, Status } from "../ui/Panel";
 import { TickBox } from "../ui/TickBox";
-import { MOVE_ACTION } from "./FixturesPanel";
 import type { LeagueSettingsSeam, TeamInOrder } from "./seam";
 import {
   draftStartedWords,

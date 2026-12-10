@@ -15,6 +15,15 @@ export const guideEditWords = {
   classics: "Classic sides",
   /** They come and go with the formations list (S23.16). */
   followsFormations: "Follows formations",
+  /** S23.13: an entry moves up and down among those shown with it, the end one's greyed. */
+  up: "Up",
+  down: "Down",
+  moveUpLabel: (entry: string) => `Move ${entry} up`,
+  moveDownLabel: (entry: string) => `Move ${entry} down`,
+  addEntry: (section: string) => `+ Add an entry to ${section}`,
+  newEntry: "New entry",
+  /** An added entry's; a formation's or classic side's has none (S23.16). */
+  removeEntry: "Remove entry",
   title: "Title",
   section: "Section",
   text: "Text",

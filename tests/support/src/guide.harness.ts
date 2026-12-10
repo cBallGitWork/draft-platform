@@ -22,6 +22,10 @@ export function fakeGuide({ sections = [], texts = {}, textHits = () => ({ entri
   const edits = {
     editEntry: vi.fn<GuideEdits["editEntry"]>(async () => null),
     editFormationEntry: vi.fn<GuideEdits["editFormationEntry"]>(async () => null),
+    addEntry: vi.fn<GuideEdits["addEntry"]>(async () => null),
+    removeEntry: vi.fn<GuideEdits["removeEntry"]>(async () => null),
+    moveEntry: vi.fn<GuideEdits["moveEntry"]>(async () => null),
+    moveFormationEntry: vi.fn<GuideEdits["moveFormationEntry"]>(async () => null),
   };
   return {
     edits,
