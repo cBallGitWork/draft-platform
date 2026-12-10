@@ -6,7 +6,7 @@ import { fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { ADMIN_PATH } from "../../../src/admin/paths";
-import type { Id } from "../../../convex/_generated/dataModel";
+import { miniBeta, proLeague } from "../../../src/shared/preview";
 import {
   commissionerAsksTitle,
   deadlineSetWords,
@@ -24,13 +24,7 @@ import {
 import { admin, openApp } from "../../support/src/shell.harness";
 
 /** Two leagues test mode can reset. */
-const LEAGUES = {
-  leagues: [
-    { leagueId: "pro-league" as Id<"leagues">, name: "Tim Hortons Pro League" },
-    { leagueId: "mini-beta" as Id<"leagues">, name: "Mini beta" },
-  ],
-  more: false,
-};
+const LEAGUES = { leagues: [proLeague, miniBeta].map(({ leagueId, name }) => ({ leagueId, name })), more: false };
 
 describe("test mode's panel", () => {
   it("S20.25 shows no panel while test mode is off, as on the live site", async () => {
@@ -59,11 +53,11 @@ describe("test mode's panel", () => {
 
   it("S20.26 resets the league picked to before its draft", async () => {
     const app = openApp(ADMIN_PATH, admin, { admin: { testMode: true, testLeagues: LEAGUES } });
-    await userEvent.selectOptions(await screen.findByLabelText(resetLeagueLabel), "Mini beta");
+    await userEvent.selectOptions(await screen.findByLabelText(resetLeagueLabel), miniBeta.name);
     await userEvent.click(screen.getByRole("button", { name: resetLeagueWords }));
 
-    expect(app.admin.resetLeague).toHaveBeenCalledExactlyOnceWith("mini-beta");
-    expect(await screen.findByText(leagueResetWords("Mini beta"))).toBeTruthy();
+    expect(app.admin.resetLeague).toHaveBeenCalledExactlyOnceWith(miniBeta.leagueId);
+    expect(await screen.findByText(leagueResetWords(miniBeta.name))).toBeTruthy();
   });
 
   it("S20.26 says so when there are no leagues to reset", async () => {
