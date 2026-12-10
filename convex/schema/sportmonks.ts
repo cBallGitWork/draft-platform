@@ -235,5 +235,9 @@ export const sportmonksTables = {
    *  stays listed till linked rather than till no saved row holds him; `name`: his name from that
    *  season's FPL player list, kept here as no `pastSeasonPlayers` row of his is saved. */
   unlinkedSavedPlayers: defineTable({ fplCode: v.number(), since: v.number(), pastSeasonLoad: v.optional(v.literal(true)), name: v.optional(v.string()) }).index("by_fplCode", ["fplCode"]).index("by_since", ["since"]),
+  /** The players switch under way (migrations/playersOnSportmonksIds.ts), one row: the backup taken
+   *  before it, and the table and page it has reached, so a run cut off carries on where it stopped.
+   *  Gone once the switch is done. */
+  playerSwitchRuns: defineTable({ exportedTo: v.string(), startedAt: v.number(), table: v.string(), cursor: v.union(v.string(), v.null()) }),
   sportmonksPastSquadMen: defineTable(sportmonksPastSquadMan).index("by_season_and_playerCode", ["season", "playerCode"]).index("by_playerCode", ["playerCode"]),
 };
