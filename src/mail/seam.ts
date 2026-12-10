@@ -11,7 +11,7 @@ export type LeagueLetter = { leagueId: Id<"leagues">; subject: string; body: str
 
 /** Mail's letters as far down as it has read, newest first, and `older`, which reads the next page
  *  under them (the picture's Older); null when there is none. */
-export type MailLetters = { letters: readonly LetterSummary[]; older: (() => void) | null };
+type MailLetters = { letters: readonly LetterSummary[]; older: (() => void) | null };
 
 export type MailSeam = {
   /** The signed-in person's letters in a league, the one picked in the top bar (S16.1), with the

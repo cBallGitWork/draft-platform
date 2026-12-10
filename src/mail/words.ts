@@ -13,7 +13,7 @@ export { MAIL_TITLE } from "../shared/words";
 export const noLettersWords = "No letters yet.";
 export const loadingWords = "Loading your Mail…";
 export const unreadWords = "Unread";
-/** At the foot of the letters, opening the next page of them (the approved picture's). */
+/** The button at the foot of the letters that opens the next page of older ones, worded as in the approved picture. */
 export const olderLettersWords = "Older ›";
 
 export { unreadFigure } from "../shared/words";
