@@ -4,7 +4,7 @@
 
 import type { Id } from "../../convex/_generated/dataModel";
 import { MOST_TEAMS } from "../../convex/leagues/leagueLimits";
-import type { TeamColour } from "../../convex/leagues/teamColours";
+import type { TeamColour } from "../../convex/shared/teamColours";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { FIRST_RULES } from "../../convex/rules/firstRules";
 import { gameModeOf } from "../../convex/rules/gameMode";

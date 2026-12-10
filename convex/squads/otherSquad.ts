@@ -1,6 +1,6 @@
 import { v, type Infer } from "convex/values";
 import { query } from "../_generated/server";
-import { teamColours } from "../leagues/teamColours";
+import { teamColours } from "../shared/teamColours";
 import { positionsNow } from "../positions/playerPositions";
 import { clubRecord, position } from "../schema";
 import { memberOf, teamIn } from "../shared/leagueAccess";

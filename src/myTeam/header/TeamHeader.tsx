@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { LeagueSummary } from "../../../convex/leagues/myLeagues";
-import { teamPaintOf } from "../../../convex/leagues/teamColours";
+import { teamPaintOf } from "../../../convex/shared/teamColours";
 import { gameModeOf, type GameMode } from "../../../convex/rules/gameMode";
 import { BYE } from "../../../convex/table/teamGames";
 import { matchupLink } from "../../matchup/paths";

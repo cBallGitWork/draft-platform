@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from "react";
 import type { Ink } from "../../convex/football/clubColours";
-import type { TeamPaint } from "../../convex/leagues/teamColours";
+import type { TeamPaint } from "../../convex/shared/teamColours";
 import { closeGlyph } from "../shared/controls/words";
 
 // The pieces the screens' panels share (plate.md, Shape and Colour roles).

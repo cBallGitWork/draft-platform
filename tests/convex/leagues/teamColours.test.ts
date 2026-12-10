@@ -3,7 +3,7 @@ import { api } from "../../../convex/_generated/api";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { TEAM_COLOURS_MOST } from "../../../convex/leagues/leagueLimits";
-import { matchupColours, startingColours, TEAM_COLOURS, type TeamColour } from "../../../convex/leagues/teamColours";
+import { matchupColours, startingColours, TEAM_COLOURS, type TeamColour } from "../../../convex/shared/teamColours";
 import { ADMIN, ANN, BOB, COMMISSIONER, accountOf, actingAs, addManagers, freshLeague, teamsIn, type TestConvex } from "../../support/convex/leagues.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 
@@ -39,7 +39,7 @@ describe("a matchup's two colours", () => {
     expect(matchupColours(["grey"], ["black", "grey"])).toEqual(["grey", null]);
   });
 
-  test("S12.27: a side with no colours, such as the league's average, stays on the plate", () => {
+  test("S12.27: a side with no colours stays on the plate", () => {
     expect(matchupColours(["red"], undefined)).toEqual(["red", null]);
     expect(matchupColours(undefined, ["red", "white"])).toEqual([null, "red"]);
   });

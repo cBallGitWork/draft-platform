@@ -6,7 +6,7 @@ import { areaShape, laneShape, slotLabel } from "../lineup/pitchShape";
 import { scoreRead } from "../schema";
 import { instructionLines, namedCategories, roleLine } from "../scoring/breakdownShape";
 import { roleRunShape } from "../scoring/scoringSetShape";
-import { teamColours } from "../leagues/teamColours";
+import { teamColours } from "../shared/teamColours";
 import { LEAGUE_AVERAGE } from "../table/roundRobin";
 import { BYE } from "../table/teamGames";
 
