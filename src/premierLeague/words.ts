@@ -121,7 +121,7 @@ export const markAbandonedQuestion =
 export const abandonedWords = "Abandoned";
 export const unmarkAbandonedWords = "Unmark as abandoned";
 /** When the league's points can't be worked out, while the rest still shows. */
-export const pointsProblemWords = (reason: string) => `The league's points can't be worked out for this match: ${reason}.`;
+export const pointsProblemWords = (reason: string) => `Couldn't work out the league's points for this match: ${reason}.`;
 
 export const sheetLabel = (club: string) => `${club}'s team sheet`;
 export const SUBSTITUTES_TITLE = "Substitutes";

@@ -55,7 +55,7 @@ describe("a new offer", () => {
       "Fancy it?",
     );
     const summary = screen.getByRole("region", { name: YOUR_OFFER_TITLE });
-    expect(summary.textContent).toContain("2 of 20 after it");
+    expect(summary.textContent).toContain("2 of 20 after the trade");
     await userEvent.click(screen.getByRole("button", { name: sendOfferWords }));
     expect(app.trades.offer).toHaveBeenCalledWith(league.leagueId, THEIR_TEAM, {
       gives: [SAKA.code],

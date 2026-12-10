@@ -14,7 +14,7 @@ describe("when an offer closes", () => {
     const closes = closesOf(screenOffer({ closes: { gameweek: 10, at: DEADLINE } }));
     expect(closes).toEqual({
       row: whenWords(DEADLINE),
-      panel: `At the GW10 deadline, ${whenWords(DEADLINE)}`,
+      panel: `GW10 deadline, ${whenWords(DEADLINE)}`,
     });
   });
 

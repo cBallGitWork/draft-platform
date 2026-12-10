@@ -99,8 +99,8 @@ export const SEASON_POINTS_WORDS = "Season points";
 export const roleLineLabel = (name: string) => `${ROLE_POINTS_WORDS}, ${name}`;
 /** Why a figure isn't there yet: none of his matches is priced, or, before the first match, he
  *  wasn't in last season's data (Scouting and a club's Squad tab). */
-export const noPointsYetWords = "No points yet: none of his matches is scored.";
-export const notLastSeasonWords = "No points: he isn't in last season's data.";
+export const noPointsYetWords = "No points yet. None of his matches is scored.";
+export const notLastSeasonWords = "No points. He isn't in last season's data.";
 /** Why a player's season points are "—": none priced yet, or not in last season's data. */
 export const noSeasonPointsWords = (pointsSeason: number | null) => (pointsSeason === null ? noPointsYetWords : notLastSeasonWords);
 /** The stat box's groups (src/ui/StatBox.tsx; spec/19, `S19.5`): first the stats the site's set
@@ -176,7 +176,7 @@ export const awayModeWords = "Away mode";
 /** A team in Away mode (spec/09, The auto team): its chip on the table and the matchup. */
 export const autoTeamWords = "Away";
 /** What Away mode does, in one line: the hover on its chip and on My team's switch (Craig, 18 Nov 2026). */
-export const awayModeHoverWords = "Picks your line-up each gameweek while you're away.";
+export const awayModeHoverWords = "Keeps your last line-up while you're away.";
 /** What Away mode does (spec/09), in full, in My team's Away mode panel. */
 export const autoTeamWhatWords = "Keeps your last line-up, swapping anyone in your XI who is out for the first bench player who fits. No bids, drops or trades.";
 
@@ -240,7 +240,7 @@ export const mailTabWords = (unread: number, needsYou: number): Record<MailTab, 
   unread: unreadCountWords(unread),
 });
 export const noUnreadWords = "No unread letters.";
-export const nothingNeedsYouWords = "Nothing to do.";
+export const nothingNeedsYouWords = "Nothing needs you.";
 /** A player's flag by FPL's chance he plays: "doubtful" at 25 to 75%, "out" at 0, else none. */
 export const flagOf = (chanceOfPlaying: number | null) =>
   chanceOfPlaying === 0 ? "out" : chanceOfPlaying !== null && chanceOfPlaying >= 25 && chanceOfPlaying <= 75 ? "doubtful" : null;
