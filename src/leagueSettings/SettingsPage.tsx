@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { AREAS } from "../../convex/lineup/pitch";
 import type { LeagueSettings } from "../../convex/rules/leagueSettingsPart";
+import { runs } from "../leagues/access";
 import { BackToLeagues } from "../leagues/LeagueLinks";
 import { Loading, PAGE_STACK, PageSection, Panel, PanelNote } from "../ui/Panel";
 import { PlateTabs } from "../ui/PlateTabs";
@@ -47,7 +48,8 @@ import {
   type SettingsTab,
 } from "./words";
 
-/** League settings (Craig, 22 Oct 2026), for a league's commissioners and the admin: the rules
+/** League settings (Craig, 22 Oct 2026), edited by a league's commissioners and the admin and read
+ *  by its other managers, with nothing to save and no trades in review (S03.12): the rules
  *  that build the league, apart from players' points, saved from the next gameweek with a letter
  *  to the league, a tab each on the title plate (docs/design/approved/settings/; #1034): the
  *  format, the deadline, double gameweeks and the table's tie-breaks (spec/03), the round robin's
@@ -103,9 +105,11 @@ function Editor({
   const { draft, edit } = rulesEdits;
   const start = useDraftStartEdit(league.leagueId, seam);
   const bar = withDraftStart(rulesEdits, start);
+  // A manager who doesn't run the league reads every setting with nothing to edit (S03.12).
+  const editable = runs(league);
   return (
     <div ref={rulesEdits.area} className="grid items-start gap-2 lg:grid-cols-table">
-      <div className={PAGE_STACK}>
+      <fieldset disabled={!editable} className={`${PAGE_STACK} min-w-0`}>
         <BoxRefusalContext value={rulesEdits.boxRefusal}>
           {tab === "fixtures" && <FixturesPanels league={league} seam={seam} draft={draft} edit={edit} />}
           {tab === "squad" && <SquadPanel draft={draft} edit={edit} />}
@@ -115,13 +119,13 @@ function Editor({
           {tab === "draftOrder" ? (
             <TeamOrderPanel leagueId={league.leagueId} seam={seam} />
           ) : (
-            <SaveBar draft={bar} notSaved savedWords={savedWords} savedNote={start.saved && bar.unchanged ? draftStartSavedWords : null} />
+            editable && <SaveBar draft={bar} notSaved savedWords={savedWords} savedNote={start.saved && bar.unchanged ? draftStartSavedWords : null} />
           )}
         </BoxRefusalContext>
-      </div>
+      </fieldset>
       {tab === "fixtures" && <GameweeksWidget leagueId={league.leagueId} seam={seam} />}
       {tab === "squad" && <PresetsWidget presetNames={view.presetNames} />}
-      {tab === "trades" && <InReviewWidget leagueId={league.leagueId} seam={seam} inCurrentLeague={inCurrentLeague} />}
+      {tab === "trades" && editable && <InReviewWidget leagueId={league.leagueId} seam={seam} inCurrentLeague={inCurrentLeague} />}
       {tab === "draftOrder" && <RoundTwoWidget leagueId={league.leagueId} seam={seam} />}
       {tab === "draft" && <DraftWidget leagueId={league.leagueId} seam={seam} inCurrentLeague={inCurrentLeague} openDraftOrder={() => choose("draftOrder")} />}
       {tab === "waivers" && (
@@ -168,7 +172,7 @@ function WaiverOrderBeside({ league, seam, type }: { league: LeagueSummary; seam
   if (waivers === null) return null;
   return (
     <>
-      {league.teamName === null && <EveryTeamClaims leagueId={league.leagueId} seam={seam} waivers={waivers} />}
+      {league.teamName === null && runs(league) && <EveryTeamClaims leagueId={league.leagueId} seam={seam} waivers={waivers} />}
       <WaiverOrderPanel waivers={waivers} type={type} />
       <RunsPanel waivers={waivers} />
     </>

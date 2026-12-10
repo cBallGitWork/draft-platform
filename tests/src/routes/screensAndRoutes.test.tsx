@@ -174,7 +174,8 @@ describe("the session changing under an open page (spec/13 Leaving a league, Del
     ["removed from the league, on My team", MY_TEAM_PATH, manager, newcomer],
     ["removed from the league, on a player's card", playerCardPath(L1, 1), manager, newcomer],
     ["removed from the league, on Player scoring", scoringPath(L1), manager, newcomer],
-    ["demoted from commissioner, on League settings", settingsPath(L1), managerIn(commissioned), manager],
+    // Not League settings, which every manager reads (S03.12).
+    ["demoted from commissioner, on Gameweeks", gameweeksPath(L1), managerIn(commissioned), manager],
     ["the league deleted, on Squads", squadsPath(L1), managerIn(commissioned), deleterOf(beingDeleted(commissioned))],
     ["the league deleted by the admin, on My team", MY_TEAM_PATH, manager, newcomer],
   ])("UI-121, UI-122, UI-123: %s, is sent to Your leagues at once, never left on a blank page", async (_, path, before, after) => {
