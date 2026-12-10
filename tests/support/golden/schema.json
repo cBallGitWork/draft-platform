@@ -3406,6 +3406,34 @@
                 "optional": false
               }
             }
+          },
+          {
+            "type": "object",
+            "value": {
+              "name": {
+                "fieldType": {
+                  "type": "literal",
+                  "value": "playerKey"
+                },
+                "optional": false
+              },
+              "value": {
+                "fieldType": {
+                  "type": "union",
+                  "value": [
+                    {
+                      "type": "literal",
+                      "value": "fplCode"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "sportmonksId"
+                    }
+                  ]
+                },
+                "optional": false
+              }
+            }
           }
         ]
       }

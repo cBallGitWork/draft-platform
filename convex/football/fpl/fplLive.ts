@@ -2,7 +2,7 @@
 // the split by match are copied from epl-draft's packages/core/src/football/fpl/ (raw.ts' RawLive
 // and map.ts' mapLiveStats, 20 Oct 2026), not shared. Two changes: the stats keep FPL's own names
 // rather than becoming epl-draft's fields, and players and matches come out as FPL's season-stable
-// codes, never its per-season ids.
+// codes (or Sportmonks' ids for players, once keyed on them), never its per-season ids.
 
 import { fplLiveUrl, getShaped, hasId } from "../football";
 import type { RawBootstrap, RawFixture } from "./fpl";
@@ -47,11 +47,18 @@ export async function readFplLive(gameweek: number): Promise<RawLive> {
  *  the same; with two, FPL does not split them, so those stats are left out of both lines rather
  *  than guessed. A block with no `minutes` is one FPL has not filled in yet, so it gives no line:
  *  every recorded block carries them, 0 for an unused substitute. A player or a match FPL's other
- *  reads do not list is a changed payload: it throws. */
-export function fplStatLines(live: RawLive, elements: RawBootstrap["elements"], fixtures: RawFixture[]): FplStatLine[] {
+ *  reads do not list is a changed payload: it throws. A man in `hiddenIds`, whom no link places
+ *  (`keyedPlayers` in feedIds.ts), gives no line. */
+export function fplStatLines(
+  live: RawLive,
+  elements: RawBootstrap["elements"],
+  fixtures: RawFixture[],
+  hiddenIds: ReadonlySet<number> = new Set(),
+): FplStatLine[] {
   const playerCode = codeById("player", new Map(elements.map((element) => [element.id, element.code])));
   const fixtureCode = codeById("match", new Map(fixtures.map((fixture) => [fixture.id, fixture.code])));
   return live.elements.flatMap((element) => {
+    if (hiddenIds.has(element.id)) return [];
     const totals = element.explain.length === 1 ? gameweekTotals(element) : {};
     return element.explain.flatMap((block) => {
       const line = { playerCode: playerCode(element.id), fixtureCode: fixtureCode(block.fixture) };

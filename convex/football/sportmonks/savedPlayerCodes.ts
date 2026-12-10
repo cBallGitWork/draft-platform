@@ -5,11 +5,13 @@ import { internalAction, internalMutation, internalQuery, type QueryCtx } from "
 import { takeAllOrThrow } from "../../shared/cappedRead";
 import { londonHour } from "../../shared/moments";
 import { DAILY_RUN_UK_HOUR } from "../../positions/positionsSync";
-import { pastFplMan, PLAYERS_MOST } from "./fplLinksSync";
+import { readFplBootstrap } from "../fpl/fpl";
+import { linkedMen, pastFplMan } from "./fplLinksSync";
 import { sportmonksToken } from "./sportmonks";
 
 // Every FPL player code saved league data still holds that no Sportmonks man is linked to (#3016),
-// and how long each has waited: what the players switch waits on (Craig, 12 Nov 2026, on #1423:
+// and, once players are on Sportmonks' ids, each man FPL lists whom no link places, hidden till
+// linked (#3017), and how long each has waited: what the players switch waits on (Craig, 12 Nov 2026, on #1423:
 // "Wait for every link"; any player the conversion can't place goes on the admin's list). Searched
 // a page at a time, once a day at 06:00 UK rather than after each six-hourly link run, as it reads
 // every row of about 20 tables (Craig, 8 Dec 2026, on #3024), and on demand:
@@ -109,11 +111,7 @@ export const codesPage = internalQuery({
 export const linkedFplCodes = internalQuery({
   args: {},
   returns: v.array(v.number()),
-  handler: async (ctx) => {
-    const linked = ctx.db.query("sportmonksFplLinks").withIndex("by_kind_and_fplCode", (q) => q.eq("kind", "player").gt("fplCode", null));
-    const rows = await takeAllOrThrow(linked, PLAYERS_MOST, `More than ${PLAYERS_MOST} men are linked to FPL's codes`);
-    return rows.flatMap(({ fplCode }) => (fplCode === null ? [] : [fplCode]));
-  },
+  handler: async (ctx) => (await linkedMen(ctx)).map(({ fplCode }) => fplCode),
 });
 
 /** The cron's: starts a search at `DAILY_RUN_UK_HOUR` in the UK, only where Sportmonks is read, as
@@ -143,6 +141,11 @@ export const findUnlinked = internalAction({
         for (const code of page.codes) held.add(code);
         ({ cursor, isDone: done } = page);
       }
+    }
+    // While players are on Sportmonks' ids, a man FPL lists whom no link places is hidden, and waits
+    // here for the admin's link too (Craig, 12 Nov 2026, on #1423: "Hidden until linked").
+    if ((await ctx.runQuery(internal.football.sportmonks.fplLinksSync.playerKeys, {})) !== null) {
+      for (const { code } of (await readFplBootstrap()).elements) held.add(code);
     }
     for (const code of await ctx.runQuery(internal.football.sportmonks.savedPlayerCodes.linkedFplCodes, {})) held.delete(code);
     await ctx.runMutation(internal.football.sportmonks.savedPlayerCodes.noteUnlinked, { fplCodes: [...held], ranAt });

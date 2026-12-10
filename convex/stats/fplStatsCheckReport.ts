@@ -49,8 +49,8 @@ export const gameweek = internalAction({
   args: { leagueId: v.id("leagues"), gameweek: v.number() },
   returns: report,
   handler: async (ctx, { leagueId, gameweek }): Promise<typeof report.type> => {
-    const [{ bootstrap, fixtures }, live] = await Promise.all([readFplPayloads(), readFplLive(gameweek)]);
-    const fpl = fplStatLines(live, bootstrap.elements, fixtures);
+    const [{ bootstrap, fixtures, hiddenIds }, live] = await Promise.all([readFplPayloads(ctx), readFplLive(gameweek)]);
+    const fpl = fplStatLines(live, bootstrap.elements, fixtures, hiddenIds);
     return ctx.runQuery(internal.stats.fplStatsCheckReport.compare, { leagueId, gameweek, fpl });
   },
 });

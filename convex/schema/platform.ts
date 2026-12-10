@@ -21,12 +21,17 @@ export const platformSettingName = v.union(
 /** How many starts in a row elsewhere flag a position from starts, and remove it (spec/06). */
 const positionsThresholdName = v.union(v.literal("positionsFlagAfter"), v.literal("positionsRemoveAfter"));
 
+/** The key players are on: FPL's code until the players switch (#3018) sets Sportmonks' id
+ *  (S04.8; Craig, 12 Nov 2026, on #1423). Absent is FPL's code. */
+export const playerKey = v.union(v.literal("fplCode"), v.literal("sportmonksId"));
+
 export const platformTables = {
   platformSettings: defineTable(
     v.union(
       v.object({ name: v.union(platformSettingName, positionsThresholdName), value: v.number() }),
       /** Whether positions from starts wait for the admin or count at once (spec/06). */
       v.object({ name: v.literal("positionsApproveMode"), value: approveMode }),
+      v.object({ name: v.literal("playerKey"), value: playerKey }),
     ),
   ).index("by_name", ["name"]),
 };

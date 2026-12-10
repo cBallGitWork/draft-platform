@@ -69,7 +69,7 @@ export const run = internalAction({
       const outcome: Infer<typeof footballSyncFields.outcome> = await outcomeOf(SYNC_FAILED_LOG, async () => {
         // The seam: swap `readFpl` for another feed's reader that returns the same `Football`.
         // It throws on a failed fetch or a changed payload, so only a whole list reaches `syncTable`.
-        const football = await readFpl();
+        const football = await readFpl(ctx);
         return {
           ok: true as const,
           // Clubs first, so a player or a fixture never names a club not yet held.

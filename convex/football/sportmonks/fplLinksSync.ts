@@ -3,6 +3,7 @@ import type { Doc } from "../../_generated/dataModel";
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "../../_generated/server";
 import { keepScoutingPlayer } from "../../scouting/scoutingPlayers";
 import { takeAllOrThrow } from "../../shared/cappedRead";
+import { savedSetting } from "../../shared/platformSettingRows";
 import { sportmonksLineupMan, sportmonksLinkKind } from "../../schema";
 import { linkAll, type Found, type HeldLinks, type LinkKind, type LinkRows, type PastSeason } from "./fplLinks";
 import { PREMIER_LEAGUE } from "./sportmonks";
@@ -194,6 +195,22 @@ async function fplHolds(ctx: QueryCtx, kind: LinkKind, fplCode: number): Promise
   if (row !== null || kind !== "player") return row !== null;
   return (await pastFplMan(ctx, fplCode)) !== null;
 }
+
+/** Every man linked to FPL's code for him: his Sportmonks id and that code. */
+export async function linkedMen(ctx: QueryCtx): Promise<{ code: number; fplCode: number }[]> {
+  const linked = ctx.db.query("sportmonksFplLinks").withIndex("by_kind_and_fplCode", (q) => q.eq("kind", "player").gt("fplCode", null));
+  const rows = await takeAllOrThrow(linked, PLAYERS_MOST, `More than ${PLAYERS_MOST} men are linked to FPL's codes`);
+  return rows.flatMap(({ code, fplCode }) => (fplCode === null ? [] : [{ code, fplCode }]));
+}
+
+/** What FPL's reads hand players over on (S04.8, `keyedPlayers` in feedIds.ts): null while the
+ *  `playerKey` setting is FPL's code, as it is until the players switch (#3018) sets it, otherwise
+ *  every man's link. */
+export const playerKeys = internalQuery({
+  args: {},
+  returns: v.union(v.null(), v.array(v.object({ code: v.number(), fplCode: v.number() }))),
+  handler: async (ctx) => ((await savedSetting(ctx, "playerKey")) === "sportmonksId" ? await linkedMen(ctx) : null),
+});
 
 /** A man in a past season's FPL list by his code, the latest season's where several hold him. */
 export function pastFplMan(ctx: QueryCtx, playerCode: number) {
