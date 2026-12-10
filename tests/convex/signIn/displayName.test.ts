@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import { nameOf } from "../../../convex/shared/displayNames";
 import { displayNameRefusals } from "../../../convex/signIn/displayNameWords";
-import { ANN, BOB, COMMISSIONER, accountOf, actingAs,addManager, adminCreatesLeague, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
+import { ANN, BOB, COMMISSIONER, TEAM_1, accountOf, actingAs,addManager, adminCreatesLeague, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
 import { ARSENAL, SAKA, insertClubs, insertPlayerRows } from "../../support/convex/footballRows.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 
@@ -86,7 +86,7 @@ describe("S25.13: a changed name shows everywhere, old letters included", () => 
     await changes(t, BOB, "Bobby Moore");
     const letters = await mailOf(t, ANN);
     expect(letters.find(({ subject }) => subject === typed)?.body).toBe(`Ask ${typed}.`);
-    expect(letters.map(({ subject }) => subject)).toContain(`Team 1 is now ${typed}`);
+    expect(letters.map(({ subject }) => subject)).toContain(`${TEAM_1} is now ${typed}`);
   });
 
   test("a letter filed before the site kept whom it names still names him by his name now", async () => {
