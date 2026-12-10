@@ -5,6 +5,7 @@ import { FEEDBACK_TITLE } from "../feedback/words";
 import { GuidePage } from "../guide/GuidePage";
 import { GUIDE_PATH, guideSearchOf } from "../guide/paths";
 import { GUIDE_TITLE } from "../guide/words";
+import { currentLeagueOf } from "../leagues/access";
 import { PatchNotesPage } from "../patches/PatchNotesPage";
 import { PATCH_NOTES_PATH } from "../patches/paths";
 import { PATCH_NOTES_TITLE } from "../patches/words";
@@ -36,7 +37,8 @@ const guideRoute = createRoute({
   head: titled(GUIDE_TITLE),
   validateSearch: guideSearchOf,
   component: function Guide() {
-    return <GuidePage seam={guideRoute.useRouteContext({ select: (context) => context.guide })} search={guideRoute.useSearch()} />;
+    const { guide, session } = guideRoute.useRouteContext();
+    return <GuidePage seam={guide} search={guideRoute.useSearch()} leagueId={currentLeagueOf(session)?.leagueId ?? null} />;
   },
 });
 

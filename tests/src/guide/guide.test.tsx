@@ -12,8 +12,9 @@ import { GUIDE_PATH } from "../../../src/guide/paths";
 import type { GuideSection } from "../../../src/guide/seam";
 import { GUIDE_TITLE, goneWords, guideLinkWords, hitsWords, presetsFoldWords, searchPlaceholder, sectionsTitle } from "../../../src/guide/words";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
+import { settingsPath } from "../../../src/leagueSettings/paths";
 import { SIGN_IN_PATH } from "../../../src/signIn/paths";
-import { manager, newcomer, openApp, visitor } from "../../support/src/shell.harness";
+import { league, manager, newcomer, openApp, visitor } from "../../support/src/shell.harness";
 
 const entryId = (title: string) => `entry-${title}` as Id<"guideEntries">;
 const section = (title: string, entries: readonly string[], formations = false): GuideSection => ({
@@ -109,5 +110,38 @@ describe("searching", () => {
     await userEvent.click(within(left).getAllByRole("link")[0]);
     expect(new URLSearchParams(app.search()).get("entry")).toBe(entryId("Provisional points"));
     expect(within(entryPanel("Provisional points")).getByText("A total is provisional until every match locks.")).toBeTruthy();
+  });
+});
+
+describe("links to the reader's league", () => {
+  const linking = {
+    ...guide,
+    texts: { ...guide.texts, "The table": "Whether your league plays roles is in its [Rules].\n\nThe draft order is in [League settings]. See [Tactics] too." },
+  };
+  const opened = async () => screen.findByRole("region", { name: /The table$/ });
+
+  it("S23.18: a bracketed Rules or League settings links to the manager's current league's Rules page", async () => {
+    openApp(GUIDE_PATH, manager, { guide: linking });
+    const entry = await opened();
+    expect(within(entry).getByRole("link", { name: "Rules" }).getAttribute("href")).toBe(settingsPath(league.leagueId));
+    expect(within(entry).getByRole("link", { name: "League settings" }).getAttribute("href")).toBe(settingsPath(league.leagueId));
+    expect(within(entry).getAllByRole("paragraph").map((line) => line.textContent)).toEqual([
+      "Whether your league plays roles is in its Rules.",
+      "The draft order is in League settings. See [Tactics] too.",
+    ]);
+  });
+
+  it("S23.18: a manager in no league sees the word with no link", async () => {
+    openApp(GUIDE_PATH, newcomer, { guide: linking });
+    const entry = await opened();
+    expect(within(entry).queryByRole("link")).toBeNull();
+    expect(within(entry).getAllByRole("paragraph")[0].textContent).toBe("Whether your league plays roles is in its Rules.");
+  });
+
+  it("S23.18: a bracketed name that isn't a league page stays as written, with no link", async () => {
+    openApp(GUIDE_PATH, manager, { guide: linking });
+    const entry = await opened();
+    expect(within(entry).queryByRole("link", { name: /Tactics/ })).toBeNull();
+    expect(within(entry).getByText(/See \[Tactics\] too\./)).toBeTruthy();
   });
 });
