@@ -14,6 +14,10 @@ import { GUIDE_TITLE } from "../../../src/guide/words";
 import { DRAFT_TITLE, stateWords } from "../../../src/draft/words";
 import { FIXED_NOW } from "../../../scripts/fixedClock.mjs";
 import {
+  COMMISSIONER_INVITES_PATH,
+  COMMISSIONER_PATH,
+  COMMISSIONER_SETTINGS_PATH,
+  COMMISSIONER_SQUADS_PATH,
   DRAFT_PATH,
   HOME_CALENDAR_PATH,
   HOME_NEWS_PATH,
@@ -115,6 +119,11 @@ export const BUILT_SCREENS: readonly BuiltScreen[] = [
   ["commissioner", squadsPath(miniBeta.leagueId), SQUADS_TITLE],
   ["commissioner", invitesPath(miniBeta.leagueId), INVITES_TITLE],
   ["commissioner", settingsPath(miniBeta.leagueId), SETTINGS_TITLE],
+  // The Commissioner section's tabs (S12.18), for the league the commissioner is in: the same pages.
+  ["commissioner", COMMISSIONER_PATH, GAMEWEEKS_TITLE],
+  ["commissioner", COMMISSIONER_INVITES_PATH, INVITES_TITLE],
+  ["commissioner", COMMISSIONER_SQUADS_PATH, SQUADS_TITLE],
+  ["commissioner", COMMISSIONER_SETTINGS_PATH, SETTINGS_TITLE],
   // The admin's alone: a commissioner is sent back to Your leagues.
   ["admin", NEW_LEAGUE_PATH, NEW_LEAGUE_TITLE],
   ["newcomer", joinPath("preview"), joinPageWords.title],
