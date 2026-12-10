@@ -87,6 +87,7 @@ import type * as football_premierLeague_plSeasons from "../football/premierLeagu
 import type * as football_premierLeague_plTeamStats from "../football/premierLeague/plTeamStats.js";
 import type * as football_premierLeague_premierLeague from "../football/premierLeague/premierLeague.js";
 import type * as football_scoreReads from "../football/scoreReads.js";
+import type * as football_sportmonks_clubSwitchRows from "../football/sportmonks/clubSwitchRows.js";
 import type * as football_sportmonks_firstMinutes from "../football/sportmonks/firstMinutes.js";
 import type * as football_sportmonks_fplLinks from "../football/sportmonks/fplLinks.js";
 import type * as football_sportmonks_fplLinksSync from "../football/sportmonks/fplLinksSync.js";
@@ -576,6 +577,7 @@ declare const fullApi: ApiFromModules<{
   "football/premierLeague/plTeamStats": typeof football_premierLeague_plTeamStats;
   "football/premierLeague/premierLeague": typeof football_premierLeague_premierLeague;
   "football/scoreReads": typeof football_scoreReads;
+  "football/sportmonks/clubSwitchRows": typeof football_sportmonks_clubSwitchRows;
   "football/sportmonks/firstMinutes": typeof football_sportmonks_firstMinutes;
   "football/sportmonks/fplLinks": typeof football_sportmonks_fplLinks;
   "football/sportmonks/fplLinksSync": typeof football_sportmonks_fplLinksSync;

@@ -222,8 +222,13 @@ export const playerKeys = internalQuery({ args: {}, returns: keyLinks, handler: 
 export const clubKeys = internalQuery({
   args: {},
   returns: keyLinks,
-  handler: async (ctx) => ((await savedSetting(ctx, "clubKey")) === "sportmonksId" ? await linkedOf(ctx, "club", CLUBS_MOST, "clubs") : null),
+  handler: async (ctx) => ((await savedSetting(ctx, "clubKey")) === "sportmonksId" ? await linkedClubs(ctx) : null),
 });
+
+/** Every club linked to FPL's code for it: its Sportmonks id and that code. */
+export function linkedClubs(ctx: QueryCtx): Promise<{ code: number; fplCode: number }[]> {
+  return linkedOf(ctx, "club", CLUBS_MOST, "clubs");
+}
 
 /** A man in a past season's FPL list by his code, the latest season's where several hold him. */
 export function pastFplMan(ctx: QueryCtx, playerCode: number) {
