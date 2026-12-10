@@ -946,6 +946,12 @@
             },
             "optional": true
           },
+          "photo": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
           "droppedAt": {
             "fieldType": {
               "type": "number"
@@ -3502,6 +3508,24 @@
                       "value": "sportmonksId"
                     }
                   ]
+                },
+                "optional": false
+              }
+            }
+          },
+          {
+            "type": "object",
+            "value": {
+              "name": {
+                "fieldType": {
+                  "type": "literal",
+                  "value": "showPlayerPhotos"
+                },
+                "optional": false
+              },
+              "value": {
+                "fieldType": {
+                  "type": "boolean"
                 },
                 "optional": false
               }
@@ -30853,6 +30877,12 @@
             "optional": true
           },
           "birthDate": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "photo": {
             "fieldType": {
               "type": "string"
             },

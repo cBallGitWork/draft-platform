@@ -38,7 +38,8 @@ export const settings = query({
 /** Saves every platform setting from the admin's dashboard; one refused saves none. A lock
  *  already scheduled reads the window again when it fires, and a scout already out stays out. */
 export const save = mutation({
-  args: platformSettings.fields,
+  // The photos switch optional, so a save sent before it came still works.
+  args: { ...platformSettings.fields, showPlayerPhotos: v.optional(v.boolean()) },
   returns: v.null(),
   handler: async (ctx, values) => {
     await adminOf(ctx);
