@@ -16,7 +16,7 @@ export function useLiveFeedback(): FeedbackSeam {
   const remove = useMutation(api.feedback.feedback.remove);
   return useMemo(
     () => ({
-      send: (message) => refusalOf(() => send({ message }), "Sending feedback", sendFailedWords),
+      send: (message, page) => refusalOf(() => send({ message, page }), "Sending feedback", sendFailedWords),
       markRead: (feedbackId) => refusalOf(() => markRead({ feedbackId }), "Marking feedback read", changeFailedWords),
       remove: (feedbackId) => refusalOf(() => remove({ feedbackId }), "Deleting feedback", changeFailedWords),
       useFeedbackList,

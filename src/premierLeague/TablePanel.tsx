@@ -1,6 +1,8 @@
 import { COMPETITION_TABLE_LINES, type TableLine } from "../../convex/football/tableLines";
 import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
 import { Loading, Panel, PanelNote } from "../ui/Panel";
+import { GuideTerm } from "../ui/GuideTerm";
+import { TERM_ENTRIES } from "../guide/paths";
 import { ClubMark } from "../ui/ClubName";
 import { ClubLink } from "./ClubLink";
 import type { PlStandings, PremierLeagueSeam } from "./seam";
@@ -46,7 +48,7 @@ export function TablePanel({ seam, competition }: { seam: PremierLeagueSeam; com
   const lineUnder = new Map<number, TableLine>(
     Object.entries(COMPETITION_TABLE_LINES[competition]).map(([line, place]) => [place, line as TableLine]),
   );
-  const aside = standings?.provisional ? <span className="text-event">{provisionalWords}</span> : undefined;
+  const aside = standings?.provisional ? <GuideTerm entry={TERM_ENTRIES.notFinal} className="text-event">{provisionalWords}</GuideTerm> : undefined;
   const liveGameweek = standings?.liveGameweek ?? null;
   const shown = liveGameweek === null ? ALL_COLUMNS : LIVE_COLUMNS;
   return (
