@@ -47,8 +47,9 @@ export async function fileCommissionerLetter(ctx: MutationCtx, league: Doc<"leag
 
 /** Files `letter`, of `kind`, in the league's name to each of `to`, once each, ending in `link`,
  *  or with none given its kind's (`kindLink`, S16.2), from `sender` if a team or a runner did what
- *  it reports (#2969), and offering to ask to be commissioner when `askToRun` (S01.3). The copy to `by`, who wrote it or did what it reports, is filed read: they
- *  know. With no `by`, every copy is unread. */
+ *  it reports (S16.12), and offering to ask to be commissioner when `askToRun` (S01.3). The copy
+ *  to `by`, who wrote it or did what it reports, is filed read: they know. With no `by`, every copy
+ *  is unread. */
 export async function fileLetter(
   ctx: MutationCtx,
   league: Doc<"leagues">,
