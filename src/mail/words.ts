@@ -5,6 +5,7 @@
 import { LEAGUES_SHOWN } from "../../convex/leagues/leagueLimits";
 import { LETTERS_SHOWN } from "../../convex/mail/mailLimits";
 import type { LetterKind, LetterPlace } from "../../convex/mail/letterShape";
+import type { LetterSummary } from "../../convex/mail/mail";
 import { failedWords, notHeldLabel, noUnreadWords, nothingNeedsYouWords, readRecapLink, unreadFigure, type MailTab } from "../shared/words";
 import { dateWords, dayWords, timeOfDayWords } from "../shared/when/words";
 
@@ -19,8 +20,9 @@ export const unreadCount = (unread: number) => `${unreadFigure(unread)} unread`;
 /** A menu tab with unread letters, as a screen reader names it: "Mail, 3 unread". */
 export const unreadTabLabel = (label: string, unread: number) => `${label}, ${unreadCount(unread)}`;
 
-/** Who a letter is from: whoever wrote it, or else its league, or the site for a letter from it. */
-export const senderWords = (leagueName: string, from: string | null) => from ?? leagueName;
+/** Who a letter is from: the team its writer manages there, their display name going under it
+ *  (S25.12), or whoever wrote it, or else its league, or the site for a letter from it. */
+export const senderWords = ({ leagueName, from, fromTeam }: Pick<LetterSummary, "leagueName" | "from" | "fromTeam">) => fromTeam ?? from ?? leagueName;
 /** The open letter's plate: "From Kroos Control". */
 export const fromWords = (sender: string) => `From ${sender}`;
 /** The open letter's one link, its last line (S16.2; approved/mail, The one link). */

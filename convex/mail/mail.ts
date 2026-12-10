@@ -1,6 +1,6 @@
 import { v, type Infer } from "convex/values";
 import { mutation, query, type QueryCtx } from "../_generated/server";
-import { callerEmail, refuse, runnerOf, signedInEmail } from "../shared/leagueAccess";
+import { callerEmail, refuse, runnerOf, signedInEmail, teamsOf } from "../shared/leagueAccess";
 import { PRODUCT_NAME } from "../shared/product";
 import { typedName, typedText } from "../shared/typedText";
 import { zoneOf } from "../signIn/timeZone";
@@ -32,7 +32,11 @@ const letterSummary = v.object({
   at: v.number(),
   /** What it is about; null on a letter filed before letters held it. */
   kind: v.union(letterKind, v.null()),
+  /** Who wrote it, by their display name; null on a letter in its league's name or the site's. */
   from: v.union(v.string(), v.null()),
+  /** The team its writer manages in its league, as it is called now, their display name going
+   *  under it (S25.12); null when they manage none there. */
+  fromTeam: v.union(v.string(), v.null()),
   subject: v.string(),
   body: v.string(),
   read: v.boolean(),
@@ -123,12 +127,29 @@ async function waitingOn(ctx: QueryCtx, email: string, rows: readonly Doc<"lette
   return waiting;
 }
 
-/** What `rows` call each person they name, and each who wrote one, as they are called now (S25.13). */
+/** What `rows` call each person they name, and each who wrote one, as they are called now (S25.13),
+ *  and the team each writer manages in their letter's league (`writerTeams`). */
 async function namesIn(ctx: QueryCtx, rows: readonly Doc<"letters">[]): Promise<LetterNames> {
   const writers = rows.flatMap((row) => (row.from === undefined ? [] : [row.from]));
-  return { named: await namesOf(ctx, rows.flatMap(peopleIn)), bylines: await namesOf(ctx, writers, bylineNow) };
+  return { named: await namesOf(ctx, rows.flatMap(peopleIn)), bylines: await namesOf(ctx, writers, bylineNow), teams: await writerTeams(ctx, rows) };
 }
-type LetterNames = { named: ReadonlyMap<string, string>; bylines: ReadonlyMap<string, string> };
+type LetterNames = { named: ReadonlyMap<string, string>; bylines: ReadonlyMap<string, string>; teams: ReadonlyMap<string, string> };
+
+/** Where `writerTeams` keeps the team `email` manages in `leagueId`. */
+const writerKey = (leagueId: Id<"leagues">, email: string) => `${leagueId} ${email}`;
+
+/** The name of the team each writer of `rows` manages in their letter's league, by `writerKey`,
+ *  reading each such league's teams once. */
+async function writerTeams(ctx: QueryCtx, rows: readonly Doc<"letters">[]): Promise<Map<string, string>> {
+  const teams = new Map<string, string>();
+  const leagues = new Set(rows.flatMap((row) => (row.from === undefined || row.leagueId === undefined ? [] : [row.leagueId])));
+  for (const leagueId of leagues) {
+    for (const team of await teamsOf(ctx, leagueId)) {
+      if (team.managerEmail !== undefined) teams.set(writerKey(leagueId, team.managerEmail), team.name);
+    }
+  }
+  return teams;
+}
 
 /** A letter as the screens list it, its times told in `zone`, the reader's as they read it (#912),
  *  its people as `names` calls them, whether it is among those `waiting` on them, and where they
@@ -145,6 +166,7 @@ const summaryOf = (
   at: row.at,
   kind: row.kind ?? null,
   from: row.from === undefined ? null : nameIn(names.bylines, row.from),
+  fromTeam: row.from === undefined || row.leagueId === undefined ? null : (names.teams.get(writerKey(row.leagueId, row.from)) ?? null),
   ...letterAsRead(row, zone, names.named),
   read: row.readAt !== undefined,
   link: row.link ?? null,

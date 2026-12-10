@@ -8,7 +8,7 @@ import { LATEST_LETTERS } from "../../convex/mail/mailLimits";
 import { startingName } from "../../convex/mail/letterWords";
 import { HOUR_MS } from "../../convex/shared/time";
 import { nextStep, type TopBarState } from "../frame/topBar/topBarState";
-import { manager, previewChristmasBreak, previewSays, previewTeamNames, proLeague } from "../shared/preview";
+import { manager, previewChristmasBreak, previewManagerNames, previewSays, previewTeamNames, proLeague } from "../shared/preview";
 import type { MailSeam } from "./seam";
 
 /** The newest letter came an hour ago, so the unread ones are this week's whenever the preview opens (#2450). */
@@ -16,14 +16,15 @@ const NEWEST = Date.now() - HOUR_MS;
 /** The commissioner, as letters name him: by his display name (S16.11). */
 const commissioner = proLeague.commissionerEmail && startingName(proLeague.commissionerEmail);
 
-type Made = Pick<LetterSummary, "subject" | "body" | "read"> & Partial<Pick<LetterSummary, "from" | "kind" | "link">>;
-const letter = (number: number, hoursAgo: number, { from = null, kind = "commissioner", link = null, ...made }: Made): LetterSummary => ({
+type Made = Pick<LetterSummary, "subject" | "body" | "read"> & Partial<Pick<LetterSummary, "from" | "fromTeam" | "kind" | "link">>;
+const letter = (number: number, hoursAgo: number, { from = null, fromTeam = null, kind = "commissioner", link = null, ...made }: Made): LetterSummary => ({
   letterId: `preview-letter-${number}` as Id<"letters">,
   leagueName: proLeague.name,
   at: NEWEST - hoursAgo * HOUR_MS,
   kind,
   link,
   from,
+  fromTeam,
   ...made,
   needsYou: false,
   askToRun: null,
@@ -33,7 +34,9 @@ const previewLetters: LetterSummary[] = [
   letter(1, 0, {
     subject: `No league games in gameweeks ${previewChristmasBreak[0]} to ${previewChristmasBreak.at(-1)}`,
     body: `We're off over Christmas: gameweeks ${previewChristmasBreak[0]} to ${previewChristmasBreak.at(-1)} don't count.`,
-    from: commissioner,
+    // From a co-commissioner who manages a team, so it shows his team over his name (S25.12).
+    from: previewManagerNames[previewTeamNames[1]],
+    fromTeam: previewTeamNames[1],
     read: false,
   }),
   letter(2, 5, {
