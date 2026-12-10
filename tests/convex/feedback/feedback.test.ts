@@ -211,8 +211,16 @@ describe("S15.15: what a message carries", () => {
   });
 
   test(`a page address past ${FEEDBACK_PAGE_MAX} characters is cut to it`, async () => {
-    await sendFrom("/".repeat(FEEDBACK_PAGE_MAX + 1), "Long.");
-    expect(await t.run(async (ctx) => (await ctx.db.query("feedback").first())?.page)).toBe("/".repeat(FEEDBACK_PAGE_MAX));
+    await sendFrom(`/${"a".repeat(FEEDBACK_PAGE_MAX)}`, "Long.");
+    expect(await t.run(async (ctx) => (await ctx.db.query("feedback").first())?.page)).toBe(`/${"a".repeat(FEEDBACK_PAGE_MAX - 1)}`);
+  });
+
+  test("S15.17: an invite's token and a sign-in link's code and invite never reach the page kept", async () => {
+    await sendFrom("/join/secret-token", "Invite.");
+    await sendFrom("/sign-in?join=secret-token&code=123456&next=%2Ftable#top", "Sign-in.");
+    await sendFrom("https://elsewhere.example/table", "Another site.");
+    const pages = await t.run(async (ctx) => (await ctx.db.query("feedback").collect()).map(({ page }) => page ?? null));
+    expect(pages).toEqual(["/join", "/sign-in?next=%2Ftable", null]);
   });
 });
 

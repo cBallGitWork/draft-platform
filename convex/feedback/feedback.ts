@@ -6,7 +6,8 @@ import { adminOf, callerEmail, refuse } from "../shared/leagueAccess";
 import { takeShown } from "../shared/cappedRead";
 import { DAY_MS } from "../shared/time";
 import { typedText } from "../shared/typedText";
-import { FEEDBACK_A_DAY, FEEDBACK_COPIED_A_PASS, FEEDBACK_MAX, FEEDBACK_PAGE_MAX, FEEDBACK_SHOWN, FEEDBACK_TEAMS_NAMED } from "./feedbackLimits";
+import { FEEDBACK_A_DAY, FEEDBACK_COPIED_A_PASS, FEEDBACK_MAX, FEEDBACK_SHOWN, FEEDBACK_TEAMS_NAMED } from "./feedbackLimits";
+import { reportedPage } from "./feedbackPage";
 
 // Feedback to the admin (#357; spec/12 The frame, spec/15 The admin): anyone signed in sends one
 // message from the top bar's Feedback link, at most FEEDBACK_A_DAY a day, and the admin reads them
@@ -42,7 +43,7 @@ export type FeedbackList = Infer<typeof feedbackList>;
 /** Sends the admin a message from the signed-in person, trimmed: at most FEEDBACK_A_DAY in any 24
  *  hours. Only what is still kept counts, so a message the admin deleted frees its place. */
 export const send = mutation({
-  /** `page`: the address of the page Feedback was opened from (#2880). */
+  /** `page`: the address of the page Feedback was opened from (#2880), kept as `reportedPage` says. */
   args: { message: v.string(), page: v.optional(v.string()) },
   returns: v.null(),
   handler: async (ctx, args) => {
@@ -54,7 +55,7 @@ export const send = mutation({
       .withIndex("by_from_and_at", (q) => q.eq("from", from).gt("at", now - DAY_MS))
       .take(FEEDBACK_A_DAY);
     if (lastDay.length >= FEEDBACK_A_DAY) refuse(feedbackRefusals.tooMany);
-    await ctx.db.insert("feedback", { from, at: now, message, page: args.page?.slice(0, FEEDBACK_PAGE_MAX) });
+    await ctx.db.insert("feedback", { from, at: now, message, page: reportedPage(args.page) });
     return null;
   },
 });

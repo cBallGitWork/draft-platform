@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { feedbackRefusals } from "../../../convex/feedback/feedback";
 import { FEEDBACK_MAX, FEEDBACK_SHOWN } from "../../../convex/feedback/feedbackLimits";
+import { JOIN_PATH, joinPath } from "../../../convex/joining/joiningShared";
 import { MINUTE_MS } from "../../../convex/shared/time";
 import { ADMIN_FEEDBACK_PATH, ADMIN_FEEDS_PATH } from "../../../src/admin/paths";
 import {
@@ -73,6 +74,22 @@ describe("the Feedback link", () => {
     await userEvent.type(box(), "Still blank.");
     await userEvent.click(screen.getByRole("button", { name: sendWords }));
     expect(app.feedback.send).toHaveBeenCalledWith("Still blank.", TABLE_PATH);
+  });
+
+  it("S15.17: followed from an invite link, it sends the page without the invite's token", async () => {
+    const app = openApp(joinPath("secret-token"), manager);
+    await userEvent.click(await screen.findByRole("link", { name: feedbackLinkWords }));
+    expect(app.path()).toBe(FEEDBACK_PATH);
+    await userEvent.type(box(), "The invite looks odd.");
+    await userEvent.click(screen.getByRole("button", { name: sendWords }));
+    expect(app.feedback.send).toHaveBeenCalledWith("The invite looks odd.", JOIN_PATH);
+  });
+
+  it("S15.17: a page in Feedback's own address is kept only as a report keeps it", async () => {
+    const app = openApp(`${FEEDBACK_PATH}?page=${encodeURIComponent(joinPath("secret-token"))}`, manager);
+    await userEvent.type(await screen.findByRole("textbox", { name: messageLabel }), "Typed.");
+    await userEvent.click(screen.getByRole("button", { name: sendWords }));
+    expect(app.feedback.send).toHaveBeenCalledWith("Typed.", JOIN_PATH);
   });
 
   it("a visitor is sent to sign in", async () => {

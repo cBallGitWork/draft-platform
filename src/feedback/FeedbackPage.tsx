@@ -1,5 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
+import { reportedPage } from "../../convex/feedback/feedbackPage";
 import { FEEDBACK_MAX } from "../../convex/feedback/feedbackLimits";
 import { PANEL_BODY, PageSection, Problem, Status } from "../ui/Panel";
 import { useChange } from "../shared/useChange";
@@ -15,10 +16,10 @@ const MESSAGE_ROWS = 8;
 
 /** The top bar's Feedback link (spec/12 The frame), on either signed-in frame. It carries the page
  *  it was followed from, so the report says where the problem was (#2880); followed from Feedback
- *  itself, it keeps the page that one came from. */
+ *  itself, it keeps the page that one came from. Never an invite's token or a sign-in code (S15.17). */
 export function FeedbackLink() {
   const page = useRouterState({
-    select: ({ location }) => (location.pathname === FEEDBACK_PATH ? feedbackSearchOf(location.search).page : location.href),
+    select: ({ location }) => (location.pathname === FEEDBACK_PATH ? feedbackSearchOf(location.search).page : reportedPage(location.href)),
   });
   return (
     <Link to={FEEDBACK_PATH} search={{ page }} className="flex min-h-tap items-center px-4 text-lead">
