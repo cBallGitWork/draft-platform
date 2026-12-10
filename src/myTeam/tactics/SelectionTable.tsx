@@ -4,6 +4,8 @@ import { menuGlyph } from "../../shared/controls/words";
 import { cellClassOf, ColumnHeads } from "../../ui/ColumnHeads";
 import { PositionChip } from "../../ui/PositionChip";
 import { StarRating } from "../../ui/StarRating";
+import { GuideTerm } from "../../ui/GuideTerm";
+import { TERM_ENTRIES } from "../../guide/paths";
 import { starsIn } from "../../../convex/stars/bestRole";
 import type { SquadRow } from "../../../convex/squads/teamSquad";
 import { NextMatches, StatusMark } from "../SquadCells";
@@ -103,8 +105,10 @@ export function SelectionTable({
           <th scope="rowgroup" colSpan={BEFORE_ROLE} className="px-2 text-left font-bold">
             {BENCH_TITLE}
           </th>
-          <th scope="col" title={bestRoleExplained} className={`${cellClasses("role")} font-bold`}>
-            {BEST_ROLE_HEAD}
+          <th scope="col" className={`${cellClasses("role")} font-bold`}>
+            <GuideTerm entry={TERM_ENTRIES.bestRole} fallback={bestRoleExplained}>
+              {BEST_ROLE_HEAD}
+            </GuideTerm>
           </th>
           <td colSpan={COLUMNS.length - BEFORE_ROLE - 1} />
         </tr>

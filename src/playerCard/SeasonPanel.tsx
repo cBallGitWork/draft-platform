@@ -5,6 +5,8 @@ import { useChoiceAmong } from "../shared/useChoiceAmong";
 import { Choice } from "../ui/Choice";
 import { cellClassOf, ColumnHeads, type ColumnWords } from "../ui/ColumnHeads";
 import { Panel, PanelNote } from "../ui/Panel";
+import { GuideTerm } from "../ui/GuideTerm";
+import { TERM_ENTRIES } from "../guide/paths";
 import type { PlayedMatch, PlayerCard } from "./seam";
 import { MatchName } from "./MatchName";
 import { opponentOf, opponentWords, type LogRow, logRowsOf, pointsOf, scoreOf } from "./gameLog";
@@ -200,9 +202,9 @@ function PointsCell({ match, shown }: { match: PlayedMatch; shown: number }) {
         </span>
       )}
       {match.provisional && (
-        <span title={provisionalWords} className="mr-1 text-derived">
+        <GuideTerm entry={TERM_ENTRIES.notFinal} fallback={provisionalWords} className="mr-1 text-derived">
           {liveWords}
-        </span>
+        </GuideTerm>
       )}
       <span className="font-bold text-figure">{figureWords(total)}</span>
     </td>

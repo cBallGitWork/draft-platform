@@ -1,0 +1,49 @@
+// Hover help on our own terms (spec/23 S23.11): the term's hover is its Guide entry's held text, and
+// following it opens that entry; never on the basics (S23.6).
+
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { expect, it } from "vitest";
+import type { Id } from "../../../convex/_generated/dataModel";
+import { FIRST_GUIDE } from "../../../convex/guide/firstEntries";
+import { TABLE_PATH } from "../../../src/frame/menu";
+import { GUIDE_PATH, TERM_ENTRIES } from "../../../src/guide/paths";
+import type { GuideSection } from "../../../src/guide/seam";
+import { autoTeamWords, awayModeHoverWords } from "../../../src/shared/words";
+import { leagueTableOf } from "../../../src/table/drawnTable";
+import { manager, openApp } from "../../support/src/shell.harness";
+
+const AWAY_TEXT = "Away mode sets your line-up while you can't.";
+const awayEntry = "entry-away" as Id<"guideEntries">;
+const sections: GuideSection[] = [
+  { sectionId: "section-tactics" as Id<"guideSections">, title: "Tactics", entries: [{ entryId: awayEntry, title: TERM_ENTRIES.awayMode }] },
+];
+const table = { leagueTable: leagueTableOf(["Ann's", "Bob's"], { autoTeams: ["Bob's"] }) };
+
+const awayChip = async () => within((await screen.findAllByRole("rowheader"))[1]).getByText(autoTeamWords);
+
+it("S23.11: a term's hover is its Guide entry's held text, and following it opens that entry", async () => {
+  const app = openApp(TABLE_PATH, manager, { table, guide: { sections, texts: { [TERM_ENTRIES.awayMode]: AWAY_TEXT } } });
+  const chip = await awayChip();
+  expect(chip.closest("a")?.getAttribute("title")).toBe(AWAY_TEXT);
+  await userEvent.click(chip);
+  expect(app.path()).toBe(GUIDE_PATH);
+  expect(app.search()).toContain(awayEntry);
+});
+
+it("S23.11: a term whose entry the Guide doesn't hold keeps its own hover and opens nothing", async () => {
+  openApp(TABLE_PATH, manager, { table });
+  const chip = await awayChip();
+  expect(chip.getAttribute("title")).toBe(awayModeHoverWords);
+  expect(chip.closest("a")).toBeNull();
+});
+
+it("S23.6: every term's hover help is one of our own mechanics' entries, never one of the basics", () => {
+  const [basics, ...ours] = FIRST_GUIDE;
+  const titlesIn = (sections: typeof FIRST_GUIDE) => sections.flatMap((section) => section.entries.map((entry) => entry.title));
+  expect(basics.section).toBe("The basics");
+  for (const title of Object.values(TERM_ENTRIES)) {
+    expect(titlesIn(ours)).toContain(title);
+    expect(titlesIn([basics])).not.toContain(title);
+  }
+});
