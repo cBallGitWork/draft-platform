@@ -51,7 +51,7 @@ export const nextDeadline = mutation({
   },
 });
 
-/** Every league on the site, by name, for "Next waiver run"'s picker (#3083). */
+/** Every league on the site, by name, for the next waiver run's league picker (#3083). */
 export const leagues = query({
   args: {},
   returns: v.array(v.object({ leagueId: v.id("leagues"), name: v.string() })),

@@ -39,7 +39,7 @@ export function TestMode({ seam, change }: MovePanelProps) {
   );
 }
 
-/** "Next waiver run" (#3083): the league picked runs its waivers as at its next run time, and says
+/** "Settle bids", the next waiver run (#3083): the league picked runs its waivers as at its next run time, and says
  *  which time that was. */
 function NextWaiverRun({ seam, change }: MovePanelProps) {
   const leagues = seam.useTestLeagues();

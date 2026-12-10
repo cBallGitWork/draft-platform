@@ -79,4 +79,4 @@ export type AdminSeam = {
   nextWaiverRun(leagueId: Id<"leagues">): Promise<number | null | string>;
 };
 
-export type TestLeague = { leagueId: Id<"leagues">; name: string };
+type TestLeague = { leagueId: Id<"leagues">; name: string };
