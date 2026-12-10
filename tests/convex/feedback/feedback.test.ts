@@ -200,7 +200,7 @@ describe("the admin's list", () => {
   });
 });
 
-describe("S15.15: what a message carries", () => {
+describe("S15.16: what a message carries", () => {
   const sendFrom = async (page: string, message: string) =>
     (await actingAs(t, ANN)).mutation(api.feedback.feedback.send, { message, page });
 
@@ -215,7 +215,7 @@ describe("S15.15: what a message carries", () => {
     expect(await t.run(async (ctx) => (await ctx.db.query("feedback").first())?.page)).toBe(`/${"a".repeat(FEEDBACK_PAGE_MAX - 1)}`);
   });
 
-  test("S15.17: an invite's token and a sign-in link's code and invite never reach the page kept", async () => {
+  test("S15.18: an invite's token and a sign-in link's code and invite never reach the page kept", async () => {
     await sendFrom("/join/secret-token", "Invite.");
     await sendFrom("/sign-in?join=secret-token&code=123456&next=%2Ftable#top", "Sign-in.");
     await sendFrom("https://elsewhere.example/table", "Another site.");
@@ -224,12 +224,12 @@ describe("S15.15: what a message carries", () => {
   });
 });
 
-describe("S15.16, S15.17: the lead's read and its copied mark", () => {
+describe("S15.17, S15.18: the lead's read and its copied mark", () => {
   const forLead = () => t.query(internal.feedback.feedback.forLead, {});
   const markCopied = (feedbackId: Id<"feedback">) => t.mutation(internal.feedback.feedback.markCopied, { feedbackId });
   const copiedAt = (feedbackId: Id<"feedback">) => t.run(async (ctx) => (await ctx.db.get("feedback", feedbackId))?.copiedAt);
 
-  test("S15.17: a report names its sender by team and league, never by email", async () => {
+  test("S15.18: a report names its sender by team and league, never by email", async () => {
     ({ t } = await freshLeague({ managers: [ANN] }));
     vi.setSystemTime(SENT_AT);
     await (await actingAs(t, ANN)).mutation(api.feedback.feedback.send, { message: "The table looks wrong.", page: "/table" });
@@ -241,12 +241,12 @@ describe("S15.16, S15.17: the lead's read and its copied mark", () => {
     expect(more).toBe(false);
   });
 
-  test("S15.17: someone with no team is named by nothing, and a message kept from before pages has none", async () => {
+  test("S15.18: someone with no team is named by nothing, and a message kept from before pages has none", async () => {
     await t.run((ctx) => ctx.db.insert("feedback", { from: BOB, at: SENT_AT, message: "Old." }));
     expect((await forLead()).reports.map(({ page, teams }) => ({ page, teams }))).toEqual([{ page: null, teams: [] }]);
   });
 
-  test("S15.16: oldest first; one marked copied leaves the read, and marking again changes nothing", async () => {
+  test("S15.17: oldest first; one marked copied leaves the read, and marking again changes nothing", async () => {
     await storeMessages(1, 2);
     const [first, second] = (await forLead()).reports;
     expect([first.message, second.message]).toEqual(["Message 1", "Message 2"]);
@@ -258,13 +258,13 @@ describe("S15.16, S15.17: the lead's read and its copied mark", () => {
     expect((await forLead()).reports.map((report) => report.message)).toEqual(["Message 2"]);
   });
 
-  test("S15.16: copied, it stays on the admin's list", async () => {
+  test("S15.17: copied, it stays on the admin's list", async () => {
     await send(ANN, "Still mine to read.");
     await markCopied((await forLead()).reports[0].feedbackId);
     expect((await list(ADMIN)).entries.map((entry) => entry.message)).toEqual(["Still mine to read."]);
   });
 
-  test("S15.16: one the admin deleted before the lead marked it stays deleted", async () => {
+  test("S15.17: one the admin deleted before the lead marked it stays deleted", async () => {
     await send(ANN, "Gone soon.");
     const { feedbackId } = (await forLead()).reports[0];
     await (await actingAs(t, ADMIN)).mutation(api.feedback.feedback.remove, { feedbackId });
@@ -272,7 +272,7 @@ describe("S15.16, S15.17: the lead's read and its copied mark", () => {
     expect(await stored()).toEqual([]);
   });
 
-  test(`S15.16: past ${FEEDBACK_COPIED_A_PASS}, the read hands over the oldest and says more wait`, async () => {
+  test(`S15.17: past ${FEEDBACK_COPIED_A_PASS}, the read hands over the oldest and says more wait`, async () => {
     await storeMessages(1, FEEDBACK_COPIED_A_PASS + 1);
     const { reports, more } = await forLead();
     expect(reports).toHaveLength(FEEDBACK_COPIED_A_PASS);

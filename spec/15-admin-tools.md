@@ -36,13 +36,13 @@ each league's **commissioner**.
   is told so in plain words. The admin can delete a message, and can mark one read (Craig,
   13 Nov 2026, on #395: "5 a day, delete and read"). `S15.7`
 - A feedback message carries the address of the page it was sent from and the time, as well as
-  the text (Craig, 10 Dec 2026, on #2880). `S15.15`
+  the text (Craig, 10 Dec 2026, on #2880). `S15.16`
 - Every half hour the lead reads the feedback it hasn't copied, files each as a GitHub issue
   labelled `feedback` and `lane:craig` for Craig to triage, then marks it copied; the site holds
   the copied mark and the lead's read, and the live site never a GitHub token (Craig, 10 Dec 2026,
-  on #2880). `S15.16`
+  on #2880). `S15.17`
 - The issue names who sent it by their team and league names only, never an email: personal
-  details stay out of the repository (Craig, 10 Dec 2026, on #2880). `S15.17`
+  details stay out of the repository (Craig, 10 Dec 2026, on #2880). `S15.18`
 - A feeds page: when Sportmonks' data last arrived, and whether scoring is behind. Sportmonks
   replaces FPL's and the Premier League's feeds (Craig, 9 Nov 2026, on #1196: "stop with fpl and
   prem, thats not scalable"). A feed that stops silently is the failure to catch. A feed or sync

@@ -43,7 +43,7 @@ export type FeedbackList = Infer<typeof feedbackList>;
 /** Sends the admin a message from the signed-in person, trimmed: at most FEEDBACK_A_DAY in any 24
  *  hours. Only what is still kept counts, so a message the admin deleted frees its place. */
 export const send = mutation({
-  /** `page`: the address of the page Feedback was opened from (#2880), an address in the app without its secrets (S15.17), cut to FEEDBACK_PAGE_MAX. */
+  /** `page`: the address of the page Feedback was opened from (#2880), an address in the app without its secrets (S15.18), cut to FEEDBACK_PAGE_MAX. */
   args: { message: v.string(), page: v.optional(v.string()) },
   returns: v.null(),
   handler: async (ctx, args) => {
@@ -74,7 +74,7 @@ const reportForLead = v.object({
 });
 
 /** The reports the lead hasn't copied to GitHub yet, oldest first, at most FEEDBACK_COPIED_A_PASS;
- *  `more` says others wait for its next pass (S15.16). Internal, so the site can't reach it: the
+ *  `more` says others wait for its next pass (S15.17). Internal, so the site can't reach it: the
  *  lead runs it from GitHub with the deployment's key. */
 export const forLead = internalQuery({
   args: {},

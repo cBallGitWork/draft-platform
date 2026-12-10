@@ -16,7 +16,7 @@ const MESSAGE_ROWS = 8;
 
 /** The top bar's Feedback link (spec/12 The frame), on either signed-in frame. It carries the page
  *  it was followed from, so the report says where the problem was (#2880); followed from Feedback
- *  itself, it keeps the page that one came from. Never an invite's token or a sign-in code (S15.17). */
+ *  itself, it keeps the page that one came from. Never an invite's token or a sign-in code (S15.18). */
 export function FeedbackLink() {
   const page = useRouterState({
     select: ({ location }) => (location.pathname === FEEDBACK_PATH ? feedbackSearchOf(location.search).page : appPathWithoutSecrets(location.href)),

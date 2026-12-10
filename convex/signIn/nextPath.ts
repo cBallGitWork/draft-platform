@@ -16,7 +16,7 @@ export function appPathOrNone(path: unknown): string | undefined {
 
 /** `path` as `appPathOrNone` keeps it, without its hash or any secret it holds: an invite link's
  *  token (the address is cut to JOIN_PATH) and a sign-in link's code or invite. For an address
- *  that leaves the site, such as a feedback report's page (S15.17). */
+ *  that leaves the site, such as a feedback report's page (S15.18). */
 export function appPathWithoutSecrets(path: unknown): string | undefined {
   const app = appPathOrNone(path);
   if (!app) return undefined;

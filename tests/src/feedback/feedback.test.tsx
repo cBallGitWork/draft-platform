@@ -58,7 +58,7 @@ describe("the Feedback link", () => {
     expect(app.path()).toBe(FEEDBACK_PATH);
   });
 
-  it("S15.15: the message sent carries the address of the page the link was followed from", async () => {
+  it("S15.16: the message sent carries the address of the page the link was followed from", async () => {
     const page = `${TABLE_PATH}?view=form`;
     const app = openApp(page, manager);
     await userEvent.click(await screen.findByRole("link", { name: feedbackLinkWords }));
@@ -67,7 +67,7 @@ describe("the Feedback link", () => {
     expect(app.feedback.send).toHaveBeenCalledWith("The form column is blank.", page);
   });
 
-  it("S15.15: followed again from Feedback itself, it keeps the page Feedback came from", async () => {
+  it("S15.16: followed again from Feedback itself, it keeps the page Feedback came from", async () => {
     const app = openApp(TABLE_PATH, manager);
     await userEvent.click(await screen.findByRole("link", { name: feedbackLinkWords }));
     await userEvent.click(screen.getByRole("link", { name: feedbackLinkWords }));
@@ -76,7 +76,7 @@ describe("the Feedback link", () => {
     expect(app.feedback.send).toHaveBeenCalledWith("Still blank.", TABLE_PATH);
   });
 
-  it("S15.17: followed from an invite link, it sends the page without the invite's token", async () => {
+  it("S15.18: followed from an invite link, it sends the page without the invite's token", async () => {
     const app = openApp(joinPath("secret-token"), manager);
     await userEvent.click(await screen.findByRole("link", { name: feedbackLinkWords }));
     expect(app.path()).toBe(FEEDBACK_PATH);
@@ -85,7 +85,7 @@ describe("the Feedback link", () => {
     expect(app.feedback.send).toHaveBeenCalledWith("The invite looks odd.", JOIN_PATH);
   });
 
-  it("S15.17: a page in Feedback's own address is kept only as a report keeps it", async () => {
+  it("S15.18: a page in Feedback's own address is kept only as a report keeps it", async () => {
     const app = openApp(`${FEEDBACK_PATH}?page=${encodeURIComponent(joinPath("secret-token"))}`, manager);
     await userEvent.type(await screen.findByRole("textbox", { name: messageLabel }), "Typed.");
     await userEvent.click(screen.getByRole("button", { name: sendWords }));
