@@ -18,12 +18,12 @@ const awayEntry = "entry-away" as Id<"guideEntries">;
 const sections: GuideSection[] = [
   { sectionId: "section-tactics" as Id<"guideSections">, title: "Tactics", entries: [{ entryId: awayEntry, title: TERM_ENTRIES.awayMode }] },
 ];
-const table = { leagueTable: leagueTableOf(["Ann's", "Bob's"], { autoTeams: ["Bob's"] }) };
+const awayTable = { leagueTable: leagueTableOf(["Ann's", "Bob's"], { autoTeams: ["Bob's"] }) };
 
 const awayChip = async () => within((await screen.findAllByRole("rowheader"))[1]).getByText(autoTeamWords);
 
 it("S23.11: a term's hover is its Guide entry's held text, and following it opens that entry", async () => {
-  const app = openApp(TABLE_PATH, manager, { table, guide: { sections, texts: { [TERM_ENTRIES.awayMode]: AWAY_TEXT } } });
+  const app = openApp(TABLE_PATH, manager, { table: awayTable, guide: { sections, texts: { [TERM_ENTRIES.awayMode]: AWAY_TEXT } } });
   const chip = await awayChip();
   expect(chip.closest("a")?.getAttribute("title")).toBe(AWAY_TEXT);
   await userEvent.click(chip);
@@ -32,7 +32,7 @@ it("S23.11: a term's hover is its Guide entry's held text, and following it open
 });
 
 it("S23.11: a term whose entry the Guide doesn't hold keeps its own hover and opens nothing", async () => {
-  openApp(TABLE_PATH, manager, { table });
+  openApp(TABLE_PATH, manager, { table: awayTable });
   const chip = await awayChip();
   expect(chip.getAttribute("title")).toBe(awayModeHoverWords);
   expect(chip.closest("a")).toBeNull();
