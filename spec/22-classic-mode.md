@@ -33,7 +33,7 @@ from 18 Nov 2026: "Yes, do both" (Craig, on the spec PR and the build issues).
   midfielder CM. It counts at once, shown as unconfirmed until the admin confirms it, and starts
   take over once he has them (Craig, 19 Nov 2026, on #2639). A label that covers two lines gives
   the one most of its positions sit in: "Midfielder" is CM, "Attacker" FWD (Craig, 10 Dec 2026,
-  on #2760). `S22.23`
+  on #2760). `S22.24`
 
 ## The lineup
 
