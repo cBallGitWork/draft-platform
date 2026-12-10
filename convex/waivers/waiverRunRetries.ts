@@ -1,13 +1,9 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import { internalAction, internalMutation } from "../_generated/server";
+import { emailLeagueJobFailed } from "../admin/leagueJobEmails";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
-import { sendEmail } from "../outbound/email";
-import { takeTodaysEmail } from "../outbound/emailLimit";
-import { leagueLabel, logFailure } from "../shared/errors";
-import { momentIn } from "../shared/moments";
-import { PRODUCT_NAME } from "../shared/product";
-import { adminEmail } from "../signIn/allowedEmails";
+import { logFailure } from "../shared/errors";
 import { latestEnded } from "./waiverLock";
 import { waiverOrderRow } from "./waiverOrder";
 import { WAIVER_CHECK_EVERY } from "./waiverRun";
@@ -49,22 +45,15 @@ export const runWithRetries = internalAction({
   },
 });
 
-/** Wording for Craig to change in the pull request: the admin's email for a run still failing. */
-export function runFailedEmail(leagueName: string, at: number, error: string, zone: string | undefined) {
-  return {
-    subject: `${PRODUCT_NAME}: waivers delayed in ${leagueName}`,
-    text: [
-      `${leagueName}'s waiver run for ${momentIn(at, zone)} failed ${RUN_TRIES} times in a row, so none of its claims were made:`,
-      "",
-      error,
-      "",
-      `Its managers see "Waivers delayed". It is tried again every ${WAIVER_CHECK_EVERY.minutes} minutes until it runs.`,
-    ].join("\n"),
-  };
-}
+/** Wording for Craig to change in the pull request: what the admin's email says of a run still failing. */
+export const runFailedWords = (error: string) => ({
+  failure: `The run failed ${RUN_TRIES} times in a row, so none of its claims were made: ${error}`,
+  note: `Its managers see "Waivers delayed". It is tried again every ${WAIVER_CHECK_EVERY.minutes} minutes until it runs.`,
+});
 
 /** Marks the league's run for `at` delayed once its tries are spent, and emails the admin once for
- *  it; nothing once a run for that time or later has been made or skipped. */
+ *  it, at most once a day in the league (S15.15); nothing once a run for that time or later has
+ *  been made or skipped. */
 export const runFailed = internalMutation({
   args: { leagueId: v.id("leagues"), at: v.number(), error: v.string() },
   returns: v.null(),
@@ -78,27 +67,7 @@ export const runFailed = internalMutation({
       const gameweek = await latestEnded(ctx, await leagueDeadlines(ctx, leagueId), Date.now());
       await ctx.db.insert("waiverOrders", { leagueId, winners: [], gameweek, ranAt: at - 1, delayedRun: at });
     }
-    if (!(await takeTodaysEmail(ctx))) {
-      console.error(`${leagueLabel(league)}'s waiver run is delayed, but the day's emails are all gone, so the admin wasn't emailed: ${error}`);
-      return null;
-    }
-    await ctx.scheduler.runAfter(0, internal.waivers.waiverRunRetries.emailRunFailed, { leagueName: league.name, at, error });
-    return null;
-  },
-});
-
-/** Sends the admin `runFailedEmail`, logging one the service refuses. */
-export const emailRunFailed = internalAction({
-  args: { leagueName: v.string(), at: v.number(), error: v.string() },
-  returns: v.null(),
-  handler: async (ctx, { leagueName, at, error }) => {
-    try {
-      const admin = adminEmail();
-      const zone = (await ctx.runQuery(internal.signIn.timeZone.zoneFor, { email: admin })) ?? undefined;
-      await sendEmail(admin, runFailedEmail(leagueName, at, error, zone));
-    } catch (sendError) {
-      console.error(`The email saying ${leagueName}'s waivers are delayed wasn't sent to the admin:`, sendError);
-    }
+    await emailLeagueJobFailed(ctx, "waiverRun", league, { at, ...runFailedWords(error) });
     return null;
   },
 });

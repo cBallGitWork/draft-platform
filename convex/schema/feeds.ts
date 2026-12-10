@@ -1,6 +1,6 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
-import { failureEmailKindValidator, feedValidator } from "../shared/feedSchedule";
+import { failureEmailKindValidator, feedValidator, leagueJobValidator } from "../shared/feedSchedule";
 import { failure } from "./football";
 
 /** What one read of a feed found: a count of what came back, or why it failed. */
@@ -36,6 +36,15 @@ export const feedFailureEmailTables = {
     "by_feed_and_competition",
     ["feed", "competition"],
   ),
+};
+
+// When the admin was last emailed that a league job failed in a league (#2874): one row a job and
+// league, so he hears at most once a day for each, as a feed's failure does (admin/leagueJobEmails.ts).
+export const leagueJobEmailTables = {
+  leagueJobFailureEmails: defineTable({ leagueId: v.id("leagues"), job: leagueJobValidator, emailedAt: v.number() }).index("by_leagueId_and_job", [
+    "leagueId",
+    "job",
+  ]),
 };
 
 // Each feed's status as the feeds page shows it (spec/15, #2500), kept as each run is logged

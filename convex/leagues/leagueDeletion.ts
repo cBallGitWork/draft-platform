@@ -47,6 +47,7 @@ const leagueIndexes: { [Table in TableNames]?: IndexOf<Table> } = {
   finalScores: "by_leagueId_and_gameweek",
   awards: "by_leagueId_and_month",
   liveScores: "by_leagueId_and_gameweek",
+  leagueJobFailureEmails: "by_leagueId_and_job",
   pointsOverrides: "by_leagueId_and_playerCode",
   teamOverrides: "by_leagueId_and_gameweek_and_teamId",
   lastLeagues: "by_leagueId",
