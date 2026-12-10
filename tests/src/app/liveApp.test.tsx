@@ -60,7 +60,7 @@ vi.mock("convex/react", async () => {
         ...Object.fromEntries(
           [
             ["leagues/leagues:create", "leagues/leagueDeletion:deleteLeague", "leagues/leagueDeletion:undo", "leagues/lastLeague:switchTo", "leagues/teams:leave"],
-            ["mail/mail:open", "mail/mail:writeToLeague", "leagues/commissionerAsks:ask", "signIn/displayName:change"],
+            ["mail/mail:open", "mail/mail:writeToLeague", "leagues/commissionerAsks:ask", "signIn/displayName:change", "signIn/emailSwitches:switchEmail"],
             ["leagues/commissionerAsks:approve", "leagues/commissionerAsks:refuseAsk"],
             ["joining/invites:send", "joining/invites:resend", "joining/invites:cancel", "leagues/teams:removeManager", "joining/inviteLink:make"],
             ["joining/inviteLink:switchOff", "joining/joinRequests:approve", "joining/joinRequests:refuseRequest", "joining/joinRequests:ask"],
