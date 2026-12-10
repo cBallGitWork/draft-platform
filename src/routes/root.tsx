@@ -24,6 +24,7 @@ import { leagueIn, leagueRunBy } from "../leagues/access";
 import type { LeaguesSeam } from "../leagues/seam";
 import { settingsPath } from "../leagueSettings/paths";
 import type { LeagueSettingsSeam } from "../leagueSettings/seam";
+import { RULES_TITLE } from "../leagueSettings/words";
 import type { MailSeam } from "../mail/seam";
 import type { MatchupSeam } from "../matchup/seam";
 import type { MyTeamSeam } from "../myTeam/seam";
@@ -102,9 +103,9 @@ function LeagueFrame({ context: { session, topBar, auth, leagues, patches, draft
   const leagueSwitcher = <LeagueSwitcher session={session} switchLeague={leagues.switchLeague} leaveLeague={leagues.leaveLeague} />;
   const banner = <PatchBanner seam={patches} />;
   if (!(session.signedIn && session.currentLeagueId !== null)) {
-    return <AppFrame topBar={topBar} onSignOut={auth.signOut} leagueSwitcher={leagueSwitcher} banner={banner} draftInMenu={false} rulesPath={null} />;
+    return <AppFrame topBar={topBar} onSignOut={auth.signOut} leagueSwitcher={leagueSwitcher} banner={banner} draftInMenu={false} rules={null} />;
   }
-  return <DraftMenuFrame leagueId={session.currentLeagueId} draft={draft} topBar={topBar} onSignOut={auth.signOut} leagueSwitcher={leagueSwitcher} banner={banner} rulesPath={settingsPath(session.currentLeagueId)} />;
+  return <DraftMenuFrame leagueId={session.currentLeagueId} draft={draft} topBar={topBar} onSignOut={auth.signOut} leagueSwitcher={leagueSwitcher} banner={banner} rules={{ path: settingsPath(session.currentLeagueId), label: RULES_TITLE }} />;
 }
 
 /** The frame in a league, its menu holding the draft room while the league says it is there; not
