@@ -5,7 +5,7 @@
 
 import { expect, test } from "vitest";
 import { internal } from "../../../../convex/_generated/api";
-import { CLUB_CODE_PLACES, rowOnSportmonksClubIds, type ClubCodeTable } from "../../../../convex/football/sportmonks/clubSwitchRows";
+import { CLUB_CODE_PLACES, rowOnSportmonksClubIds, sportmonksClubIds, type ClubCodeTable } from "../../../../convex/football/sportmonks/clubSwitchRows";
 import { clubSwitchLeague as seededLeague, expectEveryClubOnSportmonksIds, tableAndColours } from "../../../support/convex/clubSwitch.harness";
 import { MADE_UP_CODES, SLOW_TEST, type TestConvex } from "../../../support/convex/test.harness";
 
@@ -14,8 +14,7 @@ const clubSwitch = internal.football.sportmonks.clubSwitchRows;
 /** Every row of every listed place rewritten onto Sportmonks' club ids, as the switch will. */
 async function rewriteEveryPlace(t: TestConvex) {
   await t.run(async (ctx) => {
-    const links = await ctx.db.query("sportmonksFplLinks").collect();
-    const ids = new Map(links.flatMap(({ kind, code, fplCode }) => (kind === "club" && fplCode !== null ? [[fplCode, code] as const] : [])));
+    const ids = await sportmonksClubIds(ctx);
     for (const table of Object.keys(CLUB_CODE_PLACES) as ClubCodeTable[]) {
       for (const { _id, _creationTime, ...row } of await ctx.db.query(table).collect()) await ctx.db.replace(_id, rowOnSportmonksClubIds(table, row, ids) as never);
     }

@@ -1,8 +1,7 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import { internalAction, internalMutation, internalQuery } from "../_generated/server";
-import { CLUB_CODE_PLACES, rowOnSportmonksClubIds, type ClubCodeTable } from "../football/sportmonks/clubSwitchRows";
-import { linkedClubs } from "../football/sportmonks/fplLinksSync";
+import { CLUB_CODE_PLACES, rowOnSportmonksClubIds, sportmonksClubIds, type ClubCodeTable } from "../football/sportmonks/clubSwitchRows";
 import { saveSetting, savedSetting } from "../shared/platformSettingRows";
 
 // The clubs switch (#3161, part of #3019): the players switch's run (playersOnSportmonksIds.ts) for
@@ -48,7 +47,7 @@ export const switchPage = internalMutation({
   handler: async (ctx) => {
     const run = await ctx.db.query("clubSwitchRuns").unique();
     if (run === null) throw new Error("The clubs switch hasn't started");
-    const sportmonksIds = new Map((await linkedClubs(ctx)).map(({ code, fplCode }) => [fplCode, code]));
+    const sportmonksIds = await sportmonksClubIds(ctx);
     const table = run.table as ClubCodeTable;
     const page = await ctx.db.query(table).paginate({ numItems: ROWS_A_PAGE, cursor: run.cursor });
     for (const { _id, _creationTime, ...row } of page.page) {
