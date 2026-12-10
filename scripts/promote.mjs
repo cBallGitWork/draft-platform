@@ -5,9 +5,11 @@
 // newest build at or before that commit succeeded (Vercel's preview of `main`, on the development
 // deployment, S20.19, read from the "Vercel" status Vercel posts on each commit; a merge that ships
 // nothing skips its build, so the newest real build at or before it holds the same code) and no
-// Premier League match is on or kicks off within the hour. A day it can't, it says why and waits for
+// Premier League match is on or kicks off within the hour, and no league's draft is set for the day or
+// still running, nor its first deadline that day (S20.33; read from the live deployment with the
+// CONVEX_DEPLOY_KEY promote.yml passes, and skipped with a warning while it passes none). A day it can't, it says why and waits for
 // the next: a failed night or a failed staging build turns the run red, so GitHub emails Craig; a
-// match on, or live already there, doesn't. Live left behind for STALE_DAYS turns any timed run red,
+// match on, a league's draft day or first deadline, or live already there, doesn't. Live left behind for STALE_DAYS turns any timed run red,
 // whatever the reason, so the move up can't stall unseen (2 Dec 2026: it stalled 16 days, from 16 Nov,
 // on GitHub starting its runs after noon and a staging search that never found a build).
 //
@@ -20,8 +22,9 @@ import { spawnSync } from "node:child_process";
 import { FPL_FIXTURES_URL } from "../convex/football/football.ts";
 import { londonDay, londonHour } from "../convex/shared/moments.ts";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../convex/shared/time.ts";
+import { bin } from "./live-setup/tools.mjs";
 import { STAGING_BRANCH } from "./release.mjs";
-import { ranDirectly } from "./thisScript.mjs";
+import { CHECKOUT, ranDirectly } from "./thisScript.mjs";
 
 /** The branch Vercel builds as the live site (spec/20). Staging builds from STAGING_BRANCH. */
 export const RELEASE_BRANCH = "release";
@@ -67,6 +70,38 @@ export function matchOn(fixtures, now) {
   return null;
 }
 
+/** The live deployment's count of the day's drafts and first deadlines (convex/release/releaseHolds.ts, S20.33). */
+export const RELEASE_HOLDS = "release/releaseHolds:today";
+/** The live deployment's deploy key, which `convex run` reads from the environment and promote.yml passes in. */
+export const DEPLOY_KEY = "CONVEX_DEPLOY_KEY";
+
+/** Why the leagues hold the move up today (S20.33), from releaseHolds' counts; null when nothing does. */
+export function leaguesHold({ draftsToday, draftsRunning, firstDeadlinesToday }) {
+  const reasons = [
+    draftsRunning > 0 && `${draftsRunning} league draft(s) still running`,
+    draftsToday > 0 && `${draftsToday} league draft(s) set for today`,
+    firstDeadlinesToday > 0 && `${firstDeadlinesToday} league(s) with their first deadline today`,
+  ].filter(Boolean);
+  return reasons.length === 0 ? null : `${reasons.join(", ")}: live waits for tomorrow morning`;
+}
+
+/** leaguesHold's answer read from the live deployment, the reason it couldn't be read (so not
+ *  moving, to be safe), or null with a warning while promote.yml passes no deploy key. `spawn` is
+ *  spawnSync or a test's stand-in. */
+export function readLeaguesHold(now, env = process.env, spawn = spawnSync) {
+  if (!env[DEPLOY_KEY]) {
+    console.log(`::warning::No ${DEPLOY_KEY}, so the leagues' drafts and first deadlines weren't checked (S20.33).`);
+    return null;
+  }
+  const run = spawn(bin(CHECKOUT, "convex"), ["run", RELEASE_HOLDS, JSON.stringify({ now: now.getTime() })], { encoding: "utf8", env });
+  if (run.status !== 0) return `the leagues' drafts and first deadlines couldn't be read (${run.stderr?.trim() || `exit ${run.status}`}), so not moving, to be safe`;
+  try {
+    return leaguesHold(JSON.parse(run.stdout));
+  } catch {
+    return "the leagues' drafts and first deadlines came back unreadable, so not moving, to be safe";
+  }
+}
+
 /**
  * Whether to move `release` up to `candidate`, and why not when it mustn't. Every input is read
  * before this, so the decision itself is pure. `red` marks a reason Craig should hear about.
@@ -78,6 +113,7 @@ export function matchOn(fixtures, now) {
  * - `released`: the commit `release` is on now.
  * - `staging`: BUILT, BUILDING or BROKEN, for staging's newest build at or before `candidate`.
  * - `match`: matchOn's answer, or the reason the fixtures couldn't be read.
+ * - `leagues`: readLeaguesHold's answer: a league's draft or first deadline today, or why they couldn't be read.
  */
 export function decide(state) {
   const decision = decideToday(state);
@@ -88,7 +124,7 @@ export function decide(state) {
   return stale ? { ...decision, red: true, why: `${decision.why}; live hasn't moved in ${STALE_DAYS} days` } : decision;
 }
 
-function decideToday({ now, scheduled, lastMoved, candidate, released, staging, match }) {
+function decideToday({ now, scheduled, lastMoved, candidate, released, staging, match, leagues }) {
   if (scheduled) {
     const hour = hourInLondon(now);
     if (hour < PROMOTE_HOUR || hour >= PROMOTE_UNTIL_HOUR) return { move: false, red: false, why: `it's ${hour}:00 in London, outside ${PROMOTE_HOUR}:00 to ${PROMOTE_UNTIL_HOUR}:00` };
@@ -100,6 +136,7 @@ function decideToday({ now, scheduled, lastMoved, candidate, released, staging, 
   if (staging === BUILDING) return { move: false, red: false, why: `staging is still building ${short}` };
   if (staging !== BUILT) return { move: false, red: true, why: `staging's newest build at or before ${short} didn't succeed` };
   if (match) return { move: false, red: false, why: match };
+  if (leagues) return { move: false, red: false, why: leagues };
   return { move: true, red: false, why: `moving live up to ${short}` };
 }
 
@@ -184,6 +221,7 @@ async function main() {
       released: branchHead(repo, RELEASE_BRANCH),
       staging: candidate ? stagingState(repo, candidate) : BROKEN,
       match: await readMatch(now),
+      leagues: readLeaguesHold(now),
     });
     console.log(`${decision.move ? "Move up" : "Not today"}: ${decision.why}.`);
     // A dry run (a pull request's, say) reports and passes: what it would do is in the log.

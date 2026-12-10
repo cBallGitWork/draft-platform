@@ -98,7 +98,9 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
     - The strip keeps its four boxes all season, each saying what is true now: before the draft
       the first reads "Draft Sat 19:00", in a break "Break · reopens Wed" (`spec/13`, S13.9), and
       once the season is over "Season over" (Craig, 18 Nov 2026: "Same 4 boxes, say what's
-      true"). `S12.22`
+      true"). Once a gameweek's deadline has passed, the first box shows the next deadline with
+      its countdown ("GW10 locks Thu 14:02 in 1d 0h"), as My team's header does (Craig, 19 Nov
+      2026, on #2694: "The next deadline, with countdown"). `S12.22`
     - A placeholder keeps its outline, with its label written inside in muted words ("Role fit:
       not rated yet"); a tiny one, a status chip or stars, stays an empty outline
       (`docs/design/plate.md`, Marks). `S12.11`
@@ -108,6 +110,10 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
       League. `S12.12`
     - Once a match kicks off, the panel shows its live score, and the full-time score after; the
       live screen keeps the detail (Craig, 18 Nov 2026: "Yes, live scores"). `S12.23`
+    - Any player click opens why he scored his points (Craig, 17 Nov 2026, on #2445: "Yes, any
+      player click"). On Home, a name in a Vidiprinter line and a name under a Premier League
+      match each open his player card on that match (Craig, 10 Dec 2026, on #2445: "yes").
+      `S12.37`
   - Home's Calendar tab is a month grid, as FM's is: each day holds the league's deadlines, the
     draft, breaks (`spec/13`) and waiver runs (`spec/08`); a gameweek shows only as its deadline
     (Craig, 18 Nov 2026: "Deadlines only"). It is drawn and approved through `/design` before it

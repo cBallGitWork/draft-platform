@@ -40,7 +40,7 @@ import {
 } from "../../../src/home/words";
 import { scoreWords } from "../../../src/matchup/words";
 import { clockWords, formLabel, fullTime } from "../../../src/shared/match/words";
-import { gameweekOneRecap, homeFixture, homeRow, quietYours } from "../../support/src/home.harness";
+import { gameweekOneRecap, homeFixture, homeRow, man, quietYours } from "../../support/src/home.harness";
 import { openHome, withHome } from "../../support/src/homeScreen.harness";
 import { commissioner, league, openApp, panel } from "../../support/src/shell.harness";
 const follows = (first: Element, second: Element) => Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
@@ -163,8 +163,8 @@ describe("the right-hand column", () => {
   it("lists this gameweek's matches with the reader's players or his opponent's, each opening its page, and All fixtures the Premier League (#1976)", async () => {
     const kickoff = Date.now() + DAY_MS;
     const club = (code: number, shortName: string) => ({ code, name: shortName, shortName });
-    const match = { fixtureCode: 501, kickoff, home: club(3, "ARS"), away: club(54, "FUL"), you: ["Saka", "Rice"], them: ["Raya"], score: null };
-    const app = withHome({ yours: { ...quietYours, premierLeague: [match, { ...match, fixtureCode: 502, home: club(43, "MCI"), away: club(8, "CHE"), you: [], them: ["Dias"] }] } });
+    const match = { fixtureCode: 501, kickoff, home: club(3, "ARS"), away: club(54, "FUL"), you: [man(7, "Saka"), man(12, "Rice")], them: [man(1, "Raya")], score: null };
+    const app = withHome({ yours: { ...quietYours, premierLeague: [match, { ...match, fixtureCode: 502, home: club(43, "MCI"), away: club(8, "CHE"), you: [], them: [man(30, "Dias")] }] } });
     const premierLeague = await panel(premierLeagueTitle(1));
     expect(within(premierLeague).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
       `ARS v FUL${weekdayTimeWords(kickoff)}${youWords} Saka, Rice${themWords} Raya`,
@@ -179,7 +179,7 @@ describe("the right-hand column", () => {
     const kickoff = Date.now() - DAY_MS;
     const club = (code: number, shortName: string) => ({ code, name: shortName, shortName });
     const score = { homeGoals: 2, awayGoals: 1, minutes: 67, clockLabel: null };
-    const live = { fixtureCode: 501, kickoff, home: club(3, "ARS"), away: club(54, "FUL"), you: ["Saka"], them: [], score: { ...score, state: "live" as const } };
+    const live = { fixtureCode: 501, kickoff, home: club(3, "ARS"), away: club(54, "FUL"), you: [man(7, "Saka")], them: [], score: { ...score, state: "live" as const } };
     const fullTimeMatch = { ...live, fixtureCode: 502, home: club(43, "MCI"), away: club(8, "CHE"), score: { ...score, minutes: 90, state: "fullTime" as const } };
     const app = withHome({ yours: { ...quietYours, premierLeague: [live, fullTimeMatch] } });
     const premierLeague = await panel(premierLeagueTitle(1));
@@ -189,6 +189,16 @@ describe("the right-hand column", () => {
     ]);
     await userEvent.click(within(premierLeague).getByRole("link", { name: `MCI ${scoreWords(2, 1)} CHE` }));
     expect(app.path()).toBe(matchPath(502));
+  });
+
+  it("S12.37: each name under a match, yours or your opponent's, opens his player card on that match", async () => {
+    const club = (code: number, shortName: string) => ({ code, name: shortName, shortName });
+    const match = { fixtureCode: 501, kickoff: Date.now(), home: club(3, "ARS"), away: club(54, "FUL"), you: [man(7, "Saka")], them: [man(1, "Raya")], score: null };
+    const app = withHome({ yours: { ...quietYours, premierLeague: [match, { ...match, fixtureCode: 502, you: [], them: [man(30, "Dias")] }] } });
+    const premierLeague = await panel(premierLeagueTitle(1));
+    await userEvent.click(within(premierLeague).getByRole("link", { name: "Dias" }));
+    expect(app.path()).toBe(playerCardPath(league.leagueId, 30));
+    expect(app.search()).toBe("?match=502");
   });
 
   it("lists Your squad news, FPL's note word for word, each name opening his card; and says when there is none (#1976)", async () => {

@@ -44,6 +44,9 @@ export const homeFixture = (
  *  and none of his players or his opponent's playing. */
 export const quietYours: NonNullable<LeagueHome["yours"]> = { squadNews: [], lineup: { set: false, flagged: [] }, waiverRuns: [], claims: 0, premierLeague: [] };
 
+/** One man named under a Premier League match or in a Vidiprinter line, by his code. */
+export const man = (playerCode: number, name: string) => ({ playerCode, name });
+
 /** Two teams in gameweek 1, nothing scored, moved or written, no matchday open, no deadline yet:
  *  what league home holds by default. */
 export const quietHome: LeagueHome = {

@@ -263,4 +263,11 @@ describe("the game log (#1027)", () => {
     expect(screen.getByRole("region", { name: `GW2, ${PRICED_OPPONENT} 2–1` })).toBeTruthy();
     expect(screen.queryByLabelText(breakdownLabel(3))).toBeNull();
   });
+
+  it("S12.37: a link naming one of his matches, as league home's names do, opens the card on that match's breakdown", async () => {
+    const newest = { ...PRICED, fixtureCode: 8, gameweek: 3, home: CHELSEA, away: ARSENAL };
+    openCard(AT_ONE, { cards: [{ ...AT_ONE, matches: [newest, AT_W] }] }, AT_W.fixtureCode);
+    expect((await screen.findByRole("button", { name: PRICED_OPPONENT })).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("region", { name: `GW2, ${PRICED_OPPONENT} 2–1` })).toBeTruthy();
+  });
 });

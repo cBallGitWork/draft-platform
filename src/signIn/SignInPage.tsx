@@ -1,7 +1,9 @@
+import { Link } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { PANEL_BODY, Panel, Problem, Status, TOP_BAR, TOP_BAR_ROW } from "../ui/Panel";
 import { PRODUCT_NAME } from "../../convex/shared/product";
-import { linkProblemWords, signInWords, type LinkProblem } from "./words";
+import { FEEDBACK_PATH } from "../feedback/paths";
+import { linkProblemWords, privacyWords, signInWords, type LinkProblem } from "./words";
 
 const EMAIL_ID = "sign-in-email";
 const EMAIL_HINT_ID = "sign-in-email-hint";
@@ -66,6 +68,10 @@ export function SignInPage({
           <div className={PANEL_BODY}>
             <p className="font-semibold">{signInWords.inviteOnlyWhy}</p>
             <p>{signInWords.noInvite}</p>
+            <p className="text-muted">
+              {privacyWords.note} <Link to={FEEDBACK_PATH}>{privacyWords.askUs}</Link>
+              {privacyWords.askUsEnd}
+            </p>
           </div>
         </Panel>
       </main>

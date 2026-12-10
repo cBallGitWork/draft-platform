@@ -39,7 +39,7 @@ import {
  *  middle, this season's game log, his club's next fixtures and the club captain hint;
  *  down the right, the selected match's breakdown and his team's scout reports (#375). Whoever
  *  `runs` the league overrides a match's points from the breakdown (#32). */
-export function PlayerCardPage({ league, runs, playerCode, seam }: { league: LeagueSummary; runs: boolean; playerCode: number; seam: PlayerCardSeam }) {
+export function PlayerCardPage({ league, runs, playerCode, match, seam }: { league: LeagueSummary; runs: boolean; playerCode: number; match?: number; seam: PlayerCardSeam }) {
   const card = seam.usePlayerCard(league.leagueId, playerCode, useMinute());
   if (card === undefined || card === null) {
     return (
@@ -48,13 +48,14 @@ export function PlayerCardPage({ league, runs, playerCode, seam }: { league: Lea
       </PageSection>
     );
   }
-  return <Card key={card.code} league={league} runs={runs} card={card} seam={seam} />;
+  return <Card key={card.code} league={league} runs={runs} card={card} opensOn={match} seam={seam} />;
 }
 
-function Card({ league, runs, card, seam }: { league: LeagueSummary; runs: boolean; card: PlayerCard; seam: PlayerCardSeam }) {
+function Card({ league, runs, card, opensOn, seam }: { league: LeagueSummary; runs: boolean; card: PlayerCard; opensOn: number | undefined; seam: PlayerCardSeam }) {
   const pricedAt = usePricedAt(card);
-  // The newest match is selected when the card opens (the README's interaction notes).
-  const [picked, pick] = useState<number | null>(null);
+  // The newest match is selected when the card opens (the README's interaction notes), unless the
+  // link names his match, as league home's names do (S12.37).
+  const [picked, pick] = useState<number | null>(opensOn ?? null);
   const selected = card.matches.find((match) => match.fixtureCode === picked) ?? card.matches[0];
   return (
     <div className="flex flex-col gap-2">

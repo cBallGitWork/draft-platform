@@ -23,4 +23,9 @@ Feature 2 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   2026). It is a dummy account, not Craig's admin email, managing the second team in Alpha: "theres
   two teams in that league with teams, the only ones, create a dummy for it and use it". The secret
   works for that one account only; any other email still needs a link.
+- The sign-in page carries a short privacy note: "We keep your email and the name you give us, so
+  you can sign in and your league knows who you are. Only your league and the site's admin see
+  them. We never sell or share them. Want them deleted? Ask us and we'll do it." "Ask us" links to
+  the site's Feedback; no email address is shown. Deletion is by hand until strangers join (Craig,
+  10 Dec 2026, on #2878). `S02.6`
 - The page and email wording is Claude's, written plainly; Craig changes it in the pull request.

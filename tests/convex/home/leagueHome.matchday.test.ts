@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { internal } from "../../../convex/_generated/api";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import {
   annsScoredGame,
@@ -52,10 +53,26 @@ test("while the matchday is open, the Vidiprinter holds only the lines that move
   const home = (await homeAt(league, LEAGUE_FULL_TIME_READ + HOUR_MS))!;
   // Not kick-off nor full time, which move no one, nor the booking of a man on the bench who never
   // came on, whose points don't count.
+  const men = [{ playerCode: HULL_SCORER, name: await nameOf(league, HULL_SCORER) }];
   expect(home.matchday).toEqual({
     gameweek: GAMEWEEK,
-    commentary: { kind: "read", lines: [{ key: `${HULL_EVERTON}:3`, text: goal.text, points: `+${MIDFIELD_GOAL}` }], delayed: false },
+    commentary: { kind: "read", lines: [{ key: `${HULL_EVERTON}:3`, fixtureCode: HULL_EVERTON, text: goal.text, points: `+${MIDFIELD_GOAL}`, men }], delayed: false },
   });
+});
+
+test("S12.37: each line names its match and the men it is about, the same while the live tick holds the lines", async () => {
+  const { league } = await leagueWithLines();
+  const name = await nameOf(league, HULL_SCORER);
+  const linesNow = async () => {
+    const { commentary } = (await homeAt(league, LEAGUE_FULL_TIME_READ + HOUR_MS))!.matchday!;
+    return commentary.kind === "read" ? commentary.lines.map(({ fixtureCode, men }) => ({ fixtureCode, men })) : null;
+  };
+  const named = [{ fixtureCode: HULL_EVERTON, men: [{ playerCode: HULL_SCORER, name }] }];
+  expect(await linesNow()).toEqual(named);
+  await league.t.mutation(internal.table.liveScores.scoreLeague, { leagueId: league.leagueId, gameweeks: [GAMEWEEK] });
+  const [row] = await league.t.run((ctx) => ctx.db.query("liveScores").collect());
+  expect(row.vidiprinter.kind === "read" && row.vidiprinter.lines.map(({ fixtureCode, men }) => ({ fixtureCode, men }))).toEqual(named);
+  expect(await linesNow()).toEqual(named);
 });
 
 test("it opens 3 hours before the first kickoff and closes 2 after the final whistle, its lines leaving with it", async () => {
