@@ -40,6 +40,9 @@ Feature 20 of [SPEC.md](../SPEC.md). Only Craig's answers, from `/grill #203 dep
 - The live site is moved up from staging once a day, at 07:00 UK time, only when staging's checks
   pass and never while a Premier League match is on; a day it can't, it waits for the next
   (Craig, 16 Nov 2026: "Gate before live", "Once a day"; #1347's release gate). `S20.20`
+- Nor does it move up on a day when any league's draft is scheduled or still running, or on the
+  day of any league's first deadline. It waits quietly for the next morning's move-up, as on a
+  match day, and the Today board says why it held (Craig, 10 Dec 2026, #2877). `S20.33`
 - After each release, an automatic check opens the live site and signs in. If it fails, the run
   goes red and GitHub emails Craig. It goes red too when the hour's sign-in link limit stops it
   (Craig, 1 Nov 2026: "sure"; #908). `S20.18`
