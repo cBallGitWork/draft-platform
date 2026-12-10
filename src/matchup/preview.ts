@@ -16,6 +16,7 @@ import { areasOf, type Area, type Cell, type Lane } from "../../convex/lineup/pi
 import { namedRole, roleIn, starterLabelOf } from "../../convex/lineup/roles";
 import { signedWords } from "../../convex/shared/numberWords";
 import type { HomeCommentary, MatchBreakdown, MatchupSide, MatchupBenchSlot, MatchupSlot, MatchupStarter } from "../../convex/matchup/matchupShape";
+import type { LastGameweek } from "../../convex/matchup/lastGameweek";
 import { MINUTE_MS } from "../../convex/shared/time";
 import { previewClubMatch, previewFullTimeGoals, previewGameweekMatches } from "../premierLeague/preview";
 import type { GameweekMatch } from "../premierLeague/seam";
@@ -291,6 +292,18 @@ function useClock(): [Clock | null, number] {
 function usePreviewMatchup(gameweek: number): Matchup {
   const [held, minute] = useClock();
   return useMemo(() => matchupAt(held ?? { kind: "replay", minute }, gameweek), [held, minute, gameweek]);
+}
+
+/** One of the manager's men in the preview's gameweek once it is over, as My team's Last GW block
+ *  reads him (S12.44): his breakdown on the matchup's own side; one not in its lineup has none. */
+export function previewLastGameweek(playerCode: number): LastGameweek {
+  const matchup = matchupAt({ kind: "replay", minute: FINAL_MINUTE }, previewGameweek);
+  const game = matchup.kind === "headToHead" ? matchup.game : null;
+  if (game?.kind !== "scored" || game.team.kind !== "team") return { kind: "none" };
+  const slot = [...game.team.lineup.starters, ...game.team.lineup.bench].find((each) => each.playerCode === playerCode);
+  return slot === undefined
+    ? { kind: "notInLineup", gameweek: previewGameweek }
+    : { kind: "scored", gameweek: previewGameweek, version: game.version, breakdown: slot.breakdown };
 }
 
 /** The preview saves nothing: a team override is taken and forgotten. */

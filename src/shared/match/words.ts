@@ -115,6 +115,7 @@ export const breakdownMatchWords = ({ home, away, kickoff, score }: Pick<MatchBr
 };
 /** Under best match, the lower of his double gameweek's two (spec/03; Craig, 6 Nov 2026). */
 export const notCountedWords = "Not counted: best match";
+export const noMatchBreakdownWords = "No match this gameweek.";
 export const nothingEarnedWords = "No category earned him points.";
 /** Why a category's points are what they are (spec/14, On screen), after its name, with its points
  *  apart at the line's end (the approved picture): "1 at 5 each for Midfield", "4, 1 for every 3",

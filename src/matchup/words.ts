@@ -128,8 +128,7 @@ export const tileButtonLabel = (shown: string, name: string) => `${shown}, ${ope
 export { playerCardWords } from "../shared/words";
 export const closeBreakdownLabel = "Close";
 /** One of his matches, and the lower of a best match double gameweek's two: shared. */
-export { breakdownMatchWords, notCountedWords } from "../shared/match/words";
-export const noMatchBreakdownWords = "No match this gameweek.";
+export { breakdownMatchWords, noMatchBreakdownWords, notCountedWords } from "../shared/match/words";
 /** The team override under each team's name, for whoever runs the league (spec/14 S14.3 to S14.6;
  *  #903): "set the total". The rest of its words are the player card's override's, in shared. */
 export const OVERRIDE_TOTAL_TITLE = "Override total";

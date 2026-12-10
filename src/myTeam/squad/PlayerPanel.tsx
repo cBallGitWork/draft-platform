@@ -8,7 +8,8 @@ import { useEscapeCloses } from "../../shared/useEscapeCloses";
 import { MoreLink } from "../../ui/MoreLink";
 import { CloseButton, Panel, Problem } from "../../ui/Panel";
 import { Placeholder } from "../../ui/Placeholder";
-import type { SquadNumberChanges } from "../seam";
+import type { LastGameweek, SquadNumberChanges } from "../seam";
+import { LastGameweekBlock } from "../LastGameweekBlock";
 import { StarRating } from "../../ui/StarRating";
 import { starsIn } from "../../../convex/stars/bestRole";
 import { benchBestRole, placeOf } from "../tactics/lineupEdits";
@@ -30,7 +31,6 @@ import {
   panelPlateWords,
   panelRows,
   playerCardWords,
-  roleLastGameweekNotSettledLabel,
   seasonWords,
   setRoleWords,
   signedWords,
@@ -39,8 +39,9 @@ import {
 } from "./words";
 
 // A player's season panel, on top of the Squad tab's right-hand column once his row is tapped (its
-// approved picture, 1440-selected.png): his squad number to change (#13), his season, and the
-// placeholders for what isn't held or settled yet (the README's placeholders). The cross, or Escape, closes it.
+// approved picture, 1440-selected.png): his squad number to change (#13), his season, his Last GW
+// block (S12.44), and the placeholders for what isn't held or settled yet (the README's
+// placeholders). The cross, or Escape, closes it.
 
 /** A placeholder in a panel row: the size of a short box. */
 const ROW_PLACEHOLDER = "h-5 w-24";
@@ -50,12 +51,14 @@ export function SquadPlayerPanel({
   player,
   tactics,
   numbers,
+  lastGameweek,
   onClose,
 }: {
   leagueId: Id<"leagues">;
   player: Row;
   tactics: Tactics | undefined;
   numbers: SquadNumberChanges;
+  lastGameweek: LastGameweek | undefined;
   onClose(): void;
 }) {
   const change = useChange();
@@ -111,11 +114,9 @@ export function SquadPlayerPanel({
         <Fact term={panelRows.next}>
           <NextMatches matches={player.nextFixtures} />
         </Fact>
-        <Fact term={panelRows.roleLastGameweek}>
-          <Placeholder label={roleLastGameweekNotSettledLabel} className={ROW_PLACEHOLDER} />
-        </Fact>
         <GameweekPlace tactics={tactics} code={player.code} />
       </dl>
+      <LastGameweekBlock lastGameweek={lastGameweek} />
       <div className="flex items-center justify-between gap-2 px-3 pb-2">
         {/* Set his role opens Tactics with him selected (the README, Answered; #1008). */}
         <Link {...tacticsLink(player.code)} className="secondary-action lg:min-h-0 lg:py-1">

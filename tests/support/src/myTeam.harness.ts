@@ -1,7 +1,7 @@
 // My team's tabs' tests' fake seam (shell.harness.tsx hands it to the app).
 
 import { vi } from "vitest";
-import type { AutoTeamChanges, MyAutoTeam, MyTeamSeam, OtherSquad, SquadNumberChanges, TeamFixtures, TeamSquad, TeamTransactions } from "../../../src/myTeam/seam";
+import type { AutoTeamChanges, LastGameweek, MyAutoTeam, MyTeamSeam, OtherSquad, SquadNumberChanges, TeamFixtures, TeamSquad, TeamTransactions } from "../../../src/myTeam/seam";
 import { idOf } from "../../../src/table/drawnTable";
 import type { LeagueTable } from "../../../src/table/seam";
 import { serverStore } from "./serverStore";
@@ -35,6 +35,8 @@ export type MyTeamData = TacticsData & {
   claimAnswer?: string | null;
   /** The months the manager's team was Manager of the Month in: none by default. */
   awards?: string[];
+  /** Any picked player's last gameweek, for his panel's Last GW block: none begun by default. */
+  lastGameweek?: LastGameweek;
   /** The team's auto team: off by default, with no gameweek to end after unless named. */
   autoTeam?: Omit<MyAutoTeam, "teamId" | "endGameweeks"> & { endGameweeks?: number[] };
   /** What switching it answers: null once made, or the words why not. */
@@ -54,6 +56,7 @@ export function fakeMyTeam({
   squad = { teamName: MY_TEAM_NAME, lastGameweek: null, players: [], unheld: [], squadMaximum: null, scheduleGameweeks: [], limits: [] },
   otherSquad = { teamName: THEIR_TEAM_NAME, colours: [], players: [], awards: [] },
   awards = [],
+  lastGameweek = { kind: "none" },
   numberAnswer = null,
   mail = NO_MAIL,
   leagueTable = undefined,
@@ -78,6 +81,7 @@ export function fakeMyTeam({
     useTeamFixtures: vi.fn<MyTeamSeam["useTeamFixtures"]>(() => (loading ? undefined : fixtures)),
     useTeamTransactions: vi.fn<MyTeamSeam["useTeamTransactions"]>(() => (loading ? undefined : transactions)),
     useOtherSquad: vi.fn<MyTeamSeam["useOtherSquad"]>(() => (loading ? undefined : otherSquad)),
+    useLastGameweek: vi.fn<MyTeamSeam["useLastGameweek"]>((_leagueId, playerCode) => (loading || playerCode === null ? undefined : lastGameweek)),
     useTeamSquad: vi.fn<MyTeamSeam["useTeamSquad"]>(() => heldSquad.use((held) => (loading ? undefined : held))),
     /** The squad the server holds from now on. */
     serverHoldsSquad: heldSquad.set,

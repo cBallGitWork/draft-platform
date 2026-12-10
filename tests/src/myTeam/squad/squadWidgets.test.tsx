@@ -21,7 +21,6 @@ import {
   openPanelLabel,
   panelRows,
   playerCardWords,
-  roleLastGameweekNotSettledLabel,
   scheduleTableLabel,
   setLineupWords,
   setRoleWords,
@@ -145,7 +144,7 @@ describe("his season panel", () => {
     await openPanel("Saka");
     const panel = panelOf("Saka");
 
-    for (const label of [bestRoleNotRatedLabel, roleLastGameweekNotSettledLabel, statusNotSettledLabel]) {
+    for (const label of [bestRoleNotRatedLabel, statusNotSettledLabel]) {
       expect(within(panel).getByRole("img", { name: label })).toBeTruthy();
     }
     // FPL's news is held, so it shows beside the chip that waits.
