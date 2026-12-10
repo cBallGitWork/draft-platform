@@ -1,5 +1,6 @@
 import type { Words } from "../mail/letterShape";
 import type { GameMode } from "../rules/gameMode";
+import { shownPosition, shownPositions } from "../positions/positionTables";
 import { NO_DATA, UNSURE, type Stars } from "../stars/starsShape";
 
 // What scouts say (spec/19, Scouts and The report; #375), in one place for Craig to change: the
@@ -78,9 +79,9 @@ const venue = (home: boolean) => (home ? "home" : "away");
  *  its role stars only where the league shows stars, and its slots' roles only where it scores them
  *  (gameMode.ts, #1582; every league does both today). */
 export function reportPrompt(brief: ScoutBrief, mode: Pick<GameMode, "showsStars" | "scoresRoles">): string {
-  const slotWords = (slot: BriefSlot) => (mode.scoresRoles ? `${slot.position} as ${slot.role}` : slot.position);
+  const slotWords = (slot: BriefSlot) => (mode.scoresRoles ? `${shownPosition(slot.position)} as ${slot.role}` : shownPosition(slot.position));
   const lines = [
-    `Player: ${brief.playerName}, ${brief.clubName}. Positions: ${brief.positions.join(", ") || "none yet"}.`,
+    `Player: ${brief.playerName}, ${brief.clubName}. Positions: ${shownPositions(brief.positions) || "none yet"}.`,
     `News: ${brief.news ?? "none"}.${brief.chanceOfPlaying === null ? "" : ` Chance of playing next round: ${brief.chanceOfPlaying}%.`}`,
     ...(mode.showsStars ? ["Role stars: " + (brief.stars.map((each) => `${each.role} (${each.area}) ${starsWords(each.stars)}`).join("; ") || "none") + "."] : []),
     "Manager's formation: " + (brief.shape.length === 0 ? "no lineup set yet" : brief.shape.map(slotWords).join(", ")) + ".",
@@ -88,7 +89,7 @@ export function reportPrompt(brief: ScoutBrief, mode: Pick<GameMode, "showsStars
     ...(brief.matches.length === 0
       ? ["none"]
       : brief.matches.map((match) => {
-          const points = match.points.map((each) => `${each.total ?? "not yet scored"}${each.position === null ? "" : ` at ${each.position}`}`).join(", ");
+          const points = match.points.map((each) => `${each.total ?? "not yet scored"}${each.position === null ? "" : ` at ${shownPosition(each.position)}`}`).join(", ");
           return `- v ${match.opponent} (${venue(match.home)}): ${match.minutes ?? "unknown"} minutes, ${points || "no points"}`;
         })),
     "Fixtures ahead:",

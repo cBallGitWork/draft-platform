@@ -17,11 +17,11 @@ const SLOTS: { player: Member; cell: Cell; label: string }[] = (
     [["CB"], { area: "defence", lane: "leftCentre" }, "CB"],
     [["CB"], { area: "defence", lane: "rightCentre" }, "CB"],
     [["WB"], { area: "defensiveMidfield", lane: "right" }, "WB"],
-    [["CDM"], { area: "defensiveMidfield", lane: "centre" }, "CDM"],
+    [["CDM"], { area: "defensiveMidfield", lane: "centre" }, "DM"],
     [["WM"], { area: "midfield", lane: "left" }, "WM"],
     [["CM"], { area: "midfield", lane: "rightCentre" }, "CM"],
     [["W"], { area: "attackingMidfield", lane: "right" }, "W"],
-    [["CAM"], { area: "attackingMidfield", lane: "centre" }, "CAM"],
+    [["CAM"], { area: "attackingMidfield", lane: "centre" }, "AM"],
     [["ST"], { area: "attack", lane: "leftCentre" }, "ST"],
   ] as [Position[], Cell, string][]
 ).map(([positions, cell, label], index) => ({ player: member(100 + index, `Player ${index}`, positions), cell, label }));
@@ -68,8 +68,8 @@ describe("the pitch's slot labels", () => {
 
   it.each([
     ["attackingMidfieldShadowStriker", "SS"],
-    ["numberTen", "CAM"],
-    ["carrier", "CAM"],
+    ["numberTen", "AM"],
+    ["carrier", "AM"],
   ])("S06.10: labels the slot behind the striker by its role, %s reading %s", async (role, label) => {
     await openedPitch(everySlot(role, BEHIND_STRIKER));
     expect(labelOf(BEHIND_STRIKER)).toBe(label);

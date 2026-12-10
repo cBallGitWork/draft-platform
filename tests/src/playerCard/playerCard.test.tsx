@@ -128,7 +128,7 @@ describe("the card", () => {
     const club = head.getByRole("link", { name: ARSENAL.name }); // His club's page; the mark before it isn't a link (S18.6).
     expect([club.getAttribute("href"), club.parentElement!.querySelector('[data-club-mark="drawn"]') !== null]).toEqual([`${clubPath(ARSENAL.code)}?league=${league.leagueId}`, true]);
     expect(head.getByTitle("Winger").textContent).toBe("W");
-    expect(head.getByTitle("Attacking midfielder").textContent).toBe("CAM");
+    expect(head.getByTitle("Attacking midfielder").textContent).toBe("AM");
     expect(head.getByText("Saka Potatoes")).toBeTruthy();
     const news = within(screen.getByRole("region", { name: NEWS_TITLE }));
     expect(news.getByText(SAKA.news!)).toBeTruthy();
@@ -231,7 +231,7 @@ describe("the card's head (#1027)", () => {
       ]),
     });
     const head = await headOf();
-    expect(head.getByText(rankLabel("CAM")).nextElementSibling!.textContent).toBe("4th of 38");
+    expect(head.getByText("Rank at AM").nextElementSibling!.textContent).toBe("4th of 38");
     expect(app.playerCard.usePositionRank.mock.lastCall).toEqual([league.leagueId, SAKA.code, "CAM"]);
 
     await userEvent.click(within(screen.getByRole("region", { name: SEASON_TITLE })).getByRole("radio", { name: "W" }));

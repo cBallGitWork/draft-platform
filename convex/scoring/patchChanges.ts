@@ -1,6 +1,7 @@
 import { instructionName } from "../lineup/instructions";
 import { roleName } from "../lineup/roles";
 import { AREA_OF_POSITION, SLOT_POSITIONS, type SlotPosition } from "../lineup/pitch";
+import { shownPositions } from "../positions/positionTables";
 import type { StoredScoringSet } from "./scoringSetShape";
 import { categoryName } from "./categories";
 import { priceFor, type Priced } from "./priced";
@@ -65,7 +66,7 @@ function grouped(words: ReadonlyArray<readonly [SlotPosition, string]>): string 
   const alike = groupedBy(words, ([, said]) => said);
   const groups = new Map([...alike].map(([said, each]) => [said, each.map(([position]) => position)]));
   if (groups.size === 1 && words.length === SLOT_POSITIONS.length) return [...groups.keys()][0];
-  return [...groups].map(([said, positions]) => `${positions.join(", ")}: ${said}`).join("; ");
+  return [...groups].map(([said, positions]) => `${shownPositions(positions)}: ${said}`).join("; ");
 }
 
 /** One setting's change across the positions: "5 → 6" when every position moved alike, else each
@@ -196,7 +197,7 @@ function roleChanges(before: StoredScoringSet, after: StoredScoringSet): string[
 function instructionChanges(before: StoredScoringSet, after: StoredScoringSet): string[] {
   const line = (set: StoredScoringSet, { positions, stats, every, points, most, minMinutes }: InstructionLine) =>
     [
-      `${signedWords(points)} per ${figureWords(every)} of ${partsWords(stats, set)}${positions === undefined ? "" : ` (${positions.join(", ")})`}`,
+      `${signedWords(points)} per ${figureWords(every)} of ${partsWords(stats, set)}${positions === undefined ? "" : ` (${shownPositions(positions)})`}`,
       ...(most === undefined ? [] : [`up to ${figureWords(most)}`]),
       ...(minMinutes === undefined ? [] : [`after ${minutesWords(minMinutes)}`]),
     ].join(", ");

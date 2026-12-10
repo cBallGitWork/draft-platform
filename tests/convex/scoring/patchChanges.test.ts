@@ -80,7 +80,7 @@ describe("a rule's options", () => {
 describe("the set", () => {
   test("a category newly scored, by area, and one no longer scored", () => {
     expect(scoringChanges(set([assists(3)]), set([GOALS_BY_AREA]))).toEqual([
-      "Goals scored: newly scored, GK: 10; FB, CB: 6; WB, CDM, WM, CM, W, CAM: 5; ST: 4 per action",
+      "Goals scored: newly scored, GK: 10; FB, CB: 6; WB, DM, WM, CM, W, AM: 5; ST: 4 per action",
       "Assists: no longer scored",
     ]);
   });

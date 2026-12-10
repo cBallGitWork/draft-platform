@@ -4,6 +4,7 @@
 // reaches the screen as is.
 
 import { SLOT_POSITIONS, type SlotPosition } from "../../convex/lineup/pitch";
+import { shownPosition } from "../../convex/positions/positionTables";
 import { screenMoment } from "../../convex/shared/moments";
 import { gameweekWords, noNumberWords, savedFromWords } from "../rules/words";
 import { atMostWords, failedWords, figureWords, POSITION_NAMES } from "../shared/words";
@@ -62,7 +63,7 @@ export const shapeHints: Record<Shape, string> = {
   bands: "Points for reaching a number, such as 60 minutes.",
 };
 export const byAreaWords = "Different by area";
-export const byPositionWords = "Different by position (FB, CB, CDM…)";
+export const byPositionWords = "Different by position (FB, CB, DM…)";
 export const stackWords = "He earns every band he reaches, not only the highest";
 export const limitWords = "Points limit: at most, at least";
 export const minutesWords = "Earned only after a number of minutes";
@@ -94,7 +95,7 @@ export const noBandsWords = "No bands, so no points.";
 
 /** Each slot position by its name and code, as "Centre-back (CB)". */
 export const POSITION_WORDS = Object.fromEntries(
-  SLOT_POSITIONS.map((position) => [position, `${POSITION_NAMES[position]} (${position})`]),
+  SLOT_POSITIONS.map((position) => [position, `${POSITION_NAMES[position]} (${shownPosition(position)})`]),
 ) as Record<SlotPosition, string>;
 
 /** The bottom bar. */

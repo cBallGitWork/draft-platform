@@ -2,6 +2,7 @@ import { useId } from "react";
 import type { Id } from "../../../../convex/_generated/dataModel";
 import { positionOfSlot } from "../../../../convex/lineup/pitch";
 import { everyRoleOf, roleIn, rolesFor, starterLabelOf, takesRole } from "../../../../convex/lineup/roles";
+import { shownPosition } from "../../../../convex/positions/positionTables";
 import { playerCardPath } from "../../../playerCard/paths";
 import { playerCardWords } from "../../../shared/words";
 import { MoreLink } from "../../../ui/MoreLink";
@@ -88,7 +89,7 @@ export function TacticsPlayerPanel({
     slot === null ? [] : "starter" in place ? rolesFor(slot, place.formation, player.positions) : everyRoleOf(slot).filter(({ key }) => takesRole(player.positions, key));
   const playing = starter === null ? null : roleIn(starter, starter.role).key;
   const row = season?.get(player.playerCode);
-  const where = "starter" in place ? startingWhereWords(player.clubShortName, starterLabelOf(place.starter)) : benchWhereWords(player.clubShortName, place.benchIndex);
+  const where = "starter" in place ? startingWhereWords(player.clubShortName, shownPosition(starterLabelOf(place.starter))) : benchWhereWords(player.clubShortName, place.benchIndex);
   return (
     <section aria-labelledby={titleId} className="bg-panel">
       <div className="flex items-center gap-2 bg-plate py-1 pl-3 shadow-bevel-plate">

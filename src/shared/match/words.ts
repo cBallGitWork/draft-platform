@@ -3,6 +3,7 @@
 
 import type { PlayingState } from "../../../convex/football/matchScores";
 import type { MatchBreakdown } from "../../../convex/matchup/matchupShape";
+import { shownPosition } from "../../../convex/positions/positionTables";
 import type { CategoryWhy, Cut, PricedBy, SlotValue } from "../../../convex/scoring/scoring";
 import { figureWords } from "../../../convex/shared/numberWords";
 import { STARS_WINDOW } from "../../../convex/stars/stars";
@@ -140,7 +141,7 @@ const pricedByWords = (pricedBy: PricedBy) => {
     case "area":
       return ` for ${AREA_PLAYER_WORDS[pricedBy.area]}`;
     case "position":
-      return ` for ${pricedBy.position}`;
+      return ` for ${shownPosition(pricedBy.position)}`;
     case "formation":
       return ` for a ${pricedBy.formation}`;
     default:

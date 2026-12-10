@@ -1,4 +1,5 @@
 import type { MatchupBenchSlot, MatchupStarter } from "../../convex/matchup/matchupShape";
+import { shownPosition } from "../../convex/positions/positionTables";
 import { Shirt } from "../ui/pitch/Shirt";
 import { chipColoursOf } from "../ui/PositionChip";
 import { autoSubWords, badgeText, figureWords, noFigureWords, notCountingLabel, offWords, overriddenLabel, pitchPlayerLabel, statusLabels, statusText, tileButtonLabel } from "./words";
@@ -44,7 +45,7 @@ export function PlayerTile({ man, picking, strip, className }: { man: TileMan; p
   const colours = place === null ? null : chipColoursOf(place.label);
   const badge = strip || wentOff ? (wentOff ? offWords : badgeText(status)) : null;
   const figure = points === null ? noFigureWords : figureWords(points);
-  const roleStrip = strip && colours !== null && role !== null && place !== null ? { colours, label: place.label, role: role.name } : null;
+  const roleStrip = strip && colours !== null && role !== null && place !== null ? { colours, label: shownPosition(place.label), role: role.name } : null;
   // Every bit of text the tile shows, in its order, starts its button's name (WCAG 2.5.3; S12.14).
   const shown = [badge, number, figure, name, roleStrip?.label, roleStrip?.role].filter((bit) => bit !== null && bit !== undefined).join(" ");
   return (

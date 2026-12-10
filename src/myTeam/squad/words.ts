@@ -3,6 +3,7 @@
 
 import { LANE_WORDS } from "../../../convex/lineup/pitchWords";
 import type { Lane } from "../../../convex/lineup/pitch";
+import { shownPosition } from "../../../convex/positions/positionTables";
 import { failedWords, menuWords, notHeldLabel, ROLE_POINTS_WORDS, statColumns, statNames } from "../../shared/words";
 import { gameweekShort, gameweekWords } from "../../shared/when/words";
 import { benchShort, nextMatchesLong, nextMatchesShort, seasonOverWords } from "../words";
@@ -117,7 +118,7 @@ export const bestRoleNotRatedLabel = notHeldLabel("Best role");
 /** The panel's link to Tactics, with him selected there (#1008). */
 export const setRoleWords = "Set his role";
 /** Where he stands in the gameweek being set, under its gameweekShort: "Starting, W right"; "Bench, S3". */
-export const startingInWords = (slot: string, lane: Lane) => `Starting, ${slot} ${LANE_WORDS[lane]}`;
+export const startingInWords = (slot: string, lane: Lane) => `Starting, ${shownPosition(slot)} ${LANE_WORDS[lane]}`;
 export const benchedInWords = (place: number) => `Bench, ${benchShort(place)}`;
 
 /** The squad number box's name, for one player (#13). */

@@ -75,7 +75,7 @@ describe("the list", () => {
     expect(rice.getByText("ARS").getAttribute("title")).toBe("Arsenal");
     expect(rice.getByText("ARS").previousElementSibling!.getAttribute("data-club-mark")).toBe("drawn");
     // His main position's chip, every position of his on hover.
-    expect(rice.getByText("CDM").closest("td")!.getAttribute("title")).toBe("CDM, CM");
+    expect(rice.getByText("DM").closest("td")!.getAttribute("title")).toBe("DM, CM");
     expect(rice.queryByText("CM")).toBeNull();
     expect(rowOf("Rice").querySelector("th")!.getAttribute("title")).toBe("Rice in full");
   });

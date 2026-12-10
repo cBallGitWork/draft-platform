@@ -8,6 +8,7 @@ import { STARTER_COUNT, type LineupProblem } from "./lineup";
 import { AREA_COUNT_WORDS, AREA_IN_WORDS, LANE_WORDS } from "./pitchWords";
 import { BACK_THREE, roleName } from "./roles";
 import { LINE_NAMES } from "../shared/lineNames";
+import { shownPositions } from "../positions/positionTables";
 
 /** A player's name, by his code. */
 type NameOf = (playerCode: number) => string;
@@ -54,7 +55,7 @@ export function problemWords(problem: LineupProblem, nameOf: NameOf): string {
       return `${nameOf(problem.playerCode)} has no positions yet, so he can't start.`;
     case "outsideHisAreas": {
       // A starter with no positions row is held with none (heldPositionsOf), so he is refused here.
-      const plays = problem.positions.length === 0 ? "has no positions" : `plays ${problem.positions.join(", ")}`;
+      const plays = problem.positions.length === 0 ? "has no positions" : `plays ${shownPositions(problem.positions)}`;
       return `${nameOf(problem.playerCode)} ${plays}, so he can't play ${LANE_WORDS[problem.lane]} ${AREA_IN_WORDS[problem.area]}.`;
     }
     case "aboveMaximum":
@@ -66,7 +67,7 @@ export function problemWords(problem: LineupProblem, nameOf: NameOf): string {
     case "noBackThree":
       return `${nameOf(problem.playerCode)} can only play ${roleName(problem.role)} with ${BACK_THREE} or more centre-backs. You have ${problem.centreBacks}.`;
     case "roleNotHis":
-      return `${nameOf(problem.playerCode)} plays ${problem.positions.join(", ")}, so he can't play ${roleName(problem.role)}.`;
+      return `${nameOf(problem.playerCode)} plays ${shownPositions(problem.positions)}, so he can't play ${roleName(problem.role)}.`;
     case "lineUnknown":
       return `${nameOf(problem.playerCode)} plays none of ${LINE_NAMES.join(", ")} yet, so he can't start.`;
     case "lineAboveMaximum":

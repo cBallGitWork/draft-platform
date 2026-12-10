@@ -22,7 +22,7 @@ const tenOn =(role: string) => ({
 
 describe.each([
   ["attackingMidfieldShadowStriker", "SS"],
-  ["carrier", "CAM"],
+  ["carrier", "AM"], // S06.13: CAM reads AM
 ])("S06.10: the slot behind the striker on %s", (role, label) => {
   it(`reads ${label} in the Selection table`, async () => {
     await openedPitch(tenOn(role));

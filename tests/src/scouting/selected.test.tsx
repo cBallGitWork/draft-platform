@@ -49,7 +49,7 @@ describe("selecting a player", () => {
   it("a row opens his panel: his season points and minutes, and the row is marked", async () => {
     openScouting(WITH_FIGURES);
     await userEvent.click(await screen.findByRole("button", { name: selectPlayerLabel("Rice", "CDM") }));
-    const panel = panelOf("CDM");
+    const panel = panelOf("DM");
     expect(within(panel).getByText("Rice")).toBeTruthy();
     expect(factIn(panel, panelSeasonPointsWords).textContent).toBe("42");
     expect(factIn(panel, panelMinutesWords("season", null)).textContent).toBe("540");
@@ -60,13 +60,13 @@ describe("selecting a player", () => {
     openScouting({ ...WITH_FIGURES, pointsSeason: 2025 });
     await userEvent.click(await screen.findByRole("button", { name: selectPlayerLabel("Rice", "CDM") }));
     expect(panelMinutesWords("season", 2025)).toBe("Minutes in 25/26");
-    expect(factIn(panelOf("CDM"), panelMinutesWords("season", 2025)).textContent).toBe("540");
+    expect(factIn(panelOf("DM"), panelMinutesWords("season", 2025)).textContent).toBe("540");
   });
 
   it("a player with no points yet reads '—', saying why", async () => {
     await openOnAll();
     await userEvent.click(rowOf("Palmer"));
-    const points = factIn(panelOf("CAM"), panelSeasonPointsWords);
+    const points = factIn(panelOf("AM"), panelSeasonPointsWords);
     expect(points.textContent).toBe(noFigureWords);
     expect(points.getAttribute("title")).toBe(noPointsYetWords);
   });
@@ -74,7 +74,7 @@ describe("selecting a player", () => {
   it("offers the player card's pickup and shortlist, and asks the server for each", async () => {
     const app = openScouting({ ...WITH_FIGURES, actions: new Map([[RICE.code, { kind: "pickUp", squad: [] }]]) });
     await userEvent.click(await screen.findByRole("button", { name: selectPlayerLabel("Rice", "CDM") }));
-    const panel = panelOf("CDM");
+    const panel = panelOf("DM");
     await userEvent.click(within(panel).getByRole("button", { name: pickUpWords }));
     expect(app.scouting.waiverChanges.pickUp).toHaveBeenCalledWith(league.leagueId, RICE.code, null);
     await userEvent.click(within(panel).getByRole("button", { name: addToShortlistWords }));
@@ -84,34 +84,34 @@ describe("selecting a player", () => {
   it("links to his card, and ✕ closes the panel", async () => {
     const app = openScouting();
     await userEvent.click(await screen.findByRole("button", { name: selectPlayerLabel("Rice", "CDM") }));
-    const card = within(panelOf("CDM")).getByRole("link", { name: playerCardLinkWords });
+    const card = within(panelOf("DM")).getByRole("link", { name: playerCardLinkWords });
     expect(card.getAttribute("href")).toBe(playerCardPath(league.leagueId, RICE.code));
 
-    await userEvent.click(within(panelOf("CDM")).getByRole("button", { name: closePanelLabel }));
-    expect(screen.queryByRole("region", { name: /^CDM/ })).toBeNull();
+    await userEvent.click(within(panelOf("DM")).getByRole("button", { name: closePanelLabel }));
+    expect(screen.queryByRole("region", { name: /^DM/ })).toBeNull();
     expect(app.path()).not.toBe(playerCardPath(league.leagueId, RICE.code));
   });
 
   it("UI-165 (spec/12 The frame: keyboard): Escape closes the panel, as ✕ does", async () => {
     openScouting();
     await userEvent.click(await screen.findByRole("button", { name: selectPlayerLabel("Rice", "CDM") }));
-    expect(panelOf("CDM")).toBeTruthy();
+    expect(panelOf("DM")).toBeTruthy();
     await userEvent.keyboard("{Escape}");
-    expect(screen.queryByRole("region", { name: /^CDM/ })).toBeNull();
+    expect(screen.queryByRole("region", { name: /^DM/ })).toBeNull();
   });
 
   it("a pickup that takes him out of the free agents still shows on his panel, with the period's minutes (#1551)", async () => {
     const app = openScouting(WITH_FIGURES);
     await userEvent.click(await screen.findByRole("button", { name: selectPlayerLabel("Rice", "CDM") }));
     expect(lastAsk(app)[5]).toBe(RICE.code);
-    expect(within(panelOf("CDM")).getByText(freeAgentWords)).toBeTruthy();
+    expect(within(panelOf("DM")).getByText(freeAgentWords)).toBeTruthy();
 
     // The server now has Rice on Saka Potatoes, with 90 minutes over the last 4: the free agents list drops him.
     const pickedUp = WITH_FIGURES.players!.map((player) => (player.code === RICE.code ? { ...player, ownerTeamName: "Saka Potatoes", figures: { ...NO_FIGURES, minutes: 90 } } : player));
     app.scouting.usePlayersList.mockImplementation(fakeScouting({ ...WITH_FIGURES, players: pickedUp }).usePlayersList);
     await userEvent.selectOptions(screen.getByRole("combobox", { name: periodLabel }), periodWords.last4);
     expect(screen.queryByRole("button", { name: selectPlayerLabel("Rice", "CDM") })).toBeNull();
-    const panel = panelOf("CDM");
+    const panel = panelOf("DM");
     expect(within(panel).getByText("Saka Potatoes")).toBeTruthy();
     expect(within(panel).queryByText(freeAgentWords)).toBeNull();
     expect(factIn(panel, panelMinutesWords("last4", null)).textContent).toBe("90");
@@ -124,7 +124,7 @@ describe("selecting a player", () => {
     const gone = fakeScouting({ ...WITH_FIGURES, players: WITH_FIGURES.players!.filter(({ code }) => code !== RICE.code) }).usePlayersList;
     app.scouting.usePlayersList.mockImplementation(gone);
     await userEvent.selectOptions(screen.getByRole("combobox", { name: periodLabel }), periodWords.last4);
-    expect(screen.queryByRole("region", { name: /^CDM/ })).toBeNull();
+    expect(screen.queryByRole("region", { name: /^DM/ })).toBeNull();
 
     // Saka's list is still loading, so the last one, kept null for Rice, stays up.
     app.scouting.usePlayersList.mockImplementation((...args) => (args[5] === SAKA.code ? undefined : gone(...args)));
@@ -160,7 +160,7 @@ describe("his figures per 90", () => {
   it("lists his area's stats per 90 with a bar as long as his percentile against the area's players, hover giving it", async () => {
     await openOnAll({ ...HELD, totals: TOTALS });
     await userEvent.click(rowOf("Palmer"));
-    const panel = panelOf("CAM");
+    const panel = panelOf("AM");
     expect(within(panel).getByText(per90Words("season"))).toBeTruthy();
     expect(within(panel).getByText(versusWords("attackingMidfield"))).toBeTruthy();
     const goals = rowIn(panel, PER90_STAT_NAMES.goals_scored);
@@ -173,7 +173,7 @@ describe("his figures per 90", () => {
   it("under 270 minutes he has figures but no bar, saying why", async () => {
     await openOnAll({ ...HELD, totals: TOTALS });
     await userEvent.click(rowOf("Rice"));
-    const panel = panelOf("CDM");
+    const panel = panelOf("DM");
     expect(within(panel).getByText(notRankedWords)).toBeTruthy();
     expect(within(rowIn(panel, PER90_STAT_NAMES.goals_scored)).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["0.5", "", noFigureWords]);
     expect(within(panel).queryByRole("img", { name: /percentile/ })).toBeNull();
@@ -184,7 +184,7 @@ describe("his figures per 90", () => {
     await userEvent.selectOptions(screen.getByRole("combobox", { name: statLabel }), "Saves");
     await userEvent.click(rowOf("Palmer"));
     expect(app.scouting.usePer90.mock.lastCall).toEqual([league.leagueId, PALMER.code, "saves", "season"]);
-    expect(within(panelOf("CAM")).getByRole("rowheader", { name: PER90_STAT_NAMES.saves })).toBeTruthy();
+    expect(within(panelOf("AM")).getByRole("rowheader", { name: PER90_STAT_NAMES.saves })).toBeTruthy();
   });
 });
 
@@ -205,7 +205,7 @@ describe("a pending claim on him", () => {
     const claims = [claimOn("c1", SAKA, THU), claimOn("c2", PALMER, WED), claimOn("c3", RICE, WED), claimOn("c4", SAKA, WED, false)];
     const app = await openOnAll({ ...HELD, claims });
     await userEvent.click(rowOf("Rice"));
-    expect(within(panelOf("CDM")).getByRole("link", { name: yourClaimWords(2, { at: WED, skippedIf: null }) })).toBeTruthy();
+    expect(within(panelOf("DM")).getByRole("link", { name: yourClaimWords(2, { at: WED, skippedIf: null }) })).toBeTruthy();
     expect(yourClaimWords(2, { at: WED, skippedIf: null })).toBe("Your bid 2, settles Wed");
     expect(yourClaimWords(2, { at: WED, skippedIf: 12 })).toBe("Your bid 2, settles after GW12's last match");
     await userEvent.click(rowOf("Saka"));
@@ -216,7 +216,7 @@ describe("a pending claim on him", () => {
   it("with no claim of his on him, the panel says nothing of claims", async () => {
     await openOnAll({ ...HELD, claims: [claimOn("c1", PALMER, WED, false)] });
     await userEvent.click(rowOf("Palmer"));
-    expect(within(panelOf("CAM")).queryByRole("link", { name: /^Your claim/ })).toBeNull();
+    expect(within(panelOf("AM")).queryByRole("link", { name: /^Your claim/ })).toBeNull();
   });
 });
 
@@ -226,7 +226,7 @@ describe("the shortlist in the list", () => {
     expect(within(rowOf("Palmer")).getByRole("img", { name: shortlistedLabel })).toBeTruthy();
     expect(within(rowOf("Rice")).queryByRole("img", { name: shortlistedLabel })).toBeNull();
     await userEvent.click(rowOf("Palmer"));
-    expect(within(panelOf("CAM")).getByRole("img", { name: shortlistedLabel })).toBeTruthy();
+    expect(within(panelOf("AM")).getByRole("img", { name: shortlistedLabel })).toBeTruthy();
   });
 });
 

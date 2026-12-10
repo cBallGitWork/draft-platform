@@ -5,7 +5,8 @@ import type { Area, Lane } from "../../../convex/lineup/pitch";
 import type { Side } from "../../../convex/lineup/instructions";
 import type { AreaLimit } from "../../../convex/lineup/lineup";
 import { AREA_IN_WORDS, AREA_WORDS, LANE_WORDS } from "../../../convex/lineup/pitchWords";
-import { failedWords, listSeparator, menuWords, notHeldLabel } from "../../shared/words";
+import { failedWords, menuWords, notHeldLabel } from "../../shared/words";
+import { shownPosition, shownPositions } from "../../../convex/positions/positionTables";
 import { bestRoleExplained, roleFitExplained } from "../../shared/match/words";
 import { timeOfDayWords } from "../../shared/when/words";
 import { gameweekShort } from "../header/words";
@@ -17,8 +18,6 @@ export { BENCH_TITLE } from "../../shared/words";
 
 export const tacticsLoadingWords = "Loading your line-up…";
 export { seasonOverWords } from "../words";
-
-const positionsWords = (positions: readonly string[]) => positions.join(listSeparator);
 
 /** The pitch's panel: its plate names the formation the eleven stand in, where it is a preset or a
  *  classic formation. */
@@ -36,7 +35,7 @@ export const landingSubject = (name: string, role: string) => `${name} as ${role
  *  voice saying what it sees reaches him (WCAG 2.5.3; S12.14), then his positions and his cell:
  *  "11 PCH ST Haaland IPS (A), ST, in Attack, centre". */
 export const playerOnPitchLabel = (shown: string, positions: readonly string[], area: Area, lane: Lane) => `${shown}, ${onPitchWords(positions, area, lane)}`;
-export const onPitchWords = (positions: readonly string[], area: Area, lane: Lane) => `${positionsWords(positions)}, in ${cellWords(area, lane)}`;
+export const onPitchWords = (positions: readonly string[], area: Area, lane: Lane) => `${shownPositions(positions)}, in ${cellWords(area, lane)}`;
 /** A lit player on the pitch: what his block shows, then the swap (WCAG 2.5.3; S12.14). */
 export const swapOnPitchLabel = (shown: string, name: string, other: string) => `${shown}, ${swapLabel(name, other)}`;
 export const emptySlotLabel = (area: Area, lane: Lane) => `Empty position: ${cellWords(area, lane)}`;
@@ -49,7 +48,7 @@ export const runsExplained = "Each arrow shows where a player's role takes him i
 /** For screen readers, what is in hand: nobody, or the player picked up. */
 export const pickHintWords = "Choose a player to move or swap.";
 export const movingHintWords = (name: string, positions: readonly string[]) =>
-  `${name} (${positionsWords(positions)}) chosen. Pick a lit spot or the player to swap him with. Escape puts him back.`;
+  `${name} (${shownPositions(positions)}) chosen. Pick a lit spot or the player to swap him with. Escape puts him back.`;
 
 /** The toolbar over the pitch and the table (the approved Tactics picture). */
 export const toolbarLabel = "Formation, presets and moves";
@@ -136,7 +135,7 @@ export const emptyBenchWords = "Nobody on the bench.";
 export const startingWhereWords = (club: string | null, slot: string) => (club === null ? slot : `${club}, ${slot}`);
 export const benchWhereWords = (club: string | null, index: number) => startingWhereWords(club, benchPlaceWords(index));
 export const closeSelectedLabel = (name: string) => `Close ${name}'s panel`;
-export const rolesHead = (slot: string) => `Role, ${slot} position`;
+export const rolesHead = (slot: string) => `Role, ${shownPosition(slot)} position`;
 export const pointsPerActionHead = "Points per action";
 export const nowWords = "now";
 export const pointsPerActionPlaceholder = (role: string) => `What ${role} scores more and less for shows here once role scoring is live`;
@@ -163,11 +162,11 @@ export const playerCardLabel = (name: string) => `${name}'s player card`;
 
 /** The mark after a player's name while one of his positions is at stake (#23; Craig, 6 Nov 2026),
  *  read on hover and by screen readers. */
-export const flaggedMarkLabel = (position: string, startsElsewhere: number) => `${position} at risk: his last ${startsElsewhere} starts were elsewhere`;
-export const outOfPositionMarkLabel = (position: string) => `Out of position: no longer plays ${position}`;
+export const flaggedMarkLabel = (position: string, startsElsewhere: number) => `${shownPosition(position)} at risk: his last ${startsElsewhere} starts were elsewhere`;
+export const outOfPositionMarkLabel = (position: string) => `Out of position: no longer plays ${shownPosition(position)}`;
 export const LINEUP_CHECK_TITLE = "Line-up check";
 /** A line of the lineup check for each starter out of position (#23; Craig, 6 Nov 2026). */
-export const outOfPositionLineWords = (position: string) => `: out of position at ${position}`;
+export const outOfPositionLineWords = (position: string) => `: out of position at ${shownPosition(position)}`;
 /** A line for each starter with FPL news, the note word for word (Craig, 13 Nov 2026, on #1976). */
 export const newsLineWords = (news: string) => `: ${news}`;
 /** A line for each area whose starters a lowered or raised league limit leaves outside it, to fix

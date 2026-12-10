@@ -20,7 +20,7 @@ import { shownSeasonPoints } from "./shownSeasonPoints";
 // manager's squad is full, so Compare's pickup names who goes (answer 4).
 
 const yourPlayer = v.object({
-  /** The selected player's main position, which the button names ("Compare with your CAM"). */
+  /** The selected player's main position, which the button names ("Compare with your AM", its stored CAM shown as S06.13 says). */
   position,
   code: v.number(),
   name: v.string(),
