@@ -1,9 +1,10 @@
 import { expect, test } from "vitest";
-import { codesByOpta, fixtureCodeIn, keyedClubs, keyedPlayers, matchPlayers, namedMen } from "../../../convex/football/feedIds";
+import { codesByOpta, fixtureCodeIn, keyedClubs, keyedMatches, keyedPlayers, matchPlayers, namedMen } from "../../../convex/football/feedIds";
 import { fplStatLines } from "../../../convex/football/fpl/fplLive";
+import { matchSlots, plStatLines, requireFixtureCode } from "../../../convex/football/premierLeague/plMatch";
 import { MADE_UP_CODES } from "../../support/convex/test.harness";
 import { recordedFpl } from "../../support/recorded/fpl.payloads";
-import { fplElementsWithout, FULL_STATS, MATCH, recordedGw6, recordedPlFixture } from "../../support/recorded/gw6.payloads";
+import { fplElementsWithout, FULL_STATS, hullEvertonReads, MATCH, recordedGw6, recordedPlFixture } from "../../support/recorded/gw6.payloads";
 
 const { fpl, pl } = recordedGw6();
 const fplCodes = fpl.fixtures.map((fixture) => fixture.code);
@@ -101,6 +102,55 @@ test("S20.34: on Sportmonks' ids FPL's live stats come out on them, and a man no
   expect(codes).not.toContain(FULL_STATS.coyle.code);
   expect(codes).toContain(MADE_UP_CODES + FULL_STATS.mcBurnie.code);
   expect(lines).toHaveLength(unkeyed.filter(({ playerCode }) => playerCode !== FULL_STATS.coyle.code).length);
+});
+
+/** Each match's made-up Sportmonks id, every match but `unlinked` linked. */
+function matchLinksBut(...unlinked: number[]): Map<number, number> {
+  return new Map(fplCodes.flatMap((code) => (unlinked.includes(code) ? [] : [[code, MADE_UP_CODES + code] as const])));
+}
+
+test("S20.34: with matches on FPL's codes the fixtures pass as they are, and no match is hidden", () => {
+  const keyed = keyedMatches(fpl.fixtures, null);
+
+  expect(keyed.fixtures).toBe(fpl.fixtures);
+  expect(keyed.hiddenIds.size).toBe(0);
+  expect(fixtureCodeIn(hullEverton, null)).toBe(MATCH.hullEverton.code);
+});
+
+test("S20.34: on Sportmonks' ids FPL's and the Premier League's matches come out on theirs, and a match no link places stays out", () => {
+  const links = matchLinksBut(MATCH.hullEverton.code);
+  const { fixtures, hiddenIds } = keyedMatches(fpl.fixtures, links);
+
+  expect(fixtures.map(({ code }) => code).sort()).toEqual(fplCodes.filter((code) => code !== MATCH.hullEverton.code).map((code) => MADE_UP_CODES + code).sort());
+  expect(hiddenIds).toEqual(new Set(fpl.fixtures.filter(({ code }) => code === MATCH.hullEverton.code).map(({ id }) => id)));
+  const other = pl.round.content.find((fixture) => fixtureCodeIn(fixture) !== MATCH.hullEverton.code)!;
+  expect(fixtureCodeIn(other, links)).toBe(MADE_UP_CODES + fixtureCodeIn(other)!);
+  expect(fixtureCodeIn(hullEverton, links)).toBeNull();
+});
+
+test("S20.34: on Sportmonks' ids FPL's live stats come out on the match's, and a match no link places gives no line", () => {
+  const linesBut = (...unlinked: number[]) => {
+    const { fixtures, hiddenIds } = keyedMatches(fpl.fixtures, matchLinksBut(...unlinked));
+    return fplStatLines(fpl.live, fpl.bootstrap.elements, fixtures, new Set(), hiddenIds);
+  };
+  const unkeyed = fplStatLines(fpl.live, fpl.bootstrap.elements, fpl.fixtures);
+  const otherMatch = fplCodes.find((code) => code !== MATCH.hullEverton.code)!;
+
+  expect(linesBut(otherMatch)).toEqual(unkeyed.map((line) => ({ ...line, fixtureCode: MADE_UP_CODES + line.fixtureCode })));
+  expect(unkeyed.length).toBeGreaterThan(0);
+  expect(linesBut(MATCH.hullEverton.code)).toEqual(unkeyed.filter(({ fixtureCode }) => fixtureCode !== MATCH.hullEverton.code));
+});
+
+test("S20.34: on Sportmonks' ids a team sheet's slots and stat lines come out on the match's, and a match no link places throws", () => {
+  const links = matchLinksBut();
+  const keyed = MADE_UP_CODES + MATCH.hullEverton.code;
+
+  expect(new Set(matchSlots(hullEverton, codeByOpta, { matchIds: links }).slots.map(({ fixtureCode }) => fixtureCode))).toEqual(new Set([keyed]));
+  expect(new Set(plStatLines(hullEverton, hullEvertonReads(recordedGw6()), codeByOpta, links).lines.map(({ fixtureCode }) => fixtureCode))).toEqual(new Set([keyed]));
+  expect(requireFixtureCode(hullEverton, links)).toBe(keyed);
+  expect(() => requireFixtureCode(hullEverton, matchLinksBut(MATCH.hullEverton.code))).toThrow(
+    `PL fixture ${MATCH.hullEverton.pl} is FPL's match ${MATCH.hullEverton.code}, which no link places on a Sportmonks id`,
+  );
 });
 
 test("S20.34: with clubs on FPL's codes the bootstrap passes as it is", () => {

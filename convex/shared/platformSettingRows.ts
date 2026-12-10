@@ -5,14 +5,14 @@ import type { MutationCtx, QueryCtx } from "../_generated/server";
 // Reading and writing one platform setting's row (#200): the one home for every platform-wide
 // setting, `platformSettings`, one row per name. Each setting's owner keeps its default and its
 // checks: the dashboard's in admin/platformSettings.ts, positions from starts' in
-// positions/positionSettings.ts, the keys players and clubs are on in football/sportmonks/fplLinksSync.ts.
+// positions/positionSettings.ts, the keys players, clubs and matches are on in football/sportmonks/fplLinksSync.ts.
 
 type SettingRow = Doc<"platformSettings">;
 export type PlatformSettingName = SettingRow["name"];
 
 /** The settings that aren't a number: whether positions from starts wait for the admin, and the keys
- *  players and clubs are on. */
-type WordRow = Extract<SettingRow, { name: "positionsApproveMode" | "playerKey" | "clubKey" }>;
+ *  players, clubs and matches are on. */
+type WordRow = Extract<SettingRow, { name: "positionsApproveMode" | "playerKey" | "clubKey" | "matchKey" }>;
 
 /** What a setting holds: a number, or for those that aren't, its word. */
 export type PlatformSettingValue<N extends PlatformSettingName> = N extends WordRow["name"] ? Extract<WordRow, { name: N }>["value"] : number;

@@ -3,10 +3,10 @@
 // a fixture's is "g" + FPL's fixture `code`, and a player's is FPL's `opta_code` (checked in
 // docs/pl-match-stats.md). Only FPL's season-stable codes come out, never its per-season ids, and a
 // man's comes out as his Sportmonks id once players are keyed on them (`keyedPlayers`), a club's
-// once clubs are (`keyedClubs`). A man who
-// matches no one is reported to the caller, never dropped.
+// once clubs are (`keyedClubs`), a match's once matches are (`keyedMatches`, `fixtureCodeIn`). A man
+// who matches no one is reported to the caller, never dropped.
 
-import type { RawBootstrap } from "./fpl/fpl";
+import type { RawBootstrap, RawFixture } from "./fpl/fpl";
 import type { RawPlFixture, RawPlSquadPlayer } from "./premierLeague/premierLeague";
 
 /** FPL's bootstrap with each man on the key players are on (S20.34). `sportmonksIds`, each FPL
@@ -51,11 +51,31 @@ export interface UnmatchedPlayer {
   opta: string | null;
 }
 
-/** FPL's fixture code inside a Premier League fixture's `altIds.opta`, or null when it carries
- *  none (a read without `altIds=true`) or carries it in another form. */
-export function fixtureCodeIn(fixture: RawPlFixture): number | null {
+/** Each FPL fixture code's Sportmonks id through the link, or null while matches are on FPL's codes. */
+export type MatchIds = ReadonlyMap<number, number> | null;
+
+/** FPL's fixtures with each match on the key matches are on (S20.34): as they are while `matchIds`
+ *  is null, otherwise each on its Sportmonks id, and a match no link places left out, as an unlinked
+ *  signing is (`keyedPlayers`), its per-season id in `hiddenIds`. */
+export function keyedMatches(fixtures: RawFixture[], matchIds: MatchIds): { fixtures: RawFixture[]; hiddenIds: Set<number> } {
+  const hiddenIds = new Set<number>();
+  if (matchIds === null) return { fixtures, hiddenIds };
+  const keyed = fixtures.flatMap((fixture) => {
+    const code = matchIds.get(fixture.code);
+    if (code === undefined) hiddenIds.add(fixture.id);
+    return code === undefined ? [] : [{ ...fixture, code }];
+  });
+  return { fixtures: keyed, hiddenIds };
+}
+
+/** A Premier League fixture's key: FPL's fixture code inside its `altIds.opta`, or that code's
+ *  Sportmonks id once matches are on them (`matchIds`). Null when it carries none (a read without
+ *  `altIds=true`), carries it in another form, or no link places it. */
+export function fixtureCodeIn(fixture: RawPlFixture, matchIds: MatchIds = null): number | null {
   const found = /^g(\d+)$/.exec(fixture.altIds?.opta ?? "");
-  return found === null ? null : Number(found[1]);
+  if (found === null) return null;
+  const code = Number(found[1]);
+  return matchIds === null ? code : (matchIds.get(code) ?? null);
 }
 
 /** FPL's `opta_code` → `code`, for every player that has one. A code given to two players is a
