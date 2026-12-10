@@ -34,6 +34,14 @@ describe("searching the Guide", () => {
     expect((await searchFor("zzyzx")).entries).toEqual([{ formation: { kind: first.kind, name: first.name } }]);
   });
 
+  test("S23.10: a formation's entry matches from the start of a word, as the admin's do", async () => {
+    const [first] = LISTED_FORMATIONS;
+    const formation = { kind: first.kind, name: first.name };
+    await (await asAdmin(t)).mutation(api.guide.guide.editFormationEntry, { formation, text: "Qqimprove the wide men, then (qqprov.) push on." });
+    expect((await searchFor("qqprov")).entries).toEqual([{ formation }]);
+    expect((await searchFor("qimprove")).entries).toEqual([]);
+  });
+
   test("S23.4: a visitor can't search it", async () => {
     await expectRefused(t.query(api.guide.guideSearch.search, { term: "prov" }), refusals.signedOut);
   });
