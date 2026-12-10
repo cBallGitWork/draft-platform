@@ -225,7 +225,7 @@
   "mail/deadlineLetter:fileLeague": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}}},
   "mail/deadlineLetter:keepStood": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"gameweek":{"fieldType":{"type":"number"},"optional":false}}},
   "mail/mail:latest": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}}},
-  "mail/mail:letters": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":true}}},
+  "mail/mail:letters": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":true},"before":{"fieldType":{"type":"id","tableName":"letters"},"optional":true}}},
   "mail/mail:open": {"type":"object","value":{"letterId":{"fieldType":{"type":"id","tableName":"letters"},"optional":false}}},
   "mail/mail:unreadCount": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":true}}},
   "mail/mail:writeToLeague": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"subject":{"fieldType":{"type":"string"},"optional":false},"body":{"fieldType":{"type":"string"},"optional":false}}},

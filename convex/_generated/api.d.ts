@@ -209,6 +209,7 @@ import type * as mail_deadlineLetterWords from "../mail/deadlineLetterWords.js";
 import type * as mail_draftLetterWords from "../mail/draftLetterWords.js";
 import type * as mail_letterLinks from "../mail/letterLinks.js";
 import type * as mail_letterMoments from "../mail/letterMoments.js";
+import type * as mail_letterPages from "../mail/letterPages.js";
 import type * as mail_letterShape from "../mail/letterShape.js";
 import type * as mail_letterWords from "../mail/letterWords.js";
 import type * as mail_letters from "../mail/letters.js";
@@ -717,6 +718,7 @@ declare const fullApi: ApiFromModules<{
   "mail/draftLetterWords": typeof mail_draftLetterWords;
   "mail/letterLinks": typeof mail_letterLinks;
   "mail/letterMoments": typeof mail_letterMoments;
+  "mail/letterPages": typeof mail_letterPages;
   "mail/letterShape": typeof mail_letterShape;
   "mail/letterWords": typeof mail_letterWords;
   "mail/letters": typeof mail_letters;
