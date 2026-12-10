@@ -18,49 +18,54 @@ export type CodePlace = {
   readonly inLists?: Readonly<Record<string, string>>;
 };
 
+/** A table whose codes all sit under the list's own key, however deep. */
+export const NESTED = { nested: true } as const satisfies CodePlace;
+/** A table whose row is keyed on its own `code`. */
+export const OWN_CODE = { fields: ["code"] } as const satisfies CodePlace;
+
 /** Each table holding player codes, and where in its rows. */
 export const PLAYER_CODE_PLACES = {
   // Squads, the draft, lineups, waivers and trades.
-  squadPlayers: { nested: true },
-  shortlistPlayers: { nested: true },
-  leagueEvents: { nested: true },
-  draftPicks: { nested: true },
+  squadPlayers: NESTED,
+  shortlistPlayers: NESTED,
+  leagueEvents: NESTED,
+  draftPicks: NESTED,
   draftLists: { fields: ["queue", "doNotDraft"] },
   draftRanking: { inLists: { players: "code" } },
   lineups: { nested: true, fields: ["bench", "keptOutOfPosition"] },
-  waiverPlayers: { nested: true },
+  waiverPlayers: NESTED,
   waiverClaims: { nested: true, fields: ["dropCode"] },
   tradeOffers: { fields: ["gives", "gets"] },
   closedTradeOffers: { fields: ["gives", "gets"] },
   // Scouting, stars, positions and the admin's say.
-  scouts: { nested: true },
-  scoutingPlayers: { fields: ["code"] },
-  deadlineStars: { nested: true },
-  playerRoleStars: { nested: true },
-  playerPositions: { fields: ["code"] },
-  positionWarnings: { nested: true },
-  availabilitySettings: { fields: ["code"] },
-  clubNumbers: { fields: ["code"] },
+  scouts: NESTED,
+  scoutingPlayers: OWN_CODE,
+  deadlineStars: NESTED,
+  playerRoleStars: NESTED,
+  playerPositions: OWN_CODE,
+  positionWarnings: NESTED,
+  availabilitySettings: OWN_CODE,
+  clubNumbers: OWN_CODE,
   // Scores and the table's lines.
-  pointsOverrides: { nested: true },
-  awards: { nested: true },
+  pointsOverrides: NESTED,
+  awards: NESTED,
   // Match stats and season totals.
-  playerMatchStats: { nested: true },
-  lateStatCorrections: { nested: true },
-  playerSeasonStats: { nested: true },
-  playerSeasonPoints: { nested: true },
+  playerMatchStats: NESTED,
+  lateStatCorrections: NESTED,
+  playerSeasonStats: NESTED,
+  playerSeasonPoints: NESTED,
   abandonedMatches: { fields: ["teamSheet"] },
   // Live rows, team sheets and commentary.
-  liveMatchPrints: { nested: true },
-  thresholdStepReads: { nested: true },
-  thresholdSteps: { nested: true },
-  matchTeamSheets: { nested: true },
+  liveMatchPrints: NESTED,
+  thresholdStepReads: NESTED,
+  thresholdSteps: NESTED,
+  matchTeamSheets: NESTED,
   matchCommentary: { inLists: { lines: "playerCodes" } },
   commentaryChunks: { inLists: { lines: "playerCodes" } },
   // Past seasons.
-  pastPlayerMatchStats: { nested: true },
-  pastSeasonPlayers: { nested: true },
-  pastSeasonPoints: { nested: true },
+  pastPlayerMatchStats: NESTED,
+  pastSeasonPlayers: NESTED,
+  pastSeasonPoints: NESTED,
 } as const satisfies Partial<Record<TableNames, CodePlace>>;
 
 export type PlayerCodeTable = keyof typeof PLAYER_CODE_PLACES;

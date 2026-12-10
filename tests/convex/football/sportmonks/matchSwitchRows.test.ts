@@ -9,6 +9,7 @@ import { MATCH_CODE_PLACES, rowOnSportmonksMatchIds, sportmonksMatchIds, type Ma
 import { swapPlaceCodes } from "../../../../convex/football/sportmonks/playerSwitchRows";
 import { ARSENAL, CHELSEA, insertMatchLinks, SAKA, sportmonksIdOf } from "../../../support/convex/footballRows.harness";
 import { ANN, freshLeague } from "../../../support/convex/leagues.harness";
+import { KICKOFF } from "../../../support/convex/matchStats.harness";
 import { MADE_UP_CODES, SLOW_TEST, type TestConvex } from "../../../support/convex/test.harness";
 
 const unlinkedMatches = internal.football.sportmonks.savedMatchCodes.unlinkedMatches;
@@ -16,7 +17,6 @@ const MATCH_TABLES = Object.keys(MATCH_CODE_PLACES) as MatchCodeTable[];
 
 /** Two FPL matches, and a third only the admin's move log names. */
 const [MATCH, OTHER_MATCH, LOGGED_ONLY] = [MADE_UP_CODES + 1, MADE_UP_CODES + 2, MADE_UP_CODES + 3];
-const KICKOFF = Date.parse("2026-08-22T14:00:00Z");
 
 /** A league with a row in every listed place, each holding FPL's fixture codes, and both matches linked. */
 async function seededLeague() {

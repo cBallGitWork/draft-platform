@@ -1,7 +1,7 @@
 import type { TableNames } from "../../_generated/dataModel";
 import type { QueryCtx } from "../../_generated/server";
 import { linkedOf, MATCHES_MOST } from "./fplLinksSync";
-import { swapPlaceCodes, type CodePlace, type Row } from "./playerSwitchRows";
+import { NESTED, OWN_CODE, swapPlaceCodes, type CodePlace, type Row } from "./playerSwitchRows";
 
 // Every place saved data holds a match by FPL's fixture code, and the rewrite of one row onto
 // Sportmonks' fixture ids: the list the matches switch works from (#3164, part of #3020), the
@@ -13,7 +13,7 @@ import { swapPlaceCodes, type CodePlace, type Row } from "./playerSwitchRows";
 /** Each table holding fixture codes, and where in its rows. */
 export const MATCH_CODE_PLACES = {
   // The matches and their scores, moves and marks.
-  fixtures: { fields: ["code"] },
+  fixtures: OWN_CODE,
   matchScores: { fields: ["fixtureCode"] },
   matchMoves: { fields: ["fixtureCode"] },
   matchMoveLog: { fields: ["fixtureCode"] },
@@ -36,9 +36,9 @@ export const MATCH_CODE_PLACES = {
   // Positions: the sheets filed, and each man's starts, on his row and his Scouting copy.
   positionSheets: { fields: ["fixtureCode"] },
   playerPositions: { inLists: { starts: "fixtureCode" } },
-  scoutingPlayers: { nested: true },
+  scoutingPlayers: NESTED,
   // League events, the table's lines and the commissioner's overrides.
-  leagueEvents: { nested: true },
+  leagueEvents: NESTED,
   finalScores: { fields: ["fixtureCodes"] },
   // Its lines' and delays' matches nest under `vidiprinter`.
   liveScores: { nested: true, fields: ["fixtureCodes"] },
