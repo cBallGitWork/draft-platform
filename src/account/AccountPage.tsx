@@ -109,7 +109,7 @@ function EmailChange({ email, changeEmail }: { email: string; changeEmail: AuthA
         </form>
       ) : (
         <>
-          <button type="button" onClick={() => setOpen(true)} className="action self-start">
+          <button type="button" onClick={() => setOpen(true)} className="secondary-action self-start">
             {changeEmailWords}
           </button>
           <p className="text-muted">{changeEmailHint}</p>

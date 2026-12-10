@@ -9,7 +9,7 @@ import { ASKS_PER_HOUR } from "./signInLinks";
 export const emailChangeRefusals = {
   yours: "That's already your email.",
   taken: "That address already has an account here.", // Craig's line, 10 Dec 2026, on #3039
-  tooMany: `That's ${ASKS_PER_HOUR} links this hour. Try again later.`,
+  tooMany: `You've asked for ${ASKS_PER_HOUR} links this hour. Try again later.`,
   paused: "We've sent all the emails we can today. Try again tomorrow.",
   notSent: "The link didn't send. Try again.",
 };
@@ -19,11 +19,11 @@ export function emailChangeEmail(url: string, sentAt: number) {
   return {
     subject: datedSubject(`Confirm your new email for ${PRODUCT_NAME}`, sentAt),
     text: [
-      `Open this link to make this your email on ${PRODUCT_NAME}:`,
+      `Open this link to sign in to ${PRODUCT_NAME} with this address from now on.`,
       "",
       url,
       "",
-      `It ${LINK_WORKS_WORDS}. Until you open it, you still sign in with your old email. If you didn't ask for it, you can ignore this email.`,
+      `It ${LINK_WORKS_WORDS}. Until then, you sign in with your old email. If you didn't ask for this, ignore this email.`,
     ].join("\n"),
   };
 }
