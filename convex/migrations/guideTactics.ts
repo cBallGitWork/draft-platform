@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { internalMutation, type MutationCtx } from "../_generated/server";
 import { sectionsOf } from "../guide/guide";
-import { TACTICS } from "../guide/firstEntries";
+import { TACTICS } from "../guide/firstEntryWords";
 
 // The one-off for #2775 (spec/23 S23.7, S23.16): the Guide's Tactics section, which lists an entry
 // per formation and classic side. A section titled Tactics the admin already added becomes it;

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
-import { FIRST_GUIDE, TACTICS } from "../../../convex/guide/firstEntries";
+import { FIRST_GUIDE, TACTICS } from "../../../convex/guide/firstEntryWords";
 import { GUIDE_ENTRIES_MOST, GUIDE_SECTIONS_MOST, GUIDE_TEXT_MAX, GUIDE_TITLE_MAX } from "../../../convex/guide/guideLimits";
 import { actingAs, ANN, type TestConvex } from "../../support/convex/leagues.harness";
 import { asAdmin } from "../../support/convex/positionsSync.harness";

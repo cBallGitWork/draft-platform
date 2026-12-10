@@ -1,14 +1,14 @@
 import { v } from "convex/values";
 import { internalMutation } from "../_generated/server";
 import { holdText } from "../guide/entryTexts";
-import { FIRST_GUIDE, TACTICS } from "../guide/firstEntries";
+import { FIRST_GUIDE, TACTICS } from "../guide/firstEntryWords";
 import { entriesOf, guideRefusals, sectionsOf } from "../guide/guide";
 import { GUIDE_ENTRIES_MOST, GUIDE_SECTIONS_MOST } from "../guide/guideLimits";
 import { refuse } from "../shared/leagueAccess";
 import { tacticsSection } from "./guideTactics";
 
 // The one-off for #2748 (spec/23 S23.5, S23.12): loads Claude's first draft of the Guide
-// (guide/firstEntries.ts) as its starting entries. A section is found by its title, or added at the
+// (guide/firstEntryWords.ts) as its starting entries. A section is found by its title, or added at the
 // foot; Tactics is the section holding the formation entries, made so if it isn't yet. An entry
 // whose title its section already holds is left as it is, so the admin's edits win and running it
 // again does nothing. Run it once on each deployment, after migrations/guideTactics:
