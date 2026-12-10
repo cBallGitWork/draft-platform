@@ -6,6 +6,10 @@ import { ASKS_PER_HOUR } from "./signInLinks";
 // Changing your email (spec/25 S25.5, S25.6): what a manager is told when the ask is refused, and
 // the email carrying the link to the new address, in one place for Craig to change.
 
+/** The name the emailed link's token goes under in the Account page's address, which the page
+ *  reads back (src/account/paths.ts). */
+export const EMAIL_CHANGE_PARAM = "emailChange";
+
 export const emailChangeRefusals = {
   yours: "That's already your email.",
   taken: "That address already has an account here.", // Craig's line, 10 Dec 2026, on #3039

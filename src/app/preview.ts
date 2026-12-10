@@ -95,4 +95,5 @@ export const previewAuth: AuthActions = {
   changeDisplayName: previewSays(nameNotChangedWords),
   switchEmail: previewSays(emailNotSwitchedWords),
   changeEmail: previewSays(emailNotChangedWords),
+  confirmEmailChange: previewSays(emailNotChangedWords),
 };

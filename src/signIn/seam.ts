@@ -41,4 +41,7 @@ export type AuthActions = {
   /** Asks to move the signed-in person to `email`: a link goes there, and nothing changes until it
    *  is opened (spec/25 S25.5, S25.6). */
   changeEmail(email: string): Change;
+  /** Opens the change-email link holding `token`: the signed-in person moves to its new address
+   *  (spec/25 S25.6, S25.7). */
+  confirmEmailChange(token: string): Change;
 };

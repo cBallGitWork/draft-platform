@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { SwitchableEmail } from "../../convex/signIn/emailSwitches";
 import { PANEL_BODY, PageSection, Problem, Status } from "../ui/Panel";
 import { TickBox } from "../ui/TickBox";
@@ -10,6 +10,7 @@ import {
   changeEmailWords,
   displayNameHint,
   displayNameLabel,
+  emailChangedWords,
   emailLabel,
   emailSwitchWords,
   emailsTitle,
@@ -36,6 +37,7 @@ export function AccountPage({
   changeDisplayName,
   changeEmail,
   switchEmail,
+  emailLink,
 }: {
   displayName: string;
   email: string;
@@ -43,6 +45,8 @@ export function AccountPage({
   changeDisplayName: AuthActions["changeDisplayName"];
   changeEmail: AuthActions["changeEmail"];
   switchEmail: AuthActions["switchEmail"];
+  /** The change-email link the page was opened from, if it was. */
+  emailLink?: EmailLink;
 }) {
   const [name, setName] = useState(displayName);
   const [saved, setSaved] = useState(false);
@@ -70,23 +74,40 @@ export function AccountPage({
           {saveNameWords}
         </button>
       </form>
-      <EmailChange email={email} changeEmail={changeEmail} />
+      <EmailChange email={email} changeEmail={changeEmail} emailLink={emailLink} />
       <EmailSwitches emailsOff={emailsOff} switchEmail={switchEmail} />
     </PageSection>
   );
 }
 
+/** A change-email link's token, how to open it, and what to do once it is (take it out of the address). */
+export type EmailLink = { token: string; confirm: AuthActions["confirmEmailChange"]; done: () => void };
+
 /** His email, and Change email opening a box for the new one: Send link emails a link there, and
- *  nothing changes until he opens it (S25.5, S25.6). The server refuses an address with an account. */
-function EmailChange({ email, changeEmail }: { email: string; changeEmail: AuthActions["changeEmail"] }) {
+ *  nothing changes until he opens it (S25.5, S25.6). The server refuses an address with an account.
+ *  Opened from the link, the page opens it once, and says his new email or why the link didn't work. */
+function EmailChange({ email, changeEmail, emailLink }: { email: string; changeEmail: AuthActions["changeEmail"]; emailLink?: EmailLink }) {
   const [open, setOpen] = useState(false);
   const [newEmail, setNewEmail] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [changed, setChanged] = useState(false);
   const { busy, problem, run } = useChange();
+  const opened = useRef<string | null>(null);
+
+  useEffect(() => {
+    // Once a token, though React runs a first effect twice in development: a link works only once.
+    if (emailLink === undefined || opened.current === emailLink.token) return;
+    opened.current = emailLink.token;
+    void run(() => emailLink.confirm(emailLink.token)).then((made) => {
+      setChanged(made);
+      emailLink.done();
+    });
+  }, [emailLink, run]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSentTo(null);
+    setChanged(false);
     if (!(await run(() => changeEmail(newEmail)))) return;
     setSentTo(newEmail.trim());
     setNewEmail("");
@@ -97,7 +118,7 @@ function EmailChange({ email, changeEmail }: { email: string; changeEmail: AuthA
     <div className={PANEL_BODY}>
       <span className="font-semibold">{emailLabel}</span>
       <Problem problem={problem} />
-      <Status words={sentTo === null ? null : linkSentWords(sentTo)} className="text-derived" />
+      <Status words={changed ? emailChangedWords : sentTo === null ? null : linkSentWords(sentTo)} className="text-derived" />
       <p>{email}</p>
       {open ? (
         <form onSubmit={submit} className="flex flex-col gap-2">

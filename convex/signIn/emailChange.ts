@@ -6,7 +6,7 @@ import { sendEmail, siteUrl } from "../outbound/email";
 import { logFailure } from "../shared/errors";
 import { callerEmail, namedEmail, refuse } from "../shared/leagueAccess";
 import { HOUR_MS } from "../shared/time";
-import { emailChangedNote, emailChangeEmail, emailChangeRefusals } from "./emailChangeWords";
+import { EMAIL_CHANGE_PARAM, emailChangedNote, emailChangeEmail, emailChangeRefusals } from "./emailChangeWords";
 import { moveEmail } from "./emailMove";
 import { ASKS_PER_HOUR } from "./signInLinks";
 import { LINK_LIFETIME_MS } from "./signInLimits";
@@ -19,7 +19,6 @@ import { LINK_LIFETIME_MS } from "./signInLimits";
 // limit (Craig, 10 Dec 2026, on #3039).
 
 /** Where the link opens: the Account page, holding the ask's token. */
-export const EMAIL_CHANGE_PARAM = "emailChange";
 const linkTo = (token: string) => `${siteUrl()}/account?${EMAIL_CHANGE_PARAM}=${token}`;
 
 const recorded = v.union(v.object({ to: v.string(), token: v.string() }), v.object({ refused: v.string() }));

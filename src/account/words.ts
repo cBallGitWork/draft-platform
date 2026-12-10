@@ -18,6 +18,8 @@ export const changeEmailHint = "We'll send a link to the new one.";
 export const newEmailLabel = "New email";
 export const sendLinkWords = "Send link";
 export const linkSentWords = (email: string) => `Link sent to ${email}. Your email changes when you open it.`;
+/** Once the link is opened (S25.6): the email above is the new one. */
+export const emailChangedWords = "Email changed. Sign in with this one from now on.";
 /** What an ask that failed left, and what the preview's ask leaves. */
 export const emailNotChangedWords = "your email wasn't changed";
 export const emailChangeFailedWords = failedWords(emailNotChangedWords);
