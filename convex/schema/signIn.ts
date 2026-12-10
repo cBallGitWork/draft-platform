@@ -21,10 +21,10 @@ const signInAskFields = {
   sendError: v.optional(v.string()),
 };
 
-/** The emails a person can switch off on the Account page, in its order (spec/25 S25.4): "on the
- *  clock" (draft/draftLetters.ts's `tellUpNext`) and waiver results. */
+/** The emails a person can switch off on the Account page (spec/25 S25.4): "on the clock"
+ *  (draft/draftLetters.ts's `tellUpNext`) and waiver results. */
 export const SWITCHABLE_EMAILS = ["onTheClock", "waiverResults"] as const;
-export const switchableEmail = v.union(v.literal("onTheClock"), v.literal("waiverResults"));
+export const switchableEmail = v.union(...SWITCHABLE_EMAILS.map((kind) => v.literal(kind)));
 
 export const signInTables = {
   allowedEmails: defineTable(allowedEmailFields).index("by_email", ["email"]),
