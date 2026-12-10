@@ -6,5 +6,5 @@ import { DISPLAY_NAME_MAX } from "../leagues/leagueLimits";
 export const displayNameRefusals = {
   blank: "Your name can't be blank.",
   tooLong: `That's too long. Keep it to ${DISPLAY_NAME_MAX} characters.`,
-  taken: (name: string) => `Someone in one of your leagues is already called "${name}". Pick another name.`,
+  taken: (name: string) => `Someone in your league is already called ${name}`, // Craig's line, S25.16
 };

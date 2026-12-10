@@ -36,7 +36,7 @@ describe("S25.3: 1 to 30 characters, an emoji one, unique in each of his leagues
     const other = await adminCreatesLeague(t, 4, "Sunday League");
     await addManager(t, other, ANN);
     await addManager(t, other, BOB);
-    await expectRefused(changes(t, ANN, "BOB"), displayNameRefusals.taken("BOB"));
+    await expectRefused(changes(t, ANN, "BOB"), "Someone in your league is already called BOB"); // one-home-ok: pins Craig's exact line (S25.16)
     await expectRefused(changes(t, ANN, "commish"), displayNameRefusals.taken("commish"));
     expect(await nameHeld(t, ANN)).toBe("ann");
     await changes(t, ANN, "Ann");
