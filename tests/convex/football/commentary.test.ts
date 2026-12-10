@@ -120,7 +120,7 @@ test.each([
 });
 
 test("a type with no wording is reported, not written and not dropped unseen", () => {
-  const unknown = lineOf({ type: "penalty saved" });
+  const unknown = lineOf({ type: "penalty saved" }); // one-home-ok: the feed's event type, not words on screen
 
   expect(writeCommentary([unknown], liveInput)).toEqual({ lines: [], unworded: [unknown] });
 });
