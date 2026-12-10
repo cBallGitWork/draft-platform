@@ -243,6 +243,7 @@ import type * as migrations_firstRolesVersion from "../migrations/firstRolesVers
 import type * as migrations_guideEntryTexts from "../migrations/guideEntryTexts.js";
 import type * as migrations_guideFirstEntries from "../migrations/guideFirstEntries.js";
 import type * as migrations_guideTactics from "../migrations/guideTactics.js";
+import type * as migrations_letterNameMarks from "../migrations/letterNameMarks.js";
 import type * as migrations_playersOnSportmonksIds from "../migrations/playersOnSportmonksIds.js";
 import type * as migrations_teamColoursBackfill from "../migrations/teamColoursBackfill.js";
 import type * as outbound_claude from "../outbound/claude.js";
@@ -737,6 +738,7 @@ declare const fullApi: ApiFromModules<{
   "migrations/guideEntryTexts": typeof migrations_guideEntryTexts;
   "migrations/guideFirstEntries": typeof migrations_guideFirstEntries;
   "migrations/guideTactics": typeof migrations_guideTactics;
+  "migrations/letterNameMarks": typeof migrations_letterNameMarks;
   "migrations/playersOnSportmonksIds": typeof migrations_playersOnSportmonksIds;
   "migrations/teamColoursBackfill": typeof migrations_teamColoursBackfill;
   "outbound/claude": typeof outbound_claude;
