@@ -6,24 +6,11 @@
 
 import { expect, test } from "vitest";
 import { internal } from "../../../convex/_generated/api";
-import {
-  PLAYER_CODE_TABLES,
-  playerCodesOf,
-} from "../../../convex/football/sportmonks/playerSwitchRows";
+import { PLAYER_CODE_TABLES, playerCodesOf } from "../../../convex/football/sportmonks/playerSwitchRows";
 import { savedSetting } from "../../../convex/shared/platformSettingRows";
-import {
-  annsScoredGame,
-  HULL_BENCH,
-  HULL_SCORER,
-  holdHullAndEverton,
-  scoresLeague,
-  type ScoresLeague,
-} from "../../support/convex/gameweekScores.harness";
+import { annsScoredGame, HULL_BENCH, HULL_SCORER, holdHullAndEverton, scoresLeague, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
 import { fullTimeRecords } from "../../support/convex/gameweekScoresMatch.harness";
-import {
-  insertPlayerLinks,
-  sportmonksIdOf,
-} from "../../support/convex/footballRows.harness";
+import { insertPlayerLinks, sportmonksIdOf } from "../../support/convex/footballRows.harness";
 import { ANN } from "../../support/convex/leagues.harness";
 import { SLOW_TEST } from "../../support/convex/test.harness";
 
@@ -88,127 +75,70 @@ async function points(league: ScoresLeague) {
 const savedCodes = ({ t }: ScoresLeague) =>
   t.run(async (ctx) => {
     const codes: Record<string, number[]> = {};
-    for (const table of PLAYER_CODE_TABLES)
-      codes[table] = (await ctx.db.query(table).collect()).flatMap((row) =>
-        playerCodesOf(table, row),
-      );
+    for (const table of PLAYER_CODE_TABLES) codes[table] = (await ctx.db.query(table).collect()).flatMap((row) => playerCodesOf(table, row));
     return codes;
   });
 
 /** The same codes as their men's Sportmonks ids. */
 const onSportmonksIds = (codes: Record<string, number[]>) =>
-  Object.fromEntries(
-    Object.entries(codes).map(([table, held]) => [
-      table,
-      held.map((code) => sportmonksIdOf({ code })),
-    ]),
-  );
+  Object.fromEntries(Object.entries(codes).map(([table, held]) => [table, held.map((code) => sportmonksIdOf({ code }))]));
 
-test(
-  "S20.34: every saved row moves onto Sportmonks' ids, the player list keeps FPL's code, and a past gameweek scores the same",
-  SLOW_TEST,
-  async () => {
-    const league = await seededLeague();
-    const before = await points(league);
-    const fplCodes = await savedCodes(league);
+test("S20.34: every saved row moves onto Sportmonks' ids, the player list keeps FPL's code, and a past gameweek scores the same", SLOW_TEST, async () => {
+  const league = await seededLeague();
+  const before = await points(league);
+  const fplCodes = await savedCodes(league);
 
-    await league.t.action(migration.switchPlayers, BACKUP);
+  await league.t.action(migration.switchPlayers, BACKUP);
 
-    expect(await savedCodes(league)).toEqual(onSportmonksIds(fplCodes));
-    for (const table of [
-      "squadPlayers",
-      "lineups",
-      "waiverClaims",
-      "tradeOffers",
-      "draftPicks",
-      "playerMatchStats",
-      "pastSeasonPoints",
-    ]) {
-      expect(fplCodes[table]!.length).toBeGreaterThan(0);
-    }
-    const players = await league.t.run((ctx) =>
-      ctx.db.query("players").collect(),
-    );
-    expect(
-      players.every(
-        ({ code, fplCode }) =>
-          fplCode !== undefined && code === sportmonksIdOf({ code: fplCode }),
-      ),
-    ).toBe(true);
-    expect(await league.t.run((ctx) => savedSetting(ctx, "playerKey"))).toBe(
-      "sportmonksId",
-    );
-    expect(await points(league)).toEqual(before);
-  },
-);
+  expect(await savedCodes(league)).toEqual(onSportmonksIds(fplCodes));
+  for (const table of ["squadPlayers", "lineups", "waiverClaims", "tradeOffers", "draftPicks", "playerMatchStats", "pastSeasonPoints"]) {
+    expect(fplCodes[table]!.length).toBeGreaterThan(0);
+  }
+  const players = await league.t.run((ctx) => ctx.db.query("players").collect());
+  expect(players.every(({ code, fplCode }) => fplCode !== undefined && code === sportmonksIdOf({ code: fplCode }))).toBe(true);
+  expect(await league.t.run((ctx) => savedSetting(ctx, "playerKey"))).toBe("sportmonksId");
+  expect(await points(league)).toEqual(before);
+});
 
-test(
-  "S20.34: run again once done, the switch does nothing",
-  SLOW_TEST,
-  async () => {
-    const league = await seededLeague();
-    await league.t.action(migration.switchPlayers, BACKUP);
-    const once = await savedCodes(league);
+test("S20.34: run again once done, the switch does nothing", SLOW_TEST, async () => {
+  const league = await seededLeague();
+  await league.t.action(migration.switchPlayers, BACKUP);
+  const once = await savedCodes(league);
 
-    await league.t.action(migration.switchPlayers, {});
+  await league.t.action(migration.switchPlayers, {});
 
-    expect(await savedCodes(league)).toEqual(once);
-    expect(
-      await league.t.run((ctx) => ctx.db.query("playerSwitchRuns").collect()),
-    ).toEqual([]);
-  },
-);
+  expect(await savedCodes(league)).toEqual(once);
+  expect(await league.t.run((ctx) => ctx.db.query("playerSwitchRuns").collect())).toEqual([]);
+});
 
-test(
-  "S20.34: a run cut off part-way carries on from the page it reached",
-  SLOW_TEST,
-  async () => {
-    const league = await seededLeague();
-    const fplCodes = await savedCodes(league);
-    const links = await league.t.query(migration.linkedPlayers, {});
-    await league.t.mutation(migration.start, BACKUP);
-    await league.t.mutation(migration.switchPage, { links });
+test("S20.34: a run cut off part-way carries on from the page it reached", SLOW_TEST, async () => {
+  const league = await seededLeague();
+  const fplCodes = await savedCodes(league);
+  const links = await league.t.query(internal.football.sportmonks.savedPlayerCodes.linkedPlayers, {});
+  await league.t.mutation(migration.start, BACKUP);
+  await league.t.mutation(migration.switchPage, { links });
 
-    await league.t.action(migration.switchPlayers, {});
+  await league.t.action(migration.switchPlayers, {});
 
-    expect(await savedCodes(league)).toEqual(onSportmonksIds(fplCodes));
-  },
-);
+  expect(await savedCodes(league)).toEqual(onSportmonksIds(fplCodes));
+});
 
-test(
-  'S20.35: while a man in saved league data has no link, the switch refuses to start ("Wait for every link")',
-  SLOW_TEST,
-  async () => {
-    const league = await seededLeague({ unlinked: [HULL_SCORER] });
-    const fplCodes = await savedCodes(league);
+test('S20.35: while a man in saved league data has no link, the switch refuses to start ("Wait for every link")', SLOW_TEST, async () => {
+  const league = await seededLeague({ unlinked: [HULL_SCORER] });
+  const fplCodes = await savedCodes(league);
 
-    await expect(
-      league.t.action(migration.switchPlayers, BACKUP),
-    ).rejects.toThrow(
-      "Wait for every link: 1 players in saved league data have no Sportmonks link",
-    );
+  await expect(league.t.action(migration.switchPlayers, BACKUP)).rejects.toThrow("Wait for every link: 1 players in saved league data have no Sportmonks link");
 
-    expect(await savedCodes(league)).toEqual(fplCodes);
-    expect(
-      await league.t.run((ctx) => savedSetting(ctx, "playerKey")),
-    ).toBeNull();
-  },
-);
+  expect(await savedCodes(league)).toEqual(fplCodes);
+  expect(await league.t.run((ctx) => savedSetting(ctx, "playerKey"))).toBeNull();
+});
 
-test(
-  "S20.9: the switch refuses to start without the backup taken first",
-  SLOW_TEST,
-  async () => {
-    const league = await seededLeague();
-    const fplCodes = await savedCodes(league);
+test("S20.9: the switch refuses to start without the backup taken first", SLOW_TEST, async () => {
+  const league = await seededLeague();
+  const fplCodes = await savedCodes(league);
 
-    await expect(league.t.action(migration.switchPlayers, {})).rejects.toThrow(
-      "Take a backup first",
-    );
+  await expect(league.t.action(migration.switchPlayers, {})).rejects.toThrow("Take a backup first");
 
-    expect(await savedCodes(league)).toEqual(fplCodes);
-    expect(
-      await league.t.run((ctx) => ctx.db.query("playerSwitchRuns").collect()),
-    ).toEqual([]);
-  },
-);
+  expect(await savedCodes(league)).toEqual(fplCodes);
+  expect(await league.t.run((ctx) => ctx.db.query("playerSwitchRuns").collect())).toEqual([]);
+});

@@ -1,17 +1,6 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
-import {
-  clubRow,
-  droppedAt,
-  failure,
-  fixtureRecord,
-  gameweekRecord,
-  playerRecord,
-  scoreRead,
-  scoreWrites,
-  syncTrigger,
-  tableWrites,
-} from "./football";
+import { clubRow, droppedAt, failure, fixtureRecord, gameweekRecord, playerRecord, scoreRead, scoreWrites, syncTrigger, tableWrites } from "./football";
 import { sideRunFields } from "./live";
 import { matchStatsState } from "./matchStats";
 import { startRecord } from "./positions";
@@ -103,10 +92,7 @@ export const sportmonksTickFields = { competition, ...sideRunFields };
 
 /** One match a man started (#1419): `startRecord`'s formation place, with the season's first
  *  year, and Sportmonks' detailed position for him in it ("Centre Back"), null where it sent none. */
-export const sportmonksStart = startRecord.extend({
-  season: v.number(),
-  detailedPosition: v.union(v.string(), v.null()),
-});
+export const sportmonksStart = startRecord.extend({ season: v.number(), detailedPosition: v.union(v.string(), v.null()) });
 
 /** One run of the positions read (#1419): what it filed, and what the tables don't know yet. */
 export const sportmonksPositionsSyncFields = {
@@ -131,11 +117,7 @@ export const sportmonksPositionsSyncFields = {
 };
 
 /** What a link to FPL's code is for (#1421): a club, a man or a match. */
-export const sportmonksLinkKind = v.union(
-  v.literal("club"),
-  v.literal("player"),
-  v.literal("match"),
-);
+export const sportmonksLinkKind = v.union(v.literal("club"), v.literal("player"), v.literal("match"));
 
 /** One man's stats in one match (#1415, football/sportmonks/sportmonksPlayerStats.ts), in
  *  `playerMatchStats`' shape but keyed on Sportmonks' player and match ids, `clubCode` his team's.
@@ -178,36 +160,18 @@ export const sportmonksPastSquadMan = v.object({
 export const sportmonksReader = v.union(v.literal("sync"), v.literal("live"));
 
 export const sportmonksTables = {
-  sportmonksCompetitions: defineTable(sportmonksCompetition).index(
-    "by_competition",
-    ["competition"],
-  ),
-  sportmonksClubs: defineTable(clubRow.extend({ droppedAt, competition }))
-    .index("by_code", ["code"])
-    .index("by_competition", ["competition"]),
-  sportmonksPlayers: defineTable(
-    playerRecord.extend({ droppedAt, competition }),
-  )
-    .index("by_code", ["code"])
-    .index("by_competition", ["competition"]),
-  sportmonksFixtures: defineTable(
-    fixtureRecord.extend({ droppedAt, competition }),
-  )
+  sportmonksCompetitions: defineTable(sportmonksCompetition).index("by_competition", ["competition"]),
+  sportmonksClubs: defineTable(clubRow.extend({ droppedAt, competition })).index("by_code", ["code"]).index("by_competition", ["competition"]),
+  sportmonksPlayers: defineTable(playerRecord.extend({ droppedAt, competition })).index("by_code", ["code"]).index("by_competition", ["competition"]),
+  sportmonksFixtures: defineTable(fixtureRecord.extend({ droppedAt, competition }))
     .index("by_code", ["code"])
     .index("by_kickoff", ["kickoff"])
     .index("by_competition", ["competition"]),
   // A round is keyed on its competition, season and number: two competitions both have a round 1.
-  sportmonksRounds: defineTable(
-    gameweekRecord.extend({ droppedAt, competition }),
-  ).index("by_competition", ["competition"]),
+  sportmonksRounds: defineTable(gameweekRecord.extend({ droppedAt, competition })).index("by_competition", ["competition"]),
   /** Each match's newest score and clock, from the six-hourly read or the live one, and which
    *  gave it: missing only on a score held before #1546. */
-  sportmonksScores: defineTable(
-    scoreRead.extend({
-      readAt: v.number(),
-      reader: v.optional(sportmonksReader),
-    }),
-  ).index("by_fixtureCode", ["fixtureCode"]),
+  sportmonksScores: defineTable(scoreRead.extend({ readAt: v.number(), reader: v.optional(sportmonksReader) })).index("by_fixtureCode", ["fixtureCode"]),
   /** Each match's lineups and events as the newest live read gave them, replaced whole by each
    *  that changes them, `readAt` that read's (#2000). */
   sportmonksMatches: defineTable({
@@ -221,13 +185,8 @@ export const sportmonksTables = {
   }).index("by_fixtureCode", ["fixtureCode"]),
   /** Each man's stats in each match from its newest live read (#1415): a row a man in either team
    *  sheet, the match's set replaced with each read. */
-  sportmonksPlayerMatchStats: defineTable(sportmonksPlayerMatchRecord).index(
-    "by_fixtureCode_and_playerCode",
-    ["fixtureCode", "playerCode"],
-  ),
-  sportmonksSyncs: defineTable(sportmonksSyncFields).index("by_competition", [
-    "competition",
-  ]),
+  sportmonksPlayerMatchStats: defineTable(sportmonksPlayerMatchRecord).index("by_fixtureCode_and_playerCode", ["fixtureCode", "playerCode"]),
+  sportmonksSyncs: defineTable(sportmonksSyncFields).index("by_competition", ["competition"]),
   /** Each man's newest starts and Sportmonks' label for him (#1419), by his Sportmonks id: what
    *  his positions are worked out from (football/sportmonks/sportmonksPositions.ts). */
   sportmonksPlayerStarts: defineTable({
@@ -239,16 +198,10 @@ export const sportmonksTables = {
     starts: v.array(sportmonksStart),
   }).index("by_playerCode", ["playerCode"]),
   /** Each played match whose lineups the positions read has filed, so none is filed twice. */
-  sportmonksLineupsRead: defineTable({ fixtureCode: v.number() }).index(
-    "by_fixtureCode",
-    ["fixtureCode"],
-  ),
+  sportmonksLineupsRead: defineTable({ fixtureCode: v.number() }).index("by_fixtureCode", ["fixtureCode"]),
   sportmonksPositionsSyncs: defineTable(sportmonksPositionsSyncFields),
   /** One row a live tick for each competition it found a match on in, each match read or why not. */
-  sportmonksLiveTicks: defineTable(sportmonksTickFields).index(
-    "by_competition",
-    ["competition"],
-  ),
+  sportmonksLiveTicks: defineTable(sportmonksTickFields).index("by_competition", ["competition"]),
   /** Each Premier League club, man and match Sportmonks sends, by its Sportmonks id (`code`), and
    *  FPL's `code` for it (#1421): what past seasons, keyed on FPL's codes, are converted through
    *  (S14.16). Null while it links to nothing or to two, with the FPL codes it might be, for the
@@ -271,33 +224,19 @@ export const sportmonksTables = {
   /** When each man first played a minute in a competition, by his Sportmonks id, from the live
    *  read's lineups (#1421): an unlinked Premier League man is listed for the admin from then on
    *  (Craig, 12 Nov 2026: "Once he plays"). */
-  sportmonksFirstMinutes: defineTable({
-    playerCode: v.number(),
-    competition: v.number(),
-    at: v.number(),
-  }).index("by_playerCode_and_competition", ["playerCode", "competition"]),
+  sportmonksFirstMinutes: defineTable({ playerCode: v.number(), competition: v.number(), at: v.number() }).index("by_playerCode_and_competition", [
+    "playerCode",
+    "competition",
+  ]),
   /** Each FPL player code saved league data still holds that no Sportmonks man is linked to, and
    *  when a search first found it (football/sportmonks/savedPlayerCodes.ts): what the players switch
    *  waits on (Craig, 12 Nov 2026, on #1423: "Wait for every link"). Gone once linked or no longer held. */
   /** `pastSeasonLoad`: found by a past season's load, which saves no row of his (S20.35), so he
    *  stays listed till linked rather than till no saved row holds him. */
-  unlinkedSavedPlayers: defineTable({
-    fplCode: v.number(),
-    since: v.number(),
-    pastSeasonLoad: v.optional(v.literal(true)),
-  })
-    .index("by_fplCode", ["fplCode"])
-    .index("by_since", ["since"]),
+  unlinkedSavedPlayers: defineTable({ fplCode: v.number(), since: v.number(), pastSeasonLoad: v.optional(v.literal(true)) }).index("by_fplCode", ["fplCode"]).index("by_since", ["since"]),
   /** The players switch under way (migrations/playersOnSportmonksIds.ts), one row: the backup taken
    *  before it, and the table and page it has reached, so a run cut off carries on where it stopped.
    *  Gone once the switch is done. */
-  playerSwitchRuns: defineTable({
-    exportedTo: v.string(),
-    startedAt: v.number(),
-    table: v.string(),
-    cursor: v.union(v.string(), v.null()),
-  }),
-  sportmonksPastSquadMen: defineTable(sportmonksPastSquadMan)
-    .index("by_season_and_playerCode", ["season", "playerCode"])
-    .index("by_playerCode", ["playerCode"]),
+  playerSwitchRuns: defineTable({ exportedTo: v.string(), startedAt: v.number(), table: v.string(), cursor: v.union(v.string(), v.null()) }),
+  sportmonksPastSquadMen: defineTable(sportmonksPastSquadMan).index("by_season_and_playerCode", ["season", "playerCode"]).index("by_playerCode", ["playerCode"]),
 };
