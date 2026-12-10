@@ -32,7 +32,7 @@ import { liveScouting } from "../scouting/liveScouting";
 import { useLiveSquads } from "../squads/liveSquads";
 import { liveTable } from "../table/liveTable";
 import { answerOf, refusalOf } from "../shared/refusal";
-import { emailChangeFailedWords, nameChangeFailedWords, switchFailedWords } from "../account/words";
+import { deleteFailedWords, emailChangeFailedWords, nameChangeFailedWords, switchFailedWords } from "../account/words";
 import { ClubColoursProvider } from "../shared/clubColours";
 import { ShellApp } from "./ShellApp";
 import { LINK_CODE_PARAM, signInAddress, signInSearchFor } from "../signIn/paths";
@@ -159,6 +159,7 @@ function LiveShell({ linkCode }: { linkCode: string | null }) {
   const recordZone = useMutation(api.signIn.timeZone.recordZone);
   const changeDisplayName = useMutation(api.signIn.displayName.change);
   const switchEmail = useMutation(api.signIn.emailSwitches.switchEmail);
+  const deleteAccount = useMutation(api.signIn.deleteAccount.deleteAccount);
   const changeEmail = useAction(api.signIn.emailChange.ask);
   const confirmEmailChange = useMutation(api.signIn.emailChange.confirm);
   const email = account?.email;
@@ -185,10 +186,11 @@ function LiveShell({ linkCode }: { linkCode: string | null }) {
       signOut,
       changeDisplayName: (name) => refusalOf(() => changeDisplayName({ name }), "Changing a display name", nameChangeFailedWords),
       switchEmail: (kind, on) => refusalOf(() => switchEmail({ kind, on }), "Switching an email", switchFailedWords),
+      deleteAccount: () => refusalOf(() => deleteAccount(), "Deleting an account", deleteFailedWords),
       changeEmail: (email) => refusalOf(() => changeEmail({ email }), "Asking to change an email", emailChangeFailedWords),
       confirmEmailChange: (token) => refusalOf(() => confirmEmailChange({ token }), "Opening a change-email link", emailChangeFailedWords),
     }),
-    [ask, signOut, changeDisplayName, switchEmail, changeEmail, confirmEmailChange],
+    [ask, signOut, changeDisplayName, switchEmail, deleteAccount, changeEmail, confirmEmailChange],
   );
 
   const session = useMemo<Session | null>(() => {

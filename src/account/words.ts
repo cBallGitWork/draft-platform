@@ -2,6 +2,7 @@
 // name is in convex/signIn/displayNameWords.ts, and reaches the screen as is.
 
 import type { SwitchableEmail } from "../../convex/signIn/emailSwitches";
+import { confirmDeleteWords } from "../shared/controls/words";
 import { failedWords } from "../shared/words";
 
 /** The page the top bar's link opens, and the link, named for it. */
@@ -33,3 +34,15 @@ export const switchFailedWords = failedWords(emailNotSwitchedWords);
 export const nameNotChangedWords = "your name wasn't changed";
 /** When a change failed before the server could say why: the connection, or the server itself. */
 export const nameChangeFailedWords = failedWords(nameNotChangedWords);
+/** Deleting the account (S25.8-S25.11): what happens to his teams and letters, then two "are you
+ *  sure"s. Why the server refused (S25.10) is in convex/signIn/accountWords.ts. */
+export const deleteAccountWords = {
+  title: "Delete account",
+  open: "Delete account",
+  what: "Your team stays in each league, and the auto team runs it until a new manager takes over. Letters that named you will say Caretaker.",
+  first: { question: "Delete your account?", yes: "Yes", no: "No" },
+  second: { question: "Really delete it? You can't get it back.", ...confirmDeleteWords },
+};
+/** What a delete that failed left, and what the preview's delete leaves. */
+export const accountNotDeletedWords = "your account wasn't deleted";
+export const deleteFailedWords = failedWords(accountNotDeletedWords);

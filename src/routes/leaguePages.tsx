@@ -170,9 +170,7 @@ const accountRoute = createRoute({
         displayName={session.displayName}
         email={session.email}
         emailsOff={session.emailsOff}
-        changeDisplayName={auth.changeDisplayName}
-        changeEmail={auth.changeEmail}
-        switchEmail={auth.switchEmail}
+        {...auth}
         emailLink={linkToken === undefined ? undefined : { token: linkToken, confirm: auth.confirmEmailChange, done: () => void navigate({ to: ACCOUNT_PATH, search: {}, replace: true }) }}
       />
     ) : null;
