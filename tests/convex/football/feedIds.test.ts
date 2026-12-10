@@ -73,14 +73,14 @@ function linksBut(...unlinked: number[]): Map<number, number> {
 }
 const COYLE_LINKLESS = linksBut(FULL_STATS.coyle.code);
 
-test("S04.8: with players on FPL's codes the bootstrap passes as it is, and no man is hidden", () => {
+test("S20.34: with players on FPL's codes the bootstrap passes as it is, and no man is hidden", () => {
   const keyed = keyedPlayers(fpl.bootstrap, null);
 
   expect(keyed.bootstrap).toBe(fpl.bootstrap);
   expect(keyed.hiddenIds.size).toBe(0);
 });
 
-test("S04.8: on Sportmonks' ids a team sheet's men come out on theirs, and a man no link places is reported, never on FPL's code", () => {
+test("S20.34: on Sportmonks' ids a team sheet's men come out on theirs, and a man no link places is reported, never on FPL's code", () => {
   const { bootstrap, hiddenIds } = keyedPlayers(fpl.bootstrap, COYLE_LINKLESS);
   const { codes, unmatched } = matchPlayers(hullEverton, codesByOpta(bootstrap.elements));
 
@@ -91,7 +91,7 @@ test("S04.8: on Sportmonks' ids a team sheet's men come out on theirs, and a man
   expect(hiddenIds).toEqual(new Set(coyleIds));
 });
 
-test("S04.8: on Sportmonks' ids FPL's live stats come out on them, and a man no link places gives no line", () => {
+test("S20.34: on Sportmonks' ids FPL's live stats come out on them, and a man no link places gives no line", () => {
   const { bootstrap, hiddenIds } = keyedPlayers(fpl.bootstrap, COYLE_LINKLESS);
   const lines = fplStatLines(fpl.live, bootstrap.elements, fpl.fixtures, hiddenIds);
   const unkeyed = fplStatLines(fpl.live, fpl.bootstrap.elements, fpl.fixtures);
@@ -103,12 +103,12 @@ test("S04.8: on Sportmonks' ids FPL's live stats come out on them, and a man no 
   expect(lines).toHaveLength(unkeyed.filter(({ playerCode }) => playerCode !== FULL_STATS.coyle.code).length);
 });
 
-test("S04.8: with clubs on FPL's codes the bootstrap passes as it is", () => {
+test("S20.34: with clubs on FPL's codes the bootstrap passes as it is", () => {
   const { bootstrap } = recordedFpl();
   expect(keyedClubs(bootstrap, null)).toBe(bootstrap);
 });
 
-test("S04.8: on Sportmonks' ids every club comes out on its link, and a club no link places throws", () => {
+test("S20.34: on Sportmonks' ids every club comes out on its link, and a club no link places throws", () => {
   const { bootstrap } = recordedFpl();
   const links = new Map(bootstrap.teams.map(({ code }) => [code, MADE_UP_CODES + code]));
   expect(keyedClubs(bootstrap, links).teams.map(({ code }) => code)).toEqual(bootstrap.teams.map(({ code }) => MADE_UP_CODES + code));
