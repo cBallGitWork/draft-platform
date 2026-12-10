@@ -118,6 +118,15 @@ fpl and prem, thats not scalable").
 - The FPL and Premier League code is removed only after that comparison and the switch. `S20.5`
 - The terms check (#79) checks that Sportmonks' licence allows a public fantasy game, in place of
   FPL's and the Premier League's terms. `S20.6`
+- Players are keyed on Sportmonks' player id, with FPL's code kept only as a link to past seasons
+  (Craig, 9 Nov 2026, on #1196: "Player key: **Sportmonks' player id**, keeping FPL's code only as
+  a link for the Premier League backtests"; 12 Nov 2026, on #1423: "one player list keyed on
+  Sportmonks' id, with every past season converted to it once at the switch. FPL's old code stays
+  only as a note on the player"). Sportmonks "replaces everything" FPL gives, clubs and fixtures
+  as well (9 Nov 2026, on #1196), so clubs and matches move onto Sportmonks' ids too. `S20.34`
+- A new signing no link places is "Hidden until linked": he stays off the site until the admin
+  links him. The switch is "Wait for every link": it lists every unlinked player still in saved
+  league data and doesn't finish until each is linked (Craig, 12 Nov 2026, on #1423). `S20.35`
 
 ## Test mode and the nightly run
 

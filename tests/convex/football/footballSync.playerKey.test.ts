@@ -21,7 +21,7 @@ async function linkedOn(t: TestConvex, key: "fplCode" | "sportmonksId", unlinked
 
 const heldCodes = async (t: TestConvex) => (await held(t)).players.map(({ code }) => code).sort();
 
-test("S04.8: while the setting says FPL's code, players come over on FPL's codes, linked or not", async () => {
+test("S20.34: while the setting says FPL's code, players come over on FPL's codes, linked or not", async () => {
   const t = freshConvex();
   await linkedOn(t, "fplCode", [PLAYER_CODE.saka]);
 
@@ -30,7 +30,7 @@ test("S04.8: while the setting says FPL's code, players come over on FPL's codes
   expect(await heldCodes(t)).toEqual(fplCodes().sort());
 });
 
-test("S04.8: once it says Sportmonks' id, every linked player comes over on his Sportmonks id and none on an FPL code", async () => {
+test("S20.34: once it says Sportmonks' id, every linked player comes over on his Sportmonks id and none on an FPL code", async () => {
   const t = freshConvex();
   await linkedOn(t, "sportmonksId");
 
@@ -39,7 +39,7 @@ test("S04.8: once it says Sportmonks' id, every linked player comes over on his 
   expect(await heldCodes(t)).toEqual(fplCodes().map((code) => sportmonksIdOf({ code })).sort());
 });
 
-test("S04.8: a man FPL lists whom no link places is hidden, with no player row", async () => {
+test("S20.35: a man FPL lists whom no link places is hidden, with no player row", async () => {
   const t = freshConvex();
   await linkedOn(t, "sportmonksId", [PLAYER_CODE.saka]);
 
