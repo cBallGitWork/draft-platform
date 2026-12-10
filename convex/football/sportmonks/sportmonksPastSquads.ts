@@ -1,7 +1,6 @@
 import { v, type Infer } from "convex/values";
 import { internal } from "../../_generated/api";
 import { internalMutation, internalQuery, type ActionCtx } from "../../_generated/server";
-import { emailIfFailed } from "../../admin/feedFailureEmails";
 import { sportmonksPastSquadMan } from "../../schema";
 import { logFailure } from "../../shared/errors";
 import { getData, leagueSeasonsUrl, namesOf, PAST_SQUAD_INCLUDES, PREMIER_LEAGUE, readSeasonTeams, seasonStart, squadMen } from "./sportmonks";
@@ -43,20 +42,12 @@ export async function readPastSquads(ctx: ActionCtx, token: string, ranAt: numbe
   } catch (error) {
     failed("seasons list", error);
   }
-  if (failures.length > 0) await ctx.runMutation(internal.football.sportmonks.sportmonksPastSquads.emailFailed, { ranAt, failures });
+  // In their own once-a-day slot, so it never hides a failure of the Premier League's own run.
+  if (failures.length > 0) {
+    await ctx.runMutation(internal.admin.feedFailureEmails.emailFailure, { kind: "sportmonksPastSquads", ranAt, failure: failures.join("\n") });
+  }
   return stored;
 }
-
-/** The admin emailed that past squads failed to read, at most once a day, in their own slot, so it
- *  never hides a failure of the Premier League's own run. */
-export const emailFailed = internalMutation({
-  args: { ranAt: v.number(), failures: v.array(v.string()) },
-  returns: v.null(),
-  handler: async (ctx, { ranAt, failures }) => {
-    await emailIfFailed(ctx, "sportmonksPastSquads", { ranAt, outcome: { ok: false, error: failures.join("\n") } });
-    return null;
-  },
-});
 
 async function readSeason(league: RawLeague, season: number, token: string): Promise<PastSquadMan[]> {
   const found: RawSeason | undefined = (league.seasons ?? []).find((each) => seasonStart(each) === season);
