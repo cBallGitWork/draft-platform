@@ -8,7 +8,7 @@ import type { LetterKind, LetterPlace } from "../../convex/mail/letterShape";
 import type { LetterSummary } from "../../convex/mail/mail";
 import { PRODUCT_NAME } from "../../convex/shared/product";
 import { failedWords, notHeldLabel, noUnreadWords, nothingNeedsYouWords, readRecapLink, unreadFigure, type MailTab } from "../shared/words";
-import { dateWords, dayWords, timeOfDayWords } from "../shared/when/words";
+import { countdownWords, dateWords, dayWords, timeOfDayWords } from "../shared/when/words";
 
 export { MAIL_TITLE } from "../shared/words";
 export const noLettersWords = "No letters yet.";
@@ -91,6 +91,8 @@ export const letterLinkWords = {
 } as const satisfies Record<LetterPlace | "recap" | "settings", string>;
 /** The chip on a starter flagged doubtful or out (S16.7), the approved picture's Doubt. */
 export const doubtKindWords = "Doubt";
+/** Under a deadline letter's subject while the deadline is to come (S16.4): "Locks in 1d 2h". */
+export const locksInWords = (left: number) => `Locks ${countdownWords(left)}`;
 /** The kind chip's placeholder, on a letter filed before letters held their kind. */
 export const kindPlaceholderLabel = notHeldLabel("Move");
 

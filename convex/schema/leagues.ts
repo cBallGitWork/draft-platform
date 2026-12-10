@@ -244,6 +244,9 @@ export const leagueTables = {
     /** The next moment the trade cron looks at its open offers: the next deadline, or sooner while
      *  an offer may close at a moment not known ahead. */
     offersAt: v.number(),
+    /** The latest gameweek whose deadline letter Mail has filed (../mail/deadlineLetter.ts), so
+     *  each is filed once; absent before the first. */
+    deadlineLetterFiled: v.optional(v.number()),
   })
     .index("by_leagueId", ["leagueId"])
     .index("by_waiversAt", ["waiversAt"])

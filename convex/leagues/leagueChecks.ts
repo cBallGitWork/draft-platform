@@ -52,6 +52,17 @@ export async function checkAgainAt(ctx: MutationCtx, leagueId: Id<"leagues">, ch
   else if (row[FIELD[check]] !== at) await ctx.db.patch("leagueChecks", row._id, moment);
 }
 
+/** Keeps that the league's deadline letter for `gameweek` is filed (../mail/deadlineLetter.ts):
+ *  false, keeping nothing, when it, or a later gameweek's, already was. */
+export async function markDeadlineLetterFiled(ctx: MutationCtx, leagueId: Id<"leagues">, gameweek: number): Promise<boolean> {
+  const row = await rowOf(ctx, leagueId);
+  if (row !== null && (row.deadlineLetterFiled ?? 0) >= gameweek) return false;
+  // A new row has its waivers and offers looked at on the crons' next pass, as `checkSoon`'s has.
+  if (row === null) await ctx.db.insert("leagueChecks", { leagueId, waiversAt: Date.now(), offersAt: Date.now(), deadlineLetterFiled: gameweek });
+  else await ctx.db.patch("leagueChecks", row._id, { deadlineLetterFiled: gameweek });
+  return true;
+}
+
 /** Drops the row of a league gone. */
 export async function forgetChecks(ctx: MutationCtx, leagueId: Id<"leagues">): Promise<void> {
   const row = await rowOf(ctx, leagueId);

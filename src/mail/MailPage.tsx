@@ -19,6 +19,7 @@ import { ManagerName } from "../ui/ManagerName";
 import { LetterText, OfferLetter } from "./OfferLetter";
 import { AskToRun } from "../shared/AskToRun";
 import { AskVote } from "./AskVote";
+import { useNowEachMinute } from "../shared/useMinute";
 import type { StarterNeedingYou } from "../shared/words";
 import { MY_TEAM_PATH } from "../frame/menu";
 import {
@@ -34,6 +35,7 @@ import {
   letterTime,
   letterWhen,
   loadingWords,
+  locksInWords,
   mailTabWords,
   mailTabsLabel,
   noLetterOpenWords,
@@ -232,8 +234,14 @@ function LetterRow({ letter, isOpen, open }: { letter: LetterSummary; isOpen: bo
   );
 }
 
+/** A deadline letter's countdown to the deadline it `locks` at (S16.4), gone once it passes. */
+function Countdown({ locks }: { locks: number }) {
+  const now = useNowEachMinute();
+  return locks > now ? <p className="text-derived">{locksInWords(locks - now)}</p> : null;
+}
+
 /** The open letter: its kind, who it's from and when on the plate, then its subject over its text,
- *  and last its one link, where the reader can open it (S16.2), or the ask to be commissioner
+ *  a deadline letter's countdown between them, and last its one link, where the reader can open it (S16.2), or the ask to be commissioner
  *  (`AskToRun`), or the vote on one (`AskVote`). */
 function OpenLetter({ letter, inLeague, mail }: { letter: LetterSummary; inLeague: (leagueId: Id<"leagues">) => boolean; mail: MailSeam }) {
   const link = letter.link === null ? null : letterLinkTarget(letter.link, inLeague);
@@ -253,6 +261,7 @@ function OpenLetter({ letter, inLeague, mail }: { letter: LetterSummary; inLeagu
     <Panel title={title} aside={<time dateTime={new Date(letter.at).toISOString()}>{letterWhen(letter.at)}</time>} className="min-w-0">
       <article className="flex flex-col gap-3 p-4">
         <h3 className="text-heading font-bold text-fact">{letter.subject}</h3>
+        {letter.locks !== null && <Countdown locks={letter.locks} />}
         {letter.link !== null && "offer" in letter.link ? (
           <OfferLetter letterId={letter.letterId} body={letter.body} useOffer={mail.useOffer} />
         ) : (

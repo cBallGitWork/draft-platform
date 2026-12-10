@@ -5,7 +5,9 @@ import { PRODUCT_NAME } from "../shared/product";
 import { typedName, typedText } from "../shared/typedText";
 import { zoneOf } from "../signIn/timeZone";
 import { fileLetter, runnerSender, wholeLeague } from "./letters";
-import { letterAsRead, nameIn, peopleIn } from "./letterMoments";
+import { letterAsRead, nameIn, peopleIn, tellIn } from "./letterMoments";
+import { deadlinesNow, lineupNeedsYou, type DeadlineNow } from "./deadlineLetter";
+import { deadlineLetter } from "./deadlineLetterWords";
 import { bylineNow, namesOf } from "./namesNow";
 import { managerNamesOf } from "../shared/displayNames";
 import type { Doc, Id } from "../_generated/dataModel";
@@ -46,9 +48,13 @@ const letterSummary = v.object({
   read: v.boolean(),
   /** Where its one link goes (S16.2); null on a letter with none. */
   link: v.union(letterLink, v.null()),
-  /** Whether it waits on its reader (S16.3): a trade offer to his team still to answer, or, under a
-   *  commissioner's veto, a trade in review he blocks or lets through. */
+  /** Whether it waits on its reader (S16.3): a trade offer to his team still to answer, under a
+   *  commissioner's veto a trade in review he blocks or lets through, or a deadline letter whose
+   *  lineup needs something before the deadline (S16.9). */
   needsYou: v.boolean(),
+  /** On a deadline letter, the deadline while it is to come, which the screen counts down to
+   *  (S16.4); null once it has passed, and on every other letter. */
+  locks: v.union(v.number(), v.null()),
   /** On a commissioner's letter in a league that still has none, to a manager there: its league
    *  and where they stand on asking to be commissioner (`askStanding`: spec/01 S01.2, S01.3,
    *  S01.7); otherwise null. */
@@ -93,8 +99,8 @@ export const letters = query({
     if (email === null) return [];
     const zone = await zoneOf(ctx, email);
     const rows = leagueId === undefined ? await listedLetters(ctx, email) : await leagueLetters(ctx, email, leagueId);
-    const waiting = await waitingOn(ctx, email, rows);
     const standings = await standingsOn(ctx, email, rows);
+    const waiting = await waitingOn(ctx, email, rows, standings.deadlines);
     const names = await namesIn(ctx, rows);
     return rows.map((row) => summaryOf(row, zone, waiting, standings, names));
   },
@@ -124,18 +130,26 @@ async function votesOn(ctx: QueryCtx, email: string, rows: readonly Doc<"letters
 }
 type AskVotes = Map<Id<"commissionerAsks">, AskVote | null>;
 
-/** Where `email` stands on the commissioner asks and votes `rows` offer (`asksOn`, `votesOn`). */
+/** Where `email` stands on the commissioner asks and votes `rows` offer (`asksOn`, `votesOn`), and
+ *  each deadline letter among them as it reads now (`deadlinesNow`). */
 const standingsOn = async (ctx: QueryCtx, email: string, rows: readonly Doc<"letters">[]): Promise<Standings> => ({
   asks: await asksOn(ctx, email, rows),
   votes: await votesOn(ctx, email, rows),
+  deadlines: await deadlinesNow(ctx, rows),
 });
-type Standings = { asks: AskStandings; votes: AskVotes };
+type Standings = { asks: AskStandings; votes: AskVotes; deadlines: ReadonlyMap<Id<"letters">, DeadlineNow> };
 
 /** Which of `rows`, someone's letters newest first, wait on them (S16.3; Craig, 14 Nov 2026, on
  *  #1030: a letter leaves Needs you once nothing waits on him, and stays in All): the newest letter
- *  about an offer still open to their team, or about a trade in review under their veto. */
-async function waitingOn(ctx: QueryCtx, email: string, rows: readonly Doc<"letters">[]): Promise<Set<Id<"letters">>> {
-  const waiting = new Set<Id<"letters">>();
+ *  about an offer still open to their team, or about a trade in review under their veto, and each
+ *  of `deadlines` whose lineup needs something before the deadline (S16.9). */
+async function waitingOn(
+  ctx: QueryCtx,
+  email: string,
+  rows: readonly Doc<"letters">[],
+  deadlines: ReadonlyMap<Id<"letters">, DeadlineNow>,
+): Promise<Set<Id<"letters">>> {
+  const waiting = new Set([...deadlines].flatMap(([letterId, { locked, standing }]) => (!locked && lineupNeedsYou(standing) ? [letterId] : [])));
   const seen = new Set<Id<"tradeOffers">>();
   for (const row of rows) {
     const offerId = offerOf(row.link);
@@ -179,27 +193,33 @@ function senderOf(row: Doc<"letters">, names: LetterNames): LetterSummary["sende
 }
 
 /** A letter as the screens list it, its times told in `zone`, the reader's as they read it (#912),
- *  its people as `names` calls them, whether it is among those `waiting` on them, and where they
- *  stand on asking to be commissioner and on a vote it asks them for (`standingsOn`). */
+ *  its people as `names` calls them, whether it is among those `waiting` on them, where they stand
+ *  on asking to be commissioner and on a vote it asks them for, and a deadline letter's words as
+ *  it reads now (`standingsOn`). */
 const summaryOf = (
   row: Doc<"letters">,
   zone: string | undefined,
   waiting: ReadonlySet<Id<"letters">>,
-  { asks, votes }: Standings,
+  { asks, votes, deadlines }: Standings,
   names: LetterNames,
-): LetterSummary => ({
-  letterId: row._id,
-  leagueName: row.leagueName ?? PRODUCT_NAME,
-  at: row.at,
-  kind: row.kind ?? null,
-  sender: senderOf(row, names),
-  ...letterAsRead(row, zone, names.named),
-  read: row.readAt !== undefined,
-  link: row.link ?? null,
-  needsYou: waiting.has(row._id),
-  askToRun: row.askToRun && row.leagueId !== undefined ? askOf(row.leagueId, asks.get(row.leagueId)) : null,
-  askVote: row.askVote === undefined ? null : (votes.get(row.askVote) ?? null),
-});
+): LetterSummary => {
+  const deadline = deadlines.get(row._id);
+  return {
+    letterId: row._id,
+    leagueName: row.leagueName ?? PRODUCT_NAME,
+    at: row.at,
+    kind: row.kind ?? null,
+    sender: senderOf(row, names),
+    ...letterAsRead(row, zone, names.named),
+    ...(deadline && deadlineLetter(deadline.gameweek, deadline.at, deadline.locked, deadline.standing, tellIn(zone))),
+    read: row.readAt !== undefined,
+    link: row.link ?? null,
+    needsYou: waiting.has(row._id),
+    locks: deadline && !deadline.locked ? deadline.at : null,
+    askToRun: row.askToRun && row.leagueId !== undefined ? askOf(row.leagueId, asks.get(row.leagueId)) : null,
+    askVote: row.askVote === undefined ? null : (votes.get(row.askVote) ?? null),
+  };
+};
 
 const askOf = (leagueId: Id<"leagues">, standing: AskStanding | null | undefined) => (standing ? { leagueId, ...standing } : null);
 
@@ -216,8 +236,8 @@ export const latest = query({
     if (email === null) return null;
     const rows = await leagueLetters(ctx, email, leagueId);
     const zone = await zoneOf(ctx, email);
-    const waiting = await waitingOn(ctx, email, rows);
     const standings = await standingsOn(ctx, email, rows);
+    const waiting = await waitingOn(ctx, email, rows, standings.deadlines);
     const names = await namesIn(ctx, rows);
     const summaries = rows.map((row) => summaryOf(row, zone, waiting, standings, names));
     return { letters: summaries.slice(0, LATEST_LETTERS), unread: rows.filter((row) => row.readAt === undefined).length, needsYou: summaries.filter((letter) => letter.needsYou) };

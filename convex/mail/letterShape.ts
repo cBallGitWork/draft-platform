@@ -39,6 +39,11 @@ export const runnerPart = v.union(...RUNNER_PARTS.map((part) => v.literal(part))
 export const letterSender = v.union(v.object({ team: v.id("teams") }), v.object({ runner: v.string(), part: runnerPart }));
 export type LetterSender = Infer<typeof letterSender>;
 
+/** How a lineup stands, as its deadline letter tells it (S16.4): its eleven's empty slots, and its
+ *  starters flagged doubtful and out (S12.9). */
+export const lineupStanding = v.object({ empty: v.number(), doubts: v.number(), out: v.number() });
+export type LineupStanding = Infer<typeof lineupStanding>;
+
 /** The trade offer a letter links to, if it links to one. */
 export const offerOf = (link: LetterLink | null | undefined): Id<"tradeOffers"> | undefined =>
   link != null && "offer" in link ? link.offer : undefined;
