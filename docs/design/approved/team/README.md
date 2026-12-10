@@ -159,11 +159,12 @@ stupid football is 11 a side").
 The FM idea is the one above: pitch and selection side by side, the header's meters across the top.
 
 - A player, on the pitch or in a row: opens his panel, scoring him by his position's row (S22.19), with
-  Move and Player card.
-- Move: picks him up; each player he can swap with without breaking a position's limits gets a dashed
-  box on the pitch; the rest stay unlit.
+  Player card, and picks him up at once, as in normal mode (Tap to swap, 10 Dec 2026): each player he
+  can swap with without breaking a position's limits gets a dashed box on the pitch; the rest stay
+  unlit. No Move button.
 - A refused swap: says which limit in the alert strip in the toolbar row ("FWD needs at least 1").
-- Cancel move: puts him down with nothing changed. Undo: back through the moves, as above.
+- The cross: puts him down with nothing changed and closes his panel. Undo: back through the moves,
+  as above. (Move and Cancel move left the panels on 10 Dec 2026, with tap to swap.)
 - The strip under the tabs: each position's count on the pitch against its limits, the league's rule
   (S22.9), never constants.
 - A player with no position yet: an empty outlined chip and his points as dashes; he can't be moved
