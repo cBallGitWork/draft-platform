@@ -518,6 +518,50 @@
       }
     },
     {
+      "tableName": "emailsOff",
+      "indexes": [
+        {
+          "indexDescriptor": "by_email_and_kind",
+          "fields": [
+            "email",
+            "kind"
+          ]
+        }
+      ],
+      "stagedDbIndexes": [],
+      "searchIndexes": [],
+      "stagedSearchIndexes": [],
+      "vectorIndexes": [],
+      "stagedVectorIndexes": [],
+      "documentType": {
+        "type": "object",
+        "value": {
+          "email": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "kind": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "onTheClock"
+                },
+                {
+                  "type": "literal",
+                  "value": "waiverResults"
+                }
+              ]
+            },
+            "optional": false
+          }
+        }
+      }
+    },
+    {
       "tableName": "emailSends",
       "indexes": [
         {
