@@ -235,6 +235,7 @@ import type * as matchup_readCommentary from "../matchup/readCommentary.js";
 import type * as matchup_slotParts from "../matchup/slotParts.js";
 import type * as matchup_thresholdSteps from "../matchup/thresholdSteps.js";
 import type * as matchup_vidiprinter from "../matchup/vidiprinter.js";
+import type * as migrations_clubsOnSportmonksIds from "../migrations/clubsOnSportmonksIds.js";
 import type * as migrations_deadlineDefaultBackfill from "../migrations/deadlineDefaultBackfill.js";
 import type * as migrations_everyTieBreak from "../migrations/everyTieBreak.js";
 import type * as migrations_firstInstructionsVersion from "../migrations/firstInstructionsVersion.js";
@@ -728,6 +729,7 @@ declare const fullApi: ApiFromModules<{
   "matchup/slotParts": typeof matchup_slotParts;
   "matchup/thresholdSteps": typeof matchup_thresholdSteps;
   "matchup/vidiprinter": typeof matchup_vidiprinter;
+  "migrations/clubsOnSportmonksIds": typeof migrations_clubsOnSportmonksIds;
   "migrations/deadlineDefaultBackfill": typeof migrations_deadlineDefaultBackfill;
   "migrations/everyTieBreak": typeof migrations_everyTieBreak;
   "migrations/firstInstructionsVersion": typeof migrations_firstInstructionsVersion;

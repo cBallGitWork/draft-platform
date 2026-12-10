@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import type { TableNames } from "../../_generated/dataModel";
-import { internalQuery } from "../../_generated/server";
+import { internalQuery, type QueryCtx } from "../../_generated/server";
 import { takeAllOrThrow } from "../../shared/cappedRead";
 import { linkedClubs } from "./fplLinksSync";
 import { swapPlaceCodes, type CodePlace, type Row } from "./playerSwitchRows";
@@ -33,6 +33,11 @@ export function rowOnSportmonksClubIds<R extends Row>(table: ClubCodeTable, row:
     if (id === undefined) throw new Error(`FPL club code ${code} in ${table} has no Sportmonks link`);
     return id;
   });
+}
+
+/** Each linked club's Sportmonks id by its FPL code: what the clubs switch rewrites rows through. */
+export async function sportmonksClubIds(ctx: QueryCtx): Promise<Map<number, number>> {
+  return new Map((await linkedClubs(ctx)).map(({ code, fplCode }) => [fplCode, code]));
 }
 
 /** The most rows read of each table searched: every club FPL has sent, with room. */
