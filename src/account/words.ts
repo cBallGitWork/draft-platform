@@ -2,6 +2,7 @@
 // name is in convex/signIn/displayNameWords.ts, and reaches the screen as is.
 
 import type { SwitchableEmail } from "../../convex/signIn/emailSwitches";
+import { confirmDeleteWords } from "../shared/controls/words";
 import { failedWords } from "../shared/words";
 
 /** The page the top bar's link opens, and the link, named for it. */
@@ -28,7 +29,7 @@ export const deleteAccountWords = {
   open: "Delete account",
   what: "Your team stays in each league, and the auto team runs it until a new manager takes over. Letters that named you will say Caretaker.",
   first: { question: "Delete your account?", yes: "Yes", no: "No" },
-  second: { question: "Really delete it? You can't get it back.", yes: "Delete it", no: "Keep it" },
+  second: { question: "Really delete it? You can't get it back.", ...confirmDeleteWords },
 };
 /** What a delete that failed left, and what the preview's delete leaves. */
 export const accountNotDeletedWords = "your account wasn't deleted";

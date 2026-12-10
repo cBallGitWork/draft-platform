@@ -28,7 +28,7 @@ export function DeleteAccount({ deleteAccount, signOut }: Pick<AuthActions, "del
       <p>{deleteAccountWords.what}</p>
       <Problem problem={problem} />
       {asked === 0 && (
-        <button type="button" onClick={() => setAsked(1)} className="danger-action self-start">
+        <button type="button" onClick={() => setAsked(1)} className="secondary-action self-start">
           {deleteAccountWords.open}
         </button>
       )}
