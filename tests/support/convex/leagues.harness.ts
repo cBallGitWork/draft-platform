@@ -170,4 +170,14 @@ export const onTheList = (t: TestConvex, email: string) =>
       .unique()) !== null,
   );
 
+/** The ways a manager goes from a league, each working as leaving (spec/13 S13.3, spec/25 S25.9). */
+export const MANAGER_GOES = ["is removed", "leaves", "deletes his account"] as const;
+
+/** `email`, manager of `teamId`, goes from the league as `how` says. */
+export async function managerGoes(t: TestConvex, how: (typeof MANAGER_GOES)[number], leagueId: Id<"leagues">, teamId: Id<"teams">, email: string) {
+  if (how === "is removed") await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.teams.removeManager, { leagueId, teamId });
+  else if (how === "leaves") await (await actingAs(t, email)).mutation(api.leagues.teams.leave, { leagueId });
+  else await (await actingAs(t, email)).mutation(api.signIn.deleteAccount.deleteAccount, {});
+}
+
 export const leagueRow = (t: TestConvex, leagueId: Id<"leagues">) => t.run((ctx) => ctx.db.get("leagues", leagueId));

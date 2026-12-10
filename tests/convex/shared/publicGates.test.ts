@@ -210,6 +210,8 @@ beforeEach(async () => {
       "waivers/waiverOrder:ofLeague": () => caller.query(api.waivers.waiverOrder.ofLeague, { leagueId, hour: now }),
       "waivers/waivers:cardActionOn": () => caller.query(api.waivers.waivers.cardActionOn, { leagueId, playerCode: SOME_CODE }),
       "waivers/waivers:stateOf": () => caller.query(api.waivers.waivers.stateOf, { leagueId, playerCode: SOME_CODE }),
+      // Last: it signs the caller out for good, so every call after it would be refused.
+      "signIn/deleteAccount:deleteAccount": () => caller.mutation(api.signIn.deleteAccount.deleteAccount, {}),
     };
   };
 });

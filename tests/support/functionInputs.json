@@ -324,6 +324,7 @@
   "scouting/yourPlayer:at": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"playerCode":{"fieldType":{"type":"number"},"optional":false},"now":{"fieldType":{"type":"number"},"optional":false}}},
   "signIn/account:signedInAs": {"type":"object","value":{}},
   "signIn/allowedEmails:add": {"type":"object","value":{"email":{"fieldType":{"type":"string"},"optional":false}}},
+  "signIn/deleteAccount:deleteAccount": {"type":"object","value":{}},
   "signIn/displayName:change": {"type":"object","value":{"name":{"fieldType":{"type":"string"},"optional":false}}},
   "signIn/emailMove:movePage": {"type":"object","value":{"from":{"fieldType":{"type":"string"},"optional":false},"to":{"fieldType":{"type":"string"},"optional":false},"table":{"fieldType":{"type":"string"},"optional":false},"cursor":{"fieldType":{"type":"union","value":[{"type":"string"},{"type":"null"}]},"optional":false}}},
   "signIn/emailSwitches:switchEmail": {"type":"object","value":{"kind":{"fieldType":{"type":"union","value":[{"type":"literal","value":"onTheClock"},{"type":"literal","value":"waiverResults"}]},"optional":false},"on":{"fieldType":{"type":"boolean"},"optional":false}}},
