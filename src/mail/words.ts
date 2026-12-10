@@ -21,24 +21,25 @@ export const unreadCount = (unread: number) => `${unreadFigure(unread)} unread`;
 /** A menu tab with unread letters, as a screen reader names it: "Mail, 3 unread". */
 export const unreadTabLabel = (label: string, unread: number) => `${label}, ${unreadCount(unread)}`;
 
-/** A runner's part, after their name on a letter they sent: "Ann, the commissioner" (Craig, 10
- *  Dec 2026, on #2969). */
-const partWords = { commissioner: "the commissioner", "co-commissioner": "the co-commissioner", "set-up manager": "the set-up manager" } as const;
-/** Who a letter is from, as the approved picture names them (#2969): "Kroos Control", "Ann, the
- *  commissioner", "Your scout", "The league", and the site's name for the site and its admin. */
+/** Who sent a letter nobody wrote (S16.12): a scout's report, and the rest the league files. */
+export const scoutSenderWords = "Your scout";
+export const leagueSenderWords = "The league";
+/** Who a letter is from, as the approved picture names them (S16.12): "Kroos Control", "Ann, the
+ *  commissioner" (the runner's part as `RUNNER_PARTS` names it), "Your scout", "The league", and
+ *  the site's name for the site and its admin. */
 export function senderWords(sender: LetterSummary["sender"]): string {
   switch (sender.by) {
     case "team":
       return sender.name;
     case "person":
       if (sender.part === "admin") return PRODUCT_NAME;
-      return sender.part === null ? sender.name : `${sender.name}, ${partWords[sender.part]}`;
+      return sender.part === null ? sender.name : `${sender.name}, the ${sender.part}`;
     case "scout":
-      return "Your scout";
+      return scoutSenderWords;
     case "site":
       return PRODUCT_NAME;
     case "league":
-      return "The league";
+      return leagueSenderWords;
   }
 }
 /** The open letter's plate: "From Kroos Control". */

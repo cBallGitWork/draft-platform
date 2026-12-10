@@ -15,7 +15,7 @@ import { mainMenuLabel } from "../../../src/frame/words";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
 import { LEAGUES_TITLE } from "../../../src/leagues/words";
 import { commissioner, league, manager, newcomer, openApp, yourLeaguesHeading } from "../../support/src/shell.harness";
-import { MAIL_TITLE, doubtKindWords, fromWords, kindPlaceholderLabel, letterKindWords, letterLinkWords, letterTime, loadingWords, mailTabWords, mailTabsLabel, noLetterOpenWords, unreadFigure, noLettersWords, onlyLatestWords } from "../../../src/mail/words";
+import { MAIL_TITLE, doubtKindWords, fromWords, kindPlaceholderLabel, leagueSenderWords, letterKindWords, letterLinkWords, letterTime, loadingWords, mailTabWords, mailTabsLabel, noLetterOpenWords, unreadFigure, noLettersWords, onlyLatestWords } from "../../../src/mail/words";
 import { nothingNeedsYouWords, noUnreadWords, starterNeedsYouWords } from "../../../src/shared/words";
 import { foldedGlyph } from "../../../src/shared/controls/words";
 import { letterButton, lettersPanel, letterShown, mailLetter, mailLetters, twoUnread } from "../../support/src/mailScreen.harness";
@@ -31,8 +31,8 @@ describe("the letters", () => {
     expect(rows[0]).toContain("Unread: ");
     expect(rows[0]).toContain("Letter 3");
     expect(rows[0]).toContain("1pm");
-    expect(rows[1]).toContain("Unread: The leagueLetter 2");
-    expect(rows[2]).toContain("The leagueLetter 1");
+    expect(rows[1]).toContain(`Unread: ${leagueSenderWords}Letter 2`);
+    expect(rows[2]).toContain(`${leagueSenderWords}Letter 1`);
     expect(rows[2]).not.toContain("Unread");
   });
 
@@ -103,10 +103,10 @@ describe("the letters", () => {
     expect(within(letterButton("Letter 3")).getByText(letterKindWords.commissioner)).toBeTruthy();
     expect(within(letterButton("Letter 2")).getByText(letterKindWords.trade)).toBeTruthy();
     expect(within(letterButton("Letter 1")).getByRole("img", { name: kindPlaceholderLabel })).toBeTruthy();
-    expect(letterButton("Letter 1").textContent).toBe(`The leagueLetter 1${letterTime(mailLetter(1, true).at)}`);
+    expect(letterButton("Letter 1").textContent).toBe(`${leagueSenderWords}Letter 1${letterTime(mailLetter(1, true).at)}`);
 
     await userEvent.click(letterButton("Letter 1"));
-    expect(screen.getByRole("region", { name: fromWords("The league") })).toBeTruthy();
+    expect(screen.getByRole("region", { name: fromWords(leagueSenderWords) })).toBeTruthy();
   });
 
   it("the open one ends with its one link, to where it shows; a league's settings only for whoever runs it (S16.2, S16.10)", async () => {
