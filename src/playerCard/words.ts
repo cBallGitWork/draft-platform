@@ -39,7 +39,7 @@ export { placeWords } from "../shared/words";
 /** Opens Trades' New offer with his owner chosen and him asked for (Craig, 9 Nov 2026, on #1027). */
 export const offerTradeWords = "Offer a trade";
 
-/** The left column: FPL's news on him, his news notes, and his role fit. */
+/** The left column: FPL's news on him, his news notes, and Suits, his stars in his role. */
 export const NEWS_TITLE = "News";
 export const noNewsWords = "No news on him.";
 /** Each placeholder's name, and what it writes inside it: its heading and the empty-figure mark
@@ -47,7 +47,7 @@ export const noNewsWords = "No news on him.";
 const NEWS_NOTES_HEAD = "News notes";
 export const newsNotesLabel = notHeldLabel(NEWS_NOTES_HEAD);
 export const newsNotesShown = notHeldShown(NEWS_NOTES_HEAD);
-export const ROLE_FIT_TITLE = "Role fit";
+export const ROLE_FIT_TITLE = "Suits";
 export const roleFitLabel = notHeldLabel(ROLE_FIT_TITLE);
 export const roleFitShown = notHeldShown(ROLE_FIT_TITLE);
 /** Under the game log: the club captain hint (spec/17 `S17.7`, after the mini beta). Set-piece
