@@ -91,11 +91,16 @@ export const sportmonksIdOf = (player: Pick<PlayerRow, "code">) => player.code +
 
 /** Each player's link from his Sportmonks id (`sportmonksIdOf`) to his FPL code, as the link run
  *  makes it (#1421). */
-export const insertPlayerLinks = async (ctx: MutationCtx, players: readonly Pick<PlayerRow, "code">[]) => {
-  for (const { code } of players) {
-    await ctx.db.insert("sportmonksFplLinks", { kind: "player", code: sportmonksIdOf({ code }), fplCode: code, candidates: [], since: 0 });
+export const insertPlayerLinks = (ctx: MutationCtx, players: readonly Pick<PlayerRow, "code">[]) => insertLinks(ctx, "player", players);
+
+/** Each club's link from its Sportmonks id (`sportmonksIdOf`, shifted as a man's is) to its FPL code. */
+export const insertClubLinks = (ctx: MutationCtx, clubs: readonly { code: number }[]) => insertLinks(ctx, "club", clubs);
+
+async function insertLinks(ctx: MutationCtx, kind: "club" | "player", rows: readonly { code: number }[]) {
+  for (const { code } of rows) {
+    await ctx.db.insert("sportmonksFplLinks", { kind, code: sportmonksIdOf({ code }), fplCode: code, candidates: [], since: 0 });
   }
-};
+}
 
 /** A match record both feeds' parts are in, of a player who started and played, unless `parts` says. */
 export const completeRecord = (

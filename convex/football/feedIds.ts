@@ -2,7 +2,8 @@
 // ids and carries Opta's alongside (`altIds.opta`); FPL carries Opta's too, so Opta's is the join:
 // a fixture's is "g" + FPL's fixture `code`, and a player's is FPL's `opta_code` (checked in
 // docs/pl-match-stats.md). Only FPL's season-stable codes come out, never its per-season ids, and a
-// man's comes out as his Sportmonks id once players are keyed on them (`keyedPlayers`). A man who
+// man's comes out as his Sportmonks id once players are keyed on them (`keyedPlayers`), a club's
+// once clubs are (`keyedClubs`). A man who
 // matches no one is reported to the caller, never dropped.
 
 import type { RawBootstrap } from "./fpl/fpl";
@@ -25,6 +26,22 @@ export function keyedPlayers<Bootstrap extends Pick<RawBootstrap, "elements">>(
     return code === undefined ? [] : [{ ...element, code }];
   });
   return { bootstrap: { ...bootstrap, elements }, hiddenIds };
+}
+
+/** FPL's bootstrap with each club on the key clubs are on (S04.8). `sportmonksIds`, each FPL club
+ *  code's Sportmonks id through the link, is null while clubs are on FPL's codes, and the bootstrap
+ *  passes as it is. Otherwise each club comes out on its Sportmonks id, and with it every player's
+ *  club and every match's sides (`mapFpl`), so nothing past the seam sees an FPL club code. The
+ *  switch waits for every club's link (Craig, 12 Nov 2026, on #1423: "Wait for every link"), so a
+ *  club no link places throws rather than file its players and matches under no club. */
+export function keyedClubs<Bootstrap extends Pick<RawBootstrap, "teams">>(bootstrap: Bootstrap, sportmonksIds: ReadonlyMap<number, number> | null): Bootstrap {
+  if (sportmonksIds === null) return bootstrap;
+  const teams = bootstrap.teams.map((team) => {
+    const code = sportmonksIds.get(team.code);
+    if (code === undefined) throw new Error(`FPL lists ${team.name} (club ${team.code}), which no link places on a Sportmonks id`);
+    return { ...team, code };
+  });
+  return { ...bootstrap, teams };
 }
 
 /** A man a team sheet names whom FPL does not list (a new signing FPL has not added, say). */

@@ -1,7 +1,8 @@
 import { expect, test } from "vitest";
-import { codesByOpta, fixtureCodeIn, keyedPlayers, matchPlayers, namedMen } from "../../../convex/football/feedIds";
+import { codesByOpta, fixtureCodeIn, keyedClubs, keyedPlayers, matchPlayers, namedMen } from "../../../convex/football/feedIds";
 import { fplStatLines } from "../../../convex/football/fpl/fplLive";
 import { MADE_UP_CODES } from "../../support/convex/test.harness";
+import { recordedFpl } from "../../support/recorded/fpl.payloads";
 import { fplElementsWithout, FULL_STATS, MATCH, recordedGw6, recordedPlFixture } from "../../support/recorded/gw6.payloads";
 
 const { fpl, pl } = recordedGw6();
@@ -100,4 +101,19 @@ test("S04.8: on Sportmonks' ids FPL's live stats come out on them, and a man no 
   expect(codes).not.toContain(FULL_STATS.coyle.code);
   expect(codes).toContain(MADE_UP_CODES + FULL_STATS.mcBurnie.code);
   expect(lines).toHaveLength(unkeyed.filter(({ playerCode }) => playerCode !== FULL_STATS.coyle.code).length);
+});
+
+test("S04.8: with clubs on FPL's codes the bootstrap passes as it is", () => {
+  const { bootstrap } = recordedFpl();
+  expect(keyedClubs(bootstrap, null)).toBe(bootstrap);
+});
+
+test("S04.8: on Sportmonks' ids every club comes out on its link, and a club no link places throws", () => {
+  const { bootstrap } = recordedFpl();
+  const links = new Map(bootstrap.teams.map(({ code }) => [code, MADE_UP_CODES + code]));
+  expect(keyedClubs(bootstrap, links).teams.map(({ code }) => code)).toEqual(bootstrap.teams.map(({ code }) => MADE_UP_CODES + code));
+
+  const [first] = bootstrap.teams;
+  links.delete(first.code);
+  expect(() => keyedClubs(bootstrap, links)).toThrow(`FPL lists ${first.name} (club ${first.code}), which no link places on a Sportmonks id`);
 });
