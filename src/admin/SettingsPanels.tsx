@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { settingRefusals } from "../../convex/admin/platformSettingDefaults";
+import type { ApproveMode } from "../../convex/positions/positions";
 import { useChoiceAmong } from "../shared/useChoiceAmong";
+import { Choice } from "../ui/Choice";
 import { Loading, PANEL_BODY, Panel } from "../ui/Panel";
 import { ClubSelect, NumberField } from "./fields";
 import type { PanelProps } from "./panelProps";
@@ -23,8 +25,9 @@ import {
 } from "./words";
 
 const CLUB_ID = "approve-club";
+const APPROVE_MODES: readonly ApproveMode[] = ["proposals", "countAtOnce"];
 
-// Approving a club whole, how starts count (spec/06, The admin oversees them), when positions
+// Approving a club whole, positions from starts (spec/06, The admin oversees them), when positions
 // change (spec/06, When positions change), and the site's own settings (spec/15).
 
 export function ApproveClub({ queue, seam, change }: PanelProps) {
@@ -46,14 +49,21 @@ export function ApproveClub({ queue, seam, change }: PanelProps) {
   );
 }
 
+/** Both ways as butted keys, the one the league is on pressed in (the approved settings picture). */
 export function ApproveMode({ queue, seam, change }: PanelProps) {
-  const other = queue.approveMode === "proposals" ? "countAtOnce" : "proposals";
   return (
     <Panel title={modeTitle}>
       <div className={PANEL_BODY}>
-        <button type="button" disabled={change.busy} onClick={() => void change.run(() => seam.setApproveMode(other))} className="secondary-action self-start">
-          {switchModeWords[other]}
-        </button>
+        <Choice
+          label={modeTitle}
+          name="approve-mode"
+          options={APPROVE_MODES}
+          words={switchModeWords}
+          chosen={queue.approveMode}
+          onChoose={(mode) => void change.run(() => seam.setApproveMode(mode))}
+          labelShown={false}
+          disabled={change.busy}
+        />
         <p>{modeWords}</p>
       </div>
     </Panel>
