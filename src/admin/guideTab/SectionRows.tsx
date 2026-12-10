@@ -10,7 +10,8 @@ import { guideEditWords as words } from "./words";
 // Up and Down, and a section's own buttons, Rename and Remove section, and Add a section at the
 // foot (S23.13, S23.14, S23.17).
 
-export const ROW = "flex min-h-tap w-full items-center gap-2 border-t border-panel-rule px-3 text-left lg:min-h-row";
+// It wraps, so a section's buttons and note drop under its name on a phone rather than run off it.
+export const ROW = "flex min-h-tap w-full flex-wrap items-center gap-2 border-t border-panel-rule px-3 text-left lg:min-h-row";
 
 export type Editing = { edits: GuideEdits; change: Changing };
 
@@ -40,7 +41,7 @@ export function Fold({
         <span className="font-semibold">{title}</span>
         <span className="text-soft">{words.entries(count)}</span>
       </button>
-      <span className="ml-auto flex items-center gap-1">
+      <span className="ml-auto flex flex-wrap items-center gap-1">
         {children}
         {note !== undefined && <span className="ml-2 text-soft">{note}</span>}
       </span>
@@ -79,7 +80,7 @@ export function SectionRow({ section, at, count, open, toggle, edits, change }: 
         <label htmlFor={nameId} className="sr-only">
           {words.sectionName(section.title)}
         </label>
-        <input id={nameId} required autoFocus maxLength={GUIDE_TITLE_MAX} value={name} onChange={(event) => setName(event.target.value)} className="text-box flex-1" />
+        <input id={nameId} required autoFocus maxLength={GUIDE_TITLE_MAX} value={name} onChange={(event) => setName(event.target.value)} className="text-box min-w-0 flex-1" />
         <button type="submit" disabled={change.busy} className={MOVE_ACTION}>
           {words.save}
         </button>
@@ -135,7 +136,7 @@ export function NewSection({ edits, change }: Editing) {
     if (await change.run(() => edits.addSection(name))) setName("");
   };
   return (
-    <form onSubmit={(event) => void add(event)} className="flex items-center gap-2 border-t border-panel-rule p-3">
+    <form onSubmit={(event) => void add(event)} className="flex flex-wrap items-center gap-2 border-t border-panel-rule p-3">
       <input
         aria-label={words.newSectionName}
         placeholder={words.newSectionName}

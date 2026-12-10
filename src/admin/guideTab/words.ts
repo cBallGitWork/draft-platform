@@ -29,7 +29,8 @@ export const guideEditWords = {
   addSection: "Add a section",
   /** S23.14 and S23.17: only an empty section goes, and Tactics never does. */
   removeSection: "Remove section",
-  removeSectionLabel: (section: string) => `Remove ${section}`,
+  /** Starts with the button's own words, so a screen reader's name holds what it shows. */
+  removeSectionLabel: (section: string) => `Remove section ${section}`,
   notEmpty: "Remove or move its entries first",
   holdsFormations: "Holds the formations, so it stays",
   newEntry: "New entry",
