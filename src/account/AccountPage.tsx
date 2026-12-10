@@ -1,15 +1,30 @@
 import { useState, type FormEvent } from "react";
+import type { SwitchableEmail } from "../../convex/signIn/emailSwitches";
 import { PANEL_BODY, PageSection, Problem, Status } from "../ui/Panel";
+import { TickBox } from "../ui/TickBox";
 import { useChange } from "../shared/useChange";
 import type { AuthActions } from "../signIn/seam";
-import { ACCOUNT_TITLE, displayNameHint, displayNameLabel, nameSavedWords, saveNameWords } from "./words";
+import { ACCOUNT_TITLE, displayNameHint, displayNameLabel, emailSwitchWords, emailsTitle, nameSavedWords, saveNameWords } from "./words";
 
 const NAME_ID = "account-display-name";
 const HINT_ID = "account-display-name-hint";
+/** The emails he can switch off, in the page's order. */
+const SWITCHES = Object.keys(emailSwitchWords) as SwitchableEmail[];
 
 /** A manager's own account (spec/25): his one display name across his leagues, which he changes
- *  here (S25.2); the server holds its length and that it is nobody else's in his leagues (S25.3). */
-export function AccountPage({ displayName, changeDisplayName }: { displayName: string; changeDisplayName: AuthActions["changeDisplayName"] }) {
+ *  here (S25.2); the server holds its length and that it is nobody else's in his leagues (S25.3).
+ *  Below it, the two emails he can switch off (S25.4). */
+export function AccountPage({
+  displayName,
+  emailsOff,
+  changeDisplayName,
+  switchEmail,
+}: {
+  displayName: string;
+  emailsOff: readonly SwitchableEmail[];
+  changeDisplayName: AuthActions["changeDisplayName"];
+  switchEmail: AuthActions["switchEmail"];
+}) {
   const [name, setName] = useState(displayName);
   const [saved, setSaved] = useState(false);
   const { busy, problem, run } = useChange();
@@ -36,6 +51,35 @@ export function AccountPage({ displayName, changeDisplayName }: { displayName: s
           {saveNameWords}
         </button>
       </form>
+      <EmailSwitches emailsOff={emailsOff} switchEmail={switchEmail} />
     </PageSection>
+  );
+}
+
+/** A tick each for "on the clock" and waiver results, ticked while the email goes (S25.4). */
+function EmailSwitches({ emailsOff, switchEmail }: { emailsOff: readonly SwitchableEmail[]; switchEmail: AuthActions["switchEmail"] }) {
+  const [off, setOff] = useState(() => new Set(emailsOff));
+  const { busy, problem, run } = useChange();
+
+  async function flip(kind: SwitchableEmail, on: boolean) {
+    if (!(await run(() => switchEmail(kind, on)))) return;
+    setOff((was) => {
+      const next = new Set(was);
+      if (on) next.delete(kind);
+      else next.add(kind);
+      return next;
+    });
+  }
+
+  return (
+    <fieldset disabled={busy} className={PANEL_BODY}>
+      <legend className="font-semibold">{emailsTitle}</legend>
+      <Problem problem={problem} />
+      {SWITCHES.map((kind) => (
+        <TickBox key={kind} checked={!off.has(kind)} disabled={busy} onChange={(on) => void flip(kind, on)}>
+          {emailSwitchWords[kind]}
+        </TickBox>
+      ))}
+    </fieldset>
   );
 }

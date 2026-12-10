@@ -21,6 +21,11 @@ const signInAskFields = {
   sendError: v.optional(v.string()),
 };
 
+/** The emails a person can switch off on the Account page, in its order (spec/25 S25.4): "on the
+ *  clock" (draft/draftLetters.ts's `tellUpNext`) and waiver results. */
+export const SWITCHABLE_EMAILS = ["onTheClock", "waiverResults"] as const;
+export const switchableEmail = v.union(v.literal("onTheClock"), v.literal("waiverResults"));
+
 export const signInTables = {
   allowedEmails: defineTable(allowedEmailFields).index("by_email", ["email"]),
   signInAsks: defineTable(signInAskFields)
@@ -32,4 +37,6 @@ export const signInTables = {
   /** Each person's one display name across their leagues (spec/25 S25.2), once it differs from the
    *  part of their email before the @, which it starts as (S16.11). One row per email. */
   displayNames: defineTable({ email: v.string(), name: v.string() }).index("by_email", ["email"]),
+  /** Each email a person switched off on the Account page (spec/25 S25.4); with no row it is on. */
+  emailsOff: defineTable({ email: v.string(), kind: switchableEmail }).index("by_email_and_kind", ["email", "kind"]),
 };

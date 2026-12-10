@@ -22,6 +22,7 @@ import { tellIn } from "../mail/letterMoments";
 import { sendEmail } from "../outbound/email";
 import { takeTodaysEmail } from "../outbound/emailLimit";
 import { MINUTE_MS } from "../shared/time";
+import { emailOn } from "../signIn/emailSwitches";
 import { zoneOf } from "../signIn/timeZone";
 import type { Clocked } from "./draftClock";
 
@@ -34,7 +35,7 @@ import type { Clocked } from "./draftClock";
 // (#1095), as do his draft order, each draw of it, his start date and his "I'll pick for this one"
 // (S04.31; #2149). A team with no manager has no one to tell. "You're up next" also goes
 // by email when the clock is over 10 minutes (spec/11): in a live draft managers are on the draft
-// page. It counts against the day's emails (emailLimit.ts); with none left it isn't sent, as a
+// page; never to a manager who switched it off on the Account page (spec/25 S25.4). It counts against the day's emails (emailLimit.ts); with none left it isn't sent, as a
 // clock can't wait for tomorrow, and that is logged.
 
 /** How long a pick's clock must be, at the least, for "you're up next" to go by email too (spec/11:
@@ -50,7 +51,7 @@ export async function tellUpNext(ctx: MutationCtx, league: Doc<"leagues">, clock
   if (to === undefined || clocked.atOnce) return;
   const news = { round: clocked.round, pick: clocked.pick, teamName: clocked.team.name, endsAt: clocked.paused ? null : clocked.endsAt };
   await fileLetter(ctx, league, "draft", [to], (tell) => upNextLetter(news, tell));
-  if (clocked.endsAt - clocked.startsAt <= UP_NEXT_EMAIL_OVER_MS) return;
+  if (clocked.endsAt - clocked.startsAt <= UP_NEXT_EMAIL_OVER_MS || !(await emailOn(ctx, to, "onTheClock"))) return;
   if (!(await takeTodaysEmail(ctx))) {
     console.warn(`${to} wasn't emailed that they're up next in ${league.name}'s draft: the day's emails are all gone`);
     return;
