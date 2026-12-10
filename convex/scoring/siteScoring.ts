@@ -10,6 +10,7 @@ import { zoneOf } from "../signIn/timeZone";
 import { sortedJson } from "../shared/sortedJson";
 import { DAY_MS, seasonStartYear } from "../shared/time";
 import { fileSiteLetter } from "../mail/letters";
+import { rescoreEveryLive } from "../shared/liveRescore";
 import { versionLetter, withdrawnLetter } from "../mail/scoringLetterWords";
 import { carryFix } from "./carryFix";
 import { repriceAt } from "./patchKickoffs";
@@ -117,6 +118,9 @@ export async function addVersion(
   return { id, name, fromGameweek };
 }
 
+/** The versions with a fix made at `at` after them: for the gameweek such a fix would first reach. */
+const withFixAt = (history: readonly Doc<"siteScoring">[], at: number) => [...history, { kind: "fix" as const, takesEffectAt: at }];
+
 const versionSummary = v.object({
   id: v.id("siteScoring"),
   name: v.string(),
@@ -157,7 +161,7 @@ export const view = query({
     return {
       part: setOf(canEdit ? latest : inForceAt(history, now)),
       revision: latest?._id ?? null,
-      changesFrom: reached([...history, { kind: "fix", takesEffectAt: now }]).gameweek,
+      changesFrom: reached(withFixAt(history, now)).gameweek,
       canEdit,
       versions: history.map((row, index) => ({
         id: row._id,
@@ -244,7 +248,7 @@ export const fix = mutation({
     checkRevision(latest, revision, zone);
     checkScoringSet(scoring);
     const now = Date.now();
-    if (sortedJson(setOf(latest)) === sortedJson(scoring)) return (await firstGameweekReachedAny(ctx))([...history, { kind: "fix", takesEffectAt: now }]).gameweek;
+    if (sortedJson(setOf(latest)) === sortedJson(scoring)) return (await firstGameweekReachedAny(ctx))(withFixAt(history, now)).gameweek;
     if (latest !== undefined && isWaiting(latest, now)) refuse(siteScoringRefusals.fixWhileWaiting(versionName(latest), latest.takesEffectAt, zone));
     checkNoneRemoved(setOf(latest), scoring);
     // A draft made from an older version is refused when announced anyway (`draftOvertaken`).
@@ -254,6 +258,8 @@ export const fix = mutation({
     if (carried) checkScoringSet(carried, siteScoringRefusals.carriedUnsound);
     const added = await addVersion(ctx, history, { scoring, kind: "fix", takesEffectAt: now }, admin);
     if (carrying && carried) await ctx.db.replace("siteScoringDraft", carrying._id, { scoring: carried, madeFrom: added.id, savedAt: now });
+    // The gameweek under way takes it: its live points change the moment it is saved (S14.39).
+    await rescoreEveryLive(ctx);
     return added.fromGameweek;
   },
 });

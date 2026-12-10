@@ -14,7 +14,7 @@ import { playerByCode } from "../shared/players";
 import { datedCodes, fixtureByCode, gameweekFixtures } from "../shared/fixtures";
 import { recordFinal } from "../scoring/gameweekFinals";
 import { isAbandoned, matchRecordsOf } from "./matchRecordReads";
-import { rescoreEveryLive } from "../table/liveRescore";
+import { rescoreEveryLive } from "../shared/liveRescore";
 import { delayPoints, livePrintsOf, sameRecord, undelayPoints } from "./livePrints";
 
 // Issue #27: the stored side of match stats. `matchStatsSync.run` reads the feeds and hands each

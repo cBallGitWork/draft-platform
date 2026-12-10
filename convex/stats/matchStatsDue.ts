@@ -6,7 +6,7 @@ import { DAY_MS, HOUR_MS, MINUTE_MS, seasonStartAt, WEEK_MS } from "../shared/ti
 import { CURRENT_FIXTURES_MOST, currentFixtures, fixtureByCode } from "../shared/fixtures";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { dueMatch, type DueMatch } from "../shared/dueMatches";
-import { rescoreEveryLive } from "../table/liveRescore";
+import { rescoreEveryLive } from "../shared/liveRescore";
 import { statusOf, triedOf } from "./matchStats";
 import { isAbandoned } from "./matchRecordReads";
 

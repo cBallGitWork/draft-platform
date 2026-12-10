@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { api } from "../../../convex/_generated/api";
+import { api, internal } from "../../../convex/_generated/api";
 import type { StoredScoringSet } from "../../../convex/scoring/scoringSetShape";
 import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
 import type { Doc } from "../../../convex/_generated/dataModel";
@@ -10,7 +10,7 @@ import { HOUR_MS } from "../../../convex/shared/time";
 import { seasonGameweeks } from "../../../convex/gameweeks/usedGameweeks";
 import { PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
 import { changeRules, FINAL_AFTER, HELD_FIRST_RULES, holdGameweeks, holdGameweeksPastTheSeason, rulesInGameweek, TOTAL_POINTS } from "../../support/convex/leagueRules.harness";
-import { expectRefused } from "../../support/convex/test.harness";
+import { expectRefused, pendingJobs } from "../../support/convex/test.harness";
 import { ADMIN, addManagers, adminCreatesLeague, COMMISSIONER, CO_COMMISSIONER, eventsIn, MANAGERS } from "../../support/convex/leagues.harness";
 import { everyArea } from "../../support/convex/scoring.example";
 import {
@@ -131,6 +131,17 @@ describe("a fix", () => {
     expect(await inGameweek(11)).toEqual(EDITED_AGAIN);
     expect(await inGameweek(12)).toEqual(EDITED_AGAIN);
     expect(await names()).toEqual(["26_27.1", "26_27.2"]);
+  });
+
+  test("S14.39: asks every league's live points again the moment it is saved", async () => {
+    await holdGameweeks(t, { next: 9 });
+    const leagueId = await adminCreatesLeague(t);
+    await t.run((ctx) =>
+      ctx.db.insert("liveScores", { leagueId, gameweek: 9, teamIds: [], fixtureCodes: [], teams: { kind: "scored", scores: [] }, vidiprinter: { kind: "read", lines: [], delays: [] } }),
+    );
+
+    await fixAs(ADMIN, EDITED);
+    expect((await pendingJobs(t, internal.table.liveScores.scoreLeague)).map((job) => job.args[0])).toEqual([{ leagueId, gameweeks: [9] }]);
   });
 
   test("S14.41: never reaches a gameweek that went final and reopened, which keeps the moment it first went final", async () => {
