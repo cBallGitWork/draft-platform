@@ -47,3 +47,12 @@ letters, newest first. It reports; it never advises.
 - A letter with nothing to act on links to where the change shows: a rule change to League rules,
   a join or a rename to the league's teams. A letter whose change shows nowhere has no link (Craig,
   14 Nov 2026, on #1030). `S16.10`
+- A letter says who it's from. A team on what it did: its trade offer, counter, accept, and a
+  manager joining, leaving or renaming his team ("Rovers XI"). Whoever runs the league on what they
+  did, by name and role: a commissioner's letter, an assignment, a rule change, the draft paused,
+  a pick made for a team or undone, the order drawn, the start date moved, and a veto ("Ann, the
+  commissioner", "Bob, the co-commissioner"; the site's name for the admin). "Your scout" on a
+  scout's report, the site's name on a scoring patch, and "The league" on the rest: results,
+  doubts, waivers, recaps, deadlines, positions, "You're up next", "The draft is over", and a trade
+  that ran out, waits for review, went through, failed or was voted down (Craig, 10 Dec 2026, on
+  #2969). `S16.12`

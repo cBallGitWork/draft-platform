@@ -5,6 +5,8 @@
 import { LEAGUES_SHOWN } from "../../convex/leagues/leagueLimits";
 import { LETTERS_SHOWN } from "../../convex/mail/mailLimits";
 import type { LetterKind, LetterPlace } from "../../convex/mail/letterShape";
+import type { LetterSummary } from "../../convex/mail/mail";
+import { PRODUCT_NAME } from "../../convex/shared/product";
 import { failedWords, notHeldLabel, noUnreadWords, nothingNeedsYouWords, readRecapLink, unreadFigure, type MailTab } from "../shared/words";
 import { dateWords, dayWords, timeOfDayWords } from "../shared/when/words";
 
@@ -19,8 +21,26 @@ export const unreadCount = (unread: number) => `${unreadFigure(unread)} unread`;
 /** A menu tab with unread letters, as a screen reader names it: "Mail, 3 unread". */
 export const unreadTabLabel = (label: string, unread: number) => `${label}, ${unreadCount(unread)}`;
 
-/** Who a letter is from: whoever wrote it, or else its league, or the site for a letter from it. */
-export const senderWords = (leagueName: string, from: string | null) => from ?? leagueName;
+/** A runner's part, after their name on a letter they sent: "Ann, the commissioner" (Craig, 10
+ *  Dec 2026, on #2969). */
+const partWords = { commissioner: "the commissioner", "co-commissioner": "the co-commissioner", "set-up manager": "the set-up manager" } as const;
+/** Who a letter is from, as the approved picture names them (#2969): "Kroos Control", "Ann, the
+ *  commissioner", "Your scout", "The league", and the site's name for the site and its admin. */
+export function senderWords(sender: LetterSummary["sender"]): string {
+  switch (sender.by) {
+    case "team":
+      return sender.name;
+    case "person":
+      if (sender.part === "admin") return PRODUCT_NAME;
+      return sender.part === null ? sender.name : `${sender.name}, ${partWords[sender.part]}`;
+    case "scout":
+      return "Your scout";
+    case "site":
+      return PRODUCT_NAME;
+    case "league":
+      return "The league";
+  }
+}
 /** The open letter's plate: "From Kroos Control". */
 export const fromWords = (sender: string) => `From ${sender}`;
 /** The open letter's one link, its last line (S16.2; approved/mail, The one link). */

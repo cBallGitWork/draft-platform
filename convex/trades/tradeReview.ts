@@ -7,7 +7,7 @@ import { overMostInSquad } from "../leagues/leagueLimits";
 import { logFailure } from "../shared/errors";
 import { pickFirstLineupAgain } from "../lineup/lineups";
 import { knownOnJoining } from "../positions/positionWarnings";
-import { bylineOf, fileEvent, fileLetter, wholeLeague } from "../mail/letters";
+import { bylineOf, fileEvent, fileLetter, runnerSender, wholeLeague } from "../mail/letters";
 import {
   acceptedLetter,
   reviewLetter,
@@ -22,7 +22,7 @@ import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { isAdmin, managerOf, memberOf, refuse, teamIn } from "../shared/leagueAccess";
 import { joinAnother, placeOf } from "../squads/squadPlace";
 import { closeOffersHolding, endOffer } from "./tradeClose";
-import { leagueOf, managersOf, teamsOfTrade, tradedName, tradedSideOf, tradeWordsOf } from "./tradeWords";
+import { leagueOf, managersOf, teamsOfTrade, tradedName, tradedSideOf, tradeSenderOf, tradeWordsOf } from "./tradeWords";
 import { REVIEW_MS } from "./tradeLimits";
 import { movePicks } from "./tradePicks";
 import { reviewerOf, reviewersOf, storedReviewer, votersOn } from "./tradeReviewers";
@@ -68,7 +68,9 @@ export async function startReview(ctx: MutationCtx, offer: Doc<"tradeOffers">, a
   await ctx.db.patch("tradeOffers", offer._id, { review: { acceptedBy, endsAt, scheduledId, reviewer: storedReviewer(review) } });
   const words = await tradeWordsOf(ctx, offer);
   const link = { offer: offer._id };
-  await fileLetter(ctx, league, "trade", await managersOf(ctx, offer), (tell) => acceptedLetter(words, named(review), endsAt, tell), acceptedBy, link);
+  await fileLetter(ctx, league, "trade", await managersOf(ctx, offer), (tell) => acceptedLetter(words, named(review), endsAt, tell), acceptedBy, link, {
+    sender: await tradeSenderOf(ctx, league, offer, acceptedBy),
+  });
   await fileLetter(ctx, league, "trade", reviewers, (tell) => reviewLetter(words, review, endsAt, tell), undefined, link);
 }
 
@@ -167,7 +169,9 @@ async function blockTrade(ctx: MutationCtx, offer: Doc<"tradeOffers">, review: R
   const words = await tradeWordsOf(ctx, offer);
   if (offer.review !== undefined) await ctx.scheduler.cancel(offer.review.scheduledId);
   await endOffer(ctx, offer, "blocked");
-  await fileLetter(ctx, league, "trade", await wholeLeague(ctx, league), tradeBlockedLetter(words, named(review)), by);
+  // The commissioner's veto is from her, a vote's from the league (Craig, 10 Dec 2026, on #2969).
+  const sender = by === undefined ? undefined : runnerSender(league, by);
+  await fileLetter(ctx, league, "trade", await wholeLeague(ctx, league), tradeBlockedLetter(words, named(review)), by, undefined, { sender });
 }
 
 /** The offer in review in the league, or the refusal that it isn't. */

@@ -14,7 +14,7 @@ import { league } from "./shell.harness";
 export const mailLetter = (
   number: number,
   read: boolean,
-  from: string | null = null,
+  sender: LetterSummary["sender"] | null = null,
   kind: LetterKind | null = null,
   link: LetterLink | null = null,
 ): LetterSummary => ({
@@ -22,7 +22,7 @@ export const mailLetter = (
   leagueName: league.name,
   at: Date.UTC(2026, 9, 10 + number, 12),
   kind,
-  from,
+  sender: sender ?? { by: "league" },
   subject: `Letter ${number}`,
   body: `The text of letter ${number}.`,
   read,
@@ -30,7 +30,7 @@ export const mailLetter = (
   needsYou: false,
   askToRun: null,
 });
-export const mailLetters = [mailLetter(3, false, "commish@example.com", "commissioner"), mailLetter(2, false, null, "trade"), mailLetter(1, true)];
+export const mailLetters = [mailLetter(3, false, { by: "person", name: "commish", part: "commissioner" }, "commissioner"), mailLetter(2, false, null, "trade"), mailLetter(1, true)];
 export const twoUnread = { unreadMail: 2, next: null };
 
 /** The Letters panel, once the letters are in. */

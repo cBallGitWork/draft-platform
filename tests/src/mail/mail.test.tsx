@@ -27,12 +27,12 @@ describe("the letters", () => {
     openApp(MAIL_PATH, manager, { topBar: twoUnread, letters: mailLetters });
     const rows = within(await lettersPanel()).getAllByRole("button").map((row) => row.textContent);
 
-    expect(rows[0]).toContain("commish@example.com");
+    expect(rows[0]).toContain("commish, the commissioner");
     expect(rows[0]).toContain("Unread: ");
     expect(rows[0]).toContain("Letter 3");
     expect(rows[0]).toContain("1pm");
-    expect(rows[1]).toContain(`Unread: ${league.name}Letter 2`);
-    expect(rows[2]).toContain(`${league.name}Letter 1`);
+    expect(rows[1]).toContain("Unread: The leagueLetter 2");
+    expect(rows[2]).toContain("The leagueLetter 1");
     expect(rows[2]).not.toContain("Unread");
   });
 
@@ -91,7 +91,7 @@ describe("the letters", () => {
     openApp(MAIL_PATH, manager, { letters: mailLetters });
     await lettersPanel();
     await userEvent.click(letterButton("Letter 3"));
-    const open = screen.getByRole("region", { name: new RegExp(`^${letterKindWords.commissioner}:\\s*${fromWords("commish@example.com")}$`) });
+    const open = screen.getByRole("region", { name: new RegExp(`^${letterKindWords.commissioner}:\\s*${fromWords("commish, the commissioner")}$`) });
     expect(within(open).getByRole("heading", { level: 3 }).textContent).toBe("Letter 3");
     expect(within(open).getByText("The text of letter 3.")).toBeTruthy();
     expect(within(open).getByText("Tue 13 Oct, 1pm")).toBeTruthy();
@@ -103,10 +103,10 @@ describe("the letters", () => {
     expect(within(letterButton("Letter 3")).getByText(letterKindWords.commissioner)).toBeTruthy();
     expect(within(letterButton("Letter 2")).getByText(letterKindWords.trade)).toBeTruthy();
     expect(within(letterButton("Letter 1")).getByRole("img", { name: kindPlaceholderLabel })).toBeTruthy();
-    expect(letterButton("Letter 1").textContent).toBe(`${league.name}Letter 1${letterTime(mailLetter(1, true).at)}`);
+    expect(letterButton("Letter 1").textContent).toBe(`The leagueLetter 1${letterTime(mailLetter(1, true).at)}`);
 
     await userEvent.click(letterButton("Letter 1"));
-    expect(screen.getByRole("region", { name: fromWords(league.name) })).toBeTruthy();
+    expect(screen.getByRole("region", { name: fromWords("The league") })).toBeTruthy();
   });
 
   it("the open one ends with its one link, to where it shows; a league's settings only for whoever runs it (S16.2, S16.10)", async () => {
