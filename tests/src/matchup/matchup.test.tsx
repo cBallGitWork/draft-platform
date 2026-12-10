@@ -239,7 +239,7 @@ describe("when there's nothing to score", () => {
     ["for a team with no head-to-heads", { matchup: { ...headToHead({ kind: "none" }), gameweek: null, gameweeks: [] } }, noGamesWords("Team 1")],
     ["in a gameweek the team plays nobody", { matchup: headToHead({ kind: "none" }) }, noGameWords("Team 1", 6)],
     ["on a bye", { matchup: headToHead({ kind: "bye" }) }, byeWords("Team 1")],
-    ["for a gameweek that can't be scored", { matchup: headToHead({ kind: "unscored", opponent: { kind: "team", teamName: "Team 2" }, reason: "a rule is broken" }) }, unscoredWords("a rule is broken")],
+    ["for a gameweek that can't be scored", { matchup: headToHead({ kind: "unscored", opponent: { kind: "team", teamName: "Team 2", colours: [] }, reason: "a rule is broken" }) }, unscoredWords("a rule is broken")],
   ])("says so %s", async (_, matchup, words) => {
     openMatchup(matchup);
     expect(await screen.findByText(words)).toBeTruthy();
@@ -247,7 +247,7 @@ describe("when there's nothing to score", () => {
 
   it("before the deadline shows who meets whom and when the lineups show, and no lineup", async () => {
     const deadline = Date.parse("2026-11-01T11:00:00Z");
-    openMatchup({ matchup: headToHead({ kind: "notBegun", opponent: { kind: "team", teamName: "Team 2" } }, { deadline }) });
+    openMatchup({ matchup: headToHead({ kind: "notBegun", opponent: { kind: "team", teamName: "Team 2", colours: [] } }, { deadline }) });
     expect(await screen.findByText(notBegunWords(deadline))).toBeTruthy();
     expect(screen.getByText("Team 2")).toBeTruthy();
     expect(screen.queryByRole("list", { name: sidePitchLabel("Team 1") })).toBeNull();
