@@ -110,4 +110,6 @@ export const previewAdmin: AdminSeam = {
   useCommissionerAsks: () => ({ asks: [], more: false }),
   approveAsk: previewSays("nobody was made commissioner"),
   refuseAsk: previewSays("no ask was refused"),
+  useTestModeOn: () => true,
+  setDeadline: previewSays("no deadline was set"),
 };

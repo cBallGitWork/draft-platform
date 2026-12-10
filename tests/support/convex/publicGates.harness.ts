@@ -56,6 +56,8 @@ export const gates: Record<string, Gate> = {
   "admin/feeds:owed": "admin",
   "admin/platformSettings:save": "admin",
   "admin/platformSettings:settings": "admin",
+  "admin/testMode:isOn": "admin",
+  "admin/testMode:setDeadline": "admin",
   "auth:isAuthenticated": "open",
   "availability/availability:forAdmin": "admin",
   "availability/availability:ofPlayer": "admin",

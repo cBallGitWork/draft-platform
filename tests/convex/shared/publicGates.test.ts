@@ -62,6 +62,8 @@ beforeEach(async () => {
       "admin/platformSettings:save": () =>
         caller.mutation(api.admin.platformSettings.save, FIRST_PLATFORM_SETTINGS),
       "admin/platformSettings:settings": () => caller.query(api.admin.platformSettings.settings, {}),
+      "admin/testMode:isOn": () => caller.query(api.admin.testMode.isOn, {}),
+      "admin/testMode:setDeadline": () => caller.mutation(api.admin.testMode.setDeadline, { gameweek: 1, deadline: now }),
       "auth:isAuthenticated": () => caller.query(api.auth.isAuthenticated, {}),
       "availability/availability:forAdmin": () => caller.query(api.availability.availability.forAdmin, { code: SOME_CODE }),
       "availability/availability:ofPlayer": () => caller.query(api.availability.availability.ofPlayer, { code: SOME_CODE }),

@@ -64,4 +64,9 @@ export type AdminSeam = {
   /** Approves the ask: its manager is the league's commissioner at once. */
   approveAsk(askId: Id<"commissionerAsks">): Change;
   refuseAsk(askId: Id<"commissionerAsks">): Change;
+  /** Whether this deployment has test mode on, live (a hook): undefined while it loads (spec/20
+   *  S20.25). */
+  useTestModeOn(): boolean | undefined;
+  /** Sets the gameweek's 15-minute deadline to `deadline`, moving its kickoffs (S20.26; #3081). */
+  setDeadline(gameweek: number, deadline: number): Change;
 };

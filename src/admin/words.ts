@@ -10,6 +10,7 @@ import type { Pattern } from "../../convex/football/clubColours";
 import { FEED_NAMES, FEEDS, feedNameOf, lateAfterSetting, type LateAfterSetting } from "../../convex/shared/feedSchedule";
 import { FEEDBACK_TITLE } from "../feedback/words";
 import { LOCALE } from "../../convex/shared/moments";
+import { gameweekWords as gameweekTitle } from "../shared/when/words";
 import { countInWords } from "../../convex/shared/numberWords";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../convex/shared/time";
 import { confirmDeleteWords } from "../shared/controls/words";
@@ -256,3 +257,12 @@ export const moreAsksWords = "More are waiting than these: the rest show as you 
 /** One row of his log: a move, or a clear, which sends the match back where the window rule puts it. */
 export const moveLogWords = ({ from, to }: { from: number | null; to: number | null }) =>
   to === null ? `Move cleared from ${gameweekWords(from)}` : `From ${gameweekWords(from)} to ${gameweekWords(to)}`;
+
+/** Test mode's panel, on staging only (spec/20 S20.25, S20.26; #3081). */
+export const testModeTitle = "Test mode";
+export const testDeadlineLabel = "Deadline";
+export const setDeadlineWords = "Set deadline";
+/** What setting it moves (Craig, 10 Dec 2026, on #3081): the time is the 15-minute deadline's. */
+export const setDeadlineHint =
+  "This is the default deadline, 15 minutes before the first kick-off. All the gameweek's kick-offs move to fit it. Leagues with a different deadline rule move too. The next football sync can put the real kick-off times back.";
+export const deadlineSetWords = (gameweek: number) => `${gameweekTitle(gameweek)}'s deadline is set.`;
