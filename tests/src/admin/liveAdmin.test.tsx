@@ -10,6 +10,7 @@ import { useLiveAdmin } from "../../../src/admin/liveAdmin";
 import { FIRST_PLATFORM_SETTINGS } from "../../../convex/admin/platformSettingDefaults";
 import { changeFailedWords } from "../../../src/shared/words";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
+import { NEXT_WAIVER_RUN, TEST_LEAGUES } from "../../support/src/admin.harness";
 import { refusals } from "../../../convex/shared/leagueAccess";
 
 const convex = vi.hoisted(() => ({
@@ -31,6 +32,7 @@ const convex = vi.hoisted(() => ({
   moveMatch: vi.fn(),
   setDeadline: vi.fn(),
   nextDeadline: vi.fn(),
+  nextWaiverRun: vi.fn(),
 }));
 vi.mock("convex/react", async () =>
   (await import("../../support/src/convexReact.harness")).fakeConvexReact({
@@ -59,6 +61,7 @@ vi.mock("convex/react", async () =>
       "leagues/commissionerAsks:refuseAsk": vi.fn(),
       "admin/testMode:setDeadline": convex.setDeadline,
       "admin/testMode:nextDeadline": convex.nextDeadline,
+      "admin/testMode:nextWaiverRun": convex.nextWaiverRun,
     },
   }),
 );
@@ -117,6 +120,12 @@ test("S20.26: next deadline asks admin/testMode:nextDeadline, and resolves with 
   convex.nextDeadline.mockResolvedValue(14);
   expect(await seam().nextDeadline()).toBe(14);
   expect(convex.nextDeadline).toHaveBeenCalledWith({});
+});
+
+test("S20.26: next waiver run asks admin/testMode:nextWaiverRun for the league, and resolves with the run time it used", async () => {
+  convex.nextWaiverRun.mockResolvedValue(NEXT_WAIVER_RUN);
+  expect(await seam().nextWaiverRun(TEST_LEAGUES[0].leagueId)).toBe(NEXT_WAIVER_RUN);
+  expect(convex.nextWaiverRun).toHaveBeenCalledWith({ leagueId: TEST_LEAGUES[0].leagueId });
 });
 
 test("a change positions/playerPositions:setPosition makes resolves with no problem", async () => {

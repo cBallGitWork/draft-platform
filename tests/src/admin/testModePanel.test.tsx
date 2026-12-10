@@ -12,10 +12,14 @@ import {
   moveGameweekLabel,
   nextDeadlineDoneWords,
   nextDeadlineWords,
+  nextWaiverRunDoneWords,
+  nextWaiverRunWords,
   setDeadlineWords,
   testDeadlineLabel,
+  testLeagueLabel,
   testModeTitle,
 } from "../../../src/admin/words";
+import { NEXT_WAIVER_RUN, TEST_LEAGUES } from "../../support/src/admin.harness";
 import { admin, openApp } from "../../support/src/shell.harness";
 
 describe("test mode's panel", () => {
@@ -52,5 +56,23 @@ describe("test mode's panel", () => {
 
     expect(await screen.findByText(noDeadlineToComeRefusal)).toBeTruthy();
     expect(screen.queryByText(nextDeadlineDoneWords(14))).toBeNull();
+  });
+
+  it("S20.26 runs the picked league's next waiver run and says which run time it used", async () => {
+    const app = openApp(ADMIN_PATH, admin, { admin: { testMode: true } });
+    await userEvent.selectOptions(await screen.findByLabelText(testLeagueLabel), TEST_LEAGUES[1].name);
+    await userEvent.click(screen.getByRole("button", { name: nextWaiverRunWords }));
+
+    expect(app.admin.nextWaiverRun).toHaveBeenCalledExactlyOnceWith(TEST_LEAGUES[1].leagueId);
+    expect(await screen.findByText(nextWaiverRunDoneWords(NEXT_WAIVER_RUN))).toBeTruthy();
+  });
+
+  it("S20.26 says so when the league has no waiver run times", async () => {
+    const app = openApp(ADMIN_PATH, admin, { admin: { testMode: true } });
+    app.admin.nextWaiverRun.mockResolvedValue(null);
+    await userEvent.click(await screen.findByRole("button", { name: nextWaiverRunWords }));
+
+    expect(app.admin.nextWaiverRun).toHaveBeenCalledExactlyOnceWith(TEST_LEAGUES[0].leagueId);
+    expect(await screen.findByText(nextWaiverRunDoneWords(null))).toBeTruthy();
   });
 });

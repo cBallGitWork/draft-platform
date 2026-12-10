@@ -31,6 +31,8 @@ const useCommissionerAsks: AdminSeam["useCommissionerAsks"] = () => useQuery(api
 
 const useTestModeOn: AdminSeam["useTestModeOn"] = () => useQuery(api.admin.testMode.isOn, {});
 
+const useTestLeagues: AdminSeam["useTestLeagues"] = () => useQuery(api.admin.testMode.leagues, {});
+
 /** No player asks the server nothing. */
 const useAvailabilityOf: AdminSeam["useAvailabilityOf"] = (code) => useQuery(api.availability.availability.forAdmin, code === null ? "skip" : { code });
 
@@ -59,10 +61,12 @@ export function useLiveAdmin(): AdminSeam {
   const refuseAsk = useMutation(api.leagues.commissionerAsks.refuseAsk);
   const setDeadline = useMutation(api.admin.testMode.setDeadline);
   const nextDeadline = useMutation(api.admin.testMode.nextDeadline);
+  const nextWaiverRun = useMutation(api.admin.testMode.nextWaiverRun);
   return useMemo(
     () => ({
       useQueue,
       useTestModeOn,
+      useTestLeagues,
       useCommissionerAsks,
       useGameweekMatches,
       useMatchMoveLog,
@@ -86,10 +90,12 @@ export function useLiveAdmin(): AdminSeam {
       refuseAsk: (askId) => refusalOf(() => refuseAsk({ askId }), "Refusing an ask to be commissioner", changeFailedWords),
       setDeadline: (gameweek, deadline) => refusalOf(() => setDeadline({ gameweek, deadline }), "Setting a deadline", changeFailedWords),
       nextDeadline: () => answerOf(() => nextDeadline({}), "Moving on to the next deadline", changeFailedWords),
+      nextWaiverRun: (leagueId) => answerOf(() => nextWaiverRun({ leagueId }), "Moving on to the next waiver run", changeFailedWords),
     }),
     [
       setDeadline,
       nextDeadline,
+      nextWaiverRun,
       approveAsk,
       refuseAsk,
       approvePlayer,

@@ -14,6 +14,15 @@ import type {
   PositionsQueue,
 } from "../../../src/admin/seam";
 import type { WaitingAsk } from "../../../convex/leagues/commissionerAsks";
+import type { Id } from "../../../convex/_generated/dataModel";
+
+/** Test mode's league picker's leagues, by name (#3083). */
+export const TEST_LEAGUES = [
+  { leagueId: "league-mini-beta" as Id<"leagues">, name: "Mini beta" },
+  { leagueId: "league-sunday" as Id<"leagues">, name: "Sunday League" },
+] as const;
+/** The run time "Next waiver run" says it used, unless a test says otherwise. */
+export const NEXT_WAIVER_RUN = Date.parse("2026-12-16T18:00:00Z");
 
 /** What the fake server holds: the queue, who a search finds, the feeds page's report
  *  (undefined: still loading), and players' availability: `setByHand` lists those set by hand
@@ -91,5 +100,8 @@ export function fakeAdmin({
     setDeadline: vi.fn<AdminSeam["setDeadline"]>(async () => null),
     /** Moves gameweek 14 on to its deadline, unless a test says otherwise. */
     nextDeadline: vi.fn<AdminSeam["nextDeadline"]>(async () => 14),
+    useTestLeagues: vi.fn<AdminSeam["useTestLeagues"]>(() => TEST_LEAGUES),
+    /** Runs waivers as at NEXT_WAIVER_RUN, unless a test says otherwise. */
+    nextWaiverRun: vi.fn<AdminSeam["nextWaiverRun"]>(async () => NEXT_WAIVER_RUN),
   };
 }

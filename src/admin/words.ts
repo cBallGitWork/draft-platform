@@ -270,3 +270,9 @@ export const deadlineSetWords = (gameweek: number) => `${gameweekTitle(gameweek)
 export const nextDeadlineWords = "Next deadline";
 export const nextDeadlineHint = "Moves the next gameweek's deadline to now, in every league on this site. Line-ups lock.";
 export const nextDeadlineDoneWords = (gameweek: number) => `${gameweekTitle(gameweek)}'s deadline has passed. Line-ups are locked.`;
+/** Running one league's waivers as at its next run time (#3083). */
+export const testLeagueLabel = "League";
+export const nextWaiverRunWords = "Next waiver run";
+export const nextWaiverRunHint = "Runs this league's waivers as if it were their next run time. If a deadline comes first, free agents go back on waivers too.";
+export const nextWaiverRunDoneWords = (at: number | null) =>
+  at === null ? "This league has no waiver run times, so nothing ran." : `Waivers run as at ${whenWords(at)}. Claims are being decided.`;

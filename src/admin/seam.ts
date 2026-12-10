@@ -72,4 +72,11 @@ export type AdminSeam = {
   /** Brings the next gameweek not yet begun to its deadline now, so its lineups lock (S20.26;
    *  #3082): resolves with the gameweek moved, or with the words saying why it was refused. */
   nextDeadline(): Promise<number | string>;
+  /** Every league on the site, by name, live (a hook): undefined while they load (#3083). */
+  useTestLeagues(): readonly TestLeague[] | undefined;
+  /** Runs the league's waivers as at its next run time (S20.26; #3083): resolves with that run
+   *  time, null for a league with none, or with the words saying why it was refused. */
+  nextWaiverRun(leagueId: Id<"leagues">): Promise<number | null | string>;
 };
+
+export type TestLeague = { leagueId: Id<"leagues">; name: string };
