@@ -3,7 +3,7 @@ import type { TableNames } from "../../_generated/dataModel";
 import { internalQuery, type QueryCtx } from "../../_generated/server";
 import { takeAllOrThrow } from "../../shared/cappedRead";
 import { linkedClubs } from "./fplLinksSync";
-import { swapPlaceCodes, type CodePlace, type Row } from "./playerSwitchRows";
+import { NESTED, OWN_CODE, swapPlaceCodes, type CodePlace, type Row } from "./playerSwitchRows";
 
 // Every place saved data holds a club by FPL's code, and the rewrite of one row onto Sportmonks'
 // ids: the list the clubs switch works from (#3160, part of #3019), the players' list's shape
@@ -12,15 +12,15 @@ import { swapPlaceCodes, type CodePlace, type Row } from "./playerSwitchRows";
 
 /** Each table holding club codes, and where in its rows. */
 export const CLUB_CODE_PLACES = {
-  clubs: { fields: ["code"] },
-  clubColours: { fields: ["code"] },
+  clubs: OWN_CODE,
+  clubColours: OWN_CODE,
   plPointsOverrides: { fields: ["clubCode"] },
   players: { fields: ["clubCode"] },
   fixtures: { fields: ["homeClubCode", "awayClubCode"] },
   scoutingPlayers: { fields: ["clubCode"] },
   playerMatchStats: { fields: ["clubCode"] },
   // Each man the lineup named, his club null for one the football sync didn't hold.
-  deadlineStars: { nested: true },
+  deadlineStars: NESTED,
 } as const satisfies Partial<Record<TableNames, CodePlace>>;
 
 export type ClubCodeTable = keyof typeof CLUB_CODE_PLACES;
