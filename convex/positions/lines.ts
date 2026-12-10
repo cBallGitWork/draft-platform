@@ -72,6 +72,14 @@ export function lineOf({ starts, adminLine, thresholds, judgedBefore }: LineInpu
 /** A player's line now, by his code: null while he has none. */
 export type LineNow = (code: number) => Promise<Line | null>;
 
+/** Whether he has a position, in the league's own terms (`S05.69`, `S22.23`): in a classic league his
+ *  line, in any other at least one position (playerPositions.ts `playerPositionsNow` reads both).
+ *  The admin's area for an unplaced player (`S06.1`) never counts. One without may sit on a bench
+ *  but is never started or brought on. */
+export function hasPosition({ positions, line }: { positions: readonly Position[]; line: Line | null }, classic: boolean): boolean {
+  return classic ? line !== null : positions.length > 0;
+}
+
 /** His line from his positions row, as `how` judges his starts. */
 export function lineFrom(row: { starts: readonly Start[]; line?: Line }, how: Pick<PositionInputs, "thresholds" | "judgedBefore">): PlayerLine {
   return lineOf({ starts: row.starts, adminLine: row.line ?? null, thresholds: how.thresholds, judgedBefore: how.judgedBefore });

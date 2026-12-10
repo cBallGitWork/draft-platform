@@ -96,6 +96,10 @@ Feature 5 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   "or find a legal formatin with 2 defenders"; then, 1 Nov 2026, on which shapes: "just the first
   that works from our preset list"; #866). Only if none fits does a slot stay empty: it
   scores nothing, and never makes the lineup illegal or switches the auto team on. `S05.49`
+- A player with no position can't be started, in any league, and auto-subs never bring him on: "A
+  player can't be available for selection by anyone until he has a position" (Craig, 2 Dec 2026,
+  #2801). Already in a squad, "he stays in the squad, on the bench. He can't be started, auto-subs
+  never bring him on, he can be dropped" (Craig, 10 Dec 2026). `S05.69`
 
 ## Moving players
 

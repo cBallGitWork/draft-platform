@@ -117,4 +117,21 @@ describe("a starter who lost a position, left where he stands", () => {
     await passNextDeadline(t);
     expect(await save(REVERSED_BENCH)).toBe(NEXT + 1);
   });
+
+  test("S05.69 is refused even where he stands once he has lost his last position, and saves on the bench", async () => {
+    await t.run(async (ctx) => {
+      const row = (await ctx.db.query("playerPositions").collect()).find(({ code }) => code === STRIKER)!;
+      await ctx.db.patch("playerPositions", row._id, { set: [], approved: [], starts: [], removed: ["ST", BENCH_POSITION] });
+    });
+    const words = problemWords({ kind: "outsideHisAreas", playerCode: STRIKER, area: strikerAt.area as Area, lane: strikerAt.lane as Lane, positions: [] }, nameOf);
+    await expectRefused(save(FOUR_FOUR_TWO), words);
+
+    // Benched for the first bench player, a CM, who stands in centre midfield's free cell: a 4-5-1.
+    const [sub, ...rest] = FOUR_FOUR_TWO.bench;
+    const benched: Lineup = {
+      starters: FOUR_FOUR_TWO.starters.map((starter) => (starter.playerCode === STRIKER ? { playerCode: sub, area: "midfield", lane: "centre" } : starter)),
+      bench: [STRIKER, ...rest],
+    };
+    expect(await save(benched)).toBe(NEXT);
+  });
 });

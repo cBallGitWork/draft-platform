@@ -4,6 +4,7 @@
 // Storing the result, scoring it and showing it are not here.
 
 import type { Position } from "../positions/positionTables";
+import { hasPosition } from "../positions/lines";
 import {
   NOT_CLASSIC,
   OUT_OF_POSITION,
@@ -120,11 +121,14 @@ export function autoSubs(
   // Asked of everyone at once, so a gap in what the caller knows fails every time, not only on
   // the day a sub is needed.
   for (const starter of asSaved.starters) playOf(starter.playerCode);
-  for (const playerCode of asSaved.bench) {
-    playOf(playerCode);
-    if (!mode.classic) positionsOf(weighed, playerCode);
-    else if (!mode.lines.has(playerCode)) throw new Error(`Auto-subs need player ${playerCode}'s line`);
-  }
+  // A bench player with no position (in classic mode no line) is never brought on (`S05.69`, `S22.23`).
+  const placed = new Set(
+    asSaved.bench.filter((playerCode) => {
+      playOf(playerCode);
+      const held = mode.classic ? { positions: NO_POSITIONS, line: mode.lines.get(playerCode) ?? null } : { positions: positionsOf(weighed, playerCode), line: null };
+      return hasPosition(held, mode.classic);
+    }),
+  );
 
   const absentees = asSaved.starters.filter((starter) => playOf(starter.playerCode) === "didNotPlay").sort((one, other) => byPitchOrder(heldCell(one), heldCell(other)));
   let current = asSaved;
@@ -132,7 +136,7 @@ export function autoSubs(
   const unfilled: PlayerCode[] = [];
   for (const absentee of absentees) {
     // A sub who hasn't played yet may still: he comes on provisionally, and keeps the bench's order.
-    const available = current.bench.filter((playerCode) => playOf(playerCode) !== "didNotPlay");
+    const available = current.bench.filter((playerCode) => placed.has(playerCode) && playOf(playerCode) !== "didNotPlay");
     const sub = mode.classic
       ? firstValidSub(current, absentee, available, weighed, rules, mode)
       : firstLegalSub(current, absentee, available, weighed, rules, ratingsOf);

@@ -44,6 +44,10 @@ from 18 Nov 2026: "Yes, do both" (Craig, on the spec PR and the build issues).
 - A player with no line yet stays on the bench until starts, Sportmonks' label or the admin give
   him one: he can't be moved onto the pitch (Craig, 2 Dec 2026, on the classic Tactics picture:
   "Bench until he has one"). `S22.21`
+- In a classic league a player's position is his line; the admin's area for an unplaced player
+  never counts (Craig, 10 Dec 2026, #2801: "An area isn't a position"). Auto-subs never bring on a
+  man with none, and one his team kept no line for at the deadline had none then (`S05.69`).
+  `S22.23`
 - On screen a line is his position, never a line or a group: "In a fantasy game, that's his
   position" (Craig, 2 Dec 2026). His real position (W, CB) is dropped in classic, kept only where wanted, such as the player card:
   "drop real life pos in classic. We can keep it somewhere in player card, team card if wanted". `S22.22`

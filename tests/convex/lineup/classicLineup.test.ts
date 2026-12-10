@@ -115,9 +115,14 @@ describe("a classic league's auto-subs", () => {
     expect(result.lineup).toEqual(lineup);
   });
 
-  test("S22.11 a bench player with no line can't be weighed, so it is thrown, never guessed", () => {
-    const { lineup, mode } = classic(["CM"]);
+  test("S22.23 a bench player with no line is never brought on, and nothing throws", () => {
+    const { lineup, mode } = classic(["CM", "CM"]);
     const noLine = { ...mode, lines: new Map([...mode.lines].filter(([code]) => code !== FIRST)) };
-    expect(() => subbedIn({ lineup, mode: noLine }, [LEFT_MIDFIELDER])).toThrow(`Auto-subs need player ${FIRST}'s line`);
+    const result = subbedIn({ lineup, mode: noLine }, [LEFT_MIDFIELDER]);
+    expect(result.substitutions.map(({ off, on }) => [off, on])).toEqual([[LEFT_MIDFIELDER, SECOND]]);
+
+    const alone = classic(["CM"]);
+    const noneLeft = { ...alone.mode, lines: new Map([...alone.mode.lines].filter(([code]) => code !== FIRST)) };
+    expect(subbedIn({ lineup: alone.lineup, mode: noneLeft }, [LEFT_MIDFIELDER]).unfilled).toEqual([LEFT_MIDFIELDER]);
   });
 });
