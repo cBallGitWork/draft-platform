@@ -175,6 +175,10 @@ change is good".
   to his Sportmonks player through his FPL `code`: "sure" (Craig, 9 Nov 2026, on #1196). They hold
   FPL's stats and FotMob's, SofaScore's and Understat's, not Sportmonks', so each category takes
   its nearest column, and one with none is marked "not tested" in the lab and the patch notes. `S14.16`
+- A past season's squads that Sportmonks fails to send never stop this season's FPL link run: "A
+  failed past-season squad read is logged (and emails as a feed failure does) while this season's
+  link run goes ahead; past seasons are tried again on the next run" (Craig, 10 Dec 2026, on
+  #3134). `S14.36`
 - A role or team instruction whose stats weren't copied from the past seasons is listed as "not
   tested", naming its missing stats, with no average and no flag, in the lab and the patch notes
   (Craig, 7 Nov 2026, on #843: "a"). `S14.13`

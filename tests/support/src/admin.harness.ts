@@ -12,15 +12,10 @@ import type {
   MatchMoveLogRow,
   PlatformSettings,
   PositionsQueue,
+  TestLeagues,
 } from "../../../src/admin/seam";
 import type { WaitingAsk } from "../../../convex/leagues/commissionerAsks";
-import type { Id } from "../../../convex/_generated/dataModel";
 
-/** Test mode's league picker's leagues, by name (#3083). */
-export const TEST_LEAGUES = [
-  { leagueId: "league-mini-beta" as Id<"leagues">, name: "Mini beta" },
-  { leagueId: "league-sunday" as Id<"leagues">, name: "Sunday League" },
-] as const;
 /** The run time "Next waiver run" says it used, unless a test says otherwise. */
 export const NEXT_WAIVER_RUN = Date.parse("2026-12-16T18:00:00Z");
 
@@ -45,6 +40,8 @@ export type AdminData = {
   commissionerAsks?: readonly WaitingAsk[];
   /** Whether test mode is on (spec/20 S20.25): off, as on the live site, unless a test says. */
   testMode?: boolean;
+  /** The leagues test mode's reset offers (S20.26): none unless a test says. */
+  testLeagues?: TestLeagues;
 };
 export const EMPTY_QUEUE: PositionsQueue = {
   newSignings: [],
@@ -72,6 +69,7 @@ export function fakeAdmin({
   moveLog,
   commissionerAsks = [],
   testMode = false,
+  testLeagues = { leagues: [], more: false },
 }: AdminData = {}) {
   return {
     useQueue: vi.fn<AdminSeam["useQueue"]>(() => (loading ? undefined : queue)),
@@ -100,7 +98,8 @@ export function fakeAdmin({
     setDeadline: vi.fn<AdminSeam["setDeadline"]>(async () => null),
     /** Moves gameweek 14 on to its deadline, unless a test says otherwise. */
     nextDeadline: vi.fn<AdminSeam["nextDeadline"]>(async () => 14),
-    useTestLeagues: vi.fn<AdminSeam["useTestLeagues"]>(() => TEST_LEAGUES),
+    useTestLeagues: vi.fn<AdminSeam["useTestLeagues"]>(() => testLeagues),
+    resetLeague: vi.fn<AdminSeam["resetLeague"]>(async () => null),
     /** Runs waivers as at NEXT_WAIVER_RUN, unless a test says otherwise. */
     nextWaiverRun: vi.fn<AdminSeam["nextWaiverRun"]>(async () => NEXT_WAIVER_RUN),
   };

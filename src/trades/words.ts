@@ -2,11 +2,9 @@
 // pull request.
 
 import { pickWords } from "../../convex/mail/tradeLetterWords";
-import { NOTE_MOST, REVIEW_MS } from "../../convex/trades/tradeLimits";
-import { HOUR_MS } from "../../convex/shared/time";
-import { capitalised } from "../../convex/shared/moments";
-import { changeFailedWords, commissionerVetoWords, leagueVoteWords } from "../shared/words";
-import { afterLastMatchWords, gameweekShort } from "../shared/when/words";
+import { NOTE_MOST } from "../../convex/trades/tradeLimits";
+import { changeFailedWords, leagueVoteWords } from "../shared/words";
+import { youGetWords, youGiveWords, closesWords } from "../shared/trade/words";
 import type { ClosedOffer, Reviewer } from "./seam";
 
 export { noTeamWords } from "../shared/words";
@@ -14,6 +12,14 @@ export { dateWords, whenWords } from "../shared/when/words";
 export { warningWords } from "../shared/words";
 export { NOTE_MOST, pickWords };
 export { viaWords } from "../shared/words";
+/** An offer's sides and facts, which Mail's trade offer letter says too (#2970). */
+export {
+  closesWords,
+  reviewRuleWords,
+  reviewWords,
+  youGetWords,
+  youGiveWords,
+} from "../shared/trade/words";
 
 export const TRADES_TITLE = "Trades";
 export const tradesLoadingWords = "Loading your trades…";
@@ -29,10 +35,7 @@ export const openCountWords = (count: number) => `${count} open`;
 export const offersTableLabel = "Your trade offers";
 /** An offer's sides and facts, as the tables' heads and the selected offer's panel say them. */
 export const withWords = "With";
-export const youGetWords = "You get";
-export const youGiveWords = "You give";
 export const waitingOnWords = "Waiting on";
-export const closesWords = "Closes";
 export const offersColumns = {
   with: { short: withWords, long: "The team the offer is with" },
   get: { short: youGetWords, long: "What you get" },
@@ -112,41 +115,12 @@ export const yourOfferToTitle = (teamName: string) =>
   `Your offer to ${teamName}`;
 export const tradeWithTitle = (teamName: string) =>
   `Your trade with ${teamName}`;
-export const nobodyWords = "Nobody";
-export const noteWords = (note: string) => `“${note}”`;
 export const yourSquadWords = "Your squad";
 export const theirSquadWords = "Their squad";
-export const reviewWords = "Review";
 export const reviewEndsWords = "Review ends";
 export const squadAfterWords = (count: number, maximum: number | null) =>
   maximum === null ? `${count} after it` : `${count} of ${maximum} after it`;
 export const afterItWords = (warning: string) => `After it: ${warning}`;
-
-const reviewHours = REVIEW_MS / HOUR_MS;
-/** How an accepted offer is reviewed: `byYou` when the manager is the one to accept it. */
-export function reviewRuleWords(
-  reviewer: Reviewer | null,
-  byYou: boolean,
-): string {
-  const once = byYou ? "once you accept" : "once they accept";
-  if (reviewer === null) return `None: it goes through ${once}`;
-  const who = {
-    commissioner: commissionerVetoWords,
-    coCommissioner: "Co-commissioner can stop trades",
-    vote: leagueVoteWords,
-  }[reviewer];
-  return `${who}: ${reviewHours} hours ${once}`;
-}
-
-/** When an offer made in the trade deadline's gameweek closes: its last match has no time known
- *  ahead, so it shows in words (Craig, 11 Nov 2026, on #1492). */
-export const closesAfterLastMatchWords = (gameweek: number) =>
-  capitalised(afterLastMatchWords(gameweek));
-
-/** When an open offer closes unanswered at a known deadline, in its panel; its row shows the time
- *  alone. */
-export const closesAtWords = (gameweek: number, when: string) =>
-  `At the ${gameweekShort(gameweek)} deadline, ${when}`;
 
 export const acceptWords = "Accept";
 export const counterWords = "Counter-offer";

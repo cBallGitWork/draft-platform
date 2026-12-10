@@ -36,8 +36,8 @@ test("S20.26: next waiver run runs the league's waivers at its next run time, an
   expect(await w.pending(BOB)).toEqual([]);
 });
 
-test("S20.26: the picker lists every league on the site by name", async () => {
-  const leagues = await (await asAdmin(w.t)).query(api.admin.testMode.leagues, {});
+test("S20.26: the picker lists the league by name, as the admin's list of leagues holds every league", async () => {
+  const { leagues } = await (await asAdmin(w.t)).query(api.admin.testMode.leagues, {});
   expect(leagues).toContainEqual(expect.objectContaining({ leagueId: w.leagueId }));
 });
 
