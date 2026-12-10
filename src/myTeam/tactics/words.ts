@@ -79,7 +79,7 @@ export const savedWords = (at: number, forGameweek?: number) =>
 export const saveFailedWords = failedWords("the line-up wasn't saved");
 /** Said once the tab reloads a line-up another tab saved (spec/05 `S05.55`); a move this tab sent
  *  meanwhile is refused in the server's words (lineupWords.ts `changedElsewhere`). */
-export const reloadedWords = "Line-up changed in another tab: reloaded.";
+export const reloadedWords = "Line-up reloaded. It was changed in another tab.";
 export const planSaveFailedWords = failedWords("the preset wasn't saved");
 export const planDeleteFailedWords = failedWords("the preset wasn't deleted");
 /** A plan loaded with roles the league no longer offers in their slot (Craig, 6 Nov 2026, #992). */
@@ -173,7 +173,7 @@ export const newsLineWords = (news: string) => `: ${news}`;
 /** A line for each area whose starters a lowered or raised league limit leaves outside it, to fix
  *  before the deadline (S03.11; Craig, 2 Dec 2026, on #2788). */
 export const areaLimitLineWords = (area: Area, starting: number, { minimum, maximum }: AreaLimit) =>
-  starting > maximum ? `${AREA_WORDS[area]}: ${starting} starting, the league's most is ${maximum}` : `${AREA_WORDS[area]}: ${starting} starting, the league's fewest is ${minimum}`;
+  starting > maximum ? `${AREA_WORDS[area]}: ${starting} starting. The league allows at most ${maximum}.` : `${AREA_WORDS[area]}: ${starting} starting. The league needs at least ${minimum}.`;
 export const nothingToCheckWords = "No one in your XI is out of position or has news.";
 export const opponentTitle = (gameweek: number) => `${gameweekShort(gameweek)} opponent`;
 
