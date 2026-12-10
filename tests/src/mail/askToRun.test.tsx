@@ -1,5 +1,6 @@
-// Asking to be commissioner from Mail (spec/01 S01.2, S01.3; #2661): a commissioner's letter in a
-// league with none ends in the ask, and once asked says so.
+// Asking to be commissioner from Mail (spec/01 S01.2, S01.3, S01.7, S01.8; #2661, #3175): a
+// commissioner's letter in a league with none ends in the ask, and once asked says so; while
+// another's vote runs it says that, and the letter asking for a vote has For and Against.
 
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

@@ -21,7 +21,7 @@ export function AskVote({ leagueId, mine, vote }: Standing & { vote: MailSeam["v
             aria-pressed={mine === choice}
             disabled={busy}
             onClick={() => void run(() => vote(leagueId, choice))}
-            className="secondary-action aria-pressed:bg-stepper"
+            className="secondary-action aria-pressed:bg-ground"
           >
             {askVoteWords[choice]}
           </button>

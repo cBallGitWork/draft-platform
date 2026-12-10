@@ -4,6 +4,7 @@
 import type { Id } from "../../convex/_generated/dataModel";
 import type { LetterOffer } from "../../convex/trades/letterOffer";
 import type { LetterSummary } from "../../convex/mail/mail";
+import type { AskVote } from "../../convex/leagues/commissionerAsks";
 import type { Change } from "../shared/refusal";
 
 export type LeagueLetter = { leagueId: Id<"leagues">; subject: string; body: string };
@@ -26,5 +27,5 @@ export type MailSeam = {
   askToBeCommissioner(leagueId: Id<"leagues">): Change;
   /** Votes For or Against the ask to be commissioner the league is voting on, or changes the vote
    *  (S01.8). */
-  voteOnAsk(leagueId: Id<"leagues">, choice: "for" | "against"): Change;
+  voteOnAsk(leagueId: Id<"leagues">, choice: NonNullable<AskVote["mine"]>): Change;
 };

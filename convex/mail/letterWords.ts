@@ -32,7 +32,7 @@ export const steppedDownBody = (replaced: string, email: string) =>
  *  (spec/01 S01.8): nobody sees how it stands until the result. */
 export const askVoteLetter = (email: string): Words => ({
   subject: `${displayNameOf(email)} asks to be commissioner`,
-  body: `Vote For or Against. ${displayNameOf(email)} is commissioner the moment most of the other managers vote For; short of that in 24 hours, the ask fails. Nobody sees how the vote stands until it ends.`,
+  body: `Vote For or Against. ${displayNameOf(email)} becomes commissioner as soon as most of the other managers vote For. If that doesn't happen within 24 hours, the ask fails. Nobody sees how the vote stands until it ends.`,
 });
 /** The letter to a manager whose ask to be commissioner the league voted down (spec/01 S01.9). */
 export const askVotedDownLetter: Words = {
