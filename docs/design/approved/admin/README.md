@@ -45,7 +45,8 @@ merged): Guide's sections and entries in the order managers see them, the open e
 
 10 Dec 2026: Craig, "Approve", of Late feeds on Settings (#2870): one row per feed, the gap typed
 in minutes with the same time in hours beside it. The same day the first box was reworded, Craig
-having found it confusing: "Positions from starts", I check them first or Use them straight away.
+having found it confusing: "Positions from starts", I check them first or Use them straight away. Also that day, Site settings gained "Show player
+photos, from Sportmonks", a tick box (`S12.46`).
 
 10 Dec 2026: Craig approved the Dubious goals tab (#2814) after three changes: each scorer's club
 shown, the highlights linked as a YouTube search for the match, and each player's real club
