@@ -10,6 +10,7 @@ import { PRODUCT_NAME } from "../../../convex/shared/product";
 import { ACCOUNT_PATH } from "../../../src/account/paths";
 import { FEEDBACK_PATH } from "../../../src/feedback/paths";
 import { feedbackLinkWords } from "../../../src/feedback/words";
+import { GUIDE_PATH } from "../../../src/guide/paths";
 import { DRAFT_PATH, MAIL_PATH, MY_TEAM_PATH, TABLE_PATH, TRADES_PATH } from "../../../src/frame/menu";
 import { currentLeagueLabel, mainMenuLabel, nothingNeedsYouWords, signOutWords } from "../../../src/frame/words";
 import { gameweeksPath } from "../../../src/gameweeks/paths";
@@ -149,7 +150,7 @@ describe("the menu and the top bar (spec/12 The frame, spec/16)", () => {
     await yourLeaguesHeading();
     const bar = screen.getByRole("banner");
     expect(within(bar).getByText(PRODUCT_NAME)).toBeTruthy();
-    expect(within(bar).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([LEAGUES_PATH, MAIL_PATH, FEEDBACK_PATH, ACCOUNT_PATH]);
+    expect(within(bar).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([LEAGUES_PATH, MAIL_PATH, GUIDE_PATH, FEEDBACK_PATH, ACCOUNT_PATH]);
     expect(within(bar).getByRole("link", { name: unreadTabLabel(MAIL_TITLE, 1) })).toBeTruthy();
     expect(within(bar).getAllByRole("button").map((button) => button.textContent)).toEqual([signOutWords]);
     expect(within(screen.getByRole("navigation", { name: mainMenuLabel })).getAllByRole("link").map((link) => link.textContent)).toEqual([

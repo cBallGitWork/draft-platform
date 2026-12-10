@@ -44,6 +44,7 @@ flowchart TD
     AFB["Feedback, a tab of the admin dashboard<br/>/admin/feedback<br/>admin"]
     AAV["Availability, a tab of the admin dashboard<br/>/admin/availability<br/>admin"]
     FB["Feedback<br/>/feedback<br/>manager, commissioner, admin"]
+    GUIDE["Guide<br/>/guide<br/>manager, commissioner, admin"]
     ACC["Account<br/>/account<br/>manager, commissioner, admin"]
     PN["Patch notes<br/>/patch-notes<br/>manager, commissioner, admin"]
     CARD["Player card<br/>/leagues/$leagueId/players/$playerCode<br/>manager, commissioner"]
@@ -110,6 +111,7 @@ flowchart TD
   NOLEAGUE -- "Your leagues" --> LEAGUES
   NOLEAGUE -- "Mail" --> MAIL
   MENU & NOLEAGUE -- "Feedback" --> FB
+  MENU & NOLEAGUE -- "Guide" --> GUIDE
   MENU & NOLEAGUE -- "Account" --> ACC
   MENU & NOLEAGUE -- "Patch notes (the banner, while a patch waits)" --> PN
   MENU & NOLEAGUE -.->|"Sign out, then signed out"| SIGNIN
@@ -165,6 +167,7 @@ and File columns means no route yet. Whether a screen is spec'd or to grill, and
 | Feedback, a tab of the admin dashboard | `/admin/feedback` | src/admin/FeedbackTab.tsx | spec/15 The admin | built |
 | Availability, a tab of the admin dashboard | `/admin/availability` | src/admin/AvailabilityTab.tsx | spec/06, spec/09 | built |
 | Feedback | `/feedback` | src/feedback/FeedbackPage.tsx | spec/12 The frame, spec/15 The admin | built |
+| Guide | `/guide` | src/guide/GuidePage.tsx | spec/23 | built |
 | Account | `/account` | src/account/AccountPage.tsx | spec/25 The page, Display name | built |
 | Patch notes | `/patch-notes` | src/patches/PatchNotesPage.tsx | spec/14 Changes and corrections | built |
 | Table and fixtures | `/table` | src/table/TablePage.tsx | spec/12, spec/09 | built |

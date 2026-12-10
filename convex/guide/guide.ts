@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { v, type Infer } from "convex/values";
 import { mutation, query } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
@@ -40,6 +40,8 @@ const guideEntry = v.union(
   v.object({ formation, title: v.string() }),
 );
 const guideSection = v.object({ sectionId: v.id("guideSections"), title: v.string(), entries: v.array(guideEntry) });
+/** One section of the Guide as the list sends it. */
+export type GuideSection = Infer<typeof guideSection>;
 
 /** The Guide's sections, in order. */
 export function sectionsOf(ctx: QueryCtx) {
@@ -56,7 +58,7 @@ export function entriesOf(ctx: QueryCtx, sectionId: Id<"guideSections">) {
 }
 
 /** The admin's held edits to the formation entries. */
-function formationEditsOf(ctx: QueryCtx) {
+export function formationEditsOf(ctx: QueryCtx) {
   return takeAllOrThrow(ctx.db.query("guideFormationEntries"), GUIDE_FORMATIONS_MOST, guideRefusals.formationsFull);
 }
 

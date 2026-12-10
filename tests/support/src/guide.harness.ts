@@ -1,0 +1,26 @@
+// The Guide's tests' fake seam (shell.harness.tsx hands it to the app).
+
+import { vi } from "vitest";
+import type { EntryKey, GuideSeam, GuideSection, TextHits } from "../../../src/guide/seam";
+
+/** What the fake server holds: the sections, each entry's text by its title, and what a search of
+ *  the text finds; `loading` keeps the sections on their way. An empty Guide unless a test says. */
+export type GuideData = {
+  sections?: readonly GuideSection[];
+  texts?: Readonly<Record<string, string>>;
+  textHits?: (term: string) => TextHits;
+  loading?: boolean;
+};
+
+const titleOf = (sections: readonly GuideSection[], key: EntryKey) =>
+  sections
+    .flatMap((section) => section.entries)
+    .find((entry) => ("entryId" in key ? "entryId" in entry && entry.entryId === key.entryId : "formation" in entry && entry.formation.name === key.formation.name))?.title;
+
+export function fakeGuide({ sections = [], texts = {}, textHits = () => ({ entries: [], more: false }), loading = false }: GuideData = {}) {
+  return {
+    useSections: vi.fn<GuideSeam["useSections"]>(() => (loading ? undefined : sections)),
+    useEntryText: vi.fn<GuideSeam["useEntryText"]>((entry) => texts[titleOf(sections, entry) ?? ""] ?? null),
+    useTextHits: vi.fn<GuideSeam["useTextHits"]>(textHits),
+  };
+}

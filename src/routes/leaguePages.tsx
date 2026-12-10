@@ -5,8 +5,6 @@ import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { AccountPage } from "../account/AccountPage";
 import { ACCOUNT_PATH } from "../account/paths";
 import { ACCOUNT_TITLE } from "../account/words";
-import { FeedbackPage } from "../feedback/FeedbackPage";
-import { FEEDBACK_PATH } from "../feedback/paths";
 import { MAIL_PATH, PREMIER_LEAGUE_PATH, SCOUTING_PATH } from "../frame/menu";
 import { GameweeksRoute } from "../gameweeks/GameweeksRoute";
 import type { HomeSeam } from "../home/seam";
@@ -25,8 +23,6 @@ import { SETTINGS_ROUTE } from "../leagueSettings/paths";
 import { SettingsPage } from "../leagueSettings/SettingsPage";
 import { MailPage, leaguesToWriteFrom } from "../mail/MailPage";
 import { mailSearchOf } from "../mail/paths";
-import { PatchNotesPage } from "../patches/PatchNotesPage";
-import { PATCH_NOTES_PATH } from "../patches/paths";
 import { OTHER_TEAM_ROUTE } from "../myTeam/paths";
 import { OtherTeamPage } from "../myTeam/OtherTeamPage";
 import { PLAYER_CARD_ROUTE } from "../playerCard/paths";
@@ -39,18 +35,17 @@ import { ScoringPage } from "../scoring/ScoringPage";
 import { SQUADS_ROUTE } from "../squads/paths";
 import { SquadsPage } from "../squads/SquadsPage";
 import { CLUB_TITLE } from "../premierLeague/words";
-import { FEEDBACK_TITLE } from "../feedback/words";
 import { GAMEWEEKS_TITLE } from "../gameweeks/words";
 import { INVITES_TITLE, joinPageWords } from "../joining/words";
 import { LEAGUES_TITLE, NEW_LEAGUE_TITLE } from "../leagues/words";
 import { SETTINGS_TITLE } from "../leagueSettings/words";
 import { SQUAD_TITLE } from "../myTeam/squad/words";
-import { PATCH_NOTES_TITLE } from "../patches/words";
 import { PLAYER_TITLE } from "../playerCard/words";
 import { SCORING_TITLE } from "../scoring/words";
 import { MAIL_TITLE } from "../shared/words";
 import { SQUADS_TITLE } from "../squads/words";
 import { adminPagesChildren } from "./adminPages";
+import { sitePagesChildren } from "./sitePages";
 import { adminOnly, CODE_DIGITS, leaguePagesRoute, membersOnly, runnersOnly, titled, type ShellContext } from "./root";
 
 // The pages under root.tsx's leaguePagesRoute, for anyone signed in, in a league or not.
@@ -167,26 +162,6 @@ const accountRoute = createRoute({
   },
 });
 
-// Feedback to the admin (#357), from the top bar's link on either frame.
-const feedbackRoute = createRoute({
-  getParentRoute: () => leaguePagesRoute,
-  path: FEEDBACK_PATH,
-  head: titled(FEEDBACK_TITLE),
-  component: function Feedback() {
-    return <FeedbackPage send={feedbackRoute.useRouteContext({ select: (context) => context.feedback.send })} />;
-  },
-});
-
-// The patch notes (#356), from the banner's link and Player scoring's, for anyone signed in.
-const patchNotesRoute = createRoute({
-  getParentRoute: () => leaguePagesRoute,
-  path: PATCH_NOTES_PATH,
-  head: titled(PATCH_NOTES_TITLE),
-  component: function PatchNotes() {
-    return <PatchNotesPage seam={patchNotesRoute.useRouteContext({ select: (context) => context.patches })} />;
-  },
-});
-
 // A player's card (#381), for anyone in the league, opened from his name. A code that isn't a
 // number names no player, so it goes to Scouting.
 const playerCardRoute = createRoute({
@@ -296,4 +271,4 @@ const joinRoute = createRoute({
   },
 });
 
-export const leaguePagesChildren = [leaguesRoute, newLeagueRoute, mailRoute, invitesRoute, joinRoute, gameweeksRoute, squadsRoute, scoringRoute, playerCardRoute, clubRoute, otherTeamRoute, settingsRoute, ...adminPagesChildren, accountRoute, feedbackRoute, patchNotesRoute];
+export const leaguePagesChildren = [leaguesRoute, newLeagueRoute, mailRoute, invitesRoute, joinRoute, gameweeksRoute, squadsRoute, scoringRoute, playerCardRoute, clubRoute, otherTeamRoute, settingsRoute, ...adminPagesChildren, accountRoute, ...sitePagesChildren];

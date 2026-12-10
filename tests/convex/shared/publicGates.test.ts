@@ -104,6 +104,7 @@ beforeEach(async () => {
       "guide/guide:formationDescriptions": () => caller.query(api.guide.guide.formationDescriptions, {}),
       "guide/guide:moveFormationEntry": () => caller.mutation(api.guide.guide.moveFormationEntry, { formation: { kind: "preset", name: "4-4-2" }, place: 0 }),
       "guide/guide:list": () => caller.query(api.guide.guide.list, {}),
+      "guide/guideSearch:search": () => caller.query(api.guide.guideSearch.search, { term: "prov" }),
       "guide/guide:moveEntry": () => caller.mutation(api.guide.guide.moveEntry, { entryId, sectionId, place: 0 }),
       "guide/guide:moveSection": () => caller.mutation(api.guide.guide.moveSection, { sectionId, place: 0 }),
       "guide/guide:removeEntry": () => caller.mutation(api.guide.guide.removeEntry, { entryId }),

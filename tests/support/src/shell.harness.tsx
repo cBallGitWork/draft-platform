@@ -17,6 +17,7 @@ import { fakeFeedback } from "./feedback.harness";
 import type { AuthActions, Session } from "../../../src/signIn/seam";
 import type { TopBarState } from "../../../src/frame/topBar/topBarState";
 import { fakeGameweeks } from "./gameweeks.harness";
+import { fakeGuide } from "./guide.harness";
 import { fakeJoining, type JoiningData } from "./joining.harness";
 import type { LeaguesSeam } from "../../../src/leagues/seam";
 import type { MailSeam } from "../../../src/mail/seam";
@@ -168,6 +169,7 @@ const FAKES = {
   patches: fakePatches,
   draft: fakeDraft,
   trades: fakeTrades,
+  guide: fakeGuide,
 };
 type Faked = typeof FAKES;
 type FakedSeams = { [K in keyof Faked]: ReturnType<Faked[K]> };
