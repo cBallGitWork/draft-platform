@@ -100,12 +100,16 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
       once the season is over "Season over" (Craig, 18 Nov 2026: "Same 4 boxes, say what's
       true"). Once a gameweek's deadline has passed, the first box shows the next deadline with
       its countdown ("GW10 locks Thu 14:02 in 1d 0h"), as My team's header does (Craig, 19 Nov
-      2026, on #2694: "The next deadline, with countdown"). A total-points league keeps the strip
-      all season too (Craig, 19 Nov 2026, on #2716: "Show deadlines all season: the same strip as
-      head-to-head, next deadline with countdown, then "Season over" at the end"). `S12.22`
+      2026, on #2694: "The next deadline, with countdown"). `S12.22`
+      - Total-points leagues get the strip all season too, as head-to-head does (Craig, 19 Nov
+        2026, on #2716: "Show deadlines all season: the same strip as head-to-head, next deadline
+        with countdown, then "Season over" at the end"). `S12.39`
     - Once this gameweek's deadline has passed and the next gameweek has no kickoff time yet, the
       first box names the next gameweek with a dash for its time, "GW10 locks —", until it is
       known (Craig, 10 Dec 2026, on #2892). `S12.38`
+    - A league with no draft row whose teams already hold players (filled without a draft, as one
+      moved from Fantrax) skips the Draft box and goes straight to the next deadline; one with no
+      draft row and empty squads keeps "Draft —" (Craig, 19 Nov and 10 Dec 2026, on #2717). `S12.43`
     - A placeholder keeps its outline, with its label written inside in muted words ("Role fit:
       not rated yet"); a tiny one, a status chip or stars, stays an empty outline
       (`docs/design/plate.md`, Marks). `S12.11`
@@ -134,6 +138,12 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
     his stars for the role and his next fixture. Tapping the role opens the role card
     (`spec/05`). The Squad tab stays its own tab: the season there, this gameweek here (Craig,
     31 Oct 2026, `/grill the Tactics pitch`).
+  - A player's panel, opened from the Tactics pitch or list or a Squad row, has a Last GW block:
+    his last gameweek's match and total, then each line as the matchup's breakdown has it, the rule
+    under each and his role's line last; Player card stays. On Squad it replaces "Role last GW"
+    (Craig, 10 Dec 2026, on #2445; the picture approved the same day). On Tactics the tap also
+    picks him up and lights who he can swap with, so the panel has no Move (`spec/05`, Moving
+    players; Craig, 10 Dec 2026, on #2446: "Tap lights them up"). `S12.44`
 - My team's other tabs, after the Tactics tab (25 Oct 2026):
   - **Squad**: every player in the squad in one table, with his position, club, next fixture,
     season points and last gameweek's points. His season points are his total, the figure his
@@ -154,8 +164,14 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
     from the same events Mail files. `S12.5`
 - **The player card** is its own page, with Back, opened from any player's name anywhere (25 Oct
   2026). It holds:
-  - his portrait: his club's shirt as the site draws it, never a photo (the difficulty and
-    portraits grill, 8 Dec 2026, #3048); `S12.7`
+  - his portrait: Sportmonks' photo of him, and his club's shirt as the site draws it where
+    Sportmonks has none (their stand-in counts as none): "Use them now" (Craig, 10 Dec 2026, over
+    "never a photo" from the portraits grill of 8 Dec, #3048); `S12.7`
+  - Sportmonks is credited for the photos on the site's terms page: "if in doubt we give credit
+    too" (Craig, 10 Dec 2026); `S12.45`
+  - the site admin can turn the photos off everywhere at once, "Show player photos" on the admin's
+    Settings, and every card goes back to the shirt: "I like the switch" (Craig, 10 Dec 2026);
+    `S12.46`
   - beside his name, his base points this season (the same total Scouting shows), his points a
     match, his rank at the position the switch is on, and his last five matches' points (Claude's
     call, 7 Nov 2026: "Your call on design, il approve");

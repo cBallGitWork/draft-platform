@@ -13,7 +13,7 @@ import {
   Problem,
 } from "../ui/Panel";
 import { NoteBox, PartnerPicker } from "./OfferControls";
-import { Fact, OfferSide } from "./OfferParts";
+import { Fact, OfferSide } from "../ui/OfferParts";
 import {
   askedOf,
   counterOf,

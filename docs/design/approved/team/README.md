@@ -1,8 +1,8 @@
 # My team: Tactics
 
 **Contents:** [The pictures](#the-pictures) · [Approved](#approved) · [The Football Manager idea](#the-football-manager-idea) ·
-[Redrawn 2 Dec 2026](#redrawn-2-dec-2026) · [Interaction notes](#interaction-notes) · [Placeholders](#placeholders) ·
-[Classic mode](#classic-mode) · [Canvas](#canvas)
+[Tap to swap, 10 Dec 2026](#tap-to-swap-10-dec-2026) · [Last GW, 10 Dec 2026](#last-gw-10-dec-2026) · [Redrawn 2 Dec 2026](#redrawn-2-dec-2026) · [Interaction notes](#interaction-notes) · [Placeholders](#placeholders) ·
+[Classic mode](#classic-mode) · [Settings](#settings) · [Canvas](#canvas)
 
 Route: `/team`, the Tactics tab, checked on `/team?preview=manager`.
 
@@ -10,7 +10,8 @@ Route: `/team`, the Tactics tab, checked on `/team?preview=manager`.
 
 - `1440.png`: the Tactics tab at rest, nobody tapped (source `TacticsA9a.dc.html`).
 - `1440-selected.png`: Caicedo tapped, his panel open on top of the right column, his row and his
-  pitch cell marked (`TacticsA9a-Selected.dc.html`).
+  pitch cell marked, Rice and Tonali lit with a dashed edge as the players he can swap with, the
+  Last GW block under Last 5 in role (`TacticsA9a-Selected.dc.html`).
 - `1440-formations.png`: the formation window opened from All formations, on Classics, with AC Milan
   picked and previewed (Formation card A8).
 - `1440-formations-presets.png`: the same window on Your presets, with 4-3-3 press picked and
@@ -34,6 +35,20 @@ thumbnail has no labels.
   order; a tapped match shows what earned the role's points; his season per 90 for the role's
   stats, ranked ("6th"); where he moves on a small pitch; a word beside the stars; "Punishes" for
   the bad side; no notes on the obvious.
+
+## Tap to swap, 10 Dec 2026
+
+Craig, "Approve", of tapping a player to pick him up (#2446, the fresh-eyes testers' "info dump"
+and their fumbled swaps): the tap lights who he can swap with, as `spec/05` says, and the panel's
+Move button goes. On a line saying what a formation change does: "Dot treat user like idiot they
+know what would be needed", so none. The 2 Dec redraw had already cut the rest of the dump.
+
+## Last GW, 10 Dec 2026
+
+Craig, "Approve", of the Last GW block in Caicedo's panel (#3180, for #2445; `spec/12` S12.44):
+a grey "Last GW" bar with the gameweek, the match ("CHE 2–0 WOL FT", which opens its match page)
+and his total, then a line per category with its rule under it in muted ink, as the matchup's
+breakdown has them, his role's line last, and the scoring set's version. The lines are a sample.
 
 ## Redrawn 2 Dec 2026
 
@@ -64,10 +79,11 @@ opponent, last gameweek, form, the table). Its organisation, never its colours.
 
 ## Interaction notes
 
-- A player, on the pitch or in a row: opens his panel on top of the right column, Move by his
-  name, then his roles for the slot, the team tactic's line for him, and Player card. The cross closes it.
-- Move: picks him up, and his legal cells light (`spec/05`, Moving players): tap a lit cell to move
-  him, or a lit player to swap them.
+- A player, on the pitch or in a row: opens his panel on top of the right column (his roles for
+  the slot, the team tactic's line for him, Last GW and Player card) and picks him up at once:
+  everyone he can swap with gets a dashed edge, on the pitch and in the table (`spec/05`, Moving
+  players). Tap a lit player to swap them, or drag him onto one. No Move button and no hint line
+  (Craig, 10 Dec 2026). The cross puts him down and closes the panel.
 - Up and Down, on a bench player's panel: move him one place along the bench.
 - The Role ▾, on the pitch or in a row: opens the role card (`spec/05`, Roles).
 - The Formation keys (4-4-2, 4-3-3 …): reshape the pitch to that formation.
@@ -143,11 +159,12 @@ stupid football is 11 a side").
 The FM idea is the one above: pitch and selection side by side, the header's meters across the top.
 
 - A player, on the pitch or in a row: opens his panel, scoring him by his position's row (S22.19), with
-  Move and Player card.
-- Move: picks him up; each player he can swap with without breaking a position's limits gets a dashed
-  box on the pitch; the rest stay unlit.
+  Player card, and picks him up at once, as in normal mode (Tap to swap, 10 Dec 2026): each player he
+  can swap with without breaking a position's limits gets a dashed box on the pitch; the rest stay
+  unlit. No Move button.
 - A refused swap: says which limit in the alert strip in the toolbar row ("FWD needs at least 1").
-- Cancel move: puts him down with nothing changed. Undo: back through the moves, as above.
+- The cross: puts him down with nothing changed and closes his panel. Undo: back through the moves,
+  as above. (Move and Cancel move left the panels on 10 Dec 2026, with tap to swap.)
 - The strip under the tabs: each position's count on the pitch against its limits, the league's rule
   (S22.9), never constants.
 - A player with no position yet: an empty outlined chip and his points as dashes; he can't be moved
@@ -155,6 +172,34 @@ The FM idea is the one above: pitch and selection side by side, the header's met
 
 The review panel's other notes left for the reskin: the team tactic named in four places, the form
 chips' fills (plate.md, Form), the "Lineup saved" line, and the normal pitch's two-line role plates.
+
+## Settings
+
+The Settings tab, after Transactions: the team's name and its colours (spec/12 S12.25, S12.32,
+S12.33; spec/13). Approved by Craig, 10 Dec 2026: "Approve", after two review rounds (FM player,
+fantasy manager, UX, PM) and his calls in the same session.
+
+- `1440-settings.png`: a new team's random colours, not saved yet (`Team-Settings.dc.html`).
+- `1440-settings-light.png`: a light main colour (yellow) and a taken name (`Team-Settings-Light.dc.html`).
+- `1440-settings-admin.png`: the admin on a team, Second on None so Third waits (`Team-Settings-Admin.dc.html`).
+
+Craig's calls: a fifth tab, Settings; the header in the team's colours over its stripe (#2805); on a
+light main colour (white, yellow, sky blue, pink) the header's words and figures turn dark ink,
+and every colour stays pickable; the Preview shows the header and the matchup against the real
+next opponent; Third is greyed until a Second is picked; the admin uses the same tab with one line,
+"Editing as the admin".
+
+Interaction notes:
+
+- **One panel, one Save** for the name and the three colours. Save is live while the colours are
+  still the random ones (saving them counts as choosing, S12.33), or once something changed;
+  otherwise it is the muted action. Discard shows only once something changed.
+- **Name:** checked on Save. A taken name shows "That name's taken. Pick another." on the field's
+  edge, and Save waits. Up to 30 characters; capitals don't make a name different (spec/13).
+- **Swatches:** 16, each with a rim; the chosen one ringed and ticked, its name beside the row.
+  Second and Third offer None. A Third already set clears when Second goes back to None.
+- **"Random, not saved yet"** sits by Save until the first save; the Needs you letter "Pick your
+  team's colours" (S12.33) opens this tab.
 
 ## Canvas
 

@@ -15,7 +15,7 @@ import { mainMenuLabel } from "../../../src/frame/words";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
 import { LEAGUES_TITLE } from "../../../src/leagues/words";
 import { commissioner, league, manager, newcomer, openApp, yourLeaguesHeading } from "../../support/src/shell.harness";
-import { MAIL_TITLE, doubtKindWords, fromWords, kindPlaceholderLabel, letterKindWords, letterLinkWords, letterTime, loadingWords, mailTabWords, mailTabsLabel, noLetterOpenWords, unreadFigure, noLettersWords, onlyLatestWords } from "../../../src/mail/words";
+import { MAIL_TITLE, doubtKindWords, fromWords, kindPlaceholderLabel, leagueSenderWords, letterKindWords, letterLinkWords, letterTime, loadingWords, mailTabWords, mailTabsLabel, noLetterOpenWords, unreadFigure, noLettersWords, onlyLatestWords } from "../../../src/mail/words";
 import { nothingNeedsYouWords, noUnreadWords, starterNeedsYouWords } from "../../../src/shared/words";
 import { foldedGlyph } from "../../../src/shared/controls/words";
 import { letterButton, lettersPanel, letterShown, mailLetter, mailLetters, twoUnread } from "../../support/src/mailScreen.harness";
@@ -27,12 +27,12 @@ describe("the letters", () => {
     openApp(MAIL_PATH, manager, { topBar: twoUnread, letters: mailLetters });
     const rows = within(await lettersPanel()).getAllByRole("button").map((row) => row.textContent);
 
-    expect(rows[0]).toContain("commish@example.com");
+    expect(rows[0]).toContain("commish, the commissioner");
     expect(rows[0]).toContain("Unread: ");
     expect(rows[0]).toContain("Letter 3");
     expect(rows[0]).toContain("1pm");
-    expect(rows[1]).toContain(`Unread: ${league.name}Letter 2`);
-    expect(rows[2]).toContain(`${league.name}Letter 1`);
+    expect(rows[1]).toContain(`Unread: ${leagueSenderWords}Letter 2`);
+    expect(rows[2]).toContain(`${leagueSenderWords}Letter 1`);
     expect(rows[2]).not.toContain("Unread");
   });
 
@@ -91,7 +91,7 @@ describe("the letters", () => {
     openApp(MAIL_PATH, manager, { letters: mailLetters });
     await lettersPanel();
     await userEvent.click(letterButton("Letter 3"));
-    const open = screen.getByRole("region", { name: new RegExp(`^${letterKindWords.commissioner}:\\s*${fromWords("commish@example.com")}$`) });
+    const open = screen.getByRole("region", { name: new RegExp(`^${letterKindWords.commissioner}:\\s*${fromWords("commish, the commissioner")}$`) });
     expect(within(open).getByRole("heading", { level: 3 }).textContent).toBe("Letter 3");
     expect(within(open).getByText("The text of letter 3.")).toBeTruthy();
     expect(within(open).getByText("Tue 13 Oct, 1pm")).toBeTruthy();
@@ -103,13 +103,13 @@ describe("the letters", () => {
     expect(within(letterButton("Letter 3")).getByText(letterKindWords.commissioner)).toBeTruthy();
     expect(within(letterButton("Letter 2")).getByText(letterKindWords.trade)).toBeTruthy();
     expect(within(letterButton("Letter 1")).getByRole("img", { name: kindPlaceholderLabel })).toBeTruthy();
-    expect(letterButton("Letter 1").textContent).toBe(`${league.name}Letter 1${letterTime(mailLetter(1, true).at)}`);
+    expect(letterButton("Letter 1").textContent).toBe(`${leagueSenderWords}Letter 1${letterTime(mailLetter(1, true).at)}`);
 
     await userEvent.click(letterButton("Letter 1"));
-    expect(screen.getByRole("region", { name: fromWords(league.name) })).toBeTruthy();
+    expect(screen.getByRole("region", { name: fromWords(leagueSenderWords) })).toBeTruthy();
   });
 
-  it("the open one ends with its one link, to where it shows; a league's settings only for whoever runs it (S16.2, S16.10)", async () => {
+  it("the open one ends with its one link, to where it shows; a league's settings for everyone in it (S16.2, S16.10, S03.12)", async () => {
     const rules = { to: "settings", leagueId: league.leagueId } as const;
     const letters = [mailLetter(3, true, null, "trade", { to: "trades" }), mailLetter(2, true, null, "commissioner", rules), mailLetter(1, true)];
     openApp(MAIL_PATH, manager, { letters });
@@ -121,14 +121,19 @@ describe("the letters", () => {
 
     const trade = within(await openOne("Letter 3")).getByRole("link", { name: `${letterLinkWords.trades} ${foldedGlyph}` });
     expect(trade.getAttribute("href")).toBe(TRADES_PATH);
-    expect(within(await openOne("Letter 2")).queryByRole("link")).toBeNull();
     expect(within(await openOne("Letter 1")).queryByRole("link")).toBeNull();
+    for (const reader of [manager, commissioner]) {
+      cleanup();
+      openApp(MAIL_PATH, reader, { letters });
+      await lettersPanel();
+      const settings = within(await openOne("Letter 2")).getByRole("link", { name: `${letterLinkWords.settings} ${foldedGlyph}` });
+      expect(settings.getAttribute("href")).toBe(settingsPath(league.leagueId));
+    }
     cleanup();
 
-    openApp(MAIL_PATH, commissioner, { letters });
+    openApp(MAIL_PATH, newcomer, { letters });
     await lettersPanel();
-    const settings = within(await openOne("Letter 2")).getByRole("link", { name: `${letterLinkWords.settings} ${foldedGlyph}` });
-    expect(settings.getAttribute("href")).toBe(settingsPath(league.leagueId));
+    expect(within(await openOne("Letter 2")).queryByRole("link")).toBeNull();
   });
 
   it("with none, says so", async () => {

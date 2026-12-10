@@ -2,6 +2,7 @@ import { v, type Infer } from "convex/values";
 import { internal } from "../../_generated/api";
 import { internalMutation, internalQuery, type ActionCtx } from "../../_generated/server";
 import { sportmonksPastSquadMan } from "../../schema";
+import { logFailure } from "../../shared/errors";
 import { getData, leagueSeasonsUrl, namesOf, PAST_SQUAD_INCLUDES, PREMIER_LEAGUE, readSeasonTeams, seasonStart, squadMen } from "./sportmonks";
 import { SPORTMONKS, type RawLeague, type RawSeason, type RawTeam } from "./sportmonksRaw";
 
@@ -15,18 +16,37 @@ import { SPORTMONKS, type RawLeague, type RawSeason, type RawTeam } from "./spor
 type PastSquadMan = Infer<typeof sportmonksPastSquadMan>;
 
 /** Reads and stores each past season held with no squads stored yet; returns the seasons stored.
- *  A failed read throws, naming the season, and that season stores nothing. */
-export async function readPastSquads(ctx: ActionCtx, token: string): Promise<number[]> {
+ *  A failed read never throws (S14.36; Craig, 10 Dec 2026, on #3134): it is logged, naming the
+ *  season, and emailed to the admin as a feed's failure is, that season stores nothing, and the
+ *  next run tries it again, so the link run after it always goes ahead. */
+export async function readPastSquads(ctx: ActionCtx, token: string, ranAt: number): Promise<number[]> {
   const unread = await ctx.runQuery(internal.football.sportmonks.sportmonksPastSquads.unreadSeasons, {});
   if (unread.length === 0) return [];
-  const { data: league } = await getData<RawLeague>(leagueSeasonsUrl(PREMIER_LEAGUE), token);
-  for (const season of unread) {
-    const men = await readSeason(league, season, token).catch((error: unknown) => {
-      throw new Error(`${SPORTMONKS}'s Premier League squads for ${season} failed: ${error instanceof Error ? error.message : String(error)}`);
-    });
-    await ctx.runMutation(internal.football.sportmonks.sportmonksPastSquads.storeSeason, { season, men });
+  const stored: number[] = [];
+  const failures: string[] = [];
+  const failed = (what: string, error: unknown) => {
+    const failure = `${SPORTMONKS}'s Premier League ${what} failed`;
+    failures.push(`${failure}: ${logFailure(failure, error)}`);
+  };
+  try {
+    const { data: league } = await getData<RawLeague>(leagueSeasonsUrl(PREMIER_LEAGUE), token);
+    for (const season of unread) {
+      try {
+        const men = await readSeason(league, season, token);
+        await ctx.runMutation(internal.football.sportmonks.sportmonksPastSquads.storeSeason, { season, men });
+        stored.push(season);
+      } catch (error) {
+        failed(`squads for ${season}`, error);
+      }
+    }
+  } catch (error) {
+    failed("seasons list", error);
   }
-  return unread;
+  // In their own once-a-day slot, so it never hides a failure of the Premier League's own run.
+  if (failures.length > 0) {
+    await ctx.runMutation(internal.admin.feedFailureEmails.emailFailure, { kind: "sportmonksPastSquads", ranAt, failure: failures.join("\n") });
+  }
+  return stored;
 }
 
 async function readSeason(league: RawLeague, season: number, token: string): Promise<PastSquadMan[]> {

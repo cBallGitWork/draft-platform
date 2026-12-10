@@ -16,7 +16,7 @@ import { halfTimeReached, sportmonksPlayerStats, withLastRead } from "./sportmon
 import { SPORTMONKS, type RawFixture } from "./sportmonksRaw";
 import { competitionNamed, competitionsHeld, scoreOf, writeScore } from "./sportmonksSync";
 import { sameValue } from "../../scouting/scoutingPlayers";
-import { noteFirstMinutes } from "./fplLinksSync";
+import { noteFirstMinutes } from "./firstMinutes";
 import { chainedTick } from "../../stats/liveTicksChained";
 
 // Sportmonks' live tick (#1391), run every minute as `liveStatsSync` is, from kickoff while a match

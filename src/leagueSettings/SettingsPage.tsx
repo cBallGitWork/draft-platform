@@ -104,11 +104,12 @@ function Editor({
   const { draft, edit } = rulesEdits;
   const start = useDraftStartEdit(league.leagueId, seam);
   const bar = withDraftStart(rulesEdits, start);
-  // A manager who doesn't run the league reads every setting with nothing to edit (S03.12).
+  // A manager who doesn't run the league reads every setting with nothing to edit, its controls
+  // muted (S03.12; Craig, 10 Dec 2026, on #3149).
   const editable = league.powers.runs;
   return (
     <div ref={rulesEdits.area} className="grid items-start gap-2 lg:grid-cols-table">
-      <fieldset disabled={!editable} className={`${PAGE_STACK} min-w-0`}>
+      <fieldset disabled={!editable} className={`${PAGE_STACK} min-w-0 ${editable ? "" : "read-only-controls"}`}>
         <BoxRefusalContext value={rulesEdits.boxRefusal}>
           {tab === "fixtures" && <FixturesPanels league={league} seam={seam} draft={draft} edit={edit} />}
           {tab === "squad" && <SquadPanel draft={draft} edit={edit} />}

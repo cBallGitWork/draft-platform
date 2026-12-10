@@ -110,9 +110,9 @@ export const selectionTableLabel = "Your squad: the eleven, then the bench in or
 /** A lit player's name in the Selection table: the name his row shows, then the swap (WCAG 2.5.3;
  *  S12.14): "Watkins, Swap Haaland with Watkins". */
 export const swapInTableLabel = (name: string, other: string) => `${other}, ${swapLabel(name, other)}`;
-/** What a row's stars rate, named on them: "Role fit 4 of 5" (plate.md, Marks: Stars); also the
- *  Selection table's and the role card's column head. */
-export const ROLE_FIT_SUBJECT = "Role fit";
+/** What a row's stars rate, named on them: "Suits 4 of 5" (plate.md, Marks: Stars; #2448's
+ *  name for it); also the Selection table's and the role card's column head. */
+export const ROLE_FIT_SUBJECT = "Suits";
 export const selectionColumns = {
   position: { short: "Pos", long: "His place in your formation, or bench place and main position" },
   player: { short: "Player", long: "Player" },

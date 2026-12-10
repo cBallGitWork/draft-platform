@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { LeagueSummary } from "../../../convex/leagues/myLeagues";
 import { teamPaintOf } from "../../../convex/shared/teamColours";
 import { gameModeOf, type GameMode } from "../../../convex/rules/gameMode";
@@ -28,7 +28,7 @@ import {
   noDeadlineWords,
   noFigureWords,
   noTeamWords,
-  olderAwardsWords,
+  moreAwardsWords,
   placeWords,
   pointsShort,
   tableHead,
@@ -85,25 +85,25 @@ function Meter({ head, children }: { head: string; children: ReactNode }) {
 export const AWARDS_SHOWN = 3;
 
 /** The awards a team has won, oldest first, as a reading on its plate (S09.8): nothing until it
- *  has one. Past AWARDS_SHOWN it lists the latest, under a line counting the older ones, which
- *  name them on hover. The band's and another team's page's. */
+ *  has one. Past AWARDS_SHOWN it lists the newest, over an "and 4 more" that opens the full list
+ *  in place. The band's and another team's page's. */
 export function AwardsMeter({ months }: { months: readonly string[] | undefined }) {
+  const [open, setOpen] = useState(false);
   if (months === undefined || months.length === 0) return null;
-  const older = months.slice(0, -AWARDS_SHOWN);
-  const shown = months.slice(-AWARDS_SHOWN);
+  const more = open ? 0 : Math.max(months.length - AWARDS_SHOWN, 0);
   return (
     <Meter head={awardsHead}>
       <span className="flex flex-col">
-        {older.length > 0 && (
-          <span title={older.map(awardLong).join("\n")} className="text-soft">
-            {olderAwardsWords(older.length)}
-          </span>
-        )}
-        {shown.map((month) => (
+        {months.slice(more).map((month) => (
           <span key={month} title={awardLong(month)}>
             {awardWords(month)}
           </span>
         ))}
+        {more > 0 && (
+          <button type="button" onClick={() => setOpen(true)} className="min-h-tap text-left text-soft lg:min-h-0">
+            {moreAwardsWords(more)}
+          </button>
+        )}
       </span>
     </Meter>
   );

@@ -16,12 +16,13 @@ import {
   type PickNews,
 } from "../mail/draftLetterWords";
 import type { MovedStart } from "../gameweeks/scoringStart";
-import { bylineOf, fileCommissionerLetter, fileLetter, wholeLeague } from "../mail/letters";
+import { bylineOf, fileCommissionerLetter, fileLetter, runnerSender, wholeLeague, type Written } from "../mail/letters";
 import { settingsLink } from "../mail/letterLinks";
 import { tellIn } from "../mail/letterMoments";
 import { sendEmail } from "../outbound/email";
 import { takeTodaysEmail } from "../outbound/emailLimit";
 import { MINUTE_MS } from "../shared/time";
+import { emailOn } from "../signIn/emailSwitches";
 import { zoneOf } from "../signIn/timeZone";
 import type { Clocked } from "./draftClock";
 
@@ -34,7 +35,7 @@ import type { Clocked } from "./draftClock";
 // (#1095), as do his draft order, each draw of it, his start date and his "I'll pick for this one"
 // (S04.31; #2149). A team with no manager has no one to tell. "You're up next" also goes
 // by email when the clock is over 10 minutes (spec/11): in a live draft managers are on the draft
-// page. It counts against the day's emails (emailLimit.ts); with none left it isn't sent, as a
+// page; never to a manager who switched it off on the Account page (spec/25 S25.4). It counts against the day's emails (emailLimit.ts); with none left it isn't sent, as a
 // clock can't wait for tomorrow, and that is logged.
 
 /** How long a pick's clock must be, at the least, for "you're up next" to go by email too (spec/11:
@@ -50,7 +51,7 @@ export async function tellUpNext(ctx: MutationCtx, league: Doc<"leagues">, clock
   if (to === undefined || clocked.atOnce) return;
   const news = { round: clocked.round, pick: clocked.pick, teamName: clocked.team.name, endsAt: clocked.paused ? null : clocked.endsAt };
   await fileLetter(ctx, league, "draft", [to], (tell) => upNextLetter(news, tell));
-  if (clocked.endsAt - clocked.startsAt <= UP_NEXT_EMAIL_OVER_MS) return;
+  if (clocked.endsAt - clocked.startsAt <= UP_NEXT_EMAIL_OVER_MS || !(await emailOn(ctx, to, "onTheClock"))) return;
   if (!(await takeTodaysEmail(ctx))) {
     console.warn(`${to} wasn't emailed that they're up next in ${league.name}'s draft: the day's emails are all gone`);
     return;
@@ -69,37 +70,43 @@ export async function tellScoringStartMoved(ctx: MutationCtx, league: Doc<"leagu
   await fileCommissionerLetter(ctx, league, "draft", scoringStartMovedLetter(moved), settingsLink(league));
 }
 
+/** Files `letter`, about what `by`, the commissioner, did to the draft, to the whole league, from
+ *  him (Craig, 10 Dec 2026, on #2969: "Ann, the commissioner" on those she did). */
+async function tellFrom(ctx: MutationCtx, league: Doc<"leagues">, by: string, letter: Written): Promise<void> {
+  await fileLetter(ctx, league, "draft", await wholeLeague(ctx, league), letter, by, undefined, { sender: runnerSender(league, by) });
+}
+
 /** Tells the whole league `by`, the commissioner, paused the draft. */
 export async function tellPaused(ctx: MutationCtx, league: Doc<"leagues">, by: string): Promise<void> {
-  await fileLetter(ctx, league, "draft", await wholeLeague(ctx, league), draftPausedLetter(bylineOf(by)), by);
+  await tellFrom(ctx, league, by, draftPausedLetter(bylineOf(by)));
 }
 
 /** Tells the whole league `by`, the commissioner, made a team's pick for it. */
 export async function tellPickedFor(ctx: MutationCtx, league: Doc<"leagues">, by: string, news: PickNews): Promise<void> {
-  await fileLetter(ctx, league, "draft", await wholeLeague(ctx, league), draftPickedForLetter(bylineOf(by), news), by);
+  await tellFrom(ctx, league, by, draftPickedForLetter(bylineOf(by), news));
 }
 
 /** Tells the whole league `by`, the commissioner, undid a pick. */
 export async function tellUndone(ctx: MutationCtx, league: Doc<"leagues">, by: string, news: PickNews): Promise<void> {
-  await fileLetter(ctx, league, "draft", await wholeLeague(ctx, league), draftUndoneLetter(bylineOf(by), news), by);
+  await tellFrom(ctx, league, by, draftUndoneLetter(bylineOf(by), news));
 }
 
 /** Tells the whole league `by`, the commissioner, set the draft order to `teamNames`, first pick
  *  first, drawing it at random when `drawn` (S04.31). */
 export async function tellDraftOrder(ctx: MutationCtx, league: Doc<"leagues">, by: string, teamNames: readonly string[], drawn: boolean): Promise<void> {
-  await fileLetter(ctx, league, "draft", await wholeLeague(ctx, league), draftOrderLetter(bylineOf(by), teamNames, drawn), by);
+  await tellFrom(ctx, league, by, draftOrderLetter(bylineOf(by), teamNames, drawn));
 }
 
 /** Tells the whole league `by`, the commissioner, set the draft's start to `startsAt`, or cleared it
  *  with null (S04.31). */
 export async function tellStartDate(ctx: MutationCtx, league: Doc<"leagues">, by: string, startsAt: number | null): Promise<void> {
-  await fileLetter(ctx, league, "draft", await wholeLeague(ctx, league), (tell) => draftStartDateLetter(bylineOf(by), startsAt, tell), by);
+  await tellFrom(ctx, league, by, (tell) => draftStartDateLetter(bylineOf(by), startsAt, tell));
 }
 
 /** Tells the whole league `by`, the commissioner, marked `teamName` for him to pick for, or
  *  unmarked it (S04.31). */
 export async function tellPicker(ctx: MutationCtx, league: Doc<"leagues">, by: string, teamName: string, marked: boolean): Promise<void> {
-  await fileLetter(ctx, league, "draft", await wholeLeague(ctx, league), draftPickerLetter(bylineOf(by), teamName, marked), by);
+  await tellFrom(ctx, league, by, draftPickerLetter(bylineOf(by), teamName, marked));
 }
 
 /** Tells the commissioner (with none, everyone) the draft didn't start at its date, `startsAt`, for `refusal`. */

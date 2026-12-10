@@ -1,6 +1,8 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { pickWords, type TradeWords } from "../mail/tradeLetterWords";
+import { runnerSender } from "../mail/letters";
+import type { LetterSender } from "../mail/letterShape";
 import type { TradedSide } from "../schema";
 import { heldPlayerByCode } from "../shared/players";
 import type { TradePick } from "./tradePicks";
@@ -72,6 +74,20 @@ export async function tradedSideOf(ctx: QueryCtx, playerCodes: readonly number[]
 export async function managersOf(ctx: QueryCtx, offer: Pick<TradeTerms, "fromTeamId" | "toTeamId">): Promise<string[]> {
   const { from, to } = await teamsOfTrade(ctx, offer);
   return [from, to].flatMap((team) => team.managerEmail ?? []);
+}
+
+/** Who a letter about the offer is from (Craig, 10 Dec 2026, on #2969): the team that acted, by
+ *  `by`, on its offer, counter, accept or withdrawal, or a runner who acted; with no `by`, the league. */
+export async function tradeSenderOf(
+  ctx: QueryCtx,
+  league: Doc<"leagues">,
+  offer: Pick<TradeTerms, "fromTeamId" | "toTeamId">,
+  by: string | undefined,
+): Promise<LetterSender | undefined> {
+  if (by === undefined) return undefined;
+  const { from, to } = await teamsOfTrade(ctx, offer);
+  const team = [from, to].find((side) => side.managerEmail === by);
+  return team === undefined ? runnerSender(league, by) : { team: team._id };
 }
 
 /** The league, which a trade's letters are filed in the name of. */

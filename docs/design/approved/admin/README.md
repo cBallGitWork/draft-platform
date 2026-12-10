@@ -18,8 +18,13 @@ these tabs (#2271, part of #1034).
   editor empty until set.
 - `1440-matches.png`: a gameweek's fixtures, Man City v Everton picked to move, and the log of
   matches moved.
-- `1440-settings.png`: how starts count, when positions change, and the site's settings,
-  including the dubious goals lock (3 hours, `S24.22`).
+- `1440-settings.png`: positions from starts, when positions change, and the site's settings,
+  including the dubious goals lock (3 hours, `S24.22`), and Late feeds: how long each feed can
+  go without data before it's late (`S15.10`, #2870).
+- `1440-dubious-goals.png`: the goals waiting, Mitoma's 34' open: the commentary around it, the
+  rules' pick and why, Brighton's players plus No assist, and where to check (`S24.19`, `S24.29`;
+  source `Admin-DubiousGoals.dc.html`).
+- `1440-guide.png`: the Guide tab, Roles open (`spec/23`, Writing it; source `Admin-Guide.dc.html`).
 
 ## Approved
 
@@ -34,6 +39,18 @@ and 2 after the last whistle (spec/12); the stat-correction window in hours (1, 
 stores minutes); the dubious goals lock named as a lock; the club inside the Player cell; an
 outline chip for a player with no position; Sunderland's editor empty rather than a made-up red;
 "No colours" in the Pattern column; Save as the white action.
+
+10 Dec 2026: Craig, "Approve", of the Guide tab (#2984, #2980; the tab built in #2975 was never
+merged): Guide's sections and entries in the order managers see them, the open entry beside them.
+
+10 Dec 2026: Craig, "Approve", of Late feeds on Settings (#2870): one row per feed, the gap typed
+in minutes with the same time in hours beside it. The same day the first box was reworded, Craig
+having found it confusing: "Positions from starts", I check them first or Use them straight away. Also that day, Site settings gained "Show player
+photos, from Sportmonks", a tick box (`S12.46`).
+
+10 Dec 2026: Craig approved the Dubious goals tab (#2814) after three changes: each scorer's club
+shown, the highlights linked as a YouTube search for the match, and each player's real club
+number beside his name.
 
 ## The Football Manager idea
 
@@ -52,7 +69,18 @@ FM's inbox: the list on the left, the picked item on the right, one tab per job.
 - **Find any player:** opens that player on the right, queue or not.
 - **Clubs row:** opens the editor; Save sets shirt, trim and pattern.
 - **Matches gameweek tabs and rows:** pick the match; Move it moves it and adds a log line.
-- **Settings:** each panel saves on its own; How starts count saves on click.
+- **Settings:** each panel saves on its own; Positions from starts saves on click. Late feeds: a
+  feed with no data for longer than its time shows Late on the Feeds tab and emails the admin.
+- **Dubious goals:** a row opens the goal on the right. Pick the assister or No assist, then
+  Settle it: the goal leaves the list and the pick counts in every league. Unsettled, the rules'
+  pick stands when it locks. The highlights link opens a YouTube search for the match.
+- **Guide:** an entry opens it on the right; Save shows the change to managers at once (S23.15).
+  Up and Down move a section or an entry, the end one's greyed; Move to puts an added entry in
+  another section (S23.17); Rename and Add a section name a section; Add an entry adds one to the
+  open section. Remove section is there only for an empty one; one with entries says "Remove or
+  move its entries first", and Tactics "Holds the formations, so it stays" (S23.14, S23.17).
+  Formations and Classic sides follow the formations list: Up and Down only, no Move to or Remove
+  (S23.16). The text is plain; [Rules] marks the link to the reader's league rules (S23.18).
 
 ## Placeholders
 
@@ -61,4 +89,4 @@ FM's inbox: the list on the left, the picked item on the right, one tab per job.
 ## Canvas
 
 <https://claude.ai/artifact/HjawmrL2GPJ3bJzT1m3Cap>, boards `Admin-Positions` (and its `-Starts`,
-`-Flagged`, `-NoPosition`), `Admin-Clubs`, `Admin-Matches`, `Admin-Settings`.
+`-Flagged`, `-NoPosition`), `Admin-Clubs`, `Admin-Matches`, `Admin-Settings`, `Admin-DubiousGoals`.

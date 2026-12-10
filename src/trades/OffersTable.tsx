@@ -1,10 +1,12 @@
 import { Fragment, type ReactNode } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
+import { TERM_ENTRIES } from "../guide/paths";
 import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
-import { noTimeYet } from "./OfferParts";
+import { GuideTerm } from "../ui/GuideTerm";
+import { noTimeYet } from "../ui/OfferParts";
+import { TradedSide } from "../ui/TradedPlayer";
 import { closesOf, OFFER_GROUPS, type OfferSides } from "./offerSides";
 import type { ScreenOffer, TradeToReview } from "./seam";
-import { TradedSide } from "./TradedPlayer";
 import {
   betweenWords,
   groupWords,
@@ -67,7 +69,15 @@ export function OffersTable({
             if (inGroup.length === 0) return null;
             return (
               <Fragment key={group}>
-                <GroupHead>{group === "inReview" ? inReviewGroupWords(inGroup[0].offer.reviewer) : groupWords[group]}</GroupHead>
+                <GroupHead>
+                  {group === "inReview" ? (
+                    <GuideTerm entry={TERM_ENTRIES.tradeReview} className="text-inherit">
+                      {inReviewGroupWords(inGroup[0].offer.reviewer)}
+                    </GuideTerm>
+                  ) : (
+                    groupWords[group]
+                  )}
+                </GroupHead>
                 {inGroup.map((row) => (
                   <OfferRow
                     key={row.offer.offerId}
@@ -85,7 +95,7 @@ export function OffersTable({
   );
 }
 
-function GroupHead({ children }: { children: string }) {
+function GroupHead({ children }: { children: ReactNode }) {
   return (
     <tr className="border-t border-panel-rule">
       <th

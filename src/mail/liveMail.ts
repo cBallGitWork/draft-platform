@@ -12,6 +12,11 @@ const useLetters: MailSeam["useLetters"] = (leagueId) => {
   return useQuery(api.mail.mail.letters, isAuthenticated ? (leagueId === null ? {} : { leagueId }) : "skip");
 };
 
+const useOffer: MailSeam["useOffer"] = (letterId) => {
+  const { isAuthenticated } = useConvexAuth();
+  return useQuery(api.trades.letterOffer.offer, isAuthenticated ? { letterId } : "skip");
+};
+
 /** The Mail seam filled in by Convex, and the top bar's unread count from it in `leagueId`, the
  *  picked league (every league's with none), which Continue goes to Mail by first
  *  (frame/topBar/liveTopBar.tsx). A refusal comes back as the server's own words
@@ -26,6 +31,7 @@ export function useLiveMail(leagueId: Id<"leagues"> | null): { mail: MailSeam; u
   const mail = useMemo<MailSeam>(
     () => ({
       useLetters,
+      useOffer,
       open: async (letterId) => {
         try {
           await open({ letterId });

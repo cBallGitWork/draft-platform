@@ -21,6 +21,12 @@ Feature 23 of [SPEC.md](../SPEC.md). Only Craig's answers: `/grill guide`, four 
   description as the formation window (`S05.61`). `S23.7`
 - It stays general: a league's own numbers are linked to on its Rules and League settings, never
   copied in. `S23.8`
+- An entry marks a link by the page's name in square brackets ("Whether your league plays roles
+  is in its [Rules]."), and the Guide links it to the reader's current league; a manager in no
+  league sees the word with no link. "Rules" is the league's Rules page (`S03.12`)
+  (Craig, 10 Dec 2026, on #2747). `S23.18`
+- Every Guide word goes through the site's voice (`matchday-voice`) and is read by a manager new to
+  fantasy, an old hand and a casual fan before it ships (Craig, 10 Dec 2026). `S23.19`
 - Entries are plain text for now; pictures and diagrams come later (SPEC.md, Later). `S23.9`
 
 ## Layout

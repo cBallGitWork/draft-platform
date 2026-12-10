@@ -3,7 +3,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { useChange } from "../shared/useChange";
 import { Confirm } from "../ui/Confirm";
 import { Panel, Problem } from "../ui/Panel";
-import { Fact, OfferSide } from "./OfferParts";
+import { Fact, OfferNote, OfferSide } from "../ui/OfferParts";
 import type { TradeChanges, TradeToReview } from "./seam";
 import {
   againstWords,
@@ -12,7 +12,6 @@ import {
   blockWords,
   blockYesWords,
   leagueChecksWords,
-  noteWords,
   reviewEndsWords,
   reviewWords,
   takeBackWords,
@@ -50,11 +49,7 @@ export function ReviewPanel({
         players={trade.gives}
         pick={trade.picks?.gives ?? null}
       />
-      {trade.note !== null && (
-        <p className="border-b border-panel-rule px-3 py-2 italic">
-          {noteWords(trade.note)}
-        </p>
-      )}
+      {trade.note !== null && <OfferNote note={trade.note} />}
       <dl className="grid grid-cols-facts">
         <Fact label={reviewWords}>{yourReviewWords[trade.yours]}</Fact>
         <Fact label={reviewEndsWords} derived>

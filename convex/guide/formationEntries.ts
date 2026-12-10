@@ -28,6 +28,18 @@ export const LISTED_FORMATIONS: readonly HeldDescription[] = [
   ...FIRST_CLASSIC_FORMATIONS.map((each) => ({ kind: "classic" as const, name: each.name, text: classicDescriptionOf(each) })),
 ];
 
+/** Whether `term` sits at the start of a word in `text`, as the search index matches the admin's
+ *  entries (S23.10; Craig, 10 Dec 2026, on #3170): "prov" finds "prov.", not "improve". */
+export function holdsAtWordStart(text: string, term: string): boolean {
+  const lower = text.toLowerCase();
+  const wanted = term.trim().toLowerCase();
+  if (wanted === "") return false;
+  for (let at = lower.indexOf(wanted); at !== -1; at = lower.indexOf(wanted, at + 1)) {
+    if (at === 0 || !/[\p{L}\p{N}]/u.test(lower[at - 1])) return true;
+  }
+  return false;
+}
+
 /** The descriptions the formation window shows: the admin's held edit by name, else Claude's. */
 export function describedWith(held: readonly HeldDescription[]) {
   const edited = (kind: FormationKind, name: string) => held.find((each) => each.kind === kind && each.name === name)?.text;

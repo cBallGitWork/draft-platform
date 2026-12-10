@@ -8,6 +8,7 @@ import { expect, vi } from "vitest";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
 import { LEAGUES_TITLE } from "../../../src/leagues/words";
 import type { Id } from "../../../convex/_generated/dataModel";
+import type { LetterOffer } from "../../../convex/trades/letterOffer";
 import type { LetterSummary } from "../../../convex/mail/mail";
 import { switchableLeagues } from "../../../convex/leagues/lastLeague";
 import type { LeagueSummary } from "../../../convex/leagues/myLeagues";
@@ -73,7 +74,7 @@ export const miniBeta: LeagueSummary = {
   teamName: null,
 };
 
-const signedIn = { signedIn: true, email: "manager@example.com", displayName: "manager", isAdmin: false } as const;
+const signedIn = { signedIn: true, email: "manager@example.com", displayName: "manager", emailsOff: [], isAdmin: false } as const;
 /** Of `leagues`, those the switcher offers, by the server's own rule. */
 const switchableIdsOf = (leagues: readonly LeagueSummary[]) => switchableLeagues(leagues).map((each) => each.leagueId);
 /** A manager in these leagues, the app in the first. Each league's powers follow its roles. */
@@ -129,6 +130,7 @@ function fakeAuth() {
     requestSignInLink: vi.fn<AuthActions["requestSignInLink"]>(async () => LINK_REPLY),
     signOut: vi.fn<AuthActions["signOut"]>(async () => {}),
     changeDisplayName: vi.fn<AuthActions["changeDisplayName"]>(async () => null),
+    switchEmail: vi.fn<AuthActions["switchEmail"]>(async () => null),
   };
 }
 
@@ -143,9 +145,10 @@ const fakeLeagues = () => ({
 
 /** Mail holding `letters`, whose letter to the league is sent, unless a test says otherwise;
  *  `loading` keeps the letters still on their way (undefined). A test can see which screens read
- *  the letters through `useLetters`. */
-const fakeMail = (letters: readonly LetterSummary[], loading: boolean) => ({
+ *  the letters through `useLetters`; `offer` is the open trade offer any letter links to. */
+const fakeMail = (letters: readonly LetterSummary[], loading: boolean, offer: LetterOffer | null) => ({
   useLetters: vi.fn<MailSeam["useLetters"]>(() => (loading ? undefined : letters)),
+  useOffer: vi.fn<MailSeam["useOffer"]>(() => offer),
   open: vi.fn<MailSeam["open"]>(async () => {}),
   writeToLeague: vi.fn<MailSeam["writeToLeague"]>(async () => null),
   askToBeCommissioner: vi.fn<MailSeam["askToBeCommissioner"]>(async () => null),
@@ -185,6 +188,7 @@ export type AppSetUp = {
   topBar?: TopBarState;
   letters?: readonly LetterSummary[];
   mailLoading?: boolean;
+  offer?: LetterOffer | null;
   joining?: JoiningData;
 } & { [K in keyof Faked]?: Parameters<Faked[K]>[0] };
 
@@ -192,11 +196,11 @@ export type AppSetUp = {
  *  league, Mail, joining and gameweeks seams and each seam in FAKES, and a way to change the
  *  session as signing in or out, or a league changing, would. */
 export function openApp(path: string, session: Session, setUp: AppSetUp = {}) {
-  const { topBar = { unreadMail: 0, next: null }, letters = [], mailLoading = false, joining: joiningData = {} } = setUp;
+  const { topBar = { unreadMail: 0, next: null }, letters = [], mailLoading = false, offer = null, joining: joiningData = {} } = setUp;
   const history = createMemoryHistory({ initialEntries: [path] });
   const auth = fakeAuth();
   const leagues = fakeLeagues();
-  const mail = fakeMail(letters, mailLoading);
+  const mail = fakeMail(letters, mailLoading, offer);
   const joining = fakeJoining(joiningData, LINK_REPLY);
   const gameweeks = fakeGameweeks();
   const seams = fakeSeams(setUp);

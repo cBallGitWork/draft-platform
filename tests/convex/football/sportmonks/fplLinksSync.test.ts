@@ -1,6 +1,6 @@
 // The links to FPL's codes stored (#1421): the link run after the Premier League's read, its counts,
 // the admin's list of what is unlinked (a man only once he has played; Craig, 12 Nov 2026: "Once
-// he plays") and the admin's link by hand, which stands (S14.16). The linking itself:
+// he plays", or once a past season's squad holds him, S14.38) and the admin's link by hand, which stands (S14.16). The linking itself:
 // fplLinks.test.ts.
 
 import { expect, test } from "vitest";
@@ -108,6 +108,17 @@ test("S14.16: the link run links each past season's man to that season's FPL man
   expect((await t.mutation(links.link, { ranAt: RAN_AT })).player).toEqual({ linked: 8, unlinked: 3 });
   expect(await linkRow(t, MORRIS)).toMatchObject({ fplCode: FPL_MORRIS, candidates: [], since: RAN_AT });
   expect(await linkRow(t, STRANGER)).toMatchObject({ fplCode: null, candidates: [] });
+});
+
+test("S14.38: an unlinked man a past season's squad holds is on the admin's list, with his candidates, though he never played a minute", async () => {
+  const t = freshConvex();
+  await bothFeedsHeld(t, RAN_AT);
+  await pastSeasonHeld(t);
+  await t.mutation(links.link, { ranAt: RAN_AT });
+
+  expect(await t.query(links.unlinked, {})).toEqual([{ kind: "player", code: STRANGER, candidates: [], since: RAN_AT, pastSeason: 2024 }]);
+  await t.mutation(links.linkByHand, { kind: "player", code: STRANGER, fplCode: FPL_ONLY });
+  expect(await t.query(links.unlinked, {})).toEqual([]);
 });
 
 test("S14.16: the admin links a past squad's man by hand to a code only a past season's FPL list holds, before the link run has held him, and it stands", async () => {

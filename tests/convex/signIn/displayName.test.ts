@@ -31,13 +31,14 @@ describe("S25.3: 1 to 30 characters, an emoji one, unique in each of his leagues
     expect(await nameHeld(t, ANN)).toBe(thirty);
   });
 
-  test("a rename is refused when anyone in any of his leagues has the name, whatever its case", async () => {
+  test("S25.16: a rename is refused when anyone in any of his leagues has the name, whatever its case, and no number is added", async () => {
     const { t } = await freshLeague({ managers: [ANN] });
     const other = await adminCreatesLeague(t, 4, "Sunday League");
     await addManager(t, other, ANN);
     await addManager(t, other, BOB);
-    await expectRefused(changes(t, ANN, "BOB"), displayNameRefusals.taken("BOB"));
+    await expectRefused(changes(t, ANN, "BOB"), "Someone in your league is already called BOB"); // one-home-ok: pins Craig's exact line (S25.16)
     await expectRefused(changes(t, ANN, "commish"), displayNameRefusals.taken("commish"));
+    expect(await nameHeld(t, ANN)).toBe("ann");
     await changes(t, ANN, "Ann");
     expect(await nameHeld(t, ANN)).toBe("Ann");
   });
@@ -69,12 +70,12 @@ describe("S25.13: a changed name shows everywhere, old letters included", () => 
     await changes(t, COMMISSIONER, "The Gaffer");
     const letters = await mailOf(t, ANN);
     expect(letters.map(({ subject }) => subject)).toContainEqual(expect.stringMatching(/^Bobby Moore joined/));
-    expect(letters.find(({ subject }) => subject === "Draft night")?.from).toBe("The Gaffer");
-    expect(letters.flatMap(({ subject, body, from }) => [subject, body, from])).not.toContainEqual(expect.stringMatching(/@|\{person:/));
+    expect(letters.find(({ subject }) => subject === "Draft night")?.sender).toEqual({ by: "person", name: "The Gaffer", part: "commissioner" });
+    expect(letters.flatMap(({ subject, body, sender }) => [subject, body, JSON.stringify(sender)])).not.toContainEqual(expect.stringMatching(/@|\{person:/));
     const widget = await (await actingAs(t, ANN)).query(api.mail.mail.latest, { leagueId });
     const shown = [...(widget?.letters ?? []), ...(widget?.needsYou ?? [])];
     expect(shown.map(({ subject }) => subject)).toContainEqual(expect.stringMatching(/^Bobby Moore joined/));
-    expect(shown.flatMap(({ subject, body, from }) => [subject, body, from])).not.toContainEqual(expect.stringMatching(/@|\{person:/));
+    expect(shown.flatMap(({ subject, body, sender }) => [subject, body, JSON.stringify(sender)])).not.toContainEqual(expect.stringMatching(/@|\{person:/));
   });
 
   test("the Transactions tab names whoever made a move by his name now", async () => {

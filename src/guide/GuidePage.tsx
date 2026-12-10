@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import { LEAGUE_DESK, LEAGUE_DESK_MAIN } from "../leagues/LeagueLinks";
 import { foldedGlyph, openGlyph } from "../shared/controls/words";
 import { Loading, PageSection, Panel, PanelNote } from "../ui/Panel";
-import { entryOf, GUIDE_PATH, guideSearchFor, keyOf, type GuideSearch } from "./paths";
+import { entryOf, GUIDE_PATH, guideSearchFor, keyOf, LEAGUE_PAGE_LINKS, type GuideSearch } from "./paths";
 import type { EntryKey, GuideSection, GuideSeam } from "./seam";
 import {
   classicsFoldWords,
@@ -35,8 +35,9 @@ const placeOf = (sections: readonly GuideSection[], key: EntryKey) => placesIn(s
 const ROW = "flex min-h-tap w-full items-center gap-2 border-b border-panel-rule px-3 text-align-inherit lg:min-h-row";
 const ENTRY_ROW = `${ROW} aria-[current=page]:shadow-current-edge`;
 
-/** The Guide, the entry the address names open, else the first. */
-export function GuidePage({ seam, search }: { seam: GuideSeam; search: GuideSearch }) {
+/** The Guide, the entry the address names open, else the first; its league links go to `leagueId`'s
+ *  pages, the reader's current league, none when they are in no league (S23.18). */
+export function GuidePage({ seam, search, leagueId }: { seam: GuideSeam; search: GuideSearch; leagueId: string | null }) {
   const sections = seam.useSections();
   const [term, setTerm] = useState("");
   if (sections === undefined) return <Loading className="p-2">{loadingWords}</Loading>;
@@ -67,7 +68,7 @@ export function GuidePage({ seam, search }: { seam: GuideSeam; search: GuideSear
             <PanelNote>{emptyGuideWords}</PanelNote>
           </Panel>
         ) : (
-          <OpenEntry key={JSON.stringify(opened)} seam={seam} place={placeOf(sections, opened)} entry={opened} />
+          <OpenEntry key={JSON.stringify(opened)} seam={seam} place={placeOf(sections, opened)} entry={opened} leagueId={leagueId} />
         )}
       </div>
     </PageSection>
@@ -173,7 +174,7 @@ function SearchHits({ seam, sections, term, opened }: { seam: GuideSeam; section
 
 /** The open entry: its section and title on the plate, then its plain text, a paragraph to each
  *  blank line (S23.9). An address naming no entry in the list says it has gone. */
-function OpenEntry({ seam, place, entry }: { seam: GuideSeam; place: Place | undefined; entry: EntryKey }) {
+function OpenEntry({ seam, place, entry, leagueId }: { seam: GuideSeam; place: Place | undefined; entry: EntryKey; leagueId: string | null }) {
   const text = seam.useEntryText(entry);
   const title =
     place === undefined ? (
@@ -193,11 +194,28 @@ function OpenEntry({ seam, place, entry }: { seam: GuideSeam; place: Place | und
         <div className="flex max-w-3xl flex-col gap-3 p-3">
           {text.split(/\n\s*\n/).map((paragraph, index) => (
             <p key={index} className="whitespace-pre-line">
-              {paragraph}
+              <LinkedText text={paragraph} leagueId={leagueId} />
             </p>
           ))}
         </div>
       )}
     </Panel>
   );
+}
+
+/** An entry's text with each league page it names in square brackets, "[Rules]", a link to that page
+ *  of `leagueId`, or the bare name when there is no league; a name that isn't a league page stays as
+ *  written (S23.18). */
+function LinkedText({ text, leagueId }: { text: string; leagueId: string | null }) {
+  return text.split(/\[([^\]\n]+)\]/).map((part, index) => {
+    if (index % 2 === 0) return part;
+    const pathOf = LEAGUE_PAGE_LINKS[part];
+    if (pathOf === undefined) return `[${part}]`;
+    if (leagueId === null) return part;
+    return (
+      <Link key={index} to={pathOf(leagueId)}>
+        {part}
+      </Link>
+    );
+  });
 }

@@ -35,6 +35,11 @@ agent: "keep waivers since its known for draft" (Craig asked; yes).
   under rotating. A team that has won one this gameweek under reverse table order also reads "A team
   that wins a bid goes to the back until the gameweek ends." Once his bid is in: "Bid in. You'll hear
   after Wed 6pm, in Mail.", with Withdraw beside it (Craig, 18 and 19 Nov 2026, #2648). `S08.32`
+- On Scouting, with Show: Released, the line under the filters says when bids settle and who bids
+  first in the league's own order: "The Status column shows when bids on a released player settle.
+  Bottom of the table bids first." under reverse table order; "The Status column shows when bids on
+  a released player settle. Last winner goes to the back." under rotating (Craig, 9 Dec 2026, #2999;
+  confirmed 10 Dec 2026, #3125). `S08.35`
 - Waivers run Wednesday and Thursday at 18:00 UK time, every new league's default "for now"; the
   commissioner can change it (`spec/03`). `S08.22`
   - Changed run times count from the next deadline: a run time changed mid-gameweek never runs

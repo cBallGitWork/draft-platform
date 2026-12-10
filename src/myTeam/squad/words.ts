@@ -98,7 +98,7 @@ export const noStatsWords = "No stats yet.";
 /** His season panel (the README's interaction notes). */
 export const closePanelLabel = (name: string) => `Close ${name}'s season`;
 export const panelPlateWords = (club: string, number: number | null) => (number === null ? club : `${club}, No ${number}`);
-export const THIS_SEASON = "This season";
+export { THIS_SEASON } from "../../shared/when/words";
 export const panelRows = {
   number: "Squad number",
   points: "Points",

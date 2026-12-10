@@ -13,9 +13,9 @@ import {
 } from "../../../src/frame/menu";
 import { mainMenuLabel } from "../../../src/frame/words";
 import { noFigureWords } from "../../../src/shared/words";
+import { closesAfterLastMatchWords } from "../../../src/shared/trade/words";
 import {
   acceptWords,
-  closesAfterLastMatchWords,
   counterWords,
   groupWords,
   noOffersWords,

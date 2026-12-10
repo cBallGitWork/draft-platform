@@ -198,7 +198,8 @@ interface LineupInForce {
  *  Left means in the cell and role he holds in the lineup in force; one placed anew is refused.
  *  He is set aside until the deadline after a save first keeps him: `kept` names him for the row
  *  saved, and a lineup in force from an earlier gameweek that kept him refuses him. A manager who
- *  saves nothing in the gameweek he lost it gets it from his first save after. */
+ *  saves nothing in the gameweek he lost it gets it from his first save after. One who lost his
+ *  last position is never set aside. */
 export function withUnmovedSetAside(
   problems: readonly LineupProblem[],
   starters: readonly Placement[],
@@ -208,6 +209,8 @@ export function withUnmovedSetAside(
   const kept: PlayerCode[] = [];
   const left = problems.filter((problem) => {
     if (!OUT_OF_POSITION.includes(problem.kind) || !("playerCode" in problem) || inForce === null) return true;
+    // One left with no position at all can't be started (spec/05 `S05.69`).
+    if ("positions" in problem && problem.positions.length === 0) return true;
     const { playerCode } = problem;
     if (inForce.fromGameweek < gameweek && inForce.keptOutOfPosition?.includes(playerCode)) return true;
     if (!standsWhereHeWas(playerCode, starters, inForce.starters)) return true;

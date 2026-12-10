@@ -35,7 +35,7 @@ import {
 } from "./words";
 
 /** A player's card (spec/12, The player card), its own page, for anyone in the league, laid out to
- *  its approved picture: his head across the top; down the left, FPL's news and his role fit; in the
+ *  its approved picture: his head across the top; down the left, FPL's news and his Suits stars; in the
  *  middle, this season's game log, his club's next fixtures and the club captain hint;
  *  down the right, the selected match's breakdown and his team's scout reports (#375). Whoever
  *  `runs` the league overrides a match's points from the breakdown (#32). */

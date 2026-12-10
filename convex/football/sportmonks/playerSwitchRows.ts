@@ -7,9 +7,10 @@ import type { TableNames } from "../../_generated/dataModel";
 // same list, so the switch never meets a code the search didn't list. `players` itself is left
 // out: the switch rewrites each man's `code` there and keeps FPL's as `fplCode`.
 
-/** How one table holds player codes. A field may hold a code, a code or null, or a list of either. */
-export type PlayerCodePlace = {
-  /** Every `playerCode` key anywhere in the row holds one: events, lineups and stars nest them. */
+/** How one table holds codes. A field may hold a code, a code or null, or a list of either. */
+export type CodePlace = {
+  /** Every key of the list's own name anywhere in the row holds one (`playerCode` for players):
+   *  events, lineups and stars nest them. */
   readonly nested?: true;
   /** Fields at the row's top that hold codes under names of their own. */
   readonly fields?: readonly string[];
@@ -60,12 +61,12 @@ export const PLAYER_CODE_PLACES = {
   pastPlayerMatchStats: { nested: true },
   pastSeasonPlayers: { nested: true },
   pastSeasonPoints: { nested: true },
-} as const satisfies Partial<Record<TableNames, PlayerCodePlace>>;
+} as const satisfies Partial<Record<TableNames, CodePlace>>;
 
 export type PlayerCodeTable = keyof typeof PLAYER_CODE_PLACES;
 export const PLAYER_CODE_TABLES = Object.keys(PLAYER_CODE_PLACES) as PlayerCodeTable[];
 
-type Row = Record<string, unknown>;
+export type Row = Record<string, unknown>;
 
 /** A bare field's value with each code in it passed through `to`; null and absent stay. */
 function swapBare(value: unknown, to: (code: number) => number): unknown {
@@ -73,25 +74,30 @@ function swapBare(value: unknown, to: (code: number) => number): unknown {
   return typeof value === "number" ? to(value) : value;
 }
 
-/** A value with every `playerCode` in it, however deep, passed through `to`. */
-function swapNested(value: unknown, to: (code: number) => number): unknown {
-  if (Array.isArray(value)) return value.map((held) => swapNested(held, to));
+/** A value with every `nestedKey` in it, however deep, passed through `to`. */
+function swapNested(value: unknown, nestedKey: string, to: (code: number) => number): unknown {
+  if (Array.isArray(value)) return value.map((held) => swapNested(held, nestedKey, to));
   if (typeof value !== "object" || value === null) return value;
   return Object.fromEntries(
-    Object.entries(value).map(([key, held]) => [key, key === "playerCode" && typeof held === "number" ? to(held) : swapNested(held, to)]),
+    Object.entries(value).map(([key, held]) => [key, key === nestedKey && typeof held === "number" ? to(held) : swapNested(held, nestedKey, to)]),
   );
 }
 
-/** A row of `table` with each player code it holds passed through `to`. */
-function swapCodes<R extends Row>(table: PlayerCodeTable, row: R, to: (code: number) => number): R {
-  const place: PlayerCodePlace = PLAYER_CODE_PLACES[table];
-  const swapped = (place.nested ? swapNested(row, to) : { ...row }) as Row;
+/** A row with each code `place` says it holds passed through `to`, `nestedKey` the key a nested
+ *  code sits under: the players' list's and the clubs' (clubSwitchRows.ts) alike. */
+export function swapPlaceCodes<R extends Row>(place: CodePlace, nestedKey: string, row: R, to: (code: number) => number): R {
+  const swapped = (place.nested ? swapNested(row, nestedKey, to) : { ...row }) as Row;
   for (const field of place.fields ?? []) if (field in swapped) swapped[field] = swapBare(swapped[field], to);
   for (const [list, field] of Object.entries(place.inLists ?? {})) {
     const items = swapped[list];
     if (Array.isArray(items)) swapped[list] = items.map((item: Row) => (field in item ? { ...item, [field]: swapBare(item[field], to) } : item));
   }
   return swapped as R;
+}
+
+/** A row of `table` with each player code it holds passed through `to`. */
+function swapCodes<R extends Row>(table: PlayerCodeTable, row: R, to: (code: number) => number): R {
+  return swapPlaceCodes(PLAYER_CODE_PLACES[table], "playerCode", row, to);
 }
 
 /** Every player code a row of `table` holds, in the row's order. */

@@ -15,6 +15,8 @@ import type { MailSeam } from "./seam";
 import { foldedGlyph } from "../shared/controls/words";
 import { letterLinkTarget } from "./letterLinks";
 import { WriteToLeague } from "./WriteToLeague";
+import { ManagerName } from "../ui/ManagerName";
+import { LetterText, OfferLetter } from "./OfferLetter";
 import { AskToRun } from "../shared/AskToRun";
 import type { StarterNeedingYou } from "../shared/words";
 import { MY_TEAM_PATH } from "../frame/menu";
@@ -62,6 +64,7 @@ export function MailPage({
   leagueId,
   writableLeagues,
   leaguesCut,
+  inLeague,
   opened,
   starters,
 }: {
@@ -71,6 +74,8 @@ export function MailPage({
   writableLeagues: readonly LeagueSummary[];
   /** The person's leagues stop short, so `writableLeagues` may miss one they run (#297). */
   leaguesCut: boolean;
+  /** Whether the person is in this league, so can open its settings, read-only or not (S03.12). */
+  inLeague: (leagueId: Id<"leagues">) => boolean;
   opened?: Id<"letters">;
   /** The manager's starters flagged doubtful or out, Needs you letters too (S16.7). */
   starters: readonly StarterNeedingYou[];
@@ -121,7 +126,7 @@ export function MailPage({
         {reading === "writing" ? (
           <WriteToLeague leagues={writableLeagues} cut={leaguesCut} writeToLeague={mail.writeToLeague} />
         ) : openLetter ? (
-          <OpenLetter letter={openLetter} runs={(id) => writableLeagues.some((league) => league.leagueId === id)} ask={mail.askToBeCommissioner} />
+          <OpenLetter letter={openLetter} inLeague={inLeague} ask={mail.askToBeCommissioner} useOffer={mail.useOffer} />
         ) : (
           <div className="bg-panel">
             <PanelNote>{noLetterOpenWords}</PanelNote>
@@ -214,7 +219,8 @@ function LetterRow({ letter, isOpen, open }: { letter: LetterSummary; isOpen: bo
         )}
         <span className="min-w-0">
           {!letter.read && <span className="sr-only">{unreadWords}: </span>}
-          <span className="block truncate text-muted">{senderWords(letter.leagueName, letter.from)}</span>
+          <span className="block truncate text-muted">{senderWords(letter.sender)}</span>
+          {letter.sender.by === "team" && <ManagerName name={letter.sender.manager} />}
           <span className={`block truncate ${letter.read ? "text-soft" : "font-semibold text-fact"}`}>{letter.subject}</span>
         </span>
         <time dateTime={new Date(letter.at).toISOString()} className="text-muted">
@@ -228,9 +234,24 @@ function LetterRow({ letter, isOpen, open }: { letter: LetterSummary; isOpen: bo
 /** The open letter: its kind, who it's from and when on the plate, then its subject over its text,
  *  and last its one link, where the reader can open it (S16.2), or the ask to be commissioner
  *  (`AskToRun`). */
-function OpenLetter({ letter, runs, ask }: { letter: LetterSummary; runs: (leagueId: Id<"leagues">) => boolean; ask: MailSeam["askToBeCommissioner"] }) {
-  const link = letter.link === null ? null : letterLinkTarget(letter.link, runs);
-  const from = fromWords(senderWords(letter.leagueName, letter.from));
+function OpenLetter({
+  letter,
+  inLeague,
+  ask,
+  useOffer,
+}: {
+  letter: LetterSummary;
+  inLeague: (leagueId: Id<"leagues">) => boolean;
+  ask: MailSeam["askToBeCommissioner"];
+  useOffer: MailSeam["useOffer"];
+}) {
+  const link = letter.link === null ? null : letterLinkTarget(letter.link, inLeague);
+  const from = (
+    <span className="min-w-0">
+      {fromWords(senderWords(letter.sender))}
+      {letter.sender.by === "team" && <ManagerName name={letter.sender.manager} />}
+    </span>
+  );
   const title = letter.kind === null ? from : (
     <span className="flex items-center gap-2">
       <KindChip>{letterKindWords[letter.kind]}</KindChip>
@@ -241,7 +262,11 @@ function OpenLetter({ letter, runs, ask }: { letter: LetterSummary; runs: (leagu
     <Panel title={title} aside={<time dateTime={new Date(letter.at).toISOString()}>{letterWhen(letter.at)}</time>} className="min-w-0">
       <article className="flex flex-col gap-3 p-4">
         <h3 className="text-heading font-bold text-fact">{letter.subject}</h3>
-        <p className="whitespace-pre-line wrap-anywhere">{letter.body}</p>
+        {letter.link !== null && "offer" in letter.link ? (
+          <OfferLetter letterId={letter.letterId} body={letter.body} useOffer={useOffer} />
+        ) : (
+          <LetterText body={letter.body} />
+        )}
         {link !== null && (
           <Link {...link.target} className="secondary-action self-start">
             {link.words} {foldedGlyph}

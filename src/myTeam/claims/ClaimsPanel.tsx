@@ -4,6 +4,8 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { SCOUTING_PATH } from "../../frame/menu";
 import { Choice } from "../../ui/Choice";
 import { ColumnHeads } from "../../ui/ColumnHeads";
+import { TERM_ENTRIES } from "../../guide/paths";
+import { GuideTerm } from "../../ui/GuideTerm";
 import { Panel, PanelNote } from "../../ui/Panel";
 import { figureOrNone } from "../words";
 import { byRun, clashOf, groupOf, movedOnto } from "./claimGroups";
@@ -85,7 +87,13 @@ export function ClaimsPanel({
     <span className="text-soft">{claimsCountWords(mine.length)}</span>
   ) : undefined;
   return (
-    <Panel title={runsLeague ? CLAIMS_TITLE : PENDING_CLAIMS_TITLE} aside={aside ?? undefined}>
+    <Panel
+      title={
+        <GuideTerm entry={TERM_ENTRIES.bids} className="text-inherit">
+          {runsLeague ? CLAIMS_TITLE : PENDING_CLAIMS_TITLE}
+        </GuideTerm>
+      }
+      aside={aside ?? undefined}>
       {runsLeague && (
         <div className="px-3 py-2">
           <Choice label={claimsViewLabel} labelShown={false} name="claims-view" options={claimsViews} words={claimsViewWords} chosen={view} onChoose={setView} />
