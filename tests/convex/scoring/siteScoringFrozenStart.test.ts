@@ -1,15 +1,14 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
-import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
 import { ADMIN, COMMISSIONER } from "../../support/convex/leagues.harness";
 import { EDITED, fixAs, inGameweek, kickoffOf, t, useSiteScoringDeployment, viewAs } from "../../support/convex/siteScoring.harness";
 
-// A gameweek keeps the scoring version in force at its first kickoff, even if that match is then
-// postponed or abandoned and leaves the gameweek (#414; spec/14, Changes and corrections: a fix
-// "still never touches a gameweek already played"). The first kickoff is recorded once it passes,
-// before the football sync, the only writer of kickoffs, can move it, as a passed deadline is (#150).
+// A gameweek keeps the scoring version it took at its first kickoff, and the fixes made while it is
+// under way (spec/14 S14.39), even if that match is then postponed or abandoned and leaves the
+// gameweek (#414). The first kickoff is recorded once it passes, before the football sync, the only
+// writer of kickoffs, can move it, as a passed deadline is (#150).
 
 useSiteScoringDeployment();
 
@@ -28,18 +27,18 @@ beforeEach(async () => {
   await t.mutation(internal.football.footballSync.upsertFixtures, { rows: [SECOND] });
 });
 
-test("a fix made between a gameweek's kickoffs never reaches it, even once its first match is postponed", async () => {
+test("S14.39: a fix made between a gameweek's kickoffs reaches it, and still does once its first match is postponed", async () => {
   vi.setSystemTime(AFTER_OPENER_KICKOFF);
-  expect(await fixAs(ADMIN, EDITED)).toBe(GAMEWEEK + 1);
+  expect(await fixAs(ADMIN, EDITED)).toBe(GAMEWEEK);
 
   await t.mutation(internal.football.footballSync.upsertFixtures, { rows: [OPENER_POSTPONED] });
 
-  expect(await inGameweek(GAMEWEEK)).toEqual(FIRST_SCORING);
+  expect(await inGameweek(GAMEWEEK)).toEqual(EDITED);
   expect(await inGameweek(GAMEWEEK + 1)).toEqual(EDITED);
-  expect((await viewAs(COMMISSIONER)).changesFrom).toBe(GAMEWEEK + 1);
+  expect((await viewAs(COMMISSIONER)).changesFrom).toBe(GAMEWEEK);
 });
 
-test("a first match dropped from the feed after kickoff leaves the gameweek's version as it was", async () => {
+test("a first match dropped from the feed after kickoff leaves the gameweek's version as it was, the fix it took (S14.39)", async () => {
   vi.setSystemTime(AFTER_OPENER_KICKOFF);
   await fixAs(ADMIN, EDITED);
 
@@ -51,7 +50,7 @@ test("a first match dropped from the feed after kickoff leaves the gameweek's ve
     paginationOpts: { numItems: heldCodes.length, cursor: null },
   });
 
-  expect(await inGameweek(GAMEWEEK)).toEqual(FIRST_SCORING);
+  expect(await inGameweek(GAMEWEEK)).toEqual(EDITED);
 });
 
 test("a first match postponed before it kicks off moves the gameweek's start: a fix made before the next match reaches it", async () => {

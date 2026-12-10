@@ -10,6 +10,7 @@ import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
 import { PATCH_NOTICE_DAYS } from "../../../convex/scoring/siteScoring";
 import { siteDeadline, siteScoringInGameweek } from "../../../convex/scoring/siteVersions";
 import { DAY_MS, WEEK_MS } from "../../../convex/shared/time";
+import { recordFinal } from "../../../convex/scoring/gameweekFinals";
 import { FPL_SEASON } from "../recorded/plSeasons.payloads";
 import { KICKS_OFF_IN } from "./leagueRules.harness";
 import { ADMIN, actingAs, type TestConvex } from "./leagues.harness";
@@ -55,6 +56,8 @@ export const patch = async (scoring: StoredScoringSet, takesEffectAt: number) =>
   await saveDraftAs(ADMIN, scoring);
   return announceAs(ADMIN, takesEffectAt);
 };
+/** Records `gameweek` as gone final at `at`, as its last match's lock does (matchStats.ts). */
+export const holdFinal = (gameweek: number, at: number) => t.run((ctx) => recordFinal(ctx, gameweek, at));
 export const inGameweek = (gameweek: number) => t.run((ctx) => siteScoringInGameweek(ctx, gameweek));
 export const versions = () => t.run(async (ctx) => (await ctx.db.query("siteScoring").collect()).length);
 export const names = async () => (await viewAs(ADMIN)).versions.map((version) => version.name);

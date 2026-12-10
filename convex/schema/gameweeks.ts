@@ -30,6 +30,9 @@ export const gameweekTables = {
     gameweek: v.number(),
     firstKickoff: v.number(),
     recordedAt: v.number(),
+    /** When every match in it first locked, so it went final (spec/14 S14.39): kept if it reopens
+     *  (S05.54), as a fix made after it never reaches it (S14.41). Absent while it is under way. */
+    finalAt: v.optional(v.number()),
   }).index("by_season_and_gameweek", ["season", "gameweek"]),
   /** Each gameweek's first and last kickoff among the matches the feed still sends, one row a
    *  gameweek and season its kickoffs fall in (#2009): what a deadline reads, in place of the

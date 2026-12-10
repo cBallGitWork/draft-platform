@@ -7,7 +7,7 @@ import { siteScoringRefusals } from "../../../convex/scoring/siteScoring";
 import { momentIn } from "../../../convex/shared/moments";
 import { PRODUCT_NAME } from "../../../convex/shared/product";
 import { refusals } from "../../../convex/shared/leagueAccess";
-import { MINUTE_MS } from "../../../convex/shared/time";
+import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 import { ADMIN, addManagers, adminCreatesLeague, COMMISSIONER, OUTSIDER, TEST_LEAGUE_TEAMS, ANN, BOB, CAT } from "../../support/convex/leagues.harness";
@@ -17,6 +17,7 @@ import {
   EDITED,
   EDITED_AGAIN,
   fixAs,
+  kickoffOf,
   NOTICE,
   patch,
   saveDraftAs,
@@ -87,6 +88,17 @@ describe("the letter", () => {
     expect(letter.subject).toBe("Scoring fixed from gameweek 9"); // one-home-ok: pins the exact words a manager reads
     expect(letter.body).toContain("fixed a mistake in the site's scoring. The fix applies from gameweek 9."); // one-home-ok: pins the exact words a manager reads
     expect(letter.body).toContain("- Assists: 3 → 4");
+  });
+
+  test("S14.40: a fix made mid-gameweek names the gameweek under way, and says it takes in matches already played", async () => {
+    await twoLeagues();
+    vi.setSystemTime(kickoffOf(9) + HOUR_MS);
+
+    expect(await fixAs(ADMIN, EDITED)).toBe(9);
+    const [letter] = await lettersTo(BOB);
+
+    expect(letter.subject).toBe("Scoring fixed from gameweek 9"); // one-home-ok: pins the exact words a manager reads
+    expect(letter.body).toContain("The fix applies from gameweek 9, including matches already played."); // one-home-ok: pins the exact words a manager reads
   });
 
   test("each change is told against the version before it, not the first set", async () => {

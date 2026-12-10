@@ -26775,6 +26775,12 @@
               "type": "number"
             },
             "optional": false
+          },
+          "finalAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
           }
         }
       }

@@ -1,3 +1,4 @@
+import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { seasonOfMatches } from "../shared/fixtures";
@@ -7,7 +8,8 @@ import { GAMEWEEKS_MOST } from "./usedGameweeks";
 
 // Each gameweek's first kickoff, once passed, kept where it fell even if that match then leaves the
 // gameweek (#414), as a passed deadline is (#150). The site's scoring version for a gameweek hangs
-// on it (siteVersions.ts). deadlineRecorder.ts records it before every write that can move a kickoff.
+// on it (siteVersions.ts), and on when the gameweek first went final, which matchStats.ts records.
+// deadlineRecorder.ts records the first kickoff before every write that can move one.
 // Each season's gameweeks are numbered from 1 again, so it is kept by season and read for the
 // season of the matches held.
 
@@ -38,13 +40,40 @@ export async function recordGameweekStarts(ctx: MutationCtx, matches: readonly S
 
 /** Each recorded gameweek's first kickoff in the season of the held `matches`, by gameweek. */
 export async function gameweekStartsOf(ctx: QueryCtx, matches: readonly ScheduledMatch[]): Promise<Map<number, number>> {
+  return new Map([...(await recordedGameweeksOf(ctx, matches))].map(([gameweek, { firstKickoff }]) => [gameweek, firstKickoff]));
+}
+
+/** Each recorded gameweek in the season of the held `matches`, by gameweek: its first kickoff, and
+ *  when it first went final, absent while it is under way (S14.39, S14.41). */
+export async function recordedGameweeksOf(
+  ctx: QueryCtx,
+  matches: readonly ScheduledMatch[],
+): Promise<Map<number, Pick<Doc<"gameweekStarts">, "firstKickoff" | "finalAt">>> {
+  const rows = await startRowsOf(ctx, seasonOfMatches(matches));
+  return new Map(rows.map(({ gameweek, firstKickoff, finalAt }) => [gameweek, { firstKickoff, finalAt }]));
+}
+
+/** Records that `gameweek`, in the season of the held `matches`, went final at `now`, the first time
+ *  only: a gameweek that reopens keeps the moment it first went final (S14.41). Its first kickoff
+ *  is recorded first, if no sync has yet. */
+export async function recordGameweekFinal(ctx: MutationCtx, matches: readonly ScheduledMatch[], gameweek: number, now: number): Promise<void> {
   const season = seasonOfMatches(matches);
-  if (season === null) return new Map();
+  if (season === null) return;
+  await recordGameweekStarts(ctx, matches, now);
+  const row = await ctx.db
+    .query("gameweekStarts")
+    .withIndex("by_season_and_gameweek", (q) => q.eq("season", season).eq("gameweek", gameweek))
+    .unique();
+  if (row !== null && row.finalAt === undefined) await ctx.db.patch("gameweekStarts", row._id, { finalAt: now });
+}
+
+/** Every gameweek start recorded for `season`, none for no season. */
+async function startRowsOf(ctx: QueryCtx, season: number | null) {
+  if (season === null) return [];
   // Never more: `recordGameweekStarts` writes one row a season and gameweek.
-  const rows = await takeAllOrThrow(
+  return takeAllOrThrow(
     ctx.db.query("gameweekStarts").withIndex("by_season_and_gameweek", (q) => q.eq("season", season)),
     GAMEWEEKS_MOST,
     `More than ${GAMEWEEKS_MOST} gameweek starts are held for one season, so its latest gameweeks' first kickoffs would be lost`,
   );
-  return new Map(rows.map((row) => [row.gameweek, row.firstKickoff]));
 }
