@@ -1,4 +1,5 @@
 import { momentIn } from "../shared/moments";
+import { SITE_MARK } from "../shared/siteMark";
 
 // A letter's times are told in the reader's zone as they read it, not the one it was filed in
 // (Craig, 1 Nov 2026: "users time zone"; #912), so a manager who travels reads every letter, old
@@ -38,12 +39,6 @@ export function toldIn(text: string, moments: readonly number[] | undefined, zon
 // makes one (Craig, 10 Dec 2026, on #3133: "block it"): its mark sits between two `SITE_MARK`s,
 // which typed text never keeps (`unmarked`), and a letter keeps whom its marks name in `people`,
 // so text a person typed, `{person:…}` included, reads as they typed it.
-
-/** The character the site's marks in a letter sit between, which no keyboard types, so typed text
- *  never keeps it (`unmarked` in `typedText.ts`) and nothing typed reads as a mark. It lives here,
- *  in a module the browser's preview can load, never in `typedText.ts`, whose imports reach the
- *  server's. */
-export const SITE_MARK = "";
 
 const PERSON = new RegExp(`${SITE_MARK}([^${SITE_MARK}]+)${SITE_MARK}`, "g");
 /** How a letter filed before `people` was kept marked a person: told on such a letter alone. */
