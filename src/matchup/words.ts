@@ -2,6 +2,10 @@
 
 import type { MatchupSide, SlotStatus } from "../../convex/matchup/matchupShape";
 import { shownPosition } from "../../convex/positions/positionTables";
+import {
+  ASSISTS, CLEAN_SHEETS, GOALS, GOALS_CONCEDED, KEY_PASSES, OWN_GOALS, PENALTIES_MISSED, PENALTIES_SAVED, RED_CARDS, SAVES, TACKLES_WON, YELLOW_CARDS,
+} from "../../convex/scoring/statKeys";
+import { signedWords } from "../../convex/shared/numberWords";
 import { fewestTeamsWords, leagueAverageWords, noHeadToHeadsTotalPointsWords } from "../shared/words";
 import { clockWords, fullTime, halfTime, overrideLabels, removeOverrideWords, versusWords, VIDIPRINTER_TITLE } from "../shared/match/words";
 import { gameweekWords, weekdayTimeWords, weekdayWords, whenWords } from "../shared/when/words";
@@ -171,9 +175,41 @@ export const statsColumnWords = {
   player: { short: "Player", long: "Player" },
   minutes: { short: "Min", long: "Minutes" },
   role: { short: "Role +", long: "Role points" },
+  howHeScored: { short: "How he scored", long: "How he scored" },
   points: { short: "Pts", long: "Points" },
 } as const;
 export const statsBenchWords = "Bench, not counted";
+/** The switch in the tab bar from the lean view to the full table (S10.17). */
+export const everyStatWords = "Every stat";
+
+/** How a stat that earned or cost him points reads in the lean view's How he scored: one, and
+ *  more than one. A stat not here reads "3 " and its name, as the vidiprinter's steps do. */
+const SCORED_STAT_WORDS: Record<string, { one: string; many: (count: number) => string }> = {
+  [GOALS]: { one: "goal", many: (count) => `${count} goals` },
+  [ASSISTS]: { one: "assist", many: (count) => `${count} assists` },
+  [CLEAN_SHEETS]: { one: "clean sheet", many: (count) => `${count} clean sheets` },
+  [GOALS_CONCEDED]: { one: "conceded 1", many: (count) => `conceded ${count}` },
+  [YELLOW_CARDS]: { one: "yellow card", many: (count) => `${count} yellow cards` },
+  [RED_CARDS]: { one: "red card", many: (count) => `${count} red cards` },
+  [OWN_GOALS]: { one: "own goal", many: (count) => `${count} own goals` },
+  [PENALTIES_SAVED]: { one: "penalty saved", many: (count) => `${count} penalties saved` },
+  [PENALTIES_MISSED]: { one: "penalty missed", many: (count) => `${count} penalties missed` },
+  [SAVES]: { one: "save", many: (count) => `${count} saves` },
+  [KEY_PASSES]: { one: "key pass", many: (count) => `${count} key passes` },
+  [TACKLES_WON]: { one: "tackle won", many: (count) => `${count} tackles won` },
+};
+const scoredStatWords = ({ stat, name, count }: { stat: string; name: string; count: number }) => {
+  const words = SCORED_STAT_WORDS[stat];
+  if (words === undefined) return `${count} ${name.toLowerCase()}`;
+  return count === 1 ? words.one : words.many(count);
+};
+/** What earned or cost him points, his role's last: "Goal, assist, conceded 1, role +1"; empty
+ *  where nothing but his minutes did (the approved 1440-stats picture). The role's figure comes
+ *  apart, as the screen colours it. */
+export function howHeScoredWords(stats: readonly { stat: string; name: string; count: number }[], role: number): { lead: string; role: string | null } {
+  const said = [...stats.map(scoredStatWords), ...(role === 0 ? [] : ["role "])].join(", ");
+  return { lead: said.charAt(0).toUpperCase() + said.slice(1), role: role === 0 ? null : signedWords(role) };
+}
 
 /** Read out on each line about the man whose breakdown is open, marked with the cyan edge. */
 export const markedLineLabel = (name: string) => `(${name})`;
