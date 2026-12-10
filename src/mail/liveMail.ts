@@ -14,7 +14,7 @@ const useLetters: MailSeam["useLetters"] = (leagueId) => {
 
 const useOffer: MailSeam["useOffer"] = (letterId) => {
   const { isAuthenticated } = useConvexAuth();
-  return useQuery(api.mail.letterOffer.offer, isAuthenticated ? { letterId } : "skip");
+  return useQuery(api.trades.letterOffer.offer, isAuthenticated ? { letterId } : "skip");
 };
 
 /** The Mail seam filled in by Convex, and the top bar's unread count from it in `leagueId`, the

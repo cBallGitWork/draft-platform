@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { noFigureWords } from "../shared/words";
-import type { TradedPlayer as Player } from "./seam";
+import type { TradedPlayer as Player } from "../../convex/trades/tradedPlayers";
+import { nobodyWords } from "../shared/trade/words";
 import { TradedPlayer } from "./TradedPlayer";
-import { nobodyWords } from "./words";
 
 // The parts an offer's panel and the New offer tab's summing-up share (docs/design/approved/trades).
 

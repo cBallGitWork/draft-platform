@@ -2,7 +2,7 @@
 // (liveMail.ts); the preview and the tests hand the screens their own.
 
 import type { Id } from "../../convex/_generated/dataModel";
-import type { LetterOffer } from "../../convex/mail/letterOffer";
+import type { LetterOffer } from "../../convex/trades/letterOffer";
 import type { LetterSummary } from "../../convex/mail/mail";
 import type { Change } from "../shared/refusal";
 

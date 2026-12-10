@@ -8,7 +8,7 @@ import { expect, vi } from "vitest";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
 import { LEAGUES_TITLE } from "../../../src/leagues/words";
 import type { Id } from "../../../convex/_generated/dataModel";
-import type { LetterOffer } from "../../../convex/mail/letterOffer";
+import type { LetterOffer } from "../../../convex/trades/letterOffer";
 import type { LetterSummary } from "../../../convex/mail/mail";
 import { switchableLeagues } from "../../../convex/leagues/lastLeague";
 import type { LeagueSummary } from "../../../convex/leagues/myLeagues";

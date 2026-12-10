@@ -4,20 +4,25 @@
 
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import type { LetterOffer } from "../../../convex/mail/letterOffer";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
+import type { LetterOffer } from "../../../convex/trades/letterOffer";
 import { MAIL_PATH } from "../../../src/frame/menu";
-import { closesWords, reviewRuleWords, reviewWords, youGetWords, youGiveWords } from "../../../src/trades/words";
+import { closesWords, reviewRuleWords, reviewWords, youGetWords, youGiveWords } from "../../../src/shared/trade/words";
 import { mailLetter } from "../../support/src/mailScreen.harness";
 import { manager, openApp } from "../../support/src/shell.harness";
-import { MY_TEAM, screenOffer } from "../../support/src/trades.harness";
+import { PALMER, SAKA, screenOffer } from "../../support/src/trades.harness";
 
 const offerLetter = mailLetter(2, true, null, "trade", { offer: screenOffer().offerId });
-/** Palmer for Saka from Team 2 to the manager's Team 1, closing in 4 days and 2 hours. */
+/** Palmer for the manager's Saka, offered to him, closing in 4 days and 2 hours. */
 const offer = (rest: Partial<LetterOffer> = {}): LetterOffer => ({
-  ...screenOffer({ note: "Saka for Palmer, straight swap." }),
-  myTeamId: MY_TEAM,
+  youGet: [PALMER],
+  youGive: [SAKA],
+  pickYouGet: null,
+  pickYouGive: null,
+  note: "Saka for Palmer, straight swap.",
   closes: { gameweek: 10, at: Date.now() + 4 * DAY_MS + 2 * HOUR_MS + 30 * MINUTE_MS },
+  reviewer: "commissioner",
+  toYou: true,
   ...rest,
 });
 const openLetter = (rest: Partial<LetterOffer> | null) => {

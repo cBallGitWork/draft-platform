@@ -7,6 +7,7 @@ import type { LetterSummary } from "../../convex/mail/mail";
 import { LATEST_LETTERS } from "../../convex/mail/mailLimits";
 import { startingName } from "../../convex/mail/letterWords";
 import { HOUR_MS } from "../../convex/shared/time";
+import type { LetterOffer } from "../../convex/trades/letterOffer";
 import { nextStep, type TopBarState } from "../frame/topBar/topBarState";
 import { manager, previewChristmasBreak, previewSays, previewTeamNames, proLeague } from "../shared/preview";
 import { previewOfferToYou } from "../trades/preview";
@@ -41,6 +42,17 @@ const offerLetter = letter(0, 0, {
   link: { offer: previewOfferToYou.offerId },
   read: false,
 });
+
+const previewLetterOffer: LetterOffer = {
+  youGet: previewOfferToYou.gives,
+  youGive: previewOfferToYou.gets,
+  pickYouGet: null,
+  pickYouGive: null,
+  note: previewOfferToYou.note,
+  closes: previewOfferToYou.closes,
+  reviewer: previewOfferToYou.reviewer,
+  toYou: true,
+};
 
 const previewLetters: LetterSummary[] = [
   offerLetter,
@@ -77,7 +89,7 @@ const previewLetters: LetterSummary[] = [
 
 export const previewMail: MailSeam = {
   useLetters: () => previewLetters,
-  useOffer: (letterId) => (letterId === offerLetter.letterId ? previewOfferToYou : null),
+  useOffer: (letterId) => (letterId === offerLetter.letterId ? previewLetterOffer : null),
   open: async () => {},
   writeToLeague: previewSays("no letter was sent"),
   askToBeCommissioner: previewSays("nobody asked to be commissioner"),

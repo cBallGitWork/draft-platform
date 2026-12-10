@@ -3,7 +3,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { useChange } from "../shared/useChange";
 import { Confirm } from "../ui/Confirm";
 import { Panel, Problem } from "../ui/Panel";
-import { Fact, OfferSide } from "./OfferParts";
+import { Fact, OfferSide } from "../ui/OfferParts";
 import type { TradeChanges, TradeToReview } from "./seam";
 import {
   againstWords,

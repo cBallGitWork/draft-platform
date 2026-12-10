@@ -4,7 +4,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { useChange } from "../shared/useChange";
 import { Confirm } from "../ui/Confirm";
 import { Notice, Panel, Problem } from "../ui/Panel";
-import { Fact, noTimeYet, OfferSide } from "./OfferParts";
+import { Fact, noTimeYet, OfferSide } from "../ui/OfferParts";
 import { closesOf, type OfferSides } from "./offerSides";
 import { counterLink } from "./paths";
 import type { ScreenOffer, TradeChanges } from "./seam";

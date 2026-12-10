@@ -19,7 +19,7 @@ const offerLetterOf = async (email: string, offerId: Id<"tradeOffers">) => {
   const caller = await actingAs(w.t, email);
   const letters = await caller.query(api.mail.mail.letters, { leagueId: w.leagueId });
   const letter = letters.find(({ link }) => link !== null && "offer" in link && link.offer === offerId)!;
-  return { letterId: letter.letterId, offer: await caller.query(api.mail.letterOffer.offer, { letterId: letter.letterId }) };
+  return { letterId: letter.letterId, offer: await caller.query(api.trades.letterOffer.offer, { letterId: letter.letterId }) };
 };
 
 describe("a trade offer letter shows the offer while it is open (S16.2, S16.5)", () => {
@@ -27,19 +27,17 @@ describe("a trade offer letter shows the offer while it is open (S16.2, S16.5)",
     const { offerId } = await w.offer(ANN, w.bobsTeam, [ANNS_FIRST_DROP], [SAKA], "Saka for my spare.");
     const [onTrades] = await w.mine(BOB);
 
-    const bobs = (await offerLetterOf(BOB, offerId)).offer!;
-    expect(bobs).toMatchObject({
-      myTeamId: w.bobsTeam,
-      fromTeamId: onTrades.fromTeamId,
-      toTeamId: w.bobsTeam,
-      gives: onTrades.gives,
-      gets: onTrades.gets,
-      picks: null,
+    expect((await offerLetterOf(BOB, offerId)).offer).toEqual({
+      youGet: onTrades.gives,
+      youGive: onTrades.gets,
+      pickYouGet: null,
+      pickYouGive: null,
       note: "Saka for my spare.",
       closes: onTrades.closes,
       reviewer: "commissioner",
+      toYou: true,
     });
-    expect((await offerLetterOf(ANN, offerId)).offer!.myTeamId).toBe(onTrades.fromTeamId);
+    expect((await offerLetterOf(ANN, offerId)).offer).toMatchObject({ youGet: onTrades.gets, youGive: onTrades.gives, toYou: false });
   });
 
   test("S16.2 S16.5: with no review in the league, the offer has no reviewer, so the letter has no Review row", async () => {
@@ -61,6 +59,6 @@ describe("a trade offer letter shows the offer while it is open (S16.2, S16.5)",
   test("S16.2: nobody reads the offer through a letter that isn't theirs", async () => {
     const { offerId } = await w.offer(ANN, w.bobsTeam, [ANNS_FIRST_DROP], [SAKA]);
     const { letterId } = await offerLetterOf(BOB, offerId);
-    await expect((await actingAs(w.t, CAT)).query(api.mail.letterOffer.offer, { letterId })).rejects.toThrow(mailRefusals.noLetter);
+    await expect((await actingAs(w.t, CAT)).query(api.trades.letterOffer.offer, { letterId })).rejects.toThrow(mailRefusals.noLetter);
   });
 });
