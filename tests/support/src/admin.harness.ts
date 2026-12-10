@@ -12,6 +12,7 @@ import type {
   MatchMoveLogRow,
   PlatformSettings,
   PositionsQueue,
+  TestLeagues,
 } from "../../../src/admin/seam";
 import type { WaitingAsk } from "../../../convex/leagues/commissionerAsks";
 
@@ -36,6 +37,8 @@ export type AdminData = {
   commissionerAsks?: readonly WaitingAsk[];
   /** Whether test mode is on (spec/20 S20.25): off, as on the live site, unless a test says. */
   testMode?: boolean;
+  /** The leagues test mode's reset offers (S20.26): none unless a test says. */
+  testLeagues?: TestLeagues;
 };
 export const EMPTY_QUEUE: PositionsQueue = {
   newSignings: [],
@@ -63,6 +66,7 @@ export function fakeAdmin({
   moveLog,
   commissionerAsks = [],
   testMode = false,
+  testLeagues = { leagues: [], more: false },
 }: AdminData = {}) {
   return {
     useQueue: vi.fn<AdminSeam["useQueue"]>(() => (loading ? undefined : queue)),
@@ -91,5 +95,7 @@ export function fakeAdmin({
     setDeadline: vi.fn<AdminSeam["setDeadline"]>(async () => null),
     /** Moves gameweek 14 on to its deadline, unless a test says otherwise. */
     nextDeadline: vi.fn<AdminSeam["nextDeadline"]>(async () => 14),
+    useTestLeagues: vi.fn<AdminSeam["useTestLeagues"]>(() => testLeagues),
+    resetLeague: vi.fn<AdminSeam["resetLeague"]>(async () => null),
   };
 }

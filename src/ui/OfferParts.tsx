@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { noFigureWords } from "../shared/words";
-import type { TradedPlayer as Player } from "./seam";
+import type { TradedPlayer as Player } from "../../convex/trades/tradedPlayers";
+import { nobodyWords, noteWords } from "../shared/trade/words";
 import { TradedPlayer } from "./TradedPlayer";
-import { nobodyWords } from "./words";
 
 // The parts an offer's panel and the New offer tab's summing-up share (docs/design/approved/trades).
 
@@ -32,6 +32,9 @@ export function OfferSide({
     </div>
   );
 }
+
+/** The offer's one-line note, in quotes. */
+export const OfferNote = ({ note }: { note: string }) => <p className="border-b border-panel-rule px-3 py-2 italic">{noteWords(note)}</p>;
 
 /** A label and its value in a `grid-cols-facts` list, ruled off from the next; `derived` for a
  *  time worked out. */

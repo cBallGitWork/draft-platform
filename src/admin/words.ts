@@ -270,3 +270,11 @@ export const deadlineSetWords = (gameweek: number) => `${gameweekTitle(gameweek)
 export const nextDeadlineWords = "Next deadline";
 export const nextDeadlineHint = "Moves the next gameweek's deadline to now, in every league on this site. Line-ups lock.";
 export const nextDeadlineDoneWords = (gameweek: number) => `${gameweekTitle(gameweek)}'s deadline has passed. Line-ups are locked.`;
+/** Resetting a league to before its draft (S20.26; #3074): what goes and what stays is Craig's. */
+export const resetLeagueTitle = "Reset a league";
+export const resetLeagueLabel = "League";
+export const resetLeagueWords = "Reset to before the draft";
+export const resetLeagueHint = "Squads, picks, line-ups and results go. Managers and settings stay, and the draft can run again.";
+export const noTestLeaguesWords = "No leagues to reset.";
+export const moreTestLeaguesWords = "There are more leagues than these.";
+export const leagueResetWords = (league: string) => `${league} is back to before its draft.`;

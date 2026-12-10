@@ -179,7 +179,11 @@ change is good".
   replaces `S14.16`'s match through the `code` once the link lands: "the Alt. 'remember we are
   getting away from fpl'. The link run also reads each past season's men from Sportmonks, so every
   past man is linked and no FPL code is kept for past seasons" (Craig, 8 Dec 2026, on #3022).
-  `S14.36`
+  `S14.37`
+- A past season's squads that Sportmonks fails to send never stop this season's FPL link run: "A
+  failed past-season squad read is logged (and emails as a feed failure does) while this season's
+  link run goes ahead; past seasons are tried again on the next run" (Craig, 10 Dec 2026, on
+  #3134). `S14.36`
 - A role or team instruction whose stats weren't copied from the past seasons is listed as "not
   tested", naming its missing stats, with no average and no flag, in the lab and the patch notes
   (Craig, 7 Nov 2026, on #843: "a"). `S14.13`

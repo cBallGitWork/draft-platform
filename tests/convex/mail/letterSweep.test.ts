@@ -218,6 +218,7 @@ const NO_LETTER: Record<string, string> = {
   "draft/draftPause:resume": "Resume sends none (spec/04, Mail)",
   "leagues/commissionerAsks:refuseAsk": "spec/01 S01.3 names no letter for a refused ask to be commissioner: the league stays as it was",
   "leagues/lastLeague:switchTo": "Not a change to the league: which league the caller's own screens open (spec/13)",
+  "admin/testMode:resetLeague": "spec/20 S20.26 names no letter for test mode's reset: a staging-only tool for the admin's own testing, never on live",
 };
 
 /** Each letter filed in the league, oldest first, as who it went to. */
