@@ -34,7 +34,7 @@ export function kindLink(kind: LetterKind): LetterLink | undefined {
   }
 }
 
-/** A link to the league's settings, which Mail shows only to whoever runs it. */
+/** A link to the league's settings, which Mail shows to everyone in the league (S03.12). */
 export const settingsLink = (league: Doc<"leagues">): LetterLink => ({ to: "settings", leagueId: league._id });
 
 /** Where the letter reporting the event links, when not where its kind's do (`kindLink`): a rule

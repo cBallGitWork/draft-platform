@@ -62,6 +62,7 @@ export function MailPage({
   leagueId,
   writableLeagues,
   leaguesCut,
+  inLeague,
   opened,
   starters,
 }: {
@@ -71,6 +72,8 @@ export function MailPage({
   writableLeagues: readonly LeagueSummary[];
   /** The person's leagues stop short, so `writableLeagues` may miss one they run (#297). */
   leaguesCut: boolean;
+  /** Whether the person is in this league, so can open its settings, read-only or not (S03.12). */
+  inLeague: (leagueId: Id<"leagues">) => boolean;
   opened?: Id<"letters">;
   /** The manager's starters flagged doubtful or out, Needs you letters too (S16.7). */
   starters: readonly StarterNeedingYou[];
@@ -121,7 +124,7 @@ export function MailPage({
         {reading === "writing" ? (
           <WriteToLeague leagues={writableLeagues} cut={leaguesCut} writeToLeague={mail.writeToLeague} />
         ) : openLetter ? (
-          <OpenLetter letter={openLetter} runs={(id) => writableLeagues.some((league) => league.leagueId === id)} ask={mail.askToBeCommissioner} />
+          <OpenLetter letter={openLetter} inLeague={inLeague} ask={mail.askToBeCommissioner} />
         ) : (
           <div className="bg-panel">
             <PanelNote>{noLetterOpenWords}</PanelNote>
@@ -228,8 +231,8 @@ function LetterRow({ letter, isOpen, open }: { letter: LetterSummary; isOpen: bo
 /** The open letter: its kind, who it's from and when on the plate, then its subject over its text,
  *  and last its one link, where the reader can open it (S16.2), or the ask to be commissioner
  *  (`AskToRun`). */
-function OpenLetter({ letter, runs, ask }: { letter: LetterSummary; runs: (leagueId: Id<"leagues">) => boolean; ask: MailSeam["askToBeCommissioner"] }) {
-  const link = letter.link === null ? null : letterLinkTarget(letter.link, runs);
+function OpenLetter({ letter, inLeague, ask }: { letter: LetterSummary; inLeague: (leagueId: Id<"leagues">) => boolean; ask: MailSeam["askToBeCommissioner"] }) {
+  const link = letter.link === null ? null : letterLinkTarget(letter.link, inLeague);
   const from = fromWords(senderWords(letter.leagueName, letter.from));
   const title = letter.kind === null ? from : (
     <span className="flex items-center gap-2">
