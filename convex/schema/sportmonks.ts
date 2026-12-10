@@ -241,5 +241,7 @@ export const sportmonksTables = {
   playerSwitchRuns: defineTable({ exportedTo: v.string(), startedAt: v.number(), table: v.string(), cursor: v.union(v.string(), v.null()) }),
   /** The clubs switch under way (migrations/clubsOnSportmonksIds.ts), one row, as the players'. */
   clubSwitchRuns: defineTable({ exportedTo: v.string(), startedAt: v.number(), table: v.string(), cursor: v.union(v.string(), v.null()) }),
+  /** The matches switch under way (migrations/matchesOnSportmonksIds.ts), one row, as the players'. */
+  matchSwitchRuns: defineTable({ exportedTo: v.string(), startedAt: v.number(), table: v.string(), cursor: v.union(v.string(), v.null()) }),
   sportmonksPastSquadMen: defineTable(sportmonksPastSquadMan).index("by_season_and_playerCode", ["season", "playerCode"]).index("by_playerCode", ["playerCode"]),
 };
