@@ -226,6 +226,7 @@
   "migrations/firstRolesVersion:addFirstRuns": {"type":"object","value":{}},
   "migrations/firstRolesVersion:addRedrawnRoles": {"type":"object","value":{}},
   "migrations/guideEntryTexts:moveTexts": {"type":"object","value":{}},
+  "migrations/guideFirstEntries:addFirstEntries": {"type":"object","value":{}},
   "migrations/guideTactics:addTactics": {"type":"object","value":{}},
   "migrations/teamColoursBackfill:giveTeamsColours": {"type":"object","value":{}},
   "pastSeasons/pastSeasonLoad:addPlayers": {"type":"object","value":{"players":{"fieldType":{"type":"array","value":{"type":"object","value":{"season":{"fieldType":{"type":"number"},"optional":false},"playerCode":{"fieldType":{"type":"number"},"optional":false},"shortName":{"fieldType":{"type":"string"},"optional":false},"fullName":{"fieldType":{"type":"string"},"optional":false},"club":{"fieldType":{"type":"string"},"optional":false},"birthDate":{"fieldType":{"type":"string"},"optional":true}}}},"optional":false}}},
