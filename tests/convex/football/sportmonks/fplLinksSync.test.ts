@@ -6,7 +6,7 @@
 import { expect, test } from "vitest";
 import { internal } from "../../../../convex/_generated/api";
 import { SPORTMONKS_STAT_IDS } from "../../../../convex/football/sportmonks/sportmonksStats";
-import { bothFeedsHeld } from "../../../support/convex/sportmonks.harness";
+import { bothFeedsHeld, pastMatchesHeld } from "../../../support/convex/sportmonks.harness";
 import { freshConvex, type TestConvex } from "../../../support/convex/test.harness";
 import { CLUB_CODE, PLAYER_CODE } from "../../../support/recorded/fpl.payloads";
 import { SM_PL } from "../../../support/recorded/sportmonks.payloads";
@@ -119,6 +119,16 @@ test("S14.38: an unlinked man a past season's squad holds is on the admin's list
   expect(await t.query(links.unlinked, {})).toEqual([{ kind: "player", code: STRANGER, candidates: [], since: RAN_AT, pastSeason: 2024 }]);
   await t.mutation(links.linkByHand, { kind: "player", code: STRANGER, fplCode: FPL_ONLY });
   expect(await t.query(links.unlinked, {})).toEqual([]);
+});
+
+test("S14.16: the link run links a past season's match, which neither feed sends now, to FPL's by its clubs and kickoff", async () => {
+  const t = freshConvex();
+  await bothFeedsHeld(t, RAN_AT);
+  await pastMatchesHeld(t, { fplCode: 9001, sportmonksCode: 8001 });
+
+  expect((await t.mutation(links.link, { ranAt: RAN_AT })).match).toEqual({ linked: 4, unlinked: 0 });
+  const past = await t.run((ctx) => ctx.db.query("sportmonksFplLinks").withIndex("by_kind_and_code", (q) => q.eq("kind", "match").eq("code", 8001)).unique());
+  expect(past).toMatchObject({ fplCode: 9001, candidates: [] });
 });
 
 test("S14.16: the admin links a past squad's man by hand to a code only a past season's FPL list holds, before the link run has held him, and it stands", async () => {

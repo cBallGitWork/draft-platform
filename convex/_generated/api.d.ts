@@ -94,6 +94,7 @@ import type * as football_sportmonks_fplLinksSync from "../football/sportmonks/f
 import type * as football_sportmonks_playerSwitchRows from "../football/sportmonks/playerSwitchRows.js";
 import type * as football_sportmonks_pointsCompare from "../football/sportmonks/pointsCompare.js";
 import type * as football_sportmonks_pointsCompareReport from "../football/sportmonks/pointsCompareReport.js";
+import type * as football_sportmonks_savedMatchCodes from "../football/sportmonks/savedMatchCodes.js";
 import type * as football_sportmonks_savedPlayerCodes from "../football/sportmonks/savedPlayerCodes.js";
 import type * as football_sportmonks_sportmonks from "../football/sportmonks/sportmonks.js";
 import type * as football_sportmonks_sportmonksAssistRule from "../football/sportmonks/sportmonksAssistRule.js";
@@ -589,6 +590,7 @@ declare const fullApi: ApiFromModules<{
   "football/sportmonks/playerSwitchRows": typeof football_sportmonks_playerSwitchRows;
   "football/sportmonks/pointsCompare": typeof football_sportmonks_pointsCompare;
   "football/sportmonks/pointsCompareReport": typeof football_sportmonks_pointsCompareReport;
+  "football/sportmonks/savedMatchCodes": typeof football_sportmonks_savedMatchCodes;
   "football/sportmonks/savedPlayerCodes": typeof football_sportmonks_savedPlayerCodes;
   "football/sportmonks/sportmonks": typeof football_sportmonks_sportmonks;
   "football/sportmonks/sportmonksAssistRule": typeof football_sportmonks_sportmonksAssistRule;

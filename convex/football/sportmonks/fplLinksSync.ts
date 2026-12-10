@@ -10,19 +10,20 @@ import { linkAll, type Found, type HeldLinks, type LinkKind, type LinkRows, type
 import { PREMIER_LEAGUE } from "./sportmonks";
 
 // The links to FPL's codes stored (#1421): after each six-hourly read of the Premier League, every
-// club, man and match Sportmonks holds for it, and each man of a past season's squad (#3092), with
-// no link yet is linked by fplLinks.ts, and each one that links to nothing or to two is held
-// unlinked, never dropped or guessed. The admin
+// club, man and match Sportmonks holds for it, past seasons' matches too (#3162), and each man of a
+// past season's squad (#3092), with no link yet is linked by fplLinks.ts, and each one that links
+// to nothing or to two is held unlinked, never dropped or guessed. The admin
 // links those by hand, a link that stands. Until the admin dashboard has a picture with a place
-// for them, the list and the hand link run from the CLI:
-// `npx convex run football/sportmonks/fplLinksSync:unlinked`, and
+// for them, the lists and the hand link run from the CLI:
+// `npx convex run football/sportmonks/fplLinksSync:unlinked`,
+// `npx convex run football/sportmonks/savedMatchCodes:unlinkedMatches`, and
 // `npx convex run football/sportmonks/fplLinksSync:linkByHand '{"kind":"player","code":…,"fplCode":…}'`.
 
 /** The most rows of each kind read whole: a season's 20 clubs, their squads' several hundred men
- *  and 380 matches, with room for clubs relegated and men gone. */
+ *  and 380 matches (every season's held, past ones too), with room for clubs relegated and men gone. */
 const CLUBS_MOST = 200;
 export const PLAYERS_MOST = 5000;
-const MATCHES_MOST = 2000;
+export const MATCHES_MOST = 2000;
 const LINKS_MOST = CLUBS_MOST + PLAYERS_MOST + MATCHES_MOST;
 
 const kindCount = v.object({ linked: v.number(), unlinked: v.number() });
@@ -80,7 +81,8 @@ function countsOf(rows: readonly Doc<"sportmonksFplLinks">[]): Infer<typeof link
   return counts;
 }
 
-/** The Premier League's clubs, men and matches Sportmonks holds, none dropped. */
+/** The Premier League's clubs and men Sportmonks holds, none dropped, and every match it holds, a
+ *  past season's too, as saved league data names those (#3162). */
 async function sportmonksRows(ctx: QueryCtx): Promise<LinkRows> {
   const tooMany = (what: string, most: number) => `More than ${most} Sportmonks Premier League ${what} are held`;
   const kept = <Row extends { droppedAt?: number }>(rows: Row[]) => rows.filter(({ droppedAt }) => droppedAt === undefined);
@@ -90,21 +92,25 @@ async function sportmonksRows(ctx: QueryCtx): Promise<LinkRows> {
   return {
     clubs: kept(await takeAllOrThrow(clubs, CLUBS_MOST, tooMany("clubs", CLUBS_MOST))),
     players: kept(await takeAllOrThrow(players, PLAYERS_MOST, tooMany("players", PLAYERS_MOST))),
-    matches: kept(await takeAllOrThrow(matches, MATCHES_MOST, tooMany("matches", MATCHES_MOST))),
+    matches: await takeAllOrThrow(matches, MATCHES_MOST, tooMany("matches", MATCHES_MOST)),
   };
 }
 
-/** FPL's clubs, men and matches, none dropped. */
+/** FPL's clubs and men, none dropped, and every match FPL's reads have held, past seasons' too. */
 async function fplRows(ctx: QueryCtx): Promise<LinkRows & { players: Doc<"players">[] }> {
   const tooMany = (what: string, most: number) => `More than ${most} FPL ${what} are held`;
   const clubs = ctx.db.query("clubs").withIndex("by_droppedAt", (q) => q.eq("droppedAt", undefined));
   const players = ctx.db.query("players").withIndex("by_droppedAt", (q) => q.eq("droppedAt", undefined));
-  const matches = ctx.db.query("fixtures").withIndex("by_droppedAt_and_kickoff", (q) => q.eq("droppedAt", undefined));
   return {
     clubs: await takeAllOrThrow(clubs, CLUBS_MOST, tooMany("clubs", CLUBS_MOST)),
     players: await takeAllOrThrow(players, PLAYERS_MOST, tooMany("players", PLAYERS_MOST)),
-    matches: await takeAllOrThrow(matches, MATCHES_MOST, tooMany("matches", MATCHES_MOST)),
+    matches: await everyFplMatch(ctx),
   };
+}
+
+/** Every match FPL's reads have held, past seasons' too: those waiting for a date first, then by kickoff. */
+export function everyFplMatch(ctx: QueryCtx): Promise<Doc<"fixtures">[]> {
+  return takeAllOrThrow(ctx.db.query("fixtures").withIndex("by_kickoff"), MATCHES_MOST, `More than ${MATCHES_MOST} FPL matches are held`);
 }
 
 /** Each past season's men, Sportmonks' squads (sportmonksPastSquads.ts) and FPL's list (#3090),
@@ -202,7 +208,7 @@ export function linkedMen(ctx: QueryCtx): Promise<{ code: number; fplCode: numbe
 }
 
 /** Every `kind` linked to FPL's code for it: its Sportmonks id and that code. */
-async function linkedOf(ctx: QueryCtx, kind: "club" | "player", most: number, what: string): Promise<{ code: number; fplCode: number }[]> {
+export async function linkedOf(ctx: QueryCtx, kind: LinkKind, most: number, what: string): Promise<{ code: number; fplCode: number }[]> {
   const linked = ctx.db.query("sportmonksFplLinks").withIndex("by_kind_and_fplCode", (q) => q.eq("kind", kind).gt("fplCode", null));
   const rows = await takeAllOrThrow(linked, most, `More than ${most} ${what} are linked to FPL's codes`);
   return rows.flatMap(({ code, fplCode }) => (fplCode === null ? [] : [{ code, fplCode }]));
