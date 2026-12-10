@@ -9,7 +9,7 @@ export const GAMEWEEKS_TITLE = "Gameweeks";
 
 /** The line under the table (the approved picture's; spec/13, Gameweeks). */
 export const howTickingWorks =
-  "Line-ups, bids, signings and trades stay locked through a gameweek not used. " +
+  "In a gameweek the league doesn't play, line-ups, bids, signings and trades stay locked. " +
   "A change redraws only head-to-heads not yet played.";
 
 export const gameweekColumns = {

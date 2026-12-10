@@ -67,7 +67,7 @@ export const areaLimitsColumns = { squad: "In the squad", fewestStarting: "Fewes
 export const areaMinimumLabel = (area: Area) => `${AREA_WORDS[area]}, fewest in the squad`;
 export const fewestStartingLabel = (area: Area) => `${AREA_WORDS[area]}, fewest starting`;
 export const mostStartingLabel = (area: Area) => `${AREA_WORDS[area]}, most starting`;
-export const areaMinimumsHint = "In the squad: whole numbers, 0 for none, adding up to no more than the squad's most. A player who plays two areas counts in one, whichever helps.";
+export const areaMinimumsHint = "In the squad: whole numbers, 0 for none. Together they can't be more than the most players in a squad. A player who plays two areas counts in one, whichever helps.";
 /** S03.11 and Craig's answer on #2788 (2 Dec 2026): a saved line-up outside new limits is flagged
  *  and its manager fixes it before the deadline. */
 export const startingLimitsHint = `Starting: whole numbers. The fewest can't be more than the most, and the most can't be more than ${STARTER_COUNT}. Every formation preset must fit inside them. From the next gameweek, a saved line-up outside them is flagged for its manager to fix before the deadline.`;
@@ -130,7 +130,7 @@ export const tradeReviewWords: Record<TradeReview, string> = {
 };
 /** spec/08, Trades, and Craig's answers on #383 (31 Oct and 6 Nov 2026). */
 export const tradeReviewHint =
-  `With no one, an accepted trade goes through at once. A review lasts ${hoursWords(REVIEW_MS)}. With a veto, a trade the commissioner is in goes to the co-commissioner, or to a vote if there isn't one. With a vote, it's blocked only if most managers still playing vote against it.`;
+  `With no review, an accepted trade goes through at once. A review lasts ${hoursWords(REVIEW_MS)}. With a veto, a trade the commissioner is in goes to the co-commissioner, or to a vote if there isn't one. With a vote, it's blocked only if most managers still playing vote against it.`;
 export const tradeDeadlineWords = "A trade deadline";
 /** The Trade deadline line as 1440-trades.png has it: a tick, "No trades after", the gameweek. */
 export const tradeDeadlineAfterWords = "No trades after";
@@ -146,7 +146,7 @@ export const waiversTitle = "Waivers";
 export const waiverOrderLabel = BID_ORDER_TITLE;
 /** Each order type explained, and when a change applies (Craig, 6 Nov 2026, on #1200; S03.11). */
 export const waiverOrderHint =
-  "Reverse table order: the bottom of the table bids first. A team that wins a bid drops to the bottom until the gameweek ends, then the order resets. Rolling: a team that signs a player goes to the back, and it never resets. A change counts from the next deadline, from the order as it stands then.";
+  "With reverse table order, the bottom of the table bids first. A team that wins a bid drops to the bottom until the gameweek ends, then the order resets. With rolling, a team that signs a player goes to the back, and the order never resets. A change counts from the next deadline, starting from the order as it stands then.";
 export const runsLabel = "Bids settle, UK time";
 export const runDayLabel = (run: number) => `Settle ${run}, day`;
 export const runTimeLabel = (run: number) => `Settle ${run}, time`;

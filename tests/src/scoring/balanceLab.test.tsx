@@ -80,7 +80,7 @@ describe("an announced patch's notes", () => {
     const { noPosition: flagged, ...before } = LAB_REPORT;
     const line = noPositionWords(flagged!.count, flagged!.first);
     expect(screen.getByText(line)).toBeTruthy();
-    expect(line).toContain(": 2. First 2: Sam Sweeper, Leeds, 14 Sept 2024; Person no-code-eight, 4 Jan 2025.");
+    expect(line).toContain(": 2. The first 2 were Sam Sweeper, Leeds, 14 Sept 2024; Person no-code-eight, 4 Jan 2025.");
 
     cleanup();
     await openNotesWith(before);

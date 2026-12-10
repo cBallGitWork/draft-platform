@@ -42,7 +42,7 @@ export const leagueColumns = {
   league: { short: "League", long: "League" },
   you: { short: "You", long: "What you are in the league" },
   team: { short: "Your team", long: "The team you run" },
-  teams: { short: "Teams", long: "Teams in the league, of the most it takes" },
+  teams: { short: "Teams", long: "Teams in the league, and the most it can have" },
 } as const;
 /** A league with no commissioner (spec/01 S01.1), on "Your leagues" and the join page. */
 export const noCommissionerWords = "No commissioner";

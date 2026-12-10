@@ -57,14 +57,14 @@ const pastStarterWords = ({ name, club, kickoff }: PastStarter) => [name, ...(cl
 /** Past starters whose match gives no position the pitch has, so each is given none (spec/14
  *  S14.25; Craig, 13 Nov 2026, on #1541): the count, and the first ones named. */
 export const noPositionWords = (count: number, first: readonly PastStarter[]) =>
-  `Players who started past matches with no position: ${thousandsWords(count)}${first.length === 0 ? "." : `. First ${first.length}: ${first.map(pastStarterWords).join("; ")}.`}`;
+  `Past starters with no position: ${thousandsWords(count)}.${first.length === 0 ? "" : ` The first ${first.length} were ${first.map(pastStarterWords).join("; ")}.`}`;
 /** The set scores no team instructions (spec/05 Team instructions), so none are checked. */
 export const noTeamInstructionsWords = "The set scores no team instructions.";
 /** How a team instruction is tested (spec/14 S14.9; Craig, 12 Nov 2026, on #1541): over the clubs'
  *  real XIs, "XIs short of a starter" where one starter's position maps to no slot or his row
  *  wasn't copied. */
 export const instructionsHint = (xis: number, short: number) =>
-  `Each team instruction's average for a whole XI over a full match, across every club's real XIs in a formation that allows it. XIs tested: ${thousandsWords(xis)}. Short of a player, scored on the rest: ${thousandsWords(short)}.`;
+  `Each team instruction's average for a whole XI over a full match, across every club's real XIs in a formation that allows it. ${thousandsWords(xis)} XIs tested, ${thousandsWords(short)} of them short of a player and scored on the rest.`;
 /** A report kept before the averages (#1541): its instructions are each "not tested". */
 export const instructionsUntestedHint = "No team instructions were tested when this report was saved.";
 export const instructionColumns = {
