@@ -181,7 +181,7 @@ export const leftSuffixWords = " left";
 export const undoMyPickWords = "Undo";
 export const notYourPickWords = "Not your pick";
 export const pausedPickWords = "The draft is paused";
-export const allPickedWords = "The draft is over";
+export { DRAFT_OVER_SUBJECT as allPickedWords } from "../../convex/mail/draftLetterWords";
 export const notStartedPickWords = "The draft hasn't started";
 export const takenWords = (teamName: string) => `On ${teamName}`;
 export const playsHead = "Plays";
