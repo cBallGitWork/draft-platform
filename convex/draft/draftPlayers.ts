@@ -1,14 +1,14 @@
 import { v, type Infer } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
-import { playerPositionsNow, positionsNow } from "../positions/playerPositions";
+import { playerPositionsNow } from "../positions/playerPositions";
 import { ASSISTS, CLEAN_SHEETS, GOALS } from "../scoring/statKeys";
 import { memberOf, runnerOf } from "../shared/leagueAccess";
 import { newestSeasonWithTotals, seasonTotals } from "../stats/seasonStats";
 import type { Stats } from "../stats/statTotals";
 import { autoPickOrder } from "./autoPickOrder";
 import { whyNotLegalFor } from "./draftLegal";
-import { everyPlayerNow, undraftedIn } from "./undrafted";
+import { everyPlayerNow, pickableIn, positionedIn, withAPosition } from "./undrafted";
 import { draftRanking } from "./draftRanking";
 import { notLegal } from "./legalPlayers";
 import { draftOf, picksLeftOf, turnNow, type Turn } from "./draftRow";
@@ -63,7 +63,9 @@ async function greyedFor(ctx: QueryCtx, leagueId: Id<"leagues">, teamOf: (turn: 
   const teamId = teamOf(turn);
   const picksLeft = await picksLeftOf(ctx, draft, started, teamId);
   const players = await everyPlayerNow(ctx);
-  const why = await whyNotLegalFor(ctx, leagueId, started, teamId, picksLeft, await undraftedIn(ctx, leagueId, players), (await playerPositionsNow(ctx, leagueId)).minimumAreasOf);
+  const lookup = await playerPositionsNow(ctx, leagueId);
+  const pickable = await pickableIn(ctx, leagueId, await positionedIn(ctx, leagueId, lookup), players);
+  const why = await whyNotLegalFor(ctx, leagueId, started, teamId, picksLeft, pickable, lookup.minimumAreasOf);
   const greyed = await Promise.all(players.map(async (player) => ({ code: player.code, reason: await why(player) })));
   return greyed.flatMap(({ code, reason }) => (reason === null ? [] : [{ code, reason }]));
 }
@@ -105,8 +107,9 @@ const overviewOf = (stats: Stats): RoomFigure["overview"] => {
   return { appearances: of("appearances"), goals: of("goals"), assists: of("assists"), cleanSheets: of("cleanSheets") };
 };
 
-/** The draft room's figures for every Premier League player now: his place on the site's ranking,
- *  last season's points and the overview's season totals. It reads nothing a pick or the clock
+/** The draft room's figures for every Premier League player now with a position: his place on the
+ *  site's ranking, last season's points and the overview's season totals. One with no position has
+ *  none, so the room's list hides him, never greys him out (`S04.34`). It reads nothing a pick or the clock
  *  writes, so neither runs it again: the club maximum, which needs the draft's row, is the board's
  *  (draftBoard.ts; #1537). Refused to anyone outside the league. */
 export const figures = query({
@@ -115,8 +118,9 @@ export const figures = query({
   returns: roomFigures,
   handler: async (ctx, { leagueId }) => {
     await memberOf(ctx, leagueId);
-    const players = await everyPlayerNow(ctx);
-    const points = await lastSeasonPoints(ctx, await positionsNow(ctx, leagueId));
+    const lookup = await playerPositionsNow(ctx, leagueId);
+    const players = await withAPosition(await everyPlayerNow(ctx), await positionedIn(ctx, leagueId, lookup));
+    const points = await lastSeasonPoints(ctx, lookup.positionsOf);
     const ranked = (await draftRanking(ctx))?.players.map(({ code }) => code) ?? [];
     const rankOf = new Map(autoPickOrder(players, NO_LISTS, ranked, points).map((code, index) => [code, index + 1]));
     const season = await newestSeasonWithTotals(ctx);

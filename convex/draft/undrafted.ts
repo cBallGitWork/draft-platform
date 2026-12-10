@@ -1,12 +1,16 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, type QueryCtx } from "../_generated/server";
+import { hasPosition } from "../positions/lines";
+import { playerPositionsNow } from "../positions/playerPositions";
+import { isClassic } from "../rules/gameMode";
+import { latestRules } from "../rules/rulesHistory";
 import { currentClubs, currentPlayersAt } from "../shared/players";
 import { heldCodesIn } from "../squads/squadPlace";
 import { putOnWaivers } from "../waivers/waiverPlayers";
 
-// The players a league's draft leaves: what each pick chooses from (draftPicks.ts), what the draft
-// room greys out against (draftPlayers.ts), and, once the draft is over, those who go on waivers
+// The players a league's draft leaves: what each pick chooses from (draftPicks.ts), those with a
+// position (`S04.34`), what the draft room greys out against (draftPlayers.ts), and, once the draft is over, those who go on waivers
 // when its setting says so (#1197).
 
 /** Every Premier League player now. */
@@ -20,6 +24,33 @@ export async function everyPlayerNow(ctx: QueryCtx): Promise<Doc<"players">[]> {
 export async function undraftedIn(ctx: QueryCtx, leagueId: Id<"leagues">, players?: Doc<"players">[]): Promise<Doc<"players">[]> {
   const held = await heldCodesIn(ctx, leagueId);
   return (players ?? (await everyPlayerNow(ctx))).filter(({ code }) => !held.has(code));
+}
+
+/** Whether a player has a position now, by his code, in the league's own terms (lines.ts
+ *  `hasPosition`): one with none is hidden from the draft room and can't be picked, by hand or by
+ *  auto-pick (`S04.34`). */
+export type PositionedNow = (code: number) => Promise<boolean>;
+
+/** Each player's `PositionedNow` in the league, read through `lookup` when the caller has one. */
+export async function positionedIn(
+  ctx: QueryCtx,
+  leagueId: Id<"leagues">,
+  lookup?: Pick<Awaited<ReturnType<typeof playerPositionsNow>>, "positionsOf" | "lineOf">,
+): Promise<PositionedNow> {
+  const classic = isClassic(await latestRules(ctx, leagueId));
+  const { positionsOf, lineOf } = lookup ?? (await playerPositionsNow(ctx, leagueId));
+  return async (code) => hasPosition({ positions: await positionsOf(code), line: await lineOf(code) }, classic);
+}
+
+/** The players a pick chooses from: undrafted (`undraftedIn`), each with a position (`S04.34`). */
+export async function pickableIn(ctx: QueryCtx, leagueId: Id<"leagues">, positioned: PositionedNow, players?: Doc<"players">[]): Promise<Doc<"players">[]> {
+  return withAPosition(await undraftedIn(ctx, leagueId, players), positioned);
+}
+
+/** Those of `players` with a position now (`S04.34`). */
+export async function withAPosition<Player extends { code: number }>(players: readonly Player[], positioned: PositionedNow): Promise<Player[]> {
+  const kept = await Promise.all(players.map(({ code }) => positioned(code)));
+  return players.filter((_, index) => kept[index]);
 }
 
 /** The players nobody drafted go on the league's waivers, a run taking them from `claimableFrom`:

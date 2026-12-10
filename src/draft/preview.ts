@@ -102,12 +102,17 @@ const FIGURES: readonly [number, number, number | null, number, number, number, 
   [7, 35, 131, 35, 2, 3, 12],
 ];
 const figures: RoomFigures = {
-  players: FIGURES.map(([code, rank, lastSeasonPoints, appearances, goals, assists, cleanSheets]) => ({
-    code,
-    rank,
-    lastSeasonPoints,
-    overview: { appearances, goals, assists, cleanSheets },
-  })),
+  players: [
+    ...FIGURES.map(([code, rank, lastSeasonPoints, appearances, goals, assists, cleanSheets]) => ({
+      code,
+      rank,
+      lastSeasonPoints,
+      overview: { appearances, goals, assists, cleanSheets },
+    })),
+    // The lists' players, ranked after the seven and unpriced: each has a position, so the list
+    // shows him (S04.34).
+    ...previewListsPlayers.map(({ code }, index) => ({ code, rank: FIGURES.length + index + 1, lastSeasonPoints: null, overview: { appearances: 0, goals: 0, assists: 0, cleanSheets: 0 } })),
+  ],
   lastSeason: 2025,
   statsSeason: 2025,
 };

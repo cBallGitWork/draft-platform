@@ -208,7 +208,7 @@ function PlayerRow({
               </th>
             );
           case "lastSeasonPoints": {
-            const points = player.figure?.lastSeasonPoints ?? null;
+            const points = player.figure.lastSeasonPoints;
             return (
               <td key={column} className={`${className} ${greyed || points === null ? "text-muted" : "font-bold text-figure"}`}>
                 {figureCell(points)}
@@ -218,7 +218,7 @@ function PlayerRow({
           case "rank":
             return (
               <td key={column} className={className}>
-                {figureCell(player.figure?.rank ?? null)}
+                {figureCell(player.figure.rank)}
               </td>
             );
           case "stat":
@@ -230,7 +230,7 @@ function PlayerRow({
           default:
             return (
               <td key={column} className={className}>
-                {figureCell(player.figure?.overview[column] ?? null)}
+                {figureCell(player.figure.overview[column])}
               </td>
             );
         }
