@@ -60,6 +60,11 @@ each league's **commissioner**.
 - One league whose rules are broken never stops the football feed for the other leagues: it is
   skipped, named in the log and emailed to the admin, and the others carry on (Craig, 1 Nov 2026:
   "no", to whether one league's broken rules should stop the feed for every league; #896).
+- A league job that fails emails the admin, naming the league: waiver runs, trade closes, the live
+  tick and gameweek scoring, anything that changes a real league's saved data or points.
+  Housekeeping (positions syncs, pruning logs, waking the lead) stays in the run logs only. At most
+  once a day per job, as feeds do: the first failure emails at once, repeats that day go only to
+  the run logs, under the feed email's daily email limit (Craig, 10 Dec 2026, on #2874). `S15.15`
 - His actions are logged where only he sees them. One files a Mail letter in a league when it
   changes a score, a squad or who runs a team there; a position correction doesn't, since managers
   already get its warning (`spec/06`). (Craig left this to Claude.)

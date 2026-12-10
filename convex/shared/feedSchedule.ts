@@ -113,6 +113,22 @@ export function everyMs(every: Every): number {
   return "hours" in every ? every.hours * HOUR_MS : every.minutes * MINUTE_MS;
 }
 
+/** The league jobs whose failure emails the admin (#2874): those that change a real league's saved
+ *  data or points, Craig's "waiver runs, trade closes, the live tick and gameweek scoring" (10 Dec
+ *  2026). Each has its own once-a-day slot in each league (admin/leagueJobEmails.ts). */
+export const LEAGUE_JOBS = ["waiverRun", "tradeClose", "liveScores", "gameweekScoring"] as const;
+export type LeagueJob = (typeof LEAGUE_JOBS)[number];
+export const leagueJobValidator = v.union(...LEAGUE_JOBS.map((job) => v.literal(job)));
+
+/** What the admin's email says went wrong in a league, as its subject has it: "<this> in <league>".
+ *  Wording for Craig to change in the pull request. */
+export const LEAGUE_JOB_FAILED: Record<LeagueJob, string> = {
+  waiverRun: "waivers delayed",
+  tradeClose: "a trade couldn't be made",
+  liveScores: "live scores failed",
+  gameweekScoring: "gameweek scoring failed",
+};
+
 /** What the admin's failure email calls each kind: a feed's own name, or the skipped league's. */
 export const FAILURE_EMAIL_NAMES: Record<FailureEmailKind, { name: string; source: string }> = {
   ...FEED_NAMES,

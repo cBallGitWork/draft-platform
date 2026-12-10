@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx } from "../_generated/server";
+import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
 import { seasonRules } from "../rules/rulesHistory";
 import { scheduleEveryLeague } from "../shared/cappedRead";
 import { teamsOf } from "../shared/leagueAccess";
@@ -72,8 +73,11 @@ export async function rescoreGameweek(ctx: MutationCtx, league: Doc<"leagues">, 
 async function storeFinal(ctx: MutationCtx, league: Doc<"leagues">): Promise<number[]> {
   const season = await seasonRules(ctx, league._id);
   const teamIds = (await teamsOf(ctx, league._id)).map((team) => team._id);
-  const { scores, finalUnstored } = await leagueScores(ctx, league, season, teamIds);
+  const { scores, finalUnstored, unscored } = await leagueScores(ctx, league, season, teamIds);
   const storedAt = Date.now();
+  // A gameweek that can't be scored emails the admin, at most once a day in the league (S15.15).
+  const failure = unscored.map(({ gameweek, reason }) => `Gameweek ${gameweek}: ${reason}`).join("\n");
+  if (failure !== "") await emailLeagueJobFailed(ctx, "gameweekScoring", league, { at: storedAt, failure });
   for (const { gameweek, teamIds: worked, fixtureCodes, replace } of finalUnstored) {
     if (replace) await dropGameweek(ctx, league._id, gameweek);
     for (const teamId of worked) {

@@ -2,7 +2,9 @@ import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, mutation, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
 import { overMostInSquad } from "../leagues/leagueLimits";
+import { logFailure } from "../shared/errors";
 import { pickFirstLineupAgain } from "../lineup/lineups";
 import { knownOnJoining } from "../positions/positionWarnings";
 import { bylineOf, fileEvent, fileLetter, wholeLeague } from "../mail/letters";
@@ -250,7 +252,10 @@ export const makeAtReviewEnd = internalMutation({
  *  players for good (#1325): logged, and both managers told when its words can still be read. The
  *  throw rolled its writes back, so nobody has moved. */
 async function closeUnmade(ctx: MutationCtx, offer: Doc<"tradeOffers">, error: unknown): Promise<void> {
-  console.error(`Trade offer ${offer._id} couldn't be made at its review's end, so it closed:`, error);
+  const failure = logFailure(`Trade offer ${offer._id} couldn't be made at its review's end, so it closed`, error);
+  // And the admin emailed, at most once a day in the league (S15.15).
+  const league = await ctx.db.get("leagues", offer.leagueId);
+  if (league !== null) await emailLeagueJobFailed(ctx, "tradeClose", league, { at: Date.now(), failure });
   const words = await tradeWordsOf(ctx, offer).catch((wordsError: unknown) => {
     console.error(`Trade offer ${offer._id}'s words couldn't be read, so it closed with no letters:`, wordsError);
     return null;
