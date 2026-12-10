@@ -27,7 +27,10 @@ export const guideTables = {
   guideEntryTexts: defineTable({
     entryId: v.id("guideEntries"),
     text: v.string(),
-  }).index("by_entry", ["entryId"]),
+  })
+    .index("by_entry", ["entryId"])
+    // The Guide's search box finds an entry by a word in its text (S23.10).
+    .searchIndex("search_text", { searchField: "text" }),
   /** The admin's edit to a formation's or classic side's entry, by its name: the one held
    *  description the Guide and the formation window both show (S23.7, S05.61), and its place among
    *  Tactics' formation entries. A formation with no row shows Claude's description, at the foot. */

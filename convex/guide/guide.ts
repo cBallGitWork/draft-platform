@@ -56,7 +56,7 @@ function entriesOf(ctx: QueryCtx, sectionId: Id<"guideSections">) {
 }
 
 /** The admin's held edits to the formation entries. */
-function formationEditsOf(ctx: QueryCtx) {
+export function formationEditsOf(ctx: QueryCtx) {
   return takeAllOrThrow(ctx.db.query("guideFormationEntries"), GUIDE_FORMATIONS_MOST, guideRefusals.formationsFull);
 }
 
