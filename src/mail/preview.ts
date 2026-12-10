@@ -15,16 +15,17 @@ import type { MailSeam } from "./seam";
 const NEWEST = Date.now() - HOUR_MS;
 /** The commissioner, as letters name him: by his display name (S16.11). */
 const commissioner = proLeague.commissionerEmail && startingName(proLeague.commissionerEmail);
+/** A letter he sent, or about what he did, is from him (#2969). */
+const fromCommissioner: LetterSummary["sender"] = { by: "person", name: commissioner ?? "", part: "commissioner" };
 
-type Made = Pick<LetterSummary, "subject" | "body" | "read"> & Partial<Pick<LetterSummary, "from" | "fromTeam" | "kind" | "link">>;
-const letter = (number: number, hoursAgo: number, { from = null, fromTeam = null, kind = "commissioner", link = null, ...made }: Made): LetterSummary => ({
+type Made = Pick<LetterSummary, "subject" | "body" | "read"> & Partial<Pick<LetterSummary, "sender" | "kind" | "link">>;
+const letter = (number: number, hoursAgo: number, { sender = fromCommissioner, kind = "commissioner", link = null, ...made }: Made): LetterSummary => ({
   letterId: `preview-letter-${number}` as Id<"letters">,
   leagueName: proLeague.name,
   at: NEWEST - hoursAgo * HOUR_MS,
   kind,
   link,
-  from,
-  fromTeam,
+  sender,
   ...made,
   needsYou: false,
   askToRun: null,
@@ -34,9 +35,6 @@ const previewLetters: LetterSummary[] = [
   letter(1, 0, {
     subject: `No league games in gameweeks ${previewChristmasBreak[0]} to ${previewChristmasBreak.at(-1)}`,
     body: `We're off over Christmas: gameweeks ${previewChristmasBreak[0]} to ${previewChristmasBreak.at(-1)} don't count.`,
-    // From a co-commissioner who manages a team, so it shows his team over his name (S25.12).
-    from: previewManagerNames[previewTeamNames[1]],
-    fromTeam: previewTeamNames[1],
     read: false,
   }),
   letter(2, 5, {
@@ -49,6 +47,7 @@ const previewLetters: LetterSummary[] = [
     subject: `Team 4 is now ${previewTeamNames[3]}`,
     body: `ann renamed Team 4 to ${previewTeamNames[3]}.`,
     kind: "league",
+    sender: { by: "team", name: previewTeamNames[3], manager: previewManagerNames[previewTeamNames[3]] },
     link: { to: "table" },
     read: false,
   }),

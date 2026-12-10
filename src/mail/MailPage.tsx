@@ -218,8 +218,8 @@ function LetterRow({ letter, isOpen, open }: { letter: LetterSummary; isOpen: bo
         )}
         <span className="min-w-0">
           {!letter.read && <span className="sr-only">{unreadWords}: </span>}
-          <span className="block truncate text-muted">{senderWords(letter)}</span>
-          {letter.fromTeam !== null && <ManagerName name={letter.from} />}
+          <span className="block truncate text-muted">{senderWords(letter.sender)}</span>
+          {letter.sender.by === "team" && <ManagerName name={letter.sender.manager} />}
           <span className={`block truncate ${letter.read ? "text-soft" : "font-semibold text-fact"}`}>{letter.subject}</span>
         </span>
         <time dateTime={new Date(letter.at).toISOString()} className="text-muted">
@@ -237,8 +237,8 @@ function OpenLetter({ letter, inLeague, ask }: { letter: LetterSummary; inLeague
   const link = letter.link === null ? null : letterLinkTarget(letter.link, inLeague);
   const from = (
     <span className="min-w-0">
-      {fromWords(senderWords(letter))}
-      {letter.fromTeam !== null && <ManagerName name={letter.from} />}
+      {fromWords(senderWords(letter.sender))}
+      {letter.sender.by === "team" && <ManagerName name={letter.sender.manager} />}
     </span>
   );
   const title = letter.kind === null ? from : (

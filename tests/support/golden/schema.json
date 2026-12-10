@@ -7737,6 +7737,61 @@
             },
             "optional": true
           },
+          "sender": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "object",
+                  "value": {
+                    "team": {
+                      "fieldType": {
+                        "type": "id",
+                        "tableName": "teams"
+                      },
+                      "optional": false
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "value": {
+                    "runner": {
+                      "fieldType": {
+                        "type": "string"
+                      },
+                      "optional": false
+                    },
+                    "part": {
+                      "fieldType": {
+                        "type": "union",
+                        "value": [
+                          {
+                            "type": "literal",
+                            "value": "commissioner"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "co-commissioner"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "set-up manager"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "admin"
+                          }
+                        ]
+                      },
+                      "optional": false
+                    }
+                  }
+                }
+              ]
+            },
+            "optional": true
+          },
           "subject": {
             "fieldType": {
               "type": "string"
