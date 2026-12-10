@@ -108,6 +108,15 @@ Feature 14 of [SPEC.md](../SPEC.md). Only Craig's answers, from `/grill scoring 
   #1304). `S14.26`
 - A mistake in a value can be fixed at once, without the week's notice, announced as a fix; it
   still never touches a gameweek already played.
+- A gameweek already played is a final one (`spec/07`). A fix made while a gameweek is under way
+  re-scores that whole gameweek under the fix, its matches already played included, and live
+  points change the moment it is saved (Craig, 10 Dec 2026, grill: "Finished", "Whole gameweek",
+  "Yes, at once"). `S14.39`
+- A fix's Mail letter names the gameweek it starts from, and says when that takes in matches
+  already played: "from GW 14, including matches already played" (Craig, 10 Dec 2026: "Yes, say
+  it"). `S14.40`
+- A gameweek that was final and reopens (`S05.54`) keeps its own version: a fix made after it first
+  went final never reaches it (Craig, 10 Dec 2026: "No, keep its version"). `S14.41`
 - A patch is announced by a Mail letter to every manager (`spec/16`), and by a site banner from the
   announcement until it takes effect, which each manager can dismiss. The banner links to the patch
   notes, a page listing every version's changes.
