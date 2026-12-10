@@ -6,8 +6,9 @@ import { sendEmail, siteUrl } from "../outbound/email";
 import { logFailure } from "../shared/errors";
 import { callerEmail, namedEmail, refuse } from "../shared/leagueAccess";
 import { HOUR_MS } from "../shared/time";
-import { EMAIL_CHANGE_PARAM, emailChangedNote, emailChangeEmail, emailChangeRefusals } from "./emailChangeWords";
+import { emailChangedNote, emailChangeEmail, emailChangeRefusals } from "./emailChangeWords";
 import { moveEmail } from "./emailMove";
+import { EMAIL_CHANGE_PARAM } from "./nextPath";
 import { ASKS_PER_HOUR } from "./signInLinks";
 import { LINK_LIFETIME_MS } from "./signInLimits";
 

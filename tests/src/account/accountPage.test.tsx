@@ -8,7 +8,8 @@ import { describe, expect, it } from "vitest";
 import { displayNameRefusals } from "../../../convex/signIn/displayNameWords";
 import { ACCOUNT_PATH } from "../../../src/account/paths";
 import type { SwitchableEmail } from "../../../convex/signIn/emailSwitches";
-import { EMAIL_CHANGE_PARAM, emailChangeRefusals } from "../../../convex/signIn/emailChangeWords";
+import { emailChangeRefusals } from "../../../convex/signIn/emailChangeWords";
+import { EMAIL_CHANGE_PARAM } from "../../../convex/signIn/nextPath";
 import {
   ACCOUNT_TITLE,
   accountLinkWords,

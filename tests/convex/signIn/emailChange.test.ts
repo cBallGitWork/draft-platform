@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
-import { EMAIL_CHANGE_PARAM, emailChangeRefusals } from "../../../convex/signIn/emailChangeWords";
+import { emailChangeRefusals } from "../../../convex/signIn/emailChangeWords";
+import { EMAIL_CHANGE_PARAM } from "../../../convex/signIn/nextPath";
 import { ASKS_PER_HOUR } from "../../../convex/signIn/signInLinks";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";

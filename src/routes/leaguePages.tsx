@@ -1,6 +1,6 @@
 import type { ComponentProps, ComponentType } from "react";
 import { createRoute, redirect, useNavigate, useParams } from "@tanstack/react-router";
-import { EMAIL_CHANGE_PARAM } from "../../convex/signIn/emailChangeWords";
+import { EMAIL_CHANGE_PARAM } from "../../convex/signIn/nextPath";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { AccountPage } from "../account/AccountPage";
