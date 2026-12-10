@@ -126,7 +126,7 @@ export function MailPage({
             <>
               <Letters letters={pages.letters.filter(inTab[tab])} starters={tab === "needsYou" ? starters : []} tab={tab} openId={openId} open={open} />
               {pages.older !== null && (
-                <div className="px-3 py-1">
+                <div className="bg-panel px-3 py-2">
                   <button type="button" onClick={pages.older} className="min-h-tap font-semibold text-fact">
                     {olderLettersWords}
                   </button>
