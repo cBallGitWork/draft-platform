@@ -7,6 +7,7 @@ import { previewAdmin } from "../admin/preview";
 import { previewDraft } from "../draft/preview";
 import { previewFeedback } from "../feedback/preview";
 import { previewGameweeks } from "../gameweeks/preview";
+import { previewGuide } from "../guide/preview";
 import { previewHome } from "../home/preview";
 import { previewJoining } from "../joining/preview";
 import { previewLeagueSettings } from "../leagueSettings/preview";
@@ -53,6 +54,7 @@ export function previewApp(): ReactNode | null {
       patches={previewPatches}
       draft={previewDraft}
       trades={previewTrades}
+      guide={previewGuide}
     />
   );
 }

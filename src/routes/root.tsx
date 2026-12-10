@@ -12,6 +12,7 @@ import { LeagueSwitcher } from "../frame/topBar/LeagueSwitcher";
 import { SignOut } from "../frame/topBar/SignOut";
 import type { TopBarState } from "../frame/topBar/topBarState";
 import type { GameweeksSeam } from "../gameweeks/seam";
+import type { GuideSeam } from "../guide/seam";
 import type { HomeSeam } from "../home/seam";
 import { JOIN_ROUTE, joinTokenAt } from "../joining/paths";
 import type { JoiningSeam } from "../joining/seam";
@@ -41,7 +42,7 @@ import type { TradesSeam } from "../trades/seam";
 // sign-in, and the two frames the app's pages hang from, leaguePages.tsx's and frame.tsx's.
 
 // A seam is a top-level useLive* hook holding root state (mail, joining, squads, scoring, league
-// settings, admin, leagues, feedback, patches) or a constant object of hooks (gameweeks, table, scouting, player card, home, my team, matchup, Premier League, draft, trades). Each new one needs a
+// settings, admin, leagues, feedback, patches) or a constant object of hooks (gameweeks, table, scouting, player card, home, my team, matchup, Premier League, draft, trades, guide). Each new one needs a
 // preview (previewApp.tsx), a live value (liveApp.tsx) and a fake (shell.harness.tsx), and the
 // typechecker flags any that's missing.
 export type ShellContext = {
@@ -67,6 +68,7 @@ export type ShellContext = {
   patches: PatchesSeam;
   draft: DraftSeam;
   trades: TradesSeam;
+  guide: GuideSeam;
 };
 
 /** Where the app opens: the guards below send each visitor on from here. */

@@ -12,6 +12,7 @@ import type { Session } from "../../../src/signIn/seam";
 import { ADMIN_AVAILABILITY_PATH, ADMIN_FEEDBACK_PATH, ADMIN_FEEDS_PATH, ADMIN_PATH, ADMIN_SCORING_PATH } from "../../../src/admin/paths";
 import { ACCOUNT_PATH } from "../../../src/account/paths";
 import { FEEDBACK_PATH } from "../../../src/feedback/paths";
+import { GUIDE_PATH } from "../../../src/guide/paths";
 import {
   DRAFT_PATH,
   HOME_CALENDAR_PATH,
@@ -207,6 +208,7 @@ const screensThatRead: [string, string, Session, Failing][] = [
   ["Trades' New offer", TRADES_NEW_PATH, manager, { fail: (app, error) => app.trades.useTrades.mockImplementation(failing(error)) }],
   ["a player's card", playerCardPath(leagueId, 1), manager, { fail: (app, error) => app.playerCard.usePlayerCard.mockImplementation(failing(error)) }],
   ["the patch notes", PATCH_NOTES_PATH, manager, { fail: (app, error) => app.patches.useNotes.mockImplementation(failing(error)) }],
+  ["the Guide", GUIDE_PATH, manager, { fail: (app, error) => app.guide.useSections.mockImplementation(failing(error)) }],
 ];
 
 /** Routes that read nothing the server could fail to send, each with why. */

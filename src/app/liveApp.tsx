@@ -16,6 +16,7 @@ import { SignOut } from "../frame/topBar/SignOut";
 import { useLiveTopBar } from "../frame/topBar/liveTopBar";
 import type { AuthActions, Session } from "../signIn/seam";
 import { liveGameweeks } from "../gameweeks/liveGameweeks";
+import { liveGuide } from "../guide/liveGuide";
 import { liveHome } from "../home/liveHome";
 import { livePremierLeague } from "../premierLeague/livePremierLeague";
 import { useLiveJoining } from "../joining/liveJoining";
@@ -198,7 +199,7 @@ function LiveShell({ linkCode }: { linkCode: string | null }) {
   return (
     <ClubColoursProvider held={clubColours}>
       {lineupDueWatch}
-      <ShellApp session={session} auth={auth} leagues={leagues} mail={mail} joining={joining} topBar={topBar} gameweeks={liveGameweeks} squads={squads} scoring={scoring} leagueSettings={leagueSettings} table={liveTable} scouting={liveScouting} playerCard={livePlayerCard} home={liveHome} myTeam={liveMyTeam} matchup={liveMatchup} premierLeague={livePremierLeague} admin={admin} feedback={feedback} patches={patches} draft={liveDraft} trades={liveTrades} />
+      <ShellApp session={session} auth={auth} leagues={leagues} mail={mail} joining={joining} topBar={topBar} gameweeks={liveGameweeks} squads={squads} scoring={scoring} leagueSettings={leagueSettings} table={liveTable} scouting={liveScouting} playerCard={livePlayerCard} home={liveHome} myTeam={liveMyTeam} matchup={liveMatchup} premierLeague={livePremierLeague} admin={admin} feedback={feedback} patches={patches} draft={liveDraft} trades={liveTrades} guide={liveGuide} />
     </ClubColoursProvider>
   );
 }

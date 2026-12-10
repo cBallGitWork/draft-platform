@@ -9,6 +9,8 @@ import { ACCOUNT_PATH } from "../../../src/account/paths";
 import { ACCOUNT_TITLE } from "../../../src/account/words";
 import { FEEDBACK_PATH } from "../../../src/feedback/paths";
 import { FEEDBACK_TITLE } from "../../../src/feedback/words";
+import { GUIDE_PATH } from "../../../src/guide/paths";
+import { GUIDE_TITLE } from "../../../src/guide/words";
 import { DRAFT_TITLE, stateWords } from "../../../src/draft/words";
 import { FIXED_NOW } from "../../../scripts/fixedClock.mjs";
 import {
@@ -107,6 +109,7 @@ export const BUILT_SCREENS: readonly BuiltScreen[] = [
   ["manager", scoringPath(proLeague.leagueId), SCORING_TITLE],
   ["manager", PATCH_NOTES_PATH, PATCH_NOTES_TITLE],
   ["manager", FEEDBACK_PATH, FEEDBACK_TITLE],
+  ["manager", GUIDE_PATH, GUIDE_TITLE],
   ["manager", ACCOUNT_PATH, ACCOUNT_TITLE],
   ["commissioner", gameweeksPath(miniBeta.leagueId), GAMEWEEKS_TITLE],
   ["commissioner", squadsPath(miniBeta.leagueId), SQUADS_TITLE],
