@@ -53,6 +53,7 @@ import type * as draft_rankingFile from "../draft/rankingFile.js";
 import type * as draft_snakeOrder from "../draft/snakeOrder.js";
 import type * as draft_undrafted from "../draft/undrafted.js";
 import type * as e2e_e2eGate from "../e2e/e2eGate.js";
+import type * as e2e_resetDraft from "../e2e/resetDraft.js";
 import type * as e2e_runJobNow from "../e2e/runJobNow.js";
 import type * as e2e_seed from "../e2e/seed.js";
 import type * as e2e_spark from "../e2e/spark.js";
@@ -538,6 +539,7 @@ declare const fullApi: ApiFromModules<{
   "draft/snakeOrder": typeof draft_snakeOrder;
   "draft/undrafted": typeof draft_undrafted;
   "e2e/e2eGate": typeof e2e_e2eGate;
+  "e2e/resetDraft": typeof e2e_resetDraft;
   "e2e/runJobNow": typeof e2e_runJobNow;
   "e2e/seed": typeof e2e_seed;
   "e2e/spark": typeof e2e_spark;

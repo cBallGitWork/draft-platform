@@ -1,7 +1,13 @@
-import { beforeEach, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { CLEARED_TABLES } from "../../../convex/e2e/resetDraft";
 import { leagueDeadlines } from "../../../convex/gameweeks/leagueDeadlines";
+import { tablesKeyedToLeague } from "../../../convex/leagues/leagueDeletion";
+import { draftSteps, midfielder } from "../../support/convex/draft.harness";
+import { ARSENAL, insertClubs, insertPlayers } from "../../support/convex/footballRows.harness";
+import { aRowInEveryTable, leagueWithPeople, rowsKeyedTo } from "../../support/convex/leagueDeletion.harness";
+import { ANN, teamsIn } from "../../support/convex/leagues.harness";
 import { noKickoffRefusal, noSuchGameweek } from "../../../convex/gameweeks/usedGameweeks";
 import { E2E_FUNCTIONS_SETTING } from "../../../convex/outbound/deploymentSettings";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
@@ -77,4 +83,51 @@ test("S20.26: once the deadline set passes, the gameweek has begun and stays whe
 test("S20.26: a gameweek the season doesn't have, or one with no kickoff time, is refused", async () => {
   await expectRefused(setDeadline(99, Date.now()), noSuchGameweek(99, GAMEWEEKS));
   await expectRefused(setDeadline(15, Date.now()), noKickoffRefusal(15, "when its first match kicks off"));
+});
+
+describe("resetting a league to before its draft", () => {
+  const resetLeague = async (id = leagueId) => (await asAdmin(t)).mutation(api.admin.testMode.resetLeague, { leagueId: id });
+  const { read, start, pickAndWait, pass, setSquadSize } = draftSteps(() => ({ t, leagueId }));
+
+  beforeEach(async () => {
+    leagueId = await leagueWithPeople(t);
+  });
+
+  test("S20.26: squads, picks, lineups and results go; managers, settings and what was sent stay", async () => {
+    await aRowInEveryTable(t, leagueId);
+    const teamsBefore = await teamsIn(t, leagueId);
+    const before = await rowsKeyedTo(t, leagueId);
+    await resetLeague();
+
+    const cleared: readonly string[] = CLEARED_TABLES;
+    const expected = Object.fromEntries(tablesKeyedToLeague.map((table) => [table, cleared.includes(table) ? 0 : before[table]]));
+    expect(await rowsKeyedTo(t, leagueId)).toEqual(expected);
+    expect(await teamsIn(t, leagueId)).toEqual(teamsBefore);
+  });
+
+  test("S20.26: a drafted league's draft room opens fresh, and its draft runs again", async () => {
+    await t.run(async (ctx) => {
+      await insertClubs(ctx, [ARSENAL]);
+      await insertPlayers(ctx, [midfielder(101), midfielder(102)]);
+    });
+    await setSquadSize(2);
+    await start();
+    await pickAndWait(ANN, 101);
+    await resetLeague();
+    await pass(DAY_MS);
+
+    expect(await t.run((ctx) => ctx.db.query("draftPicks").collect())).toEqual([]);
+    expect(await read()).toMatchObject({ status: "waiting" });
+    await start();
+    await pickAndWait(ANN, 101);
+    expect(await t.run(async (ctx) => (await ctx.db.query("squadPlayers").collect()).map(({ playerCode }) => playerCode))).toEqual([101]);
+  });
+
+  test("S20.24: without the test-only setting the reset is refused and nothing goes", async () => {
+    await aRowInEveryTable(t, leagueId);
+    const before = await rowsKeyedTo(t, leagueId);
+    vi.stubEnv(E2E_FUNCTIONS_SETTING, "");
+    await expect(resetLeague()).rejects.toThrow(`${E2E_FUNCTIONS_SETTING} isn't set`);
+    expect(await rowsKeyedTo(t, leagueId)).toEqual(before);
+  });
 });
