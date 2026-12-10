@@ -7832,6 +7832,13 @@
             "from",
             "at"
           ]
+        },
+        {
+          "indexDescriptor": "by_copiedAt_and_at",
+          "fields": [
+            "copiedAt",
+            "at"
+          ]
         }
       ],
       "stagedDbIndexes": [],
@@ -7860,7 +7867,19 @@
             },
             "optional": false
           },
+          "page": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
           "readAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "copiedAt": {
             "fieldType": {
               "type": "number"
             },
