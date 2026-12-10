@@ -8,8 +8,8 @@ import { mapFpl } from "../../../convex/football/fpl/fpl";
 import { leagueUrl, liveFixturesUrl, mapSportmonks, scheduleUrl, SEEDED_COMPETITIONS, seasonTeamsUrl, SPORTMONKS_TOKEN_ENV } from "../../../convex/football/sportmonks/sportmonks";
 import type { SportmonksPayloads } from "../../../convex/football/sportmonks/sportmonksRaw";
 import { MINUTE_MS } from "../../../convex/shared/time";
-import { recordedFpl } from "../recorded/fpl.payloads";
-import { SM, sportmonksLiveRead, sportmonksPremierLeague, sportmonksSeason } from "../recorded/sportmonks.payloads";
+import { CLUB_CODE, recordedFpl } from "../recorded/fpl.payloads";
+import { SM, SM_PL, sportmonksLiveRead, sportmonksPremierLeague, sportmonksSeason } from "../recorded/sportmonks.payloads";
 import type { TestConvex } from "./test.harness";
 
 export const TOKEN = "test-token";
@@ -116,4 +116,17 @@ export async function bothFeedsHeld(t: TestConvex, ranAt: number) {
   await t.mutation(sync.syncClubs, { ...run, rows: sportmonks.clubs });
   await t.mutation(sync.syncPlayers, { ...run, rows: sportmonks.players });
   await t.mutation(sync.syncFixtures, { ...run, rows: sportmonks.fixtures });
+}
+
+/** Last season's Arsenal v Man City, which neither feed sends now (#3162): FPL's as `fplCode` and,
+ *  where given, Sportmonks' as `sportmonksCode`, kicking off `sportmonksMoved` later than FPL's. */
+export async function pastMatchesHeld(t: TestConvex, { fplCode, sportmonksCode, sportmonksMoved = 0 }: { fplCode: number; sportmonksCode?: number; sportmonksMoved?: number }) {
+  const kickoff = Date.parse("2025-12-06T15:00:00Z");
+  const droppedAt = Date.parse("2026-07-01T00:00:00Z");
+  await t.run(async (ctx) => {
+    await ctx.db.insert("fixtures", { code: fplCode, gameweek: 15, homeClubCode: CLUB_CODE.arsenal, awayClubCode: CLUB_CODE.manCity, kickoff, droppedAt });
+    if (sportmonksCode === undefined) return;
+    const sportmonks = { code: sportmonksCode, gameweek: 15, homeClubCode: SM_PL.arsenal, awayClubCode: SM_PL.manCity, kickoff: kickoff + sportmonksMoved };
+    await ctx.db.insert("sportmonksFixtures", { ...sportmonks, competition: PREMIER_LEAGUE, droppedAt });
+  });
 }
