@@ -5,9 +5,11 @@ import { takeAllOrThrow } from "../shared/cappedRead";
 import { callerEmail, refuse } from "../shared/leagueAccess";
 import { leaveTeam } from "../leagues/teams";
 import { deleteAccountRefusals } from "./accountWords";
+import { eraseEmail } from "./emailErase";
 
 // Deleting your account (spec/25, Deleting the account): refused while you run a league (S25.10),
-// otherwise it works as leaving each of your leagues (S25.9), and your sign-in ends at once (S25.8).
+// otherwise it works as leaving each of your leagues (S25.9), your sign-in ends at once (S25.8),
+// and your email is erased from saved data (S25.11).
 
 /** The most rows of one kind one person holds: past it, something is wrong, and nothing is deleted. */
 const MOST_ROWS = 200;
@@ -51,7 +53,7 @@ async function endSignIn(ctx: MutationCtx, email: string): Promise<void> {
   }
 }
 
-/** The signed-in person deletes his account (S25.8-S25.10). */
+/** The signed-in person deletes his account (S25.8-S25.11). */
 export const deleteAccount = mutation({
   args: {},
   returns: v.null(),
@@ -62,6 +64,7 @@ export const deleteAccount = mutation({
     const teams = await takeAllOrThrow(ctx.db.query("teams").withIndex("by_managerEmail", (q) => q.eq("managerEmail", email)), MOST_ROWS, tooMany(email, "teams"));
     for (const team of teams) await leaveTeam(ctx, team, email);
     await endSignIn(ctx, email);
+    await eraseEmail(ctx, email);
     return null;
   },
 });
