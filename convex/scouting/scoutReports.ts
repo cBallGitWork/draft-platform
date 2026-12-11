@@ -12,6 +12,7 @@ import { fileLetter } from "../mail/letters";
 import { CLAUDE_RETRY_MS, failedTry, tryWriting, writeWithClaude } from "../outbound/claude";
 import { nextFixtures, seasonMatches } from "../playerCard/playerCard";
 import { positionsNow } from "../positions/playerPositions";
+import { cardLinesIn } from "../positions/playerLines";
 import { gameModeOf } from "../rules/gameMode";
 import { seasonRules } from "../rules/rulesHistory";
 import { clubsByCode, hasLeft, playerByCode } from "../shared/players";
@@ -64,7 +65,7 @@ export const brief = internalQuery({
         const played = roleIn(starter, starter.role);
         return { position: slotLabelOf(starter, played.key), role: played.name };
       }),
-      matches: (await seasonMatches(ctx, league, player, positions, clubs)).map((match) => ({
+      matches: (await seasonMatches(ctx, league, player, positions, clubs, await (await cardLinesIn(ctx, league._id))(player.code))).map((match) => ({
         ...opponentOf(match),
         minutes: match.minutes,
         points: match.points.map(({ position, total }) => ({ position, total })),

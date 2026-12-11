@@ -3,6 +3,7 @@ import type { QueryCtx } from "../_generated/server";
 import { positionOfSlot } from "../lineup/pitch";
 import { cardPoints, type CardPoints } from "./cardPoints";
 import type { Position } from "../positions/positionTables";
+import { cardLinesIn } from "../positions/playerLines";
 import type { StoredScoringSet } from "../scoring/scoringSetShape";
 import { seasonRules } from "../rules/rulesHistory";
 import { siteScoringByGameweek } from "../scoring/siteVersions";
@@ -29,8 +30,9 @@ import { leagueReads, slotInMatch, type TeamInGameweek } from "./teamGameweek";
 // his best position, labelled as not counted. In a league
 // whose double gameweeks count the best match, his other match there is his slot's points, labelled
 // as not counted too, as the table left it out (scoring.ts's countedMatches). Any other match
-// is priced at his best position. A match from before he joined his team stays at his best
-// position until what his old team got from him is built (SPEC.md, Later).
+// is priced at his best position; in a classic league, by his line now (spec/22 `S22.19`). A match
+// from before he joined his team stays at his best position until what his old team got from him
+// is built (SPEC.md, Later).
 
 /** The most overrides of one player a league holds: one a match at most, so never more than his
  *  records. More throws, never a silent cut. */
@@ -65,15 +67,17 @@ export async function scoredMatches(ctx: QueryCtx, league: Doc<"leagues">, teamI
   const setIn = await siteScoringByGameweek(ctx);
   const heldRowsOf = readOnce((code: number) => heldRows(ctx, league._id, code));
   const teamGameweekOf = teamId === null ? null : await teamGameweeks(ctx, league, teamId, heldRowsOf, setIn);
+  const lineOf = await cardLinesIn(ctx, league._id);
   const of = async ({ code, positions }: { code: number; positions: readonly Position[] }) => {
     const { records, overrides } = await heldRowsOf(code);
+    const line = await lineOf(code);
     return Promise.all(
       (await seasonRecordsOf(ctx, code, records)).map(async (held) => {
         const override = overrides.get(held.fixture.code) ?? null;
         const team = teamGameweekOf === null ? null : await teamGameweekOf(held.gameweek);
         const fromTeam = team === null ? null : asScored(team, code, held.fixture.code);
         if (fromTeam?.counts) return { ...held, points: fromTeam.points, counted: fromTeam.counted, inEleven: true, override, provisional: fromTeam.provisional };
-        const best = cardPoints(statsIfWhole(held.record), setIn(held.gameweek), positions);
+        const best = cardPoints(statsIfWhole(held.record), setIn(held.gameweek), positions, line);
         const points = { ...best, total: override?.points ?? best.total, ...(fromTeam === null ? {} : { scoredAs: "notCounted" as const }) };
         const provisional = fromTeam?.provisional ?? (!isWhole(held.record) || !isMatchFinal({ status: await statusOf(ctx, held.fixture.code) }));
         return { ...held, points, counted: false, inEleven: false, override, provisional };

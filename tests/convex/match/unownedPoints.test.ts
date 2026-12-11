@@ -4,7 +4,10 @@ import { annsScoredGame, GAMEWEEK, HULL_SCORER, lineupOf, readTable, type Scores
 import { MIDFIELD_GOAL } from "../../support/convex/gameweekScoresFixes.harness";
 import { ADMIN, actingAs, ANN } from "../../support/convex/leagues.harness";
 import { holdLines, manOf, matchAs, notYetBegun, pointsOnCard, scorerFreeLeague, storedLine } from "../../support/convex/matchPage.harness";
-import { HULL_EVERTON } from "../../support/convex/matchStats.harness";
+import { HULL_EVERTON, mergedHullEverton } from "../../support/convex/matchStats.harness";
+import { setLines } from "../../support/convex/footballRows.harness";
+import { CLASSIC_SCORING } from "../../../convex/scoring/classicScoring";
+import { scoreMatch } from "../../../convex/scoring/scoring";
 
 // The match page's men in no lineup at the deadline (#771; spec/10, The match page): a free agent,
 // or one picked up after it, shows no team and the points his player card opens on (spec/12), his
@@ -63,6 +66,22 @@ test("a free agent's goal on the match page is priced at his base points, where 
   expect(card.opening).toBe("CM");
   const { commentary } = (await matchAs(league, ANN))!;
   expect(commentary).toEqual({ kind: "read", lines: [{ key: `${HULL_EVERTON}:1`, text: goal.text, points: `+${MIDFIELD_GOAL}` }], delayed: false });
+});
+
+test("S22.19 in a classic league a free agent's points and goal are priced by his line's row of classic's set, before and after the gameweek begins", async () => {
+  const league = await scorerFreeLeague(true);
+  await league.t.run((ctx) => setLines(ctx, new Map([[HULL_SCORER, "FWD"]])));
+  const goal = storedLine(1, "64' GOAL Scorer", 64, "goal", [HULL_SCORER]);
+  await holdLines(league, [goal]);
+  const record = mergedHullEverton().find(({ playerCode }) => playerCode === HULL_SCORER)!.stats;
+  const asForward = scoreMatch(record, CLASSIC_SCORING, "FWD").total;
+
+  const page = (await matchAs(league, ANN))!;
+  expect(manOf(page.men, HULL_SCORER)).toMatchObject({ ownerTeamName: null, points: asForward, counts: false });
+  // A goal is 4 to a forward in classic's set (`S22.13`).
+  expect(page.commentary).toEqual({ kind: "read", lines: [{ key: `${HULL_EVERTON}:1`, text: goal.text, points: "+4" }], delayed: false });
+  await notYetBegun(league);
+  expect(manOf((await matchAs(league, ANN))!.men, HULL_SCORER)).toMatchObject({ points: asForward });
 });
 
 // #1533; spec/10, The match page: "Every player shows his live points".

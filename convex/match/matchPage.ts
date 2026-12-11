@@ -12,7 +12,6 @@ import { seasonRules } from "../rules/rulesHistory";
 import { clubRecord, formationPlace, position, scoreRead, sideTeamStats } from "../schema";
 import type { CategoryPoints } from "../scoring/scoring";
 import type { ScoringSet } from "../scoring/scoringSet";
-import { siteScoringInGameweek } from "../scoring/siteVersions";
 import { leagueLabel, logFailure } from "../shared/errors";
 import { fixtureByCode } from "../shared/fixtures";
 import { memberOf } from "../shared/leagueAccess";
@@ -29,7 +28,7 @@ import { commentaryOf } from "./matchPageCommentary";
 import { matchScorers, scorersOf } from "./matchScorers";
 import { matchSub, NO_SUB, subsOf } from "./matchSubs";
 import { bySheetOrder } from "./sheetOrder";
-import { unownedPointsOf, type UnownedPricer } from "./unownedPoints";
+import { cardSetInGameweek, unownedPointsOf, type UnownedPricer } from "./unownedPoints";
 
 // One real Premier League match (#45; spec/10, The match page): its score and clock, both clubs'
 // men as the team sheets named them, starters and substitutes, each with his live points and, for
@@ -207,7 +206,7 @@ const cantPrice = (league: Doc<"leagues">, fixture: Doc<"fixtures">) => `${leagu
 async function cardPricedOrProblem(ctx: QueryCtx, league: Doc<"leagues">, fixture: Doc<"fixtures">): Promise<Priced> {
   if (fixture.gameweek === null) return unpriced(null);
   try {
-    return { ...unpriced(null), set: await siteScoringInGameweek(ctx, fixture.gameweek) };
+    return { ...unpriced(null), set: await cardSetInGameweek(ctx, league._id, fixture.gameweek) };
   } catch (error) {
     return unpriced(logFailure(cantPrice(league, fixture), error));
   }
@@ -232,7 +231,7 @@ async function priced(ctx: QueryCtx, league: Doc<"leagues">, fixture: Doc<"fixtu
       if (inMatch === null) continue;
       result.slots.set(slot.playerCode, { points: inMatch.points, categories: inMatch.categories, counts: slot.counts });
       const name = nameOf(await playerByCode(ctx, slot.playerCode), slot.playerCode);
-      result.players.set(slot.playerCode, { name, cell: slot.cell, role: slot.role, inLineup: true, inMatch: inMatchOf(slot, scored.matchesOf.get(slot.playerCode) ?? []), team: vidiprinterTeam(scored) });
+      result.players.set(slot.playerCode, { name, cell: slot.cell, role: slot.role, line: slot.line, inLineup: true, inMatch: inMatchOf(slot, scored.matchesOf.get(slot.playerCode) ?? []), team: vidiprinterTeam(scored) });
     }
   }
   return result;
@@ -265,7 +264,7 @@ async function menOf(
       const name = nameOf(player, playerCode);
       const positions = await positionsOfNow(playerCode);
       const inLineup = lineupOwners.has(playerCode);
-      const unownedMan = inLineup ? null : unownedPoints(playerCode, positions);
+      const unownedMan = inLineup ? null : await unownedPoints(playerCode, positions);
       if (unownedMan?.lines) unowned.set(playerCode, { name, role: undefined, inLineup: false, team: undefined, ...unownedMan.lines });
       const slot = unownedMan === null ? slots.get(playerCode) : { points: unownedMan.points, categories: unownedMan.categories, counts: false };
       const playedFor = clubCode ?? player?.clubCode;

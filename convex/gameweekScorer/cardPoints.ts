@@ -16,6 +16,8 @@ import { priceFor } from "../scoring/priced";
 import { rankAmong } from "../shared/ranks";
 import { MINUTES_STAT } from "../stats/matchRecords";
 import type { ScoringRule, ScoringSet } from "../scoring/scoringSet";
+import { CLASSIC_SCORING, LINE_CELL } from "../scoring/classicScoring";
+import type { Line } from "../shared/lineNames";
 
 /** How the Squad tab's match was priced: from his slot in a lineup, at his best position, or there
  *  but not counted: a bench player who didn't come on, at his best position, or his other match in
@@ -29,17 +31,40 @@ export interface CardPoints extends MatchPoints {
   position: SlotPosition | null;
 }
 
-/** His points for one match under `set` at his best position, with no role. `record` is null
- *  while his whole record hasn't arrived, and every figure is then null. */
-export function cardPoints(record: MatchStats | null, set: ScoringSet, positions: readonly Position[]): CardPoints {
+/** His line in a classic league, which prices him in place of his positions; null there while he
+ *  has none, and undefined in any other league (spec/22 `S22.19`). */
+export type CardLine = Line | null | undefined;
+
+/** The set a card prices under: the site's `set`, or classic's own in a classic league (spec/22
+ *  `S22.13`). */
+export const cardSet = (set: ScoringSet, classic: boolean): ScoringSet => (classic ? CLASSIC_SCORING : set);
+
+/** The cell a man is priced at with no lineup: his position's, or his line's in a classic league;
+ *  null while neither is known. */
+export const cardCellOf = (position: SlotPosition | null, line: CardLine): Cell | null => (line === undefined ? position && cellAt(position) : line && LINE_CELL[line]);
+
+/** His points for one match under `set` at his best position, with no role; in a classic league,
+ *  under classic's set by his line, his position there (spec/22 `S22.22`). `record` is null while
+ *  his whole record hasn't arrived, and every figure is then null. */
+export function cardPoints(record: MatchStats | null, set: ScoringSet, positions: readonly Position[], line?: CardLine): CardPoints {
+  if (line !== undefined) return { scoredAs: "bestPosition", ...linePoints(record, line) };
   const priced = slotsFor(positions).map((cell) => ({ position: positionOfSlot(cell), ...scoreMatch(record, set, cell) }));
   let best: (typeof priced)[number] | undefined;
   for (const each of priced) {
     if (each.total !== null && (best === undefined || each.total > best.total!)) best = each;
   }
   if (best !== undefined) return { scoredAs: "bestPosition", ...best };
-  return { scoredAs: "bestPosition", position: null, total: null, categories: set.rules.map((rule) => ({ stat: rule.stat, points: null })) };
+  return { scoredAs: "bestPosition", position: null, ...unpricedIn(set) };
 }
+
+/** His points for one match in a classic league: classic's own set at his line's row, whatever slot
+ *  he fills (spec/22 `S22.13`, `S22.19`), with no role; every figure null while he has no line. */
+function linePoints(record: MatchStats | null, line: Line | null): MatchPoints & { position: null } {
+  return { position: null, ...(line === null ? unpricedIn(CLASSIC_SCORING) : scoreMatch(record, CLASSIC_SCORING, line)) };
+}
+
+/** Every figure of `set` null, as a match not yet priced shows. */
+const unpricedIn = (set: ScoringSet): MatchPoints => ({ total: null, categories: set.rules.map((rule) => ({ stat: rule.stat, points: null })) });
 
 /** The positions his card can price his base points at (spec/12, The player card: "a switch/toggle"
  *  for "all his main positions", Craig, 31 Oct 2026), back to front as POSITIONS lists them. Only a
@@ -69,8 +94,9 @@ export function pointsAt(record: MatchStats | null, set: ScoringSet, position: S
 /** His base points in one match at each of his card's positions (cardPositions), in its order, or,
  *  when none of his positions has a price, once at his best position (cardPoints). The first is
  *  where his card opens, and what the match page shows for a man in no lineup (#771), so the two
- *  agree. Each match costs one pricing a position. */
-export function basePoints(record: MatchStats | null, set: ScoringSet, positions: readonly Position[]): (MatchPoints & { position: SlotPosition | null })[] {
+ *  agree. Each match costs one pricing a position. In a classic league, once, by his line. */
+export function basePoints(record: MatchStats | null, set: ScoringSet, positions: readonly Position[], line?: CardLine): (MatchPoints & { position: SlotPosition | null })[] {
+  if (line !== undefined) return [linePoints(record, line)];
   const pricedAt = cardPositions(positions);
   if (pricedAt.length === 0) return [cardPoints(record, set, positions)];
   return pricedAt.map((position) => pointsAt(record, set, position));
@@ -101,7 +127,13 @@ export function cardOpensAt(positions: readonly Position[]): Position | null {
  *  0 there. The card's game log shows a column for each category that does at the position its
  *  switch is on, "so strikers don't see CS" (spec/12; Craig, 7 Nov 2026). */
 export function scoresAt(rule: ScoringRule, position: SlotPosition): boolean {
-  const { area } = cellAt(position);
+  return scoresIn(rule, cellAt(position));
+}
+
+/** Whether `rule` gives points at `cell`'s area and slot position at all. */
+function scoresIn(rule: ScoringRule, cell: Cell): boolean {
+  const { area } = cell;
+  const position = positionOfSlot(cell);
   switch (rule.shape) {
     case "perAction":
       return priceFor(rule.values, area, position) !== 0;
@@ -115,14 +147,14 @@ export function scoresAt(rule: ScoringRule, position: SlotPosition): boolean {
 /** The game log's scoring columns (playerCard.ts): the set's categories but minutes, which has its
  *  own, each by short code and full name, saying whether it scores at each of `pricedAt`, or, with
  *  none priced (only SS has no price), at any slot's position, as basePoints then prices him at his
- *  best. */
-export function logCategories(set: ScoringSet, pricedAt: readonly SlotPosition[]) {
-  return set.rules
-    .filter((rule) => rule.stat !== MINUTES_STAT)
-    .map((rule) => ({
-      ...statColumnOf(rule.stat, set.ownStats),
-      scoresAt: pricedAt.length === 0 ? [SLOT_POSITIONS.some((position) => scoresAt(rule, position))] : pricedAt.map((position) => scoresAt(rule, position)),
-    }));
+ *  best. In a classic league, classic's set's, at his line, or every one while he has none. */
+export function logCategories(siteSet: ScoringSet, pricedAt: readonly SlotPosition[], line?: CardLine) {
+  const set = cardSet(siteSet, line !== undefined);
+  const scoring = (rule: ScoringRule): boolean[] => {
+    if (line !== undefined) return [line === null || scoresIn(rule, LINE_CELL[line])];
+    return pricedAt.length === 0 ? [SLOT_POSITIONS.some((position) => scoresAt(rule, position))] : pricedAt.map((position) => scoresAt(rule, position));
+  };
+  return set.rules.filter((rule) => rule.stat !== MINUTES_STAT).map((rule) => ({ ...statColumnOf(rule.stat, set.ownStats), scoresAt: scoring(rule) }));
 }
 
 /** One cell for each slot these positions may stand in: a rule is priced by the slot's area and
