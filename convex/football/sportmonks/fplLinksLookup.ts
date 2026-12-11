@@ -1,9 +1,9 @@
 import { v } from "convex/values";
 import { internal } from "../../_generated/api";
 import { internalAction, internalMutation, internalQuery, type ActionCtx } from "../../_generated/server";
-import { takeAllOrThrow } from "../../shared/cappedRead";
 import { logFailure } from "../../shared/errors";
 import { linkOf, noteFplCode, pastFplMan } from "./fplLinksSync";
+import { heldUnlinked } from "./savedPlayerCodes";
 import { getData, playerSearchUrl, sportmonksToken } from "./sportmonks";
 import { SPORTMONKS, type RawPlayer } from "./sportmonksRaw";
 
@@ -15,18 +15,14 @@ import { SPORTMONKS, type RawPlayer } from "./sportmonksRaw";
 // nothing could confirm him. A failed search is logged and never stops the run.
 // From the CLI: `npx convex run football/sportmonks/fplLinksLookup:lookUp '{}'`.
 
-/** The most unlinked saved men read for the look-up: the unlinked list's own cap. */
-const TO_LOOK_UP_MOST = 8000;
-
 /** Each unlinked saved man the look-up can confirm: his FPL code, name and date of birth, from FPL's
  *  player list, else the latest past season's, the name else as kept on the list. */
 export const toLookUp = internalQuery({
   args: {},
   returns: v.array(v.object({ fplCode: v.number(), name: v.string(), birthDate: v.string() })),
   handler: async (ctx) => {
-    const rows = await takeAllOrThrow(ctx.db.query("unlinkedSavedPlayers").withIndex("by_since"), TO_LOOK_UP_MOST, `More than ${TO_LOOK_UP_MOST} unlinked saved players are held`);
     const men = [];
-    for (const { fplCode, name: kept } of rows) {
+    for (const { fplCode, name: kept } of await heldUnlinked(ctx)) {
       const player = await ctx.db
         .query("players")
         .withIndex("by_code", (q) => q.eq("code", fplCode))
