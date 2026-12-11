@@ -247,5 +247,11 @@ export const sportmonksTables = {
   clubSwitchRuns: defineTable({ exportedTo: v.string(), startedAt: v.number(), table: v.string(), cursor: v.union(v.string(), v.null()) }),
   /** The matches switch under way (migrations/matchesOnSportmonksIds.ts), one row, as the players'. */
   matchSwitchRuns: defineTable({ exportedTo: v.string(), startedAt: v.number(), table: v.string(), cursor: v.union(v.string(), v.null()) }),
+  /** Each FPL code the clubs or matches switch found no link for, and the stand-in key, below zero
+   *  so no Sportmonks id is one, its saved rows moved onto instead of keeping it (S20.38;
+   *  football/sportmonks/playerSwitchRows.ts). On the admin's unlinked list till linked. */
+  switchStandIns: defineTable({ kind: v.union(v.literal("club"), v.literal("match")), fplCode: v.number(), standIn: v.number() })
+    .index("by_kind_and_fplCode", ["kind", "fplCode"])
+    .index("by_kind_and_standIn", ["kind", "standIn"]),
   sportmonksPastSquadMen: defineTable(sportmonksPastSquadMan).index("by_season_and_playerCode", ["season", "playerCode"]).index("by_playerCode", ["playerCode"]),
 };

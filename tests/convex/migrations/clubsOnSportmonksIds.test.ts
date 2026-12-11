@@ -1,5 +1,5 @@
 // The clubs switch (#3161): every saved club code moved once onto Sportmonks' ids and the `clubKey`
-// setting turned last (S20.34); it waits for every link (S20.35) and a backup (S20.9). Which places
+// setting turned last (S20.34); it waits on no link (S20.38), only a backup (S20.9). Which places
 // hold club codes and how a row is rewritten: clubSwitchRows.test.ts.
 
 import { expect, test } from "vitest";
@@ -46,7 +46,7 @@ test("S20.34: a run cut off part-way carries on from the page it reached", SLOW_
   await expectEveryClubOnSportmonksIds(league, before);
 });
 
-test('S20.35: while a club in saved data has no link, the switch refuses to start ("Wait for every link")', SLOW_TEST, async () => {
+test("S20.38: a club no link places doesn't stop the switch: its rows move onto one stand-in, none keeps its FPL code, and it stays on the unlinked list", SLOW_TEST, async () => {
   const { t, arsenal } = await clubSwitchLeague();
   await t.run(async (ctx) => {
     const link = await ctx.db
@@ -55,12 +55,21 @@ test('S20.35: while a club in saved data has no link, the switch refuses to star
       .unique();
     await ctx.db.delete(link!._id);
   });
-  const fplCodes = await savedClubs(t);
+  const name = await t.run(async (ctx) => (await ctx.db.query("clubs").withIndex("by_code", (q) => q.eq("code", arsenal)).unique())!.name);
+  const arsenalMen = await t.run(async (ctx) => (await ctx.db.query("players").collect()).filter(({ clubCode }) => clubCode === arsenal).length);
 
-  await expect(t.action(migration.switchClubs, BACKUP)).rejects.toThrow("Wait for every link: 1 clubs in saved data have no Sportmonks link");
+  await t.action(migration.switchClubs, BACKUP);
 
-  expect(await savedClubs(t)).toEqual(fplCodes);
-  expect(await t.run((ctx) => savedSetting(ctx, "clubKey"))).toBeNull();
+  const standIns = await t.run((ctx) => ctx.db.query("switchStandIns").collect());
+  expect(standIns.map(({ kind, fplCode, standIn }) => ({ kind, fplCode, standIn }))).toEqual([{ kind: "club", fplCode: arsenal, standIn: -1 }]);
+  expect(await savedClubs(t)).toContain(-1);
+  expect(await savedClubs(t)).not.toContain(arsenal);
+  const clubsOfMen = await t.run(async (ctx) => (await ctx.db.query("players").collect()).map(({ clubCode }) => clubCode));
+  expect(arsenalMen).toBeGreaterThan(0);
+  expect(clubsOfMen.filter((code) => code === -1)).toHaveLength(arsenalMen);
+  expect(clubsOfMen).not.toContain(arsenal);
+  expect(await t.run((ctx) => savedSetting(ctx, "clubKey"))).toBe("sportmonksId");
+  expect(await t.query(internal.football.sportmonks.clubSwitchRows.unlinkedClubs, {})).toEqual([{ fplCode: arsenal, name }]);
 });
 
 test("S20.9: the switch refuses to start without the backup taken first", SLOW_TEST, async () => {

@@ -1,6 +1,6 @@
 // The matches switch's list of every saved place holding a fixture code, the rewrite of a row onto
 // Sportmonks' fixture ids, and the matches saved data holds with no link (#3164): matches move onto
-// Sportmonks' ids with the players (S20.34), and the switch waits for every link (S20.35). The
+// Sportmonks' ids with the players (S20.34), and the switch waits on no link (S20.38). The
 // players' and clubs' lists: playerSwitchRows.test.ts, clubSwitchRows.test.ts.
 
 import { expect, test } from "vitest";
@@ -102,9 +102,10 @@ test("S20.34: every listed place moves onto Sportmonks' fixture ids, nothing els
   expect({ ...liveScores, fixtureCodes: [], vidiprinter: null }).toEqual({ ...otherFields, fixtureCodes: [], vidiprinter: null });
 });
 
-test("S20.35: a fixture code with no Sportmonks link stops the rewrite rather than passing through", () => {
+test("S20.38: a fixture code with no Sportmonks link moves onto the stand-in it is given, and one given neither stops the rewrite rather than keeping its FPL code", () => {
+  expect(rowOnSportmonksMatchIds("finalScores", { fixtureCodes: [MATCH, LOGGED_ONLY] }, new Map([[MATCH, 1], [LOGGED_ONLY, -1]]))).toEqual({ fixtureCodes: [1, -1] });
   expect(() => rowOnSportmonksMatchIds("finalScores", { fixtureCodes: [MATCH, LOGGED_ONLY] }, new Map([[MATCH, 1]]))).toThrow(
-    `FPL fixture code ${LOGGED_ONLY} in finalScores has no Sportmonks link`,
+    `FPL fixture code ${LOGGED_ONLY} in finalScores has no Sportmonks link or stand-in`,
   );
 });
 

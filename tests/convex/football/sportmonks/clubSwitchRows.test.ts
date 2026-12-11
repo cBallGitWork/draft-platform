@@ -1,6 +1,6 @@
 // The clubs switch's list of every saved place holding a club code, the rewrite of a row onto
 // Sportmonks' ids, and the clubs saved data holds with no link (#3160): clubs move onto Sportmonks'
-// ids with the players (S20.34), and the switch waits for every link (S20.35). The players' list:
+// ids with the players (S20.34), and the switch waits on no link (S20.38). The players' list:
 // playerSwitchRows.test.ts.
 
 import { expect, test } from "vitest";
@@ -31,9 +31,10 @@ test("S20.34: every listed place moves onto Sportmonks' club ids, with the colou
   await expectEveryClubOnSportmonksIds(league, before);
 });
 
-test("S20.35: a club code with no Sportmonks link stops the rewrite rather than passing through", () => {
+test("S20.38: a club code with no Sportmonks link moves onto the stand-in it is given, and one given neither stops the rewrite rather than keeping its FPL code", () => {
+  expect(rowOnSportmonksClubIds("fixtures", { code: 1, homeClubCode: 3, awayClubCode: 8 }, new Map([[3, 9003], [8, -1]]))).toEqual({ code: 1, homeClubCode: 9003, awayClubCode: -1 });
   expect(() => rowOnSportmonksClubIds("fixtures", { code: 1, homeClubCode: 3, awayClubCode: 8 }, new Map([[3, 9003]]))).toThrow(
-    "FPL club code 8 in fixtures has no Sportmonks link",
+    "FPL club code 8 in fixtures has no Sportmonks link or stand-in",
   );
 });
 
