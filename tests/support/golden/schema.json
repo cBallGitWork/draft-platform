@@ -1021,6 +1021,13 @@
               "type": "number"
             },
             "optional": true
+          },
+          "left": {
+            "fieldType": {
+              "type": "literal",
+              "value": true
+            },
+            "optional": true
           }
         }
       }
@@ -32637,6 +32644,12 @@
           "fields": [
             "since"
           ]
+        },
+        {
+          "indexDescriptor": "by_standIn",
+          "fields": [
+            "standIn"
+          ]
         }
       ],
       "stagedDbIndexes": [],
@@ -32659,10 +32672,9 @@
             },
             "optional": false
           },
-          "pastSeasonLoad": {
+          "standIn": {
             "fieldType": {
-              "type": "literal",
-              "value": true
+              "type": "number"
             },
             "optional": true
           },
