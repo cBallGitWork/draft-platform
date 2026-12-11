@@ -6,6 +6,7 @@ import { knownOnJoining } from "../positions/positionWarnings";
 import { recordEvent } from "../mail/letters";
 import { rulesInForceNow } from "../rules/rulesHistory";
 import { managerOf, playerOrRefuse, refuse } from "../shared/leagueAccess";
+import { hasLeft } from "../shared/players";
 import { placeOf } from "../squads/squadPlace";
 import { waiversOpenFor } from "./waiverLock";
 import { windowOpen } from "./waiverOrder";
@@ -43,7 +44,7 @@ export const pickUp = mutation({
     if ((await placeOf(ctx, leagueId, playerCode)) !== null || (await waiverRowOf(ctx, leagueId, playerCode)) !== null) {
       refuse(pickUpRefusals.notFreeAgent(player.name));
     }
-    if (player.droppedAt !== undefined) refuse(pickUpRefusals.playerGone(player.name));
+    if (hasLeft(player)) refuse(pickUpRefusals.playerGone(player.name));
     if (!(await (await positionedIn(ctx, leagueId))(playerCode))) refuse(pickUpRefusals.noPosition(player.name));
     const dropPlayer = dropCode === null ? null : (await playerOrRefuse(ctx, dropCode));
     const dropPlace = dropPlayer === null ? null : await placeToDrop(ctx, leagueId, team._id, dropPlayer);

@@ -5,7 +5,7 @@ import { playerPositionsNow } from "../positions/playerPositions";
 import { positionRank } from "../positions/positionTables";
 import { clubRecord, position } from "../schema";
 import { managerOf } from "../shared/leagueAccess";
-import { clubsByCode, type Clubs } from "../shared/players";
+import { clubsByCode, hasLeft, type Clubs } from "../shared/players";
 import { begunGameweeks } from "../gameweekScorer/gameweekScores";
 import { CLEAN_SHEETS, EVENT_STATS, MINUTES_STAT, SAVES } from "../stats/matchRecords";
 import { seasonPointsIn } from "../stats/seasonPoints";
@@ -177,7 +177,7 @@ export const ofMyTeam = query({
       fullName: player.fullName,
       positions,
       club,
-      gone: player.droppedAt !== undefined,
+      gone: hasLeft(player),
       number,
       nextFixtures: next.get(player.clubCode) ?? [],
       schedule: schedule.byClub.get(player.clubCode) ?? [],

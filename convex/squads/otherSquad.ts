@@ -5,7 +5,7 @@ import { cardLinesIn } from "../positions/playerLines";
 import { positionsNow } from "../positions/playerPositions";
 import { clubRecord, position } from "../schema";
 import { memberOf, teamIn } from "../shared/leagueAccess";
-import { clubsByCode } from "../shared/players";
+import { clubsByCode, hasLeft } from "../shared/players";
 import { heldOrNot, squadOf } from "./squadPlace";
 import { seasonPointsIn } from "../stats/seasonPoints";
 import { awardsOfTeam } from "../table/awards";
@@ -55,7 +55,7 @@ export const ofTeam = query({
           fullName: player.fullName,
           positions,
           club: await clubs(player.clubCode),
-          gone: player.droppedAt !== undefined,
+          gone: hasLeft(player),
           seasonPoints: seasonPointsOf(player.code, positions, await lineOf(player.code)),
         };
       }),

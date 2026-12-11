@@ -8,6 +8,7 @@ import { positionedIn } from "../positions/playerLines";
 import { playerPositionsNow, positionsNow } from "../positions/playerPositions";
 import { knownOnJoining } from "../positions/positionWarnings";
 import { managerOf, playerOrRefuse, refuse, runnerOf, teamIn } from "../shared/leagueAccess";
+import { hasLeft } from "../shared/players";
 import { SECOND_MS } from "../shared/time";
 import { placeOf } from "../squads/squadPlace";
 import { squadRefusals } from "../squads/squads";
@@ -70,7 +71,7 @@ export const pickRefusals = {
  *  League, or a team in the league already holds him. */
 async function pickable(ctx: QueryCtx, leagueId: Id<"leagues">, playerCode: number): Promise<Doc<"players">> {
   const player = await playerOrRefuse(ctx, playerCode);
-  if (player.droppedAt !== undefined) refuse(squadRefusals.playerGone(player.name));
+  if (hasLeft(player)) refuse(squadRefusals.playerGone(player.name));
   const place = await placeOf(ctx, leagueId, playerCode);
   if (place !== null) refuse(pickRefusals.taken(player.name, (await teamIn(ctx, leagueId, place.teamId)).name));
   return player;

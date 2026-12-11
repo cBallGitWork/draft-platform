@@ -5,7 +5,7 @@ import { mutation, query, type QueryCtx } from "../_generated/server";
 import { memberOf, playerOrRefuse, powersIn, refuse, refusals, runnerOf, teamIn, teamsOf } from "../shared/leagueAccess";
 import { recordEvent } from "../mail/letters";
 import { tellShortlisters } from "../scouting/shortlist";
-import { clubByCode, playerByCode, playersNamed } from "../shared/players";
+import { clubByCode, hasLeft, playerByCode, playersNamed } from "../shared/players";
 import { MOST_IN_SQUAD } from "../leagues/leagueLimits";
 import { rulesInForceNow } from "../rules/rulesHistory";
 import { areaShape } from "../lineup/pitchShape";
@@ -71,7 +71,7 @@ export const assign = mutation({
   handler: async (ctx, { leagueId, playerCode, teamId }) => {
     const { email: by } = await squadChangerOf(ctx, leagueId);
     const player = await playerOrRefuse(ctx, playerCode);
-    if (player.droppedAt !== undefined) refuse(squadRefusals.playerGone(player.name));
+    if (hasLeft(player)) refuse(squadRefusals.playerGone(player.name));
     const team = await teamIn(ctx, leagueId, teamId);
     const place = await placeOf(ctx, leagueId, playerCode);
     if (place !== null) refuse(squadRefusals.alreadyOwned(player.name, (await teamIn(ctx, leagueId, place.teamId)).name));
@@ -179,7 +179,7 @@ export const squads = query({
             code: player.code,
             name: player.name,
             clubShortName: await shortNameOf(player.clubCode),
-            gone: player.droppedAt !== undefined,
+            gone: hasLeft(player),
           })),
         );
         // Positions are read only for a league with area minimums, the one limit that needs them.

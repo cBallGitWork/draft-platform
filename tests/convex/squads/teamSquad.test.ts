@@ -211,12 +211,15 @@ describe("the points", () => {
     expect(await rowOf(PALMER.code)).toMatchObject({ seasonPoints: null, lastGameweekPoints: null });
   });
 
-  test("mark a player who has left the Premier League", async () => {
+  test.each([
+    ["mark a player who has left the Premier League", { droppedAt: NOW }],
+    ["S20.37: mark a man the players switch marked left, under his kept name, before the feed drops him", { left: true as const }],
+  ])("%s", async (_what, mark) => {
     await t.run(async (ctx) => {
       const row = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", NOBODY.code)).unique())!;
-      await ctx.db.patch("players", row._id, { droppedAt: NOW });
+      await ctx.db.patch("players", row._id, mark);
     });
-    expect(await rowOf(NOBODY.code)).toMatchObject({ gone: true });
+    expect(await rowOf(NOBODY.code)).toMatchObject({ name: NOBODY.name, gone: true });
     expect(await rowOf(SAKA.code)).toMatchObject({ gone: false });
   });
 
