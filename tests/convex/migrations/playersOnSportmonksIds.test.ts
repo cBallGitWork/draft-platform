@@ -1,6 +1,7 @@
 // The players switch (#3158): every saved row, past seasons included, moved once onto Sportmonks'
 // ids, the player list keyed on them with FPL's code kept as a note, and the `playerKey` setting
-// turned last (S20.34); it waits for every link (S20.35) and a backup (S20.9). Which places hold
+// turned last (S20.34); a man no link places moves onto a stand-in (S20.37), and it waits for a
+// backup (S20.9). Which places hold
 // codes and how a row is rewritten: playerSwitchRows.test.ts. A past season loaded and backtested
 // on either key: roleBacktestRun.test.ts.
 
@@ -123,14 +124,30 @@ test("S20.34: a run cut off part-way carries on from the page it reached", SLOW_
   expect(await savedCodes(league)).toEqual(onSportmonksIds(fplCodes));
 });
 
-test('S20.35: while a man in saved league data has no link, the switch refuses to start ("Wait for every link")', SLOW_TEST, async () => {
-  const league = await seededLeague({ unlinked: [HULL_SCORER] });
+// S20.37 replaces S20.35's "the switch refuses to start while a man has no link" for players.
+test("S20.37: a man no link places doesn't stop the switch: his rows move onto a stand-in, never his FPL code, he keeps his name marked left, and stays on the admin's list", SLOW_TEST, async () => {
+  const [unlinkedBench] = HULL_BENCH;
+  const league = await seededLeague({ unlinked: [HULL_SCORER, unlinkedBench] });
   const fplCodes = await savedCodes(league);
+  const before = await points(league);
 
-  await expect(league.t.action(migration.switchPlayers, BACKUP)).rejects.toThrow("Wait for every link: 1 players in saved league data have no Sportmonks link");
+  await league.t.action(migration.switchPlayers, BACKUP);
 
-  expect(await savedCodes(league)).toEqual(fplCodes);
-  expect(await league.t.run((ctx) => savedSetting(ctx, "playerKey"))).toBeNull();
+  const listed = await league.t.run((ctx) => ctx.db.query("unlinkedSavedPlayers").collect());
+  const standIns = new Map(listed.map(({ fplCode, standIn }) => [fplCode, standIn]));
+  expect([...standIns.keys()].sort()).toEqual([HULL_SCORER, unlinkedBench].sort());
+  expect(new Set(standIns.values()).size).toBe(2);
+  for (const standIn of standIns.values()) expect(standIn).toBeLessThan(0);
+  const keyOf = (code: number) => standIns.get(code) ?? sportmonksIdOf({ code });
+  expect(await savedCodes(league)).toEqual(Object.fromEntries(Object.entries(fplCodes).map(([table, held]) => [table, held.map(keyOf)])));
+  const players = await league.t.run((ctx) => ctx.db.query("players").collect());
+  const scorer = players.find(({ code }) => code === standIns.get(HULL_SCORER));
+  expect(scorer).toMatchObject({ left: true });
+  expect(scorer?.fplCode).toBeUndefined();
+  expect(players.filter(({ left }) => left === true)).toHaveLength(2);
+  expect(players.some(({ code }) => code === HULL_SCORER || code === unlinkedBench)).toBe(false);
+  expect(await league.t.run((ctx) => savedSetting(ctx, "playerKey"))).toBe("sportmonksId");
+  expect(await points(league)).toEqual(before);
 });
 
 test("S20.9: the switch refuses to start without the backup taken first", SLOW_TEST, async () => {

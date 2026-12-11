@@ -73,9 +73,12 @@ test("S14.16: commentary moves each line's men, a man FPL didn't list staying nu
   });
 });
 
-test("S14.16: a code with no Sportmonks link stops the rewrite rather than passing through (\"Wait for every link\")", () => {
-  expect(() => rowOnSportmonksIds("draftLists", { queue: [SAKA, MADE_UP_CODES + 99], doNotDraft: [] }, SPORTMONKS_IDS)).toThrow(
-    `FPL player code ${MADE_UP_CODES + 99} in draftLists has no Sportmonks link`,
+test("S20.37: a code with no Sportmonks link moves onto the stand-in given it, and one with neither stops the rewrite rather than passing through", () => {
+  const unplaced = MADE_UP_CODES + 99;
+  const keys = new Map([...SPORTMONKS_IDS, [unplaced, -1]]);
+  expect(rowOnSportmonksIds("draftLists", { queue: [SAKA, unplaced], doNotDraft: [] }, keys)).toEqual({ queue: [9001, -1], doNotDraft: [] });
+  expect(() => rowOnSportmonksIds("draftLists", { queue: [SAKA, unplaced], doNotDraft: [] }, SPORTMONKS_IDS)).toThrow(
+    `FPL player code ${unplaced} in draftLists has no Sportmonks link or stand-in`,
   );
 });
 

@@ -115,13 +115,13 @@ export function playerCodesOf(table: PlayerCodeTable, row: Row): number[] {
   return codes;
 }
 
-/** A row of `table` on Sportmonks' ids: each FPL code it holds swapped through `sportmonksIds`. A
- *  code the map lacks throws, never passes through, so no row is left half on FPL's codes ("Wait
- *  for every link"). */
-export function rowOnSportmonksIds<R extends Row>(table: PlayerCodeTable, row: R, sportmonksIds: ReadonlyMap<number, number>): R {
+/** A row of `table` on Sportmonks' ids: each FPL code it holds swapped through `keys`, his
+ *  Sportmonks id or, for a man no link places, his stand-in (`standInKeys`, savedPlayerCodes.ts;
+ *  S20.37). A code `keys` lacks throws, never passes through, so no row is left half on FPL's codes. */
+export function rowOnSportmonksIds<R extends Row>(table: PlayerCodeTable, row: R, keys: ReadonlyMap<number, number>): R {
   return swapCodes(table, row, (code) => {
-    const id = sportmonksIds.get(code);
-    if (id === undefined) throw new Error(`FPL player code ${code} in ${table} has no Sportmonks link`);
+    const id = keys.get(code);
+    if (id === undefined) throw new Error(`FPL player code ${code} in ${table} has no Sportmonks link or stand-in`);
     return id;
   });
 }
