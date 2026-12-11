@@ -31,10 +31,10 @@ import { EVENT_STATS } from "../stats/matchRecords";
 import { RED_CARDS, SECOND_YELLOWS, YELLOW_CARDS } from "../scoring/statKeys";
 import { stepPoints } from "./thresholdSteps";
 import { signedWords } from "../shared/numberWords";
+import type { Line } from "../shared/lineNames";
 import type { PlayerCode } from "../shared/players";
 import { LINEUPS_OUT_BEFORE_KICKOFF_MS, MINUTE_MS } from "../shared/time";
 import type { commentaryLine } from "../schema";
-
 
 type StoredLine = Infer<typeof commentaryLine>;
 /** One step as a live read stored it, with that read's clock. */
@@ -57,6 +57,9 @@ export interface VidiprinterPlayer {
   /** His slot's role, so a line's points carry its adjustment as his slot's do (spec/14). Not
    *  optional, so a caller can't leave it out and price his lines without it. */
   role: string | undefined;
+  /** His line in a classic league, priced in place of his cell and role (spec/22 `S22.19`, `S22.8`);
+   *  undefined in any other league. Not optional, for the same reason as `role`. */
+  line: Line | undefined;
   /** Whether one of the league's lineups holds him: only they are named on the full-time line. A
    *  man in none is priced as his player card opens on him (match/unownedPoints.ts). */
   inLineup: boolean;
@@ -217,9 +220,10 @@ function cardMove(stats: MatchStats, code: PlayerCode, stat: string, sentOff: bo
   return { before: { ...after, [stat]: after[stat] - 1, ...(sentOff && { [SECOND_YELLOWS]: after[SECOND_YELLOWS] - 1 }) }, after };
 }
 
-/** His match's total with this record, at his cell and in his role. */
-function totalOf(stats: MatchStats, { cell, role }: VidiprinterPlayer, set: ScoringSet): number {
-  return scoreMatch(stats, set, cell, role).total ?? 0;
+/** His match's total with this record, at his cell and in his role, or by his line in a classic
+ *  league. */
+function totalOf(stats: MatchStats, { cell, role, line }: VidiprinterPlayer, set: ScoringSet): number {
+  return (line === undefined ? scoreMatch(stats, set, cell, role) : scoreMatch(stats, set, line)).total ?? 0;
 }
 
 /** The lineups' men who played in the match, most points first. */

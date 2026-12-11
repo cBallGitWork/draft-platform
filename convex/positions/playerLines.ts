@@ -10,6 +10,7 @@ import { findRow, heldRow, patchRow, playerPositionsNow } from "./playerPosition
 import { hasPosition, lineFrom, type PlayerLine } from "./lines";
 import type { HowPositionsCount } from "./positionSettings";
 import type { Position } from "./positionTables";
+import type { Line } from "../shared/lineNames";
 
 // Each player's line in a classic league (spec/22, Lines), worked out from his positions row on
 // every read, as his positions are (playerPositions.ts; lines.ts `lineFrom`), the admin's
@@ -45,6 +46,13 @@ export async function positionedFromRows(ctx: QueryCtx, leagueId: Id<"leagues">,
   const positioned = await positionedIn(ctx, leagueId);
   return async (code: number, row: Parameters<typeof lineFrom>[0], positions: readonly Position[]): Promise<boolean> =>
     (positions.length > 0 && lineFrom(row, how).line !== null) || (await positioned(code));
+}
+
+/** Each player's line now as the league prices his card (spec/22 `S22.19`), by his code: null while
+ *  he has none, and undefined for everyone in a league that isn't classic. */
+export async function cardLinesIn(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<(code: number) => Promise<Line | null | undefined>> {
+  if (!isClassic(await latestRules(ctx, leagueId))) return async () => undefined;
+  return (await playerPositionsNow(ctx, leagueId)).lineOf;
 }
 
 /** Sets the line a player plays in every classic league, whatever his starts say, or with null

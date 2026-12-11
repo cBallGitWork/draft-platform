@@ -22,7 +22,7 @@ const team = (...instructions: string[]): VidiprinterTeam => ({ scoring: { instr
 
 /** Rice in midfield, his record whole, ninety minutes played, under `picked`. */
 const rice = (stats: Record<string, number>, picked: VidiprinterTeam | undefined): Map<number, VidiprinterPlayer> =>
-  new Map([[RICE, { name: "Rice", cell: MIDFIELD, role: undefined, inLineup: true, team: picked, inMatch: new Map([[MATCH, { stats: { minutes: 90, ...stats }, played: true, points: 0 }]]) }]]);
+  new Map([[RICE, { name: "Rice", cell: MIDFIELD, role: undefined, line: undefined, inLineup: true, team: picked, inMatch: new Map([[MATCH, { stats: { minutes: 90, ...stats }, played: true, points: 0 }]]) }]]);
 
 const step = (stat: string, from: number, to: number, minute: number): StoredStep => ({ playerCode: RICE, stat, from, to, minutes: minute, minute });
 
