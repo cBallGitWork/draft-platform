@@ -92,7 +92,7 @@ export async function commentaryByMatch(
       if (countingOnly && !slot.counts) continue;
       const his = scored.matchesOf.get(slot.playerCode) ?? [];
       for (const match of his) if (fixtureCodes === undefined || fixtureCodes.has(match.fixture.code)) matches.set(match.fixture.code, match);
-      players.set(slot.playerCode, { name: await reads.name(slot.playerCode), cell: slot.cell, role: slot.role, inLineup: true, inMatch: inMatchOf(slot, his), team: vidiprinterTeam(scored) });
+      players.set(slot.playerCode, { name: await reads.name(slot.playerCode), cell: slot.cell, role: slot.role, line: slot.line, inLineup: true, inMatch: inMatchOf(slot, his), team: vidiprinterTeam(scored) });
       const shown = slot.counts ? scoredByMatch(slot, his).flatMap(({ match, counted }) => (counted ? [match] : [])) : his;
       counts.set(slot.playerCode, new Set(shown.map((match) => match.fixture.code)));
     }

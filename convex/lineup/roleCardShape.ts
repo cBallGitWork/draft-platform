@@ -6,6 +6,7 @@ import { scoreMatch } from "../scoring/scoring";
 import type { ScoringSet } from "../scoring/scoringSet";
 import { MINUTES_STAT } from "../stats/matchRecords";
 import type { Position } from "../positions/positionTables";
+import type { Line } from "../shared/lineNames";
 import type { Cell } from "./pitch";
 import { rolesFor, type Formation } from "./roles";
 
@@ -76,16 +77,17 @@ export function cardRolesOf(cell: Cell, formation: Formation, positions: readonl
   });
 }
 
-/** One match priced at `cell` with no role and under each of `roles`: the totals scoreMatch gives. */
-export function pricedMatch({ stats, set, gameweek, pastSeason, opponent }: MatchToPrice, cell: Cell, roles: readonly string[]): CardMatch {
+/** One match priced `at` a cell, or a line in a classic league, with no role and under each of
+ *  `roles`: the totals scoreMatch gives. */
+export function pricedMatch({ stats, set, gameweek, pastSeason, opponent }: MatchToPrice, at: Cell | Line, roles: readonly string[]): CardMatch {
   return {
     gameweek,
     pastSeason,
     opponent,
     minutes: stats[MINUTES_STAT] ?? 0,
-    base: scoreMatch(stats, set, cell).total!,
+    base: scoreMatch(stats, set, at).total!,
     roles: roles.map((role) => {
-      const scored = scoreMatch(stats, set, cell, role);
+      const scored = scoreMatch(stats, set, at, role);
       const line = scored.role === undefined || scored.role.sides.length === 0 ? null : roleLineOf(scored.role, set.ownStats);
       return { role, points: scored.role?.points ?? 0, total: scored.total!, line };
     }),

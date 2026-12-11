@@ -12,30 +12,43 @@ import type { QueryCtx } from "../_generated/server";
 import { overridesIn } from "../gameweekScorer/heldMatches";
 import type { InMatch } from "../gameweekScorer/teamGameweek";
 import type { Cell } from "../lineup/pitch";
-import { basePoints, cellAt } from "../playerCard/cardPoints";
+import { basePoints, cardCellOf, cardSet } from "../playerCard/cardPoints";
 import type { Position } from "../positions/positionTables";
 import type { CategoryPoints } from "../scoring/scoring";
 import type { ScoringSet } from "../scoring/scoringSet";
+import { siteScoringInGameweek } from "../scoring/siteVersions";
+import { cardLinesIn } from "../positions/playerLines";
+import { isClassic } from "../rules/gameMode";
+import { latestRules } from "../rules/rulesHistory";
+import type { Line } from "../shared/lineNames";
 import type { PlayerCode } from "../shared/players";
 import { statsIfWhole } from "../stats/matchRecords";
-
 
 /** A man's points in the match from his positions, null while they can't be priced; and where his
  *  commentary lines are priced, null while no position of his has a price and his record hasn't
  *  arrived. */
-export type UnownedPricer = (playerCode: PlayerCode, positions: readonly Position[]) => { points: number | null; categories: CategoryPoints[]; lines: UnownedLines | null };
+export type UnownedPricer = (playerCode: PlayerCode, positions: readonly Position[]) => Promise<{ points: number | null; categories: CategoryPoints[]; lines: UnownedLines | null }>;
 
-/** The cell his lines are priced at, and his part in the match, as the commentary reads it. */
+/** The cell his lines are priced at, or his line in a classic league, and his part in the match, as
+ *  the commentary reads it. */
 export interface UnownedLines {
   cell: Cell;
+  line: Line | undefined;
   inMatch: InMatch;
 }
 
 const UNPRICED = { points: null, categories: [], lines: null };
 
+/** The set the league's cards price a man under in `gameweek`: the site's then, or classic's own in
+ *  a classic league (spec/22 `S22.13`). */
+export async function cardSetInGameweek(ctx: QueryCtx, leagueId: Id<"leagues">, gameweek: number): Promise<ScoringSet> {
+  return cardSet(await siteScoringInGameweek(ctx, gameweek), isClassic(await latestRules(ctx, leagueId)));
+}
+
 /** The pricer for the match's men `owners` doesn't name, under `set`: null for every man while the
  *  match isn't priced (no set) or none of its records is unowned. Reads the match's overrides once,
- *  by its index, and never the league's lineups (#770). */
+ *  by its index, and never the league's lineups (#770). In a classic league each is priced by his
+ *  line now, as his card is (spec/22 `S22.19`). */
 export async function unownedPointsOf(
   ctx: QueryCtx,
   leagueId: Id<"leagues">,
@@ -44,15 +57,18 @@ export async function unownedPointsOf(
   owners: ReadonlyMap<PlayerCode, unknown>,
   set: ScoringSet | null,
 ): Promise<UnownedPricer> {
-  if (set === null || records.every(({ playerCode }) => owners.has(playerCode))) return () => UNPRICED;
+  if (set === null || records.every(({ playerCode }) => owners.has(playerCode))) return async () => UNPRICED;
   const overrides = await overridesIn(ctx, leagueId, fixtureCode);
+  const lineOf = await cardLinesIn(ctx, leagueId);
   const recordOf = new Map(records.map((record) => [record.playerCode, record]));
-  return (playerCode, positions) => {
+  return async (playerCode, positions) => {
     const record = recordOf.get(playerCode);
     const stats = record === undefined ? null : statsIfWhole(record);
-    const { total, position, categories } = basePoints(stats, set, positions)[0];
+    const line = await lineOf(playerCode);
+    const { total, position, categories } = basePoints(stats, set, positions, line)[0];
     const points = overrides.get(playerCode) ?? total;
-    if (record === undefined || position === null) return { points, categories, lines: null };
-    return { points, categories, lines: { cell: cellAt(position), inMatch: new Map([[fixtureCode, { stats, played: record.played === true, points }]]) } };
+    const cell = cardCellOf(position, line);
+    if (record === undefined || cell === null) return { points, categories, lines: null };
+    return { points, categories, lines: { cell, line: line ?? undefined, inMatch: new Map([[fixtureCode, { stats, played: record.played === true, points }]]) } };
   };
 }

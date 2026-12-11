@@ -7,6 +7,8 @@ import { managerOf } from "../shared/leagueAccess";
 import { clubsByCode, playerByCode } from "../shared/players";
 import { isWhole, MINUTES_STAT, statValue } from "../stats/matchRecords";
 import { seasonRecords } from "../stats/seasonRecords";
+import { cardSet } from "../playerCard/cardPoints";
+import { cardLinesIn } from "../positions/playerLines";
 import { heldPositionsOf } from "./lineupPlayers";
 import { cellShape } from "./pitchShape";
 import { cardRolesOf, pricedMatch, ROLE_CARD_MATCHES, roleCardShape, type MatchToPrice } from "./roleCardShape";
@@ -33,16 +35,21 @@ export const forSlot = query({
   handler: async (ctx, { leagueId, playerCode, cell, formation, hour }): Promise<RoleCardInHour> => {
     await managerOf(ctx, leagueId);
     const positions = (await heldPositionsOf(ctx, leagueId, [playerCode])).get(playerCode) ?? [];
+    const line = await (await cardLinesIn(ctx, leagueId))(playerCode);
+    // A lineless man never starts in a classic league (spec/22 `S22.21`), so no slot of his is asked after.
+    if (line === null) throw new Error(`player ${playerCode} has no line in a classic league, so he holds no slot`);
     const versions = await siteVersions(ctx);
     const { thisSeason, past } = await lastMatchesPlayed(ctx, playerCode);
     return turnsInHour(
       versions.map(({ takesEffectAt }) => takesEffectAt),
       hour,
     ).map((from) => {
-      const set = setOf(inForceAt(versions, from));
-      const roles = cardRolesOf(cell, formation, positions, set);
-      const matches = [...thisSeason, ...past.map((match) => ({ ...match, set }))];
-      return { from, card: { roles, matches: matches.map((match) => pricedMatch(match, cell, roles.map(({ key }) => key))) } };
+      // A classic league plays no roles and prices him with classic's set by his line's row (spec/22
+      // `S22.8`, `S22.13`, `S22.19`).
+      const set = cardSet(setOf(inForceAt(versions, from)), line !== undefined);
+      const roles = line === undefined ? cardRolesOf(cell, formation, positions, set) : [];
+      const matches = [...thisSeason.map((match) => (line === undefined ? match : { ...match, set })), ...past.map((match) => ({ ...match, set }))];
+      return { from, card: { roles, matches: matches.map((match) => pricedMatch(match, line ?? cell, roles.map(({ key }) => key))) } };
     });
   },
 });
