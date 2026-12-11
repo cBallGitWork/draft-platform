@@ -9,10 +9,11 @@ import { linkedMen, pastFplMan, playerKeyLinks } from "./fplLinksSync";
 import { PLAYER_CODE_TABLES, playerCodesOf, rowOnSportmonksIds, type PlayerCodeTable } from "./playerSwitchRows";
 import { sportmonksToken } from "./sportmonks";
 
-// Every FPL player code saved league data still holds that no Sportmonks man is linked to (#3016),
-// and, once players are on Sportmonks' ids, each man FPL lists whom no link places, hidden till
-// linked (#3017), and how long each has waited: the admin's list (S14.38). The players switch no
-// longer waits on it: a man still on it moves onto a stand-in key (S20.37). Searched
+// While players are on FPL's codes, every FPL player code saved league data still holds that no
+// Sportmonks man is linked to (#3016); once they are on Sportmonks' ids, only each man FPL lists
+// whom no link places, hidden till linked (#3017, #3433), and how long each has waited: the admin's
+// list (S14.38). The players switch no longer waits on it: a man still on it moves onto a stand-in
+// key (S20.37). Searched
 // a page at a time, once a day at 06:00 UK rather than after each six-hourly link run, as it reads
 // every row of about 30 tables (Craig, 8 Dec 2026, on #3024), and on demand:
 // `npx convex run football/sportmonks/savedPlayerCodes:findUnlinked '{}'`. Until the admin
@@ -133,17 +134,19 @@ export const findUnlinked = internalAction({
 /** `findUnlinked`'s search, which the players switch runs afresh before it starts. */
 export async function searchUnlinked(ctx: ActionCtx, ranAt: number): Promise<void> {
   const held = new Set<number>();
-  for (const source of SOURCE_NAMES) {
-    let cursor: string | null = null;
-    for (let done = false; !done; ) {
-      const page: Page = await ctx.runQuery(internal.football.sportmonks.savedPlayerCodes.codesPage, { source, cursor });
-      for (const code of page.codes) held.add(code);
-      ({ cursor, isDone: done } = page);
+  if ((await ctx.runQuery(internal.football.sportmonks.fplLinksSync.playerKeys, {})) === null) {
+    for (const source of SOURCE_NAMES) {
+      let cursor: string | null = null;
+      for (let done = false; !done; ) {
+        const page: Page = await ctx.runQuery(internal.football.sportmonks.savedPlayerCodes.codesPage, { source, cursor });
+        for (const code of page.codes) held.add(code);
+        ({ cursor, isDone: done } = page);
+      }
     }
-  }
-  // While players are on Sportmonks' ids, a man FPL lists whom no link places is hidden, and waits
-  // here for the admin's link too (Craig, 12 Nov 2026, on #1423: "Hidden until linked").
-  if ((await ctx.runQuery(internal.football.sportmonks.fplLinksSync.playerKeys, {})) !== null) {
+  } else {
+    // Once players are on Sportmonks' ids, saved rows hold Sportmonks ids and stand-ins, never FPL
+    // codes, so only a man FPL lists whom no link places is searched: he is hidden, and waits here
+    // for the admin's link (Craig, 12 Nov 2026, on #1423: "Hidden until linked").
     for (const { code } of (await readFplBootstrap()).elements) held.add(code);
   }
   for (const { fplCode } of await ctx.runQuery(internal.football.sportmonks.savedPlayerCodes.linkedPlayers, {})) held.delete(fplCode);
