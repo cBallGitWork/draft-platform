@@ -80,6 +80,11 @@ export function lineupsUrl(fixtureIds: number[]): string {
   return `${SPORTMONKS_API_BASE}/fixtures/multi/${fixtureIds.join(",")}?include=${LINEUPS_INCLUDES}`;
 }
 
+/** Sportmonks' player search by name, a page at a time: every man of that name, at any club. */
+export function playerSearchUrl(name: string, page: number): string {
+  return `${SPORTMONKS_API_BASE}/players/search/${encodeURIComponent(name)}?per_page=${PER_PAGE}&page=${page}`;
+}
+
 /** The token, or null where none is set: then nothing reads Sportmonks (the live deployment). */
 export function sportmonksToken(): string | null {
   return process.env[SPORTMONKS_TOKEN_ENV] || null;

@@ -51,7 +51,7 @@ export const link = internalMutation({
 /** FPL's code noted on his player row where it isn't yet: the widen-and-fill step before players
  *  move to Sportmonks' ids (spec/20; Craig, 12 Nov 2026, on #1423: "FPL's old code stays only as a
  *  note on the player"). Until that move a row's `code` is FPL's. */
-async function noteFplCode(ctx: MutationCtx, player: Doc<"players">) {
+export async function noteFplCode(ctx: MutationCtx, player: Doc<"players">) {
   if (player.fplCode === player.code) return;
   await ctx.db.patch("players", player._id, { fplCode: player.code });
   await keepScoutingPlayer(ctx, player.code);

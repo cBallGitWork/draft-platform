@@ -11,6 +11,7 @@ import { isPlaying, wins } from "../matchScores";
 import { keyOf, sameFields } from "../footballSync";
 import { PREMIER_LEAGUE, readSportmonks, SEEDED_COMPETITIONS, sportmonksToken, type SportmonksCompetition } from "./sportmonks";
 import { readPastSquads } from "./sportmonksPastSquads";
+import { lookUpSavedMen } from "./fplLinksLookup";
 
 // Sportmonks' six-hourly read stored (#1391): each competition that is on (#1414), its clubs,
 // players, fixtures and rounds, every row naming its competition, and each match's score, on the
@@ -71,6 +72,9 @@ async function syncCompetition(ctx: ActionCtx, token: string, competition: numbe
       if (pastSeasons.length > 0) console.log(`Sportmonks' past Premier League squads stored: ${pastSeasons.join(", ")}`);
       const links = await ctx.runMutation(internal.football.sportmonks.fplLinksSync.link, { ranAt });
       console.log(`Sportmonks' Premier League linked to FPL's codes: ${JSON.stringify(links)}`);
+      // Then each saved man no squad holds, looked up by name and date of birth (S20.36).
+      const lookedUp = await lookUpSavedMen(ctx, token, ranAt);
+      if (lookedUp > 0) console.log(`Saved men linked by Sportmonks' player search: ${lookedUp}`);
     }
     return {
       ok: true as const,
