@@ -44,8 +44,10 @@ export interface PointsLeague {
   leagueId: Id<"leagues">;
 }
 
-export async function seasonPointsLeague(): Promise<PointsLeague> {
-  const { t, leagueId, teams: [annTeam] } = await freshLeague({ managers: [ANN] });
+/** The league, a `classic` one (spec/22) when asked, whose players then hold no line until a test
+ *  sets them (footballRows' setLines). */
+export async function seasonPointsLeague({ classic = false } = {}): Promise<PointsLeague> {
+  const { t, leagueId, teams: [annTeam] } = await freshLeague({ managers: [ANN], classic });
   await t.run(async (ctx) => {
     await insertClubs(ctx, [ARSENAL, CHELSEA]);
     await insertPlayers(ctx, [SAKA, RICE, PALMER]);

@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
 import { positionListFrom } from "../positions/playerPositions";
-import { positionedFromRows } from "../positions/playerLines";
+import { cardLinesIn, positionedFromRows } from "../positions/playerLines";
 import { howPositionsCount } from "../positions/positionSettings";
 import { clubRecord, position } from "../schema";
 import { memberOf, teamsOf } from "../shared/leagueAccess";
@@ -173,9 +173,11 @@ export const list = query({
     const listedClubOf = new Map(clubs.map((each) => [each.code, clubOf(each)]));
 
     const positionedOf = await positionedFromRows(ctx, leagueId, how);
+    const lineOf = await cardLinesIn(ctx, leagueId);
     const rowOf = async (player: ScoutingPlayer): Promise<ListedRow> => {
       const positions = positionListFrom(player.positions, how);
       const pricedAt = pointsPositions(positions, player.positions.starts);
+      const line = await lineOf(player.code);
       const totals = totalsOf(player);
       return {
         code: player.code,
@@ -186,8 +188,8 @@ export const list = query({
         ownerTeamName: ownerOf.get(player.code) ?? null,
         onWaivers: onWaiversOf.get(player.code) ?? null,
         positioned: await positionedOf(player.code, player.positions, positions),
-        seasonPoints: pointsOf(player.code, pricedAt),
-        points: periodPointsOf(player.code, pricedAt),
+        seasonPoints: pointsOf(player.code, pricedAt, line),
+        points: periodPointsOf(player.code, pricedAt, line),
         figures: listFigures(totals),
         stat: shownStat(withOwnTotals(totals, stat, set), stat),
       };

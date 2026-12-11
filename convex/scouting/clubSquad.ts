@@ -1,5 +1,6 @@
 import { v, type Infer } from "convex/values";
 import { query } from "../_generated/server";
+import { cardLinesIn } from "../positions/playerLines";
 import { positionListFrom } from "../positions/playerPositions";
 import { howPositionsCount } from "../positions/positionSettings";
 import { positionRank, SQUAD_GROUPS, squadGroupOf, type Position, type SquadGroup } from "../positions/positionTables";
@@ -91,9 +92,11 @@ export const ofClub = query({
       form.gameweeks.map((gameweek) => periodPointsIn(ctx, leagueId, { ...form, matches: form.matches.filter((match) => match.gameweek === gameweek) })),
     );
 
-    const rowOf = (player: ScoutingPlayer): SquadPlayer => {
+    const lineOf = await cardLinesIn(ctx, leagueId);
+    const rowOf = async (player: ScoutingPlayer): Promise<SquadPlayer> => {
       const positions = positionListFrom(player.positions, how);
       const pricedAt = pointsPositions(positions, player.positions.starts);
+      const line = await lineOf(player.code);
       const totals = player.totals?.season === season ? player.totals.stats : {};
       return {
         code: player.code,
@@ -103,15 +106,15 @@ export const ofClub = query({
         group: squadGroupOf(positions),
         ownerTeamName: ownerOf.get(player.code) ?? null,
         onWaivers: onWaiversOf.has(player.code),
-        seasonPoints: pointsOf(player.code, pricedAt),
-        lastGameweeks: pointsIn.map((of) => of(player.code, pricedAt)),
+        seasonPoints: pointsOf(player.code, pricedAt, line),
+        lastGameweeks: pointsIn.map((of) => of(player.code, pricedAt, line)),
         starts: totals[STARTS_STAT] ?? 0,
         minutes: totals[MINUTES_STAT] ?? 0,
         chanceOfPlaying: chanceOf.get(player.code) ?? null,
       };
     };
     const appearancesOf = new Map(players.map((player) => [player.code, player.totals?.season === season ? (player.totals.stats.appearances ?? 0) : 0]));
-    const rows = players.map(rowOf);
+    const rows = await Promise.all(players.map(rowOf));
     return {
       gameweeks: form.gameweeks,
       pointsSeason: lastSeason,

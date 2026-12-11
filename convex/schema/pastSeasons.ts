@@ -1,5 +1,6 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
+import { seasonSums } from "./matchStats";
 
 // Past seasons' Premier League matches, copied once from ai-carling-premiership by
 // scripts/past-season.mjs (#1113 for 2025/26, the first season of #842's table; pastSeasonRows.ts).
@@ -63,7 +64,7 @@ export const pastSeasonTables = {
    *  points. `points` holds his matches' sum at each position (positionTables.ts's POSITIONS), as
    *  playerSeasonPoints does, so it is read at his main position now. Set afresh by the paged
    *  re-price in pastSeasons/pastSeasonPoints.ts, after the copy and whenever the set changes. */
-  pastSeasonPoints: defineTable({ season: v.number(), playerCode: v.number(), points: v.record(v.string(), v.number()) }).index(
+  pastSeasonPoints: defineTable({ season: v.number(), playerCode: v.number(), ...seasonSums }).index(
     "by_season_and_playerCode",
     ["season", "playerCode"],
   ),

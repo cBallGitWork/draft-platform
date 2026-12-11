@@ -1,5 +1,6 @@
 import { v, type Infer } from "convex/values";
 import { query } from "../_generated/server";
+import { cardLinesIn } from "../positions/playerLines";
 import { findRow, positionsNow } from "../positions/playerPositions";
 import { clubRecord, position } from "../schema";
 import { memberOf } from "../shared/leagueAccess";
@@ -55,6 +56,7 @@ export const players = query({
     }
     const positionsOfNow = await positionsNow(ctx, leagueId);
     const { pointsOf: seasonPointsOf } = await shownSeasonPoints(ctx, leagueId, codes);
+    const lineOf = await cardLinesIn(ctx, leagueId);
     const ownerOfCode = await ownerOf(ctx, leagueId);
     const { weighed, ranked } = await weigher(ctx, leagueId, stat, period);
     const { area } = await weighed(codes[0]);
@@ -70,7 +72,7 @@ export const players = query({
           club: clubOf(await clubByCode(ctx, player.clubCode)),
           positions,
           ownerTeamName: (await ownerOfCode(code))?.name ?? null,
-          seasonPoints: seasonPointsOf(code, pointsPositions(positions, (await findRow(ctx, code))?.starts ?? [])),
+          seasonPoints: seasonPointsOf(code, pointsPositions(positions, (await findRow(ctx, code))?.starts ?? []), await lineOf(code)),
           minutes: totalOf(totals, MINUTES_STAT),
           figures: area === null ? [] : per90FiguresIn(area, totals, ranked, stat),
         };

@@ -1,5 +1,6 @@
 import { v, type Infer } from "convex/values";
 import { query, type QueryCtx } from "../_generated/server";
+import { cardLinesIn } from "../positions/playerLines";
 import { playerPositionsNow } from "../positions/playerPositions";
 import { positionRank } from "../positions/positionTables";
 import { clubRecord, position } from "../schema";
@@ -157,18 +158,20 @@ export const ofMyTeam = query({
     const price = await pricer(ctx, league, team._id);
     const { held, unheld } = await heldOrNot(ctx, await squadOf(ctx, team._id));
     const seasonPointsOf = await seasonPointsIn(ctx, leagueId, held.map(({ player }) => player.code));
+    const lineOf = await cardLinesIn(ctx, leagueId);
     const players = await Promise.all(
       held.map(async ({ row, player }) => {
         const positions = await positionsOfNow(player.code);
         const stats = season === null ? null : squadStats(await playerSeasonTotals(ctx, season, player.code));
-        return { player, number: await shirtNumber(ctx, row), positions, club: await clubs(player.clubCode), matches: await price(player.code, positions), stats };
+        const seasonPoints = seasonPointsOf(player.code, positions, await lineOf(player.code));
+        return { player, number: await shirtNumber(ctx, row), positions, club: await clubs(player.clubCode), matches: await price(player.code, positions), stats, seasonPoints };
       }),
     );
     const clubCodes = new Set(players.map(({ player }) => player.clubCode));
     const next = await nextFixturesOf(ctx, clubCodes, hour, clubs);
     const saves = await saveGameweeksInHour(ctx, leagueId, hour);
     const schedule = await squadSchedule(ctx, leagueId, saves, clubCodes, clubs);
-    const rows = players.map(({ player, number, positions, club, matches, stats }) => ({
+    const rows = players.map(({ player, number, positions, club, matches, stats, seasonPoints }) => ({
       code: player.code,
       name: player.name,
       fullName: player.fullName,
@@ -178,7 +181,7 @@ export const ofMyTeam = query({
       number,
       nextFixtures: next.get(player.clubCode) ?? [],
       schedule: schedule.byClub.get(player.clubCode) ?? [],
-      seasonPoints: seasonPointsOf(player.code, positions),
+      seasonPoints,
       lastGameweekPoints: gameweekPoints(matches, lastGameweek),
       form: squadForm(matches, begun),
       ...squadEleven(matches),

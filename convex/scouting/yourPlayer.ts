@@ -5,6 +5,7 @@ import { lineupInGameweek } from "../lineup/lineups";
 import { saveGameweekOf } from "../gameweeks/saveGameweek";
 import { heldCell, positionOfSlot } from "../lineup/pitch";
 import { cardOpensAt } from "../playerCard/cardPoints";
+import { cardLinesIn } from "../positions/playerLines";
 import { positionsNow } from "../positions/playerPositions";
 import { rulesInForceNow } from "../rules/rulesHistory";
 import { squadMaximumOf } from "../rules/squadMaximums";
@@ -68,12 +69,13 @@ export const at = query({
     }
 
     const { pointsOf } = await shownSeasonPoints(ctx, leagueId, [...nameOf.keys()]);
+    const lineOf = await cardLinesIn(ctx, leagueId);
     let best: { code: number; points: number } | null = null;
     for (const code of nameOf.keys()) {
       if (code === playerCode) continue;
       const positions = await positionsOf(code);
       if (cardOpensAt(positions) !== main) continue;
-      const points = pointsOf(code, positions) ?? 0;
+      const points = pointsOf(code, positions, await lineOf(code)) ?? 0;
       if (best === null || points > best.points) best = { code, points };
     }
     return { player: best === null ? null : named(best.code), squadFull };

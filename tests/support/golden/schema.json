@@ -3153,6 +3153,21 @@
               }
             },
             "optional": false
+          },
+          "lines": {
+            "fieldType": {
+              "type": "record",
+              "keys": {
+                "type": "string"
+              },
+              "values": {
+                "fieldType": {
+                  "type": "number"
+                },
+                "optional": false
+              }
+            },
+            "optional": true
           }
         }
       }
@@ -29573,6 +29588,21 @@
               }
             },
             "optional": false
+          },
+          "lines": {
+            "fieldType": {
+              "type": "record",
+              "keys": {
+                "type": "string"
+              },
+              "values": {
+                "fieldType": {
+                  "type": "number"
+                },
+                "optional": false
+              }
+            },
+            "optional": true
           }
         }
       }

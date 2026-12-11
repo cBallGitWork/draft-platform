@@ -24,7 +24,7 @@ export async function lastSeasonPoints(ctx: QueryCtx, positionsOf: PositionsNow)
 }
 
 /** His priced points at his main position now: 0 with no position yet. */
-export function pointsAtMain(points: Doc<"pastSeasonPoints">["points"], positions: readonly Position[]): number {
+function pointsAtMain(points: Doc<"pastSeasonPoints">["points"], positions: readonly Position[]): number {
   const position = cardOpensAt(positions);
   return position === null ? 0 : (points[position] ?? 0);
 }

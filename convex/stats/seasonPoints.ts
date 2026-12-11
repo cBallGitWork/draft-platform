@@ -2,9 +2,12 @@ import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated/server";
-import { basePoints, cardOpensAt, pointsAtEveryPosition } from "../gameweekScorer/cardPoints";
+import { basePoints, cardOpensAt, pointsAtEveryLine, pointsAtEveryPosition } from "../gameweekScorer/cardPoints";
 import type { Position } from "../positions/positionTables";
+import { CLASSIC_SCORING } from "../scoring/classicScoring";
+import { scoreMatch } from "../scoring/scoring";
 import type { StoredScoringSet } from "../scoring/scoringSetShape";
+import type { Line } from "../shared/lineNames";
 import { siteScoringByGameweek } from "../scoring/siteVersions";
 import { inTenths } from "../scoring/values";
 import { takeAllOrThrow } from "../shared/cappedRead";
@@ -22,8 +25,10 @@ import { seasonOfFixture } from "./seasonStats";
 // league's override. Pricing every player's season on each list read would pass a query's limits
 // by mid-season, so the site-wide part is kept, a row a player and season summed at every
 // position, set afresh just after a record write or a match's move changes what he counts
-// (seasonPointsQueue.ts). Overrides are few, so they go in on each read. Last season's under the set as it
-// stands, shown before the first match, are scouting/shownSeasonPoints.ts's (#956).
+// (seasonPointsQueue.ts). A classic league reads him at his line, under classic's own set
+// (spec/22 `S22.13`, `S22.19`), summed beside them. Overrides are few, so they go in on each read.
+// Last season's under the set as it stands, shown before the first match, are
+// scouting/shownSeasonPoints.ts's (#956).
 
 /** The most overrides one league holds across every season: a commissioner corrects a feed's
  *  mistake a handful of times a season, so this is decades of them. More throws, never a silent
@@ -32,15 +37,37 @@ export const LEAGUE_OVERRIDES_MOST = 1000;
 
 type SetIn = (gameweek: number) => StoredScoringSet;
 
-/** His base points in one match at `position`, or null while his whole record hasn't arrived. */
-export const matchPointsAt = (record: Doc<"playerMatchStats">, set: StoredScoringSet, position: Position) =>
-  basePoints(statsIfWhole(record), set, [position])[0].total;
+/** His line in a classic league, null there while he has none; undefined in any other league. */
+export type SeasonLine = Line | null | undefined;
+
+/** Where his season points are read: his line in a classic league, which prices him with classic's
+ *  own set whatever slot he fills (spec/22 `S22.13`, `S22.19`), or the position his card opens at. */
+export type PricedAt = { line: Line } | { position: Position };
+
+/** Where his season points are read with `positions` and `line`, or null with neither ("—"). */
+export function pricedAtOf(positions: readonly Position[], line: SeasonLine): PricedAt | null {
+  if (line !== undefined) return line === null ? null : { line };
+  const position = cardOpensAt(positions);
+  return position === null ? null : { position };
+}
+
+/** A season row's sum at `at`: 0 for none there, and null for a line on a row last set before it
+ *  kept lines (schema/matchStats.ts `seasonSums`). */
+export function sumAt(row: { points: Record<string, number>; lines?: Record<string, number> }, at: PricedAt): number | null {
+  if ("position" in at) return row.points[at.position] ?? 0;
+  return row.lines === undefined ? null : (row.lines[at.line] ?? 0);
+}
+
+/** His base points in one match at `at`, or null while his whole record hasn't arrived. A line is
+ *  priced with classic's own set, never `set`. */
+export const matchPointsAt = (record: Doc<"playerMatchStats">, set: StoredScoringSet, at: PricedAt) =>
+  "line" in at ? scoreMatch(statsIfWhole(record), CLASSIC_SCORING, at.line).total : basePoints(statsIfWhole(record), set, [at.position])[0].total;
 
 /** His base points in one match where his card opens (cardOpensAt) with `positions`, as his season
  *  points count it, or null with no position. */
 export function cardMatchPoints(record: Doc<"playerMatchStats">, set: StoredScoringSet, positions: readonly Position[]): number | null {
   const position = cardOpensAt(positions);
-  return position === null ? null : matchPointsAt(record, set, position);
+  return position === null ? null : matchPointsAt(record, set, { position });
 }
 
 /** Sets these players' rows for the season of the matches held (heldFixturesSeason) afresh from their
@@ -60,7 +87,12 @@ async function refreshSeasonPoints(ctx: MutationCtx, playerCodes: Iterable<numbe
       if (row !== null) await ctx.db.delete("playerSeasonPoints", row._id);
       continue;
     }
-    const kept = { season, playerCode, points: pointsAtEveryPosition(inSeason.map(({ record, gameweek }) => ({ stats: statsIfWhole(record), set: setIn(gameweek) }))) };
+    const kept = {
+      season,
+      playerCode,
+      points: pointsAtEveryPosition(inSeason.map(({ record, gameweek }) => ({ stats: statsIfWhole(record), set: setIn(gameweek) }))),
+      lines: pointsAtEveryLine(inSeason.map(({ record }) => statsIfWhole(record))),
+    };
     if (row === null) await ctx.db.insert("playerSeasonPoints", kept);
     else await ctx.db.replace("playerSeasonPoints", row._id, kept);
   }
@@ -71,14 +103,15 @@ export async function seasonPriced(ctx: QueryCtx, season: number): Promise<boole
   return (await ctx.db.query("playerSeasonPoints").withIndex("by_season_and_playerCode", (q) => q.eq("season", season)).first()) !== null;
 }
 
-/** A player's season points, by his code and his positions now. */
-export type SeasonPointsOf = (playerCode: number, positions: readonly Position[]) => number | null;
+/** A player's season points, by his code, his positions now and, in a classic league, his line now
+ *  (positions/playerLines.ts `cardLinesIn`), which then prices him in their place. */
+export type SeasonPointsOf = (playerCode: number, positions: readonly Position[], line: SeasonLine) => number | null;
 
-/** Each player's season points in the league: a reader taking his code and his positions now, which
- *  gives the sum of his card's matches this season, overrides in, to tenths as the table keeps
- *  them, or null ("—") while none of his matches is priced or overridden. `only` reads just those
- *  players' rows; without it, every player's, as the list needs. The league's overrides are
- *  read whole either way: a handful a season. */
+/** Each player's season points in the league: a reader taking his code, his positions now and his
+ *  line, which gives the sum of his card's matches this season at `pricedAtOf`, overrides in, to
+ *  tenths as the table keeps them, or null ("—") while none of his matches is priced or
+ *  overridden. `only` reads just those players' rows; without it, every player's, as the list
+ *  needs. The league's overrides are read whole either way: a handful a season. */
 export async function seasonPointsIn(
   ctx: QueryCtx,
   leagueId: Id<"leagues">,
@@ -88,18 +121,19 @@ export async function seasonPointsIn(
   if (season === null) return () => null;
   const sums = await sumsIn(ctx, season, only);
   const overrides = await overridesIn(ctx, leagueId, season, only);
-  return (playerCode, positions) => {
-    const position = cardOpensAt(positions);
+  return (playerCode, positions, line) => {
+    const at = pricedAtOf(positions, line);
     const his = overrides.get(playerCode) ?? [];
-    const sum = sums.get(playerCode);
-    if (position === null || (sum === undefined && his.length === 0)) return null;
-    const base = sum?.[position] ?? 0;
-    return inTenths(his.reduce((total, { points, pricedAt }) => total + points - (pricedAt(position) ?? 0), base));
+    const row = sums.get(playerCode);
+    if (at === null || (row === undefined && his.length === 0)) return null;
+    const base = row === undefined ? 0 : sumAt(row, at);
+    if (base === null) return null;
+    return inTenths(his.reduce((total, { points, pricedAt }) => total + points - (pricedAt(at) ?? 0), base));
   };
 }
 
 /** The season's rows, by player: every player's, or only these. */
-async function sumsIn(ctx: QueryCtx, season: number, only: readonly number[] | undefined): Promise<Map<number, Record<string, number>>> {
+async function sumsIn(ctx: QueryCtx, season: number, only: readonly number[] | undefined): Promise<Map<number, Doc<"playerSeasonPoints">>> {
   const rows =
     only === undefined
       ? await takeAllOrThrow(
@@ -108,11 +142,11 @@ async function sumsIn(ctx: QueryCtx, season: number, only: readonly number[] | u
           `More than ${SEASON_PLAYERS_MOST} players have season points for the ${season} season, so they would be cut short`,
         )
       : (await Promise.all(only.map((code) => seasonRowOf(ctx, "playerSeasonPoints", season, code)))).filter((row) => row !== null);
-  return new Map(rows.map((row) => [row.playerCode, row.points]));
+  return new Map(rows.map((row) => [row.playerCode, row]));
 }
 
-/** One override this season: its points, and what his record there gives at a position. */
-type HeldOverride = { points: number; pricedAt: (position: Position) => number | null };
+/** One override this season: its points, and what his record there gives at a position or line. */
+type HeldOverride = { points: number; pricedAt: (at: PricedAt) => number | null };
 
 /** The league's overrides of matches his card lists this season (seasonRecords.ts's rules: a match
  *  the feed still sends, with a gameweek, that he played in), by player. */
@@ -142,7 +176,7 @@ async function heldOverride(ctx: QueryCtx, override: Doc<"pointsOverrides">, sea
     .unique();
   if (record === null || record.played === false) return null;
   const set = setIn(fixture.gameweek);
-  return { playerCode, points, pricedAt: (position: Position) => matchPointsAt(record, set, position) };
+  return { playerCode, points, pricedAt: (at: PricedAt) => matchPointsAt(record, set, at) };
 }
 
 /** Sets these players' rows afresh, PLAYERS_PAGE at most: queued by seasonPointsQueue.ts. */

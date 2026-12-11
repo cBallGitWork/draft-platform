@@ -1,6 +1,7 @@
 import { v, type Infer } from "convex/values";
 import { query } from "../_generated/server";
 import { teamColours } from "../shared/teamColours";
+import { cardLinesIn } from "../positions/playerLines";
 import { positionsNow } from "../positions/playerPositions";
 import { clubRecord, position } from "../schema";
 import { memberOf, teamIn } from "../shared/leagueAccess";
@@ -44,6 +45,7 @@ export const ofTeam = query({
     const clubs = clubsByCode(ctx);
     const { held } = await heldOrNot(ctx, await squadOf(ctx, team._id));
     const seasonPointsOf = await seasonPointsIn(ctx, leagueId, held.map(({ player }) => player.code));
+    const lineOf = await cardLinesIn(ctx, leagueId);
     const players = await Promise.all(
       held.map(async ({ player }) => {
         const positions = await positionsOfNow(player.code);
@@ -54,7 +56,7 @@ export const ofTeam = query({
           positions,
           club: await clubs(player.clubCode),
           gone: player.droppedAt !== undefined,
-          seasonPoints: seasonPointsOf(player.code, positions),
+          seasonPoints: seasonPointsOf(player.code, positions, await lineOf(player.code)),
         };
       }),
     );

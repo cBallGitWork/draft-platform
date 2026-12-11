@@ -2,7 +2,6 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { overridesIn } from "../gameweekScorer/heldMatches";
 import { matchRecordsOf } from "../stats/matchRecordReads";
-import { cardOpensAt } from "../playerCard/cardPoints";
 import type { StoredScoringSet } from "../scoring/scoringSetShape";
 import { latestSiteScoring, siteScoringByGameweek } from "../scoring/siteVersions";
 import { inTenths } from "../scoring/values";
@@ -11,7 +10,7 @@ import { CURRENT_FIXTURES_MOST, heldFixturesSeason } from "../shared/fixtures";
 import { groupedBy } from "../shared/groupedBy";
 import { seasonStartOf } from "../shared/time";
 import { statusOf } from "../stats/matchStats";
-import { matchPointsAt, type SeasonPointsOf } from "../stats/seasonPoints";
+import { matchPointsAt, pricedAtOf, type SeasonPointsOf } from "../stats/seasonPoints";
 import { countedStats, newestSeasonWithTotals, seasonTotals } from "../stats/seasonStats";
 import { addStats, type Stats } from "../stats/statTotals";
 import { PERIOD_GAMEWEEKS, type Period } from "./periods";
@@ -102,7 +101,8 @@ async function seasonFixtures(ctx: QueryCtx, season: number): Promise<Doc<"fixtu
 }
 
 /** Each player's points over the period's matches, by his code and his positions now: each match
- *  he played at his main position, as his card prices it, null ("—") with none priced. In the season
+ *  he played at his main position, as his card prices it, or in a classic league at his line under
+ *  classic's own set (seasonPoints.ts `pricedAtOf`), null ("—") with none priced. In the season
  *  the feed sends, each gameweek is priced under the site's set in force then, and the league's
  *  override of a match counts in its place (seasonPoints.ts); in an earlier season, under the site's
  *  set as it stands, with no overrides, as last season's points are (shownSeasonPoints.ts). */
@@ -123,11 +123,11 @@ export async function periodPointsIn(ctx: QueryCtx, leagueId: Id<"leagues">, { s
     }),
   );
   const byPlayer = groupedBy(played.flat(), ({ record }) => record.playerCode);
-  return (playerCode, positions) => {
-    const position = cardOpensAt(positions);
-    if (position === null) return null;
+  return (playerCode, positions, line) => {
+    const at = pricedAtOf(positions, line);
+    if (at === null) return null;
     const priced = (byPlayer.get(playerCode) ?? []).flatMap(({ record, set, override }) => {
-      const points = override ?? matchPointsAt(record, set, position);
+      const points = override ?? matchPointsAt(record, set, at);
       return points === null ? [] : [points];
     });
     return priced.length === 0 ? null : inTenths(priced.reduce((total, points) => total + points, 0));
