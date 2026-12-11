@@ -18,6 +18,7 @@ import type { MatchPoints } from "../scoring/scoring";
 import type { MatchStats } from "../scoring/values";
 import { siteScoringByGameweek } from "../scoring/siteVersions";
 import { checkedOnce } from "../scoring/scoringSet";
+import { CLASSIC_SCORING } from "../scoring/classicScoring";
 import { scoreTeam, type PlayerMatch, type SlotPoints, type TeamPoints } from "../scoring/teamPoints";
 import { MINUTES_STAT, statsIfWhole } from "../stats/matchRecords";
 import { heldMatches, isFinished, isMatchFinal, isPostponed, playsIn, teamOverridesIn, type HeldMatch } from "./heldMatches";
@@ -91,12 +92,13 @@ export async function gameweekInputs(
 }
 
 /** The site's set in force in the gameweek, checked, as the league plays it then, and the
- *  league's rules then. */
+ *  league's rules then. A classic league scores with classic's own set (spec/22 `S22.13`). */
 export function rulesIn(reads: LeagueReads, gameweek: number) {
   const set = reads.setIn(gameweek);
   checkedOnce(set);
   const rules = reads.season.inGameweek(gameweek);
-  return { set: playedSet(set, gameModeOf(rules)), rules };
+  const mode = gameModeOf(rules);
+  return { set: mode.classic ? CLASSIC_SCORING : playedSet(set, mode), rules };
 }
 
 /** A team's gameweek, slot by slot, for a screen that shows it so (the matchup, #34) as well as
@@ -115,7 +117,8 @@ export interface TeamInGameweek {
    *  lines (spec/05: "Park the bus: clean sheet +1"). */
   instructions: readonly Instruction[];
   /** What the team adds to its men's points, as its slots were scored by it (`teamScoring`): the
-   *  commentary prices its instructions' moves by it. Undefined for a team with no lineup. */
+   *  commentary prices its instructions' moves by it. Undefined for a team with no lineup, and in a
+   *  classic league, which plays no instructions (spec/22 `S22.8`). */
   scoring: TeamScoring | undefined;
 }
 
@@ -151,11 +154,14 @@ export async function teamInGameweek(reads: LeagueReads, inputs: GameweekInputs,
     playerMatches.set(code, hisMatches.map((match) => forPoints(match, code)));
     plays.set(code, gameweekPlay(hisMatches.map((match) => forPlay(match, code))));
   }
-  const mode = lineupModeOf(rules, await linesAtDeadline(rules, kept, reads.player, [...codes, ...held.vacated.map(({ playerCode }) => playerCode)]));
+  const lines = await linesAtDeadline(rules, kept, reads.player, [...codes, ...held.vacated.map(({ playerCode }) => playerCode)]);
+  const mode = lineupModeOf(rules, lines);
   const subs = autoSubs(lineup, positions, plays, { areaLimits: rules.areaLimits }, held.vacated, (code) => kept?.stars.get(code) ?? [], mode);
   const departed = new Set(held.vacated.map(({ playerCode }) => playerCode));
   const formation = presetNameOf([...held.starters, ...held.vacated], rules.presets);
-  const scoring = teamScoring(held, inputs, formation);
+  // A classic league plays no roles or team instructions (spec/22 `S22.8`): each man scores by his
+  // line's row as the deadline kept it (`S22.6`, `S22.19`).
+  const scoring = mode.classic ? undefined : teamScoring(held, inputs, formation);
   const team = scoreTeam({
     lineup,
     matches: playerMatches,
@@ -171,6 +177,7 @@ export async function teamInGameweek(reads: LeagueReads, inputs: GameweekInputs,
     })),
     benchCells: new Map(lineup.bench.map((code) => [code, benchCell(positions.get(code)!)])),
     team: scoring,
+    ...(mode.classic && { lines }),
   });
   return { team, autoSubs: subs, matchesOf, formation, instructions: instructionsOf(rules), scoring };
 }

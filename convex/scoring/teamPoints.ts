@@ -7,6 +7,7 @@
 import type { Lineup } from "../lineup/lineup";
 import { cellKey, cellOf, type Cell } from "../lineup/pitch";
 import { roleIn } from "../lineup/roles";
+import type { Line } from "../shared/lineNames";
 import type { PlayerCode } from "../shared/players";
 import type { ScoringSet } from "./scoringSet";
 import { inTenths, type DoubleGameweekRule, type MatchStats } from "./values";
@@ -52,6 +53,10 @@ export interface TeamPointsInput {
   /** Its two team instructions and its formation's back line (spec/05, Team instructions; #990),
    *  which score its starters and the bench players who come on. None scores neither. */
   team?: TeamScoring;
+  /** A classic league's men by the line each held at the deadline (spec/22): each is priced by his
+   *  line's row whatever slot he fills (`S22.19`), with no role, instructions or back line (`S22.8`).
+   *  None in any other league. */
+  lines?: ReadonlyMap<PlayerCode, Line | null>;
 }
 
 /** One player's gameweek in the team. */
@@ -60,8 +65,11 @@ export interface SlotPoints {
   /** The cell he is priced at: his slot, the one he came on in, or his bench cell. */
   cell: Cell;
   /** The role he is priced in at `cell`: the one he was given, else the slot's first (spec/05
-   *  Roles). None at a cell off the pitch, which has no roles. */
+   *  Roles). None at a cell off the pitch, which has no roles. In a classic league, which scores no
+   *  roles (spec/22 `S22.8`), it is only the slot's, for the screens that name it. */
   role?: string;
+  /** The line he is priced by in a classic league (`S22.19`), in place of `cell`. */
+  line?: Line;
   /** Whether his points count in the total: a starter not subbed off, or a sub who came on. A
    *  bench player who didn't is shown greyed (spec/14, On screen); so is a starter subbed off. */
   counts: boolean;
@@ -127,10 +135,26 @@ export function scoreTeam(input: TeamPointsInput): TeamPoints {
 function slotPoints(input: TeamPointsInput, playerCode: PlayerCode, cell: Cell, counts: boolean, role?: string, team?: TeamScoring): SlotPoints {
   // A cell off the pitch has no roles: scoreMatch refuses it, with the reason.
   const playing = cellOf(cell) === null ? undefined : roleIn(cell, role).key;
+  if (input.lines !== undefined) return { ...classicSlotPoints(input, input.lines, playerCode, cell, counts), role: playing };
+  return { ...pricedAt(input, playerCode, cell, cell, counts, playing, team), role: playing };
+}
+
+/** His points in a classic league: by his line's row, with no role or team scoring (`S22.8`,
+ *  `S22.19`). A man with no line never counts (`S22.23`: he never starts or comes on; `autoSubs`
+ *  leaves him out before it picks a sub, from the same deadline lines), so one on the bench is
+ *  greyed at his bench cell; one who counts without a line throws, never a guess. */
+function classicSlotPoints(input: TeamPointsInput, lines: ReadonlyMap<PlayerCode, Line | null>, playerCode: PlayerCode, cell: Cell, counts: boolean): Omit<SlotPoints, "role"> {
+  const line = lines.get(playerCode) ?? null;
+  if (line === null && counts) throw new Error(`player ${playerCode} counts in a classic league but held no line at the deadline`);
+  return { ...pricedAt(input, playerCode, cell, line ?? cell, counts), ...(line !== null && { line }) };
+}
+
+/** His points priced `at` a cell or a line, standing in `cell`. */
+function pricedAt(input: TeamPointsInput, playerCode: PlayerCode, cell: Cell, at: Cell | Line, counts: boolean, playing?: string, team?: TeamScoring): SlotPoints {
   const playerMatches = input.matches.get(playerCode);
   if (playerMatches === undefined) throw new Error(`player ${playerCode} has no entry in the gameweek's matches`);
   const matches = playerMatches.map((match) => {
-    const scored = scoreMatch(match.record, input.set, cell, playing, team);
+    const scored = scoreMatch(match.record, input.set, at, playing, team);
     // An override is the match's whole score: no role or instruction line shows beside a total it isn't in.
     if (match.override === undefined) return scored;
     const { role: _overridden, instructions: _alsoOverridden, ...rest } = scored;
@@ -141,7 +165,6 @@ function slotPoints(input: TeamPointsInput, playerCode: PlayerCode, cell: Cell, 
   return {
     playerCode,
     cell,
-    role: playing,
     counts,
     matches,
     matchesCounted: countedMatches(matches, input.doubleGameweekRule),

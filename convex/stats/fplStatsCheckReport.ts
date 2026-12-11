@@ -116,6 +116,6 @@ function pointsIn(
   const whole = record === undefined ? null : statsIfWhole(record);
   const priced = whole === null || fpl === null ? null : withFplStats(whole, fpl);
   const teamScoring = team.team.starters.includes(slot) || slot.counts ? team.scoring : undefined;
-  const fromFpl = priced === null ? null : scoreMatch(priced, set, slot.cell, slot.role, teamScoring).total;
+  const fromFpl = priced === null ? null : scoreMatch(priced, set, slot.line ?? slot.cell, slot.line === undefined ? slot.role : undefined, teamScoring).total;
   return { league: inMatch.points.total, fromFpl, override: override ?? null };
 }
