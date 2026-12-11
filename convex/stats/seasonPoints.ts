@@ -26,8 +26,9 @@ import { seasonOfFixture } from "./seasonStats";
 // by mid-season, so the site-wide part is kept, a row a player and season summed at every
 // position, set afresh just after a record write or a match's move changes what he counts
 // (seasonPointsQueue.ts). A classic league reads him at his line, under classic's own set
-// (spec/22 `S22.13`, `S22.19`), summed beside them. Overrides are few, so they go in on each read. Last season's under the set as it
-// stands, shown before the first match, are scouting/shownSeasonPoints.ts's (#956).
+// (spec/22 `S22.13`, `S22.19`), summed beside them. Overrides are few, so they go in on each read.
+// Last season's under the set as it stands, shown before the first match, are
+// scouting/shownSeasonPoints.ts's (#956).
 
 /** The most overrides one league holds across every season: a commissioner corrects a feed's
  *  mistake a handful of times a season, so this is decades of them. More throws, never a silent
