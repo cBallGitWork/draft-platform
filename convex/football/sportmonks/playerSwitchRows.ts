@@ -1,6 +1,7 @@
 import type { TableNames } from "../../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../../_generated/server";
 import { takeAllOrThrow } from "../../shared/cappedRead";
+import { MATCHES_MOST } from "./fplLinksSync";
 
 // Every place saved league data holds a player by FPL's code, and the rewrite of one row onto
 // Sportmonks' ids: the list the players switch works from (#3156, part of #3018). One player list
@@ -153,14 +154,12 @@ export async function switchKeys(ctx: MutationCtx, kind: StandInKind, codes: Ite
   return keys;
 }
 
-/** The most stand-ins of one kind read: every match FPL has sent, with room. */
-const STAND_INS_MOST = 20_000;
-
 /** Each club or match its switch moved onto a stand-in, by FPL code with the stand-in, that no link
  *  in `sportmonksIds` places yet: the admin's unlinked list once the switch is done (S20.38). */
 export async function unlinkedStandIns(ctx: QueryCtx, kind: StandInKind, sportmonksIds: ReadonlyMap<number, number>): Promise<{ fplCode: number; standIn: number }[]> {
   const held = ctx.db.query("switchStandIns").withIndex("by_kind_and_fplCode", (q) => q.eq("kind", kind));
-  const rows = await takeAllOrThrow(held, STAND_INS_MOST, `More than ${STAND_INS_MOST} ${kind} stand-ins are held`);
+  // No more than every match FPL has sent, as `everyFplMatch` reads them.
+  const rows = await takeAllOrThrow(held, MATCHES_MOST, `More than ${MATCHES_MOST} ${kind} stand-ins are held`);
   return rows.filter(({ fplCode }) => !sportmonksIds.has(fplCode)).map(({ fplCode, standIn }) => ({ fplCode, standIn }));
 }
 
