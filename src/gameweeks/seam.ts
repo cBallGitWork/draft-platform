@@ -21,8 +21,14 @@ export type LeagueGameweeksView = {
 export type WaiversNow = {
   /** The gameweek under way, in the lock, when waivers can't run; null outside it. */
   underWay: number | null;
-  /** How many pending claims a run now would decide (runsAhead.ts's `claimsDueAt`). */
+  /** How many pending claims a run now would decide (runsAhead.ts's `claimsDueAt`), the panel's
+   *  Claims due and its confirm's count. */
   claimsDue: number;
+  /** Free agency now: open from the first run after a gameweek to the next deadline, locked from
+   *  the deadline to the gameweek's last match, closed between and before the draft is over. */
+  freeAgency: "closed" | "open" | "locked";
+  /** The league's next run, or null with none ahead. */
+  nextRun: number | null;
 };
 
 export type GameweeksSeam = { useLeagueGameweeks(leagueId: Id<"leagues">): LeagueGameweeksView };

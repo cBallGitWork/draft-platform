@@ -48,6 +48,14 @@ export const setFailedWords = failedWords("the gameweek wasn't changed");
 /** The Waivers panel (the approved picture's; spec/08 `S08.31`, Craig's answers on #2865). The
  *  greyed button's line is the server's own refusal in the lock (convex/waivers/runNowWords.ts). */
 export const waiversPanelTitle = "Waivers";
+/** The panel's facts above the button: free agency's state, the next run and the claims due, in
+ *  the words Craig approved for this panel on 10 Dec 2026 (#2865), matching Run waivers now. */
+export const waiversFactWords = {
+  freeAgency: "Free agency",
+  freeAgencyStates: { closed: "Closed", open: "Open", locked: "Locked" },
+  nextRun: "Next run",
+  claimsDue: "Claims due",
+} as const;
 export const runNowWords = {
   button: "Run waivers now",
   line: "Opens free agency. Can't be undone.",

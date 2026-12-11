@@ -1,17 +1,22 @@
 // Run waivers now on Commissioner › Gameweeks (spec/08 `S08.31`; Craig's answers on #2865), built
 // to docs/design/approved/commissioner-gameweeks: the Waivers panel's button and its line, its
-// confirm in its place counting the claims a run now would decide, and greyed in the lock.
+// confirm in its place counting the claims a run now would decide, and greyed in the lock; above
+// it, free agency's state, the next run and the claims due.
 
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it } from "vitest";
 import { runNowRefusals } from "../../../convex/waivers/waiverRunNow";
 import { COMMISSIONER_PATH } from "../../../src/frame/menu";
-import { runNowWords, waiversPanelTitle } from "../../../src/gameweeks/words";
-import { CLAIMS_DUE } from "../../support/src/gameweeks.harness";
+import { runNowWords, waiversFactWords, waiversPanelTitle } from "../../../src/gameweeks/words";
+import { whenWords } from "../../../src/shared/when/words";
+import { noFigureWords } from "../../../src/shared/words";
+import { CLAIMS_DUE, WAIVERS_NOW } from "../../support/src/gameweeks.harness";
 import { coCommissioned, commissioner, managerIn, openApp, panel } from "../../support/src/shell.harness";
 
 const waivers = async () => within(await panel(waiversPanelTitle));
+/** A fact's value on the panel, by its label. */
+const fact = async (label: string) => (await waivers()).getByText(label).nextElementSibling?.textContent;
 const runButton = async () => (await waivers()).getByRole("button", { name: runNowWords.button }) as HTMLButtonElement;
 
 it.each([
@@ -58,9 +63,26 @@ it("S08.31 a run the server refuses says why, the confirm still open", async () 
 
 it("S08.31 in the lock the button is greyed, with the line naming the gameweek under way", async () => {
   const app = openApp(COMMISSIONER_PATH, commissioner);
-  app.gameweeks.useLeagueGameweeks.mockReturnValue({ ...app.gameweeks.view, waivers: { underWay: 11, claimsDue: 0 } });
+  app.gameweeks.useLeagueGameweeks.mockReturnValue({ ...app.gameweeks.view, waivers: { ...WAIVERS_NOW, underWay: 11, claimsDue: 0, freeAgency: "locked" } });
   app.becomes(commissioner);
 
   expect((await runButton()).disabled).toBe(true);
   expect((await waivers()).getByText(runNowWords.locked(11))).toBeTruthy();
+  expect(await fact(waiversFactWords.freeAgency)).toBe(waiversFactWords.freeAgencyStates.locked);
+});
+
+it("S08.31 above the button, free agency's state, the next run and the claims due", async () => {
+  openApp(COMMISSIONER_PATH, commissioner);
+  expect(await fact(waiversFactWords.freeAgency)).toBe(waiversFactWords.freeAgencyStates.closed);
+  expect(await fact(waiversFactWords.nextRun)).toBe(whenWords(WAIVERS_NOW.nextRun!));
+  expect(await fact(waiversFactWords.claimsDue)).toBe(String(CLAIMS_DUE));
+});
+
+it("S08.31 free agency open, and a dash for the next run with none ahead", async () => {
+  const app = openApp(COMMISSIONER_PATH, commissioner);
+  app.gameweeks.useLeagueGameweeks.mockReturnValue({ ...app.gameweeks.view, waivers: { ...WAIVERS_NOW, freeAgency: "open", nextRun: null } });
+  app.becomes(commissioner);
+
+  expect(await fact(waiversFactWords.freeAgency)).toBe(waiversFactWords.freeAgencyStates.open);
+  expect(await fact(waiversFactWords.nextRun)).toBe(noFigureWords);
 });
