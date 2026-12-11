@@ -5614,6 +5614,13 @@
               }
             },
             "optional": true
+          },
+          "coloursChosen": {
+            "fieldType": {
+              "type": "literal",
+              "value": true
+            },
+            "optional": true
           }
         }
       }
