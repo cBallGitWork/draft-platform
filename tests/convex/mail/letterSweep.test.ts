@@ -220,6 +220,8 @@ const NO_LETTER: Record<string, string> = {
   "leagues/lastLeague:switchTo": "Not a change to the league: which league the caller's own screens open (spec/13)",
   "admin/testMode:resetLeague": "spec/20 S20.26 names no letter for test mode's reset: a staging-only tool for the admin's own testing, never on live",
   "admin/testMode:nextWaiverRun": "spec/20 S20.26 names no letter for test mode's next waiver run: a staging-only tool, and the run it starts is the league's own (spec/08)",
+  "waivers/waiverRunNow:runNow":
+    "spec/08 S08.31: a run now tells managers in Mail through the run's own letters, each claim's (S16.5's waiver results; Craig, 10 Dec 2026, on #2865: \"managers told in Mail\"), never one about the press",
 };
 
 /** Each letter filed in the league, oldest first, as who it went to. */
