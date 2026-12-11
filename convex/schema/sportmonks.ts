@@ -229,12 +229,16 @@ export const sportmonksTables = {
     "competition",
   ]),
   /** Each FPL player code saved league data still holds that no Sportmonks man is linked to, and
-   *  when a search first found it (football/sportmonks/savedPlayerCodes.ts): what the players switch
-   *  waits on (Craig, 12 Nov 2026, on #1423: "Wait for every link"). Gone once linked or no longer held. */
-  /** `pastSeasonLoad`: found by a past season's load, which saves no row of his (S20.35), so he
-   *  stays listed till linked rather than till no saved row holds him; `name`: his name from that
-   *  season's FPL player list, kept here as no `pastSeasonPlayers` row of his is saved. */
-  unlinkedSavedPlayers: defineTable({ fplCode: v.number(), since: v.number(), pastSeasonLoad: v.optional(v.literal(true)), name: v.optional(v.string()) }).index("by_fplCode", ["fplCode"]).index("by_since", ["since"]),
+   *  when a search first found it (football/sportmonks/savedPlayerCodes.ts), on the admin's list
+   *  (S14.38). Gone once linked or no longer held. */
+  /** `standIn`: the key his saved rows were moved onto, never his FPL code, once players went onto
+   *  Sportmonks' ids without a link for him (S20.37); below zero, so no Sportmonks id is one. He
+   *  stays listed till linked rather than till no saved row holds his FPL code. `name`: his name,
+   *  kept here as no row keyed on his FPL code is left to give it. */
+  unlinkedSavedPlayers: defineTable({ fplCode: v.number(), since: v.number(), standIn: v.optional(v.number()), name: v.optional(v.string()) })
+    .index("by_fplCode", ["fplCode"])
+    .index("by_since", ["since"])
+    .index("by_standIn", ["standIn"]),
   /** The players switch under way (migrations/playersOnSportmonksIds.ts), one row: the backup taken
    *  before it, and the table and page it has reached, so a run cut off carries on where it stopped.
    *  Gone once the switch is done. */

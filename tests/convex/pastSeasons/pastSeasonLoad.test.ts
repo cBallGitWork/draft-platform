@@ -49,7 +49,7 @@ test("a batch over the most one call adds is refused whole", async () => {
   expect(await storedRows(t)).toEqual([]);
 });
 
-test("S20.34 S20.35 on Sportmonks' ids, each man is saved on his, and a man no link places is left out and listed till linked", async () => {
+test("S20.34 S20.37 on Sportmonks' ids, each man is saved on his, and a man no link places on his stand-in, listed till linked", async () => {
   const t = freshConvex();
   const rows = sampleRows();
   const players = samplePlayers();
@@ -62,18 +62,19 @@ test("S20.34 S20.35 on Sportmonks' ids, each man is saved on his, and a man no l
   const savedRows = await t.mutation(load.addRows, { rows });
   const savedPlayers = await t.mutation(load.addPlayers, { players });
 
-  const kept = rows.filter((row) => row.playerCode !== unplaced);
-  expect(savedRows).toBe(kept.length);
-  expect(await storedRows(t)).toEqual(kept.map((row) => ({ ...row, playerCode: sportmonksIdOf({ code: row.playerCode }) })));
-  const linkedPlayers = players.filter((player) => placed.includes(player.playerCode));
-  expect(savedPlayers).toBe(linkedPlayers.length);
-  expect(await storedPlayers(t)).toEqual(linkedPlayers.map((player) => ({ ...player, playerCode: sportmonksIdOf({ code: player.playerCode }) })));
+  const standIns = new Map((await t.run((ctx) => ctx.db.query("unlinkedSavedPlayers").collect())).map(({ fplCode, standIn }) => [fplCode, standIn]));
+  const keyOf = (code: number) => (placed.includes(code) ? sportmonksIdOf({ code }) : standIns.get(code));
+  expect(standIns.get(unplaced)).toBeLessThan(0);
+  expect(savedRows).toBe(rows.length);
+  expect(await storedRows(t)).toEqual(rows.map((row) => ({ ...row, playerCode: keyOf(row.playerCode) })));
+  expect(savedPlayers).toBe(players.length);
+  expect(await storedPlayers(t)).toEqual(players.map((player) => ({ ...player, playerCode: keyOf(player.playerCode) })));
   const unlisted = players.map((player) => player.playerCode).filter((code) => !placed.includes(code));
   const listed = async () => (await t.run((ctx) => ctx.db.query("unlinkedSavedPlayers").collect())).map(({ fplCode }) => fplCode).sort();
   expect(await listed()).toEqual(unlisted.sort());
   expect(unlisted).toContain(unplaced);
 
-  // No saved row holds them, so the daily search finds nothing, yet they wait on the list till linked.
+  // No saved row holds their FPL codes, so the daily search finds nothing, yet they wait on the list till linked.
   await t.mutation(internal.football.sportmonks.savedPlayerCodes.noteUnlinked, { fplCodes: [], ranAt: 1 });
   expect(await listed()).toEqual(unlisted.sort());
   await t.run((ctx) => insertPlayerLinks(ctx, unlisted.map((code) => ({ code }))));
@@ -81,7 +82,7 @@ test("S20.34 S20.35 on Sportmonks' ids, each man is saved on his, and a man no l
   expect(await listed()).toEqual([]);
 });
 
-test("S20.35 a man a past season's load leaves out on Sportmonks' ids keeps that season's name on the admin's unlinked list", async () => {
+test("S20.37 a man a past season's load puts on a stand-in keeps that season's name on the admin's unlinked list, and a second load keeps the same stand-in", async () => {
   const t = freshConvex();
   const players = samplePlayers();
   const [unplaced, ...placed] = players;
@@ -95,4 +96,10 @@ test("S20.35 a man a past season's load leaves out on Sportmonks' ids keeps that
 
   const listed = await t.query(internal.football.sportmonks.savedPlayerCodes.unlinkedSaved, {});
   expect(listed.find(({ fplCode }) => fplCode === unplaced.playerCode)?.name).toBe(unplaced.fullName);
+
+  const standInOf = async () => (await t.run((ctx) => ctx.db.query("unlinkedSavedPlayers").collect())).find(({ fplCode }) => fplCode === unplaced.playerCode)?.standIn;
+  const first = await standInOf();
+  await t.mutation(load.addPlayers, { players: [{ ...unplaced, season: SAMPLE_SEASON - 1 }] });
+  expect(await standInOf()).toBe(first);
+  expect((await storedPlayers(t)).filter(({ playerCode }) => playerCode === first)).toHaveLength(2);
 });

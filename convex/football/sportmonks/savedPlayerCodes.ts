@@ -11,8 +11,8 @@ import { sportmonksToken } from "./sportmonks";
 
 // Every FPL player code saved league data still holds that no Sportmonks man is linked to (#3016),
 // and, once players are on Sportmonks' ids, each man FPL lists whom no link places, hidden till
-// linked (#3017), and how long each has waited: what the players switch waits on (Craig, 12 Nov 2026, on #1423:
-// "Wait for every link"; any player the conversion can't place goes on the admin's list). Searched
+// linked (#3017), and how long each has waited: the admin's list (S14.38). The players switch no
+// longer waits on it: a man still on it moves onto a stand-in key (S20.37). Searched
 // a page at a time, once a day at 06:00 UK rather than after each six-hourly link run, as it reads
 // every row of about 30 tables (Craig, 8 Dec 2026, on #3024), and on demand:
 // `npx convex run football/sportmonks/savedPlayerCodes:findUnlinked '{}'`. Until the admin
@@ -166,7 +166,7 @@ export const noteUnlinked = internalMutation({
     const rows = await heldUnlinked(ctx);
     const held = new Set(rows.map(({ fplCode }) => fplCode));
     for (const row of rows) {
-      const stays = now.has(row.fplCode) || (row.pastSeasonLoad === true && !(await isLinked(ctx, row.fplCode)));
+      const stays = now.has(row.fplCode) || (row.standIn !== undefined && !(await isLinked(ctx, row.fplCode)));
       if (!stays) await ctx.db.delete("unlinkedSavedPlayers", row._id);
     }
     for (const fplCode of now) if (!held.has(fplCode)) await ctx.db.insert("unlinkedSavedPlayers", { fplCode, since: ranAt });
@@ -183,37 +183,60 @@ async function isLinked(ctx: QueryCtx, fplCode: number): Promise<boolean> {
   return link !== null;
 }
 
-/** A past season's `rows` (pastSeasonLoad.ts) as `table` saves them: as they come while players are
- *  on FPL's codes; otherwise each on Sportmonks' ids (S20.34), and a row naming a man no link
- *  places left out, never saved on his FPL code, and he put on the admin's list till linked (S20.35). */
-export async function onPlayerKey<Row extends Record<string, unknown>>(ctx: MutationCtx, table: PlayerCodeTable, rows: readonly Row[]): Promise<readonly Row[]> {
-  const links = await playerKeyLinks(ctx);
-  if (links === null) return rows;
-  const sportmonksIds = new Map(links.map(({ code, fplCode }) => [fplCode, code]));
-  // Each man left out, with his name where the row gives one (a past season's FPL player list).
-  const unplaced = new Map<number, string | undefined>();
-  const placed = rows.flatMap((row) => {
-    const missing = playerCodesOf(table, row).filter((code) => !sportmonksIds.has(code));
-    const name = typeof row.fullName === "string" ? row.fullName : undefined;
-    for (const code of missing) unplaced.set(code, name ?? unplaced.get(code));
-    return missing.length > 0 ? [] : [rowOnSportmonksIds(table, row, sportmonksIds)];
-  });
+/** The key each of `unplaced`'s FPL codes moves onto when players go onto Sportmonks' ids with no
+ *  link for him (S20.37: "stop worrying about fpl codes"): the stand-in kept on his row of the
+ *  admin's list, or the next below the lowest given, his row made or given it, and his name kept
+ *  there where `unplaced` has one. Every saved row of his moves onto the same one. */
+export async function standInKeys(ctx: MutationCtx, unplaced: ReadonlyMap<number, string | undefined>): Promise<Map<number, number>> {
+  const keys = new Map<number, number>();
   for (const [fplCode, name] of unplaced) {
     const held = await ctx.db
       .query("unlinkedSavedPlayers")
       .withIndex("by_fplCode", (q) => q.eq("fplCode", fplCode))
       .first();
-    const named = name === undefined ? {} : { name };
-    if (held === null) await ctx.db.insert("unlinkedSavedPlayers", { fplCode, since: Date.now(), pastSeasonLoad: true, ...named });
-    else if (held.pastSeasonLoad !== true || (name !== undefined && held.name !== name)) await ctx.db.patch("unlinkedSavedPlayers", held._id, { pastSeasonLoad: true, ...named });
+    const named = name === undefined || held?.name === name ? {} : { name };
+    if (held?.standIn !== undefined) {
+      keys.set(fplCode, held.standIn);
+      if ("name" in named) await ctx.db.patch("unlinkedSavedPlayers", held._id, named);
+      continue;
+    }
+    const lowest = await ctx.db
+      .query("unlinkedSavedPlayers")
+      .withIndex("by_standIn", (q) => q.gte("standIn", -Infinity).lt("standIn", 0))
+      .first();
+    const standIn = (lowest?.standIn ?? 0) - 1;
+    if (held === null) await ctx.db.insert("unlinkedSavedPlayers", { fplCode, since: Date.now(), standIn, ...named });
+    else await ctx.db.patch("unlinkedSavedPlayers", held._id, { standIn, ...named });
+    keys.set(fplCode, standIn);
   }
-  return placed;
+  return keys;
+}
+
+/** Each FPL code `row` holds that `sportmonksIds` doesn't, with his name where the row gives one (a
+ *  past season's FPL player list, or `players`), added to `unplaced`. */
+export function noteUnplaced(table: PlayerCodeTable | "players", row: Record<string, unknown>, sportmonksIds: ReadonlyMap<number, number>, unplaced: Map<number, string | undefined>): void {
+  const codes = table === "players" ? [row.code as number] : playerCodesOf(table, row);
+  const name = typeof row.fullName === "string" ? row.fullName : undefined;
+  for (const code of codes) if (!sportmonksIds.has(code)) unplaced.set(code, name ?? unplaced.get(code));
+}
+
+/** A past season's `rows` (pastSeasonLoad.ts) as `table` saves them: as they come while players are
+ *  on FPL's codes; otherwise each on Sportmonks' ids (S20.34), a man no link places on his stand-in
+ *  and on the admin's list till linked (S20.37). */
+export async function onPlayerKey<Row extends Record<string, unknown>>(ctx: MutationCtx, table: PlayerCodeTable, rows: readonly Row[]): Promise<readonly Row[]> {
+  const links = await playerKeyLinks(ctx);
+  if (links === null) return rows;
+  const keys = new Map(links.map(({ code, fplCode }) => [fplCode, code]));
+  const unplaced = new Map<number, string | undefined>();
+  for (const row of rows) noteUnplaced(table, row, keys, unplaced);
+  for (const [fplCode, standIn] of await standInKeys(ctx, unplaced)) keys.set(fplCode, standIn);
+  return rows.map((row) => rowOnSportmonksIds(table, row, keys));
 }
 
 /** What the admin links before the switch: each unlinked FPL code saved league data holds, his name
  *  where FPL's player list has him, or else a past season's (S14.16): its saved row's, or, for a man
- *  a past season's load left out on Sportmonks' ids (S20.35), the name kept with him on the list;
- *  and since when he has waited, longest first. */
+ *  on a stand-in since the switch (S20.37), the name kept with him on the list; and since when he
+ *  has waited, longest first. */
 export const unlinkedSaved = internalQuery({
   args: {},
   returns: v.array(v.object({ fplCode: v.number(), name: v.union(v.string(), v.null()), since: v.number() })),

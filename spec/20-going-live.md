@@ -130,6 +130,11 @@ fpl and prem, thats not scalable").
 - A saved player no Premier League squad holds is looked up: Sportmonks' player search by his
   name, confirmed by his date of birth, at whatever club he is at now (Craig, 11 Dec 2026, on
   #3426: "Look them up"). `S20.36`
+- For players, this replaces `S20.35`'s "Wait for every link": the switch goes ahead without a saved
+  player the lookup still can't place. He stays on the admin's unlinked list (`S14.38`), his saved
+  rows keep his name and show him as "left", he scores nothing, and nothing reads or keeps his FPL
+  code (Craig, 11 Dec 2026, on #3426: "Look them up", and "stop worrying about fpl codes, for the
+  love of god we cant rely on fpl code, we dont need it now"). `S20.37`
 
 ## Test mode and the nightly run
 

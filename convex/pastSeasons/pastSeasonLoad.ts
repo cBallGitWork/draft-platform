@@ -2,7 +2,7 @@
 // old rows cleared a page at a time, then its rows added a batch at a time; its match rows, and its
 // FPL players with their names and clubs (#3090). Internal, so only a signed-in deployment admin's
 // CLI calls them. Once players are on Sportmonks' ids (S20.34), each man is saved on his through
-// the link, and a man no link places is left out and goes on the admin's unlinked list (S20.35).
+// the link, and a man no link places on his stand-in, on the admin's unlinked list (S20.37).
 
 import { v } from "convex/values";
 import { internalMutation, type MutationCtx } from "../_generated/server";

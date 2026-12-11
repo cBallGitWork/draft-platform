@@ -3,7 +3,7 @@ import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { internalAction, internalMutation, internalQuery } from "../_generated/server";
 import { PLAYER_CODE_TABLES, playerCodesOf, rowOnSportmonksIds, type PlayerCodeTable } from "../football/sportmonks/playerSwitchRows";
-import { searchUnlinked } from "../football/sportmonks/savedPlayerCodes";
+import { noteUnplaced, standInKeys } from "../football/sportmonks/savedPlayerCodes";
 import { keepScoutingPlayer } from "../scouting/scoutingPlayers";
 import { saveSetting, savedSetting } from "../shared/platformSettingRows";
 
@@ -11,10 +11,10 @@ import { saveSetting, savedSetting } from "../shared/platformSettingRows";
 // row, past seasons included, converted to it once (Craig, 12 Nov 2026, on #1423; S20.34). It
 // rewrites every row of every place playerSwitchRows.ts lists a page at a time, then turns each
 // `players` row's `code` into his Sportmonks id with FPL's kept in `fplCode`, and last sets the
-// `playerKey` setting to `sportmonksId`. It starts only once the unlinked search, run afresh, finds
-// no unlinked player in saved league data ("Wait for every link", S20.35), and only with a backup
-// taken (S20.9: a run that throws part-way leaves some rows on each key, which reverting code
-// doesn't undo). A run cut off carries on from the page it reached; run again once done, it does
+// `playerKey` setting to `sportmonksId`. It no longer waits for every link: a man no link places
+// moves onto a stand-in key, never his FPL code, his `players` row marked left, and he stays on the
+// admin's unlinked list (S20.37). It starts only with a backup taken (S20.9: a run that throws
+// part-way leaves some rows on each key, which reverting code doesn't undo). A run cut off carries on from the page it reached; run again once done, it does
 // nothing. Run it with no match on, so nothing writes an FPL code mid-run, on each deployment:
 //   npx convex export --path players-switch-backup.zip
 //   npx convex run migrations/playersOnSportmonksIds:switchPlayers '{"exportedTo":"players-switch-backup.zip"}'
@@ -59,15 +59,26 @@ export const switchPage = internalMutation({
     const sportmonksIds = new Map(links.map(({ code, fplCode }) => [fplCode, code]));
     const table = run.table as PlayerCodeTable | typeof PLAYERS;
     const page = await ctx.db.query(table).paginate({ numItems: ROWS_A_PAGE, cursor: run.cursor });
+    // A man no link places moves onto his stand-in, the same one in every place (S20.37).
+    const unplaced = new Map<number, string | undefined>();
+    for (const row of page.page) noteUnplaced(table, row, sportmonksIds, unplaced);
+    const standIns = await standInKeys(ctx, unplaced);
+    const keys = new Map([...sportmonksIds, ...standIns]);
     for (const { _id, _creationTime, ...row } of page.page) {
       if (table === PLAYERS) {
         const { code } = row as { code: number };
         const id = sportmonksIds.get(code);
-        if (id === undefined) throw new Error(`FPL player code ${code} in players has no Sportmonks link`);
-        await ctx.db.patch("players", _id as Id<"players">, { code: id, fplCode: code });
-        await keepScoutingPlayer(ctx, id);
+        // He keeps his name, marked left, and no FPL code (S20.37).
+        if (id === undefined) {
+          const standIn = standIns.get(code);
+          if (standIn === undefined) throw new Error(`FPL player code ${code} in players has no Sportmonks link or stand-in`);
+          await ctx.db.patch("players", _id as Id<"players">, { code: standIn, left: true });
+        } else {
+          await ctx.db.patch("players", _id as Id<"players">, { code: id, fplCode: code });
+          await keepScoutingPlayer(ctx, id);
+        }
       } else if (playerCodesOf(table, row).length > 0) {
-        await ctx.db.replace(table, _id as never, rowOnSportmonksIds(table, row, sportmonksIds) as never);
+        await ctx.db.replace(table, _id as never, rowOnSportmonksIds(table, row, keys) as never);
       }
     }
     if (!page.isDone) {
@@ -96,9 +107,6 @@ export const switchPlayers = internalAction({
     if (state.done) return null;
     if (!state.started) {
       if (exportedTo === undefined || exportedTo.trim() === "") throw new Error("Take a backup first (`npx convex export --path <file>`), then name it as exportedTo");
-      await searchUnlinked(ctx, Date.now());
-      const unlinked = await ctx.runQuery(internal.football.sportmonks.savedPlayerCodes.unlinkedSaved, {});
-      if (unlinked.length > 0) throw new Error(`Wait for every link: ${unlinked.length} players in saved league data have no Sportmonks link (savedPlayerCodes:unlinkedSaved)`);
       await ctx.runMutation(internal.migrations.playersOnSportmonksIds.start, { exportedTo });
     }
     const links = await ctx.runQuery(internal.football.sportmonks.savedPlayerCodes.linkedPlayers, {});
