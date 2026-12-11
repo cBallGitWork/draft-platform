@@ -123,7 +123,7 @@ describe("the gameweeks page", () => {
 
   it("an unticked gameweek shows unticked and Not used; the scoring start says so", async () => {
     const app = openApp(COMMISSIONER_PATH, commissioner);
-    app.gameweeks.useLeagueGameweeks.mockReturnValue({ gameweeks: season([17, 18]), scoringStart: SCORING_START, setUsed: app.gameweeks.setUsed });
+    app.gameweeks.useLeagueGameweeks.mockReturnValue({ ...app.gameweeks.view, gameweeks: season([17, 18]) });
     app.becomes(commissioner);
 
     expect(await isTicked(17)).toBe(false);
@@ -181,7 +181,7 @@ describe("the gameweeks page", () => {
 
   it("says so while the gameweeks load", async () => {
     const app = openApp(COMMISSIONER_PATH, commissioner);
-    app.gameweeks.useLeagueGameweeks.mockReturnValue({ gameweeks: undefined, scoringStart: undefined, setUsed: app.gameweeks.setUsed });
+    app.gameweeks.useLeagueGameweeks.mockReturnValue({ ...app.gameweeks.view, gameweeks: undefined, scoringStart: undefined });
     app.becomes(commissioner);
 
     expect((await screen.findByRole("status")).textContent).toBe(loadingWords);
@@ -193,7 +193,7 @@ describe("the season widget", () => {
   it("counts the gameweeks played, names those not used, and gives the scoring start and the next deadline", async () => {
     const app = openApp(COMMISSIONER_PATH, commissioner);
     const gameweeks = season([15, 29]);
-    app.gameweeks.useLeagueGameweeks.mockReturnValue({ gameweeks, scoringStart: SCORING_START, setUsed: app.gameweeks.setUsed });
+    app.gameweeks.useLeagueGameweeks.mockReturnValue({ ...app.gameweeks.view, gameweeks });
     app.becomes(commissioner);
 
     expect(await seasonFact(seasonWords.plays)).toBe(`${PL_GAMEWEEKS - 2}${seasonWords.playsOf(PL_GAMEWEEKS)}`);

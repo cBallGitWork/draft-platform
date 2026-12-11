@@ -9,12 +9,19 @@ import { season } from "../../support/src/gameweeks.harness";
 import { liveGameweeks } from "../../../src/gameweeks/liveGameweeks";
 import { setFailedWords } from "../../../src/gameweeks/words";
 import { A_LEAGUE_ID } from "../../support/src/convexReact.harness";
+import { GAMEWEEK_12_CLOCK, WEDNESDAY_NOON } from "../../support/src/waiverClock.harness";
+import { MINUTE_MS } from "../../../convex/shared/time";
 
-const convex = vi.hoisted(() => ({ ofLeague: vi.fn(), scoringStart: vi.fn(), setUsed: vi.fn() }));
+const convex = vi.hoisted(() => ({ ofLeague: vi.fn(), scoringStart: vi.fn(), setUsed: vi.fn(), clock: vi.fn(), pending: vi.fn(), runNow: vi.fn() }));
 vi.mock("convex/react", async () =>
   (await import("../../support/src/convexReact.harness")).fakeConvexReact({
-    queries: { "gameweeks/leagueGameweeks:ofLeague": convex.ofLeague, "gameweeks/scoringStart:ofLeague": convex.scoringStart },
-    mutations: { "gameweeks/leagueGameweeks:setUsed": convex.setUsed },
+    queries: {
+      "gameweeks/leagueGameweeks:ofLeague": convex.ofLeague,
+      "gameweeks/scoringStart:ofLeague": convex.scoringStart,
+      "waivers/waiverClock:clockOf": convex.clock,
+      "waivers/waiverClaims:pending": convex.pending,
+    },
+    mutations: { "gameweeks/leagueGameweeks:setUsed": convex.setUsed, "waivers/waiverRunNow:runNow": convex.runNow },
   }),
 );
 
@@ -54,4 +61,28 @@ test("any other failure is logged and said plainly", async () => {
 
   expect(await view().setUsed(17, true)).toBe(setFailedWords);
   expect(logged).toHaveBeenCalledWith("Ticking gameweek 17 failed:", failure);
+});
+
+test("S08.31 the Waivers panel's claims due count those a run now would decide, at the minute, with the lock read from the hour's clock", () => {
+  vi.useFakeTimers({ now: WEDNESDAY_NOON });
+  convex.clock.mockReturnValue(GAMEWEEK_12_CLOCK);
+  convex.pending.mockReturnValue([{ claimableFrom: WEDNESDAY_NOON }, { claimableFrom: null }, { claimableFrom: WEDNESDAY_NOON + MINUTE_MS }]);
+  expect(view().waivers).toEqual({ underWay: null, claimsDue: 2 });
+  expect(convex.clock).toHaveBeenLastCalledWith({ leagueId: A_LEAGUE_ID, hour: WEDNESDAY_NOON });
+
+  // Gameweek 12 begun and under way: the lock.
+  const [{ deadline }] = GAMEWEEK_12_CLOCK.gameweeks;
+  vi.setSystemTime(deadline! + MINUTE_MS);
+  convex.clock.mockReturnValue({ ...GAMEWEEK_12_CLOCK, underWay: [12] });
+  expect(view().waivers?.underWay).toBe(12);
+  vi.useRealTimers();
+});
+
+test("S08.31 Run waivers now calls waivers/waiverRunNow:runNow, and a refusal comes back as the server's words", async () => {
+  convex.runNow.mockResolvedValue(null);
+  expect(await view().runWaiversNow()).toBeNull();
+  expect(convex.runNow).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID });
+
+  convex.runNow.mockRejectedValue(new ConvexError(REFUSAL));
+  expect(await view().runWaiversNow()).toBe(REFUSAL);
 });

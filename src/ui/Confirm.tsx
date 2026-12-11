@@ -1,5 +1,6 @@
-/** A confirm for a step that deletes or removes: the question, then yes, the danger action
- *  (disabled while `busy`), and no. The caller lays it out. */
+/** A confirm: the question, then yes (disabled while `busy`) and no. The caller lays it out. Yes is
+ *  the danger action for a step that deletes or removes, and the action with `plain` for one that
+ *  deletes nothing (Run waivers now, docs/design/approved/commissioner-gameweeks). */
 export function Confirm({
   question,
   yes,
@@ -7,6 +8,7 @@ export function Confirm({
   busy,
   onYes,
   onNo,
+  plain = false,
 }: {
   question: string;
   yes: string;
@@ -14,12 +16,13 @@ export function Confirm({
   busy: boolean;
   onYes: () => void;
   onNo: () => void;
+  plain?: boolean;
 }) {
   return (
     <>
       <p className="text-event">{question}</p>
       <span className="flex flex-wrap gap-2">
-        <button type="button" disabled={busy} onClick={onYes} className="danger-action">
+        <button type="button" disabled={busy} onClick={onYes} className={plain ? "action" : "danger-action"}>
           {yes}
         </button>
         <button type="button" onClick={onNo} className="secondary-action">

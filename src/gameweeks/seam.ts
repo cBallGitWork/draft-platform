@@ -12,6 +12,17 @@ export type LeagueGameweeksView = {
   scoringStart: number | null | undefined;
   /** Ticks (`used`) or unticks a gameweek. */
   setUsed(gameweek: number, used: boolean): Change;
+  /** The Waivers panel's facts at the screen's minute, or undefined while they load. */
+  waivers: WaiversNow | undefined;
+  /** Runs the league's waivers now (`S08.31`). */
+  runWaiversNow(): Change;
+};
+
+export type WaiversNow = {
+  /** The gameweek under way, in the lock, when waivers can't run; null outside it. */
+  underWay: number | null;
+  /** How many pending claims a run now would decide (runsAhead.ts's `claimsDueAt`). */
+  claimsDue: number;
 };
 
 export type GameweeksSeam = { useLeagueGameweeks(leagueId: Id<"leagues">): LeagueGameweeksView };
