@@ -7,7 +7,7 @@ import { internal } from "../../../../convex/_generated/api";
 import { SPORTMONKS_TOKEN_ENV } from "../../../../convex/football/sportmonks/sportmonks";
 import { ANN, freshLeague } from "../../../support/convex/leagues.harness";
 import { bothFeedsHeld } from "../../../support/convex/sportmonks.harness";
-import { insertPlayerLinks } from "../../../support/convex/footballRows.harness";
+import { insertPlayerLinks, sportmonksIdOf } from "../../../support/convex/footballRows.harness";
 import { FPL_BOOTSTRAP_URL } from "../../../../convex/football/football";
 import { saveSetting } from "../../../../convex/shared/platformSettingRows";
 import { fakeFetch, freshConvex, MADE_UP_CODES, pendingJobs, SLOW_TEST } from "../../../support/convex/test.harness";
@@ -119,6 +119,20 @@ async function sakaUnlinkedOn(key: "fplCode" | "sportmonksId") {
 
 test("S20.35: once players are on Sportmonks' ids, a man FPL lists whom no link places, hidden, waits on the admin's list", async () => {
   expect(await sakaUnlinkedOn("sportmonksId")).toEqual([{ fplCode: PLAYER_CODE.saka, name: null, since: RAN_AT }]);
+});
+
+test("S20.35: once players are on Sportmonks' ids, a saved man's Sportmonks id and a stand-in key never go on the admin's list", async () => {
+  const { t, leagueId, teams } = await freshLeague({ managers: [ANN] });
+  const { bootstrap } = recordedFpl();
+  vi.stubGlobal("fetch", fakeFetch(new Map([[FPL_BOOTSTRAP_URL, bootstrap]])));
+  await t.run(async (ctx) => {
+    await insertPlayerLinks(ctx, bootstrap.elements);
+    await saveSetting(ctx, "playerKey", "sportmonksId");
+    await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[0]!, playerCode: sportmonksIdOf({ code: PLAYER_CODE.saka }) });
+    await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[0]!, playerCode: IN_SQUAD });
+  });
+  await t.action(unlinkedCodes.findUnlinked, { ranAt: RAN_AT });
+  expect(await t.query(unlinkedCodes.unlinkedSaved, {})).toEqual([]);
 });
 
 test("S20.35: while players are on FPL's codes, a man FPL lists is never hidden, so he isn't on the list for it", async () => {
