@@ -6,6 +6,8 @@ import type { Cell } from "../../../convex/lineup/pitch";
 import { vidiprinter, type StoredStep, type VidiprinterMatch, type VidiprinterPlayer, type VidiprinterTeam } from "../../../convex/matchup/vidiprinter";
 import { TWO_AT_THE_BACK } from "../../../convex/lineup/presets";
 import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
+import { CLASSIC_SCORING } from "../../../convex/scoring/classicScoring";
+import type { Line } from "../../../convex/shared/lineNames";
 import type { ScoringSet } from "../../../convex/scoring/scoringSet";
 import { pricedRole } from "../../support/convex/scoring.example";
 import { MINUTE_MS } from "../../../convex/shared/time";
@@ -248,8 +250,18 @@ test("a falling step and the same count sent again each show; only a step the sa
 
 test("the full-time line names only the lineups' men, though a man in none has his lines priced", () => {
   const players = new Map(PLAYERS);
-  players.set(CODE.enciso, { name: "Enciso", cell: ATTACK, role: undefined, line: undefined, inLineup:false, team: undefined, inMatch: new Map([[IPSWICH_FOREST, played({ goals_scored: 1 }, 6)]]) });
+  players.set(CODE.enciso, { name: "Enciso", cell: ATTACK, role: undefined, line: undefined, inLineup: false, team: undefined, inMatch: new Map([[IPSWICH_FOREST, played({ goals_scored: 1 }, 6)]]) });
   const lines = vidiprinter([MATCH], players, FIRST_SCORING as ScoringSet);
   expect(lines[0].text).toBe("FT IPS 1–1 NFO: N.Williams 6, Muñoz 5, Murillo 1");
   expect(lines.find((line) => line.text === "41' GOAL Enciso")?.points).toBe("+4");
+});
+
+test("S22.19 in a classic league a goal moves the scorer by his line's row of classic's set, whatever cell he stands in", () => {
+  const goalAs = (line: Line) => {
+    const players = new Map(PLAYERS).set(CODE.williams, { ...PLAYERS.get(CODE.williams)!, line });
+    return vidiprinter([MATCH], players, CLASSIC_SCORING as ScoringSet).find((each) => each.text.startsWith("13' GOAL N.Williams"))?.points;
+  };
+  // He stands up front either way: a goal is 5 to an attacking midfielder and 4 to a forward (`S22.13`).
+  expect(goalAs("AM")).toBe("N.Williams +5, Muñoz +3");
+  expect(goalAs("FWD")).toBe("N.Williams +4, Muñoz +3");
 });
