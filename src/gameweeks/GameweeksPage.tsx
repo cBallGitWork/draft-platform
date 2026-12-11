@@ -10,6 +10,7 @@ import { useChange } from "../shared/useChange";
 import { useNowEachMinute } from "../shared/useMinute";
 import { notSetWords } from "../shared/words";
 import { countdownWords, gameweekShort, gameweekWords, whenWords } from "../shared/when/words";
+import { Facts } from "./Facts";
 import type { LeagueGameweeksView } from "./seam";
 import { WaiversPanel } from "./WaiversPanel";
 import {
@@ -26,7 +27,6 @@ import {
 } from "./words";
 
 const cellClasses = "px-2 text-left align-middle";
-const WIDGET_ROW = "flex items-baseline gap-3 border-t border-panel-rule px-3 py-1 first:border-t-0";
 
 /** The commissioner's gameweeks (spec/13, Gameweeks), built to docs/design/approved/commissioner-gameweeks:
  *  the season in two halves, a tick for each gameweek the league plays, all of its season's by
@@ -164,14 +164,7 @@ function SeasonWidget({
   ] as const;
   return (
     <Panel title={seasonWidgetTitle}>
-      <dl>
-        {facts.map(([label, value]) => (
-          <div key={label} className={WIDGET_ROW}>
-            <dt className="grow">{label}</dt>
-            <dd className="font-semibold">{value}</dd>
-          </div>
-        ))}
-      </dl>
+      <Facts facts={facts} />
     </Panel>
   );
 }

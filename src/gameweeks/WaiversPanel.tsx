@@ -2,11 +2,14 @@ import { useState } from "react";
 import { Confirm } from "../ui/Confirm";
 import { Panel, Problem } from "../ui/Panel";
 import { useChange } from "../shared/useChange";
+import { figureWords, noFigureWords } from "../shared/words";
+import { whenWords } from "../shared/when/words";
+import { Facts } from "./Facts";
 import type { LeagueGameweeksView, WaiversNow } from "./seam";
-import { runNowWords, waiversPanelTitle } from "./words";
+import { runNowWords, waiversFactWords, waiversPanelTitle } from "./words";
 
 /** The Waivers panel under This season (docs/design/approved/commissioner-gameweeks; spec/08
- *  `S08.31`): Run waivers now, the secondary action, with its line; pressed, its confirm in its
+ *  `S08.31`): free agency's state, the next run and the claims due, then Run waivers now, the secondary action, with its line; pressed, its confirm in its
  *  place, counting the claims a run now would decide; in the lock, greyed with the lock's line. */
 export function WaiversPanel({ waivers, runWaiversNow }: { waivers: WaiversNow; runWaiversNow: LeagueGameweeksView["runWaiversNow"] }) {
   const [confirming, setConfirming] = useState(false);
@@ -19,6 +22,13 @@ export function WaiversPanel({ waivers, runWaiversNow }: { waivers: WaiversNow; 
 
   return (
     <Panel title={waiversPanelTitle}>
+      <Facts
+        facts={[
+          [waiversFactWords.freeAgency, waiversFactWords.freeAgencyStates[waivers.freeAgency]],
+          [waiversFactWords.nextRun, waivers.nextRun === null ? noFigureWords : whenWords(waivers.nextRun)],
+          [waiversFactWords.claimsDue, <span className="text-figure">{figureWords(waivers.claimsDue)}</span>],
+        ]}
+      />
       <div className="flex flex-col items-start gap-2 px-3 py-2">
         <Problem problem={problem} />
         {confirming && !locked ? (

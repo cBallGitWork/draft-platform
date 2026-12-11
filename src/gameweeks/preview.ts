@@ -9,8 +9,9 @@ import { weeklySeason } from "./weeklySeason";
 export const previewSeason = weeklySeason(Date.UTC(2026, 7, 15, 10, 0), previewChristmasBreak);
 /** The preview league's scoring start, a gameweek not begun by late October. */
 const PREVIEW_SCORING_START = 11;
-/** Outside the lock, with the picture's 4 claims due. Running them changes nothing, and says so. */
-const PREVIEW_WAIVERS = { underWay: null, claimsDue: 4 };
+/** As the picture draws it: outside the lock, free agency closed, the next run Wednesday at 18:00,
+ *  4 claims due. Running them changes nothing, and says so. */
+const PREVIEW_WAIVERS = { underWay: null, claimsDue: 4, freeAgency: "closed", nextRun: Date.UTC(2026, 10, 18, 18, 0) } as const;
 export const previewGameweeks: GameweeksSeam = {
   useLeagueGameweeks: () => ({
     gameweeks: previewSeason,
