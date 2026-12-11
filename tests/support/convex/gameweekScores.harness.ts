@@ -3,7 +3,7 @@
 // changes to a team's lineup or squad the tests make. How the match's records land is in
 // gameweekScoresMatch.harness.ts; the site's scoring-set fixes in gameweekScoresFixes.harness.ts.
 
-import { api } from "../../../convex/_generated/api";
+import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { positionOfSlot, type Cell } from "../../../convex/lineup/pitch";
 import type { MatchupSide, MatchupSlot } from "../../../convex/matchup/matchupShape";
@@ -150,6 +150,9 @@ export async function scoresLeague({ bobSaves = true, catToo = false, atConvexLi
   });
   return { t, leagueId, annsTeam, bobsTeam, catsTeam };
 }
+
+/** The league's deadline recording keeps each team's lineup as it stood (deadlineStars.ts). */
+export const keepDeadline = ({ t, leagueId }: ScoresLeague) => t.mutation(internal.stars.deadlineStars.storeLeague, { leagueId, gameweek: GAMEWEEK });
 
 /** Hull's and Everton's club rows, which scoresLeague doesn't hold, as the football sync holds them. */
 export const holdHullAndEverton = ({ t }: ScoresLeague) => t.run((ctx) => insertClubs(ctx, [HULL_CITY, EVERTON_CLUB]));
