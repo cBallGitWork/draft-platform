@@ -16,6 +16,8 @@ import { priceFor } from "../scoring/priced";
 import { rankAmong } from "../shared/ranks";
 import { MINUTES_STAT } from "../stats/matchRecords";
 import type { ScoringRule, ScoringSet } from "../scoring/scoringSet";
+import { CLASSIC_SCORING } from "../scoring/classicScoring";
+import { LINE_NAMES } from "../shared/lineNames";
 
 /** How the Squad tab's match was priced: from his slot in a lineup, at his best position, or there
  *  but not counted: a bench player who didn't come on, at his best position, or his other match in
@@ -80,11 +82,22 @@ export function basePoints(record: MatchStats | null, set: ScoringSet, positions
  *  it. A match whose stats are null (his whole record hasn't arrived) adds nothing, and a player
  *  with no match has none. The season rows' sums, this season's and last's. */
 export function pointsAtEveryPosition(matches: Iterable<{ stats: MatchStats | null; set: ScoringSet }>): Record<string, number> {
+  return summedAt(matches, POSITIONS, ({ stats, set }, position) => basePoints(stats, set, [position])[0].total);
+}
+
+/** His matches' base points added up at each line under classic's own set, by line, as a classic
+ *  league prices him (spec/22 `S22.13`, `S22.19`): pointsAtEveryPosition's sums for its lists. */
+export function pointsAtEveryLine(matches: Iterable<MatchStats | null>): Record<string, number> {
+  return summedAt(matches, LINE_NAMES, (stats, line) => scoreMatch(stats, CLASSIC_SCORING, line).total);
+}
+
+/** Each match's points at each of `places` added up, by place; a null price adds nothing. */
+function summedAt<Match, Place extends string>(matches: Iterable<Match>, places: readonly Place[], price: (match: Match, place: Place) => number | null): Record<string, number> {
   const sums: Record<string, number> = {};
-  for (const { stats, set } of matches) {
-    for (const position of POSITIONS) {
-      const points = basePoints(stats, set, [position])[0].total;
-      if (points !== null) sums[position] = (sums[position] ?? 0) + points;
+  for (const match of matches) {
+    for (const place of places) {
+      const points = price(match, place);
+      if (points !== null) sums[place] = (sums[place] ?? 0) + points;
     }
   }
   return sums;

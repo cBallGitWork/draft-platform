@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated/server";
-import { pointsAtEveryPosition } from "../playerCard/cardPoints";
+import { pointsAtEveryLine, pointsAtEveryPosition } from "../playerCard/cardPoints";
 import type { StoredScoringSet } from "../scoring/scoringSetShape";
 import { siteScoringAt } from "../scoring/siteVersions";
 import { takeAllOrThrow } from "../shared/cappedRead";
@@ -10,7 +10,8 @@ import { eachPlayerPage, seasonRowOf } from "../stats/seasonRebuilds";
 // Last season's points under the site's scoring as it stands (#1114): what auto-pick falls back on
 // (spec/04, Auto-pick) and what Scouting shows before the new season's first match (spec/19, #956).
 // Each player in last season's copied matches (pastSeasonRows.ts) gets a row, his matches priced at
-// every position under today's set, so he is read at his main position now (lastSeasonPoints.ts);
+// every position under today's set, so he is read at his main position now (lastSeasonPoints.ts),
+// and at every line under classic's own set, which a classic league reads (spec/22 `S22.19`);
 // one in the data who played none is on 0, and a newcomer, "Not in last season's data" (Craig,
 // 4 Nov 2026), has none. Last season is the newest one copied. A paged job sets the rows afresh,
 // run after the copy (scripts/past-season.mjs) and whenever a version of the site's set takes
@@ -44,7 +45,7 @@ async function repricePlayer(ctx: MutationCtx, season: number, playerCode: numbe
     return;
   }
   const matches = copied.flatMap(({ match }) => (match === null ? [] : [{ stats: match.stats, set }]));
-  const kept = { season, playerCode, points: pointsAtEveryPosition(matches) };
+  const kept = { season, playerCode, points: pointsAtEveryPosition(matches), lines: pointsAtEveryLine(matches.map(({ stats }) => stats)) };
   if (row === null) await ctx.db.insert("pastSeasonPoints", kept);
   else await ctx.db.replace("pastSeasonPoints", row._id, kept);
 }

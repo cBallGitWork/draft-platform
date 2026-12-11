@@ -1,6 +1,7 @@
 import { v, type Infer } from "convex/values";
 import { query } from "../_generated/server";
 import { slotPosition } from "../lineup/pitchShape";
+import { cardLinesIn } from "../positions/playerLines";
 import { positionListFrom } from "../positions/playerPositions";
 import { howPositionsCount } from "../positions/positionSettings";
 import { rankOfPlayer } from "./cardPoints";
@@ -38,9 +39,12 @@ export const atPosition = query({
     if (players.length === 0) await checkScoutingPlayersHeld(ctx);
     const how = await howPositionsCount(ctx, leagueId);
     const { pointsOf } = await shownSeasonPoints(ctx, leagueId);
-    const points = players
-      .filter((player) => positionListFrom(player.positions, how).includes(position))
-      .map(({ code }) => ({ code, points: pointsOf(code, [position]) }));
+    const lineOf = await cardLinesIn(ctx, leagueId);
+    const points = await Promise.all(
+      players
+        .filter((player) => positionListFrom(player.positions, how).includes(position))
+        .map(async ({ code }) => ({ code, points: pointsOf(code, [position], await lineOf(code)) })),
+    );
     return { place: rankOfPlayer(points, playerCode), of: points.length };
   },
 });

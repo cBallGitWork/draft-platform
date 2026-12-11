@@ -21,6 +21,12 @@ export const playerMatchRecord = v.object({
   stats: v.record(v.string(), v.number()),
 });
 
+/** A player's season summed (playerSeasonPoints, pastSeasonPoints): `points` at each position
+ *  under the site's set, `lines` at each line under classic's own (spec/22 `S22.13`, `S22.19`),
+ *  which a classic league reads. `lines` is absent from a row last set before it was kept, until
+ *  the row is set afresh. */
+export const seasonSums = { points: v.record(v.string(), v.number()), lines: v.optional(v.record(v.string(), v.number())) };
+
 /** One match's place in the window. `fullTimeAt` is when a read first found it at full time;
  *  `completeAt` when every record it needs had arrived (absent while provisional). */
 const matchStatsStatusFields = {
@@ -113,7 +119,7 @@ export const matchStatsTables = {
    *  set afresh from his records whenever one is written. `points` holds the season's sum at each
    *  position (positionTables.ts's POSITIONS), as basePoints prices him there, so a change to his
    *  positions needs no re-pricing. `season` as playerSeasonStats'. */
-  playerSeasonPoints: defineTable({ season: v.number(), playerCode: v.number(), points: v.record(v.string(), v.number()) }).index(
+  playerSeasonPoints: defineTable({ season: v.number(), playerCode: v.number(), ...seasonSums }).index(
     "by_season_and_playerCode",
     ["season", "playerCode"],
   ),

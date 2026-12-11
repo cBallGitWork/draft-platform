@@ -60,6 +60,17 @@ test("a re-price after the set changes moves the rows to the set as it stands", 
   expect((await kept()).get(PALMER.code)?.points.ST).toBe(28);
 });
 
+test("S22.13 S22.19 each row sums his matches at every line under classic's own set, which a change to the site's set never moves", async () => {
+  const lines = async () => (await t.run((ctx) => ctx.db.query("pastSeasonPoints").collect())).map(({ playerCode, lines }) => [playerCode, lines]);
+  await reprice();
+  // A goal and an assist in 90 minutes, twice: appearance 2 and assist 3, with a goal 4 up front
+  // and 5 in every other line; no clean sheet or goals conceded in the record.
+  expect(Object.fromEntries(await lines())).toEqual({ [PALMER.code]: { FWD: 18, AM: 20, CM: 20, DEF: 20, GK: 20 }, [BENCHED.code]: {} });
+  await holdSet(PATCHED, 2, 1);
+  await reprice();
+  expect(Object.fromEntries(await lines())[PALMER.code]).toEqual({ FWD: 18, AM: 20, CM: 20, DEF: 20, GK: 20 });
+});
+
 test("a player no longer in the copied season loses his row", async () => {
   await reprice();
   await t.run(async (ctx) => {
