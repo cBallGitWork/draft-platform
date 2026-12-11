@@ -1,5 +1,5 @@
 // The matches switch (#3165): every saved fixture code moved once onto Sportmonks' ids and the
-// `matchKey` setting turned last (S20.34); it waits for every link (S20.35) and a backup (S20.9).
+// `matchKey` setting turned last (S20.34); it waits on no link (S20.38), only a backup (S20.9).
 // Which places hold fixture codes and how a row is rewritten: matchSwitchRows.test.ts.
 
 import { expect, test } from "vitest";
@@ -88,14 +88,21 @@ test("S20.34: a run cut off part-way carries on from the page it reached", SLOW_
   expect(await savedCodes(league)).toEqual(onSportmonksIds(fplCodes));
 });
 
-test('S20.35: while a match in saved data has no link, the switch refuses to start ("Wait for every link")', SLOW_TEST, async () => {
+test("S20.38: a match no link places doesn't stop the switch: every row of it moves onto one stand-in, none keeps its FPL code, and it stays on the unlinked list", SLOW_TEST, async () => {
   const league = await seededLeague({ unlinked: [HULL_EVERTON] });
   const fplCodes = await savedCodes(league);
 
-  await expect(league.t.action(migration.switchMatches, BACKUP)).rejects.toThrow("Wait for every link: 1 matches in saved data have no Sportmonks link");
+  await league.t.action(migration.switchMatches, BACKUP);
 
-  expect(await savedCodes(league)).toEqual(fplCodes);
-  expect(await league.t.run((ctx) => savedSetting(ctx, "matchKey"))).toBeNull();
+  const standIns = await league.t.run((ctx) => ctx.db.query("switchStandIns").collect());
+  expect(standIns.map(({ kind, fplCode, standIn }) => ({ kind, fplCode, standIn }))).toEqual([{ kind: "match", fplCode: HULL_EVERTON, standIn: -1 }]);
+  const keyOf = (code: number) => (code === HULL_EVERTON ? -1 : sportmonksIdOf({ code }));
+  expect(await savedCodes(league)).toEqual(Object.fromEntries(Object.entries(fplCodes).map(([table, held]) => [table, held.map(keyOf)])));
+  expect(fplCodes.fixtures).toContain(HULL_EVERTON);
+  expect(await league.t.run((ctx) => savedSetting(ctx, "matchKey"))).toBe("sportmonksId");
+  const unlinked = await league.t.query(internal.football.sportmonks.savedMatchCodes.unlinkedMatches, {});
+  expect(unlinked.map(({ fplCode }) => fplCode)).toEqual([HULL_EVERTON]);
+  expect(unlinked[0]!.kickoff).not.toBeNull();
 });
 
 test("S20.9: the switch refuses to start without the backup taken first", SLOW_TEST, async () => {

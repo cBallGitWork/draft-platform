@@ -1,4 +1,6 @@
 import type { TableNames } from "../../_generated/dataModel";
+import type { MutationCtx, QueryCtx } from "../../_generated/server";
+import { takeAllOrThrow } from "../../shared/cappedRead";
 
 // Every place saved league data holds a player by FPL's code, and the rewrite of one row onto
 // Sportmonks' ids: the list the players switch works from (#3156, part of #3018). One player list
@@ -105,14 +107,61 @@ function swapCodes<R extends Row>(table: PlayerCodeTable, row: R, to: (code: num
   return swapPlaceCodes(PLAYER_CODE_PLACES[table], "playerCode", row, to);
 }
 
-/** Every player code a row of `table` holds, in the row's order. */
-export function playerCodesOf(table: PlayerCodeTable, row: Row): number[] {
+/** Every code a row holds where `place` says, in the row's order, `nestedKey` as `swapPlaceCodes`'. */
+export function placeCodesOf(place: CodePlace, nestedKey: string, row: Row): number[] {
   const codes: number[] = [];
-  swapCodes(table, row, (code) => {
+  swapPlaceCodes(place, nestedKey, row, (code) => {
     codes.push(code);
     return code;
   });
   return codes;
+}
+
+/** Every player code a row of `table` holds, in the row's order. */
+export function playerCodesOf(table: PlayerCodeTable, row: Row): number[] {
+  return placeCodesOf(PLAYER_CODE_PLACES[table], "playerCode", row);
+}
+
+/** What the clubs or the matches switch keys. */
+export type StandInKind = "club" | "match";
+
+/** Each of `codes`' keys as the clubs or matches switch moves it: the stand-in it was given, else
+ *  its Sportmonks id through the link, else a new stand-in below the lowest given, kept. So a club
+ *  or match no link places never stops the switch or keeps its FPL code, and every row holding it
+ *  moves onto the same key (S20.38). */
+export async function switchKeys(ctx: MutationCtx, kind: StandInKind, codes: Iterable<number>, sportmonksIds: ReadonlyMap<number, number>): Promise<Map<number, number>> {
+  const keys = new Map<number, number>();
+  for (const fplCode of codes) {
+    if (keys.has(fplCode)) continue;
+    const given = await ctx.db
+      .query("switchStandIns")
+      .withIndex("by_kind_and_fplCode", (q) => q.eq("kind", kind).eq("fplCode", fplCode))
+      .unique();
+    const id = given?.standIn ?? sportmonksIds.get(fplCode);
+    if (id !== undefined) {
+      keys.set(fplCode, id);
+      continue;
+    }
+    const lowest = await ctx.db
+      .query("switchStandIns")
+      .withIndex("by_kind_and_standIn", (q) => q.eq("kind", kind))
+      .first();
+    const standIn = (lowest?.standIn ?? 0) - 1;
+    await ctx.db.insert("switchStandIns", { kind, fplCode, standIn });
+    keys.set(fplCode, standIn);
+  }
+  return keys;
+}
+
+/** The most stand-ins of one kind read: every match FPL has sent, with room. */
+const STAND_INS_MOST = 20_000;
+
+/** Each club or match its switch moved onto a stand-in, by FPL code with the stand-in, that no link
+ *  in `sportmonksIds` places yet: the admin's unlinked list once the switch is done (S20.38). */
+export async function unlinkedStandIns(ctx: QueryCtx, kind: StandInKind, sportmonksIds: ReadonlyMap<number, number>): Promise<{ fplCode: number; standIn: number }[]> {
+  const held = ctx.db.query("switchStandIns").withIndex("by_kind_and_fplCode", (q) => q.eq("kind", kind));
+  const rows = await takeAllOrThrow(held, STAND_INS_MOST, `More than ${STAND_INS_MOST} ${kind} stand-ins are held`);
+  return rows.filter(({ fplCode }) => !sportmonksIds.has(fplCode)).map(({ fplCode, standIn }) => ({ fplCode, standIn }));
 }
 
 /** A row of `table` on Sportmonks' ids: each FPL code it holds swapped through `keys`, his

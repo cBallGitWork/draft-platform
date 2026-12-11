@@ -135,6 +135,10 @@ fpl and prem, thats not scalable").
   rows keep his name and show him as "left", he scores nothing, and nothing reads or keeps his FPL
   code (Craig, 11 Dec 2026, on #3426: "Look them up", and "stop worrying about fpl codes, for the
   love of god we cant rely on fpl code, we dont need it now"). `S20.37`
+- Clubs and matches the same: neither switch waits on an FPL code. A club or match no link places
+  stays on the admin's unlinked list, and the switch goes ahead without it, keeping none of its
+  FPL code (Craig, 11 Dec 2026, on #3426: "Clubs and matches the same: none waits on an FPL
+  code"). `S20.38`
 
 ## Test mode and the nightly run
 
