@@ -199,7 +199,7 @@ export async function seasonMatches(ctx: QueryCtx, league: Doc<"leagues">, playe
   const played = await Promise.all(
     scored.map(async ({ record, fixture, gameweek, points: { role }, override, provisional }) => {
       const { set: siteSet, name: version } = versionIn(gameweek);
-      const set = cardSet(siteSet, line);
+      const set = cardSet(siteSet, line !== undefined);
       const points = basePoints(statsIfWhole(record), set, positions, line).map(({ position, total, categories }) => ({
         position,
         total,

@@ -12,11 +12,10 @@ import type { QueryCtx } from "../_generated/server";
 import { overridesIn } from "../gameweekScorer/heldMatches";
 import type { InMatch } from "../gameweekScorer/teamGameweek";
 import type { Cell } from "../lineup/pitch";
-import { basePoints, cellAt } from "../playerCard/cardPoints";
+import { basePoints, cardCellOf, cardSet } from "../playerCard/cardPoints";
 import type { Position } from "../positions/positionTables";
 import type { CategoryPoints } from "../scoring/scoring";
 import type { ScoringSet } from "../scoring/scoringSet";
-import { CLASSIC_SCORING, LINE_CELL } from "../scoring/classicScoring";
 import { siteScoringInGameweek } from "../scoring/siteVersions";
 import { cardLinesIn } from "../positions/playerLines";
 import { isClassic } from "../rules/gameMode";
@@ -43,7 +42,7 @@ const UNPRICED = { points: null, categories: [], lines: null };
 /** The set the league's cards price a man under in `gameweek`: the site's then, or classic's own in
  *  a classic league (spec/22 `S22.13`). */
 export async function cardSetInGameweek(ctx: QueryCtx, leagueId: Id<"leagues">, gameweek: number): Promise<ScoringSet> {
-  return isClassic(await latestRules(ctx, leagueId)) ? CLASSIC_SCORING : await siteScoringInGameweek(ctx, gameweek);
+  return cardSet(await siteScoringInGameweek(ctx, gameweek), isClassic(await latestRules(ctx, leagueId)));
 }
 
 /** The pricer for the match's men `owners` doesn't name, under `set`: null for every man while the
@@ -68,7 +67,7 @@ export async function unownedPointsOf(
     const line = await lineOf(playerCode);
     const { total, position, categories } = basePoints(stats, set, positions, line)[0];
     const points = overrides.get(playerCode) ?? total;
-    const cell = line === undefined ? position && cellAt(position) : line && LINE_CELL[line];
+    const cell = cardCellOf(position, line);
     if (record === undefined || cell === null) return { points, categories, lines: null };
     return { points, categories, lines: { cell, line: line ?? undefined, inMatch: new Map([[fixtureCode, { stats, played: record.played === true, points }]]) } };
   };

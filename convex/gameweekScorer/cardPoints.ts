@@ -37,7 +37,11 @@ export type CardLine = Line | null | undefined;
 
 /** The set a card prices under: the site's `set`, or classic's own in a classic league (spec/22
  *  `S22.13`). */
-export const cardSet = (set: ScoringSet, line: CardLine): ScoringSet => (line === undefined ? set : CLASSIC_SCORING);
+export const cardSet = (set: ScoringSet, classic: boolean): ScoringSet => (classic ? CLASSIC_SCORING : set);
+
+/** The cell a man is priced at with no lineup: his position's, or his line's in a classic league;
+ *  null while neither is known. */
+export const cardCellOf = (position: SlotPosition | null, line: CardLine): Cell | null => (line === undefined ? position && cellAt(position) : line && LINE_CELL[line]);
 
 /** His points for one match under `set` at his best position, with no role; in a classic league,
  *  under classic's set by his line, his position there (spec/22 `S22.22`). `record` is null while
@@ -145,7 +149,7 @@ function scoresIn(rule: ScoringRule, cell: Cell): boolean {
  *  none priced (only SS has no price), at any slot's position, as basePoints then prices him at his
  *  best. In a classic league, classic's set's, at his line, or every one while he has none. */
 export function logCategories(siteSet: ScoringSet, pricedAt: readonly SlotPosition[], line?: CardLine) {
-  const set = cardSet(siteSet, line);
+  const set = cardSet(siteSet, line !== undefined);
   const scoring = (rule: ScoringRule): boolean[] => {
     if (line !== undefined) return [line === null || scoresIn(rule, LINE_CELL[line])];
     return pricedAt.length === 0 ? [SLOT_POSITIONS.some((position) => scoresAt(rule, position))] : pricedAt.map((position) => scoresAt(rule, position));

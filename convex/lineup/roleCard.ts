@@ -7,7 +7,7 @@ import { managerOf } from "../shared/leagueAccess";
 import { clubsByCode, playerByCode } from "../shared/players";
 import { isWhole, MINUTES_STAT, statValue } from "../stats/matchRecords";
 import { seasonRecords } from "../stats/seasonRecords";
-import { CLASSIC_SCORING } from "../scoring/classicScoring";
+import { cardSet } from "../playerCard/cardPoints";
 import { cardLinesIn } from "../positions/playerLines";
 import { heldPositionsOf } from "./lineupPlayers";
 import { cellShape } from "./pitchShape";
@@ -46,7 +46,7 @@ export const forSlot = query({
     ).map((from) => {
       // A classic league plays no roles and prices him with classic's set by his line's row (spec/22
       // `S22.8`, `S22.13`, `S22.19`).
-      const set = line === undefined ? setOf(inForceAt(versions, from)) : CLASSIC_SCORING;
+      const set = cardSet(setOf(inForceAt(versions, from)), line !== undefined);
       const roles = line === undefined ? cardRolesOf(cell, formation, positions, set) : [];
       const matches = [...thisSeason.map((match) => (line === undefined ? match : { ...match, set })), ...past.map((match) => ({ ...match, set }))];
       return { from, card: { roles, matches: matches.map((match) => pricedMatch(match, line ?? cell, roles.map(({ key }) => key))) } };

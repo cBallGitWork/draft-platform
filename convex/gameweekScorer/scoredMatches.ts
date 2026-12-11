@@ -30,8 +30,9 @@ import { leagueReads, slotInMatch, type TeamInGameweek } from "./teamGameweek";
 // his best position, labelled as not counted. In a league
 // whose double gameweeks count the best match, his other match there is his slot's points, labelled
 // as not counted too, as the table left it out (scoring.ts's countedMatches). Any other match
-// is priced at his best position; in a classic league, by his line now (spec/22 `S22.19`). A match from before he joined his team stays at his best
-// position until what his old team got from him is built (SPEC.md, Later).
+// is priced at his best position; in a classic league, by his line now (spec/22 `S22.19`). A match
+// from before he joined his team stays at his best position until what his old team got from him
+// is built (SPEC.md, Later).
 
 /** The most overrides of one player a league holds: one a match at most, so never more than his
  *  records. More throws, never a silent cut. */
