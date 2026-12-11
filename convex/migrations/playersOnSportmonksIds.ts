@@ -13,8 +13,8 @@ import { saveSetting, savedSetting } from "../shared/platformSettingRows";
 // `players` row's `code` into his Sportmonks id with FPL's kept in `fplCode`, and last sets the
 // `playerKey` setting to `sportmonksId`. It no longer waits for every link: a man no link places
 // moves onto a stand-in key, never his FPL code, his `players` row marked left, and he stays on the
-// admin's unlinked list (S20.37). It starts only with a backup taken (S20.9: a run that throws part-way leaves some rows on each key, which reverting code
-// doesn't undo). A run cut off carries on from the page it reached; run again once done, it does
+// admin's unlinked list (S20.37). It starts only with a backup taken (S20.9: a run that throws
+// part-way leaves some rows on each key, which reverting code doesn't undo). A run cut off carries on from the page it reached; run again once done, it does
 // nothing. Run it with no match on, so nothing writes an FPL code mid-run, on each deployment:
 //   npx convex export --path players-switch-backup.zip
 //   npx convex run migrations/playersOnSportmonksIds:switchPlayers '{"exportedTo":"players-switch-backup.zip"}'
@@ -69,8 +69,11 @@ export const switchPage = internalMutation({
         const { code } = row as { code: number };
         const id = sportmonksIds.get(code);
         // He keeps his name, marked left, and no FPL code (S20.37).
-        if (id === undefined) await ctx.db.patch("players", _id as Id<"players">, { code: standIns.get(code)!, left: true });
-        else {
+        if (id === undefined) {
+          const standIn = standIns.get(code);
+          if (standIn === undefined) throw new Error(`FPL player code ${code} in players has no Sportmonks link or stand-in`);
+          await ctx.db.patch("players", _id as Id<"players">, { code: standIn, left: true });
+        } else {
           await ctx.db.patch("players", _id as Id<"players">, { code: id, fplCode: code });
           await keepScoutingPlayer(ctx, id);
         }

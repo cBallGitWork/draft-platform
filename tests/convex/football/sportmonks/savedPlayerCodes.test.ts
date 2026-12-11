@@ -1,6 +1,6 @@
-// The FPL player codes saved league data still holds with no Sportmonks link (#3016): what the
-// players switch waits on (Craig, 12 Nov 2026, on #1423: "Wait for every link"), each with how long
-// it has waited. The link run itself: fplLinksSync.test.ts.
+// The FPL player codes saved league data still holds with no Sportmonks link (#3016): the admin's
+// list (S14.38), each with how long it has waited; the players switch no longer waits on it (S20.37).
+// The link run itself: fplLinksSync.test.ts.
 
 import { expect, test, vi } from "vitest";
 import { internal } from "../../../../convex/_generated/api";

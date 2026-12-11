@@ -1,7 +1,7 @@
 // The players switch's list of every saved place holding a player code, and the rewrite of a row
 // onto Sportmonks' ids (#3156): one player list keyed on Sportmonks' id, every saved row converted
-// once at the switch (Craig, 12 Nov 2026, on #1423), and "Wait for every link". The unlinked search
-// that reads the same list: savedPlayerCodes.test.ts.
+// once at the switch (Craig, 12 Nov 2026, on #1423), a man no link places on his stand-in (S20.37). The
+// unlinked search that reads the same list: savedPlayerCodes.test.ts.
 
 import { expect, test } from "vitest";
 import { internal } from "../../../../convex/_generated/api";
