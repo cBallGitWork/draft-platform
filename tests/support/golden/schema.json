@@ -32826,6 +32826,63 @@
       }
     },
     {
+      "tableName": "switchStandIns",
+      "indexes": [
+        {
+          "indexDescriptor": "by_kind_and_fplCode",
+          "fields": [
+            "kind",
+            "fplCode"
+          ]
+        },
+        {
+          "indexDescriptor": "by_kind_and_standIn",
+          "fields": [
+            "kind",
+            "standIn"
+          ]
+        }
+      ],
+      "stagedDbIndexes": [],
+      "searchIndexes": [],
+      "stagedSearchIndexes": [],
+      "vectorIndexes": [],
+      "stagedVectorIndexes": [],
+      "documentType": {
+        "type": "object",
+        "value": {
+          "kind": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "club"
+                },
+                {
+                  "type": "literal",
+                  "value": "match"
+                }
+              ]
+            },
+            "optional": false
+          },
+          "fplCode": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "standIn": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          }
+        }
+      }
+    },
+    {
       "tableName": "sportmonksPastSquadMen",
       "indexes": [
         {
