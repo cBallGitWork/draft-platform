@@ -5,7 +5,7 @@ import { inkOn } from "../../convex/football/clubColours";
 import { TEAM_COLOURS, TEAM_COLOUR_VALUES, type TeamColour } from "../../convex/shared/teamColours";
 import { firstCharacters, nameKey, unmarked } from "../../convex/shared/typedText";
 import { SETTING_LINE, SETTING_ROWS, SettingRow } from "../ui/SettingRow";
-import { useChange } from "../shared/useChange";
+import { type Changing, useChange } from "../shared/useChange";
 import { Loading, Panel, Problem, TEXT_INKS } from "../ui/Panel";
 import { TickMark } from "../ui/TickBox";
 import { NoTeam, TeamPage } from "./header/TeamHeader";
@@ -35,7 +35,7 @@ const coloursOf = ([first, second, third]: Slots): TeamColour[] =>
 
 /** My team's Settings tab (spec/12 S12.32, S12.33; docs/design/approved/team/, README "Settings"):
  *  the team's name and its three colours, saved together by one Save. The Preview panel beside it
- *  is a later slice. */
+ *  is #3420, and the "Pick your team's colours" letter #3421. */
 export function TeamSettingsPage({ league, seam }: { league: LeagueSummary; seam: MyTeamSeam }) {
   if (league.teamName === null) return <NoTeam title={TEAM_SETTINGS_TITLE} />;
   return (
@@ -48,23 +48,24 @@ export function TeamSettingsPage({ league, seam }: { league: LeagueSummary; seam
 function SettingsBody({ league, seam }: { league: LeagueSummary; seam: MyTeamSeam }) {
   const settings = seam.useTeamSettings(league.leagueId);
   const changes = seam.useTeamSettingsChanges();
+  // Held above the form, so a refusal after a rename that landed (and so remade the form) is still said.
+  const change = useChange();
   return (
     <Panel title={TEAM_SETTINGS_TITLE} className="mt-2">
       {settings === undefined ? (
         <Loading className="px-3 py-2">{teamSettingsLoadingWords}</Loading>
       ) : (
         // A save that lands starts the form afresh from what was saved.
-        <SettingsForm key={JSON.stringify(settings)} settings={settings} changes={changes} />
+        <SettingsForm key={JSON.stringify(settings)} settings={settings} changes={changes} change={change} />
       )}
     </Panel>
   );
 }
 
-function SettingsForm({ settings, changes }: { settings: TeamSettings; changes: TeamSettingsChanges }) {
+function SettingsForm({ settings, changes, change }: { settings: TeamSettings; changes: TeamSettingsChanges; change: Changing }) {
   const [name, setName] = useState(settings.name);
   const [slots, setSlots] = useState(() => slotsOf(settings.colours));
   const [taken, setTaken] = useState(false);
-  const change = useChange();
   const nameId = useId();
   const takenId = useId();
 

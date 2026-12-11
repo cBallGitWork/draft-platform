@@ -19,6 +19,7 @@ import {
 } from "../../../src/myTeam/words";
 import { MY_TEAM_ID, type MyTeamData } from "../../support/src/myTeam.harness";
 import { manager, openApp } from "../../support/src/shell.harness";
+import { THEIR_TEAM_NAME } from "../../support/src/teams.harness";
 
 const openTeamSettings = (myTeam: MyTeamData = {}) => openApp(MY_TEAM_SETTINGS_PATH, manager, { myTeam });
 const [MAIN, SECOND, THIRD] = colourSlotLabels;
@@ -95,6 +96,20 @@ describe("its name", () => {
     await userEvent.click(teamSave());
     expect(app.myTeam.settingsChanges.rename).toHaveBeenCalledWith(MY_TEAM_ID, "Saka Potatoes");
     expect(app.myTeam.settingsChanges.setColours).toHaveBeenCalledWith(MY_TEAM_ID, ["red", "white"]);
+  });
+
+  it("S12.32: when the rename lands but the colours are refused, the refusal is still said", async () => {
+    const app = openTeamSettings();
+    const { rename, setColours } = app.myTeam.settingsChanges;
+    rename.mockImplementation(async (_teamId, name) => {
+      app.myTeam.serverHoldsSettings({ teamId: MY_TEAM_ID, name, colours: ["red", "white"], coloursChosen: false, otherNames: [THEIR_TEAM_NAME] });
+      return null;
+    });
+    setColours.mockResolvedValue("Colours refused.");
+    await typeName("Saka Potatoes");
+    await userEvent.click(teamSave());
+    await screen.findByText("Colours refused.");
+    expect(nameBox().value).toBe("Saka Potatoes");
   });
 
   it("S13.2: a name is kept to 30 characters as typed", async () => {

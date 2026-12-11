@@ -87,6 +87,7 @@ export function fakeMyTeam({
     changeDrop: vi.fn<ClaimChanges["changeDrop"]>(async () => claimAnswer),
   };
   const heldSquad = serverStore(squad);
+  const heldSettings = serverStore(settings);
   return {
     ...fakeTactics(tactics, loading),
     useTeamFixtures: vi.fn<MyTeamSeam["useTeamFixtures"]>(() => (loading ? undefined : fixtures)),
@@ -107,7 +108,9 @@ export function fakeMyTeam({
     useMyAutoTeam: vi.fn<MyTeamSeam["useMyAutoTeam"]>(() => (loading ? undefined : { teamId: MY_TEAM_ID, endGameweeks: [], ...autoTeam })),
     useAutoTeamChanges: () => autoTeamChanges,
     autoTeamChanges,
-    useTeamSettings: vi.fn<MyTeamSeam["useTeamSettings"]>(() => (loading ? undefined : settings)),
+    useTeamSettings: vi.fn<MyTeamSeam["useTeamSettings"]>(() => heldSettings.use((held) => (loading ? undefined : held))),
+    /** The name and colours the server holds from now on. */
+    serverHoldsSettings: heldSettings.set,
     useTeamSettingsChanges: () => settingsChanges,
     settingsChanges,
   };
