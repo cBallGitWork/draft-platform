@@ -13,7 +13,7 @@ import { runNowFailedWords, setFailedWords } from "./words";
 
 /** The Waivers panel's facts at `minute`, from the league's waivers sent for its hour and its
  *  pending claims (`S08.31`). Pure. */
-export function waiversNowAt(held: HeldWaivers, claims: readonly Pick<HeldPendingClaim, "claimableFrom">[], minute: number): WaiversNow {
+function waiversNowAt(held: HeldWaivers, claims: readonly Pick<HeldPendingClaim, "claimableFrom">[], minute: number): WaiversNow {
   const { drafted, locked, windowOpen, runs } = waiversAt(held, minute);
   return {
     underWay: underWayAt(deadlinesOf(held.clock.gameweeks), held.clock.underWay, minute),

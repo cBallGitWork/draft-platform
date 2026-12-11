@@ -66,7 +66,7 @@ test("any other failure is logged and said plainly", async () => {
 
 /** The league's waivers as waiverOrder.ts's `ofLeague` sends them, drafted, no run made yet, on
  *  gameweek 12's clock, with an order for before and after its end. */
-const HELD: HeldWaivers = {
+const GAMEWEEK_12_WAIVERS: HeldWaivers = {
   type: "rotating",
   orders: [
     { ended: null, teams: [] },
@@ -81,7 +81,7 @@ const [{ deadline: GAMEWEEK_12_DEADLINE }] = GAMEWEEK_12_CLOCK.gameweeks;
 
 test("S08.31 the Waivers panel's claims due count those a run now would decide, at the minute, with the next run and the lock read from the hour's waivers", () => {
   vi.useFakeTimers({ now: WEDNESDAY_NOON });
-  convex.waivers.mockReturnValue(HELD);
+  convex.waivers.mockReturnValue(GAMEWEEK_12_WAIVERS);
   convex.pending.mockReturnValue([{ claimableFrom: WEDNESDAY_NOON }, { claimableFrom: null }, { claimableFrom: WEDNESDAY_NOON + MINUTE_MS }]);
   // No gameweek begun yet: free agency open.
   expect(view().waivers).toEqual({ underWay: null, claimsDue: 2, freeAgency: "open", nextRun: THURSDAYS_RUN.at });
@@ -89,7 +89,7 @@ test("S08.31 the Waivers panel's claims due count those a run now would decide, 
 
   // Gameweek 12 begun and under way: the lock.
   vi.setSystemTime(GAMEWEEK_12_DEADLINE! + MINUTE_MS);
-  convex.waivers.mockReturnValue({ ...HELD, clock: { ...GAMEWEEK_12_CLOCK, underWay: [12] } });
+  convex.waivers.mockReturnValue({ ...GAMEWEEK_12_WAIVERS, clock: { ...GAMEWEEK_12_CLOCK, underWay: [12] } });
   expect(view().waivers).toMatchObject({ underWay: 12, freeAgency: "locked" });
   vi.useRealTimers();
 });
@@ -97,15 +97,15 @@ test("S08.31 the Waivers panel's claims due count those a run now would decide, 
 test("S08.31 free agency is closed after a gameweek's last match until a run, and before the draft is over; no run ahead is null", () => {
   vi.useFakeTimers({ now: GAMEWEEK_12_DEADLINE! + MINUTE_MS });
   convex.pending.mockReturnValue([]);
-  convex.waivers.mockReturnValue(HELD);
+  convex.waivers.mockReturnValue(GAMEWEEK_12_WAIVERS);
   expect(view().waivers?.freeAgency).toBe("closed");
 
   // The first run after the gameweek opens it.
-  convex.waivers.mockReturnValue({ ...HELD, madeAt: GAMEWEEK_12_DEADLINE! + 2 * MINUTE_MS });
+  convex.waivers.mockReturnValue({ ...GAMEWEEK_12_WAIVERS, madeAt: GAMEWEEK_12_DEADLINE! + 2 * MINUTE_MS });
   vi.setSystemTime(GAMEWEEK_12_DEADLINE! + 3 * MINUTE_MS);
   expect(view().waivers?.freeAgency).toBe("open");
 
-  convex.waivers.mockReturnValue({ ...HELD, drafted: false, clock: { ...GAMEWEEK_12_CLOCK, runs: [] } });
+  convex.waivers.mockReturnValue({ ...GAMEWEEK_12_WAIVERS, drafted: false, clock: { ...GAMEWEEK_12_CLOCK, runs: [] } });
   expect(view().waivers).toMatchObject({ freeAgency: "closed", nextRun: null });
   vi.useRealTimers();
 });
