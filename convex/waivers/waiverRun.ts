@@ -135,8 +135,8 @@ async function report(ctx: MutationCtx, { league, nameOf }: Run, claim: Doc<"wai
 }
 
 /** Runs the league's waivers for its run time `at`, once: skipped in the lock or until the draft
- *  is over (#1326). */
-async function runWaivers(ctx: MutationCtx, leagueId: Id<"leagues">, at: number): Promise<void> {
+ *  is over (#1326). Run waivers now makes one with `at` its moment (waiverRunNow.ts, `S08.31`). */
+export async function runWaivers(ctx: MutationCtx, leagueId: Id<"leagues">, at: number): Promise<void> {
   const league = await ctx.db.get("leagues", leagueId);
   const held = await waiverOrderRow(ctx, leagueId);
   if (league === null || !leagueOpens(league) || (held !== null && at <= held.ranAt)) return;

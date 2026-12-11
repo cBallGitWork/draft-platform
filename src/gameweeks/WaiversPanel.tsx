@@ -1,0 +1,45 @@
+import { useState } from "react";
+import { Confirm } from "../ui/Confirm";
+import { Panel, Problem } from "../ui/Panel";
+import { useChange } from "../shared/useChange";
+import type { LeagueGameweeksView, WaiversNow } from "./seam";
+import { runNowWords, waiversPanelTitle } from "./words";
+
+/** The Waivers panel under This season (docs/design/approved/commissioner-gameweeks; spec/08
+ *  `S08.31`): Run waivers now, the secondary action, with its line; pressed, its confirm in its
+ *  place, counting the claims a run now would decide; in the lock, greyed with the lock's line. */
+export function WaiversPanel({ waivers, runWaiversNow }: { waivers: WaiversNow; runWaiversNow: LeagueGameweeksView["runWaiversNow"] }) {
+  const [confirming, setConfirming] = useState(false);
+  const { busy, problem, run } = useChange();
+  const locked = waivers.underWay !== null;
+
+  async function runThem() {
+    if (await run(runWaiversNow)) setConfirming(false);
+  }
+
+  return (
+    <Panel title={waiversPanelTitle}>
+      <div className="flex flex-col items-start gap-2 px-3 py-2">
+        <Problem problem={problem} />
+        {confirming && !locked ? (
+          <Confirm
+            question={runNowWords.confirm(waivers.claimsDue)}
+            yes={runNowWords.yes}
+            no={runNowWords.no}
+            busy={busy}
+            onYes={() => void runThem()}
+            onNo={() => setConfirming(false)}
+            plain
+          />
+        ) : (
+          <>
+            <button type="button" disabled={locked} onClick={() => setConfirming(true)} className="secondary-action disabled:border-muted disabled:text-muted">
+              {runNowWords.button}
+            </button>
+            <p>{waivers.underWay === null ? runNowWords.line : runNowWords.locked(waivers.underWay)}</p>
+          </>
+        )}
+      </div>
+    </Panel>
+  );
+}

@@ -66,7 +66,7 @@ export const deadlinesOf = (gameweeks: HeldWaiverClock["gameweeks"]): LeagueDead
 
 /** The gameweek under way at `now`, in the lock, or null outside it, given which gameweeks are
  *  under way: waiverLock.ts's `underWayIn`. Pure. */
-function underWayAt(deadlines: LeagueDeadlines, underWay: readonly number[], now: number): number | null {
+export function underWayAt(deadlines: LeagueDeadlines, underWay: readonly number[], now: number): number | null {
   const latest = latestBegun(deadlines, now);
   return latest !== null && underWay.includes(latest) ? latest : null;
 }
@@ -140,6 +140,13 @@ export function waiversAt({ orders, madeAt, clock, ...held }: HeldWaivers, now: 
 /** The pending claims as the screens show them, each with the run that can first take its player. */
 export function pendingClaimsAt(held: readonly HeldPendingClaim[], firstRunOf: FirstRunOf): PendingClaim[] {
   return held.map(({ claimableFrom, ...claim }) => ({ ...claim, run: claimableFrom === null ? null : firstRunOf(claimableFrom) }));
+}
+
+/** How many pending claims a run at `now` would decide (`S08.31`): every claim but those for a
+ *  player whose 24 hours aren't up, as waiverRun.ts tries them. One for a player no longer on
+ *  waivers (`claimableFrom` null) is decided too: it fails. Pure. */
+export function claimsDueAt(held: readonly Pick<HeldPendingClaim, "claimableFrom">[], now: number): number {
+  return held.filter(({ claimableFrom }) => claimableFrom === null || claimableFrom <= now).length;
 }
 
 /** The player card's action as the screens show it: a claim with the run that can first take him,

@@ -11,6 +11,7 @@ import { useNowEachMinute } from "../shared/useMinute";
 import { notSetWords } from "../shared/words";
 import { countdownWords, gameweekShort, gameweekWords, whenWords } from "../shared/when/words";
 import type { LeagueGameweeksView } from "./seam";
+import { WaiversPanel } from "./WaiversPanel";
 import {
   begunWords,
   gameweekColumns,
@@ -31,7 +32,7 @@ const WIDGET_ROW = "flex items-baseline gap-3 border-t border-panel-rule px-3 py
  *  the season in two halves, a tick for each gameweek the league plays, all of its season's by
  *  default (#1618), until it begins, and beside them This season, what the ticks lead to. Each
  *  tick is sent as it's made; the server says why one wasn't. The scoring start's Edit › opens
- *  `settingsPath`. */
+ *  `settingsPath`. Under it, the Waivers panel (WaiversPanel.tsx). */
 export function GameweeksPage({ view, settingsPath }: { view: LeagueGameweeksView; settingsPath: string }) {
   const { gameweeks, scoringStart, setUsed } = view;
   /** Which gameweek's tick is waiting on the server; useChange's own busy can't say which row. */
@@ -64,7 +65,10 @@ export function GameweeksPage({ view, settingsPath }: { view: LeagueGameweeksVie
           <BackToLeagues className="self-start lg:min-h-0" />
         </div>
       </Panel>
-      {gameweeks && scoringStart !== undefined && <SeasonWidget gameweeks={gameweeks} start={scoringStart} now={now} settingsPath={settingsPath} />}
+      <div className="flex flex-col gap-2">
+        {gameweeks && scoringStart !== undefined && <SeasonWidget gameweeks={gameweeks} start={scoringStart} now={now} settingsPath={settingsPath} />}
+        {view.waivers && <WaiversPanel waivers={view.waivers} runWaiversNow={view.runWaiversNow} />}
+      </div>
     </div>
   );
 }

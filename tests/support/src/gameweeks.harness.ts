@@ -18,12 +18,18 @@ export function season(unused: number[] = []): LeagueGameweek[] {
   return weeklySeason(nextDeadline - BEGUN * WEEK_MS, unused);
 }
 
-/** Ticking succeeds, unless a test says otherwise; the season is all played, unless a test
- *  changes what `useLeagueGameweeks` returns. `gameweeks` is the season the screen was given, so
- *  a test checks its deadlines rather than a second season built a moment later. */
+/** The claims a run now would decide, as the Waivers panel is first given them. */
+export const CLAIMS_DUE = 4;
+
+/** Ticking and running waivers succeed, unless a test says otherwise; the season is all played and
+ *  waivers out of the lock, unless a test changes what `useLeagueGameweeks` returns, from `view`.
+ *  `gameweeks` is the season the screen was given, so a test checks its deadlines rather than a
+ *  second season built a moment later. */
 export function fakeGameweeks() {
   const setUsed = vi.fn<LeagueGameweeksView["setUsed"]>(async () => null);
+  const runWaiversNow = vi.fn<LeagueGameweeksView["runWaiversNow"]>(async () => null);
   const gameweeks = season();
-  const useLeagueGameweeks = vi.fn<GameweeksSeam["useLeagueGameweeks"]>(() => ({ gameweeks, scoringStart: SCORING_START, setUsed }));
-  return { useLeagueGameweeks, setUsed, gameweeks };
+  const view: LeagueGameweeksView = { gameweeks, scoringStart: SCORING_START, setUsed, waivers: { underWay: null, claimsDue: CLAIMS_DUE }, runWaiversNow };
+  const useLeagueGameweeks = vi.fn<GameweeksSeam["useLeagueGameweeks"]>(() => view);
+  return { useLeagueGameweeks, setUsed, runWaiversNow, gameweeks, view };
 }
