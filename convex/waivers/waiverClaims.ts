@@ -9,7 +9,7 @@ import { clubRecord, position } from "../schema";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { MOST_TEAMS } from "../leagues/leagueLimits";
 import { managerOf, memberOf, ownTeamOrNone, playerOrRefuse, powersIn, refuse, teamsOf } from "../shared/leagueAccess";
-import { clubByCode, clubOf, heldPlayerByCode } from "../shared/players";
+import { clubByCode, clubOf, hasLeft, heldPlayerByCode } from "../shared/players";
 import { placeOf } from "../squads/squadPlace";
 import { squadRefusals } from "../squads/squads";
 import { seasonPointsIn } from "../stats/seasonPoints";
@@ -96,7 +96,7 @@ export const putIn = mutation({
     await waiversOpenFor(ctx, leagueId, claimRefusals);
     const player = await playerOrRefuse(ctx, playerCode);
     if ((await waiverRowOf(ctx, leagueId, playerCode)) === null) refuse(claimRefusals.notOnWaivers(player.name));
-    if (player.droppedAt !== undefined) refuse(claimRefusals.playerGone(player.name));
+    if (hasLeft(player)) refuse(claimRefusals.playerGone(player.name));
     if (!(await (await positionedIn(ctx, leagueId))(playerCode))) refuse(claimRefusals.noPosition(player.name));
     await checkDrop(ctx, leagueId, team._id, dropCode);
     const claims = await claimsOf(ctx, leagueId, team._id);

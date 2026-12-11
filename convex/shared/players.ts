@@ -24,8 +24,9 @@ const FOUND_MOST = 20;
 /** A player's code: the key every table holds him by, as `players.code`. */
 export type PlayerCode = number;
 
-/** Whether the player has left the Premier League: the feed no longer sends him. */
-export const hasLeft = (player: Pick<Doc<"players">, "droppedAt">) => player.droppedAt !== undefined;
+/** Whether the player has left the Premier League: the feed no longer sends him, or the players
+ *  switch found no link for him and marked him left (S20.37). */
+export const hasLeft = (player: Pick<Doc<"players">, "droppedAt" | "left">) => player.droppedAt !== undefined || player.left === true;
 
 /** His number at his club, as the Premier League's squad list last gave it, or null: the number
  *  his shirt wears until his manager gives him one (squadNumbers.ts), and the one on his card. */
