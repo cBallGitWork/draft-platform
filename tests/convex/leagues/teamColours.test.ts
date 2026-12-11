@@ -4,7 +4,7 @@ import type { Doc, Id } from "../../../convex/_generated/dataModel";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { TEAM_COLOURS_MOST } from "../../../convex/leagues/leagueLimits";
 import { matchupColours, startingColours, TEAM_COLOURS, type TeamColour } from "../../../convex/shared/teamColours";
-import { ADMIN, ANN, BOB, COMMISSIONER, accountOf, actingAs, addManagers, freshLeague, teamsIn, type TestConvex } from "../../support/convex/leagues.harness";
+import { ADMIN, ANN, BOB, CAT, COMMISSIONER, accountOf, actingAs, addManager, addManagers, freshLeague, teamsIn, type TestConvex } from "../../support/convex/leagues.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 
 // A team's colours (spec/12, Team colours; #2684): the palette, the random start, and setting them.
@@ -104,6 +104,27 @@ describe("setting a team's colours", () => {
     const offPalette = ["red", "lime"] as TeamColour[];
     await expect((await actingAs(t, ANN)).mutation(api.leagues.teams.setColours, { teamId: annsTeam, colours: offPalette })).rejects.toThrow(/lime/);
     expect(await coloursOf(annsTeam)).toEqual(before);
+  });
+
+  test("S12.33: a new team's random colours aren't chosen until saved, and saving them unchanged counts", async () => {
+    const ann = await actingAs(t, ANN);
+    const before = await ann.query(api.leagues.teams.ofMyTeam, { leagueId });
+    expect(before).toMatchObject({ teamId: annsTeam, coloursChosen: false, colours: await coloursOf(annsTeam) });
+    await ann.mutation(api.leagues.teams.setColours, { teamId: annsTeam, colours: before.colours });
+    expect((await ann.query(api.leagues.teams.ofMyTeam, { leagueId })).coloursChosen).toBe(true);
+  });
+
+  test("S12.33: a team handed to a new manager keeps its colours, and he is asked to choose them again", async () => {
+    await (await actingAs(t, ANN)).mutation(api.leagues.teams.setColours, { teamId: annsTeam, colours: ["navy", "white"] });
+    await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.teams.removeManager, { leagueId, teamId: annsTeam });
+    await addManager(t, leagueId, CAT, annsTeam);
+    expect(await (await actingAs(t, CAT)).query(api.leagues.teams.ofMyTeam, { leagueId })).toMatchObject({ colours: ["navy", "white"], coloursChosen: false });
+  });
+
+  test("S12.32: the Settings tab reads its own name and the league's other teams' names", async () => {
+    const settings = await (await actingAs(t, ANN)).query(api.leagues.teams.ofMyTeam, { leagueId });
+    const names = (await teamsIn(t, leagueId)).map((team) => team.name);
+    expect([settings.name, ...settings.otherNames].sort()).toEqual(names.sort());
   });
 
   test("S12.32: another manager, or the commissioner, can't set them; the admin can", async () => {
