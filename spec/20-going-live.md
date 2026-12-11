@@ -127,6 +127,9 @@ fpl and prem, thats not scalable").
 - A new signing no link places is "Hidden until linked": he stays off the site until the admin
   links him. The switch is "Wait for every link": it lists every unlinked player still in saved
   league data and doesn't finish until each is linked (Craig, 12 Nov 2026, on #1423). `S20.35`
+- A saved player no Premier League squad holds is looked up: Sportmonks' player search by his
+  name, confirmed by his date of birth, at whatever club he is at now (Craig, 11 Dec 2026, on
+  #3426: "Look them up"). `S20.36`
 
 ## Test mode and the nightly run
 

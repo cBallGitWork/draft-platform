@@ -101,6 +101,8 @@
   "football/plGameweeks:firstKickoffs": {"type":"object","value":{}},
   "football/plPointsOverrides:set": {"type":"object","value":{"clubCode":{"fieldType":{"type":"number"},"optional":false},"points":{"fieldType":{"type":"union","value":[{"type":"number"},{"type":"null"}]},"optional":false}}},
   "football/plStandings:ofSeason": {"type":"object","value":{}},
+  "football/sportmonks/fplLinksLookup:linkLookedUp": {"type":"object","value":{"code":{"fieldType":{"type":"number"},"optional":false},"fplCode":{"fieldType":{"type":"number"},"optional":false},"ranAt":{"fieldType":{"type":"number"},"optional":false}}},
+  "football/sportmonks/fplLinksLookup:lookUp": {"type":"object","value":{"ranAt":{"fieldType":{"type":"number"},"optional":true}}},
   "football/sportmonks/fplLinksSync:link": {"type":"object","value":{"ranAt":{"fieldType":{"type":"number"},"optional":false}}},
   "football/sportmonks/fplLinksSync:linkByHand": {"type":"object","value":{"kind":{"fieldType":{"type":"union","value":[{"type":"literal","value":"club"},{"type":"literal","value":"player"},{"type":"literal","value":"match"}]},"optional":false},"code":{"fieldType":{"type":"number"},"optional":false},"fplCode":{"fieldType":{"type":"number"},"optional":false}}},
   "football/sportmonks/savedPlayerCodes:daily": {"type":"object","value":{}},

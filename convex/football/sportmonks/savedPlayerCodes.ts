@@ -151,7 +151,7 @@ export async function searchUnlinked(ctx: ActionCtx, ranAt: number): Promise<voi
 }
 
 /** The unlinked codes held, longest waiting first. */
-function heldUnlinked(ctx: QueryCtx) {
+export function heldUnlinked(ctx: QueryCtx) {
   return takeAllOrThrow(ctx.db.query("unlinkedSavedPlayers").withIndex("by_since"), UNLINKED_MOST, `More than ${UNLINKED_MOST} unlinked saved players are held`);
 }
 

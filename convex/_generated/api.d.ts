@@ -90,6 +90,7 @@ import type * as football_scoreReads from "../football/scoreReads.js";
 import type * as football_sportmonks_clubSwitchRows from "../football/sportmonks/clubSwitchRows.js";
 import type * as football_sportmonks_firstMinutes from "../football/sportmonks/firstMinutes.js";
 import type * as football_sportmonks_fplLinks from "../football/sportmonks/fplLinks.js";
+import type * as football_sportmonks_fplLinksLookup from "../football/sportmonks/fplLinksLookup.js";
 import type * as football_sportmonks_fplLinksSync from "../football/sportmonks/fplLinksSync.js";
 import type * as football_sportmonks_matchSwitchRows from "../football/sportmonks/matchSwitchRows.js";
 import type * as football_sportmonks_playerSwitchRows from "../football/sportmonks/playerSwitchRows.js";
@@ -604,6 +605,7 @@ declare const fullApi: ApiFromModules<{
   "football/sportmonks/clubSwitchRows": typeof football_sportmonks_clubSwitchRows;
   "football/sportmonks/firstMinutes": typeof football_sportmonks_firstMinutes;
   "football/sportmonks/fplLinks": typeof football_sportmonks_fplLinks;
+  "football/sportmonks/fplLinksLookup": typeof football_sportmonks_fplLinksLookup;
   "football/sportmonks/fplLinksSync": typeof football_sportmonks_fplLinksSync;
   "football/sportmonks/matchSwitchRows": typeof football_sportmonks_matchSwitchRows;
   "football/sportmonks/playerSwitchRows": typeof football_sportmonks_playerSwitchRows;
