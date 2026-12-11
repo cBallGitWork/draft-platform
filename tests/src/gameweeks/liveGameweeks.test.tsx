@@ -78,7 +78,7 @@ test("S08.31 the Waivers panel's claims due count those a run now would decide, 
   vi.useRealTimers();
 });
 
-test("S08.31 Run waivers now calls waivers/waiverRunNow:runNow, and a refusal comes back as the server's words", async () => {
+test("S08.31 running waivers now calls waivers/waiverRunNow:runNow, and a refusal comes back as the server's words", async () => {
   convex.runNow.mockResolvedValue(null);
   expect(await view().runWaiversNow()).toBeNull();
   expect(convex.runNow).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID });

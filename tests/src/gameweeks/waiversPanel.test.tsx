@@ -5,19 +5,19 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it } from "vitest";
+import { runNowRefusals } from "../../../convex/waivers/waiverRunNow";
 import { COMMISSIONER_PATH } from "../../../src/frame/menu";
 import { runNowWords, waiversPanelTitle } from "../../../src/gameweeks/words";
 import { CLAIMS_DUE } from "../../support/src/gameweeks.harness";
 import { coCommissioned, commissioner, managerIn, openApp, panel } from "../../support/src/shell.harness";
 
-const REFUSAL = "Free agency and waivers open once the league's draft is over.";
 const waivers = async () => within(await panel(waiversPanelTitle));
 const runButton = async () => (await waivers()).getByRole("button", { name: runNowWords.button }) as HTMLButtonElement;
 
 it.each([
   ["the commissioner", commissioner],
   ["the co-commissioner", managerIn(coCommissioned)],
-])("S08.31 %s sees Run waivers now with its line", async (_, session) => {
+])("S08.31 %s sees the run-now button with its line", async (_, session) => {
   openApp(COMMISSIONER_PATH, session);
   expect((await runButton()).disabled).toBe(false);
   expect((await waivers()).getByText(runNowWords.line)).toBeTruthy();
@@ -48,11 +48,11 @@ it("S08.31 Cancel puts the button back and runs nothing", async () => {
 
 it("S08.31 a run the server refuses says why, the confirm still open", async () => {
   const app = openApp(COMMISSIONER_PATH, commissioner);
-  app.gameweeks.runWaiversNow.mockResolvedValue(REFUSAL);
+  app.gameweeks.runWaiversNow.mockResolvedValue(runNowRefusals.notDrafted);
   await userEvent.click(await runButton());
   await userEvent.click((await waivers()).getByRole("button", { name: runNowWords.yes }));
 
-  expect((await screen.findByRole("alert")).textContent).toBe(REFUSAL);
+  expect((await screen.findByRole("alert")).textContent).toBe(runNowRefusals.notDrafted);
   expect((await waivers()).getByText(runNowWords.confirm(CLAIMS_DUE))).toBeTruthy();
 });
 

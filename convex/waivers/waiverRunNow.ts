@@ -3,6 +3,7 @@ import { mutation } from "../_generated/server";
 import { draftIsOver } from "../draft/draftRow";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { refuse, runnerOf } from "../shared/leagueAccess";
+import { waiversLockedWords } from "./runNowWords";
 import { underWayIn } from "./waiverLock";
 import { runWaivers } from "./waiverRun";
 import { dropRefusals } from "./waivers";
@@ -12,10 +13,10 @@ import { dropRefusals } from "./waivers";
 // next run time. It counts as the first run after the gameweek: the claims whose 24 hours are up
 // are decided, and free agency opens. The run times still run for players still on waivers.
 
-/** Why Run waivers now was refused. `locked` is also the greyed button's line on the screen. */
+/** Why Run waivers now was refused. */
 export const runNowRefusals = {
   notDrafted: dropRefusals.notDrafted,
-  locked: (gameweek: number) => `Waivers can't run from the deadline until GW${gameweek}'s last match.`,
+  locked: waiversLockedWords,
 };
 
 /** Runs the league's waivers now, as a run at this moment: refused before the draft is over and in

@@ -2,7 +2,7 @@
 // server refused a change is in convex/gameweeks/leagueGameweeks.ts (`gameweekRefusals`), and reaches the
 // screen as is.
 
-import { runNowRefusals } from "../../convex/waivers/waiverRunNow";
+import { waiversLockedWords } from "../../convex/waivers/runNowWords";
 import { failedWords } from "../shared/words";
 import { gameweekColumn, nextDeadlineWords, notUsedWords, scoringStartsWords, THIS_SEASON } from "../shared/when/words";
 
@@ -46,16 +46,18 @@ export const loadingWords = "Loading the gameweeks…";
 export const setFailedWords = failedWords("the gameweek wasn't changed");
 
 /** The Waivers panel (the approved picture's; spec/08 `S08.31`, Craig's answers on #2865). The
- *  greyed button's line is the server's own refusal (`runNowRefusals.locked`). */
+ *  greyed button's line is the server's own refusal in the lock (convex/waivers/runNowWords.ts). */
 export const waiversPanelTitle = "Waivers";
 export const runNowWords = {
   button: "Run waivers now",
   line: "Opens free agency. Can't be undone.",
   confirm: (claims: number) =>
-    `Run waivers now? ${claims === 0 ? "No claims" : claims === 1 ? "1 claim" : `${claims} claims`} will be decided and managers told in Mail.`,
+    claims === 0
+      ? "Run waivers now? There are no claims to decide."
+      : `Run waivers now? ${claims === 1 ? "1 claim" : `${claims} claims`} will be decided and managers told in Mail.`,
   yes: "Run them",
   no: "Cancel",
-  locked: runNowRefusals.locked,
+  locked: waiversLockedWords,
 } as const;
 /** When Run waivers now failed before the server could say why. */
 export const runNowFailedWords = failedWords("waivers didn't run");

@@ -20,7 +20,7 @@ beforeEach(async () => {
 const runNow = async (email = COMMISSIONER) => (await actingAs(w.t, email)).mutation(api.waivers.waiverRunNow.runNow, { leagueId: w.leagueId });
 const waiverOrder = () => w.t.run((ctx) => ctx.db.query("waiverOrders").unique());
 
-test("S08.31 Run waivers now decides the claims whose 24 hours are up, opens free agency and leaves the rest to the next run", async () => {
+test("S08.31 a run made now decides the claims whose 24 hours are up, opens free agency and leaves the rest to the next run", async () => {
   await w.onWaivers([SAKA]);
   await w.onWaivers([PALMER], Date.now() + DAY_MS);
   await w.claim(BOB, SAKA);
@@ -40,7 +40,7 @@ test("S08.31 Run waivers now decides the claims whose 24 hours are up, opens fre
   expect(await w.stateOf(PALMER)).toMatchObject({ kind: "owned", teamId: w.catsTeam });
 });
 
-test("S08.31 Run waivers now is refused in the lock, naming the gameweek under way", async () => {
+test("S08.31 a run now is refused in the lock, naming the gameweek under way", async () => {
   await w.onWaivers([SAKA]);
   await w.claim(BOB, SAKA);
   await passNextDeadline(w.t);
@@ -49,7 +49,7 @@ test("S08.31 Run waivers now is refused in the lock, naming the gameweek under w
   expect(await w.stateOf(SAKA)).toMatchObject({ kind: "onWaivers" });
 });
 
-test("S08.31 Run waivers now is refused before the draft is over", async () => {
+test("S08.31 a run now is refused before the draft is over", async () => {
   await noDraft(w.t, w.leagueId);
   await expect(runNow()).rejects.toThrow(runNowRefusals.notDrafted);
 });
