@@ -48,3 +48,6 @@ export const commissionerMenuWords = {
   squads: "Squads",
   settings: "Settings",
 } as const;
+
+/** My team's tab for its name and colours (S12.32). */
+export const teamSettingsTab = "Settings";

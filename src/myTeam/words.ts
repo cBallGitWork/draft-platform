@@ -9,6 +9,8 @@ import { fewestTeamsWords, menuWords, withTeamWords } from "../shared/words";
 import { versusWords } from "../shared/match/words";
 import { gameweekColumn, gameweekShort } from "../shared/when/words";
 import type { TeamTransactions } from "./seam";
+import { TEAM_NAME_MAX } from "../../convex/leagues/leagueLimits";
+import type { TeamColour } from "../../convex/shared/teamColours";
 
 export { figureOrNone, figureWords, noFigureWords, noTeamWords, placeWords, tradedPickWords, withTeamWords } from "../shared/words";
 export { shortThenLongName } from "../shared/controls/words";
@@ -132,6 +134,44 @@ export const noTransactionsWords = "No moves yet."; // one-home-ok: My team's ow
 export const noneShownWords = "None of this kind.";
 /** Said when the league holds more squad moves than the tab reads (convex/squads/teamTransactions.ts). */
 export const transactionsCutWords = "Showing the most recent moves.";
+
+// The Settings tab (S12.32, S12.33; docs/design/approved/team/, README "Settings").
+
+export const TEAM_SETTINGS_TITLE = "Team settings";
+export const teamSettingsLoadingWords = "Loading your team's settings…";
+export const teamNameLabel = "Team name";
+export const teamNameLimitWords = `Up to ${TEAM_NAME_MAX} characters`;
+/** On the name's edge when another team in the league has it (spec/13, Teams). */
+export const nameTakenWords = "That name's taken. Pick another.";
+/** The three colour rows, first to third. */
+export const colourSlotLabels = ["Main colour", "Second colour", "Third colour"] as const;
+/** The Second and Third rows' empty choice. */
+export const noColourWords = "None";
+/** By the Third row while Second is on None. */
+export const secondFirstWords = "Pick a second colour first";
+/** By Save while the team's colours are still the random ones it started on (S12.33). */
+export const randomColoursWords = "Random, not saved yet";
+export const saveSettingsWords = "Save";
+export const discardSettingsWords = "Discard";
+/** Each palette colour's name, beside its row. */
+export const teamColourNames: Record<TeamColour, string> = {
+  red: "Red",
+  maroon: "Maroon",
+  claret: "Claret",
+  orange: "Orange",
+  yellow: "Yellow",
+  green: "Green",
+  darkGreen: "Dark green",
+  teal: "Teal",
+  skyBlue: "Sky blue",
+  royalBlue: "Royal blue",
+  navy: "Navy",
+  purple: "Purple",
+  pink: "Pink",
+  grey: "Grey",
+  black: "Black",
+  white: "White",
+};
 
 /** When every gameweek the league plays has begun: Squad's eleven and Tactics say it alike. */
 export const seasonOverWords = lineupRefusals.seasonOver;

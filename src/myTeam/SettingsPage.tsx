@@ -1,0 +1,211 @@
+import { useId, useState } from "react";
+import type { LeagueSummary } from "../../convex/leagues/myLeagues";
+import { TEAM_NAME_MAX } from "../../convex/leagues/leagueLimits";
+import { inkOn } from "../../convex/football/clubColours";
+import { TEAM_COLOURS, TEAM_COLOUR_VALUES, type TeamColour } from "../../convex/shared/teamColours";
+import { firstCharacters, nameKey, unmarked } from "../../convex/shared/typedText";
+import { SETTING_LINE, SETTING_ROWS, SettingRow } from "../leagueSettings/SettingRow";
+import { useChange } from "../shared/useChange";
+import { Loading, Panel, Problem, TEXT_INKS } from "../ui/Panel";
+import { TickMark } from "../ui/TickBox";
+import { NoTeam, TeamPage } from "./header/TeamHeader";
+import type { MyTeamSeam, TeamSettings, TeamSettingsChanges } from "./seam";
+import {
+  colourSlotLabels,
+  discardSettingsWords,
+  nameTakenWords,
+  noColourWords,
+  randomColoursWords,
+  saveSettingsWords,
+  secondFirstWords,
+  teamColourNames,
+  teamNameLabel,
+  teamNameLimitWords,
+  TEAM_SETTINGS_TITLE,
+  teamSettingsLoadingWords,
+} from "./words";
+
+/** The three colour slots, first to third: the first required, the other two None (null) or a colour. */
+type Slots = [TeamColour | null, TeamColour | null, TeamColour | null];
+
+const slotsOf = (colours: readonly TeamColour[]): Slots => [colours[0] ?? null, colours[1] ?? null, colours[2] ?? null];
+/** The colours as saved: the first, then the second and third while set; a third waits on a second. */
+const coloursOf = ([first, second, third]: Slots): TeamColour[] =>
+  [first, second, second === null ? null : third].filter((colour): colour is TeamColour => colour !== null);
+
+/** My team's Settings tab (spec/12 S12.32, S12.33; docs/design/approved/team/, README "Settings"):
+ *  the team's name and its three colours, saved together by one Save. The Preview panel beside it
+ *  is a later slice. */
+export function TeamSettingsPage({ league, seam }: { league: LeagueSummary; seam: MyTeamSeam }) {
+  if (league.teamName === null) return <NoTeam title={TEAM_SETTINGS_TITLE} />;
+  return (
+    <TeamPage league={league} teamName={league.teamName} seam={seam}>
+      <SettingsBody league={league} seam={seam} />
+    </TeamPage>
+  );
+}
+
+function SettingsBody({ league, seam }: { league: LeagueSummary; seam: MyTeamSeam }) {
+  const settings = seam.useTeamSettings(league.leagueId);
+  const changes = seam.useTeamSettingsChanges();
+  return (
+    <Panel title={TEAM_SETTINGS_TITLE} className="mt-2">
+      {settings === undefined ? (
+        <Loading className="px-3 py-2">{teamSettingsLoadingWords}</Loading>
+      ) : (
+        // A save that lands starts the form afresh from what was saved.
+        <SettingsForm key={JSON.stringify(settings)} settings={settings} changes={changes} />
+      )}
+    </Panel>
+  );
+}
+
+function SettingsForm({ settings, changes }: { settings: TeamSettings; changes: TeamSettingsChanges }) {
+  const [name, setName] = useState(settings.name);
+  const [slots, setSlots] = useState(() => slotsOf(settings.colours));
+  const [taken, setTaken] = useState(false);
+  const change = useChange();
+  const nameId = useId();
+  const takenId = useId();
+
+  const newName = unmarked(name);
+  const colours = coloursOf(slots);
+  const renamed = newName !== settings.name;
+  const recoloured = colours.join() !== settings.colours.join();
+  // Saving the random colours counts as choosing them (S12.33), so Save is live until he does.
+  const saveLive = (renamed || recoloured || !settings.coloursChosen) && slots[0] !== null && newName !== "" && !taken;
+
+  function pick(slot: number, colour: TeamColour | null) {
+    // A third already set clears when the second goes back to None.
+    setSlots((now) => (slot === 0 ? [colour, now[1], now[2]] : slot === 1 ? [now[0], colour, colour === null ? null : now[2]] : [now[0], now[1], colour]));
+  }
+
+  function save() {
+    // The name is checked on Save; a taken one is said on its edge, and Save waits (spec/13, Teams).
+    if (renamed && settings.otherNames.some((other) => nameKey(other) === nameKey(newName))) {
+      setTaken(true);
+      return;
+    }
+    void change.run(async () => {
+      const refused = renamed ? await changes.rename(settings.teamId, newName) : null;
+      if (refused !== null || (!recoloured && settings.coloursChosen)) return refused;
+      return changes.setColours(settings.teamId, colours);
+    });
+  }
+
+  function discard() {
+    setName(settings.name);
+    setSlots(slotsOf(settings.colours));
+    setTaken(false);
+    change.clear();
+  }
+
+  return (
+    <div className={SETTING_ROWS}>
+      <SettingRow label={teamNameLabel} labelId={nameId}>
+        <div className={SETTING_LINE}>
+          <input
+            type="text"
+            aria-labelledby={nameId}
+            aria-invalid={taken || undefined}
+            aria-describedby={taken ? takenId : undefined}
+            value={name}
+            onChange={(event) => {
+              setName(firstCharacters(event.target.value, TEAM_NAME_MAX));
+              setTaken(false);
+            }}
+            className="text-box aria-invalid:border-event"
+          />
+          {taken ? (
+            <span id={takenId} className="text-event">
+              {nameTakenWords}
+            </span>
+          ) : (
+            <span className="text-soft">{teamNameLimitWords}</span>
+          )}
+        </div>
+      </SettingRow>
+      {colourSlotLabels.map((label, slot) => (
+        <ColourRow
+          key={label}
+          label={label}
+          chosen={slots[slot] ?? null}
+          optional={slot > 0}
+          waiting={slot === 2 && slots[1] === null}
+          onPick={(colour) => pick(slot, colour)}
+        />
+      ))}
+      <div className="flex flex-wrap items-center gap-3 px-3 py-3">
+        <button type="button" disabled={!saveLive || change.busy} onClick={save} className={saveLive ? "action" : "action-idle"}>
+          {saveSettingsWords}
+        </button>
+        {(renamed || recoloured) && (
+          <button type="button" onClick={discard} className="secondary-action">
+            {discardSettingsWords}
+          </button>
+        )}
+        {!settings.coloursChosen && <span className="text-soft">{randomColoursWords}</span>}
+      </div>
+      <Problem problem={change.problem} />
+    </div>
+  );
+}
+
+/** One colour slot's row: the 16 swatches, None on the second and third, and the chosen one's
+ *  name. The third waits, greyed, until a second is picked. */
+function ColourRow({
+  label,
+  chosen,
+  optional,
+  waiting,
+  onPick,
+}: {
+  label: string;
+  chosen: TeamColour | null;
+  optional: boolean;
+  waiting: boolean;
+  onPick: (colour: TeamColour | null) => void;
+}) {
+  const labelId = useId();
+  return (
+    <SettingRow label={label} labelId={labelId}>
+      <div role="group" aria-labelledby={labelId} className={SETTING_LINE}>
+        <span className={`flex flex-wrap gap-2 ${waiting ? "opacity-50" : ""}`}>
+          {TEAM_COLOURS.map((colour) => (
+            <Swatch key={colour} colour={colour} chosen={colour === chosen} disabled={waiting} onPick={() => onPick(colour)} />
+          ))}
+        </span>
+        {optional && (
+          <button
+            type="button"
+            aria-pressed={chosen === null}
+            disabled={waiting}
+            onClick={() => onPick(null)}
+            className={`min-h-tap border border-soft px-2 lg:min-h-chip ${chosen === null ? "outline-2 outline-offset-1 outline-fact outline-solid" : ""}`}
+          >
+            {noColourWords}
+          </button>
+        )}
+        <span className={waiting ? "text-muted" : undefined}>{waiting ? secondFirstWords : chosen === null ? noColourWords : teamColourNames[chosen]}</span>
+      </div>
+    </SettingRow>
+  );
+}
+
+/** One palette colour, with its rim; the chosen one ringed and ticked in the ink that reads on it. */
+function Swatch({ colour, chosen, disabled, onPick }: { colour: TeamColour; chosen: boolean; disabled: boolean; onPick: () => void }) {
+  const value = TEAM_COLOUR_VALUES[colour];
+  return (
+    <button
+      type="button"
+      aria-label={teamColourNames[colour]}
+      aria-pressed={chosen}
+      disabled={disabled}
+      onClick={onPick}
+      style={{ backgroundColor: value }}
+      className={`grid size-tap place-items-center border border-panel-rule lg:size-chip ${TEXT_INKS[inkOn(value)]} ${chosen ? "outline-2 outline-offset-1 outline-fact outline-solid" : ""}`}
+    >
+      {chosen && <TickMark className="size-tick-mark stroke-current" />}
+    </button>
+  );
+}

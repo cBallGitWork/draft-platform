@@ -6,7 +6,7 @@
 
 import { PLAYER_CARD_ROUTE } from "../playerCard/paths";
 import { DRAFT_TITLE, MAIL_TITLE, menuWords } from "../shared/words";
-import { commissionerMenuWords } from "./words";
+import { commissionerMenuWords, teamSettingsTab } from "./words";
 
 type Page = { label: string; path: string };
 export type Section = Page & { tabs: readonly Page[] };
@@ -20,6 +20,8 @@ export const MY_TEAM_PATH = "/team";
 export const MY_TEAM_SQUAD_PATH = `${MY_TEAM_PATH}/squad`;
 export const MY_TEAM_FIXTURES_PATH = `${MY_TEAM_PATH}/fixtures`;
 export const MY_TEAM_TRANSACTIONS_PATH = `${MY_TEAM_PATH}/transactions`;
+/** My team's Settings tab: the team's name and colours (S12.32). */
+export const MY_TEAM_SETTINGS_PATH = `${MY_TEAM_PATH}/settings`;
 export const MAIL_PATH = "/mail";
 export const TABLE_PATH = "/table";
 export const SCOUTING_PATH = "/scouting";
@@ -53,6 +55,7 @@ export const sections: readonly Section[] = [
       { label: menuWords.squad, path: MY_TEAM_SQUAD_PATH },
       { label: menuWords.fixtures, path: MY_TEAM_FIXTURES_PATH },
       { label: menuWords.transactions, path: MY_TEAM_TRANSACTIONS_PATH },
+      { label: teamSettingsTab, path: MY_TEAM_SETTINGS_PATH },
     ],
   },
   { label: menuWords.matchup, path: MATCHUP_PATH, tabs: [] },

@@ -6,6 +6,15 @@ const TICK_VIEW_BOX = "0 0 14 14";
 const TICK_PATH = "M2 7.5 L5.5 11 L12 3";
 const TICK_STROKE_WIDTH = 2.5;
 
+/** The drawn tick alone, sized and stroked by `className`: a tick box's, or a chosen swatch's. */
+export function TickMark({ className }: { className: string }) {
+  return (
+    <svg viewBox={TICK_VIEW_BOX} aria-hidden className={className}>
+      <path d={TICK_PATH} fill="none" strokeWidth={TICK_STROKE_WIDTH} strokeLinecap="square" />
+    </svg>
+  );
+}
+
 /** A tick box (plate.md, Controls): a real checkbox drawn as a sunken well, on a 44px row that
  *  toggles it anywhere. The label is white when ticked, soft when not. One that can't be changed
  *  doesn't answer the pointer, and its tick and rim are muted. With `labelHidden` the label is
@@ -38,13 +47,7 @@ export function TickBox({
           onChange={(event) => onChange(event.target.checked)}
           className="peer tick-well group-hover:enabled:bg-stepper disabled:cursor-default disabled:border-muted"
         />
-        <svg
-          viewBox={TICK_VIEW_BOX}
-          aria-hidden
-          className="pointer-events-none invisible size-tick-mark stroke-fact peer-checked:visible peer-disabled:stroke-muted"
-        >
-          <path d={TICK_PATH} fill="none" strokeWidth={TICK_STROKE_WIDTH} strokeLinecap="square" />
-        </svg>
+        <TickMark className="pointer-events-none invisible size-tick-mark stroke-fact peer-checked:visible peer-disabled:stroke-muted" />
       </span>
       {labelHidden ? <span className="sr-only">{children}</span> : children}
     </label>

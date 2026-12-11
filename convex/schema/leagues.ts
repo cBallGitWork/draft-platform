@@ -96,6 +96,9 @@ const teamFields = {
   /** Its colours from the palette, first to third (spec/12 S12.26, S12.32; ../shared/teamColours.ts).
    *  A new team starts on two at random (S12.33); absent only on a team made before them. */
   colours: v.optional(teamColours),
+  /** Its manager has saved its colours, the random ones included (S12.33). Absent until then, and
+   *  cleared when the team is handed to a new manager (Craig, 10 Dec 2026, on #2795). */
+  coloursChosen: v.optional(v.literal(true)),
 };
 
 /** The league switcher (#76): the league each person used last, by email, one row each. */

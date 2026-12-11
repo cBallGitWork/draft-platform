@@ -1,7 +1,7 @@
 // My team's tabs' tests' fake seam (shell.harness.tsx hands it to the app).
 
 import { vi } from "vitest";
-import type { AutoTeamChanges, LastGameweek, MyAutoTeam, MyTeamSeam, OtherSquad, SquadNumberChanges, TeamFixtures, TeamSquad, TeamTransactions } from "../../../src/myTeam/seam";
+import type { AutoTeamChanges, LastGameweek, MyAutoTeam, MyTeamSeam, OtherSquad, SquadNumberChanges, TeamFixtures, TeamSettings, TeamSettingsChanges, TeamSquad, TeamTransactions } from "../../../src/myTeam/seam";
 import { idOf } from "../../../src/table/drawnTable";
 import type { LeagueTable } from "../../../src/table/seam";
 import { serverStore } from "./serverStore";
@@ -41,6 +41,10 @@ export type MyTeamData = TacticsData & {
   autoTeam?: Omit<MyAutoTeam, "teamId" | "endGameweeks"> & { endGameweeks?: number[] };
   /** What switching it answers: null once made, or the words why not. */
   autoTeamAnswer?: string | null;
+  /** The team's name and colours for the Settings tab: Team 1 on random red and white by default. */
+  teamSettings?: Partial<TeamSettings>;
+  /** What renaming it or setting its colours answers: null once made, or the words why not. */
+  settingsAnswer?: string | null;
   loading?: boolean;
 };
 
@@ -65,9 +69,16 @@ export function fakeMyTeam({
   claimAnswer = null,
   autoTeam = { on: false, endsAfter: null },
   autoTeamAnswer = null,
+  teamSettings = {},
+  settingsAnswer = null,
   loading = false,
   ...tactics
 }: MyTeamData = {}) {
+  const settings: TeamSettings = { teamId: MY_TEAM_ID, name: MY_TEAM_NAME, colours: ["red", "white"], coloursChosen: false, otherNames: [THEIR_TEAM_NAME], ...teamSettings };
+  const settingsChanges = {
+    rename: vi.fn<TeamSettingsChanges["rename"]>(async () => settingsAnswer),
+    setColours: vi.fn<TeamSettingsChanges["setColours"]>(async () => settingsAnswer),
+  };
   const numbers = { set: vi.fn<SquadNumberChanges["set"]>(async () => numberAnswer) };
   const autoTeamChanges = { set: vi.fn<AutoTeamChanges["set"]>(async () => autoTeamAnswer) };
   const claimChanges = {
@@ -96,5 +107,8 @@ export function fakeMyTeam({
     useMyAutoTeam: vi.fn<MyTeamSeam["useMyAutoTeam"]>(() => (loading ? undefined : { teamId: MY_TEAM_ID, endGameweeks: [], ...autoTeam })),
     useAutoTeamChanges: () => autoTeamChanges,
     autoTeamChanges,
+    useTeamSettings: vi.fn<MyTeamSeam["useTeamSettings"]>(() => (loading ? undefined : settings)),
+    useTeamSettingsChanges: () => settingsChanges,
+    settingsChanges,
   };
 }

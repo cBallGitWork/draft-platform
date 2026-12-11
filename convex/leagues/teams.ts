@@ -1,6 +1,6 @@
-import { v } from "convex/values";
+import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
-import { mutation, type MutationCtx } from "../_generated/server";
+import { mutation, query, type MutationCtx } from "../_generated/server";
 import { admitEmail } from "../signIn/allowedEmails";
 import {
   adminOf,
@@ -98,6 +98,8 @@ export async function putOnTeam(
       tacticsOpenedInGameweek: undefined,
       commissionerPicks: undefined,
       autoTeam: undefined,
+      // He keeps its colours but is asked to choose them himself (S12.33; Craig, 10 Dec 2026, on #2795).
+      coloursChosen: undefined,
     });
     // And he starts off auto-pick, whatever the manager before him ran up or chose (spec/04, Auto-pick).
     const draft = await draftOf(ctx, league._id);
@@ -225,7 +227,37 @@ export const setColours = mutation({
   handler: async (ctx, args) => {
     const { team } = await teamToChange(ctx, args.teamId);
     if (args.colours.length === 0 || args.colours.length > TEAM_COLOURS_MOST) refuse(refusals.colourCount);
-    await ctx.db.patch("teams", team._id, { colours: args.colours });
+    // Saving them counts as choosing, the random ones included (S12.33).
+    await ctx.db.patch("teams", team._id, { colours: args.colours, coloursChosen: true });
     return null;
+  },
+});
+
+export const teamSettings = v.object({
+  teamId: v.id("teams"),
+  name: v.string(),
+  colours: teamColours,
+  /** Whether its manager has saved its colours yet (S12.33). */
+  coloursChosen: v.boolean(),
+  /** The league's other teams' names, so a taken name is said before Save (spec/13, Teams). */
+  otherNames: v.array(v.string()),
+});
+export type TeamSettings = Infer<typeof teamSettings>;
+
+/** The caller's team's name and colours, for My team's Settings tab (S12.32, S12.33). Refused for
+ *  anyone who runs no team in the league. */
+export const ofMyTeam = query({
+  args: { leagueId: v.id("leagues") },
+  returns: teamSettings,
+  handler: async (ctx, { leagueId }) => {
+    const { team } = await managerOf(ctx, leagueId);
+    const teams = await teamsOf(ctx, leagueId);
+    return {
+      teamId: team._id,
+      name: team.name,
+      colours: team.colours ?? [],
+      coloursChosen: team.coloursChosen === true,
+      otherNames: teams.filter((other) => other._id !== team._id).map((other) => other.name),
+    };
   },
 });
