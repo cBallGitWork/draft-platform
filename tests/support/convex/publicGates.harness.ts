@@ -274,6 +274,7 @@ export const gates: Record<string, Gate> = {
   "waivers/waiverClaims:putIn": "manager",
   "waivers/waiverClaims:rank": "manager",
   "waivers/waiverClaims:withdraw": "manager",
+  "waivers/waiverRunNow:runNow": "runner",
   "waivers/waiverClock:clockOf": "member",
   "waivers/waiverOrder:ofLeague": "member",
   "waivers/waivers:cardActionOn": "member",
