@@ -4,7 +4,7 @@ import { TEAM_NAME_MAX } from "../../convex/leagues/leagueLimits";
 import { inkOn } from "../../convex/football/clubColours";
 import { TEAM_COLOURS, TEAM_COLOUR_VALUES, type TeamColour } from "../../convex/shared/teamColours";
 import { firstCharacters, nameKey, unmarked } from "../../convex/shared/typedText";
-import { SETTING_LINE, SETTING_ROWS, SettingRow } from "../leagueSettings/SettingRow";
+import { SETTING_LINE, SETTING_ROWS, SettingRow } from "../ui/SettingRow";
 import { useChange } from "../shared/useChange";
 import { Loading, Panel, Problem, TEXT_INKS } from "../ui/Panel";
 import { TickMark } from "../ui/TickBox";

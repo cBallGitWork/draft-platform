@@ -8,7 +8,7 @@ import { Panel } from "../ui/Panel";
 import { TickBox } from "../ui/TickBox";
 import { DraftStartRow, type DraftStartEdit } from "./DraftStartRow";
 import { SETTINGS_DRAFT_HASH } from "./paths";
-import { SETTING_LINE, SETTING_ROWS, SettingRow, ShownAs } from "./SettingRow";
+import { SETTING_LINE, SETTING_ROWS, SettingRow, ShownAs } from "../ui/SettingRow";
 import { inUnit, PICK_CLOCK_UNITS, toSeconds, unitFor, type PickClockUnit } from "./pickClock";
 import {
   autoPickAfterWords,

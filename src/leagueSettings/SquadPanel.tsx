@@ -6,7 +6,7 @@ import { NumberBox } from "../rules/NumberBox";
 import { AREA_WORDS } from "../shared/words";
 import { Panel } from "../ui/Panel";
 import { TickBox } from "../ui/TickBox";
-import { SETTING_LINE, SETTING_ROWS, SettingRow, ShownAs } from "./SettingRow";
+import { SETTING_LINE, SETTING_ROWS, SettingRow, ShownAs } from "../ui/SettingRow";
 import {
   areaLimitsColumns,
   areaLimitsLabel,

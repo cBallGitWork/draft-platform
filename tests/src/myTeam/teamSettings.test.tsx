@@ -20,11 +20,11 @@ import {
 import { MY_TEAM_ID, type MyTeamData } from "../../support/src/myTeam.harness";
 import { manager, openApp } from "../../support/src/shell.harness";
 
-const openSettings = (myTeam: MyTeamData = {}) => openApp(MY_TEAM_SETTINGS_PATH, manager, { myTeam });
+const openTeamSettings = (myTeam: MyTeamData = {}) => openApp(MY_TEAM_SETTINGS_PATH, manager, { myTeam });
 const [MAIN, SECOND, THIRD] = colourSlotLabels;
 const row = (label: string) => screen.getByRole("group", { name: label });
 const swatch = (label: string, name: string) => within(row(label)).getByRole<HTMLButtonElement>("button", { name });
-const save = () => screen.getByRole<HTMLButtonElement>("button", { name: saveSettingsWords });
+const teamSave = () => screen.getByRole<HTMLButtonElement>("button", { name: saveSettingsWords });
 const nameBox = () => screen.getByRole<HTMLInputElement>("textbox", { name: teamNameLabel });
 const pressed = (button: HTMLElement) => button.getAttribute("aria-pressed") === "true";
 
@@ -44,28 +44,28 @@ describe("reaching it", () => {
 
 describe("its colours", () => {
   it("S12.33: random colours not saved yet are said by a live Save, and saving them unchanged counts as choosing", async () => {
-    const app = openSettings();
+    const app = openTeamSettings();
     await screen.findByText(randomColoursWords);
     expect(pressed(swatch(MAIN, teamColourNames.red))).toBe(true);
     expect(screen.queryByRole("button", { name: discardSettingsWords })).toBeNull();
-    await userEvent.click(save());
+    await userEvent.click(teamSave());
     expect(app.myTeam.settingsChanges.rename).not.toHaveBeenCalled();
     expect(app.myTeam.settingsChanges.setColours).toHaveBeenCalledWith(MY_TEAM_ID, ["red", "white"]);
   });
 
   it("S12.33: once chosen, Save waits until something changes, and Discard shows only then", async () => {
-    openSettings({ teamSettings: { coloursChosen: true } });
+    openTeamSettings({ teamSettings: { coloursChosen: true } });
     expect((await screen.findByRole<HTMLButtonElement>("button", { name: saveSettingsWords })).disabled).toBe(true);
     expect(screen.queryByText(randomColoursWords)).toBeNull();
     await userEvent.click(swatch(MAIN, teamColourNames.navy));
-    expect(save().disabled).toBe(false);
+    expect(teamSave().disabled).toBe(false);
     await userEvent.click(screen.getByRole("button", { name: discardSettingsWords }));
     expect(pressed(swatch(MAIN, teamColourNames.red))).toBe(true);
-    expect(save().disabled).toBe(true);
+    expect(teamSave().disabled).toBe(true);
   });
 
   it("S12.32: Third waits, greyed, until a Second is picked, and a set Third clears when Second goes back to None", async () => {
-    const app = openSettings({ teamSettings: { colours: ["red"], coloursChosen: true } });
+    const app = openTeamSettings({ teamSettings: { colours: ["red"], coloursChosen: true } });
     await screen.findByText(secondFirstWords);
     expect(swatch(THIRD, teamColourNames.black).disabled).toBe(true);
     await userEvent.click(swatch(SECOND, teamColourNames.white));
@@ -74,31 +74,31 @@ describe("its colours", () => {
     await userEvent.click(within(row(SECOND)).getByRole("button", { name: noColourWords }));
     expect(pressed(within(row(THIRD)).getByRole("button", { name: noColourWords }))).toBe(true);
     await userEvent.click(swatch(SECOND, teamColourNames.navy));
-    await userEvent.click(save());
+    await userEvent.click(teamSave());
     expect(app.myTeam.settingsChanges.setColours).toHaveBeenCalledWith(MY_TEAM_ID, ["red", "navy"]);
   });
 });
 
 describe("its name", () => {
   it("S13.2: a name another team has, in other capitals, is said on its edge on Save, and Save waits", async () => {
-    const app = openSettings({ teamSettings: { coloursChosen: true } });
+    const app = openTeamSettings({ teamSettings: { coloursChosen: true } });
     await typeName("team 2 ");
-    await userEvent.click(save());
+    await userEvent.click(teamSave());
     screen.getByText(nameTakenWords);
-    expect(save().disabled).toBe(true);
+    expect(teamSave().disabled).toBe(true);
     expect(app.myTeam.settingsChanges.rename).not.toHaveBeenCalled();
   });
 
   it("S12.32: one Save renames the team and saves its colours", async () => {
-    const app = openSettings();
+    const app = openTeamSettings();
     await typeName("Saka Potatoes");
-    await userEvent.click(save());
+    await userEvent.click(teamSave());
     expect(app.myTeam.settingsChanges.rename).toHaveBeenCalledWith(MY_TEAM_ID, "Saka Potatoes");
     expect(app.myTeam.settingsChanges.setColours).toHaveBeenCalledWith(MY_TEAM_ID, ["red", "white"]);
   });
 
   it("S13.2: a name is kept to 30 characters as typed", async () => {
-    openSettings();
+    openTeamSettings();
     await typeName("x".repeat(35));
     expect(nameBox().value).toBe("x".repeat(30));
   });
