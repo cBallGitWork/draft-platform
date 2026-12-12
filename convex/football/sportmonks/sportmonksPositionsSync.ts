@@ -10,7 +10,7 @@ import { inBatches, latestRuns } from "../../shared/syncRuns";
 import { DAILY_RUN_UK_HOUR } from "../../positions/positionsSync";
 import { positionsFromStarts, START_WINDOW } from "../../positions/positions";
 import { position, sportmonksPositionsSyncFields, sportmonksStart, syncTrigger } from "../../schema";
-import { getData, kickoffOf, leagueSeasonsUrl, lineupsUrl, MULTI_FIXTURES_MAX, POSITIONS_SQUAD_INCLUDES, readSeasonTeams, scheduleUrl, seasonStart, sportmonksToken } from "./sportmonks";
+import { getData, kickoffOf, leagueSeasonsUrl, lineupsUrl, MULTI_FIXTURES_MAX, POSITIONS_SQUAD_INCLUDES, readSeasonTeams, scheduleUrl, seasonStart, SEEDED_COMPETITIONS, sportmonksToken, type SportmonksCompetition } from "./sportmonks";
 import { isFullTime } from "./sportmonksMatch";
 import { competitionsHeld } from "./sportmonksSync";
 import { labelOf, labelPositions, matchStarts, sportmonksPositionsOf, type SportmonksStart } from "./sportmonksPositions";
@@ -26,8 +26,8 @@ import { SPORTMONKS, type RawFixture, type RawLeague, type RawSeason, type RawSt
 // then `football/sportmonks/sportmonksPositionsSync:regulars '{"season":<this season's start year>}'`
 // for Craig's check (`S06.3`): only this season's list is right (see `regulars`).
 
-/** What the error says when the competitions list doesn't mark exactly one competition for this read. */
-export const NO_POSITIONS_COMPETITION = "The Sportmonks competitions list must mark one competition positionsRead";
+/** What the error says when the competitions list marks more than one competition for this read. */
+export const NO_POSITIONS_COMPETITION = "The Sportmonks competitions list must mark only one competition positionsRead";
 
 /** Played matches whose lineups one run reads: two Scottish seasons' 456 take two runs of ten
  *  `fixtures/multi` calls each. */
@@ -90,13 +90,16 @@ export const run = internalAction({
 });
 
 /** The Sportmonks league id of the competition the read is for: the one the competitions list marks
- *  `positionsRead`, seeded on the Scottish Premiership, #1419's. None marked, or two, throws, so
- *  the run fails on the feeds page rather than reading a guessed league. */
+ *  `positionsRead`, seeded on the Scottish Premiership, #1419's. A list held from before the mark,
+ *  marking none, reads the seeded one. Two marked throws, so the run fails on the feeds page
+ *  rather than reading a guessed league. */
 export const positionsCompetition = internalQuery({
   args: {},
   returns: v.number(),
   handler: async (ctx): Promise<number> => {
-    const marked = (await competitionsHeld(ctx)).filter(({ positionsRead }) => positionsRead);
+    const isMarked = ({ positionsRead }: SportmonksCompetition) => positionsRead === true;
+    const held = (await competitionsHeld(ctx)).filter(isMarked);
+    const marked = held.length > 0 ? held : SEEDED_COMPETITIONS.filter(isMarked);
     if (marked.length !== 1) throw new Error(`${NO_POSITIONS_COMPETITION}: ${marked.length} marked`);
     return marked[0].competition;
   },

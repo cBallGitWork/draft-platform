@@ -203,10 +203,22 @@ test("S20.39 the read is for the competition the list marks: the seeded Scottish
   expect(await positionsCompetition(t)).toBe(8);
 });
 
-test("S20.39 a list marking no competition for the read fails the run on record, and nothing is read", async () => {
+test("S20.39 a list held from before the mark, marking no competition, reads the seeded Scottish Premiership", async () => {
+  const t = freshConvex();
+  await holdCompetitions(t, [
+    { name: "Scottish Premiership", competition: 501, on: true },
+    { name: "Premier League", competition: 8, on: true }, // one-home-ok: a competitions row's name, as the list holds it
+  ]);
+  expect(await positionsCompetition(t)).toBe(501);
+});
+
+test("S20.39 a list marking two competitions for the read fails the run on record, and nothing is read", async () => {
   const t = freshConvex();
   silenceConsoleError();
-  await holdCompetitions(t, [{ name: "Scottish Premiership", competition: 501, on: true }]);
+  await holdCompetitions(t, [
+    { name: "Scottish Premiership", competition: 501, on: true, positionsRead: true },
+    { name: "Premier League", competition: 8, on: true, positionsRead: true }, // one-home-ok: a competitions row's name, as the list holds it
+  ]);
 
   const fake = await read(t);
 
