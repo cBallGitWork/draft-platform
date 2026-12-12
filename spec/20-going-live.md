@@ -140,6 +140,22 @@ fpl and prem, thats not scalable").
   FPL code (Craig, 11 Dec 2026, on #3426: "Clubs and matches the same: none waits on an FPL
   code"). `S20.38`
 
+- Start fresh: back up, empty every table that holds a player, club or match, and reload players,
+  clubs, fixtures and this season's stats from Sportmonks, keyed on its ids from the start, with no
+  FPL code kept (Craig, 12 Dec 2026: "why cant we start from scratch with assigning players with
+  sportsmonks", then "Start fresh"). This replaces `S20.4`, `S20.5`, `S20.35` to `S20.38` and
+  `S20.34`'s FPL-code note; #3445 withdraws them as it deletes their code and tests. `S20.39`
+- Past seasons are reloaded from Sportmonks the same way (Craig, 12 Dec 2026: "Reload from
+  Sportmonks"). `S20.40`
+- The live site's test leagues are deleted in the fresh start (Craig, 12 Dec 2026: "Delete
+  them"). `S20.41`
+- A player's season totals and season points are kept per competition (Craig, 12 Dec 2026: "Per
+  competition"). `S20.42`
+- The keys are named for what they are: a player id, club id and fixture id, never a "code"
+  (Craig, 12 Dec 2026: "Rename to id"). `S20.43`
+- The data change comes first, and splitting the code's folders by job comes straight after
+  (Craig, 12 Dec 2026: "Data first, folders after"). `S20.44`
+
 ## Test mode and the nightly run
 
 From `/grill test mode` (Craig, 9 Dec 2026, #2873). For Craig's own testing on staging, and for
