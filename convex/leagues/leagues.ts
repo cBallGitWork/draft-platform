@@ -16,7 +16,7 @@ import {
   teamsOf,
 } from "../shared/leagueAccess";
 import { typedName } from "../shared/typedText";
-import { PREMIER_LEAGUE } from "../football/sportmonks/sportmonksRaw";
+import { PREMIER_LEAGUE } from "../shared/competitions";
 import { recordEvent } from "../mail/letters";
 import { checkSoon } from "./leagueChecks";
 import { FEWEST_TEAMS, LEAGUE_NAME_MAX, MOST_TEAMS } from "./leagueLimits";

@@ -7,7 +7,7 @@ import { savedSetting } from "../../shared/platformSettingRows";
 import { sportmonksLinkKind } from "../../schema";
 import { firstMinuteOf } from "./firstMinutes";
 import { linkAll, type Found, type HeldLinks, type LinkKind, type LinkRows, type PastSeason } from "./fplLinks";
-import { PREMIER_LEAGUE } from "./sportmonksRaw";
+import { PREMIER_LEAGUE } from "../../shared/competitions";
 
 // The links to FPL's codes stored (#1421): after each six-hourly read of the Premier League, every
 // club, man and match Sportmonks holds for it, past seasons' matches too (#3162), and each man of a

@@ -15,7 +15,7 @@ import { MATCH, recordedGw6, type Gw6Payloads } from "../recorded/gw6.payloads";
 import type { matchStatsState } from "../../../convex/schema";
 import type { TestConvex } from "./test.harness";
 import { MINUTE_MS } from "../../../convex/shared/time";
-import { PREMIER_LEAGUE } from "../../../convex/football/sportmonks/sportmonksRaw";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 
 const SECS_PER_MINUTE = MINUTE_MS / 1000;
 /** Opta's per-man flags, sent from kickoff; and those sent once he is on. */

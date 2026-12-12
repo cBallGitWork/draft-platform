@@ -198,7 +198,7 @@ test("S20.39 the read is for the competition the list marks: the seeded Scottish
 
   await holdCompetitions(t, [
     { name: "Scottish Premiership", competition: 501, on: true },
-    { name: "Premier League", competition: 8, on: true, positionsRead: true },
+    { name: "Premier League", competition: 8, on: true, positionsRead: true }, // one-home-ok: a competitions row's name, as the list holds it
   ]);
   expect(await positionsCompetition(t)).toBe(8);
 });

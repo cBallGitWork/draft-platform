@@ -1,5 +1,5 @@
 import type { MutationCtx, QueryCtx } from "../_generated/server";
-import { PREMIER_LEAGUE } from "../football/sportmonks/sportmonksRaw";
+import { PREMIER_LEAGUE } from "../shared/competitions";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { currentFixtures, gameweekFixtures } from "../shared/fixtures";
 import { seasonStartYear } from "../shared/time";

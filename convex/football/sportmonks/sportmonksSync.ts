@@ -10,7 +10,7 @@ import { clubRow, fixtureRecord, gameweekRecord, playerRecord, scoreRead, sportm
 import { isPlaying, wins } from "../matchScores";
 import { keyOf, sameFields } from "../footballSync";
 import { readSportmonks, SEEDED_COMPETITIONS, sportmonksToken, type SportmonksCompetition } from "./sportmonks";
-import { PREMIER_LEAGUE } from "./sportmonksRaw";
+import { PREMIER_LEAGUE } from "../../shared/competitions";
 import { readPastSquads } from "./sportmonksPastSquads";
 import { lookUpSavedMen } from "./fplLinksLookup";
 

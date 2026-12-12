@@ -14,7 +14,8 @@ import type { gameweekRecord, sportmonksCompetition } from "../../schema";
 import { SECOND_MS } from "../../shared/time";
 import { outsideUrl } from "../../outbound/outsideWorld";
 import { smScoreRead } from "./sportmonksMatch";
-import { AWAY, HOME, PREMIER_LEAGUE, SPORTMONKS, type RawFixture, type RawLeague, type RawPlayer, type RawRound, type RawSeason, type RawSideline, type RawStage, type RawTeam, type RawTeamCoach, type SportmonksPayloads } from "./sportmonksRaw";
+import { PREMIER_LEAGUE } from "../../shared/competitions";
+import { AWAY, HOME, SPORTMONKS, type RawFixture, type RawLeague, type RawPlayer, type RawRound, type RawSeason, type RawSideline, type RawStage, type RawTeam, type RawTeamCoach, type SportmonksPayloads } from "./sportmonksRaw";
 
 /** The deployment's setting holding Sportmonks' API token. Unset, nothing reads Sportmonks. */
 export const SPORTMONKS_TOKEN_ENV = "SPORTMONKS_API_TOKEN";

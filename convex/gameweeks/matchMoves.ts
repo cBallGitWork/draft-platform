@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import { mutation, query, type MutationCtx } from "../_generated/server";
 import { matchWords } from "../mail/letterWords";
-import { PREMIER_LEAGUE } from "../football/sportmonks/sportmonksRaw";
+import { PREMIER_LEAGUE } from "../shared/competitions";
 import { everyLeague, takeShown } from "../shared/cappedRead";
 import { byKickoff, fixtureByCode, gameweekFixtures } from "../shared/fixtures";
 import { adminOf, refuse } from "../shared/leagueAccess";

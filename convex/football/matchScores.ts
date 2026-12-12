@@ -8,7 +8,7 @@ import { callerEmail } from "../shared/leagueAccess";
 import { clubByCode, clubOf } from "../shared/players";
 import { inBatches } from "../shared/syncRuns";
 import type { ScoreRead, ScoreReads } from "./scoreReads";
-import { PREMIER_LEAGUE } from "./sportmonks/sportmonksRaw";
+import { PREMIER_LEAGUE } from "../shared/competitions";
 
 // Each match's score and clock, stored (#49, #50; spec/18). Two feeds write it: the football sync
 // every match FPL lists, and the live tick (#28) each match it polls, from the Premier League's

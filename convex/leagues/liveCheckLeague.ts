@@ -13,7 +13,7 @@ import { heldPositionsOf, lineupModeIn } from "../lineup/lineupPlayers";
 import { namedCodes } from "../lineup/lineup";
 import { recordEvent } from "../mail/letters";
 import { giveDefaultRules } from "../rules/leagueRules";
-import { PREMIER_LEAGUE } from "../football/sportmonks/sportmonksRaw";
+import { PREMIER_LEAGUE } from "../shared/competitions";
 import { everyLeague } from "../shared/cappedRead";
 import { teamsOf } from "../shared/leagueAccess";
 import { adminEmail } from "../signIn/allowedEmails";

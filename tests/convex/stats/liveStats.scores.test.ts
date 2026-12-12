@@ -1,5 +1,5 @@
 import { beforeEach, expect, test, vi } from "vitest";
-import { PREMIER_LEAGUE } from "../../../convex/football/sportmonks/sportmonksRaw";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { REPLAY_MINUTES, stagedGw6, stageTime, tickAt } from "../../support/convex/liveStats.harness";
 import { HULL_EVERTON, withHullEverton } from "../../support/convex/matchStats.harness";
 import { heldOf } from "../../../convex/football/matchCommentary";

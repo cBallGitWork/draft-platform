@@ -1,7 +1,7 @@
 import { beforeEach, expect, test } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { PREMIER_LEAGUE } from "../../../convex/football/sportmonks/sportmonksRaw";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { saveSetting } from "../../../convex/shared/platformSettingRows";
 import { ANN, actingAs, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
 import { ARSENAL, insertClubs, insertPlayerLinks, insertPlayers, SAKA, sportmonksIdOf } from "../../support/convex/footballRows.harness";

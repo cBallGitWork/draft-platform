@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { FPL_BOOTSTRAP_URL } from "../../../convex/football/football";
 import { SYNC_FAILED_LOG } from "../../../convex/football/footballSync";
-import { PREMIER_LEAGUE } from "../../../convex/football/sportmonks/sportmonksRaw";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import {
   crowdedFpl,
   held,

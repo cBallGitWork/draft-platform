@@ -4,7 +4,8 @@ import { internalMutation, internalQuery, type ActionCtx } from "../../_generate
 import { sportmonksPastSquadMan } from "../../schema";
 import { logFailure } from "../../shared/errors";
 import { getData, leagueSeasonsUrl, namesOf, PAST_SQUAD_INCLUDES, readSeasonTeams, seasonStart, squadMen } from "./sportmonks";
-import { PREMIER_LEAGUE, SPORTMONKS, type RawLeague, type RawSeason, type RawTeam } from "./sportmonksRaw";
+import { PREMIER_LEAGUE } from "../../shared/competitions";
+import { SPORTMONKS, type RawLeague, type RawSeason, type RawTeam } from "./sportmonksRaw";
 
 // Sportmonks' past Premier League squads stored (#3091; spec/14 S14.16; Craig, 8 Dec 2026, on
 // #3022: "The link run also reads each past season's men from Sportmonks, so every past man is

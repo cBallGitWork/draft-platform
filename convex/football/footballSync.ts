@@ -14,7 +14,7 @@ import { CRON_TRIGGER, cronRunOff, withHeartbeat } from "../heartbeats/heartbeat
 import { fixtureByCode } from "../shared/fixtures";
 import { findClubByCode, playerByCode } from "../shared/players";
 import { readFpl } from "./fpl/fpl";
-import { PREMIER_LEAGUE } from "./sportmonks/sportmonksRaw";
+import { PREMIER_LEAGUE } from "../shared/competitions";
 import { clubRow, fixtureRecord, footballSyncFields, syncTrigger, gameweekRecord, playerRecord, tableWrites } from "../schema";
 import { BATCH_SIZE, inBatches, latestRuns } from "../shared/syncRuns";
 import { afterRunLogged } from "../admin/feedStatuses";

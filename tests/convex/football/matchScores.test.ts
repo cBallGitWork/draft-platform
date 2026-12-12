@@ -2,7 +2,7 @@ import type { Infer } from "convex/values";
 import { expect, test } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import type { ScoreRead } from "../../../convex/football/scoreReads";
-import { PREMIER_LEAGUE } from "../../../convex/football/sportmonks/sportmonksRaw";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import type { scoreFeed } from "../../../convex/schema";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { MINUTE_MS } from "../../../convex/shared/time";

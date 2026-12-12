@@ -1,7 +1,7 @@
 import type { Infer } from "convex/values";
 import { beforeEach, expect, test, vi } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
-import { PREMIER_LEAGUE } from "../../../convex/football/sportmonks/sportmonksRaw";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { matchMoveRefusals, matchMoveWarnings } from "../../../convex/gameweeks/matchMoves";
 import { noSuchGameweek } from "../../../convex/gameweeks/usedGameweeks";
 import type { fixtureRecord } from "../../../convex/schema";
