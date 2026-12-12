@@ -1,5 +1,6 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
+import { competition } from "./football";
 
 export const gameweekTables = {
   /** A league's deadline for a gameweek once it has passed (#150): where it fell stays put, even if
@@ -25,6 +26,7 @@ export const gameweekTables = {
    *  match then leaves the gameweek, so the site's scoring version for it can't change. One row a
    *  season and gameweek, site-wide, written by gameweeks/gameweekStarts.ts. */
   gameweekStarts: defineTable({
+    competition,
     /** The year the season starts, as shared/time.ts's `seasonStartYear`. */
     season: v.number(),
     gameweek: v.number(),
@@ -39,6 +41,7 @@ export const gameweekTables = {
    *  season's 380 matches. Kept by gameweeks/gameweekKickoffs.ts in the transaction of every write
    *  that adds, drops, moves or re-times a match; a gameweek with no kickoff time held has none. */
   gameweekKickoffs: defineTable({
+    competition,
     gameweek: v.number(),
     /** The year the season starts, as shared/time.ts's `seasonStartYear`. */
     season: v.number(),
@@ -49,6 +52,7 @@ export const gameweekTables = {
    *  N's to round N+1's (spec/05 S05.22), so a later move never changes it. One row a season and
    *  round, site-wide, written by gameweeks/roundStarts.ts before the sync writes the matches. */
   roundStarts: defineTable({
+    competition,
     /** The year the season starts, as shared/time.ts's `seasonStartYear`. */
     season: v.number(),
     round: v.number(),
@@ -61,6 +65,7 @@ export const gameweekTables = {
    *  (null for a postponed match the feed puts in no round), kept by each football sync, so a
    *  clear puts the match straight back there. */
   matchMoves: defineTable({
+    competition,
     fixtureCode: v.number(),
     gameweek: v.number(),
     unmoved: v.union(v.number(), v.null()),

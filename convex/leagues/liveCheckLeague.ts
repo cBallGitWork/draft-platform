@@ -13,6 +13,7 @@ import { heldPositionsOf, lineupModeIn } from "../lineup/lineupPlayers";
 import { namedCodes } from "../lineup/lineup";
 import { recordEvent } from "../mail/letters";
 import { giveDefaultRules } from "../rules/leagueRules";
+import { PREMIER_LEAGUE } from "../shared/competitions";
 import { everyLeague } from "../shared/cappedRead";
 import { teamsOf } from "../shared/leagueAccess";
 import { adminEmail } from "../signIn/allowedEmails";
@@ -54,7 +55,7 @@ export const make = internalMutation({
     if (account === null) throw new Error(`The test account isn't set up on this deployment (${TEST_ACCOUNT_EMAIL_SETTING} and its secret): the test league needs it`);
     const craig = adminEmail();
 
-    const leagueId = await ctx.db.insert("leagues", { name: LIVE_CHECK_LEAGUE_NAME, maxTeams: FEWEST_TEAMS, commissionerEmail: craig });
+    const leagueId = await ctx.db.insert("leagues", { name: LIVE_CHECK_LEAGUE_NAME, maxTeams: FEWEST_TEAMS, competition: PREMIER_LEAGUE, commissionerEmail: craig });
     await recordEvent(ctx, leagueId, craig, { kind: "created", name: LIVE_CHECK_LEAGUE_NAME, maxTeams: FEWEST_TEAMS });
     await giveDefaultRules(ctx, leagueId, FEWEST_TEAMS);
     await checkSoon(ctx, leagueId);

@@ -1,5 +1,6 @@
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
+import { PREMIER_LEAGUE } from "../shared/competitions";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { seasonOfMatches } from "../shared/fixtures";
 import { seasonStartYear } from "../shared/time";
@@ -34,7 +35,7 @@ export async function recordGameweekStarts(ctx: MutationCtx, matches: readonly S
   const thisSeason = matches.filter(({ kickoff }) => kickoff !== null && seasonStartYear(kickoff) === season);
   for (const [gameweek, firstKickoff] of firstKickoffs(thisSeason)) {
     if (firstKickoff > now || recorded.has(gameweek)) continue;
-    await ctx.db.insert("gameweekStarts", { season, gameweek, firstKickoff, recordedAt: now });
+    await ctx.db.insert("gameweekStarts", { competition: PREMIER_LEAGUE, season, gameweek, firstKickoff, recordedAt: now });
   }
 }
 

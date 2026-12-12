@@ -1,6 +1,6 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
-import { failure, matchFailure, scoreWrites, syncTrigger } from "./football";
+import { competition, failure, matchFailure, scoreWrites, syncTrigger } from "./football";
 
 // Match stats (#27, spec/07 "Match stats"): one record per player per match, both feeds merged,
 // keyed on FPL's player and fixture codes. Stats keep the feeds' own names (spec/14 names them
@@ -88,6 +88,7 @@ export const matchStatsTables = {
        *  (#502). Absent on a record written before #502, or for a man the football sync didn't
        *  hold then. */
       clubCode: v.optional(v.number()),
+      competition,
     }),
   )
     .index("by_fixtureCode_and_playerCode", ["fixtureCode", "playerCode"])

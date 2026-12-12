@@ -376,6 +376,7 @@ import type * as scouting_shownSeasonPoints from "../scouting/shownSeasonPoints.
 import type * as scouting_statRace from "../scouting/statRace.js";
 import type * as scouting_yourPlayer from "../scouting/yourPlayer.js";
 import type * as shared_cappedRead from "../shared/cappedRead.js";
+import type * as shared_competitions from "../shared/competitions.js";
 import type * as shared_displayNames from "../shared/displayNames.js";
 import type * as shared_dueMatches from "../shared/dueMatches.js";
 import type * as shared_errors from "../shared/errors.js";
@@ -891,6 +892,7 @@ declare const fullApi: ApiFromModules<{
   "scouting/statRace": typeof scouting_statRace;
   "scouting/yourPlayer": typeof scouting_yourPlayer;
   "shared/cappedRead": typeof shared_cappedRead;
+  "shared/competitions": typeof shared_competitions;
   "shared/displayNames": typeof shared_displayNames;
   "shared/dueMatches": typeof shared_dueMatches;
   "shared/errors": typeof shared_errors;

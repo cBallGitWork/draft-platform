@@ -3,7 +3,8 @@ import { internal } from "../../_generated/api";
 import { internalMutation, internalQuery, type ActionCtx } from "../../_generated/server";
 import { sportmonksPastSquadMan } from "../../schema";
 import { logFailure } from "../../shared/errors";
-import { getData, leagueSeasonsUrl, namesOf, PAST_SQUAD_INCLUDES, PREMIER_LEAGUE, readSeasonTeams, seasonStart, squadMen } from "./sportmonks";
+import { getData, leagueSeasonsUrl, namesOf, PAST_SQUAD_INCLUDES, readSeasonTeams, seasonStart, squadMen } from "./sportmonks";
+import { PREMIER_LEAGUE } from "../../shared/competitions";
 import { SPORTMONKS, type RawLeague, type RawSeason, type RawTeam } from "./sportmonksRaw";
 
 // Sportmonks' past Premier League squads stored (#3091; spec/14 S14.16; Craig, 8 Dec 2026, on

@@ -30,7 +30,7 @@ test("a deployment holding no competitions starts from the beta's two, the Scott
   await t.action(internal.football.sportmonks.sportmonksSync.run, { trigger: "manual" });
 
   const held = await t.run((ctx) => ctx.db.query("sportmonksCompetitions").collect());
-  expect(held.map(({ name, competition, on }) => ({ name, competition, on }))).toEqual(SEEDED_COMPETITIONS);
+  expect(held.map(({ _id, _creationTime, ...row }) => row)).toEqual(SEEDED_COMPETITIONS);
   expect(fetch.mock.calls.map(([url]) => url)).not.toContain(leagueUrl(PREMIER_LEAGUE));
   expect((await syncs(t)).map(({ competition }) => competition)).toEqual([SCOTTISH]);
 });

@@ -891,6 +891,12 @@
               "type": "number"
             },
             "optional": true
+          },
+          "competition": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
           }
         }
       }
@@ -1016,6 +1022,12 @@
             },
             "optional": true
           },
+          "competition": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
           "fplCode": {
             "fieldType": {
               "type": "number"
@@ -1121,6 +1133,12 @@
               "type": "number"
             },
             "optional": true
+          },
+          "competition": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
           }
         }
       }
@@ -1169,6 +1187,12 @@
             "optional": false
           },
           "droppedAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "competition": {
             "fieldType": {
               "type": "number"
             },
@@ -1708,6 +1732,12 @@
             "optional": false
           },
           "fullTimeAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "competition": {
             "fieldType": {
               "type": "number"
             },
@@ -2619,6 +2649,12 @@
             "optional": false
           },
           "clubCode": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "competition": {
             "fieldType": {
               "type": "number"
             },
@@ -5320,6 +5356,12 @@
               "type": "number"
             },
             "optional": false
+          },
+          "competition": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
           },
           "commissionerEmail": {
             "fieldType": {
@@ -26895,6 +26937,12 @@
       "documentType": {
         "type": "object",
         "value": {
+          "competition": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
           "season": {
             "fieldType": {
               "type": "number"
@@ -26947,6 +26995,12 @@
       "documentType": {
         "type": "object",
         "value": {
+          "competition": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
           "gameweek": {
             "fieldType": {
               "type": "number"
@@ -26993,6 +27047,12 @@
       "documentType": {
         "type": "object",
         "value": {
+          "competition": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
           "season": {
             "fieldType": {
               "type": "number"
@@ -27038,6 +27098,12 @@
       "documentType": {
         "type": "object",
         "value": {
+          "competition": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
           "fixtureCode": {
             "fieldType": {
               "type": "number"
@@ -30917,6 +30983,13 @@
               "type": "boolean"
             },
             "optional": false
+          },
+          "positionsRead": {
+            "fieldType": {
+              "type": "literal",
+              "value": true
+            },
+            "optional": true
           }
         }
       }

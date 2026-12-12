@@ -2,6 +2,7 @@ import { defineTable } from "convex/server";
 import { v, type Infer } from "convex/values";
 import { teamColours } from "../shared/teamColours";
 import { signInReply } from "../signIn/signInReplies";
+import { competition } from "./football";
 import { joiningEvents } from "./joining";
 import { managerOfTeam, replaced } from "./people";
 import { squadEvents } from "./squads";
@@ -46,6 +47,9 @@ const leagueFields = {
   name: v.string(),
   /** The league's own maximum, 2 to 20 (spec/13), which its commissioner changes. */
   maxTeams: v.number(),
+  /** The competition its players, clubs and matches are from: the Premier League for every league
+   *  now (spec/20 S20.39; #3444). */
+  competition,
   /** Absent in a league made with no commissioner (spec/01 S01.1) until someone takes the role. */
   commissionerEmail: v.optional(v.string()),
   /** In a league made with no commissioner, the manager who sets it up: until the draft starts he

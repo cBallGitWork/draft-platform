@@ -2,6 +2,7 @@ import type { Infer } from "convex/values";
 import { expect, test } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import type { ScoreRead } from "../../../convex/football/scoreReads";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import type { scoreFeed } from "../../../convex/schema";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { MINUTE_MS } from "../../../convex/shared/time";
@@ -25,8 +26,16 @@ const MANAGER = "manager@example.com";
 
 async function heldScores(t: TestConvex) {
   const rows = await t.run((ctx) => ctx.db.query("matchScores").collect());
-  return new Map(rows.map(({ _id, _creationTime, ...row }) => [row.fixtureCode, row]));
+  return new Map(rows.map(({ _id, _creationTime, competition, ...row }) => [row.fixtureCode, row]));
 }
+
+test("S20.39 every score the sync writes, and every one a later read writes over, is the Premier League's", async () => {
+  const t = freshConvex();
+  await write(t, "pl", AT, live(1, 1, 72));
+  await write(t, "fpl", AT + MINUTE_MS, live(2, 1, 73));
+
+  expect((await t.run((ctx) => ctx.db.query("matchScores").collect())).map(({ competition }) => competition)).toEqual([PREMIER_LEAGUE]);
+});
 
 test("the football sync stores each match's score and minutes from FPL's fixtures", async () => {
   const t = freshConvex();

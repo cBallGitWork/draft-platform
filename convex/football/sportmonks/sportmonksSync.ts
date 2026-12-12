@@ -9,7 +9,8 @@ import { afterRunLogged } from "../../admin/feedStatuses";
 import { clubRow, fixtureRecord, gameweekRecord, playerRecord, scoreRead, sportmonksReader, sportmonksSyncFields, syncTrigger, tableWrites } from "../../schema";
 import { isPlaying, wins } from "../matchScores";
 import { keyOf, sameFields } from "../footballSync";
-import { PREMIER_LEAGUE, readSportmonks, SEEDED_COMPETITIONS, sportmonksToken, type SportmonksCompetition } from "./sportmonks";
+import { readSportmonks, SEEDED_COMPETITIONS, sportmonksToken, type SportmonksCompetition } from "./sportmonks";
+import { PREMIER_LEAGUE } from "../../shared/competitions";
 import { readPastSquads } from "./sportmonksPastSquads";
 import { lookUpSavedMen } from "./fplLinksLookup";
 
@@ -94,7 +95,7 @@ export async function competitionsHeld(ctx: QueryCtx): Promise<SportmonksCompeti
   const held = await ctx.db.query("sportmonksCompetitions").take(COMPETITIONS_MOST + 1);
   if (held.length > COMPETITIONS_MOST) throw new Error(`More than ${COMPETITIONS_MOST} Sportmonks competitions are held`);
   if (held.length === 0) return [...SEEDED_COMPETITIONS];
-  return held.map(({ name, competition, on }) => ({ name, competition, on }));
+  return held.map(({ name, competition, on, positionsRead }) => ({ name, competition, on, ...(positionsRead && { positionsRead }) }));
 }
 
 /** The league ids of the competitions that are on; the list seeded first where none is held. */

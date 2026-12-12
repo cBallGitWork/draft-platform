@@ -2,6 +2,7 @@ import { v, type Infer } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import { mutation, query, type MutationCtx } from "../_generated/server";
 import { matchWords } from "../mail/letterWords";
+import { PREMIER_LEAGUE } from "../shared/competitions";
 import { everyLeague, takeShown } from "../shared/cappedRead";
 import { byKickoff, fixtureByCode, gameweekFixtures } from "../shared/fixtures";
 import { adminOf, refuse } from "../shared/leagueAccess";
@@ -67,7 +68,7 @@ export const move = mutation({
     const to = gameweek ?? unmoved;
     const before = await scheduledMatches(ctx);
     if (held !== null) await ctx.db.delete("matchMoves", held._id);
-    if (gameweek !== null) await ctx.db.insert("matchMoves", { fixtureCode, gameweek, unmoved, movedAt: now });
+    if (gameweek !== null) await ctx.db.insert("matchMoves", { competition: PREMIER_LEAGUE, fixtureCode, gameweek, unmoved, movedAt: now });
     await ctx.db.insert("matchMoveLog", { fixtureCode, from: match.gameweek, to: gameweek, at: now });
     if (to !== match.gameweek) {
       await ctx.db.patch("fixtures", match._id, { gameweek: to });

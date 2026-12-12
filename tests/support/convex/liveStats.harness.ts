@@ -15,6 +15,7 @@ import { MATCH, recordedGw6, type Gw6Payloads } from "../recorded/gw6.payloads";
 import type { matchStatsState } from "../../../convex/schema";
 import type { TestConvex } from "./test.harness";
 import { MINUTE_MS } from "../../../convex/shared/time";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 
 const SECS_PER_MINUTE = MINUTE_MS / 1000;
 /** Opta's per-man flags, sent from kickoff; and those sent once he is on. */
@@ -146,7 +147,8 @@ export async function heldRecords(t: TestConvex) {
   return new Map([...records].map(([code, { _id, _creationTime, ...record }]) => [code, record]));
 }
 
-/** Hull v Everton's records as the merge gives them from `payloads`, held in `state`. */
+/** Hull v Everton's records as the merge gives them from `payloads`, held in `state`, each the
+ *  Premier League's (S20.39). */
 export function recordsIn(payloads: Gw6Payloads, state: Infer<typeof matchStatsState>) {
-  return new Map(mergedHullEverton(payloads).map((record) => [record.playerCode, { ...record, state }]));
+  return new Map(mergedHullEverton(payloads).map((record) => [record.playerCode, { ...record, state, competition: PREMIER_LEAGUE }]));
 }

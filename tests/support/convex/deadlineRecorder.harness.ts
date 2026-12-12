@@ -53,7 +53,7 @@ export const setUsedIn = (gameweek: number, used: boolean) => setUsed(t, leagueI
 export const heldOpener = () =>
   t.run(async (ctx) => {
     const row = (await ctx.db.query("fixtures").collect()).find((fixture) => fixture.kickoff === OPENER)!;
-    const { _id, _creationTime, droppedAt, ...fields } = row;
+    const { _id, _creationTime, droppedAt, competition, ...fields } = row;
     return fields;
   });
 
