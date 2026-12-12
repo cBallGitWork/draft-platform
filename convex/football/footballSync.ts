@@ -14,6 +14,7 @@ import { CRON_TRIGGER, cronRunOff, withHeartbeat } from "../heartbeats/heartbeat
 import { fixtureByCode } from "../shared/fixtures";
 import { findClubByCode, playerByCode } from "../shared/players";
 import { readFpl } from "./fpl/fpl";
+import { PREMIER_LEAGUE } from "./sportmonks/sportmonksRaw";
 import { clubRow, fixtureRecord, footballSyncFields, syncTrigger, gameweekRecord, playerRecord, tableWrites } from "../schema";
 import { BATCH_SIZE, inBatches, latestRuns } from "../shared/syncRuns";
 import { afterRunLogged } from "../admin/feedStatuses";
@@ -276,7 +277,8 @@ async function upsertEach<Table extends FootballTable>(
 ): Promise<Upserted> {
   const upserted: Upserted = { inserted: 0, updated: 0, unmarked: 0 };
   await Promise.all(
-    rows.map(async (row) => {
+    rows.map(async (sent) => {
+      const row = { ...sent, competition: PREMIER_LEAGUE }; // every row is the Premier League's (S20.39)
       const held = await find(row);
       if (held === null) {
         await ctx.db.insert(table, row);

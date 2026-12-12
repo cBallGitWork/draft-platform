@@ -14,21 +14,19 @@ import type { gameweekRecord, sportmonksCompetition } from "../../schema";
 import { SECOND_MS } from "../../shared/time";
 import { outsideUrl } from "../../outbound/outsideWorld";
 import { smScoreRead } from "./sportmonksMatch";
-import { AWAY, HOME, SPORTMONKS, type RawFixture, type RawLeague, type RawPlayer, type RawRound, type RawSeason, type RawSideline, type RawStage, type RawTeam, type RawTeamCoach, type SportmonksPayloads } from "./sportmonksRaw";
+import { AWAY, HOME, PREMIER_LEAGUE, SPORTMONKS, type RawFixture, type RawLeague, type RawPlayer, type RawRound, type RawSeason, type RawSideline, type RawStage, type RawTeam, type RawTeamCoach, type SportmonksPayloads } from "./sportmonksRaw";
 
 /** The deployment's setting holding Sportmonks' API token. Unset, nothing reads Sportmonks. */
 export const SPORTMONKS_TOKEN_ENV = "SPORTMONKS_API_TOKEN";
 
 const SPORTMONKS_API_BASE = "https://api.sportmonks.com/v3/football";
 export type SportmonksCompetition = Infer<typeof sportmonksCompetition>;
-/** Sportmonks' id for the Premier League: the one competition FPL also covers, so the one whose
- *  clubs, players and matches are linked to FPL's codes (#1421). */
-export const PREMIER_LEAGUE = 8;
 /** The competitions the beta plays on (SPEC, *What it is*; Craig, #1196), the list's first rows:
  *  the Scottish Premiership, on the free plan (checked 9 Nov 2026, on #1391), and the Premier
- *  League, off until the paid plan covers it. A deployment holding none starts from these. */
+ *  League, off until the paid plan covers it. A deployment holding none starts from these. The
+ *  positions read reads the Scottish Premiership's lineups (#1419). */
 export const SEEDED_COMPETITIONS: readonly SportmonksCompetition[] = [
-  { name: "Scottish Premiership", competition: 501, on: true },
+  { name: "Scottish Premiership", competition: 501, on: true, positionsRead: true },
   { name: "Premier League", competition: PREMIER_LEAGUE, on: false },
 ];
 /** The most rows Sportmonks gives a page. */

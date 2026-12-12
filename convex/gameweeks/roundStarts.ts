@@ -1,5 +1,6 @@
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
+import { PREMIER_LEAGUE } from "../football/sportmonks/sportmonksRaw";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { byKickoff } from "../shared/fixtures";
 import { seasonStartYear } from "../shared/time";
@@ -48,7 +49,7 @@ export async function recordRoundStarts(ctx: MutationCtx, matches: readonly Sche
     const recorded = await roundStartsOf(ctx, season);
     for (const [round, firstKickoff] of firstKickoffs(inSeason)) {
       if (recorded.has(round)) continue;
-      await ctx.db.insert("roundStarts", { season, round, firstKickoff, recordedAt: now });
+      await ctx.db.insert("roundStarts", { competition: PREMIER_LEAGUE, season, round, firstKickoff, recordedAt: now });
     }
   }
 }

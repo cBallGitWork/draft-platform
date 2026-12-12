@@ -15,6 +15,7 @@ import { datedCodes, fixtureByCode, gameweekFixtures } from "../shared/fixtures"
 import { recordFinal } from "../scoring/gameweekFinals";
 import { isAbandoned, matchRecordsOf } from "./matchRecordReads";
 import { rescoreEveryLive } from "../shared/liveRescore";
+import { PREMIER_LEAGUE } from "../football/sportmonks/sportmonksRaw";
 import { delayPoints, livePrintsOf, sameRecord, undelayPoints } from "./livePrints";
 
 // Issue #27: the stored side of match stats. `matchStatsSync.run` reads the feeds and hands each
@@ -250,14 +251,14 @@ export async function writeRows(
   for (const record of records) {
     const row = held.get(record.playerCode);
     if (row === undefined) {
-      await ctx.db.insert("playerMatchStats", { ...record, state, ...(await clubThatDay(ctx, record.playerCode)) });
+      await ctx.db.insert("playerMatchStats", { ...record, state, competition: PREMIER_LEAGUE, ...(await clubThatDay(ctx, record.playerCode)) });
       inserted += 1;
       changed.push(record.playerCode);
       continue;
     }
     const differs = !sameRecord(row, record);
     if (differs) changed.push(record.playerCode);
-    if (differs || row.state !== state) await ctx.db.replace("playerMatchStats", row._id, { ...record, state, clubCode: row.clubCode });
+    if (differs || row.state !== state) await ctx.db.replace("playerMatchStats", row._id, { ...record, state, competition: PREMIER_LEAGUE, clubCode: row.clubCode });
   }
   return { inserted, updated: changed.length - inserted, changed };
 }

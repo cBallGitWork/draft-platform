@@ -1,4 +1,5 @@
 import type { MutationCtx, QueryCtx } from "../_generated/server";
+import { PREMIER_LEAGUE } from "../football/sportmonks/sportmonksRaw";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { currentFixtures, gameweekFixtures } from "../shared/fixtures";
 import { seasonStartYear } from "../shared/time";
@@ -18,7 +19,7 @@ import { GAMEWEEKS_MOST } from "./usedGameweeks";
  *  arrive before last season's are dropped. More throws, never a silent cut. */
 const KICKOFF_ROWS_MOST = 2 * GAMEWEEKS_MOST;
 
-type KickoffRow = { gameweek: number; season: number; firstKickoff: number; lastKickoff: number };
+type KickoffRow = { competition: number; gameweek: number; season: number; firstKickoff: number; lastKickoff: number };
 
 /** The rows `matches` make: each gameweek's first and last kickoff in each season. A match with no
  *  gameweek or no kickoff time makes none. Pure. */
@@ -30,6 +31,7 @@ function kickoffRows(matches: readonly ScheduledMatch[]): KickoffRow[] {
     const key = `${gameweek}/${season}`;
     const held = rows.get(key);
     rows.set(key, {
+      competition: PREMIER_LEAGUE,
       gameweek,
       season,
       firstKickoff: Math.min(kickoff, held?.firstKickoff ?? kickoff),

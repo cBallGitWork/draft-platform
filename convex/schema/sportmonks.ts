@@ -1,6 +1,6 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
-import { clubRow, droppedAt, failure, fixtureRecord, gameweekRecord, playerRecord, scoreRead, scoreWrites, syncTrigger, tableWrites } from "./football";
+import { clubRow, competition, droppedAt, failure, fixtureRecord, gameweekRecord, playerRecord, scoreRead, scoreWrites, syncTrigger, tableWrites } from "./football";
 import { sideRunFields } from "./live";
 import { matchStatsState } from "./matchStats";
 import { startRecord } from "./positions";
@@ -52,11 +52,6 @@ export const ruledAssist = v.object({
   settled: v.boolean(),
 });
 
-/** The competition a row was read for, by Sportmonks' league id (#1414). Absent only on rows read
- *  before competitions were a list: the next six-hourly read of a competition takes those as its
- *  own, and run rows without one are on no competition's row of the feeds page. */
-const competition = v.optional(v.number());
-
 /** One competition Sportmonks is read for (#1414): data, never a constant, so a league the plan
  *  starts covering is a row turned on. Seeded with the beta's two (sportmonks.ts). */
 export const sportmonksCompetition = v.object({
@@ -65,6 +60,9 @@ export const sportmonksCompetition = v.object({
   competition: v.number(),
   /** Whether the six-hourly read and the live tick read it. */
   on: v.boolean(),
+  /** On the one competition whose lineups the positions read reads (sportmonksPositionsSync.ts):
+   *  data, never a constant (#3450). */
+  positionsRead: v.optional(v.literal(true)),
 });
 
 /** One run of the six-hourly read for one competition: what each table took, or why it failed. */

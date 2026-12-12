@@ -112,6 +112,11 @@ export const scoreWrites = v.object({ received: v.number(), written: v.number(),
  *  its key as ever: a player by his `code` (#64). */
 export const droppedAt = v.optional(v.number());
 
+/** The competition a row is for, by Sportmonks' league id: the Premier League's, 8, on every
+ *  football row and league for now (spec/20 S20.39). Absent only on a row held from before it;
+ *  the fresh start empties those (S20.39). */
+export const competition = v.optional(v.number());
+
 /** One table's share of a sync: the rows the feed sent, how many were new or had changed, and
  *  how many held rows it marked as no longer sent or unmarked as sent again (absent on runs before #64). */
 export const tableWrites = v.object({
@@ -153,24 +158,24 @@ export const footballSyncFields = {
 };
 
 export const footballTables = {
-  clubs: defineTable(clubRow.extend({ droppedAt })).index("by_code", ["code"]).index("by_droppedAt", ["droppedAt"]),
+  clubs: defineTable(clubRow.extend({ droppedAt, competition })).index("by_code", ["code"]).index("by_droppedAt", ["droppedAt"]),
   /** `fplCode`: FPL's code for him, once Sportmonks' man is linked to him (S14.16, #1421), kept as a
    *  note when players move to Sportmonks' ids (Craig, 12 Nov 2026, on #1423). Absent while unlinked.
    *  `left`: a man the players switch found no link for, keyed since on a stand-in; he keeps his
    *  name and scores nothing more (S20.37). */
-  players: defineTable(playerRecord.extend({ droppedAt, fplCode: v.optional(v.number()), left: v.optional(v.literal(true)) }))
+  players: defineTable(playerRecord.extend({ droppedAt, competition, fplCode: v.optional(v.number()), left: v.optional(v.literal(true)) }))
     .index("by_code", ["code"])
     .index("by_clubCode_and_droppedAt", ["clubCode", "droppedAt"])
     .index("by_droppedAt", ["droppedAt"])
     .searchIndex("search_fullName", { searchField: "fullName", filterFields: ["droppedAt"] }),
-  fixtures: defineTable(fixtureRecord.extend({ droppedAt }))
+  fixtures: defineTable(fixtureRecord.extend({ droppedAt, competition }))
     .index("by_code", ["code"])
     .index("by_kickoff", ["kickoff"])
     .index("by_droppedAt_and_kickoff", ["droppedAt", "kickoff"])
     // A gameweek's matches, for the Premier League's fixtures and results (#49).
     .index("by_gameweek_and_droppedAt", ["gameweek", "droppedAt"]),
   // `season` is absent only on rows written before #66: the next sync of their season labels them.
-  gameweeks: defineTable(v.object({ ...gameweekRecord.fields, season: v.optional(v.number()), droppedAt }))
+  gameweeks: defineTable(v.object({ ...gameweekRecord.fields, season: v.optional(v.number()), droppedAt, competition }))
     .index("by_season_and_number", ["season", "number"])
     .index("by_droppedAt", ["droppedAt"]),
   footballSyncs: defineTable(footballSyncFields),
@@ -193,7 +198,7 @@ export const footballTables = {
    *  was first read at full time, kept while it stays there, so when a gameweek's last match ended
    *  can be told afterwards (#1470); none for a match not at full time, or one already there before
    *  it was kept. */
-  matchScores: defineTable(scoreRead.extend({ feed: scoreFeed, readAt: v.number(), fullTimeAt: v.optional(v.number()) })).index("by_fixtureCode", [
+  matchScores: defineTable(scoreRead.extend({ feed: scoreFeed, readAt: v.number(), fullTimeAt: v.optional(v.number()), competition })).index("by_fixtureCode", [
     "fixtureCode",
   ]),
 };

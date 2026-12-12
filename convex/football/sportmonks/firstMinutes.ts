@@ -1,7 +1,7 @@
 import type { Infer } from "convex/values";
 import type { MutationCtx, QueryCtx } from "../../_generated/server";
 import { sportmonksLineupMan } from "../../schema";
-import { PREMIER_LEAGUE } from "./sportmonks";
+import { PREMIER_LEAGUE } from "./sportmonksRaw";
 import { SPORTMONKS_STAT_IDS } from "./sportmonksStats";
 
 // Each man's first minute of a competition, noted from the live reads: what puts an unlinked man on

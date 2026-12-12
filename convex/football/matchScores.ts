@@ -8,6 +8,7 @@ import { callerEmail } from "../shared/leagueAccess";
 import { clubByCode, clubOf } from "../shared/players";
 import { inBatches } from "../shared/syncRuns";
 import type { ScoreRead, ScoreReads } from "./scoreReads";
+import { PREMIER_LEAGUE } from "./sportmonks/sportmonksRaw";
 
 // Each match's score and clock, stored (#49, #50; spec/18). Two feeds write it: the football sync
 // every match FPL lists, and the live tick (#28) each match it polls, from the Premier League's
@@ -65,11 +66,11 @@ export function scoreOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"matchS
 async function upsertScore(ctx: MutationCtx, sent: HeldScore): Promise<boolean> {
   const held = await scoreOf(ctx, sent.fixtureCode);
   if (held === null) {
-    await ctx.db.insert("matchScores", { ...sent, fullTimeAt: sent.state === "fullTime" ? sent.readAt : undefined });
+    await ctx.db.insert("matchScores", { ...sent, competition: PREMIER_LEAGUE, fullTimeAt: sent.state === "fullTime" ? sent.readAt : undefined });
     return true;
   }
   if (!wins(sent, held) || sameScore(sent, held)) return false;
-  await ctx.db.patch("matchScores", held._id, { ...sent, fullTimeAt: fullTimeAt(sent, held) });
+  await ctx.db.patch("matchScores", held._id, { ...sent, competition: PREMIER_LEAGUE, fullTimeAt: fullTimeAt(sent, held) });
   return true;
 }
 

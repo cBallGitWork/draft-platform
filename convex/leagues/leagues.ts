@@ -16,6 +16,7 @@ import {
   teamsOf,
 } from "../shared/leagueAccess";
 import { typedName } from "../shared/typedText";
+import { PREMIER_LEAGUE } from "../football/sportmonks/sportmonksRaw";
 import { recordEvent } from "../mail/letters";
 import { checkSoon } from "./leagueChecks";
 import { FEWEST_TEAMS, LEAGUE_NAME_MAX, MOST_TEAMS } from "./leagueLimits";
@@ -53,7 +54,7 @@ export async function createLeague(
   checkMaxTeams(args.maxTeams);
   const email = namedEmail(args.commissionerEmail);
 
-  const leagueId = await ctx.db.insert("leagues", { name, maxTeams: args.maxTeams, ...(args.noCommissioner ? { setUpBy: email } : { commissionerEmail: email }) });
+  const leagueId = await ctx.db.insert("leagues", { name, maxTeams: args.maxTeams, competition: PREMIER_LEAGUE, ...(args.noCommissioner ? { setUpBy: email } : { commissionerEmail: email }) });
   await recordEvent(ctx, leagueId, by, { kind: "created", name, maxTeams: args.maxTeams });
   if (!args.noCommissioner) await recordEvent(ctx, leagueId, by, { kind: "commissionerNamed", email, replaced: null });
   await giveDefaultRules(ctx, leagueId, args.maxTeams, args.classic);
