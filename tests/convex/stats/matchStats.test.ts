@@ -22,6 +22,7 @@ import type { RawPlFixture } from "../../../convex/football/premierLeague/premie
 import { fplElementsWithout, FULL_STATS, MATCH, recordedGw6 } from "../../support/recorded/gw6.payloads";
 import { elapse, freshConvex, refusedError, silenceConsoleError } from "../../support/convex/test.harness";
 import { HOUR_MS } from "../../../convex/shared/time";
+import { PREMIER_LEAGUE } from "../../../convex/football/sportmonks/sportmonksRaw";
 
 beforeEach(() => vi.useFakeTimers());
 
@@ -55,9 +56,18 @@ test("a finished match lands complete: a record for every named man, both feeds 
   });
   const { records, status } = await heldMatch(t);
   expect(status).toMatchObject({ state: "complete", fullTimeAt: FULL_TIME_READ, completeAt: FULL_TIME_READ });
-  const held = [...records.values()].map(({ _id, _creationTime, ...record }) => record);
+  const held = [...records.values()].map(({ _id, _creationTime, competition, ...record }) => record);
   expect(held).toHaveLength(40);
   expect(held).toEqual(expect.arrayContaining(mergedHullEverton().map((record) => ({ ...record, state: "complete" }))));
+});
+
+test("S20.39 every match record written is the Premier League's", async () => {
+  const t = await withHullEverton();
+
+  await syncAt(t, FULL_TIME_READ, recordedGw6());
+
+  const { records } = await heldMatch(t);
+  expect(new Set([...records.values()].map(({ competition }) => competition))).toEqual(new Set([PREMIER_LEAGUE]));
 });
 
 test("each run row says whether the cron or a hand started it, and when it ran", async () => {

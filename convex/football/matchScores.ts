@@ -136,8 +136,8 @@ export const ofGameweek = query({
   },
 });
 
-/** The held row less which feed gave it, when, and Convex's own fields: as a screen shows it. */
-export function scoreOnly({ _id, _creationTime, fixtureCode, feed, readAt, fullTimeAt, ...score }: Doc<"matchScores">) {
+/** The held row less which feed gave it, when, its competition and Convex's own fields: as a screen shows it. */
+export function scoreOnly({ _id, _creationTime, fixtureCode, feed, readAt, fullTimeAt, competition, ...score }: Doc<"matchScores">) {
   return score;
 }
 

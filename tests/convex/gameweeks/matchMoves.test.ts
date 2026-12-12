@@ -1,6 +1,7 @@
 import type { Infer } from "convex/values";
 import { beforeEach, expect, test, vi } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
+import { PREMIER_LEAGUE } from "../../../convex/football/sportmonks/sportmonksRaw";
 import { matchMoveRefusals, matchMoveWarnings } from "../../../convex/gameweeks/matchMoves";
 import { noSuchGameweek } from "../../../convex/gameweeks/usedGameweeks";
 import type { fixtureRecord } from "../../../convex/schema";
@@ -142,4 +143,24 @@ test("a played match moved to a gameweek not yet begun warns that its deadline i
 
   expect(await move(141, 15)).toEqual({ warnings: [matchMoveWarnings.past(15, [LEAGUE_NAME])] });
   expect(await gameweekOf(141)).toBe(15);
+});
+
+test("S20.39 a league, its matches, their rounds, kickoffs and starts, and a move are each the Premier League's", async () => {
+  await adminCreatesLeague(t);
+  vi.setSystemTime(startOf(14) + HOUR_MS);
+  await upsertSent();
+  await move(LATER_14, 15);
+
+  const held = await t.run(async (ctx) => ({
+    leagues: await ctx.db.query("leagues").collect(),
+    fixtures: await ctx.db.query("fixtures").collect(),
+    roundStarts: await ctx.db.query("roundStarts").collect(),
+    gameweekKickoffs: await ctx.db.query("gameweekKickoffs").collect(),
+    gameweekStarts: await ctx.db.query("gameweekStarts").collect(),
+    matchMoves: await ctx.db.query("matchMoves").collect(),
+  }));
+  for (const rows of Object.values(held)) {
+    expect(rows.length).toBeGreaterThan(0);
+    expect(new Set(rows.map(({ competition }) => competition))).toEqual(new Set([PREMIER_LEAGUE]));
+  }
 });

@@ -121,7 +121,7 @@ test("two matches in a season add up; one in another season is kept apart", asyn
     await ctx.db.insert("fixtures", { code: LATER, gameweek: GAMEWEEK + 1, homeClubCode: 1, awayClubCode: 2, kickoff: KICKOFF + 7 * 24 * HOUR_MS });
     await ctx.db.insert("fixtures", { code: LAST_SEASON, gameweek: GAMEWEEK, homeClubCode: 1, awayClubCode: 2, kickoff: KICKOFF - 365 * 24 * HOUR_MS });
   });
-  const { _id, _creationTime, state: _state, ...again } = record;
+  const { _id, _creationTime, state: _state, competition: _competition, ...again } = record;
 
   for (const fixtureCode of [LATER, LAST_SEASON]) {
     await writeAtFullTime(t, fixtureCode, [{ ...again, fixtureCode }]);
@@ -136,7 +136,7 @@ test("two matches in a season add up; one in another season is kept apart", asyn
 test("a record for a match that isn't held throws rather than going uncounted", async () => {
   const t = await withHullEverton();
   await syncAt(t, FULL_TIME_READ, recordedGw6());
-  const { _id, _creationTime, state: _state, ...record } = (await heldMatch(t)).records.get(FULL_STATS.belloumi.code)!;
+  const { _id, _creationTime, state: _state, competition: _competition, ...record } = (await heldMatch(t)).records.get(FULL_STATS.belloumi.code)!;
 
   await expect(writeAtFullTime(t, 404, [{ ...record, fixtureCode: 404 }])).rejects.toThrow(
     "Match 404 has records but isn't held",

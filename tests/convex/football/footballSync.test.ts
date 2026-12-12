@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { FPL_BOOTSTRAP_URL } from "../../../convex/football/football";
 import { SYNC_FAILED_LOG } from "../../../convex/football/footballSync";
+import { PREMIER_LEAGUE } from "../../../convex/football/sportmonks/sportmonksRaw";
 import {
   crowdedFpl,
   held,
@@ -17,6 +18,16 @@ const SAKA = PLAYER_CODE.saka;
 const MAN_CITY = { id: 15, code: CLUB_CODE.manCity } as const;
 /** Added to a player's or match's id to give it a new season's id. */
 const NEXT_SEASON_ID_OFFSET = 1000;
+
+test("S20.39 every club, player, match and gameweek a sync writes is the Premier League's", async () => {
+  const t = freshConvex();
+
+  await syncWith(t, recordedFpl());
+
+  for (const rows of Object.values(await held(t))) {
+    expect(new Set(rows.map(({ competition }) => competition))).toEqual(new Set([PREMIER_LEAGUE]));
+  }
+});
 
 test("a sync fills clubs, players, fixtures and gameweeks, and records what it wrote", async () => {
   const t = freshConvex();

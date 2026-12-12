@@ -1,4 +1,5 @@
 import { beforeEach, expect, test, vi } from "vitest";
+import { PREMIER_LEAGUE } from "../../../convex/football/sportmonks/sportmonksRaw";
 import { REPLAY_MINUTES, stagedGw6, stageTime, tickAt } from "../../support/convex/liveStats.harness";
 import { HULL_EVERTON, withHullEverton } from "../../support/convex/matchStats.harness";
 import { heldOf } from "../../../convex/football/matchCommentary";
@@ -52,7 +53,7 @@ test("each tick writes the match's state, score and clock as the Premier League 
     const read = plScoreRead(recordedLiveScore(stage).fixture, HULL_EVERTON);
     // Kept from the first read at full time (#1470).
     if (read.state === "fullTime") fullTimeAt ??= readAt;
-    expect(await heldScore(t)).toEqual({ ...read, feed: "pl", readAt, fullTimeAt });
+    expect(await heldScore(t)).toEqual({ ...read, competition: PREMIER_LEAGUE, feed: "pl", readAt, fullTimeAt });
   }
   expect(fullTimeAt).toBeDefined();
 });

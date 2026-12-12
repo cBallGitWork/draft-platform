@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { internal } from "../../../../convex/_generated/api";
 import { leagueSeasonsUrl, lineupsUrl, POSITIONS_SQUAD_INCLUDES, scheduleUrl, seasonTeamsUrl, SPORTMONKS_TOKEN_ENV } from "../../../../convex/football/sportmonks/sportmonks";
-import { LINEUPS_WAIT_DAYS, NO_STARTERS_GIVEN_UP_LOG, NO_STARTERS_LOG, REGULAR_STARTS } from "../../../../convex/football/sportmonks/sportmonksPositionsSync";
+import { LINEUPS_WAIT_DAYS, NO_POSITIONS_COMPETITION, NO_STARTERS_GIVEN_UP_LOG, NO_STARTERS_LOG, REGULAR_STARTS } from "../../../../convex/football/sportmonks/sportmonksPositionsSync";
 import type { RawFixture } from "../../../../convex/football/sportmonks/sportmonksRaw";
 import { DAY_MS } from "../../../../convex/shared/time";
 import { CRON_TRIGGER, PING_URL_ENV } from "../../../../convex/heartbeats/heartbeat";
@@ -183,4 +183,34 @@ test("last season's regulars list each man with enough starts, his club and his 
 
   const regulars = await t.query(internal.football.sportmonks.sportmonksPositionsSync.regulars, { season: 2025 });
   expect(regulars).toEqual([{ playerCode: LINEUPS.rangers4231[5], name: "Raskin", club: "Rangers", starts: REGULAR_STARTS, positions: ["CDM"], label: null }]);
+});
+
+// Its league comes from the competitions list, never a constant (#3450; spec/20 S20.39, S20.44).
+const positionsCompetition = (t: TestConvex) => t.query(internal.football.sportmonks.sportmonksPositionsSync.positionsCompetition, {});
+const holdCompetitions = (t: TestConvex, rows: { name: string; competition: number; on: boolean; positionsRead?: true }[]) =>
+  t.run(async (ctx) => {
+    for (const row of rows) await ctx.db.insert("sportmonksCompetitions", row);
+  });
+
+test("S20.39 the read is for the competition the list marks: the seeded Scottish Premiership on a deployment holding none, another league once the list marks it", async () => {
+  const t = freshConvex();
+  expect(await positionsCompetition(t)).toBe(501);
+
+  await holdCompetitions(t, [
+    { name: "Scottish Premiership", competition: 501, on: true },
+    { name: "Premier League", competition: 8, on: true, positionsRead: true },
+  ]);
+  expect(await positionsCompetition(t)).toBe(8);
+});
+
+test("S20.39 a list marking no competition for the read fails the run on record, and nothing is read", async () => {
+  const t = freshConvex();
+  silenceConsoleError();
+  await holdCompetitions(t, [{ name: "Scottish Premiership", competition: 501, on: true }]);
+
+  const fake = await read(t);
+
+  const [run] = await runs(t);
+  expect(run.outcome).toMatchObject({ ok: false, error: expect.stringContaining(NO_POSITIONS_COMPETITION) });
+  expect(fake).not.toHaveBeenCalled();
 });
