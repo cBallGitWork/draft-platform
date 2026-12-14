@@ -16,7 +16,7 @@ import { letterLinkTarget } from "./letterLinks";
 import { WriteToLeague } from "./WriteToLeague";
 import { ManagerName } from "../ui/ManagerName";
 import { LetterText, OfferLetter } from "./OfferLetter";
-import { AskToRun } from "../shared/AskToRun";
+import { AskToRun } from "../ui/AskToRun";
 import { AskVote } from "./AskVote";
 import { useNowEachMinute } from "../shared/useMinute";
 import type { StarterNeedingYou } from "../shared/words";

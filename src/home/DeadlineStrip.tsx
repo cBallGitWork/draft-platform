@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { firstRunFrom } from "../../convex/waivers/waiverTimes";
 import type { LeagueHome } from "./seam";
-import { bidsWord } from "../myTeam/claims/words";
 import {
+  bidsWord,
   countdownWords,
   draftBoxLabel,
   figureWords,

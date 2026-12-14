@@ -135,14 +135,14 @@ export const notHeldLabel = (what: string) => `${what}: ${notYetWords}`;
 export const notHeldShown = (what: string) => `${what} ${noFigureWords}`;
 /** A player no team in the league owns. */
 export const freeAgentWords = "Free agent";
-/** The waiver order and the runs, as My team, League settings and the league's home say them, and who bids first under reverse
- *  table order, by the player card's bid and on Scouting's Released line (SPEC.md Glossary: bid order, settle; spec/08). */
+/** The waiver order and the runs, as My team, League settings and the league's home say them, who bids first under reverse table
+ *  order, by the player card's bid and on Scouting's Released line, and "bid" or "bids" after a count (Glossary: bid order; spec/08). */
 export const BID_ORDER_TITLE = "Bid order";
 export const BIDS_SETTLE_TITLE = "Bids settle";
 export const bottomBidsFirstWords = "Bottom of the table bids first.";
+export const bidsWord = (bids: number) => (bids === 1 ? "bid" : "bids");
 /** Between the items of a short list in a line: a player's positions, "DM, CM". */
 export const listSeparator = ", ";
-
 /** The bench's title, on Tactics and under a matchup's lineup alike. */
 export const BENCH_TITLE = "Bench";
 

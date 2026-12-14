@@ -5,7 +5,7 @@
 import type { WaiverOrderType } from "../../../convex/rules/leagueRulesShape";
 import type { RunAhead } from "../../../convex/waivers/runsAhead";
 import { placeWords, pointsShort } from "../header/words";
-import { BID_ORDER_TITLE, BIDS_SETTLE_TITLE } from "../../shared/words";
+import { BID_ORDER_TITLE, BIDS_SETTLE_TITLE, bidsWord } from "../../shared/words";
 import { capitalised } from "../../../convex/shared/moments";
 import { afterLastMatchWords, gameweekShort, weekdayTimeWords, weekdayWords, whenWords } from "../../shared/when/words";
 
@@ -61,8 +61,6 @@ export const runNameWords = (run: FirstRun) =>
   run === null ? noRunWords : run.skippedIf !== null ? `Settles ${afterLastMatchWords(run.skippedIf)}` : `Settles ${runDayWords(run.at)}`;
 /** A run's group in the pending claims: "Wed 11 Nov, 6pm run", and how many it holds. */
 export const runGroupWords = (run: FirstRun) => (run === null || run.skippedIf !== null ? runNameWords(run) : `Settles ${runWords(run.at)}`);
-/** "bid" or "bids", after a count of them: here, on Home's Bids settle box and on the tab. */
-export const bidsWord = (bids: number) => (bids === 1 ? "bid" : "bids");
 export const claimsInWords = (claims: number) => `${claims} ${bidsWord(claims)}`;
 /** Who goes when a claim names nobody. */
 export const freePlaceWords = "No drop";

@@ -43,7 +43,7 @@ export const flaggedStarterWords = (name: string, chanceOfPlaying: number | null
 export const moreFlaggedWords = (more: number) => ` and ${more} more`;
 /** The Table box: "2nd, 18 pts", then the gap: "1 behind 1st", or "3 ahead of 2nd" on top. */
 export const gapWords = (gap: number, onTop: boolean) => (onTop ? `${gap} ahead of 2nd` : `${gap} behind 1st`);
-export { listSeparator, noFigureWords, placeWords } from "../shared/words";
+export { bidsWord, listSeparator, noFigureWords, placeWords } from "../shared/words";
 export { versusWords } from "../shared/match/words";
 export { countdownWords, weekdayTimeWords } from "../shared/when/words";
 export const pointsShortWords = "pts";
