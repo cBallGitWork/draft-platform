@@ -31,7 +31,9 @@ FPL Draft: a column a team, a row a round. Their organisation, never their colou
 ## Interaction notes
 
 - Board: six rounds show, the pick on the clock outlined in cyan; Whole board shows all the rounds.
-  A traded pick shows the team that owns it now and "via" the team it came from.
+  A traded pick sits in the column of the team it came from, where that team's turn comes, named
+  for the team that owns it now "via" that team (`S04.33`). The picture still draws it under its
+  owner: a layout difference left for the UI reskin.
 - Position tabs (All, GK to ST) filter the players list; Find searches by player or club.
 - Stats: Overview ▾: opens Scouting's stat box (`spec/19`) to pick the list's stats. It opens on
   the short Overview.
