@@ -61,7 +61,9 @@ export const runNameWords = (run: FirstRun) =>
   run === null ? noRunWords : run.skippedIf !== null ? `Settles ${afterLastMatchWords(run.skippedIf)}` : `Settles ${runDayWords(run.at)}`;
 /** A run's group in the pending claims: "Wed 11 Nov, 6pm run", and how many it holds. */
 export const runGroupWords = (run: FirstRun) => (run === null || run.skippedIf !== null ? runNameWords(run) : `Settles ${runWords(run.at)}`);
-export const claimsInWords = (claims: number) => `${claims} ${claims === 1 ? "bid" : "bids"}`;
+/** "bid" or "bids", after a count of them: here, on Home's Bids settle box and on the tab. */
+export const bidsWord = (bids: number) => (bids === 1 ? "bid" : "bids");
+export const claimsInWords = (claims: number) => `${claims} ${bidsWord(claims)}`;
 /** Who goes when a claim names nobody. */
 export const freePlaceWords = "No drop";
 /** A claim whose drop an earlier claim in its run names too. */

@@ -1,6 +1,7 @@
 // What the frame says, in one place for Craig to change in the pull request.
 
 import { PRODUCT_NAME } from "../../convex/shared/product";
+import { bidsWord } from "../myTeam/claims/words";
 
 /** A page whose data couldn't be read (ReadFailed.tsx): its title, the alert strip's words, the
  *  same whatever failed, a refusal too (spec/12), with no guess at the cause, and the button that
@@ -17,7 +18,7 @@ export const mainMenuLabel = "Main";
 export const sectionTabsLabel = "Section";
 /** My team's Transactions tab while claims are pending, for screen readers: "Transactions, 3
  *  pending claims" (#1200). */
-export const pendingClaimsTabLabel = (label: string, claims: number) => `${label}, ${claims} ${claims === 1 ? "bid" : "bids"} waiting`;
+export const pendingClaimsTabLabel = (label: string, claims: number) => `${label}, ${claims} ${bidsWord(claims)} waiting`;
 export const nothingNeedsYouWords = "Nothing to do";
 /** The next-job button says the job ("3 unread", "Set line-up", "Answer offer"; Craig, 18 Nov
  *  2026: FM's "Continue" said nothing), and names where it goes for screen readers. */

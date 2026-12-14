@@ -41,8 +41,6 @@ export const flaggedStarterWords = (name: string, chanceOfPlaying: number | null
   return flag === null ? name : `${name} ${flag}`;
 };
 export const moreFlaggedWords = (more: number) => ` and ${more} more`;
-/** Bids settle's box: when bids next settle, then the bids waiting on it. */
-export const claimsWaitingWords = (claims: number) => (claims === 1 ? "bid" : "bids");
 /** The Table box: "2nd, 18 pts", then the gap: "1 behind 1st", or "3 ahead of 2nd" on top. */
 export const gapWords = (gap: number, onTop: boolean) => (onTop ? `${gap} ahead of 2nd` : `${gap} behind 1st`);
 export { listSeparator, noFigureWords, placeWords } from "../shared/words";

@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { firstRunFrom } from "../../convex/waivers/waiverTimes";
 import type { LeagueHome } from "./seam";
+import { bidsWord } from "../myTeam/claims/words";
 import {
-  claimsWaitingWords,
   countdownWords,
   draftBoxLabel,
   figureWords,
@@ -99,7 +99,7 @@ function Claims({ yours, now }: { yours: LeagueHome["yours"]; now: number }) {
   if (yours === null || run === null) return noFigureWords;
   return (
     <>
-      {weekdayTimeWords(run)}, <span className="font-bold text-figure">{figureWords(yours.claims)}</span> {claimsWaitingWords(yours.claims)}
+      {weekdayTimeWords(run)}, <span className="font-bold text-figure">{figureWords(yours.claims)}</span> {bidsWord(yours.claims)}
     </>
   );
 }
