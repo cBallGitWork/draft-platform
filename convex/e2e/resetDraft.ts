@@ -3,6 +3,7 @@ import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx } from "../_generated/server";
 import { cancelClockJob } from "../draft/draftClock";
+import { draftOf } from "../draft/draftRow";
 import { deleteLeagueBatches, type LeagueTable } from "../leagues/leagueDeletion";
 import { refuseUnlessE2E } from "./e2eGate";
 
@@ -39,10 +40,7 @@ export const CLEARED_TABLES = [
 /** Resets the league to before its draft: its draft's scheduled start and clock are cancelled, then
  *  its rows in CLEARED_TABLES go, a batch a run, a full batch handing on to another. */
 export async function resetToBeforeDraft(ctx: MutationCtx, leagueId: Id<"leagues">): Promise<void> {
-  const draft = await ctx.db
-    .query("drafts")
-    .withIndex("by_leagueId", (q) => q.eq("leagueId", leagueId))
-    .unique();
+  const draft = await draftOf(ctx, leagueId);
   if (draft?.startJob !== undefined) await ctx.scheduler.cancel(draft.startJob);
   await cancelClockJob(ctx, draft?.clock);
   await clearRows(ctx, leagueId);

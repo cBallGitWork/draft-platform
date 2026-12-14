@@ -16,7 +16,7 @@ reason, and a change to either changes this file.
 | Language | TypeScript | the football layer is copied from epl-draft's TypeScript `packages/core` |
 | Backend | [Convex](https://docs.convex.dev): database, live queries, timers, sign-in | a pick's timer is saved with the pick, so pause and undo cancel it; live scores reach browsers with no extra service; one vendor, hard-capped free plan |
 | Pages | Vercel, free (Hobby) plan | the companion's host |
-| Releases | a merge to `main` is staging: Vercel's preview of `main`, built against the development Convex deployment with a development deploy key, which `scripts/release.mjs` deploys there and nothing else, no backup, no recorded shape, timed jobs left off (spec/20, S20.19, S20.21; #2464). The live site is Vercel's production build of the `release` branch, which `promote.yml` (`scripts/promote.mjs`) moves up once a day from 07:00 London (before 12:00, and only once a London day, read from the branch's push record; GitHub's schedule starts it eight hours late or more, so the lead's passes start it in those hours too) to the commit `main`'s last full test run passed on, when staging's newest real build at or before it succeeded (the "Vercel" status on main's commits, passing over those whose build Vercel skipped) and no Premier League match is on or within the hour (S20.20); a failed night, a failed staging build or a failed GitHub read turns that run red, while a staging build still running waits quietly, and live left two days behind turns any timed run red (2 Dec 2026: it stalled unseen from 16 Nov). The production build command (`vercel.json`) is `node scripts/release.mjs`, which runs `npx convex deploy --cmd 'npm run build'`: the server code goes live on the live Convex deployment, then the site is built against it (Craig, 22 Oct 2026). Before deploying, it backs up saved data only if the release could strand it, a table or field removed or a type narrowed (spec/20, Rolling back, S20.9; #1996): it reads the shape of `convex/schema.ts`'s tables and document types (`scripts/schema-shape.mjs`; bundled with esbuild, pinned to the version `convex` uses so there is one copy, and read through Convex's own serialised schema), and compares it with the shape the last release left on the live deployment, compressed in `LIVE_SCHEMA_SHAPE_1`, `_2`, … beside its fingerprint in `LIVE_SCHEMA_FINGERPRINT`. Anything that could strand data, no record yet, a record that doesn't match its fingerprint, or a schema it can't read means `npx convex export` first, which has Convex keep a snapshot on the deployment's Backup & Restore page; if that fails, nothing deploys and the build says why. The same shape, or one that only adds tables or fields or widens a type, deploys with no backup. How to restore: [docs/setup.md](docs/setup.md#restoring-saved-data). No Claude session deploys around this path: `.claude/settings.json`'s deny list blocks `vercel --prod`, `promote` and `rollback` and the Vercel connector's deploy tools (named by the connector's id, so a reinstalled connector needs its rules renamed; forge#56). Nothing else deploys: `git.deploymentEnabled` turns off every branch but `main` and `release`, and `scripts/release.mjs` refuses, before anything else and saying why in the build log, a preview build of any other branch, one without `CONVEX_DEPLOY_KEY`, and one whose key is the wrong kind (`prod:` for live, `dev:` for staging), so no other preview, from git or the CLI, can deploy Convex, and neither build can reach the other's deployment. A merge that changes only docs, specs, tests, `.claude/`, `.github/` or markdown builds nothing: vercel.json's `ignoreCommand`, `scripts/release-skip.mjs`, compares with the last release (`VERCEL_GIT_PREVIOUS_SHA`) and skips only when git lists every changed file and none ships; any doubt builds, since #512's ignore command once skipped production too (14 Nov 2026: 39 of a day's 86 merges shipped nothing, about half the day's build cost) | one step ships site and server together, and reverting the merge undoes both; staging catches a broken build before managers see it, and once a day keeps live changes few and away from matches (#1347's release gate); no preview sites for unmerged changes (spec/20); the backup is automatic because the free plan allows it: "Periodic backups require a Convex Pro plan", but "On the Free/Starter plan, up to two backups can stored per deployment at a time", each "accessible for up to 7 days" (docs.convex.dev/database/backup-restore, 28 Oct 2026), and Convex keeps it, since a Vercel build's files are thrown away; Convex documents no way to read a deployment's schema back, so the release records its own |
+| Releases | a merge to `main` is staging: Vercel's preview of `main`, built against the development Convex deployment with a development deploy key, which `scripts/release.mjs` deploys there and nothing else, no backup, no recorded shape, timed jobs left off (spec/20, S20.19, S20.21; #2464). The live site is Vercel's production build of the `release` branch, which `promote.yml` (`scripts/promote.mjs`) moves up once a day from 07:00 London (before 12:00, and only once a London day, read from the branch's push record; GitHub's schedule starts it eight hours late or more, so the lead's passes start it in those hours too) to the commit `main`'s last full test run passed on, when staging's newest real build at or before it succeeded (the "Vercel" status on main's commits, passing over those whose build Vercel skipped) and no Premier League match is on or within the hour (S20.20), nor any league's draft that day or still running, nor its first deadline that day (S20.33, read from the live deployment's `release/releaseHolds:today`); a failed night, a failed staging build or a failed GitHub read turns that run red, while a staging build still running waits quietly, and live left two days behind turns any timed run red (2 Dec 2026: it stalled unseen from 16 Nov). The production build command (`vercel.json`) is `node scripts/release.mjs`, which runs `npx convex deploy --cmd 'npm run build'`: the server code goes live on the live Convex deployment, then the site is built against it (Craig, 22 Oct 2026). Before deploying, it backs up saved data only if the release could strand it, a table or field removed or a type narrowed (spec/20, Rolling back, S20.9; #1996): it reads the shape of `convex/schema.ts`'s tables and document types (`scripts/schema-shape.mjs`; bundled with esbuild, pinned to the version `convex` uses so there is one copy, and read through Convex's own serialised schema), and compares it with the shape the last release left on the live deployment, compressed in `LIVE_SCHEMA_SHAPE_1`, `_2`, … beside its fingerprint in `LIVE_SCHEMA_FINGERPRINT`. Anything that could strand data, no record yet, a record that doesn't match its fingerprint, or a schema it can't read means `npx convex export` first, which has Convex keep a snapshot on the deployment's Backup & Restore page; if that fails, nothing deploys and the build says why. The same shape, or one that only adds tables or fields or widens a type, deploys with no backup. How to restore: [docs/setup.md](docs/setup.md#restoring-saved-data). No Claude session deploys around this path: `.claude/settings.json`'s deny list blocks `vercel --prod`, `promote` and `rollback` and the Vercel connector's deploy tools (named by the connector's id, so a reinstalled connector needs its rules renamed; forge#56). Nothing else deploys: `git.deploymentEnabled` turns off every branch but `main` and `release`, and `scripts/release.mjs` refuses, before anything else and saying why in the build log, a preview build of any other branch, one without `CONVEX_DEPLOY_KEY`, and one whose key is the wrong kind (`prod:` for live, `dev:` for staging), so no other preview, from git or the CLI, can deploy Convex, and neither build can reach the other's deployment. A merge that changes only docs, specs, tests, `.claude/`, `.github/` or markdown builds nothing: vercel.json's `ignoreCommand`, `scripts/release-skip.mjs`, compares with the last release (`VERCEL_GIT_PREVIOUS_SHA`) and skips only when git lists every changed file and none ships; any doubt builds, since #512's ignore command once skipped production too (14 Nov 2026: 39 of a day's 86 merges shipped nothing, about half the day's build cost) | one step ships site and server together, and reverting the merge undoes both; staging catches a broken build before managers see it, and once a day keeps live changes few and away from matches (#1347's release gate); no preview sites for unmerged changes (spec/20); the backup is automatic because the free plan allows it: "Periodic backups require a Convex Pro plan", but "On the Free/Starter plan, up to two backups can stored per deployment at a time", each "accessible for up to 7 days" (docs.convex.dev/database/backup-restore, 28 Oct 2026), and Convex keeps it, since a Vercel build's files are thrown away; Convex documents no way to read a deployment's schema back, so the release records its own |
 | The after-release check | `.github/workflows/release-check.yml`, on Vercel's `vercel.deployment.success` dispatch for production (sent only while the project's `gitProviderOptions.disableRepositoryDispatchEvents` is off, which `npm run setup:live` sees to, #512), and by hand, where `site` points it elsewhere: `tests/live/signIn.live.spec.ts` (`playwright.live.config.ts`) opens the live site in Playwright's container image, asks for a sign-in link for its own address, reads the email back through Resend's receiving API (`scripts/sign-in-inbox.mjs`), opens the link and sees Sign out; a failure turns the run red. Its two secrets: `RELEASE_CHECK_EMAIL`, an address Resend receives for the account (`<anything>@<id>.resend.app`, so no mailbox or MX record), put on the live site's allowed list; and `RELEASE_CHECK_RESEND_KEY`, a full-access Resend key, the only kind that reads received emails. While either is missing it skips and says so | it signs in exactly as a manager does, so the live site has no test-only way in; each run spends two of Resend's 3,000 a month, the link sent and then received (Resend's pricing page: "each received email counts towards your transactional emails quota", 28 Oct 2026), and one sent of its 100 a day; the address is a secret, since anyone who knew it could spend the day's emails asking for links; a release within 60 minutes of the last sign-in run (`SIGN_IN_GAP_MINUTES`) skips, saying so, and a run by hand always signs in; otherwise the hour's sign-in link limit turns it red, like any failure (spec/20, Every release; #908) |
 | Timed work | Convex scheduled functions and crons | Vercel Hobby cron runs once a day and GitHub Actions cron can't hold a minute, so every timer lives with the data |
 | The gate in CI | GitHub Actions on `ubuntu-latest`: `.github/workflows/verify.yml` runs the steps of `npm run verify` and `npm run build` split into jobs side by side, `checks`, `unit` (vitest shards) and `build`, and a `verify` job that fails when any of them failed (split to halve a pull request's wait, 5 Nov 2026; its header holds the job list), beside `npm run smoke` (Craig, 4 Nov 2026), on every pull request to main (Craig, 20 Oct 2026), and on main once a night (03:30 UTC) and by hand from the Actions tab, not on every merge (Craig, 4 Nov 2026); on those nightly and manual runs only, a `nightly` job runs `npm run nightly`, the suites too long for a pull request (`scripts/nightly.mjs`, where builds add them; testing plan v3, 14 Nov 2026); a failed nightly run turns main's last commit red and opens or comments on the `nightly-ci` issue, as does a failed manual run started with the `alert` input; GitHub skipped or delayed every scheduled nightly run, 5-13 Nov 2026, so when 26 hours pass with no nightly or manual run on main, the lead starts one with `alert` (`lead.yml`, "The nightly backstop", `NIGHTLY_GAP_HOURS`, #2170); a pull request that changes only docs, spec, `.claude/`, markdown or the agents' prompt workflows skips the unit tests, build and smoke, but still runs the tests that read a doc (`npm run test:docs`, #1556), and the jobs `verify` and `smoke` are the results the ruleset requires (Craig, 3 Nov 2026), with `look-approved` (`.github/workflows/look-gate.yml`), the approved-picture check, the third (Craig, 5 Nov 2026), which lists layout differences for the UI reskin and holds no merge (Craig, 7 Nov 2026), and `review-landed` (`.github/workflows/review-gate.yml`) the fourth, waiting for `pr-reviewer`'s verdict to land (Craig, 5 Nov 2026); the checks job checks out full history, so verify's add-only check on recorded payloads and goldens can compare with origin/main, as its tests-kept check does (`scripts/tests-kept.mjs`, #156); the smoke job runs in Playwright's own container image (`mcr.microsoft.com/playwright`), tagged with the Playwright version the changes job reads from `package-lock.json`, so Chromium and its OS packages come baked in (#281, #372) | two pull requests that pass alone can break main together (#69 and #77), which the nightly run catches once a branch need not hold all of main; Linux is the cheapest runner, and the hook checks need only bash, Python, git and jq; no secrets, since no test in it touches a deployment: the secrets in GitHub are the after-release check's two (below), read only by its workflow; `CLAUDE_CODE_OAUTH_TOKEN`, Craig's Claude subscription, read by `.github/workflows/claude-build.yml`, which builds an issue into a pull request when Craig puts the `build` label on it, when `lead.yml` or `drift-pass.yml` starts it, or when Craig answers its open rules (docs/PLAN.md, "The pipeline"; Craig, 2 Nov 2026), and by `review.yml`; `BUILD_TOKEN`, the pipeline's own account, read by `claude-build.yml` and `lead.yml`; and `HEALTHCHECKS_PING_URL`, read by `lead.yml`; no workflow reads the metered `ANTHROPIC_API_KEY` since 11 Nov 2026, which `verify` enforces |
@@ -116,9 +116,23 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   `convex/stats/matchStatsSync.ts`, `convex/stats/liveStatsSync.ts` and `convex/stats/matchRecords.ts`;
   and `convex/positions/positionsSync.ts`. Sportmonks replaces both feeds (SPEC, *What it is*);
   until it does, these are what runs.
-- Players are keyed on Sportmonks' player id; FPL's season-stable `code` is kept only to match past
-  seasons (SPEC, *What it is*; Craig, 9 Nov 2026, on #1196). Until the switch lands, every table
-  but the `sportmonks*` ones still keys players on FPL's `code`.
+- Players, clubs and matches are keyed on Sportmonks' ids, named `playerId`, `clubId` and
+  `fixtureId`, with no FPL code kept: a fresh start empties every table holding one and reloads
+  from Sportmonks, past seasons too (spec/20 S20.39 to S20.44; Craig, 12 Dec 2026). Until it lands,
+  every table but the `sportmonks*` ones still keys them on FPL's codes (`code`, `playerCode`,
+  `clubCode`, `fixtureCode`). It replaces the switch built first (S20.34 to S20.38): FPL's adapters
+  handing players, clubs and matches over on Sportmonks' ids behind the `playerKey`, `clubKey` and
+  `matchKey` platform settings, never turned on; each switch's list of saved places holding a code
+  and a row's rewrite (`playerSwitchRows.ts`, `clubSwitchRows.ts`, `matchSwitchRows.ts` and
+  `savedMatchCodes.ts` in `convex/football/sportmonks/`), a man, club or match no link places put
+  on a stand-in below zero (`switchStandIns`, a man marked `left` on `players`), and its one-off
+  (`migrations/playersOnSportmonksIds.ts`, `clubsOnSportmonksIds.ts`, `matchesOnSportmonksIds.ts`,
+  a run row each in `playerSwitchRuns`, `clubSwitchRuns` and `matchSwitchRuns`), which #3445 deletes.
+- Every football row (`clubs`, `players`, `fixtures`, `gameweeks`, `matchScores`), league, round
+  table (`gameweekStarts`, `gameweekKickoffs`, `roundStarts`, `matchMoves`) and match record
+  (`playerMatchStats`) carries its `competition`, Sportmonks' league id (`competition` in `convex/schema/football.ts`;
+  S20.39, #3464): the Premier League's, `PREMIER_LEAGUE` in `convex/shared/competitions.ts`, for
+  every one for now.
 - The two feeds are matched on Opta's ids (`convex/football/feedIds.ts`): a Premier League fixture's
   `altIds.opta` is `g` + FPL's fixture `code`, and a man's is FPL's `opta_code`; one that matches
   nothing is reported, never dropped ([docs/pl-match-stats.md](docs/pl-match-stats.md#matching-the-two-feeds)).
@@ -132,13 +146,15 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   `sportmonks*` tables, keyed on Sportmonks' ids, every row naming its competition; nothing the
   site shows reads them yet. Each competition's run is its own row on the feeds page, so one the
   plan refuses fails alone. A daily positions read at 06:00 UK time (#1419,
-  `convex/football/sportmonks/sportmonksPositionsSync.ts`), for the Scottish Premiership alone,
-  files each played match's lineups once (`sportmonksLineupsRead`) into each man's newest starts
+  `convex/football/sportmonks/sportmonksPositionsSync.ts`), for the one competition the list
+  marks `positionsRead` (the Scottish Premiership; #3450), files each played match's lineups once (`sportmonksLineupsRead`) into each man's newest starts
   and Sportmonks' label for him (`sportmonksPlayerStarts`), each run a row in
   `sportmonksPositionsSyncs`. Our commentary lines from a match's events are worded in
-  `convex/football/sportmonks/sportmonksCommentary.ts` (#1418), which nothing calls yet. Its two
+  `convex/football/sportmonks/sportmonksCommentary.ts` (#1418), whose lines nothing shows yet; its
+  event type ids serve the assist and stats reads. Its two
   crons, the six-hourly run and the positions read, do nothing where `SPORTMONKS_API_TOKEN`
-  isn't set (the live deployment), and its live tick is never scheduled there (#1999). Calls, per competition that is on,
+  isn't set (the live deployment), and its live tick is never scheduled there (#1999), nor where
+  timed jobs are off (`TIMED_JOBS_ON`), so never on development (S20.23, #2936). Calls, per competition that is on,
   against the plan's 2,000 an entity an hour (Sportmonks' plan page and livescores docs, checked
   9 Nov 2026, as league 501 was): a six-hourly run makes three (the league with its current
   season, the season's clubs with their squads in one page, the season's schedule), one more per
@@ -151,10 +167,21 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   live read are a row in `sportmonksPlayerMatchStats` (#1415, `sportmonksPlayerStats.ts`); each
   Sportmonks club, player and match's FPL `code` is a row in `sportmonksFplLinks`, null until
   linked, a link once made standing (#1421, `fplLinksSync.ts`), and when each man first played a
-  minute a row in `sportmonksFirstMinutes`; `pointsCompare.ts` sets a gameweek's Sportmonks points
-  beside FPL's (#1422). A goal sent with no assister takes the site's assist rules, read off that
-  commentary, its rule and whether it is settled or dubious (#2811,
-  `convex/football/sportmonks/sportmonksAssists.ts`, pure: nothing stores its answer yet, #2812).
+  minute a row in `sportmonksFirstMinutes` (`firstMinutes.ts`); `pointsCompare.ts` sets a gameweek's Sportmonks points
+  beside FPL's (#1422), a played round read once by hand through the live tick's writer
+  (`sportmonksLive:readRound`, #2945). Past seasons are linked too (S14.16): each past Premier
+  League season's squads are read once and stored, a row a man in `sportmonksPastSquadMen`
+  (`sportmonksPastSquads.ts`, #3091), beside past seasons' FPL players in `pastSeasonPlayers`
+  (`convex/pastSeasons/pastSeasonPlayers.ts`, #3090), and the link run matches them by name, the
+  admin linking the rest by hand (#3092); a saved man no squad holds is looked up in Sportmonks'
+  player search by name and date of birth (`fplLinksLookup.ts`, S20.36). Each FPL player code
+  saved league data holds that no man is linked to is a row in `unlinkedSavedPlayers`, the admin's
+  list, searched once a day and on demand (`savedPlayerCodes.ts`, #3016, S14.38). A goal sent with
+  no assister takes the site's assist rules, read off that commentary, its rule and whether it is
+  settled or dubious (#2811, `convex/football/sportmonks/sportmonksAssists.ts`, pure); each live
+  read stores the answers on the match's `sportmonksMatches` row as `ruledAssists`, the rules
+  named in `sportmonksAssistRule.ts` so the schema needn't import the rules (#2819); points don't
+  count them yet (#2812).
 - Match stats (#27): one record per player per match in `playerMatchStats`, keyed on FPL's
   player and fixture codes, both feeds merged by spec/07's split
   ([docs/pl-match-stats.md](docs/pl-match-stats.md#one-record-per-player-per-match)).
@@ -238,7 +265,9 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   keep their own 30 days (`leagues/deletionNotices.ts`).
 - The feeds page (#35): `admin/feeds:feeds` reads each feed's status row, kept as each run is
   logged (`admin/feedStatuses.ts`, #2500), and the screen calls a feed late when it has gone
-  longer than its schedule allows without a success. Each feed's interval is in
+  longer than its expected gap without data: the admin's, a platform setting per feed of a minute
+  or more, else its schedule and grace (`admin/platformSettingDefaults.ts`, S15.10, #2871); the
+  `late feeds` cron emails him, in the failure email's once-a-day slot. Each feed's interval is in
   `convex/shared/feedSchedule.ts`, which `crons.ts` runs from; a feed no cron runs is "not
   scheduled", never late. `admin/feeds:owed` takes the time, a new minute each minute, since a
   query mustn't read the clock.
@@ -261,7 +290,9 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   changes. Each version is a row in `siteScoring`, announced as a patch or a fix, and found by
   `takesEffectAt`, so a past gameweek keeps the set it was played under (`convex/scoring/siteVersions.ts`);
   with none, the first set (`convex/scoring/firstScoring.ts`). A gameweek's first kickoff is kept once it passes, in
-  `gameweekStarts` (#414), so the version it plays on can't change if that match moves. The
+  `gameweekStarts` (#414), so the version it plays on can't change if that match moves, with when
+  it first went final (`finalAt`, `convex/scoring/gameweekFinals.ts`): a fix reaches a gameweek
+  under way, never one already final (S14.39 to S14.41, #3368). The
   admin's unannounced patch is the one row in `siteScoringDraft`, and who dismissed a waiting
   patch's banner is a row a person and version in `patchBannerDismissals`, so it stays dismissed on
   every device (`convex/scoring/siteScoring.ts`).
@@ -286,7 +317,15 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   named before they have an account; joining's rows are `invites`, `inviteLinks` and
   `joinRequests` (#73).
 - Mail (#26): a letter is a row in `letters` for each person it's to, filed when it's sent, so
-  someone who joins later doesn't get old ones.
+  someone who joins later doesn't get old ones. It names people by a mark that is read as their
+  display name now, so a later change shows in old letters too (`convex/mail/namesNow.ts`, S25.13);
+  each letter ends with its one link (`convex/mail/letterLinks.ts`, S16.2); Mail reads a page at a
+  time (`convex/mail/letterPages.ts`, Older). The latest gameweek whose deadline letter was filed is
+  `deadlineLetterFiled` on the league's `leagueChecks` row, so each is filed once
+  (`convex/mail/deadlineLetter.ts`, S16.5).
+- An ask to be commissioner of a league with none is a row in `commissionerAsks`, its 24-hour vote
+  of the other managers on it, with its scheduled end and who voted each way
+  (`convex/leagues/commissionerAsks.ts`, S01.6 to S01.9).
 - A deleted league is gone for good 24 hours on: `deleteForGood`, a scheduled function, removes
   it and every row keyed to it, in batches, archiving nothing (#75). Each person who couldn't be
   emailed that it was deleted is a row in `unemailedDeletions` (#320), naming the league, until
@@ -295,7 +334,10 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   failed send kept with its error, and each day's emails are counted in `emailSends` against
   Resend's 100 (#20).
 - When the admin was last emailed that a feed failed is a row in `feedFailureEmails`, one per
-  feed, so he hears at most once a day for each (#319).
+  feed, so he hears at most once a day for each (#319). A league job that fails (a waiver run, a
+  trade's close, live or gameweek scoring) emails him the same way, a row a league and job in
+  `leagueJobFailureEmails` (`convex/shared/leagueJobFailures.ts`, `convex/admin/leagueJobEmails.ts`;
+  S15.15, #2874).
 - The league each person used last is a row in `lastLeagues`, by email, not in the browser, so
   the app opens it on any device they sign in on (#76).
 - Squads (#122): a `squadPlayers` row (league, team, FPL `code`) for each player on a team, one
@@ -380,7 +422,8 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   agent. A manager's pending claims, in his order, are rows in `waiverClaims`, gone once a run
   tries them. A league's order between runs and its last run are one row in `waiverOrders`, and
   the order it starts from after its commissioner changes the order type one row in
-  `waiverStarts` (#1200) (`convex/waivers/`).
+  `waiverStarts` (#1200; the switch in `orderSwitch.ts`, #2773) (`convex/waivers/`). Run waivers
+  now runs a league's claims at once (`waiverRunNow.ts`, S08.31).
 - Scouts (#375): each time a team sends a scout to a player is a row in `scouts`, kept for good so
   its report stays readable with its date, read only by its manager; Claude writes the report
   (`convex/scouting/scouts.ts`, `convex/scouting/scoutReports.ts`).
@@ -406,6 +449,19 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   dashboard (`convex/feedback/feedback.ts`).
 - Each person's time zone, as their browser last named it, is a row in `timeZones` by email, so
   what they read tells time in it (#442, `convex/signIn/timeZone.ts`).
+- Your account (spec/25): each person's display name, once it differs from the start of their email,
+  is a row in `displayNames` (`convex/signIn/displayName.ts`), read by every feature through
+  `convex/shared/displayNames.ts`; each email they switched off a row in `emailsOff`
+  (`convex/signIn/emailSwitches.ts`, S25.4); each ask to change their email a row in
+  `emailChanges` until its link ends (`convex/signIn/emailChange.ts`). Every saved place holding a
+  person by email is listed once, in `convex/signIn/emailMove.ts`, which moves them to a new address
+  (S25.6, S25.7); deleting an account (`convex/signIn/deleteAccount.ts`, S25.8 to S25.10) leaves his
+  leagues and erases his email from those places (`convex/signIn/emailErase.ts`, S25.11), each
+  then holding `ERASED_EMAIL` (`convex/shared/siteMark.ts`), which a letter reads as Caretaker.
+- The Guide (spec/23): its sections and entries are rows in `guideSections` and `guideEntries`, an
+  entry's text apart in `guideEntryTexts` so the list reads titles alone and the text loads as it
+  is opened (#2779, `convex/guide/entryTexts.ts`), and the admin's edit to a formation's entry a row
+  in `guideFormationEntries` (`convex/guide/`).
 - Changing a saved shape (#147): a shape only widens in place, a field added optional, as
   every deployment's rows must still pass the schema on the next push. To narrow or rename one:
   widen it, run a backfill `internalMutation` on each deployment, then narrow it. A pull request
@@ -434,13 +490,19 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
   pinned copy per project is the drift it replaces. GitHub's runs can't reach the private repo and
   skip it (tested on sideband, run 44082610565), so builds and reviews use only this repo's files.
 
-- `src/shared/`: non-visual code every screen uses: the hooks, refusal handling, the common words.
-  The common words sit in `words.ts` and, by job, three sub-folders' `words.ts` (#2232):
+- `src/shared/`: non-visual code every screen uses: the hooks (`useEscapeCloses.ts`: Escape closes a
+  panel as its cross does, #2312), refusal handling, the common words.
+  The common words sit in `words.ts` and, by job, four sub-folders' `words.ts` (#2232):
   `when/` (times and days, countdowns, gameweeks, seasons), `match/` (a match's sides, score and
-  clock, results and form, commentary) and `controls/` (Cancel and Delete, the stepper and folding
-  glyphs, Back, sortable column heads).
+  clock, results and form, commentary), `controls/` (Cancel and Delete, the stepper and folding
+  glyphs, Back, sortable column heads) and `trade/` (a trade offer, on Trades and in Mail's offer
+  letter, #2970); the Guide's loading and empty words, which its page and the admin's Guide tab
+  both say, are `guideWords.ts`.
 - `src/ui/`: `docs/design/plate.md`'s controls and panel parts that no feature owns. It imports only
-  `src/shared/` and convex's pure modules.
+  `src/shared/` and convex's pure modules. Among them `AskToRun.tsx`, asking to run a league with no
+  commissioner, for Mail and Home alike; `ManagerName.tsx`, the display name under a team's name
+  (S25.12); `GuideTerm.tsx`, hover help opening a Guide entry (S23.11); and a trade's
+  `OfferParts.tsx` and `TradedPlayer.tsx`, which Trades and Mail share.
 - Code one feature owns but others import stays with its owner: `src/matchup/MatchupLink.tsx`,
   `src/leagues/LeagueLinks.tsx`, `src/mail/DateBlock.tsx`.
 - `src/rules/`: the editing kit the two rules screens share, League settings (`src/leagueSettings/`)
@@ -448,7 +510,9 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
   blank (`blank.ts`), `NumberBox.tsx`, `SaveBar.tsx`, and their words and preview.
 - `src/frame/menu.ts`: the top menu, its sections' tabs and the sections' paths (`HOME_PATH`,
   `MY_TEAM_PATH` and the rest); a feature's `paths.ts` builds its own pages' paths from them.
-- `src/app/`: how the app starts. `src/routes/`: the routes and the router. `src/`'s top level
+- `src/app/`: how the app starts. `src/routes/`: the routes and the router, the league pages in
+  `leaguePages.tsx`, the admin dashboard's tabs in `adminPages.tsx`, and Feedback and the Guide,
+  reached from the top bar on either frame, in `sitePages.tsx`. `src/`'s top level
   keeps only `main.tsx` and `styles.css`. The tokens stay in `styles.css`; a screen's own long
   utilities sit beside it and `styles.css` imports them (the pitch's, `src/ui/pitch/pitch.css`, 31 Oct 2026),
   as it does the controls' shared styles (`src/ui/controls.css`: the action, keys, boxes, the tick well, the radio well).
@@ -467,30 +531,42 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
   epl-draft's, never shared; `convex/football/sportmonks/`, Sportmonks' (#1391), the one to replace
   them.
 - Every other feature folder, one job each. Server (`convex/`): `admin` (the feeds page, run logs,
-  failure emails, platform settings), `availability` (a player's availability, #1211), `balanceLab`
+  failure emails, a league job's failure email in `leagueJobEmails.ts`, platform settings, and
+  staging's test mode panel in `testMode.ts`, S20.24 to S20.26), `availability` (a player's availability, #1211), `balanceLab`
   (the rule balance lab, #843), `e2e` (test-only functions, every one internal and refused unless
   the deployment carries `E2E_FUNCTIONS_ON`, which a release refuses on live; S20.17, #2519),
   `feedback`, `football` (the feeds and what they fill), `gameweeks`
   (deadlines, a league's gameweeks, the scoring start), `guide` (the Guide's sections and entries,
-  its formation entries following the formations list, spec/23), `heartbeats` (Healthchecks pings and the
+  its formation entries following the formations list, spec/23; an entry's text read only as it is
+  opened, `entryTexts.ts`, #2779; its search, `guideSearch.ts`; Claude's first draft of the entries,
+  `firstEntries.ts`), `heartbeats` (Healthchecks pings and the
   lead's wake-up), `home` (League home: the glance, matchday, news, recaps and the Calendar), `joining`, `leagues`,
-  `lineup` (a team's lineup: its pitch, roles, instructions, saved plans and auto-subs), `mail`,
-  `match` (one Premier League match's page), `matchup`, `migrations` (the one-offs run by hand on
+  `lineup` (a team's lineup: its pitch, roles, instructions, saved plans and auto-subs), `mail`
+  (letters, each ending with its one link, `letterLinks.ts`, S16.2; Needs you, `needsYou.ts`; the
+  deadline letter, `deadlineLetter.ts`, S16.5), `match` (one Premier League match's page), `matchup`, `migrations` (the one-offs run by hand on
   each deployment, `npx convex run migrations/<file>:<name>`, each deleted once every deployment
   has run it, #1581), `outbound` (what leaves the app: email
   through Resend, Claude, the deployment's settings, and `outsideWorld.ts`'s one e2e address for
   every outside call, #2288), `pastSeasons` (past seasons' copy and points,
   #1113), `playerCard`, `positions`, `release` (what any open tab asks the server: its version
-  for the Reload bar, S12.13, and its time for countdowns, S05.50), `rules` (a league's rules: its settings, their checks, history
+  for the Reload bar, S12.13, and its time for countdowns, S05.50; and what holds the morning's
+  move up to live, `releaseHolds.ts`, S20.33), `rules` (a league's rules: its settings, their checks, history
   and locks), `scoring` (the site's scoring set, its versions and patches, and a team's points),
   `scouting` (the players list, compare, shortlist, scouts and the stat race), `shared` (helpers
-  every feature uses), `signIn`, `squads` (a team's squad: its limits, numbers and transactions),
+  every feature uses; the competitions' ids, `competitions.ts`; display names, `displayNames.ts`),
+  `signIn` (sign-in, with `nextPath.ts`, the address a sign-in link leads back to, #2312, and Your
+  account, spec/25: the display name, the email switches, changing and moving an email, deleting
+  an account), `squads` (a team's squad: its limits, numbers and transactions),
   `stats` (match records and their totals), `table` (the table, its fixtures, final scores,
-  points overrides and awards), `trades` (#383) and `waivers` (waivers and free agents, #1197). Screens
-  (`src/`): `admin` (the admin's dashboard), `draft` (the draft room), `feedback`, `gameweeks` (the
-  commissioner's gameweeks, #74), `home` (League home and its news), `joining`, `leagues`,
-  `leagueSettings` (League settings), `mail`, `matchup`, `myTeam` (squad, tactics and waiver claims
-  in `claims/`), `patches` (patch notes, the banner, the lab's report), `playerCard`,
+  points overrides and awards), `trades` (#383) and `waivers` (waivers and free agents, #1197; a
+  switch of the order's type in `orderSwitch.ts`, #2773; Run waivers now in `waiverRunNow.ts`,
+  S08.31). Screens (`src/`): `account` (the Account page, spec/25), `admin` (the admin's
+  dashboard, its Guide tab in `guideTab/`, S23.13, and test mode's panel), `draft` (the draft
+  room), `feedback`, `gameweeks` (the Commissioner section's Gameweeks tab, #74, S12.18, with its
+  Waivers panel, S08.31), `guide` (the Guide page, its link and where hover help opens, spec/23),
+  `home` (League home, its news and its Calendar tab), `joining`, `leagues`, `leagueSettings`
+  (League settings), `mail` (with `letterLinks.ts`, where a letter's link opens), `matchup` (with
+  its Stats view, S10.14), `myTeam` (squad, tactics and waiver claims in `claims/`), `patches` (patch notes, the banner, the lab's report), `playerCard`,
   `premierLeague`, `scoring` (Player scoring), `scouting` (with `shortlist/` and `scouts/`),
   `signIn`, `squads` (a league's squads, #31), `table` (the table, fixtures and cup) and `trades`
   (offers, #383).
@@ -506,14 +582,16 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
   |---|---|
   | `src/myTeam` | `convex/lineup` and `convex/squads` |
   | `src/myTeam/claims` | `convex/waivers` |
+  | `src/account` | `convex/signIn` |
   | `src/patches` (the lab's report) | `convex/balanceLab` |
   | `src/leagueSettings` | `convex/rules` |
   | `src/patches` | `convex/scoring/patch*` (`patchChanges.ts`, `patchKickoffs.ts`, `patchNotes.ts`) |
   | `src/premierLeague` | `convex/football` and `convex/match` |
 - Sub-folders: past about 12 files, a job with its own files and name gets a sub-folder
   (`src/frame/topBar/`, `src/myTeam/header/`, `src/myTeam/squad/`, `src/myTeam/tactics/`,
-  `src/scouting/shortlist/`, `src/scouting/scouts/`, `src/myTeam/claims/`, `src/shared/when/`,
-  `src/shared/match/` and `src/shared/controls/` (#2232), and inside Tactics the pitch's drawing in `pitch/`, the formation window
+  `src/scouting/shortlist/`, `src/scouting/scouts/`, `src/myTeam/claims/`, `src/admin/guideTab/`,
+  `src/shared/when/`, `src/shared/match/`, `src/shared/controls/` (#2232) and `src/shared/trade/`,
+  and inside Tactics the pitch's drawing in `pitch/`, the formation window
   in `formationWindow/` and its panels in `widgets/`, 1 Nov 2026, and the role card in `roleCard/`). A folder over 12 that is one job, or whose
   tests mirror its sources, stays flat.
 
@@ -525,7 +603,9 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
 2. A feature folder's parts carry fixed names: the screen `<Name>Page.tsx`; `seam.ts`, what the
    screen reads and does, so tests can stand in; `live<Feature>.ts`, the Convex side of the seam;
    `preview.ts`, its stand-in data for previews and tests; `paths.ts`, its pages' paths beyond its
-   section's own in `src/frame/menu.ts`; `words.ts`, everything it says. The server's numbers sit
+   section's own in `src/frame/menu.ts`; `words.ts`, everything it says (what the server says, a
+   letter or a refusal, in convex's `*Words.ts`; both read for the words tests by
+   `tests/support/wordsFiles.ts`). The server's numbers sit
    in `convex/<feature>/<name>Limits.ts`, which `words.ts` imports, never retypes. A sub-folder
    uses the same names (27 `words.ts`, 22 `seam.ts`, 21 `preview.ts` and 16 `paths.ts` on
    8 Nov 2026, the sub-folders `src/myTeam/tactics/` and `src/scouting/shortlist/` among them).

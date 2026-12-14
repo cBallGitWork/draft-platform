@@ -4,7 +4,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import type { EntryKey } from "../../convex/guide/entryTexts";
 import type { GuideSection } from "../../convex/guide/guide";
 import { settingsPath } from "../leagueSettings/paths";
-import { idOf } from "../shared/search";
+import { idOf, textOf } from "../shared/search";
 
 /** The Guide, from the top bar's link (S23.3). */
 export const GUIDE_PATH = "/guide";
@@ -53,9 +53,7 @@ export function entryOf({ entry, preset, classic }: GuideSearch): EntryKey | nul
   return null;
 }
 
-const nameOf = (value: unknown) => (typeof value === "string" && value !== "" ? value : undefined);
-
 /** The search as the address holds it, anything else dropped. */
 export function guideSearchOf(search: Record<string, unknown>): GuideSearch {
-  return { entry: idOf<"guideEntries">(search.entry), preset: nameOf(search.preset), classic: nameOf(search.classic) };
+  return { entry: idOf<"guideEntries">(search.entry), preset: textOf(search.preset), classic: textOf(search.classic) };
 }

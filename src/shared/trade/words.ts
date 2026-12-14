@@ -2,7 +2,7 @@
 // (#2970). The review rules' names, which League settings offers too, are in ../words.ts.
 
 import { capitalised } from "../../../convex/shared/moments";
-import { HOUR_MS } from "../../../convex/shared/time";
+import { hoursWords } from "../../../convex/shared/time";
 import { REVIEW_MS } from "../../../convex/trades/tradeLimits";
 import type { Reviewer } from "../../../convex/trades/tradeReviewers";
 import { afterLastMatchWords, gameweekShort, whenWords } from "../when/words";
@@ -16,7 +16,6 @@ export const noteWords = (note: string) => `“${note}”`;
 export const closesWords = "Closes";
 export const reviewWords = "Review";
 
-const reviewHours = REVIEW_MS / HOUR_MS;
 /** How an accepted offer is reviewed: `byYou` when the manager is the one to accept it. */
 export function reviewRuleWords(reviewer: Reviewer | null, byYou: boolean): string {
   const accepter = byYou ? "you" : "they";
@@ -26,7 +25,7 @@ export function reviewRuleWords(reviewer: Reviewer | null, byYou: boolean): stri
     coCommissioner: "Co-commissioner can stop trades",
     vote: leagueVoteWords,
   }[reviewer];
-  return `${who} for ${reviewHours} hours after ${accepter} accept`;
+  return `${who} for ${hoursWords(REVIEW_MS)} after ${accepter} accept`;
 }
 
 /** When an offer made in the trade deadline's gameweek closes: its last match has no time known

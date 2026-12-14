@@ -1,6 +1,7 @@
 import { v, type Infer } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import { internalQuery, type QueryCtx } from "../_generated/server";
+import { draftOf } from "../draft/draftRow";
 import type { ScheduledMatch } from "../gameweeks/deadline";
 import { leagueDeadlinesIn, scheduledMatches } from "../gameweeks/leagueDeadlines";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
@@ -45,7 +46,7 @@ export const today = internalQuery({
     const holds: ReleaseHolds = { draftsToday: 0, draftsRunning: 0, firstDeadlinesToday: 0 };
     for (const league of await everyLeague(ctx, "so a draft or first deadline could be missed and live moved up under it")) {
       if (league.deletion) continue;
-      const draft = await ctx.db.query("drafts").withIndex("by_leagueId", (q) => q.eq("leagueId", league._id)).unique();
+      const draft = await draftOf(ctx, league._id);
       if (draft && onDay(draft.startsAt)) holds.draftsToday++;
       if (draft && isRunning(draft)) holds.draftsRunning++;
       if (onDay(await firstDeadline(ctx, league, matches, count))) holds.firstDeadlinesToday++;

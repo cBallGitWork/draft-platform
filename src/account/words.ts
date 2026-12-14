@@ -36,9 +36,10 @@ export const nameNotChangedWords = "your name wasn't changed";
 export const nameChangeFailedWords = failedWords(nameNotChangedWords);
 /** Deleting the account (S25.8-S25.11): what happens to his teams and letters, then two "are you
  *  sure"s. Why the server refused (S25.10) is in convex/signIn/accountWords.ts. */
+const deleteAccountTitle = "Delete account";
 export const deleteAccountWords = {
-  title: "Delete account",
-  open: "Delete account",
+  title: deleteAccountTitle,
+  open: deleteAccountTitle,
   what: "Your team stays in each league, and the auto team runs it until a new manager takes over. Letters that named you will say Caretaker.",
   first: { question: "Delete your account?", yes: "Yes", no: "No" },
   second: { question: "Really delete it? You can't get it back.", ...confirmDeleteWords },

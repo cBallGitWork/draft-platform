@@ -1,6 +1,7 @@
 // The Guide's tests' fake seam (shell.harness.tsx hands it to the app).
 
 import { vi } from "vitest";
+import { keyOf, sameEntry } from "../../../src/guide/paths";
 import type { EntryKey, GuideEdits, GuideSeam, GuideSection, TextHits } from "../../../src/guide/seam";
 
 /** What the fake server holds: the sections, each entry's text by its title, and what a search of
@@ -15,7 +16,7 @@ export type GuideData = {
 const titleOf = (sections: readonly GuideSection[], key: EntryKey) =>
   sections
     .flatMap((section) => section.entries)
-    .find((entry) => ("entryId" in key ? "entryId" in entry && entry.entryId === key.entryId : "formation" in entry && entry.formation.name === key.formation.name))?.title;
+    .find((entry) => sameEntry(keyOf(entry), key))?.title;
 
 export function fakeGuide({ sections = [], texts = {}, textHits = () => ({ entries: [], more: false }), loading = false }: GuideData = {}) {
   // Every edit is saved, unless a test says otherwise.

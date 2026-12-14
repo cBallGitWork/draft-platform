@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
-import { londonOffset } from "../../convex/shared/moments";
 import { DAY_MS } from "../../convex/shared/time";
+import { ukDayOf } from "../../convex/waivers/waiverTimes";
 import { nextGlyph, previousGlyph } from "../shared/controls/words";
 import { ukTimeOfDayWords } from "../shared/when/words";
 import { useMinute } from "../shared/useMinute";
@@ -14,8 +14,6 @@ import { calendarEventWords, calendarLoadingWords, dayNameWords, monthWords, tod
 // the draft and the waiver runs at their UK times. Today has the current edge; days gone and other
 // months' days are dimmed. ◄ and ► step a month, Today comes back; a day opens nothing.
 
-/** A day as the UTC midnight of the UK day it stands for, as the month's query counts them. */
-const ukDayOf = (at: number) => Math.floor((at + londonOffset(at)) / DAY_MS) * DAY_MS;
 const firstDayOf = ({ year, month }: CalendarMonth) => Date.UTC(year, month - 1, 1);
 const monthOf = (day: number): CalendarMonth => ({ year: new Date(day).getUTCFullYear(), month: new Date(day).getUTCMonth() + 1 });
 const monthAfter = (month: CalendarMonth, by: number) => monthOf(Date.UTC(month.year, month.month - 1 + by, 1));
