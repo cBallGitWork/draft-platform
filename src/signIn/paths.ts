@@ -1,4 +1,5 @@
 import { appPathOrNone } from "../../convex/signIn/nextPath";
+import { textOf } from "../shared/search";
 import { linkProblemWords, type LinkProblem } from "./words";
 
 /** The sign-in page (spec/02), all a signed-out visitor sees. */
@@ -20,7 +21,7 @@ export function signInSearchOf(search: Record<string, unknown>): SignInSearch {
   const { link, join, next } = search;
   return {
     link: isLinkProblem(link) ? link : undefined,
-    join: typeof join === "string" && join ? join : undefined,
+    join: textOf(join),
     next: appPathOrNone(next),
   };
 }

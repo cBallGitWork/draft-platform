@@ -1,4 +1,5 @@
 import { EMAIL_CHANGE_PARAM } from "../../convex/signIn/nextPath";
+import { textOf } from "../shared/search";
 
 /** A manager's own Account page, from the top bar beside Sign out (spec/25 S25.1). */
 export const ACCOUNT_PATH = "/account";
@@ -7,6 +8,6 @@ export const ACCOUNT_PATH = "/account";
 export type AccountSearch = { [EMAIL_CHANGE_PARAM]?: string };
 
 export function accountSearchOf(search: Record<string, unknown>): AccountSearch {
-  const token = search[EMAIL_CHANGE_PARAM];
-  return typeof token === "string" && token !== "" ? { [EMAIL_CHANGE_PARAM]: token } : {};
+  const token = textOf(search[EMAIL_CHANGE_PARAM]);
+  return token === undefined ? {} : { [EMAIL_CHANGE_PARAM]: token };
 }
