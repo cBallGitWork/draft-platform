@@ -13,6 +13,7 @@ import {
   gainsPlaceholder,
   inUseWords,
   losesPlaceholder,
+  modernPlaceholder,
   sampleTextWords,
   savePresetLine,
   savePresetWords,
@@ -22,6 +23,7 @@ import {
   YOUR_PRESETS,
   yourPresetsLine,
 } from "../../../../../src/myTeam/tactics/formationWindow/words";
+import { seasonStatsPlaceholder } from "../../../../../src/myTeam/tactics/roleCard/words";
 import { FIRST_CLASSIC_FORMATIONS } from "../../../../../convex/lineup/classicFormations";
 import { presetDescriptionOf } from "../../../../../convex/lineup/presets";
 import { allFormationsWords } from "../../../../../src/myTeam/tactics/words";
@@ -101,6 +103,12 @@ describe("the formation window", () => {
       const mark = window.getByRole("img", { name: words });
       expect(mark.getAttribute("title")).toBe(words);
       expect(words).not.toMatch(/built/);
+    }
+  });
+
+  it("says each placeholder is to come, as the approved picture does (#3331)", () => {
+    for (const words of [subtitlePlaceholder("4-4-2"), descriptionPlaceholder("4-4-2"), gainsPlaceholder, losesPlaceholder, modernPlaceholder, unlocksPlaceholder, costsPlaceholder, seasonStatsPlaceholder]) {
+      expect(words).toMatch(/: to come$/);
     }
   });
 });

@@ -51,7 +51,7 @@ const WHY_LOST: Record<string, string> = {
 export function lostInstructionsLetter(lost: readonly LostInstruction[]): Words {
   const why = [...new Set(lost.flatMap(({ from, fromName }) => (WHY_LOST[from] === undefined ? [] : [`${fromName} ${WHY_LOST[from]}`])))];
   const switched = lost.map(({ fromName, toName, plan }) =>
-    `${plan === undefined ? YOUR_LINEUP :`Your plan "${plan}"`} switched from ${fromName} to ${toName}, its formation's default.`,
+    `${plan === undefined ? YOUR_LINEUP :`Your preset "${plan}"`} switched from ${fromName} to ${toName}, its formation's default.`,
   );
   return {
     subject: "Your team instructions changed",
