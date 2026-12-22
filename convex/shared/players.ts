@@ -3,6 +3,7 @@ import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import type { clubRecord } from "../schema";
 import { takeAllOrThrow } from "./cappedRead";
+import { inPremierLeague, premierLeagueOnly } from "./competitions";
 import { savedSetting } from "./platformSettingRows";
 import { readOnce } from "./readOnce";
 
@@ -24,9 +25,13 @@ const FOUND_MOST = 20;
 /** A player's code: the key every table holds him by, as `players.code`. */
 export type PlayerCode = number;
 
-/** Whether the player has left the Premier League: the feed no longer sends him, or the players
+/** Whether a club or player is in the Premier League now: the feed still sends the row, and as the
+ *  Premier League's. One who moved to another competition's club keeps his row, under that one. */
+export const isCurrent = (row: Pick<Doc<"players">, "droppedAt" | "competition">) => row.droppedAt === undefined && inPremierLeague(row);
+
+/** Whether the player has left the Premier League: he isn't in it now (`isCurrent`), or the players
  *  switch found no link for him and marked him left (S20.37). */
-export const hasLeft = (player: Pick<Doc<"players">, "droppedAt" | "left">) => player.droppedAt !== undefined || player.left === true;
+export const hasLeft = (player: Pick<Doc<"players">, "droppedAt" | "left" | "competition">) => !isCurrent(player) || player.left === true;
 
 /** His number at his club, as the Premier League's squad list last gave it, or null: the number
  *  his shirt wears until his manager gives him one (squadNumbers.ts), and the one on his card. */
@@ -38,14 +43,15 @@ export async function clubNumberOf(ctx: QueryCtx, playerCode: PlayerCode): Promi
 /** The clubs in the Premier League now, the ones the feed has dropped left out. */
 export function currentClubs(ctx: QueryCtx): Promise<Doc<"clubs">[]> {
   return takeAllOrThrow(
-    ctx.db.query("clubs").withIndex("by_droppedAt", (q) => q.eq("droppedAt", undefined)),
+    ctx.db.query("clubs").withIndex("by_droppedAt", (q) => q.eq("droppedAt", undefined)).filter(premierLeagueOnly),
     CURRENT_CLUBS_MOST,
     `More than ${CURRENT_CLUBS_MOST} clubs are held as current, so the list would be cut short`,
   );
 }
 
-/** The club with `code`, dropped or not, or null while the football sync holds no such club: each
- *  caller says what a missing one means. */
+/** The club with `code`, dropped or not and in any competition, so a man who moved to one still has
+ *  a club to name, or null while the football sync holds no such club: each caller says what a
+ *  missing one means. */
 export function findClubByCode(ctx: QueryCtx, code: number): Promise<Doc<"clubs"> | null> {
   return ctx.db
     .query("clubs")
@@ -75,8 +81,9 @@ export function clubsByCode(ctx: QueryCtx): Clubs {
   return readOnce((code: number) => clubByCode(ctx, code).then(clubOf));
 }
 
-/** The player with `code`, dropped or not, or null while the football sync holds no such player:
- *  each caller says what a missing one means. */
+/** The player with `code`, dropped or not and in any competition, so a squad can still name a man
+ *  who has left (`hasLeft`), or null while the football sync holds no such player: each caller says
+ *  what a missing one means. */
 export function playerByCode(ctx: QueryCtx, code: number): Promise<Doc<"players"> | null> {
   return ctx.db
     .query("players")
@@ -126,7 +133,7 @@ export async function heldPlayerByCode(ctx: QueryCtx, code: number, missing: str
 /** The players at the club now, the ones the feed has dropped left out. */
 export function currentPlayersAt(ctx: QueryCtx, clubCode: number): Promise<Doc<"players">[]> {
   return takeAllOrThrow(
-    ctx.db.query("players").withIndex("by_clubCode_and_droppedAt", (q) => q.eq("clubCode", clubCode).eq("droppedAt", undefined)),
+    ctx.db.query("players").withIndex("by_clubCode_and_droppedAt", (q) => q.eq("clubCode", clubCode).eq("droppedAt", undefined)).filter(premierLeagueOnly),
     CLUB_PLAYERS_MOST,
     `More than ${CLUB_PLAYERS_MOST} players are held at club ${clubCode}, so they would be cut short`,
   );
@@ -137,5 +144,6 @@ export function playersNamed(ctx: QueryCtx, text: string): Promise<Doc<"players"
   return ctx.db
     .query("players")
     .withSearchIndex("search_fullName", (q) => q.search("fullName", text).eq("droppedAt", undefined))
+    .filter(premierLeagueOnly)
     .take(FOUND_MOST);
 }

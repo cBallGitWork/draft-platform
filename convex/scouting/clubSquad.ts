@@ -6,7 +6,7 @@ import { howPositionsCount } from "../positions/positionSettings";
 import { positionRank, SQUAD_GROUPS, squadGroupOf, type Position, type SquadGroup } from "../positions/positionTables";
 import { position } from "../schema";
 import { memberOf } from "../shared/leagueAccess";
-import { currentPlayersAt, findClubByCode } from "../shared/players";
+import { currentPlayersAt, findClubByCode, isCurrent } from "../shared/players";
 import { MINUTES_STAT, STARTS_STAT } from "../stats/matchRecords";
 import { newestSeasonWithTotals } from "../stats/seasonStats";
 import { lastGameweeksTotals, periodPointsIn } from "./period";
@@ -78,7 +78,7 @@ export const ofClub = query({
   handler: async (ctx, { leagueId, clubCode }): Promise<ClubSquad | null> => {
     await memberOf(ctx, leagueId);
     const club = await findClubByCode(ctx, clubCode);
-    if (club === null || club.droppedAt !== undefined) return null;
+    if (club === null || !isCurrent(club)) return null;
     const players = await currentScoutingPlayersAt(ctx, clubCode);
     const chanceOf = new Map((await currentPlayersAt(ctx, clubCode)).map((player) => [player.code, player.chanceOfPlaying ?? null]));
     const codes = players.map(({ code }) => code);

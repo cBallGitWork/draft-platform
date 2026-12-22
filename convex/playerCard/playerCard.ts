@@ -12,6 +12,7 @@ import { gameModeOf, gameModeShape } from "../rules/gameMode";
 import { seasonRules } from "../rules/rulesHistory";
 import { siteScoringAt, siteVersionByGameweek } from "../scoring/siteVersions";
 import { takeAllOrThrow } from "../shared/cappedRead";
+import { premierLeagueOnly } from "../shared/competitions";
 import { memberOf } from "../shared/leagueAccess";
 import { clubNumberOf, clubsByCode, hasLeft, playerByCode, sportmonksPhotoOf, type Clubs } from "../shared/players";
 import { showPlayerPhotos } from "../admin/platformSettings";
@@ -251,7 +252,7 @@ const POSTPONED_MOST = 100;
  *  (heldMatches.ts's isPostponed). */
 async function postponedFixtures(ctx: QueryCtx, clubCode: number, clubs: Clubs) {
   const waiting = await takeAllOrThrow(
-    ctx.db.query("fixtures").withIndex("by_droppedAt_and_kickoff", (q) => q.eq("droppedAt", undefined).eq("kickoff", null)),
+    ctx.db.query("fixtures").withIndex("by_droppedAt_and_kickoff", (q) => q.eq("droppedAt", undefined).eq("kickoff", null)).filter(premierLeagueOnly),
     POSTPONED_MOST,
     `More than ${POSTPONED_MOST} matches wait for a new date, so a player card's postponed matches would be cut short`,
   );
@@ -261,7 +262,7 @@ async function postponedFixtures(ctx: QueryCtx, clubCode: number, clubs: Clubs) 
 /** His club's next matches after `now`, soonest first. A match with no kickoff time is left out. */
 export async function nextFixtures(ctx: QueryCtx, clubCode: number, now: number, clubs: Clubs) {
   const next = [];
-  const ahead = ctx.db.query("fixtures").withIndex("by_droppedAt_and_kickoff", (q) => q.eq("droppedAt", undefined).gt("kickoff", now));
+  const ahead = ctx.db.query("fixtures").withIndex("by_droppedAt_and_kickoff", (q) => q.eq("droppedAt", undefined).gt("kickoff", now)).filter(premierLeagueOnly);
   for await (const fixture of ahead) {
     if (!playsIn(fixture, clubCode)) continue;
     next.push(await asMatch(fixture, clubs));

@@ -132,7 +132,9 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   table (`gameweekStarts`, `gameweekKickoffs`, `roundStarts`, `matchMoves`) and match record
   (`playerMatchStats`) carries its `competition`, Sportmonks' league id (`competition` in `convex/schema/football.ts`;
   S20.39, #3464): the Premier League's, `PREMIER_LEAGUE` in `convex/shared/competitions.ts`, for
-  every one for now.
+  every one for now. Every read of `clubs`, `players` and `fixtures` is of the Premier League's
+  alone (`premierLeagueOnly` there), as those tables can hold another competition's rows; a man or
+  club found by code can be in any, so a squad still names one who moved, and `hasLeft` says he left.
 - The two feeds are matched on Opta's ids (`convex/football/feedIds.ts`): a Premier League fixture's
   `altIds.opta` is `g` + FPL's fixture `code`, and a man's is FPL's `opta_code`; one that matches
   nothing is reported, never dropped ([docs/pl-match-stats.md](docs/pl-match-stats.md#matching-the-two-feeds)).

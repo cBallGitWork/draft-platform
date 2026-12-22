@@ -15,6 +15,7 @@ import type { SlotPoints } from "../scoring/teamPoints";
 import { inTenths } from "../scoring/values";
 import { recapTeamPoints } from "../schema";
 import { takeAllOrThrow } from "../shared/cappedRead";
+import { premierLeagueOnly } from "../shared/competitions";
 import { GAMEWEEK_MATCHES_MOST } from "../shared/fixtures";
 import { memberOf, teamsOf } from "../shared/leagueAccess";
 import { lostPlayerName, playerByCode } from "../shared/players";
@@ -211,7 +212,7 @@ async function nextMatchdayStart(ctx: QueryCtx, gameweek: number): Promise<numbe
   const count = await seasonGameweekCount(ctx);
   for (let next = gameweek + 1; next <= count; next++) {
     const fixtures = await takeAllOrThrow(
-      ctx.db.query("fixtures").withIndex("by_gameweek_and_droppedAt", (q) => q.eq("gameweek", next).eq("droppedAt", undefined)),
+      ctx.db.query("fixtures").withIndex("by_gameweek_and_droppedAt", (q) => q.eq("gameweek", next).eq("droppedAt", undefined)).filter(premierLeagueOnly),
       GAMEWEEK_MATCHES_MOST,
       `Gameweek ${next} holds more than ${GAMEWEEK_MATCHES_MOST} matches, so its first kickoff may be missed`,
     );

@@ -5,6 +5,7 @@ import { type TestConvex, ANN, freshLeague } from "../../support/convex/leagues.
 import { PLAYERS_PAGE } from "../../../convex/stats/matchRecords";
 import { ARSENAL, insertPlayers } from "../../support/convex/footballRows.harness";
 import { BLANK, CAMEO, MATCHES, holdStarsPlayers, lockedRecord, refreshEveryone, starsRows } from "../../support/convex/stars.harness";
+import { SCOTTISH } from "../../support/convex/sportmonks.harness";
 import { everyJobRuns, pendingJobs, ROWS_TO_THE_CAP } from "../../support/convex/test.harness";
 
 // A player gone from the Premier League keeps his stars while a squad in any league holds him, so
@@ -44,6 +45,15 @@ test("gone and on no squad, he loses his row, and a match locking after doesn't 
   await t.mutation(internal.stars.starsRefresh.refreshMatch, { fixtureCode: MATCHES[0] });
   await everyJobRuns(t);
 
+  expect((await starsRows(t)).has(CAMEO.code)).toBe(false);
+});
+
+test("S20.39: moved to another competition's club and on no squad, he loses his row like any other gone", async () => {
+  await t.run(async (ctx) => {
+    const cameo = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", CAMEO.code)).unique())!;
+    await ctx.db.patch("players", cameo._id, { droppedAt: undefined, competition: SCOTTISH });
+  });
+  await refreshEveryone(t);
   expect((await starsRows(t)).has(CAMEO.code)).toBe(false);
 });
 

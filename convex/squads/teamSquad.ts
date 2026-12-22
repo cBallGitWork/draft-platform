@@ -5,6 +5,7 @@ import { playerPositionsNow } from "../positions/playerPositions";
 import { positionRank } from "../positions/positionTables";
 import { clubRecord, position } from "../schema";
 import { managerOf } from "../shared/leagueAccess";
+import { premierLeagueOnly } from "../shared/competitions";
 import { clubsByCode, hasLeft, type Clubs } from "../shared/players";
 import { begunGameweeks } from "../gameweekScorer/gameweekScores";
 import { CLEAN_SHEETS, EVENT_STATS, MINUTES_STAT, SAVES } from "../stats/matchRecords";
@@ -217,7 +218,7 @@ async function nextFixturesOf(ctx: QueryCtx, clubCodes: ReadonlySet<number>, hou
   if (clubCodes.size === 0) return next;
   const afterHour = (held: readonly NextFixture[]) => held.filter(({ kickoff }) => kickoff >= hour + HOUR_MS).length;
   let full = 0;
-  const ahead = ctx.db.query("fixtures").withIndex("by_droppedAt_and_kickoff", (q) => q.eq("droppedAt", undefined).gt("kickoff", hour));
+  const ahead = ctx.db.query("fixtures").withIndex("by_droppedAt_and_kickoff", (q) => q.eq("droppedAt", undefined).gt("kickoff", hour)).filter(premierLeagueOnly);
   for await (const fixture of ahead) {
     for (const [clubCode, opponentCode, home] of sidesOf(fixture)) {
       const held = next.get(clubCode) ?? [];

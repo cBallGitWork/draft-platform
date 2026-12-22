@@ -8,6 +8,7 @@ import { scoredGameweeksOf } from "../gameweeks/usedGameweeks";
 import { gameModeOf } from "../rules/gameMode";
 import { seasonRules } from "../rules/rulesHistory";
 import { takeAllOrThrow } from "../shared/cappedRead";
+import { premierLeagueOnly } from "../shared/competitions";
 import { GAMEWEEK_MATCHES_MOST } from "../shared/fixtures";
 import { memberOf } from "../shared/leagueAccess";
 import { HOUR_MS } from "../shared/time";
@@ -51,7 +52,8 @@ async function nearMatches(ctx: QueryCtx, hour: number, margins: HeldClock["marg
   const near = await takeAllOrThrow(
     ctx.db
       .query("fixtures")
-      .withIndex("by_kickoff", (q) => q.gt("kickoff", hour - NEAR_BEFORE_MS - margins.afterMs).lte("kickoff", hour + HOUR_MS + margins.beforeMs)),
+      .withIndex("by_kickoff", (q) => q.gt("kickoff", hour - NEAR_BEFORE_MS - margins.afterMs).lte("kickoff", hour + HOUR_MS + margins.beforeMs))
+      .filter(premierLeagueOnly),
     NEAR_MATCHES_MOST,
     `More than ${NEAR_MATCHES_MOST} matches kick off near ${hour}, so league home's matchday would be cut short`,
   );

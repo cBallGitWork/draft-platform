@@ -3,6 +3,7 @@ import { internal } from "../_generated/api";
 import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { liveTickFeed } from "../schema";
 import { timedJobsOn } from "../heartbeats/heartbeat";
+import { premierLeagueOnly } from "../shared/competitions";
 import { everyMs, FEED_SCHEDULES } from "../shared/feedSchedule";
 import { LINEUPS_OUT_BEFORE_KICKOFF_MS } from "../shared/time";
 import { liveMatches } from "./liveStats";
@@ -36,7 +37,7 @@ const CHAINS: Record<LiveTickFeed, Chain> = {
     on: timedJobsOn,
     busy: async (ctx, now) => (await liveMatches(ctx, now)).length > 0 || (await dueSheetsAt(ctx, now)).length > 0,
     nextOpens: async (ctx, now) => {
-      const upcoming = ctx.db.query("fixtures").withIndex("by_kickoff", (q) => q.gt("kickoff", now));
+      const upcoming = ctx.db.query("fixtures").withIndex("by_kickoff", (q) => q.gt("kickoff", now)).filter(premierLeagueOnly);
       for await (const { kickoff, gameweek, droppedAt } of upcoming) {
         if (droppedAt === undefined && gameweek !== null && kickoff !== null) return kickoff - LINEUPS_OUT_BEFORE_KICKOFF_MS;
       }

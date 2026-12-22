@@ -3,6 +3,7 @@ import { query } from "../_generated/server";
 import type { Doc } from "../_generated/dataModel";
 import { clubRecord, clubRow, scoreRead } from "../schema";
 import { memberOf } from "../shared/leagueAccess";
+import { inPremierLeague } from "../shared/competitions";
 import { clubOf, findClubByCode, type Club } from "../shared/players";
 import { RESULTS } from "../table/standings";
 import { clubPageOf, type HeldMatch } from "./clubFixtures";
@@ -40,14 +41,15 @@ const clubPage = v.object({
   fixtures: v.array(clubFixture),
 });
 
-/** The club with `clubCode` as its page shows it; null while no club with the code is held. */
+/** The club with `clubCode` as its page shows it; null while no club with the code is held in the
+ *  Premier League. */
 export const ofClub = query({
   args: { leagueId: v.id("leagues"), clubCode: v.number() },
   returns: v.union(clubPage, v.null()),
   handler: async (ctx, { leagueId, clubCode }) => {
     await memberOf(ctx, leagueId);
     const held = await findClubByCode(ctx, clubCode);
-    if (held === null) return null;
+    if (held === null || !inPremierLeague(held)) return null;
     const scored = await scoredFixtures(ctx);
     const { rows } = await standingsOf(ctx, scored);
     // Every club a current match names is a current club, in the table: standingsOf throws otherwise.

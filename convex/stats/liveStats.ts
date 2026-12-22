@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { premierLeagueOnly } from "../shared/competitions";
 import { dueMatch, LIVE_WINDOW_MS, type DueMatch } from "../shared/dueMatches";
 import { matchWrites, statusOf, writeRows } from "./matchStats";
 import { matchRecordsOf } from "./matchRecordReads";
@@ -50,7 +51,8 @@ type LiveMatch = DueMatch & { kickoff: number };
 export async function liveMatches(ctx: QueryCtx, now: number): Promise<LiveMatch[]> {
   const kickedOff = ctx.db
     .query("fixtures")
-    .withIndex("by_kickoff", (q) => q.gt("kickoff", now - LIVE_WINDOW_MS).lte("kickoff", now));
+    .withIndex("by_kickoff", (q) => q.gt("kickoff", now - LIVE_WINDOW_MS).lte("kickoff", now))
+    .filter(premierLeagueOnly);
   const found: LiveMatch[] = [];
   // Uncapped, as it stays small: matches kicked off within one LIVE_WINDOW_MS, so at most the ten
   // a final day plays at once (#214).
