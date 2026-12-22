@@ -6,7 +6,6 @@ import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
 import { overMostInSquad } from "../leagues/leagueLimits";
 import { logFailure } from "../shared/errors";
 import { pickFirstLineupAgain } from "../lineup/lineups";
-import { knownOnJoining } from "../positions/positionWarnings";
 import { bylineOf, fileEvent, fileLetter, runnerSender, wholeLeague } from "../mail/letters";
 import {
   acceptedLetter,
@@ -18,9 +17,10 @@ import {
   type TradeFailed,
   type TradeWords,
 } from "../mail/tradeLetterWords";
-import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
+import type { LeagueDeadlines } from "../gameweeks/deadline";
 import { isAdmin, managerOf, memberOf, refuse, teamIn } from "../shared/leagueAccess";
-import { joinAnother, placeOf } from "../squads/squadPlace";
+import { joinAnother } from "../squads/joinSquad";
+import { placeOf } from "../squads/squadPlace";
 import { closeOffersHolding, endOffer } from "./tradeClose";
 import { leagueOf, managersOf, teamsOfTrade, tradedName, tradedSideOf, tradeSenderOf, tradeWordsOf } from "./tradeWords";
 import { REVIEW_MS } from "./tradeLimits";
@@ -53,10 +53,11 @@ export const reviewRefusals = {
 /** `review` as its letters name the one who may block it: by their byline, never their email (S16.11). */
 const named = (review: ReviewWords): ReviewWords => (review.kind === "veto" ? { ...review, by: bylineOf(review.by) } : review);
 
-/** The accepted offer goes into review, or through at once with none. */
-export async function startReview(ctx: MutationCtx, offer: Doc<"tradeOffers">, acceptedBy: string): Promise<void> {
+/** The accepted offer goes into review, or through at once with none. `deadlines` is the league's,
+ *  as its caller has read them. */
+export async function startReview(ctx: MutationCtx, offer: Doc<"tradeOffers">, deadlines: LeagueDeadlines, acceptedBy: string): Promise<void> {
   const league = await leagueOf(ctx, offer.leagueId);
-  const review = await reviewerOf(ctx, league, offer, await leagueDeadlines(ctx, league._id), Date.now());
+  const review = await reviewerOf(ctx, league, offer, deadlines, Date.now());
   const reviewers = review === null ? [] : await reviewersOf(ctx, offer, review);
   // A vote nobody may cast goes through at once, as with no review (Craig, 11 Nov 2026, on #1607).
   if (review === null || reviewers.length === 0) {
@@ -144,7 +145,6 @@ async function goThrough(ctx: MutationCtx, offer: Doc<"tradeOffers">, by: string
     const place = await placeOf(ctx, league._id, playerCode);
     if (place === null) throw new Error(`Player ${playerCode} left his squad while his trade was made`);
     await joinAnother(ctx, place, into._id);
-    await knownOnJoining(ctx, league._id, into._id, playerCode);
     await fileEvent(ctx, league._id, by, {
       kind: "playerTraded",
       playerCode,
