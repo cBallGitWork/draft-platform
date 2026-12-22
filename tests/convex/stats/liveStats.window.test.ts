@@ -18,6 +18,7 @@ import { outcomesOf } from "../../support/convex/feeds.harness";
 import { FULL_STATS, recordedGw6 } from "../../support/recorded/gw6.payloads";
 import { refusedError, silenceConsoleError, type TestConvex } from "../../support/convex/test.harness";
 import { LINEUPS_OUT_BEFORE_KICKOFF_MS, MINUTE_MS } from "../../../convex/shared/time";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 
 beforeEach(() => vi.useFakeTimers());
 
@@ -143,6 +144,7 @@ test("a live write racing the sync's full-time read changes nothing", async () =
 
   const written = await t.mutation(internal.stats.liveStats.upsertLive, {
     fixtureCode: HULL_EVERTON,
+    competition: PREMIER_LEAGUE,
     readAt: FULL_TIME_READ,
     minute: null,
     records: mergedHullEverton(stagedGw6(30)),

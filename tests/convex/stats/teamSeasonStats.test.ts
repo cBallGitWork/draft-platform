@@ -20,6 +20,7 @@ import { BELLOUMI } from "../../support/convex/teamPoints.harness";
 // A gameweek stored final starts its recap (home/recaps.ts), which the tests running every job write.
 import { fakeClaude } from "../../support/convex/scouts.harness";
 import { everyJobRuns } from "../../support/convex/test.harness";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 
 // The stat race's totals (#800, spec/19 The stat race): each team's season stats, counting only its
 // starters and the bench players who came on, added in once a gameweek is final and moved when a
@@ -209,7 +210,7 @@ test("a read after the lock sending that record whole fills the gap: it is writt
   const league = await lockedWithScorerGap();
   fakeClaude();
 
-  const writes = await league.t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode: HULL_EVERTON, readAt: Date.now(), records: RECORDS });
+  const writes = await league.t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode: HULL_EVERTON, competition: PREMIER_LEAGUE, readAt: Date.now(), records: RECORDS });
   expect(writes).toMatchObject({ state: "locked", inserted: 0, changed: [HULL_SCORER], lateCorrections: 0 });
   await everyJobRuns(league.t);
 

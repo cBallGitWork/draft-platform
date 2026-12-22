@@ -18,13 +18,13 @@ import { elapse } from "./test.harness";
 export async function liveRecords({ t }: ScoresLeague, records: PlayerMatchRecord[], minute: number | null = null) {
   const readAt = LEAGUE_KICKOFF + HOUR_MS;
   vi.setSystemTime(readAt);
-  return t.mutation(internal.stats.liveStats.upsertLive, { fixtureCode: HULL_EVERTON, readAt, minute, records });
+  return t.mutation(internal.stats.liveStats.upsertLive, { fixtureCode: HULL_EVERTON, competition: PREMIER_LEAGUE, readAt, minute, records });
 }
 
 /** The match's records as the full-time read lands them: complete, its corrections window open. */
 export async function fullTimeRecords({ t }: ScoresLeague, records: PlayerMatchRecord[] = mergedHullEverton()) {
   vi.setSystemTime(LEAGUE_FULL_TIME_READ);
-  await t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode: HULL_EVERTON, readAt: LEAGUE_FULL_TIME_READ, records });
+  await t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode: HULL_EVERTON, competition: PREMIER_LEAGUE, readAt: LEAGUE_FULL_TIME_READ, records });
 }
 
 type MatchState = Infer<typeof matchState>;

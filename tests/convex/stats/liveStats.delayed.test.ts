@@ -20,6 +20,7 @@ import {
 } from "../../support/convex/matchStats.harness";
 import { FULL_STATS, recordedGw6 } from "../../support/recorded/gw6.payloads";
 import { silenceConsoleError, type TestConvex } from "../../support/convex/test.harness";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 
 beforeEach(() => vi.useFakeTimers());
 
@@ -53,7 +54,7 @@ test("a read that leaves out a man it named before keeps his record and flags th
   const before = await heldRecords(t);
   const others = mergedHullEverton(stagedGw6(31)).filter((record) => record.playerCode !== mcBurnie.code);
 
-  await t.mutation(internal.stats.liveStats.upsertLive, { fixtureCode: HULL_EVERTON, readAt: stageTime(31), minute: 31, records: others });
+  await t.mutation(internal.stats.liveStats.upsertLive, { fixtureCode: HULL_EVERTON, competition: PREMIER_LEAGUE, readAt: stageTime(31), minute: 31, records: others });
 
   expect((await heldRecords(t)).get(mcBurnie.code)).toEqual(before.get(mcBurnie.code));
   expect(await delayedFrom(t)).toBe(stageTime(31));
@@ -68,6 +69,7 @@ test("a man every later read leaves out keeps the points delayed from the first 
   const readWithout = (minute: number) =>
     t.mutation(internal.stats.liveStats.upsertLive, {
       fixtureCode: HULL_EVERTON,
+      competition: PREMIER_LEAGUE,
       readAt: stageTime(minute),
       minute,
       records: mergedHullEverton(stagedGw6(minute)).filter((record) => record.playerCode !== mcBurnie.code),
@@ -119,6 +121,7 @@ test("an older live read never overwrites a newer one (S10.12)", async () => {
 
   const written = await t.mutation(internal.stats.liveStats.upsertLive, {
     fixtureCode: HULL_EVERTON,
+    competition: PREMIER_LEAGUE,
     readAt: stageTime(39),
     minute: 39,
     records: mergedHullEverton(stagedGw6(20)),
@@ -134,6 +137,7 @@ test("a full-time read older than the newest live read writes nothing, and the n
 
   const written = await t.mutation(internal.stats.matchStats.upsertMatch, {
     fixtureCode: HULL_EVERTON,
+    competition: PREMIER_LEAGUE,
     readAt: stageTime(79),
     records: mergedHullEverton(recordedGw6()),
   });

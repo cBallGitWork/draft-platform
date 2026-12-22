@@ -1,6 +1,7 @@
 import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { takeAllOrThrow } from "../shared/cappedRead";
+import { premierLeagueOnly } from "../shared/competitions";
 import { fixtureByCode } from "../shared/fixtures";
 import { PLAYER_RECORDS_MOST } from "./matchRecords";
 
@@ -15,10 +16,11 @@ export type SeasonRecord = { record: Doc<"playerMatchStats">; fixture: Doc<"fixt
  *  that reads each match once across many players. */
 export type FixtureReader = (code: number) => Promise<Doc<"fixtures"> | null>;
 
-/** His records, every season's. `cutShort` names what reading only some of them would cut short. */
+/** His Premier League records, every season's: the season totals, points and stars added up from them
+ *  are that competition's alone, whatever others he has played in (S20.39). `cutShort` names what reading only some of them would cut short. */
 export function playerRecords(ctx: QueryCtx, playerCode: number, cutShort = "season"): Promise<Doc<"playerMatchStats">[]> {
   return takeAllOrThrow(
-    ctx.db.query("playerMatchStats").withIndex("by_playerCode", (q) => q.eq("playerCode", playerCode)),
+    ctx.db.query("playerMatchStats").withIndex("by_playerCode", (q) => q.eq("playerCode", playerCode)).filter(premierLeagueOnly),
     PLAYER_RECORDS_MOST,
     `More than ${PLAYER_RECORDS_MOST} match records are held for player ${playerCode}, so his ${cutShort} would be cut short`,
   );

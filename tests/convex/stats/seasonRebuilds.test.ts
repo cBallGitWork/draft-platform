@@ -46,7 +46,7 @@ const sync = () => league.t.mutation(internal.football.footballRows.upsertFixtur
 const { state: _state, ...sakaGw3 } = record(SAKA.code, GW3.code, { minutes: 90, goals_scored: 4 });
 /** A full-time read of GW3: where totals move, a live read moving none (#2006). */
 const writeAtFullTime = (records: (typeof sakaGw3)[]) =>
-  league.t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode: GW3.code, readAt: Date.now(), records });
+  league.t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode: GW3.code, competition: PREMIER_LEAGUE, readAt: Date.now(), records });
 /** Saka's whole records this season added up, GW3's included. */
 const sakaWithGw3 = addStats(addStats(SAKA_GW1, SAKA_GW2), sakaGw3.stats);
 
@@ -106,7 +106,7 @@ describe("no rebuild while it would write no row", () => {
   });
 
   test("the match being written is the season's first whole one: its own write moves its totals, so none starts", async () => {
-    await league.t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode: GW3.code, readAt: GW3.kickoff, records: [sakaGw3] });
+    await league.t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode: GW3.code, competition: PREMIER_LEAGUE, readAt: GW3.kickoff, records: [sakaGw3] });
 
     expect(await totalsRebuilds()).toHaveLength(0);
     // His GW3 record counted nothing before (not whole), so its write adds its own stats alone rather

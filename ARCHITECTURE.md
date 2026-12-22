@@ -133,11 +133,13 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   (`migrations/playersOnSportmonksIds.ts`, `clubsOnSportmonksIds.ts`, `matchesOnSportmonksIds.ts`,
   a run row each in `playerSwitchRuns`, `clubSwitchRuns` and `matchSwitchRuns`), which #3445 deletes.
 - Every football row (`clubs`, `players`, `fixtures`, `rounds`, `matchScores`), league, round
-  table (`gameweekStarts`, `gameweekKickoffs`, `roundStarts`, `matchMoves`) and match record
-  (`playerMatchStats`) carries its `competition`, Sportmonks' league id (`competition` in `convex/schema/football.ts`;
+  table (`gameweekStarts`, `gameweekKickoffs`, `roundStarts`, `matchMoves`), match record
+  (`playerMatchStats`) and match's place in the stats window (`matchStatsStatus`) carries its `competition`, Sportmonks' league id (`competition` in `convex/schema/football.ts`;
   S20.39, #3464): the Premier League's, `PREMIER_LEAGUE` in `convex/shared/competitions.ts`, for
   every one but what Sportmonks reads of another competition. Every read of `clubs`, `players` and `fixtures` is of the Premier League's
-  alone (`premierLeagueOnly` there), as those tables can hold another competition's rows; a man or
+  alone (`premierLeagueOnly` there), as those tables can hold another competition's rows, and so is
+  every read of a player's own match records: a match outside it is written by the same
+  `upsertLive` and `upsertMatch` but moves no season totals, points, stars or final gameweek (#3470); a man or
   club found by code can be in any, so a squad still names one who moved, and `hasLeft` says he left.
 - `rounds` holds every competition's rounds, one row a competition, season and number (#3468), the
   number the feed's own: FPL's event, or the number Sportmonks names its round by. A league's

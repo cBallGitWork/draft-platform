@@ -3,6 +3,7 @@ import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { logFailure } from "../shared/errors";
+import { premierLeagueOnly } from "../shared/competitions";
 import { fixtureByCode, heldFixturesSeason } from "../shared/fixtures";
 import { seasonStartYear } from "../shared/time";
 import { PLAYERS_PAGE } from "./matchRecords";
@@ -66,7 +67,7 @@ async function keptIn(ctx: QueryCtx, table: SeasonTable, season: number): Promis
   return row !== null;
 }
 
-/** Whether some match of `season` besides `writing` is complete or locked: its players' whole
+/** Whether some Premier League match of `season` besides `writing` is complete or locked: its players' whole
  *  records are in, and someone in it played, so a totals rebuild writes a row. The newest by full
  *  time in each state is enough, as the season held is the newest. A match still provisional, or a
  *  live one the match-stats sync hasn't read, counts nothing, so records still waiting on a feed
@@ -79,6 +80,7 @@ async function wholeRecordsIn(ctx: QueryCtx, season: number, writing: number | n
         .query("matchStatsStatus")
         .withIndex("by_state_and_fullTimeAt", (q) => q.eq("state", state))
         .order("desc")
+        .filter(premierLeagueOnly)
         .take(NEWEST_AND_ONE_BEFORE)
     ).find(({ fixtureCode }) => fixtureCode !== writing);
     if (newest === undefined) continue;

@@ -2657,6 +2657,19 @@
             },
             "optional": false
           },
+          "clubCode": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "held": {
+            "fieldType": {
+              "type": "literal",
+              "value": true
+            },
+            "optional": true
+          },
           "state": {
             "fieldType": {
               "type": "union",
@@ -2676,12 +2689,6 @@
               ]
             },
             "optional": false
-          },
-          "clubCode": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": true
           },
           "competition": {
             "fieldType": {
@@ -2729,6 +2736,12 @@
               "type": "number"
             },
             "optional": false
+          },
+          "competition": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
           },
           "state": {
             "fieldType": {

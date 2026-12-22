@@ -19,6 +19,14 @@ export const playerMatchRecord = v.object({
   /** Whether each feed has sent his record for this match. */
   arrived: v.object({ fpl: v.boolean(), pl: v.boolean() }),
   stats: v.record(v.string(), v.number()),
+  /** The club he played this match for (#502): the feed's where it says, his club when his record
+   *  was first written where it doesn't, kept through every later write, so a man who moves on
+   *  still shows under it on the match's page. Absent on a record written before #502, or for a
+   *  man the football sync didn't hold then. */
+  clubCode: v.optional(v.number()),
+  /** He played but the newest read had no stats for him, so these are his last read's, kept until a
+   *  read fills them, the match provisional meanwhile (`S07.13`); absent once one has. */
+  held: v.optional(v.literal(true)),
 });
 
 /** A player's season summed (playerSeasonPoints, pastSeasonPoints): `points` at each position
@@ -31,6 +39,8 @@ export const seasonSums = { points: v.record(v.string(), v.number()), lines: v.o
  *  `completeAt` when every record it needs had arrived (absent while provisional). */
 const matchStatsStatusFields = {
   fixtureCode: v.number(),
+  /** So what counts only the Premier League's matches never meets another's (S20.39). */
+  competition,
   state: matchStatsState,
   fullTimeAt: v.number(),
   completeAt: v.optional(v.number()),
@@ -83,11 +93,6 @@ export const matchStatsTables = {
   playerMatchStats: defineTable(
     playerMatchRecord.extend({
       state: matchStatsState,
-      /** The club he played this match for: his club when his record was first written, kept
-       *  through every later write, so a man who moves on still shows under it on the match's page
-       *  (#502). Absent on a record written before #502, or for a man the football sync didn't
-       *  hold then. */
-      clubCode: v.optional(v.number()),
       competition,
     }),
   )

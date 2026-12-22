@@ -1,12 +1,12 @@
 import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "../_generated/server";
-import { premierLeagueOnly } from "../shared/competitions";
+import { inPremierLeague, premierLeagueOnly } from "../shared/competitions";
 import { dueMatch, LIVE_WINDOW_MS, type DueMatch } from "../shared/dueMatches";
 import { matchWrites, statusOf, writeRows } from "./matchStats";
 import { matchRecordsOf } from "./matchRecordReads";
 import { delayPoints, livePrintsOf, recordPrint, undelayPoints } from "./livePrints";
-import { isCutOff } from "./matchRecords";
+import { withCutOffHeld, type PlayerMatchRecord } from "./matchRecords";
 import { countedStats, moveSeasonTotals } from "./seasonStats";
 import { liveStatsTickFields, playerMatchRecord, sideMatchOutcome } from "../schema";
 import { latestRuns } from "../shared/syncRuns";
@@ -74,44 +74,58 @@ export async function liveMatches(ctx: QueryCtx, now: number): Promise<LiveMatch
  *  point where a rule's points change are stored as steps with the clock's `minute` (#44). Each
  *  record is checked against the match's compact row, and only a man who moved is read and
  *  written; season totals, season points and Scouting wait for full time (#2006, livePrints.ts).
- *  A read cut off for a man (`isCutOff`), or leaving out a man it named before, keeps what was
- *  held and marks the match's live points delayed; the next full read writes and clears it (`S10.12`). */
+ *  A read cut off for a man (`withCutOffHeld`), or leaving out one who had played, keeps what was
+ *  held and marks the match's live points delayed; the next full read writes and clears it
+ *  (`S10.12`). One left out who hasn't played was dropped from the bench: his record goes. A match
+ *  of another competition than the Premier League has no steps looked for, as no league prices it. */
 export const upsertLive = internalMutation({
-  args: { fixtureCode: v.number(), readAt: v.number(), minute: v.union(v.number(), v.null()), records: v.array(playerMatchRecord) },
+  args: {
+    fixtureCode: v.number(),
+    competition: v.number(),
+    readAt: v.number(),
+    minute: v.union(v.number(), v.null()),
+    records: v.array(playerMatchRecord),
+  },
   returns: v.object({
     ...matchWrites.fields,
     /** How storing the steps went, for the threshold lines feed's row (#522); null when none were
-     *  looked for, the match being the sync's or the read older than the last. */
+     *  looked for, the match being the sync's or another competition's, or the read older than the
+     *  last. */
     thresholdSteps: v.union(sideMatchOutcome, v.null()),
   }),
-  handler: async (ctx, { fixtureCode, readAt, minute, records }) => {
+  handler: async (ctx, { fixtureCode, competition, readAt, minute, records }) => {
     const status = await statusOf(ctx, fixtureCode);
     if (status !== null) return { state: status.state, ...UNWRITTEN };
-    const prints = (await livePrintsOf(ctx, fixtureCode)) ?? (await startPrints(ctx, fixtureCode));
+    const prints = (await livePrintsOf(ctx, fixtureCode)) ?? (await startPrints(ctx, fixtureCode, competition));
     const state = "provisional" as const;
     if (prints.readAt !== undefined && readAt < prints.readAt) return { state, ...UNWRITTEN };
     const printed = new Map(prints.prints.map(({ playerCode, print }) => [playerCode, print]));
     const sentCodes = new Set(records.map(({ playerCode }) => playerCode));
-    const leftOut = prints.prints.some(({ playerCode }) => !sentCodes.has(playerCode));
-    const sent = records.map((record) => ({ record, print: recordPrint(record) }));
-    const changed = sent.filter(({ record, print }) => printed.get(record.playerCode) !== print);
+    const isMoved = (record: PlayerMatchRecord) => printed.get(record.playerCode) !== recordPrint(record);
+    const changed = records.filter(isMoved);
     const held = new Map<number, Doc<"playerMatchStats">>();
-    for (const { record } of changed) {
+    for (const record of changed) {
       const row = await matchRecordOf(ctx, fixtureCode, record.playerCode);
       if (row !== null) held.set(row.playerCode, row);
     }
-    const moved = changed.filter(({ record }) => {
-      const row = held.get(record.playerCode);
-      return row === undefined || !isCutOff(row, record);
-    });
-    const movedRecords = moved.map(({ record }) => record);
-    const thresholdSteps = await storeThresholdSteps(ctx, fixtureCode, minute, movedRecords, held);
-    const written = await writeRows(ctx, movedRecords, held, state);
-    for (const { record, print } of moved) printed.set(record.playerCode, print);
-    const kept = moved.length > 0 ? { prints: [...printed].map(([playerCode, print]) => ({ playerCode, print })) } : {};
+    const read = withCutOffHeld(changed, held);
+    // A man held as he was last tick has moved nothing, though his read never matches his print.
+    const moved = read.records.filter(isMoved);
+    const thresholdSteps = inPremierLeague({ competition }) ? await storeThresholdSteps(ctx, fixtureCode, minute, moved, held) : null;
+    const written = await writeRows(ctx, { competition, records: moved, held, state });
+    for (const record of moved) printed.set(record.playerCode, recordPrint(record));
+    let missing = false;
+    for (const playerCode of [...printed.keys()].filter((code) => !sentCodes.has(code))) {
+      const row = await matchRecordOf(ctx, fixtureCode, playerCode);
+      if (row?.played === true) missing = true;
+      else {
+        if (row !== null) await ctx.db.delete("playerMatchStats", row._id);
+        printed.delete(playerCode);
+      }
+    }
+    const kept = moved.length > 0 || printed.size < prints.prints.length ? { prints: [...printed].map(([playerCode, print]) => ({ playerCode, print })) } : {};
     await ctx.db.patch("liveMatchPrints", prints._id, { ...kept, readAt });
-    const cutOff = leftOut || moved.length < changed.length;
-    if (cutOff) await delayPoints(ctx, fixtureCode, readAt);
+    if (read.cutOff || missing) await delayPoints(ctx, fixtureCode, readAt);
     else await undelayPoints(ctx, fixtureCode);
     return { state, ...written, lateCorrections: 0, thresholdSteps };
   },
@@ -135,12 +149,13 @@ export const delayLivePoints = internalMutation({
 /** The match's compact row, made at its first live write. Records already held with none were
  *  written live before #2006 and counted in the season totals as they went: taken back out, so
  *  full time counts them once, as it does every live match's. The row is made first, so a player
- *  whose totals are rebuilt in that leaves this match out. */
-async function startPrints(ctx: MutationCtx, fixtureCode: number): Promise<Doc<"liveMatchPrints">> {
+ *  whose totals are rebuilt in that leaves this match out. Only a Premier League match's records
+ *  are ever in the totals. */
+async function startPrints(ctx: MutationCtx, fixtureCode: number, competition: number): Promise<Doc<"liveMatchPrints">> {
   const id = await ctx.db.insert("liveMatchPrints", { fixtureCode, prints: [] });
   const earlier = await matchRecordsOf(ctx, fixtureCode, "taking its live records out of the season totals");
   const uncounted = earlier.map(({ playerCode, ...row }) => ({ playerCode, fixtureCode, before: countedStats(row), after: {} }));
-  if (uncounted.length > 0) await moveSeasonTotals(ctx, uncounted);
+  if (uncounted.length > 0 && inPremierLeague({ competition })) await moveSeasonTotals(ctx, uncounted);
   const made = await ctx.db.get("liveMatchPrints", id);
   if (made === null) throw new Error(`Match ${fixtureCode}'s compact row was made but can't be read`);
   return made;

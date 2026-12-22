@@ -7,6 +7,7 @@ import { timedJobsOn } from "../heartbeats/heartbeat";
 import { earliestOf } from "../gameweeks/deadline";
 import { feedStatusOf } from "./feedStatuses";
 import { takeShown } from "../shared/cappedRead";
+import { premierLeagueOnly } from "../shared/competitions";
 import { fixtureByCode } from "../shared/fixtures";
 import { adminOf } from "../shared/leagueAccess";
 import { findClubByCode, playerByCode } from "../shared/players";
@@ -188,7 +189,7 @@ async function owedAt(ctx: QueryCtx, now: number): Promise<FeedsOwed> {
 /** From when the feeds owed a success only at times owe one (`judgeFeed`): the live tick, and the
  *  team stats and threshold lines it reads, from the first kickoff of the matches live now; the
  *  team sheets from the first due match's hour before kickoff; late stats from the first full time
- *  of this season's matches not yet locked, as a run with none due writes no row (#2002); none of
+ *  of this season's Premier League matches not yet locked, as a run with none due writes no row (#2002); none of
  *  those otherwise. Every other feed always owes one (feedState.ts's `owedSinceOf`). */
 async function owedSinceAt(ctx: QueryCtx, now: number): Promise<FeedsOwed["owedSince"]> {
   const liveStats = earliestOf((await liveMatches(ctx, now)).map((match) => match.kickoff));
@@ -197,6 +198,7 @@ async function owedSinceAt(ctx: QueryCtx, now: number): Promise<FeedsOwed["owedS
     ctx.db
       .query("matchStatsStatus")
       .withIndex("by_state_and_fullTimeAt", (q) => q.eq("state", state).gte("fullTimeAt", seasonStartAt(now)))
+      .filter(premierLeagueOnly)
       .first();
   const unlocked = [await firstUnlocked("provisional"), await firstUnlocked("complete")];
   return { matchStats: earliestOf(unlocked.flatMap((status) => (status === null ? [] : [status.fullTimeAt]))), liveStats, teamSheets };

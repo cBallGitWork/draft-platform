@@ -13,6 +13,7 @@ import { fakeClaude } from "../../support/convex/scouts.harness";
 import { signInDeployment } from "../../support/convex/signIn.harness";
 import { holdStarsPlayers, MATCHES, refreshEveryone, SCORER, starsRows } from "../../support/convex/stars.harness";
 import { clockRunsTo, expectRefused } from "../../support/convex/test.harness";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 
 // The admin marks a match abandoned, or takes the mark back (#904; spec/05 S05.6, S05.7, S05.46,
 // S05.47): Hull v Everton, locked and stored, Ann fielding Hull and Bob Everton, so every man in
@@ -83,7 +84,7 @@ test("while the mark stands the feeds write nothing for the match", async () => 
   const league = await storedLeague();
   await marks(league);
 
-  await league.t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode: HULL_EVERTON, readAt: Date.now(), records: mergedHullEverton() });
+  await league.t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode: HULL_EVERTON, competition: PREMIER_LEAGUE, readAt: Date.now(), records: mergedHullEverton() });
   expect(await recordsOf(league)).toEqual([]);
   const due = await league.t.query(internal.stats.matchStatsDue.due, { now: Date.now() });
   expect(due.matches).toEqual([]);

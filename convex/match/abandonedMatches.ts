@@ -6,6 +6,7 @@ import { MATCH_OVERRIDES_MOST } from "../gameweekScorer/heldMatches";
 import { recordEvent } from "../mail/letters";
 import { matchWords } from "../mail/letterWords";
 import { everyLeague, takeAllOrThrow } from "../shared/cappedRead";
+import { PREMIER_LEAGUE } from "../shared/competitions";
 import { fixtureByCode } from "../shared/fixtures";
 import { adminOf, refuse } from "../shared/leagueAccess";
 import { clubByCode, lostPlayerName, playerByCode } from "../shared/players";
@@ -105,7 +106,7 @@ async function dropRecords(ctx: MutationCtx, fixtureCode: number): Promise<numbe
 async function lockUnplayed(ctx: MutationCtx, fixtureCode: number, now: number): Promise<void> {
   const status = await statusOf(ctx, fixtureCode);
   if (status === null) {
-    await ctx.db.insert("matchStatsStatus", { fixtureCode, state: "locked", fullTimeAt: now, completeAt: now, lockedAt: now, lastReadAt: now });
+    await ctx.db.insert("matchStatsStatus", { fixtureCode, competition: PREMIER_LEAGUE, state: "locked", fullTimeAt: now, completeAt: now, lockedAt: now, lastReadAt: now });
     return;
   }
   await ctx.db.patch("matchStatsStatus", status._id, { state: "locked", completeAt: status.completeAt ?? now, lockedAt: status.lockedAt ?? now });

@@ -11,6 +11,7 @@ import { HOUR_MS, JULY, LINEUPS_OUT_BEFORE_KICKOFF_MS, MINUTE_MS, WEEK_MS } from
 import { insertLockedStatus } from "../../support/convex/footballRows.harness";
 import { ADMIN, COMMISSIONER, actingAs } from "../../support/convex/leagues.harness";
 import { feedAt, feedsAt, holdMatch, holdStatus, recordRun, T0 } from "../../support/convex/feeds.harness";
+import { SCOTTISH } from "../../support/convex/sportmonks.harness";
 import { syncRun } from "../../support/convex/footballSync.harness";
 import { recordedFpl } from "../../support/recorded/fpl.payloads";
 import { expectRefused, freshConvex } from "../../support/convex/test.harness";
@@ -159,6 +160,14 @@ test("with every match locked, late stats owe nothing, so they are fine however 
   const t = freshConvex();
   await recordRun(t, "matchStats", T0);
   await t.run((ctx) => insertLockedStatus(ctx, 1, T0 - HOUR_MS));
+
+  expect(await feedAt(t, "matchStats", T0 + WEEK_MS)).toMatchObject({ state: "fine", lastSuccessAt: T0 });
+});
+
+test("S20.39: another competition's unlocked match owes late stats nothing, as they read the Premier League's alone", async () => {
+  const t = freshConvex();
+  await recordRun(t, "matchStats", T0);
+  await t.run((ctx) => ctx.db.insert("matchStatsStatus", { fixtureCode: 1, competition: SCOTTISH, state: "provisional", fullTimeAt: T0, lastReadAt: T0 }));
 
   expect(await feedAt(t, "matchStats", T0 + WEEK_MS)).toMatchObject({ state: "fine", lastSuccessAt: T0 });
 });

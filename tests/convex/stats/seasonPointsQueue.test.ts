@@ -46,7 +46,7 @@ const { state: _state, ...sakaGw3 } = record(SAKA.code, GW3.code, { minutes: 90,
 /** A full-time read of GW3, and the re-pricing it queues: a live read re-prices nobody (#2006).
  *  Only the jobs due now run, so a complete match's lock waits and the next read still writes. */
 const writeAtFullTime = async (records: (typeof sakaGw3)[]) => {
-  await league.t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode: GW3.code, readAt: Date.now(), records });
+  await league.t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode: GW3.code, competition: PREMIER_LEAGUE, readAt: Date.now(), records });
   await clockRunsTo(league.t, Date.now());
 };
 
@@ -174,6 +174,7 @@ test("a live-only deployment, its records all waiting on a feed, starts no rebui
   for (const goals of [1, 2, 3]) {
     await t.mutation(internal.stats.liveStats.upsertLive, {
       fixtureCode: GW3.code,
+      competition: PREMIER_LEAGUE,
       readAt: Date.now(),
       minute: null,
       records: [{ ...sakaGw3, arrived: { fpl: true, pl: false }, stats: { minutes: 90, goals_scored: goals } }],

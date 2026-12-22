@@ -8,6 +8,7 @@ import { FULL_TIME_READ, GAMEWEEK, KICKOFF, heldMatch, syncAt, withBelloumiGoalR
 import type { TestConvex } from "../../support/convex/test.harness";
 import { FULL_STATS, recordedGw6 } from "../../support/recorded/gw6.payloads";
 import { everyJobRuns } from "../../support/convex/test.harness";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 
 // Each player's season totals (#373, seasonStats.ts): kept in step as his match records are
 // written, so Scouting sorts by any stat without reading a season of records, and rebuilt afresh
@@ -22,7 +23,7 @@ const totalsHeld = async (t: TestConvex) =>
 
 /** One match's records read at full time, where totals move: a live read moves none (#2006). */
 const writeAtFullTime = (t: TestConvex, fixtureCode: number, records: PlayerMatchRecord[]) =>
-  t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode, readAt: FULL_TIME_READ, records });
+  t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode, competition: PREMIER_LEAGUE, readAt: FULL_TIME_READ, records });
 
 /** Each player's held records at Hull v Everton, added up: what his totals should be. */
 async function recordsAddedUp(t: TestConvex) {

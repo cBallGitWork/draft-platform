@@ -234,11 +234,12 @@ async function syncMatch(
   const records = matchRecords(fixtureCode, slots, fplLines, lines);
   const matchOutcome = (written: Infer<typeof matchWrites>): MatchOutcome => ({ fixtureCode, ok: true, ...written, players: records.length, unmatched, ...sheetFaults });
   if (fullTime) {
-    const written = await ctx.runMutation(internal.stats.matchStats.upsertMatch, { fixtureCode, readAt, records });
+    const written = await ctx.runMutation(internal.stats.matchStats.upsertMatch, { fixtureCode, competition: PREMIER_LEAGUE, readAt, records });
     return { outcome: matchOutcome(written), thresholdSteps: null };
   }
   const { thresholdSteps, ...written } = await ctx.runMutation(internal.stats.liveStats.upsertLive, {
     fixtureCode,
+    competition: PREMIER_LEAGUE,
     readAt,
     minute: clocks.get(fixtureCode) ?? null,
     records,

@@ -16,6 +16,7 @@ import {
 } from "../../support/convex/matchStats.harness";
 import { FULL_STATS, recordedGw6, type Gw6Payloads } from "../../support/recorded/gw6.payloads";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 
 // What a match read again before the lock writes over what it held.
 
@@ -52,6 +53,7 @@ test("a read older than the last one written changes nothing, so a slow read nev
 
   const written = await t.mutation(internal.stats.matchStats.upsertMatch, {
     fixtureCode: HULL_EVERTON,
+    competition: PREMIER_LEAGUE,
     readAt: FULL_TIME_READ + HOUR_MS / 4,
     records: mergedHullEverton(),
   });

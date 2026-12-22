@@ -2,6 +2,7 @@ import { beforeEach, expect, test } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import { MATCH_RECORDS_MOST } from "../../../convex/stats/matchRecordReads";
 import { freshConvex, ROWS_TO_THE_CAP, type TestConvex } from "../../support/convex/test.harness";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 
 // #1725: the stat writes read a match's records through matchRecordsOf, as the scorer and the
 // screens do, so a match holding more than MATCH_RECORDS_MOST throws at the write, the live write
@@ -44,13 +45,13 @@ async function held() {
 }
 
 test("the full-time write throws on a match holding one record past the cap, and writes nothing", async () => {
-  await expect(t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode: FIXTURE, readAt: 0, records: [SENT] })).rejects.toThrow(tooMany("its records' write"));
+  await expect(t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode: FIXTURE, competition: PREMIER_LEAGUE, readAt: 0, records: [SENT] })).rejects.toThrow(tooMany("its records' write"));
   expect(await held()).toEqual({ records: UNTOUCHED, status: null });
 });
 
 test("the live write throws on a match holding one record past the cap, and writes nothing", async () => {
   // Only its first write reads the match's every record (#2006, liveStats.ts's startPrints).
-  await expect(t.mutation(internal.stats.liveStats.upsertLive, { fixtureCode: FIXTURE, readAt: Date.now(), minute: 10, records: [SENT] })).rejects.toThrow(
+  await expect(t.mutation(internal.stats.liveStats.upsertLive, { fixtureCode: FIXTURE, competition: PREMIER_LEAGUE, readAt: Date.now(), minute: 10, records: [SENT] })).rejects.toThrow(
     tooMany("taking its live records out of the season totals"),
   );
   expect(await held()).toEqual({ records: UNTOUCHED, status: null });

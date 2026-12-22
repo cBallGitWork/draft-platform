@@ -193,7 +193,10 @@ export function sportmonksPlayerStats(match: SportmonksMatchRead): SportmonksPla
       stats[WORKED_OUT.started] = man.started ? 1 : 0;
       stats[WORKED_OUT.subOn] = man.started ? 0 : 1;
       stats[WORKED_OUT.subOff] = wentOff.has(man.playerId) ? 1 : 0;
-      stats[WORKED_OUT.cleanSheet] = (stats[MINUTES_STAT] ?? 0) >= CLEAN_SHEET_MINUTES && concededOn.get(man.playerId) === 0 ? 1 : 0;
+      // With no stats sent his minutes aren't known, so only a goal let in settles it: a man whose
+      // last read is kept (S07.13) keeps the clean sheet it gave him.
+      const letIn = concededOn.get(man.playerId) !== 0;
+      if (man.stats.length > 0 || letIn) stats[WORKED_OUT.cleanSheet] = (stats[MINUTES_STAT] ?? 0) >= CLEAN_SHEET_MINUTES && !letIn ? 1 : 0;
       if (fullTime) {
         stats[WORKED_OUT.wins] = winner === side ? 1 : 0;
         stats[WORKED_OUT.draws] = winner === null ? 1 : 0;
