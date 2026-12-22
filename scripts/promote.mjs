@@ -49,6 +49,8 @@ const BUILDING_STATES = new Set(["pending", "queued", "in_progress"]);
 /** The full test run on main (verify.yml: its nightly job runs on every run that isn't a pull request's), and how fresh its pass must be. */
 const NIGHTLY_WORKFLOW = "verify.yml";
 const NIGHTLY_MAX_AGE_HOURS = 30; // GitHub starts the 03:30 run hours late (11:53 UTC on 16 Nov 2026)
+/** How many of its newest passes are searched for one that isn't a pull request's. */
+const RUNS_SEARCHED = 100;
 /** How many commits back from the candidate are searched for staging's last real build; only merges that ship build. */
 export const COMMITS_SEARCHED = 100;
 
@@ -156,10 +158,12 @@ function lastMove(repo) {
   return latest ? new Date(latest.timestamp) : null;
 }
 
-/** The commit the newest full test pass on main ran on, if it finished within NIGHTLY_MAX_AGE_HOURS. */
+/** The commit the newest full test pass on main ran on, if it finished within NIGHTLY_MAX_AGE_HOURS. A pull request's
+ *  run never counts: a fork's branch may be named main too, and it skips the nightly job. */
 export function nightlyPass(repo, now, gh = ghApi) {
-  const [run] = gh(`repos/${repo}/actions/workflows/${NIGHTLY_WORKFLOW}/runs?branch=${STAGING_BRANCH}&status=success&per_page=1`)
-    .flatMap((page) => page.workflow_runs ?? []);
+  const run = gh(`repos/${repo}/actions/workflows/${NIGHTLY_WORKFLOW}/runs?branch=${STAGING_BRANCH}&status=success&per_page=${RUNS_SEARCHED}`)
+    .flatMap((page) => page.workflow_runs ?? [])
+    .find(({ event }) => event !== "pull_request");
   if (!run) return null;
   const age = now.getTime() - Date.parse(run.updated_at);
   return age <= NIGHTLY_MAX_AGE_HOURS * HOUR_MS ? run.head_sha : null;

@@ -133,6 +133,14 @@ test("the candidate is the newest full test pass on main, only while it is under
   expect(nightlyPass(REPO, SEVEN_WINTER, github({ "actions/workflows": runs() }))).toBeNull();
 });
 
+test("a pull request's run from a branch named main is never the candidate", () => {
+  const updated_at = new Date(SEVEN_WINTER.getTime() - 3_600_000).toISOString();
+  const pullRequest = { head_sha: LATER, updated_at, event: "pull_request" };
+  const nightly = { head_sha: TESTED, updated_at, event: "schedule" };
+  expect(nightlyPass(REPO, SEVEN_WINTER, github({ "actions/workflows": runs(pullRequest, nightly) }))).toBe(TESTED);
+  expect(nightlyPass(REPO, SEVEN_WINTER, github({ "actions/workflows": runs(pullRequest) }))).toBeNull();
+});
+
 /** GitHub's answers for the commits up to TESTED, each with its Vercel status: [sha, state, description]. */
 const history = (...commits) => github({
   "/commits?": commits.map(([sha]) => ({ sha })),
