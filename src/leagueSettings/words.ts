@@ -70,7 +70,7 @@ export const mostStartingLabel = (area: Area) => `${AREA_WORDS[area]}, most star
 export const areaMinimumsHint = "In the squad: whole numbers, 0 for none. Together they can't be more than the most players in a squad. A player who plays two areas counts in one, whichever helps the squad.";
 /** S03.11 and Craig's answer on #2788 (2 Dec 2026): a saved line-up outside new limits is flagged
  *  and its manager fixes it before the deadline. */
-export const startingLimitsHint = `Starting: whole numbers. The fewest can't be more than the most, and the most can't be more than ${STARTER_COUNT}. Every formation preset must fit inside them. From the next gameweek, a saved line-up outside them is flagged for its manager to fix before the deadline.`;
+export const startingLimitsHint = `Starting: whole numbers. The fewest can't be more than the most, and the most can't be more than ${STARTER_COUNT}. Every formation preset must fit inside them. A change counts from the next deadline. A saved line-up outside the new limits is flagged for its manager to fix before then.`;
 /** S05.65: a most starting of 11 is no limit at all, said beside its box. */
 export const noMaximumWords = "no max";
 export const blankAreaMinimumWords = (area: Area) => noNumberWords(areaMinimumLabel(area), "put 0");
@@ -115,8 +115,10 @@ export const timeoutsLabel = "Timeouts before auto-pick";
 export const timeoutsHint = `A whole number, ${TIMEOUTS_FEWEST} to ${TIMEOUTS_MOST}. When a clock runs out, the pick is made for the manager and counts as a timeout. A manager on auto-pick can take control back himself.`;
 export const neverAutoPickWords = "Never: the clock runs for every pick.";
 export const blankTimeoutsWords = noNumberWords(timeoutsLabel, "turn auto-pick after timeouts off");
+/** "Waivers", not the Glossary's "released", as League settings keeps the rule's name (Craig, 18 Nov
+ *  2026; the approved Draft tab, #3354). */
 export const undraftedLabel = "Undrafted players go to";
-export const undraftedWords: Record<UndraftedGoTo, string> = { waivers: "Released", freeAgents: "Free agents" };
+export const undraftedWords: Record<UndraftedGoTo, string> = { waivers: "Waivers", freeAgents: "Free agents" };
 
 export const tradesTitle = "Trades";
 export const tradeReviewLabel = "An accepted trade is reviewed by";

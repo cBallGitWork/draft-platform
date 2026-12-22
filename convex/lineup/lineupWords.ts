@@ -33,9 +33,10 @@ export const lineupRefusals = {
 export const PLANS_KEPT = 5;
 export const PLAN_NAME_MOST = 30;
 
-/** Why a plan can't be saved, as the manager is told it (Craig's words, 6 Nov 2026, #992). */
+/** Why a plan can't be saved, as the manager is told it: on screen a plan is a "preset" (Craig's
+ *  words, 6 Nov 2026, #992). */
 export const planRefusals = {
-  full: `You keep up to ${PLANS_KEPT} plans: delete one first`,
+  full: `You keep up to ${PLANS_KEPT} presets: delete one first`,
   nameLength: `A preset's name is 1 to ${PLAN_NAME_MOST} characters`,
   notEleven: `A preset saves all ${STARTER_COUNT} positions, each in its own cell of the pitch`,
 };

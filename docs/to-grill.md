@@ -78,6 +78,12 @@ else's.
 - Who draws it, and how a new signing gets one.
 - Whether a drawing that looks like the player needs his image rights.
 
+**Team tactic per formation** (`docs/design/approved/team/README.md`, Placeholders). The formation
+window's Instructions and Costs lines wait on it, "to come" until then.
+- What each formation offers, and what it takes in return.
+- What the "Costs" line is called: Craig said of the role card "the term costs sounds crap" (9 Nov
+  2026), and the Glossary's heads for the window are Who, Plus and Minus (#3331).
+
 ## Suggested, not yet picked
 
 | What | Why |
