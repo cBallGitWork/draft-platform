@@ -17,6 +17,7 @@ import { DRAFT_PATH } from "../../../src/frame/menu";
 import type { RoomFigures } from "../../../src/draft/seam";
 import {
   addToQueueWords,
+  allPickedWords,
   DO_NOT_DRAFT_TITLE,
   draftColumns,
   draftPlayerWords,
@@ -278,6 +279,13 @@ describe("the Draft button", () => {
     await open(SAKA.name);
     expect(draftButton(SAKA.name)).toHaveProperty("disabled", true);
     expect(screen.getByText(pausedPickWords)).toBeTruthy();
+  });
+
+  it("says the draft is over, not that it hasn't started, once it is", async () => {
+    openDraft({ draft: { status: "over", startedAt: 0, rounds: 2, order: draftOrder, picksMade: 6 } });
+    await open(SAKA.name);
+    expect(draftButton(SAKA.name)).toHaveProperty("disabled", true);
+    expect(within(draftButton(SAKA.name)).getByText(allPickedWords)).toBeTruthy();
   });
 
   it("can't be pressed for a selected player another team has since drafted, saying which (#1560)", async () => {

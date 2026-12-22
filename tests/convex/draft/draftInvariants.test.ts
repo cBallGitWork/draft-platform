@@ -171,8 +171,8 @@ describe("every reason a pick is refused", () => {
     notYourTurn: { setUp: ({ start }) => start(), refused: async ({ pick, t, teams }) => [() => pick(BOB, M1), pickRefusals.notYourTurn(await teamName(t, teams[0]))] },
     alreadyPicked: {
       setUp: ({ start }) => start(),
-      refused: async ({ as, leagueId, t, teams }) => [
-        async () => (await as(COMMISSIONER)).mutation(api.draft.draftPicks.pickFor, { leagueId, teamId: teams[1], playerCode: M1 }),
+      refused: async ({ pickFor, t, teams }) => [
+        () => pickFor(teams[1], M1),
         pickRefusals.alreadyPicked(await teamName(t, teams[1])),
       ],
     },
@@ -222,9 +222,9 @@ describe("every reason a pick is refused", () => {
       refused: async ({ pick }) => [() => pick(ANN, M2, 1), pickRefusals.tooLateAuto(`Player ${M1}`)],
     },
     tooLateFor: {
-      setUp: async ({ start, as, leagueId, t, teams }) => {
+      setUp: async ({ start, pickFor, t, teams }) => {
         await start();
-        await (await as(COMMISSIONER)).mutation(api.draft.draftPicks.pickFor, { leagueId, teamId: teams[0], playerCode: M1 });
+        await pickFor(teams[0], M1);
         await pickGapPasses(t);
       },
       refused: async ({ pick }) => [() => pick(ANN, M2, 1), pickRefusals.tooLateFor(`Player ${M1}`)],

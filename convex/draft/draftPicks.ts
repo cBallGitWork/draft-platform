@@ -176,16 +176,18 @@ async function legalPick(ctx: QueryCtx, leagueId: Id<"leagues">, draft: Doc<"dra
  *  paused it stays paused, and the next pick's clock starts when he resumes (Craig, 5 Nov 2026).
  *  Refused to anyone who doesn't run the league, before the draft starts, once every pick is made,
  *  while a manager can still undo the last pick, for a player who isn't there to take or would
- *  break the team's squad rules, and when the team he picks for is no longer on the clock: it picked, or was picked for, before his pick arrived, so his pick
- *  never lands on the next team (Craig, 11 Nov 2026, on #1477). */
+ *  break the team's squad rules, and when `teamId` or `pick`, the turn he saw, is no longer on the
+ *  clock: the team picked, or was picked for, before his pick arrived, so his pick never lands on the
+ *  next team (Craig, 11 Nov 2026, on #1477), nor on the same team's next turn (S04.20). */
 export const pickFor = mutation({
-  args: { leagueId: v.id("leagues"), teamId: v.id("teams"), playerCode: v.number() },
+  args: { leagueId: v.id("leagues"), teamId: v.id("teams"), pick: v.number(), playerCode: v.number() },
   returns: v.null(),
-  handler: async (ctx, { leagueId, teamId, playerCode }) => {
+  handler: async (ctx, { leagueId, teamId, pick, playerCode }) => {
     const { email, league } = await runnerOf(ctx, leagueId);
     const { draft, started, turn } = await liveTurn(ctx, leagueId);
     const team = await teamIn(ctx, leagueId, teamId);
     if (turn.team !== team._id) refuse(pickRefusals.alreadyPicked(team.name));
+    if (turn.pick !== pick) refuse(pickRefusals.notThisPick);
     if (undoWindowOpen(draft, await lastPickIn(ctx, leagueId), Date.now())) refuse(pickRefusals.undoing);
     const player = await legalPick(ctx, leagueId, draft, started, turn, playerCode);
     await cancelClockJob(ctx, draft.clock);

@@ -115,8 +115,8 @@ export function CommissionerPanel({
             busy={changing.busy}
             paused={paused}
             pause={() => run(() => (paused ? changes.resume(leagueId) : changes.pause(leagueId)))}
-            undo={() => run(() => changes.undo(leagueId))}
-            pickFor={(code) => draft.status === "live" && void changing.run(() => changes.pickFor(leagueId, draft.onTheClock.teamId, code)).then((made) => made && unselect())}
+            undo={(pick) => run(() => changes.undo(leagueId, pick))}
+            pickFor={(code) => draft.status === "live" && void changing.run(() => changes.pickFor(leagueId, draft.onTheClock.teamId, draft.onTheClock.pick, code)).then((made) => made && unselect())}
           />
         )}
         <PickTime
@@ -154,12 +154,13 @@ function LiveActions({
   busy: boolean;
   paused: boolean;
   pause: () => void;
-  undo: () => void;
+  undo: (pick: number) => void;
   pickFor: (playerCode: number) => void;
 }) {
   const greyed = seam.useGreyedOnTheClock(leagueId);
   // No team is on the clock in the 10 seconds after the last pick, so there is no one to pick for.
   const team = draft.status === "live" ? draft.onTheClock.name : null;
+  const last = board.picks.at(-1);
   const whyNot = selected === null ? null : whyNotWords(selected, greyed?.find(({ code }) => code === selected.code)?.reason);
   return (
     <>
@@ -167,7 +168,7 @@ function LiveActions({
         <Action disabled={busy} onClick={pause}>
           {paused ? resumeWords : pauseWords}
         </Action>
-        <Action disabled={busy || board.picks.length === 0} onClick={undo}>
+        <Action disabled={busy || last === undefined} onClick={() => last !== undefined && undo(last.pick)}>
           {undoLastWords}
         </Action>
         {team !== null && (
