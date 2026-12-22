@@ -6,6 +6,7 @@ import type { StoredScoringSet } from "../scoring/scoringSetShape";
 import { latestSiteScoring, siteScoringByGameweek } from "../scoring/siteVersions";
 import { inTenths } from "../scoring/values";
 import { takeAllOrThrow } from "../shared/cappedRead";
+import { premierLeagueOnly } from "../shared/competitions";
 import { CURRENT_FIXTURES_MOST, heldFixturesSeason } from "../shared/fixtures";
 import { groupedBy } from "../shared/groupedBy";
 import { seasonStartOf } from "../shared/time";
@@ -92,7 +93,7 @@ async function seasonFixtures(ctx: QueryCtx, season: number): Promise<Doc<"fixtu
   const from = seasonStartOf(season);
   const to = seasonStartOf(season + 1);
   const held = await takeAllOrThrow(
-    ctx.db.query("fixtures").withIndex("by_kickoff", (q) => q.gte("kickoff", from).lt("kickoff", to)),
+    ctx.db.query("fixtures").withIndex("by_kickoff", (q) => q.gte("kickoff", from).lt("kickoff", to)).filter(premierLeagueOnly),
     CURRENT_FIXTURES_MOST,
     `More than ${CURRENT_FIXTURES_MOST} matches are held for the ${season} season, so the period would be cut short`,
   );

@@ -1,5 +1,6 @@
 import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
+import { premierLeagueOnly } from "../shared/competitions";
 import { seasonStartYear } from "../shared/time";
 
 // Each season's gameweeks are their own rows, keyed on season and number, so last season's are
@@ -27,7 +28,7 @@ function newestGameweek(ctx: QueryCtx) {
  *  usedGameweeks.ts's `noSuchGameweek`, which says they haven't arrived. Every league plays the
  *  Premier League's until a league picks its competitions (#1429). */
 export async function seasonGameweekCount(ctx: QueryCtx): Promise<number> {
-  const latestMatch = await ctx.db.query("fixtures").withIndex("by_gameweek_and_droppedAt").order("desc").first();
+  const latestMatch = await ctx.db.query("fixtures").withIndex("by_gameweek_and_droppedAt").order("desc").filter(premierLeagueOnly).first();
   return Math.max((await newestGameweek(ctx))?.number ?? 0, latestMatch?.gameweek ?? 0);
 }
 

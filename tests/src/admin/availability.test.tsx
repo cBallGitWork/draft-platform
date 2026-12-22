@@ -109,6 +109,19 @@ describe("a player's panel", () => {
     expect(app.admin.setAvailability).toHaveBeenCalledWith(SAKA.code, null);
   });
 
+  it("keeps the panel on a player given back to the feed, never the next one set by hand", async () => {
+    const app = openAvailability();
+    // The server's answer: he leaves the list of those set by hand, reading the feed's.
+    app.admin.setAvailability.mockImplementationOnce(async () => {
+      app.admin.useSetByHand.mockReturnValue([WATKINS]);
+      app.admin.useAvailabilityOf.mockImplementation((code) => [{ ...SAKA, set: null }, WATKINS].find((row) => row.code === code));
+      return null;
+    });
+    await userEvent.click(keyOf(await panelOf(SAKA.name), FEED_CHOICE));
+    expect(keyOf(await panelOf(SAKA.name), FEED_CHOICE).checked).toBe(true);
+    expect(screen.queryByRole("region", { name: WATKINS.name })).toBeNull();
+  });
+
   it("shows why a change was refused", async () => {
     const app = openAvailability();
     app.admin.setAvailability.mockResolvedValueOnce(refusals.notAdmin);

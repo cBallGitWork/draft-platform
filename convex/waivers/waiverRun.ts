@@ -16,7 +16,7 @@ import { historyOf, rulesSince, seasonRules } from "../rules/rulesHistory";
 import { checkAgainAt, forgetChecks, leaguesDue, NEVER_DUE } from "../leagues/leagueChecks";
 import { tellShortlistersCleared } from "../scouting/shortlist";
 import { teamIn } from "../shared/leagueAccess";
-import { playerByCode } from "../shared/players";
+import { isCurrent, playerByCode } from "../shared/players";
 import { readOnce } from "../shared/readOnce";
 import { MINUTE_MS } from "../shared/time";
 import { placeOf, squadCodes } from "../squads/squadPlace";
@@ -59,7 +59,8 @@ type Tried = { won: true; toWaivers: boolean | null } | { won: false; why: Claim
 /** Everything a claim at the run is tried against. */
 type Run = {
   league: Doc<"leagues">;
-  /** The league's squad limits, each player's club and positions read once for the run (#1538). */
+  /** The league's squad limits in force at the run's own time (S03.11), each player's club and
+   *  positions read once for the run (#1538). */
   limits: LimitsBroken;
   deadlines: LeagueDeadlines;
   now: number;
@@ -94,7 +95,8 @@ async function tryClaim(ctx: MutationCtx, run: Run, claim: Doc<"waiverClaims">):
   const squad = await squadInRun(ctx, run, claim.teamId);
   const onWaivers = claimable.get(claim.playerCode);
   if (onWaivers === undefined) return { won: false, why: squad.includes(claim.playerCode) ? null : "ahead" };
-  if ((await run.playerOf(claim.playerCode))?.droppedAt !== undefined) return { won: false, why: "playerGone" };
+  const player = await run.playerOf(claim.playerCode);
+  if (player !== null && !isCurrent(player)) return { won: false, why: "playerGone" };
   if (!(await run.positioned(claim.playerCode))) return { won: false, why: "noPosition" };
   if (claim.dropCode !== null && !squad.includes(claim.dropCode)) return { won: false, why: "dropGone" };
   if (claim.dropCode !== null && held.has(claim.dropCode)) return { won: false, why: "dropHeld" };
@@ -163,7 +165,7 @@ export async function runWaivers(ctx: MutationCtx, leagueId: Id<"leagues">, at: 
   const due = onWaivers.filter(({ claimableFrom }) => claimableFrom <= at);
   const run: Run = {
     league,
-    limits: await limitsReader(ctx, league._id, season.latest.squad),
+    limits: await limitsReader(ctx, league._id, season.sinceBegun(latestBegun(deadlines, at)).squad),
     deadlines,
     now,
     at,
@@ -213,7 +215,10 @@ export async function runWaivers(ctx: MutationCtx, leagueId: Id<"leagues">, at: 
   // A player who has left the Premier League comes off waivers too, but is never called a free
   // agent: the cleared letter leaves him out (Craig, 11 Nov 2026, #1469).
   const freeAgents: number[] = [];
-  for (const code of run.claimable.keys()) if ((await run.playerOf(code))?.droppedAt === undefined) freeAgents.push(code);
+  for (const code of run.claimable.keys()) {
+    const player = await run.playerOf(code);
+    if (player === null || isCurrent(player)) freeAgents.push(code);
+  }
   await tellShortlistersCleared(ctx, league, freeAgents);
   await save(at);
 }

@@ -9,7 +9,7 @@ import { lineupInGameweek } from "../lineup/lineups";
 import { slotLabelOf } from "../lineup/pitch";
 import { roleIn, roleName } from "../lineup/roles";
 import { fileLetter } from "../mail/letters";
-import { CLAUDE_RETRY_MS, failedTry, tryWriting, writeWithClaude } from "../outbound/claude";
+import { CLAUDE_RETRY_MS, CLAUDE_TRIES_MOST, failedTry, tryWriting, writeWithClaude } from "../outbound/claude";
 import { nextFixtures, seasonMatches } from "../playerCard/playerCard";
 import { positionsNow } from "../positions/playerPositions";
 import { cardLinesIn } from "../positions/playerLines";
@@ -85,13 +85,14 @@ async function shapeGameweek(ctx: QueryCtx, league: Doc<"leagues">, now: number)
 
 /** Writes the scout's report when his 24 hours are up (scheduled by scouts.ts's `send`): Claude
  *  writes it from `brief`, and it lands; or the player has left, and the scout comes back with none.
- *  A failed write is logged, kept on the scout's row and tried again CLAUDE_RETRY_MS later, up to
- *  CLAUDE_TRIES_MOST tries. */
+ *  Convex runs an action at most once, so each try first schedules the next (`startTry`): one whose
+ *  job dies is tried again as a failed one is. */
 export const write = internalAction({
   args: { scoutId: v.id("scouts") },
   returns: v.null(),
-  handler: async (ctx, { scoutId }): Promise<null> =>
-    tryWriting<string | null>(
+  handler: async (ctx, { scoutId }): Promise<null> => {
+    await ctx.runMutation(internal.scouting.scoutReports.startTry, { scoutId });
+    return tryWriting<string | null>(
       `Scout ${scoutId}'s report`,
       async () => {
         const facts = await ctx.runQuery(internal.scouting.scoutReports.brief, { scoutId, now: Date.now() });
@@ -100,7 +101,23 @@ export const write = internalAction({
       },
       (text) => ctx.runMutation(internal.scouting.scoutReports.comeBack, { scoutId, text }),
       (failure) => ctx.runMutation(internal.scouting.scoutReports.failed, { scoutId, failure }),
-    ),
+    );
+  },
+});
+
+/** Counts the try about to start and schedules the next CLAUDE_RETRY_MS later, up to
+ *  CLAUDE_TRIES_MOST. Nothing for a scout already back. */
+export const startTry = internalMutation({
+  args: { scoutId: v.id("scouts") },
+  returns: v.null(),
+  handler: async (ctx, { scoutId }) => {
+    const scout = await ctx.db.get("scouts", scoutId);
+    if (scout === null || scout.state !== "out") return null;
+    const { failedTries, again } = failedTry(scout);
+    await ctx.db.patch("scouts", scoutId, { failedTries });
+    if (again) await ctx.scheduler.runAfter(CLAUDE_RETRY_MS, internal.scouting.scoutReports.write, { scoutId });
+    return null;
+  },
 });
 
 /** The scout comes back, free again: with his report, or, with none (`text` null), because the
@@ -120,26 +137,37 @@ export const comeBack = internalMutation({
   },
 });
 
-/** Keeps a failed write on the scout's row and tries again CLAUDE_RETRY_MS later, while tries are
- *  left. After the last, the scout comes back free with no report, and Mail tells the manager
- *  (Craig, 12 Nov 2026, on #1437: "Retry a day, then tell him"). */
+/** Keeps a failed write on the scout's row. After the last try he comes back with no report. */
 export const failed = internalMutation({
   args: { scoutId: v.id("scouts"), failure: v.string() },
   returns: v.null(),
   handler: async (ctx, { scoutId, failure }) => {
     const scout = await ctx.db.get("scouts", scoutId);
     if (scout === null || scout.state !== "out") return null;
-    const { failedTries, again } = failedTry(scout);
-    if (again) {
-      await ctx.db.patch("scouts", scoutId, { failedTries, lastFailure: failure });
-      await ctx.scheduler.runAfter(CLAUDE_RETRY_MS, internal.scouting.scoutReports.write, { scoutId });
-      return null;
-    }
-    await ctx.db.patch("scouts", scoutId, { failedTries, lastFailure: failure, state: "notFiled" });
-    await tellManager(ctx, scout, notFiledLetter(await scoutedName(ctx, scout)));
+    await ctx.db.patch("scouts", scoutId, { lastFailure: failure });
+    if ((scout.failedTries ?? 0) >= CLAUDE_TRIES_MOST) await backWithNoReport(ctx, scout);
     return null;
   },
 });
+
+/** The day of tries is up (scheduled by scouts.ts's `send`): a scout still out, as a try's job
+ *  died, comes back with no report. Nothing for a scout already back. */
+export const giveUp = internalMutation({
+  args: { scoutId: v.id("scouts") },
+  returns: v.null(),
+  handler: async (ctx, { scoutId }) => {
+    const scout = await ctx.db.get("scouts", scoutId);
+    if (scout !== null && scout.state === "out") await backWithNoReport(ctx, scout);
+    return null;
+  },
+});
+
+/** The scout comes back free with no report, and Mail tells the manager (Craig, 12 Nov 2026, on
+ *  #1437: "Retry a day, then tell him"). */
+async function backWithNoReport(ctx: MutationCtx, scout: Doc<"scouts">): Promise<void> {
+  await ctx.db.patch("scouts", scout._id, { state: "notFiled" });
+  await tellManager(ctx, scout, notFiledLetter(await scoutedName(ctx, scout)));
+}
 
 /** The scouted player's name for a letter, or his code once the football data no longer holds him. */
 async function scoutedName(ctx: QueryCtx, scout: Doc<"scouts">): Promise<string> {

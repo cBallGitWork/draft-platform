@@ -1,11 +1,13 @@
 import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { takeAllOrThrow } from "./cappedRead";
+import { premierLeagueOnly } from "./competitions";
 import { seasonStartYear } from "./time";
 
 // The Premier League's matches as the football sync holds them (#21). Like clubs and players
 // (players.ts), a match is never deleted, only marked dropped when the feed stops sending it, so
-// the table grows by a season's 380 each season: reads here are of the current ones (#214).
+// the table grows by a season's 380 each season: reads here are of the current ones (#214). Each is
+// of the Premier League's alone, whatever other competitions' matches the table holds (S20.39).
 
 /** The most matches held as current at once: a season's 380, with room. More throws, never a
  *  silent cut. */
@@ -21,6 +23,7 @@ export function fixtureByCode(ctx: QueryCtx, code: number): Promise<Doc<"fixture
   return ctx.db
     .query("fixtures")
     .withIndex("by_code", (q) => q.eq("code", code))
+    .filter(premierLeagueOnly)
     .unique();
 }
 
@@ -63,6 +66,7 @@ export async function heldFixturesSeason(ctx: QueryCtx): Promise<number | null> 
     .query("fixtures")
     .withIndex("by_droppedAt_and_kickoff", (q) => q.eq("droppedAt", undefined))
     .order("desc")
+    .filter(premierLeagueOnly)
     .first();
   return seasonOfMatches(latest === null ? [] : [latest]);
 }
@@ -71,7 +75,7 @@ export async function heldFixturesSeason(ctx: QueryCtx): Promise<number | null> 
  *  throws, its message ending in `why`: what the caller would cut short. */
 export function gameweekFixtures(ctx: QueryCtx, gameweek: number, why: string): Promise<Doc<"fixtures">[]> {
   return takeAllOrThrow(
-    ctx.db.query("fixtures").withIndex("by_gameweek_and_droppedAt", (q) => q.eq("gameweek", gameweek).eq("droppedAt", undefined)),
+    ctx.db.query("fixtures").withIndex("by_gameweek_and_droppedAt", (q) => q.eq("gameweek", gameweek).eq("droppedAt", undefined)).filter(premierLeagueOnly),
     GAMEWEEK_MATCHES_MOST,
     `More than ${GAMEWEEK_MATCHES_MOST} matches are held for gameweek ${gameweek}, so ${why}`,
   );
@@ -86,7 +90,7 @@ export function currentFixtures(ctx: QueryCtx, kickedOffBy?: number, kickedOffFr
       const current = q.eq("droppedAt", undefined);
       const from = kickedOffFrom === undefined ? current : current.gte("kickoff", kickedOffFrom);
       return kickedOffBy === undefined ? from : from.lte("kickoff", kickedOffBy);
-    }),
+    }).filter(premierLeagueOnly),
     CURRENT_FIXTURES_MOST,
     `More than ${CURRENT_FIXTURES_MOST} matches are held as current, so they would be cut short`,
   );

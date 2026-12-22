@@ -8,8 +8,9 @@ import { EVERY_LEAGUE } from "../positions/positionSettings";
 import { siteScoringAt } from "../scoring/siteVersions";
 import { everyLeague, takeAllOrThrow } from "../shared/cappedRead";
 import { logFailure } from "../shared/errors";
+import { premierLeagueOnly } from "../shared/competitions";
 import { fixtureByCode } from "../shared/fixtures";
-import { playerByCode } from "../shared/players";
+import { isCurrent, playerByCode } from "../shared/players";
 import { readOnce } from "../shared/readOnce";
 import { sortedJson } from "../shared/sortedJson";
 import { placeOf } from "../squads/squadPlace";
@@ -131,6 +132,7 @@ function currentPlayers(ctx: QueryCtx, cursor: string | null) {
   return ctx.db
     .query("players")
     .withIndex("by_droppedAt", (q) => q.eq("droppedAt", undefined))
+    .filter(premierLeagueOnly)
     .paginate({ numItems: PLAYERS_PAGE, cursor });
 }
 
@@ -200,7 +202,7 @@ function starsRows(ctx: QueryCtx): Promise<Doc<"playerRoleStars">[]> {
 /** Whether the football sync has dropped him, or holds no such player. */
 async function isGone(ctx: QueryCtx, playerCode: number): Promise<boolean> {
   const player = await playerByCode(ctx, playerCode);
-  return player === null || player.droppedAt !== undefined;
+  return player === null || !isCurrent(player);
 }
 
 /** Whether a squad in any of `leagues` holds him. */

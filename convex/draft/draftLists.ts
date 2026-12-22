@@ -7,7 +7,7 @@ import { playerPositionsNow } from "../positions/playerPositions";
 import { position } from "../schema";
 import { listedPlayers, ownListPlayer, shortlistOf } from "../scouting/shortlist";
 import { memberOf, ownTeam, playerOrRefuse, refuse, teamIn } from "../shared/leagueAccess";
-import { heldPlayerByCode } from "../shared/players";
+import { heldPlayerByCode, isCurrent } from "../shared/players";
 import { placeOf } from "../squads/squadPlace";
 import { DRAFT_LIST_MOST } from "./draftLimits";
 import { withAPosition } from "./undrafted";
@@ -107,7 +107,7 @@ export const add = mutation({
   handler: async (ctx, { leagueId, playerCode, list }) => {
     const team = await ownTeam(ctx, leagueId);
     const player = await playerOrRefuse(ctx, playerCode);
-    if (player.droppedAt !== undefined) refuse(draftListRefusals.playerGone(player.name));
+    if (!isCurrent(player)) refuse(draftListRefusals.playerGone(player.name));
     if (list === "queue") await refuseForQueue(ctx, leagueId, player);
     await putOn(ctx, team, list, [playerCode]);
     return null;
@@ -149,7 +149,7 @@ async function shortlistedToQueue(ctx: QueryCtx, team: Doc<"teams">): Promise<Do
         : [],
     ),
   );
-  const staying = players.flat().filter((player) => player.droppedAt === undefined);
+  const staying = players.flat().filter(isCurrent);
   return (await withAPosition(staying, await positionedIn(ctx, team.leagueId))).sort((one, another) => one.name.localeCompare(another.name));
 }
 
@@ -165,7 +165,7 @@ export const addFromShortlist = mutation({
     if (!(await shortlistOf(ctx, team._id)).some((entry) => entry.playerCode === playerCode)) {
       refuse(draftListRefusals.notShortlisted(player.name));
     }
-    if (player.droppedAt !== undefined) refuse(draftListRefusals.playerGone(player.name));
+    if (!isCurrent(player)) refuse(draftListRefusals.playerGone(player.name));
     await refuseForQueue(ctx, leagueId, player);
     await putOn(ctx, team, "queue", [playerCode]);
     return null;

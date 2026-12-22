@@ -3,7 +3,7 @@ import { mutation, type QueryCtx } from "../_generated/server";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { heldFixturesSeason } from "../shared/fixtures";
 import { adminOf, refuse } from "../shared/leagueAccess";
-import { CURRENT_CLUBS_MOST, findClubByCode } from "../shared/players";
+import { CURRENT_CLUBS_MOST, findClubByCode, isCurrent } from "../shared/players";
 
 // A club's points deduction: the admin sets its total points in the Premier League table, in place
 // of what its results earn (spec/18, The table: "you hard override the total points", Craig, 1 Nov
@@ -26,7 +26,7 @@ export const set = mutation({
     await adminOf(ctx);
     const season = (await heldFixturesSeason(ctx)) ?? refuse(pointsOverrideRefusals.noSeason);
     const club = await findClubByCode(ctx, clubCode);
-    if (club === null || club.droppedAt !== undefined) refuse(pointsOverrideRefusals.notCurrent);
+    if (club === null || !isCurrent(club)) refuse(pointsOverrideRefusals.notCurrent);
     if (points !== null && !Number.isInteger(points)) refuse(pointsOverrideRefusals.notWhole);
     const held = await ctx.db
       .query("plPointsOverrides")
