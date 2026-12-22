@@ -18,7 +18,7 @@ import { autoSubs, standingProblems, type GameweekPlay } from "./autoSubs";
 import { firstLineup, withDroppedRoles, type FirstLineup, type FirstLineupRules } from "./firstLineup";
 import { namedCodes, STARTER_COUNT, type LineupMode, type LineupProblem, type Placement, type PlayerPositions } from "./lineup";
 import { lineupsInGameweek, storeAutoTeamLineup, type HeldLineup } from "./lineups";
-import { heldPositionsOf, lineupModeIn } from "./lineupPlayers";
+import { lineupPlayersIn } from "./lineupPlayers";
 import type { LeagueRules } from "../rules/leagueRulesShape";
 import { saveGameweekOf } from "../gameweeks/saveGameweek";
 import { heldCell } from "./pitch";
@@ -163,9 +163,8 @@ async function runTeam(
   const byPerson = switched !== undefined && !lapsed;
   const noManager = team.managerEmail === undefined;
   const squad = namedCodes(held);
-  const positions = await heldPositionsOf(ctx, league._id, squad);
   // Who left the squad stands in his slot again for auto-subs, so his line is read too.
-  const lineupMode = await lineupModeIn(ctx, league._id, rules, [...squad, ...held.vacated.map(({ playerCode }) => playerCode)]);
+  const { positions, mode: lineupMode } = await lineupPlayersIn(ctx, league._id, rules, [...squad, ...held.vacated.map(({ playerCode }) => playerCode)]);
   const problems = standingProblems(held, positions, rules, lineupMode);
   // With nobody gone from the lineup, an empty slot is one the first lineup left: never illegal (`S05.49`).
   const illegal = held.vacated.length > 0 ? problems.length > 0 : !onlyEmptySlots(problems);
