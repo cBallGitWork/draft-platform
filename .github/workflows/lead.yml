@@ -126,7 +126,13 @@ env:
   # as review-gate.yml has them: its status (its STATUS), and the signature and verdict it reads a review by
   REVIEW_STATUS: review-landed
   REVIEWER_SIGNATURE: "*Reviewer: pr-reviewer"
+  # and its reader: only a review the job posted, or Craig, counts, since anyone may comment on a public repository
+  REVIEWER_LOGIN: "github-actions"
   LOOK_VERDICT: "look at these first"
+  # the builders' token (BUILD_TOKEN) stops working on its own date: on 15 Dec 2026 it did, every pass died at its first
+  # dispatch before the board and the heartbeat, and Craig heard nothing for a week. So each pass asks GitHub about it first
+  TOKEN_TITLE: "Builds can't start: the BUILD_TOKEN secret needs renewing"
+  TOKEN_WARN_DAYS: 7  # how long before its end date the issue is opened
   PASS_CHECK: "lead-pass"  # Healthchecks check slugs: a pass of the lead, and a merge to main in the last MERGE_CHECK_HOURS
   MERGE_CHECK: "main-merged"
   MERGE_CHECK_HOURS: 24
@@ -144,7 +150,8 @@ env:
   PAUSED_LABEL: "pipeline:paused"
   # The tripwire: a check each pass on main that pings Healthchecks' TRIP_CHECK as failed, which emails Craig, when in
   # the last TRIP_WINDOW_MINUTES a workflow ran for someone not in KNOWN_ACTORS, a commit reached main with no pull
-  # request, or a pull request not opened by Craig touched TRIP_PATHS; or more than MAX_BUILDS_A_DAY builds started in
+  # request, a pull request not opened by Craig touched TRIP_PATHS, or anyone but promote.yml or
+  # Craig pushed `release`; or more than MAX_BUILDS_A_DAY builds started in
   # a day (38 to 70 a day, 6-10 Nov 2026; 307 on 11 Nov building the second refactor pass, Craig: "we were doing a
   # refactor"), which also pauses builds until Craig closes the pause issue.
   TRIP_CHECK: "tripwire"
@@ -214,8 +221,44 @@ jobs:
             [ "$DRY_RUN" = true ] || gh issue close "$n" --reason completed --comment "Closed by the lead: a build found nothing left (its comment above says why). Reopen it to keep it open." \
               || echo "::warning::couldn't close #$n"
           done
+      # A refused token halts the builds, as a pause does, and nothing else: the pass still writes the board. It is told
+      # once, on an issue for Craig that the next pass with a working token closes. No answer at all changes nothing.
+      - name: Check the builders' token
+        id: token
+        env:
+          BUILD_TOKEN: ${{ secrets.BUILD_TOKEN }}
+        run: |
+          set -euo pipefail
+          [ -n "$BUILD_TOKEN" ] || { echo "::warning::No BUILD_TOKEN secret: builds start as the job's own account."; exit 0; }
+          # rate_limit answers any working token and costs none of its quota
+          answer=$(GH_TOKEN="$BUILD_TOKEN" gh api -i rate_limit 2>/dev/null | tr -d '\r' || true)
+          status=$(sed -nE '1s/^HTTP[^ ]* ([0-9]+).*/\1/p' <<<"$answer")
+          ends=$(sed -nE 's/^github-authentication-token-expiration: (.*)$/\1/Ip' <<<"$answer")
+          problem=""
+          if [ "$status" = 401 ]; then
+            echo "dead=true" >> "$GITHUB_OUTPUT"
+            problem="GitHub refuses the token, so no build, fix round or review can start"
+          elif [ "$status" != 200 ]; then
+            echo "::warning::couldn't check the builders' token (${status:-no answer}): the next pass tries again"; exit 0
+          elif [ -n "$ends" ] && [ "$(date -u -d "$ends" +%s)" -lt "$(date -u -d "$TOKEN_WARN_DAYS days" +%s)" ]; then
+            problem="The token stops working on $(date -u -d "$ends" +'%-d %B %Y'), and no build can start after that"
+          fi
+          echo "The builders' token: ${problem:-fine${ends:+, until $ends}}"
+          told=$(gh issue list --state open --label "$CRAIG_LABEL" --limit 300 --json number,title --jq '[.[] | select(.title == env.TOKEN_TITLE)][0].number // empty')
+          [ "$DRY_RUN" != true ] || exit 0
+          if [ -n "$problem" ] && [ -z "$told" ]; then
+            gh issue create --title "$TOKEN_TITLE" --label "$CRAIG_LABEL" --body "@$OWNER $problem.
+
+          1. Signed in to GitHub as CBHelper180, make a new classic token with the \`repo\` scope only: https://github.com/settings/tokens
+          2. Run \`gh secret set BUILD_TOKEN --repo $GH_REPO\` and paste the token when it asks.
+
+          The lead closes this once the new token works." > /dev/null || echo "::warning::couldn't open the token's issue: the next pass tries again"
+          elif [ -z "$problem" ] && [ -n "$told" ]; then
+            gh issue close "$told" --reason completed --comment "The token works again${ends:+, until $ends}." > /dev/null || echo "::warning::couldn't close #$told"
+          fi
       - name: Fill the builders
         env:
+          TOKEN_DEAD: ${{ steps.token.outputs.dead == 'true' }}
           # builds are started as the pipeline's own account (CBHelper180): GitHub fires no workflow_run for a run started
           # with the job's token, so before 6 Nov 2026 no build the lead started ever woke the lead when it ended, and only
           # the schedule, which GitHub drops, refilled the slots (18:25 to 20:26 that day, with a full queue)
@@ -246,6 +289,7 @@ jobs:
           # halted: Craig's stop switch, or a pause (a usage limit until its `Until:` time, or the tripwire's until closed)
           halt=""
           [ -z "$PIPELINE_STOP" ] || halt="Craig's stop switch is on ($PIPELINE_STOP): delete the PIPELINE_STOP variable to start again"
+          [ "$TOKEN_DEAD" = false ] || halt="${halt:+$halt; }the builders' token no longer works (the issue \"$TOKEN_TITLE\" says how to renew it)"
           for p in $(gh issue list --state open --label "$PAUSED_LABEL" --json number --jq '.[].number'); do
             pause_end=$(gh issue view "$p" --json body --jq '.body | capture("(?m)^Until: (?<t>\\S+)").t // ""')
             if [ -n "$pause_end" ] && [ "$(date -u -d "$pause_end" +%s)" -le "$(date -u +%s)" ]; then
@@ -299,7 +343,7 @@ jobs:
             fi
           elif [ "$main_status" = none ] && [ "$red_prs" -ge "$MAIN_CHECK_RED" ]; then
             echo "$red_prs builder pull requests are red: checking main at $main_sha"
-            [ "$DRY_RUN" = true ] || GH_TOKEN="$DISPATCH_TOKEN" gh workflow run verify.yml --ref "$MAIN" || echo "::warning::couldn't start verify on main: the next pass tries again"
+            [ "$DRY_RUN" = true ] || gh workflow run verify.yml --ref "$MAIN" || echo "::warning::couldn't start verify on main: the next pass tries again"
           fi
 
           # each fix run's issue and start time ("N 2026-11-07T20:15:26Z"), to tell whether one ran since a head's last commit
@@ -359,7 +403,7 @@ jobs:
               # its review's verdict, read as review-gate.yml reads it (#1570): the last comment signed REVIEWER_SIGNATURE,
               # its own **Verdict:** line only (the brief's template names both), any case, and "fine to merge" wins.
               # Read first, then test: under pipefail, grep -q closing the pipe early fails it, and a match was skipped
-              review=$(gh pr view "$pr" --json comments --jq '[.comments[] | select(.body | contains(env.REVIEWER_SIGNATURE))] | last // empty | .body')
+              review=$(gh pr view "$pr" --json comments --jq '[.comments[] | select(.author.login | IN(env.REVIEWER_LOGIN, env.OWNER)) | select(.body | contains(env.REVIEWER_SIGNATURE))] | last // empty | .body')
               verdict=$(grep -m1 -i '\*\*Verdict:\*\*' <<<"$review" || true)
               if ! grep -qi "$LOOK_VERDICT" <<<"$verdict" || grep -qi "fine to merge" <<<"$verdict"; then continue; fi
             fi
@@ -393,7 +437,7 @@ jobs:
               | .number' <<<"$prs"); do
             [ -z "$halt" ] || break
             # pending can also mean a "look at these first" waiting on its fix round: only a pull request with no review
-            comments=$(gh pr view "$pr" --json comments --jq '.comments[].body')
+            comments=$(gh pr view "$pr" --json comments --jq '.comments[] | select(.author.login | IN(env.REVIEWER_LOGIN, env.OWNER)) | .body')
             grep -qF "$REVIEWER_SIGNATURE" <<<"$comments" && continue
             echo "#$pr has no review ${REVIEW_WAIT_MINUTES} minutes on: starting one"
             if [ "$DRY_RUN" != true ] && ! GH_TOKEN="$DISPATCH_TOKEN" gh workflow run review.yml --ref "$GITHUB_REF_NAME" -f pr="$pr"; then
@@ -578,11 +622,10 @@ jobs:
               else echo "::warning::idle, but there's no board to tell Craig on"; fi
             fi
           fi
-      # The nightly backstop (the env block says why). On main; a dry run from a branch only says what it would do.
+      # The nightly backstop (the env block says why). It and the morning's move start with the job's own token, so neither stops with the builders'. On main; a dry run from a branch only says what it would do.
       - name: The nightly backstop
         if: always() && (github.ref_name == github.event.repository.default_branch || inputs.dry_run == true)
         env:
-          DISPATCH_TOKEN: ${{ secrets.BUILD_TOKEN || github.token }}
           MAIN: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
@@ -593,14 +636,13 @@ jobs:
             echo "A nightly run on $MAIN started at $last: nothing to do."; exit 0
           fi
           echo "No nightly run on $MAIN in $NIGHTLY_GAP_HOURS hours (last: ${last:-none}): starting one."
-          [ "$DRY_RUN" = true ] || GH_TOKEN="$DISPATCH_TOKEN" gh workflow run verify.yml --ref "$MAIN" -f alert=true
+          [ "$DRY_RUN" = true ] || gh workflow run verify.yml --ref "$MAIN" -f alert=true
       # The morning move to live (S20.20): GitHub's schedule starts promote.yml eight hours late or more, so from
       # 07:00 to 12:00 London the first pass on main starts it as the timed run, once a London day and only while live
       # hasn't moved that day; promote.mjs decides whether to move.
       - name: The morning move to live
         if: always() && (github.ref_name == github.event.repository.default_branch || inputs.dry_run == true)
         env:
-          DISPATCH_TOKEN: ${{ secrets.BUILD_TOKEN || github.token }}
           MAIN: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
@@ -614,7 +656,7 @@ jobs:
                       | while read -r at; do TZ=Europe/London date -d "$at" +%F; done | grep -c "^$today$" || true)
           if [ "$started" -gt 0 ]; then echo "Promote already ran today: the next try is tomorrow morning."; exit 0; fi
           echo "Live hasn't moved today: starting the timed move up."
-          [ "$DRY_RUN" = true ] || GH_TOKEN="$DISPATCH_TOKEN" gh workflow run promote.yml --ref "$MAIN" -f timed=true || echo "::warning::couldn't start promote: the next pass tries again"
+          [ "$DRY_RUN" = true ] || gh workflow run promote.yml --ref "$MAIN" -f timed=true || echo "::warning::couldn't start promote: the next pass tries again"
       # The tripwire (the env block says what trips it). It runs even when the pass above failed, and on main only, as
       # the heartbeat. A trip pings TRIP_CHECK as failed with the reasons, so Healthchecks emails them to Craig; a clean
       # pass pings it as fine, so the check comes back up on its own once the window has passed.
@@ -647,6 +689,13 @@ jobs:
             [ -n "$sha" ] || continue
             [ "$(gh api "repos/$GH_REPO/commits/$sha/pulls" --jq length)" != 0 ] || trips+=("commit $sha reached main with no pull request")
           done < <(gh api "repos/$GH_REPO/commits?sha=main&since=$since&per_page=100" --jq '.[].sha')
+          # a push to `release`, the live site's branch, by anyone but promote.yml or Craig
+          while read -r who at; do
+            [ -n "$who" ] || continue
+            trips+=("$who pushed to the live site's branch, release, at $at")
+          done < <(gh api "repos/$GH_REPO/activity?ref=refs/heads/release&per_page=100" \
+                     --jq ".[] | select(.timestamp >= \"$since\") | .actor.login as \$who
+                           | select(\$who != \"github-actions[bot]\" and \$who != env.OWNER) | \"\(\$who) \(.timestamp)\"")
           # a pull request not opened by Craig that touches the pipeline's own files
           while read -r pr who; do
             [ -n "$pr" ] || continue
@@ -678,16 +727,18 @@ jobs:
       # The heartbeat: nothing watched the lead, and on 5 Nov 2026 it never ran on GitHub's schedule for hours
       # unnoticed (CTO review). Each pass on main pings Healthchecks (the app's own project, as convex/heartbeats does);
       # a missing ping emails Craig. A second check hears only when something merged in the last MERGE_CHECK_HOURS.
+      # A pass that failed, or whose token is dead, pings as failed, which emails Craig at once.
       - name: Ping the heartbeat
-        if: github.ref_name == github.event.repository.default_branch && inputs.dry_run != true
+        if: always() && github.ref_name == github.event.repository.default_branch && inputs.dry_run != true
         env:
           PING_URL: ${{ secrets.HEALTHCHECKS_PING_URL }}
+          PASS_FINE: ${{ job.status == 'success' && steps.token.outputs.dead != 'true' }}
         run: |
           # a heartbeat that can't beat fails the pass, so it shows red rather than as a warning nobody reads
           [ -n "$PING_URL" ] || { echo "::error::No HEALTHCHECKS_PING_URL secret: nothing tells Craig when the lead stops."; exit 1; }
           failed=0
           ping() { curl -fsS -m 10 --retry 2 -o /dev/null "$PING_URL/$1?create=1" || { echo "::error::The $1 ping didn't reach Healthchecks."; failed=1; }; }
-          ping "$PASS_CHECK"
+          if [ "$PASS_FINE" = true ]; then ping "$PASS_CHECK"; else ping "$PASS_CHECK/fail"; fi
           since=$(date -u -d "$MERGE_CHECK_HOURS hours ago" +%FT%TZ)
           [ -n "$(gh pr list --state merged --search "merged:>=$since" --limit 1 --json number --jq '.[].number')" ] && ping "$MERGE_CHECK" || true
           exit "$failed"
