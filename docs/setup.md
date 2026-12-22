@@ -231,7 +231,8 @@ has reached, checks that against the site you name, and changes nothing until it
 
 1. Live only: stop the timed jobs, `npx convex env remove TIMED_JOBS_ON --prod`.
 2. Take a backup the same day, into a private folder outside the repo, as it holds people's emails:
-   `npx convex export --path <folder>/staging-before.zip` (`--prod` for live). Don't copy the file:
+   `npx convex export --path <folder>/staging-before.zip`, or for live
+   `npx convex export --prod --path <folder>/live-before.zip`. Don't copy the file:
    its date is how the script knows it is today's.
 3. **This deletes data for good, but for that backup:**
    `node scripts/fresh-start.mjs empty --site staging --backup <folder>/staging-before.zip`. It
@@ -240,12 +241,17 @@ has reached, checks that against the site you name, and changes nothing until it
    one in the test mode panel first. Live's go.
 4. `node scripts/fresh-start.mjs check-empty --site staging`, straight after and again just before
    the new code goes on. It counts each table, and fails while one still holds an old row.
-5. Staging only: `node scripts/fresh-start.mjs copy-dates --site staging --from <live's backup>`
+5. Staging only: `node scripts/fresh-start.mjs copy-dates --site staging --from <folder>/live-before.zip`
    copies the dates each round began and ended.
 6. Before the Sportmonks token goes on, `node scripts/fresh-start.mjs competitions --site staging`
    sets the Premier League on and Scotland off.
 
-To undo an emptying before new code goes on: `npx convex import --replace-all <backup>.zip`.
+To undo an emptying before new code goes on, put back that site's own backup. Without `--prod` the
+command always lands on staging, so live's backup would overwrite staging and leave live empty:
+
+- Staging: `npx convex import --replace-all <folder>/staging-before.zip`.
+- Live: `npx convex import --prod --replace-all <folder>/live-before.zip`, then turn the timed jobs
+  back on: `npx convex env set TIMED_JOBS_ON on --prod`.
 
 Staging can't reach the outside world: its `OUTSIDE_WORLD_URL` is a dead address, so it emails
 nobody. While it loads, `npx convex env set OUTSIDE_WORLD_ALLOWS api.sportmonks.com` lets
