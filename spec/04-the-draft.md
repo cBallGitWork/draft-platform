@@ -60,6 +60,12 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   why: "Can't start without a max" (Craig, 5 Nov 2026, on #1088).
 - A team left with no legal pick is an error, not the end of that team's draft: greying out always
   leaves a legal pick (Craig, 4 Nov 2026, on #1090: "ok").
+- The other teams' minimums count too. A player whose pick would leave another team unable to reach
+  an area's minimum from the players left is greyed out: with every squad needing 2 keepers, Ann
+  can't take a third while Bob still needs him: "Stop Ann taking him" (Craig, 22 Dec 2026). `S04.35`
+- If auto-pick fails on an error, the draft pauses and the commissioner gets a letter, so they can
+  pick for that team or start it again: "Pause and tell the commissioner" (Craig, 22 Dec 2026).
+  `S04.36`
 - A player already drafted counts at the positions he had when he was drafted, for the rest of the
   draft; a position he gains or loses meanwhile shows only after the draft, so a team is never left
   with no legal pick (Craig, 11 Nov 2026, on #1484: "Accept all"). `S04.27`
