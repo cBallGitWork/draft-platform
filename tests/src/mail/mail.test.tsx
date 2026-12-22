@@ -177,6 +177,8 @@ describe("All, Needs you and Unread", () => {
     const lineup = { set: true, flagged: [flagged(1, "Saka", "doubtful"), flagged(2, "Watkins", "out")] };
     const app = openApp(MAIL_PATH, manager, { letters: [mailLetter(3, false), offer], home: { leagueHome: { ...quietHome, yours: { ...quietYours, lineup } } } });
     await lettersPanel();
+    // Its own small read, never the whole of league home.
+    expect(app.home.useLeagueHome).not.toHaveBeenCalled();
     await userEvent.click(tab(mailTabWords(2, 3).needsYou));
     const rows = within(await lettersPanel()).getAllByRole("link").map((row) => row.textContent);
     expect(rows).toEqual([
