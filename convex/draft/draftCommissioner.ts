@@ -6,9 +6,9 @@ import { historyOf, newestRow } from "../rules/rulesHistory";
 import { refuse, runnerOf, teamIn, teamsOf } from "../shared/leagueAccess";
 import { tellPicker, tellUndone, tellUpNext } from "./draftLetters";
 import { liveClock } from "./draftPause";
-import { draftIsPaused, pickSecondsOf, pickTimeRefusals } from "./draftPickTime";
+import { pickSecondsOf, pickTimeRefusals } from "./draftPickTime";
 import { pickRefusals } from "./draftPicks";
-import { draftHasStarted, draftIsLive, draftIsOver, draftOf, lastPickIn } from "./draftRow";
+import { draftHasStarted, draftOf, isLive, isOver, lastPickIn } from "./draftRow";
 import { afterUndoneTimeout } from "./draftTimeouts";
 import { putBackOnClock, takeBackPick } from "./pickWindow";
 
@@ -70,13 +70,13 @@ export const setPickTime = mutation({
   returns: v.null(),
   handler: async (ctx, { leagueId, pickSeconds }) => {
     await runnerOf(ctx, leagueId);
-    const live = await draftIsLive(ctx, leagueId);
-    if (live && !(await draftIsPaused(ctx, leagueId))) refuse(pickTimeRefusals.notPaused);
-    if (await draftIsOver(ctx, leagueId)) refuse(commissionerRefusals.over);
+    const draft = await draftOf(ctx, leagueId);
+    const live = await isLive(ctx, draft);
+    if (live && draft?.clock?.paused === undefined) refuse(pickTimeRefusals.notPaused);
+    if (await isOver(ctx, draft)) refuse(commissionerRefusals.over);
     const revision = (await historyOf(ctx, leagueId)).at(-1)?._id ?? null;
     await changeLatest(ctx, leagueId, revision, (rules) => ({ ...rules, draft: { ...draftRulesOf(rules), pickSeconds } }));
     // League settings may already hold this time, waiting for a gameweek: the draft takes it anyway.
-    const draft = await draftOf(ctx, leagueId);
     if (live && draft !== null) await ctx.db.patch("drafts", draft._id, { pickSeconds });
     return null;
   },
