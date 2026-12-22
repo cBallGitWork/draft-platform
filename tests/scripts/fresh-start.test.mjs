@@ -3,7 +3,7 @@
 // which answers the script's own queries and takes its ZIP as `convex import --replace` does.
 
 import { spawnSync } from "node:child_process";
-import { utimesSync, writeFileSync } from "node:fs";
+import { chmodSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, expect, test } from "vitest";
 import { SITE_URL_SETTING, TIMED_JOBS_SETTING } from "../../convex/outbound/deploymentSettings.ts";
@@ -261,10 +261,52 @@ test("the competitions list starts with the Premier League on and read for posit
   const server = deployment(filled());
   expect((await ran(server, { command: "competitions" })).ok).toBe(true);
   expect(server.held.sportmonksCompetitions).toEqual([
-    { name: "Premier League", competition: 8, on: true, positionsRead: true },
+    { name: "Premier League", competition: 8, on: true, positionsRead: true }, // one-home-ok: the name stored with the competition, not the screen's title
     { name: "Scottish Premiership", competition: 501, on: false },
   ]);
   expect(Object.keys(server.imports[0])).toEqual(["sportmonksCompetitions"]);
   const named = (list) => list.map(({ name, competition }) => `${competition} ${name}`).sort();
   expect(named(COMPETITIONS)).toEqual(named(SEEDED_COMPETITIONS));
+});
+
+// The script as it is typed, with a fake `npx` first on the PATH: it says which deployment it is,
+// then fails the import with `stderr`, in the shapes the Convex CLI prints when nobody is at a terminal.
+function typedWithImportFailing(stderr) {
+  const said = join(dir, "stderr");
+  const npx = join(dir, "npx");
+  writeFileSync(said, stderr);
+  const told = JSON.stringify({ url: `https://${NAME}.convex.cloud`, site: STAGING_SITE, timedJobs: false });
+  writeFileSync(npx, `#!/bin/sh\nif [ "$2" = "run" ]; then echo '${told}'; exit 0; fi\ncat "${said}" >&2\nexit 1\n`);
+  chmodSync(npx, 0o755);
+  return spawnSync(process.execPath, [join(REPO_ROOT, "scripts/fresh-start.mjs"), "competitions", "--site", STAGING], {
+    cwd: REPO_ROOT,
+    encoding: "utf8",
+    input: `${NAME}\n`,
+    env: { ...process.env, PATH: `${dir}:${process.env.PATH}` },
+  });
+}
+
+const PROGRESS = "- Importing changes.zip (162 bytes)\n\n- Importing changes.zip (162 bytes)\n\n";
+const IMPORT_FAILED = '✖ Importing data from "changes.zip" failed';
+test.each([
+  ["refused as it is sent", `${PROGRESS}${IMPORT_FAILED}\n✖ Error fetching POST 400 Bad Request: InvalidImport: no such table\n`, "InvalidImport: no such table"],
+  [
+    "refused by the schema",
+    `${PROGRESS}✔ Checked 1 table\n- Importing\n\n${IMPORT_FAILED}\n\nA document in table "letters" does not match the schema: Object has an extra field \`tone\`.\n\nObject: {body: "PRIVATE", tone: 1.0}\nValidator: v.object({body: v.string()})\n`,
+    "Object has an extra field `tone`.",
+  ],
+  ["refused for one value", `${PROGRESS}${IMPORT_FAILED}\n\nValue does not match validator.\nPath: .body\nValue: "PRIVATE"\nValidator: v.id("users")\n`, "Path: .body"],
+  ["stopped before the CLI began", "npm error could not determine executable to run\n", "npm error could not determine executable to run"],
+])("an import %s says why, never its progress or a row", (_how, stderr, reason) => {
+  const { status, stderr: said } = typedWithImportFailing(stderr);
+  expect(status).toBe(1);
+  expect(said).toContain("fresh-start: `npx convex import` failed: ");
+  expect(said).toContain(reason);
+  expect(said).not.toMatch(/- Importing|PRIVATE/);
+});
+
+test("a long reason is cut short", () => {
+  const { stderr } = typedWithImportFailing(`${PROGRESS}${IMPORT_FAILED}\n\n${"long ".repeat(1_000)}`);
+  expect(stderr).toContain("long long");
+  expect(stderr.length).toBeLessThan(1_000);
 });

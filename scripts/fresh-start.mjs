@@ -122,17 +122,31 @@ const ROWS_A_PAGE = 2_000;
 /** The most rows counted in each table by check-empty, as one query reads them all. */
 const COUNTED_MOST = 20;
 const OUTPUT_MOST_BYTES = 2 ** 30;
-const ERROR_LINES = 2;
+/** How much of a failure's reason is shown, in characters. */
+const REASON_MOST = 500;
+/** How the Convex CLI marks a line saying what failed, and one saying what it is doing. */
+const FAILED = "✖";
+const DOING = "- ";
+/** Where a reason goes on to quote the row or value refused. */
+const QUOTED = /\b(Object|Value): |\{/;
 const DOCUMENTS = "/documents.jsonl";
 const SHAPES = "/generated_schema.jsonl";
 /** Convex's own tables and folders in an export, such as `_tables`. */
 const CONVEX_OWN = /^_/;
 
-/** Runs a command and gives back what it printed; a failure says only the first of its error output. */
+/** Why a command failed, from its error output: what the Convex CLI was doing comes first there, and
+ *  a refusal can end by quoting a row, so neither is shown. */
+function reasonIn(stderr) {
+  const lines = stderr.split("\n").filter((line) => line.trim() && !line.startsWith(DOING));
+  const failedAt = lines.findIndex((line) => line.includes(FAILED));
+  return lines.slice(Math.max(failedAt, 0)).join(" ").split(QUOTED)[0].trim().slice(0, REASON_MOST);
+}
+
+/** Runs a command and gives back what it printed; a failure says why. */
 function run(command, args) {
   const ran = spawnSync(command, args, { encoding: "utf8", maxBuffer: OUTPUT_MOST_BYTES, stdio: ["ignore", "pipe", "pipe"] });
   if (ran.status !== 0) {
-    const said = ran.error?.message ?? ran.stderr.trim().split("\n").slice(0, ERROR_LINES).join(" ");
+    const said = ran.error?.message ?? reasonIn(ran.stderr);
     throw new Error(`\`${command} ${args[0]} ${args[1] ?? ""}\` failed: ${said || `exit ${ran.status}`}`);
   }
   return ran;
