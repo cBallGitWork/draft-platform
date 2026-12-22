@@ -70,6 +70,8 @@ export function HomePage({ league, seam }: { league: LeagueSummary; seam: HomeSe
   const mail = seam.useLatestMail(league.leagueId);
   const ask = seam.useAskToRun();
   const gameweek = home?.thisGameweek?.gameweek ?? null;
+  // Total points draws no head-to-heads, so there the Premier League follows the strip's gameweek.
+  const matchesGameweek = gameweek ?? (home?.stage.kind === "season" ? home.stage.gameweek : null);
   const title = (
     <>
       {league.name}
@@ -100,7 +102,7 @@ export function HomePage({ league, seam }: { league: LeagueSummary; seam: HomeSe
             </div>
             <div className="flex flex-col gap-2">
               {home.matchday !== null && <Vidiprinter commentary={home.matchday.commentary} title={VIDIPRINTER_TITLE} term={TERM_ENTRIES.liveFeed} noLinesWords={noMatchdayLinesWords} leagueId={league.leagueId} />}
-              {gameweek !== null && home.yours !== null && <PremierLeaguePanel leagueId={league.leagueId} gameweek={gameweek} matches={home.yours.premierLeague} />}
+              {matchesGameweek !== null && home.yours !== null && <PremierLeaguePanel leagueId={league.leagueId} gameweek={matchesGameweek} matches={home.yours.premierLeague} />}
               {home.recap !== null ? <RecapPanel recap={home.recap} /> : gameweek !== null && <RecapToCome gameweek={gameweek} />}
               {home.yours !== null && <SquadNewsPanel leagueId={league.leagueId} news={home.yours.squadNews} />}
               <RunLeagueToCome league={league} askToRun={home.askToRun} ask={ask} />

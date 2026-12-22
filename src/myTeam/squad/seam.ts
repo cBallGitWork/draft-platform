@@ -4,11 +4,11 @@
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { LetterSummary } from "../../../convex/mail/mail";
 
-export type LatestMail = { letters: readonly LetterSummary[]; unread: number; needsYou: readonly LetterSummary[] };
+export type LatestMail = { letters: readonly LetterSummary[]; unread: number; unreadLetters: readonly LetterSummary[]; needsYou: readonly LetterSummary[] };
 
 export type SquadSeam = {
   /** The signed-in person's newest letters in the league (S16.1), at most LATEST_LETTERS, how many
-   *  of Mail's there are unread, and those waiting on them (S16.3), live (a hook): undefined while
-   *  they load, null for someone signed out. */
+   *  of Mail's there are unread, the newest of those, at most LATEST_LETTERS too, and those waiting
+   *  on them (S16.3), live (a hook): undefined while they load, null for someone signed out. */
   useLatestMail(leagueId: Id<"leagues">): LatestMail | null | undefined;
 };

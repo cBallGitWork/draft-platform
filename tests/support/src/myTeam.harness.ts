@@ -48,7 +48,7 @@ export type MyTeamData = TacticsData & {
 export const NO_WAIVERS: WaiversView = { type: "reverseStandings", teams: [], drafted: true, runs: [], locked: false, windowOpen: false, windowShuts: null, resetsAfter: null, delayed: false };
 
 /** Mail with no letters, none unread and nothing needing the manager (My team's and Home's). */
-export const NO_MAIL: LatestMail = { letters: [], unread: 0, needsYou: [] };
+export const NO_MAIL: LatestMail = { letters: [], unread: 0, unreadLetters: [], needsYou: [] };
 
 export function fakeMyTeam({
   fixtures = { teamId: MY_TEAM_ID, teamName: MY_TEAM_NAME, format: "headToHead", games: [], unscored: [] },

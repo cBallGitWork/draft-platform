@@ -8,6 +8,7 @@ import type { FlaggedStarter } from "../../../convex/home/yourGameweek";
 import type { LetterSummary } from "../../../convex/mail/mail";
 import { MAIL_PATH, MY_TEAM_PATH } from "../../../src/frame/menu";
 import { loadingWords, MAIL_TITLE } from "../../../src/home/words";
+import { mailLoadingWords } from "../../../src/myTeam/squad/words";
 import { allWords, needsYouCountWords, needsYouWords, noUnreadWords, nothingNeedsYouWords, starterNeedsYouWords, unreadCountWords } from "../../../src/shared/words";
 import { quietYours } from "../../support/src/home.harness";
 import { withHome } from "../../support/src/homeScreen.harness";
@@ -22,7 +23,7 @@ describe("Mail", () => {
   const needsYouTab = (mail: HTMLElement) => within(mail).getByRole("radio", { name: new RegExp(`^${needsYouWords}`) }) as HTMLInputElement;
 
   it("S12.15 S16.7: opens on Needs you: each doubtful or out starter, opening Tactics, then each letter waiting on you, opening Mail", async () => {
-    const app = withHome({ yours: { ...quietYours, lineup } }, { mail: { letters: [letter], unread: 2, needsYou: [offer] } });
+    const app = withHome({ yours: { ...quietYours, lineup } }, { mail: { letters: [letter], unreadLetters: [letter, offer], unread: 2, needsYou: [offer] } });
     const mail = await panel(MAIL_TITLE);
     expect(needsYouTab(mail).checked).toBe(true);
     expect(needsYouTab(mail).labels?.[0].textContent).toBe(needsYouCountWords(3));
@@ -35,7 +36,7 @@ describe("Mail", () => {
   });
 
   it("S16.3: a letter waiting on you opens in Mail, and All lists the newest letters", async () => {
-    const app = withHome({}, { mail: { letters: [letter], unread: 2, needsYou: [offer] } });
+    const app = withHome({}, { mail: { letters: [letter], unreadLetters: [letter, offer], unread: 2, needsYou: [offer] } });
     const mail = await panel(MAIL_TITLE);
     await userEvent.click(within(mail).getByRole("radio", { name: allWords }));
     expect(within(mail).queryByText(offer.subject)).toBeNull();
@@ -45,7 +46,7 @@ describe("Mail", () => {
 
   it("S16.3: Home's Mail splits All | Needs you | Unread, Unread listing only the unread letters", async () => {
     const read: LetterSummary = { ...mailLetter(3, true), subject: "Waivers ran" };
-    withHome({}, { mail: { letters: [letter, read], unread: 1, needsYou: [] } });
+    withHome({}, { mail: { letters: [letter, read], unreadLetters: [letter], unread: 1, needsYou: [] } });
     const mail = await panel(MAIL_TITLE);
     const labels = within(mail).getAllByRole("radio").map((radio) => (radio as HTMLInputElement).labels?.[0].textContent);
     expect(labels).toEqual([allWords, needsYouCountWords(0), unreadCountWords(1)]);
@@ -54,22 +55,48 @@ describe("Mail", () => {
     expect(within(mail).queryByText(read.subject)).toBeNull();
   });
 
+  it("S16.3: Unread lists the unread letters older than the newest few", async () => {
+    const newest = [5, 4, 3].map((number) => mailLetter(number, true));
+    withHome({}, { mail: { letters: newest, unreadLetters: [letter], unread: 1, needsYou: [] } });
+    const mail = await panel(MAIL_TITLE);
+    await userEvent.click(within(mail).getByRole("radio", { name: unreadCountWords(1) }));
+    expect(within(mail).getAllByRole("listitem")).toHaveLength(1);
+    expect(within(mail).getByText(letter.subject)).toBeTruthy();
+  });
+
   it("S16.3: Unread with nothing unread says so", async () => {
-    withHome({}, { mail: { letters: [{ ...letter, read: true }], unread: 0, needsYou: [] } });
+    withHome({}, { mail: { letters: [{ ...letter, read: true }], unreadLetters: [], unread: 0, needsYou: [] } });
     const mail = await panel(MAIL_TITLE);
     await userEvent.click(within(mail).getByRole("radio", { name: unreadCountWords(0) }));
     expect(within(mail).getByText(noUnreadWords)).toBeTruthy();
   });
 
   it("S12.15: with nothing waiting, Needs you says so", async () => {
-    withHome({}, { mail: { letters: [letter], unread: 1, needsYou: [] } });
+    withHome({}, { mail: { letters: [letter], unreadLetters: [letter], unread: 1, needsYou: [] } });
     const mail = await panel(MAIL_TITLE);
     expect(needsYouTab(mail).labels?.[0].textContent).toBe(needsYouCountWords(0));
     expect(within(mail).getByText(nothingNeedsYouWords)).toBeTruthy();
   });
 
+  describe("while the letters load", () => {
+    it("S12.15: Needs you says they are loading, not that nothing waits", async () => {
+      const app = withHome({});
+      app.home.useLatestMail.mockReturnValue(undefined);
+      const mail = await panel(MAIL_TITLE);
+      expect(within(mail).getByText(mailLoadingWords)).toBeTruthy();
+      expect(within(mail).queryByText(nothingNeedsYouWords)).toBeNull();
+    });
+
+    it("S16.7: Needs you still lists the doubtful and out starters", async () => {
+      const app = withHome({ yours: { ...quietYours, lineup } });
+      app.home.useLatestMail.mockReturnValue(undefined);
+      const rows = within(await panel(MAIL_TITLE)).getAllByRole("listitem");
+      expect(rows.map((row) => row.textContent)).toEqual([starterNeedsYouWords("Saka", "doubtful"), starterNeedsYouWords("Watkins", "out")]);
+    });
+  });
+
   it("keeps the board up, and All chosen, while the next minute's league home loads (#1534)", async () => {
-    const app = withHome({}, { mail: { letters: [letter], unread: 1, needsYou: [] } });
+    const app = withHome({}, { mail: { letters: [letter], unreadLetters: [letter], unread: 1, needsYou: [] } });
     await userEvent.click(within(await panel(MAIL_TITLE)).getByRole("radio", { name: allWords }));
 
     app.home.useLeagueHome.mockReturnValue(undefined);
