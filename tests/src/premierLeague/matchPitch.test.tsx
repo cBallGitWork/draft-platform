@@ -34,9 +34,9 @@ const PLACED_MEN = [
   man(5, "Palmer", "away", { points: 7 }),
 ];
 
-/** The match page opened on Overview with Pitch chosen. */
-async function openPitch() {
-  openMatch({ match: matchOf({ men: PLACED_MEN }) });
+/** The match page, of `men`, opened on Overview with Pitch chosen. */
+async function openPitch(men = PLACED_MEN) {
+  openMatch({ match: matchOf({ men }) });
   const views = await screen.findByRole("radiogroup", { name: lineupViewLabel });
   expect(within(views).getByRole("radio", { name: lineupViewWords.list, checked: true })).toBeTruthy();
   await userEvent.click(within(views).getByRole("radio", { name: lineupViewWords.pitch }));
@@ -66,6 +66,16 @@ test("S10.9: home stands at the bottom, its keeper on its goal line and its plac
   expect(screen.getByText(sideFormationWords(ARSENAL.name, "4-3-3"))).toBeTruthy();
   // Chelsea's sheet drew no formation, so the pitch's head names it alone, as its sheet's plate does.
   expect(screen.getAllByRole("heading", { name: sideFormationWords(CHELSEA.name, null) })).toHaveLength(2);
+});
+
+test("S10.9: a man missing from his line leaves a gap in his place, and nobody else on it moves", async () => {
+  const line = (place: number) => ({ formationPlace: { formation: "4-4-2", line: 1, place } });
+  const wentOff = { cameOn: null, wentOff: { minute: "62'" } };
+  // The sheet's back four, its right back not held and its left back off for a man the page doesn't list.
+  const pitch = await openPitch([man(3, "Saliba", "home", line(1)), man(4, "Gabriel", "home", line(2)), man(5, "Calafiori", "home", { ...line(3), sub: wentOff })]);
+  expect(within(pitch).getAllByRole("listitem")).toHaveLength(2);
+  expect(pitchMan(pitch, "Saliba").style.left).toBe("62.5%");
+  expect(pitchMan(pitch, "Gabriel").style.left).toBe("37.5%");
 });
 
 // "your own players highlighted" (Craig, 10 Nov 2026, on #1032): on the pitch, a cyan underline.

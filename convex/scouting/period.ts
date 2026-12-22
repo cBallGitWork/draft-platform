@@ -101,24 +101,37 @@ async function seasonFixtures(ctx: QueryCtx, season: number): Promise<Doc<"fixtu
   return held.filter((fixture) => fixture.gameweek !== null && (!sent || fixture.droppedAt === undefined));
 }
 
+/** How a season's matches are priced: the site's set for each gameweek, and whether the league's
+ *  overrides count. */
+interface PeriodPricing {
+  overridden: boolean;
+  setIn: (gameweek: number) => StoredScoringSet;
+}
+
+/** How `season`'s matches are priced. In the season the feed sends, each gameweek is priced under
+ *  the site's set in force then, and the league's override of a match counts in its place
+ *  (seasonPoints.ts); in an earlier season, under the site's set in force, never a waiting patch's,
+ *  with no overrides, as last season's points are (shownSeasonPoints.ts). */
+export async function periodPricingOf(ctx: QueryCtx, season: number | null): Promise<PeriodPricing> {
+  if (season !== null && season === (await heldFixturesSeason(ctx))) return { overridden: true, setIn: await siteScoringByGameweek(ctx) };
+  const inForce = await siteScoringInForce(ctx);
+  return { overridden: false, setIn: () => inForce };
+}
+
 /** Each player's points over the period's matches, by his code and his positions now: each match
  *  he played at his main position, as his card prices it, or in a classic league at his line under
- *  classic's own set (seasonPoints.ts `pricedAtOf`), null ("—") with none priced. In the season
- *  the feed sends, each gameweek is priced under the site's set in force then, and the league's
- *  override of a match counts in its place (seasonPoints.ts); in an earlier season, under the site's
- *  set in force, never a waiting patch's, with no overrides, as last season's points are
- *  (shownSeasonPoints.ts). */
-export async function periodPointsIn(ctx: QueryCtx, leagueId: Id<"leagues">, { season, matches }: PeriodTotals): Promise<SeasonPointsOf> {
-  const thisSeason = season !== null && season === (await heldFixturesSeason(ctx));
-  let setIn: (gameweek: number) => StoredScoringSet;
-  if (thisSeason) setIn = await siteScoringByGameweek(ctx);
-  else {
-    const inForce = await siteScoringInForce(ctx);
-    setIn = () => inForce;
-  }
+ *  classic's own set (seasonPoints.ts `pricedAtOf`), null ("—") with none priced. A caller asking
+ *  for several periods of one season hands in its `pricing`, so it is read once. */
+export async function periodPointsIn(
+  ctx: QueryCtx,
+  leagueId: Id<"leagues">,
+  { season, matches }: PeriodTotals,
+  pricing?: PeriodPricing,
+): Promise<SeasonPointsOf> {
+  const { overridden, setIn } = pricing ?? (await periodPricingOf(ctx, season));
   const played = await Promise.all(
     matches.map(async ({ fixture, gameweek, records }) => {
-      const overrides = thisSeason ? await overridesIn(ctx, leagueId, fixture.code) : new Map<number, number>();
+      const overrides = overridden ? await overridesIn(ctx, leagueId, fixture.code) : new Map<number, number>();
       return records
         .filter((record) => record.played !== false)
         .map((record) => ({ record, set: setIn(gameweek), override: overrides.get(record.playerCode) ?? null }));

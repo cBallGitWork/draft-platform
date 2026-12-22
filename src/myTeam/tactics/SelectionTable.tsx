@@ -1,4 +1,5 @@
 import type { DragEvent } from "react";
+import { slotsSetIn } from "../../../convex/lineup/lineup";
 import { roleIn, starterLabelOf, type Formation } from "../../../convex/lineup/roles";
 import { menuGlyph } from "../../shared/controls/words";
 import { cellClassOf, ColumnHeads } from "../../ui/ColumnHeads";
@@ -99,7 +100,7 @@ export function SelectionTable({
   return (
     <table aria-label={selectionTableLabel} className="w-full border-collapse">
       <ColumnHeads columns={selectionColumns} shown={COLUMNS} classOf={cellClasses} />
-      <tbody>{startersInOrder(draft).map((starter) => row(starter.playerCode, { starter, formation: draft.starters }))}</tbody>
+      <tbody>{startersInOrder(draft).map((starter) => row(starter.playerCode, { starter, formation: slotsSetIn(draft) }))}</tbody>
       <tbody onDragOver={allowDrop} onDrop={drop}>
         <tr className="bg-plate">
           <th scope="rowgroup" colSpan={BEFORE_ROLE} className="px-2 text-left font-bold">

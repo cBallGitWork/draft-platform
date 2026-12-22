@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { STAT_CATALOGUE } from "../../convex/scoring/statCatalogueList";
 import { NumberBox } from "../rules/NumberBox";
 import { Problem } from "../ui/Panel";
+import { StatOptions } from "../ui/StatBox";
 import type { OwnStatMade } from "./editing";
 import {
   addPartWords,
@@ -82,11 +83,7 @@ export function OwnStatMaker({ onMake }: { onMake: (made: OwnStatMade) => void }
             <NumberBox label={partWeightLabel(index + 1)} value={part.weight} onChange={(weight) => setPart(index, { ...part, weight })} />
             <span>×</span>
             <select aria-label={partStatLabel(index + 1)} value={part.stat} onChange={(event) => setPart(index, { ...part, stat: event.target.value })} className="text-box min-w-0 grow">
-              {CATALOGUE_BY_NAME.map((entry) => (
-                <option key={entry.stat} value={entry.stat}>
-                  {entry.name}
-                </option>
-              ))}
+              <StatOptions stats={CATALOGUE_BY_NAME} />
             </select>
             <button type="button" aria-label={removePartLabel(index + 1)} onClick={() => setParts(parts.filter((_, at) => at !== index))} className="secondary-action">
               {removePartWords}

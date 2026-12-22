@@ -248,6 +248,22 @@ describe("unread", () => {
     expect(latest.letters).toEqual((await ann.letters()).slice(0, LATEST_LETTERS));
     expect(latest.unread).toBe(await ann.unread());
   });
+
+  test(`S16.3: it reads the newest ${LATEST_LETTERS} unread letters too, though newer ones are read`, async () => {
+    await addManagers(t, leagueId, [ANN]);
+    const commissioner = await mailOf(COMMISSIONER);
+    for (let letter = 0; letter < 2 * LATEST_LETTERS; letter += 1) {
+      vi.advanceTimersByTime(MINUTE_MS);
+      await commissioner.writeToLeague(`Letter ${letter}`, "Hello");
+    }
+    const ann = await mailOf(ANN);
+    for (const letter of (await ann.letters()).slice(0, LATEST_LETTERS)) await ann.open(letter.letterId);
+
+    const latest = (await (await actingAs(t, ANN)).query(api.mail.mail.latest, { leagueId }))!;
+    expect(latest.letters.every(({ read }) => read)).toBe(true);
+    expect(latest.unreadLetters).toEqual((await ann.letters()).slice(LATEST_LETTERS, 2 * LATEST_LETTERS));
+    expect(latest.unread).toBeGreaterThan(LATEST_LETTERS);
+  });
 });
 
 describe("the commissioner's letter to the league", () => {

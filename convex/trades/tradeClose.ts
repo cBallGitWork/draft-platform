@@ -82,15 +82,23 @@ export async function closeOffer(ctx: MutationCtx, offer: Doc<"tradeOffers">, cl
 export const deadlinePassed = (offer: Doc<"tradeOffers">, deadlines: LeagueDeadlines, now: number) =>
   deadlinePassedSince(deadlines, offer.madeAt, now);
 
-/** Closes each open offer holding a player who just left `teamId`'s squad. */
-export async function closeOffersHolding(ctx: MutationCtx, leagueId: Id<"leagues">, teamId: Id<"teams">, playerCodes: readonly number[]): Promise<void> {
+/** Closes each open offer holding a player who just left `teamId`'s squad. `offers` is the league's,
+ *  read once by a caller that closes many times (the waiver run): each closed here is taken out of it. */
+export async function closeOffersHolding(
+  ctx: MutationCtx,
+  leagueId: Id<"leagues">,
+  teamId: Id<"teams">,
+  playerCodes: readonly number[],
+  offers?: Set<Doc<"tradeOffers">>,
+): Promise<void> {
   const left = new Set(playerCodes);
   const { name: teamName } = await teamIn(ctx, leagueId, teamId);
-  for (const offer of await leagueOffers(ctx, leagueId)) {
+  for (const offer of offers ?? (await leagueOffers(ctx, leagueId))) {
     if (offer.review !== undefined) continue;
     const gone = [...offer.gives, ...offer.gets].find((code) => left.has(code));
     if (gone === undefined) continue;
     await closeOffer(ctx, offer, { why: "playerLeft", playerName: await tradedName(ctx, gone), teamName });
+    offers?.delete(offer);
   }
 }
 
@@ -115,11 +123,15 @@ export async function closeOffersOfTeam(ctx: MutationCtx, team: Doc<"teams">): P
   }
 }
 
-/** The players, by code, in a trade in review in the league: each is held until it finishes. Read
- *  once and checked per player, so the league's offers aren't read again for each (#1539). */
-export async function heldInReview(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Set<number>> {
-  const offers = await leagueOffers(ctx, leagueId);
+/** The players, by code, in a trade in review among `offers`: each is held until it finishes. */
+export function heldAmong(offers: readonly Doc<"tradeOffers">[]): Set<number> {
   return new Set(offers.flatMap((offer) => (offer.review === undefined ? [] : [...offer.gives, ...offer.gets])));
+}
+
+/** The players held in the league (`heldAmong`). Read once and checked per player, so the league's
+ *  offers aren't read again for each (#1539). */
+export async function heldInReview(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Set<number>> {
+  return heldAmong(await leagueOffers(ctx, leagueId));
 }
 
 /** Why an open offer should be closed at `now`, if it should: the deadline has passed since it was

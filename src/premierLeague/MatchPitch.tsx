@@ -51,11 +51,12 @@ const formationOf = (men: MatchMan[]) => onPitch(men)[0]?.formationPlace?.format
 
 /** Where a man stands, in hundredths of the pitch from its top-left corner. A side's lines run up
  *  from its keeper and its places from its own right, so home's run right to left and away's, facing
- *  the other way, left to right. */
-function standingOf(man: MatchMan, side: Side, men: MatchMan[]): CSSProperties {
+ *  the other way, left to right. Lines are sized by the places of `placed`, his side's men on the
+ *  pitch and off it, so a man missing from the pitch leaves a gap and moves nobody. */
+function standingOf(man: MatchMan, side: Side, placed: MatchMan[]): CSSProperties {
   const { line, place } = man.formationPlace!;
-  const lines = Math.max(...men.map((each) => each.formationPlace!.line));
-  const onLine = men.filter((each) => each.formationPlace!.line === line).length;
+  const lines = Math.max(...placed.map((each) => each.formationPlace!.line));
+  const onLine = Math.max(...placed.filter((each) => each.formationPlace!.line === line).map((each) => each.formationPlace!.place)) + 1;
   const up = lines === 0 ? KEEPER_AT : KEEPER_AT + (line * (FRONT_AT - KEEPER_AT)) / lines;
   const across = ((place + 0.5) / onLine) * 100;
   return side === "home" ? { top: `${100 - up}%`, left: `${100 - across}%` } : { top: `${up}%`, left: `${across}%` };
@@ -64,8 +65,10 @@ function standingOf(man: MatchMan, side: Side, men: MatchMan[]): CSSProperties {
 /** Both lineups on one pitch, under a head naming each side and its formation, away's left as it
  *  attacks down the pitch and home's right (the approved picture). */
 export function MatchPitch({ home, away, men, pick }: { home: Club; away: Club; men: MatchMan[]; pick(playerCode: number): void }) {
+  const bySide = (each: MatchMan[]) => ({ home: each.filter((man) => man.side === "home"), away: each.filter((man) => man.side === "away") });
   const standing = onPitch(standingNow(men));
-  const sides = { home: standing.filter((man) => man.side === "home"), away: standing.filter((man) => man.side === "away") };
+  const sides = bySide(standing);
+  const placed = bySide([...onPitch(men), ...standing]);
   return (
     <Panel title={sideFormationWords(away.name, formationOf(sides.away))} aside={sideFormationWords(home.name, formationOf(sides.home))}>
       <div style={PITCH_ROOM_STYLE} className="pitch-room-full p-2">
@@ -73,7 +76,7 @@ export function MatchPitch({ home, away, men, pick }: { home: Club; away: Club; 
           <PitchLines />
           <ul aria-label={matchPitchLabel(home.name, away.name)} className="absolute inset-0">
             {(["away", "home"] as const).flatMap((side) =>
-              sides[side].map((man) => <PitchMan key={man.playerCode} man={man} club={side === "home" ? home : away} style={standingOf(man, side, sides[side])} pick={pick} />),
+              sides[side].map((man) => <PitchMan key={man.playerCode} man={man} club={side === "home" ? home : away} style={standingOf(man, side, placed[side])} pick={pick} />),
             )}
           </ul>
         </div>

@@ -7,7 +7,7 @@ import { playerPositionsNow } from "../positions/playerPositions";
 import { position } from "../schema";
 import { listedPlayers, ownListPlayer, shortlistOf } from "../scouting/shortlist";
 import { memberOf, ownTeam, playerOrRefuse, refuse, teamIn } from "../shared/leagueAccess";
-import { heldPlayerByCode, isCurrent } from "../shared/players";
+import { hasLeft, heldPlayerByCode } from "../shared/players";
 import { placeOf } from "../squads/squadPlace";
 import { DRAFT_LIST_MOST } from "./draftLimits";
 import { withAPosition } from "./undrafted";
@@ -107,7 +107,7 @@ export const add = mutation({
   handler: async (ctx, { leagueId, playerCode, list }) => {
     const team = await ownTeam(ctx, leagueId);
     const player = await playerOrRefuse(ctx, playerCode);
-    if (!isCurrent(player)) refuse(draftListRefusals.playerGone(player.name));
+    if (hasLeft(player)) refuse(draftListRefusals.playerGone(player.name));
     if (list === "queue") await refuseForQueue(ctx, leagueId, player);
     await putOn(ctx, team, list, [playerCode]);
     return null;
@@ -149,7 +149,7 @@ async function shortlistedToQueue(ctx: QueryCtx, team: Doc<"teams">): Promise<Do
         : [],
     ),
   );
-  const staying = players.flat().filter(isCurrent);
+  const staying = players.flat().filter((player) => !hasLeft(player));
   return (await withAPosition(staying, await positionedIn(ctx, team.leagueId))).sort((one, another) => one.name.localeCompare(another.name));
 }
 
@@ -165,7 +165,7 @@ export const addFromShortlist = mutation({
     if (!(await shortlistOf(ctx, team._id)).some((entry) => entry.playerCode === playerCode)) {
       refuse(draftListRefusals.notShortlisted(player.name));
     }
-    if (!isCurrent(player)) refuse(draftListRefusals.playerGone(player.name));
+    if (hasLeft(player)) refuse(draftListRefusals.playerGone(player.name));
     await refuseForQueue(ctx, leagueId, player);
     await putOn(ctx, team, "queue", [playerCode]);
     return null;
@@ -203,7 +203,8 @@ export const remove = mutation({
 });
 
 /** Moves a player in the caller's own queue to `place`, 1 the top, the players between shifting
- *  one place to make room. */
+ *  one place to make room. Places count the players he sees (`mine`): one hidden with no position
+ *  (`S04.34`) has none, and keeps his order among the rest. */
 export const move = mutation({
   args: { ...playerInLeague, place: v.number() },
   returns: v.null(),
@@ -214,10 +215,15 @@ export const move = mutation({
       const player = await playerOrRefuse(ctx, playerCode);
       return refuse(draftListRefusals.notQueued(player.name));
     }
-    const count = lists.queue.length;
+    const positioned = await positionedIn(ctx, leagueId);
+    const seen = await withAPosition(lists.queue.map((code) => ({ code })), positioned);
+    const count = seen.length;
     if (!Number.isInteger(place) || place < 1 || place > count) refuse(draftListRefusals.noPlace(count));
     const rest = lists.queue.filter((code) => code !== playerCode);
-    await ctx.db.patch("draftLists", lists._id, { queue: [...rest.slice(0, place - 1), playerCode, ...rest.slice(place - 1)] });
+    // Right after the player he sees above that place, or at the top.
+    const above = seen.filter(({ code }) => code !== playerCode)[place - 2];
+    const index = above === undefined ? 0 : rest.indexOf(above.code) + 1;
+    await ctx.db.patch("draftLists", lists._id, { queue: [...rest.slice(0, index), playerCode, ...rest.slice(index)] });
     return null;
   },
 });

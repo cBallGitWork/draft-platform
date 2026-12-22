@@ -3,6 +3,7 @@ import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { PREMIER_LEAGUE } from "../shared/competitions";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { byKickoff } from "../shared/fixtures";
+import { groupedBy } from "../shared/groupedBy";
 import { seasonStartYear } from "../shared/time";
 import type { ScheduledMatch } from "./deadline";
 import { GAMEWEEKS_MOST } from "./usedGameweeks";
@@ -21,13 +22,10 @@ import { firstKickoffs } from "./gameweekStarts";
 
 /** Matches by the season their kickoff falls in; one with no kickoff time is in none. */
 function bySeason<Match extends ScheduledMatch>(matches: readonly Match[]): Map<number, Match[]> {
-  const seasons = new Map<number, Match[]>();
-  for (const match of matches) {
-    if (match.kickoff === null) continue;
-    const season = seasonStartYear(match.kickoff);
-    seasons.set(season, [...(seasons.get(season) ?? []), match]);
-  }
-  return seasons;
+  return groupedBy(
+    matches.filter((match): match is Match & { kickoff: number } => match.kickoff !== null),
+    ({ kickoff }) => seasonStartYear(kickoff),
+  );
 }
 
 /** Each recorded round's first kickoff in `season`, by round. */

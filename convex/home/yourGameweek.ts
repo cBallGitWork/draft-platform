@@ -71,7 +71,7 @@ export const yourGameweek = v.object({
 export type YourGameweek = Infer<typeof yourGameweek>;
 
 type HeldPlayer = Doc<"players">;
-/** This gameweek, and the teams `team` meets in it (a league average or a bye is none). */
+/** This gameweek, and the teams `team` meets in it (a league average, a bye or total points is none). */
 export type ThisGameweek = { gameweek: number; opponents: readonly Id<"teams">[] };
 const newsOf = (player: HeldPlayer): FlaggedPlayer[] =>
   player.news ? [{ playerCode: player.code, name: player.name, news: player.news, chanceOfPlaying: player.chanceOfPlaying ?? null }] : [];

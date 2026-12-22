@@ -196,7 +196,7 @@ describe("read against the squad as it is now", () => {
     const squadNow = [...SQUAD.filter((playerCode) => playerCode !== goneStarter), FREE_AGENT];
 
     const held = await ann.mine(NEXT);
-    expect(shownLineup(opened, opened, squadNow)).toEqual({ starters: held.starters, bench: held.bench });
+    expect(shownLineup(opened, opened, squadNow)).toEqual({ starters: held.starters, bench: held.bench, vacated: held.vacated });
   });
 });
 

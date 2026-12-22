@@ -8,7 +8,7 @@ import { playerCardWords } from "../../../shared/words";
 import { MoreLink } from "../../../ui/MoreLink";
 import { CloseButton } from "../../../ui/Panel";
 import { Placeholder } from "../../../ui/Placeholder";
-import { PositionChip } from "../../../ui/PositionChip";
+import { PositionChips } from "../../../ui/PositionChip";
 import { StarRating } from "../../../ui/StarRating";
 import { starsIn } from "../../../../convex/stars/bestRole";
 import { markOf } from "../focusMarks";
@@ -127,9 +127,7 @@ export function TacticsPlayerPanel({
       <dl className="grid grid-cols-facts items-center gap-x-3 gap-y-2 px-3 py-2">
         <dt className="text-muted">{playsHead}</dt>
         <dd className="flex gap-1">
-          {player.positions.map((position) => (
-            <PositionChip key={position} label={position} />
-          ))}
+          <PositionChips positions={player.positions} />
         </dd>
         <dt className="text-muted">{nextThreeHead}</dt>
         <dd>{row !== undefined && <NextMatches matches={row.nextFixtures} />}</dd>
