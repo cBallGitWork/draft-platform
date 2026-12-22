@@ -12,6 +12,8 @@ const POLL_INTERVAL_MS = 50;
 const DEATH_WAIT_MS = 2_500;
 // Generous, so a slow runner still gets there; the signal test's own timeout below allows for it.
 const PID_FILE_WAIT_MS = 10_000;
+// For the tests that send no signal: vitest's own 5s would fail them on a busy runner.
+const UNSIGNALLED_TEST_TIMEOUT_MS = 2 * PID_FILE_WAIT_MS;
 // Time allowed for the wrapper to exit once signalled, and for its output to close once it has
 // exited. The signal test's timeout is twice every wait it can sit through (coverage about doubles
 // test time), so each stuck step fails with its own message, not vitest's generic timeout (#2034).
@@ -99,7 +101,7 @@ function grandchildCommand(pidFile) {
 test("a quick command's exit code passes through the wrapper", async () => {
   expect((await run(["5", "sh", "-c", "exit 0"])).code).toBe(0);
   expect((await run(["5", "sh", "-c", "exit 3"])).code).toBe(3);
-});
+}, UNSIGNALLED_TEST_TIMEOUT_MS);
 
 test("a command that outlasts the deadline is killed near it, and the wrapper fails saying why", async () => {
   // It spins for at most a minute: if the suite itself is killed mid-test, this wrapper dies with
@@ -107,9 +109,9 @@ test("a command that outlasts the deadline is killed near it, and the wrapper fa
   const { code, output, seconds } = await run(["1", "sh", "-c", spinFor(60)]);
   expect(code).toBe(1);
   expect(output).toContain(DEADLINE_MESSAGE);
-  // No upper bound: a busy runner can take seconds more, and the message proves the deadline did it.
+  // No tight upper bound: a busy runner can take seconds more, and the message proves the deadline did it.
   expect(seconds).toBeGreaterThanOrEqual(1);
-});
+}, UNSIGNALLED_TEST_TIMEOUT_MS);
 
 test("at the deadline the command's own children die too, not just the command", async () => {
   const pidFile = grandchildPidFile();
@@ -118,7 +120,7 @@ test("at the deadline the command's own children die too, not just the command",
   expect(code).toBe(1);
   expect(output).toContain("deadline");
   expect(await waitUntilDead(await waitForPid(pidFile))).toBe(true);
-}, 2 * PID_FILE_WAIT_MS);
+}, UNSIGNALLED_TEST_TIMEOUT_MS);
 
 test("a signal to the wrapper reaches the command's group, which sits outside the terminal's", async () => {
   const pidFile = grandchildPidFile();
