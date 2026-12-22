@@ -3,11 +3,13 @@ import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { commissionerAskRefusals } from "../../../convex/leagues/commissionerAsks";
 import { askVotedDownLetter, askVoteLetter, commissionerSubject, displayNameOf } from "../../../convex/mail/letterWords";
+import { HOUR_MS } from "../../../convex/shared/time";
 import { REVIEW_MS } from "../../../convex/trades/tradeLimits";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { draftSteps } from "../../support/convex/draft.harness";
-import { ADMIN, actingAs, LEAGUE_NAME, leagueRow, lettersTo, MANAGERS, noCommissionerLeague, type TestConvex } from "../../support/convex/leagues.harness";
-import { expectRefused, pendingJobs } from "../../support/convex/test.harness";
+import { deletes, undoes } from "../../support/convex/leagueDeletion.harness";
+import { ADMIN, actingAs, addManager, LEAGUE_NAME, leagueRow, lettersTo, MANAGERS, noCommissionerLeague, type TestConvex } from "../../support/convex/leagues.harness";
+import { elapse, expectRefused, pendingJobs } from "../../support/convex/test.harness";
 import { leagueHomeOf } from "../../support/convex/screenReads.harness";
 
 // Asking to be commissioner of a league with none (spec/01 S01.3, S01.6-S01.9, S01.2's button;
@@ -86,6 +88,37 @@ describe("an ask to be commissioner goes to a league vote", () => {
     await voteEnds();
     await askToRun(OTHER);
     expect((await askRows()).filter((row) => row.decision === undefined).map((row) => row.email)).toEqual([OTHER]);
+  });
+
+  test("S01.7 an asker who leaves takes their vote with them, so another manager can ask at once", async () => {
+    await addManager(t, leagueId, MANAGERS[3]);
+    await askToRun(ASKER);
+    await (await actingAs(t, ASKER)).mutation(api.leagues.teams.leave, { leagueId });
+    expect(await pendingJobs(t, internal.leagues.commissionerAsks.finishVote)).toEqual([]);
+    expect(await lettersTo(t, ASKER)).not.toContainEqual(askVotedDownLetter);
+
+    await askToRun(OTHER);
+    expect((await askRows()).filter((row) => row.decision === undefined).map((row) => row.email)).toEqual([OTHER]);
+  });
+
+  test("S01.6 the vote's clock stops while the league is frozen for deletion, and an undo gives back the time that was left", async () => {
+    await askToRun(ASKER);
+    await vote(SET_UP_BY, "for");
+    await elapse(t, HOUR_MS);
+    await deletes(t, ADMIN, leagueId);
+
+    // Its 24 hours are up while the league is frozen: nobody could vote, so it isn't lost.
+    await elapse(t, REVIEW_MS - HOUR_MS / 2);
+    expect((await askRows())[0].decision).toBeUndefined();
+    expect(await lettersTo(t, ASKER)).not.toContainEqual(askVotedDownLetter);
+
+    await undoes(t, ADMIN, leagueId);
+    expect((await askRows())[0].vote?.endsAt).toBe(Date.now() + REVIEW_MS - HOUR_MS);
+    await elapse(t, REVIEW_MS - 2 * HOUR_MS);
+    expect((await askRows())[0].decision).toBeUndefined();
+    await elapse(t, HOUR_MS);
+    expect((await askRows())[0].decision).toBe("refused");
+    expect(await lettersTo(t, ASKER)).toContainEqual(askVotedDownLetter);
   });
 
   test("S01.7 Mail and league home say when another manager's vote runs", async () => {

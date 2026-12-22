@@ -19,13 +19,15 @@ import { nameKey, typedName } from "../shared/typedText";
 import { nameOnJoining } from "../signIn/displayName";
 import { recordEvent } from "../mail/letters";
 import { closeOffersOfTeam } from "../trades/tradeClose";
+import { passReviews } from "../trades/tradeReviewers";
 import { withdrawClaimsOfTeam } from "../waivers/waiverClaims";
 import { seasonRules } from "../rules/rulesHistory";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { storeBegunFixtures } from "../table/playedFixtures";
+import { endAskOf } from "./commissionerAsks";
 import { TEAM_COLOURS_MOST, TEAM_NAME_MAX } from "./leagueLimits";
 import { startingColours, teamColours } from "../shared/teamColours";
-import { cancelLiveInvites } from "../joining/liveInvites";
+import { cancelLiveInvites, waitingRequestOf } from "../joining/liveInvites";
 import { draftHasStarted, draftOf } from "../draft/draftRow";
 import { rescheduleIfOnTheClock } from "../draft/draftClock";
 import { afterTakeBack } from "../draft/draftTimeouts";
@@ -76,7 +78,8 @@ export function hasRoomForNewTeam(teams: Doc<"teams">[], league: Doc<"leagues">,
 }
 
 /** Makes this email a manager in the league: of the vacated team `vacatedTeamId`, or of a new
- *  team while the league is under its maximum (spec/13, Teams), and lets them sign in. Every
+ *  team while the league is under its maximum (spec/13, Teams), and lets them sign in. A request of
+ *  theirs waiting to join the league is settled, whichever way they got in. Every
  *  refusal comes before anything is written, so a caller may catch one: invites (#73) do. */
 export async function putOnTeam(
   ctx: MutationCtx,
@@ -104,6 +107,8 @@ export async function putOnTeam(
     if (draft?.timeouts !== undefined) await ctx.db.patch("drafts", draft._id, { timeouts: afterTakeBack(draft.timeouts, vacated._id) });
     // And with empty lists: auto-pick used the old manager's while the team had none, and he never sees them (S04.15).
     await clearDraftLists(ctx, vacated._id);
+    // And a trade of the team's in review is now his: if he was its reviewer, it goes to whoever is next (spec/08).
+    await passReviews(ctx, league._id);
     ({ _id: teamId, name: teamName } = vacated);
   } else {
     // A new team redraws the round robin, so the gameweeks already begun are stored first (#137).
@@ -115,6 +120,8 @@ export async function putOnTeam(
   }
   await admitEmail(ctx, email);
   await nameOnJoining(ctx, league, email);
+  const request = await waitingRequestOf(ctx, league._id, email);
+  if (request !== null) await ctx.db.patch("joinRequests", request._id, { decision: "approved" });
   return { teamId, teamName };
 }
 
@@ -169,7 +176,8 @@ export async function leaveTeam(ctx: MutationCtx, team: Doc<"teams">, email: str
 }
 
 /** The team loses its manager, `email`, by removal or leaving alike (spec/13, Leaving): a pick of
- *  its on the clock is made at once, and their live invites to the league are cancelled (#133).
+ *  its on the clock is made at once, their live invites to the league are cancelled (#133), and
+ *  their ask to be its commissioner ends, so another manager can ask (S01.7).
  *  With no manager it is on the auto team (spec/09), so its open trade offers close (spec/08) and
  *  its pending waiver claims are withdrawn (#1464). Each caller files its own event after. */
 async function vacateTeam(ctx: MutationCtx, team: Doc<"teams">, email: string): Promise<void> {
@@ -178,6 +186,7 @@ async function vacateTeam(ctx: MutationCtx, team: Doc<"teams">, email: string): 
   await closeOffersOfTeam(ctx, team);
   await withdrawClaimsOfTeam(ctx, team);
   await cancelLiveInvites(ctx, team.leagueId, email);
+  await endAskOf(ctx, team.leagueId, email);
 }
 
 /** spec/04, Auto-pick (S04.5): a team that has just lost its manager while its pick is on the clock is

@@ -69,6 +69,32 @@ describe("when the league is handed to a new commissioner during a review", () =
   });
 });
 
+describe("when the commissioner is handed a team in a trade during its review, the trade is now his own, so", () => {
+  const handedAnnsTeam = async () => {
+    await (await actingAs(w.t, ANN)).mutation(api.leagues.teams.leave, { leagueId: w.leagueId });
+    await addManager(w.t, w.leagueId, COMMISSIONER, w.annsTeam);
+  };
+
+  test("it goes to the co-commissioner, and he may no longer Block it", async () => {
+    await nameCoCommissioner(CO_COMMISSIONER);
+    const offerId = await w.annTradesForSaka();
+    await handedAnnsTeam();
+
+    expect(await w.subjectsTo(CO_COMMISSIONER)).toContain(BLOCK_IT);
+    await expectRefused(w.block(COMMISSIONER, offerId), reviewRefusals.notYourBlock);
+    await w.block(CO_COMMISSIONER, offerId);
+    expect(await w.offers()).toEqual([]);
+  });
+
+  test("with no co-commissioner, it goes to a league vote", async () => {
+    await w.annTradesForSaka();
+    await handedAnnsTeam();
+
+    expect(await w.subjectsTo(CAT)).toContain(`Vote on the trade between ${TEAM_1} and ${TEAM_2}`);
+    expect((await offersTab(BOB))[0]).toMatchObject({ reviewer: "vote" });
+  });
+});
+
 describe("a trade the commissioner is in, reviewed by the co-commissioner,", () => {
   let offerId: Awaited<ReturnType<TradeLeague["annTradesForSaka"]>>;
   beforeEach(async () => {

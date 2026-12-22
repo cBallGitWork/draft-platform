@@ -6,10 +6,12 @@ import {
   askToJoin,
   emailsTo,
   finishWhatIsDueNow,
+  invite,
   invitesPage,
   joinPageAs,
   lastEmailTo,
   makeLink,
+  openLastLinkTo,
 } from "../../support/convex/joining.harness";
 import { joiningRefusals } from "../../../convex/joining/joining";
 import { ROWS_SHOWN } from "../../../convex/joining/joiningShared";
@@ -151,6 +153,39 @@ describe("a join request", () => {
 
     await everyJobRuns(t);
     expect(emailsTo(sent, ANN)).toHaveLength(1);
+  });
+
+  test("approved just before the league is deleted, its email waits, and goes once the deletion is undone (spec/13)", async () => {
+    const requestId = await askToJoin(t, leagueId, token, ANN);
+    await (await asCommissioner(t)).mutation(api.joining.joinRequests.approve, { requestId });
+    await deletes(t, COMMISSIONER, leagueId);
+    expect(emailsTo(sent, ANN)).toEqual([]);
+
+    await undoes(t, COMMISSIONER, leagueId);
+    await everyJobRuns(t);
+    expect(emailsTo(sent, ANN)).toHaveLength(1);
+  });
+});
+
+describe("a waiting request, once the person is in another way, is settled", () => {
+  const expectSettled = async () => {
+    expect(await waitingRequests()).toEqual([]);
+    expect(await (await actingAs(t, ANN)).query(api.joining.joinRequests.waitingMine, {})).toEqual([]);
+  };
+  beforeEach(async () => {
+    await askToJoin(t, leagueId, token, ANN);
+  });
+
+  test("by an emailed invite", async () => {
+    await invite(t, leagueId, ANN);
+    await openLastLinkTo(t, sent, ANN);
+    expect((await joinPageFor(ANN))?.standing).toBe("inLeague");
+    await expectSettled();
+  });
+
+  test("by the admin adding them", async () => {
+    await addManagers(t, leagueId, [ANN]);
+    await expectSettled();
   });
 });
 
