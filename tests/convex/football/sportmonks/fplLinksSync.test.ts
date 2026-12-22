@@ -6,7 +6,7 @@
 import { expect, test } from "vitest";
 import { internal } from "../../../../convex/_generated/api";
 import { SPORTMONKS_STAT_IDS } from "../../../../convex/football/sportmonks/sportmonksStats";
-import { bothFeedsHeld, pastMatchesHeld } from "../../../support/convex/sportmonks.harness";
+import { bothFeedsHeld, pastMatchesHeld, PREMIER_LEAGUE } from "../../../support/convex/sportmonks.harness";
 import { freshConvex, type TestConvex } from "../../../support/convex/test.harness";
 import { CLUB_CODE, PLAYER_CODE } from "../../../support/recorded/fpl.payloads";
 import { SM_PL } from "../../../support/recorded/sportmonks.payloads";
@@ -18,7 +18,7 @@ const links = internal.football.sportmonks.fplLinksSync;
 async function livePlays(t: TestConvex, playerId: number, minutes: number, readAt: number) {
   const man = { playerId, teamId: SM_PL.arsenal, started: false, formationField: null, formationPosition: null, stats: [{ typeId: SPORTMONKS_STAT_IDS.minutes, value: minutes }] };
   const score = { fixtureCode: SM_PL.arsenalCoventry, state: "live" as const, homeGoals: 0, awayGoals: 0, minutes: 80, clockLabel: null };
-  await t.mutation(internal.football.sportmonks.sportmonksLive.writeMatch, { score, men: [man], events: [], ruledAssists: [], readAt });
+  await t.mutation(internal.football.sportmonks.sportmonksLive.writeMatch, { competition: PREMIER_LEAGUE, score, men: [man], events: [], ruledAssists: [], readAt });
 }
 
 test("the link run links every club and match and every man but the two strangers, and counts them", async () => {

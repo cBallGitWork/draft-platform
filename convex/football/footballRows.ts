@@ -300,6 +300,6 @@ async function upsertEach<Table extends FootballTable>(
 
 /** Every field the feed sent equals the held one. The records are flat, so `===` compares them;
  *  `droppedAt` is the platform's, never sent, so it is not compared. */
-export function sameFields(row: Record<string, Value | undefined>, held: Record<string, Value | undefined>): boolean {
+function sameFields(row: Record<string, Value | undefined>, held: Record<string, Value | undefined>): boolean {
   return Object.keys(row).every((field) => row[field] === held[field]);
 }

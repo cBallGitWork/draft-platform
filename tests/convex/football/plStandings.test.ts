@@ -3,6 +3,7 @@ import { api, internal } from "../../../convex/_generated/api";
 import { pointsOverrideRefusals } from "../../../convex/football/plPointsOverrides";
 import type { ScoreRead } from "../../../convex/football/scoreReads";
 import { refusals } from "../../../convex/shared/leagueAccess";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { HOUR_MS } from "../../../convex/shared/time";
 import { actingAs } from "../../support/convex/leagues.harness";
 import { syncRun } from "../../support/convex/footballSync.harness";
@@ -70,7 +71,7 @@ function coventrySunderland() {
 }
 
 function read(t: TestConvex, readAt: number, score: Omit<ScoreRead, "fixtureCode">, fixtureCode: number) {
-  return t.mutation(internal.football.matchScores.upsertScores, { feed: "pl", readAt, reads: [{ fixtureCode, ...score }] });
+  return t.mutation(internal.football.matchScores.upsertScores, { feed: "pl", competition: PREMIER_LEAGUE, readAt, reads: [{ fixtureCode, ...score }] });
 }
 
 // 1.4s alone and up to 3.9s on a busy core (27 Oct 2026), too near vitest's 5s; none of it is spare (#473).

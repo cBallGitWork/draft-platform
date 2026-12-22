@@ -14,7 +14,8 @@ import { mapSportmonksMatch } from "./sportmonksMatch";
 import { blankGoalAssists } from "./sportmonksAssists";
 import { halfTimeReached, sportmonksPlayerStats, withLastRead } from "./sportmonksPlayerStats";
 import { SPORTMONKS, type RawFixture } from "./sportmonksRaw";
-import { competitionNamed, competitionsHeld, scoreOf, writeScore } from "./sportmonksSync";
+import { scoreOf, upsertScore } from "../matchScores";
+import { competitionNamed, competitionsHeld } from "./sportmonksSync";
 import { sameValue } from "../../scouting/scoutingPlayers";
 import { noteFirstMinutes } from "./firstMinutes";
 import { chainedTick } from "../../stats/liveTicksChained";
@@ -81,7 +82,7 @@ export const tick = internalAction({
         // Each competition with a match on is its own row: one the plan refuses fails alone.
         for (const competition of new Set(live.map((match) => match.competition))) {
           const codes = live.filter((match) => match.competition === competition).map(({ fixtureCode }) => fixtureCode);
-          const outcome = await tickCompetition(ctx, token, codes, ranAt);
+          const outcome = await tickCompetition(ctx, token, competition, codes, ranAt);
           await ctx.runMutation(internal.football.sportmonks.sportmonksLive.recordTick, { competition, ranAt, outcome });
         }
         return live.length > 0;
@@ -119,20 +120,26 @@ export const readRound = internalAction({
     if (token === null) throw new Error(`This deployment has no ${SPORTMONKS} token, so gameweek ${args.gameweek} can't be read`);
     const codes = await ctx.runQuery(internal.football.sportmonks.sportmonksLive.roundMatches, args);
     if (codes.length === 0) throw new Error(`Competition ${args.competition} holds no matches in gameweek ${args.gameweek}`);
-    const outcome = await tickCompetition(ctx, token, codes, Date.now());
+    const outcome = await tickCompetition(ctx, token, args.competition, codes, Date.now());
     if (!outcome.ok) throw new Error(outcome.error);
     return outcome.matches;
   },
 });
 
 /** One competition's live matches read, `MULTI_FIXTURES_MAX` to a call, and written. */
-async function tickCompetition(ctx: ActionCtx, token: string, live: number[], ranAt: number): Promise<Infer<typeof sideRunFields.outcome>> {
+async function tickCompetition(
+  ctx: ActionCtx,
+  token: string,
+  competition: number,
+  live: number[],
+  ranAt: number,
+): Promise<Infer<typeof sideRunFields.outcome>> {
   try {
     const matches: MatchOutcome[] = [];
     for (let start = 0; start < live.length; start += MULTI_FIXTURES_MAX) {
       const codes = live.slice(start, start + MULTI_FIXTURES_MAX);
       const { data } = await getData<RawFixture[]>(liveFixturesUrl(codes), token);
-      for (const fixtureCode of codes) matches.push(await writeLiveMatch(ctx, fixtureCode, data, ranAt));
+      for (const fixtureCode of codes) matches.push(await writeLiveMatch(ctx, competition, fixtureCode, data, ranAt));
     }
     return { ok: true, matches };
   } catch (error: unknown) {
@@ -142,14 +149,14 @@ async function tickCompetition(ctx: ActionCtx, token: string, live: number[], ra
 
 /** One match from a live read, written; a match the read left out, or one it couldn't map, is
  *  that match's failure on the row, and the rest go on. */
-async function writeLiveMatch(ctx: ActionCtx, fixtureCode: number, read: RawFixture[], readAt: number): Promise<MatchOutcome> {
+async function writeLiveMatch(ctx: ActionCtx, competition: number, fixtureCode: number, read: RawFixture[], readAt: number): Promise<MatchOutcome> {
   try {
     const raw = read.find((match) => match.id === fixtureCode);
     if (raw === undefined) throw new Error(`${SPORTMONKS} sent no match ${fixtureCode}`);
     const match = mapSportmonksMatch(raw);
     const { score, men, events } = match;
     const ruledAssists = blankGoalAssists(match);
-    await ctx.runMutation(internal.football.sportmonks.sportmonksLive.writeMatch, { score, men, events, ruledAssists, readAt });
+    await ctx.runMutation(internal.football.sportmonks.sportmonksLive.writeMatch, { competition, score, men, events, ruledAssists, readAt });
     // The score and lineups are written first: a match whose stats can't be worked out still shows.
     try {
       const { home, away } = sides(raw);
@@ -205,10 +212,17 @@ export const writePlayerStats = internalMutation({
  *  What a read leaves as it was isn't written again only to move `readAt` on, which nothing reads
  *  (#2000). */
 export const writeMatch = internalMutation({
-  args: { score: scoreRead, men: v.array(sportmonksLineupMan), events: v.array(sportmonksEvent), ruledAssists: v.array(ruledAssist), readAt: v.number() },
+  args: {
+    competition: v.number(),
+    score: scoreRead,
+    men: v.array(sportmonksLineupMan),
+    events: v.array(sportmonksEvent),
+    ruledAssists: v.array(ruledAssist),
+    readAt: v.number(),
+  },
   returns: v.null(),
-  handler: async (ctx, { score, men, events, ruledAssists, readAt }) => {
-    await writeScore(ctx, score, readAt, "live");
+  handler: async (ctx, { competition, score, men, events, ruledAssists, readAt }) => {
+    await upsertScore(ctx, { ...score, feed: "sportmonksLive", competition, readAt });
     const { fixtureCode } = score;
     const held = await ctx.db
       .query("sportmonksMatches")

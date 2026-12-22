@@ -37,6 +37,8 @@ const POSTPONED = 104;
 const CELTIC = { code: MADE_UP_CODES, name: "Celtic", shortName: "CEL" };
 const CELTIC_SAKA = { code: MADE_UP_CODES, name: "Saka", fullName: "Bukayo Saka", clubCode: CELTIC.code };
 const THEIR_MATCH = MADE_UP_CODES;
+/** Their match being played, in the Premier League's gameweek number. */
+const THEIR_MATCH_ON = THEIR_MATCH + 1;
 
 const addMatchOf = (ctx: MutationCtx, match: Pick<Doc<"fixtures">, "code" | "gameweek" | "kickoff">, competition: number | undefined, clubs = [ARSENAL.code, CHELSEA.code]) =>
   ctx.db.insert("fixtures", { ...match, homeClubCode: clubs[0], awayClubCode: clubs[1], competition });
@@ -124,6 +126,30 @@ test("S20.39: another competition's match, club and players at it are not found 
   expect(await t.run((ctx) => currentPlayersAt(ctx, CELTIC.code))).toEqual([]);
   expect(await ann.query(api.football.clubPage.ofClub, { leagueId, clubCode: CELTIC.code })).toBeNull();
   expect(await ann.query(api.scouting.clubSquad.ofClub, { leagueId, clubCode: CELTIC.code })).toBeNull();
+});
+
+test("S20.39: another competition's score never reaches a Premier League screen: the table, a gameweek's matches and the match page read the same with it held", async () => {
+  const { t, leagueId } = await premierLeagueHeld();
+  await anotherCompetitionHeld(t);
+  const score = (fixtureCode: number, homeGoals: number) => ({ fixtureCode, state: "live" as const, homeGoals, awayGoals: 0, minutes: 60, clockLabel: null });
+  const write = (competition: number, reads: ReturnType<typeof score>[]) =>
+    t.mutation(internal.football.matchScores.upsertScores, { feed: "sportmonksLive", competition, readAt: NOW, reads });
+  await write(PREMIER_LEAGUE, [score(PLAYING, 1)]);
+  const ann = await actingAs(t, ANN);
+  const screens = async () => ({
+    table: await ann.query(api.football.plStandings.ofSeason, {}),
+    matches: await ann.query(api.football.matchScores.ofGameweek, { gameweek: THIS_GAMEWEEK }),
+    page: await ann.query(api.match.matchPage.ofMatch, { leagueId, fixtureCode: PLAYING }),
+    theirPage: await ann.query(api.match.matchPage.ofMatch, { leagueId, fixtureCode: THEIR_MATCH_ON }),
+  });
+  const before = await screens();
+  // The Premier League's own score shows, as the screen's own fields and no more.
+  expect(before.matches.map(({ fixtureCode, score: shown }) => [fixtureCode, shown?.homeGoals ?? null])).toEqual([[PLAYING, 1], [UP_NEXT, null]]);
+  expect(before.page?.score).toEqual({ state: "live", homeGoals: 1, awayGoals: 0, minutes: 60, clockLabel: null });
+  expect(before.theirPage).toBeNull();
+
+  await write(SCOTTISH, [score(THEIR_MATCH, 5), score(THEIR_MATCH_ON, 5)]);
+  expect(await screens()).toEqual(before);
 });
 
 test("S20.39: a man another competition holds has left the Premier League: still named, never picked up, queued or listed in Scouting", async () => {

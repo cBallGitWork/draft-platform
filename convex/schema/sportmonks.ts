@@ -1,14 +1,14 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
-import { competition, failure, scoreRead, scoreWrites, syncTrigger, tableWrites } from "./football";
+import { competition, failure, scoreWrites, syncTrigger, tableWrites } from "./football";
 import { sideRunFields } from "./live";
 import { matchStatsState } from "./matchStats";
 import { startRecord } from "./positions";
 import { ASSIST_RULE } from "../football/sportmonks/sportmonksAssistRule";
 
 // Sportmonks' reads (#1391) of each competition on the list that is on (#1414), beside its clubs,
-// players and fixtures, which go into the site's own tables (schema/football.ts, #3467). Each row is
-// keyed on Sportmonks' own ids, and a round on its season and number, as a gameweek is.
+// players, fixtures, rounds and scores, which go into the site's own tables (schema/football.ts,
+// #3467). Each row is keyed on Sportmonks' own ids.
 // football/sportmonks/sportmonksSync.ts writes them.
 
 /** One man in a match's lineups, by Sportmonks' player id, with his stats so far. */
@@ -153,14 +153,8 @@ export const sportmonksPastSquadMan = v.object({
   club: v.string(),
 });
 
-/** Which Sportmonks read gave a match's held score: the six-hourly sync's or the live tick's. */
-export const sportmonksReader = v.union(v.literal("sync"), v.literal("live"));
-
 export const sportmonksTables = {
   sportmonksCompetitions: defineTable(sportmonksCompetition).index("by_competition", ["competition"]),
-  /** Each match's newest score and clock, from the six-hourly read or the live one, and which
-   *  gave it: missing only on a score held before #1546. */
-  sportmonksScores: defineTable(scoreRead.extend({ readAt: v.number(), reader: v.optional(sportmonksReader) })).index("by_fixtureCode", ["fixtureCode"]),
   /** Each match's lineups and events as the newest live read gave them, replaced whole by each
    *  that changes them, `readAt` that read's (#2000). */
   sportmonksMatches: defineTable({

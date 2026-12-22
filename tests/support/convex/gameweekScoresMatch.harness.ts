@@ -7,6 +7,7 @@ import { vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import type { PlayerMatchRecord } from "../../../convex/stats/matchRecords";
 import type { matchState } from "../../../convex/schema";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { HOUR_MS } from "../../../convex/shared/time";
 import { GAMEWEEK, holdHullAndEverton, LEAGUE_FULL_TIME_READ, LEAGUE_KICKOFF, scoresLeague, type ScoresLeague } from "./gameweekScores.harness";
 import { insertLockedStatus } from "./footballRows.harness";
@@ -32,6 +33,7 @@ type MatchState = Infer<typeof matchState>;
 export async function scoreRead({ t }: ScoresLeague, state: MatchState, minutes: number, fixtureCode: number = HULL_EVERTON, clockLabel: string | null = null) {
   await t.mutation(internal.football.matchScores.upsertScores, {
     feed: "pl",
+    competition: PREMIER_LEAGUE,
     readAt: Date.now(),
     reads: [{ fixtureCode, state, homeGoals: 1, awayGoals: 2, minutes, clockLabel }],
   });

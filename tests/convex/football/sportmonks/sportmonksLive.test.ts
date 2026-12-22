@@ -14,7 +14,7 @@ import { mapSportmonksMatch } from "../../../../convex/football/sportmonks/sport
 import { halfTimeReached, sportmonksPlayerStats } from "../../../../convex/football/sportmonks/sportmonksPlayerStats";
 import { freshConvex, type TestConvex } from "../../../support/convex/test.harness";
 import { SM, sportmonksLiveRead } from "../../../support/recorded/sportmonks.payloads";
-import { sync, useSportmonks } from "../../../support/convex/sportmonks.harness";
+import { SCOTTISH, sync, useSportmonks } from "../../../support/convex/sportmonks.harness";
 
 useSportmonks();
 
@@ -51,11 +51,11 @@ test("a live read that changes nothing writes no match row and no man's stats ag
   const ruledAssists = blankGoalAssists(match);
   const { home, away } = sides(raw);
   const records = sportmonksPlayerStats({ score, homeTeamId: home, awayTeamId: away, halfTime: halfTimeReached(raw.state_id), men, events });
-  await t.mutation(live.writeMatch, { score, men, events, ruledAssists, readAt: READ_AT });
+  await t.mutation(live.writeMatch, { competition: SCOTTISH, score, men, events, ruledAssists, readAt: READ_AT });
   await t.mutation(live.writePlayerStats, { fixtureCode: SM.oldFirm, records });
 
   // The same read a minute on: the score, the match row and every man's stats left as they were.
-  expect(await writesOf(t, writeMatch, { score, men, events, ruledAssists, readAt: READ_AT + MINUTE })).toBe(0);
+  expect(await writesOf(t, writeMatch, { competition: SCOTTISH, score, men, events, ruledAssists, readAt: READ_AT + MINUTE })).toBe(0);
   expect(await writesOf(t, writePlayerStats, { fixtureCode: SM.oldFirm, records })).toBe(0);
   const [stored] = await t.run((ctx) => ctx.db.query("sportmonksMatches").collect());
   expect(stored.readAt).toBe(READ_AT);
@@ -63,7 +63,7 @@ test("a live read that changes nothing writes no match row and no man's stats ag
   // One man's stats moved: his row alone is written. An event gone: the match row is rewritten.
   const moved = records.map((record, index) => (index === 0 ? { ...record, played: !record.played } : record));
   expect(await writesOf(t, writePlayerStats, { fixtureCode: SM.oldFirm, records: moved })).toBe(1);
-  expect(await writesOf(t, writeMatch, { score, men, events: events.slice(1), ruledAssists, readAt: READ_AT + 2 * MINUTE })).toBe(1);
+  expect(await writesOf(t, writeMatch, { competition: SCOTTISH, score, men, events: events.slice(1), ruledAssists, readAt: READ_AT + 2 * MINUTE })).toBe(1);
   const [rewritten] = await t.run((ctx) => ctx.db.query("sportmonksMatches").collect());
   expect(rewritten).toMatchObject({ events: events.slice(1), readAt: READ_AT + 2 * MINUTE });
 });

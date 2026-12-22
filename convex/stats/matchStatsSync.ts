@@ -12,6 +12,7 @@ import { matchRecords } from "./matchRecords";
 import type { matchWrites } from "./matchStats";
 import { byGameweek, type DueMatch } from "../shared/dueMatches";
 import { FEED_SCHEDULES } from "../shared/feedSchedule";
+import { PREMIER_LEAGUE } from "../shared/competitions";
 import { matchSlots, plStatLines } from "../football/premierLeague/plMatch";
 import { PL_FULL_TIME, readPlFixture, readPlFixtures, readPlPlayerStats, type RawPlFixture } from "../football/premierLeague/premierLeague";
 import { matchStatsSyncFields, syncTrigger, type matchSyncOutcome } from "../schema";
@@ -183,7 +184,7 @@ export async function delayLivePoints(ctx: ActionCtx, fixtureCodes: number[], re
  *  the run, whose matches are already saved. */
 async function writeDueScores(ctx: ActionCtx, readAt: number, scores: ScoreReads) {
   try {
-    return await writeScores(ctx, "pl", readAt, scores);
+    return await writeScores(ctx, { feed: "pl", competition: PREMIER_LEAGUE, readAt }, scores);
   } catch (error: unknown) {
     const problem = logFailure("writing the due matches' scores failed", error);
     const unwritten = scores.reads.map(({ fixtureCode }) => ({ fixtureCode, problem }));

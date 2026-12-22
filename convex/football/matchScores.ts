@@ -3,19 +3,21 @@ import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import { internalMutation, query, type ActionCtx, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { clubRecord, scoreFeed, scoreRead, type matchState, type scoreWrites } from "../schema";
+import { LIVE_WINDOW_MS } from "../shared/dueMatches";
 import { byKickoff, gameweekFixtures } from "../shared/fixtures";
 import { callerEmail } from "../shared/leagueAccess";
 import { clubByCode, clubOf } from "../shared/players";
 import { inBatches } from "../shared/syncRuns";
 import type { ScoreRead, ScoreReads } from "./scoreReads";
-import { PREMIER_LEAGUE } from "../shared/competitions";
 
-// Each match's score and clock, stored (#49, #50; spec/18). Two feeds write it: the football sync
-// every match FPL lists, and the live tick (#28) each match it polls, from the Premier League's
-// list. The newest read wins, with one exception: a feed never moves a match back a state (full
-// time to live, say) that the other feed moved it on to, since a feed lagging a minute behind would
-// otherwise flicker it. A feed may move its own reads back: a match abandoned and reset.
-// Not a field on `fixtures`: a fixture row is FPL's record, rewritten whole by the football sync.
+// Each match's score and clock, stored (#49, #50; spec/18), for every competition read, each row
+// naming its own (S20.39). Sportmonks' six-hourly read writes every match of a season and its live
+// tick each match being played (football/sportmonks/); FPL's football sync and the Premier League's
+// match reads write theirs until #3452. The newest read wins, with one exception: a feed never moves
+// a match back a state (full time to live, say) that another feed moved it on to, since a feed
+// lagging a minute behind would otherwise flicker it. A feed may move its own reads back: a match
+// abandoned and reset.
+// Not a field on `fixtures`: a fixture row is the six-hourly read's record, rewritten whole.
 
 type ScoreFeed = Infer<typeof scoreFeed>;
 type ScoreWrites = Infer<typeof scoreWrites>;
@@ -33,11 +35,14 @@ export const isPlaying = (state: State): state is PlayingState => PLAYING_STATES
 
 const STATE_ORDER: Record<State, number> = { upcoming: 0, live: 1, halfTime: 1, fullTime: 2 };
 
+/** Where a score came from: the feed that read it, the competition it read and when. */
+type ReadFrom = { feed: ScoreFeed; competition: number; readAt: number };
+
 /** One read's scores written in batches of `BATCH_SIZE`, and its problems kept for the run row. */
-export async function writeScores(ctx: ActionCtx, feed: ScoreFeed, readAt: number, { reads, problems }: ScoreReads): Promise<ScoreWrites> {
+export async function writeScores(ctx: ActionCtx, from: ReadFrom, { reads, problems }: ScoreReads): Promise<ScoreWrites> {
   let written = 0;
   for (const batch of inBatches(reads)) {
-    written += await ctx.runMutation(internal.football.matchScores.upsertScores, { feed, readAt, reads: batch });
+    written += await ctx.runMutation(internal.football.matchScores.upsertScores, { ...from, reads: batch });
   }
   return { received: reads.length + problems.length, written, problems };
 }
@@ -45,15 +50,15 @@ export async function writeScores(ctx: ActionCtx, feed: ScoreFeed, readAt: numbe
 /** Each read written over the match's held score where it wins; returns how many rows it wrote. A
  *  read that changes nothing held is not written. */
 export const upsertScores = internalMutation({
-  args: { feed: scoreFeed, readAt: v.number(), reads: v.array(scoreRead) },
+  args: { feed: scoreFeed, competition: v.number(), readAt: v.number(), reads: v.array(scoreRead) },
   returns: v.number(),
-  handler: async (ctx, { feed, readAt, reads }): Promise<number> => {
-    const written = await Promise.all(reads.map((read) => upsertScore(ctx, { ...read, feed, readAt })));
+  handler: async (ctx, { reads, ...from }): Promise<number> => {
+    const written = await Promise.all(reads.map((read) => upsertScore(ctx, { ...read, ...from })));
     return written.filter(Boolean).length;
   },
 });
 
-type HeldScore = Omit<Doc<"matchScores">, "_id" | "_creationTime">;
+type SentScore = ScoreRead & ReadFrom;
 
 /** The match's newest score, or null until a feed has read one. */
 export function scoreOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"matchScores"> | null> {
@@ -63,33 +68,48 @@ export function scoreOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"matchS
     .unique();
 }
 
-async function upsertScore(ctx: MutationCtx, sent: HeldScore): Promise<boolean> {
-  const held = await scoreOf(ctx, sent.fixtureCode);
+/** One read over the match's held score, by the rule above; false when it changed nothing. A match
+ *  being played keeps its held minute when the read has none, as Sportmonks' six-hourly read, asking
+ *  for no periods, never has (#1546). */
+export async function upsertScore(ctx: MutationCtx, read: SentScore): Promise<boolean> {
+  const held = await scoreOf(ctx, read.fixtureCode);
   if (held === null) {
-    await ctx.db.insert("matchScores", { ...sent, competition: PREMIER_LEAGUE, fullTimeAt: sent.state === "fullTime" ? sent.readAt : undefined });
+    const seenEnding = read.state === "fullTime" && !(await playedLongBefore(ctx, read));
+    await ctx.db.insert("matchScores", { ...read, fullTimeAt: seenEnding ? read.readAt : undefined });
     return true;
   }
-  if (!wins(sent, held) || sameScore(sent, held)) return false;
-  await ctx.db.patch("matchScores", held._id, { ...sent, competition: PREMIER_LEAGUE, fullTimeAt: fullTimeAt(sent, held) });
+  if (!wins(read, held)) return false;
+  const keepsMinute = read.minutes === null && isPlaying(read.state) && isPlaying(held.state);
+  const sent = keepsMinute ? { ...read, minutes: held.minutes } : read;
+  if (sameScore(sent, held)) return false;
+  await ctx.db.patch("matchScores", held._id, { ...sent, fullTimeAt: fullTimeAt(sent, held) });
   return true;
+}
+
+/** Whether a match kicked off longer before the read than one is polled for: first read at full
+ *  time then, as a season's first load reads every match played, the read says nothing of when it
+ *  ended, and a gameweek long over would seem to have ended at the load (S20.39). */
+async function playedLongBefore(ctx: QueryCtx, { fixtureCode, readAt }: SentScore): Promise<boolean> {
+  // Of any competition, where shared/fixtures.ts's reads are the Premier League's alone.
+  const match = await ctx.db
+    .query("fixtures")
+    .withIndex("by_code", (q) => q.eq("code", fixtureCode))
+    .unique();
+  const kickoff = match?.kickoff ?? null;
+  return kickoff !== null && kickoff < readAt - LIVE_WINDOW_MS;
 }
 
 /** When the match was first read at full time, the read `sent` written over `held`: kept while it
  *  stays there, and gone once a feed moves it back (#1470). Pure. */
-function fullTimeAt(sent: HeldScore, held: HeldScore): number | undefined {
+function fullTimeAt(sent: SentScore, held: Doc<"matchScores">): number | undefined {
   if (sent.state !== "fullTime") return undefined;
   return held.state === "fullTime" ? held.fullTimeAt : sent.readAt;
 }
 
-/** A read of a match's state, when, and by which feed; none for a score held before its feed was kept. */
-type StateRead = { state: State; readAt: number; feed?: string };
-
-/** The read is no older than the held one, and does not move the other feed's state back. Shared
- *  with Sportmonks' two readers (sportmonks/sportmonksSync.ts writeScore). */
-export function wins(sent: StateRead, held: StateRead): boolean {
+/** The read is no older than the held one, and does not move another feed's state back. */
+function wins(sent: SentScore, held: Doc<"matchScores">): boolean {
   if (sent.readAt < held.readAt) return false;
-  const sameFeed = sent.feed !== undefined && sent.feed === held.feed;
-  return sameFeed || STATE_ORDER[sent.state] >= STATE_ORDER[held.state];
+  return sent.feed === held.feed || STATE_ORDER[sent.state] >= STATE_ORDER[held.state];
 }
 
 function sameScore(sent: ScoreRead, held: ScoreRead): boolean {

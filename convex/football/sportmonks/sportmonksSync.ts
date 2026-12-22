@@ -1,22 +1,21 @@
 import { v, type Infer } from "convex/values";
 import { internal } from "../../_generated/api";
-import type { Doc } from "../../_generated/dataModel";
-import { internalAction, internalMutation, type ActionCtx, type MutationCtx, type QueryCtx } from "../../_generated/server";
+import { internalAction, internalMutation, type ActionCtx, type QueryCtx } from "../../_generated/server";
 import { outcomeOf } from "../../shared/errors";
 import { CRON_TRIGGER, withHeartbeat } from "../../heartbeats/heartbeat";
 import { afterRunLogged } from "../../admin/feedStatuses";
-import { scoreRead, sportmonksReader, sportmonksSyncFields, syncTrigger } from "../../schema";
-import { isPlaying, wins } from "../matchScores";
-import { NO_WRITES, sameFields, syncFixtures, syncTable } from "../footballRows";
+import { sportmonksSyncFields, syncTrigger } from "../../schema";
+import { writeScores } from "../matchScores";
+import { NO_WRITES, syncFixtures, syncTable } from "../footballRows";
 import { readSportmonks, SEEDED_COMPETITIONS, sportmonksToken, type SportmonksCompetition } from "./sportmonks";
 import { PREMIER_LEAGUE } from "../../shared/competitions";
 import { readPastSquads } from "./sportmonksPastSquads";
 import { lookUpSavedMen } from "./fplLinksLookup";
 
 // Sportmonks' six-hourly read stored (#1391): each competition that is on (#1414), its clubs,
-// players, rounds and fixtures into the site's own tables (footballRows.ts, #3467, #3468), every
-// row naming its competition, and each match's score into Sportmonks' (schema/sportmonks.ts), on
-// the football sync's cron. The site reads the Premier League's rows alone (shared/competitions.ts), so
+// players, rounds and fixtures (footballRows.ts, #3467, #3468) and each match's score
+// (matchScores.ts, #3469) into the site's own tables, every row naming its competition, on the
+// football sync's cron. The site reads the Premier League's rows alone (shared/competitions.ts), so
 // another competition's change nothing it shows. Each competition's run is its own row the feeds page judges, and a failed
 // one emails the admin, as every feed's does, so one the plan refuses fails alone. Where the
 // deployment has no `SPORTMONKS_API_TOKEN` (the live site) it reads nothing and writes no row.
@@ -52,7 +51,6 @@ async function syncCompetition(ctx: ActionCtx, token: string, competition: numbe
   const ranAt = Date.now();
   const outcome: SyncOutcome = await outcomeOf(SPORTMONKS_SYNC_FAILED_LOG, async () => {
     const football = await readSportmonks(token, competition);
-    const sync = internal.football.sportmonks.sportmonksSync;
     const { upsertClubs, upsertPlayers, upsertRounds } = internal.football.footballRows;
     const run = { competition, ranAt };
     // Clubs first, so a player or a match never names a club not yet held.
@@ -62,8 +60,8 @@ async function syncCompetition(ctx: ActionCtx, token: string, competition: numbe
     // Rounds first: one no longer sent keeps its last deadline (#202), read from its held matches.
     const rounds = football.betweenSeasons ? NO_WRITES : await syncTable(ctx, "rounds", upsertRounds, football.gameweeks, run);
     const fixtures = football.betweenSeasons ? NO_WRITES : await syncFixtures(ctx, football.fixtures, run);
-    const { reads, problems } = football.scores;
-    const written = await ctx.runMutation(sync.writeScores, { reads, readAt: ranAt });
+    // After the fixtures, whose kickoffs say which matches ended long before this read.
+    const scores = await writeScores(ctx, { feed: "sportmonks", competition, readAt: ranAt }, football.scores);
     // The Premier League's rows linked to FPL's codes (#1421); a link run that fails fails the run.
     if (competition === PREMIER_LEAGUE) {
       // Each past season's squads, once each (#3091), so the link run has its men; one that fails
@@ -83,7 +81,7 @@ async function syncCompetition(ctx: ActionCtx, token: string, competition: numbe
       fixtures,
       rounds,
       ...(football.betweenSeasons && { betweenSeasons: true as const }),
-      scores: { received: reads.length + problems.length, written, problems },
+      scores,
     };
   });
   await ctx.runMutation(internal.football.sportmonks.sportmonksSync.record, { competition, trigger, ranAt, outcome });
@@ -109,16 +107,6 @@ export const competitionsOn = internalMutation({
   },
 });
 
-/** Each read written over the match's held score; returns how many rows changed. */
-export const writeScores = internalMutation({
-  args: { reads: v.array(scoreRead), readAt: v.number() },
-  returns: v.number(),
-  handler: async (ctx, { reads, readAt }) => {
-    const written = await Promise.all(reads.map((read) => writeScore(ctx, read, readAt, "sync")));
-    return written.filter(Boolean).length;
-  },
-});
-
 export const record = internalMutation({
   args: sportmonksSyncFields,
   returns: v.null(),
@@ -134,35 +122,4 @@ export async function competitionNamed(ctx: QueryCtx, leagueId: number | undefin
   if (leagueId === undefined) return null;
   const held = (await competitionsHeld(ctx)).find((each) => each.competition === leagueId);
   return { competition: leagueId, name: held?.name ?? `league ${leagueId}` };
-}
-
-/** A match's held score, or null before any read gave one. */
-export function scoreOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"sportmonksScores"> | null> {
-  return ctx.db
-    .query("sportmonksScores")
-    .withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode))
-    .unique();
-}
-
-/** One read over the match's held score; false when it changed nothing. Two readers write these,
- *  so matchScores.ts's rule holds (#1546): a read older than the held one is refused, a reader
- *  never moves a match back a state the other moved it on to, and a match being played keeps its
- *  held minute when the read has none, as the six-hourly read, asking for no periods, never has. */
-export async function writeScore(
-  ctx: MutationCtx,
-  read: Infer<typeof scoreRead>,
-  readAt: number,
-  reader: Infer<typeof sportmonksReader>,
-): Promise<boolean> {
-  const held = await scoreOf(ctx, read.fixtureCode);
-  if (held === null) {
-    await ctx.db.insert("sportmonksScores", { ...read, readAt, reader });
-    return true;
-  }
-  if (!wins({ ...read, readAt, feed: reader }, { ...held, feed: held.reader })) return false;
-  const keepsMinute = read.minutes === null && isPlaying(read.state) && isPlaying(held.state);
-  const sent = keepsMinute ? { ...read, minutes: held.minutes } : read;
-  if (sameFields(sent, held)) return false;
-  await ctx.db.patch("sportmonksScores", held._id, { ...sent, readAt, reader });
-  return true;
 }

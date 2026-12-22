@@ -35,7 +35,7 @@ export const run = internalAction({
           ok: true as const,
           gameweeks: await syncTable(ctx, "rounds", internal.football.footballRows.upsertRounds, football.gameweeks, { competition: PREMIER_LEAGUE, ranAt }),
           ...(football.betweenSeasons && { betweenSeasons: true as const }),
-          scores: await writeScores(ctx, "fpl", ranAt, football.scores),
+          scores: await writeScores(ctx, { feed: "fpl", competition: PREMIER_LEAGUE, readAt: ranAt }, football.scores),
         };
       });
       await ctx.runMutation(internal.football.footballSync.record, { trigger, ranAt, outcome });

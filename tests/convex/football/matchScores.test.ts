@@ -97,7 +97,7 @@ const fullTime: ScoreRead = { ...live(2, 1, 96), state: "fullTime", clockLabel: 
 const upcoming: ScoreRead = { fixtureCode: LIVE, state: "upcoming", homeGoals: null, awayGoals: null, minutes: null, clockLabel: null };
 
 function write(t: TestConvex, feed: Infer<typeof scoreFeed>, readAt: number, read: ScoreRead) {
-  return t.mutation(internal.football.matchScores.upsertScores, { feed, readAt, reads: [read] });
+  return t.mutation(internal.football.matchScores.upsertScores, { feed, competition: PREMIER_LEAGUE, readAt, reads: [read] });
 }
 
 async function heldLive(t: TestConvex) {

@@ -136,7 +136,7 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   table (`gameweekStarts`, `gameweekKickoffs`, `roundStarts`, `matchMoves`) and match record
   (`playerMatchStats`) carries its `competition`, Sportmonks' league id (`competition` in `convex/schema/football.ts`;
   S20.39, #3464): the Premier League's, `PREMIER_LEAGUE` in `convex/shared/competitions.ts`, for
-  every one for now. Every read of `clubs`, `players` and `fixtures` is of the Premier League's
+  every one but what Sportmonks reads of another competition. Every read of `clubs`, `players` and `fixtures` is of the Premier League's
   alone (`premierLeagueOnly` there), as those tables can hold another competition's rows; a man or
   club found by code can be in any, so a squad still names one who moved, and `hasLeft` says he left.
 - `rounds` holds every competition's rounds, one row a competition, season and number (#3468), the
@@ -261,10 +261,13 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   Revisit the bootstrap read each tick when Convex usage nears the plan's limit, or when
   `liveStatsTicks` rows fail from throttling.
 - Match scores (#49): each match's state, score and clock in `matchScores`, apart from
-  `fixtures`, because two feeds write it: the football sync from FPL's fixtures, and the live tick
-  (and the match-stats sync) from the Premier League's list it already reads, so it costs no extra
-  read. The newest read wins, but a feed never moves a match back a state the other moved it on to
-  (`convex/football/matchScores.ts`). A read that gives no score for a match (none sent once it has
+  `fixtures`, because more than one read writes it, each row naming its competition and the read
+  (#3469): Sportmonks' six-hourly read and live tick, and until #3452 FPL's football sync and the
+  Premier League's live tick and match-stats sync. All go through one rule
+  (`convex/football/matchScores.ts`): the newest read wins, but a feed never moves a match back a
+  state another moved it on to. `fullTimeAt` is when a match was seen reaching full time; one first
+  read more than four hours after kickoff (`LIVE_WINDOW_MS`) has none, so a first load never makes
+  old gameweeks look as if they ended that day. A read that gives no score for a match (none sent once it has
   kicked off, or a status never seen) is a problem on that run's row, and the held score stands.
   `football/matchScores:ofGameweek` reads a gameweek's matches with their scores.
 - The run logs (#146): `admin/runLogs:prune` deletes a run row 7 days after its run if it
