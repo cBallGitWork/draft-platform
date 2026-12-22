@@ -7,9 +7,10 @@ import { noteLabel, NOTE_MOST, partnerLabel } from "./words";
 // The New offer tab's two controls besides its ticks (docs/design/approved/trades/1440-new.png):
 // the team to trade with, in Their squad's plate, and the offer's one-line note.
 
-/** The team to trade with, and its squad's count beside it; locked on a counter. A flat box with
- *  its ▾ at the title bar's height on the desk, so Their squad's plate is as tall as Your squad's
- *  and both tables start on one line; a phone keeps the tap size. */
+/** The team to trade with, and its squad's count beside it; locked on a counter, and not drawn on
+ *  one whose team can't trade now. With none chosen it reads empty, so any team can be picked. A
+ *  flat box with its ▾ at the title bar's height on the desk, so Their squad's plate is as tall as
+ *  Your squad's and both tables start on one line; a phone keeps the tap size. */
 export function PartnerPicker({
   partners,
   partnerId,
@@ -23,7 +24,7 @@ export function PartnerPicker({
   locked: boolean;
   count: string | null;
 }) {
-  if (partners.length === 0) return undefined;
+  if (partners.length === 0 || (locked && partnerId === null)) return undefined;
   return (
     <span className="flex items-baseline gap-3">
       <span className="relative flex items-center lg:-my-1">
@@ -39,6 +40,7 @@ export function PartnerPicker({
           }}
           className="text-box appearance-none pr-6 font-semibold lg:min-h-bar-control lg:w-partner-picker"
         >
+          {partnerId === null && <option value="" disabled />}
           {partners.map((team) => (
             <option key={team.teamId} value={team.teamId}>
               {team.teamName}
