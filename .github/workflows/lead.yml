@@ -154,7 +154,6 @@ env:
   # Craig pushed `release`; or more than MAX_BUILDS_A_DAY builds started in
   # a day (38 to 70 a day, 6-10 Nov 2026; 307 on 11 Nov building the second refactor pass, Craig: "we were doing a
   # refactor"), which also pauses builds until Craig closes the pause issue.
-  # It also trips when anyone but promote.yml or Craig pushes `release`, the live site's branch.
   TRIP_CHECK: "tripwire"
   TRIP_EVERY_MINUTES: 40  # a pass that isn't the schedule's runs the tripwire only when no scheduled one has in this long
   TRIP_WINDOW_MINUTES: 90  # past one missed half-hourly pass; Healthchecks emails once when it goes down
