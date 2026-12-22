@@ -2,15 +2,18 @@
 // function each part reads or calls, with the minute the screen is at, and what a save resolves
 // with when the server makes it, refuses it, or can't be reached.
 
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { ConvexError } from "convex/values";
 import { expect, test, vi } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
+import { MINUTE_MS } from "../../../convex/shared/time";
 import { useLiveScoring } from "../../../src/scoring/liveScoring";
-import { saveFailedWords } from "../../../src/scoring/words";
+import { columnWords, everyoneWords, saveFailedWords } from "../../../src/scoring/words";
 import { silenceConsoleError } from "../../support/console.setup";
-import { REVISION as revision } from "../../support/src/scoring.harness";
+import { answeredAtFirstMinute } from "../../support/src/convexReact.harness";
+import { ADMINS_VIEW, REVISION as revision } from "../../support/src/scoring.harness";
+import { box, choose, openScoring, retype } from "../../support/src/scoringScreen.harness";
 
 const convex = vi.hoisted(() => ({ view: vi.fn(), fix: vi.fn(), saveDraft: vi.fn(), announce: vi.fn(), withdraw: vi.fn(), runLab: vi.fn() }));
 vi.mock("convex/react", async () =>
@@ -36,6 +39,20 @@ test("the site's scoring is read from scoring/siteScoring:view, at the start of 
 
   expect(renderHook(() => useLiveScoring().useScoring()).result.current).toBe(view);
   expect(convex.view).toHaveBeenLastCalledWith({ now: Date.parse("2026-10-22T09:30:00Z") });
+});
+
+test("an unsaved edit stays in the rules editor while the next minute's read loads", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  convex.view.mockImplementation(answeredAtFirstMinute(ADMINS_VIEW));
+  const live = seam();
+  openScoring().scoring.useScoring.mockImplementation(live.useScoring);
+  await choose("Assists");
+  await retype(columnWords.points, everyoneWords, "9");
+
+  act(() => vi.advanceTimersByTime(MINUTE_MS));
+
+  expect(new Set(convex.view.mock.calls.map(([{ now }]) => now)).size).toBe(2);
+  expect(box(columnWords.points, everyoneWords).value).toBe("9");
 });
 
 test("saving calls scoring/siteScoring:fix with the version it was edited from, and resolves with the gameweek it applies from", async () => {

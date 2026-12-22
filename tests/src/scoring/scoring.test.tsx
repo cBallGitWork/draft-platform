@@ -7,6 +7,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
+import type { Scoring } from "../../../src/scoring/editing";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
 import { gameweekWords } from "../../../src/shared/when/words";
 import {
@@ -81,6 +82,14 @@ describe("#354 Done: for everyone but the admin, it shows the rules read only", 
     expect(screen.getByText(readOnlyWords)).toBeTruthy();
     expect(screen.queryByRole("checkbox", { name: wholePointsWords })).toBeNull();
   });
+});
+
+it("shows the admin the values in force on a league's page too, never a waiting patch's (S14.28)", async () => {
+  const patched = { ...structuredClone(FIRST_SCORING), rules: FIRST_SCORING.rules.map((rule) => (rule.stat === "assists" ? { ...rule, values: { all: 6 } } : rule)) } as Scoring;
+  openApp(PAGE, adminSeeing(withNoPart(league)), { scoring: { view: { ...ADMINS_VIEW, part: patched } } });
+  await choose("Assists");
+
+  expect(box(columnWords.points, everyoneWords).value).toBe("3");
 });
 
 describe("what it opens on", () => {

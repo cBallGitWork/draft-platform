@@ -74,6 +74,7 @@ export const LAB_REPORT: LabReport = {
  *  version or draft yet. */
 export const ADMINS_VIEW: ScoringView = {
   part: FIRST_SCORING,
+  inForce: FIRST_SCORING,
   revision: REVISION,
   changesFrom: CHANGES_FROM,
   canEdit: true,

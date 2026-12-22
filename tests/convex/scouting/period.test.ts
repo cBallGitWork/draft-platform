@@ -4,14 +4,15 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import type { MutationCtx } from "../../../convex/_generated/server";
 import type { Period } from "../../../convex/scouting/periods";
 import { inTenths } from "../../../convex/scoring/values";
+import { siteDeadline } from "../../../convex/scoring/siteVersions";
 import { WEEK_MS } from "../../../convex/shared/time";
 import { COMMISSIONER, actingAs, type TestConvex, ANN } from "../../support/convex/leagues.harness";
 import { ARSENAL, CHELSEA, PALMER, SAKA, completeRecord, insertLockedStatus } from "../../support/convex/footballRows.harness";
 import { playersListed } from "../../support/convex/playersList.harness";
 import { holdSeasonTotals, scoutingLeague } from "../../support/convex/scouting.harness";
 import { FPL_SEASON } from "../../support/recorded/plSeasons.payloads";
-import { at } from "../../support/convex/seasonPoints.harness";
-import { holdExampleScoring } from "../../support/convex/siteScoring.harness";
+import { at, GOALS_AT_9 } from "../../support/convex/seasonPoints.harness";
+import { holdExampleScoring, holdSiteScoring } from "../../support/convex/siteScoring.harness";
 
 // Scouting's period (#1028, story 3; Craig, 9 Nov 2026, on #1028, answer 5): the list, his per-90
 // panel and Compare over the last 4 or 6 finished Premier League gameweeks, a match he missed
@@ -109,10 +110,11 @@ test("his per-90 panel and Compare are over the period too", async () => {
   expect([saka.minutes, palmer.minutes]).toEqual([360, 0]);
 });
 
-test("before the season's first match, they are last season's final gameweeks, under the site's set as it stands, with no override", async () => {
-  const LAST_KICKOFF = Date.parse("2025-08-16T14:00:00Z");
-  await t.run(async (ctx) => {
-    // 2026/27's first match is still to come; last season's 34 to 38 are held, the feed sending none.
+/** Before 2026/27's first match: last season's 34 to 38 are held, the feed sending none, and Saka
+ *  scored in each. */
+const beforeTheSeason = () =>
+  t.run(async (ctx) => {
+    const LAST_KICKOFF = Date.parse("2025-08-16T14:00:00Z");
     await ctx.db.insert("fixtures", match(1));
     for (let gameweek = 34; gameweek <= 38; gameweek++) {
       const last = match(gameweek, LAST_KICKOFF, KICKOFF);
@@ -121,12 +123,25 @@ test("before the season's first match, they are last season's final gameweeks, u
       await ctx.db.insert("playerMatchStats", completeRecord(SAKA.code, last.code, { minutes: 90, goals_scored: 1 }));
     }
     await holdSeasonTotals(ctx, SAKA.code, { minutes: 450, goals_scored: 5 }, FPL_SEASON - 1);
-    await ctx.db.insert("pointsOverrides", { leagueId, gameweek: 38, fixtureCode: 138, playerCode: SAKA.code, points: 20, reason: "The feed was wrong", by: COMMISSIONER, at: KICKOFF });
   });
+const LAST_FOUR_POINTS = inTenths(4 * at({ minutes: 90, goals_scored: 1 }, "W"));
+
+test("before the season's first match, they are last season's final gameweeks, under the site's set as it stands, with no override", async () => {
+  await beforeTheSeason();
+  await t.run((ctx) =>
+    ctx.db.insert("pointsOverrides", { leagueId, gameweek: 38, fixtureCode: 138, playerCode: SAKA.code, points: 20, reason: "The feed was wrong", by: COMMISSIONER, at: KICKOFF }),
+  );
   expect((await listOver("last4")).periodGameweeks).toEqual([35, 36, 37, 38]);
   const saka = await rowOf("last4", SAKA.code);
   expect(saka.figures).toMatchObject({ minutes: 360, goals: 4 });
-  expect(saka.points).toBe(inTenths(4 * at({ minutes: 90, goals_scored: 1 }, "W")));
+  expect(saka.points).toBe(LAST_FOUR_POINTS);
+});
+
+test("before the season's first match, a patch waiting for gameweek 1 doesn't price them yet (S14.28)", async () => {
+  await beforeTheSeason();
+  await t.run((ctx) => holdSiteScoring(ctx, { scoring: structuredClone(GOALS_AT_9), kind: "patch", at: siteDeadline(KICKOFF) }));
+  expect(at({ minutes: 90, goals_scored: 1 }, "W", GOALS_AT_9)).not.toBe(at({ minutes: 90, goals_scored: 1 }, "W"));
+  expect((await rowOf("last4", SAKA.code)).points).toBe(LAST_FOUR_POINTS);
 });
 
 test("with no gameweek finished, the period counts none", async () => {

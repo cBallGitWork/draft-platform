@@ -93,6 +93,14 @@ export async function siteScoringAt(ctx: QueryCtx, at: number): Promise<StoredSc
   return setOf(inForceAt(await siteVersions(ctx), at));
 }
 
+/** The set in force for a read with no gameweek to price by, such as last season's matches, which a
+ *  query can't ask `siteScoringAt`, having no clock: never a waiting patch's
+ *  (`versionInForceUnscheduled`). */
+export async function siteScoringInForce(ctx: QueryCtx): Promise<StoredScoringSet> {
+  const { recordedStarts, kickoffs } = await gameweekMoments(ctx);
+  return setOf(versionInForceUnscheduled(await siteVersions(ctx), recordedStarts, kickoffs));
+}
+
 /** The site's scoring set in a gameweek, which every league scores that gameweek's matches by: the
  *  newest version to take effect at or before its site deadline (`siteDeadline`, from its first
  *  kickoff, the recorded one once passed), or a fix since while it isn't final

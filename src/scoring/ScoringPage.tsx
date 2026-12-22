@@ -47,7 +47,7 @@ const ADD_CATEGORY_ID = "category-to-add";
 
 /** Player scoring (spec/14, Who owns it; #30, #354): the site's scoring categories in full names,
  *  each opened beside the list, read only by everyone in the league, the admin too: he edits them on
- *  his dashboard's Scoring tab (`S14.35`). */
+ *  his dashboard's Scoring tab (`S14.35`). It shows the set in force, never a waiting patch's (`S14.28`). */
 export function ScoringPage({ league, seam }: { league: LeagueSummary; seam: ScoringSeam }) {
   const view = seam.useScoring();
   return (
@@ -55,7 +55,7 @@ export function ScoringPage({ league, seam }: { league: LeagueSummary; seam: Sco
       <PageSection title={SCORING_TITLE} aside={<PatchNotesLink />} className="bg-panel">
         <LeagueHeading name={league.name} />
       </PageSection>
-      {view === undefined ? <Loading>{loadingWords}</Loading> : <Editor view={view} save={seam.save} readOnly />}
+      {view === undefined ? <Loading>{loadingWords}</Loading> : <Editor view={{ ...view, part: view.inForce }} save={seam.save} readOnly />}
     </div>
   );
 }
@@ -107,10 +107,11 @@ function DraftEditor({ seam, view }: { seam: ScoringSeam; view: ScoringView }) {
     <Editor
       view={draftView}
       save={(part, from) => seam.saveDraft(part, from.site, from.savedAt)}
-      bar={{ savedWords: () => draftSavedWords, saveLabel: saveDraftWords, appliesFrom: false }}
+      // Said only while the draft it saved is the one held, so not once that is announced.
+      bar={{ savedWords: (saved) => (saved === savedAt ? draftSavedWords : null), saveLabel: saveDraftWords, appliesFrom: false }}
       after={(edited) => (
         <>
-          <AnnounceBar announce={seam.announce} savedAt={edited ? null : savedAt} gameweeks={view.patchGameweeks} />
+          <AnnounceBar announce={seam.announce} saved={savedAt} edited={edited} gameweeks={view.patchGameweeks} versions={view.versions} />
           <LabPanel runLab={seam.runLab} savedAt={edited ? null : savedAt} />
         </>
       )}
@@ -137,7 +138,7 @@ function Editor<Rev>({
   save: (part: Scoring, revision: Rev) => Promise<number | string>;
   readOnly?: boolean;
   removes?: boolean;
-  bar?: { savedWords: (saved: number) => string; saveLabel?: string; appliesFrom?: boolean };
+  bar?: { savedWords: (saved: number) => string | null; saveLabel?: string; appliesFrom?: boolean };
   after?: (edited: boolean) => ReactNode;
 }) {
   const [picked, choose] = useState(0);

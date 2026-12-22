@@ -34,6 +34,13 @@ const withAssists = (points: number): Scoring => ({
   ...structuredClone(FIRST_SCORING),
   rules: FIRST_SCORING.rules.map((rule): Scoring["rules"][number] => (rule.stat === "assists" ? { shape: "perAction", stat: "assists", values: { all: points } } : structuredClone(rule))),
 });
+/** The view once the draft with assists at 5 is announced from gameweek 10, as the fake server names it. */
+const ANNOUNCED: ScoringView = {
+  ...ADMINS_VIEW,
+  part: withAssists(5),
+  revision: "v1" as Id<"siteScoring">,
+  versions: [{ id: "v1" as Id<"siteScoring">, name: "26_27.1", kind: "patch", announcedAt: Date.now(), takesEffectAt: PATCH_GAMEWEEKS[0].takesEffectAt, fromGameweek: 10 }],
+};
 const announceButton = () => screen.getByRole("button", { name: announceWords }) as HTMLButtonElement;
 
 describe("the tabs", () => {
@@ -65,6 +72,7 @@ describe("the draft patch", () => {
     await choose("Assists");
     await retype(columnWords.points, everyoneWords, "5");
     await saveDraft();
+    app.scoring.arrives({ ...ADMINS_VIEW, draft: { part: withAssists(5), savedAt: DRAFT_SAVED_AT } });
 
     expect(app.scoring.saveDraft).toHaveBeenCalledExactlyOnceWith(withAssists(5), REVISION, null);
     expect(app.scoring.save).not.toHaveBeenCalled();
@@ -92,6 +100,7 @@ describe("the draft patch", () => {
     expect([...gameweek.options].map((option) => option.text)).toEqual(PATCH_GAMEWEEKS.map((each) => patchGameweekWords(each.gameweek, each.takesEffectAt)));
     await userEvent.selectOptions(gameweek, "11");
     await userEvent.click(announceButton());
+    app.scoring.arrives(ANNOUNCED);
 
     expect(app.scoring.announce).toHaveBeenCalledExactlyOnceWith(DRAFT_SAVED_AT, PATCH_GAMEWEEKS[1].takesEffectAt);
     expect(await screen.findByText(announcedWords("26_27.1", 10))).toBeTruthy();
@@ -107,6 +116,30 @@ describe("the draft patch", () => {
     await retype(columnWords.points, everyoneWords, "6");
     expect(announceButton().disabled).toBe(true);
     expect(screen.getByText(saveDraftFirstWords)).toBeTruthy();
+  });
+
+  it("is said to be saved, then announced, only while it is: neither outlives what the admin does next", async () => {
+    const app = openScoring();
+    await openDraftTab();
+    await choose("Assists");
+    await retype(columnWords.points, everyoneWords, "5");
+    await saveDraft();
+    app.scoring.arrives({ ...ADMINS_VIEW, draft: { part: withAssists(5), savedAt: DRAFT_SAVED_AT } });
+    expect(screen.getByText(draftSavedWords)).toBeTruthy();
+
+    await userEvent.click(announceButton());
+    app.scoring.arrives(ANNOUNCED);
+    expect(await screen.findByText(announcedWords("26_27.1", 10))).toBeTruthy();
+    expect(screen.queryByText(draftSavedWords)).toBeNull();
+
+    // The next draft begun: it is saved before it is announced, as the first was.
+    expect(screen.queryByText(saveDraftFirstWords)).toBeNull();
+    await retype(columnWords.points, everyoneWords, "7");
+    expect(screen.getByText(saveDraftFirstWords)).toBeTruthy();
+
+    // Withdrawn, back to a draft.
+    app.scoring.arrives({ ...ADMINS_VIEW, draft: { part: withAssists(5), savedAt: DRAFT_SAVED_AT + 1 } });
+    expect(screen.queryByText(announcedWords("26_27.1", 10))).toBeNull();
   });
 
   it("says why an announcement was refused", async () => {
