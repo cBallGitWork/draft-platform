@@ -6,6 +6,7 @@
 // role it no longer offers takes the player's best-star role, which the line under the toolbar says.
 
 import type { InstructionPair } from "../../../convex/lineup/instructions";
+import { slotsSetIn } from "../../../convex/lineup/lineup";
 import { sameCell, type Cell } from "../../../convex/lineup/pitch";
 import { offersRole, roleIn } from "../../../convex/lineup/roles";
 import { onSetRole, presetOfCells, type EditedLineup, type MoveRules, type PresetShape as Preset, type RatingsOf } from "./lineupEdits";
@@ -15,9 +16,10 @@ import { reshaped } from "./reshape";
  *  players. A plan saved before the instructions holds none. */
 export type Plan = { name: string; slots: readonly (Cell & { role: string })[]; instructions?: InstructionPair };
 
-/** What Save preset… keeps of the pitch: each starter's cell and the role he plays there. */
-export const planSlotsOf = ({ starters }: EditedLineup): Plan["slots"] =>
-  starters.map(({ area, lane, role }) => ({ area, lane, role: roleIn({ area, lane }, role).key }));
+/** What Save preset… keeps of the pitch: each slot of its shape, one left empty by a starter gone from
+ *  the squad too, and the role played there. */
+export const planSlotsOf = (draft: EditedLineup): Plan["slots"] =>
+  slotsSetIn(draft).map(({ area, lane, role }) => ({ area, lane, role: roleIn({ area, lane }, role).key }));
 
 /** The league's preset a plan stands in, undefined once the league no longer has it. */
 export const presetOfPlan = (plan: Plan, presets: readonly Preset[]): Preset | undefined => presetOfCells(plan.slots, presets);

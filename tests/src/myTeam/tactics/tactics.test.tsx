@@ -10,7 +10,9 @@ import { describe, expect, it } from "vitest";
 import type { Cell } from "../../../../convex/lineup/pitch";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../../convex/shared/time";
 import { MY_TEAM_PATH } from "../../../../src/frame/menu";
+import { WINDOW_TITLE } from "../../../../src/myTeam/tactics/formationWindow/words";
 import {
+  allFormationsWords,
   BENCH_TITLE,
   closeSelectedLabel,
   emptyBenchWords,
@@ -42,9 +44,15 @@ import {
   openTacticsTab,
   openedPitch,
   pickUp,
+  roleButton,
   squadRows,
+  swap,
+  undo,
   type Member,
 } from "../../../support/src/tacticsScreen.harness";
+
+/** Any starter's open role card, or null. */
+const anyRoleCard = () => screen.queryByRole("region", { name: /'s role$/ });
 
 describe("reaching it", () => {
   it("is where a manager lands, titled by his team, reading his lineup for the league the app is in", async () => {
@@ -99,6 +107,37 @@ describe("reaching it", () => {
 
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("button", { name: closeSelectedLabel(WHITE.name) })).toBeNull();
+  });
+
+  it("Escape closes the formation window before the player's panel", async () => {
+    await openedPitch({ tactics: SAVED });
+    await pickUp(WHITE);
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByRole("button", { name: allFormationsWords }));
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("region", { name: WINDOW_TITLE })).toBeNull();
+    expect(screen.getByRole("button", { name: closeSelectedLabel(WHITE.name) })).toBeTruthy();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("button", { name: closeSelectedLabel(WHITE.name) })).toBeNull();
+  });
+
+  it("Escape closes a role card, as its cross does, his Role button taking the focus", async () => {
+    await openedPitch({ tactics: SAVED });
+    await userEvent.click(roleButton(RAYA.name));
+    await userEvent.keyboard("{Escape}");
+    expect(anyRoleCard()).toBeNull();
+    expect(document.activeElement).toBe(roleButton(RAYA.name));
+  });
+
+  it("a starter benched with his role card open closes it: Escape reaches the panel, and Undo doesn't open it again", async () => {
+    await openedPitch({ tactics: SAVED });
+    await userEvent.click(roleButton(RAYA.name));
+    await swap(ARRIZABALAGA, RAYA);
+    expect(anyRoleCard()).toBeNull();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("button", { name: closeSelectedLabel(ARRIZABALAGA.name) })).toBeNull();
+    await userEvent.click(undo());
+    expect(anyRoleCard()).toBeNull();
   });
 
   it.each([
