@@ -1,9 +1,12 @@
 // The once-a-day move up from staging to live (spec/20, S20.20; #2464): when it moves, and why not.
 
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { BROKEN, BUILDING, BUILT, COMMITS_SEARCHED, DEPLOY_KEY, KICKOFF_GAP_MINUTES, PROMOTE_HOUR, PROMOTE_UNTIL_HOUR, RELEASE_BRANCH, RELEASE_HOLDS, STALE_DAYS, decide, ghApi, hourInLondon, leaguesHold, matchOn, nightlyPass, readLeaguesHold, sameLondonDay, stagingState } from "../../scripts/promote.mjs";
+import { BROKEN, BUILDING, BUILT, COMMITS_SEARCHED, KICKOFF_GAP_MINUTES, LATE_START_HOURS, PROMOTE_HOUR, PROMOTE_UNTIL_HOUR, RELEASE_BRANCH, RELEASE_HOLDS, STALE_DAYS, decide, ghApi, hourInLondon, leaguesHold, matchOn, nightlyPass, readLeaguesHold, sameLondonDay, stagingState } from "../../scripts/promote.mjs";
+import { DEPLOY_KEY_SETTING } from "../../scripts/release.mjs";
+import { LIVE_WINDOW_MS } from "../../convex/shared/dueMatches.ts";
 import { REPO_ROOT } from "../support/scripts/repoRoot.mjs";
 
 const workflow = readFileSync(join(REPO_ROOT, ".github/workflows/promote.yml"), "utf8");
@@ -71,7 +74,7 @@ test("a league's draft day or first deadline waits quietly, as a match does (S20
 });
 
 test("the leagues are read from the live deployment with its key; unreadable holds, no key warns and checks nothing (S20.33)", () => {
-  const key = { [DEPLOY_KEY]: "prod:secret" };
+  const key = { [DEPLOY_KEY_SETTING]: "prod:secret" };
   const answering = (status, stdout, stderr = "") => (command, args, options) => {
     expect(args.slice(0, 2)).toEqual(["run", RELEASE_HOLDS]);
     expect(JSON.parse(args[2])).toEqual({ now: SEVEN_WINTER.getTime() });
@@ -96,6 +99,16 @@ test("a match is on while started and not finished, or kicking off within the ga
   expect(matchOn([{ id: 5, started: false, kickoff_time: null }], now)).toBeNull();
 });
 
+test("a match past its kickoff that FPL hasn't marked started is on, for as long as a match is read live (S20.20)", () => {
+  const kickedOff = (minutesAgo, rest) => [{ id: 6, started: false, finished_provisional: false, finished: false, kickoff_time: new Date(SEVEN_WINTER.getTime() - minutesAgo * 60_000).toISOString(), ...rest }];
+  expect(matchOn(kickedOff(1), SEVEN_WINTER)).toContain("fixture 6");
+  expect(LATE_START_HOURS * 3_600_000).toBe(LIVE_WINDOW_MS);
+  expect(matchOn(kickedOff(LATE_START_HOURS * 60), SEVEN_WINTER)).toContain("fixture 6");
+  // called off with its old kickoff still listed: it holds that long and no longer
+  expect(matchOn(kickedOff(LATE_START_HOURS * 60 + 1), SEVEN_WINTER)).toBeNull();
+  expect(matchOn(kickedOff(120, { finished: true }), SEVEN_WINTER)).toBeNull();
+});
+
 test("live left behind for two days turns a timed run red, whatever kept it back; one by hand doesn't", () => {
   expect(STALE_DAYS).toBe(2);
   const longAgo = new Date(SEVEN_WINTER.getTime() - STALE_DAYS * 86_400_000);
@@ -114,6 +127,15 @@ test("the lead starts the timed run from 07:00 to 12:00 London, since GitHub's s
   expect(workflow).toContain("TIMED: ${{ inputs.timed == true }}");
   expect(lead).toContain("gh workflow run promote.yml --ref \"$MAIN\" -f timed=true");
   expect(lead).toContain(`[ "$hour" -lt ${PROMOTE_HOUR} ] || [ "$hour" -ge ${PROMOTE_UNTIL_HOUR} ]`);
+});
+
+test("only a real timed run counts as the morning's: one by hand or a dry run doesn't stop the lead's (S20.20)", () => {
+  const [, timedName, otherName] = workflow.match(/^run-name: \$\{\{ inputs\.timed == true && inputs\.dry_run != true && '([^']+)' \|\| '([^']+)' \}\}$/m) ?? [];
+  const [, fields, filter] = lead.match(/gh run list --workflow promote\.yml .*--json (\S+) \\\n\s+--jq '([^']+)'/) ?? [];
+  expect(fields?.split(",").sort()).toEqual(["createdAt", "displayTitle"]);
+  const counted = (...titles) => spawnSync("jq", ["-r", filter], { input: JSON.stringify(titles.map((displayTitle) => ({ displayTitle, createdAt: `${displayTitle} started` }))), encoding: "utf8" }).stdout.trim();
+  expect(counted(otherName)).toBe("");
+  expect(counted(otherName, timedName)).toBe(`${timedName} started`);
 });
 
 /** A stand-in for `gh api`: answers each call from the first route whose text the path holds, and throws as ghApi does for one it has none for. */

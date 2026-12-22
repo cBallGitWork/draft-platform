@@ -192,6 +192,32 @@ export const finishVote = internalMutation({
   },
 });
 
+/** The running vote stops its clock as its league is deleted, as a trade's review does
+ *  (trades/reviewPause.ts): nobody can vote while the league is frozen, so its timer is cancelled. */
+export async function pauseAskVote(ctx: MutationCtx, leagueId: Id<"leagues">): Promise<void> {
+  const running = await runningVoteIn(ctx, leagueId);
+  if (running !== null) await ctx.scheduler.cancel(running.vote.scheduledId);
+}
+
+/** The running vote picks up after an undo with the time it had left: its end moves on by
+ *  `frozenMs`, how long the league was frozen. */
+export async function resumeAskVote(ctx: MutationCtx, leagueId: Id<"leagues">, frozenMs: number): Promise<void> {
+  const running = await runningVoteIn(ctx, leagueId);
+  if (running === null) return;
+  const endsAt = running.vote.endsAt + frozenMs;
+  const scheduledId = await ctx.scheduler.runAt(endsAt, internal.leagues.commissionerAsks.finishVote, { askId: running._id });
+  await ctx.db.patch("commissionerAsks", running._id, { vote: { ...running.vote, endsAt, scheduledId } });
+}
+
+/** `email` no longer runs a team in the league, so their waiting ask ends, its vote with it: nobody
+ *  could vote on it, and it would keep others from asking (S01.7). They are told nothing. */
+export async function endAskOf(ctx: MutationCtx, leagueId: Id<"leagues">, email: string): Promise<void> {
+  const ask = await waitingAskOf(ctx, leagueId, email);
+  if (ask === null) return;
+  if (ask.vote !== undefined) await ctx.scheduler.cancel(ask.vote.scheduledId);
+  await ctx.db.patch("commissionerAsks", ask._id, { decision: "refused" });
+}
+
 const waitingAsk = v.object({ askId: v.id("commissionerAsks"), leagueName: v.string(), email: v.string() });
 export type WaitingAsk = Infer<typeof waitingAsk>;
 
