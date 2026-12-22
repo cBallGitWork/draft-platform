@@ -7,6 +7,7 @@ import { internal } from "../../../convex/_generated/api";
 import { BEHIND_SHOWN, CORRECTIONS_SHOWN } from "../../../convex/admin/feeds";
 import { HOUR_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import { feedsAt, holdMatch, holdStatus, T0 } from "../../support/convex/feeds.harness";
+import { SCOTTISH } from "../../support/convex/sportmonks.harness";
 import { freshConvex, type TestConvex } from "../../support/convex/test.harness";
 
 /** The correction window until the admin sets one (spec/07). */
@@ -39,6 +40,14 @@ test("a complete match is not behind, and one the football sync doesn't hold is 
   await holdStatus(t, 2, T0);
 
   expect((await feedsAt(t, T0 + 2 * HOUR_MS)).behind).toEqual([{ fixtureCode: 2, match: null, fullTimeAt: T0 }]);
+});
+
+test("S20.39: another competition's match past its window is not behind, as no league scores it", async () => {
+  const t = freshConvex();
+  await t.run((ctx) => ctx.db.insert("matchStatsStatus", { fixtureCode: 1, competition: SCOTTISH, state: "provisional", fullTimeAt: T0, lastReadAt: T0 }));
+  await holdStatus(t, 2, T0);
+
+  expect((await feedsAt(t, T0 + WINDOW + 1)).behind.map((match) => match.fixtureCode)).toEqual([2]);
 });
 
 test("past the most the page lists, it lists the longest behind and says more are", async () => {
