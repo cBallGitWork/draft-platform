@@ -5133,6 +5133,14 @@
                 {
                   "type": "literal",
                   "value": "autoPick"
+                },
+                {
+                  "type": "literal",
+                  "value": "pickClock"
+                },
+                {
+                  "type": "literal",
+                  "value": "draftEnd"
                 }
               ]
             },
