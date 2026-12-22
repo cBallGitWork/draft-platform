@@ -3,31 +3,31 @@ import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, type QueryCtx } from "../_generated/server";
 import { availabilityOf } from "../availability/availability";
+import { draftIsLive } from "../draft/draftRow";
 import { nextDeadline } from "../gameweeks/deadline";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { passedDeadlineOf } from "../gameweeks/passedDeadlines";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
 import { isGameweekUsed } from "../gameweeks/usedGameweeks";
 import { timedJobsOn } from "../heartbeats/heartbeat";
-import { markDeadlineLetterFiled } from "../leagues/leagueChecks";
+import { deadlineLetterIsFiled, markDeadlineLetterFiled } from "../leagues/leagueChecks";
 import { leagueOpens } from "../leagues/leagueOpens";
 import { STARTER_COUNT } from "../lineup/lineup";
 import { LINEUP_DUE_BEFORE_DEADLINE_MS } from "../lineup/lineupLimits";
 import { lineupInGameweek } from "../lineup/lineups";
-import { scheduleEveryLeague, takeAllOrThrow } from "../shared/cappedRead";
+import { scheduleEveryLeague } from "../shared/cappedRead";
 import { teamsOf } from "../shared/leagueAccess";
 import { playerByCode } from "../shared/players";
 import { deadlineLetter } from "./deadlineLetterWords";
 import type { LineupStanding } from "./letterShape";
 import { fileLetter } from "./letters";
-import { LETTERS_SHOWN } from "./mailLimits";
 
 // The deadline letter (spec/16 S16.4, S16.5, S16.14, S16.15; Craig, 10 Dec 2026, on #2971): each manager with a
 // team gets one every gameweek the league plays, filed 24 hours before its deadline, as Continue
 // starts leading him to Tactics (spec/12). Its words are read as it is shown: the deadline, "locks"
 // until it passes and "locked" after, and how his lineup stands, now until it locks, then as it
-// stood (`stood`, kept as the deadline is recorded). It waits on him only while the deadline is to
-// come and the lineup needs something (S16.8, S16.9).
+// stood (`stood`, kept once Away mode has set the lineups it locks). It waits on him only while the
+// deadline is to come and the lineup needs something (S16.8, S16.9).
 
 /** How often the cron looks for a deadline due its letter: Claude's choice, so a letter lands at
  *  most this late. */
@@ -62,7 +62,8 @@ export const fileDue = internalMutation({
 });
 
 /** Files the league's deadline letter to each manager with a squad, once, from 24 hours before its
- *  next deadline, in a gameweek it plays. */
+ *  next deadline, in a gameweek it plays. While its draft is live they wait for it to end, and
+ *  with no squad to tell of they stay due, so a league drafted late still gets them (`S16.14`). */
 export const fileLeague = internalMutation({
   args: { leagueId: v.id("leagues") },
   returns: v.null(),
@@ -73,22 +74,26 @@ export const fileLeague = internalMutation({
     const next = nextDeadline(await leagueDeadlines(ctx, leagueId), now);
     if (next === null || now < next.at - LINEUP_DUE_BEFORE_DEADLINE_MS) return null;
     if (!isGameweekUsed(league, next.gameweek, await seasonGameweekCount(ctx))) return null;
-    if (!(await markDeadlineLetterFiled(ctx, leagueId, next.gameweek))) return null;
     const { gameweek, at } = next;
+    if ((await deadlineLetterIsFiled(ctx, leagueId, gameweek)) || (await draftIsLive(ctx, leagueId))) return null;
+    let filed = false;
     for (const team of await teamsOf(ctx, leagueId)) {
       const to = team.managerEmail;
       const standing = to === undefined ? null : await lineupStandingOf(ctx, leagueId, team._id, gameweek);
       if (to === undefined || standing === null) continue;
       const deadline = { gameweek, at, teamId: team._id };
       await fileLetter(ctx, league, "deadline", [to], (tell) => deadlineLetter(gameweek, at, false, standing, tell), undefined, undefined, { deadline });
+      filed = true;
     }
+    if (filed) await markDeadlineLetterFiled(ctx, leagueId, gameweek);
     return null;
   },
 });
 
 /** Keeps on each of the league's `gameweek` deadline letters its deadline as it passed and how the
- *  lineup stood then (Craig, 10 Dec 2026, on #2971: "the lineup line as it locked"). The deadline
- *  recorder asks for it as it records the deadline. */
+ *  lineup stood then (Craig, 10 Dec 2026, on #2971: "the lineup line as it locked"). Away mode's
+ *  step at the deadline asks for it once done (../lineup/autoTeam.ts `atDeadline`), so it reads
+ *  the lineups that step set. */
 export const keepStood = internalMutation({
   args: { leagueId: v.id("leagues"), gameweek: v.number() },
   returns: v.null(),
@@ -96,17 +101,11 @@ export const keepStood = internalMutation({
     const passed = await passedDeadlineOf(ctx, leagueId, gameweek);
     if (passed === null) return null;
     for (const team of await teamsOf(ctx, leagueId)) {
-      const to = team.managerEmail;
-      if (to === undefined) continue;
-      // Filed from a day before the deadline as it stood then, which a kickoff moved since may
-      // have moved by up to as long again.
-      const near = await takeAllOrThrow(
-        ctx.db.query("letters").withIndex("by_to_and_leagueId_and_at", (q) => q.eq("to", to).eq("leagueId", leagueId).gte("at", passed - 2 * LINEUP_DUE_BEFORE_DEADLINE_MS)),
-        LETTERS_SHOWN,
-        `More than ${LETTERS_SHOWN} letters reached ${to} around gameweek ${gameweek}'s deadline, so its deadline letter can't be found`,
-      );
-      const letter = near.find((row) => row.deadline?.gameweek === gameweek && row.deadline.teamId === team._id && row.deadline.stood === undefined);
-      if (letter?.deadline === undefined) continue;
+      const letter = await ctx.db
+        .query("letters")
+        .withIndex("by_teamId_and_gameweek", (q) => q.eq("deadline.teamId", team._id).eq("deadline.gameweek", gameweek))
+        .first();
+      if (letter?.deadline === undefined || letter.deadline.stood !== undefined) continue;
       const stood = await lineupStandingOf(ctx, leagueId, team._id, gameweek);
       if (stood !== null) await ctx.db.patch("letters", letter._id, { deadline: { ...letter.deadline, at: passed, stood } });
     }
