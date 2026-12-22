@@ -8,7 +8,7 @@ import { cancelOffersHoldingLeavers } from "../trades/tradeClose";
 import { withdrawClaimsForLeavers } from "../waivers/waiverClaims";
 import { keepDroppedDeadlines, recordPassedDeadlines } from "../gameweeks/deadlineRecorder";
 import { keepGameweekKickoffs } from "../gameweeks/gameweekKickoffs";
-import { askToStoreFinalGameweeks } from "../stats/matchStats";
+import { askToStoreFinalGameweeks } from "../stats/gameweekFinals";
 import { repriceMatches } from "../stats/seasonPointsMoves";
 import { rebuildIfNoneKept } from "../stats/seasonRebuilds";
 import { putNewPlayersOnWaivers } from "../waivers/waiverPlayers";

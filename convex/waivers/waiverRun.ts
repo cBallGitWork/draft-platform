@@ -3,46 +3,39 @@ import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { draftHasStarted, draftIsOver } from "../draft/draftRow";
-import { latestBegun, type LeagueDeadlines } from "../gameweeks/deadline";
+import { latestBegun } from "../gameweeks/deadline";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { scheduleHeartbeat, timedJobsOn } from "../heartbeats/heartbeat";
 import { leagueOpens } from "../leagues/leagueOpens";
 import { pickFirstLineupAgain } from "../lineup/lineups";
-import { positionedIn, type PositionedNow } from "../positions/playerLines";
-import { knownOnJoining } from "../positions/positionWarnings";
-import { claimFailedLetter, type ClaimFailure } from "../mail/waiverLetterWords";
-import { fileLetter, recordEvent } from "../mail/letters";
+import { positionedIn } from "../positions/playerLines";
 import { historyOf, rulesSince, seasonRules } from "../rules/rulesHistory";
 import { checkAgainAt, forgetChecks, leaguesDue, NEVER_DUE } from "../leagues/leagueChecks";
 import { tellShortlistersCleared } from "../scouting/shortlist";
 import { groupedBy } from "../shared/groupedBy";
-import { teamIn } from "../shared/leagueAccess";
 import { isCurrent, playerByCode } from "../shared/players";
 import { readOnce } from "../shared/readOnce";
 import { MINUTE_MS } from "../shared/time";
-import { placeOf, squadCodes } from "../squads/squadPlace";
-import { limitsReader, type LimitsBroken } from "../squads/squads";
+import { limitsReader } from "../squads/squads";
 import { heldAmong, leagueOffers } from "../trades/tradeClose";
-import { joinBreaks } from "./joiningLimits";
+import { report, tryClaim, type Run } from "./claimTrial";
 import { claimedName, leagueClaims } from "./waiverClaims";
 import { latestEnded, runInWaiverLock } from "./waiverLock";
-import { orderStateKept, waiverOrderOf, waiverOrderRow, windowShutSince, winnersNow, withWinnersLast, wonBy } from "./waiverOrder";
-import { dropAndTell, waiverRowsIn } from "./waiverPlayers";
+import { orderNow, orderStateKept, waiverOrderRow, windowShutSince, winnersNow, withWinnersLast, wonBy } from "./waiverOrder";
+import { waiverRowsIn } from "./waiverPlayers";
 import { latestRunAt, nextWaiverCheck, wasRunTime } from "./waiverTimes";
 
 // The waiver run (#1198, spec/08 Waivers and free agency). At each of the league's run times
 // (waiverTimes.ts) every player on waivers whose 24 hours are up is claimed in the waiver order
 // (waiverOrder.ts): the team at the top has its first claim still standing tried; one that
 // succeeds sends the team to the bottom for the rest of the run and after, and one that fails is
-// gone, its manager told why, and the team's next is tried. A claim fails if another team got the
-// player first, if he has left the Premier League (#1327) or has no position yet (`S08.36`), if
-// the player named to drop is no longer the team's or is held in a trade under review (../trades/,
-// Craig, 6 Nov 2026), or if it would break the squad's limits (joiningLimits.ts). A player nobody claims is a free agent straight after, and each manager
-// whose shortlist holds him is told (../scouting/shortlist.ts). A run that falls from the deadline
-// until the gameweek's last match is over, or while the draft is live, is skipped. One internal
-// function, `run`, makes a run, every claim or none; the cron here retries it (waiverRunRetries.ts).
-// At each deadline, as the free agent window shuts, every free agent goes back on waivers, so the
-// next run hands him out by the waiver order (`putBackOnWaivers`; Craig, 11 Nov 2026, #1478).
+// gone, its manager told why, and the team's next is tried (claimTrial.ts). A player nobody claims
+// is a free agent straight after, and each manager whose shortlist holds him is told
+// (../scouting/shortlist.ts). A run that falls from the deadline until the gameweek's last match
+// is over, or while the draft is live, is skipped. One internal function, `run`, makes a run,
+// every claim or none; the cron here retries it (waiverRunRetries.ts). At each deadline, as the
+// free agent window shuts, every free agent goes back on waivers, so the next run hands him out by
+// the waiver order (`putBackOnWaivers`; Craig, 11 Nov 2026, #1478).
 
 /** How often the cron looks for a league whose run time has come: Claude's choice, so a run is at
  *  most this late. */
@@ -52,92 +45,66 @@ const CHECK_MS = WAIVER_CHECK_EVERY.minutes * MINUTE_MS;
 /** A league that has never run waivers runs one only if its time came within this of now. */
 export const FIRST_RUN_WITHIN_MS = 2 * CHECK_MS;
 
-/** A failed claim's `why` is null when its team already holds the player, won by its own earlier
- *  claim this run or put there by the commissioner: it goes quietly, with no letter (Craig, 11 Nov
- *  2026, #1465). */
-type Tried = { won: true; toWaivers: boolean | null } | { won: false; why: ClaimFailure | null };
+/** Each team's claims still to be tried, in its own order. */
+type Queues = Map<Id<"teams">, Doc<"waiverClaims">[]>;
 
-/** Everything a claim at the run is tried against. */
-type Run = {
-  league: Doc<"leagues">;
-  /** The league's squad limits in force at the run's own time (S03.11), each player's club and
-   *  positions read once for the run (#1538). */
-  limits: LimitsBroken;
-  deadlines: LeagueDeadlines;
-  now: number;
-  /** The run's own time, which a claim's drop starts its 24 hours from (#1481). */
-  at: number;
-  /** The players this run may take, by code: on waivers with their 24 hours up, and not yet taken. */
-  claimable: Map<number, Doc<"waiverPlayers">>;
-  /** The players in a trade in review, by code, read once for the run: none can be dropped. */
-  held: Set<number>;
-  /** The league's trade offers, read once for the run: one a drop closes is taken out. Read again
-   *  at each drop, a full league's were past what one transaction may read. */
-  offers: Set<Doc<"tradeOffers">>;
-  /** Each team's squad by code, read once for the run at its first claim and kept up as its claims
-   *  win (#1538): nothing else in a run changes a squad. */
-  squads: Map<Id<"teams">, number[]>;
-  /** Each player's row and name, read once for the run however many claims name him (#1538). */
-  playerOf: (code: number) => Promise<Doc<"players"> | null>;
-  nameOf: (code: number) => Promise<string>;
-  /** Whether a player has a position now, in the league's own terms (`S08.36`). */
-  positioned: PositionedNow;
-};
-
-/** The team's squad by code, as the run has it. */
-async function squadInRun(ctx: QueryCtx, run: Run, teamId: Id<"teams">): Promise<number[]> {
-  const kept = run.squads.get(teamId);
-  if (kept !== undefined) return kept;
-  const squad = await squadCodes(ctx, teamId);
-  run.squads.set(teamId, squad);
-  return squad;
+/** The claims the run tries, by team: every one but those for a player whose 24 hours aren't up.
+ *  One for a player no longer on waivers at all, taken by the commissioner say, fails as another
+ *  team's, or quietly if its own team holds him. */
+async function claimQueues(ctx: QueryCtx, run: Run, onWaivers: readonly Doc<"waiverPlayers">[]): Promise<Queues> {
+  const waiting = new Set(onWaivers.filter(({ claimableFrom }) => claimableFrom > run.at).map(({ playerCode }) => playerCode));
+  const claims = (await leagueClaims(ctx, run.league._id)).filter(({ playerCode }) => !waiting.has(playerCode));
+  return groupedBy(claims, ({ teamId }) => teamId);
 }
 
-/** Tries the claim for its team, making it if it stands. */
-async function tryClaim(ctx: MutationCtx, run: Run, claim: Doc<"waiverClaims">): Promise<Tried> {
-  const { league, limits, deadlines, now, at, claimable, held } = run;
-  const squad = await squadInRun(ctx, run, claim.teamId);
-  const onWaivers = claimable.get(claim.playerCode);
-  if (onWaivers === undefined) return { won: false, why: squad.includes(claim.playerCode) ? null : "ahead" };
-  const player = await run.playerOf(claim.playerCode);
-  if (player !== null && !isCurrent(player)) return { won: false, why: "playerGone" };
-  if (!(await run.positioned(claim.playerCode))) return { won: false, why: "noPosition" };
-  if (claim.dropCode !== null && !squad.includes(claim.dropCode)) return { won: false, why: "dropGone" };
-  if (claim.dropCode !== null && held.has(claim.dropCode)) return { won: false, why: "dropHeld" };
-  if (await joinBreaks(squad, claim.playerCode, claim.dropCode, limits)) return { won: false, why: "limits" };
-
-  claimable.delete(claim.playerCode);
-  await ctx.db.delete("waiverPlayers", onWaivers._id);
-  const drop = claim.dropCode === null ? null : await placeOf(ctx, league._id, claim.dropCode);
-  if (claim.dropCode !== null && drop?.teamId !== claim.teamId) throw new Error(`The run has ${claim.dropCode} in team ${claim.teamId}'s squad, but he isn't there`);
-  // The claim's own letter, from `report`, carries the drop: the run made it, so its copies go unread.
-  const told = { deadlines, now, waiversFrom: at, letter: false, unread: true, offers: run.offers };
-  const toWaivers =
-    drop === null
-      ? null
-      : await dropAndTell(ctx, league, await teamIn(ctx, league._id, claim.teamId), drop, { code: drop.playerCode, name: await run.nameOf(drop.playerCode) }, claim.by, told);
-  await ctx.db.insert("squadPlayers", { leagueId: league._id, teamId: claim.teamId, playerCode: claim.playerCode });
-  await knownOnJoining(ctx, league._id, claim.teamId, claim.playerCode);
-  run.squads.set(claim.teamId, [...squad.filter((code) => code !== claim.dropCode), claim.playerCode]);
-  return { won: true, toWaivers };
-}
-
-/** Files what a tried claim did, its drop told already (`tryClaim`): the claim as a squad move, the
- *  league's letter for one that won, and its manager's alone for one that failed, unless it failed quietly. */
-async function report(ctx: MutationCtx, { league, nameOf }: Run, claim: Doc<"waiverClaims">, tried: Tried): Promise<void> {
-  const playerName = await nameOf(claim.playerCode);
-  const dropName = claim.dropCode === null ? null : await nameOf(claim.dropCode);
-  if (!tried.won) {
-    if (tried.why !== null) await fileLetter(ctx, league, "waivers", [claim.by], claimFailedLetter({ playerName, dropName, why: tried.why }));
-    return;
+/** Tries the claims in the waiver order, a team that wins one going to the bottom, until none is
+ *  left: the winners that now count, the latest last, and the teams that won at this run. It
+ *  empties `queues`, but for a team no longer in the league, whose claims are never tried. */
+async function playClaims(
+  ctx: MutationCtx,
+  run: Run,
+  queues: Queues,
+  startOrder: Id<"teams">[],
+  startWinners: Id<"teams">[],
+): Promise<{ winners: Id<"teams">[]; wonNow: Set<Id<"teams">> }> {
+  let order = startOrder;
+  let winners = startWinners;
+  const wonNow = new Set<Id<"teams">>();
+  for (;;) {
+    const team = order.find((teamId) => (queues.get(teamId)?.length ?? 0) > 0);
+    if (team === undefined) break;
+    const queue = queues.get(team) ?? [];
+    for (let claim = queue.shift(); claim !== undefined; claim = queue.shift()) {
+      const tried = await tryClaim(ctx, run, claim);
+      await ctx.db.delete("waiverClaims", claim._id);
+      await report(ctx, run, claim, tried);
+      if (tried.won) {
+        winners = wonBy(winners, team);
+        order = withWinnersLast(order, [team]);
+        wonNow.add(team);
+        break;
+      }
+    }
   }
-  const team = await teamIn(ctx, league._id, claim.teamId);
-  const onTeam = { teamId: team._id, teamName: team.name };
-  const dropped =
-    claim.dropCode === null || dropName === null || tried.toWaivers === null
-      ? null
-      : { playerCode: claim.dropCode, playerName: dropName, toWaivers: tried.toWaivers };
-  await recordEvent(ctx, league._id, claim.by, { kind: "playerClaimed", playerCode: claim.playerCode, playerName, ...onTeam, dropped }, { unread: true });
+  return { winners, wonNow };
+}
+
+/** Clears what the run leaves: the claims never tried, and the players nobody won, free agents now,
+ *  each manager whose shortlist holds one told. */
+async function tidyUp(ctx: MutationCtx, run: Run, queues: Queues, order: readonly Id<"teams">[]): Promise<void> {
+  // A claim for a team no longer in the league is never tried: it goes with its team.
+  for (const [teamId, queue] of queues) {
+    if (!order.includes(teamId)) for (const claim of queue) await ctx.db.delete("waiverClaims", claim._id);
+  }
+  for (const row of run.claimable.values()) await ctx.db.delete("waiverPlayers", row._id);
+  // A player who has left the Premier League comes off waivers too, but is never called a free
+  // agent: the cleared letter leaves him out (Craig, 11 Nov 2026, #1469).
+  const freeAgents: number[] = [];
+  for (const code of run.claimable.keys()) {
+    const player = await run.playerOf(code);
+    if (player === null || isCurrent(player)) freeAgents.push(code);
+  }
+  await tellShortlistersCleared(ctx, run.league, freeAgents);
 }
 
 /** Runs the league's waivers for its run time `at`, once: skipped in the lock or until the draft
@@ -152,14 +119,14 @@ export async function runWaivers(ctx: MutationCtx, leagueId: Id<"leagues">, at: 
   // A run skipped in the lock keeps the winners: they stay at the bottom until the gameweek ends.
   const gameweek = await latestEnded(ctx, deadlines, now);
   const state = await orderStateKept(ctx, league, season, deadlines, at);
-  let winners = winnersNow(state.type, state.held, gameweek);
+  const startWinners = winnersNow(state.type, state.held, gameweek);
   // A skipped run keeps the last made one's moment: the window opens only with a made run.
-  const save = (madeAt = held?.madeAt) =>
+  const save = (winners: Id<"teams">[], madeAt = held?.madeAt) =>
     held === null
       ? ctx.db.insert("waiverOrders", { leagueId, winners, gameweek, ranAt: at, madeAt })
       : ctx.db.patch("waiverOrders", held._id, { winners, gameweek, ranAt: at, madeAt, delayedRun: undefined });
   if (!(await draftIsOver(ctx, leagueId)) || (await runInWaiverLock(ctx, deadlines, now, at))) {
-    await save();
+    await save(startWinners);
     return;
   }
 
@@ -182,49 +149,15 @@ export async function runWaivers(ctx: MutationCtx, leagueId: Id<"leagues">, at: 
     nameOf: readOnce((code: number) => claimedName(ctx, code)),
     positioned: await positionedIn(ctx, leagueId),
   };
-  // A run tries every claim but those for a player whose 24 hours aren't up: one for a player no
-  // longer on waivers at all, taken by the commissioner say, fails as another team's, or quietly
-  // if its own team holds him.
-  const waiting = new Set(onWaivers.filter(({ claimableFrom }) => claimableFrom > at).map(({ playerCode }) => playerCode));
-  const claims = (await leagueClaims(ctx, leagueId)).filter(({ playerCode }) => !waiting.has(playerCode));
-  const queues = groupedBy(claims, ({ teamId }) => teamId);
-
-  let order = await waiverOrderOf(ctx, league, season, state.type, state.start, winners, gameweek);
-  const wonNow = new Set<Id<"teams">>();
-  for (;;) {
-    const team = order.find((teamId) => (queues.get(teamId)?.length ?? 0) > 0);
-    if (team === undefined) break;
-    const queue = queues.get(team) ?? [];
-    for (let claim = queue.shift(); claim !== undefined; claim = queue.shift()) {
-      const tried = await tryClaim(ctx, run, claim);
-      await ctx.db.delete("waiverClaims", claim._id);
-      await report(ctx, run, claim, tried);
-      if (tried.won) {
-        winners = wonBy(winners, team);
-        order = withWinnersLast(order, [team]);
-        wonNow.add(team);
-        break;
-      }
-    }
-  }
+  const queues = await claimQueues(ctx, run, onWaivers);
+  const order = await orderNow(ctx, league, season, state, gameweek);
+  const { winners, wonNow } = await playClaims(ctx, run, queues, order, startWinners);
   // Each team that won picks its first lineup again once, from its squad after all its claims: the
   // run is one transaction, so nobody sees a lineup between them, and once per claim won read
   // too much for a busy run (#1538).
   for (const teamId of wonNow) await pickFirstLineupAgain(ctx, leagueId, teamId);
-  // A claim for a team no longer in the league is never tried: it goes with its team.
-  for (const [teamId, queue] of queues) {
-    if (!order.includes(teamId)) for (const claim of queue) await ctx.db.delete("waiverClaims", claim._id);
-  }
-  for (const row of run.claimable.values()) await ctx.db.delete("waiverPlayers", row._id);
-  // A player who has left the Premier League comes off waivers too, but is never called a free
-  // agent: the cleared letter leaves him out (Craig, 11 Nov 2026, #1469).
-  const freeAgents: number[] = [];
-  for (const code of run.claimable.keys()) {
-    const player = await run.playerOf(code);
-    if (player === null || isCurrent(player)) freeAgents.push(code);
-  }
-  await tellShortlistersCleared(ctx, league, freeAgents);
-  await save(at);
+  await tidyUp(ctx, run, queues, order);
+  await save(winners, at);
 }
 
 /** Runs the league's waivers for its run time `at`, unless already run for it: every claim or none (waiverRunRetries.ts). */

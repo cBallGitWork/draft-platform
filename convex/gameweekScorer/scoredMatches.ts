@@ -13,7 +13,7 @@ import { passedDeadlinesOf } from "../gameweeks/passedDeadlines";
 import { squadMovesFrom } from "../squads/squadPlace";
 import { isWhole, PLAYER_RECORDS_MOST, statsIfWhole } from "../stats/matchRecords";
 import { playerRecords, seasonRecordsOf, type SeasonRecord } from "../stats/seasonRecords";
-import { statusOf } from "../stats/matchStats";
+import { statusOf } from "../stats/matchRecordReads";
 import { begunGameweeks, squadGameweek } from "./gameweekScores";
 import type { PlayerRows } from "./squadInputs";
 import { isMatchFinal } from "./heldMatches";
