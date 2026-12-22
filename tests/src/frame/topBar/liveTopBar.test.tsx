@@ -42,7 +42,7 @@ const TO_MAIL = { path: MAIL_PATH, job: unreadCount(UNREAD), place: menuWords.ma
 const TO_TACTICS = { path: MY_TEAM_PATH, job: setLineupJob, place: menuWords.tactics };
 
 /** Mail's latest in the league, with these letters waiting on him, newest first. */
-const needsYou = (...letters: Pick<LetterSummary, "letterId" | "subject" | "link">[]) => ({ letters: [], unread: 0, needsYou: letters });
+const needsYou = (...letters: Pick<LetterSummary, "letterId" | "subject" | "link">[]) => ({ letters: [], unread: 0, unreadLetters: [], needsYou: letters });
 const OFFER_ID = "offer-1" as Id<"tradeOffers">;
 const AN_OFFER = { letterId: "letter-1" as Id<"letters">, subject: "Ann offers you a trade", link: { offer: OFFER_ID } };
 const A_REVIEW = { letterId: "letter-2" as Id<"letters">, subject: "A trade to review", link: { offer: "offer-2" as Id<"tradeOffers"> } };

@@ -15,7 +15,8 @@ type LineupNow = NonNullable<LeagueHome["yours"]>["lineup"];
 /** Overview's Mail, top of the left column, split All | Needs you | Unread as Mail is (S16.3) and
  *  open on Needs you (S12.15): what waits on the manager, his doubtful or out starters first, each
  *  opening Tactics (S16.7), then the letters waiting on him, each opening in Mail; All is the
- *  newest letters, Unread the unread among them. */
+ *  newest letters, Unread the newest unread. While the letters load, Needs you lists only his
+ *  starters, and with none the widget says Mail is loading. */
 export function HomeMail({ mail, lineup }: { mail: LatestMail | null | undefined; lineup: LineupNow }) {
   const [view, setView] = useState<MailTab>("needsYou");
   const name = useId();
@@ -28,9 +29,8 @@ export function HomeMail({ mail, lineup }: { mail: LatestMail | null | undefined
     </div>
   );
   let shown;
-  if (view === "unread" && mail) shown = <Letters letters={mail.letters.filter((letter) => !letter.read)} none={noUnreadWords} />;
-  else if (view === "needsYou" && waiting === 0) shown = <PanelNote>{nothingNeedsYouWords}</PanelNote>;
-  else if (view === "needsYou") {
+  if (view === "unread" && mail) shown = <Letters letters={mail.unreadLetters} none={noUnreadWords} />;
+  else if (view === "needsYou" && waiting > 0) {
     shown = (
       <ol>
         {starters.map(({ playerCode, words }) => (
@@ -45,7 +45,7 @@ export function HomeMail({ mail, lineup }: { mail: LatestMail | null | undefined
         ))}
       </ol>
     );
-  }
+  } else if (view === "needsYou" && mail !== undefined) shown = <PanelNote>{nothingNeedsYouWords}</PanelNote>;
   return (
     <MailWidget mail={mail} title={MAIL_TITLE} controls={controls}>
       {shown}

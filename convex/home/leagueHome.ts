@@ -188,7 +188,8 @@ export const ofLeague = query({
       squadMoves: await latestSquadMoves(ctx, leagueId),
       pinnedLetter: league.pinnedLetter ?? null,
       recap: await homeRecap(ctx, leagueId, results),
-      yours: team ? await yourGameweekOf(ctx, leagueId, team, current && { gameweek: current.gameweek, opponents: opponentsIn(current, team._id) }) : null,
+      // Total points draws no head-to-heads, so his team meets no one in its gameweek (S12.39).
+      yours: team ? await yourGameweekOf(ctx, leagueId, team, gameweek === null ? undefined : { gameweek, opponents: current ? opponentsIn(current, team._id) : [] }) : null,
       askToRun: await askStanding(ctx, league, email),
     };
   },

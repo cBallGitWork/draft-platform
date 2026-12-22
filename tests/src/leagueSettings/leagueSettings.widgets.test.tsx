@@ -58,6 +58,12 @@ describe("the Gameweeks widget (#2503)", () => {
     expect(within(widget(gameweeksWidgetTitle)).getByRole("link", { name: editGameweeksWords }).getAttribute("href")).toBe(gameweeksPath(league.leagueId));
   });
 
+  it("passes over a gameweek with no deadline behind begun ones, as every other screen does (#413)", async () => {
+    await openedSettings({ gameweeks: upcomingSeason.map((each) => (each.gameweek === 7 ? { ...each, deadline: null } : each)) });
+
+    expect(gameweekRows()[0].textContent).toMatch(/^GW10/);
+  });
+
   it("S04.12: marks nothing when no scoring start is set", async () => {
     await openedSettings({ gameweeks: upcomingSeason, scoringStart: { start: null, ticked, seasonBegun: false } });
 

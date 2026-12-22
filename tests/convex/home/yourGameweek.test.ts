@@ -19,6 +19,7 @@ import {
 } from "../../support/convex/gameweekScores.harness";
 import { EVERTON_CLUB, HULL_CITY, HULL_EVERTON } from "../../support/convex/matchStats.harness";
 import { scoreRead } from "../../support/convex/gameweekScoresMatch.harness";
+import { changeEveryRules } from "../../support/convex/leagueRules.harness";
 import { ADMIN, actingAs, COMMISSIONER } from "../../support/convex/leagues.harness";
 import { squadMoves } from "../../support/convex/lineupSquad.harness";
 
@@ -146,6 +147,22 @@ test("names this gameweek's match with his players and his opponent's", async ()
   expect({ fixtureCode: match.fixtureCode, home: match.home, away: match.away }).toEqual({ fixtureCode: HULL_EVERTON, home: HULL_CITY, away: EVERTON_CLUB });
   expect(match.you).toContainEqual({ playerCode: HULL_SCORER, name: await nameOf(league, HULL_SCORER) });
   expect(match.them).toHaveLength(20);
+});
+
+test("S12.39: in total points, with no opponent, Your lineup still names his flagged starter and the panel lists his players' matches", async () => {
+  const league = await scoresLeague();
+  await changeEveryRules(league.t, league.leagueId, (rules) => ({ ...rules, format: "totalPoints" }));
+  await giveNews(league, HULL_SCORER, KNOCK, 75);
+  const scorer = { playerCode: HULL_SCORER, name: await nameOf(league, HULL_SCORER) };
+  const home = (await homeAt(league, BEFORE_KICKOFF))!;
+
+  expect(home.thisGameweek).toBeNull();
+  expect(home.yours!.lineup).toEqual({ set: true, flagged: [{ ...scorer, availability: "doubtful", kickoff: LEAGUE_KICKOFF }] });
+  const [match, ...others] = home.yours!.premierLeague;
+  expect(others).toEqual([]);
+  expect(match.fixtureCode).toBe(HULL_EVERTON);
+  expect(match.you).toContainEqual(scorer);
+  expect(match.them).toEqual([]);
 });
 
 test("S12.23: gives the match no score before a feed reads one, then its live score and clock, then full time", async () => {

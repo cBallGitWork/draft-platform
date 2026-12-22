@@ -50,7 +50,7 @@ const panelOf = (name: string) => screen.getByRole("region", { name });
 /** What a panel's row says beside its name. */
 const factOf = (panel: HTMLElement, term: string) => within(panel).getByText(term, { selector: "dt" }).nextElementSibling!.textContent;
 
-const mail = { letters: [mailLetter(3, false), mailLetter(2, true)], unread: 4, needsYou: [] };
+const mail = { letters: [mailLetter(3, false), mailLetter(2, true)], unread: 4, unreadLetters: [mailLetter(3, false)], needsYou: [] };
 
 describe("the table's plate", () => {
   it("says how full the squad is against the league's maximum", async () => {

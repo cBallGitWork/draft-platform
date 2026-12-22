@@ -66,10 +66,11 @@ function HeadToHeadMatchup({ league, seam, matchup }: { league: LeagueSummary; s
   const gameSwitch = <GameSwitch matchup={matchup} gameweek={gameweek} />;
   const stepper = <Stepper matchup={matchup} gameweek={gameweek} />;
   if (game.kind === "scored") {
-    // Whoever runs the league overrides a team's total under its name (spec/14 S14.6; #903).
+    // Whoever runs the league overrides a team's total under its name (spec/14 S14.6; #903). Keyed
+    // by the gameweek, so a deadline passing shuts a form opened on the one before.
     const overrides = runs(league)
       ? (layout: (controlOf: (side: MatchupSide) => ReactNode) => ReactNode) => (
-          <TeamOverrides leagueId={league.leagueId} gameweek={gameweek} seam={seam} layout={layout} />
+          <TeamOverrides key={gameweek} leagueId={league.leagueId} gameweek={gameweek} seam={seam} layout={layout} />
         )
       : null;
     return <ScoredMatchup leagueId={league.leagueId} game={game} stepper={stepper} gameSwitch={gameSwitch} overrides={overrides} />;

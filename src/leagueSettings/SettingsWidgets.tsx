@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { LeagueGameweek } from "../../convex/gameweeks/leagueGameweeks";
-import { isLocked } from "../../convex/gameweeks/deadline";
+import { nextByDeadlines } from "../../convex/gameweeks/nextGameweek";
 import { snakeOrder } from "../../convex/draft/snakeOrder";
 import { DRAFT_PATH, TRADES_PATH } from "../frame/menu";
 import { offerLink } from "../trades/paths";
@@ -87,10 +87,10 @@ function GameweekRow({ gameweek: { gameweek, used, deadline }, start }: { gamewe
   );
 }
 
-/** GAMEWEEKS_SHOWN gameweeks from the first whose deadline hasn't passed. */
+/** GAMEWEEKS_SHOWN gameweeks from the next not begun, or the last ones once every one has. */
 function shownOf(gameweeks: readonly LeagueGameweek[], now: number): readonly LeagueGameweek[] {
-  const next = gameweeks.findIndex(({ deadline }) => !isLocked(deadline, now));
-  const from = next === -1 ? gameweeks.length - GAMEWEEKS_SHOWN : next;
+  const next = nextByDeadlines(gameweeks, ({ deadline }) => deadline, now);
+  const from = next === undefined ? gameweeks.length - GAMEWEEKS_SHOWN : gameweeks.indexOf(next);
   return gameweeks.slice(Math.max(0, from), Math.max(0, from) + GAMEWEEKS_SHOWN);
 }
 
