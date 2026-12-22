@@ -181,7 +181,8 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   `convex/football/sportmonks/sportmonksStats.ts`. Each man's stats in each match are worked out from
   the newest live read (#1415, `sportmonksPlayerStats.ts`) and written by the site's own writers,
   `upsertLive` until full time and `upsertMatch` from it on, nothing before kickoff, a full-time
-  write that fails tried again next tick (#3470); each
+  write that fails, or lacks a man who played, tried again next tick (#3470, #3457), and a match
+  not read marked delayed (S10.12); each
   Sportmonks club, player and match's FPL `code` is a row in `sportmonksFplLinks`, null until
   linked, a link once made standing (#1421, `fplLinksSync.ts`), and when each man first played a
   minute a row in `sportmonksFirstMinutes` (`firstMinutes.ts`); `pointsCompare.ts` sets a gameweek's Sportmonks points
@@ -374,7 +375,8 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   locked, then stored in `finalScores` (#418, `convex/table/finalScores.ts`) and read from there,
   while the gameweek holds the matches they were scored from. `rescore` drops a gameweek's stored
   scores and stores them again, for when scoring code or a player's positions change after.
-- Live scores (#2007): while a match is on, each live tick (`liveStatsSync.tick`) scores each
+- Live scores (#2007): while a match is on, each live tick (`sportmonksLive.tick`, #3457, and
+  FPL's `liveStatsSync.tick` until #3459) scores each
   league's live gameweek once into a row a league and gameweek in `liveScores`
   (`convex/table/liveScores.ts`): each team's points and the gameweek's Vidiprinter lines, priced,
   with the teams and matches it was scored from. A row is rewritten only when it changes, so a

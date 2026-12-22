@@ -11,7 +11,7 @@ import { HOUR_MS, JULY, LINEUPS_OUT_BEFORE_KICKOFF_MS, MINUTE_MS, WEEK_MS } from
 import { insertLockedStatus } from "../../support/convex/footballRows.harness";
 import { ADMIN, COMMISSIONER, actingAs } from "../../support/convex/leagues.harness";
 import { feedAt, feedsAt, holdMatch, holdStatus, recordRun, T0 } from "../../support/convex/feeds.harness";
-import { SCOTTISH } from "../../support/convex/sportmonks.harness";
+import { PREMIER_LEAGUE, premierLeagueOn, SCOTTISH } from "../../support/convex/sportmonks.harness";
 import { syncRun } from "../../support/convex/footballSync.harness";
 import { recordedFpl } from "../../support/recorded/fpl.payloads";
 import { expectRefused, freshConvex } from "../../support/convex/test.harness";
@@ -236,12 +236,31 @@ test("during a match its team stats and threshold lines are late as the live tic
   const t = freshConvex();
   const kickoff = T0 + 24 * HOUR_MS;
   await holdMatch(t, 1, kickoff);
+  // Sportmonks' tick stores the threshold lines (#3457), so they are owed for a match it reads.
+  await premierLeagueOn(t);
+  await t.run(async (ctx) => ctx.db.patch("fixtures", (await ctx.db.query("fixtures").unique())!._id, { competition: PREMIER_LEAGUE }));
   for (const feed of ["teamStats", "thresholdSteps"] as const) {
     await recordRun(t, feed, T0); // the last match's
     expect((await feedAt(t, feed, kickoff - 1)).state).toBe("fine");
     expect((await feedAt(t, feed, kickoff + LIVE_LATE_AFTER)).state).toBe("fine");
     expect((await feedAt(t, feed, kickoff + LIVE_LATE_AFTER + 1)).state).toBe("late");
   }
+  // With Sportmonks reading no competition, its tick owes no threshold lines.
+  await t.run(async (ctx) => {
+    for (const { _id } of await ctx.db.query("sportmonksCompetitions").collect()) await ctx.db.patch("sportmonksCompetitions", _id, { on: false });
+  });
+  expect((await feedAt(t, "thresholdSteps", kickoff + LIVE_LATE_AFTER + 1)).state).toBe("fine");
+});
+
+test("S20.39: a Scottish match being played owes no threshold lines, as Sportmonks' tick looks for the Premier League's alone", async () => {
+  const t = freshConvex();
+  await premierLeagueOn(t);
+  await recordRun(t, "thresholdSteps", T0 - WEEK_MS);
+  await holdMatch(t, 1, T0);
+  await t.run(async (ctx) => ctx.db.patch("fixtures", (await ctx.db.query("fixtures").unique())!._id, { competition: SCOTTISH }));
+
+  expect((await feedAt(t, "sportmonksLive", T0 + LIVE_LATE_AFTER + 1)).state).toBe("late");
+  expect((await feedAt(t, "thresholdSteps", T0 + LIVE_LATE_AFTER + 1)).state).toBe("fine");
 });
 
 test("the team sheets are owed from an hour before a kickoff, and late once the tick's interval passes with no success", async () => {

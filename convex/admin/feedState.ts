@@ -1,4 +1,5 @@
 import { v, type Infer } from "convex/values";
+import { inPremierLeague } from "../shared/competitions";
 import type { Feed } from "../shared/feedSchedule";
 import { earliestOf } from "../gameweeks/deadline";
 import { WEEK_MS } from "../shared/time";
@@ -80,8 +81,10 @@ export function stateOfRow({ feed, competitionId, lastRun, lastSuccessAt, lateAf
 /** From when `feed` (a Sportmonks feed, `competitionId`'s) owes a success at `owed.now`. */
 function owedSinceOf(feed: Feed, competitionId: number | undefined, { owedSince, liveKickoffs }: FeedsOwed): number | null {
   if (feed === "matchStats" || feed === "liveStats" || feed === "teamSheets") return owedSince[feed];
-  // The live tick's side reads run on it, so they owe one as it does.
-  if (feed === "teamStats" || feed === "thresholdSteps") return owedSince.liveStats;
+  // Each side read runs on a live tick, so it owes one as that tick does: team stats on FPL's, and the
+  // threshold lines on Sportmonks', which looks for the Premier League's alone.
+  if (feed === "teamStats") return owedSince.liveStats;
+  if (feed === "thresholdSteps") return earliestOf(liveKickoffs.filter(inPremierLeague).map((match) => match.kickoff));
   if (feed === "sportmonksLive") return earliestOf(liveKickoffs.filter((match) => match.competition === competitionId).map((match) => match.kickoff));
   return ALWAYS_OWED;
 }

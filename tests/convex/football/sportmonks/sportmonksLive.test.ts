@@ -172,9 +172,10 @@ test("a full-time match whose stats never come is read no longer than the live w
   await sync(t);
   answers(fullTimeRead(mcCowanUnsent));
   await t.action(live.tick, {});
-  const [{ kickoff }] = await t.query(live.live, { now: Date.now() });
-  expect(await t.query(live.live, { now: kickoff + LIVE_WINDOW_MS - 1 })).toEqual([{ fixtureCode: SM.oldFirm, kickoff, competition: SCOTTISH }]);
-  expect(await t.query(live.live, { now: kickoff + LIVE_WINDOW_MS })).toEqual([]);
+  const matchesAt = async (now: number) => (await t.query(live.live, { now })).matches;
+  const [{ kickoff }] = await matchesAt(Date.now());
+  expect(await matchesAt(kickoff + LIVE_WINDOW_MS - 1)).toMatchObject([{ fixtureCode: SM.oldFirm, kickoff, competition: SCOTTISH }]);
+  expect(await matchesAt(kickoff + LIVE_WINDOW_MS)).toEqual([]);
 });
 
 describe("S20.39: the live tick writes each man's stats to the site's one table", () => {

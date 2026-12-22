@@ -6,6 +6,9 @@ import { withHeartbeat } from "../../heartbeats/heartbeat";
 import { FEED_SCHEDULES } from "../../shared/feedSchedule";
 import { afterRunLogged } from "../../admin/feedStatuses";
 import { LIVE_WINDOW_MS } from "../../shared/dueMatches";
+import { inPremierLeague } from "../../shared/competitions";
+import { anyLiveScores } from "../../shared/liveScoreRows";
+import { recordSideMatches, type SideMatchOutcome } from "../../admin/sideRuns";
 import { takeAllOrThrow } from "../../shared/cappedRead";
 import { statusOf } from "../../stats/matchStats";
 import type { PlayerMatchRecord } from "../../stats/matchRecords";
@@ -16,11 +19,11 @@ import { blankGoalAssists } from "./sportmonksAssists";
 import { halfTimeReached, sportmonksPlayerStats } from "./sportmonksPlayerStats";
 import { SPORTMONKS, type RawFixture } from "./sportmonksRaw";
 import type { ScoreRead } from "../scoreReads";
-import { scoreOf, upsertScore } from "../matchScores";
+import { upsertScore } from "../matchScores";
 import { competitionNamed, competitionsHeld } from "./sportmonksSync";
 import { sameValue } from "../../scouting/scoutingPlayers";
 import { noteFirstMinutes } from "./firstMinutes";
-import { chainedTick } from "../../stats/liveTicksChained";
+import { chainedTick, delayLivePoints } from "../../stats/liveTicksChained";
 
 // Sportmonks' live tick (#1391), run every minute as `liveStatsSync` is, from kickoff while a match
 // is on and asleep between (#1999, stats/liveTicks.ts): each match of a competition that is on
@@ -28,41 +31,48 @@ import { chainedTick } from "../../stats/liveTicksChained";
 // in one call, with its lineups (starters, bench, formation places), each man's running totals
 // (`lineups.details`) and its events timeline, written over the last read, and each man's match stats
 // worked out from them (#1415, sportmonksPlayerStats.ts), written to `playerMatchStats` by the site's
-// one pair of match stats writers (S20.39, #3470). No match on, no call
-// and no row; otherwise a row a tick for each competition with a match on, each match read or why
-// not, which the feeds page judges and a failure of emails the admin. Where the deployment has no
-// `SPORTMONKS_API_TOKEN` it does nothing.
+// one pair of match stats writers (S20.39, #3470). A match it couldn't read keeps its points as last
+// read, marked delayed (spec/10 `S10.12`). While a Premier League match is on, every league's live
+// gameweek is scored once a tick (table/liveScores.ts), and the first tick with none on clears
+// those rows. No match on, no call and no row; otherwise a row a tick for each competition with a
+// match on, each match read or why not, which the feeds page judges and a failure of emails the
+// admin. Where the deployment has no `SPORTMONKS_API_TOKEN` it does nothing.
 
 type MatchOutcome = Infer<typeof sideMatchOutcome>;
 
 /** What the log says, before the error, when a tick fails whole. */
 export const SPORTMONKS_TICK_FAILED_LOG = "Sportmonks live tick failed";
 
-const liveMatch = v.object({ fixtureCode: v.number(), kickoff: v.number(), competition: v.number() });
+const liveMatch = v.object({ fixtureCode: v.number(), kickoff: v.number(), competition: v.number(), gameweek: v.union(v.number(), v.null()) });
+type LiveMatch = Infer<typeof liveMatch>;
+
+/** What the tick reads at its start, in one query: the matches live, and whether any league holds a
+ *  live score row, which the tick clears once no Premier League match is live. */
+const liveNow = v.object({ matches: v.array(liveMatch), liveScoresHeld: v.boolean() });
 
 /** The matches of the competitions that are on being played at `now`: kicked off within the live
- *  window, not dropped, and not yet over. A match at full time is read on until every man who
- *  played has his stats (`S07.10`, `S07.13`), as the read that finds full time can come before
- *  Sportmonks has sent them all. A match held under no competition yet waits for the six-hourly
- *  read to name one. */
-export async function sportmonksLiveMatches(ctx: QueryCtx, now: number): Promise<Infer<typeof liveMatch>[]> {
+ *  window, not dropped, and with its stats not yet whole. A match at full time is read on until
+ *  every man who played has his stats (`S07.10`, `S07.13`), as the read that finds full time can
+ *  come before Sportmonks has sent them all. A match held under no competition yet waits for the
+ *  six-hourly read to name one. */
+export async function sportmonksLiveMatches(ctx: QueryCtx, now: number): Promise<LiveMatch[]> {
   const on = new Set((await competitionsHeld(ctx)).filter((each) => each.on).map(({ competition }) => competition));
   const kickedOff = ctx.db
     .query("fixtures")
     .withIndex("by_kickoff", (q) => q.gt("kickoff", now - LIVE_WINDOW_MS).lte("kickoff", now));
-  const found = [];
+  const found: LiveMatch[] = [];
   // Uncapped: matches kicked off within one window, at most a round's few in each competition.
-  for await (const { code, kickoff, droppedAt, competition } of kickedOff) {
+  for await (const { code, kickoff, droppedAt, competition, gameweek } of kickedOff) {
     if (droppedAt !== undefined || kickoff === null || competition === undefined || !on.has(competition)) continue;
-    const score = await scoreOf(ctx, code);
-    if (score?.state === "fullTime" && (await statsWhole(ctx, code))) continue;
-    found.push({ fixtureCode: code, kickoff, competition });
+    if (await statsWhole(ctx, code)) continue;
+    found.push({ fixtureCode: code, kickoff, competition, gameweek });
   }
   return found;
 }
 
 /** Whether the match's players' stats are written at full time with every man who played sent: a
- *  match whose full-time write failed has no status row, so it is read, and written, again. */
+ *  match whose full-time write failed has no status row, so it is read, and written, again. One the
+ *  admin marked abandoned is held locked (S05.7), so it is read no more, whatever its score says. */
 async function statsWhole(ctx: QueryCtx, fixtureCode: number): Promise<boolean> {
   const status = await statusOf(ctx, fixtureCode);
   return status !== null && status.state !== "provisional";
@@ -70,8 +80,8 @@ async function statsWhole(ctx: QueryCtx, fixtureCode: number): Promise<boolean> 
 
 export const live = internalQuery({
   args: { now: v.number() },
-  returns: v.array(liveMatch),
-  handler: (ctx, { now }) => sportmonksLiveMatches(ctx, now),
+  returns: liveNow,
+  handler: async (ctx, { now }) => ({ matches: await sportmonksLiveMatches(ctx, now), liveScoresHeld: await anyLiveScores(ctx) }),
 });
 
 export const tick = internalAction({
@@ -83,9 +93,9 @@ export const tick = internalAction({
     return chainedTick(ctx, "sportmonksLive", () =>
       withHeartbeat("sportmonksLiveTick", async () => {
         const ranAt = Date.now();
-        let live: Infer<typeof liveMatch>[];
+        let due: Infer<typeof liveNow>;
         try {
-          live = await ctx.runQuery(internal.football.sportmonks.sportmonksLive.live, { now: ranAt });
+          due = await ctx.runQuery(internal.football.sportmonks.sportmonksLive.live, { now: ranAt });
         } catch (error: unknown) {
           // Before any competition is known, a failure is the tick's own, on no competition's row.
           const outcome = { ok: false as const, error: logFailure(SPORTMONKS_TICK_FAILED_LOG, error) };
@@ -93,16 +103,29 @@ export const tick = internalAction({
           return null;
         }
         // Each competition with a match on is its own row: one the plan refuses fails alone.
-        for (const competition of new Set(live.map((match) => match.competition))) {
-          const codes = live.filter((match) => match.competition === competition).map(({ fixtureCode }) => fixtureCode);
-          const outcome = await tickCompetition(ctx, token, competition, codes, ranAt);
+        for (const competition of new Set(due.matches.map((match) => match.competition))) {
+          const codes = due.matches.filter((match) => match.competition === competition).map(({ fixtureCode }) => fixtureCode);
+          const { outcome, thresholdSteps } = await tickCompetition(ctx, token, competition, codes, ranAt);
           await ctx.runMutation(internal.football.sportmonks.sportmonksLive.recordTick, { competition, ranAt, outcome });
+          // The threshold lines are the Premier League's alone. A tick that read none of its matches
+          // leaves them no row, so they show late beside its failure rather than emailing it twice (#824).
+          const anyMatchRead = outcome.ok && outcome.matches.some((match) => match.ok);
+          if (inPremierLeague({ competition }) && anyMatchRead) await recordSideMatches(ctx, ranAt, { thresholdSteps }, true);
         }
-        return live.length > 0;
+        await scoreLeagues(ctx, due);
+        return due.matches.length > 0;
       }, FEED_SCHEDULES.sportmonksLive.every),
     );
   },
 });
+
+/** Every league's live gameweek scored once, from what this tick wrote, and its live rows cleared once
+ *  no Premier League match is live (table/liveScores.ts, #2007): no league scores another
+ *  competition's (S20.39), so a tick reading only those asks for nothing. */
+async function scoreLeagues(ctx: ActionCtx, { matches, liveScoresHeld }: Infer<typeof liveNow>): Promise<void> {
+  const gameweeks = new Set(matches.filter(inPremierLeague).flatMap(({ gameweek }) => (gameweek === null ? [] : [gameweek])));
+  if (gameweeks.size > 0 || liveScoresHeld) await ctx.runMutation(internal.table.liveScores.scoreEveryLeague, { gameweeks: [...gameweeks] });
+}
 
 /** The most matches of one competition read whole to find a round's: a season's 380, with room. */
 const COMPETITION_MATCHES_MOST = 2000;
@@ -133,36 +156,52 @@ export const readRound = internalAction({
     if (token === null) throw new Error(`This deployment has no ${SPORTMONKS} token, so gameweek ${args.gameweek} can't be read`);
     const codes = await ctx.runQuery(internal.football.sportmonks.sportmonksLive.roundMatches, args);
     if (codes.length === 0) throw new Error(`Competition ${args.competition} holds no matches in gameweek ${args.gameweek}`);
-    const outcome = await tickCompetition(ctx, token, args.competition, codes, Date.now());
+    const { outcome } = await tickCompetition(ctx, token, args.competition, codes, Date.now());
     if (!outcome.ok) throw new Error(outcome.error);
     return outcome.matches;
   },
 });
 
-/** One competition's live matches read, `MULTI_FIXTURES_MAX` to a call, and written. */
+/** One competition's live matches read, `MULTI_FIXTURES_MAX` to a call, and written, with how storing
+ *  each one's threshold steps went (#522). The points of each match not read, or not written, stay as
+ *  last read, marked delayed (spec/10 `S10.12`). */
 async function tickCompetition(
   ctx: ActionCtx,
   token: string,
   competition: number,
   live: number[],
   ranAt: number,
-): Promise<Infer<typeof sideRunFields.outcome>> {
+): Promise<{ outcome: Infer<typeof sideRunFields.outcome>; thresholdSteps: SideMatchOutcome[] }> {
+  const matches: MatchOutcome[] = [];
+  const thresholdSteps: SideMatchOutcome[] = [];
+  let outcome: Infer<typeof sideRunFields.outcome>;
   try {
-    const matches: MatchOutcome[] = [];
     for (let start = 0; start < live.length; start += MULTI_FIXTURES_MAX) {
       const codes = live.slice(start, start + MULTI_FIXTURES_MAX);
       const { data } = await getData<RawFixture[]>(liveFixturesUrl(codes), token);
-      for (const fixtureCode of codes) matches.push(await writeLiveMatch(ctx, competition, fixtureCode, data, ranAt));
+      for (const fixtureCode of codes) {
+        const written = await writeLiveMatch(ctx, competition, fixtureCode, data, ranAt);
+        matches.push(written.outcome);
+        if (written.thresholdSteps !== null) thresholdSteps.push(written.thresholdSteps);
+      }
     }
-    return { ok: true, matches };
+    outcome = { ok: true, matches };
   } catch (error: unknown) {
-    return { ok: false, error: logFailure(SPORTMONKS_TICK_FAILED_LOG, error) };
+    outcome = { ok: false, error: logFailure(SPORTMONKS_TICK_FAILED_LOG, error) };
   }
+  const written = new Set(matches.filter((match) => match.ok).map(({ fixtureCode }) => fixtureCode));
+  const unwritten = live.filter((fixtureCode) => !written.has(fixtureCode));
+  if (unwritten.length > 0) await delayLivePoints(ctx, unwritten, ranAt);
+  return { outcome, thresholdSteps };
 }
+
+/** What one match's read did: its outcome on the row, and how storing its threshold steps went,
+ *  null where none were looked for. */
+type MatchWritten = { outcome: MatchOutcome; thresholdSteps: SideMatchOutcome | null };
 
 /** One match from a live read, written; a match the read left out, or one it couldn't map, is
  *  that match's failure on the row, and the rest go on. */
-async function writeLiveMatch(ctx: ActionCtx, competition: number, fixtureCode: number, read: RawFixture[], readAt: number): Promise<MatchOutcome> {
+async function writeLiveMatch(ctx: ActionCtx, competition: number, fixtureCode: number, read: RawFixture[], readAt: number): Promise<MatchWritten> {
   try {
     const raw = read.find((match) => match.id === fixtureCode);
     if (raw === undefined) throw new Error(`${SPORTMONKS} sent no match ${fixtureCode}`);
@@ -171,16 +210,17 @@ async function writeLiveMatch(ctx: ActionCtx, competition: number, fixtureCode: 
     const ruledAssists = blankGoalAssists(match);
     await ctx.runMutation(internal.football.sportmonks.sportmonksLive.writeMatch, { competition, score, men, events, ruledAssists, readAt });
     // The score and lineups are written first: a match whose stats can't be worked out still shows.
+    let thresholdSteps: SideMatchOutcome | null;
     try {
       const { home, away } = sides(raw);
       const records = sportmonksPlayerStats({ score, homeTeamId: home, awayTeamId: away, halfTime: halfTimeReached(raw.state_id), men, events });
-      await writePlayerStats(ctx, { competition, score, records, readAt });
+      thresholdSteps = await writePlayerStats(ctx, { competition, score, records, readAt });
     } catch (error: unknown) {
       throw new Error(`${PLAYER_STATS_FAILED}: ${errorMessage(error)}`);
     }
-    return { fixtureCode, ok: true };
+    return { outcome: { fixtureCode, ok: true }, thresholdSteps };
   } catch (error: unknown) {
-    return { fixtureCode, ok: false, error: errorMessage(error) };
+    return { outcome: { fixtureCode, ok: false, error: errorMessage(error) }, thresholdSteps: null };
   }
 }
 
@@ -190,16 +230,20 @@ export const PLAYER_STATS_FAILED = "players' stats";
 /** One match's players' stats, written as the match goes: `upsertLive`'s until full time and
  *  `upsertMatch`'s from it on. Before kickoff nobody has played, though the lineups already name who
  *  starts, so nothing is written: a match Sportmonks has yet to start past its kickoff time, or one
- *  put off. */
+ *  put off. Returns how storing the threshold steps a live read showed went, null where none were
+ *  looked for. */
 async function writePlayerStats(
   ctx: ActionCtx,
   { competition, score, records, readAt }: { competition: number; score: ScoreRead; records: PlayerMatchRecord[]; readAt: number },
-): Promise<void> {
-  if (score.state === "upcoming") return;
+): Promise<SideMatchOutcome | null> {
+  if (score.state === "upcoming") return null;
   const { fixtureCode, minutes: minute } = score;
   const read = { fixtureCode, competition, readAt, records };
-  if (score.state === "fullTime") await ctx.runMutation(internal.stats.matchStats.upsertMatch, read);
-  else await ctx.runMutation(internal.stats.liveStats.upsertLive, { ...read, minute });
+  if (score.state === "fullTime") {
+    await ctx.runMutation(internal.stats.matchStats.upsertMatch, read);
+    return null;
+  }
+  return (await ctx.runMutation(internal.stats.liveStats.upsertLive, { ...read, minute })).thresholdSteps;
 }
 
 /** One match's live read: its score, and its lineups, events and blank goals' ruled assists

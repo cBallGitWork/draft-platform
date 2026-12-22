@@ -76,7 +76,8 @@ const feedsOwed = v.object({
   now: v.number(),
   /** From when each feed that owes a success only at times owes one (`owedSinceAt`); null while it owes none. */
   owedSince: v.object({ matchStats: nullableTime, liveStats: nullableTime, teamSheets: nullableTime }),
-  /** Each Sportmonks match live now, by its competition's league id: its live tick owes a success from the first kickoff. */
+  /** Each Sportmonks match live now, by its competition's league id: its live tick owes a success
+   *  from the first kickoff, and so, for the Premier League, do the threshold lines. */
   liveKickoffs: v.array(v.object({ competition: v.number(), kickoff: v.number() })),
   /** Matches at full time still provisional when their correction window closed (spec/07):
    *  a feed's record is missing, so their points can't lock. Longest behind first. */
@@ -190,9 +191,9 @@ async function owedAt(ctx: QueryCtx, now: number): Promise<FeedsOwed> {
   };
 }
 
-/** From when the feeds owed a success only at times owe one (`judgeFeed`): the live tick, and the
- *  team stats and threshold lines it reads, from the first kickoff of the matches live now; the
- *  team sheets from the first due match's hour before kickoff; late stats from the first full time
+/** From when the feeds owed a success only at times owe one (`judgeFeed`): FPL's live tick, and the
+ *  team stats it reads, from the first kickoff of the matches live now; the team
+ *  sheets from the first due match's hour before kickoff; late stats from the first full time
  *  of this season's Premier League matches not yet locked, as a run with none due writes no row (#2002); none of
  *  those otherwise. Every other feed always owes one (feedState.ts's `owedSinceOf`). */
 async function owedSinceAt(ctx: QueryCtx, now: number): Promise<FeedsOwed["owedSince"]> {

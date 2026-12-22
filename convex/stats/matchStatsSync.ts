@@ -22,6 +22,7 @@ import { commentaryContext, delayCommentary, syncCommentary } from "../football/
 import { syncTeamStats } from "../football/matchTeamStats";
 import { recordSideMatches, type SideMatches, type SideMatchOutcome } from "../admin/sideRuns";
 import { LIVE_TICK_FEEDS } from "./liveTicks";
+import { delayLivePoints } from "./liveTicksChained";
 
 // Issue #27: every due match's stats from both feeds, one record per named man, upserted with
 // `matchStats.upsertMatch`. `crons.ts` runs it every 10 minutes (ARCHITECTURE.md); by hand from
@@ -168,16 +169,6 @@ export async function syncDue(
     }
   }
   return { matches, waiting, scores: await writeDueScores(ctx, readAt, scores), sides };
-}
-
-/** Each live match's points marked delayed, its read having failed (spec/10 `S10.12`). Never
- *  throws: a failure is logged, and stops neither the tick nor another match. */
-export async function delayLivePoints(ctx: ActionCtx, fixtureCodes: number[], readAt: number): Promise<void> {
-  try {
-    await ctx.runMutation(internal.stats.liveStats.delayLivePoints, { fixtureCodes, readAt });
-  } catch (error: unknown) {
-    logFailure(`marking match ${fixtureCodes.join(", ")}'s live points delayed failed`, error);
-  }
 }
 
 /** The due matches' scores written; a failed write fails each read's score on the run row, not

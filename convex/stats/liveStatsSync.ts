@@ -4,14 +4,14 @@ import { internalAction, type ActionCtx } from "../_generated/server";
 import { logFailure } from "../shared/errors";
 import { timedJobsOn, withHeartbeat } from "../heartbeats/heartbeat";
 import { FEED_SCHEDULES } from "../shared/feedSchedule";
-import { delayLivePoints, syncDue } from "./matchStatsSync";
+import { syncDue } from "./matchStatsSync";
 import { delayCommentary } from "../football/matchCommentary";
 import { readFplPayloads, type FplPayloads } from "../football/fpl/fpl";
 import { syncTeamSheets } from "../football/matchTeamSheets";
 import { recordSideMatches, type SideMatches } from "../admin/sideRuns";
 import type { liveStatsTickFields } from "../schema";
 import type { DueMatch } from "../shared/dueMatches";
-import { chainedTick } from "./liveTicksChained";
+import { chainedTick, delayLivePoints } from "./liveTicksChained";
 
 // Issue #28: the live poller's tick, run every minute while a match is due and asleep between
 // (#1999, stats/liveTicks.ts). It reads each live match as `matchStatsSync` does, and keeps its
