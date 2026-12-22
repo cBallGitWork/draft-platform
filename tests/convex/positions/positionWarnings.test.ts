@@ -272,6 +272,24 @@ describe("the admin removing a position by hand", () => {
 
 });
 
+describe("the admin approving a player", () => {
+  test("S06.12 tells his manager nothing of a position a run elsewhere had taken before it ever counted", async () => {
+    await barnesOn(annsTeam, movedToFullBack(6));
+    await t.run(async (ctx) => {
+      const row = (await ctx.db.query("playerPositions").first())!;
+      await ctx.db.patch("playerPositions", row._id, { approved: [], plLabel: "Right Full Back" });
+    });
+    const admin = await asAdmin(t);
+    expect((await admin.query(api.positions.playerPositions.queue, {})).waiting.map(({ proposals }) => proposals)).toEqual([["FB"]]);
+
+    await admin.mutation(api.positions.playerPositions.approvePlayer, { code: BARNES.code });
+    await elapse(t, 0);
+
+    expect(await lettersTo(ANN)).toEqual([]);
+    expect(await t.run(async (ctx) => (await ctx.db.query("playerPositions").first())!.approved)).toEqual(["FB"]);
+  });
+});
+
 describe("a player joining a team (#1615; Craig, 11 Nov 2026: no letter for what stood before he joined)", () => {
   test("tells his new manager nothing of a position he had already lost", async () => {
     await barnesPlays(movedToFullBack(6));
@@ -307,12 +325,12 @@ describe("a player joining a team (#1615; Craig, 11 Nov 2026: no letter for what
 });
 
 describe("S22.6 a classic league's lines", () => {
-  /** Each letter to `email` about Barnes's line, oldest first, by subject. */
-  const lineLettersTo = (email: string) =>
+  /** Every letter to `email` about Barnes, of his line or his positions, oldest first, by subject. */
+  const barnesLettersTo = (email: string) =>
     t.run(async (ctx) =>
       (await ctx.db.query("letters").withIndex("by_to_and_at", (q) => q.eq("to", email)).collect())
         .map(({ subject }) => subject)
-        .filter((subject) => ["Barnes may move to ", "Barnes has moved to "].some((start) => subject.startsWith(start))),
+        .filter((subject) => subject.startsWith(BARNES.name)),
     );
   const fromDefence = (count: number) => played(...times(CENTRE_BACK, 10), ...times(HOLDING, count));
 
@@ -327,13 +345,33 @@ describe("S22.6 a classic league's lines", () => {
     await barnesOn(bobsTeam, fromDefence(3));
     await syncRecorded();
     await syncRecorded();
-    expect(await lineLettersTo(BOB)).toEqual(["Barnes may move to CM"]);
+    expect(await barnesLettersTo(BOB)).toEqual(["Barnes may move to CM"]);
 
     await barnesStarted(fromDefence(6));
     await syncRecorded();
 
-    expect(await lineLettersTo(BOB)).toEqual(["Barnes may move to CM", "Barnes has moved to CM"]);
-    expect(await lineLettersTo(ANN)).toEqual([]);
+    expect(await barnesLettersTo(BOB)).toEqual(["Barnes may move to CM", "Barnes has moved to CM"]);
+    expect(await barnesLettersTo(ANN)).toEqual(["Barnes may lose CB", "Barnes has lost CB"]);
+  });
+
+  test("S22.22 a DEF who moves from CB to FB is DEF throughout, so his manager hears nothing", async () => {
+    await barnesOn(bobsTeam, movedToFullBack(3));
+    await syncRecorded();
+    await barnesStarted(movedToFullBack(6));
+    await syncRecorded();
+
+    expect(await barnesLettersTo(BOB)).toEqual([]);
+  });
+
+  test("S22.22 the admin taking a position from him tells a classic manager nothing, and any other's as ever", async () => {
+    await barnesOn(annsTeam, played(...times(CENTRE_BACK, 5)));
+    await barnesOn(bobsTeam, played(...times(CENTRE_BACK, 5)));
+
+    await (await asAdmin(t)).mutation(api.positions.playerPositions.removePosition, { code: BARNES.code, position: "CB" });
+    await elapse(t, 0);
+
+    expect(await barnesLettersTo(BOB)).toEqual([]);
+    expect(await barnesLettersTo(ANN)).toEqual(["Barnes has lost CB"]);
   });
 
   test("S22.6 the letters name the lines, the gameweek and the thresholds", () => {
@@ -356,11 +394,11 @@ describe("S22.6 a classic league's lines", () => {
     const how = { thresholds: FIRST_THRESHOLDS, judgedBefore: null, approveMode: "proposals" } as const;
     expect(await t.run((ctx) => lineNow(ctx, BARNES.code, how))).toMatchObject({ line: "FWD", source: "admin" });
     await syncRecorded();
-    expect(await lineLettersTo(BOB)).toEqual([]);
+    expect(await barnesLettersTo(BOB)).toEqual([]);
 
     await admin.mutation(api.positions.playerLines.setLine, { code: BARNES.code, line: null });
     await elapse(t, 0);
 
-    expect(await lineLettersTo(BOB)).toEqual(["Barnes may move to CM"]);
+    expect(await barnesLettersTo(BOB)).toEqual(["Barnes may move to CM"]);
   });
 });
