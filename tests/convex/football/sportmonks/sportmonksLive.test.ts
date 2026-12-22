@@ -1,23 +1,25 @@
 // The live tick's writes compared before they're made (#2000, part of #1995's database I/O cuts):
-// a read that changes nothing writes no match row and no man's stats again. What the tick stores
+// a read that changes nothing writes no match row and no man's stats again; and each match's stats
+// taken from live to full time (S20.39, #3470). What the tick stores
 // and when it fails: sportmonksPlayerStats.test.ts and sportmonksSync.test.ts.
 
-import { expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import type { DefaultFunctionArgs, RegisteredMutation } from "convex/server";
 import { internal } from "../../../../convex/_generated/api";
 import type { MutationCtx } from "../../../../convex/_generated/server";
 import { sides } from "../../../../convex/football/sportmonks/sportmonks";
-import { writeMatch, writePlayerStats } from "../../../../convex/football/sportmonks/sportmonksLive";
+import { PLAYER_STATS_FAILED, writeMatch } from "../../../../convex/football/sportmonks/sportmonksLive";
+import { upsertLive } from "../../../../convex/stats/liveStats";
 import { LIVE_WINDOW_MS } from "../../../../convex/shared/dueMatches";
-import { upsertScore } from "../../../../convex/football/matchScores";
+import { scoreOf, upsertScore } from "../../../../convex/football/matchScores";
 import { blankGoalAssists } from "../../../../convex/football/sportmonks/sportmonksAssists";
 import { ASSIST_RULE } from "../../../../convex/football/sportmonks/sportmonksAssistRule";
 import { mapSportmonksMatch } from "../../../../convex/football/sportmonks/sportmonksMatch";
-import type { RawFixture } from "../../../../convex/football/sportmonks/sportmonksRaw";
+import { SM_STATE, type RawFixture } from "../../../../convex/football/sportmonks/sportmonksRaw";
 import { halfTimeReached, sportmonksPlayerStats } from "../../../../convex/football/sportmonks/sportmonksPlayerStats";
 import { freshConvex, silenceConsoleError, type TestConvex } from "../../../support/convex/test.harness";
 import { SM, sportmonksLiveRead } from "../../../support/recorded/sportmonks.payloads";
-import { fullTimeRead, SCOTTISH, sync, useSportmonks } from "../../../support/convex/sportmonks.harness";
+import { fullTimeRead, SCOTTISH, sync, ticks, useSportmonks } from "../../../support/convex/sportmonks.harness";
 
 useSportmonks();
 
@@ -55,17 +57,19 @@ test("a live read that changes nothing writes no match row and no man's stats ag
   const { home, away } = sides(raw);
   const records = sportmonksPlayerStats({ score, homeTeamId: home, awayTeamId: away, halfTime: halfTimeReached(raw.state_id), men, events });
   await t.mutation(live.writeMatch, { competition: SCOTTISH, score, men, events, ruledAssists, readAt: READ_AT });
-  await t.mutation(live.writePlayerStats, { fixtureCode: SM.oldFirm, records });
+  const stats = { fixtureCode: SM.oldFirm, competition: SCOTTISH, minute: score.minutes, records };
+  await t.mutation(internal.stats.liveStats.upsertLive, { ...stats, readAt: READ_AT });
 
-  // The same read a minute on: the score, the match row and every man's stats left as they were.
+  // The same read a minute on: the score, the match row and every man's stats left as they were,
+  // the stats' one write their compact row's newest read (#2006).
   expect(await writesOf(t, writeMatch, { competition: SCOTTISH, score, men, events, ruledAssists, readAt: READ_AT + MINUTE })).toBe(0);
-  expect(await writesOf(t, writePlayerStats, { fixtureCode: SM.oldFirm, records })).toBe(0);
+  expect(await writesOf(t, upsertLive, { ...stats, readAt: READ_AT + MINUTE })).toBe(1);
   const [stored] = await t.run((ctx) => ctx.db.query("sportmonksMatches").collect());
   expect(stored.readAt).toBe(READ_AT);
 
-  // One man's stats moved: his row alone is written. An event gone: the match row is rewritten.
+  // One man's stats moved: his row alone is written, beside the compact row. An event gone: the match row is rewritten.
   const moved = records.map((record, index) => (index === 0 ? { ...record, played: !record.played } : record));
-  expect(await writesOf(t, writePlayerStats, { fixtureCode: SM.oldFirm, records: moved })).toBe(1);
+  expect(await writesOf(t, upsertLive, { ...stats, records: moved, readAt: READ_AT + 2 * MINUTE })).toBe(2);
   expect(await writesOf(t, writeMatch, { competition: SCOTTISH, score, men, events: events.slice(1), ruledAssists, readAt: READ_AT + 2 * MINUTE })).toBe(1);
   const [rewritten] = await t.run((ctx) => ctx.db.query("sportmonksMatches").collect());
   expect(rewritten).toMatchObject({ events: events.slice(1), readAt: READ_AT + 2 * MINUTE });
@@ -110,7 +114,7 @@ test("#1422: a played round is read once, after the live tick's window, for the 
   vi.stubGlobal("fetch", vi.fn(async () => Response.json(sportmonksLiveRead())));
   const outcomes = await t.action(live.readRound, { competition: competition!, gameweek: gameweek! });
   expect(outcomes).toContainEqual({ fixtureCode: SM.oldFirm, ok: true });
-  const stats = await t.run((ctx) => ctx.db.query("sportmonksPlayerMatchStats").collect());
+  const stats = await t.run((ctx) => ctx.db.query("playerMatchStats").collect());
   expect(stats.some(({ fixtureCode }) => fixtureCode === SM.oldFirm)).toBe(true);
 
   await expect(t.action(live.readRound, { competition: competition!, gameweek: 999 })).rejects.toThrow("holds no matches in gameweek 999");
@@ -123,7 +127,7 @@ const answers = (read: ReturnType<typeof sportmonksLiveRead>) => {
   vi.stubGlobal("fetch", fetch);
   return fetch;
 };
-const statStates = (t: TestConvex) => t.run(async (ctx) => (await ctx.db.query("sportmonksPlayerMatchStats").collect()).map(({ state }) => state));
+const statStates = (t: TestConvex) => t.run(async (ctx) => (await ctx.db.query("playerMatchStats").collect()).map(({ state }) => state));
 const mcCowanUnsent = (raw: RawFixture) => {
   raw.lineups!.find((man) => man.player_id === SM.mcCowan)!.details = [];
 };
@@ -171,4 +175,84 @@ test("a full-time match whose stats never come is read no longer than the live w
   const [{ kickoff }] = await t.query(live.live, { now: Date.now() });
   expect(await t.query(live.live, { now: kickoff + LIVE_WINDOW_MS - 1 })).toEqual([{ fixtureCode: SM.oldFirm, kickoff, competition: SCOTTISH }]);
   expect(await t.query(live.live, { now: kickoff + LIVE_WINDOW_MS })).toEqual([]);
+});
+
+describe("S20.39: the live tick writes each man's stats to the site's one table", () => {
+  const men = (t: TestConvex) => t.run((ctx) => ctx.db.query("playerMatchStats").collect());
+  const statusHeld = (t: TestConvex) => t.run(async (ctx) => (await ctx.db.query("matchStatsStatus").collect()).map(({ fixtureCode, competition, state }) => ({ fixtureCode, competition, state })));
+
+  test("the recorded match goes live to full time, each row its competition's, and is counted at full time", async () => {
+    const t = freshConvex();
+    await sync(t);
+    answers(sportmonksLiveRead());
+    await t.action(live.tick, {});
+    expect((await men(t)).map(({ playerCode, clubCode, competition, state }) => [playerCode, clubCode, competition, state])).toEqual([
+      [SM.schmeichel, SM.celtic, SCOTTISH, "provisional"],
+      [SM.kyogo, SM.celtic, SCOTTISH, "provisional"],
+      [SM.mcCowan, SM.celtic, SCOTTISH, "provisional"],
+      [SM.tavernier, SM.rangers, SCOTTISH, "provisional"],
+    ]);
+    expect((await men(t)).find(({ playerCode }) => playerCode === SM.kyogo)?.stats).toMatchObject({ minutes: 67, goals_scored: 2 });
+    // Live, it has its compact row and no place in the stats window yet (#2006).
+    expect(await statusHeld(t)).toEqual([]);
+    expect(await t.run((ctx) => ctx.db.query("liveMatchPrints").collect())).toMatchObject([{ fixtureCode: SM.oldFirm }]);
+
+    vi.setSystemTime(Date.now() + MINUTE);
+    answers(fullTimeRead());
+    await t.action(live.tick, {});
+    expect(await statusHeld(t)).toEqual([{ fixtureCode: SM.oldFirm, competition: SCOTTISH, state: "complete" }]);
+    expect(await t.run((ctx) => ctx.db.query("liveMatchPrints").collect())).toEqual([]);
+    const kyogo = (await men(t)).find(({ playerCode }) => playerCode === SM.kyogo)!;
+    expect(kyogo).toMatchObject({ competition: SCOTTISH, state: "complete", stats: { goals_scored: 2, wins: 1, winning_goal: 1 } });
+  });
+
+  test("a full-time write that failed is tried again the next tick", async () => {
+    silenceConsoleError();
+    const t = freshConvex();
+    await sync(t);
+    answers(sportmonksLiveRead());
+    await t.action(live.tick, {});
+    // A second compact row for the match, so its write throws; the score is written before it.
+    const doubled = await t.run((ctx) => ctx.db.insert("liveMatchPrints", { fixtureCode: SM.oldFirm, prints: [] }));
+    answers(fullTimeRead());
+    await t.action(live.tick, {});
+    expect(await t.run(async (ctx) => (await scoreOf(ctx, SM.oldFirm))?.state)).toBe("fullTime");
+    expect(await statusHeld(t)).toEqual([]);
+    expect((await ticks(t)).at(-1)?.outcome).toMatchObject({ ok: true, matches: [{ fixtureCode: SM.oldFirm, ok: false, error: expect.stringContaining(PLAYER_STATS_FAILED) }] });
+
+    await t.run((ctx) => ctx.db.delete("liveMatchPrints", doubled));
+    await t.action(live.tick, {});
+    expect(await statStates(t)).toEqual(EVERY_MAN_COMPLETE);
+  });
+
+  test("a match Sportmonks has yet to start, past its kickoff time, writes no man's stats though its lineups are out", async () => {
+    const t = freshConvex();
+    await sync(t);
+    const late = sportmonksLiveRead();
+    Object.assign(late.data[0], { state_id: SM_STATE.notStarted, events: [] });
+    answers(late);
+    await t.action(live.tick, {});
+    expect((await ticks(t)).at(-1)?.outcome).toEqual({ ok: true, matches: [{ fixtureCode: SM.oldFirm, ok: true }] });
+    expect((await t.run((ctx) => ctx.db.query("sportmonksMatches").unique()))?.men).toHaveLength(4);
+    expect(await men(t)).toEqual([]);
+    expect(await t.run((ctx) => ctx.db.query("liveMatchPrints").collect())).toEqual([]);
+    expect(await statusHeld(t)).toEqual([]);
+  });
+
+  test("one match whose stats can't be worked out never stops the others", async () => {
+    silenceConsoleError();
+    const t = freshConvex();
+    await sync(t);
+    // Hearts v Celtic kicks off with the Old Firm, read first and a goal short of its score.
+    await t.run(async (ctx) => {
+      const held = (await ctx.db.query("fixtures").collect()).filter(({ code }) => code === SM.oldFirm || code === SM.heartsCeltic);
+      const { kickoff } = held.find(({ code }) => code === SM.oldFirm)!;
+      await ctx.db.patch("fixtures", held.find(({ code }) => code === SM.heartsCeltic)!._id, { kickoff: kickoff! - MINUTE });
+    });
+    const [broken] = fullTimeRead(missingGoal).data;
+    answers({ data: [{ ...broken, id: SM.heartsCeltic }, ...fullTimeRead().data] });
+    await t.action(live.tick, {});
+    expect((await ticks(t)).at(-1)?.outcome).toMatchObject({ ok: true, matches: [{ fixtureCode: SM.heartsCeltic, ok: false }, { fixtureCode: SM.oldFirm, ok: true }] });
+    expect(await statusHeld(t)).toEqual([{ fixtureCode: SM.oldFirm, competition: SCOTTISH, state: "complete" }]);
+  });
 });

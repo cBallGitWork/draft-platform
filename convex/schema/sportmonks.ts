@@ -2,7 +2,6 @@ import { defineTable } from "convex/server";
 import { v } from "convex/values";
 import { competition, failure, scoreWrites, syncTrigger, tableWrites } from "./football";
 import { sideRunFields } from "./live";
-import { matchStatsState } from "./matchStats";
 import { startRecord } from "./positions";
 import { ASSIST_RULE } from "../football/sportmonks/sportmonksAssistRule";
 
@@ -116,26 +115,6 @@ export const sportmonksPositionsSyncFields = {
 /** What a link to FPL's code is for (#1421): a club, a man or a match. */
 export const sportmonksLinkKind = v.union(v.literal("club"), v.literal("player"), v.literal("match"));
 
-/** One man's stats in one match (#1415, football/sportmonks/sportmonksPlayerStats.ts), in
- *  `playerMatchStats`' shape but keyed on Sportmonks' player and match ids, `clubCode` his team's.
- *  Provisional until full time and every man who played has sent his stats (`S07.10`); never
- *  locked yet, as nothing the site scores reads it until #1425. */
-export const sportmonksPlayerMatchRecord = v.object({
-  playerCode: v.number(),
-  fixtureCode: v.number(),
-  clubCode: v.number(),
-  started: v.boolean(),
-  /** False for an unused substitute (`S07.4`). */
-  played: v.boolean(),
-  /** Whether Sportmonks has sent his `lineups.details`. */
-  arrived: v.boolean(),
-  stats: v.record(v.string(), v.number()),
-  state: matchStatsState,
-  /** He played but the newest read had no stats row for him, so these are his last read's, kept
-   *  until a read fills them (`S07.13`); absent once one has. */
-  held: v.optional(v.literal(true)),
-});
-
 /** One man in a past Premier League season's squads as Sportmonks sends them (#3091; spec/14
  *  S14.16; Craig, 8 Dec 2026, on #3022), so the link run can link a man who has since left the
  *  league. football/sportmonks/sportmonksPastSquads.ts stores each season once. */
@@ -166,9 +145,6 @@ export const sportmonksTables = {
     ruledAssists: v.optional(v.array(ruledAssist)),
     readAt: v.number(),
   }).index("by_fixtureCode", ["fixtureCode"]),
-  /** Each man's stats in each match from its newest live read (#1415): a row a man in either team
-   *  sheet, the match's set replaced with each read. */
-  sportmonksPlayerMatchStats: defineTable(sportmonksPlayerMatchRecord).index("by_fixtureCode_and_playerCode", ["fixtureCode", "playerCode"]),
   sportmonksSyncs: defineTable(sportmonksSyncFields).index("by_competition", ["competition"]),
   /** Each man's newest starts and Sportmonks' label for him (#1419), by his Sportmonks id: what
    *  his positions are worked out from (football/sportmonks/sportmonksPositions.ts). */

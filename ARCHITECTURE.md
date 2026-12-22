@@ -156,7 +156,8 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   the same `Football` seam, in `convex/football/sportmonks/`, reading each competition on the
   `sportmonksCompetitions` list that is on (#1414; seeded with the Scottish Premiership, league
   501, on, and the Premier League, 8, off until the fresh start) into `clubs`, `players`,
-  `rounds` and `fixtures`, and its scores and match reads into its own `sportmonks*` tables, keyed on
+  `rounds` and `fixtures`, its scores into `matchScores`, each man's match stats into `playerMatchStats` and
+  each match's lineups and events into its own `sportmonksMatches`, keyed on
   Sportmonks' ids, every row naming its competition; the site shows the Premier League's alone, so
   nothing of another's yet. Each competition's run is its own row on the feeds page, so one the
   plan refuses fails alone. A daily positions read at 06:00 UK time (#1419,
@@ -177,8 +178,10 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   `lineups.details`, events and text commentary, so 60 an hour on the fixture entity at most for each competition
   with a match on, five such well inside its 2,000 and Sportmonks' "no faster than 10 seconds".
   Each catalogue stat's Sportmonks type, or that it has none:
-  `convex/football/sportmonks/sportmonksStats.ts`. Each man's stats in each match from the newest
-  live read are a row in `sportmonksPlayerMatchStats` (#1415, `sportmonksPlayerStats.ts`); each
+  `convex/football/sportmonks/sportmonksStats.ts`. Each man's stats in each match are worked out from
+  the newest live read (#1415, `sportmonksPlayerStats.ts`) and written by the site's own writers,
+  `upsertLive` until full time and `upsertMatch` from it on, nothing before kickoff, a full-time
+  write that fails tried again next tick (#3470); each
   Sportmonks club, player and match's FPL `code` is a row in `sportmonksFplLinks`, null until
   linked, a link once made standing (#1421, `fplLinksSync.ts`), and when each man first played a
   minute a row in `sportmonksFirstMinutes` (`firstMinutes.ts`); `pointsCompare.ts` sets a gameweek's Sportmonks points
@@ -196,8 +199,8 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   read stores the answers on the match's `sportmonksMatches` row as `ruledAssists`, the rules
   named in `sportmonksAssistRule.ts` so the schema needn't import the rules (#2819); points don't
   count them yet (#2812).
-- Match stats (#27): one record per player per match in `playerMatchStats`, keyed on FPL's
-  player and fixture codes, both feeds merged by spec/07's split
+- Match stats (#27): one record per player per match in `playerMatchStats`, Sportmonks' keyed on
+  its ids (above), the Premier League's on FPL's player and fixture codes, both feeds merged by spec/07's split
   ([docs/pl-match-stats.md](docs/pl-match-stats.md#one-record-per-player-per-match)).
   `convex/stats/matchStatsSync.ts` reads each match the Premier League calls full time; every run,
   failed or not, is a row in `matchStatsSyncs`, except a cron run with no match due, which writes

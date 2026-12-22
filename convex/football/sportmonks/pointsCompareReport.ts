@@ -6,9 +6,8 @@ import { EVERY_LEAGUE } from "../../positions/positionSettings";
 import { positionsNow } from "../../positions/playerPositions";
 import type { Position } from "../../positions/positionTables";
 import { siteScoringInGameweek } from "../../scoring/siteVersions";
-import { takeAllOrThrow } from "../../shared/cappedRead";
 import { gameweekFixtures } from "../../shared/fixtures";
-import { MATCH_RECORDS_MOST, matchRecordsOf } from "../../stats/matchRecordReads";
+import { matchRecordsOf } from "../../stats/matchRecordReads";
 import { statsIfWhole } from "../../stats/matchRecords";
 import { everyFplMatch } from "./fplLinksSync";
 import { comparePoints, type ComparedMatch, type FeedRecord } from "./pointsCompare";
@@ -56,7 +55,7 @@ export const gameweek = internalQuery({
     for (const { code } of fixtures) {
       const fpl = await matchRecordsOf(ctx, code, why);
       const sportmonksCode = await sportmonksMatchOf(ctx, code);
-      const sportmonks = sportmonksCode === null ? [] : await sportmonksRecordsOf(ctx, sportmonksCode, why);
+      const sportmonks = sportmonksCode === null ? [] : await matchRecordsOf(ctx, sportmonksCode, why);
       for (const { playerCode } of sportmonks) {
         const fplCode = await fplCodeOf(ctx, playerCode);
         if (fplCode !== null) links.set(playerCode, fplCode);
@@ -64,7 +63,7 @@ export const gameweek = internalQuery({
       matches.push({
         fixtureCode: code,
         fpl: fpl.map(feedRecord),
-        sportmonks: sportmonksCode === null ? null : { fixtureCode: sportmonksCode, records: sportmonks.map(sportmonksFeedRecord) },
+        sportmonks: sportmonksCode === null ? null : { fixtureCode: sportmonksCode, records: sportmonks.map(feedRecord) },
       });
       const fplState = await ctx.db
         .query("matchStatsStatus")
@@ -87,22 +86,6 @@ export const gameweek = internalQuery({
 });
 
 const feedRecord = (record: Doc<"playerMatchStats">): FeedRecord => ({ playerCode: record.playerCode, played: record.played, stats: statsIfWhole(record) });
-
-/** A Sportmonks record's stats once he sat it out or his `lineups.details` arrived, as an FPL
- *  record's are once whole. */
-const sportmonksFeedRecord = (record: Doc<"sportmonksPlayerMatchStats">): FeedRecord => ({
-  playerCode: record.playerCode,
-  played: record.played,
-  stats: !record.played || record.arrived ? record.stats : null,
-});
-
-function sportmonksRecordsOf(ctx: QueryCtx, fixtureCode: number, why: string) {
-  return takeAllOrThrow(
-    ctx.db.query("sportmonksPlayerMatchStats").withIndex("by_fixtureCode_and_playerCode", (q) => q.eq("fixtureCode", fixtureCode)),
-    MATCH_RECORDS_MOST,
-    `Sportmonks' match ${fixtureCode} holds more than ${MATCH_RECORDS_MOST} records, so ${why}`,
-  );
-}
 
 /** The Sportmonks match linked to FPL's match `fplCode`, null for none. */
 async function sportmonksMatchOf(ctx: QueryCtx, fplCode: number): Promise<number | null> {

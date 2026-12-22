@@ -7,13 +7,15 @@ import { FEED_SCHEDULES } from "../../shared/feedSchedule";
 import { afterRunLogged } from "../../admin/feedStatuses";
 import { LIVE_WINDOW_MS } from "../../shared/dueMatches";
 import { takeAllOrThrow } from "../../shared/cappedRead";
-import { MATCH_RECORDS_MOST } from "../../stats/matchRecordReads";
-import { ruledAssist, scoreRead, sideRunFields, sportmonksEvent, sportmonksLineupMan, sportmonksPlayerMatchRecord, sportmonksTickFields, sideMatchOutcome } from "../../schema";
+import { statusOf } from "../../stats/matchStats";
+import type { PlayerMatchRecord } from "../../stats/matchRecords";
+import { ruledAssist, scoreRead, sideRunFields, sportmonksEvent, sportmonksLineupMan, sportmonksTickFields, sideMatchOutcome } from "../../schema";
 import { getData, liveFixturesUrl, MULTI_FIXTURES_MAX, sides, sportmonksToken } from "./sportmonks";
 import { mapSportmonksMatch } from "./sportmonksMatch";
 import { blankGoalAssists } from "./sportmonksAssists";
-import { halfTimeReached, sportmonksPlayerStats, withLastRead } from "./sportmonksPlayerStats";
+import { halfTimeReached, sportmonksPlayerStats } from "./sportmonksPlayerStats";
 import { SPORTMONKS, type RawFixture } from "./sportmonksRaw";
+import type { ScoreRead } from "../scoreReads";
 import { scoreOf, upsertScore } from "../matchScores";
 import { competitionNamed, competitionsHeld } from "./sportmonksSync";
 import { sameValue } from "../../scouting/scoutingPlayers";
@@ -25,7 +27,8 @@ import { chainedTick } from "../../stats/liveTicksChained";
 // (#1414), from kickoff until its stats are whole at full time, read with its competition's others
 // in one call, with its lineups (starters, bench, formation places), each man's running totals
 // (`lineups.details`) and its events timeline, written over the last read, and each man's match stats
-// worked out from them (#1415, sportmonksPlayerStats.ts). No match on, no call
+// worked out from them (#1415, sportmonksPlayerStats.ts), written to `playerMatchStats` by the site's
+// one pair of match stats writers (S20.39, #3470). No match on, no call
 // and no row; otherwise a row a tick for each competition with a match on, each match read or why
 // not, which the feeds page judges and a failure of emails the admin. Where the deployment has no
 // `SPORTMONKS_API_TOKEN` it does nothing.
@@ -58,14 +61,11 @@ export async function sportmonksLiveMatches(ctx: QueryCtx, now: number): Promise
   return found;
 }
 
-/** Whether the match's players' stats are held and complete: `writePlayerStats` gives every man's
- *  row the match's one state, so any row tells. */
+/** Whether the match's players' stats are written at full time with every man who played sent: a
+ *  match whose full-time write failed has no status row, so it is read, and written, again. */
 async function statsWhole(ctx: QueryCtx, fixtureCode: number): Promise<boolean> {
-  const record = await ctx.db
-    .query("sportmonksPlayerMatchStats")
-    .withIndex("by_fixtureCode_and_playerCode", (q) => q.eq("fixtureCode", fixtureCode))
-    .first();
-  return record?.state === "complete";
+  const status = await statusOf(ctx, fixtureCode);
+  return status !== null && status.state !== "provisional";
 }
 
 export const live = internalQuery({
@@ -174,7 +174,7 @@ async function writeLiveMatch(ctx: ActionCtx, competition: number, fixtureCode: 
     try {
       const { home, away } = sides(raw);
       const records = sportmonksPlayerStats({ score, homeTeamId: home, awayTeamId: away, halfTime: halfTimeReached(raw.state_id), men, events });
-      await ctx.runMutation(internal.football.sportmonks.sportmonksLive.writePlayerStats, { fixtureCode, records });
+      await writePlayerStats(ctx, { competition, score, records, readAt });
     } catch (error: unknown) {
       throw new Error(`${PLAYER_STATS_FAILED}: ${errorMessage(error)}`);
     }
@@ -187,38 +187,20 @@ async function writeLiveMatch(ctx: ActionCtx, competition: number, fixtureCode: 
 /** What a match's failure says, before the error, when its players' stats couldn't be worked out. */
 export const PLAYER_STATS_FAILED = "players' stats";
 
-/** One match's players' stats, replaced whole, except that a man who played and has no stats row in
- *  the newest read keeps his last read (`withLastRead`, `S07.13`): a man it no longer names who
- *  never played loses his row. A row the read leaves as it was isn't written again (#2000: the free
- *  plan's database I/O). */
-export const writePlayerStats = internalMutation({
-  args: { fixtureCode: v.number(), records: v.array(sportmonksPlayerMatchRecord) },
-  returns: v.null(),
-  handler: async (ctx, { fixtureCode, records: read }) => {
-    const held = await takeAllOrThrow(
-      ctx.db.query("sportmonksPlayerMatchStats").withIndex("by_fixtureCode_and_playerCode", (q) => q.eq("fixtureCode", fixtureCode)),
-      MATCH_RECORDS_MOST,
-      `Match ${fixtureCode} holds more than ${MATCH_RECORDS_MOST} players' stats, so their rewrite would be cut short`,
-    );
-    const records = withLastRead(
-      read,
-      held.map(({ _id, _creationTime, ...record }) => record),
-    );
-    const byPlayer = new Map(held.map((row) => [row.playerCode, row]));
-    for (const record of records) {
-      const row = byPlayer.get(record.playerCode);
-      byPlayer.delete(record.playerCode);
-      if (row === undefined) {
-        await ctx.db.insert("sportmonksPlayerMatchStats", record);
-        continue;
-      }
-      const { _id, _creationTime, ...stored } = row;
-      if (!sameValue(stored, record)) await ctx.db.replace("sportmonksPlayerMatchStats", _id, record);
-    }
-    for (const gone of byPlayer.values()) await ctx.db.delete("sportmonksPlayerMatchStats", gone._id);
-    return null;
-  },
-});
+/** One match's players' stats, written as the match goes: `upsertLive`'s until full time and
+ *  `upsertMatch`'s from it on. Before kickoff nobody has played, though the lineups already name who
+ *  starts, so nothing is written: a match Sportmonks has yet to start past its kickoff time, or one
+ *  put off. */
+async function writePlayerStats(
+  ctx: ActionCtx,
+  { competition, score, records, readAt }: { competition: number; score: ScoreRead; records: PlayerMatchRecord[]; readAt: number },
+): Promise<void> {
+  if (score.state === "upcoming") return;
+  const { fixtureCode, minutes: minute } = score;
+  const read = { fixtureCode, competition, readAt, records };
+  if (score.state === "fullTime") await ctx.runMutation(internal.stats.matchStats.upsertMatch, read);
+  else await ctx.runMutation(internal.stats.liveStats.upsertLive, { ...read, minute });
+}
 
 /** One match's live read: its score, and its lineups, events and blank goals' ruled assists
  *  (spec/24) replaced whole, each man playing his first minute of its competition noted (#1421).

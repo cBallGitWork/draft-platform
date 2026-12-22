@@ -42,8 +42,7 @@ function oldFirm(stateId: number, change: (raw: RawFixture) => void = () => {}):
   change(raw);
   const { score, men, events } = mapSportmonksMatch(raw);
   const { home, away } = sides(raw);
-  const records = sportmonksPlayerStats({ score, homeTeamId: home, awayTeamId: away, halfTime: halfTimeReached(stateId), men, events });
-  return records.map(({ state: _state, arrived, ...record }) => ({ ...record, arrived: { fpl: arrived, pl: arrived } }));
+  return sportmonksPlayerStats({ score, homeTeamId: home, awayTeamId: away, halfTime: halfTimeReached(stateId), men, events });
 }
 const live = (change?: (raw: RawFixture) => void) => oldFirm(SM_STATE.secondHalf, change);
 const fullTime = (change?: (raw: RawFixture) => void) => oldFirm(SM_STATE.fullTime, change);
@@ -171,6 +170,15 @@ describe("a read thinner than the last", () => {
     expect(await writeFullTime(fullTime(), FULL_TIME + MINUTE_MS)).toMatchObject({ state: "complete" });
     expect((await rowsHeld()).get(SM.kyogo)?.held).toBeUndefined();
     expect(await delayedFrom()).toBeNull();
+  });
+
+  test("a man who played and was never sent has no last read to hold: he waits, unheld, and the match with him (S07.13)", async () => {
+    const mcCowanUnsent = (raw: RawFixture) => void delete raw.lineups!.find((man) => man.player_id === SM.mcCowan)!.details;
+    await writeLive(live(mcCowanUnsent));
+    expect(await writeFullTime(fullTime(mcCowanUnsent))).toMatchObject({ state: "provisional" });
+    const mcCowan = (await rowsHeld()).get(SM.mcCowan)!;
+    expect(mcCowan).toMatchObject({ played: true, arrived: { fpl: false, pl: false } });
+    expect(mcCowan.held).toBeUndefined();
   });
 
   test("a man sent with no stats keeps the clean sheet his last read gave him, until his side lets one in (S10.12)", () => {

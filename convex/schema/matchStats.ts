@@ -2,8 +2,9 @@ import { defineTable } from "convex/server";
 import { v } from "convex/values";
 import { competition, failure, matchFailure, scoreWrites, syncTrigger } from "./football";
 
-// Match stats (#27, spec/07 "Match stats"): one record per player per match, both feeds merged,
-// keyed on FPL's player and fixture codes. Stats keep the feeds' own names (spec/14 names them
+// Match stats (#27, spec/07 "Match stats"): one record per player per match, both feeds merged and
+// keyed on FPL's player and fixture codes, or from Sportmonks' live read, keyed on Sportmonks' ids
+// (S20.39, football/sportmonks/sportmonksPlayerStats.ts). Stats keep the feeds' own names (spec/14 names them
 // later); a stat a whole record leaves out is 0.
 
 /** Provisional until full time and every man who played has both feeds' records; complete then;

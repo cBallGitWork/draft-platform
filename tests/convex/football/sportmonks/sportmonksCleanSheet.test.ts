@@ -79,7 +79,6 @@ test("S20.32: live, a man past 60 minutes with nothing let in shows a provisiona
     );
   const before = live(null);
   expect(cleanSheetOf(before, REAL.kilmarnockKeeper)).toBe(1);
-  expect(before.find((record) => record.playerCode === REAL.kilmarnockKeeper)?.state).toBe("provisional");
   const after = live(88);
   expect([REAL.kilmarnockKeeper, REAL.offAt89, REAL.offAt70].map((player) => cleanSheetOf(after, player))).toEqual([0, 0, 1]);
 });

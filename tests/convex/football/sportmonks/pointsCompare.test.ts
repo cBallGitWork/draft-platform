@@ -39,19 +39,11 @@ async function bothRecordsHeld(t: TestConvex, sportmonks: Record<Man, Record<str
   await t.mutation(internal.football.sportmonks.fplLinksSync.link, { ranAt: RAN_AT });
   const men = Object.keys(SM_ARSENAL) as Man[];
   await t.run(async (ctx) => {
-    for (const man of men) await ctx.db.insert("playerMatchStats", { ...completeRecord(FPL_OF[man], FIXTURE_CODE.arsenalVCoventry, fpl[man]), clubCode: CLUB_CODE.arsenal });
+    for (const man of men) {
+      await ctx.db.insert("playerMatchStats", { ...completeRecord(FPL_OF[man], FIXTURE_CODE.arsenalVCoventry, fpl[man]), clubCode: CLUB_CODE.arsenal });
+      await ctx.db.insert("playerMatchStats", { ...completeRecord(SM_ARSENAL[man], SM_PL.arsenalCoventry, sportmonks[man]), clubCode: SM_PL.arsenal });
+    }
   });
-  const records = men.map((man) => ({
-    playerCode: SM_ARSENAL[man],
-    fixtureCode: SM_PL.arsenalCoventry,
-    clubCode: SM_PL.arsenal,
-    started: true,
-    played: true,
-    arrived: true,
-    stats: sportmonks[man],
-    state: "complete" as const,
-  }));
-  await t.mutation(internal.football.sportmonks.sportmonksLive.writePlayerStats, { fixtureCode: SM_PL.arsenalCoventry, records });
 }
 
 test("with both feeds alike, every man's points match and nobody is listed", async () => {
