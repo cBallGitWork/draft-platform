@@ -78,7 +78,7 @@ export function LeagueSwitcher({
     // The picked choice goes with the list, so keyboard focus goes back to the toggle, as on Escape.
     setOpen(false);
     toggle.current?.focus();
-    followAddress(leagueId);
+    followAddress(current.leagueId, leagueId);
   };
 
   return (
@@ -123,23 +123,24 @@ export function LeagueSwitcher({
   );
 }
 
-/** Takes a page whose address names another league to the one picked, so the top bar and the page
- *  never name two (S16.1): the same page there, or League home from another team's page, as that
- *  team isn't in it. A page that names no league follows the current one by itself. The address is
- *  replaced, so Back doesn't return to the old league's page. */
+/** Takes a page whose address belongs to another league to the one picked, so the top bar and the
+ *  page never name two (S16.1): the same page there, or League home from another team's page, as that
+ *  team isn't in it. A matchup's team is in the league being left (`from`), so its address drops the
+ *  team and which of its games, and opens the person's own. Any other page follows the current league
+ *  by itself. The address is replaced, so Back doesn't return to the old league's page. */
 function useFollowAddress() {
   const router = useRouter();
-  return (leagueId: Id<"leagues">) => {
+  return (from: Id<"leagues">, picked: Id<"leagues">) => {
     const page = router.state.matches.at(-1);
     const params: { leagueId?: string; teamId?: string } = page?.params ?? {};
-    const search: { league?: string } = page?.search ?? {};
-    const named = params.leagueId ?? search.league;
-    if (named === undefined || named === leagueId) return;
+    const search: { league?: string; team?: string } = page?.search ?? {};
+    const named = params.leagueId ?? search.league ?? (search.team === undefined ? undefined : from);
+    if (named === undefined || named === picked) return;
     if (params.teamId !== undefined) return void router.navigate({ to: HOME_PATH, replace: true });
     void router.navigate({
       to: ".",
-      params: (kept) => (params.leagueId === undefined ? kept : { ...kept, leagueId }),
-      search: (kept) => (search.league === undefined ? kept : { ...kept, league: leagueId }),
+      params: (kept) => (params.leagueId === undefined ? kept : { ...kept, leagueId: picked }),
+      search: (kept) => ({ ...kept, league: search.league === undefined ? undefined : picked, team: undefined, game: undefined }),
       replace: true,
     });
   };

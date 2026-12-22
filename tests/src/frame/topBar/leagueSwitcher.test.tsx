@@ -4,6 +4,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import type { Id } from "../../../../convex/_generated/dataModel";
 import { refusals } from "../../../../convex/shared/leagueAccess";
 import { READ_FAILED_LOG } from "../../../../src/frame/ReadFailed";
 import { invitesPath } from "../../../../src/joining/paths";
@@ -12,6 +13,7 @@ import { emailInvitesWords } from "../../../../src/joining/words";
 import { settingsPath } from "../../../../src/leagueSettings/paths";
 import { LEAGUES_PATH } from "../../../../src/leagues/paths";
 import { LEAGUES_TITLE } from "../../../../src/leagues/words";
+import { matchupLink } from "../../../../src/matchup/paths";
 import { otherTeamPath } from "../../../../src/myTeam/paths";
 import { playerCardPath } from "../../../../src/playerCard/paths";
 import { OVERRIDE_TITLE, overrideLabels } from "../../../../src/playerCard/words";
@@ -39,7 +41,7 @@ import {
   withNoPart,
   yourLeaguesHeading,
 } from "../../../support/src/shell.harness";
-import { HOME_PATH, MY_TEAM_PATH } from "../../../../src/frame/menu";
+import { HOME_PATH, MATCHUP_PATH, MY_TEAM_PATH } from "../../../../src/frame/menu";
 import { allLeaguesWords, currentLeagueLabel, ERROR_PAGE_TITLE, signOutWords } from "../../../../src/frame/words";
 
 const inTwo = managerIn(league, miniBeta);
@@ -212,6 +214,27 @@ describe("switching on a page whose address names a league (S16.1)", () => {
   it("leaves another team's page for the picked league's Home, as the team isn't in it", async () => {
     const app = await switchToMiniBeta(otherTeamPath(league.leagueId, "team-2"));
     await waitFor(() => expect(app.path()).toBe(HOME_PATH));
+  });
+
+  /** A team's second game in gameweek 3, as Home's score and the fixtures link to it. */
+  const teamsMatchup = () => {
+    const { to, search } = matchupLink("team-2" as Id<"teams">, 3, 2);
+    return `${to}?${new URLSearchParams(Object.entries(search).map(([key, value]) => [key, String(value)]))}`;
+  };
+
+  // The server refuses a team from another league, so its id can't stay in the address.
+  it("opens their own matchup in the league picked, from a team's matchup, in the same gameweek", async () => {
+    const app = await switchToMiniBeta(teamsMatchup());
+    await waitFor(() => expect(app.path() + app.search()).toBe(`${MATCHUP_PATH}?gameweek=3`));
+  });
+
+  it("keeps a team's matchup open when they pick the league they're already in", async () => {
+    const app = openApp(teamsMatchup(), inTwo);
+    await userEvent.click(await switcher());
+    await userEvent.click(screen.getByRole("button", { current: true }));
+
+    expect(screen.queryByRole("list", { name: LEAGUES_TITLE })).toBeNull();
+    expect(app.path() + app.search()).toBe(teamsMatchup());
   });
 
   it("picking the league they're already in, on another league's Rules, opens its own", async () => {
