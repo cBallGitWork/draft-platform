@@ -2,15 +2,19 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { CLOSED_READ_MOST } from "../../../convex/trades/closedOffers";
 import { MINUTE_MS, seasonStartAt } from "../../../convex/shared/time";
 import { actingAs, COMMISSIONER, ANN, BOB, CAT, TEAM_1 } from "../../support/convex/leagues.harness";
-import { nameOf } from "../../support/convex/lineupSquad.harness";
+import { holdPlayers, nameOf } from "../../support/convex/lineupSquad.harness";
 import { ANNS_FIRST_DROP, PALMER, RICE, SAKA, tradeLeague, type TradeLeague } from "../../support/convex/trades.harness";
 import { tradesOf } from "../../support/convex/screenReads.harness";
 import { silenceConsoleWarn } from "../../support/convex/test.harness";
+import { ANNS_SECOND_DROP } from "../../support/convex/waivers.harness";
 import { teamNumbered } from "../../../convex/leagues/teams";
 
 // The Trades screen's Closed offers (#383; docs/design/approved/trades): each offer that ended this
 // season without going through, rejected, countered, withdrawn, closed, blocked or unmade, kept with
 // why and shown to both its teams, newest first. A trade that goes through isn't one.
+
+/** Two players on no team, for a run to win. */
+const FREE = [9100, 9101];
 
 let w: TradeLeague;
 beforeEach(async () => {
@@ -68,6 +72,24 @@ describe("closed offers", () => {
     const filed = (await w.subjectsTo(BOB)).slice(before);
     expect(filed).toHaveLength(2);
     expect(filed[0]).toBe(`${TEAM_1} dropped ${nameOf(ANNS_FIRST_DROP)}`);
+  });
+
+  test("a waiver run closes each offer once, named for the first of its players a bid drops", async () => {
+    const both = [ANNS_FIRST_DROP, ANNS_SECOND_DROP];
+    await w.offer(ANN, w.bobsTeam, both, [SAKA]);
+    await w.offer(ANN, w.bobsTeam, [ANNS_SECOND_DROP], [PALMER]);
+    await w.offer(CAT, w.bobsTeam, [RICE], [SAKA]);
+    await holdPlayers(w.t, FREE);
+    await w.onWaivers(FREE);
+    for (const [index, dropCode] of both.entries()) await w.claim(ANN, FREE[index], dropCode);
+    await w.runWaivers();
+
+    const closed = (await w.lettersTo(BOB)).filter(({ subject }) => subject.endsWith("is closed")).map(({ body }) => body);
+    expect(closed).toHaveLength(both.length);
+    for (const code of both) expect(closed).toContainEqual(expect.stringContaining(`${nameOf(code)} left ${TEAM_1}'s squad.`)); // one-home-ok: pins the exact words a manager reads
+    expect((await closedFor(ANN)).map(({ why }) => why)).toEqual(["playerLeft", "playerLeft"]);
+    expect(await closedFor(CAT)).toEqual([]);
+    expect(await w.offers()).toHaveLength(1);
   });
 
   test("keeps a trade blocked in review, but not one that goes through", async () => {
