@@ -76,6 +76,8 @@ comes to exist, fills, changes and ends.
   the other side gets a Mail letter; his waiver claims are withdrawn; his lineup stays, and the
   auto team keeps it legal until a new manager takes over (Craig, 14 Nov 2026, grill batch 2, on
   #2202). `S13.3`
+- Being removed or leaving also ends a co-commissioner's role, at once. The commissioner can name
+  them again later: "Yes, it ends at once" (Craig, 22 Dec 2026). `S13.14`
 
 ## Gameweeks
 
