@@ -45,7 +45,7 @@ export function draftPausedLetter(who: string): Words {
 export function autoPickFailedLetter(pick: number, teamName: string): Words {
   return {
     subject: "Auto-pick failed, so the draft is paused",
-    body: `Auto-pick couldn't make pick ${pick} for ${teamName}. Pick for them, then resume the draft. Or resume it now and auto-pick tries again.`,
+    body: `Auto-pick couldn't make pick ${pick} for ${teamName}. Pick for them and resume the draft, or just resume it and auto-pick will try again.`,
   };
 }
 
@@ -54,7 +54,7 @@ export function autoPickFailedLetter(pick: number, teamName: string): Words {
 export function pickClockFailedLetter(pick: number, teamName: string): Words {
   return {
     subject: "The pick clock didn't start, so the draft is paused",
-    body: `The clock didn't start on pick ${pick} for ${teamName}. Resume the draft to try again. Or pick for them first, then resume.`,
+    body: `The clock didn't start on pick ${pick} for ${teamName}. Resume the draft to try again, or pick for them first and then resume.`,
   };
 }
 
