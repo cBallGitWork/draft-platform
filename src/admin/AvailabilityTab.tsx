@@ -51,7 +51,7 @@ export function AvailabilityTab({ seam }: { seam: AdminSeam }) {
             <FindPlayer seam={seam} picked={shown} pick={pick} />
             <SetByHand rows={setByHand} picked={shown} pick={pick} />
           </div>
-          {shown !== null && <PlayerAvailability key={shown} code={shown} seam={seam} change={change} />}
+          {shown !== null && <PlayerAvailability key={shown} code={shown} seam={seam} change={change} pick={pick} />}
         </div>
       )}
     </div>
@@ -114,7 +114,7 @@ function SetByHand({ rows, picked, pick }: { rows: readonly AvailabilityRow[]; p
 }
 
 /** The picked player's panel: what the feed says, and his availability, the feed's or one set by hand. */
-function PlayerAvailability({ code, seam, change }: { code: number; seam: AdminSeam; change: Changing }) {
+function PlayerAvailability({ code, seam, change, pick }: { code: number; seam: AdminSeam; change: Changing; pick: (code: number) => void }) {
   const row = seam.useAvailabilityOf(code);
   const name = useId();
   if (row === undefined) return <Loading>{searchingWords}</Loading>;
@@ -139,7 +139,11 @@ function PlayerAvailability({ code, seam, change }: { code: number; seam: AdminS
           words={availabilityChoiceWords}
           chosen={row.set ?? FEED_CHOICE}
           disabled={change.busy}
-          onChoose={(choice) => void change.run(() => seam.setAvailability(code, choice === FEED_CHOICE ? null : choice))}
+          onChoose={(choice) => {
+            // Picked, so his panel stays up once he is off the list of those set by hand.
+            pick(code);
+            void change.run(() => seam.setAvailability(code, choice === FEED_CHOICE ? null : choice));
+          }}
         />
         <p className="text-soft">{autoTeamReadsWords}</p>
       </div>
