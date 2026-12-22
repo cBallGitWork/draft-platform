@@ -29,7 +29,7 @@ let sent: SentEmail[];
 const MIDS = [101, 102, 103, 104].map((code) => midfielder(code));
 const [A1, A2, A3, A4] = MIDS.map(({ code }) => code);
 
-const { as, start, pick, pause, resume, pass, read, setPickSeconds, setSquadSize } = draftSteps(() => ({ t, leagueId }));
+const { as, start, pick, pause, resume, pass, read, setPickSeconds, setSquadSize, commissionerUndo, pickFor } = draftSteps(() => ({ t, leagueId }));
 const letters = () => lettersAsRead(t);
 /** The letters filed since `before` of them were. */
 const lettersSince = async (before: number) => (await letters()).slice(before);
@@ -235,9 +235,6 @@ describe("a pause", () => {
 // Craig, 11 Nov 2026, on #1461: told at once, with no deadline, as his clock starts on resume.
 describe("you're up next while the draft is paused (Craig, 11 Nov 2026, on #1461, S04.14)", () => {
   const PAUSED_ANN = `You're up next for ${TEAM_1}: round 1, pick 1. The draft is paused; your clock starts when it resumes.`;
-  const undo = async () => (await as(COMMISSIONER)).mutation(api.draft.draftCommissioner.undoPick, { leagueId });
-  const pickFor = async (teamId: Id<"teams">, playerCode: number) =>
-    (await as(COMMISSIONER)).mutation(api.draft.draftPicks.pickFor, { leagueId, teamId, playerCode });
 
   test("after the commissioner's undo, goes by letter and email with no deadline, and resuming sends no other", async () => {
     await setPickSeconds(UP_NEXT_EMAIL_OVER_MS / SECOND_MS + 1);
@@ -246,7 +243,7 @@ describe("you're up next while the draft is paused (Craig, 11 Nov 2026, on #1461
     await pass(PICK_GAP_MS);
     await pause();
     const [before, emailsBefore] = [(await letters()).length, upNextEmails().length];
-    await undo();
+    await commissionerUndo();
     await pass(0);
 
     expect((await lettersSince(before)).filter(({ subject }) => subject === UP_NEXT)).toEqual([{ to: ANN, subject: UP_NEXT, body: PAUSED_ANN, read: false }]);

@@ -62,10 +62,10 @@ export const liveDraft: DraftSeam = {
         start: (leagueId) => refusalOf(() => start({ leagueId }), "Starting the draft", commissionerFailedWords),
         pause: (leagueId) => refusalOf(() => pause({ leagueId }), "Pausing the draft", commissionerFailedWords),
         resume: (leagueId) => refusalOf(() => resume({ leagueId }), "Resuming the draft", commissionerFailedWords),
-        undo: (leagueId) => refusalOf(() => undo({ leagueId }), "Undoing the last pick", commissionerFailedWords),
+        undo: (leagueId, pick) => refusalOf(() => undo({ leagueId, pick }), "Undoing the last pick", commissionerFailedWords),
         setPickTime: (leagueId, pickSeconds) => refusalOf(() => setPickTime({ leagueId, pickSeconds }), "Setting the pick time", commissionerFailedWords),
         markForCommissioner: (leagueId, teamId, marked) => refusalOf(() => mark({ leagueId, teamId, marked }), "Marking a team to pick for", commissionerFailedWords),
-        pickFor: (leagueId, teamId, playerCode) => refusalOf(() => pickFor({ leagueId, teamId, playerCode }), "Picking for the team on the clock", pickFailedWords),
+        pickFor: (leagueId, teamId, pick, playerCode) => refusalOf(() => pickFor({ leagueId, teamId, pick, playerCode }), "Picking for the team on the clock", pickFailedWords),
       }),
       [start, pause, resume, undo, setPickTime, mark, pickFor],
     );

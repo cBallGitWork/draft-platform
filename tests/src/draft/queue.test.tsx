@@ -162,6 +162,11 @@ describe("auto-pick", () => {
     expect(app.draft.listChanges.turnOnAutoPick).toHaveBeenCalledWith(league.leagueId);
   });
 
+  it("with a limit of one: says 1 timeout, not 1 timeouts", async () => {
+    openDraft({ board: { ...emptyBoard, yourAutoPick: { on: false, timeouts: 0, limit: 1 } } });
+    expect((await autoPickPanel()).textContent).toContain("Timeouts 0 of 1. After 1 timeout you go on auto-pick.");
+  });
+
   it("with no limit: says the league never puts him on it", async () => {
     openDraft({ board: { ...emptyBoard, yourAutoPick: { on: false, timeouts: 0, limit: null } } });
     expect((await autoPickPanel()).textContent).toContain(`Timeouts 0. ${timeoutsWords(null)}`);
