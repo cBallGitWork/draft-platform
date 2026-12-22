@@ -233,3 +233,31 @@ test("S03.11 a free agent pickup keeps the squad maximum of the gameweek under w
   await expectRefused(w.pickUp(ANN, PALMER), pickUpRefusals.limits(nameOf(PALMER)));
   expect(await w.squadCodes(w.annsTeam)).not.toContain(PALMER);
 });
+
+describe("S03.11 a waiver run keeps the squad maximum of the gameweek under way until its deadline", () => {
+  /** Ann, holding SQUAD.length, bids on Saka with nobody to drop, `inForce` the maximum in force and
+   *  `waiting` one saved mid-gameweek; whether each run, before and after its deadline, lets him in. */
+  const bidWins = async (inForce: number, waiting: number) => {
+    const w = await waiverLeague();
+    await w.t.run((ctx) => recordPassedDeadlines(ctx));
+    await changeEveryRules(w.t, w.leagueId, (rules) => withSquadMaximum(rules, inForce));
+    expect(await changeRules(w.t, w.leagueId, withSquadMaximum(HELD_FIRST_RULES, waiting))).toBe(WAIVERS_NEXT);
+    const bidOn = async (playerCode: number) => {
+      await w.onWaivers([playerCode]);
+      await w.claim(ANN, playerCode);
+      await w.runWaivers();
+      return (await w.squadCodes(w.annsTeam)).includes(playerCode);
+    };
+    const before = await bidOn(SAKA);
+    await w.gameweekEnds(WAIVERS_NEXT);
+    return { before, after: await bidOn(PALMER) };
+  };
+
+  test("a lower one waiting doesn't fail a bid", async () => {
+    expect(await bidWins(SQUAD.length + 2, SQUAD.length)).toEqual({ before: true, after: false });
+  });
+
+  test("a higher one waiting doesn't let a bid through", async () => {
+    expect(await bidWins(SQUAD.length, SQUAD.length + 1)).toEqual({ before: false, after: true });
+  });
+});

@@ -59,7 +59,8 @@ type Tried = { won: true; toWaivers: boolean | null } | { won: false; why: Claim
 /** Everything a claim at the run is tried against. */
 type Run = {
   league: Doc<"leagues">;
-  /** The league's squad limits, each player's club and positions read once for the run (#1538). */
+  /** The league's squad limits in force at the run's own time (S03.11), each player's club and
+   *  positions read once for the run (#1538). */
   limits: LimitsBroken;
   deadlines: LeagueDeadlines;
   now: number;
@@ -163,7 +164,7 @@ export async function runWaivers(ctx: MutationCtx, leagueId: Id<"leagues">, at: 
   const due = onWaivers.filter(({ claimableFrom }) => claimableFrom <= at);
   const run: Run = {
     league,
-    limits: await limitsReader(ctx, league._id, season.latest.squad),
+    limits: await limitsReader(ctx, league._id, season.sinceBegun(latestBegun(deadlines, at)).squad),
     deadlines,
     now,
     at,
