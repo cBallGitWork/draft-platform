@@ -2,6 +2,7 @@ import { expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import { MOST_TEAMS } from "../../../convex/leagues/leagueLimits";
 import { MINUTE_MS } from "../../../convex/shared/time";
+import { OFFERS_PER_TEAM_MOST } from "../../../convex/trades/tradeLimits";
 import { draftStarted } from "../../support/convex/draft.harness";
 import { insertClubs, insertPlayers, type Club, type HeldPlayer } from "../../support/convex/footballRows.harness";
 import { changeEveryRules, holdGameweeks, holdMatchState, NO_AREA_MINIMUMS } from "../../support/convex/leagueRules.harness";
@@ -11,8 +12,9 @@ import { NEXT } from "../../support/convex/waivers.harness";
 
 // A busy waiver run held to Convex's own limits (#1538): the first after a draft, in a league
 // of the most teams one holds (#2130), every team with a full ranked list, the squad, club and
-// area limits all on. Each team's squad and each player's club and positions are read once for
-// the run, not once per claim tried, so the one job that
+// area limits all on, and as many trade offers open as each team may make. Each team's squad, each
+// player's club and positions and the league's offers are read once for the run, not once per claim
+// tried or won, so the one job that
 // tries every claim stays clear of the reads one transaction may make. Before #1538 a run this size
 // threw, saved nothing and threw again at every check after.
 
@@ -59,15 +61,28 @@ test(`a run of ${TEAMS} teams with ${CLAIMS} claims each tries every claim and l
     for (const playerCode of poolCodes) await ctx.db.insert("waiverPlayers", { leagueId, playerCode, claimableFrom: Date.now() });
   });
   await draftStarted(t, leagueId, teams);
+  // Each team's first offer gives the player its first claim with a drop lets go, and the rest a
+  // goalkeeper nobody drops, so the run closes a few and keeps most.
+  await t.run(async (ctx) => {
+    for (const [team, fromTeamId] of teams.entries()) {
+      for (let each = 0; each < OFFERS_PER_TEAM_MOST; each++) {
+        const to = (team + 1) % TEAMS;
+        const gives = [squadCodes(team)[each === 0 ? 2 : 0]];
+        await ctx.db.insert("tradeOffers", { leagueId, fromTeamId, toTeamId: teams[to], gives, gets: [squadCodes(to)[0]], by: emails[team], madeAt: Date.now() });
+      }
+    }
+  });
 
   vi.setSystemTime(Date.now() + MINUTE_MS);
   await t.mutation(internal.waivers.waiverRun.run, { leagueId, at: Date.now() });
 
-  const { claims, onWaivers, squads, ran } = await t.run(async (ctx) => ({
+  const { claims, onWaivers, squads, ran, open, closed } = await t.run(async (ctx) => ({
     claims: await ctx.db.query("waiverClaims").collect(),
     onWaivers: await ctx.db.query("waiverPlayers").collect(),
     squads: await ctx.db.query("squadPlayers").collect(),
     ran: await ctx.db.query("waiverOrders").collect(),
+    open: await ctx.db.query("tradeOffers").collect(),
+    closed: await ctx.db.query("closedTradeOffers").collect(),
   }));
   expect(claims).toEqual([]);
   expect(ran).toHaveLength(1);
@@ -77,4 +92,9 @@ test(`a run of ${TEAMS} teams with ${CLAIMS} claims each tries every claim and l
   expect(claimed.length).toBeGreaterThan(TEAMS);
   expect(onWaivers.every(({ playerCode }) => !poolCodes.includes(playerCode))).toBe(true);
   for (const teamId of teams) expect(squads.filter((row) => row.teamId === teamId).length).toBeLessThanOrEqual(18);
+  // An offer closes only if the player it gives was dropped.
+  expect(closed.length).toBeGreaterThan(0);
+  expect(closed.every(({ gives }) => !held.has(gives[0]))).toBe(true);
+  expect(open.every(({ gives }) => held.has(gives[0]))).toBe(true);
+  expect(open.length + closed.length).toBe(TEAMS * OFFERS_PER_TEAM_MOST);
 });
