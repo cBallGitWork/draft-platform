@@ -68,7 +68,6 @@ beforeEach(async () => {
       "admin/testMode:nextDeadline": () => caller.mutation(api.admin.testMode.nextDeadline, {}),
       "auth:isAuthenticated": () => caller.query(api.auth.isAuthenticated, {}),
       "availability/availability:forAdmin": () => caller.query(api.availability.availability.forAdmin, { code: SOME_CODE }),
-      "availability/availability:ofPlayer": () => caller.query(api.availability.availability.ofPlayer, { code: SOME_CODE }),
       "availability/availability:setByHand": () => caller.query(api.availability.availability.setByHand, {}),
       "availability/availability:set": () => caller.mutation(api.availability.availability.set, { code: SOME_CODE, availability: null }),
       "auth:signOut": () => caller.action(api.auth.signOut, {}),
