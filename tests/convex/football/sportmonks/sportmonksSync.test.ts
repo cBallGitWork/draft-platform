@@ -47,13 +47,30 @@ test("a run again changes nothing held, and marks a man no squad sends any more 
   const t = freshConvex();
   await sync(t);
   const season = sportmonksSeason();
-  season.teams[1].players = [];
+  const celtic = season.teams.find((team) => team.id === SM.celtic)!;
+  celtic.players = celtic.players!.filter((man) => man.player_id !== SM.kyogo);
   await sync(t, { season });
 
   const [, second] = await syncs(t);
   expect(second.outcome).toMatchObject({ ok: true, clubs: { ...WRITES(3), inserted: 0 }, players: { received: 2, inserted: 0, updated: 0, marked: 1, unmarked: 0 } });
-  const tavernier = await t.run((ctx) => ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", SM.tavernier)).unique());
-  expect(tavernier?.droppedAt).toBe(LIVE_NOW);
+  const kyogo = await t.run((ctx) => ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", SM.kyogo)).unique());
+  expect(kyogo?.droppedAt).toBe(LIVE_NOW);
+});
+
+test("a club held with players but sent with none fails the run and marks nobody as gone (S20.39)", async () => {
+  silenceConsoleError();
+  const t = freshConvex();
+  await sync(t);
+  for (const none of [[], undefined]) {
+    const season = sportmonksSeason();
+    season.teams.find((team) => team.id === SM.rangers)!.players = none;
+    await sync(t, { season });
+  }
+
+  const [, empty, missing] = await syncs(t);
+  for (const { outcome } of [empty, missing]) expect(outcome).toMatchObject({ ok: false, error: expect.stringContaining("Sportmonks sent no players for Rangers") });
+  const gone = await t.run(async (ctx) => (await ctx.db.query("players").collect()).filter(({ droppedAt }) => droppedAt !== undefined));
+  expect(gone).toEqual([]);
 });
 
 test("a run that no longer sends a club's ground, capacity or manager clears the held ones (#1938)", async () => {

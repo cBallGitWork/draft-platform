@@ -1,6 +1,6 @@
 import { v, type Infer } from "convex/values";
 import { internal } from "../../_generated/api";
-import { internalAction, internalMutation, type ActionCtx, type QueryCtx } from "../../_generated/server";
+import { internalAction, internalMutation, internalQuery, type ActionCtx, type QueryCtx } from "../../_generated/server";
 import { outcomeOf } from "../../shared/errors";
 import { CRON_TRIGGER, withHeartbeat } from "../../heartbeats/heartbeat";
 import { afterRunLogged } from "../../admin/feedStatuses";
@@ -53,6 +53,8 @@ async function syncCompetition(ctx: ActionCtx, token: string, competition: numbe
     const football = await readSportmonks(token, competition);
     const { upsertClubs, upsertPlayers, upsertRounds } = internal.football.footballRows;
     const run = { competition, ranAt };
+    const manned = new Set(football.players.map(({ clubCode }) => clubCode));
+    await ctx.runQuery(internal.football.sportmonks.sportmonksSync.refuseEmptiedSquads, { clubs: football.clubs.filter(({ code }) => !manned.has(code)).map(({ code, name }) => ({ code, name })) });
     // Clubs first, so a player or a match never names a club not yet held.
     const clubs = await syncTable(ctx, "clubs", upsertClubs, football.clubs, run);
     const players = await syncTable(ctx, "players", upsertPlayers, football.players, run);
@@ -104,6 +106,20 @@ export const competitionsOn = internalMutation({
       for (const competition of SEEDED_COMPETITIONS) await ctx.db.insert("sportmonksCompetitions", competition);
     }
     return (await competitionsHeld(ctx)).filter(({ on }) => on).map(({ competition }) => competition);
+  },
+});
+
+/** Throws, naming each, when a club sent with nobody in its squad has players held: a bad read, never
+ *  an empty club. Written, it would mark them all as gone and end the claims and trades for them,
+ *  which the next good read can't bring back. */
+export const refuseEmptiedSquads = internalQuery({
+  args: { clubs: v.array(v.object({ code: v.number(), name: v.string() })) },
+  returns: v.null(),
+  handler: async (ctx, { clubs }) => {
+    const held = await Promise.all(clubs.map(({ code }) => ctx.db.query("players").withIndex("by_clubCode_and_droppedAt", (q) => q.eq("clubCode", code).eq("droppedAt", undefined)).first()));
+    const emptied = clubs.filter((_, at) => held[at] !== null);
+    if (emptied.length > 0) throw new Error(`Sportmonks sent no players for ${emptied.map(({ name }) => name).join(", ")}, where some are held`);
+    return null;
   },
 });
 
