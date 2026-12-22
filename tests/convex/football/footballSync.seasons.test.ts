@@ -24,16 +24,10 @@ function nextSeasonFpl() {
 
 /** Each held gameweek as season, number and deadline, sorted, with whether it is marked. */
 async function gameweeks(t: TestConvex) {
-  return (await held(t)).gameweeks
+  return (await held(t)).rounds
     .map(({ season, number, deadline, droppedAt }) => ({ season, number, deadline, dropped: droppedAt !== undefined }))
-    .sort((a, b) => (a.season ?? 0) - (b.season ?? 0) || a.number - b.number);
+    .sort((a, b) => a.season - b.season || a.number - b.number);
 }
-
-/** Strips each held gameweek's season, as rows written before #66 have none. */
-const unlabelGameweeks = (t: TestConvex) =>
-  t.run(async (ctx) => {
-    for (const row of await ctx.db.query("gameweeks").collect()) await ctx.db.replace("gameweeks", row._id, { number: row.number, deadline: row.deadline });
-  });
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -68,32 +62,6 @@ test("the season's schedule reads only the newest season's gameweeks once last s
   const schedule = await t.run((ctx) => heldSchedule(ctx));
 
   expect(schedule.gameweeks).toHaveLength(RECORDED_COUNT.gameweeks);
-});
-
-test("a gameweek row from before #66, with no season, is labelled by its season's sync rather than held twice", async () => {
-  const t = freshConvex();
-  await syncWith(t, recordedFpl());
-  await unlabelGameweeks(t);
-
-  const outcome = await syncWith(t, recordedFpl());
-
-  expect(outcome).toMatchObject({ ok: true, gameweeks: { inserted: 0, updated: RECORDED_COUNT.gameweeks, marked: 0 } });
-  expect((await gameweeks(t)).map(({ season, dropped }) => ({ season, dropped }))).toEqual(
-    Array(RECORDED_COUNT.gameweeks).fill({ season: 2026, dropped: false }),
-  );
-});
-
-test("a gameweek row from before #66 is never taken for next season's: it stays, and the new season's are new rows", async () => {
-  const t = freshConvex();
-  await syncWith(t, recordedFpl());
-  await unlabelGameweeks(t);
-
-  vi.setSystemTime(NEXT_SEASON_SYNC);
-  await syncWith(t, nextSeasonFpl());
-
-  const rows = await gameweeks(t);
-  expect(rows.filter(({ season }) => season === undefined).map(({ dropped }) => dropped)).toEqual(Array(RECORDED_COUNT.gameweeks).fill(true));
-  expect(rows.filter(({ season }) => season === 2027)).toHaveLength(RECORDED_COUNT.gameweeks);
 });
 
 test("an empty fixtures list in the summer is between seasons: the run is ok, and last season's fixtures stay unmarked", async () => {

@@ -120,6 +120,17 @@ test("rounds sharing a number across stages, as after the Scottish split, are on
   expect(split.fixtures).toEqual(whole.fixtures);
 });
 
+test("S20.39: a round whose matches all wait for a date is still sent, with no deadline, never taken for one dropped", () => {
+  const payloads = sportmonksSeason();
+  const round = payloads.schedule[0].rounds!.find(({ name }) => name === "12")!;
+  for (const match of round.fixtures!) Object.assign(match, { starting_at: null, starting_at_timestamp: null });
+
+  expect(mapSportmonks(payloads).gameweeks).toEqual([
+    { season: 2026, number: 11, deadline: Date.parse("2026-11-01T15:00:00Z") },
+    { season: 2026, number: 12, deadline: null },
+  ]);
+});
+
 test("a season with no matches yet is between seasons", () => {
   const payloads = sportmonksSeason();
   payloads.schedule = [];

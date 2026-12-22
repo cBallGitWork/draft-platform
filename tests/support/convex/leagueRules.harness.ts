@@ -12,7 +12,9 @@ import type { Area } from "../../../convex/lineup/pitch";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { DAY_MS, HOUR_MS, MINUTE_MS, seasonStartYear, WEEK_MS } from "../../../convex/shared/time";
 import { FIRST_GAMEWEEK } from "../../../convex/gameweeks/usedGameweeks";
-import { PL_GAMEWEEKS } from "./footballRows.harness";
+import { heldGameweeksSeason, heldRound } from "../../../convex/gameweeks/seasonGameweeks";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
+import { insertRound, PL_GAMEWEEKS } from "./footballRows.harness";
 
 /** The first rules as a league `adminCreatesLeague` makes holds them: with the starting squad
  *  maximum for its size (#316). */
@@ -116,7 +118,7 @@ export async function holdGameweeks(
     for (let number = 1; number <= PL_GAMEWEEKS; number += 1) {
       const kickoff = kickoffOf(number);
       const deadline = kickoff - FPL_DEADLINE_MINUTES * MINUTE_MS;
-      await ctx.db.insert("gameweeks", { number, deadline });
+      await insertRound(ctx, { season, number, deadline });
       await ctx.db.insert("fixtures", { code: number, gameweek: number, homeClubCode: 1, awayClubCode: 2, kickoff });
       if (number < next && kickoff <= now) {
         await ctx.db.insert("gameweekStarts", { season, gameweek: number, firstKickoff: kickoff, recordedAt: now, finalAt: Math.min(kickoff + FINAL_AFTER, now) });
@@ -148,18 +150,15 @@ export const holdMatchState = (t: TestConvex, gameweek: number, state: "live" | 
  *  GAMEWEEKS_MOST (#831, #832, #872). */
 export const holdGameweeksPastTheSeason = (t: TestConvex, extra: number) =>
   t.run(async (ctx) => {
-    for (let number = PL_GAMEWEEKS + 1; number <= PL_GAMEWEEKS + extra; number += 1) await ctx.db.insert("gameweeks", { number, deadline: 0 });
+    for (let number = PL_GAMEWEEKS + 1; number <= PL_GAMEWEEKS + extra; number += 1) await insertRound(ctx, { number });
   });
 
 /** Moves FPL's deadline for a gameweek, as its feed might: feed data, so nothing a league decides
  *  may move with it (#138). */
 export async function moveFplDeadline(t: TestConvex, gameweek: number, deadline: number): Promise<void> {
   await t.run(async (ctx) => {
-    const row = await ctx.db
-      .query("gameweeks")
-      .withIndex("by_season_and_number", (q) => q.eq("season", undefined).eq("number", gameweek))
-      .unique();
-    await ctx.db.patch("gameweeks", row!._id, { deadline });
+    const row = await heldRound(ctx, { competition: PREMIER_LEAGUE, season: (await heldGameweeksSeason(ctx))!, number: gameweek });
+    await ctx.db.patch("rounds", row!._id, { deadline });
   });
 }
 

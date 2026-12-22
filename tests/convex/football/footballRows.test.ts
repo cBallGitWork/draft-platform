@@ -132,6 +132,6 @@ test("S20.39: FPL's sync leaves the clubs, players and fixtures held as they are
 
   const after = await held(t);
   for (const table of THREE) expect(after[table]).toEqual(before[table]);
-  expect(after.gameweeks).toHaveLength(RECORDED_COUNT.gameweeks);
+  expect(after.rounds).toHaveLength(RECORDED_COUNT.gameweeks);
   expect(await t.run(async (ctx) => (await ctx.db.query("matchScores").collect()).length)).toBe(RECORDED_COUNT.fixtures);
 });

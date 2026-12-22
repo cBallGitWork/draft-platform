@@ -26,7 +26,7 @@ test("a league's default deadline is 15 minutes before the first kickoff, not FP
 /** FPL's own deadline for a gameweek, as recorded. */
 function fplDeadline(gameweekNumber: number): number {
   const gameweek = season.gameweeks.find((recorded) => recorded.number === gameweekNumber);
-  if (!gameweek) throw new Error(`The recording has no gameweek ${gameweekNumber}`);
+  if (typeof gameweek?.deadline !== "number") throw new Error(`The recording has no deadline for gameweek ${gameweekNumber}`);
   return gameweek.deadline;
 }
 
@@ -47,7 +47,7 @@ describe("from the recorded 2026/27 season", () => {
   test("a league with its own rule gets its own deadline for every gameweek, not FPL's", () => {
     const LEAGUE_MINUTES = 60;
     const later = (FPL_TIMING.minutesBeforeFirstKickoff - LEAGUE_MINUTES) * MINUTE_MS;
-    const laterThanFpl = season.gameweeks.map(({ number, deadline }) => ({ number, deadline: deadline + later }));
+    const laterThanFpl = season.gameweeks.map(({ number, deadline }) => ({ number, deadline: deadline! + later }));
 
     expect(deadlinesUnder(minutesBefore(LEAGUE_MINUTES))).toEqual(laterThanFpl);
   });

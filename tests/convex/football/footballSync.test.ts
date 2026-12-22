@@ -156,7 +156,7 @@ test("a rescheduled match and its moved deadline are updated in their own rows",
   });
   const rows = await held(t);
   expect(rows.fixtures.find((fixture) => fixture.code === opener.code)?.kickoff).toBe(Date.parse(newKickoff));
-  expect(rows.gameweeks.find((gameweek) => gameweek.number === gameweekNumber)?.deadline).toBe(Date.parse(newDeadline));
+  expect(rows.rounds.find((gameweek) => gameweek.number === gameweekNumber)?.deadline).toBe(Date.parse(newDeadline));
 });
 
 test("a corrected name, a postponed match and a changed club are each updated on re-sync", async () => {
@@ -196,7 +196,7 @@ test("a failed fetch is recorded and logged, and nothing is written", async () =
 
   expect(outcome).toEqual({ ok: false, error: refusedError(FPL_BOOTSTRAP_URL) });
   expect(error).toHaveBeenCalledWith(expect.stringContaining(SYNC_FAILED_LOG));
-  expect(await held(t)).toEqual({ clubs: [], players: [], fixtures: [], gameweeks: [] });
+  expect(await held(t)).toEqual({ clubs: [], players: [], fixtures: [], rounds: [] });
 });
 
 test("a payload whose shape has changed is recorded as a failure too", async () => {

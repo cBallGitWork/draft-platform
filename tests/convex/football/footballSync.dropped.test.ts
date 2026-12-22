@@ -21,8 +21,8 @@ const SECOND_SYNC = Date.parse("2026-10-19T12:00:00Z");
 const THIRD_SYNC = Date.parse("2026-10-19T18:00:00Z");
 const ONE_MARKED = { ...NOTHING_CHANGED, marked: 1 };
 const ONE_UNMARKED = { ...NOTHING_CHANGED, unmarked: 1 };
-const NO_ROW_MARKED = { clubs: [], players: [], fixtures: [], gameweeks: [] };
-const FOOTBALL_TABLES = ["clubs", "players", "fixtures", "gameweeks"] as const;
+const NO_ROW_MARKED = { clubs: [], players: [], fixtures: [], rounds: [] };
+const FOOTBALL_TABLES = ["clubs", "players", "fixtures", "rounds"] as const;
 /** The first key of the rows a test holds that the recording never sends. */
 const UNSENT_KEY_FROM = 900_000;
 
@@ -51,7 +51,7 @@ async function marks(t: TestConvex) {
     clubs: marked(rows.clubs, (club) => club.code),
     players: marked(rows.players, (player) => player.code),
     fixtures: marked(rows.fixtures, (fixture) => fixture.code),
-    gameweeks: marked(rows.gameweeks, (gameweek) => gameweek.number),
+    rounds: marked(rows.rounds, (gameweek) => gameweek.number),
   };
 }
 
@@ -80,7 +80,7 @@ test("a row missing from a re-sync is kept, marked with the sync's time, and cou
     clubs: [[dropped.club, SECOND_SYNC]],
     players: [[dropped.player, SECOND_SYNC]],
     fixtures: [[dropped.fixture, SECOND_SYNC]],
-    gameweeks: [[dropped.gameweek, SECOND_SYNC]],
+    rounds: [[dropped.gameweek, SECOND_SYNC]],
   });
   expect(await heldCounts(t)).toEqual(RECORDED_COUNT);
 });
@@ -199,14 +199,14 @@ test("past several pages of every table, only unsent rows not yet marked are mar
       clubs: [],
       players: [],
       fixtures: [],
-      gameweeks: [],
+      rounds: [],
     };
     for (const table of FOOTBALL_TABLES) {
       const { _id, _creationTime, ...template } = (await ctx.db.query(table).first())!;
       for (let index = 0; index < unsent; index++) {
         const key = UNSENT_KEY_FROM + index;
         const alreadyMarked = index % 2 === 0;
-        const keyed = table === "gameweeks" ? { number: key } : { code: key };
+        const keyed = table === "rounds" ? { number: key } : { code: key };
         const mark = alreadyMarked ? { droppedAt: FIRST_SYNC } : {};
         // The template is the table's own row, so only its key and mark change.
         await ctx.db.insert(table, { ...template, ...keyed, ...mark } as never);

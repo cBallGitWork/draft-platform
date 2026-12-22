@@ -68,7 +68,7 @@ export function held(t: TestConvex) {
     clubs: await ctx.db.query("clubs").collect(),
     players: await ctx.db.query("players").collect(),
     fixtures: await ctx.db.query("fixtures").collect(),
-    gameweeks: await ctx.db.query("gameweeks").collect(),
+    rounds: await ctx.db.query("rounds").collect(),
   }));
 }
 
@@ -79,7 +79,7 @@ export async function heldCounts(t: TestConvex) {
     clubs: rows.clubs.length,
     players: rows.players.length,
     fixtures: rows.fixtures.length,
-    gameweeks: rows.gameweeks.length,
+    gameweeks: rows.rounds.length,
   };
 }
 

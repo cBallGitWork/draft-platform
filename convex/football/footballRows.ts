@@ -11,11 +11,11 @@ import { v, type Infer, type Value } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import { internalMutation, type ActionCtx, type MutationCtx } from "../_generated/server";
-import { clubRow, fixtureRecord, gameweekRecord, playerRecord, type tableWrites } from "../schema";
+import { clubRow, fixtureRecord, playerRecord, roundRecord, type tableWrites } from "../schema";
 import { inPremierLeague, PREMIER_LEAGUE, premierLeagueOnly } from "../shared/competitions";
 import { BATCH_SIZE, inBatches } from "../shared/syncRuns";
 import { seedColours } from "./clubKits";
-import { heldGameweek, heldGameweeksSeason } from "../gameweeks/seasonGameweeks";
+import { heldGameweeksSeason, heldRound } from "../gameweeks/seasonGameweeks";
 import { inKickoffOrder, placeInWindows } from "../gameweeks/roundStarts";
 import {
   afterGameweeksSent,
@@ -28,12 +28,13 @@ import {
   beforeMatchesWritten,
 } from "./afterFootballSync";
 
-// The one writer of the site's clubs, players, fixtures and gameweeks (#21, #3467): what each feed
+// The one writer of the site's clubs, players, fixtures and rounds (#21, #3467, #3468): what each feed
 // sent for a competition upserted in batches, then every row of that competition it did not send
 // marked `droppedAt`, never deleted, and only by a sync that read the whole list (#64). Rows are
 // matched on their stable key, a player on his `code`, so one sent again is unmarked in his own
-// row. Sportmonks' sync (sportmonks/sportmonksSync.ts) sends the clubs, players and fixtures, a
-// competition at a time (S20.39), and FPL's (footballSync.ts) the gameweeks.
+// row. Sportmonks' sync (sportmonks/sportmonksSync.ts) sends all four, a competition at a time
+// (S20.39), and FPL's (footballSync.ts) the Premier League's rounds, its gameweeks, until its feed
+// goes (#3445): both write a round under one number, so where both run there is still one row.
 // A sync only ever marks its own competition's rows. What follows the Premier League's, in the
 // deadlines, stats, scoring, waivers and Scouting, runs from afterFootballSync.ts; another
 // competition's rows are only written, as every league plays the Premier League's for now.
@@ -43,13 +44,12 @@ export type TableWrites = Required<Infer<typeof tableWrites>>;
 const upserted = v.object({ inserted: v.number(), updated: v.number(), unmarked: v.number() });
 type Upserted = Infer<typeof upserted>;
 
-const footballTable = v.union(v.literal("clubs"), v.literal("players"), v.literal("fixtures"), v.literal("gameweeks"));
+const footballTable = v.union(v.literal("clubs"), v.literal("players"), v.literal("fixtures"), v.literal("rounds"));
 type FootballTable = Infer<typeof footballTable>;
-type CodedTable = Exclude<FootballTable, "gameweeks">;
-/** A record or a held row, by the key it is matched on: a gameweek's season is absent only on a
- *  row from before #66. */
-type Keyed = { code: number } | { season?: number; number: number };
-/** A gameweek's key's step a season: past any gameweek number. */
+type CodedTable = Exclude<FootballTable, "rounds">;
+/** A record or a held row, by the key it is matched on within its competition. */
+type Keyed = { code: number } | { season: number; number: number };
+/** A round's key's step a season: past any round number. */
 const SEASON_KEY_STEP = 100;
 /** A table's share of a sync that read none of it. */
 export const NO_WRITES: TableWrites = { received: 0, inserted: 0, updated: 0, marked: 0, unmarked: 0 };
@@ -127,13 +127,14 @@ export const upsertFixtures = internalMutation({
   },
 });
 
-export const upsertGameweeks = internalMutation({
-  args: { competition, rows: v.array(gameweekRecord) },
+export const upsertRounds = internalMutation({
+  args: { competition, rows: v.array(roundRecord) },
   returns: upserted,
-  handler: async (ctx, { competition, rows }): Promise<Upserted> => {
+  handler: async (ctx, { competition, rows: sent }): Promise<Upserted> => {
+    const rows = sent.map((row) => ({ ...row, competition }));
     // Each season's are their own rows, never last season's overwritten (#66).
-    const upserted = await upsertEach(ctx, "gameweeks", rows, competition, (row) => heldGameweek(ctx, row));
-    await afterGameweeksSent(ctx);
+    const upserted = await upsertEach(ctx, "rounds", rows, competition, (row) => heldRound(ctx, row));
+    if (competition === PREMIER_LEAGUE) await afterGameweeksSent(ctx);
     return upserted;
   },
 });
@@ -156,11 +157,11 @@ export const markDropped = internalMutation({
     const sent = new Set(sentKeys);
     const page = await unmarkedPage(ctx, table, competition, paginationOpts);
     const dropped = page.page.filter((held) => !sent.has(keyOf(held)));
-    // A gameweek of this season FPL stops sending keeps its last deadline (#202); last season's,
-    // left out once FPL sends the new one's, are only marked (#66).
-    if (table === "gameweeks") {
+    // A gameweek of this season the feed stops sending keeps its last deadline (#202); last
+    // season's, left out once the feed sends the new one's, are only marked (#66).
+    if (isSite && table === "rounds") {
       const season = await heldGameweeksSeason(ctx);
-      const thisSeason = (dropped as Doc<"gameweeks">[]).filter((held) => held.season === season);
+      const thisSeason = (dropped as Doc<"rounds">[]).filter((held) => held.season === season);
       await beforeGameweeksDropped(ctx, thisSeason.map(({ number }) => number));
     }
     await Promise.all(dropped.map((held) => ctx.db.patch(table, held._id, { droppedAt })));
@@ -176,7 +177,7 @@ export const markDropped = internalMutation({
  *  named one. Paging an index on `droppedAt` while marking is safe: a row this page marks leaves
  *  the range at or before the cursor, so no later page skips or repeats a row; and this run's
  *  upserts all finish before its first mark page (syncTable), so no kickoff moves a fixture past
- *  the cursor. */
+ *  the cursor. Rounds, a few dozen a season, are paged on their key, which no mark moves. */
 function unmarkedPage(
   ctx: MutationCtx,
   table: FootballTable,
@@ -195,18 +196,19 @@ function unmarkedPage(
         .withIndex("by_droppedAt_and_kickoff", (q) => q.eq("droppedAt", undefined))
         .filter(itsOwn)
         .paginate(paginationOpts);
-    case "gameweeks":
-      return ctx.db.query("gameweeks").withIndex("by_droppedAt", (q) => q.eq("droppedAt", undefined)).filter(itsOwn).paginate(paginationOpts);
+    case "rounds":
+      return ctx.db
+        .query("rounds")
+        .withIndex("by_competition_and_season_and_number", (q) => q.eq("competition", competition))
+        .filter((q) => q.eq(q.field("droppedAt"), undefined))
+        .paginate(paginationOpts);
   }
 }
 
-/** A row's stable key: a club's, player's or match's season-stable code, or a gameweek's season
- *  and number, 202605 for 2026/27's gameweek 5, so last season's is never taken for this one's
- *  (#66). A row from before #66, with no season, keys on its number alone. */
-export function keyOf(row: Keyed): number {
-  if ("code" in row) return row.code;
-  return row.season === undefined ? row.number : row.season * SEASON_KEY_STEP + row.number;
-}
+/** A row's stable key within its competition: a club's, player's or match's season-stable code, or
+ *  a round's season and number, 202605 for 2026/27's round 5, so last season's is never taken for
+ *  this one's (#66). */
+const keyOf = (row: Keyed): number => ("code" in row ? row.code : row.season * SEASON_KEY_STEP + row.number);
 
 /** Every match of the competition the feed sent, written as `syncTable` writes: earliest first, so
  *  each round's first kickoff is in the first batch naming it (#1416). */

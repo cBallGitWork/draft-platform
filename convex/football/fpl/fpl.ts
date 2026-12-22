@@ -209,7 +209,7 @@ export function mapFpl(bootstrap: RawBootstrap, fixtures: RawFixture[], now?: nu
 
 /** FPL's gameweeks, each labelled with its season (#66): the one its first deadline falls in, as
  *  FPL sends one season's at a time. */
-function seasonGameweeks(events: RawEvent[]): Football["gameweeks"] {
+function seasonGameweeks(events: RawEvent[]): (Football["gameweeks"][number] & { deadline: number })[] {
   const deadlines = wholeList(
     "gameweek",
     events.map((event) => ({ number: event.id, deadline: epochMs(event.deadline_time) })),
@@ -222,7 +222,7 @@ function seasonGameweeks(events: RawEvent[]): Football["gameweeks"] {
 /** Whether an empty fixtures list, at `now`, is FPL between seasons rather than a changed payload
  *  (#66): from 1 June after the season it sends the gameweeks of, or before that season's first
  *  deadline, while FPL has yet to publish the new season's matches. */
-export function fplBetweenSeasons(gameweeks: Football["gameweeks"], now: number): boolean {
+export function fplBetweenSeasons(gameweeks: readonly { deadline: number }[], now: number): boolean {
   const firstDeadline = Math.min(...gameweeks.map(({ deadline }) => deadline));
   const season = seasonStartYear(firstDeadline);
   return now < firstDeadline || now >= Date.UTC(season + 1, JUNE, 1);

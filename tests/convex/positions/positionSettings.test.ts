@@ -10,7 +10,8 @@ import { DAY_MS } from "../../../convex/shared/time";
 import type { Position } from "../../../convex/positions/positionTables";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { ADMIN, actingAs, COMMISSIONER } from "../../support/convex/leagues.harness";
-import { PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
+import { seasonGameweekCount } from "../../../convex/gameweeks/seasonGameweeks";
+import { insertRound, PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
 import { asAdmin, positionsSyncRanOnDay } from "../../support/convex/positionsSync.harness";
 import { CENTRE_BACK, movedToFullBack, played, RIGHT_BACK, startsFrom, times } from "../../support/convex/positionStarts.harness";
 import { expectRefused, freshConvex, type TestConvex } from "../../support/convex/test.harness";
@@ -131,8 +132,7 @@ describe("only between gameweeks", () => {
    *  PL_GAMEWEEKS (#1618). */
   const leagueWithDeadlines = (t: TestConvex, ...days: number[]) =>
     t.run(async (ctx) => {
-      const last = await ctx.db.query("gameweeks").withIndex("by_season_and_number").order("desc").first();
-      if (last === null || last.number < PL_GAMEWEEKS) await ctx.db.insert("gameweeks", { number: PL_GAMEWEEKS, deadline: 0 });
+      if ((await seasonGameweekCount(ctx)) < PL_GAMEWEEKS) await insertRound(ctx, { number: PL_GAMEWEEKS });
       const leagueId = await ctx.db.insert("leagues", { name: `League ${days.join("-")}`, maxTeams: 4, commissionerEmail: COMMISSIONER });
       for (const [index, day] of days.entries()) {
         await ctx.db.insert("passedDeadlines", { leagueId, gameweek: index + 1, deadline: day * DAY_MS, recordedAt: day * DAY_MS });
@@ -212,7 +212,7 @@ describe("only between gameweeks", () => {
   test("each league judges at its own deadline, never FPL's: a player's positions differ between leagues until both have passed theirs (#895)", async () => {
     const t = freshConvex();
     await holdPlayer(t, BARNES, acrossTheDeadline());
-    await t.run((ctx) => ctx.db.insert("gameweeks", { number: 1, deadline: 30 * DAY_MS }));
+    await t.run((ctx) => insertRound(ctx, { number: 1, deadline: 30 * DAY_MS }));
     const early = await leagueWithDeadlines(t, 10);
     const late = await leagueWithDeadlines(t, 5, 13);
     const positionsIn = (league: PositionsFor) => t.run(async (ctx) => (await positionsNow(ctx, league))(BARNES.code));

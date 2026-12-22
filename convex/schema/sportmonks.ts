@@ -1,6 +1,6 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
-import { competition, droppedAt, failure, gameweekRecord, scoreRead, scoreWrites, syncTrigger, tableWrites } from "./football";
+import { competition, failure, scoreRead, scoreWrites, syncTrigger, tableWrites } from "./football";
 import { sideRunFields } from "./live";
 import { matchStatsState } from "./matchStats";
 import { startRecord } from "./positions";
@@ -158,8 +158,6 @@ export const sportmonksReader = v.union(v.literal("sync"), v.literal("live"));
 
 export const sportmonksTables = {
   sportmonksCompetitions: defineTable(sportmonksCompetition).index("by_competition", ["competition"]),
-  // A round is keyed on its competition, season and number: two competitions both have a round 1.
-  sportmonksRounds: defineTable(gameweekRecord.extend({ droppedAt, competition })).index("by_competition", ["competition"]),
   /** Each match's newest score and clock, from the six-hourly read or the live one, and which
    *  gave it: missing only on a score held before #1546. */
   sportmonksScores: defineTable(scoreRead.extend({ readAt: v.number(), reader: v.optional(sportmonksReader) })).index("by_fixtureCode", ["fixtureCode"]),

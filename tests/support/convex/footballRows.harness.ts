@@ -6,9 +6,12 @@
 import type { WithoutSystemFields } from "convex/server";
 import type { Doc } from "../../../convex/_generated/dataModel";
 import type { MutationCtx } from "../../../convex/_generated/server";
+import { heldGameweeksSeason } from "../../../convex/gameweeks/seasonGameweeks";
 import type { Position } from "../../../convex/positions/positionTables";
 import { lineOfPosition } from "../../../convex/positions/lines";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import type { Line } from "../../../convex/shared/lineNames";
+import { seasonStartYear } from "../../../convex/shared/time";
 
 export type Club = WithoutSystemFields<Doc<"clubs">>;
 
@@ -16,11 +19,18 @@ export type Club = WithoutSystemFields<Doc<"clubs">>;
  *  its gameweek rows (seasonGameweeks.ts's `seasonGameweekCount`; #1618), never a constant. */
 export const PL_GAMEWEEKS = 38;
 
+/** One of the Premier League's rounds held, a gameweek of the season held, or, with none held, of
+ *  the clock's: `round` says otherwise. Its feed deadline is read by no league, so it is left at 0. */
+export const insertRound = async (ctx: MutationCtx, round: Partial<WithoutSystemFields<Doc<"rounds">>> & { number: number }) => {
+  const season = round.season ?? (await heldGameweeksSeason(ctx)) ?? seasonStartYear(Date.now());
+  await ctx.db.insert("rounds", { competition: PREMIER_LEAGUE, deadline: 0, ...round, season });
+};
+
 /** The season's gameweek rows, 1 to `count`, as the football sync holds them, for a test that holds
  *  only a few matches: the season has however many gameweeks it holds (#1618). Their FPL deadlines
  *  are feed data no league reads, so they are left at 0. */
 export const insertSeasonGameweeks = async (ctx: MutationCtx, count = PL_GAMEWEEKS) => {
-  for (let number = 1; number <= count; number += 1) await ctx.db.insert("gameweeks", { number, deadline: 0 });
+  for (let number = 1; number <= count; number += 1) await insertRound(ctx, { number });
 };
 
 export const ARSENAL: Club = { code: 3, name: "Arsenal", shortName: "ARS" };

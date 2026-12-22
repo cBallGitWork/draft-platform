@@ -26,8 +26,7 @@ export const REFUSED = "You do not have access to this endpoint.";
 
 /** The Scottish recording as a second competition's, the Premier League's, every id moved on by
  *  `PL_SHIFT`: no Premier League read is recorded until the paid plan covers it. */
-function premierLeagueSeason(): SportmonksPayloads {
-  const season = sportmonksSeason();
+function premierLeagueSeason(season = sportmonksSeason()): SportmonksPayloads {
   const shift = (id: number) => id + PL_SHIFT;
   season.league.id = PREMIER_LEAGUE;
   if (season.league.currentseason) season.league.currentseason.id = shift(SEASON_ID);
@@ -57,12 +56,12 @@ function seasonBodies(leagueId: number, seasonId: number, season: SportmonksPayl
   };
 }
 
-/** Sportmonks as these payloads, each URL its body, `refuse` answering 403; the token asked for
- *  in the header. */
-export function fakeSportmonks({ refuse, season = sportmonksSeason() }: { refuse?: string; season?: SportmonksPayloads } = {}) {
+/** Sportmonks as these payloads, each URL its body, `refuse` answering 403, `premierLeague` its ids
+ *  moved on by `PL_SHIFT`; the token asked for in the header. */
+export function fakeSportmonks({ refuse, season = sportmonksSeason(), premierLeague }: { refuse?: string; season?: SportmonksPayloads; premierLeague?: SportmonksPayloads } = {}) {
   const bodies: Record<string, unknown> = {
     ...seasonBodies(SCOTTISH, SEASON_ID, season),
-    ...seasonBodies(PREMIER_LEAGUE, SEASON_ID + PL_SHIFT, premierLeagueSeason()),
+    ...seasonBodies(PREMIER_LEAGUE, SEASON_ID + PL_SHIFT, premierLeagueSeason(premierLeague)),
     [liveFixturesUrl([SM.oldFirm])]: sportmonksLiveRead(),
   };
   return vi.fn(async (url: string, init?: RequestInit) => {

@@ -3,7 +3,7 @@
 // User-Agent are copied from epl-draft's packages/core (17 Oct 2026), not shared.
 
 import type { Infer } from "convex/values";
-import type { clubRow, fixtureRecord, gameweekRecord, playerRecord } from "../schema";
+import type { clubRow, fixtureRecord, playerRecord, roundRecord } from "../schema";
 import type { ScoreReads } from "./scoreReads";
 import { outsideUrl } from "../outbound/outsideWorld.ts";
 
@@ -13,7 +13,7 @@ export interface Football {
   clubs: Infer<typeof clubRow>[];
   players: Infer<typeof playerRecord>[];
   fixtures: Infer<typeof fixtureRecord>[];
-  gameweeks: Infer<typeof gameweekRecord>[];
+  gameweeks: Infer<typeof roundRecord>[];
   /** The feed sent no fixtures between seasons, so `fixtures` is empty and no held match may be
    *  marked as dropped for it (#66). */
   betweenSeasons: boolean;

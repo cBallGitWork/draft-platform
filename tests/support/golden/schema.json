@@ -1162,19 +1162,14 @@
       }
     },
     {
-      "tableName": "gameweeks",
+      "tableName": "rounds",
       "indexes": [
         {
-          "indexDescriptor": "by_season_and_number",
+          "indexDescriptor": "by_competition_and_season_and_number",
           "fields": [
+            "competition",
             "season",
             "number"
-          ]
-        },
-        {
-          "indexDescriptor": "by_droppedAt",
-          "fields": [
-            "droppedAt"
           ]
         }
       ],
@@ -1190,7 +1185,7 @@
             "fieldType": {
               "type": "number"
             },
-            "optional": true
+            "optional": false
           },
           "number": {
             "fieldType": {
@@ -1200,7 +1195,15 @@
           },
           "deadline": {
             "fieldType": {
-              "type": "number"
+              "type": "union",
+              "value": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "optional": false
           },
@@ -1214,7 +1217,7 @@
             "fieldType": {
               "type": "number"
             },
-            "optional": true
+            "optional": false
           }
         }
       }
@@ -31006,57 +31009,6 @@
             "fieldType": {
               "type": "literal",
               "value": true
-            },
-            "optional": true
-          }
-        }
-      }
-    },
-    {
-      "tableName": "sportmonksRounds",
-      "indexes": [
-        {
-          "indexDescriptor": "by_competition",
-          "fields": [
-            "competition"
-          ]
-        }
-      ],
-      "stagedDbIndexes": [],
-      "searchIndexes": [],
-      "stagedSearchIndexes": [],
-      "vectorIndexes": [],
-      "stagedVectorIndexes": [],
-      "documentType": {
-        "type": "object",
-        "value": {
-          "season": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "number": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "deadline": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "droppedAt": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": true
-          },
-          "competition": {
-            "fieldType": {
-              "type": "number"
             },
             "optional": true
           }

@@ -83,7 +83,7 @@ describe("reading it", () => {
   test("the gameweek a change reaches is counted from the held matches, with no gameweek rows held (#832)", async () => {
     await holdGameweeks(t, { next: 9 });
     await t.run(async (ctx) => {
-      for (const row of await ctx.db.query("gameweeks").collect()) await ctx.db.delete("gameweeks", row._id);
+      for (const row of await ctx.db.query("rounds").collect()) await ctx.db.delete("rounds", row._id);
     });
 
     expect(await viewAs(ADMIN)).toMatchObject({ changesFrom: 9 });

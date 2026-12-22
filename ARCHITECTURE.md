@@ -110,8 +110,8 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   `convex/football/football.ts`, filled by FPL's adapter (`readFpl` and `mapFpl` in
   `convex/football/fpl/fpl.ts`, #21) and by Sportmonks' (below). Both are written by the one writer,
   `convex/football/footballRows.ts`, a competition at a time, so a sync marks no other competition's
-  rows dropped: Sportmonks' sync the clubs, players and fixtures (#3467), FPL's
-  (`convex/football/footballSync.ts`) the gameweeks and scores. Nothing else goes through it. These read FPL's and the Premier League's own shapes directly, so a paid
+  rows dropped: Sportmonks' sync the clubs, players, fixtures and rounds (#3467, #3468), FPL's
+  (`convex/football/footballSync.ts`) the Premier League's rounds, its gameweeks, and the scores. Nothing else goes through it. These read FPL's and the Premier League's own shapes directly, so a paid
   feed would replace them too: the adapters in `convex/football/fpl/` and
   `convex/football/premierLeague/`; in `convex/football/`, `feedIds.ts`, `scoreReads.ts`,
   `commentary.ts`, `feeds.ts`, `matchTeamSheets.ts`, `matchCommentary.ts` and `matchTeamStats.ts`;
@@ -132,13 +132,17 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   on a stand-in below zero (`switchStandIns`, a man marked `left` on `players`), and its one-off
   (`migrations/playersOnSportmonksIds.ts`, `clubsOnSportmonksIds.ts`, `matchesOnSportmonksIds.ts`,
   a run row each in `playerSwitchRuns`, `clubSwitchRuns` and `matchSwitchRuns`), which #3445 deletes.
-- Every football row (`clubs`, `players`, `fixtures`, `gameweeks`, `matchScores`), league, round
+- Every football row (`clubs`, `players`, `fixtures`, `rounds`, `matchScores`), league, round
   table (`gameweekStarts`, `gameweekKickoffs`, `roundStarts`, `matchMoves`) and match record
   (`playerMatchStats`) carries its `competition`, Sportmonks' league id (`competition` in `convex/schema/football.ts`;
   S20.39, #3464): the Premier League's, `PREMIER_LEAGUE` in `convex/shared/competitions.ts`, for
   every one for now. Every read of `clubs`, `players` and `fixtures` is of the Premier League's
   alone (`premierLeagueOnly` there), as those tables can hold another competition's rows; a man or
   club found by code can be in any, so a squad still names one who moved, and `hasLeft` says he left.
+- `rounds` holds every competition's rounds, one row a competition, season and number (#3468), the
+  number the feed's own: FPL's event, or the number Sportmonks names its round by. A league's
+  gameweeks are the Premier League's (`convex/gameweeks/seasonGameweeks.ts`), read for how many the
+  season has and which season it is, never for a deadline: that is worked out from the kickoffs.
 - The two feeds are matched on Opta's ids (`convex/football/feedIds.ts`): a Premier League fixture's
   `altIds.opta` is `g` + FPL's fixture `code`, and a man's is FPL's `opta_code`; one that matches
   nothing is reported, never dropped ([docs/pl-match-stats.md](docs/pl-match-stats.md#matching-the-two-feeds)).
@@ -149,8 +153,8 @@ Tactics pitch are built with no package, and components, motion, forms and chart
 - Sportmonks (#1391): a second adapter fills
   the same `Football` seam, in `convex/football/sportmonks/`, reading each competition on the
   `sportmonksCompetitions` list that is on (#1414; seeded with the Scottish Premiership, league
-  501, on, and the Premier League, 8, off until the fresh start) into `clubs`, `players` and
-  `fixtures`, and its rounds, scores and match reads into its own `sportmonks*` tables, keyed on
+  501, on, and the Premier League, 8, off until the fresh start) into `clubs`, `players`,
+  `rounds` and `fixtures`, and its scores and match reads into its own `sportmonks*` tables, keyed on
   Sportmonks' ids, every row naming its competition; the site shows the Premier League's alone, so
   nothing of another's yet. Each competition's run is its own row on the feeds page, so one the
   plan refuses fails alone. A daily positions read at 06:00 UK time (#1419,
@@ -308,7 +312,7 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   lineup's included: that one (`firstLineup: true`) is picked again on each squad change until the
   manager saves (`convex/lineup/lineups.ts`). A league's deadline for a gameweek is kept once it passes, in
   `passedDeadlines` (#150, `convex/gameweeks/deadlineRecorder.ts`), so it stays put if the first
-  match is then postponed; one FPL stopped sending keeps its last deadline in `keptDeadlines`
+  match is then postponed; one the feed stopped sending keeps its last deadline in `keptDeadlines`
   (#202) until it passes. A feed's round's first kickoff, as first seen, is a row a season and
   round in `roundStarts` (#1416, `convex/gameweeks/roundStarts.ts`), so a later move never shifts
   a gameweek's window. A match the admin moves to another gameweek is a row in `matchMoves`, which

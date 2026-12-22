@@ -1,23 +1,22 @@
 import { v, type Infer } from "convex/values";
-import type { WithoutSystemFields } from "convex/server";
 import { internal } from "../../_generated/api";
 import type { Doc } from "../../_generated/dataModel";
 import { internalAction, internalMutation, type ActionCtx, type MutationCtx, type QueryCtx } from "../../_generated/server";
 import { outcomeOf } from "../../shared/errors";
 import { CRON_TRIGGER, withHeartbeat } from "../../heartbeats/heartbeat";
 import { afterRunLogged } from "../../admin/feedStatuses";
-import { gameweekRecord, scoreRead, sportmonksReader, sportmonksSyncFields, syncTrigger, tableWrites } from "../../schema";
+import { scoreRead, sportmonksReader, sportmonksSyncFields, syncTrigger } from "../../schema";
 import { isPlaying, wins } from "../matchScores";
-import { keyOf, NO_WRITES, sameFields, syncFixtures, syncTable, type TableWrites } from "../footballRows";
+import { NO_WRITES, sameFields, syncFixtures, syncTable } from "../footballRows";
 import { readSportmonks, SEEDED_COMPETITIONS, sportmonksToken, type SportmonksCompetition } from "./sportmonks";
 import { PREMIER_LEAGUE } from "../../shared/competitions";
 import { readPastSquads } from "./sportmonksPastSquads";
 import { lookUpSavedMen } from "./fplLinksLookup";
 
 // Sportmonks' six-hourly read stored (#1391): each competition that is on (#1414), its clubs,
-// players and fixtures into the site's own tables (footballRows.ts, #3467), its rounds and each
-// match's score into Sportmonks' (schema/sportmonks.ts), every row naming its competition, on the
-// football sync's cron. The site reads the Premier League's rows alone (shared/competitions.ts), so
+// players, rounds and fixtures into the site's own tables (footballRows.ts, #3467, #3468), every
+// row naming its competition, and each match's score into Sportmonks' (schema/sportmonks.ts), on
+// the football sync's cron. The site reads the Premier League's rows alone (shared/competitions.ts), so
 // another competition's change nothing it shows. Each competition's run is its own row the feeds page judges, and a failed
 // one emails the admin, as every feed's does, so one the plan refuses fails alone. Where the
 // deployment has no `SPORTMONKS_API_TOKEN` (the live site) it reads nothing and writes no row.
@@ -54,13 +53,14 @@ async function syncCompetition(ctx: ActionCtx, token: string, competition: numbe
   const outcome: SyncOutcome = await outcomeOf(SPORTMONKS_SYNC_FAILED_LOG, async () => {
     const football = await readSportmonks(token, competition);
     const sync = internal.football.sportmonks.sportmonksSync;
-    const { upsertClubs, upsertPlayers } = internal.football.footballRows;
+    const { upsertClubs, upsertPlayers, upsertRounds } = internal.football.footballRows;
     const run = { competition, ranAt };
     // Clubs first, so a player or a match never names a club not yet held.
     const clubs = await syncTable(ctx, "clubs", upsertClubs, football.clubs, run);
     const players = await syncTable(ctx, "players", upsertPlayers, football.players, run);
-    const rounds = await ctx.runMutation(sync.syncRounds, { ...run, rows: football.gameweeks });
-    // A season with no matches yet sent leaves the held ones as they are, none marked.
+    // A season with no matches yet sent leaves the held rounds and matches as they are, none marked.
+    // Rounds first: one no longer sent keeps its last deadline (#202), read from its held matches.
+    const rounds = football.betweenSeasons ? NO_WRITES : await syncTable(ctx, "rounds", upsertRounds, football.gameweeks, run);
     const fixtures = football.betweenSeasons ? NO_WRITES : await syncFixtures(ctx, football.fixtures, run);
     const { reads, problems } = football.scores;
     const written = await ctx.runMutation(sync.writeScores, { reads, readAt: ranAt });
@@ -107,14 +107,6 @@ export const competitionsOn = internalMutation({
     }
     return (await competitionsHeld(ctx)).filter(({ on }) => on).map(({ competition }) => competition);
   },
-});
-
-const syncArgs = { competition: v.number(), ranAt: v.number() };
-
-export const syncRounds = internalMutation({
-  args: { ...syncArgs, rows: v.array(gameweekRecord) },
-  returns: tableWrites,
-  handler: (ctx, { rows, ...run }) => writeRounds(ctx, rows, run),
 });
 
 /** Each read written over the match's held score; returns how many rows changed. */
@@ -173,46 +165,4 @@ export async function writeScore(
   if (sameFields(sent, held)) return false;
   await ctx.db.patch("sportmonksScores", held._id, { ...sent, readAt, reader });
   return true;
-}
-
-/** One competition's rounds sent upserted by season and number, every one naming the competition,
- *  and every held round of it not sent marked dropped at `ranAt`, as footballRows.ts does: kept,
- *  never deleted, and unmarked when sent again. A competition's are at most a season's few dozen, so
- *  one mutation reads them whole. One held under no competition (read before #1414) is taken as this
- *  one's. */
-async function writeRounds(
-  ctx: MutationCtx,
-  sentRows: WithoutSystemFields<Doc<"sportmonksRounds">>[],
-  { competition, ranAt }: { competition: number; ranAt: number },
-): Promise<TableWrites> {
-  const rows = sentRows.map((row) => ({ ...row, competition }));
-  const writes: TableWrites = { ...NO_WRITES, received: rows.length };
-  const held = new Map<number, Doc<"sportmonksRounds">>();
-  for (const of of [competition, undefined]) {
-    for (const row of await ctx.db.query("sportmonksRounds").withIndex("by_competition", (q) => q.eq("competition", of)).collect()) held.set(keyOf(row), row);
-  }
-  const sent = new Set<number>();
-  for (const row of rows) {
-    const key = keyOf(row);
-    sent.add(key);
-    const was = held.get(key);
-    if (was === undefined) {
-      await ctx.db.insert("sportmonksRounds", row);
-      writes.inserted += 1;
-      continue;
-    }
-    const changed = !sameFields(row, was);
-    const sentAgain = was.droppedAt !== undefined;
-    if (changed) writes.updated += 1;
-    if (sentAgain) writes.unmarked += 1;
-    // `droppedAt: undefined` removes the mark (Convex drops a field patched to undefined).
-    if (changed || sentAgain) await ctx.db.patch("sportmonksRounds", was._id, { ...row, droppedAt: undefined });
-  }
-  for (const [key, was] of held) {
-    if (sent.has(key)) continue;
-    if (was.droppedAt === undefined) writes.marked += 1;
-    else if (was.competition === competition) continue;
-    await ctx.db.patch("sportmonksRounds", was._id, { droppedAt: was.droppedAt ?? ranAt, competition });
-  }
-  return writes;
 }

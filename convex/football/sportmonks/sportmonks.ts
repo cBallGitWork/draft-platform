@@ -10,7 +10,7 @@ import type { Infer } from "convex/values";
 import { TIMEOUT_MS, type Football } from "../football";
 import { firstKickoffs } from "../../gameweeks/gameweekStarts";
 import { readEach } from "../scoreReads";
-import type { gameweekRecord, sportmonksCompetition } from "../../schema";
+import type { roundRecord, sportmonksCompetition } from "../../schema";
 import { SECOND_MS } from "../../shared/time";
 import { outsideUrl } from "../../outbound/outsideWorld";
 import { smScoreRead } from "./sportmonksMatch";
@@ -188,8 +188,10 @@ export function mapSportmonks({ league, teams, schedule }: SportmonksPayloads): 
   const players = [...squadMen(teams)].map(([id, { team, player }]) => ({ code: id, ...namesOf(player), ...photoOf(player), clubCode: team.id, ...availabilityOf(out.get(id)) }));
   const fixtures: Football["fixtures"] = [];
   const matches: RawFixture[] = [];
+  const rounds = new Set<number>();
   for (const round of schedule.flatMap((stage) => stage.rounds ?? [])) {
     const number = roundNumber(round);
+    rounds.add(number);
     for (const match of round.fixtures ?? []) {
       const { home, away } = sides(match);
       fixtures.push({ code: match.id, gameweek: number, homeClubCode: home, awayClubCode: away, kickoff: kickoffOf(match) });
@@ -197,8 +199,10 @@ export function mapSportmonks({ league, teams, schedule }: SportmonksPayloads): 
     }
   }
   // Sportmonks has no deadline: a round's is its first kickoff, as a league works its own out. By
-  // round number: after the Scottish split two stages each hold a round 34, one gameweek here.
-  const gameweeks: Infer<typeof gameweekRecord>[] = [...firstKickoffs(fixtures)].map(([number, deadline]) => ({ season, number, deadline }));
+  // round number: after the Scottish split two stages each hold a round 34, one gameweek here. One
+  // whose matches all wait for a date is still sent, so it is never taken for one dropped (#202).
+  const kickoffs = firstKickoffs(fixtures);
+  const gameweeks: Infer<typeof roundRecord>[] = [...rounds].map((number) => ({ season, number, deadline: kickoffs.get(number) ?? null }));
   return {
     clubs,
     players,

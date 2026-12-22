@@ -5,8 +5,8 @@ import { SHIRT_PATTERNS } from "../football/clubColours";
 
 // The real Premier League, as the football layer hands it over (#21). Each row is keyed on a
 // season-stable code, never FPL's per-season id, and names its clubs by their codes too, so a
-// new season's ids change nothing. A gameweek is keyed on its season and its number, as FPL
-// numbers them afresh each season, so last season's are kept beside this one's (#66).
+// new season's ids change nothing. A round is keyed on its competition, season and number, as each
+// competition numbers its own afresh each season, so last season's are kept beside this one's (#66).
 // Times are epoch milliseconds.
 
 export const clubRecord = v.object({
@@ -65,12 +65,16 @@ export const fixtureRecord = v.object({
   kickoff: v.union(v.number(), v.null()),
 });
 
-export const gameweekRecord = v.object({
+/** One round of a competition's season, under the feed's own number: FPL's event or Sportmonks'
+ *  round, a gameweek of the season where the competition is the one a league plays. */
+export const roundRecord = v.object({
   /** The year its season starts, 2026 for 2026/27 (`seasonStartYear`, shared/time.ts). */
   season: v.number(),
   number: v.number(),
-  /** FPL's own deadline. A league's deadline is its own rule (spec/03), worked out from the kickoffs. */
-  deadline: v.number(),
+  /** The feed's own: FPL's deadline, or a Sportmonks round's first kickoff, null while none of its
+   *  matches has one. No league reads it: a league's deadline is its own rule (spec/03), worked out
+   *  from the kickoffs. */
+  deadline: v.union(v.number(), v.null()),
 });
 
 // Each match's score and clock (#49, #50), written by both feeds, so kept apart from `fixtures`,
@@ -102,7 +106,7 @@ export const scoreProblem = v.object({ fixtureCode: v.number(), problem: v.strin
 /** One run's share of the scores: the matches read, how many rows changed, and the problems. */
 export const scoreWrites = v.object({ received: v.number(), written: v.number(), problems: v.array(scoreProblem) });
 
-// The schema is live: clubs, players, fixtures, gameweeks and footballSyncs hold rows written
+// The schema is live: clubs, players, fixtures and footballSyncs hold rows written
 // before #64, so every field added since is optional, or the next push would refuse those rows.
 // Renaming a field is a migration, never an edit here: ARCHITECTURE.md's Data, "Changing a saved
 // shape", says how.
@@ -180,10 +184,14 @@ export const footballTables = {
     // A gameweek's matches, for the Premier League's fixtures and results (#49).
     .index("by_gameweek_and_droppedAt", ["gameweek", "droppedAt"])
     .index("by_competition", ["competition"]),
-  // `season` is absent only on rows written before #66: the next sync of their season labels them.
-  gameweeks: defineTable(v.object({ ...gameweekRecord.fields, season: v.optional(v.number()), droppedAt, competition }))
-    .index("by_season_and_number", ["season", "number"])
-    .index("by_droppedAt", ["droppedAt"]),
+  /** Every competition's rounds, each season's kept: two competitions both have a round 1 (S20.39).
+   *  New with #3468, in place of `gameweeks` and `sportmonksRounds`, so no row was held before it
+   *  and each names its competition and season. */
+  rounds: defineTable(roundRecord.extend({ droppedAt, competition: v.number() })).index("by_competition_and_season_and_number", [
+    "competition",
+    "season",
+    "number",
+  ]),
   footballSyncs: defineTable(footballSyncFields),
   /** Each player's number at his club, by FPL's `code`, from the Premier League's squad lists, which
    *  the positions sync reads (#13): the shirt he wears until his manager gives him one (spec/05,

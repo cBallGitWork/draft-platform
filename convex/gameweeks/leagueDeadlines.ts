@@ -4,6 +4,7 @@ import { leagueDeadline, type DeadlineOf, type LeagueDeadlines, type ScheduledMa
 import { fixedDeadlinesOf } from "./passedDeadlines";
 import { FIRST_GAMEWEEK, GAMEWEEKS_MOST, seasonGameweeks } from "./usedGameweeks";
 import { takeAllOrThrow } from "../shared/cappedRead";
+import { PREMIER_LEAGUE } from "../shared/competitions";
 import { heldGameweeksSeason, seasonGameweekCount } from "./seasonGameweeks";
 import { heldKickoffs } from "./gameweekKickoffs";
 import { historyOf, inForce } from "../rules/rulesHistory";
@@ -20,11 +21,13 @@ export type HeldSchedule = { gameweeks: { number: number }[]; matches: Scheduled
  *  season holds are read (#1618), up to more than any season has (`GAMEWEEKS_MOST`). */
 export async function heldSchedule(ctx: QueryCtx): Promise<HeldSchedule> {
   // Only this season's: each season's gameweeks are kept, last season's beside it (#66). At most
-  // one row a gameweek number in a season: the football sync keeps one (footballRows.ts's
-  // upsertGameweeks), so more is a bug.
+  // one row a gameweek number in a season: the syncs keep one (footballRows.ts's upsertRounds), so
+  // more is a bug.
   const season = await heldGameweeksSeason(ctx);
-  const seasonRows = await takeAllOrThrow(
-    ctx.db.query("gameweeks").withIndex("by_season_and_number", (q) => q.eq("season", season).gte("number", FIRST_GAMEWEEK)),
+  const seasonRows = season === undefined ? [] : await takeAllOrThrow(
+    ctx.db
+      .query("rounds")
+      .withIndex("by_competition_and_season_and_number", (q) => q.eq("competition", PREMIER_LEAGUE).eq("season", season).gte("number", FIRST_GAMEWEEK)),
     GAMEWEEKS_MOST,
     `More than ${GAMEWEEKS_MOST} gameweek rows are held for one season, so its schedule would be cut short`,
   );
