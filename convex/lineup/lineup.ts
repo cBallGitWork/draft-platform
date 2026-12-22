@@ -274,6 +274,11 @@ export function reconciled<Starter extends Pick<Placement, "playerCode">>(
   };
 }
 
+/** The slots the lineup was set in: its starters', and each left empty by one gone from the squad.
+ *  Losing a man changes neither its shape nor the instructions that shape offers, so the scorer and
+ *  the Tactics tab both read these. */
+export const slotsSetIn = <Slot>({ starters, vacated = [] }: { starters: readonly Slot[]; vacated?: readonly Slot[] }): Slot[] => [...starters, ...vacated];
+
 /** An invalid limit, an area's or in classic mode a line's, is the league's mistake, not the
  *  manager's: it is thrown, never reported as a problem with their lineup. leagueRulesCheck.ts
  *  refuses it when the league sets it (#25). */

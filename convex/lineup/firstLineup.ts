@@ -33,23 +33,29 @@ export interface FirstLineupRules extends LineupRules {
 /** The squad's first lineup, in the order it was picked (spec/05, The pitch). Each pick goes into
  *  the deepest open 4-4-2 slot he can play, so a later pick never moves an earlier one; with none
  *  open, or no positions yet, or kept there (`keptOnBench`), he goes on the bench in pick order.
- *  If that leaves a slot empty, it is the first of the league's presets the squad fills completely
- *  within its area limits instead. If none does, the 4-4-2 stands with its gap: an empty slot
- *  scores nothing. `rules` is null for a league with no rules yet, which has only the 4-4-2. Until
- *  the draft is built, the order players joined the squad stands in for the order they were picked. */
+ *  If that leaves a slot empty, or the league's limits refuse it, it is the first of the league's
+ *  presets the squad fills completely within them instead. If none does, the 4-4-2 stands as it is:
+ *  an empty slot scores nothing. `rules` is null for a league with no rules yet, which has only the
+ *  4-4-2. Until the draft is built, the order players joined the squad stands in for the order they were picked. */
 export function firstLineup(
   pickOrder: readonly number[],
   positions: PlayerPositions,
   rules: FirstLineupRules | null,
   keptOnBench: ReadonlySet<number> = new Set(),
-  /** The league's game mode, a classic league's judging each preset filled on its lines. */
+  /** The league's game mode: a classic league's judges each eleven on its lines, and keeps a player
+   *  with none on the bench (spec/22 `S22.21`). */
   mode: LineupMode = NOT_CLASSIC,
 ): FirstLineup {
-  const fourFourTwo = placedInPickOrder(FIRST_CELLS, pickOrder, positions, keptOnBench, () => true);
-  if (fourFourTwo.starters.length === FIRST_CELLS.length || rules === null) return fourFourTwo;
+  const benched = mode.classic ? new Set([...keptOnBench, ...pickOrder.filter((playerCode) => !mode.lines.has(playerCode))]) : keptOnBench;
+  const fourFourTwo = placedInPickOrder(FIRST_CELLS, pickOrder, positions, benched, () => true);
+  if (rules === null) return fourFourTwo;
+  // A slot empty is a problem too, short of eleven. A role isn't: each is given after, one he may
+  // take (`withDroppedRoles`), so a number ten up front stands.
+  const stands = (lineup: FirstLineup) => lineupProblems(lineup, positions, rules, mode).every(({ kind }) => kind === "roleNotHis");
+  if (stands(fourFourTwo)) return fourFourTwo;
   for (const { cells } of rules.presets) {
-    const filled = filledInPickOrder(cells, pickOrder, positions, keptOnBench);
-    if (filled !== null && lineupProblems(filled, positions, rules, mode).length === 0) return filled;
+    const filled = filledInPickOrder(cells, pickOrder, positions, benched);
+    if (filled !== null && stands(filled)) return filled;
   }
   return fourFourTwo;
 }

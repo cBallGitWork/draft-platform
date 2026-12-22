@@ -2,7 +2,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import type { PlayerCode } from "../shared/players";
 import { autoSubs, gameweekPlay, type AutoSubs, type GameweekPlay } from "../lineup/autoSubs";
-import { lineupModeOf, namedCodes } from "../lineup/lineup";
+import { lineupModeOf, namedCodes, slotsSetIn } from "../lineup/lineup";
 import { lineupsInGameweek, type HeldLineup } from "../lineup/lineups";
 import { ALL_CELLS, playsCell, type Cell } from "../lineup/pitch";
 import { keptOrSwitched, type Instruction } from "../lineup/instructions";
@@ -158,7 +158,7 @@ export async function teamInGameweek(reads: LeagueReads, inputs: GameweekInputs,
   const mode = lineupModeOf(rules, lines);
   const subs = autoSubs(lineup, positions, plays, { areaLimits: rules.areaLimits }, held.vacated, (code) => kept?.stars.get(code) ?? [], mode);
   const departed = new Set(held.vacated.map(({ playerCode }) => playerCode));
-  const formation = presetNameOf([...held.starters, ...held.vacated], rules.presets);
+  const formation = presetNameOf(slotsSetIn(held), rules.presets);
   // A classic league plays no roles or team instructions (spec/22 `S22.8`): each man scores by his
   // line's row as the deadline kept it (`S22.6`, `S22.19`).
   const scoring = mode.classic ? undefined : teamScoring(held, inputs, formation);
@@ -198,7 +198,7 @@ function asPlayedIn(now: LineupPlayer, matches: readonly HeldMatch[], code: Play
  *  from the next gameweek not begun (Craig, 9 Nov 2026, on #990), so a gameweek played before them
  *  is never repriced. A team with no lineup has neither. */
 function teamScoring(held: HeldLineup, { set, rules }: Pick<GameweekInputs, "set" | "rules">, formation: string | null): TeamScoring | undefined {
-  const cells = [...held.starters, ...held.vacated] as Cell[];
+  const cells = slotsSetIn(held) as Cell[];
   if (cells.length === 0) return undefined;
   const { pair } = keptOrSwitched(held.instructions, cells, rules.presets, instructionsOf(rules));
   const scoring = set.instructions === undefined ? null : backLineOf(cells, rules.presets);
