@@ -26,28 +26,26 @@ export const CLAUDE_RETRY_MS = 30 * MINUTE_MS;
 export const CLAUDE_TRIES_MOST = Math.ceil(DAY_MS / CLAUDE_RETRY_MS);
 
 /** One try at a scheduled write, a scout's report's or a recap's, as each job makes it: `write`
- *  reads what it is written from and asks Claude, all inside the try, so a brief that throws is a
- *  failed write too; it gives null when there is nothing left to write. What it wrote goes to
- *  `land`; a failure is logged, naming `what`, and goes to `fail`, which keeps it on the row and
- *  asks again (`failedTry`). */
+ *  reads what it is written from and asks Claude; it gives null when there is nothing left to
+ *  write. What it wrote goes to `land`. All of it is inside the try, so a brief that throws or a
+ *  landing that fails is a failed write too. A failure is logged, naming `what`, and goes to
+ *  `fail`, which keeps it on the row. */
 export async function tryWriting<Written>(
   what: string,
   write: () => Promise<{ written: Written } | null>,
   land: (written: Written) => Promise<unknown>,
   fail: (failure: string) => Promise<unknown>,
 ): Promise<null> {
-  let done: { written: Written } | null;
   try {
-    done = await write();
+    const done = await write();
+    if (done !== null) await land(done.written);
   } catch (error) {
     await fail(logFailure(`${what} wasn't written; trying again in ${CLAUDE_RETRY_MS / MINUTE_MS} minutes`, error));
-    return null;
   }
-  if (done !== null) await land(done.written);
   return null;
 }
 
-/** A row's failed tries counting the one just failed, and whether it is tried again
+/** A row's failed tries counting this one, and whether it is tried again
  *  CLAUDE_RETRY_MS later: only while fewer than CLAUDE_TRIES_MOST have failed. */
 export function failedTry(row: { failedTries?: number }): { failedTries: number; again: boolean } {
   const failedTries = (row.failedTries ?? 0) + 1;

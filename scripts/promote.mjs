@@ -23,7 +23,7 @@ import { FPL_FIXTURES_URL } from "../convex/football/football.ts";
 import { londonDay, londonHour } from "../convex/shared/moments.ts";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../convex/shared/time.ts";
 import { bin } from "./live-setup/tools.mjs";
-import { STAGING_BRANCH } from "./release.mjs";
+import { DEPLOY_KEY_SETTING, STAGING_BRANCH } from "./release.mjs";
 import { CHECKOUT, ranDirectly } from "./thisScript.mjs";
 
 /** The branch Vercel builds as the live site (spec/20). Staging builds from STAGING_BRANCH. */
@@ -35,6 +35,9 @@ export const PROMOTE_HOUR = 7;
 export const PROMOTE_UNTIL_HOUR = 12;
 /** How long before a kick-off the move up holds off. */
 export const KICKOFF_GAP_MINUTES = 60;
+/** How long past its kick-off a match FPL hasn't marked started still counts as on, since FPL can mark it late. As long
+ *  as a match is read live (LIVE_WINDOW_MS, convex/shared/dueMatches.ts, which plain node can't load; the test holds them equal). */
+export const LATE_START_HOURS = 4;
 /** The commit status Vercel posts on each commit of `main`, for staging's build of it. */
 const VERCEL_STATUS = "Vercel";
 /** Vercel's words on a commit whose build its ignore step skipped (vercel.json's ignoreCommand): it shipped nothing. */
@@ -49,6 +52,8 @@ const BUILDING_STATES = new Set(["pending", "queued", "in_progress"]);
 /** The full test run on main (verify.yml: its nightly job runs on every run that isn't a pull request's), and how fresh its pass must be. */
 const NIGHTLY_WORKFLOW = "verify.yml";
 const NIGHTLY_MAX_AGE_HOURS = 30; // GitHub starts the 03:30 run hours late (11:53 UTC on 16 Nov 2026)
+/** How many of its newest passes are searched for one that isn't a pull request's. */
+const RUNS_SEARCHED = 100;
 /** How many commits back from the candidate are searched for staging's last real build; only merges that ship build. */
 export const COMMITS_SEARCHED = 100;
 
@@ -57,12 +62,18 @@ export const hourInLondon = (now) => londonHour(now);
 /** Whether two moments fall on the same London day. */
 export const sameLondonDay = (a, b) => londonDay(a) === londonDay(b);
 
-/** A match on, or one kicking off within the gap, from FPL's fixtures; null when none is. */
+/** A match on (or past its kick-off and not marked started yet), or one kicking off within the gap, from FPL's fixtures;
+ *  null when none is. */
 export function matchOn(fixtures, now) {
+  const lateSince = now.getTime() - LATE_START_HOURS * HOUR_MS;
   const soon = now.getTime() + KICKOFF_GAP_MINUTES * MINUTE_MS;
   for (const fixture of fixtures) {
-    if (fixture.started && !fixture.finished_provisional && !fixture.finished) return `a match is on (fixture ${fixture.id})`;
+    const over = fixture.finished_provisional || fixture.finished;
+    if (fixture.started && !over) return `a match is on (fixture ${fixture.id})`;
     const kickoff = fixture.kickoff_time ? Date.parse(fixture.kickoff_time) : NaN;
+    if (!fixture.started && !over && kickoff >= lateSince && kickoff < now.getTime()) {
+      return `a match's kick-off has passed, though FPL doesn't say it started (fixture ${fixture.id})`;
+    }
     if (!fixture.started && kickoff >= now.getTime() && kickoff <= soon) {
       return `a match kicks off within ${KICKOFF_GAP_MINUTES} minutes (fixture ${fixture.id})`;
     }
@@ -72,8 +83,6 @@ export function matchOn(fixtures, now) {
 
 /** The live deployment's count of the day's drafts and first deadlines (convex/release/releaseHolds.ts, S20.33). */
 export const RELEASE_HOLDS = "release/releaseHolds:today";
-/** The live deployment's deploy key, which `convex run` reads from the environment and promote.yml passes in. */
-export const DEPLOY_KEY = "CONVEX_DEPLOY_KEY";
 
 /** Why the leagues hold the move up today (S20.33), from releaseHolds' counts; null when nothing does. */
 export function leaguesHold({ draftsToday, draftsRunning, firstDeadlinesToday }) {
@@ -89,8 +98,8 @@ export function leaguesHold({ draftsToday, draftsRunning, firstDeadlinesToday })
  *  moving, to be safe), or null with a warning while promote.yml passes no deploy key. `spawn` is
  *  spawnSync or a test's stand-in. */
 export function readLeaguesHold(now, env = process.env, spawn = spawnSync) {
-  if (!env[DEPLOY_KEY]) {
-    console.log(`::warning::No ${DEPLOY_KEY}, so the leagues' drafts and first deadlines weren't checked (S20.33).`);
+  if (!env[DEPLOY_KEY_SETTING]) {
+    console.log(`::warning::No ${DEPLOY_KEY_SETTING}, so the leagues' drafts and first deadlines weren't checked (S20.33).`);
     return null;
   }
   const run = spawn(bin(CHECKOUT, "convex"), ["run", RELEASE_HOLDS, JSON.stringify({ now: now.getTime() })], { encoding: "utf8", env });
@@ -156,10 +165,12 @@ function lastMove(repo) {
   return latest ? new Date(latest.timestamp) : null;
 }
 
-/** The commit the newest full test pass on main ran on, if it finished within NIGHTLY_MAX_AGE_HOURS. */
+/** The commit the newest full test pass on main ran on, if it finished within NIGHTLY_MAX_AGE_HOURS. A pull request's
+ *  run never counts: a fork's branch may be named main too, and it skips the nightly job. */
 export function nightlyPass(repo, now, gh = ghApi) {
-  const [run] = gh(`repos/${repo}/actions/workflows/${NIGHTLY_WORKFLOW}/runs?branch=${STAGING_BRANCH}&status=success&per_page=1`)
-    .flatMap((page) => page.workflow_runs ?? []);
+  const run = gh(`repos/${repo}/actions/workflows/${NIGHTLY_WORKFLOW}/runs?branch=${STAGING_BRANCH}&status=success&per_page=${RUNS_SEARCHED}`)
+    .flatMap((page) => page.workflow_runs ?? [])
+    .find(({ event }) => event !== "pull_request");
   if (!run) return null;
   const age = now.getTime() - Date.parse(run.updated_at);
   return age <= NIGHTLY_MAX_AGE_HOURS * HOUR_MS ? run.head_sha : null;

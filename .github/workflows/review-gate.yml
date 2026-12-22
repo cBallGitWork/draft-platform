@@ -30,6 +30,9 @@ env:
   GH_REPO: ${{ github.repository }}
   STATUS: review-landed
   REVIEWER_SIGNATURE: "*Reviewer: pr-reviewer"
+  # only a review the job posted, or Craig, counts: the repository is public, so anyone may comment the signature
+  REVIEWER_LOGIN: "github-actions"
+  OWNER: ${{ github.repository_owner }}
   LOOK_VERDICT: "look at these first"
 
 jobs:
@@ -63,7 +66,7 @@ jobs:
             view=$(gh pr view "$pr" --json headRefOid,isDraft,comments,commits)
             sha=$(jq -r '.headRefOid' <<<"$view")
             [ "$(jq -r '.isDraft' <<<"$view")" = false ] || { set_status "$sha" pending "a draft: reviewed once it is ready"; return; }
-            review=$(jq -c --arg sig "$REVIEWER_SIGNATURE" '[.comments[] | select(.body | contains($sig))] | last // empty' <<<"$view")
+            review=$(jq -c --arg sig "$REVIEWER_SIGNATURE" '[.comments[] | select(.author.login | IN(env.REVIEWER_LOGIN, env.OWNER)) | select(.body | contains($sig))] | last // empty' <<<"$view")
             if [ -z "$review" ]; then
               if [ "$EVENT" = workflow_run ] && [ "$REVIEW_RUN_OK" != true ]; then
                 set_status "$sha" success "the review run failed without posting: not held"

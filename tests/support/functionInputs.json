@@ -311,6 +311,8 @@
   "scouting/playersList:list": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"clubCode":{"fieldType":{"type":"union","value":[{"type":"number"},{"type":"null"}]},"optional":false},"stat":{"fieldType":{"type":"union","value":[{"type":"string"},{"type":"null"}]},"optional":false},"period":{"fieldType":{"type":"union","value":[{"type":"literal","value":"season"},{"type":"literal","value":"last4"},{"type":"literal","value":"last6"}]},"optional":true},"keep":{"fieldType":{"type":"number"},"optional":true}}},
   "scouting/scoutReports:comeBack": {"type":"object","value":{"scoutId":{"fieldType":{"type":"id","tableName":"scouts"},"optional":false},"text":{"fieldType":{"type":"union","value":[{"type":"string"},{"type":"null"}]},"optional":false}}},
   "scouting/scoutReports:failed": {"type":"object","value":{"scoutId":{"fieldType":{"type":"id","tableName":"scouts"},"optional":false},"failure":{"fieldType":{"type":"string"},"optional":false}}},
+  "scouting/scoutReports:giveUp": {"type":"object","value":{"scoutId":{"fieldType":{"type":"id","tableName":"scouts"},"optional":false}}},
+  "scouting/scoutReports:startTry": {"type":"object","value":{"scoutId":{"fieldType":{"type":"id","tableName":"scouts"},"optional":false}}},
   "scouting/scoutReports:write": {"type":"object","value":{"scoutId":{"fieldType":{"type":"id","tableName":"scouts"},"optional":false}}},
   "scouting/scoutingPlayers:rebuild": {"type":"object","value":{"cursor":{"fieldType":{"type":"union","value":[{"type":"string"},{"type":"null"}]},"optional":false}}},
   "scouting/scouts:mine": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}}},

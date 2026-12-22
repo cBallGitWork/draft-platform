@@ -31,10 +31,9 @@ export const SETTING = {
   sender: EMAIL_FROM_SETTING,
 };
 // The release's own names (scripts/release.mjs), which the setup command puts in Vercel.
-export { DEPLOY_KEY_SETTING, VERCEL_PRODUCTION } from "../release.mjs";
+export { DEPLOY_KEY_SETTING, PROD_KEY_PREFIX, VERCEL_PRODUCTION } from "../release.mjs";
 
-/** How each pasted key starts, so a key pasted into the wrong prompt is caught before it's saved. */
-export const DEPLOY_KEY_PREFIX = "prod:";
+/** How a pasted Resend key starts, so a key pasted into the wrong prompt is caught before it's saved (PROD_KEY_PREFIX is the deploy key's). */
 export const RESEND_KEY_PREFIX = "re_";
 
 /** Resend's sending region: Ireland, the nearest to the managers. */

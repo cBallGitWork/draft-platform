@@ -3,7 +3,7 @@ import { api, internal } from "../../../convex/_generated/api";
 import { claimFailedLetter } from "../../../convex/mail/waiverLetterWords";
 import { MINUTE_MS } from "../../../convex/shared/time";
 import { WAIVER_MS } from "../../../convex/waivers/waiverLimits";
-import { changeRules, HELD_FIRST_RULES, rulesWith, TOTAL_POINTS } from "../../support/convex/leagueRules.harness";
+import { changeEveryRules, changeRules, HELD_FIRST_RULES, rulesWith, TOTAL_POINTS } from "../../support/convex/leagueRules.harness";
 import { playerLeaves } from "../../support/convex/draftLists.harness";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { actingAs, ADMIN, eventsIn, ANN, BOB, CAT, TEAM_1, TEAM_2 } from "../../support/convex/leagues.harness";
@@ -43,7 +43,7 @@ describe("a run", () => {
   });
 
   test("a claim that would break the squad's limits is refused", async () => {
-    await changeRules(w.t, w.leagueId, rulesWith({ squad: { ...HELD_FIRST_RULES.squad, size: { minimum: 11, maximum: SQUAD.length } } }));
+    await changeEveryRules(w.t, w.leagueId, () => rulesWith({ squad: { ...HELD_FIRST_RULES.squad, size: { minimum: 11, maximum: SQUAD.length } } }));
     await w.onWaivers([SAKA, PALMER]);
     await w.claim(ANN, SAKA);
     await w.claim(ANN, PALMER, ANNS_FIRST_DROP);

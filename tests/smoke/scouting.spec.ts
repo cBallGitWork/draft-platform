@@ -7,7 +7,11 @@ import { expect } from "@playwright/test";
 import { SCOUTING_PATH } from "../../src/frame/menu";
 import { COMPARE_YOURS_TITLE, compareTakeWords, compareWithYourWords, nameLabel, PLAYERS_TITLE, selectPlayerLabel } from "../../src/scouting/words";
 import { test } from "../support/smoke/errorsTest";
+import { expectPageSound } from "../support/smoke/pageChecks";
 import { previewUrl } from "../support/smoke/previewUrl";
+
+/** The narrowest window with Scouting's two columns side by side (Tailwind's lg), so its narrowest panel. */
+const NARROWEST_DESK = { width: 1024, height: 900 };
 
 test.describe("Scouting's Players tab, on the dev server's preview", { tag: "@dev" }, () => {
   test("opens on free agents, finds by name, opens a player's panel and compares him with yours", async ({ page }) => {
@@ -30,5 +34,16 @@ test.describe("Scouting's Players tab, on the dev server's preview", { tag: "@de
     await expect(compare.getByRole("columnheader", { name: /^Salah/ })).toBeVisible();
     await expect(compare.getByRole("columnheader", { name: /^Saka/ })).toBeVisible();
     await expect(compare.getByRole("button", { name: compareTakeWords("pickUp", "Salah", null) })).toBeVisible();
+  });
+
+  // The random clicker found the page 1082 wide at 1064 (nightly-51036010580-1): the compare table
+  // scrolls sideways in its own panel, never the page.
+  test("compares two players in a small laptop's window without widening the page", async ({ page }) => {
+    await page.setViewportSize(NARROWEST_DESK);
+    await page.goto(previewUrl(SCOUTING_PATH, "manager"));
+    await page.getByRole("button", { name: selectPlayerLabel("Salah", "W") }).click();
+    await page.getByRole("button", { name: compareWithYourWords("W", "Saka") }).click();
+    await expect(page.getByRole("region", { name: COMPARE_YOURS_TITLE }).getByRole("table")).toBeVisible();
+    await expectPageSound(page);
   });
 });

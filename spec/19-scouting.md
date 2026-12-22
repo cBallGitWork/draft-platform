@@ -48,6 +48,9 @@ players. A scout's report judges a player; Mail only reports (`spec/16`).
 
 - A manager's own list of players for the season.
 - It feeds the draft queue (`spec/04`).
+- A new manager taking a team starts with an empty shortlist and never sees the old one. The team's
+  scout reports and saved tactics stay with it: "Wipe only the shortlist" (Craig, 22 Dec 2026).
+  `S19.7`
 - Mail tells the manager when a shortlisted player is dropped or clears waivers (`spec/16`).
 - By the mini beta.
 
