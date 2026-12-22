@@ -1,7 +1,8 @@
 import { v } from "convex/values";
-import { query } from "../_generated/server";
+import { query, type QueryCtx } from "../_generated/server";
 import type { Doc } from "../_generated/dataModel";
 import { clubRecord, clubRow, scoreRead } from "../schema";
+import { takeAllOrThrow } from "../shared/cappedRead";
 import { memberOf } from "../shared/leagueAccess";
 import { clubOf, findClubByCode, type Club } from "../shared/players";
 import { RESULTS } from "../table/standings";
@@ -57,6 +58,7 @@ export const ofClub = query({
       if (row === undefined) throw new Error(`A current match names club ${code}, which isn't in the table`);
       return row.club;
     };
+    const markedAt = await abandonedAt(ctx);
     const matches: HeldMatch[] = scored.map(({ fixture, score }) => ({
       fixtureCode: fixture.code,
       gameweek: fixture.gameweek,
@@ -64,10 +66,25 @@ export const ofClub = query({
       home: clubIn(fixture.homeClubCode),
       away: clubIn(fixture.awayClubCode),
       score: score === null ? null : scoreOnly(score),
+      // A kickoff after the mark is a new date, so the match is to come again.
+      abandoned: fixture.kickoff !== null && fixture.kickoff <= (markedAt.get(fixture.code) ?? Number.NEGATIVE_INFINITY),
     }));
     return clubPageOf(clubWithDetailsOf(held), matches, (code) => tableClubs.get(code)?.position ?? null);
   },
 });
+
+/** The most abandoned marks held, a handful a season. More throws, never a silent cut. */
+const ABANDONED_MOST = 200;
+
+/** When the admin marked each abandoned match so, by its code. */
+async function abandonedAt(ctx: QueryCtx): Promise<Map<number, number>> {
+  const marks = await takeAllOrThrow(
+    ctx.db.query("abandonedMatches"),
+    ABANDONED_MOST,
+    `More than ${ABANDONED_MOST} matches are marked abandoned, so one could show as a club's next`,
+  );
+  return new Map(marks.map(({ fixtureCode, at }) => [fixtureCode, at]));
+}
 
 /** The club as its header names it (`S18.7`): with its stadium, capacity and manager, each left off
  *  where the row holds none, so the page greys it rather than make one up. */

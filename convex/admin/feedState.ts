@@ -1,6 +1,7 @@
 import { v, type Infer } from "convex/values";
 import type { Feed } from "../shared/feedSchedule";
 import { earliestOf } from "../gameweeks/deadline";
+import { WEEK_MS } from "../shared/time";
 import type { FeedsOwed, FeedsRead, FeedsReport } from "./feeds";
 
 // How the feeds page (spec/15) judges one feed from its runs: a feed that stops silently is the
@@ -85,12 +86,19 @@ function owedSinceOf(feed: Feed, competitionId: number | undefined, { owedSince,
   return ALWAYS_OWED;
 }
 
-/** The page at `owed.now`, each feed's status judged against it (#2500): what the screen shows,
- *  put together in the browser from the clock-free read and the minute's. */
+/** How long a stat correction after the lock stays on the page (S15.11). */
+const CORRECTION_LISTED_MS = WEEK_MS;
+
+/** The page at `owed.now`, each feed's status judged against it (#2500) and the corrections past
+ *  their 7 days left out: what the screen shows, put together in the browser from the clock-free
+ *  read and the minute's. */
 export function feedsReportAt({ feeds, ...read }: FeedsRead, owed: FeedsOwed): FeedsReport {
   const { now, behind, moreBehind } = owed;
+  const corrections = read.corrections.filter(({ seenAt }) => seenAt > now - CORRECTION_LISTED_MS);
   return {
-    ...read,
+    corrections,
+    // Newest first, so once one read is too old, every one past them is too.
+    moreCorrections: read.moreCorrections && corrections.length === read.corrections.length,
     now,
     behind,
     moreBehind,

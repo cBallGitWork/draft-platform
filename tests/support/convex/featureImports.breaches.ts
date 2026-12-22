@@ -7,7 +7,6 @@
 export const STILL_REACHING_IN: string[] = [
   // Parts one feature draws and another shows.
   "src/draft/CommissionerPanel -> src/leagueSettings/pickClock",
-  "src/draft/playersView -> src/scouting/findPlayers",
   "src/frame/AppFrame -> src/feedback/FeedbackPage",
   "src/frame/LeaguelessFrame -> src/feedback/FeedbackPage",
   "src/home/HomePage -> src/matchup/Vidiprinter",

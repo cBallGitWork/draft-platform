@@ -11,8 +11,10 @@ import type { ScoreRead } from "./scoreReads";
 /** A match's newest score as held, without its match's code (matchScores.ts, `scoreOnly`). */
 type Score = Omit<ScoreRead, "fixtureCode">;
 
-/** A match as the Football page holds it, with its gameweek: null while a postponed one waits. */
-export type HeldMatch = { fixtureCode: number; gameweek: number | null; kickoff: number | null; home: Club; away: Club; score: Score | null };
+/** A match as the Football page holds it, with its gameweek: null while a postponed one waits.
+ *  `abandoned` where the admin marked it so and it has no new date since: its feed may read it as
+ *  not kicked off again, but it is never a club's next match. */
+export type HeldMatch = { fixtureCode: number; gameweek: number | null; kickoff: number | null; home: Club; away: Club; score: Score | null; abandoned?: boolean };
 
 /** One of a club's matches from its side: whether it is at home, who it meets, and the match's
  *  newest score as held (home's goals first). */
@@ -56,7 +58,7 @@ export function clubFormOf(fixtures: readonly ClubFixture[]): Result[] {
  *  header names it, its stadium, capacity and manager where held. */
 export function clubPageOf<C extends Club>(club: C, matches: readonly HeldMatch[], positionOf: (code: number) => number | null) {
   const fixtures = fixturesOf(matches, club.code);
-  const next = nextFixtureOf(fixtures);
+  const next = nextFixtureOf(fixturesOf(matches.filter(({ abandoned }) => !abandoned), club.code));
   return {
     club,
     position: positionOf(club.code),
