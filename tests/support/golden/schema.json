@@ -5141,6 +5141,14 @@
                 {
                   "type": "literal",
                   "value": "draftEnd"
+                },
+                {
+                  "type": "literal",
+                  "value": "draftStart"
+                },
+                {
+                  "type": "literal",
+                  "value": "undraftedWaivers"
                 }
               ]
             },
