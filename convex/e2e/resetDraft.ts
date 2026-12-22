@@ -11,6 +11,10 @@ import { refuseUnlessE2E } from "./e2eGate";
 // its draft can be run again. Its squads, picks, lineups and results go; its managers and settings
 // stay (Craig, #3074). So does what was said and sent in it (its events, letters, invites) and what
 // its managers made before the draft (their queues, shortlists and scout reports).
+// What the last run left goes too (#3243): its deadlines, so a gameweek whose kickoffs are ahead again
+// is open; its fixture swaps; and its checks, so the deadline letters are
+// filed again. A scoring start already begun stays, as the next draft's end moves it on
+// (gameweeks/scoringStart.ts `startAfterDraft`).
 
 /** The league's tables that go in a reset: the draft and everything that follows it. */
 export const CLEARED_TABLES = [
@@ -27,6 +31,10 @@ export const CLEARED_TABLES = [
   "savedPlans",
   "pointsOverrides",
   "teamOverrides",
+  "passedDeadlines",
+  "keptDeadlines",
+  "leagueChecks",
+  "fixtureEdits",
   "playedFixtures",
   "finalScores",
   "liveScores",

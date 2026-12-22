@@ -52,21 +52,21 @@ export interface LineupRules {
 export type LineupMode = { classic: false } | ({ classic: true } & ClassicLineup);
 
 /** Classic mode's own: no formation, cell or role, only the line each player is locked to and the
- *  league's limits on each (`S22.8`, `S22.9`). Auto-subs read the bench's lines too. */
+ *  league's limits on each (`S22.8`, `S22.9`). Auto-subs read the bench's lines too.
+ *  Null is a player with no line; one missing is one the caller never read. */
 export interface ClassicLineup {
-  lines: ReadonlyMap<PlayerCode, Line>;
+  lines: ReadonlyMap<PlayerCode, Line | null>;
   lineLimits: Record<Line, AreaLimit>;
 }
 
 /** Every league but a classic one. */
 export const NOT_CLASSIC: LineupMode = { classic: false };
 
-/** The mode a league with these rules judges lineups in, each player's line as `lines` gives it:
- *  one with none is left out, so the check names him (`lineUnknown`). */
+/** The mode a league with these rules judges lineups in, each player's line as `lines` gives it,
+ *  null for one with none, whom the check names (`lineUnknown`). */
 export function lineupModeOf(rules: Pick<LeagueRules, "format" | "classic" | "lineLimits">, lines: ReadonlyMap<PlayerCode, Line | null>): LineupMode {
   if (!gameModeOf(rules).classic) return NOT_CLASSIC;
-  const known = [...lines].flatMap(([code, line]) => (line === null ? [] : [[code, line] as const]));
-  return { classic: true, lines: new Map(known), lineLimits: lineLimitsOf(rules) };
+  return { classic: true, lines, lineLimits: lineLimitsOf(rules) };
 }
 
 /** Each starter's positions. An unconfirmed position is passed like any other: it counts
@@ -169,8 +169,8 @@ function lineProblems(starters: readonly Placement[], { lines, lineLimits }: Cla
   const problems: LineupProblem[] = [];
   const counts = new Map<Line, number>();
   for (const { playerCode } of starters) {
-    const line = lines.get(playerCode);
-    if (line === undefined) problems.push({ kind: "lineUnknown", playerCode });
+    const line = lines.get(playerCode) ?? null;
+    if (line === null) problems.push({ kind: "lineUnknown", playerCode });
     else counts.set(line, (counts.get(line) ?? 0) + 1);
   }
   for (const line of LINE_NAMES) {
