@@ -11,6 +11,8 @@ Route: `/scouting`, checked on `/scouting?preview=manager`.
 - `1440-stat-race.png`: the Stat race tab, ranked by clean sheets, with the manager's team's every
   category in the right column.
 
+The pictures still say "Role fit": it now reads "Suits" on every screen (Craig, 10 Dec 2026, on #3154).
+
 ## Approved
 
 8 Nov 2026: Craig, "Yes approve". On the way there, Craig answered these:
@@ -48,7 +50,7 @@ mark for a shortlisted player. Their organisation, never their colours.
 - **A row** selects him: his panel opens at the top of the right column. His name opens his
   player card.
 - **His panel:**
-  - Season points, minutes and role fit.
+  - Season points, minutes and Suits.
   - Each stat per 90 over the period, with a percentile bar against his position (hover gives
     the figure; 270+ minutes to be ranked).
   - **Pick up** (a free agent), or **Claim** (on waivers).
@@ -62,11 +64,11 @@ mark for a shortlisted player. Their organisation, never their colours.
   A player another team owns is greyed.
 - **Scouts:** each of the 3 is out on a player with the time left, has a report in (**Read ›**
   opens it in the right column), or is free.
-- **The report:** fit, form, job security and fixtures, in plain sentences, with role-fit stars
+- **The report:** fit, form, job security and fixtures, in plain sentences, with Suits stars
   and the date written. It also shows on the player card. **Scout him again** writes a new one.
 - **Stat race:** **Rank by** picks the category. Each team's season totals as raw counts.
   Clicking a team shows its every category, with its rank, in the right column.
-- Role fit stars show only for the manager's squad and players with a report in (spec/19).
+- Suits stars show only for the manager's squad and players with a report in (spec/19).
 
 ## Placeholders
 

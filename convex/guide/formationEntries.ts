@@ -29,7 +29,7 @@ export const LISTED_FORMATIONS: readonly HeldDescription[] = [
 ];
 
 /** Whether `term` sits at the start of a word in `text`, as the search index matches the admin's
- *  entries (S23.10; Craig, 10 Dec 2026, on #3170): "prov" finds "prov.", not "improve". */
+ *  entries (S23.20): "prov" finds "prov.", not "improve". */
 export function holdsAtWordStart(text: string, term: string): boolean {
   const lower = text.toLowerCase();
   const wanted = term.trim().toLowerCase();

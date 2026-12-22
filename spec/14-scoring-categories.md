@@ -217,8 +217,9 @@ change is good".
 - A past player with no FPL code is stored under ai-carling's person id. He counts in his club's
   XI, but is never matched to a Sportmonks player, so never shows in Scouting or last season's
   points (Craig, 13 Nov 2026, on #1541). `S14.24`
-- The flag is a "Past starters with no position" line in the lab report: the count, and the first
-  10 names with their club and match (Craig, 13 Nov 2026, on #1541). `S14.25`
+- The flag is a "Players in past XIs with no position" line in the lab report: the count, and the
+  first 10 names with their club and match (Craig, 13 Nov 2026, on #1541; the label no longer says
+  "starters", as "starter" is American, Craig, 18 Nov 2026). `S14.25`
 
 ## The first scoring set
 
