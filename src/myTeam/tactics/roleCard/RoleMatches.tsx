@@ -1,7 +1,9 @@
 import { useState } from "react";
 import type { RoleCard } from "../../../../convex/lineup/roleCardShape";
+import { TERM_ENTRIES } from "../../../guide/paths";
 import { RoleWords } from "../../../shared/match/Breakdown";
 import { ClubMark } from "../../../ui/ClubName";
+import { GuideTerm } from "../../../ui/GuideTerm";
 import { baseOf, sumsOf } from "./cardSums";
 import {
   figureWords,
@@ -46,7 +48,9 @@ export function RoleMatches({ card, role }: { card: RoleCard; role: RoleCard["ro
             <th scope="col" className="px-2">{MATCH_COLUMNS.gameweek}</th>
             <th scope="col" className="px-2">{MATCH_COLUMNS.opponent}</th>
             <th scope="col" className="px-2 text-right">{MATCH_COLUMNS.minutes}</th>
-            <th scope="col" className="px-2 text-right">{MATCH_COLUMNS.base}</th>
+            <th scope="col" className="px-2 text-right">
+              <GuideTerm entry={TERM_ENTRIES.statPoints} className="text-inherit">{MATCH_COLUMNS.base}</GuideTerm>
+            </th>
             <th scope="col" className="px-2 text-right">{MATCH_COLUMNS.fromRole}</th>
             <th scope="col" className="px-2 text-right">{MATCH_COLUMNS.total}</th>
           </tr>

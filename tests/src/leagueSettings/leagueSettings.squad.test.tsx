@@ -201,6 +201,11 @@ describe("the squad (#341)", () => {
     }
   });
 
+  it("S03.11: says new starting limits count from the next deadline, as every rule change does (#3219)", () => {
+    expect(startingLimitsHint).toContain("from the next deadline");
+    expect(startingLimitsHint).not.toContain("next gameweek");
+  });
+
   it("S03.11: saves a lowered most and a raised fewest starting, from the next gameweek", async () => {
     const app = await openedOn("squad");
     await fill(mostStartingLabel("attack"), "3");
