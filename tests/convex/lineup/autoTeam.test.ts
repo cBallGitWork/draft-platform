@@ -11,7 +11,7 @@ import { PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
 import { ADMIN, COMMISSIONER, actingAs, addManager, lettersTo, teamName, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
 import { FIRST_SUB } from "../../support/convex/lineup.harness";
-import { FOUR_FOUR_TWO, holdSquad, NEXT, passNextDeadline, REVERSED_BENCH, sent, squadMoves, STARTERS } from "../../support/convex/lineupSquad.harness";
+import { availabilityIs, FOUR_FOUR_TWO, holdSquad, NEXT, passNextDeadline, REVERSED_BENCH, sent, squadMoves, STARTERS } from "../../support/convex/lineupSquad.harness";
 import { expectRefused, pendingJobs, silenceConsoleError } from "../../support/convex/test.harness";
 import { keptAtDeadline } from "../../../convex/stars/deadlineStars";
 import { autoTeamFailedLog } from "../../../convex/lineup/autoTeam";
@@ -42,11 +42,7 @@ beforeEach(async () => {
   await (await actingAs(t, ANN)).mutation(api.lineup.lineups.save, { leagueId, lineup: { starters: [...FOUR_FOUR_TWO.starters], bench: [...FOUR_FOUR_TWO.bench] } });
 });
 
-const setAvailability = (code: number, availability: Availability) =>
-  t.run(async (ctx) => {
-    const player = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", code)).unique())!;
-    await ctx.db.patch("players", player._id, { availability });
-  });
+const setAvailability = (code: number, availability: Availability) => availabilityIs(t, code, availability);
 
 const switches = async (by: string, on: boolean, endsAfter?: number) =>
   (await actingAs(t, by)).mutation(api.lineup.autoTeam.set, { leagueId, teamId: annsTeam, on, ...(endsAfter === undefined ? {} : { endsAfter }) });
