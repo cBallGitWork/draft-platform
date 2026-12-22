@@ -5133,6 +5133,10 @@
                 {
                   "type": "literal",
                   "value": "autoPick"
+                },
+                {
+                  "type": "literal",
+                  "value": "autoTeam"
                 }
               ]
             },
