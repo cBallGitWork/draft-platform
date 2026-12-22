@@ -6,9 +6,8 @@ import { describe, expect, it } from "vitest";
 import { positionOfSlot } from "../../../../convex/lineup/pitch";
 import type { RatingsOf } from "../../../../src/myTeam/tactics/lineupEdits";
 import { reshaped } from "../../../../src/myTeam/tactics/reshape";
-import { presetNamed } from "../../../support/convex/lineup.harness";
+import { presetCells } from "../../../support/convex/lineup.harness";
 
-const cellsOf = (name: string) => presetNamed(name).cells;
 const PLAYS = { positionsOf: (playerCode: number) => (playerCode === 1 ? (["GK"] as const) : (["CB"] as const)) };
 const LIBERO_BEST: RatingsOf = () => [
   { area: "defence", role: "libero", stars: 5 },
@@ -28,12 +27,12 @@ const BACK_THREE = {
 
 describe("a libero when the shape changes", () => {
   it("keeps it in another back three", () => {
-    const after = reshaped(BACK_THREE, cellsOf("5-3-2"), PLAYS, LIBERO_BEST);
+    const after = reshaped(BACK_THREE, presetCells("5-3-2"), PLAYS, LIBERO_BEST);
     expect(after.starters.find((starter) => starter.playerCode === 3)?.role).toBe("libero");
   });
 
   it("starts on his best centre-back role in a back four", () => {
-    const after = reshaped(BACK_THREE, cellsOf("4-4-2"), PLAYS, LIBERO_BEST);
+    const after = reshaped(BACK_THREE, presetCells("4-4-2"), PLAYS, LIBERO_BEST);
     const moved = after.starters.find((starter) => starter.playerCode === 3)!;
     expect(positionOfSlot(moved)).toBe("CB");
     expect(moved.role).toBe("ballPlayingDefender");
