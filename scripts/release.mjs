@@ -74,7 +74,7 @@ export const VERCEL_BRANCH = "VERCEL_GIT_COMMIT_REF";
 /** The branch whose preview is the staging site (S20.21). */
 export const STAGING_BRANCH = "main";
 /** How a Convex deploy key names its deployment's kind: `prod:<name>|…` or `dev:<name>|…`. */
-const PROD_KEY_PREFIX = "prod:";
+export const PROD_KEY_PREFIX = "prod:";
 const DEV_KEY_PREFIX = "dev:";
 /** Where a build deploys. */
 export const LIVE = "live";
