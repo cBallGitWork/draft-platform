@@ -1,10 +1,11 @@
 // What league home says, in one place for Craig to change in the pull request.
 
 import { TOP_ROWS } from "../../convex/home/glance";
+import type { FlaggedStarter } from "../../convex/home/yourGameweek";
 import { YOUR_LINEUP } from "../../convex/lineup/instructionsWords";
 import { andListWords, LOCALE } from "../../convex/shared/moments";
 import { wonBidWords } from "../../convex/mail/waiverLetterWords";
-import { BIDS_SETTLE_TITLE, DRAFT_TITLE, fewestTeamsWords, flagOf, noHeadToHeadsTotalPointsWords, notSetWords, placeWords, TABLE_TITLE, tradedNames } from "../shared/words";
+import { BIDS_SETTLE_TITLE, DRAFT_TITLE, fewestTeamsWords, noHeadToHeadsTotalPointsWords, notSetWords, placeWords, TABLE_TITLE, tradedNames } from "../shared/words";
 import { foldedGlyph } from "../shared/controls/words";
 import { gameweekShort } from "../shared/when/words";
 import { columns as tableColumns } from "../table/words";
@@ -32,14 +33,11 @@ export const locksLabel = (gameweek: number) => `${gameweekShort(gameweek)} dead
 export const draftBoxLabel = "Draft";
 export const seasonBoxLabel = "Season";
 export const seasonOverWords = "Over";
-/** Your line-up's box: its first flagged starter, by FPL's chance he plays ("doubtful" at 25 to 75%,
- *  "out" at 0), and how many more are flagged; or whether it is set at all. */
+/** Your line-up's box: its first flagged starter, out or doubtful, and how many more are flagged; or
+ *  whether it is set at all. */
 export const lineupSetWords = "Set";
 export const lineupNotSetWords = notSetWords;
-export const flaggedStarterWords = (name: string, chanceOfPlaying: number | null) => {
-  const flag = flagOf(chanceOfPlaying);
-  return flag === null ? name : `${name} ${flag}`;
-};
+export const flaggedStarterWords = ({ name, availability }: FlaggedStarter) => `${name} ${availability}`;
 export const moreFlaggedWords = (more: number) => ` and ${more} more`;
 /** The Table box: "2nd, 18 pts", then the gap: "1 behind 1st", or "3 ahead of 2nd" on top. */
 export const gapWords = (gap: number, onTop: boolean) => (onTop ? `${gap} ahead of 2nd` : `${gap} behind 1st`);

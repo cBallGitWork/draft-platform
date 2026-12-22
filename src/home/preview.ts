@@ -72,10 +72,9 @@ const squadNews = previewSquad.flatMap(({ playerCode, name, news }) => (news ===
 const startersOf = new Set(previewStarterCodes);
 /** Its flagged starters, each with his club's Football match this gameweek, which leaves him out of
  *  Your lineup once it has kicked off, as the server's (#2466). */
-const flaggedStarters = previewSquad.flatMap(({ playerCode, clubCode }) => {
-  const news = squadNews.find((each) => each.playerCode === playerCode);
-  return news === undefined || !startersOf.has(playerCode) ? [] : [{ ...news, kickoff: previewClubMatch(current.gameweek, clubCode)?.kickoff ?? null }];
-});
+const flaggedStarters = previewSquad.flatMap(({ playerCode, name, clubCode, availability }) =>
+  availability === "available" || !startersOf.has(playerCode) ? [] : [{ playerCode, name, availability, kickoff: previewClubMatch(current.gameweek, clubCode)?.kickoff ?? null }],
+);
 const theirs = previewPlayers.filter(({ ownerTeamName }) => ownerTeamName === previewOpponent);
 const premierLeague = previewGameweekMatches(current.gameweek)
   .map(({ fixtureCode, kickoff, home, away, score }) => ({

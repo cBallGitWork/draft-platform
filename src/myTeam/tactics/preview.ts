@@ -94,8 +94,8 @@ function previewStars(playerCode: number, positions: readonly Position[]): RoleS
 export const PREVIEW_SAKA_NEWS = "Hamstring injury - 75% chance of playing";
 /** FPL's news on two of them, made up: Saka, a starter, doubtful, and Watkins, on the bench, out. */
 const NEWS = new Map([
-  [1, { news: PREVIEW_SAKA_NEWS, chanceOfPlaying: 75 }],
-  [PREVIEW_UNPLAYED, { news: "Hamstring injury - Expected back 22 Nov", chanceOfPlaying: 0 }],
+  [1, { news: PREVIEW_SAKA_NEWS, chanceOfPlaying: 75, availability: "doubtful" as const }],
+  [PREVIEW_UNPLAYED, { news: "Hamstring injury - Expected back 22 Nov", chanceOfPlaying: 0, availability: "out" as const }],
 ]);
 /** The first lineup's starters, in the pitch's order, for League home's preview. */
 export const previewStarterCodes = PLAYERS.flatMap(([playerCode, , , , cell]) => (cell === null ? [] : [playerCode]));
@@ -113,7 +113,7 @@ const squad = PLAYERS.map(([playerCode, name, clubShortName, positions], index) 
   flagged: [],
   number: playerCode === PREVIEW_UNPLAYED ? null : index + 1,
   stars: previewStars(playerCode, positions),
-  availability: "available" as const,
+  availability: NEWS.get(playerCode)?.availability ?? ("available" as const),
   news: NEWS.get(playerCode)?.news ?? null,
 }));
 /** The squad, for the Squad tab's preview (../preview.ts), so both tabs show the same players. */
