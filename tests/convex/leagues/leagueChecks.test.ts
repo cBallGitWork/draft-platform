@@ -9,6 +9,7 @@ import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { MINUTE_MS } from "../../../convex/shared/time";
 import { WAIVER_CHECK_EVERY } from "../../../convex/waivers/waiverRun";
 import { firstRunFrom } from "../../../convex/waivers/waiverTimes";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { changeRules, HELD_FIRST_RULES, rulesWith } from "../../support/convex/leagueRules.harness";
 import { ANN, BOB } from "../../support/convex/leagues.harness";
 import { pendingJobs } from "../../support/convex/test.harness";
@@ -75,7 +76,7 @@ describe("the waiver cron", () => {
     await waiverPass();
     const kickoff = await w.t.run(async (ctx) => (await ctx.db.query("fixtures").collect()).find(({ code }) => code === NEXT + 1)!);
     const { _id, _creationTime, ...sent } = kickoff;
-    await w.t.mutation(internal.football.footballSync.upsertFixtures, { rows: [{ ...sent, kickoff: kickoff.kickoff! - MINUTE_MS }] });
+    await w.t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [{ ...sent, kickoff: kickoff.kickoff! - MINUTE_MS }] });
     expect(await waiverPass()).toEqual([w.leagueId]);
   });
 });

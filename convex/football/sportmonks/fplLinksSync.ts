@@ -7,7 +7,7 @@ import { savedSetting } from "../../shared/platformSettingRows";
 import { sportmonksLinkKind } from "../../schema";
 import { firstMinuteOf } from "./firstMinutes";
 import { linkAll, type Found, type HeldLinks, type LinkKind, type LinkRows, type PastSeason } from "./fplLinks";
-import { PREMIER_LEAGUE } from "../../shared/competitions";
+import { PREMIER_LEAGUE, premierLeagueOnly } from "../../shared/competitions";
 
 // The links to FPL's codes stored (#1421): after each six-hourly read of the Premier League, every
 // club, man and match Sportmonks holds for it, past seasons' matches too (#3162), and each man of a
@@ -38,8 +38,8 @@ export const link = internalMutation({
     const rows = await heldLinks(ctx);
     const held = { club: new Map<number, number>(), player: new Map<number, number>(), match: new Map<number, number>() } satisfies HeldLinks;
     for (const row of rows) if (row.fplCode !== null) held[row.kind].set(row.code, row.fplCode);
-    const fpl = await fplRows(ctx);
-    const found = linkAll(await sportmonksRows(ctx), fpl, held, await pastSeasons(ctx));
+    const { sportmonks, fpl } = await rowsByFeed(ctx);
+    const found = linkAll(sportmonks, fpl, held, await pastSeasons(ctx));
     const byKey = new Map(rows.map((row) => [keyOf(row.kind, row.code), row]));
     for (const kind of KINDS) for (const each of found[kind]) await write(ctx, kind, each, byKey.get(keyOf(kind, each.code)), ranAt);
     const linkedMen = new Set([...held.player.values(), ...found.player.flatMap(({ fplCode }) => (fplCode === null ? [] : [fplCode]))]);
@@ -81,36 +81,33 @@ function countsOf(rows: readonly Doc<"sportmonksFplLinks">[]): Infer<typeof link
   return counts;
 }
 
-/** The Premier League's clubs and men Sportmonks holds, none dropped, and every match it holds, a
- *  past season's too, as saved league data names those (#3162). */
-async function sportmonksRows(ctx: QueryCtx): Promise<LinkRows> {
-  const tooMany = (what: string, most: number) => `More than ${most} Sportmonks Premier League ${what} are held`;
-  const kept = <Row extends { droppedAt?: number }>(rows: Row[]) => rows.filter(({ droppedAt }) => droppedAt === undefined);
-  const clubs = ctx.db.query("sportmonksClubs").withIndex("by_competition", (q) => q.eq("competition", PREMIER_LEAGUE));
-  const players = ctx.db.query("sportmonksPlayers").withIndex("by_competition", (q) => q.eq("competition", PREMIER_LEAGUE));
-  const matches = ctx.db.query("sportmonksFixtures").withIndex("by_competition", (q) => q.eq("competition", PREMIER_LEAGUE));
+/** The Premier League's clubs, men and matches held, each feed's its own: the two share their tables
+ *  (#3467), and FPL's `code` is not Sportmonks'. FPL's are the rows Sportmonks' read, which runs just
+ *  before, marked dropped, or held from before rows named a competition. A past season's match is
+ *  dropped whichever feed sent it (#3162), so it is FPL's where both its clubs are. */
+async function rowsByFeed(ctx: QueryCtx): Promise<{ sportmonks: LinkRows; fpl: { clubs: Doc<"clubs">[]; players: Doc<"players">[]; matches: Doc<"fixtures">[] } }> {
+  const tooMany = (what: string, most: number) => `More than ${most} Premier League ${what} are held`;
+  const clubs = await takeAllOrThrow(ctx.db.query("clubs").filter(premierLeagueOnly), CLUBS_MOST, tooMany("clubs", CLUBS_MOST));
+  const players = await takeAllOrThrow(ctx.db.query("players").filter(premierLeagueOnly), PLAYERS_MOST, tooMany("players", PLAYERS_MOST));
+  const matches = await takeAllOrThrow(ctx.db.query("fixtures").withIndex("by_kickoff").filter(premierLeagueOnly), MATCHES_MOST, tooMany("matches", MATCHES_MOST));
+  const isFpls = (row: { competition?: number; droppedAt?: number }) => row.competition === undefined || row.droppedAt !== undefined;
+  const fplClubs = new Set(clubs.filter(isFpls).map(({ code }) => code));
+  const isFplsMatch = (match: Doc<"fixtures">) => isFpls(match) && fplClubs.has(match.homeClubCode) && fplClubs.has(match.awayClubCode);
   return {
-    clubs: kept(await takeAllOrThrow(clubs, CLUBS_MOST, tooMany("clubs", CLUBS_MOST))),
-    players: kept(await takeAllOrThrow(players, PLAYERS_MOST, tooMany("players", PLAYERS_MOST))),
-    matches: await takeAllOrThrow(matches, MATCHES_MOST, tooMany("matches", MATCHES_MOST)),
+    sportmonks: { clubs: clubs.filter((row) => !isFpls(row)), players: players.filter((row) => !isFpls(row)), matches: matches.filter((match) => !isFplsMatch(match)) },
+    fpl: { clubs: clubs.filter(isFpls), players: players.filter(isFpls), matches: matches.filter(isFplsMatch) },
   };
 }
 
-/** FPL's clubs and men, none dropped, and every match FPL's reads have held, past seasons' too. */
-async function fplRows(ctx: QueryCtx): Promise<LinkRows & { players: Doc<"players">[] }> {
-  const tooMany = (what: string, most: number) => `More than ${most} FPL ${what} are held`;
-  const clubs = ctx.db.query("clubs").withIndex("by_droppedAt", (q) => q.eq("droppedAt", undefined));
-  const players = ctx.db.query("players").withIndex("by_droppedAt", (q) => q.eq("droppedAt", undefined));
-  return {
-    clubs: await takeAllOrThrow(clubs, CLUBS_MOST, tooMany("clubs", CLUBS_MOST)),
-    players: await takeAllOrThrow(players, PLAYERS_MOST, tooMany("players", PLAYERS_MOST)),
-    matches: await everyFplMatch(ctx),
-  };
-}
-
-/** Every match FPL's reads have held, past seasons' too: those waiting for a date first, then by kickoff. */
-export function everyFplMatch(ctx: QueryCtx): Promise<Doc<"fixtures">[]> {
-  return takeAllOrThrow(ctx.db.query("fixtures").withIndex("by_kickoff"), MATCHES_MOST, `More than ${MATCHES_MOST} FPL matches are held`);
+/** Every match FPL's reads have held, past seasons' too, those waiting for a date first, then by
+ *  kickoff: every match held, but Sportmonks' own where its Premier League is read. */
+export async function everyFplMatch(ctx: QueryCtx): Promise<readonly Doc<"fixtures">[]> {
+  const read = await ctx.db
+    .query("sportmonksCompetitions")
+    .withIndex("by_competition", (q) => q.eq("competition", PREMIER_LEAGUE))
+    .first();
+  if (read?.on) return (await rowsByFeed(ctx)).fpl.matches;
+  return takeAllOrThrow(ctx.db.query("fixtures").withIndex("by_kickoff").filter(premierLeagueOnly), MATCHES_MOST, `More than ${MATCHES_MOST} FPL matches are held`);
 }
 
 /** Each past season's men, Sportmonks' squads (sportmonksPastSquads.ts) and FPL's list (#3090),

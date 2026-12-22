@@ -840,6 +840,12 @@
           "fields": [
             "droppedAt"
           ]
+        },
+        {
+          "indexDescriptor": "by_competition",
+          "fields": [
+            "competition"
+          ]
         }
       ],
       "stagedDbIndexes": [],
@@ -921,6 +927,12 @@
           "indexDescriptor": "by_droppedAt",
           "fields": [
             "droppedAt"
+          ]
+        },
+        {
+          "indexDescriptor": "by_competition",
+          "fields": [
+            "competition"
           ]
         }
       ],
@@ -1071,6 +1083,12 @@
           "fields": [
             "gameweek",
             "droppedAt"
+          ]
+        },
+        {
+          "indexDescriptor": "by_competition",
+          "fields": [
+            "competition"
           ]
         }
       ],
@@ -1284,7 +1302,7 @@
                           }
                         }
                       },
-                      "optional": false
+                      "optional": true
                     },
                     "players": {
                       "fieldType": {
@@ -1322,7 +1340,7 @@
                           }
                         }
                       },
-                      "optional": false
+                      "optional": true
                     },
                     "fixtures": {
                       "fieldType": {
@@ -1360,7 +1378,7 @@
                           }
                         }
                       },
-                      "optional": false
+                      "optional": true
                     },
                     "gameweeks": {
                       "fieldType": {
@@ -30988,287 +31006,6 @@
             "fieldType": {
               "type": "literal",
               "value": true
-            },
-            "optional": true
-          }
-        }
-      }
-    },
-    {
-      "tableName": "sportmonksClubs",
-      "indexes": [
-        {
-          "indexDescriptor": "by_code",
-          "fields": [
-            "code"
-          ]
-        },
-        {
-          "indexDescriptor": "by_competition",
-          "fields": [
-            "competition"
-          ]
-        }
-      ],
-      "stagedDbIndexes": [],
-      "searchIndexes": [],
-      "stagedSearchIndexes": [],
-      "vectorIndexes": [],
-      "stagedVectorIndexes": [],
-      "documentType": {
-        "type": "object",
-        "value": {
-          "code": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "name": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": false
-          },
-          "shortName": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": false
-          },
-          "stadium": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": true
-          },
-          "capacity": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": true
-          },
-          "manager": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": true
-          },
-          "droppedAt": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": true
-          },
-          "competition": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": true
-          }
-        }
-      }
-    },
-    {
-      "tableName": "sportmonksPlayers",
-      "indexes": [
-        {
-          "indexDescriptor": "by_code",
-          "fields": [
-            "code"
-          ]
-        },
-        {
-          "indexDescriptor": "by_competition",
-          "fields": [
-            "competition"
-          ]
-        }
-      ],
-      "stagedDbIndexes": [],
-      "searchIndexes": [],
-      "stagedSearchIndexes": [],
-      "vectorIndexes": [],
-      "stagedVectorIndexes": [],
-      "documentType": {
-        "type": "object",
-        "value": {
-          "code": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "name": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": false
-          },
-          "fullName": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": false
-          },
-          "clubCode": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "news": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": true
-          },
-          "chanceOfPlaying": {
-            "fieldType": {
-              "type": "union",
-              "value": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "optional": true
-          },
-          "availability": {
-            "fieldType": {
-              "type": "union",
-              "value": [
-                {
-                  "type": "literal",
-                  "value": "out"
-                },
-                {
-                  "type": "literal",
-                  "value": "doubtful"
-                },
-                {
-                  "type": "literal",
-                  "value": "available"
-                }
-              ]
-            },
-            "optional": true
-          },
-          "birthDate": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": true
-          },
-          "photo": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": true
-          },
-          "droppedAt": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": true
-          },
-          "competition": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": true
-          }
-        }
-      }
-    },
-    {
-      "tableName": "sportmonksFixtures",
-      "indexes": [
-        {
-          "indexDescriptor": "by_code",
-          "fields": [
-            "code"
-          ]
-        },
-        {
-          "indexDescriptor": "by_kickoff",
-          "fields": [
-            "kickoff"
-          ]
-        },
-        {
-          "indexDescriptor": "by_competition",
-          "fields": [
-            "competition"
-          ]
-        }
-      ],
-      "stagedDbIndexes": [],
-      "searchIndexes": [],
-      "stagedSearchIndexes": [],
-      "vectorIndexes": [],
-      "stagedVectorIndexes": [],
-      "documentType": {
-        "type": "object",
-        "value": {
-          "code": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "gameweek": {
-            "fieldType": {
-              "type": "union",
-              "value": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "optional": false
-          },
-          "homeClubCode": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "awayClubCode": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "kickoff": {
-            "fieldType": {
-              "type": "union",
-              "value": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "optional": false
-          },
-          "droppedAt": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": true
-          },
-          "competition": {
-            "fieldType": {
-              "type": "number"
             },
             "optional": true
           }

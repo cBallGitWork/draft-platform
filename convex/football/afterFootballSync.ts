@@ -18,7 +18,7 @@ import { checkEveryLeagueSoon } from "../leagues/leagueChecks";
 // What runs after a football sync writes the site's players, matches and gameweeks: the deadlines,
 // stats, scoring, waivers and Scouting that follow them (ARCHITECTURE.md "Where code lives", the
 // server's layers). One home, so a feed adapter writing the site's tables calls these and never
-// those features by name: footballSync.ts today, Sportmonks' sync once the switch lands (#1424).
+// those features by name (footballRows.ts, #1424).
 // Each runs in the transaction that writes its rows.
 
 type Fixture = Pick<Doc<"fixtures">, "code" | "kickoff">;
@@ -98,6 +98,12 @@ export async function afterMatchesSent(ctx: MutationCtx, moved: readonly Fixture
 export async function afterMatchesDropped(ctx: MutationCtx, dropped: readonly Doc<"fixtures">[]): Promise<void> {
   await keepGameweekKickoffs(ctx, dropped.map(({ gameweek }) => gameweek));
   await afterMatchesMoved(ctx, dropped);
+}
+
+/** After a batch of gameweeks sent, or none: the season's points rebuilt where none are kept yet,
+ *  as after matches sent, since a deployment can read the one with no feed for the other (#3467). */
+export async function afterGameweeksSent(ctx: MutationCtx): Promise<void> {
+  await rebuildIfNoneKept(ctx);
 }
 
 /** This season's gameweeks the feed stopped sending, before they are marked: each keeps its last

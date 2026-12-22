@@ -26,7 +26,7 @@ export async function noteFirstMinutes(ctx: MutationCtx, fixtureCode: number, me
   const starting = men.filter((man) => hasPlayed(man) && !before.has(man.playerId));
   if (starting.length === 0) return;
   const match = await ctx.db
-    .query("sportmonksFixtures")
+    .query("fixtures")
     .withIndex("by_code", (q) => q.eq("code", fixtureCode))
     .first();
   const competition = match?.competition;

@@ -23,7 +23,7 @@ const [IN_SQUAD, ON_BENCH, PAST_SEASON] = [MADE_UP_CODES + 1, MADE_UP_CODES + 2,
 async function leagueHoldingUnlinkedMen() {
   const { t, leagueId, teams } = await freshLeague({ managers: [ANN] });
   const [teamId] = teams;
-  await bothFeedsHeld(t, RAN_AT);
+  await bothFeedsHeld(t);
   await t.mutation(internal.football.sportmonks.fplLinksSync.link, { ranAt: RAN_AT });
   const squadRowId = await t.run(async (ctx) => {
     await ctx.db.insert("squadPlayers", { leagueId, teamId: teamId!, playerCode: PLAYER_CODE.saka });

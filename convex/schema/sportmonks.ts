@@ -1,16 +1,15 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
-import { clubRow, competition, droppedAt, failure, fixtureRecord, gameweekRecord, playerRecord, scoreRead, scoreWrites, syncTrigger, tableWrites } from "./football";
+import { competition, droppedAt, failure, gameweekRecord, scoreRead, scoreWrites, syncTrigger, tableWrites } from "./football";
 import { sideRunFields } from "./live";
 import { matchStatsState } from "./matchStats";
 import { startRecord } from "./positions";
 import { ASSIST_RULE } from "../football/sportmonks/sportmonksAssistRule";
 
-// Sportmonks' reads (#1391), slice 1 of the switch off FPL and the Premier League feeds: each
-// competition on the list that is on (#1414), every row naming its own, kept apart from the tables
-// FPL fills, so nothing the site shows changes yet. Each row is keyed on Sportmonks' own id (a club's, player's or
-// match's `code` is Sportmonks' id for it), and a round on its season and number, as a gameweek
-// is. football/sportmonks/sportmonksSync.ts writes them.
+// Sportmonks' reads (#1391) of each competition on the list that is on (#1414), beside its clubs,
+// players and fixtures, which go into the site's own tables (schema/football.ts, #3467). Each row is
+// keyed on Sportmonks' own ids, and a round on its season and number, as a gameweek is.
+// football/sportmonks/sportmonksSync.ts writes them.
 
 /** One man in a match's lineups, by Sportmonks' player id, with his stats so far. */
 export const sportmonksLineupMan = v.object({
@@ -159,12 +158,6 @@ export const sportmonksReader = v.union(v.literal("sync"), v.literal("live"));
 
 export const sportmonksTables = {
   sportmonksCompetitions: defineTable(sportmonksCompetition).index("by_competition", ["competition"]),
-  sportmonksClubs: defineTable(clubRow.extend({ droppedAt, competition })).index("by_code", ["code"]).index("by_competition", ["competition"]),
-  sportmonksPlayers: defineTable(playerRecord.extend({ droppedAt, competition })).index("by_code", ["code"]).index("by_competition", ["competition"]),
-  sportmonksFixtures: defineTable(fixtureRecord.extend({ droppedAt, competition }))
-    .index("by_code", ["code"])
-    .index("by_kickoff", ["kickoff"])
-    .index("by_competition", ["competition"]),
   // A round is keyed on its competition, season and number: two competitions both have a round 1.
   sportmonksRounds: defineTable(gameweekRecord.extend({ droppedAt, competition })).index("by_competition", ["competition"]),
   /** Each match's newest score and clock, from the six-hourly read or the live one, and which

@@ -70,6 +70,7 @@ import type * as football_commentaryChunksMove from "../football/commentaryChunk
 import type * as football_feedIds from "../football/feedIds.js";
 import type * as football_feeds from "../football/feeds.js";
 import type * as football_football from "../football/football.js";
+import type * as football_footballRows from "../football/footballRows.js";
 import type * as football_footballSync from "../football/footballSync.js";
 import type * as football_fpl_fpl from "../football/fpl/fpl.js";
 import type * as football_fpl_fplLive from "../football/fpl/fplLive.js";
@@ -586,6 +587,7 @@ declare const fullApi: ApiFromModules<{
   "football/feedIds": typeof football_feedIds;
   "football/feeds": typeof football_feeds;
   "football/football": typeof football_football;
+  "football/footballRows": typeof football_footballRows;
   "football/footballSync": typeof football_footballSync;
   "football/fpl/fpl": typeof football_fpl_fpl;
   "football/fpl/fplLive": typeof football_fpl_fplLive;

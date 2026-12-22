@@ -108,8 +108,10 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   `packages/core` when needed, not shared. Clubs, players, fixtures, gameweeks and scores sit
   behind one seam so a paid feed can replace them for other leagues (SPEC, Later): `Football` in
   `convex/football/football.ts`, filled by FPL's adapter (`readFpl` and `mapFpl` in
-  `convex/football/fpl/fpl.ts`, #21), read by `convex/football/footballSync.ts` into the tables the
-  site reads, and by Sportmonks' adapter (below) into its own. Nothing else goes through it. These read FPL's and the Premier League's own shapes directly, so a paid
+  `convex/football/fpl/fpl.ts`, #21) and by Sportmonks' (below). Both are written by the one writer,
+  `convex/football/footballRows.ts`, a competition at a time, so a sync marks no other competition's
+  rows dropped: Sportmonks' sync the clubs, players and fixtures (#3467), FPL's
+  (`convex/football/footballSync.ts`) the gameweeks and scores. Nothing else goes through it. These read FPL's and the Premier League's own shapes directly, so a paid
   feed would replace them too: the adapters in `convex/football/fpl/` and
   `convex/football/premierLeague/`; in `convex/football/`, `feedIds.ts`, `scoreReads.ts`,
   `commentary.ts`, `feeds.ts`, `matchTeamSheets.ts`, `matchCommentary.ts` and `matchTeamStats.ts`;
@@ -118,9 +120,11 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   until it does, these are what runs.
 - Players, clubs and matches are keyed on Sportmonks' ids, named `playerId`, `clubId` and
   `fixtureId`, with no FPL code kept: a fresh start empties every table holding one and reloads
-  from Sportmonks, past seasons too (spec/20 S20.39 to S20.44; Craig, 12 Dec 2026). Until it lands,
-  every table but the `sportmonks*` ones still keys them on FPL's codes (`code`, `playerCode`,
-  `clubCode`, `fixtureCode`). It replaces the switch built first (S20.34 to S20.38): FPL's adapters
+  from Sportmonks, past seasons too (spec/20 S20.39 to S20.44; Craig, 12 Dec 2026). Until it runs on
+  a deployment, that deployment's Premier League clubs, players and fixtures stay as FPL last sent
+  them, on FPL's codes, kickoffs, injuries and signings included: FPL no longer writes them (#3467;
+  Craig, 22 Dec 2026), and Sportmonks' Premier League is off there. Until it lands,
+  every key keeps FPL's name for it (`code`, `playerCode`, `clubCode`, `fixtureCode`). It replaces the switch built first (S20.34 to S20.38): FPL's adapters
   handing players, clubs and matches over on Sportmonks' ids behind the `playerKey`, `clubKey` and
   `matchKey` platform settings, never turned on; each switch's list of saved places holding a code
   and a row's rewrite (`playerSwitchRows.ts`, `clubSwitchRows.ts`, `matchSwitchRows.ts` and
@@ -138,15 +142,17 @@ Tactics pitch are built with no package, and components, motion, forms and chart
 - The two feeds are matched on Opta's ids (`convex/football/feedIds.ts`): a Premier League fixture's
   `altIds.opta` is `g` + FPL's fixture `code`, and a man's is FPL's `opta_code`; one that matches
   nothing is reported, never dropped ([docs/pl-match-stats.md](docs/pl-match-stats.md#matching-the-two-feeds)).
-- Clubs, players, fixtures and gameweeks refresh every six hours (`convex/crons.ts`): nothing
+- Gameweeks and scores (FPL's) and each competition's clubs, players and fixtures (Sportmonks')
+  refresh every six hours (`convex/crons.ts`): nothing
   held moves during a match, and what does (a signing, a rescheduled match) is known days ahead.
-  Every run, failed or not, is a row in `footballSyncs`.
-- Sportmonks (#1391, slice 1 of the switch off FPL and the Premier League): a second adapter fills
+  Every run, failed or not, is a row in `footballSyncs` or `sportmonksSyncs`.
+- Sportmonks (#1391): a second adapter fills
   the same `Football` seam, in `convex/football/sportmonks/`, reading each competition on the
   `sportmonksCompetitions` list that is on (#1414; seeded with the Scottish Premiership, league
-  501, on, and the Premier League, 8, off until the paid plan covers it) into its own
-  `sportmonks*` tables, keyed on Sportmonks' ids, every row naming its competition; nothing the
-  site shows reads them yet. Each competition's run is its own row on the feeds page, so one the
+  501, on, and the Premier League, 8, off until the fresh start) into `clubs`, `players` and
+  `fixtures`, and its rounds, scores and match reads into its own `sportmonks*` tables, keyed on
+  Sportmonks' ids, every row naming its competition; the site shows the Premier League's alone, so
+  nothing of another's yet. Each competition's run is its own row on the feeds page, so one the
   plan refuses fails alone. A daily positions read at 06:00 UK time (#1419,
   `convex/football/sportmonks/sportmonksPositionsSync.ts`), for the one competition the list
   marks `positionsRead` (the Scottish Premiership; #3450), files each played match's lineups once (`sportmonksLineupsRead`) into each man's newest starts

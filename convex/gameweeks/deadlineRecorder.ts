@@ -74,8 +74,8 @@ export async function recordPassedDeadlines(ctx: MutationCtx, now = Date.now()):
 
 /** Keeps each league's deadline for each of `gameweeks` as it stands now, the gameweeks FPL just
  *  stopped sending: "Keeps its last deadline" (Craig, 1 Nov 2026; spec/05, #202). Called before
- *  they are marked dropped and before this sync moves any match (footballSync.ts syncs gameweeks
- *  first), so the matches still say where each deadline was. A deadline already kept, or already
+ *  they are marked dropped (football/footballRows.ts), so the matches still say where each deadline
+ *  was. A deadline already kept, or already
  *  passed and recorded, stays; a gameweek with no deadline yet has none to keep. A broken league is
  *  skipped as `recordPassedDeadlines` skips it. Returns how many it kept. */
 export async function keepDroppedDeadlines(ctx: MutationCtx, gameweeks: readonly number[]): Promise<number> {

@@ -185,8 +185,8 @@ export const regulars = internalQuery({
     for (const row of rows) {
       const starts = row.starts.filter((start) => start.season === season).length;
       if (starts < REGULAR_STARTS) continue;
-      const player = await ctx.db.query("sportmonksPlayers").withIndex("by_code", (q) => q.eq("code", row.playerCode)).unique();
-      const club = player === null ? null : await ctx.db.query("sportmonksClubs").withIndex("by_code", (q) => q.eq("code", player.clubCode)).unique();
+      const player = await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", row.playerCode)).unique();
+      const club = player === null ? null : await ctx.db.query("clubs").withIndex("by_code", (q) => q.eq("code", player.clubCode)).unique();
       const { positions } = sportmonksPositionsOf(row.starts, row.label ?? null);
       found.push({
         playerCode: row.playerCode,

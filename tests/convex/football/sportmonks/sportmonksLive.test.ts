@@ -95,11 +95,11 @@ test("S24.14: the live tick stores each goal Sportmonks sent with no assister, r
 test("#1422: a played round is read once, after the live tick's window, for the points comparison", async () => {
   const t = freshConvex();
   await sync(t);
-  const fixture = await t.run((ctx) => ctx.db.query("sportmonksFixtures").withIndex("by_code", (q) => q.eq("code", SM.oldFirm)).unique());
+  const fixture = await t.run((ctx) => ctx.db.query("fixtures").withIndex("by_code", (q) => q.eq("code", SM.oldFirm)).unique());
   const { competition, gameweek } = fixture!;
   const round = await t.query(live.roundMatches, { competition: competition!, gameweek: gameweek! });
   expect(round).toContain(SM.oldFirm);
-  const held = await t.run((ctx) => ctx.db.query("sportmonksFixtures").collect());
+  const held = await t.run((ctx) => ctx.db.query("fixtures").collect());
   expect(round).toEqual(held.filter((match) => match.gameweek === gameweek).map(({ code }) => code));
 
   // A week on, the live tick has long stopped reading the match; the round read still reads it.

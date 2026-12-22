@@ -46,9 +46,9 @@ test("with two competitions on, a run reads each, and every club, player, fixtur
   ]);
   const competitionOf = (code: number) => (code > PL_SHIFT ? PREMIER_LEAGUE : SCOTTISH);
   const tagged = await t.run(async (ctx) => [
-    ...(await ctx.db.query("sportmonksClubs").collect()),
-    ...(await ctx.db.query("sportmonksPlayers").collect()),
-    ...(await ctx.db.query("sportmonksFixtures").collect()),
+    ...(await ctx.db.query("clubs").collect()),
+    ...(await ctx.db.query("players").collect()),
+    ...(await ctx.db.query("fixtures").collect()),
   ]);
   expect(tagged).toHaveLength(2 * 9);
   for (const { code, competition } of tagged) expect(competition).toBe(competitionOf(code));
@@ -76,7 +76,7 @@ test("one competition's read the plan refuses (403) is its own failed run, and t
     competition: PREMIER_LEAGUE,
     outcome: { ok: false, error: `${leagueUrl(PREMIER_LEAGUE)} answered 403: ${REFUSED}` },
   });
-  const clubs = await t.run((ctx) => ctx.db.query("sportmonksClubs").collect());
+  const clubs = await t.run((ctx) => ctx.db.query("clubs").collect());
   expect(clubs.map(({ competition }) => competition)).toEqual([SCOTTISH, SCOTTISH, SCOTTISH]);
 });
 
@@ -95,22 +95,20 @@ test("a competition's run marks only its own rows dropped, never another's", asy
 
   const [, , again] = await syncs(t);
   expect(again.outcome).toMatchObject({ ok: true, clubs: { received: 3, inserted: 0, marked: 0 }, players: { marked: 0 } });
-  const dropped = await t.run(async (ctx) => (await ctx.db.query("sportmonksPlayers").collect()).filter((man) => man.droppedAt !== undefined));
+  const dropped = await t.run(async (ctx) => (await ctx.db.query("players").collect()).filter((man) => man.droppedAt !== undefined));
   expect(dropped).toEqual([]);
 });
 
-test("rows read before competitions were a list are taken by the next run as its own, never doubled", async () => {
+test("rounds read before competitions were a list are taken by the next run as its own, never doubled", async () => {
   const t = freshConvex();
   await sync(t);
   await t.run(async (ctx) => {
-    for (const table of ["sportmonksClubs", "sportmonksPlayers", "sportmonksFixtures", "sportmonksRounds"] as const) {
-      for (const row of await ctx.db.query(table).collect()) await ctx.db.patch(table, row._id, { competition: undefined });
-    }
+    for (const row of await ctx.db.query("sportmonksRounds").collect()) await ctx.db.patch("sportmonksRounds", row._id, { competition: undefined });
   });
   await sync(t);
 
   const [, second] = await syncs(t);
-  expect(second.outcome).toMatchObject({ ok: true, clubs: { inserted: 0, updated: 3 }, rounds: { inserted: 0, updated: 2 } });
+  expect(second.outcome).toMatchObject({ ok: true, rounds: { inserted: 0, updated: 2 } });
   const rounds = await t.run((ctx) => ctx.db.query("sportmonksRounds").collect());
   expect(rounds.map(({ competition }) => competition)).toEqual([SCOTTISH, SCOTTISH]);
 });

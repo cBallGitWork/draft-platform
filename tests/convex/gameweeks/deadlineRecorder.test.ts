@@ -5,6 +5,7 @@ import { LEAGUES_READ_MOST } from "../../../convex/shared/cappedRead";
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { FIRST_GAMEWEEK } from "../../../convex/gameweeks/usedGameweeks";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { adminCreatesLeague, COMMISSIONER, TEST_LEAGUE_TEAMS } from "../../support/convex/leagues.harness";
 import { changeRules, giveDeadlineRule } from "../../support/convex/leagueRules.harness";
 import { syncWith } from "../../support/convex/footballSync.harness";
@@ -87,7 +88,7 @@ describe("a deadline passing mid-sync", () => {
     const opener = await heldOpener();
     vi.setSystemTime(deadlineBefore(OPENER) + MINUTE_MS);
 
-    await t.mutation(internal.football.footballSync.upsertFixtures, { rows: [{ ...opener, gameweek: null, kickoff: null }] });
+    await t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [{ ...opener, gameweek: null, kickoff: null }] });
 
     expect((await passedRows()).find((row) => row.leagueId === leagueId && row.gameweek === GAMEWEEK)?.deadline).toBe(deadlineBefore(OPENER));
     expect(await shownDeadline(GAMEWEEK)).toBe(deadlineBefore(OPENER));

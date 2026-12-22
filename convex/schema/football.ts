@@ -143,11 +143,12 @@ export const footballSyncFields = {
   outcome: v.union(
     v.object({
       ok: v.literal(true),
-      clubs: tableWrites,
-      players: tableWrites,
-      fixtures: tableWrites,
+      /** Only on runs before #3467, when Sportmonks' sync took these three over. */
+      clubs: v.optional(tableWrites),
+      players: v.optional(tableWrites),
+      fixtures: v.optional(tableWrites),
       gameweeks: tableWrites,
-      /** True when FPL sent no fixtures between seasons, so none were upserted or marked (#66);
+      /** True when FPL sent no fixtures between seasons (#66);
        *  absent otherwise. */
       betweenSeasons: v.optional(v.literal(true)),
       /** Absent on runs before #49's scores. */
@@ -158,7 +159,10 @@ export const footballSyncFields = {
 };
 
 export const footballTables = {
-  clubs: defineTable(clubRow.extend({ droppedAt, competition })).index("by_code", ["code"]).index("by_droppedAt", ["droppedAt"]),
+  clubs: defineTable(clubRow.extend({ droppedAt, competition }))
+    .index("by_code", ["code"])
+    .index("by_droppedAt", ["droppedAt"])
+    .index("by_competition", ["competition"]),
   /** `fplCode`: FPL's code for him, once Sportmonks' man is linked to him (S14.16, #1421), kept as a
    *  note when players move to Sportmonks' ids (Craig, 12 Nov 2026, on #1423). Absent while unlinked.
    *  `left`: a man the players switch found no link for, keyed since on a stand-in; he keeps his
@@ -167,13 +171,15 @@ export const footballTables = {
     .index("by_code", ["code"])
     .index("by_clubCode_and_droppedAt", ["clubCode", "droppedAt"])
     .index("by_droppedAt", ["droppedAt"])
+    .index("by_competition", ["competition"])
     .searchIndex("search_fullName", { searchField: "fullName", filterFields: ["droppedAt"] }),
   fixtures: defineTable(fixtureRecord.extend({ droppedAt, competition }))
     .index("by_code", ["code"])
     .index("by_kickoff", ["kickoff"])
     .index("by_droppedAt_and_kickoff", ["droppedAt", "kickoff"])
     // A gameweek's matches, for the Premier League's fixtures and results (#49).
-    .index("by_gameweek_and_droppedAt", ["gameweek", "droppedAt"]),
+    .index("by_gameweek_and_droppedAt", ["gameweek", "droppedAt"])
+    .index("by_competition", ["competition"]),
   // `season` is absent only on rows written before #66: the next sync of their season labels them.
   gameweeks: defineTable(v.object({ ...gameweekRecord.fields, season: v.optional(v.number()), droppedAt, competition }))
     .index("by_season_and_number", ["season", "number"])

@@ -23,6 +23,7 @@ import { recordedFpl } from "../recorded/fpl.payloads";
 import { FULL_STATS, MATCH, type Gw6Payloads } from "../recorded/gw6.payloads";
 import { EVERTON_STARTERS, HULL_AFTER_SUB } from "./gameweekScores.harness";
 import { actingAs, addManagers, adminCreatesLeague, ADMIN, COMMISSIONER, MANAGERS } from "./leagues.harness";
+import { footballRun } from "./footballSync.harness";
 import { fakeFeeds, KICKOFF } from "./matchStats.harness";
 import { RESEND_ACCEPTED, signInDeployment } from "./signIn.harness";
 import type { TestConvex } from "./test.harness";
@@ -117,9 +118,7 @@ function worldFetch(payloads: Gw6Payloads) {
 export async function footballSyncAt(t: TestConvex, time: number, payloads: Gw6Payloads) {
   vi.setSystemTime(time);
   vi.stubGlobal("fetch", worldFetch(payloads));
-  await t.action(internal.football.footballSync.run, { trigger: "cron" });
-  const [latest] = await t.query(internal.football.footballSync.latest, {});
-  return latest;
+  return await footballRun(t, "cron");
 }
 
 /** The live tick at `time`, reading `payloads`, as its cron runs it. */

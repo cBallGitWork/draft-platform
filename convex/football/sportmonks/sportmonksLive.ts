@@ -42,7 +42,7 @@ const liveMatch = v.object({ fixtureCode: v.number(), kickoff: v.number(), compe
 export async function sportmonksLiveMatches(ctx: QueryCtx, now: number): Promise<Infer<typeof liveMatch>[]> {
   const on = new Set((await competitionsHeld(ctx)).filter((each) => each.on).map(({ competition }) => competition));
   const kickedOff = ctx.db
-    .query("sportmonksFixtures")
+    .query("fixtures")
     .withIndex("by_kickoff", (q) => q.gt("kickoff", now - LIVE_WINDOW_MS).lte("kickoff", now));
   const found = [];
   // Uncapped: matches kicked off within one window, at most a round's few in each competition.
@@ -99,7 +99,7 @@ export const roundMatches = internalQuery({
   returns: v.array(v.number()),
   handler: async (ctx, { competition, gameweek }) => {
     const held = await takeAllOrThrow(
-      ctx.db.query("sportmonksFixtures").withIndex("by_competition", (q) => q.eq("competition", competition)),
+      ctx.db.query("fixtures").withIndex("by_competition", (q) => q.eq("competition", competition)),
       COMPETITION_MATCHES_MOST,
       `Competition ${competition} holds more than ${COMPETITION_MATCHES_MOST} matches, so its gameweek ${gameweek} would be cut short`,
     );

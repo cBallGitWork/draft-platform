@@ -20,7 +20,7 @@ export type HeldSchedule = { gameweeks: { number: number }[]; matches: Scheduled
  *  season holds are read (#1618), up to more than any season has (`GAMEWEEKS_MOST`). */
 export async function heldSchedule(ctx: QueryCtx): Promise<HeldSchedule> {
   // Only this season's: each season's gameweeks are kept, last season's beside it (#66). At most
-  // one row a gameweek number in a season: the football sync keeps one (footballSync.ts's
+  // one row a gameweek number in a season: the football sync keeps one (footballRows.ts's
   // upsertGameweeks), so more is a bug.
   const season = await heldGameweeksSeason(ctx);
   const seasonRows = await takeAllOrThrow(

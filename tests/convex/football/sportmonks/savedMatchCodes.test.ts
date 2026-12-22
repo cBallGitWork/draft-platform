@@ -14,7 +14,7 @@ const unlinkedMatches = internal.football.sportmonks.savedMatchCodes.unlinkedMat
 
 test("S14.16: a past season's FPL match no Sportmonks match links to is on the admin's list, with its clubs and kickoff, till he links it by hand", async () => {
   const t = freshConvex();
-  await bothFeedsHeld(t, RAN_AT);
+  await bothFeedsHeld(t);
   // Sportmonks has it an hour later than FPL, so the link run can't tie the two.
   await pastMatchesHeld(t, { fplCode: 9001, sportmonksCode: 8001, sportmonksMoved: 60 * 60_000 });
   expect(await t.query(unlinkedMatches, {})).toHaveLength(4);
@@ -30,7 +30,7 @@ test("S14.16: a past season's FPL match no Sportmonks match links to is on the a
 
 test("S14.16: an FPL match Sportmonks doesn't hold at all stays on the admin's list after the link run", async () => {
   const t = freshConvex();
-  await bothFeedsHeld(t, RAN_AT);
+  await bothFeedsHeld(t);
   await pastMatchesHeld(t, { fplCode: 9001 });
 
   await t.mutation(links.link, { ranAt: RAN_AT });

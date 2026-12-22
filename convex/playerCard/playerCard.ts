@@ -14,7 +14,7 @@ import { siteScoringAt, siteVersionByGameweek } from "../scoring/siteVersions";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { premierLeagueOnly } from "../shared/competitions";
 import { memberOf } from "../shared/leagueAccess";
-import { clubNumberOf, clubsByCode, hasLeft, playerByCode, sportmonksPhotoOf, type Clubs } from "../shared/players";
+import { clubNumberOf, clubsByCode, hasLeft, playerByCode, type Clubs } from "../shared/players";
 import { showPlayerPhotos } from "../admin/platformSettings";
 import { ownerOf, placeOf } from "../squads/squadPlace";
 import { MINUTES_STAT, statsIfWhole, statValue } from "../stats/matchRecords";
@@ -161,7 +161,7 @@ export const card = query({
       fullName: player.fullName,
       club: await clubs(player.clubCode),
       clubNumber: await clubNumberOf(ctx, player.code),
-      photo: (await showPlayerPhotos(ctx)) ? await sportmonksPhotoOf(ctx, player.code) : null,
+      photo: (await showPlayerPhotos(ctx)) ? (player.photo ?? null) : null,
       gone: hasLeft(player),
       positions,
       pricedAt,

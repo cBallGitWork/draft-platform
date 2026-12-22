@@ -10,6 +10,7 @@ import { takeAllOrThrow } from "../../shared/cappedRead";
 import { gameweekFixtures } from "../../shared/fixtures";
 import { MATCH_RECORDS_MOST, matchRecordsOf } from "../../stats/matchRecordReads";
 import { statsIfWhole } from "../../stats/matchRecords";
+import { everyFplMatch } from "./fplLinksSync";
 import { comparePoints, type ComparedMatch, type FeedRecord } from "./pointsCompare";
 
 // The comparison of one gameweek's points read from what is stored (#1422, spec/20 `S20.4`): FPL's
@@ -47,7 +48,8 @@ export const gameweek = internalQuery({
   }),
   handler: async (ctx, { gameweek }) => {
     const why = `gameweek ${gameweek}'s points comparison would be cut short`;
-    const fixtures = await gameweekFixtures(ctx, gameweek, why);
+    const fplMatches = new Set((await everyFplMatch(ctx)).map(({ code }) => code));
+    const fixtures = (await gameweekFixtures(ctx, gameweek, why)).filter(({ code }) => fplMatches.has(code));
     const links = new Map<number, number>();
     const matches: ComparedMatch[] = [];
     const states = [];
@@ -123,6 +125,6 @@ async function fplCodeOf(ctx: QueryCtx, playerCode: number): Promise<number | nu
 async function nameOf(ctx: QueryCtx, fplCode: number | null, sportmonksCode: number | null): Promise<string> {
   const fpl = fplCode === null ? null : await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", fplCode)).first();
   if (fpl !== null) return fpl.fullName;
-  const sportmonks = sportmonksCode === null ? null : await ctx.db.query("sportmonksPlayers").withIndex("by_code", (q) => q.eq("code", sportmonksCode)).first();
+  const sportmonks = sportmonksCode === null ? null : await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", sportmonksCode)).first();
   return sportmonks?.fullName ?? `Unknown player ${fplCode ?? sportmonksCode}`;
 }

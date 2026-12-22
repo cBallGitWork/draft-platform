@@ -24,9 +24,9 @@ test("a run fills the Scottish clubs, players, fixtures and rounds by Sportmonks
     outcome: { ok: true, clubs: WRITES(3), players: WRITES(3), fixtures: WRITES(3), rounds: WRITES(2), scores: { received: 3, written: 3, problems: [] } },
   });
   const held = await t.run(async (ctx) => ({
-    clubs: (await ctx.db.query("sportmonksClubs").collect()).map(({ code, stadium, capacity, manager }) => [code, stadium ?? null, capacity ?? null, manager ?? null]),
-    players: (await ctx.db.query("sportmonksPlayers").collect()).map(({ code, clubCode }) => [code, clubCode]),
-    fixtures: (await ctx.db.query("sportmonksFixtures").collect()).map(({ code, gameweek }) => [code, gameweek]),
+    clubs: (await ctx.db.query("clubs").collect()).map(({ code, stadium, capacity, manager }) => [code, stadium ?? null, capacity ?? null, manager ?? null]),
+    players: (await ctx.db.query("players").collect()).map(({ code, clubCode }) => [code, clubCode]),
+    fixtures: (await ctx.db.query("fixtures").collect()).map(({ code, gameweek }) => [code, gameweek]),
     scores: (await ctx.db.query("sportmonksScores").collect()).map(({ fixtureCode, state }) => [fixtureCode, state]),
   }));
   expect(held).toEqual({
@@ -51,7 +51,7 @@ test("a run again changes nothing held, and marks a man no squad sends any more 
 
   const [, second] = await syncs(t);
   expect(second.outcome).toMatchObject({ ok: true, clubs: { ...WRITES(3), inserted: 0 }, players: { received: 2, inserted: 0, updated: 0, marked: 1, unmarked: 0 } });
-  const tavernier = await t.run((ctx) => ctx.db.query("sportmonksPlayers").withIndex("by_code", (q) => q.eq("code", SM.tavernier)).unique());
+  const tavernier = await t.run((ctx) => ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", SM.tavernier)).unique());
   expect(tavernier?.droppedAt).toBe(LIVE_NOW);
 });
 
@@ -66,7 +66,7 @@ test("a run that no longer sends a club's ground, capacity or manager clears the
 
   const [, second] = await syncs(t);
   expect(second.outcome).toMatchObject({ ok: true, clubs: { received: 3, inserted: 0, updated: 1 } });
-  const held = await t.run((ctx) => ctx.db.query("sportmonksClubs").withIndex("by_code", (q) => q.eq("code", SM.celtic)).unique());
+  const held = await t.run((ctx) => ctx.db.query("clubs").withIndex("by_code", (q) => q.eq("code", SM.celtic)).unique());
   expect([held?.stadium, held?.capacity, held?.manager]).toEqual([undefined, undefined, undefined]);
 });
 
@@ -79,7 +79,7 @@ test("a refused read is a failed run's row with Sportmonks' own words, and no ta
 
   const [row] = await syncs(t);
   expect(row.outcome).toEqual({ ok: false, error: `${scheduleUrl(SEASON_ID)} answered 403: ${REFUSED}` });
-  expect(await t.run((ctx) => ctx.db.query("sportmonksClubs").collect())).toEqual([]);
+  expect(await t.run((ctx) => ctx.db.query("clubs").collect())).toEqual([]);
 });
 
 test("with no token set nothing is read and no row is written, on either job", async () => {

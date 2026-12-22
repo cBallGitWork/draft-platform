@@ -5,6 +5,7 @@ import { inTenths } from "../../../convex/scoring/values";
 import { PLAYERS_PAGE } from "../../../convex/stats/matchRecords";
 import { POINTS_REBUILD_COMMAND } from "../../../convex/stats/seasonRebuilds";
 import { changesSeasonPoints, queueRefresh } from "../../../convex/stats/seasonPointsQueue";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { completeRecord } from "../../support/convex/footballRows.harness";
 import { clockRunsTo, pendingJobs, silenceConsoleError, everyJobRuns } from "../../support/convex/test.harness";
 import {
@@ -91,14 +92,15 @@ describe("kept as matches move", () => {
   beforeEach(() => refresh(league));
 
   test("a played match postponed out of its gameweek comes off his season", async () => {
-    await league.t.mutation(internal.football.footballSync.upsertFixtures, { rows: [{ ...GW2, gameweek: null }] });
+    await league.t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [{ ...GW2, gameweek: null }] });
     await runQueued();
 
     expect(await sakaPoints()).toBe(at(SAKA_GW1, "W"));
   });
 
   test("a played match the feed stops sending comes off his season, and goes back on when it is sent again", async () => {
-    await league.t.mutation(internal.football.footballSync.markDropped, {
+    await league.t.mutation(internal.football.footballRows.markDropped, {
+      competition: PREMIER_LEAGUE,
       table: "fixtures",
       sentKeys: [GW2.code, GW3.code],
       droppedAt: KICKOFF,
@@ -107,7 +109,7 @@ describe("kept as matches move", () => {
     await runQueued();
     expect(await sakaPoints()).toBe(at(SAKA_GW2, "W"));
 
-    await league.t.mutation(internal.football.footballSync.upsertFixtures, { rows: [GW1] });
+    await league.t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [GW1] });
     await runQueued();
     expect(await sakaPoints()).toBe(inTenths(at(SAKA_GW1, "W") + at(SAKA_GW2, "W")));
   });
@@ -119,7 +121,7 @@ describe("started by itself on a deployment with records but no rows", () => {
     await league.t.mutation(internal.stats.seasonStats.rebuild, { cursor: null });
     await runQueued();
 
-    await league.t.mutation(internal.football.footballSync.upsertFixtures, { rows: [] });
+    await league.t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [] });
     await runQueued();
 
     expect(await sakaPoints()).toBe(inTenths(at(SAKA_GW1, "W") + at(SAKA_GW2, "W")));
@@ -138,7 +140,7 @@ describe("started by itself on a deployment with records but no rows", () => {
       await ctx.db.patch("playerSeasonPoints", row._id, { points: { W: 99 } });
     });
 
-    await league.t.mutation(internal.football.footballSync.upsertFixtures, { rows: [] });
+    await league.t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [] });
     await runQueued();
 
     expect(await league.t.run(async (ctx) => (await ctx.db.query("playerSeasonPoints").first())!.points)).toEqual({ W: 99 });
@@ -158,7 +160,7 @@ test("a live-only deployment, its records all waiting on a feed, starts no rebui
       minute: null,
       records: [{ ...sakaGw3, arrived: { fpl: true, pl: false }, stats: { minutes: 90, goals_scored: goals } }],
     });
-    await t.mutation(internal.football.footballSync.upsertFixtures, { rows: [] });
+    await t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [] });
   }
 
   expect(await pendingJobs(t, internal.stats.seasonPoints.rebuild)).toHaveLength(0);
@@ -186,7 +188,7 @@ describe("a match move never stops the sync", () => {
       for (let index = 0; index <= MATCH_RECORDS_MOST; index += 1) await ctx.db.insert("playerMatchStats", record(80_000 + index, GW2.code, { minutes: 1 }));
     });
 
-    await t.mutation(internal.football.footballSync.upsertFixtures, { rows: [{ ...GW2, gameweek: null }] });
+    await t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [{ ...GW2, gameweek: null }] });
     expect(await t.run(async (ctx) => (await ctx.db.query("fixtures").withIndex("by_code", (q) => q.eq("code", GW2.code)).unique())!.gameweek)).toBeNull();
     expect(await pendingJobs(t, internal.stats.seasonPointsMoves.repriceMatch)).toHaveLength(1);
 
@@ -205,7 +207,8 @@ describe("a match move never stops the sync", () => {
       await ctx.db.replace("fixtures", held._id, lastSeasonHeld);
     });
 
-    await t.mutation(internal.football.footballSync.markDropped, {
+    await t.mutation(internal.football.footballRows.markDropped, {
+      competition: PREMIER_LEAGUE,
       table: "fixtures",
       sentKeys: [GW1.code, GW2.code, GW3.code],
       droppedAt: KICKOFF,

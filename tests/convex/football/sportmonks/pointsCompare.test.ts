@@ -35,7 +35,7 @@ const ALIKE: Record<Man, Record<string, number>> = {
 
 /** Both feeds held and linked, and each man's record in each: FPL's `fpl`, Sportmonks' `sportmonks`. */
 async function bothRecordsHeld(t: TestConvex, sportmonks: Record<Man, Record<string, number>>, fpl = ALIKE) {
-  await bothFeedsHeld(t, RAN_AT);
+  await bothFeedsHeld(t);
   await t.mutation(internal.football.sportmonks.fplLinksSync.link, { ranAt: RAN_AT });
   const men = Object.keys(SM_ARSENAL) as Man[];
   await t.run(async (ctx) => {

@@ -23,7 +23,7 @@ async function livePlays(t: TestConvex, playerId: number, minutes: number, readA
 
 test("the link run links every club and match and every man but the two strangers, and counts them", async () => {
   const t = freshConvex();
-  await bothFeedsHeld(t, RAN_AT);
+  await bothFeedsHeld(t);
 
   expect(await t.mutation(links.link, { ranAt: RAN_AT })).toEqual({
     club: { linked: 7, unlinked: 0 },
@@ -38,9 +38,9 @@ const playerRow = (t: TestConvex, code: number) => t.run((ctx) => ctx.db.query("
 
 test("S14.16: each linked man's player row carries FPL's code, an unlinked one none", async () => {
   const t = freshConvex();
-  await bothFeedsHeld(t, RAN_AT);
+  await bothFeedsHeld(t);
   const fplCode = 990001;
-  await t.mutation(internal.football.footballSync.upsertPlayers, { rows: [{ code: fplCode, name: "Wrenfield", fullName: "Toby Wren-Field", clubCode: CLUB_CODE.arsenal }] });
+  await t.run((ctx) => ctx.db.insert("players", { code: fplCode, name: "Wrenfield", fullName: "Toby Wren-Field", clubCode: CLUB_CODE.arsenal }));
 
   await t.mutation(links.link, { ranAt: RAN_AT });
   expect((await playerRow(t, PLAYER_CODE.saka))?.fplCode).toBe(PLAYER_CODE.saka);
@@ -52,7 +52,7 @@ test("S14.16: each linked man's player row carries FPL's code, an unlinked one n
 
 test("an unlinked man is listed for the admin only from his first Premier League minute; a man who sits the match out is not", async () => {
   const t = freshConvex();
-  await bothFeedsHeld(t, RAN_AT);
+  await bothFeedsHeld(t);
   await t.mutation(links.link, { ranAt: RAN_AT });
   expect(await t.query(links.unlinked, {})).toEqual([]);
 
@@ -67,10 +67,10 @@ test("an unlinked man is listed for the admin only from his first Premier League
 
 test("the admin's link by hand stands through the next link run, and an FPL code another man holds is refused", async () => {
   const t = freshConvex();
-  await bothFeedsHeld(t, RAN_AT);
+  await bothFeedsHeld(t);
   // FPL lists him late, under a name the link can't tie to Sportmonks'.
   const fplCode = 990001;
-  await t.mutation(internal.football.footballSync.upsertPlayers, { rows: [{ code: fplCode, name: "Wrenfield", fullName: "Toby Wren-Field", clubCode: CLUB_CODE.arsenal }] });
+  await t.run((ctx) => ctx.db.insert("players", { code: fplCode, name: "Wrenfield", fullName: "Toby Wren-Field", clubCode: CLUB_CODE.arsenal }));
   await t.mutation(links.link, { ranAt: RAN_AT });
 
   await t.mutation(links.linkByHand, { kind: "player", code: SM_PL.wrenfield, fplCode });
@@ -102,7 +102,7 @@ const linkRow = (t: TestConvex, code: number) =>
 
 test("S14.16: the link run links each past season's man to that season's FPL man by name, within the club his own is named as, and holds the rest unlinked", async () => {
   const t = freshConvex();
-  await bothFeedsHeld(t, RAN_AT);
+  await bothFeedsHeld(t);
   await pastSeasonHeld(t);
 
   expect((await t.mutation(links.link, { ranAt: RAN_AT })).player).toEqual({ linked: 8, unlinked: 3 });
@@ -112,7 +112,7 @@ test("S14.16: the link run links each past season's man to that season's FPL man
 
 test("S14.38: an unlinked man a past season's squad holds is on the admin's list, with his candidates, though he never played a minute", async () => {
   const t = freshConvex();
-  await bothFeedsHeld(t, RAN_AT);
+  await bothFeedsHeld(t);
   await pastSeasonHeld(t);
   await t.mutation(links.link, { ranAt: RAN_AT });
 
@@ -123,7 +123,7 @@ test("S14.38: an unlinked man a past season's squad holds is on the admin's list
 
 test("S14.16: the link run links a past season's match, which neither feed sends now, to FPL's by its clubs and kickoff", async () => {
   const t = freshConvex();
-  await bothFeedsHeld(t, RAN_AT);
+  await bothFeedsHeld(t);
   await pastMatchesHeld(t, { fplCode: 9001, sportmonksCode: 8001 });
 
   expect((await t.mutation(links.link, { ranAt: RAN_AT })).match).toEqual({ linked: 4, unlinked: 0 });
@@ -133,7 +133,7 @@ test("S14.16: the link run links a past season's match, which neither feed sends
 
 test("S14.16: the admin links a past squad's man by hand to a code only a past season's FPL list holds, before the link run has held him, and it stands", async () => {
   const t = freshConvex();
-  await bothFeedsHeld(t, RAN_AT);
+  await bothFeedsHeld(t);
   await pastSeasonHeld(t);
 
   await t.mutation(links.linkByHand, { kind: "player", code: STRANGER, fplCode: FPL_ONLY });

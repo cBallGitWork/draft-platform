@@ -18,8 +18,7 @@ const crons = cronJobs();
 /** A sync's argument when its cron starts it, so its run row says so. */
 const BY_CRON = { trigger: CRON_TRIGGER } as const;
 
-// Why six hours is soon enough: ARCHITECTURE.md. Each run downloads FPL's ~1.8 MB bootstrap and
-// reads every held row to compare, so running it more often costs bandwidth for nothing new.
+// Why six hours is soon enough: ARCHITECTURE.md. Each run downloads FPL's ~1.8 MB bootstrap, so running it more often costs bandwidth for nothing new.
 crons.interval("football sync", FEED_SCHEDULES.football.every, internal.football.footballSync.run, BY_CRON);
 
 // No cron runs the live ticks, FPL's (#28) and Sportmonks' (#1391): each runs every minute only

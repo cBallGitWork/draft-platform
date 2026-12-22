@@ -5,6 +5,7 @@ import { seasonStartYear } from "../../../convex/shared/time";
 import { TOTALS_REBUILD_COMMAND } from "../../../convex/stats/seasonRebuilds";
 import { seasonTotals } from "../../../convex/stats/seasonStats";
 import { addStats } from "../../../convex/stats/statTotals";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { holdStatus } from "../../support/convex/feeds.harness";
 import { pendingJobs, silenceConsoleError, everyJobRuns } from "../../support/convex/test.harness";
 import {
@@ -40,7 +41,7 @@ const pointsJobs = async () => [
   ...(await pendingJobs(league.t, internal.stats.seasonPoints.refresh)),
 ];
 const totalsKept = async () => new Map(await league.t.run(async (ctx) => [...(await seasonTotals(ctx, SEASON))]));
-const sync = () => league.t.mutation(internal.football.footballSync.upsertFixtures, { rows: [] });
+const sync = () => league.t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [] });
 
 const { state: _state, ...sakaGw3 } = record(SAKA.code, GW3.code, { minutes: 90, goals_scored: 4 });
 /** A full-time read of GW3: where totals move, a live read moving none (#2006). */

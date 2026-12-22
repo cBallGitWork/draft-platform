@@ -49,7 +49,7 @@ const CHAINS: Record<LiveTickFeed, Chain> = {
     busy: async (ctx, now) => (await sportmonksLiveMatches(ctx, now)).length > 0,
     nextOpens: async (ctx, now) => {
       const on = new Set((await competitionsHeld(ctx)).filter((each) => each.on).map(({ competition }) => competition));
-      const upcoming = ctx.db.query("sportmonksFixtures").withIndex("by_kickoff", (q) => q.gt("kickoff", now));
+      const upcoming = ctx.db.query("fixtures").withIndex("by_kickoff", (q) => q.gt("kickoff", now));
       for await (const { kickoff, droppedAt, competition } of upcoming) {
         if (droppedAt === undefined && kickoff !== null && competition !== undefined && on.has(competition)) return kickoff;
       }

@@ -173,8 +173,8 @@ test("last season's regulars list each man with enough starts, his club and his 
   const t = freshConvex();
   await read(t);
   await t.run(async (ctx) => {
-    await ctx.db.insert("sportmonksClubs", { code: LINEUPS.rangers, name: "Rangers", shortName: "RAN" });
-    await ctx.db.insert("sportmonksPlayers", { code: LINEUPS.rangers4231[5], name: "Raskin", fullName: "Nicolas Raskin", clubCode: LINEUPS.rangers });
+    await ctx.db.insert("clubs", { code: LINEUPS.rangers, name: "Rangers", shortName: "RAN" });
+    await ctx.db.insert("players", { code: LINEUPS.rangers4231[5], name: "Raskin", fullName: "Nicolas Raskin", clubCode: LINEUPS.rangers });
     const row = await ctx.db.query("sportmonksPlayerStarts").withIndex("by_playerCode", (q) => q.eq("playerCode", LINEUPS.rangers4231[5])).unique();
     const [first] = row!.starts;
     const starts = Array.from({ length: REGULAR_STARTS }, (_, n) => ({ ...first, fixtureCode: n, kickoff: KICKOFF + n * DAY_MS }));

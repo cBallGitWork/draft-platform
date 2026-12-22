@@ -5,6 +5,7 @@ import { leagueDeadlines } from "../../../convex/gameweeks/leagueDeadlines";
 import { seasonGameweeks } from "../../../convex/gameweeks/usedGameweeks";
 import { PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
 import { BATCH_SIZE } from "../../../convex/shared/syncRuns";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
 import { actingAs, addManagers, type TestConvex, ANN, freshLeague } from "../../support/convex/leagues.harness";
 import { FOUR_FOUR_TWO, holdSquad, sent } from "../../support/convex/lineupSquad.harness";
@@ -29,7 +30,8 @@ const deadlineOf = (gameweek: number) => t.run(async (ctx) => (await leagueDeadl
  *  that gameweek's match (coded with its number by holdGameweeks) moved out, as FPL's next sync of
  *  fixtures would. */
 async function fplStopsSending(gameweek: number): Promise<void> {
-  await t.mutation(internal.football.footballSync.markDropped, {
+  await t.mutation(internal.football.footballRows.markDropped, {
+    competition: PREMIER_LEAGUE,
     table: "gameweeks",
     sentKeys: seasonGameweeks(PL_GAMEWEEKS).filter((each) => each !== gameweek),
     droppedAt: Date.now(),

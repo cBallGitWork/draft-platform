@@ -102,21 +102,31 @@ export function premierLeagueOn(t: TestConvex) {
   });
 }
 
-/** Both feeds' recorded Premier League rows held, as each six-hourly sync holds them (#1421): FPL's
- *  and Sportmonks' (sportmonks-pl-season.json), ready for the link run. */
-export async function bothFeedsHeld(t: TestConvex, ranAt: number) {
+/** Both feeds' recorded Premier League rows held in the site's tables, ready for the link run
+ *  (#1421): FPL's, from before rows named a competition, and Sportmonks'
+ *  (sportmonks-pl-season.json), its club ids moved on by `PL_SHIFT`, as three of them are FPL's codes
+ *  for other clubs. Only a fresh start clears that on a deployment (S20.39). */
+export async function bothFeedsHeld(t: TestConvex) {
+  await premierLeagueOn(t);
   const { bootstrap, fixtures } = recordedFpl();
   const fpl = mapFpl(bootstrap, fixtures);
-  await t.mutation(internal.football.footballSync.upsertClubs, { rows: fpl.clubs });
-  await t.mutation(internal.football.footballSync.upsertPlayers, { rows: fpl.players });
-  await t.mutation(internal.football.footballSync.upsertFixtures, { rows: fpl.fixtures });
   const sportmonks = mapSportmonks(sportmonksPremierLeague());
-  const sync = internal.football.sportmonks.sportmonksSync;
-  const run = { competition: PREMIER_LEAGUE, ranAt };
-  await t.mutation(sync.syncClubs, { ...run, rows: sportmonks.clubs });
-  await t.mutation(sync.syncPlayers, { ...run, rows: sportmonks.players });
-  await t.mutation(sync.syncFixtures, { ...run, rows: sportmonks.fixtures });
+  const competition = PREMIER_LEAGUE;
+  await t.run(async (ctx) => {
+    for (const club of fpl.clubs) await ctx.db.insert("clubs", club);
+    for (const man of fpl.players) await ctx.db.insert("players", man);
+    for (const match of fpl.fixtures) await ctx.db.insert("fixtures", match);
+    for (const club of sportmonks.clubs) await ctx.db.insert("clubs", { ...club, code: club.code + PL_SHIFT, competition });
+    for (const man of sportmonks.players) await ctx.db.insert("players", { ...man, clubCode: man.clubCode + PL_SHIFT, competition });
+    for (const match of sportmonks.fixtures) await ctx.db.insert("fixtures", { ...onShiftedClubs(match), competition });
+  });
 }
+
+const onShiftedClubs = <Match extends { homeClubCode: number; awayClubCode: number }>(match: Match): Match => ({
+  ...match,
+  homeClubCode: match.homeClubCode + PL_SHIFT,
+  awayClubCode: match.awayClubCode + PL_SHIFT,
+});
 
 /** Last season's Arsenal v Man City, which neither feed sends now (#3162): FPL's as `fplCode` and,
  *  where given, Sportmonks' as `sportmonksCode`, kicking off `sportmonksMoved` later than FPL's. */
@@ -127,6 +137,6 @@ export async function pastMatchesHeld(t: TestConvex, { fplCode, sportmonksCode, 
     await ctx.db.insert("fixtures", { code: fplCode, gameweek: 15, homeClubCode: CLUB_CODE.arsenal, awayClubCode: CLUB_CODE.manCity, kickoff, droppedAt });
     if (sportmonksCode === undefined) return;
     const sportmonks = { code: sportmonksCode, gameweek: 15, homeClubCode: SM_PL.arsenal, awayClubCode: SM_PL.manCity, kickoff: kickoff + sportmonksMoved };
-    await ctx.db.insert("sportmonksFixtures", { ...sportmonks, competition: PREMIER_LEAGUE, droppedAt });
+    await ctx.db.insert("fixtures", { ...onShiftedClubs(sportmonks), competition: PREMIER_LEAGUE, droppedAt });
   });
 }
