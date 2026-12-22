@@ -5,7 +5,7 @@ import { pickFirstLineupAgain } from "../lineup/lineups";
 import { managerOf, memberOf, playerOrRefuse, refuse, refusals, teamIn } from "../shared/leagueAccess";
 import { WAIVER_ORDERS } from "../rules/leagueRulesShape";
 import { seasonRules } from "../rules/rulesHistory";
-import { playerByCode } from "../shared/players";
+import { isCurrent, playerByCode } from "../shared/players";
 import { namedPlayer } from "../schema";
 import { heldOrNot, placeOf, squadOf } from "../squads/squadPlace";
 import { heldInReview } from "../trades/tradeClose";
@@ -125,7 +125,7 @@ export const cardActionOn = query({
     const squad = held.map(({ player }) => ({ playerCode: player.code, playerName: player.name })).sort((one, other) => one.playerName.localeCompare(other.playerName));
     const onWaivers = await waiverRowOf(ctx, leagueId, playerCode);
     // One who has left the Premier League is no free agent: nothing to pick up (#1469).
-    if (onWaivers === null) return player.droppedAt === undefined ? { kind: "pickUp", squad } : { kind: "none" };
+    if (onWaivers === null) return isCurrent(player) ? { kind: "pickUp", squad } : { kind: "none" };
     const order = (await seasonRules(ctx, leagueId)).latest.waivers.order;
     const orderRow = await waiverOrderRow(ctx, leagueId);
     const won = orderRow !== null && orderRow.winners.includes(team._id) ? { gameweek: orderRow.gameweek } : null;
