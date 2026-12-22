@@ -6,6 +6,7 @@ import { internalMutation, mutation, type MutationCtx, type QueryCtx } from "../
 import { callerEmail, deleterOf, refuse, refusals, seesWhileDeleted } from "../shared/leagueAccess";
 import { DELETION_UNDO_HOURS } from "./leagueLimits";
 import { commissionerOrAll, recordEvent, wholeLeague } from "../mail/letters";
+import { pauseAskVote, resumeAskVote } from "./commissionerAsks";
 import { checkSoon } from "./leagueChecks";
 import { HOUR_MS } from "../shared/time";
 import { pauseForDeletion } from "../draft/draftPause";
@@ -18,7 +19,8 @@ import { pauseReviews, resumeReviews } from "../trades/reviewPause";
 // it, as "an undone deletion tells no one" (spec/13; Claude's call on #897, Craig's "your call").
 // A live draft pauses as it is deleted, and an undo leaves it paused for its commissioner to resume
 // (draft/draftPause.ts; Craig, 11 Nov 2026, on #1486). A trade in review stops its clock too, and an
-// undo gives it back the time it had left (trades/reviewPause.ts; Craig, 11 Nov 2026, on #1493). Then deleteForGood removes it and every row keyed to it: nothing is archived. Only once it is
+// undo gives it back the time it had left (trades/reviewPause.ts; Craig, 11 Nov 2026, on #1493), and
+// so does a commissioner vote, run like a trade vote (commissionerAsks.ts, S01.6). Then deleteForGood removes it and every row keyed to it: nothing is archived. Only once it is
 // gone is everyone with a part in it but whoever deleted it emailed (deletionNotices.ts, #320).
 
 /** How long after it is deleted a league is gone for good. */
@@ -131,7 +133,7 @@ async function othersIn(ctx: QueryCtx, league: Doc<"leagues">, by: string): Prom
 }
 
 /** The admin or the league's commissioner deletes it, to be gone for good in UNDO_MS, its live
- *  draft paused and its trades in review on hold. */
+ *  draft paused, and its trades in review and any commissioner vote on hold. */
 export const deleteLeague = mutation({
   args: { leagueId: v.id("leagues") },
   returns: v.null(),
@@ -142,6 +144,7 @@ export const deleteLeague = mutation({
     await ctx.db.patch("leagues", leagueId, { deletion: { by, deletesAt, scheduledId } });
     await pauseForDeletion(ctx, leagueId);
     await pauseReviews(ctx, leagueId);
+    await pauseAskVote(ctx, leagueId);
     await recordEvent(ctx, leagueId, by, { kind: "deletionStarted", name: league.name, deletesAt }, { only: [...(await commissionerOrAll(ctx, league)), by] });
     return null;
   },
@@ -149,7 +152,7 @@ export const deleteLeague = mutation({
 
 /** The league's commissioner or the admin, whichever deleted it, undoes it before it is gone, and
  *  it is as it was, but for a draft its deletion paused, which stays paused until he resumes it,
- *  and its trades in review, which end as much later as it was frozen. */
+ *  and its trades in review and any commissioner vote, which end as much later as it was frozen. */
 export const undo = mutation({
   args: { leagueId: v.id("leagues") },
   returns: v.null(),
@@ -164,7 +167,9 @@ export const undo = mutation({
     await ctx.db.patch("leagues", leagueId, { deletion: undefined });
     // Its waivers and offers due meanwhile are looked at on the crons' next pass (#1493, #1998).
     await checkSoon(ctx, leagueId);
-    await resumeReviews(ctx, leagueId, Date.now() - (deletion.deletesAt - UNDO_MS));
+    const frozenMs = Date.now() - (deletion.deletesAt - UNDO_MS);
+    await resumeReviews(ctx, leagueId, frozenMs);
+    await resumeAskVote(ctx, leagueId, frozenMs);
     await recordEvent(
       ctx,
       leagueId,

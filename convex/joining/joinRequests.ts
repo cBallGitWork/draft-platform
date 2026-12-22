@@ -7,6 +7,7 @@ import { logFailure } from "../shared/errors";
 import { takeTodaysEmail, waitForTomorrow } from "../outbound/emailLimit";
 import { linkWithToken } from "./inviteLink";
 import { joiningRefusals } from "./joining";
+import { waitingRequestOf } from "./liveInvites";
 import { approvedEmail } from "./joiningEmails";
 import { callerEmail, getLeague, refuse, runnerOf, signedInEmail, teamOf, teamsOf } from "../shared/leagueAccess";
 import { recordEvent } from "../mail/letters";
@@ -19,14 +20,6 @@ import { LEAGUES_READ_MOST, takeAllOrThrow } from "../shared/cappedRead";
 // link asks to join. They have at most one request waiting in a league; its runners approve it,
 // picking the team, a vacated one included, or refuse it, which files no Mail letter. An approved
 // person gets an email.
-
-/** The person's request waiting in this league, if any. */
-function waitingRequestOf(ctx: QueryCtx, leagueId: Id<"leagues">, email: string) {
-  return ctx.db
-    .query("joinRequests")
-    .withIndex("by_leagueId_and_email_and_decision", (q) => q.eq("leagueId", leagueId).eq("email", email).eq("decision", undefined))
-    .first();
-}
 
 /** The league the invite link's page names, with who runs it and how full it is, as its approved
  *  picture shows (#1497). The commissioner's email goes only to a signed-in caller: the page is
@@ -157,8 +150,8 @@ export const sendApprovedEmail = internalAction({
   },
 });
 
-/** Takes one of today's emails for the approved person, or, with none left, sets it waiting for
- *  tomorrow; whom it goes to, or null when it waits or went with its deleted league. */
+/** Takes one of today's emails for the approved person, or, with none left or while the league is
+ *  being deleted (spec/13: nobody is emailed), sets it waiting for tomorrow; whom it goes to, or null when it waits or went with its deleted league. */
 export const takeEmailFor = internalMutation({
   args: approvedEmailArgs,
   returns: v.union(v.null(), v.object({ email: v.string(), leagueName: v.string() })),
@@ -166,7 +159,7 @@ export const takeEmailFor = internalMutation({
     const request = await ctx.db.get("joinRequests", args.requestId);
     const league = request && (await ctx.db.get("leagues", request.leagueId));
     if (!request || !league) return null;
-    if (await takeTodaysEmail(ctx)) return { email: request.email, leagueName: league.name };
+    if (leagueOpens(league) && (await takeTodaysEmail(ctx))) return { email: request.email, leagueName: league.name };
     await ctx.db.patch("joinRequests", args.requestId, { approvedEmail: "waiting" });
     await waitForTomorrow(ctx.scheduler, internal.joining.joinRequests.sendApprovedEmail, args);
     return null;
