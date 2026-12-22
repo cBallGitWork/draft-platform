@@ -27,7 +27,7 @@ Among them:
   after them from the next deadline, so a table already played doesn't change (Craig, 15 Nov 2026,
   on #1034). `S03.8`
 - A change of the tie-breaks counts from the next deadline, so a table already played doesn't
-  change: two teams level on points and points for keep their places until that gameweek begins
+  change: two teams level on points and points for keep their places until that deadline
   (Craig, 15 Nov 2026, on #1034 and #2279). `S03.9`
 - How many head-to-head games each team plays a gameweek: one, or more (`spec/09`), never more
   than the league's maximum of teams gives a team different opponents for; more is refused when
