@@ -143,7 +143,8 @@ function runnersPage<Seam extends keyof RunnerSeams, Path extends `${string}/$le
       const league = leagueId === undefined ? undefined : (members ? leagueIn : leagueRunBy)(context.session, leagueId);
       // Whether it's the league the app is in, whose frame pages (the draft room) a page may link to.
       const inCurrentLeague = currentLeagueOf(context.session)?.leagueId === leagueId;
-      return league ? <Page league={league} seam={context[seam]} inCurrentLeague={inCurrentLeague} /> : null;
+      // Keyed by the league, so a switch in the top bar starts the page afresh, as CurrentLeague does.
+      return league ? <Page key={leagueId} league={league} seam={context[seam]} inCurrentLeague={inCurrentLeague} /> : null;
     },
   });
   return route;
@@ -194,8 +195,8 @@ const playerCardRoute = createRoute({
     const { match } = playerCardRoute.useSearch();
     const league = leagueIn(context.session, leagueId);
     if (!league) return null;
-    // Keyed by the player, so going from one card to another starts afresh; on the match the address names (S12.37).
-    return <PlayerCardPage key={playerCode} league={league} runs={runs(league)} playerCode={Number(playerCode)} match={match} seam={context.playerCard} />;
+    // Keyed by the league and the player, so switching league or going to another card starts afresh; on the match the address names (S12.37).
+    return <PlayerCardPage key={`${leagueId}/${playerCode}`} league={league} runs={runs(league)} playerCode={Number(playerCode)} match={match} seam={context.playerCard} />;
   },
 });
 
@@ -266,7 +267,9 @@ const invitesRoute = createRoute({
   beforeLoad: runnersOnly,
   component: function Invites() {
     const joining = invitesRoute.useRouteContext({ select: (context) => context.joining });
-    return <InvitesPage leagueId={invitesRoute.useParams().leagueId} joining={joining} />;
+    const { leagueId } = invitesRoute.useParams();
+    // Keyed by the league, so a switch in the top bar starts the page afresh.
+    return <InvitesPage key={leagueId} leagueId={leagueId} joining={joining} />;
   },
 });
 
