@@ -1,8 +1,9 @@
-// writeWithClaude against a faked Messages API: what it sends, and that each way of getting no
+// tryWriting's one try, and writeWithClaude against a faked Messages API: what it sends, and that each way of getting no
 // report throws saying why, so a scout's failed report is logged, never silent (spec/19).
 import { afterEach, expect, test, vi } from "vitest";
-import { ANTHROPIC_MESSAGES_URL, WRITING_MODEL, writeWithClaude } from "../../../convex/outbound/claude";
+import { ANTHROPIC_MESSAGES_URL, tryWriting, WRITING_MODEL, writeWithClaude } from "../../../convex/outbound/claude";
 import { ANTHROPIC_KEY_SETTING } from "../../../convex/outbound/deploymentSettings";
+import { silenceConsoleError } from "../../support/convex/test.harness";
 
 const ASK = { system: "Be a scout.", prompt: "Player: Scorer.", maxTokens: 400 };
 
@@ -60,4 +61,15 @@ test("gives up on an API that doesn't answer in time", async () => {
 test("throws when the reply holds no text", async () => {
   fakeApi(Response.json({ content: [{ type: "tool_use" }, { type: "text", text: "   " }] }));
   await expect(writeWithClaude(ASK)).rejects.toThrow("replied with no text");
+});
+
+test("what is written but fails to land goes to the failure's keeper, logged, for a scout's report and a recap alike (S19.4)", async () => {
+  const errors = silenceConsoleError();
+  const fail = vi.fn(async (_failure: string) => null);
+  const land = async () => {
+    throw new Error("it didn't land");
+  };
+  await expect(tryWriting("The recap", async () => ({ written: "Arsenal won." }), land, fail)).resolves.toBeNull();
+  expect(fail).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("it didn't land"));
+  expect(errors).toHaveBeenCalledTimes(1);
 });

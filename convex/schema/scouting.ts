@@ -23,8 +23,8 @@ export const scoutTables = {
     state: scoutState,
     /** The report, once written, and when (spec/19, The report). */
     report: v.optional(v.object({ text: v.string(), writtenAt: v.number() })),
-    /** How many times writing the report has failed, and the last failure's words, while it is
-     *  tried again (scouting/scoutReports.ts). Absent until one fails. */
+    /** How many tries at writing the report have begun, each counted as failed until it lands, and
+     *  the last failure's words (scouting/scoutReports.ts). Absent until the first of each. */
     failedTries: v.optional(v.number()),
     lastFailure: v.optional(v.string()),
   })
