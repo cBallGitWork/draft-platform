@@ -382,6 +382,7 @@ import type * as shared_dueMatches from "../shared/dueMatches.js";
 import type * as shared_errors from "../shared/errors.js";
 import type * as shared_feedSchedule from "../shared/feedSchedule.js";
 import type * as shared_fixtures from "../shared/fixtures.js";
+import type * as shared_foldedLetters from "../shared/foldedLetters.js";
 import type * as shared_groupedBy from "../shared/groupedBy.js";
 import type * as shared_leagueAccess from "../shared/leagueAccess.js";
 import type * as shared_leagueJobFailures from "../shared/leagueJobFailures.js";
@@ -898,6 +899,7 @@ declare const fullApi: ApiFromModules<{
   "shared/errors": typeof shared_errors;
   "shared/feedSchedule": typeof shared_feedSchedule;
   "shared/fixtures": typeof shared_fixtures;
+  "shared/foldedLetters": typeof shared_foldedLetters;
   "shared/groupedBy": typeof shared_groupedBy;
   "shared/leagueAccess": typeof shared_leagueAccess;
   "shared/leagueJobFailures": typeof shared_leagueJobFailures;

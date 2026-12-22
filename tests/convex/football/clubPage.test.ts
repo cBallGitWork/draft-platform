@@ -2,7 +2,8 @@ import { expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import { FORM_RESULTS } from "../../../convex/table/standings";
 import { refusals } from "../../../convex/shared/leagueAccess";
-import { actingAs, addManager, adminCreatesLeague, ANN, OUTSIDER } from "../../support/convex/leagues.harness";
+import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
+import { actingAs, addManager, ADMIN, adminCreatesLeague, ANN, OUTSIDER } from "../../support/convex/leagues.harness";
 import { syncRun } from "../../support/convex/footballSync.harness";
 import { fakeResend, signInDeployment } from "../../support/convex/signIn.harness";
 import { expectRefused, SLOW_TEST } from "../../support/convex/test.harness";
@@ -43,6 +44,25 @@ test("a club's page has its place, its last five results, its next match and its
 
   expect(page.next).toMatchObject({ gameweek: 9, atHome: true, opponent: { code: SUNDERLAND_CODE }, opponentPosition: 20 });
   expect(page.next!.opponentForm).toHaveLength(FORM_RESULTS);
+});
+
+test("S18.7: a match the admin marked abandoned isn't the club's next until it has a new date", SLOW_TEST, async () => {
+  const { t, leagueId } = await setUp();
+  const ann = await actingAs(t, ANN);
+  const coventry = async () => (await ann.query(api.football.clubPage.ofClub, { leagueId, clubCode: COVENTRY_CODE }))!;
+  const { next, fixtures } = await coventry();
+  const { fixtureCode, kickoff } = next!;
+  await t.run((ctx) => ctx.db.insert("abandonedMatches", { fixtureCode, by: ADMIN, at: kickoff + HOUR_MS }));
+
+  const abandoned = await coventry();
+  expect(abandoned.next).toMatchObject({ gameweek: 10 });
+  expect(abandoned.fixtures).toEqual(fixtures);
+
+  await t.run(async (ctx) => {
+    const fixture = (await ctx.db.query("fixtures").withIndex("by_code", (q) => q.eq("code", fixtureCode)).unique())!;
+    await ctx.db.patch("fixtures", fixture._id, { kickoff: kickoff + DAY_MS });
+  });
+  expect((await coventry()).next).toMatchObject({ fixtureCode, kickoff: kickoff + DAY_MS });
 });
 
 // The header's stadium, capacity and manager (#1938), as the Sportmonks read writes them into the

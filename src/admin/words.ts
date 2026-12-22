@@ -177,7 +177,7 @@ export const fullTimeWords = (at: number) => `Full time ${whenWords(at)}`;
 
 export const correctionsTitle = "Corrections after the lock";
 export const correctionsHint = "A feed changed a stat after the match's points locked. The points didn't change.";
-export const noCorrectionsWords = "No stat has changed after a lock.";
+export const noCorrectionsWords = "No stat has changed after a lock in the last 7 days.";
 export const moreCorrectionsWords = (shown: number) => `Showing the newest ${shown}.`;
 const playerWords = (player: string | null, playerCode: number) => player ?? `Player ${playerCode}`;
 /** A correction's heading: whose stat, in which match. */

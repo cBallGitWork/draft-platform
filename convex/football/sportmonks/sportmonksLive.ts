@@ -20,8 +20,8 @@ import { noteFirstMinutes } from "./firstMinutes";
 import { chainedTick } from "../../stats/liveTicksChained";
 
 // Sportmonks' live tick (#1391), run every minute as `liveStatsSync` is, from kickoff while a match
-// is on and asleep between (#1999, stats/liveTicks.ts): each match of
-// a competition that is on (#1414), from kickoff to full time, read with its competition's others
+// is on and asleep between (#1999, stats/liveTicks.ts): each match of a competition that is on
+// (#1414), from kickoff until its stats are whole at full time, read with its competition's others
 // in one call, with its lineups (starters, bench, formation places), each man's running totals
 // (`lineups.details`) and its events timeline, written over the last read, and each man's match stats
 // worked out from them (#1415, sportmonksPlayerStats.ts). No match on, no call
@@ -37,8 +37,10 @@ export const SPORTMONKS_TICK_FAILED_LOG = "Sportmonks live tick failed";
 const liveMatch = v.object({ fixtureCode: v.number(), kickoff: v.number(), competition: v.number() });
 
 /** The matches of the competitions that are on being played at `now`: kicked off within the live
- *  window, not dropped, and not yet read at full time. The read that finds full time is a match's
- *  last. A match held under no competition yet waits for the six-hourly read to name one. */
+ *  window, not dropped, and not yet over. A match at full time is read on until every man who
+ *  played has his stats (`S07.10`, `S07.13`), as the read that finds full time can come before
+ *  Sportmonks has sent them all. A match held under no competition yet waits for the six-hourly
+ *  read to name one. */
 export async function sportmonksLiveMatches(ctx: QueryCtx, now: number): Promise<Infer<typeof liveMatch>[]> {
   const on = new Set((await competitionsHeld(ctx)).filter((each) => each.on).map(({ competition }) => competition));
   const kickedOff = ctx.db
@@ -49,9 +51,20 @@ export async function sportmonksLiveMatches(ctx: QueryCtx, now: number): Promise
   for await (const { code, kickoff, droppedAt, competition } of kickedOff) {
     if (droppedAt !== undefined || kickoff === null || competition === undefined || !on.has(competition)) continue;
     const score = await scoreOf(ctx, code);
-    if (score?.state !== "fullTime") found.push({ fixtureCode: code, kickoff, competition });
+    if (score?.state === "fullTime" && (await statsWhole(ctx, code))) continue;
+    found.push({ fixtureCode: code, kickoff, competition });
   }
   return found;
+}
+
+/** Whether the match's players' stats are held and complete: `writePlayerStats` gives every man's
+ *  row the match's one state, so any row tells. */
+async function statsWhole(ctx: QueryCtx, fixtureCode: number): Promise<boolean> {
+  const record = await ctx.db
+    .query("sportmonksPlayerMatchStats")
+    .withIndex("by_fixtureCode_and_playerCode", (q) => q.eq("fixtureCode", fixtureCode))
+    .first();
+  return record?.state === "complete";
 }
 
 export const live = internalQuery({
