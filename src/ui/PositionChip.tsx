@@ -51,3 +51,8 @@ export function PositionChip({ label, dimmed = false }: { label: Position; dimme
     </abbr>
   );
 }
+
+/** A chip for each position a player holds, in his order; the caller lays them out. */
+export function PositionChips({ positions }: { positions: readonly Position[] }) {
+  return positions.map((position) => <PositionChip key={position} label={position} />);
+}

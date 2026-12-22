@@ -84,8 +84,8 @@ function statGroups(
   ].filter((group) => group.stats.length > 0);
 }
 
-/** An option for each stat, by its name. */
-function StatOptions({ stats }: { stats: readonly CatalogueStat[] }) {
+/** An option for each stat, by its name: this box's, and the scoring page's own lists. */
+export function StatOptions({ stats }: { stats: readonly CatalogueStat[] }) {
   return stats.map((each) => (
     <option key={each.stat} value={each.stat}>
       {each.name}
