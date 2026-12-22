@@ -5,7 +5,7 @@ import { Choice } from "../ui/Choice";
 import { ColumnHeads } from "../ui/ColumnHeads";
 import { FindPlayerPanel } from "../ui/FindPlayerPanel";
 import { Loading, PAGE_STACK, PANEL_BODY, Panel, PanelNote } from "../ui/Panel";
-import { PositionChip } from "../ui/PositionChip";
+import { PositionChips } from "../ui/PositionChip";
 import { PositionCodes } from "../ui/PositionCodes";
 import { useChange, type Changing } from "../shared/useChange";
 import { AdminHeader } from "./AdminHeader";
@@ -91,9 +91,7 @@ function SetByHand({ rows, picked, pick }: { rows: readonly AvailabilityRow[]; p
                 <tr key={row.code} className={`h-row border-t border-panel-rule${current ? " bg-name-plate shadow-current-edge" : ""}`}>
                   <td className="px-2">
                     <span className="flex gap-1">
-                      {row.positions.map((position) => (
-                        <PositionChip key={position} label={position} />
-                      ))}
+                      <PositionChips positions={row.positions} />
                     </span>
                   </td>
                   <th scope="row" className="px-2 text-left font-normal">
