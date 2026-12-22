@@ -101,8 +101,9 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   (Craig, 9 Nov 2026, on #1196). `S04.6`
 - A league plays one or more competitions and drafts from the players of the ones it picked, each
   player on one team only: "we said we can mix and match", "one from the competitions picked, and
-  its 1 player to one team" (Craig, 10 Nov 2026, in chat, on #1196). Who picks them is still open.
-  `S04.10`
+  its 1 player to one team" (Craig, 10 Nov 2026, in chat, on #1196). Whoever sets up the
+  league picks them: "whoever sets up the league, its a core opeion" (Craig, 10 Nov 2026, on
+  #1429). `S04.10`
 - A player with no position can't be picked, by his manager, the commissioner or auto-pick: "A
   player can't be available for selection by anyone until he has a position" (Craig, 2 Dec 2026,
   #2801). The admin's area isn't a position: "he can't be drafted or claimed until a start or

@@ -7,7 +7,7 @@ import { asAdmin } from "../../support/convex/positionsSync.harness";
 import { signInDeployment } from "../../support/convex/signIn.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 
-// The Guide's search box (spec/23 S23.10): an entry found by a word in its text, the formation
+// The Guide's search box (spec/23 S23.10, S23.20): an entry found by a word in its text, the formation
 // entries' included.
 
 let t: TestConvex;
@@ -19,7 +19,7 @@ beforeEach(async () => {
 const searchFor = async (term: string) => (await actingAs(t, ANN)).query(api.guide.guideSearch.search, { term });
 
 describe("searching the Guide", () => {
-  test("S23.10: a word's start finds the entries whose text holds it, and a blank search finds none", async () => {
+  test("S23.20: a word's start finds the entries whose text holds it, and a blank search finds none", async () => {
     const admin = await asAdmin(t);
     const matchday = await admin.mutation(api.guide.guide.addSection, { title: "Matchday" });
     const live = await admin.mutation(api.guide.guide.addEntry, { sectionId: matchday, title: "Live points", text: "Its total is provisional until then." });
@@ -34,7 +34,7 @@ describe("searching the Guide", () => {
     expect((await searchFor("zzyzx")).entries).toEqual([{ formation: { kind: first.kind, name: first.name } }]);
   });
 
-  test("S23.10: a formation's entry matches from the start of a word, as the admin's do", async () => {
+  test("S23.20: a formation's entry matches from the start of a word, as the admin's do", async () => {
     const [first] = LISTED_FORMATIONS;
     const formation = { kind: first.kind, name: first.name };
     await (await asAdmin(t)).mutation(api.guide.guide.editFormationEntry, { formation, text: "Qqimprove the wide men, then (qqprov.) push on." });

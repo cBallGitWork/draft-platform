@@ -110,7 +110,7 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
     - A league with no draft row whose teams already hold players (filled without a draft, as one
       moved from Fantrax) skips the Draft box and goes straight to the next deadline; one with no
       draft row and empty squads keeps "Draft —" (Craig, 19 Nov and 10 Dec 2026, on #2717). `S12.43`
-    - A placeholder keeps its outline, with its label written inside in muted words ("Role fit:
+    - A placeholder keeps its outline, with its label written inside in muted words ("Suits:
       not rated yet"); a tiny one, a status chip or stars, stays an empty outline
       (`docs/design/plate.md`, Marks). `S12.11`
     - Home's Premier League panel is wired from the fixtures the site holds: this gameweek's

@@ -25,6 +25,8 @@ label follows the role played there (`spec/06` S06.10). The formation pictures w
 A8 the same day and look as before: neither previews a 4-4-1-1, and the Arsenal Invincibles tile's
 thumbnail has no labels.
 
+The pictures still say "Role fit": it now reads "Suits" on every screen (Craig, 10 Dec 2026, on #3154).
+
 ## Approved
 
 1 Nov 2026, Craig:
@@ -129,7 +131,7 @@ Each shows in its place and size until its data comes.
 | The formation window's Unlocks and Costs lines | the same | to-grill: Team tactic per formation |
 | A classic's text and its Gains and Loses lines (marked sample) | settled: Claude drafts each from its real history, Craig's edits win (`spec/05` S05.61) | `spec/05` S05.61 |
 | Preset names (marked sample names) | a manager's own saved presets | `spec/05`, The pitch |
-| "Last 5 in role" | what it counts; scouts decide whose stars a manager sees (#375); Role fit and the panel's stars are built (#11) | #375 |
+| "Last 5 in role" | what it counts; scouts decide whose stars a manager sees (#375); Suits and the panel's stars are built (#11) | #375 |
 | The Next column and fixture chips' colours | where fixture difficulty comes from | to-grill: Where fixture difficulty comes from |
 | The status chips after a name, their words on hover and in the panel | settled: the chips and the booking chip (`spec/05` S05.57-S05.60), squad news (`spec/12` S12.8) | `spec/05`, What the pitch shows |
 | The formation window's group counts (Back 3 5, Back 4 12, Back 5 4, Classics 6) | the league's presets and the classics listed; the picture's counts are sample | `spec/05`, The pitch |
