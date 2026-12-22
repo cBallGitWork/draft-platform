@@ -19,8 +19,9 @@ export const LOCAL_ENVIRONMENT = "local";
 
 /** What stands in for anything personal a report would otherwise carry. */
 export const REMOVED = "[removed]";
-/** An email address anywhere in a report: a message, a breadcrumb, a URL. */
-const EMAIL = /[^\s"'<>@/:?&=]+@[^\s"'<>@/:?&=]+\.[^\s"'<>@/:?&=]+/g;
+/** An email address anywhere in a report: a message, a breadcrumb, a URL. It stops before a
+ *  quote's backslash, so the report's JSON still reads. */
+const EMAIL = /[^\s"'<>@/:?&=]+@[^\s"'<>@/:?&=]+\.[^\s"'<>@/:?&=\\]+/g;
 /** The secrets an address carries, which a navigation breadcrumb keeps after the app takes them out
  *  of the address bar: a param's value and an invite link's token. Each is matched percent-encoded
  *  too, as a sign-in's `next` holds an address, and stops before a quote's backslash, so the

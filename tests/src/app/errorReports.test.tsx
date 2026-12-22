@@ -78,6 +78,10 @@ test("a report quoting an address in its message is still sent, without the secr
   expect(sent?.message).toBe(`Failed at "/?${SECRET_PARAMS[0]}=${REMOVED}" then "${JOIN_PATH}/${REMOVED}"`);
 });
 
+test("a report quoting an email address in its message is still sent, without it", () => {
+  expect(scrubbed({ message: 'No account for "craig@example.com" here' })?.message).toBe(`No account for "${REMOVED}" here`);
+});
+
 test("a report that can't be read as text is dropped, and the console says so", () => {
   const warned = silenceConsoleWarn();
   const looped: { self?: unknown } = {};
