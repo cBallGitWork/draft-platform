@@ -10,6 +10,7 @@ import { pauseAskVote, resumeAskVote } from "./commissionerAsks";
 import { checkSoon } from "./leagueChecks";
 import { HOUR_MS } from "../shared/time";
 import { pauseForDeletion } from "../draft/draftPause";
+import { clearPassedStart } from "../draft/draftStart";
 import { pauseReviews, resumeReviews } from "../trades/reviewPause";
 
 // Deleting a league (#75, spec/13, Deleting). For DELETION_UNDO_HOURS it can be undone: it is
@@ -152,6 +153,7 @@ export const deleteLeague = mutation({
 
 /** The league's commissioner or the admin, whichever deleted it, undoes it before it is gone, and
  *  it is as it was, but for a draft its deletion paused, which stays paused until he resumes it,
+ *  a draft start date that came meanwhile, which is cleared with a letter (draft/draftStart.ts),
  *  and its trades in review and any commissioner vote, which end as much later as it was frozen. */
 export const undo = mutation({
   args: { leagueId: v.id("leagues") },
@@ -177,6 +179,7 @@ export const undo = mutation({
       { kind: "deletionUndone", name: league.name },
       { only: [...(await commissionerOrAll(ctx, league)), deletion.by, email] },
     );
+    await clearPassedStart(ctx, league);
     return null;
   },
 });

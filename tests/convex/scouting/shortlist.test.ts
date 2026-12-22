@@ -5,7 +5,7 @@ import { shortlistedReleasedLetter } from "../../../convex/scouting/shortlistWor
 import { SHORTLIST_MOST } from "../../../convex/scouting/shortlist";
 import { shortlistRefusals } from "../../../convex/scouting/shortlistWords";
 import { refusals } from "../../../convex/shared/leagueAccess";
-import { ADMIN, COMMISSIONER, MANAGERS, actingAs, addManagers, adminCreatesLeague, TEST_LEAGUE_TEAMS, type TestConvex, ANN, BOB, CAT, freshLeague } from "../../support/convex/leagues.harness";
+import { ADMIN, COMMISSIONER, MANAGERS, actingAs, addManager, addManagers, adminCreatesLeague, TEST_LEAGUE_TEAMS, type TestConvex, ANN, BOB, CAT, freshLeague } from "../../support/convex/leagues.harness";
 import { startingName } from "../../../convex/mail/letterWords";
 import { ARSENAL, CHELSEA, GONE, PALMER, SAKA, UNHELD, insertClubs, insertDroppedPlayer, insertPlayerRows } from "../../support/convex/footballRows.harness";
 import { expectRefused } from "../../support/convex/test.harness";
@@ -122,6 +122,16 @@ describe("private to the team", () => {
     await addManagers(t, otherLeague, [ANN]);
     await (await as(ANN)).add(SAKA.code);
     expect(await namesOn(ANN, otherLeague)).toEqual([]);
+  });
+
+  test("a new manager taking the team starts with it empty, and never sees the old one (S19.7)", async () => {
+    await (await as(ANN)).add(SAKA.code);
+    await (await as(BOB)).add(SAKA.code);
+    await (await actingAs(t, ANN)).mutation(api.leagues.teams.leave, { leagueId });
+    await addManager(t, leagueId, MANAGERS[3], teams[0]);
+
+    expect(await namesOn(MANAGERS[3])).toEqual([]);
+    expect(await namesOn(BOB)).toEqual(["Saka"]);
   });
 
   test.each([COMMISSIONER, ADMIN])("%s, running no team, has none, and can't add to one", async (email) => {

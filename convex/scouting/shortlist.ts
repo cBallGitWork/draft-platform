@@ -11,10 +11,10 @@ import { clubByCode, clubOf, hasLeft, heldPlayerByCode } from "../shared/players
 import { ownerOf } from "../squads/squadPlace";
 
 // The shortlist (spec/19, The shortlist; #374): a manager's own list of players for the season, in
-// Scouting. It is the team's, and private to it: only its manager reads or changes it, so no other
-// team, nor the commissioner, can tell who is on it. When a shortlisted player is released, dropped
-// or clears waivers, Mail tells each manager whose shortlist holds him (spec/16). It feeds the
-// draft queue (../draft/draftLists.ts; #1137).
+// Scouting. It is private to him, kept by the team he runs: no other team, nor the commissioner, can
+// tell who is on it, and a new manager taking the team starts with it empty (S19.7). When a
+// shortlisted player is released, dropped or clears waivers, Mail tells each manager whose shortlist
+// holds him (spec/16). It feeds the draft queue (../draft/draftLists.ts; #1137).
 
 /** The most players one shortlist holds: room to follow a fifth of the Premier League. A bound for
  *  reading it, as MOST_IN_SQUAD is a squad's. Claude's choice, not yet Craig's. */
@@ -44,6 +44,11 @@ export function shortlistOf(ctx: QueryCtx, teamId: Id<"teams">) {
     SHORTLIST_MOST,
     `More than ${SHORTLIST_MOST} players are on team ${teamId}'s shortlist, so it would be cut short`,
   );
+}
+
+/** Empties the team's shortlist, for a new manager taking it over (S19.7). */
+export async function clearShortlist(ctx: MutationCtx, teamId: Id<"teams">): Promise<void> {
+  for (const entry of await shortlistOf(ctx, teamId)) await ctx.db.delete("shortlistPlayers", entry._id);
 }
 
 function entryOf(ctx: QueryCtx, teamId: Id<"teams">, playerCode: number) {
