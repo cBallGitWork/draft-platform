@@ -3,6 +3,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { internal } from "../_generated/api";
 import { mutation, query, type QueryCtx } from "../_generated/server";
 import { scoutsPerTeam } from "../admin/platformSettings";
+import { CLAUDE_RETRY_MS, CLAUDE_TRIES_MOST } from "../outbound/claude";
 import { scoutState } from "../schema";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { memberOf, ownTeam, playerOrRefuse, refuse } from "../shared/leagueAccess";
@@ -19,6 +20,9 @@ import { scoutRefusals } from "./scoutWords";
 
 /** How long a scout is out: his report is ready 24 hours after he is sent (spec/19). */
 export const SCOUT_TRIP_MS = DAY_MS;
+
+/** How long after his report is due a scout is back whatever happened: a day, every try's time (S19.4). */
+const REPORT_TRIES_MS = CLAUDE_TRIES_MOST * CLAUDE_RETRY_MS;
 
 /** The most of a team's scouts out at once that one read takes: far above any site setting. Past
  *  it the read throws rather than undercount. */
@@ -81,6 +85,8 @@ export const send = mutation({
     const dueAt = sentAt + SCOUT_TRIP_MS;
     const scoutId = await ctx.db.insert("scouts", { leagueId, teamId: team._id, playerCode, sentAt, dueAt, state: "out" });
     await ctx.scheduler.runAt(dueAt, internal.scouting.scoutReports.write, { scoutId });
+    // Convex may drop an action but always runs a mutation, so this brings him back if a try's job dies.
+    await ctx.scheduler.runAt(dueAt + REPORT_TRIES_MS, internal.scouting.scoutReports.giveUp, { scoutId });
     return null;
   },
 });

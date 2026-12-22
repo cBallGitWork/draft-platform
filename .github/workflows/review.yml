@@ -128,7 +128,7 @@ jobs:
           set -euo pipefail
           # the last signed review: pages come as one array each, so they are read whole
           body=$(gh api --paginate "repos/$GH_REPO/issues/$PR/comments" |
-                   jq -rs 'add | map(select(.body | contains(env.REVIEWER_SIGNATURE))) | last | .body // ""')
+                   jq -rs 'add | map(select(.user.login | IN("github-actions[bot]", env.GITHUB_REPOSITORY_OWNER)) | select(.body | contains(env.REVIEWER_SIGNATURE))) | last | .body // ""')
           [ -n "$body" ] || { echo "::error::No review comment on #$PR to read the Left for later from"; exit 1; }
           filed=0
           while IFS= read -r item; do

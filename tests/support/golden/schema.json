@@ -7939,6 +7939,13 @@
           "fields": [
             "leagueId"
           ]
+        },
+        {
+          "indexDescriptor": "by_teamId_and_gameweek",
+          "fields": [
+            "deadline.teamId",
+            "deadline.gameweek"
+          ]
         }
       ],
       "stagedDbIndexes": [],

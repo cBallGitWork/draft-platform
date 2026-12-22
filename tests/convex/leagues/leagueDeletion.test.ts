@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { askToJoin, invite, makeLink, openLastLinkTo } from "../../support/convex/joining.harness";
+import { askToJoin, asCommissioner, emailsTo, invite, makeLink, openLastLinkTo } from "../../support/convex/joining.harness";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { tablesKeyedToLeague } from "../../../convex/leagues/leagueDeletion";
 import { aRowInEveryTable, deletes, leagueWithPeople, moreEventsThanOneRun, rowsKeyedTo, undoes } from "../../support/convex/leagueDeletion.harness";
@@ -84,6 +84,16 @@ describe("while it can be undone", () => {
     expect(await openLastLinkTo(t, sent, CAT)).not.toBeNull();
     expect(await teamsIn(t, leagueId)).toEqual(teams);
     expect((await everythingOf(leagueId)).joining).toEqual(joining);
+  });
+
+  test("an invite's email due meanwhile isn't sent, and goes once the deletion is undone", async () => {
+    await (await asCommissioner(t)).mutation(api.joining.invites.send, { leagueId, email: CAT });
+    await deletes(t, COMMISSIONER, leagueId);
+    expect(emailsTo(sent, CAT)).toEqual([]);
+
+    await undoes(t, COMMISSIONER, leagueId);
+    await everyJobRuns(t);
+    expect(emailsTo(sent, CAT)).toHaveLength(1);
   });
 
   test("it's hidden from everyone with a part in it but whoever deleted it, who is in no league now", async () => {

@@ -12,10 +12,11 @@ import { logFailure } from "../shared/errors";
 import { callerEmail, getLeague, managerOf, powersIn, refuse, teamIn, teamsOf } from "../shared/leagueAccess";
 import { starsLookupIn } from "../stars/playerStars";
 import { closeOffersOfTeam } from "../trades/tradeClose";
+import { draftIsLive } from "../draft/draftRow";
 import type { RoleStars } from "../stars/starsShape";
 import { autoSubs, standingProblems, type GameweekPlay } from "./autoSubs";
 import { firstLineup, withDroppedRoles, type FirstLineup, type FirstLineupRules } from "./firstLineup";
-import { namedCodes, type LineupMode, type Placement, type PlayerPositions } from "./lineup";
+import { namedCodes, STARTER_COUNT, type LineupMode, type LineupProblem, type Placement, type PlayerPositions } from "./lineup";
 import { lineupsInGameweek, storeAutoTeamLineup, type HeldLineup } from "./lineups";
 import { heldPositionsOf, lineupModeIn } from "./lineupPlayers";
 import type { LeagueRules } from "../rules/leagueRulesShape";
@@ -34,9 +35,15 @@ import { onAutoTeam } from "./autoTeamSwitch";
 // named one, until the gameweek it ends after has begun; while it has no manager, until it is
 // handed on (leagues/teams.ts clears the switch); and, for one gameweek, when its lineup can't
 // stand at the deadline. Fixing that lineup takes the auto-subs' way, and a slot left by one who
-// left the squad that no bench player fits stays empty (#1437). Only a lineup that couldn't stand
-// as saved, and still can't, is picked from the squad as a first lineup is (firstLineup.ts),
-// anyone out kept on the bench. Switching on or off files a Mail letter to the whole league (spec/16).
+// left the squad that no bench player fits stays empty (#1437), and stays known as his, so the next
+// deadline keeps the rest again (`S09.2`). A slot empty since the first lineup never makes it illegal
+// (spec/05 `S05.49`). Only a lineup that couldn't stand as saved, and still can't, or one with such a
+// slot that can now field more men, is picked from the squad as a first lineup is (firstLineup.ts),
+// anyone out kept on the bench. While the league's draft is live its lineups are still filling, so
+// the auto team leaves them alone. Switching on or off files a Mail letter to the whole league (spec/16).
+
+/** The auto team's lineup, with the slots still empty for who left the squad. */
+type AutoTeamLineup = FirstLineup & Pick<HeldLineup, "vacated">;
 
 /** The auto team's lineup for the gameweek: `held` with each starter who is out, and each slot
  *  `vacated` by one who left the squad, filled as auto-subs fill them, a slot no one fits left
@@ -49,25 +56,45 @@ function autoTeamLineup(
   rules: FirstLineupRules,
   ratingsOf: (playerCode: number) => readonly RoleStars[],
   mode: LineupMode,
-): FirstLineup {
+): AutoTeamLineup {
   const squad = namedCodes(held);
   const plays = new Map<number, GameweekPlay>(squad.map((playerCode) => [playerCode, isOut(playerCode) ? "didNotPlay" : "played"]));
-  const subbed = autoSubs(held, positions, plays, rules, held.vacated, ratingsOf, mode).lineup;
+  const { lineup: subbed, unfilled } = autoSubs(held, positions, plays, rules, held.vacated, ratingsOf, mode);
+  const kept = {
+    starters: subbed.starters.map(onThePitch),
+    bench: [...subbed.bench],
+    vacated: held.vacated.filter(({ playerCode }) => unfilled.includes(playerCode)),
+  };
+  const saved = problemsAsSaved(held, positions, rules, mode);
   // A slot no bench player can fill is left empty, as auto-subs leave it, and the rest of the
   // lineup stays (spec/05, Auto-subs; Craig, 12 Nov 2026, on #1437: "Leave the slot empty").
-  if (savedStood(held, positions, rules, mode) || standingProblems(subbed, positions, rules, mode).length === 0) {
-    return { starters: subbed.starters.map(onThePitch), bench: [...subbed.bench] };
-  }
+  if (saved.length === 0 || standingProblems(subbed, positions, rules, mode).length === 0) return kept;
   const outs = new Set(squad.filter(isOut));
-  return withDroppedRoles(firstLineup(squad, positions, rules, outs, mode), ratingsOf, positions, held.starters);
+  const picked = firstLineup(squad, positions, rules, outs, mode);
+  // With only a slot already empty against it, it stood: picked again only to field more men.
+  if (onlyEmptySlots(saved) && picked.starters.length <= kept.starters.length) return kept;
+  return { ...withDroppedRoles(picked, ratingsOf, positions, held.starters), vacated: [] };
 }
 
-/** Whether the lineup as saved could stand, each who left the squad back in the slot he left, as
- *  auto-subs weigh it: then only a gap no bench player fits keeps it from standing now. */
-function savedStood(held: Pick<HeldLineup, "starters" | "bench" | "vacated">, positions: PlayerPositions, rules: FirstLineupRules, mode: LineupMode): boolean {
+/** Whether empty slots are all `problems` holds: fewer than eleven, and no more men short of the
+ *  minimums than there are empty slots. True of none. */
+function onlyEmptySlots(problems: readonly LineupProblem[]): boolean {
+  let empty = 0;
+  let short = 0;
+  for (const problem of problems) {
+    if (problem.kind === "wrongStarterCount") empty = STARTER_COUNT - problem.starterCount;
+    else if (problem.kind === "belowMinimum" || problem.kind === "lineBelowMinimum") short += problem.minimum - problem.starterCount;
+    else return false;
+  }
+  return short <= empty;
+}
+
+/** What keeps the lineup as saved from standing, each who left the squad back in the slot he left,
+ *  as auto-subs weigh it: with nothing, only a gap no bench player fits keeps it from standing now. */
+function problemsAsSaved(held: Pick<HeldLineup, "starters" | "bench" | "vacated">, positions: PlayerPositions, rules: FirstLineupRules, mode: LineupMode): LineupProblem[] {
   const asSaved = { starters: [...held.starters, ...held.vacated], bench: held.bench };
   const weighed: PlayerPositions = new Map([...positions, ...held.vacated.map(({ playerCode }) => [playerCode, []] as const)]);
-  return standingProblems(asSaved, weighed, rules, mode).length === 0;
+  return standingProblems(asSaved, weighed, rules, mode);
 }
 
 /** A starter auto-subs placed: every cell they hand back is on the pitch (lineupProblems refused
@@ -90,8 +117,8 @@ export const autoTeamFailedLog = (teamName: string, teamId: string, gameweek: nu
 
 /** Each team on the auto team at the league's deadline for `gameweek` has its lineup set, and a
  *  manager's switch that ends after this gameweek, or one before, goes off; then the league's
- *  stars at the deadline are asked for. One team whose step throws is logged and the others carry
- *  on. */
+ *  stars at the deadline, and its deadline letters' lineups, are asked for. One team whose step
+ *  throws is logged and the others carry on. */
 export const atDeadline = internalMutation({
   args: { leagueId: v.id("leagues"), gameweek: v.number() },
   returns: v.null(),
@@ -100,7 +127,7 @@ export const atDeadline = internalMutation({
     const season = await seasonRules(ctx, leagueId);
     if (league === null) return null;
     const rules = season.inGameweek(gameweek);
-    const teams = await teamsOf(ctx, leagueId);
+    const teams = (await draftIsLive(ctx, leagueId)) ? [] : await teamsOf(ctx, leagueId);
     const lineups = await lineupsInGameweek(ctx, leagueId, teams.map((team) => team._id), gameweek);
     for (const team of teams) {
       try {
@@ -109,9 +136,11 @@ export const atDeadline = internalMutation({
         logFailure(autoTeamFailedLog(team.name, team._id, gameweek), error);
       }
     }
-    // Only then are the league's benches kept with their stars (#11), so they read the lineups the
-    // auto team set (#2041): a job scheduled here runs once this one has committed.
+    // Only then are the league's benches kept with their stars (#11), and its deadline letters with
+    // how each lineup locked (mail/deadlineLetter.ts, `S16.15`), so both read the lineups the auto
+    // team set (#2041): a job scheduled here runs once this one has committed.
     await ctx.scheduler.runAfter(0, internal.stars.deadlineStars.storeLeague, { leagueId, gameweek });
+    await ctx.scheduler.runAfter(0, internal.mail.deadlineLetter.keepStood, { leagueId, gameweek });
     return null;
   },
 });
@@ -137,9 +166,11 @@ async function runTeam(
   const positions = await heldPositionsOf(ctx, league._id, squad);
   // Who left the squad stands in his slot again for auto-subs, so his line is read too.
   const lineupMode = await lineupModeIn(ctx, league._id, rules, [...squad, ...held.vacated.map(({ playerCode }) => playerCode)]);
-  const illegal = standingProblems(held, positions, rules, lineupMode).length > 0;
+  const problems = standingProblems(held, positions, rules, lineupMode);
+  // With nobody gone from the lineup, an empty slot is one the first lineup left: never illegal (`S05.49`).
+  const illegal = held.vacated.length > 0 ? problems.length > 0 : !onlyEmptySlots(problems);
 
-  let lineup: FirstLineup | null = null;
+  let lineup: AutoTeamLineup | null = null;
   if (byPerson || noManager || illegal) {
     const outs = new Set<number>();
     for (const playerCode of squad) if ((await availabilityOf(ctx, playerCode)).availability === "out") outs.add(playerCode);
@@ -156,7 +187,11 @@ async function runTeam(
   // The app's letters go to the whole league, with no one's name on them.
   const readers = fixedLetter || endedLetter ? await wholeLeague(ctx, league) : [];
 
-  if (lineup !== null) await storeAutoTeamLineup(ctx, league._id, team._id, gameweek, lineup);
+  // Who left stays named in the slot he left, as in a lineup his manager saved, so the next deadline
+  // knows it for his: lineups.ts leaves him out of the lineup as it reads the row.
+  if (lineup !== null) {
+    await storeAutoTeamLineup(ctx, league._id, team._id, gameweek, { starters: [...lineup.starters, ...lineup.vacated], bench: lineup.bench });
+  }
   if (fixedLetter) await fileLetter(ctx, league, "lineup", readers, autoTeamLetters.fixed(team.name, gameweek));
   if (ends) await ctx.db.patch("teams", team._id, { autoTeam: undefined });
   if (endedLetter) await fileLetter(ctx, league, "lineup", readers, autoTeamLetters.ended(team.name, endsAfter));

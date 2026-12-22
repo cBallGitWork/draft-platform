@@ -14,6 +14,7 @@ import { tradesOf } from "./screenReads.harness";
 import { pendingJobs } from "./test.harness";
 import { draftSteps } from "./draft.harness";
 import { actingAs, COMMISSIONER, teamName, type TestConvex, ANN, BOB } from "./leagues.harness";
+import { availabilityIs } from "./lineupSquad.harness";
 import { ANNS_FIRST_DROP, PALMER, RICE, SAKA, waiverLeague } from "./waivers.harness";
 
 export { ANNS_FIRST_DROP, PALMER, RICE, SAKA };
@@ -107,11 +108,7 @@ export async function tradeLeague() {
       await t.mutation(internal.mail.deadlineLetter.fileLeague, { leagueId });
     },
     /** `code`'s availability, as the feed or the admin set it. */
-    playerIs: (code: number, availability: "doubtful" | "out") =>
-      t.run(async (ctx) => {
-        const player = await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", code)).unique();
-        await ctx.db.patch("players", player!._id, { availability });
-      }),
+    playerIs: (code: number, availability: "doubtful" | "out") => availabilityIs(t, code, availability),
   };
 }
 export type TradeLeague = Awaited<ReturnType<typeof tradeLeague>>;

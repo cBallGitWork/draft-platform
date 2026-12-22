@@ -53,6 +53,23 @@ describe("S25.3: 1 to 30 characters, an emoji one, unique in each of his leagues
     expect(await nameHeld(t, "craig@three.example")).toBe("craig3");
   });
 
+  test("a new commissioner or co-commissioner whose name clashes gets a number too", async () => {
+    const { t, leagueId } = await freshLeague({ managers: ["craig@one.example"] });
+    const commissioner = await actingAs(t, COMMISSIONER);
+    await commissioner.mutation(api.leagues.leagues.nameCoCommissioner, { leagueId, email: "craig@two.example" });
+    expect(await nameHeld(t, "craig@two.example")).toBe("craig2");
+    await commissioner.mutation(api.leagues.leagues.nameCommissioner, { leagueId, email: "craig@three.example" });
+    expect(await nameHeld(t, "craig@three.example")).toBe("craig3");
+    expect(await nameHeld(t, "craig@one.example")).toBe("craig");
+  });
+
+  test("a new co-commissioner keeps a name only the one he replaces had", async () => {
+    const { t, leagueId } = await freshLeague();
+    const commissioner = await actingAs(t, COMMISSIONER);
+    for (const email of ["craig@one.example", "craig@two.example"]) await commissioner.mutation(api.leagues.leagues.nameCoCommissioner, { leagueId, email });
+    expect(await nameHeld(t, "craig@two.example")).toBe("craig");
+  });
+
   test("a numbered name stays within 30 characters", async () => {
     const long = "b".repeat(30);
     const { t, leagueId } = await freshLeague({ managers: [`${long}@one.example`] });

@@ -1,8 +1,9 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 
-// Which invites can still be taken up (spec/13, Joining). Its own module so teams.ts can end a
-// removed manager's invites (#133) without importing invites.ts, which imports teams.ts.
+// Which invites can still be taken up, and which join request waits (spec/13, Joining). Its own
+// module so teams.ts can end a removed manager's invites (#133) and settle a joiner's request
+// without importing invites.ts or joinRequests.ts, which import teams.ts.
 
 /** The most invites to one email read at once: far more than anyone is sent in the closed beta.
  *  Past it, the first this many in the index's order are kept and the rest ignored, and a read
@@ -39,4 +40,12 @@ export async function cancelLiveInvites(ctx: MutationCtx, leagueId: Id<"leagues"
   for (const invite of await liveInvitesTo(ctx, email, now)) {
     if (invite.leagueId === leagueId) await ctx.db.patch("invites", invite._id, { cancelledAt: now });
   }
+}
+
+/** The person's request waiting in this league, if any. */
+export function waitingRequestOf(ctx: QueryCtx, leagueId: Id<"leagues">, email: string) {
+  return ctx.db
+    .query("joinRequests")
+    .withIndex("by_leagueId_and_email_and_decision", (q) => q.eq("leagueId", leagueId).eq("email", email).eq("decision", undefined))
+    .first();
 }

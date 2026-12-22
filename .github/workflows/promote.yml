@@ -8,6 +8,9 @@
 # a pull request that changes it, it only says what it would do.
 # That is how a change here is tested before it merges (CLAUDE.md).
 name: promote
+# The lead counts the day's runs named "promote timed" (lead.yml, "The morning move to live"), so a dry run or one by
+# hand never uses up the morning's.
+run-name: ${{ inputs.timed == true && inputs.dry_run != true && 'promote timed' || 'promote' }}
 
 on:
   schedule:

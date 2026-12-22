@@ -119,12 +119,11 @@ async function recordLeague(
     if (deadline === null || !isLocked(deadline, now) || passed.has(gameweek)) continue;
     await ctx.db.insert("passedDeadlines", { leagueId: league._id, gameweek, deadline, recordedAt: now });
     // Its teams on the auto team have their lineups set (spec/09; #1207), then its teams' benches
-    // kept with their stars, which pick an auto-sub's role (#11): one job that, done, asks for the
-    // other, so the stars always read the auto team's lineups (#2041), each in a transaction of its
-    // own, so a failure there never holds a kickoff back.
+    // kept with their stars, which pick an auto-sub's role (#11), and its deadline letters with how
+    // each lineup locked (mail/deadlineLetter.ts): one job that, done, asks for the others, so both
+    // always read the auto team's lineups (#2041), each in a transaction of its own, so a failure
+    // there never holds a kickoff back.
     await ctx.scheduler.runAfter(0, internal.lineup.autoTeam.atDeadline, { leagueId: league._id, gameweek });
-    // Its deadline letters keep how each lineup stood as it locked (mail/deadlineLetter.ts).
-    await ctx.scheduler.runAfter(0, internal.mail.deadlineLetter.keepStood, { leagueId: league._id, gameweek });
     recorded += 1;
   }
   // Once a gameweek has begun, its fixtures are stored, so nothing after can redraw them (#137).

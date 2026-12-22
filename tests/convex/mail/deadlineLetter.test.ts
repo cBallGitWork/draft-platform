@@ -1,10 +1,14 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
-import { HOUR_MS } from "../../../convex/shared/time";
-import { actingAs, ANN, BOB, CAT, COMMISSIONER } from "../../support/convex/leagues.harness";
-import { passNextDeadline, STARTERS } from "../../support/convex/lineupSquad.harness";
+import { LETTERS_SHOWN } from "../../../convex/mail/mailLimits";
+import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
+import { draftStarted, LIVE_DRAFT_ROUNDS } from "../../support/convex/draft.harness";
+import { holdGameweeks } from "../../support/convex/leagueRules.harness";
+import { actingAs, ANN, BOB, CAT, COMMISSIONER, freshLeague } from "../../support/convex/leagues.harness";
+import { FOUR_FOUR_TWO, holdSquad, passNextDeadline, STARTERS } from "../../support/convex/lineupSquad.harness";
 import { NEXT } from "../../support/convex/waivers.harness";
 import { tradeLeague, type TradeLeague } from "../../support/convex/trades.harness";
+import { elapse, pendingJobs } from "../../support/convex/test.harness";
 
 // The deadline letter (spec/16 S16.4, S16.5, S16.8, S16.9, S16.14, S16.15; Craig, 10 Dec 2026, on #2971): filed a
 // day before the deadline to every manager with a team, every gameweek; in Needs you only while
@@ -60,4 +64,71 @@ test("S16.8 S16.15: once the deadline passes it reads locked, leaves Needs you, 
   expect(letter.body).toBe("Lineup set, 1 doubt in your eleven.");
   expect(letter.needsYou).toBe(false);
   expect(letter.locks).toBeNull();
+});
+
+test("S16.15: the locked letter tells the lineup Away mode locked, kept only once it has set it (#2041)", async () => {
+  // The bench's first man is a CM, so he comes on for a midfielder.
+  const out = FOUR_FOUR_TWO.starters.find(({ area }) => area === "midfield")!.playerCode;
+  await (await actingAs(w.t, ANN)).mutation(api.lineup.autoTeam.set, { leagueId: w.leagueId, teamId: w.annsTeam, on: true });
+  await w.playerIs(out, "out");
+  await w.deadlineLettersDue();
+  await passNextDeadline(w.t);
+  // Asked for by Away mode's job alone, never beside it at the same instant.
+  expect((await pendingJobs(w.t, internal.mail.deadlineLetter.keepStood)).filter((job) => job.args[0].gameweek === NEXT)).toEqual([]);
+  await elapse(w.t, 0);
+  await elapse(w.t, 0);
+
+  const kept = await w.t.run(async (ctx) => (await ctx.db.query("letters").collect()).find(({ to, deadline }) => to === ANN && deadline?.gameweek === NEXT)?.deadline?.stood);
+  expect(kept).toEqual({ empty: 0, doubts: 0, out: 0 });
+  expect((await deadlineLettersOf(ANN))[0].body).toBe("Lineup set.");
+});
+
+test("S16.15: a page of other letters to a manager since doesn't stop the league's lineups being kept as they locked", async () => {
+  await w.deadlineLettersDue();
+  await w.t.run(async (ctx) => {
+    for (let sent = 0; sent < LETTERS_SHOWN; sent += 1) await ctx.db.insert("letters", { to: ANN, leagueId: w.leagueId, leagueName: "L", at: Date.now(), kind: "assigned", subject: "S", body: "B" });
+  });
+  await passNextDeadline(w.t);
+  await w.t.mutation(internal.mail.deadlineLetter.keepStood, { leagueId: w.leagueId, gameweek: NEXT });
+  await w.playerIs(STARTERS[1], "out");
+
+  const letter = await w.t.run(async (ctx) => (await ctx.db.query("letters").collect()).find(({ to, kind }) => to === ANN && kind === "deadline"));
+  expect(letter?.deadline?.stood).toEqual({ empty: 0, doubts: 0, out: 0 });
+});
+
+test("S16.15: a deadline moved days later after its letter was filed still has the lineup kept as it locked", async () => {
+  await w.deadlineLettersDue();
+  await w.t.run(async (ctx) => {
+    const match = (await ctx.db.query("fixtures").collect()).find(({ gameweek }) => gameweek === NEXT)!;
+    await ctx.db.patch("fixtures", match._id, { kickoff: match.kickoff! + 3 * DAY_MS });
+  });
+  await elapse(w.t, 3 * DAY_MS);
+  await passNextDeadline(w.t);
+  await w.t.mutation(internal.mail.deadlineLetter.keepStood, { leagueId: w.leagueId, gameweek: NEXT });
+  await w.playerIs(STARTERS[1], "out");
+
+  expect((await deadlineLettersOf(ANN))[0].body).toBe("Lineup set.");
+});
+
+test("S16.14: a league that drafts inside the 24 hours before a deadline gets its letters once the draft is over", async () => {
+  const { t, leagueId, teams: [annsTeam] } = await freshLeague({ managers: [ANN], before: (t) => holdGameweeks(t, { next: NEXT, kicksOffIn: DAY_MS }) });
+  const letters = async () => (await (await actingAs(t, ANN)).query(api.mail.mail.letters, { leagueId })).filter(({ kind }) => kind === "deadline");
+  const due = () => t.mutation(internal.mail.deadlineLetter.fileLeague, { leagueId });
+  await due();
+  expect(await letters()).toEqual([]);
+
+  // Mid-draft, with a pick made, there is no eleven to tell of yet.
+  await draftStarted(t, leagueId, [annsTeam], LIVE_DRAFT_ROUNDS);
+  await holdSquad(t, leagueId, annsTeam, STARTERS.slice(0, 1));
+  await due();
+  expect(await letters()).toEqual([]);
+
+  await holdSquad(t, leagueId, annsTeam, STARTERS.slice(1));
+  await t.run(async (ctx) => {
+    const draft = (await ctx.db.query("drafts").withIndex("by_leagueId", (q) => q.eq("leagueId", leagueId)).unique())!;
+    await ctx.db.patch("drafts", draft._id, { started: { ...draft.started!, rounds: 0 } });
+  });
+  await due();
+  await due();
+  expect(await letters()).toHaveLength(1);
 });

@@ -4,6 +4,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { internalAction, internalMutation, mutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import type { LeagueEvent } from "../schema";
 import { admitEmail } from "../signIn/allowedEmails";
+import { nameOnJoining } from "../signIn/displayName";
 import {
   adminOf,
   callerEmail,
@@ -110,13 +111,15 @@ export async function handOver(
 ): Promise<void> {
   const { email } = event;
   // The last commissioner's link, if it didn't go, is theirs: no longer the admin's concern.
-  await ctx.db.patch("leagues", league._id, {
+  const change = {
     commissionerEmail: email,
     commissionerLink: undefined,
     // A commissioner ends the set-up manager's time running the league (spec/01 S01.1).
     setUpBy: undefined,
     ...(email === league.coCommissionerEmail ? { coCommissionerEmail: undefined } : {}),
-  });
+  };
+  await ctx.db.patch("leagues", league._id, change);
+  await nameOnJoining(ctx, { ...league, ...change }, email);
   // Nobody watched a vote's result happen, so its letter is unread for everyone (spec/01 S01.9).
   await recordEvent(ctx, league._id, by, event, { unread: event.kind === "commissionerNamed" && event.byVote === true });
   await admitCommissioner(ctx, email, league._id);
@@ -195,8 +198,10 @@ export const nameCoCommissioner = mutation({
     if (email === league.commissionerEmail) refuse(refusals.alreadyCommissioner(email));
     const replaced = league.coCommissionerEmail ?? null;
     if (email === replaced) return null;
-    await ctx.db.patch("leagues", league._id, { coCommissionerEmail: email ?? undefined });
+    const change = { coCommissionerEmail: email ?? undefined };
+    await ctx.db.patch("leagues", league._id, change);
     if (email !== null) {
+      await nameOnJoining(ctx, { ...league, ...change }, email);
       await recordEvent(ctx, league._id, by, { kind: "coCommissionerNamed", email, replaced });
       await admitEmail(ctx, email);
     } else if (replaced !== null) {
