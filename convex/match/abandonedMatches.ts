@@ -10,9 +10,9 @@ import { fixtureByCode } from "../shared/fixtures";
 import { adminOf, refuse } from "../shared/leagueAccess";
 import { clubByCode, playerNameOf } from "../shared/players";
 import { placeOf } from "../squads/squadPlace";
+import { askToStoreFinal } from "../stats/gameweekFinals";
 import { livePrintsOf } from "../stats/livePrints";
-import { abandonedOf, matchRecordsOf } from "../stats/matchRecordReads";
-import { askToStoreFinal, statusOf } from "../stats/matchStats";
+import { abandonedOf, matchRecordsOf, statusOf } from "../stats/matchRecordReads";
 import { reopenForRead } from "../stats/matchStatsDue";
 import { queueRefresh } from "../stats/seasonPointsQueue";
 import { countedStats, moveSeasonTotals } from "../stats/seasonStats";
@@ -51,7 +51,7 @@ export const mark = mutation({
     await ctx.db.insert("abandonedMatches", { fixtureCode, by, at: now, teamSheet });
     await lockUnplayed(ctx, fixtureCode, now);
     await tellLeagues(ctx, fixture, by, true, teamSheet);
-    // Its gameweek may now be final, every other match in it locked (matchStats.ts).
+    // Its gameweek may now be final, every other match in it locked (stats/gameweekFinals.ts).
     await askToStoreFinal(ctx, fixtureCode, { onlyIfGameweekFinal: true });
     return null;
   },

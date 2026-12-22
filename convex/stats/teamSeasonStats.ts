@@ -10,7 +10,7 @@ import { seasonRules } from "../rules/rulesHistory";
 import { scheduleEveryLeague, takeAllOrThrow } from "../shared/cappedRead";
 import { datedCodes, sameCodes } from "../shared/fixtures";
 import { teamsOf } from "../shared/leagueAccess";
-import { allLocked } from "./matchStats";
+import { allLocked } from "./gameweekFinals";
 import { addStats, type Stats } from "./statTotals";
 import { countedTeamStats } from "./teamCountedStats";
 
