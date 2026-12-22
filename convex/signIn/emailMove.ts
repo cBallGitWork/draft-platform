@@ -1,19 +1,20 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
-import type { Doc, TableNames } from "../_generated/dataModel";
+import type { Doc, Id, TableNames } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx } from "../_generated/server";
 import { hasEnded } from "../joining/liveInvites";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { ERASED_EMAIL, personMark } from "../shared/siteMark";
 import type { Row } from "../football/sportmonks/playerSwitchRows";
+import { admitEmail, isAllowed } from "./allowedEmails";
 
 // Moving a person from one email to another (spec/25 S25.6, S25.7; #3370, part of #3039): every
 // place saved data holds a person by email, as matchSwitchRows.ts lists the places holding a
 // fixture code, and the move itself. The sign-in rows and the allowed list move at once, so from
 // then on only the new address signs in (S25.6) and it is on the list in place of the old one
-// (S25.7); the rest move a page at a time after, as the switches' rewrites do. Invites and join
-// requests still waiting at the old address move to the new one (Craig, 10 Dec 2026, on #3039);
-// those already ended stay as they were sent.
+// (S25.7), and so do the person's own rows (`moveOwnRows`); the rest move a page at a time after,
+// as the switches' rewrites do. Invites and join requests still waiting at the old address move to
+// the new one (Craig, 10 Dec 2026, on #3039); those already ended stay as they were sent.
 
 /** Each table holding people by email, and where in its rows: a dotted path, each list on the way
  *  read item by item. Leagues and teams first, so who runs and manages what moves soonest. */
@@ -108,9 +109,13 @@ const ROWS_A_PAGE = 100;
 /** The most sign-in accounts, or unopened links, one person's rows are read to: each provider
  *  keeps one account a person, and asking again replaces the link. */
 const SIGN_IN_ROWS_MOST = 10;
+/** The most rows one person's own tables are read to: past a row a switch, only the patch banners
+ *  he dismissed grow, one a patch. */
+const OWN_ROWS_MOST = 200;
 
-/** Moves the person at `from` to `to`, both normalised: their account and the allowed list now,
- *  so only `to` signs in, and every other place `EMAIL_PLACES` lists a page at a time after. */
+/** Moves the person at `from` to `to`, both normalised: their account, the allowed list and their
+ *  own rows now, so only `to` signs in, and every other place `EMAIL_PLACES` lists a page at a
+ *  time after. */
 export async function moveEmail(ctx: MutationCtx, from: string, to: string): Promise<void> {
   if (from === to) throw new Error(`${from} is already the address`);
   const user = await ctx.db
@@ -139,12 +144,47 @@ export async function moveEmail(ctx: MutationCtx, from: string, to: string): Pro
     );
     for (const code of unopened) await ctx.db.delete("authVerificationCodes", code._id);
   }
+  await moveListing(ctx, from, to);
+  await moveOwnRows(ctx, from, to);
+  await ctx.scheduler.runAfter(0, internal.signIn.emailMove.movePage, { from, to, table: EMAIL_TABLES[0]!, cursor: null });
+}
+
+/** Puts `to` on the allowed list in place of `from` (S25.7), once however it was listed already.
+ *  Asked of `isAllowed`, not of `from`'s row: the admin signs in with no row, and someone taken
+ *  off the list isn't put back on it by moving. */
+async function moveListing(ctx: MutationCtx, from: string, to: string): Promise<void> {
+  const wasAllowed = await isAllowed(ctx, from);
   const listed = await ctx.db
     .query("allowedEmails")
     .withIndex("by_email", (q) => q.eq("email", from))
     .unique();
-  if (listed !== null) await ctx.db.patch("allowedEmails", listed._id, { email: to });
-  await ctx.scheduler.runAfter(0, internal.signIn.emailMove.movePage, { from, to, table: EMAIL_TABLES[0]!, cursor: null });
+  if (listed !== null) await ctx.db.delete("allowedEmails", listed._id);
+  if (wasAllowed) await admitEmail(ctx, to);
+}
+
+/** `email`'s own rows, by table: those read as the only one a person has, or has for a switch or
+ *  patch. */
+const ownRowsOf = (ctx: MutationCtx, email: string) => ({
+  displayNames: ctx.db.query("displayNames").withIndex("by_email", (q) => q.eq("email", email)),
+  timeZones: ctx.db.query("timeZones").withIndex("by_email", (q) => q.eq("email", email)),
+  emailsOff: ctx.db.query("emailsOff").withIndex("by_email_and_kind", (q) => q.eq("email", email)),
+  lastLeagues: ctx.db.query("lastLeagues").withIndex("by_email", (q) => q.eq("email", email)),
+  patchBannerDismissals: ctx.db.query("patchBannerDismissals").withIndex("by_email_and_versionId", (q) => q.eq("email", email)),
+});
+
+/** Moves his own rows with the account, in place of any the new address held. Left to the pages,
+ *  one the open app saves again at `to` (his zone, the moment his email changes) would make two,
+ *  and every read of the pair throws. */
+async function moveOwnRows(ctx: MutationCtx, from: string, to: string): Promise<void> {
+  const his = ownRowsOf(ctx, from);
+  const held = ownRowsOf(ctx, to);
+  for (const table of Object.keys(his) as (keyof typeof his)[]) {
+    const tooMany = `${from} or ${to} has more than ${OWN_ROWS_MOST} rows in ${table}`;
+    const moving = await takeAllOrThrow<{ _id: Id<typeof table> }>(his[table], OWN_ROWS_MOST, tooMany);
+    if (moving.length === 0) continue;
+    for (const { _id } of await takeAllOrThrow<{ _id: Id<typeof table> }>(held[table], OWN_ROWS_MOST, tooMany)) await ctx.db.delete(table, _id);
+    for (const { _id } of moving) await ctx.db.patch(table, _id, { email: to });
+  }
 }
 
 /** One page of `table` moved from `from` to `to`, then the next page, or the next table's first. */

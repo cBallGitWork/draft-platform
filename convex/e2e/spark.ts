@@ -3,9 +3,10 @@ import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx } from "../_generated/server";
 import { FEWEST_TEAMS } from "../leagues/leagueLimits";
-import { everyLeague, takeAllOrThrow } from "../shared/cappedRead";
+import { everyLeague } from "../shared/cappedRead";
 import { teamsOf } from "../shared/leagueAccess";
 import { adminEmail } from "../signIn/allowedEmails";
+import { endSignIn } from "../signIn/deleteAccount";
 import { refuseUnlessE2E } from "./e2eGate";
 import { seededLeague } from "./seed";
 
@@ -22,9 +23,6 @@ export const MOST_ACCOUNTS = 7;
 const RUN_ID = /^spark-\d{12}-[a-z0-9]{4}$/;
 /** The run's emails' domain: example.com's, which never receives mail. */
 const SPARK_DOMAIN = "e2e.example.com";
-
-/** The most rows of one kind one account can hold: a run signs nobody in, so any is past a slip. */
-const MOST_ROWS = 50;
 
 /** Account `index`'s letter: A, B, C… */
 const letter = (index: number) => String.fromCharCode("a".charCodeAt(0) + index);
@@ -81,21 +79,7 @@ export const clearAccounts = internalMutation({
       const scheduledId = await ctx.scheduler.runAfter(0, internal.leagues.leagueDeletion.deleteForGood, { leagueId: league._id, tell: [] });
       await ctx.db.patch("leagues", league._id, { deletion: { by: adminEmail(), deletesAt: Date.now(), scheduledId } });
     }
-    for (const email of emails) {
-      const tooMany = `${email} has more than ${MOST_ROWS} rows of one kind: clear it by hand`;
-      for (const allowed of await takeAllOrThrow(ctx.db.query("allowedEmails").withIndex("by_email", (q) => q.eq("email", email)), MOST_ROWS, tooMany)) {
-        await ctx.db.delete("allowedEmails", allowed._id);
-      }
-      const user = await ctx.db.query("users").withIndex("email", (q) => q.eq("email", email)).unique();
-      if (user === null) continue;
-      for (const session of await takeAllOrThrow(ctx.db.query("authSessions").withIndex("userId", (q) => q.eq("userId", user._id)), MOST_ROWS, tooMany)) {
-        await ctx.db.delete("authSessions", session._id);
-      }
-      for (const account of await takeAllOrThrow(ctx.db.query("authAccounts").withIndex("userIdAndProvider", (q) => q.eq("userId", user._id)), MOST_ROWS, tooMany)) {
-        await ctx.db.delete("authAccounts", account._id);
-      }
-      await ctx.db.delete("users", user._id);
-    }
+    for (const email of emails) await endSignIn(ctx, email);
     const left: string[] = [];
     for (const email of emails) {
       if ((await ctx.db.query("users").withIndex("email", (q) => q.eq("email", email)).first()) !== null) left.push(`user ${email}`);

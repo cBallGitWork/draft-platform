@@ -3,6 +3,7 @@ import { internal } from "../../../convex/_generated/api";
 import { MOST_ACCOUNTS, sparkEmail } from "../../../convex/e2e/spark";
 import { E2E_FUNCTIONS_SETTING } from "../../../convex/outbound/deploymentSettings";
 import { teamsOf } from "../../../convex/shared/leagueAccess";
+import { HOUR_MS } from "../../../convex/shared/time";
 import { signInDeployment } from "../../support/convex/signIn.harness";
 import type { TestConvex } from "../../support/convex/test.harness";
 
@@ -78,6 +79,25 @@ test("clearing removes the run's people at once and deletes its league, telling 
   expect(allowed.map((row) => row.email).filter((email) => email.startsWith(RUN))).toEqual([]);
   const notices = await t.run((ctx) => ctx.db.query("emailSends").collect());
   expect(notices).toEqual([]);
+});
+
+test("clearing leaves none of a person's sessions, accounts, refresh tokens or codes behind", async () => {
+  const [{ userId, email }] = await make();
+  const inAnHour = Date.now() + HOUR_MS;
+  await t.run(async (ctx) => {
+    const sessionId = await ctx.db.insert("authSessions", { userId, expirationTime: inAnHour });
+    await ctx.db.insert("authRefreshTokens", { sessionId, expirationTime: inAnHour });
+    const accountId = await ctx.db.insert("authAccounts", { userId, provider: "resend", providerAccountId: email });
+    await ctx.db.insert("authVerificationCodes", { accountId, provider: "resend", code: "a-code", expirationTime: inAnHour });
+  });
+  await clear();
+  const left = await t.run(async (ctx) => [
+    ...(await ctx.db.query("authSessions").collect()),
+    ...(await ctx.db.query("authRefreshTokens").collect()),
+    ...(await ctx.db.query("authAccounts").collect()),
+    ...(await ctx.db.query("authVerificationCodes").collect()),
+  ]);
+  expect(left).toEqual([]);
 });
 
 test("clearing twice is harmless", async () => {

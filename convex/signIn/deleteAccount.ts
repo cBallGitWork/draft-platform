@@ -30,8 +30,9 @@ async function leaguesRunBy(ctx: QueryCtx, email: string): Promise<Doc<"leagues"
 }
 
 /** Ends `email`'s sign-in at once: his sessions and their refresh tokens, his accounts and their
- *  codes, his user, and his row on the beta's allowed list (S25.8). */
-async function endSignIn(ctx: MutationCtx, email: string): Promise<void> {
+ *  codes, his user, and his row on the beta's allowed list (S25.8). A Spark run's people go this
+ *  way too (e2e/spark.ts). */
+export async function endSignIn(ctx: MutationCtx, email: string): Promise<void> {
   const why = tooMany(email, "sign-in rows");
   for (const allowed of await takeAllOrThrow(ctx.db.query("allowedEmails").withIndex("by_email", (q) => q.eq("email", email)), MOST_ROWS, why)) {
     await ctx.db.delete("allowedEmails", allowed._id);
