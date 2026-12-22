@@ -96,7 +96,8 @@ longer counts, nor is it proposed.
   It runs after every good positions sync and every admin change to positions or how they count;
   `positionWarnings` keeps which steps each team was told, so each is told once, and forgets one
   that no longer stands. The admin removing a position by hand sends the same letter to each owner
-  who held it. Nobody is moved: he stays where he stands until his manager moves him.
+  who held it. A classic league's manager is told only of his players' lines (`S22.22`). Nobody is
+  moved: he stays where he stands until his manager moves him.
 
 ## Held, and read
 

@@ -15,6 +15,7 @@ import { askToStoreFinal, statusOf } from "../stats/matchStats";
 import { reopenForRead } from "../stats/matchStatsDue";
 import { queueRefresh } from "../stats/seasonPointsQueue";
 import { countedStats, moveSeasonTotals } from "../stats/seasonStats";
+import { recountGameweek } from "../stats/teamSeasonStats";
 import { rescoreGameweek } from "../table/finalScores";
 
 // The admin marks a match abandoned, or takes the mark back (#904; spec/05 S05.6, S05.7, S05.46,
@@ -78,9 +79,9 @@ async function markable(ctx: MutationCtx, fixtureCode: number): Promise<Doc<"fix
   return { ...fixture, gameweek: fixture.gameweek };
 }
 
-/** Deletes the match's records, taking what they added off each man's season totals and season
- *  points; returns its team sheets, whose they were and any live print's. Records written live and
- *  counted nowhere yet (livePrints.ts) have nothing to take off. */
+/** Deletes the match's records, taking what they added off each man's season totals, season
+ *  points and stars; returns its team sheets, whose they were and any live print's. Records written
+ *  live and counted nowhere yet (livePrints.ts) have nothing to take off. */
 async function dropRecords(ctx: MutationCtx, fixtureCode: number): Promise<number[]> {
   const rows = await matchRecordsOf(ctx, fixtureCode, "its abandonment");
   for (const row of rows) await ctx.db.delete("playerMatchStats", row._id);
@@ -95,6 +96,8 @@ async function dropRecords(ctx: MutationCtx, fixtureCode: number): Promise<numbe
     rows.map((row) => ({ playerCode: row.playerCode, fixtureCode, before: countedStats(row), after: {} })),
   );
   await queueRefresh(ctx, playerCodes);
+  // Named here: with the records gone, a lock's refresh of the match finds no one.
+  await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshThese, { playerCodes });
   return playerCodes;
 }
 
@@ -120,8 +123,9 @@ async function tellLeagues(ctx: MutationCtx, fixture: Doc<"fixtures"> & { gamewe
   }
 }
 
-/** One league's share: on the mark, its overrides in the match deleted; its gameweek scored again;
- *  and, where a squad holds a man on the match's team sheets or an override went, a letter to the league. */
+/** One league's share: on the mark, its overrides in the match deleted; its gameweek scored again,
+ *  and counted again in the stat race; and, where a squad holds a man on the match's team sheets or
+ *  an override went, a letter to the league. */
 export const inLeague = internalMutation({
   args: {
     leagueId: v.id("leagues"),
@@ -138,6 +142,7 @@ export const inLeague = internalMutation({
     if (league === null) return null;
     const overridesRemoved = abandoned ? await dropOverrides(ctx, league, fixtureCode) : [];
     await rescoreGameweek(ctx, league, gameweek);
+    await recountGameweek(ctx, leagueId, gameweek);
     if (overridesRemoved.length === 0 && !(await holdsAny(ctx, league, playerCodes))) return null;
     await recordEvent(ctx, leagueId, by, { kind: "matchAbandoned", fixtureCode, matchName, gameweek, abandoned, overridesRemoved });
     return null;

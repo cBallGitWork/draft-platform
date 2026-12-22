@@ -66,7 +66,7 @@ export function positionListFrom(row: RowFields, how: HowPositionsCount): Positi
   return positionsFrom(row, how).positions.map(({ position }) => position);
 }
 
-/** Approves what his starts give him now, and his label as it stands. */
+/** Approves the positions his starts have waiting in the queue, and his label as it stands. */
 export const approvePlayer = mutation({
   args: { code: v.number() },
   returns: v.null(),
@@ -74,6 +74,7 @@ export const approvePlayer = mutation({
     await adminOf(ctx);
     await approve(ctx, await heldRow(ctx, code));
     await ctx.runMutation(internal.positions.positionWarnings.warnEveryLeagueSoon, {});
+    await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshThese, { playerCodes: [code] });
     return null;
   },
 });
@@ -88,6 +89,7 @@ export const approveClub = mutation({
     const players = await currentPlayersAt(ctx, clubCode);
     for (const player of players) await approve(ctx, await heldRow(ctx, player.code));
     await ctx.runMutation(internal.positions.positionWarnings.warnEveryLeagueSoon, {});
+    await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshMoved, { cursor: null });
     return players.length;
   },
 });
@@ -100,6 +102,7 @@ export const setPosition = mutation({
     await adminOf(ctx);
     const row = await heldRow(ctx, code);
     await patchRow(ctx, row, { set: withOne(row.set, given), removed: withoutOne(row.removed, given) });
+    await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshThese, { playerCodes: [code] });
     return null;
   },
 });
@@ -114,6 +117,7 @@ export const removePosition = mutation({
     await ctx.runMutation(internal.positions.positionWarnings.warnOfAdminRemovalNow, { code, position: taken });
     await patchRow(ctx, row, { set: withoutOne(row.set, taken), removed: withOne(row.removed, taken) });
     await ctx.runMutation(internal.positions.positionWarnings.warnEveryLeagueSoon, {});
+    await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshThese, { playerCodes: [code] });
     return null;
   },
 });
@@ -274,9 +278,12 @@ export function findRow(ctx: QueryCtx, code: number): Promise<Row | null> {
   return ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", code)).unique();
 }
 
-/** Adds what his starts give him now to what the admin approved before, and confirms his label. */
+/** Adds the positions waiting in the admin's queue to what he approved before, and confirms his
+ *  label: never one a run elsewhere has already taken, which the queue doesn't show him and whose
+ *  approval would tell a manager he lost it (`S06.12`). */
 async function approve(ctx: MutationCtx, row: Row): Promise<void> {
-  const approved = positionsFromStarts(row.starts).positions.reduce(withOne, row.approved);
+  const { proposals } = positionsFrom(row, await howPositionsCount(ctx, EVERY_LEAGUE));
+  const approved = proposals.reduce(withOne, row.approved);
   await patchRow(ctx, row, { approved, confirmedLabel: row.plLabel });
 }
 
