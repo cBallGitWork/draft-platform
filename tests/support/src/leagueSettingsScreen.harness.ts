@@ -36,9 +36,9 @@ export const openTab = (tab: SettingsTab) => userEvent.click(screen.getByRole("b
 
 /** A box by its label. */
 export const box = (name: string) => screen.getByRole("textbox", { name }) as HTMLInputElement;
-/** Empties a box and types `text` into it. */
 /** A radio key by its label. */
 export const radio = (name: string) => screen.getByRole("radio", { name }) as HTMLInputElement;
+/** Empties a box and types `text` into it. */
 export async function fill(name: string, text: string) {
   await userEvent.clear(box(name));
   if (text !== "") await userEvent.type(box(name), text);
