@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { FunctionReference } from "convex/server";
-import { internal } from "../../../convex/_generated/api";
+import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { nextDeadline } from "../../../convex/gameweeks/deadline";
 import { leagueDeadlines } from "../../../convex/gameweeks/leagueDeadlines";
+import { setGameweekDeadline } from "../../../convex/gameweeks/setDeadline";
 import { NEVER_DUE } from "../../../convex/leagues/leagueChecks";
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { MINUTE_MS } from "../../../convex/shared/time";
@@ -11,6 +12,7 @@ import { WAIVER_CHECK_EVERY } from "../../../convex/waivers/waiverRun";
 import { firstRunFrom } from "../../../convex/waivers/waiverTimes";
 import { changeRules, HELD_FIRST_RULES, rulesWith } from "../../support/convex/leagueRules.harness";
 import { ANN, BOB } from "../../support/convex/leagues.harness";
+import { asAdmin } from "../../support/convex/positionsSync.harness";
 import { pendingJobs } from "../../support/convex/test.harness";
 import { ANNS_FIRST_DROP, SAKA, tradeLeague, type TradeLeague } from "../../support/convex/trades.harness";
 import { NEXT } from "../../support/convex/waivers.harness";
@@ -76,6 +78,18 @@ describe("the waiver cron", () => {
     const kickoff = await w.t.run(async (ctx) => (await ctx.db.query("fixtures").collect()).find(({ code }) => code === NEXT + 1)!);
     const { _id, _creationTime, ...sent } = kickoff;
     await w.t.mutation(internal.football.footballSync.upsertFixtures, { rows: [{ ...sent, kickoff: kickoff.kickoff! - MINUTE_MS }] });
+    expect(await waiverPass()).toEqual([w.leagueId]);
+  });
+
+  test("a match the admin moves to another gameweek wakes every league (#2417)", async () => {
+    await waiverPass();
+    await (await asAdmin(w.t)).mutation(api.gameweeks.matchMoves.move, { fixtureCode: NEXT + 1, gameweek: NEXT });
+    expect(await waiverPass()).toEqual([w.leagueId]);
+  });
+
+  test("a deadline set in test mode wakes every league", async () => {
+    await waiverPass();
+    await w.t.run((ctx) => setGameweekDeadline(ctx, NEXT, Date.now() + MINUTE_MS));
     expect(await waiverPass()).toEqual([w.leagueId]);
   });
 });

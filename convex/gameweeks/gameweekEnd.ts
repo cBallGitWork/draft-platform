@@ -1,29 +1,40 @@
 import type { QueryCtx } from "../_generated/server";
 import { scoreOf } from "../football/matchScores";
-import { gameweekFixtures } from "../shared/fixtures";
+import { datedCodes, gameweekFixtures } from "../shared/fixtures";
+import { abandonedOf } from "../stats/matchRecordReads";
 import { latestBegun, latestOf, type LeagueDeadlines } from "./deadline";
 import { seasonGameweekCount } from "./seasonGameweeks";
 import { isGameweekUsed, type WithUnusedGameweeks } from "./usedGameweeks";
 
 // When a gameweek is over: once begun it is under way until every match the feed still sends in it
-// is at full time. Waivers (../waivers/waiverLock.ts), trades (../trades/tradeShut.ts) and lineup
-// saves (../lineup/lineups.ts) all read it.
+// is at full time. A match postponed with no new date (spec/05 S05.4), or marked abandoned (S05.6),
+// counts as never played, so neither holds it open. Waivers (../waivers/waiverLock.ts), trades
+// (../trades/tradeShut.ts) and lineup saves (../lineup/lineups.ts) all read it.
 
-/** Whether a gameweek has a match not yet at full time, or with no score read yet: it is under way
- *  once begun, until its last match is over. */
+/** Whether a gameweek has a match not yet over, or with no score read yet: it is under way once
+ *  begun, until its last match is over. */
 export async function gameweekUnderWay(ctx: QueryCtx, gameweek: number): Promise<boolean> {
   return (await gameweekEnd(ctx, gameweek)).underWay;
 }
 
 /** Whether the gameweek is under way, and once it isn't, when its last match was first read at
- *  full time: null when one was there before that moment was kept (../football/matchScores.ts). */
+ *  full time, or marked abandoned: null when one was at full time before that moment was kept
+ *  (../football/matchScores.ts). */
 export async function gameweekEnd(ctx: QueryCtx, gameweek: number): Promise<{ underWay: true } | { underWay: false; endedAt: number | null }> {
-  const matches = await gameweekFixtures(ctx, gameweek, "whether its last match is over can't be told");
-  const scores = await Promise.all(matches.map(({ code }) => scoreOf(ctx, code)));
-  const over = scores.flatMap((score) => (score?.state === "fullTime" ? [score.fullTimeAt ?? null] : []));
-  if (over.length < scores.length) return { underWay: true };
-  const kept = over.filter((at): at is number => at !== null);
+  const matches = datedCodes(await gameweekFixtures(ctx, gameweek, "whether its last match is over can't be told"));
+  const over = (await Promise.all(matches.map((code) => matchOver(ctx, code)))).filter((end) => end !== null);
+  if (over.length < matches.length) return { underWay: true };
+  const kept = over.flatMap(({ at }) => (at === null ? [] : [at]));
   return { underWay: false, endedAt: kept.length < over.length ? null : latestOf(kept) };
+}
+
+/** When the match was over, at full time or as the admin marked it abandoned, or null while it isn't.
+ *  An abandoned match never reaches full time: the feeds read it as not started. */
+async function matchOver(ctx: QueryCtx, fixtureCode: number): Promise<{ at: number | null } | null> {
+  const score = await scoreOf(ctx, fixtureCode);
+  if (score?.state === "fullTime") return { at: score.fullTimeAt ?? null };
+  const abandoned = await abandonedOf(ctx, fixtureCode);
+  return abandoned === null ? null : { at: abandoned.at };
 }
 
 /** Whether the league is at `now` in a gameweek it doesn't play, from that gameweek's deadline

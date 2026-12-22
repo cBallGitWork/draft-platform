@@ -9,7 +9,7 @@ import { everyLeague, LEAGUES_READ_MOST, takeAllOrThrow } from "../shared/capped
 // never later than the earliest it could act (waiverRun.ts, tradeClose.ts), and whatever can bring
 // that moment earlier wakes the league, so it is looked at on the cron's next pass, as before: a
 // league made or unfrozen, its rules saved, its draft started, an offer made, and a kickoff the
-// football sync moves (every league). Nothing a manager sees changes.
+// football sync, the admin or test mode moves (every league). Nothing a manager sees changes.
 
 /** The two checks a league's row holds. */
 export type LeagueCheck = "waivers" | "offers";
