@@ -21,7 +21,7 @@ import {
 } from "./tradedPlayers";
 import { tradesShutReason } from "./tradeShutWords";
 import { squadCodes } from "../squads/squadPlace";
-import { limitsBroken, squadWarning } from "../squads/squads";
+import { limitsReader, squadWarning } from "../squads/squads";
 import { newlyBroken } from "../squads/limitsCompare";
 import { leagueOffers } from "./tradeClose";
 import { pickName } from "./tradeWords";
@@ -190,12 +190,8 @@ export const ofMyTeam = query({
     const squads = new Map<Id<"teams">, number[]>();
     for (const team of teams) squads.set(team._id, await squadCodes(ctx, team._id));
     const myCodes = squads.get(mine._id) ?? [];
-    const myLimitsNow = await limitsBroken(
-      ctx,
-      leagueId,
-      myCodes,
-      rules.squad,
-    );
+    const limitsBroken = await limitsReader(ctx, leagueId, rules.squad);
+    const myLimitsNow = await limitsBroken(myCodes);
 
     const shownTeams = await Promise.all(
       [mine, ...teams.filter((team) => team._id !== mine._id)].map(
@@ -249,10 +245,7 @@ export const ofMyTeam = query({
           note: offer.note ?? null,
           madeAt: offer.madeAt,
           reviewEndsAt: offer.review?.endsAt ?? null,
-          warnings: newlyBroken(
-            myLimitsNow,
-            await limitsBroken(ctx, leagueId, after, rules.squad),
-          ),
+          warnings: newlyBroken(myLimitsNow, await limitsBroken(after)),
         };
       }),
     );

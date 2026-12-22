@@ -17,7 +17,7 @@ import { SM_STATE, type RawFixture } from "../../../../convex/football/sportmonk
 import { SM_EVENT_TYPE } from "../../../../convex/football/sportmonks/sportmonksCommentary";
 import { freshConvex, silenceConsoleError } from "../../../support/convex/test.harness";
 import { SM, sportmonksLiveRead } from "../../../support/recorded/sportmonks.payloads";
-import { sync, ticks, useSportmonks } from "../../../support/convex/sportmonks.harness";
+import { mcCowanSent, sync, ticks, useSportmonks } from "../../../support/convex/sportmonks.harness";
 import { recordOf } from "../../../support/convex/teamPoints.harness";
 
 useSportmonks();
@@ -35,11 +35,6 @@ function oldFirm(stateId: number = SM_STATE.fullTime, change: (raw: RawFixture) 
 /** A man's whole record; his stats alone come from `recordOf`. */
 const sportmonksRecordOf = (records: ReturnType<typeof sportmonksPlayerStats>, player: number) =>
   records.find((record) => record.playerCode === player)!;
-
-/** McCowan came on with no `lineups.details` in the recording: give him some. */
-const mcCowanSent = (raw: RawFixture) => {
-  raw.lineups!.find((man) => man.player_id === SM.mcCowan)!.details = [{ type_id: 119, data: { value: 22 } }];
-};
 
 test("the recorded Scottish match maps to one record per named man, keyed on Sportmonks' ids", () => {
   const records = sportmonksPlayerStats(oldFirm());

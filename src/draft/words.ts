@@ -133,7 +133,7 @@ export const autoPickAside = (on: boolean) => (on ? "on auto-pick" : "you pick")
 export const timeoutsHead = "Timeouts";
 /** After "Timeouts 1 of 2": what the limit does, or that the league has none. */
 export const timeoutsWords = (limit: number | null) =>
-  limit === null ? "Your league never puts you on auto-pick." : `After ${limit} timeouts you go on auto-pick. It picks from your queue first, then the site's ranking.`;
+  limit === null ? "Your league never puts you on auto-pick." : `After ${limit === 1 ? "1 timeout" : `${limit} timeouts`} you go on auto-pick. It picks from your queue first, then the site's ranking.`;
 /** While on it: his last pick, if the draft made it (Craig, 5 Nov 2026, on #1100). */
 export const onAutoPickWords = (lastAutoSlot: string | null) =>
   lastAutoSlot === null

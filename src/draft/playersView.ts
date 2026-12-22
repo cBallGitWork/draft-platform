@@ -6,7 +6,7 @@
 import type { Position } from "../../convex/positions/positionTables";
 import { byName, compareFigures } from "../../convex/scouting/playersOrder";
 import type { OverviewStat } from "../../convex/draft/draftPlayers";
-import { folded } from "../scouting/findPlayers";
+import { folded } from "../../convex/shared/foldedLetters";
 import type { ListedPlayer } from "../scouting/seam";
 import type { RoomFigure } from "./seam";
 

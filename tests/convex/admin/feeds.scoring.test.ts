@@ -5,7 +5,7 @@
 import { expect, test } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import { BEHIND_SHOWN, CORRECTIONS_SHOWN } from "../../../convex/admin/feeds";
-import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
+import { HOUR_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import { feedsAt, holdMatch, holdStatus, T0 } from "../../support/convex/feeds.harness";
 import { freshConvex, type TestConvex } from "../../support/convex/test.harness";
 
@@ -88,4 +88,24 @@ test("as many corrections as the page lists, and no more, says nothing of more",
   const t = freshConvex();
   for (let index = 0; index < CORRECTIONS_SHOWN; index += 1) await recordCorrection(t, 1, index, T0 + index * MINUTE_MS);
   expect((await feedsAt(t, T0 + HOUR_MS)).moreCorrections).toBe(false);
+});
+
+test("S15.11: a correction is listed for 7 days, then gone", async () => {
+  const t = freshConvex();
+  await recordCorrection(t, 1, 7, T0);
+  await recordCorrection(t, 1, 8, T0 + HOUR_MS);
+  const listedAt = async (now: number) => (await feedsAt(t, now)).corrections.map(({ playerCode }) => playerCode);
+
+  expect(await listedAt(T0 + WEEK_MS - 1)).toEqual([8, 7]);
+  expect(await listedAt(T0 + WEEK_MS)).toEqual([8]);
+  expect(await listedAt(T0 + WEEK_MS + HOUR_MS)).toEqual([]);
+});
+
+test("S15.11: with only older corrections past the ones listed, the page says nothing of more", async () => {
+  const t = freshConvex();
+  for (let index = 0; index <= CORRECTIONS_SHOWN; index += 1) await recordCorrection(t, 1, index, T0 + index * MINUTE_MS);
+  // The oldest of the ones read has had its 7 days, so the one past them has too.
+  const { corrections, moreCorrections } = await feedsAt(t, T0 + MINUTE_MS + WEEK_MS);
+  expect(corrections).toHaveLength(CORRECTIONS_SHOWN - 1);
+  expect(moreCorrections).toBe(false);
 });

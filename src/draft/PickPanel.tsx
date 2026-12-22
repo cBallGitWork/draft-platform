@@ -48,7 +48,7 @@ import {
 // stays open once he picks.
 
 /** Where the reader's pick stands: his, on the clock at `slot`; another team's; paused; every pick
- *  made, in the 10 seconds before the draft ends (#1458); or not yet started (or over). */
+ *  made, from the 10 seconds before the draft ends on (#1458); or not yet started. */
 export type YourTurn = { kind: "yours"; slot: string; onTheClock: OnTheClock } | { kind: "notYours" | "paused" | "allPicked" | "notStarted" };
 
 /** How many of the player's main position and of his club the reader's squad holds, and the most

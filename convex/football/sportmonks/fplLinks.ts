@@ -9,6 +9,7 @@
 
 import type { Infer } from "convex/values";
 import type { sportmonksLinkKind } from "../../schema";
+import { folded } from "../../shared/foldedLetters";
 
 /** What is linked: a club, a man or a match. */
 export type LinkKind = Infer<typeof sportmonksLinkKind>;
@@ -26,8 +27,6 @@ export type Found = { code: number; fplCode: number | null; candidates: number[]
  *  again, and the FPL code it holds is taken. */
 export type HeldLinks = Record<LinkKind, ReadonlyMap<number, number>>;
 
-/** Letters no accent-stripping splits off: "Ødegaard" is "odegaard". */
-const LETTERS: Readonly<Record<string, string>> = { ø: "o", æ: "ae", œ: "oe", ß: "ss", ł: "l", đ: "d", ð: "d", þ: "th", ı: "i" };
 /** Words in a club's name that don't tell clubs apart: "AFC Bournemouth" is "Bournemouth". */
 const CLUB_FILLER = new Set(["fc", "afc"]);
 /** A club-name word FPL shortens: "Sheffield Utd" is "Sheffield United". */
@@ -35,13 +34,10 @@ const CLUB_WORDS: Readonly<Record<string, string>> = { utd: "united" };
 
 /** A name's words, lower case and unaccented: "Martin Ødegaard" is ["martin", "odegaard"]. */
 export function nameWords(name: string): string[] {
-  const plain = name
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .replace(/./gu, (letter) => LETTERS[letter] ?? letter)
-    .replace(/&/g, " and ");
-  return plain.split(/[^a-z0-9]+/).filter(Boolean);
+  return folded(name)
+    .replace(/&/g, " and ")
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
 }
 
 const joined = (words: string[]) => words.join(" ");

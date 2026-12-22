@@ -199,19 +199,9 @@ export const squads = query({
 
 /** The league's squad limits a squad of these players would break (spec/03, Squad make-up), as
  *  `squads` reads them: what a waiver claim is checked against (#1198). */
-export async function limitsBroken(
-  ctx: QueryCtx,
-  leagueId: Id<"leagues">,
-  playerCodes: readonly number[],
-  squad: LeagueRules["squad"] | null,
-): Promise<SquadWarning[]> {
-  return (await limitsReader(ctx, leagueId, squad))(playerCodes);
-}
-
-/** The squad limits a squad of these players would break, `limitsBroken` for many squads. */
 export type LimitsBroken = (playerCodes: readonly number[]) => Promise<SquadWarning[]>;
 
-/** `limitsBroken` kept for many squads: each player's club and positions read once, however many
+/** Reads the limits broken for many squads: each player's club and positions read once, however many
  *  squads ask after him (#1538), so a waiver run trying every claim stays clear of Convex's read
  *  limit. A caller that changes a player's club or positions takes a new reader to read them again. */
 export async function limitsReader(ctx: QueryCtx, leagueId: Id<"leagues">, squad: LeagueRules["squad"] | null): Promise<LimitsBroken> {

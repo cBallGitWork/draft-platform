@@ -1,5 +1,5 @@
 import { v, type Infer } from "convex/values";
-import type { Id } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
 import { classicFormationShape, leagueRulesShape } from "../rules/leagueRulesShape";
 import { classicFormationsOf, instructionsOf } from "../rules/firstRules";
@@ -10,7 +10,7 @@ import { clubByCode, playerByCode, unheldPlayerWords } from "../shared/players";
 import { workedOutNow } from "../positions/playerPositions";
 import { howPositionsCount } from "../positions/positionSettings";
 import { availability, position } from "../schema";
-import { availabilityOf } from "../availability/availability";
+import { availabilityOf, type Availability } from "../availability/availability";
 import { managerOf } from "../shared/leagueAccess";
 import { squadOf } from "../squads/squadPlace";
 import { shirtNumber } from "../squads/squadNumbers";
@@ -114,6 +114,11 @@ export const ofMyTeam = query({
   },
 });
 
+/** Whether he can play, as Tactics marks him, which league home's Your lineup and Mail's Needs you go
+ *  by too (S12.9, S16.7); null for one the football sync doesn't hold. */
+export const markOf = async (ctx: QueryCtx, player: Doc<"players"> | null): Promise<Availability | null> =>
+  player === null ? null : (await availabilityOf(ctx, player.code)).availability;
+
 /** The Tactics tab for `gameweek`, the one a save goes to. */
 async function openTactics(
   ctx: QueryCtx,
@@ -143,7 +148,7 @@ async function openTactics(
         flagged: positions.flatMap(({ position, flaggedElsewhere }) => (flaggedElsewhere === null ? [] : [{ position, startsElsewhere: flaggedElsewhere }])),
         number: await shirtNumber(ctx, member),
         stars: starsOf(playerCode),
-        availability: player === null ? null : (await availabilityOf(ctx, playerCode)).availability,
+        availability: await markOf(ctx, player),
         news: player?.news || null,
       };
     }),

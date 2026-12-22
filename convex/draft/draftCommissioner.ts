@@ -32,20 +32,23 @@ export const commissionerRefusals = {
   notStarted: pickRefusals.notStarted,
   over: pickRefusals.over,
   noPick: "No pick has been made yet, so there is none to undo.",
+  notLastPick: "The draft has moved on, so nothing was undone. Check the last pick and try again.",
   draftStarted: "The draft has started, so who picks for a team can no longer be changed.",
   hasManager: (teamName: string) => `${teamName} has a manager, who picks for it.`,
 };
 
-/** The commissioner undoes the last pick: its player leaves the squad, free to pick again, and its
- *  team is back on the clock. Refused to anyone who doesn't run the league, before the draft
- *  starts, before any pick is made and once the draft is over. */
+/** The commissioner undoes `pick`, the last one as he saw it: its player leaves the squad, free to
+ *  pick again, and its team is back on the clock. Refused to anyone who doesn't run the league,
+ *  before the draft starts, before any pick is made, once the draft is over, and when `pick` is no
+ *  longer the last, so he never undoes one he hasn't seen. */
 export const undoPick = mutation({
-  args: { leagueId: v.id("leagues") },
+  args: { leagueId: v.id("leagues"), pick: v.number() },
   returns: v.null(),
-  handler: async (ctx, { leagueId }) => {
+  handler: async (ctx, { leagueId, pick }) => {
     const { email, league } = await runnerOf(ctx, leagueId);
     const { draft, clock } = await liveClock(ctx, leagueId);
     const last = (await lastPickIn(ctx, leagueId)) ?? refuse(commissionerRefusals.noPick);
+    if (last.pick !== pick) refuse(commissionerRefusals.notLastPick);
     const { team, player } = await takeBackPick(ctx, leagueId, last, email);
     if (last.timeout !== undefined) {
       await ctx.db.patch("drafts", draft._id, { timeouts: afterUndoneTimeout(draft.timeouts, team._id, last.timeout) });

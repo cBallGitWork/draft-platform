@@ -6,6 +6,7 @@ import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
+import type { FlaggedStarter } from "../../../convex/home/yourGameweek";
 import type { LetterSummary } from "../../../convex/mail/mail";
 import { UNREAD_COUNTED } from "../../../convex/mail/mailLimits";
 import { MAIL_PATH, MY_TEAM_PATH, TRADES_PATH } from "../../../src/frame/menu";
@@ -172,8 +173,8 @@ describe("All, Needs you and Unread", () => {
 
   it("S16.7: Needs you and its count list each doubtful or out starter first, as Home's Mail does, each opening Tactics", async () => {
     const offer: LetterSummary = { ...mailLetter(2, false, null, "trade"), needsYou: true };
-    const flagged = (playerCode: number, name: string, chanceOfPlaying: number | null) => ({ playerCode, name, news: "Knock", chanceOfPlaying, kickoff: null });
-    const lineup = { set: true, flagged: [flagged(1, "Saka", 50), flagged(2, "Watkins", 0), flagged(3, "Rice", 100)] };
+    const flagged = (playerCode: number, name: string, availability: FlaggedStarter["availability"]) => ({ playerCode, name, availability, kickoff: null });
+    const lineup = { set: true, flagged: [flagged(1, "Saka", "doubtful"), flagged(2, "Watkins", "out")] };
     const app = openApp(MAIL_PATH, manager, { letters: [mailLetter(3, false), offer], home: { leagueHome: { ...quietHome, yours: { ...quietYours, lineup } } } });
     await lettersPanel();
     await userEvent.click(tab(mailTabWords(2, 3).needsYou));

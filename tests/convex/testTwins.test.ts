@@ -44,7 +44,6 @@ const STILL_TWINNED: string[] = [
   "tests/convex/availability/availability.test.ts defines synced",
   "tests/convex/draft/autoPickOrder.test.ts defines PALMER, SAKA",
   "tests/convex/draft/draftBoard.test.ts defines PALMER, SAKA",
-  "tests/convex/draft/draftCommissioner.test.ts defines undo",
   "tests/convex/draft/draftLists.test.ts defines as, namesOn",
   "tests/convex/draft/draftRanking.test.ts defines held",
   "tests/convex/draft/draftStart.test.ts defines as",

@@ -7,7 +7,7 @@ import type { LeagueRules } from "../../../convex/rules/leagueRulesShape";
 import { draftSteps, FIRST_PICK_MS, midfielder } from "../../support/convex/draft.harness";
 import { ARSENAL, CHELSEA, insertClubs, insertPlayers, setLines, type HeldPlayer } from "../../support/convex/footballRows.harness";
 import { changeEveryRules, NO_AREA_MINIMUMS } from "../../support/convex/leagueRules.harness";
-import { ANN, BOB, COMMISSIONER, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
+import { ANN, BOB, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 
 // A player with no position in the draft (spec/04, The picks, S04.34; Craig, 2 and 10 Dec 2026, on
@@ -43,10 +43,10 @@ describe("a player with no position (S04.34)", () => {
   });
 
   test("S04.34: can't be picked by his manager or the commissioner", async () => {
-    const { t, leagueId, teams, as, start, pick } = await noPositionLeague();
+    const { t, teams, start, pick, pickFor } = await noPositionLeague();
     await start();
     await expectRefused(pick(ANN, NEW), pickRefusals.noPosition(`Player ${NEW}`));
-    await expectRefused((await as(COMMISSIONER)).mutation(api.draft.draftPicks.pickFor, { leagueId, teamId: teams[0], playerCode: NEW }), pickRefusals.noPosition(`Player ${NEW}`));
+    await expectRefused(pickFor(teams[0], NEW), pickRefusals.noPosition(`Player ${NEW}`));
     expect(await t.run((ctx) => ctx.db.query("draftPicks").collect())).toEqual([]);
   });
 

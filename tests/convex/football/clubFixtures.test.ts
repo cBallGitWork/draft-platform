@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import {
+  clubPageOf,
   fixturesOf,
   type HeldMatch,
 } from "../../../convex/football/clubFixtures";
@@ -47,6 +48,15 @@ test("a club is at home where it is the match's home club and away where it is t
     { fixtureCode: 10, atHome: true, opponent: CHELSEA.code },
     { fixtureCode: 20, atHome: false, opponent: SPURS.code },
   ]);
+});
+
+test("S18.7: an abandoned match isn't the club's next, though its feed reads it as not kicked off again; its matches still list it", () => {
+  const abandoned: HeldMatch = { ...clubMatch(10, 1, ARSENAL, CHELSEA), abandoned: true };
+  const real = clubMatch(20, 2, SPURS, ARSENAL);
+  const { next, fixtures } = clubPageOf(ARSENAL, [abandoned, real], () => 1);
+  expect(next?.fixtureCode).toBe(20);
+  expect(fixtures.map(({ fixtureCode }) => fixtureCode)).toEqual([10, 20]);
+  expect(clubPageOf(ARSENAL, [abandoned], () => 1).next).toBeNull();
 });
 
 test("the preview's Arsenal plays half its season at home and half away", () => {

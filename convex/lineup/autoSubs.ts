@@ -10,6 +10,7 @@ import {
   OUT_OF_POSITION,
   STARTER_COUNT,
   lineupProblems,
+  type ClassicLineup,
   type Lineup,
   type LineupMode,
   type LineupProblem,
@@ -125,7 +126,7 @@ export function autoSubs(
   const placed = new Set(
     asSaved.bench.filter((playerCode) => {
       playOf(playerCode);
-      const held = mode.classic ? { positions: NO_POSITIONS, line: mode.lines.get(playerCode) ?? null } : { positions: positionsOf(weighed, playerCode), line: null };
+      const held = mode.classic ? { positions: NO_POSITIONS, line: lineOf(mode.lines, playerCode) } : { positions: positionsOf(weighed, playerCode), line: null };
       return hasPosition(held, mode.classic);
     }),
   );
@@ -295,4 +296,12 @@ function positionsOf(positions: PlayerPositions, playerCode: PlayerCode) {
   const playerPositions = positions.get(playerCode);
   if (playerPositions === undefined) throw new Error(`Auto-subs need player ${playerCode}'s positions`);
   return playerPositions;
+}
+
+/** His line, null for a player who has none (`S22.23`): one the caller never gave is a slip of its
+ *  own, never read as none (#3301). */
+function lineOf(lines: ClassicLineup["lines"], playerCode: PlayerCode) {
+  const line = lines.get(playerCode);
+  if (line === undefined) throw new Error(`Auto-subs need player ${playerCode}'s line`);
+  return line;
 }

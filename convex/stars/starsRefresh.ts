@@ -34,7 +34,9 @@ import type { ScoringSet } from "../scoring/scoringSet";
 // stars isn't sent them again for nothing. A row rates the roles his positions gave him when it was
 // worked out, so after each good positions sync (positionsSync.ts's `record`) every player whose
 // row no longer rates the roles his positions give him now is worked out again (#2953): one placed
-// after his matches locked had no row and showed "—", as if he had never played.
+// after his matches locked had no row and showed "—", as if he had never played. The admin changing
+// a player's positions, or how they count, has it done at once, and so does his marking a match
+// abandoned, for the men who were in it.
 //
 // A player gone from the Premier League keeps his stars while a squad in any league holds him. One
 // whom no squad holds stays in the pools until the next refresh of everyone drops his row: a lock
@@ -85,6 +87,20 @@ export const refreshMatch = internalMutation({
   },
 });
 
+/** These players' rows worked out again, then everyone ranked again: after the admin changes one's
+ *  positions, or marks a match they were in abandoned. With no row held yet it writes none, so the
+ *  first lock still does every player. */
+export const refreshThese = internalMutation({
+  args: { playerCodes: v.array(v.number()) },
+  returns: v.null(),
+  handler: async (ctx, { playerCodes }) => {
+    if ((await ctx.db.query("playerRoleStars").first()) === null) return null;
+    await refreshPlayers(ctx, playerCodes);
+    await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.rank, {});
+    return null;
+  },
+});
+
 /** Every current player's row worked out again, a page from `cursor` (null for the first) a run;
  *  after the last, the gone players' (refreshGone), then everyone ranked. */
 export const refreshAll = internalMutation({
@@ -104,7 +120,7 @@ export const refreshAll = internalMutation({
 
 /** Every current player whose row doesn't rate the roles his positions give him now (`ratesRoles`)
  *  worked out again, a page from `cursor` (null for the first) a run; after the last, everyone
- *  ranked. A good positions sync calls it. */
+ *  ranked. A good positions sync calls it, and the admin's changes to many players at once. */
 export const refreshMoved = internalMutation({
   args: { cursor: v.union(v.string(), v.null()) },
   returns: v.null(),

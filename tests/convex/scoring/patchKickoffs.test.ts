@@ -69,6 +69,20 @@ describe("a waiting patch whose gameweek's first kickoff moves", () => {
     expect(await inGameweek(GAMEWEEK + 1)).toEqual(EDITED_AGAIN);
   });
 
+  test.each([
+    ["earlier", -DAY_MS],
+    ["later", DAY_MS],
+  ])("%s, takes every patch announced for it, the last announced still the one it plays (S14.14, S14.26)", async (_, moved) => {
+    await patch(EDITED, siteDeadlineOf(GAMEWEEK));
+    await patch(EDITED_AGAIN, siteDeadlineOf(GAMEWEEK));
+
+    await moveOpener(GAMEWEEK, kickoffOf(GAMEWEEK) + moved);
+
+    expect(await takesEffectAt()).toEqual([siteDeadlineOf(GAMEWEEK) + moved, siteDeadlineOf(GAMEWEEK) + moved]);
+    expect(await inGameweek(GAMEWEEK - 1)).toEqual(FIRST_SCORING);
+    expect(await inGameweek(GAMEWEEK)).toEqual(EDITED_AGAIN);
+  });
+
   test("announced at a moment no gameweek starts at, it has no gameweek to follow", async () => {
     const between = siteDeadlineOf(GAMEWEEK) - HOUR_MS;
     await patch(EDITED, between);

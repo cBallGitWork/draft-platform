@@ -11,6 +11,7 @@ import { namedCategories, namedCategoriesOf, roleLine, roleLineOf } from "../sco
 import { gameModeOf, gameModeShape } from "../rules/gameMode";
 import { seasonRules } from "../rules/rulesHistory";
 import { siteScoringAt, siteVersionByGameweek } from "../scoring/siteVersions";
+import { inTenths } from "../scoring/values";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { premierLeagueOnly } from "../shared/competitions";
 import { memberOf } from "../shared/leagueAccess";
@@ -239,7 +240,7 @@ async function lastSeasonLine(ctx: QueryCtx, playerCode: number, positions: read
     if (match === null) continue;
     appearances += 1;
     minutes += match.stats[MINUTES_STAT] ?? 0;
-    basePoints(match.stats, set, positions, line).forEach(({ total }, index) => (points[index] += total ?? 0));
+    basePoints(match.stats, set, positions, line).forEach(({ total }, index) => (points[index] = inTenths(points[index] + (total ?? 0))));
   }
   return { season, played: { appearances, minutes, points } };
 }

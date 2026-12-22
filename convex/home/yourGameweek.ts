@@ -4,6 +4,7 @@ import type { QueryCtx } from "../_generated/server";
 import { lineupInGameweek } from "../lineup/lineups";
 import { namedMan } from "../matchup/matchupShape";
 import { byPitchOrder, heldCell } from "../lineup/pitch";
+import { markOf } from "../lineup/tactics";
 import { waiverRulesShape } from "../rules/leagueRulesShape";
 import { rulesInForceNow } from "../rules/rulesHistory";
 import { scoreOf, scoreOnly } from "../football/matchScores";
@@ -15,7 +16,8 @@ import { claimsOf } from "../waivers/waiverClaims";
 
 // League home's panels on the reader's own team (#1976; Craig, 13 Nov 2026, on #1976): the deadline
 // strip's Your lineup and Claims close, Your squad news, and the Premier League's gameweek with his
-// players and his opponent's. Flagged means FPL gives him a news note, shown word for word.
+// players and his opponent's. Your squad news is each player FPL gives a note, word for word; Your
+// lineup flags a starter by his availability, as the auto team and the deadline letter judge him.
 
 /** A player FPL gives a news note. */
 const flaggedPlayer = v.object({
@@ -28,9 +30,15 @@ const flaggedPlayer = v.object({
 });
 export type FlaggedPlayer = Infer<typeof flaggedPlayer>;
 
-/** A flagged starter, with his club's first kickoff this gameweek: null while it has none dated.
- *  From it on, Your lineup leaves him out (homeAt.ts's `flaggedStartersAt`). */
-const flaggedStarter = v.object({ ...flaggedPlayer.fields, kickoff: v.union(v.number(), v.null()) });
+/** A starter who is out or doubtful (S12.9), which Mail's Needs you lists too (S16.7). */
+const flaggedStarter = v.object({
+  playerCode: v.number(),
+  name: v.string(),
+  availability: v.union(v.literal("out"), v.literal("doubtful")),
+  /** His club's first kickoff this gameweek: null while it has none dated. From it on, Your lineup
+   *  leaves him out (homeAt.ts's `flaggedStartersAt`). */
+  kickoff: v.union(v.number(), v.null()),
+});
 export type FlaggedStarter = Infer<typeof flaggedStarter>;
 
 const premierLeagueMatch = v.object({
@@ -47,7 +55,7 @@ const premierLeagueMatch = v.object({
 });
 
 export const yourGameweek = v.object({
-  /** His squad's flagged players, in the order they joined it. */
+  /** His squad's players with a note, in the order they joined it. */
   squadNews: v.array(flaggedPlayer),
   /** His lineup in this gameweek: null with no gameweek; `set` false while he has none saved, else
    *  its flagged starters in the pitch's order. */
@@ -65,7 +73,7 @@ export type YourGameweek = Infer<typeof yourGameweek>;
 type HeldPlayer = Doc<"players">;
 /** This gameweek, and the teams `team` meets in it (a league average or a bye is none). */
 export type ThisGameweek = { gameweek: number; opponents: readonly Id<"teams">[] };
-const flagged = (player: HeldPlayer): FlaggedPlayer[] =>
+const newsOf = (player: HeldPlayer): FlaggedPlayer[] =>
   player.news ? [{ playerCode: player.code, name: player.name, news: player.news, chanceOfPlaying: player.chanceOfPlaying ?? null }] : [];
 
 async function heldSquad(ctx: QueryCtx, teamId: Id<"teams">): Promise<HeldPlayer[]> {
@@ -81,7 +89,7 @@ export async function yourGameweekOf(
 ): Promise<YourGameweek> {
   const squad = await heldSquad(ctx, team._id);
   return {
-    squadNews: squad.flatMap(flagged),
+    squadNews: squad.flatMap(newsOf),
     lineup: current === undefined ? null : await lineupOf(ctx, leagueId, team._id, current.gameweek, squad),
     // The run times in force, as the run reads them: a change saved mid-gameweek shows from its deadline (S03.11).
     waiverRuns: (await rulesInForceNow(ctx, leagueId)).waivers.runs,
@@ -106,13 +114,17 @@ async function lineupOf(ctx: QueryCtx, leagueId: Id<"leagues">, teamId: Id<"team
   const byCode = new Map(squad.map((player) => [player.code, player]));
   const starters = lineup.starters.toSorted((one, other) => byPitchOrder(heldCell(one), heldCell(other)));
   // A begun gameweek's lineup is its squad at the deadline, so a starter who has left since still
-  // starts and is read on his own; one the football sync doesn't hold has no note to flag.
+  // starts and is read on his own; one the football sync doesn't hold has no availability to flag.
   const players = await Promise.all(starters.map(({ playerCode }) => byCode.get(playerCode) ?? playerByCode(ctx, playerCode)));
   const kickoffs = clubsKickoffs(await gameweekFixtures(ctx, gameweek, "league home's Your lineup would be cut short"));
-  return {
-    set: true,
-    flagged: players.flatMap((player) => (player === null ? [] : flagged(player).map((each) => ({ ...each, kickoff: kickoffs.get(player.clubCode) ?? null })))),
-  };
+  const flagged = await Promise.all(
+    players.map(async (player): Promise<FlaggedStarter[]> => {
+      const availability = await markOf(ctx, player);
+      if (player === null || availability === null || availability === "available") return [];
+      return [{ playerCode: player.code, name: player.name, availability, kickoff: kickoffs.get(player.clubCode) ?? null }];
+    }),
+  );
+  return { set: true, flagged: flagged.flat() };
 }
 
 async function premierLeagueOf(ctx: QueryCtx, current: ThisGameweek, squad: readonly HeldPlayer[]) {

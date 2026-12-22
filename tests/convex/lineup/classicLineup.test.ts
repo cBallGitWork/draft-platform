@@ -117,12 +117,18 @@ describe("a classic league's auto-subs", () => {
 
   test("S22.23 a bench player with no line is never brought on, and nothing throws", () => {
     const { lineup, mode } = classic(["CM", "CM"]);
-    const noLine = { ...mode, lines: new Map([...mode.lines].filter(([code]) => code !== FIRST)) };
+    const noLine = { ...mode, lines: new Map([...mode.lines, [FIRST, null] as const]) };
     const result = subbedIn({ lineup, mode: noLine }, [LEFT_MIDFIELDER]);
     expect(result.substitutions.map(({ off, on }) => [off, on])).toEqual([[LEFT_MIDFIELDER, SECOND]]);
 
     const alone = classic(["CM"]);
-    const noneLeft = { ...alone.mode, lines: new Map([...alone.mode.lines].filter(([code]) => code !== FIRST)) };
+    const noneLeft = { ...alone.mode, lines: new Map([...alone.mode.lines, [FIRST, null] as const]) };
     expect(subbedIn({ lineup: alone.lineup, mode: noneLeft }, [LEFT_MIDFIELDER]).unfilled).toEqual([LEFT_MIDFIELDER]);
+  });
+
+  test("S22.23 a bench player whose line the caller never gave throws, even with no sub needed: only null says he has none", () => {
+    const { lineup, mode } = classic(["CM", "CM"]);
+    const forgotten = { ...mode, lines: new Map([...mode.lines].filter(([code]) => code !== FIRST)) };
+    expect(() => subbedIn({ lineup, mode: forgotten }, [])).toThrow(`Auto-subs need player ${FIRST}'s line`);
   });
 });

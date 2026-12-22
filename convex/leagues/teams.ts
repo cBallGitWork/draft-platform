@@ -32,6 +32,7 @@ import { draftHasStarted, draftOf } from "../draft/draftRow";
 import { rescheduleIfOnTheClock } from "../draft/draftClock";
 import { afterTakeBack } from "../draft/draftTimeouts";
 import { clearDraftLists } from "../draft/draftLists";
+import { clearShortlist } from "../scouting/shortlist";
 
 // A league's teams and their managers (#24, spec/13, Teams and Leaving). Each change files an
 // event for Mail (#26). One manager runs one team; a team whose manager goes stays, vacated.
@@ -107,6 +108,8 @@ export async function putOnTeam(
     if (draft?.timeouts !== undefined) await ctx.db.patch("drafts", draft._id, { timeouts: afterTakeBack(draft.timeouts, vacated._id) });
     // And with empty lists: auto-pick used the old manager's while the team had none, and he never sees them (S04.15).
     await clearDraftLists(ctx, vacated._id);
+    // And an empty shortlist; the team's scout reports and saved tactics stay with it (S19.7).
+    await clearShortlist(ctx, vacated._id);
     // And a trade of the team's in review is now his: if he was its reviewer, it goes to whoever is next (spec/08).
     await passReviews(ctx, league._id);
     ({ _id: teamId, name: teamName } = vacated);
@@ -177,7 +180,8 @@ export async function leaveTeam(ctx: MutationCtx, team: Doc<"teams">, email: str
 
 /** The team loses its manager, `email`, by removal or leaving alike (spec/13, Leaving): a pick of
  *  its on the clock is made at once, their live invites to the league are cancelled (#133), and
- *  their ask to be its commissioner ends, so another manager can ask (S01.7).
+ *  their ask to be its commissioner ends, so another manager can ask (S01.7). A co-commissioner's
+ *  role ends too (S13.14), and a trade waiting on their review goes to whoever reviews it now.
  *  With no manager it is on the auto team (spec/09), so its open trade offers close (spec/08) and
  *  its pending waiver claims are withdrawn (#1464). Each caller files its own event after. */
 async function vacateTeam(ctx: MutationCtx, team: Doc<"teams">, email: string): Promise<void> {
@@ -187,6 +191,12 @@ async function vacateTeam(ctx: MutationCtx, team: Doc<"teams">, email: string): 
   await withdrawClaimsOfTeam(ctx, team);
   await cancelLiveInvites(ctx, team.leagueId, email);
   await endAskOf(ctx, team.leagueId, email);
+  // Not getLeague, which refuses a league being deleted: a manager can still delete his account then.
+  const league = await ctx.db.get("leagues", team.leagueId);
+  if (email === league?.coCommissionerEmail) {
+    await ctx.db.patch("leagues", league._id, { coCommissionerEmail: undefined });
+    await passReviews(ctx, league._id);
+  }
 }
 
 /** spec/04, Auto-pick (S04.5): a team that has just lost its manager while its pick is on the clock is

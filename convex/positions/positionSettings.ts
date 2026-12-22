@@ -33,6 +33,7 @@ export const setApproveMode = mutation({
     await adminOf(ctx);
     await saveSetting(ctx, "positionsApproveMode", mode);
     await ctx.runMutation(internal.positions.positionWarnings.warnEveryLeagueSoon, {});
+    await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshMoved, { cursor: null });
     return null;
   },
 });
@@ -50,6 +51,7 @@ export const setChangeThresholds = mutation({
     await saveSetting(ctx, "positionsFlagAfter", flagAfter);
     await saveSetting(ctx, "positionsRemoveAfter", removeAfter);
     await ctx.runMutation(internal.positions.positionWarnings.warnEveryLeagueSoon, {});
+    await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshMoved, { cursor: null });
     return null;
   },
 });

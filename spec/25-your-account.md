@@ -43,6 +43,8 @@ Feature 25 of [SPEC.md](../SPEC.md). Only Craig's answers: `/grill` on Your acco
 - It works as leaving each of his leagues: his team stays, and the auto team runs it until a new
   manager takes over (`spec/13` Leaving, `S13.3`; Craig, 8 Dec 2026). `S25.9`
 - It is refused while he is a league's commissioner, naming the leagues, and telling him to hand
-  the role on first (Craig, 8 Dec 2026). `S25.10`
+  the role on first (Craig, 8 Dec 2026). A co-commissioner, or the manager running a league until a
+  commissioner is named, is refused the same way, and told to step down from the role first (Craig,
+  10 Dec 2026, on #3040). `S25.10`
 - His email is erased, and letters that named him show "Caretaker" in his place: "Caretaker"
   (Craig, 8 Dec 2026, to Claude's "a former manager"). `S25.11`

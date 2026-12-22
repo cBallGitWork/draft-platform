@@ -9,8 +9,8 @@ import { upsertScore } from "../../../../convex/football/matchScores";
 import type { ScoreRead } from "../../../../convex/football/scoreReads";
 import type { SportmonksFeed } from "../../../../convex/shared/feedSchedule";
 import { freshConvex, silenceConsoleError, everyJobRuns, clockRunsTo } from "../../../support/convex/test.harness";
-import { SM, sportmonksLiveRead, sportmonksSeason } from "../../../support/recorded/sportmonks.payloads";
-import { fakeSportmonks, LIVE_NOW, REFUSED, SCOTTISH, SEASON_ID, sync, syncs, ticks, useSportmonks, WRITES } from "../../../support/convex/sportmonks.harness";
+import { SM, sportmonksSeason } from "../../../support/recorded/sportmonks.payloads";
+import { fakeSportmonks, fullTimeRead, LIVE_NOW, REFUSED, SCOTTISH, SEASON_ID, sync, syncs, ticks, useSportmonks, WRITES } from "../../../support/convex/sportmonks.harness";
 
 useSportmonks();
 
@@ -120,9 +120,7 @@ test("during a Scottish match the tick reads it in one call and writes its lineu
 test("a match read at full time is no longer live, so the next tick calls nothing and writes no row", async () => {
   const t = freshConvex();
   await sync(t);
-  const read = sportmonksLiveRead();
-  read.data[0].state_id = 5;
-  vi.stubGlobal("fetch", vi.fn(async () => Response.json(read)));
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json(fullTimeRead())));
   await t.action(internal.football.sportmonks.sportmonksLive.tick, {});
   const fetch = fakeSportmonks();
   vi.stubGlobal("fetch", fetch);

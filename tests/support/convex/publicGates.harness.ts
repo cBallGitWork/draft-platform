@@ -64,7 +64,6 @@ export const gates: Record<string, Gate> = {
   "admin/testMode:nextWaiverRun": "admin",
   "auth:isAuthenticated": "open",
   "availability/availability:forAdmin": "admin",
-  "availability/availability:ofPlayer": "admin",
   "availability/availability:set": "admin",
   "availability/availability:setByHand": "admin",
   "balanceLab/balanceLabRun:run": "admin",

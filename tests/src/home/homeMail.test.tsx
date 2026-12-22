@@ -4,6 +4,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import type { FlaggedStarter } from "../../../convex/home/yourGameweek";
 import type { LetterSummary } from "../../../convex/mail/mail";
 import { MAIL_PATH, MY_TEAM_PATH } from "../../../src/frame/menu";
 import { loadingWords, MAIL_TITLE } from "../../../src/home/words";
@@ -16,8 +17,8 @@ import { manager, panel } from "../../support/src/shell.harness";
 describe("Mail", () => {
   const letter: LetterSummary = { ...mailLetter(1, false), subject: "Draft night", body: "Friday at eight." };
   const offer: LetterSummary = { ...mailLetter(2, false, null, "trade"), subject: "Trade offer: Rice for Palmer", needsYou: true };
-  const flagged = (playerCode: number, name: string, chanceOfPlaying: number | null) => ({ playerCode, name, news: "Knock", chanceOfPlaying, kickoff: null });
-  const lineup = { set: true, flagged: [flagged(1, "Saka", 50), flagged(2, "Watkins", 0), flagged(3, "Rice", 100)] };
+  const flagged = (playerCode: number, name: string, availability: FlaggedStarter["availability"]) => ({ playerCode, name, availability, kickoff: null });
+  const lineup = { set: true, flagged: [flagged(1, "Saka", "doubtful"), flagged(2, "Watkins", "out")] };
   const needsYouTab = (mail: HTMLElement) => within(mail).getByRole("radio", { name: new RegExp(`^${needsYouWords}`) }) as HTMLInputElement;
 
   it("S12.15 S16.7: opens on Needs you: each doubtful or out starter, opening Tactics, then each letter waiting on you, opening Mail", async () => {

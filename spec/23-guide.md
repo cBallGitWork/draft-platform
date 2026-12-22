@@ -33,6 +33,8 @@ Feature 23 of [SPEC.md](../SPEC.md). Only Craig's answers: `/grill guide`, four 
 
 - Sections down the left and the open entry on the right, like FM's manual, with a search box on
   top (Craig, 18 Nov 2026, picked layout A of three throwaway mock-ups, with the search). `S23.10`
+- The search matches the admin's entries and the formation entries alike, from the start of a word:
+  "prov" finds "prov.", not "improve" (Craig, 10 Dec 2026, on #3170). `S23.20`
 
 ## Hover help
 

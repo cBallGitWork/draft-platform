@@ -5,6 +5,7 @@
 
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import type { FlaggedStarter } from "../../../convex/home/yourGameweek";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { firstRunFrom } from "../../../convex/waivers/waiverTimes";
 import { draftBoxLabel, lineupNotSetWords, lineupSetWords, locksLabel, noFigureWords, seasonBoxLabel, seasonOverWords, stripBoxes, stripLabel, weekdayTimeWords } from "../../../src/home/words";
@@ -16,7 +17,7 @@ const gameweekNine = { gameweek: 9, fixtures: [homeFixture("Team 1", "Team 2")],
 /** League home in gameweek 9's head-to-heads, the gameweek the strip shows. */
 const inNine = { stage: { kind: "season", gameweek: 9 }, thisGameweek: gameweekNine } as const;
 const MONDAY_EIGHT = [{ day: "monday", hour: 20, minute: 0 }] as const;
-const flagged = (name: string, chanceOfPlaying: number | null, playerCode = name.length) => ({ playerCode, name, news: `${name}'s news`, chanceOfPlaying, kickoff: null });
+const flagged = (name: string, availability: FlaggedStarter["availability"], playerCode = name.length) => ({ playerCode, name, availability, kickoff: null });
 const boxes = async () => within(await screen.findByRole("list", { name: stripLabel })).getAllByRole("listitem").map((box) => box.textContent);
 
 describe("the title plate and the deadline strip", () => {
@@ -26,7 +27,7 @@ describe("the title plate and the deadline strip", () => {
       ...inNine,
       deadline,
       table: [homeRow(1, "Kroos Control", { points: 19 }), homeRow(2, "Saka Potatoes", { points: 18, mine: true })],
-      yours: { ...quietYours, lineup: { set: true, flagged: [flagged("Saka", 75), flagged("Watkins", 0)] }, waiverRuns: [...MONDAY_EIGHT], claims: 2 },
+      yours: { ...quietYours, lineup: { set: true, flagged: [flagged("Saka", "doubtful"), flagged("Watkins", "out")] }, waiverRuns: [...MONDAY_EIGHT], claims: 2 },
     });
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe(`${league.name}GW9`);
     const [locks, lineup, claims, table] = stripBoxes(locksLabel(9));
@@ -43,8 +44,8 @@ describe("the title plate and the deadline strip", () => {
   });
 
   it.each([
-    ["out at 0%", { set: true, flagged: [flagged("Watkins", 0)] }, "Watkins out"],
-    ["his name alone with no chance given", { set: true, flagged: [flagged("Tonali", null)] }, "Tonali"],
+    ["his name and out", { set: true, flagged: [flagged("Watkins", "out")] }, "Watkins out"],
+    ["his name and doubtful", { set: true, flagged: [flagged("Tonali", "doubtful")] }, "Tonali doubtful"],
     ["Set with nobody flagged", { set: true, flagged: [] }, lineupSetWords],
     ["Not set with no lineup saved", { set: false, flagged: [] }, lineupNotSetWords],
   ])("Your line-up says %s", async (_, lineup, words) => {

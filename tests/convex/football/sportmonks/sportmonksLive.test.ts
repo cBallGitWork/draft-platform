@@ -8,13 +8,16 @@ import { internal } from "../../../../convex/_generated/api";
 import type { MutationCtx } from "../../../../convex/_generated/server";
 import { sides } from "../../../../convex/football/sportmonks/sportmonks";
 import { writeMatch, writePlayerStats } from "../../../../convex/football/sportmonks/sportmonksLive";
+import { LIVE_WINDOW_MS } from "../../../../convex/shared/dueMatches";
+import { upsertScore } from "../../../../convex/football/matchScores";
 import { blankGoalAssists } from "../../../../convex/football/sportmonks/sportmonksAssists";
 import { ASSIST_RULE } from "../../../../convex/football/sportmonks/sportmonksAssistRule";
 import { mapSportmonksMatch } from "../../../../convex/football/sportmonks/sportmonksMatch";
+import type { RawFixture } from "../../../../convex/football/sportmonks/sportmonksRaw";
 import { halfTimeReached, sportmonksPlayerStats } from "../../../../convex/football/sportmonks/sportmonksPlayerStats";
-import { freshConvex, type TestConvex } from "../../../support/convex/test.harness";
+import { freshConvex, silenceConsoleError, type TestConvex } from "../../../support/convex/test.harness";
 import { SM, sportmonksLiveRead } from "../../../support/recorded/sportmonks.payloads";
-import { SCOTTISH, sync, useSportmonks } from "../../../support/convex/sportmonks.harness";
+import { fullTimeRead, SCOTTISH, sync, useSportmonks } from "../../../support/convex/sportmonks.harness";
 
 useSportmonks();
 
@@ -111,4 +114,61 @@ test("#1422: a played round is read once, after the live tick's window, for the 
   expect(stats.some(({ fixtureCode }) => fixtureCode === SM.oldFirm)).toBe(true);
 
   await expect(t.action(live.readRound, { competition: competition!, gameweek: 999 })).rejects.toThrow("holds no matches in gameweek 999");
+});
+
+// The read that finds full time can come before Sportmonks has sent everything (S07.10, S07.13):
+// the match is read on until every man who played has his stats.
+const answers = (read: ReturnType<typeof sportmonksLiveRead>) => {
+  const fetch = vi.fn(async () => Response.json(read));
+  vi.stubGlobal("fetch", fetch);
+  return fetch;
+};
+const statStates = (t: TestConvex) => t.run(async (ctx) => (await ctx.db.query("sportmonksPlayerMatchStats").collect()).map(({ state }) => state));
+const mcCowanUnsent = (raw: RawFixture) => {
+  raw.lineups!.find((man) => man.player_id === SM.mcCowan)!.details = [];
+};
+const missingGoal = (raw: RawFixture) => {
+  raw.events = raw.events!.filter((event) => event.id !== 504);
+};
+const EVERY_MAN_COMPLETE = Array(4).fill("complete");
+
+test.each([
+  ["whose goals don't add up to its score yet", missingGoal],
+  ["with a man who played not sent yet", mcCowanUnsent],
+])("S07.13: a full-time read %s is filled by the next tick, the match's last", async (_, change) => {
+  silenceConsoleError();
+  const t = freshConvex();
+  await sync(t);
+  answers(sportmonksLiveRead());
+  await t.action(live.tick, {});
+  answers(fullTimeRead(change));
+  await t.action(live.tick, {});
+  expect(await statStates(t)).not.toContain("complete");
+
+  answers(fullTimeRead());
+  await t.action(live.tick, {});
+  expect(await statStates(t)).toEqual(EVERY_MAN_COMPLETE);
+  const after = answers(fullTimeRead());
+  await t.action(live.tick, {});
+  expect(after).not.toHaveBeenCalled();
+});
+
+test("S07.10: a match the six-hourly read finds at full time first still has its players' stats read", async () => {
+  const t = freshConvex();
+  await sync(t);
+  const { score } = mapSportmonksMatch(fullTimeRead().data[0]);
+  await t.run((ctx) => upsertScore(ctx, { ...score, feed: "sportmonks", competition: SCOTTISH, readAt: Date.now() }));
+  answers(fullTimeRead());
+  await t.action(live.tick, {});
+  expect(await statStates(t)).toEqual(EVERY_MAN_COMPLETE);
+});
+
+test("a full-time match whose stats never come is read no longer than the live window", async () => {
+  const t = freshConvex();
+  await sync(t);
+  answers(fullTimeRead(mcCowanUnsent));
+  await t.action(live.tick, {});
+  const [{ kickoff }] = await t.query(live.live, { now: Date.now() });
+  expect(await t.query(live.live, { now: kickoff + LIVE_WINDOW_MS - 1 })).toEqual([{ fixtureCode: SM.oldFirm, kickoff, competition: SCOTTISH }]);
+  expect(await t.query(live.live, { now: kickoff + LIVE_WINDOW_MS })).toEqual([]);
 });

@@ -49,6 +49,7 @@ describe("reading it", () => {
 
     expect(await viewAs(ADMIN)).toEqual({
       part: FIRST_SCORING,
+      inForce: FIRST_SCORING,
       revision: null,
       changesFrom: 9,
       canEdit: true,

@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, test } from "vitest";
-import { internal } from "../../../convex/_generated/api";
+import { api, internal } from "../../../convex/_generated/api";
 import schema from "../../../convex/schema";
+import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
 import { EMAIL_PLACES, MOVED_AT_ONCE, NOT_MOVED, moveEmail, rowOnEmail } from "../../../convex/signIn/emailMove";
 import { personMark } from "../../../convex/shared/siteMark";
 import { DAY_MS } from "../../../convex/shared/time";
-import { LISTED, ask, fakeResend, linkCode, openLink, signInDeployment } from "../../support/convex/signIn.harness";
+import { actingAs } from "../../support/convex/leagues.harness";
+import { ADMIN, LISTED, ask, fakeResend, linkCode, openLink, signInDeployment } from "../../support/convex/signIn.harness";
+import { holdSiteScoring } from "../../support/convex/siteScoring.harness";
 import { everyJobRuns, silenceConsoleError, type TestConvex } from "../../support/convex/test.harness";
 
 const OLD = LISTED;
@@ -156,5 +159,66 @@ describe("moving a person to a new address", () => {
     await signIn(NEW);
 
     await expect(move(OLD, NEW)).rejects.toThrow(`${NEW} already has an account`);
+  });
+
+  const listedTimes = (email: string) => t.run(async (ctx) => (await ctx.db.query("allowedEmails").collect()).filter((row) => row.email === email).length);
+
+  test("S25.7 a new address already on the list, with no link sent to it, is on it once after the move and signs in", async () => {
+    await signIn(OLD);
+    await t.mutation(internal.signIn.allowedEmails.add, { email: NEW });
+
+    await move(OLD, NEW);
+
+    expect([await listedTimes(OLD), await listedTimes(NEW)]).toEqual([0, 1]);
+    expect(await signIn(NEW)).not.toBeNull();
+  });
+
+  test("S25.7 the admin, who needs no row on the list, is put on it at his new address and signs in there", async () => {
+    await signIn(ADMIN);
+
+    await move(ADMIN, NEW);
+
+    expect(await signIn(NEW)).not.toBeNull();
+  });
+
+  test("S25.7 someone taken off the list isn't put back on it by moving", async () => {
+    await signIn(OLD);
+    await t.run(async (ctx) => {
+      for (const { _id } of await ctx.db.query("allowedEmails").collect()) await ctx.db.delete("allowedEmails", _id);
+    });
+
+    await move(OLD, NEW);
+
+    expect(await listedTimes(NEW)).toBe(0);
+  });
+
+  test("S25.6 what the open app saves again at the new address before the pages have run is saved once", async () => {
+    await signIn(OLD);
+    await seedOld();
+    const versionId = await t.run((ctx) => holdSiteScoring(ctx, { scoring: FIRST_SCORING, kind: "patch" }));
+    const person = await actingAs(t, OLD);
+    await person.mutation(api.scoring.patchNotes.dismissBanner, { versionId });
+
+    await move(OLD, NEW);
+    // The account's email has changed, so the app names the browser's zone again (liveApp.tsx).
+    await person.mutation(api.signIn.timeZone.recordZone, { zone: "Europe/Paris" });
+    await person.mutation(api.signIn.displayName.change, { name: "Danny" });
+    await person.mutation(api.signIn.emailSwitches.switchEmail, { kind: "onTheClock", on: false });
+    await person.mutation(api.scoring.patchNotes.dismissBanner, { versionId });
+    await everyJobRuns(t);
+
+    expect(await savedUnder(NEW)).toMatchObject({ name: "Danny", zone: "Europe/Paris", emailsOff: ["onTheClock"], lastLeagues: 1 });
+    expect((await t.run((ctx) => ctx.db.query("patchBannerDismissals").collect())).map(({ email }) => email)).toEqual([NEW]);
+  });
+
+  test("S25.6 a name already kept for the new address, from a team given to it, gives way to his own", async () => {
+    await signIn(OLD);
+    await seedOld();
+    await t.run((ctx) => ctx.db.insert("displayNames", { email: NEW, name: "dan2" }));
+
+    await move(OLD, NEW);
+    await everyJobRuns(t);
+
+    expect((await savedUnder(NEW)).name).toBe("Dan");
   });
 });

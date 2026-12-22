@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, test } from "vitest";
-import { internal } from "../../../convex/_generated/api";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { api, internal } from "../../../convex/_generated/api";
 import { MATCH_RECORDS_MOST } from "../../../convex/stats/matchRecordReads";
 import { inTenths } from "../../../convex/scoring/values";
 import { PLAYERS_PAGE } from "../../../convex/stats/matchRecords";
@@ -7,8 +7,11 @@ import { POINTS_REBUILD_COMMAND } from "../../../convex/stats/seasonRebuilds";
 import { changesSeasonPoints, queueRefresh } from "../../../convex/stats/seasonPointsQueue";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { completeRecord } from "../../support/convex/footballRows.harness";
+import { ADMIN, actingAs } from "../../support/convex/leagues.harness";
+import { fakeResend } from "../../support/convex/signIn.harness";
 import { clockRunsTo, pendingJobs, silenceConsoleError, everyJobRuns } from "../../support/convex/test.harness";
 import {
+  GOALS_AT_9,
   GW1,
   GW2,
   GW3,
@@ -18,6 +21,7 @@ import {
   SAKA_GW1,
   SAKA_GW2,
   at,
+  cardTotalOf,
   pointsListed,
   record,
   refresh,
@@ -45,6 +49,20 @@ const writeAtFullTime = async (records: (typeof sakaGw3)[]) => {
   await league.t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode: GW3.code, readAt: Date.now(), records });
   await clockRunsTo(league.t, Date.now());
 };
+
+test("S14.39: a scoring fix re-prices the matches already played this gameweek, as his card does", async () => {
+  await refresh(league);
+  fakeResend();
+  vi.setSystemTime(GW2.kickoff);
+  const before = await sakaPoints();
+  const revision = await league.t.run(async (ctx) => (await ctx.db.query("siteScoring").first())!._id);
+
+  await (await actingAs(league.t, ADMIN)).mutation(api.scoring.siteScoring.fix, { scoring: GOALS_AT_9, revision });
+  await runQueued();
+
+  expect(await sakaPoints()).not.toBe(before);
+  expect(await sakaPoints()).toBe(await cardTotalOf(league, SAKA.code));
+});
 
 describe("kept as records are written", () => {
   test("a record made whole re-prices his season; one still waiting on a feed leaves it be", async () => {

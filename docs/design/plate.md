@@ -115,8 +115,15 @@ name (the score).
   `src/ui/ClubName.tsx`.
 - **A match's scoreboard** (spec/10): each club's mark and name on its first colour, inked
   `--color-ground` or `--color-fact`, whichever reads better on it.
+- **A team's colours** (spec/12, Team colours, S12.25 and S12.32; `approved/team/1440-settings.png`):
+  a team's page header in its first colour over an 8px stripe the full width, its second and third
+  side by side, or the first again when it has only one. The header's words and figures are
+  `--color-ground` or `--color-fact`, whichever reads better on it, so dark on a light one such as
+  yellow. The 16 values are `TEAM_COLOUR_VALUES` in `convex/shared/teamColours.ts`, as Craig approved
+  them drawn (10 Dec 2026). Every other title plate stays indigo, but for the matchup's header
+  (S12.27). Built once, `src/ui/Panel.tsx`.
 - **Stars**: SVG, filled in the figure colour, empty ones as outlines in muted grey, the set
-  labelled "Role fit 4 of 5".
+  labelled "Suits 4 of 5".
 - **Match events** (spec/10 S10.9; `approved/premier-league-match/`): after a man's name, a
   white ball for each goal, a white boot for each assist, and an 8 by 11 card for each booking,
   `--color-figure` for a yellow and `--color-card-red` for a red. Built once,
@@ -150,7 +157,7 @@ name (the score).
   once, `src/ui/FormChips.tsx`.
 - **A placeholder**: a cell for data not held yet (stars, fixture difficulty) keeps its place and
   size, drawn as a 1px muted (`--color-muted`) outline; its `title` and label say what will show
-  there ("Role fit: not rated yet"). One on a panel keeps its outline with that label written inside
+  there ("Suits: not rated yet"). One on a panel keeps its outline with that label written inside
   in muted words; a tiny one, a status chip or stars, stays an empty outline (Craig, 13 Nov 2026, on
   #1976). Never a made-up figure (Craig, 1 Nov 2026: "placeholders, always placeholders, dont
   design a page with missing info when info is to come").
@@ -211,7 +218,7 @@ From the designer's review, the tells that make a screen look AI-made:
 
 From the reviewer, for a 390px screen: a bottom bar of five (Team, Matchup, Table, Scouting, Mail
 with its count); the deadline and Continue in a 48px bar at the top; every target 44px; the squad table
-keeps the player column fixed and drops Club, Role and Role fit; Mail collapses to an "N unread"
+keeps the player column fixed and drops Club, Role and Suits; Mail collapses to an "N unread"
 bar above the pitch; the pitch's player blocks narrow to a fifth of its width. The app needs a viewport meta.
 
 ## Decided

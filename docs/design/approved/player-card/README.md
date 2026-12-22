@@ -8,6 +8,8 @@ Route: `/leagues/$leagueId/players/$playerCode`, checked on
 - `1440.png`: Cole Palmer's card as a manager sees it: another team's player whom he has scouted, with
   GW8 selected so its breakdown shows on the right, and GW6 postponed. Board "idea A" on the canvas.
 
+The picture still says "Role fit": it now reads "Suits" on every screen (Craig, 10 Dec 2026, on #3154).
+
 ## Approved
 
 7 Nov 2026: Craig, "approved for now but will need to scale for other leagues". Before it, his
@@ -66,7 +68,7 @@ Each shows in its place and size until its data comes.
 |---|---|---|
 | The portrait | Sportmonks' photo of him in the shirt's 56px spot, the drawn shirt with his club number where there is none (Craig, 10 Dec 2026: "Use them now") | `spec/12` (S12.7, S12.45) |
 | Captain and set pieces | the hints after the mini beta | `spec/17`, Both |
-| Role fit and the scout report | scouts: hidden for a player you haven't scouted | #375 |
+| Suits and the scout report | scouts: hidden for a player you haven't scouted | #375 |
 | News notes | the news job | `spec/21` |
 | The fixtures' colours | where fixture difficulty comes from | to-grill: Where fixture difficulty comes from |
 
@@ -74,7 +76,7 @@ Each shows in its place and size until its data comes.
 
 Drawn as Claude recommended; Craig's "looks good", 7 Nov 2026:
 
-- **Role fit**: every role for each of his positions, each with its position's chip.
+- **Suits**: every role for each of his positions, each with its position's chip.
 - **His role's points**: only in the selected match's breakdown, as their own line, never a column.
 - **Match order**: newest first.
 - **No season total** on the card.

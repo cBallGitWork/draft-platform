@@ -25,14 +25,16 @@ export async function repriceAt(ctx: MutationCtx, at: number): Promise<void> {
 
 /** Moves each patch still waiting at `now` to its gameweek's site deadline, later or earlier, where
  *  that is in the same season and the gameweek hasn't begun; never past the version after it nor
- *  before the one before it, so versions keep the order they were announced in. Returns how many
- *  it moved. */
+ *  before the one before it, so versions keep the order they were announced in, though patches from
+ *  the same gameweek move together. Returns how many it moved. */
 export async function followKickoffs(ctx: MutationCtx, now: number): Promise<number> {
   const history = await siteVersions(ctx);
   if (!history.some((row) => row.gameweek !== undefined && isWaiting(row, now))) return 0;
   const matches = await scheduledMatches(ctx);
   const begun = await gameweekStartsOf(ctx, matches);
   const kickoffs = firstKickoffs(matches);
+  // Each version's moment as this pass leaves it, so a patch is never held back by a moment just changed.
+  const moments = history.map((row) => row.takesEffectAt);
   let moved = 0;
   for (const [index, row] of history.entries()) {
     if (row.gameweek === undefined || !isWaiting(row, now) || begun.has(row.gameweek)) continue;
@@ -41,12 +43,13 @@ export async function followKickoffs(ctx: MutationCtx, now: number): Promise<num
     // Left where it is: no kickoff for the gameweek (its fixtures dropped) or it falls in another
     // season (a stale gameweek number). The bounds below keep versions in order.
     const deadline = siteDeadline(kickoff);
-    const notBefore = history[index - 1]?.takesEffectAt ?? -Infinity;
-    const notAfter = history[index + 1]?.takesEffectAt ?? Infinity;
+    const notBefore = moments[index - 1] ?? -Infinity;
+    const notAfter = history.slice(index + 1).find((later) => later.gameweek !== row.gameweek)?.takesEffectAt ?? Infinity;
     const takesEffectAt = Math.max(notBefore, Math.min(deadline, notAfter));
     if (takesEffectAt === row.takesEffectAt) continue;
     await ctx.db.patch("siteScoring", row._id, { takesEffectAt });
     await repriceAt(ctx, takesEffectAt);
+    moments[index] = takesEffectAt;
     moved += 1;
   }
   return moved;

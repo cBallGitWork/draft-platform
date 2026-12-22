@@ -6,10 +6,10 @@ import { fileLetter } from "../mail/letters";
 import { reviewLetter, type ReviewWords } from "../mail/tradeLetterWords";
 import { tradeRulesOf } from "../rules/firstRules";
 import type { LeagueRules, TradeRules } from "../rules/leagueRulesShape";
-import { rulesSinceBegun } from "../rules/rulesHistory";
 import type { tradeReviewer } from "../schema/trades";
 import { teamsOf } from "../shared/leagueAccess";
 import { leagueOffers } from "./tradeClose";
+import { tradeRulesOnceBegun } from "./tradeShut";
 import { leagueOf, managersOf, tradeWordsOf } from "./tradeWords";
 import { onAutoTeam } from "../lineup/autoTeamSwitch";
 
@@ -42,15 +42,10 @@ export function managersAmong(teams: readonly Doc<"teams">[], offer: TradeTeams)
   );
 }
 
-/** The league's trade rules in force at `now`, not a change waiting for the next gameweek (#1473). */
-export async function tradeRulesAt(ctx: QueryCtx, leagueId: Id<"leagues">, deadlines: LeagueDeadlines, now: number): Promise<TradeRules> {
-  return tradeRulesOf(await rulesSinceBegun(ctx, leagueId, latestBegun(deadlines, now)));
-}
-
 /** Who reviews the trade under the league's rules in force at `now`, or null for nobody
  *  (`reviewUnder`). */
 export async function reviewerOf(ctx: QueryCtx, league: Doc<"leagues">, offer: Doc<"tradeOffers">, deadlines: LeagueDeadlines, now: number): Promise<ReviewWords | null> {
-  const { review } = await tradeRulesAt(ctx, league._id, deadlines, now);
+  const { review } = await tradeRulesOnceBegun(ctx, league._id, latestBegun(deadlines, now));
   return reviewUnder(review, league, review === "veto" ? await managersOf(ctx, offer) : []);
 }
 

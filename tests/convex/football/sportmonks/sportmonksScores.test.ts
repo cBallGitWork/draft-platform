@@ -7,7 +7,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { internal } from "../../../../convex/_generated/api";
 import schema from "../../../../convex/schema";
 import { MINUTE_MS } from "../../../../convex/shared/time";
-import { PL_SHIFT, PREMIER_LEAGUE, premierLeagueOn, SCOTTISH, sync, useSportmonks } from "../../../support/convex/sportmonks.harness";
+import { fullTimeRead, PL_SHIFT, PREMIER_LEAGUE, premierLeagueOn, SCOTTISH, sync, useSportmonks } from "../../../support/convex/sportmonks.harness";
 import { freshConvex, type TestConvex } from "../../../support/convex/test.harness";
 import { SM, sportmonksLiveRead, sportmonksSeason } from "../../../support/recorded/sportmonks.payloads";
 
@@ -23,10 +23,10 @@ const OLD_FIRM_PL = SM.oldFirm + PL_SHIFT;
 
 const scoreHeld = (fixtureCode: number) => t.run((ctx) => ctx.db.query("matchScores").withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode)).unique());
 
-/** The live tick, both competitions' Old Firm read, at full time where asked. */
+/** The live tick, both competitions' Old Firm read, at full time with every man sent where asked: a
+ *  match short of one is read on, and by then as it was live. */
 async function tick({ fullTime = false } = {}) {
-  const [match] = sportmonksLiveRead().data;
-  if (fullTime) match.state_id = FULL_TIME;
+  const [match] = (fullTime ? fullTimeRead() : sportmonksLiveRead()).data;
   vi.stubGlobal("fetch", vi.fn(async () => Response.json({ data: [match, { ...match, id: OLD_FIRM_PL }] })));
   await t.action(internal.football.sportmonks.sportmonksLive.tick, {});
 }

@@ -17,6 +17,7 @@ import {
   onTheList,
   type TestConvex,
 } from "../../support/convex/leagues.harness";
+import { deletes } from "../../support/convex/leagueDeletion.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 
 // Deleting an account (spec/25, Deleting the account): refused while he runs a league (S25.10),
@@ -68,6 +69,12 @@ describe("deleting an account", () => {
     expect((await managersOf(t, otherLeague))[0].managerEmail).toBeUndefined();
     expect((await eventsIn(t, otherLeague)).at(-1)).toEqual({ by: ANN, kind: "managerLeft", email: ANN, teamId: annsOtherTeam, teamName: expect.any(String) });
     expect((await eventsIn(t, leagueId)).at(-1)).toMatchObject({ by: ANN, kind: "managerLeft", email: ANN });
+  });
+
+  test("takes a manager off his team in a league being deleted too", async () => {
+    await deletes(t, COMMISSIONER, leagueId);
+    await deleteAccount(t, ANN);
+    expect((await managersOf(t, leagueId))[0].managerEmail).toBeUndefined();
   });
 
   test("ends his sign-in at once: his user, his sessions and his place on the allowed list go (S25.8)", async () => {

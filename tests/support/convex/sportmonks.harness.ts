@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import { mapFpl } from "../../../convex/football/fpl/fpl";
 import { leagueUrl, liveFixturesUrl, mapSportmonks, scheduleUrl, SEEDED_COMPETITIONS, seasonTeamsUrl, SPORTMONKS_TOKEN_ENV } from "../../../convex/football/sportmonks/sportmonks";
-import type { SportmonksPayloads } from "../../../convex/football/sportmonks/sportmonksRaw";
+import { SM_STATE, type RawFixture, type SportmonksPayloads } from "../../../convex/football/sportmonks/sportmonksRaw";
 import { MINUTE_MS } from "../../../convex/shared/time";
 import { CLUB_CODE, recordedFpl } from "../recorded/fpl.payloads";
 import { SM, SM_PL, sportmonksLiveRead, sportmonksPremierLeague, sportmonksSeason } from "../recorded/sportmonks.payloads";
@@ -70,6 +70,20 @@ export function fakeSportmonks({ refuse, season = sportmonksSeason(), premierLea
     if (!(url in bodies)) throw new Error(`no fake for ${url}`);
     return Response.json(bodies[url]);
   });
+}
+
+/** McCowan came on with no `lineups.details` in the recording: give him some. */
+export const mcCowanSent = (raw: RawFixture) => {
+  raw.lineups!.find((man) => man.player_id === SM.mcCowan)!.details = [{ type_id: 119, data: { value: 22 } }];
+};
+
+/** The recorded Old Firm read at full time with every man who played sent, then changed by `change`. */
+export function fullTimeRead(change: (raw: RawFixture) => void = () => {}): { data: RawFixture[] } {
+  const read = sportmonksLiveRead();
+  read.data[0].state_id = SM_STATE.fullTime;
+  mcCowanSent(read.data[0]);
+  change(read.data[0]);
+  return read;
 }
 
 /** Each test at `LIVE_NOW`, with the token set. */

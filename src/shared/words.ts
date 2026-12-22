@@ -2,6 +2,7 @@
 // neighbours hold the rest by job: when things happen (when/words.ts), a match and its points
 // (match/words.ts), and the controls' buttons, glyphs and heads (controls/words.ts).
 
+import type { FlaggedStarter } from "../../convex/home/yourGameweek";
 import { AREA_PLAYER_WORDS, AREA_WORDS } from "../../convex/lineup/pitchWords";
 import type { Position } from "../../convex/positions/positionTables";
 import type { TradedSide } from "../../convex/schema";
@@ -241,17 +242,11 @@ export const mailTabWords = (unread: number, needsYou: number): Record<MailTab, 
 });
 export const noUnreadWords = "No unread letters.";
 export const nothingNeedsYouWords = "Nothing needs you.";
-/** A player's flag by FPL's chance he plays: "doubtful" at 25 to 75%, "out" at 0, else none. */
-export const flagOf = (chanceOfPlaying: number | null) =>
-  chanceOfPlaying === 0 ? "out" : chanceOfPlaying !== null && chanceOfPlaying >= 25 && chanceOfPlaying <= 75 ? "doubtful" : null;
 /** A doubtful or out starter, a Needs you item opening Tactics (S16.7). */
-export const starterNeedsYouWords = (name: string, flag: "doubtful" | "out") => `${name} is ${flag} and starts`;
+export const starterNeedsYouWords = (name: string, availability: FlaggedStarter["availability"]) => `${name} is ${availability} and starts`;
 /** The flagged starters Home's Mail panel and Mail list under Needs you (S16.7), each in its words. */
-export const startersNeedingYou = (flagged: readonly { playerCode: number; name: string; chanceOfPlaying: number | null }[]) =>
-  flagged.flatMap(({ playerCode, name, chanceOfPlaying }) => {
-    const flag = flagOf(chanceOfPlaying);
-    return flag === null ? [] : [{ playerCode, words: starterNeedsYouWords(name, flag) }];
-  });
+export const startersNeedingYou = (flagged: readonly FlaggedStarter[]) =>
+  flagged.map(({ playerCode, name, availability }) => ({ playerCode, words: starterNeedsYouWords(name, availability) }));
 export type StarterNeedingYou = ReturnType<typeof startersNeedingYou>[number];
 
 /** The league's table, on the table screen, league home, My team and the matchup alike: said

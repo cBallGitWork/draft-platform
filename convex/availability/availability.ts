@@ -19,14 +19,13 @@ export type Availability = Infer<typeof availability>;
  *  next football sync fills it. */
 const UNFLAGGED: Availability = "available";
 
-const playerAvailability = v.object({
+interface PlayerAvailability {
   /** What counts: the admin's, if he has set one, else the feed's. */
-  availability,
-  feed: availability,
+  availability: Availability;
+  feed: Availability;
   /** The admin's, or null while he has set none. */
-  set: v.union(availability, v.null()),
-});
-export type PlayerAvailability = Infer<typeof playerAvailability>;
+  set: Availability | null;
+}
 
 /** His availability now. A player the football sync doesn't hold is data gone wrong, so it throws. */
 export async function availabilityOf(ctx: QueryCtx, code: number): Promise<PlayerAvailability> {
@@ -40,16 +39,6 @@ function availabilityFrom(player: Pick<Doc<"players">, "availability">, setting:
   const set = setting?.availability ?? null;
   return { availability: set ?? feed, feed, set };
 }
-
-/** His availability, the feed's and the admin's, for the admin. */
-export const ofPlayer = query({
-  args: { code: v.number() },
-  returns: playerAvailability,
-  handler: async (ctx, { code }) => {
-    await adminOf(ctx);
-    return availabilityOf(ctx, code);
-  },
-});
 
 /** A player as the admin dashboard's Availability tab shows him (the approved auto-team picture):
  *  his name, club and positions, what the feed says and what the admin set, null for none. */

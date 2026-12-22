@@ -130,7 +130,7 @@ describe("announcing a patch", () => {
 
     expect(await viewAs(COMMISSIONER)).toMatchObject({ part: FIRST_SCORING, canEdit: false });
     expect(await viewAs(MANAGERS[0])).toMatchObject({ part: FIRST_SCORING, canEdit: false });
-    expect(await viewAs(ADMIN)).toMatchObject({ part: EDITED, canEdit: true });
+    expect(await viewAs(ADMIN)).toMatchObject({ part: EDITED, inForce: FIRST_SCORING, canEdit: true });
 
     vi.setSystemTime(takesEffectAt - 1);
     expect((await viewAs(COMMISSIONER)).part).toEqual(FIRST_SCORING);

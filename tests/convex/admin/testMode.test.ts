@@ -8,7 +8,7 @@ import { tablesKeyedToLeague } from "../../../convex/leagues/leagueDeletion";
 import { draftSteps, midfielder } from "../../support/convex/draft.harness";
 import { ARSENAL, insertClubs, insertPlayers } from "../../support/convex/footballRows.harness";
 import { aRowInEveryTable, leagueWithPeople, rowsKeyedTo } from "../../support/convex/leagueDeletion.harness";
-import { ANN, teamsIn } from "../../support/convex/leagues.harness";
+import { ANN, BOB, teamsIn } from "../../support/convex/leagues.harness";
 import { noKickoffRefusal, noSuchGameweek } from "../../../convex/gameweeks/usedGameweeks";
 import { E2E_FUNCTIONS_SETTING } from "../../../convex/outbound/deploymentSettings";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
@@ -151,6 +151,44 @@ describe("resetting a league to before its draft", () => {
     await start();
     await pickAndWait(ANN, 101);
     expect(await t.run(async (ctx) => (await ctx.db.query("squadPlayers").collect()).map(({ playerCode }) => playerCode))).toEqual([101]);
+  });
+
+  test("S20.26: the deadlines, fixture swaps and checks a finished draft leaves go; each manager's last league and the scoring start stay (#3243)", async () => {
+    await aRowInEveryTable(t, leagueId);
+    await t.run((ctx) => ctx.db.patch("leagues", leagueId, { scoringStart: 14 }));
+    await resetLeague();
+
+    expect(await rowsKeyedTo(t, leagueId)).toMatchObject({ passedDeadlines: 0, keptDeadlines: 0, fixtureEdits: 0, leagueChecks: 0, lastLeagues: 1 });
+    expect((await t.run((ctx) => ctx.db.get("leagues", leagueId)))?.scoringStart).toBe(14);
+  });
+
+  test("S20.26: drafted, played on, reset and drafted again, the gameweek opens again and its deadline letters come (#3243)", async () => {
+    await t.run(async (ctx) => {
+      await insertClubs(ctx, [ARSENAL]);
+      await insertPlayers(ctx, [midfielder(101), midfielder(102)]);
+    });
+    await setSquadSize(1);
+    const draftsAndGetsLetters = async () => {
+      await start();
+      await pickAndWait(ANN, 101);
+      await pickAndWait(BOB, 102);
+      expect(await read()).toMatchObject({ status: "over" });
+      await t.mutation(internal.mail.deadlineLetter.fileLeague, { leagueId });
+    };
+    const annsLetters = () =>
+      t.run(async (ctx) => (await ctx.db.query("letters").collect()).filter(({ to, deadline }) => to === ANN && deadline?.gameweek === 14).length);
+
+    await draftsAndGetsLetters();
+    expect(await annsLetters()).toBe(1);
+    await nextDeadline();
+    // The feed's next sync puts the kickoffs back where they really are.
+    await t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: SENT });
+    expect(await deadlineOf14()).toBeLessThan(Date.now() + 1);
+
+    await resetLeague();
+    expect(await deadlineOf14()).toBe(GAMEWEEK_14 - 15 * MINUTE_MS);
+    await draftsAndGetsLetters();
+    expect(await annsLetters()).toBe(2);
   });
 
   test("S20.26: the admin picks from every league but one being deleted", async () => {

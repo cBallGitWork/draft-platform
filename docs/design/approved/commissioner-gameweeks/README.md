@@ -53,10 +53,12 @@ As drawn; the top menu and its tabs are Craig's Run the league answer (16 Nov 20
   deadline until GW11's last match." (spec/08 S08.31, Craig's answers on #2865).
 - **This season widget:** Plays N of 38, the gameweeks not used, Scoring starts with Edit › to
   Settings › Fixtures, the next deadline and its countdown.
+  The countdown's label reads "Countdown", not the picture's "Locks in": every screen says
+  "deadline", never "locks" (SPEC.md, Glossary; Craig, 18 Nov 2026).
 
 ## Placeholders
 
-- None: every fact here is held today. The dates and the "Locks in 4d 1h" countdown are samples,
+- None: every fact here is held today. The dates and the countdown's "4d 1h" are samples,
   read as of 17 Nov 2026.
 
 ## Canvas

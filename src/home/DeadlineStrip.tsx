@@ -88,7 +88,7 @@ function Lineup({ lineup }: { lineup: NonNullable<LeagueHome["yours"]>["lineup"]
   if (first === undefined) return lineupSetWords;
   return (
     <span className="text-event">
-      {flaggedStarterWords(first.name, first.chanceOfPlaying)}
+      {flaggedStarterWords(first)}
       {more.length > 0 && moreFlaggedWords(more.length)}
     </span>
   );
