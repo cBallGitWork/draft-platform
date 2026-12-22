@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { PICK_GAP_MS } from "../../../convex/draft/draftClock";
@@ -10,8 +10,9 @@ import { UP_NEXT_SUBJECT as UP_NEXT } from "../../../convex/mail/draftLetterWord
 import { DAY_MS, HOUR_MS, SECOND_MS } from "../../../convex/shared/time";
 import { draftSteps, FIRST_PICK_MS, midfielder } from "../../support/convex/draft.harness";
 import { ARSENAL, insertClubs, insertPlayers } from "../../support/convex/footballRows.harness";
+import { deletes, undoes } from "../../support/convex/leagueDeletion.harness";
 import { changeEveryRules, holdGameweeks } from "../../support/convex/leagueRules.harness";
-import { COMMISSIONER, type TestConvex, ANN, BOB, TEAM_1, TEAM_2, freshLeague, lettersAsRead } from "../../support/convex/leagues.harness";
+import { ADMIN, COMMISSIONER, type TestConvex, ANN, BOB, TEAM_1, TEAM_2, freshLeague, lettersAsRead } from "../../support/convex/leagues.harness";
 import { startingName } from "../../../convex/mail/letterWords";
 import { fakeResend, spendTodaysEmails, type SentEmail } from "../../support/convex/signIn.harness";
 import { silenceConsoleError, silenceConsoleWarn } from "../../support/convex/test.harness";
@@ -272,6 +273,8 @@ describe("you're up next while the draft is paused (Craig, 11 Nov 2026, on #1461
 });
 
 describe("a start date the draft can't start on", () => {
+  const NOT_STARTED = "The draft didn't start";
+
   test("files the commissioner a letter saying why, and no one else", async () => {
     const startsAt = Date.now() + DAY_MS;
     await (await as(COMMISSIONER)).mutation(api.draft.draftStart.setStart, { leagueId, startsAt });
@@ -284,10 +287,61 @@ describe("a start date the draft can't start on", () => {
     expect(await lettersSince(before)).toEqual([
       {
         to: COMMISSIONER,
-        subject: "The draft didn't start",
+        subject: NOT_STARTED,
         body: `The draft was due to start on ${momentIn(startsAt, undefined)} but couldn't. ${draftStartRefusals.noSquadSize} Press start or set a new date.`, // one-home-ok: pins the exact words a manager reads
         read: false,
       },
     ]);
+  });
+
+  describe("as it came while the league was being deleted", () => {
+    const setStart = async (startsAt: number) => (await as(COMMISSIONER)).mutation(api.draft.draftStart.setStart, { leagueId, startsAt });
+
+    test.each([COMMISSIONER, ADMIN])("files the commissioner the letter once %s undoes that, and no manager; the date stays cleared", async (deleter) => {
+      silenceConsoleWarn();
+      const startsAt = Date.now() + HOUR_MS;
+      await setStart(startsAt);
+      await deletes(t, deleter, leagueId);
+      const before = (await letters()).length;
+      await pass(2 * HOUR_MS);
+      expect(await lettersSince(before)).toEqual([]);
+
+      await undoes(t, deleter, leagueId);
+      const since = await lettersSince(before);
+      expect(since.filter(({ subject }) => subject === NOT_STARTED)).toEqual([
+        {
+          to: COMMISSIONER,
+          subject: NOT_STARTED,
+          body: `The draft was due to start on ${momentIn(startsAt, undefined)} but couldn't. The league was being deleted. Press start or set a new date.`, // one-home-ok: pins the exact words a manager reads
+          read: false,
+        },
+      ]);
+      expect(since.map(({ to }) => to)).not.toContain(ANN);
+      expect(await read()).toMatchObject({ status: "waiting", startsAt: null });
+    });
+
+    test("files nothing when undone before the date, and the draft starts on it", async () => {
+      await setStart(Date.now() + 2 * HOUR_MS);
+      await deletes(t, COMMISSIONER, leagueId);
+      await pass(HOUR_MS);
+      await undoes(t, COMMISSIONER, leagueId);
+      await pass(HOUR_MS);
+
+      expect((await read()).status).toBe("live");
+      expect((await letters()).map(({ subject }) => subject)).not.toContain(NOT_STARTED);
+    });
+
+    test("undone as the date comes, before the start runs, waits too rather than starting after the letter", async () => {
+      silenceConsoleWarn();
+      const startsAt = Date.now() + HOUR_MS;
+      await setStart(startsAt);
+      await deletes(t, COMMISSIONER, leagueId);
+      vi.setSystemTime(startsAt);
+      await undoes(t, COMMISSIONER, leagueId);
+      await pass(HOUR_MS);
+
+      expect(await read()).toMatchObject({ status: "waiting", startsAt: null });
+      expect((await letters()).filter(({ subject }) => subject === NOT_STARTED)).toHaveLength(1);
+    });
   });
 });
