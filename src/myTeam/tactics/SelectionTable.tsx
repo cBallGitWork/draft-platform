@@ -34,7 +34,7 @@ type Column = keyof typeof selectionColumns;
  *  "Drop both"). */
 const COLUMNS: readonly Column[] = ["position", "role", "player", "roleFit", "next"];
 /** A phone leaves out Suits and the next fixture, for room (plate.md, The phone: the squad table
- *  keeps the player column and drops Suits). */
+ *  keeps the player column and drops Suits, there still called Role fit). */
 const DESK_ONLY: readonly Column[] = ["next", "roleFit"];
 const cellClasses = (column: Column) => cellClassOf(true, DESK_ONLY.includes(column));
 /** The bench plate's first cell spans the columns before Role, where Best role heads the bench's. */
