@@ -4,7 +4,8 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { BROKEN, BUILDING, BUILT, COMMITS_SEARCHED, DEPLOY_KEY, KICKOFF_GAP_MINUTES, LATE_START_HOURS, PROMOTE_HOUR, PROMOTE_UNTIL_HOUR, RELEASE_BRANCH, RELEASE_HOLDS, STALE_DAYS, decide, ghApi, hourInLondon, leaguesHold, matchOn, nightlyPass, readLeaguesHold, sameLondonDay, stagingState } from "../../scripts/promote.mjs";
+import { BROKEN, BUILDING, BUILT, COMMITS_SEARCHED, KICKOFF_GAP_MINUTES, LATE_START_HOURS, PROMOTE_HOUR, PROMOTE_UNTIL_HOUR, RELEASE_BRANCH, RELEASE_HOLDS, STALE_DAYS, decide, ghApi, hourInLondon, leaguesHold, matchOn, nightlyPass, readLeaguesHold, sameLondonDay, stagingState } from "../../scripts/promote.mjs";
+import { DEPLOY_KEY_SETTING } from "../../scripts/release.mjs";
 import { LIVE_WINDOW_MS } from "../../convex/shared/dueMatches.ts";
 import { REPO_ROOT } from "../support/scripts/repoRoot.mjs";
 
@@ -73,7 +74,7 @@ test("a league's draft day or first deadline waits quietly, as a match does (S20
 });
 
 test("the leagues are read from the live deployment with its key; unreadable holds, no key warns and checks nothing (S20.33)", () => {
-  const key = { [DEPLOY_KEY]: "prod:secret" };
+  const key = { [DEPLOY_KEY_SETTING]: "prod:secret" };
   const answering = (status, stdout, stderr = "") => (command, args, options) => {
     expect(args.slice(0, 2)).toEqual(["run", RELEASE_HOLDS]);
     expect(JSON.parse(args[2])).toEqual({ now: SEVEN_WINTER.getTime() });

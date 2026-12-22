@@ -23,7 +23,7 @@ import { FPL_FIXTURES_URL } from "../convex/football/football.ts";
 import { londonDay, londonHour } from "../convex/shared/moments.ts";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../convex/shared/time.ts";
 import { bin } from "./live-setup/tools.mjs";
-import { STAGING_BRANCH } from "./release.mjs";
+import { DEPLOY_KEY_SETTING, STAGING_BRANCH } from "./release.mjs";
 import { CHECKOUT, ranDirectly } from "./thisScript.mjs";
 
 /** The branch Vercel builds as the live site (spec/20). Staging builds from STAGING_BRANCH. */
@@ -83,8 +83,6 @@ export function matchOn(fixtures, now) {
 
 /** The live deployment's count of the day's drafts and first deadlines (convex/release/releaseHolds.ts, S20.33). */
 export const RELEASE_HOLDS = "release/releaseHolds:today";
-/** The live deployment's deploy key, which `convex run` reads from the environment and promote.yml passes in. */
-export const DEPLOY_KEY = "CONVEX_DEPLOY_KEY";
 
 /** Why the leagues hold the move up today (S20.33), from releaseHolds' counts; null when nothing does. */
 export function leaguesHold({ draftsToday, draftsRunning, firstDeadlinesToday }) {
@@ -100,8 +98,8 @@ export function leaguesHold({ draftsToday, draftsRunning, firstDeadlinesToday })
  *  moving, to be safe), or null with a warning while promote.yml passes no deploy key. `spawn` is
  *  spawnSync or a test's stand-in. */
 export function readLeaguesHold(now, env = process.env, spawn = spawnSync) {
-  if (!env[DEPLOY_KEY]) {
-    console.log(`::warning::No ${DEPLOY_KEY}, so the leagues' drafts and first deadlines weren't checked (S20.33).`);
+  if (!env[DEPLOY_KEY_SETTING]) {
+    console.log(`::warning::No ${DEPLOY_KEY_SETTING}, so the leagues' drafts and first deadlines weren't checked (S20.33).`);
     return null;
   }
   const run = spawn(bin(CHECKOUT, "convex"), ["run", RELEASE_HOLDS, JSON.stringify({ now: now.getTime() })], { encoding: "utf8", env });
