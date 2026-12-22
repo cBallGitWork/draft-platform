@@ -1,16 +1,14 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import type { ScoringSet } from "../../../convex/scoring/scoringSet";
-import type { StoredScoringSet } from "../../../convex/scoring/scoringSetShape";
 import { siteDeadline } from "../../../convex/scoring/siteVersions";
 import { inTenths } from "../../../convex/scoring/values";
 import { WEEK_MS } from "../../../convex/shared/time";
 import { PLAYERS_PAGE } from "../../../convex/stats/matchRecords";
 import { COMMISSIONER, actingAs, adminCreatesLeague, ANN } from "../../support/convex/leagues.harness";
 import { CHELSEA } from "../../support/convex/footballRows.harness";
-import { EXAMPLE_SET } from "../../support/convex/scoring.example";
 import {
+  GOALS_AT_9,
   GW1,
   GW2,
   KICKOFF,
@@ -112,15 +110,11 @@ test("before any of his matches is priced, a player's are '—' (null)", async (
 });
 
 test("each match is priced under the site's set in force in its gameweek: a patch from gameweek 2 prices only gameweek 2 by it", async () => {
-  const PATCHED: ScoringSet = {
-    ...EXAMPLE_SET,
-    rules: EXAMPLE_SET.rules.map((rule) => (rule.stat === "goals_scored" ? { ...rule, values: { all: 9 } } : rule)),
-  } as ScoringSet;
-  await league.t.run((ctx) => holdSiteScoring(ctx, { scoring: structuredClone(PATCHED) as StoredScoringSet, kind: "patch", at: siteDeadline(GW2.kickoff) }));
+  await league.t.run((ctx) => holdSiteScoring(ctx, { scoring: structuredClone(GOALS_AT_9), kind: "patch", at: siteDeadline(GW2.kickoff) }));
   await refresh(league);
 
-  expect(at(SAKA_GW2, "W", PATCHED)).not.toBe(at(SAKA_GW2, "W"));
-  expect(await sakaPoints()).toBe(inTenths(at(SAKA_GW1, "W") + at(SAKA_GW2, "W", PATCHED)));
+  expect(at(SAKA_GW2, "W", GOALS_AT_9)).not.toBe(at(SAKA_GW2, "W"));
+  expect(await sakaPoints()).toBe(inTenths(at(SAKA_GW1, "W") + at(SAKA_GW2, "W", GOALS_AT_9)));
   expect(await sakaPoints()).toBe(await cardTotal(SAKA.code));
 });
 

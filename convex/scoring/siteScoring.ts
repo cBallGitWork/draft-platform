@@ -31,11 +31,11 @@ import { UnsoundScoring } from "./values";
 // A gameweek plays the newest version to take effect at or before its site deadline, 15 minutes
 // before its first kickoff whatever a league's deadline (siteVersions.ts's `siteDeadline`, #902;
 // once passed, from the kickoff recorded: gameweekStarts.ts, #414), so a version never reaches a
-// gameweek already locked, nor a re-score of a played one; before any, the first set (firstScoring.ts). Scoring a league's
-// match reads `siteScoringInGameweek` (siteVersions.ts, which reads which version is in force),
-// never the league's rules. Versions take effect in the order they are announced, so a newer one
-// never lands before an older one it was made from. A fix is carried into the draft patch, and a
-// patch announced and not yet in effect can be withdrawn, back to a draft (Craig, 6 Nov 2026, on #368).
+// gameweek already locked, nor a re-score of a played one; before any, the first set
+// (firstScoring.ts). Scoring a league's match reads `siteScoringInGameweek` (siteVersions.ts), never
+// the league's rules. Versions take effect in the order they are announced, so a newer one never
+// lands before an older one it was made from. A fix is carried into the draft patch, and a patch
+// announced and not yet in effect can be withdrawn, back to a draft (Craig, 6 Nov 2026, on #368).
 
 /** The least notice a patch is announced with (spec/14: "week notice for updates"). */
 export const PATCH_NOTICE_DAYS = 7;
@@ -132,19 +132,16 @@ const versionSummary = v.object({
 const patchGameweek = v.object({ gameweek: v.number(), takesEffectAt: v.number() });
 const draftShape = v.object({ part: scoringSetShape, savedAt: v.number() });
 
-/** Player scoring's read: the set it shows, for the admin the site's latest, a waiting patch's
- *  among them, as the Live tab edits it, and for everyone else the set in force at `now`, so a
- *  manager never reads a waiting patch's values as if they scored (Craig, 11 Nov 2026, on #1591:
- *  "dont confuse player, just show the values that are live"; the coming values are in the patch
- *  notes); the site's latest version (for a change to carry); the gameweek a fix made at `now` would first reach; whether the reader
- *  may change it, which only the admin may; every version, oldest first, with the first gameweek
- *  each reaches; and, for the admin alone, the draft patch and the gameweeks a patch announced at
- *  `now` can take effect from (siteVersions.ts's `patchGameweeks`). `now` is the screen's, moved on each minute, as a query must not read the clock
- *  (convex/admin/feeds.ts says why). */
+/** Player scoring's read: `inForce`, the set in force at `now`, so a league's page never shows a
+ *  waiting patch's values as if they scored (Craig, 11 Nov 2026, on #1591: "just show the values that
+ *  are live"); `part`, the set the rules editor edits: for the admin the site's latest, waiting or
+ *  not; the latest's id, for a change to carry; the gameweek a fix now would first reach; every
+ *  version; and, the admin's alone, the draft patch and the gameweeks one can take effect from. */
 export const view = query({
   args: { now: v.number() },
   returns: v.object({
     part: scoringSetShape,
+    inForce: scoringSetShape,
     revision: siteRevisionShape,
     changesFrom: v.number(),
     canEdit: v.boolean(),
@@ -156,10 +153,12 @@ export const view = query({
     const canEdit = isAdmin(await callerEmail(ctx));
     const history = await siteVersions(ctx);
     const latest = history.at(-1);
+    const inForce = setOf(inForceAt(history, now));
     const draft = canEdit ? await ctx.db.query("siteScoringDraft").unique() : null;
     const reached = await firstGameweekReachedAny(ctx);
     return {
-      part: setOf(canEdit ? latest : inForceAt(history, now)),
+      part: canEdit ? setOf(latest) : inForce,
+      inForce,
       revision: latest?._id ?? null,
       changesFrom: reached(withFixAt(history, now)).gameweek,
       canEdit,
@@ -258,8 +257,9 @@ export const fix = mutation({
     if (carried) checkScoringSet(carried, siteScoringRefusals.carriedUnsound);
     const added = await addVersion(ctx, history, { scoring, kind: "fix", takesEffectAt: now }, admin);
     if (carrying && carried) await ctx.db.replace("siteScoringDraft", carrying._id, { scoring: carried, madeFrom: added.id, savedAt: now });
-    // The gameweek under way takes it: its live points change the moment it is saved (S14.39).
+    // The gameweek under way takes it at once (S14.39): its live points, then every season total.
     await rescoreEveryLive(ctx);
+    await ctx.scheduler.runAfter(0, internal.stats.seasonPoints.rebuild, { cursor: null });
     return added.fromGameweek;
   },
 });

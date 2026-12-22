@@ -16,6 +16,7 @@ export function previewScoringFor(session: Session): ScoringSeam {
   const firstPatchAt = Date.now() + 8 * DAY_MS;
   const view: ScoringView = {
     part: FIRST_SCORING,
+    inForce: FIRST_SCORING,
     revision: null,
     changesFrom: PREVIEW_CHANGES_FROM,
     canEdit: session.signedIn && session.isAdmin,

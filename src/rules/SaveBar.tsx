@@ -6,7 +6,8 @@ import { appliesFromWords, discardWords, gameweekWords, loadLatestWords, notSave
 /** The bar under a rules screen: the gameweek a change applies from, any of the screen's own
  *  controls (`children`), Discard and Save, then what came of the last save. Once someone else has
  *  saved the rules over the draft, it says its save will be refused, unless a refusal already says
- *  so, and offers the latest in place of Discard. `savedWords` says a save was made, from when;
+ *  so, and offers the latest in place of Discard. `savedWords` says a save was made, from when,
+ *  or null once that no longer holds;
  *  `saveLabel` names the save; a save that applies to no gameweek, such as a draft patch's, passes
  *  `appliesFrom` false. `savedNote`, when set, says a save that applies from no gameweek was made,
  *  in place of the unchanged note (League settings' draft start date alone, #1780). The `notSaved`
@@ -22,7 +23,7 @@ export function SaveBar<Part>({
   children,
 }: {
   draft: RulesEdits<Part>;
-  savedWords: (gameweek: number) => string;
+  savedWords: (gameweek: number) => string | null;
   saveLabel?: string;
   appliesFrom?: boolean;
   savedNote?: string | null;

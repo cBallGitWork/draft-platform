@@ -42,11 +42,25 @@ import {
 const ANNOUNCE_GAMEWEEK_ID = "patch-gameweek";
 
 /** Under the draft patch's bar: the gameweek it takes effect from, among those the server offers,
- *  and Announce, for the draft saved at `savedAt`; null while there's none saved, or the draft is
- *  edited since. */
-export function AnnounceBar({ announce, savedAt, gameweeks }: { announce: ScoringSeam["announce"]; savedAt: number | null; gameweeks: readonly PatchGameweek[] }) {
+ *  and Announce, for the draft saved at `saved`, null for none, once nothing is `edited` since.
+ *  The patch it announced is named while the site's `versions` hold it, so not once withdrawn. */
+export function AnnounceBar({
+  announce,
+  saved,
+  edited,
+  gameweeks,
+  versions,
+}: {
+  announce: ScoringSeam["announce"];
+  saved: number | null;
+  edited: boolean;
+  gameweeks: readonly PatchGameweek[];
+  versions: readonly ScoringVersion[];
+}) {
+  const savedAt = edited ? null : saved;
   const [gameweek, pick] = useChoiceAmong(gameweeks.map((each) => each.gameweek));
-  const [announced, setAnnounced] = useState<string | null>(null);
+  const [announcedName, setAnnouncedName] = useState<string | null>(null);
+  const announced = versions.find((version) => version.name === announcedName);
   const { busy, problem, run } = useChange();
   const chosen = gameweeks.find((each) => each.gameweek === gameweek);
 
@@ -55,10 +69,10 @@ export function AnnounceBar({ announce, savedAt, gameweeks }: { announce: Scorin
     await run(async () => {
       const answer = await announce(draftSavedAt, takesEffectAt);
       if (typeof answer === "string") return answer;
-      made = announcedWords(answer.name, answer.fromGameweek);
+      made = answer.name;
       return null;
     });
-    setAnnounced(made);
+    setAnnouncedName(made);
   }
 
   return (
@@ -89,8 +103,8 @@ export function AnnounceBar({ announce, savedAt, gameweeks }: { announce: Scorin
           </span>
         </div>
       )}
-      {savedAt === null && announced === null && <PanelNote edge="b">{saveDraftFirstWords}</PanelNote>}
-      <Status words={announced} className="px-3 pb-2" />
+      {savedAt === null && (edited || announced === undefined) && <PanelNote edge="b">{saveDraftFirstWords}</PanelNote>}
+      <Status words={announced === undefined ? null : announcedWords(announced.name, announced.fromGameweek)} className="px-3 pb-2" />
       <Problem problem={problem} />
     </div>
   );

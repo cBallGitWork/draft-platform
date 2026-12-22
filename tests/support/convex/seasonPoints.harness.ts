@@ -5,6 +5,7 @@ import { pointsAt } from "../../../convex/playerCard/cardPoints";
 import type { SlotPosition } from "../../../convex/lineup/pitch";
 import type { PlayersSort } from "../../../convex/scouting/playersList";
 import type { ScoringSet } from "../../../convex/scoring/scoringSet";
+import type { StoredScoringSet } from "../../../convex/scoring/scoringSetShape";
 import { WEEK_MS } from "../../../convex/shared/time";
 import { actingAs, type TestConvex, ANN, freshLeague } from "./leagues.harness";
 import { ARSENAL, CHELSEA, PALMER, RICE as SHARED_RICE, SAKA, completeRecord, insertClubs, insertPlayers, type HeldPlayer } from "./footballRows.harness";
@@ -84,6 +85,12 @@ export async function cardTotalOf({ t, leagueId }: PointsLeague, playerCode: num
   const card = (await (await actingAs(t, ANN)).query(api.playerCard.playerCard.card, { leagueId, playerCode, now: KICKOFF }))!;
   return inTenths(card.matches.reduce((total, match) => total + (match.override?.points ?? match.points[0].total ?? 0), 0));
 }
+
+/** EXAMPLE_SET with a goal at 9 for everyone: a change to it that moves a scorer's points. */
+export const GOALS_AT_9 = {
+  ...EXAMPLE_SET,
+  rules: EXAMPLE_SET.rules.map((rule) => (rule.stat === "goals_scored" ? { ...rule, values: { all: 9 } } : rule)),
+} as StoredScoringSet;
 
 /** His points in a match under `set` (EXAMPLE_SET unless given) at `position`. */
 export const at = (stats: Record<string, number>, position: SlotPosition, set: ScoringSet = EXAMPLE_SET) => pointsAt(stats, set, position).total!;

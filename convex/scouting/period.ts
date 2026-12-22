@@ -3,7 +3,7 @@ import type { QueryCtx } from "../_generated/server";
 import { overridesIn } from "../gameweekScorer/heldMatches";
 import { matchRecordsOf } from "../stats/matchRecordReads";
 import type { StoredScoringSet } from "../scoring/scoringSetShape";
-import { latestSiteScoring, siteScoringByGameweek } from "../scoring/siteVersions";
+import { siteScoringByGameweek, siteScoringInForce } from "../scoring/siteVersions";
 import { inTenths } from "../scoring/values";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { premierLeagueOnly } from "../shared/competitions";
@@ -106,14 +106,15 @@ async function seasonFixtures(ctx: QueryCtx, season: number): Promise<Doc<"fixtu
  *  classic's own set (seasonPoints.ts `pricedAtOf`), null ("—") with none priced. In the season
  *  the feed sends, each gameweek is priced under the site's set in force then, and the league's
  *  override of a match counts in its place (seasonPoints.ts); in an earlier season, under the site's
- *  set as it stands, with no overrides, as last season's points are (shownSeasonPoints.ts). */
+ *  set in force, never a waiting patch's, with no overrides, as last season's points are
+ *  (shownSeasonPoints.ts). */
 export async function periodPointsIn(ctx: QueryCtx, leagueId: Id<"leagues">, { season, matches }: PeriodTotals): Promise<SeasonPointsOf> {
   const thisSeason = season !== null && season === (await heldFixturesSeason(ctx));
   let setIn: (gameweek: number) => StoredScoringSet;
   if (thisSeason) setIn = await siteScoringByGameweek(ctx);
   else {
-    const latest = await latestSiteScoring(ctx);
-    setIn = () => latest;
+    const inForce = await siteScoringInForce(ctx);
+    setIn = () => inForce;
   }
   const played = await Promise.all(
     matches.map(async ({ fixture, gameweek, records }) => {
