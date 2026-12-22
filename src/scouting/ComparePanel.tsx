@@ -110,52 +110,55 @@ function SideBySide({
   const pointsHead = seasonPointsColumn(pointsSeason);
   return (
     <>
-      <table className="w-full border-collapse">
-        <thead>
-          <tr>
-            <td />
-            {comparison.map((player) => (
-              <th key={player.code} scope="colgroup" colSpan={3} title={player.fullName} className="px-2 py-1 text-left font-normal">
-                {player.name} ({owner(player)})
-              </th>
-            ))}
-          </tr>
-          <tr>
-            <td />
-            {comparison.map((player) => [
-              <th key={`${player.code}-total`} scope="col" className={`${CELL} font-normal text-soft`}>
-                {totalWords}
-              </th>,
-              <th key={`${player.code}-per90`} scope="col" className={`${CELL} font-normal text-soft`}>
-                {perNinetyWords}
-              </th>,
-              <td key={`${player.code}-bar`} />,
-            ])}
-          </tr>
-        </thead>
-        <tbody>
-          {row(columns.roleFit.long, noRoleFitYetWords, (_player, at) => totalOnly(<span className="text-muted">{noFigureWords}</span>, at))}
-          {row(pointsHead.short, pointsHead.long, (player, at) => totalOnly(<PointsFigure points={player.seasonPoints} why={noSeasonPointsWords(pointsSeason)} />, at))}
-          {row(panelMinutesWords(period, pointsSeason), undefined, (player, at) => totalOnly(<span className="font-bold text-figure">{figureWords(player.minutes)}</span>, at))}
-          {area !== null &&
-            comparison[0].figures.map(({ stat: each }, index) =>
-              row(nameOf(each), undefined, (player) => {
-                const { total, perNinety, percentile } = player.figures[index];
-                return [
-                  <td key={`${player.code}-total`} className={`${CELL} font-bold text-figure`}>
-                    {statFigure(total)}
-                  </td>,
-                  <td key={`${player.code}-per90`} className={CELL}>
-                    {perNinety === null ? noFigureWords : statFigure(perNinety)}
-                  </td>,
-                  <td key={`${player.code}-bar`} className="w-16 px-2">
-                    <PercentileBar percentile={percentile} area={area} />
-                  </td>,
-                ];
-              }),
-            )}
-        </tbody>
-      </table>
+      {/* Scrolled within itself, so the page never is; focusable, so the keys scroll it (S12.14). */}
+      <div tabIndex={0} className="overflow-x-auto">
+        <table className="w-full border-collapse">
+          <thead>
+            <tr>
+              <td />
+              {comparison.map((player) => (
+                <th key={player.code} scope="colgroup" colSpan={3} title={player.fullName} className="px-2 py-1 text-left font-normal">
+                  {player.name} ({owner(player)})
+                </th>
+              ))}
+            </tr>
+            <tr>
+              <td />
+              {comparison.map((player) => [
+                <th key={`${player.code}-total`} scope="col" className={`${CELL} font-normal text-soft`}>
+                  {totalWords}
+                </th>,
+                <th key={`${player.code}-per90`} scope="col" className={`${CELL} font-normal text-soft`}>
+                  {perNinetyWords}
+                </th>,
+                <td key={`${player.code}-bar`} />,
+              ])}
+            </tr>
+          </thead>
+          <tbody>
+            {row(columns.roleFit.long, noRoleFitYetWords, (_player, at) => totalOnly(<span className="text-muted">{noFigureWords}</span>, at))}
+            {row(pointsHead.short, pointsHead.long, (player, at) => totalOnly(<PointsFigure points={player.seasonPoints} why={noSeasonPointsWords(pointsSeason)} />, at))}
+            {row(panelMinutesWords(period, pointsSeason), undefined, (player, at) => totalOnly(<span className="font-bold text-figure">{figureWords(player.minutes)}</span>, at))}
+            {area !== null &&
+              comparison[0].figures.map(({ stat: each }, index) =>
+                row(nameOf(each), undefined, (player) => {
+                  const { total, perNinety, percentile } = player.figures[index];
+                  return [
+                    <td key={`${player.code}-total`} className={`${CELL} font-bold text-figure`}>
+                      {statFigure(total)}
+                    </td>,
+                    <td key={`${player.code}-per90`} className={CELL}>
+                      {perNinety === null ? noFigureWords : statFigure(perNinety)}
+                    </td>,
+                    <td key={`${player.code}-bar`} className="w-16 px-2">
+                      <PercentileBar percentile={percentile} area={area} />
+                    </td>,
+                  ];
+                }),
+              )}
+          </tbody>
+        </table>
+      </div>
       {area !== null && <PanelNote>{compareNoteWords(area, period)}</PanelNote>}
     </>
   );
