@@ -10,7 +10,7 @@ import { FIRST_SCORING_WITH_ROLES } from "../../../../../convex/scoring/draftedR
 import { categoryName } from "../../../../../convex/scoring/categories";
 import { scoreMatch } from "../../../../../convex/scoring/scoring";
 import { ROLE_CHIP_MARK } from "../../../../../src/myTeam/tactics/pitch/Pitch";
-import { cancelWords, lastSeasonWords, noMatchesWords, notTestedWords, playAsWords, showMatchLabel } from "../../../../../src/myTeam/tactics/roleCard/words";
+import { againstInUseWords, basePointsHead, cancelWords, lastNWords, lastSeasonWords, matchesTitle, noMatchesWords, notTestedWords, playAsWords, showMatchLabel } from "../../../../../src/myTeam/tactics/roleCard/words";
 import { CHELSEA } from "../../../../support/convex/footballRows.harness";
 import {
   HAVERTZ,
@@ -99,6 +99,12 @@ describe("the role card (#848)", () => {
     // S05.2: the role's line, with the net and each side that moved him.
     await userEvent.click(within(roleCard(HAVERTZ.name)).getByRole("button", { name: showMatchLabel("GW8") }));
     expect(within(roleCard(HAVERTZ.name)).getByText(/^Poacher:/)).toBeTruthy();
+  });
+
+  it("says one match as his last match, never a last 1", () => {
+    const wordsFor = (matches: number) => [basePointsHead(matches), matchesTitle(matches, "Poacher"), againstInUseWords(2, "Stopper", matches), lastNWords(matches)];
+    expect(wordsFor(1)).toEqual(["Stat points, last match", "His last match played, as poacher", "+2 on Stopper in his last match", "Last match"]);
+    expect(wordsFor(3)).toEqual(["Stat points, last 3 matches", "His last 3 matches played, as poacher", "+2 on Stopper in his last 3", "Last 3"]);
   });
 
   it("says when he has no matches yet", async () => {

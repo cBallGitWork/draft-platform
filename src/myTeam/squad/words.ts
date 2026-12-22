@@ -4,7 +4,7 @@
 import { LANE_WORDS } from "../../../convex/lineup/pitchWords";
 import type { Lane } from "../../../convex/lineup/pitch";
 import { shownPosition } from "../../../convex/positions/positionTables";
-import { failedWords, menuWords, notHeldLabel, ROLE_POINTS_WORDS, statColumns, statNames } from "../../shared/words";
+import { failedWords, menuWords, notHeldLabel, playersCount, ROLE_POINTS_WORDS, statColumns, statNames } from "../../shared/words";
 import { gameweekShort, gameweekWords } from "../../shared/when/words";
 import { benchShort, nextMatchesLong, nextMatchesShort, seasonOverWords } from "../words";
 
@@ -36,7 +36,7 @@ export const squadViewWords: Record<SquadView, string> = { stats: "Stats", sched
 export const squadViewLabel = "View";
 /** "20 of 20, full"; with no maximum, how many he holds. */
 export function squadCountWords(players: number, maximum: number | null): string {
-  if (maximum === null) return `${players} players`;
+  if (maximum === null) return playersCount(players);
   return players === maximum ? `${players} of ${maximum}, full` : `${players} of ${maximum}`;
 }
 

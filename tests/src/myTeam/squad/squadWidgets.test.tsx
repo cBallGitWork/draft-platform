@@ -59,6 +59,7 @@ describe("the table's plate", () => {
     expect(squadCountWords(2, 2)).toBe("2 of 2, full");
     expect(squadCountWords(19, 20)).toBe("19 of 20");
     expect(squadCountWords(19, null)).toBe("19 players");
+    expect(squadCountWords(1, null)).toBe("1 player");
   });
 
   it("switches the table's view between Stats, Schedule and Rules (#1006)", async () => {

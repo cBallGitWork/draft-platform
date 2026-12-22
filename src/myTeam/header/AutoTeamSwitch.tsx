@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import type { LeagueSummary } from "../../../convex/leagues/myLeagues";
 import { useChange } from "../../shared/useChange";
+import { useChoiceAmong } from "../../shared/useChoiceAmong";
 import { menuGlyph } from "../../shared/controls/words";
 import { Panel, PANEL_BODY, Problem } from "../../ui/Panel";
 import type { MyAutoTeam, MyTeamSeam } from "../seam";
@@ -51,9 +52,11 @@ type Until = "gameweek" | "off";
 function AutoTeamPanel({ league, seam, autoTeam, close }: { league: LeagueSummary; seam: MyTeamSeam; autoTeam: MyAutoTeam; close: () => void }) {
   const changes = seam.useAutoTeamChanges();
   const { endGameweeks } = autoTeam;
-  const firstGameweek = endGameweeks[0];
-  const [until, setUntil] = useState<Until>(firstGameweek === undefined ? "off" : "gameweek");
-  const [endsAfter, setEndsAfter] = useState(firstGameweek);
+  // A deadline passing with the panel open takes its gameweek off the list, so what is sent is
+  // always what the panel shows.
+  const [endsAfter, setEndsAfter] = useChoiceAmong(endGameweeks);
+  const [chosen, setUntil] = useState<Until>("gameweek");
+  const until = endsAfter === undefined ? "off" : chosen;
   const change = useChange();
   const name = useId();
 
@@ -67,7 +70,7 @@ function AutoTeamPanel({ league, seam, autoTeam, close }: { league: LeagueSummar
         <p>{autoTeamWhatWords}</p>
         {!autoTeam.on && (
           <div role="radiogroup" aria-label={autoTeamHead} className="flex flex-col gap-1">
-            {firstGameweek !== undefined && (
+            {endsAfter !== undefined && (
               <span className="flex min-h-tap items-center gap-3">
                 <label className="flex cursor-pointer items-center gap-3">
                   <input type="radio" name={name} className="radio-well" checked={until === "gameweek"} onChange={() => setUntil("gameweek")} />
