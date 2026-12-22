@@ -120,26 +120,35 @@ export const lock = internalMutation({
  *  nothing is stored before every match in it is (#1547): a Saturday's other locks would only have
  *  every league walk its season for nothing, colliding with one another. A gap filling asks always. */
 export async function askToStoreFinal(ctx: MutationCtx, fixtureCode: number, { onlyIfGameweekFinal }: { onlyIfGameweekFinal: boolean }) {
-  if ((await gameweekFinalWith(ctx, fixtureCode)) || !onlyIfGameweekFinal) {
-    // Its gameweek may now be final in each league: stored apart, so a league that can't be scored
-    // never undoes the lock (finalScores.ts, #418).
-    await ctx.scheduler.runAfter(0, internal.table.finalScores.storeEveryLeague, {});
-    // And each team's season stats for the stat race (teamSeasonStats.ts, #800), the same way.
-    await ctx.scheduler.runAfter(0, internal.stats.teamSeasonStats.storeEveryLeague, {});
-  }
+  const gameweek = (await fixtureByCode(ctx, fixtureCode))?.gameweek ?? null;
+  // A match held with no gameweek reads as final.
+  const asked = await askToStoreFinalGameweeks(ctx, [gameweek]);
+  if (!asked && (gameweek === null || !onlyIfGameweekFinal)) await askEveryLeagueToStore(ctx);
   // Its players' stars, now it counts (stars/starsRefresh.ts, #11).
   await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshMatch, { fixtureCode });
   // A lock or a filled gap between live ticks moves the live scores (table/liveScores.ts).
   await rescoreEveryLive(ctx);
 }
 
-/** Whether every dated match held in the locked match's gameweek is locked, a postponed one left
- *  out (#2040), recording the first time it is (S14.41). A match held with no gameweek reads as final. */
-async function gameweekFinalWith(ctx: MutationCtx, fixtureCode: number): Promise<boolean> {
-  const gameweek = (await fixtureByCode(ctx, fixtureCode))?.gameweek ?? null;
-  const final = gameweek === null || (await isGameweekFinal(ctx, gameweek, "the leagues might never be asked to store it"));
-  if (final && gameweek !== null) await recordFinal(ctx, gameweek, Date.now());
-  return final;
+/** Records each of the gameweeks that is final, the first time it is (S14.41), and asks every league
+ *  once to store them; returns whether any was. Asked at a lock, and as a match leaves a gameweek,
+ *  postponed, dropped or moved: the last one left unlocked makes it final with no lock (S05.54). */
+export async function askToStoreFinalGameweeks(ctx: MutationCtx, gameweeks: Iterable<number | null>): Promise<boolean> {
+  let anyFinal = false;
+  for (const gameweek of new Set(gameweeks)) {
+    if (gameweek === null || !(await isGameweekFinal(ctx, gameweek, "the leagues might never be asked to store it"))) continue;
+    await recordFinal(ctx, gameweek, Date.now());
+    anyFinal = true;
+  }
+  if (anyFinal) await askEveryLeagueToStore(ctx);
+  return anyFinal;
+}
+
+/** Each league stores its final gameweeks apart, so one that can't be scored never undoes the lock
+ *  (finalScores.ts, #418), and each team's season stats for the stat race (teamSeasonStats.ts, #800). */
+async function askEveryLeagueToStore(ctx: MutationCtx): Promise<void> {
+  await ctx.scheduler.runAfter(0, internal.table.finalScores.storeEveryLeague, {});
+  await ctx.scheduler.runAfter(0, internal.stats.teamSeasonStats.storeEveryLeague, {});
 }
 
 /** Whether every dated match held in the gameweek is locked, so its points are final (#2040);

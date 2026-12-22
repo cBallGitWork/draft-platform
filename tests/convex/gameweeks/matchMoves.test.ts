@@ -7,10 +7,11 @@ import { noSuchGameweek } from "../../../convex/gameweeks/usedGameweeks";
 import type { fixtureRecord } from "../../../convex/schema";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { DAY_MS, HOUR_MS, WEEK_MS } from "../../../convex/shared/time";
+import { deadlineBefore } from "../../support/convex/deadlineRecorder.harness";
 import { actingAs, adminCreatesLeague, LEAGUE_NAME, OUTSIDER } from "../../support/convex/leagues.harness";
 import { asAdmin } from "../../support/convex/positionsSync.harness";
 import { fakeResend, signInDeployment } from "../../support/convex/signIn.harness";
-import { expectRefused, type TestConvex } from "../../support/convex/test.harness";
+import { expectRefused, pendingJobs, type TestConvex } from "../../support/convex/test.harness";
 
 // The admin moves a match to another gameweek (#1417; spec/07 S07.9), an override the window rule
 // (#1416, roundStarts.ts) yields to until he clears it, logged where only he sees it (spec/15).
@@ -143,6 +144,28 @@ test("a played match moved to a gameweek not yet begun warns that its deadline i
 
   expect(await move(141, 15)).toEqual({ warnings: [matchMoveWarnings.past(15, [LEAGUE_NAME])] });
   expect(await gameweekOf(141)).toBe(15);
+});
+
+test("a move that brings the next deadline forward brings its alarm forward too", async () => {
+  await adminCreatesLeague(t);
+  // Played midweek in gameweek 12's window, three days before gameweek 13's first match.
+  const midweek = { code: 123, gameweek: 12, homeClubCode: 1, awayClubCode: 3, kickoff: startOf(13) - 3 * DAY_MS };
+  vi.setSystemTime(startOf(12) + DAY_MS);
+  await t.mutation(internal.football.footballSync.upsertFixtures, { rows: [...SENT, midweek] });
+  const alarms = async () => (await pendingJobs(t, internal.gameweeks.deadlineRecorder.recordDueDeadlines)).map((job) => job.scheduledTime);
+  expect(await alarms()).toEqual([deadlineBefore(startOf(13))]);
+
+  await move(midweek.code, 13);
+  expect(await alarms()).toEqual([deadlineBefore(midweek.kickoff)]);
+});
+
+test("a move that puts a gameweek's deadline in the past begins the gameweek at once", async () => {
+  await adminCreatesLeague(t);
+  vi.setSystemTime(startOf(14) + HOUR_MS);
+  await move(141, 15);
+
+  const passed = await t.run((ctx) => ctx.db.query("passedDeadlines").collect());
+  expect(passed.find(({ gameweek }) => gameweek === 15)?.deadline).toBe(deadlineBefore(startOf(14)));
 });
 
 test("S20.39 a league, its matches, their rounds, kickoffs and starts, and a move are each the Premier League's", async () => {

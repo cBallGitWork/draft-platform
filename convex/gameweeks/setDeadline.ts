@@ -1,4 +1,5 @@
 import type { MutationCtx } from "../_generated/server";
+import { checkEveryLeagueSoon } from "../leagues/leagueChecks";
 import { followKickoffs } from "../scoring/patchKickoffs";
 import { gameweekFixtures } from "../shared/fixtures";
 import { refuse } from "../shared/leagueAccess";
@@ -53,4 +54,6 @@ export async function setGameweekDeadline(ctx: MutationCtx, gameweek: number, de
   // Recorded again, so the deadline alarm is set for the new deadline, or it is recorded now where
   // it is already past.
   await recordPassedDeadlines(ctx);
+  // Every league's waivers and offers are looked at again (#1998).
+  await checkEveryLeagueSoon(ctx);
 }

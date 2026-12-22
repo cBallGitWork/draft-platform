@@ -1,12 +1,14 @@
 import { v, type Infer } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import { mutation, query, type MutationCtx } from "../_generated/server";
+import { checkEveryLeagueSoon } from "../leagues/leagueChecks";
 import { matchWords } from "../mail/letterWords";
 import { PREMIER_LEAGUE } from "../shared/competitions";
 import { everyLeague, takeShown } from "../shared/cappedRead";
 import { byKickoff, fixtureByCode, gameweekFixtures } from "../shared/fixtures";
 import { adminOf, refuse } from "../shared/leagueAccess";
 import { clubsByCode, type Clubs } from "../shared/players";
+import { askToStoreFinalGameweeks } from "../stats/matchStats";
 import { repriceMatches } from "../stats/seasonPointsMoves";
 import { followKickoffs } from "../scoring/patchKickoffs";
 import { recordPassedDeadlines } from "./deadlineRecorder";
@@ -70,14 +72,21 @@ export const move = mutation({
     if (held !== null) await ctx.db.delete("matchMoves", held._id);
     if (gameweek !== null) await ctx.db.insert("matchMoves", { competition: PREMIER_LEAGUE, fixtureCode, gameweek, unmoved, movedAt: now });
     await ctx.db.insert("matchMoveLog", { fixtureCode, from: match.gameweek, to: gameweek, at: now });
-    if (to !== match.gameweek) {
-      await ctx.db.patch("fixtures", match._id, { gameweek: to });
-      await keepGameweekKickoffs(ctx, [match.gameweek, to]);
-      await repriceMatches(ctx, [match]);
-      // A waiting patch follows its gameweek's first kickoff (patchKickoffs.ts, #901).
-      await followKickoffs(ctx, now);
-    }
-    return { warnings: to === null ? [] : await deadlineWarnings(ctx, to, before, now) };
+    if (to === match.gameweek) return { warnings: [] };
+    await ctx.db.patch("fixtures", match._id, { gameweek: to });
+    await keepGameweekKickoffs(ctx, [match.gameweek, to]);
+    await repriceMatches(ctx, [match]);
+    // A waiting patch follows its gameweek's first kickoff (patchKickoffs.ts, #901).
+    await followKickoffs(ctx, now);
+    // Before a deadline the move puts in the past is recorded, when it would no longer read as moved.
+    const warnings = to === null ? [] : await deadlineWarnings(ctx, to, before, now);
+    // Recorded again, so the deadline alarm is set for the deadline moved, or it is recorded now
+    // where it is already past; and every league's waivers and offers are looked at again (#2417).
+    await recordPassedDeadlines(ctx);
+    await checkEveryLeagueSoon(ctx);
+    // The gameweek he takes the last unlocked match from is now final (S05.54).
+    await askToStoreFinalGameweeks(ctx, [match.gameweek, to]);
+    return { warnings };
   },
 });
 
