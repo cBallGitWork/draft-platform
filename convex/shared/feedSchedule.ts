@@ -116,8 +116,9 @@ export function everyMs(every: Every): number {
 
 /** The league jobs whose failure emails the admin (#2874): those that change a real league's saved
  *  data or points, Craig's "waiver runs, trade closes, the live tick and gameweek scoring" (10 Dec
- *  2026). Each has its own once-a-day slot in each league (admin/leagueJobEmails.ts). */
-export const LEAGUE_JOBS = ["waiverRun", "tradeClose", "liveScores", "gameweekScoring"] as const;
+ *  2026), a draft's auto-pick (S04.36) and the auto team at a deadline (spec/09). Each has its own
+ *  once-a-day slot in each league (admin/leagueJobEmails.ts). */
+export const LEAGUE_JOBS = ["waiverRun", "tradeClose", "liveScores", "gameweekScoring", "autoPick", "autoTeam"] as const;
 export type LeagueJob = (typeof LEAGUE_JOBS)[number];
 export const leagueJobValidator = v.union(...LEAGUE_JOBS.map((job) => v.literal(job)));
 
@@ -128,6 +129,8 @@ export const LEAGUE_JOB_FAILED: Record<LeagueJob, string> = {
   tradeClose: "a trade couldn't be made",
   liveScores: "live scores failed",
   gameweekScoring: "gameweek scoring failed",
+  autoPick: "auto-pick failed",
+  autoTeam: "Away mode failed",
 };
 
 /** What the admin's failure email calls each kind: a feed's own name, or the skipped league's. */

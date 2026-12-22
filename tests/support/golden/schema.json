@@ -5129,6 +5129,14 @@
                 {
                   "type": "literal",
                   "value": "gameweekScoring"
+                },
+                {
+                  "type": "literal",
+                  "value": "autoPick"
+                },
+                {
+                  "type": "literal",
+                  "value": "autoTeam"
                 }
               ]
             },

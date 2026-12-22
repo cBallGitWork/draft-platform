@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { LineupProblem } from "../../../convex/lineup/lineup";
-import { problemWords } from "../../../convex/lineup/lineupWords";
+import { planRefusals, problemWords } from "../../../convex/lineup/lineupWords";
 
 // Each of lineup.ts's problems as a manager is told it when a save is refused (#8).
 
@@ -24,4 +24,9 @@ test.each<[LineupProblem, string]>([
   [{ kind: "belowMinimum", area: "goalkeeper", starterCount: 0, minimum: 1 }, "The league needs at least 1 in goal. You have 0."], // one-home-ok: pins the exact words a manager reads
 ])("%o reads %s", (problem, words) => {
   expect(problemWords(problem, nameOf)).toBe(words);
+});
+
+test("a saved formation is a preset on screen, never a plan (S05.12, S05.13; #3328)", () => {
+  expect(planRefusals.full).toBe("You keep up to 5 presets: delete one first"); // one-home-ok: pins the exact words a manager reads
+  for (const words of Object.values(planRefusals)) expect(words).not.toMatch(/\bplans?\b/i);
 });
