@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
+import { availabilityOf } from "../../../convex/availability/availability";
 import { mapFpl } from "../../../convex/football/fpl/fpl";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { syncWith } from "../../support/convex/footballSync.harness";
@@ -19,9 +20,7 @@ async function synced(): Promise<TestConvex> {
   return t;
 }
 
-async function availabilityOf(t: TestConvex, code: number) {
-  return (await asAdmin(t)).query(api.availability.availability.ofPlayer, { code });
-}
+const heldAvailability = (t: TestConvex, code: number) => t.run((ctx) => availabilityOf(ctx, code));
 
 test.each([
   ["available (a)", SAKA, "available"],
@@ -32,7 +31,7 @@ test.each([
 ] as const)("a player FPL flags %s is %s", async (_flag, code, expected) => {
   const t = await synced();
 
-  expect(await availabilityOf(t, code)).toEqual({ availability: expected, feed: expected, set: null });
+  expect(await heldAvailability(t, code)).toEqual({ availability: expected, feed: expected, set: null });
 });
 
 test("a player FPL flags not available (n) is out, as FPL shows it with unavailable's red flag", () => {
@@ -56,13 +55,13 @@ test("the admin's setting wins over the feed's, through the next sync, and clear
 
   await admin.mutation(api.availability.availability.set, { code: SALIBA, availability: "available" });
   await syncWith(t, recordedFpl());
-  expect(await availabilityOf(t, SALIBA)).toEqual({ availability: "available", feed: "out", set: "available" });
+  expect(await heldAvailability(t, SALIBA)).toEqual({ availability: "available", feed: "out", set: "available" });
 
   await admin.mutation(api.availability.availability.set, { code: SALIBA, availability: "doubtful" });
-  expect((await availabilityOf(t, SALIBA)).availability).toBe("doubtful");
+  expect((await heldAvailability(t, SALIBA)).availability).toBe("doubtful");
 
   await admin.mutation(api.availability.availability.set, { code: SALIBA, availability: null });
-  expect(await availabilityOf(t, SALIBA)).toEqual({ availability: "out", feed: "out", set: null });
+  expect(await heldAvailability(t, SALIBA)).toEqual({ availability: "out", feed: "out", set: null });
 });
 
 test("the feed's availability moves under the admin's setting, which still wins", async () => {
@@ -73,7 +72,7 @@ test("the feed's availability moves under the admin's setting, which still wins"
   payloads.bootstrap.elements.find((element) => element.code === SAKA)!.status = "d";
   await syncWith(t, payloads);
 
-  expect(await availabilityOf(t, SAKA)).toEqual({ availability: "out", feed: "doubtful", set: "out" });
+  expect(await heldAvailability(t, SAKA)).toEqual({ availability: "out", feed: "doubtful", set: "out" });
 });
 
 test("the Availability tab lists every player set by hand, by name, with his club, positions, the feed's and the admin's", async () => {
@@ -99,14 +98,14 @@ test("clearing a player the admin never set changes nothing", async () => {
 
   await (await asAdmin(t)).mutation(api.availability.availability.set, { code: HAALAND, availability: null });
 
-  expect(await availabilityOf(t, HAALAND)).toEqual({ availability: "doubtful", feed: "doubtful", set: null });
+  expect(await heldAvailability(t, HAALAND)).toEqual({ availability: "doubtful", feed: "doubtful", set: null });
 });
 
 test("a player the football sync doesn't hold has no availability to read or set", async () => {
   const t = await synced();
   const admin = await asAdmin(t);
 
-  await expect(availabilityOf(t, 1)).rejects.toThrow("No player with code 1 is held");
+  await expect(heldAvailability(t, 1)).rejects.toThrow("No player with code 1 is held");
   await expect(admin.mutation(api.availability.availability.set, { code: 1, availability: "out" })).rejects.toThrow("No player with code 1 is held");
 });
 
@@ -115,5 +114,5 @@ test("only the admin sets a player's availability", async () => {
   await asAdmin(t);
 
   await expectRefused((await actingAs(t, "manager@example.com")).mutation(api.availability.availability.set, { code: SAKA, availability: "out" }), refusals.notAdmin);
-  expect((await availabilityOf(t, SAKA)).set).toBeNull();
+  expect((await heldAvailability(t, SAKA)).set).toBeNull();
 });
