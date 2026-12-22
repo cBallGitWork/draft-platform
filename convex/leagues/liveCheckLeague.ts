@@ -9,8 +9,7 @@ import { afterChoosing } from "../draft/draftTimeouts";
 import { saveGameweekOf } from "../gameweeks/saveGameweek";
 import { standingProblems } from "../lineup/autoSubs";
 import { lineupInGameweek } from "../lineup/lineups";
-import { heldPositionsOf, lineupModeIn } from "../lineup/lineupPlayers";
-import { namedCodes } from "../lineup/lineup";
+import { lineupPlayersIn } from "../lineup/lineupPlayers";
 import { recordEvent } from "../mail/letters";
 import { giveDefaultRules } from "../rules/leagueRules";
 import { PREMIER_LEAGUE } from "../shared/competitions";
@@ -107,9 +106,9 @@ export const state = internalQuery({
       let lineupStands = false;
       if (next.kind === "open") {
         const held = await lineupInGameweek(ctx, league._id, team._id, next.gameweek);
-        const positions = await heldPositionsOf(ctx, league._id, squad);
         const rules = next.season.inGameweek(next.gameweek);
-        const mode = await lineupModeIn(ctx, league._id, rules, namedCodes(held));
+        // The lineup held names the squad and no one else (lineup/lineup.ts `reconciled`).
+        const { positions, mode } = await lineupPlayersIn(ctx, league._id, rules, squad);
         lineupStands = held.starters.length > 0 && standingProblems(held, positions, rules, mode).length === 0;
       }
       teams.push({ name: team.name, managerEmail: team.managerEmail ?? null, players: squad.length, onAutoTeam: team.autoTeam !== undefined, lineupStands });
