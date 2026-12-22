@@ -1,7 +1,6 @@
 import { v, type Infer } from "convex/values";
 import { query } from "../_generated/server";
 import { cardOpensAt } from "../playerCard/cardPoints";
-import { positionsNow } from "../positions/playerPositions";
 import { draftRulesOf } from "../rules/firstRules";
 import { latestRules } from "../rules/rulesHistory";
 import { position, tradedPick } from "../schema";
@@ -19,7 +18,7 @@ import { isOnAutoPick, timeoutCountOf } from "./draftTimeouts";
 
 /** A pick on the board: its number, the team that made it, whether the draft made it (auto-pick,
  *  marked "auto" for the whole league; Craig, 5 Nov 2026, on #1100), and the player it took, with
- *  his club's short name and his main position now (cardOpensAt); `player` is null for one the football data no
+ *  his club's short name and his main position when he was drafted (cardOpensAt; `S04.27`); `player` is null for one the football data no
  *  longer holds (#323). */
 const boardPick = v.object({
   pick: v.number(),
@@ -65,14 +64,13 @@ export const ofLeague = query({
       .query("draftPicks")
       .withIndex("by_leagueId_and_pick", (q) => q.eq("leagueId", leagueId))
       .collect();
-    const positionsOf = await positionsNow(ctx, leagueId);
     const clubs = clubsByCode(ctx);
     const picks = await Promise.all(
-      rows.map(async ({ pick, teamId, playerCode, auto }) => {
+      rows.map(async ({ pick, teamId, playerCode, auto, positions }) => {
         const made = { pick, teamId, auto: auto === true };
         const player = await playerByCode(ctx, playerCode);
         if (player === null) return { ...made, player: null };
-        const [club, positions] = await Promise.all([clubs(player.clubCode), positionsOf(player.code)]);
+        const club = await clubs(player.clubCode);
         return { ...made, player: { code: player.code, name: player.name, clubShortName: club.shortName, position: cardOpensAt(positions) } };
       }),
     );

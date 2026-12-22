@@ -133,10 +133,13 @@ export function ranOutInBreak(draft: Doc<"drafts">, clock: Clock, team: Doc<"tea
  *  on #2204; S04.22): no pick is made and no timeout counted, and the pick on the clock gets its
  *  full clock at the league's pick time from now, as after a resume, marked `afterBreak` so everyone
  *  sees the draft resumed after a break; like a resume, it sends no letter (S04.14; #2275). A pick the commissioner's undo put back still waits out its
- *  clock. The caller is the clock's own job, so the clock goes without it. */
-export async function restartAfterBreak(ctx: MutationCtx, leagueId: Id<"leagues">, clock: Clock): Promise<void> {
+ *  clock. The caller is the clock's own job, so the clock goes without it. Returns the pick back on
+ *  the clock. */
+export async function restartAfterBreak(ctx: MutationCtx, leagueId: Id<"leagues">, clock: Clock): Promise<Clocked> {
   console.warn(`League ${leagueId}'s pick ${clock.pick} ran out while the site was down, so it is back on its full clock`);
-  await startClock(ctx, leagueId, clock.pick - 1, Date.now(), await pickSecondsNow(ctx, leagueId), { fullClock: clock.fullClock, afterBreak: true });
+  const clocked = await startClock(ctx, leagueId, clock.pick - 1, Date.now(), await pickSecondsNow(ctx, leagueId), { fullClock: clock.fullClock, afterBreak: true });
+  if (clocked === null) throw new Error(`League ${leagueId}'s clock holds pick ${clock.pick}, which its draft doesn't have`);
+  return clocked;
 }
 
 /** When `team`'s pick is on the clock in its league's draft, schedules its auto-pick again, for a
