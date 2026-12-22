@@ -5,7 +5,7 @@ import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
 import { OwnerName } from "../ui/OwnerName";
 import { Loading, Panel, PanelNote } from "../ui/Panel";
 import { Placeholder } from "../ui/Placeholder";
-import { PositionChip } from "../ui/PositionChip";
+import { PositionChips } from "../ui/PositionChip";
 import type { ClubSquad, SquadPlayer } from "./seam";
 import {
   clubTabWords,
@@ -78,9 +78,7 @@ function SquadRow({ leagueId, player, squad, open }: { leagueId: Id<"leagues">; 
           <span className="text-muted">{noFigureWords}</span>
         ) : (
           <span className="flex gap-1">
-            {player.positions.map((position) => (
-              <PositionChip key={position} label={position} />
-            ))}
+            <PositionChips positions={player.positions} />
           </span>
         )}
       </td>

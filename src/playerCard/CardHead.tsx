@@ -8,7 +8,7 @@ import { ClubLink } from "../premierLeague/ClubLink";
 import { ClubMark } from "../ui/ClubName";
 import { OwnerName } from "../ui/OwnerName";
 import { Placeholder } from "../ui/Placeholder";
-import { PositionChip } from "../ui/PositionChip";
+import { PositionChips } from "../ui/PositionChip";
 import { Shirt } from "../ui/pitch/Shirt";
 import { seasonFigures } from "./gameLog";
 import type { PlayerCard, PlayerCardSeam } from "./seam";
@@ -51,7 +51,7 @@ export function CardHead({ league, card, shown, seam }: { league: LeagueSummary;
         </span>
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="flex gap-px">
-            {card.positions.length === 0 ? <span className="text-muted">{noPositionsWords}</span> : card.positions.map((position) => <PositionChip key={position} label={position} />)}
+            {card.positions.length === 0 ? <span className="text-muted">{noPositionsWords}</span> : <PositionChips positions={card.positions} />}
           </span>
           <span className="flex items-center gap-1">
             <ClubMark code={card.club.code} />

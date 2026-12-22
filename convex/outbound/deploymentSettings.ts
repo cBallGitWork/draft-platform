@@ -34,9 +34,16 @@ export const LEAD_WAKE_TOKEN_SETTING = "LEAD_WAKE_GITHUB_TOKEN";
 export const TIMED_JOBS_SETTING = "TIMED_JOBS_ON";
 
 /** Where every outside service is reached instead (outsideWorld.ts): set only on an e2e run's
- *  throwaway server, pointing it at the run's one fake server (spec/20, S20.17; #2288). A release
+ *  throwaway server, pointing it at the run's one fake server (spec/20, S20.17; #2288), and on
+ *  staging, pointing it at a dead address so it emails nobody. A release
  *  refuses a live deployment that carries it (scripts/release.mjs). */
 export const OUTSIDE_WORLD_SETTING = "OUTSIDE_WORLD_URL";
+
+/** The one host reached for real while OUTSIDE_WORLD_URL is set (outsideWorld.ts, which takes
+ *  Sportmonks' alone): set on staging, whose dead address stops its email, only while the fresh
+ *  start loads it (docs/setup.md, The fresh start; spec/20 S20.39). A release refuses a live
+ *  deployment that carries it (scripts/release.mjs). */
+export const OUTSIDE_WORLD_ALLOWS_SETTING = "OUTSIDE_WORLD_ALLOWS";
 
 /** Turns on the test-only functions (convex/e2e/), such as the seed, and test mode's panel
  *  (admin/testMode.ts): set only on an e2e run's throwaway server and the development database,

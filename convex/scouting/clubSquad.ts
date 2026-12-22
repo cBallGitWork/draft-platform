@@ -9,7 +9,7 @@ import { memberOf } from "../shared/leagueAccess";
 import { currentPlayersAt, findClubByCode, isCurrent } from "../shared/players";
 import { MINUTES_STAT, STARTS_STAT } from "../stats/matchRecords";
 import { newestSeasonWithTotals } from "../stats/seasonStats";
-import { lastGameweeksTotals, periodPointsIn } from "./period";
+import { lastGameweeksTotals, periodPointsIn, periodPricingOf } from "./period";
 import { onWaiversIn, ownersIn } from "./playersList";
 import { currentScoutingPlayersAt, type ScoutingPlayer } from "./scoutingPlayers";
 import { pointsPositions, shownSeasonPoints } from "./shownSeasonPoints";
@@ -88,8 +88,11 @@ export const ofClub = query({
     const { lastSeason, pointsOf } = await shownSeasonPoints(ctx, leagueId, codes);
     const season = await newestSeasonWithTotals(ctx);
     const form = await lastGameweeksTotals(ctx, CLUB_FORM_GAMEWEEKS);
+    const pricing = await periodPricingOf(ctx, form.season);
     const pointsIn = await Promise.all(
-      form.gameweeks.map((gameweek) => periodPointsIn(ctx, leagueId, { ...form, matches: form.matches.filter((match) => match.gameweek === gameweek) })),
+      form.gameweeks.map((gameweek) =>
+        periodPointsIn(ctx, leagueId, { ...form, matches: form.matches.filter((match) => match.gameweek === gameweek) }, pricing),
+      ),
     );
 
     const lineOf = await cardLinesIn(ctx, leagueId);

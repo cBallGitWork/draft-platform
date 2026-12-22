@@ -8,6 +8,7 @@ import { Loading, PAGE_STACK, PageSection, Panel, PanelNote } from "../ui/Panel"
 import { LeagueHeading } from "../leagues/LeagueLinks";
 import { PatchNotesLink } from "../patches/PatchBanner";
 import { sectionTabClasses } from "../ui/SectionTabs";
+import { StatOptions } from "../ui/StatBox";
 import { useRulesEdits, type RulesView } from "../rules/rulesEdits";
 import { SaveBar } from "../rules/SaveBar";
 import { BoxRefusalContext } from "../rules/blank";
@@ -252,11 +253,7 @@ function AddCategory({ ruled, ownStats, onAdd }: { ruled: readonly string[]; own
         {addCategoryLabel}
       </label>
       <select id={ADD_CATEGORY_ID} value={stat} onChange={(event) => pick(event.target.value)} className="text-box min-w-0 grow">
-        {choices.map((entry) => (
-          <option key={entry.stat} value={entry.stat}>
-            {entry.name}
-          </option>
-        ))}
+        <StatOptions stats={choices} />
       </select>
       <button
         type="button"

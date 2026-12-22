@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { STARTER_COUNT } from "../../../convex/lineup/lineup";
+import { slotsSetIn, STARTER_COUNT } from "../../../convex/lineup/lineup";
 import type { LeagueSummary } from "../../../convex/leagues/myLeagues";
 import { ESCAPE_KEY, KEY_DOWN } from "../../shared/browserEvents";
 import { Notice, Panel } from "../../ui/Panel";
@@ -68,11 +68,10 @@ export function LineupEditor({ league, teamName, tactics, seam, opened, now }: E
   // The Formation key pressed, and the preset a saved plan is matched to: none while on a classic
   // formation, which no key is.
   const presetKey = draft.classicFormation === undefined ? (presetInUse(draft, tactics.presets)?.name ?? null) : null;
-  // The preset or classic formation last picked, until the lineup saves in it: its empty slots are
-  // marked, and its own cells decide the instructions offered. Saved, the eleven stand in it, as the
-  // server judges them.
+  // The preset or classic formation last picked, until the lineup saves in it, else the slots the
+  // lineup was set in: its empty slots are marked, and its cells decide the instructions offered.
   const shapePicked = [...tactics.presets, ...tactics.classicFormations].find(({ name }) => name === edits.shape)?.cells;
-  const shape = shapePicked ?? draft.starters;
+  const shape = shapePicked ?? slotsSetIn(draft);
 
   // After a move, the moved player keeps the focus, wherever he now stands.
   const root = useRef<HTMLDivElement>(null);
@@ -85,19 +84,20 @@ export function LineupEditor({ league, teamName, tactics, seam, opened, now }: E
     setFocusOn(null);
   }, [focusOn]);
 
-  // Escape puts back the player in hand; with none, it closes the selected player's panel, as its
-  // cross does (UI-165), unless a window is open over it, which Escape closes first.
-  const panelClosable = selectedCode !== null && windowOpen === null;
+  // Escape puts back the player in hand; with none, it closes the window open, a role card's Role ▾
+  // taking the focus, and with none open the selected player's panel, each as its cross does (UI-165).
   useEffect(() => {
-    if (pickedCode === null && !panelClosable) return;
+    if (pickedCode === null && windowOpen === null && selectedCode === null) return;
     const onEscape = (event: KeyboardEvent) => {
       if (event.key !== PUT_BACK_KEY) return;
-      if (pickedCode !== null) setPickedCode(null);
-      else setSelectedCode(null);
+      if (pickedCode !== null) return setPickedCode(null);
+      if (windowOpen === null) return setSelectedCode(null);
+      setWindowOpen(null);
+      if (typeof windowOpen === "object") setFocusOn([markedBy("role", windowOpen.roleCard)]);
     };
     document.addEventListener(KEY_DOWN, onEscape);
     return () => document.removeEventListener(KEY_DOWN, onEscape);
-  }, [pickedCode, panelClosable]);
+  }, [pickedCode, windowOpen, selectedCode]);
 
   /** Any move that changes the lineup, which Undo can take back; it puts down the player in hand. */
   const change = (next: EditedLineup, moved: number, focus: readonly string[] = [markedBy("player", moved)]) => {
@@ -135,6 +135,8 @@ export function LineupEditor({ league, teamName, tactics, seam, opened, now }: E
   };
   const formationsOpen = windowOpen === "formations" || windowOpen === "saving";
   const roleCardFor = typeof windowOpen === "object" ? draft.starters.find(({ playerCode }) => playerCode === windowOpen?.roleCard) : undefined;
+  // Benched or gone from the squad, his card closes for good, so no later move opens it again.
+  if (typeof windowOpen === "object" && windowOpen !== null && roleCardFor === undefined) setWindowOpen(null);
   /** His role card closed: picking a role on it gives him that role, as any move does. Either way
    *  his Role ▾ takes the focus. */
   const closeRoleCard = (playerCode: number, role?: string) => {
@@ -197,7 +199,7 @@ export function LineupEditor({ league, teamName, tactics, seam, opened, now }: E
           player={squad.get(roleCardFor.playerCode)!}
           starter={roleCardFor}
           runs={tactics.runs}
-          formation={draft.starters}
+          formation={slotsSetIn(draft)}
           onPlay={(role) => closeRoleCard(roleCardFor.playerCode, role)}
           onClose={() => closeRoleCard(roleCardFor.playerCode)}
         />
@@ -242,7 +244,7 @@ export function LineupEditor({ league, teamName, tactics, seam, opened, now }: E
               {picked === null ? pickHintWords : movingHintWords(picked.name, picked.positions)}
             </p>
             <div className="p-2">
-              <Pitch draft={draft} squad={squad} moving={moving} slots={shapePicked ?? []} runs={tactics.runs} runsShown={runsShown} ratingsOf={ratingsOf} season={season} gameweek={tactics.gameweek} />
+              <Pitch draft={draft} squad={squad} moving={moving} slots={shape} runs={tactics.runs} runsShown={runsShown} ratingsOf={ratingsOf} season={season} gameweek={tactics.gameweek} />
             </div>
             <p className="px-2 pb-2 text-muted">{runsExplained}</p>
           </Panel>

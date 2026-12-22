@@ -3,9 +3,9 @@
 // and unset, as on live and development, it goes where it says.
 import { afterEach, expect, test, vi } from "vitest";
 import { ANTHROPIC_MESSAGES_URL, writeWithClaude } from "../../../convex/outbound/claude";
-import { ANTHROPIC_KEY_SETTING, OUTSIDE_WORLD_SETTING, RESEND_KEY_SETTING } from "../../../convex/outbound/deploymentSettings";
+import { ANTHROPIC_KEY_SETTING, OUTSIDE_WORLD_ALLOWS_SETTING, OUTSIDE_WORLD_SETTING, RESEND_KEY_SETTING } from "../../../convex/outbound/deploymentSettings";
 import { RESEND_EMAILS_URL, sendEmail } from "../../../convex/outbound/email";
-import { outsideUrl } from "../../../convex/outbound/outsideWorld";
+import { SPORTMONKS_HOST, outsideUrl } from "../../../convex/outbound/outsideWorld";
 import { FPL_BOOTSTRAP_URL, getJson, plCompSeasonsUrl } from "../../../convex/football/football";
 import { getData, leagueUrl } from "../../../convex/football/sportmonks/sportmonks";
 import { fakeFetch } from "../../support/convex/test.harness";
@@ -44,3 +44,19 @@ test("S20.17: set, FPL and the Premier League, Sportmonks, Resend and Anthropic 
   await writeWithClaude({ system: "Be a scout.", prompt: "Player: Scorer.", maxTokens: 400 });
   expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(faked);
 });
+
+test("S20.39: staging's fresh start lets Sportmonks alone through, and email, FPL and Claude still go to the dead address", () => {
+  vi.stubEnv(OUTSIDE_WORLD_SETTING, FAKE_WORLD);
+  vi.stubEnv(OUTSIDE_WORLD_ALLOWS_SETTING, SPORTMONKS_HOST);
+  expect(outsideUrl(leagueUrl(8))).toBe(leagueUrl(8));
+  for (const url of [RESEND_EMAILS_URL, FPL_BOOTSTRAP_URL, plCompSeasonsUrl(), ANTHROPIC_MESSAGES_URL]) expect(outsideUrl(url)).toMatch(`${FAKE_WORLD}/`);
+});
+
+test.each(["api.resend.com", "*", `${SPORTMONKS_HOST},api.resend.com`, "sportmonks.com", ""])(
+  "S20.39: allowing %j lets nothing through, so a slip in the setting never sends an email",
+  (allowed) => {
+    vi.stubEnv(OUTSIDE_WORLD_SETTING, FAKE_WORLD);
+    vi.stubEnv(OUTSIDE_WORLD_ALLOWS_SETTING, allowed);
+    for (const url of [RESEND_EMAILS_URL, leagueUrl(8)]) expect(outsideUrl(url)).toMatch(`${FAKE_WORLD}/`);
+  },
+);

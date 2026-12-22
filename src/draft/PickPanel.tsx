@@ -8,7 +8,7 @@ import type { ListedPlayer } from "../scouting/seam";
 import { figureWords } from "../scouting/words";
 import { useChange } from "../shared/useChange";
 import { CloseButton, PANEL_BODY, Panel, Problem } from "../ui/Panel";
-import { PositionChip } from "../ui/PositionChip";
+import { PositionChips } from "../ui/PositionChip";
 import { ClockLeft, type OnTheClock, type UndoWindow, useUndoLeft } from "./ClockLeft";
 import { whyNotWords } from "./DraftPlayers";
 import type { DraftChanges, DraftList, DraftListChanges, DraftLists, GreyedPlayer, RoomFigure } from "./seam";
@@ -156,9 +156,7 @@ export function PickPanel({
         <dl className="grid grid-cols-facts gap-x-3 gap-y-1">
           <dt className="text-soft">{playsHead}</dt>
           <dd className="flex gap-1">
-            {player.positions.map((position) => (
-              <PositionChip key={position} label={position} />
-            ))}
+            <PositionChips positions={player.positions} />
           </dd>
           {figure !== null && (
             <>

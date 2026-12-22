@@ -1,5 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { firstLineup, keptOnBenchOf, withDroppedRoles, type FirstLineup, type FirstLineupRules } from "../../../convex/lineup/firstLineup";
+import { lineupProblems, type LineupMode } from "../../../convex/lineup/lineup";
+import { lineLimitsOf } from "../../../convex/rules/firstRules";
+import type { Line } from "../../../convex/shared/lineNames";
 import type { RoleStars } from "../../../convex/stars/starsShape";
 import { FIRST_PRESETS } from "../../../convex/lineup/presets";
 import type { Position } from "../../../convex/positions/positionTables";
@@ -140,6 +143,62 @@ describe("a squad that leaves a 4-4-2 slot empty takes the first preset it fills
   test("a league with no rules yet has only the 4-4-2", () => {
     const { order, positions } = BACK_THREE_SQUAD;
     expect(firstLineup(order, positions, null)).toEqual(firstLineup(order, positions, NO_FALLBACK));
+  });
+});
+
+describe("a full 4-4-2 the league's rules refuse gives way to the first preset they allow (S05.49)", () => {
+  /** A full 4-4-2, two holding men, two wingers and a number ten. */
+  const FULL = picked(
+    [1, ["GK"]], [2, ["FB"]], [3, ["CB"]], [4, ["CB"]], [5, ["FB"]], [6, ["WM"]], [7, ["CM"]], [8, ["CM"]], [9, ["WM"]], [10, ["ST"]], [11, ["ST"]],
+    [12, ["CDM"]], [13, ["CDM"]], [14, ["W"]], [15, ["W"]], [16, ["CAM"]],
+  );
+
+  test("outside the league's area limits: a preset inside them", () => {
+    const { order, positions } = FULL;
+    const aHoldingMan: FirstLineupRules = { ...openLimits({ defensiveMidfield: { minimum: 1, maximum: 5 } }), presets: FIRST_PRESETS };
+    const first = firstLineup(order, positions, aHoldingMan);
+    expect(lineupProblems(first, positions, aHoldingMan)).toEqual([]);
+    expect(first).not.toEqual(firstLineup(order, positions, NO_FALLBACK));
+  });
+
+  test("with no preset inside them either, the full 4-4-2 stands", () => {
+    const { order, positions } = FULL;
+    const noStrikers: FirstLineupRules = { ...openLimits({ attack: { minimum: 5, maximum: 5 } }), presets: FIRST_PRESETS };
+    expect(firstLineup(order, positions, noStrikers)).toEqual(firstLineup(order, positions, NO_FALLBACK));
+  });
+
+  test("a number ten up front stands: his role there is given after (S05.29), so the 4-4-2 he fills is kept", () => {
+    const { order, positions } = picked(
+      [1, ["GK"]], [2, ["FB"]], [3, ["CB"]], [4, ["CB"]], [5, ["FB"]], [6, ["WM"]], [7, ["CM"]], [8, ["CM"]], [9, ["WM"]], [10, ["ST"]], [11, ["CAM"]], [12, ["CDM"]], [13, ["CDM"]], [14, ["CB"]],
+    );
+    expect(firstLineup(order, positions, RULES)).toEqual(firstLineup(order, positions, NO_FALLBACK));
+    expect(firstLineup(order, positions, RULES).bench).toEqual([12, 13, 14]);
+  });
+
+  /** A classic league's mode under the first line limits, with each player's line. */
+  const classicMode = (...lines: [number, Line][]): LineupMode => ({ classic: true, lines: new Map(lines), lineLimits: lineLimitsOf({}) });
+
+  test("S22.9 in a classic league, outside its line limits: wing backs on both flanks of a back four make six DEF", () => {
+    const { order, positions } = picked(
+      [1, ["GK"]], [2, ["CB"]], [3, ["CB"]], [4, ["FB"]], [5, ["FB"]], [6, ["WB"]], [7, ["WB"]], [8, ["CM"]], [9, ["CM"]], [10, ["ST"]], [11, ["ST"]], [12, ["CM"]], [13, ["CM"]], [14, ["CAM"]],
+    );
+    const mode = classicMode(
+      [1, "GK"], [2, "DEF"], [3, "DEF"], [4, "DEF"], [5, "DEF"], [6, "DEF"], [7, "DEF"], [8, "CM"], [9, "CM"], [10, "FWD"], [11, "FWD"], [12, "CM"], [13, "CM"], [14, "AM"],
+    );
+    expect(lineupProblems(firstLineup(order, positions, NO_FALLBACK, new Set(), mode), positions, NO_FALLBACK, mode)).toEqual([
+      { kind: "lineAboveMaximum", line: "DEF", starterCount: 6, maximum: 5 },
+    ]);
+    expect(lineupProblems(firstLineup(order, positions, RULES, new Set(), mode), positions, RULES, mode)).toEqual([]);
+  });
+
+  test("S22.21 in a classic league, a player with a position but no line stays on the bench", () => {
+    const { order, positions } = picked(
+      [1, ["GK"]], [2, ["FB"]], [3, ["CB"]], [4, ["CB"]], [5, ["FB"]], [6, ["WM"]], [7, ["CM"]], [8, ["CM"]], [9, ["WM"]], [10, ["ST"]], [11, ["ST"]], [12, ["ST"]],
+    );
+    const mode = classicMode([1, "GK"], [2, "DEF"], [3, "DEF"], [4, "DEF"], [5, "DEF"], [6, "CM"], [7, "CM"], [8, "CM"], [9, "CM"], [10, "FWD"], [12, "FWD"]);
+    const first = firstLineup(order, positions, RULES, new Set(), mode);
+    expect(first.bench).toEqual([11]);
+    expect(lineupProblems(first, positions, RULES, mode)).toEqual([]);
   });
 });
 

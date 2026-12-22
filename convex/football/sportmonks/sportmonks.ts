@@ -12,7 +12,7 @@ import { firstKickoffs } from "../../gameweeks/gameweekStarts";
 import { readEach } from "../scoreReads";
 import type { gameweekRecord, sportmonksCompetition } from "../../schema";
 import { SECOND_MS } from "../../shared/time";
-import { outsideUrl } from "../../outbound/outsideWorld";
+import { SPORTMONKS_HOST, outsideUrl } from "../../outbound/outsideWorld";
 import { smScoreRead } from "./sportmonksMatch";
 import { PREMIER_LEAGUE } from "../../shared/competitions";
 import { AWAY, HOME, SPORTMONKS, type RawFixture, type RawLeague, type RawPlayer, type RawRound, type RawSeason, type RawSideline, type RawStage, type RawTeam, type RawTeamCoach, type SportmonksPayloads } from "./sportmonksRaw";
@@ -20,7 +20,7 @@ import { AWAY, HOME, SPORTMONKS, type RawFixture, type RawLeague, type RawPlayer
 /** The deployment's setting holding Sportmonks' API token. Unset, nothing reads Sportmonks. */
 export const SPORTMONKS_TOKEN_ENV = "SPORTMONKS_API_TOKEN";
 
-const SPORTMONKS_API_BASE = "https://api.sportmonks.com/v3/football";
+const SPORTMONKS_API_BASE = `https://${SPORTMONKS_HOST}/v3/football`;
 export type SportmonksCompetition = Infer<typeof sportmonksCompetition>;
 /** The competitions the beta plays on (SPEC, *What it is*; Craig, #1196), the list's first rows:
  *  the Scottish Premiership, on the free plan (checked 9 Nov 2026, on #1391), and the Premier

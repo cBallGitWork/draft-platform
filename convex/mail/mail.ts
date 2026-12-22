@@ -169,13 +169,13 @@ const summaryOf = (
 const askOf = (leagueId: Id<"leagues">, standing: AskStanding | null | undefined) => (standing ? { leagueId, ...standing } : null);
 
 /** The signed-in person's newest LATEST_LETTERS letters in `leagueId` (`leagueLetters`, S16.1), how
- *  many of those Mail lists there are unread, and every one of them waiting on them (S16.3): what a
- *  screen's Mail widget shows (My team's Squad tab, league home's Needs you) without holding every
- *  letter open (#211). Never another league's (Craig, 18 Nov 2026, on #2575: "Current league
- *  only"). Null when signed out. */
+ *  many of those Mail lists there are unread, the newest LATEST_LETTERS of the unread, and every one
+ *  of them waiting on them (S16.3): what a screen's Mail widget shows (My team's Squad tab, league
+ *  home's Needs you and Unread) without holding every letter open (#211). Never another
+ *  league's (Craig, 18 Nov 2026, on #2575: "Current league only"). Null when signed out. */
 export const latest = query({
   args: { leagueId: v.id("leagues") },
-  returns: v.union(v.object({ letters: v.array(letterSummary), unread: v.number(), needsYou: v.array(letterSummary) }), v.null()),
+  returns: v.union(v.object({ letters: v.array(letterSummary), unread: v.number(), unreadLetters: v.array(letterSummary), needsYou: v.array(letterSummary) }), v.null()),
   handler: async (ctx, { leagueId }) => {
     const email = await signedInEmail(ctx);
     if (email === null) return null;
@@ -185,7 +185,13 @@ export const latest = query({
     const waiting = await waitingOn(ctx, email, rows, standings.deadlines);
     const names = await namesIn(ctx, rows);
     const summaries = rows.map((row) => summaryOf(row, zone, waiting, standings, names));
-    return { letters: summaries.slice(0, LATEST_LETTERS), unread: rows.filter((row) => row.readAt === undefined).length, needsYou: summaries.filter((letter) => letter.needsYou) };
+    const unread = summaries.filter((letter) => !letter.read);
+    return {
+      letters: summaries.slice(0, LATEST_LETTERS),
+      unread: unread.length,
+      unreadLetters: unread.slice(0, LATEST_LETTERS),
+      needsYou: summaries.filter((letter) => letter.needsYou),
+    };
   },
 });
 
