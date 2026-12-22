@@ -651,8 +651,10 @@ jobs:
           today=$(TZ=Europe/London date +%F)
           moved=$(gh api "repos/$GITHUB_REPOSITORY/activity?ref=refs/heads/release&per_page=1" --jq '.[0].timestamp // ""')
           if [ -n "$moved" ] && [ "$(TZ=Europe/London date -d "$moved" +%F)" = "$today" ]; then echo "Live moved today ($moved): nothing to do."; exit 0; fi
-          # Once a London day: a run that didn't move says why (red when it's a fault), and one email a day is enough.
-          started=$(gh run list --workflow promote.yml --branch "$MAIN" --event workflow_dispatch --limit 20 --json createdAt --jq '.[].createdAt' \
+          # Once a London day: a run that didn't move says why (red when it's a fault), and one email a day is enough. Only
+          # the timed run counts (promote.yml's run-name), not a dry run or one by hand.
+          started=$(gh run list --workflow promote.yml --branch "$MAIN" --event workflow_dispatch --limit 20 --json createdAt,displayTitle \
+                      --jq '.[] | select(.displayTitle == "promote timed") | .createdAt' \
                       | while read -r at; do TZ=Europe/London date -d "$at" +%F; done | grep -c "^$today$" || true)
           if [ "$started" -gt 0 ]; then echo "Promote already ran today: the next try is tomorrow morning."; exit 0; fi
           echo "Live hasn't moved today: starting the timed move up."
