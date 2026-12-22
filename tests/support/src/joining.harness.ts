@@ -19,7 +19,7 @@ export function fakeJoining(data: JoiningData, linkReply: string) {
   return {
     useInvitesPage: () => data.invitesPage,
     useJoinPage: () => data.joinPage,
-    useEndedInvite: () => data.endedInvite,
+    useEndedInvite: vi.fn<JoiningSeam["useEndedInvite"]>(() => data.endedInvite),
     useWaitingRequests: () => data.waitingRequests,
     invite: vi.fn<JoiningSeam["invite"]>(made),
     resendInvite: vi.fn<JoiningSeam["resendInvite"]>(made),
