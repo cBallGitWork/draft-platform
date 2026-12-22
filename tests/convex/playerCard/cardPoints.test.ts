@@ -1,8 +1,9 @@
 import { expect, test } from "vitest";
 import { ALL_CELLS, cellKey, positionOfSlot, SLOT_POSITIONS } from "../../../convex/lineup/pitch";
-import { basePoints, cardOpensAt, cardPoints, cardPositions, cellAt, pointsAt } from "../../../convex/playerCard/cardPoints";
+import { basePoints, cardOpensAt, cardPoints, cardPositions, cellAt, pointsAt, pointsAtEveryPosition } from "../../../convex/playerCard/cardPoints";
 import { scoreMatch } from "../../../convex/scoring/scoring";
-import { EXAMPLE_SET, GOAL_AND_ASSIST } from "../../support/convex/scoring.example";
+import type { ScoringSet } from "../../../convex/scoring/scoringSet";
+import { EXAMPLE_SET, everyArea, GOAL_AND_ASSIST } from "../../support/convex/scoring.example";
 
 // A player's match priced with no lineup (#381): at his best position, as the Squad tab prices a
 // match no lineup counted, and at a chosen position, as his card shows his base points (spec/12).
@@ -107,4 +108,10 @@ test("the one position his card opens on prices each match as the card's first f
   expect(cardOpensAt(["CM", "CB"])).toBe("CB");
   expect(cardOpensAt(["SS"])).toBe("SS");
   expect(cardOpensAt([])).toBeNull();
+});
+
+test("a season's sums are added in tenths: 0.1 for one goal and 0.2 for two come to 0.3", () => {
+  const goalsAtTenth: ScoringSet = { ...EXAMPLE_SET, rules: [{ shape: "perAction", stat: "goals_scored", values: { byArea: everyArea(0.1) } }] };
+  const season = [1, 2].map((goals) => ({ stats: { goals_scored: goals }, set: goalsAtTenth }));
+  expect(pointsAtEveryPosition(season).ST).toBe(0.3);
 });

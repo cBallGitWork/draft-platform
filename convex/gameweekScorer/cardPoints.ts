@@ -10,7 +10,7 @@
 import { ALL_CELLS, playsCell, positionOfSlot, SLOT_POSITIONS, type Cell, type SlotPosition } from "../lineup/pitch";
 import { POSITIONS, positionRank, type Position } from "../positions/positionTables";
 import { scoreMatch, type MatchPoints } from "../scoring/scoring";
-import type { MatchStats } from "../scoring/values";
+import { inTenths, type MatchStats } from "../scoring/values";
 import { statColumnOf } from "../scoring/categories";
 import { priceFor } from "../scoring/priced";
 import { rankAmong } from "../shared/ranks";
@@ -115,13 +115,13 @@ export function pointsAtEveryLine(matches: Iterable<MatchStats | null>): Record<
   return summedAt(matches, LINE_NAMES, (stats, line) => scoreMatch(stats, CLASSIC_SCORING, line).total);
 }
 
-/** Each match's points at each of `places` added up, by place; a null price adds nothing. */
+/** Each match's points at each of `places` added up in tenths, by place; a null price adds nothing. */
 function summedAt<Match, Place extends string>(matches: Iterable<Match>, places: readonly Place[], price: (match: Match, place: Place) => number | null): Record<string, number> {
   const sums: Record<string, number> = {};
   for (const match of matches) {
     for (const place of places) {
       const points = price(match, place);
-      if (points !== null) sums[place] = (sums[place] ?? 0) + points;
+      if (points !== null) sums[place] = inTenths((sums[place] ?? 0) + points);
     }
   }
   return sums;

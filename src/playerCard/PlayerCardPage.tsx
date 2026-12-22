@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { Loading, PageSection, Panel, PanelNote } from "../ui/Panel";
 import { Placeholder } from "../ui/Placeholder";
+import { useLastLoaded } from "../shared/useLastLoaded";
 import { useMinute } from "../shared/useMinute";
 import { gameweekShort, whenWords } from "../shared/when/words";
 import { CardHead } from "./CardHead";
@@ -40,7 +41,8 @@ import {
  *  down the right, the selected match's breakdown and his team's scout reports (#375). Whoever
  *  `runs` the league overrides a match's points from the breakdown (#32). */
 export function PlayerCardPage({ league, runs, playerCode, match, seam }: { league: LeagueSummary; runs: boolean; playerCode: number; match?: number; seam: PlayerCardSeam }) {
-  const card = seam.usePlayerCard(league.leagueId, playerCode, useMinute());
+  // Held across the minute's turn, so what is picked or half typed on his card isn't lost.
+  const card = useLastLoaded(seam.usePlayerCard(league.leagueId, playerCode, useMinute()), `${league.leagueId}/${playerCode}`);
   if (card === undefined || card === null) {
     return (
       <PageSection title={PLAYER_TITLE}>

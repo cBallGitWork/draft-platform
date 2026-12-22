@@ -6,6 +6,7 @@ import { answerOf, refusalOf } from "../shared/refusal";
 import { askFailedWords, replyWords } from "../signIn/words";
 import type { JoiningSeam } from "./seam";
 import { changeFailedWords } from "../shared/words";
+import { useLastLoaded } from "../shared/useLastLoaded";
 import { useMinute } from "../shared/useMinute";
 
 // The joining seam filled in by Convex. A refusal comes back as the server's own words; any other
@@ -15,7 +16,8 @@ const change = (doing: string, attempt: () => Promise<unknown>) => refusalOf(att
 
 const useInvitesPage: JoiningSeam["useInvitesPage"] = (leagueId) => useQuery(api.joining.invitesPage.page, { leagueId });
 const useJoinPage: JoiningSeam["useJoinPage"] = (token) => useQuery(api.joining.joinRequests.joinPage, { token });
-const useEndedInvite: JoiningSeam["useEndedInvite"] = () => useQuery(api.joining.endedInvite.mine, { now: useMinute() });
+/** Held across the minute's turn, so the line doesn't blink while the next answer loads. */
+const useEndedInvite: JoiningSeam["useEndedInvite"] = () => useLastLoaded(useQuery(api.joining.endedInvite.mine, { now: useMinute() }));
 const useWaitingRequests: JoiningSeam["useWaitingRequests"] = () => useQuery(api.joining.joinRequests.waitingMine, {});
 
 export function useLiveJoining(): JoiningSeam {

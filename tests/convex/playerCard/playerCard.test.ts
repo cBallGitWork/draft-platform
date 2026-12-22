@@ -289,6 +289,17 @@ test("last season's line totals every match he played, at each of the card's pos
   expect((await cardAs(ANN, FORWARD.code))!.lastSeason!.played!.points).toEqual([17, 16]);
 });
 
+test("last season's points are added in tenths, as this season's are: 0.1 and 0.2 come to 0.3", async () => {
+  const past = (kickoff: number, goals: number) => ({ season: PAST_SEASON, playerCode: SAKA.code, fplPosition: 3 as const, match: { kickoff, startingPosition: "W", stats: { goals_scored: goals } } });
+  const goalsAtTenth = { ...EXAMPLE_SET, rules: EXAMPLE_SET.rules.map((rule) => (rule.stat === "goals_scored" ? { ...rule, values: { all: 0.1 } } : rule)) };
+  await t.run(async (ctx) => {
+    await ctx.db.insert("pastPlayerMatchStats", past(1, 1));
+    await ctx.db.insert("pastPlayerMatchStats", past(2, 2));
+    await holdSiteScoring(ctx, { scoring: structuredClone(goalsAtTenth) as StoredScoringSet, kind: "patch", at: NOW - DAY_MS });
+  });
+  expect((await cardAs(ANN, SAKA.code))!.lastSeason!.played!.points).toEqual([0.3]);
+});
+
 test("one named in last season's data who played no match is on 0; one not in it wasn't in the Premier League", async () => {
   await holdLastSeason();
   expect((await cardAs(ANN, SUPPORT.code))!.lastSeason).toEqual({ season: PAST_SEASON, played: { appearances: 0, minutes: 0, points: [0] } });
