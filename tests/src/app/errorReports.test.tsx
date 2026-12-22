@@ -3,6 +3,8 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
+import { JOIN_PATH, joinPath } from "../../../convex/joining/joiningShared";
+import { SECRET_PARAMS } from "../../../convex/signIn/nextPath";
 import { silenceConsoleError, silenceConsoleWarn } from "../../support/console.setup";
 import {
   COMMIT_SHA_ENV,
@@ -18,6 +20,7 @@ import {
   startErrorReports,
 } from "../../../src/app/errorReports";
 import { readFailedWords, retryWords } from "../../../src/frame/words";
+import { SIGN_IN_PATH, signInAddress } from "../../../src/signIn/paths";
 
 const sentry = vi.hoisted(() => ({ init: vi.fn() }));
 vi.mock("@sentry/react", async (importOriginal) => ({ ...(await importOriginal<object>()), init: sentry.init }));
@@ -54,6 +57,25 @@ test("a report loses its user, every email address and a sign-in link's code", (
   expect(sent).not.toHaveProperty("user");
   expect(sent?.message).toBe(`${REMOVED} isn't allowed`);
   expect(sent?.breadcrumbs[0]?.data.from).toBe(`/?code=${REMOVED}&x=1`);
+});
+
+test.each(SECRET_PARAMS)("a report loses the secret an address carries under %s, plain or inside a sign-in's next", (param) => {
+  const address = `/?${param}=TOKEN&x=1`;
+  const sent = scrubbed({ from: address, to: signInAddress({ next: address }), later: signInAddress({ next: `/?x=1&${param}=TOKEN` }) });
+  expect(sent?.from).toBe(`/?${param}=${REMOVED}&x=1`);
+  expect(JSON.stringify(sent)).not.toContain("TOKEN");
+  expect(sent?.to).toContain(`${SIGN_IN_PATH}?next=`);
+});
+
+test("a report loses an invite link's token, plain or inside a sign-in's next", () => {
+  const sent = scrubbed({ from: `${joinPath("TOKEN")}?x=1`, to: signInAddress({ next: joinPath("TOKEN") }) });
+  expect(sent?.from).toBe(`${JOIN_PATH}/${REMOVED}?x=1`);
+  expect(JSON.stringify(sent)).not.toContain("TOKEN");
+});
+
+test("a report quoting an address in its message is still sent, without the secret", () => {
+  const sent = scrubbed({ message: `Failed at "/?${SECRET_PARAMS[0]}=TOKEN" then "${joinPath("TOKEN")}"` });
+  expect(sent?.message).toBe(`Failed at "/?${SECRET_PARAMS[0]}=${REMOVED}" then "${JOIN_PATH}/${REMOVED}"`);
 });
 
 test("a report that can't be read as text is dropped, and the console says so", () => {
