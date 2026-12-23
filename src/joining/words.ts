@@ -7,7 +7,7 @@ import type { Delivery } from "../../convex/joining/joining";
 import { INVITE_DAYS, ROWS_SHOWN } from "../../convex/joining/joiningShared";
 import { unsentLinkWords } from "../leagues/words";
 import { capitalised } from "../../convex/shared/moments";
-import { noManagerWords, ofMostWords } from "../shared/words";
+import { joinRequestsWords, noManagerWords, ofMostWords } from "../shared/words";
 
 /** The commissioner's page: its title, and the link to it from their leagues. */
 export const INVITES_TITLE = "Invites and join requests";
@@ -97,7 +97,7 @@ export const inviteLinkWords = {
 
 /** The join requests the link made, each approved to a team or refused. */
 export const requestsWords = {
-  title: "Join requests",
+  title: joinRequestsWords,
   team: "Team",
   approve: "Approve",
   refuse: "Refuse",

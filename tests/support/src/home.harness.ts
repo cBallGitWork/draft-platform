@@ -2,7 +2,7 @@
 
 import { vi } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
-import type { CalendarEvent, HomeSeam, LeagueHome, LeagueNews, NewsAsked, NewsMove, Recap } from "../../../src/home/seam";
+import type { CalendarEvent, HomeSeam, LeagueHome, LeagueNews, NewsAsked, NewsMove, NewsPlayer, Recap, RunLeagueJobs } from "../../../src/home/seam";
 import type { LatestMail } from "../../../src/myTeam/squad/seam";
 import { NO_MAIL } from "./myTeam.harness";
 import { MY_TEAM_NAME, THEIR_TEAM_NAME } from "./teams.harness";
@@ -68,14 +68,19 @@ export const quietHome: LeagueHome = {
 /** Gameweek 1's recap, written, no score changed since. */
 export const gameweekOneRecap: Recap = { gameweek: 1, text: `${MY_TEAM_NAME} beat ${THEIR_TEAM_NAME}.\nSaka scored 15.`, writtenAt: Date.parse("2026-10-27T09:00:00Z"), changedTeamId: null };
 
+/** A man in a move on the News tab, whose position and club the football data has lost unless `rest`
+ *  says. */
+export const newsPlayer = (playerCode: number, playerName: string, rest: Partial<NewsPlayer> = {}): NewsPlayer => ({ playerCode, playerName, position: null, club: null, ...rest });
+
 /** A move on the News tab, at `at`, of `team`: Saka joining it unless `rest` says otherwise. */
 export const newsMove = (at: number, teamName: string, rest: Partial<Exclude<NewsMove, { kind: "tradeMade" }>> = {}): NewsMove => ({
   at,
   filed: at,
+  gameweek: null,
   kind: "playerAssigned",
   teamId: `team-${teamName}` as Id<"teams">,
   teamName,
-  joined: { playerCode: 1001, playerName: "Saka" },
+  joined: newsPlayer(1001, "Saka"),
   left: null,
   toWaivers: null,
   fromTeamId: null,
@@ -91,6 +96,9 @@ export const quietNews: LeagueNews = {
   pinnedLetter: null,
 };
 
+/** Nothing in the league needing whoever runs it. */
+export const quietJobs: RunLeagueJobs = { joinRequests: 0, joinRequestsCut: false, noLineup: 0, draftOrderNotSet: false, tradesToVeto: 0, noManager: [] };
+
 /** What the fake server holds: league home, null for a league with no rules, or nothing yet while
  *  it loads; its recaps, by gameweek; the News tab's pages, by what each asks; and the newest
  *  letters, none unless `mail` says. */
@@ -102,9 +110,11 @@ export type HomeData = {
   mail?: LatestMail | null;
   /** The Calendar's events, every month's: each month is handed its own. */
   calendar?: readonly CalendarEvent[];
+  /** What needs whoever runs the league: nothing unless it says. */
+  jobs?: RunLeagueJobs;
 };
 
-export function fakeHome({ leagueHome = quietHome, loading = false, recaps = [], news = () => quietNews, mail = NO_MAIL, calendar = [] }: HomeData = {}) {
+export function fakeHome({ leagueHome = quietHome, loading = false, recaps = [], news = () => quietNews, mail = NO_MAIL, calendar = [], jobs = quietJobs }: HomeData = {}) {
   /** Asking to be commissioner, which the tests check was asked. */
   const askToRun = vi.fn<ReturnType<HomeSeam["useAskToRun"]>>(async () => null);
   return {
@@ -113,6 +123,8 @@ export function fakeHome({ leagueHome = quietHome, loading = false, recaps = [],
     ),
     useLatestMail: vi.fn<HomeSeam["useLatestMail"]>(() => (loading ? undefined : mail)),
     useLeagueHome: vi.fn<HomeSeam["useLeagueHome"]>(() => (loading ? undefined : leagueHome)),
+    useGameweek: vi.fn<HomeSeam["useGameweek"]>(() => (loading ? undefined : (leagueHome.thisGameweek?.gameweek ?? null))),
+    useRunLeagueJobs: vi.fn<HomeSeam["useRunLeagueJobs"]>(() => (loading ? undefined : jobs)),
     useFlaggedStarters: vi.fn<HomeSeam["useFlaggedStarters"]>(() => (loading ? undefined : (leagueHome.yours?.lineup?.flagged ?? []))),
     // As convex/home/recaps.ts's askedRecap: a gameweek no recap can be of yet opens the latest.
     useRecap: vi.fn<HomeSeam["useRecap"]>((_, gameweek) => {

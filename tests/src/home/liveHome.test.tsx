@@ -5,11 +5,11 @@ import { renderHook } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import type { FlaggedStarter } from "../../../convex/home/yourGameweek";
 import { liveHome } from "../../../src/home/liveHome";
-import { gameweekOneRecap, quietHome, quietNews } from "../../support/src/home.harness";
+import { gameweekOneRecap, quietHome, quietJobs, quietNews } from "../../support/src/home.harness";
 import { A_LEAGUE_ID } from "../../support/src/convexReact.harness";
 import { HOUR_MS } from "../../../convex/shared/time";
 
-const convex = vi.hoisted(() => ({ clockOf: vi.fn(), ofLeague: vi.fn(), flaggedStarters: vi.fn(), matchdayOf: vi.fn(), ofGameweek: vi.fn(), news: vi.fn() }));
+const convex = vi.hoisted(() => ({ clockOf: vi.fn(), ofLeague: vi.fn(), flaggedStarters: vi.fn(), matchdayOf: vi.fn(), ofGameweek: vi.fn(), news: vi.fn(), jobs: vi.fn() }));
 vi.mock("convex/react", async () =>
   (await import("../../support/src/convexReact.harness")).fakeConvexReact({
     queries: {
@@ -19,6 +19,7 @@ vi.mock("convex/react", async () =>
       "home/leagueHome:matchdayOf": convex.matchdayOf,
       "home/recaps:ofGameweek": convex.ofGameweek,
       "home/leagueNews:ofLeague": convex.news,
+      "home/runLeague:jobs": convex.jobs,
     },
   }),
 );
@@ -135,6 +136,23 @@ test("its News asks home/leagueNews:ofLeague with the league, the page and the f
   convex.news.mockReturnValue(quietNews);
   expect(renderHook(() => liveHome.useLeagueNews(A_LEAGUE_ID, asked)).result.current).toBe(quietNews);
   expect(convex.news).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID, ...asked });
+});
+
+test("what the league needs asks home/runLeague:jobs once the clock says the gameweek, null with none", () => {
+  convex.jobs.mockReturnValue(quietJobs);
+  convex.clockOf.mockReturnValue(undefined);
+  const { result, rerender } = renderHook(() => [liveHome.useRunLeagueJobs(A_LEAGUE_ID, now), liveHome.useGameweek(A_LEAGUE_ID, now)]);
+  expect(convex.jobs).toHaveBeenLastCalledWith("skip");
+  expect(result.current[1]).toBeUndefined();
+
+  convex.clockOf.mockReturnValue(timesAt(1));
+  rerender();
+  expect(convex.jobs).toHaveBeenLastCalledWith({ leagueId: A_LEAGUE_ID, gameweek: 1 });
+  expect(result.current).toEqual([quietJobs, 1]);
+
+  convex.clockOf.mockReturnValue({ ...timesAt(1), gameweeks: [] });
+  rerender();
+  expect(convex.jobs).toHaveBeenLastCalledWith({ leagueId: A_LEAGUE_ID, gameweek: null });
 });
 
 test("it is undefined while loading", () => {
