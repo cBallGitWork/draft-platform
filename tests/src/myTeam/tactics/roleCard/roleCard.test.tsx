@@ -5,13 +5,18 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import type { Id } from "../../../../../convex/_generated/dataModel";
 import { rolesOfSlot } from "../../../../../convex/lineup/roles";
 import { FIRST_SCORING_WITH_ROLES } from "../../../../../convex/scoring/draftedRoleAdjustments";
 import { categoryName } from "../../../../../convex/scoring/categories";
 import { scoreMatch } from "../../../../../convex/scoring/scoring";
+import { MY_TEAM_PATH } from "../../../../../src/frame/menu";
+import { TERM_ENTRIES } from "../../../../../src/guide/paths";
 import { ROLE_CHIP_MARK } from "../../../../../src/myTeam/tactics/pitch/Pitch";
 import { againstInUseWords, basePointsHead, cancelWords, lastNWords, lastSeasonWords, matchesTitle, noMatchesWords, notTestedWords, playAsWords, showMatchLabel } from "../../../../../src/myTeam/tactics/roleCard/words";
+import { STAT_POINTS_WORDS } from "../../../../../src/shared/words";
 import { CHELSEA } from "../../../../support/convex/footballRows.harness";
+import { manager, openApp } from "../../../../support/src/shell.harness";
 import {
   HAVERTZ,
   RAYA,
@@ -26,6 +31,7 @@ import {
   roleCard,
   rolesOnCard,
   roleShown,
+  whoseRole,
 } from "../../../../support/src/tacticsScreen.harness";
 
 const SET = FIRST_SCORING_WITH_ROLES;
@@ -105,6 +111,17 @@ describe("the role card (#848)", () => {
     const wordsFor = (matches: number) => [basePointsHead(matches), matchesTitle(matches, "Poacher"), againstInUseWords(2, "Stopper", matches), lastNWords(matches)];
     expect(wordsFor(1)).toEqual(["Stat points, last match", "His last match played, as poacher", "+2 on Stopper in his last match", "Last match"]);
     expect(wordsFor(3)).toEqual(["Stat points, last 3 matches", "His last 3 matches played, as poacher", "+2 on Stopper in his last 3", "Last 3"]);
+  });
+
+  it("S23.11: hover help on both its Stat points labels, each opening the Guide's entry (#3291)", async () => {
+    const text = "What a player earns for what he does.";
+    const entries = [{ entryId: "entry-stat-points" as Id<"guideEntries">, title: TERM_ENTRIES.statPoints }];
+    const guide = { sections: [{ sectionId: "section-scoring" as Id<"guideSections">, title: "Scoring", entries }], texts: { [TERM_ENTRIES.statPoints]: text } };
+    openApp(MY_TEAM_PATH, manager, { myTeam: { tactics: SAVED, cardMatches: MATCHES }, guide });
+    await userEvent.click(await screen.findByRole("button", { name: whoseRole(HAVERTZ.name) }));
+    const links = within(roleCard(HAVERTZ.name)).getAllByRole("link", { name: new RegExp(`^${STAT_POINTS_WORDS}`) });
+    expect(links.map((link) => link.textContent)).toEqual([basePointsHead(MATCHES.length), STAT_POINTS_WORDS]);
+    for (const link of links) expect(link.getAttribute("title")).toBe(text);
   });
 
   it("says when he has no matches yet", async () => {

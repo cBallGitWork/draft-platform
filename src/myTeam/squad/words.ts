@@ -125,10 +125,10 @@ export const benchedInWords = (place: number) => `Bench, ${benchShort(place)}`;
 export const numberLabel = (name: string) => `${name}'s squad number`;
 export const numberFailedWords = failedWords("the squad number wasn't changed");
 
-/** Your eleven: the lineup being set, with each player's season points. */
-export const YOUR_ELEVEN_TITLE = "Your eleven";
+/** Your XI: the lineup being set, with each player's season points. */
+export const YOUR_ELEVEN_TITLE = "Your XI";
 export const elevenAsideWords = "season pts";
-export const elevenPitchLabel = "Your eleven on the pitch, attack at the top, with season points";
+export const elevenPitchLabel = "Your XI on the pitch, attack at the top, with season points";
 export const elevenPlayerLabel = (name: string, points: string) => `${name}, ${points} points this season`;
 export const elevenBenchLabel = "The bench, in order";
 export const noLineupWords = seasonOverWords;

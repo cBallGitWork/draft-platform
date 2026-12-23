@@ -255,7 +255,7 @@ follows it; tables and fields already saved keep their names.
 | classic mode | the kind of game a league plays with tactics off ("the mode is classic mode", Craig, 11 Nov 2026); its rules are spec/22 | classic alone |
 | custom | a classic formation the manager has changed | |
 | team instruction | how the whole team plays, one attacking and one defensive, adjusting everyone's scoring | team tactic |
-| plan | a saved formation, its roles and team instructions, never players | saved tactics, saved preset |
+| plan | a saved formation, its roles and team instructions, never players; "preset" on screen (Craig, 6 Nov 2026, #992) | saved tactics, saved preset |
 | category | one stat a league can score, such as goals or tackles won | |
 | own stat | a stat the admin makes for the site's set by adding catalogue stats with weights | custom stat, formula |
 | points limit | a rule's maximum or minimum points for one player in one match | cap (that is the salary cap), floor, ceiling |
