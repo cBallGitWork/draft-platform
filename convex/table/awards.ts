@@ -26,7 +26,8 @@ import { headToHeadTable, totalPointsTable, type GameweekScores, type TieBreak }
 // the one that falls in on UK time (S09.10). Teams level are split by the league's table tie-breaks,
 // in its order, counting only that month's gameweeks (S09.6, S09.9). A month in which no gameweek
 // starts has no award and sends nothing (S09.7). It is awarded once its gameweeks are all final and
-// the month is over: the league's next gameweek starts in a later month, or it has none. Stored in
+// the month is over: the league's next gameweek starts in a later month, or it has none. A gameweek
+// wholly postponed starts in no month, so neither award waits on it once a later one is final. Stored in
 // `awards`, so it is awarded and Mailed once, and a score changed after never awards it again.
 // Player of the Season is playerOfTheSeason.ts's, started here once the league's season is final.
 
@@ -95,8 +96,9 @@ export function managerOfTheMonth<Team>(
  *  `results`, each gameweek the league has begun and scored: each month's, one held back until now
  *  among them, and once every one of the league's gameweeks is final, the season's Player of the
  *  Season. A gameweek whose deadline fell before the league was made is never scored
- *  (`scoredSinceMade`), so no award waits on it or counts it (S09.12). An award given already is left
- *  as it is. */
+ *  (`scoredSinceMade`), so no award waits on it or counts it (S09.12); nor on one with no deadline,
+ *  every match of it postponed, once a later one is final: until then it may yet get a date. An award
+ *  given already is left as it is. */
 export async function giveAwards(
   ctx: MutationCtx,
   league: Doc<"leagues">,
@@ -107,14 +109,14 @@ export async function giveAwards(
   if (stored.length === 0) return;
   const count = await seasonGameweekCount(ctx);
   const deadlineIn = await leagueDeadlineOf(ctx, league._id);
-  const gameweeks = scoredGameweeksOf(league, count).filter((gameweek) => {
-    const deadline = deadlineIn(gameweek);
-    return deadline === null || scoredSinceMade(league, gameweek, deadline, count);
-  });
   const isFinal = (gameweek: number) => {
     const scored = results.get(gameweek);
     return scored !== undefined && [...scored.values()].every((total) => !total.provisional);
   };
+  const gameweeks = scoredGameweeksOf(league, count).filter((gameweek, index, all) => {
+    const deadline = deadlineIn(gameweek);
+    return deadline === null ? !all.slice(index + 1).some(isFinal) : scoredSinceMade(league, gameweek, deadline, count);
+  });
   await awardMonths(ctx, league, season, results, gameweeks, deadlineIn, isFinal);
   if (gameweeks.length > 0 && gameweeks.every(isFinal)) await startPlayerOfTheSeason(ctx, league._id, gameweeks);
 }

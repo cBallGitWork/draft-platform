@@ -152,6 +152,29 @@ describe("the awards a store gives", () => {
     expect(await monthsOf(league)).toEqual(["2026-10", "2026-11"]);
   });
 
+  test("S09.5, S09.7: a wholly postponed gameweek holds neither award once a later one is final, but does until then", async () => {
+    const [BLANK, LAST] = [GAMEWEEK + 1, GAMEWEEK + 2];
+    const league = await leagueUpTo(LAST);
+    const { t, leagueId } = league;
+    await t.run((ctx) => ctx.db.patch("leagues", leagueId, { scoringStart: GAMEWEEK }));
+    const lastKickoff = Date.parse("2026-11-07T15:00:00Z");
+    await holdHullEverton(t, BLANK, 7001, null);
+    await holdHullEverton(t, LAST, 8001, lastKickoff);
+    await fullTimeRecords(league);
+    await lockMatch(league);
+    await storeLeague(league);
+    await everyJobRuns(t);
+    // Gameweek 7 could still be given a date in October, before gameweek 8.
+    expect(await awardsOf(league)).toEqual([]);
+
+    await playedAndLocked(t, 8001, lastKickoff);
+    await t.run((ctx) => recordPassedDeadlines(ctx));
+    await storeLeague(league);
+    await everyJobRuns(t);
+    expect(await monthsOf(league)).toEqual(["2026-10", "2026-11"]);
+    expect((await awardsOf(league)).filter((award) => "playerCode" in award)).toHaveLength(1);
+  });
+
   test("S09.5, S09.12: a league made mid-season, with no scoring start set, gets its first month's award and its Player of the Season", async () => {
     const league = await leagueUpTo(GAMEWEEK);
     const { t } = league;
