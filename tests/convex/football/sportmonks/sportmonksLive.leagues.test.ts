@@ -5,15 +5,16 @@
 // the recorded Old Firm sent as Hull v Everton.
 
 import { beforeEach, expect, test, vi } from "vitest";
-import { internal } from "../../../../convex/_generated/api";
+import { api, internal } from "../../../../convex/_generated/api";
 import type { Id } from "../../../../convex/_generated/dataModel";
 import { SPORTMONKS_TOKEN_ENV } from "../../../../convex/football/sportmonks/sportmonks";
-import type { RawFixture } from "../../../../convex/football/sportmonks/sportmonksRaw";
+import { SM_STATE, type RawFixture } from "../../../../convex/football/sportmonks/sportmonksRaw";
 import { MINUTE_MS } from "../../../../convex/shared/time";
 import { outcomesOf } from "../../../support/convex/feeds.harness";
+import { insertClubs } from "../../../support/convex/footballRows.harness";
 import { annsScoredGame, DEADLINE, GAMEWEEK, HULL_SCORER, HULL_STARTERS, HULL_BENCH, LEAGUE_KICKOFF, scoresLeague, type ScoresLeague } from "../../../support/convex/gameweekScores.harness";
-import { addManagers, adminCreatesLeague, BOB, CAT } from "../../../support/convex/leagues.harness";
-import { EVERTON, HULL, HULL_EVERTON } from "../../../support/convex/matchStats.harness";
+import { actingAs, addManagers, ADMIN, adminCreatesLeague, BOB, CAT } from "../../../support/convex/leagues.harness";
+import { EVERTON, EVERTON_CLUB, HULL, HULL_CITY, HULL_EVERTON } from "../../../support/convex/matchStats.harness";
 import { fullTimeRead, mcCowanSent, PREMIER_LEAGUE, premierLeagueOn, SCOTTISH, TOKEN } from "../../../support/convex/sportmonks.harness";
 import { BELLOUMI, DEWSBURY_HALL, TZOLAKIS } from "../../../support/convex/teamPoints.harness";
 import { elapse, silenceConsoleError, type TestConvex } from "../../../support/convex/test.harness";
@@ -178,10 +179,26 @@ test("S20.39: a Scottish match alone scores no league and has no threshold row, 
   expect(await asks()).toBe(before);
 });
 
-test("S05.7: a match the admin marked abandoned mid-play is read no more", async () => {
+test("S05.7: a match the admin marks abandoned mid-play is read until Sportmonks says it is over, its score ending as not played", async () => {
   const { t } = await readLeague();
   await sportmonksTickAt(t, LIVE_READ, live());
-  const at = LIVE_READ + MINUTE_MS;
-  await t.run((ctx) => ctx.db.insert("matchStatsStatus", { fixtureCode: HULL_EVERTON, competition: PREMIER_LEAGUE, state: "locked", fullTimeAt: at, completeAt: at, lockedAt: at, lastReadAt: at }));
-  expect(await sportmonksTickAt(t, at, live())).not.toHaveBeenCalled();
+  await t.run((ctx) => insertClubs(ctx, [HULL_CITY, EVERTON_CLUB]));
+  // The mark makes the gameweek final, which asks for its recap, and Claude isn't set up here.
+  silenceConsoleError();
+  await (await actingAs(t, ADMIN)).mutation(api.match.abandonedMatches.mark, { fixtureCode: HULL_EVERTON });
+  await elapse(t, 0);
+  const score = () => t.run(async (ctx) => (await ctx.db.query("matchScores").unique())!);
+  const records = () => t.run((ctx) => ctx.db.query("playerMatchStats").collect());
+
+  // Still being played by Sportmonks' account: read on, and none of its stats written.
+  expect(await sportmonksTickAt(t, LIVE_READ + MINUTE_MS, live())).toHaveBeenCalled();
+  expect(await score()).toMatchObject({ state: "live" });
+  expect(await records()).toEqual([]);
+
+  await sportmonksTickAt(t, LIVE_READ + 2 * MINUTE_MS, live((raw) => void (raw.state_id = SM_STATE.abandoned)));
+  expect(await score()).toMatchObject({ state: "upcoming", homeGoals: null, awayGoals: null });
+  expect(await records()).toEqual([]);
+  expect(await statusOfMatch(t)).toBe("locked");
+
+  expect(await sportmonksTickAt(t, LIVE_READ + 3 * MINUTE_MS, live())).not.toHaveBeenCalled();
 });

@@ -19,7 +19,7 @@ import { blankGoalAssists } from "./sportmonksAssists";
 import { halfTimeReached, sportmonksPlayerStats } from "./sportmonksPlayerStats";
 import { SPORTMONKS, type RawFixture } from "./sportmonksRaw";
 import type { ScoreRead } from "../scoreReads";
-import { upsertScore } from "../matchScores";
+import { isPlaying, scoreOf, upsertScore } from "../matchScores";
 import { competitionNamed, competitionsHeld } from "./sportmonksSync";
 import { sameValue } from "../../scouting/scoutingPlayers";
 import { noteFirstMinutes } from "./firstMinutes";
@@ -51,10 +51,13 @@ type LiveMatch = Infer<typeof liveMatch>;
 const liveNow = v.object({ matches: v.array(liveMatch), liveScoresHeld: v.boolean() });
 
 /** The matches of the competitions that are on being played at `now`: kicked off within the live
- *  window, not dropped, and with its stats not yet whole. A match at full time is read on until
- *  every man who played has his stats (`S07.10`, `S07.13`), as the read that finds full time can
- *  come before Sportmonks has sent them all. A match held under no competition yet waits for the
- *  six-hourly read to name one. */
+ *  window, not dropped, and with its score still being played or its stats not yet whole. A match at
+ *  full time is read on until every man who played has his stats (`S07.10`, `S07.13`), as the read
+ *  that finds full time can come before Sportmonks has sent them all. One whose held score is still
+ *  being played is read on whatever its stats say: the admin's abandoned mark locks them mid-play
+ *  (`S05.7`), and only this feed's own read can move the live score it wrote back to not played
+ *  (matchScores.ts's `wins`). A match held under no competition yet waits for the six-hourly read
+ *  to name one. */
 export async function sportmonksLiveMatches(ctx: QueryCtx, now: number): Promise<LiveMatch[]> {
   const on = new Set((await competitionsHeld(ctx)).filter((each) => each.on).map(({ competition }) => competition));
   const kickedOff = ctx.db
@@ -64,15 +67,20 @@ export async function sportmonksLiveMatches(ctx: QueryCtx, now: number): Promise
   // Uncapped: matches kicked off within one window, at most a round's few in each competition.
   for await (const { code, kickoff, droppedAt, competition, gameweek } of kickedOff) {
     if (droppedAt !== undefined || kickoff === null || competition === undefined || !on.has(competition)) continue;
-    if (await statsWhole(ctx, code)) continue;
+    if (!(await stillPlaying(ctx, code)) && (await statsWhole(ctx, code))) continue;
     found.push({ fixtureCode: code, kickoff, competition, gameweek });
   }
   return found;
 }
 
+/** Whether the match's held score is one still being played. */
+async function stillPlaying(ctx: QueryCtx, fixtureCode: number): Promise<boolean> {
+  const score = await scoreOf(ctx, fixtureCode);
+  return score !== null && isPlaying(score.state);
+}
+
 /** Whether the match's players' stats are written at full time with every man who played sent: a
- *  match whose full-time write failed has no status row, so it is read, and written, again. One the
- *  admin marked abandoned is held locked (S05.7), so it is read no more, whatever its score says. */
+ *  match whose full-time write failed has no status row, so it is read, and written, again. */
 async function statsWhole(ctx: QueryCtx, fixtureCode: number): Promise<boolean> {
   const status = await statusOf(ctx, fixtureCode);
   return status !== null && status.state !== "provisional";
