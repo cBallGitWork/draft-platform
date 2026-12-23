@@ -21,9 +21,10 @@ import { clubPath } from "../../../../src/premierLeague/paths";
 import { scoringPath } from "../../../../src/scoring/paths";
 import { SCORING_TITLE } from "../../../../src/scoring/words";
 import { ESCAPE_KEY } from "../../../../src/shared/browserEvents";
-import { findLabel } from "../../../../src/shared/words";
+import { freeAgentWords } from "../../../../src/shared/words";
 import { SIGN_IN_PATH } from "../../../../src/signIn/paths";
 import { signInWords } from "../../../../src/signIn/words";
+import { squadWithWarnings } from "../../../support/src/squads.harness";
 import { squadsPath } from "../../../../src/squads/paths";
 import { silenceConsoleError } from "../../../support/console.setup";
 import { HELD, SAKA } from "../../../support/src/playerCardScreen.harness";
@@ -265,7 +266,7 @@ describe("switching on a page whose address names a league (S16.1)", () => {
 
   // Both leagues' data is to hand here, so only the page starting afresh clears what was typed.
   it.each([
-    ["Squads", squadsPath, () => screen.findByRole("searchbox", { name: findLabel })],
+    ["Squads", squadsPath, () => screen.findByRole("searchbox", { name: freeAgentWords })],
     ["Invites", invitesPath, () => screen.findByRole("textbox", { name: emailInvitesWords.emailLabel })],
     [
       "a player's card",
@@ -277,7 +278,7 @@ describe("switching on a page whose address names a league (S16.1)", () => {
       },
     ],
   ])("starts %s afresh, so nothing typed for the old league is sent in the new one", async (_, pathIn, box) => {
-    const app = openApp(pathIn(league.leagueId), managerIn(commissioned, miniBeta), { playerCard: HELD, joining: { invitesPage: nothingAsked } });
+    const app = openApp(pathIn(league.leagueId), managerIn(commissioned, miniBeta), { playerCard: HELD, joining: { invitesPage: nothingAsked }, squads: { squads: [squadWithWarnings("team-1", "Team 1")] } });
     await userEvent.type(await box(), "typed@example.com");
     await userEvent.click(await switcher());
     await userEvent.click(miniBetaChoice());

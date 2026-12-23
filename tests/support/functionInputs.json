@@ -345,7 +345,7 @@
   "signIn/testManager:forget": {"type":"object","value":{"signInId":{"fieldType":{"type":"id","tableName":"testSignIns"},"optional":false}}},
   "signIn/testManager:redeem": {"type":"object","value":{"token":{"fieldType":{"type":"string"},"optional":false}}},
   "signIn/timeZone:recordZone": {"type":"object","value":{"zone":{"fieldType":{"type":"string"},"optional":false}}},
-  "squads/otherSquad:ofTeam": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"teamId":{"fieldType":{"type":"id","tableName":"teams"},"optional":false}}},
+  "squads/otherSquad:ofTeam": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"teamId":{"fieldType":{"type":"id","tableName":"teams"},"optional":false},"hour":{"fieldType":{"type":"number"},"optional":true}}},
   "squads/squadNumbers:set": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"playerCode":{"fieldType":{"type":"number"},"optional":false},"number":{"fieldType":{"type":"union","value":[{"type":"number"},{"type":"null"}]},"optional":false}}},
   "squads/squads:assign": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"playerCode":{"fieldType":{"type":"number"},"optional":false},"teamId":{"fieldType":{"type":"id","tableName":"teams"},"optional":false}}},
   "squads/squads:findPlayers": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"text":{"fieldType":{"type":"string"},"optional":false}}},

@@ -47,7 +47,6 @@ export const previewJoining: JoiningSeam = {
   invite: nothingChanged,
   resendInvite: nothingChanged,
   cancelInvite: nothingChanged,
-  removeManager: nothingChanged,
   makeLink: nothingChanged,
   switchOffLink: nothingChanged,
   approve: nothingChanged,

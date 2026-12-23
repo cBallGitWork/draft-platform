@@ -8,6 +8,8 @@ import { tellShortlisters } from "../scouting/shortlist";
 import { clubByCode, hasLeft, playerByCode, playersNamed } from "../shared/players";
 import { MOST_IN_SQUAD } from "../leagues/leagueLimits";
 import { rulesInForceNow } from "../rules/rulesHistory";
+import { squadMaximumOf } from "../rules/squadMaximums";
+import { managerNamesOf } from "../shared/displayNames";
 import { areaShape } from "../lineup/pitchShape";
 import type { LeagueRules } from "../rules/leagueRulesShape";
 import type { Area } from "../lineup/pitch";
@@ -149,7 +151,11 @@ const squadWithWarnings = v.object({
   teamName: v.string(),
   players: v.array(squadPlayer),
   unheld: unheldCodes,
+  /** The most players the league's rules let a squad hold; null with no limit, or no rules. */
+  squadMaximum: v.union(v.number(), v.null()),
   warnings: v.array(squadWarning),
+  /** Its manager's display name (spec/25 S25.12), or null while it has none. */
+  managerName: v.union(v.string(), v.null()),
   /** Its manager, by email, or null while it has none (spec/13). Only those who run the league
    *  are sent it: to anyone else it is always null, so managers never see one another's emails. */
   managerEmail: v.union(v.string(), v.null()),
@@ -170,8 +176,11 @@ export const squads = query({
     const rules = await rulesInForceNow(ctx, leagueId);
     const { minimumAreasOf } = await playerPositionsNow(ctx, leagueId);
     const shortNameOf = readOnce(async (clubCode: number) => (await clubByCode(ctx, clubCode)).shortName);
+    const squadMaximum = squadMaximumOf(rules);
+    const teams = await teamsOf(ctx, leagueId);
+    const managerNames = await managerNamesOf(ctx, teams);
     return Promise.all(
-      (await teamsOf(ctx, leagueId)).map(async (team) => {
+      teams.map(async (team) => {
         const squad = await squadOf(ctx, team._id);
         const { held, unheld } = await heldOrNot(ctx, squad);
         const players = await Promise.all(
@@ -191,7 +200,8 @@ export const squads = query({
         const byManager = team.managerEmail !== undefined && team.autoTeam?.by === team.managerEmail;
         const autoTeam = { ...switchOf(team), byManager };
         const managerEmail = seesEmails ? (team.managerEmail ?? null) : null;
-        return { teamId: team._id, teamName: team.name, players, unheld, warnings, managerEmail, autoTeam };
+        const managerName = managerNames.get(team._id) ?? null;
+        return { teamId: team._id, teamName: team.name, players, unheld, squadMaximum, warnings, managerName, managerEmail, autoTeam };
       }),
     );
   },

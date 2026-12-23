@@ -1,3 +1,4 @@
+import type { Id } from "../../convex/_generated/dataModel";
 import { Loading, Notice, PAGE_STACK, PageSection, PANEL_COLUMNS } from "../ui/Panel";
 import { BackToLeagues } from "../leagues/LeagueLinks";
 import { EmailInvites } from "./EmailInvites";
@@ -12,10 +13,9 @@ const waitsForTomorrow = (invite: InvitesPageData["invites"][number]) =>
   invite.delivery === "waiting" && invite.joinedTeamName === null && invite.couldNotJoin === null;
 
 /** A league's invites and join requests (spec/13 Joining, spec/15 Joining a league), for its
- *  runners: invite by email, the invite link, the requests it made, and the teams, whose managers
- *  can be removed (spec/13 Leaving). `inSection` under the Commissioner section's title plate, which
- *  names the page and its league, so its own is left off. */
-export function InvitesPage({ leagueId, joining, inSection = false }: { leagueId: string; joining: JoiningSeam; inSection?: boolean }) {
+ *  runners: invite by email, the invite link, the requests it made, and the teams.
+ *  `team` is the one a new invite is first set to. `inSection` under the Commissioner section's title plate, which names the page and its league, so its own is left off. */
+export function InvitesPage({ leagueId, joining, team, inSection = false }: { leagueId: string; joining: JoiningSeam; team?: Id<"teams">; inSection?: boolean }) {
   const page = joining.useInvitesPage(leagueId);
   const waiting = page?.invites.filter(waitsForTomorrow).length ?? 0;
   const notices = (
@@ -45,11 +45,11 @@ export function InvitesPage({ leagueId, joining, inSection = false }: { leagueId
       )}
       {page && (
         <div className={PANEL_COLUMNS}>
-          <EmailInvites page={page} joining={joining} />
+          <EmailInvites page={page} joining={joining} team={team} />
           <div className="flex flex-col gap-2">
             <InviteLinkPanel page={page} joining={joining} />
             <RequestsPanel page={page} joining={joining} />
-            <TeamsPanel page={page} joining={joining} />
+            <TeamsPanel page={page} />
           </div>
         </div>
       )}

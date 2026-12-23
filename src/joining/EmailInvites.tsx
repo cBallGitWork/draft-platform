@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import type { Id } from "../../convex/_generated/dataModel";
 import { PANEL_BODY, PANEL_LIST_ROW, Panel, PanelNote, Problem } from "../ui/Panel";
 import { useChange } from "../shared/useChange";
 import { useNowEachMinute } from "../shared/useMinute";
@@ -34,9 +35,9 @@ function standingOf(invite: Invite, now: number): { words: string; needsYou: boo
 
 /** spec/13, Joining: invite a person by email to a vacated team or a new one; each invite's
  *  standing, and resending or cancelling one not yet taken up. */
-export function EmailInvites({ page, joining }: { page: InvitesPageData; joining: JoiningSeam }) {
+export function EmailInvites({ page, joining, team }: { page: InvitesPageData; joining: JoiningSeam; team?: Id<"teams"> }) {
   const [email, setEmail] = useState("");
-  const choice = useTeamChoice(page);
+  const choice = useTeamChoice(page, team);
   const { busy, problem, run } = useChange();
   const { teamId } = choice;
 

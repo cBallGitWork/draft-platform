@@ -10,15 +10,16 @@ const NOT_PICKED = "notPicked";
 
 /** The team an invite or an approval is for (spec/15): a new team while the league has room, or a
  *  vacated one. The first on offer when the box is first drawn with any, until another is picked.
+ *  `first` is the vacated team the page's address asks for, when it is on offer.
  *  Either way it holds: once that one has gone, as when a co-commissioner fills it, nothing is
  *  chosen until another is picked, so nobody goes to a team the commissioner never saw. */
-export function useTeamChoice(page: InvitesPageData) {
+export function useTeamChoice(page: InvitesPageData, first?: Id<"teams">) {
   const options = [
     ...(page.hasRoom ? [{ value: NEW_TEAM, label: newTeamWords }] : []),
     ...page.teams.filter((team) => team.managerEmail === null).map((team) => ({ value: team.teamId, label: team.name })),
   ];
   const [held, choose] = useState<string | null>(null);
-  if (held === null && options.length > 0) choose(options[0].value);
+  if (held === null && options.length > 0) choose((options.find(({ value }) => value === first) ?? options[0]).value);
   const value = options.find((option) => option.value === held)?.value;
   /** The vacated team chosen, or null for a new team; undefined when nothing is chosen. */
   const teamId = value === undefined ? undefined : value === NEW_TEAM ? null : (value as Id<"teams">);

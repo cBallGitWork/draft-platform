@@ -191,6 +191,9 @@
      (approved/team-fixtures/1440.png); the fixtures scroll in their panel past 21 rows, as drawn */
   --grid-template-columns-team-fixtures: minmax(0, 5fr) minmax(0, 5fr) minmax(0, 4fr);
   --spacing-fixtures-list: calc(var(--spacing-row) * 21);
+  /* Commissioner's Squads: the teams, the picked one's squad, and the picked player's panel
+     (approved/commissioner-squads/1440.png) */
+  --grid-template-columns-commissioner-squads: minmax(0, 320fr) minmax(0, 676fr) minmax(0, 396fr);
   --grid-template-columns-facts: auto 1fr;
   /* Football's fixtures beside the table (approved/premier-league) */
   --grid-template-columns-football: minmax(0, 600fr) minmax(0, 800fr);

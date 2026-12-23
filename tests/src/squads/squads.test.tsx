@@ -1,31 +1,36 @@
-// A league's squads (#31; spec/15 Assigning players): reached from "Your leagues" by whoever runs
-// the league; find a player and put him on a team, move or release him; each team's squad and the
-// league's squad limits it breaks.
+// A league's squads (#31; spec/15 Assigning players), as docs/design/approved/commissioner-squads:
+// reached from "Your leagues" by whoever runs the league; pick a team to see its squad and the
+// league's squad limits it breaks, pick a player to move or release him, and add a free agent.
 
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { JUST_CHANGED_MS } from "../../../src/shared/useJustChanged";
+import { describe, expect, it } from "vitest";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
+import { playerCardPath } from "../../../src/playerCard/paths";
 import { adminSeeing, coCommissioned, commissioner, expectNotOffered, expectSentToLeagues, league, managerIn, openApp, withNoPart } from "../../support/src/shell.harness";
 import { squadsPath } from "../../../src/squads/paths";
-import type { SquadsData } from "../../support/src/squads.harness";
-import { squadWithWarnings } from "../../support/src/squads.harness";
-import { UNHELD } from "../../support/convex/footballRows.harness";
-import { descriptionOf } from "../../support/src/describedBy";
-import { findLabel, findTitle, foundListLabel, noneFoundWords, searchingWords, unheldNoticeWords, unheldPlayerWords } from "../../../src/shared/words";
+import { SQUAD_MOST, squadWithWarnings, teamPlayer, type SquadsData } from "../../support/src/squads.harness";
+import { ARSENAL, CHELSEA, UNHELD } from "../../support/convex/footballRows.harness";
+import { noneFoundWords, searchingWords, unheldNoticeWords, unheldPlayerWords } from "../../../src/shared/words";
 import {
-  assignLabel,
-  findHint,
+  addPlayerWords,
+  emptySquadWords,
+  foundListLabel,
+  freeAgentWords,
   goneWords,
+  loadingTeamWords,
   loadingWords,
-  moveLabel,
+  MANAGER_TITLE,
+  moveToLabel,
+  moveWords,
   noOtherTeamWords,
   noTeamsWords,
-  noTeamToPutOnWords,
-  releaseLabel,
+  onTeamWords,
+  playerCardWords,
+  releaseWords,
   SQUADS_TITLE,
-  teamChoiceLabel,
+  squadTableLabel,
+  TEAMS_TITLE,
 } from "../../../src/squads/words";
 
 const PAGE = squadsPath(league.leagueId);
@@ -38,8 +43,14 @@ const TWO_TEAMS: SquadsData = {
   ],
 };
 const openSquads = (data: SquadsData = TWO_TEAMS) => openApp(PAGE, commissioner, { squads: data });
-const search = async (text: string) => userEvent.type(await screen.findByRole("searchbox", { name: findLabel }), text);
-const foundRow = (name: string) => within(screen.getByRole("list", { name: foundListLabel })).getByText(name).closest("li")!;
+const teams = async () => within(await screen.findByRole("table", { name: TEAMS_TITLE }));
+const pickTeam = async (name: string) => userEvent.click((await teams()).getByRole("button", { name }));
+const pickPlayer = async (name: string) => userEvent.click(await screen.findByRole("button", { name }));
+const inPanel = (name: string) => within(screen.getByRole("region", { name }));
+const adding = async () => within(await screen.findByRole("region", { name: addPlayerWords.title }));
+const search = async (text: string) => userEvent.type((await adding()).getByRole("searchbox", { name: freeAgentWords }), text);
+const found = (name: string) => within(screen.getByRole("list", { name: foundListLabel })).getByRole("button", { name });
+const FREE_ISAK = `Alexander Isak ${freeAgentWords}`;
 
 describe("reaching the squads", () => {
   it.each([
@@ -61,15 +72,42 @@ describe("reaching the squads", () => {
   });
 });
 
+describe("the league's teams", () => {
+  it("are listed with their managers and how many each holds, the first one open", async () => {
+    openSquads({ squads: [TWO_TEAMS.squads![0], { ...TWO_TEAMS.squads![1], managerName: null, managerEmail: null }] });
+    const rows = (await teams()).getAllByRole("row").slice(1);
+    expect(rows.map((row) => row.textContent)).toEqual(["Team 1Team 1's manager1", "Team 2No manager0"]);
+    expect((await teams()).getByRole("button", { name: "Team 1", pressed: true })).toBeTruthy();
+  });
+
+  it("open one at a time, closing the player open on the last", async () => {
+    openSquads();
+    await pickPlayer("Saka ARS");
+    expect(screen.getByRole("region", { name: "Saka" })).toBeTruthy();
+    await pickTeam("Team 2");
+    expect(screen.queryByRole("region", { name: "Saka" })).toBeNull();
+    expect(inPanel("Team 2").getByText(emptySquadWords)).toBeTruthy();
+  });
+});
+
 describe("each team's squad", () => {
+  it("lists each player's positions, club, next match and season points, under how many of the most it holds", async () => {
+    const palmer = { code: 1002, name: "Palmer", clubShortName: "CHE", gone: false };
+    openSquads({
+      squads: [squadWithWarnings("team-1", "Team 1", [saka, palmer])],
+      players: [teamPlayer(palmer, { positions: ["CAM", "W"], next: { opponent: ARSENAL, home: false }, seasonPoints: 63 }), teamPlayer(saka, { positions: ["W"], next: { opponent: CHELSEA, home: true } })],
+    });
+    const rows = within(await screen.findByRole("table", { name: squadTableLabel("Team 1") })).getAllByRole("row").slice(1);
+    expect(rows.map((row) => row.textContent)).toEqual(["AMWPalmer CHEARS (A)63", "WSaka ARSCHE (H)—"]);
+    expect(inPanel("Team 1").getByText(`of ${SQUAD_MOST}`, { exact: false }).textContent).toBe(`2 of ${SQUAD_MOST}`);
+  });
+
   it("lists its players, says one who has left is not available, and warns of a limit it breaks", async () => {
     openSquads({ squads: [squadWithWarnings("team-1", "Team 1", [saka, { code: 5, name: "Gone", clubShortName: "BRE", gone: true }]), ...TWO_TEAMS.squads!.slice(1)] });
 
-    const team1 = await screen.findByRole("region", { name: "Team 1" });
-    expect(within(team1).getByText("2 players")).toBeTruthy();
-    expect(within(team1).getByText(goneWords)).toBeTruthy();
-    const team2 = screen.getByRole("region", { name: "Team 2" });
-    expect(within(team2).getByRole("status").textContent).toBe("0 players. The league needs at least 11.");
+    expect(within(await screen.findByRole("table", { name: squadTableLabel("Team 1") })).getByText(goneWords)).toBeTruthy();
+    await pickTeam("Team 2");
+    expect(inPanel("Team 2").getByRole("status").textContent).toBe("0 players. The league needs at least 11.");
   });
 
   it("warns of an area short of the league's minimum, naming the area (#317)", async () => {
@@ -82,13 +120,13 @@ describe("each team's squad", () => {
   it("keeps a row whose player the football sync doesn't hold, saying his code, under a notice, and every other squad (#323)", async () => {
     openSquads({ squads: [squadWithWarnings("team-1", "Team 1", [saka], [], [UNHELD]), ...TWO_TEAMS.squads!.slice(1)] });
 
-    const team1 = await screen.findByRole("region", { name: "Team 1" });
-    expect(within(team1).getByText("2 players")).toBeTruthy();
-    expect(within(within(team1).getByRole("list")).getAllByRole("listitem").map((row) => row.textContent)).toEqual([expect.stringContaining("Saka"), unheldPlayerWords(UNHELD)]);
-    // Only Saka can be released: there's no player to release in the other row.
-    expect(within(team1).getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual([releaseLabel("Saka")]);
+    const team1 = within(await screen.findByRole("region", { name: "Team 1" }));
+    expect(team1.getByText(`of ${SQUAD_MOST}`, { exact: false }).textContent).toBe(`2 of ${SQUAD_MOST}`);
+    expect(team1.getAllByRole("row").slice(1).map((row) => row.textContent)).toEqual([expect.stringContaining("Saka"), unheldPlayerWords(UNHELD)]);
+    // Only Saka can be opened: there's no player to release in the other row.
+    expect(team1.getAllByRole("button").map((button) => button.textContent)).toEqual(["Saka ARS"]);
     expect(screen.getByText(unheldNoticeWords)).toBeTruthy();
-    expect(screen.getByRole("region", { name: "Team 2" })).toBeTruthy();
+    expect((await teams()).getByRole("button", { name: "Team 2" })).toBeTruthy();
   });
 
   it("shows no notice of missing football data while every player is held", async () => {
@@ -96,45 +134,95 @@ describe("each team's squad", () => {
     await screen.findByRole("region", { name: "Team 1" });
     expect(screen.queryByText(unheldNoticeWords)).toBeNull();
   });
+});
 
-  it("releases a player", async () => {
+describe("the player picked", () => {
+  it("is released once asked first", async () => {
     const app = openSquads();
-    await userEvent.click(await screen.findByRole("button", { name: releaseLabel("Saka") }));
+    await pickPlayer("Saka ARS");
+    await userEvent.click(inPanel("Saka").getByRole("button", { name: releaseWords.button }));
+    expect(inPanel("Saka").getByText(releaseWords.confirm("Saka", "Team 1"))).toBeTruthy();
+    expect(app.squads.release).not.toHaveBeenCalled();
+
+    await userEvent.click(inPanel("Saka").getByRole("button", { name: releaseWords.yes }));
     expect(app.squads.release).toHaveBeenCalledExactlyOnceWith(league.leagueId, saka.code);
+    expect(screen.queryByRole("region", { name: "Saka" })).toBeNull();
+  });
+
+  it("is kept when the answer is no", async () => {
+    const app = openSquads();
+    await pickPlayer("Saka ARS");
+    await userEvent.click(inPanel("Saka").getByRole("button", { name: releaseWords.button }));
+    await userEvent.click(inPanel("Saka").getByRole("button", { name: releaseWords.no }));
+    expect(app.squads.release).not.toHaveBeenCalled();
+    expect(inPanel("Saka").getByRole("button", { name: releaseWords.button })).toBeTruthy();
+  });
+
+  it("moves to another team, never offered the one he's on", async () => {
+    const app = openSquads();
+    await pickPlayer("Saka ARS");
+    const choices = within(inPanel("Saka").getByRole("combobox", { name: moveToLabel })).getAllByRole("option").map((option) => option.textContent);
+    expect(choices).toEqual(["Team 2"]);
+    await userEvent.click(inPanel("Saka").getByRole("button", { name: moveWords }));
+
+    expect(app.squads.move).toHaveBeenCalledExactlyOnceWith(league.leagueId, saka.code, "team-2");
+  });
+
+  it("on the league's only team has no other to move to", async () => {
+    openSquads({ squads: TWO_TEAMS.squads!.slice(0, 1) });
+    await pickPlayer("Saka ARS");
+    expect(inPanel("Saka").getByText(noOtherTeamWords)).toBeTruthy();
+    expect(inPanel("Saka").queryByRole("button", { name: moveWords })).toBeNull();
+  });
+
+  it("stays open, saying why, when the change is refused", async () => {
+    const app = openSquads();
+    app.squads.move.mockResolvedValueOnce("Squads can't be changed while the draft is live.");
+    await pickPlayer("Saka ARS");
+    await userEvent.click(inPanel("Saka").getByRole("button", { name: moveWords }));
+    expect((await inPanel("Saka").findByRole("alert")).textContent).toBe("Squads can't be changed while the draft is live.");
+  });
+
+  it("opens his card from his name", async () => {
+    openSquads();
+    await pickPlayer("Saka ARS");
+    expect(inPanel("Saka").getByRole("link", { name: "Saka" }).getAttribute("href")).toBe(playerCardPath(league.leagueId, saka.code));
   });
 });
 
 describe("finding a player", () => {
-  it("the search box is described by its hint, for screen readers", async () => {
-    openSquads();
-    expect(descriptionOf(await screen.findByRole("searchbox", { name: findLabel }))).toBe(findHint);
-  });
-
-  it("puts a free agent on the team chosen", async () => {
+  it("puts a free agent on the team open", async () => {
     const app = openSquads();
+    await pickTeam("Team 2");
     await search("Isak");
-    const isak = foundRow("Alexander Isak");
-    await userEvent.selectOptions(within(isak).getByRole("combobox", { name: teamChoiceLabel("Isak") }), "Team 2");
-    await userEvent.click(within(isak).getByRole("button", { name: assignLabel("Isak") }));
+    await userEvent.click(found(FREE_ISAK));
+    await userEvent.click(screen.getByRole("button", { name: addPlayerWords.add("Team 2") }));
 
     expect(app.squads.assign).toHaveBeenCalledExactlyOnceWith(league.leagueId, 2002, "team-2");
   });
 
-  it("moves a player on a team to another, never offering the one he's on", async () => {
+  it("adds nobody until one is picked, and goes to the box to find him", async () => {
     const app = openSquads();
-    await search("Saka");
-    const sakaRow = foundRow("Bukayo Saka");
-    const choices = within(sakaRow).getAllByRole("option").map((option) => option.textContent);
-    expect(choices).toEqual(["Team 2"]);
-    await userEvent.click(within(sakaRow).getByRole("button", { name: moveLabel("Saka") }));
-
-    expect(app.squads.move).toHaveBeenCalledExactlyOnceWith(league.leagueId, 1001, "team-2");
+    await userEvent.click(await screen.findByRole("button", { name: addPlayerWords.add("Team 1") }));
+    expect(app.squads.assign).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(screen.getByRole("searchbox", { name: freeAgentWords }));
   });
 
-  it("offers a free agent every team", async () => {
+  it("opens one already on a team there, to be moved or released", async () => {
+    const app = openSquads();
+    await pickTeam("Team 2");
+    await search("Saka");
+    await userEvent.click(found(`Bukayo Saka ${onTeamWords("Team 1")}`));
+
+    expect((await teams()).getByRole("button", { name: "Team 1", pressed: true })).toBeTruthy();
+    expect(inPanel("Saka").getByRole("button", { name: moveWords })).toBeTruthy();
+    expect(app.squads.assign).not.toHaveBeenCalled();
+  });
+
+  it("links each one found to his card", async () => {
     openSquads();
     await search("Isak");
-    expect(within(foundRow("Alexander Isak")).getAllByRole("option").map((option) => option.textContent)).toEqual(["Team 1", "Team 2"]);
+    expect(screen.getByRole("link", { name: `${playerCardWords}, Alexander Isak` }).getAttribute("href")).toBe(playerCardPath(league.leagueId, 2002));
   });
 
   it("says so when nobody matches", async () => {
@@ -147,59 +235,34 @@ describe("finding a player", () => {
     const app = openSquads();
     app.squads.assign.mockResolvedValueOnce("Isak is already on Team 1. Move him instead.");
     await search("Isak");
-    await userEvent.click(within(foundRow("Alexander Isak")).getByRole("button", { name: assignLabel("Isak") }));
+    await userEvent.click(found(FREE_ISAK));
+    await userEvent.click(screen.getByRole("button", { name: addPlayerWords.add("Team 1") }));
 
     expect((await screen.findByRole("alert")).textContent).toBe("Isak is already on Team 1. Move him instead.");
   });
-});
 
-describe("a second, impatient press on Assign", () => {
-  afterEach(() => vi.useRealTimers());
-
-  it("puts him on the team chosen and leaves him there; Move works a moment later", async () => {
+  it("a second, impatient press on Add adds nobody else and moves nobody", async () => {
     const app = openSquads();
     app.squads.assign.mockImplementation(async () => {
-      app.squads.nowFinds([{ code: 2002, name: "Isak", fullName: "Alexander Isak", teamName: "Team 2" }]);
+      app.squads.nowFinds([{ code: 2002, name: "Isak", fullName: "Alexander Isak", teamName: "Team 1" }]);
       return null;
     });
     await search("Isak");
-    const isak = within(foundRow("Alexander Isak"));
-    await userEvent.selectOptions(isak.getByRole("combobox", { name: teamChoiceLabel("Isak") }), "Team 2");
-    // Every timer stands still from here, so the two presses are as quick as the test.
-    vi.useFakeTimers();
-    const press = (name: string) => act(async () => void fireEvent.click(isak.getByRole("button", { name })));
-
-    await press(assignLabel("Isak"));
-    await press(moveLabel("Isak"));
-    expect(app.squads.assign).toHaveBeenCalledExactlyOnceWith(league.leagueId, 2002, "team-2");
+    await userEvent.click(found(FREE_ISAK));
+    const press = () => act(async () => void fireEvent.click(screen.getByRole("button", { name: addPlayerWords.add("Team 1") })));
+    await press();
+    await press();
+    expect(app.squads.assign).toHaveBeenCalledExactlyOnceWith(league.leagueId, 2002, "team-1");
     expect(app.squads.move).not.toHaveBeenCalled();
-
-    act(() => vi.advanceTimersByTime(JUST_CHANGED_MS));
-    await press(moveLabel("Isak"));
-    expect(app.squads.move).toHaveBeenCalledExactlyOnceWith(league.leagueId, 2002, "team-1");
   });
 });
 
 describe("with no team to offer", () => {
-  it("says the league has no teams yet, and a free agent found has none to go on", async () => {
+  it("says the league has no teams yet, and offers nobody to add", async () => {
     openSquads({ ...TWO_TEAMS, squads: [] });
-    const find = await screen.findByRole("region", { name: findTitle });
-    expect(within(find).getByRole("status").textContent).toBe(noTeamsWords);
-
-    await search("Isak");
-    const isak = foundRow("Alexander Isak");
-    expect(within(isak).getByText(noTeamToPutOnWords)).toBeTruthy();
-    expect(within(isak).queryByRole("combobox")).toBeNull();
-    expect(within(isak).queryByRole("button")).toBeNull();
-  });
-
-  it("says a player on the league's only team has no other to move to", async () => {
-    openSquads({ ...TWO_TEAMS, squads: TWO_TEAMS.squads!.slice(0, 1) });
-    await search("Saka");
-    const sakaRow = foundRow("Bukayo Saka");
-    expect(within(sakaRow).getByText(noOtherTeamWords)).toBeTruthy();
-    expect(within(sakaRow).queryByRole("button")).toBeNull();
-    expect(within(screen.getByRole("region", { name: findTitle })).queryByText(noTeamsWords)).toBeNull();
+    expect(await screen.findByText(noTeamsWords)).toBeTruthy();
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    expect(screen.queryByRole("region", { name: MANAGER_TITLE })).toBeNull();
   });
 });
 
@@ -210,9 +273,15 @@ describe("while the server answers", () => {
     expect(screen.getByRole("status").textContent).toBe(loadingWords);
   });
 
+  it("says the picked team's squad is loading, under its name", async () => {
+    openSquads({ ...TWO_TEAMS, loadingTeam: true });
+    await screen.findByRole("region", { name: "Team 1" });
+    expect(inPanel("Team 1").getByRole("status").textContent).toBe(loadingTeamWords);
+  });
+
   it("says a search is under way, to screen readers too", async () => {
     openSquads({ ...TWO_TEAMS, searching: true });
     await search("Isak");
-    expect(within(screen.getByRole("region", { name: findTitle })).getByRole("status").textContent).toBe(searchingWords);
+    expect((await adding()).getByRole("status").textContent).toBe(searchingWords);
   });
 });

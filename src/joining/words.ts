@@ -98,17 +98,8 @@ export const requestsWords = {
 } as const;
 export const noRequestsWords = "No one is waiting.";
 
-/** The league's teams, each with its manager, who can be removed (spec/13, Leaving). */
-export const teamsWords = {
-  title: "Teams",
-  noManager: noManagerWords,
-  remove: "Remove",
-  removeLabel: (email: string, teamName: string) => `Remove ${email} from ${teamName}`,
-  confirm: (email: string, teamName: string) =>
-    `Remove ${email} from ${teamName}? They leave the league at once. ${teamName} keeps its name, and you can hand it on with an invite or a request.`,
-  yes: "Remove them",
-  no: "Keep them",
-} as const;
+/** The league's teams, each with its manager; Squads removes one (src/squads/ManagerPanel.tsx). */
+export const teamsWords = { title: "Teams", noManager: noManagerWords } as const;
 export const noInvitesWords = "No invites yet.";
 
 /** The sign-in page, opened from an invite link while signed out. */
