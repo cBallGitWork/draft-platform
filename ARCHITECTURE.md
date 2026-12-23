@@ -279,7 +279,7 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   match is then postponed; one the feed stopped sending keeps its last deadline in `keptDeadlines`
   (#202) until it passes. A feed's round's first kickoff, as first seen, is a row a season and
   round in `roundStarts` (#1416, `convex/gameweeks/roundStarts.ts`), so a later move never shifts
-  a gameweek's window. A match the admin moves to another gameweek is a row in `matchMoves`, which
+  a gameweek's window, which opens on that kickoff's Friday, or its Tuesday midweek (#3612). A match the admin moves to another gameweek is a row in `matchMoves`, which
   `roundStarts` yields to until he clears it, and each move and clear a row in `matchMoveLog`, his
   log (#1417, `convex/gameweeks/matchMoves.ts`). Each gameweek's first and last kickoff is a row in
   `gameweekKickoffs` (#2009), what a deadline reads in place of the season's matches. The one

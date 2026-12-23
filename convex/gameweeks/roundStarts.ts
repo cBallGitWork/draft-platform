@@ -4,14 +4,16 @@ import { PREMIER_LEAGUE } from "../shared/competitions";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { byKickoff } from "../shared/fixtures";
 import { groupedBy } from "../shared/groupedBy";
-import { seasonStartYear } from "../shared/time";
+import { DAY_MS, seasonStartYear } from "../shared/time";
+import { ukDayOf, ukMoment } from "../shared/ukDays";
 import type { ScheduledMatch } from "./deadline";
 import { GAMEWEEKS_MOST } from "./usedGameweeks";
 import { firstKickoffs } from "./gameweekStarts";
 
-// A gameweek is a date window (spec/05 S05.22, spec/07 S07.9; Craig, #1196): gameweek N runs from
-// the feed's round N's first kickoff as first scheduled to round N+1's, and each match counts in
-// the window it kicks off in, so a rearranged match makes a double or a blank week. The feed's
+// A gameweek is a date window (spec/05 S05.22, spec/07 S07.9; Craig, #1196): gameweek N opens on the
+// Friday of the feed's round N as first scheduled, or its Tuesday when it is midweek (S05.72, #3612),
+// and runs until round N+1's opens. Each match counts in the window it kicks off in, so one TV moves
+// from Saturday to Friday stays and a rearranged one makes a double or a blank week. The feed's
 // rounds aren't followed after that. The first time a sync sees a round with a kickoff time, its
 // first kickoff is recorded here, and no later move changes it. Feed-agnostic: a round is the
 // number the feed gives a match, Sportmonks' round. Rounds are
@@ -52,13 +54,41 @@ export async function recordRoundStarts(ctx: MutationCtx, matches: readonly Sche
   }
 }
 
-/** The gameweek a kickoff falls in: the round whose recorded start is the latest at or before it.
- *  Null with no kickoff time, or before the season's first round starts. Pure. */
-export function windowGameweek(kickoff: number | null, starts: ReadonlyMap<number, number>): number | null {
+/** The weekdays a gameweek opens on, in Date's own numbers, Sunday 0. */
+const TUESDAY = 2;
+const THURSDAY = 4;
+const FRIDAY = 5;
+
+/** When the week a round first kicks off in opens: midnight in the UK on its Tuesday for a kickoff
+ *  from Tuesday to Thursday, on its Friday for one from Friday to Monday (S05.72). */
+function weekOpens(firstKickoff: number): number {
+  const day = ukDayOf(firstKickoff);
+  const weekday = new Date(day).getUTCDay();
+  const opensOn = weekday >= TUESDAY && weekday <= THURSDAY ? TUESDAY : FRIDAY;
+  return ukMoment(day - ((weekday - opensOn + 7) % 7) * DAY_MS, 0, 0);
+}
+
+/** When each round's window opens, by round, from the rounds' first kickoffs (`starts`): when its
+ *  week does, or at its own first kickoff where that is less than a day after the round before it
+ *  first kicks off, or before it, as at Christmas, so it never takes that round's matches. Pure. */
+export function windowOpenings(starts: ReadonlyMap<number, number>): Map<number, number> {
+  const inOrder = [...starts].toSorted(([, one], [, other]) => one - other);
+  return new Map(
+    inOrder.map(([round, firstKickoff], index) => {
+      const opens = weekOpens(firstKickoff);
+      const before = inOrder[index - 1]?.[1];
+      return [round, before !== undefined && opens < before + DAY_MS ? firstKickoff : opens];
+    }),
+  );
+}
+
+/** The gameweek a kickoff falls in: the round whose window opened the latest at or before it.
+ *  Null with no kickoff time, or before the season's first round opens. Pure. */
+export function windowGameweek(kickoff: number | null, openings: ReadonlyMap<number, number>): number | null {
   if (kickoff === null) return null;
-  let found: { round: number; start: number } | null = null;
-  for (const [round, start] of starts) {
-    if (start <= kickoff && (found === null || start > found.start)) found = { round, start };
+  let found: { round: number; opens: number } | null = null;
+  for (const [round, opens] of openings) {
+    if (opens <= kickoff && (found === null || opens > found.opens)) found = { round, opens };
   }
   return found?.round ?? null;
 }
@@ -87,8 +117,8 @@ export async function placeInWindows<Match extends ScheduledMatch & { code: numb
   now: number,
 ): Promise<Match[]> {
   await recordRoundStarts(ctx, matches, now);
-  const starts = new Map<number, Map<number, number>>();
-  for (const season of bySeason(matches).keys()) starts.set(season, await roundStartsOf(ctx, season));
+  const openings = new Map<number, Map<number, number>>();
+  for (const season of bySeason(matches).keys()) openings.set(season, windowOpenings(await roundStartsOf(ctx, season)));
   const held = await takeAllOrThrow(
     ctx.db.query("matchMoves"),
     MATCH_MOVES_READ_MOST,
@@ -97,7 +127,7 @@ export async function placeInWindows<Match extends ScheduledMatch & { code: numb
   const moves = new Map(held.map((move) => [move.fixtureCode, move]));
   const placed: Match[] = [];
   for (const match of matches) {
-    const unmoved = match.kickoff === null || match.gameweek === null ? null : windowGameweek(match.kickoff, starts.get(seasonStartYear(match.kickoff))!);
+    const unmoved = match.kickoff === null || match.gameweek === null ? null : windowGameweek(match.kickoff, openings.get(seasonStartYear(match.kickoff))!);
     const move = moves.get(match.code);
     if (move !== undefined && move.unmoved !== unmoved) await ctx.db.patch("matchMoves", move._id, { unmoved });
     placed.push({ ...match, gameweek: move?.gameweek ?? unmoved });

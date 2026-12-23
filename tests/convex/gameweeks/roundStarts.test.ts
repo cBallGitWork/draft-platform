@@ -1,15 +1,20 @@
 import type { Infer } from "convex/values";
 import { beforeEach, expect, test } from "vitest";
 import { internal } from "../../../convex/_generated/api";
-import { inKickoffOrder, windowGameweek } from "../../../convex/gameweeks/roundStarts";
+import { mapSportmonks } from "../../../convex/football/sportmonks/sportmonks";
+import { DEFAULT_DEADLINE_RULE, leagueDeadline } from "../../../convex/gameweeks/deadline";
+import { firstKickoffs } from "../../../convex/gameweeks/gameweekStarts";
+import { inKickoffOrder, windowGameweek, windowOpenings } from "../../../convex/gameweeks/roundStarts";
 import type { fixtureRecord } from "../../../convex/schema";
-import { DAY_MS, HOUR_MS, WEEK_MS } from "../../../convex/shared/time";
+import { DAY_MS, HOUR_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { freshConvex, type TestConvex } from "../../support/convex/test.harness";
+import { recordedKickoffs } from "../../support/recorded/season.payloads";
 
 // A gameweek is a date window (spec/05 S05.22, spec/07 S07.9; #1416): gameweek N runs from the
-// feed's round N's first kickoff as first scheduled to round N+1's, and each match counts in the
-// window it kicks off in, so a rearranged match makes a double or a blank week.
+// Friday, or for a midweek round the Tuesday, of the feed's round N as first scheduled to round
+// N+1's (S05.72, S07.15; #3612), and each match counts in the window it kicks off in, so a
+// rearranged match makes a double or a blank week.
 
 type Fixture = Infer<typeof fixtureRecord>;
 
@@ -115,4 +120,80 @@ test("the sync hands its matches over earliest first, those with no kickoff time
   const unordered: Fixture[] = [{ ...SENT[3], kickoff: null }, SENT[2], SENT[0]];
 
   expect(inKickoffOrder(unordered).map(({ code }) => code)).toEqual([SENT[0].code, SENT[2].code, SENT[3].code]);
+});
+
+/** Round 13 starts Saturday 28 November at 3pm: the night before, and the days before that. */
+const FRIDAY_BEFORE_13 = ROUND_13 - DAY_MS + 5 * HOUR_MS;
+const OF_ROUND_13 = 131;
+const movedTo = (code: number, kickoff: number) => SENT.map((row) => (row.code === code ? { ...row, kickoff } : row));
+const heldDeadline = async (gameweek: number) =>
+  leagueDeadline(gameweek, await t.run((ctx) => ctx.db.query("fixtures").collect()), DEFAULT_DEADLINE_RULE, null);
+
+test("S05.72 S07.15 a Saturday match moved to Friday for TV stays in its gameweek, and the deadline moves earlier with it", async () => {
+  await sync(SENT);
+  expect(await heldDeadline(13)).toBe(ROUND_13 - 15 * MINUTE_MS);
+
+  await sync(movedTo(OF_ROUND_13, FRIDAY_BEFORE_13));
+
+  expect((await heldGameweeks()).get(OF_ROUND_13)).toBe(13);
+  expect(await heldDeadline(13)).toBe(FRIDAY_BEFORE_13 - 15 * MINUTE_MS);
+});
+
+test("S05.72 a match moved to earlier on its gameweek's first day stays in it", async () => {
+  await sync(SENT);
+
+  await sync(movedTo(OF_ROUND_13, ROUND_13 - 2.5 * HOUR_MS));
+
+  expect((await heldGameweeks()).get(OF_ROUND_13)).toBe(13);
+});
+
+test.each([
+  ["Thursday", 1],
+  ["Tuesday", 3],
+])("S05.72 a Saturday match moved to the %s before goes into the previous gameweek, and its own deadline stays", async (_day, daysBefore) => {
+  await sync(SENT);
+
+  await sync(movedTo(OF_ROUND_13, FRIDAY_BEFORE_13 - daysBefore * DAY_MS));
+
+  expect((await heldGameweeks()).get(OF_ROUND_13)).toBe(12);
+  expect(await heldDeadline(13)).toBe(ROUND_13 + 2 * HOUR_MS - 15 * MINUTE_MS);
+});
+
+/** What each round of `rounds` (its first kickoff, by its number) opens at. */
+const opens = (rounds: Record<number, string>) =>
+  Object.fromEntries(
+    [...windowOpenings(new Map(Object.entries(rounds).map(([round, at]) => [Number(round), Date.parse(at)])))].map(([round, at]) => [round, new Date(at).toISOString()]),
+  );
+
+test("S05.72 a weekend gameweek opens on its Friday and a midweek one on its Tuesday, at midnight in the UK whatever the clocks", () => {
+  // 22 August is on summer time, so its Friday starts at 11pm UTC on the Thursday.
+  expect(opens({ 1: "2026-08-22T14:00:00Z", 13: "2026-12-02T19:30:00Z", 14: "2026-12-05T12:30:00Z", 37: "2027-05-23T14:00:00Z" })).toEqual({
+    1: "2026-08-20T23:00:00.000Z",
+    13: "2026-12-01T00:00:00.000Z",
+    14: "2026-12-04T00:00:00.000Z",
+    37: "2027-05-20T23:00:00.000Z",
+  });
+  // A Monday belongs to the weekend before it, a Thursday to its midweek.
+  expect(opens({ 2: "2026-08-31T14:00:00Z", 18: "2026-12-31T20:00:00Z" })).toEqual({ 2: "2026-08-27T23:00:00.000Z", 18: "2026-12-29T00:00:00.000Z" });
+});
+
+test("a round packed close behind another opens at its own first kickoff, so it takes none of the other's matches", () => {
+  // Christmas 2024: round 18 played Thursday 26 and Friday 27 December, round 19 from Sunday 29.
+  const christmas2024 = { 18: "2024-12-26T12:30:00Z", 19: "2024-12-29T14:30:00Z" };
+  expect(opens(christmas2024)[19]).toBe("2024-12-29T14:30:00.000Z");
+  // Christmas 2020: round 15 from Saturday 26 December, round 16 from Monday 28.
+  expect(opens({ 15: "2020-12-26T12:30:00Z", 16: "2020-12-28T15:00:00Z" })[16]).toBe("2020-12-28T15:00:00.000Z");
+});
+
+test("S05.72 through the recorded 2026/27 season every match keeps its round's gameweek, and so does one TV moves to the Friday", () => {
+  const { fixtures } = mapSportmonks(recordedKickoffs());
+  const openings = windowOpenings(firstKickoffs(fixtures));
+  const placed = (at: number | null) => windowGameweek(at, openings);
+
+  expect(fixtures).toHaveLength(380);
+  expect(fixtures.filter(({ gameweek, kickoff }) => placed(kickoff) !== gameweek)).toEqual([]);
+
+  const saturdayStarts = [...firstKickoffs(fixtures)].filter(([, first]) => new Date(first).getUTCDay() === 6);
+  expect(saturdayStarts.length).toBeGreaterThan(10);
+  for (const [gameweek, first] of saturdayStarts) expect([gameweek, placed(first - 18 * HOUR_MS)]).toEqual([gameweek, gameweek]);
 });
