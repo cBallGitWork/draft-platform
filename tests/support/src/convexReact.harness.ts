@@ -5,9 +5,16 @@
 // Use it from vi.mock's factory, with the fakes made by vi.hoisted:
 //   vi.mock("convex/react", async () =>
 //     (await import("../../support/src/convexReact.harness")).fakeConvexReact({ mutations: { "squads/squads:move": move } }));
+//
+// `refusesInItsOwnWords` and `failsPlainly` check what a seam's change comes to when the server
+// turns it down or can't be reached (src/shared/refusal.ts), so no seam's tests write that out again.
+// Each fake fails once only, so a change sent twice is caught.
 
 import { getFunctionName, type FunctionReference, type FunctionType } from "convex/server";
+import { ConvexError } from "convex/values";
+import { expect, type Mock } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { silenceConsoleError } from "../console.setup";
 
 /** The made-up league every live-wiring test reads and writes in. */
 export const A_LEAGUE_ID = "league-1" as Id<"leagues">;
@@ -51,4 +58,30 @@ export function fakeConvexReact({ queries = {}, mutations = {}, actions = {} }: 
     useMutation: pick("mutation", mutations),
     useAction: pick("action", actions),
   };
+}
+
+interface TurnedDown {
+  /** The fake of the server function `change` calls. */
+  fake: Mock;
+  /** The seam's change, as the screen makes it. */
+  change: () => Promise<unknown>;
+  /** What the change must resolve with. */
+  words: string;
+}
+
+/** Checks a change the server refuses with `words` resolves with those words. */
+export async function refusesInItsOwnWords({ fake, change, words }: TurnedDown) {
+  fake.mockRejectedValueOnce(new ConvexError(words));
+  expect(await change()).toBe(words);
+}
+
+/** Checks a change that fails for any other reason resolves with the screen's own `words`, and logs
+ *  the failure as what `doing` failed. */
+export async function failsPlainly({ fake, change, doing, words }: TurnedDown & { doing: string }) {
+  const failure = new Error("offline");
+  fake.mockRejectedValueOnce(failure);
+  const logged = silenceConsoleError();
+
+  expect(await change()).toBe(words);
+  expect(logged).toHaveBeenCalledWith(`${doing} failed:`, failure);
 }
