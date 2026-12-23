@@ -5,7 +5,7 @@ import { E2E_FUNCTIONS_SETTING } from "../../../convex/outbound/deploymentSettin
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { LIVE_WINDOW_MS } from "../../../convex/shared/dueMatches";
-import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
+import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { GOALS } from "../../../convex/scoring/statKeys";
 import { completeRecord } from "../../support/convex/footballRows.harness";
 import { actingAs, ANN } from "../../support/convex/leagues.harness";
@@ -123,6 +123,27 @@ describe("S20.48: Full time", () => {
     expect(await statsHeldIn(first.code)).toEqual(played);
     expect((await storedScores(t, league.leagueId, 1)).size).toBe(4);
     expect(await runsHeld()).toBe(1);
+  });
+
+  test("ends a Play stopped with every match over, its bids left", async () => {
+    await pressPlay(t);
+    await runsOut(t);
+    await t.run(async (ctx) => {
+      const run = await ctx.db.query("testGameweeks").unique();
+      await ctx.db.patch("testGameweeks", run!._id, { state: "stopped", problem: "The scores couldn't be stored" });
+    });
+    expect(await fullTime()).toEqual({ gameweek: 1 });
+    expect(await latestRun(t)).toMatchObject({ gameweek: 1, how: "fullTime", state: "done", problem: null });
+  });
+
+  test("leaves a league made after the gameweek's deadline out of it, its season still to start", async () => {
+    await nextDeadline();
+    await clockRunsTo(t, Date.now() + HOUR_MS);
+    const { leagueId } = await (await asAdmin(t)).mutation(api.admin.testLeague.seed, {});
+    await clockRunsTo(t, Date.now() + MINUTE_MS);
+    expect(await fullTime()).toEqual({ gameweek: 1 });
+    expect((await storedScores(t, leagueId, 1)).size).toBe(0);
+    expect((await storedScores(t, league.leagueId, 1)).size).toBe(4);
   });
 
   test("ends a Play whose job died, two minutes after its last step", async () => {

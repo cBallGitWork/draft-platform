@@ -10,7 +10,8 @@ import { playerMatchRecord } from "../schema";
 import { MATCH_MINUTES } from "../scouting/per90Figures";
 import { PREMIER_LEAGUE } from "../shared/competitions";
 import { refuseUnlessE2E } from "../shared/e2eGate";
-import { fixtureByCode } from "../shared/fixtures";
+import { fixtureByCode, matchName } from "../shared/fixtures";
+import { clubsByCode } from "../shared/players";
 import { askToStoreFinalGameweeks } from "../stats/gameweekFinals";
 import { abandonedOf, matchRecordsOf, statusOf } from "../stats/matchRecordReads";
 import type { PlayerMatchRecord } from "../stats/matchRecords";
@@ -55,7 +56,7 @@ export const endMatch = internalMutation({
       // Marked, yet not over: it has kicked off again since, so it is played like any other.
       if (mark !== null) await clearMark(ctx, mark, match);
       await finish(ctx, match, recorded);
-      if (!(await isFinished(ctx, match))) throw new Error(`Match ${fixtureCode} couldn't be finished: some of its stats aren't whole`);
+      if (!(await isFinished(ctx, match))) throw new Error(`${await matchName(clubsByCode(ctx), match)} couldn't be finished, as some of its stats aren't whole`);
     }
     await ctx.db.patch("testGameweeks", runId, { fixtureCodes: [...run.fixtureCodes, fixtureCode], movedAt: Date.now() });
     return null;

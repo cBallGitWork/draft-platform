@@ -8,6 +8,7 @@ import { isTestGameweek } from "../shared/testGameweeks";
 import { isLocked } from "./deadline";
 import { matchOver } from "./gameweekEnd";
 import { passedDeadlineOf, passedDeadlinesOf } from "./passedDeadlines";
+import { leagueDeadlineOf } from "./leagueDeadlines";
 import { afterKickoffsMoved, defaultDeadlines } from "./setDeadline";
 
 // Taking a whole gameweek past its deadline and kickoffs at once, for test mode on staging (spec/20
@@ -21,12 +22,14 @@ export async function openLeagues(ctx: QueryCtx): Promise<Doc<"leagues">[]> {
 /** Begins the gameweek at `now` in every league, whatever its deadline rule, with every match still
  *  to come kicking off now, a millisecond apart so they keep their order (a man whose club plays
  *  twice plays in the first). Each open league's deadline is recorded first, so it stands over the
- *  kickoffs moved; the recorder passes those leagues over, so the caller asks the auto team and
+ *  kickoffs moved: now, or its own where that has passed, so a league made since stays out of the
+ *  gameweek (gameweekScorer/gameweekScores.ts `scoredSinceMade`). The recorder passes those leagues over, so the caller asks the auto team and
  *  keeps the stars in each league recorded here, its row's `recordedAt` being `now`. */
 export async function beginNow(ctx: MutationCtx, gameweek: number, now: number): Promise<void> {
   for (const { _id: leagueId } of await openLeagues(ctx)) {
     if ((await passedDeadlineOf(ctx, leagueId, gameweek)) !== null) continue;
-    await ctx.db.insert("passedDeadlines", { leagueId, gameweek, deadline: now, recordedAt: now });
+    const own = (await leagueDeadlineOf(ctx, leagueId))(gameweek);
+    await ctx.db.insert("passedDeadlines", { leagueId, gameweek, deadline: own !== null && isLocked(own, now) ? own : now, recordedAt: now });
   }
   const toCome = byKickoff(await gameweekFixtures(ctx, gameweek, "some would never kick off")).filter(({ kickoff }) => kickoff !== null && kickoff > now);
   for (const [index, { _id }] of toCome.entries()) await ctx.db.patch("fixtures", _id, { kickoff: now - (toCome.length - 1 - index) });

@@ -225,7 +225,7 @@ describe("S20.45: a run that stops part-way", () => {
     const second = matchesOf(1)[1].code;
     await strayIn(second);
     await play();
-    expect(await latestRun(t)).toMatchObject({ gameweek: 1, state: "stopped", matchesEnded: 1, problem: expect.stringContaining(`Match ${second}`) });
+    expect(await latestRun(t)).toMatchObject({ gameweek: 1, state: "stopped", matchesEnded: 1, problem: expect.stringContaining("couldn't be finished") });
     expect(await storedScores(t, league.leagueId, 1)).toEqual(new Map());
 
     await strayGoes();
@@ -351,7 +351,8 @@ describe("S20.45: it refuses, and nothing moves", () => {
     const before = await rowsIn("fixtures");
     await expect(pressPlay(t)).rejects.toThrow(`${E2E_FUNCTIONS_SETTING} isn't set`);
     expect(await rowsIn("fixtures")).toEqual(before);
-    expect(await latestRun(t)).toBeNull();
+    expect(await rowsIn("testGameweeks")).toEqual([]);
+    await expect(latestRun(t)).rejects.toThrow(`${E2E_FUNCTIONS_SETTING} isn't set`);
   });
 });
 

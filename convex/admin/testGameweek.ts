@@ -56,6 +56,7 @@ export const latest = query({
   ),
   handler: async (ctx) => {
     await adminOf(ctx);
+    refuseUnlessE2E();
     const last = [...(await testGameweeksHeld(ctx)).values()].sort((one, other) => one.startedAt - other.startedAt).at(-1);
     if (last === undefined) return null;
     const { gameweek, how, state, recordedSeason = null, problem = null, leaguesLeft = [], fixtureCodes } = last;

@@ -70,13 +70,14 @@ export async function startPlay(ctx: MutationCtx, now: number): Promise<number> 
   return await start(ctx, next, { how: "recording", recordedSeason }, now);
 }
 
-/** Ends the earliest gameweek begun that isn't over, a Play stopped part-way included; returns which. */
+/** Ends the earliest gameweek begun that isn't over, a Play stopped part-way included, or with none
+ *  finishes one stopped once its matches were over; returns which. */
 export async function startFullTime(ctx: MutationCtx, now: number): Promise<number> {
   const unfinished = await unfinishedRuns(ctx, now);
   const underWay = await earliestUnfinished(ctx, now);
   if (underWay?.resultsMissing) refuse(startRefusals.resultsMissing(underWay.gameweek));
   const held = underWay === null
-    ? unfinished.find(({ how }) => how === "fullTime")
+    ? unfinished[0]
     : (await testGameweeksHeld(ctx)).get(underWay.gameweek);
   if (held !== undefined) return await carryOn(ctx, held, "fullTime", now);
   if (underWay === null) return refuse(startRefusals.noneUnderWay);

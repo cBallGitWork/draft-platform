@@ -15,7 +15,7 @@ import { admin, openApp, panel } from "../../support/src/shell.harness";
 
 const PLAYING: TestGameweek = { gameweek: 19, how: "recording", state: "playing", recordedSeason: 2025, problem: null, leaguesLeft: [], matchesEnded: 6, matches: 10 };
 /** A stopped run's reason as Convex hands it on: the error's kind first, and where it was thrown after. */
-const AS_THE_SERVER_SAYS_IT = "Uncaught Error: Match 142 has no kick-off\n    at handler (../convex/e2e/matchSteps.ts:50:11)";
+const AS_THE_SERVER_SAYS_IT = "Uncaught Error: Leeds v Newcastle couldn't be finished, as some of its stats aren't whole\n    at handler (../convex/e2e/matchSteps.ts:50:11)";
 const openWith = (testGameweek?: TestGameweek) => openApp(ADMIN_PATH, admin, { admin: { testMode: true, testGameweek } });
 const press = async (name: string) => userEvent.click(await screen.findByRole("button", { name }));
 
@@ -65,8 +65,8 @@ describe("test mode's gameweek panel", () => {
   it.each<[string, Partial<TestGameweek>, string]>([
     ["S20.45 being played", {}, "Gameweek 19 is being played. 6 of 10 matches finished."],
     ["S20.47 played", { state: "done", matchesEnded: 10 }, "Gameweek 19 is finished. It was played from a recording of 2025/26, and real results won't change it."], // one-home-ok: what the admin reads is the check
-    ["S20.45 what to do if it dies", {}, "If that number sticks for a few minutes, press Play the next gameweek again."],
-    ["S20.48 what to do if it dies", { how: "fullTime", recordedSeason: null }, "If that number sticks for a few minutes, press Full time again."],
+    ["S20.45 what to do if it dies", {}, "If that number sticks for a few minutes, press Play the next gameweek again."], // one-home-ok: what the admin reads is the check
+    ["S20.48 what to do if it dies", { how: "fullTime", recordedSeason: null }, "If that number sticks for a few minutes, press Full time again."], // one-home-ok: what the admin reads is the check
     ["S20.48 being ended", { how: "fullTime", recordedSeason: null }, "Gameweek 19 is being ended. 6 of 10 matches finished."],
     ["S20.47 ended", { how: "fullTime", state: "done", recordedSeason: null }, "Gameweek 19 is over. Real results won't change it."], // one-home-ok: what the admin reads is the check
   ])("%s says so", async (_name, parts, words) => {
@@ -75,15 +75,20 @@ describe("test mode's gameweek panel", () => {
   });
 
   it.each([
-    ["recording", "Gameweek 19 stopped part-way: Match 142 has no kick-off. Press Play the next gameweek to carry on, or Full time to end it as it stands."], // one-home-ok: what the admin reads is the check
-    ["fullTime", "Gameweek 19 stopped part-way: Match 142 has no kick-off. Press Full time to carry on."],
+    ["recording", "Gameweek 19 stopped part-way. Leeds v Newcastle couldn't be finished, as some of its stats aren't whole. Press Play the next gameweek to carry on, or Full time to end it as it stands."], // one-home-ok: what the admin reads is the check
+    ["fullTime", "Gameweek 19 stopped part-way. Leeds v Newcastle couldn't be finished, as some of its stats aren't whole. Press Full time to carry on."],
   ] as const)("S20.45 says why a %s stopped, and what to press", async (how, words) => {
     openWith({ ...PLAYING, how, state: "stopped", problem: AS_THE_SERVER_SAYS_IT });
     expect((await screen.findByText(words)).getAttribute("role")).toBe("status");
   });
 
+  it("S20.45 says a run stopped with no reason given", async () => {
+    openWith({ ...PLAYING, how: "fullTime", state: "stopped", problem: "" });
+    expect(await screen.findByText("Gameweek 19 stopped part-way. Press Full time to carry on.")).toBeTruthy();
+  });
+
   it("S20.45 names the leagues where a step failed", async () => {
     openWith({ ...PLAYING, state: "done", leaguesLeft: ["Pro League", "Mini beta"] });
-    expect(await screen.findByText("Something went wrong in: Pro League, Mini beta.")).toBeTruthy(); // one-home-ok: what the admin reads is the check
+    expect(await screen.findByText("Something went wrong in: Pro League, Mini beta. The Convex logs say why.")).toBeTruthy(); // one-home-ok: what the admin reads is the check
   });
 });
