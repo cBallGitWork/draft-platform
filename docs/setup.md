@@ -198,6 +198,9 @@ workflow (tick `dry_run` to only see). To undo a bad release at once, run `promo
 with `back_to` set to the commit live was on before; then revert the merge on `main`, so the next
 move up doesn't bring it back.
 
+To sign in to staging as the admin: `npm run staging`. It opens Chrome already signed in, for 30
+days (S20.50). Staging sends no email, so its sign-in page can't send you a link.
+
 To try a league out on staging, signed in there as the admin
 ([spec/20](../spec/20-going-live.md), S20.27, S20.28):
 
