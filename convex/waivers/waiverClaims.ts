@@ -205,7 +205,7 @@ const claimedPlayer = v.object({
   positions: v.array(position),
   club: clubRecord,
   /** His points over the last 6 finished gameweeks, as Scouting's period counts them (period.ts),
-   *  or null while none of his matches is priced (Craig, 23 Dec 2026). */
+   *  or null while none of his matches is priced (S12.48). */
   recentPoints: v.union(v.number(), v.null()),
 });
 

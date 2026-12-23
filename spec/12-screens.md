@@ -164,6 +164,8 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
     the Premier League and the Scottish Premiership).
   - **Transactions**: the team's claims, drops, trades and commissioner assignments, newest first,
     from the same events Mail files. `S12.5`
+  - Beside a bid, Pts is the man's points over the last 6 finished gameweeks, said in its title
+    (Craig, 10 Nov 2026, on the Transactions picture: "Keep as Pts"). `S12.48`
 - **The player card** is its own page, with Back, opened from any player's name anywhere (25 Oct
   2026). It holds:
   - his portrait: Sportmonks' photo of him, and his club's shirt as the site draws it where
