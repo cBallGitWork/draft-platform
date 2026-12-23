@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useId } from "react";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { playerCardPath } from "../../playerCard/paths";
-import { Panel } from "../../ui/Panel";
+import { Panel, PANEL_BODY } from "../../ui/Panel";
 import { Chip, FailsChip, PlayerName } from "./ClaimCells";
 import type { PendingClaim } from "./seam";
 import { claimInLabel, claimPanelTitle, dropLabel, dropNobodyWords, moveDownWords, moveUpWords, playerCardWords, runGroupWords, withdrawWords } from "./words";
@@ -54,7 +54,7 @@ export function ClaimPanel({
   const offered = claim.drop === null || squad.some(({ code }) => code === claim.drop?.playerCode) ? squad : [...squad, { code: claim.drop.playerCode, name: claim.drop.playerName }];
   return (
     <Panel title={claimPanelTitle(rank)} aside={<span className="text-soft">{runGroupWords(claim.run)}</span>}>
-      <div className="flex flex-col gap-2 p-3">
+      <div className={PANEL_BODY}>
         <p className="flex items-center gap-3">
           <span className="w-12 text-soft">{claimInLabel}</span>
           <span className="flex grow items-center gap-2">

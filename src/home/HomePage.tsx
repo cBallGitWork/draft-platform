@@ -1,7 +1,7 @@
 import { TOP_ROWS } from "../../convex/home/glance";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
-import { Loading, PageSection, Panel, PanelNote } from "../ui/Panel";
+import { Loading, PAGE_STACK, PageSection, Panel, PanelNote } from "../ui/Panel";
 import { TABLE_PATH } from "../frame/menu";
 import { MatchupLink } from "../matchup/MatchupLink";
 import { Vidiprinter } from "../matchup/Vidiprinter";
@@ -84,7 +84,7 @@ export function HomePage({ league, seam }: { league: LeagueSummary; seam: HomeSe
     </>
   );
   return (
-    <PageSection title={title} className="flex flex-col gap-2">
+    <PageSection title={title} className={PAGE_STACK}>
       {home === undefined ? (
         <Loading>{loadingWords}</Loading>
       ) : (

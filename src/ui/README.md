@@ -13,7 +13,7 @@ names the [plate.md](../../docs/design/plate.md) section it draws; the values ar
 - `Panel.tsx`, `Status`: a live region for a passing word (Colour roles).
 - `Panel.tsx`, `Loading`, `PanelNote`: a muted line: loading, a hint (Colour roles: muted).
 - `Panel.tsx`, `CloseButton`: the cross that closes a panel, its full tap area (Shape).
-- `Panel.tsx`, `PANEL_BODY`, `PANEL_LIST_ROW`, `PAGE_STACK`, `PANEL_COLUMNS`: panels' insides and their 8px gaps (Shape).
+- `Panel.tsx`, `PANEL_BODY`, `PANEL_LIST_ROW`, `PANEL_FACT_ROW`, `PAGE_STACK`, `PANEL_COLUMNS`: panels' insides and their 8px gaps (Shape).
 - `Panel.tsx`, `TOP_BAR`, `TOP_BAR_ROW`: the top bar's plate and row (Colour roles: bar; Shape).
 - `FindPlayerPanel.tsx`: the "Find a player" panel, a name box and the players found, each its caller's row (Shape; Controls), on the admin's dashboard and Squads.
 - `NoTeam.tsx`: a page for someone who runs no team in the league, its title and saying so (Shape; Colour roles: muted).
