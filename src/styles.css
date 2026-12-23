@@ -304,6 +304,11 @@
   }
 }
 
+/* A team's header on a light main colour (plate.md, Marks: a team's colours; ui/Panel.tsx sets
+   `data-ink`): a word coloured for the plate takes the header's dark ink there with
+   `dark-ink:text-inherit`. */
+@custom-variant dark-ink (&:is([data-ink="dark"] *));
+
 /* The second face (plate.md, Type): a page's title and a team's name, heavy and wide. */
 @utility display-face {
   font-family: var(--font-display);
