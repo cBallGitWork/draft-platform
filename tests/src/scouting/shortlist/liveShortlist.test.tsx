@@ -9,11 +9,12 @@ import { shortlistChangeFailedWords } from "../../../../src/scouting/shortlist/w
 import { silenceConsoleError } from "../../../support/console.setup";
 import { refusals } from "../../../../convex/shared/leagueAccess";
 import { A_LEAGUE_ID } from "../../../support/src/convexReact.harness";
+import { GAMEWEEK_12_CLOCK, THURSDAYS_RUN, WEDNESDAY_NOON } from "../../../support/src/waiverClock.harness";
 
-const convex = vi.hoisted(() => ({ mine: vi.fn(), add: vi.fn(), remove: vi.fn() }));
+const convex = vi.hoisted(() => ({ mine: vi.fn(), clock: vi.fn(), add: vi.fn(), remove: vi.fn() }));
 vi.mock("convex/react", async () =>
   (await import("../../../support/src/convexReact.harness")).fakeConvexReact({
-    queries: { "scouting/shortlist:mine": convex.mine },
+    queries: { "scouting/shortlist:mine": convex.mine, "waivers/waiverClock:clockOf": convex.clock },
     mutations: { "scouting/shortlist:add": convex.add, "scouting/shortlist:remove": convex.remove },
   }),
 );
@@ -21,10 +22,21 @@ vi.mock("convex/react", async () =>
 const changes = () => renderHook(() => liveShortlist.useShortlistChanges()).result.current;
 
 test("it asks scouting/shortlist:mine with the league, and hands on what comes back", () => {
-  const list = [{ code: 1 }];
+  const list = [{ code: 1, onWaivers: null }];
   convex.mine.mockReturnValue(list);
-  expect(renderHook(() => liveShortlist.useShortlist(A_LEAGUE_ID)).result.current).toBe(list);
+  expect(renderHook(() => liveShortlist.useShortlist(A_LEAGUE_ID)).result.current).toEqual(list);
   expect(convex.mine).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID });
+});
+
+test("a shortlisted player on waivers gets the run that can first take him, as the list has it; someone running no team still has none", () => {
+  vi.useFakeTimers({ now: WEDNESDAY_NOON });
+  convex.mine.mockReturnValue([{ code: 1, onWaivers: { claimableFrom: 0 } }]);
+  convex.clock.mockReturnValue(GAMEWEEK_12_CLOCK);
+  const shortlist = () => renderHook(() => liveShortlist.useShortlist(A_LEAGUE_ID)).result.current;
+  expect(shortlist()).toEqual([{ code: 1, onWaivers: { firstRun: THURSDAYS_RUN } }]);
+  convex.mine.mockReturnValue(null);
+  expect(shortlist()).toBeNull();
+  vi.useRealTimers();
 });
 
 test("add and remove ask their mutations with the league and the player", async () => {

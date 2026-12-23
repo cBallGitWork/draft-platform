@@ -482,6 +482,7 @@ import type * as waivers_bidsClosedWords from "../waivers/bidsClosedWords.js";
 import type * as waivers_claimTrial from "../waivers/claimTrial.js";
 import type * as waivers_freeAgents from "../waivers/freeAgents.js";
 import type * as waivers_joiningLimits from "../waivers/joiningLimits.js";
+import type * as waivers_onWaivers from "../waivers/onWaivers.js";
 import type * as waivers_orderSwitch from "../waivers/orderSwitch.js";
 import type * as waivers_runNowWords from "../waivers/runNowWords.js";
 import type * as waivers_runsAhead from "../waivers/runsAhead.js";
@@ -979,6 +980,7 @@ declare const fullApi: ApiFromModules<{
   "waivers/claimTrial": typeof waivers_claimTrial;
   "waivers/freeAgents": typeof waivers_freeAgents;
   "waivers/joiningLimits": typeof waivers_joiningLimits;
+  "waivers/onWaivers": typeof waivers_onWaivers;
   "waivers/orderSwitch": typeof waivers_orderSwitch;
   "waivers/runNowWords": typeof waivers_runNowWords;
   "waivers/runsAhead": typeof waivers_runsAhead;

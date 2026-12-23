@@ -5,8 +5,9 @@ import type { Change } from "../../shared/refusal";
 import { Loading, Panel, PanelNote, Problem, Status } from "../../ui/Panel";
 import { playerCardPath } from "../../playerCard/paths";
 import { useChange } from "../../shared/useChange";
-import { OwnerName } from "../../ui/OwnerName";
+import { useMinute } from "../../shared/useMinute";
 import { ClubTag } from "../../ui/ClubName";
+import { HeldBy } from "../HeldBy";
 import type { QueueFromShortlist, ShortlistSeam } from "./seam";
 import {
   addToQueueNamedLabel,
@@ -32,6 +33,7 @@ export function ShortlistPanel({ leagueId, seam }: { leagueId: Id<"leagues">; se
   // Not while it loads either, so the button never shows for a moment after the draft (S04.32).
   const draftNotOver = seam.useDraftNotOver(leagueId) === true;
   const change = useChange();
+  const minute = useMinute();
   const [done, setDone] = useState<string | null>(null);
   if (players === null) return null;
   /** Makes the change, saying `made` once it is. */
@@ -58,7 +60,7 @@ export function ShortlistPanel({ leagueId, seam }: { leagueId: Id<"leagues">; se
                 {player.gone ? (
                   <span className="text-event">{goneWords}</span>
                 ) : (
-                  <OwnerName teamName={player.ownerTeamName} />
+                  <HeldBy player={player} minute={minute} />
                 )}
               </span>
               <span className="flex gap-2">

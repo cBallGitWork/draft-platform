@@ -22,7 +22,7 @@ import { gameModeOf, gameModeShape } from "../rules/gameMode";
 import { seasonRules } from "../rules/rulesHistory";
 import { latestSiteScoring } from "../scoring/siteVersions";
 import { CATALOGUE_STATS } from "../scoring/statCatalogue";
-import type { RunAhead } from "../waivers/runsAhead";
+import { onWaiversShape, type WithFirstRun } from "../waivers/onWaivers";
 import { squadRowsIn } from "../squads/squadPlace";
 import { waiverRowsIn } from "../waivers/waiverPlayers";
 
@@ -83,11 +83,7 @@ const listedPlayer = v.object({
   positions: v.array(position),
   /** The team in this league that owns him, or null for nobody's. */
   ownerTeamName: v.union(v.string(), v.null()),
-  /** While he is on waivers (spec/08), from when a run may take him; null when he isn't. The run
-   *  that can first take him moves with the clock, which this list doesn't take, so the browser
-   *  works it out at its minute from ../waivers/waiverClock.ts's `clockOf` and adds it
-   *  (`ListedPlayer`, #1467, #2008). */
-  onWaivers: v.union(v.object({ claimableFrom: v.number() }), v.null()),
+  onWaivers: onWaiversShape,
   /** Whether he has a position now, in the league's own terms: one with none is hidden from the
    *  free agents and those on waivers, never greyed out (`S08.36`). */
   positioned: v.boolean(),
@@ -106,11 +102,7 @@ const listedPlayer = v.object({
 });
 /** A player's row as the server sends it. */
 export type ListedRow = Infer<typeof listedPlayer>;
-/** A row as the server sends it, the list's or Compare's, by who is on waivers. */
-export type OnWaiversRow = Pick<ListedRow, "onWaivers">;
-/** The row as the screens show it: on waivers, with the run that can first take him, or null with
- *  no run times set (Craig, 6 Nov 2026, on #1200: "Show the run's day and time"). */
-export type WithFirstRun<Row extends OnWaiversRow> = Omit<Row, "onWaivers"> & { onWaivers: { firstRun: RunAhead | null } | null };
+/** A player's row as the screens show it. */
 export type ListedPlayer = WithFirstRun<ListedRow>;
 
 /** One of the site set's own stats (spec/14, Own stats), as the stat box offers it. */

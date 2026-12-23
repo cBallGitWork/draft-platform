@@ -9,10 +9,11 @@ import { hasLeft, playerByCode } from "../shared/players";
 import { namedPlayer } from "../schema";
 import { heldOrNot, placeOf, squadOf } from "../squads/squadPlace";
 import { heldInReview } from "../trades/tradeClose";
+import { unownedOnWaivers, waiverRowOf } from "./onWaivers";
 import type { RunAhead } from "./runsAhead";
 import { waiversOpenFor } from "./waiverLock";
 import { waiverOrderRow } from "./orderSwitch";
-import { claimableFromOf, dropAndTell, waiverRowOf } from "./waiverPlayers";
+import { dropAndTell } from "./waiverPlayers";
 
 // A manager's drop, and a player's waiver state (#1197, spec/08 Waivers and free agency). A drop
 // is a release by the manager: the player leaves the squad, the league is told in Mail, as is each
@@ -76,8 +77,8 @@ export const stateOf = query({
     if ((await playerByCode(ctx, playerCode)) === null) refuse(refusals.noPlayer);
     const place = await placeOf(ctx, leagueId, playerCode);
     if (place !== null) return { kind: "owned", teamId: place.teamId, teamName: (await teamIn(ctx, leagueId, place.teamId)).name };
-    const claimableFrom = await claimableFromOf(ctx, leagueId, playerCode);
-    return claimableFrom === null ? { kind: "freeAgent" } : { kind: "onWaivers", claimableFrom };
+    const onWaivers = await unownedOnWaivers(ctx, leagueId)(playerCode);
+    return onWaivers === null ? { kind: "freeAgent" } : { kind: "onWaivers", ...onWaivers };
   },
 });
 

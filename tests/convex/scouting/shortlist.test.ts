@@ -49,9 +49,21 @@ describe("a manager's own shortlist", () => {
     await ann.add(SAKA.code);
     await ann.add(PALMER.code);
     expect(await ann.mine()).toEqual([
-      { code: PALMER.code, name: "Palmer", fullName: "Cole Palmer", club: CHELSEA, ownerTeamName: teamNumbered(2), gone: false },
-      { code: SAKA.code, name: "Saka", fullName: "Bukayo Saka", club: ARSENAL, ownerTeamName: null, gone: false },
+      { code: PALMER.code, name: "Palmer", fullName: "Cole Palmer", club: CHELSEA, ownerTeamName: teamNumbered(2), gone: false, onWaivers: null },
+      { code: SAKA.code, name: "Saka", fullName: "Bukayo Saka", club: ARSENAL, ownerTeamName: null, gone: false, onWaivers: null },
     ]);
+  });
+
+  test("a released player on it is on waivers, from when a run may take him; an owned one isn't", async () => {
+    const claimableFrom = Date.UTC(2026, 10, 11, 14);
+    await t.run(async (ctx) => {
+      await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[1], playerCode: PALMER.code });
+      await ctx.db.insert("waiverPlayers", { leagueId, playerCode: SAKA.code, claimableFrom });
+    });
+    const ann = await as(ANN);
+    await ann.add(SAKA.code);
+    await ann.add(PALMER.code);
+    expect((await ann.mine())?.map(({ name, onWaivers }) => [name, onWaivers])).toEqual([["Palmer", null], ["Saka", { claimableFrom }]]);
   });
 
   test("a player added twice is on it once", async () => {

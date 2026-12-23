@@ -7,12 +7,11 @@ import { memberOf } from "../shared/leagueAccess";
 import { clubByCode, clubOf, heldPlayerByCode } from "../shared/players";
 import { ownerOf } from "../squads/squadPlace";
 import { MINUTES_STAT } from "../stats/matchRecords";
-import { claimableFromOf } from "../waivers/waiverPlayers";
+import { onWaiversShape, unownedOnWaivers, type WithFirstRun } from "../waivers/onWaivers";
 import { COMPARED_PLAYERS } from "./comparedPlayers";
 import { per90Figure, weigher } from "./per90";
 import { DEFAULT_PERIOD, period } from "./periods";
 import { per90FiguresIn, totalOf } from "./per90Figures";
-import type { WithFirstRun } from "./playersList";
 import { pointsPositions, shownSeasonPoints } from "./shownSeasonPoints";
 
 // Two players side by side (spec/19, The players list: "Two players side by side, to compare";
@@ -29,8 +28,7 @@ const comparedPlayer = v.object({
   positions: v.array(position),
   /** The team in this league that owns him, or null for nobody's. */
   ownerTeamName: v.union(v.string(), v.null()),
-  /** While he is on waivers, from when a run may take him, as the players list has it. */
-  onWaivers: v.union(v.object({ claimableFrom: v.number() }), v.null()),
+  onWaivers: onWaiversShape,
   /** His points under the site's scoring, as on the players list: last season's before the new
    *  season's first match (shownSeasonPoints.ts), or null ("—") while none is priced. */
   seasonPoints: v.union(v.number(), v.null()),
@@ -62,6 +60,7 @@ export const players = query({
     const { pointsOf: seasonPointsOf } = await shownSeasonPoints(ctx, leagueId, codes);
     const lineOf = await cardLinesIn(ctx, leagueId);
     const ownerOfCode = await ownerOf(ctx, leagueId);
+    const onWaiversOf = unownedOnWaivers(ctx, leagueId);
     const { weighed, ranked } = await weigher(ctx, leagueId, stat, period);
     const { area } = await weighed(codes[0]);
     return Promise.all(
@@ -70,7 +69,6 @@ export const players = query({
         const positions = await positionsOfNow(code);
         const { totals } = await weighed(code);
         const owner = await ownerOfCode(code);
-        const claimableFrom = owner === null ? await claimableFromOf(ctx, leagueId, code) : null;
         return {
           code,
           name: player.name,
@@ -78,7 +76,7 @@ export const players = query({
           club: clubOf(await clubByCode(ctx, player.clubCode)),
           positions,
           ownerTeamName: owner?.name ?? null,
-          onWaivers: claimableFrom === null ? null : { claimableFrom },
+          onWaivers: owner === null ? await onWaiversOf(code) : null,
           seasonPoints: seasonPointsOf(code, pointsPositions(positions, (await findRow(ctx, code))?.starts ?? []), await lineOf(code)),
           minutes: totalOf(totals, MINUTES_STAT),
           figures: area === null ? [] : per90FiguresIn(area, totals, ranked, stat),
