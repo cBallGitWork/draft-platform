@@ -66,12 +66,12 @@ export function AnnounceBar({
 
   async function announceIt(draftSavedAt: number, takesEffectAt: number) {
     let made: string | null = null;
-    await run(async () => {
-      const answer = await announce(draftSavedAt, takesEffectAt);
-      if (typeof answer === "string") return answer;
-      made = answer.name;
-      return null;
-    });
+    await run(
+      () => announce(draftSavedAt, takesEffectAt),
+      (answer) => {
+        made = answer.name;
+      },
+    );
     setAnnouncedName(made);
   }
 
@@ -119,12 +119,10 @@ export function LabPanel({ runLab, savedAt }: { runLab: ScoringSeam["runLab"]; s
   const report = ran !== null && ran.savedAt === savedAt ? ran.report : null;
 
   function runIt(draftSavedAt: number) {
-    void run(async () => {
-      const answer = await runLab(draftSavedAt);
-      if (typeof answer === "string") return answer;
-      setRan({ savedAt: draftSavedAt, report: answer });
-      return null;
-    });
+    void run(
+      () => runLab(draftSavedAt),
+      (report) => setRan({ savedAt: draftSavedAt, report }),
+    );
   }
 
   return (

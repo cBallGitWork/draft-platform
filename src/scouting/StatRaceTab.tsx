@@ -8,6 +8,7 @@ import {
 import { GOALS } from "../../convex/scoring/statKeys";
 import { mostFirst } from "../../convex/scouting/raceOrder";
 import { rankAmong } from "../../convex/shared/ranks";
+import { BesideLabel } from "../ui/BesideLabel";
 import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
 import { Loading, Panel } from "../ui/Panel";
 import { useLastLoaded } from "../shared/useLastLoaded";
@@ -93,10 +94,7 @@ function RankBy({
 }) {
   return (
     <div className="flex flex-wrap items-center gap-3 p-3">
-      <span className="flex items-center gap-2">
-        <label htmlFor={RANK_BY_ID} className="text-soft">
-          {rankByLabel}
-        </label>
+      <BesideLabel id={RANK_BY_ID} label={rankByLabel}>
         <select
           id={RANK_BY_ID}
           value={stat}
@@ -109,7 +107,7 @@ function RankBy({
             </option>
           ))}
         </select>
-      </span>
+      </BesideLabel>
       <span className="text-soft">{countsWhatCountedWords}</span>
       {since !== null && (
         <span className="font-semibold text-fact">{sinceWords(since)}</span>

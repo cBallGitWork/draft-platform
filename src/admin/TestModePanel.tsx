@@ -98,12 +98,10 @@ function NextWaiverRun({ seam, change }: MovePanelProps) {
   function run() {
     if (leagueId === null) return;
     setRanAt(null);
-    void change.run(async () => {
-      const answer = await seam.nextWaiverRun(leagueId);
-      if (typeof answer === "string") return answer;
-      setRanAt({ at: answer });
-      return null;
-    });
+    void change.run(
+      () => seam.nextWaiverRun(leagueId),
+      (at) => setRanAt({ at }),
+    );
   }
   return (
     <>
@@ -132,12 +130,7 @@ function NextDeadline({ seam, change }: MovePanelProps) {
   const [moved, setMoved] = useState<number | null>(null);
   function moveOn() {
     setMoved(null);
-    void change.run(async () => {
-      const answer = await seam.nextDeadline();
-      if (typeof answer === "string") return answer;
-      setMoved(answer);
-      return null;
-    });
+    void change.run(() => seam.nextDeadline(), setMoved);
   }
   return (
     <>

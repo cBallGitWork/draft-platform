@@ -41,12 +41,10 @@ export function MoveMatch({ seam, change }: MovePanelProps) {
   /** Moves the match, or with null clears his move, keeping the server's warnings to show. */
   function moveTo(fixtureCode: number, to: number | null) {
     setWarnings([]);
-    void change.run(async () => {
-      const answer = await seam.moveMatch(fixtureCode, to);
-      if (typeof answer === "string") return answer;
-      setWarnings(answer.warnings);
-      return null;
-    });
+    void change.run(
+      () => seam.moveMatch(fixtureCode, to),
+      (answer) => setWarnings(answer.warnings),
+    );
   }
   return (
     <Panel title={moveMatchTitle}>

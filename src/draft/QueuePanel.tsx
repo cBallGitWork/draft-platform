@@ -54,12 +54,10 @@ export function QueuePanel({ leagueId, seam }: { leagueId: Id<"leagues">; seam: 
   const moveTo = (code: number, place: number) => run(() => changes.move(leagueId, code, place));
   const addShortlist = () => {
     setAdded(null);
-    void change.run(async () => {
-      const answer = await changes.addShortlist(leagueId);
-      if (typeof answer === "string") return answer;
-      setAdded(shortlistAddedWords(answer.added, answer.leftOut));
-      return null;
-    });
+    void change.run(
+      () => changes.addShortlist(leagueId),
+      (answer) => setAdded(shortlistAddedWords(answer.added, answer.leftOut)),
+    );
   };
 
   return (

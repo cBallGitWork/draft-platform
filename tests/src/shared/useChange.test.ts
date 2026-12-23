@@ -2,7 +2,7 @@
 // clearing them.
 
 import { act, renderHook } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { silenceConsoleError } from "../../support/console.setup";
 import type { Change } from "../../../src/shared/refusal";
 import { useChange } from "../../../src/shared/useChange";
@@ -66,6 +66,30 @@ describe("useChange", () => {
     expect(result.current.busy).toBe(false);
     expect(result.current.problem).toBe(changeFailedWords);
     expect(logged).toHaveBeenCalledWith("A change failed:", serverDown);
+  });
+
+  it("hands what a change answers with to onMade and resolves true", async () => {
+    const { result } = renderHook(useChange);
+    let made = false;
+    const onMade = vi.fn<(answer: { added: number }) => void>();
+    await act(async () => {
+      made = await result.current.run(async () => ({ added: 3 }), onMade);
+    });
+    expect(onMade).toHaveBeenCalledExactlyOnceWith({ added: 3 });
+    expect(made).toBe(true);
+    expect(result.current.problem).toBeNull();
+  });
+
+  it("never calls onMade for a refusal, whose words are the problem", async () => {
+    const { result } = renderHook(useChange);
+    const onMade = vi.fn<(answer: { added: number }) => void>();
+    let made = true;
+    await act(async () => {
+      made = await result.current.run(async (): Promise<{ added: number } | string> => refusedWords, onMade);
+    });
+    expect(onMade).not.toHaveBeenCalled();
+    expect(made).toBe(false);
+    expect(result.current.problem).toBe(refusedWords);
   });
 
   it("clear forgets the last refusal", async () => {
