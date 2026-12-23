@@ -123,3 +123,13 @@ test("S15.15: a live gameweek that can't be scored emails the admin which league
     failure: expect.stringMatching(new RegExp(`^Gameweek ${GAMEWEEK}: .*"${TYPO_STAT}"`)),
   });
 });
+
+test("a live gameweek that can't be scored leaves a row saying why in its scores and its Vidiprinter alike", async () => {
+  const league = await liveLeague();
+  await holdTypoRule(league);
+  silenceConsoleError();
+  await tickScores(league);
+
+  const why = { reason: expect.stringContaining(`"${TYPO_STAT}"`) };
+  expect(await liveRow(league)).toMatchObject({ teams: { kind: "unscored", ...why }, vidiprinter: { kind: "unread", ...why } });
+});

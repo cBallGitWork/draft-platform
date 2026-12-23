@@ -132,6 +132,7 @@ export const gates: Record<string, Gate> = {
   "gameweeks/scoringStart:setScoringStart": "runner",
   "home/calendar:ofMonth": "member",
   "home/homeClock:clockOf": "member",
+  "home/leagueHome:flaggedStarters": "member",
   "home/leagueHome:matchdayOf": "member",
   "home/leagueHome:ofLeague": "member",
   "home/leagueNews:ofLeague": "member",

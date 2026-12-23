@@ -8,8 +8,8 @@ import { JOIN_PATH } from "../joining/joiningShared";
 export const EMAIL_CHANGE_PARAM = "emailChange";
 
 /** The search params an address carries a secret in: Convex Auth's code, the invite a sign-in
- *  leads back to (src/signIn/paths.ts), and a change-email link's token. */
-const SECRET_PARAMS = ["code", "join", EMAIL_CHANGE_PARAM];
+ *  leads back to (src/signIn/paths.ts), and a change-email link's token. The one list: src/app/errorReports.tsx keeps them out of error reports too. */
+export const SECRET_PARAMS = ["code", "join", EMAIL_CHANGE_PARAM];
 
 /** `path` when it is an address in this app (one leading slash, never "//" or "/\", which a browser
  *  reads as another site, and no control character or space: a browser drops tabs and line breaks,

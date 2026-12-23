@@ -26,7 +26,7 @@ export function ClockLeft({ onTheClock: { clock } }: { onTheClock: OnTheClock })
 /** When the commissioner paused the draft, on a pick's clock or after the last pick; undefined
  *  while it runs, or before it starts and once it is over. */
 export function pausedAtOf(draft: DraftState): number | undefined {
-  if (draft.status === "live") return draft.clock?.pausedAt;
+  if (draft.status === "live") return draft.clock.pausedAt;
   return draft.status === "ending" ? draft.pausedAt : undefined;
 }
 

@@ -9,7 +9,6 @@ import { scheduleHeartbeat, timedJobsOn } from "../heartbeats/heartbeat";
 import { leagueOpens } from "../leagues/leagueOpens";
 import { pickFirstLineupAgain } from "../lineup/lineups";
 import { positionedIn, type PositionedNow } from "../positions/playerLines";
-import { knownOnJoining } from "../positions/positionWarnings";
 import { claimFailedLetter, type ClaimFailure } from "../mail/waiverLetterWords";
 import { fileLetter, recordEvent } from "../mail/letters";
 import { historyOf, rulesSince, seasonRules } from "../rules/rulesHistory";
@@ -20,6 +19,7 @@ import { teamIn } from "../shared/leagueAccess";
 import { isCurrent, playerByCode } from "../shared/players";
 import { readOnce } from "../shared/readOnce";
 import { MINUTE_MS } from "../shared/time";
+import { joinSquad } from "../squads/joinSquad";
 import { placeOf, squadCodes } from "../squads/squadPlace";
 import { limitsReader, type LimitsBroken } from "../squads/squads";
 import { heldAmong, leagueOffers } from "../trades/tradeClose";
@@ -116,8 +116,7 @@ async function tryClaim(ctx: MutationCtx, run: Run, claim: Doc<"waiverClaims">):
     drop === null
       ? null
       : await dropAndTell(ctx, league, await teamIn(ctx, league._id, claim.teamId), drop, { code: drop.playerCode, name: await run.nameOf(drop.playerCode) }, claim.by, told);
-  await ctx.db.insert("squadPlayers", { leagueId: league._id, teamId: claim.teamId, playerCode: claim.playerCode });
-  await knownOnJoining(ctx, league._id, claim.teamId, claim.playerCode);
+  await joinSquad(ctx, { leagueId: league._id, teamId: claim.teamId, playerCode: claim.playerCode });
   run.squads.set(claim.teamId, [...squad.filter((code) => code !== claim.dropCode), claim.playerCode]);
   return { won: true, toWaivers };
 }

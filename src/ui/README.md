@@ -16,6 +16,7 @@ names the [plate.md](../../docs/design/plate.md) section it draws; the values ar
 - `Panel.tsx`, `PANEL_BODY`, `PANEL_LIST_ROW`, `PAGE_STACK`, `PANEL_COLUMNS`: panels' insides and their 8px gaps (Shape).
 - `Panel.tsx`, `TOP_BAR`, `TOP_BAR_ROW`: the top bar's plate and row (Colour roles: bar; Shape).
 - `FindPlayerPanel.tsx`: the "Find a player" panel, a name box and the players found, each its caller's row (Shape; Controls), on the admin's dashboard and Squads.
+- `NoTeam.tsx`: a page for someone who runs no team in the league, its title and saying so (Shape; Colour roles: muted).
 - `ColumnHeads.tsx`: a data table's head band, short words with long ones as tooltips (Colour roles: column head).
 - `TickBox.tsx`: a tick box, the sunken well and drawn tick (Controls: Tick box).
 - `Choice.tsx`: one of a few options, butted keys (Controls: Keys).
@@ -27,7 +28,8 @@ names the [plate.md](../../docs/design/plate.md) section it draws; the values ar
 - `PositionChip.tsx`: one position's coloured chip.
 - `PositionCodes.tsx`: position codes, each named in full on hover, in a line or `spaced` as a table's chips (Tables and panels: Roles in full).
 - `StarRating.tsx`: a player's stars for a role, in half-star steps, or "?" and "—" unrated (Marks: Stars).
-- `ClubName.tsx`: a club's name, or its three letters (`ClubShort`), and its mark (`ClubMark`): a square in its two colours, never a crest image (Marks: A club's mark).
+- `ClubName.tsx`: a club's name, or its three letters (`ClubShort`), and its mark (`ClubMark`): a square in its two colours, never a crest image (Marks: A club's mark); the mark and letters together after a player's name (`ClubTag`).
+- `PointsFigure.tsx`: a bold points figure, or a muted "—" saying why on hover, as a table's cell, a fact's value or a span (Colour roles: figure, muted).
 - `StatBox.tsx`: the stat box, every stat of the catalogue and the site's own, as a box or a title-bar button (Controls), on Scouting and the draft room.
 - `FormChips.tsx`: a team's or a club's form, its last results as square chips (`FormChips`), and one result's chip (`ResultChip`) (Marks: form), on My team, League home, the table and a club's page.
 - `AutoTeamChip.tsx`: a team on the auto team, the event chip after its name, its hover saying what it does (Colour roles: event), on the table and the matchup.

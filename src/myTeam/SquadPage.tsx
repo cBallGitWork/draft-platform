@@ -3,9 +3,10 @@ import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { unheldNoticeWords } from "../shared/words";
 import { useMinute } from "../shared/useMinute";
 import { Choice } from "../ui/Choice";
+import { NoTeam } from "../ui/NoTeam";
 import { Loading, Notice, PanelNote } from "../ui/Panel";
 import type { MyTeamSeam, TeamSquad } from "./seam";
-import { NoTeam, TeamPage } from "./header/TeamHeader";
+import { TeamPage } from "./header/TeamHeader";
 import { positionMarksOf, type PositionMark } from "./tactics/positionMarks";
 import type { Tactics } from "./tactics/seam";
 import { MailWidget } from "./squad/MailWidget";
@@ -29,7 +30,7 @@ import {
 /** My team's Squad tab (#364; spec/12, My team's tabs), built to its approved picture
  *  (docs/design/approved/team-squad): every player in the squad in one table, by position group with
  *  the eleven first in each, beside a right-hand column of widgets: his season panel once a row is
- *  tapped, Your eleven, and Mail and news, which moves under the table while a panel is open.
+ *  tapped, Your XI, and Mail and news, which moves under the table while a panel is open.
  *  All of it under My team's header band (header/TeamHeader.tsx), as the Tactics tab is. */
 export function SquadPage({ league, seam }: { league: LeagueSummary; seam: MyTeamSeam }) {
   if (league.teamName === null) return <NoTeam title={SQUAD_TITLE} />;
