@@ -1,8 +1,9 @@
 // When things happen, as every screen says it alike: times and days in the viewer's own zone,
 // countdowns, gameweeks and seasons.
 
-import { LOCALE, LONDON_ZONE, partOf, TIME_PARTS, twelveHourOfParts } from "../../../convex/shared/moments";
+import { capitalised, LOCALE, LONDON_ZONE, partOf, TIME_PARTS, twelveHourOfParts } from "../../../convex/shared/moments";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
+import type { RunAhead } from "../../../convex/waivers/runsAhead";
 
 /** A gameweek by name, as its tick box and the fixtures' stepper say it. */
 export const gameweekWords = (gameweek: number) => `Gameweek ${gameweek}`;
@@ -63,6 +64,13 @@ export function weekdayTimeWords(at: number): string {
   const parts = weekdayTimeFormat.formatToParts(at);
   return `${partOf(parts, "weekday")} ${twelveHourOfParts(parts)}`;
 }
+/** The run that can first take a player, as a claim, the player card, Scouting or League home has it. */
+export type FirstRun = RunAhead | null;
+/** A claim in a league with no run times: no run takes it. */
+export const noRunWords = "Not settling";
+/** A run, short: "Wed 6pm", or "After GW12's last match". */
+export const firstRunShort = (run: FirstRun) =>
+  run === null ? noRunWords : run.skippedIf !== null ? capitalised(afterLastMatchWords(run.skippedIf)) : weekdayTimeWords(run.at);
 const weekdayFormat = new Intl.DateTimeFormat(LOCALE, { weekday: "short" });
 /** The day alone, in the viewer's own zone: "Sun", as a matchup tile's badge says a kickoff. */
 export const weekdayWords = (at: number) => weekdayFormat.format(at);

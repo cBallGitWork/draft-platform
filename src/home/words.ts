@@ -43,7 +43,7 @@ export const moreFlaggedWords = (more: number) => ` and ${more} more`;
 export const gapWords = (gap: number, onTop: boolean) => (onTop ? `${gap} ahead of 2nd` : `${gap} behind 1st`);
 export { bidsWord, listSeparator, noFigureWords, placeWords } from "../shared/words";
 export { versusWords } from "../shared/match/words";
-export { countdownWords, weekdayTimeWords } from "../shared/when/words";
+export { countdownWords, firstRunShort, weekdayTimeWords } from "../shared/when/words";
 export const pointsShortWords = "pts";
 
 /** The Mail panel and Mail's All | Needs you | Unread switch (S16.3), open on Needs you (S12.15). */

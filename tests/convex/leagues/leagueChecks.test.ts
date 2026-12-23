@@ -8,7 +8,7 @@ import { setGameweekDeadline } from "../../../convex/gameweeks/setDeadline";
 import { NEVER_DUE } from "../../../convex/leagues/leagueChecks";
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { MINUTE_MS } from "../../../convex/shared/time";
-import { WAIVER_CHECK_EVERY } from "../../../convex/waivers/waiverRun";
+import { WAIVER_CHECK_EVERY } from "../../../convex/waivers/waiverTimes";
 import { firstRunFrom } from "../../../convex/waivers/waiverTimes";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { changeRules, HELD_FIRST_RULES, rulesWith } from "../../support/convex/leagueRules.harness";

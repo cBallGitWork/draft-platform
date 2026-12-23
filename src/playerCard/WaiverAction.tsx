@@ -7,6 +7,7 @@ import type { CardAction, PlayerCard, PlayerCardSeam } from "./seam";
 import {
   bidInWords,
   bidOrderWords,
+  bidsClosedWords,
   claimWords,
   confirmDropWords,
   dropNobodyWords,
@@ -23,7 +24,8 @@ const WHO_GOES_ID = "waiver-who-goes";
 /** The card's claim or drop (#1200; spec/12, the player card's actions; spec/08): Drop for a player
  *  in the manager's squad, asked once more before he goes; Claim for one on waivers, saying the run
  *  that can first take him; Pick up for a free agent; the last two naming who goes, or nobody.
- *  One nobody drafted, still to go on waivers, says bids aren't open yet (S08.38).
+ *  One nobody drafted, still to go on waivers, says bids aren't open yet (S08.38), and one whose bids
+ *  have closed but not settled says so (S08.39), unless he has just put one in, still his to withdraw.
  *  Nothing for another team's player, for someone who runs no team, nor while it loads. Whether the
  *  change is open now is the server's to say, so a refusal says why. Scouting's selected player's
  *  panel offers it too, and Scouting's compare its claim or pickup alone, with who goes `fixed`. */
@@ -118,15 +120,21 @@ export function WaiverAction({
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {fixed === undefined && (
+            {action.kind === "claim" && action.closed ? (
+              claimed === null && <span className="text-soft">{bidsClosedWords(card.name)}</span>
+            ) : (
               <>
-                {action.kind === "claim" && <span className="text-soft">{bidOrderWords(action.firstRun, action.order, action.wonBid)}</span>}
-                <WhoGoes squad={action.squad} whoGoes={whoGoes} choose={setWhoGoes} />
+                {fixed === undefined && (
+                  <>
+                    {action.kind === "claim" && <span className="text-soft">{bidOrderWords(action.firstRun, action.order, action.wonBid)}</span>}
+                    <WhoGoes squad={action.squad} whoGoes={whoGoes} choose={setWhoGoes} />
+                  </>
+                )}
+                <button type="button" disabled={change.busy} onClick={() => void claimOrPickUp(action.kind)} className="action">
+                  {fixed !== undefined ? fixed.label(action.kind, fixedDrops?.name ?? null) : action.kind === "claim" ? claimWords : pickUpWords}
+                </button>
               </>
             )}
-            <button type="button" disabled={change.busy} onClick={() => void claimOrPickUp(action.kind)} className="action">
-              {fixed !== undefined ? fixed.label(action.kind, fixedDrops?.name ?? null) : action.kind === "claim" ? claimWords : pickUpWords}
-            </button>
           </div>
         </>
       )}

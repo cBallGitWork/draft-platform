@@ -6,7 +6,7 @@ import { LATE_CHECK_EVERY } from "./admin/feeds";
 import { DAILY_RUN_CRON, FEED_SCHEDULES } from "./shared/feedSchedule";
 import { PRUNE_EVERY } from "./shared/syncRuns";
 import { OFFER_CHECK_EVERY } from "./trades/tradeClose";
-import { WAIVER_CHECK_EVERY } from "./waivers/waiverRun";
+import { WAIVER_CHECK_EVERY } from "./waivers/waiverTimes";
 import { DEADLINE_LETTER_CHECK_EVERY } from "./mail/deadlineLetter";
 
 // The timed jobs: spec/20's "Timed jobs", and the build pipeline's wake-up for the lead, the last

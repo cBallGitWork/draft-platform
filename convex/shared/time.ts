@@ -9,6 +9,9 @@ export const HOUR_MS = 60 * MINUTE_MS;
 export const DAY_MS = 24 * HOUR_MS;
 export const WEEK_MS = 7 * DAY_MS;
 
+/** The start of the minute `at` falls in: what a screen judges the clock by (src/shared/useMinute.ts). */
+export const startOfMinute = (at: number): number => at - (at % MINUTE_MS);
+
 /** `Date.UTC`'s month for July: a season's last match is in May and the next one's first in August,
  *  so a season is counted from 1 July. */
 export const JULY = 6;

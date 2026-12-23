@@ -2,6 +2,7 @@
 // is read from and with what, what overriding a player's points asks and resolves with when the
 // server takes it, refuses it, or can't be reached, and that the shortlist part is the shortlist's.
 
+import { MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import { renderHook } from "@testing-library/react";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { ConvexError } from "convex/values";
@@ -88,6 +89,7 @@ test("a claim on the card says the run that can first take him, judged at the mi
     kind: "claim",
     firstRun: THURSDAYS_RUN,
     squad: [],
+    closed: false,
     order: "reverseStandings",
     wonBid: false,
   });
@@ -164,4 +166,18 @@ test("any other waiver failure is logged and said plainly", async () => {
 test("the shortlist part is the live shortlist's own", () => {
   expect(livePlayerCard.useShortlist).toBe(liveShortlist.useShortlist);
   expect(livePlayerCard.useShortlistChanges).toBe(liveShortlist.useShortlistChanges);
+});
+
+test("S08.39: bids on a player close once his run's minute has passed, and the open card moves on by itself when the run is made", () => {
+  vi.useFakeTimers({ now: THURSDAYS_RUN.at + 3 * MINUTE_MS });
+  convex.action.mockReturnValue({ kind: "claim", claimableFrom: 0, squad: [], won: null });
+  convex.clock.mockReturnValue({ ...GAMEWEEK_12_CLOCK, ranAt: THURSDAYS_RUN.at - WEEK_MS });
+  const { result, rerender } = renderHook(() => livePlayerCard.useCardAction(A_LEAGUE_ID, PLAYER_CODE));
+  expect(result.current).toMatchObject({ kind: "claim", firstRun: { at: THURSDAYS_RUN.at }, closed: true });
+
+  // The run is made and nobody won him: Convex sends the answer again.
+  convex.action.mockReturnValue({ kind: "pickUp", squad: [] });
+  rerender();
+  expect(result.current).toEqual({ kind: "pickUp", squad: [] });
+  vi.useRealTimers();
 });

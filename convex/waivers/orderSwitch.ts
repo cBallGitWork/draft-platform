@@ -18,6 +18,14 @@ type HeldWinners = { winners: readonly Id<"teams">[]; gameweek: number | null };
  *  `switched` says a switch since the last run, made or skipped, worked `start` out afresh. */
 export type OrderState = { type: OrderType; start: OrderStart | null; held: HeldWinners | null; switched: boolean };
 
+/** The league's waiver order row, or null before any run. */
+export function waiverOrderRow(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Doc<"waiverOrders"> | null> {
+  return ctx.db
+    .query("waiverOrders")
+    .withIndex("by_leagueId", (q) => q.eq("leagueId", leagueId))
+    .unique();
+}
+
 /** The order the league's waivers start from since its last change of order type, or null if the
  *  type was never changed. */
 export function waiverStartRow(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Doc<"waiverStarts"> | null> {

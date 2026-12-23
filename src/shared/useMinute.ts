@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { MINUTE_MS } from "../../convex/shared/time";
+import { MINUTE_MS, startOfMinute } from "../../convex/shared/time";
 import { onServerTime, serverNow } from "./serverClock";
 
 /** The start of the current minute, moving on at the next: the time a query that must judge the
@@ -36,8 +36,4 @@ export function useMinute(): number {
 export function useNowEachMinute(): number {
   useMinute();
   return serverNow();
-}
-
-function startOfMinute(at: number): number {
-  return at - (at % MINUTE_MS);
 }

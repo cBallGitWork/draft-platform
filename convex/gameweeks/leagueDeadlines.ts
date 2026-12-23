@@ -1,10 +1,11 @@
 import type { Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import { leagueDeadline, type DeadlineOf, type LeagueDeadlines, type ScheduledMatch } from "./deadline";
+import { latestOf, leagueDeadline, type DeadlineOf, type LeagueDeadlines, type ScheduledMatch } from "./deadline";
 import { fixedDeadlinesOf } from "./passedDeadlines";
 import { seasonGameweeks } from "./usedGameweeks";
 import { seasonGameweekCount } from "./seasonGameweeks";
 import { heldKickoffs } from "./gameweekKickoffs";
+import { gameweekStartsOf } from "./gameweekStarts";
 import { historyOf, inForce } from "../rules/rulesHistory";
 
 // The season's schedule as held, and each league's deadlines over it under its rules in force.
@@ -15,6 +16,10 @@ import { historyOf, inForce } from "../rules/rulesHistory";
 export function scheduledMatches(ctx: QueryCtx): Promise<ScheduledMatch[]> {
   return heldKickoffs(ctx);
 }
+
+/** The latest gameweek recorded as kicked off, whichever leagues there were then, or null before any:
+ *  begun in a league whose own passed deadlines aren't recorded yet, as one made mid-season. */
+export const latestKickedOff = async (ctx: QueryCtx): Promise<number | null> => latestOf([...(await gameweekStartsOf(ctx, await scheduledMatches(ctx))).keys()]);
 
 /** The league's own deadline for each of the season's gameweeks: the one recorded once it passed
  *  (#150), else the one kept when FPL stopped sending the gameweek (#202), else the one under the rule in force in it. When each begins, for its screens, refusals

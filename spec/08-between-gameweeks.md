@@ -73,6 +73,11 @@ agent: "keep waivers since its known for draft" (Craig asked; yes).
   #2193). `S08.23`
 - A player nobody claims at a run is a free agent straight after it, first come first served, through
   the window.
+- A player nobody bid on in time is a free agent straight after the run (Craig, 23 Dec 2026: "but they
+  would just go to free agents...."). How late bids are kept out is Claude's call (23 Dec 2026): bids
+  on a run's players close once its minute has passed, and until the run is made a new one is refused,
+  saying so. A bid in by then can still be changed or withdrawn, and a player whose 24 hours weren't
+  up at the run's time still takes bids, for his own run. `S08.39`
 - A free agent nobody picks up goes back on waivers at the deadline, so the next run hands him out
   by the waiver order like any dropped player (Craig, 11 Nov 2026, #1478). `S08.13`
 - Picking up a free agent with a full squad names who goes, and both happen at once: "think of it
