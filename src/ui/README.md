@@ -28,7 +28,7 @@ names the [plate.md](../../docs/design/plate.md) section it draws; the values ar
 - `GameweekStepper.tsx`: CM's `◄ GW ►` stepper (Colour roles: stepper).
 - `OwnerName.tsx`: a player's owner, or a muted "Free agent" (Colour roles: fact, muted).
 - `PositionChip.tsx`: one position's coloured chip.
-- `PositionCodes.tsx`: position codes, each named in full on hover, in a line or `spaced` as a table's chips (Tables and panels: Roles in full).
+- `PositionCodes.tsx`: position codes, each named in full on hover, in a line (Tables and panels: Roles in full).
 - `StarRating.tsx`: a player's stars for a role, in half-star steps, or "?" and "—" unrated (Marks: Stars).
 - `ClubName.tsx`: a club's name, or its three letters (`ClubShort`), and its mark (`ClubMark`): a square in its two colours, never a crest image (Marks: A club's mark); the mark and letters together after a player's name (`ClubTag`).
 - `PointsFigure.tsx`: a bold points figure, or a muted "—" saying why on hover, as a table's cell, a fact's value or a span (Colour roles: figure, muted).

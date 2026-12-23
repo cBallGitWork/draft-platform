@@ -33,8 +33,8 @@ function formationOf({ lineup: { starters, vacated }, presets }: Pick<OpenTactic
   return presetNameOf([...starters, ...vacated], presets);
 }
 
-/** A status mark's size on a tile, on the name plate's ground. */
-const ELEVEN_MARK = "size-3 bg-name-plate";
+/** A status mark's size on a tile. */
+const ELEVEN_MARK = "size-3";
 
 /** `players` are the squad's rows by code, for each one's season points; `selected` is the player
  *  whose panel is open, his tile outlined in white. */

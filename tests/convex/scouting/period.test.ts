@@ -2,7 +2,8 @@ import { beforeEach, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { MutationCtx } from "../../../convex/_generated/server";
-import type { Period } from "../../../convex/scouting/periods";
+import { lastGameweeksTotals, periodPointsIn } from "../../../convex/scouting/period";
+import { PERIOD_GAMEWEEKS, type Period } from "../../../convex/scouting/periods";
 import { inTenths } from "../../../convex/scoring/values";
 import { siteDeadline } from "../../../convex/scoring/siteVersions";
 import { WEEK_MS } from "../../../convex/shared/time";
@@ -72,6 +73,17 @@ test("a player who missed the period's matches has 0 minutes there, and no point
   expect(palmer.figures.minutes).toBe(0);
   expect(palmer.points).toBeNull();
   expect((await rowOf("last6", PALMER.code)).figures).toMatchObject({ minutes: 90, goals: 1 });
+});
+
+test("read for a few players only, each man's points come out as the list's, and nobody else's records are read", async () => {
+  await thisSeason();
+  const read = await t.run(async (ctx) => {
+    const last = await lastGameweeksTotals(ctx, PERIOD_GAMEWEEKS.last6, [SAKA.code]);
+    return { gameweeks: last.gameweeks, players: [...last.totals.keys()], points: (await periodPointsIn(ctx, leagueId, last))(SAKA.code, ["W"], undefined) };
+  });
+  const { points } = await rowOf("last6", SAKA.code);
+  expect(points).not.toBeNull();
+  expect(read).toEqual({ gameweeks: [1, 2, 3, 4, 5, 6], players: [SAKA.code], points });
 });
 
 test("the season keeps the season's totals, and the points column is the season points", async () => {

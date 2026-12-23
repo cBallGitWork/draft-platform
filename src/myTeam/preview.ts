@@ -15,7 +15,7 @@ import { FORM_GAMEWEEKS, NEXT_MATCHES_SHOWN, SCHEDULE_GAMEWEEKS } from "../../co
 import { squadLimits } from "../../convex/squads/squadRulesView";
 import { previewLatestMail } from "../mail/preview";
 import { MOST_IN_SQUAD } from "../../convex/leagues/leagueLimits";
-import { previewAtLimits, previewDone, previewGameweek, previewSeasonGameweeks, previewTeamNames } from "../shared/preview";
+import { previewAtLimits, previewClub, previewDone, previewGameweek, previewSeasonGameweeks, previewTeamNames } from "../shared/preview";
 import { teamFixturesOf } from "../table/drawnTable";
 import { previewScored, previewTable } from "../table/preview";
 import { previewIdOf } from "../shared/previewDraw";
@@ -42,7 +42,7 @@ const transactions: TeamTransactions = {
     { at: Date.now() - 26 * HOUR_MS, kind: "movedOut", playerCode: 47, playerName: "Wan-Bissaka", otherTeamName: otherTeam, dropped: null, by: commissioner, yours: false },
     { at: Date.now() - 50 * HOUR_MS, kind: "claimed", playerCode: 17, playerName: "Mbeumo", otherTeamName: null, dropped: { playerCode: 9, playerName: "Livramento" }, by: commissioner, yours: true },
     { at: Date.now() - 4 * DAY_MS, kind: "dropped", playerCode: 10, playerName: "Konsa", otherTeamName: null, dropped: null, by: commissioner, yours: true },
-    { at: Date.now() - 6 * DAY_MS, kind: "pickedUp", playerCode: 4, playerName: "Calvert-Lewin", otherTeamName: null, dropped: { playerCode: 11, playerName: "Kamara" }, by: commissioner, yours: true },
+    { at: Date.now() - 6 * DAY_MS, kind: "pickedUp", playerCode: 50, playerName: "Calvert-Lewin", otherTeamName: null, dropped: { playerCode: 11, playerName: "Kamara" }, by: commissioner, yours: true },
     { at: Date.now() - 8 * DAY_MS, kind: "assigned", playerCode: 3, playerName: "Martinelli", otherTeamName: null, dropped: null, by: adminByline, yours: false },
     {
       at: Date.now() - 10 * DAY_MS,
@@ -53,6 +53,18 @@ const transactions: TeamTransactions = {
       by: commissioner,
       yours: false,
     },
+  ],
+  players: [
+    { code: 4, name: "Palmer", position: "CAM", club: previewClub("CHE") },
+    { code: 48, name: "Kerkez", position: "FB", club: previewClub("LIV") },
+    { code: 49, name: "Martínez", position: "CB", club: previewClub("MUN") },
+    { code: 47, name: "Wan-Bissaka", position: "FB", club: previewClub("WHU") },
+    { code: 17, name: "Mbeumo", position: "W", club: previewClub("MUN") },
+    { code: 9, name: "Livramento", position: "FB", club: previewClub("NEW") },
+    { code: 10, name: "Konsa", position: "CB", club: previewClub("AVL") },
+    { code: 50, name: "Calvert-Lewin", position: "ST", club: previewClub("LEE") },
+    { code: 11, name: "Kamara", position: "CDM", club: previewClub("AVL") },
+    { code: 3, name: "Martinelli", position: "W", club: previewClub("ARS") },
   ],
   cut: false,
 };

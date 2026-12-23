@@ -1,11 +1,13 @@
-import { Link } from "@tanstack/react-router";
 import { useId } from "react";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { playerCardPath } from "../../playerCard/paths";
-import { Panel, PANEL_BODY } from "../../ui/Panel";
+import { menuGlyph } from "../../shared/controls/words";
+import { MoreLink } from "../../ui/MoreLink";
+import { MOVE_ACTION, Panel, PANEL_BODY } from "../../ui/Panel";
 import { Chip, FailsChip, PlayerName } from "./ClaimCells";
 import type { PendingClaim } from "./seam";
-import { chooseDropWords, claimInLabel, claimPanelTitle, dropLabel, dropNobodyWords, moveDownWords, moveUpWords, playerCardWords, runGroupWords, withdrawWords } from "./words";
+import type { TeamSquad } from "../seam";
+import { chooseDropWords, claimInLabel, claimPanelTitle, dropLabel, dropNobodyWords, dropOptionWords, moveDownWords, moveUpWords, playerCardWords, runGroupWords, withdrawWords } from "./words";
 
 // The selected claim's panel (#1200; the team-transactions picture, #1031: "Claim 2", its run on
 // the plate), at the top of the Transactions tab's right-hand column: In, the claimed player, with
@@ -15,7 +17,10 @@ import { chooseDropWords, claimInLabel, claimPanelTitle, dropLabel, dropNobodyWo
 // the lock, going only before the draft is over (Craig, 11 Nov 2026, on #1590).
 
 /** A player the Drop picker offers: one of the manager's squad. */
-type SquadPlayer = { code: number; name: string };
+type SquadPlayer = Pick<TeamSquad["players"][number], "code" | "name" | "positions" | "club">;
+/** Under the In and Out words' column. */
+const UNDER_PLAYERS = "pl-15";
+const ACTION = `${MOVE_ACTION} px-3`;
 
 export function ClaimPanel({
   leagueId,
@@ -54,7 +59,9 @@ export function ClaimPanel({
 }) {
   const dropId = useId();
   // The drop he names is offered even if he has left the squad since, so the picker shows it.
-  const offered = claim.drop === null || squad.some(({ code }) => code === claim.drop?.playerCode) ? squad : [...squad, { code: claim.drop.playerCode, name: claim.drop.playerName }];
+  const { drop } = claim;
+  const offered = drop === null || squad.some(({ code }) => code === drop.playerCode) ? squad : [...squad, { ...drop, code: drop.playerCode, name: drop.playerName }];
+  const nobodyWords = full ? chooseDropWords : dropNobodyWords;
   return (
     <Panel title={claimPanelTitle(rank)} aside={<span className="text-soft">{runGroupWords(claim.run)}</span>}>
       <div className={PANEL_BODY}>
@@ -64,43 +71,57 @@ export function ClaimPanel({
             <Chip player={claim.claim} />
             <PlayerName player={claim.claim} />
           </span>
-          <Link to={playerCardPath(leagueId, claim.claim.playerCode)}>{playerCardWords}</Link>
+          <MoreLink to={playerCardPath(leagueId, claim.claim.playerCode)} className="lg:min-h-0">{playerCardWords}</MoreLink>
         </p>
         <p className="flex items-center gap-3">
           <label htmlFor={dropId} className="w-12 text-soft">
             {dropLabel}
           </label>
-          <select
-            id={dropId}
-            className="text-box"
-            disabled={!open || busy}
-            value={claim.drop?.playerCode ?? ""}
-            onChange={(event) => onChangeDrop(event.target.value === "" ? null : Number(event.target.value))}
-          >
-            <option value="" disabled={full}>
-              {full ? chooseDropWords : dropNobodyWords}
-            </option>
-            {offered.map(({ code, name }) => (
-              <option key={code} value={code}>
-                {name}
+          {/* The browser's own list, laid clear over the player as the rows draw him. */}
+          <span className="relative flex w-2/3 items-center gap-2 text-box has-focus-visible:outline-(--focus-ring) has-disabled:opacity-50 lg:min-h-row">
+            <span aria-hidden="true" className="flex min-w-0 grow items-center gap-2 overflow-hidden">
+              {drop === null ? (
+                nobodyWords
+              ) : (
+                <>
+                  <Chip player={drop} />
+                  <PlayerName player={drop} />
+                </>
+              )}
+            </span>
+            <span aria-hidden="true">{menuGlyph}</span>
+            <select
+              id={dropId}
+              className="absolute inset-x-0 -inset-y-px w-full cursor-pointer bg-panel-solid text-fact opacity-0"
+              disabled={!open || busy}
+              value={drop?.playerCode ?? ""}
+              onChange={(event) => onChangeDrop(event.target.value === "" ? null : Number(event.target.value))}
+            >
+              <option value="" disabled={full}>
+                {nobodyWords}
               </option>
-            ))}
-          </select>
+              {offered.map((player) => (
+                <option key={player.code} value={player.code}>
+                  {dropOptionWords(player)}
+                </option>
+              ))}
+            </select>
+          </span>
         </p>
-        {clash !== null && claim.drop !== null && (
-          <p className="pl-15">
+        {clash !== null && drop !== null && (
+          <p className={UNDER_PLAYERS}>
             <FailsChip clash={clash} />
           </p>
         )}
         {canRank && (
-          <p className="flex flex-wrap gap-2 pl-15">
-            <button type="button" className="secondary-action" disabled={busy || !canMove.up} onClick={() => onMove(-1)}>
+          <p className={`flex flex-wrap gap-2 ${UNDER_PLAYERS}`}>
+            <button type="button" className={ACTION} disabled={busy || !canMove.up} onClick={() => onMove(-1)}>
               {moveUpWords}
             </button>
-            <button type="button" className="secondary-action" disabled={busy || !canMove.down} onClick={() => onMove(1)}>
+            <button type="button" className={ACTION} disabled={busy || !canMove.down} onClick={() => onMove(1)}>
               {moveDownWords}
             </button>
-            <button type="button" className="secondary-action" disabled={busy} onClick={onWithdraw}>
+            <button type="button" className={ACTION} disabled={busy} onClick={onWithdraw}>
               {withdrawWords}
             </button>
           </p>

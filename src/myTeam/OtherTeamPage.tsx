@@ -7,10 +7,10 @@ import { ClubTag } from "../ui/ClubName";
 import { ColumnHeads } from "../ui/ColumnHeads";
 import { Loading, PAGE_STACK, PageSection, PanelNote } from "../ui/Panel";
 import { PointsFigure } from "../ui/PointsFigure";
-import { PositionCodes } from "../ui/PositionCodes";
+import { PositionChipRow } from "../ui/PositionChip";
 import { AwardsMeter } from "./header/TeamHeader";
 import type { MyTeamSeam, OtherSquad } from "./seam";
-import { squadCellClass } from "./squad/SquadTable";
+import { SQUAD_ROW, squadCellClass } from "./squad/SquadTable";
 import { goneWords, noPointsWords, otherSquadEmptyWords, otherSquadLoadingWords, squadColumns, squadTableLabel } from "./squad/words";
 
 // Another team's squad, read-only, opened from its name as a player's owner on his card (Craig,
@@ -54,15 +54,15 @@ function OtherSquadTable({ leagueId, squad }: { leagueId: Id<"leagues">; squad: 
         <ColumnHeads columns={squadColumns} shown={COLUMNS} classOf={cellClasses} />
         <tbody>
           {squad.players.map((player) => (
-            <tr key={player.code} className="border-t border-panel-rule">
+            <tr key={player.code} className={SQUAD_ROW}>
               <td className={`${cellClasses("positions")} whitespace-nowrap`}>
-                <PositionCodes positions={player.positions} spaced />
+                <PositionChipRow positions={player.positions} />
               </td>
               <th scope="row" title={player.fullName} className={`${cellClasses("player")} whitespace-nowrap`}>
                 <Link to={playerCardPath(leagueId, player.code)} className="inline-flex min-h-tap min-w-tap items-center text-lead font-semibold text-fact lg:min-h-0 lg:min-w-0">
                   {player.name}
                 </Link>{" "}
-                <ClubTag club={player.club} className="text-muted" />
+                <ClubTag club={player.club} className="font-normal text-muted" />
                 {player.gone && <span className="block font-normal text-event">{goneWords}</span>}
               </th>
               <PointsFigure as="td" points={player.seasonPoints} why={noPointsWords} className={cellClasses("season")} />

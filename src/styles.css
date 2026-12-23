@@ -61,7 +61,7 @@
   --color-form-lost: #f05a50;
   --color-overridden: #c9a0ff; /* a figure the league overrode (plate.md, Marks: an overridden figure) */
   --color-card-red: #e5332a; /* a red card's mark (plate.md, Marks: match events) */
-  --color-row-lit: rgb(255 255 255 / 0.05); /* your own men lit on everyone's list (plate.md, Marks) */
+  --color-row-lit: rgb(255 255 255 / 0.05); /* a row lit on a list: your own men, the next game, a group's head (plate.md, Marks) */
 
   --font-sans: "Archivo Narrow", "Arial Narrow", sans-serif;
   /* the second face, for page titles and team names only (the display-face utility below) */
@@ -92,6 +92,9 @@
      wrap under the table */
   --flex-basis-squad-table: 640px;
   --flex-basis-widgets: 300px;
+  /* The Signings tab's right-hand column: the bid picked, the bid order and when bids settle, as
+     its approved picture draws it */
+  --flex-basis-signing-widgets: 396px;
   /* The draft room's right-hand column beside the players list, as its approved picture draws it:
      there whether or not a player is picked, so the list keeps its width */
   --flex-basis-draft-widgets: 400px;

@@ -3,9 +3,12 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { query } from "../_generated/server";
 import { nameIn } from "../mail/letterMoments";
 import { bylineNow, namesOf } from "../mail/namesNow";
+import { positionsNow } from "../positions/playerPositions";
 import { tradedSide } from "../schema";
 import { takeShown } from "../shared/cappedRead";
 import { managerOf } from "../shared/leagueAccess";
+import { clubsByCode } from "../shared/players";
+import { shownPlayer, tradedPlayer } from "../trades/tradedPlayers";
 import { isListedMove, type ListedKind, newestFirst, PLAYER_MOVES } from "./squadPlace";
 
 // My team's Transactions tab (#366; spec/12, My team's tabs: "the team's claims, drops, trades and
@@ -80,6 +83,9 @@ const transaction = v.union(playerTransaction, tradeTransaction);
 
 export const teamTransactions = v.object({
   transactions: v.array(transaction),
+  /** Every player they name, once each, with his main position and his club now, for the chip and
+   *  the club beside his name; one the football data has lost is left out. */
+  players: v.array(tradedPlayer),
   /** Whether the team has squad moves older than those read. */
   cut: v.boolean(),
 });
@@ -117,7 +123,15 @@ function transactionOf({ at, by, event }: Doc<"leagueEvents">, teamId: Id<"teams
 const madeFor = (drop: Transaction, all: readonly Transaction[]) =>
   drop.kind === "dropped" && all.some((other) => other.kind !== "traded" && other.at === drop.at && other.dropped?.playerCode === drop.playerCode);
 
-/** The caller's team's transactions in the league, newest first. Refused for anyone who runs no
+/** Every player a transaction names. */
+function codesIn(transaction: Transaction): number[] {
+  if (transaction.kind === "traded") return [...transaction.in.players, ...transaction.out.players].map(({ playerCode }) => playerCode);
+  return transaction.dropped === null ? [transaction.playerCode] : [transaction.playerCode, transaction.dropped.playerCode];
+}
+
+/** The caller's team's transactions in the league, newest first, and the players they name: each
+ *  read once, a player's row and his positions' however often he came and went, so a season costs
+ *  the team its own few dozen moves and never another team's. Refused for anyone who runs no
  *  team in it. */
 export const ofMyTeam = query({
   args: { leagueId: v.id("leagues") },
@@ -139,9 +153,14 @@ export const ofMyTeam = query({
     );
     const moves = ofEachKind.flatMap((ofKind) => ofKind.rows).toSorted(newestFirst);
     const bylines = await namesOf(ctx, moves.map((row) => row.by), bylineNow);
-    const transactions = moves.flatMap((row) => transactionOf(row, team._id, email, bylines) ?? []);
+    const all = moves.flatMap((row) => transactionOf(row, team._id, email, bylines) ?? []);
+    const transactions = all.filter((transaction) => !madeFor(transaction, all));
+    const positionsOf = await positionsNow(ctx, leagueId);
+    const clubOf = clubsByCode(ctx);
+    const players = await Promise.all([...new Set(transactions.flatMap(codesIn))].map((code) => shownPlayer(ctx, code, positionsOf, clubOf)));
     return {
-      transactions: transactions.filter((transaction) => !madeFor(transaction, transactions)),
+      transactions,
+      players: players.filter((player) => player !== null),
       cut: ofEachKind.some((ofKind) => ofKind.more),
     };
   },

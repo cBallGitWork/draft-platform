@@ -25,7 +25,8 @@ export function StatusLine({ player }: { player: HisFlag }) {
   if (words === null) return null;
   return (
     <p className="flex items-center gap-2 px-3 py-1">
-      <StatusMark flag={player} className="h-5 w-10 shrink-0" />
+      {/* A doubt's chip is a word, so it needs the room; a cross or a card is square. */}
+      <StatusMark flag={player} className={`h-5 shrink-0 ${player.availability === "doubtful" ? "w-10" : "w-5"}`} />
       <span>{words}</span>
     </p>
   );

@@ -54,7 +54,7 @@ export function TeamPage({ league, teamName, seam, children }: { league: LeagueS
       title={teamName}
       paint={teamPaintOf(league.teamColours)}
       aside={
-        <div role="group" aria-label={meterListLabel}>
+        <div role="group" aria-label={meterListLabel} className="flex">
           <TeamMeters league={league} teamName={teamName} seam={seam} />
         </div>
       }
@@ -64,11 +64,11 @@ export function TeamPage({ league, teamName, seam, children }: { league: LeagueS
   );
 }
 
-/** One reading: its head over its value, ruled off from the one before. `className` is its room in
+/** One reading: its head over its value, ruled off from the one before the band's whole height. `className` is its room in
  *  the band where it isn't the rest's. */
 function Meter({ head, className = "px-3", children }: { head: ReactNode; className?: string; children: ReactNode }) {
   return (
-    <div className={`flex flex-col border-l border-plate-rule ${className}`}>
+    <div className={`flex flex-col border-l border-plate-rule py-1 ${className}`}>
       <dt className="text-soft one-ink:text-inherit">{head}</dt>
       <dd className="text-lead font-semibold">{children}</dd>
     </div>

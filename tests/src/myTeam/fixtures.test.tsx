@@ -32,7 +32,6 @@ import {
   nextGameWords,
   noFigureWords,
   noFixturesWords,
-  noTeamWords,
   placeWords,
   provisionalWords,
   resultsTableLabel,
@@ -45,6 +44,7 @@ import {
   unscoredWords,
   whenWords,
 } from "../../../src/myTeam/words";
+import { noTeamWords } from "../../../src/shared/words";
 import { idOf, leagueTableOf, teamFixturesOf } from "../../../src/table/drawnTable";
 import { MY_TEAM_ID, type MyTeamData } from "../../support/src/myTeam.harness";
 import { commissioner, league, manager, openApp } from "../../support/src/shell.harness";
@@ -129,6 +129,7 @@ describe("the games", () => {
       ["2", "true"],
       ["3", null],
     ]);
+    expect(toPlayRows()[0].className).toContain("aria-current:bg-row-lit");
     expect(resultRows().map((row) => cells(row)[0])).toEqual(["1"]);
   });
 

@@ -8,6 +8,7 @@ import { inTenths } from "../scoring/values";
 import { heldFixturesSeason, seasonFixtures } from "../shared/fixtures";
 import { groupedBy } from "../shared/groupedBy";
 import { matchPointsAt, pricedAtOf, type SeasonPointsOf } from "../stats/seasonPoints";
+import { playerRecords } from "../stats/seasonRecords";
 import { countedStats, newestSeasonWithTotals, seasonTotals } from "../stats/seasonStats";
 import { addStats, type Stats } from "../stats/statTotals";
 import { PERIOD_GAMEWEEKS, type Period } from "./periods";
@@ -44,21 +45,29 @@ export async function periodTotals(ctx: QueryCtx, chosen: Period): Promise<Perio
 
 /** Every player's totals over the last `count` finished gameweeks of the newest season with
  *  totals, counted as a period's are: Scouting's last 4 or 6, and a club's Squad tab's last five
- *  (clubSquad.ts). */
-export async function lastGameweeksTotals(ctx: QueryCtx, count: number): Promise<PeriodTotals> {
+ *  (clubSquad.ts). `only` reads just those players' records, a season's at most each, rather than
+ *  every man's in the matches: a team's few waiting bids (waiverClaims.ts). */
+export async function lastGameweeksTotals(ctx: QueryCtx, count: number, only?: readonly number[]): Promise<PeriodTotals> {
   const season = await newestSeasonWithTotals(ctx);
   if (season === null) return { season, gameweeks: [], totals: new Map(), matches: [] };
   const byGameweek = await finishedGameweeks(ctx, season, count);
+  const recordsIn = await recordsReader(ctx, season, only);
   const matches = await Promise.all(
-    byGameweek.flatMap(([gameweek, fixtures]) =>
-      fixtures.map(async (fixture) => ({ fixture, gameweek, records: await matchRecordsOf(ctx, fixture.code, "the period's totals") })),
-    ),
+    byGameweek.flatMap(([gameweek, fixtures]) => fixtures.map(async (fixture) => ({ fixture, gameweek, records: await recordsIn(fixture.code) }))),
   );
   const totals = new Map<number, Stats>();
   for (const { records } of matches) {
     for (const record of records) totals.set(record.playerCode, addStats(totals.get(record.playerCode) ?? {}, countedStats(record)));
   }
   return { season, gameweeks: byGameweek.map(([gameweek]) => gameweek).toSorted((one, other) => one - other), totals, matches };
+}
+
+/** Reads a match's records: every man's, or only these players', from their own records in `season`. */
+async function recordsReader(ctx: QueryCtx, season: number, only?: readonly number[]): Promise<(fixtureCode: number) => Promise<Doc<"playerMatchStats">[]>> {
+  if (only === undefined) return (fixtureCode) => matchRecordsOf(ctx, fixtureCode, "the period's totals");
+  const theirs = await Promise.all(only.map((playerCode) => playerRecords(ctx, playerCode, season, "points over the period")));
+  const byMatch = groupedBy(theirs.flat(), (record) => record.fixtureCode);
+  return (fixtureCode) => Promise.resolve(byMatch.get(fixtureCode) ?? []);
 }
 
 /** The last `count` finished gameweeks of `season`, newest first, each with its matches. */
