@@ -64,7 +64,7 @@ import { scoringPath } from "../../../src/scoring/paths";
 import { SIGN_IN_PATH } from "../../../src/signIn/paths";
 import { squadsPath } from "../../../src/squads/paths";
 import { findAnyWords } from "../../../src/admin/positionsTab/words";
-import { findLabel, freeAgentWords, menuWords } from "../../../src/shared/words";
+import { freeAgentWords, menuWords } from "../../../src/shared/words";
 import { EMPTY_QUEUE } from "../../support/src/admin.harness";
 import { silenceConsoleError } from "../../support/console.setup";
 import type { JoiningData } from "../../support/src/joining.harness";
