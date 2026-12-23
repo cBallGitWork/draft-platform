@@ -28,16 +28,18 @@ export const isShownLine = (category: Category): category is Extract<Category, {
   category.points !== null && (category.points !== 0 || category.why.cut !== null);
 
 /** A line for each category he earned or lost points in, saying why, its points at the line's end
- *  (the player card's approved picture), then the version of the site's scoring it was scored under. */
-export function CategoryLines({ categories, version }: { categories: NamedCategories; version: string | null }) {
+ *  (the player card's approved picture), then the version of the site's scoring it was scored under. `ruled` draws each on a table row's
+ *  height, ruled off from the next, as the player card has them. */
+export function CategoryLines({ categories, version, ruled = false }: { categories: NamedCategories; version: string | null; ruled?: boolean }) {
+  const line = ruled ? "flex min-h-row items-center justify-between gap-3 border-b border-panel-rule px-3" : "flex items-baseline justify-between gap-3";
   const shownLines = categories.filter(isShownLine);
   return (
     <ul>
       {shownLines.length === 0 ? (
-        <li>{nothingEarnedWords}</li>
+        <li className={ruled ? line : undefined}>{nothingEarnedWords}</li>
       ) : (
         shownLines.map((category) => (
-          <li key={category.stat} className="flex items-baseline justify-between gap-3">
+          <li key={category.stat} className={line}>
             <span>
               {category.name} <span className="text-muted">{whyWords(category.why)}</span>
             </span>{" "}
@@ -45,7 +47,7 @@ export function CategoryLines({ categories, version }: { categories: NamedCatego
           </li>
         ))
       )}
-      <li className="text-muted">{scoredUnderWords(version)}</li>
+      <li className={ruled ? "flex min-h-row items-center px-3 text-muted" : "text-muted"}>{scoredUnderWords(version)}</li>
     </ul>
   );
 }

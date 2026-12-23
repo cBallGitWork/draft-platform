@@ -9,7 +9,7 @@ import { listOf, shownStat } from "../../../convex/scouting/playersOrder";
 import { MINUTES_STAT } from "../../../convex/stats/matchRecords";
 import type { Stats } from "../../../convex/stats/statTotals";
 import { mostFirst, raceOrder } from "../../../convex/scouting/raceOrder";
-import type { PlayersList, RacingTeam, ScoutingSeam, StatRace, YourPlayer } from "../../../src/scouting/seam";
+import type { BesideList, PlayersList, RacingTeam, ScoutingSeam, StatRace, YourPlayer } from "../../../src/scouting/seam";
 import type { PendingClaim, WaiversView } from "../../../src/myTeam/claims/seam";
 import { previewGameMode } from "../../../src/shared/preview";
 import type { CardAction } from "../../../src/playerCard/seam";
@@ -50,6 +50,8 @@ export type ScoutingData = {
   /** The manager's own player at the selected player's main position, and whether his squad is
    *  full; null (the default) for someone running no team. */
   yours?: YourPlayer;
+  /** What stands beside the list: nothing (the default) while it loads. */
+  beside?: Partial<BesideList>;
   /** The live seam's per-90 hooks, for a test of what the screen asks Convex for them. */
   per90?: Pick<ScoutingSeam, "usePer90" | "useKeepPer90">;
 };
@@ -57,7 +59,7 @@ export type ScoutingData = {
 /** The gameweeks the fake server says each short period counts: 9 have finished. */
 export const PERIOD_GAMEWEEKS_SHOWN = { last4: [6, 7, 8, 9], last6: [4, 5, 6, 7, 8, 9] };
 
-export function fakeScouting({ clubs = [], ownStats = [], scored = [], players = [], totals = {}, pointsSeason = null, loading = false, comparing = false, shortlist, draftOver = false, scouts, race, actions, claims = [], waivers = NO_WAIVERS, yours = null, per90 }: ScoutingData = {}) {
+export function fakeScouting({ clubs = [], ownStats = [], scored = [], players = [], totals = {}, pointsSeason = null, loading = false, comparing = false, shortlist, draftOver = false, scouts, race, actions, claims = [], waivers = NO_WAIVERS, yours = null, beside = {}, per90 }: ScoutingData = {}) {
   const addToQueue = vi.fn<ReturnType<ScoutingSeam["useAddToQueue"]>>(async () => shortlist?.refusal ?? null);
   const playerOf = (playerCode: number) => players.find(({ code }) => code === playerCode)!;
   const weighed = (player: ListedPlayer) => ({ area: mainArea(player.positions), totals: totals[player.code] ?? {} });
@@ -104,6 +106,7 @@ export function fakeScouting({ clubs = [], ownStats = [], scored = [], players =
     useKeepPer90: vi.fn<ScoutingSeam["useKeepPer90"]>(),
     ...(per90 && { usePer90: vi.fn(per90.usePer90), useKeepPer90: vi.fn(per90.useKeepPer90) }),
     useYourPlayer: vi.fn<ScoutingSeam["useYourPlayer"]>(() => yours),
+    useBesideList: vi.fn<ScoutingSeam["useBesideList"]>(() => ({ nextFixtures: undefined, flags: new Map(), season: undefined, ...beside })),
     useStatRace: vi.fn<ScoutingSeam["useStatRace"]>((_leagueId, stat) =>
       race === undefined ? undefined : { ...race, teams: raceOrder(race.teams.map((team) => ({ ...team, stat: team.stats[stat] ?? 0 })), mostFirst(stat)) },
     ),

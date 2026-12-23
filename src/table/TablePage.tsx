@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { gameModeOf } from "../../convex/rules/gameMode";
+import { seasonLineWords } from "../shared/when/words";
 import { FormChips } from "../ui/FormChips";
 import { standingOf } from "../myTeam/header/teamStanding";
 import { tenthsFigure } from "../shared/figures";
@@ -25,7 +26,6 @@ import {
   loadingWords,
   noResultsWords,
   provisionalWords,
-  seasonLineWords,
   TABLE_PAGE_TITLE,
   TABLE_TITLE,
   TOTAL_POINTS_COLUMNS,

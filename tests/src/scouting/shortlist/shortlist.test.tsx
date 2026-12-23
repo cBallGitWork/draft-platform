@@ -21,10 +21,10 @@ import {
   emptyShortlistWords,
   goneWords,
   loadingShortlistWords,
-  onShortlistWords,
   removeFromShortlistWords,
   removeNamedLabel,
   SHORTLIST_TITLE,
+  shortlistedWords,
   shortlistListLabel,
 } from "../../../../src/scouting/shortlist/words";
 import { onWaiversWords } from "../../../../src/scouting/words";
@@ -163,13 +163,14 @@ describe("on the player card", () => {
     const app = openCard(card(SAKA.code, "Saka"), { players: [RICE] });
     await userEvent.click(await screen.findByRole("button", { name: addToShortlistWords }));
     expect(app.playerCard.shortlistChanges.add).toHaveBeenCalledWith(league.leagueId, SAKA.code);
-    expect(screen.queryByText(onShortlistWords)).toBeNull();
+    expect(screen.queryByRole("button", { name: removeFromShortlistWords })).toBeNull();
   });
 
   it("says a player is on it, and takes him off", async () => {
     const app = openCard(card(SAKA.code, "Saka"), { players: [SAKA] });
-    expect(await screen.findByText(onShortlistWords)).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: removeFromShortlistWords }));
+    const button = await screen.findByRole("button", { name: removeFromShortlistWords });
+    expect(button.textContent).toContain(shortlistedWords);
+    await userEvent.click(button);
     expect(app.playerCard.shortlistChanges.remove).toHaveBeenCalledWith(league.leagueId, SAKA.code);
   });
 

@@ -51,8 +51,6 @@ const NEWS_NOTES_HEAD = "News notes";
 export const newsNotesLabel = notHeldLabel(NEWS_NOTES_HEAD);
 export const newsNotesShown = notHeldShown(NEWS_NOTES_HEAD);
 export const ROLE_FIT_TITLE = "Suits";
-export const roleFitLabel = notHeldLabel(ROLE_FIT_TITLE);
-export const roleFitShown = notHeldShown(ROLE_FIT_TITLE);
 /** Under the game log: the club captain hint (spec/17 `S17.7`, after the mini beta). Set-piece
  *  hints are dropped (`S05.24`). */
 export const CAPTAIN_TITLE = "Captain";

@@ -77,6 +77,9 @@ function logFigure(match: PlayedMatch, view: LogView, shown: number, stat: strin
   return category === undefined || category.points === null ? noFigureWords : figureWords(category.why.actions);
 }
 
+/** The figures that say he did none of it, greyed so what he did stands out (the approved card). */
+const NOTHING_DONE = new Set<string>([figureWords(0), noFigureWords]);
+
 const FIXED_LEFT = ["gameweek", "opponent"] as const;
 const FIXED_RIGHT = ["score", "minutes"] as const;
 const cellClasses = (left: boolean) => cellClassOf(left);
@@ -102,11 +105,15 @@ export function Season({
   const heads: Record<string, ColumnWords> = { ...columns, ...Object.fromEntries(statColumns.map(({ stat, words }) => [`stat:${stat}`, words])) };
   const shownHeads = [...FIXED_LEFT, ...FIXED_RIGHT, ...statColumns.map(({ stat }) => `stat:${stat}`), "points"];
   const switches = (
-    <span className="flex flex-wrap items-center gap-3">
+    <span className="flex grow flex-wrap items-center justify-between gap-3 pl-3 desk-controls-bar-control">
       {chosen !== undefined && card.pricedAt.length > 1 && (
         <Choice label={pricedAtLabel} name={PRICED_AT_CHOICE} options={card.pricedAt} words={shownPosition} chosen={chosen} onChoose={choose} labelShown={false} />
       )}
-      {rows.length > 0 && <Choice label={logViewLabel} name={LOG_VIEW_CHOICE} options={LOG_VIEWS} words={logViews} chosen={view} onChoose={setView} labelShown={false} />}
+      {rows.length > 0 && (
+        <span className="ml-auto">
+          <Choice label={logViewLabel} name={LOG_VIEW_CHOICE} options={LOG_VIEWS} words={logViews} chosen={view} onChoose={setView} labelShown={false} />
+        </span>
+      )}
     </span>
   );
   return (
@@ -151,7 +158,7 @@ function LogLine({
   const opponent = opponentWords(row, card.club.code);
   const isSelected = row.kind === "played" && row.fixtureCode === selected;
   return (
-    <tr aria-current={isSelected || undefined} className="border-t border-panel-rule aria-current:bg-name-plate aria-current:shadow-current-edge lg:h-row">
+    <tr aria-current={isSelected || undefined} className="border-t border-panel-rule aria-current:bg-row-lit aria-current:shadow-current-edge lg:h-row">
       <td className={cellClasses(false)}>{row.gameweek ?? noFigureWords}</td>
       <th scope="row" className={`${cellClasses(true)} font-normal`}>
         {row.kind === "postponed" ? (
@@ -170,11 +177,14 @@ function LogLine({
         <>
           <td className={cellClasses(false)}>{scoreOf(row.match) ?? noFigureWords}</td>
           <td className={cellClasses(false)}>{row.match.minutes ?? noFigureWords}</td>
-          {statColumns.map(({ stat }) => (
-            <td key={stat} className={`${cellClasses(false)} text-soft`}>
-              {logFigure(row.match, view, shown, stat)}
-            </td>
-          ))}
+          {statColumns.map(({ stat }) => {
+            const figure = logFigure(row.match, view, shown, stat);
+            return (
+              <td key={stat} className={`${cellClasses(false)}${NOTHING_DONE.has(figure) ? " text-muted" : ""}`}>
+                {figure}
+              </td>
+            );
+          })}
           <PointsCell match={row.match} shown={shown} />
         </>
       )}
