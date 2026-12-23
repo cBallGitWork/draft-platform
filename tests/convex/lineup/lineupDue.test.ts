@@ -70,6 +70,27 @@ describe("whether his lineup is due", () => {
     expect(await isDue(ANN)).toBe(true);
   });
 
+  test("inside the 24 hours before the first deadline to come, where the next gameweek is wholly postponed and has none", async () => {
+    await t.run(async (ctx) => {
+      const [match] = (await ctx.db.query("fixtures").collect()).filter(({ gameweek }) => gameweek === NEXT);
+      await ctx.db.patch("fixtures", match._id, { kickoff: null });
+    });
+    const deadline = nextDeadline() + WEEK_MS;
+    clockTo(deadline - LINEUP_DUE_BEFORE_DEADLINE_MS - MINUTE_MS);
+    expect(await isDue(ANN)).toBe(false);
+    clockTo(deadline - HOUR_MS);
+    expect(await isDue(ANN)).toBe(true);
+    await opensTactics(ANN);
+    expect(await isDue(ANN)).toBe(false);
+  });
+
+  test("not for a deadline past the last gameweek the league plays, where that one is wholly postponed", () => {
+    const now = Date.now();
+    const times = { deadlines: [{ gameweek: 1, deadline: now - WEEK_MS }, { gameweek: 2, deadline: null }, { gameweek: 3, deadline: now + HOUR_MS }], openedIn: null };
+    expect(lineupDueAt({ ...times, lastGameweek: 3 }, now)).toBe(true);
+    expect(lineupDueAt({ ...times, lastGameweek: 2 }, now)).toBe(false);
+  });
+
   test("never for someone with no team in the league, or signed out", async () => {
     clockTo(nextDeadline() - LINEUP_DUE_BEFORE_DEADLINE_MS);
     expect(await isDue(COMMISSIONER)).toBe(false);

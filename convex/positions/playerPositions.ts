@@ -141,8 +141,9 @@ export type PositionsQueue = Infer<typeof positionsQueue>;
 
 /** The admin's queue (spec/06; spec/15): new signings, whose starts give no position yet (fewer than
  *  3 at a place) and who play on their label until he confirms it, the men whose starts give
- *  positions waiting for his approval, positions flagged or removed, and each club's colours. By name. It reads the rows
- *  of today's players only, within players.ts's caps, which throw past them rather than lose the
+ *  positions waiting for his approval (none while they count at once: only changes come to him,
+ *  `S06.14`), positions flagged or removed, and each club's colours. By name. It reads the rows of
+ *  today's players only, within players.ts's caps, which throw past them rather than lose the
  *  newest, who are the new signings (#214). */
 export const queue = query({
   args: {},
@@ -165,7 +166,7 @@ export const queue = query({
       if (onLabel && row.plLabel !== undefined && row.confirmedLabel !== row.plLabel) {
         newSignings.push({ ...who, label: row.plLabel });
       }
-      if (positionsNow.proposals.length > 0) waiting.push({ ...who, proposals: positionsNow.proposals });
+      if (how.approveMode === "proposals" && positionsNow.proposals.length > 0) waiting.push({ ...who, proposals: positionsNow.proposals });
       for (const { position: held, flaggedElsewhere } of positionsNow.positions) {
         if (flaggedElsewhere !== null) flagged.push({ ...who, position: held, startsElsewhere: flaggedElsewhere });
       }

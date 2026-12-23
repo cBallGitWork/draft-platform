@@ -1,6 +1,6 @@
 import { v, type Infer } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
-import { inkOn, type Ink } from "../football/clubColours";
+import { contrast, inkOn, type Ink } from "../football/clubColours";
 
 // A team's colours (spec/12, Team colours): one, two or three from a set palette of 16, the first
 // its header's and the second and third its stripe's (S12.26, S12.32). A new team starts on two
@@ -65,15 +65,23 @@ export const TEAM_COLOUR_VALUES: Record<TeamColour, string> = {
   white: "#ffffff",
 };
 
+/** styles.css's `--color-soft`, a header's small labels, the faintest of its coloured words: soft,
+ *  cyan or yellow (teamHeader.test.tsx holds the two equal). */
+const LABEL_COLOUR = "#caced4";
+/** WCAG 2.1 AA's least contrast for text. */
+const TEXT_CONTRAST = 4.5;
+
 /** How a team's page wears its colours (S12.25, S12.32): its header in the first, inked in
  *  whichever ink reads on it, over a stripe of the second and third side by side, or of the first
- *  alone when it holds one. Nothing for a team with none, whose header stays the plate's. */
-export type TeamPaint = { header: string; ink: Ink; stripe: string[] };
+ *  alone when it holds one. `oneInk` where its labels would be too faint in their own colour, so
+ *  every word takes the ink (Craig, 23 Dec 2026, on red and teal: "All white"). Nothing for a team
+ *  with none, whose header stays the plate's. */
+export type TeamPaint = { header: string; ink: Ink; oneInk: boolean; stripe: string[] };
 
 export function teamPaintOf(colours: readonly TeamColour[] | undefined): TeamPaint | undefined {
   const [first, ...trim] = (colours ?? []).map((colour) => TEAM_COLOUR_VALUES[colour]);
   if (first === undefined) return undefined;
-  return { header: first, ink: inkOn(first), stripe: trim.length > 0 ? trim : [first] };
+  return { header: first, ink: inkOn(first), oneInk: contrast(first, LABEL_COLOUR) < TEXT_CONTRAST, stripe: trim.length > 0 ? trim : [first] };
 }
 
 /** The palette's families: two colours from one are too close to tell apart in a matchup (Craig,
