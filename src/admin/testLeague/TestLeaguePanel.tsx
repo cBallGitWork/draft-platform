@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from "react";
-import { BackToLeagues } from "../../leagues/LeagueLinks";
 import { testSignInAddress } from "../../signIn/paths";
 import { Notice, PANEL_BODY, Panel, PanelNote } from "../../ui/Panel";
 import type { Changing } from "../../shared/useChange";
@@ -37,12 +36,7 @@ export function TestLeaguePanel({ seam, change }: TestLeagueProps) {
         <button type="button" onClick={seed} disabled={change.busy} className="secondary-action self-start">
           {seedLeagueWords}
         </button>
-        {made !== null && (
-          <>
-            <Notice>{leagueSeededWords(made)}</Notice>
-            <BackToLeagues />
-          </>
-        )}
+        {made !== null && <Notice>{leagueSeededWords(made)}</Notice>}
       </div>
       <PanelNote edge="b">{seedLeagueHint}</PanelNote>
       {found !== undefined && (found.leagues.length === 0 ? <PanelNote edge="b">{noBotsWords}</PanelNote> : <SignInAsBot leagues={found.leagues} seam={seam} change={change} />)}
@@ -53,11 +47,12 @@ export function TestLeaguePanel({ seam, change }: TestLeagueProps) {
 
 /** Picks a league and one of its bots, and asks for the link that opens him. The link is his to
  *  press, as a tab the page opened itself could be stopped as a pop-up, and it hands the new tab
- *  nothing of this one's (`noopener`), whose session is kept apart (src/app/testSignIn.tsx). */
+ *  nothing of this one's (`noopener`), whose session is kept apart (src/app/testSignIn.tsx). It shows
+ *  only while the bot it signs in as is the one picked. */
 function SignInAsBot({ leagues, seam, change }: TestLeagueProps & { leagues: BotLeagues["leagues"] }) {
   const [pickedLeague, setPickedLeague] = useState<string | null>(null);
   const [pickedBot, setPickedBot] = useState<string | null>(null);
-  const [link, setLink] = useState<{ managerName: string; address: string } | null>(null);
+  const [link, setLink] = useState<{ teamId: string; address: string } | null>(null);
   const league = leagues.find(({ leagueId }) => leagueId === pickedLeague) ?? leagues[0]!;
   const bot = league.bots.find(({ teamId }) => teamId === pickedBot) ?? league.bots[0]!;
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -65,7 +60,7 @@ function SignInAsBot({ leagues, seam, change }: TestLeagueProps & { leagues: Bot
     setLink(null);
     void change.run(
       () => seam.signInAs(bot.teamId),
-      ({ token }) => setLink({ managerName: bot.managerName, address: testSignInAddress(token) }),
+      ({ token }) => setLink({ teamId: bot.teamId, address: testSignInAddress(token) }),
     );
   }
   return (
@@ -91,10 +86,10 @@ function SignInAsBot({ leagues, seam, change }: TestLeagueProps & { leagues: Bot
       <button type="submit" disabled={change.busy} className="secondary-action self-start">
         {signInAsWords}
       </button>
-      {link !== null && (
+      {link?.teamId === bot.teamId && (
         <>
           <a href={link.address} target="_blank" rel="noopener" className="flex min-h-tap items-center self-start">
-            {openAsWords(link.managerName)}
+            {openAsWords(bot.managerName)}
           </a>
           <span className="text-muted">{openAsHint}</span>
         </>
