@@ -1,5 +1,5 @@
 import { beforeEach, expect, test, vi } from "vitest";
-import { heldSchedule } from "../../../convex/gameweeks/leagueDeadlines";
+import { heldGameweeksSeason } from "../../../convex/gameweeks/seasonGameweeks";
 import { JULY } from "../../../convex/shared/time";
 import { held, NOTHING_CHANGED, syncRun, syncWith } from "../../support/convex/footballSync.harness";
 import { RECORDED_COUNT, recordedFpl } from "../../support/recorded/fpl.payloads";
@@ -65,9 +65,10 @@ test("the season's schedule reads only the newest season's gameweeks once last s
   vi.setSystemTime(NEXT_SEASON_SYNC);
   await syncWith(t, nextSeasonFpl());
 
-  const schedule = await t.run((ctx) => heldSchedule(ctx));
+  const newest = await t.run((ctx) => heldGameweeksSeason(ctx));
 
-  expect(schedule.gameweeks).toHaveLength(RECORDED_COUNT.gameweeks);
+  expect(newest).toBe(2027);
+  expect((await gameweeks(t)).filter(({ season }) => season === newest)).toHaveLength(RECORDED_COUNT.gameweeks);
 });
 
 test("a gameweek row from before #66, with no season, is labelled by its season's sync rather than held twice", async () => {
