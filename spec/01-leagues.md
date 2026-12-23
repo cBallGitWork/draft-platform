@@ -21,6 +21,11 @@ From the grill on #2634 (Craig, 18 Nov 2026).
 - If the manager who set it up leaves before the draft, or is removed, those powers end at once. He
   can hand the role to someone else first (Craig, 23 Dec 2026: "yes" to Claude's recommendation).
   `S01.11`
+- If he goes without handing it on, the role passes at once to the manager who joined the league
+  first, who can hand it on, as when a commissioner steps down (`S01.5`; Craig, 23 Dec 2026, on
+  #3613). `S01.12`
+- Whoever takes the role on gets what he had and no more: they run the league until the draft
+  starts, then it has no commissioner, as it was made (Craig, 23 Dec 2026, on #3613). `S01.13`
 - With no commissioner, the commissioner's letters and Home's to-do list go to every manager in the
   league, with a button to ask to be commissioner. The letters also go to the manager who set the
   league up, even with no team ("Yes, send them too", 19 Nov 2026, on #2724). A job only a
