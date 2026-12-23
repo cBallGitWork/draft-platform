@@ -67,7 +67,6 @@ test("any other failure is logged and said plainly", async () => {
 /** The league's waivers as waiverOrder.ts's `ofLeague` sends them, drafted, no run made yet, on
  *  gameweek 12's clock, with an order for before and after its end. */
 const GAMEWEEK_12_WAIVERS: HeldWaivers = {
-  type: "rotating",
   orders: [
     { ended: null, teams: [] },
     { ended: 12, teams: [] },

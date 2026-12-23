@@ -37,7 +37,7 @@ test("pending claims are read with no minute, each with the run that can first t
 test("the waiver order is asked for by the hour, never the minute, with its runs, lock and window judged at the minute (S08.18, S08.14)", () => {
   vi.useFakeTimers({ now: WEDNESDAY_NOON });
   const teams = [{ teamId: "team", name: "Team 1", yours: true, tablePlace: 1, points: 0 }];
-  convex.waivers.mockReturnValue({ type: "reverseStandings", orders: [{ ended: null, teams }], drafted: true, madeAt: null, clock: GAMEWEEK_12_CLOCK, delayed: false });
+  convex.waivers.mockReturnValue({ orders: [{ ended: null, teams }], drafted: true, madeAt: null, clock: GAMEWEEK_12_CLOCK, delayed: false });
   const { result, rerender } = renderHook(() => liveClaims.useWaivers(A_LEAGUE_ID));
   const [deadline] = GAMEWEEK_12_CLOCK.gameweeks;
   expect(result.current).toEqual({

@@ -4,6 +4,7 @@ import { leagueDeadlines } from "../../../convex/gameweeks/leagueDeadlines";
 import { pickUpRefusals } from "../../../convex/waivers/freeAgents";
 import { WAIVER_MS } from "../../../convex/waivers/waiverLimits";
 import { dropRefusals } from "../../../convex/waivers/waivers";
+import { playerLeaves } from "../../support/convex/draftLists.harness";
 import { changeEveryRules, setUsed } from "../../support/convex/leagueRules.harness";
 import { withSquadMaximum } from "../../../convex/rules/squadMaximums";
 import { actingAs, eventsIn, ANN, BOB, CAT, TEAM_1, TEAM_2 } from "../../support/convex/leagues.harness";
@@ -80,6 +81,16 @@ describe("in the window", () => {
     expect(await w.lettersTo(BOB)).toContainEqual({
       subject: `${TEAM_1} signed ${nameOf(SAKA)}`,
       body: `${displayNameOf(ANN)} signed ${nameOf(SAKA)} for ${TEAM_1} as a free agent and dropped ${nameOf(ANNS_FIRST_DROP)}. He's released, and bids on him settle in at least 24 hours.`, // one-home-ok: pins the exact words a manager reads
+    });
+  });
+
+  test("S15.3: the letter says the player dropped for him has left the Premier League, never that bids on him settle", async () => {
+    await playerLeaves(w.t, ANNS_FIRST_DROP);
+    await pickUp(ANN, SAKA, ANNS_FIRST_DROP);
+
+    expect(await w.lettersTo(BOB)).toContainEqual({
+      subject: `${TEAM_1} signed ${nameOf(SAKA)}`,
+      body: `${displayNameOf(ANN)} signed ${nameOf(SAKA)} for ${TEAM_1} as a free agent and dropped ${nameOf(ANNS_FIRST_DROP)}. He has left the Premier League.`, // one-home-ok: pins the exact words a manager reads
     });
   });
 

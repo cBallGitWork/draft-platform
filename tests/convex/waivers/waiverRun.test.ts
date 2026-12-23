@@ -141,6 +141,18 @@ describe("the letters", () => {
     expect(transactions).toContainEqual(expect.objectContaining({ kind: "claimed", playerCode: SAKA, dropped: expect.objectContaining({ playerCode: ANNS_FIRST_DROP }) }));
     expect(transactions.some((move) => move.kind === "dropped")).toBe(false);
   });
+
+  test("S15.3: a claim's letter says the player dropped has left the Premier League, never that bids on him settle", async () => {
+    await w.onWaivers([SAKA]);
+    await w.claim(ANN, SAKA, ANNS_FIRST_DROP);
+    await playerLeaves(w.t, ANNS_FIRST_DROP);
+    await w.runWaivers();
+
+    expect(await w.lettersTo(BOB)).toContainEqual({
+      subject: `${TEAM_1} won the bid for ${nameOf(SAKA)}`, // one-home-ok: pins the exact words a manager reads
+      body: `${displayNameOf(ANN)} won ${nameOf(SAKA)} for ${TEAM_1} with a bid and dropped ${nameOf(ANNS_FIRST_DROP)}. He has left the Premier League.`, // one-home-ok: pins the exact words a manager reads
+    });
+  });
 });
 
 describe("reverse table order", () => {
