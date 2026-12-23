@@ -19,10 +19,10 @@ import { proLeague } from "../../src/shared/preview";
 import { DESK } from "../../scripts/viewports.mjs";
 import { BUILT_SCREENS } from "../support/smoke/builtScreens";
 import { test } from "../support/smoke/errorsTest";
+import { SAKA } from "../support/smoke/previewSaka";
 import { previewUrl } from "../support/smoke/previewUrl";
 
 const L1 = proLeague.leagueId;
-const SAKA = previewPlayers.find((player) => player.name === "Saka")!;
 const SALAH = previewPlayers.find((player) => player.name === "Salah")!;
 
 /** The time a look test may take on each built screen it walks: its whole walk's budget grows with
