@@ -2,11 +2,13 @@ import { describe, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import schema from "../../../convex/schema";
 import { ONLY_HIS, erasedRow } from "../../../convex/signIn/emailErase";
+import { joiningRefusals } from "../../../convex/joining/joining";
 import { caretakerName } from "../../../convex/mail/letterWords";
 import { ERASED_EMAIL, personMark } from "../../../convex/shared/siteMark";
 import { DAY_MS } from "../../../convex/shared/time";
-import { ANN, BOB, actingAs, freshLeague } from "../../support/convex/leagues.harness";
-import { everyJobRuns } from "../../support/convex/test.harness";
+import { asCommissioner, askToJoin, invite, invitesPage, makeLink } from "../../support/convex/joining.harness";
+import { ANN, BOB, actingAs, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
+import { everyJobRuns, expectRefused } from "../../support/convex/test.harness";
 
 // Erasing a deleted account's email (spec/25 S25.11): every saved row that held it holds
 // `ERASED_EMAIL`, a row that was only his is deleted, and letters that named him read "Caretaker".
@@ -43,6 +45,14 @@ describe("a row with his email erased", () => {
   test("S25.11 an ended invite or a decided join request is erased too, not only a waiting one", () => {
     expect(erasedRow("invites", { email: ANN, invitedBy: BOB, expiresAt: Date.now() - DAY_MS }, ANN)).toMatchObject({ email: ERASED_EMAIL });
     expect(erasedRow("joinRequests", { email: ANN, decision: "refused" }, ANN)).toMatchObject({ email: ERASED_EMAIL });
+  });
+
+  test("S25.11 only an invite to him that hasn't ended is cancelled: one he sent, or already ended, keeps how it stands", () => {
+    const expiresAt = Date.now() - DAY_MS;
+    expect(erasedRow("invites", { email: ANN, invitedBy: BOB, expiresAt }, ANN)).toMatchObject({ cancelledAt: expect.any(Number) });
+    expect(erasedRow("invites", { email: BOB, invitedBy: ANN, expiresAt }, ANN)).toEqual({ email: BOB, invitedBy: ERASED_EMAIL, expiresAt });
+    const joined = { teamId: "team", teamName: "Rovers XI" };
+    expect(erasedRow("invites", { email: ANN, invitedBy: BOB, expiresAt, joined }, ANN)).toEqual({ email: ERASED_EMAIL, invitedBy: BOB, expiresAt, joined });
   });
 });
 
@@ -87,4 +97,28 @@ test("S25.11 a letter filed before the delete that named him reads Caretaker aft
   expect(his?.subject).toBe(`${caretakerName} wrote`);
   expect(JSON.stringify(his)).toContain(caretakerName);
   expect(JSON.stringify(his)).not.toContain(ERASED_EMAIL);
+});
+
+describe("S25.11 a league he had only been invited to, or asked to join, after the delete", () => {
+  const deleteHisAccount = async (t: TestConvex) => {
+    await (await actingAs(t, ANN)).mutation(api.signIn.deleteAccount.deleteAccount, {});
+    await everyJobRuns(t);
+  };
+
+  test("his invite is gone from the commissioner's page, and can't be resent to nobody", async () => {
+    const { t, leagueId } = await freshLeague();
+    const inviteId = await invite(t, leagueId, ANN);
+    await deleteHisAccount(t);
+
+    expect((await invitesPage(t, leagueId))?.invites).toEqual([]);
+    await expectRefused((await asCommissioner(t)).mutation(api.joining.invites.resend, { inviteId }), joiningRefusals.inviteEnded);
+  });
+
+  test("his join request no longer waits for the commissioner", async () => {
+    const { t, leagueId } = await freshLeague();
+    await askToJoin(t, leagueId, await makeLink(t, leagueId), ANN);
+    await deleteHisAccount(t);
+
+    expect((await invitesPage(t, leagueId))?.requests).toEqual([]);
+  });
 });
