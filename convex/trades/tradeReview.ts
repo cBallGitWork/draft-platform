@@ -6,7 +6,6 @@ import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
 import { overMostInSquad } from "../leagues/leagueLimits";
 import { logFailure } from "../shared/errors";
 import { pickFirstLineupAgain } from "../lineup/lineups";
-import { knownOnJoining } from "../positions/positionWarnings";
 import { bylineOf, fileEvent, fileLetter, runnerSender, wholeLeague } from "../mail/letters";
 import {
   acceptedLetter,
@@ -20,7 +19,8 @@ import {
 } from "../mail/tradeLetterWords";
 import type { LeagueDeadlines } from "../gameweeks/deadline";
 import { isAdmin, managerOf, memberOf, refuse, teamIn } from "../shared/leagueAccess";
-import { joinAnother, placeOf } from "../squads/squadPlace";
+import { joinAnother } from "../squads/joinSquad";
+import { placeOf } from "../squads/squadPlace";
 import { closeOffersHolding, endOffer } from "./tradeClose";
 import { leagueOf, managersOf, teamsOfTrade, tradedName, tradedSideOf, tradeSenderOf, tradeWordsOf } from "./tradeWords";
 import { REVIEW_MS } from "./tradeLimits";
@@ -147,7 +147,6 @@ async function goThrough(ctx: MutationCtx, offer: Doc<"tradeOffers">, by: string
     const place = await placeOf(ctx, league._id, playerCode);
     if (place === null) throw new Error(`Player ${playerCode} left his squad while his trade was made`);
     await joinAnother(ctx, place, into._id);
-    await knownOnJoining(ctx, league._id, into._id, playerCode);
     await fileEvent(ctx, league._id, by, {
       kind: "playerTraded",
       playerCode,
