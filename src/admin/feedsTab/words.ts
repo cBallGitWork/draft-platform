@@ -7,6 +7,7 @@ import { capitalised, LOCALE } from "../../../convex/shared/moments";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { versusWords } from "../../shared/match/words";
 import { whenWords } from "../../shared/when/words";
+import { fullTimeWords } from "../testGameweek/words";
 
 export const feedsLoadingWords = "Loading the feeds…";
 export const feedsTitle = "Feeds";
@@ -57,7 +58,7 @@ export const behindTitle = "Not final";
 export const behindColumns = {
   match: { short: "Match", long: "Match" },
   missing: { short: "No stats for", long: "Players with no stats yet" },
-  fullTime: { short: "Full time", long: "Full time" },
+  fullTime: { short: fullTimeWords, long: fullTimeWords },
 } as const;
 export const noneBehindWords = "No match is overdue.";
 /** Who holds a match up isn't read yet (#2194). */
