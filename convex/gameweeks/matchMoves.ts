@@ -1,13 +1,11 @@
 import { v, type Infer } from "convex/values";
-import type { Doc } from "../_generated/dataModel";
 import { mutation, query, type MutationCtx } from "../_generated/server";
 import { checkEveryLeagueSoon } from "../leagues/leagueChecks";
-import { matchWords } from "../mail/letterWords";
 import { PREMIER_LEAGUE } from "../shared/competitions";
 import { everyLeague, takeShown } from "../shared/cappedRead";
-import { byKickoff, fixtureByCode, gameweekFixtures } from "../shared/fixtures";
+import { byKickoff, fixtureByCode, gameweekFixtures, matchName } from "../shared/fixtures";
 import { adminOf, refuse } from "../shared/leagueAccess";
-import { clubsByCode, type Clubs } from "../shared/players";
+import { clubsByCode } from "../shared/players";
 import { askToStoreFinalGameweeks } from "../stats/gameweekFinals";
 import { repriceMatches } from "../stats/seasonPointsMoves";
 import { followKickoffs } from "../scoring/patchKickoffs";
@@ -116,7 +114,7 @@ export const gameweekMatches = query({
     return Promise.all(
       matches.map(async (fixture) => {
         const held = await moveOf(ctx, fixture.code);
-        return { fixtureCode: fixture.code, match: await nameOf(clubs, fixture), kickoff: fixture.kickoff, move: held === null ? null : { unmoved: held.unmoved } };
+        return { fixtureCode: fixture.code, match: await matchName(clubs, fixture), kickoff: fixture.kickoff, move: held === null ? null : { unmoved: held.unmoved } };
       }),
     );
   },
@@ -139,18 +137,12 @@ export const log = query({
         // A logged match was held when he moved it, and a match is never deleted (shared/fixtures.ts).
         const fixture = await fixtureByCode(ctx, fixtureCode);
         if (fixture === null) throw new Error(`Logged match ${fixtureCode} is no longer held`);
-        return { fixtureCode, match: await nameOf(clubs, fixture), from, to, at };
+        return { fixtureCode, match: await matchName(clubs, fixture), from, to, at };
       }),
     );
     return { rows: named, more };
   },
 });
-
-/** "Home v Away", by the clubs' names. */
-async function nameOf(clubs: Clubs, fixture: Doc<"fixtures">): Promise<string> {
-  const [home, away] = await Promise.all([clubs(fixture.homeClubCode), clubs(fixture.awayClubCode)]);
-  return matchWords(home.name, away.name);
-}
 
 /** The warnings for `gameweek`'s deadline in each league where the move changed it: now already
  *  past, or before the gameweek before's last kickoff. */
