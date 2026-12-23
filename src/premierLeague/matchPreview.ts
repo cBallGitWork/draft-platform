@@ -261,7 +261,7 @@ export const previewMatch: MatchPageData = {
   kickoff: KICKOFF,
   home: previewClub("IPS"),
   away: previewClub("NFO"),
-  score: { state: "fullTime", homeGoals: 1, awayGoals: 1, minutes: 90, clockLabel: null },
+  score: { state: "fullTime", homeGoals: 1, awayGoals: 1, minutes: 90 },
   men: MEN,
   // The recording's two goals, as match/matchScorers.ts reads them from its lines.
   scorers: { home: [{ name: "Enciso", minute: "41'", ownGoal: false }], away: [{ name: "N.Williams", minute: "13'", ownGoal: false }] },
@@ -270,7 +270,7 @@ export const previewMatch: MatchPageData = {
   pointsDelayed: false,
   // Full time, but not yet locked, so its points are still provisional.
   provisional: true,
-  // The recording's final read, as football/premierLeague/plTeamStats.ts maps it.
+  // The recording's final read, as the Premier League's feed gave it.
   teamStats: {
     home: { shots: 7, shotsOnTarget: 3, possession: 49.4, corners: 0, yellowCards: 1, redCards: 0 },
     away: { shots: 17, shotsOnTarget: 5, possession: 50.6, corners: 5, yellowCards: 1, redCards: 0 },

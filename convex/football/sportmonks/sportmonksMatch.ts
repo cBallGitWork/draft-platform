@@ -2,12 +2,13 @@
 // (starters, bench, formation places), each man's stats so far (`lineups.details`) and its events
 // timeline (goals, cards, substitutions, VAR, by minute). Its text commentary, which the assist
 // rules read (#2811, sportmonksAssists.ts), comes only where the read asks for `comments`, as the
-// live read does (#2819; `LIVE_INCLUDES` in sportmonks.ts).
+// live read does (#2819; `LIVE_INCLUDES` in sportmonksUrls.ts).
 
 import type { Infer } from "convex/values";
 import type { ScoreRead } from "../scoreReads";
-import type { sportmonksEvent, sportmonksLineupMan } from "../../schema";
-import { AWAY, HOME, SM_STATE, SPORTMONKS, type RawComment, type RawEvent, type RawFixture } from "./sportmonksRaw";
+import type { FeedCalled, sportmonksEvent, sportmonksLineupMan } from "../../schema";
+import { SPORTMONKS, type RawComment, type RawEvent, type RawFixture, type RawLineup } from "./sportmonksRaw";
+import { AWAY, CURRENT_SCORE, HOME, LINEUP_BENCH, LINEUP_STARTER, SM_STATE, UNREAD_OBJECT_STATS } from "./sportmonksIds";
 
 export type SportmonksMan = Infer<typeof sportmonksLineupMan>;
 export type SportmonksEvent = Infer<typeof sportmonksEvent>;
@@ -34,18 +35,12 @@ export interface SportmonksMatch {
   teamNameById: Map<number, string>;
 }
 
-/** Sportmonks' lineup types: named to start, or on the bench. */
-export const LINEUP_STARTER = 11;
-const LINEUP_BENCH = 12;
-/** Stats Sportmonks sends as an object and the site doesn't read, left out by name: 172863, a
- *  man's rating split into attacking, passing, defending, duels, possession, goalkeeping and
- *  discipline (first sent in gameweek 13, 2026/27). Any other stat that isn't a number still throws. */
-const UNREAD_OBJECT_STATS: ReadonlySet<number> = new Set([172863]);
 
 /** Sportmonks' match states (its `state_id`), as our four. A postponed, delayed or unsettled match
  *  is not started. An abandoned one counts as never played (S05.6, S05.7), so it is read as not
  *  started, with no score, and never stays live or counts as a problem (Craig, 13 Nov 2026, on
- *  #904). One cancelled, suspended or stuck is a problem for the run row, as any state not listed
+ *  #904). An awarded one is over at the score given, though nobody's stats in it count (S05.70,
+ *  `calledNeverPlayed`). One cancelled, suspended or stuck is a problem for the run row, as any state not listed
  *  here is, never guessed at. */
 const STATES: Record<number, ScoreRead["state"]> = {
   [SM_STATE.notStarted]: "upcoming",
@@ -67,20 +62,24 @@ const STATES: Record<number, ScoreRead["state"]> = {
   [SM_STATE.awarded]: "fullTime",
 };
 
+/** What Sportmonks calls a match that counts as never played, abandoned (S05.6) or awarded (S05.70);
+ *  null for one in any other state. */
+export function calledNeverPlayed(stateId: number): FeedCalled | null {
+  if (stateId === SM_STATE.abandoned) return "abandoned";
+  return stateId === SM_STATE.awarded ? "awarded" : null;
+}
+
 /** Whether a match in this state is over. */
 export function isFullTime(stateId: number): boolean {
   return STATES[stateId] === "fullTime";
 }
-
-/** What Sportmonks calls a match's running score among its `scores`. */
-const CURRENT_SCORE = "CURRENT";
 
 /** One match's score and clock. Before kickoff there is none; from it, the running score must be
  *  there for both sides. The minute is the ticking period's, when the read asked for periods. */
 export function smScoreRead(match: RawFixture): ScoreRead {
   const state = STATES[match.state_id];
   if (state === undefined) throw new Error(`${SPORTMONKS} sent state ${match.state_id} for match ${match.id}`);
-  const base = { fixtureCode: match.id, state, clockLabel: null };
+  const base = { fixtureCode: match.id, state };
   if (state === "upcoming") return { ...base, homeGoals: null, awayGoals: null, minutes: null };
   const goals = (side: string) => {
     const score = match.scores?.find((one) => one.description === CURRENT_SCORE && one.score.participant === side);
@@ -93,13 +92,29 @@ export function smScoreRead(match: RawFixture): ScoreRead {
   return { ...base, homeGoals: goals(HOME), awayGoals: goals(AWAY), minutes: ticking?.minutes ?? null };
 }
 
-/** One match as a live read gives it. Each man's stats are Sportmonks' running totals, kept as
- *  sent; a yes-or-no stat, as `captain` comes (true, in a real read of 8 Nov 2026), is 1 or 0; a stat
- *  in `UNREAD_OBJECT_STATS` is left out; any other stat that isn't a number throws, naming it,
- *  rather than be dropped. A man sent twice is
- *  one man, his later row winning, in his first row's place (spec/07 `S07.13`). */
-export function mapSportmonksMatch(match: RawFixture): SportmonksMatch {
-  const sent = (match.lineups ?? []).map((man): SportmonksMan => {
+/** A lineup row whose man Sportmonks has a player for. */
+export type KnownLineup = RawLineup & { player_id: number };
+const isKnown = (man: RawLineup): man is KnownLineup => man.player_id !== null;
+
+/** The lineups' men with an id. One without can be nobody's player, so he is left out of all we keep,
+ *  and named in the log as the match is stored (`unknownMen`). */
+export const knownMen = (match: RawFixture): KnownLineup[] => (match.lineups ?? []).filter(isKnown);
+
+/** The lineups' men Sportmonks sent with no id, in words for the log; null where there are none. */
+export function unknownMen(match: RawFixture): string | null {
+  const unknown = (match.lineups ?? []).filter((man) => !isKnown(man));
+  if (unknown.length === 0) return null;
+  const said = unknown.map((man) => `${man.player_name ?? "no name"} (${man.type_id === LINEUP_STARTER ? "started" : "bench"}, ${(man.details ?? []).length} stats)`);
+  return `match ${match.id}: ${SPORTMONKS} sent no player id for ${said.join(", ")}, so he is left out`;
+}
+
+/** The men a match's lineups name, starters and bench. Each man's stats are Sportmonks' running
+ *  totals, kept as sent; a yes-or-no stat, as `captain` comes (true, in a real read of 8 Nov 2026), is
+ *  1 or 0; a stat in `UNREAD_OBJECT_STATS` is left out; any other stat that isn't a number throws,
+ *  naming it, rather than be dropped. A man sent twice is one man, his later row winning, in his first
+ *  row's place (spec/07 `S07.13`). */
+export function lineupMen(match: RawFixture): SportmonksMan[] {
+  const sent = knownMen(match).map((man): SportmonksMan => {
     if (man.type_id !== LINEUP_STARTER && man.type_id !== LINEUP_BENCH) {
       throw new Error(`${SPORTMONKS} sent lineup type ${man.type_id} for player ${man.player_id} in match ${match.id}`);
     }
@@ -119,7 +134,12 @@ export function mapSportmonksMatch(match: RawFixture): SportmonksMatch {
     };
   });
   // A Map keeps each key where it was first set, and the value last set.
-  const men = [...new Map(sent.map((man) => [man.playerId, man])).values()];
+  return [...new Map(sent.map((man) => [man.playerId, man])).values()];
+}
+
+/** One match as a live read gives it. */
+export function mapSportmonksMatch(match: RawFixture): SportmonksMatch {
+  const men = lineupMen(match);
   const events = [...(match.events ?? [])].sort(byMinute).map(
     (event): SportmonksEvent => ({
       id: event.id,
@@ -135,7 +155,7 @@ export function mapSportmonksMatch(match: RawFixture): SportmonksMatch {
     }),
   );
   const comments = (match.comments ?? []).map(commentOf);
-  const nameById = namesBy(match.lineups ?? [], (man) => [man.player_id, man.player_name]);
+  const nameById = namesBy(knownMen(match), (man) => [man.player_id, man.player_name]);
   const teamNameById = namesBy(match.participants ?? [], (side) => [side.id, side.name]);
   return { score: smScoreRead(match), men, events, comments, nameById, teamNameById };
 }

@@ -5,8 +5,8 @@ import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { logFailure } from "../shared/errors";
 import { latestEnded } from "./waiverLock";
-import { waiverOrderRow } from "./waiverOrder";
-import { WAIVER_CHECK_EVERY } from "./waiverRun";
+import { waiverOrderRow } from "./orderSwitch";
+import { WAIVER_CHECK_EVERY } from "./waiverTimes";
 
 // A waiver run that fails (#2193, spec/08 Waivers and free agency, S08.23): "A run does every claim
 // or none: Wednesday's 18:00 run crashing after 3 of 6 claims leaves all 6 undone, and it is tried

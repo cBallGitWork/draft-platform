@@ -1,6 +1,7 @@
 import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { undraftedDueIn } from "../draft/draftRow";
 import { fileLetter } from "../mail/letters";
 import { claimWithdrawnLetter } from "../mail/waiverLetterWords";
 import { cardLinesIn, positionedIn } from "../positions/playerLines";
@@ -13,9 +14,13 @@ import { clubByCode, clubOf, hasLeft, heldPlayerByCode } from "../shared/players
 import { placeOf } from "../squads/squadPlace";
 import { squadRefusals } from "../squads/squads";
 import { seasonPointsIn } from "../stats/seasonPoints";
-import type { RunAhead } from "./runsAhead";
+import { seasonRules } from "../rules/rulesHistory";
+import { bidsClosedWords } from "./bidsClosedWords";
+import { bidsClosedAt, firstRunsAt, type RunAhead } from "./runsAhead";
+import { undraftedHeldWords } from "./undraftedWords";
 import { outOfLockFor, waiversOpenFor } from "./waiverLock";
 import { CLAIMS_PER_TEAM_MOST } from "./waiverLimits";
+import { waiverClockOf } from "./waiverClock";
 import { waiverRowOf } from "./waiverPlayers";
 import { dropRefusals } from "./waivers";
 
@@ -30,6 +35,7 @@ export const claimRefusals = {
   notDrafted: dropRefusals.notDrafted,
   locked: "Claims can't be put in from the deadline until the gameweek's last match is over.",
   notOnWaivers: (name: string) => `${name} isn't on waivers.`,
+  closed: bidsClosedWords,
   playerGone: squadRefusals.playerGone,
   noPosition: (name: string) => `${name} has no position yet.`,
   dropNotYours: dropRefusals.notYours,
@@ -87,17 +93,24 @@ export async function claimedName(ctx: QueryCtx, playerCode: number): Promise<st
 }
 
 /** The manager claims a player on waivers, last of his claims, naming who he drops if it succeeds,
- *  if anyone; never one with no position yet (`S08.36`). Its id. Refused while his team has CLAIMS_PER_TEAM_MOST in (Craig, 11 Nov 2026, #1609). */
+ *  if anyone; never one with no position yet (`S08.36`), nor one whose run's minute has passed but
+ *  is still to be made (`S08.39`). Its id. Refused while his team has CLAIMS_PER_TEAM_MOST in (Craig, 11 Nov 2026, #1609). */
 export const putIn = mutation({
   args: { leagueId: v.id("leagues"), playerCode: v.number(), dropCode: v.union(v.number(), v.null()) },
   returns: v.id("waiverClaims"),
   handler: async (ctx, { leagueId, playerCode, dropCode }) => {
     const { email, team } = await managerOf(ctx, leagueId);
-    await waiversOpenFor(ctx, leagueId, claimRefusals);
+    const { deadlines, now } = await waiversOpenFor(ctx, leagueId, claimRefusals);
     const player = await playerOrRefuse(ctx, playerCode);
-    if ((await waiverRowOf(ctx, leagueId, playerCode)) === null) refuse(claimRefusals.notOnWaivers(player.name));
+    const onWaivers = await waiverRowOf(ctx, leagueId, playerCode);
+    if (onWaivers === null) {
+      const held = (await placeOf(ctx, leagueId, playerCode)) === null && (await undraftedDueIn(ctx, leagueId)) !== null;
+      refuse(held ? undraftedHeldWords(player.name) : claimRefusals.notOnWaivers(player.name));
+    }
     if (hasLeft(player)) refuse(claimRefusals.playerGone(player.name));
     if (!(await (await positionedIn(ctx, leagueId))(playerCode))) refuse(claimRefusals.noPosition(player.name));
+    const clock = await waiverClockOf(ctx, leagueId, await seasonRules(ctx, leagueId), deadlines, now);
+    if (bidsClosedAt(firstRunsAt(clock, now)(onWaivers.claimableFrom), now)) refuse(claimRefusals.closed(player.name));
     await checkDrop(ctx, leagueId, team._id, dropCode);
     const claims = await claimsOf(ctx, leagueId, team._id);
     if (claims.some((claim) => claim.playerCode === playerCode && claim.dropCode === dropCode)) refuse(claimRefusals.twice);
@@ -205,8 +218,8 @@ const pendingClaim = v.object({
 });
 export type HeldPendingClaim = Infer<typeof pendingClaim>;
 /** A pending claim as the screens show it: with the run that can first take the player, still to
- *  come, and the gameweek whose lock it may fall in (runsAhead.ts `firstRunTaking`), null with no
- *  run times set, or once he is no longer on waivers. */
+ *  come, and the gameweek whose lock it may fall in (runsAhead.ts `firstRunTaking`), or once he is no
+ *  longer on waivers the next run, which fails it; null with no run times set. */
 export type PendingClaim = Omit<HeldPendingClaim, "claimableFrom"> & { run: RunAhead | null };
 
 /** Pending claims, team by team in the order the teams were made, each team's first first: the

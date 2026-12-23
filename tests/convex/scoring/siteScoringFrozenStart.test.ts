@@ -1,6 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
 import { ADMIN, COMMISSIONER } from "../../support/convex/leagues.harness";
 import { EDITED, fixAs, inGameweek, kickoffOf, t, useSiteScoringDeployment, viewAs } from "../../support/convex/siteScoring.harness";
@@ -24,14 +25,14 @@ const OPENER_POSTPONED = { ...OPENER, gameweek: null, kickoff: null };
 
 beforeEach(async () => {
   await holdGameweeks(t, { next: GAMEWEEK });
-  await t.mutation(internal.football.footballSync.upsertFixtures, { rows: [SECOND] });
+  await t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [SECOND] });
 });
 
 test("S14.39: a fix made between a gameweek's kickoffs reaches it, and still does once its first match is postponed", async () => {
   vi.setSystemTime(AFTER_OPENER_KICKOFF);
   expect(await fixAs(ADMIN, EDITED)).toBe(GAMEWEEK);
 
-  await t.mutation(internal.football.footballSync.upsertFixtures, { rows: [OPENER_POSTPONED] });
+  await t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [OPENER_POSTPONED] });
 
   expect(await inGameweek(GAMEWEEK)).toEqual(EDITED);
   expect(await inGameweek(GAMEWEEK + 1)).toEqual(EDITED);
@@ -43,7 +44,8 @@ test("a first match dropped from the feed after kickoff leaves the gameweek's ve
   await fixAs(ADMIN, EDITED);
 
   const heldCodes = await t.run(async (ctx) => (await ctx.db.query("fixtures").collect()).map(({ code }) => code));
-  await t.mutation(internal.football.footballSync.markDropped, {
+  await t.mutation(internal.football.footballRows.markDropped, {
+    competition: PREMIER_LEAGUE,
     table: "fixtures",
     sentKeys: heldCodes.filter((code) => code !== OPENER.code),
     droppedAt: Date.now(),
@@ -55,7 +57,7 @@ test("a first match dropped from the feed after kickoff leaves the gameweek's ve
 
 test("a first match postponed before it kicks off moves the gameweek's start: a fix made before the next match reaches it", async () => {
   vi.setSystemTime(OPENER.kickoff - HOUR_MS);
-  await t.mutation(internal.football.footballSync.upsertFixtures, { rows: [OPENER_POSTPONED] });
+  await t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [OPENER_POSTPONED] });
   vi.setSystemTime(AFTER_OPENER_KICKOFF);
 
   expect(await fixAs(ADMIN, EDITED)).toBe(GAMEWEEK);

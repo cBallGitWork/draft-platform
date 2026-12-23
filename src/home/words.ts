@@ -43,7 +43,7 @@ export const moreFlaggedWords = (more: number) => ` and ${more} more`;
 export const gapWords = (gap: number, onTop: boolean) => (onTop ? `${gap} ahead of 2nd` : `${gap} behind 1st`);
 export { bidsWord, listSeparator, noFigureWords, placeWords } from "../shared/words";
 export { versusWords } from "../shared/match/words";
-export { countdownWords, weekdayTimeWords } from "../shared/when/words";
+export { countdownWords, firstRunShort, weekdayTimeWords } from "../shared/when/words";
 export const pointsShortWords = "pts";
 
 /** The Mail panel and Mail's All | Needs you | Unread switch (S16.3), open on Needs you (S12.15). */
@@ -53,7 +53,7 @@ export const mailViewLabel = "Show";
 /** Your matchup: the reader's head-to-head this gameweek. */
 export const MATCHUP_PANEL_TITLE = "Your matchup";
 export const openMatchupLink = "Open the matchup";
-export { setLineupLink } from "../shared/words";
+export { flagWords, setLineupLink } from "../shared/words";
 export const standingWords = (place: number, points: number) => `${placeWords(place)}, ${points} ${pointsShortWords}`;
 export const scoreToComeLabel = toComeLabel("The score");
 
@@ -69,7 +69,7 @@ export const youWords = "You";
 export const themWords = "Them";
 export const noMatchesWords = "Neither your players nor your opponent's play this gameweek.";
 export const allFixturesLink = "All fixtures";
-/** Your squad news: each player FPL gives a note, the note word for word. */
+/** Your squad news: each player out or doubtful, with the feed's reason (S12.8). */
 export const SQUAD_NEWS_TITLE = "Your squad news";
 export const noSquadNewsWords = "No news on your squad.";
 export const RUN_LEAGUE_TITLE = "Run the league";

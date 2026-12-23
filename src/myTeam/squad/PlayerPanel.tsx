@@ -18,7 +18,7 @@ import { tacticsLink } from "../tactics/paths";
 import type { Tactics } from "../tactics/seam";
 import { SquadNumberBox } from "./SquadNumberBox";
 import { PositionCodes } from "../../ui/PositionCodes";
-import { Figure, inDoubt, NextMatches, StatusMark } from "../SquadCells";
+import { Figure, NextMatches, StatusLine } from "../SquadCells";
 import type { Row } from "./SquadTable";
 import {
   benchedInWords,
@@ -73,13 +73,7 @@ export function SquadPlayerPanel({
         </span>
       }
     >
-      {/* His doubt line: the chip where FPL holds a doubt, as his row has it, and FPL's news. */}
-      {(inDoubt(player) || player.news !== null) && (
-        <p className="flex items-center gap-2 px-3 py-1">
-          <StatusMark player={player} className="h-5 w-10 shrink-0" />
-          {player.news !== null && <span>{player.news}</span>}
-        </p>
-      )}
+      <StatusLine player={player} />
       <h3 className="bg-head px-3 font-bold text-ground">{THIS_SEASON}</h3>
       <Problem problem={change.problem} />
       <dl className="grid grid-cols-facts items-center gap-x-4 gap-y-1 px-3 py-2">

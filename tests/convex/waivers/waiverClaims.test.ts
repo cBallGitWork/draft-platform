@@ -11,6 +11,7 @@ import { waiversOf } from "../../support/convex/screenReads.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 import { ANNS_FIRST_DROP, ANNS_SECOND_DROP, NEXT, PALMER, SAKA, waiverLeague, type WaiverLeague } from "../../support/convex/waivers.harness";
 import { teamNumbered } from "../../../convex/leagues/teams";
+import { FIRST_RUN_WITHIN_MS } from "../../../convex/waivers/waiverTimes";
 
 // A manager's waiver claims (#1198, spec/08 Waivers and free agency): as many as he likes, ranked,
 // each naming who he drops with a full squad, that drop happening only if the claim succeeds; none
@@ -130,7 +131,7 @@ describe("a manager's claims", () => {
     await w.claim(ANN, SAKA);
     const first = (await w.pending(ANN))[0].run!.at;
 
-    expect((await w.pending(ANN, first + MINUTE_MS))[0].run!.at).toBeGreaterThan(first);
+    expect((await w.pending(ANN, first + FIRST_RUN_WITHIN_MS))[0].run!.at).toBeGreaterThan(first);
   });
 
   test("whose first run may fall in a gameweek's lock wait on its last match, so one run's claims share it (#1467)", async () => {

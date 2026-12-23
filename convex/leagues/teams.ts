@@ -148,14 +148,17 @@ export const addManager = mutation({
 
 /** spec/13, Leaving: the admin, the commissioner or the co-commissioner removes a team's manager.
  *  They lose the league at once, and any live invite of theirs to it is cancelled (#133); the team
- *  stays, keeps its name, and can be handed on. */
+ *  stays, keeps its name, and can be handed on. `email` is the manager the person was asked about:
+ *  refused once the team has another. A page opened before pages sent it leaves it out, and removes
+ *  whoever runs the team. */
 export const removeManager = mutation({
-  args: { leagueId: v.id("leagues"), teamId: v.id("teams") },
+  args: { leagueId: v.id("leagues"), teamId: v.id("teams"), email: v.optional(v.string()) },
   returns: v.null(),
-  handler: async (ctx, { leagueId, teamId }) => {
+  handler: async (ctx, { leagueId, teamId, email }) => {
     const { email: by } = await runnerOf(ctx, leagueId);
     const team = await teamIn(ctx, leagueId, teamId);
     if (team.managerEmail === undefined) refuse(refusals.noManager);
+    if (email !== undefined && email !== team.managerEmail) refuse(refusals.otherManager);
     await vacateTeam(ctx, team, team.managerEmail);
     await recordEvent(ctx, leagueId, by, { kind: "managerRemoved", email: team.managerEmail, teamId, teamName: team.name });
     return null;

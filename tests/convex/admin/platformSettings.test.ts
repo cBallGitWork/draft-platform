@@ -76,17 +76,17 @@ test("one value refused saves none of them, and says which", async () => {
 test.each([0, -1, 1.5])("S15.14: an expected gap of %s minutes is refused, and nothing is set", async (minutes) => {
   const t = freshConvex();
   const admin = await asAdmin(t);
-  const refused = settingRefusals.footballLateAfterMinutes(minutes);
+  const refused = settingRefusals.sportmonksLateAfterMinutes(minutes);
   expect(refused).toContain(`whole number of minutes, 1 or more, not ${minutes}`);
-  await expectRefused(admin.mutation(api.admin.platformSettings.save, { ...CHANGED, footballLateAfterMinutes: minutes }), refused);
+  await expectRefused(admin.mutation(api.admin.platformSettings.save, { ...CHANGED, sportmonksLateAfterMinutes: minutes }), refused);
   expect(await t.run((ctx) => ctx.db.query("platformSettings").collect())).toEqual([]);
 });
 
 test("S15.14: an expected gap of 1 minute is kept", async () => {
   const t = freshConvex();
   const admin = await asAdmin(t);
-  await admin.mutation(api.admin.platformSettings.save, { ...CHANGED, footballLateAfterMinutes: 1 });
-  expect((await admin.query(api.admin.platformSettings.settings, {})).footballLateAfterMinutes).toBe(1);
+  await admin.mutation(api.admin.platformSettings.save, { ...CHANGED, sportmonksLateAfterMinutes: 1 });
+  expect((await admin.query(api.admin.platformSettings.settings, {})).sportmonksLateAfterMinutes).toBe(1);
 });
 
 // #2933: a 0 saved before #2872's refusal reads as 1 minute, so its feed isn't Late at once and
@@ -94,10 +94,10 @@ test("S15.14: an expected gap of 1 minute is kept", async () => {
 test("S15.10: an expected gap of 0 saved before the refusal reads as 1 minute", async () => {
   const t = freshConvex();
   const admin = await asAdmin(t);
-  await t.run((ctx) => saveSetting(ctx, "footballLateAfterMinutes", 0));
-  expect((await t.run((ctx) => lateAfterMsOf(ctx))).football).toBe(MINUTE_MS);
+  await t.run((ctx) => saveSetting(ctx, "sportmonksLateAfterMinutes", 0));
+  expect((await t.run((ctx) => lateAfterMsOf(ctx))).sportmonks).toBe(MINUTE_MS);
   const shown = await admin.query(api.admin.platformSettings.settings, {});
-  expect(shown.footballLateAfterMinutes).toBe(1);
+  expect(shown.sportmonksLateAfterMinutes).toBe(1);
   await admin.mutation(api.admin.platformSettings.save, shown);
 });
 

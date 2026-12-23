@@ -184,13 +184,13 @@ describe("the right-hand column", () => {
 
   it("S12.23: shows a match's live score and clock once it kicks off, and its full-time score after, each still opening its page", async () => {
     const kickoff = Date.now() - DAY_MS;
-    const score = { homeGoals: 2, awayGoals: 1, minutes: 67, clockLabel: null };
+    const score = { homeGoals: 2, awayGoals: 1, minutes: 67 };
     const live = { fixtureCode: 501, kickoff, home: club(3, "ARS"), away: club(54, "FUL"), you: [man(7, "Saka")], them: [], score: { ...score, state: "live" as const } };
     const fullTimeMatch = { ...live, fixtureCode: 502, home: club(43, "MCI"), away: club(8, "CHE"), score: { ...score, minutes: 90, state: "fullTime" as const } };
     const app = withHome({ yours: { ...quietYours, premierLeague: [live, fullTimeMatch] } });
     const premierLeague = await panel(premierLeagueTitle(1));
     expect(within(premierLeague).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-      `ARS ${scoreWords(2, 1)} FUL${clockWords("live", null, 67)}${youWords} Saka`,
+      `ARS ${scoreWords(2, 1)} FUL${clockWords("live", 67)}${youWords} Saka`,
       `MCI ${scoreWords(2, 1)} CHE${fullTime.short}${youWords} Saka`,
     ]);
     await userEvent.click(within(premierLeague).getByRole("link", { name: `MCI ${scoreWords(2, 1)} CHE` }));
@@ -206,10 +206,13 @@ describe("the right-hand column", () => {
     expect(app.search()).toBe("?match=502");
   });
 
-  it("lists Your squad news, FPL's note word for word, each name opening his card; and says when there is none (#1976)", async () => {
-    withHome({ yours: { ...quietYours, squadNews: [{ playerCode: 10, name: "Saka", news: "Knock - 75% chance of playing", chanceOfPlaying: 75 }] } });
+  it("S12.8: lists Your squad news, who is out or doubtful and the feed's reason, each name opening his card (#1976)", async () => {
+    withHome({ yours: { ...quietYours, squadNews: [
+          { playerCode: 10, name: "Saka", availability: "out", availabilityReason: "Red Card Suspension" },
+          { playerCode: 11, name: "Rice", availability: "doubtful", availabilityReason: null },
+        ] } });
     const news = await panel(SQUAD_NEWS_TITLE);
-    expect(within(news).getByRole("listitem").textContent).toBe("SakaKnock - 75% chance of playing");
+    expect(within(news).getAllByRole("listitem").map((line) => line.textContent)).toEqual(["SakaOut: Red Card Suspension", "RiceDoubtful"]);
     expect(within(news).getByRole("link", { name: "Saka" }).getAttribute("href")).toBe(playerCardPath(league.leagueId, 10));
   });
 

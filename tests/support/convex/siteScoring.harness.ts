@@ -11,7 +11,7 @@ import { PATCH_NOTICE_DAYS } from "../../../convex/scoring/siteScoring";
 import { siteDeadline, siteScoringInGameweek } from "../../../convex/scoring/siteVersions";
 import { DAY_MS, WEEK_MS } from "../../../convex/shared/time";
 import { recordFinal } from "../../../convex/scoring/gameweekFinals";
-import { FPL_SEASON } from "../recorded/plSeasons.payloads";
+import { RECORDED_SEASON } from "../recorded/season.payloads";
 import { KICKS_OFF_IN } from "./leagueRules.harness";
 import { ADMIN, actingAs, type TestConvex } from "./leagues.harness";
 import { EXAMPLE_SET } from "./scoring.example";
@@ -93,13 +93,13 @@ export const holdSiteScoring = (
   {
     scoring,
     kind,
-    season = FPL_SEASON,
+    season = RECORDED_SEASON,
     number = 1,
     at = 0,
   }: Pick<Doc<"siteScoring">, "scoring" | "kind"> & Partial<Pick<Doc<"siteScoring">, "season" | "number">> & { at?: number },
 ) => ctx.db.insert("siteScoring", { scoring, kind, season, number, announcedAt: at, takesEffectAt: at });
 
-/** The site plays the example set, a fix from time 0. Its season is the one before FPL_SEASON, as
+/** The site plays the example set, a fix from time 0. Its season is the one before RECORDED_SEASON, as
  *  the tests holding it have always written it. */
 export const holdExampleScoring = (ctx: MutationCtx) =>
-  holdSiteScoring(ctx, { scoring: structuredClone(EXAMPLE_SET) as StoredScoringSet, kind: "fix", season: FPL_SEASON - 1 });
+  holdSiteScoring(ctx, { scoring: structuredClone(EXAMPLE_SET) as StoredScoringSet, kind: "fix", season: RECORDED_SEASON - 1 });

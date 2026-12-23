@@ -1,11 +1,13 @@
 import { useState } from "react";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { DEFAULT_PERIOD } from "../../convex/scouting/periods";
+import { bidsClosedAt } from "../../convex/waivers/runsAhead";
 import { namedPlayers } from "./findPlayers";
 import { Loading, PAGE_STACK, PageSection, PanelNote } from "../ui/Panel";
 import { PlateTabs } from "../ui/PlateTabs";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { useListSort } from "../shared/useListSort";
+import { useMinute } from "../shared/useMinute";
 import { ComparePanel } from "./ComparePanel";
 import { Filters } from "./Filters";
 import { PlayersTable, type ListSort, type ListSortColumn } from "./PlayersTable";
@@ -79,7 +81,10 @@ function PlayersTab({ league, seam }: { league: LeagueSummary; seam: ScoutingSea
   const [selected, setSelected] = useState<ListedPlayer | null>(null);
   const list = useLastLoaded(seam.usePlayersList(league.leagueId, filters, sort, stat?.stat ?? null, period, selected?.code));
   const shortlist = seam.useShortlist(league.leagueId);
-  const bidOrder = seam.useWaivers(league.leagueId)?.type;
+  const waivers = seam.useWaivers(league.leagueId);
+  const minute = useMinute();
+  // Nothing on who bids first while bids have closed and not settled (S08.39).
+  const bidOrder = waivers === undefined || bidsClosedAt(waivers.runs[0] ?? null, minute) ? undefined : waivers.type;
   const shortlisted = new Set((shortlist ?? []).map(({ code }) => code));
   const [compare, setCompare] = useState(NO_COMPARE);
   const comparing = compare.kind === "pickingSecond";
@@ -88,6 +93,7 @@ function PlayersTab({ league, seam }: { league: LeagueSummary; seam: ScoutingSea
   const comparison = seam.useComparison(league.leagueId, compare.kind === "two" ? compare.codes : null, stat?.stat ?? null, period);
   const compareTwo = (first: number, second: number, yours: boolean) => setCompare({ kind: "two", codes: [first, second], yours });
   const shownSelected = liveSelected(selected, list);
+  seam.useKeepPer90(league.leagueId, stat?.stat ?? null, period, shownSelected !== null);
   const players = list === undefined ? undefined : namedPlayers(list.players, name);
 
   const select = (player: ListedPlayer) => {

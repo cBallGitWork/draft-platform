@@ -1,17 +1,20 @@
 import { useState } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
+import { BesideLabel } from "../ui/BesideLabel";
 import { Problem, Status } from "../ui/Panel";
 import { useChange } from "../shared/useChange";
 import type { CardAction, PlayerCard, PlayerCardSeam } from "./seam";
 import {
   bidInWords,
   bidOrderWords,
+  bidsClosedWords,
   claimWords,
   confirmDropWords,
   dropNobodyWords,
   dropWords,
   keepWords,
   pickUpWords,
+  undraftedHeldWords,
   whoGoesLabel,
   withdrawWords,
 } from "./words";
@@ -21,6 +24,8 @@ const WHO_GOES_ID = "waiver-who-goes";
 /** The card's claim or drop (#1200; spec/12, the player card's actions; spec/08): Drop for a player
  *  in the manager's squad, asked once more before he goes; Claim for one on waivers, saying the run
  *  that can first take him; Pick up for a free agent; the last two naming who goes, or nobody.
+ *  One nobody drafted, still to go on waivers, says bids aren't open yet (S08.38), and one whose bids
+ *  have closed but not settled says so (S08.39), unless he has just put one in, still his to withdraw.
  *  Nothing for another team's player, for someone who runs no team, nor while it loads. Whether the
  *  change is open now is the server's to say, so a refusal says why. Scouting's selected player's
  *  panel offers it too, and Scouting's compare its claim or pickup alone, with who goes `fixed`. */
@@ -49,11 +54,14 @@ export function WaiverAction({
   // Once he has gone (or left by a trade), Drop asks again the next time he is in the squad (#1437).
   if (confirming && action?.kind !== "drop") setConfirming(false);
   if (action === undefined || action.kind === "none" || (fixed !== undefined && action.kind === "drop")) return null;
+  if (action.kind === "held") return <p className={`text-soft ${className}`}>{undraftedHeldWords(card.name)}</p>;
   // A choice made for a claim is dropped once the player turns free agent, and the other way round.
   const kind = action.kind;
   const setWhoGoes = (code: number | null) => setChoice({ kind, code });
-  const fixedDrops = action.kind !== "drop" && action.squad.some(({ playerCode }) => playerCode === fixed?.drops?.code) ? (fixed?.drops ?? null) : null;
-  const whoGoes = fixed !== undefined ? (fixedDrops?.code ?? null) : choice.kind === kind ? choice.code : null;
+  // Nobody goes in place of one who has left the squad, as when he is dropped in another tab.
+  const inSquad = (code: number | null | undefined) => action.kind !== "drop" && action.squad.some(({ playerCode }) => playerCode === code);
+  const fixedDrops = inSquad(fixed?.drops?.code) ? (fixed?.drops ?? null) : null;
+  const whoGoes = fixed !== undefined ? (fixedDrops?.code ?? null) : choice.kind === kind && inSquad(choice.code) ? choice.code : null;
 
   function keep() {
     setConfirming(false);
@@ -63,13 +71,14 @@ export function WaiverAction({
   async function claimOrPickUp(kind: "claim" | "pickUp") {
     setClaimed(null);
     let claimId: Id<"waiverClaims"> | null = null;
-    const made = await change.run(async () => {
-      if (kind === "pickUp") return changes.pickUp(leagueId, card.code, whoGoes);
-      const answer = await changes.claim(leagueId, card.code, whoGoes);
-      if (typeof answer === "string") return answer;
-      claimId = answer.claimId;
-      return null;
-    });
+    const made = await (kind === "pickUp"
+      ? change.run(() => changes.pickUp(leagueId, card.code, whoGoes))
+      : change.run(
+          () => changes.claim(leagueId, card.code, whoGoes),
+          (answer) => {
+            claimId = answer.claimId;
+          },
+        ));
     if (!made) return;
     setWhoGoes(null);
     setClaimed(claimId);
@@ -111,15 +120,21 @@ export function WaiverAction({
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {fixed === undefined && (
+            {action.kind === "claim" && action.closed ? (
+              claimed === null && <span className="text-soft">{bidsClosedWords(card.name)}</span>
+            ) : (
               <>
-                {action.kind === "claim" && <span className="text-soft">{bidOrderWords(action.firstRun, action.order, action.wonBid)}</span>}
-                <WhoGoes squad={action.squad} whoGoes={whoGoes} choose={setWhoGoes} />
+                {fixed === undefined && (
+                  <>
+                    {action.kind === "claim" && <span className="text-soft">{bidOrderWords(action.firstRun, action.order, action.wonBid)}</span>}
+                    <WhoGoes squad={action.squad} whoGoes={whoGoes} choose={setWhoGoes} />
+                  </>
+                )}
+                <button type="button" disabled={change.busy} onClick={() => void claimOrPickUp(action.kind)} className="action">
+                  {fixed !== undefined ? fixed.label(action.kind, fixedDrops?.name ?? null) : action.kind === "claim" ? claimWords : pickUpWords}
+                </button>
               </>
             )}
-            <button type="button" disabled={change.busy} onClick={() => void claimOrPickUp(action.kind)} className="action">
-              {fixed !== undefined ? fixed.label(action.kind, fixedDrops?.name ?? null) : action.kind === "claim" ? claimWords : pickUpWords}
-            </button>
           </div>
         </>
       )}
@@ -133,10 +148,7 @@ type Squad = Extract<CardAction, { squad: unknown }>["squad"];
 function WhoGoes({ squad, whoGoes, choose }: { squad: Squad; whoGoes: number | null; choose: (code: number | null) => void }) {
   if (squad.length === 0) return null;
   return (
-    <span className="flex items-center gap-2">
-      <label htmlFor={WHO_GOES_ID} className="text-soft">
-        {whoGoesLabel}
-      </label>
+    <BesideLabel id={WHO_GOES_ID} label={whoGoesLabel}>
       <select id={WHO_GOES_ID} value={whoGoes ?? ""} onChange={(event) => choose(event.target.value === "" ? null : Number(event.target.value))} className="text-box">
         <option value="">{dropNobodyWords}</option>
         {squad.map(({ playerCode, playerName }) => (
@@ -145,6 +157,6 @@ function WhoGoes({ squad, whoGoes, choose }: { squad: Squad; whoGoes: number | n
           </option>
         ))}
       </select>
-    </span>
+    </BesideLabel>
   );
 }

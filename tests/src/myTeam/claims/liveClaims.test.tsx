@@ -4,7 +4,7 @@
 
 import { renderHook } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
-import { MINUTE_MS } from "../../../../convex/shared/time";
+import { MINUTE_MS, WEEK_MS } from "../../../../convex/shared/time";
 import { liveClaims } from "../../../../src/myTeam/claims/liveClaims";
 import { A_LEAGUE_ID } from "../../../support/src/convexReact.harness";
 import { GAMEWEEK_12_CLOCK, THURSDAYS_RUN, WEDNESDAY_NOON } from "../../../support/src/waiverClock.harness";
@@ -18,7 +18,7 @@ vi.mock("convex/react", async () =>
 
 const CLAIM = { claimId: "claim", teamId: "team", teamName: "Team 1", yours: true, claim: { playerCode: 7 }, drop: null };
 
-test("pending claims are read with no minute, each with the run that can first take its player judged at the minute, null once he is off waivers (S08.14)", () => {
+test("pending claims are read with no minute, each with the run that can first take its player judged at the minute, or once he is off waivers the next run, which fails it (S08.14)", () => {
   vi.useFakeTimers({ now: WEDNESDAY_NOON });
   convex.pending.mockReturnValue([
     { ...CLAIM, claimableFrom: 0 },
@@ -27,7 +27,7 @@ test("pending claims are read with no minute, each with the run that can first t
   convex.clock.mockReturnValue(GAMEWEEK_12_CLOCK);
   expect(renderHook(() => liveClaims.usePendingClaims(A_LEAGUE_ID)).result.current).toEqual([
     { ...CLAIM, run: THURSDAYS_RUN },
-    { ...CLAIM, claimId: "gone", run: null },
+    { ...CLAIM, claimId: "gone", run: THURSDAYS_RUN },
   ]);
   expect(convex.pending).toHaveBeenLastCalledWith({ leagueId: A_LEAGUE_ID });
   expect(convex.clock).toHaveBeenLastCalledWith({ leagueId: A_LEAGUE_ID, hour: WEDNESDAY_NOON });
@@ -64,4 +64,23 @@ test("the pending claims stay loading until the waiver clock has loaded, so no c
   convex.pending.mockReturnValue([{ ...CLAIM, claimableFrom: 0 }]);
   convex.clock.mockReturnValue(undefined);
   expect(renderHook(() => liveClaims.usePendingClaims(A_LEAGUE_ID)).result.current).toBeUndefined();
+});
+
+test("S08.39 a run its time has passed stays the next one, for its bids and in the runs, until it is made; then both name the one after", () => {
+  const passed = THURSDAYS_RUN.at + 3 * MINUTE_MS;
+  vi.useFakeTimers({ now: passed });
+  // Gameweek 12 was over before the run, so it isn't skipped.
+  const last = { ...GAMEWEEK_12_CLOCK, ranAt: THURSDAYS_RUN.at - WEEK_MS };
+  const made = { ...last, ranAt: THURSDAYS_RUN.at };
+  const named = (clock: typeof last) => {
+    convex.pending.mockReturnValue([{ ...CLAIM, claimableFrom: 0 }]);
+    convex.clock.mockReturnValue(clock);
+    const teams = [{ teamId: "team", name: "Team 1", yours: true, tablePlace: 1, points: 0 }];
+    convex.waivers.mockReturnValue({ type: "reverseStandings", orders: [{ ended: 12, teams }], drafted: true, madeAt: null, clock, delayed: false });
+    const [claim] = renderHook(() => liveClaims.usePendingClaims(A_LEAGUE_ID)).result.current!;
+    return { row: claim.run?.at, panel: renderHook(() => liveClaims.useWaivers(A_LEAGUE_ID)).result.current!.runs.map(({ at }) => at) };
+  };
+  expect(named(last)).toEqual({ row: THURSDAYS_RUN.at, panel: [THURSDAYS_RUN.at] });
+  expect(named(made)).toEqual({ row: THURSDAYS_RUN.at + WEEK_MS, panel: [THURSDAYS_RUN.at + WEEK_MS] });
+  vi.useRealTimers();
 });

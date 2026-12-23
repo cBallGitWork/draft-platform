@@ -7,7 +7,7 @@ import { FEED_RUN_TABLES, feedValidator, type Feed } from "../shared/feedSchedul
 import { BATCH_SIZE, FAILURE_KEPT_MS, LATEST_RUNS, SUCCESS_KEPT_MS } from "../shared/syncRuns";
 
 // Pruning the feeds' run logs (#146): every run of a sync or tick is a row, and nothing else ever
-// deletes one, so liveStatsTicks alone would gain 40-50 thousand a season. A row goes once it is
+// deletes one, so sportmonksLiveTicks alone would gain 40-50 thousand a season. A row goes once it is
 // older than its retention (syncRuns.ts), but three kinds always stay:
 // - a feed's newest `LATEST_RUNS`, which each `latest` reads back;
 // - a failure younger than `FAILURE_KEPT_MS`, a run with one failed match counting as a failure;
@@ -21,14 +21,11 @@ import { BATCH_SIZE, FAILURE_KEPT_MS, LATEST_RUNS, SUCCESS_KEPT_MS } from "../sh
 
 /** The order the run logs are pruned in: the live tick's first, as they have by far the most rows. */
 export const PRUNE_ORDER = [
-  "liveStats",
+  "sportmonksLive",
   "teamStats",
   "thresholdSteps",
   "teamSheets",
-  "football",
-  "positions",
   "matchStats",
-  "sportmonksLive",
   "sportmonks",
   "sportmonksPositions",
 ] as const satisfies readonly Feed[];

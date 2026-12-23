@@ -12,6 +12,10 @@ export const GAMEWEEK_12_CLOCK: HeldWaiverClock = {
   laterRuns: [],
   gameweeks: [{ gameweek: 12, deadline: Date.UTC(2027, 0, 14, 10, 0) }],
   underWay: [],
+  lastEnded: null,
+  ranAt: null,
+  earlierRuns: [],
+  timed: true,
   orders: [{ since: null, order: "reverseStandings" }],
 };
 

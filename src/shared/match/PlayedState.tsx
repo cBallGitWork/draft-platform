@@ -1,7 +1,7 @@
 import type { PlayingState } from "../../../convex/football/matchScores";
 import { clockWords, fullTime, halfTime } from "./words";
 
-type Played = { state: PlayingState | "fullTime"; clockLabel: string | null; minutes: number | null };
+type Played = { state: PlayingState | "fullTime"; minutes: number | null };
 
 /** Whether a match's newest score says it has kicked off. */
 export const hasKickedOff = <Score extends { state: string }>(score: Score | null): score is Score & Played => score !== null && score.state !== "upcoming";
@@ -12,13 +12,13 @@ export const hasKickedOff = <Score extends { state: string }>(score: Score | nul
 export function PlayedState({ score, long }: { score: Played; long: boolean }) {
   switch (score.state) {
     case "live":
-      return <span className="font-semibold text-derived">{clockWords(score.state, score.clockLabel, score.minutes)}</span>;
+      return <span className="font-semibold text-derived">{clockWords(score.state, score.minutes)}</span>;
     case "halfTime":
       return long ? (
         <span className="font-semibold text-derived">{halfTime.long}</span>
       ) : (
         <abbr title={halfTime.long} className="font-semibold text-derived no-underline">
-          {clockWords(score.state, score.clockLabel, score.minutes)}
+          {clockWords(score.state, score.minutes)}
         </abbr>
       );
     case "fullTime":

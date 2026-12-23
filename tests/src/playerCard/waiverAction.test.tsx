@@ -11,11 +11,14 @@ import type { CardAction } from "../../../src/playerCard/seam";
 import {
   bidInWords,
   bidOrderWords,
+  bidsClosedWords,
   claimWords,
   confirmDropWords,
+  dropNobodyWords,
   dropWords,
   keepWords,
   pickUpWords,
+  undraftedHeldWords,
   whoGoesLabel,
   withdrawWords,
 } from "../../../src/playerCard/words";
@@ -29,7 +32,7 @@ const SQUAD = [
   { playerCode: 2002, playerName: "Wissa" },
 ];
 /** Reverse table order, the caller's team with no win holding it at the back. */
-const REVERSE = { order: "reverseStandings", wonBid: false } as const;
+const REVERSE = { closed: false, order: "reverseStandings", wonBid: false } as const;
 const withAction = (playerCode: number, action: CardAction, waiverRefusal: string | null = null) => ({ ...HELD, actions: new Map([[playerCode, action]]), waiverRefusal });
 
 describe("a player in the manager's squad", () => {
@@ -67,6 +70,40 @@ describe("a player in the manager's squad", () => {
   });
 });
 
+it("S08.38: a player nobody drafted, still waiting to go on waivers, says bids aren't open yet, with no button to sign or bid", async () => {
+  openCard(RICE, withAction(RICE.code, { kind: "held" }));
+  expect(await screen.findByText(undraftedHeldWords(RICE.name))).toBeTruthy();
+  for (const name of [pickUpWords, claimWords]) expect(screen.queryByRole("button", { name })).toBeNull();
+  expect(screen.queryByLabelText(whoGoesLabel)).toBeNull();
+});
+
+describe("S08.39: a player whose bids have closed, his run still to be made", () => {
+  const CLOSED: CardAction = { kind: "claim", firstRun: FIRST_RUN, squad: SQUAD, ...REVERSE, closed: true };
+
+  it("says bids have closed, with no bid to make and nothing on who bids first", async () => {
+    openCard(RICE, withAction(RICE.code, CLOSED));
+    expect((await screen.findByText(bidsClosedWords(RICE.name))).textContent).toBe("Bids on Rice have closed. If nobody wins him, he's a free agent once bids settle."); // one-home-ok: pins the whole line a manager reads
+    expect(screen.queryByRole("button", { name: claimWords })).toBeNull();
+    expect(screen.queryByLabelText(whoGoesLabel)).toBeNull();
+    expect(screen.queryByText(/bids first/)).toBeNull();
+  });
+
+  it("keeps a bid just put in his to withdraw, saying bids have closed only once he has", async () => {
+    const actions = new Map<number, CardAction>([[RICE.code, { ...CLOSED, closed: false }]]);
+    const app = openCard(RICE, { ...HELD, actions });
+    const bid = await screen.findByRole("button", { name: claimWords });
+    // The card redraws as the bid lands, its minute over by then.
+    actions.set(RICE.code, CLOSED);
+    await userEvent.click(bid);
+    const withdraw = await screen.findByRole("button", { name: withdrawWords });
+    expect(screen.queryByRole("button", { name: claimWords })).toBeNull();
+    expect(screen.queryByText(bidsClosedWords(RICE.name))).toBeNull();
+    await userEvent.click(withdraw);
+    expect(app.playerCard.waiverChanges.withdraw).toHaveBeenCalledWith(league.leagueId, A_CLAIM_ID);
+    expect(await screen.findByText(bidsClosedWords(RICE.name))).toBeTruthy();
+  });
+});
+
 describe("a player on waivers", () => {
   it("says the run that can first take him, and claims him naming who goes", async () => {
     const app = openCard(RICE, withAction(RICE.code, { kind: "claim", firstRun: FIRST_RUN, squad: SQUAD, ...REVERSE }));
@@ -99,12 +136,12 @@ describe("S08.32: beside the bid, when bids settle and who bids first (#2648)", 
   });
 
   it("under rotating, the last team to win a bid goes to the back", async () => {
-    openCard(RICE, withAction(RICE.code, { kind: "claim", firstRun: FIRST_RUN, squad: [], order: "rotating", wonBid: true }));
+    openCard(RICE, withAction(RICE.code, { kind: "claim", firstRun: FIRST_RUN, squad: [], closed: false, order: "rotating", wonBid: true }));
     expect(await screen.findByText(/^Bids settle .+\. Bid order rotates: the last team to win a bid goes to the back\.$/)).toBeTruthy();
   });
 
   it("a team that has won one this gameweek under reverse table order is told it goes to the back", async () => {
-    openCard(RICE, withAction(RICE.code, { kind: "claim", firstRun: FIRST_RUN, squad: [], order: "reverseStandings", wonBid: true }));
+    openCard(RICE, withAction(RICE.code, { kind: "claim", firstRun: FIRST_RUN, squad: [], closed: false, order: "reverseStandings", wonBid: true }));
     expect(await screen.findByText(/^Bids settle .+\. Bottom of the table bids first\. A team that wins a bid goes to the back until the gameweek ends\.$/)).toBeTruthy();
   });
 
@@ -140,6 +177,16 @@ describe("a free agent", () => {
     app.becomes({ ...manager });
     await userEvent.click(await screen.findByRole("button", { name: pickUpWords }));
     expect(app.playerCard.waiverChanges.pickUp).toHaveBeenCalledWith(league.leagueId, RICE.code, null);
+  });
+
+  it("names nobody to go once the one chosen has left the squad, as the box then shows", async () => {
+    const app = openCard(RICE, withAction(RICE.code, { kind: "pickUp", squad: SQUAD }));
+    await userEvent.selectOptions(await screen.findByLabelText(whoGoesLabel), "Wissa");
+
+    app.playerCard.showActions(new Map([[RICE.code, { kind: "pickUp", squad: SQUAD.filter(({ playerName }) => playerName !== "Wissa") }]]));
+    expect(screen.getByLabelText<HTMLSelectElement>(whoGoesLabel).selectedOptions[0]?.text).toBe(dropNobodyWords);
+    await userEvent.click(screen.getByRole("button", { name: pickUpWords }));
+    expect(app.playerCard.waiverChanges.pickUp).toHaveBeenCalledExactlyOnceWith(league.leagueId, RICE.code, null);
   });
 });
 

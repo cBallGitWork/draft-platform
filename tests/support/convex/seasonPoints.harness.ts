@@ -37,8 +37,8 @@ export const SAKA_GW2 = { minutes: 64, goals_scored: 2, assists: 1 };
 export const RICE_GW1 = { minutes: 90, goals_scored: 1 };
 export const PALMER_GW1 = { minutes: 90, assists: 2 };
 
-export const record = (playerCode: number, fixtureCode: number, stats: Record<string, number>, pl = true) =>
-  completeRecord(playerCode, fixtureCode, stats, { pl });
+export const record = (playerCode: number, fixtureCode: number, stats: Record<string, number>, arrived = true) =>
+  completeRecord(playerCode, fixtureCode, stats, { arrived });
 
 export interface PointsLeague {
   t: TestConvex;
@@ -58,8 +58,8 @@ export async function seasonPointsLeague({ classic = false } = {}): Promise<Poin
     for (const each of [
       record(SAKA.code, GW1.code, SAKA_GW1),
       record(SAKA.code, GW2.code, SAKA_GW2),
-      record(SAKA.code, LAST_SEASON.code, { minutes: 90, goals_scored: 3 }),
-      // Only FPL's part has arrived, so it isn't priced yet.
+      completeRecord(SAKA.code, LAST_SEASON.code, { minutes: 90, goals_scored: 3 }, { season: 2025 }),
+      // Not arrived, so it isn't priced yet.
       record(SAKA.code, GW3.code, { minutes: 90, goals_scored: 4 }, false),
       record(RICE.code, GW1.code, RICE_GW1),
       record(PALMER.code, GW1.code, PALMER_GW1),

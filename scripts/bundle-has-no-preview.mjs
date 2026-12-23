@@ -18,7 +18,7 @@ const DIST = process.argv[2] ?? "dist";
 const SOURCES = (process.env.PREVIEW_CHECK_SOURCES ?? "src,convex").split(",");
 
 /** A string only that preview module holds, by its path; null for one that holds no data of its
- *  own (its words are the app's, its rules row src/rules/preview.ts's, its teams
+ *  own (its words are the app's, its match page src/premierLeague/matchPreview.ts's, its rules row src/rules/preview.ts's, its teams
  *  src/shared/preview.ts's, its players Scouting's). */
 const NEEDLES = {
   "src/app/preview.ts": "preview-sunday-league",
@@ -41,7 +41,7 @@ const NEEDLES = {
   "src/patches/preview.ts": "preview-patch-",
   "src/playerCard/preview.ts": "The feed gave his assist to Odegaard",
   "src/premierLeague/matchPreview.ts": "41' GOAL Enciso",
-  "src/premierLeague/preview.ts": "45+2'00",
+  "src/premierLeague/preview.ts": null,
   "src/rules/preview.ts": "preview-rules",
   "src/scoring/preview.ts": null,
   "src/scouting/preview.ts": "Vicario",

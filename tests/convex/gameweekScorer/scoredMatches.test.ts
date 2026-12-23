@@ -30,6 +30,7 @@ import {
   GREALISH,
 } from "../../support/convex/gameweekScores.harness";
 import { fullTimeRecords, liveRecords, lockMatch } from "../../support/convex/gameweekScoresMatch.harness";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 
 // A player's matches as his team scored them (#577; spec/12, Squad): the Squad tab reads them from
 // teamInGameweek, auto-subs and overrides included, so the gameweek points a team's players are
@@ -213,6 +214,7 @@ async function doubleGameweek(rule: DoubleGameweekRule, second: (first: Record<s
   await fullTimeRecords(league, records);
   await league.t.mutation(internal.stats.matchStats.upsertMatch, {
     fixtureCode: SECOND_MATCH,
+    competition: PREMIER_LEAGUE,
     readAt: LEAGUE_FULL_TIME_READ,
     records: [{ ...hisFirst, fixtureCode: SECOND_MATCH, stats: second(hisFirst.stats) }],
   });

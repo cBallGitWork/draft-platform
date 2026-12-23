@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { ConvexError } from "convex/values";
 import { api } from "../../../convex/_generated/api";
 import { FIRST_PLATFORM_SETTINGS } from "../../../convex/admin/platformSettingDefaults";
-import { FPL_SEASON } from "../../support/recorded/plSeasons.payloads";
+import { RECORDED_SEASON } from "../../support/recorded/season.payloads";
 import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
 import { LONDON_ZONE } from "../../../convex/shared/moments";
 import { deletes, leagueWithPeople } from "../../support/convex/leagueDeletion.harness";
@@ -44,7 +44,7 @@ beforeEach(async () => {
   const beingDeleted = await leagueWithPeople(t, "A league being deleted");
   await deletes(t, COMMISSIONER, beingDeleted);
   // Dismissing a banner needs a version of the site's scoring.
-  const versionId = await t.run((ctx) => holdSiteScoring(ctx, { scoring: FIRST_SCORING, kind: "patch", season: FPL_SEASON, number: 1, at: Date.now() }));
+  const versionId = await t.run((ctx) => holdSiteScoring(ctx, { scoring: FIRST_SCORING, kind: "patch", season: RECORDED_SEASON, number: 1, at: Date.now() }));
   // Marking feedback read and deleting it need a message.
   const feedbackId = await t.run((ctx) => ctx.db.insert("feedback", { from: ANN, at: Date.now(), message: "Love it" }));
   // Changing the Guide needs a section with an entry in it.
@@ -179,6 +179,8 @@ beforeEach(async () => {
       "scoring/siteScoring:withdraw": () => caller.mutation(api.scoring.siteScoring.withdraw, { versionId }),
       "scouting/clubSquad:ofClub": () => caller.query(api.scouting.clubSquad.ofClub, { leagueId, clubCode: SOME_CODE }),
       "scouting/compare:players": () => caller.query(api.scouting.compare.players, { leagueId, codes: [SOME_CODE], stat: null }),
+      "scouting/per90:areaOf": () => caller.query(api.scouting.per90.areaOf, { leagueId, playerCode: SOME_CODE }),
+      "scouting/per90:everyone": () => caller.query(api.scouting.per90.everyone, { leagueId, stat: null, period: "season" }),
       "scouting/per90:figures": () => caller.query(api.scouting.per90.figures, { leagueId, playerCode: SOME_CODE, stat: null }),
       "scouting/playersList:list": () => caller.query(api.scouting.playersList.list, { leagueId, clubCode: null, stat: null }),
       "scouting/scouts:mine": () => caller.query(api.scouting.scouts.mine, { leagueId }),

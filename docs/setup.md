@@ -138,7 +138,7 @@ it stops. In order, it:
   priority; one still missing after it is added fails the line, naming it), and asks Resend
   to check them, waiting up to five minutes; DNS can take longer, and then the line says
   `not yet` and the rest still runs;
-- runs the player-positions sync once;
+- runs the player-positions sync once, from Sportmonks (it needs `SPORTMONKS_API_TOKEN` set);
 - connects the Vercel project to this GitHub repository, so each merge to `main` goes live and
   Vercel tells GitHub when it has (if Vercel's GitHub app isn't installed on the repository yet,
   this line fails saying so: install it, then run again);
@@ -229,7 +229,9 @@ emptying, from this checkout, with nothing to deploy first. Every table has a ru
 emptied, emptied on live only (the leagues), kept, or kept in part. It says which deployment it
 has reached, checks that against the site you name, and changes nothing until its name is typed.
 
-1. Live only: stop the timed jobs, `npx convex env remove TIMED_JOBS_ON --prod`.
+1. Before the new code merges, hold live where it is: `gh workflow disable promote.yml`, as Convex
+   would refuse the new code while live holds an old row (off since 23 Dec 2026). Then, for live's
+   own turn, stop its timed jobs: `npx convex env remove TIMED_JOBS_ON --prod`.
 2. Take a backup the same day, into a private folder outside the repo, as it holds people's emails:
    `npx convex export --path <folder>/staging-before.zip`, or for live
    `npx convex export --prod --path <folder>/live-before.zip`. Don't copy the file:
@@ -245,6 +247,39 @@ has reached, checks that against the site you name, and changes nothing until it
    copies the dates each round began and ended.
 6. Before the Sportmonks token goes on, `node scripts/fresh-start.mjs competitions --site staging`
    sets the Premier League on and Scotland off.
+7. Staging only, once the new code and the token are on: nothing loads by itself there, as its timed
+   jobs are off. Let Sportmonks through (`OUTSIDE_WORLD_ALLOWS`, below), then read the clubs,
+   players and fixtures by hand:
+   `npx convex run football/sportmonks/sportmonksSync:run '{"trigger":"manual"}'`. Then the
+   positions: `npx convex run football/sportmonks/sportmonksPositionsSync:run '{"trigger":"manual"}'`,
+   which carries on by itself until every match is read. Check both on the feeds page.
+   Live only, once `check-empty` passes and step 6 is done: `gh workflow enable promote.yml`, then
+   `gh workflow run promote.yml --ref main` moves it to the new code and turns its timed jobs back
+   on. Once that build passes, put the token on (`npx convex env set SPORTMONKS_API_TOKEN --prod`,
+   pasted when asked), then run the same two reads with `--prod` after `run` and
+   `'{"trigger":"cron"}'` for the first, which sets up the live reads.
+8. Both sites, after step 7's reads: load this season's played matches with
+   `npx convex run football/sportmonks/sportmonksReload:season '{"competition":8}'` (`--prod` after
+   `run` for live). It carries on by itself, ten matches a call, and works out season totals, points
+   and stars once at the end; its last log line names any match still not locked. If it stops, run
+   the same command again: it carries on from what is held. To stop it, cancel its next step on
+   Convex's Schedules page, or load a few first with `'{"competition":8,"atMost":10}'`. On staging,
+   `npx convex run football/sportmonks/sportmonksLateStats:run '{"trigger":"manual"}'` then reads
+   any match it left, ten a run. On live, run the load straight after the first six-hourly read, or
+   leave `TIMED_JOBS_ON` unset until it has finished: the timed late stats would otherwise reach
+   some old matches first and date their locks, and so their gameweeks, the day of the load.
+9. Both sites, once step 8 has finished: load the past seasons, one at a time and newest first, so a
+   man no longer in the league is held under his last club:
+   `npx convex run football/sportmonks/sportmonksReload:season '{"competition":8,"season":2025}'`,
+   then the same with 2024 (the year each season starts), once 2025's log says `done`. Our plan
+   sends none before 2024/25. It stops, carries on and tries a few first just as step 8 does. Nothing of
+   this season moves but the stars, which count 2025's matches. The log names any match not locked
+   (no late stats read these: run the season again) and, before 2024/25, any card Sportmonks gave to
+   no player in the match.
+10. Both sites, last: count what was loaded.
+   `npx convex run football/sportmonks/sportmonksReloadCheck:run '{"competition":8}'` (`--prod` after
+   `run` for live) changes nothing. `ok` must be true and `seasons` must list this season and each one loaded; if not,
+   `problems` names each thing missing. On staging, close the door again after.
 
 To undo an emptying before new code goes on, put back that site's own backup. Without `--prod` the
 command always lands on staging, so live's backup would overwrite staging and leave live empty:

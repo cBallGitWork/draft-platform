@@ -1,6 +1,6 @@
 // The admin's dashboard in the preview (src/app/preview.ts): a new signing, a man whose starts wait, a
 // position flagged and one removed, four clubs, one with no colours yet, a search that finds one player with positions
-// from all three sources, one of them flagged, and a match moved into the gameweek typed. On the feeds page, FPL's sync late, match stats
+// from all three sources, one of them flagged, and a match moved into the gameweek typed. On the feeds page, the football sync late, match stats
 // failing, a match behind and a correction after the lock. On the Availability tab, three players
 // set by hand over the feed, and the one a search finds, set by none (the approved auto-team picture).
 
@@ -11,7 +11,7 @@ import { miniBeta, previewSays, proLeague } from "../shared/preview";
 import type { AdminSeam, AvailabilityRow, FeedsReport, GameweekMatch, MatchMoveLogRow, PositionsQueue } from "./seam";
 
 const queue: PositionsQueue = {
-  newSignings: [{ code: 1, name: "Steur", fullName: "Jacob Steur", clubCode: 4, label: "Centre Central Midfielder" }],
+  newSignings: [{ code: 1, name: "Steur", fullName: "Jacob Steur", clubCode: 4, label: "Central Midfield" }],
   waiting: [{ code: 2, name: "Barnes", fullName: "Harvey Barnes", clubCode: 4, proposals: ["W"] }],
   flagged: [{ code: 3, name: "Woltemade", fullName: "Nick Woltemade", clubCode: 4, position: "ST", startsElsewhere: 4 }],
   removed: [{ code: 4, name: "Joelinton", fullName: "Joelinton Cássio Apolinário de Lira", clubCode: 4, position: "ST" }],
@@ -30,16 +30,17 @@ const hullEverton = { fixtureCode: 2561902, match: { home: "Hull City", away: "E
 const feeds: FeedsReport = {
   now,
   feeds: [
-    { feed: "football", state: "late", lastRunAt: now - 9 * HOUR_MS, lastSuccessAt: now - 9 * HOUR_MS, lastError: null },
-    { feed: "positions", state: "notScheduled", lastRunAt: now - 50 * HOUR_MS, lastSuccessAt: now - 50 * HOUR_MS, lastError: null },
+    { feed: "sportmonks", competition: "Premier League", state: "late", lastRunAt: now - 9 * HOUR_MS, lastSuccessAt: now - 9 * HOUR_MS, lastError: null },
+    { feed: "sportmonksPositions", competition: "Premier League", state: "fine", lastRunAt: now - 20 * HOUR_MS, lastSuccessAt: now - 20 * HOUR_MS, lastError: null },
     {
       feed: "matchStats",
+      competition: "Premier League",
       state: "failing",
       lastRunAt: now - 10 * MINUTE_MS,
       lastSuccessAt: now - 3 * HOUR_MS,
-      lastError: { at: now - 10 * MINUTE_MS, error: "gameweek 8's reads failed: https://footballapi.pulselive.com/football/fixtures answered 503" },
+      lastError: { at: now - 10 * MINUTE_MS, error: "gameweek 8's reads failed: https://api.sportmonks.com/v3/football/fixtures answered 503" },
     },
-    { feed: "liveStats", state: "fine", lastRunAt: now - 26 * HOUR_MS, lastSuccessAt: now - 26 * HOUR_MS, lastError: null },
+    { feed: "sportmonksLive", competition: "Premier League", state: "fine", lastRunAt: now - 26 * HOUR_MS, lastSuccessAt: now - 26 * HOUR_MS, lastError: null },
   ],
   behind: [{ ...hullEverton, fullTimeAt: now - 3 * HOUR_MS }],
   moreBehind: false,

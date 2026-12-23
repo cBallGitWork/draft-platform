@@ -100,11 +100,15 @@ export async function begin(ctx: MutationCtx, league: Doc<"leagues">, draft: Doc
 /** The commissioner sets the date the draft starts, or clears it with null, so the draft waits for
  *  him to press start. Refused once it has started, for a date not in the future, and for a league
  *  the draft couldn't start in, but for its squads: one still holding players can be emptied before
- *  the date comes (Craig, 11 Nov 2026, on #1459). The whole league is told (S04.31). */
+ *  the date comes (Craig, 11 Nov 2026, on #1459). `from` is the date it was typed over: once that
+ *  has changed nothing is saved, and it answers with the date now (`setNow`), which a second save
+ *  can be typed over; it is asked last, so that save is one that can be made. The date now being
+ *  the one asked for already, there's nothing to save. A page opened before pages sent `from`
+ *  leaves it out, and replaces any date. The whole league is told (S04.31). */
 export const setStart = mutation({
-  args: { leagueId: v.id("leagues"), startsAt: v.union(v.number(), v.null()) },
-  returns: v.null(),
-  handler: async (ctx, { leagueId, startsAt }) => {
+  args: { leagueId: v.id("leagues"), startsAt: v.union(v.number(), v.null()), from: v.optional(v.union(v.number(), v.null())) },
+  returns: v.union(v.null(), v.object({ setNow: v.union(v.number(), v.null()) })),
+  handler: async (ctx, { leagueId, startsAt, from }) => {
     const { email, league } = await runnerOf(ctx, leagueId);
     const draft = await draftOf(ctx, leagueId);
     if (draft?.started !== undefined) refuse(draftStartRefusals.started);
@@ -113,6 +117,8 @@ export const setStart = mutation({
       const can = await startable(ctx, leagueId);
       if (can.refusal !== null) refuse(can.refusal);
     }
+    const setNow = draft?.startsAt ?? null;
+    if (from !== undefined && from !== setNow) return startsAt === setNow ? null : { setNow };
     await scheduleStart(ctx, leagueId, draft, startsAt);
     await tellStartDate(ctx, league, email, startsAt);
     return null;

@@ -23,14 +23,17 @@ import {
   joinedWords,
   linkHint,
   loadingWords,
+  newTeamWords,
   noTeamWords,
   notYoursWords,
+  pickATeamWords,
   requestsCutWords,
   requestsWords,
   waitingStrip,
 } from "../../../src/joining/words";
 
 const TEAM_2 = "team-2" as Id<"teams">;
+const TEAM_3 = "team-3" as Id<"teams">;
 const inviteRow = (inviteId: string, email: string) =>
   ({ inviteId: inviteId as Id<"invites">, email, teamName: null, delivery: "sent", expiresAt: Date.now() + DAY_MS, joinedTeamName: null, couldNotJoin: null }) as const;
 
@@ -56,6 +59,9 @@ const page: InvitesPageData = {
 
 const openPage = (invitesPage: InvitesPageData | null = page) =>
   openApp(invitesPath(league.leagueId), commissioner, { joining: { invitesPage } });
+/** The page with two vacated teams, and then with one of them filled by a co-commissioner. */
+const TWO_FREE: InvitesPageData = { ...page, teams: [...page.teams, { teamId: TEAM_3, name: "Kroos Control", managerEmail: null }] };
+const SAKA_POTATOES_FILLED: InvitesPageData = { ...TWO_FREE, teams: TWO_FREE.teams.map((team) => (team.teamId === TEAM_2 ? { ...team, managerEmail: "hal@example.com" } : team)) };
 const inviteItem = (email: string) => within(screen.getByRole("list", { name: emailInvitesWords.listLabel })).getByText(email).closest("li")!;
 
 describe("the invites page", () => {
@@ -151,6 +157,45 @@ describe("inviting by email", () => {
     expect((screen.getByRole("textbox", { name: emailInvitesWords.emailLabel }) as HTMLInputElement).value).toBe("fay@example.com");
   });
 
+  it("asks for another team once the one picked has gone, and invites nobody until one is picked", async () => {
+    const app = openPage(TWO_FREE);
+    await userEvent.type(await screen.findByRole("textbox", { name: emailInvitesWords.emailLabel }), "gus@example.com");
+    const box = screen.getByRole<HTMLSelectElement>("combobox", { name: emailInvitesWords.teamLabel });
+    await userEvent.selectOptions(box, "Saka Potatoes");
+    app.joining.showInvitesPage(SAKA_POTATOES_FILLED);
+
+    const send = screen.getByRole<HTMLButtonElement>("button", { name: emailInvitesWords.send });
+    expect(send.disabled).toBe(true);
+    expect(box.selectedOptions[0].text).toBe(pickATeamWords);
+
+    // "A new team" is a pick like any other, not the unpicked line.
+    await userEvent.selectOptions(box, newTeamWords);
+    await userEvent.click(send);
+    expect(app.joining.invite).toHaveBeenCalledExactlyOnceWith(league.leagueId, "gus@example.com", null);
+  });
+
+  it("asks for a team once the one it first showed has gone, though nobody touched the box: a new team, when the league fills up", async () => {
+    const app = openPage(TWO_FREE);
+    await userEvent.type(await screen.findByRole("textbox", { name: emailInvitesWords.emailLabel }), "gus@example.com");
+    const box = screen.getByRole<HTMLSelectElement>("combobox", { name: emailInvitesWords.teamLabel });
+    expect(box.selectedOptions[0].text).toBe(newTeamWords);
+    app.joining.showInvitesPage({ ...TWO_FREE, hasRoom: false });
+
+    expect(box.selectedOptions[0].text).toBe(pickATeamWords);
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: emailInvitesWords.send }).disabled).toBe(true);
+  });
+
+  it("with no team at first, starts on the first that comes free, and holds that one", async () => {
+    const app = openPage({ ...TWO_FREE, hasRoom: false, teams: [page.teams[0]] });
+    await screen.findByRole("textbox", { name: emailInvitesWords.emailLabel });
+    app.joining.showInvitesPage({ ...TWO_FREE, hasRoom: false });
+    const box = screen.getByRole<HTMLSelectElement>("combobox", { name: emailInvitesWords.teamLabel });
+    expect(box.selectedOptions[0].text).toBe("Saka Potatoes");
+
+    app.joining.showInvitesPage({ ...SAKA_POTATOES_FILLED, hasRoom: false });
+    expect(box.selectedOptions[0].text).toBe(pickATeamWords);
+  });
+
   it("in a full league with no vacated team, offers no team and sends nothing", async () => {
     openPage({ ...page, hasRoom: false, teams: [page.teams[0]] });
     expect((await screen.findAllByText(noTeamWords)).length).toBeGreaterThan(0);
@@ -187,6 +232,31 @@ describe("join requests", () => {
 
     await userEvent.click(screen.getByRole("button", { name: requestsWords.refuseLabel("eve@example.com") }));
     expect(app.joining.refuse).toHaveBeenCalledWith("request-eve");
+  });
+
+  it("never approves to a team the commissioner didn't pick, once the one he picked has gone", async () => {
+    const app = openPage({ ...TWO_FREE, hasRoom: false });
+    const box = await screen.findByRole<HTMLSelectElement>("combobox", { name: requestsWords.teamLabel("eve@example.com") });
+    await userEvent.selectOptions(box, "Saka Potatoes");
+    app.joining.showInvitesPage({ ...SAKA_POTATOES_FILLED, hasRoom: false });
+
+    const approve = screen.getByRole<HTMLButtonElement>("button", { name: requestsWords.approveLabel("eve@example.com") });
+    expect(approve.disabled).toBe(true);
+    expect(box.selectedOptions[0].text).toBe(pickATeamWords);
+
+    await userEvent.selectOptions(box, "Kroos Control");
+    await userEvent.click(approve);
+    expect(app.joining.approve).toHaveBeenCalledExactlyOnceWith("request-eve", TEAM_3);
+  });
+
+  it("never approves to a team the commissioner never saw, once the one the box first showed has gone", async () => {
+    const app = openPage({ ...TWO_FREE, hasRoom: false });
+    const box = await screen.findByRole<HTMLSelectElement>("combobox", { name: requestsWords.teamLabel("eve@example.com") });
+    expect(box.selectedOptions[0].text).toBe("Saka Potatoes");
+    app.joining.showInvitesPage({ ...SAKA_POTATOES_FILLED, hasRoom: false });
+
+    expect(box.selectedOptions[0].text).toBe(pickATeamWords);
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: requestsWords.approveLabel("eve@example.com") }).disabled).toBe(true);
   });
 
   it("show the day each was asked", async () => {

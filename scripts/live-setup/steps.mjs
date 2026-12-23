@@ -142,7 +142,7 @@ const POSITIONS_STEP = {
     if (ranWell(await setup.tools.convex.run(POSITIONS_SYNC_LATEST))) return ALREADY_DONE;
     await setup.tools.convex.run(POSITIONS_SYNC_RUN, MANUAL_TRIGGER);
     const [newest] = await setup.tools.convex.run(POSITIONS_SYNC_LATEST);
-    if (!newest?.outcome.ok) throw new Error(`the sync ran but failed: ${newest?.outcome.error ?? "it left no row"}`);
+    if (!newest?.outcome.ok) throw new Error(`the sync ran but failed: ${newest?.outcome.error ?? "it left no row, as when SPORTMONKS_API_TOKEN isn't set on the live deployment"}`);
     return DONE;
   },
 };

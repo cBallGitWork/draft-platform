@@ -14,7 +14,7 @@ import { ARSENAL, COVENTRY, completeRecord, insertClubs, insertPlayers, setLines
 // A player's card in a classic league (spec/22, Scoring): his base points come from classic's own
 // set at his line's row, once, never the site's set at each of his positions.
 
-const WINGER = { code: 1001, name: "Saka", fullName: "Bukayo Saka", clubCode: ARSENAL.code, news: "", chanceOfPlaying: null, positions: ["W", "ST"] as Position[] };
+const WINGER = { code: 1001, name: "Saka", fullName: "Bukayo Saka", clubCode: ARSENAL.code, positions: ["W", "ST"] as Position[] };
 const NOW = Date.parse("2026-09-01T12:00:00Z");
 const ARS_COV = { code: 1, gameweek: 1, homeClubCode: ARSENAL.code, awayClubCode: COVENTRY.code, kickoff: Date.parse("2026-08-22T14:00:00Z") };
 

@@ -1,24 +1,24 @@
 // The feeds page's feeds (#35; spec/15 The admin): when each last arrived, and whether it is late,
-// failing, not running yet or run only by hand. A feed that stops silently is the failure to catch.
+// failing or not running yet. A feed that stops silently is the failure to catch.
 
 import { expect, test, vi } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import { lateAfterMs, lateAfterSetting, FEED_SCHEDULES, FEEDS } from "../../../convex/shared/feedSchedule";
 import { RUNS_READ } from "../../../convex/admin/feedStatuses";
-import { ALWAYS_OWED, judgeFeed } from "../../../convex/admin/feedState";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { HOUR_MS, JULY, LINEUPS_OUT_BEFORE_KICKOFF_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import { insertLockedStatus } from "../../support/convex/footballRows.harness";
 import { ADMIN, COMMISSIONER, actingAs } from "../../support/convex/leagues.harness";
 import { feedAt, feedsAt, holdMatch, holdStatus, recordRun, T0 } from "../../support/convex/feeds.harness";
-import { syncRun } from "../../support/convex/footballSync.harness";
-import { recordedFpl } from "../../support/recorded/fpl.payloads";
+import { PREMIER_LEAGUE, premierLeagueOn, SCOTTISH } from "../../support/convex/sportmonks.harness";
+import { syncRun } from "../../support/convex/seasonSync.harness";
+import { recordedOpening } from "../../support/recorded/season.payloads";
 import { expectRefused, freshConvex } from "../../support/convex/test.harness";
 
-const FOOTBALL_LATE_AFTER = lateAfterMs(FEED_SCHEDULES.football);
-const LIVE_LATE_AFTER = lateAfterMs(FEED_SCHEDULES.liveStats);
+const SEASON_LATE_AFTER = lateAfterMs(FEED_SCHEDULES.sportmonks);
+const LIVE_LATE_AFTER = lateAfterMs(FEED_SCHEDULES.sportmonksLive);
 const MATCH_STATS_LATE_AFTER = lateAfterMs(FEED_SCHEDULES.matchStats);
-const POSITIONS_LATE_AFTER = lateAfterMs(FEED_SCHEDULES.positions);
+const POSITIONS_LATE_AFTER = lateAfterMs(FEED_SCHEDULES.sportmonksPositions);
 
 test("the page is the admin's alone", async () => {
   const t = freshConvex();
@@ -35,58 +35,59 @@ test("with no run on record, every feed is not running yet", async () => {
   );
 });
 
-test("a football sync that stops is late once its schedule's interval passes with no success, and fine up to then", async () => {
+test("a six-hourly sync that stops is late once its schedule's interval passes with no success, and fine up to then", async () => {
   vi.useFakeTimers({ now: T0 });
   const t = freshConvex();
-  const { ranAt } = await syncRun(t, recordedFpl(), undefined, "cron");
+  const { ranAt } = await syncRun(t, recordedOpening(), undefined, "cron");
 
-  expect(await feedAt(t, "football", ranAt + FOOTBALL_LATE_AFTER)).toMatchObject({ state: "fine", lastSuccessAt: ranAt });
-  expect(await feedAt(t, "football", ranAt + FOOTBALL_LATE_AFTER + 1)).toMatchObject({ state: "late", lastSuccessAt: ranAt });
+  expect(await feedAt(t, "sportmonks", ranAt + SEASON_LATE_AFTER)).toMatchObject({ state: "fine", lastSuccessAt: ranAt });
+  expect(await feedAt(t, "sportmonks", ranAt + SEASON_LATE_AFTER + 1)).toMatchObject({ state: "late", lastSuccessAt: ranAt });
 });
 
 test("S15.10: a feed is late past the expected gap the admin set, not its schedule's", async () => {
   const t = freshConvex();
-  await t.mutation(internal.admin.platformSettings.setSettings, { [lateAfterSetting("football")]: 60 });
-  await recordRun(t, "football", T0);
+  await t.mutation(internal.admin.platformSettings.setSettings, { [lateAfterSetting("sportmonks")]: 60 });
+  await recordRun(t, "sportmonks", T0);
 
-  expect(await feedAt(t, "football", T0 + HOUR_MS)).toMatchObject({ state: "fine" });
-  expect(await feedAt(t, "football", T0 + HOUR_MS + 1)).toMatchObject({ state: "late" });
-  expect(FOOTBALL_LATE_AFTER).toBeGreaterThan(HOUR_MS);
+  expect(await feedAt(t, "sportmonks", T0 + HOUR_MS)).toMatchObject({ state: "fine" });
+  expect(await feedAt(t, "sportmonks", T0 + HOUR_MS + 1)).toMatchObject({ state: "late" });
+  expect(SEASON_LATE_AFTER).toBeGreaterThan(HOUR_MS);
 });
 
-test("a football sync that finds FPL with no fixtures in the summer is between seasons, never failing (#66)", async () => {
+test("a six-hourly sync that finds no matches in the summer is between seasons, never failing (#66)", async () => {
   vi.useFakeTimers({ now: Date.UTC(2027, JULY, 10) });
   const t = freshConvex();
-  const summer = recordedFpl();
-  summer.fixtures = [];
+  const summer = recordedOpening();
+  summer.schedule = [];
   const { ranAt } = await syncRun(t, summer, undefined, "cron");
 
-  expect(await feedAt(t, "football", ranAt)).toMatchObject({ state: "betweenSeasons", lastSuccessAt: ranAt, lastError: null });
+  expect(await feedAt(t, "sportmonks", ranAt)).toMatchObject({ state: "betweenSeasons", lastSuccessAt: ranAt, lastError: null });
 });
 
 test("a feed whose last run failed is failing, with its error, and keeps its last success", async () => {
   const t = freshConvex();
-  await recordRun(t, "football", T0);
-  await recordRun(t, "football", T0 + HOUR_MS, { error: "FPL answered 503" });
+  await recordRun(t, "sportmonks", T0);
+  await recordRun(t, "sportmonks", T0 + HOUR_MS, { error: "Sportmonks answered 503" });
 
-  expect(await feedAt(t, "football", T0 + HOUR_MS)).toEqual({
-    feed: "football",
+  expect(await feedAt(t, "sportmonks", T0 + HOUR_MS)).toEqual({
+    feed: "sportmonks",
+    competition: "Scottish Premiership",
     state: "failing",
     lastRunAt: T0 + HOUR_MS,
     lastSuccessAt: T0,
-    lastError: { at: T0 + HOUR_MS, error: "FPL answered 503" },
+    lastError: { at: T0 + HOUR_MS, error: "Sportmonks answered 503" },
   });
 });
 
 test("a feed fine again after a failure still shows the error", async () => {
   const t = freshConvex();
-  await recordRun(t, "football", T0, { error: "FPL answered 503" });
-  await recordRun(t, "football", T0 + HOUR_MS);
+  await recordRun(t, "sportmonks", T0, { error: "Sportmonks answered 503" });
+  await recordRun(t, "sportmonks", T0 + HOUR_MS);
 
-  expect(await feedAt(t, "football", T0 + HOUR_MS)).toMatchObject({
+  expect(await feedAt(t, "sportmonks", T0 + HOUR_MS)).toMatchObject({
     state: "fine",
     lastSuccessAt: T0 + HOUR_MS,
-    lastError: { at: T0, error: "FPL answered 503" },
+    lastError: { at: T0, error: "Sportmonks answered 503" },
   });
 });
 
@@ -99,13 +100,13 @@ test("a run whose every match failed is a failure, though the run itself finishe
 
 test("a run with matches' score problems is failing, every problem in its last error, as a failed match is (S15.1, S15.5, #904)", async () => {
   const t = freshConvex();
-  const problems = ["FPL sent score null for a match at fullTime", "FPL sent minutes null"];
+  const problems = ["Sportmonks sent no home score for match 1 at fullTime", "Sportmonks sent state 99 for match 2"];
   const scores = { received: 2, written: 0, problems: problems.map((problem, fixtureCode) => ({ fixtureCode, problem })) };
   const none = { received: 0, inserted: 0, updated: 0 };
-  const writes = { clubs: none, players: none, fixtures: none, gameweeks: none };
-  await t.run((ctx) => ctx.db.insert("footballSyncs", { trigger: "cron", ranAt: T0, outcome: { ok: true, ...writes, scores } }));
+  const writes = { clubs: none, players: none, fixtures: none, rounds: none };
+  await t.run((ctx) => ctx.db.insert("sportmonksSyncs", { competition: SCOTTISH, trigger: "cron", ranAt: T0, outcome: { ok: true, ...writes, scores } }));
 
-  expect(await feedAt(t, "football", T0)).toMatchObject({
+  expect(await feedAt(t, "sportmonks", T0)).toMatchObject({
     state: "failing",
     lastSuccessAt: null,
     lastError: { at: T0, error: `${problems[0]} and ${problems[1]}` },
@@ -129,19 +130,24 @@ test("each Sportmonks competition that is on is its own row, judged by its own r
   ]);
 });
 
-// Every feed has a cron now (the positions sync since #1194), so this is judged on its own.
-test("a feed no cron runs is not scheduled, never late, however old its last success", () => {
-  const long = T0 + 30 * 24 * HOUR_MS;
-  expect(judgeFeed({ lastRun: { ranAt: T0, failure: null }, lastSuccessAt: T0 }, null, ALWAYS_OWED, long)).toBe("notScheduled");
-});
-
 // Daily at 06:00 UK (#1194): across a clock change two runs are 25 hours apart, still on time.
 test("the positions sync is late once a day and its grace pass with no success, and fine up to then", async () => {
   const t = freshConvex();
-  await recordRun(t, "positions", T0);
+  await recordRun(t, "sportmonksPositions", T0);
 
-  expect(await feedAt(t, "positions", T0 + 25 * HOUR_MS)).toMatchObject({ state: "fine", lastSuccessAt: T0 });
-  expect(await feedAt(t, "positions", T0 + POSITIONS_LATE_AFTER + 1)).toMatchObject({ state: "late", lastSuccessAt: T0 });
+  expect(await feedAt(t, "sportmonksPositions", T0 + 25 * HOUR_MS)).toMatchObject({ state: "fine", lastSuccessAt: T0 });
+  expect(await feedAt(t, "sportmonksPositions", T0 + POSITIONS_LATE_AFTER + 1)).toMatchObject({ state: "late", lastSuccessAt: T0 });
+});
+
+// One on but not read for positions owes no run, so a row for it would be late for ever.
+test("S20.39 the positions read has a row for each competition on and marked for it, never one that is only on", async () => {
+  const t = freshConvex();
+  await t.run(async (ctx) => {
+    await ctx.db.insert("sportmonksCompetitions", { name: "Premier League", competition: PREMIER_LEAGUE, on: true, positionsRead: true }); // one-home-ok: a competitions row's name, as the list holds it
+    await ctx.db.insert("sportmonksCompetitions", { name: "Scottish Premiership", competition: SCOTTISH, on: true });
+  });
+  const rows = (await feedsAt(t, T0)).feeds.filter(({ feed }) => feed === "sportmonksPositions");
+  expect(rows.map(({ competition }) => competition)).toEqual(["Premier League"]); // one-home-ok: as above
 });
 
 // A late-stats run with no match due writes no row (#2002), so late stats owe a run only while a
@@ -149,7 +155,7 @@ test("the positions sync is late once a day and its grace pass with no success, 
 test("late stats that stop while a match is unlocked are late once their 10-minute schedule passes with no success, and fine up to then", async () => {
   const t = freshConvex();
   await recordRun(t, "matchStats", T0);
-  await holdStatus(t, 1, T0 - HOUR_MS, "complete");
+  await holdStatus(t, 1, T0 - HOUR_MS, "complete", SCOTTISH);
 
   expect(await feedAt(t, "matchStats", T0 + MATCH_STATS_LATE_AFTER)).toMatchObject({ state: "fine", lastSuccessAt: T0 });
   expect(await feedAt(t, "matchStats", T0 + MATCH_STATS_LATE_AFTER + 1)).toMatchObject({ state: "late", lastSuccessAt: T0 });
@@ -163,11 +169,28 @@ test("with every match locked, late stats owe nothing, so they are fine however 
   expect(await feedAt(t, "matchStats", T0 + WEEK_MS)).toMatchObject({ state: "fine", lastSuccessAt: T0 });
 });
 
+test("S20.39: each competition's late stats owe a run for its own unlocked matches alone, and one that is off for none", async () => {
+  const t = freshConvex();
+  await premierLeagueOn(t);
+  await holdStatus(t, 1, T0, "provisional", PREMIER_LEAGUE);
+  const statesAt = async (now: number) => (await feedsAt(t, now)).feeds.filter(({ feed }) => feed === "matchStats").map(({ competition, state }) => [competition, state]);
+
+  expect(await statesAt(T0 + MATCH_STATS_LATE_AFTER)).toEqual([["Scottish Premiership", "notRunningYet"], ["Premier League", "notRunningYet"]]);
+  expect(await statesAt(T0 + MATCH_STATS_LATE_AFTER + 1)).toEqual([["Scottish Premiership", "notRunningYet"], ["Premier League", "late"]]);
+
+  await holdStatus(t, 2, T0, "provisional", SCOTTISH);
+  await t.run(async (ctx) => {
+    const scottish = await ctx.db.query("sportmonksCompetitions").withIndex("by_competition", (q) => q.eq("competition", SCOTTISH)).unique();
+    await ctx.db.patch("sportmonksCompetitions", scottish!._id, { on: false });
+  });
+  expect(await statesAt(T0 + WEEK_MS)).toEqual([["Premier League", "late"]]);
+});
+
 test("a match newly at full time is owed from its full time, not from the last quiet run", async () => {
   const t = freshConvex();
   await recordRun(t, "matchStats", T0);
   const fullTime = T0 + WEEK_MS;
-  await holdStatus(t, 1, fullTime);
+  await holdStatus(t, 1, fullTime, "provisional", SCOTTISH);
 
   expect(await feedAt(t, "matchStats", fullTime + MATCH_STATS_LATE_AFTER)).toMatchObject({ state: "fine" });
   expect(await feedAt(t, "matchStats", fullTime + MATCH_STATS_LATE_AFTER + 1)).toMatchObject({ state: "late" });
@@ -175,50 +198,50 @@ test("a match newly at full time is owed from its full time, not from the last q
 
 test("a success further back than the runs read is not found, and the feed is failing", async () => {
   const t = freshConvex();
-  await recordRun(t, "liveStats", T0);
+  await recordRun(t, "sportmonksLive", T0);
   for (let minute = 1; minute <= RUNS_READ; minute += 1) {
-    await recordRun(t, "liveStats", T0 + minute * MINUTE_MS, { error: "refused" });
+    await recordRun(t, "sportmonksLive", T0 + minute * MINUTE_MS, { error: "refused" });
   }
-  expect(await feedAt(t, "liveStats", T0 + RUNS_READ * MINUTE_MS)).toMatchObject({ state: "failing", lastSuccessAt: null });
+  expect(await feedAt(t, "sportmonksLive", T0 + RUNS_READ * MINUTE_MS)).toMatchObject({ state: "failing", lastSuccessAt: null });
 });
 
 test("between matches the live tick owes nothing, so it is fine however long since its last tick", async () => {
   const t = freshConvex();
-  await recordRun(t, "liveStats", T0);
+  await recordRun(t, "sportmonksLive", T0);
   await holdMatch(t, 1, T0 + 24 * HOUR_MS);
 
-  expect(await feedAt(t, "liveStats", T0 + 24 * HOUR_MS - 1)).toMatchObject({ state: "fine", lastSuccessAt: T0 });
+  expect(await feedAt(t, "sportmonksLive", T0 + 24 * HOUR_MS - 1)).toMatchObject({ state: "fine", lastSuccessAt: T0 });
 });
 
 test("during a match the live tick is late once its interval passes with no success since kickoff", async () => {
   const t = freshConvex();
-  await recordRun(t, "liveStats", T0); // the last match's
+  await recordRun(t, "sportmonksLive", T0); // the last match's
   const kickoff = T0 + 24 * HOUR_MS;
   await holdMatch(t, 1, kickoff);
 
-  expect((await feedAt(t, "liveStats", kickoff + LIVE_LATE_AFTER)).state).toBe("fine");
-  expect((await feedAt(t, "liveStats", kickoff + LIVE_LATE_AFTER + 1)).state).toBe("late");
+  expect((await feedAt(t, "sportmonksLive", kickoff + LIVE_LATE_AFTER)).state).toBe("fine");
+  expect((await feedAt(t, "sportmonksLive", kickoff + LIVE_LATE_AFTER + 1)).state).toBe("late");
 
-  await recordRun(t, "liveStats", kickoff + 20 * MINUTE_MS);
-  expect((await feedAt(t, "liveStats", kickoff + 20 * MINUTE_MS + LIVE_LATE_AFTER)).state).toBe("fine");
-  expect((await feedAt(t, "liveStats", kickoff + 20 * MINUTE_MS + LIVE_LATE_AFTER + 1)).state).toBe("late");
+  await recordRun(t, "sportmonksLive", kickoff + 20 * MINUTE_MS);
+  expect((await feedAt(t, "sportmonksLive", kickoff + 20 * MINUTE_MS + LIVE_LATE_AFTER)).state).toBe("fine");
+  expect((await feedAt(t, "sportmonksLive", kickoff + 20 * MINUTE_MS + LIVE_LATE_AFTER + 1)).state).toBe("late");
 });
 
 test("a live tick that has never run is late once a match is under way past its interval", async () => {
   const t = freshConvex();
   await holdMatch(t, 1, T0);
 
-  expect((await feedAt(t, "liveStats", T0 + LIVE_LATE_AFTER)).state).toBe("notRunningYet");
-  expect((await feedAt(t, "liveStats", T0 + LIVE_LATE_AFTER + 1)).state).toBe("late");
+  expect((await feedAt(t, "sportmonksLive", T0 + LIVE_LATE_AFTER)).state).toBe("notRunningYet");
+  expect((await feedAt(t, "sportmonksLive", T0 + LIVE_LATE_AFTER + 1)).state).toBe("late");
 });
 
 test("a match complete at full time is no longer live, so the tick owes nothing for it", async () => {
   const t = freshConvex();
-  await recordRun(t, "liveStats", T0);
+  await recordRun(t, "sportmonksLive", T0);
   await holdMatch(t, 1, T0);
-  await holdStatus(t, 1, T0 + 2 * HOUR_MS, "complete");
+  await holdStatus(t, 1, T0 + 2 * HOUR_MS, "complete", SCOTTISH);
 
-  expect((await feedAt(t, "liveStats", T0 + 3 * HOUR_MS)).state).toBe("fine");
+  expect((await feedAt(t, "sportmonksLive", T0 + 3 * HOUR_MS)).state).toBe("fine");
 });
 
 // The live tick's side reads (#522): each its own feed, owed only while it has a match to read.
@@ -226,21 +249,39 @@ test("a match complete at full time is no longer live, so the tick owes nothing 
 test("during a match its team stats and threshold lines are late as the live tick is, and owe nothing between matches", async () => {
   const t = freshConvex();
   const kickoff = T0 + 24 * HOUR_MS;
-  await holdMatch(t, 1, kickoff);
+  await holdMatch(t, 1, kickoff, PREMIER_LEAGUE);
+  // Sportmonks' tick stores both (#3457, #1426), so they are owed for a match it reads.
+  await premierLeagueOn(t);
   for (const feed of ["teamStats", "thresholdSteps"] as const) {
     await recordRun(t, feed, T0); // the last match's
     expect((await feedAt(t, feed, kickoff - 1)).state).toBe("fine");
     expect((await feedAt(t, feed, kickoff + LIVE_LATE_AFTER)).state).toBe("fine");
     expect((await feedAt(t, feed, kickoff + LIVE_LATE_AFTER + 1)).state).toBe("late");
   }
+  // With Sportmonks reading no competition, its tick owes neither.
+  await t.run(async (ctx) => {
+    for (const { _id } of await ctx.db.query("sportmonksCompetitions").collect()) await ctx.db.patch("sportmonksCompetitions", _id, { on: false });
+  });
+  for (const feed of ["teamStats", "thresholdSteps"] as const) expect((await feedAt(t, feed, kickoff + LIVE_LATE_AFTER + 1)).state).toBe("fine");
+});
+
+test("S20.39: a Scottish match being played owes no team stats or threshold lines, as Sportmonks' tick looks for the Premier League's alone", async () => {
+  const t = freshConvex();
+  await premierLeagueOn(t);
+  for (const feed of ["teamStats", "thresholdSteps"] as const) await recordRun(t, feed, T0 - WEEK_MS);
+  await holdMatch(t, 1, T0);
+
+  expect((await feedAt(t, "sportmonksLive", T0 + LIVE_LATE_AFTER + 1)).state).toBe("late");
+  for (const feed of ["teamStats", "thresholdSteps"] as const) expect((await feedAt(t, feed, T0 + LIVE_LATE_AFTER + 1)).state).toBe("fine");
 });
 
 test("the team sheets are owed from an hour before a kickoff, and late once the tick's interval passes with no success", async () => {
   const t = freshConvex();
   const kickoff = T0 + 24 * HOUR_MS;
   const sheetsOpen = kickoff - LINEUPS_OUT_BEFORE_KICKOFF_MS;
+  await premierLeagueOn(t);
   await recordRun(t, "teamSheets", T0);
-  await holdMatch(t, 1, kickoff);
+  await holdMatch(t, 1, kickoff, PREMIER_LEAGUE);
 
   expect((await feedAt(t, "teamSheets", sheetsOpen - 1)).state).toBe("fine");
   expect((await feedAt(t, "teamSheets", sheetsOpen + LIVE_LATE_AFTER)).state).toBe("fine");
@@ -253,9 +294,9 @@ test("the team sheets are owed from an hour before a kickoff, and late once the 
 
 test("a side read's failed match fails its own feed, never the live tick's", async () => {
   const t = freshConvex();
-  await recordRun(t, "liveStats", T0);
-  await recordRun(t, "teamStats", T0, { matchError: "PL answered 503" });
+  await recordRun(t, "sportmonksLive", T0);
+  await recordRun(t, "teamStats", T0, { matchError: "Sportmonks answered 503" });
 
-  expect(await feedAt(t, "teamStats", T0)).toMatchObject({ state: "failing", lastError: { at: T0, error: "PL answered 503" } });
-  expect(await feedAt(t, "liveStats", T0)).toMatchObject({ state: "fine", lastError: null });
+  expect(await feedAt(t, "teamStats", T0)).toMatchObject({ state: "failing", lastError: { at: T0, error: "Sportmonks answered 503" } });
+  expect(await feedAt(t, "sportmonksLive", T0)).toMatchObject({ state: "fine", lastError: null });
 });

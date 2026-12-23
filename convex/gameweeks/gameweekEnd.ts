@@ -30,7 +30,7 @@ export async function gameweekEnd(ctx: QueryCtx, gameweek: number): Promise<{ un
   return { underWay: false, endedAt: kept.length < over.length ? null : latestOf(kept) };
 }
 
-/** When the match was over, at full time or as the admin marked it abandoned, or null while it isn't.
+/** When the match was over, at full time or as it was marked abandoned, or null while it isn't.
  *  An abandoned match never reaches full time: the feeds read it as not started. Its replay keeps
  *  its code, and a match is only marked once kicked off, so a kickoff after the mark is the
  *  replay's: that has to be played, whether or not the mark has been taken back (S05.7). */

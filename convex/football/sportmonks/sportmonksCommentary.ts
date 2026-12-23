@@ -1,35 +1,25 @@
-// Our own commentary from a Sportmonks match's events timeline (#1418, spec/10, The commentary,
-// `S10.4`): CM-terse lines ("62' GOAL Saka, assist Ødegaard") for its goals, cards, substitutions
-// and VAR calls, in minute and extra-minute order, each keyed on Sportmonks' event id, so a re-read
-// rewrites a line and never doubles it. Pure: a `sportmonksMatches` row's events and ruled assists in, the lines and
-// the delay `matchCommentary.ts` stores out. The kick-off and full-time lines are written apart.
+// Our own commentary from a Sportmonks match (#1418, #1426, spec/10, The commentary, `S10.4`):
+// CM-terse lines ("62' GOAL Saka, assist Ødegaard") for its goals, cards, substitutions and VAR
+// calls, from its events timeline, each keyed on Sportmonks' event id, so a re-read rewrites a line
+// and never doubles it; among them, by minute, the lines its text commentary gives
+// (sportmonksCommentLines.ts); and a kick-off and a full-time line, written from the score, so
+// neither waits on the commentary. Pure: one read of a match in, the lines and the delay
+// `matchCommentary.ts` stores out; the live tick and late stats call it (sportmonksLive.ts).
 
 import type { ScoreRead } from "../scoreReads";
 import { byEventMinute, type SportmonksEvent } from "./sportmonksMatch";
-import { FEED_TYPE, minuteOf, UNLISTED_NAME, type WrittenLine } from "../commentary";
-import { behind, joinedReasons, type CommentaryRead } from "../matchCommentary";
+import { FEED_TYPE, fullTimeWords, kickOffWords, minuteOf, UNLISTED_NAME, type WrittenLine } from "../commentary";
+import { behind, joinedReasons, type CommentaryRead, type MatchClubs } from "../matchCommentary";
 import { ASSIST_RULE, type AssistRule } from "./sportmonksAssistRule";
 import type { RuledAssist } from "./sportmonksAssists";
+import { SM_EVENT_TYPE } from "./sportmonksIds";
 
-/** Sportmonks' event type ids (its `type_id`) this file words, from its v3 types list. */
-export const SM_EVENT_TYPE = {
-  var: 10,
-  goal: 14,
-  ownGoal: 15,
-  penaltyGoal: 16,
-  missedPenalty: 17,
-  substitution: 18,
-  yellowCard: 19,
-  redCard: 20,
-  secondYellow: 21,
-} as const;
-
-/** A missed penalty's line type, which the Premier League's feed has no name for. */
+/** A missed penalty's line type, which Opta's types have no name for. */
 export const MISSED_PENALTY_TYPE = "missed penalty";
 
 interface Wording {
-  /** The line's type, as the Premier League's lines name it where they have it, so the matchup
-   *  prices a goal, an assist or a card from either feed alike (#44). */
+  /** The line's type, as Opta names it where it does, which the matchup prices a goal, an assist
+   *  or a card by (#44). */
   type: string;
   words: (man: string, other: string | null, event: SportmonksEvent) => string;
 }
@@ -46,6 +36,7 @@ const WORDING: Readonly<Record<number, Wording>> = {
   [SM_EVENT_TYPE.redCard]: { type: FEED_TYPE.redCard, words: (man) => `RED ${man}` },
   [SM_EVENT_TYPE.substitution]: { type: FEED_TYPE.substitution, words: (man, other) => `SUB ${man} on, ${other ?? UNLISTED_NAME} off` },
   [SM_EVENT_TYPE.var]: { type: FEED_TYPE.refereeDecision, words: (man, _other, event) => varWords(man, event) },
+  [SM_EVENT_TYPE.varCard]: { type: FEED_TYPE.refereeDecision, words: (man, _other, event) => varWords(man, event) },
 };
 
 export interface SportmonksCommentary {
@@ -108,21 +99,79 @@ export function sportmonksCommentary(
       minute: event.minute,
       addedMinute: event.extraMinute,
       type: wording.type,
-      playerCodes: [event.playerId, event.relatedPlayerId].filter((id) => id !== null),
+      playerCodes: menOf(event.playerId, event.relatedPlayerId ?? ruled?.assisterId ?? null),
     });
   }
   return { lines, unworded };
 }
 
-/** One read's lines, and why the commentary is delayed: an unworded event, or the newest line
- *  trailing the match clock by over `COMMENTARY_BEHIND_MINUTES` (`S10.5`), as the Premier League's. */
-export function sportmonksCommentaryRead(
-  events: readonly SportmonksEvent[],
-  score: ScoreRead,
-  nameById: ReadonlyMap<number, string>,
-  ruledAssists: readonly RuledAssist[] = [],
-): CommentaryRead {
-  const { lines, unworded } = sportmonksCommentary(events, nameById, ruledAssists);
+/** A line's men, each in the place that gives his part (matchScorers.ts, matchSubs.ts,
+ *  vidiprinter.ts), so one Sportmonks doesn't name before one it does keeps his place as null. */
+function menOf(first: number | null, second: number | null): (number | null)[] {
+  if (second !== null) return [first, second];
+  return first === null ? [] : [first];
+}
+
+/** The kick-off and full-time lines' `sourceId`s, which are no event's nor comment's. */
+export const KICK_OFF_LINE_ID = 0;
+export const FULL_TIME_LINE_ID = Number.MAX_SAFE_INTEGER;
+
+/** The parts of a match its lines fall in, in order: the first half's added time and the second
+ *  half's first minutes count alike, so a minute alone can't place a line. */
+const PART = { before: 0, firstHalf: 1, break: 2, secondHalf: 3 } as const;
+const HALF_MINUTES = 45;
+const FULL_MINUTES = 90;
+
+interface Placed { line: WrittenLine; part: number; clock: number }
+
+const partAt = (minute: number): number => (minute > HALF_MINUTES ? PART.secondHalf : PART.firstHalf);
+
+/** The match's lines, newest first: the `kickOff`, its comments (oldest first) and its events by
+ *  part, then minute, an event above the minute's comments, which led to it. */
+function inOrder(kickOff: WrittenLine, comments: readonly WrittenLine[], events: readonly WrittenLine[]): WrittenLine[] {
+  let part: number = PART.firstHalf;
+  let clock = 0;
+  const said = comments.map((line): Placed => {
+    if (line.type === FEED_TYPE.lineup) return { line, part: PART.before, clock };
+    if (line.type === FEED_TYPE.end1) part = PART.break;
+    else if (line.type === FEED_TYPE.start) part = PART.secondHalf;
+    else if (line.minute !== null) part = Math.max(part, partAt(line.minute));
+    // One sent with no minute stays by the one before it.
+    if (line.minute !== null) clock = line.minute + (line.addedMinute ?? 0);
+    return { line, part, clock };
+  });
+  const happened = events.toReversed().map((line): Placed => {
+    const minute = line.minute ?? 0;
+    return { line, part: partAt(minute), clock: minute + (line.addedMinute ?? 0) };
+  });
+  // Sorting is stable, so within a minute the comments, put in first, stay first.
+  const placed: Placed[] = [{ line: kickOff, part: PART.firstHalf, clock: 0 }, ...said, ...happened];
+  return placed.sort((one, other) => one.part - other.part || one.clock - other.clock).map(({ line }) => line).reverse();
+}
+
+/** One read of a match that has kicked off, as its commentary is written from it. */
+export interface SportmonksCommentaryInput {
+  events: readonly SportmonksEvent[];
+  /** Its text commentary's lines, oldest first (`commentLines`). */
+  comments: readonly WrittenLine[];
+  score: ScoreRead;
+  clubs: MatchClubs;
+  nameById: ReadonlyMap<number, string>;
+  ruledAssists: readonly RuledAssist[];
+}
+
+/** One read's lines, from kick-off to, once the match is over, full time, and why the commentary is
+ *  delayed: an unworded event, or the newest line trailing the match clock by over
+ *  `COMMENTARY_BEHIND_MINUTES` (`S10.5`). */
+export function sportmonksCommentaryRead({ events, comments, score, clubs, nameById, ruledAssists }: SportmonksCommentaryInput): CommentaryRead {
+  const { lines: eventLines, unworded } = sportmonksCommentary(events, nameById, ruledAssists);
+  const untimed = { addedMinute: null, playerCodes: [] };
+  const kickOff: WrittenLine = { sourceId: KICK_OFF_LINE_ID, text: kickOffWords(clubs), minute: 0, type: FEED_TYPE.start, ...untimed };
+  const lines = inOrder(kickOff, comments, eventLines);
+  if (score.state === "fullTime") {
+    const header = { ...clubs, homeGoals: score.homeGoals ?? 0, awayGoals: score.awayGoals ?? 0 };
+    lines.unshift({ sourceId: FULL_TIME_LINE_ID, text: fullTimeWords(header), minute: FULL_MINUTES, type: FEED_TYPE.matchEnds, ...untimed });
+  }
   return { lines, delayed: joinedReasons([behind(lines, score), unwordedReason(unworded)]) };
 }
 

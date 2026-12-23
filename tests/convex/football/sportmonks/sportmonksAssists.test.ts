@@ -3,13 +3,14 @@
 // as Sportmonks' `comments` words them (Opta's lines), and what the rules give.
 
 import { describe, expect, test } from "vitest";
-import { blankGoalAssists, type AssistMatchRead } from "../../../../convex/football/sportmonks/sportmonksAssists";
+import type { AssistMatchRead } from "../../../../convex/football/sportmonks/sportmonksAssistReader";
+import { assistsToAdd, blankGoalAssists, settledByStats } from "../../../../convex/football/sportmonks/sportmonksAssists";
 import { ASSIST_RULE } from "../../../../convex/football/sportmonks/sportmonksAssistRule";
-import { SM_EVENT_TYPE } from "../../../../convex/football/sportmonks/sportmonksCommentary";
+import { SM_EVENT_TYPE } from "../../../../convex/football/sportmonks/sportmonksIds";
 import { mapSportmonksMatch, type SportmonksComment, type SportmonksEvent, type SportmonksMan } from "../../../../convex/football/sportmonks/sportmonksMatch";
 import { SPORTMONKS_STAT_IDS } from "../../../../convex/football/sportmonks/sportmonksStats";
 import { SM, sportmonksLiveRead } from "../../../support/recorded/sportmonks.payloads";
-import { liveFixturesUrl } from "../../../../convex/football/sportmonks/sportmonks";
+import { liveFixturesUrl } from "../../../../convex/football/sportmonks/sportmonksUrls";
 
 const HOME = 1;
 const AWAY = 2;
@@ -187,7 +188,7 @@ describe("spec/24's assist rules, one example each", () => {
   });
 });
 
-describe("names fold as fplLinks' nameWords folds them (#2827)", () => {
+describe("names fold as nameWords folds them (#2827)", () => {
   test("S24.4: a side Sportmonks names with & is the side commentary names with \"and\"", () => {
     const read = match([[10, "Danny Welbeck", HOME], [11, "Kaoru Mitoma", HOME]], ["Brighton & Hove Albion", "Fulham"], { minute: 61, playerId: 10 }, [
       [60, "Attempt saved. Kaoru Mitoma (Brighton and Hove Albion) right footed shot from outside the box is saved."],
@@ -227,6 +228,78 @@ describe("names fold as fplLinks' nameWords folds them (#2827)", () => {
   });
 });
 
+/** Two Chelsea goals sent with no assister, Alysson's saved shot scored on the rebound in each named minute,
+ *  the men's assists as his side's stats have them. */
+function chelseaGoals(men: Man[], reboundAt: number[]): AssistMatchRead {
+  const read = match(men, ["Chelsea", "Fulham"], { minute: 20, playerId: 10 }, [20, 61].flatMap((minute): [number, string, boolean?][] => [
+    ...(reboundAt.includes(minute) ? [[minute, "Attempt saved. Alysson (Chelsea) right footed shot from outside the box is saved."] as [number, string]] : []),
+    [minute, "Goal! Chelsea 1, Fulham 0. Nicolas Jackson (Chelsea) right footed shot from very close range.", true],
+  ]));
+  read.events = [...read.events, { ...read.events[0]!, id: GOAL_ID + 1, minute: 61 }];
+  return read;
+}
+const added = (read: AssistMatchRead) => [...assistsToAdd(read, blankGoalAssists(read))];
+
+describe("what the rules' assists add to Sportmonks' own count of a man's (S24.15, S24.2)", () => {
+  test("each ruled goal adds one to its assister, a goal with none adds nothing", () => {
+    expect(added(chelseaGoals([[10, "Nicolas Jackson", HOME], [11, "Alysson", HOME]], [20]))).toEqual([[11, 1]]);
+    expect(added(chelseaGoals([[10, "Nicolas Jackson", HOME], [11, "Alysson", HOME]], [20, 61]))).toEqual([[11, 2]]);
+    expect(added(chelseaGoals([[10, "Nicolas Jackson", HOME], [11, "Alysson", HOME]], []))).toEqual([]);
+  });
+
+  test("an assist his stats already carry for the goal is not added again", () => {
+    const read = match([[10, "Erling Haaland", HOME], [11, "Josko Gvardiol", HOME, 1]], ["Manchester City", "Wolves"], { minute: 30, playerId: 10 }, []);
+    expect(blankGoalAssists(read)).toMatchObject([{ assisterId: 11, rule: ASSIST_RULE.statsAssist }]);
+    expect(added(read)).toEqual([]);
+  });
+
+  test("with two goals blank his stats can't say which was his, and his count still isn't added to for that one", () => {
+    const men: Man[] = [[10, "Nicolas Jackson", HOME], [11, "Alysson", HOME, 1]];
+    expect(blankGoalAssists(chelseaGoals(men, [20]))).toMatchObject([{ assisterId: 11, rule: ASSIST_RULE.rebound }, { assisterId: null }]);
+    expect(added(chelseaGoals(men, [20]))).toEqual([]);
+    expect(added(chelseaGoals(men, [20, 61]))).toEqual([[11, 1]]);
+  });
+
+  describe("a goal his stats settled in an earlier read (S24.2)", () => {
+    const men = (palmer: number, alysson = 0): Man[] => [[10, "Nicolas Jackson", HOME], [11, "Alysson", HOME, alysson], [12, "Cole Palmer", HOME, palmer]];
+    /** The first read, its 61' goal still to come: Palmer's stats alone carry an assist. */
+    const first = chelseaGoals(men(1), [20, 61]);
+    first.events = first.events.slice(0, 1);
+    const held = blankGoalAssists(first);
+    const second = (read: AssistMatchRead) => {
+      const rulings = settledByStats(read, blankGoalAssists(read), held);
+      return { rulings, added: [...assistsToAdd(read, rulings)] };
+    };
+    const palmers = { eventId: GOAL_ID, assisterId: 12, rule: ASSIST_RULE.statsAssist, settled: true };
+
+    test("stays his when his side score a second blank goal, so two goals never give three assists", () => {
+      expect(held).toEqual([palmers]);
+      const { rulings, added } = second(chelseaGoals(men(1), [20, 61]));
+      expect(rulings).toEqual([palmers, { eventId: GOAL_ID + 1, assisterId: 11, rule: ASSIST_RULE.rebound, settled: false }]);
+      expect(added).toEqual([[11, 1]]);
+    });
+
+    test("leaves the second goal to the one man whose stats have an assist left", () => {
+      const settled = { ...palmers, eventId: GOAL_ID + 1 };
+      expect(second(chelseaGoals(men(2), [20, 61]))).toEqual({ rulings: [palmers, settled], added: [] });
+      expect(second(chelseaGoals(men(1, 1), []))).toEqual({ rulings: [palmers, { ...settled, assisterId: 11 }], added: [] });
+    });
+
+    test("is ruled again once his stats no longer carry it, or a goal names him for it", () => {
+      expect(second(chelseaGoals(men(0), [20])).rulings[0]).toMatchObject({ assisterId: 11, rule: ASSIST_RULE.rebound });
+      const named = chelseaGoals(men(1), [20]);
+      named.events[1]!.relatedPlayerId = 12;
+      expect(second(named)).toEqual({ rulings: [{ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.rebound, settled: false }], added: [[11, 1]] });
+    });
+  });
+
+  test("an assist a goal event names is that goal's, so a ruled one adds to it", () => {
+    const read = chelseaGoals([[10, "Nicolas Jackson", HOME], [11, "Alysson", HOME, 1]], [61]);
+    read.events[0]!.relatedPlayerId = 11;
+    expect(added(read)).toEqual([[11, 1]]);
+  });
+});
+
 describe("the live read carries Sportmonks' text commentary (S24.2)", () => {
   test("its URL asks for comments, which the assist rules read (#2819)", () => {
     expect(liveFixturesUrl([SM.oldFirm])).toContain(";comments");
@@ -242,5 +315,75 @@ describe("the live read carries Sportmonks' text commentary (S24.2)", () => {
     const ruled = blankGoalAssists(mapSportmonksMatch(sportmonksLiveRead().data[0]!));
     expect(ruled.find((one) => one.eventId === 502)).toEqual({ eventId: 502, assisterId: SM.mcCowan, rule: ASSIST_RULE.rebound, settled: false });
     expect(ruled.find((one) => one.eventId === 504)).toEqual({ eventId: 504, assisterId: null, rule: ASSIST_RULE.takerWonIt, settled: true });
+  });
+});
+
+// Sportmonks' loose words, since December 2026: each line about a shot or a foul is one it sent this
+// season (read 23 Dec 2026), the men's names as sent; the goal's own line is made up.
+describe("the same rules read in Sportmonks' loose words", () => {
+  const PENALTY = { typeId: SM_EVENT_TYPE.penaltyGoal, minute: 70, playerId: 10 };
+
+  test("S24.5: the man fouled for a penalty gets it, settled, and the line on who gave it away changes nothing", () => {
+    const read = match([[10, "Igor Thiago", HOME], [11, "Kevin Schade", HOME], [20, "Lewis Hall", AWAY]], ["Brentford", "Newcastle United"], PENALTY, [
+      [68, "Brentford is awarded a penalty after Kevin Schade is fouled in the penalty area."],
+      [68, "Lewis Hall of Newcastle United concedes a penalty after a foul in the penalty area."],
+      [70, "Igor Thiago scores from the penalty spot for Brentford.", true],
+    ]);
+    expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.penaltyWon, settled: true });
+  });
+
+  test("S24.10: the taker who was fouled himself gets none, settled", () => {
+    const read = match([[10, "Bukayo Saka", HOME]], ["Arsenal", "Sunderland"], PENALTY, [
+      [68, "Penalty awarded to Arsenal. Bukayo Saka is fouled in the penalty area."],
+      [70, "Bukayo Saka scores from the penalty spot for Arsenal.", true],
+    ]);
+    expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: null, rule: ASSIST_RULE.takerWonIt, settled: true });
+  });
+
+  test("S24.6: a handball penalty gives it to the man whose shot hit the hand", () => {
+    const read = match([[10, "Cole Palmer", HOME], [11, "Pep Chavarría", HOME], [20, "Kenny Tete", AWAY]], ["Chelsea", "Fulham"], PENALTY, [
+      [68, "Pep Chavarría's right-footed shot from outside the box is blocked."],
+      [68, "Kenny Tete of Fulham concedes a penalty for a handball in the penalty area."],
+      [70, "Cole Palmer scores from the penalty spot for Chelsea.", true],
+    ]);
+    expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.handball, settled: true });
+  });
+
+  test("S24.5: the other side's penalty is never this goal's", () => {
+    const read = match([[10, "Igor Thiago", HOME], [20, "Jacob Murphy", AWAY]], ["Brentford", "Newcastle United"], PENALTY, [
+      [68, "Penalty awarded to Newcastle United as Jacob Murphy is fouled in the penalty area."],
+      [70, "Igor Thiago scores from the penalty spot for Brentford.", true],
+    ]);
+    expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: null, rule: ASSIST_RULE.none, settled: false });
+  });
+
+  test("S24.25: a goal sent as a free kick goes to the man who won it, whatever its line says", () => {
+    const read = match([[10, "Declan Rice", HOME], [11, "Christos Tzolis", HOME]], ["Arsenal", "Chelsea"], { minute: 30, playerId: 10, info: "Free Kick" }, [
+      [28, "Christos Tzolis from Arsenal wins a free kick in the attacking half."],
+      [30, "Declan Rice scores for Arsenal.", true],
+    ]);
+    expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.freeKickWon, settled: true });
+  });
+
+  const MEN: Man[] = [[10, "Viktor Gyökeres", HOME], [11, "Kai Havertz", HOME], [12, "Noni Madueke", HOME], [20, "Bart Verbruggen", AWAY]];
+  const SAVED = "Attempt saved. Kai Havertz from Arsenal has his right-footed shot from the center of the box saved in the bottom left corner by Bart Verbruggen of Brighton and Hove Albion. The shot was assisted by Viktor Gyökeres with a through ball.";
+  const rebound = (goal: number, ...between: string[]) =>
+    only(match(MEN, ["Arsenal", "Brighton & Hove Albion"], { minute: 61, playerId: goal }, [[60, SAVED], ...between.map((text): [number, string] => [60, text]), [61, "A goal for Arsenal.", true]]));
+
+  test("S24.4: a team-mate's saved shot gives him it, the keeper who saved it never", () => {
+    expect(rebound(10)).toEqual({ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.rebound, settled: false });
+  });
+
+  test("S24.8: the scorer's own first chance goes to the man who set it up", () => {
+    expect(rebound(11)).toEqual({ eventId: GOAL_ID, assisterId: 10, rule: ASSIST_RULE.firstChance, settled: false });
+  });
+
+  test("S24.4: a shot a later corner followed is skipped", () => {
+    expect(rebound(10, "Arsenal win a corner after Bart Verbruggen concedes.")).toMatchObject({ assisterId: null, rule: ASSIST_RULE.none });
+  });
+
+  test("S24.3: a goal line that names who set it up gives him it", () => {
+    const read = match(MEN, ["Arsenal", "Brighton & Hove Albion"], { minute: 61, playerId: 10 }, [[61, "Viktor Gyökeres scores for Arsenal. Noni Madueke provided the assist.", true]]);
+    expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 12, rule: ASSIST_RULE.lastPass, settled: false });
   });
 });

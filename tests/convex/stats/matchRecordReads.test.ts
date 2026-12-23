@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { MATCH_RECORDS_MOST, matchRecordsOf } from "../../../convex/stats/matchRecordReads";
+import { completeRecord } from "../../support/convex/footballRows.harness";
 import { freshConvex, MADE_UP_CODES, ROWS_TO_THE_CAP } from "../../support/convex/test.harness";
 
 // matchRecordsOf: a match's records read whole up to MATCH_RECORDS_MOST, and past it a throw that
@@ -14,15 +15,7 @@ test(`a match's records: ${MATCH_RECORDS_MOST} are read, one more throws saying 
   const holdTo = (count: number, from: number) =>
     t.run(async (ctx) => {
       for (let index = from; index < count; index += 1) {
-        await ctx.db.insert("playerMatchStats", {
-          playerCode: MADE_UP_CODES + index,
-          fixtureCode: FIXTURE,
-          started: false,
-          played: false,
-          arrived: { fpl: true, pl: true },
-          stats: {},
-          state: "provisional",
-        });
+        await ctx.db.insert("playerMatchStats", { ...completeRecord(MADE_UP_CODES + index, FIXTURE, {}, { started: false, played: false }), state: "provisional" });
       }
     });
   const read = () => t.run((ctx) => matchRecordsOf(ctx, FIXTURE, WHY));

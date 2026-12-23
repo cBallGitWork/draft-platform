@@ -5,7 +5,7 @@ import { recordPassedDeadlines } from "../../../convex/gameweeks/deadlineRecorde
 import { seasonGameweeks } from "../../../convex/gameweeks/usedGameweeks";
 import { autoTeamLetters, autoTeamRefusals, autoTeamSwitchedWords } from "../../../convex/lineup/autoTeamWords";
 import { lineupInGameweek } from "../../../convex/lineup/lineups";
-import type { Availability } from "../../../convex/availability/availability";
+import type { Availability } from "../../../convex/shared/playerAvailability";
 import { DAY_MS, WEEK_MS } from "../../../convex/shared/time";
 import { PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
 import { holdGameweeks, KICKS_OFF_IN } from "../../support/convex/leagueRules.harness";

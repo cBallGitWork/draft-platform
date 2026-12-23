@@ -73,6 +73,11 @@ agent: "keep waivers since its known for draft" (Craig asked; yes).
   #2193). `S08.23`
 - A player nobody claims at a run is a free agent straight after it, first come first served, through
   the window.
+- A player nobody bid on in time is a free agent straight after the run (Craig, 23 Dec 2026: "but they
+  would just go to free agents...."). How late bids are kept out is Claude's call (23 Dec 2026): bids
+  on a run's players close once its minute has passed, and until the run is made a new one is refused,
+  saying so. A bid in by then can still be changed or withdrawn, and a player whose 24 hours weren't
+  up at the run's time still takes bids, for his own run. `S08.39`
 - A free agent nobody picks up goes back on waivers at the deadline, so the next run hands him out
   by the waiver order like any dropped player (Craig, 11 Nov 2026, #1478). `S08.13`
 - Picking up a free agent with a full squad names who goes, and both happen at once: "think of it
@@ -88,6 +93,10 @@ agent: "keep waivers since its known for draft" (Craig asked; yes).
   drafts do by default (`spec/04`). A player who comes back to the Premier League mid-season counts
   as new, whenever he left, so every league's managers get the same fair chance at him (Craig,
   11 Nov 2026, #1489). `S08.8`
+- When a league's undrafted players go to waivers, nobody signs or bids on one until they are on
+  them, so if the site fails to put them there after the draft they are held, never free agents first
+  come, first served: "Hold signings" (Craig, 23 Dec 2026). They show as released meanwhile, bids on
+  players already on waivers carry on, and the hold ends by itself once they are on waivers. `S08.38`
 - A claim that would break the squad's limits is refused at the run. `S08.20`
 - A manager sees only his own pending claims; the commissioner sees everyone's. The league gets a
   Mail letter for each claim that succeeds, who came in and who went; a failed claim's letter goes

@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, type QueryCtx } from "../_generated/server";
-import { availabilityOf } from "../availability/availability";
+import { availabilityOf } from "../shared/playerAvailability";
 import { draftIsLive } from "../draft/draftRow";
 import { nextDeadline } from "../gameweeks/deadline";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";

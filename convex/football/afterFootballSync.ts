@@ -8,9 +8,10 @@ import { cancelOffersHoldingLeavers } from "../trades/tradeClose";
 import { withdrawClaimsForLeavers } from "../waivers/waiverClaims";
 import { keepDroppedDeadlines, recordPassedDeadlines } from "../gameweeks/deadlineRecorder";
 import { keepGameweekKickoffs } from "../gameweeks/gameweekKickoffs";
+import { heldFixturesSeason } from "../shared/fixtures";
 import { askToStoreFinalGameweeks } from "../stats/gameweekFinals";
 import { repriceMatches } from "../stats/seasonPointsMoves";
-import { rebuildIfNoneKept } from "../stats/seasonRebuilds";
+import { rebuildIfNoneKept, seasonsKeptBefore } from "../stats/seasonRebuilds";
 import { putNewPlayersOnWaivers } from "../waivers/waiverPlayers";
 import { keepScoutingPlayers } from "../scouting/scoutingPlayers";
 import { followKickoffs } from "../scoring/patchKickoffs";
@@ -19,7 +20,7 @@ import { checkEveryLeagueSoon } from "../leagues/leagueChecks";
 // What runs after a football sync writes the site's players, matches and gameweeks: the deadlines,
 // stats, scoring, waivers and Scouting that follow them (ARCHITECTURE.md "Where code lives", the
 // server's layers). One home, so a feed adapter writing the site's tables calls these and never
-// those features by name: footballSync.ts today, Sportmonks' sync once the switch lands (#1424).
+// those features by name (footballRows.ts, #1424).
 // Each runs in the transaction that writes its rows.
 
 type Fixture = Pick<Doc<"fixtures">, "code" | "kickoff">;
@@ -102,6 +103,23 @@ export async function afterMatchesDropped(ctx: MutationCtx, dropped: readonly Do
   await keepGameweekKickoffs(ctx, left);
   await afterMatchesMoved(ctx, dropped);
   await askToStoreFinalGameweeks(ctx, left);
+}
+
+/** After matches written or dropped, `was` the season they were held for: where that season is over, a
+ *  new one's matches held or none at all, it is last season now, so its points are priced as a past
+ *  season's are, whole under the set as it stands (spec/19), as they were kept a gameweek at a time. */
+export async function afterSeasonMoved(ctx: MutationCtx, was: number | null): Promise<void> {
+  const held = await heldFixturesSeason(ctx);
+  const isOver = held !== was && (held === null || was === null || held > was);
+  if (!isOver) return;
+  const [season] = await seasonsKeptBefore(ctx, held ?? Infinity);
+  if (season !== undefined) await ctx.scheduler.runAfter(0, internal.stats.seasonPoints.rebuildPast, { cursor: null, season });
+}
+
+/** After a batch of gameweeks sent, or none: the season's points rebuilt where none are kept yet,
+ *  as after matches sent, since a deployment can read the one with no feed for the other (#3467). */
+export async function afterGameweeksSent(ctx: MutationCtx): Promise<void> {
+  await rebuildIfNoneKept(ctx);
 }
 
 /** This season's gameweeks the feed stopped sending, before they are marked: each keeps its last

@@ -1,12 +1,12 @@
 import { v, type Infer } from "convex/values";
 import { isLocked, leagueDeadline, type DeadlineOf, type DeadlineRule, type ScheduledMatch } from "./deadline";
-import type { gameweekRecord } from "../schema";
+import type { roundRecord } from "../schema";
 
 // Which gameweek a rule change made now takes effect from (spec/03, spec/14: "it applies from the
 // next gameweek; past gameweeks are locked"; #25), and which is this gameweek (spec/12, League
 // home). Pure: the clock is an argument.
 
-type Gameweek = Pick<Infer<typeof gameweekRecord>, "number">;
+type Gameweek = Pick<Infer<typeof roundRecord>, "number">;
 
 /** A gameweek with the league's own deadline in it, null where none is known: what a query sends
  *  for the screen to judge at its own minute, as a query taking the minute runs again, uncached,

@@ -1,6 +1,7 @@
 import { POSITIONS, type Position } from "../../convex/positions/positionTables";
 import type { WaiverOrderType } from "../../convex/rules/leagueRulesShape";
 import type { CatalogueStat } from "../../convex/scoring/statCatalogueList";
+import { BesideLabel } from "../ui/BesideLabel";
 import { PANEL_BODY } from "../ui/Panel";
 import { Choice } from "../ui/Choice";
 import { StatBox } from "../ui/StatBox";
@@ -82,19 +83,13 @@ export function Filters({
           onChoose={(availability) => filterBy({ availability })}
         />
         {count !== undefined && <span className="text-soft">{countWords(count)}</span>}
-        <span className="ml-auto flex items-center gap-2">
-          <label htmlFor={NAME_ID} className="text-soft">
-            {nameLabel}
-          </label>
+        <BesideLabel id={NAME_ID} label={nameLabel} className="ml-auto">
           <input id={NAME_ID} type="search" value={name} placeholder={namePlaceholder} onChange={(event) => find(event.target.value)} className="text-box w-full lg:w-44" />
-        </span>
+        </BesideLabel>
       </div>
       {filters.availability === "onWaivers" && <p className="text-muted">{releasedExplained(bidOrder)}</p>}
       <div className="flex flex-wrap gap-3">
-        <span className="flex items-center gap-2">
-          <label htmlFor={POSITION_ID} className="text-soft">
-            {positionLabel}
-          </label>
+        <BesideLabel id={POSITION_ID} label={positionLabel}>
           <select
             id={POSITION_ID}
             value={filters.position ?? EVERY}
@@ -108,11 +103,8 @@ export function Filters({
               </option>
             ))}
           </select>
-        </span>
-        <span className="flex items-center gap-2">
-          <label htmlFor={CLUB_ID} className="text-soft">
-            {clubLabel}
-          </label>
+        </BesideLabel>
+        <BesideLabel id={CLUB_ID} label={clubLabel}>
           <select
             id={CLUB_ID}
             value={filters.clubCode ?? EVERY}
@@ -126,12 +118,9 @@ export function Filters({
               </option>
             ))}
           </select>
-        </span>
+        </BesideLabel>
         <StatBox id={STAT_ID} label={statLabel} noneWords={noStatWords} ownStats={ownStats} scored={scored} stat={stat} show={show} />
-        <span className="flex items-center gap-2">
-          <label htmlFor={PERIOD_ID} className="text-soft">
-            {periodLabel}
-          </label>
+        <BesideLabel id={PERIOD_ID} label={periodLabel}>
           <select id={PERIOD_ID} value={period} onChange={(event) => choosePeriod(event.target.value as Period)} className="text-box">
             {PERIODS.map((each) => (
               <option key={each} value={each}>
@@ -139,7 +128,7 @@ export function Filters({
               </option>
             ))}
           </select>
-        </span>
+        </BesideLabel>
       </div>
     </div>
   );

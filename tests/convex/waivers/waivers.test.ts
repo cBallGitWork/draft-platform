@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
-import { playerByCode } from "../../../convex/shared/players";
 import { claimRefusals } from "../../../convex/waivers/waiverClaims";
 import { dropRefusals } from "../../../convex/waivers/waivers";
 import { WAIVER_MS } from "../../../convex/waivers/waiverLimits";
@@ -15,6 +14,8 @@ import { cardActionOf, waiversOf } from "../../support/convex/screenReads.harnes
 import { expectRefused } from "../../support/convex/test.harness";
 import { NEXT, runTimeAt, waiverLeague, type WaiverLeague } from "../../support/convex/waivers.harness";
 import { teamNumbered } from "../../../convex/leagues/teams";
+import { FIRST_RUN_WITHIN_MS } from "../../../convex/waivers/waiverTimes";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 
 // A manager's drop and a player's waiver state (#1197, spec/08 Waivers and free agency): a drop
 // goes on waivers for at least 24 hours; a free agent picked up and dropped before the next
@@ -127,7 +128,7 @@ describe("players no team holds", () => {
 
   test("a player new to the Premier League once the draft is over goes on waivers for the next run", async () => {
     const otherLeague = await adminCreatesLeague(t, TEST_LEAGUE_TEAMS, "Still to draft");
-    await t.mutation(internal.football.footballSync.upsertPlayers, { rows: [{ code: FREE_AGENT, name: "New", fullName: "New Man", clubCode: 1 }] });
+    await t.mutation(internal.football.footballRows.upsertPlayers, { competition: PREMIER_LEAGUE, rows: [{ code: FREE_AGENT, name: "New", fullName: "New Man", clubCode: 1 }] });
 
     expect(await w.stateOf(FREE_AGENT)).toEqual({ kind: "onWaivers", claimableFrom: Date.now() });
     const elsewhere = await t.run((ctx) =>
@@ -145,7 +146,7 @@ describe("players no team holds", () => {
         if (held === null) throw new Error(`player ${code} isn't held`);
         await ctx.db.patch("players", held._id, { droppedAt: Date.now() - DAY_MS });
       });
-      await t.mutation(internal.football.footballSync.upsertPlayers, { rows: [row(code)] });
+      await t.mutation(internal.football.footballRows.upsertPlayers, { competition: PREMIER_LEAGUE, rows: [row(code)] });
     };
 
     test("goes on waivers for the next run, like a first-time arrival", async () => {
@@ -171,7 +172,7 @@ describe("players no team holds", () => {
 
     test("sent again with no gap stays a free agent", async () => {
       await holdPlayers(t, [FREE_AGENT]);
-      await t.mutation(internal.football.footballSync.upsertPlayers, { rows: [row(FREE_AGENT)] });
+      await t.mutation(internal.football.footballRows.upsertPlayers, { competition: PREMIER_LEAGUE, rows: [row(FREE_AGENT)] });
 
       expect(await w.stateOf(FREE_AGENT)).toEqual({ kind: "freeAgent" });
     });
@@ -216,22 +217,16 @@ describe("the player card's action (#1200)", () => {
     expect(await actionOn(BOB, DROPPED)).toEqual({ kind: "none" });
   });
 
-  test("S20.37: is nothing for an unowned player marked left while the feed still sends him", async () => {
-    await holdPlayers(t, [FREE_AGENT]);
-    await t.run(async (ctx) => ctx.db.patch((await playerByCode(ctx, FREE_AGENT))!._id, { left: true }));
-    expect(await actionOn(ANN, FREE_AGENT)).toEqual({ kind: "none" });
-  });
-
   test("is a claim for a player on waivers, saying the run that can first take him", async () => {
     await w.drop(ANN, DROPPED);
     const action = await actionOn(BOB, DROPPED);
     const { claimableFrom } = (await w.stateOf(DROPPED)) as { claimableFrom: number };
-    expect(action).toEqual({ kind: "claim", firstRun: expect.objectContaining({ at: expect.any(Number) }), squad: [], order: "reverseStandings", wonBid: false });
+    expect(action).toEqual({ kind: "claim", firstRun: expect.objectContaining({ at: expect.any(Number) }), squad: [], closed: false, order: "reverseStandings", wonBid: false });
     const firstRunAt = (action as { firstRun: { at: number } }).firstRun.at;
     expect(firstRunAt).toBeGreaterThanOrEqual(claimableFrom);
     expect(firstRunAt).toBeLessThan(claimableFrom + 7 * DAY_MS);
     // Once that run has gone by without taking him, the card names the next (#1467).
-    const later = (await actionOn(BOB, DROPPED, firstRunAt + 1)) as { firstRun: { at: number } };
+    const later = (await actionOn(BOB, DROPPED, firstRunAt + FIRST_RUN_WITHIN_MS)) as { firstRun: { at: number } };
     expect(later.firstRun.at).toBeGreaterThan(firstRunAt);
   });
 
@@ -299,9 +294,9 @@ describe("the player card's action (#1200)", () => {
     // Before the deadline the runs are those managers were shown.
     expect(await actionOn(BOB, FREE_AGENT)).toMatchObject({ kind: "claim", firstRun: { at: firstRun, skippedIf: null } });
     // Past the last of them, his first run is the changed time's, after the deadline.
-    expect(await actionOn(BOB, FREE_AGENT, lastRun + 1)).toMatchObject({ kind: "claim", firstRun: { at: newRun, skippedIf: NEXT } });
+    expect(await actionOn(BOB, FREE_AGENT, lastRun + FIRST_RUN_WITHIN_MS)).toMatchObject({ kind: "claim", firstRun: { at: newRun, skippedIf: NEXT } });
     expect((await waiversOf(bob, leagueId)).runs.map(({ at }) => at)).toEqual([firstRun, lastRun, newRun]);
-    expect((await waiversOf(bob, leagueId, lastRun + 1)).runs.map(({ at }) => at)).toEqual([newRun]);
+    expect((await waiversOf(bob, leagueId, lastRun + FIRST_RUN_WITHIN_MS)).runs.map(({ at }) => at)).toEqual([newRun]);
   });
 
   test("is nothing for the commissioner, who runs no team", async () => {

@@ -129,6 +129,10 @@ export type SeasonRules = {
   latest: LeagueRules;
   inGameweek: (gameweek: number) => LeagueRules;
   sinceBegun: (begun: number | null) => LeagueRules;
+  /** When each of its rules rows was saved, first first. */
+  savedAt: readonly number[];
+  /** Those in force at a moment (`rulesInForceAt`): none before the first was saved. */
+  at: (deadlines: LeagueDeadlines, at: number) => LeagueRules;
 };
 
 /** The league's SeasonRules from one read of its history, as the fixtures read them (#266). */
@@ -139,5 +143,7 @@ export async function seasonRules(ctx: QueryCtx, leagueId: Id<"leagues">): Promi
     latest: latest.rules,
     inGameweek: (gameweek) => rulesInForce(history, leagueId, gameweek),
     sinceBegun: (begun) => rulesSince(history, leagueId, begun),
+    savedAt: history.map(({ _creationTime }) => _creationTime),
+    at: (deadlines, at) => rulesInForceAt(history, leagueId, deadlines, at),
   };
 }

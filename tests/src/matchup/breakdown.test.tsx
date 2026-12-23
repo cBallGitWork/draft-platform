@@ -58,8 +58,8 @@ describe("a player's breakdown", () => {
   });
 
   it("names each match by its clubs and score with its clock, or its kickoff before it starts, each opening its page", async () => {
-    const live = { ...match(201, Date.UTC(2026, 10, 7, 15), 1, 0), score: { state: "live" as const, homeGoals: 1, awayGoals: 0, minutes: 67, clockLabel: "67'40" } };
-    const over = { ...match(202, Date.UTC(2026, 10, 10, 20), 1, 0), home: "BRE", away: "NFO", score: { state: "fullTime" as const, homeGoals: 2, awayGoals: 2, minutes: 90, clockLabel: null } };
+    const live = { ...match(201, Date.UTC(2026, 10, 7, 15), 1, 0), score: { state: "live" as const, homeGoals: 1, awayGoals: 0, minutes: 67 } };
+    const over = { ...match(202, Date.UTC(2026, 10, 10, 20), 1, 0), home: "BRE", away: "NFO", score: { state: "fullTime" as const, homeGoals: 2, awayGoals: 2, minutes: 90 } };
     const toCome = { ...match(203, Date.UTC(2026, 10, 12, 20), 0, 0), score: null };
     const wood = slot("Wood", { area: "attack", breakdown: [live, over, toCome] });
     openApp(MATCHUP_PATH, manager, { matchup: { matchup: headToHead({ kind: "scored", team: teamSide("Team 1", [wood], []), opponent: teamSide("Team 2", [], []) }) } });

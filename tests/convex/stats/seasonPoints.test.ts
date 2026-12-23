@@ -3,7 +3,7 @@ import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { siteDeadline } from "../../../convex/scoring/siteVersions";
 import { inTenths } from "../../../convex/scoring/values";
-import { WEEK_MS } from "../../../convex/shared/time";
+import { seasonStartYear, WEEK_MS } from "../../../convex/shared/time";
 import { PLAYERS_PAGE } from "../../../convex/stats/matchRecords";
 import { COMMISSIONER, actingAs, adminCreatesLeague, ANN } from "../../support/convex/leagues.harness";
 import { CHELSEA } from "../../support/convex/footballRows.harness";
@@ -97,11 +97,14 @@ describe("what a player's season points are", () => {
     expect(compared.map((player) => player.seasonPoints)).toEqual([listed.get(SAKA.code), listed.get(RICE.code)]);
   });
 
-  test("before the new season's first match, with only last season's priced, they are '—' (null)", async () => {
+  test("before the new season's first match is priced, the season just played is shown as last season's (#956, S20.40)", async () => {
+    const played = await pointsListed(league);
+    expect((await list(league)).pointsSeason).toBeNull();
     await league.t.run(async (ctx) => {
       await ctx.db.insert("fixtures", { ...fixture(9, 1), kickoff: KICKOFF + 52 * WEEK_MS });
     });
-    expect([...(await pointsListed(league)).values()].every((points) => points === null)).toBe(true);
+    expect(await pointsListed(league)).toEqual(played);
+    expect((await list(league)).pointsSeason).toBe(seasonStartYear(KICKOFF));
   });
 });
 

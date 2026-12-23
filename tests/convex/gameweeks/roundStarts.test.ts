@@ -4,6 +4,7 @@ import { internal } from "../../../convex/_generated/api";
 import { inKickoffOrder, windowGameweek } from "../../../convex/gameweeks/roundStarts";
 import type { fixtureRecord } from "../../../convex/schema";
 import { DAY_MS, HOUR_MS, WEEK_MS } from "../../../convex/shared/time";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { freshConvex, type TestConvex } from "../../support/convex/test.harness";
 
 // A gameweek is a date window (spec/05 S05.22, spec/07 S07.9; #1416): gameweek N runs from the
@@ -35,7 +36,7 @@ beforeEach(() => {
   t = freshConvex();
 });
 
-const sync = (rows: Fixture[]) => t.mutation(internal.football.footballSync.upsertFixtures, { rows });
+const sync = (rows: Fixture[]) => t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows });
 /** Each held match's gameweek, by its code. */
 const heldGameweeks = async () => new Map((await t.run((ctx) => ctx.db.query("fixtures").collect())).map((row) => [row.code, row.gameweek]));
 /** The gameweeks a club plays in, a double named twice. */

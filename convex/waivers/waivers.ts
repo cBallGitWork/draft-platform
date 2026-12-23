@@ -1,6 +1,7 @@
 import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { mutation, query, type QueryCtx } from "../_generated/server";
+import { undraftedDueIn } from "../draft/draftRow";
 import { pickFirstLineupAgain } from "../lineup/lineups";
 import { managerOf, memberOf, playerOrRefuse, refuse, refusals, teamIn } from "../shared/leagueAccess";
 import type { WaiverOrderType } from "../rules/leagueRulesShape";
@@ -10,7 +11,7 @@ import { heldOrNot, placeOf, squadOf } from "../squads/squadPlace";
 import { heldInReview } from "../trades/tradeClose";
 import type { RunAhead } from "./runsAhead";
 import { waiversOpenFor } from "./waiverLock";
-import { waiverOrderRow } from "./waiverOrder";
+import { waiverOrderRow } from "./orderSwitch";
 import { dropAndTell, waiverRowOf } from "./waiverPlayers";
 
 // A manager's drop, and a player's waiver state (#1197, spec/08 Waivers and free agency). A drop
@@ -58,7 +59,8 @@ export async function placeToDrop(ctx: QueryCtx, leagueId: Id<"leagues">, teamId
 
 const waiverState = v.union(
   v.object({ kind: v.literal("owned"), teamId: v.id("teams"), teamName: v.string() }),
-  /** On waivers: a run may take him from `claimableFrom` on (waiverRun.ts). */
+  /** On waivers: a run may take him from `claimableFrom` on (waiverRun.ts). One nobody drafted reads
+   *  so from the draft's end, before the job that puts him there has run (S08.38). */
   v.object({ kind: v.literal("onWaivers"), claimableFrom: v.number() }),
   v.object({ kind: v.literal("freeAgent") }),
 );
@@ -74,8 +76,8 @@ export const stateOf = query({
     if ((await playerByCode(ctx, playerCode)) === null) refuse(refusals.noPlayer);
     const place = await placeOf(ctx, leagueId, playerCode);
     if (place !== null) return { kind: "owned", teamId: place.teamId, teamName: (await teamIn(ctx, leagueId, place.teamId)).name };
-    const onWaivers = await waiverRowOf(ctx, leagueId, playerCode);
-    return onWaivers === null ? { kind: "freeAgent" } : { kind: "onWaivers", claimableFrom: onWaivers.claimableFrom };
+    const claimableFrom = (await waiverRowOf(ctx, leagueId, playerCode))?.claimableFrom ?? (await undraftedDueIn(ctx, leagueId));
+    return claimableFrom === null ? { kind: "freeAgent" } : { kind: "onWaivers", claimableFrom };
   },
 });
 
@@ -97,15 +99,17 @@ const cardAction = v.union(
     won: v.union(v.object({ gameweek: v.union(v.number(), v.null()) }), v.null()),
   }),
   v.object({ kind: v.literal("pickUp"), squad: v.array(namedPlayer) }),
+  /** Nobody drafted him and he is still to go on waivers: neither signed nor bid on yet (S08.38). */
+  v.object({ kind: v.literal("held") }),
 );
 export type HeldCardAction = Infer<typeof cardAction>;
 /** The card's action as the screens show it: on waivers, `firstRun` is the run that can first take
  *  him, still to come, and the gameweek whose lock it may fall in (runsAhead.ts `firstRunTaking`),
- *  or null with no run times set; `order`, the bid order that run settles by (`orderAt`); `wonBid`, whether a bid the caller's team won still holds it at
+ *  or null with no run times set; `closed`, whether bids on him have closed until it is made (`bidsClosedAt`); `order`, the bid order that run settles by (`orderAt`); `wonBid`, whether a bid the caller's team won still holds it at
  *  the back of the order. */
 export type CardAction =
   | Exclude<HeldCardAction, { kind: "claim" }>
-  | (Omit<Extract<HeldCardAction, { kind: "claim" }>, "claimableFrom" | "won"> & { firstRun: RunAhead | null; order: WaiverOrderType; wonBid: boolean });
+  | (Omit<Extract<HeldCardAction, { kind: "claim" }>, "claimableFrom" | "won"> & { firstRun: RunAhead | null; closed: boolean; order: WaiverOrderType; wonBid: boolean });
 
 /** What the player card offers the caller on this player (spec/12, the player card's actions;
  *  spec/08): drop him from his own squad, claim him off waivers or pick him up as a free agent,
@@ -123,9 +127,10 @@ export const cardActionOn = query({
     // One who has left the Premier League is no free agent, and a bid on him is refused even while he
     // is still on waivers: nothing to do (#1469, S15.3).
     if (hasLeft(player)) return { kind: "none" };
+    const onWaivers = await waiverRowOf(ctx, leagueId, playerCode);
+    if (onWaivers === null && (await undraftedDueIn(ctx, leagueId)) !== null) return { kind: "held" };
     const { held } = await heldOrNot(ctx, await squadOf(ctx, team._id));
     const squad = held.map(({ player }) => ({ playerCode: player.code, playerName: player.name })).sort((one, other) => one.playerName.localeCompare(other.playerName));
-    const onWaivers = await waiverRowOf(ctx, leagueId, playerCode);
     if (onWaivers === null) return { kind: "pickUp", squad };
     const orderRow = await waiverOrderRow(ctx, leagueId);
     const won = orderRow !== null && orderRow.winners.includes(team._id) ? { gameweek: orderRow.gameweek } : null;

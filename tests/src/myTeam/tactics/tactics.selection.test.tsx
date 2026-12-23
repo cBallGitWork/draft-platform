@@ -22,7 +22,7 @@ import { roleIn, rolesOfSlot } from "../../../../convex/lineup/roles";
 import { UNSURE } from "../../../../convex/stars/starsShape";
 import { noFigureWords } from "../../../../src/shared/words";
 import { noDataLabel, starsLabel, unsureGlyph, unsureLabel } from "../../../../src/ui/StarRating";
-import { nextFixtureShort, statusNotSettledLabel } from "../../../../src/myTeam/words";
+import { nextFixtureShort } from "../../../../src/myTeam/words";
 import { SAKA, squadOf } from "../../../support/src/squadTab.harness";
 import { FIRST_RULES } from "../../../../convex/rules/firstRules";
 import { colorToken } from "../../../support/src/colorTokens";
@@ -31,7 +31,7 @@ import { ARRIZABALAGA, HAVERTZ, RAYA, RICE, SALIBA, SAVED, SQUAD, STARTERS, WHIT
 
 /** The Squad tab's read for Raya and White: his next match and points (squadTab.harness.ts's rows). */
 const seasonRow = (player: Member, seasonPoints: number | null, last: number | null) => ({ ...SAKA, code: player.playerCode, name: player.name, positions: player.positions, seasonPoints, lastGameweekPoints: last });
-const TEAM_SQUAD = squadOf([seasonRow(RAYA, 41, 6), { ...seasonRow(WHITE, 12, null), chanceOfPlaying: 75 }]);
+const TEAM_SQUAD = squadOf([seasonRow(RAYA, 41, 6), seasonRow(WHITE, 12, null)]);
 
 /** Saliba 4.5 stars for the role he plays, White 4 as a defensive full-back, Rice too few matches
  *  to be sure, the rest with none. */
@@ -46,11 +46,16 @@ const STARRED: Member[] = SQUAD.map((player) =>
 );
 
 describe("the Selection table", () => {
-  it("gives each player his next fixture, outlined until its difficulty colour comes, and a status chip only where FPL has news", async () => {
-    await openedPitch({ tactics: SAVED, squad: TEAM_SQUAD });
+  it("gives each player his next fixture, outlined until its difficulty colour comes, and a status chip only where he is out or doubtful", async () => {
+    const squad = SQUAD.map((each): Member => (each === WHITE ? { ...WHITE, availability: "out", availabilityReason: "Red Card Suspension" } : each === RICE ? { ...RICE, availability: "doubtful" } : each));
+    await openedPitch({ tactics: openTactics({ ...SAVED, squad }), squad: TEAM_SQUAD });
     expect(within(rowOf(RAYA)).getByText(nextFixtureShort(SAKA.nextFixtures[0].opponent.shortName, true)).className).toContain("border-muted");
-    expect(within(rowOf(RAYA)).queryByRole("img", { name: statusNotSettledLabel })).toBeNull();
-    expect(within(rowOf(WHITE)).getByRole("img", { name: statusNotSettledLabel })).toBeTruthy();
+    expect(within(rowOf(RAYA)).queryByTitle(/^(Out|Doubtful)/)).toBeNull();
+    expect(within(rowOf(WHITE)).getByTitle("Out: Red Card Suspension")).toBeTruthy();
+    expect(within(rowOf(RICE)).getByTitle("Doubtful")).toBeTruthy();
+    // His panel says it in words too (S12.8).
+    await openPanel(RICE);
+    expect(screen.getByText("Doubtful")).toBeTruthy();
   });
 
   it("opens each row with the chip, then the role, the player, his stars and his next fixture, and no points: those stay on the Squad tab (#847)", async () => {

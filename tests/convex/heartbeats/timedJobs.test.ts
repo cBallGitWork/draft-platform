@@ -2,6 +2,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import { CRON_TRIGGER, PING_URL_ENV } from "../../../convex/heartbeats/heartbeat";
 import { TIMED_JOBS_SETTING } from "../../../convex/outbound/deploymentSettings";
+import { premierLeagueAlone } from "../../support/convex/seasonSync.harness";
 import { waiverLeague } from "../../support/convex/waivers.harness";
 import { freshConvex, pendingJobs, silenceConsoleError, type TestConvex } from "../../support/convex/test.harness";
 
@@ -25,34 +26,36 @@ const jobsOff = () => vi.stubEnv(TIMED_JOBS_SETTING, "");
 const fetched = () => fetch.mock.calls.map(([url]) => url as string);
 const runRows = (t: TestConvex) =>
   t.run(async (ctx) => [
-    ...(await ctx.db.query("footballSyncs").collect()),
+    ...(await ctx.db.query("sportmonksSyncs").collect()),
     ...(await ctx.db.query("matchStatsSyncs").collect()),
-    ...(await ctx.db.query("liveStatsTicks").collect()),
+    ...(await ctx.db.query("sportmonksLiveTicks").collect()),
   ]);
 
-test("off: the football sync, late stats and the live tick fetch nothing and write no run row when their cron starts them", async () => {
-  jobsOff();
+test("off: the six-hourly read, late stats and the live tick fetch nothing and write no run row when their cron starts them", async () => {
   const t = freshConvex();
-  await t.action(internal.football.footballSync.run, { trigger: CRON_TRIGGER });
-  await t.action(internal.stats.matchStatsSync.run, { trigger: CRON_TRIGGER });
-  await t.action(internal.stats.liveStatsSync.tick, {});
+  await premierLeagueAlone(t);
+  jobsOff();
+  await t.action(internal.football.sportmonks.sportmonksSync.run, { trigger: CRON_TRIGGER });
+  await t.action(internal.football.sportmonks.sportmonksLateStats.run, { trigger: CRON_TRIGGER });
+  await t.action(internal.football.sportmonks.sportmonksLive.tick, {});
   expect(fetched()).toEqual([]);
   expect(await runRows(t)).toEqual([]);
 });
 
 test("on, as on the live site: the same crons read and write their run rows and ping", async () => {
-  // Held, so the failure email the football sync schedules never fires into the next test; at the
+  // Held, so the failure email the six-hourly read schedules never fires into the next test; at the
   // top of an hour, when the minutely and 10-minute jobs ping (#2002).
   vi.useFakeTimers();
   vi.setSystemTime(Date.parse(DAILY_RUN_AT));
   const t = freshConvex();
-  // The football sync's read of an empty faked feed fails, and is logged.
+  await premierLeagueAlone(t);
+  // The six-hourly read of an empty faked feed fails, and is logged.
   silenceConsoleError();
-  await t.action(internal.football.footballSync.run, { trigger: CRON_TRIGGER });
-  await t.action(internal.stats.matchStatsSync.run, { trigger: CRON_TRIGGER });
-  await t.action(internal.stats.liveStatsSync.tick, {});
+  await t.action(internal.football.sportmonks.sportmonksSync.run, { trigger: CRON_TRIGGER });
+  await t.action(internal.football.sportmonks.sportmonksLateStats.run, { trigger: CRON_TRIGGER });
+  await t.action(internal.football.sportmonks.sportmonksLive.tick, {});
   expect(fetched().length).toBeGreaterThan(3);
-  // The football sync's row; late stats with nothing due write none (#2002), nor does a tick with no match live.
+  // The six-hourly read's row; late stats with nothing due write none (#2002), nor does a tick with no match live.
   expect((await runRows(t)).length).toBe(1);
 });
 
@@ -60,8 +63,9 @@ test("off: a sync run by hand still runs", async () => {
   jobsOff();
   vi.useFakeTimers();
   const t = freshConvex();
+  await premierLeagueAlone(t);
   silenceConsoleError();
-  await t.action(internal.football.footballSync.run, { trigger: "manual" });
+  await t.action(internal.football.sportmonks.sportmonksSync.run, { trigger: "manual" });
   expect(await runRows(t)).toHaveLength(1);
 });
 
@@ -70,13 +74,13 @@ test("off: the daily positions cron starts no run; on, it starts one", async () 
   vi.setSystemTime(Date.parse(DAILY_RUN_AT));
   const off = freshConvex();
   jobsOff();
-  await off.mutation(internal.positions.positionsSync.daily, {});
+  await off.mutation(internal.football.sportmonks.sportmonksPositionsSync.daily, {});
   expect(await pendingJobs(off)).toEqual([]);
 
   vi.unstubAllEnvs();
   const on = freshConvex();
-  await on.mutation(internal.positions.positionsSync.daily, {});
-  expect(await pendingJobs(on, internal.positions.positionsSync.run)).toHaveLength(1);
+  await on.mutation(internal.football.sportmonks.sportmonksPositionsSync.daily, {});
+  expect(await pendingJobs(on, internal.football.sportmonks.sportmonksPositionsSync.run)).toHaveLength(1);
 });
 
 test("off: the waiver and trade checks ask no league for anything and ping nothing; on, they do", async () => {

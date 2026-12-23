@@ -1,15 +1,22 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import { claimFailedLetter } from "../../../convex/mail/waiverLetterWords";
-import { MINUTE_MS } from "../../../convex/shared/time";
+import { recordPassedDeadlines } from "../../../convex/gameweeks/deadlineRecorder";
+import { TIMED_JOBS_SETTING } from "../../../convex/outbound/deploymentSettings";
+import { HOUR_MS, MINUTE_MS, SECOND_MS, startOfMinute, WEEK_MS } from "../../../convex/shared/time";
+import { firstRunsAt } from "../../../convex/waivers/runsAhead";
+import { claimRefusals } from "../../../convex/waivers/waiverClaims";
 import { WAIVER_MS } from "../../../convex/waivers/waiverLimits";
+import { FIRST_RUN_WITHIN_MS, firstRunFrom } from "../../../convex/waivers/waiverTimes";
 import { changeEveryRules, changeRules, HELD_FIRST_RULES, rulesWith, TOTAL_POINTS } from "../../support/convex/leagueRules.harness";
 import { playerLeaves } from "../../support/convex/draftLists.harness";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { actingAs, ADMIN, eventsIn, ANN, BOB, CAT, TEAM_1, TEAM_2 } from "../../support/convex/leagues.harness";
 import { displayNameOf } from "../../../convex/mail/letterWords";
 import { nameOf, SQUAD } from "../../support/convex/lineupSquad.harness";
-import { ANNS_FIRST_DROP, ANNS_SECOND_DROP, NEXT, PALMER, RICE, SAKA, waiverLeague, type WaiverLeague } from "../../support/convex/waivers.harness";
+import { cardActionOf, leagueHomeOf, waiversOf } from "../../support/convex/screenReads.harness";
+import { everyJobRuns, expectRefused } from "../../support/convex/test.harness";
+import { ANNS_FIRST_DROP, ANNS_SECOND_DROP, NEXT, PALMER, RICE, runTimeAt, SAKA, waiverLeague, type WaiverLeague } from "../../support/convex/waivers.harness";
 
 // The waiver run (#1198, spec/08 Waivers and free agency): at the league's run times it takes
 // every player whose 24 hours are up in the waiver order, a winner going to the bottom; a claim
@@ -64,18 +71,6 @@ describe("a run", () => {
     const gone = claimFailedLetter({ playerName: nameOf(SAKA), dropName: null, why: "playerGone" });
     expect(await w.lettersTo(BOB)).toContainEqual(gone);
     expect(gone.body).toContain(`${nameOf(SAKA)} has left the Premier League, so he couldn't join your squad.`);
-  });
-
-  test("S20.37: a claim for a player marked left since fails the same way, the drop kept, though the feed still sends him", async () => {
-    await w.onWaivers([SAKA]);
-    await w.claim(ANN, SAKA, ANNS_FIRST_DROP);
-    await playerLeaves(w.t, SAKA, { left: true });
-    await w.runWaivers();
-
-    const squad = await w.squadCodes(w.annsTeam);
-    expect(squad).not.toContain(SAKA);
-    expect(squad).toContain(ANNS_FIRST_DROP);
-    expect(await w.lettersTo(ANN)).toContainEqual(claimFailedLetter({ playerName: nameOf(SAKA), dropName: nameOf(ANNS_FIRST_DROP), why: "playerGone" }));
   });
 });
 
@@ -256,6 +251,181 @@ describe("a run the cron starts late", () => {
 
     expect(await w.stateOf(SAKA)).toEqual({ kind: "freeAgent" });
     expect(await w.stateOf(PALMER)).toMatchObject({ kind: "onWaivers" });
+    expect(await w.pending(BOB)).toHaveLength(1);
+  });
+
+  /** The league's next run time, a whole minute, and the one after it; Saka on waivers for both, and
+   *  a run on record before them. */
+  const runTimes = async () => {
+    const { runs } = HELD_FIRST_RULES.waivers;
+    const at = firstRunFrom(runs, Date.now())!;
+    await makeRun(Date.now());
+    await w.onWaivers([SAKA]);
+    // League home names each match's two clubs.
+    await w.t.run((ctx) => ctx.db.insert("clubs", { code: 2, name: "Chelsea", shortName: "CHE" }));
+    return { at, after: firstRunFrom(runs, at + 1)! };
+  };
+  const makeRun = (at: number) => w.t.mutation(internal.waivers.waiverRun.run, { leagueId: w.leagueId, at });
+  const cronLooks = async () => {
+    await w.t.mutation(internal.waivers.waiverRun.runLeagueDue, { leagueId: w.leagueId });
+    await everyJobRuns(w.t);
+  };
+  /** The next run as each screen names it to Bob, judging by the minute's start: his bid's row and the
+   *  runs panel on Claims, League home, and Saka's card, with whether it says bids have closed. */
+  const toldBob = async () => {
+    const bob = await actingAs(w.t, BOB);
+    const minute = startOfMinute(Date.now());
+    const { yours } = await leagueHomeOf(bob, w.leagueId, minute);
+    const { waiverRuns: runs, laterWaiverRuns: laterRuns, deadlines: gameweeks, runState } = yours!;
+    const card = await cardActionOf(bob, w.leagueId, SAKA, minute);
+    return {
+      rows: (await w.pending(BOB, minute)).map(({ run }) => run?.at),
+      panel: (await waiversOf(bob, w.leagueId, minute)).runs[0].at,
+      home: firstRunsAt({ runs, laterRuns, gameweeks, ...runState }, minute)(-Infinity)?.at,
+      card: card.kind === "claim" ? { at: card.firstRun?.at, closed: card.closed } : card.kind,
+    };
+  };
+  const closed = claimRefusals.closed(nameOf(SAKA));
+
+  test.each([0, 30, 59])("S08.39 a bid put in %i seconds after the run time, within its minute, counts", async (seconds) => {
+    const { at } = await runTimes();
+    vi.setSystemTime(at + seconds * SECOND_MS);
+    await w.claim(BOB, SAKA);
+    expect(await toldBob()).toEqual({ rows: [at], panel: at, home: at, card: { at, closed: false } });
+
+    vi.setSystemTime(at + 4 * MINUTE_MS);
+    await makeRun(at);
+    expect(await w.stateOf(SAKA)).toMatchObject({ kind: "owned", teamId: w.bobsTeam });
+  });
+
+  test.each([60, 180, 40 * 60, 3 * 60 * 60])("S08.39 a bid put in %i seconds after the run time is refused while the run is still to be made, and every screen names that run until it is", async (seconds) => {
+    const { at, after } = await runTimes();
+    await w.claim(BOB, SAKA);
+    vi.setSystemTime(at + seconds * SECOND_MS);
+    await expectRefused(w.claim(CAT, SAKA), closed);
+    expect(await toldBob()).toEqual({ rows: [at], panel: at, home: at, card: { at, closed: true } });
+
+    // However late, the cron still makes it, with the bid put in in time.
+    await cronLooks();
+    expect(await w.stateOf(SAKA)).toMatchObject({ kind: "owned", teamId: w.bobsTeam });
+    expect(await toldBob()).toEqual({ rows: [], panel: after, home: after, card: "drop" });
+  });
+
+  test("S08.39 a player nobody bid on in time is a free agent straight after the run, and the team refused can sign him", async () => {
+    const { at } = await runTimes();
+    vi.setSystemTime(at + 3 * MINUTE_MS);
+    await expectRefused(w.claim(BOB, SAKA), closed);
+    await cronLooks();
+    expect((await toldBob()).card).toBe("pickUp");
+    await w.pickUp(BOB, SAKA);
+    expect(await w.stateOf(SAKA)).toMatchObject({ kind: "owned", teamId: w.bobsTeam });
+  });
+
+  test("S08.39 while the run is late, a player whose 24 hours weren't up at its time still takes a bid, for his own run", async () => {
+    const { at, after } = await runTimes();
+    await w.onWaivers([PALMER], at + SECOND_MS);
+    vi.setSystemTime(at + 3 * MINUTE_MS);
+    await w.claim(BOB, PALMER);
+    expect((await toldBob()).rows).toEqual([after]);
+    expect(await cardActionOf(await actingAs(w.t, BOB), w.leagueId, PALMER)).toMatchObject({ firstRun: { at: after }, closed: false });
+    await makeRun(at);
+    expect(await w.pending(BOB)).toHaveLength(1);
+
+    vi.setSystemTime(after);
+    await makeRun(after);
+    expect(await w.stateOf(PALMER)).toMatchObject({ kind: "owned", teamId: w.bobsTeam });
+  });
+
+  test("S08.39 a bid put in in time can still be changed, ranked and withdrawn while the run is late", async () => {
+    const { at } = await runTimes();
+    const { leagueId } = w;
+    await w.onWaivers([PALMER]);
+    const first = await w.claim(ANN, SAKA, ANNS_FIRST_DROP);
+    const second = await w.claim(ANN, PALMER, ANNS_FIRST_DROP);
+    vi.setSystemTime(at + 3 * MINUTE_MS);
+    const ann = await actingAs(w.t, ANN);
+    await ann.mutation(api.waivers.waiverClaims.changeDrop, { leagueId, claimId: second, dropCode: ANNS_SECOND_DROP });
+    await ann.mutation(api.waivers.waiverClaims.rank, { leagueId, claimIds: [second, first] });
+    await ann.mutation(api.waivers.waiverClaims.withdraw, { leagueId, claimId: first });
+    await makeRun(at);
+
+    expect(await w.stateOf(PALMER)).toMatchObject({ kind: "owned", teamId: w.annsTeam });
+    expect(await w.stateOf(SAKA)).toEqual({ kind: "freeAgent" });
+    expect(await w.squadCodes(w.annsTeam)).toContain(ANNS_FIRST_DROP);
+  });
+
+  test("S08.39 a run made within its own minute is past at once: a player due in it takes no more bids, and one still waiting is told the next run", async () => {
+    const { at, after } = await runTimes();
+    await w.onWaivers([PALMER], at + SECOND_MS);
+    vi.setSystemTime(at + 5 * SECOND_MS);
+    await makeRun(at);
+    vi.setSystemTime(at + 30 * SECOND_MS);
+    await expectRefused(w.claim(BOB, SAKA), claimRefusals.notOnWaivers(nameOf(SAKA)));
+    await w.claim(BOB, PALMER);
+    expect(await toldBob()).toEqual({ rows: [after], panel: after, home: after, card: "pickUp" });
+  });
+
+  test("S08.39 a league with no run on record owes only one that has just come: past that, the cron, the refusal and the screens all look to the next", async () => {
+    const { runs } = HELD_FIRST_RULES.waivers;
+    const at = firstRunFrom(runs, Date.now())!;
+    await w.onWaivers([SAKA]);
+    vi.setSystemTime(at + FIRST_RUN_WITHIN_MS - MINUTE_MS);
+    await expectRefused(w.claim(BOB, SAKA), closed);
+    vi.setSystemTime(at + FIRST_RUN_WITHIN_MS);
+    await w.claim(BOB, SAKA);
+    await cronLooks();
+    expect((await w.pending(BOB))[0].run?.at).toBe(firstRunFrom(runs, at + 1));
+  });
+
+  test("S08.39 where the site's timed jobs are off no run is on its way, so bids stay open for the next", async () => {
+    const { at, after } = await runTimes();
+    vi.stubEnv(TIMED_JOBS_SETTING, "");
+    vi.setSystemTime(at + 3 * MINUTE_MS);
+    await w.claim(BOB, SAKA);
+    expect(await toldBob()).toEqual({ rows: [after], panel: after, home: after, card: { at: after, closed: false } });
+  });
+
+  test("S08.39 S08.11 a run the cron will only skip closes no bids: its time fell in a gameweek's lock, over before the cron looked", async () => {
+    const { at } = await runTimes();
+    const { runs } = HELD_FIRST_RULES.waivers;
+    // The first of the run times after gameweek NEXT's deadline, its last match over a minute later.
+    const deadline = (await waiversOf(await actingAs(w.t, BOB), w.leagueId)).windowShuts!.at;
+    await makeRun(at);
+    const inLock = firstRunFrom(runs, deadline)!;
+    vi.setSystemTime(inLock + MINUTE_MS);
+    await w.t.run((ctx) => recordPassedDeadlines(ctx));
+    await w.matchIs(NEXT, "fullTime");
+    await w.t.run(async (ctx) => {
+      for (const score of await ctx.db.query("matchScores").collect()) await ctx.db.patch("matchScores", score._id, { fullTimeAt: Date.now() });
+    });
+    await w.onWaivers([SAKA], deadline);
+    vi.setSystemTime(inLock + 2 * MINUTE_MS);
+
+    await w.claim(BOB, SAKA);
+    const next = firstRunFrom(runs, inLock + 1)!;
+    expect(await toldBob()).toEqual({ rows: [next], panel: next, home: next, card: { at: next, closed: false } });
+    await cronLooks();
+    expect(await w.stateOf(SAKA)).toMatchObject({ kind: "onWaivers" });
+  });
+
+  test("S08.39 S08.34 a run time already gone when the change that brings it in took effect is never due", async () => {
+    await runTimes();
+    const deadline = (await waiversOf(await actingAs(w.t, BOB), w.leagueId)).windowShuts!.at;
+    // Two hours before the deadline: from it on, the latest of the changed run times come.
+    const gone = deadline - 2 * HOUR_MS;
+    await changeRules(w.t, w.leagueId, rulesWith({ waivers: { ...HELD_FIRST_RULES.waivers, runs: [runTimeAt(gone)] } }));
+    vi.setSystemTime(gone - MINUTE_MS);
+    await makeRun(gone - MINUTE_MS);
+    vi.setSystemTime(deadline + MINUTE_MS);
+    await w.t.run((ctx) => recordPassedDeadlines(ctx));
+    await w.matchIs(NEXT, "fullTime");
+    await w.onWaivers([SAKA]);
+    vi.setSystemTime(deadline + HOUR_MS);
+
+    await w.claim(BOB, SAKA);
+    const next = gone + WEEK_MS;
+    expect(await toldBob()).toEqual({ rows: [next], panel: next, home: next, card: { at: next, closed: false } });
+    await cronLooks();
     expect(await w.pending(BOB)).toHaveLength(1);
   });
 

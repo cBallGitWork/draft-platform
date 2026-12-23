@@ -30,9 +30,9 @@ import { ranDirectly } from "./thisScript.mjs";
  *  them. A table a later change drops, or has dropped already, may stay here. */
 export const EMPTIED = [
   // Clubs, players and matches.
-  "clubs", "players", "fixtures", "gameweeks", "matchScores", "clubNumbers", "clubColours", "plPointsOverrides",
+  "clubs", "players", "fixtures", "gameweeks", "rounds", "matchScores", "clubNumbers", "clubColours", "plPointsOverrides",
   // Match stats.
-  "playerMatchStats", "matchStatsStatus", "lateStatCorrections", "matchStatsTries", "matchStatsUnseenFrom", "abandonedMatches",
+  "playerMatchStats", "matchStatsStatus", "lateStatCorrections", "matchStatsTries", "matchStatsUnseenFrom", "abandonedMatches", "abandonedMarksTakenBack",
   "playerSeasonStats", "playerSeasonPoints", "teamGameweekStats", "teamSeasonStats",
   // Live matches and the match page.
   "liveTickChains", "liveMatchPrints", "livePointsDelays", "matchCommentary", "commentaryChunks", "thresholdStepReads",
@@ -42,7 +42,7 @@ export const EMPTIED = [
   // What the site and the admin add to a player.
   "playerPositions", "positionSheets", "positionWarnings", "availabilitySettings", "scoutingPlayers", "playerRoleStars",
   "deadlineStars", "draftRanking",
-  // Past seasons, reloaded from Sportmonks (S20.40).
+  // The old copy of past seasons, dropped: Sportmonks' are in the tables above (S20.40).
   "pastPlayerMatchStats", "pastSeasonPlayers", "pastSeasonPoints",
   // League play: a league kept goes back to before its draft.
   "drafts", "draftPicks", "draftLists", "squadPlayers", "shortlistPlayers", "waiverPlayers", "waiverClaims", "waiverOrders",
@@ -65,7 +65,8 @@ export const EMPTIED_ON_LIVE = [
   "leagueJobFailureEmails", "fixtureEdits",
 ];
 
-/** The feeds still there once FPL's and the Premier League's go (convex/shared/feedSchedule.ts). */
+/** The feeds that were always Sportmonks' own (convex/shared/feedSchedule.ts), whose late settings and
+ *  rows stay. The rest's go, those the old feeds shared with them too, whose late settings start afresh. */
 export const FEEDS_KEPT = ["sportmonks", "sportmonksLive", "sportmonksPositions"];
 const LATE_AFTER = "LateAfterMinutes";
 /** The settings naming the key each table was on, which go with the switch. */
@@ -97,8 +98,8 @@ export const KEPT = [
 const ofKeptFeed = ({ feed }) => FEEDS_KEPT.includes(feed);
 const always = () => true;
 /** What Sportmonks' own timed reads may write between the wipe and the load, and whether a row is
- *  theirs, so fits the code to come: they run wherever its token is set, whatever the timed jobs'
- *  setting says (sportmonksSync.ts). */
+ *  theirs, so fits the code to come. Code from before #3459 runs them wherever its token is set,
+ *  whatever the timed jobs' setting says; since it, only where that is on (sportmonksSync.ts). */
 const REFILLED = {
   sportmonksCompetitions: always,
   sportmonksSyncs: always,

@@ -2,7 +2,7 @@
 // with his season in his club's matches in Football's preview and any it postponed, each at his base
 // points at each of his positions under the first scoring set by the server's own rule
 // (cardPoints), and his club's next fixtures, Football's too. My team's Squad tab adds up the same
-// season (#2455), and the matchup scores its men by it (#2478). Saka carries FPL's news, and an override on one match.
+// season (#2455), and the matchup scores its men by it (#2478). Saka is doubtful, and has an override on one match.
 
 import { areasOf, type Area, type SlotPosition } from "../../convex/lineup/pitch";
 import { basePoints, cardPositions, logCategories, rankOfPlayer } from "../../convex/playerCard/cardPoints";
@@ -15,7 +15,7 @@ import { previewPlayers, previewShortlist } from "../scouting/preview";
 import { previewScouts } from "../scouting/scouts/preview";
 import { previewDone, previewGameMode, previewGameweek, previewSays, proLeague } from "../shared/preview";
 import { previewIdOf } from "../shared/previewDraw";
-import { PREVIEW_SAKA_NEWS, PREVIEW_UNPLAYED } from "../myTeam/tactics/preview";
+import { PREVIEW_UNPLAYED, previewFlagOf } from "../myTeam/tactics/preview";
 import { previewClubMatch, previewClubPostponed, previewClubUpcoming, previewFullTimeGoals } from "../premierLeague/preview";
 import type { GameweekMatch } from "../premierLeague/seam";
 import { pointsOf, seasonFigures } from "./gameLog";
@@ -139,7 +139,6 @@ function lastSeasonOf(player: PreviewPlayer): PlayerCard["lastSeason"] {
 }
 
 function cardOf(player: PreviewPlayer): PlayerCard {
-  const injured = player.name === "Saka";
   return {
     code: player.code,
     name: player.name,
@@ -154,8 +153,7 @@ function cardOf(player: PreviewPlayer): PlayerCard {
     pricedAt: cardPositions(player.positions),
     ownerTeamName: player.ownerTeamName,
     ownerTeamId: player.ownerTeamName === null ? null : previewIdOf(player.ownerTeamName),
-    news: injured ? PREVIEW_SAKA_NEWS : null,
-    chanceOfPlaying: injured ? 75 : null,
+    ...previewFlagOf(player.code),
     matches: matchesOf(player),
     // His club's matches Football's preview has postponed, waiting for a new date (#2466).
     postponed: previewClubPostponed(player.club.code).map(({ fixtureCode, gameweek, kickoff, home, away }) => ({ fixtureCode, gameweek, kickoff, home, away })),
@@ -194,7 +192,7 @@ export function previewCardMatchIn(playerCode: number, gameweek: number, atFullT
   const match = player === undefined ? undefined : previewClubMatch(gameweek, player.club.code);
   if (!atFullTime || onCard?.provisional === false || player === undefined || match === undefined || match.score === null) return onCard;
   const [homeGoals, awayGoals] = previewFullTimeGoals(match);
-  const over: GameweekMatch = { ...match, score: { state: "fullTime", homeGoals, awayGoals, minutes: 90, clockLabel: null } };
+  const over: GameweekMatch = { ...match, score: { state: "fullTime", homeGoals, awayGoals, minutes: 90 } };
   const record = recordIn(player, gameweek, over);
   return record === null ? null : playedOf(player, gameweek, over, record);
 }
@@ -259,7 +257,7 @@ function cardActionOf(playerCode: number): CardAction {
   const player = playerOf(playerCode);
   if (player === undefined) return { kind: "none" };
   if (player.ownerTeamName !== null) return { kind: player.ownerTeamName === OWN_TEAM ? "drop" : "none" };
-  return player.onWaivers === null ? { kind: "pickUp", squad: PREVIEW_SQUAD } : { kind: "claim", firstRun: player.onWaivers.firstRun, squad: PREVIEW_SQUAD, order: "reverseStandings", wonBid: false };
+  return player.onWaivers === null ? { kind: "pickUp", squad: PREVIEW_SQUAD } : { kind: "claim", firstRun: player.onWaivers.firstRun, squad: PREVIEW_SQUAD, closed: false, order: "reverseStandings", wonBid: false };
 }
 
 export const previewPlayerCard: PlayerCardSeam = {

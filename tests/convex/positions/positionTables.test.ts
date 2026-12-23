@@ -1,12 +1,10 @@
 import { expect, test } from "vitest";
-import { codesByOpta } from "../../../convex/football/feedIds";
-import { matchSlots } from "../../../convex/football/premierLeague/plMatch";
+import { matchStarts } from "../../../convex/football/sportmonks/sportmonksPositions";
 import { FORMATION_PLACES, formationPosition, isDrawn, labelPositions, placePosition, POSITIONS, positionRank, type Position } from "../../../convex/positions/positionTables";
-import { PLAYER, recordedPositions, SHEET } from "../../support/recorded/positions.payloads";
+import { PLAYER, recordedPositions } from "../../support/recorded/positions.payloads";
 
-test("each formation draws the lines its label counts, but for Opta's 4-5-1, drawn as a 4-3-2-1", () => {
-  const drawn = Object.entries(FORMATION_PLACES).filter(([label, lines]) => lines.map((line) => line.length).join("-") !== label);
-  expect(drawn.map(([label, lines]) => [label, lines.map((line) => line.length).join("-")])).toEqual([["4-5-1", "4-3-2-1"]]);
+test("each formation draws the lines its label counts", () => {
+  for (const [label, lines] of Object.entries(FORMATION_PLACES)) expect(lines.map((line) => line.length).join("-")).toBe(label);
 });
 
 test("positions rank in POSITIONS' order, and none ranks last", () => {
@@ -50,7 +48,7 @@ test("by the rule, midfield's deepest line is CDM for one or two men and CM for 
     if (deepest.length === 3) expect(deepest, label).toEqual(["CM", "CM", "CM"]);
     if (middle.at(-1)!.length === 1) expect(middle.at(-1), label).toEqual(["CAM"]);
     for (const three of higher.filter((line) => line.length === 3)) expect(three, label).toEqual(["W", "CAM", "W"]);
-    const wide = back.length === 3 ? "WB" : "WM";
+    const wide = back.length === 3 ? "WB" : label === "4-5-1" ? "W" : "WM"; // a 4-5-1's is the data's, below
     for (const flat of middle.filter((line) => line.length >= 4)) expect([flat[0], flat.at(-1)], label).toEqual([wide, wide]);
     for (const four of middle.filter((line) => line.length === 4)) expect(four.slice(1, -1), label).toEqual(["CM", "CM"]);
   }
@@ -59,7 +57,7 @@ test("by the rule, midfield's deepest line is CDM for one or two men and CM for 
 // docs/positions.md: where the rule left a choice, the labels of the men who started there decided.
 test.each<[string, Position[], string, number]>([
   ["a 3-4-2-1's two behind the striker", ["W", "W"], "3-4-2-1", 2],
-  ["a 4-5-1's two wide men", ["W", "W"], "4-5-1", 2],
+  ["a 4-5-1's midfield five", ["W", "CM", "CM", "CM", "W"], "4-5-1", 1],
   ["a 4-3-2-1's two behind the striker", ["CAM", "CAM"], "4-3-2-1", 2],
   ["a 4-2-2-2's two behind the strikers", ["CAM", "CAM"], "4-2-2-2", 2],
   ["a 3-5-2's midfield", ["WB", "CM", "CDM", "CM", "WB"], "3-5-2", 1],
@@ -96,80 +94,38 @@ test.each([
 });
 
 test("every starter on the recorded sheets is placed, and the 4-5-1's two wide men are W", () => {
-  const payloads = recordedPositions();
-  const codeByOpta = codesByOpta(payloads.fplElements);
-  const placed = payloads.sheets
-    .filter((sheet) => sheet.id !== SHEET.cityCoventryRefused)
-    .flatMap((sheet) => matchSlots(sheet, codeByOpta).slots.filter((slot) => slot.started))
-    .map((slot) => ({ ...slot, position: formationPosition(slot) }));
+  const placed = recordedPositions()
+    .matches.flatMap(matchStarts)
+    .map(({ playerCode, start }) => ({ playerCode, ...start, position: formationPosition(start) }));
 
   expect(placed.filter((slot) => slot.position === null)).toEqual([]);
   const fourFiveOne = placed.find((slot) => slot.playerCode === PLAYER.barnes && slot.formation === "4-5-1");
-  expect(fourFiveOne).toMatchObject({ line: 3, place: 1, position: "W" });
+  expect(fourFiveOne).toMatchObject({ line: 2, place: 4, position: "W" });
 });
 
-// Every label the Premier League gave a man in either season's squads or on any of the 900 team
-// sheets to 20 Oct 2026, and what it gives.
+// Every name Sportmonks has for a position, broad or detailed (spec/06 `S06.4`), and what it gives.
 test.each<[string, Position[]]>([
-  ["Attacking Midfielder", ["CAM", "W"]],
-  ["Central Defender", ["CB"]],
-  ["Central Midfielder", ["CM"]],
-  ["Centre Attacking Midfielder", ["CAM"]],
-  ["Centre Central Defender", ["CB"]],
-  ["Centre Central Midfielder", ["CM"]],
-  ["Centre Defensive Midfielder", ["CDM"]],
-  ["Centre Full Back", ["FB"]],
-  ["Centre Goalkeeper", ["GK"]],
-  ["Centre Second Striker", ["SS"]],
-  ["Centre Striker", ["ST"]],
-  ["Centre Winger", ["W"]],
-  ["Centre/Right Attacking Midfielder", ["CAM", "W"]],
-  ["Centre/Right Central Defender", ["CB"]],
-  ["Centre/Right Central Midfielder", ["CM"]],
-  ["Centre/Right Full Back", ["FB"]],
-  ["Centre/Right Wing Back", ["WB"]],
-  ["Centre/Right Winger", ["W"]],
-  ["Defender", ["CB", "FB"]],
-  ["Defensive Midfielder", ["CDM"]],
-  ["Forward", ["W", "SS", "ST"]],
-  ["Full Back", ["FB"]],
   ["Goalkeeper", ["GK"]],
-  ["Left Central Defender", ["CB"]],
-  ["Left Central Midfielder", ["CM"]],
-  ["Left Full Back", ["FB"]],
-  ["Left Wing Back", ["WB"]],
-  ["Left Winger", ["W"]],
-  ["Left/Centre Attacking Midfielder", ["CAM", "W"]],
-  ["Left/Centre Central Defender", ["CB"]],
-  ["Left/Centre Central Midfielder", ["CM"]],
-  ["Left/Centre Full Back", ["FB"]],
-  ["Left/Centre Second Striker", ["SS"]],
-  ["Left/Centre Striker", ["ST"]],
-  ["Left/Centre Winger", ["W"]],
-  ["Left/Centre/Right Attacking Midfielder", ["CAM", "W"]],
-  ["Left/Centre/Right Central Defender", ["CB"]],
-  ["Left/Centre/Right Central Midfielder", ["CM"]],
-  ["Left/Centre/Right Second Striker", ["SS"]],
-  ["Left/Centre/Right Striker", ["ST"]],
-  ["Left/Centre/Right Winger", ["W"]],
-  ["Left/Right Attacking Midfielder", ["W"]],
-  ["Left/Right Full Back", ["FB"]],
-  ["Left/Right Wing Back", ["WB"]],
-  ["Left/Right Winger", ["W"]],
+  ["Centre Back", ["CB"]],
+  ["Left Back", ["FB"]],
+  ["Right Back", ["FB"]],
+  ["Defensive Midfield", ["CDM"]],
+  ["Central Midfield", ["CM"]],
+  ["Left Midfield", ["WM"]],
+  ["Right Midfield", ["WM"]],
+  ["Attacking Midfield", ["CAM"]],
+  ["Left Wing", ["W"]],
+  ["Right Wing", ["W"]],
+  ["Secondary Striker", ["SS"]],
+  ["Centre Forward", ["ST"]],
+  ["Defender", ["CB", "FB"]],
   ["Midfielder", ["CDM", "CM", "WM", "CAM"]],
-  ["Right Attacking Midfielder", ["W"]],
-  ["Right Central Defender", ["CB"]],
-  ["Right Full Back", ["FB"]],
-  ["Right Striker", ["ST"]],
-  ["Right Winger", ["W"]],
-  ["Second Striker", ["SS"]],
-  ["Striker", ["ST"]],
-  ["Winger", ["W"]],
+  ["Attacker", ["W", "SS", "ST"]],
 ])("the label %j gives %j", (label, positions) => {
   expect(labelPositions(label)).toEqual(positions);
 });
 
-test.each(["Libero", "Left", "Left/Centre", "", "toString", "Upper Central Defender"])(
+test.each(["Libero", "Left", "", "toString", "Left Full Back", "Central Defender"])(
   "the label %j is not known, so gives no position",
   (label) => {
     expect(labelPositions(label)).toBeNull();

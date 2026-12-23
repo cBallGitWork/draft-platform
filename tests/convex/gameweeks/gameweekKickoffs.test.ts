@@ -5,6 +5,7 @@ import { leagueDeadlinesIn, scheduledMatches } from "../../../convex/gameweeks/l
 import type { fixtureRecord } from "../../../convex/schema";
 import { currentFixtures } from "../../../convex/shared/fixtures";
 import { DAY_MS, HOUR_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { adminCreatesLeague } from "../../support/convex/leagues.harness";
 import { fakeResend, signInDeployment } from "../../support/convex/signIn.harness";
 import type { TestConvex } from "../../support/convex/test.harness";
@@ -35,7 +36,7 @@ beforeEach(async () => {
   fakeResend();
 });
 
-const send = (rows: Fixture[]) => t.mutation(internal.football.footballSync.upsertFixtures, { rows });
+const send = (rows: Fixture[]) => t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows });
 const heldRows = () =>
   t.run(async (ctx) =>
     (await ctx.db.query("gameweekKickoffs").collect()).map(({ gameweek, firstKickoff, lastKickoff }) => ({ gameweek, firstKickoff, lastKickoff })),
@@ -80,7 +81,8 @@ test("a first match re-timed later in its gameweek, or into the next one's windo
 test("a gameweek whose matches are all dropped has no row, and its deadline goes with them", async () => {
   await send(SENT);
 
-  await t.mutation(internal.football.footballSync.markDropped, {
+  await t.mutation(internal.football.footballRows.markDropped, {
+    competition: PREMIER_LEAGUE,
     table: "fixtures",
     sentKeys: SENT.filter(({ gameweek }) => gameweek !== 13).map(({ code }) => code),
     droppedAt: FIRST,

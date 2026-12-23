@@ -14,7 +14,7 @@ import { ATTACK } from "../../support/convex/teamPoints.harness";
 // classic's own set by his line's row, whatever slot he stands in.
 
 const NOW = Date.parse("2026-10-01T12:00:00Z");
-const FORWARD = { code: 1003, name: "Forward", fullName: "Forward", clubCode: ARSENAL.code, news: "", chanceOfPlaying: null, positions: ["ST" as const] };
+const FORWARD = { code: 1003, name: "Forward", fullName: "Forward", clubCode: ARSENAL.code, positions: ["ST" as const] };
 const LAST_WEEK = { code: 100, gameweek: 1, homeClubCode: ARSENAL.code, awayClubCode: COVENTRY.code, kickoff: NOW - 7 * DAY_MS };
 
 test("S22.8 S22.19 a classic league's card offers no roles, and prices his match by his line's row of classic's set", async () => {

@@ -105,9 +105,9 @@ async function storeNext(ctx: MutationCtx, league: Doc<"leagues">): Promise<numb
     const scored = await Promise.all(stale.map((teamId) => teamInGameweek(leagueRead, inputs, teamId)));
     // A record not whole after the lock leaves the team's points provisional, and the table stores
     // none of the gameweek's scores then: nor does the stat race, and a share from other matches
-    // comes off, as in a gameweek not final. A match locks only once every record its full-time
-    // read sent is whole (matchStats.ts), so the one way here is a live tick's record that read
-    // left out; when a later read sends it whole, its write asks both to store again (#805).
+    // comes off, as in a gameweek not final. A match locks only with every record whole
+    // (matchStats.ts), so this is a guard; were one not, a later read sending it whole asks both to
+    // store again (#805).
     if (scored.some((each) => each.team.provisional)) {
       if (await takeAway(ctx, stale.flatMap((teamId) => shares.get(teamId) ?? []))) moved.push(gameweek);
       continue;

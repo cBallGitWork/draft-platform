@@ -33,7 +33,7 @@ export const labTitle = "Rule balance lab";
 export const labSummaryWords = (seasons: readonly number[], starts: number, skipped: number) => {
   const first = seasons.at(0);
   const last = seasons.at(-1);
-  if (first === undefined || last === undefined) return "No past season is copied yet, so there are no starts to test on.";
+  if (first === undefined || last === undefined) return "No past season is loaded yet, so there are no starts to test on.";
   const on = first === last ? seasonShortWords(first) : `${seasonShortWords(first)} to ${seasonShortWords(last)}`;
   return `On ${on}: ${thousandsWords(starts)} real starts, each in the formation position he started in. ${thousandsWords(skipped)} skipped, as they fit none.`;
 };
@@ -46,13 +46,13 @@ export const labColumns = {
   starts: { short: "Starts", long: "Starts tested on" },
 } as const;
 export const offTargetWords = "Off target";
-/** A role scoring a stat the past seasons weren't copied with (Craig, 7 Nov 2026, on #843). */
+/** A role scoring a stat Sportmonks never sent for the past seasons (Craig, 7 Nov 2026, on #843). */
 export const notTestedWords = (stats: readonly string[]) => `Not tested: no past ${stats.join(", ")}`;
 export const noStartsWords = "No starts";
 export const noRolesWords = "The set scores no roles.";
 const pastDayFormat = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "short", year: "numeric" });
 /** One past starter flagged with no position: his name, his club and the day of the match, e.g.
- *  "Ben Mee, Brentford, 4 Mar 2023"; a row copied before #1541 has no club. */
+ *  "Ben Mee, Brentford, 4 Mar 2023"; an older report may name no club. */
 const pastStarterWords = ({ name, club, kickoff }: PastStarter) => [name, ...(club === undefined ? [] : [club]), pastDayFormat.format(kickoff)].join(", ");
 /** Past starters whose match gives no position the pitch has, so each is given none (spec/14
  *  S14.25; Craig, 13 Nov 2026, on #1541): the count, and the first ones named. */
@@ -61,8 +61,8 @@ export const noPositionWords = (count: number, first: readonly PastStarter[]) =>
 /** The set scores no team instructions (spec/05 Team instructions), so none are checked. */
 export const noTeamInstructionsWords = "The set scores no team instructions.";
 /** How a team instruction is tested (spec/14 S14.9; Craig, 12 Nov 2026, on #1541): over the clubs'
- *  real XIs, "XIs short of a starter" where one starter's position maps to no slot or his row
- *  wasn't copied. */
+ *  real XIs, "XIs short of a starter" where one starter's place maps to no slot or his stats
+ *  never arrived. */
 export const instructionsHint = (xis: number, short: number) =>
   `Each team instruction's average for a whole XI over a full match, across every club's real XIs in a formation that allows it. ${thousandsWords(xis)} XIs tested, ${thousandsWords(short)} of them short of a player and scored on the rest.`;
 /** A report kept before the averages (#1541): its instructions are each "not tested". */
@@ -72,9 +72,9 @@ export const instructionColumns = {
   average: { short: "Avg", long: "Average for a whole XI" },
   xis: { short: "XIs", long: "XIs tested on" },
 } as const;
-/** A team instruction with its stats all copied, on a report kept before the averages (#1541). */
+/** A team instruction with its stats all held, on a report kept before the averages (#1541). */
 export const notTestedYetWords = "Not tested";
-/** A team instruction no past XI was tested on: none in a shape it allows, or no club copied yet. */
+/** A team instruction no past XI was tested on: none in a shape it allows, or no past season is loaded. */
 export const noXisWords = "No XIs";
 
 /** The banner, from a patch's announcement until it takes effect: "Scoring changes from Sunday 1
