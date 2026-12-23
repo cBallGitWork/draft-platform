@@ -84,7 +84,7 @@ function LabRow({ role }: { role: LabRole }) {
         {roleName(role.role)}
       </th>
       <td className={cellClasses("target")}>{signedWords(role.target)}</td>
-      <td className={`${cellClasses("average")} text-derived`}>{tested && (tested.average === null ? noStartsWords : signedWords(tested.average))}</td>
+      <td className={`${cellClasses("average")} ${tested?.average === null ? "text-muted" : "text-derived"}`}>{tested && (tested.average === null ? noStartsWords : signedWords(tested.average))}</td>
       <td className={`${cellClasses("starts")} text-soft`}>{tested && thousandsWords(tested.starts)}</td>
       <td className={cellClasses("check")}>
         {"missing" in role ? <span className="text-muted">{notTestedOn(role.missing)}</span> : role.offTarget && <span className="font-semibold text-event">{offTargetWords}</span>}
@@ -121,7 +121,7 @@ function LabInstructions({ instructions, xis, xisShort }: { instructions: readon
                 </td>
               ) : (
                 <>
-                  <td className={`${instructionCellClasses("average")} text-derived`}>{each.average === null ? noXisWords : signedWords(each.average)}</td>
+                  <td className={`${instructionCellClasses("average")} ${each.average === null ? "text-muted" : "text-derived"}`}>{each.average === null ? noXisWords : signedWords(each.average)}</td>
                   <td className={`${instructionCellClasses("xis")} text-soft`}>{thousandsWords(each.xis)}</td>
                 </>
               )}

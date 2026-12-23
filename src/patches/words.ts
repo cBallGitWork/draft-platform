@@ -37,7 +37,7 @@ export const labSummaryWords = (seasons: readonly number[], starts: number, skip
 export const labColumns = {
   slot: { short: "Pos", long: "Formation position" },
   role: { short: "Role", long: "Role" },
-  target: { short: "Target", long: `Target role adjustment per start, off target past ${ROLE_TARGET_MARGIN} either way` },
+  target: { short: "Target", long: `Target role adjustment per start. Off target if the average is more than ${ROLE_TARGET_MARGIN} away.` },
   average: { short: "Avg", long: "Average per start" },
   starts: { short: "Starts", long: "Starts tested on" },
   check: { short: "Check", long: "Off target, or not tested" },
