@@ -38,8 +38,8 @@ export const POSITION_NAMES: Record<Position, string> = {
 };
 
 /** What a screen says when a change or a read failed for any reason but the server's refusal (src/shared/refusal.ts):
- *  `outcome` is what that left, such as "nothing changed". */
-export const failedWords = (outcome: string) => `Something went wrong, so ${outcome}. Check your connection and try again.`;
+ *  `outcome` is what that left, such as "nothing changed", in small letters as the preview says it mid-sentence. */
+export const failedWords = (outcome: string) => `${outcome[0].toUpperCase()}${outcome.slice(1)}. Check your connection and try again.`;
 /** When a change failed before the server could say why: the connection, or the server itself. */
 export const changeFailedWords = failedWords("nothing changed");
 /** Asking to be commissioner of a league with none, and the ask's vote once one runs (`AskToRun`; spec/01 S01.2, S01.3, S01.7). */
@@ -96,6 +96,8 @@ export const STAT_POINTS_WORDS = "Stat points";
 export const ROLE_POINTS_WORDS = "Role points";
 export const TOTAL_WORDS = "Total";
 export const SEASON_POINTS_WORDS = "Season points";
+/** A player's season points as a column, on My team's squad table and the bids alike. */
+export const seasonPointsHead = { short: "Pts", long: "Points this season" };
 /** A breakdown's role line, on the player card and the matchup: "Role points, Attacking full-back". */
 export const roleLineLabel = (name: string) => `${ROLE_POINTS_WORDS}, ${name}`;
 /** Why a figure isn't there yet: none of his matches is priced, or, before the first match, he
@@ -142,8 +144,16 @@ export const BID_ORDER_TITLE = "Bid order";
 export const BIDS_SETTLE_TITLE = "Bids settle";
 export const bottomBidsFirstWords = "Bottom of the table bids first.";
 export const bidsWord = (bids: number) => (bids === 1 ? "bid" : "bids");
+/** The drop box's first choice, on a waiting bid and the player card's bid alike: the player comes in and nobody goes. */
+export const dropNobodyWords = "Nobody, I have room";
 /** Between the items of a short list in a line: a player's positions, "DM, CM". */
 export const listSeparator = ", ";
+/** How a list of moves runs, on the league's News tab and My team's history alike. */
+export const newestFirstWords = "Newest first";
+/** The choice that shows every team's, on the News tab's filter and the commissioner's bids alike. */
+export const everyTeamWords = "Every team";
+/** The reader's own squad, on the draft's pick panel and the trades alike. */
+export const YOUR_SQUAD_TITLE = "Your squad";
 /** The bench's title, on Tactics and under a matchup's lineup alike. */
 export const BENCH_TITLE = "Bench";
 
@@ -209,6 +219,8 @@ export const menuWords = {
   /** My team's tab of its matchups (Craig, 18 Nov 2026); its key and route keep "fixtures". */
   fixtures: "Matchups",
   transactions: "Signings",
+  /** My team's tab for its name and colours (S12.32). */
+  settings: "Settings",
   matchup: "Matchup",
   table: "Table",
   scouting: "Scouting",
@@ -291,5 +303,5 @@ export function warningWords(warning: SquadWarning): string {
   }
 }
 
-/** The link to the Tactics tab to set a line-up: League home's matchup panel and the top bar's next job. */
+/** The link to the Tactics tab to set a line-up: League home's matchup panel, the Squad tab's Your XI and the top bar's next job. */
 export const setLineupLink = "Set line-up";

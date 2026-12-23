@@ -228,6 +228,7 @@ function calendarMonth({ year, month }: CalendarMonth): CalendarEvent[] {
 export const previewHome: HomeSeam = {
   useCalendarMonth: (_, month) => calendarMonth(month),
   useLeagueHome: () => home,
+  useFlaggedStarters: () => home.yours?.lineup?.flagged,
   useLatestMail: () => previewLatestMail,
   useAskToRun: () => previewMail.askToBeCommissioner,
   useRecap: (_, gameweek) => (gameweek === undefined || gameweek === SCORED ? home.recap : null),

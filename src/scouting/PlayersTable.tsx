@@ -8,9 +8,9 @@ import { PositionChip } from "../ui/PositionChip";
 import { ShortlistStar } from "../ui/StarRating";
 import { cellClassOf, ColumnHeads, type ColumnWords } from "../ui/ColumnHeads";
 import { OwnerName } from "../ui/OwnerName";
-import { ClubMark, ClubShort } from "../ui/ClubName";
+import { ClubTag } from "../ui/ClubName";
 import { statFigure } from "../shared/figures";
-import { PointsFigure } from "./PointsFigure";
+import { PointsFigure } from "../ui/PointsFigure";
 import type { ListedPlayer, Period, PlayersSort, SortColumn } from "./seam";
 import {
   columns,
@@ -148,10 +148,7 @@ function PlayerCell({
               {player.name}
             </Link>
             {shortlisted && <ShortlistStar label={shortlistedLabel} />}
-            <span className="text-soft">
-              <ClubMark code={player.club.code} />
-              <ClubShort club={player.club} />
-            </span>
+            <ClubTag club={player.club} className="text-soft" />
           </span>
         </th>
       );

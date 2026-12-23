@@ -5,7 +5,7 @@ import { heldTeamSheetsOf } from "../football/matchTeamSheets";
 import { heldTeamStatsOf } from "../football/matchTeamStats";
 import { scoreOf, scoreOnly } from "../football/matchScores";
 import { heldCommentary, type MatchupCommentary } from "../matchup/matchupShape";
-import { vidiprinterTeam } from "../matchup/instructionLines";
+import { lineupMan } from "../matchup/readCommentary";
 import type { VidiprinterPlayer } from "../matchup/vidiprinter";
 import { positionsNow } from "../positions/playerPositions";
 import { seasonRules } from "../rules/rulesHistory";
@@ -19,8 +19,8 @@ import { clubByCode, clubOf, playerByCode, unheldPlayerWords, type PlayerCode } 
 import { hasBegun, workedOutGameweek } from "../gameweekScorer/gameweekScores";
 import { isAbandoned, matchRecordsOf } from "../stats/matchRecordReads";
 import { livePointsDelayOf } from "../stats/livePrints";
-import { isGameweekFinal } from "../stats/matchStats";
-import { inMatchOf, leagueReads, pointsInMatch } from "../gameweekScorer/teamGameweek";
+import { isGameweekFinal } from "../stats/gameweekFinals";
+import { leagueReads, pointsInMatch } from "../gameweekScorer/teamGameweek";
 import { deadlineLineupsOf, matchOwnersOf, type DeadlineLineups } from "./matchOwners";
 import { marksOf, matchMarks } from "./matchMarks";
 import { matchStatLine, statLineOf, statPointsOf } from "./matchStatLine";
@@ -112,7 +112,7 @@ const heldMatchPage = v.object({
   /** Whether the admin marked it abandoned, for his button to take the mark back (#904, S05.46). */
   abandoned: v.boolean(),
   pointsDelayed: v.boolean(), // its live points held as last read: "Live points delayed" (S10.12)
-  /** Its men's points live, "prov." (S10.10): from kickoff until its gameweek is final (matchStats.ts). */
+  /** Its men's points live, "prov." (S10.10): from kickoff until its gameweek is final (stats/gameweekFinals.ts). */
   provisional: v.boolean(),
 });
 export type HeldMatchPage = Infer<typeof heldMatchPage>;
@@ -231,7 +231,7 @@ async function priced(ctx: QueryCtx, league: Doc<"leagues">, fixture: Doc<"fixtu
       if (inMatch === null) continue;
       result.slots.set(slot.playerCode, { points: inMatch.points, categories: inMatch.categories, counts: slot.counts });
       const name = nameOf(await playerByCode(ctx, slot.playerCode), slot.playerCode);
-      result.players.set(slot.playerCode, { name, cell: slot.cell, role: slot.role, line: slot.line, inLineup: true, inMatch: inMatchOf(slot, scored.matchesOf.get(slot.playerCode) ?? []), team: vidiprinterTeam(scored) });
+      result.players.set(slot.playerCode, lineupMan(name, slot, scored.matchesOf.get(slot.playerCode) ?? [], scored));
     }
   }
   return result;

@@ -20,7 +20,8 @@ import {
 import { EVERTON_CLUB, HULL_CITY, HULL_EVERTON } from "../../support/convex/matchStats.harness";
 import { scoreRead } from "../../support/convex/gameweekScoresMatch.harness";
 import { changeEveryRules } from "../../support/convex/leagueRules.harness";
-import { ADMIN, actingAs, COMMISSIONER } from "../../support/convex/leagues.harness";
+import { ADMIN, actingAs, ANN, COMMISSIONER } from "../../support/convex/leagues.harness";
+import { flaggedStartersOf } from "../../support/convex/screenReads.harness";
 import { squadMoves } from "../../support/convex/lineupSquad.harness";
 
 // League home's panels on the reader's own team (#1976; Craig, 13 Nov 2026, on #1976): his squad's
@@ -128,6 +129,25 @@ test("S12.16: keeps a flagged starter in Your lineup while his club has no match
   const scorer = { playerCode: HULL_SCORER, name: await nameOf(league, HULL_SCORER) };
 
   expect((await homeAt(league, LEAGUE_FULL_TIME_READ))!.yours!.lineup).toEqual({ set: true, flagged: [{ ...scorer, availability: "doubtful", kickoff: null }] });
+});
+
+test("S16.7: Mail's own read lists the flagged starters Home's Your lineup names, before the kickoff and from it on", async () => {
+  const league = await scoresLeague();
+  const [, firstStarter] = HULL_STARTERS;
+  await giveNews(league, HULL_SCORER, KNOCK, 75);
+  await giveNews(league, firstStarter.playerCode, "Suspended", 0);
+  const ann = await actingAs(league.t, ANN);
+
+  const before = await flaggedStartersOf(ann, league.leagueId, BEFORE_KICKOFF);
+  expect(before.map(({ playerCode }) => playerCode)).toEqual([firstStarter.playerCode, HULL_SCORER]);
+  expect(before).toEqual((await homeAt(league, BEFORE_KICKOFF))!.yours!.lineup!.flagged);
+  expect(await flaggedStartersOf(ann, league.leagueId, LEAGUE_KICKOFF)).toEqual([]);
+});
+
+test("S16.7: Mail's own read lists no one for a commissioner running no team", async () => {
+  const league = await scoresLeague();
+  await giveNews(league, HULL_SCORER, KNOCK, 75);
+  expect(await flaggedStartersOf(await actingAs(league.t, COMMISSIONER), league.leagueId, BEFORE_KICKOFF)).toEqual([]);
 });
 
 test("holds the league's waiver runs and his claims waiting", async () => {

@@ -2,7 +2,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { namedCodes } from "../lineup/lineup";
 import { lineupsInGameweek } from "../lineup/lineups";
-import { statusOf } from "../stats/matchStats";
+import { statusOf } from "../stats/matchRecordReads";
 import { teamOverridesIn } from "./heldMatches";
 import { rulesIn, type GameweekInputs, type LeagueReads } from "./teamGameweek";
 import { keptAtDeadline } from "../stars/deadlineStars";
