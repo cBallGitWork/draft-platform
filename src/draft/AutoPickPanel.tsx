@@ -2,6 +2,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { useChange } from "../shared/useChange";
 import { Panel, PANEL_BODY, Problem } from "../ui/Panel";
 import { pickInRoundOf, roundOf } from "./board";
+import { DESK_ACTION } from "./deskAction";
 import type { DraftBoard, DraftSeam } from "./seam";
 import {
   AUTO_PICK_TITLE,
@@ -45,7 +46,7 @@ export function AutoPickPanel({ leagueId, board, teams, seam }: { leagueId: Id<"
             type="button"
             disabled={change.busy}
             onClick={() => void change.run(() => (on ? changes.takeControlBack(leagueId) : changes.turnOnAutoPick(leagueId)))}
-            className="secondary-action"
+            className={DESK_ACTION}
           >
             {on ? takeControlBackWords : turnOnAutoPickWords}
           </button>

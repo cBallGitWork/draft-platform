@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from "convex/react";
 import { useCallback, useMemo } from "react";
 import { api } from "../../convex/_generated/api";
+import type { Id } from "../../convex/_generated/dataModel";
 import { clockHourOf } from "../../convex/home/homeAt";
 import { nextFixturesAt } from "../../convex/scouting/nextFixturesAt";
 import { listOf, withFirstRuns } from "../../convex/scouting/playersOrder";
@@ -14,7 +15,14 @@ import { useFirstRuns } from "../shared/useFirstRuns";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { liveScouts } from "./scouts/liveScouts";
 import { liveShortlist } from "./shortlist/liveShortlist";
-import type { ScoutingSeam } from "./seam";
+import type { BesideList, ScoutingSeam } from "./seam";
+
+/** Every man out or doubtful, by his code, none while they load: Scouting's list and the draft
+ *  room's mark them. */
+export function useFlags(leagueId: Id<"leagues">): BesideList["flags"] {
+  const flagged = useQuery(api.scouting.besideList.flagged, { leagueId });
+  return useMemo(() => new Map((flagged ?? []).map(({ playerCode, ...flag }) => [playerCode, flag])), [flagged]);
+}
 
 /** The Scouting seam filled in by Convex. */
 export const liveScouting: ScoutingSeam = {
@@ -83,14 +91,14 @@ export const liveScouting: ScoutingSeam = {
   useBesideList: function useBesideList(leagueId, now) {
     // Held across the hour's turn, so the next matches don't blink out (#1777).
     const ahead = useLastLoaded(useQuery(api.scouting.besideList.clubs, { leagueId, hour: clockHourOf(now) }), leagueId);
-    const flagged = useQuery(api.scouting.besideList.flagged, { leagueId });
+    const flags = useFlags(leagueId);
     return useMemo(
       () => ({
         nextFixtures: ahead && nextFixturesAt(ahead, now),
-        flags: new Map((flagged ?? []).map(({ playerCode, ...flag }) => [playerCode, flag])),
+        flags,
         season: ahead?.season,
       }),
-      [ahead, flagged, now],
+      [ahead, flags, now],
     );
   },
   useStatRace: (leagueId, stat) => useQuery(api.scouting.statRace.teams, { leagueId, stat, descending: mostFirst(stat) }),
