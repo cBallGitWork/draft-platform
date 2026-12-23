@@ -36,7 +36,7 @@ export const COMMISSIONER_INVITES_PATH = `${COMMISSIONER_PATH}/invites`;
 export const COMMISSIONER_SQUADS_PATH = `${COMMISSIONER_PATH}/squads`;
 export const COMMISSIONER_SETTINGS_PATH = `${COMMISSIONER_PATH}/settings`;
 
-export const sections: readonly Section[] = [
+const sections: readonly Section[] = [
   {
     label: menuWords.home,
     path: HOME_PATH,

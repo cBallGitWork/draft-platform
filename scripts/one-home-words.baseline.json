@@ -2,27 +2,11 @@
   "convex/mail/letterWords.ts": [
     "Scoring starts in gameweek"
   ],
-  "src/app/preview.ts": [
-    "you're still in this league"
-  ],
-  "src/draft/words.ts": [
-    "The draft is paused"
-  ],
   "src/leagueSettings/words.ts": [
     "Draft order"
   ],
-  "src/mail/preview.ts": [
-    "as the manager of",
-    "joined as manager of"
-  ],
-  "src/myTeam/claims/words.ts": [
-    "Every team",
-    "Newest first"
-  ],
   "src/myTeam/squad/words.ts": [
-    "No match this gameweek",
-    "Points this season",
-    "Set line-up"
+    "No match this gameweek"
   ],
   "src/myTeam/tactics/words.ts": [
     "Best role"
@@ -30,20 +14,8 @@
   "src/patches/words.ts": [
     "Not tested"
   ],
-  "src/playerCard/words.ts": [
-    "Role fit",
-    "This season"
-  ],
-  "src/scoring/words.ts": [
-    "Patch notes"
-  ],
   "src/scouting/words.ts": [
-    "Role fit",
     "Shots on target"
-  ],
-  "src/trades/words.ts": [
-    "This season",
-    "Your squad"
   ],
   "tests/convex/admin/feeds.test.ts": [
     "Premier League"
@@ -378,8 +350,7 @@
   ],
   "tests/src/myTeam/squad/squadWidgets.test.tsx": [
     "Mail and news",
-    "Set his role",
-    "Your eleven"
+    "Set his role"
   ],
   "tests/src/myTeam/tactics/lineupEdits.test.ts": [
     "on the bench"
@@ -404,7 +375,6 @@
     "5 at the back"
   ],
   "tests/src/myTeam/tactics/tactics.selection.test.tsx": [
-    "Role fit",
     "on the bench"
   ],
   "tests/src/myTeam/tactics/tactics.swapping.test.tsx": [
@@ -421,9 +391,6 @@
   "tests/src/playerCard/playerCard.test.tsx": [
     "Attacking midfielder",
     "Offer a trade"
-  ],
-  "tests/src/playerCard/scouts.test.tsx": [
-    "Send a scout"
   ],
   "tests/src/playerCard/season.test.tsx": [
     "Yellow cards",
@@ -480,7 +447,6 @@
   ],
   "tests/src/trades/offers.test.tsx": [
     "The league's trade deadline has passed.",
-    "once you accept",
     "players. The league allows"
   ],
   "tests/src/ui/confirm.test.tsx": [
@@ -489,8 +455,5 @@
   ],
   "tests/src/ui/panel.test.tsx": [
     "Your leagues"
-  ],
-  "tests/src/ui/starRating.test.tsx": [
-    "Role fit"
   ]
 }

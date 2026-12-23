@@ -33,7 +33,7 @@ export const OFFERS_TITLE = "Offers";
 export const openCountWords = (count: number) => `${count} open`;
 export const offersTableLabel = "Your trade offers";
 /** An offer's sides and facts, as the tables' heads and the selected offer's panel say them. */
-export const withWords = "With";
+const withWords = "With";
 export const waitingOnWords = "Waiting on";
 export const offersColumns = {
   with: { short: withWords, long: "The team the offer is with" },
@@ -63,7 +63,7 @@ export const reviewerWords: Record<Reviewer, string> = {
 
 // The Closed offers panel: those that ended this season without going through, newest first.
 export const CLOSED_TITLE = "Closed offers";
-export const thisSeasonWords = "This season";
+export { THIS_SEASON as thisSeasonWords } from "../shared/when/words";
 export const closedTableLabel = "Your closed trade offers";
 export const closedColumns = {
   with: { short: withWords, long: "The team the offer was with" },
@@ -114,7 +114,7 @@ export const yourOfferToTitle = (teamName: string) =>
   `Your offer to ${teamName}`;
 export const tradeWithTitle = (teamName: string) =>
   `Your trade with ${teamName}`;
-export const yourSquadWords = "Your squad";
+export { YOUR_SQUAD_TITLE as yourSquadWords } from "../shared/words";
 export const theirSquadWords = "Their squad";
 export const reviewEndsWords = "Review ends";
 export const squadAfterWords = (count: number, maximum: number | null) =>
