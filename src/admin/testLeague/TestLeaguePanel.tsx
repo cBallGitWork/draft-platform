@@ -3,7 +3,7 @@ import { testSignInAddress } from "../../signIn/paths";
 import { Notice, PANEL_BODY, Panel, PanelNote } from "../../ui/Panel";
 import type { Changing } from "../../shared/useChange";
 import { LabelledField } from "../fields";
-import { moreTestLeaguesWords, testLeagueLabel } from "../words";
+import { moreTestLeaguesWords, testLeagueLabel } from "../testTab/words";
 import type { BotLeagues, TestLeagueMade, TestLeagueSeam } from "./seam";
 import {
   botLabel,
@@ -19,7 +19,7 @@ import {
 
 // Test mode's Test league panel (spec/20 S20.27, S20.28; #3087, #3088): the admin seeds a league of
 // bots, and signs in as any of them in a tab of its own. Shown with test mode's other panels
-// (../TestModePanel.tsx), so on staging only.
+// (../testTab/TestTab.tsx), so on staging only.
 
 type TestLeagueProps = { seam: TestLeagueSeam; change: Changing };
 

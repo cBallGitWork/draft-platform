@@ -2,10 +2,9 @@ import { useState } from "react";
 import { FEEDBACK_SHOWN } from "../../convex/feedback/feedbackLimits";
 import type { FeedbackList, FeedbackSeam } from "../feedback/seam";
 import { Confirm } from "../ui/Confirm";
-import { Loading, PAGE_STACK, Panel, PanelNote } from "../ui/Panel";
+import { Loading, PAGE_STACK, Panel, PanelNote, Problem } from "../ui/Panel";
 import { useChange, type Changing } from "../shared/useChange";
 import { whenWords } from "../shared/when/words";
-import { AdminHeader } from "./AdminHeader";
 import { feedbackListTitle, feedbackLoadingWords, feedbackWords, moreFeedbackWords, noFeedbackWords } from "./words";
 
 /** The dashboard's Feedback tab (#357; spec/15 The admin): what managers sent from the top bar's
@@ -16,7 +15,7 @@ export function FeedbackTab({ seam }: { seam: FeedbackSeam }) {
   const change = useChange();
   return (
     <div className={PAGE_STACK}>
-      <AdminHeader problem={change.problem} />
+      <Problem problem={change.problem} />
       {list === undefined ? (
         <Loading>{feedbackLoadingWords}</Loading>
       ) : (

@@ -1,13 +1,13 @@
 // The admin's dashboard in the preview (src/app/preview.ts): a new signing, a man whose starts wait, a
 // position flagged and one removed, four clubs, one with no colours yet, a search that finds one player with positions
-// from all three sources, one of them flagged, and a match moved into the gameweek typed. On the feeds page, the football sync late, match stats
+// from all three sources, one of them flagged, and a match moved into every gameweek. On the feeds page, the football sync late, match stats
 // failing, a match behind and a correction after the lock. On the Availability tab, three players
 // set by hand over the feed, and the one a search finds, set by none (the approved auto-team picture).
 
 import { FIRST_PLATFORM_SETTINGS } from "../../convex/admin/platformSettingDefaults";
 import { FIRST_THRESHOLDS } from "../../convex/positions/positionChanges";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../convex/shared/time";
-import { miniBeta, previewSays, proLeague } from "../shared/preview";
+import { miniBeta, previewSays, previewSeasonGameweeks, proLeague } from "../shared/preview";
 import type { AdminSeam, AvailabilityRow, FeedsReport, GameweekMatch, MatchMoveLogRow, PositionsQueue } from "./seam";
 import { previewTestLeague } from "./testLeague/preview";
 import { previewTestGameweek } from "./testGameweek/preview";
@@ -65,7 +65,7 @@ const setByHand: AvailabilityRow[] = [
 ];
 const woltemade: AvailabilityRow = { code: 3, name: "Woltemade", clubShortName: "NEW", positions: ["ST", "CAM", "SS"], feed: "available", set: null };
 
-/** Any gameweek typed shows these: Arsenal v Spurs moved in from the gameweek before. */
+/** Any gameweek shows these: Arsenal v Spurs moved in from the gameweek before. */
 const gameweekMatches: GameweekMatch[] = [
   { fixtureCode: 101, match: "Arsenal v Spurs", kickoff: now - DAY_MS, move: { unmoved: 13 } },
   { fixtureCode: 102, match: "Chelsea v Newcastle", kickoff: now + 2 * DAY_MS, move: null },
@@ -107,7 +107,8 @@ export const previewAdmin: AdminSeam = {
   setAvailability: previewSays("no player's availability changed"),
   usePlatformSettings: () => FIRST_PLATFORM_SETTINGS,
   savePlatformSettings: previewSays("the site's settings didn't change"),
-  useGameweekMatches: (gameweek) => (gameweek === null ? undefined : gameweekMatches),
+  useGameweeks: () => ({ seasonGameweeks: previewSeasonGameweeks, firstKickoffs: [{ gameweek: 14, firstKickoff: now - DAY_MS }] }),
+  useGameweekMatches: () => gameweekMatches,
   useMatchMoveLog: () => ({ rows: moveLog, more: false }),
   moveMatch: previewSays("no match moved"),
   useCommissionerAsks: () => ({ asks: [], more: false }),

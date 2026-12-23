@@ -13,6 +13,7 @@ import type { FoundPlayerPositions, PositionsQueue } from "../../convex/position
 import type { ChangeThresholds } from "../../convex/positions/positionChanges";
 import type { ApproveMode } from "../../convex/positions/positions";
 import type { Position } from "../../convex/positions/positionTables";
+import type { SeasonGameweeks } from "../shared/openingGameweek";
 import type { Change } from "../shared/refusal";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { WaitingAsk } from "../../convex/leagues/commissionerAsks";
@@ -55,9 +56,11 @@ export type AdminSeam = {
   usePlatformSettings(): PlatformSettings | undefined;
   /** Saves every one of the site's settings together; one refused saves none. */
   savePlatformSettings(settings: PlatformSettings): Change;
-  /** The gameweek's matches with his moves of them, live (a hook): undefined while they load, and
-   *  for no gameweek (null) (#1417). */
-  useGameweekMatches(gameweek: number | null): readonly GameweekMatch[] | undefined;
+  /** The season's gameweeks and each one's first kick-off, live (a hook): undefined while they load. */
+  useGameweeks(): SeasonGameweeks | undefined;
+  /** The gameweek's matches with his moves of them, live (a hook): undefined while they load
+   *  (#1417). */
+  useGameweekMatches(gameweek: number): readonly GameweekMatch[] | undefined;
   /** His moves and clears, newest first, live (a hook): undefined while they load (spec/15). */
   useMatchMoveLog(): { rows: readonly MatchMoveLogRow[]; more: boolean } | undefined;
   /** Moves the match to `gameweek`, or with null clears his move (spec/07 `S07.9`): resolves with

@@ -6,11 +6,9 @@ import { shownPosition, shownPositions } from "../../convex/positions/positionTa
 import { STARTS_FOR_A_POSITION, type ApproveMode, type PositionSource } from "../../convex/positions/positions";
 import type { Availability } from "../../convex/shared/playerAvailability";
 import type { FeedState } from "../../convex/admin/feedState";
-import type { SettingName } from "../../convex/admin/platformSettingDefaults";
-import type { Pattern } from "../../convex/football/clubColours";
-import { FEED_NAMES, FEEDS, feedNameOf, lateAfterSetting, type LateAfterSetting } from "../../convex/shared/feedSchedule";
-import { FEEDBACK_TITLE } from "../feedback/words";import { LOCALE } from "../../convex/shared/moments";
-import { gameweekWords as gameweekTitle } from "../shared/when/words";
+import { feedNameOf } from "../../convex/shared/feedSchedule";
+import { FEEDBACK_TITLE } from "../feedback/words";
+import { capitalised, LOCALE } from "../../convex/shared/moments";
 import { countInWords } from "../../convex/shared/numberWords";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../convex/shared/time";
 import { confirmDeleteWords } from "../shared/controls/words";
@@ -21,31 +19,40 @@ import { READING_SITES, siteSearchUrl } from "./paths";
 export { searchingWords } from "../shared/words";
 
 export const ADMIN_TITLE = "Admin dashboard";
-export const loadingWords = "Loading the queue…";
+export const loadingWords = "Loading…";
+export const saveWords = "Save";
 
-/** The dashboard's tabs (#35, #357): the positions queue, the feeds page, and managers' feedback. */
+/** The dashboard's tabs, in their order on its title plate. */
 export const adminTabsLabel = "Admin";
 export const positionsTabWords = "Positions";
 export const scoringTabWords = "Scoring";
 export const feedsTabWords = "Feeds";
 export const feedbackTabWords = FEEDBACK_TITLE;
 export const availabilityTabWords = "Availability";
+export const clubsTabWords = "Clubs";
+export const matchesTabWords = "Matches";
+export const settingsTabWords = "Settings";
+/** Staging's alone (spec/20 S20.25). */
+export const testTabWords = "Test";
+export const guideTabWords = "Guide";
+/** A tab with something for him, its shown words first (WCAG 2.5.3; S12.14). */
+export const tabWaitingLabel = (tab: string, count: number) => `${tab} ${count} waiting`;
 
 export const newSigningsTitle = "New signings";
-export const newSigningsHint = "No starts yet. Each plays at his Premier League label until you confirm it.";
+export const newSigningsHint = "No starts yet, so they play where their club squad lists them.";
 export const noNewSigningsWords = "No new signings.";
 export const labelWords = (label: string) => `Label: ${label}`;
 export const confirmWords = "Confirm";
 export const confirmLabel = (name: string) => `Confirm ${name}'s label`;
 
-export const waitingTitle = "Starts waiting for you";
-const startsNeeded = `A position needs ${countInWords(STARTS_FOR_A_POSITION)} starts there.`;
+export const waitingTitle = "Waiting for approval";
+const STARTS_EACH = `${capitalised(countInWords(STARTS_FOR_A_POSITION))} starts there each.`;
 export const waitingHints: Record<ApproveMode, string> = {
-  proposals: `${startsNeeded} It counts once you approve it.`,
-  countAtOnce: `${startsNeeded} It counts straight away.`,
+  proposals: `${STARTS_EACH} Not used until you approve.`,
+  countAtOnce: `${STARTS_EACH} Already in use.`,
 };
 export const noWaitingWords = "Nothing to approve.";
-export const proposalsWords = (positions: readonly string[]) => `From his starts: ${shownPositions(positions)}`;
+export const proposalsWords = (positions: readonly string[]) => `Starts: ${shownPositions(positions)}`;
 export const approveWords = "Approve";
 export const approveLabel = (name: string) => `Approve ${name}'s starts`;
 
@@ -54,7 +61,7 @@ const IN_A_ROW_ELSEWHERE = "starts in a row elsewhere";
 
 export const changesTitle = "Position changes";
 export const changesHint = ({ flagAfter, removeAfter }: ChangeThresholds) =>
-  `A position from his starts is flagged after ${flagAfter} ${IN_A_ROW_ELSEWHERE} and removed after ${removeAfter}, checked between gameweeks. To keep one, set it by hand.`;
+  `Flagged after ${flagAfter} ${IN_A_ROW_ELSEWHERE}, removed after ${removeAfter}. To keep one, set it by hand.`;
 export const noChangesWords = "Nothing flagged or removed.";
 export const flaggedTitle = "Flagged";
 export const flaggedWords = (position: string, startsElsewhere: number) => `${shownPosition(position)}: ${startsElsewhere} ${IN_A_ROW_ELSEWHERE}`;
@@ -65,53 +72,12 @@ export const clubTitle = "Approve a whole club";
 export const clubLabel = "Club";
 export const approveClubWords = "Approve the club";
 
-/** Each club's colours (spec/15, #838): the queue of clubs with none, and setting any club's. */
-export const uncolouredTitle = "Clubs with no colours";
-export const uncolouredHint = "Their shirts and marks are white until you set them.";
-export const noUncolouredWords = "Every club has its colours.";
-export const coloursTitle = "Club colours";
-export const coloursClubLabel = "Club to set";
-export const primaryLabel = "Shirt";
-export const secondaryLabel = "Trim";
-export const patternLabel = "Pattern";
-export const patternWords: Record<Pattern, string> = { plain: "Plain", stripes: "Stripes" };
-export const saveColoursWords = "Save the colours";
-
-export const modeTitle = "Positions from starts";
-export const modeWords =
-  "We work out positions from where each player starts. Check first: they're used once you OK them. Straight away: they're used at once, and only changes come to you.";
-export const switchModeWords: Record<ApproveMode, string> = {
-  proposals: "I check them first",
-  countAtOnce: "Use them straight away",
-};
-
-export const thresholdsTitle = "When positions change";
-export const flagAfterLabel = `Flag after this many ${IN_A_ROW_ELSEWHERE}`;
-export const removeAfterLabel = `Remove after this many ${IN_A_ROW_ELSEWHERE}`;
-export const saveThresholdsWords = "Save";
-
-export const siteSettingsTitle = "Site settings";
-export const siteSettingLabels: Record<SettingName, string> = {
-  statCorrectionWindowMinutes: "Minutes after full time that stats can be corrected",
-  scoutsPerTeam: "Scouts each team has",
-  matchdayHoursBefore: "Hours matchday mode starts before the first kick-off",
-  matchdayHoursAfter: "Hours matchday mode runs after the last match",
-  // Each feed's expected gap (S15.10): with no data for longer, the feeds page says Late and you're emailed.
-  ...(Object.fromEntries(
-    FEEDS.map((feed) => [lateAfterSetting(feed), `Minutes with no data before ${FEED_NAMES[feed].name}, from ${FEED_NAMES[feed].source}, is late`]),
-  ) as Record<LateAfterSetting, string>),
-};
-/** The tick box that turns Sportmonks' photos off on every card (S12.46), as Craig worded it. */
-export const showPlayerPhotosLabel = "Show player photos, from Sportmonks";
-export const saveSiteSettingsWords = "Save the settings";
-export const siteSettingsLoadingWords = "Loading the settings…";
-
-export const findHint = "Set or remove any player's positions. A position you set stays, and one you remove stays off, whatever his starts say.";
+export const findHint = "What you set or remove stays that way, whatever his starts say. Removing a position sends a letter to managers using him there.";
 export const noPositionsWords = "No positions yet.";
 /** A player with no positions counts towards one area's squad minimum, the admin's choice, until a
  *  feed places him (spec/06 `S06.1`). */
-export const unplacedAreaLabel = (name: string) => `Where ${name} counts for the squad minimums until a feed places him`;
-export const noAreaWords = "Nowhere";
+export const unplacedAreaLabel = (name: string) => `Count ${name} in squad minimums as`;
+export const noAreaWords = "None";
 export const sourceWords: Record<PositionSource, string> = { starts: "from his starts", label: "from his label", admin: "set by you" };
 /** What follows where a held position came from: that it is unconfirmed, or flagged. */
 export const unconfirmedNote = ", unconfirmed";
@@ -228,66 +194,12 @@ export const autoTeamReadsWords = "Away mode reads this in every league.";
 /** A player's row button: his name and club, as it shows them (WCAG 2.5.3; S12.14), then what it does. */
 export const pickPlayerLabel = (name: string, club: string) => `${name} ${club}: open his availability`;
 
-/** Moving a match to another gameweek (#1417; spec/07 S07.9), and his log of moves (spec/15). */
-export const moveMatchTitle = "Move a match";
-export const moveGameweekLabel = "Gameweek";
-export const gameweekMatchesLoadingWords = "Loading the gameweek's matches…";
-export const noGameweekMatchesWords = "No matches this gameweek.";
-export const noKickoffWords = "No kick-off time";
-/** A match he moved in, and where the window rule would put it. */
-export const movedFromWords = (unmoved: number | null) => `Moved here from ${gameweekWords(unmoved)}`;
-export const moveToLabel = (match: string) => `Move ${match} to gameweek`;
-export const moveWords = "Move";
-export const clearMoveWords = "Clear move";
-export const clearMoveLabel = (match: string) => `Clear the move of ${match}`;
-export const moveLogTitle = "Matches moved";
-export const moveLogLoadingWords = "Loading the matches moved…";
-export const noMovesWords = "No matches moved yet.";
-/** Past the newest the log shows, said as the late corrections say it. */
-export const moreMovesWords = moreCorrectionsWords;
-function gameweekWords(gameweek: number | null) {
-  return gameweek === null ? "no gameweek" : `gameweek ${gameweek}`;
-}
 /** Managers' asks to be commissioner of a league with none (spec/01 S01.3). */
-export const commissionerAsksTitle = "Asks to be commissioner";
-export const commissionerAsksLoadingWords = "Loading the asks to be commissioner…";
-export const noCommissionerAsksWords = "No one is asking to be commissioner.";
+export const commissionerAsksTitle = "Commissioner requests";
+export const commissionerAsksLoadingWords = "Loading…";
+export const noCommissionerAsksWords = "No requests.";
 export const refuseWords = "Refuse";
 export const approveAskLabel = (email: string, league: string) => `Approve ${email} as commissioner of ${league}`;
 export const refuseAskLabel = (email: string, league: string) => `Refuse ${email} as commissioner of ${league}`;
 /** Past the oldest the panel shows: those decided make room for the rest. */
-export const moreAsksWords = "More are waiting. The rest show as you decide these.";
-
-/** One row of his log: a move, or a clear, which sends the match back where the window rule puts it. */
-export const moveLogWords = ({ from, to }: { from: number | null; to: number | null }) =>
-  to === null ? `Move cleared from ${gameweekWords(from)}` : `From ${gameweekWords(from)} to ${gameweekWords(to)}`;
-
-/** Test mode's panel, on staging only (spec/20 S20.25, S20.26; #3081). */
-export const testModeTitle = "Test mode";
-export const testDeadlineLabel = "Deadline";
-export const setDeadlineWords = "Set deadline";
-/** What setting it moves (Craig, 10 Dec 2026, on #3081): the time is the 15-minute deadline's. */
-export const setDeadlineHint =
-  "This is the default deadline, 15 minutes before the first kick-off. All the gameweek's kick-offs move to fit it. Leagues with a different deadline rule move too. The next football sync can put the real kick-off times back.";
-export const deadlineSetWords = (gameweek: number) => `${gameweekTitle(gameweek)}'s deadline is set.`;
-/** Moving on to the next deadline (#3082): every league's, as the whole gameweek moves. */
-export { nextDeadlineWords } from "../shared/when/words";
-export const nextDeadlineHint = "Moves the next gameweek's deadline to now, in every league on this site. Line-ups lock.";
-export const nextDeadlineDoneWords = (gameweek: number) => `${gameweekTitle(gameweek)}'s deadline has passed. Line-ups are locked.`;
-/** Resetting a league to before its draft (S20.26; #3074): what goes and what stays is Craig's. */
-export const resetLeagueTitle = "Reset a league";
-/** Test mode's league pickers' label: the reset's and the next waiver run's (#3083). */
-export const testLeagueLabel = "League";
-export const resetLeagueWords = "Reset to before the draft";
-export const resetLeagueHint = "Squads, picks, line-ups and results go. Managers and settings stay, and the draft can run again.";
-export const noTestLeaguesWords = "No leagues to reset.";
-export const moreTestLeaguesWords = "There are more leagues than these.";
-export const leagueResetWords = (league: string) => `${league} is back to before its draft.`;
-/** Running one league's waivers as at its next run time (#3083). */
-export const nextWaiverRunWords = "Settle bids";
-export const nextWaiverRunHint = "Settles this league's bids as if it were their next settle time. If a deadline comes first, its free agents are released too.";
-export const nextWaiverRunDoneWords = (at: number | null) =>
-  at === null ? "This league has no settle times. Nothing settled." : `Bids settling as at ${whenWords(at)}. Results in a moment.`;
-
-/** The Guide tab (spec/23 S23.13); its own words are in guideTab/words.ts. */
-export const guideTabWords = "Guide";
+export const moreAsksWords = "More waiting.";

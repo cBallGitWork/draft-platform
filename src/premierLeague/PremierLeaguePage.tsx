@@ -5,7 +5,7 @@ import { GameweekStepper } from "../ui/GameweekStepper";
 import { Loading, PAGE_STACK, PageSection, Panel, PANEL_COLUMNS, PanelNote } from "../ui/Panel";
 import { PlateTabs } from "../ui/PlateTabs";
 import { ClubLink } from "./ClubLink";
-import { openingGameweek } from "./openingGameweek";
+import { openingGameweek } from "../shared/openingGameweek";
 import { matchPath } from "./paths";
 import { TablePanel } from "./TablePanel";
 import type { GameweekMatch, PremierLeagueSeam } from "./seam";
