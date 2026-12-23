@@ -27,8 +27,8 @@ function TeamRow({ team, page, joining }: { team: Team; page: InvitesPageData; j
   const { busy, problem, run } = useChange();
   const { managerEmail } = team;
 
-  async function remove() {
-    if (await run(() => joining.removeManager(page.leagueId, team.teamId))) setConfirming(false);
+  async function remove(asked: string) {
+    if (await run(() => joining.removeManager(page.leagueId, team.teamId, asked))) setConfirming(false);
   }
 
   return (
@@ -45,7 +45,7 @@ function TeamRow({ team, page, joining }: { team: Team; page: InvitesPageData; j
             yes={teamsWords.yes}
             no={teamsWords.no}
             busy={busy}
-            onYes={() => void remove()}
+            onYes={() => void remove(managerEmail)}
             onNo={() => setConfirming(false)}
           />
         ) : (

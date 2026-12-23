@@ -15,7 +15,7 @@ export const INVITES_TITLE = "Invites and join requests";
 
 /** The team an invite or an approval is for, when it isn't a vacated one. */
 export const newTeamWords = capitalised(aNewTeamWords);
-/** In the team box once the team picked has gone. */
+/** In the team box once the team it held has gone. */
 export const pickATeamWords = "Pick a team";
 export const noTeamWords = "The league is full, and no team is free for a new manager.";
 export const forTeamWords = (teamName: string | null) => `For ${teamName ?? aNewTeamWords}`;

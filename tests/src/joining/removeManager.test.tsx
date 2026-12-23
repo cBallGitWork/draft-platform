@@ -52,7 +52,7 @@ describe("the invites page's teams", () => {
     expect(app.joining.removeManager).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole("button", { name: teamsWords.yes }));
 
-    expect(app.joining.removeManager).toHaveBeenCalledExactlyOnceWith(league.leagueId, TEAM_1);
+    expect(app.joining.removeManager).toHaveBeenCalledExactlyOnceWith(league.leagueId, TEAM_1, DAN);
   });
 
   it("keeping them asks the server nothing", async () => {
@@ -76,6 +76,7 @@ describe("the invites page's teams", () => {
 
   it.each([
     ["the team has no manager by then", refusals.noManager],
+    ["the team has another manager by then", refusals.otherManager],
     ["the person no longer runs the league", refusals.notRunner],
   ])("is told why the server refused: %s", async (_, refusal) => {
     const app = openPage();

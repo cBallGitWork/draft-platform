@@ -4,7 +4,7 @@ import { useChange } from "../shared/useChange";
 import { Loading, Problem } from "../ui/Panel";
 import type { LeagueSettingsSeam } from "./seam";
 import { SETTING_LINE, SettingRow } from "../ui/SettingRow";
-import { clearDraftStartWords, draftStartedFixedWords, draftStartHint, draftStartLabel, draftStartLoadingWords } from "./words";
+import { clearDraftStartWords, draftStartChangedWords, draftStartedFixedWords, draftStartHint, draftStartLabel, draftStartLoadingWords } from "./words";
 
 const HINT_ID = "settings-draft-start-hint";
 /** The date box's value with no date in it. */
@@ -23,8 +23,9 @@ const startOf = (value: string): number | null => (value === NO_DATE ? null : ne
 
 /** The commissioner's edit of the draft's start date (spec/04, Starting it), saved with the rest of
  *  the settings (Craig, 11 Nov 2026, on #1476): until he types, the live date as it arrives; from
- *  then his own, with the date it was typed over, so it never replaces one set since. Once the
- *  draft has started there is nothing to change. `save` resolves with whether it was made;
+ *  then his own, with the date it was typed over, so it never silently replaces one set since: he
+ *  is told that one first, and saves over it next. Put back as it was, it is as if never typed.
+ *  Once the draft has started there is nothing to change. `save` resolves with whether it was made;
  *  `saved` says one was, until the commissioner types or drops again (#1780). */
 export function useDraftStartEdit(leagueId: Id<"leagues">, seam: LeagueSettingsSeam) {
   const view = seam.useDraftStart(leagueId);
@@ -34,16 +35,19 @@ export function useDraftStartEdit(leagueId: Id<"leagues">, seam: LeagueSettingsS
   const startsAt = view?.startsAt ?? null;
   const from = typed === null ? startsAt : typed.from;
   const chosen = typed === null ? startsAt : startOf(typed.value);
+  const asSet = chosen === startsAt;
   return {
     view,
     value: typed?.value ?? boxValueOf(startsAt),
-    unchanged: view === undefined || view.started || chosen === startsAt,
+    unchanged: view === undefined || view.started || asSet,
     busy: saving.busy,
-    problem: saving.problem,
+    /** Why the last save was refused, while there is still something to save. */
+    problem: asSet ? null : saving.problem,
     /** A date was just saved, and nothing typed or dropped since. */
     saved,
     type(value: string) {
-      setTyped({ value, from });
+      if (asSet) saving.clear();
+      setTyped(value === boxValueOf(from) ? null : { value, from });
       setSaved(false);
     },
     drop() {
@@ -52,7 +56,12 @@ export function useDraftStartEdit(leagueId: Id<"leagues">, seam: LeagueSettingsS
       saving.clear();
     },
     async save(): Promise<boolean> {
-      const made = await saving.run(() => seam.setDraftStart(leagueId, chosen, from));
+      const made = await saving.run(async () => {
+        const answer = await seam.setDraftStart(leagueId, chosen, from);
+        if (answer === null || typeof answer === "string") return answer;
+        setTyped((now) => now && { ...now, from: answer.setNow });
+        return draftStartChangedWords(answer.setNow);
+      });
       if (made) setTyped(null);
       setSaved(made);
       return made;

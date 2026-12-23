@@ -190,6 +190,9 @@ test("setting the draft's start calls draft/draftStart:setStart, and resolves wi
   expect(await seam().setDraftStart(A_LEAGUE_ID, null, startsAt)).toBeNull();
   expect(convex.setStart).toHaveBeenLastCalledWith({ leagueId: A_LEAGUE_ID, startsAt: null, from: startsAt });
 
+  convex.setStart.mockResolvedValueOnce({ setNow: startsAt });
+  expect(await seam().setDraftStart(A_LEAGUE_ID, null, null)).toEqual({ setNow: startsAt });
+
   convex.setStart.mockRejectedValueOnce(new ConvexError(draftStartRefusals.notAhead));
   expect(await seam().setDraftStart(A_LEAGUE_ID, startsAt, null)).toBe(draftStartRefusals.notAhead);
 
