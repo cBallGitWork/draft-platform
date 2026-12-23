@@ -181,7 +181,7 @@ catching regressions every night.
 - The admin signs in to staging as himself with one command, which opens Chrome already signed in:
   no email, no password, and only from a computer with the project set up. The live site has no such
   way in (Craig, 23 Dec 2026: "not having a proper stage sign in is dumb it needs to be quick", then
-  "One command"). `S20.50`
+  "One command"). `S20.51`
 - In a test league's draft the next clock starts at once after a bot's pick, so the draft only
   waits on the admin (Craig, 23 Dec 2026, on #3087). `S20.49`
 - Every night a run drafts a league of bots and plays a whole season, sped up, from recorded

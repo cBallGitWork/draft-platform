@@ -1,4 +1,4 @@
-// Opens staging in Chrome signed in as the admin: `npm run staging` (spec/20 S20.50; docs/setup.md,
+// Opens staging in Chrome signed in as the admin: `npm run staging` (spec/20 S20.51; docs/setup.md,
 // Staging). Staging emails nobody, so the link comes from the development deployment itself
 // (convex/signIn/adminLink.ts), which only a checkout signed in to Convex can ask. It works once and
 // for a minute, and is never printed.

@@ -6,7 +6,7 @@ import { refuseUnlessE2E } from "../shared/e2eGate";
 import { adminEmail } from "./allowedEmails";
 import { TEST_SIGN_IN_LIFETIME_MS } from "./testManager";
 
-// The admin's own way in to staging, which emails nobody (spec/20 S20.50): `npm run staging`
+// The admin's own way in to staging, which emails nobody (spec/20 S20.51): `npm run staging`
 // (scripts/staging.mjs) asks for a sign-in link and opens it, so it is never shown. It is Convex
 // Auth's ordinary link, kept hashed, and signs in as an emailed one does. Nobody without the
 // deployment's own access can run this, and without the test-only setting, as on live, it refuses.
