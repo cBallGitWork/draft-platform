@@ -57,7 +57,8 @@ describe("the draft settings (#1087)", () => {
   it("offers waivers or free agents for undrafted players, with no line saying waivers aren't built (#1748)", async () => {
     await openedOn("draft");
 
-    expect(radio(undraftedWords.waivers)).toBeTruthy();
+    // "Waivers" is the rule's name in League settings (Craig, 18 Nov 2026; the approved Draft tab, #3354).
+    expect(radio("Waivers")).toBeTruthy();
     expect(radio(undraftedWords.freeAgents)).toBeTruthy();
     expect(screen.queryByText(/until waivers are built/i)).toBeNull();
   });

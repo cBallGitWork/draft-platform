@@ -16,8 +16,10 @@ import { STARTER_COUNT } from "../lineup/lineup";
 import { LINEUP_DUE_BEFORE_DEADLINE_MS } from "../lineup/lineupLimits";
 import { lineupInGameweek } from "../lineup/lineups";
 import { scheduleEveryLeague } from "../shared/cappedRead";
+import { logFailure } from "../shared/errors";
 import { teamsOf } from "../shared/leagueAccess";
-import { playerByCode } from "../shared/players";
+import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
+import { BrokenSquadHistory } from "../squads/squadPlace";
 import { deadlineLetter } from "./deadlineLetterWords";
 import type { LineupStanding } from "./letterShape";
 import { fileLetter } from "./letters";
@@ -39,15 +41,13 @@ export const DEADLINE_LETTER_CHECK_EVERY = { minutes: 15 } as const;
 async function lineupStandingOf(ctx: QueryCtx, leagueId: Id<"leagues">, teamId: Id<"teams">, gameweek: number): Promise<LineupStanding | null> {
   const { starters, bench } = await lineupInGameweek(ctx, leagueId, teamId, gameweek);
   if (starters.length === 0 && bench.length === 0) return null;
-  const flags = await Promise.all(
-    starters.map(async ({ playerCode }) => ((await playerByCode(ctx, playerCode)) === null ? null : (await availabilityOf(ctx, playerCode)).availability)),
-  );
+  const flags = await Promise.all(starters.map(async ({ playerCode }) => (await availabilityOf(ctx, playerCode))?.availability));
   return { empty: Math.max(0, STARTER_COUNT - starters.length), doubts: flags.filter((flag) => flag === "doubtful").length, out: flags.filter((flag) => flag === "out").length };
 }
 
 /** Whether the lineup needs something: an empty slot, or a doubt or a man out in the eleven
- *  (Craig, 14 Nov 2026, on #1030; S16.9). */
-export const lineupNeedsYou = ({ empty, doubts, out }: LineupStanding): boolean => empty + doubts + out > 0;
+ *  (Craig, 14 Nov 2026, on #1030; S16.9). One that can't be read (null) says nothing it needs. */
+export const lineupNeedsYou = (standing: LineupStanding | null): boolean => standing !== null && standing.empty + standing.doubts + standing.out > 0;
 
 /** The cron's: asks each league that opens to file its deadline letters if they are due, each in
  *  its own transaction (#1558). Nothing where timed jobs are off. */
@@ -93,32 +93,43 @@ export const fileLeague = internalMutation({
 /** Keeps on each of the league's `gameweek` deadline letters its deadline as it passed and how the
  *  lineup stood then (Craig, 10 Dec 2026, on #2971: "the lineup line as it locked"). Away mode's
  *  step at the deadline asks for it once done (../lineup/autoTeam.ts `atDeadline`), so it reads
- *  the lineups that step set. */
+ *  the lineups that step set. A team that can't be read keeps nothing and never stops the others:
+ *  it is logged, and the admin emailed (S15.15). */
 export const keepStood = internalMutation({
   args: { leagueId: v.id("leagues"), gameweek: v.number() },
   returns: v.null(),
   handler: async (ctx, { leagueId, gameweek }) => {
+    const league = await ctx.db.get("leagues", leagueId);
     const passed = await passedDeadlineOf(ctx, leagueId, gameweek);
-    if (passed === null) return null;
+    if (league === null || passed === null) return null;
+    const failures: string[] = [];
     for (const team of await teamsOf(ctx, leagueId)) {
-      const letter = await ctx.db
-        .query("letters")
-        .withIndex("by_teamId_and_gameweek", (q) => q.eq("deadline.teamId", team._id).eq("deadline.gameweek", gameweek))
-        .first();
-      if (letter?.deadline === undefined || letter.deadline.stood !== undefined) continue;
-      const stood = await lineupStandingOf(ctx, leagueId, team._id, gameweek);
-      if (stood !== null) await ctx.db.patch("letters", letter._id, { deadline: { ...letter.deadline, at: passed, stood } });
+      try {
+        const letter = await ctx.db
+          .query("letters")
+          .withIndex("by_teamId_and_gameweek", (q) => q.eq("deadline.teamId", team._id).eq("deadline.gameweek", gameweek))
+          .first();
+        if (letter?.deadline === undefined || letter.deadline.stood !== undefined) continue;
+        const stood = await lineupStandingOf(ctx, leagueId, team._id, gameweek);
+        if (stood !== null) await ctx.db.patch("letters", letter._id, { deadline: { ...letter.deadline, at: passed, stood } });
+      } catch (error: unknown) {
+        const what = `How ${team.name}'s lineup (team ${team._id}) locked in gameweek ${gameweek} couldn't be kept on its deadline letter`;
+        failures.push(`Gameweek ${gameweek}, ${team.name}: ${logFailure(what, error)}`);
+      }
     }
+    if (failures.length > 0) await emailLeagueJobFailed(ctx, "deadlineLetters", league, { at: Date.now(), failure: failures.join("\n") });
     return null;
   },
 });
 
 /** A deadline letter as it reads now: its deadline, whether that has passed, and how the lineup
- *  stands, or stood as it locked. */
-export type DeadlineNow = { gameweek: number; at: number; locked: boolean; standing: LineupStanding };
+ *  stands, or stood as it locked, null where the team's broken squad history hides it. */
+export type DeadlineNow = { gameweek: number; at: number; locked: boolean; standing: LineupStanding | null };
 
 /** Each of `rows` that is a deadline letter, as it reads now (`DeadlineNow`): its gameweek's
- *  deadline as the league has it now, a kickoff moved since it was filed moving it too. */
+ *  deadline as the league has it now, a kickoff moved since it was filed moving it too. A team's
+ *  broken squad history costs its letter only the lineup's line, never the manager his Mail:
+ *  `keepStood` has emailed the admin. Any other fault throws. */
 export async function deadlinesNow(ctx: QueryCtx, rows: readonly Doc<"letters">[]): Promise<Map<Id<"letters">, DeadlineNow>> {
   const read = new Map<Id<"letters">, DeadlineNow>();
   const leagues = new Map<Id<"leagues">, ReadonlyMap<number, number | null>>();
@@ -132,9 +143,16 @@ export async function deadlinesNow(ctx: QueryCtx, rows: readonly Doc<"letters">[
     }
     const passed = await passedDeadlineOf(ctx, leagueId, gameweek);
     if (passed === null && !leagues.has(leagueId)) leagues.set(leagueId, await leagueDeadlines(ctx, leagueId));
-    const standing = await lineupStandingOf(ctx, leagueId, teamId, gameweek);
     const at = passed ?? leagues.get(leagueId)?.get(gameweek) ?? deadline.at;
-    if (standing !== null) read.set(row._id, { gameweek, at, locked: passed !== null, standing });
+    let standing: LineupStanding | null = null;
+    try {
+      standing = await lineupStandingOf(ctx, leagueId, teamId, gameweek);
+      if (standing === null) continue;
+    } catch (error: unknown) {
+      if (!(error instanceof BrokenSquadHistory)) throw error;
+      logFailure(`How team ${teamId}'s lineup locked in gameweek ${gameweek} can't be shown on its deadline letter`, error);
+    }
+    read.set(row._id, { gameweek, at, locked: passed !== null, standing });
   }
   return read;
 }
