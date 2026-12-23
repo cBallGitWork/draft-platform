@@ -83,7 +83,7 @@ commentary` (16 Oct 2026).
   doesn't mean they don't get points" (Craig, 31 Oct 2026). A player with no team says so in place
   of a team: "Well he would be a free agent or waiver not blank" (Craig, 31 Oct 2026). His points
   are the ones his player card opens on (`spec/12`), and show plainly, not greyed: "people don't
-  think grey means no teams" (Craig, 31 Oct 2026).
+  think grey means no teams" (Craig, 31 Oct 2026). `S10.22`
 - A player traded or released after the deadline shows the team that had him at it: "Yes show the
   old team as for the current games he's on that team" (Craig, 31 Oct 2026).
 - From the lineups, about an hour before kickoff, to full time; kept afterwards.

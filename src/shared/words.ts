@@ -139,6 +139,8 @@ export const notHeldLabel = (what: string) => `${what}: ${notYetWords}`;
 export const notHeldShown = (what: string) => `${what} ${noFigureWords}`;
 /** A player no team in the league owns. */
 export const freeAgentWords = "Free agent";
+/** One up for bids, where only his state shows, not when the bids settle. */
+export const waiversWords = "Released";
 /** Where his Suits stars would be, on Scouting and his card, until he is yours or your scout has
  *  reported on him (spec/19, Role stars). */
 export const suitsHiddenWords = "Shows once you scout him";

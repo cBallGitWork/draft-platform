@@ -23,7 +23,6 @@ import {
   squadColumns,
   teamAndYouWords,
   topScorersHead,
-  waiversWords,
 } from "./words";
 
 // A club page's Squad tab and its top scorers (#1937; spec/18 `S18.7`, `S18.8`), in the
@@ -120,7 +119,7 @@ function GameweekPoints({ points, why }: { points: number | null; why: string })
 /** Who holds him: a team's name, opening its squad, the viewer's own marked "(you)"; or, muted, that
  *  he is on waivers or a free agent. */
 function SquadOwner({ leagueId, player: { ownerTeamName, ownerTeamId, mine, onWaivers } }: { leagueId: Id<"leagues">; player: SquadPlayer }) {
-  if (ownerTeamName === null || ownerTeamId === null) return onWaivers ? <span className="text-muted">{waiversWords}</span> : <OwnerName teamName={null} />;
+  if (ownerTeamName === null || ownerTeamId === null) return <OwnerName teamName={null} onWaivers={onWaivers} />;
   return (
     <Link
       to={otherTeamPath(leagueId, ownerTeamId)}
@@ -154,7 +153,7 @@ export function TopScorers({ leagueId, squad }: { leagueId: Id<"leagues">; squad
                   {player?.fullName ?? scorer.name}
                 </Link>
                 <span className="ml-auto text-right text-muted">
-                  <OwnerName teamName={player?.ownerTeamName ?? null} />
+                  <OwnerName teamName={player?.ownerTeamName ?? null} onWaivers={player?.onWaivers} />
                 </span>
                 <span className="min-w-8 text-right font-bold text-figure">{figureWords(scorer.seasonPoints)}</span>
               </li>
