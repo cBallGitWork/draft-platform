@@ -6,7 +6,7 @@
 
 import type { Infer } from "convex/values";
 import type { ScoreRead } from "../scoreReads";
-import type { sportmonksEvent, sportmonksLineupMan } from "../../schema";
+import type { FeedCalled, sportmonksEvent, sportmonksLineupMan } from "../../schema";
 import { AWAY, HOME, SM_STATE, SPORTMONKS, type RawComment, type RawEvent, type RawFixture } from "./sportmonksRaw";
 
 export type SportmonksMan = Infer<typeof sportmonksLineupMan>;
@@ -45,7 +45,8 @@ const UNREAD_OBJECT_STATS: ReadonlySet<number> = new Set([172863]);
 /** Sportmonks' match states (its `state_id`), as our four. A postponed, delayed or unsettled match
  *  is not started. An abandoned one counts as never played (S05.6, S05.7), so it is read as not
  *  started, with no score, and never stays live or counts as a problem (Craig, 13 Nov 2026, on
- *  #904). One cancelled, suspended or stuck is a problem for the run row, as any state not listed
+ *  #904). An awarded one is over at the score given, though nobody's stats in it count (S05.70,
+ *  `calledNeverPlayed`). One cancelled, suspended or stuck is a problem for the run row, as any state not listed
  *  here is, never guessed at. */
 const STATES: Record<number, ScoreRead["state"]> = {
   [SM_STATE.notStarted]: "upcoming",
@@ -66,6 +67,13 @@ const STATES: Record<number, ScoreRead["state"]> = {
   [SM_STATE.afterPenalties]: "fullTime",
   [SM_STATE.awarded]: "fullTime",
 };
+
+/** What Sportmonks calls a match that counts as never played, abandoned (S05.6) or awarded (S05.70);
+ *  null for one in any other state. */
+export function calledNeverPlayed(stateId: number): FeedCalled | null {
+  if (stateId === SM_STATE.abandoned) return "abandoned";
+  return stateId === SM_STATE.awarded ? "awarded" : null;
+}
 
 /** Whether a match in this state is over. */
 export function isFullTime(stateId: number): boolean {

@@ -35,6 +35,7 @@ async function seededLeague() {
     await insert("matchMoves", { fixtureCode, gameweek: 2, unmoved: 1, movedAt: KICKOFF });
     await insert("matchMoveLog", { fixtureCode, from: 1, to: 2, at: KICKOFF });
     await insert("abandonedMatches", { fixtureCode: OTHER_MATCH, by: "admin@example.com", at: KICKOFF });
+    await insert("abandonedMarksTakenBack", { fixtureCode: OTHER_MATCH, at: KICKOFF });
     await insert("playerMatchStats", { playerCode, fixtureCode, started: true, played: true, arrived: { fpl: true, pl: true }, stats: {}, state: "locked" });
     await insert("matchStatsStatus", { fixtureCode, state: "locked", fullTimeAt: KICKOFF, lastReadAt: KICKOFF });
     await insert("lateStatCorrections", { fixtureCode, playerCode, seenAt: KICKOFF, changes: [] });

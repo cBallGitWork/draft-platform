@@ -182,7 +182,10 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   the newest live read (#1415, `sportmonksPlayerStats.ts`) and written by the site's own writers,
   `upsertLive` until full time and `upsertMatch` from it on, nothing before kickoff, a full-time
   write that fails, or lacks a man who played, tried again next tick (#3470, #3457), and a match
-  not read marked delayed (S10.12); each
+  not read marked delayed (S10.12). A match Sportmonks calls postponed has no kickoff until its new
+  date; one it calls abandoned or awarded gets the admin's own mark (`convex/match/abandonedMatches.ts`,
+  #2164), set by whichever read sees it first, and never again once he takes it back
+  (`abandonedMarksTakenBack`). Each
   Sportmonks club, player and match's FPL `code` is a row in `sportmonksFplLinks`, null until
   linked, a link once made standing (#1421, `fplLinksSync.ts`), and when each man first played a
   minute a row in `sportmonksFirstMinutes` (`firstMinutes.ts`); `pointsCompare.ts` sets a gameweek's Sportmonks points

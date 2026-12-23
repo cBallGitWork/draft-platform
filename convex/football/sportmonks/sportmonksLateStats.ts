@@ -80,8 +80,8 @@ async function readCompetition(ctx: ActionCtx, token: string, competition: numbe
 }
 
 /** The matches read in one call (`due` gives a run's worth, well inside one) and each written: one
- *  that fails fails alone, and one Sportmonks has not yet at full time waits for a later run, only
- *  its score, lineups and events written. */
+ *  that fails fails alone, and one Sportmonks has not yet at full time, or calls abandoned or awarded,
+ *  waits for a later run, only its score, lineups and events written. */
 async function readMatches(ctx: ActionCtx, token: string, competition: number, codes: number[], readAt: number) {
   const matches: MatchOutcome[] = [];
   const waiting: number[] = [];
@@ -90,7 +90,7 @@ async function readMatches(ctx: ActionCtx, token: string, competition: number, c
   for (const fixtureCode of codes) {
     try {
       const { score, records } = await storeMatch(ctx, competition, fixtureCode, data, readAt);
-      if (score.state !== "fullTime") {
+      if (records === null || score.state !== "fullTime") {
         waiting.push(fixtureCode);
         continue;
       }

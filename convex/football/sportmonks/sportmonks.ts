@@ -15,7 +15,7 @@ import { SECOND_MS } from "../../shared/time";
 import { SPORTMONKS_HOST, outsideUrl } from "../../outbound/outsideWorld";
 import { smScoreRead } from "./sportmonksMatch";
 import { PREMIER_LEAGUE } from "../../shared/competitions";
-import { AWAY, HOME, SPORTMONKS, type RawFixture, type RawLeague, type RawPlayer, type RawRound, type RawSeason, type RawSideline, type RawStage, type RawTeam, type RawTeamCoach, type SportmonksPayloads } from "./sportmonksRaw";
+import { AWAY, HOME, SM_STATE, SPORTMONKS, type RawFixture, type RawLeague, type RawPlayer, type RawRound, type RawSeason, type RawSideline, type RawStage, type RawTeam, type RawTeamCoach, type SportmonksPayloads } from "./sportmonksRaw";
 
 /** The deployment's setting holding Sportmonks' API token. Unset, nothing reads Sportmonks. */
 export const SPORTMONKS_TOKEN_ENV = "SPORTMONKS_API_TOKEN";
@@ -121,11 +121,6 @@ export async function readSeasonTeams(seasonId: number, token: string, include =
     more = read.hasMore;
   }
   return teams;
-}
-
-/** A league as the seam takes it. */
-export async function readSportmonks(token: string, leagueId: number): Promise<Football> {
-  return mapSportmonks(await readSportmonksPayloads(token, leagueId));
 }
 
 /** The year a season named "2025/2026" starts. */
@@ -277,8 +272,11 @@ function roundNumber(round: RawRound): number {
   return number;
 }
 
-/** A match's kickoff in epoch milliseconds, null while it has none. Sportmonks' times are UTC. */
+/** A match's kickoff in epoch milliseconds, null while it has none. Sportmonks' times are UTC. A
+ *  postponed one has none until Sportmonks gives it a new date and calls it not started again,
+ *  whatever old date it still names, so it holds no gameweek open (S05.4, S05.54, #2164). */
 export function kickoffOf(match: RawFixture): number | null {
+  if (match.state_id === SM_STATE.postponed) return null;
   if (typeof match.starting_at_timestamp === "number") return match.starting_at_timestamp * SECOND_MS;
   if (match.starting_at === null) return null;
   const at = Date.parse(`${match.starting_at.replace(" ", "T")}Z`);

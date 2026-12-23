@@ -7,7 +7,9 @@ import { afterRunLogged } from "../../admin/feedStatuses";
 import { sportmonksSyncFields, syncTrigger } from "../../schema";
 import { writeScores } from "../matchScores";
 import { NO_WRITES, syncFixtures, syncTable } from "../footballRows";
-import { readSportmonks, SEEDED_COMPETITIONS, sportmonksToken, type SportmonksCompetition } from "./sportmonks";
+import { mapSportmonks, readSportmonksPayloads, SEEDED_COMPETITIONS, sportmonksToken, type SportmonksCompetition } from "./sportmonks";
+import { calledNeverPlayed } from "./sportmonksMatch";
+import type { RawStage } from "./sportmonksRaw";
 import { PREMIER_LEAGUE } from "../../shared/competitions";
 import { readPastSquads } from "./sportmonksPastSquads";
 import { lookUpSavedMen } from "./fplLinksLookup";
@@ -50,7 +52,8 @@ export const run = internalAction({
 async function syncCompetition(ctx: ActionCtx, token: string, competition: number, trigger: Infer<typeof syncTrigger>) {
   const ranAt = Date.now();
   const outcome: SyncOutcome = await outcomeOf(SPORTMONKS_SYNC_FAILED_LOG, async () => {
-    const football = await readSportmonks(token, competition);
+    const payloads = await readSportmonksPayloads(token, competition);
+    const football = mapSportmonks(payloads);
     const { upsertClubs, upsertPlayers, upsertRounds } = internal.football.footballRows;
     const run = { competition, ranAt };
     const manned = new Set(football.players.map(({ clubCode }) => clubCode));
@@ -66,6 +69,7 @@ async function syncCompetition(ctx: ActionCtx, token: string, competition: numbe
     const scores = await writeScores(ctx, { feed: "sportmonks", competition, readAt: ranAt }, football.scores);
     // The Premier League's rows linked to FPL's codes (#1421); a link run that fails fails the run.
     if (competition === PREMIER_LEAGUE) {
+      await markNeverPlayed(ctx, payloads.schedule);
       // Each past season's squads, once each (#3091), so the link run has its men; one that fails
       // is emailed and tried again next run, never stopping this season's links (S14.36).
       const pastSeasons = await readPastSquads(ctx, token, ranAt);
@@ -87,6 +91,18 @@ async function syncCompetition(ctx: ActionCtx, token: string, competition: numbe
     };
   });
   await ctx.runMutation(internal.football.sportmonks.sportmonksSync.record, { competition, trigger, ranAt, outcome });
+}
+
+/** Each match Sportmonks calls abandoned or awarded marked never played (S05.6, S05.70), after the
+ *  feed's mark is taken off any with a new date since: the live tick and late stats mark one as they
+ *  read it, and this one they no longer read. The Premier League's alone, as the mark is for the
+ *  leagues scoring it. */
+async function markNeverPlayed(ctx: ActionCtx, schedule: RawStage[]): Promise<void> {
+  await ctx.runMutation(internal.match.abandonedMatches.takeBackForReplays, {});
+  for (const { id, state_id } of schedule.flatMap((stage) => stage.rounds ?? []).flatMap((round) => round.fixtures ?? [])) {
+    const called = calledNeverPlayed(state_id);
+    if (called !== null) await ctx.runMutation(internal.match.abandonedMatches.calledByFeed, { fixtureCode: id, called });
+  }
 }
 
 /** The competitions held, or, on a deployment holding none yet, the seeded ones. */

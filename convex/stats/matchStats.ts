@@ -44,7 +44,7 @@ export const matchWrites = v.object({
  *  older score: a slow read never undoes a newer one, a live one included (#2042, spec/10 `S10.12`).
  *  A match first read long after it was played had its window then, not from this read, so one whose
  *  records are all sent locks at once (S20.39).
- *  A match the admin marked abandoned is written nothing: it counts as never played (#904, S05.7).
+ *  A match marked abandoned is written nothing: it counts as never played (#904, S05.7).
  *  A match of another competition than the Premier League has its records and its place in the
  *  window written and nothing else: no league scores it yet, and season totals, points and stars
  *  are the Premier League's alone (S20.39). */
@@ -226,7 +226,7 @@ export const recordUnseenFrom = internalMutation({
 });
 
 /** Stores the kickoff to read `competition`'s fixtures from, never moving it back: each run's is safe, since a
- *  status row is never deleted, so the later of two runs' is too. */
+ *  status row is deleted only for a replay still to come, so the later of two runs' is too. */
 async function storeUnseenFrom(ctx: MutationCtx, competition: number, kickoff: number) {
   const held = await unseenFromOf(ctx, competition);
   if (held === null) await ctx.db.insert("matchStatsUnseenFrom", { competition, kickoff });

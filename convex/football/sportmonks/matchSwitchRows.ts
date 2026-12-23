@@ -19,6 +19,7 @@ export const MATCH_CODE_PLACES = {
   matchMoves: { fields: ["fixtureCode"] },
   matchMoveLog: { fields: ["fixtureCode"] },
   abandonedMatches: { fields: ["fixtureCode"] },
+  abandonedMarksTakenBack: { fields: ["fixtureCode"] },
   // Match stats and their window.
   playerMatchStats: { fields: ["fixtureCode"] },
   matchStatsStatus: { fields: ["fixtureCode"] },

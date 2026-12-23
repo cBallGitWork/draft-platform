@@ -14,9 +14,9 @@ import { statusOf } from "../../stats/matchStats";
 import type { PlayerMatchRecord } from "../../stats/matchRecords";
 import { ruledAssist, scoreRead, sideRunFields, sportmonksEvent, sportmonksLineupMan, sportmonksTickFields, sideMatchOutcome } from "../../schema";
 import { getData, liveFixturesUrl, MULTI_FIXTURES_MAX, sides, sportmonksToken } from "./sportmonks";
-import { mapSportmonksMatch } from "./sportmonksMatch";
+import { calledNeverPlayed, mapSportmonksMatch, type SportmonksMatch } from "./sportmonksMatch";
 import { blankGoalAssists, settledByStats, type RuledAssist } from "./sportmonksAssists";
-import { halfTimeReached, sportmonksPlayerStats } from "./sportmonksPlayerStats";
+import { goalsOf, halfTimeReached, sportmonksPlayerStats } from "./sportmonksPlayerStats";
 import { SPORTMONKS, type RawFixture } from "./sportmonksRaw";
 import type { ScoreRead } from "../scoreReads";
 import { stillPlaying, upsertScore } from "../matchScores";
@@ -206,6 +206,7 @@ type MatchWritten = { outcome: MatchOutcome; thresholdSteps: SideMatchOutcome | 
 async function writeLiveMatch(ctx: ActionCtx, competition: number, fixtureCode: number, read: RawFixture[], readAt: number): Promise<MatchWritten> {
   try {
     const { score, records } = await storeMatch(ctx, competition, fixtureCode, read, readAt);
+    if (records === null) return { outcome: { fixtureCode, ok: true }, thresholdSteps: null };
     const thresholdSteps = await onPlayerStats(() => writePlayerStats(ctx, { competition, score, records: records(), readAt }));
     return { outcome: { fixtureCode, ok: true }, thresholdSteps };
   } catch (error: unknown) {
@@ -215,19 +216,24 @@ async function writeLiveMatch(ctx: ActionCtx, competition: number, fixtureCode: 
 
 /** One match of a read, its score, lineups and events written; throws for one the read left out or
  *  that it couldn't map. `records` works out its men's stats, apart, for `onPlayerStats`: the score
- *  and lineups are written first, so a match whose stats can't be worked out still shows. The live
- *  tick's and late stats' alike (sportmonksLateStats.ts). */
+ *  and lineups are written first, so a match whose stats can't be worked out still shows. A match
+ *  Sportmonks calls abandoned or awarded is marked never played first (S05.6, S05.70), and `records`
+ *  is null: nobody's stats in it count. One the admin took that mark off counts as played to where it
+ *  stopped (S05.46). The live tick's and late stats' alike (sportmonksLateStats.ts). */
 export async function storeMatch(
   ctx: ActionCtx,
   competition: number,
   fixtureCode: number,
   read: RawFixture[],
   readAt: number,
-): Promise<{ score: ScoreRead; records: () => PlayerMatchRecord[] }> {
+): Promise<{ score: ScoreRead; records: (() => PlayerMatchRecord[]) | null }> {
   const raw = read.find((match) => match.id === fixtureCode);
   if (raw === undefined) throw new Error(`${SPORTMONKS} sent no match ${fixtureCode}`);
+  const called = inPremierLeague({ competition }) ? calledNeverPlayed(raw.state_id) : null;
+  const mark = called === null ? null : await ctx.runMutation(internal.match.abandonedMatches.calledByFeed, { fixtureCode, called });
   const match = mapSportmonksMatch(raw);
-  const { score, men, events } = match;
+  const { men, events } = match;
+  const score = mark === "kept" ? scoreWhenStopped(match) : match.score;
   const ruledAssists = await ctx.runMutation(internal.football.sportmonks.sportmonksLive.writeMatch, {
     competition,
     score,
@@ -237,11 +243,19 @@ export async function storeMatch(
     commentary: match.comments.length > 0,
     readAt,
   });
+  if (mark === "marked") return { score, records: null };
   const records = () => {
     const { home, away } = sides(raw);
     return sportmonksPlayerStats({ score, homeTeamId: home, awayTeamId: away, halfTime: halfTimeReached(raw.state_id), men, events, ruledAssists });
   };
   return { score, records };
+}
+
+/** A match's score as its goals left it, over: Sportmonks sends an awarded one's as given, not played. */
+function scoreWhenStopped({ score, events }: SportmonksMatch): ScoreRead {
+  const goals = goalsOf({ score: { ...score, state: "live" }, events });
+  const scoredBy = (side: "home" | "away") => goals.filter((goal) => goal.side === side).length;
+  return { ...score, state: "fullTime", homeGoals: scoredBy("home"), awayGoals: scoredBy("away") };
 }
 
 /** Works out and writes a match's players' stats, a failure saying it was theirs. */

@@ -156,13 +156,18 @@ export const matchStatsTables = {
    *  past full time with no status row yet (#199). Every current match of its kicked off before it
    *  has one; absent, its whole season is read. */
   matchStatsUnseenFrom: defineTable({ competition, kickoff: v.number() }).index("by_competition", ["competition"]),
-  /** A match the admin marked abandoned (#904; spec/05 S05.6, S05.7, S05.46): it counts as never
-   *  played, so its records are gone and the feeds' reads of it write none, until he takes the mark
-   *  back, which deletes the row. `by` is his email. `teamSheet` is the codes of the men whose
+  /** A match the admin, or the feed (#2164), marked abandoned (#904; spec/05 S05.6, S05.7, S05.46), or
+   *  the feed called awarded (S05.70): it counts as never played, so its records are gone and the
+   *  feeds' reads of it write none, until he takes the mark back, which deletes the row. `by` is his
+   *  email, absent on the feed's. `teamSheet` is the codes of the men whose
    *  records the mark deleted, so taking it back writes to the leagues the mark wrote to (S05.56);
    *  absent on a row marked before it was kept. Written only by convex/match/abandonedMatches.ts. */
-  abandonedMatches: defineTable({ fixtureCode: v.number(), by: v.string(), at: v.number(), teamSheet: v.optional(v.array(v.number())) }).index(
+  abandonedMatches: defineTable({ fixtureCode: v.number(), by: v.optional(v.string()), at: v.number(), teamSheet: v.optional(v.array(v.number())) }).index(
     "by_fixtureCode",
     ["fixtureCode"],
   ),
+  /** When the admin last took a match's abandoned mark back (S05.46), so the feed, still calling it
+   *  abandoned or awarded, doesn't mark it again and its stats are read as a match played; gone once
+   *  it is marked again. */
+  abandonedMarksTakenBack: defineTable({ fixtureCode: v.number(), at: v.number() }).index("by_fixtureCode", ["fixtureCode"]),
 };

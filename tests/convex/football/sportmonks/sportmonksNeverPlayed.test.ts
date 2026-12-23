@@ -1,0 +1,223 @@
+// A match Sportmonks calls postponed, abandoned or awarded (#2164; spec/05): it counts as never
+// played, so it holds no gameweek open. A postponed one has no kickoff until its new date (S05.4,
+// S05.54); an abandoned or awarded one is marked as the admin marks one (S05.6, S05.7, S05.70), once,
+// and his own say stands over the feed's (S05.46). The league and its match are
+// sportmonksLeague.harness.ts's; the six-hourly read's are sportmonks.harness.ts's Premier League.
+
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { api, internal } from "../../../../convex/_generated/api";
+import { SPORTMONKS_TOKEN_ENV } from "../../../../convex/football/sportmonks/sportmonks";
+import { SM_STATE, type RawFixture } from "../../../../convex/football/sportmonks/sportmonksRaw";
+import { gameweekEnd } from "../../../../convex/gameweeks/gameweekEnd";
+import { matchWords, unabandonedSubject } from "../../../../convex/mail/letterWords";
+import { LIVE_WINDOW_MS } from "../../../../convex/shared/dueMatches";
+import { DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS } from "../../../../convex/shared/time";
+import { insertClubs } from "../../../support/convex/footballRows.harness";
+import { HULL_SCORER, LEAGUE_KICKOFF, type ScoresLeague } from "../../../support/convex/gameweekScores.harness";
+import { actingAs, ADMIN } from "../../../support/convex/leagues.harness";
+import { EVERTON_CLUB, HULL_CITY, HULL_EVERTON } from "../../../support/convex/matchStats.harness";
+import { fullTimeRead, LIVE_NOW, PL_SHIFT, premierLeagueOn, sync, syncs, ticks, TOKEN, useSportmonks } from "../../../support/convex/sportmonks.harness";
+import { asHullEverton, LEAGUE_LIVE_READ, liveRead, readLeague, statusOfMatch } from "../../../support/convex/sportmonksLeague.harness";
+import { elapse, freshConvex, silenceConsoleError, type TestConvex } from "../../../support/convex/test.harness";
+import { SM, sportmonksSeason } from "../../../support/recorded/sportmonks.payloads";
+
+const { calledByFeed } = internal.match.abandonedMatches;
+const MATCH_NAME = matchWords(HULL_CITY.name, EVERTON_CLUB.name);
+const abandoned = (raw: RawFixture) => void (raw.state_id = SM_STATE.abandoned);
+/** Awarded to the away side, whatever was played. */
+const awarded = (raw: RawFixture) => {
+  raw.state_id = SM_STATE.awarded;
+  for (const score of raw.scores ?? []) score.score.goals = score.score.participant === "away" ? 3 : 0;
+};
+
+const marksOf = (t: TestConvex) => t.run((ctx) => ctx.db.query("abandonedMatches").collect());
+const recordsOf = (t: TestConvex) => t.run((ctx) => ctx.db.query("playerMatchStats").collect());
+const scoreOf = (t: TestConvex) => t.run((ctx) => ctx.db.query("matchScores").unique());
+const lettersAbout = (t: TestConvex, subject: string) => t.run(async (ctx) => (await ctx.db.query("letters").collect()).filter((letter) => letter.subject === subject));
+
+describe("a match read as it is played", () => {
+  let league: ScoresLeague;
+  let t: TestConvex;
+  beforeEach(async () => {
+    vi.useFakeTimers();
+    vi.stubEnv(SPORTMONKS_TOKEN_ENV, TOKEN);
+    league = await readLeague();
+    ({ t } = league);
+    await t.run((ctx) => insertClubs(ctx, [HULL_CITY, EVERTON_CLUB]));
+    // A mark makes the gameweek final, which asks for its recap, and Claude isn't set up here.
+    silenceConsoleError();
+  });
+
+  type Job = "tick" | "late";
+  /** One live tick, or one late-stats run, at `at`, Sportmonks answering `read`; whether it asked. */
+  async function runAt(job: Job, at: number, read: { data: RawFixture[] }): Promise<boolean> {
+    vi.setSystemTime(at);
+    const fetch = vi.fn(async () => Response.json(asHullEverton(read)));
+    vi.stubGlobal("fetch", fetch);
+    if (job === "tick") await t.action(internal.football.sportmonks.sportmonksLive.tick, {});
+    else await t.action(internal.football.sportmonks.sportmonksLateStats.run, { trigger: "cron" });
+    await elapse(t, 0);
+    return fetch.mock.calls.length > 0;
+  }
+  const next = LEAGUE_LIVE_READ + MINUTE_MS;
+
+  test("S05.6 S05.7 S05.47: abandoned by the feed, its points go, its gameweek is over, and the league is told once, by nobody's name", async () => {
+    await runAt("tick", LEAGUE_LIVE_READ, liveRead());
+    expect(await recordsOf(t)).not.toEqual([]);
+    // In the league himself, the admin is told as everyone is: the mark isn't his.
+    await t.run((ctx) => ctx.db.patch("leagues", league.leagueId, { coCommissionerEmail: ADMIN }));
+
+    await runAt("tick", next, liveRead(abandoned));
+    expect(await recordsOf(t)).toEqual([]);
+    expect(await statusOfMatch(t)).toBe("locked");
+    expect(await scoreOf(t)).toMatchObject({ state: "upcoming", homeGoals: null });
+    expect(await t.run((ctx) => gameweekEnd(ctx, 6))).toEqual({ underWay: false, endedAt: next });
+    const letters = await lettersAbout(t, `${MATCH_NAME} was abandoned`);
+    expect(letters.map(({ to }) => to)).toContain(ADMIN);
+    expect(letters[0].body).toMatch(new RegExp(`^${MATCH_NAME}, gameweek 6, was abandoned\\. .*Only the replay counts\\.$`));
+    for (const letter of letters) expect([letter.sender, letter.readAt]).toEqual([undefined, undefined]);
+
+    // Said again, by the six-hourly read say, nothing more happens; and the match is read no more.
+    expect(await t.mutation(calledByFeed, { fixtureCode: HULL_EVERTON, called: "abandoned" })).toBe("marked");
+    await elapse(t, 0);
+    expect(await marksOf(t)).toHaveLength(1);
+    expect(await lettersAbout(t, `${MATCH_NAME} was abandoned`)).toHaveLength(letters.length);
+    expect(await runAt("tick", next + MINUTE_MS, liveRead(abandoned))).toBe(false);
+  });
+
+  test("S05.70: an awarded match gives no points and its gameweek finishes, its score as given, the letter naming no replay", async () => {
+    await runAt("tick", LEAGUE_LIVE_READ, liveRead());
+    await runAt("tick", next, liveRead(awarded));
+
+    // The goals played don't come to the score given, which is no fault in the read.
+    expect((await ticks(t)).at(-1)?.outcome).toEqual({ ok: true, matches: [{ fixtureCode: HULL_EVERTON, ok: true }] });
+    expect(await recordsOf(t)).toEqual([]);
+    expect(await statusOfMatch(t)).toBe("locked");
+    expect(await scoreOf(t)).toMatchObject({ state: "fullTime", homeGoals: 0, awayGoals: 3 });
+    expect(await t.run((ctx) => gameweekEnd(ctx, 6))).toMatchObject({ underWay: false });
+    const [letter] = await lettersAbout(t, `${MATCH_NAME} was awarded`);
+    expect(letter.body).toContain("It counts as never played.");
+    expect(letter.body).not.toContain("replay");
+  });
+
+  test("S05.6: a match late stats first find abandoned is marked too, as over when it must have ended", async () => {
+    await runAt("late", LEAGUE_KICKOFF + DAY_MS, liveRead(abandoned));
+    expect(await marksOf(t)).toMatchObject([{ fixtureCode: HULL_EVERTON, at: LEAGUE_KICKOFF + LIVE_WINDOW_MS }]);
+    expect(await statusOfMatch(t)).toBe("locked");
+  });
+
+  test.each([
+    ["abandoned", abandoned],
+    ["awarded", awarded],
+  ])("S05.46: the admin's undo of an %s match stands over the next reads, its stats back and its score as its goals left it", async (_, change) => {
+    await runAt("tick", LEAGUE_LIVE_READ, liveRead());
+    await runAt("tick", next, liveRead(change));
+    const admin = await actingAs(t, ADMIN);
+    await admin.mutation(api.match.abandonedMatches.unmark, { fixtureCode: HULL_EVERTON });
+
+    await runAt("tick", next + MINUTE_MS, liveRead(change));
+    expect(await marksOf(t)).toEqual([]);
+    expect(await scoreOf(t)).toMatchObject({ state: "fullTime", homeGoals: 2, awayGoals: 1 });
+    expect((await recordsOf(t)).find(({ playerCode }) => playerCode === HULL_SCORER)?.stats.goals_scored).toBe(2);
+    expect(await statusOfMatch(t)).toBe("complete");
+    await elapse(t, 2 * HOUR_MS);
+    expect(await statusOfMatch(t)).toBe("locked");
+
+    // Marked by him again, his newest say is what the feed's then agrees with.
+    await admin.mutation(api.match.abandonedMatches.mark, { fixtureCode: HULL_EVERTON });
+    expect(await t.run((ctx) => ctx.db.query("abandonedMarksTakenBack").collect())).toEqual([]);
+  });
+
+  /** The six-hourly read gives the match a new date, `days` on, and says so. */
+  async function replayedIn(days: number): Promise<number> {
+    const kickoff = LEAGUE_KICKOFF + days * DAY_MS;
+    await t.run(async (ctx) => ctx.db.patch("fixtures", (await ctx.db.query("fixtures").unique())!._id, { kickoff }));
+    await t.mutation(internal.match.abandonedMatches.takeBackForReplays, {});
+    return kickoff;
+  }
+
+  test("S05.7: a new date takes the feed's mark off with no letter, and the replay is read live and counts", async () => {
+    await runAt("tick", LEAGUE_LIVE_READ, liveRead());
+    await runAt("tick", next, liveRead(abandoned));
+    await t.mutation(internal.match.abandonedMatches.takeBackForReplays, {});
+    expect(await marksOf(t)).toHaveLength(1);
+
+    const replay = await replayedIn(3);
+    expect(await marksOf(t)).toEqual([]);
+    expect(await statusOfMatch(t)).toBeNull();
+    // Still called abandoned before it kicks off again, it isn't marked.
+    expect(await t.mutation(calledByFeed, { fixtureCode: HULL_EVERTON, called: "abandoned" })).toBe("left");
+    expect(await lettersAbout(t, unabandonedSubject(MATCH_NAME))).toEqual([]);
+
+    await runAt("tick", replay + HOUR_MS, liveRead());
+    expect(await recordsOf(t)).not.toEqual([]);
+    await runAt("tick", replay + 2 * HOUR_MS, fullTimeRead());
+    expect(await statusOfMatch(t)).toBe("complete");
+  });
+
+  test("the admin's own mark stays on through a new date, and his undo doesn't stop the replay being marked", async () => {
+    await runAt("tick", LEAGUE_LIVE_READ, liveRead());
+    const admin = await actingAs(t, ADMIN);
+    await admin.mutation(api.match.abandonedMatches.mark, { fixtureCode: HULL_EVERTON });
+    const replay = await replayedIn(3);
+    expect(await marksOf(t)).toMatchObject([{ by: ADMIN }]);
+
+    vi.setSystemTime(replay - DAY_MS);
+    await t.run(async (ctx) => {
+      await ctx.db.delete("abandonedMatches", (await ctx.db.query("abandonedMatches").unique())!._id);
+      await ctx.db.insert("abandonedMarksTakenBack", { fixtureCode: HULL_EVERTON, at: Date.now() });
+    });
+    vi.setSystemTime(replay + HOUR_MS);
+    expect(await t.mutation(calledByFeed, { fixtureCode: HULL_EVERTON, called: "abandoned" })).toBe("marked");
+    // And his undo of that one holds in its turn.
+    await admin.mutation(api.match.abandonedMatches.unmark, { fixtureCode: HULL_EVERTON });
+    expect(await t.mutation(calledByFeed, { fixtureCode: HULL_EVERTON, called: "abandoned" })).toBe("kept");
+  });
+});
+
+describe("the six-hourly read", () => {
+  useSportmonks();
+  const GAMEWEEK = 12;
+  const end = (t: TestConvex) => t.run((ctx) => gameweekEnd(ctx, GAMEWEEK));
+  /** The Premier League's season with the Old Firm at full time, `match` changed by `change`. */
+  const season = (match: number, change: (raw: RawFixture) => void) => {
+    const payloads = sportmonksSeason();
+    const matches = payloads.schedule.flatMap((stage) => stage.rounds ?? []).flatMap((round) => round.fixtures ?? []);
+    matches.find(({ id }) => id === SM.oldFirm)!.state_id = SM_STATE.fullTime;
+    change(matches.find(({ id }) => id === match)!);
+    return payloads;
+  };
+  const kickoffIn = (t: TestConvex, code: number) => t.run(async (ctx) => (await ctx.db.query("fixtures").withIndex("by_code", (q) => q.eq("code", code + PL_SHIFT)).unique())!);
+
+  test("S05.4 S05.54: a postponed match, its old date still sent, leaves its gameweek, which is then over; a new date in it puts it back", async () => {
+    const t = freshConvex();
+    await premierLeagueOn(t);
+    await sync(t, { premierLeague: season(SM.heartsCeltic, () => {}) });
+    expect(await end(t)).toEqual({ underWay: true });
+    const { kickoff } = await kickoffIn(t, SM.heartsCeltic);
+    expect(kickoff).not.toBeNull();
+
+    await sync(t, { premierLeague: season(SM.heartsCeltic, (raw) => void (raw.state_id = SM_STATE.postponed)) });
+    expect(await kickoffIn(t, SM.heartsCeltic)).toMatchObject({ kickoff: null, gameweek: null });
+    expect(await end(t)).toMatchObject({ underWay: false });
+
+    const later = kickoff! + DAY_MS;
+    await sync(t, {
+      premierLeague: season(SM.heartsCeltic, (raw) => {
+        raw.starting_at = new Date(later).toISOString().slice(0, 19).replace("T", " ");
+        raw.starting_at_timestamp = later / SECOND_MS;
+      }),
+    });
+    expect(await kickoffIn(t, SM.heartsCeltic)).toMatchObject({ kickoff: later, gameweek: GAMEWEEK });
+    expect(await end(t)).toEqual({ underWay: true });
+  });
+
+  test("S05.6 S05.70: it marks a Premier League match called abandoned or awarded, never the Scottish one", async () => {
+    const t = freshConvex();
+    await premierLeagueOn(t);
+    const called = season(SM.oldFirm, abandoned);
+    await sync(t, { season: season(SM.oldFirm, abandoned), premierLeague: called });
+    expect((await syncs(t)).map(({ outcome }) => outcome.ok)).toEqual([true, true]);
+    expect((await marksOf(t)).map(({ fixtureCode, by, at }) => ({ fixtureCode, by, at }))).toEqual([{ fixtureCode: SM.oldFirm + PL_SHIFT, by: undefined, at: LIVE_NOW }]);
+  });
+});
