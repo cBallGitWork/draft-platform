@@ -48,9 +48,6 @@ export const positionsIn =
   (playerCode) =>
     squad.get(playerCode)?.positions ?? [];
 
-/** No positions known: every role a slot offers may be taken (roles.ts's takesRole). */
-const ANY_ROLE: PositionsOf = () => [];
-
 /** A player dropped into `cell` of `formation` (the cells the eleven stand in once he is there), on
  *  the role he has the most stars for there among those he may take (spec/05 Roles). */
 export const droppedInto = (playerCode: number, cell: Cell, formation: Formation, ratingsOf: RatingsOf, positionsOf: PositionsOf): Starter =>
@@ -105,7 +102,7 @@ export const starts = (draft: EditedLineup, playerCode: number) => draft.starter
  *  a bench player for a starter, the starter taking his place in the bench order. Each lands on the
  *  role he has the most stars for in his new slot, among those his positions take. Two on the
  *  bench throws: the bench is put in order, not swapped. */
-export function swapped(draft: EditedLineup, one: number, other: number, ratingsOf: RatingsOf, positionsOf: PositionsOf = ANY_ROLE): EditedLineup {
+export function swapped(draft: EditedLineup, one: number, other: number, ratingsOf: RatingsOf, positionsOf: PositionsOf): EditedLineup {
   if (!starts(draft, one) && !starts(draft, other)) throw new Error(`Players ${one} and ${other} are both on the bench: a swap takes a starter`);
   const swap = (playerCode: number) => (playerCode === one ? other : playerCode === other ? one : playerCode);
   return {
@@ -133,7 +130,7 @@ export interface Landing {
  *  players: "with his stars there"; Craig, 7 Nov 2026, #11): the picked-up player in a lit
  *  starter's slot, or a lit bench player in the picked-up starter's, on the role he has the most
  *  stars for there. Null where neither comes onto the pitch in another's slot (two on the bench). */
-export function landingOf(draft: EditedLineup, picked: number, other: number, ratingsOf: RatingsOf, positionsOf: PositionsOf = ANY_ROLE): Landing | null {
+export function landingOf(draft: EditedLineup, picked: number, other: number, ratingsOf: RatingsOf, positionsOf: PositionsOf): Landing | null {
   const lander = starts(draft, other) ? picked : starts(draft, picked) ? other : null;
   if (lander === null) return null;
   const landed = swapped(draft, picked, other, ratingsOf, positionsOf).starters.find((starter) => starter.playerCode === lander)!;
