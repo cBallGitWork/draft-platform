@@ -96,18 +96,18 @@ export const insertDroppedPlayer = async (ctx: MutationCtx, player: PlayerRow, d
   await ctx.db.insert("players", { ...player, droppedAt });
 };
 
-/** A match record both feeds' parts are in, of a player who started and played, unless `parts` says. */
+/** A match record that has arrived, of a player who started and played, unless `parts` says. */
 export const completeRecord = (
   playerCode: number,
   fixtureCode: number,
   stats: Record<string, number>,
-  parts: { started?: boolean; played?: boolean | null; pl?: boolean } = {},
+  parts: { started?: boolean; played?: boolean | null; arrived?: boolean } = {},
 ) => ({
   playerCode,
   fixtureCode,
   started: parts.started ?? true,
   played: parts.played === undefined ? true : parts.played,
-  arrived: { fpl: true, pl: parts.pl ?? true },
+  arrived: parts.arrived ?? true,
   stats,
   state: "complete" as const,
 });

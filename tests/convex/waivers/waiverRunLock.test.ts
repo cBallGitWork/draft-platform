@@ -35,8 +35,8 @@ describe("a run whose time fell in the lock (#1470, S08.11)", () => {
     inLock = firstRunFrom(FIRST_RULES.waivers.runs, Date.now())!;
     endedAt = inLock + HOUR_MS;
     // Held since before kickoff, so seen going to full time rather than first read long over (S20.39).
-    const read = { fixtureCode: NEXT, state: "fullTime" as const, homeGoals: 1, awayGoals: 0, minutes: 90, clockLabel: null };
-    const from = { feed: "sportmonks" as const, competition: PREMIER_LEAGUE };
+    const read = { fixtureCode: NEXT, state: "fullTime" as const, homeGoals: 1, awayGoals: 0, minutes: 90 };
+    const from = { readBy: "sixHourly" as const, competition: PREMIER_LEAGUE };
     await w.t.mutation(internal.football.matchScores.upsertScores, { ...from, readAt: Date.now(), reads: [{ ...read, state: "live" }] });
     await w.t.mutation(internal.football.matchScores.upsertScores, { ...from, readAt: endedAt, reads: [read] });
   });

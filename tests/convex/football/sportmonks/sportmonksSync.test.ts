@@ -2,12 +2,13 @@
 // match rows, each run a row, nothing read or written where the deployment has no token. More than
 // one competition: sportmonksCompetitions.test.ts. Its scores: sportmonksScores.test.ts too.
 
+import type { Infer } from "convex/values";
 import { expect, test, vi } from "vitest";
 import { internal } from "../../../../convex/_generated/api";
 import { scheduleUrl, SPORTMONKS_TOKEN_ENV } from "../../../../convex/football/sportmonks/sportmonksUrls";
 import { upsertScore } from "../../../../convex/football/matchScores";
 import type { ScoreRead } from "../../../../convex/football/scoreReads";
-import type { SportmonksFeed } from "../../../../convex/shared/feedSchedule";
+import type { scoreReader } from "../../../../convex/schema";
 import { freshConvex, silenceConsoleError, everyJobRuns, clockRunsTo } from "../../../support/convex/test.harness";
 import { SM, sportmonksSeason } from "../../../support/recorded/sportmonks.payloads";
 import { fakeSportmonks, fullTimeRead, LIVE_NOW, REFUSED, SCOTTISH, SEASON_ID, sync, syncs, ticks, useSportmonks, WRITES } from "../../../support/convex/sportmonks.harness";
@@ -176,33 +177,33 @@ test("a match the live read leaves out fails on its own in the tick's row", asyn
 // Two readers write a match's score (#1546), by matchScores.ts's rule, and the six-hourly read,
 // which sends a live match with no minute, never blanks the minute the tick wrote.
 type Convex = ReturnType<typeof freshConvex>;
-const oldFirmLive: ScoreRead = { fixtureCode: SM.oldFirm, state: "live", homeGoals: 2, awayGoals: 1, minutes: null, clockLabel: null };
-const writeAs = (t: Convex, feed: SportmonksFeed, read: ScoreRead, readAt: number) => t.run((ctx) => upsertScore(ctx, { ...read, feed, competition: SCOTTISH, readAt }));
+const oldFirmLive: ScoreRead = { fixtureCode: SM.oldFirm, state: "live", homeGoals: 2, awayGoals: 1, minutes: null };
+const writeAs = (t: Convex, readBy: Infer<typeof scoreReader>, read: ScoreRead, readAt: number) => t.run((ctx) => upsertScore(ctx, { ...read, readBy, competition: SCOTTISH, readAt }));
 const oldFirmScore = (t: Convex) =>
   t.run((ctx) => ctx.db.query("matchScores").withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", SM.oldFirm)).unique());
 
 test("the six-hourly read during a match keeps the minute the tick wrote", async () => {
   const t = freshConvex();
-  await writeAs(t, "sportmonksLive", { ...oldFirmLive, minutes: 67 }, LIVE_NOW);
-  expect(await writeAs(t, "sportmonks", oldFirmLive, LIVE_NOW + 1)).toBe(false);
-  await writeAs(t, "sportmonks", { ...oldFirmLive, homeGoals: 3 }, LIVE_NOW + 2);
+  await writeAs(t, "live", { ...oldFirmLive, minutes: 67 }, LIVE_NOW);
+  expect(await writeAs(t, "sixHourly", oldFirmLive, LIVE_NOW + 1)).toBe(false);
+  await writeAs(t, "sixHourly", { ...oldFirmLive, homeGoals: 3 }, LIVE_NOW + 2);
 
-  expect(await oldFirmScore(t)).toMatchObject({ state: "live", homeGoals: 3, minutes: 67, readAt: LIVE_NOW + 2, feed: "sportmonks" });
+  expect(await oldFirmScore(t)).toMatchObject({ state: "live", homeGoals: 3, minutes: 67, readAt: LIVE_NOW + 2, readBy: "sixHourly" });
 });
 
 test("a six-hourly read older than the tick's full time, or newer but still live, never sets the match back to live", async () => {
   const t = freshConvex();
-  await writeAs(t, "sportmonksLive", { ...oldFirmLive, state: "fullTime", minutes: 90 }, LIVE_NOW);
-  expect(await writeAs(t, "sportmonks", oldFirmLive, LIVE_NOW - 1)).toBe(false);
-  expect(await writeAs(t, "sportmonks", oldFirmLive, LIVE_NOW + 1)).toBe(false);
+  await writeAs(t, "live", { ...oldFirmLive, state: "fullTime", minutes: 90 }, LIVE_NOW);
+  expect(await writeAs(t, "sixHourly", oldFirmLive, LIVE_NOW - 1)).toBe(false);
+  expect(await writeAs(t, "sixHourly", oldFirmLive, LIVE_NOW + 1)).toBe(false);
 
-  expect(await oldFirmScore(t)).toMatchObject({ state: "fullTime", minutes: 90, feed: "sportmonksLive" });
+  expect(await oldFirmScore(t)).toMatchObject({ state: "fullTime", minutes: 90, readBy: "live" });
 });
 
 test("a reader may move its own read back a state, as for a match abandoned and reset", async () => {
   const t = freshConvex();
-  await writeAs(t, "sportmonks", oldFirmLive, LIVE_NOW);
-  expect(await writeAs(t, "sportmonks", { ...oldFirmLive, state: "upcoming", homeGoals: null, awayGoals: null }, LIVE_NOW + 1)).toBe(true);
+  await writeAs(t, "sixHourly", oldFirmLive, LIVE_NOW);
+  expect(await writeAs(t, "sixHourly", { ...oldFirmLive, state: "upcoming", homeGoals: null, awayGoals: null }, LIVE_NOW + 1)).toBe(true);
 
   expect(await oldFirmScore(t)).toMatchObject({ state: "upcoming", minutes: null });
 });

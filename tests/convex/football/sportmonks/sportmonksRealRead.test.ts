@@ -35,9 +35,9 @@ test("a real season read maps to the seam: clubs, each squad's men by Sportmonks
   expect(football.betweenSeasons).toBe(false);
   expect(football.scores).toEqual({
     reads: [
-      { fixtureCode: SM_REAL.celticKilmarnock, state: "fullTime", homeGoals: 1, awayGoals: 0, minutes: null, clockLabel: null },
-      { fixtureCode: SM_REAL.celticStMirren, state: "upcoming", homeGoals: null, awayGoals: null, minutes: null, clockLabel: null },
-      { fixtureCode: SM_REAL.stMirrenKilmarnock, state: "upcoming", homeGoals: null, awayGoals: null, minutes: null, clockLabel: null },
+      { fixtureCode: SM_REAL.celticKilmarnock, state: "fullTime", homeGoals: 1, awayGoals: 0, minutes: null },
+      { fixtureCode: SM_REAL.celticStMirren, state: "upcoming", homeGoals: null, awayGoals: null, minutes: null },
+      { fixtureCode: SM_REAL.stMirrenKilmarnock, state: "upcoming", homeGoals: null, awayGoals: null, minutes: null },
     ],
     problems: [],
   });
@@ -70,7 +70,7 @@ test("a real read of a finished match maps its lineups, each man's totals and it
   const { score, men, events } = mapSportmonksMatch(sportmonksRealLiveRead().data[0]);
 
   // Read after full time: no period ticks, so no minute.
-  expect(score).toEqual({ fixtureCode: SM_REAL.celticKilmarnock, state: "fullTime", homeGoals: 1, awayGoals: 0, minutes: null, clockLabel: null });
+  expect(score).toEqual({ fixtureCode: SM_REAL.celticKilmarnock, state: "fullTime", homeGoals: 1, awayGoals: 0, minutes: null });
   expect(men).toHaveLength(40);
   expect(men.filter(({ started }) => started)).toHaveLength(22);
   expect(men.slice(0, 4).map(({ playerId, teamId, started, formationField, formationPosition }) => [playerId, teamId, started, formationField, formationPosition])).toEqual([

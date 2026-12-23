@@ -192,7 +192,7 @@ export function previewCardMatchIn(playerCode: number, gameweek: number, atFullT
   const match = player === undefined ? undefined : previewClubMatch(gameweek, player.club.code);
   if (!atFullTime || onCard?.provisional === false || player === undefined || match === undefined || match.score === null) return onCard;
   const [homeGoals, awayGoals] = previewFullTimeGoals(match);
-  const over: GameweekMatch = { ...match, score: { state: "fullTime", homeGoals, awayGoals, minutes: 90, clockLabel: null } };
+  const over: GameweekMatch = { ...match, score: { state: "fullTime", homeGoals, awayGoals, minutes: 90 } };
   const record = recordIn(player, gameweek, over);
   return record === null ? null : playedOf(player, gameweek, over, record);
 }

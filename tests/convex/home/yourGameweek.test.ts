@@ -156,9 +156,9 @@ test("S12.23: gives the match no score before a feed reads one, then its live sc
 
   vi.setSystemTime(LEAGUE_KICKOFF + 30 * MINUTE_MS);
   await scoreRead(league, "live", 30);
-  expect(await scoreNow()).toEqual({ state: "live", homeGoals: 1, awayGoals: 2, minutes: 30, clockLabel: null });
+  expect(await scoreNow()).toEqual({ state: "live", homeGoals: 1, awayGoals: 2, minutes: 30 });
 
   vi.setSystemTime(LEAGUE_FULL_TIME_READ);
   await scoreRead(league, "fullTime", 90);
-  expect(await scoreNow()).toEqual({ state: "fullTime", homeGoals: 1, awayGoals: 2, minutes: 90, clockLabel: null });
+  expect(await scoreNow()).toEqual({ state: "fullTime", homeGoals: 1, awayGoals: 2, minutes: 90 });
 });

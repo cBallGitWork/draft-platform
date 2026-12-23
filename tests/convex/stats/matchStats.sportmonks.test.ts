@@ -107,11 +107,12 @@ describe("a match outside the Premier League (S20.39)", () => {
   });
 
   test("a gap filled after its lock asks no league to store and refreshes no stars", async () => {
-    // Half sent by one of two feeds, the only gap that locks (#805).
-    await writeLive(live().map((record) => (record.playerCode === SM.kyogo ? { ...record, arrived: { fpl: true, pl: false } } : record)));
-    await writeFullTime(fullTime(without(SM.kyogo)));
+    await writeFullTime(fullTime());
     await clockRunsTo(t, FULL_TIME + HOUR_MS);
     expect(await stateHeld()).toBe("locked");
+    // Made by hand (#805): no match locks with a man not sent.
+    const kyogo = (await rowsHeld()).get(SM.kyogo)!;
+    await t.run((ctx) => ctx.db.patch("playerMatchStats", kyogo._id, { arrived: false }));
 
     expect(await writeFullTime(fullTime(), FULL_TIME + 2 * HOUR_MS)).toMatchObject({ state: "locked", changed: [SM.kyogo] });
     expect(await pendingJobs(t)).toEqual([]);
@@ -180,7 +181,7 @@ describe("a read thinner than the last", () => {
     await writeLive(live(mcCowanUnsent));
     expect(await writeFullTime(fullTime(mcCowanUnsent))).toMatchObject({ state: "provisional" });
     const mcCowan = (await rowsHeld()).get(SM.mcCowan)!;
-    expect(mcCowan).toMatchObject({ played: true, arrived: { fpl: false, pl: false } });
+    expect(mcCowan).toMatchObject({ played: true, arrived: false });
     expect(mcCowan.held).toBeUndefined();
   });
 

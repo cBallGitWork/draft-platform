@@ -33,11 +33,11 @@ async function countedOnce(t: TestConvex) {
 }
 
 test("a print is the same for a stat left out and one sent as 0, and moves with any stat, feed or start", () => {
-  const record = { started: true, played: true, arrived: { fpl: true, pl: true }, stats: { minutes: 30, goals_scored: 1 } };
+  const record = { started: true, played: true, arrived: true, stats: { minutes: 30, goals_scored: 1 } };
   expect(recordPrint({ ...record, stats: { goals_scored: 1, minutes: 30, assists: 0 } })).toBe(recordPrint(record));
   for (const moved of [
     { ...record, stats: { minutes: 31, goals_scored: 1 } },
-    { ...record, arrived: { fpl: true, pl: false } },
+    { ...record, arrived: false },
     { ...record, started: false },
     { ...record, played: null },
   ]) {

@@ -70,12 +70,12 @@ test("a record whose only change is that his stats have come, none of them new, 
   const t = await withHullEverton();
   await syncAt(t, FULL_TIME_READ, withNoStatsOf(provisional(), mcBurnie.code));
   const held = (await heldMatch(t)).records.get(mcBurnie.code)!;
-  expect(held.arrived).toEqual({ fpl: false, pl: false });
+  expect(held.arrived).toBe(false);
 
   // His first word is a nought, which changes no stat.
   const run = await syncAt(t, FULL_TIME_READ + 10 * MINUTE_MS, withStatsOf(provisional(), mcBurnie.code, { minutes: 0 }));
 
   expect(run.outcome).toMatchObject({ matches: [{ state: "provisional", inserted: 0, updated: 1, changed: [mcBurnie.code] }] });
   const row = (await heldMatch(t)).records.get(mcBurnie.code)!;
-  expect(row.arrived).toEqual({ fpl: true, pl: true });
+  expect(row.arrived).toBe(true);
 });

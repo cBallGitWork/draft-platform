@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import { internalMutation, query, type ActionCtx, type MutationCtx, type QueryCtx } from "../_generated/server";
-import { clubRecord, scoreFeed, scoreRead, type matchState, type scoreWrites } from "../schema";
+import { clubRecord, scoreReader, scoreRead, type matchState, type scoreWrites } from "../schema";
 import { LIVE_WINDOW_MS } from "../shared/dueMatches";
 import { byKickoff, gameweekFixtures } from "../shared/fixtures";
 import { callerEmail } from "../shared/leagueAccess";
@@ -18,7 +18,7 @@ import type { ScoreRead, ScoreReads } from "./scoreReads";
 // abandoned and reset.
 // Not a field on `fixtures`: a fixture row is the six-hourly read's record, rewritten whole.
 
-type ScoreFeed = Infer<typeof scoreFeed>;
+type ScoreReader = Infer<typeof scoreReader>;
 type ScoreWrites = Infer<typeof scoreWrites>;
 
 /** How far on each state is; a half-time is no further on than play. */
@@ -33,8 +33,8 @@ export const isPlaying = (state: State): state is PlayingState => PLAYING_STATES
 
 const STATE_ORDER: Record<State, number> = { upcoming: 0, live: 1, halfTime: 1, fullTime: 2 };
 
-/** Where a score came from: the feed that read it, the competition it read and when. */
-type ReadFrom = { feed: ScoreFeed; competition: number; readAt: number };
+/** Where a score came from: which read gave it, the competition it read and when. */
+type ReadFrom = { readBy: ScoreReader; competition: number; readAt: number };
 
 /** One read's scores written in batches of `BATCH_SIZE`, and its problems kept for the run row. */
 export async function writeScores(ctx: ActionCtx, from: ReadFrom, { reads, problems }: ScoreReads): Promise<ScoreWrites> {
@@ -48,7 +48,7 @@ export async function writeScores(ctx: ActionCtx, from: ReadFrom, { reads, probl
 /** Each read written over the match's held score where it wins; returns how many rows it wrote. A
  *  read that changes nothing held is not written. */
 export const upsertScores = internalMutation({
-  args: { feed: scoreFeed, competition: v.number(), readAt: v.number(), reads: v.array(scoreRead) },
+  args: { readBy: scoreReader, competition: v.number(), readAt: v.number(), reads: v.array(scoreRead) },
   returns: v.number(),
   handler: async (ctx, { reads, ...from }): Promise<number> => {
     const written = await Promise.all(reads.map((read) => upsertScore(ctx, { ...read, ...from })));
@@ -58,7 +58,7 @@ export const upsertScores = internalMutation({
 
 type SentScore = ScoreRead & ReadFrom;
 
-/** The match's newest score, or null until a feed has read one. */
+/** The match's newest score, or null until a read has given one. */
 export function scoreOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"matchScores"> | null> {
   return ctx.db
     .query("matchScores")
@@ -90,12 +90,12 @@ export async function upsertScore(ctx: MutationCtx, read: SentScore): Promise<bo
   return true;
 }
 
-/** The match's held score put back to one not yet played, whichever feed wrote it: it is to be
- *  replayed (match/abandonedMatches.ts, S05.7), and `wins` keeps any other feed from moving it back. */
+/** The match's held score put back to one not yet played, whichever read wrote it: it is to be
+ *  replayed (match/abandonedMatches.ts, S05.7), and `wins` keeps the other read from moving it back. */
 export async function resetScore(ctx: MutationCtx, fixtureCode: number): Promise<void> {
   const held = await scoreOf(ctx, fixtureCode);
   if (held === null) return;
-  await ctx.db.patch("matchScores", held._id, { state: "upcoming", homeGoals: null, awayGoals: null, minutes: null, clockLabel: null, fullTimeAt: undefined });
+  await ctx.db.patch("matchScores", held._id, { state: "upcoming", homeGoals: null, awayGoals: null, minutes: null, fullTimeAt: undefined });
 }
 
 /** When a match that kicked off longer before the read than one is polled for had ended by, at the
@@ -113,16 +113,16 @@ export async function longOverBy(ctx: QueryCtx, fixtureCode: number, readAt: num
 }
 
 /** When the match was first read at full time, the read `sent` written over `held`: kept while it
- *  stays there, and gone once a feed moves it back (#1470). Pure. */
+ *  stays there, and gone once a read moves it back (#1470). Pure. */
 function fullTimeAt(sent: SentScore, held: Doc<"matchScores">): number | undefined {
   if (sent.state !== "fullTime") return undefined;
   return held.state === "fullTime" ? held.fullTimeAt : sent.readAt;
 }
 
-/** The read is no older than the held one, and does not move another feed's state back. */
+/** The read is no older than the held one, and does not move the other read's state back. */
 function wins(sent: SentScore, held: Doc<"matchScores">): boolean {
   if (sent.readAt < held.readAt) return false;
-  return sent.feed === held.feed || STATE_ORDER[sent.state] >= STATE_ORDER[held.state];
+  return sent.readBy === held.readBy || STATE_ORDER[sent.state] >= STATE_ORDER[held.state];
 }
 
 function sameScore(sent: ScoreRead, held: ScoreRead): boolean {
@@ -130,8 +130,7 @@ function sameScore(sent: ScoreRead, held: ScoreRead): boolean {
     sent.state === held.state &&
     sent.homeGoals === held.homeGoals &&
     sent.awayGoals === held.awayGoals &&
-    sent.minutes === held.minutes &&
-    sent.clockLabel === held.clockLabel
+    sent.minutes === held.minutes
   );
 }
 
@@ -141,7 +140,7 @@ const gameweekMatch = v.object({
   kickoff: v.union(v.number(), v.null()),
   home: clubRecord,
   away: clubRecord,
-  /** Null until a feed's read has given its score. */
+  /** Null until a read has given its score. */
   score: v.union(scoreRead.omit("fixtureCode"), v.null()),
 });
 
@@ -169,8 +168,8 @@ export const ofGameweek = query({
   },
 });
 
-/** The held row less which feed gave it, when, its competition and Convex's own fields: as a screen shows it. */
-export function scoreOnly({ _id, _creationTime, fixtureCode, feed, readAt, fullTimeAt, competition, ...score }: Doc<"matchScores">) {
+/** The held row less which read gave it, when, its competition and Convex's own fields: as a screen shows it. */
+export function scoreOnly({ _id, _creationTime, fixtureCode, readBy, readAt, fullTimeAt, competition, ...score }: Doc<"matchScores">) {
   return score;
 }
 

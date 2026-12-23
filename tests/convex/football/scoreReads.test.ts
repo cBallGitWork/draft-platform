@@ -9,7 +9,7 @@ import { FIXTURE_CODE, matchIn, recordedOpening } from "../../support/recorded/s
 // live and one to come, one problem never stopping the rest.
 
 const { arsenalVCoventry: FINISHED, spursVCoventry: LIVE, ipswichVForest: UPCOMING } = FIXTURE_CODE;
-const noScore = { homeGoals: null, awayGoals: null, minutes: null, clockLabel: null };
+const noScore = { homeGoals: null, awayGoals: null, minutes: null };
 
 test("finished, live and upcoming matches give their scores", () => {
   expect(mapSportmonks(recordedOpening()).scores).toEqual({

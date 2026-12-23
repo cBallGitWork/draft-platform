@@ -30,7 +30,7 @@ test("an unused substitute is stored as not having played, his record whole and 
 
 test("a record whose stats have not been sent yet shows every stat as —", () => {
   const coyle = recordOf(FULL_STATS.coyle.code, mergedHullEverton(withNoStatsOf(recordedGw6(), FULL_STATS.coyle.code)));
-  expect(coyle.arrived).toEqual({ fpl: false, pl: false });
+  expect(coyle.arrived).toBe(false);
   expect(isWhole(coyle)).toBe(false);
   expect(statValue(coyle, "minutes")).toBeNull();
   expect(statValue(coyle, "won_tackle")).toBeNull();

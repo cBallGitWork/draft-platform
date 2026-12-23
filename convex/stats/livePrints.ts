@@ -17,8 +17,7 @@ export function sameRecord(row: Doc<"playerMatchStats">, record: PlayerMatchReco
   return (
     row.started === record.started &&
     row.played === record.played &&
-    row.arrived.fpl === record.arrived.fpl &&
-    row.arrived.pl === record.arrived.pl &&
+    row.arrived === record.arrived &&
     row.held === record.held &&
     (record.clubCode === undefined || row.clubCode === record.clubCode) &&
     statChanges(row.stats, record.stats).length === 0
@@ -35,7 +34,7 @@ export function recordPrint(record: Pick<PlayerMatchRecord, "started" | "played"
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .map(([stat, value]) => `${stat}=${value}`)
     .join(";");
-  return cyrb53(`${record.started}|${record.played}|${record.arrived.fpl}|${record.arrived.pl}|${record.held === true}|${stats}`);
+  return cyrb53(`${record.started}|${record.played}|${record.arrived}|${record.held === true}|${stats}`);
 }
 
 /** The match's compact row, or null while it has none: before its first live write, and from full time on. */

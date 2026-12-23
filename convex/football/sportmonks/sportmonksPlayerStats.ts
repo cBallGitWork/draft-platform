@@ -165,8 +165,7 @@ function concededWhileOn(match: SportmonksMatchRead, sideOf: ReadonlyMap<number,
  *  substitute did not, and has no stats (`S07.4`). Results and the winning goal are given at full
  *  time, to men who played only (`S07.12`); the clean sheet as the match goes, to a man on
  *  60 minutes with nothing let in while he was on; the half-time stats from half-time,
- *  to starters only (`S05.16`). A man has arrived once his `lineups.details` are sent (`S07.10`): one
- *  feed, so both of the record's marks say so until they are one (#3452). Minutes sent for a man no
+ *  to starters only (`S05.16`). A man has arrived once his `lineups.details` are sent (`S07.10`). Minutes sent for a man no
  *  substitution brought on are a read cut off for him, so he hasn't arrived (`S10.12`). A man on
  *  neither side, or a stat type sent twice for one man, throws. */
 export function sportmonksPlayerStats(match: SportmonksMatchRead): PlayerMatchRecord[] {
@@ -220,8 +219,8 @@ export function sportmonksPlayerStats(match: SportmonksMatchRead): PlayerMatchRe
       }
     }
     const substitutionLost = !played && (sentOfHim[MINUTES_STAT] ?? 0) > 0;
-    const sent = man.stats.length > 0 && !substitutionLost;
-    return { playerCode: man.playerId, fixtureCode, clubCode: man.teamId, started: man.started, played, arrived: { fpl: sent, pl: sent }, stats };
+    const arrived = man.stats.length > 0 && !substitutionLost;
+    return { playerCode: man.playerId, fixtureCode, clubCode: man.teamId, started: man.started, played, arrived, stats };
   });
 }
 

@@ -19,7 +19,7 @@ test(`a match's records: ${MATCH_RECORDS_MOST} are read, one more throws saying 
           fixtureCode: FIXTURE,
           started: false,
           played: false,
-          arrived: { fpl: true, pl: true },
+          arrived: true,
           stats: {},
           state: "provisional",
         });

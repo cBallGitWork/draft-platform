@@ -69,8 +69,8 @@ beforeEach(async () => {
       completeRecord(SAKA.code, ARS_COV.code, GOAL_AND_ASSIST),
       completeRecord(FORWARD.code, ARS_COV.code, GOAL_AND_ASSIST),
       completeRecord(SUPPORT.code, ARS_COV.code, GOAL_AND_ASSIST),
-      // Only FPL's part has arrived: not yet whole.
-      completeRecord(SAKA.code, CHE_ARS.code, { minutes: 90 }, { pl: false }),
+      // Not arrived yet.
+      completeRecord(SAKA.code, CHE_ARS.code, { minutes: 90 }, { arrived: false }),
       completeRecord(SAKA.code, LAST_SEASON.code, { minutes: 90, goals_scored: 3 }),
       completeRecord(MOVER.code, ARS_COV.code, { minutes: 90, goals_conceded: 4 }),
       // An unused substitute.
@@ -131,7 +131,7 @@ test("this season's matches are newest first, at his base points, by category", 
 
 test("each match carries its score and every stat his record holds, for the game log; neither while they haven't come (#1027)", async () => {
   await t.run((ctx) =>
-    ctx.db.insert("matchScores", { fixtureCode: ARS_COV.code, state: "fullTime", homeGoals: 2, awayGoals: 1, minutes: 90, clockLabel: null, feed: "sportmonks", readAt: NOW }),
+    ctx.db.insert("matchScores", { fixtureCode: ARS_COV.code, state: "fullTime", homeGoals: 2, awayGoals: 1, minutes: 90, readBy: "sixHourly", readAt: NOW }),
   );
   const [unarrived, priced] = (await cardAs(ANN, SAKA.code))!.matches;
 

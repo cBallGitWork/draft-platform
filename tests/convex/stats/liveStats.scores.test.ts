@@ -29,7 +29,7 @@ test("each tick writes the match's state, score and clock, to full time", async 
   const t = await withHullEverton();
   const seen = async (minute: number, payloads: Gw6Payloads) => {
     await tickAt(t, stageTime(minute), payloads);
-    expect(await heldScore(t)).toMatchObject({ fixtureCode: HULL_EVERTON, competition: PREMIER_LEAGUE, feed: "sportmonksLive", readAt: stageTime(minute) });
+    expect(await heldScore(t)).toMatchObject({ fixtureCode: HULL_EVERTON, competition: PREMIER_LEAGUE, readBy: "live", readAt: stageTime(minute) });
     const { state, homeGoals, awayGoals, minutes } = (await heldScore(t))!;
     return { state, score: [homeGoals, awayGoals], minutes };
   };

@@ -84,7 +84,7 @@ test("a record turning whole with no totals row adds its stats alone, never re-r
   );
   // A whole record last season, with a last-season row set wrong: a rebuild would put it right.
   await t.run(async (ctx) => {
-    await ctx.db.insert("playerMatchStats", { ...held, fixtureCode: LAST_SEASON, arrived: { fpl: true, pl: true }, state: "locked" });
+    await ctx.db.insert("playerMatchStats", { ...held, fixtureCode: LAST_SEASON, arrived: true, state: "locked" });
     await ctx.db.insert("playerSeasonStats", { season: SEASON - 1, playerCode: FULL_STATS.coyle.code, stats: { goals_scored: 99 } });
   });
   expect((await totalsHeld(t)).get(FULL_STATS.coyle.code)?.season).toBe(SEASON - 1);

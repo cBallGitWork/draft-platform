@@ -1212,31 +1212,17 @@
             },
             "optional": false
           },
-          "clockLabel": {
-            "fieldType": {
-              "type": "union",
-              "value": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "optional": false
-          },
-          "feed": {
+          "readBy": {
             "fieldType": {
               "type": "union",
               "value": [
                 {
                   "type": "literal",
-                  "value": "sportmonks"
+                  "value": "sixHourly"
                 },
                 {
                   "type": "literal",
-                  "value": "sportmonksLive"
+                  "value": "live"
                 }
               ]
             },
@@ -1979,21 +1965,7 @@
           },
           "arrived": {
             "fieldType": {
-              "type": "object",
-              "value": {
-                "fpl": {
-                  "fieldType": {
-                    "type": "boolean"
-                  },
-                  "optional": false
-                },
-                "pl": {
-                  "fieldType": {
-                    "type": "boolean"
-                  },
-                  "optional": false
-                }
-              }
+              "type": "boolean"
             },
             "optional": false
           },
@@ -2348,43 +2320,6 @@
                                     }
                                   },
                                   "optional": true
-                                },
-                                "unmatched": {
-                                  "fieldType": {
-                                    "type": "array",
-                                    "value": {
-                                      "type": "object",
-                                      "value": {
-                                        "plPlayerId": {
-                                          "fieldType": {
-                                            "type": "number"
-                                          },
-                                          "optional": false
-                                        },
-                                        "name": {
-                                          "fieldType": {
-                                            "type": "string"
-                                          },
-                                          "optional": false
-                                        },
-                                        "opta": {
-                                          "fieldType": {
-                                            "type": "union",
-                                            "value": [
-                                              {
-                                                "type": "string"
-                                              },
-                                              {
-                                                "type": "null"
-                                              }
-                                            ]
-                                          },
-                                          "optional": false
-                                        }
-                                      }
-                                    }
-                                  },
-                                  "optional": false
                                 },
                                 "sheetFaults": {
                                   "fieldType": {

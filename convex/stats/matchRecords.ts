@@ -45,11 +45,8 @@ export const EVENT_STATS = { goals: GOALS, assists: ASSISTS, yellowCards: YELLOW
 
 /** His whole record has arrived: his stats sent, or enough to know he never came on. */
 export function isWhole(record: Pick<PlayerMatchRecord, "played" | "arrived">): boolean {
-  return record.played === false || (record.arrived.fpl && record.arrived.pl);
+  return record.played === false || record.arrived;
 }
-
-/** No feed has sent his stats. */
-const nothingSent = ({ arrived }: Pick<PlayerMatchRecord, "arrived">) => !arrived.fpl && !arrived.pl;
 
 /** The stats a man has for being on the pitch at all, whatever he did there: worked out from the
  *  lineups, the substitutions and the result (sportmonksPlayerStats.ts), never from his own stats. */
@@ -67,13 +64,13 @@ const FOR_BEING_ON_STATS: ReadonlySet<string> = new Set(Object.values(FOR_BEING_
 /** Whether a record shows minutes, or any stat a man has to do something for. */
 const didSomething = ({ stats }: Pick<PlayerMatchRecord, "stats">) => Object.entries(stats).some(([stat, value]) => value !== 0 && !FOR_BEING_ON_STATS.has(stat));
 
-/** A read cut off for him: a feed's part of his record that an earlier read brought, this one
- *  lacks. His points stay as last read until a read brings it again (spec/10 `S10.12`). A read with
- *  nothing of his that says he never came on is cut off only where the held record shows he did
- *  something: a man first sent as on by mistake is taken at the newer read's word. */
+/** A read cut off for him: it sends none of his stats, which an earlier read brought. His points
+ *  stay as last read until a read brings them again (spec/10 `S10.12`). One that says he never came
+ *  on is cut off only where the held record shows he did something: a man first sent as on by
+ *  mistake is taken at the newer read's word. */
 function isCutOff(held: Pick<PlayerMatchRecord, "arrived" | "stats">, sent: Pick<PlayerMatchRecord, "played" | "arrived">): boolean {
-  if (sent.played === false && nothingSent(sent)) return didSomething(held);
-  return (held.arrived.fpl && !sent.arrived.fpl) || (held.arrived.pl && !sent.arrived.pl);
+  if (sent.arrived) return false;
+  return sent.played === false ? didSomething(held) : held.arrived;
 }
 
 /** His record as held, in a read's shape: a stored row's own fields left out. */
@@ -84,15 +81,10 @@ function asRecord({ playerCode, fixtureCode, started, played, arrived, stats, cl
 /** His last read, marked held (`S07.13`), for a full-time read that no longer names him. */
 export const asHeld = (row: PlayerMatchRecord): PlayerMatchRecord => ({ ...asRecord(row), held: true });
 
-/** Whether only one of the two arrival marks is on, as only a record the two old feeds wrote can be: a
- *  gap filled after the lock (#805), so it holds no match back. Goes when the marks become one (#3445). */
-export const isHalfSent = ({ arrived }: Pick<PlayerMatchRecord, "arrived">) => arrived.fpl !== arrived.pl;
-
-/** What a read cut off for him leaves: his held record, and, where it sent none of his stats, what
- *  it did say of him (his start, his result, worked out from the match) over his last stats, marked
- *  held (`S07.13`). One that says he never came on is wrong of him, so none of it is taken. */
+/** What a read cut off for him leaves: his last stats, marked held (`S07.13`), under what it did say
+ *  of him (his start, his result, worked out from the match). One that says he never came on is
+ *  wrong of him, so none of it is taken. */
 function lastReadOf(row: PlayerMatchRecord, sent: PlayerMatchRecord): PlayerMatchRecord {
-  if (!nothingSent(sent)) return asRecord(row);
   if (sent.played === false) return asHeld(row);
   return { ...asHeld(row), started: sent.started, played: sent.played ?? row.played, clubCode: sent.clubCode ?? row.clubCode, stats: { ...row.stats, ...sent.stats } };
 }

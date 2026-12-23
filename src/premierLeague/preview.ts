@@ -30,9 +30,9 @@ const KICKOFF_OFFSETS = [0, 2.5, 2.5, 2.5, 2.5, 5, 25.5, 25.5, 28, 55.5].map((ho
 
 /** The current gameweek's states, match by match; the rest of it is to come. */
 const CURRENT_STATES = [
-  { state: "fullTime", minutes: 90, clockLabel: null },
-  { state: "live", minutes: 67, clockLabel: "67'12" },
-  { state: "halfTime", minutes: 45, clockLabel: "45+2'00" },
+  { state: "fullTime", minutes: 90 },
+  { state: "live", minutes: 67 },
+  { state: "halfTime", minutes: 45 },
 ] as const;
 
 /** The one match postponed and waiting for a new date, by its gameweek and place: the first of two
@@ -64,9 +64,8 @@ function matchesOf(gameweek: number): GameweekMatch[] {
             homeGoals: goals(gameweek, index, 0),
             awayGoals: goals(gameweek, index, 1),
             minutes: current?.minutes ?? 90,
-            clockLabel: current?.clockLabel ?? null,
           }
-        : { state: "upcoming" as const, homeGoals: null, awayGoals: null, minutes: null, clockLabel: null };
+        : { state: "upcoming" as const, homeGoals: null, awayGoals: null, minutes: null };
     return { fixtureCode, kickoff, home, away, score };
   });
 }

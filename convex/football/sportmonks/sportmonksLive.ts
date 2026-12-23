@@ -378,7 +378,7 @@ export const writeMatch = internalMutation({
   },
   returns: v.array(ruledAssist),
   handler: async (ctx, { competition, score, men, events, ruledAssists: ruledNow, commentary, readAt }) => {
-    await upsertScore(ctx, { ...score, feed: "sportmonksLive", competition, readAt });
+    await upsertScore(ctx, { ...score, readBy: "live", competition, readAt });
     const { fixtureCode } = score;
     const held = await ctx.db
       .query("sportmonksMatches")

@@ -181,7 +181,7 @@ test("S07.10: a match the six-hourly read finds at full time first still has its
   const t = freshConvex();
   await sync(t);
   const { score } = mapSportmonksMatch(fullTimeRead().data[0]);
-  await t.run((ctx) => upsertScore(ctx, { ...score, feed: "sportmonks", competition: SCOTTISH, readAt: Date.now() }));
+  await t.run((ctx) => upsertScore(ctx, { ...score, readBy: "sixHourly", competition: SCOTTISH, readAt: Date.now() }));
   answers(fullTimeRead());
   await t.action(live.tick, {});
   expect(await statStates(t)).toEqual(EVERY_MAN_COMPLETE);

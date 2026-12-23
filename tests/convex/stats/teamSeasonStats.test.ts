@@ -15,7 +15,7 @@ import {
   scoresLeague,
   type ScoresLeague,
 } from "../../support/convex/gameweekScores.harness";
-import { fullTimeRecords, holdMovedIn, liveRecords, lockMatch, lockMovedIn, MOVED_IN, storeLeague } from "../../support/convex/gameweekScoresMatch.harness";
+import { fullTimeRecords, holdMovedIn, lockMatch, lockMovedIn, MOVED_IN, storeLeague } from "../../support/convex/gameweekScoresMatch.harness";
 import { BELLOUMI } from "../../support/convex/teamPoints.harness";
 // A gameweek stored final starts its recap (home/recaps.ts), which the tests running every job write.
 import { fakeClaude } from "../../support/convex/scouts.harness";
@@ -29,8 +29,6 @@ import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 // came on at 64 and scored, stays on Ann's bench, his starters all having played.
 
 const RECORDS = mergedHullEverton();
-/** A record the Premier League's feed has not sent yet: not whole (isWhole, matchRecords.ts). */
-const PL_NOT_ARRIVED = { fpl: true, pl: false };
 
 /** The stats of these men's records added up, as the test works them out by hand. */
 function statsOf(records: readonly PlayerMatchRecord[], codes: readonly number[]): Stats {
@@ -42,6 +40,12 @@ const codesOf = (starters: readonly { playerCode: number }[]) => starters.map((s
 const storeStats = ({ t, leagueId }: ScoresLeague) => t.mutation(internal.stats.teamSeasonStats.storeLeague, { leagueId });
 const totalsOf = async ({ t }: ScoresLeague, teamId: Id<"teams">) =>
   (await t.run((ctx) => ctx.db.query("teamSeasonStats").collect())).find((row) => row.teamId === teamId)?.stats;
+/** Hull's scorer's held record marked not arrived, by hand. */
+const unsendScorer = ({ t }: ScoresLeague) =>
+  t.run(async (ctx) => {
+    const scorer = (await ctx.db.query("playerMatchStats").collect()).find((row) => row.playerCode === HULL_SCORER)!;
+    await ctx.db.patch("playerMatchStats", scorer._id, { arrived: false });
+  });
 const shares = ({ t }: ScoresLeague) => t.run((ctx) => ctx.db.query("teamGameweekStats").collect());
 
 test("once the gameweek is final, each team's totals are its counted players' stats added up, and a bench player who stayed on adds nothing", async () => {
@@ -158,9 +162,8 @@ test("a gameweek left provisional after the lock by a feed's gap stores nothing,
   await league.t.run(async (ctx) => {
     const anns = (await ctx.db.query("teamGameweekStats").collect()).find((row) => row.teamId === league.annsTeam)!;
     await ctx.db.patch("teamGameweekStats", anns._id, { fixtureCodes: [MOVED_IN] });
-    const scorer = (await ctx.db.query("playerMatchStats").collect()).find((row) => row.playerCode === HULL_SCORER)!;
-    await ctx.db.patch("playerMatchStats", scorer._id, { arrived: PL_NOT_ARRIVED });
   });
+  await unsendScorer(league);
 
   expect(await storeStats(league)).toEqual([GAMEWEEK]);
   expect(await totalsOf(league, league.annsTeam)).toEqual({});
@@ -180,12 +183,11 @@ test("a team added after a gameweek was stored has its own share worked out, the
   expect(await totalsOf(league, league.annsTeam)).toEqual(statsOf(RECORDS, codesOf(HULL_AFTER_SUB)));
 });
 
-/** The match locked with Hull's scorer not whole: a live tick sent him without the Premier League's
- *  half of his record, and the full-time read left him out (#805). */
+/** The match locked with Hull's scorer not whole (#805), made by hand: no match locks so. */
 async function lockedWithScorerGap() {
   const league = await scoresLeague();
-  await liveRecords(league, RECORDS.map((record) => (record.playerCode === HULL_SCORER ? { ...record, arrived: PL_NOT_ARRIVED } : record)));
-  await fullTimeRecords(league, RECORDS.filter((record) => record.playerCode !== HULL_SCORER));
+  await fullTimeRecords(league);
+  await unsendScorer(league);
   await lockMatch(league);
   const states = await league.t.run(async (ctx) => (await ctx.db.query("matchStatsStatus").collect()).map((row) => row.state));
   expect(states).toEqual(["locked"]);
@@ -193,7 +195,7 @@ async function lockedWithScorerGap() {
 }
 
 // Until a later read sends his whole record, as the next test has it.
-test("a live tick's record the full-time read left out stays not whole after the lock, so neither the table nor the stat race stores the gameweek, even on a rebuild or a rescore", async () => {
+test("with a record not whole after the lock, neither the table nor the stat race stores the gameweek, even on a rebuild or a rescore", async () => {
   const league = await lockedWithScorerGap();
 
   expect(await storeStats(league)).toEqual([]);
@@ -215,7 +217,7 @@ test("a read after the lock sending that record whole fills the gap: it is writt
   await everyJobRuns(league.t);
 
   const scorer = await league.t.run(async (ctx) => (await ctx.db.query("playerMatchStats").collect()).find((row) => row.playerCode === HULL_SCORER)!);
-  expect(scorer).toMatchObject({ state: "locked", arrived: { fpl: true, pl: true } });
+  expect(scorer).toMatchObject({ state: "locked", arrived: true });
   expect(await league.t.run((ctx) => ctx.db.query("lateStatCorrections").collect())).toEqual([]);
   expect(await totalsOf(league, league.annsTeam)).toEqual(statsOf(RECORDS, codesOf(HULL_AFTER_SUB)));
   const stored = await league.t.run((ctx) => ctx.db.query("finalScores").collect());

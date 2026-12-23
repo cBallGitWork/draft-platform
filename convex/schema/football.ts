@@ -2,7 +2,6 @@ import { defineTable } from "convex/server";
 import { v } from "convex/values";
 import { AVAILABILITIES } from "../availability/availabilities";
 import { SHIRT_PATTERNS } from "../football/clubColours";
-import { SPORTMONKS_FEEDS } from "../shared/feedSchedule";
 
 // The real Premier League, as the football layer hands it over (#21). Each row is keyed on a
 // season-stable code, Sportmonks' id for it, and names its clubs by their codes too, so a
@@ -82,9 +81,9 @@ export const roundRecord = v.object({
 /** Where a match stands. */
 export const matchState = v.union(v.literal("upcoming"), v.literal("live"), v.literal("halfTime"), v.literal("fullTime"));
 
-/** The read a score came from: Sportmonks' six-hourly one or its live tick, by the feed's name
- *  (S20.39). */
-export const scoreFeed = v.union(...SPORTMONKS_FEEDS.map((feed) => v.literal(feed)));
+/** Which of Sportmonks' reads a score came from (S20.39): the six-hourly one, or a live one, late
+ *  stats' too. Kept because neither may move a match back a state the other moved it on to. */
+export const scoreReader = v.union(v.literal("sixHourly"), v.literal("live"));
 
 /** One match's score as one read gives it. */
 export const scoreRead = v.object({
@@ -96,9 +95,6 @@ export const scoreRead = v.object({
   /** The minute on the match clock, null before kickoff: whole minutes, which restart at 45
    *  for the second half and run on in stoppage. */
   minutes: v.union(v.number(), v.null()),
-  /** The old Premier League feed's clock label, e.g. "45+3'00"; null from Sportmonks, which sends
-   *  none. */
-  clockLabel: v.union(v.string(), v.null()),
 });
 
 /** A match whose score a read could not give, and why: kept on the run row, never written. */
@@ -177,11 +173,11 @@ export const footballTables = {
    *  sets them on his dashboard (spec/15). No row while none are set: the club's shirt and mark
    *  are white, and it waits in the dashboard's queue. */
   clubColours: defineTable(clubColoursRecord.extend({ code: v.number() })).index("by_code", ["code"]),
-  /** Each match's newest score, in every competition read, which feed gave it and when that read was
+  /** Each match's newest score, in every competition read, which read gave it and when that was
    *  made. `fullTimeAt`: when it was first read at full time, kept while it stays there, so when a
    *  gameweek's last match ended can be told afterwards (#1470); none for a match not at full time,
    *  one already there before it was kept, or one first read long after it was played. */
-  matchScores: defineTable(scoreRead.extend({ feed: scoreFeed, readAt: v.number(), fullTimeAt: v.optional(v.number()), competition })).index("by_fixtureCode", [
+  matchScores: defineTable(scoreRead.extend({ readBy: scoreReader, readAt: v.number(), fullTimeAt: v.optional(v.number()), competition })).index("by_fixtureCode", [
     "fixtureCode",
   ]),
 };

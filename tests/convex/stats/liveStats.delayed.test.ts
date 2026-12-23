@@ -156,7 +156,7 @@ test("a full-time read cut off for a man keeps his last read and the match provi
 
   const { status } = await heldMatch(t);
   expect(status?.state).toBe("provisional");
-  expect((await heldRecords(t)).get(mcBurnie.code)).toMatchObject({ stats: live.get(mcBurnie.code)!.stats, arrived: { fpl: true, pl: true } });
+  expect((await heldRecords(t)).get(mcBurnie.code)).toMatchObject({ stats: live.get(mcBurnie.code)!.stats, arrived: true });
 
   await syncAt(t, FULL_TIME_READ + 60_000, recordedGw6());
   expect((await heldMatch(t)).status?.state).toBe("complete");

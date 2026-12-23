@@ -63,7 +63,7 @@ const holdGameweekMatches = holdRows(
 
 /** A whole record with no stats, of a man who played or an unused substitute. */
 const recordOf = (playerCode: number, fixtureCode: number, played: boolean) =>
-  ({ playerCode, fixtureCode, started: false, played, arrived: { fpl: true, pl: true }, stats: {}, state: "provisional" as const });
+  ({ playerCode, fixtureCode, started: false, played, arrived: true, stats: {}, state: "provisional" as const });
 
 /** The league, its rules and a read of each, as the table reads them. */
 async function leagueAndRules(ctx: QueryCtx) {

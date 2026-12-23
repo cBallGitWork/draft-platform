@@ -175,7 +175,7 @@ test("a starter missing from lineups.details keeps the match provisional, as doe
     delete raw.lineups![0].details;
   });
   expect(isMatchComplete(sportmonksPlayerStats(noKeeper))).toBe(false);
-  expect(sportmonksRecordOf(sportmonksPlayerStats(noKeeper), SM.schmeichel).arrived).toEqual({ fpl: false, pl: false });
+  expect(sportmonksRecordOf(sportmonksPlayerStats(noKeeper), SM.schmeichel).arrived).toBe(false);
   expect(isMatchComplete(sportmonksPlayerStats(oldFirm()))).toBe(false);
 });
 

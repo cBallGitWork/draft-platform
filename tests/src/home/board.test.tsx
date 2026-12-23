@@ -184,13 +184,13 @@ describe("the right-hand column", () => {
 
   it("S12.23: shows a match's live score and clock once it kicks off, and its full-time score after, each still opening its page", async () => {
     const kickoff = Date.now() - DAY_MS;
-    const score = { homeGoals: 2, awayGoals: 1, minutes: 67, clockLabel: null };
+    const score = { homeGoals: 2, awayGoals: 1, minutes: 67 };
     const live = { fixtureCode: 501, kickoff, home: club(3, "ARS"), away: club(54, "FUL"), you: [man(7, "Saka")], them: [], score: { ...score, state: "live" as const } };
     const fullTimeMatch = { ...live, fixtureCode: 502, home: club(43, "MCI"), away: club(8, "CHE"), score: { ...score, minutes: 90, state: "fullTime" as const } };
     const app = withHome({ yours: { ...quietYours, premierLeague: [live, fullTimeMatch] } });
     const premierLeague = await panel(premierLeagueTitle(1));
     expect(within(premierLeague).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-      `ARS ${scoreWords(2, 1)} FUL${clockWords("live", null, 67)}${youWords} Saka`,
+      `ARS ${scoreWords(2, 1)} FUL${clockWords("live", 67)}${youWords} Saka`,
       `MCI ${scoreWords(2, 1)} CHE${fullTime.short}${youWords} Saka`,
     ]);
     await userEvent.click(within(premierLeague).getByRole("link", { name: `MCI ${scoreWords(2, 1)} CHE` }));

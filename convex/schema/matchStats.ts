@@ -16,9 +16,8 @@ export const playerMatchRecord = v.object({
   started: v.boolean(),
   /** False for an unused substitute; null while a substitute's part in it isn't known. */
   played: v.union(v.boolean(), v.null()),
-  /** Whether his record for this match has been sent: both marks say the same since the two old feeds
-   *  went (#3459), and become one (#3445). */
-  arrived: v.object({ fpl: v.boolean(), pl: v.boolean() }),
+  /** Whether his stats for this match have been sent (`S07.10`); until they have he shows "—". */
+  arrived: v.boolean(),
   stats: v.record(v.string(), v.number()),
   /** The club he played this match for (#502): the feed's where it says, his club when his record
    *  was first written where it doesn't, kept through every later write, so a man who moves on
@@ -64,8 +63,6 @@ export const matchSyncOutcome = v.union(
     lateCorrections: v.number(),
     /** The men inserted or updated, whose points to recompute (#28). Absent on runs before it. */
     changed: v.optional(v.array(v.number())),
-    /** Men a team sheet named whom FPL did not list; always empty since its feed went (#3459). */
-    unmatched: v.array(v.object({ plPlayerId: v.number(), name: v.string(), opta: v.union(v.string(), v.null()) })),
     /** Sheets whose formation does not draw the men they start: those starters are stored unplaced
      *  (#2967). Absent since the Premier League's sheets went (#3459). */
     sheetFaults: v.optional(v.array(v.string())),

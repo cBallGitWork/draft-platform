@@ -129,9 +129,9 @@ test("S20.39: another competition's match, club and players at it are not found 
 test("S20.39: another competition's score never reaches a Premier League screen: the table, a gameweek's matches and the match page read the same with it held", async () => {
   const { t, leagueId } = await premierLeagueHeld();
   await anotherCompetitionHeld(t);
-  const score = (fixtureCode: number, homeGoals: number) => ({ fixtureCode, state: "live" as const, homeGoals, awayGoals: 0, minutes: 60, clockLabel: null });
+  const score = (fixtureCode: number, homeGoals: number) => ({ fixtureCode, state: "live" as const, homeGoals, awayGoals: 0, minutes: 60 });
   const write = (competition: number, reads: ReturnType<typeof score>[]) =>
-    t.mutation(internal.football.matchScores.upsertScores, { feed: "sportmonksLive", competition, readAt: NOW, reads });
+    t.mutation(internal.football.matchScores.upsertScores, { readBy: "live", competition, readAt: NOW, reads });
   await write(PREMIER_LEAGUE, [score(PLAYING, 1)]);
   const ann = await actingAs(t, ANN);
   const screens = async () => ({
@@ -143,7 +143,7 @@ test("S20.39: another competition's score never reaches a Premier League screen:
   const before = await screens();
   // The Premier League's own score shows, as the screen's own fields and no more.
   expect(before.matches.map(({ fixtureCode, score: shown }) => [fixtureCode, shown?.homeGoals ?? null])).toEqual([[PLAYING, 1], [UP_NEXT, null]]);
-  expect(before.page?.score).toEqual({ state: "live", homeGoals: 1, awayGoals: 0, minutes: 60, clockLabel: null });
+  expect(before.page?.score).toEqual({ state: "live", homeGoals: 1, awayGoals: 0, minutes: 60 });
   expect(before.theirPage).toBeNull();
 
   await write(SCOTTISH, [score(THEIR_MATCH, 5), score(THEIR_MATCH_ON, 5)]);

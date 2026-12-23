@@ -143,7 +143,7 @@ export interface MatchRecord {
   fixtureCode: number;
   started: boolean;
   played: boolean | null;
-  arrived: { fpl: boolean; pl: boolean };
+  arrived: boolean;
   stats: Record<string, number>;
 }
 
@@ -174,11 +174,11 @@ function clubRecords(random: Random, fixtureCode: number, clubCode: number, conc
         if (conceded > 0) stats[GOALS_CONCEDED] = conceded;
       }
     }
-    return { playerCode: player.code, fixtureCode, started, played, arrived: { fpl: true, pl: true }, stats };
+    return { playerCode: player.code, fixtureCode, started, played, arrived: true, stats };
   });
 }
 
-/** Each held player's whole record of the match, both feeds' parts in: what the full-time read
+/** Each held player's whole record of the match: what the full-time read
  *  writes. */
 export function matchRecords(random: Random, fixture: SeasonFixture): MatchRecord[] {
   const homeConceded = below(random, 4);

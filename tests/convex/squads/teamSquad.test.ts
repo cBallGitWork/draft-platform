@@ -207,7 +207,7 @@ describe("the points", () => {
 
   test("leave out a match whose whole record hasn't arrived", async () => {
     await t.run(async (ctx) => {
-      await ctx.db.insert("playerMatchStats", completeRecord(PALMER.code, GW2.code, { minutes: 90, goals_scored: 1 }, { pl: false }));
+      await ctx.db.insert("playerMatchStats", completeRecord(PALMER.code, GW2.code, { minutes: 90, goals_scored: 1 }, { arrived: false }));
     });
     expect(await rowOf(PALMER.code)).toMatchObject({ seasonPoints: null, lastGameweekPoints: null });
   });
@@ -234,7 +234,7 @@ describe("the points", () => {
 
   test("take an override of a match whose whole record hasn't arrived", async () => {
     await t.run(async (ctx) => {
-      await ctx.db.insert("playerMatchStats", completeRecord(PALMER.code, GW2.code, { minutes: 90, goals_scored: 1 }, { pl: false }));
+      await ctx.db.insert("playerMatchStats", completeRecord(PALMER.code, GW2.code, { minutes: 90, goals_scored: 1 }, { arrived: false }));
     });
     await overrides(PALMER.code, GW2, 4);
     // Priced now, so no longer '—'; he wasn't in the lineup, so his team got nothing from it.

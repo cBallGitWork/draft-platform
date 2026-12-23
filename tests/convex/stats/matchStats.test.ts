@@ -39,7 +39,6 @@ test("a finished match lands complete: a record for every named man", async () =
         updated: 0,
         changed: mergedHullEverton().map((record) => record.playerCode),
         lateCorrections: 0,
-        unmatched: [],
       },
     ],
     waiting: [],
@@ -98,7 +97,7 @@ test("a match with no man's stats sent yet stays provisional, and a starter's mi
   const { records, status } = await heldMatch(t);
   expect(status).toMatchObject({ state: "provisional" });
   const mcBurnie = records.get(FULL_STATS.mcBurnie.code)!;
-  expect(mcBurnie.arrived).toEqual({ fpl: false, pl: false });
+  expect(mcBurnie.arrived).toBe(false);
   expect(statValue(mcBurnie, "minutes")).toBeNull();
   expect(statValue(mcBurnie, "goals_scored")).toBeNull();
 });

@@ -107,7 +107,7 @@ async function readMatches(ctx: ActionCtx, token: string, competition: number, c
         const read = records();
         return { players: read.length, ...(await ctx.runMutation(internal.stats.matchStats.upsertMatch, { fixtureCode, competition, readAt, records: read })) };
       });
-      matches.push({ fixtureCode, ok: true, ...written, unmatched: [] });
+      matches.push({ fixtureCode, ok: true, ...written });
     } catch (error: unknown) {
       matches.push({ fixtureCode, ok: false, error: logFailure(`match ${fixtureCode}'s late stats failed`, error) });
     }

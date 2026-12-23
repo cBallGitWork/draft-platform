@@ -73,7 +73,7 @@ function coventrySunderland() {
 }
 
 function read(t: TestConvex, readAt: number, score: Omit<ScoreRead, "fixtureCode">, fixtureCode: number) {
-  return t.mutation(internal.football.matchScores.upsertScores, { feed: "sportmonksLive", competition: PREMIER_LEAGUE, readAt, reads: [{ fixtureCode, ...score }] });
+  return t.mutation(internal.football.matchScores.upsertScores, { readBy: "live", competition: PREMIER_LEAGUE, readAt, reads: [{ fixtureCode, ...score }] });
 }
 
 // 1.4s alone and up to 3.9s on a busy core (27 Oct 2026), too near vitest's 5s; none of it is spare (#473).
@@ -92,19 +92,19 @@ test("a replayed goal moves the table at once, marked provisional, until full ti
   expect(before.coventry).toMatchObject({ position: 19, played: 8, points: 6 });
   expect(before.sunderland).toMatchObject({ position: 20, played: 8, points: 5 });
 
-  await read(t, run.ranAt + HOUR_MS, { state: "live", homeGoals: 0, awayGoals: 1, minutes: 12, clockLabel: "12'30" }, code);
+  await read(t, run.ranAt + HOUR_MS, { state: "live", homeGoals: 0, awayGoals: 1, minutes: 12 }, code);
   const live = await standing();
   expect(live.sunderland).toMatchObject({ position: 16, played: 9, won: 2, points: 8, goalsFor: 7 });
   expect(live.coventry).toMatchObject({ position: 20, played: 9, lost: 7, points: 6 });
   expect(live.provisional).toBe(true);
 
-  await read(t, run.ranAt + 2 * HOUR_MS, { state: "halfTime", homeGoals: 1, awayGoals: 1, minutes: 45, clockLabel: "45+1'00" }, code);
+  await read(t, run.ranAt + 2 * HOUR_MS, { state: "halfTime", homeGoals: 1, awayGoals: 1, minutes: 45 }, code);
   const halfTime = await standing();
   expect(halfTime.sunderland).toMatchObject({ played: 9, drawn: 3, points: 6 });
   expect(halfTime.coventry).toMatchObject({ played: 9, drawn: 1, points: 7 });
   expect(halfTime.provisional).toBe(true);
 
-  await read(t, run.ranAt + 3 * HOUR_MS, { state: "fullTime", homeGoals: 1, awayGoals: 2, minutes: 90, clockLabel: "90+5'00" }, code);
+  await read(t, run.ranAt + 3 * HOUR_MS, { state: "fullTime", homeGoals: 1, awayGoals: 2, minutes: 90 }, code);
   const fullTime = await standing();
   expect(fullTime.sunderland).toMatchObject({ position: 16, played: 9, won: 2, points: 8 });
   expect(fullTime.provisional).toBe(false);
@@ -128,7 +128,7 @@ async function holdSeason(t: TestConvex, matches: Held[]) {
   });
   for (const { code, score } of matches) {
     if (score === null) continue;
-    await read(t, 0, { state: "fullTime", homeGoals: score[0], awayGoals: score[1], minutes: 90, clockLabel: null }, code);
+    await read(t, 0, { state: "fullTime", homeGoals: score[0], awayGoals: score[1], minutes: 90 }, code);
   }
 }
 
@@ -209,7 +209,7 @@ test("while a gameweek is live, each club shows its places moved since it began;
   expect(before.liveGameweek).toBeNull();
   expect(before.rows.map(({ moved }) => moved)).toEqual([null, null, null]);
 
-  await read(t, 0, { state: "live", homeGoals: 3, awayGoals: 0, minutes: 60, clockLabel: null }, 3);
+  await read(t, 0, { state: "live", homeGoals: 3, awayGoals: 0, minutes: 60 }, 3);
   const live = await table(t);
   expect(live.liveGameweek).toBe(3);
   // Arsenal 1st (3 pts, +2), Burnley 2nd (3 pts, −1), Chelsea 3rd (3 pts, −1, fewer goals).
@@ -220,10 +220,10 @@ test("while a gameweek is live, each club shows its places moved since it began;
   ]);
 
   // Its first match over, its second still to come: the gameweek stays live.
-  await read(t, HOUR_MS, { state: "fullTime", homeGoals: 3, awayGoals: 0, minutes: 90, clockLabel: null }, 3);
+  await read(t, HOUR_MS, { state: "fullTime", homeGoals: 3, awayGoals: 0, minutes: 90 }, 3);
   expect((await table(t)).liveGameweek).toBe(3);
 
-  await read(t, HOUR_MS, { state: "fullTime", homeGoals: 0, awayGoals: 0, minutes: 90, clockLabel: null }, 4);
+  await read(t, HOUR_MS, { state: "fullTime", homeGoals: 0, awayGoals: 0, minutes: 90 }, 4);
   const over = await table(t);
   expect(over.liveGameweek).toBeNull();
   expect(over.rows.every(({ moved }) => moved === null)).toBe(true);
@@ -233,7 +233,7 @@ test("a match held as played with no score throws, never left out of the table",
   const t = freshConvex();
   await holdSeason(t, [{ code: 1, home: 3, away: 1, score: null }]);
   await t.run(async (ctx) => {
-    await ctx.db.insert("matchScores", { fixtureCode: 1, state: "live", homeGoals: null, awayGoals: null, minutes: 10, clockLabel: null, feed: "sportmonksLive", readAt: 0 });
+    await ctx.db.insert("matchScores", { fixtureCode: 1, state: "live", homeGoals: null, awayGoals: null, minutes: 10, readBy: "live", readAt: 0 });
   });
 
   await expect(table(t)).rejects.toThrow("Match 1 is held at live with no score");

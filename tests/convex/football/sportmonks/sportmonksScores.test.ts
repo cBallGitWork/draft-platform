@@ -43,16 +43,16 @@ function seasonWith(fixtureCode: number, changes: { state_id?: number; homeGoals
 test("S20.39: the six-hourly read and the live tick write the one scores table, each row its own competition's and naming the read that gave it, and Sportmonks' own is gone", async () => {
   await premierLeagueOn(t);
   await sync(t);
-  const written = async () => (await t.run((ctx) => ctx.db.query("matchScores").withIndex("by_fixtureCode").collect())).map(({ fixtureCode, competition, feed }) => [fixtureCode, competition, feed]);
+  const written = async () => (await t.run((ctx) => ctx.db.query("matchScores").withIndex("by_fixtureCode").collect())).map(({ fixtureCode, competition, readBy }) => [fixtureCode, competition, readBy]);
   const scottish = [SM.rangersHearts, SM.oldFirm, SM.heartsCeltic];
   expect(await written()).toEqual([
-    ...scottish.map((code) => [code, SCOTTISH, "sportmonks"]),
-    ...scottish.map((code) => [code + PL_SHIFT, PREMIER_LEAGUE, "sportmonks"]),
+    ...scottish.map((code) => [code, SCOTTISH, "sixHourly"]),
+    ...scottish.map((code) => [code + PL_SHIFT, PREMIER_LEAGUE, "sixHourly"]),
   ]);
 
   await tick();
-  expect(await scoreHeld(SM.oldFirm)).toMatchObject({ competition: SCOTTISH, feed: "sportmonksLive", minutes: 67 });
-  expect(await scoreHeld(OLD_FIRM_PL)).toMatchObject({ competition: PREMIER_LEAGUE, feed: "sportmonksLive", minutes: 67 });
+  expect(await scoreHeld(SM.oldFirm)).toMatchObject({ competition: SCOTTISH, readBy: "live", minutes: 67 });
+  expect(await scoreHeld(OLD_FIRM_PL)).toMatchObject({ competition: PREMIER_LEAGUE, readBy: "live", minutes: 67 });
   expect(Object.keys(schema.tables)).not.toContain("sportmonksScores");
 });
 
@@ -83,5 +83,5 @@ test("S20.39: a match the live tick sees go to full time takes that moment once,
 
   vi.advanceTimersByTime(MINUTE_MS);
   await sync(t, { season: seasonWith(SM.oldFirm, { state_id: FULL_TIME, homeGoals: 3 }) });
-  expect(await scoreHeld(SM.oldFirm)).toMatchObject({ homeGoals: 3, feed: "sportmonks", readAt: Date.now(), fullTimeAt });
+  expect(await scoreHeld(SM.oldFirm)).toMatchObject({ homeGoals: 3, readBy: "sixHourly", readAt: Date.now(), fullTimeAt });
 });

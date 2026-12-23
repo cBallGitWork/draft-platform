@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated/server";
-import { asHeld, isHalfSent, isMatchComplete, isWhole, lockTime, statChanges, withCutOffHeld, type PlayerMatchRecord, type StatChange } from "./matchRecords";
+import { asHeld, isMatchComplete, isWhole, lockTime, statChanges, withCutOffHeld, type PlayerMatchRecord, type StatChange } from "./matchRecords";
 import { statCorrectionWindowMs } from "../admin/platformSettings";
 import { matchStatsState, matchStatsSyncFields, playerMatchRecord } from "../schema";
 import { latestRuns } from "../shared/syncRuns";
@@ -59,8 +59,8 @@ export const upsertMatch = internalMutation({
     const held = new Map((await matchRecordsOf(ctx, fixtureCode, "its records' write")).map((row) => [row.playerCode, row]));
     if (status?.state === "locked") {
       await ctx.db.patch("matchStatsStatus", status._id, { lastReadAt: readAt });
-      // A man held not whole at the lock (a live tick's record the full-time read left out) whose
-      // whole record arrives now fills the feed's gap: written, and his gameweek asked to store (#805).
+      // A man held not whole after the lock whose whole record arrives now fills the feed's gap:
+      // written, and his gameweek asked to store (#805). A guard: a match locks only with every man sent.
       const fillsGap = (record: PlayerMatchRecord) => {
         const row = held.get(record.playerCode);
         return row !== undefined && !isWhole(row) && isWhole(record);
@@ -79,7 +79,7 @@ export const upsertMatch = internalMutation({
     const read = withCutOffHeld(sent, held);
     const named = new Set(sent.map(({ playerCode }) => playerCode));
     const leftOut = [...held.values()].filter(({ playerCode }) => !named.has(playerCode));
-    const missing = leftOut.filter((row) => row.played === true && !isHalfSent(row));
+    const missing = leftOut.filter((row) => row.played === true);
     const records = [...read.records, ...missing.map(asHeld)];
     const cutOff = read.cutOff || missing.length > 0;
     if (cutOff) await delayPoints(ctx, fixtureCode, readAt);

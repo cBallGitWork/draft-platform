@@ -277,7 +277,7 @@ function forPoints(match: HeldMatch, code: PlayerCode): PlayerMatch {
 const PLAYED_MINUTES_UNKNOWN = 1;
 
 /** His match for auto-subs: whether it is over, and his minutes. The sheets saying he came on
- *  count before either feed has sent his minutes, so he is never subbed off for a feed's delay. */
+ *  count before the feed has sent his minutes, so he is never subbed off for a feed's delay. */
 function forPlay(match: HeldMatch, code: PlayerCode) {
   const record = match.records.get(code);
   const minutes = record?.stats[MINUTES_STAT] ?? 0;

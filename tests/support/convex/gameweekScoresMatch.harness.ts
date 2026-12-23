@@ -28,14 +28,13 @@ export async function fullTimeRecords({ t }: ScoresLeague, records: PlayerMatchR
 }
 
 type MatchState = Infer<typeof matchState>;
-/** The match's score as the Premier League's feed reads it: `state`, the minute on its clock, and
- *  its label for it, if any. */
-export async function scoreRead({ t }: ScoresLeague, state: MatchState, minutes: number, fixtureCode: number = HULL_EVERTON, clockLabel: string | null = null) {
+/** The match's score as the live read gives it: `state`, and the minute on its clock. */
+export async function scoreRead({ t }: ScoresLeague, state: MatchState, minutes: number, fixtureCode: number = HULL_EVERTON) {
   await t.mutation(internal.football.matchScores.upsertScores, {
-    feed: "sportmonksLive",
+    readBy: "live",
     competition: PREMIER_LEAGUE,
     readAt: Date.now(),
-    reads: [{ fixtureCode, state, homeGoals: 1, awayGoals: 2, minutes, clockLabel }],
+    reads: [{ fixtureCode, state, homeGoals: 1, awayGoals: 2, minutes }],
   });
 }
 

@@ -73,7 +73,7 @@ describe("kept as records are written", () => {
     await refresh(league);
     const before = (await sakaPoints())!;
 
-    await writeAtFullTime([{ ...sakaGw3, arrived: { fpl: true, pl: false }, stats: { minutes: 90, goals_scored: 5 } }]);
+    await writeAtFullTime([{ ...sakaGw3, arrived: false, stats: { minutes: 90, goals_scored: 5 } }]);
     expect(await sakaPoints()).toBe(before);
 
     await writeAtFullTime([sakaGw3]);
@@ -100,7 +100,7 @@ describe("kept as records are written", () => {
 
   test("what counts as a change: counted stats or whether he played, never a record still waiting on a feed", () => {
     const whole = completeRecord(SAKA.code, GW3.code, { minutes: 90 });
-    const waiting = completeRecord(SAKA.code, GW3.code, { minutes: 90 }, { pl: false });
+    const waiting = completeRecord(SAKA.code, GW3.code, { minutes: 90 }, { arrived: false });
     expect(changesSeasonPoints(undefined, whole)).toBe(true);
     expect(changesSeasonPoints(undefined, waiting)).toBe(false);
     expect(changesSeasonPoints(waiting, { ...waiting, stats: { minutes: 91 } })).toBe(false);
@@ -181,7 +181,7 @@ test("a live-only deployment, its records all waiting on a feed, starts no rebui
       competition: PREMIER_LEAGUE,
       readAt: Date.now(),
       minute: null,
-      records: [{ ...sakaGw3, arrived: { fpl: true, pl: false }, stats: { minutes: 90, goals_scored: goals } }],
+      records: [{ ...sakaGw3, arrived: false, stats: { minutes: 90, goals_scored: goals } }],
     });
     await t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [] });
   }

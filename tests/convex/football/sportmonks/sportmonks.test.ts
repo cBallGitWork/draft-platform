@@ -41,9 +41,9 @@ test("the season maps to the seam: clubs, each squad's men by Sportmonks' id, ro
   expect(football.betweenSeasons).toBe(false);
   expect(football.scores).toEqual({
     reads: [
-      { fixtureCode: SM.rangersHearts, state: "fullTime", homeGoals: 3, awayGoals: 0, minutes: null, clockLabel: null },
-      { fixtureCode: SM.oldFirm, state: "live", homeGoals: 2, awayGoals: 1, minutes: null, clockLabel: null },
-      { fixtureCode: SM.heartsCeltic, state: "upcoming", homeGoals: null, awayGoals: null, minutes: null, clockLabel: null },
+      { fixtureCode: SM.rangersHearts, state: "fullTime", homeGoals: 3, awayGoals: 0, minutes: null },
+      { fixtureCode: SM.oldFirm, state: "live", homeGoals: 2, awayGoals: 1, minutes: null },
+      { fixtureCode: SM.heartsCeltic, state: "upcoming", homeGoals: null, awayGoals: null, minutes: null },
     ],
     problems: [],
   });
@@ -210,7 +210,7 @@ test.each(["home", "away"])("a match whose %s club is not among the season's clu
 
 test("an abandoned match is read as never played: not started, no score, never a problem (S05.6, #904)", () => {
   const abandoned = { ...oldFirm(), state_id: SM_STATE.abandoned };
-  expect(smScoreRead(abandoned)).toEqual({ fixtureCode: SM.oldFirm, state: "upcoming", homeGoals: null, awayGoals: null, minutes: null, clockLabel: null });
+  expect(smScoreRead(abandoned)).toEqual({ fixtureCode: SM.oldFirm, state: "upcoming", homeGoals: null, awayGoals: null, minutes: null });
 });
 
 test("a state Sportmonks hasn't been mapped for, or a live match with no running score, is a problem for the run row, never a score", () => {
@@ -223,7 +223,7 @@ test("a state Sportmonks hasn't been mapped for, or a live match with no running
 test("a live read maps to its score and clock, the lineups with each man's running totals, and the events by minute", () => {
   const { score, men, events } = mapSportmonksMatch(oldFirm());
 
-  expect(score).toEqual({ fixtureCode: SM.oldFirm, state: "live", homeGoals: 2, awayGoals: 1, minutes: 67, clockLabel: null });
+  expect(score).toEqual({ fixtureCode: SM.oldFirm, state: "live", homeGoals: 2, awayGoals: 1, minutes: 67 });
   expect(men).toEqual([
     {
       playerId: SM.schmeichel,

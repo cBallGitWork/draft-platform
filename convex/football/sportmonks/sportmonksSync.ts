@@ -65,7 +65,7 @@ async function syncCompetition(ctx: ActionCtx, token: string, competition: numbe
     const rounds = football.betweenSeasons ? NO_WRITES : await syncTable(ctx, "rounds", upsertRounds, football.gameweeks, run);
     const fixtures = football.betweenSeasons ? NO_WRITES : await syncFixtures(ctx, football.fixtures, run);
     // After the fixtures, whose kickoffs say which matches ended long before this read.
-    const scores = await writeScores(ctx, { feed: "sportmonks", competition, readAt: ranAt }, football.scores);
+    const scores = await writeScores(ctx, { readBy: "sixHourly", competition, readAt: ranAt }, football.scores);
     if (competition === PREMIER_LEAGUE) await markNeverPlayed(ctx, payloads.schedule);
     return {
       ok: true as const,
