@@ -138,7 +138,7 @@ describe("S08.32: beside the bid, when bids settle and who bids first (#2648)", 
 
   it("under rotating, the last team to win a bid goes to the back", async () => {
     openCard(RICE, withAction(RICE.code, { kind: "claim", firstRun: FIRST_RUN, squad: [], full: false, closed: false, order: "rotating", wonBid: true }));
-    expect(await screen.findByText(/^Bids settle .+\. Bid order rotates: the last team to win a bid goes to the back\.$/)).toBeTruthy();
+    expect(await screen.findByText(/^Bids settle .+\. Rolling bid order: a team that signs a player goes to the back\.$/)).toBeTruthy();
   });
 
   it("a team that has won one this gameweek under reverse table order is told it goes to the back", async () => {

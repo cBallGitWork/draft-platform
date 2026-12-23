@@ -135,7 +135,7 @@ export { chooseDropWords, dropNobodyWords } from "../shared/words";
 export const bidOrderWords = (firstRun: FirstRun, order: WaiverOrderType, wonBid: boolean) =>
   [
     firstRun === null ? null : `Bids settle ${settleWords(firstRun)}.`,
-    order === "rotating" ? "Bid order rotates: the last team to win a bid goes to the back." : bottomBidsFirstWords,
+    order === "rotating" ? "Rolling bid order: a team that signs a player goes to the back." : bottomBidsFirstWords,
     order === "reverseStandings" && wonBid ? "A team that wins a bid goes to the back until the gameweek ends." : null,
   ]
     .filter((line) => line !== null)
