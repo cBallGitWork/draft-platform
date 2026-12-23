@@ -5157,6 +5157,10 @@
                 {
                   "type": "literal",
                   "value": "deadlineLetters"
+                },
+                {
+                  "type": "literal",
+                  "value": "deadlineStars"
                 }
               ]
             },
