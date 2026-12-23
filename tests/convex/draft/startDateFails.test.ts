@@ -18,7 +18,7 @@ vi.mock("../../../convex/draft/draftLetters", async (actual) => {
   return { ...letters, tellUpNext: vi.fn(letters.tellUpNext) };
 });
 const FAULT = "the league couldn't be read";
-const NOT_STARTED = "The draft didn't start";
+const NOT_STARTED = "The draft didn't start"; // one-home-ok: pins the exact words a manager reads
 
 let t: TestConvex;
 let leagueId: Id<"leagues">;
@@ -45,7 +45,7 @@ async function dateComesAndFails() {
 test("S04.13: the draft waits with its date cleared, and only the commissioner gets a letter, saying why", async () => {
   await dateComesAndFails();
   expect(await read()).toMatchObject({ status: "waiting", startsAt: null });
-  expect(await notStartedLetters(COMMISSIONER)).toMatchObject([{ body: expect.stringContaining("Something went wrong on the site. Press start or set a new date.") }]);
+  expect(await notStartedLetters(COMMISSIONER)).toMatchObject([{ body: expect.stringContaining("Something went wrong on the site. Press start or set a new date.") }]); // one-home-ok: pins the exact words a manager reads
   expect([await notStartedLetters(ANN), await notStartedLetters(BOB)]).toEqual([[], []]);
 });
 
