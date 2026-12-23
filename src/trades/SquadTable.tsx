@@ -1,4 +1,4 @@
-import { ClubMark, ClubShort } from "../ui/ClubName";
+import { ClubTag } from "../ui/ClubName";
 import { ColumnHeads } from "../ui/ColumnHeads";
 import { PositionChip } from "../ui/PositionChip";
 import { TickBox } from "../ui/TickBox";
@@ -74,10 +74,7 @@ export function SquadTable({
                   className={`inline-flex items-center gap-2${player.held ? " text-muted" : ""}`}
                 >
                   <span className="font-semibold">{player.name}</span>
-                  <span className="inline-flex items-center text-soft">
-                    <ClubMark code={player.club.code} />
-                    <ClubShort club={player.club} />
-                  </span>
+                  <ClubTag club={player.club} className="inline-flex items-center text-soft" />
                   {player.held !== null && <HeldChip reviewer={player.held} />}
                 </span>
               </th>
