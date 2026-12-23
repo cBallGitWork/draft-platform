@@ -31,8 +31,8 @@ commentary` (16 Oct 2026).
 - Tapping a player on the matchup or its pitch shows his breakdown for this match, his role's line
   included (`spec/14`): "the opposition manager needs to see why his opponent got the points"
   (Craig, 31 Oct 2026). It leads on to his player card, which keeps his base points (`spec/12`).
-- His minute shows stoppage time, and "Live" before there is one (Craig, 31 Oct 2026: "Yes
-  stoppage time and live").
+- His minute shows stoppage time, "45+2'" and "90+3'", and "Live" before there is one, as every
+  live minute on the site does (Craig, 31 Oct 2026: "Yes stoppage time and live"). `S10.21`
 - The matchup has commentary: a vidiprinter, newest first, of every line from every match that
   involves either team's players.
 - No line for an auto-sub: whether a player played is known only after his match.

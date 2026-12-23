@@ -85,7 +85,7 @@ export function statusText(status: SlotStatus): string {
     case "yetToPlay":
       return statusWords.yetToPlay(status.kickoff);
     case "playing":
-      return statusWords.playing(status.state, status.minute);
+      return statusWords.playing(status.state, status.minute, status.stoppage);
     case "finished":
       return statusWords.finished;
     case "noMatch":

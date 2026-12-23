@@ -33,7 +33,7 @@ import { stepPoints } from "./thresholdSteps";
 import { signedWords } from "../shared/numberWords";
 import type { Line } from "../shared/lineNames";
 import type { PlayerCode } from "../shared/players";
-import { LINEUPS_OUT_BEFORE_KICKOFF_MS, MINUTE_MS } from "../shared/time";
+import { HALF_MINUTES, LINEUPS_OUT_BEFORE_KICKOFF_MS, MINUTE_MS } from "../shared/time";
 import type { commentaryLine } from "../schema";
 
 type StoredLine = Infer<typeof commentaryLine>;
@@ -118,9 +118,7 @@ const STATS_MOVED: Readonly<Record<string, readonly string[]>> = {
   [FEED_TYPE.ownGoal]: [EVENT_STATS.ownGoals, EVENT_STATS.assists],
 };
 
-/** A half's minutes, and the break after the first, so a second-half line sorts after the first
- *  half's added time. */
-const HALF_MINUTES = 45;
+/** The break after the first half, so a second-half line sorts after the first half's added time. */
 const HALF_TIME_MINUTES = 15;
 
 interface Placed {
