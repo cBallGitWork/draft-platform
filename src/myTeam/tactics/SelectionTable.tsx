@@ -10,7 +10,7 @@ import { TERM_ENTRIES } from "../../guide/paths";
 import { starsIn } from "../../../convex/stars/bestRole";
 import type { SquadRow } from "../../../convex/squads/teamSquad";
 import { StatusMark } from "../../ui/StatusMark";
-import { NextMatches } from "../SquadCells";
+import { Figure, NextMatches } from "../SquadCells";
 import { markOf } from "./focusMarks";
 import { PositionMarks, positionMarksOf } from "./positionMarks";
 import { benchBestRole, landingOf, positionsIn, starts, startersInOrder, type EditedLineup, type Landing, type RatingsOf, type SquadMember, type Starter } from "./lineupEdits";
@@ -21,7 +21,9 @@ import {
   bestRoleExplained,
   benchPlaceLong,
   benchPlaceWords,
+  blankWeekWords,
   emptyBenchWords,
+  gameweekPointsColumn,
   landingSubject,
   ROLE_FIT_SUBJECT,
   roleLabel,
@@ -31,26 +33,30 @@ import {
 } from "./words";
 
 type Column = keyof typeof selectionColumns;
-/** Each row opens with the slot's chip, then the role, the player, his stars for the role and his
- *  next fixture; the season's points stay on the Squad tab (spec/12; Craig, 6 Nov 2026, on #847:
- *  "Drop both"). */
-const COLUMNS: readonly Column[] = ["position", "role", "player", "roleFit", "next"];
-/** A phone leaves out Suits and the next fixture, for room (plate.md, The phone: the squad table
- *  keeps the player column and drops Suits, there still called Role fit). */
-const DESK_ONLY: readonly Column[] = ["next", "roleFit"];
-const cellClasses = (column: Column) => cellClassOf(true, DESK_ONLY.includes(column));
-/** The bench plate's first cell spans the columns before Role, where Best role heads the bench's. */
-const BEFORE_ROLE = COLUMNS.indexOf("role");
+/** The approved Tactics picture's order: the slot's chip, the player, what he plays this gameweek,
+ *  his points last gameweek and this season, his stars for the role and the role. The player is
+ *  never a middle column (Craig, 23 Dec 2026). */
+const COLUMNS: readonly Column[] = ["position", "player", "next", "gameweek", "season", "roleFit", "role"];
+/** A phone keeps the chip, the player and his role, for room (plate.md, The phone). */
+const DESK_ONLY: readonly Column[] = ["next", "gameweek", "season", "roleFit"];
+/** The points columns, their figures on the right. */
+const FIGURES: readonly Column[] = ["gameweek", "season"];
+/** Each column's width on the desk, as the picture draws them; Role takes the rest. */
+const DESK_WIDTHS: Record<Column, string> = { position: "lg:w-20", player: "lg:w-48", next: "lg:w-20", gameweek: "lg:w-13", season: "lg:w-14", roleFit: "lg:w-20", role: "" };
+const cellClasses = (column: Column) => `${cellClassOf(!FIGURES.includes(column), DESK_ONLY.includes(column))} ${DESK_WIDTHS[column]}`;
+/** The columns a phone keeps, so no cell there spans one it hides: a span past the last draws an
+ *  empty column. */
+const ON_A_PHONE = COLUMNS.length - DESK_ONLY.length;
 
 /** Each squad player's row on the Squad tab's read (convex/squads/teamSquad.ts), by his code: his
- *  next fixture; undefined while it loads. */
+ *  matches and points; undefined while it loads. */
 export type SeasonOf = ReadonlyMap<number, SquadRow> | undefined;
 
 /** A starter's row: him, and the cells the eleven stand in, which pick the roles his slot offers. */
 type StarterPlace = { starter: Starter; formation: Formation };
 
 /** The Selection table (the approved Tactics picture; plate.md, Tables and panels): the eleven back
- *  to front, each led by his slot's position chip and his role, then the bench in order under its
+ *  to front, each led by his slot's position chip and his name, then the bench in order under its
  *  own plate, each led by his place and his main position, with the role he'd play best there, muted. A tap on
  *  a player opens his panel, where Move is (no action column); a row drags onto the pitch. A player
  *  he can swap with is lit, and a tap or a drop on him swaps them (spec/05, Moving players); a bench
@@ -58,11 +64,14 @@ type StarterPlace = { starter: Starter; formation: Formation };
  *  pitch only by a swap (Craig, 4 Nov 2026), so any other drop of one is refused, saying why. With
  *  a starter picked up, each lit bench row shows, beside his name, his stars for the role he'd land
  *  on in that starter's slot, and his Suits stays his own (spec/05, Moving players; Craig, 7 Nov
- *  2026, #11); `ratingsOf` gives those stars. */
+ *  2026, #11); `ratingsOf` gives those stars. `gameweek` is the one being picked for, and
+ *  `lastGameweek` the one the points column names. */
 export function SelectionTable({
   draft,
   squad,
   season,
+  gameweek,
+  lastGameweek,
   moving,
   onBenchAt,
   ratingsOf,
@@ -70,6 +79,9 @@ export function SelectionTable({
   draft: EditedLineup;
   squad: ReadonlyMap<number, SquadMember>;
   season: SeasonOf;
+  gameweek: number;
+  /** Null before any has begun; undefined while it loads. */
+  lastGameweek: number | null | undefined;
   moving: Moving;
   onBenchAt(playerCode: number, index: number): void;
   ratingsOf: RatingsOf;
@@ -91,6 +103,7 @@ export function SelectionTable({
       key={playerCode}
       player={squad.get(playerCode)!}
       season={season?.get(playerCode) ?? (season === undefined ? undefined : null)}
+      gameweek={gameweek}
       place={place}
       onBenchAt={onBenchAt}
       moving={moving}
@@ -100,23 +113,25 @@ export function SelectionTable({
   );
   return (
     <table aria-label={selectionTableLabel} className="w-full border-collapse">
-      <ColumnHeads columns={selectionColumns} shown={COLUMNS} classOf={cellClasses} />
+      <ColumnHeads columns={{ ...selectionColumns, gameweek: lastGameweek == null ? selectionColumns.gameweek : gameweekPointsColumn(lastGameweek) }} shown={COLUMNS} classOf={cellClasses} />
       <tbody>{startersInOrder(draft).map((starter) => row(starter.playerCode, { starter, formation: slotsSetIn(draft) }))}</tbody>
       <tbody onDragOver={allowDrop} onDrop={drop}>
-        <tr className="bg-plate">
-          <th scope="rowgroup" colSpan={BEFORE_ROLE} className="px-2 text-left font-bold">
+        <tr className="bg-plate shadow-bevel-plate">
+          <th scope="rowgroup" colSpan={ON_A_PHONE - 1} className="px-2 text-left font-bold">
             {BENCH_TITLE}
           </th>
+          {DESK_ONLY.map((column) => (
+            <td key={column} className={cellClasses(column)} />
+          ))}
           <th scope="col" className={`${cellClasses("role")} font-bold`}>
             <GuideTerm entry={TERM_ENTRIES.bestRole} fallback={bestRoleExplained} className="text-inherit">
               {BEST_ROLE_HEAD}
             </GuideTerm>
           </th>
-          <td colSpan={COLUMNS.length - BEFORE_ROLE - 1} />
         </tr>
         {draft.bench.length === 0 ? (
           <tr>
-            <td colSpan={COLUMNS.length} className="px-2 text-muted">
+            <td colSpan={ON_A_PHONE} className="px-2 text-muted">
               {emptyBenchWords}
             </td>
           </tr>
@@ -131,6 +146,7 @@ export function SelectionTable({
 function SelectionRow({
   player,
   season,
+  gameweek,
   place,
   onBenchAt,
   moving,
@@ -141,6 +157,7 @@ function SelectionRow({
   /** His row on the Squad tab's read: undefined while it loads, null where it has none (one the
    *  football sync doesn't hold). */
   season: SquadRow | null | undefined;
+  gameweek: number;
   place: StarterPlace | { benchIndex: number };
   onBenchAt(playerCode: number, index: number): void;
   moving: Moving;
@@ -175,13 +192,10 @@ function SelectionRow({
       onDragOver={allowDrop}
       onDrop={drop}
       aria-current={shown || undefined}
-      className="border-t border-panel-rule aria-current:bg-name-plate aria-current:shadow-current-edge lg:h-row"
+      className={`border-t border-panel-rule aria-current:bg-name-plate aria-current:shadow-current-edge lg:h-row ${swapsWith ? "outline-2 -outline-offset-2 outline-dashed outline-pitch-line" : ""}`}
     >
       <td className={cellClasses("position")}>
         <PositionCell player={player} place={place} />
-      </td>
-      <td className={cellClasses("role")}>
-        {"starter" in place ? <RoleButton player={player} starter={place.starter} onRoleCard={moving.onRoleCard} /> : <span className="text-muted">{benchBestRole(player)?.role.name}</span>}
       </td>
       <th scope="row" className={`${cellClasses("player")} font-normal whitespace-nowrap`}>
         <button
@@ -190,7 +204,7 @@ function SelectionRow({
           aria-pressed={swapsWith ? undefined : moving.selected === player.playerCode}
           aria-label={swapsWith ? swapInTableLabel(picked.name, player.name) : undefined}
           onClick={() => (swapsWith ? moving.onSwap(player.playerCode) : moving.onSelect(player.playerCode))}
-          className={`inline-flex min-h-tap min-w-tap items-center text-lead font-semibold lg:min-h-0 lg:min-w-0 ${player.unheld ? "max-w-error-name text-event lg:max-w-none" : ""} ${swapsWith ? "outline-2 outline-dashed outline-pitch-line" : ""}`}
+          className={`inline-flex min-h-tap min-w-tap items-center text-lead font-semibold lg:min-h-0 lg:min-w-0 ${player.unheld ? "max-w-error-name text-event lg:max-w-none" : benchIndex !== null ? "text-muted" : ""}`}
         >
           {player.name}
         </button>
@@ -204,15 +218,28 @@ function SelectionRow({
         <StatusMark flag={player} className="ml-1 size-3 align-middle max-sm:hidden" />
         <PositionMarks marks={positionMarksOf(player, "starter" in place ? place.starter : null)} />
       </th>
+      <td className={`${cellClasses("next")} lg:p-0 lg:pr-px`}>
+        {season != null && <NextMatches matches={matchesIn(season, gameweek)} none={blankWeekWords} fills />}
+      </td>
+      <td className={cellClasses("gameweek")}>
+        <Figure points={season?.lastGameweekPoints} />
+      </td>
+      <td className={cellClasses("season")}>
+        <Figure points={season?.seasonPoints} />
+      </td>
       <td className={cellClasses("roleFit")}>
         <RoleFit player={player} place={place} />
       </td>
-      <td className={cellClasses("next")}>
-        {season != null && <NextMatches matches={season.nextFixtures.slice(0, 1)} />}
+      <td className={cellClasses("role")}>
+        {"starter" in place ? <RoleButton player={player} starter={place.starter} onRoleCard={moving.onRoleCard} /> : <span className="text-muted">{benchBestRole(player)?.role.name}</span>}
       </td>
     </tr>
   );
 }
+
+/** His club's matches in the gameweek being picked for, any with no kickoff time too: two in a
+ *  double gameweek, none in a blank one (spec/05 What the pitch shows, `S05.63`). */
+const matchesIn = (season: SquadRow, gameweek: number) => season.schedule.filter((match) => match.gameweek === gameweek);
 
 /** His stars for the role he plays in his slot; on the bench, for his best role at his main
  *  position's slot, the role the Best role column names (spec/05 Roles; the approved Tactics
@@ -224,11 +251,18 @@ function RoleFit({ player, place }: { player: SquadMember; place: StarterPlace |
 
 /** A starter's slot chip; a bench player's place, then his main position's chip. */
 function PositionCell({ player, place }: { player: SquadMember; place: { starter: Starter } | { benchIndex: number } }) {
-  if ("starter" in place) return <PositionChip label={starterLabelOf(place.starter)} />;
+  // The eleven's chips stand under the bench's, whose places come before them.
+  if ("starter" in place) {
+    return (
+      <span className="lg:pl-6.5">
+        <PositionChip label={starterLabelOf(place.starter)} />
+      </span>
+    );
+  }
   const main = player.positions[0];
   return (
-    <span className="inline-flex items-center gap-2">
-      <abbr title={benchPlaceLong(place.benchIndex)} className="text-muted no-underline">
+    <span className="inline-flex items-center gap-0.5">
+      <abbr title={benchPlaceLong(place.benchIndex)} className="w-6 shrink-0 font-bold text-muted no-underline">
         {benchPlaceWords(place.benchIndex)}
       </abbr>
       {main !== undefined && <PositionChip label={main} />}
@@ -246,10 +280,12 @@ function RoleButton({ player, starter, onRoleCard }: { player: SquadMember; star
       aria-label={roleLabel(player.name, role)}
       {...markOf("role", player.playerCode)}
       onClick={() => onRoleCard(player.playerCode)}
-      className="text-box flex w-full items-center justify-between gap-1 text-left lg:min-h-0"
+      className="flex min-h-tap max-w-full items-center gap-1.5 text-left text-lead lg:min-h-0"
     >
-      <span className="truncate">{role}</span>
-      <span aria-hidden="true">{menuGlyph}</span>
+      {role}
+      <span aria-hidden="true" className="text-soft">
+        {menuGlyph}
+      </span>
     </button>
   );
 }

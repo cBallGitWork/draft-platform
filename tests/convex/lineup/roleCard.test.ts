@@ -4,7 +4,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import type { Cell } from "../../../convex/lineup/pitch";
 import { ROLE_CARD_MATCHES } from "../../../convex/lineup/roleCardShape";
 import { roleIn, rolesOfSlot } from "../../../convex/lineup/roles";
-import { categoryName } from "../../../convex/scoring/categories";
+import { roleStatName } from "../../../convex/lineup/roleStatWords";
 import { scoreMatch } from "../../../convex/scoring/scoring";
 import type { StoredScoringSet } from "../../../convex/scoring/scoringSetShape";
 import { refusals } from "../../../convex/shared/leagueAccess";
@@ -80,8 +80,8 @@ test("a centre-back's card offers sweeper and libero only in a back three", asyn
 test("each role's more and less come from its adjustments in the site's set, else the role's own words", async () => {
   const { roles } = await cardAs(ANN);
   const role = (key: string) => roles.find((each) => each.key === key)!;
-  expect(role("poacher")).toMatchObject({ rewards: [categoryName("goals_scored")], punishes: [categoryName("hand_ball")] });
-  expect(role("falseNine")).toMatchObject({ rewards: [categoryName("assists")], punishes: [categoryName("hand_ball")] });
+  expect(role("poacher")).toMatchObject({ rewards: [roleStatName("goals_scored")], punishes: [roleStatName("hand_ball")] });
+  expect(role("falseNine")).toMatchObject({ rewards: [roleStatName("assists")], punishes: [roleStatName("hand_ball")] });
   // The set scores no target man: his own words.
   expect(role("targetMan")).toMatchObject({ rewards: roleIn(ATTACK, "targetMan").rewards, punishes: roleIn(ATTACK, "targetMan").costs });
 });
@@ -161,8 +161,8 @@ test("S14.1: a patch taking effect inside the hour turns the card's roles from i
   const poacher = ({ card }: typeof before) => card.roles.find(({ key }) => key === "poacher")!;
 
   expect(rest).toEqual([]);
-  expect({ from: before.from, rewards: poacher(before).rewards }).toEqual({ from: NOW, rewards: [categoryName("goals_scored")] });
-  expect({ from: after.from, rewards: poacher(after).rewards }).toEqual({ from: patchAt, rewards: [categoryName("assists")] });
+  expect({ from: before.from, rewards: poacher(before).rewards }).toEqual({ from: NOW, rewards: [roleStatName("goals_scored")] });
+  expect({ from: after.from, rewards: poacher(after).rewards }).toEqual({ from: patchAt, rewards: [roleStatName("assists")] });
 });
 
 test("someone with no team in the league is refused", async () => {
