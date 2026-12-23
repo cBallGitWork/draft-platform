@@ -73,8 +73,8 @@ export const logViews = { scoring: "Scoring", all: "All stats" } as const;
 export { liveWords, provisionalWords } from "../shared/match/words";
 export const columns = {
   gameweek: gameweekColumn,
-  opponent: { short: "Opp", long: "Opponent, at home (H) or away (A)" },
-  score: { short: "Score", long: "The match's score, home side first" },
+  opponent: { short: "Opp", long: "Opponent" },
+  score: { short: "Score", long: "Score" },
   minutes: { short: "Min", long: statNames.minutes },
   points: { short: "Pts", long: `Points ${underSiteScoringWords}` },
 } as const;
@@ -128,7 +128,7 @@ export { undraftedHeldWords } from "../../convex/waivers/undraftedWords";
 export { bidsClosedWords } from "../../convex/waivers/bidsClosedWords";
 /** With a bid or a signing, who he names to go (spec/08). */
 export const whoGoesLabel = "Drop";
-export { dropNobodyWords } from "../shared/words";
+export { chooseDropWords, dropNobodyWords } from "../shared/words";
 /** Beside the bid, when bids on him settle, at the first run that can take him, and who bids first
  *  under the league's bid order; a team whose win holds it at the back under reverse table order is
  *  told so (Craig, 18 and 19 Nov 2026, on #2648). With no run times, only who bids first. */

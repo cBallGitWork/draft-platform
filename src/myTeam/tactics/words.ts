@@ -43,7 +43,7 @@ export const emptySlotLabel = (area: Area, lane: Lane) => `Empty position: ${cel
 /** The desk's switch for the roles' runs on the pitch (spec/05 Runs), shown as "movement" (Glossary, run). */
 export const runsWords = "Show movement";
 /** Beside the switch, what movement is (Craig, 18 Nov 2026, on #2655; Glossary, run: it never changes points). */
-export const runsExplained = "Each arrow shows where a player's role takes him in a match. Movement never changes points.";
+export const runsExplained = "Arrows show where each player's role takes him. They never change points.";
 
 /** For screen readers, what is in hand: nobody, or the player picked up. */
 export const pickHintWords = "Choose a player to move or swap.";
@@ -93,7 +93,7 @@ export function refusalWords(refusal: MoveRefusal, nameOf: (playerCode: number) 
     case "offThePitch":
       return "To take a player out of your XI, swap him with a bench player.";
     case "goal":
-      return "Only a keeper plays in goal, and a keeper plays only in goal.";
+      return "A keeper can only swap with another keeper.";
     case "doesNotPlay":
       return `${nameOf(refusal.playerCode)} doesn't play ${LANE_WORDS[refusal.cell.lane]} ${AREA_IN_WORDS[refusal.cell.area]}.`;
     case "areaLimits":
@@ -105,7 +105,7 @@ export function refusalWords(refusal: MoveRefusal, nameOf: (playerCode: number) 
 export const SELECTION_TITLE = "Selection";
 export const startingWords = (starting: number) => `${starting} starting`;
 export const onTheBenchWords = (bench: number) => `${bench} on the bench`;
-export const selectionTableLabel = "Your squad: the eleven, then the bench in order";
+export const selectionTableLabel = "Your squad";
 /** A lit player's name in the Selection table: the name his row shows, then the swap (WCAG 2.5.3;
  *  S12.14): "Watkins, Swap Haaland with Watkins". */
 export const swapInTableLabel = (name: string, other: string) => `${other}, ${swapLabel(name, other)}`;
@@ -113,11 +113,11 @@ export const swapInTableLabel = (name: string, other: string) => `${other}, ${sw
  *  name for it); also the Selection table's and the role card's column head. */
 export const ROLE_FIT_SUBJECT = "Suits";
 export const selectionColumns = {
-  position: { short: "Pos", long: "His place in your formation, or bench place and main position" },
+  position: { short: "Pos", long: "Position" },
   player: { short: "Player", long: "Player" },
   next: { short: "Next", long: "Next fixture" },
   roleFit: { short: ROLE_FIT_SUBJECT, long: roleFitExplained },
-  role: { short: "Role", long: "The role he plays in your formation" },
+  role: { short: "Role", long: "Role" },
 } as const;
 /** Over the bench's Role column: the role each has the most stars for at his main position. */
 export const BEST_ROLE_HEAD = "Best role";

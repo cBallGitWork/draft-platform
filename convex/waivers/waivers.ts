@@ -4,7 +4,10 @@ import { mutation, query, type QueryCtx } from "../_generated/server";
 import { undraftedDueIn } from "../draft/draftRow";
 import { pickFirstLineupAgain } from "../lineup/lineups";
 import { managerOf, memberOf, playerOrRefuse, refuse, refusals, teamIn } from "../shared/leagueAccess";
+import { squadIsFull } from "../leagues/leagueLimits";
 import type { WaiverOrderType } from "../rules/leagueRulesShape";
+import { rulesInForceNow } from "../rules/rulesHistory";
+import { squadMaximumOf } from "../rules/squadMaximums";
 import { hasLeft, playerByCode } from "../shared/players";
 import { namedPlayer } from "../schema";
 import { heldOrNot, placeOf, squadOf } from "../squads/squadPlace";
@@ -97,9 +100,10 @@ const cardAction = v.union(
     kind: v.literal("claim"),
     claimableFrom: v.number(),
     squad: v.array(namedPlayer),
+    full: v.boolean(),
     won: v.union(v.object({ gameweek: v.union(v.number(), v.null()) }), v.null()),
   }),
-  v.object({ kind: v.literal("pickUp"), squad: v.array(namedPlayer) }),
+  v.object({ kind: v.literal("pickUp"), squad: v.array(namedPlayer), full: v.boolean() }),
   /** Nobody drafted him and he is still to go on waivers: neither signed nor bid on yet (S08.38). */
   v.object({ kind: v.literal("held") }),
 );
@@ -114,7 +118,7 @@ export type CardAction =
 
 /** What the player card offers the caller on this player (spec/12, the player card's actions;
  *  spec/08): drop him from his own squad, claim him off waivers or pick him up as a free agent,
- *  with the caller's squad, by name, to name who goes. Whether the change is open now is the
+ *  with the caller's squad, by name, to name who goes, as he must once it is `full` (`S08.19`). Whether the change is open now is the
  *  mutation's to judge, so its refusal says why. */
 export const cardActionOn = query({
   args: { leagueId: v.id("leagues"), playerCode: v.number() },
@@ -130,11 +134,13 @@ export const cardActionOn = query({
     if (hasLeft(player)) return { kind: "none" };
     const onWaivers = await waiverRowOf(ctx, leagueId, playerCode);
     if (onWaivers === null && (await undraftedDueIn(ctx, leagueId)) !== null) return { kind: "held" };
-    const { held } = await heldOrNot(ctx, await squadOf(ctx, team._id));
+    const places = await squadOf(ctx, team._id);
+    const full = squadIsFull(places.length, squadMaximumOf(await rulesInForceNow(ctx, leagueId)));
+    const { held } = await heldOrNot(ctx, places);
     const squad = held.map(({ player }) => ({ playerCode: player.code, playerName: player.name })).sort((one, other) => one.playerName.localeCompare(other.playerName));
-    if (onWaivers === null) return { kind: "pickUp", squad };
+    if (onWaivers === null) return { kind: "pickUp", squad, full };
     const orderRow = await waiverOrderRow(ctx, leagueId);
     const won = orderRow !== null && orderRow.winners.includes(team._id) ? { gameweek: orderRow.gameweek } : null;
-    return { kind: "claim", claimableFrom: onWaivers.claimableFrom, squad, won };
+    return { kind: "claim", claimableFrom: onWaivers.claimableFrom, squad, full, won };
   },
 });

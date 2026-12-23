@@ -5,7 +5,7 @@ import { playerCardPath } from "../../playerCard/paths";
 import { Panel, PANEL_BODY } from "../../ui/Panel";
 import { Chip, FailsChip, PlayerName } from "./ClaimCells";
 import type { PendingClaim } from "./seam";
-import { claimInLabel, claimPanelTitle, dropLabel, dropNobodyWords, moveDownWords, moveUpWords, playerCardWords, runGroupWords, withdrawWords } from "./words";
+import { chooseDropWords, claimInLabel, claimPanelTitle, dropLabel, dropNobodyWords, moveDownWords, moveUpWords, playerCardWords, runGroupWords, withdrawWords } from "./words";
 
 // The selected claim's panel (#1200; the team-transactions picture, #1031: "Claim 2", its run on
 // the plate), at the top of the Transactions tab's right-hand column: In, the claimed player, with
@@ -23,6 +23,7 @@ export function ClaimPanel({
   rank,
   clash,
   squad,
+  full,
   open,
   canRank,
   busy,
@@ -38,6 +39,8 @@ export function ClaimPanel({
   /** The earlier claim in its run dropping the same player: its rank. */
   clash: number | null;
   squad: readonly SquadPlayer[];
+  /** The squad is full, so he can't change the drop to nobody (S08.19). */
+  full: boolean;
   /** A change of drop can be made: not while claims are closed. */
   open: boolean;
   /** Move and Withdraw can be used: in the lock too, never before the draft is over. */
@@ -74,7 +77,9 @@ export function ClaimPanel({
             value={claim.drop?.playerCode ?? ""}
             onChange={(event) => onChangeDrop(event.target.value === "" ? null : Number(event.target.value))}
           >
-            <option value="">{dropNobodyWords}</option>
+            <option value="" disabled={full}>
+              {full ? chooseDropWords : dropNobodyWords}
+            </option>
             {offered.map(({ code, name }) => (
               <option key={code} value={code}>
                 {name}

@@ -17,7 +17,7 @@ export { countdownWords, gameweekShort } from "../../shared/when/words";
 /** The band's heads over each reading. */
 export const deadlineHead = (gameweek: number) => `${gameweekShort(gameweek)} deadline`;
 /** The band's readings, for screen readers, as a list. */
-export const meterListLabel = "Your team at a glance";
+export const meterListLabel = "Your team";
 
 /** On the hover of the no-deadline dash: why there is none. */
 export const noDeadlineWords = (gameweek: number) => `No deadline for ${gameweekWords(gameweek)} yet. None of its matches has a kick-off time.`;

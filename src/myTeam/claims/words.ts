@@ -4,7 +4,7 @@
 
 import type { WaiverOrderType } from "../../../convex/rules/leagueRulesShape";
 import { placeWords, pointsShort } from "../header/words";
-import { BID_ORDER_TITLE, BIDS_SETTLE_TITLE, bidsWord, everyTeamWords, seasonPointsHead } from "../../shared/words";
+import { BID_ORDER_TITLE, BIDS_SETTLE_TITLE, bidsWord, bottomBidsFirstWords, everyTeamWords, seasonPointsHead } from "../../shared/words";
 import { afterLastMatchWords, type FirstRun, gameweekShort, noRunWords, weekdayTimeWords, weekdayWords, whenWords } from "../../shared/when/words";
 
 export { pointsShort };
@@ -27,14 +27,14 @@ export const claimColumns = {
   handle: { short: "", long: "Drag to reorder" },
   rank: { short: "Priority", long: "Your order for bids that settle together" },
   positions: { short: "Pos", long: "Positions" },
-  claim: { short: "Bid", long: "The player you bid for" },
+  claim: { short: "Bid", long: "Bid" },
   points: seasonPointsHead,
   run: { short: "Settles", long: "When bids on him first settle" },
-  drop: { short: "Drop", long: "Who you drop if it goes through" },
+  drop: { short: "Drop", long: "Drop" },
   /** The manager's own claims say Claim and Drop as In and Out (the team-transactions picture,
    *  #1031); the commissioner's Every team view keeps the waivers picture's words. */
-  in: { short: "In", long: "The player you bid for" },
-  out: { short: "Out", long: "Who you drop if it goes through" },
+  in: { short: "In", long: "In" },
+  out: { short: "Out", long: "Out" },
 };
 export const claimsTableLabel = "Your bids waiting";
 export const everyTeamTableLabel = "Every team's bids waiting";
@@ -61,7 +61,7 @@ export const failsIfWords = (rank: number) => `Fails if bid ${rank} goes through
 export const claimPanelTitle = (rank: number) => `Bid ${rank}`;
 export const claimInLabel = "In";
 export const dropLabel = "Out";
-export { dropNobodyWords } from "../../shared/words";
+export { chooseDropWords, dropNobodyWords } from "../../shared/words";
 export const moveUpWords = "Move up";
 export const moveDownWords = "Move down";
 export { withdrawWords } from "../../shared/controls/words";
@@ -92,7 +92,7 @@ export const tablePlaceWords = (place: number) => `${placeWords(place)}, `;
 export const waiverOrderNote = (type: WaiverOrderType, resetsAfter: number | null) =>
   type === "rotating"
     ? "A team that signs a player goes to the back, and it never resets."
-    : `The bottom of the table bids first. Win a bid and you drop to the bottom until ${resetsAfter === null ? "the gameweek" : gameweekShort(resetsAfter)} ends, then the order resets. Teams level on points go by the table's tie-breaks.`;
+    : `${bottomBidsFirstWords} Win a bid and you go to the back until ${resetsAfter === null ? "the gameweek" : gameweekShort(resetsAfter)} ends. Teams level on points go by the table's tie-breaks.`;
 export const waiverOrderLoadingWords = "Loading the bid order…";
 
 export const RUNS_TITLE = BIDS_SETTLE_TITLE;

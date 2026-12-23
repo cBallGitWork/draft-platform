@@ -36,10 +36,10 @@ export const offersTableLabel = "Your trade offers";
 const withWords = "With";
 export const waitingOnWords = "Waiting on";
 export const offersColumns = {
-  with: { short: withWords, long: "The team the offer is with" },
-  get: { short: youGetWords, long: "What you get" },
-  give: { short: youGiveWords, long: "What you give" },
-  waiting: { short: waitingOnWords, long: "Who the offer is waiting on" },
+  with: { short: withWords, long: withWords },
+  get: { short: youGetWords, long: youGetWords },
+  give: { short: youGiveWords, long: youGiveWords },
+  waiting: { short: waitingOnWords, long: waitingOnWords },
   closes: { short: closesWords, long: "When it closes, or its review ends" },
 } as const;
 /** The Offers table's groups (Glossary, trade groups); "With the commissioner" also marks a squad's player or pick held in a trade
@@ -66,11 +66,11 @@ export const CLOSED_TITLE = "Closed offers";
 export { THIS_SEASON as thisSeasonWords } from "../shared/when/words";
 export const closedTableLabel = "Your closed trade offers";
 export const closedColumns = {
-  with: { short: withWords, long: "The team the offer was with" },
-  get: { short: youGetWords, long: "What you would have got" },
-  give: { short: youGiveWords, long: "What you would have given" },
+  with: { short: withWords, long: withWords },
+  get: { short: youGetWords, long: youGetWords },
+  give: { short: youGiveWords, long: youGiveWords },
   closed: { short: "Closed", long: "Why it closed" },
-  when: { short: "When", long: "When it closed" },
+  when: { short: "When", long: "When" },
 } as const;
 export const noClosedWords = "No closed offers this season.";
 export const olderWords = "Older ›";

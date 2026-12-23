@@ -460,7 +460,10 @@ From Craig, 1 Nov 2026.
   the deadline moves earlier with it. Moved to Thursday or before, it goes into the previous
   gameweek: "if a match [goes] from saturday to the previous [tuesday], it probably should go into
   the previous week" (Craig, 23 Dec 2026, on #3612, from his smart gameweeks page's Friday to
-  Thursday weeks). `S05.72`
+  Thursday weeks; Thursday confirmed the same day, on #3616). `S05.72`
+- A gameweek whose first match is on a Monday starts on the Friday before it, and one whose first
+  match is on a Thursday on the Tuesday before it. Where that would reach into the gameweek before,
+  as at Christmas, it starts at its own first match (Craig, 23 Dec 2026, on #3619). `S05.73`
 - Its time is a league rule leagues can change; the default is 15 minutes before the gameweek's
   first kickoff: "i have said multiple times we dont use fpls time, its 15 minutes" (Craig,
   9 Nov 2026, on #1196). `S05.20`

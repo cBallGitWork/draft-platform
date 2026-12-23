@@ -4,7 +4,7 @@ import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { claimRefusals } from "../../../convex/waivers/waiverClaims";
 import { CLAIMS_PER_TEAM_MOST, WAIVER_MS } from "../../../convex/waivers/waiverLimits";
 import { playerLeaves } from "../../support/convex/draftLists.harness";
-import { setUsed } from "../../support/convex/leagueRules.harness";
+import { changeEveryRules, setUsed } from "../../support/convex/leagueRules.harness";
 import { actingAs, addManager, COMMISSIONER, MANAGER_GOES, MANAGERS, managerGoes, ANN, BOB } from "../../support/convex/leagues.harness";
 import { nameOf, passNextDeadline } from "../../support/convex/lineupSquad.harness";
 import { waiversOf } from "../../support/convex/screenReads.harness";
@@ -64,6 +64,22 @@ describe("a manager's claims", () => {
     await w.claim(BOB, SAKA);
     await (await actingAs(w.t, ANN)).mutation(api.waivers.waiverClaims.withdraw, { leagueId: w.leagueId, claimId: palmerClaim });
     await w.claim(ANN, SAKA);
+  });
+
+  test("name who goes once the squad is full, as does changing the drop (S08.19)", async () => {
+    await w.onWaivers([SAKA, PALMER]);
+    const withRoom = await w.claim(ANN, SAKA);
+    const squadOfAnn = await w.squadCodes(w.annsTeam);
+    await changeEveryRules(w.t, w.leagueId, (rules) => ({ ...rules, squad: { ...rules.squad, size: { minimum: 1, maximum: squadOfAnn.length } } }));
+
+    await expectRefused(w.claim(ANN, PALMER), claimRefusals.mustDrop);
+    await w.claim(ANN, PALMER, ANNS_FIRST_DROP);
+    const changeDrop = async (dropCode: number | null) =>
+      (await actingAs(w.t, ANN)).mutation(api.waivers.waiverClaims.changeDrop, { leagueId: w.leagueId, claimId: withRoom, dropCode });
+    await changeDrop(ANNS_SECOND_DROP);
+    await expectRefused(changeDrop(null), claimRefusals.mustDrop);
+    // Bob has room, so he names nobody.
+    await w.claim(BOB, SAKA);
   });
 
   test("aren't put in for a player who has left the Premier League", async () => {

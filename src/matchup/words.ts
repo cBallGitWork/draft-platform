@@ -53,7 +53,7 @@ export const gameSwitchWords = (game: number, opponent: string | null) => `${GAM
  *  Poacher, 13". */
 export const sidePitchLabel = (teamName: string) => `${teamName}'s pitch`;
 export const pitchPlayerLabel = (name: string, position: string, role: string, points: string) => `${name}, ${shownPosition(position)} ${role}, ${points}`;
-export { BENCH_TITLE } from "../shared/words";
+export { BENCH_TITLE, BENCH_TITLE as statsBenchWords } from "../shared/words";
 /** Each side's panel's title (the approved picture): its team's name, read out, is the panel's. */
 export const LINEUP_TITLE = "Line-up";
 /** A side's bench, a row of tiles (the approved picture), and each man in it. */
@@ -166,7 +166,7 @@ export const STATS_TITLE = "Stats";
 export const centreViewsLabel = `${VIDIPRINTER_TITLE} or stats`;
 export const centreViewWords = { vidiprinter: VIDIPRINTER_TITLE, stats: STATS_TITLE } as const;
 /** The Stats view's table for each team, read out by its name; its fixed columns, the league's
- *  stat columns sitting between Min and Role + (the approved picture); and the bench's head row. */
+ *  stat columns sitting between Min and Role + (the approved picture). */
 export const statsTableLabel = (teamName: string) => `${teamName}'s stats`;
 export const statsColumnWords = {
   position: { short: "Pos", long: "Position" },
@@ -176,7 +176,6 @@ export const statsColumnWords = {
   howHeScored: { short: "How he scored", long: "How he scored" },
   points: { short: "Pts", long: "Points" },
 } as const;
-export const statsBenchWords = "Bench, not counted";
 /** The switch in the tab bar from the lean view to the full table (S10.17). */
 export const everyStatWords = "Every stat";
 

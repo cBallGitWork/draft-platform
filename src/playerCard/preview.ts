@@ -257,7 +257,7 @@ function cardActionOf(playerCode: number): CardAction {
   const player = playerOf(playerCode);
   if (player === undefined) return { kind: "none" };
   if (player.ownerTeamName !== null) return { kind: player.ownerTeamName === OWN_TEAM ? "drop" : "none" };
-  return player.onWaivers === null ? { kind: "pickUp", squad: PREVIEW_SQUAD } : { kind: "claim", firstRun: player.onWaivers.firstRun, squad: PREVIEW_SQUAD, closed: false, order: "reverseStandings", wonBid: false };
+  return player.onWaivers === null ? { kind: "pickUp", squad: PREVIEW_SQUAD, full: false } : { kind: "claim", firstRun: player.onWaivers.firstRun, squad: PREVIEW_SQUAD, full: false, closed: false, order: "reverseStandings", wonBid: false };
 }
 
 export const previewPlayerCard: PlayerCardSeam = {

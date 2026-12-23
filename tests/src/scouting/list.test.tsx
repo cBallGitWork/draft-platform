@@ -64,10 +64,10 @@ describe("reaching it", () => {
 });
 
 describe("the list", () => {
-  it("opens on free agents by name, as none has season points yet, and says how many", async () => {
+  it("opens on free agents, most points first, and says how many", async () => {
     const app = openScouting();
     await screen.findByRole("table");
-    expect(lastAsk(app).slice(1)).toEqual([{ availability: "freeAgents", position: null, clubCode: null }, { by: "name", descending: false }, null, "season", undefined]);
+    expect(lastAsk(app).slice(1)).toEqual([{ availability: "freeAgents", position: null, clubCode: null }, { by: "points", descending: true }, null, "season", undefined]);
     expect((screen.getByRole("radio", { name: availabilityWords.freeAgents }) as HTMLInputElement).checked).toBe(true);
     expect(namesShown()).toEqual(["Rice"]);
     expect(screen.getByText(countWords(1))).toBeTruthy();
@@ -190,6 +190,16 @@ describe("the filters ask the server", () => {
 
     await userEvent.click(screen.getByRole("radio", { name: availabilityWords.freeAgents }));
     expect(namesShown()).toEqual(["Rice"]);
+  });
+
+  it("opens on released players when nobody is a free agent, as after a draft, and stays on Free agents once chosen", async () => {
+    const released = HELD.players!.map((player) => (player.code === RICE.code ? { ...player, onWaivers: { firstRun: THURSDAY_TO_COME } } : player));
+    openScouting({ ...HELD, players: released });
+    const onReleased = await screen.findByRole<HTMLInputElement>("radio", { name: availabilityWords.onWaivers });
+    expect(onReleased.checked).toBe(true);
+    expect(namesShown()).toEqual(["Rice"]);
+    await userEvent.click(screen.getByRole("radio", { name: availabilityWords.freeAgents }));
+    expect(screen.getByText(noneMatchWords)).toBeTruthy();
   });
 
   it("says in one line what released means, only while Released is chosen (#2655)", async () => {

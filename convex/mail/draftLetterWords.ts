@@ -23,7 +23,7 @@ export function upNextLetter({ round, pick, teamName, endsAt }: { round: number;
 
 /** To the whole league once the last pick is made. */
 export function draftOverLetter(picks: number): Words {
-  return { subject: DRAFT_OVER_SUBJECT, body: `All ${picks} picks are made, and every squad is drafted.` };
+  return { subject: DRAFT_OVER_SUBJECT, body: `All ${picks} picks are made.` };
 }
 
 /** To the commissioner when the draft ends after the deadline of the gameweek scoring was to start
@@ -37,7 +37,7 @@ export function scoringStartMovedLetter({ from, to }: { from: number; to: number
 
 /** To the whole league when the commissioner, `who`, pauses the draft. Resuming files none. */
 export function draftPausedLetter(who: string): Words {
-  return { subject: "The draft is paused", body: `${who} paused the draft. No pick is made until it resumes.` };
+  return { subject: "The draft is paused", body: `${who} paused the draft.` };
 }
 
 /** To the commissioner when auto-pick fails on an error at `pick`, for `teamName`, so the draft is

@@ -18,11 +18,11 @@ import { ShortlistPanel } from "./shortlist/ShortlistPanel";
 import { StatRaceTab } from "./StatRaceTab";
 import { loadingWords, noneMatchWords, PLAYERS_TITLE, SCOUTING_TABS, SCOUTING_TITLE, scoutingTabsLabel, scoutingTabWords, type ScoutingTab } from "./words";
 
-/** The list opens on free agents (the approved picture's README: "The list opens on free agents"). */
+/** The list opens on free agents (the approved picture's README: "The list opens on free agents"), or
+ *  on released players when there are none, as after a draft that puts the undrafted up for bids. */
 const OPENING_FILTERS: PlayersFilters = { availability: "freeAgents", position: null, clubCode: null };
-/** The list opens by name: no player has season points to rank by until matches are scored (#29).
- *  A head pressed first sorts names A to Z and figures most first. */
-const OPENING_SORT: ListSort = { by: "name", descending: false };
+/** The list opens on most points first. A head pressed first sorts names A to Z and figures most first. */
+const OPENING_SORT: ListSort = { by: "points", descending: true };
 const FIRST_DESCENDING: Record<ListSortColumn, boolean> = {
   name: false,
   points: true,
@@ -80,6 +80,12 @@ function PlayersTab({ league, seam }: { league: LeagueSummary; seam: ScoutingSea
   // The player clicked, as his row read then; his panel draws him live (`shownSelected`).
   const [selected, setSelected] = useState<ListedPlayer | null>(null);
   const list = useLastLoaded(seam.usePlayersList(league.leagueId, filters, sort, stat?.stat ?? null, period, selected?.code));
+  // Once, when the first list lands and he hasn't filtered it himself.
+  const [opened, setOpened] = useState(false);
+  if (!opened && list !== undefined) {
+    setOpened(true);
+    if (filters === OPENING_FILTERS && list.players.length === 0) setFilters({ ...OPENING_FILTERS, availability: "onWaivers" });
+  }
   const shortlist = seam.useShortlist(league.leagueId);
   const waivers = seam.useWaivers(league.leagueId);
   const minute = useMinute();
