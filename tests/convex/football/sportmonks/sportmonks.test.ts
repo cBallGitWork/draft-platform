@@ -2,7 +2,8 @@
 // match's lineups, stats and events, and every catalogue stat's Sportmonks decision.
 
 import { expect, test } from "vitest";
-import { mapSportmonks } from "../../../../convex/football/sportmonks/sportmonks";
+import { mapSportmonks, shortNameOf } from "../../../../convex/football/sportmonks/sportmonks";
+import { CLUB_COLOURS } from "../../../../convex/football/clubColours";
 import { mapSportmonksMatch, smScoreRead } from "../../../../convex/football/sportmonks/sportmonksMatch";
 import { SM_STATE } from "../../../../convex/football/sportmonks/sportmonksIds";
 import { MISSING, NOT_IN_SPORTMONKS, SPORTMONKS_STAT_IDS, SPORTMONKS_STAT_TYPES } from "../../../../convex/football/sportmonks/sportmonksStats";
@@ -318,4 +319,10 @@ test("every catalogue stat has its Sportmonks type id or is marked missing, in o
   for (const decision of Object.values(SPORTMONKS_STAT_TYPES)) {
     expect(decision === MISSING || (Number.isInteger(decision) && decision > 0)).toBe(true);
   }
+});
+
+test("Coventry, sent as CVC, are COV, the name their first colours are held under", () => {
+  const shown = shortNameOf({ id: 1, name: "Coventry City", short_code: "CVC" });
+  expect(shown).toBe("COV");
+  expect(Object.values(CLUB_COLOURS).map(({ shortName }) => shortName)).toContain(shown);
 });
