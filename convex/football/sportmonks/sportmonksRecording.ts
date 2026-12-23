@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { internalAction } from "../../_generated/server";
 import { getData, readSportmonksPayloads, sportmonksToken } from "./sportmonks";
-import { liveFixturesUrl, SPORTMONKS_TOKEN_ENV } from "./sportmonksUrls";
+import { liveFixturesUrl, MULTI_FIXTURES_MAX, SPORTMONKS_TOKEN_ENV } from "./sportmonksUrls";
 import type { RawFixture } from "./sportmonksRaw";
 import { SM_STATE } from "./sportmonksIds";
 
@@ -10,6 +10,9 @@ import { SM_STATE } from "./sportmonksIds";
 // and events. Only `data` comes back, never the token (it goes in a header) or Sportmonks' plan
 // and rate-limit fields. From the CLI, on the dev deployment, for the Scottish Premiership:
 // `npx convex run football/sportmonks/sportmonksRecording:read '{"competition": 501}'`.
+
+// `matches` reads named matches whole, to see the words Sportmonks sent where the site read them wrong:
+// `npx convex run football/sportmonks/sportmonksRecording:matches '{"ids": [19427208]}'`.
 
 /** How many finished matches the live read holds. */
 const RECORDED_MATCHES = 3;
@@ -29,5 +32,16 @@ export const read = internalAction({
       .slice(0, RECORDED_MATCHES);
     const { data } = await getData<RawFixture[]>(liveFixturesUrl(finished.map((match) => match.id)), token);
     return { season, fixture: { data } };
+  },
+});
+
+export const matches = internalAction({
+  args: { ids: v.array(v.number()) },
+  returns: v.any(),
+  handler: async (_ctx, { ids }) => {
+    if (ids.length > MULTI_FIXTURES_MAX) throw new Error(`At most ${MULTI_FIXTURES_MAX} matches can be read at once, not ${ids.length}`);
+    const token = sportmonksToken();
+    if (token === null) throw new Error(`${SPORTMONKS_TOKEN_ENV} is not set on this deployment`);
+    return (await getData<RawFixture[]>(liveFixturesUrl(ids), token)).data;
   },
 });
