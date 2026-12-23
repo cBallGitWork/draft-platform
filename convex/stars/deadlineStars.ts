@@ -16,7 +16,7 @@ import type { LeagueRules } from "../rules/leagueRulesShape";
 import { everyLeague, takeAllOrThrow } from "../shared/cappedRead";
 import { leagueLabel, logFailure } from "../shared/errors";
 import { teamsOf } from "../shared/leagueAccess";
-import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
+import { eachTeam, emailFailures } from "../shared/leagueJobFailures";
 import { squadMovesFrom } from "../squads/squadPlace";
 import { playerByCode } from "../shared/players";
 import { readOnce } from "../shared/readOnce";
@@ -94,25 +94,20 @@ async function keepTeams(
   const deadline = await passedDeadlineOf(ctx, leagueId, gameweek);
   const teams = await teamsNotKept(ctx, leagueId, gameweek);
   if (league === null || deadline === null || teams.length === 0) return;
-  const failures: string[] = [];
-  const notKept = (whose: string, error: unknown) =>
-    logFailure(`${whose} stars at gameweek ${gameweek}'s deadline weren't kept; the next recording asks for them again`, error);
+  const notKept = (whose: string) => `${whose} stars at gameweek ${gameweek}'s deadline weren't kept; the next recording asks for them again`;
+  let failures: string[];
   try {
     const keptOf = await reader(deadline);
     if (keptOf === null) return;
     const movesSinceOf = squadMovesFrom(ctx, leagueId, deadline);
-    for (const { _id: teamId, name } of teams) {
-      try {
-        const lineups = await lineupsInGameweek(ctx, leagueId, [teamId], gameweek, movesSinceOf);
-        await ctx.db.insert("deadlineStars", { leagueId, gameweek, teamId, ...(await keptOf(lineups.get(teamId)!)) });
-      } catch (error: unknown) {
-        failures.push(`Gameweek ${gameweek}, ${name}: ${notKept(`${name}'s (team ${teamId})`, error)}`);
-      }
-    }
+    failures = await eachTeam(gameweek, teams, ({ _id, name }) => notKept(`${name}'s (team ${_id})`), async ({ _id: teamId }) => {
+      const lineups = await lineupsInGameweek(ctx, leagueId, [teamId], gameweek, movesSinceOf);
+      await ctx.db.insert("deadlineStars", { leagueId, gameweek, teamId, ...(await keptOf(lineups.get(teamId)!)) });
+    });
   } catch (error: unknown) {
-    failures.push(`Gameweek ${gameweek}: ${notKept(`${leagueLabel(league)}'s`, error)}`);
+    failures = [`Gameweek ${gameweek}: ${logFailure(notKept(`${leagueLabel(league)}'s`), error)}`];
   }
-  if (failures.length > 0) await emailLeagueJobFailed(ctx, "deadlineStars", league, { at: Date.now(), failure: failures.join("\n") });
+  await emailFailures(ctx, "deadlineStars", league, failures);
 }
 
 /** The league's teams with nothing kept from its deadline for `gameweek`. */

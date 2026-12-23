@@ -5,7 +5,7 @@ import { internalMutation, mutation, query, type MutationCtx } from "../_generat
 import { draftRulesOf } from "../rules/firstRules";
 import { latestRules } from "../rules/rulesHistory";
 import type { LeagueRules } from "../rules/leagueRulesShape";
-import { logFailure } from "../shared/errors";
+import { orTell } from "../shared/errors";
 import { LEAGUE_JOB_FAILED } from "../shared/feedSchedule";
 import { memberOf, refuse, runnerOf, teamsOf } from "../shared/leagueAccess";
 import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
@@ -138,18 +138,16 @@ export const start = mutation({
  *  its date cleared, as if none had been set (Craig, 4 Nov 2026, on #1089), and its commissioner
  *  gets a letter saying why (Craig, 4 Nov 2026, on #1102). In a league being deleted, frozen and
  *  hidden, that waits for an undo (`clearPassedStart`); one deleted for good has no draft row left.
- *  Convex never runs a failed job again, so one that fails on an error is told in another job
- *  (`startOnDateFailed`), which still can when this one is past a Convex limit. */
+ *  One that fails on an error is told in another job (`startOnDateFailed`; errors.ts `orTell`). */
 export const startOnDate = internalMutation({
   args: { leagueId: v.id("leagues") },
   returns: v.null(),
   handler: async (ctx, { leagueId }) => {
-    try {
-      await ctx.runMutation(internal.draft.draftStart.makeStartOnDate, { leagueId });
-    } catch (failed: unknown) {
-      const error = logFailure(`League ${leagueId}: ${LEAGUE_JOB_FAILED.draftStart} at its date`, failed);
-      await ctx.scheduler.runAfter(0, internal.draft.draftStart.startOnDateFailed, { leagueId, error });
-    }
+    await orTell(
+      `League ${leagueId}: ${LEAGUE_JOB_FAILED.draftStart} at its date`,
+      () => ctx.runMutation(internal.draft.draftStart.makeStartOnDate, { leagueId }),
+      (error) => ctx.scheduler.runAfter(0, internal.draft.draftStart.startOnDateFailed, { leagueId, error }),
+    );
     return null;
   },
 });

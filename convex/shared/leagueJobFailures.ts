@@ -3,7 +3,7 @@ import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { emailsNow } from "../admin/feedFailureEmails";
 import { takeTodaysEmail } from "../outbound/emailLimit";
-import { leagueLabel } from "./errors";
+import { leagueLabel, logFailure } from "./errors";
 import { LEAGUE_JOB_FAILED, type LeagueJob } from "./feedSchedule";
 
 // A league job that fails emails the admin (#2874, S15.15): a waiver run, a trade's close, the live
@@ -30,4 +30,29 @@ export async function emailLeagueJobFailed(ctx: MutationCtx, job: LeagueJob, lea
   const row = emailed === null ? await ctx.db.insert("leagueJobFailureEmails", { leagueId: league._id, job, emailedAt: failed.at }) : emailed._id;
   if (emailed !== null) await ctx.db.patch("leagueJobFailureEmails", row, { emailedAt: failed.at });
   await ctx.scheduler.runAfter(0, internal.admin.leagueJobEmails.send, { row, job, leagueName: league.name, ...failed });
+}
+
+/** Emails the admin what failed in one run of `job`, a line each (`eachTeam`), as
+ *  `emailLeagueJobFailed` does; nothing when `failures` is empty. */
+export async function emailFailures(ctx: MutationCtx, job: LeagueJob, league: Doc<"leagues">, failures: readonly string[], at = Date.now()): Promise<void> {
+  if (failures.length > 0) await emailLeagueJobFailed(ctx, job, league, { at, failure: failures.join("\n") });
+}
+
+/** Runs `step` for each of `teams` in turn, so one that throws is logged, as `logWords` puts it, and
+ *  never stops the others. Returns a line for each that failed, for the admin's email (`emailFailures`). */
+export async function eachTeam(
+  gameweek: number,
+  teams: readonly Doc<"teams">[],
+  logWords: (team: Doc<"teams">) => string,
+  step: (team: Doc<"teams">) => Promise<void>,
+): Promise<string[]> {
+  const failures: string[] = [];
+  for (const team of teams) {
+    try {
+      await step(team);
+    } catch (error: unknown) {
+      failures.push(`Gameweek ${gameweek}, ${team.name}: ${logFailure(logWords(team), error)}`);
+    }
+  }
+  return failures;
 }

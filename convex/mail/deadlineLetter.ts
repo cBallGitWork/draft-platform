@@ -18,7 +18,7 @@ import { lineupInGameweek } from "../lineup/lineups";
 import { scheduleEveryLeague } from "../shared/cappedRead";
 import { logFailure } from "../shared/errors";
 import { teamsOf } from "../shared/leagueAccess";
-import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
+import { eachTeam, emailFailures } from "../shared/leagueJobFailures";
 import { BrokenSquadHistory } from "../squads/squadPlace";
 import { deadlineLetter } from "./deadlineLetterWords";
 import type { LineupStanding } from "./letterShape";
@@ -102,22 +102,17 @@ export const keepStood = internalMutation({
     const league = await ctx.db.get("leagues", leagueId);
     const passed = await passedDeadlineOf(ctx, leagueId, gameweek);
     if (league === null || passed === null) return null;
-    const failures: string[] = [];
-    for (const team of await teamsOf(ctx, leagueId)) {
-      try {
-        const letter = await ctx.db
-          .query("letters")
-          .withIndex("by_teamId_and_gameweek", (q) => q.eq("deadline.teamId", team._id).eq("deadline.gameweek", gameweek))
-          .first();
-        if (letter?.deadline === undefined || letter.deadline.stood !== undefined) continue;
-        const stood = await lineupStandingOf(ctx, leagueId, team._id, gameweek);
-        if (stood !== null) await ctx.db.patch("letters", letter._id, { deadline: { ...letter.deadline, at: passed, stood } });
-      } catch (error: unknown) {
-        const what = `How ${team.name}'s lineup (team ${team._id}) locked in gameweek ${gameweek} couldn't be kept on its deadline letter`;
-        failures.push(`Gameweek ${gameweek}, ${team.name}: ${logFailure(what, error)}`);
-      }
-    }
-    if (failures.length > 0) await emailLeagueJobFailed(ctx, "deadlineLetters", league, { at: Date.now(), failure: failures.join("\n") });
+    const notKept = (team: Doc<"teams">) => `How ${team.name}'s lineup (team ${team._id}) locked in gameweek ${gameweek} couldn't be kept on its deadline letter`;
+    const failures = await eachTeam(gameweek, await teamsOf(ctx, leagueId), notKept, async ({ _id: teamId }) => {
+      const letter = await ctx.db
+        .query("letters")
+        .withIndex("by_teamId_and_gameweek", (q) => q.eq("deadline.teamId", teamId).eq("deadline.gameweek", gameweek))
+        .first();
+      if (letter?.deadline === undefined || letter.deadline.stood !== undefined) return;
+      const stood = await lineupStandingOf(ctx, leagueId, teamId, gameweek);
+      if (stood !== null) await ctx.db.patch("letters", letter._id, { deadline: { ...letter.deadline, at: passed, stood } });
+    });
+    await emailFailures(ctx, "deadlineLetters", league, failures);
     return null;
   },
 });

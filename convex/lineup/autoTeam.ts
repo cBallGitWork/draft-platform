@@ -11,7 +11,7 @@ import { gameModeOf, type GameMode } from "../rules/gameMode";
 import { seasonRules } from "../rules/rulesHistory";
 import { leagueLabel, logFailure } from "../shared/errors";
 import { callerEmail, getLeague, managerOf, powersIn, refuse, teamIn, teamsOf } from "../shared/leagueAccess";
-import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
+import { eachTeam, emailFailures } from "../shared/leagueJobFailures";
 import { squadMovesFrom } from "../squads/squadPlace";
 import { starsLookupIn } from "../stars/playerStars";
 import { closeOffersOfTeam } from "../trades/tradeClose";
@@ -129,8 +129,7 @@ export const atDeadline = internalMutation({
   handler: async (ctx, { leagueId, gameweek }) => {
     const league = await ctx.db.get("leagues", leagueId);
     if (league === null) return null;
-    const failures = await runTeams(ctx, league, gameweek);
-    if (failures.length > 0) await emailLeagueJobFailed(ctx, "autoTeam", league, { at: Date.now(), failure: failures.join("\n") });
+    await emailFailures(ctx, "autoTeam", league, await runTeams(ctx, league, gameweek));
     // Only then are the league's benches kept with their stars (#11), and its deadline letters with
     // how each lineup locked (mail/deadlineLetter.ts, `S16.15`), so both read the lineups the auto
     // team set (#2041): a job scheduled here runs once this one has committed.
@@ -144,7 +143,6 @@ export const atDeadline = internalMutation({
  *  others carry on. Returns what failed and why, for the admin's email: a line for each team, or
  *  one for the league where what every step needs can't be read. */
 async function runTeams(ctx: MutationCtx, league: Doc<"leagues">, gameweek: number): Promise<string[]> {
-  const failures: string[] = [];
   try {
     const rules = (await seasonRules(ctx, league._id)).inGameweek(gameweek);
     const teams = (await draftIsLive(ctx, league._id)) ? [] : await teamsOf(ctx, league._id);
@@ -152,18 +150,13 @@ async function runTeams(ctx: MutationCtx, league: Doc<"leagues">, gameweek: numb
     const deadline = await passedDeadlineOf(ctx, league._id, gameweek);
     // The league's moves since the deadline, read once for every team.
     const movesSinceOf = deadline === null ? undefined : squadMovesFrom(ctx, league._id, deadline);
-    for (const team of teams) {
-      try {
-        const lineups = await lineupsInGameweek(ctx, league._id, [team._id], gameweek, movesSinceOf);
-        await runTeam(ctx, league, team, lineups.get(team._id)!, rules, gameModeOf(rules), gameweek, played);
-      } catch (error: unknown) {
-        failures.push(`Gameweek ${gameweek}, ${team.name}: ${logFailure(autoTeamFailedLog(team.name, team._id, gameweek), error)}`);
-      }
-    }
+    return await eachTeam(gameweek, teams, (team) => autoTeamFailedLog(team.name, team._id, gameweek), async (team) => {
+      const lineups = await lineupsInGameweek(ctx, league._id, [team._id], gameweek, movesSinceOf);
+      await runTeam(ctx, league, team, lineups.get(team._id)!, rules, gameModeOf(rules), gameweek, played);
+    });
   } catch (error: unknown) {
-    failures.push(`Gameweek ${gameweek}: ${logFailure(`${leagueLabel(league)}'s auto team couldn't run at gameweek ${gameweek}'s deadline`, error)}`);
+    return [`Gameweek ${gameweek}: ${logFailure(`${leagueLabel(league)}'s auto team couldn't run at gameweek ${gameweek}'s deadline`, error)}`];
   }
-  return failures;
 }
 
 /** One team's step at the deadline: its lineup set only in a gameweek the league `played`, and its

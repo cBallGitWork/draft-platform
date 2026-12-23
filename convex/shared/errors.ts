@@ -29,3 +29,15 @@ export async function outcomeOf<Ok extends { ok: true }>(
     return { ok: false, error: logFailure(failureWords, error) };
   }
 }
+
+/** Runs a scheduled job's `work`, a mutation of its own (`ctx.runMutation`), so one that fails on an
+ *  error keeps nothing it wrote. Convex never runs a failed job again, so the failure is logged under
+ *  `failureWords` and `tell` handed its message, to schedule another job that tells of it: that one
+ *  still can when this one is past a Convex limit. */
+export async function orTell(failureWords: string, work: () => Promise<null>, tell: (error: string) => Promise<unknown>): Promise<void> {
+  try {
+    await work();
+  } catch (error: unknown) {
+    await tell(logFailure(failureWords, error));
+  }
+}
