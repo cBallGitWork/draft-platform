@@ -1,12 +1,11 @@
 // The writes scripts/past-season.mjs loads a past season with, through `convex run`: the season's
 // old rows cleared a page at a time, then its rows added a batch at a time; its match rows, and its
 // FPL players with their names and clubs (#3090). Internal, so only a signed-in deployment admin's
-// CLI calls them. Once players are on Sportmonks' ids (S20.34), each man is saved on his through
-// the link, and a man no link places on his stand-in, on the admin's unlinked list (S20.37).
+// CLI calls them. Each man is saved as the file keys him, on FPL's code: past seasons are to be
+// reloaded from Sportmonks instead (S20.40), so never load one this way once players are on its ids.
 
 import { v } from "convex/values";
 import { internalMutation, type MutationCtx } from "../_generated/server";
-import { onPlayerKey } from "../football/sportmonks/savedPlayerCodes";
 import { pastSeasonPlayer, pastSeasonRow } from "../schema";
 import { PAST_ROWS_ADDED_MOST, PAST_ROWS_CLEARED } from "./pastSeasonLimits";
 
@@ -43,9 +42,8 @@ export const addRows = internalMutation({
   returns: v.number(),
   handler: async (ctx, { rows }) => {
     checkBatch(rows.length);
-    const placed = await onPlayerKey(ctx, "pastPlayerMatchStats", rows);
-    for (const row of placed) await ctx.db.insert("pastPlayerMatchStats", row);
-    return placed.length;
+    for (const row of rows) await ctx.db.insert("pastPlayerMatchStats", row);
+    return rows.length;
   },
 });
 
@@ -62,8 +60,7 @@ export const addPlayers = internalMutation({
   returns: v.number(),
   handler: async (ctx, { players }) => {
     checkBatch(players.length);
-    const placed = await onPlayerKey(ctx, "pastSeasonPlayers", players);
-    for (const player of placed) await ctx.db.insert("pastSeasonPlayers", player);
-    return placed.length;
+    for (const player of players) await ctx.db.insert("pastSeasonPlayers", player);
+    return players.length;
   },
 });

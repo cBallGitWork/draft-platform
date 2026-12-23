@@ -3,8 +3,7 @@ import { internal } from "../_generated/api";
 import { internalMutation, type MutationCtx } from "../_generated/server";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { ERASED_EMAIL } from "../shared/siteMark";
-import type { Row } from "../football/sportmonks/playerSwitchRows";
-import { EMAIL_TABLES, rewritePage, rowOnEmail, type EmailTable } from "./emailMove";
+import { EMAIL_TABLES, rewritePage, rowOnEmail, type EmailTable, type Row } from "./emailMove";
 
 // Erasing a deleted account's email (spec/25 S25.11, first half; #3374, part of #3040): every place
 // `EMAIL_PLACES` lists holding it holds `ERASED_EMAIL` instead, a page at a time as the email move

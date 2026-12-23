@@ -187,7 +187,7 @@ describe("spec/24's assist rules, one example each", () => {
   });
 });
 
-describe("names fold as fplLinks' nameWords folds them (#2827)", () => {
+describe("names fold as nameWords folds them (#2827)", () => {
   test("S24.4: a side Sportmonks names with & is the side commentary names with \"and\"", () => {
     const read = match([[10, "Danny Welbeck", HOME], [11, "Kaoru Mitoma", HOME]], ["Brighton & Hove Albion", "Fulham"], { minute: 61, playerId: 10 }, [
       [60, "Attempt saved. Kaoru Mitoma (Brighton and Hove Albion) right footed shot from outside the box is saved."],

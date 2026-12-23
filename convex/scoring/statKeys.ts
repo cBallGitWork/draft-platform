@@ -27,6 +27,12 @@ export {
  *  long, in base scoring and in Park the bus alike. */
 export const CLEAN_SHEET_MINUTES = 60;
 
+/** The site's two half-time stats, worked out from the match's half-time score, as no feed
+ *  sends either per player: whether his club had let none in at half-time (1 or 0), and how many it had.
+ *  Only a starter gets them (Craig, 9 Nov 2026, on #990: Keep it tight early "goes by his club's
+ *  half-time score for anyone who started; a bench player who comes on scores nothing from it"). */
+export const HALF_TIME_STATS = { cleanSheet: "clean_sheet_half_time", goalsConceded: "goals_conceded_half_time" } as const;
+
 /** Sendings-off for a second yellow, which cost what a straight red does (spec/14 `S14.27`). */
 export const SECOND_YELLOWS = "second_yellow";
 export const SHOTS = "total_scoring_att";

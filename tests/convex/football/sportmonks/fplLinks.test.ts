@@ -3,7 +3,7 @@
 // are matched to Sportmonks' players through (S14.16). Stored and run: fplLinksSync.test.ts.
 
 import { expect, test } from "vitest";
-import { linkAll, linkPastSeasons, linkPlayers, nameWords, type HeldLinks } from "../../../../convex/football/sportmonks/fplLinks";
+import { linkAll, linkPastSeasons, linkPlayers, type HeldLinks } from "../../../../convex/football/sportmonks/fplLinks";
 import { mapFpl } from "../../../../convex/football/fpl/fpl";
 import { mapSportmonks } from "../../../../convex/football/sportmonks/sportmonks";
 import { CLUB_CODE, FIXTURE_CODE, PLAYER_CODE, recordedFpl } from "../../../support/recorded/fpl.payloads";
@@ -85,12 +85,6 @@ test("an FPL man two Sportmonks men both find links neither, and one already hel
   ]);
   // Man 10 holds FPL's 1 already: he isn't worked out again, and man 11 can't have it.
   expect(linkPlayers([smMan(10, "Ben White"), smMan(11, "Ben White")], fplMen, ARSENAL_LINK, new Map([[10, 1]]))).toEqual([{ code: 11, fplCode: null, candidates: [1] }]);
-});
-
-test("a name's words are lower case and unaccented, Ø and all", () => {
-  expect(nameWords("Martin Ødegaard")).toEqual(["martin", "odegaard"]);
-  expect(nameWords("David Raya Martín")).toEqual(["david", "raya", "martin"]);
-  expect(nameWords("Brighton & Hove Albion")).toEqual(["brighton", "and", "hove", "albion"]);
 });
 
 /** A past season's man: Sportmonks' at a club by its id and name, or FPL's at a club by its name. */

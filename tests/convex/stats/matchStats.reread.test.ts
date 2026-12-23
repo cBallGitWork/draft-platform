@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
-import { HALF_TIME_STATS } from "../../../convex/football/premierLeague/plMatch";
+import { HALF_TIME_STATS } from "../../../convex/scoring/statKeys";
 import { statValue } from "../../../convex/stats/matchRecords";
 import {
   FULL_TIME_READ,

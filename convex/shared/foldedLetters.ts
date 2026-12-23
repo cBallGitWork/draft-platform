@@ -1,6 +1,6 @@
 // A name's letters folded plain, so "odegaard" is Ødegaard: the one fold Find shares (Scouting's
 // name box, src/scouting/findPlayers.ts, and the draft room's, src/draft/playersView.ts) with the
-// Sportmonks name matching (football/sportmonks/fplLinks.ts's `nameWords`). Pure.
+// Sportmonks name matching (`nameWords`, for the commentary's names in football/sportmonks/sportmonksAssists.ts). Pure.
 
 /** Letters no accent-stripping splits off: "Ødegaard" is "odegaard". */
 const LETTERS: Readonly<Record<string, string>> = { ø: "o", æ: "ae", œ: "oe", ß: "ss", ł: "l", đ: "d", ð: "d", þ: "th", ı: "i" };
@@ -12,4 +12,12 @@ export function folded(words: string): string {
     .replace(/\p{M}/gu, "")
     .toLowerCase()
     .replace(/\P{ASCII}/gu, (letter) => LETTERS[letter] ?? letter);
+}
+
+/** A name's words, lower case and unaccented: "Martin Ødegaard" is ["martin", "odegaard"]. */
+export function nameWords(name: string): string[] {
+  return folded(name)
+    .replace(/&/g, " and ")
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
 }

@@ -1,14 +1,12 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import { internalAction, internalQuery } from "../_generated/server";
-import { PLAYERS_MOST } from "../football/sportmonks/fplLinksSync";
 import { sportmonksPositionsOf } from "../football/sportmonks/sportmonksPositions";
 import type { Position } from "../positions/positionTables";
 import { position } from "../schema";
 import { latestSiteScoring } from "../scoring/siteVersions";
 import { scoringSetShape, type StoredScoringSet } from "../scoring/scoringSetShape";
 import { takeAllOrThrow } from "../shared/cappedRead";
-import { savedSetting } from "../shared/platformSettingRows";
 import { pastStarts } from "./balanceLabRun";
 import { backtestLines, roleAverages, roleBacktest, type RoleAverage } from "./roleBacktest";
 
@@ -21,34 +19,21 @@ import { backtestLines, roleAverages, roleBacktest, type RoleAverage } from "./r
 // than 0.25 off its target. A session Craig watches runs it, commits that file and puts any refit
 // in a patch (Craig, 17 Nov 2026, on #1446).
 
-/** Each Premier League man linked to FPL's code (#1421), by the key past rows are on: that code
- *  while players are on FPL's codes, his Sportmonks id once the switch has converted them (S20.34).
- *  His Sportmonks positions, none where Sportmonks has given him none yet. */
+/** The most men's positions read whole: every man in this season's and past seasons' squads, in
+ *  each competition read for positions, with room. More throws, never a silent cut. */
+const POSITIONS_MOST = 5000;
+
+/** Each man whose positions are held, by his Sportmonks id, the key past rows are on (S20.39): the
+ *  positions Sportmonks' starts and label give him. */
 export const matchedPositions = internalQuery({
   args: {},
   returns: v.array(v.object({ player: v.number(), positions: v.array(position) })),
   handler: async (ctx) => {
-    const links = await takeAllOrThrow(
-      ctx.db.query("sportmonksFplLinks").withIndex("by_kind_and_code", (q) => q.eq("kind", "player")),
-      PLAYERS_MOST,
-      `More than ${PLAYERS_MOST} men are linked to FPL's codes`,
-    );
-    const onSportmonksIds = (await savedSetting(ctx, "playerKey")) === "sportmonksId";
-    return Promise.all(
-      links.flatMap(({ code, fplCode }) => {
-        if (fplCode === null) return [];
-        return [
-          ctx.db
-            .query("playerPositions")
-            .withIndex("by_code", (q) => q.eq("code", code))
-            .unique()
-            .then((row) => ({
-              player: onSportmonksIds ? code : fplCode,
-              positions: row === null ? [] : sportmonksPositionsOf(row.starts, row.plLabel ?? null).positions.map(({ position }) => position),
-            })),
-        ];
-      }),
-    );
+    const held = await takeAllOrThrow(ctx.db.query("playerPositions"), POSITIONS_MOST, `More than ${POSITIONS_MOST} men's positions are held`);
+    return held.map(({ code, starts, plLabel }) => ({
+      player: code,
+      positions: sportmonksPositionsOf(starts, plLabel ?? null).positions.map(({ position }) => position),
+    }));
   },
 });
 

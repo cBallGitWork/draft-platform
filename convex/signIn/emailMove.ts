@@ -5,7 +5,6 @@ import { internalMutation, type MutationCtx } from "../_generated/server";
 import { hasEnded } from "../joining/liveInvites";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { ERASED_EMAIL, personMark } from "../shared/siteMark";
-import type { Row } from "../football/sportmonks/playerSwitchRows";
 import { admitEmail, isAllowed } from "./allowedEmails";
 
 // Moving a person from one email to another (spec/25 S25.6, S25.7; #3370, part of #3039): every
@@ -65,6 +64,9 @@ export const NOT_MOVED = {
   "leagueEvents.event.from": "a renamed team's old name",
   "leagueEvents.event.to": "a renamed team's new name",
 } as const;
+
+/** A saved row of any table, its fields read by name. */
+export type Row = Record<string, unknown>;
 
 /** A row's fields that move only while still waiting: an ended invite or a decided join request
  *  stays at the address it was for. */

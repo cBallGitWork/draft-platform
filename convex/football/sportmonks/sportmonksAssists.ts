@@ -4,15 +4,15 @@
 // assister, or none, the rule that gave it, and whether the rules settle it or it is a dubious goal
 // for the admin (`S24.12` to `S24.14`). Pure: a match's events, commentary and lineups in.
 // How the commentary is read was set by the back-test of 28 Nov 2026 (257 of 271 FPL assists, PL
-// gameweeks 1 to 11, run before names were folded with fplLinks' `nameWords`; #2832 re-runs it): look back a minute from the goal line for the nearest shot line by the
+// gameweeks 1 to 11, run before names were folded with `nameWords`; #2832 re-runs it): look back a minute from the goal line for the nearest shot line by the
 // commentary's `order`, the line before the goal on a tie, skipping a shot a later corner followed.
 
 import type { Infer } from "convex/values";
 import type { ruledAssist } from "../../schema";
+import { nameWords } from "../../shared/foldedLetters";
 import { ASSIST_RULE, type AssistRule } from "./sportmonksAssistRule";
 import { SM_EVENT_TYPE } from "./sportmonksCommentary";
 import { FREE_KICK_WON_LINE, MISS_LINE, WOODWORK_LINE } from "./sportmonksCommentLines";
-import { nameWords } from "./fplLinks";
 import { SPORTMONKS_STAT_IDS } from "./sportmonksStats";
 import type { SportmonksComment, SportmonksEvent, SportmonksMan } from "./sportmonksMatch";
 
@@ -47,7 +47,7 @@ const HANDBALL_LINE = /^Penalty conceded by (.+?) \(([^)]+)\) with a hand ball/;
 const ASSISTED_BY = /Assisted by (.+?)(?= with | following |\.\s*$|\. |$)/;
 const MISTAKE = /\b(?:error|mistake|slips|loses possession|poor pass|bad pass)\b/i;
 const WINS_BALL = /\b(?:wins the ball|wins possession|dispossesses|intercepts)\b/i;
-/** A name's words as fplLinks folds them, an apostrophe dropped rather than split on, so "O'Brien"
+/** A name's words as `nameWords` folds them, an apostrophe dropped rather than split on, so "O'Brien"
  *  and "O’Brien" are one surname, never "Brien". */
 const wordsOf = (name: string): string[] => nameWords(name.replace(/['’]/g, ""));
 const GOAL_TYPES: ReadonlySet<number> = new Set([SM_EVENT_TYPE.goal, SM_EVENT_TYPE.penaltyGoal, SM_EVENT_TYPE.ownGoal]);

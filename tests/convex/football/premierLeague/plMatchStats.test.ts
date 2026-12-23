@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { codesByOpta } from "../../../../convex/football/feedIds";
-import { HALF_TIME_STATS, halfTimeStats, plStatLines, plStats } from "../../../../convex/football/premierLeague/plMatch";
+import { halfTimeStats, plStatLines, plStats } from "../../../../convex/football/premierLeague/plMatch";
+import { HALF_TIME_STATS } from "../../../../convex/scoring/statKeys";
 import type { RawPlFixture, RawPlPlayerStats } from "../../../../convex/football/premierLeague/premierLeague";
 import { fplElementsWithout, FULL_STATS, hullEvertonReads, MATCH, recordedGw6, recordedPlFixture } from "../../../support/recorded/gw6.payloads";
 

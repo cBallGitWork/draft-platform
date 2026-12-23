@@ -145,7 +145,7 @@ export const STAT_CATALOGUE: readonly CatalogueStat[] = [
   { stat: SHOTS_BLOCKED, name: "Blocked scoring att", shortCode: "BSA" },
   { stat: "carries", name: "Carries", shortCode: "C" },
   { stat: DRIBBLED_PAST, name: "Challenge lost", shortCode: "CL" },
-  // Worked out from the half-time score, a starter's only (plMatch.ts's HALF_TIME_STATS; #990).
+  // Worked out from the half-time score, a starter's only (statKeys.ts's HALF_TIME_STATS; #990).
   { stat: "clean_sheet_half_time", name: "Clean sheet at half-time", shortCode: "CSHT" },
   { stat: CLEAN_SHEETS, name: "Clean sheets", shortCode: "CS" },
   { stat: "clearance_off_line", name: "Clearance off line", shortCode: "COL" },

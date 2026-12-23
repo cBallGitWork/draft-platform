@@ -9,7 +9,7 @@
 
 import type { Infer } from "convex/values";
 import type { sportmonksLinkKind } from "../../schema";
-import { folded } from "../../shared/foldedLetters";
+import { nameWords } from "../../shared/foldedLetters";
 
 /** What is linked: a club, a man or a match. */
 export type LinkKind = Infer<typeof sportmonksLinkKind>;
@@ -31,14 +31,6 @@ export type HeldLinks = Record<LinkKind, ReadonlyMap<number, number>>;
 const CLUB_FILLER = new Set(["fc", "afc"]);
 /** A club-name word FPL shortens: "Sheffield Utd" is "Sheffield United". */
 const CLUB_WORDS: Readonly<Record<string, string>> = { utd: "united" };
-
-/** A name's words, lower case and unaccented: "Martin Ødegaard" is ["martin", "odegaard"]. */
-export function nameWords(name: string): string[] {
-  return folded(name)
-    .replace(/&/g, " and ")
-    .split(/[^a-z0-9]+/)
-    .filter(Boolean);
-}
 
 const joined = (words: string[]) => words.join(" ");
 const clubWords = (name: string) => nameWords(name).flatMap((word) => (CLUB_FILLER.has(word) ? [] : [CLUB_WORDS[word] ?? word]));

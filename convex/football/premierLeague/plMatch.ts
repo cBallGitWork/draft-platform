@@ -4,6 +4,7 @@
 // sheet and sums a few stats, where this keeps the place and every stat as the feed names it.
 // Players and matches come out on the keys their kinds are on, through the bridge in `feedIds.ts`.
 
+import { HALF_TIME_STATS } from "../../scoring/statKeys";
 import { errorMessage } from "../../shared/errors";
 import { fixtureCodeIn, matchPlayers, namedMen, type MatchIds, type UnmatchedPlayer } from "../feedIds";
 import {
@@ -117,12 +118,6 @@ export function plStats(read: RawPlPlayerStats): Record<string, number> {
   }
   return stats;
 }
-
-/** The site's two half-time stats, worked out from the fixture's half-time score, as Opta sends
- *  neither per player: whether his club had let none in at half-time (1 or 0), and how many it had.
- *  Only a starter gets them (Craig, 9 Nov 2026, on #990: Keep it tight early "goes by his club's
- *  half-time score for anyone who started; a bench player who comes on scores nothing from it"). */
-export const HALF_TIME_STATS = { cleanSheet: "clean_sheet_half_time", goalsConceded: "goals_conceded_half_time" } as const;
 
 /** The phases from which half-time's score is settled. */
 const HALF_TIME_REACHED: ReadonlySet<string | undefined> = new Set([PL_HALF_TIME_PHASE, PL_SECOND_HALF_PHASE, PL_FULL_TIME_PHASE]);

@@ -2,9 +2,10 @@
 // can match a man who has since left the Premier League to a Sportmonks man (Craig, 8 Dec 2026, on
 // #3022: "remember we are getting away from fpl"). Shaped from the season's FPL player list the
 // copy already reads (pastSeasonRows.ts), and stored with the season by scripts/past-season.mjs.
-// Pure, importing at runtime only pastSeasonRows.ts (by its file name), so the script reads it in
-// plain Node.
+// Imports at runtime only pastSeasonRows.ts (by its file name), so the script reads it in plain
+// Node. The shaping is pure; `pastFplMan` reads a stored man back.
 
+import type { QueryCtx } from "../_generated/server";
 import { fplPlayers, isRecord } from "./pastSeasonRows.ts";
 
 /** One man in the season's FPL list, as pastSeasonPlayers stores him. */
@@ -56,4 +57,13 @@ export function pastSeasonPlayers(season: number, bootstrap: unknown, clubs: Rea
       ...(typeof born === "string" && born !== "" ? { birthDate: born } : {}),
     };
   });
+}
+
+/** A man in a past season's stored list by his key, the latest season's where several hold him. */
+export function pastFplMan(ctx: QueryCtx, playerCode: number) {
+  return ctx.db
+    .query("pastSeasonPlayers")
+    .withIndex("by_playerCode_and_season", (q) => q.eq("playerCode", playerCode))
+    .order("desc")
+    .first();
 }

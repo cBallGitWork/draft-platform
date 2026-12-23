@@ -9,9 +9,8 @@
 // added to the count Sportmonks sends (`S24.15`). Pure; sportmonksLive.ts stores what it gives.
 
 import type { ScoreRead } from "../scoreReads";
-import { CLEAN_SHEET_MINUTES } from "../../scoring/statKeys";
+import { CLEAN_SHEET_MINUTES, HALF_TIME_STATS } from "../../scoring/statKeys";
 import { ASSISTS, CLEAN_SHEETS, FOR_BEING_ON, MINUTES_STAT, type PlayerMatchRecord } from "../../stats/matchRecords";
-import { HALF_TIME_STATS } from "../premierLeague/plMatch";
 import { assistsToAdd, type RuledAssist } from "./sportmonksAssists";
 import { SM_EVENT_TYPE } from "./sportmonksCommentary";
 import { SPORTMONKS_STAT_IDS } from "./sportmonksStats";

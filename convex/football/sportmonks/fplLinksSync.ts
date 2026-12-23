@@ -1,6 +1,7 @@
 import { v, type Infer } from "convex/values";
 import type { Doc } from "../../_generated/dataModel";
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "../../_generated/server";
+import { pastFplMan } from "../../pastSeasons/pastSeasonPlayers";
 import { keepScoutingPlayer } from "../../scouting/scoutingPlayers";
 import { takeAllOrThrow } from "../../shared/cappedRead";
 import { savedSetting } from "../../shared/platformSettingRows";
@@ -22,7 +23,7 @@ import { PREMIER_LEAGUE, premierLeagueOnly } from "../../shared/competitions";
 /** The most rows of each kind read whole: a season's 20 clubs, their squads' several hundred men
  *  and 380 matches (every season's held, past ones too), with room for clubs relegated and men gone. */
 const CLUBS_MOST = 200;
-export const PLAYERS_MOST = 5000;
+const PLAYERS_MOST = 5000;
 export const MATCHES_MOST = 2000;
 const LINKS_MOST = CLUBS_MOST + PLAYERS_MOST + MATCHES_MOST;
 
@@ -213,10 +214,10 @@ export async function linkedOf(ctx: QueryCtx, kind: LinkKind, most: number, what
 
 const keyLinks = v.union(v.null(), v.array(v.object({ code: v.number(), fplCode: v.number() })));
 
-/** What FPL's reads (S20.34, `keyedPlayers` in feedIds.ts) and a past season's load hand players
- *  over on: null while the `playerKey` setting is FPL's code, until the players switch (#3018)
- *  sets it, otherwise every man's link. */
-export const playerKeyLinks = async (ctx: QueryCtx) => ((await savedSetting(ctx, "playerKey")) === "sportmonksId" ? await linkedMen(ctx) : null);
+/** What FPL's reads (S20.34, `keyedPlayers` in feedIds.ts) hand players over on: null while
+ *  the `playerKey` setting is FPL's code, until the players switch (#3018) sets it, otherwise every
+ *  man's link. */
+const playerKeyLinks = async (ctx: QueryCtx) => ((await savedSetting(ctx, "playerKey")) === "sportmonksId" ? await linkedMen(ctx) : null);
 export const playerKeys = internalQuery({ args: {}, returns: keyLinks, handler: (ctx) => playerKeyLinks(ctx) });
 
 /** What FPL's reads hand clubs over on (S20.34, `keyedClubs` in feedIds.ts): null while the
@@ -240,15 +241,6 @@ export const matchKeys = internalQuery({
 /** Every club linked to FPL's code for it: its Sportmonks id and that code. */
 export function linkedClubs(ctx: QueryCtx): Promise<{ code: number; fplCode: number }[]> {
   return linkedOf(ctx, "club", CLUBS_MOST, "clubs");
-}
-
-/** A man in a past season's FPL list by his code, the latest season's where several hold him. */
-export function pastFplMan(ctx: QueryCtx, playerCode: number) {
-  return ctx.db
-    .query("pastSeasonPlayers")
-    .withIndex("by_playerCode_and_season", (q) => q.eq("playerCode", playerCode))
-    .order("desc")
-    .first();
 }
 
 const unlinkedRow = v.object({

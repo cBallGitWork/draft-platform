@@ -35,7 +35,7 @@ import {
 // the live feed's own key (statCatalogueList.ts); failed long balls and crosses are the roles' own
 // stats (FIRST_ROLE_OWN_STATS).
 // Keep it tight early scores his club's half-time score, for starters only (Craig, 9 Nov 2026):
-// the two half-time stats only a starter's record holds (plMatch.ts's HALF_TIME_STATS).
+// the two half-time stats only a starter's record holds (statKeys.ts's HALF_TIME_STATS).
 
 type InstructionScoring = NonNullable<StoredScoringSet["instructions"]>[number];
 type InstructionLine = InstructionScoring["lines"][number];

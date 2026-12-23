@@ -1,8 +1,9 @@
 import { v } from "convex/values";
 import { internal } from "../../_generated/api";
 import { internalAction, internalMutation, internalQuery, type ActionCtx } from "../../_generated/server";
+import { pastFplMan } from "../../pastSeasons/pastSeasonPlayers";
 import { logFailure } from "../../shared/errors";
-import { linkOf, noteFplCode, pastFplMan } from "./fplLinksSync";
+import { linkOf, noteFplCode } from "./fplLinksSync";
 import { heldUnlinked } from "./savedPlayerCodes";
 import { getData, playerSearchUrl, sportmonksToken } from "./sportmonks";
 import { SPORTMONKS, type RawPlayer } from "./sportmonksRaw";

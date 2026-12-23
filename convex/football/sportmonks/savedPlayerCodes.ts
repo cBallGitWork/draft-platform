@@ -1,12 +1,13 @@
 import { v } from "convex/values";
 import { internal } from "../../_generated/api";
 import { internalAction, internalMutation, internalQuery, type ActionCtx, type MutationCtx, type QueryCtx } from "../../_generated/server";
+import { pastFplMan } from "../../pastSeasons/pastSeasonPlayers";
 import { takeAllOrThrow } from "../../shared/cappedRead";
 import { londonHour } from "../../shared/moments";
 import { DAILY_RUN_UK_HOUR } from "../../shared/feedSchedule";
 import { readFplBootstrap } from "../fpl/fpl";
-import { linkedMen, pastFplMan, playerKeyLinks } from "./fplLinksSync";
-import { PLAYER_CODE_TABLES, playerCodesOf, rowOnSportmonksIds, type PlayerCodeTable } from "./playerSwitchRows";
+import { linkedMen } from "./fplLinksSync";
+import { PLAYER_CODE_TABLES, playerCodesOf, type PlayerCodeTable } from "./playerSwitchRows";
 import { sportmonksToken } from "./sportmonks";
 
 // While players are on FPL's codes, every FPL player code saved league data still holds that no
@@ -221,19 +222,6 @@ export function noteUnplaced(table: PlayerCodeTable | "players", row: Record<str
   const codes = table === "players" ? [row.code as number] : playerCodesOf(table, row);
   const name = typeof row.fullName === "string" ? row.fullName : undefined;
   for (const code of codes) if (!sportmonksIds.has(code)) unplaced.set(code, name ?? unplaced.get(code));
-}
-
-/** A past season's `rows` (pastSeasonLoad.ts) as `table` saves them: as they come while players are
- *  on FPL's codes; otherwise each on Sportmonks' ids (S20.34), a man no link places on his stand-in
- *  and on the admin's list till linked (S20.37). */
-export async function onPlayerKey<Row extends Record<string, unknown>>(ctx: MutationCtx, table: PlayerCodeTable, rows: readonly Row[]): Promise<readonly Row[]> {
-  const links = await playerKeyLinks(ctx);
-  if (links === null) return rows;
-  const keys = new Map(links.map(({ code, fplCode }) => [fplCode, code]));
-  const unplaced = new Map<number, string | undefined>();
-  for (const row of rows) noteUnplaced(table, row, keys, unplaced);
-  for (const [fplCode, standIn] of await standInKeys(ctx, unplaced)) keys.set(fplCode, standIn);
-  return rows.map((row) => rowOnSportmonksIds(table, row, keys));
 }
 
 /** What the admin links before the switch: each unlinked FPL code saved league data holds, his name
