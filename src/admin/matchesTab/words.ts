@@ -31,4 +31,4 @@ export const noMovesWords = "None moved.";
 export const moveLogWords = ({ from, to }: { from: number | null; to: number | null }) =>
   to === null ? `${gameweekOrNoneWords(from)}, undone` : `${gameweekOrNoneWords(from)} to ${gameweekOrNoneWords(to)}`;
 /** Past the newest the log shows, said as the late corrections say it. */
-export { moreCorrectionsWords as moreMovesWords } from "../words";
+export { newestShownWords as moreMovesWords } from "../words";

@@ -13,30 +13,30 @@ import { Pitch, type Moving } from "./pitch/Pitch";
 import { PITCH_ROOM_STYLE } from "../../ui/pitch/pitchMarkings";
 import { useFormationPicks } from "./useFormationPicks";
 import { SelectionTable } from "./SelectionTable";
+import { refusalBesides, standingIssue } from "./standing";
 import { useLineupEdits } from "./useLineupEdits";
 import { useTacticsHand } from "./useTacticsHand";
 import { RunsSwitch, TacticsToolbar } from "./TacticsControls";
 import { TacticsPlayerPanel } from "./widgets/PlayerPanel";
 import { RoleCardWindow } from "./roleCard/RoleCard";
-import { LineupCheck, OpponentWidget, TeamInstructionsWidget } from "./widgets/SideWidgets";
+import { InstructionsWidget } from "./widgets/InstructionsWidget";
 import type { MyTeamSeam } from "../seam";
 import type { OpenTactics } from "./seam";
-import { joinedBenchWords, movingHintWords, onTheBenchWords, pickHintWords, pitchTitle, refusalWords, runsExplained, SELECTION_TITLE, startingWords } from "./words";
+import { joinedBenchWords, movingHintWords, pickHintWords, pitchTitle, refusalWords, SELECTION_TITLE, startingWords } from "./words";
 
-// The Tactics tab's lineup, once it has loaded (TacticsPage.tsx): the toolbar, then the pitch with
-// the lineup check under it, the Selection table beside it with the bench in order, and down the
-// right the selected player's panel, the team tactic and the gameweek's opponent. Under the
-// toolbar opens the formation window or a starter's role card (#848), one at a time.
+// The Tactics tab's lineup, once it has loaded (TacticsPage.tsx): the toolbar, then the pitch, the
+// Selection table beside it with the bench in order, and down the right the selected player's panel
+// and the two team instructions picked. Under the toolbar opens the formation window or a starter's
+// role card (#848), one at a time.
 
-type EditorProps = { league: LeagueSummary; teamName: string; tactics: OpenTactics; seam: MyTeamSeam; opened: number | undefined; now: number };
+type EditorProps = { league: LeagueSummary; tactics: OpenTactics; seam: MyTeamSeam; opened: number | undefined; now: number };
 
-export function LineupEditor({ league, teamName, tactics, seam, opened, now }: EditorProps) {
+export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps) {
   const squad = useMemo(() => new Map(tactics.squad.map((member) => [member.playerCode, member])), [tactics.squad]);
   const opening = useMemo(() => openingLineup(tactics), [tactics]);
-  // Next fixtures and points, from the Squad tab's read, and the league's table for the opponent.
+  // Matches and points, from the Squad tab's read.
   const teamSquad = seam.useTeamSquad(league.leagueId);
   const season = useMemo(() => (teamSquad === undefined ? undefined : new Map(teamSquad.players.map((row) => [row.code, row]))), [teamSquad]);
-  const table = seam.useLeagueTable(league.leagueId);
   const heldDescriptions = seam.useFormationDescriptions();
   // The player the address names has his panel open at first, unless he isn't in the squad.
   const hand = useTacticsHand(opened !== undefined && squad.has(opened) ? opened : null);
@@ -81,7 +81,7 @@ export function LineupEditor({ league, teamName, tactics, seam, opened, now }: E
     onSwap: (playerCode) => {
       if (picked !== null) change(swapped(draft, picked.playerCode, playerCode, ratingsOf, rules.positionsOf), picked.playerCode);
     },
-    // A refused drop says why in the line under the toolbar (spec/05; Craig, 4 Nov 2026).
+    // A refused drop says why in the toolbar's row (spec/05; Craig, 4 Nov 2026).
     onDrop: (target) => {
       if (picked === null) return;
       const outcome = dropOutcome(draft, picked.playerCode, target, rules);
@@ -140,7 +140,8 @@ export function LineupEditor({ league, teamName, tactics, seam, opened, now }: E
         onQuickPick={() => edits.edit(quickPick(draft, shape, tactics.squad))}
         saved={edits.saved}
         switchedNote={edits.switchedNote}
-        problem={edits.problem}
+        problem={refusalBesides(edits.problem, draft, squad, tactics.areaLimits)}
+        standing={standingIssue(draft, squad, tactics.areaLimits)}
         cells={shape}
         instructions={tactics.instructions}
         picked={instructions}
@@ -177,6 +178,8 @@ export function LineupEditor({ league, teamName, tactics, seam, opened, now }: E
           presets={tactics.presets}
           classicFormations={tactics.classicFormations}
           heldDescriptions={heldDescriptions}
+          instructions={tactics.instructions}
+          inForce={instructions}
           inUse={inUse}
           draft={draft}
           rules={rules}
@@ -196,34 +199,20 @@ export function LineupEditor({ league, teamName, tactics, seam, opened, now }: E
           scrolled to, its whole length shows; the Selection table beside it takes the rest, and the
           widgets the right; on a phone each goes under the one before. */}
       <div style={PITCH_ROOM_STYLE} className="pitch-room flex flex-wrap items-start gap-2">
-        <div className="flex min-w-0 basis-pitch-panel flex-col gap-2">
-          <Panel title={pitchTitle(inUse)} aside={<RunsSwitch shown={runsShown} onChange={setRunsShown} />}>
-            <p role="status" className="sr-only">
-              {picked === null ? pickHintWords : movingHintWords(picked.name, picked.positions)}
-            </p>
-            <div className="p-2">
-              <Pitch draft={draft} squad={squad} moving={moving} slots={shape} runs={tactics.runs} runsShown={runsShown} ratingsOf={ratingsOf} season={season} gameweek={tactics.gameweek} />
-            </div>
-            <p className="px-2 pb-2 text-muted">{runsExplained}</p>
-          </Panel>
-          <LineupCheck
-            draft={draft}
-            squad={squad}
-            areaLimits={tactics.areaLimits}
-            onSelect={hand.showPanel}
-          />
-        </div>
+        <Panel title={pitchTitle(inUse)} aside={<RunsSwitch shown={runsShown} onChange={setRunsShown} />} className="min-w-0 basis-pitch-panel">
+          <p role="status" className="sr-only">
+            {picked === null ? pickHintWords : movingHintWords(picked.name, picked.positions)}
+          </p>
+          <div className="p-2">
+            <Pitch draft={draft} squad={squad} moving={moving} slots={shape} runs={tactics.runs} runsShown={runsShown} ratingsOf={ratingsOf} />
+          </div>
+        </Panel>
         <Panel
           title={SELECTION_TITLE}
-          aside={
-            <span>
-              <span className={draft.starters.length === STARTER_COUNT ? "text-soft" : "text-event"}>{startingWords(draft.starters.length)}</span>,{" "}
-              <span className="text-soft">{onTheBenchWords(draft.bench.length)}</span>
-            </span>
-          }
+          aside={draft.starters.length < STARTER_COUNT && <span className="text-event">{startingWords(draft.starters.length)}</span>}
           className="min-w-0 grow basis-squad"
         >
-          <SelectionTable draft={draft} squad={squad} season={season} moving={moving} onBenchAt={toBenchAt} ratingsOf={ratingsOf} />
+          <SelectionTable draft={draft} squad={squad} season={season} gameweek={tactics.gameweek} lastGameweek={teamSquad?.lastGameweek} moving={moving} onBenchAt={toBenchAt} ratingsOf={ratingsOf} />
         </Panel>
         <div className="flex min-w-0 grow basis-widgets flex-col gap-2 lg:grow-0">
           {selected !== undefined && selectedPlace !== null && (
@@ -231,14 +220,14 @@ export function LineupEditor({ league, teamName, tactics, seam, opened, now }: E
               leagueId={league.leagueId}
               player={selected}
               place={selectedPlace}
+              gameweek={tactics.gameweek}
               season={season}
               lastGameweek={lastGameweek}
               onClose={() => hand.showPanel(null)}
               onBenchAt={toBenchAt}
             />
           )}
-          <TeamInstructionsWidget formation={inUse} cells={shape} instructions={tactics.instructions} picked={instructions} />
-          <OpponentWidget table={table} teamName={teamName} gameweek={tactics.gameweek} />
+          <InstructionsWidget instructions={tactics.instructions} picked={instructions} />
         </div>
       </div>
     </div>

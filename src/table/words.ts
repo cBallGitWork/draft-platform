@@ -1,7 +1,6 @@
 // What the table and matchups screen says, in one place for Craig to change in the pull request.
 
 import { andListWords } from "../../convex/shared/moments";
-import { seasonName } from "../../convex/shared/time";
 import { FORM_RESULTS } from "../../convex/table/standings";
 import { failedWords, fewestTeamsWords, menuWords, pointsAgainstWords, pointsForWords, signedWords, TABLE_TITLE } from "../shared/words";
 import { gameweekShort, gameweekWords } from "../shared/when/words";
@@ -51,14 +50,6 @@ export const TOTAL_POINTS_PAGE_TITLE = TABLE_TITLE;
 
 /** On the table's plate: the last gameweek it counts, while none is live. */
 export const afterWords = (gameweek: number) => `After ${gameweekShort(gameweek)}`;
-
-/** At the page plate's far end (the approved pictures): the season, then the last gameweek the
- *  table counts, or the gameweek being played while one is live: "2026/27, after GW9",
- *  "2026/27, GW10", or the season alone before any result. */
-export const seasonLineWords = (seasonStartYear: number, latest: { gameweek: number; live: boolean } | undefined) =>
-  latest === undefined
-    ? seasonName(seasonStartYear)
-    : `${seasonName(seasonStartYear)}, ${latest.live ? gameweekShort(latest.gameweek) : `after ${gameweekShort(latest.gameweek)}`}`;
 
 /** Over a gameweek's league games in Matchups (the approved picture); a cup's games follow under
  *  their own head once cups are built. */

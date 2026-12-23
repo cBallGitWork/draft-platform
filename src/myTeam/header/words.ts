@@ -2,7 +2,7 @@
 // place for Craig to change in the pull request.
 
 import { figureWords } from "../../shared/words";
-import { scoreWords } from "../../shared/match/words";
+import { scoreWords, versusWords } from "../../shared/match/words";
 import { gameweekShort, gameweekWords } from "../../shared/when/words";
 import { byeWords, leagueAverageWords } from "../words";
 import { resultOf, type Result, type Winner } from "../../../convex/table/standings";
@@ -28,6 +28,10 @@ const LAST_RESULT_WORDS: Record<Result, string> = { won: "Won", drawn: "Drew", l
 /** Who a game is against, as the band names it. */
 export const againstWords = (against: TeamGame["against"]) =>
   against.kind === "team" ? against.team : against.kind === BYE ? byeWords : leagueAverageWords;
+
+/** Over the opponent in a gameweek of more than one game, which of them shows: "v, 1 of 2". */
+export const opponentOfWords = (game: number, games: number) => `${versusWords}, ${game} of ${games}`;
+export const pickOpponentLabel = (shown: string) => `${shown}. Pick the opponent to show`;
 
 /** The last game: "Won 54–41 v Rovers XI", or its score alone while live. */
 export const lastGameWords = ({ against, score }: TeamGame & { score: NonNullable<TeamGame["score"]> }, mode: Winner) => {

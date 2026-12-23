@@ -5,7 +5,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { instructionLabel, instructionsTitle } from "../../../../src/myTeam/tactics/words";
+import { instructionLabel, INSTRUCTIONS_TITLE } from "../../../../src/myTeam/tactics/words";
 import { league } from "../../../support/src/shell.harness";
 import { OPEN_PICKED } from "../../../support/src/tactics.harness";
 import { openedPitch, pickFormation, SAVED } from "../../../support/src/tacticsScreen.harness";
@@ -59,13 +59,13 @@ describe("team instructions", () => {
     expect(screen.queryByText(/switched to/)).toBeNull();
   });
 
-  it("lists what each side offers, with what it does, the pick marked", async () => {
+  it("shows only the two picked, what each rewards on one line and costs on the next", async () => {
     await openedPitch();
-    const box = screen.getByRole("region", { name: instructionsTitle(null) });
-    const picked = within(box).getAllByRole("listitem").filter((item) => item.getAttribute("aria-current") === "true");
-    expect(picked.map((item) => item.firstChild!.textContent)).toEqual(["Play out from the back", "Keep it tight early"]);
-    expect(within(box).getByText("Rewards the forwards' aerials won; costs the back line's failed long balls.")).toBeTruthy();
-    // Get it wide isn't offered here, so it isn't listed.
-    expect(within(box).queryByText("Rewards crosses; costs failed crosses.")).toBeNull();
+    const box = within(screen.getByRole("region", { name: INSTRUCTIONS_TITLE }));
+    expect(box.getAllByRole("heading", { level: 3 }).map((name) => name.textContent)).toEqual(["Play out from the back Attacking", "Keep it tight early Defending"]);
+    expect(box.getByText("Rewards a clean sheet at half-time")).toBeTruthy();
+    expect(box.getByText("Costs goals let in before half-time")).toBeTruthy();
+    // Boot it is offered, so it is in the toolbar's menu, never here.
+    expect(box.queryByText(/Boot it/)).toBeNull();
   });
 });

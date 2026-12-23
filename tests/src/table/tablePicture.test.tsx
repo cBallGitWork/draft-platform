@@ -5,7 +5,8 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { leagueTableOf } from "../../../src/table/drawnTable";
-import { FIXTURES_TITLE, leagueGamesHead, seasonLineWords } from "../../../src/table/words";
+import { seasonLineWords } from "../../../src/shared/when/words";
+import { FIXTURES_TITLE, leagueGamesHead } from "../../../src/table/words";
 import { openTable } from "../../support/src/tableScreen.harness";
 const scored = (scores: [string, number][]) => ({ scores: new Map([[1, new Map(scores)]]) });
 

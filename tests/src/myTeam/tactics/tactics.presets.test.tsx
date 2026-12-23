@@ -12,6 +12,7 @@ import {
   presetLabel,
   emptySlotLabel,
 } from "../../../../src/myTeam/tactics/words";
+import { menuGlyph } from "../../../../src/shared/controls/words";
 import { rolesOfSlot } from "../../../../convex/lineup/roles";
 import { league } from "../../../support/src/shell.harness";
 import {
@@ -115,12 +116,12 @@ describe("roles (spec/05 Roles; #10; Craig, 26 Oct 2026)", () => {
     expect(screen.queryByRole("button", { name: whoseRole(WHITE.name) })).toBeNull();
   });
 
-  it("the pitch shows the role's short name over his name, never its code, cut to fit with its name on hover (#845, #2649)", async () => {
+  it("the pitch shows the role's short name over his name, never its code, cut only past two lines, with its name on hover (#845, #2649)", async () => {
     await openedPitch();
     await pickRole(SALIBA.name, "Ball-playing centre-back");
     const chip = within(blockOf(SALIBA, SALIBAS_CELL)).getByTitle("Ball-playing centre-back");
-    expect(chip.textContent).toBe("Ball-playing centre-back");
-    expect(chip.className).toContain("truncate");
+    expect(chip.textContent).toBe(`Ball-playing centre-back ${menuGlyph}`);
+    expect(chip.firstElementChild!.className).toContain("line-clamp-2");
     expect(document.activeElement).toBe(roleButton(SALIBA.name));
   });
 

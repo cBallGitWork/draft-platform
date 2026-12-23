@@ -38,8 +38,8 @@ export function MatchBreakdown({ match, shown, clubCode, children }: { match: Pl
       }
     >
       {match.points[shown].total !== null && (
-        <div aria-label={breakdownLabel(match.gameweek)} className="px-3 py-2">
-          <CategoryLines categories={match.points[shown].categories} version={match.version} />
+        <div aria-label={breakdownLabel(match.gameweek)}>
+          <CategoryLines categories={match.points[shown].categories} version={match.version} ruled />
         </div>
       )}
       {override === null && match.role !== undefined && match.points[shown].total !== null && (

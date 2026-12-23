@@ -27,6 +27,7 @@ export const shortlisted = (code: number, name: string, ownerTeamName: string | 
   name,
   fullName: name,
   club: ARSENAL,
+  positions: ["W"],
   ownerTeamName,
   onWaivers: null,
   gone: false,

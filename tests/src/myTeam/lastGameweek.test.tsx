@@ -9,10 +9,10 @@ import { describe, expect, it } from "vitest";
 import type { MatchBreakdown } from "../../../convex/matchup/matchupShape";
 import type { LastGameweek } from "../../../src/myTeam/seam";
 import { notInLineupWords, LAST_GAMEWEEK_HEAD } from "../../../src/myTeam/words";
-import { breakdownMatchWords } from "../../../src/shared/match/words";
+import { adjustmentWords, breakdownMatchWords, roleMadeOfWords, scoredUnderWords, whyWords } from "../../../src/shared/match/words";
 import { openPanelLabel, setRoleWords } from "../../../src/myTeam/squad/words";
 import { closeSelectedLabel } from "../../../src/myTeam/tactics/words";
-import { roleLineLabel } from "../../../src/shared/words";
+import { roleLineLabel, TOTAL_WORDS } from "../../../src/shared/words";
 import { KEEPER_CELL } from "../../support/convex/lineup.harness";
 import { openSquad, PALMER, RAYA, SAKA, squadOf, tacticsWith } from "../../support/src/squadTab.harness";
 
@@ -23,6 +23,7 @@ const lineup = tacticsWith(players, [
   [RAYA, KEEPER_CELL],
 ]);
 
+const GOAL = { stat: "goals_scored", name: "Goals scored", points: 5, why: { actions: 1, value: { shape: "perAction", points: 5 }, pricedBy: { by: "all" }, cut: null } } as const;
 /** His one match last gameweek: a goal at 5, and his role's point. */
 const SAKAS_MATCH: MatchBreakdown = {
   fixtureCode: 801,
@@ -33,7 +34,7 @@ const SAKAS_MATCH: MatchBreakdown = {
   points: 6,
   minutes: 90,
   counted: true,
-  categories: [{ stat: "goals_scored", name: "Goals scored", points: 5, why: { actions: 1, value: { shape: "perAction", points: 5 }, pricedBy: { by: "all" }, cut: null } }],
+  categories: [GOAL],
   role: { name: "Inside forward", points: 1, sides: [{ points: 1, lines: [{ stat: "goals_scored", name: "Goals scored", actions: 1 }] }] },
   override: null,
 };
@@ -59,6 +60,17 @@ describe("S12.44: the Last GW block", () => {
     expect(within(block).getByText(new RegExp(roleLineLabel("Inside forward")))).toBeTruthy();
     expect(within(panel).queryByText("Role last GW")).toBeNull();
     expect(app.myTeam.useLastGameweek).toHaveBeenLastCalledWith(expect.anything(), SAKA.code);
+  });
+
+  it("S12.44: gives each line its own row, its points at the end and its rule under it, with no Total to add up again", async () => {
+    const { panel } = await openSquadPanel(SCORED);
+    const rows = within(lastGameweekIn(panel)).getAllByRole("listitem").map((row) => row.textContent);
+    expect(rows).toEqual([
+      `Goals scored 5${whyWords(GOAL.why)}`,
+      `${roleLineLabel("Inside forward")} ${adjustmentWords(1)}${roleMadeOfWords(SAKAS_MATCH.role!.sides)}`,
+      scoredUnderWords("26_27.4"),
+    ]);
+    expect(within(lastGameweekIn(panel)).queryByText(TOTAL_WORDS)).toBeNull();
   });
 
   it("S12.44: the Tactics panel shows the same block for the man tapped", async () => {

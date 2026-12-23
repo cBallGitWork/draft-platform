@@ -22,6 +22,7 @@ const SOURCES = (process.env.PREVIEW_CHECK_SOURCES ?? "src,convex").split(",");
  *  src/shared/preview.ts's, its players Scouting's). */
 const NEEDLES = {
   "src/app/preview.ts": "preview-sunday-league",
+  "src/app/previewScoutingBeside.ts": null,
   "src/admin/preview.ts": "Nick Woltemade",
   "src/admin/testLeague/preview.ts": "preview-bot-",
   "src/admin/testGameweek/preview.ts": "no gameweek was played",
@@ -47,7 +48,7 @@ const NEEDLES = {
   "src/rules/preview.ts": "preview-rules",
   "src/scoring/preview.ts": null,
   "src/scouting/preview.ts": "Vicario",
-  "src/scouting/scouts/preview.ts": "Fixtures soften after the next two",
+  "src/scouting/scouts/preview.ts": "Two kind ones in three",
   "src/scouting/shortlist/preview.ts": null,
   "src/shared/preview.ts": "preview-pro-league",
   "src/shared/previewDraw.ts": "preview-league",

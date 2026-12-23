@@ -12,7 +12,7 @@ export type Availability = Infer<typeof availability>;
 
 /** What a feed sends with no flag on him, and what a row from before availability holds until the
  *  next football sync fills it. */
-const UNFLAGGED: Availability = "available";
+export const UNFLAGGED: Availability = "available";
 
 interface PlayerAvailability {
   /** What counts: the admin's, if he has set one, else the feed's. */
@@ -47,9 +47,14 @@ export type PlayerFlag = Infer<typeof playerFlagShape>;
 
 /** His flag now: the admin's setting over the feed's, with the feed's reason where he may miss out. */
 export async function flagOf(ctx: QueryCtx, player: Pick<Doc<"players">, "code" | "availability" | "availabilityReason">): Promise<PlayerFlag> {
-  const { availability } = availabilityFrom(player, await settingOf(ctx, player.code));
-  return { availability, availabilityReason: availability === UNFLAGGED ? null : player.availabilityReason || null };
+  return flagFrom(player, availabilityFrom(player, await settingOf(ctx, player.code)).availability);
 }
+
+/** His flag from his row and the availability that counts, for a read that holds both already. */
+export const flagFrom = (player: Pick<Doc<"players">, "availabilityReason">, availability: Availability): PlayerFlag => ({
+  availability,
+  availabilityReason: availability === UNFLAGGED ? null : player.availabilityReason || null,
+});
 
 /** The admin's setting for him, null for none. */
 export function settingOf(ctx: QueryCtx, code: number) {

@@ -10,6 +10,7 @@ import { ADMIN_GUIDE_PATH, ADMIN_PATH } from "../../../src/admin/paths";
 import { adminTabsLabel, guideTabWords } from "../../../src/admin/words";
 import type { GuideSection } from "../../../src/guide/seam";
 import { guideEditWords } from "../../../src/admin/guideTab/words";
+import { pressAndSayYes } from "../../support/src/confirm";
 import { admin, openApp } from "../../support/src/shell.harness";
 
 const entryId = (title: string) => `entry-${title}` as Id<"guideEntries">;
@@ -126,7 +127,7 @@ describe("the Guide tab", () => {
 
   it("S23.13: the admin removes an added entry", async () => {
     const app = openGuideTab();
-    await userEvent.click(within(await entryPanel("The table")).getByRole("button", { name: guideEditWords.removeEntry }));
+    await pressAndSayYes(guideEditWords.removeEntry, guideEditWords.removeEntryAsked("The table"), await entryPanel("The table"));
     expect(app.guide.edits.removeEntry).toHaveBeenCalledWith(entryId("The table"));
   });
 
@@ -209,6 +210,6 @@ describe("the Guide tab", () => {
     app.guide.edits.editEntry.mockResolvedValue("Write the entry first.");
     const panel = await entryPanel("The table");
     await userEvent.click(within(panel).getByRole("button", { name: guideEditWords.save }));
-    expect(await screen.findByText("Write the entry first.")).toBeTruthy();
+    expect(await within(panel).findByText("Write the entry first.")).toBeTruthy();
   });
 });

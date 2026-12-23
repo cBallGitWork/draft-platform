@@ -4,6 +4,7 @@ import { categoryName } from "../../convex/scoring/categories";
 import type { Priced } from "../../convex/scoring/priced";
 import type { OwnStat } from "../../convex/scoring/scoringSet";
 import { STAT_CATALOGUE } from "../../convex/scoring/statCatalogueList";
+import type { Asked } from "../ui/ConfirmButton";
 import { Loading, PAGE_STACK, PageSection, Panel, PanelNote } from "../ui/Panel";
 import { LeagueHeading } from "../leagues/LeagueLinks";
 import { PatchNotesLink } from "../patches/PatchBanner";
@@ -32,6 +33,7 @@ import {
   editorTabsLabel,
   liveTabWords,
   saveDraftWords,
+  saveLiveAsked,
   fractionsReadWords,
   loadingWords,
   perCountSummary,
@@ -84,7 +86,7 @@ function AdminsEditor({ seam, view }: { seam: ScoringSeam; view: ScoringView }) 
   return (
     <>
       <SectionTabButtons label={editorTabsLabel} tabs={EDITOR_TABS} words={TAB_WORDS} chosen={tab} choose={setTab} />
-      {tab === "live" ? <Editor key="live" view={view} save={seam.save} removes={false} /> : <DraftEditor key="draft" seam={seam} view={view} />}
+      {tab === "live" ? <Editor key="live" view={view} save={seam.save} removes={false} bar={{ savedWords, asked: saveLiveAsked }} /> : <DraftEditor key="draft" seam={seam} view={view} />}
       <VersionsPanel versions={view.versions} withdraw={seam.withdraw} />
     </>
   );
@@ -132,7 +134,7 @@ function Editor<Rev>({
   save: (part: Scoring, revision: Rev) => Promise<number | string>;
   readOnly?: boolean;
   removes?: boolean;
-  bar?: { savedWords: (saved: number) => string | null; saveLabel?: string; appliesFrom?: boolean };
+  bar?: { savedWords: (saved: number) => string | null; saveLabel?: string; appliesFrom?: boolean; asked?: Asked };
   after?: (edited: boolean) => ReactNode;
 }) {
   const [picked, choose] = useState(0);

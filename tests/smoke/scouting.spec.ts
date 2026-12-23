@@ -5,11 +5,14 @@
 
 import { expect } from "@playwright/test";
 import { SCOUTING_PATH } from "../../src/frame/menu";
+import { previousPageWords } from "../../src/shared/controls/words";
 import { COMPARE_YOURS_TITLE, compareTakeWords, compareWithYourWords, nameLabel, PLAYERS_TITLE, selectPlayerLabel } from "../../src/scouting/words";
 import { test } from "../support/smoke/errorsTest";
 import { expectPageSound } from "../support/smoke/pageChecks";
 import { previewUrl } from "../support/smoke/previewUrl";
 
+/** How many players a page holds. */
+const PLAYERS_PAGE = 17;
 /** The narrowest window with Scouting's two columns side by side (Tailwind's lg), so its narrowest panel. */
 const NARROWEST_DESK = { width: 1024, height: 900 };
 
@@ -34,6 +37,16 @@ test.describe("Scouting's Players tab, on the dev server's preview", { tag: "@de
     await expect(compare.getByRole("columnheader", { name: /^Salah/ })).toBeVisible();
     await expect(compare.getByRole("columnheader", { name: /^Saka/ })).toBeVisible();
     await expect(compare.getByRole("button", { name: compareTakeWords("pickUp", "Salah", null) })).toBeVisible();
+  });
+
+  test("turns to the next page of players and back", async ({ page }) => {
+    await page.goto(previewUrl(SCOUTING_PATH, "manager"));
+    const list = page.getByRole("region", { name: PLAYERS_TITLE });
+    await expect(list.getByRole("rowheader")).toHaveCount(PLAYERS_PAGE);
+    await list.getByRole("button", { name: /^Next/ }).click();
+    await expect(list.getByRole("link", { name: "Salah", exact: true })).toHaveCount(0);
+    await list.getByRole("button", { name: previousPageWords(PLAYERS_PAGE) }).click();
+    await expect(list.getByRole("link", { name: "Salah", exact: true })).toBeVisible();
   });
 
   // The random clicker found the page 1082 wide at 1064 (nightly-51036010580-1): the compare table

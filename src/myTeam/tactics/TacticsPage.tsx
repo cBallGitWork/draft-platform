@@ -31,7 +31,7 @@ function TacticsBody({ league, teamName, seam, selected }: { league: LeagueSumma
   return (
     <TeamPage league={league} teamName={teamName} seam={seam}>
       {/* Keyed by the gameweek, so a deadline passing mid-edit starts the next one afresh. */}
-      <LineupEditor key={tactics.gameweek} league={league} teamName={teamName} tactics={tactics} seam={seam} opened={selected} now={now} />
+      <LineupEditor key={tactics.gameweek} league={league} tactics={tactics} seam={seam} opened={selected} now={now} />
     </TeamPage>
   );
 }

@@ -92,3 +92,4 @@ export const clubTitle = "Approve a whole club";
 export const clubLabel = "Club";
 export const clubWaitingWords = (name: string, count: number) => (count === 0 ? name : `${name}, ${count} waiting`);
 export const approveClubWords = "Approve the club";
+export const approveClubAsked = (club: string) => ({ question: `Approve everyone waiting at ${club}?`, yes: "Approve them" });
