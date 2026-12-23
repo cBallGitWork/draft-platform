@@ -109,6 +109,7 @@ export function feedsReportAt({ feeds, ...read }: FeedsRead, owed: FeedsOwed): F
       lastRunAt: row.lastRun?.ranAt ?? null,
       lastSuccessAt: row.lastSuccessAt,
       lastError: row.lastError,
+      emailedAt: row.emailedAt,
     })),
   };
 }

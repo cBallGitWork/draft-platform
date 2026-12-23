@@ -6,18 +6,21 @@ export const testGameweekLabel = "Gameweek";
 export const testDeadlineLabel = "Deadline";
 export const setDeadlineWords = "Set deadline";
 /** What setting it moves (Craig, 10 Dec 2026, on #3081): the time is the 15-minute deadline's. */
-export const setDeadlineHint = "Moves all the gameweek's kick-offs and every league's deadline. The next football sync can move them back.";
+export const setDeadlineHint = "Moves the gameweek's kick-offs and every league's deadline. The next football sync can move them back.";
 export const deadlineSetWords = (gameweek: number) => `${gameweekWords(gameweek)}'s deadline is set.`;
 /** Moving on to the next deadline (#3082): every league's, as the whole gameweek moves. */
 export { nextDeadlineWords };
-export const nextDeadlineHint = "Locks line-ups in every league now and moves the kick-offs. It can't be undone.";
+export const nextDeadlineAsked = { question: "Lock line-ups in every league now? It moves the kick-offs too, and can't be undone.", yes: "Lock them" };
 export const nextDeadlineDoneWords = (gameweek: number) => `${gameweekWords(gameweek)}: line-ups locked.`;
 /** Resetting a league to before its draft (S20.26; #3074): what goes and what stays is Craig's. */
 export const resetLeagueTitle = "Reset a league";
 /** Test mode's league pickers' label: the reset's and the next waiver run's (#3083). */
 export const testLeagueLabel = "League";
 export const resetLeagueWords = "Reset to before the draft";
-export const resetLeagueHint = "Deletes its squads, picks, line-ups, results, bids and trades. Managers and settings stay. It can't be undone.";
+export const resetLeagueAsked = (league: string) => ({
+  question: `Reset ${league}? This deletes its squads, picks, line-ups, results, bids and trades, and can't be undone. Managers and settings stay.`,
+  yes: "Reset it",
+});
 export const noTestLeaguesWords = "No leagues to reset.";
 export const moreTestLeaguesWords = "More leagues not shown.";
 export const leagueResetWords = (league: string) => `${league} is back to before its draft.`;

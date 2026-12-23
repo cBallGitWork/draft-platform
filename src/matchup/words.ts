@@ -7,7 +7,7 @@ import {
 } from "../../convex/scoring/statKeys";
 import { signedWords } from "../../convex/shared/numberWords";
 import { fewestTeamsWords, leagueAverageWords, listSeparator, noHeadToHeadsTotalPointsWords } from "../shared/words";
-import { clockWords, fullTime, halfTime, overrideLabels, removeOverrideWords, versusWords, VIDIPRINTER_TITLE } from "../shared/match/words";
+import { clockWords, fullTime, halfTime, noMatchThisWeekWords, overrideLabels, removeOverrideWords, versusWords, VIDIPRINTER_TITLE } from "../shared/match/words";
 import { gameweekWords, weekdayTimeWords, weekdayWords, whenWords } from "../shared/when/words";
 
 export { figureWords, noFigureWords } from "../shared/words";
@@ -105,7 +105,7 @@ export const statusLabels = {
   /** His match at half-time, said in full where the column shows "HT". */
   halfTime: halfTime.long,
   finished: "Finished",
-  noMatch: "No match this gameweek",
+  noMatch: noMatchThisWeekWords,
 } as const;
 
 /** What the auto-subs did with him (spec/05, Auto-subs). */

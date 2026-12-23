@@ -27,6 +27,7 @@ import {
   at,
   blockOf,
   member,
+  nothingToUndo,
   onPitchNamed,
   openTacticsTab,
   benchOrder,
@@ -193,7 +194,19 @@ describe("TC-056 (S05.64): a save cut off by the network", () => {
 describe("Undo (spec/05, Moving players)", () => {
   it("has nothing to undo when the tab opens", async () => {
     await openedPitch();
-    expect(undo().disabled).toBe(true);
+    expect(nothingToUndo()).toBe(true);
+  });
+
+  it("keeps the focus once the last move is undone by keyboard, and a press more does nothing", async () => {
+    const app = await openedPitch();
+    await whiteForSaliba();
+    undo().focus();
+    await userEvent.keyboard("{Enter}");
+    expect(nothingToUndo()).toBe(true);
+    expect(document.activeElement).toBe(undo());
+    const saves = app.myTeam.lineupChanges.save.mock.calls.length;
+    await userEvent.keyboard("{Enter}");
+    expect(app.myTeam.lineupChanges.save).toHaveBeenCalledTimes(saves);
   });
 
   it("walks back three moves, one at a time, across their saves, saving each lineup it goes back to", async () => {
@@ -215,7 +228,7 @@ describe("Undo (spec/05, Moving players)", () => {
     await userEvent.click(undo());
     expect(onPitchNamed(WHITE.name)).toBeNull();
     expect(app.myTeam.lineupChanges.save).toHaveBeenLastCalledWith(league.leagueId, { starters: STARTERS, bench: [ARRIZABALAGA.playerCode, WHITE.playerCode], instructions: OPEN_PICKED });
-    expect(undo().disabled).toBe(true);
+    expect(nothingToUndo()).toBe(true);
   });
 });
 
@@ -233,7 +246,7 @@ describe("Tactics open in two tabs (spec/05 `S05.55`)", () => {
 
     expect((await screen.findByRole("alert")).textContent).toBe(reloadedWords);
     expect(whiteOnPitch()).toBeNull();
-    expect(undo().disabled).toBe(true);
+    expect(nothingToUndo()).toBe(true);
   });
 
   it("S05.55: a move the server refuses for another tab's save reloads, saying so in the server's words", async () => {
@@ -242,7 +255,7 @@ describe("Tactics open in two tabs (spec/05 `S05.55`)", () => {
 
     expect((await screen.findByRole("alert")).textContent).toBe(lineupRefusals.changedElsewhere);
     expect(whiteOnPitch()).toBeNull();
-    expect(undo().disabled).toBe(true);
+    expect(nothingToUndo()).toBe(true);
   });
 
   it("S05.55: each save says the tab it came from and the mark last loaded; the tab's own save reloads nothing", async () => {

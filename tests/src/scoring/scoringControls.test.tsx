@@ -5,8 +5,10 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { discardWords } from "../../../src/rules/words";
-import { byAreaWords, columnWords, everyoneWords, shapeLabel, shapeWords, wholePointsWords } from "../../../src/scoring/words";
+import { discardWords, saveWords } from "../../../src/rules/words";
+import { byAreaWords, columnWords, everyoneWords, saveLiveAsked, shapeLabel, shapeWords, wholePointsWords } from "../../../src/scoring/words";
+import { cancelWords } from "../../../src/shared/controls/words";
+import { pressToAsk } from "../../support/src/confirm";
 import { saveButton } from "../../support/src/leagueSettingsScreen.harness";
 import { box, categories, choose, openScoring, save, savedRule, savedSet } from "../../support/src/scoringScreen.harness";
 
@@ -86,6 +88,28 @@ describe("Discard and Save", () => {
     expect(screen.getByRole("button", { name: discardWords }).className).toBe("secondary-action");
     expect(saveButton().disabled).toBe(false);
     expect(saveButton().className).toBe("action");
+  });
+
+  it("asks before a live save, as every league takes it at once, and Cancel saves nothing", async () => {
+    const app = openScoring();
+    await userEvent.click(await screen.findByText(wholePointsWords));
+    await pressToAsk(saveWords, saveLiveAsked);
+    await userEvent.click(screen.getByRole("button", { name: cancelWords }));
+
+    expect(app.scoring.save).not.toHaveBeenCalled();
+    expect(saveButton().disabled).toBe(false);
+  });
+
+  it("Discard takes the question with it, so a later edit is asked about afresh", async () => {
+    const app = openScoring();
+    await userEvent.click(await screen.findByText(wholePointsWords));
+    await pressToAsk(saveWords, saveLiveAsked);
+    await userEvent.click(screen.getByRole("button", { name: discardWords }));
+    await userEvent.click(screen.getByText(wholePointsWords));
+
+    expect(screen.queryByText(saveLiveAsked.question)).toBeNull();
+    expect(saveButton().disabled).toBe(false);
+    expect(app.scoring.save).not.toHaveBeenCalled();
   });
 
   it("Save is disabled while the save is on its way", async () => {

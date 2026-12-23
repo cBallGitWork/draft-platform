@@ -8,7 +8,6 @@ import { describe, expect, it } from "vitest";
 import type { Id } from "../../../../../convex/_generated/dataModel";
 import { rolesOfSlot } from "../../../../../convex/lineup/roles";
 import { FIRST_SCORING_WITH_ROLES } from "../../../../../convex/scoring/draftedRoleAdjustments";
-import { categoryName } from "../../../../../convex/scoring/categories";
 import { scoreMatch } from "../../../../../convex/scoring/scoring";
 import { MY_TEAM_PATH } from "../../../../../src/frame/menu";
 import { TERM_ENTRIES } from "../../../../../src/guide/paths";
@@ -79,10 +78,9 @@ describe("the role card (#848)", () => {
   it("says what each role rewards and punishes as the site's set scores it", async () => {
     await openedPitch();
     await userEvent.click(roleButton(SALIBA.name));
-    const stopper = SET.roles!.find(({ role }) => role === "stopper")!;
     const cells = roleRow(SALIBA.name, "Stopper").cells;
-    expect(cells[2].textContent).toBe(stopper.bonus.parts.map(({ stat }) => categoryName(stat, SET.ownStats)).join(", "));
-    expect(cells[3].textContent).toBe(stopper.cost.parts.map(({ stat }) => categoryName(stat, SET.ownStats)).join(", "));
+    expect(cells[2].textContent).toBe("Tackles won, Blocks, Aerials won");
+    expect(cells[3].textContent).toBe("Dribbled past");
   });
 
   it("shows the role's description, and its matches under it: what the scoring gives each, against his base points", async () => {

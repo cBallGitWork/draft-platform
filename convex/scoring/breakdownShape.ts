@@ -2,6 +2,7 @@ import { v, type Infer } from "convex/values";
 import { areaShape, slotPosition } from "../lineup/pitchShape";
 import { line } from "../schema";
 import { roleName } from "../lineup/roles";
+import { roleStatCounted } from "../lineup/roleStatWords";
 import type { OwnStat } from "./scoringSet";
 import { categoryName } from "./categories";
 import type { Instruction } from "../lineup/instructions";
@@ -64,12 +65,12 @@ export function namedCategoriesOf(categories: readonly CategoryPoints[], ownStat
   return categories.map((each) => ({ ...each, name: categoryName(each.stat, ownStats) }));
 }
 
-/** The role's line, its role and each stat named. */
+/** The role's line, its role named and each stat in the roles' own words (roleStatWords.ts). */
 export function roleLineOf(role: RolePoints, ownStats: readonly OwnStat[] | undefined) {
   return {
     name: roleName(role.role),
     points: role.points,
-    sides: role.sides.map(({ points, lines }) => ({ points, lines: namedStats(lines, ownStats) })),
+    sides: role.sides.map(({ points, lines }) => ({ points, lines: lines.map((line) => ({ ...line, name: roleStatCounted(line.stat, line.actions, ownStats) })) })),
   };
 }
 

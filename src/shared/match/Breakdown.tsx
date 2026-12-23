@@ -24,7 +24,7 @@ type Category = NamedCategories[number];
 
 /** A category gets a line in the breakdown when it earned or lost him points, or a rule cut what
  *  it would have (a clean sheet with too few minutes). */
-const isShownLine = (category: Category): category is Extract<Category, { points: number }> =>
+export const isShownLine = (category: Category): category is Extract<Category, { points: number }> =>
   category.points !== null && (category.points !== 0 || category.why.cut !== null);
 
 /** A line for each category he earned or lost points in, saying why, its points at the line's end
