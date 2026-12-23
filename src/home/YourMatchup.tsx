@@ -5,8 +5,9 @@ import { matchupLinkLabel } from "../matchup/words";
 import { FormChips } from "../ui/FormChips";
 import { Panel } from "../ui/Panel";
 import { Placeholder } from "../ui/Placeholder";
+import { ownMatchupOf } from "./ownMatchup";
 import type { LeagueHome } from "./seam";
-import { gameweekShort, leagueAverageWords, MATCHUP_PANEL_TITLE, openMatchupLink, scoreToComeLabel, scoreWords, setLineupLink, standingWords } from "./words";
+import { gameweekShort, leagueAverageWords, MATCHUP_PANEL_TITLE, openMatchupLink, scoreToComeLabel, scoreWords, setLineupLink, standingWords, startsWords } from "./words";
 
 type Row = LeagueHome["table"][number];
 
@@ -27,13 +28,15 @@ function Side({ name, row, end }: { name: string; row: Row | undefined; end: boo
 }
 
 /** Your matchup (docs/design/approved/home/1440.png): the reader's head-to-head this gameweek, his
- *  side first, the score once begun (an outline before), and Set line-up until it begins. Only for
+ *  side first, the score once begun (an outline before), and until it begins,
+ *  when it starts and Set line-up. Only for
  *  someone running a team in a head-to-head league with this gameweek drawn. */
-export function YourMatchup({ home: { thisGameweek, table } }: { home: LeagueHome }) {
-  const mine = table.find((row) => row.mine);
-  if (thisGameweek === null || mine === undefined) return null;
-  const fixture = thisGameweek.fixtures.find(({ team, opponent }) => team === mine.teamName || opponent === mine.teamName);
-  if (fixture === undefined) return null;
+export function YourMatchup({ home: { thisGameweek, table, yours } }: { home: LeagueHome }) {
+  const own = ownMatchupOf({ thisGameweek, table });
+  if (thisGameweek === null || own === null) return null;
+  const { mine, fixture } = own;
+  // His matches and his opponent's, by kickoff, one with no time yet left out.
+  const starts = yours?.premierLeague.find(({ kickoff }) => kickoff !== null)?.kickoff ?? null;
   const home = fixture.team === mine.teamName;
   const opponent = home ? fixture.opponent : fixture.team;
   const points = fixture.points && (home ? fixture.points : { team: fixture.points.opponent, opponent: fixture.points.team });
@@ -64,8 +67,9 @@ export function YourMatchup({ home: { thisGameweek, table } }: { home: LeagueHom
         <Side name={opponent ?? leagueAverageWords} row={opponent === null ? undefined : table.find((row) => row.teamName === opponent)} end />
       </div>
       {points === null && (
-        <div className="flex justify-end px-4 py-2">
-          <Link to={MY_TEAM_PATH} className="action">
+        <div className="flex items-center gap-3 px-4 py-2">
+          {starts !== null && <span className="text-soft">{startsWords(starts)}</span>}
+          <Link to={MY_TEAM_PATH} className="action ml-auto">
             {setLineupLink}
           </Link>
         </div>
