@@ -9,7 +9,7 @@
 
 import type { ScoreRead } from "../scoreReads";
 import { CLEAN_SHEET_MINUTES } from "../../scoring/statKeys";
-import { CLEAN_SHEETS, MINUTES_STAT, type PlayerMatchRecord } from "../../stats/matchRecords";
+import { CLEAN_SHEETS, FOR_BEING_ON, MINUTES_STAT, type PlayerMatchRecord } from "../../stats/matchRecords";
 import { HALF_TIME_STATS } from "../premierLeague/plMatch";
 import { SM_EVENT_TYPE } from "./sportmonksCommentary";
 import { SPORTMONKS_STAT_IDS } from "./sportmonksStats";
@@ -18,13 +18,7 @@ import { SM_STATE, SPORTMONKS } from "./sportmonksRaw";
 
 /** The catalogue stats worked out here, as statCatalogueList.ts names them. */
 export const WORKED_OUT = {
-  appearances: "appearances",
-  started: "game_started",
-  subOn: "total_sub_on",
-  subOff: "total_sub_off",
-  wins: "wins",
-  draws: "draws",
-  losses: "losses",
+  ...FOR_BEING_ON,
   winningGoal: "winning_goal",
   cleanSheet: CLEAN_SHEETS,
   cleanSheetHalfTime: HALF_TIME_STATS.cleanSheet,
@@ -157,8 +151,9 @@ function concededWhileOn(match: SportmonksMatchRead, sideOf: ReadonlyMap<number,
  *  time, to men who played only (`S07.12`); the clean sheet as the match goes, to a man on
  *  60 minutes with nothing let in while he was on; the half-time stats from half-time,
  *  to starters only (`S05.16`). A man has arrived once his `lineups.details` are sent (`S07.10`): one
- *  feed, so both of the record's marks say so until they are one (#3452). A man on neither side, or a stat type sent twice
- *  for one man, throws. */
+ *  feed, so both of the record's marks say so until they are one (#3452). Minutes sent for a man no
+ *  substitution brought on are a read cut off for him, so he hasn't arrived (`S10.12`). A man on
+ *  neither side, or a stat type sent twice for one man, throws. */
 export function sportmonksPlayerStats(match: SportmonksMatchRead): PlayerMatchRecord[] {
   const { score, homeTeamId, awayTeamId } = match;
   const { fixtureCode } = score;
@@ -183,7 +178,8 @@ export function sportmonksPlayerStats(match: SportmonksMatchRead): PlayerMatchRe
   return match.men.map((man) => {
     const side = sideOf.get(man.playerId)!;
     const played = man.started || cameOn.has(man.playerId);
-    const stats = played ? sentStats(man, fixtureCode) : {};
+    const sentOfHim = sentStats(man, fixtureCode);
+    const stats = played ? sentOfHim : {};
     if (played) {
       stats[WORKED_OUT.appearances] = 1;
       stats[WORKED_OUT.started] = man.started ? 1 : 0;
@@ -204,7 +200,8 @@ export function sportmonksPlayerStats(match: SportmonksMatchRead): PlayerMatchRe
         stats[WORKED_OUT.cleanSheetHalfTime] = conceded(side) === 0 ? 1 : 0;
       }
     }
-    const sent = man.stats.length > 0;
+    const substitutionLost = !played && (sentOfHim[MINUTES_STAT] ?? 0) > 0;
+    const sent = man.stats.length > 0 && !substitutionLost;
     return { playerCode: man.playerId, fixtureCode, clubCode: man.teamId, started: man.started, played, arrived: { fpl: sent, pl: sent }, stats };
   });
 }

@@ -9,6 +9,7 @@ import type { Doc } from "../../../convex/_generated/dataModel";
 import { sides } from "../../../convex/football/sportmonks/sportmonks";
 import { mapSportmonksMatch } from "../../../convex/football/sportmonks/sportmonksMatch";
 import { halfTimeReached, sportmonksPlayerStats, WORKED_OUT } from "../../../convex/football/sportmonks/sportmonksPlayerStats";
+import { SPORTMONKS_STAT_IDS } from "../../../convex/football/sportmonks/sportmonksStats";
 import { SM_STATE, type RawFixture } from "../../../convex/football/sportmonks/sportmonksRaw";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { HOUR_MS, MINUTE_MS, seasonStartYear } from "../../../convex/shared/time";
@@ -204,9 +205,53 @@ describe("a read thinner than the last", () => {
     expect((await rowsHeld()).has(SM.mcCowan)).toBe(false);
   });
 
-  test("a man first sent as on, then as never on, is taken at the newest read's word (S07.4)", async () => {
-    await writeLive(live());
-    await writeLive(live((raw) => (noSubs(raw), void delete raw.lineups!.find((man) => man.player_id === SM.mcCowan)!.details)), LIVE_READ + MINUTE_MS);
+  /** McCowan sent with `details`, then a read that lost them and his substitution, so it says he never came on. */
+  const mcCowanWith = (details: [typeId: number, value: number][]) => (raw: RawFixture) =>
+    void (raw.lineups!.find((man) => man.player_id === SM.mcCowan)!.details = details.map(([type_id, value]) => ({ type_id, data: { value } })));
+  const mcCowanLost = (raw: RawFixture) => (noSubs(raw), mcCowanWith([])(raw));
+  const MINUTES = SPORTMONKS_STAT_IDS.minutes;
+  const PLAYED: [number, number][] = [[MINUTES, 22], [SPORTMONKS_STAT_IDS.goals_scored, 1]];
+
+  test("a substitute who had played keeps his last read, held, when a read loses him, and the match can't lock without him (S10.12)", async () => {
+    await writeLive(live(mcCowanWith(PLAYED)));
+    const before = (await rowsHeld()).get(SM.mcCowan)!;
+    expect(before).toMatchObject({ played: true, stats: { minutes: 22, goals_scored: 1 } });
+
+    await writeLive(live(mcCowanLost), LIVE_READ + MINUTE_MS);
+    expect((await rowsHeld()).get(SM.mcCowan)).toEqual({ ...before, held: true });
+    expect(await delayedFrom()).toBe(LIVE_READ + MINUTE_MS);
+
+    for (const readAt of [FULL_TIME, FULL_TIME + MINUTE_MS]) {
+      expect(await writeFullTime(fullTime(mcCowanLost), readAt)).toMatchObject({ state: "provisional" });
+      expect((await rowsHeld()).get(SM.mcCowan)).toEqual({ ...before, held: true });
+    }
+    expect(await delayedFrom()).toBe(LIVE_READ + MINUTE_MS);
+
+    expect(await writeFullTime(fullTime(mcCowanWith(PLAYED)), FULL_TIME + 2 * MINUTE_MS)).toMatchObject({ state: "complete" });
+    expect((await rowsHeld()).get(SM.mcCowan)?.held).toBeUndefined();
+    expect(await delayedFrom()).toBeNull();
+  });
+
+  test("a read that loses only his substitution, his minutes still sent, holds him too (S10.12)", async () => {
+    await writeLive(live(mcCowanWith(PLAYED)));
+    const before = (await rowsHeld()).get(SM.mcCowan)!;
+    expect(await writeFullTime(fullTime((raw) => (noSubs(raw), mcCowanWith(PLAYED)(raw))))).toMatchObject({ state: "provisional" });
+    expect((await rowsHeld()).get(SM.mcCowan)).toEqual({ ...before, held: true });
+  });
+
+  test("any stat he did something for holds him, minutes sent or not (S10.12)", async () => {
+    await writeLive(live(mcCowanWith([[SPORTMONKS_STAT_IDS.goals_scored, 1]])));
+    await writeLive(live(mcCowanLost), LIVE_READ + MINUTE_MS);
+    expect((await rowsHeld()).get(SM.mcCowan)).toMatchObject({ played: true, held: true, stats: { goals_scored: 1 } });
+  });
+
+  test.each<[string, [number, number][]]>([
+    ["no stats", []],
+    ["no minutes", [[MINUTES, 0]]],
+  ])("a man first sent as on by mistake, with %s, then as never on, is taken at the newest read's word (S10.12)", async (_, details) => {
+    await writeLive(live(mcCowanWith(details)));
+    expect((await rowsHeld()).get(SM.mcCowan)).toMatchObject({ played: true });
+    await writeLive(live(mcCowanLost), LIVE_READ + MINUTE_MS);
     expect((await rowsHeld()).get(SM.mcCowan)).toMatchObject({ played: false, stats: {} });
     expect(await delayedFrom()).toBeNull();
   });
