@@ -242,7 +242,7 @@ test("S03.11 a free agent pickup keeps the squad maximum of the gameweek under w
 });
 
 describe("S03.11 a waiver run keeps the squad maximum of the gameweek under way until its deadline", () => {
-  /** Ann, holding SQUAD.length, bids on Saka with nobody to drop, `inForce` the maximum in force and
+  /** Ann, holding SQUAD.length, has a bid on Saka with nobody to drop, put in while she had room, `inForce` the maximum in force and
    *  `waiting` one saved mid-gameweek; whether each run, before and after its deadline, lets him in. */
   const bidWins = async (inForce: number, waiting: number) => {
     const w = await waiverLeague();
@@ -251,7 +251,7 @@ describe("S03.11 a waiver run keeps the squad maximum of the gameweek under way 
     expect(await changeRules(w.t, w.leagueId, withSquadMaximum(HELD_FIRST_RULES, waiting))).toBe(WAIVERS_NEXT);
     const bidOn = async (playerCode: number) => {
       await w.onWaivers([playerCode]);
-      await w.claim(ANN, playerCode);
+      await w.t.run((ctx) => ctx.db.insert("waiverClaims", { leagueId: w.leagueId, teamId: w.annsTeam, playerCode, dropCode: null, rank: 0, by: ANN }));
       await w.runWaivers();
       return (await w.squadCodes(w.annsTeam)).includes(playerCode);
     };

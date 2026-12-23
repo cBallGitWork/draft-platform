@@ -8,13 +8,14 @@ import { cardLinesIn, positionedIn } from "../positions/playerLines";
 import { positionsNow } from "../positions/playerPositions";
 import { clubRecord, position } from "../schema";
 import { takeAllOrThrow } from "../shared/cappedRead";
-import { MOST_TEAMS } from "../leagues/leagueLimits";
+import { MOST_TEAMS, squadIsFull } from "../leagues/leagueLimits";
 import { managerOf, memberOf, ownTeamOrNone, playerOrRefuse, powersIn, refuse, teamsOf } from "../shared/leagueAccess";
 import { clubByCode, clubOf, hasLeft, heldPlayerByCode } from "../shared/players";
-import { placeOf } from "../squads/squadPlace";
+import { placeOf, squadOf } from "../squads/squadPlace";
 import { squadRefusals } from "../squads/squads";
 import { seasonPointsIn } from "../stats/seasonPoints";
-import { seasonRules } from "../rules/rulesHistory";
+import { rulesInForceNow, seasonRules } from "../rules/rulesHistory";
+import { squadMaximumOf } from "../rules/squadMaximums";
 import { bidsClosedWords } from "./bidsClosedWords";
 import { waiverRowOf } from "./onWaivers";
 import { bidsClosedAt, firstRunsAt, type RunAhead } from "./runsAhead";
@@ -39,6 +40,7 @@ export const claimRefusals = {
   playerGone: squadRefusals.playerGone,
   noPosition: (name: string) => `${name} has no position yet.`,
   dropNotYours: dropRefusals.notYours,
+  mustDrop: "Your squad is full: choose who to drop.",
   twice: "You have that bid in already.",
   tooMany: `You have ${CLAIMS_PER_TEAM_MOST} bids in, the most a team can: withdraw one before putting in another.`,
   notYours: "That bid isn't one of yours still waiting.",
@@ -120,9 +122,13 @@ export const putIn = mutation({
   },
 });
 
-/** Refused unless a claim's drop, if anyone, is in the team's squad. */
+/** Refused unless a claim's drop is in the team's squad, or it names nobody and the squad has room
+ *  (`S08.19`). */
 async function checkDrop(ctx: QueryCtx, leagueId: Id<"leagues">, teamId: Id<"teams">, dropCode: number | null): Promise<void> {
-  if (dropCode === null) return;
+  if (dropCode === null) {
+    if (squadIsFull((await squadOf(ctx, teamId)).length, squadMaximumOf(await rulesInForceNow(ctx, leagueId)))) refuse(claimRefusals.mustDrop);
+    return;
+  }
   const drop = await playerOrRefuse(ctx, dropCode);
   if ((await placeOf(ctx, leagueId, dropCode))?.teamId !== teamId) refuse(claimRefusals.dropNotYours(drop.name));
 }

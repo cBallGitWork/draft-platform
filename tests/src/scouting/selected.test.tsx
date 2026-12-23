@@ -72,7 +72,7 @@ describe("selecting a player", () => {
   });
 
   it("offers the player card's pickup and shortlist, and asks the server for each", async () => {
-    const app = openScouting({ ...WITH_FIGURES, actions: new Map([[RICE.code, { kind: "pickUp", squad: [] }]]) });
+    const app = openScouting({ ...WITH_FIGURES, actions: new Map([[RICE.code, { kind: "pickUp", squad: [], full: false }]]) });
     await userEvent.click(await screen.findByRole("button", { name: selectPlayerLabel("Rice", "CDM") }));
     const panel = panelOf("DM");
     await userEvent.click(within(panel).getByRole("button", { name: pickUpWords }));

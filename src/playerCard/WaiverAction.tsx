@@ -8,6 +8,7 @@ import {
   bidInWords,
   bidOrderWords,
   bidsClosedWords,
+  chooseDropWords,
   claimWords,
   confirmDropWords,
   dropNobodyWords,
@@ -23,7 +24,8 @@ const WHO_GOES_ID = "waiver-who-goes";
 
 /** The card's claim or drop (#1200; spec/12, the player card's actions; spec/08): Drop for a player
  *  in the manager's squad, asked once more before he goes; Claim for one on waivers, saying the run
- *  that can first take him; Pick up for a free agent; the last two naming who goes, or nobody.
+ *  that can first take him; Pick up for a free agent; the last two naming who goes, or nobody while the squad has room: once it is full
+ *  neither can be pressed until he names someone (S08.19).
  *  One nobody drafted, still to go on waivers, says bids aren't open yet (S08.38), and one whose bids
  *  have closed but not settled says so (S08.39), unless he has just put one in, still his to withdraw.
  *  Nothing for another team's player, for someone who runs no team, nor while it loads. Whether the
@@ -127,10 +129,10 @@ export function WaiverAction({
                 {fixed === undefined && (
                   <>
                     {action.kind === "claim" && <span className="text-soft">{bidOrderWords(action.firstRun, action.order, action.wonBid)}</span>}
-                    <WhoGoes squad={action.squad} whoGoes={whoGoes} choose={setWhoGoes} />
+                    <WhoGoes squad={action.squad} full={action.full} whoGoes={whoGoes} choose={setWhoGoes} />
                   </>
                 )}
-                <button type="button" disabled={change.busy} onClick={() => void claimOrPickUp(action.kind)} className="action">
+                <button type="button" disabled={change.busy || (fixed === undefined && action.full && whoGoes === null)} onClick={() => void claimOrPickUp(action.kind)} className="action">
                   {fixed !== undefined ? fixed.label(action.kind, fixedDrops?.name ?? null) : action.kind === "claim" ? claimWords : pickUpWords}
                 </button>
               </>
@@ -144,13 +146,16 @@ export function WaiverAction({
 
 type Squad = Extract<CardAction, { squad: unknown }>["squad"];
 
-/** Who the manager names to go with a claim or a pickup: nobody, or one of his squad by name. */
-function WhoGoes({ squad, whoGoes, choose }: { squad: Squad; whoGoes: number | null; choose: (code: number | null) => void }) {
+/** Who the manager names to go with a claim or a pickup: nobody, while there is room, or one of his
+ *  squad by name. */
+function WhoGoes({ squad, full, whoGoes, choose }: { squad: Squad; full: boolean; whoGoes: number | null; choose: (code: number | null) => void }) {
   if (squad.length === 0) return null;
   return (
     <BesideLabel id={WHO_GOES_ID} label={whoGoesLabel}>
       <select id={WHO_GOES_ID} value={whoGoes ?? ""} onChange={(event) => choose(event.target.value === "" ? null : Number(event.target.value))} className="text-box">
-        <option value="">{dropNobodyWords}</option>
+        <option value="" disabled={full}>
+          {full ? chooseDropWords : dropNobodyWords}
+        </option>
         {squad.map(({ playerCode, playerName }) => (
           <option key={playerCode} value={playerCode}>
             {playerName}

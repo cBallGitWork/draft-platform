@@ -1,6 +1,6 @@
 import { v, type Infer } from "convex/values";
 import { query } from "../_generated/server";
-import { MOST_IN_SQUAD } from "../leagues/leagueLimits";
+import { squadIsFull } from "../leagues/leagueLimits";
 import { lineupInGameweek } from "../lineup/lineups";
 import { saveGameweekOf } from "../gameweeks/saveGameweek";
 import { heldCell, positionOfSlot } from "../lineup/pitch";
@@ -52,7 +52,7 @@ export const at = query({
     const squad = await squadOf(ctx, team._id);
     const { held } = await heldOrNot(ctx, squad);
     // Every row counts, a player the football sync no longer holds too, as the Squad page does (#1737).
-    const squadFull = squad.length >= (squadMaximumOf(await rulesInForceNow(ctx, leagueId)) ?? MOST_IN_SQUAD);
+    const squadFull = squadIsFull(squad.length, squadMaximumOf(await rulesInForceNow(ctx, leagueId)));
     const positionsOf = await positionsNow(ctx, leagueId);
     const main = cardOpensAt(await positionsOf(playerCode));
     if (main === null) return { player: null, squadFull };

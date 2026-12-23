@@ -54,15 +54,19 @@ describe("the sort asks the server", () => {
 
   it("by name, pressed again, Z to A", async () => {
     const app = await openOnAll();
-    await userEvent.click(await screen.findByRole("button", { name: sortLabelOf(columns.name) }));
+    const byName = await screen.findByRole("button", { name: sortLabelOf(columns.name) });
+    await userEvent.click(byName);
+    expect(lastAsk(app)[2]).toEqual({ by: "name", descending: false });
+    await userEvent.click(byName);
     expect(lastAsk(app)[2]).toEqual({ by: "name", descending: true });
     expect(namesShown()).toEqual(["Saka", "Rice", "Palmer"]);
   });
 
-  it("by season points, the most first", async () => {
+  it("by season points, the most first as it opens, pressed again the fewest", async () => {
     const app = await openOnAll();
-    await userEvent.click(await screen.findByRole("button", { name: sortLabelOf(columns.seasonPoints) }));
     expect(lastAsk(app)[2]).toEqual({ by: "points", descending: true });
+    await userEvent.click(await screen.findByRole("button", { name: sortLabelOf(columns.seasonPoints) }));
+    expect(lastAsk(app)[2]).toEqual({ by: "points", descending: false });
   });
 });
 
@@ -151,11 +155,11 @@ describe("any stat, as a season total", () => {
     expect(optionsIn(groups.slice(4, 5))).toContain("Saves");
   });
 
-  it("none chosen again drops the column, and a sort by it goes back to names", async () => {
+  it("none chosen again drops the column, and a sort by it goes back to points", async () => {
     const app = await openWithTotals();
     await chooseStat(GOALS.name);
     await chooseStat(noStatWords);
-    expect(lastAsk(app).slice(2, 4)).toEqual([{ by: "name", descending: false }, null]);
+    expect(lastAsk(app).slice(2, 4)).toEqual([{ by: "points", descending: true }, null]);
     expect(screen.queryByRole("button", { name: sortLabelOf(GOALS_HEAD) })).toBeNull();
   });
 });

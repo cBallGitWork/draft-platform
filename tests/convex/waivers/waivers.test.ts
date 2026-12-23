@@ -199,8 +199,8 @@ describe("the player card's action (#1200)", () => {
 
   test("is a pickup for a free agent, with the manager's squad by name to name who goes", async () => {
     await holdPlayers(t, [FREE_AGENT]);
-    expect(await actionOn(ANN, FREE_AGENT)).toEqual({ kind: "pickUp", squad: annsSquad() });
-    expect(await actionOn(BOB, FREE_AGENT)).toEqual({ kind: "pickUp", squad: [] });
+    expect(await actionOn(ANN, FREE_AGENT)).toEqual({ kind: "pickUp", squad: annsSquad(), full: false });
+    expect(await actionOn(BOB, FREE_AGENT)).toEqual({ kind: "pickUp", squad: [], full: false });
   });
 
   test("is nothing for an unowned player who has left the Premier League: he is no free agent (#1469)", async () => {
@@ -221,7 +221,7 @@ describe("the player card's action (#1200)", () => {
     await w.drop(ANN, DROPPED);
     const action = await actionOn(BOB, DROPPED);
     const { claimableFrom } = (await w.stateOf(DROPPED)) as { claimableFrom: number };
-    expect(action).toEqual({ kind: "claim", firstRun: expect.objectContaining({ at: expect.any(Number) }), squad: [], closed: false, order: "reverseStandings", wonBid: false });
+    expect(action).toEqual({ kind: "claim", firstRun: expect.objectContaining({ at: expect.any(Number) }), squad: [], full: false, closed: false, order: "reverseStandings", wonBid: false });
     const firstRunAt = (action as { firstRun: { at: number } }).firstRun.at;
     expect(firstRunAt).toBeGreaterThanOrEqual(claimableFrom);
     expect(firstRunAt).toBeLessThan(claimableFrom + 7 * DAY_MS);
