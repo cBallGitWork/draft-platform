@@ -5,10 +5,7 @@ import { internalMutation, mutation, query, type MutationCtx } from "../_generat
 import { draftRulesOf } from "../rules/firstRules";
 import { latestRules } from "../rules/rulesHistory";
 import type { LeagueRules } from "../rules/leagueRulesShape";
-import { logFailure } from "../shared/errors";
-import { LEAGUE_JOB_FAILED } from "../shared/feedSchedule";
 import { memberOf, refuse, runnerOf, teamsOf } from "../shared/leagueAccess";
-import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
 import { closePickTrades, undoCutTrades } from "../trades/tradePicks";
 import { startClock } from "./draftClock";
 import { tellNotStarted, tellStartDate, tellUpNext } from "./draftLetters";
@@ -44,8 +41,6 @@ export const draftStartRefusals = {
   squadsNotEmpty: "The draft can't start until every squad is empty.",
   /** Told in the letter once the deletion is undone (`clearPassedStart`). */
   beingDeleted: "The league was being deleted.",
-  /** Told in the letter when the start fails on an error (`startOnDateFailed`). */
-  failed: "Something went wrong on the site.",
 };
 
 /** Why the league's draft can't be given a date, or start now but for its squads (`begin` checks
@@ -137,25 +132,8 @@ export const start = mutation({
 /** The start scheduled at the commissioner's date. A league that can't start then stays waiting with
  *  its date cleared, as if none had been set (Craig, 4 Nov 2026, on #1089), and its commissioner
  *  gets a letter saying why (Craig, 4 Nov 2026, on #1102). In a league being deleted, frozen and
- *  hidden, that waits for an undo (`clearPassedStart`); one deleted for good has no draft row left.
- *  Convex never runs a failed job again, so one that fails on an error is told in another job
- *  (`startOnDateFailed`), which still can when this one is past a Convex limit. */
+ *  hidden, that waits for an undo (`clearPassedStart`); one deleted for good has no draft row left. */
 export const startOnDate = internalMutation({
-  args: { leagueId: v.id("leagues") },
-  returns: v.null(),
-  handler: async (ctx, { leagueId }) => {
-    try {
-      await ctx.runMutation(internal.draft.draftStart.makeStartOnDate, { leagueId });
-    } catch (failed: unknown) {
-      const error = logFailure(`League ${leagueId}: ${LEAGUE_JOB_FAILED.draftStart} at its date`, failed);
-      await ctx.scheduler.runAfter(0, internal.draft.draftStart.startOnDateFailed, { leagueId, error });
-    }
-    return null;
-  },
-});
-
-/** The start `startOnDate` makes, whole or not at all. */
-export const makeStartOnDate = internalMutation({
   args: { leagueId: v.id("leagues") },
   returns: v.null(),
   handler: async (ctx, { leagueId }) => {
@@ -169,32 +147,14 @@ export const makeStartOnDate = internalMutation({
   },
 });
 
-/** The start at the league's date failed on `error`: the date is cleared and the commissioner told,
- *  as for any date the draft couldn't start on, so he can press start; and the admin is emailed why
- *  (S15.15). Does nothing once the date has been changed or cleared, or the draft started. In a
- *  league being deleted, it waits for an undo. */
-export const startOnDateFailed = internalMutation({
-  args: { leagueId: v.id("leagues"), error: v.string() },
-  returns: v.null(),
-  handler: async (ctx, { leagueId, error }) => {
-    const league = await ctx.db.get("leagues", leagueId);
-    if (league === null || league.deletion !== undefined) return null;
-    if (!(await clearPassedStart(ctx, league, draftStartRefusals.failed))) return null;
-    await emailLeagueJobFailed(ctx, "draftStart", league, { at: Date.now(), failure: error, note: "The draft waits for its commissioner to press start or set a new date." });
-    return null;
-  },
-});
-
-/** Clears a start date that has come with the draft still waiting, telling its commissioner why, as
- *  for any date the draft couldn't start on (spec/04, Mail): it came while the league was frozen,
- *  its deletion now undone, or the start failed. Whether there was one. */
-export async function clearPassedStart(ctx: MutationCtx, league: Doc<"leagues">, refusal = draftStartRefusals.beingDeleted): Promise<boolean> {
+/** The league's deletion is undone: a start date that came while it was frozen is cleared, and its
+ *  commissioner told, as for any date the draft couldn't start on (spec/04, Mail). */
+export async function clearPassedStart(ctx: MutationCtx, league: Doc<"leagues">): Promise<void> {
   const draft = await draftOf(ctx, league._id);
-  if (draft?.startsAt === undefined || draft.startsAt > Date.now()) return false;
+  if (draft?.startsAt === undefined || draft.startsAt > Date.now()) return;
   // Undone the moment the date comes, its start may not have run yet.
   if (draft.startJob !== undefined) await ctx.scheduler.cancel(draft.startJob);
-  await waitWithNoDate(ctx, league, draft, refusal);
-  return true;
+  await waitWithNoDate(ctx, league, draft, draftStartRefusals.beingDeleted);
 }
 
 /** The draft, which didn't start at its date for `refusal`, clears it and waits for its

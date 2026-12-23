@@ -185,6 +185,12 @@ test("a process the command started that ignores the signal dies once the comman
   expect(await waitUntilDead(pid)).toBe(true);
 }, SIGNAL_TEST_TIMEOUT_MS);
 
+test("a command that ends cleanly when stopped is still not a pass", async () => {
+  const pidFile = grandchildPidFile();
+  const { code } = await runThenSignal(`trap 'exit 0' TERM; echo $$ > '${pidFile}'; ${spinFor(20)}`, pidFile);
+  expect(code).toBe(1);
+}, SIGNAL_TEST_TIMEOUT_MS);
+
 test("a signal that lands as the command starts still reaches it (#2190)", async () => {
   const pidFile = grandchildPidFile();
   // Loaded into the wrapper first: it signals itself the moment its command has been started.

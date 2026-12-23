@@ -7,7 +7,7 @@ import { squadCodes } from "../squads/squadPlace";
 import { limitsReader, type LimitsBroken } from "../squads/squads";
 
 // Whether a player joining a squad breaks its limits (spec/08, `S08.20`): a claim at the waiver
-// run (claimTrial.ts) or a free agent pickup (freeAgents.ts).
+// run (waiverRun.ts) or a free agent pickup (freeAgents.ts).
 
 /** Whether the player joining the team, `dropCode` going for him if anyone, would break the
  *  squad's limits (`breaksLimits`, ../squads/limitsCompare.ts) or the platform's most in a squad: a claim at the run, or a
