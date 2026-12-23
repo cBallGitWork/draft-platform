@@ -16,10 +16,15 @@ import { checkCanJoin, putOnTeam } from "../leagues/teams";
 import { hasEnded, liveInvitesTo } from "./liveInvites";
 import { draftHasStarted } from "../draft/draftRow";
 import { logFailure } from "../shared/errors";
+import { MINUTE_MS } from "../shared/time";
 
 // Emailed invites (#73, spec/13 Joining): an invite names a vacated team or a new one, carries a
 // sign-in link, and the person joins on signing in, with no approval, while it lasts (an invite's lifetime).
 // Each change the league's runners make files an event for Mail (#26).
+
+/** How long an invite's email counts as still going: the longest Convex lets its job run. Past it,
+ *  still "sending", the job was lost, as Convex runs an action at most once. */
+const SENDING_MOST_MS = 10 * MINUTE_MS;
 
 /** The name of the vacated team the invite names, or null for a new team. */
 async function teamNameOf(ctx: QueryCtx, invite: Doc<"invites">): Promise<string | null> {
@@ -85,15 +90,18 @@ export const send = mutation({
  *  while it waits for tomorrow's emails, and not an expired one while a newer invite to the same
  *  email is live, so one stays live (#2045). It is live again at once, so `send` refuses a second
  *  meanwhile, and its lifetime restarts again once it goes (recordDelivery). Pressed again while
- *  its email is still going, it does nothing, so one email goes (#2045). */
+ *  its email is still going, it does nothing, so one email goes (#2045); an email lost on the way
+ *  goes again once `SENDING_MOST_MS` is up. */
 export const resend = mutation({
   args: { inviteId: v.id("invites") },
   returns: v.null(),
   handler: async (ctx, { inviteId }) => {
     const { by, invite, invitedTo } = await inviteToRun(ctx, inviteId);
     if (invite.delivery === "waiting") refuse(joiningRefusals.inviteWaiting);
-    if (invite.delivery === "sending") return null;
     const now = Date.now();
+    // Each send sets the expiry a lifetime on from when it was asked for.
+    const askedAt = invite.expiresAt - INVITE_LIFETIME_MS;
+    if (invite.delivery === "sending" && now < askedAt + SENDING_MOST_MS) return null;
     await refuseIfInvited(ctx, invite.leagueId, invite.email, now, inviteId);
     await ctx.db.patch("invites", inviteId, { delivery: "sending", expiresAt: now + INVITE_LIFETIME_MS });
     await recordEvent(ctx, invite.leagueId, by, { kind: "inviteResent", ...invitedTo });

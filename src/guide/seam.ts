@@ -28,6 +28,13 @@ export type GuideEdits = {
   /** Moves a formation's or classic side's entry to `place` among Tactics' formation entries, 0
    *  first (S23.16). */
   moveFormationEntry(formation: FormationKey, place: number): Change;
+  /** A new section at the foot of the list (S23.13). */
+  addSection(title: string): Change;
+  renameSection(sectionId: Id<"guideSections">, title: string): Change;
+  /** Only an empty section other than Tactics goes (S23.14). */
+  removeSection(sectionId: Id<"guideSections">): Change;
+  /** Moves the section to `place` down the list, 0 first (S23.13). */
+  moveSection(sectionId: Id<"guideSections">, place: number): Change;
 };
 
 export type GuideSeam = {

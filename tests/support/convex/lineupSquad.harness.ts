@@ -8,12 +8,12 @@ import type { Availability } from "../../../convex/availability/availability";
 import { DEFAULT_DEADLINE_RULE } from "../../../convex/gameweeks/deadline";
 import { recordPassedDeadlines } from "../../../convex/gameweeks/deadlineRecorder";
 import type { Lineup } from "../../../convex/lineup/lineup";
-import { pickFirstLineupAgain } from "../../../convex/lineup/lineups";
+import { lineupInGameweek, pickFirstLineupAgain } from "../../../convex/lineup/lineups";
 import type { Position } from "../../../convex/positions/positionTables";
 import { MINUTE_MS } from "../../../convex/shared/time";
 import { insertPlayers, PALMER as PALMER_ROW, RICE as RICE_ROW, SAKA as SAKA_ROW } from "./footballRows.harness";
-import { KICKS_OFF_IN } from "./leagueRules.harness";
-import { actingAs, type TestConvex } from "./leagues.harness";
+import { holdGameweeks, KICKS_OFF_IN } from "./leagueRules.harness";
+import { actingAs, ANN, BOB, COMMISSIONER, freshLeague, type TestConvex } from "./leagues.harness";
 import { filledLineup, presetNamed } from "./lineup.harness";
 
 /** The next gameweek, not yet begun: holdGameweeks' `next` in the lineup and squad tests. */
@@ -79,11 +79,47 @@ export const holdSquad = async (
   });
 };
 
+/**
+ * The league the stored-lineup tests open on: gameweek NEXT to come, Ann's team holding SQUAD,
+ * Bob's holding BOBS and FREE_AGENT on neither. `as(email)` saves that manager's lineup and reads
+ * it in a gameweek. With `withoutLineup`, neither team has a lineup stored.
+ */
+export const lineupsLeague = async ({ withoutLineup = false } = {}) => {
+  const { t, leagueId, teams: [annsTeam, bobsTeam] } = await freshLeague({ managers: [ANN, BOB], before: (t) => holdGameweeks(t, { next: NEXT }) });
+  await holdSquad(t, leagueId, annsTeam, SQUAD, { withoutLineup });
+  await holdSquad(t, leagueId, bobsTeam, [BOBS], { withoutLineup });
+  await holdPlayers(t, [FREE_AGENT]);
+  /** The team the manager runs: only Ann and Bob run one. */
+  const teamOf = (email: string): Id<"teams"> => {
+    if (email === ANN) return annsTeam;
+    if (email === BOB) return bobsTeam;
+    throw new Error(`${email} runs no team in the league`);
+  };
+  const as = async (email: string) => {
+    const person = await actingAs(t, email);
+    return {
+      save: (lineup: Lineup) => person.mutation(api.lineup.lineups.save, { leagueId, lineup: sent(lineup) }),
+      mine: (gameweek: number) => t.run((ctx) => lineupInGameweek(ctx, leagueId, teamOf(email), gameweek)),
+    };
+  };
+  return { t, leagueId, annsTeam, bobsTeam, as };
+};
+export type LineupsLeague = Awaited<ReturnType<typeof lineupsLeague>>;
+
 /** The player's availability, as the feed or the admin set it. */
 export const availabilityIs = (t: TestConvex, code: number, availability: Availability) =>
   t.run(async (ctx) => {
     const player = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", code)).unique())!;
     await ctx.db.patch("players", player._id, { availability });
+  });
+
+/** The team's squad history broken: a move onto it filed now, of a player who isn't in its squad, so
+ *  its squad before the move can't be read. Returns the move, to mend it by. */
+export const breakHistory = (t: TestConvex, leagueId: Id<"leagues">, teamId: Id<"teams">) =>
+  t.run(async (ctx) => {
+    const { name } = (await ctx.db.get("teams", teamId))!;
+    const event = { kind: "playerAssigned", playerCode: FREE_AGENT, playerName: nameOf(FREE_AGENT), teamId, teamName: name } as const;
+    return ctx.db.insert("leagueEvents", { leagueId, at: Date.now(), by: COMMISSIONER, event });
   });
 
 /** Past gameweek NEXT's deadline, as holdGameweeks sets it, recorded as the football sync records it. */

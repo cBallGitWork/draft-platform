@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
-import { Loading, PageSection, PanelNote } from "../ui/Panel";
+import { Loading, PageSection, PanelNote, Problem } from "../ui/Panel";
 import { useChange } from "../shared/useChange";
 import { byRun, clashOf, movedBy } from "./claims/claimGroups";
 import { ClaimPanel } from "./claims/ClaimPanel";
@@ -53,6 +53,8 @@ function TransactionsBody({ league, teamName, seam }: { league: LeagueSummary; t
   return (
     <div className="mt-2 flex flex-wrap items-start gap-2">
       <div className="flex min-w-0 grow-3 basis-squad-table flex-col gap-2">
+        {/* Here, not in the claim's panel: a drag needs no claim selected, and a claim settled closes its panel. */}
+        <Problem problem={change.problem} />
         {claims === undefined ? (
           <Loading className="bg-panel px-3 py-2">{claimsLoadingWords}</Loading>
         ) : (
@@ -79,7 +81,7 @@ function TransactionsBody({ league, teamName, seam }: { league: LeagueSummary; t
             squad={squad?.players.map(({ code, name }) => ({ code, name })) ?? []}
             open={open}
             canRank={canRank(waivers)}
-            change={change}
+            busy={change.busy}
             canMove={{ up: movedBy(mine, selected.claimId, -1) !== null, down: movedBy(mine, selected.claimId, 1) !== null }}
             onMove={(step) => {
               const ids = movedBy(mine, selected.claimId, step);

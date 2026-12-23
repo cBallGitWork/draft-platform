@@ -1,10 +1,17 @@
 import { useQuery } from "convex/react";
 import { useMemo } from "react";
 import { api } from "../../convex/_generated/api";
-import { clockAt, clockHourOf, leagueHomeAt } from "../../convex/home/homeAt";
+import type { Id } from "../../convex/_generated/dataModel";
+import { clockAt, clockHourOf, flaggedStartersAt, leagueHomeAt, type HomeClock } from "../../convex/home/homeAt";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { useAskToRun } from "../mail/liveMail";
 import type { HomeSeam } from "./seam";
+
+/** League home's clock at the minute `now` (a hook): undefined while its times load. */
+function useClock(leagueId: Id<"leagues">, now: number): HomeClock | undefined {
+  const times = useLastLoaded(useQuery(api.home.homeClock.clockOf, { leagueId, hour: clockHourOf(now) }), leagueId);
+  return useMemo(() => (times === undefined ? undefined : clockAt(times, now)), [times, now]);
+}
 
 /** The league home seam filled in by Convex. No read takes the minute: the small clock query takes
  *  only the hour and sends its times, judged here at the minute (homeAt.ts's `clockAt`, #2005), and
@@ -13,8 +20,7 @@ import type { HomeSeam } from "./seam";
  *  matchday's lines across its matches changing), so the home doesn't blank when the clock moves on. */
 export const liveHome: HomeSeam = {
   useLeagueHome: (leagueId, now) => {
-    const times = useLastLoaded(useQuery(api.home.homeClock.clockOf, { leagueId, hour: clockHourOf(now) }), leagueId);
-    const clock = useMemo(() => (times === undefined ? undefined : clockAt(times, now)), [times, now]);
+    const clock = useClock(leagueId, now);
     const held = useLastLoaded(
       useQuery(api.home.leagueHome.ofLeague, clock === undefined ? "skip" : { leagueId, gameweek: clock.gameweek }),
       leagueId,
@@ -29,6 +35,16 @@ export const liveHome: HomeSeam = {
       if (open === null) return leagueHomeAt(held, null, now);
       return commentary === undefined ? undefined : leagueHomeAt(held, { gameweek: open.gameweek, commentary }, now);
     }, [held, open, commentary, now]);
+  },
+  useFlaggedStarters: (leagueId, now) => {
+    const gameweek = useClock(leagueId, now)?.gameweek;
+    const held = useLastLoaded(
+      useQuery(api.home.leagueHome.flaggedStarters, gameweek === undefined || gameweek === null ? "skip" : { leagueId, gameweek }),
+      leagueId,
+    );
+    // With no gameweek there is no lineup to flag, whatever the last one held.
+    if (gameweek === null) return [];
+    return held === undefined ? undefined : flaggedStartersAt(held, now);
   },
   useRecap: (leagueId, gameweek) => useQuery(api.home.recaps.ofGameweek, gameweek === undefined ? { leagueId } : { leagueId, gameweek }),
   useLeagueNews: (leagueId, asked) => useQuery(api.home.leagueNews.ofLeague, { leagueId, ...asked }),

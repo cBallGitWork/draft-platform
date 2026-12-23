@@ -3,14 +3,11 @@ import { internal } from "../_generated/api";
 import { mutation, query } from "../_generated/server";
 import { refuseUnlessE2E } from "../e2e/e2eGate";
 import { resetToBeforeDraft } from "../e2e/resetDraft";
-import { latestBegun } from "../gameweeks/deadline";
-import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { bringNextDeadline, setGameweekDeadline } from "../gameweeks/setDeadline";
 import { leaguesOf } from "../leagues/myLeagues";
 import { E2E_FUNCTIONS_SETTING } from "../outbound/deploymentSettings";
-import { historyOf, rulesSince } from "../rules/rulesHistory";
 import { adminOf, getLeague } from "../shared/leagueAccess";
-import { firstRunFrom } from "../waivers/waiverTimes";
+import { nextRunOf } from "../waivers/waiverClock";
 
 // Test mode's debug panel (spec/20, S20.24 to S20.26; #3081 to #3083, #3074): on staging, the admin's
 // tools for moving time on and resetting a league to before its draft. Only the admin is let in, and each tool refuses on a deployment without the
@@ -79,7 +76,7 @@ export const resetLeague = mutation({
 });
 
 /** Runs the league's waivers, or its free agents' return to waivers, as they would run at its next
- *  run time under the rules in force now (spec/08), through the e2e waivers job (#3083): returns
+ *  run time under the rules in force when it comes (spec/08), through the e2e waivers job (#3083): returns
  *  that run time, or null for a league with no run times, where nothing runs. */
 export const nextWaiverRun = mutation({
   args: { leagueId: v.id("leagues") },
@@ -89,9 +86,7 @@ export const nextWaiverRun = mutation({
     // A league being deleted is frozen first (leagues/leagueDeletion.ts), test mode or not.
     await getLeague(ctx, leagueId);
     refuseUnlessE2E();
-    const now = Date.now();
-    const begun = latestBegun(await leagueDeadlines(ctx, leagueId), now);
-    const at = firstRunFrom(rulesSince(await historyOf(ctx, leagueId), leagueId, begun).waivers.runs, now);
+    const at = await nextRunOf(ctx, leagueId, Date.now());
     if (at !== null) await ctx.runMutation(internal.e2e.runJobNow.runJobNow, { job: "waivers", leagueId, now: at });
     return at;
   },

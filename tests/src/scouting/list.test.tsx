@@ -87,12 +87,21 @@ describe("the list", () => {
     expect(rowOf("Rice").textContent).toContain(freeAgentWords);
   });
 
-  it("the Status column shows only in the All and Owned views", async () => {
+  it("the Status column shows in every view but Free agents", async () => {
     openScouting();
     await screen.findByRole("table");
     expect(within(table()).queryByRole("columnheader", { name: columnHeadName(columns.owner) })).toBeNull();
     await userEvent.click(screen.getByRole("radio", { name: availabilityWords.owned }));
     expect(columnHeadIn(table(), columns.owner)).toBeTruthy();
+  });
+
+  it("S08.35: Released draws the Status column its line points to, saying when bids on him settle", async () => {
+    const firstRun = { at: Date.parse("2026-11-12T18:00:00Z"), skippedIf: null };
+    openScouting({ ...HELD, players: [...HELD.players!, { ...RICE, code: 9, name: "James", onWaivers: { firstRun } }] });
+    await userEvent.click(await screen.findByRole("radio", { name: availabilityWords.onWaivers }));
+    expect(screen.getByText(releasedExplained("reverseStandings"))).toBeTruthy();
+    expect(columnHeadIn(table(), columns.owner)).toBeTruthy();
+    expect(rowOf("James").textContent).toContain(onWaiversWords(firstRun));
   });
 
   it("reads '—' for season points, saying why on hover", async () => {

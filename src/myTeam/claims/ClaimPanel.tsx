@@ -2,8 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useId } from "react";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { playerCardPath } from "../../playerCard/paths";
-import type { Changing } from "../../shared/useChange";
-import { Panel, Problem } from "../../ui/Panel";
+import { Panel, PANEL_BODY } from "../../ui/Panel";
 import { Chip, FailsChip, PlayerName } from "./ClaimCells";
 import type { PendingClaim } from "./seam";
 import { claimInLabel, claimPanelTitle, dropLabel, dropNobodyWords, moveDownWords, moveUpWords, playerCardWords, runGroupWords, withdrawWords } from "./words";
@@ -26,7 +25,7 @@ export function ClaimPanel({
   squad,
   open,
   canRank,
-  change,
+  busy,
   canMove,
   onMove,
   onWithdraw,
@@ -43,7 +42,8 @@ export function ClaimPanel({
   open: boolean;
   /** Move and Withdraw can be used: in the lock too, never before the draft is over. */
   canRank: boolean;
-  change: Changing;
+  /** A change to the claims is being saved. */
+  busy: boolean;
   canMove: { up: boolean; down: boolean };
   onMove(step: -1 | 1): void;
   onWithdraw(): void;
@@ -54,7 +54,7 @@ export function ClaimPanel({
   const offered = claim.drop === null || squad.some(({ code }) => code === claim.drop?.playerCode) ? squad : [...squad, { code: claim.drop.playerCode, name: claim.drop.playerName }];
   return (
     <Panel title={claimPanelTitle(rank)} aside={<span className="text-soft">{runGroupWords(claim.run)}</span>}>
-      <div className="flex flex-col gap-2 p-3">
+      <div className={PANEL_BODY}>
         <p className="flex items-center gap-3">
           <span className="w-12 text-soft">{claimInLabel}</span>
           <span className="flex grow items-center gap-2">
@@ -63,7 +63,6 @@ export function ClaimPanel({
           </span>
           <Link to={playerCardPath(leagueId, claim.claim.playerCode)}>{playerCardWords}</Link>
         </p>
-        <Problem problem={change.problem} />
         <p className="flex items-center gap-3">
           <label htmlFor={dropId} className="w-12 text-soft">
             {dropLabel}
@@ -71,7 +70,7 @@ export function ClaimPanel({
           <select
             id={dropId}
             className="text-box"
-            disabled={!open || change.busy}
+            disabled={!open || busy}
             value={claim.drop?.playerCode ?? ""}
             onChange={(event) => onChangeDrop(event.target.value === "" ? null : Number(event.target.value))}
           >
@@ -90,13 +89,13 @@ export function ClaimPanel({
         )}
         {canRank && (
           <p className="flex flex-wrap gap-2 pl-15">
-            <button type="button" className="secondary-action" disabled={change.busy || !canMove.up} onClick={() => onMove(-1)}>
+            <button type="button" className="secondary-action" disabled={busy || !canMove.up} onClick={() => onMove(-1)}>
               {moveUpWords}
             </button>
-            <button type="button" className="secondary-action" disabled={change.busy || !canMove.down} onClick={() => onMove(1)}>
+            <button type="button" className="secondary-action" disabled={busy || !canMove.down} onClick={() => onMove(1)}>
               {moveDownWords}
             </button>
-            <button type="button" className="secondary-action" disabled={change.busy} onClick={onWithdraw}>
+            <button type="button" className="secondary-action" disabled={busy} onClick={onWithdraw}>
               {withdrawWords}
             </button>
           </p>

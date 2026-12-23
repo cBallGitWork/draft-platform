@@ -6,17 +6,27 @@ import type { Words } from "./letterShape";
 // What waivers' and free agency's Mail letters say (spec/08, spec/16): split from letterWords.ts,
 // which writes the rest and calls these for a claim's and a pickup's letter.
 
-/** How long until bids on a dropped player settle, as a letter says it: "at least 24 hours" (spec/08). */
-export const onWaiversWords = `at least ${hoursWords(WAIVER_MS)}`;
-/** Where a dropped player goes when he was signed after the last deadline (spec/08). */
-export const backToFreeAgentsWords = "He was signed after the last deadline, so he's a free agent again.";
+/** Where a dropped player goes, as his drop's event holds it (convex/schema/squads.ts). */
+export type DropWent = Pick<Extract<LeagueEvent, { kind: "playerDropped" }>, "toWaivers" | "gone">;
+
+/** A player who has left the Premier League, as a letter and the screens (src/shared/words.ts) say it. */
+export const leftLeagueWords = "He has left the Premier League.";
+
+/** Where a dropped player goes, as a letter says it: on waivers, bids on him settling in at least 24
+ *  hours; a free agent again when he was signed after the last deadline (spec/08); or, once he has
+ *  left the Premier League, neither, as nobody can bid for or sign him (S15.3). */
+export function afterDropWords({ toWaivers, gone }: DropWent, freeAgentWords = "He was signed after the last deadline, so he's a free agent again."): string {
+  if (gone) return leftLeagueWords;
+  return toWaivers ? `He's released, and bids on him settle in at least ${hoursWords(WAIVER_MS)}.` : freeAgentWords;
+}
 
 /** A won bid as a headline: "Lions won the bid for Saka". */
 export const wonBidWords = (teamName: string, playerName: string) => `${teamName} won the bid for ${playerName}`;
 
 /** A commissioner's letting a player go to free agency: "Ann took Saka off Lions. He's a free
- *  agent." */
-export const letGoBody = (who: string, playerName: string, teamName: string) => `${who} took ${playerName} off ${teamName}. He's a free agent.`;
+ *  agent.", or that he has left the Premier League (`gone`, S15.3). */
+export const letGoBody = (who: string, playerName: string, teamName: string, gone: DropWent["gone"]) =>
+  `${who} took ${playerName} off ${teamName}. ${afterDropWords({ toWaivers: false, gone }, "He's a free agent.")}`;
 
 /** "Ann won Saka for Lions with a bid and dropped Rice. He's released, and bids on
  *  him settle in at least 24 hours." */
@@ -33,9 +43,7 @@ export function pickedUpBody({ playerName, teamName, dropped }: Extract<LeagueEv
 /** `joined`, a sentence with no full stop, then who was dropped for him, if anyone, and where he goes. */
 function withDropped(joined: string, dropped: Extract<LeagueEvent, { kind: "playerClaimed" | "playerPickedUp" }>["dropped"]): string {
   if (dropped === null) return `${joined}.`;
-  return dropped.toWaivers
-    ? `${joined} and dropped ${dropped.playerName}. He's released, and bids on him settle in ${onWaiversWords}.`
-    : `${joined} and dropped ${dropped.playerName}. ${backToFreeAgentsWords}`;
+  return `${joined} and dropped ${dropped.playerName}. ${afterDropWords(dropped)}`;
 }
 
 /** Why a waiver claim failed (spec/08): another team was ahead, the player claimed has left the
