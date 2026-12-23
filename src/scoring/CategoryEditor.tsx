@@ -127,8 +127,8 @@ export function CategoryEditor({
         <ValuesTable rule={rule} pricing={pricing} fixed={readOnly || valuesOnly} plain={valuesOnly} compared={compared} onChange={onChange} />
       </fieldset>
       {!readOnly && onRemove && (
-        <div className="p-3">
-          <button type="button" onClick={onRemove} className="secondary-action">
+        <div className="px-3 py-1">
+          <button type="button" onClick={onRemove} className="link-look min-h-tap font-semibold lg:min-h-bar-control">
             {removeCategoryWords}
           </button>
         </div>
