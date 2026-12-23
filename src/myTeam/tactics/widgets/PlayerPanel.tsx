@@ -16,7 +16,6 @@ import type { SeasonOf } from "../SelectionTable";
 import { Figure, NextMatches, StatusLine } from "../../SquadCells";
 import { LastGameweekBlock } from "../../LastGameweekBlock";
 import type { LastGameweek } from "../../seam";
-import type { OpenTactics } from "../seam";
 import { gameweekShort } from "../../../shared/when/words";
 import {
   benchWhereWords,
@@ -66,7 +65,6 @@ export function TacticsPlayerPanel({
   player,
   place,
   season,
-  roleStats,
   gameweek,
   lastGameweek,
   onClose,
@@ -76,7 +74,6 @@ export function TacticsPlayerPanel({
   player: SquadMember;
   place: PanelPlace;
   season: SeasonOf;
-  roleStats: OpenTactics["roleStats"];
   /** The gameweek being set. */
   gameweek: number;
   lastGameweek: LastGameweek | undefined;
@@ -118,7 +115,7 @@ export function TacticsPlayerPanel({
                     <StarRating stars={starsIn(slot, role.key, player.stars)} subject={role.name} />
                   </span>
                 </span>
-                <span>{roleStatsWords(roleStats.find((each) => each.role === role.key) ?? { rewards: role.rewards, punishes: role.costs })}</span>
+                <span>{roleStatsWords(role)}</span>
               </li>
             ))}
           </ul>

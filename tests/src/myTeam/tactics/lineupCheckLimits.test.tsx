@@ -5,16 +5,24 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { GOALKEEPER_AREA } from "../../../../convex/lineup/pitch";
+import { lineupProblems, NOT_CLASSIC } from "../../../../convex/lineup/lineup";
+import { problemWords } from "../../../../convex/lineup/lineupWords";
 import { FIRST_RULES } from "../../../../convex/rules/firstRules";
-import { standingIssue } from "../../../../src/myTeam/tactics/standing";
+import { refusalBesides, standingIssue } from "../../../../src/myTeam/tactics/standing";
 import { areaLimitLineWords, selectionTableLabel, standingLineWords, startingWords } from "../../../../src/myTeam/tactics/words";
-import { IN_A_442, openTacticsTab } from "../../../support/src/tacticsScreen.harness";
+import { IN_A_442, openTacticsTab, swap } from "../../../support/src/tacticsScreen.harness";
 
 const { squad, lineup } = IN_A_442.tactics;
 const limited = (areaLimits: typeof FIRST_RULES.areaLimits) => ({ tactics: { ...IN_A_442.tactics, areaLimits } });
 const starting = (starters: typeof lineup.starters) => ({ tactics: { ...IN_A_442.tactics, lineup: { ...lineup, starters } } });
 const outfielders = lineup.starters.filter(({ area }) => area !== GOALKEEPER_AREA);
 const opened = () => screen.findByRole("table", { name: selectionTableLabel });
+const SHORT = "A man short, no keeper";
+/** The save's own refusal of these starters, as the server words it (convex/lineup/lineups.ts). */
+const refusedAs = (starters: typeof lineup.starters) =>
+  lineupProblems({ ...lineup, starters }, new Map(squad.map(({ playerCode, positions }) => [playerCode, positions])), { areaLimits: FIRST_RULES.areaLimits, mode: NOT_CLASSIC })
+    .map((problem) => problemWords(problem, String))
+    .join(" ");
 /** What the toolbar's alert says: it is read out as it changes. */
 const alertSays = (words: string) => screen.getAllByRole("status").some((line) => line.textContent === words);
 
@@ -41,8 +49,19 @@ describe("the toolbar's alert, under the gameweek's fewest and most starting", (
     openTacticsTab(starting(outfielders));
     await opened();
 
-    expect(alertSays("A man short, no keeper")).toBe(true);
+    expect(alertSays(SHORT)).toBe(true);
     expect(screen.getByText(startingWords(10))).toBeTruthy();
+  });
+
+  it("says a short line-up once, though the save refuses it for the same", async () => {
+    const app = openTacticsTab({ ...starting(outfielders), saveAnswer: refusedAs(outfielders) });
+    await opened();
+    const [one, other] = outfielders.filter(({ area }) => area === "midfield").map(({ playerCode }) => squad.find((each) => each.playerCode === playerCode)!);
+    await swap(one, other);
+
+    expect(app.myTeam.lineupChanges.save).toHaveBeenCalledOnce();
+    expect(alertSays(SHORT)).toBe(true);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
 
@@ -67,5 +86,15 @@ describe("what stops an eleven standing", () => {
   it("ends the men's line before an area's", () => {
     const line = areaLimitLineWords("attack", 2, { minimum: 0, maximum: 1 });
     expect(standingLineWords({ short: 0, noKeeper: true, areas: [line] })).toBe(`No keeper. ${line}`);
+  });
+
+  it("leaves out of a refusal what it says itself, and keeps the rest", () => {
+    const short = { ...lineup, starters: outfielders };
+    const besides = (refusal: string | null) => refusalBesides(refusal, short, members, FIRST_RULES.areaLimits);
+    const other = "Player 2 isn't in your squad.";
+    expect(refusedAs(outfielders)).toContain("This one starts 10.");
+    expect(besides(refusedAs(outfielders))).toBeNull();
+    expect(besides(`${refusedAs(outfielders)} ${other}`)).toBe(other);
+    expect(besides(null)).toBeNull();
   });
 });

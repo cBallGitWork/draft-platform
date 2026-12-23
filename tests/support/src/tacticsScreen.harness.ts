@@ -140,6 +140,8 @@ export function drag(from: Element, onto: Element) {
   fireEvent.drop(onto, { dataTransfer: DATA_TRANSFER });
 }
 export const undo = () => screen.getByRole("button", { name: undoWords }) as HTMLButtonElement;
+/** Undo greyed, no move left to take back; it still takes the focus. */
+export const nothingToUndo = () => undo().getAttribute("aria-disabled") === "true";
 /** A starter's Role ▾ in the Selection table, which opens his role card (#848). */
 export const roleButton = (name: string) => screen.getByRole("button", { name: whoseRole(name) });
 /** A Role ▾'s name ends with whose role it is, after the role it shows (`roleLabel`). */

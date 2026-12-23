@@ -13,7 +13,7 @@ import { Pitch, type Moving } from "./pitch/Pitch";
 import { PITCH_ROOM_STYLE } from "../../ui/pitch/pitchMarkings";
 import { useFormationPicks } from "./useFormationPicks";
 import { SelectionTable } from "./SelectionTable";
-import { standingIssue } from "./standing";
+import { refusalBesides, standingIssue } from "./standing";
 import { useLineupEdits } from "./useLineupEdits";
 import { useTacticsHand } from "./useTacticsHand";
 import { RunsSwitch, TacticsToolbar } from "./TacticsControls";
@@ -140,7 +140,7 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
         onQuickPick={() => edits.edit(quickPick(draft, shape, tactics.squad))}
         saved={edits.saved}
         switchedNote={edits.switchedNote}
-        problem={edits.problem}
+        problem={refusalBesides(edits.problem, draft, squad, tactics.areaLimits)}
         standing={standingIssue(draft, squad, tactics.areaLimits)}
         cells={shape}
         instructions={tactics.instructions}
@@ -220,7 +220,6 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
               leagueId={league.leagueId}
               player={selected}
               place={selectedPlace}
-              roleStats={tactics.roleStats}
               gameweek={tactics.gameweek}
               season={season}
               lastGameweek={lastGameweek}

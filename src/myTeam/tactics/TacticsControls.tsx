@@ -115,13 +115,16 @@ export function TacticsToolbar({
             {savePresetWords}
           </button>
         </span>
-        {/* Its live region stays while empty, taking no room (ui/Panel.tsx's Status). */}
-        <span className={problem === null && standing === null ? "sr-only" : "flex min-w-0 grow basis-48 flex-wrap gap-2 leading-4"}>
-          <Status words={standing} className={`${ALERT_IN_ROW} font-semibold`} />
+        {/* One at a time, a refusal first, until the next move; drawn over the row's padding, so
+            three lines are no taller than the buttons. The live region stays while empty, taking no
+            room (ui/Panel.tsx's Status). */}
+        <span className={problem === null && standing === null ? "sr-only" : "-my-1.5 flex min-w-0 grow basis-40 leading-4"}>
+          <Status words={standing} className={problem === null ? `${ALERT_IN_ROW} font-semibold` : "sr-only"} />
           <Problem problem={problem} className={ALERT_IN_ROW} />
         </span>
         <span className="ml-auto flex gap-2">
-          <button type="button" disabled={!canUndo} onClick={onUndo} className={canUndo ? TOOLBAR_BUTTON : "action-idle lg:px-3 lg:text-data"}>
+          {/* Never disabled, which would drop the focus of whoever undid the last move by keyboard. */}
+          <button type="button" aria-disabled={!canUndo} onClick={onUndo} className={canUndo ? TOOLBAR_BUTTON : "action-idle lg:px-3 lg:text-data"}>
             {undoWords}
           </button>
           <button type="button" onClick={onQuickPick} className={TOOLBAR_BUTTON}>

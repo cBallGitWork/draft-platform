@@ -85,7 +85,7 @@ export const planDeleteFailedWords = failedWords("the preset wasn't deleted");
 /** A plan loaded with roles the league no longer offers in their slot (Craig, 6 Nov 2026, #992). */
 export const rolesLostWords = (name: string, lost: number) =>
   `${name}: ${lost === 1 ? "1 role is" : `${lost} roles are`} no longer allowed. ${lost === 1 ? "That player now plays his" : "Those players now play their"} best role by stars.`;
-/** Why a drop was refused, said in the line under the toolbar (spec/05, The pitch; Craig, 4 Nov
+/** Why a drop was refused, said in the toolbar's row (spec/05, The pitch; Craig, 4 Nov
  *  2026): presets only, so the formation changes only by picking one. `nameOf` names a squad player. */
 export function refusalWords(refusal: MoveRefusal, nameOf: (playerCode: number) => string): string {
   switch (refusal.kind) {
@@ -147,9 +147,9 @@ export const rolesHead = (slot: string) => `Role, ${shownPosition(slot)} positio
 export const nowWords = "now";
 /** What a role rewards and costs, in words, never figures (Craig, 2 Dec 2026): "Rewards tackles
  *  won and interceptions; costs dribbled past". */
-export function roleStatsWords({ rewards, punishes }: { rewards: readonly string[]; punishes: readonly string[] }): string {
+export function roleStatsWords({ rewards, costs }: { rewards: readonly string[]; costs: readonly string[] }): string {
   const listed = (stats: readonly string[]) => andListWords(stats.map((stat) => stat.toLowerCase()));
-  return capitalised([...(rewards.length > 0 ? [`rewards ${listed(rewards)}`] : []), ...(punishes.length > 0 ? [`costs ${listed(punishes)}`] : [])].join("; "));
+  return `Rewards ${listed(rewards)}; costs ${listed(costs)}`;
 }
 export const teamInstructionsPlaceholder = "What the instructions score him: to come";
 export const playsHead = "Can play";

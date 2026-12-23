@@ -25,7 +25,6 @@ import { instructionPairShape, instructionShape } from "./instructionsShape";
 import { roleStarsShape } from "../stars/starsShape";
 import { roleRunShape } from "../scoring/scoringSetShape";
 import { siteScoringInGameweek } from "../scoring/siteVersions";
-import { roleStatsIn, roleStatsShape } from "./roleCardShape";
 
 // My team's Tactics tab (#14; spec/05, The pitch): what the pitch is set from. The gameweek is the
 // one a save now is from (lineups.ts's `save`), so the screen edits the lineup that save replaces,
@@ -87,8 +86,6 @@ const tacticsShape = v.union(
     /** Each moving role's run, as the site's scoring set in the gameweek holds it (spec/05 Runs,
      *  `S05.8`): what the pitch draws. */
     runs: v.array(roleRunShape),
-    /** What each role rewards and punishes in that set, for the player's panel. */
-    roleStats: v.array(roleStatsShape),
   }),
 );
 export type Tactics = Infer<typeof tacticsShape>;
@@ -153,7 +150,6 @@ async function openTactics(
   const { areaLimits, presets } = rules;
   const instructions = [...instructionsOf(rules)];
   const lineup = await lineupInGameweek(ctx, leagueId, teamId, gameweek);
-  const scoring = await siteScoringInGameweek(ctx, gameweek);
   const lineupEdit = (await rowInForce(ctx, leagueId, teamId, gameweek))?.edit;
   return {
     kind: "open" as const,
@@ -168,7 +164,6 @@ async function openTactics(
     lineup,
     ...(lineupEdit !== undefined && { lineupEdit }),
     mode: gameModeOf(rules),
-    runs: [...(scoring.runs ?? [])],
-    roleStats: roleStatsIn(scoring),
+    runs: [...((await siteScoringInGameweek(ctx, gameweek)).runs ?? [])],
   };
 }
