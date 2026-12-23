@@ -1,6 +1,7 @@
 import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
+import { undraftedDueIn } from "../draft/draftRow";
 import { positionListFrom } from "../positions/playerPositions";
 import { cardLinesIn, positionedFromRows } from "../positions/playerLines";
 import { howPositionsCount } from "../positions/positionSettings";
@@ -161,7 +162,7 @@ export const list = query({
     const players = await currentScoutingPlayersOf(ctx, listedClubs);
     if (players.length === 0) await checkScoutingPlayersHeld(ctx);
     const ownerOf = await ownersIn(ctx, leagueId);
-    const onWaiversOf = await onWaiversIn(ctx, leagueId);
+    const onWaiversOf = await onWaiversIn(ctx, leagueId, ownerOf);
     const how = await howPositionsCount(ctx, leagueId);
     const { lastSeason, pointsOf } = await shownSeasonPoints(ctx, leagueId);
     // The season's totals are on each player's row; a few gameweeks' are added up from their matches.
@@ -186,7 +187,7 @@ export const list = query({
         club: listedClubOf.get(player.clubCode)!,
         positions,
         ownerTeamName: ownerOf.get(player.code) ?? null,
-        onWaivers: onWaiversOf.get(player.code) ?? null,
+        onWaivers: onWaiversOf(player.code),
         positioned: await positionedOf(player.code, player.positions, positions),
         seasonPoints: pointsOf(player.code, pricedAt, line),
         points: periodPointsOf(player.code, pricedAt, line),
@@ -246,8 +247,14 @@ export async function ownersIn(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<
   return new Map(owned.map((row) => [row.playerCode, teamName.get(row.teamId)!]));
 }
 
-/** Each player on the league's waivers, by his code, with from when a run may take him. */
-export async function onWaiversIn(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Map<number, { claimableFrom: number }>> {
-  const onWaivers = await waiverRowsIn(ctx, leagueId);
-  return new Map(onWaivers.map((row) => [row.playerCode, { claimableFrom: row.claimableFrom }]));
+/** From when a run may take a player on the league's waivers, by his code, or null for one who isn't
+ *  on them. One nobody drafted, so with no team in `ownerOf`, reads as on them from the draft's end,
+ *  before the job that puts him there has run (S08.38). */
+export async function onWaiversIn(ctx: QueryCtx, leagueId: Id<"leagues">, ownerOf: ReadonlyMap<number, string>): Promise<(code: number) => { claimableFrom: number } | null> {
+  const fromOf = new Map((await waiverRowsIn(ctx, leagueId)).map((row) => [row.playerCode, row.claimableFrom]));
+  const undraftedDue = await undraftedDueIn(ctx, leagueId);
+  return (code) => {
+    const claimableFrom = fromOf.get(code) ?? (ownerOf.has(code) ? null : undraftedDue);
+    return claimableFrom === null ? null : { claimableFrom };
+  };
 }

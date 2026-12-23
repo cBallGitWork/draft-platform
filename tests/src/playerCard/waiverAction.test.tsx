@@ -16,6 +16,7 @@ import {
   dropWords,
   keepWords,
   pickUpWords,
+  undraftedHeldWords,
   whoGoesLabel,
   withdrawWords,
 } from "../../../src/playerCard/words";
@@ -65,6 +66,13 @@ describe("a player in the manager's squad", () => {
     await userEvent.click(screen.getByRole("button", { name: dropWords }));
     expect(await screen.findByText(dropRefusals.locked)).toBeTruthy();
   });
+});
+
+it("S08.38: a player nobody drafted, still waiting to go on waivers, says bids aren't open yet, with no button to sign or bid", async () => {
+  openCard(RICE, withAction(RICE.code, { kind: "held" }));
+  expect(await screen.findByText(undraftedHeldWords(RICE.name))).toBeTruthy();
+  for (const name of [pickUpWords, claimWords]) expect(screen.queryByRole("button", { name })).toBeNull();
+  expect(screen.queryByLabelText(whoGoesLabel)).toBeNull();
 });
 
 describe("a player on waivers", () => {

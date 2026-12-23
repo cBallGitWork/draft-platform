@@ -9,6 +9,7 @@ import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
 import { currentClubs, currentPlayersAt } from "../shared/players";
 import { heldCodesIn } from "../squads/squadPlace";
 import { waiverRowsIn } from "../waivers/waiverPlayers";
+import { undraftedDone } from "./draftRow";
 
 // The players a league's draft leaves: what each pick chooses from (draftPicks.ts), those with a
 // position (`S04.34`), what the draft room greys out against (draftPlayers.ts), and, once the draft
@@ -43,7 +44,7 @@ export async function withAPosition<Player extends { code: number }>(players: re
  *  are up, after which no undo is possible, in a transaction of its own so the last pick stays clear
  *  of Convex's read limit (#1532). The draft is still over when it runs. Convex never runs a failed
  *  job again, so one that fails on an error is told in another job (`undraftedFailed`), which still
- *  can when this one is past a Convex limit. */
+ *  can when this one is past a Convex limit. Until it has worked, nobody signs or bids on one (S08.38). */
 export const putUndraftedOnWaivers = internalMutation({
   args: { leagueId: v.id("leagues"), claimableFrom: v.number() },
   returns: v.null(),
@@ -72,6 +73,7 @@ export const makeUndraftedClaimable = internalMutation({
       if (held === undefined) await ctx.db.insert("waiverPlayers", { leagueId, playerCode: code, claimableFrom });
       else if (held.claimableFrom < claimableFrom) await ctx.db.patch("waiverPlayers", held._id, { claimableFrom });
     }
+    await undraftedDone(ctx, leagueId);
     return null;
   },
 });
@@ -83,7 +85,7 @@ export const undraftedFailed = internalMutation({
   handler: async (ctx, { leagueId, claimableFrom, error }) => {
     const league = await ctx.db.get("leagues", leagueId);
     if (league === null) return null;
-    const note = `They are free agents for now. To put them on waivers, run draft/undrafted:putUndraftedOnWaivers in Convex with ${JSON.stringify({ leagueId, claimableFrom })}.`;
+    const note = `Nobody can sign or bid on them until they are. To put them on waivers, run draft/undrafted:putUndraftedOnWaivers in Convex with ${JSON.stringify({ leagueId, claimableFrom })}.`;
     await emailLeagueJobFailed(ctx, "undraftedWaivers", league, { at: Date.now(), failure: error, note });
     return null;
   },
