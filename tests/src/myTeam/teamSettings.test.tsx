@@ -1,11 +1,11 @@
 // My team's Settings tab (spec/12 S12.32, S12.33; spec/13, Teams; docs/design/approved/team/,
 // README "Settings"): the team's name and its three colours, saved together by one Save.
 
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { MY_TEAM_PATH, MY_TEAM_SETTINGS_PATH } from "../../../src/frame/menu";
-import { sectionTabsLabel, teamSettingsTab } from "../../../src/frame/words";
+import { sectionTabsLabel } from "../../../src/frame/words";
 import {
   colourSlotLabels,
   discardSettingsWords,
@@ -17,9 +17,10 @@ import {
   teamColourNames,
   teamNameLabel,
 } from "../../../src/myTeam/words";
+import { menuWords } from "../../../src/shared/words";
 import { MY_TEAM_ID, type MyTeamData } from "../../support/src/myTeam.harness";
 import { manager, openApp } from "../../support/src/shell.harness";
-import { THEIR_TEAM_NAME } from "../../support/src/teams.harness";
+import { MY_TEAM_NAME, THEIR_TEAM_NAME } from "../../support/src/teams.harness";
 
 const openTeamSettings = (myTeam: MyTeamData = {}) => openApp(MY_TEAM_SETTINGS_PATH, manager, { myTeam });
 const [MAIN, SECOND, THIRD] = colourSlotLabels;
@@ -38,7 +39,7 @@ async function typeName(name: string) {
 describe("reaching it", () => {
   it("S12.32: a manager opens it from My team's fifth tab, Settings", async () => {
     openApp(MY_TEAM_PATH, manager);
-    await userEvent.click(within(await screen.findByRole("navigation", { name: sectionTabsLabel })).getByRole("link", { name: teamSettingsTab }));
+    await userEvent.click(within(await screen.findByRole("navigation", { name: sectionTabsLabel })).getByRole("link", { name: menuWords.settings }));
     expect((await screen.findByRole<HTMLInputElement>("textbox", { name: teamNameLabel })).value).toBe("Team 1");
   });
 });
@@ -98,7 +99,7 @@ describe("its name", () => {
     expect(app.myTeam.settingsChanges.setColours).toHaveBeenCalledWith(MY_TEAM_ID, ["red", "white"]);
   });
 
-  it("S12.32: when the rename lands but the colours are refused, the refusal is still said", async () => {
+  it("S12.32: when the rename lands but the colours are refused, the refusal is said and his picks stay to save again", async () => {
     const app = openTeamSettings();
     const { rename, setColours } = app.myTeam.settingsChanges;
     rename.mockImplementation(async (_teamId, name) => {
@@ -107,8 +108,31 @@ describe("its name", () => {
     });
     setColours.mockResolvedValue("Colours refused.");
     await typeName("Saka Potatoes");
+    await userEvent.click(swatch(MAIN, teamColourNames.navy));
     await userEvent.click(teamSave());
     await screen.findByText("Colours refused.");
+    expect(nameBox().value).toBe("Saka Potatoes");
+    expect(pressed(swatch(MAIN, teamColourNames.navy))).toBe(true);
+    await userEvent.click(teamSave());
+    expect(rename).toHaveBeenCalledTimes(1);
+    expect(setColours).toHaveBeenLastCalledWith(MY_TEAM_ID, ["navy", "white"]);
+  });
+
+  it("S12.32: another team's rename doesn't throw away what he has typed and picked", async () => {
+    const app = openTeamSettings();
+    await typeName("Saka Potatoes");
+    await userEvent.click(swatch(MAIN, teamColourNames.navy));
+    act(() => app.myTeam.serverHoldsSettings({ teamId: MY_TEAM_ID, name: MY_TEAM_NAME, colours: ["red", "white"], coloursChosen: false, otherNames: ["Kroos Control"] }));
+    expect(nameBox().value).toBe("Saka Potatoes");
+    expect(pressed(swatch(MAIN, teamColourNames.navy))).toBe(true);
+  });
+
+  it("S13.2: a rename the server refuses is said, and the colours aren't sent on their own", async () => {
+    const app = openTeamSettings({ settingsAnswer: "Rename refused." });
+    await typeName("Saka Potatoes");
+    await userEvent.click(teamSave());
+    await screen.findByText("Rename refused.");
+    expect(app.myTeam.settingsChanges.setColours).not.toHaveBeenCalled();
     expect(nameBox().value).toBe("Saka Potatoes");
   });
 

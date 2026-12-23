@@ -5,10 +5,11 @@ import { inkOn } from "../../convex/football/clubColours";
 import { TEAM_COLOURS, TEAM_COLOUR_VALUES, type TeamColour } from "../../convex/shared/teamColours";
 import { firstCharacters, nameKey, unmarked } from "../../convex/shared/typedText";
 import { SETTING_LINE, SETTING_ROWS, SettingRow } from "../ui/SettingRow";
-import { type Changing, useChange } from "../shared/useChange";
+import { useChange } from "../shared/useChange";
+import { NoTeam } from "../ui/NoTeam";
 import { Loading, Panel, Problem, TEXT_INKS } from "../ui/Panel";
 import { TickMark } from "../ui/TickBox";
-import { NoTeam, TeamPage } from "./header/TeamHeader";
+import { TeamPage } from "./header/TeamHeader";
 import type { MyTeamSeam, TeamSettings, TeamSettingsChanges } from "./seam";
 import {
   colourSlotLabels,
@@ -48,27 +49,29 @@ export function TeamSettingsPage({ league, seam }: { league: LeagueSummary; seam
 function SettingsBody({ league, seam }: { league: LeagueSummary; seam: MyTeamSeam }) {
   const settings = seam.useTeamSettings(league.leagueId);
   const changes = seam.useTeamSettingsChanges();
-  // Held above the form, so a refusal after a rename that landed (and so remade the form) is still said.
-  const change = useChange();
   return (
     <Panel title={TEAM_SETTINGS_TITLE} className="mt-2">
       {settings === undefined ? (
         <Loading className="px-3 py-2">{teamSettingsLoadingWords}</Loading>
       ) : (
-        // A save that lands starts the form afresh from what was saved.
-        <SettingsForm key={JSON.stringify(settings)} settings={settings} changes={changes} change={change} />
+        <SettingsForm settings={settings} changes={changes} />
       )}
     </Panel>
   );
 }
 
-function SettingsForm({ settings, changes, change }: { settings: TeamSettings; changes: TeamSettingsChanges; change: Changing }) {
-  const [name, setName] = useState(settings.name);
-  const [slots, setSlots] = useState(() => slotsOf(settings.colours));
+function SettingsForm({ settings, changes }: { settings: TeamSettings; changes: TeamSettingsChanges }) {
+  // Only what he has changed and not saved: null follows the server, so another team's rename, or his
+  // own name saved while its colours were refused, never throws away the rest of his edits.
+  const [typed, setTyped] = useState<string | null>(null);
+  const [picked, setPicked] = useState<Slots | null>(null);
   const [taken, setTaken] = useState(false);
+  const change = useChange();
   const nameId = useId();
   const takenId = useId();
 
+  const name = typed ?? settings.name;
+  const slots = picked ?? slotsOf(settings.colours);
   const newName = unmarked(name);
   const colours = coloursOf(slots);
   const renamed = newName !== settings.name;
@@ -77,27 +80,33 @@ function SettingsForm({ settings, changes, change }: { settings: TeamSettings; c
   const saveLive = (renamed || recoloured || !settings.coloursChosen) && slots[0] !== null && newName !== "" && !taken;
 
   function pick(slot: number, colour: TeamColour | null) {
+    const [first, second, third] = slots;
     // A third already set clears when the second goes back to None.
-    setSlots((now) => (slot === 0 ? [colour, now[1], now[2]] : slot === 1 ? [now[0], colour, colour === null ? null : now[2]] : [now[0], now[1], colour]));
+    setPicked(slot === 0 ? [colour, second, third] : slot === 1 ? [first, colour, colour === null ? null : third] : [first, second, colour]);
   }
 
-  function save() {
+  function forgetEdits() {
+    setTyped(null);
+    setPicked(null);
+    setTaken(false);
+  }
+
+  async function save() {
     // The name is checked on Save; a taken one is said on its edge, and Save waits (spec/13, Teams).
     if (renamed && settings.otherNames.some((other) => nameKey(other) === nameKey(newName))) {
       setTaken(true);
       return;
     }
-    void change.run(async () => {
+    const saved = await change.run(async () => {
       const refused = renamed ? await changes.rename(settings.teamId, newName) : null;
       if (refused !== null || (!recoloured && settings.coloursChosen)) return refused;
       return changes.setColours(settings.teamId, colours);
     });
+    if (saved) forgetEdits();
   }
 
   function discard() {
-    setName(settings.name);
-    setSlots(slotsOf(settings.colours));
-    setTaken(false);
+    forgetEdits();
     change.clear();
   }
 
@@ -112,10 +121,11 @@ function SettingsForm({ settings, changes, change }: { settings: TeamSettings; c
             aria-describedby={taken ? takenId : undefined}
             value={name}
             onChange={(event) => {
-              setName(firstCharacters(event.target.value, TEAM_NAME_MAX));
+              setTyped(firstCharacters(event.target.value, TEAM_NAME_MAX));
               setTaken(false);
             }}
-            className="text-box aria-invalid:border-event"
+            size={TEAM_NAME_MAX}
+            className="text-box max-w-full aria-invalid:border-event"
           />
           {taken ? (
             <span id={takenId} className="text-event">
@@ -137,7 +147,7 @@ function SettingsForm({ settings, changes, change }: { settings: TeamSettings; c
         />
       ))}
       <div className="flex flex-wrap items-center gap-3 px-3 py-3">
-        <button type="button" disabled={!saveLive || change.busy} onClick={save} className={saveLive ? "action" : "action-idle"}>
+        <button type="button" disabled={!saveLive || change.busy} onClick={() => void save()} className={saveLive ? "action" : "action-idle"}>
           {saveSettingsWords}
         </button>
         {(renamed || recoloured) && (
@@ -151,6 +161,8 @@ function SettingsForm({ settings, changes, change }: { settings: TeamSettings; c
     </div>
   );
 }
+
+const NONE_SHAPE = "min-w-tap border border-soft px-2 lg:min-h-chip";
 
 /** One colour slot's row: the 16 swatches, None on the second and third, and the chosen one's
  *  name. The third waits, greyed, until a second is picked. */
@@ -176,16 +188,21 @@ function ColourRow({
             <Swatch key={colour} colour={colour} chosen={colour === chosen} disabled={waiting} onPick={() => onPick(colour)} />
           ))}
         </span>
-        {optional && (
+        {optional ? (
           <button
             type="button"
             aria-pressed={chosen === null}
             disabled={waiting}
             onClick={() => onPick(null)}
-            className={`min-h-tap border border-soft px-2 lg:min-h-chip ${chosen === null ? "outline-2 outline-offset-1 outline-fact outline-solid" : ""}`}
+            className={`${NONE_SHAPE} min-h-tap ${chosen === null ? "outline-2 outline-offset-1 outline-fact outline-solid" : ""}`}
           >
             {noColourWords}
           </button>
+        ) : (
+          // None's room, kept on the desk so the three rows' colour names line up (the approved picture).
+          <span aria-hidden className={`${NONE_SHAPE} invisible hidden lg:block`}>
+            {noColourWords}
+          </span>
         )}
         <span className={waiting ? "text-muted" : undefined}>{waiting ? secondFirstWords : chosen === null ? noColourWords : teamColourNames[chosen]}</span>
       </div>
@@ -204,7 +221,7 @@ function Swatch({ colour, chosen, disabled, onPick }: { colour: TeamColour; chos
       disabled={disabled}
       onClick={onPick}
       style={{ backgroundColor: value }}
-      className={`grid size-tap place-items-center border border-panel-rule lg:size-chip ${TEXT_INKS[inkOn(value)]} ${chosen ? "outline-2 outline-offset-1 outline-fact outline-solid" : ""}`}
+      className={`grid size-tap place-items-center border border-muted lg:size-chip ${TEXT_INKS[inkOn(value)]} ${chosen ? "outline-2 outline-offset-1 outline-fact outline-solid" : ""}`}
     >
       {chosen && <TickMark className="size-tick-mark stroke-current" />}
     </button>

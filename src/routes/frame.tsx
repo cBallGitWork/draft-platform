@@ -3,7 +3,7 @@ import { createRoute, redirect } from "@tanstack/react-router";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { CurrentLeague } from "./CurrentLeague";
 import { DraftPage } from "../draft/DraftPage";
-import { commissionerMenuWords, teamSettingsTab } from "../frame/words";
+import { commissionerMenuWords } from "../frame/words";
 import { GameweeksRoute } from "../gameweeks/GameweeksRoute";
 import { InvitesPage } from "../joining/InvitesPage";
 import { SettingsPage } from "../leagueSettings/SettingsPage";
@@ -101,7 +101,7 @@ const myTeamTacticsRoute = createRoute({
 const myTeamSquadRoute = leaguePage(MY_TEAM_SQUAD_PATH, menuWords.squad, "myTeam", SquadPage); // #364
 const myTeamFixturesRoute = leaguePage(MY_TEAM_FIXTURES_PATH, menuWords.fixtures, "myTeam", FixturesPage); // #365
 const myTeamTransactionsRoute = leaguePage(MY_TEAM_TRANSACTIONS_PATH, menuWords.transactions, "myTeam", TransactionsPage); // #366
-const myTeamSettingsRoute = leaguePage(MY_TEAM_SETTINGS_PATH, teamSettingsTab, "myTeam", TeamSettingsPage); // #3419
+const myTeamSettingsRoute = leaguePage(MY_TEAM_SETTINGS_PATH, menuWords.settings, "myTeam", TeamSettingsPage); // #3419
 
 // The matchup (#34), for anyone in the league: a team's head-to-head in a gameweek, the manager's
 // own in the latest begun unless the address names another.
