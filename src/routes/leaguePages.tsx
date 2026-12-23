@@ -4,6 +4,7 @@ import { EMAIL_CHANGE_PARAM } from "../../convex/signIn/nextPath";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { AccountPage } from "../account/AccountPage";
+import { whyCannotDelete } from "../account/cannotDelete";
 import { ACCOUNT_PATH, accountSearchOf } from "../account/paths";
 import { ACCOUNT_TITLE } from "../account/words";
 import { MAIL_PATH, PREMIER_LEAGUE_PATH, SCOUTING_PATH } from "../frame/menu";
@@ -170,6 +171,7 @@ const accountRoute = createRoute({
         displayName={session.displayName}
         email={session.email}
         emailsOff={session.emailsOff}
+        cannotDelete={whyCannotDelete(session.leagues)}
         {...auth}
         emailLink={linkToken === undefined ? undefined : { token: linkToken, confirm: auth.confirmEmailChange, done: () => void navigate({ to: ACCOUNT_PATH, search: {}, replace: true }) }}
       />

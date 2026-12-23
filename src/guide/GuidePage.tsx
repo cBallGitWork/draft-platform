@@ -1,5 +1,6 @@
-import { Link } from "@tanstack/react-router";
-import { useState, type ReactNode } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { holdsAtWordStart } from "../../convex/guide/formationEntries";
 import { LEAGUE_DESK, LEAGUE_DESK_MAIN } from "../leagues/LeagueLinks";
 import { foldedGlyph, openGlyph } from "../shared/controls/words";
 import { emptyGuideWords, loadingGuideWords } from "../shared/guideWords";
@@ -30,6 +31,8 @@ const placesIn = (sections: readonly GuideSection[]): Place[] => sections.flatMa
 const placeOf = (sections: readonly GuideSection[], key: EntryKey) => placesIn(sections).find((place) => sameEntry(keyOf(place.entry), key));
 
 const ROW = "flex min-h-tap w-full items-center gap-2 border-b border-panel-rule px-3 text-align-inherit lg:min-h-row";
+/** A section's own row, lit so it stands apart from its entries' (approved/guide). */
+const SECTION_BAND = "bg-row-lit font-semibold";
 const ENTRY_ROW = `${ROW} aria-[current=page]:shadow-current-edge`;
 
 /** The Guide, the entry the address names open, else the first; its league links go to `leagueId`'s
@@ -82,11 +85,11 @@ function EntryLink({ entry, opened, indent, children }: { entry: EntryKey; opene
   );
 }
 
-/** A row that opens or folds what is under it, ▾ open and ▸ folded. */
-function Fold({ open, toggle, indent, children }: { open: boolean; toggle: () => void; indent: string; children: ReactNode }) {
+/** A row that opens or folds what is under it, ▾ open and ▸ folded; `look` is its indent or band. */
+function Fold({ open, toggle, look, children }: { open: boolean; toggle: () => void; look: string; children: ReactNode }) {
   return (
-    <button type="button" aria-expanded={open} onClick={toggle} className={`${ROW} ${indent} font-semibold`}>
-      <span aria-hidden="true">{open ? openGlyph : foldedGlyph}</span>
+    <button type="button" aria-expanded={open} onClick={toggle} className={`${ROW} ${look} text-soft`}>
+      <span aria-hidden="true" className="w-2.5">{open ? openGlyph : foldedGlyph}</span>
       {children}
     </button>
   );
@@ -117,10 +120,10 @@ function SectionTree({ sections, opened }: { sections: readonly GuideSection[]; 
     if (entries.length === 0) return null;
     return (
       <div key={kind}>
-        <Fold open={unfolded.has(kind)} toggle={toggle(kind)} indent="pl-8">
+        <Fold open={unfolded.has(kind)} toggle={toggle(kind)} look="pl-8">
           {words(entries.length)}
         </Fold>
-        {unfolded.has(kind) && entries.map((entry) => entryLink(entry, "pl-14"))}
+        {unfolded.has(kind) && entries.map((entry) => entryLink(entry, "pl-16"))}
       </div>
     );
   };
@@ -128,12 +131,12 @@ function SectionTree({ sections, opened }: { sections: readonly GuideSection[]; 
     <div>
       {sections.map((section) => (
         <div key={section.sectionId}>
-          <Fold open={unfolded.has(section.sectionId)} toggle={toggle(section.sectionId)} indent="">
+          <Fold open={unfolded.has(section.sectionId)} toggle={toggle(section.sectionId)} look={SECTION_BAND}>
             {section.title}
           </Fold>
           {unfolded.has(section.sectionId) && (
             <>
-              {section.entries.filter((entry) => "entryId" in entry).map((entry) => entryLink(entry, "pl-8"))}
+              {section.entries.filter((entry) => "entryId" in entry).map((entry) => entryLink(entry, "pl-12"))}
               {formationFold(section, "preset", presetsFoldWords)}
               {formationFold(section, "classic", classicsFoldWords)}
             </>
@@ -145,12 +148,22 @@ function SectionTree({ sections, opened }: { sections: readonly GuideSection[]; 
 }
 
 /** The entries a search found, in place of the sections, each under its section's name: those whose
- *  title holds it first, then those whose text does (S23.10). */
+ *  title holds it at the start of a word first, then those whose text does (S23.10, S23.20). The
+ *  first opens by itself, once a term, so one he picks after stays open. */
 function SearchHits({ seam, sections, term, opened }: { seam: GuideSeam; sections: readonly GuideSection[]; term: string; opened: EntryKey | null }) {
   const textHits = seam.useTextHits(term);
-  const byTitle = placesIn(sections).filter((place) => place.entry.title.toLowerCase().includes(term.toLowerCase()));
+  const byTitle = placesIn(sections).filter((place) => holdsAtWordStart(place.entry.title, term));
   const byText = (textHits?.entries ?? []).flatMap((key) => placeOf(sections, key) ?? []);
   const hits = [...byTitle, ...byText.filter((place) => !byTitle.some((each) => each.entry === place.entry))];
+  const navigate = useNavigate();
+  const openedFor = useRef<string | null>(null);
+  const first = hits[0]?.entry;
+  useEffect(() => {
+    if (first === undefined || openedFor.current === term) return;
+    openedFor.current = term;
+    // In place of the entry before, so Back leaves the Guide's search rather than walking its letters.
+    void navigate({ to: GUIDE_PATH, search: guideSearchFor(keyOf(first)), replace: true, resetScroll: false });
+  }, [first, term, navigate]);
   return (
     <div>
       <p role="status" className="px-3 pb-1 text-muted">
@@ -159,9 +172,11 @@ function SearchHits({ seam, sections, term, opened }: { seam: GuideSeam; section
       {hits.map(({ section, entry }) => {
         const key = keyOf(entry);
         return (
-          <EntryLink key={JSON.stringify(key)} entry={key} opened={opened} indent="flex-col items-start py-1 pl-8">
-            <span className="text-muted">{section.title}</span>
-            <span>{entry.title}</span>
+          <EntryLink key={JSON.stringify(key)} entry={key} opened={opened} indent="py-1 pl-8">
+            <span>
+              <span className="block text-muted">{section.title}</span>
+              {entry.title}
+            </span>
           </EntryLink>
         );
       })}

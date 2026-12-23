@@ -4,7 +4,7 @@ import { mutation, type MutationCtx, type QueryCtx } from "../_generated/server"
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { callerEmail, refuse } from "../shared/leagueAccess";
 import { leaveTeam } from "../leagues/teams";
-import { deleteAccountRefusals } from "./accountWords";
+import { deleteRefusalOf } from "./accountWords";
 import { eraseEmail } from "./emailErase";
 
 // Deleting your account (spec/25, Deleting the account): refused while you run a league (S25.10),
@@ -61,7 +61,8 @@ export const deleteAccount = mutation({
   handler: async (ctx) => {
     const email = await callerEmail(ctx);
     const running = await leaguesRunBy(ctx, email);
-    if (running.length > 0) refuse(deleteAccountRefusals.stillRunning(running.map((league) => league.name)));
+    const refusal = deleteRefusalOf(running.map((league) => ({ name: league.name, commissioner: league.commissionerEmail === email })));
+    if (refusal !== null) refuse(refusal);
     const teams = await takeAllOrThrow(ctx.db.query("teams").withIndex("by_managerEmail", (q) => q.eq("managerEmail", email)), MOST_ROWS, tooMany(email, "teams"));
     for (const team of teams) await leaveTeam(ctx, team, email);
     await endSignIn(ctx, email);
