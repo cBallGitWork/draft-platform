@@ -30,6 +30,8 @@ import { columnHeadName } from "../../../src/shared/controls/words";
 import { ARSENAL } from "../../support/convex/footballRows.harness";
 import { columnHeadIn } from "../../support/src/columnHeads";
 import { HELD, lastAsk, namesShown, openOnAll, openScouting, RICE, rowOf, table } from "../../support/src/scoutingScreen.harness";
+import { NO_WAIVERS } from "../../support/src/myTeam.harness";
+import { MINUTE_MS } from "../../../convex/shared/time";
 import { commissioner, league, manager, managerIn, miniBeta, openApp } from "../../support/src/shell.harness";
 import { TWELVE_HOUR } from "../../support/src/twelveHour";
 
@@ -204,6 +206,12 @@ describe("the filters ask the server", () => {
     expect(screen.getByText("The Status column shows when bids on a released player settle. Bottom of the table bids first.")).toBeTruthy(); // one-home-ok: pins the whole line a manager reads
     expect(releasedExplained("rotating")).toBe("The Status column shows when bids on a released player settle. Last winner goes to the back.");
     expect(releasedExplained(undefined)).toBe("The Status column shows when bids on a released player settle.");
+  });
+
+  it("S08.39: the Released line says nothing on who bids first while bids have closed and not settled", async () => {
+    openScouting({ ...HELD, waivers: { ...NO_WAIVERS, runs: [{ at: Date.now() - 2 * MINUTE_MS, skippedIf: null }] } });
+    await userEvent.click(await screen.findByRole("radio", { name: availabilityWords.onWaivers }));
+    expect(screen.getByText(releasedExplained(undefined))).toBeTruthy();
   });
 
   it("on waivers with nobody on them says none matches", async () => {

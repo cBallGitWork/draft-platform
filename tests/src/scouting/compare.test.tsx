@@ -7,6 +7,8 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { per90Stats } from "../../../convex/scouting/per90Figures";
+import { MINUTE_MS } from "../../../convex/shared/time";
+import { bidsClosedWords } from "../../../src/playerCard/words";
 import { statFigure } from "../../../src/shared/figures";
 import { freeAgentWords } from "../../../src/shared/words";
 import {
@@ -198,5 +200,13 @@ describe("compare with your player (Craig, 9 Nov 2026, on #1028, answers 1 and 4
     await compareWithYours();
     await userEvent.click(screen.getByRole("button", { name: compareTakeWords("claim", "Rice", "Saka") }));
     expect(app.scouting.waiverChanges.claim).toHaveBeenCalledWith(league.leagueId, RICE.code, SAKA.code);
+  });
+
+  it("S08.39: a player whose bids have closed offers no bid, and says so", async () => {
+    const firstRun = { at: Date.now() - 2 * MINUTE_MS, skippedIf: null };
+    await open({ actions: new Map([[RICE.code, { kind: "claim", firstRun, squad: SQUAD, closed: true, order: "reverseStandings", wonBid: false }]]) });
+    await compareWithYours();
+    expect(screen.getByText(bidsClosedWords("Rice"))).toBeTruthy();
+    expect(screen.queryByRole("button", { name: compareTakeWords("claim", "Rice", null) })).toBeNull();
   });
 });

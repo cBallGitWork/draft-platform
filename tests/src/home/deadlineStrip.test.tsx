@@ -6,8 +6,8 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { FlaggedStarter } from "../../../convex/home/yourGameweek";
-import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
-import { firstRunFrom } from "../../../convex/waivers/waiverTimes";
+import { DAY_MS, HOUR_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
+import { firstRunFrom, latestRunAt } from "../../../convex/waivers/waiverTimes";
 import { draftBoxLabel, lineupNotSetWords, lineupSetWords, locksLabel, noFigureWords, seasonBoxLabel, seasonOverWords, stripBoxes, stripLabel, weekdayTimeWords } from "../../../src/home/words";
 import { homeFixture, homeRow, quietYours } from "../../support/src/home.harness";
 import { withHome } from "../../support/src/homeScreen.harness";
@@ -90,6 +90,12 @@ describe("the title plate and the deadline strip", () => {
     const made = firstRunFrom([...runs], Date.now())!;
     withHome({ ...inNine, yours: { ...quietYours, waiverRuns: [...runs], runState: { ...quietYours.runState, ranAt: made }, claims: 2 } });
     expect((await boxes())[2]).toBe(`${stripBoxes(locksLabel(9))[2]}${weekdayTimeWords(firstRunFrom([...runs], made + 1)!)}, 2 bids`);
+  });
+
+  it("S08.39 a run its time has passed is still the one the box names, until it is made", async () => {
+    const due = latestRunAt([...MONDAY_EIGHT], Date.now())!;
+    withHome({ ...inNine, yours: { ...quietYours, waiverRuns: [...MONDAY_EIGHT], runState: { ...quietYours.runState, ranAt: due - WEEK_MS }, claims: 2 } });
+    expect((await boxes())[2]).toBe(`${stripBoxes(locksLabel(9))[2]}${weekdayTimeWords(due)}, 2 bids`);
   });
 
   it("S08.11 once the gameweek's last match is over, the box says when bids settle", async () => {

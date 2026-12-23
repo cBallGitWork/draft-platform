@@ -11,6 +11,7 @@ import type { CardAction } from "../../../src/playerCard/seam";
 import {
   bidInWords,
   bidOrderWords,
+  bidsClosedWords,
   claimWords,
   confirmDropWords,
   dropWords,
@@ -73,6 +74,30 @@ it("S08.38: a player nobody drafted, still waiting to go on waivers, says bids a
   expect(await screen.findByText(undraftedHeldWords(RICE.name))).toBeTruthy();
   for (const name of [pickUpWords, claimWords]) expect(screen.queryByRole("button", { name })).toBeNull();
   expect(screen.queryByLabelText(whoGoesLabel)).toBeNull();
+});
+
+describe("S08.39: a player whose bids have closed, his run still to be made", () => {
+  const CLOSED: CardAction = { kind: "claim", firstRun: FIRST_RUN, squad: SQUAD, ...REVERSE, closed: true };
+
+  it("says bids have closed, with no bid to make and nothing on who bids first", async () => {
+    openCard(RICE, withAction(RICE.code, CLOSED));
+    expect((await screen.findByText(bidsClosedWords(RICE.name))).textContent).toBe("Bids on Rice have closed. If nobody wins him, he's a free agent once they settle."); // one-home-ok: pins the whole line a manager reads
+    expect(screen.queryByRole("button", { name: claimWords })).toBeNull();
+    expect(screen.queryByLabelText(whoGoesLabel)).toBeNull();
+    expect(screen.queryByText(/bids first/)).toBeNull();
+  });
+
+  it("keeps a bid just put in his to withdraw", async () => {
+    const actions = new Map<number, CardAction>([[RICE.code, { ...CLOSED, closed: false }]]);
+    const app = openCard(RICE, { ...HELD, actions });
+    const bid = await screen.findByRole("button", { name: claimWords });
+    // The card redraws as the bid lands, its minute over by then.
+    actions.set(RICE.code, CLOSED);
+    await userEvent.click(bid);
+    expect(await screen.findByText(bidsClosedWords(RICE.name))).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: withdrawWords }));
+    expect(app.playerCard.waiverChanges.withdraw).toHaveBeenCalledWith(league.leagueId, A_CLAIM_ID);
+  });
 });
 
 describe("a player on waivers", () => {
