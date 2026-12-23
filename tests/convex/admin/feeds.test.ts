@@ -54,6 +54,15 @@ test("S15.10: a feed is late past the expected gap the admin set, not its schedu
   expect(SEASON_LATE_AFTER).toBeGreaterThan(HOUR_MS);
 });
 
+test("S15.6: a feed says when he was last emailed about it, another competition's email not its own", async () => {
+  const t = freshConvex();
+  await t.run((ctx) => ctx.db.insert("feedFailureEmails", { feed: "sportmonks", competition: PREMIER_LEAGUE, emailedAt: T0 - HOUR_MS }));
+  await t.run((ctx) => ctx.db.insert("feedFailureEmails", { feed: "teamStats", emailedAt: T0 }));
+
+  expect(await feedAt(t, "sportmonks", T0)).toMatchObject({ competition: "Scottish Premiership", emailedAt: null });
+  expect(await feedAt(t, "teamStats", T0)).toMatchObject({ emailedAt: T0 });
+});
+
 test("a six-hourly sync that finds no matches in the summer is between seasons, never failing (#66)", async () => {
   vi.useFakeTimers({ now: Date.UTC(2027, JULY, 10) });
   const t = freshConvex();
@@ -76,6 +85,7 @@ test("a feed whose last run failed is failing, with its error, and keeps its las
     lastRunAt: T0 + HOUR_MS,
     lastSuccessAt: T0,
     lastError: { at: T0 + HOUR_MS, error: "Sportmonks answered 503" },
+    emailedAt: null,
   });
 });
 

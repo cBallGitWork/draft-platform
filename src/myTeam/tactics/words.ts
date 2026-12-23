@@ -1,16 +1,17 @@
 // What My team's Tactics tab says (#14), in one place for Craig to change in the pull request.
 
-import { andListWords } from "../../../convex/shared/moments";
+import { andListWords, capitalised } from "../../../convex/shared/moments";
+import { countInWords } from "../../../convex/shared/numberWords";
 import type { Area, Lane } from "../../../convex/lineup/pitch";
 import type { Side } from "../../../convex/lineup/instructions";
 import type { AreaLimit } from "../../../convex/lineup/lineup";
 import { AREA_IN_WORDS, AREA_WORDS, LANE_WORDS } from "../../../convex/lineup/pitchWords";
-import { failedWords, menuWords, notHeldLabel, withReasonWords } from "../../shared/words";
+import { failedWords, menuWords, notHeldLabel } from "../../shared/words";
 import { shownPosition, shownPositions } from "../../../convex/positions/positionTables";
 import { bestRoleExplained, roleFitExplained } from "../../shared/match/words";
 import { timeOfDayWords } from "../../shared/when/words";
 import { gameweekShort } from "../header/words";
-import { benchShort, nextMatchesShort } from "../words";
+import { benchShort, lastGameweekLong, lastPointsLong } from "../words";
 import type { MoveRefusal } from "./swaps";
 
 export const TACTICS_TITLE = menuWords.tactics;
@@ -59,10 +60,10 @@ export const allFormationsWords = "All formations";
  *  6 Nov 2026, on #990: "Attacking: Play out from the back", "Defending: Keep it tight early"). */
 export const SIDE_WORDS: Record<Side, string> = { attacking: "Attacking", defensive: "Defending" };
 export const instructionLabel = (side: Side) => `${SIDE_WORDS[side]} instruction`;
-/** The right column's box ("Instructions for 4-2-3-1"; the picture said "4-2-3-1 unlocks"): what the formation offers on each
- *  side, the pick marked. */
-export const instructionsTitle = (formation: string | null) => (formation === null ? "Team instructions" : `Instructions for ${formation}`);
-export const pickedWords = "Picked";
+/** The right column's box: the two instructions picked, what each rewards on a line and what it
+ *  costs on the next, from its own description ("Rewards crosses; costs failed crosses."). */
+export const INSTRUCTIONS_TITLE = "Instructions";
+export const instructionLines = (description: string) => description.replace(/\.$/, "").split("; ").map(capitalised);
 export const presetsWords = "Presets";
 /** The toolbar's button and the formation window's tile that both save a preset. */
 export const savePresetWords = "Save preset…";
@@ -84,7 +85,7 @@ export const planDeleteFailedWords = failedWords("the preset wasn't deleted");
 /** A plan loaded with roles the league no longer offers in their slot (Craig, 6 Nov 2026, #992). */
 export const rolesLostWords = (name: string, lost: number) =>
   `${name}: ${lost === 1 ? "1 role is" : `${lost} roles are`} no longer allowed. ${lost === 1 ? "That player now plays his" : "Those players now play their"} best role by stars.`;
-/** Why a drop was refused, said in the line under the toolbar (spec/05, The pitch; Craig, 4 Nov
+/** Why a drop was refused, said in the toolbar's row (spec/05, The pitch; Craig, 4 Nov
  *  2026): presets only, so the formation changes only by picking one. `nameOf` names a squad player. */
 export function refusalWords(refusal: MoveRefusal, nameOf: (playerCode: number) => string): string {
   switch (refusal.kind) {
@@ -103,8 +104,8 @@ export function refusalWords(refusal: MoveRefusal, nameOf: (playerCode: number) 
 
 /** The Selection table beside the pitch: the eleven, then the bench in order. */
 export const SELECTION_TITLE = "Selection";
+/** Beside its title only while the eleven is short of men: eleven is football's own. */
 export const startingWords = (starting: number) => `${starting} starting`;
-export const onTheBenchWords = (bench: number) => `${bench} on the bench`;
 export const selectionTableLabel = "Your squad";
 /** A lit player's name in the Selection table: the name his row shows, then the swap (WCAG 2.5.3;
  *  S12.14): "Watkins, Swap Haaland with Watkins". */
@@ -116,9 +117,14 @@ export const selectionColumns = {
   position: { short: "Pos", long: "Position" },
   player: { short: "Player", long: "Player" },
   next: { short: "Next", long: "Next fixture" },
+  gameweek: { short: "GW", long: lastPointsLong },
+  season: { short: "Season", long: "Points this season" },
   roleFit: { short: ROLE_FIT_SUBJECT, long: roleFitExplained },
   role: { short: "Role", long: "Role" },
 } as const;
+/** The points column once a gameweek has begun, named by it: "GW8". */
+export const gameweekPointsColumn = (gameweek: number) => ({ short: gameweekShort(gameweek), long: lastGameweekLong(gameweek) });
+export { blankWeekWords } from "../words";
 /** Over the bench's Role column: the role each has the most stars for at his main position. */
 export const BEST_ROLE_HEAD = "Best role";
 export { bestRoleExplained };
@@ -132,19 +138,24 @@ export const whoseRoleWords = (name: string) => `${name}'s role`;
 export const emptyBenchWords = "Nobody on the bench.";
 
 /** The selected player's panel, on top of the right-hand column (plate.md, Tables and panels). */
-export const startingWhereWords = (club: string | null, slot: string) => (club === null ? slot : `${club}, ${slot}`);
-export const benchWhereWords = (club: string | null, index: number) => startingWhereWords(club, benchPlaceWords(index));
+export const benchWhereWords = (club: string | null, index: number) => {
+  const place = `bench ${benchPlaceWords(index)}`;
+  return club === null ? capitalised(place) : `${club}, ${place}`;
+};
 export const closeSelectedLabel = (name: string) => `Close ${name}'s panel`;
 export const rolesHead = (slot: string) => `Role, ${shownPosition(slot)} position`;
-export const pointsPerActionHead = "Points per action";
 export const nowWords = "now";
-export const pointsPerActionPlaceholder = (role: string) => `What ${role} scores more and less for shows here once role scoring is live`;
-export const teamTacticLinePlaceholder = "What the team instructions score for him shows here once they are scored";
-export const playsHead = "Plays";
-export const nextThreeHead = nextMatchesShort;
+/** What a role rewards and costs, in words, never figures (Craig, 2 Dec 2026): "Rewards tackles
+ *  won and interceptions; costs dribbled past". */
+export function roleStatsWords({ rewards, costs }: { rewards: readonly string[]; costs: readonly string[] }): string {
+  const listed = (stats: readonly string[]) => andListWords(stats.map((stat) => stat.toLowerCase()));
+  return `Rewards ${listed(rewards)}; costs ${listed(costs)}`;
+}
+export const teamInstructionsPlaceholder = "What the instructions score him: to come";
+export const playsHead = "Can play";
 export const lastFiveHead = "Last 5 in role";
 export const lastFivePlaceholder = notHeldLabel("His points in the role in one of his last 5 gameweeks");
-/** His points, in the selected player's panel and on the role card. */
+/** His points, in the selected player's panel on a phone and on the role card. */
 export const pointsHead = "Points";
 /** Marks the formation or the role in use now (the formation window, the role card). */
 export const inUseWords = "In use";
@@ -161,17 +172,18 @@ export const playerCardLabel = (name: string) => `${name}'s player card`;
  *  read on hover and by screen readers. */
 export const flaggedMarkLabel = (position: string, startsElsewhere: number) => `${shownPosition(position)} at risk: his last ${startsElsewhere} starts were elsewhere`;
 export const outOfPositionMarkLabel = (position: string) => `Out of position: no longer plays ${shownPosition(position)}`;
-export const LINEUP_CHECK_TITLE = "Line-up check";
-/** A line of the lineup check for each starter out of position (#23; Craig, 6 Nov 2026). */
-export const outOfPositionLineWords = (position: string) => `: out of position at ${shownPosition(position)}`;
-/** A line for each starter out or doubtful, with the reason where one is held (S12.8; Craig, 13 Nov 2026, on #1976). */
-export const flaggedLineWords = (availability: "out" | "doubtful", reason: string | null) => ` ${withReasonWords(availability, reason)}`;
+
+/** The toolbar's alert while the eleven can't stand as it is: "No keeper", "Two men short, no
+ *  keeper", then each area outside the league's limits; null while there is nothing to say. */
+export function standingLineWords({ short, noKeeper, areas }: { short: number; noKeeper: boolean; areas: readonly string[] }): string | null {
+  const men = [...(short > 0 ? [short === 1 ? "a man short" : `${countInWords(short)} men short`] : []), ...(noKeeper ? ["no keeper"] : [])];
+  const lines = [...(men.length > 0 ? [`${capitalised(men.join(", "))}${areas.length > 0 ? "." : ""}`] : []), ...areas];
+  return lines.length === 0 ? null : lines.join(" ");
+}
 /** A line for each area whose starters a lowered or raised league limit leaves outside it, to fix
  *  before the deadline (S03.11; Craig, 2 Dec 2026, on #2788). */
 export const areaLimitLineWords = (area: Area, starting: number, { minimum, maximum }: AreaLimit) =>
   starting > maximum ? `${AREA_WORDS[area]}: ${starting} starting. The league allows at most ${maximum}.` : `${AREA_WORDS[area]}: ${starting} starting. The league needs at least ${minimum}.`;
-export const nothingToCheckWords = "No one in your XI is out of position or has news.";
-export const opponentTitle = (gameweek: number) => `${gameweekShort(gameweek)} opponent`;
 
 /** Who joined the squad since the lineup was saved. */
 export const joinedBenchWords = (names: readonly string[]) => `${andListWords(names)} joined your squad and sit${names.length === 1 ? "s" : ""} at the end of the bench.`;

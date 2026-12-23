@@ -100,6 +100,11 @@ export const POSITION_WORDS = Object.fromEntries(
 
 /** The bottom bar. */
 export const wholePointsWords = "Whole points only";
+/** Asked before a live save: a fix, which counts at once and gets its letter (convex/scoring/siteScoring.ts). */
+export const saveLiveAsked = {
+  question: "Save this for every league now? It re-scores the gameweek under way and sends every manager a letter.",
+  yes: "Save it",
+};
 export const savedWords = (gameweek: number) => savedFromWords("The new scoring applies to every league", gameweek);
 /** Worded as League settings words an empty box (#351). */
 export const blankBoxWords = (category: string) => noNumberWords(`A box in ${category}`);

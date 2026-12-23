@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ConfirmButton, type Asked } from "../ui/ConfirmButton";
 import { Notice, PanelNote, Problem, Status } from "../ui/Panel";
 import type { RulesEdits } from "./rulesEdits";
 import { appliesFromWords, discardWords, gameweekWords, loadLatestWords, notSavedWords, overtakenWords, saveWords, unchangedWords } from "./words";
@@ -12,7 +13,9 @@ import { appliesFromWords, discardWords, gameweekWords, loadLatestWords, notSave
  *  `appliesFrom` false. `savedNote`, when set, says a save that applies from no gameweek was made,
  *  in place of the unchanged note (League settings' draft start date alone, #1780). The `notSaved`
  *  kind (League settings, docs/design/approved/settings/1440.png) is muted until something
- *  changes, with no note, then says "Not saved" before the gameweek the change applies from. */
+ *  changes, with no note, then says "Not saved" before the gameweek the change applies from.
+ *  `asked`, when set, is asked before the save is made (the live scoring, which every league takes
+ *  at once). */
 export function SaveBar<Part>({
   draft,
   savedWords,
@@ -20,6 +23,7 @@ export function SaveBar<Part>({
   appliesFrom = true,
   savedNote = null,
   notSaved = false,
+  asked,
   children,
 }: {
   draft: RulesEdits<Part>;
@@ -28,10 +32,12 @@ export function SaveBar<Part>({
   appliesFrom?: boolean;
   savedNote?: string | null;
   notSaved?: boolean;
+  asked?: Asked;
   children?: ReactNode;
 }) {
   const said = draft.savedFrom === null ? savedNote : savedWords(draft.savedFrom);
   const changed = !draft.unchanged && !draft.overtaken;
+  const saveButton = { disabled: draft.unchanged || draft.busy, onClick: () => void draft.saveDraft(), className: draft.unchanged ? "action-idle" : "action" };
   return (
     <div className="bg-panel">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2">
@@ -48,9 +54,14 @@ export function SaveBar<Part>({
               {discardWords}
             </button>
           )}
-          <button type="button" disabled={draft.unchanged || draft.busy} onClick={() => void draft.saveDraft()} className={draft.unchanged ? "action-idle" : "action"}>
-            {saveLabel}
-          </button>
+          {asked === undefined ? (
+            <button type="button" {...saveButton}>
+              {saveLabel}
+            </button>
+          ) : (
+            // Keyed, so the question goes with the edits it was asked about.
+            <ConfirmButton key={String(draft.unchanged)} label={saveLabel} asked={asked} disabled={saveButton.disabled} onYes={saveButton.onClick} className={saveButton.className} plain />
+          )}
         </span>
       </div>
       {draft.unchanged && said === null && !notSaved && <PanelNote edge="b">{unchangedWords}</PanelNote>}

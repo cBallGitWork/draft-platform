@@ -2,11 +2,11 @@ import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { GUIDE_TEXT_MAX, GUIDE_TITLE_MAX } from "../../../convex/guide/guideLimits";
 import type { GuideSection } from "../../guide/seam";
 import type { Changing } from "../../shared/useChange";
-import { PANEL_BODY, Panel } from "../../ui/Panel";
+import { PANEL_BODY, Panel, Problem } from "../../ui/Panel";
 import { guideEditWords as words } from "./words";
 
 // The Guide tab's right-hand panel (docs/design/approved/admin, 1440-guide.png): an entry's Title,
-// Section and Text, and Save.
+// Section and Text, and Save, with what came of it under it.
 
 /** The text box's height: a few paragraphs in view (S23.9). */
 const TEXT_ROWS = 10;
@@ -69,13 +69,14 @@ export function EntryForm({ heading, section, heldTitle, titleFixed, heldText, s
         <p id={hintId} className="text-soft">
           {words.textHint}
         </p>
-        <span className="flex items-center gap-3">
+        <span className="flex flex-wrap items-center gap-3">
           <button type="submit" disabled={change.busy} className="action">
             {words.save}
           </button>
           <span className="text-soft">{words.savedAtOnce}</span>
           {remove}
         </span>
+        <Problem problem={change.problem} />
       </form>
     </Panel>
   );

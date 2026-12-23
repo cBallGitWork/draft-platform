@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { testSignInAddress } from "../../signIn/paths";
-import { Notice, PANEL_BODY, Panel, PanelNote } from "../../ui/Panel";
-import type { Changing } from "../../shared/useChange";
+import { Notice, PANEL_BODY, Panel, PanelNote, Problem } from "../../ui/Panel";
+import { useChange } from "../../shared/useChange";
 import { LabelledField } from "../fields";
 import { moreTestLeaguesWords, testLeagueLabel } from "../testTab/words";
 import type { BotLeagues, TestLeagueMade, TestLeagueSeam } from "./seam";
@@ -21,9 +21,10 @@ import {
 // bots, and signs in as any of them in a tab of its own. Shown with test mode's other panels
 // (../testTab/TestTab.tsx), so on staging only.
 
-type TestLeagueProps = { seam: TestLeagueSeam; change: Changing };
+type TestLeagueProps = { seam: TestLeagueSeam };
 
-export function TestLeaguePanel({ seam, change }: TestLeagueProps) {
+export function TestLeaguePanel({ seam }: TestLeagueProps) {
+  const change = useChange();
   const [made, setMade] = useState<TestLeagueMade | null>(null);
   const found = seam.useBots();
   function seed() {
@@ -36,10 +37,11 @@ export function TestLeaguePanel({ seam, change }: TestLeagueProps) {
         <button type="button" onClick={seed} disabled={change.busy} className="secondary-action self-start">
           {seedLeagueWords}
         </button>
+        <Problem problem={change.problem} />
         {made !== null && <Notice>{leagueSeededWords(made)}</Notice>}
       </div>
       <PanelNote edge="b">{seedLeagueHint}</PanelNote>
-      {found !== undefined && (found.leagues.length === 0 ? <PanelNote edge="b">{noBotsWords}</PanelNote> : <SignInAsBot leagues={found.leagues} seam={seam} change={change} />)}
+      {found !== undefined && (found.leagues.length === 0 ? <PanelNote edge="b">{noBotsWords}</PanelNote> : <SignInAsBot leagues={found.leagues} seam={seam} />)}
       {found?.more && <PanelNote edge="b">{moreTestLeaguesWords}</PanelNote>}
     </Panel>
   );
@@ -49,7 +51,8 @@ export function TestLeaguePanel({ seam, change }: TestLeagueProps) {
  *  press, as a tab the page opened itself could be stopped as a pop-up, and it hands the new tab
  *  nothing of this one's (`noopener`), whose session is kept apart (src/app/testSignIn.tsx). It shows
  *  only while the bot it signs in as is the one picked. */
-function SignInAsBot({ leagues, seam, change }: TestLeagueProps & { leagues: BotLeagues["leagues"] }) {
+function SignInAsBot({ leagues, seam }: TestLeagueProps & { leagues: BotLeagues["leagues"] }) {
+  const change = useChange();
   const [pickedLeague, setPickedLeague] = useState<string | null>(null);
   const [pickedBot, setPickedBot] = useState<string | null>(null);
   const [link, setLink] = useState<{ teamId: string; address: string } | null>(null);
@@ -86,6 +89,7 @@ function SignInAsBot({ leagues, seam, change }: TestLeagueProps & { leagues: Bot
       <button type="submit" disabled={change.busy} className="secondary-action self-start">
         {signInAsWords}
       </button>
+      <Problem problem={change.problem} />
       {link?.teamId === bot.teamId && (
         <>
           <a href={link.address} target="_blank" rel="noopener" className="flex min-h-tap items-center self-start">

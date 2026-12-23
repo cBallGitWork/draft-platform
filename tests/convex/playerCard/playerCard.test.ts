@@ -229,7 +229,7 @@ test("a match his team started him in shows his base points, and his role's line
 
   // His base 11 as a winger; his role's +2 for the goal on its own line, not added in.
   expect(priced.points).toMatchObject([{ position: "W", total: 11 }]);
-  expect(priced.role).toEqual({ name: "Inside forward", points: 2, sides: [{ points: 2, lines: [{ stat: "goals_scored", name: "Goals scored", actions: 1 }] }] });
+  expect(priced.role).toEqual({ name: "Inside forward", points: 2, sides: [{ points: 2, lines: [{ stat: "goals_scored", name: "Goal", actions: 1 }] }] });
 });
 
 test("a match his team named him on the bench for shows his base points, with no role line", async () => {

@@ -2,8 +2,8 @@ import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { GUIDE_TITLE_MAX } from "../../../convex/guide/guideLimits";
 import type { GuideEdits, GuideSection } from "../../guide/seam";
 import { cancelWords, foldedGlyph, openGlyph } from "../../shared/controls/words";
-import type { Changing } from "../../shared/useChange";
-import { MOVE_ACTION } from "../../ui/Panel";
+import { useChange, type Changing } from "../../shared/useChange";
+import { MOVE_ACTION, Problem } from "../../ui/Panel";
 import { guideEditWords as words } from "./words";
 
 // The Guide tab's rows down the left (docs/design/approved/admin, 1440-guide.png): a row that folds,
@@ -129,7 +129,8 @@ export function SectionRow({ section, at, count, open, toggle, edits, change }: 
 }
 
 /** "New section's name" and Add a section, at the foot of the list (S23.13). */
-export function NewSection({ edits, change }: Editing) {
+export function NewSection({ edits }: { edits: GuideEdits }) {
+  const change = useChange();
   const [name, setName] = useState("");
   const add = async (event: FormEvent) => {
     event.preventDefault();
@@ -149,6 +150,7 @@ export function NewSection({ edits, change }: Editing) {
       <button type="submit" disabled={change.busy} className="secondary-action">
         {words.addSection}
       </button>
+      <Problem problem={change.problem} />
     </form>
   );
 }

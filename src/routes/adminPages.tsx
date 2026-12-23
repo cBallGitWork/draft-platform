@@ -5,7 +5,7 @@ import { PositionsTab } from "../admin/positionsTab/PositionsTab";
 import { AvailabilityTab } from "../admin/AvailabilityTab";
 import { ClubsTab } from "../admin/clubsTab/ClubsTab";
 import { FeedbackTab } from "../admin/FeedbackTab";
-import { FeedsPage } from "../admin/FeedsPage";
+import { FeedsTab } from "../admin/feedsTab/FeedsTab";
 import { GuideTab } from "../admin/guideTab/GuideTab";
 import { MatchesTab } from "../admin/matchesTab/MatchesTab";
 import {
@@ -70,7 +70,7 @@ function adminPage<Seam extends keyof AdminSeams, Path extends string>(path: Pat
 const adminRoute = adminPage(ADMIN_PATH, positionsTabWords, "admin", PositionsTab); // The admin's dashboard (#87)
 // Its Scoring tab, the rules editor (S14.35)
 const adminScoringRoute = adminPage(ADMIN_SCORING_PATH, scoringTabWords, "scoring", ScoringTab);
-const adminFeedsRoute = adminPage(ADMIN_FEEDS_PATH, feedsTabWords, "admin", FeedsPage); // Its feeds tab (#35)
+const adminFeedsRoute = adminPage(ADMIN_FEEDS_PATH, feedsTabWords, "admin", FeedsTab); // Its feeds tab (#35)
 const adminFeedbackRoute = adminPage(ADMIN_FEEDBACK_PATH, feedbackTabWords, "feedback", FeedbackTab); // Its Feedback tab (#357)
 const adminAvailabilityRoute = adminPage(ADMIN_AVAILABILITY_PATH, availabilityTabWords, "admin", AvailabilityTab); // Its Availability tab (#1209)
 const adminGuideRoute = adminPage(ADMIN_GUIDE_PATH, guideTabWords, "guide", GuideTab); // Its Guide tab (S23.13)

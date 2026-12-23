@@ -21,7 +21,7 @@ import { joinPath } from "../../convex/joining/joiningShared";
 import { playerCardPath } from "../../src/playerCard/paths";
 import { backWords } from "../../src/playerCard/words";
 import { MATCH_ROUTE } from "../../src/premierLeague/paths";
-import { availabilityWords } from "../../src/scouting/words";
+import { availabilityWords, nameLabel } from "../../src/scouting/words";
 import { miniBeta, previewGameweek, proLeague } from "../../src/shared/preview";
 import { previewIdOf } from "../../src/shared/previewDraw";
 import { counterWords, offerToYouTitle, tickLabel } from "../../src/trades/words";
@@ -104,8 +104,9 @@ test.describe("links and routes, on the dev server's preview", { tag: "@dev" }, 
 
   test("UI-098 (flow.md:126, spec/12 The player card): a manager on Scouting clicks a player's name and lands on his card", async ({ page }) => {
     await page.goto(previewUrl(SCOUTING_PATH, "manager"));
-    // Scouting opens on free agents (#1028); Saka is the manager's own.
+    // Scouting opens on free agents (#1028); Saka is the manager's own, found by name whatever page he is on.
     await page.getByText(availabilityWords.all, { exact: true }).click();
+    await page.getByLabel(nameLabel).fill(SAKA.name);
     await page.getByRole("link", { name: SAKA.name, exact: true }).click();
     await expect(page).toHaveURL((url) => url.pathname === playerCardPath(L1, SAKA.code));
     await expect(h1(page, SAKA.fullName)).toBeVisible();

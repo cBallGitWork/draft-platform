@@ -101,7 +101,7 @@ describe("each pick goes onto the 4-4-2 as it is made", () => {
 });
 
 describe("a squad that leaves a 4-4-2 slot empty takes the first preset it fills", () => {
-  test("a wing back who would leave the midfield a man short fills it, in the league's 4-4-2", () => {
+  test("a wing back who would leave the midfield a man short fills it, in the league's 4-4-2", () => { // one-home-ok: a test's name, not the screen's words
     const { order, positions } = picked(
       [1, ["GK"]], [2, ["WB"]], [3, ["CB"]], [4, ["CB"]], [5, ["CB"]], [6, ["CB"]], [7, ["CM"]], [8, ["CM"]], [9, ["CM"]], [10, ["ST"]], [11, ["ST"]],
     );
