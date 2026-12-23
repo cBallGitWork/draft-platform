@@ -242,8 +242,8 @@ export const pending = query({
     const claims = (await Promise.all(shown.map(async (owner) => (await claimsOf(ctx, leagueId, owner._id)).map((claim) => ({ owner, claim }))))).flat();
     const codes = [...new Set(claims.flatMap(({ claim }) => (claim.dropCode === null ? [claim.playerCode] : [claim.playerCode, claim.dropCode])))];
     const positionsOf = await positionsNow(ctx, leagueId);
-    // A season's match list and at most 38 records a player named, so opening it costs a team its own
-    // few bids however many teams the site holds.
+    // The last 6 gameweeks' matches and each named man's records in them, so opening it costs a team
+    // its own few bids however many teams the site holds.
     const recentPointsOf = await periodPointsIn(ctx, leagueId, await lastGameweeksTotals(ctx, PERIOD_GAMEWEEKS.last6, codes));
     const lineOf = await cardLinesIn(ctx, leagueId);
     const described = async (playerCode: number) => {

@@ -1,12 +1,15 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { overridesIn } from "../gameweekScorer/heldMatches";
-import { matchRecordsOf, statusOf } from "../stats/matchRecordReads";
+import { matchRecordOf, matchRecordsOf, statusOf } from "../stats/matchRecordReads";
 import type { StoredScoringSet } from "../scoring/scoringSetShape";
 import { siteScoringByGameweek, siteScoringInForce } from "../scoring/siteVersions";
 import { inTenths } from "../scoring/values";
-import { heldFixturesSeason, seasonFixtures } from "../shared/fixtures";
+import { startedGameweeks } from "../gameweeks/seasonGameweeks";
+import { gameweekFixtures, heldFixturesSeason, seasonFixtures } from "../shared/fixtures";
 import { groupedBy } from "../shared/groupedBy";
+import { playerByCode } from "../shared/players";
+import { seasonStartYear } from "../shared/time";
 import { matchPointsAt, pricedAtOf, type SeasonPointsOf } from "../stats/seasonPoints";
 import { playerRecords } from "../stats/seasonRecords";
 import { countedStats, newestSeasonWithTotals, seasonTotals } from "../stats/seasonStats";
@@ -45,13 +48,14 @@ export async function periodTotals(ctx: QueryCtx, chosen: Period): Promise<Perio
 
 /** Every player's totals over the last `count` finished gameweeks of the newest season with
  *  totals, counted as a period's are: Scouting's last 4 or 6, and a club's Squad tab's last five
- *  (clubSquad.ts). `only` reads just those players' records, a season's at most each, rather than
- *  every man's in the matches: a team's few waiting bids (waiverClaims.ts). */
+ *  (clubSquad.ts). `only` reads just those players' records rather than every man's in the
+ *  matches: a team's few waiting bids (waiverClaims.ts). */
 export async function lastGameweeksTotals(ctx: QueryCtx, count: number, only?: readonly number[]): Promise<PeriodTotals> {
   const season = await newestSeasonWithTotals(ctx);
   if (season === null) return { season, gameweeks: [], totals: new Map(), matches: [] };
   const byGameweek = await finishedGameweeks(ctx, season, count);
-  const recordsIn = await recordsReader(ctx, season, only);
+  const theirs = only && (await recordsOf(ctx, season, byGameweek.flatMap(([, fixtures]) => fixtures), only));
+  const recordsIn = async (fixtureCode: number) => (theirs ? (theirs.get(fixtureCode) ?? []) : matchRecordsOf(ctx, fixtureCode, "the period's totals"));
   const matches = await Promise.all(
     byGameweek.flatMap(([gameweek, fixtures]) => fixtures.map(async (fixture) => ({ fixture, gameweek, records: await recordsIn(fixture.code) }))),
   );
@@ -62,22 +66,28 @@ export async function lastGameweeksTotals(ctx: QueryCtx, count: number, only?: r
   return { season, gameweeks: byGameweek.map(([gameweek]) => gameweek).toSorted((one, other) => one - other), totals, matches };
 }
 
-/** Reads a match's records: every man's, or only these players', from their own records in `season`. */
-async function recordsReader(ctx: QueryCtx, season: number, only?: readonly number[]): Promise<(fixtureCode: number) => Promise<Doc<"playerMatchStats">[]>> {
-  if (only === undefined) return (fixtureCode) => matchRecordsOf(ctx, fixtureCode, "the period's totals");
-  const theirs = await Promise.all(only.map((playerCode) => playerRecords(ctx, playerCode, season, "points over the period")));
-  const byMatch = groupedBy(theirs.flat(), (record) => record.fixtureCode);
-  return (fixtureCode) => Promise.resolve(byMatch.get(fixtureCode) ?? []);
+/** These players' records in the matches, by match. A man's own club's are looked up one by one;
+ *  one missing from any of them may have played it for another club, so his season's are read. */
+async function recordsOf(ctx: QueryCtx, season: number, fixtures: readonly Doc<"fixtures">[], playerCodes: readonly number[]): Promise<Map<number, Doc<"playerMatchStats">[]>> {
+  const theirs = await Promise.all(
+    playerCodes.map(async (playerCode) => {
+      const clubCode = (await playerByCode(ctx, playerCode))?.clubCode ?? null;
+      const clubs = fixtures.filter((fixture) => fixture.homeClubCode === clubCode || fixture.awayClubCode === clubCode);
+      const held = (await Promise.all(clubs.map(({ code }) => matchRecordOf(ctx, code, playerCode)))).filter((record) => record !== null);
+      return held.length === clubs.length && held.length > 0 ? held : playerRecords(ctx, playerCode, season, "points over the period");
+    }),
+  );
+  return groupedBy(theirs.flat(), (record) => record.fixtureCode);
 }
 
 /** The last `count` finished gameweeks of `season`, newest first, each with its matches. */
 async function finishedGameweeks(ctx: QueryCtx, season: number, count: number): Promise<[number, Doc<"fixtures">[]][]> {
-  const fixtures = await countedFixtures(ctx, season);
-  const newestFirst = [...groupedBy(fixtures, (fixture) => fixture.gameweek!)].toSorted(([one], [other]) => other - one);
+  const { gameweeks, matchesIn } = await countedGameweeks(ctx, season);
   const finished: [number, Doc<"fixtures">[]][] = [];
-  for (const gameweek of newestFirst) {
+  for (const gameweek of gameweeks.toSorted((one, other) => other - one)) {
     if (finished.length === count) break;
-    if (await everyMatchRead(ctx, gameweek[1])) finished.push(gameweek);
+    const fixtures = await matchesIn(gameweek);
+    if (fixtures.length > 0 && (await everyMatchRead(ctx, fixtures))) finished.push([gameweek, fixtures]);
   }
   return finished;
 }
@@ -92,12 +102,17 @@ async function everyMatchRead(ctx: QueryCtx, fixtures: readonly Doc<"fixtures">[
   return true;
 }
 
-/** The season's matches with a kickoff and a gameweek: for the season the feed still sends, only
- *  the matches it sends; for an earlier one, every match held, as the feed sends none of them. */
-async function countedFixtures(ctx: QueryCtx, season: number): Promise<Doc<"fixtures">[]> {
-  const held = await seasonFixtures(ctx, season, "the period would be cut short");
-  const sent = season === (await heldFixturesSeason(ctx));
-  return held.filter((fixture) => fixture.gameweek !== null && (!sent || fixture.droppedAt === undefined));
+/** The season's gameweeks that may be finished, and each one's matches with a kickoff. In the season
+ *  the feed still sends, those begun (seasonGameweeks.ts), each read as it is asked for, only the
+ *  matches still sent; in an earlier one, which the feed sends none of, the whole season's at once. */
+async function countedGameweeks(ctx: QueryCtx, season: number): Promise<{ gameweeks: number[]; matchesIn(gameweek: number): Promise<Doc<"fixtures">[]> }> {
+  if (season === (await heldFixturesSeason(ctx))) {
+    const ofSeason = ({ kickoff }: Doc<"fixtures">) => kickoff !== null && seasonStartYear(kickoff) === season;
+    return { gameweeks: await startedGameweeks(ctx, season), matchesIn: async (gameweek) => (await gameweekFixtures(ctx, gameweek, "the period would be cut short")).filter(ofSeason) };
+  }
+  const held = (await seasonFixtures(ctx, season, "the period would be cut short")).filter(({ gameweek }) => gameweek !== null);
+  const byGameweek = groupedBy(held, (fixture) => fixture.gameweek!);
+  return { gameweeks: [...byGameweek.keys()], matchesIn: async (gameweek) => byGameweek.get(gameweek)! };
 }
 
 /** How a season's matches are priced: the site's set for each gameweek, and whether the league's

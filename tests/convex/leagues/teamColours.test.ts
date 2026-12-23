@@ -114,6 +114,16 @@ describe("setting a team's colours", () => {
     expect((await ann.query(api.leagues.teams.ofMyTeam, { leagueId })).coloursChosen).toBe(true);
   });
 
+  test("S12.33: the admin saving a team's colours leaves its manager still to pick them, and never undoes his picking", async () => {
+    const [admin, ann] = [await actingAs(t, ADMIN), await actingAs(t, ANN)];
+    const read = () => ann.query(api.leagues.teams.ofMyTeam, { leagueId });
+    await admin.mutation(api.leagues.teams.setColours, { teamId: annsTeam, colours: ["navy"] });
+    expect(await read()).toMatchObject({ colours: ["navy"], coloursChosen: false });
+    await ann.mutation(api.leagues.teams.setColours, { teamId: annsTeam, colours: ["navy"] });
+    await admin.mutation(api.leagues.teams.setColours, { teamId: annsTeam, colours: ["red"] });
+    expect(await read()).toMatchObject({ colours: ["red"], coloursChosen: true });
+  });
+
   test("S12.33: a team handed to a new manager keeps its colours, and he is asked to choose them again", async () => {
     await (await actingAs(t, ANN)).mutation(api.leagues.teams.setColours, { teamId: annsTeam, colours: ["navy", "white"] });
     await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.teams.removeManager, { leagueId, teamId: annsTeam });

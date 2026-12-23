@@ -234,6 +234,17 @@ describe("the admin on a team he doesn't manage (spec/15, The admin)", () => {
     expect(app.myTeam.settingsChanges.setColours).toHaveBeenCalledWith(THEIRS, ["navy", "white"]);
   });
 
+  it("S12.33: has nothing to save until something changes, though its manager hasn't picked his colours yet", async () => {
+    const app = openApp(path, adminSeeing(withNoPart(league)), { myTeam: { teamSettings: { ...theirs.teamSettings, coloursChosen: false } } });
+    await screen.findByText(adminEditingWords);
+    expect(screen.queryByText(randomColoursWords)).toBeNull();
+    expect(teamSave().disabled).toBe(true);
+    await typeName("Saka Potatoes");
+    await userEvent.click(teamSave());
+    expect(app.myTeam.settingsChanges.rename).toHaveBeenCalledWith(THEIRS, "Saka Potatoes");
+    expect(app.myTeam.settingsChanges.setColours).not.toHaveBeenCalled();
+  });
+
   it("offers it to nobody else, his own team's manager included, and sends them away from its address", async () => {
     openTeamSettings();
     await screen.findByText(randomColoursWords);

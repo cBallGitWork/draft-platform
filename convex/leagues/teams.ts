@@ -247,10 +247,11 @@ export const setColours = mutation({
   args: { teamId: v.id("teams"), colours: teamColours },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const { team } = await teamToChange(ctx, args.teamId);
+    const { by, team } = await teamToChange(ctx, args.teamId);
     if (args.colours.length === 0 || args.colours.length > TEAM_COLOURS_MOST) refuse(refusals.colourCount);
-    // Saving them counts as choosing, the random ones included (S12.33).
-    await ctx.db.patch("teams", team._id, { colours: args.colours, coloursChosen: true });
+    // Its manager saving them counts as choosing, the random ones included; the admin's doesn't, so
+    // the manager is still asked to pick (S12.33).
+    await ctx.db.patch("teams", team._id, { colours: args.colours, ...(by === team.managerEmail && { coloursChosen: true as const }) });
     return null;
   },
 });

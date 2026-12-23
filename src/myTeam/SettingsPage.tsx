@@ -96,8 +96,10 @@ function SettingsForm({ settings, changes, table, asAdmin = false }: { settings:
   const colours = coloursOf(slots);
   const renamed = newName !== settings.name;
   const recoloured = colours.join() !== settings.colours.join();
-  // Saving the random colours counts as choosing them (S12.33), so Save is live until he does.
-  const saveLive = (renamed || recoloured || !settings.coloursChosen) && slots[0] !== null && newName !== "" && !taken;
+  // Saving the random colours counts as choosing them (S12.33), so Save is live until he does. The
+  // admin can't choose them for him, so has nothing to save until something changes.
+  const chosen = asAdmin || settings.coloursChosen;
+  const saveLive = (renamed || recoloured || !chosen) && slots[0] !== null && newName !== "" && !taken;
 
   function pick(slot: number, colour: TeamColour | null) {
     const [first, second, third] = slots;
@@ -119,7 +121,7 @@ function SettingsForm({ settings, changes, table, asAdmin = false }: { settings:
     }
     const saved = await change.run(async () => {
       const refused = renamed ? await changes.rename(settings.teamId, newName) : null;
-      if (refused !== null || (!recoloured && settings.coloursChosen)) return refused;
+      if (refused !== null || (!recoloured && chosen)) return refused;
       return changes.setColours(settings.teamId, colours);
     });
     if (saved) forgetEdits();
@@ -178,7 +180,7 @@ function SettingsForm({ settings, changes, table, asAdmin = false }: { settings:
                 {discardSettingsWords}
               </button>
             )}
-            {!settings.coloursChosen && <span className="text-soft">{randomColoursWords}</span>}
+            {!chosen && <span className="text-soft">{randomColoursWords}</span>}
           </div>
           <Problem problem={change.problem} />
         </div>
