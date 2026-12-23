@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { PICK_GAP_MS } from "../../../convex/draft/draftClock";
 import { pickRefusals } from "../../../convex/draft/draftPicks";
 import type { LeagueRules } from "../../../convex/rules/leagueRulesShape";
+import { squadAt, squadMovesSince } from "../../../convex/squads/squadPlace";
 import { squadRefusals } from "../../../convex/squads/squads";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { ARSENAL, CHELSEA, GONE, insertClubs, insertDroppedPlayer, insertPlayers, UNHELD, type HeldPlayer } from "../../support/convex/footballRows.harness";
@@ -39,7 +41,7 @@ const [A1, A2, A3, A4, A5, A6] = ARSENAL_MIDS.map(({ code }) => code);
 const setSquadRules = (squad: Partial<LeagueRules["squad"]>) =>
   changeEveryRules(t, leagueId, (rules) => ({ ...rules, squad: { size: { minimum: 1, maximum: 2 }, minimumByArea: null, maxPerClub: null, ...squad } }));
 
-const { as, read, start, pass, pickFor, pickAndWait: pick } = draftSteps(() => ({ t, leagueId }));
+const { as, read, start, pass, pickFor, commissionerUndo, pickAndWait: pick } = draftSteps(() => ({ t, leagueId }));
 const squadsNow = async () =>
   (await (await as(COMMISSIONER)).query(api.squads.squads.squads, { leagueId })).map(({ teamId, players }) => ({ teamId, players: players.map(({ code, gone }) => ({ code, gone })) }));
 
@@ -102,9 +104,47 @@ describe("a full draft", () => {
     await start();
     await pick(ANN, A1);
 
-    expect((await eventsIn(t, leagueId)).filter(({ kind }) => kind === "playerAssigned")).toEqual([
-      { by: ANN, kind: "playerAssigned", playerCode: A1, playerName: "Player 101", teamId: teams[0], teamName: teamNumbered(1) },
+    expect((await eventsIn(t, leagueId)).filter(({ kind }) => kind === "playerDrafted")).toEqual([
+      { by: ANN, kind: "playerDrafted", playerCode: A1, playerName: "Player 101", teamId: teams[0], teamName: teamNumbered(1) },
     ]);
+  });
+
+  test("reads as drafted in the league's news and the team's signings, even one the commissioner made for it, and only his assignment as his", async () => {
+    await start();
+    await pick(ANN, A1);
+    await pickFor(teams[1], A2);
+    await pass(PICK_GAP_MS);
+    for (const [email, code] of [[CAT, A3], [CAT, A4], [BOB, A5], [ANN, A6]] as const) await pick(email, code);
+    await (await as(COMMISSIONER)).mutation(api.squads.squads.assign, { leagueId, playerCode: CHELSEA_MID.code, teamId: teams[1] });
+
+    const bob = await as(BOB);
+    const newsOf = async (kind: "playerDrafted" | "playerAssigned") =>
+      (await bob.query(api.home.leagueNews.ofLeague, { leagueId, before: null, teamId: null, kind })).moves.map((move) => move.kind !== "tradeMade" && move.joined?.playerCode);
+    expect(await newsOf("playerDrafted")).toEqual([A6, A5, A4, A3, A2, A1]);
+    expect(await newsOf("playerAssigned")).toEqual([CHELSEA_MID.code]);
+    const { squadMoves } = (await bob.query(api.home.leagueHome.ofLeague, { leagueId, gameweek: null }))!;
+    expect(squadMoves.slice(0, 2).map(({ kind }) => kind)).toEqual(["playerAssigned", "playerDrafted"]);
+    const { transactions } = await bob.query(api.squads.teamTransactions.ofMyTeam, { leagueId });
+    expect(transactions.map((move) => move.kind !== "traded" && [move.kind, move.playerCode])).toEqual([
+      ["assigned", CHELSEA_MID.code],
+      ["drafted", A5],
+      ["drafted", A2],
+    ]);
+  });
+
+  test("counts as joining in the squads' history, so a squad before its picks is read without them, an undone one too", async () => {
+    await start();
+    const before = Date.now();
+    await pick(ANN, A1);
+    await pickFor(teams[1], A2);
+    await commissionerUndo();
+    await pickFor(teams[1], A3);
+
+    const squadsBefore = await t.run(async (ctx) => {
+      const moves = await squadMovesSince(ctx, leagueId, before);
+      return Promise.all(teams.map((teamId) => squadAt(ctx, teamId, moves)));
+    });
+    expect(squadsBefore).toEqual([[], [], []]);
   });
 });
 

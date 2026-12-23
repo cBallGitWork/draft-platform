@@ -26,9 +26,9 @@ import {
 } from "./words";
 
 // My team's Transactions tab's History (#366; the team-transactions picture, #1031): the team's
-// claims, free agents, drops, trades and commissioner assignments, newest first, one row each:
-// every player or pick it brought in under In, every one it sent under Out, one line each. The
-// Show keys on its plate narrow it to one kind.
+// draft picks, claims, free agents, drops, trades and commissioner assignments, newest first, one
+// row each: every player or pick it brought in under In, every one it sent under Out, one line
+// each. The Show keys on its plate narrow it to one kind.
 
 type Transaction = TeamTransactions["transactions"][number];
 type Line = { key: string; name: ReactNode };
@@ -127,6 +127,7 @@ function linesOf(leagueId: Id<"leagues">, transaction: Transaction): { inLines: 
   const him = [player(transaction.playerCode, transaction.playerName)];
   switch (transaction.kind) {
     case "assigned":
+    case "drafted":
     case "movedIn":
       return { inLines: him, outLines: [] };
     case "movedOut":

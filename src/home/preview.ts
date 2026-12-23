@@ -207,7 +207,7 @@ const NEWS_MOVES: NewsMove[] = [
   newsMove(70, "playerAssigned", "Team 5", "Wissa", null),
   newsMove(90, "playerReleased", "Expected Toulouse", null, "Minteh"),
 ];
-const OLDER_NEWS: NewsMove[] = [newsMove(200, "playerAssigned", "Dinamo Kiev Leave", "Eze", null), newsMove(220, "playerAssigned", MINE, "Saka", null)];
+const OLDER_NEWS: NewsMove[] = [newsMove(200, "playerDrafted", "Dinamo Kiev Leave", "Eze", null), newsMove(220, "playerDrafted", MINE, "Saka", null)];
 const news = (before: NewsAsked["before"]): LeagueNews => {
   const moves = before === null ? NEWS_MOVES : OLDER_NEWS;
   const last = moves.at(-1)!;

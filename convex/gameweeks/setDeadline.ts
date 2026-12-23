@@ -1,6 +1,8 @@
+import { internal } from "../_generated/api";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { checkEveryLeagueSoon } from "../leagues/leagueChecks";
 import { followKickoffs } from "../scoring/patchKickoffs";
+import { everyLeague } from "../shared/cappedRead";
 import { gameweekFixtures } from "../shared/fixtures";
 import { refuse } from "../shared/leagueAccess";
 import { refuseTestGameweeks } from "../shared/testGameweeks";
@@ -9,7 +11,9 @@ import { DEFAULT_DEADLINE_RULE } from "./deadline";
 import { recordPassedDeadlines } from "./deadlineRecorder";
 import { heldKickoffs, keepGameweekKickoffs } from "./gameweekKickoffs";
 import { firstKickoffs } from "./gameweekStarts";
+import { leagueDeadlinesIn, scheduledMatches } from "./leagueDeadlines";
 import { nextByDeadlines } from "./nextGameweek";
+import { passedDeadlineOf } from "./passedDeadlines";
 import { seasonGameweekCount } from "./seasonGameweeks";
 import { isGameweek, noKickoffRefusal, noSuchGameweek } from "./usedGameweeks";
 
@@ -62,9 +66,27 @@ export async function setGameweekDeadline(ctx: MutationCtx, gameweek: number, de
   await afterKickoffsMoved(ctx, gameweek);
 }
 
+/** Records now as the gameweek's deadline in each league the move would put its deadline before the
+ *  league was made: one seeded a moment ago, whose rule is longer than the default's. Left alone, it
+ *  would sit the gameweek out as one made since it began does (table/playedFixtures.ts). One whose
+ *  deadline had passed before the move is recorded already, and still sits it out. Called once the
+ *  moved kickoffs are kept, as a league's deadline is read from those. */
+async function beginInNewLeagues(ctx: MutationCtx, gameweek: number): Promise<void> {
+  const now = Date.now();
+  const matches = await scheduledMatches(ctx);
+  for (const { _id: leagueId, _creationTime } of await everyLeague(ctx, "so some would sit the gameweek out")) {
+    const own = (await leagueDeadlinesIn(ctx, leagueId, matches)).get(gameweek) ?? null;
+    if (own === null || own >= _creationTime || (await passedDeadlineOf(ctx, leagueId, gameweek)) !== null) continue;
+    await ctx.db.insert("passedDeadlines", { leagueId, gameweek, deadline: now, recordedAt: now });
+    // The recorder passes over a deadline already recorded, so its lineups are asked for here.
+    await ctx.scheduler.runAfter(0, internal.lineup.autoTeam.atDeadline, { leagueId, gameweek });
+  }
+}
+
 /** What follows a move of the gameweek's kickoffs. */
 export async function afterKickoffsMoved(ctx: MutationCtx, gameweek: number): Promise<void> {
   await keepGameweekKickoffs(ctx, [gameweek]);
+  await beginInNewLeagues(ctx, gameweek);
   // A waiting patch follows its gameweek's first kickoff (patchKickoffs.ts, #901).
   await followKickoffs(ctx, Date.now());
   // Recorded again, so the deadline alarm is set for the new deadline, or it is recorded now where

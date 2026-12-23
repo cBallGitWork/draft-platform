@@ -200,7 +200,7 @@ export type AppSetUp = {
 
 /** The app opened at `path` for `session`, set up as `setUp` says: where it is, the fake sign-in,
  *  league, Mail, joining and gameweeks seams and each seam in FAKES, and a way to change the
- *  session as signing in or out, or a league changing, would. */
+ *  session as signing in or out, or a league changing, would, and the top bar as its reads loading would. */
 export function openApp(path: string, session: Session, setUp: AppSetUp = {}) {
   const { topBar = { unreadMail: 0, next: null }, letters = [], mailLoading = false, offer = null, olderLetters = null, joining: joiningData = {} } = setUp;
   const history = createMemoryHistory({ initialEntries: [path] });
@@ -210,14 +210,14 @@ export function openApp(path: string, session: Session, setUp: AppSetUp = {}) {
   const joining = fakeJoining(joiningData, LINK_REPLY);
   const gameweeks = fakeGameweeks();
   const seams = fakeSeams(setUp);
-  const app = (current: Session) => (
+  const app = (current: Session, bar: TopBarState = topBar) => (
     <ShellApp
       session={current}
       auth={auth}
       leagues={leagues}
       mail={mail}
       joining={joining}
-      topBar={topBar}
+      topBar={bar}
       gameweeks={gameweeks}
       {...seams}
       history={history}
@@ -234,6 +234,7 @@ export function openApp(path: string, session: Session, setUp: AppSetUp = {}) {
     path: () => history.location.pathname,
     search: () => history.location.search,
     becomes: (next: Session) => view.rerender(app(next)),
+    topBarBecomes: (bar: TopBarState) => view.rerender(app(session, bar)),
   };
 }
 

@@ -100,8 +100,12 @@ export const historyShows = ["all", "claims", "freeAgents", "drops", "trades", "
 export type HistoryShow = (typeof historyShows)[number];
 export const historyShowWords: Record<HistoryShow, string> = { all: "All", claims: "Bids", freeAgents: "Free agents", drops: "Drops", trades: "Trades", assigned: "By commissioner" }; // one-home-ok: My team's own filter; a feature never imports another's words
 export const historyShowLabel = "Show";
-/** The Show key each kind is under. */
-export const showOf: Record<Transaction["kind"], Exclude<HistoryShow, "all">> = {
+/** What a transaction is listed as: a Show key's kind, or a draft pick, which has no key of its own
+ *  and shows under All. */
+type ListedAs = Exclude<HistoryShow, "all"> | "drafted";
+/** What each kind is listed as. */
+export const showOf: Record<Transaction["kind"], ListedAs> = {
+  drafted: "drafted",
   claimed: "claims",
   pickedUp: "freeAgents",
   dropped: "drops",
@@ -112,7 +116,7 @@ export const showOf: Record<Transaction["kind"], Exclude<HistoryShow, "all">> = 
   released: "assigned",
 };
 /** A transaction's Kind cell. */
-export const transactionKindWords: Record<Exclude<HistoryShow, "all">, string> = { claims: "Bid", freeAgents: "Signed", drops: "Drop", trades: "Trade", assigned: "By commissioner" };
+export const transactionKindWords: Record<ListedAs, string> = { drafted: "Drafted", claims: "Bid", freeAgents: "Signed", drops: "Drop", trades: "Trade", assigned: "By commissioner" };
 /** Who made a transaction, as By says it: "You", or whoever did, with where a commissioner's move
  *  took him ("commish@example.com, to Hull Hearts"). A trade's By names the other team. */
 export function transactionByWords(transaction: Transaction): string {

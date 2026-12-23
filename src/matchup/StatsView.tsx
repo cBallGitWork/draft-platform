@@ -9,6 +9,7 @@ import { Panel } from "../ui/Panel";
 import { PositionChip } from "../ui/PositionChip";
 import { TickBox } from "../ui/TickBox";
 import type { Picking, TileMan } from "./PlayerTile";
+import { offPitch, onPitch } from "./SidePitch";
 import {
   badgeText,
   everyStatWords,
@@ -24,7 +25,8 @@ import {
 
 // The matchup's Stats view, beside the vidiprinter in the centre column (spec/10 S10.14, S10.17 to
 // S10.20; the approved 1440-stats and 1440-stats-every pictures, #2334): per team, its name and
-// total, then a row a man, starters then the bench greyed and not counted. It opens lean: his
+// total, then a row a man, starters then the bench greyed and not counted, a sub who came on and
+// the man he replaced each as the pitch has them (SidePitch.tsx). It opens lean: his
 // position, his name and club, his minutes (a live man's minute in cyan, the day for one yet to
 // play), how he scored in words and his points. The Every stat switch shows the full table
 // instead: a column for each stat someone in the matchup scored by its short code (spec/14
@@ -112,15 +114,15 @@ export function StatsView({ sides, stats, picking, heading }: { sides: readonly 
                 <table aria-label={statsTableLabel(side.teamName)} className="w-full border-collapse whitespace-nowrap">
                   <ColumnHeads columns={heads} shown={shown} classOf={headClassOf} />
                   <tbody>
-                    {ordered(byPitch(side.lineup.starters)).map(row)}
-                    {side.lineup.bench.length > 0 && (
+                    {ordered(byPitch(onPitch(side))).map(row)}
+                    {offPitch(side).length > 0 && (
                       <tr className="border-t border-panel-rule">
                         <th scope="rowgroup" colSpan={shown.length} className={`${cellClassOf(true)} font-semibold text-soft`}>
                           {statsBenchWords}
                         </th>
                       </tr>
                     )}
-                    {ordered(side.lineup.bench).map(row)}
+                    {ordered(offPitch(side)).map(row)}
                   </tbody>
                 </table>
               </div>

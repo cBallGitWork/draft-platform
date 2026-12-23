@@ -30,7 +30,7 @@ import { pickableIn } from "./undrafted";
 // Making a pick (spec/04, The picks; #1090). The manager whose team is on the clock picks a player
 // it may legally take (draftLegal.ts, under the squad rules the draft started under, leaving a
 // legal finish from the players still undrafted), and he joins its
-// squad as a commissioner's assignment does: his squad row, the `playerAssigned` event, and the
+// squad as a commissioner's assignment does: his squad row, a `playerDrafted` event, and the
 // team's first lineup picked again; but with no Mail letter, for any pick (Craig, 4 Nov 2026, on
 // #1091: "we dont need mail for that and each pick"). The turn moves on by the snake
 // (snakeOrder.ts), the next pick's clock starting 10 seconds later (draftClock.ts), its manager
@@ -99,7 +99,7 @@ async function placePick(ctx: MutationCtx, league: Doc<"leagues">, turn: Turn, t
   await ctx.db.insert("squadPlayers", { leagueId, teamId: team._id, playerCode: player.code });
   await knownOnJoining(ctx, leagueId, team._id, player.code);
   await offWaivers(ctx, leagueId, player.code);
-  await fileEvent(ctx, leagueId, by, { kind: "playerAssigned", playerCode: player.code, playerName: player.name, teamId: team._id, teamName: team.name });
+  await fileEvent(ctx, leagueId, by, { kind: "playerDrafted", playerCode: player.code, playerName: player.name, teamId: team._id, teamName: team.name });
   await pickFirstLineupAgain(ctx, leagueId, team._id);
   const gap = auto && isTestManager(team.managerEmail) ? 0 : PICK_GAP_MS;
   const next = await startClock(ctx, leagueId, turn.pick, now + gap, await pickSecondsNow(ctx, leagueId), { pausedAt, ...(own && { upNext: true as const }) });

@@ -125,6 +125,9 @@ export function eventLetter(event: LeagueEvent, who: string, tell: TellMoment): 
       return { subject: "The invite link is off", body: `${who} switched the league's invite link off.` };
     case "playerAssigned":
       return { subject: `${event.playerName} joined ${event.teamName}`, body: `${who} put ${event.playerName} on ${event.teamName}.` };
+    case "playerDrafted":
+      // Mail doesn't report each pick (Craig, 4 Nov 2026, on #1091), so its event is filed with no letter.
+      throw new Error(`A ${event.kind} event files no letter: Mail doesn't report draft picks`);
     case "playerMoved":
       return {
         subject: `${event.playerName} moved to ${event.teamName}`,

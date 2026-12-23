@@ -2,7 +2,7 @@
 
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { PRODUCT_NAME } from "../../convex/shared/product";
 import type { TopBarState } from "../../src/frame/topBar/topBarState";
 import { MAIL_PATH, MY_TEAM_PATH } from "../../src/frame/menu";
@@ -168,6 +168,17 @@ describe("a signed-in manager", () => {
     openApp("/matchup", manager);
     expect(await screen.findByRole("heading", { level: 1, name: MATCHUP_TITLE })).toBeTruthy();
     expect(screen.queryByRole("navigation", { name: sectionTabsLabel })).toBeNull();
+  });
+
+  it("sees Mail's count as soon as it loads, on the page already open", async () => {
+    const app = openApp(MY_TEAM_PATH, manager);
+    await screen.findByText(nothingNeedsYouWords);
+    const scrolled = vi.spyOn(window, "scrollTo");
+    app.topBarBecomes(threeUnread);
+    expect(await screen.findByRole("link", { name: unreadTabLabel(MAIL_TITLE, 3) })).toBeTruthy();
+    expect(screen.getByRole("link", { name: continueLabel(unreadCount(3), menuWords.mail) })).toBeTruthy();
+    // Nor does it send the page he is reading back to its top.
+    expect(scrolled).not.toHaveBeenCalled();
   });
 
   it("with unread mail, sees Mail's count in the menu, and the next job named and going to it", async () => {

@@ -65,6 +65,12 @@ describe("the moves", () => {
     ]);
   });
 
+  it("lists a draft pick as drafted, and a commissioner's assignment as given by him, each its own kind to filter by", async () => {
+    openNews({ news: () => ({ ...quietNews, moves: [newsMove(2_000, "Team 1", { kind: "playerAssigned" }), newsMove(1_000, "Team 2", { kind: "playerDrafted" })] }) });
+    expect((await rows()).map((row) => within(row).getAllByRole("cell")[1].textContent)).toEqual([newsKindWords.playerAssigned, "Drafted"]);
+    expect(within(await screen.findByRole("combobox", { name: kindFilterLabel })).getByRole("option", { name: "Drafted" })).toBeTruthy();
+  });
+
   it("Older moves reads the next page, below the last move shown", async () => {
     const app = openNews({ news: pages });
     await userEvent.click(await screen.findByRole("button", { name: olderMovesWords }));

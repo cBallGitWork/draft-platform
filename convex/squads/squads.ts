@@ -29,7 +29,7 @@ import { switchOf } from "../lineup/autoTeam";
 // league's draft is live, when its picks alone change squads (../draft/draftPicks.ts).
 //
 // Each change to a squad files its league event in the same transaction, and nothing but these and
-// a draft pick (../draft/draftPicks.ts, filed as `playerAssigned`), a manager's drop
+// a draft pick (../draft/draftPicks.ts, filed as `playerDrafted`), a manager's drop
 // (../waivers/waivers.ts, `playerDropped`), a waiver run's claim (../waivers/claimTrial.ts,
 // `playerClaimed` and `playerDropped`) and a free agent pickup (../waivers/freeAgents.ts,
 // `playerPickedUp` and `playerDropped`) and a trade (../trades/tradeReview.ts, `playerTraded`) writes squadPlayers, so the events say what every squad was

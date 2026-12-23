@@ -129,6 +129,15 @@ describe("the transactions", () => {
     expect(rows()).toHaveLength(3);
   });
 
+  it("lists a draft pick as drafted, by whoever made it, and not under By commissioner", async () => {
+    openTransactions({ transactions: { transactions: [{ ...transaction("drafted"), yours: true }], cut: false } });
+    await screen.findByRole("table");
+    expect(rows().map(cells)).toEqual([[dateWords(AT), "Drafted", "Saka", "", "You"]]);
+
+    await userEvent.click(screen.getByRole("radio", { name: historyShowWords.assigned }));
+    expect(screen.getByText(noneShownWords)).toBeTruthy();
+  });
+
   it("heads each column with its short word, named by its long one", async () => {
     openTransactions({ transactions: { transactions: [transaction("assigned")], cut: false } });
     expectColumnHeads(await screen.findByRole("table"), Object.values(transactionColumns));

@@ -61,8 +61,8 @@ describe("the clock", () => {
     await pass(1);
     const at = Date.now();
     expect(await picks()).toEqual([{ pick: 1, teamId: teams[0], playerCode: A1, at }]);
-    expect((await eventsIn(t, leagueId)).filter(({ kind }) => kind === "playerAssigned")).toEqual([
-      { by: ANN, kind: "playerAssigned", playerCode: A1, playerName: "Player 101", teamId: teams[0], teamName: teamNumbered(1) },
+    expect((await eventsIn(t, leagueId)).filter(({ kind }) => kind === "playerDrafted")).toEqual([
+      { by: ANN, kind: "playerDrafted", playerCode: A1, playerName: "Player 101", teamId: teams[0], teamName: teamNumbered(1) },
     ]);
     expect(await read()).toMatchObject({ onTheClock: { pick: 2, teamId: teams[1] }, clock: { startsAt: at + PICK_GAP_MS, endsAt: at + PICK_GAP_MS + FIRST_PICK_MS } });
   });
@@ -127,7 +127,7 @@ describe("the draft's pick", () => {
     await pass(0);
 
     expect(await picks()).toEqual([{ pick: 1, teamId: teams[0], playerCode: A1, at: now }]);
-    expect((await eventsIn(t, leagueId)).filter(({ kind }) => kind === "playerAssigned")).toMatchObject([{ by: COMMISSIONER, teamId: teams[0] }]);
+    expect((await eventsIn(t, leagueId)).filter(({ kind }) => kind === "playerDrafted")).toMatchObject([{ by: COMMISSIONER, teamId: teams[0] }]);
     expect(await read()).toMatchObject({ onTheClock: { pick: 2, teamId: teams[1] }, clock: { startsAt: now + PICK_GAP_MS } });
   });
 
