@@ -48,9 +48,10 @@ describe.each(kinds)("a squad pushed past its %s", (kind) => {
 
   test.runIf(claimable)("by a waiver claim: refused at the run, the squad as it was, and its manager told why (S08.20)", async () => {
     const w = await waiverLeague();
-    await limitsAre(w, squad);
     await w.onWaivers([SAKA]);
+    // the bid goes in while her squad has room: a full squad's bid is refused before it gets here (S08.19)
     await w.claim(ANN, SAKA, goes[0] ?? null);
+    await limitsAre(w, squad);
     await w.runWaivers();
 
     expect(await w.stateOf(SAKA)).toEqual({ kind: "freeAgent" });
