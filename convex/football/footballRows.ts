@@ -82,8 +82,9 @@ export const upsertPlayers = internalMutation({
   args: { competition, rows: v.array(playerRecord) },
   returns: upserted,
   handler: async (ctx, { competition, rows: sent }): Promise<Upserted> => {
-    // A photo set to undefined where none came, so one taken back is cleared, as a club's details are.
-    const rows = sent.map((row) => ({ photo: undefined, ...row }));
+    // A photo or club number set to undefined where none came, so one taken back, or left behind at
+    // his old club, is cleared, as a club's details are.
+    const rows = sent.map((row) => ({ photo: undefined, clubNumber: undefined, ...row }));
     const newcomers: number[] = [];
     const written: number[] = [];
     const upserted = await upsertEach(ctx, "players", rows, competition, async (row) => {

@@ -36,7 +36,7 @@ export async function shirtOf(
   ctx: QueryCtx,
   leagueId: Id<"leagues">,
   playerCode: number,
-  player: Pick<Doc<"players">, "clubCode"> | null,
+  player: Pick<Doc<"players">, "clubCode" | "clubNumber"> | null,
   teamId: Id<"teams">,
   club: (code: number) => Promise<Doc<"clubs"> | null>,
 ): Promise<Pick<MatchupSlot, "clubCode" | "club" | "number">> {
@@ -45,7 +45,7 @@ export async function shirtOf(
   return {
     clubCode: player?.clubCode ?? null,
     club: held === null ? null : { name: held.name, shortName: held.shortName },
-    number: await shirtNumber(ctx, { playerCode, number: place?.teamId === teamId ? place.number : undefined }),
+    number: shirtNumber(place?.teamId === teamId ? place.number : undefined, player),
   };
 }
 

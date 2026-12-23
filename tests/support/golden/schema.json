@@ -1028,6 +1028,12 @@
             },
             "optional": true
           },
+          "clubNumber": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
           "droppedAt": {
             "fieldType": {
               "type": "number"

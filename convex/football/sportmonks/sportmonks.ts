@@ -139,12 +139,15 @@ function shortNameOf(team: RawTeam): string {
   return made;
 }
 
-/** Each squad man by his Sportmonks id, with the club he is under: a man in two squads once, under
- *  the club he joined last, his current one (of two spells, the one whose `start` is later; one
- *  with no `start` counts as earliest, and of two equal, the club listed last, #2043). A squad man
- *  sent with no player throws, naming him. */
-export function squadMen(teams: RawTeam[]): Map<number, { team: RawTeam; player: RawPlayer }> {
-  const men = new Map<number, { team: RawTeam; player: RawPlayer }>();
+/** A man, the club he is under and his shirt number there, absent where Sportmonks sends none. */
+interface SquadMan { team: RawTeam; player: RawPlayer; clubNumber?: number }
+
+/** Each squad man by his Sportmonks id, with the club he is under and his number there: a man in two
+ *  squads once, under the club he joined last, his current one (of two spells, the one whose `start`
+ *  is later; one with no `start` counts as earliest, and of two equal, the club listed last, #2043).
+ *  A squad man sent with no player throws, naming him. */
+export function squadMen(teams: RawTeam[]): Map<number, SquadMan> {
+  const men = new Map<number, SquadMan>();
   const joined = new Map<number, string>();
   for (const team of teams) {
     for (const man of team.players ?? []) {
@@ -152,7 +155,7 @@ export function squadMen(teams: RawTeam[]): Map<number, { team: RawTeam; player:
       const start = man.start ?? "";
       if (start < (joined.get(man.player.id) ?? "")) continue;
       joined.set(man.player.id, start);
-      men.set(man.player.id, { team, player: man.player });
+      men.set(man.player.id, { team, player: man.player, ...(man.jersey_number && { clubNumber: man.jersey_number }) });
     }
   }
   return men;
@@ -180,7 +183,7 @@ export function mapSportmonks({ league, teams, schedule }: SportmonksPayloads): 
   if (teams.length === 0) throw new Error(`${SPORTMONKS} sent no clubs`);
   const clubs = teams.map((team) => ({ code: team.id, name: team.name, shortName: shortNameOf(team), ...detailsOf(team) }));
   const out = openSidelines(teams);
-  const players = [...squadMen(teams)].map(([id, { team, player }]) => ({ code: id, ...namesOf(player), ...photoOf(player), clubCode: team.id, ...availabilityOf(out.get(id)) }));
+  const players = [...squadMen(teams)].map(([id, { team, player, clubNumber }]) => ({ code: id, ...namesOf(player), ...photoOf(player), clubCode: team.id, clubNumber, ...availabilityOf(out.get(id)) }));
   const fixtures: Football["fixtures"] = [];
   const matches: RawFixture[] = [];
   const rounds = new Set<number>();

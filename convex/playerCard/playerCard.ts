@@ -15,7 +15,7 @@ import { inTenths } from "../scoring/values";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { premierLeagueOnly } from "../shared/competitions";
 import { memberOf } from "../shared/leagueAccess";
-import { clubNumberOf, clubsByCode, hasLeft, playerByCode, type Clubs } from "../shared/players";
+import { clubsByCode, hasLeft, playerByCode, type Clubs } from "../shared/players";
 import { showPlayerPhotos } from "../admin/platformSettings";
 import { ownerOf, placeOf } from "../squads/squadPlace";
 import { MINUTES_STAT, statsIfWhole, statValue } from "../stats/matchRecords";
@@ -161,7 +161,7 @@ export const card = query({
       name: player.name,
       fullName: player.fullName,
       club: await clubs(player.clubCode),
-      clubNumber: await clubNumberOf(ctx, player.code),
+      clubNumber: player.clubNumber ?? null,
       photo: (await showPlayerPhotos(ctx)) ? (player.photo ?? null) : null,
       gone: hasLeft(player),
       positions,

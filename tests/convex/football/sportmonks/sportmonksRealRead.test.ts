@@ -57,6 +57,15 @@ test("S12.7: each man's photo is held from the real read; Sportmonks' stand-in c
   expect(photos().every(({ photo }) => photo === undefined)).toBe(true);
 });
 
+test("S05.68: each man's shirt number is held from the real read of his squad", () => {
+  expect(mapSportmonks(sportmonksRealSeason()).players.map(({ code, clubNumber }) => [code, clubNumber])).toEqual([
+    [SM_REAL.owen, 27],
+    [SM_REAL.trusty, 6],
+    [SM_REAL.donovan, 51],
+    [SM_REAL.ramsey, 47],
+  ]);
+});
+
 test("a real read of a finished match maps its lineups, each man's totals and its events, the captaincy sent as true held as 1", () => {
   const { score, men, events } = mapSportmonksMatch(sportmonksRealLiveRead().data[0]);
 

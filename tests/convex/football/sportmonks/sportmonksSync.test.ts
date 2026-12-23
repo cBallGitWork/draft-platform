@@ -88,6 +88,19 @@ test("a run that no longer sends a club's ground, capacity or manager clears the
   expect([held?.stadium, held?.capacity, held?.manager]).toEqual([undefined, undefined, undefined]);
 });
 
+test("S05.68: a run holds each man's shirt number, follows a change at his club, and clears one no longer sent", async () => {
+  const t = freshConvex();
+  const syncedWith = async (jersey_number: number | null) => {
+    const season = sportmonksSeason();
+    season.teams.find((team) => team.id === SM.celtic)!.players!.find((man) => man.player_id === SM.kyogo)!.jersey_number = jersey_number;
+    await sync(t, { season });
+    return (await t.run((ctx) => ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", SM.kyogo)).unique()))?.clubNumber;
+  };
+  expect(await syncedWith(8)).toBe(8);
+  expect(await syncedWith(10)).toBe(10);
+  expect(await syncedWith(null)).toBeUndefined();
+});
+
 test("a refused read is a failed run's row with Sportmonks' own words, and no table is touched", async () => {
   silenceConsoleError();
   const t = freshConvex();

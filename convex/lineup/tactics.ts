@@ -147,7 +147,7 @@ async function openTactics(
         unheld: player === null,
         positions: positions.map(({ position }) => position),
         flagged: positions.flatMap(({ position, flaggedElsewhere }) => (flaggedElsewhere === null ? [] : [{ position, startsElsewhere: flaggedElsewhere }])),
-        number: await shirtNumber(ctx, member),
+        number: shirtNumber(member.number, player),
         stars: starsOf(playerCode),
         availability: await markOf(ctx, player),
         news: player?.news || null,

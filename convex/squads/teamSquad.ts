@@ -165,7 +165,7 @@ export const ofMyTeam = query({
         const positions = await positionsOfNow(player.code);
         const stats = season === null ? null : squadStats(await playerSeasonTotals(ctx, season, player.code));
         const seasonPoints = seasonPointsOf(player.code, positions, await lineOf(player.code));
-        return { player, number: await shirtNumber(ctx, row), positions, club: await clubs(player.clubCode), matches: await price(player.code, positions), stats, seasonPoints };
+        return { player, number: shirtNumber(row.number, player), positions, club: await clubs(player.clubCode), matches: await price(player.code, positions), stats, seasonPoints };
       }),
     );
     const clubCodes = new Set(players.map(({ player }) => player.clubCode));

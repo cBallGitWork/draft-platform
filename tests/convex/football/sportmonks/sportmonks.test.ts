@@ -21,10 +21,10 @@ test("the season maps to the seam: clubs, each squad's men by Sportmonks' id, ro
     { code: SM.hearts, name: "Heart of Midlothian", shortName: "HEA" },
   ]);
   expect(football.players).toEqual([
-    { code: SM.schmeichel, name: "Kasper Schmeichel", fullName: "Kasper Schmeichel", clubCode: SM.celtic, availability: "out", news: "Hamstring Injury - Expected back 22 Nov" },
+    { code: SM.schmeichel, name: "Kasper Schmeichel", fullName: "Kasper Schmeichel", clubCode: SM.celtic, clubNumber: 1, availability: "out", news: "Hamstring Injury - Expected back 22 Nov" },
     // No display name: the common one stands in.
-    { code: SM.kyogo, name: "Kyogo", fullName: "Kyogo Furuhashi", clubCode: SM.celtic, availability: "available", news: "" },
-    { code: SM.tavernier, name: "James Tavernier", fullName: "James Tavernier", clubCode: SM.rangers, availability: "out", news: "Red Card Suspension" },
+    { code: SM.kyogo, name: "Kyogo", fullName: "Kyogo Furuhashi", clubCode: SM.celtic, clubNumber: 8, availability: "available", news: "" },
+    { code: SM.tavernier, name: "James Tavernier", fullName: "James Tavernier", clubCode: SM.rangers, clubNumber: 2, availability: "out", news: "Red Card Suspension" },
   ]);
   expect(football.gameweeks).toEqual([
     { season: 2026, number: 11, deadline: Date.parse("2026-11-01T15:00:00Z") },
@@ -81,6 +81,21 @@ test("a man in two squads, moved mid-window, is filed under the club he joined l
   // The other way round: his Rangers spell is the newer one.
   rangers.players = rangers.players.map((man) => (man.player_id === SM.kyogo ? { ...man, start: "2026-10-01" } : man));
   expect(byCode().get(SM.kyogo)).toMatchObject({ clubCode: SM.rangers });
+});
+
+test("S05.68: a man wears the number of the club he joined last, and none until it gives him one, never his old club's", () => {
+  const payloads = sportmonksSeason();
+  const [celtic, rangers] = payloads.teams;
+  const kyogo = celtic.players!.find((man) => man.player_id === SM.kyogo)!;
+  Object.assign(kyogo, { start: "2024-07-01", jersey_number: 8 });
+  const numberOf = () => mapSportmonks(payloads).players.find(({ code }) => code === SM.kyogo)?.clubNumber;
+  expect(numberOf()).toBe(8);
+
+  const atRangers = { ...kyogo, start: "2026-09-01", jersey_number: 19 as number | null };
+  rangers.players!.push(atRangers);
+  expect(numberOf()).toBe(19);
+  atRangers.jersey_number = null;
+  expect(numberOf()).toBeUndefined();
 });
 
 test("an open injury or suspension is out, with its name and expected return where sent; a finished one is not (#1420)", () => {

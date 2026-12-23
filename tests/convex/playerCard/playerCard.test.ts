@@ -60,12 +60,11 @@ beforeEach(async () => {
   ({ t, leagueId, teams } = await freshLeague({ managers: [ANN, BOB] }));
   await t.run(async (ctx) => {
     await insertClubs(ctx, [ARSENAL, CHELSEA, COVENTRY]);
-    await insertPlayers(ctx, [SAKA, MOVER, FORWARD, SUPPORT]);
+    await insertPlayers(ctx, [{ ...SAKA, clubNumber: 7 }, MOVER, FORWARD, SUPPORT]);
     await insertDroppedPlayer(ctx, GONE, NOW);
     for (const each of [ARS_COV, CHE_ARS, LAST_SEASON, COV_CHE, ...ARSENAL_AHEAD, NO_KICKOFF_YET]) await ctx.db.insert("fixtures", each);
     await holdExampleScoring(ctx);
     await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[0], playerCode: SAKA.code, number: 4 });
-    await ctx.db.insert("clubNumbers", { code: SAKA.code, number: 7 });
     for (const each of [
       completeRecord(SAKA.code, ARS_COV.code, GOAL_AND_ASSIST),
       completeRecord(FORWARD.code, ARS_COV.code, GOAL_AND_ASSIST),

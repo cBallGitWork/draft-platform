@@ -470,8 +470,8 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   (`convex/pastSeasons/`). The balance lab (#843) backtests a draft patch on them and saves nothing.
 - Club data beside the feed's: each club's colours and shirt pattern, set by the admin (#838), are a
   row in `clubColours`; a club's points total in a season's Premier League table, which the admin
-  sets for a deduction (#898), a row in `plPointsOverrides`; and each player's number at his club,
-  from the Premier League's squad lists (#13), a row in `clubNumbers`; all by FPL's `code`.
+  sets for a deduction (#898), a row in `plPointsOverrides`; both by the club's `code`. Each
+  player's number at his club (#13) is on his `players` row, from Sportmonks' squads (#1427).
 - Team colours (#2797): a team's one to three colours, from the palette of 16 in
   `convex/shared/teamColours.ts`, are a field on its `teams` row, a new team starting on two at
   random and its manager or the admin setting them (`setColours`, `convex/leagues/teams.ts`).

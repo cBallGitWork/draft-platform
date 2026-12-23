@@ -54,6 +54,8 @@ export const playerRecord = v.object({
   birthDate: v.optional(v.string()),
   /** His photo's address, where Sportmonks has one (S12.7); FPL's rows never hold one. */
   photo: v.optional(v.string()),
+  /** His shirt number at his club (S05.68, #13), where Sportmonks sends one. */
+  clubNumber: v.optional(v.number()),
 });
 
 export const fixtureRecord = v.object({
@@ -196,8 +198,8 @@ export const footballTables = {
   ]),
   footballSyncs: defineTable(footballSyncFields),
   /** Each player's number at his club, by FPL's `code`, from the Premier League's squad lists, which
-   *  the positions sync reads (#13): the shirt he wears until his manager gives him one (spec/05,
-   *  Squad numbers). No row while no squad list gives him a number. */
+   *  the old positions sync writes (#13). No screen reads it since Sportmonks' numbers went on
+   *  `players` (#1427); it goes with that sync (#3459). */
   clubNumbers: defineTable({ code: v.number(), number: v.number() }).index("by_code", ["code"]),
   /** A club's total points in a season's Premier League table, set by the admin for a points
    *  deduction in place of what its results earn (spec/18, The table: "you hard override the total

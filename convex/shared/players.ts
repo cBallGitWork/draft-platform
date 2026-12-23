@@ -32,13 +32,6 @@ export const isCurrent = (row: Pick<Doc<"players">, "droppedAt" | "competition">
  *  switch found no link for him and marked him left (S20.37). */
 export const hasLeft = (player: Pick<Doc<"players">, "droppedAt" | "left" | "competition">) => !isCurrent(player) || player.left === true;
 
-/** His number at his club, as the Premier League's squad list last gave it, or null: the number
- *  his shirt wears until his manager gives him one (squadNumbers.ts), and the one on his card. */
-export async function clubNumberOf(ctx: QueryCtx, playerCode: PlayerCode): Promise<number | null> {
-  const held = await ctx.db.query("clubNumbers").withIndex("by_code", (q) => q.eq("code", playerCode)).unique();
-  return held?.number ?? null;
-}
-
 /** The clubs in the Premier League now, the ones the feed has dropped left out. */
 export function currentClubs(ctx: QueryCtx): Promise<Doc<"clubs">[]> {
   return takeAllOrThrow(
