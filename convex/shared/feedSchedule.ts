@@ -116,9 +116,24 @@ export function everyMs(every: Every): number {
 
 /** The league jobs whose failure emails the admin (#2874): those that change a real league's saved
  *  data or points, Craig's "waiver runs, trade closes, the live tick and gameweek scoring" (10 Dec
- *  2026), and a draft's auto-pick (S04.36). Each has its own once-a-day slot in each league
- *  (admin/leagueJobEmails.ts). */
-export const LEAGUE_JOBS = ["waiverRun", "tradeClose", "liveScores", "gameweekScoring", "autoPick"] as const;
+ *  2026), the draft's own: an auto-pick, a pick's clock starting and the draft's end (S04.36), its
+ *  start at its date, and its undrafted players going on waivers; and at a deadline, the auto team
+ *  (spec/09), the lineups kept on deadline letters as they locked (S16.15) and the stars kept
+ *  (S05.66). Each has its own once-a-day slot in each league (admin/leagueJobEmails.ts). */
+export const LEAGUE_JOBS = [
+  "waiverRun",
+  "tradeClose",
+  "liveScores",
+  "gameweekScoring",
+  "autoPick",
+  "pickClock",
+  "draftEnd",
+  "draftStart",
+  "undraftedWaivers",
+  "autoTeam",
+  "deadlineLetters",
+  "deadlineStars",
+] as const;
 export type LeagueJob = (typeof LEAGUE_JOBS)[number];
 export const leagueJobValidator = v.union(...LEAGUE_JOBS.map((job) => v.literal(job)));
 
@@ -130,6 +145,13 @@ export const LEAGUE_JOB_FAILED: Record<LeagueJob, string> = {
   liveScores: "live scores failed",
   gameweekScoring: "gameweek scoring failed",
   autoPick: "auto-pick failed",
+  pickClock: "a pick's clock couldn't start",
+  draftEnd: "the draft couldn't end",
+  draftStart: "the draft couldn't start",
+  undraftedWaivers: "undrafted players weren't put on waivers",
+  autoTeam: "Away mode failed",
+  deadlineLetters: "deadline letters failed",
+  deadlineStars: "keeping stars at the deadline failed",
 };
 
 /** What the admin's failure email calls each kind: a feed's own name, or the skipped league's. */

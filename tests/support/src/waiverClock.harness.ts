@@ -9,8 +9,10 @@ export const WEDNESDAY_NOON = Date.UTC(2027, 0, 13, 12, 0);
 
 export const GAMEWEEK_12_CLOCK: HeldWaiverClock = {
   runs: [{ day: "thursday", hour: 18, minute: 0 }],
+  laterRuns: [],
   gameweeks: [{ gameweek: 12, deadline: Date.UTC(2027, 0, 14, 10, 0) }],
   underWay: [],
+  orders: [{ since: null, order: "reverseStandings" }],
 };
 
 /** The run that can first take a player claimable from before Wednesday noon: Thursday's, after

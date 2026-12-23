@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { firstRunFrom } from "../../convex/waivers/waiverTimes";
+import { nextRunAt } from "../../convex/waivers/runsAhead";
 import type { LeagueHome } from "./seam";
 import {
   bidsWord,
@@ -95,7 +95,7 @@ function Lineup({ lineup }: { lineup: NonNullable<LeagueHome["yours"]>["lineup"]
 }
 
 function Claims({ yours, now }: { yours: LeagueHome["yours"]; now: number }) {
-  const run = yours === null ? null : firstRunFrom(yours.waiverRuns, now);
+  const run = yours === null ? null : nextRunAt({ runs: yours.waiverRuns, laterRuns: yours.laterWaiverRuns, gameweeks: yours.deadlines }, now);
   if (yours === null || run === null) return noFigureWords;
   return (
     <>

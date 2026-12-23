@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { mutation, type MutationCtx, type QueryCtx } from "../_generated/server";
+import type { LeagueDeadlines } from "../gameweeks/deadline";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { bylineOf, fileLetter } from "../mail/letters";
 import { checkSoon } from "../leagues/leagueChecks";
@@ -12,7 +13,7 @@ import { positionedIn } from "../positions/playerLines";
 import { placeOf } from "../squads/squadPlace";
 import { squadWarning } from "../squads/squads";
 import { closeOffer, deadlinePassed, endOffer, heldInReview, leagueOffers } from "./tradeClose";
-import { managersOf, tradedName, tradeSenderOf, tradeWordsOf } from "./tradeWords";
+import { managersOf, playersIn, tradedName, tradeSenderOf, tradeWordsOf } from "./tradeWords";
 import { startReview } from "./tradeReview";
 import { tradeWarnings } from "./tradeSquads";
 import { NOTE_MOST, OFFERS_PER_TEAM_MOST } from "./tradeLimits";
@@ -69,8 +70,8 @@ function keptNote(note: string | null): string | undefined {
 }
 
 /** Refuses a trade while trades are shut, or between teams that can't trade. */
-async function checkOpen(ctx: QueryCtx, league: Doc<"leagues">, teams: readonly Doc<"teams">[], now: number) {
-  const shut = await tradesShut(ctx, league, await leagueDeadlines(ctx, league._id), now);
+async function checkOpen(ctx: QueryCtx, league: Doc<"leagues">, teams: readonly Doc<"teams">[], deadlines: LeagueDeadlines, now: number) {
+  const shut = await tradesShut(ctx, league, deadlines, now);
   if (shut !== null) refuse(offerRefusals[shut]);
   for (const team of teams) if (onAutoTeam(team)) refuse(offerRefusals.autoTeam(team.name));
 }
@@ -125,9 +126,9 @@ async function makeOffer(
 ) {
   if (from._id === to._id) refuse(offerRefusals.sameTeam);
   const now = Date.now();
-  await checkOpen(ctx, league, [from, to], now);
-  await checkSides(ctx, league._id, from, to, { gives, gets, picks });
   const deadlines = await leagueDeadlines(ctx, league._id);
+  await checkOpen(ctx, league, [from, to], deadlines, now);
+  await checkSides(ctx, league._id, from, to, { gives, gets, picks });
   // An offer a deadline has passed is closed, though the cron may not have cleared it yet.
   const standing = (await leagueOffers(ctx, league._id)).filter((offer) => offer.review !== undefined || !deadlinePassed(offer, deadlines, now));
   if (standing.some((offer) => sameTrade(offer, from._id, to._id, { gives, gets, picks }))) refuse(offerRefusals.alreadyOffered(to.name));
@@ -152,7 +153,9 @@ async function makeOffer(
   const words = await tradeWordsOf(ctx, offer);
   const closes = offerCloses(deadlines, now, await tradeDeadlineInForce(ctx, league._id, deadlines, now));
   const lastMatchOf = closes !== null && closes.at === null ? closes.gameweek : null;
-  await fileLetter(ctx, league, "trade", await managersOf(ctx, offer), offerLetter(words, bylineOf(by), countered, lastMatchOf), by, { offer: offerId }, {
+  await fileLetter(ctx, league, "trade", await managersOf(ctx, offer), offerLetter(words, bylineOf(by), countered, lastMatchOf), {
+    readBy: by,
+    link: { offer: offerId },
     sender: await tradeSenderOf(ctx, league, offer, by),
   });
   return { offerId, warnings };
@@ -171,20 +174,21 @@ export const offer = mutation({
 });
 
 /** The open offer, refused unless it is, and closed (and refused) once a deadline has passed since
- *  it was made. */
+ *  it was made. With the league's deadlines, read once for it and its caller. */
 async function openOffer(ctx: QueryCtx, leagueId: Id<"leagues">, offerId: Id<"tradeOffers">) {
   const offer = await ctx.db.get("tradeOffers", offerId);
   if (offer === null || offer.leagueId !== leagueId || offer.review !== undefined) refuse(offerRefusals.closed);
-  if (deadlinePassed(offer, await leagueDeadlines(ctx, leagueId), Date.now())) refuse(offerRefusals.closed);
-  return offer;
+  const deadlines = await leagueDeadlines(ctx, leagueId);
+  if (deadlinePassed(offer, deadlines, Date.now())) refuse(offerRefusals.closed);
+  return { offer, deadlines };
 }
 
-/** The open offer to the caller's team. */
+/** The open offer to the caller's team, with the league's deadlines (`openOffer`). */
 async function offerToMe(ctx: QueryCtx, leagueId: Id<"leagues">, offerId: Id<"tradeOffers">) {
   const { email, league, team } = await managerOf(ctx, leagueId);
-  const offer = await openOffer(ctx, leagueId, offerId);
+  const { offer, deadlines } = await openOffer(ctx, leagueId, offerId);
   if (offer.toTeamId !== team._id) refuse(offerRefusals.notYours);
-  return { email, league, team, offer };
+  return { email, league, team, offer, deadlines };
 }
 
 /** The other manager accepts the offer: into review, or through at once with none. The squad
@@ -193,19 +197,19 @@ export const accept = mutation({
   args: { leagueId: v.id("leagues"), offerId: v.id("tradeOffers") },
   returns: teamWarnings,
   handler: async (ctx, { leagueId, offerId }) => {
-    const { email, league, team, offer } = await offerToMe(ctx, leagueId, offerId);
+    const { email, league, team, offer, deadlines } = await offerToMe(ctx, leagueId, offerId);
     const from = await teamIn(ctx, leagueId, offer.fromTeamId);
-    await checkOpen(ctx, league, [from, team], Date.now());
+    await checkOpen(ctx, league, [from, team], deadlines, Date.now());
     await checkSides(ctx, leagueId, from, team, offer);
     await checkPicksFree(ctx, offer);
     const held = await heldInReview(ctx, leagueId);
-    for (const code of [...offer.gives, ...offer.gets]) {
+    for (const code of playersIn(offer)) {
       if (held.has(code)) {
         refuse(offerRefusals.held(await tradedName(ctx, code)));
       }
     }
     const warnings = await tradeWarnings(ctx, leagueId, offer);
-    await startReview(ctx, offer, email);
+    await startReview(ctx, offer, deadlines, email);
     return warnings;
   },
 });
@@ -240,7 +244,7 @@ export const withdraw = mutation({
   returns: v.null(),
   handler: async (ctx, { leagueId, offerId }) => {
     const { email, team } = await managerOf(ctx, leagueId);
-    const offer = await openOffer(ctx, leagueId, offerId);
+    const { offer } = await openOffer(ctx, leagueId, offerId);
     if (offer.fromTeamId !== team._id) refuse(offerRefusals.notYoursToWithdraw);
     await closeOffer(ctx, offer, { why: "withdrawn" }, email);
     return null;

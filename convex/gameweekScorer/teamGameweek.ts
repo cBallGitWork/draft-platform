@@ -156,7 +156,7 @@ export async function teamInGameweek(reads: LeagueReads, inputs: GameweekInputs,
   }
   const lines = await linesAtDeadline(rules, kept, reads.player, [...codes, ...held.vacated.map(({ playerCode }) => playerCode)]);
   const mode = lineupModeOf(rules, lines);
-  const subs = autoSubs(lineup, positions, plays, { areaLimits: rules.areaLimits }, held.vacated, (code) => kept?.stars.get(code) ?? [], mode);
+  const subs = autoSubs(lineup, positions, plays, { areaLimits: rules.areaLimits, mode }, held.vacated, (code) => kept?.stars.get(code) ?? []);
   const departed = new Set(held.vacated.map(({ playerCode }) => playerCode));
   const formation = presetNameOf(slotsSetIn(held), rules.presets);
   // A classic league plays no roles or team instructions (spec/22 `S22.8`): each man scores by his
