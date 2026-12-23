@@ -137,6 +137,7 @@ flowchart TD
   ERR(["This page can't be shown: any page that throws"]) -- "Back to your leagues" --> LEAGUES
   ERR -.->|"Sign out, when the league frame itself threw, then signed out"| SIGNIN
   TABLE -- "a fixture's score" --> MATCHUP
+  TABLE -- "Scoring (tab), then Scoring changes" --> PN
   HOME -- "a head-to-head's v" --> MATCHUP
   HOME -- "Read the recap" --> RECAP
   RECAP -- "Back to League home" --> HOME
@@ -194,7 +195,7 @@ and File columns means no route yet. Whether a screen is spec'd or to grill, and
 | Guide | `/guide` | src/guide/GuidePage.tsx | spec/23 | built |
 | Account | `/account` | src/account/AccountPage.tsx | spec/25 The page, Display name | built |
 | Patch notes | `/patch-notes` | src/patches/PatchNotesPage.tsx | spec/14 Changes and corrections | built |
-| Table and fixtures | `/table` | src/table/TablePage.tsx | spec/12, spec/09 | built |
+| Table and fixtures, with Player scoring for every manager on its Scoring tab (`?tab=scoring`) | `/table` | src/table/TablePage.tsx | spec/12, spec/09 | built |
 | Scouting | `/scouting` | src/scouting/ScoutingPage.tsx | spec/19 The players list, The shortlist | built |
 | League home | `/home` | src/home/HomePage.tsx | spec/12 League home | built |
 | Recap, Read the recap's page | `/home/recap` | src/home/Recap.tsx | spec/12 League home | built |

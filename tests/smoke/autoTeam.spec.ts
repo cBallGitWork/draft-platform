@@ -6,6 +6,7 @@
 import { expect } from "@playwright/test";
 import { MY_TEAM_PATH, TABLE_PATH } from "../../src/frame/menu";
 import { autoTeamHead, switchOnWords, untilSwitchedOffWords } from "../../src/myTeam/header/words";
+import { nextGameweekLabel } from "../../src/shared/controls/words";
 import { autoTeamWords } from "../../src/shared/words";
 import { editingWords, FIXTURES_TITLE, saveSwapWords, swapUnsavedOutcome, TABLE_TITLE } from "../../src/table/words";
 import { DESK } from "../../scripts/viewports.mjs";
@@ -36,6 +37,8 @@ test.describe("the auto team, on the dev server's preview", { tag: "@dev" }, () 
   test("the commissioner picks a side in two games, and Save swap sends the swap", async ({ page }) => {
     await page.goto(previewUrl(TABLE_PATH, "commissioner"));
     const fixtures = page.getByRole("region", { name: new RegExp(`^${FIXTURES_TITLE}`) });
+    // They open on the gameweek being played; the next one can still change.
+    await fixtures.getByRole("button", { name: nextGameweekLabel }).click();
     const games = fixtures.getByRole("listitem");
     await games.nth(0).getByRole("button", { name: /^Swap / }).first().click();
     await expect(fixtures.getByText(editingWords, { exact: true })).toBeVisible();

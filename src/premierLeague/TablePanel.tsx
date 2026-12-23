@@ -1,11 +1,12 @@
 import { COMPETITION_TABLE_LINES, type TableLine } from "../../convex/football/tableLines";
-import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
+import { ColumnHeads, DESK_ONLY_CELL } from "../ui/ColumnHeads";
 import { Loading, Panel, PanelNote } from "../ui/Panel";
 import { GuideTerm } from "../ui/GuideTerm";
 import { TERM_ENTRIES } from "../guide/paths";
 import { ClubMark } from "../ui/ClubName";
 import { ClubLink } from "./ClubLink";
 import type { PlStandings, PremierLeagueSeam } from "./seam";
+import { TALL_PLATE } from "./tallPlate";
 import {
   goalDifferenceWords,
   loadingTableWords,
@@ -30,14 +31,29 @@ const LIVE_COLUMNS: readonly Column[] = ["position", "moved", ...ALL_COLUMNS.sli
 /** Columns a phone leaves out, for room: the difference says what they would. */
 const DESK_ONLY: readonly Column[] = ["goalsFor", "goalsAgainst"];
 
-const cellClasses = (column: Column) =>
-  cellClassOf(column === "club", DESK_ONLY.includes(column));
+/** The place hard left and the points at the far right, each at its own width; the figures at one,
+ *  and the club takes the rest (the approved picture). */
+const cellClasses = (column: Column) => {
+  switch (column) {
+    case "position":
+      return "pl-3 pr-2 text-left lg:w-13";
+    case "moved":
+      return "px-1 text-left whitespace-nowrap lg:w-9";
+    case "club":
+      return "px-1 text-left";
+    case "points":
+      return "px-3 text-right lg:w-15";
+    default:
+      return `px-2 text-right lg:w-12${DESK_ONLY.includes(column) ? ` ${DESK_ONLY_CELL}` : ""}`;
+  }
+};
 
-/** Each line's look: Europe's cyan, relegation's orange (the approved picture). */
+/** Each line's look, the wider border winning over the next row's own: Europe's cyan, relegation's
+ *  orange (the approved picture). */
 const LINE_CLASSES: Record<TableLine, string> = {
-  championsLeague: "shadow-europe-line",
-  otherEurope: "shadow-europe-line",
-  relegation: "shadow-relegation-line",
+  championsLeague: "border-b-2 border-b-derived",
+  otherEurope: "border-b-2 border-b-derived",
+  relegation: "border-b-2 border-b-event",
 };
 
 /** The competition's table (spec/18, The table), live: marked Not final while a match in it is
@@ -52,14 +68,14 @@ export function TablePanel({ seam, competition }: { seam: PremierLeagueSeam; com
   const liveGameweek = standings?.liveGameweek ?? null;
   const shown = liveGameweek === null ? ALL_COLUMNS : LIVE_COLUMNS;
   return (
-    <Panel title={TABLE_TITLE} aside={aside}>
+    <Panel title={TABLE_TITLE} aside={aside} className={TALL_PLATE}>
       {standings === undefined ? (
         <Loading className="px-3 py-2">{loadingTableWords}</Loading>
       ) : standings.rows.length === 0 ? (
         <PanelNote>{noClubsWords}</PanelNote>
       ) : (
         <table className="w-full border-collapse">
-          <ColumnHeads columns={columns} shown={shown} unseen={["moved"]} classOf={cellClasses} />
+          <ColumnHeads columns={columns} shown={shown} unseen={["moved"]} classOf={(column) => `py-0.5 ${cellClasses(column)}`} />
           <tbody>
             {standings.rows.map((row, index) => {
               const line = lineUnder.get(index + 1);
@@ -91,11 +107,11 @@ function TableCell({ column, row, liveGameweek }: { column: Column; row: Row; li
   const className = cellClasses(column);
   switch (column) {
     case "position":
-      return <td className={`${className} text-muted`}>{row.position}</td>;
+      return <td className={`${className} text-soft`}>{row.position}</td>;
     case "moved": {
       const moved = row.moved ?? 0;
       return (
-        <td className={`${className} whitespace-nowrap ${movedClass(moved)}`} title={liveGameweek === null ? undefined : movedLabel(moved, liveGameweek)}>
+        <td className={`${className} ${movedClass(moved)}`} title={liveGameweek === null ? undefined : movedLabel(moved, liveGameweek)}>
           {movedWords(moved)}
         </td>
       );
@@ -110,7 +126,7 @@ function TableCell({ column, row, liveGameweek }: { column: Column; row: Row; li
     case "goalDifference":
       return <td className={className}>{goalDifferenceWords(row.goalDifference)}</td>;
     case "points":
-      return <td className={`${className} font-bold text-figure`}>{row.points}</td>;
+      return <td className={`${className} bg-points-column font-bold text-figure`}>{row.points}</td>;
     default:
       return <td className={className}>{row[column]}</td>;
   }

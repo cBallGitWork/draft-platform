@@ -284,6 +284,8 @@ export type StarterNeedingYou = ReturnType<typeof startersNeedingYou>[number];
  *  while every team has played nothing, the row of the viewer's team, and the league average. */
 export const noResultsWords = "No results yet.";
 export const yourTeamWords = "Your team";
+/** The reader's own team among others: "Saka Potatoes (you)". */
+export const teamAndYouWords = (name: string) => `${name} (you)`;
 /** Two of the table's columns, which League settings' tie-breaks name too (spec/03, S03.2). */
 export const pointsForWords = "Points for";
 export const pointsAgainstWords = "Points against";
@@ -324,3 +326,8 @@ export function warningWords(warning: SquadWarning): string {
 
 /** The link to the Tactics tab to set a line-up: League home's matchup panel, the Squad tab's Your XI and the top bar's next job. */
 export const setLineupLink = "Set line-up";
+
+/** The way to the scoring changes page (src/patches/), from its banner and the scoring screens, and
+ *  what they say before the first change. */
+export const patchNotesLinkWords = "Scoring changes";
+export const noVersionsWords = "No scoring changes yet.";

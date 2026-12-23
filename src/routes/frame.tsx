@@ -32,6 +32,8 @@ import { MatchPage } from "../premierLeague/MatchPage";
 import { footballSearchOf, MATCH_ROUTE, matchSearchOf } from "../premierLeague/paths";
 import { PremierLeaguePage } from "../premierLeague/PremierLeaguePage";
 import { ScoutingPage } from "../scouting/ScoutingPage";
+import { ScoringPanels } from "../scoring/ScoringPanels";
+import { tableSearchOf } from "../table/paths";
 import { TablePage } from "../table/TablePage";
 import { NewOfferPage } from "../trades/NewOfferPage";
 import { OffersPage } from "../trades/OffersPage";
@@ -56,7 +58,7 @@ const landingRoute = createRoute({
 });
 
 /** The seams of the current league's pages that take only the league and their seam. */
-type LeaguePageSeams = Pick<ShellContext, "table" | "home" | "scouting" | "myTeam" | "draft" | "trades">;
+type LeaguePageSeams = Pick<ShellContext, "home" | "scouting" | "myTeam" | "draft" | "trades">;
 
 /** A page of the current league's at `path`, for anyone in it, named `title` in the browser tab:
  *  `Page` is given the league the app is in and its seam from the context. */
@@ -78,7 +80,18 @@ function leaguePage<Seam extends keyof LeaguePageSeams, Path extends string>(
   return route;
 }
 
-const tableRoute = leaguePage(TABLE_PATH, menuWords.table, "table", TablePage); // The league's table and fixtures (#33)
+// The league's table and fixtures (#33), and the Scoring tab its address can open (S12.19).
+const tableRoute = createRoute({
+  getParentRoute: () => frameRoute,
+  path: TABLE_PATH,
+  head: titled(menuWords.table),
+  validateSearch: tableSearchOf,
+  component: function Table() {
+    const { session, table, scoring, patches } = tableRoute.useRouteContext();
+    const { tab } = tableRoute.useSearch();
+    return <CurrentLeague session={session} page={(league) => <TablePage league={league} seam={table} scoring={<ScoringPanels reads={{ scoring, patches }} />} asked={tab} />} />;
+  },
+});
 const homeRoute = leaguePage(HOME_PATH, menuWords.home, "home", HomePage); // League home (#387)
 const homeNewsRoute = leaguePage(HOME_NEWS_PATH, NEWS_TITLE, "home", NewsPage); // League home's News tab (#1356)
 const homeCalendarRoute = leaguePage(HOME_CALENDAR_PATH, menuWords.calendar, "home", CalendarPage); // League home's Calendar tab (#2683)

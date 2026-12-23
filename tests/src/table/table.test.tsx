@@ -28,7 +28,7 @@ import {
   TABLE_PAGE_TITLE,
   TABLE_TITLE,
   afterWords,
-  competitionWords,
+  tableTabWords,
   CUP_TITLE,
   cupRounds,
   cupTieLabel,
@@ -132,9 +132,9 @@ describe("the table", () => {
     openTable({ leagueTable: leagueTableOf(FIVE, { format: "totalPoints" }) });
     const heads = within(await screen.findByRole("table")).getAllByRole("columnheader");
     expect(heads.map((head) => head.textContent)).toEqual(["", "Team", "P", "Pts"]);
-    // Titled Table, with no tabs and no Fixtures panel (the approved total-points picture).
+    // Titled Table, with no Cup and no Fixtures panel (the approved total-points picture).
     expect(screen.getByRole("heading", { level: 1, name: TABLE_TITLE })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: competitionWords.cup })).toBeNull();
+    expect(screen.queryByRole("button", { name: tableTabWords.cup })).toBeNull();
     expect(screen.queryByRole("region", { name: FIXTURES_TITLE })).toBeNull();
     expect(screen.queryByRole("button", { name: nextGameweekLabel })).toBeNull();
   });
@@ -182,16 +182,28 @@ describe("the table", () => {
 });
 
 describe("the fixtures", () => {
-  /** Gameweek 1 began two weeks ago, so gameweek 3 is the first not begun. */
+  /** Gameweek 1 began two weeks ago, so gameweek 2 is the latest begun and 3 the first not. */
   const deadlineOf = (gameweek: number) => Date.now() + (gameweek - 3) * WEEK_MS + HOUR_MS;
 
-  it("open on the first gameweek not yet begun, the team left over against the league's average", async () => {
+  it("open on the gameweek being played or just finished, the team left over against the league's average", async () => {
     const drawn = leagueTableOf(FIVE, { deadlineOf });
     openTable({ leagueTable: drawn });
-    expect(await screen.findByRole("heading", { level: 3, name: gameweekWords(3) })).toBeTruthy();
-    const { fixtures } = drawn.gameweeks[2];
+    expect(await screen.findByRole("heading", { level: 3, name: gameweekWords(2) })).toBeTruthy();
+    const { fixtures } = drawn.gameweeks[1];
     expect(fixtures.filter((fixture) => fixture.opponent === null)).toHaveLength(1);
-    expect(fixtureLines(3)).toEqual(fixtures.map(({ team, opponent }) => `${team}v${opponent ?? leagueAverageWords}`));
+    expect(fixtureLines(2)).toEqual(fixtures.map(({ team, opponent }) => `${team}v${opponent ?? leagueAverageWords}`));
+  });
+
+  it("open on the first gameweek before any has begun", async () => {
+    openTable({ leagueTable: leagueTableOf(FIVE, { gameweeks: [4, 5], deadlineOf: (gameweek) => Date.now() + (gameweek - 3) * WEEK_MS }) });
+    expect(await screen.findByRole("heading", { level: 3, name: gameweekWords(4) })).toBeTruthy();
+  });
+
+  it("show a name too long for its half whole on hover", async () => {
+    const long = "Murder on Zidane's Dancefloor";
+    openTable({ leagueTable: leagueTableOf([long, "Bob's"], { gameweeks: [1] }) });
+    const list = await screen.findByRole("list", { name: fixturesListLabel(1) });
+    expect(within(list).getByTitle(long).textContent).toBe(long);
   });
 
   it("show each scored fixture's score, the league's average's too", async () => {
@@ -221,10 +233,10 @@ describe("the fixtures", () => {
     expect(screen.getByRole("heading", { level: 3, name: gameweekWords(5) })).toBeTruthy();
   });
 
-  it("pass over a gameweek with no kickoff time behind one begun, as the server does (#413)", async () => {
+  it("open on the latest gameweek begun, whatever one before it with no kickoff time says, as the server does (#413)", async () => {
     const deadlines = new Map([[30, null], [31, Date.now() - HOUR_MS], [32, Date.now() + WEEK_MS]]);
     openTable({ leagueTable: leagueTableOf(FIVE, { gameweeks: [30, 31, 32], deadlineOf: (gameweek) => deadlines.get(gameweek) ?? null }) });
-    expect(await screen.findByRole("heading", { level: 3, name: gameweekWords(32) })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 3, name: gameweekWords(31) })).toBeTruthy();
   });
 
   it("open on the last gameweek once every one has begun", async () => {
@@ -265,10 +277,10 @@ describe("the fixtures", () => {
 describe("the tabs", () => {
   it("open on League, and Cup is an empty eight-team bracket with no teams or scores, the fixtures kept on their gameweek", async () => {
     openTable({ leagueTable: leagueTableOf(FIVE, { gameweeks: [1, 2, 3] }) });
-    expect((await screen.findByRole("button", { name: competitionWords.league })).getAttribute("aria-pressed")).toBe("true");
+    expect((await screen.findByRole("button", { name: tableTabWords.league })).getAttribute("aria-pressed")).toBe("true");
     await userEvent.click(screen.getByRole("button", { name: nextGameweekLabel }));
 
-    await userEvent.click(screen.getByRole("button", { name: competitionWords.cup }));
+    await userEvent.click(screen.getByRole("button", { name: tableTabWords.cup }));
     const cup = screen.getByRole("region", { name: CUP_TITLE });
     expect(screen.queryByRole("table")).toBeNull();
     const ties = within(cup).getAllByRole("img");
@@ -277,7 +289,7 @@ describe("the tabs", () => {
     FIVE.forEach((team) => expect(within(cup).queryByText(team)).toBeNull());
     expect(screen.getByRole("heading", { level: 3, name: gameweekWords(2) })).toBeTruthy();
 
-    await userEvent.click(screen.getByRole("button", { name: competitionWords.league }));
+    await userEvent.click(screen.getByRole("button", { name: tableTabWords.league }));
     expect(screen.getByRole("table")).toBeTruthy();
     expect(screen.getByRole("heading", { level: 3, name: gameweekWords(2) })).toBeTruthy();
   });

@@ -557,7 +557,7 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
   (League settings), `mail` (with `letterLinks.ts`, where a letter's link opens), `matchup` (with
   its Stats view, S10.14), `myTeam` (squad, tactics and waiver claims in `claims/`), `patches` (patch notes, the banner, the lab's report), `playerCard`,
   `premierLeague`, `scoring` (Player scoring), `scouting` (with `shortlist/` and `scouts/`),
-  `signIn`, `squads` (a league's squads, #31), `table` (the table, fixtures and cup) and `trades`
+  `signIn`, `squads` (a league's squads, #31), `table` (the table, fixtures, cup and the Scoring tab) and `trades`
   (offers, #383).
 - `qa/` (#2847): the QA team's manual regression pack, outside the app's code. Its CSV is the
   source of truth, plain text that diffs: a case is changed in the CSV and the `.xlsx` re-exported

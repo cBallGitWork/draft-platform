@@ -62,6 +62,8 @@
   --color-overridden: #c9a0ff; /* a figure the league overrode (plate.md, Marks: an overridden figure) */
   --color-card-red: #e5332a; /* a red card's mark (plate.md, Marks: match events) */
   --color-row-lit: rgb(255 255 255 / 0.05); /* your own men lit on everyone's list (plate.md, Marks), and a Guide section's row over its entries */
+  --color-group-rule: #4a4d55; /* the heavier line between a table's groups, no band row (approved/club) */
+  --color-points-column: rgb(255 255 255 / 0.04); /* a Pts column down its table (approved/premier-league) */
 
   --font-sans: "Archivo Narrow", "Arial Narrow", sans-serif;
   /* the second face, for page titles and team names only (the display-face utility below) */
@@ -124,6 +126,10 @@
   --spacing-shirt-portrait: 56px;
   /* a club's mark before its code or name: a square in its two colours (plate.md, Marks) */
   --spacing-club-mark: 16px;
+  /* the same on a club page's next match, and beside a club's name as a heading: its own page's and
+     the match page's scoreboard (approved/club, approved/premier-league-match) */
+  --spacing-club-mark-panel: 32px;
+  --spacing-club-mark-heading: 40px;
   /* a position chip's least width, so GK and CDM line up down the Tactics Selection table */
   --spacing-chip: 30px;
   /* a form chip's least width: one letter, W, L or D (plate.md, Marks: form) */
@@ -152,6 +158,8 @@
      fixture (team, the score, opponent) */
   --grid-template-columns-match-row: 3.5rem minmax(0, 1fr) 3.5rem minmax(0, 1fr);
   --grid-template-columns-fixture-row: minmax(0, 1fr) 5rem minmax(0, 1fr);
+  /* that fixture while the commissioner swaps its sides: two buttons with the "v" between */
+  --grid-template-columns-swap-row: minmax(0, 1fr) 1.5rem minmax(0, 1fr);
   /* Two sides and what stands between them, a date and its line, the home page's three columns,
      the player card's three columns (News and Suits, the game log, the match's breakdown: the
      approved picture), and a label beside its value */
@@ -182,6 +190,15 @@
   --grid-template-columns-team-fixtures: minmax(0, 5fr) minmax(0, 5fr) minmax(0, 4fr);
   --spacing-fixtures-list: calc(var(--spacing-row) * 21);
   --grid-template-columns-facts: auto 1fr;
+  /* Football's fixtures beside the table (approved/premier-league) */
+  --grid-template-columns-football: minmax(0, 600fr) minmax(0, 800fr);
+  /* A club's page: its squad or fixtures, and the right column of its next match and top scorers
+     (approved/club) */
+  --grid-template-columns-club: minmax(0, 1fr) 22.5rem;
+  /* A Premier League match: the two team sheets and the right column, and with Pitch the sheets, the
+     pitch, the widest, and the right column (approved/premier-league-match) */
+  --grid-template-columns-match-list: minmax(0, 472fr) minmax(0, 472fr) minmax(0, 448fr);
+  --grid-template-columns-match-pitch: minmax(0, 368fr) minmax(0, 576fr) minmax(0, 448fr);
   /* The formation window's groups, its tiles and the picked one's preview (the approved formation
      window) */
   --grid-template-columns-formation-window: 12.5rem minmax(0, 1fr) 32.5rem;
@@ -241,9 +258,6 @@
   --shadow-event-edge: inset 3px 0 0 var(--color-event);
   /* the draft room's "On the clock" when it is the reader's turn: it needs him (approved draft-room) */
   --shadow-event-under: inset 0 -3px 0 var(--color-event);
-  /* the lines across a real competition's table, Europe's and relegation's (approved premier-league) */
-  --shadow-europe-line: inset 0 -2px 0 var(--color-derived);
-  --shadow-relegation-line: inset 0 -2px 0 var(--color-event);
 }
 
 @layer base {

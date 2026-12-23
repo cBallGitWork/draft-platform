@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import { topScorersOf, type SquadPlayer } from "../../../convex/scouting/clubSquad";
+import { bySquadOrder } from "../../../convex/scouting/clubSquadOrder";
 import { squadGroupOf } from "../../../convex/positions/positionTables";
 import { inTenths } from "../../../convex/scoring/values";
 import { refusals } from "../../../convex/shared/leagueAccess";
@@ -63,8 +64,8 @@ test("every current player at the club, by group: GK, then DEF (Rice goes by CB,
 
 test("each row says who holds him: an owner's team, Waivers, or a free agent", async () => {
   const ownerTeam = await league.t.run(async (ctx) => (await ctx.db.query("squadPlayers").first())!.teamId);
-  expect(await squadRowOf(SAKA.code)).toMatchObject({ ownerTeamName: await teamName(league.t, ownerTeam), onWaivers: false });
-  expect(await squadRowOf(RICE.code)).toMatchObject({ ownerTeamName: null, onWaivers: true });
+  expect(await squadRowOf(SAKA.code)).toMatchObject({ ownerTeamName: await teamName(league.t, ownerTeam), ownerTeamId: ownerTeam, mine: true, onWaivers: false });
+  expect(await squadRowOf(RICE.code)).toMatchObject({ ownerTeamName: null, ownerTeamId: null, mine: false, onWaivers: true });
   expect(await squadRowOf(ARSENAL_KEEPER.code)).toMatchObject({ ownerTeamName: null, onWaivers: false });
 });
 
@@ -117,6 +118,15 @@ test("a club not in the Premier League now has no squad", async () => {
 
 test("someone not in the league is refused", async () => {
   await expectRefused((await actingAs(league.t, "stranger@example.com")).query(api.scouting.clubSquad.ofClub, { leagueId: league.leagueId, clubCode: ARSENAL.code }), refusals.notInLeague);
+});
+
+describe("the order", () => {
+  const listed = (name: string, group: SquadPlayer["group"], seasonPoints: number | null) => ({ name, group, seasonPoints });
+
+  test("by group, most season points first in each, a man with none after a man on nought, then by name", () => {
+    const men = [listed("Trialist", null, null), listed("White", "DEF", null), listed("Mosquera", "DEF", 0), listed("Saliba", "DEF", 61), listed("Gabriel", "DEF", 66), listed("Raya", "GK", 58), listed("Hincapié", "DEF", 61)];
+    expect(men.toSorted(bySquadOrder).map(({ name }) => name)).toEqual(["Raya", "Gabriel", "Hincapié", "Saliba", "Mosquera", "White", "Trialist"]);
+  });
 });
 
 describe("the groups", () => {

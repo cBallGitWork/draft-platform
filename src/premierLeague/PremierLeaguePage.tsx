@@ -2,7 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { FIRST_GAMEWEEK } from "../../convex/gameweeks/usedGameweeks";
 import { GameweekStepper } from "../ui/GameweekStepper";
-import { Loading, PAGE_STACK, PageSection, Panel, PANEL_COLUMNS, PanelNote } from "../ui/Panel";
+import { Loading, PAGE_STACK, PageSection, Panel, PanelNote } from "../ui/Panel";
+import { ClubMark } from "../ui/ClubName";
 import { PlateTabs } from "../ui/PlateTabs";
 import { ClubLink } from "./ClubLink";
 import { openingGameweek } from "../shared/openingGameweek";
@@ -10,6 +11,7 @@ import { matchPath } from "./paths";
 import { TablePanel } from "./TablePanel";
 import type { GameweekMatch, PremierLeagueSeam } from "./seam";
 import { MatchState } from "./MatchState";
+import { KEYED_PLATE } from "./tallPlate";
 import {
   COMPETITIONS,
   competitionsLabel,
@@ -39,10 +41,10 @@ export function PremierLeaguePage({ seam, asked }: { seam: PremierLeagueSeam; as
   const [competition, choose] = useState<Competition>(COMPETITIONS[0]);
   return (
     <PageSection title={FOOTBALL_TITLE} plate={false} className={PAGE_STACK}>
-      <div className="flex min-h-tap bg-plate text-lead shadow-bevel-plate">
+      <div className="flex min-h-13 bg-plate text-lead shadow-bevel-plate">
         <PlateTabs label={competitionsLabel} tabs={COMPETITIONS} words={competitionWords} chosen={competition} choose={choose} alone />
       </div>
-      <div className={PANEL_COLUMNS}>
+      <div className="grid grid-cols-1 items-start gap-2 lg:grid-cols-football">
         {gameweeks === undefined ? (
           <Panel title={FIXTURES_TITLE}>
             <Loading className="px-3 py-2">{loadingWords}</Loading>
@@ -71,7 +73,7 @@ function GameweekMatches({ seam, opening, last }: { seam: PremierLeagueSeam; ope
   const title = (
     <>
       {FIXTURES_TITLE}
-      {live && <span className="ml-3 font-semibold text-event">{liveWords}</span>}
+      {live && <span className="ml-3 text-data font-semibold text-event">{liveWords}</span>}
     </>
   );
   const stepper = (
@@ -84,7 +86,7 @@ function GameweekMatches({ seam, opening, last }: { seam: PremierLeagueSeam; ope
     />
   );
   return (
-    <Panel title={title} aside={stepper}>
+    <Panel title={title} aside={stepper} className={KEYED_PLATE}>
       {matches === undefined ? (
         <Loading className="px-3 py-2">{loadingGameweekWords(gameweek)}</Loading>
       ) : matches.length === 0 ? (
@@ -93,7 +95,7 @@ function GameweekMatches({ seam, opening, last }: { seam: PremierLeagueSeam; ope
         <div role="group" aria-label={matchesListLabel(gameweek)}>
           {byDay(matches).map(({ day, dayMatches }) => (
             <section key={day} aria-label={day}>
-              <h4 className="bg-plate px-3 py-1 font-semibold">{day}</h4>
+              <h4 className="bg-plate px-3 py-0.5 font-semibold shadow-bevel-plate">{day}</h4>
               <ul>
                 {dayMatches.map((match) => (
                   <MatchRow key={match.fixtureCode} match={match} />
@@ -121,14 +123,16 @@ function byDay(matches: readonly GameweekMatch[]): { day: string; dayMatches: Ga
 }
 
 /** A match: where it stands (its kickoff, the clock, half-time or full time), the home club, the
- *  score or "v" before kickoff as a link to its match page (spec/18), and the away club. */
+ *  score or "v" before kickoff as a link to its match page (spec/18), and the away club, each
+ *  club's mark on the score's side. */
 function MatchRow({ match: { fixtureCode, kickoff, home, away, score } }: { match: GameweekMatch }) {
   const goals = goalsWords(score);
   return (
-    <li className="grid grid-cols-match-row items-center gap-2 border-b border-panel-rule px-3 py-1 text-lead">
-      <MatchState kickoff={kickoff} score={score} long={false} />
-      <span className="text-right font-semibold">
+    <li className="grid grid-cols-match-row items-center gap-3 border-b border-panel-rule px-3 pt-1 pb-0.75">
+      <MatchState kickoff={kickoff} score={score} />
+      <span className="flex items-center justify-end gap-1 font-semibold">
         <ClubLink club={home} />
+        <ClubMark code={home.code} />
       </span>
       <Link
         to={matchPath(fixtureCode)}
@@ -137,7 +141,8 @@ function MatchRow({ match: { fixtureCode, kickoff, home, away, score } }: { matc
       >
         {goals ?? versusWords}
       </Link>
-      <span className="text-left font-semibold">
+      <span className="flex items-center font-semibold">
+        <ClubMark code={away.code} />
         <ClubLink club={away} />
       </span>
     </li>

@@ -40,12 +40,12 @@ export const columns = {
  *  matchups to win, draw or lose. */
 export const TOTAL_POINTS_COLUMNS = ["position", "team", "played", "points"] as const satisfies readonly (keyof typeof columns)[];
 
-/** The page's title plate: the head-to-head page's tabs, and a total-points league's title, which
- *  has no matchups (the approved total-points picture). */
-export const COMPETITIONS = ["league", "cup"] as const;
-export type Competition = (typeof COMPETITIONS)[number];
-export const competitionWords: Record<Competition, string> = { league: "League", cup: "Cup" };
-export const competitionsLabel = "Competition";
+/** The page's title plate: its tabs, and a total-points league's title, which has no matchups (the
+ *  approved total-points picture). */
+export const TABLE_TABS = ["league", "cup", "scoring"] as const;
+export type TableTab = (typeof TABLE_TABS)[number];
+export const tableTabWords: Record<TableTab, string> = { league: "League", cup: "Cup", scoring: "Scoring" };
+export const tableTabsLabel = "Table tabs";
 export const TOTAL_POINTS_PAGE_TITLE = TABLE_TITLE;
 
 /** On the table's plate: the last gameweek it counts, while none is live. */
@@ -53,10 +53,10 @@ export const afterWords = (gameweek: number) => `After ${gameweekShort(gameweek)
 
 /** Over a gameweek's league games in Matchups (the approved picture); a cup's games follow under
  *  their own head once cups are built. */
-export const leagueGamesHead = competitionWords.league;
+export const leagueGamesHead = tableTabWords.league;
 
 /** The Cup tab until cups are grilled and built (SPEC.md, Later): an empty eight-team bracket. */
-export const CUP_TITLE = competitionWords.cup;
+export const CUP_TITLE = tableTabWords.cup;
 export const cupTeamsWords = "Eight teams";
 export const cupRounds = ["Quarter-finals", "Semi-finals", "Final"] as const;
 /** On a placeholder tie's hover: what will show there. */
