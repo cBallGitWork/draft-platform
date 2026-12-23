@@ -56,10 +56,6 @@ export const heldWaiverClock = v.object({
 });
 export type HeldWaiverClock = Infer<typeof heldWaiverClock>;
 
-/** The clock's run times alone: those in force now, those a change brings in later, and the deadlines
- *  that bring them in. */
-export type RunTimes = Pick<HeldWaiverClock, "runs" | "laterRuns" | "gameweeks">;
-
 /** The gameweeks that can be the latest begun at some minute of the hour starting at `hour`: the
  *  latest begun at its start, and every one begun after it by the hour's end. */
 export function lockCandidates(deadlines: LeagueDeadlines, hour: number): number[] {
@@ -83,7 +79,7 @@ export function underWayAt(deadlines: LeagueDeadlines, underWay: readonly number
 /** The league's run times stretch by stretch, each in force from `from` up to `until`: those in force
  *  now, then each a rule change brings in from its gameweek's deadline (S03.11, S08.34). One whose
  *  deadline isn't known yet is left out. Pure. */
-function runStretches({ runs, laterRuns, gameweeks }: RunTimes) {
+function runStretches({ runs, laterRuns, gameweeks }: HeldWaiverClock) {
   const later = laterRuns.flatMap(({ since, runs: changed }) => {
     const from = earliestOf(gameweeks.flatMap(({ gameweek, deadline }) => (gameweek >= since && deadline !== null ? [deadline] : [])));
     return from === null ? [] : [{ runs: changed, from }];
@@ -108,9 +104,9 @@ export function firstRunsAt(clock: HeldWaiverClock, now: number): FirstRunOf {
 
 /** Each of the league's run times' next run from `now`, soonest first, one kept through a change
  *  once: a changed time's from the deadline that brings it in, and one it ends only before it. */
-function nextRunsAt(times: RunTimes, now: number): number[] {
+function nextRunsAt(clock: HeldWaiverClock, now: number): number[] {
   const next = new Map<string, number>();
-  for (const { runs, from, until } of runStretches(times)) {
+  for (const { runs, from, until } of runStretches(clock)) {
     for (const run of runs) {
       const time = `${run.day} ${run.hour}:${run.minute}`;
       const at = firstRunFrom([run], Math.max(from, now));
@@ -119,9 +115,6 @@ function nextRunsAt(times: RunTimes, now: number): number[] {
   }
   return [...next.values()].sort((one, other) => one - other);
 }
-
-/** The league's next waiver run from `now`, or null with no runs: League home's. */
-export const nextRunAt = (times: RunTimes, now: number): number | null => nextRunsAt(times, now).at(0) ?? null;
 
 /** The bid order a run at `at` settles by: the one in force since the latest gameweek begun by then,
  *  so a changed one shows as soon as the run shown falls after the deadline it waits for (S03.11,

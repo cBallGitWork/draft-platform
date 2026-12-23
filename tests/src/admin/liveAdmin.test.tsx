@@ -3,9 +3,7 @@
 // the server makes it, refuses it, or can't be reached.
 
 import { act, renderHook } from "@testing-library/react";
-import { ConvexError } from "convex/values";
 import { expect, test, vi } from "vitest";
-import { silenceConsoleError } from "../../support/console.setup";
 import { useLiveAdmin } from "../../../src/admin/liveAdmin";
 import { FIRST_PLATFORM_SETTINGS } from "../../../convex/admin/platformSettingDefaults";
 import { changeFailedWords } from "../../../src/shared/words";
@@ -13,6 +11,7 @@ import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { NEXT_WAIVER_RUN } from "../../support/src/admin.harness";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { failsPlainly, refusesInItsOwnWords } from "../../support/src/convexReact.harness";
 
 const convex = vi.hoisted(() => ({
   find: vi.fn(),
@@ -180,8 +179,7 @@ test("#1417: a gameweek's matches are asked of gameweeks/matchMoves:gameweekMatc
   convex.moveMatch.mockResolvedValue({ warnings: ["late"] });
   expect(await seam().moveMatch(142, 15)).toEqual({ warnings: ["late"] });
   expect(convex.moveMatch).toHaveBeenLastCalledWith({ fixtureCode: 142, gameweek: 15 });
-  convex.moveMatch.mockRejectedValueOnce(new ConvexError(refusals.notAdmin));
-  expect(await seam().moveMatch(142, null)).toBe(refusals.notAdmin);
+  await refusesInItsOwnWords({ fake: convex.moveMatch, change: () => seam().moveMatch(142, null), words: refusals.notAdmin });
 });
 
 test("a club's colours go to football/clubKits:set", async () => {
@@ -207,15 +205,9 @@ test("an availability set by hand, or given back to the feed, goes to availabili
 });
 
 test("a change the server refuses resolves with the server's own words", async () => {
-  convex.approvePlayer.mockRejectedValue(new ConvexError(refusals.notAdmin));
-  expect(await seam().approvePlayer(3)).toBe(refusals.notAdmin);
+  await refusesInItsOwnWords({ fake: convex.approvePlayer, change: () => seam().approvePlayer(3), words: refusals.notAdmin });
 });
 
 test("any other failure is logged and said plainly", async () => {
-  const failure = new Error("offline");
-  convex.approveClub.mockRejectedValue(failure);
-  const logged = silenceConsoleError();
-
-  expect(await seam().approveClub(4)).toBe(changeFailedWords);
-  expect(logged).toHaveBeenCalledWith("Approving a club failed:", failure);
+  await failsPlainly({ fake: convex.approveClub, change: () => seam().approveClub(4), doing: "Approving a club", words: changeFailedWords });
 });

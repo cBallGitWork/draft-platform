@@ -59,5 +59,6 @@ child.on("exit", (code) => {
   clearTimeout(timer);
   // After a signal, whatever the command started that ignored it goes too. Never after a normal finish.
   if (signalled) killGroup("SIGKILL");
-  process.exit(code ?? 1); // no code means a signal ended it, which is not a pass
+  // A run that was stopped is never a pass, even when the command ends cleanly. Nor is one with no code: a signal ended it.
+  process.exit(signalled ? code || 1 : (code ?? 1));
 });

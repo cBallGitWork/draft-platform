@@ -5153,14 +5153,6 @@
                 {
                   "type": "literal",
                   "value": "autoTeam"
-                },
-                {
-                  "type": "literal",
-                  "value": "deadlineLetters"
-                },
-                {
-                  "type": "literal",
-                  "value": "deadlineStars"
                 }
               ]
             },

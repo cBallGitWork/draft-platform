@@ -13,7 +13,7 @@ import { historyOf, rulesSince, seasonRules } from "../rules/rulesHistory";
 import { checkAgainAt, forgetChecks, leaguesDue, NEVER_DUE } from "../leagues/leagueChecks";
 import { tellShortlistersCleared } from "../scouting/shortlist";
 import { groupedBy } from "../shared/groupedBy";
-import { hasLeft, playerByCode } from "../shared/players";
+import { isCurrent, playerByCode } from "../shared/players";
 import { readOnce } from "../shared/readOnce";
 import { MINUTE_MS } from "../shared/time";
 import { limitsReader } from "../squads/squads";
@@ -102,7 +102,7 @@ async function tidyUp(ctx: MutationCtx, run: Run, queues: Queues, order: readonl
   const freeAgents: number[] = [];
   for (const code of run.claimable.keys()) {
     const player = await run.playerOf(code);
-    if (player === null || !hasLeft(player)) freeAgents.push(code);
+    if (player === null || isCurrent(player)) freeAgents.push(code);
   }
   await tellShortlistersCleared(ctx, run.league, freeAgents);
 }
