@@ -45,7 +45,12 @@ describe("the site's settings", () => {
     const app = openDashboard({ platformSettings: { ...FIRST_PLATFORM_SETTINGS, [lateAfterSetting("sportmonksLive")]: 15 } });
     const { panel, input } = await settingsPanel();
     expect(FEEDS.map((feed) => input(lateAfterSetting(feed)).value)).toEqual(
-      FEEDS.map((feed) => String(feed === "sportmonksLive" ? 15 : lateAfterMs(FEED_SCHEDULES[feed]) / MINUTE_MS)),
+      FEEDS.map((feed) => {
+        const schedule = FEED_SCHEDULES[feed];
+        // One no cron runs has no gap to go by, so shows the fewest a gap can be.
+        const minutes = schedule === null ? 1 : lateAfterMs(schedule) / MINUTE_MS;
+        return String(feed === "sportmonksLive" ? 15 : minutes);
+      }),
     );
     await userEvent.clear(input(lateAfterSetting("football")));
     await userEvent.type(input(lateAfterSetting("football")), "720");

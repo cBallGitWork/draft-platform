@@ -1864,6 +1864,20 @@
                       ]
                     },
                     "optional": false
+                  },
+                  "detailedPosition": {
+                    "fieldType": {
+                      "type": "union",
+                      "value": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "optional": true
                   }
                 }
               }
@@ -2040,6 +2054,29 @@
               }
             },
             "optional": false
+          },
+          "startsBySeason": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "object",
+                "value": {
+                  "season": {
+                    "fieldType": {
+                      "type": "number"
+                    },
+                    "optional": false
+                  },
+                  "starts": {
+                    "fieldType": {
+                      "type": "number"
+                    },
+                    "optional": false
+                  }
+                }
+              }
+            },
+            "optional": true
           },
           "unplacedArea": {
             "fieldType": {
@@ -30344,6 +30381,20 @@
                             ]
                           },
                           "optional": false
+                        },
+                        "detailedPosition": {
+                          "fieldType": {
+                            "type": "union",
+                            "value": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "optional": true
                         }
                       }
                     }
@@ -31745,124 +31796,6 @@
       }
     },
     {
-      "tableName": "sportmonksPlayerStarts",
-      "indexes": [
-        {
-          "indexDescriptor": "by_playerCode",
-          "fields": [
-            "playerCode"
-          ]
-        }
-      ],
-      "stagedDbIndexes": [],
-      "searchIndexes": [],
-      "stagedSearchIndexes": [],
-      "vectorIndexes": [],
-      "stagedVectorIndexes": [],
-      "documentType": {
-        "type": "object",
-        "value": {
-          "playerCode": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "label": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": true
-          },
-          "starts": {
-            "fieldType": {
-              "type": "array",
-              "value": {
-                "type": "object",
-                "value": {
-                  "fixtureCode": {
-                    "fieldType": {
-                      "type": "number"
-                    },
-                    "optional": false
-                  },
-                  "kickoff": {
-                    "fieldType": {
-                      "type": "number"
-                    },
-                    "optional": false
-                  },
-                  "formation": {
-                    "fieldType": {
-                      "type": "union",
-                      "value": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "optional": false
-                  },
-                  "line": {
-                    "fieldType": {
-                      "type": "union",
-                      "value": [
-                        {
-                          "type": "number"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "optional": false
-                  },
-                  "place": {
-                    "fieldType": {
-                      "type": "union",
-                      "value": [
-                        {
-                          "type": "number"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "optional": false
-                  },
-                  "season": {
-                    "fieldType": {
-                      "type": "number"
-                    },
-                    "optional": false
-                  },
-                  "detailedPosition": {
-                    "fieldType": {
-                      "type": "union",
-                      "value": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "optional": false
-                  }
-                }
-              }
-            },
-            "optional": false
-          }
-        }
-      }
-    },
-    {
       "tableName": "sportmonksLineupsRead",
       "indexes": [
         {
@@ -31891,7 +31824,14 @@
     },
     {
       "tableName": "sportmonksPositionsSyncs",
-      "indexes": [],
+      "indexes": [
+        {
+          "indexDescriptor": "by_competition",
+          "fields": [
+            "competition"
+          ]
+        }
+      ],
       "stagedDbIndexes": [],
       "searchIndexes": [],
       "stagedSearchIndexes": [],
@@ -31900,6 +31840,12 @@
       "documentType": {
         "type": "object",
         "value": {
+          "competition": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
           "trigger": {
             "fieldType": {
               "type": "union",
@@ -31947,6 +31893,15 @@
                         "type": "number"
                       },
                       "optional": false
+                    },
+                    "matchesRefused": {
+                      "fieldType": {
+                        "type": "array",
+                        "value": {
+                          "type": "string"
+                        }
+                      },
+                      "optional": true
                     },
                     "startsAdded": {
                       "fieldType": {

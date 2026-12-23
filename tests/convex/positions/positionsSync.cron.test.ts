@@ -1,5 +1,5 @@
-// The positions sync on its timer (#1194; Craig, 5 Nov 2026): daily at 06:00 UK time, and a run
-// with matches still to read carries on straight away.
+// The Premier League's positions sync as its cron ran it (#1194): a run with matches still to read
+// carries on straight away. Sportmonks' read has its timer now (#1427).
 
 import { expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
@@ -55,21 +55,4 @@ test("only the cron's last run schedules the heartbeat, and a run by hand none",
   const byHand = freshConvex();
   await syncPositionsWith(byHand, pastTheCap());
   expect(await pendingJobs(byHand, BEAT)).toEqual([]);
-});
-
-// 06:00 UK time whatever the clocks: 06:00 UTC in winter, 05:00 UTC in summer.
-test.each([
-  ["a winter 06:00 UTC", 1, "2026-11-10T06:00:00Z"],
-  ["a winter 05:00 UTC", 0, "2026-11-10T05:00:00Z"],
-  ["a summer 05:00 UTC", 1, "2027-07-10T05:00:00Z"],
-  ["a summer 06:00 UTC", 0, "2027-07-10T06:00:00Z"],
-])("the daily cron at %s starts %i runs", async (_, runs, at) => {
-  vi.useFakeTimers();
-  vi.setSystemTime(Date.parse(at));
-  const t = freshConvex();
-
-  await t.mutation(internal.positions.positionsSync.daily, {});
-
-  const pending = await pendingJobs(t, RUN);
-  expect(pending.map((job) => job.args)).toEqual(Array.from({ length: runs }, () => [{ trigger: CRON_TRIGGER }]));
 });

@@ -50,7 +50,7 @@ export { platformSettingName } from "./schema/platform";
 export { recapTeamPoints } from "./schema/recaps";
 export { scoutState } from "./schema/scouting";
 export { tradePick, closedWhy } from "./schema/trades";
-export { sportmonksCompetition, sportmonksLineupMan, sportmonksEvent, ruledAssist, sportmonksSyncFields, sportmonksTickFields, sportmonksStart, sportmonksPositionsSyncFields, sportmonksLinkKind, sportmonksPastSquadMan } from "./schema/sportmonks";
+export { sportmonksCompetition, sportmonksLineupMan, sportmonksEvent, ruledAssist, sportmonksSyncFields, sportmonksTickFields, sportmonksPositionsSyncFields, sportmonksLinkKind, sportmonksPastSquadMan } from "./schema/sportmonks";
 
 export default defineSchema({
   ...authTables,

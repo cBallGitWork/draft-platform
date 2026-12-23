@@ -116,7 +116,7 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   `convex/football/premierLeague/`; in `convex/football/`, `feedIds.ts`, `scoreReads.ts`,
   `commentary.ts`, `feeds.ts`, `matchTeamSheets.ts`, `matchCommentary.ts` and `matchTeamStats.ts`;
   `convex/stats/matchStatsSync.ts`, `convex/stats/liveStatsSync.ts` and `convex/stats/matchRecords.ts`;
-  and `convex/positions/positionsSync.ts`. Sportmonks replaces both feeds (SPEC, *What it is*);
+  and `convex/positions/positionsSync.ts` (by hand only, #1427). Sportmonks replaces both feeds (SPEC, *What it is*);
   until it does, these are what runs.
 - Players, clubs and matches are keyed on Sportmonks' ids, named `playerId`, `clubId` and
   `fixtureId`, with no FPL code kept: a fresh start empties every table holding one and reloads
@@ -161,9 +161,9 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   Sportmonks' ids, every row naming its competition; the site shows the Premier League's alone, so
   nothing of another's yet. Each competition's run is its own row on the feeds page, so one the
   plan refuses fails alone. A daily positions read at 06:00 UK time (#1419,
-  `convex/football/sportmonks/sportmonksPositionsSync.ts`), for the one competition the list
-  marks `positionsRead` (the Scottish Premiership; #3450), files each played match's lineups once (`sportmonksLineupsRead`) into each man's newest starts
-  and Sportmonks' label for him (`sportmonksPlayerStarts`), each run a row in
+  `convex/football/sportmonks/sportmonksPositionsSync.ts`), for each competition on the list that is
+  on and marked `positionsRead` (#1427), files each played match's lineups once (`sportmonksLineupsRead`) and
+  Sportmonks' label for each man into `playerPositions`, each competition's run a row in
   `sportmonksPositionsSyncs`. Our commentary lines from a match's events are worded in
   `convex/football/sportmonks/sportmonksCommentary.ts` (#1418), whose lines nothing shows yet; its
   event type ids serve the assist and stats reads. Its two
@@ -301,9 +301,9 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   scheduled", never late. `admin/feeds:owed` takes the time, a new minute each minute, since a
   query mustn't read the clock.
 - Positions (#22): each player's in `playerPositions`, keyed on FPL's `code`, apart from
-  `players` so no feed read touches the admin's say; `positionsSync` files each match's starts
-  once (`positionSheets`) and runs daily at 06:00 UK time by a cron (#1194, spec/20), each run a
-  row in `positionsSyncs` ([docs/positions.md](docs/positions.md)). How starts count, and change a
+  `players` so no feed read touches the admin's say; `sportmonksPositionsSync` files each match's
+  starts once and runs daily at 06:00 UK time by a cron, where timed jobs are on (#1194, spec/20;
+  [docs/positions.md](docs/positions.md)). How starts count, and change a
   position, is the one row in `positionSettings`, absent until the admin first sets it. Each
   warning Mail has sent a manager about a player's
   position, flagged and then lost (#23), is a row in `positionWarnings` while it stands, so each

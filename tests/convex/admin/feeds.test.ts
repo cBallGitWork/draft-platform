@@ -19,7 +19,7 @@ import { expectRefused, freshConvex } from "../../support/convex/test.harness";
 const FOOTBALL_LATE_AFTER = lateAfterMs(FEED_SCHEDULES.football);
 const LIVE_LATE_AFTER = lateAfterMs(FEED_SCHEDULES.liveStats);
 const MATCH_STATS_LATE_AFTER = lateAfterMs(FEED_SCHEDULES.matchStats);
-const POSITIONS_LATE_AFTER = lateAfterMs(FEED_SCHEDULES.positions);
+const POSITIONS_LATE_AFTER = lateAfterMs(FEED_SCHEDULES.sportmonksPositions);
 
 test("the page is the admin's alone", async () => {
   const t = freshConvex();
@@ -130,7 +130,6 @@ test("each Sportmonks competition that is on is its own row, judged by its own r
   ]);
 });
 
-// Every feed has a cron now (the positions sync since #1194), so this is judged on its own.
 test("a feed no cron runs is not scheduled, never late, however old its last success", () => {
   const long = T0 + 30 * 24 * HOUR_MS;
   expect(judgeFeed({ lastRun: { ranAt: T0, failure: null }, lastSuccessAt: T0 }, null, ALWAYS_OWED, long)).toBe("notScheduled");
@@ -139,10 +138,21 @@ test("a feed no cron runs is not scheduled, never late, however old its last suc
 // Daily at 06:00 UK (#1194): across a clock change two runs are 25 hours apart, still on time.
 test("the positions sync is late once a day and its grace pass with no success, and fine up to then", async () => {
   const t = freshConvex();
-  await recordRun(t, "positions", T0);
+  await recordRun(t, "sportmonksPositions", T0);
 
-  expect(await feedAt(t, "positions", T0 + 25 * HOUR_MS)).toMatchObject({ state: "fine", lastSuccessAt: T0 });
-  expect(await feedAt(t, "positions", T0 + POSITIONS_LATE_AFTER + 1)).toMatchObject({ state: "late", lastSuccessAt: T0 });
+  expect(await feedAt(t, "sportmonksPositions", T0 + 25 * HOUR_MS)).toMatchObject({ state: "fine", lastSuccessAt: T0 });
+  expect(await feedAt(t, "sportmonksPositions", T0 + POSITIONS_LATE_AFTER + 1)).toMatchObject({ state: "late", lastSuccessAt: T0 });
+});
+
+// One on but not read for positions owes no run, so a row for it would be late for ever.
+test("S20.39 the positions read has a row for each competition on and marked for it, never one that is only on", async () => {
+  const t = freshConvex();
+  await t.run(async (ctx) => {
+    await ctx.db.insert("sportmonksCompetitions", { name: "Premier League", competition: PREMIER_LEAGUE, on: true, positionsRead: true }); // one-home-ok: a competitions row's name, as the list holds it
+    await ctx.db.insert("sportmonksCompetitions", { name: "Scottish Premiership", competition: SCOTTISH, on: true });
+  });
+  const rows = (await feedsAt(t, T0)).feeds.filter(({ feed }) => feed === "sportmonksPositions");
+  expect(rows.map(({ competition }) => competition)).toEqual(["Premier League"]); // one-home-ok: as above
 });
 
 // A late-stats run with no match due writes no row (#2002), so late stats owe a run only while a

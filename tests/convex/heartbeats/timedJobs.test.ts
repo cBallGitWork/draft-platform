@@ -70,13 +70,13 @@ test("off: the daily positions cron starts no run; on, it starts one", async () 
   vi.setSystemTime(Date.parse(DAILY_RUN_AT));
   const off = freshConvex();
   jobsOff();
-  await off.mutation(internal.positions.positionsSync.daily, {});
+  await off.mutation(internal.football.sportmonks.sportmonksPositionsSync.daily, {});
   expect(await pendingJobs(off)).toEqual([]);
 
   vi.unstubAllEnvs();
   const on = freshConvex();
-  await on.mutation(internal.positions.positionsSync.daily, {});
-  expect(await pendingJobs(on, internal.positions.positionsSync.run)).toHaveLength(1);
+  await on.mutation(internal.football.sportmonks.sportmonksPositionsSync.daily, {});
+  expect(await pendingJobs(on, internal.football.sportmonks.sportmonksPositionsSync.run)).toHaveLength(1);
 });
 
 test("off: the waiver and trade checks ask no league for anything and ping nothing; on, they do", async () => {

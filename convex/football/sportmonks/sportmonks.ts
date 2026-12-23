@@ -25,10 +25,10 @@ export type SportmonksCompetition = Infer<typeof sportmonksCompetition>;
 /** The competitions the beta plays on (SPEC, *What it is*; Craig, #1196), the list's first rows:
  *  the Scottish Premiership, on the free plan (checked 9 Nov 2026, on #1391), and the Premier
  *  League, off until the paid plan covers it. A deployment holding none starts from these. The
- *  positions read reads the Scottish Premiership's lineups (#1419). */
+ *  positions read reads the lineups of each while it is on (#1419, #1427). */
 export const SEEDED_COMPETITIONS: readonly SportmonksCompetition[] = [
   { name: "Scottish Premiership", competition: 501, on: true, positionsRead: true },
-  { name: "Premier League", competition: PREMIER_LEAGUE, on: false },
+  { name: "Premier League", competition: PREMIER_LEAGUE, on: false, positionsRead: true },
 ];
 /** The most rows Sportmonks gives a page. */
 const PER_PAGE = 50;

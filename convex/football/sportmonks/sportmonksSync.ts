@@ -113,6 +113,15 @@ export async function competitionsHeld(ctx: QueryCtx): Promise<SportmonksCompeti
   return held.map(({ name, competition, on, positionsRead }) => ({ name, competition, on, ...(positionsRead && { positionsRead }) }));
 }
 
+/** The competitions the positions read reads (#1427): each that is on and marked `positionsRead`. A
+ *  list held from before the mark, marking none that is on, goes by the seeded ones' marks. */
+export async function positionsCompetitions(ctx: QueryCtx): Promise<SportmonksCompetition[]> {
+  const on = (await competitionsHeld(ctx)).filter((each) => each.on);
+  const marked = on.filter(({ positionsRead }) => positionsRead);
+  if (marked.length > 0) return marked;
+  return on.filter(({ competition }) => SEEDED_COMPETITIONS.some((seeded) => seeded.competition === competition && seeded.positionsRead));
+}
+
 /** The league ids of the competitions that are on; the list seeded first where none is held. */
 export const competitionsOn = internalMutation({
   args: {},

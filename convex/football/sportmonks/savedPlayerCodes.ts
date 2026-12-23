@@ -3,7 +3,7 @@ import { internal } from "../../_generated/api";
 import { internalAction, internalMutation, internalQuery, type ActionCtx, type MutationCtx, type QueryCtx } from "../../_generated/server";
 import { takeAllOrThrow } from "../../shared/cappedRead";
 import { londonHour } from "../../shared/moments";
-import { DAILY_RUN_UK_HOUR } from "../../positions/positionsSync";
+import { DAILY_RUN_UK_HOUR } from "../../shared/feedSchedule";
 import { readFplBootstrap } from "../fpl/fpl";
 import { linkedMen, pastFplMan, playerKeyLinks } from "./fplLinksSync";
 import { PLAYER_CODE_TABLES, playerCodesOf, rowOnSportmonksIds, type PlayerCodeTable } from "./playerSwitchRows";

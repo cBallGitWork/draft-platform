@@ -171,7 +171,7 @@ describe("only between gameweeks", () => {
   const failedSyncs = (t: TestConvex, count: number) =>
     t.run(async (ctx) => {
       for (let index = 0; index < count; index += 1) {
-        await ctx.db.insert("positionsSyncs", { trigger: "manual", ranAt: 22 * DAY_MS + index, outcome: { ok: false, error: "the feed was down" } });
+        await ctx.db.insert("sportmonksPositionsSyncs", { trigger: "manual", ranAt: 22 * DAY_MS + index, outcome: { ok: false, error: "the feed was down" } });
       }
     });
 

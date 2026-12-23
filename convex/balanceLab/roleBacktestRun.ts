@@ -39,12 +39,12 @@ export const matchedPositions = internalQuery({
         if (fplCode === null) return [];
         return [
           ctx.db
-            .query("sportmonksPlayerStarts")
-            .withIndex("by_playerCode", (q) => q.eq("playerCode", code))
+            .query("playerPositions")
+            .withIndex("by_code", (q) => q.eq("code", code))
             .unique()
             .then((row) => ({
               player: onSportmonksIds ? code : fplCode,
-              positions: row === null ? [] : sportmonksPositionsOf(row.starts, row.label ?? null).positions.map(({ position }) => position),
+              positions: row === null ? [] : sportmonksPositionsOf(row.starts, row.plLabel ?? null).positions.map(({ position }) => position),
             })),
         ];
       }),

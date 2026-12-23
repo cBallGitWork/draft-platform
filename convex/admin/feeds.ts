@@ -15,7 +15,7 @@ import { FEED_SCHEDULES, FEEDS, feedValidator, isPerCompetition, lateAfterMs } f
 import { liveMatches } from "../stats/liveStats";
 import { dueSheetsAt } from "../football/matchTeamSheets";
 import { sportmonksLiveMatches } from "../football/sportmonks/sportmonksLive";
-import { competitionsHeld } from "../football/sportmonks/sportmonksSync";
+import { competitionsHeld, positionsCompetitions } from "../football/sportmonks/sportmonksSync";
 import { LINEUPS_OUT_BEFORE_KICKOFF_MS, MINUTE_MS, seasonStartAt } from "../shared/time";
 import { lateStatChange } from "../schema";
 
@@ -120,9 +120,10 @@ export const feeds = query({
 });
 
 /** Each feed's row, one run a competition at a time having one for each competition that is on
- *  (#1414), so one failing never hides another. */
+ *  (#1414), or is on and read for positions, so one failing never hides another. */
 async function feedRows(ctx: QueryCtx): Promise<Infer<typeof feedRead>[]> {
   const competitionsOn = (await competitionsHeld(ctx)).filter((each) => each.on);
+  const readForPositions = await positionsCompetitions(ctx);
   const gaps = await lateAfterMsOf(ctx);
   const feeds: Infer<typeof feedRead>[] = [];
   for (const feed of FEEDS) {
@@ -131,7 +132,7 @@ async function feedRows(ctx: QueryCtx): Promise<Infer<typeof feedRead>[]> {
       feeds.push({ feed, lateAfterMs, ...(await feedStatusOf(ctx, feed)) });
       continue;
     }
-    for (const { name, competition } of competitionsOn) {
+    for (const { name, competition } of feed === "sportmonksPositions" ? readForPositions : competitionsOn) {
       feeds.push({ feed, competition: name, competitionId: competition, lateAfterMs, ...(await feedStatusOf(ctx, feed, competition)) });
     }
   }

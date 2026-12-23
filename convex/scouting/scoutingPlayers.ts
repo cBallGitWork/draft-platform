@@ -66,7 +66,7 @@ function scoutingFields(
   };
 }
 
-function positionInputsOf({ _id, _creationTime, code, unplacedArea, line, ...inputs }: Doc<"playerPositions">): ScoutingFields["positions"] {
+function positionInputsOf({ _id, _creationTime, code, unplacedArea, line, startsBySeason, ...inputs }: Doc<"playerPositions">): ScoutingFields["positions"] {
   return inputs;
 }
 

@@ -15,13 +15,13 @@ export const SPORTMONKS_FEEDS = ["sportmonks", "sportmonksLive"] as const;
 export type SportmonksFeed = (typeof SPORTMONKS_FEEDS)[number];
 
 /** The feeds with a run row, and so a row on the feeds page, for each competition that is on (#1414):
- *  Sportmonks' two above, and its late stats, which keep the match stats feed's name (#3457). */
-const PER_COMPETITION_FEEDS = [...SPORTMONKS_FEEDS, "matchStats"] as const;
+ *  Sportmonks' two above, its late stats, which keep the match stats feed's name (#3457), and its
+ *  positions read, for each marked for it (#1427). */
+const PER_COMPETITION_FEEDS = [...SPORTMONKS_FEEDS, "matchStats", "sportmonksPositions"] as const;
 type PerCompetitionFeed = (typeof PER_COMPETITION_FEEDS)[number];
 export const isPerCompetition = (feed: Feed): feed is PerCompetitionFeed => (PER_COMPETITION_FEEDS as readonly Feed[]).includes(feed);
 
-/** The feeds, each a sync or tick with its own run table. Sportmonks' positions read (#1419) is
- *  for the Scottish Premiership alone, so it is one row, as FPL's are. */
+/** The feeds, each a sync or tick with its own run table. */
 export const FEEDS = ["football", "positions", "matchStats", "liveStats", ...SIDE_FEEDS, ...SPORTMONKS_FEEDS, "sportmonksPositions"] as const;
 export type Feed = (typeof FEEDS)[number];
 /** A feed, as a function's argument or a saved field takes one. */
@@ -49,7 +49,7 @@ export const FEED_NAMES: Record<Feed, { name: string; source: string }> = {
   // Each competition's run is its own row, named after this with the competition's name (#1414).
   sportmonks: { name: "Clubs, players and fixtures", source: "Sportmonks" },
   sportmonksLive: { name: "Live matches", source: "Sportmonks, during matches" },
-  sportmonksPositions: { name: "Scottish positions", source: "Sportmonks' lineups" },
+  sportmonksPositions: { name: "Positions", source: "Sportmonks' lineups" },
 };
 
 /** Each feed's run table: one row a run, newest last. */
@@ -81,7 +81,15 @@ const LIVE_TICK = { every: { minutes: 1 }, graceMs: 4 * MINUTE_MS } as const sat
 /** The football sync's six hours (FPL's and Sportmonks'): a run reads in a minute or two. */
 const SIX_HOURLY = { every: { hours: 6 }, graceMs: 30 * MINUTE_MS } as const satisfies FeedSchedule;
 
-/** Daily at 06:00 UK time (#1194, Craig, 5 Nov 2026), the positions syncs'. crons.ts fires at 05:00
+/** The UK hour the daily runs start (Craig, 5 Nov 2026, #1194): early, so a weekend's starts count
+ *  before the next deadline. */
+export const DAILY_RUN_UK_HOUR = 6;
+
+/** The UTC hours crons.ts fires them at, as its cron string: 06:00 UK is one of them in winter and
+ *  the other in summer, and each run's `daily` does nothing at the wrong one. */
+export const DAILY_RUN_CRON = `0 ${DAILY_RUN_UK_HOUR - 1},${DAILY_RUN_UK_HOUR} * * *`;
+
+/** Daily at 06:00 UK time, the positions read's. crons.ts fires at 05:00
  *  and 06:00 UTC and only the one at 06:00 UK runs, so across a clock change two runs are 23 or 25
  *  hours apart; a run takes minutes, and one with matches left carries on at once. */
 const DAILY_AT_SIX = { every: { hours: 24 }, graceMs: 2 * HOUR_MS } as const satisfies FeedSchedule;
@@ -89,7 +97,8 @@ const DAILY_AT_SIX = { every: { hours: 24 }, graceMs: 2 * HOUR_MS } as const sat
 /** Null for a feed no cron runs (ARCHITECTURE.md): it can't be late, so the page says so. */
 export const FEED_SCHEDULES = {
   football: SIX_HOURLY,
-  positions: DAILY_AT_SIX,
+  // The Premier League's team sheets, by hand only since Sportmonks' lineups took over (#1427).
+  positions: null,
   // Late stats, every 10 minutes (spec/20): a run is one call for each competition with a match due.
   matchStats: { every: { minutes: 10 }, graceMs: 10 * MINUTE_MS },
   liveStats: LIVE_TICK,
@@ -99,7 +108,7 @@ export const FEED_SCHEDULES = {
   // A run is three calls (#1391).
   sportmonks: SIX_HOURLY,
   sportmonksLive: LIVE_TICK,
-  // As the positions sync (#1419, spec/06).
+  // Spec/06 `S06.8`.
   sportmonksPositions: DAILY_AT_SIX,
 } as const satisfies Record<Feed, FeedSchedule | null>;
 

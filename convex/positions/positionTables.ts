@@ -1,5 +1,5 @@
 // Football's fixed knowledge for positions (#22, spec/06-positions.md): where each place of a
-// formation plays, and what the Premier League's own label for a player means. Both are facts
+// formation plays, and what a feed's own label for a player means. Both are facts
 // about football and the feed, the same in every league, so they are constants here, not league
 // rules. Neither guesses: a formation or a label not in these tables gives no position, and the
 // sync reports it so a row can be added.
@@ -80,6 +80,37 @@ export function formationPosition(start: FormationPlace): Position | null {
   return isDrawn(start) ? placePosition(start.formation, start.line, start.place) : null;
 }
 
+/** Where a start puts him: his formation place, or else the detailed position Sportmonks sent for
+ *  him in it, where that names one position (spec/06 `S06.2`); null where neither does. */
+export function startPosition(start: FormationPlace & { detailedPosition?: string | null }): Position | null {
+  const placed = formationPosition(start);
+  if (placed !== null || !start.detailedPosition) return placed;
+  const named = labelPositions(start.detailedPosition);
+  return named?.length === 1 ? named[0] : null;
+}
+
+/** Sportmonks' names for its positions, broad and detailed, as ours, without a side. A clear one
+ *  maps straight across; a vague one gives every position it could mean (spec/06 `S06.4`:
+ *  "Defender" is CB and FB). */
+const SPORTMONKS_LABEL_POSITIONS: Readonly<Record<string, readonly Position[]>> = {
+  Goalkeeper: ["GK"],
+  "Centre Back": ["CB"],
+  "Left Back": ["FB"],
+  "Right Back": ["FB"],
+  "Defensive Midfield": ["CDM"],
+  "Central Midfield": ["CM"],
+  "Left Midfield": ["WM"],
+  "Right Midfield": ["WM"],
+  "Attacking Midfield": ["CAM"],
+  "Left Wing": ["W"],
+  "Right Wing": ["W"],
+  "Secondary Striker": ["SS"],
+  "Centre Forward": ["ST"],
+  Defender: ["CB", "FB"],
+  Midfielder: ["CDM", "CM", "WM", "CAM"],
+  Attacker: ["W", "SS", "ST"],
+};
+
 /** The Premier League's roles, the part of its `positionInfo` after the sides ("Left/Right Full
  *  Back" is sides "Left/Right", role "Full Back"). A clear role maps straight across; a vague one
  *  gives every position it could mean (spec/06: "Defender" is CB and FB). An attacking midfielder
@@ -102,10 +133,11 @@ const ATTACKING_MIDFIELDER = "Attacking Midfielder";
 const CENTRE = "Centre";
 const SIDES = ["Left", CENTRE, "Right"];
 
-/** The positions the Premier League's label for a player gives, or null for a label these tables
- *  do not know, which the sync reports. */
-export function labelPositions(positionInfo: string): Position[] | null {
-  const [first, ...rest] = positionInfo.trim().split(" ");
+/** The positions a feed's label for a player gives, Sportmonks' or the Premier League's, or null for
+ *  a label these tables do not know, which the sync reports. */
+export function labelPositions(label: string): Position[] | null {
+  if (Object.hasOwn(SPORTMONKS_LABEL_POSITIONS, label)) return [...SPORTMONKS_LABEL_POSITIONS[label]];
+  const [first, ...rest] = label.trim().split(" ");
   const named = first.split("/");
   const hasSides = named.every((side) => SIDES.includes(side));
   const sides = hasSides ? named : SIDES;

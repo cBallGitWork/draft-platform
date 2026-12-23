@@ -3,8 +3,7 @@ import { internal } from "./_generated/api";
 import { CRON_TRIGGER } from "./heartbeats/heartbeat";
 import { LEAD_WAKE_CRON } from "./heartbeats/leadWake";
 import { LATE_CHECK_EVERY } from "./admin/feeds";
-import { FEED_SCHEDULES } from "./shared/feedSchedule";
-import { DAILY_RUN_CRON } from "./positions/positionsSync";
+import { DAILY_RUN_CRON, FEED_SCHEDULES } from "./shared/feedSchedule";
 import { PRUNE_EVERY } from "./shared/syncRuns";
 import { OFFER_CHECK_EVERY } from "./trades/tradeClose";
 import { WAIVER_CHECK_EVERY } from "./waivers/waiverRun";
@@ -40,9 +39,6 @@ crons.interval("trade offers", OFFER_CHECK_EVERY, internal.trades.tradeClose.clo
 // Deadline letters (S16.5): each league's, 24 hours before its next deadline (mail/deadlineLetter.ts).
 crons.interval("deadline letters", DEADLINE_LETTER_CHECK_EVERY, internal.mail.deadlineLetter.fileDue, {});
 
-// The positions sync (#1194, spec/06): daily at 06:00 UK time, whatever the clocks (positionsSync.ts).
-crons.cron("positions sync", DAILY_RUN_CRON, internal.positions.positionsSync.daily, {});
-
 // Late feeds (S15.10, spec/15): each feed with no data past its expected gap emails the admin
 // (admin/feeds.ts).
 crons.interval("late feeds", LATE_CHECK_EVERY, internal.admin.feeds.emailLateFeeds, {});
@@ -53,7 +49,7 @@ crons.interval("prune run logs", PRUNE_EVERY, internal.admin.runLogs.prune, {});
 // Sportmonks' reads (#1391, #1414): each competition that is on, on the football sync's six hours.
 // Only where SPORTMONKS_API_TOKEN is set; it reads nothing where it isn't (football/sportmonks/).
 crons.interval("sportmonks sync", FEED_SCHEDULES.sportmonks.every, internal.football.sportmonks.sportmonksSync.run, BY_CRON);
-// And the Scottish Premiership's lineups, for positions (#1419), at the positions sync's 06:00 UK time.
+// And the played matches' lineups, for positions (#1194, #1427, spec/06): daily at 06:00 UK time, whatever the clocks.
 crons.cron("sportmonks positions", DAILY_RUN_CRON, internal.football.sportmonks.sportmonksPositionsSync.daily, {});
 // And saved league data searched for FPL player codes no Sportmonks man links to (#3016), daily at
 // the same hour, not after each link run (Craig, 8 Dec 2026, on #3024).

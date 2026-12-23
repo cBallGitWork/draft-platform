@@ -138,7 +138,7 @@ it stops. In order, it:
   priority; one still missing after it is added fails the line, naming it), and asks Resend
   to check them, waiting up to five minutes; DNS can take longer, and then the line says
   `not yet` and the rest still runs;
-- runs the player-positions sync once;
+- runs the player-positions sync once, from Sportmonks (it needs `SPORTMONKS_API_TOKEN` set);
 - connects the Vercel project to this GitHub repository, so each merge to `main` goes live and
   Vercel tells GitHub when it has (if Vercel's GitHub app isn't installed on the repository yet,
   this line fails saying so: install it, then run again);

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { DEFAULT_ROLES } from "../../../convex/lineup/roles";
 import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
 import { HOUR_MS } from "../../../convex/shared/time";
@@ -174,10 +175,11 @@ const setPositions = (t: TestConvex, code: number, set: Position[]) =>
 
 /** A good positions sync's run logged, and every job it starts run. */
 async function positionsSynced(t: TestConvex) {
-  await t.mutation(internal.positions.positionsSync.record, {
+  await t.mutation(internal.football.sportmonks.sportmonksPositionsSync.record, {
+    competition: PREMIER_LEAGUE,
     trigger: "cron",
     ranAt: Date.now(),
-    outcome: { ok: true, matchesRead: 0, matchesLeft: 0, matchesRefused: [], startsAdded: 0, unmatchedPlayers: 0, labelsReceived: 0, labelsChanged: 0, unknownFormations: [], unknownLabels: [] },
+    outcome: { ok: true, matchesRead: 0, matchesLeft: 0, startsAdded: 0, labelsReceived: 0, labelsChanged: 0, unknownFormations: [], unknownLabels: [] },
   });
   await everyJobRuns(t);
 }

@@ -1,7 +1,8 @@
 # Where positions come from
 
-How #22 works out each player's positions ([spec/06](../spec/06-positions.md)), and what the
-Premier League's data decided along the way. Read from Craig's Mac on 20 Oct 2026: both seasons'
+How each player's positions are worked out ([spec/06](../spec/06-positions.md)), and what the
+data decided along the way. They come from Sportmonks' lineups (#1427); the formation table was
+built from the Premier League's team sheets before that, read from Craig's Mac on 20 Oct 2026: both seasons'
 fixture lists, all 900 team sheets of the 450 matches played, and both seasons' squads.
 
 **Contents:** [The seam](#the-seam) · [The team sheets](#the-team-sheets) ·
@@ -10,7 +11,7 @@ fixture lists, all 900 team sheets of the 450 matches played, and both seasons' 
 
 ## The seam
 
-`positionsOf` in `convex/positions/positions.ts`: his starts, his Premier League label, the admin's say,
+`positionsOf` in `convex/positions/positions.ts`: his starts, Sportmonks' label for him, the admin's say,
 the approve mode, the change thresholds and the gameweek boundary in; each position with its
 source (starts, label, admin), whether it is confirmed and whether it is flagged out, with his
 proposals (what his starts give that the admin has not approved) and the positions a run elsewhere
@@ -26,6 +27,8 @@ removed.
   stays off, whatever starts or the label say, until he sets it again.
 
 ## The team sheets
+
+The Premier League's, which built the table; Sportmonks' lineups are read through the same one.
 
 - The formation table is keyed on the sheet's label and drawn as the sheet draws it, so
   `formation_place` is not read: a start's line and place say where he played.
@@ -53,11 +56,17 @@ there decided:
 - A 4-1-4-1's and a 5-4-1's wide men are WM by the rule, though most were wingers (Doku,
   Semenyo): a winger who also plays a 4-3-3 or a 4-2-3-1 gets W from those.
 
-A formation not in the table gives nothing and is reported (`unknownFormations`), never guessed.
+A formation not in the table is reported (`unknownFormations`), never guessed. A start it can't
+place counts at the detailed position Sportmonks sends for him in that match, where it sends one
+that names a single position (`startPosition`), and otherwise gives nothing.
 
 ## The labels
 
-`labelPositions`: a label is sides then a role ("Left/Right Full Back"). The sides are dropped,
+Sportmonks' label for a man is his detailed position ("Left Back"), or else his broad one
+("Defender"), as this season's squads give it. `labelPositions` maps each; a clear one is one
+position, and the broad ones give every position they could mean (`S06.4`).
+
+The Premier League's, read until its sync goes: a label is sides then a role ("Left/Right Full Back"). The sides are dropped,
 except for an attacking midfielder: CAM in the centre, W out wide, both with no side named. Clear
 roles map straight across; the three vague ones give every position they could mean: Defender
 CB FB (spec/06), Midfielder CDM CM WM CAM, Forward W SS ST. All 54 labels seen are pinned in
@@ -101,13 +110,13 @@ longer counts, nor is it proposed.
 
 ## Held, and read
 
-`playerPositions`, one row per player keyed on FPL's `code`, apart from `players` so the
+`playerPositions`, one row per player keyed on his `code`, apart from `players` so the
 six-hourly football sync never touches it: his newest 38 starts and his label, from the feeds,
 and the admin's approvals and corrections, written only by his functions. `positionsOf` runs on
 every read (`positions/playerPositions:ofPlayer`), so neither a change of approve mode nor a corrected
 table needs a recount. The approve mode and the thresholds are platform settings, one
 `platformSettings` row each, absent until he sets it (#200; the old one-row `positionSettings` is
-read as a fallback until `positions/positionSettingsMove` has run); `positionSheets` each match filed.
+read as a fallback until `positions/positionSettingsMove` has run); `sportmonksLineupsRead` each match filed.
 
 The admin's functions, his alone by his email on the server (#124): `queue` (new signings, the
 men whose starts wait for him, and positions flagged or removed), `ofPlayer`, `find`,
@@ -118,11 +127,25 @@ otherwise) in `convex/positions/positionSettings.ts`. The dashboard's screen is 
 
 ## The sync
 
-`npx convex run positions/positionsSync:run '{"trigger":"manual"}'`, then `positions/positionsSync:latest`. It reads
-FPL's players (the join), both seasons' fixture lists, the sheets of up to 150 played matches not
-yet read, oldest first and one at a time, and this season's twenty squads. Every run is a row in
-`positionsSyncs`; a failed read fails the run, keeping the matches filed before it. The first run
-after deploy leaves 300 matches for two more when run by hand, as one run by hand stays one run.
-A cron runs it daily at 06:00 UK time (#1194, `convex/crons.ts`), since positions change only
-between gameweeks (spec/06) and a matchday's sheets are final by the next morning; a cron's run
-with matches left carries on at once, while it still files some (`convex/positions/positionsSync.ts`).
+`npx convex run football/sportmonks/sportmonksPositionsSync:run '{"trigger":"manual"}'`, then
+`football/sportmonks/sportmonksPositionsSync:latest`. For each competition that is on and marked
+`positionsRead` in `sportmonksCompetitions`, it reads the league's last season and this one's
+fixtures, the lineups of up to 250 played matches not yet read, oldest first, 50 a call, and this
+season's squads for the labels. A run with matches left carries on at once, by hand or by the cron,
+while it still files some, so the first load needs one command. A match filed is a row in
+`sportmonksLineupsRead` and is never read again, so a run that finds nothing new writes to no
+player's row.
+
+Each competition's run is a row in `sportmonksPositionsSyncs`. A failed read fails that run alone,
+keeping the matches filed before it and every position held. A match whose lineups can't be read as
+sent is refused alone, named in the run's `matchesRefused`, and read again next run. A cron runs it
+daily at 06:00 UK time (`S06.8`, `convex/crons.ts`) where the timed jobs are on, since positions
+change only between gameweeks and a matchday's lineups are final by the next morning.
+
+Craig's check before it is used (`S06.3`): `sportmonksPositionsSync:regulars '{"season":2025}'`
+lists each man with 19 or more starts that season, his club, and the positions his newest starts
+give him. The count is kept by season (`startsBySeason`), so last season's list stays whole as this
+season's starts push the old ones out of his 38.
+
+The Premier League's own sync (`positions/positionsSync:run`) has no cron and goes with #3459. It
+writes rows on FPL's codes: never run it on a deployment whose players are on Sportmonks' ids.

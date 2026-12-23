@@ -6,7 +6,7 @@ import { areaShape } from "../lineup/pitchShape";
 import { failure, syncTrigger } from "./football";
 
 // Positions (#22). Kept apart from `players`, which the football sync rewrites every six hours, so
-// no feed read touches the admin's say. Each row is keyed on FPL's season-stable `code`.
+// no feed read touches the admin's say. Each row is keyed on the player's `code`.
 
 export const position = v.union(...POSITIONS.map((each) => v.literal(each)));
 /** A classic league's line (spec/22, `S22.3`): `Line` in lines.ts. */
@@ -19,13 +19,17 @@ export const startRecord = v.object({
   formation: v.union(v.string(), v.null()),
   line: v.union(v.number(), v.null()),
   place: v.union(v.number(), v.null()),
+  /** Sportmonks' detailed position for him in it ("Centre Back"), null or absent where none was sent:
+   *  it places him where his formation place can't (`startPosition` in positionTables.ts). */
+  detailedPosition: v.optional(v.union(v.string(), v.null())),
 });
 
 /** What a player's positions are worked out from (`positionsOf` in positions.ts): his row without
  *  the code it is keyed on. Scouting keeps a copy on his list row (schema/scouting.ts, #1559). */
 export const positionInputs = v.object({
-  /** The Premier League's `positionInfo` for him, his squad's or else his newest sheet's; absent
-   *  until one names him. */
+  /** Sportmonks' label for him, his detailed position or else his broad one, as this season's squads
+   *  give it (or the Premier League's `positionInfo`, from its sync run by hand); absent until one
+   *  names him. */
   plLabel: v.optional(v.string()),
   /** His newest starts, at most `START_WINDOW`, newest first. */
   starts: v.array(startRecord),
@@ -39,6 +43,9 @@ export const positionInputs = v.object({
 const playerPositionFields = {
   code: v.number(),
   ...positionInputs.fields,
+  /** How many matches he started in each season, by the year it starts: a season's regulars, for
+   *  Craig's check (spec/06 `S06.3`), whom the newest starts alone lose as the next season goes on. */
+  startsBySeason: v.optional(v.array(v.object({ season: v.number(), starts: v.number() }))),
   /** The area the admin set for a player no feed has placed yet: he counts towards its squad
    *  minimum until a feed places him (spec/06 `S06.1`; `minimumAreas` in areaMinimums.ts). Absent
    *  until the admin sets one. Only the minimums read it, so Scouting keeps no copy. */
@@ -59,7 +66,7 @@ export const changeThresholds = v.object({ flagAfter: v.number(), removeAfter: v
  *  run on each deployment; then this table and the fallback go. */
 const positionSettingsFields = { approveMode, ...changeThresholds.partial().fields };
 
-// One row per run of positionsSync.run, so a failed read is on record, never silent.
+// One row per run of positionsSync.run, by hand only since Sportmonks' read (#1427), so a failed read is on record, never silent.
 export const positionsSyncFields = {
   trigger: syncTrigger,
   ranAt: v.number(),

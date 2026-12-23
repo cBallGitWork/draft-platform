@@ -138,9 +138,7 @@ export const SYNC_READ = {
   ok: true as const,
   matchesRead: 1,
   matchesLeft: 0,
-  matchesRefused: [],
   startsAdded: 1,
-  unmatchedPlayers: 0,
   labelsReceived: 0,
   labelsChanged: 0,
   unknownFormations: [],
@@ -148,5 +146,5 @@ export const SYNC_READ = {
 };
 
 /** Records a positions sync run on `day` (days since the epoch), read unless `outcome` says otherwise. */
-export const positionsSyncRanOnDay = (t: TestConvex, day: number, outcome: Doc<"positionsSyncs">["outcome"] = SYNC_READ) =>
-  t.run((ctx) => ctx.db.insert("positionsSyncs", { trigger: "manual", ranAt: day * DAY_MS, outcome }));
+export const positionsSyncRanOnDay = (t: TestConvex, day: number, outcome: Doc<"sportmonksPositionsSyncs">["outcome"] = SYNC_READ) =>
+  t.run((ctx) => ctx.db.insert("sportmonksPositionsSyncs", { trigger: "manual", ranAt: day * DAY_MS, outcome }));

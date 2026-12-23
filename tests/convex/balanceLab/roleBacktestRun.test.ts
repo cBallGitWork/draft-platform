@@ -24,7 +24,7 @@ const holdPastStartsAndLinks = () =>
       const stats = { goals_scored: 1, ontarget_scoring_att: 2, big_chance_missed: 0 };
       await ctx.db.insert("pastPlayerMatchStats", { season: 2024, playerCode: man.fplCode, fplPosition: 4, match: { kickoff: 1, club: "Leeds", startingPosition: "ST", stats } });
       await ctx.db.insert("sportmonksFplLinks", { kind: "player", code: man.sportmonks, fplCode: man.fplCode, candidates: [], since: 0 });
-      await ctx.db.insert("sportmonksPlayerStarts", { playerCode: man.sportmonks, label, starts: [] });
+      await ctx.db.insert("playerPositions", { code: man.sportmonks, plLabel: label, starts: [], approved: [], set: [], removed: [] });
     }
   });
 
@@ -52,7 +52,7 @@ async function loadPastStartsOn(key: "fplCode" | "sportmonksId") {
       [CENTRE_FORWARD, "Centre Forward"],
     ] as const) {
       await ctx.db.insert("sportmonksFplLinks", { kind: "player", code: man.sportmonks, fplCode: man.fplCode, candidates: [], since: 0 });
-      await ctx.db.insert("sportmonksPlayerStarts", { playerCode: man.sportmonks, label, starts: [] });
+      await ctx.db.insert("playerPositions", { code: man.sportmonks, plLabel: label, starts: [], approved: [], set: [], removed: [] });
     }
   });
   const stats = { goals_scored: 1, ontarget_scoring_att: 2, big_chance_missed: 0 };

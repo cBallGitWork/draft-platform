@@ -32,7 +32,7 @@ import type { ScoringSet } from "../scoring/scoringSet";
 // player's are, a page at a time. The first lock with no row held yet does every player, so a
 // deployment fills the table by itself. A row is written only when it changes, so a screen reading
 // stars isn't sent them again for nothing. A row rates the roles his positions gave him when it was
-// worked out, so after each good positions sync (positionsSync.ts's `record`) every player whose
+// worked out, so after each good positions sync (sportmonksPositionsSync.ts's `record`) every player whose
 // row no longer rates the roles his positions give him now is worked out again (#2953): one placed
 // after his matches locked had no row and showed "—", as if he had never played. The admin changing
 // a player's positions, or how they count, has it done at once, and so does his marking a match

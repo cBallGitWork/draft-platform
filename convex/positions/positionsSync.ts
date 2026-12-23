@@ -6,51 +6,26 @@ import { codesByOpta, fixtureCodeIn, namedMen, type MatchIds } from "../football
 import { fplSeason, readKeyedBootstrap, readMatchIds } from "../football/fpl/fpl";
 import { readPlSeasons } from "../football/premierLeague/plSeasons";
 import { heldRow, patchRow } from "./playerPositions";
-import { warnEveryLeague } from "./positionWarnings";
 import { matchSlots, requireFixtureCode, type MatchSlot } from "../football/premierLeague/plMatch";
-import { START_WINDOW, type Start } from "./positions";
+import { withStart } from "./positions";
 import { formationPosition, isDrawn, labelPositions } from "./positionTables";
 import { PL_FULL_TIME, readPlFixture, readPlFixtures, readPlSquad, type RawPlFixture, type RawPlSquadPlayer } from "../football/premierLeague/premierLeague";
 import { positionsSyncFields, startRecord, syncTrigger } from "../schema";
 import { inBatches, latestRuns } from "../shared/syncRuns";
 import { afterRunLogged } from "../admin/feedStatuses";
-import { CRON_TRIGGER, scheduleHeartbeat, timedJobsOn } from "../heartbeats/heartbeat";
-import { londonHour } from "../shared/moments";
+import { CRON_TRIGGER, scheduleHeartbeat } from "../heartbeats/heartbeat";
 
 // Issue #22: each player's starts, from the Premier League's team sheets for last season and this
 // (spec/06: his last 38 starts count, across both), and his label, from this season's squads or
 // else the sheets (docs/positions.md), and his club number from the squads (#13, `clubNumbers`).
 // A match's sheets are read once; the squads every run, so a changed label or number arrives. From the CLI:
 // `npx convex run positions/positionsSync:run '{"trigger":"manual"}'`, then `positions/positionsSync:latest`.
-// crons.ts runs it daily at 06:00 UK time (#1194), and a cron's run with matches left carries on
-// at once; one run by hand stays one run.
+// No cron runs it since Sportmonks' lineups took over (#1427, sportmonksPositionsSync.ts): by hand
+// only, until #3459 deletes it, on a deployment whose players are still on FPL's codes.
 
 /** Matches whose sheets one run reads, one at a time: two seasons' first 450 take three runs, each
  *  well inside an action's ten minutes. */
 export const MATCHES_PER_RUN = 150;
-
-/** The UK hour the daily run starts (Craig, 5 Nov 2026, #1194): early, so a weekend's starts count
- *  before the next deadline. */
-export const DAILY_RUN_UK_HOUR = 6;
-
-/** The UTC hours crons.ts fires `daily` at: 06:00 UK is one of them in winter and the other in summer. */
-export const DAILY_RUN_UTC_HOURS = [DAILY_RUN_UK_HOUR - 1, DAILY_RUN_UK_HOUR] as const;
-
-/** Those hours as crons.ts's cron string, for the positions sync and Sportmonks' (#1419). */
-export const DAILY_RUN_CRON = `0 ${DAILY_RUN_UTC_HOURS.join(",")} * * *`;
-
-/** The cron's: starts a run when it is `DAILY_RUN_UK_HOUR` in the UK, and does nothing the hour the
- *  clocks put it at the other. */
-export const daily = internalMutation({
-  args: {},
-  returns: v.null(),
-  handler: async (ctx) => {
-    if (timedJobsOn() && londonHour(Date.now()) === DAILY_RUN_UK_HOUR) {
-      await ctx.scheduler.runAfter(0, internal.positions.positionsSync.run, { trigger: CRON_TRIGGER });
-    }
-    return null;
-  },
-});
 
 type Synced = Omit<Extract<Infer<typeof positionsSyncFields.outcome>, { ok: true }>, "ok">;
 const matchStarts = v.array(v.object({ playerCode: v.number(), start: startRecord }));
@@ -156,24 +131,11 @@ export const record = internalMutation({
   handler: async (ctx, row) => {
     await ctx.db.insert("positionsSyncs", row);
     await afterRunLogged(ctx, "positions", row);
-    // A good sync after a league's deadline moves where its starts are judged: warn of what changed.
-    if (row.outcome.ok) {
-      await warnEveryLeague(ctx);
-      // And stars for the roles his positions give him now, as a player placed late has none (#2953).
-      await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshMoved, { cursor: null });
-    }
     return null;
   },
 });
 
 export const latest = latestRuns("positionsSyncs", positionsSyncFields);
-
-/** His newest `START_WINDOW` starts with `start` among them, newest first. */
-function withStart(starts: Start[], start: Start): Start[] {
-  return [...starts.filter((held) => held.fixtureCode !== start.fixtureCode), start]
-    .sort((a, b) => b.kickoff - a.kickoff)
-    .slice(0, START_WINDOW);
-}
 
 /** Reads the sheets of up to `MATCHES_PER_RUN` played matches not yet read, oldest first, then this
  *  season's squads. A failed read throws, and the matches filed before it stay filed. */
