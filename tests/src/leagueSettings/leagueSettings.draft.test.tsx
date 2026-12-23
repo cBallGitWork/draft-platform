@@ -31,11 +31,10 @@ import {
   undraftedWords,
 } from "../../../src/leagueSettings/words";
 import { REVISION, TEAMS_IN_ORDER } from "../../support/src/leagueSettings.harness";
-import { box, fill, FIRST_SETTINGS, openedOn, save, saveButton, savedSettings } from "../../support/src/leagueSettingsScreen.harness";
+import { box, fill, FIRST_SETTINGS, openedOn, radio, save, saveButton, savedSettings } from "../../support/src/leagueSettingsScreen.harness";
 import { league } from "../../support/src/shell.harness";
 import { CHANGES_FROM } from "../../support/src/scoring.harness";
 
-const radio = (name: string) => screen.getByRole("radio", { name }) as HTMLInputElement;
 const autoPickTick = () => screen.getByRole("checkbox", { name: autoPickWords }) as HTMLInputElement;
 const orderPanel = () => screen.queryByRole("region", { name: teamOrderTitle });
 const withDraft = (draft: Partial<typeof FIRST_SETTINGS.draft>) => ({
