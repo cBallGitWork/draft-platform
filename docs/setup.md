@@ -198,6 +198,15 @@ workflow (tick `dry_run` to only see). To undo a bad release at once, run `promo
 with `back_to` set to the commit live was on before; then revert the merge on `main`, so the next
 move up doesn't bring it back.
 
+To try a league out on staging, signed in there as the admin
+([spec/20](../spec/20-going-live.md), S20.27, S20.28):
+
+1. Admin, **Test league**: press **Seed a test league**. It makes nine bots and a team of your own.
+2. Switch to it in the top bar and start its draft. The bots pick at once, so it only waits on you.
+3. To see what a manager sees, pick a bot in the same panel and press **Sign in as him**, then the
+   link. He opens in a new tab, and you stay signed in as yourself in the others.
+4. To draft again, use **Reset a league** on the same page.
+
 To play a season through on staging, signed in there as the admin
 ([spec/20](../spec/20-going-live.md), S20.45 to S20.48):
 

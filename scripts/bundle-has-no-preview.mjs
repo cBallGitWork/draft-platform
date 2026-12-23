@@ -23,6 +23,7 @@ const SOURCES = (process.env.PREVIEW_CHECK_SOURCES ?? "src,convex").split(",");
 const NEEDLES = {
   "src/app/preview.ts": "preview-sunday-league",
   "src/admin/preview.ts": "Nick Woltemade",
+  "src/admin/testLeague/preview.ts": "preview-bot-",
   "src/admin/testGameweek/preview.ts": "no gameweek was played",
   "src/draft/preview.ts": "preview-draft-team-",
   "src/draft/previewLists.ts": "Marcos Senesi",

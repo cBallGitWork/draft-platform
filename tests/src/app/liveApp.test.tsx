@@ -74,6 +74,7 @@ vi.mock("convex/react", async () => {
             ["guide/guide:editEntry", "guide/guide:editFormationEntry"],
             ["scoring/patchNotes:dismissBanner", "draft/draftStart:setStart", "admin/platformSettings:save", "gameweeks/matchMoves:move"],
             ["admin/testMode:setDeadline", "admin/testMode:nextDeadline", "admin/testMode:resetLeague", "admin/testMode:nextWaiverRun"],
+            ["admin/testLeague:seed", "admin/testLeague:signInAs"],
             ["admin/testGameweek:play", "admin/testGameweek:fullTime"],
           ]
             .flat()

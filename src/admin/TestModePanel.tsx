@@ -3,6 +3,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { Notice, PANEL_BODY, Panel, PanelNote } from "../ui/Panel";
 import { LabelledField, NumberField } from "./fields";
 import { gameweekTyped, type MovePanelProps } from "./MatchMovePanels";
+import { TestLeaguePanel } from "./testLeague/TestLeaguePanel";
 import { TestGameweekPanel } from "./testGameweek/TestGameweekPanel";
 import {
   deadlineSetWords,
@@ -45,6 +46,7 @@ export function TestMode({ seam, change }: MovePanelProps) {
         <NextWaiverRun seam={seam} change={change} />
       </Panel>
       <ResetLeague seam={seam} change={change} />
+      <TestLeaguePanel seam={seam.testLeague} change={change} />
       <TestGameweekPanel seam={seam.testGameweek} change={change} />
     </>
   );

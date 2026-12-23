@@ -518,9 +518,12 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
   match asks first, so the real feed can't change it.
 - Every other feature folder, one job each. Server (`convex/`): `admin` (the feeds page, run logs,
   failure emails, a league job's failure email in `leagueJobEmails.ts`, platform settings, and
-  staging's test mode panel in `testMode.ts`, S20.24 to S20.26), `availability` (a player's availability, #1211), `balanceLab`
+  staging's test mode panel in `testMode.ts`, S20.24 to S20.26, and its test leagues in
+  `testLeague.ts`, S20.27, S20.28), `availability` (a player's availability, #1211), `balanceLab`
   (the rule balance lab, #843), `e2e` (test-only functions, every one internal and refused unless
-  the deployment carries `E2E_FUNCTIONS_ON`, which a release refuses on live; S20.17, #2519),
+  the deployment carries `E2E_FUNCTIONS_ON`, which a release refuses on live; S20.17, #2519;
+  the setting's one check is `convex/shared/e2eGate.ts`, and who counts as a seeded bot
+  `convex/shared/testManagers.ts`),
   `feedback`, `football` (the feeds and what they fill), `gameweeks`
   (deadlines, a league's gameweeks, the scoring start), `guide` (the Guide's sections and entries,
   its formation entries following the formations list, spec/23; an entry's text read only as it is
@@ -546,7 +549,7 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
   points overrides and awards), `trades` (#383) and `waivers` (waivers and free agents, #1197; a
   switch of the order's type in `orderSwitch.ts`, #2773; Run waivers now in `waiverRunNow.ts`,
   S08.31). Screens (`src/`): `account` (the Account page, spec/25), `admin` (the admin's
-  dashboard, its Guide tab in `guideTab/`, S23.13, and test mode's panel), `draft` (the draft
+  dashboard, its Guide tab in `guideTab/`, S23.13, and test mode's panels, the test leagues' in `testLeague/`), `draft` (the draft
   room), `feedback`, `gameweeks` (the Commissioner section's Gameweeks tab, #74, S12.18, with its
   Waivers panel, S08.31), `guide` (the Guide page, its link and where hover help opens, spec/23),
   `home` (League home, its news and its Calendar tab), `joining`, `leagues`, `leagueSettings`
@@ -575,6 +578,7 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
 - Sub-folders: past about 12 files, a job with its own files and name gets a sub-folder
   (`src/frame/topBar/`, `src/myTeam/header/`, `src/myTeam/squad/`, `src/myTeam/tactics/`,
   `src/scouting/shortlist/`, `src/scouting/scouts/`, `src/myTeam/claims/`, `src/admin/guideTab/`,
+  `src/admin/testLeague/`,
   `src/shared/when/`, `src/shared/match/`, `src/shared/controls/` (#2232) and `src/shared/trade/`,
   and inside Tactics the pitch's drawing in `pitch/`, the formation window
   in `formationWindow/` and its panels in `widgets/`, 1 Nov 2026, and the role card in `roleCard/`). A folder over 12 that is one job, or whose

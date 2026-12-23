@@ -5,30 +5,38 @@ import { PICK_GAP_MS } from "../../../convex/draft/draftClock";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { HOUR_MS } from "../../../convex/shared/time";
 import { draftSteps } from "../../support/convex/draft.harness";
-import { actingAs } from "../../support/convex/leagues.harness";
+import { changeEveryRules } from "../../support/convex/leagueRules.harness";
+import { actingAs, teamsIn } from "../../support/convex/leagues.harness";
 import { asAdmin } from "../../support/convex/positionsSync.harness";
 import { SQUAD_SHAPE, type SquadLine } from "../../support/convex/seasonSimulation.harness";
 import {
   failedJobs, HELD_GAMEWEEKS, latestRun, menOf, pressPlay, runsOut, squadHeld, storedScores, seasonNow, totalFromRecording, twoSeasons,
 } from "../../support/convex/testGameweeks.harness";
+import { ADMIN } from "../../support/convex/signIn.harness";
 import { clockRunsTo, everyRow, silenceConsoleError, SLOW_TEST, type TestConvex } from "../../support/convex/test.harness";
 
-// Test mode's season on staging, as the admin plays it (spec/20 S20.45 to S20.47, S20.26; #3075):
-// a seeded league drafts, plays three gameweeks from last season's with a bid settled on the way, is
+// Test mode's season on staging, as the admin plays it (spec/20 S20.27, S20.45 to S20.47, S20.26;
+// #3075): the league he seeds drafts, plays three gameweeks from last season's with a bid settled on the way, is
 // reset, drafts again and plays on. Everything goes through the app's own functions, and no job fails.
 
+/** Smaller squads than a league's own, so ten of them leave men free to bid for in a world this size,
+ *  and the two drafts are soon done. */
+const SQUAD_SIZE = 12;
 const GAMEWEEKS_BEFORE_RESET = HELD_GAMEWEEKS - 1;
+/** Two drafts of ten teams and four gameweeks: the longest a busy machine takes. */
+const LONGEST_MS = 2 * SLOW_TEST.timeout;
 /** How often the admin looks at the draft room: well inside his own pick's clock. */
 const BETWEEN_LOOKS_MS = 3 * PICK_GAP_MS;
 
-test("S20.45: a seeded league drafts, plays three gameweeks, settles a bid, is reset, drafts again and plays on", SLOW_TEST, async () => {
+test("S20.45: a seeded league drafts, plays three gameweeks, settles a bid, is reset, drafts again and plays on", { timeout: LONGEST_MS }, async () => {
   const t = await twoSeasons();
-  const { leagueId, commissioner, managers } = await t.mutation(internal.e2e.seed.seed, {});
-  const [me, ...bots] = managers;
-  const teams = await teamsBy(t, leagueId, managers);
-  const [myTeam, botsTeam] = teams;
+  const { leagueId } = await (await asAdmin(t)).mutation(api.admin.testLeague.seed, {});
+  await changeEveryRules(t, leagueId, ({ squad, ...rules }) => ({ ...rules, squad: { ...squad, size: { minimum: SQUAD_SIZE, maximum: SQUAD_SIZE } } }));
+  const teams = await teamsIn(t, leagueId);
+  const { _id: myTeam } = teams.find(({ managerEmail }) => managerEmail === ADMIN)!;
+  const { _id: botsTeam, managerEmail: bot } = teams.find(({ managerEmail }) => managerEmail !== ADMIN)!;
 
-  const draft = () => drafted(t, { leagueId, commissioner, me, bots });
+  const draft = () => drafted(t, leagueId, myTeam);
   await draft();
   const played = async (gameweek: number) => {
     await clockRunsTo(t, Date.now() + HOUR_MS);
@@ -36,15 +44,15 @@ test("S20.45: a seeded league drafts, plays three gameweeks, settles a bid, is r
     await runsOut(t);
     expect(await latestRun(t)).toMatchObject({ gameweek, state: "done", problem: null, leaguesLeft: [] });
     const stored = await storedScores(t, leagueId, gameweek);
-    for (const [index, email] of managers.entries()) expect(stored.get(teams[index]), `${email}, gameweek ${gameweek}`).toBe(await totalFromRecording(t, { leagueId }, email, gameweek));
+    for (const { _id, managerEmail } of teams) expect(stored.get(_id), `${managerEmail}, gameweek ${gameweek}`).toBe(await totalFromRecording(t, { leagueId }, managerEmail!, gameweek));
   };
 
   await played(1);
   // A bot drops a man, and the admin bids for him: the next press settles it.
   const [wanted] = await squadHeld(t, botsTeam);
   const [goes] = (await squadHeld(t, myTeam)).filter((code) => lineOf(code) === lineOf(wanted));
-  await (await actingAs(t, bots[0])).mutation(api.waivers.waivers.drop, { leagueId, playerCode: wanted });
-  await (await actingAs(t, me)).mutation(api.waivers.waiverClaims.putIn, { leagueId, playerCode: wanted, dropCode: goes });
+  await (await actingAs(t, bot!)).mutation(api.waivers.waivers.drop, { leagueId, playerCode: wanted });
+  await (await asAdmin(t)).mutation(api.waivers.waiverClaims.putIn, { leagueId, playerCode: wanted, dropCode: goes });
   await played(2);
   expect(await squadHeld(t, myTeam)).toContain(wanted);
   expect(await squadHeld(t, myTeam)).not.toContain(goes);
@@ -73,33 +81,24 @@ test("S20.45: a seeded league drafts, plays three gameweeks, settles a bid, is r
 
 const lineOf = (playerCode: number) => (Object.keys(SQUAD_SHAPE) as SquadLine[]).find((line) => menOf(line).includes(playerCode));
 
-const teamsBy = (t: TestConvex, leagueId: Id<"leagues">, managers: string[]) =>
-  t.run(async (ctx) => {
-    const teams = (await ctx.db.query("teams").collect()).filter((team) => team.leagueId === leagueId);
-    return managers.map((email) => teams.find(({ managerEmail }) => managerEmail === email)!._id);
-  });
-
 /** What the gameweeks before the reset hold: their matches, scores, stats and points. */
 async function asPlayed(t: TestConvex) {
   const { fixtures, matchScores, playerMatchStats, finalScores } = (await everyRow(t)) as Record<string, { gameweek?: number }[]>;
   return { fixtures: fixtures.filter(({ gameweek }) => gameweek !== HELD_GAMEWEEKS), matchScores, playerMatchStats, finalScores };
 }
 
-/** The league drafts: the bots on auto-pick, `me` picking a man for each of SQUAD_SHAPE's places,
- *  then midfielders. */
-async function drafted(t: TestConvex, { leagueId, commissioner, me, bots }: { leagueId: Id<"leagues">; commissioner: string; me: string; bots: string[] }) {
-  const { pick, pass } = draftSteps(() => ({ t, leagueId }));
-  for (const email of bots) await (await actingAs(t, email)).mutation(api.draft.autoPickSwitch.turnOn, { leagueId });
-  const asCommissioner = await actingAs(t, commissioner);
-  await asCommissioner.mutation(api.draft.draftStart.start, { leagueId });
-  const [myTeam] = await teamsBy(t, leagueId, [me]);
+/** The league drafts, starting and picking as the admin does: its bots pick for themselves, and he
+ *  takes a man for each of SQUAD_SHAPE's places, then midfielders. */
+async function drafted(t: TestConvex, leagueId: Id<"leagues">, myTeam: Id<"teams">) {
+  const { start, pick, pass } = draftSteps(() => ({ t, leagueId }));
+  await start(ADMIN);
   const places = (Object.entries(SQUAD_SHAPE) as [SquadLine, number][]).flatMap(([line, each]) => Array.from({ length: each }, () => line));
   for (;;) {
-    const read = await asCommissioner.query(api.draft.draftStart.ofLeague, { leagueId });
+    const read = await (await asAdmin(t)).query(api.draft.draftStart.ofLeague, { leagueId });
     if (read.status === "over") break;
     if (read.status === "live" && read.onTheClock.teamId === myTeam) {
       const taken = new Set((await t.run((ctx) => ctx.db.query("draftPicks").collect())).map(({ playerCode }) => playerCode));
-      await pick(me, menOf(places.shift() ?? "midfield").find((code) => !taken.has(code))!);
+      await pick(ADMIN, menOf(places.shift() ?? "midfield").find((code) => !taken.has(code))!);
     }
     await pass(BETWEEN_LOOKS_MS);
   }

@@ -6,6 +6,7 @@ import { sendInvite } from "../joining/invites";
 import { createLeague } from "../leagues/leagues";
 import { refuseUnlessE2E } from "../shared/e2eGate";
 import { getLeague } from "../shared/leagueAccess";
+import { SEEDED_DOMAIN } from "../shared/testManagers";
 import { adminEmail } from "../signIn/allowedEmails";
 
 // An e2e test's starting league (spec/20, S20.17; #2288): the admin, a commissioner and four
@@ -16,8 +17,9 @@ import { adminEmail } from "../signIn/allowedEmails";
 
 /** The managers a seeded league has, one team each, and so its maximum of teams. */
 export const SEEDED_MANAGERS = 4;
-/** The seeded people's emails' domain: example.com's, which never receives mail. */
-export const SEEDED_DOMAIN = "e2e.example.com";
+
+/** What a seed's people and league carry in their names, so no two seeds share one. */
+export const seedTag = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 /** Makes the league, the commissioner and the managers, each on a team of their own, and says who
  *  they are. The admin is the deployment's own (ADMIN_EMAIL). */
@@ -32,7 +34,7 @@ export const seed = internalMutation({
   }),
   handler: async (ctx) => {
     refuseUnlessE2E();
-    const tag = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    const tag = seedTag();
     const admin = adminEmail();
     const commissioner = `commissioner-${tag}@${SEEDED_DOMAIN}`;
     const managers = Array.from({ length: SEEDED_MANAGERS }, (_, i) => `manager${i + 1}-${tag}@${SEEDED_DOMAIN}`);
@@ -43,8 +45,14 @@ export const seed = internalMutation({
   },
 });
 
+/** The user signed in as `email`, made as having opened a sign-in link, so nothing emails them one. */
+export async function openedUser(ctx: MutationCtx, email: string): Promise<Id<"users">> {
+  return await ctx.db.insert("users", { email, emailVerificationTime: Date.now() });
+}
+
 /** A league the admin makes, naming `commissioner`, who invites each of `managers`, each taking a
- *  team by taking the invite up, as people would. Shared with a Spark run's accounts (spark.ts). */
+ *  team by taking the invite up, as people would. Shared with a Spark run's accounts (spark.ts) and
+ *  test mode's test league (testLeague.ts). */
 export async function seededLeague(
   ctx: MutationCtx,
   { leagueName, maxTeams, commissioner, managers }: { leagueName: string; maxTeams: number; commissioner: string; managers: string[] },

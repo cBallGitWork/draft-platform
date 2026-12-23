@@ -8,7 +8,7 @@ import { useLiveAdmin } from "../../../src/admin/liveAdmin";
 import { FIRST_PLATFORM_SETTINGS } from "../../../convex/admin/platformSettingDefaults";
 import { changeFailedWords } from "../../../src/shared/words";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
-import { NEXT_WAIVER_RUN } from "../../support/src/admin.harness";
+import { NEXT_WAIVER_RUN, SEEDED_LEAGUE, TEST_TOKEN } from "../../support/src/admin.harness";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { failsPlainly, refusesInItsOwnWords } from "../../support/src/convexReact.harness";
@@ -34,6 +34,9 @@ const convex = vi.hoisted(() => ({
   nextDeadline: vi.fn(),
   resetLeague: vi.fn(),
   nextWaiverRun: vi.fn(),
+  seedTestLeague: vi.fn(),
+  testLeagueBots: vi.fn(),
+  signInAs: vi.fn(),
   latestTestGameweek: vi.fn(),
   playGameweek: vi.fn(),
   fullTime: vi.fn(),
@@ -48,6 +51,7 @@ vi.mock("convex/react", async () =>
       "admin/platformSettings:settings": convex.platformSettings,
       "gameweeks/matchMoves:gameweekMatches": convex.gameweekMatches,
       "gameweeks/matchMoves:log": convex.moveLog,
+      "admin/testLeague:bots": convex.testLeagueBots,
       "admin/testGameweek:latest": convex.latestTestGameweek,
     },
     mutations: {
@@ -68,6 +72,8 @@ vi.mock("convex/react", async () =>
       "admin/testMode:nextDeadline": convex.nextDeadline,
       "admin/testMode:resetLeague": convex.resetLeague,
       "admin/testMode:nextWaiverRun": convex.nextWaiverRun,
+      "admin/testLeague:seed": convex.seedTestLeague,
+      "admin/testLeague:signInAs": convex.signInAs,
       "admin/testGameweek:play": convex.playGameweek,
       "admin/testGameweek:fullTime": convex.fullTime,
     },
@@ -227,4 +233,20 @@ test("a change the server refuses resolves with the server's own words", async (
 
 test("any other failure is logged and said plainly", async () => {
   await failsPlainly({ fake: convex.approveClub, change: () => seam().approveClub(4), doing: "Approving a club", words: changeFailedWords });
+});
+
+test("S20.27: seeding a test league asks admin/testLeague:seed, and resolves with the league made", async () => {
+  convex.seedTestLeague.mockResolvedValue(SEEDED_LEAGUE);
+  expect(await seam().testLeague.seed()).toBe(SEEDED_LEAGUE);
+  expect(convex.seedTestLeague).toHaveBeenCalledWith({});
+});
+
+test("S20.28: the bots are asked of admin/testLeague:bots, and signing in as one of admin/testLeague:signInAs", async () => {
+  convex.testLeagueBots.mockReturnValue([]);
+  expect(renderHook(() => useLiveAdmin().testLeague.useBots()).result.current).toEqual([]);
+
+  convex.signInAs.mockResolvedValue({ token: TEST_TOKEN });
+  const teamId = "bots-team" as Id<"teams">;
+  expect(await seam().testLeague.signInAs(teamId)).toEqual({ token: TEST_TOKEN });
+  expect(convex.signInAs).toHaveBeenCalledWith({ teamId });
 });

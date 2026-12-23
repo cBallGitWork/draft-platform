@@ -9,6 +9,7 @@ import { FIRST_THRESHOLDS } from "../../convex/positions/positionChanges";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../convex/shared/time";
 import { miniBeta, previewSays, proLeague } from "../shared/preview";
 import type { AdminSeam, AvailabilityRow, FeedsReport, GameweekMatch, MatchMoveLogRow, PositionsQueue } from "./seam";
+import { previewTestLeague } from "./testLeague/preview";
 import { previewTestGameweek } from "./testGameweek/preview";
 
 const queue: PositionsQueue = {
@@ -118,5 +119,6 @@ export const previewAdmin: AdminSeam = {
   useTestLeagues: () => ({ leagues: [proLeague, miniBeta].map(({ leagueId, name }) => ({ leagueId, name })), more: false }),
   resetLeague: previewSays("no league was reset"),
   nextWaiverRun: previewSays("no bids settled"),
+  testLeague: previewTestLeague,
   testGameweek: previewTestGameweek,
 };

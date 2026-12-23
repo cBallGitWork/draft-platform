@@ -1,14 +1,15 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
-import { internalMutation, type MutationCtx } from "../_generated/server";
+import { internalMutation } from "../_generated/server";
 import { FEWEST_TEAMS } from "../leagues/leagueLimits";
 import { everyLeague } from "../shared/cappedRead";
 import { refuseUnlessE2E } from "../shared/e2eGate";
 import { teamsOf } from "../shared/leagueAccess";
+import { SEEDED_DOMAIN } from "../shared/testManagers";
 import { adminEmail, userByEmail } from "../signIn/allowedEmails";
 import { endSignIn } from "../signIn/deleteAccount";
-import { SEEDED_DOMAIN, seededLeague } from "./seed";
+import { openedUser, seededLeague } from "./seed";
 
 // A Spark run's throwaway accounts (Forge's bug hunt, forge#93): Forge's Cortana script makes them
 // at a run's start and clears them at its end, and calls the site's public functions as each one.
@@ -30,11 +31,6 @@ export const sparkEmail = (runId: string, index: number) => `${runId}-${letter(i
 /** Throws unless `runId` is one Cortana gives. */
 function checkRunId(runId: string): void {
   if (!RUN_ID.test(runId)) throw new Error(`"${runId}" isn't a Spark run id, such as spark-202612081200-ab12`);
-}
-
-/** The user signed in as `email`, made as having opened a sign-in link, so nothing emails them one. */
-async function openedUser(ctx: MutationCtx, email: string): Promise<Id<"users">> {
-  return await ctx.db.insert("users", { email, emailVerificationTime: Date.now() });
 }
 
 export const makeAccounts = internalMutation({

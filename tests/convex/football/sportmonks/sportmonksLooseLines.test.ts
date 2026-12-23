@@ -1,12 +1,13 @@
 import { describe, expect, test } from "vitest";
 import { FEED_TYPE } from "../../../../convex/football/commentary";
 import { commentLines } from "../../../../convex/football/sportmonks/sportmonksCommentLines";
-import { firstNamed, looseAssister, looseLine } from "../../../../convex/football/sportmonks/sportmonksLooseLines";
+import { firstNamed, looseAssister, looseLine, saysGoal } from "../../../../convex/football/sportmonks/sportmonksLooseLines";
 
 // Sportmonks' commentary in its loose words. Every line here is one it sent for a match of this season
-// (read 23 Dec 2026), but where a test says otherwise. On that day the reader was tried on all 16,505
-// lines of the 157 matches so worded: it read all but 145, nearly all naming a man the trial's lists
-// spelt another way or lacked, and none against the "Attempt saved", "blocked" or "missed" it opened with.
+// (read 23 Dec 2026), but where a test says otherwise; the two seasons before have looser words still,
+// below. On that day the reader was tried on all 16,505 lines of the 157 matches so worded: it read all
+// but 145, nearly all naming a man the trial's lists spelt another way or lacked, and none against the
+// "Attempt saved", "blocked" or "missed" it opened with.
 
 const NAMES = [
   "Kevin Schade", "Lewis Hall", "Kenny Tete", "Christos Tzolis", "Dominic Calvert-Lewin", "Ezri Konsa", "Gabriel Magalhães", "Rio Ngumoha", "Kai Havertz",
@@ -102,4 +103,47 @@ test("the match page's lines come out in our own words, an unknown one handed ba
   );
   expect(lines.map(({ text }) => text)).toEqual(["30' SHOT Levi Colwill, blocked", "30' Foul Lewis Hall"]);
   expect(unread).toEqual(["The crowd are on their feet."]);
+});
+
+// 2024/25 and 2025/26, loaded the same day, left 15,310 lines unread by the words above. With these,
+// a trial on them left 795, nearly all naming a man its lists spelt another way.
+describe("the looser words of the two seasons before", () => {
+  const OLDER = new Map([...lineup, [101, "Yehor Yarmoliuk"], [102, "Ethan Ampadu"], [103, "Danny Welbeck"], [104, "Ferdi Kadıoğlu"], [105, "Kevin Danso"], [106, "Alexander Isak"], [107, "Djed Spence"], [108, "Mateus Mané"], [109, "Bernd Leno"], [110, "Zian Flemming"], [111, "Rúben Dias"], [112, "Savinho"], [113, "Jarrod Bowen"]]);
+  const older = (text: string) => {
+    const said = looseLine(text, OLDER);
+    return said === null || said === "told" ? said : [said.type, said.man === null ? null : OLDER.get(said.man), said.assister === null ? null : OLDER.get(said.assister)];
+  };
+
+  test.each<[string, [string, string | null, string | null]]>([
+    ["Corner awarded to Chelsea after Yehor Yarmoliuk allowed the ball to go out.", [FEED_TYPE.corner, "Yehor Yarmoliuk", null]],
+    ["Corner kick awarded to Crystal Palace. The opportunity arises due to a deflection off Dan Ndoye.", [FEED_TYPE.corner, "Dan Ndoye", null]],
+    ["Danny Welbeck from Brighton and Hove Albion has secured a free kick on the offensive end.", [FEED_TYPE.freeKickWon, "Danny Welbeck", null]],
+    ["Kevin Danso of Tottenham Hotspur is fouled.", [FEED_TYPE.freeKickWon, "Kevin Danso", null]],
+    ["Fouled by Ferdi Kadioglu - Brighton & Hove Albion.", [FEED_TYPE.freeKickLost, "Ferdi Kadıoğlu", null]],
+    ["Ethan Ampadu of Leeds United has given away a penalty due to a handball in the box.", [FEED_TYPE.penaltyLost, "Ethan Ampadu", null]],
+    ["Opportunity squandered. Rúben Dias of Manchester City attempted a header from the middle of the box but didn't succeed. Savinho provided the assist with a cross following a corner kick.", [FEED_TYPE.miss, "Rúben Dias", "Savinho"]],
+    ["Attempt thwarted. Djed Spence of Tottenham Hotspur's right-footed shot from beyond the box is intercepted. The assist came from Jarrod Bowen with a cross.", [FEED_TYPE.attemptBlocked, "Djed Spence", "Jarrod Bowen"]],
+    ["Another offensive move. Alexander Isak of Newcastle United takes a shot with his right foot from the right side of the penalty area, but the goalkeeper makes a save in the middle of the goal.", [FEED_TYPE.attemptSaved, "Alexander Isak", null]],
+    ["Another offensive push! Zian Flemming from Burnley rises to head the ball from the middle of the box, but Bernd Leno, the Fulham goalkeeper, makes a great save right in the center of the goal.", [FEED_TYPE.attemptSaved, "Zian Flemming", null]],
+    ["Match halted due to an injury to Danny Welbeck from Brighton and Hove Albion.", [FEED_TYPE.startDelay, null, null]],
+    ["The pause has ended. They are set to resume play.", [FEED_TYPE.endDelay, null, null]],
+    ["The fourth referee has declared an additional four minutes of playtime.", [FEED_TYPE.addedTime, null, null]],
+  ])("%s", (text, said) => {
+    expect(older(text)).toEqual(said);
+  });
+
+  test.each(["The opening half is underway...", "Player switch - Leicester City. Danny Welbeck is being replaced by Dan Ndoye.", "Mateus Mane scores with a right-footed shot."])("told elsewhere: %s", (text) => {
+    expect(older(text)).toBe("told");
+  });
+});
+
+test("a line says a goal only where one was scored", () => {
+  expect(["Bryan Mbeumo scores with a left-footed shot.", "Score! West Ham United 2, Arsenal 5. Bukayo Saka of Arsenal successfully scores from the penalty spot."].map(saysGoal)).toEqual([true, true]);
+  expect(
+    [
+      "Opportunity squandered. Raúl Jiménez of Fulham nearly scores with a right-footed shot from the middle of the penalty area.",
+      "Goal overturned by VAR: Kai Havertz scores for Arsenal, but the goal is disallowed after a VAR review.",
+      "The game concludes with a final score of Brentford 2, Chelsea 2.",
+    ].map(saysGoal),
+  ).toEqual([false, false, false]);
 });

@@ -58,7 +58,7 @@ export function draftSteps(current: () => { t: TestConvex; leagueId: Id<"leagues
     /** The draft as the commissioner's draft room reads it. */
     read: async () => (await as(COMMISSIONER)).query(api.draft.draftStart.ofLeague, { leagueId: leagueId() }),
     /** The commissioner starts the league's draft. */
-    start: async () => (await as(COMMISSIONER)).mutation(api.draft.draftStart.start, { leagueId: leagueId() }),
+    start: async (email = COMMISSIONER) => (await as(email)).mutation(api.draft.draftStart.start, { leagueId: leagueId() }),
     pause: async (email = COMMISSIONER) => (await as(email)).mutation(api.draft.draftPause.pause, { leagueId: leagueId() }),
     resume: async (email = COMMISSIONER) => (await as(email)).mutation(api.draft.draftPause.resume, { leagueId: leagueId() }),
     /** `email` picks; the 10 seconds to undo it are left to the test. */
