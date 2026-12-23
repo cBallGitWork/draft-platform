@@ -16,7 +16,7 @@ import { assistsToAdd, type RuledAssist } from "./sportmonksAssists";
 import { SM_EVENT_TYPE } from "./sportmonksCommentary";
 import { SPORTMONKS_STAT_IDS } from "./sportmonksStats";
 import type { SportmonksEvent, SportmonksMan } from "./sportmonksMatch";
-import { SM_STATE, SPORTMONKS } from "./sportmonksRaw";
+import { SM_STATE, SPORTMONKS, type RawPeriod } from "./sportmonksRaw";
 
 /** The catalogue stats worked out here, as statCatalogueList.ts names them. */
 export const WORKED_OUT = {
@@ -51,6 +51,15 @@ export function halfTimeReached(stateId: number): boolean {
   return !BEFORE_HALF_TIME.has(stateId);
 }
 
+/** What Sportmonks calls a match's second half among its `periods`. */
+const SECOND_HALF = "2nd-half";
+
+/** Whether a read shows the second half begun: a match stopped early says nothing by its state of
+ *  how far it got. One stopped at half-time itself reads as not having reached it. */
+export function secondHalfStarted(periods: readonly RawPeriod[] | undefined): boolean {
+  return periods?.some(({ description }) => description === SECOND_HALF) ?? false;
+}
+
 /** Each statistic type id and the catalogue stats it fills: one type can fill two (TACKLES). */
 const STATS_BY_TYPE: ReadonlyMap<number, readonly string[]> = Object.entries(SPORTMONKS_STAT_IDS).reduce((byType, [stat, typeId]) => {
   byType.set(typeId, [...(byType.get(typeId) ?? []), stat]);
@@ -63,7 +72,7 @@ export interface SportmonksMatchRead {
   /** Sportmonks' ids for the home and away sides. */
   homeTeamId: number;
   awayTeamId: number;
-  /** Whether the match has reached half-time (`halfTimeReached`). */
+  /** Whether the match has reached half-time (`halfTimeReached`, `secondHalfStarted`). */
   halfTime: boolean;
   men: readonly SportmonksMan[];
   /** In the order they happened (sportmonksMatch.ts's order). */

@@ -16,7 +16,7 @@ import { ruledAssist, scoreRead, sideRunFields, sportmonksEvent, sportmonksLineu
 import { getData, liveFixturesUrl, MULTI_FIXTURES_MAX, sides, sportmonksToken } from "./sportmonks";
 import { calledNeverPlayed, mapSportmonksMatch, type SportmonksMatch } from "./sportmonksMatch";
 import { blankGoalAssists, settledByStats, type RuledAssist } from "./sportmonksAssists";
-import { goalsOf, halfTimeReached, sportmonksPlayerStats } from "./sportmonksPlayerStats";
+import { goalsOf, halfTimeReached, secondHalfStarted, sportmonksPlayerStats } from "./sportmonksPlayerStats";
 import { SPORTMONKS, type RawFixture } from "./sportmonksRaw";
 import type { ScoreRead } from "../scoreReads";
 import { stillPlaying, upsertScore } from "../matchScores";
@@ -218,8 +218,9 @@ async function writeLiveMatch(ctx: ActionCtx, competition: number, fixtureCode: 
  *  that it couldn't map. `records` works out its men's stats, apart, for `onPlayerStats`: the score
  *  and lineups are written first, so a match whose stats can't be worked out still shows. A match
  *  Sportmonks calls abandoned or awarded is marked never played first (S05.6, S05.70), and `records`
- *  is null: nobody's stats in it count. One the admin took that mark off counts as played to where it
- *  stopped (S05.46). The live tick's and late stats' alike (sportmonksLateStats.ts). */
+ *  is null: nobody's stats in it count. One the admin took that mark off is over where it stopped, and
+ *  its men have their stats again (S05.46), but no result, nor half-time's unless the second half
+ *  began: whether a match cut short gives those is Craig's to say. The live tick's and late stats' alike (sportmonksLateStats.ts). */
 export async function storeMatch(
   ctx: ActionCtx,
   competition: number,
@@ -233,7 +234,8 @@ export async function storeMatch(
   const mark = called === null ? null : await ctx.runMutation(internal.match.abandonedMatches.calledByFeed, { fixtureCode, called });
   const match = mapSportmonksMatch(raw);
   const { men, events } = match;
-  const score = mark === "kept" ? scoreWhenStopped(match) : match.score;
+  const kept = mark === "kept";
+  const score = kept && called === "abandoned" ? scoreWhenStopped(match) : match.score;
   const ruledAssists = await ctx.runMutation(internal.football.sportmonks.sportmonksLive.writeMatch, {
     competition,
     score,
@@ -246,12 +248,22 @@ export async function storeMatch(
   if (mark === "marked") return { score, records: null };
   const records = () => {
     const { home, away } = sides(raw);
-    return sportmonksPlayerStats({ score, homeTeamId: home, awayTeamId: away, halfTime: halfTimeReached(raw.state_id), men, events, ruledAssists });
+    return sportmonksPlayerStats({
+      // As one still being played: no result, and an awarded score needn't be what its goals come to.
+      score: kept ? { ...score, state: "live" } : score,
+      homeTeamId: home,
+      awayTeamId: away,
+      halfTime: kept ? secondHalfStarted(raw.periods) : halfTimeReached(raw.state_id),
+      men,
+      events,
+      ruledAssists,
+    });
   };
   return { score, records };
 }
 
-/** A match's score as its goals left it, over: Sportmonks sends an awarded one's as given, not played. */
+/** An abandoned match's score as its goals left it, over: it is read with none (sportmonksMatch.ts). An
+ *  awarded one's stays as given, as the six-hourly read writes it and the table counts it. */
 function scoreWhenStopped({ score, events }: SportmonksMatch): ScoreRead {
   const goals = goalsOf({ score: { ...score, state: "live" }, events });
   const scoredBy = (side: "home" | "away") => goals.filter((goal) => goal.side === side).length;

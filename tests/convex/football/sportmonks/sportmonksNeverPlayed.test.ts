@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../../../../convex/_generated/api";
 import { SPORTMONKS_TOKEN_ENV } from "../../../../convex/football/sportmonks/sportmonks";
 import { SM_STATE, type RawFixture } from "../../../../convex/football/sportmonks/sportmonksRaw";
+import { WORKED_OUT } from "../../../../convex/football/sportmonks/sportmonksPlayerStats";
 import { gameweekEnd } from "../../../../convex/gameweeks/gameweekEnd";
 import { matchWords, unabandonedSubject } from "../../../../convex/mail/letterWords";
 import { LIVE_WINDOW_MS } from "../../../../convex/shared/dueMatches";
@@ -29,6 +30,13 @@ const awarded = (raw: RawFixture) => {
   raw.state_id = SM_STATE.awarded;
   for (const score of raw.scores ?? []) score.score.goals = score.score.participant === "away" ? 3 : 0;
 };
+
+/** The score each shows once the admin takes its mark off: an abandoned one's as its goals left it,
+ *  an awarded one's as given. */
+const UNMARKED = [
+  ["abandoned", abandoned, { homeGoals: 2, awayGoals: 1 }],
+  ["awarded", awarded, { homeGoals: 0, awayGoals: 3 }],
+] as const;
 
 const marksOf = (t: TestConvex) => t.run((ctx) => ctx.db.query("abandonedMatches").collect());
 const recordsOf = (t: TestConvex) => t.run((ctx) => ctx.db.query("playerMatchStats").collect());
@@ -106,10 +114,7 @@ describe("a match read as it is played", () => {
     expect(await statusOfMatch(t)).toBe("locked");
   });
 
-  test.each([
-    ["abandoned", abandoned],
-    ["awarded", awarded],
-  ])("S05.46: the admin's undo of an %s match stands over the next reads, its stats back and its score as its goals left it", async (_, change) => {
+  test.each(UNMARKED)("S05.46: the admin's undo of an %s match stands over the next reads, its stats back, an abandoned one's score as its goals left it and an awarded one's as given", async (_, change, score) => {
     await runAt("tick", LEAGUE_LIVE_READ, liveRead());
     await runAt("tick", next, liveRead(change));
     const admin = await actingAs(t, ADMIN);
@@ -117,7 +122,7 @@ describe("a match read as it is played", () => {
 
     await runAt("tick", next + MINUTE_MS, liveRead(change));
     expect(await marksOf(t)).toEqual([]);
-    expect(await scoreOf(t)).toMatchObject({ state: "fullTime", homeGoals: 2, awayGoals: 1 });
+    expect(await scoreOf(t)).toMatchObject({ state: "fullTime", ...score });
     expect((await recordsOf(t)).find(({ playerCode }) => playerCode === HULL_SCORER)?.stats.goals_scored).toBe(2);
     expect(await statusOfMatch(t)).toBe("complete");
     await elapse(t, 2 * HOUR_MS);
@@ -126,6 +131,31 @@ describe("a match read as it is played", () => {
     // Marked by him again, his newest say is what the feed's then agrees with.
     await admin.mutation(api.match.abandonedMatches.mark, { fixtureCode: HULL_EVERTON });
     expect(await t.run((ctx) => ctx.db.query("abandonedMarksTakenBack").collect())).toEqual([]);
+  });
+
+  /** Abandoned at 1-0 in the first half: Kyogo's first goal, and nothing after it. */
+  const stoppedEarly = (raw: RawFixture) => {
+    abandoned(raw);
+    raw.events = raw.events!.filter(({ minute }) => minute! <= 30);
+    raw.periods = raw.periods!.slice(0, 1);
+  };
+  const RESULT = [WORKED_OUT.wins, WORKED_OUT.draws, WORKED_OUT.losses, WORKED_OUT.winningGoal];
+  const HALF_TIME = [WORKED_OUT.cleanSheetHalfTime, WORKED_OUT.goalsConcededHalfTime];
+
+  test.each([
+    ["in the first half", stoppedEarly, { homeGoals: 1, awayGoals: 0 }, []],
+    ["in the second half", abandoned, { homeGoals: 2, awayGoals: 1 }, HALF_TIME],
+    ["in the second half and awarded", awarded, { homeGoals: 0, awayGoals: 3 }, HALF_TIME],
+  ])("S05.46: unmarked, a match stopped %s gives its men no result or winning goal, and half-time's stats only once the second half began", async (_, change, score, given) => {
+    await runAt("tick", LEAGUE_LIVE_READ, liveRead());
+    await runAt("tick", next, liveRead(change));
+    await (await actingAs(t, ADMIN)).mutation(api.match.abandonedMatches.unmark, { fixtureCode: HULL_EVERTON });
+    await runAt("late", next + LIVE_WINDOW_MS, liveRead(change));
+
+    const starters = (await recordsOf(t)).filter(({ started }) => started);
+    expect(starters.find(({ playerCode }) => playerCode === HULL_SCORER)?.stats).toMatchObject({ appearances: 1, minutes: 67 });
+    expect(await scoreOf(t)).toMatchObject({ state: "fullTime", ...score });
+    for (const { stats } of starters) expect([...RESULT, ...HALF_TIME].filter((stat) => stat in stats)).toEqual(given);
   });
 
   /** The six-hourly read gives the match a new date, `days` on, and says so. */
@@ -219,5 +249,28 @@ describe("the six-hourly read", () => {
     await sync(t, { season: season(SM.oldFirm, abandoned), premierLeague: called });
     expect((await syncs(t)).map(({ outcome }) => outcome.ok)).toEqual([true, true]);
     expect((await marksOf(t)).map(({ fixtureCode, by, at }) => ({ fixtureCode, by, at }))).toEqual([{ fixtureCode: SM.oldFirm + PL_SHIFT, by: undefined, at: LIVE_NOW }]);
+  });
+
+  test.each(UNMARKED)("S05.46: once the admin takes the mark off an %s match, the live read and this one agree on its score", async (_, change, score) => {
+    vi.stubEnv("ADMIN_EMAIL", ADMIN);
+    const t = freshConvex();
+    const fixtureCode = SM.oldFirm + PL_SHIFT;
+    const premierLeague = season(SM.oldFirm, change);
+    const held = () => t.run((ctx) => ctx.db.query("matchScores").withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode)).unique());
+    await premierLeagueOn(t);
+    await sync(t, { premierLeague });
+    await elapse(t, 0);
+    await (await actingAs(t, ADMIN)).mutation(api.match.abandonedMatches.unmark, { fixtureCode });
+
+    vi.advanceTimersByTime(MINUTE_MS);
+    const [scottish] = fullTimeRead().data;
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ data: [scottish, { ...liveRead(change).data[0], id: fixtureCode }] })));
+    await t.action(internal.football.sportmonks.sportmonksLive.tick, {});
+    expect(await held()).toMatchObject({ state: "fullTime", ...score });
+
+    vi.advanceTimersByTime(6 * HOUR_MS);
+    await sync(t, { premierLeague });
+    expect((await syncs(t)).at(-1)?.outcome.ok).toBe(true);
+    expect(await held()).toMatchObject({ state: "fullTime", ...score });
   });
 });

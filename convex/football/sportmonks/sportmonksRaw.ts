@@ -52,7 +52,8 @@ export interface RawTeam {
 }
 export interface RawParticipant { id: number; name?: string | null; meta?: { location?: string } }
 export interface RawScore { description: string; score: { goals: number; participant: string } }
-export interface RawPeriod { ticking?: boolean; minutes?: number | null }
+/** One period of a match, "1st-half" or "2nd-half", sent once it begins. */
+export interface RawPeriod { description?: string; ticking?: boolean; minutes?: number | null }
 export interface RawDetail { type_id: number; data?: { value?: unknown } }
 export interface RawLineup {
   player_id: number;
