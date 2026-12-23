@@ -4,14 +4,14 @@
 
 import type { Id } from "../../convex/_generated/dataModel";
 import type { LetterSummary } from "../../convex/mail/mail";
-import { LATEST_LETTERS } from "../../convex/mail/mailLimits";
+import { LATEST_LETTERS, UNREAD_COUNTED } from "../../convex/mail/mailLimits";
 import { startingName } from "../../convex/mail/letterWords";
 import { deadlineLetter } from "../../convex/mail/deadlineLetterWords";
 import { screenMoment } from "../../convex/shared/moments";
 import { HOUR_MS } from "../../convex/shared/time";
 import type { LetterOffer } from "../../convex/trades/letterOffer";
 import { nextStep, type TopBarState } from "../frame/topBar/topBarState";
-import { manager, previewChristmasBreak, previewGameweek, previewManagerNames, previewSays, previewTeamNames, proLeague } from "../shared/preview";
+import { manager, previewChristmasBreak, previewAtLimits, previewGameweek, previewManagerNames, previewSays, previewTeamNames, proLeague } from "../shared/preview";
 import { previewOfferToYou } from "../trades/preview";
 import type { MailSeam } from "./seam";
 
@@ -111,7 +111,8 @@ export const previewMail: MailSeam = {
 };
 
 const unreadLetters = previewLetters.filter((each) => !each.read);
-const unreadMail = unreadLetters.length;
+// At the limits the menu's count is its longest, "99+", so the top bar is as full as it gets.
+const unreadMail = previewAtLimits ? UNREAD_COUNTED + 1 : unreadLetters.length;
 // The preview's lineup locks more than a day off (myTeam/tactics/preview.ts), so it isn't due yet,
 // and no letter waits on him (previewLatestMail's Needs you is empty).
 export const previewTopBar: TopBarState = { unreadMail, next: nextStep({ unreadMail, lineupDue: false, waiting: null }) };

@@ -8,7 +8,7 @@ import type { Asked } from "../ui/ConfirmButton";
 import { Loading, PAGE_STACK, PageSection, Panel, PanelNote } from "../ui/Panel";
 import { LeagueHeading } from "../leagues/LeagueLinks";
 import { PatchNotesLink } from "../patches/PatchBanner";
-import { sectionTabClasses } from "../ui/SectionTabs";
+import { SectionTabButtons } from "../ui/SectionTabs";
 import { StatOptions } from "../ui/StatBox";
 import { useRulesEdits, type RulesView } from "../rules/rulesEdits";
 import { SaveBar } from "../rules/SaveBar";
@@ -85,13 +85,7 @@ function AdminsEditor({ seam, view }: { seam: ScoringSeam; view: ScoringView }) 
   const [tab, setTab] = useState<EditorTab>("live");
   return (
     <>
-      <div role="group" aria-label={editorTabsLabel} className="flex flex-wrap bg-panel shadow-panel-top">
-        {EDITOR_TABS.map((each) => (
-          <button key={each} type="button" aria-pressed={tab === each} data-status={tab === each ? "active" : undefined} onClick={() => setTab(each)} className={sectionTabClasses}>
-            {TAB_WORDS[each]}
-          </button>
-        ))}
-      </div>
+      <SectionTabButtons label={editorTabsLabel} tabs={EDITOR_TABS} words={TAB_WORDS} chosen={tab} choose={setTab} />
       {tab === "live" ? <Editor key="live" view={view} save={seam.save} removes={false} bar={{ savedWords, asked: saveLiveAsked }} /> : <DraftEditor key="draft" seam={seam} view={view} />}
       <VersionsPanel versions={view.versions} withdraw={seam.withdraw} />
     </>

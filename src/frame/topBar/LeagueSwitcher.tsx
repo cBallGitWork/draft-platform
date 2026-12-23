@@ -9,14 +9,15 @@ import { LEAGUES_PATH } from "../../leagues/paths";
 import { LEAGUES_TITLE, rolesWords } from "../../leagues/words";
 import { useChange } from "../../shared/useChange";
 import { LeaveLeague } from "./LeaveLeague";
-import { Problem } from "../../ui/Panel";
+import { Problem, TOP_BAR_GIVES } from "../../ui/Panel";
 import { HOME_PATH } from "../menu";
 import { allLeaguesWords, currentLeagueLabel } from "../words";
 
 // On a phone the league takes its own row under the name, Continue and Sign out, above the menu.
-const placementClasses = "order-last w-full border-t border-bar-rule lg:order-none lg:w-auto lg:border-t-0 lg:border-l";
+// On the desk a long name is cut before the bar wraps.
+const placementClasses = `order-last w-full border-t border-bar-rule lg:order-none lg:w-auto lg:basis-bar-league lg:border-t-0 lg:border-l ${TOP_BAR_GIVES}`;
 const toggleClasses =
-  "flex min-h-tap w-full items-center justify-between gap-2 px-4 text-lead font-semibold hover:bg-stepper aria-expanded:bg-stepper";
+  "flex min-h-tap w-full items-center justify-between gap-2 px-4 text-lead font-semibold hover:bg-stepper lg:px-3 aria-expanded:bg-stepper";
 const choiceClasses =
   "flex min-h-tap w-full flex-col justify-center px-3 py-1 text-left text-soft hover:text-fact " +
   "aria-current:text-fact aria-current:shadow-current-edge";
@@ -69,8 +70,14 @@ export function LeagueSwitcher({
   if (!current) throw new Error(`The league the app is in, ${session.currentLeagueId}, isn't one of ${session.email}'s`);
 
   const teamName = current.teamName;
+  // Its full name on hover, for when it's cut.
+  const name = (
+    <span title={current.name} className="truncate">
+      {current.name}
+    </span>
+  );
   if (theirs.length === 1 && teamName === null) {
-    return <span className={`flex min-h-tap items-center px-4 text-lead font-semibold ${placementClasses}`}>{current.name}</span>;
+    return <span className={`flex min-h-tap items-center px-4 text-lead font-semibold lg:px-3 ${placementClasses}`}>{name}</span>;
   }
 
   const switchTo = async (leagueId: Id<"leagues">) => {
@@ -94,10 +101,8 @@ export function LeagueSwitcher({
         }}
         className={toggleClasses}
       >
-        <span>
-          <span className="sr-only">{currentLeagueLabel}</span> {current.name}
-        </span>
-        <svg aria-hidden="true" viewBox="0 0 10 6" className="h-caret-height w-caret-width fill-current">
+        <span className="sr-only">{currentLeagueLabel}</span> {name}
+        <svg aria-hidden="true" viewBox="0 0 10 6" className="h-caret-height w-caret-width shrink-0 fill-current">
           <path d="M0 0h10L5 6z" />
         </svg>
       </button>

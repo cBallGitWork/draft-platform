@@ -6,6 +6,7 @@ import type { LeagueSettings } from "../../convex/rules/leagueSettingsPart";
 import { BackToLeagues } from "../leagues/LeagueLinks";
 import { Loading, PAGE_STACK, PageSection, Panel, PanelNote } from "../ui/Panel";
 import { PlateTabs } from "../ui/PlateTabs";
+import { SectionTabButtons } from "../ui/SectionTabs";
 import { SETTINGS_DRAFT_HASH } from "./paths";
 import { useRulesEdits, type RulesEdits } from "../rules/rulesEdits";
 import { useDraftStartEdit, type DraftStartEdit } from "./DraftStartRow";
@@ -55,17 +56,40 @@ import {
  *  two (spec/09), the squad's make-up and each area's limits on the pitch (spec/03; #341, S03.10), how the draft runs and when
  *  it starts (spec/04; #1087, #1476), how waivers run, beside the waiver order (spec/08; #1200),
  *  how trades do (spec/08; #383), and the commissioner's draft order, which saves at once. The way
- *  back to Your leagues sits beside the league's name, as on the league's other runner pages (#2348). */
-export function SettingsPage({ league, seam, inCurrentLeague }: { league: LeagueSummary; seam: LeagueSettingsSeam; inCurrentLeague: boolean }) {
+ *  back to Your leagues sits beside the league's name, as on the league's other runner pages (#2348).
+ *  `inSection` under the Commissioner section's title plate, which names the league, so its tabs are
+ *  a row of their own (docs/design/approved/settings/1440-commissioner.png). */
+export function SettingsPage({
+  league,
+  seam,
+  inCurrentLeague,
+  inSection = false,
+}: {
+  league: LeagueSummary;
+  seam: LeagueSettingsSeam;
+  inCurrentLeague: boolean;
+  inSection?: boolean;
+}) {
   // The settings are asked again each minute (liveSettings.ts), and the next minute's load mustn't
   // unmount the editor and throw its unsaved edits away; another league's loads afresh.
   const view = useLastLoaded(seam.useSettings(league.leagueId), league.leagueId);
   // The draft room's "Change the start" opens the Draft tab (SETTINGS_DRAFT_HASH; #1476).
   const hash = useRouterState({ select: (state) => state.location.hash });
   const [tab, choose] = useState<SettingsTab>(hash === SETTINGS_DRAFT_HASH ? "draft" : "fixtures");
+  const tabs = { label: settingsTabsLabel, tabs: SETTINGS_TABS, words: settingsTabWords, chosen: tab, choose };
+  const body =
+    view === undefined ? <Loading>{loadingWords}</Loading> : <Editor league={league} seam={seam} view={view} tab={tab} choose={choose} inCurrentLeague={inCurrentLeague} />;
+  if (inSection) {
+    return (
+      <div className={PAGE_STACK}>
+        <SectionTabButtons {...tabs} />
+        {body}
+      </div>
+    );
+  }
   const aside = (
     <>
-      <PlateTabs label={settingsTabsLabel} tabs={SETTINGS_TABS} words={settingsTabWords} chosen={tab} choose={choose} />
+      <PlateTabs {...tabs} />
       <span className="flex items-center gap-4 self-center">
         <span className="text-soft">{league.name}</span>
         <BackToLeagues className="lg:min-h-0" />
@@ -74,7 +98,7 @@ export function SettingsPage({ league, seam, inCurrentLeague }: { league: League
   );
   return (
     <PageSection title={SETTINGS_TITLE} aside={aside} className={PAGE_STACK}>
-      {view === undefined ? <Loading>{loadingWords}</Loading> : <Editor league={league} seam={seam} view={view} tab={tab} choose={choose} inCurrentLeague={inCurrentLeague} />}
+      {body}
     </PageSection>
   );
 }

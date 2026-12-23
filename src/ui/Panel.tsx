@@ -2,6 +2,7 @@ import { useId, type ReactNode } from "react";
 import type { Ink } from "../../convex/football/clubColours";
 import type { TeamPaint } from "../../convex/shared/teamColours";
 import { closeGlyph } from "../shared/controls/words";
+import { usePageTabs } from "./pageTabs";
 
 // The pieces the screens' panels share (plate.md, Shape and Colour roles).
 
@@ -17,7 +18,8 @@ const PAGE_TITLE_ID = "page-title";
  *  plate's far end, and `className` is the caller's own (a single panel passes `bg-panel`).
  *  `plate={false}` keeps the title for screen readers only, on a page whose approved picture
  *  draws no title plate (the matchup's: its score band sits straight under the top bar). `paint`
- *  puts a team's page in its colours (spec/12 S12.25): the plate in its first, over its stripe. */
+ *  puts a team's page in its colours (spec/12 S12.25): the plate in its first, over its stripe. The
+ *  tabs of the menu's section it is in, if it has any, sit in the plate or under it (pageTabs.tsx). */
 export function PageSection({
   title,
   aside,
@@ -33,19 +35,36 @@ export function PageSection({
   className?: string;
   children?: ReactNode;
 }) {
+  const section = usePageTabs();
+  const plateAside = section?.inPlate ? (
+    <>
+      {section.tabs}
+      {aside}
+    </>
+  ) : (
+    aside
+  );
+  const head = plate ? (
+    <>
+      <PageTitle aside={plateAside} paint={paint}>
+        {title}
+      </PageTitle>
+      {paint !== undefined && <TeamStripe colours={paint.stripe} />}
+    </>
+  ) : (
+    <h1 id={PAGE_TITLE_ID} className="sr-only">
+      {title}
+    </h1>
+  );
   return (
     <section aria-labelledby={PAGE_TITLE_ID} className={className}>
-      {plate ? (
-        <>
-          <PageTitle aside={aside} paint={paint}>
-            {title}
-          </PageTitle>
-          {paint !== undefined && <TeamStripe colours={paint.stripe} />}
-        </>
+      {section?.inPlate === false ? (
+        <div className={PAGE_STACK}>
+          <div>{head}</div>
+          {section.tabs}
+        </div>
       ) : (
-        <h1 id={PAGE_TITLE_ID} className="sr-only">
-          {title}
-        </h1>
+        head
       )}
       {children}
     </section>
@@ -217,6 +236,13 @@ export const PANEL_COLUMNS = "grid items-start gap-2 lg:grid-cols-2";
  *  apart because the signed-in frame puts the row inside the bar. */
 export const TOP_BAR = "bg-bar shadow-bevel-bar";
 export const TOP_BAR_ROW = "flex flex-wrap items-stretch";
+/** On the desk, a part whose words can run long (the league's name, the next job) gives way so the
+ *  bar stays one row: as wide as its words where there's room, else cut, down to the basis its
+ *  caller sets, before anything wraps. It takes the bar's spare room ahead of the gap in its middle. */
+export const TOP_BAR_GIVES = "lg:max-w-max lg:min-w-0 lg:grow-99";
+/** A plain link or button at the bar's right end: Guide, Feedback, Account and Sign out, smaller and
+ *  closer on the desk, as the approved pictures draw them. */
+export const TOP_BAR_LINK = "flex min-h-tap items-center whitespace-nowrap px-4 text-lead lg:px-1.5 lg:text-data lg:last:pr-4";
 
 /** A muted line saying something is still loading or being searched for, announced to screen
  *  readers; `className` adds the caller's spacing. */
