@@ -13,10 +13,10 @@ import { PointsFigure } from "../ui/PointsFigure";
 import { WaiverAction } from "../playerCard/WaiverAction";
 import { playerCardPath } from "../playerCard/paths";
 import { ClubTag } from "../ui/ClubName";
-import { OwnerName } from "../ui/OwnerName";
 import { CloseButton, Panel } from "../ui/Panel";
 import { PositionChip } from "../ui/PositionChip";
 import { ShortlistStar } from "../ui/StarRating";
+import { HeldBy } from "./HeldBy";
 import type { ListedPlayer, Period, ScoutingSeam } from "./seam";
 import {
   closePanelLabel,
@@ -25,7 +25,6 @@ import {
   figureWords,
   noRoleFitYetWords,
   noSeasonPointsWords,
-  onWaiversWords,
   panelMinutesWords,
   panelSeasonPointsWords,
   pickSecondWords,
@@ -110,6 +109,7 @@ export function SelectedPlayer({
   close: () => void;
 }) {
   const main = cardOpensAt(player.positions);
+  const minute = useMinute();
   useEscapeCloses(close);
   const title = (
     <span className="flex items-center gap-2">
@@ -117,7 +117,9 @@ export function SelectedPlayer({
       <span title={player.fullName}>{player.name}</span>
       {shortlisted && <ShortlistStar label={shortlistedLabel} />}
       <ClubTag club={player.club} className="font-normal text-soft" />
-      <span className="font-normal">{player.onWaivers === null ? <OwnerName teamName={player.ownerTeamName} /> : onWaiversWords(player.onWaivers.firstRun)}</span>
+      <span className="font-normal">
+        <HeldBy player={player} minute={minute} />
+      </span>
     </span>
   );
   return (

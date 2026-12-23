@@ -16,12 +16,12 @@ import { squadRefusals } from "../squads/squads";
 import { seasonPointsIn } from "../stats/seasonPoints";
 import { seasonRules } from "../rules/rulesHistory";
 import { bidsClosedWords } from "./bidsClosedWords";
+import { waiverRowOf } from "./onWaivers";
 import { bidsClosedAt, firstRunsAt, type RunAhead } from "./runsAhead";
 import { undraftedHeldWords } from "./undraftedWords";
 import { outOfLockFor, waiversOpenFor } from "./waiverLock";
 import { CLAIMS_PER_TEAM_MOST } from "./waiverLimits";
 import { waiverClockOf } from "./waiverClock";
-import { waiverRowOf } from "./waiverPlayers";
 import { dropRefusals } from "./waivers";
 
 // A manager's waiver claims (#1198, spec/08 Waivers and free agency): as many as he likes, ranked,
@@ -33,16 +33,16 @@ import { dropRefusals } from "./waivers";
 
 export const claimRefusals = {
   notDrafted: dropRefusals.notDrafted,
-  locked: "Claims can't be put in from the deadline until the gameweek's last match is over.",
-  notOnWaivers: (name: string) => `${name} isn't on waivers.`,
+  locked: "Bids are closed from the deadline until the gameweek's last match is over.",
+  notOnWaivers: (name: string) => `${name} isn't up for bids.`,
   closed: bidsClosedWords,
   playerGone: squadRefusals.playerGone,
   noPosition: (name: string) => `${name} has no position yet.`,
   dropNotYours: dropRefusals.notYours,
-  twice: "You have that claim in already.",
-  tooMany: `You have ${CLAIMS_PER_TEAM_MOST} claims in, the most a team can: withdraw one before putting in another.`,
-  notYours: "That claim isn't one of your pending claims.",
-  claimsChanged: "Your claims changed since you opened them, so their order wasn't saved.",
+  twice: "You have that bid in already.",
+  tooMany: `You have ${CLAIMS_PER_TEAM_MOST} bids in, the most a team can: withdraw one before putting in another.`,
+  notYours: "That bid isn't one of yours still waiting.",
+  claimsChanged: "Your bids changed since you opened them, so their order wasn't saved.",
 };
 
 /** The most claims a league holds that one read takes: every team at its ceiling (#1609), so the

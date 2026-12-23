@@ -8,6 +8,7 @@ import { LEAGUES_READ_MOST, takeAllOrThrow } from "../shared/cappedRead";
 import { placeOf } from "../squads/squadPlace";
 import { deadlinePassedSince, type LeagueDeadlines } from "../gameweeks/deadline";
 import { closeOffersHolding } from "../trades/tradeClose";
+import { waiverRowOf } from "./onWaivers";
 import { WAIVER_MS } from "./waiverLimits";
 
 // Who is on waivers in a league (#1197, spec/08 Waivers and free agency): a row in waiverPlayers
@@ -15,14 +16,6 @@ import { WAIVER_MS } from "./waiverLimits";
 // hours; a player new to the Premier League once the league's draft is over, and those nobody
 // drafted when the league's draft setting says waivers (spec/04), go there for the next run, as
 // does every free agent at a deadline (backOnWaivers.ts, #1478).
-
-/** The player's waiver row in the league, or null while he isn't on waivers. */
-export function waiverRowOf(ctx: QueryCtx, leagueId: Id<"leagues">, playerCode: number): Promise<Doc<"waiverPlayers"> | null> {
-  return ctx.db
-    .query("waiverPlayers")
-    .withIndex("by_leagueId_and_playerCode", (q) => q.eq("leagueId", leagueId).eq("playerCode", playerCode))
-    .unique();
-}
 
 /** The most players on waivers in one league one read takes: Claude's sizing, far above a week's
  *  drops and new Premier League players, and above the whole Premier League for those put back at

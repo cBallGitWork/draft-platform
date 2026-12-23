@@ -7,6 +7,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { SHORTLIST_MOST } from "../../../../convex/scouting/shortlist";
 import { shortlistRefusals } from "../../../../convex/scouting/shortlistWords";
+import { DAY_MS, MINUTE_MS } from "../../../../convex/shared/time";
 import { previewGameMode } from "../../../../src/shared/preview";
 import { freeAgentWords } from "../../../../src/shared/words";
 import { SCOUTING_PATH } from "../../../../src/frame/menu";
@@ -26,6 +27,7 @@ import {
   SHORTLIST_TITLE,
   shortlistListLabel,
 } from "../../../../src/scouting/shortlist/words";
+import { onWaiversWords } from "../../../../src/scouting/words";
 import { ARSENAL } from "../../../support/convex/footballRows.harness";
 import type { ShortlistData } from "../../../support/src/shortlist.harness";
 import { shortlisted } from "../../../support/src/shortlist.harness";
@@ -52,6 +54,16 @@ describe("on Scouting", () => {
 
     await userEvent.click(within(rows[1]).getByRole("link", { name: "Saka" }));
     expect(app.path()).toBe(playerCardPath(league.leagueId, SAKA.code));
+  });
+
+  it.each([
+    { name: "still to settle, when they do", at: Date.now() + DAY_MS, closed: false },
+    { name: "closed but not settled, that they have (S08.39)", at: Date.now() - 2 * MINUTE_MS, closed: true },
+  ])("S08.35: a released player is said to be released as the list says it, never a free agent: his bids $name", async ({ at, closed }) => {
+    const firstRun = { at, skippedIf: null };
+    openScouting({ players: [{ ...RICE, onWaivers: { firstRun } }] });
+    const row = within(await shortlistPanel()).getByRole("listitem");
+    expect([within(row).queryByText(onWaiversWords(firstRun, closed)), within(row).queryByText(freeAgentWords)]).toEqual([expect.anything(), null]);
   });
 
   it("says a player who has left the Premier League has", async () => {

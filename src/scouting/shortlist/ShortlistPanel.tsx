@@ -5,8 +5,9 @@ import type { Change } from "../../shared/refusal";
 import { Loading, Panel, PanelNote, Problem, Status } from "../../ui/Panel";
 import { playerCardPath } from "../../playerCard/paths";
 import { useChange } from "../../shared/useChange";
-import { OwnerName } from "../../ui/OwnerName";
+import { useMinute } from "../../shared/useMinute";
 import { ClubTag } from "../../ui/ClubName";
+import { HeldBy } from "../HeldBy";
 import type { QueueFromShortlist, ShortlistSeam } from "./seam";
 import {
   addToQueueNamedLabel,
@@ -32,6 +33,7 @@ export function ShortlistPanel({ leagueId, seam }: { leagueId: Id<"leagues">; se
   // Not while it loads either, so the button never shows for a moment after the draft (S04.32).
   const draftNotOver = seam.useDraftNotOver(leagueId) === true;
   const change = useChange();
+  const minute = useMinute();
   const [done, setDone] = useState<string | null>(null);
   if (players === null) return null;
   /** Makes the change, saying `made` once it is. */
@@ -50,7 +52,7 @@ export function ShortlistPanel({ leagueId, seam }: { leagueId: Id<"leagues">; se
         <ul aria-label={shortlistListLabel}>
           {players.map((player) => (
             <li key={player.code} className="flex items-center justify-between gap-2 border-t border-panel-rule px-3 py-1">
-              <span className="flex flex-wrap items-baseline gap-x-2">
+              <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 wrap-anywhere">
                 <Link to={playerCardPath(leagueId, player.code)} title={player.fullName} className="inline-flex min-h-tap min-w-tap items-center font-semibold">
                   {player.name}
                 </Link>
@@ -58,10 +60,10 @@ export function ShortlistPanel({ leagueId, seam }: { leagueId: Id<"leagues">; se
                 {player.gone ? (
                   <span className="text-event">{goneWords}</span>
                 ) : (
-                  <OwnerName teamName={player.ownerTeamName} />
+                  <HeldBy player={player} minute={minute} />
                 )}
               </span>
-              <span className="flex gap-2">
+              <span className="flex shrink-0 gap-2 whitespace-nowrap">
                 {draftNotOver && (
                   <button
                     type="button"

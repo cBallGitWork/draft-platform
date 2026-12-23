@@ -10,6 +10,7 @@ import { takeAllOrThrow } from "../shared/cappedRead";
 import { memberOf, ownTeam, playerOrRefuse, refuse, teamsOf } from "../shared/leagueAccess";
 import { clubByCode, clubOf, hasLeft, heldPlayerByCode } from "../shared/players";
 import { ownerOf } from "../squads/squadPlace";
+import { onWaiversShape, unownedOnWaivers, type WithFirstRun } from "../waivers/onWaivers";
 
 // The shortlist (spec/19, The shortlist; #374): a manager's own list of players for the season, in
 // Scouting. It is private to him, kept by the team he runs: no other team, nor the commissioner, can
@@ -30,12 +31,12 @@ export const ownListPlayer = v.object({
   name: v.string(),
   fullName: v.string(),
   club: clubRecord,
-  /** The team in this league that owns him, or null for a free agent. */
+  /** The team in this league that owns him, or null for nobody's. */
   ownerTeamName: v.union(v.string(), v.null()),
   /** The feed no longer sends him: he has left the Premier League since he was listed. */
   gone: v.boolean(),
 });
-export type OwnListPlayer = Infer<typeof ownListPlayer>;
+type OwnListPlayer = Infer<typeof ownListPlayer>;
 
 /** The team's shortlist rows, at most SHORTLIST_MOST; the draft queue it feeds reads it too
  *  (../draft/draftLists.ts). */
@@ -81,16 +82,24 @@ export async function listedPlayers(ctx: QueryCtx, leagueId: Id<"leagues">, code
   );
 }
 
+/** A shortlisted player: who owns him and, while nobody does, whether he is on waivers. */
+const shortlistedPlayer = v.object({ ...ownListPlayer.fields, onWaivers: onWaiversShape });
+/** A shortlisted player as the screens show him: on waivers, with the run that can first take him. */
+export type ShortlistedPlayer = WithFirstRun<Infer<typeof shortlistedPlayer>>;
+
 /** The caller's shortlist in the league, by name, or null for someone in it who runs no team (a
  *  commissioner or the admin only), who has none. */
 export const mine = query({
   args: { leagueId: v.id("leagues") },
-  returns: v.union(v.array(ownListPlayer), v.null()),
+  returns: v.union(v.array(shortlistedPlayer), v.null()),
   handler: async (ctx, { leagueId }) => {
     const { team } = await memberOf(ctx, leagueId);
     if (!team) return null;
     const codes = (await shortlistOf(ctx, team._id)).map(({ playerCode }) => playerCode);
-    return (await listedPlayers(ctx, leagueId, codes)).sort((one, other) => one.name.localeCompare(other.name));
+    const onWaiversOf = unownedOnWaivers(ctx, leagueId);
+    const listed = await listedPlayers(ctx, leagueId, codes);
+    const players = await Promise.all(listed.map(async (player) => ({ ...player, onWaivers: player.ownerTeamName === null ? await onWaiversOf(player.code) : null })));
+    return players.sort((one, other) => one.name.localeCompare(other.name));
   },
 });
 
