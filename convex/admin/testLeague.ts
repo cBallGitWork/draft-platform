@@ -23,28 +23,33 @@ export const seed = mutation({
   },
 });
 
-/** The bots the admin can sign in as, by league: every league with one, but one being deleted. */
+/** The bots the admin can sign in as, by league: each league with one on his list of leagues
+ *  (myLeagues.ts), but one being deleted, and whether there were more leagues than it read. */
 export const bots = query({
   args: {},
-  returns: v.array(
-    v.object({
-      leagueId: v.id("leagues"),
-      leagueName: v.string(),
-      bots: v.array(v.object({ teamId: v.id("teams"), teamName: v.string(), managerName: v.string() })),
-    }),
-  ),
+  returns: v.object({
+    leagues: v.array(
+      v.object({
+        leagueId: v.id("leagues"),
+        leagueName: v.string(),
+        bots: v.array(v.object({ teamId: v.id("teams"), teamName: v.string(), managerName: v.string() })),
+      }),
+    ),
+    more: v.boolean(),
+  }),
   handler: async (ctx) => {
     const admin = await adminOf(ctx);
     refuseUnlessE2E();
+    const { leagues, cut } = await leaguesOf(ctx, admin);
     const found = [];
-    for (const { leagueId, name, deletion } of (await leaguesOf(ctx, admin)).leagues) {
+    for (const { leagueId, name, deletion } of leagues) {
       if (deletion !== undefined) continue;
       const inLeague = await Promise.all(
         (await botsOf(ctx, leagueId)).map(async ({ team, email }) => ({ teamId: team._id, teamName: team.name, managerName: await nameOf(ctx, email) })),
       );
       if (inLeague.length > 0) found.push({ leagueId, leagueName: name, bots: inLeague });
     }
-    return found;
+    return { leagues: found, more: cut };
   },
 });
 

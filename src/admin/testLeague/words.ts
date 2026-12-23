@@ -1,3 +1,5 @@
+import { TEST_LEAGUE_BOTS, TEST_LEAGUE_TEAMS } from "../../../convex/e2e/testLeagueLimits";
+import { countInWords } from "../../../convex/shared/numberWords";
 import { awayModeWords } from "../../shared/words";
 import type { TestLeagueMade } from "./seam";
 
@@ -6,7 +8,7 @@ import type { TestLeagueMade } from "./seam";
 export const testLeagueTitle = "Test league";
 export const seedLeagueWords = "Seed a test league";
 export const seedLeagueHint =
-  `Makes a 10-team league: nine bots and you, with you as commissioner. Bots draft from the rankings, pick straight away and stay on ${awayModeWords}. They make no trades or bids.`;
+  `Makes a ${TEST_LEAGUE_TEAMS}-team league: ${countInWords(TEST_LEAGUE_BOTS)} bots and you, with you as commissioner. Bots draft from the rankings, pick straight away and stay on ${awayModeWords}. They make no trades or bids.`;
 export const leagueSeededWords = ({ name }: TestLeagueMade) => `${name} is ready. Start its draft when you like.`;
 
 export const botLabel = "Manager";

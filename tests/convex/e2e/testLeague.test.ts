@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { TEST_LEAGUE_BOTS } from "../../../convex/e2e/testLeague";
+import { TEST_LEAGUE_BOTS } from "../../../convex/e2e/testLeagueLimits";
 import { ROWS_PER_RUN } from "../../../convex/leagues/leagueDeletion";
+import { LEAGUES_SHOWN } from "../../../convex/leagues/leagueLimits";
 import { E2E_FUNCTIONS_SETTING } from "../../../convex/outbound/deploymentSettings";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { isTestManager } from "../../../convex/shared/testManagers";
@@ -72,6 +73,15 @@ describe("seeding a test league", () => {
     expect(new Set(emails).size).toBe(2 * TEST_LEAGUE_BOTS);
   });
 
+  test("S20.27: leagues seeded in the same minute are numbered, so each has a name of its own", async () => {
+    // The longest a day and time get: "Sept", and an hour of two figures.
+    vi.setSystemTime(Date.parse("2027-09-23T11:05:50Z"));
+    expect([(await seed()).name, (await seed()).name, (await seed()).name]).toEqual(["Test league 23 Sept, 12.05pm", "Test league 23 Sept, 12.05pm 2", "Test league 23 Sept, 12.05pm 3"]);
+
+    vi.setSystemTime(Date.parse("2027-09-23T11:06:00Z"));
+    expect((await seed()).name).toBe("Test league 23 Sept, 12.06pm");
+  });
+
   test("S20.27: only the admin may seed, and never without the test-only setting", async () => {
     await expectRefused(seed(ANN), refusals.notAdmin);
     vi.stubEnv(E2E_FUNCTIONS_SETTING, "");
@@ -108,7 +118,9 @@ describe("the bots the admin picks from", () => {
     await addManagers(t, real, [ANN]);
     const { leagueId, name } = await seed();
 
-    const [league, ...others] = await bots();
+    const { leagues, more } = await bots();
+    expect(more).toBe(false);
+    const [league, ...others] = leagues;
     expect(others).toEqual([]);
     expect(league).toMatchObject({ leagueId, leagueName: name });
     expect(league!.bots.map(({ teamId }) => teamId)).toEqual((await botTeams(leagueId)).map(({ _id }) => _id));
@@ -120,7 +132,17 @@ describe("the bots the admin picks from", () => {
     const { leagueId } = await seed();
     await (await asAdmin(t)).mutation(api.leagues.leagueDeletion.deleteLeague, { leagueId });
 
-    expect(await bots()).toEqual([]);
+    expect(await bots()).toEqual({ leagues: [], more: false });
+  });
+
+  test("S20.28: it says when there are more leagues than it read", async () => {
+    await adminCreatesLeague(t);
+    await t.run(async (ctx) => {
+      const { _id, _creationTime, ...row } = (await ctx.db.query("leagues").first())!;
+      for (let copy = 1; copy <= LEAGUES_SHOWN; copy += 1) await ctx.db.insert("leagues", { ...row, name: `League ${copy}` });
+    });
+
+    expect(await bots()).toEqual({ leagues: [], more: true });
   });
 });
 

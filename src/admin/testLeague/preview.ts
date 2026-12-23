@@ -8,6 +8,6 @@ const bots = ["alex", "sam"].map((managerName, index) => ({ teamId: `preview-bot
 
 export const previewTestLeague: TestLeagueSeam = {
   seed: previewSays("no league was seeded"),
-  useBots: () => [{ leagueId: miniBeta.leagueId, leagueName: miniBeta.name, bots }],
+  useBots: () => ({ leagues: [{ leagueId: miniBeta.leagueId, leagueName: miniBeta.name, bots }], more: false }),
   signInAs: previewSays("nobody was signed in"),
 };

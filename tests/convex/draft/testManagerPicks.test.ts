@@ -66,6 +66,14 @@ test("S20.49: the admin's own pick keeps its 10 seconds, his time to undo it", a
   expect((await draft()).clock).toMatchObject({ pick: 4, startsAt: pickedAt + PICK_GAP_MS });
 });
 
+test("S20.49: a pick the admin makes himself as a bot keeps its 10 seconds too, to undo it", async () => {
+  await leagueOf([BOT, ANN], []);
+  await start();
+  await pick(BOT, PLAYERS[0]!);
+
+  expect((await draft()).clock).toMatchObject({ pick: 2, startsAt: Date.now() + PICK_GAP_MS });
+});
+
 test("S20.49: a real manager's auto-pick keeps the 10 seconds, test mode on or not", async () => {
   await leagueOf([ANN, BOT], [0]);
   await start();

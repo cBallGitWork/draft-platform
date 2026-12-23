@@ -10,7 +10,8 @@ export type BotLeagues = FunctionReturnType<typeof api.admin.testLeague.bots>;
 export type TestLeagueSeam = {
   /** Seeds a test league: resolves with it, or with the words saying why it was refused. */
   seed(): Promise<TestLeagueMade | string>;
-  /** Every league with bots in, and its bots, live (a hook): undefined while they load. */
+  /** The leagues with bots in, each with its bots, and whether there were more leagues than were
+   *  looked through, live (a hook): undefined while they load. */
   useBots(): BotLeagues | undefined;
   /** Asks for a token that signs a tab in as the team's bot: resolves with it, or with the words
    *  saying why it was refused. */

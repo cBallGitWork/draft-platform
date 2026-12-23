@@ -78,7 +78,7 @@ export function fakeAdmin({
   commissionerAsks = [],
   testMode = false,
   testLeagues = { leagues: [], more: false },
-  botLeagues = [],
+  botLeagues = { leagues: [], more: false },
 }: AdminData = {}) {
   return {
     useQueue: vi.fn<AdminSeam["useQueue"]>(() => (loading ? undefined : queue)),

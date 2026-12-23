@@ -4,7 +4,7 @@ import { testSignInAddress } from "../../signIn/paths";
 import { Notice, PANEL_BODY, Panel, PanelNote } from "../../ui/Panel";
 import type { Changing } from "../../shared/useChange";
 import { LabelledField } from "../fields";
-import { testLeagueLabel } from "../words";
+import { moreTestLeaguesWords, testLeagueLabel } from "../words";
 import type { BotLeagues, TestLeagueMade, TestLeagueSeam } from "./seam";
 import {
   botLabel,
@@ -26,7 +26,7 @@ type TestLeagueProps = { seam: TestLeagueSeam; change: Changing };
 
 export function TestLeaguePanel({ seam, change }: TestLeagueProps) {
   const [made, setMade] = useState<TestLeagueMade | null>(null);
-  const leagues = seam.useBots();
+  const found = seam.useBots();
   function seed() {
     setMade(null);
     void change.run(() => seam.seed(), setMade);
@@ -45,7 +45,8 @@ export function TestLeaguePanel({ seam, change }: TestLeagueProps) {
         )}
       </div>
       <PanelNote edge="b">{seedLeagueHint}</PanelNote>
-      {leagues !== undefined && (leagues.length === 0 ? <PanelNote edge="b">{noBotsWords}</PanelNote> : <SignInAsBot leagues={leagues} seam={seam} change={change} />)}
+      {found !== undefined && (found.leagues.length === 0 ? <PanelNote edge="b">{noBotsWords}</PanelNote> : <SignInAsBot leagues={found.leagues} seam={seam} change={change} />)}
+      {found?.more && <PanelNote edge="b">{moreTestLeaguesWords}</PanelNote>}
     </Panel>
   );
 }
@@ -53,7 +54,7 @@ export function TestLeaguePanel({ seam, change }: TestLeagueProps) {
 /** Picks a league and one of its bots, and asks for the link that opens him. The link is his to
  *  press, as a tab the page opened itself could be stopped as a pop-up, and it hands the new tab
  *  nothing of this one's (`noopener`), whose session is kept apart (src/app/testSignIn.tsx). */
-function SignInAsBot({ leagues, seam, change }: TestLeagueProps & { leagues: BotLeagues }) {
+function SignInAsBot({ leagues, seam, change }: TestLeagueProps & { leagues: BotLeagues["leagues"] }) {
   const [pickedLeague, setPickedLeague] = useState<string | null>(null);
   const [pickedBot, setPickedBot] = useState<string | null>(null);
   const [link, setLink] = useState<{ managerName: string; address: string } | null>(null);
