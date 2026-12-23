@@ -334,3 +334,6 @@ export const setLineupLink = "Set line-up";
  *  what they say before the first change. */
 export const patchNotesLinkWords = "Scoring changes";
 export const noVersionsWords = "No scoring changes yet.";
+
+/** After a figure, the most there can be: "14 of 15" (Squads' players, the invites page's teams). */
+export const ofMostWords = (most: number) => ` of ${most}`;

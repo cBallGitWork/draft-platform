@@ -4,7 +4,7 @@
 import { failedWords, menuWords, SEASON_POINTS_WORDS, seasonPointsHead } from "../shared/words";
 import { gameweekShort } from "../shared/when/words";
 
-export { foundListLabel, freeAgentWords, noManagerWords, noneFoundWords, playerCardWords, playersCount, searchingWords, squadTableLabel } from "../shared/words";
+export { foundListLabel, freeAgentWords, noManagerWords, noneFoundWords, ofMostWords, playerCardWords, playersCount, searchingWords, squadTableLabel } from "../shared/words";
 
 export const SQUADS_TITLE = "Squads";
 export const loadingWords = "Loading the squads…";
@@ -25,8 +25,7 @@ export const teamColumns = {
   squad: { short: menuWords.squad, long: "Players in the squad" },
 } as const;
 
-/** The picked team's squad: how many it holds, after the figure ("14 of 15"), and its columns. */
-export const ofMostWords = (maximum: number) => ` of ${maximum}`;
+/** The picked team's squad. */
 export const playerColumns = {
   positions: { short: "Pos", long: "Positions, main first" }, // one-home-ok: the words of this kept elsewhere are another feature's, which featureImports keeps out
   player: { short: "Player", long: "Player" },

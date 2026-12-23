@@ -9,7 +9,7 @@ import { refusals } from "../../../../convex/shared/leagueAccess";
 import { READ_FAILED_LOG } from "../../../../src/frame/ReadFailed";
 import { invitesPath } from "../../../../src/joining/paths";
 import type { InvitesPageData } from "../../../../src/joining/seam";
-import { emailInvitesWords } from "../../../../src/joining/words";
+import { emailWord } from "../../../../src/joining/words";
 import { settingsPath } from "../../../../src/leagueSettings/paths";
 import { LEAGUES_PATH } from "../../../../src/leagues/paths";
 import { LEAGUES_TITLE } from "../../../../src/leagues/words";
@@ -55,6 +55,7 @@ const nothingAsked: InvitesPageData = {
   leagueId: league.leagueId,
   leagueName: league.name,
   teams: [],
+  maxTeams: league.maxTeams,
   hasRoom: true,
   linkToken: null,
   invites: [],
@@ -267,7 +268,7 @@ describe("switching on a page whose address names a league (S16.1)", () => {
   // Both leagues' data is to hand here, so only the page starting afresh clears what was typed.
   it.each([
     ["Squads", squadsPath, () => screen.findByRole("searchbox", { name: freeAgentWords })],
-    ["Invites", invitesPath, () => screen.findByRole("textbox", { name: emailInvitesWords.emailLabel })],
+    ["Invites", invitesPath, () => screen.findByRole("textbox", { name: emailWord })],
     [
       "a player's card",
       (leagueId: string) => playerCardPath(leagueId, SAKA.code),
