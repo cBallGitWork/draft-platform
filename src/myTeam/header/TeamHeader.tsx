@@ -187,7 +187,7 @@ function OpponentMeter({ games, teamId, table }: { games: readonly TeamGame[]; t
 function OpponentPicker({ games, shown, onPick }: { games: readonly TeamGame[]; shown: number; onPick(index: number): void }) {
   const words = opponentOfWords(shown + 1, games.length);
   return (
-    <span className="relative inline-flex min-h-tap items-center gap-1 has-focus-visible:outline-(--focus-ring) lg:min-h-0">
+    <span className="relative inline-flex min-h-tap items-center gap-1 has-focus-visible:[outline:var(--focus-ring)] has-focus-visible:outline-offset-(--focus-ring-offset) lg:min-h-0">
       <span aria-hidden="true">
         {words} {menuGlyph}
       </span>

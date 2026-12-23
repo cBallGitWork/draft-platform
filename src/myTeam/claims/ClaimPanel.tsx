@@ -78,7 +78,7 @@ export function ClaimPanel({
             {dropLabel}
           </label>
           {/* The browser's own list, laid clear over the player as the rows draw him. */}
-          <span className="relative flex w-2/3 items-center gap-2 text-box has-focus-visible:outline-(--focus-ring) has-disabled:opacity-50 lg:min-h-row">
+          <span className="relative flex w-2/3 items-center gap-2 text-box has-focus-visible:[outline:var(--focus-ring)] has-focus-visible:outline-offset-(--focus-ring-offset) has-disabled:opacity-50 lg:min-h-row">
             <span aria-hidden="true" className="flex min-w-0 grow items-center gap-2 overflow-hidden">
               {drop === null ? (
                 nobodyWords
