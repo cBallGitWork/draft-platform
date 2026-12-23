@@ -3,6 +3,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { cardOpensAt } from "../../convex/playerCard/cardPoints";
 import type { Position } from "../../convex/positions/positionTables";
 import type { CatalogueStat } from "../../convex/scoring/statCatalogueList";
+import { BesideLabel } from "../ui/BesideLabel";
 import { ClubShort } from "../ui/ClubName";
 import { StatBox } from "../ui/StatBox";
 import { statFigure } from "../shared/figures";
@@ -93,12 +94,9 @@ export function DraftPlayers({
   const titleBar = (
     <span className="ml-3 flex grow flex-wrap items-center gap-x-3 lg:flex-nowrap">
       <PositionTabs chosen={position} choose={setPosition} />
-      <span className="flex items-center gap-2">
-        <label htmlFor={FIND_ID} className="text-soft">
-          {findLabel}
-        </label>
+      <BesideLabel id={FIND_ID} label={findLabel}>
         <input id={FIND_ID} type="search" value={find} placeholder={findPlaceholder} onChange={(event) => setFind(event.target.value)} className="text-box w-full lg:min-h-bar-control lg:w-40" />
-      </span>
+      </BesideLabel>
       <span className="ml-auto flex items-center gap-3">
         {list && <span className="text-soft">{leftWords(list.players.length)}</span>}
         <StatBox id={STATS_ID} label={statsLabel} noneWords={overviewWords} stat={stat} show={show} look="button" />

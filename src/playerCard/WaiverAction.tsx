@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
+import { BesideLabel } from "../ui/BesideLabel";
 import { Problem, Status } from "../ui/Panel";
 import { useChange } from "../shared/useChange";
 import type { CardAction, PlayerCard, PlayerCardSeam } from "./seam";
@@ -68,13 +69,14 @@ export function WaiverAction({
   async function claimOrPickUp(kind: "claim" | "pickUp") {
     setClaimed(null);
     let claimId: Id<"waiverClaims"> | null = null;
-    const made = await change.run(async () => {
-      if (kind === "pickUp") return changes.pickUp(leagueId, card.code, whoGoes);
-      const answer = await changes.claim(leagueId, card.code, whoGoes);
-      if (typeof answer === "string") return answer;
-      claimId = answer.claimId;
-      return null;
-    });
+    const made = await (kind === "pickUp"
+      ? change.run(() => changes.pickUp(leagueId, card.code, whoGoes))
+      : change.run(
+          () => changes.claim(leagueId, card.code, whoGoes),
+          (answer) => {
+            claimId = answer.claimId;
+          },
+        ));
     if (!made) return;
     setWhoGoes(null);
     setClaimed(claimId);
@@ -138,10 +140,7 @@ type Squad = Extract<CardAction, { squad: unknown }>["squad"];
 function WhoGoes({ squad, whoGoes, choose }: { squad: Squad; whoGoes: number | null; choose: (code: number | null) => void }) {
   if (squad.length === 0) return null;
   return (
-    <span className="flex items-center gap-2">
-      <label htmlFor={WHO_GOES_ID} className="text-soft">
-        {whoGoesLabel}
-      </label>
+    <BesideLabel id={WHO_GOES_ID} label={whoGoesLabel}>
       <select id={WHO_GOES_ID} value={whoGoes ?? ""} onChange={(event) => choose(event.target.value === "" ? null : Number(event.target.value))} className="text-box">
         <option value="">{dropNobodyWords}</option>
         {squad.map(({ playerCode, playerName }) => (
@@ -150,6 +149,6 @@ function WhoGoes({ squad, whoGoes, choose }: { squad: Squad; whoGoes: number | n
           </option>
         ))}
       </select>
-    </span>
+    </BesideLabel>
   );
 }
