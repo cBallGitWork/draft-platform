@@ -166,10 +166,10 @@ const SWAP_ROW = "grid-cols-swap-row gap-2 py-1.5";
 const DESK_BUTTON = "text-data lg:min-h-8";
 
 /** A side's name on one line, the home side's up against the score; one too long for its half is
- *  cut short, whole on hover. The league's average is no team, so it is drawn as a reading. */
+ *  cut short, whole on hover, and on a phone, which has no hover, it wraps. The league's average is no team, so it is drawn as a reading. */
 function SideName({ name, home, isTeam }: { name: string; home: boolean; isTeam: boolean }) {
   return (
-    <span title={name} className={`truncate ${home ? "text-right" : ""} ${isTeam ? "font-semibold" : "text-derived"}`}>
+    <span title={name} className={`min-w-0 wrap-break-word lg:truncate ${home ? "text-right" : ""} ${isTeam ? "font-semibold" : "text-derived"}`}>
       {name}
     </span>
   );
@@ -187,7 +187,7 @@ function SideButton({ name, picked, home, onTap }: { name: string; picked: boole
       onClick={onTap}
       className={`secondary-action w-full min-w-0 px-2 ${DESK_BUTTON} aria-pressed:border-derived aria-pressed:bg-ground aria-pressed:inset-ring aria-pressed:inset-ring-derived ${home ? "justify-end" : ""}`}
     >
-      <span className="truncate">{name}</span>
+      <span className="min-w-0 wrap-break-word lg:truncate">{name}</span>
     </button>
   );
 }
