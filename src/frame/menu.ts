@@ -20,6 +20,8 @@ export const MY_TEAM_PATH = "/team";
 export const MY_TEAM_SQUAD_PATH = `${MY_TEAM_PATH}/squad`;
 export const MY_TEAM_FIXTURES_PATH = `${MY_TEAM_PATH}/fixtures`;
 export const MY_TEAM_TRANSACTIONS_PATH = `${MY_TEAM_PATH}/transactions`;
+/** My team's Settings tab: the team's name and colours (S12.32). */
+export const MY_TEAM_SETTINGS_PATH = `${MY_TEAM_PATH}/settings`;
 export const MAIL_PATH = "/mail";
 export const TABLE_PATH = "/table";
 export const SCOUTING_PATH = "/scouting";
@@ -34,7 +36,7 @@ export const COMMISSIONER_INVITES_PATH = `${COMMISSIONER_PATH}/invites`;
 export const COMMISSIONER_SQUADS_PATH = `${COMMISSIONER_PATH}/squads`;
 export const COMMISSIONER_SETTINGS_PATH = `${COMMISSIONER_PATH}/settings`;
 
-export const sections: readonly Section[] = [
+const sections: readonly Section[] = [
   {
     label: menuWords.home,
     path: HOME_PATH,
@@ -53,6 +55,7 @@ export const sections: readonly Section[] = [
       { label: menuWords.squad, path: MY_TEAM_SQUAD_PATH },
       { label: menuWords.fixtures, path: MY_TEAM_FIXTURES_PATH },
       { label: menuWords.transactions, path: MY_TEAM_TRANSACTIONS_PATH },
+      { label: menuWords.settings, path: MY_TEAM_SETTINGS_PATH },
     ],
   },
   { label: menuWords.matchup, path: MATCHUP_PATH, tabs: [] },

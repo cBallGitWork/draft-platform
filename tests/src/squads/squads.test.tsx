@@ -2,9 +2,10 @@
 // the league; find a player and put him on a team, move or release him; each team's squad and the
 // league's squad limits it breaks.
 
-import { screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { JUST_CHANGED_MS } from "../../../src/shared/useJustChanged";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
 import { adminSeeing, coCommissioned, commissioner, expectNotOffered, expectSentToLeagues, league, managerIn, openApp, withNoPart } from "../../support/src/shell.harness";
 import { squadsPath } from "../../../src/squads/paths";
@@ -12,22 +13,17 @@ import type { SquadsData } from "../../support/src/squads.harness";
 import { squadWithWarnings } from "../../support/src/squads.harness";
 import { UNHELD } from "../../support/convex/footballRows.harness";
 import { descriptionOf } from "../../support/src/describedBy";
-import { unheldNoticeWords, unheldPlayerWords } from "../../../src/shared/words";
+import { findLabel, findTitle, foundListLabel, noneFoundWords, searchingWords, unheldNoticeWords, unheldPlayerWords } from "../../../src/shared/words";
 import {
   assignLabel,
   findHint,
-  findLabel,
-  findTitle,
-  foundListLabel,
   goneWords,
   loadingWords,
   moveLabel,
-  noneFoundWords,
   noOtherTeamWords,
   noTeamsWords,
   noTeamToPutOnWords,
   releaseLabel,
-  searchingWords,
   SQUADS_TITLE,
   teamChoiceLabel,
 } from "../../../src/squads/words";
@@ -154,6 +150,33 @@ describe("finding a player", () => {
     await userEvent.click(within(foundRow("Alexander Isak")).getByRole("button", { name: assignLabel("Isak") }));
 
     expect((await screen.findByRole("alert")).textContent).toBe("Isak is already on Team 1. Move him instead.");
+  });
+});
+
+describe("a second, impatient press on Assign", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("puts him on the team chosen and leaves him there; Move works a moment later", async () => {
+    const app = openSquads();
+    app.squads.assign.mockImplementation(async () => {
+      app.squads.nowFinds([{ code: 2002, name: "Isak", fullName: "Alexander Isak", teamName: "Team 2" }]);
+      return null;
+    });
+    await search("Isak");
+    const isak = within(foundRow("Alexander Isak"));
+    await userEvent.selectOptions(isak.getByRole("combobox", { name: teamChoiceLabel("Isak") }), "Team 2");
+    // Every timer stands still from here, so the two presses are as quick as the test.
+    vi.useFakeTimers();
+    const press = (name: string) => act(async () => void fireEvent.click(isak.getByRole("button", { name })));
+
+    await press(assignLabel("Isak"));
+    await press(moveLabel("Isak"));
+    expect(app.squads.assign).toHaveBeenCalledExactlyOnceWith(league.leagueId, 2002, "team-2");
+    expect(app.squads.move).not.toHaveBeenCalled();
+
+    act(() => vi.advanceTimersByTime(JUST_CHANGED_MS));
+    await press(moveLabel("Isak"));
+    expect(app.squads.move).toHaveBeenCalledExactlyOnceWith(league.leagueId, 2002, "team-1");
   });
 });
 

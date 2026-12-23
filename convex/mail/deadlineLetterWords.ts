@@ -22,10 +22,10 @@ function lineupLine({ empty, doubts, out }: LineupStanding, locked: boolean): st
 
 /** The deadline letter for `gameweek`, locking at `at`, told with `tell`: "GW10 locks …" while the
  *  deadline is to come, "GW10 locked …" once it has passed (Craig, 10 Dec 2026, on #2971), and how
- *  the lineup stands. */
-export function deadlineLetter(gameweek: number, at: number, locked: boolean, standing: LineupStanding, tell: TellMoment): Words {
+ *  the lineup stands, or nothing of the lineup where that can't be read (null). */
+export function deadlineLetter(gameweek: number, at: number, locked: boolean, standing: LineupStanding | null, tell: TellMoment): Words {
   return {
     subject: `GW${gameweek} ${locked ? "locked" : "locks"} ${tell(at)}`,
-    body: `${lineupLine(standing, locked)}.`,
+    body: standing === null ? "" : `${lineupLine(standing, locked)}.`,
   };
 }

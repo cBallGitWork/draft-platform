@@ -1,11 +1,12 @@
 // The reader's own undo on the draft room (spec/04, The draft room; the approved picture's
 // interaction notes; #1458): for the 10 seconds after a pick he made himself, his panel's Draft
 // button is Undo with the time left, frozen while the draft is paused; never for another team's
-// pick, an auto-pick or the commissioner's, and never once the 10 seconds are up.
+// pick, an auto-pick or the commissioner's, and never once the 10 seconds are up. A second,
+// impatient press lands on neither button as one takes the other's place.
 
-import { screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { ListedPlayer } from "../../../convex/scouting/playersList";
 import { NO_FIGURES } from "../../../convex/scouting/playersOrder";
@@ -13,8 +14,9 @@ import { MINUTE_MS, SECOND_MS } from "../../../convex/shared/time";
 import { DRAFT_PATH } from "../../../src/frame/menu";
 import type { DraftState } from "../../../src/draft/seam";
 import { allPickedWords, draftPlayerWords, PLAYERS_TITLE, selectLabel, undoMyPickWords } from "../../../src/draft/words";
+import { JUST_CHANGED_MS } from "../../../src/shared/useJustChanged";
 import { ARSENAL } from "../../support/convex/footballRows.harness";
-import { draftOrder, YOUR_TEAM, type DraftData } from "../../support/src/draft.harness";
+import { draftOrder, liveDraft, YOUR_TEAM, type DraftData } from "../../support/src/draft.harness";
 import { manager, openApp } from "../../support/src/shell.harness";
 
 const SAKA: ListedPlayer = {
@@ -97,5 +99,53 @@ describe("the Undo button", () => {
     const button = screen.getByRole("button", { name: draftPlayerWords(SAKA.name) });
     expect(button).toHaveProperty("disabled", true);
     expect(within(button).getByText(allPickedWords)).toBeTruthy();
+  });
+});
+
+describe("a second, impatient press", () => {
+  afterEach(() => vi.useRealTimers());
+
+  /** Opens the room with every timer standing still, so the two presses are as quick as the test. */
+  const openAt = async (draft: DraftState) => {
+    const app = await openDraft({ draft });
+    vi.useFakeTimers();
+    return app;
+  };
+  /** A press, and its answer. */
+  const press = (button: HTMLElement) => act(async () => void fireEvent.click(button));
+  const draftButton = () => screen.getByRole("button", { name: draftPlayerWords(SAKA.name) });
+
+  it("on Draft makes the pick and leaves it made; Undo works a moment later", async () => {
+    const app = await openAt(liveDraft());
+    app.draft.changes.makePick.mockImplementation(async () => {
+      app.draft.serverHolds(afterPick(10 * SECOND_MS));
+      return null;
+    });
+
+    await press(draftButton());
+    await press(undoButton()!);
+    expect(app.draft.changes.makePick).toHaveBeenCalledOnce();
+    expect(app.draft.changes.undoMyPick).not.toHaveBeenCalled();
+
+    act(() => vi.advanceTimersByTime(JUST_CHANGED_MS));
+    await press(undoButton()!);
+    expect(app.draft.changes.undoMyPick).toHaveBeenCalledOnce();
+  });
+
+  it("on Undo takes the pick back and doesn't make it again; Draft works a moment later", async () => {
+    const app = await openAt(afterPick(7 * SECOND_MS));
+    app.draft.changes.undoMyPick.mockImplementation(async () => {
+      app.draft.serverHolds(liveDraft());
+      return null;
+    });
+
+    await press(undoButton()!);
+    await press(draftButton());
+    expect(app.draft.changes.undoMyPick).toHaveBeenCalledOnce();
+    expect(app.draft.changes.makePick).not.toHaveBeenCalled();
+
+    act(() => vi.advanceTimersByTime(JUST_CHANGED_MS));
+    await press(draftButton());
+    expect(app.draft.changes.makePick).toHaveBeenCalledOnce();
   });
 });

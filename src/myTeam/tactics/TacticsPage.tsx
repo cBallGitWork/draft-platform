@@ -1,7 +1,8 @@
 import type { LeagueSummary } from "../../../convex/leagues/myLeagues";
+import { NoTeam } from "../../ui/NoTeam";
 import { Loading, PanelNote } from "../../ui/Panel";
 import { useMinute } from "../../shared/useMinute";
-import { NoTeam, TeamPage } from "../header/TeamHeader";
+import { TeamPage } from "../header/TeamHeader";
 import { LineupEditor } from "./LineupEditor";
 import type { MyTeamSeam } from "../seam";
 import { seasonOverWords, TACTICS_TITLE, tacticsLoadingWords } from "./words";

@@ -4,11 +4,14 @@ import type { Id } from "../../convex/_generated/dataModel";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { TRADES_PATH } from "../frame/menu";
 import { useChange } from "../shared/useChange";
+import { NoTeam } from "../ui/NoTeam";
 import {
   Loading,
   Notice,
+  PAGE_STACK,
   PageSection,
   Panel,
+  PANEL_BODY,
   PanelNote,
   Problem,
 } from "../ui/Panel";
@@ -30,7 +33,6 @@ import { SquadTable } from "./SquadTable";
 import {
   clearWords,
   noPartnerWords,
-  noTeamWords,
   onePickEachWords,
   partnerCantTradeWords,
   pickPartnerWords,
@@ -68,11 +70,7 @@ export function NewOfferPage({
   asked?: Asked;
 }) {
   if (league.teamName === null) {
-    return (
-      <PageSection title={TRADES_TITLE} className="max-w-4xl bg-panel">
-        <PanelNote>{noTeamWords}</PanelNote>
-      </PageSection>
-    );
+    return <NoTeam title={TRADES_TITLE} className="max-w-4xl" />;
   }
   return <Loaded leagueId={league.leagueId} seam={seam} counter={counter} asked={asked} />;
 }
@@ -172,8 +170,9 @@ function NewOffer({
   const picked = (team: ScreenTeam | null, codes: readonly number[]) =>
     (team?.players ?? []).filter((player) => codes.includes(player.code));
   const { gives, gets, ready: ticked } = ticks;
+  const canSend = ticked && partner !== null && view.shut === null;
   return (
-    <PageSection title={TRADES_TITLE} className="flex flex-col gap-2">
+    <PageSection title={TRADES_TITLE} className={PAGE_STACK}>
       {view.shut !== null && <Notice>{shutWords[view.shut]}</Notice>}
       <div className="grid items-start gap-2 lg:grid-cols-new-offer">
         <Panel
@@ -255,7 +254,7 @@ function NewOffer({
               </Fact>
             )}
           </dl>
-          <div className="flex flex-col gap-2 p-3">
+          <div className={PANEL_BODY}>
             <Problem problem={change.problem} />
             {!ticked && ticks.onePickOnly && (
               <p className="text-muted">{onePickEachWords}</p>
@@ -263,11 +262,9 @@ function NewOffer({
             <span className="flex flex-wrap gap-2">
               <button
                 type="button"
-                disabled={
-                  change.busy || !ticked || partner === null || view.shut !== null
-                }
+                disabled={change.busy || !canSend}
                 onClick={() => void send()}
-                className={ticked ? "action" : "action-idle"}
+                className={canSend ? "action" : "action-idle"}
               >
                 {counter === null ? sendOfferWords : sendCounterWords}
               </button>
