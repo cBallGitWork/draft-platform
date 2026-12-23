@@ -4,7 +4,7 @@
 // can't take greyed out in his place and each in his queue marked; and his panel's Draft button,
 // which makes the pick only while the reader is on the clock, over his ranking, points and squad.
 
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { RoomFigure } from "../../../convex/draft/draftPlayers";
@@ -17,17 +17,17 @@ import { DRAFT_PATH } from "../../../src/frame/menu";
 import type { RoomFigures } from "../../../src/draft/seam";
 import {
   addToQueueWords,
-  allPickedWords,
   DO_NOT_DRAFT_TITLE,
   draftColumns,
   draftPlayerWords,
+  emptySquadWords,
   everyPositionTabWords,
   findLabel,
   inGamesWords,
   lastSeasonPointsColumn,
+  listedCountWords,
   newcomerWords,
   notLegalWords,
-  notYourPickWords,
   onTheRankingWords,
   pausedPickWords,
   PLAYERS_TITLE,
@@ -44,7 +44,7 @@ import { columns } from "../../../src/scouting/words";
 import { POSITION_NAMES } from "../../../src/shared/words";
 import { columnHeadName, sortByLabel } from "../../../src/shared/controls/words";
 import { ARSENAL, CHELSEA } from "../../support/convex/footballRows.harness";
-import { draftOrder, emptyBoard, liveDraft, YOUR_TEAM, type DraftData } from "../../support/src/draft.harness";
+import { draftOrder, emptyBoard, liveDraft, waitingDraft, YOUR_TEAM, type DraftData } from "../../support/src/draft.harness";
 import { manager, openApp } from "../../support/src/shell.harness";
 const listed = (code: number, name: string, ownerTeamName: string | null = null, club = ARSENAL, positions: ListedPlayer["positions"] = ["W"]): ListedPlayer => ({
   code,
@@ -100,6 +100,15 @@ describe("the players list", () => {
     openDraft({ draft: draftAt(true) });
     expect(await rowNames()).not.toContain(ODEGAARD.name);
     expect(await rowNames()).toEqual(expect.arrayContaining([SAKA.name, RICE.name, PALMER.name]));
+  });
+
+  it("counts the players listed before the start, and those left once it runs, leaving out one with no position (S04.34)", async () => {
+    const figures = { ...FIGURES, players: FIGURES.players.filter(({ code }) => code !== RICE.code) };
+    openDraft({ figures });
+    expect(within(await list()).getByText("2 players")).toBeTruthy();
+    cleanup();
+    openDraft({ draft: draftAt(true), figures });
+    expect(within(await list()).getByText(listedCountWords(2, true))).toBeTruthy();
   });
 
   it("keeps a player the team can't take in his place, saying why, his position chip greyed too", async () => {
@@ -196,6 +205,12 @@ describe("the selected player's panel", () => {
     expect(within(panel).getByText(yourSquadHead).nextElementSibling?.textContent).toBe(yourSquadWords("ST", 1, "CHE", 0, 2));
   });
 
+  it("says so while the reader's squad is empty", async () => {
+    openDraft({ figures: FIGURES });
+    await open(SAKA.name);
+    expect(screen.getByText(yourSquadHead).nextElementSibling?.textContent).toBe(emptySquadWords);
+  });
+
   it("calls a player not in last season's data a newcomer", async () => {
     openDraft({ draft: draftAt(true), figures: FIGURES });
     await open(RICE.name);
@@ -267,11 +282,22 @@ describe("the Draft button", () => {
     expect(document.getElementById(button.getAttribute("aria-describedby")!)?.closest("button")).toBe(button);
   });
 
-  it("can't be pressed out of turn", async () => {
-    openDraft({ draft: draftAt(false) });
+  it("isn't there off the clock, running or paused, before the start or once the draft is over, the lists' buttons still there until then", async () => {
+    const over = { status: "over", startedAt: 0, rounds: 2, order: draftOrder, picksMade: 6 } as const;
+    for (const draft of [draftAt(false), draftAt(false, true), waitingDraft, over]) {
+      openDraft({ draft });
+      await open(SAKA.name);
+      expect(screen.queryByRole("button", { name: draftPlayerWords(SAKA.name) })).toBeNull();
+      expect(screen.queryByRole("button", { name: addToQueueWords }) !== null).toBe(draft !== over);
+      cleanup();
+    }
+  });
+
+  it("off the clock, says which team has since drafted the selected player", async () => {
+    const board = { ...emptyBoard, picks: [{ pick: 1, teamId: draftOrder[0].teamId, auto: false, player: { code: SAKA.code, name: SAKA.name, clubShortName: "ARS", position: "W" as const } }] };
+    openDraft({ draft: liveDraft({ picksMade: 2 }), board });
     await open(SAKA.name);
-    expect(draftButton(SAKA.name)).toHaveProperty("disabled", true);
-    expect(within(draftButton(SAKA.name)).getByText(notYourPickWords)).toBeTruthy();
+    expect(screen.getByText(takenWords(draftOrder[0].name))).toBeTruthy();
   });
 
   it("can't be pressed while the draft is paused", async () => {
@@ -279,13 +305,6 @@ describe("the Draft button", () => {
     await open(SAKA.name);
     expect(draftButton(SAKA.name)).toHaveProperty("disabled", true);
     expect(screen.getByText(pausedPickWords)).toBeTruthy();
-  });
-
-  it("says the draft is over, not that it hasn't started, once it is", async () => {
-    openDraft({ draft: { status: "over", startedAt: 0, rounds: 2, order: draftOrder, picksMade: 6 } });
-    await open(SAKA.name);
-    expect(draftButton(SAKA.name)).toHaveProperty("disabled", true);
-    expect(within(draftButton(SAKA.name)).getByText(allPickedWords)).toBeTruthy();
   });
 
   it("can't be pressed for a selected player another team has since drafted, saying which (#1560)", async () => {

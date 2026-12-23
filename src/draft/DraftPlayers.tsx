@@ -31,7 +31,7 @@ import {
   findLabel,
   findPlaceholder,
   lastSeasonPointsColumn,
-  leftWords,
+  listedCountWords,
   loadingPlayersWords,
   notLegalWords,
   overviewWords,
@@ -56,7 +56,19 @@ const UNDRAFTED: PlayersFilters = { availability: "freeAgents", position: null, 
 const BY_NAME: PlayersSort = { by: "name", descending: false };
 
 type Column = "positions" | RoomSortColumn;
-const cellClasses = (column: Column) => cellClassOf(column === "positions" || column === "name");
+/** The desk's column widths, as the picture sets them, leaving the rest to the names. */
+const DESK_WIDTHS: Record<Column, string> = {
+  positions: "lg:w-15",
+  name: "",
+  rank: "lg:w-16",
+  lastSeasonPoints: "lg:w-19",
+  appearances: "lg:w-13",
+  goals: "lg:w-13",
+  assists: "lg:w-13",
+  cleanSheets: "lg:w-13",
+  stat: "lg:w-19",
+};
+const cellClasses = (column: Column) => `${cellClassOf(column === "positions" || column === "name")} ${DESK_WIDTHS[column]}`;
 
 const FIND_ID = "draft-players-find";
 const STATS_ID = "draft-players-stats";
@@ -68,6 +80,7 @@ export function DraftPlayers({
   leagueId,
   usePlayersList,
   figures,
+  started,
   whyNot,
   queue,
   selected,
@@ -76,6 +89,8 @@ export function DraftPlayers({
   leagueId: Id<"leagues">;
   usePlayersList: DraftSeam["usePlayersList"];
   figures: RoomFigures | undefined;
+  /** Whether the draft has started, so the count is of those left. */
+  started: boolean;
   whyNot: WhyNot;
   /** The reader's queue, by code, first choice first. */
   queue: readonly number[];
@@ -90,7 +105,8 @@ export function DraftPlayers({
   const shown: readonly Column[] = ["positions", "name", "rank", "lastSeasonPoints", ...(stat === null ? OVERVIEW_COLUMNS : (["stat"] as const))];
   const sortable = shown.filter((column): column is RoomSortColumn => column !== "positions");
   const queuePlace = new Map(queue.map((code, index) => [code, index + 1]));
-  const players = list && figures && sortedPlayers(keptPlayers(withFigures(list.players, figures.players), position, find), sort);
+  const listed = list && figures && withFigures(list.players, figures.players);
+  const players = listed && sortedPlayers(keptPlayers(listed, position, find), sort);
   const titleBar = (
     <span className="ml-3 flex grow flex-wrap items-center gap-x-3 lg:flex-nowrap">
       <PositionTabs chosen={position} choose={setPosition} />
@@ -98,7 +114,7 @@ export function DraftPlayers({
         <input id={FIND_ID} type="search" value={find} placeholder={findPlaceholder} onChange={(event) => setFind(event.target.value)} className="text-box w-full lg:min-h-bar-control lg:w-40" />
       </BesideLabel>
       <span className="ml-auto flex items-center gap-3">
-        {list && <span className="text-soft">{leftWords(list.players.length)}</span>}
+        {listed && <span className="text-soft">{listedCountWords(listed.length, started)}</span>}
         <StatBox id={STATS_ID} label={statsLabel} noneWords={overviewWords} stat={stat} show={show} look="button" />
       </span>
     </span>

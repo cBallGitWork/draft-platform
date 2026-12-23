@@ -7,6 +7,7 @@ import { ClubShort } from "../ui/ClubName";
 import { useChange } from "../shared/useChange";
 import { Loading, Panel, PanelNote, Problem, Status } from "../ui/Panel";
 import { PositionChip } from "../ui/PositionChip";
+import { DESK_ACTION } from "./deskAction";
 import type { DraftList, DraftLists, DraftSeam } from "./seam";
 import {
   addWholeShortlistWords,
@@ -37,6 +38,9 @@ import {
 // someone who runs no team.
 
 type Listed = DraftLists["queue"][number];
+
+/** A row's handle and its cross: the tap size on a phone, a table row's height on the desk. */
+const ROW_CONTROL = "min-h-tap min-w-tap lg:min-h-row lg:min-w-row";
 
 export function QueuePanel({ leagueId, seam }: { leagueId: Id<"leagues">; seam: DraftSeam }) {
   const lists = seam.useLists(leagueId);
@@ -91,10 +95,10 @@ export function QueuePanel({ leagueId, seam }: { leagueId: Id<"leagues">; seam: 
             </ol>
           )}
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-panel-rule px-3 py-1">
-            <Link to={SCOUTING_PATH} className="inline-flex min-h-tap items-center">
+            <Link to={SCOUTING_PATH} className="inline-flex min-h-tap items-center lg:min-h-row">
               {fromShortlistWords} {foldedGlyph}
             </Link>
-            <button type="button" disabled={change.busy} onClick={addShortlist} className="secondary-action">
+            <button type="button" disabled={change.busy} onClick={addShortlist} className={`${DESK_ACTION} lg:min-h-bar-control`}>
               {addWholeShortlistWords}
             </button>
           </div>
@@ -153,7 +157,7 @@ function QueueRow({
       onDrop={drop}
       className={`flex items-center gap-2 border-t border-panel-rule pr-1${player.gone ? " text-muted" : ""}`}
     >
-      <button type="button" disabled={busy} onKeyDown={keyMove} aria-label={moveLabel(player.name, place)} className="min-h-tap min-w-tap cursor-grab text-muted">
+      <button type="button" disabled={busy} onKeyDown={keyMove} aria-label={moveLabel(player.name, place)} className={`${ROW_CONTROL} cursor-grab text-muted`}>
         {dragGlyph}
       </button>
       <span className="w-6 text-right text-soft">{place}</span>
@@ -164,12 +168,12 @@ function QueueRow({
 }
 
 /** A listed player's position chip, name and club; one who has left the Premier League dimmed and
- *  saying so, as auto-pick skips him (S04.25). */
-function ListedName({ player }: { player: Listed }) {
+ *  saying so, as auto-pick skips him (S04.25). `quiet` mutes the name, on the do-not-draft list. */
+function ListedName({ player, quiet = false }: { player: Listed; quiet?: boolean }) {
   return (
     <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
       {player.position !== null && <PositionChip label={player.position} dimmed={player.gone} />}
-      <span className="truncate font-semibold" title={player.fullName}>
+      <span className={`truncate ${quiet ? "text-muted" : "font-semibold"}`} title={player.fullName}>
         {player.name}
       </span>
       <ClubShort club={player.club} className="text-muted" />
@@ -180,7 +184,7 @@ function ListedName({ player }: { player: Listed }) {
 
 function TakeOff({ name, list, busy, onRemove }: { name: string; list: DraftList; busy: boolean; onRemove: () => void }) {
   return (
-    <button type="button" disabled={busy} onClick={onRemove} aria-label={takeOffLabel(name, list)} className="min-h-tap min-w-tap text-soft">
+    <button type="button" disabled={busy} onClick={onRemove} aria-label={takeOffLabel(name, list)} className={`${ROW_CONTROL} text-soft`}>
       {closeGlyph}
     </button>
   );
@@ -198,7 +202,7 @@ function DoNotDraft({ players, busy, onRemove }: { players: readonly Listed[]; b
         <ul aria-label={doNotDraftListLabel}>
           {players.map((player) => (
             <li key={player.code} className="flex items-center gap-2 border-t border-panel-rule pr-1 pl-12">
-              <ListedName player={player} />
+              <ListedName player={player} quiet />
               <TakeOff name={player.name} list="doNotDraft" busy={busy} onRemove={() => onRemove(player)} />
             </li>
           ))}
