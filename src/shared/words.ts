@@ -219,6 +219,8 @@ export const menuWords = {
   /** My team's tab of its matchups (Craig, 18 Nov 2026); its key and route keep "fixtures". */
   fixtures: "Matchups",
   transactions: "Signings",
+  /** My team's tab for its name and colours (S12.32). */
+  settings: "Settings",
   matchup: "Matchup",
   table: "Table",
   scouting: "Scouting",

@@ -166,6 +166,7 @@ export const gates: Record<string, Gate> = {
   "leagues/leagues:setMaxTeams": "runner",
   "leagues/teams:addManager": "admin",
   "leagues/teams:leave": "manager",
+  "leagues/teams:ofMyTeam": "manager",
   "leagues/teams:removeManager": "runner",
   "leagues/teams:rename": "teamsManager",
   "leagues/teams:setColours": "teamsManager",
