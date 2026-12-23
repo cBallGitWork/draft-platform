@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import { internalMutation, query, type QueryCtx } from "../_generated/server";
 import { lateAfterMsOf, statCorrectionWindowMs } from "./platformSettings";
 import { stateOfRow, type FeedState } from "./feedState";
-import { emailLate } from "./feedFailureEmails";
+import { emailLate, lastEmailedAt } from "./feedFailureEmails";
 import { timedJobsOn } from "../heartbeats/heartbeat";
 import { earliestOf } from "../gameweeks/deadline";
 import { feedStatusOf } from "./feedStatuses";
@@ -43,6 +43,8 @@ const feedRead = v.object({
   lastSuccessAt: v.union(v.number(), v.null()),
   /** The newest failure among the runs looked back on (`RUNS_READ`), and when its run started. */
   lastError: v.union(v.object({ at: v.number(), error: v.string() }), v.null()),
+  /** When the admin was last emailed that it failed or was late (S15.6, S15.10); null for never. */
+  emailedAt: v.union(v.number(), v.null()),
   /** Its expected gap, the admin's to set (S15.10): with no success for longer, it is late. Null
    *  for a feed no cron runs, which can't be late. */
   lateAfterMs: v.number(),
@@ -99,6 +101,7 @@ export type FeedsReport = Omit<FeedsRead, "feeds"> &
       lastRunAt: number | null;
       lastSuccessAt: number | null;
       lastError: FeedsRead["feeds"][number]["lastError"];
+      emailedAt: number | null;
     }[];
   };
 
@@ -128,11 +131,11 @@ async function feedRows(ctx: QueryCtx): Promise<Infer<typeof feedRead>[]> {
   for (const feed of FEEDS) {
     const lateAfterMs = gaps[feed];
     if (!isPerCompetition(feed)) {
-      feeds.push({ feed, lateAfterMs, ...(await feedStatusOf(ctx, feed)) });
+      feeds.push({ feed, lateAfterMs, ...(await feedStatusOf(ctx, feed)), emailedAt: await lastEmailedAt(ctx, feed) });
       continue;
     }
     for (const { name, competition } of feed === "sportmonksPositions" ? readForPositions : competitionsOn) {
-      feeds.push({ feed, competition: name, competitionId: competition, lateAfterMs, ...(await feedStatusOf(ctx, feed, competition)) });
+      feeds.push({ feed, competition: name, competitionId: competition, lateAfterMs, ...(await feedStatusOf(ctx, feed, competition)), emailedAt: await lastEmailedAt(ctx, feed, competition) });
     }
   }
   return feeds;
