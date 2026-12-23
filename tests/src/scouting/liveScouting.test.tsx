@@ -2,7 +2,7 @@
 // that it hands on what comes back as it comes, the players list filtered and sorted here (#1552).
 
 import { act, renderHook } from "@testing-library/react";
-import { expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import type { PlayersFilters, PlayersSort } from "../../../convex/scouting/playersList";
 import { liveScouting } from "../../../src/scouting/liveScouting";
@@ -10,10 +10,16 @@ import { A_LEAGUE_ID } from "../../support/src/convexReact.harness";
 import { PALMER, RICE, SAKA } from "../../support/src/scoutingScreen.harness";
 import { GAMEWEEK_12_CLOCK, THURSDAYS_RUN, WEDNESDAY_NOON } from "../../support/src/waiverClock.harness";
 
-const convex = vi.hoisted(() => ({ list: vi.fn(), clock: vi.fn(), compare: vi.fn() }));
+const convex = vi.hoisted(() => ({ list: vi.fn(), clock: vi.fn(), compare: vi.fn(), everyone: vi.fn(), areaOf: vi.fn() }));
 vi.mock("convex/react", async () =>
   (await import("../../support/src/convexReact.harness")).fakeConvexReact({
-    queries: { "scouting/playersList:list": convex.list, "waivers/waiverClock:clockOf": convex.clock, "scouting/compare:players": convex.compare },
+    queries: {
+      "scouting/playersList:list": convex.list,
+      "waivers/waiverClock:clockOf": convex.clock,
+      "scouting/compare:players": convex.compare,
+      "scouting/per90:everyone": convex.everyone,
+      "scouting/per90:areaOf": convex.areaOf,
+    },
   }),
 );
 
@@ -81,4 +87,55 @@ test("it asks scouting/compare:players for the two codes, and hands on what come
 test("with no codes it skips the query", () => {
   expect(renderHook(() => liveScouting.useComparison(A_LEAGUE_ID, null, null, "season")).result.current).toBeUndefined();
   expect(convex.compare).toHaveBeenCalledWith("skip");
+});
+
+describe("the selected player's per-90 figures", () => {
+  // Two ranked midfielders, and one with too few minutes, whose area the server leaves out.
+  const [FIRST, SECOND, BARELY_PLAYED, NEVER_PLAYED] = [1, 2, 3, 4];
+  const everyone = [
+    { code: FIRST, area: "midfield", totals: { minutes: 900, goals_scored: 5 } },
+    { code: SECOND, area: "midfield", totals: { minutes: 900, goals_scored: 10 } },
+    { code: BARELY_PLAYED, area: null, totals: { minutes: 90, goals_scored: 1 } },
+  ];
+  const per90Of = (playerCode: number) =>
+    renderHook(({ code }: { code: number }) => liveScouting.usePer90(A_LEAGUE_ID, code, null, "last4"), { initialProps: { code: playerCode } });
+  const GOALS = { stat: "goals_scored" };
+
+  beforeEach(() => {
+    convex.everyone.mockReset().mockReturnValue(everyone);
+    convex.areaOf.mockReset().mockImplementation((args: "skip" | object) => (args === "skip" ? undefined : "defence"));
+  });
+
+  test("are worked out here, so the next player clicked asks the server for the same players and nothing about him", () => {
+    const { result, rerender } = per90Of(FIRST);
+    expect(result.current).toMatchObject({ area: "midfield", ranked: true });
+    expect(result.current!.figures[0]).toEqual({ ...GOALS, total: 5, perNinety: 0.5, percentile: 50 });
+    rerender({ code: SECOND });
+    expect(result.current!.figures[0]).toEqual({ ...GOALS, total: 10, perNinety: 1, percentile: 100 });
+    for (const [asked] of convex.everyone.mock.calls) expect(asked).toEqual({ leagueId: A_LEAGUE_ID, stat: null, period: "last4" });
+    for (const [asked] of convex.areaOf.mock.calls) expect(asked).toBe("skip");
+  });
+
+  test("of a player too few minutes to be ranked, or with none, ask for his area alone, and load until it comes", () => {
+    const { result, rerender } = per90Of(BARELY_PLAYED);
+    expect(convex.areaOf).toHaveBeenLastCalledWith({ leagueId: A_LEAGUE_ID, playerCode: BARELY_PLAYED });
+    expect(result.current).toMatchObject({ area: "defence", ranked: false });
+    rerender({ code: NEVER_PLAYED });
+    expect(result.current).toMatchObject({ area: "defence", ranked: false });
+    expect(result.current!.figures[0]).toMatchObject({ total: 0, perNinety: null, percentile: null });
+    convex.areaOf.mockReturnValue(undefined);
+    rerender({ code: BARELY_PLAYED });
+    expect(result.current).toBeUndefined();
+  });
+
+  test("of a player with no position are none", () => {
+    convex.areaOf.mockReturnValue(null);
+    expect(per90Of(NEVER_PLAYED).result.current).toEqual({ area: null, ranked: false, figures: [] });
+  });
+
+  test("are undefined, and ask for no area, while the players load", () => {
+    convex.everyone.mockReturnValue(undefined);
+    expect(per90Of(FIRST).result.current).toBeUndefined();
+    expect(convex.areaOf).toHaveBeenLastCalledWith("skip");
+  });
 });

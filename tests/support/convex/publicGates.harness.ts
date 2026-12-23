@@ -219,6 +219,8 @@ export const gates: Record<string, Gate> = {
   "scoring/siteScoring:withdraw": "admin",
   "scouting/clubSquad:ofClub": "member",
   "scouting/compare:players": "member",
+  "scouting/per90:areaOf": "member",
+  "scouting/per90:everyone": "member",
   "scouting/per90:figures": "member",
   "scouting/playersList:list": "member",
   "scouting/scouts:mine": "member",

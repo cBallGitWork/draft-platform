@@ -44,6 +44,13 @@ export function per90Stats(area: Area, picked: string | null): string[] {
   return picked === null || set.includes(picked) ? [...set] : [...set, picked];
 }
 
+/** Of `totals`, his minutes and the stats the panel of a player of `area` shows, `picked` among them:
+ *  every area's, for a player whose area isn't known. */
+export function panelTotals(area: Area | null, totals: Stats, picked: string | null): Stats {
+  const shown = new Set([MINUTES_STAT, ...(area === null ? AREAS : [area]).flatMap((each) => per90Stats(each, picked))]);
+  return Object.fromEntries(Object.entries(totals).filter(([stat]) => shown.has(stat)));
+}
+
 /** The area of a player's main position (his card's, cardOpensAt), as spec/14's table places each
  *  slot's position: a winger and an attacking midfielder are both attacking midfield. A position
  *  with no slot of its own (SS) is the first area it plays. Null with no position. */

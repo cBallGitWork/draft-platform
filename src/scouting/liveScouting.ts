@@ -2,6 +2,7 @@ import { useMutation, useQuery } from "convex/react";
 import { useCallback, useMemo } from "react";
 import { api } from "../../convex/_generated/api";
 import { listOf, withFirstRuns } from "../../convex/scouting/playersOrder";
+import { per90PanelOf } from "../../convex/scouting/per90Figures";
 import { mostFirst } from "../../convex/scouting/raceOrder";
 import { listChangeFailedWords } from "../draft/words";
 import { liveClaims } from "../myTeam/claims/liveClaims";
@@ -35,7 +36,20 @@ export const liveScouting: ScoutingSeam = {
   // Held across the minute's turn, so Compare doesn't vanish while the next answer loads (#1747).
   useYourPlayer: (leagueId, playerCode, now) =>
     useLastLoaded(useQuery(api.scouting.yourPlayer.at, { leagueId, playerCode, now }), `${leagueId}/${playerCode}`),
-  usePer90: (leagueId, playerCode, stat, period) => useQuery(api.scouting.per90.figures, { leagueId, playerCode, stat, period }),
+  // The players he is ranked among are asked of the server without naming him, so the next player
+  // clicked never reads them again: his panel is worked out here. Only the area of one they don't
+  // place is asked for by his code.
+  usePer90: (leagueId, playerCode, stat, period) => {
+    const everyone = useQuery(api.scouting.per90.everyone, { leagueId, stat, period });
+    const his = useMemo(() => everyone?.find(({ code }) => code === playerCode), [everyone, playerCode]);
+    const placed = his?.area ?? null;
+    const asked = useQuery(api.scouting.per90.areaOf, everyone === undefined || placed !== null ? "skip" : { leagueId, playerCode });
+    const area = placed ?? asked;
+    return useMemo(
+      () => (everyone === undefined || area === undefined ? undefined : per90PanelOf({ area, totals: his?.totals ?? {} }, everyone, stat)),
+      [everyone, his, area, stat],
+    );
+  },
   // Only the club and the period and stat are asked of the server; who holds him, his position and
   // the order are worked here on the one list loaded, so they never read it again (#1552). The kept
   // player (#1551) is asked of the server only while a club is chosen, since every club's list
