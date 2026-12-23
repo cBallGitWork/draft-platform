@@ -130,6 +130,12 @@ gameweek: `tests/convex/endToEnd/miniBetaGameweek.test.ts`, gameweek 6's team po
 against points worked out man by man. How, and the other proofs a refactor owes:
 `docs/REFACTORING.md`, *Proving nothing changed*.
 
+The score checker is a second scorer, written from `spec/` with none of `convex/`'s code
+(`scripts/score-checker/`). `tests/scripts/score-checker/` runs it beside the site's over random leagues
+and plants mistakes for it to catch, so a scoring rule that changes on purpose changes in both, the spec
+first. `node scripts/score-checker.mjs` checks every final gameweek on a deployment with it (staging's,
+or the live site's with `--prod`), and names each team whose saved score is wrong, man by man.
+
 ## Citing the spec
 
 An answer in `spec/NN-*.md` may end with an ID such as `S07.2` (#454). Every new answer gets one,
