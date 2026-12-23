@@ -46,7 +46,8 @@ import {
 type Live = Extract<DraftState, { status: "live" }>;
 type Waiting = Extract<DraftState, { status: "waiting" }>;
 
-/** The title and the draft's state sit centred beside the taller facts, as the pictures draw them. */
+/** The title and the draft's state sit centred beside the taller facts, as the pictures draw them.
+ *  With none, once it's over, the title is the whole plate and keeps its full width. */
 const TITLE_CENTRED = "[&_h1]:self-center";
 
 export function DraftPage({ league, seam }: { league: LeagueSummary; seam: DraftSeam }) {
@@ -84,7 +85,7 @@ export function DraftPage({ league, seam }: { league: LeagueSummary; seam: Draft
       <WaitingFacts draft={draft} board={board} now={now} />
     ) : undefined;
   return (
-    <PageSection title={title} aside={facts} className={`${PAGE_STACK} ${TITLE_CENTRED}`}>
+    <PageSection title={title} aside={facts} className={facts === undefined ? PAGE_STACK : `${PAGE_STACK} ${TITLE_CENTRED}`}>
       <DraftBoard draft={draft} picks={board.picks} tradedPicks={board.tradedPicks} yourTeamId={board.yourTeamId} onTheClock={onTheClock} />
       <PickRoom leagueId={league.leagueId} seam={seam} draft={draft} board={board} onTheClock={onTheClock}>
         {(selected, unselect) =>
