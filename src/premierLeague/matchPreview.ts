@@ -10,7 +10,7 @@ import type { Position } from "../../convex/positions/positionTables";
 import { previewClub, previewTeamNames } from "../shared/preview";
 import type { MatchMan, MatchMarks, MatchPageData } from "./seam";
 
-type Unsubbed = Omit<MatchMan, "sub">;
+type Unsubbed = Omit<MatchMan, "sub" | "clubNumber">;
 
 /** FPL's code for the recorded match. */
 const RECORDED_MATCH = 2645271;
@@ -147,12 +147,15 @@ const SUBS: [string, string, string][] = [
   ["90+4'", "Wood", "Delap"],
 ];
 
-/** A man with his substitution, as the server reads it from the lines. */
-function withSub(man: Unsubbed): MatchMan {
+/** A side's men on the sheet, whose places on it are their made-up squad numbers. */
+const SHEET_SIZE = 20;
+
+/** A man with his substitution, as the server reads it from the lines, and his number. */
+function withSub(man: Unsubbed, index: number): MatchMan {
   const codeOf = (name: string) => SHEETS.find((each) => each.name === name)!.playerCode;
   const on = SUBS.find(([, name]) => name === man.name);
   const off = SUBS.find(([, , name]) => name === man.name);
-  return { ...man, sub: { cameOn: on === undefined ? null : { minute: on[0], replaced: codeOf(on[2]) }, wentOff: off === undefined ? null : { minute: off[0] } } };
+  return { ...man, clubNumber: (index % SHEET_SIZE) + 1, sub: { cameOn: on === undefined ? null : { minute: on[0], replaced: codeOf(on[2]) }, wentOff: off === undefined ? null : { minute: off[0] } } };
 }
 
 /** As the server sends them, in the match page's one order. */
@@ -207,10 +210,10 @@ const LINES: [number, string, string?][] = [
   [2878298, "60' Corner, conceded by Florentino"],
   [2878293, "59' Corner, conceded by Davis"],
   [2878287, "55' Offside Fatawu"],
-  [2878288, "54' YELLOW Murillo", "-1"],
+  [2878288, "54' YELLOW Murillo", "−1"],
   [2878282, "54' Foul Murillo"],
   [2878281, "54' Free kick Emersonn"],
-  [2878275, "51' YELLOW Diop", "-1"],
+  [2878275, "51' YELLOW Diop", "−1"],
   [2878267, "49' VAR Diop"],
   [2878276, "48' Free kick McAtee"],
   [2878272, "48' Foul Diop"],

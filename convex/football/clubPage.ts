@@ -35,6 +35,8 @@ const clubPage = v.object({
   club: clubRow,
   /** Its place in the table; null for a club no longer in it. */
   position: v.union(v.number(), v.null()),
+  /** Its points in the table; null with no place there. */
+  points: v.union(v.number(), v.null()),
   form,
   /** Its next match, and the opponent's place and form; null when none is left. */
   next: v.union(clubFixture.extend({ kickoff: v.number(), opponentPosition: v.union(v.number(), v.null()), opponentForm: form }), v.null()),
@@ -54,7 +56,7 @@ export const ofClub = query({
     const scored = await scoredFixtures(ctx);
     const { rows } = await standingsOf(ctx, scored);
     // Every club a current match names is a current club, in the table: standingsOf throws otherwise.
-    const tableClubs = new Map(rows.map(({ club, position }) => [club.code, { club, position }]));
+    const tableClubs = new Map(rows.map(({ club, position, points }) => [club.code, { club, position, points }]));
     const clubIn = (code: number): Club => {
       const row = tableClubs.get(code);
       if (row === undefined) throw new Error(`A current match names club ${code}, which isn't in the table`);
@@ -71,7 +73,7 @@ export const ofClub = query({
       // A kickoff after the mark is a new date, so the match is to come again.
       abandoned: fixture.kickoff !== null && fixture.kickoff <= (markedAt.get(fixture.code) ?? Number.NEGATIVE_INFINITY),
     }));
-    return clubPageOf(clubWithDetailsOf(held), matches, (code) => tableClubs.get(code)?.position ?? null);
+    return clubPageOf(clubWithDetailsOf(held), matches, (code) => tableClubs.get(code) ?? null);
   },
 });
 

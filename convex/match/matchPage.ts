@@ -52,6 +52,8 @@ const side = v.union(v.literal("home"), v.literal("away"));
 const matchMan = v.object({
   playerCode: v.number(),
   name: v.string(),
+  /** The number he wears for his club, on his shirt on Overview's pitch; null while none is held. */
+  clubNumber: v.union(v.number(), v.null()),
   /** His main position, null while he has none. */
   position: v.union(position, v.null()),
   /** The club he played the match for, by the match's sides (#502); null when it is neither. */
@@ -272,6 +274,7 @@ async function menOf(
       return {
         playerCode,
         name,
+        clubNumber: player?.clubNumber ?? null,
         position: positions[0] ?? null,
         side: playedFor === undefined ? null : sideOf(fixture, playedFor),
         started,

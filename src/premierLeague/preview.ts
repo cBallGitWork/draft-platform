@@ -6,14 +6,16 @@
 import { placesMoved, plTable } from "../../convex/football/plTable";
 import { COMPETITION_TIE_BREAKS } from "../../convex/football/tieBreaks";
 import { seasonGameweeks } from "../../convex/gameweeks/usedGameweeks";
-import { previewClubs, previewDone, previewGameweek, previewSeasonGameweeks } from "../shared/preview";
+import { previewClubs, previewDone, previewGameweek, previewSeasonGameweeks, proLeague } from "../shared/preview";
+import { previewIdOf } from "../shared/previewDraw";
 import { DAY_MS, HOUR_MS, WEEK_MS } from "../../convex/shared/time";
 import { previewMatch, previewMatchBeforeKickoff } from "./matchPreview";
 import type { FirstKickoff } from "../shared/openingGameweek";
-import type { ClubPageData, ClubSquad, GameweekMatch, MatchPageData, PremierLeagueSeam, SquadGroup, SquadPlayer } from "./seam";
+import type { ClubPageData, ClubSquad, GameweekMatch, MatchPageData, PremierLeagueSeam, SquadPlayer } from "./seam";
 import { previewPlayers } from "../scouting/preview";
 import { previewFlagOf } from "../myTeam/tactics/preview";
 import { squadGroupOf } from "../../convex/positions/positionTables";
+import { bySquadOrder } from "../../convex/scouting/clubSquadOrder";
 import { clubPageOf, type HeldMatch } from "../../convex/football/clubFixtures";
 
 const CLUBS = previewClubs;
@@ -146,24 +148,22 @@ export const previewPremierLeague: PremierLeagueSeam = {
 };
 
 /** Each preview player's made-up row on his club's Squad tab, by his code (Scouting's preview
- *  players): his group, his points in the last five gameweeks, his starts and minutes. */
-const SQUAD_ROWS: Record<number, Pick<SquadPlayer, "group" | "lastGameweeks" | "starts" | "minutes">> = {
-  1: { group: "AM", lastGameweeks: [8, 2, null, 12, 5], starts: 8, minutes: 720 },
-  2: { group: "MID", lastGameweeks: [3, 6, 2, 4, 3], starts: 9, minutes: 810 },
-  3: { group: "GK", lastGameweeks: [6, 1, 7, 2, 6], starts: 9, minutes: 810 },
-  4: { group: "AM", lastGameweeks: [10, 2, 9, 3, 15], starts: 9, minutes: 765 },
-  5: { group: "DEF", lastGameweeks: [null, 1, 2, null, 6], starts: 5, minutes: 430 },
-  6: { group: "AM", lastGameweeks: [13, 2, 8, 9, 2], starts: 9, minutes: 800 },
-  7: { group: "DEF", lastGameweeks: [6, 1, 2, 6, 1], starts: 9, minutes: 810 },
+ *  players): his points in the last five gameweeks, his starts and minutes. */
+const SQUAD_ROWS: Record<number, Pick<SquadPlayer, "lastGameweeks" | "starts" | "minutes">> = {
+  1: { lastGameweeks: [8, 2, null, 12, 5], starts: 8, minutes: 720 },
+  2: { lastGameweeks: [3, 6, 2, 4, 3], starts: 9, minutes: 810 },
+  3: { lastGameweeks: [6, 1, 7, 2, 6], starts: 9, minutes: 810 },
+  4: { lastGameweeks: [10, 2, 9, 3, 15], starts: 9, minutes: 765 },
+  5: { lastGameweeks: [null, 1, 2, null, 6], starts: 5, minutes: 430 },
+  6: { lastGameweeks: [13, 2, 8, 9, 2], starts: 9, minutes: 800 },
+  7: { lastGameweeks: [6, 1, 2, 6, 1], starts: 9, minutes: 810 },
 };
 /** A row for a preview player SQUAD_ROWS leaves out, made up from his code. */
-const madeUpRow = (code: number, positions: SquadPlayer["positions"]): (typeof SQUAD_ROWS)[number] => ({
-  group: squadGroupOf(positions),
+const madeUpRow = (code: number): (typeof SQUAD_ROWS)[number] => ({
   lastGameweeks: [0, 1, 2, 3, 4].map((week) => (code * 5 + week * 3) % 13),
   starts: 4 + (code % 6),
   minutes: 500 + ((code * 37) % 310),
 });
-const SQUAD_GROUP_ORDER: readonly (SquadGroup | null)[] = ["GK", "DEF", "MID", "AM", "FWD", null];
 
 /** A club's Squad tab from Scouting's preview players at it: his season points the five gameweeks
  *  added up, Waivers where Scouting has him on them. */
@@ -172,10 +172,10 @@ function previewClubSquad(clubCode: number): ClubSquad | null {
   const players: SquadPlayer[] = previewPlayers
     .filter(({ club }) => club.code === clubCode)
     .map(({ code, name, fullName, positions, ownerTeamName, onWaivers }) => {
-      const row = SQUAD_ROWS[code] ?? madeUpRow(code, positions);
-      return { code, name, fullName, positions, ownerTeamName, onWaivers: onWaivers !== null, seasonPoints: row.lastGameweeks.reduce<number>((sum, points) => sum + (points ?? 0), 0), ...row, ...previewFlagOf(code) };
+      const row = SQUAD_ROWS[code] ?? madeUpRow(code);
+      return { code, name, fullName, positions, group: squadGroupOf(positions), ownerTeamName, ownerTeamId: ownerTeamName === null ? null : previewIdOf(ownerTeamName), mine: ownerTeamName === proLeague.teamName, onWaivers: onWaivers !== null, seasonPoints: row.lastGameweeks.reduce<number>((sum, points) => sum + (points ?? 0), 0), ...row, ...previewFlagOf(code) };
     })
-    .toSorted((one, other) => SQUAD_GROUP_ORDER.indexOf(one.group) - SQUAD_GROUP_ORDER.indexOf(other.group) || one.name.localeCompare(other.name));
+    .toSorted(bySquadOrder);
   const topScorers = players
     .toSorted((one, other) => (other.seasonPoints ?? 0) - (one.seasonPoints ?? 0))
     .slice(0, 3)
@@ -187,8 +187,8 @@ function previewClubSquad(clubCode: number): ClubSquad | null {
 
 /** A club's page from the made-up season, by the server's own rules (clubFixtures.ts). */
 const heldMatches: HeldMatch[] = [...matches].flatMap(([gameweek, gameweekMatches]) => gameweekMatches.map((match) => ({ ...match, gameweek })));
-const positionOf = (code: number) => standings.rows.find(({ club }) => club.code === code)?.position ?? null;
+const placeOf = (code: number) => standings.rows.find(({ club }) => club.code === code) ?? null;
 function previewClub(clubCode: number): ClubPageData | null {
   const club = CLUBS.find(({ code }) => code === clubCode);
-  return club === undefined ? null : clubPageOf(club, heldMatches, positionOf);
+  return club === undefined ? null : clubPageOf(club, heldMatches, placeOf);
 }

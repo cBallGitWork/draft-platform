@@ -50,13 +50,16 @@ test("a club is at home where it is the match's home club and away where it is t
   ]);
 });
 
+/** Every club's place, where a test isn't about it. */
+const FIRST = { position: 1, points: 20 };
+
 test("S18.7: an abandoned match isn't the club's next, though its feed reads it as not kicked off again; its matches still list it", () => {
   const abandoned: HeldMatch = { ...clubMatch(10, 1, ARSENAL, CHELSEA), abandoned: true };
   const real = clubMatch(20, 2, SPURS, ARSENAL);
-  const { next, fixtures } = clubPageOf(ARSENAL, [abandoned, real], () => 1);
+  const { next, fixtures } = clubPageOf(ARSENAL, [abandoned, real], () => FIRST);
   expect(next?.fixtureCode).toBe(20);
   expect(fixtures.map(({ fixtureCode }) => fixtureCode)).toEqual([10, 20]);
-  expect(clubPageOf(ARSENAL, [abandoned], () => 1).next).toBeNull();
+  expect(clubPageOf(ARSENAL, [abandoned], () => FIRST).next).toBeNull();
 });
 
 test("the preview's Arsenal plays half its season at home and half away", () => {

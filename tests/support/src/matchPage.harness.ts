@@ -16,6 +16,7 @@ export const FIXTURE = 2645271;
 export const man = (playerCode: number, name: string, side: MatchMan["side"], more: Partial<MatchMan> = {}): MatchMan => ({
   playerCode,
   name,
+  clubNumber: null,
   position: "CM",
   side,
   started: true,

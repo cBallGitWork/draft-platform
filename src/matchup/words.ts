@@ -6,7 +6,7 @@ import {
   ASSISTS, CLEAN_SHEETS, GOALS, GOALS_CONCEDED, KEY_PASSES, OWN_GOALS, PENALTIES_MISSED, PENALTIES_SAVED, RED_CARDS, SAVES, TACKLES_WON, YELLOW_CARDS,
 } from "../../convex/scoring/statKeys";
 import { signedWords } from "../../convex/shared/numberWords";
-import { fewestTeamsWords, leagueAverageWords, noHeadToHeadsTotalPointsWords } from "../shared/words";
+import { fewestTeamsWords, leagueAverageWords, listSeparator, noHeadToHeadsTotalPointsWords } from "../shared/words";
 import { clockWords, fullTime, halfTime, overrideLabels, removeOverrideWords, versusWords, VIDIPRINTER_TITLE } from "../shared/match/words";
 import { gameweekWords, weekdayTimeWords, weekdayWords, whenWords } from "../shared/when/words";
 
@@ -156,6 +156,13 @@ const LEADING_MINUTE = /^(~?\d+(?:\+\d+)?'|KO|FT)\s+(.*)$/s;
 export const splitMinute = (text: string): { minute: string; rest: string } => {
   const found = LEADING_MINUTE.exec(text);
   return found === null ? { minute: "", rest: text } : { minute: found[1], rest: found[2] };
+};
+/** A line's worth as the server writes it ("Saka +4, Ødegaard +3" where it names more than one man),
+ *  man by man; null for a lone figure ("+4"), which names nobody. */
+const HIS_POINTS = /^(.+) ([+−]\S+)$/;
+export const pointsByMan = (points: string): { name: string; points: string }[] | null => {
+  const each = points.split(listSeparator).map((part) => HIS_POINTS.exec(part));
+  return each.every((found) => found !== null) ? each.map(([, name, his]) => ({ name, points: his })) : null;
 };
 export const columnHeadWords = (teamName: string) => {
   const [first = "", second] = teamName.trim().split(/\s+/);
