@@ -7,9 +7,12 @@ import { v, type Infer } from "convex/values";
 /** A player as a squad letter names him, and the team concerned. */
 const playerOnTeam = { playerCode: v.number(), playerName: v.string(), teamId: v.id("teams"), teamName: v.string() };
 
-/** Where a dropped player goes: onto waivers, or back to the free agents; and `gone` when he had left
- *  the Premier League by then (S15.3), as nobody can bid for or sign him. */
-const dropFields = { toWaivers: v.boolean(), gone: v.optional(v.literal(true)) };
+/** Set when a player leaving a squad had left the Premier League by then (S15.3), as nobody can bid
+ *  for or sign him. */
+const gone = v.optional(v.literal(true));
+
+/** Where a dropped player goes: onto waivers, or back to the free agents. */
+const dropFields = { toWaivers: v.boolean(), gone };
 
 /** Who went for a player joining a team, if anyone. */
 const droppedFor = v.union(v.object({ playerCode: v.number(), playerName: v.string(), ...dropFields }), v.null());
@@ -29,7 +32,7 @@ export type TradedSide = Infer<typeof tradedSide>;
 export const squadEvents = [
   v.object({ kind: v.literal("playerAssigned"), ...playerOnTeam }),
   v.object({ kind: v.literal("playerMoved"), ...playerOnTeam, fromTeamId: v.id("teams"), fromTeamName: v.string() }),
-  v.object({ kind: v.literal("playerReleased"), ...playerOnTeam }),
+  v.object({ kind: v.literal("playerReleased"), ...playerOnTeam, gone }),
   /** His manager dropped him (spec/08, #1197): onto waivers, or straight back to the free agents
    *  under the churn rule. */
   v.object({ kind: v.literal("playerDropped"), ...playerOnTeam, ...dropFields }),

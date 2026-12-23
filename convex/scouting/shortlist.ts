@@ -144,12 +144,12 @@ export async function tellShortlisters(
   player: { code: number; name: string },
   from: { name: string },
   by: string,
-  how: { released: true } | ({ released: false } & DropWent),
+  how: ({ released: true } & Pick<DropWent, "gone">) | ({ released: false } & DropWent),
   { unread = false } = {},
 ): Promise<void> {
   const who = bylineOf(by);
   const letter = how.released
-    ? shortlistedReleasedLetter(player.name, from.name, who)
+    ? shortlistedReleasedLetter(player.name, from.name, who, how.gone)
     : shortlistedDroppedLetter({ playerName: player.name, teamName: from.name, toWaivers: how.toWaivers, gone: how.gone }, who);
   const entries = await shortlistersOf(ctx, league._id, player.code);
   await fileLetter(ctx, league, "waivers", [...(await managersHolding(ctx, league._id, entries)).keys()], letter, {
