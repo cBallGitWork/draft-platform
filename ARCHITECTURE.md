@@ -185,7 +185,8 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   not read marked delayed (S10.12). A match Sportmonks calls postponed has no kickoff until its new
   date; one it calls abandoned or awarded gets the admin's own mark (`convex/match/abandonedMatches.ts`,
   #2164), set by whichever read sees it first, and never again once he takes it back
-  (`abandonedMarksTakenBack`). Each
+  (`abandonedMarksTakenBack`), unless the match has a new date, which puts it back to one not yet
+  played. Each
   Sportmonks club, player and match's FPL `code` is a row in `sportmonksFplLinks`, null until
   linked, a link once made standing (#1421, `fplLinksSync.ts`), and when each man first played a
   minute a row in `sportmonksFirstMinutes` (`firstMinutes.ts`); `pointsCompare.ts` sets a gameweek's Sportmonks points

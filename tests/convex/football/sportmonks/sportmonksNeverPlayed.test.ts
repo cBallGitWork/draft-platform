@@ -15,11 +15,11 @@ import { LIVE_WINDOW_MS } from "../../../../convex/shared/dueMatches";
 import { DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS } from "../../../../convex/shared/time";
 import { insertClubs } from "../../../support/convex/footballRows.harness";
 import { HULL_SCORER, LEAGUE_KICKOFF, type ScoresLeague } from "../../../support/convex/gameweekScores.harness";
-import { actingAs, ADMIN } from "../../../support/convex/leagues.harness";
+import { actingAs, ADMIN, COMMISSIONER } from "../../../support/convex/leagues.harness";
 import { EVERTON_CLUB, HULL_CITY, HULL_EVERTON } from "../../../support/convex/matchStats.harness";
 import { fullTimeRead, LIVE_NOW, PL_SHIFT, premierLeagueOn, sync, syncs, ticks, TOKEN, useSportmonks } from "../../../support/convex/sportmonks.harness";
 import { asHullEverton, LEAGUE_LIVE_READ, liveRead, readLeague, statusOfMatch } from "../../../support/convex/sportmonksLeague.harness";
-import { elapse, freshConvex, silenceConsoleError, type TestConvex } from "../../../support/convex/test.harness";
+import { clockRunsTo, elapse, freshConvex, silenceConsoleError, type TestConvex } from "../../../support/convex/test.harness";
 import { SM, sportmonksSeason } from "../../../support/recorded/sportmonks.payloads";
 
 const { calledByFeed } = internal.match.abandonedMatches;
@@ -163,6 +163,7 @@ describe("a match read as it is played", () => {
     const kickoff = LEAGUE_KICKOFF + days * DAY_MS;
     await t.run(async (ctx) => ctx.db.patch("fixtures", (await ctx.db.query("fixtures").unique())!._id, { kickoff }));
     await t.mutation(internal.match.abandonedMatches.takeBackForReplays, {});
+    await elapse(t, 0);
     return kickoff;
   }
 
@@ -183,6 +184,51 @@ describe("a match read as it is played", () => {
     expect(await recordsOf(t)).not.toEqual([]);
     await runAt("tick", replay + 2 * HOUR_MS, fullTimeRead());
     expect(await statusOfMatch(t)).toBe("complete");
+  });
+
+  const overridesIn = () => t.run((ctx) => ctx.db.query("pointsOverrides").collect());
+  const storedScores = () => t.run((ctx) => ctx.db.query("finalScores").collect());
+  const gameweekSix = () => t.run((ctx) => gameweekEnd(ctx, 6));
+
+  test.each(UNMARKED)("S05.7 S05.46: an %s match the admin counted as played is one to come once it has a new date: its first game's stats and overrides go, and its gameweek waits for the replay, read live", async (_, change) => {
+    await runAt("tick", LEAGUE_LIVE_READ, liveRead());
+    await runAt("tick", next, liveRead(change));
+    await (await actingAs(t, ADMIN)).mutation(api.match.abandonedMatches.unmark, { fixtureCode: HULL_EVERTON });
+    await runAt("tick", next + MINUTE_MS, liveRead(change));
+    await elapse(t, 2 * HOUR_MS);
+    expect(await statusOfMatch(t)).toBe("locked");
+    await clockRunsTo(t, Date.now()); // The lock asks each league to store, a job after a job.
+    expect(await storedScores()).not.toEqual([]);
+    await (await actingAs(t, COMMISSIONER)).mutation(api.table.pointsOverrides.override, { leagueId: league.leagueId, fixtureCode: HULL_EVERTON, playerCode: HULL_SCORER, points: 12, reason: "A goal the feed missed" });
+    // With no new date yet, it goes on counting.
+    await t.mutation(internal.match.abandonedMatches.takeBackForReplays, {});
+    expect(await recordsOf(t)).not.toEqual([]);
+    expect(await overridesIn()).toHaveLength(1);
+
+    const replay = await replayedIn(3);
+    expect(await statusOfMatch(t)).toBeNull();
+    expect(await scoreOf(t)).toMatchObject({ state: "upcoming", homeGoals: null, awayGoals: null });
+    expect([await recordsOf(t), await overridesIn(), await storedScores()]).toEqual([[], [], []]);
+    expect(await gameweekSix()).toEqual({ underWay: true });
+    expect(await t.run((ctx) => ctx.db.query("abandonedMarksTakenBack").collect())).toEqual([]);
+
+    expect(await runAt("tick", replay + HOUR_MS, liveRead())).toBe(true);
+    expect(await recordsOf(t)).not.toEqual([]);
+    expect(await scoreOf(t)).toMatchObject({ state: "live" });
+    await runAt("tick", replay + 2 * HOUR_MS, fullTimeRead());
+    expect(await statusOfMatch(t)).toBe("complete");
+    expect(await gameweekSix()).toEqual({ underWay: false, endedAt: replay + 2 * HOUR_MS });
+  });
+
+  test.each(UNMARKED)("S05.7 S05.54: an %s match still marked, given a new date in its gameweek, opens it again: no score of it stands, nor the points stored without it", async (_, change) => {
+    await runAt("tick", LEAGUE_LIVE_READ, liveRead());
+    await runAt("tick", next, liveRead(change));
+    expect(await storedScores()).not.toEqual([]);
+
+    await replayedIn(3);
+    expect(await scoreOf(t)).toMatchObject({ state: "upcoming", homeGoals: null, awayGoals: null });
+    expect(await gameweekSix()).toEqual({ underWay: true });
+    expect(await storedScores()).toEqual([]);
   });
 
   test("the admin's own mark stays on through a new date, and his undo doesn't stop the replay being marked", async () => {

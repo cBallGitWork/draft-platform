@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import { internalMutation, mutation, type MutationCtx } from "../_generated/server";
-import { longOverBy } from "../football/matchScores";
+import { longOverBy, resetScore } from "../football/matchScores";
 import { MATCH_OVERRIDES_MOST } from "../gameweekScorer/heldMatches";
 import { recordEvent } from "../mail/letters";
 import { matchWords } from "../mail/letterWords";
@@ -11,7 +11,6 @@ import { everyLeague, takeAllOrThrow } from "../shared/cappedRead";
 import { PREMIER_LEAGUE } from "../shared/competitions";
 import { fixtureByCode } from "../shared/fixtures";
 import { adminOf, refuse } from "../shared/leagueAccess";
-import { rescoreEveryLive } from "../shared/liveRescore";
 import { clubByCode, lostPlayerName, playerByCode } from "../shared/players";
 import { adminEmail } from "../signIn/allowedEmails";
 import { livePrintsOf } from "../stats/livePrints";
@@ -80,24 +79,63 @@ export const calledByFeed = internalMutation({
   },
 });
 
-/** Takes the feed's mark off each match with a new date since: only its replay counts (S05.7), so
- *  it is a match never read, whose stats are written as any other's. No letter goes: the mark's said
- *  the replay counts. The admin's own mark stays until he takes it back. */
+/** Each match with a new date since the feed marked it, or since the admin took a mark off it, is one
+ *  to come: only its replay counts (S05.7), so the mark, or his undo, goes with all its first game
+ *  left, and its stats are written as any other's. No letter goes: the mark's said the replay
+ *  counts, and whether one is due where his undo had brought the points back is Craig's to say. The
+ *  admin's own mark stays until he takes it back. */
 export const takeBackForReplays = internalMutation({
   args: {},
   returns: v.null(),
   handler: async (ctx) => {
-    let anyTakenBack = false;
-    // Uncapped: a few marks a season.
+    // Uncapped, both: a few marks a season.
     for await (const held of ctx.db.query("abandonedMatches")) {
-      const kickoff = (await fixtureByCode(ctx, held.fixtureCode))?.kickoff ?? null;
-      if (held.by !== undefined || kickoff === null || kickoff <= held.at) continue;
+      const replay = held.by === undefined ? await replayOf(ctx, held) : null;
+      if (replay === null) continue;
       await ctx.db.delete("abandonedMatches", held._id);
-      const status = await statusOf(ctx, held.fixtureCode);
-      if (status !== null) await ctx.db.delete("matchStatsStatus", status._id);
-      anyTakenBack = true;
+      await startAfresh(ctx, replay);
     }
-    if (anyTakenBack) await rescoreEveryLive(ctx);
+    for await (const takenBack of ctx.db.query("abandonedMarksTakenBack")) {
+      const replay = await replayOf(ctx, takenBack);
+      if (replay === null) continue;
+      await ctx.db.delete("abandonedMarksTakenBack", takenBack._id);
+      // Unmarked, its first game counted as played, so it has records to take back out.
+      await dropRecords(ctx, replay.code);
+      await startAfresh(ctx, replay);
+    }
+    return null;
+  },
+});
+
+/** The match, where it has been given a kickoff after `at`: that is its replay's. Null otherwise. */
+async function replayOf(ctx: MutationCtx, { fixtureCode, at }: { fixtureCode: number; at: number }): Promise<MarkedMatch | null> {
+  const fixture = await fixtureByCode(ctx, fixtureCode);
+  return fixture !== null && isCurrent(fixture) && fixture.kickoff !== null && fixture.kickoff > at ? fixture : null;
+}
+
+/** The match one never read, its records already gone: no status, no score, and each league's
+ *  gameweek holding it scored without its first game. */
+async function startAfresh(ctx: MutationCtx, { code: fixtureCode, gameweek }: MarkedMatch): Promise<void> {
+  const status = await statusOf(ctx, fixtureCode);
+  if (status !== null) await ctx.db.delete("matchStatsStatus", status._id);
+  await resetScore(ctx, fixtureCode);
+  for (const league of await everyLeague(ctx, "so some would keep points from a match to be replayed")) {
+    await ctx.scheduler.runAfter(0, internal.match.abandonedMatches.replayInLeague, { leagueId: league._id, fixtureCode, gameweek });
+  }
+}
+
+/** One league's share of a match to be replayed: its overrides from the first game deleted (S05.7),
+ *  and its gameweek's stored points, final without the match or with its first game, dropped, so
+ *  the gameweek is stored again once the replay locks (S05.54). */
+export const replayInLeague = internalMutation({
+  args: { leagueId: v.id("leagues"), fixtureCode: v.number(), gameweek: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { leagueId, fixtureCode, gameweek }) => {
+    const league = await ctx.db.get("leagues", leagueId);
+    if (league === null) return null;
+    await dropOverrides(ctx, league, fixtureCode);
+    await rescoreGameweek(ctx, league, gameweek);
+    await recountGameweek(ctx, leagueId, gameweek);
     return null;
   },
 });

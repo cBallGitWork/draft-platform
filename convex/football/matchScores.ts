@@ -92,6 +92,14 @@ export async function upsertScore(ctx: MutationCtx, read: SentScore): Promise<bo
   return true;
 }
 
+/** The match's held score put back to one not yet played, whichever feed wrote it: it is to be
+ *  replayed (match/abandonedMatches.ts, S05.7), and `wins` keeps any other feed from moving it back. */
+export async function resetScore(ctx: MutationCtx, fixtureCode: number): Promise<void> {
+  const held = await scoreOf(ctx, fixtureCode);
+  if (held === null) return;
+  await ctx.db.patch("matchScores", held._id, { state: "upcoming", homeGoals: null, awayGoals: null, minutes: null, clockLabel: null, fullTimeAt: undefined });
+}
+
 /** When a match that kicked off longer before the read than one is polled for had ended by, at the
  *  latest; null for any other. First read at full time then, as a season's first load reads every
  *  match played, the read says nothing of when it ended, and a gameweek long over would seem to

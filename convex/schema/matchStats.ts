@@ -168,6 +168,6 @@ export const matchStatsTables = {
   ),
   /** When the admin last took a match's abandoned mark back (S05.46), so the feed, still calling it
    *  abandoned or awarded, doesn't mark it again and its stats are read as a match played; gone once
-   *  it is marked again. */
+   *  it is marked again, or has a new date, when only its replay counts (S05.7). */
   abandonedMarksTakenBack: defineTable({ fixtureCode: v.number(), at: v.number() }).index("by_fixtureCode", ["fixtureCode"]),
 };
