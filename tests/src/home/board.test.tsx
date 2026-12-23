@@ -42,6 +42,7 @@ import {
 } from "../../../src/home/words";
 import { scoreWords } from "../../../src/matchup/words";
 import { dayWords } from "../../../src/shared/when/words";
+import { doubtKindWords } from "../../../src/shared/words";
 import { clockWords, formLabel, fullTime } from "../../../src/shared/match/words";
 import { gameweekOneRecap, homeFixture, homeRow, man, quietYours } from "../../support/src/home.harness";
 import { chipWords, follows, openHome, withHome } from "../../support/src/homeScreen.harness";
@@ -250,7 +251,7 @@ describe("the right-hand column", () => {
           { playerCode: 11, name: "Rice", availability: "doubtful", availabilityReason: null },
         ] } });
     const news = await panel(SQUAD_NEWS_TITLE);
-    expect(within(news).getAllByRole("listitem").map((line) => line.textContent)).toEqual(["SakaOut: Red Card Suspension", "RiceDoubtful"]);
+    expect(within(news).getAllByRole("listitem").map((line) => line.textContent)).toEqual(["SakaOut: Red Card Suspension", `${doubtKindWords}RiceDoubtful`]);
     expect(within(news).getByRole("link", { name: "Saka" }).getAttribute("href")).toBe(playerCardPath(league.leagueId, 10));
   });
 

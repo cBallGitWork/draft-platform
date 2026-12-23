@@ -1,12 +1,11 @@
 import { useId, useState } from "react";
 import type { LetterSummary } from "../../convex/mail/mail";
-import { MailWidget } from "../myTeam/squad/MailWidget";
+import { HomeMailLine, MailWidget, StarterLine } from "../myTeam/squad/MailWidget";
 import type { LatestMail } from "../myTeam/squad/seam";
 import { MAIL_TABS, mailTabWords, noUnreadWords, nothingNeedsYouWords, startersNeedingYou, type MailTab } from "../shared/words";
 import { Choice } from "../ui/Choice";
 import { PanelNote } from "../ui/Panel";
 import type { LeagueHome } from "./seam";
-import { MailLine, StarterLine } from "./MailLines";
 import { MAIL_TITLE, mailViewLabel } from "./words";
 
 type LineupNow = NonNullable<LeagueHome["yours"]>["lineup"];
@@ -36,13 +35,13 @@ export function HomeMail({ mail, lineup }: { mail: LatestMail | null | undefined
           <StarterLine key={playerCode} words={words} />
         ))}
         {letters.map((letter) => (
-          <MailLine key={letter.letterId} letter={letter} />
+          <HomeMailLine key={letter.letterId} letter={letter} />
         ))}
       </ol>
     );
   } else if (view === "needsYou" && mail !== undefined) shown = <PanelNote>{nothingNeedsYouWords}</PanelNote>;
   return (
-    <MailWidget mail={mail} title={MAIL_TITLE} controls={controls} Line={MailLine}>
+    <MailWidget mail={mail} title={MAIL_TITLE} controls={controls} Line={HomeMailLine}>
       {shown}
     </MailWidget>
   );
@@ -54,7 +53,7 @@ function Letters({ letters, none }: { letters: readonly LetterSummary[]; none: s
   return (
     <ol>
       {letters.map((letter) => (
-        <MailLine key={letter.letterId} letter={letter} />
+        <HomeMailLine key={letter.letterId} letter={letter} />
       ))}
     </ol>
   );
