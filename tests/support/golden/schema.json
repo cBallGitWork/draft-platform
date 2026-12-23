@@ -5129,6 +5129,38 @@
                 {
                   "type": "literal",
                   "value": "gameweekScoring"
+                },
+                {
+                  "type": "literal",
+                  "value": "autoPick"
+                },
+                {
+                  "type": "literal",
+                  "value": "pickClock"
+                },
+                {
+                  "type": "literal",
+                  "value": "draftEnd"
+                },
+                {
+                  "type": "literal",
+                  "value": "draftStart"
+                },
+                {
+                  "type": "literal",
+                  "value": "undraftedWaivers"
+                },
+                {
+                  "type": "literal",
+                  "value": "autoTeam"
+                },
+                {
+                  "type": "literal",
+                  "value": "deadlineLetters"
+                },
+                {
+                  "type": "literal",
+                  "value": "deadlineStars"
                 }
               ]
             },
@@ -5661,6 +5693,13 @@
                   }
                 ]
               }
+            },
+            "optional": true
+          },
+          "coloursChosen": {
+            "fieldType": {
+              "type": "literal",
+              "value": true
             },
             "optional": true
           }
@@ -6532,6 +6571,13 @@
                         "type": "string"
                       },
                       "optional": false
+                    },
+                    "gone": {
+                      "fieldType": {
+                        "type": "literal",
+                        "value": true
+                      },
+                      "optional": true
                     }
                   }
                 },
@@ -6575,6 +6621,13 @@
                         "type": "boolean"
                       },
                       "optional": false
+                    },
+                    "gone": {
+                      "fieldType": {
+                        "type": "literal",
+                        "value": true
+                      },
+                      "optional": true
                     }
                   }
                 },
@@ -6637,6 +6690,13 @@
                                   "type": "boolean"
                                 },
                                 "optional": false
+                              },
+                              "gone": {
+                                "fieldType": {
+                                  "type": "literal",
+                                  "value": true
+                                },
+                                "optional": true
                               }
                             }
                           },
@@ -6708,6 +6768,13 @@
                                   "type": "boolean"
                                 },
                                 "optional": false
+                              },
+                              "gone": {
+                                "fieldType": {
+                                  "type": "literal",
+                                  "value": true
+                                },
+                                "optional": true
                               }
                             }
                           },

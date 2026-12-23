@@ -56,7 +56,8 @@ export function PageSection({
  *  shirts' numbers take them, whichever reads on it. */
 export const TEXT_INKS: Record<Ink, string> = { dark: "text-ground", light: "text-fact" };
 
-/** A page's title plate (plate.md, Shape), or a team's header in its first colour. */
+/** A page's title plate (plate.md, Shape), or a team's header in its first colour, whose ink the
+ *  `aside`'s coloured words take where it is dark (styles.css, `dark-ink:`). */
 function PageTitle({ children, aside, paint }: { children: ReactNode; aside?: ReactNode; paint?: TeamPaint }) {
   const plate = paint === undefined ? PAGE_PLATE : `${TEXT_INKS[paint.ink]} ${PAGE_PLATE_SHAPE}`;
   const style = paint === undefined ? undefined : { backgroundColor: paint.header };
@@ -68,7 +69,7 @@ function PageTitle({ children, aside, paint }: { children: ReactNode; aside?: Re
     );
   }
   return (
-    <div className={`flex flex-wrap items-baseline justify-between ${plate}`} style={style}>
+    <div className={`flex flex-wrap items-baseline justify-between ${plate}`} style={style} data-ink={paint?.ink}>
       <h1 id={PAGE_TITLE_ID} className="text-title display-face">
         {children}
       </h1>
@@ -199,6 +200,9 @@ export const PANEL_BODY = "flex flex-col gap-2 p-3";
 
 /** One row of a list in a panel: its lines stacked, ruled off from the next (#292). */
 export const PANEL_LIST_ROW = "flex flex-col gap-1 border-b border-panel-rule px-3 py-2";
+
+/** One fact in a panel: a label and its value on one line, ruled off from the one above. */
+export const PANEL_FACT_ROW = "flex items-baseline gap-3 border-t border-panel-rule px-3 py-1 first:border-t-0";
 
 /** Up and Down on a panel's row: the secondary action, desk-sized, greyed where the row can't move
  *  that way (the approved pictures). */

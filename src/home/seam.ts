@@ -5,6 +5,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import type { LeagueHome } from "../../convex/home/leagueHome";
 import type { LeagueNews, NewsMove } from "../../convex/home/leagueNews";
 import type { CalendarEvent } from "../../convex/home/calendar";
+import type { FlaggedStarter } from "../../convex/home/yourGameweek";
 import type { MailSeam } from "../mail/seam";
 import type { SquadSeam } from "../myTeam/squad/seam";
 
@@ -22,6 +23,9 @@ export type NewsAsked = { before: LeagueNews["older"]; teamId: Id<"teams"> | nul
 export type HomeSeam = Pick<SquadSeam, "useLatestMail"> & {
   /** League home at the minute `now`, live (a hook): undefined while it loads. */
   useLeagueHome(leagueId: Id<"leagues">, now: number): LeagueHome | undefined;
+  /** The reader's doubtful or out starters at the minute `now`, those League home's Your lineup
+   *  names (S16.7), read on their own for Mail, live (a hook): undefined while they load. */
+  useFlaggedStarters(leagueId: Id<"leagues">, now: number): readonly FlaggedStarter[] | undefined;
   /** The league's recap of the gameweek, whole, or its latest written with no gameweek (#1967),
    *  live (a hook): undefined while it loads, null while there is none. */
   useRecap(leagueId: Id<"leagues">, gameweek: number | undefined): Recap | null | undefined;

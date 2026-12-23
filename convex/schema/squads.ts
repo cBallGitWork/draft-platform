@@ -7,8 +7,15 @@ import { v, type Infer } from "convex/values";
 /** A player as a squad letter names him, and the team concerned. */
 const playerOnTeam = { playerCode: v.number(), playerName: v.string(), teamId: v.id("teams"), teamName: v.string() };
 
-/** Who went for a player joining a team, if anyone: onto waivers, or back to the free agents. */
-const droppedFor = v.union(v.object({ playerCode: v.number(), playerName: v.string(), toWaivers: v.boolean() }), v.null());
+/** Set when a player leaving a squad had left the Premier League by then (S15.3), as nobody can bid
+ *  for or sign him. */
+const gone = v.optional(v.literal(true));
+
+/** Where a dropped player goes: onto waivers, or back to the free agents. */
+const dropFields = { toWaivers: v.boolean(), gone };
+
+/** Who went for a player joining a team, if anyone. */
+const droppedFor = v.union(v.object({ playerCode: v.number(), playerName: v.string(), ...dropFields }), v.null());
 
 /** A player by code and name, as a letter, a claim or a screen names him. */
 export const namedPlayer = v.object({ playerCode: v.number(), playerName: v.string() });
@@ -25,10 +32,10 @@ export type TradedSide = Infer<typeof tradedSide>;
 export const squadEvents = [
   v.object({ kind: v.literal("playerAssigned"), ...playerOnTeam }),
   v.object({ kind: v.literal("playerMoved"), ...playerOnTeam, fromTeamId: v.id("teams"), fromTeamName: v.string() }),
-  v.object({ kind: v.literal("playerReleased"), ...playerOnTeam }),
+  v.object({ kind: v.literal("playerReleased"), ...playerOnTeam, gone }),
   /** His manager dropped him (spec/08, #1197): onto waivers, or straight back to the free agents
    *  under the churn rule. */
-  v.object({ kind: v.literal("playerDropped"), ...playerOnTeam, toWaivers: v.boolean() }),
+  v.object({ kind: v.literal("playerDropped"), ...playerOnTeam, ...dropFields }),
   /** A waiver run gave him to the team for its claim (spec/08, #1198), and who went for him, if
    *  anyone: that drop is filed as its own `playerDropped` too, with no letter of its own. */
   v.object({ kind: v.literal("playerClaimed"), ...playerOnTeam, dropped: droppedFor }),

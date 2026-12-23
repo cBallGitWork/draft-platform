@@ -1,5 +1,11 @@
-import { refuse } from "./leagueAccess";
+import { ConvexError } from "convex/values";
 import { SITE_MARK } from "./siteMark";
+
+// Refused as leagueAccess.ts's `refuse` does, without importing it: the browser reads this file too
+// (My team's Settings tab checks a name as the server will), and leagueAccess.ts is server-only.
+const refuse = (reason: string): never => {
+  throw new ConvexError(reason);
+};
 
 /** What a typed text is told when it can't be kept: blank, or longer than its most. */
 export type TypedTextRefusals = { blank: string; tooLong: string };

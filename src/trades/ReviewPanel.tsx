@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import { useChange } from "../shared/useChange";
 import { Confirm } from "../ui/Confirm";
-import { Panel, Problem } from "../ui/Panel";
+import { Panel, PANEL_BODY, Problem } from "../ui/Panel";
 import { Fact, OfferNote, OfferSide } from "../ui/OfferParts";
 import type { TradeChanges, TradeToReview } from "./seam";
 import {
@@ -56,7 +56,7 @@ export function ReviewPanel({
           {whenWords(trade.reviewEndsAt)}
         </Fact>
       </dl>
-      <div className="flex flex-col gap-2 p-3">
+      <div className={PANEL_BODY}>
         <Problem problem={problem} />
         {trade.yours === "block" &&
           (blocking ? (

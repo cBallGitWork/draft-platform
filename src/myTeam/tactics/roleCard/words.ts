@@ -17,8 +17,10 @@ export const cardTitle = (name: string) => `${name}'s role`;
 export const closeCardLabel = (name: string) => `Close ${name}'s role card`;
 
 export const ROLES_TITLE = "Roles for this position";
+/** His matches the card prices, in a line: "last match", "last 5 matches". */
+const lastMatchesWords = (matches: number) => (matches === 1 ? "last match" : `last ${matches} matches`);
 /** The left panel's plate aside: his stat points over the matches the card prices. */
-export const basePointsHead = (matches: number) => `${STAT_POINTS_WORDS}, last ${matches} matches`;
+export const basePointsHead = (matches: number) => `${STAT_POINTS_WORDS}, ${lastMatchesWords(matches)}`;
 /** Two heads the roles table and the matches table both carry. */
 const fromRoleHead = ROLE_POINTS_WORDS;
 const totalHead = TOTAL_WORDS;
@@ -35,18 +37,18 @@ const STAR_WORDS = ["Poor", "Poor", "Fair", "Good", "Very good", "Outstanding"] 
 export const starWords = (stars: number) => STAR_WORDS[Math.floor(stars)];
 
 /** The previewed role's aside: what it would have given against the role in use, over his matches. */
-export const againstInUseWords = (difference: number, inUse: string, matches: number) => `${signedWords(difference)} on ${inUse} in his last ${matches}`;
+export const againstInUseWords = (difference: number, inUse: string, matches: number) => `${signedWords(difference)} on ${inUse} in his last ${matches === 1 ? "match" : matches}`;
 
 /** His season for the role's stats, per 90 and ranked: who he is ranked against isn't settled yet
  *  (the approved role card's README, Interaction notes). */
-export const seasonStatsPlaceholder = "His season stats for this role, per 90 and ranked, show here once we settle who he's ranked against";
+export const seasonStatsPlaceholder = "His season stats for this role, per 90 and ranked: to come";
 export const whereHeMovesWords = "Where he moves";
 
 /** His matches under the previewed role. */
-export const matchesTitle = (matches: number, role: string) => `His last ${matches} matches played, as ${role.toLowerCase()}`;
+export const matchesTitle = (matches: number, role: string) => `His ${lastMatchesWords(matches)} played, as ${role.toLowerCase()}`;
 export const noMatchesWords = "No matches yet";
 export const MATCH_COLUMNS = { gameweek: "GW", opponent: "Opponent", minutes: "Mins", base: STAT_POINTS_WORDS, fromRole: fromRoleHead, total: totalHead } as const;
-export const lastNWords = (matches: number) => `Last ${matches}`;
+export const lastNWords = (matches: number) => `Last ${matches === 1 ? "match" : matches}`;
 export { gameweekShort, seasonShortWords };
 /** One of last season's matches, whose copy holds no opponent. */
 export const lastSeasonWords = "Last season";

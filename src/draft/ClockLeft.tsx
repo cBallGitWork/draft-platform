@@ -12,7 +12,7 @@ export type OnTheClock = { pick: number; clock: PickClock; pickSeconds: number }
 
 /** How long the pick on the clock has left at `now`: its full time while its clock waits to start,
  *  the 10 seconds after the pick before it, and frozen where the commissioner paused it. */
-export function leftAt({ startsAt, endsAt, pausedAt }: PickClock, now: number): number {
+function leftAt({ startsAt, endsAt, pausedAt }: PickClock, now: number): number {
   return endsAt - Math.max(pausedAt ?? now, startsAt);
 }
 
@@ -26,7 +26,7 @@ export function ClockLeft({ onTheClock: { clock } }: { onTheClock: OnTheClock })
 /** When the commissioner paused the draft, on a pick's clock or after the last pick; undefined
  *  while it runs, or before it starts and once it is over. */
 export function pausedAtOf(draft: DraftState): number | undefined {
-  if (draft.status === "live") return draft.clock?.pausedAt;
+  if (draft.status === "live") return draft.clock.pausedAt;
   return draft.status === "ending" ? draft.pausedAt : undefined;
 }
 

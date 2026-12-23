@@ -29,6 +29,7 @@ export const TERM_ENTRIES = {
   bestRole: "Suits and Best role",
   liveFeed: "Live feed",
   rolePoints: "Role points",
+  statPoints: "Stat points",
   tradeReview: "Trades and trade review",
   bids: "Released players and bids",
 } as const;

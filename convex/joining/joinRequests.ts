@@ -58,7 +58,7 @@ export const joinPage = query({
 
 /** The leagues the signed-in person has asked to join and waits on, by name, for "Your leagues"
  *  (spec/13: they see it waits for the commissioner). A league being deleted is hidden from them. */
-const waitingRequest = v.object({ leagueName: v.string() });
+const waitingRequest = v.object({ requestId: v.id("joinRequests"), leagueName: v.string() });
 export type WaitingRequest = Infer<typeof waitingRequest>;
 
 export const waitingMine = query({
@@ -72,8 +72,13 @@ export const waitingMine = query({
       LEAGUES_READ_MOST,
       `${email} waits on more join requests than there can be leagues`,
     );
-    const leagues = await Promise.all(requests.map((request) => ctx.db.get("leagues", request.leagueId)));
-    return leagues.flatMap((league) => (league && leagueOpens(league) ? [{ leagueName: league.name }] : []));
+    const waiting = await Promise.all(
+      requests.map(async ({ _id: requestId, leagueId }) => {
+        const league = await ctx.db.get("leagues", leagueId);
+        return league && leagueOpens(league) ? [{ requestId, leagueName: league.name }] : [];
+      }),
+    );
+    return waiting.flat();
   },
 });
 
