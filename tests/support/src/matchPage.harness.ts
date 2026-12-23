@@ -28,6 +28,7 @@ export const man = (playerCode: number, name: string, side: MatchMan["side"], mo
   marks: { goals: 0, assists: 0, yellowCards: 0, redCards: 0 },
   statLine: null,
   statPoints: null,
+  otherPoints: [],
   points: null,
   counts: (more.ownerTeamName ?? null) !== null,
   ...more,

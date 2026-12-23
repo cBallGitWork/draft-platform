@@ -6,7 +6,10 @@
 
 import { bySheetOrder } from "../../convex/match/sheetOrder";
 import type { MatchStatLine } from "../../convex/match/matchStatLine";
+import type { OtherPoints } from "../../convex/match/otherPoints";
 import type { Position } from "../../convex/positions/positionTables";
+import { categoryName } from "../../convex/scoring/categories";
+import { INTERCEPTIONS } from "../../convex/scoring/statKeys";
 import { previewClub, previewTeamNames } from "../shared/preview";
 import type { MatchMan, MatchMarks, MatchPageData } from "./seam";
 
@@ -32,7 +35,13 @@ function man(
   const marks = { ...NO_MARKS, ...MARKS[name] };
   const drawn = PLACES[name];
   const formationPlace = started && drawn !== undefined ? { formation: FORMATION, line: drawn[0], place: drawn[1] } : null;
-  return { playerCode, name, position, side, started, formationPlace, played, ownerTeamName, mine: owner === MY_TEAM, marks, statLine: played ? statLineOf(started, marks) : null, statPoints: played ? statPointsOf(started, marks) : null, points, counts };
+  return { playerCode, name, position, side, started, formationPlace, played, ownerTeamName, mine: owner === MY_TEAM, marks, statLine: played ? statLineOf(started, marks) : null, statPoints: played ? statPointsOf(started, marks) : null, otherPoints: played ? otherPointsOf(statPointsOf(started, marks), points) : [], points, counts };
+}
+
+/** What his made-up points hold beyond his stat line's, put down to interceptions, so his panel adds up. */
+function otherPointsOf(line: MatchStatLine, points: number | null): OtherPoints {
+  const rest = (points ?? 0) - Object.values(line).reduce((sum, each) => sum + each, 0);
+  return points === null || rest === 0 ? [] : [{ from: "stat", name: categoryName(INTERCEPTIONS, undefined), points: rest }];
 }
 
 /** Each starter's line and place along it, from his side's right, for Overview's Pitch: made up, as
@@ -292,7 +301,7 @@ export const previewMatchBeforeKickoff: MatchPageData = {
   ...previewMatch,
   score: null,
   scorers: { home: [], away: [] },
-  men: MEN.map((each) => ({ ...each, played: null, marks: NO_MARKS, statLine: null, statPoints: null, points: null, counts: each.ownerTeamName !== null })),
+  men: MEN.map((each) => ({ ...each, played: null, marks: NO_MARKS, statLine: null, statPoints: null, otherPoints: [], points: null, counts: each.ownerTeamName !== null })),
   teamStats: null,
   commentary: { kind: "read", lines: [], delayed: false },
 };

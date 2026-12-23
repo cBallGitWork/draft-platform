@@ -11,12 +11,13 @@ import { MatchMarks } from "./MatchMarks";
 import { PointsCell, StatPointsCell } from "./MatchPlayerStats";
 import type { MatchMan } from "./seam";
 import { TALL_PLATE } from "./tallPlate";
-import { closeManPanelLabel, figureOrNone, manPanelColumns, manPanelLabel, manPanelWords, matchStatColumns } from "./words";
+import { closeManPanelLabel, figureOrNone, manPanelColumns, manPanelLabel, manPanelWords, matchStatColumns, otherPointsLabel } from "./words";
 
 // A man's panel on the match page (#2493; spec/10 S10.9: "a player's panel opens on the right when
 // he's clicked (this match's breakdown, then his card)"; the approved picture's Saka panel): at the
 // top of Overview's right column, his club's mark, name, position and marks, the team his points are for,
-// then a row for each stat he has a count or points in, with its points, his total, and His card.
+// then a row for each stat he has a count or points in, with its points, a row for each of his
+// other points (the league's other stats, his role's, his instructions'), his total, and His card.
 // The breakdown is the match's own stat line and its points (the Player stats tab's), so it never
 // disagrees with the sheets' Pts.
 
@@ -27,7 +28,7 @@ const CELLS: Record<keyof typeof manPanelColumns, string> = { stat: "px-3 text-l
 /** `clubCode` is the club he played the match for; null when it is neither side. `prov` is "not
  *  final" while the points are live (S10.10). `close` is the X at the plate's right, which shuts it. */
 export function MatchManPanel({ man, clubCode, leagueId, prov, close }: { man: MatchMan; clubCode: number | null; leagueId: string; prov: ReactNode; close: () => void }) {
-  const { name, position, marks, ownerTeamName, statLine, statPoints } = man;
+  const { name, position, marks, ownerTeamName, statLine, statPoints, otherPoints } = man;
   const shown = STATS.filter((stat) => (statLine?.[stat] ?? 0) !== 0 || (statPoints?.[stat] ?? 0) !== 0);
   return (
     <Panel
@@ -59,6 +60,14 @@ export function MatchManPanel({ man, clubCode, leagueId, prov, close }: { man: M
               </th>
               <td className={CELLS.count}>{figureOrNone(statLine?.[stat] ?? null)}</td>
               <StatPointsCell points={statPoints?.[stat] ?? null} cell={CELLS.points} />
+            </tr>
+          ))}
+          {otherPoints.map((each) => (
+            <tr key={`${each.from}:${each.name}`} className="border-t border-panel-rule lg:h-row">
+              <th scope="row" colSpan={2} className={`${CELLS.stat} font-normal`}>
+                {otherPointsLabel(each)}
+              </th>
+              <StatPointsCell points={each.points} cell={CELLS.points} />
             </tr>
           ))}
           <tr className="border-t border-panel-rule lg:h-row">

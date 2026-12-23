@@ -2,9 +2,10 @@
 
 import { DAY_MS, seasonName, seasonStartYear } from "../../convex/shared/time";
 import type { TableLine } from "../../convex/football/tableLines";
-import { lastSeasonPointsColumn, listSeparator, menuWords, noFigureWords, notHeldLabel, signedWords, STAT_WORD, statColumns, statNames } from "../shared/words";
+import type { OtherPoints } from "../../convex/match/otherPoints";
+import { lastSeasonPointsColumn, listSeparator, menuWords, noFigureWords, notHeldLabel, roleLineLabel, signedWords, STAT_WORD, statColumns, statNames } from "../shared/words";
 import { ascendingGlyph, backWords, descendingGlyph } from "../shared/controls/words";
-import { awayWords, homeWords, versusWords } from "../shared/match/words";
+import { awayWords, homeWords, overrideWords, versusWords } from "../shared/match/words";
 import { dateWords, gameweekColumn, gameweekShort, gameweekWords, seasonShortWords, timeOfDayWords } from "../shared/when/words";
 
 export { goalsWords, liveWords, scoreWords, versusWords } from "../shared/match/words";
@@ -217,6 +218,8 @@ export const matchPitchLabel = (home: string, away: string) => `${home} and ${aw
 /** A man's panel atop Overview's right column, opened by his name (S10.9): this match's points by stat, then his card. */
 export const manPanelLabel = (name: string) => `${name}'s points in this match`;
 export const manPanelColumns = { stat: { short: "This match", long: "This match" }, count: { short: "No.", long: "Number" }, points: { short: "Pts", long: "Points" } } as const;
+/** What a row of the points outside his stat line is called: "Role points, Poacher", as on the matchup. */
+export const otherPointsLabel = ({ from, name }: Pick<OtherPoints[number], "from" | "name">) => (from === "role" ? roleLineLabel(name) : from === "override" ? overrideWords : name);
 export const manPanelWords = { total: "Total", hisCard: "His card" } as const;
 export const closeManPanelLabel = (name: string) => `Close ${name}'s panel`;
 
