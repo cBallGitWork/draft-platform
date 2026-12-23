@@ -9,12 +9,14 @@ import { describe, expect, it } from "vitest";
 import { HOUR_MS } from "../../../convex/shared/time";
 import { MATCHUP_PATH, PREMIER_LEAGUE_PATH } from "../../../src/frame/menu";
 import { noMatchBreakdownWords, statusLabels } from "../../../src/matchup/words";
-import { breakdownMatchWords, commentaryDelayedWords } from "../../../src/shared/match/words";
+import { breakdownMatchWords } from "../../../src/shared/match/words";
 import { tileOf } from "../../support/src/matchupScreen.harness";
 import { CLUB_COLOURS, contrast, INKS } from "../../../convex/football/clubColours";
 import { matchPath } from "../../../src/premierLeague/paths";
 import {
+  commentaryDelayedWords,
   COMMENTARY_TITLE,
+  gameweekWords,
   kickoffDayWords,
   livePointsDelayedWords,
   loadingMatchWords,
@@ -28,7 +30,6 @@ import {
   scoreWords,
   versusWords,
 } from "../../../src/premierLeague/words";
-import { gameweekWords } from "../../../src/shared/when/words";
 import { fullTime, halfTime } from "../../../src/shared/match/words";
 import { FIXTURE, matchOf, openMatch } from "../../support/src/matchPage.harness";
 import { styledColour } from "../../support/src/styledColour";

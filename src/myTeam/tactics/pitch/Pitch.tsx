@@ -180,7 +180,7 @@ function PlayerBlock({ player, cell, chip, landing, moving }: { player: SquadMem
         // One under another: two side by side don't fit a lane in a double gameweek.
         <span className="flex max-w-full flex-col gap-px bg-name-plate leading-pitch-chip">
           {chip.opponents.map((match) => (
-            <Fragment key={matchMarkShort(match)}>
+            <Fragment key={match.kickoff}>
               <MatchMark match={match} />{" "}
             </Fragment>
           ))}

@@ -4,7 +4,7 @@ import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from
 import { premierLeagueOnly } from "../shared/competitions";
 import { dueMatch, LIVE_WINDOW_MS, type DueMatch } from "../shared/dueMatches";
 import { matchWrites, statusOf, writeRows } from "./matchStats";
-import { matchRecordsOf } from "./matchRecordReads";
+import { matchRecordOf, matchRecordsOf } from "./matchRecordReads";
 import { delayPoints, livePrintsOf, recordPrint, undelayPoints } from "./livePrints";
 import { isCutOff } from "./matchRecords";
 import { countedStats, moveSeasonTotals } from "./seasonStats";
@@ -144,14 +144,6 @@ async function startPrints(ctx: MutationCtx, fixtureCode: number): Promise<Doc<"
   const made = await ctx.db.get("liveMatchPrints", id);
   if (made === null) throw new Error(`Match ${fixtureCode}'s compact row was made but can't be read`);
   return made;
-}
-
-/** One man's record in the match, or null with none held. */
-function matchRecordOf(ctx: QueryCtx, fixtureCode: number, playerCode: number) {
-  return ctx.db
-    .query("playerMatchStats")
-    .withIndex("by_fixtureCode_and_playerCode", (q) => q.eq("fixtureCode", fixtureCode).eq("playerCode", playerCode))
-    .unique();
 }
 
 export const recordTick = internalMutation({

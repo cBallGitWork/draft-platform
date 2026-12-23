@@ -120,11 +120,6 @@ export const unheldPlayerWords = (code: number) => `Error: player ${code} isn't 
  *  name left to give. A screen's row for him shows `unheldPlayerWords` instead. */
 export const lostPlayerName = (code: number) => `Player ${code}`;
 
-/** His name for a letter, a recap or a refusal, or `lostPlayerName` where the football data has lost him. */
-export async function playerNameOf(ctx: QueryCtx, code: PlayerCode): Promise<string> {
-  return (await playerByCode(ctx, code))?.name ?? lostPlayerName(code);
-}
-
 /** The player with `code`. One the football sync doesn't hold is data gone wrong, and throws
  *  `missing`, which each caller words to say where the fault was met (the shortlist, a trade).
  *  It goes to the log, never to a manager: a failed read shows the screen's own words

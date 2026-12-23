@@ -145,7 +145,7 @@ function AutoTeamRow({ league, seam, squad, change }: { league: LeagueSummary; s
   const name = useId();
   const note = managerEmail === null ? untilHandedOnWords : autoTeam.byManager ? managersSwitchWords(autoTeam.endsAfter) : null;
   return (
-    <div className={PANEL_LIST_ROW}>
+    <div className="flex flex-col gap-1 border-b border-panel-rule px-3 py-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className={managerEmail === null ? "text-muted" : undefined}>{managerEmail ?? noManagerWords}</span>
         <Choice

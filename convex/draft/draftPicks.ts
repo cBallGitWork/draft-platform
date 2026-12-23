@@ -9,12 +9,13 @@ import { positionedIn } from "../positions/playerLines";
 import { playerPositionsNow, positionsNow } from "../positions/playerPositions";
 import { knownOnJoining } from "../positions/positionWarnings";
 import { managerOf, playerOrRefuse, refuse, runnerOf, teamIn } from "../shared/leagueAccess";
+import { logFailure } from "../shared/errors";
 import { hasLeft } from "../shared/players";
 import { SECOND_MS } from "../shared/time";
 import { placeOf } from "../squads/squadPlace";
 import { squadRefusals } from "../squads/squads";
 import { autoPickOrder } from "./autoPickOrder";
-import { autoPickAt, cancelClockJob, orPause, PICK_GAP_MS, picksAtClockStart, ranOutInBreak, restartAfterBreak, scheduleAutoPick, startClock } from "./draftClock";
+import { autoPickAt, cancelClockJob, PICK_GAP_MS, picksAtClockStart, ranOutInBreak, restartAfterBreak, scheduleAutoPick, startClock } from "./draftClock";
 import { whyNotForTurn } from "./draftLegal";
 import { tellPickedFor, tellUpNext } from "./draftLetters";
 import { heldListsOf } from "./draftLists";
@@ -230,12 +231,18 @@ async function autoPickFor(ctx: QueryCtx, leagueId: Id<"leagues">, draft: Doc<"d
  *  `pick` is no longer on the clock: its team picked, or the league is gone. Scheduled at once for a
  *  team that has since gained a manager or taken control back, it waits for the clock's end. A clock
  *  that ran out while the site was down gets no pick: it restarts in full (`restartAfterBreak`; S04.22).
- *  One that fails on an error pauses the draft (draftClock.ts `orPause`; S04.36). */
+ *  One that fails on an error keeps nothing it wrote, and the draft pauses (draftPause.ts
+ *  `autoPickFailed`; S04.36) in a job of its own, so it still can when this one is past a Convex limit. */
 export const autoPick = internalMutation({
   args: { leagueId: v.id("leagues"), pick: v.number() },
   returns: v.null(),
   handler: async (ctx, { leagueId, pick }) => {
-    await orPause(ctx, "autoPick", leagueId, pick, () => ctx.runMutation(internal.draft.draftPicks.makeAutoPick, { leagueId, pick }));
+    try {
+      await ctx.runMutation(internal.draft.draftPicks.makeAutoPick, { leagueId, pick });
+    } catch (failed: unknown) {
+      const error = logFailure(`League ${leagueId}'s auto-pick for pick ${pick} failed`, failed);
+      await ctx.scheduler.runAfter(0, internal.draft.draftPause.autoPickFailed, { leagueId, pick, error });
+    }
     return null;
   },
 });

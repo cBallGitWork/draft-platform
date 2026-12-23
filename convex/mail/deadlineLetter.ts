@@ -17,6 +17,7 @@ import { LINEUP_DUE_BEFORE_DEADLINE_MS } from "../lineup/lineupLimits";
 import { lineupInGameweek } from "../lineup/lineups";
 import { scheduleEveryLeague } from "../shared/cappedRead";
 import { teamsOf } from "../shared/leagueAccess";
+import { playerByCode } from "../shared/players";
 import { deadlineLetter } from "./deadlineLetterWords";
 import type { LineupStanding } from "./letterShape";
 import { fileLetter } from "./letters";
@@ -38,7 +39,9 @@ export const DEADLINE_LETTER_CHECK_EVERY = { minutes: 15 } as const;
 async function lineupStandingOf(ctx: QueryCtx, leagueId: Id<"leagues">, teamId: Id<"teams">, gameweek: number): Promise<LineupStanding | null> {
   const { starters, bench } = await lineupInGameweek(ctx, leagueId, teamId, gameweek);
   if (starters.length === 0 && bench.length === 0) return null;
-  const flags = await Promise.all(starters.map(async ({ playerCode }) => (await availabilityOf(ctx, playerCode))?.availability));
+  const flags = await Promise.all(
+    starters.map(async ({ playerCode }) => ((await playerByCode(ctx, playerCode)) === null ? null : (await availabilityOf(ctx, playerCode)).availability)),
+  );
   return { empty: Math.max(0, STARTER_COUNT - starters.length), doubts: flags.filter((flag) => flag === "doubtful").length, out: flags.filter((flag) => flag === "out").length };
 }
 

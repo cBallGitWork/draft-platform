@@ -3,7 +3,7 @@
 
 import { FIRST_PRESETS, type Preset } from "./presets";
 import { byPitchOrder, cellKey, playsCell, sameCell, type Cell } from "./pitch";
-import { lineupProblems, type PlayerPositions, type RulesInMode } from "./lineup";
+import { lineupProblems, NOT_CLASSIC, type LineupMode, type LineupRules, type PlayerPositions } from "./lineup";
 import { isRole, offersRole } from "./roles";
 import { droppedStarter } from "../stars/bestRole";
 import type { RoleStars } from "../stars/starsShape";
@@ -24,9 +24,9 @@ export interface FirstLineup {
   bench: number[];
 }
 
-/** The league's rules a first lineup reads, in force in its gameweek: its presets, in order,
- *  each area's limits on the pitch, and its game mode. */
-export interface FirstLineupRules extends RulesInMode {
+/** The league's rules a first lineup reads, in force in its gameweek: its presets, in order, and
+ *  each area's limits on the pitch. */
+export interface FirstLineupRules extends LineupRules {
   presets: readonly Preset[];
 }
 
@@ -36,22 +36,22 @@ export interface FirstLineupRules extends RulesInMode {
  *  If that leaves a slot empty, or the league's limits refuse it, it is the first of the league's
  *  presets the squad fills completely within them instead. If none does, the 4-4-2 stands as it is:
  *  an empty slot scores nothing. `rules` is null for a league with no rules yet, which has only the
- *  4-4-2. In classic mode each eleven is judged on its lines, and a player with none stays on the
- *  bench (spec/22 `S22.21`). Until the draft is built, the order players joined the squad stands in
- *  for the order they were picked. */
+ *  4-4-2. Until the draft is built, the order players joined the squad stands in for the order they were picked. */
 export function firstLineup(
   pickOrder: readonly number[],
   positions: PlayerPositions,
   rules: FirstLineupRules | null,
   keptOnBench: ReadonlySet<number> = new Set(),
+  /** The league's game mode: a classic league's judges each eleven on its lines, and keeps a player
+   *  with none on the bench (spec/22 `S22.21`). */
+  mode: LineupMode = NOT_CLASSIC,
 ): FirstLineup {
-  const mode = rules?.mode;
-  const benched = mode?.classic ? new Set([...keptOnBench, ...pickOrder.filter((playerCode) => !mode.lines.has(playerCode))]) : keptOnBench;
+  const benched = mode.classic ? new Set([...keptOnBench, ...pickOrder.filter((playerCode) => !mode.lines.has(playerCode))]) : keptOnBench;
   const fourFourTwo = placedInPickOrder(FIRST_CELLS, pickOrder, positions, benched, () => true);
   if (rules === null) return fourFourTwo;
   // A slot empty is a problem too, short of eleven. A role isn't: each is given after, one he may
   // take (`withDroppedRoles`), so a number ten up front stands.
-  const stands = (lineup: FirstLineup) => lineupProblems(lineup, positions, rules).every(({ kind }) => kind === "roleNotHis");
+  const stands = (lineup: FirstLineup) => lineupProblems(lineup, positions, rules, mode).every(({ kind }) => kind === "roleNotHis");
   if (stands(fourFourTwo)) return fourFourTwo;
   for (const { cells } of rules.presets) {
     const filled = filledInPickOrder(cells, pickOrder, positions, benched);

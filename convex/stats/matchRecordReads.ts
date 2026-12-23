@@ -31,3 +31,11 @@ export function matchRecordsOf(ctx: QueryCtx, fixtureCode: number, why: string):
     `Match ${fixtureCode} holds more than ${MATCH_RECORDS_MOST} records, so ${why} would be cut short`,
   );
 }
+
+/** One man's record in the match, or null with none held. */
+export function matchRecordOf(ctx: QueryCtx, fixtureCode: number, playerCode: number): Promise<Doc<"playerMatchStats"> | null> {
+  return ctx.db
+    .query("playerMatchStats")
+    .withIndex("by_fixtureCode_and_playerCode", (q) => q.eq("fixtureCode", fixtureCode).eq("playerCode", playerCode))
+    .unique();
+}

@@ -9,7 +9,7 @@ import { useMinute } from "../shared/useMinute";
 import { OwnerName } from "../ui/OwnerName";
 import { CloseButton, Loading, Panel, PanelNote } from "../ui/Panel";
 import { PercentileBar, per90StatName } from "./Per90Figures";
-import { PointsFigure } from "../ui/PointsFigure";
+import { PointsFigure } from "./PointsFigure";
 import type { ComparedPlayer, Comparison, Period, ScoutingSeam } from "./seam";
 import {
   clearComparisonWords,

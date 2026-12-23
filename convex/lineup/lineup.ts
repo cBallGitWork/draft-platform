@@ -59,10 +59,6 @@ export interface ClassicLineup {
   lineLimits: Record<Line, AreaLimit>;
 }
 
-/** What a lineup is judged by: the league's limits and the game mode it plays, held together so no
- *  caller can judge a classic league by the ordinary rules by leaving the mode out. */
-export type RulesInMode = LineupRules & { mode: LineupMode };
-
 /** Every league but a classic one. */
 export const NOT_CLASSIC: LineupMode = { classic: false };
 
@@ -106,8 +102,8 @@ export function namedCodes(lineup: { starters: readonly Pick<Placement, "playerC
 
 /** Every reason the lineup can't stand under these rules, in the league's game mode; none means it
  *  is legal. */
-export function lineupProblems(lineup: Lineup, positions: PlayerPositions, { areaLimits, mode }: RulesInMode): LineupProblem[] {
-  throwOnInvalidLimits(areaLimits);
+export function lineupProblems(lineup: Lineup, positions: PlayerPositions, rules: LineupRules, mode: LineupMode = NOT_CLASSIC): LineupProblem[] {
+  throwOnInvalidLimits(rules.areaLimits);
   const problems: LineupProblem[] = [];
   if (lineup.starters.length !== STARTER_COUNT) {
     problems.push({ kind: "wrongStarterCount", starterCount: lineup.starters.length });
@@ -159,7 +155,7 @@ export function lineupProblems(lineup: Lineup, positions: PlayerPositions, { are
     const starterCount = [...standing.values()]
       .filter((cell) => cell.area === area)
       .reduce((count, cell) => count + cell.playerCodes.length, 0);
-    const { minimum, maximum } = areaLimits[area];
+    const { minimum, maximum } = rules.areaLimits[area];
     if (starterCount > maximum) problems.push({ kind: "aboveMaximum", area, starterCount, maximum });
     if (starterCount < minimum) problems.push({ kind: "belowMinimum", area, starterCount, minimum });
   }
