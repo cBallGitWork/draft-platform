@@ -1,0 +1,56 @@
+// A man's status chip (S05.58, S05.59, S12.8; plate.md, Status chips after the name): each kind its
+// own shape, never its colour alone, and named with the reason.
+
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { doubtKindWords, flagWords, type HisFlag } from "../../../src/shared/words";
+import { StatusMark } from "../../../src/ui/StatusMark";
+
+const SIZE = "size-3";
+const out = (availabilityReason: string | null): HisFlag => ({ availability: "out", availabilityReason });
+const doubtful = (availabilityReason: string | null): HisFlag => ({ availability: "doubtful", availabilityReason });
+
+function chipFor(flag: HisFlag) {
+  const { unmount } = render(<StatusMark flag={flag} className={SIZE} />);
+  const chip = screen.getByRole("img", { name: flagWords(flag)! });
+  unmount();
+  return chip;
+}
+const CROSS = "path.fill-card-red";
+const RED_CARD = "rect.fill-card-red";
+const KNOCK = "rect.fill-event";
+/** Which of the three shapes a chip draws. */
+const shapesOf = (chip: HTMLElement) => [CROSS, RED_CARD, KNOCK].filter((shape) => chip.querySelector(shape) !== null);
+
+describe("a man's status chip", () => {
+  it.each(["Hamstring Injury - Expected back 22 Nov", "Groin injury", "Virus"])("S05.59: is a red cross for a man out with %s", (reason) => {
+    expect(shapesOf(chipFor(out(reason)))).toEqual([CROSS]);
+  });
+
+  it("is the red cross for a man the admin has out, with no reason sent", () => {
+    expect(shapesOf(chipFor(out(null)))).toEqual([CROSS]);
+  });
+
+  it.each(["Red Card Suspension", "Suspended", "Red Card Suspension - Expected back 22 Nov"])("S05.59: is a red card for a man out with %s", (reason) => {
+    expect(shapesOf(chipFor(out(reason)))).toEqual([RED_CARD]);
+  });
+
+  it("S05.59: is an orange knock for a doubt, whatever the reason, with its word for where there is room", () => {
+    for (const reason of [null, "Hamstring Injury", "Suspended"]) {
+      const chip = chipFor(doubtful(reason));
+      expect(shapesOf(chip)).toEqual([KNOCK]);
+      expect(chip.textContent).toBe(doubtKindWords);
+    }
+  });
+
+  it("S12.8: says what he is and why on hover, and takes its caller's size", () => {
+    const chip = chipFor(out("Suspended"));
+    expect(chip.title).toBe(flagWords(out("Suspended")));
+    expect(chip.className).toContain(SIZE);
+  });
+
+  it("draws nothing for a man who can play, or one the football sync doesn't hold", () => {
+    const flags: (HisFlag | undefined)[] = [{ availability: "available", availabilityReason: null }, { availability: null, availabilityReason: null }, undefined];
+    for (const flag of flags) expect(render(<StatusMark flag={flag} className={SIZE} />).container.childElementCount).toBe(0);
+  });
+});

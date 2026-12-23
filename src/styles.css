@@ -134,6 +134,8 @@
   --spacing-chip: 30px;
   /* a form chip's least width: one letter, W, L or D (plate.md, Marks: form) */
   --spacing-chip-tight: 18px;
+  /* the least width a doubt's status chip writes its word in, not its bar (src/ui/StatusMark.tsx) */
+  --container-chip-word: 32px;
   /* a player's stars for a role, five side by side, each 13px, as the approved Tactics picture's
      Suits, there called Role fit (plate.md, Marks: Stars) */
   --spacing-star: 13px;

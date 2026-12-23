@@ -271,6 +271,9 @@ export type HisFlag = { availability: Availability | null; availabilityReason: s
  *  doesn't hold. */
 export const flagWords = ({ availability, availabilityReason }: HisFlag) =>
   availability === null || availability === "available" ? null : withReasonWords(AVAILABILITY_WORDS[availability], availabilityReason);
+/** A man out or doubtful in one word: a doubt's status chip where it has room, and the chip on Mail's
+ *  letter about a flagged starter (S16.7), as their approved pictures say it. */
+export const doubtKindWords = "Doubt";
 /** What he is, with why where there is a reason. */
 const withReasonWords = (what: string, reason: string | null) => (reason === null ? what : `${what}: ${reason}`);
 /** A doubtful or out starter, a Needs you item opening Tactics (S16.7). */
