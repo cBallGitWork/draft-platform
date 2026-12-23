@@ -59,6 +59,12 @@ Each starts `https://api.sportmonks.com/v3/football`.
 - 50 rows a page, 50 matches a `multi` read. A whole match is about 130 KB before its commentary, so
   a season's load asks for 10 (`MATCHES_A_CALL`).
 - Times are UTC. A postponed match keeps its old date until it has a new one.
+- Commentary comes in two styles: Opta's fixed words, and loose ones that differ line by line. Of this
+  season's 160 played matches, 157 were loose when loaded on staging on 23 Dec 2026 (counted from the
+  comments of `/fixtures/multi`, 16,505 lines). `sportmonksCommentLines.ts` reads the first,
+  `sportmonksLooseLines.ts` the second. A line neither can read is named in the log.
+- Event type 1697 is a card VAR changed. That load held 10, each worded "Red card cancelled" or "Card
+  adjusted" in `addition`: in match 19722084 one sits between "Yellow card cancelled" and the red card.
 - A line-up can be a guess until `lineupConfirmed` says otherwise.
 - Cards before 2024/25 are in the events only, never in a man's stats.
 - No match sends a clean sheet, and none seen has sent a team's red cards: we work both out.

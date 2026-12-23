@@ -36,6 +36,7 @@ const WORDING: Readonly<Record<number, Wording>> = {
   [SM_EVENT_TYPE.redCard]: { type: FEED_TYPE.redCard, words: (man) => `RED ${man}` },
   [SM_EVENT_TYPE.substitution]: { type: FEED_TYPE.substitution, words: (man, other) => `SUB ${man} on, ${other ?? UNLISTED_NAME} off` },
   [SM_EVENT_TYPE.var]: { type: FEED_TYPE.refereeDecision, words: (man, _other, event) => varWords(man, event) },
+  [SM_EVENT_TYPE.varCard]: { type: FEED_TYPE.refereeDecision, words: (man, _other, event) => varWords(man, event) },
 };
 
 export interface SportmonksCommentary {

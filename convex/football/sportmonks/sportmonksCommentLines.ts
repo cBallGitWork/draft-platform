@@ -5,10 +5,12 @@
 // sportmonksCommentary.ts, as are the kick-off and full time. Pure.
 // Sportmonks sends no type for a line, only its words, so each is known by how Opta writes it. The
 // words are the same as in the Premier League's own stream, whose lines recorded in October 2026 carry
-// a type: the tests hold every one of them to it.
+// a type: the tests hold every one of them to it. One worded any other way is read by its few telling
+// words instead (sportmonksLooseLines.ts), as most matches' now are (docs/sportmonks.md).
 
 import { FEED_TYPE, lineWords, type WrittenLine } from "../commentary";
 import type { StoredCommentary } from "../matchCommentary";
+import { looseLine } from "./sportmonksLooseLines";
 import type { SportmonksComment } from "./sportmonksMatch";
 
 export const MISS_LINE = /^Attempt missed\. (.+?) \(([^)]+)\)/;
@@ -84,7 +86,7 @@ export function commentLines(comments: readonly SportmonksComment[], nameById: R
   const once = [...new Map(comments.map((comment) => [comment.id, comment])).values()];
   for (const comment of once.sort((one, other) => (one.order ?? 0) - (other.order ?? 0))) {
     const text = comment.comment.trim();
-    const kind = comment.isGoal ? "told" : commentKind(text);
+    const kind = comment.isGoal ? "told" : (commentKind(text) ?? looseKind(text, nameById));
     if (kind === "told") continue;
     if (kind === null) {
       unread.push(text);
@@ -100,6 +102,12 @@ export function commentLines(comments: readonly SportmonksComment[], nameById: R
     lines.push({ sourceId: sourceIdOf(comment), text: lineWords(line, () => name!)!, ...line });
   }
   return { lines, unread };
+}
+
+/** `commentKind` for a line in loose words, its man under his lineup name. */
+function looseKind(text: string, nameById: ReadonlyMap<number, string>): ReturnType<typeof commentKind> {
+  const said = looseLine(text, nameById);
+  return said === null || said === "told" ? said : { type: said.type, name: said.man === null ? null : nameById.get(said.man)! };
 }
 
 /** The one man of that name; null for none, or two. */

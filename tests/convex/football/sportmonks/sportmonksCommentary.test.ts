@@ -137,6 +137,12 @@ test("a man with no name given is unknown, and a VAR call with no man or words s
   expect(lines.map((line) => line.text)).toEqual(["31' VAR", "30' YELLOW unknown"]);
 });
 
+test("a card VAR changed is told as its call, and leaves nothing unworded", () => {
+  const { lines, unworded } = sportmonksCommentary([event({ id: 1, typeId: SM_EVENT_TYPE.varCard, minute: 42, playerId: 999, addition: "Red card cancelled" })], new Map([[999, "A Man"]]));
+  expect(lines.map((line) => line.text)).toEqual(["42' VAR A Man, red card cancelled"]);
+  expect(unworded).toEqual([]);
+});
+
 test("the read keeps up while its newest line is within ten minutes of the clock", () => {
   const match = oldFirm();
   expect(match.score).toMatchObject({ state: "live", minutes: 67 });
