@@ -63,7 +63,7 @@ export function ShortlistPanel({ leagueId, seam }: { leagueId: Id<"leagues">; se
                   <HeldBy player={player} minute={minute} />
                 )}
               </span>
-              <span className="flex gap-2">
+              <span className="flex shrink-0 gap-2 whitespace-nowrap">
                 {draftNotOver && (
                   <button
                     type="button"
