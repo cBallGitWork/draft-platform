@@ -18,6 +18,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import type { WaitingAsk } from "../../convex/leagues/commissionerAsks";
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "../../convex/_generated/api";
+import type { TestLeagueSeam } from "./testLeague/seam";
 
 export type { AvailabilityRow, FeedsReport, FoundPlayerPositions, GameweekMatch, MatchMoveLogRow, PlatformSettings, PositionsQueue };
 
@@ -83,6 +84,8 @@ export type AdminSeam = {
   /** Runs the league's waivers as at its next run time (S20.26; #3083): resolves with that run
    *  time, null for a league with none, or with the words saying why it was refused. */
   nextWaiverRun(leagueId: Id<"leagues">): Promise<number | null | string>;
+  /** Seeding a test league and signing in as its bots (S20.27, S20.28). */
+  testLeague: TestLeagueSeam;
 };
 
 export type TestLeagues = FunctionReturnType<typeof api.admin.testMode.leagues>;

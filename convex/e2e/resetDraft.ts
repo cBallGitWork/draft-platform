@@ -5,7 +5,8 @@ import { internalMutation, type MutationCtx } from "../_generated/server";
 import { cancelClockJob } from "../draft/draftClock";
 import { draftOf } from "../draft/draftRow";
 import { deleteLeagueBatches, type LeagueTable } from "../leagues/leagueDeletion";
-import { refuseUnlessE2E } from "./e2eGate";
+import { refuseUnlessE2E } from "../shared/e2eGate";
+import { botsOnAutoPick } from "./testLeague";
 
 // Test mode's reset (spec/20 S20.26; #3074): on staging, a league goes back to before its draft, so
 // its draft can be run again. Its squads, picks, lineups and results go; its managers and settings
@@ -57,6 +58,9 @@ export async function resetToBeforeDraft(ctx: MutationCtx, leagueId: Id<"leagues
 async function clearRows(ctx: MutationCtx, leagueId: Id<"leagues">): Promise<void> {
   if (await deleteLeagueBatches(ctx, leagueId, CLEARED_TABLES)) {
     await ctx.scheduler.runAfter(0, internal.e2e.resetDraft.carryOn, { leagueId });
+  } else {
+    // Who was on auto-pick went with the draft, so a test league's bots go back on it (S20.27).
+    await botsOnAutoPick(ctx, leagueId);
   }
 }
 

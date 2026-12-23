@@ -52,4 +52,7 @@ export const linkProblemWords = {
   unchecked: "Your sign-in link couldn't be checked. Open it again, or send yourself a new one.",
 } as const;
 
+/** What the app says over itself when a test league's bot couldn't be signed in (spec/20 S20.28). */
+export const testSignInFailedWords = "Couldn't sign in as the test manager. The link works once, for a minute. Get a new one in Admin.";
+
 export type LinkProblem = keyof typeof linkProblemWords;

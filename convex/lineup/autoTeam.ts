@@ -236,17 +236,24 @@ export const set = mutation({
     if (!on) {
       if (team.autoTeam === undefined) refuse(autoTeamRefusals.alreadyOff);
       await ctx.db.patch("teams", teamId, { autoTeam: undefined });
+      await recordEvent(ctx, leagueId, email, { kind: "autoTeamSwitched", teamId, teamName: team.name, on, endsAfter: null });
     } else {
       if (team.autoTeam !== undefined) refuse(autoTeamRefusals.alreadyOn);
       if (endsAfter !== undefined) await checkEndsAfter(ctx, league, endsAfter, isManager);
-      await ctx.db.patch("teams", teamId, { autoTeam: { by: email, ...(endsAfter === undefined ? {} : { endsAfter }) } });
-      // spec/08: its open trade offers close; a trade already in review finishes it.
-      await closeOffersOfTeam(ctx, team);
+      await switchAutoTeamOn(ctx, team, email, endsAfter);
     }
-    await recordEvent(ctx, leagueId, email, { kind: "autoTeamSwitched", teamId, teamName: team.name, on, endsAfter: on ? (endsAfter ?? null) : null });
     return null;
   },
 });
+
+/** `by` switches `team`'s auto team on, to end after the gameweek named if one is: the switch above,
+ *  and a test league's bots (e2e/testLeague.ts). */
+export async function switchAutoTeamOn(ctx: MutationCtx, team: Doc<"teams">, by: string, endsAfter?: number): Promise<void> {
+  await ctx.db.patch("teams", team._id, { autoTeam: { by, ...(endsAfter === undefined ? {} : { endsAfter }) } });
+  // spec/08: its open trade offers close; a trade already in review finishes it.
+  await closeOffersOfTeam(ctx, team);
+  await recordEvent(ctx, team.leagueId, by, { kind: "autoTeamSwitched", teamId: team._id, teamName: team.name, on: true, endsAfter: endsAfter ?? null });
+}
 
 /** A team's auto team as its switch shows it: on or off, and the gameweek it ends after, if its
  *  manager named one. */

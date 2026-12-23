@@ -23,10 +23,10 @@ export const REMOVED = "[removed]";
  *  quote's backslash, so the report's JSON still reads. */
 const EMAIL = /[^\s"'<>@/:?&=]+@[^\s"'<>@/:?&=]+\.[^\s"'<>@/:?&=\\]+/g;
 /** The secrets an address carries, which a navigation breadcrumb keeps after the app takes them out
- *  of the address bar: a param's value and an invite link's token. Each is matched percent-encoded
+ *  of the address bar: a param's value, after the "#" too, and an invite link's token. Each is matched percent-encoded
  *  too, as a sign-in's `next` holds an address, and stops before a quote's backslash, so the
  *  report's JSON still reads. */
-const SECRET_PARAM = new RegExp(`((?:[?&]|%3F|%26)(?:${SECRET_PARAMS.join("|")})(?:=|%3D))[^&#"\\s\\\\]*`, "gi");
+const SECRET_PARAM = new RegExp(`((?:[?&#]|%3F|%26|%23)(?:${SECRET_PARAMS.join("|")})(?:=|%3D))[^&#"\\s\\\\]*`, "gi");
 const INVITE_TOKEN = new RegExp(`(${JOIN_PATH.replace("/", "(?:/|%2F)")}(?:/|%2F))[^?&#"\\s\\\\]*`, "gi");
 
 /** Sentry collects none of who is signed in, cookies, headers, query strings or bodies. */

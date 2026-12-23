@@ -35,6 +35,10 @@ const emailChangeFields = {
   expiresAt: v.number(),
 };
 
+/** One sign-in as a seeded bot, on staging alone (spec/20 S20.28; signIn/testManager.ts): deleted as
+ *  it is used, or once it ends. */
+const testSignInFields = { userId: v.id("users"), token: v.string(), expiresAt: v.number() };
+
 /** The emails a person can switch off on the Account page (spec/25 S25.4): "on the clock"
  *  (draft/draftLetters.ts's `tellUpNext`) and waiver results. */
 export const SWITCHABLE_EMAILS = ["onTheClock", "waiverResults"] as const;
@@ -54,4 +58,5 @@ export const signInTables = {
   displayNames: defineTable({ email: v.string(), name: v.string() }).index("by_email", ["email"]),
   /** Each email a person switched off on the Account page (spec/25 S25.4); with no row it is on. */
   emailsOff: defineTable({ email: v.string(), kind: switchableEmail }).index("by_email_and_kind", ["email", "kind"]),
+  testSignIns: defineTable(testSignInFields).index("by_token", ["token"]),
 };

@@ -88,7 +88,7 @@ const ROUND_DATES = ["roundStarts", "gameweekStarts"];
 export const KEPT = [
   // People and sign-in.
   "users", "authSessions", "authAccounts", "authRefreshTokens", "authVerificationCodes", "authVerifiers", "authRateLimits",
-  "allowedEmails", "signInAsks", "emailChanges", "timeZones", "displayNames", "emailsOff",
+  "allowedEmails", "signInAsks", "emailChanges", "timeZones", "displayNames", "emailsOff", "testSignIns",
   // The site's own.
   "siteScoring", "siteScoringDraft", "patchBannerDismissals", "defaultLeagueRules", "squadMaximums", "positionSettings",
   "guideSections", "guideEntries", "guideEntryTexts", "guideFormationEntries", "feedback", "emailSends", "unemailedDeletions",

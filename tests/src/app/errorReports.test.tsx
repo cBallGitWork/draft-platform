@@ -20,7 +20,7 @@ import {
   startErrorReports,
 } from "../../../src/app/errorReports";
 import { readFailedWords, retryWords } from "../../../src/frame/words";
-import { SIGN_IN_PATH, signInAddress } from "../../../src/signIn/paths";
+import { SIGN_IN_PATH, signInAddress, testSignInAddress } from "../../../src/signIn/paths";
 
 const sentry = vi.hoisted(() => ({ init: vi.fn() }));
 vi.mock("@sentry/react", async (importOriginal) => ({ ...(await importOriginal<object>()), init: sentry.init }));
@@ -65,6 +65,13 @@ test.each(SECRET_PARAMS)("a report loses the secret an address carries under %s,
   expect(sent?.from).toBe(`/?${param}=${REMOVED}&x=1`);
   expect(JSON.stringify(sent)).not.toContain("TOKEN");
   expect(sent?.to).toContain(`${SIGN_IN_PATH}?next=`);
+});
+
+test("S20.28: a report loses a test manager's token after the address's #, plain or encoded", () => {
+  const address = testSignInAddress("TOKEN");
+  const sent = scrubbed({ from: address, to: encodeURIComponent(address), message: `Failed at "${address}"` });
+  expect(sent?.from).toBe(testSignInAddress("").concat(REMOVED));
+  expect(JSON.stringify(sent)).not.toContain("TOKEN");
 });
 
 test("a report loses an invite link's token, plain or inside a sign-in's next", () => {

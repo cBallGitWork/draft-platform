@@ -169,10 +169,15 @@ catching regressions every night.
 - The panel can set a gameweek's deadline to any time; move time on to the next deadline, the next
   waiver run or full time; play a whole gameweek in one click from last season's recorded matches;
   and reset a league to before its draft. `S20.26`
-- Staging has a seeded test league of 8 to 10 bot managers. Bots draft from the rankings and keep
-  a lineup each week; they make no trades or claims. `S20.27`
-- On staging, an admin signs in as a test manager by picking him from a list, with no email.
-  `S20.28`
+- The admin seeds a test league on staging with one button: 10 teams, nine bots and his own, with
+  him as commissioner. Bots draft from the rankings, picking at once, and each is on the auto team,
+  so it has a lineup every week; they make no trades or claims (Craig, 23 Dec 2026: "Yes, build and
+  merge"). `S20.27`
+- On staging, an admin signs in as a bot of a seeded league by picking him from a list, with no
+  email. The sign-in works once and for a minute, and never for anyone but a seeded bot (Craig,
+  23 Dec 2026, on #3088). `S20.28`
+- In a test league's draft the next clock starts at once after a bot's pick, so the draft only
+  waits on the admin (Craig, 23 Dec 2026, on #3087). `S20.49`
 - Every night a run drafts a league of bots and plays a whole season, sped up, from recorded
   matches. It runs on a test run's throwaway server, never staging, so it spends none of
   staging's plan, in a throwaway league of its own, never Craig's test league. A red run files an
