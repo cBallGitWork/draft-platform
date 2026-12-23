@@ -414,9 +414,9 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   it; clearing it deletes the row (`convex/availability/availability.ts`). Every screen reads whether
   he can play, and the feed's reason, through `flagOf` (`convex/shared/playerAvailability.ts`).
 - Past seasons (S20.40): the same rows as this season's, their clubs, men and matches held as
-  dropped, as is a man of this season's matches who has left since. The last one's points, off `playerSeasonPoints`, are what the draft and Scouting go by
-  until this season's first match is priced (`lastPricedSeason`, `convex/stats/seasonPoints.ts`),
-  and a season is priced as a past one once the next one's matches are held (`afterSeasonMoved`,
+  dropped, as is a man of this season's matches who has left since. The last one's points, off
+  `playerSeasonPoints`, are what the draft and Scouting go by until this season's first match is
+  priced (`lastPricedSeason`, `convex/stats/seasonPoints.ts`), and a season is priced as a past one once the next one's matches are held (`afterSeasonMoved`,
   `convex/football/afterFootballSync.ts`). Each starter's match record keeps where he lined up
   (`formationPlace`), read off his side's starters, so the balance lab (#843) backtests a draft
   patch on the past seasons' starts, each in the slot he played, and saves nothing.

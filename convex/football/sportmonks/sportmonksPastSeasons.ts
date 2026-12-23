@@ -1,8 +1,9 @@
 // What a season's load holds besides its matches' records (S20.40, #3446): a past season's clubs and
 // matches from its schedule, and any season's men from each match's own lineups, this one's too, as
 // today's squads leave out a man who has gone since. A club or man already held keeps his row; one who
-// isn't gets a dropped one, so he is in no list of the league's players. A past season's squads aren't asked for: the lineups name every man with stats, and the club he
-// played for that day. sportmonksReload.ts loads the matches.
+// isn't gets a dropped one, so he is in no list of the league's players. A past season's squads aren't
+// asked for: the lineups name every man with stats, and the club he played for that day.
+// sportmonksReload.ts loads the matches.
 
 import { internal } from "../../_generated/api";
 import type { ActionCtx } from "../../_generated/server";
