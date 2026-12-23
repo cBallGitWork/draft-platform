@@ -21,8 +21,11 @@ import { pauseReviews, resumeReviews } from "../trades/reviewPause";
 // A live draft pauses as it is deleted, and an undo leaves it paused for its commissioner to resume
 // (draft/draftPause.ts; Craig, 11 Nov 2026, on #1486). A trade in review stops its clock too, and an
 // undo gives it back the time it had left (trades/reviewPause.ts; Craig, 11 Nov 2026, on #1493), and
-// so does a commissioner vote, run like a trade vote (commissionerAsks.ts, S01.6). Then deleteForGood removes it and every row keyed to it: nothing is archived. Only once it is
-// gone is everyone with a part in it but whoever deleted it emailed (deletionNotices.ts, #320).
+// so does a commissioner vote, run like a trade vote (commissionerAsks.ts, S01.6). Nothing a job does
+// meanwhile files a letter (mail/letters.ts), and a gameweek now final waits for an undo to be
+// stored, with its recap and awards (table/finalScores.ts). Then deleteForGood removes it and every
+// row keyed to it: nothing is archived. Only once it is gone is everyone with a part in it but
+// whoever deleted it emailed (deletionNotices.ts, #320).
 
 /** How long after it is deleted a league is gone for good. */
 export const UNDO_MS = DELETION_UNDO_HOURS * HOUR_MS;
@@ -179,7 +182,9 @@ export const undo = mutation({
       { kind: "deletionUndone", name: league.name },
       { only: [...(await commissionerOrAll(ctx, league)), deletion.by, email] },
     );
-    await clearPassedStart(ctx, league);
+    await clearPassedStart(ctx, { ...league, deletion: undefined });
+    // A gameweek that became final meanwhile is stored now, with its recap and any award.
+    await ctx.scheduler.runAfter(0, internal.table.finalScores.storeLeague, { leagueId });
     return null;
   },
 });

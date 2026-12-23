@@ -7,6 +7,7 @@ import { tableGameweek, type TeamGameweekTotal } from "../gameweekScorer/gamewee
 import { leagueReads } from "../gameweekScorer/teamGameweek";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
 import { leagueAverageWords } from "../mail/letterWords";
+import { leagueOpens } from "../leagues/leagueOpens";
 import { fileLetter, wholeLeague } from "../mail/letters";
 import { CLAUDE_RETRY_MS, failedTry, tryWriting, writeWithClaude } from "../outbound/claude";
 import { gameModeOf } from "../rules/gameMode";
@@ -46,18 +47,26 @@ const recapOf = (ctx: QueryCtx, leagueId: Id<"leagues">, gameweek: number) =>
     .withIndex("by_leagueId_and_gameweek", (q) => q.eq("leagueId", leagueId).eq("gameweek", gameweek))
     .unique();
 
+/** The recap while it is still to be written, and its league; null once it is written, or
+ *  gone with its league. */
+async function unwritten(ctx: QueryCtx, recapId: Id<"recaps">) {
+  const recap = await ctx.db.get("recaps", recapId);
+  if (recap === null || recap.state !== "writing") return null;
+  const league = await ctx.db.get("leagues", recap.leagueId);
+  if (league === null) throw new Error(`Recap ${recapId}'s league ${recap.leagueId} doesn't exist`);
+  return { recap, league };
+}
+
 /** What the recap is written from, and each team's points it was written from; null once it is
- *  written. Throws while the gameweek has no score. */
+ *  written, or while its league is being deleted. Throws while the gameweek has no score. */
 export const brief = internalQuery({
   args: { recapId: v.id("recaps") },
   returns: v.union(v.null(), v.object({ prompt: v.string(), teamPoints: recapTeamPoints })),
   handler: async (ctx, { recapId }) => {
-    const recap = await ctx.db.get("recaps", recapId);
-    if (recap === null || recap.state !== "writing") return null;
-    const league = await ctx.db.get("leagues", recap.leagueId);
-    const season = await seasonRules(ctx, recap.leagueId);
-    if (league === null) throw new Error(`Recap ${recapId}'s league ${recap.leagueId} doesn't exist`);
-    const { gameweek } = recap;
+    const held = await unwritten(ctx, recapId);
+    if (held === null || !leagueOpens(held.league)) return null;
+    const { league, recap: { gameweek } } = held;
+    const season = await seasonRules(ctx, league._id);
     const { rules, teamIds, schedule, results, named } = await standingsOf(ctx, league, season);
     const scored = results.get(gameweek);
     if (scored === undefined) throw new Error(`League ${league._id} has no score for gameweek ${gameweek}`);
@@ -104,13 +113,15 @@ export function performersOf(starters: readonly RecapPlayer[]): { topPerformers:
 }
 
 /** Writes the recap (scheduled by `startRecap`): Claude writes it from `brief`, and it lands. A
- *  failed write is logged, kept on the recap's row and tried again CLAUDE_RETRY_MS later, up to
- *  CLAUDE_TRIES_MOST tries, each kept so a lasting failure (no API key, say) shows. */
+ *  failed write is logged and kept on the recap's row, so a lasting one (no API key, say) shows.
+ *  Convex runs an action at most once, so each try first schedules the next (`startTry`): one whose
+ *  job dies is tried again as a failed one is. */
 export const write = internalAction({
   args: { recapId: v.id("recaps") },
   returns: v.null(),
-  handler: async (ctx, { recapId }): Promise<null> =>
-    tryWriting<{ text: string; teamPoints: Infer<typeof recapTeamPoints> }>(
+  handler: async (ctx, { recapId }): Promise<null> => {
+    await ctx.runMutation(internal.home.recaps.startTry, { recapId });
+    return tryWriting<{ text: string; teamPoints: Infer<typeof recapTeamPoints> }>(
       `Recap ${recapId}`,
       async () => {
         const facts = await ctx.runQuery(internal.home.recaps.brief, { recapId });
@@ -119,18 +130,35 @@ export const write = internalAction({
       },
       (written) => ctx.runMutation(internal.home.recaps.landed, { recapId, ...written }),
       (failure) => ctx.runMutation(internal.home.recaps.failed, { recapId, failure }),
-    ),
+    );
+  },
 });
 
-/** The recap is written, and Mail tells the whole league it is up. Nothing for one written already. */
+/** Counts the try about to start and schedules the next CLAUDE_RETRY_MS later, up to
+ *  CLAUDE_TRIES_MOST. While its league is being deleted the try writes nothing, so isn't counted.
+ *  Nothing for a recap already written. */
+export const startTry = internalMutation({
+  args: { recapId: v.id("recaps") },
+  returns: v.null(),
+  handler: async (ctx, { recapId }) => {
+    const held = await unwritten(ctx, recapId);
+    if (held === null) return null;
+    const tried = leagueOpens(held.league) ? failedTry(held.recap) : null;
+    if (tried !== null) await ctx.db.patch("recaps", recapId, { failedTries: tried.failedTries });
+    if (tried === null || tried.again) await ctx.scheduler.runAfter(CLAUDE_RETRY_MS, internal.home.recaps.write, { recapId });
+    return null;
+  },
+});
+
+/** The recap is written, and Mail tells the whole league it is up. Nothing for one written already,
+ *  or whose league was deleted as it was written: a later try writes it again if that is undone. */
 export const landed = internalMutation({
   args: { recapId: v.id("recaps"), text: v.string(), teamPoints: recapTeamPoints },
   returns: v.null(),
   handler: async (ctx, { recapId, text, teamPoints }) => {
-    const recap = await ctx.db.get("recaps", recapId);
-    if (recap === null || recap.state !== "writing") return null;
-    const league = await ctx.db.get("leagues", recap.leagueId);
-    if (league === null) throw new Error(`Recap ${recapId}'s league ${recap.leagueId} doesn't exist`);
+    const held = await unwritten(ctx, recapId);
+    if (held === null || !leagueOpens(held.league)) return null;
+    const { league, recap } = held;
     await ctx.db.patch("recaps", recapId, { state: "written", text, writtenAt: Date.now(), teamPoints });
     await fileLetter(ctx, league, "recap", await wholeLeague(ctx, league), recapUpLetter(recap.gameweek), {
       link: { to: "recap", gameweek: recap.gameweek },
@@ -139,17 +167,12 @@ export const landed = internalMutation({
   },
 });
 
-/** Keeps a failed write on the recap's row and tries again CLAUDE_RETRY_MS later, while tries are
- *  left. */
+/** Keeps a failed write on the recap's row. */
 export const failed = internalMutation({
   args: { recapId: v.id("recaps"), failure: v.string() },
   returns: v.null(),
   handler: async (ctx, { recapId, failure }) => {
-    const recap = await ctx.db.get("recaps", recapId);
-    if (recap === null || recap.state !== "writing") return null;
-    const { failedTries, again } = failedTry(recap);
-    await ctx.db.patch("recaps", recapId, { failedTries, lastFailure: failure });
-    if (again) await ctx.scheduler.runAfter(CLAUDE_RETRY_MS, internal.home.recaps.write, { recapId });
+    if ((await unwritten(ctx, recapId)) !== null) await ctx.db.patch("recaps", recapId, { lastFailure: failure });
     return null;
   },
 });

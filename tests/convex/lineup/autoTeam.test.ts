@@ -6,9 +6,10 @@ import { seasonGameweeks } from "../../../convex/gameweeks/usedGameweeks";
 import { autoTeamLetters, autoTeamRefusals, autoTeamSwitchedWords } from "../../../convex/lineup/autoTeamWords";
 import { lineupInGameweek } from "../../../convex/lineup/lineups";
 import type { Availability } from "../../../convex/availability/availability";
-import { WEEK_MS } from "../../../convex/shared/time";
+import { DAY_MS, WEEK_MS } from "../../../convex/shared/time";
 import { PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
-import { holdGameweeks } from "../../support/convex/leagueRules.harness";
+import { holdGameweeks, KICKS_OFF_IN } from "../../support/convex/leagueRules.harness";
+import { deletes } from "../../support/convex/leagueDeletion.harness";
 import { ADMIN, COMMISSIONER, actingAs, addManager, lettersTo, teamName, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
 import { FIRST_SUB } from "../../support/convex/lineup.harness";
 import { availabilityIs, FOUR_FOUR_TWO, holdSquad, NEXT, passNextDeadline, REVERSED_BENCH, sent, squadMoves, STARTERS } from "../../support/convex/lineupSquad.harness";
@@ -142,6 +143,54 @@ describe("switched on by a person", () => {
     expect(keptBench).toEqual(await benchIn(NEXT));
     expect(keptBench).toContain(OUT_MIDFIELDER);
   });
+});
+
+// spec/13, Gameweeks: an unticked gameweek's "lineups don't matter", and they are locked through it.
+describe("a gameweek the league doesn't play", () => {
+  const untick = (gameweek: number) => t.run((ctx) => ctx.db.patch("leagues", leagueId, { unusedGameweeks: [gameweek] }));
+
+  test("sets no lineup, and the next one it plays is set as ever", async () => {
+    await untick(NEXT);
+    await switches(ANN, true);
+    await setAvailability(OUT_MIDFIELDER, "out");
+    await passDeadline();
+    expect(await startersIn(NEXT)).toContain(OUT_MIDFIELDER);
+
+    await passWeekOn();
+    expect(await startersIn(NEXT + 1)).not.toContain(OUT_MIDFIELDER);
+  });
+
+  test("mends no illegal lineup, and tells nobody it did", async () => {
+    await untick(NEXT);
+    await (await squadMoves(t, leagueId, COMMISSIONER)).release(OUT_MIDFIELDER);
+    await passDeadline();
+    expect(await startersIn(NEXT)).toHaveLength(10);
+    expect(await subjectsTo(ANN)).not.toContain(autoTeamLetters.fixed(await teamNameOf(), NEXT).subject);
+  });
+
+  test("a holiday that ends after it still ends, with its letter", async () => {
+    await switches(ANN, true, NEXT);
+    await untick(NEXT);
+    await passDeadline();
+    expect(await switchOf()).toBeNull();
+    expect(await subjectsTo(BOB)).toContain(autoTeamLetters.ended(await teamNameOf(), NEXT).subject);
+  });
+});
+
+test("in a league being deleted, which its managers can't see, the lineup is set and the holiday ends, but nobody is told", async () => {
+  await switches(ANN, true, NEXT);
+  await (await squadMoves(t, leagueId, COMMISSIONER)).release(OUT_MIDFIELDER);
+  // Deleted half a day before the kickoff, so the deadline passes before it is gone for good.
+  vi.advanceTimersByTime(KICKS_OFF_IN - DAY_MS / 2);
+  const before = await subjectsTo(BOB);
+  await deletes(t, COMMISSIONER, leagueId);
+  vi.advanceTimersByTime(DAY_MS / 2);
+  await t.run((ctx) => recordPassedDeadlines(ctx));
+  await runDue();
+
+  expect(await startersIn(NEXT)).toContain(FIRST_SUB);
+  expect(await switchOf()).toBeNull();
+  expect(await subjectsTo(BOB)).toEqual(before);
 });
 
 describe("who may switch it", () => {

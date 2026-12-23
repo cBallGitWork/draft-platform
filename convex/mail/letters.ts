@@ -1,5 +1,6 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
+import { leagueOpens } from "../leagues/leagueOpens";
 import { everyLeague } from "../shared/cappedRead";
 import { isAdmin, teamsOf } from "../shared/leagueAccess";
 import { adminByline, displayNameOf, eventLetter } from "./letterWords";
@@ -61,17 +62,22 @@ type LetterExtras = {
   askVote?: Id<"commissionerAsks">;
   /** The lineup's deadline it tells (S16.5). */
   deadline?: Doc<"letters">["deadline"];
+  /** Filed though the league is being deleted: the letter saying so alone. */
+  whileDeleted?: boolean;
 };
 
-/** Files `letter`, of `kind`, in the league's name to each of `to`, once each. */
+/** Files `letter`, of `kind`, in the league's name to each of `to`, once each. In a league being
+ *  deleted it files nothing: it is frozen and hidden from its managers (spec/13, Deleting), so what
+ *  a background job does in it meanwhile is told to nobody. */
 export async function fileLetter(
   ctx: MutationCtx,
   league: Doc<"leagues">,
   kind: LetterKind,
   to: readonly string[],
   letter: Written,
-  { readBy, link, sender, askToRun = false, askVote, deadline }: LetterExtras = {},
+  { readBy, link, sender, askToRun = false, askVote, deadline, whileDeleted = false }: LetterExtras = {},
 ): Promise<void> {
+  if (!leagueOpens(league) && !whileDeleted) return;
   const at = Date.now();
   const copy = filed(letter);
   const linkTo = link ?? kindLink(kind);
@@ -260,6 +266,7 @@ async function fileEventLetter(
     readBy: unread ? undefined : by,
     link: eventLink(event, league),
     sender,
+    whileDeleted: event.kind === "deletionStarted",
   });
 }
 

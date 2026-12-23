@@ -22,8 +22,8 @@ export const recapTables = {
     /** Each team's points as the recap was written from them: a score that differs later puts a
      *  line under it saying so (Craig, 6 Nov 2026). Empty while it is being written. */
     teamPoints: recapTeamPoints,
-    /** How many times writing it has failed, and the last failure's words, while it is tried
-     *  again. Absent until one fails. */
+    /** How many tries at writing it have begun, each counted as failed until it lands, and the last
+     *  failure's words (home/recaps.ts). Absent until the first of each. */
     failedTries: v.optional(v.number()),
     lastFailure: v.optional(v.string()),
   })
