@@ -197,6 +197,16 @@ describe("a new offer", () => {
     expect(Array.from(picker.options, (option) => option.text)).toEqual(["Team 3"]);
   });
 
+  it("draws Send offer idle once trades shut, with a player still ticked", async () => {
+    const app = openNewOffer();
+    await tick("Team 2", PALMER.name);
+    const send = screen.getByRole<HTMLButtonElement>("button", { name: sendOfferWords });
+    expect(send.className).toBe("action");
+    app.trades.showView({ ...quietTrades, shut: "tradeDeadline" });
+    expect(send.disabled).toBe(true);
+    expect(send.className).toBe("action-idle");
+  });
+
   it("says no other team can trade when every one is on the auto team", async () => {
     const [mine, theirs] = quietTrades.teams;
     openNewOffer({ view: { ...quietTrades, teams: [mine, { ...theirs, onAutoTeam: true }] } });

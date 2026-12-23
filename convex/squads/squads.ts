@@ -125,8 +125,9 @@ export const release = mutation({
     const place = (await placeOf(ctx, leagueId, playerCode)) ?? refuse(squadRefusals.freeAgent(player.name));
     const team = await teamIn(ctx, leagueId, place.teamId);
     await ctx.db.delete("squadPlayers", place._id);
-    await recordEvent(ctx, leagueId, by, { kind: "playerReleased", playerCode, playerName: player.name, teamId: team._id, teamName: team.name });
-    await tellShortlisters(ctx, league, player, team, by, { released: true });
+    const went = hasLeft(player) ? ({ gone: true } as const) : {};
+    await recordEvent(ctx, leagueId, by, { kind: "playerReleased", playerCode, playerName: player.name, teamId: team._id, teamName: team.name, ...went });
+    await tellShortlisters(ctx, league, player, team, by, { released: true, ...went });
     await pickFirstLineupAgain(ctx, leagueId, team._id);
     await closeOffersHolding(ctx, leagueId, team._id, [playerCode]);
     return null;

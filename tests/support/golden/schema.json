@@ -6532,6 +6532,13 @@
                         "type": "string"
                       },
                       "optional": false
+                    },
+                    "gone": {
+                      "fieldType": {
+                        "type": "literal",
+                        "value": true
+                      },
+                      "optional": true
                     }
                   }
                 },
