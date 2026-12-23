@@ -84,6 +84,8 @@ check deny guard_ask.py "$(ask "$pitch")"
 # a result whose shape changed (no answers dict) is said on stderr, never recorded in silence
 odd=$("$jq" -nc --arg q "Which kit colour?" '{hook_event_name:"PostToolUse",tool_name:"AskUserQuestion",
   tool_input:{questions:[{header:"H",question:$q}]},tool_response:{questions:[],replies:{($q):"Red"}}}')
-err=$(printf '%s' "$odd" | "$hooks/guard_ask.py" 2>&1 >/dev/null)
-printf '%s' "$err" | grep -qF "no answers dict" || fail "guard_ask.py: expected a stderr line for a result with no answers: $err"
+fails_loudly "no answers dict" guard_ask.py "$odd"
+# so is an answer that can't be written down
+mkdir "$tmp/blocked" && touch "$tmp/blocked/draft-asked"  # a file where the hook keeps its folder
+fails_loudly "it can be asked again" guard_ask.py "$(answered "Which away kit?" "Blue")" TMPDIR="$tmp/blocked"
 check allow guard_ask.py "$(ask "Which kit colour?")"

@@ -28,7 +28,7 @@ import {
 
 /** The list's columns, as the approved picture draws them: "points" and the figures are over the
  *  list's period, "stat" is the shown stat's total over it, and "owner" the Status column, drawn
- *  only where the view holds owned players. */
+ *  in every view but Free agents, where it would say the same of each. */
 type Column = "positions" | "name" | "owner" | "minutes" | "points" | "goals" | "assists" | "shotsOnTarget" | "stat";
 const FIGURES = ["minutes", "points", "goals", "assists", "shotsOnTarget"] as const;
 /** What the list's heads sort by: the club has no column of its own, as the picture sets it after
@@ -69,7 +69,7 @@ export function PlayersTable({
   /** The gameweeks the period counts (the list's). */
   periodGameweeks: readonly number[];
   stat: CatalogueStat | null;
-  /** Whether the Status column is drawn: in the All and Owned views. */
+  /** Whether the Status column is drawn: in every view but Free agents (S08.35 for Released). */
   withStatus: boolean;
   /** The codes on the manager's own shortlist, starred after the name. */
   shortlisted: ReadonlySet<number>;
