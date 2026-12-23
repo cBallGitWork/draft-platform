@@ -36,10 +36,10 @@ import { CHECK_MS, nextWaiverCheck, WAIVER_CHECK_EVERY } from "./waiverTimes";
 // (../scouting/shortlist.ts). A run that falls from the deadline until the gameweek's last match
 // is over, or while the draft is live, is skipped. The cron may make a run minutes late, and bids
 // on its players are refused from the end of its minute until it is made (waiverClaims.ts, `S08.39`).
-// One internal function, `run`, makes a run,
-// every claim or none; the cron here retries it (waiverRunRetries.ts). At each deadline, as the
-// free agent window shuts, every free agent goes back on waivers, so the next run hands him out by
-// the waiver order (`putBackOnWaivers`; Craig, 11 Nov 2026, #1478).
+// One internal function, `run`, makes a run, every claim or none; the cron here retries it
+// (waiverRunRetries.ts). At each deadline, as the free agent window shuts, every free agent goes back
+// on waivers, so the next run hands him out by the waiver order (`putBackOnWaivers`; Craig, 11 Nov
+// 2026, #1478).
 
 /** Each team's claims still to be tried, in its own order. */
 type Queues = Map<Id<"teams">, Doc<"waiverClaims">[]>;

@@ -384,8 +384,8 @@ describe("a run the cron starts late", () => {
     vi.setSystemTime(at + FIRST_RUN_WITHIN_MS - MINUTE_MS);
     await expectRefused(w.claim(BOB, SAKA), closed);
     vi.setSystemTime(at + FIRST_RUN_WITHIN_MS);
-    await cronLooks();
     await w.claim(BOB, SAKA);
+    await cronLooks();
     expect((await w.pending(BOB))[0].run?.at).toBe(firstRunFrom(runs, at + 1));
   });
 
