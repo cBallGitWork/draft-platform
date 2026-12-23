@@ -19,7 +19,6 @@ import { scheduleEveryLeague } from "../shared/cappedRead";
 import { logFailure } from "../shared/errors";
 import { teamsOf } from "../shared/leagueAccess";
 import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
-import { BrokenSquadHistory } from "../squads/squadPlace";
 import { deadlineLetter } from "./deadlineLetterWords";
 import type { LineupStanding } from "./letterShape";
 import { fileLetter } from "./letters";
@@ -46,8 +45,8 @@ async function lineupStandingOf(ctx: QueryCtx, leagueId: Id<"leagues">, teamId: 
 }
 
 /** Whether the lineup needs something: an empty slot, or a doubt or a man out in the eleven
- *  (Craig, 14 Nov 2026, on #1030; S16.9). One that can't be read (null) says nothing it needs. */
-export const lineupNeedsYou = (standing: LineupStanding | null): boolean => standing !== null && standing.empty + standing.doubts + standing.out > 0;
+ *  (Craig, 14 Nov 2026, on #1030; S16.9). */
+export const lineupNeedsYou = ({ empty, doubts, out }: LineupStanding): boolean => empty + doubts + out > 0;
 
 /** The cron's: asks each league that opens to file its deadline letters if they are due, each in
  *  its own transaction (#1558). Nothing where timed jobs are off. */
@@ -123,13 +122,11 @@ export const keepStood = internalMutation({
 });
 
 /** A deadline letter as it reads now: its deadline, whether that has passed, and how the lineup
- *  stands, or stood as it locked, null where the team's broken squad history hides it. */
-export type DeadlineNow = { gameweek: number; at: number; locked: boolean; standing: LineupStanding | null };
+ *  stands, or stood as it locked. */
+export type DeadlineNow = { gameweek: number; at: number; locked: boolean; standing: LineupStanding };
 
 /** Each of `rows` that is a deadline letter, as it reads now (`DeadlineNow`): its gameweek's
- *  deadline as the league has it now, a kickoff moved since it was filed moving it too. A team's
- *  broken squad history costs its letter only the lineup's line, never the manager his Mail:
- *  `keepStood` has emailed the admin. Any other fault throws. */
+ *  deadline as the league has it now, a kickoff moved since it was filed moving it too. */
 export async function deadlinesNow(ctx: QueryCtx, rows: readonly Doc<"letters">[]): Promise<Map<Id<"letters">, DeadlineNow>> {
   const read = new Map<Id<"letters">, DeadlineNow>();
   const leagues = new Map<Id<"leagues">, ReadonlyMap<number, number | null>>();
@@ -143,16 +140,9 @@ export async function deadlinesNow(ctx: QueryCtx, rows: readonly Doc<"letters">[
     }
     const passed = await passedDeadlineOf(ctx, leagueId, gameweek);
     if (passed === null && !leagues.has(leagueId)) leagues.set(leagueId, await leagueDeadlines(ctx, leagueId));
+    const standing = await lineupStandingOf(ctx, leagueId, teamId, gameweek);
     const at = passed ?? leagues.get(leagueId)?.get(gameweek) ?? deadline.at;
-    let standing: LineupStanding | null = null;
-    try {
-      standing = await lineupStandingOf(ctx, leagueId, teamId, gameweek);
-      if (standing === null) continue;
-    } catch (error: unknown) {
-      if (!(error instanceof BrokenSquadHistory)) throw error;
-      logFailure(`How team ${teamId}'s lineup locked in gameweek ${gameweek} can't be shown on its deadline letter`, error);
-    }
-    read.set(row._id, { gameweek, at, locked: passed !== null, standing });
+    if (standing !== null) read.set(row._id, { gameweek, at, locked: passed !== null, standing });
   }
   return read;
 }

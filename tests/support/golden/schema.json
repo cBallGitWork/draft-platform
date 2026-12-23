@@ -5157,10 +5157,6 @@
                 {
                   "type": "literal",
                   "value": "deadlineLetters"
-                },
-                {
-                  "type": "literal",
-                  "value": "deadlineStars"
                 }
               ]
             },
@@ -29092,6 +29088,12 @@
                   }
                 }
               }
+            },
+            "optional": true
+          },
+          "undraftedDue": {
+            "fieldType": {
+              "type": "number"
             },
             "optional": true
           },

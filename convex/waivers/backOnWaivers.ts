@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { internalMutation } from "../_generated/server";
-import { draftIsOver } from "../draft/draftRow";
+import { draftIsOver, undraftedDone } from "../draft/draftRow";
 import { undraftedIn } from "../draft/undrafted";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { leagueOpens } from "../leagues/leagueOpens";
@@ -16,7 +16,8 @@ import { FIRST_RUN_WITHIN_MS } from "./waiverRun";
 
 /** Puts every free agent in the league back on waivers as its window shut at `deadline`, a run
  *  taking him from that deadline. A player already on waivers keeps his time. Once a deadline, and
- *  never once the window has opened again: the run made since frees those nobody claimed. */
+ *  never once the window has opened again: the run made since frees those nobody claimed.
+ *  A draft's undrafted still to go on waivers are on them now too (S08.38). */
 export const putBackOnWaivers = internalMutation({
   args: { leagueId: v.id("leagues"), deadline: v.number() },
   returns: v.null(),
@@ -31,6 +32,7 @@ export const putBackOnWaivers = internalMutation({
     for (const { code } of await undraftedIn(ctx, leagueId)) {
       if (!onWaivers.has(code)) await ctx.db.insert("waiverPlayers", { leagueId, playerCode: code, claimableFrom: deadline });
     }
+    await undraftedDone(ctx, leagueId);
     if (held !== null) await ctx.db.patch("waiverOrders", held._id, { backOnWaivers: deadline });
     else {
       // A league that has never run waivers gets its row here, a run due only if its time came

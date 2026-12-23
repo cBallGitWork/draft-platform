@@ -88,6 +88,10 @@ agent: "keep waivers since its known for draft" (Craig asked; yes).
   drafts do by default (`spec/04`). A player who comes back to the Premier League mid-season counts
   as new, whenever he left, so every league's managers get the same fair chance at him (Craig,
   11 Nov 2026, #1489). `S08.8`
+- When a league's undrafted players go to waivers, nobody signs or bids on one until they are on
+  them, so if the site fails to put them there after the draft they are held, never free agents first
+  come, first served: "Hold signings" (Craig, 23 Dec 2026). They show as released meanwhile, bids on
+  players already on waivers carry on, and the hold ends by itself once they are on waivers. `S08.38`
 - A claim that would break the squad's limits is refused at the run. `S08.20`
 - A manager sees only his own pending claims; the commissioner sees everyone's. The league gets a
   Mail letter for each claim that succeeds, who came in and who went; a failed claim's letter goes

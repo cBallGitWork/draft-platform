@@ -3,7 +3,6 @@
 // with when the server makes it, refuses it, or can't be reached.
 
 import { act, renderHook } from "@testing-library/react";
-import { ConvexError } from "convex/values";
 import { expect, test, vi } from "vitest";
 import { MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
@@ -14,9 +13,8 @@ import { draftStartRefusals } from "../../../convex/draft/draftStart";
 import { scoringStartRefusals } from "../../../convex/gameweeks/scoringStart";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { draftOrderRefusals } from "../../../convex/draft/draftOrder";
-import { silenceConsoleError } from "../../support/console.setup";
 import { REVISION as revision } from "../../support/src/leagueSettings.harness";
-import { A_LEAGUE_ID } from "../../support/src/convexReact.harness";
+import { A_LEAGUE_ID, failsPlainly, refusesInItsOwnWords } from "../../support/src/convexReact.harness";
 
 const convex = vi.hoisted(() => ({
   settings: vi.fn(),
@@ -73,17 +71,11 @@ test("saving calls rules/leagueSettings:changeSettings with the rules row it was
 
 test("a save the server refuses resolves with the server's own words", async () => {
   const refusal = "The head-to-head games each team plays a gameweek must be a whole number, 1 or more, not 0.";
-  convex.changeSettings.mockRejectedValue(new ConvexError(refusal));
-  expect(await seam().save(A_LEAGUE_ID, settings, revision)).toBe(refusal);
+  await refusesInItsOwnWords({ fake: convex.changeSettings, change: () => seam().save(A_LEAGUE_ID, settings, revision), words: refusal });
 });
 
 test("any other failure is logged and said plainly", async () => {
-  const failure = new Error("offline");
-  convex.changeSettings.mockRejectedValue(failure);
-  const logged = silenceConsoleError();
-
-  expect(await seam().save(A_LEAGUE_ID, settings, revision)).toBe(saveFailedWords);
-  expect(logged).toHaveBeenCalledWith("Saving the league settings failed:", failure);
+  await failsPlainly({ fake: convex.changeSettings, change: () => seam().save(A_LEAGUE_ID, settings, revision), doing: "Saving the league settings", words: saveFailedWords });
 });
 
 test("the commissioner's draft order is read from draft/draftOrder:teamOrder", () => {
@@ -100,14 +92,9 @@ test("saving the draft order calls draft/draftOrder:setTeamOrder, and resolves w
   expect(await seam().saveTeamOrder(A_LEAGUE_ID, teamIds)).toBeNull();
   expect(convex.setTeamOrder).toHaveBeenCalledExactlyOnceWith({ leagueId: A_LEAGUE_ID, teamIds });
 
-  convex.setTeamOrder.mockRejectedValueOnce(new ConvexError(draftOrderRefusals.teamsChanged));
-  expect(await seam().saveTeamOrder(A_LEAGUE_ID, teamIds)).toBe(draftOrderRefusals.teamsChanged);
+  await refusesInItsOwnWords({ fake: convex.setTeamOrder, change: () => seam().saveTeamOrder(A_LEAGUE_ID, teamIds), words: draftOrderRefusals.teamsChanged });
 
-  const failure = new Error("offline");
-  convex.setTeamOrder.mockRejectedValueOnce(failure);
-  const logged = silenceConsoleError();
-  expect(await seam().saveTeamOrder(A_LEAGUE_ID, teamIds)).toBe(teamOrderFailedWords);
-  expect(logged).toHaveBeenCalledWith("Saving the draft order failed:", failure);
+  await failsPlainly({ fake: convex.setTeamOrder, change: () => seam().saveTeamOrder(A_LEAGUE_ID, teamIds), doing: "Saving the draft order", words: teamOrderFailedWords });
 });
 
 test("drawing the draft order calls draft/draftOrder:drawTeamOrder, and resolves with null, the server's refusal, or the failure said plainly", async () => {
@@ -115,14 +102,9 @@ test("drawing the draft order calls draft/draftOrder:drawTeamOrder, and resolves
   expect(await seam().drawTeamOrder(A_LEAGUE_ID)).toBeNull();
   expect(convex.drawTeamOrder).toHaveBeenCalledExactlyOnceWith({ leagueId: A_LEAGUE_ID });
 
-  convex.drawTeamOrder.mockRejectedValueOnce(new ConvexError(draftOrderRefusals.started));
-  expect(await seam().drawTeamOrder(A_LEAGUE_ID)).toBe(draftOrderRefusals.started);
+  await refusesInItsOwnWords({ fake: convex.drawTeamOrder, change: () => seam().drawTeamOrder(A_LEAGUE_ID), words: draftOrderRefusals.started });
 
-  const failure = new Error("offline");
-  convex.drawTeamOrder.mockRejectedValueOnce(failure);
-  const logged = silenceConsoleError();
-  expect(await seam().drawTeamOrder(A_LEAGUE_ID)).toBe(teamOrderFailedWords);
-  expect(logged).toHaveBeenCalledWith("Drawing the draft order failed:", failure);
+  await failsPlainly({ fake: convex.drawTeamOrder, change: () => seam().drawTeamOrder(A_LEAGUE_ID), doing: "Drawing the draft order", words: teamOrderFailedWords });
 });
 
 test("S04.31 an I'll pick tick calls draft/draftCommissioner:markForCommissioner, and resolves with null or the server's refusal", async () => {
@@ -131,8 +113,7 @@ test("S04.31 an I'll pick tick calls draft/draftCommissioner:markForCommissioner
   expect(await seam().markForCommissioner(A_LEAGUE_ID, teamId, true)).toBeNull();
   expect(convex.markForCommissioner).toHaveBeenCalledExactlyOnceWith({ leagueId: A_LEAGUE_ID, teamId, marked: true });
 
-  convex.markForCommissioner.mockRejectedValueOnce(new ConvexError(draftOrderRefusals.started));
-  expect(await seam().markForCommissioner(A_LEAGUE_ID, teamId, false)).toBe(draftOrderRefusals.started);
+  await refusesInItsOwnWords({ fake: convex.markForCommissioner, change: () => seam().markForCommissioner(A_LEAGUE_ID, teamId, false), words: draftOrderRefusals.started });
 });
 
 test("the scoring start is read from gameweeks/scoringStart:ofLeague", () => {
@@ -156,14 +137,9 @@ test("setting the scoring start calls gameweeks/scoringStart:setScoringStart, an
   expect(await seam().setScoringStart(A_LEAGUE_ID, 8)).toBeNull();
   expect(convex.setScoringStart).toHaveBeenCalledExactlyOnceWith({ leagueId: A_LEAGUE_ID, gameweek: 8 });
 
-  convex.setScoringStart.mockRejectedValueOnce(new ConvexError(scoringStartRefusals.begun(8)));
-  expect(await seam().setScoringStart(A_LEAGUE_ID, 8)).toBe(scoringStartRefusals.begun(8));
+  await refusesInItsOwnWords({ fake: convex.setScoringStart, change: () => seam().setScoringStart(A_LEAGUE_ID, 8), words: scoringStartRefusals.begun(8) });
 
-  const failure = new Error("offline");
-  convex.setScoringStart.mockRejectedValueOnce(failure);
-  const logged = silenceConsoleError();
-  expect(await seam().setScoringStart(A_LEAGUE_ID, 8)).toBe(scoringStartFailedWords);
-  expect(logged).toHaveBeenCalledWith("Setting the scoring start failed:", failure);
+  await failsPlainly({ fake: convex.setScoringStart, change: () => seam().setScoringStart(A_LEAGUE_ID, 8), doing: "Setting the scoring start", words: scoringStartFailedWords });
 });
 
 test("the draft's start is read from draft/draftStart:ofLeague: a waiting draft's date, and any other as started", () => {
@@ -193,12 +169,7 @@ test("setting the draft's start calls draft/draftStart:setStart, and resolves wi
   convex.setStart.mockResolvedValueOnce({ setNow: startsAt });
   expect(await seam().setDraftStart(A_LEAGUE_ID, null, null)).toEqual({ setNow: startsAt });
 
-  convex.setStart.mockRejectedValueOnce(new ConvexError(draftStartRefusals.notAhead));
-  expect(await seam().setDraftStart(A_LEAGUE_ID, startsAt, null)).toBe(draftStartRefusals.notAhead);
+  await refusesInItsOwnWords({ fake: convex.setStart, change: () => seam().setDraftStart(A_LEAGUE_ID, startsAt, null), words: draftStartRefusals.notAhead });
 
-  const failure = new Error("offline");
-  convex.setStart.mockRejectedValueOnce(failure);
-  const logged = silenceConsoleError();
-  expect(await seam().setDraftStart(A_LEAGUE_ID, startsAt, null)).toBe(draftStartFailedWords);
-  expect(logged).toHaveBeenCalledWith("Setting the draft's start failed:", failure);
+  await failsPlainly({ fake: convex.setStart, change: () => seam().setDraftStart(A_LEAGUE_ID, startsAt, null), doing: "Setting the draft's start", words: draftStartFailedWords });
 });

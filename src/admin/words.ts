@@ -38,7 +38,11 @@ export const confirmWords = "Confirm";
 export const confirmLabel = (name: string) => `Confirm ${name}'s label`;
 
 export const waitingTitle = "Starts waiting for you";
-export const waitingHint = `A position needs ${countInWords(STARTS_FOR_A_POSITION)} starts there. It counts once you approve it.`;
+const startsNeeded = `A position needs ${countInWords(STARTS_FOR_A_POSITION)} starts there.`;
+export const waitingHints: Record<ApproveMode, string> = {
+  proposals: `${startsNeeded} It counts once you approve it.`,
+  countAtOnce: `${startsNeeded} It counts straight away.`,
+};
 export const noWaitingWords = "Nothing to approve.";
 export const proposalsWords = (positions: readonly string[]) => `From his starts: ${shownPositions(positions)}`;
 export const approveWords = "Approve";

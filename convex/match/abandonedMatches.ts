@@ -4,11 +4,10 @@ import type { Doc } from "../_generated/dataModel";
 import { internalMutation, mutation, type MutationCtx } from "../_generated/server";
 import { overrideRowsIn } from "../gameweekScorer/heldMatches";
 import { recordEvent } from "../mail/letters";
-import { matchWords } from "../mail/letterWords";
 import { everyLeague } from "../shared/cappedRead";
-import { fixtureByCode } from "../shared/fixtures";
+import { fixtureByCode, matchName } from "../shared/fixtures";
 import { adminOf, refuse } from "../shared/leagueAccess";
-import { clubByCode, playerNameOf } from "../shared/players";
+import { clubsByCode, playerNameOf } from "../shared/players";
 import { placeOf } from "../squads/squadPlace";
 import { askToStoreFinal } from "../stats/gameweekFinals";
 import { livePrintsOf } from "../stats/livePrints";
@@ -116,9 +115,8 @@ async function lockUnplayed(ctx: MutationCtx, fixtureCode: number, now: number):
  *  league's fault leaves the rest (cappedRead.ts's scheduleEveryLeague, #1558). `teamSheet` names
  *  the men whose records the mark deleted: the match's players, and only theirs (S05.56). */
 async function tellLeagues(ctx: MutationCtx, fixture: Doc<"fixtures"> & { gameweek: number }, by: string, abandoned: boolean, teamSheet: readonly number[]) {
-  const [home, away] = await Promise.all([clubByCode(ctx, fixture.homeClubCode), clubByCode(ctx, fixture.awayClubCode)]);
   const playerCodes = [...new Set(teamSheet)];
-  const args = { fixtureCode: fixture.code, matchName: matchWords(home.name, away.name), gameweek: fixture.gameweek, by, abandoned, playerCodes };
+  const args = { fixtureCode: fixture.code, matchName: await matchName(clubsByCode(ctx), fixture), gameweek: fixture.gameweek, by, abandoned, playerCodes };
   for (const league of await everyLeague(ctx, "so some would keep points from an abandoned match")) {
     await ctx.scheduler.runAfter(0, internal.match.abandonedMatches.inLeague, { leagueId: league._id, ...args });
   }

@@ -1,8 +1,9 @@
 import { type ObjectType, v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, mutation, type MutationCtx, type QueryCtx } from "../_generated/server";
-import { autoPickFailedLetter, draftEndFailedLetter, pickClockFailedLetter } from "../mail/draftLetterWords";
+import { autoPickFailedLetter, draftEndFailedLetter, draftStoppedLetter, pickClockFailedLetter } from "../mail/draftLetterWords";
 import type { Words } from "../mail/letterShape";
+import { logFailure } from "../shared/errors";
 import { refuse, runnerOf } from "../shared/leagueAccess";
 import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
 import { SECOND_MS } from "../shared/time";
@@ -62,10 +63,19 @@ export async function pauseForDeletion(ctx: MutationCtx, leagueId: Id<"leagues">
 const failedArgs = { leagueId: v.id("leagues"), pick: v.number(), error: v.string() };
 
 /** What the commissioner's letter and the admin's email say of `job` failing on `error`. The end of
- *  the draft names no pick or team, as every pick is made. */
+ *  the draft names no pick or team, as every pick is made, and a pick whose team can't be read
+ *  names no team. */
 async function failureWords(ctx: MutationCtx, job: DraftJob, draft: Doc<"drafts">, clock: Clock, error: string): Promise<{ letter: Words; failure: string }> {
   if (job === "draftEnd") return { letter: draftEndFailedLetter(), failure: error };
-  const { pick, team } = await clockedOf(ctx, draft, clock);
+  let clocked;
+  try {
+    clocked = await clockedOf(ctx, draft, clock);
+  } catch (unread: unknown) {
+    // The pause matters more than whose pick it is: failing here too would stop the draft in silence.
+    const why = logFailure(`League ${draft.leagueId}'s draft, pick ${clock.pick}: whose pick it is couldn't be read`, unread);
+    return { letter: draftStoppedLetter(clock.pick), failure: `Pick ${clock.pick}: ${error} (whose pick it is couldn't be read: ${why})` };
+  }
+  const { pick, team } = clocked;
   const letter = job === "autoPick" ? autoPickFailedLetter(pick, team.name) : pickClockFailedLetter(pick, team.name);
   return { letter, failure: `Pick ${pick}, for ${team.name}: ${error}` };
 }

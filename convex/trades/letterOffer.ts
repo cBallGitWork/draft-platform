@@ -7,8 +7,7 @@ import { mailRefusals } from "../mail/mail";
 import { positionsNow } from "../positions/playerPositions";
 import { callerEmail, refuse, teamsOf } from "../shared/leagueAccess";
 import { clubsByCode } from "../shared/players";
-import { termsShown } from "./tradeScreen";
-import { tradedPlayer } from "./tradedPlayers";
+import { termsShown, tradedPlayer } from "./tradedPlayers";
 import { managersAmong, namedReviewer, reviewUnder, screenReviewer } from "./tradeReviewers";
 import { offerCloses, tradeRulesOnceBegun } from "./tradeShut";
 
