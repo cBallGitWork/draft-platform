@@ -14,6 +14,7 @@ import { draftStarted } from "./draft.harness";
 import { holdGameweeks, holdMatchState } from "./leagueRules.harness";
 import { actingAs, lettersTo, teamsIn, type TestConvex, ANN, BOB, CAT, freshLeague } from "./leagues.harness";
 import { holdPlayers, holdSquad, PALMER, passNextDeadline, RICE, SAKA, SQUAD, SQUAD_CLUB } from "./lineupSquad.harness";
+import { movedToFullBack } from "./positionStarts.harness";
 import { pendingClaimsOf } from "./screenReads.harness";
 
 export { PALMER, RICE, SAKA };
@@ -71,6 +72,18 @@ export async function waiverLeague(atConvexLimits = false) {
         const row = (await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", code)).unique())!;
         await ctx.db.patch("playerPositions", row._id, { set: [] });
       }),
+    /** The player, CB and FB, has lost CB to six starts in a row at FB. */
+    hasLostCentreBack: (code: number) =>
+      t.run(async (ctx) => {
+        const row = (await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", code)).unique())!;
+        await ctx.db.patch("playerPositions", row._id, { starts: movedToFullBack(6), approved: ["CB", "FB"], set: [] });
+      }),
+    /** The league's position warnings go out, as after a positions sync: the subjects `email` gets. */
+    positionWarningsTo: async (email: string) => {
+      const before = (await lettersTo(t, email)).length;
+      await t.mutation(internal.positions.positionWarnings.warnLeagueSoon, { leagueId });
+      return (await lettersTo(t, email)).slice(before).map(({ subject }) => subject);
+    },
     /** `codes` on waivers, a run able to take them from `from` (now unless given). */
     onWaivers: (codes: readonly number[], from = Date.now()) =>
       t.run(async (ctx) => {

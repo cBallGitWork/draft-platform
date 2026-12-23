@@ -48,6 +48,15 @@ const tick = async (team: string, name: string) =>
   );
 
 describe("a new offer", () => {
+  it("names the tick boxes' column for screen readers alone, with no word over it, as the approved picture has it (#3345)", async () => {
+    openNewOffer();
+    const table = await screen.findByRole("table", { name: squadTableLabel("Team 1") });
+    const head = within(table).getAllByRole("columnheader")[0];
+    expect(head.getAttribute("aria-label")).toBe("In the offer"); // one-home-ok: pins the exact words a manager reads
+    expect(head.querySelector(":scope > :not(.sr-only)")).toBeNull();
+    expect(table.textContent).not.toContain("Tick");
+  });
+
   it("ticks players on either side, carries a note, and is sent, back to Offers", async () => {
     const app = openNewOffer();
     await tick("Team 1", SAKA.name);

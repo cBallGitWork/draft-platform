@@ -40,6 +40,36 @@ export function draftPausedLetter(who: string): Words {
   return { subject: "The draft is paused", body: `${who} paused the draft. No pick is made until it resumes.` };
 }
 
+/** To the commissioner when auto-pick fails on an error at `pick`, for `teamName`, so the draft is
+ *  paused (S04.36). */
+export function autoPickFailedLetter(pick: number, teamName: string): Words {
+  return {
+    subject: "Auto-pick failed, so the draft is paused",
+    body: `Auto-pick couldn't make pick ${pick} for ${teamName}. Pick for them and resume the draft, or just resume it and auto-pick will try again.`,
+  };
+}
+
+/** To the commissioner when the clock of `pick`, `teamName`'s, can't start on an error, so the draft
+ *  is paused (S04.36). */
+export function pickClockFailedLetter(pick: number, teamName: string): Words {
+  return {
+    subject: "The pick clock didn't start, so the draft is paused",
+    body: `The clock didn't start on pick ${pick} for ${teamName}. Resume the draft to try again, or pick for them first and then resume.`,
+  };
+}
+
+/** To the commissioner when the draft can't end on an error once every pick is made, so it is
+ *  paused (S04.36). */
+export function draftEndFailedLetter(): Words {
+  return { subject: "The draft couldn't finish, so it's paused", body: "Every pick is made, but the draft couldn't finish. Resume it to try again." };
+}
+
+/** To the commissioner when the draft is paused on an error at `pick` and whose pick it is can't be
+ *  read either (S04.36). */
+export function draftStoppedLetter(pick: number): Words {
+  return { subject: "Something went wrong, so the draft is paused", body: `The draft stopped at pick ${pick}. Resume it to try again.` };
+}
+
 /** A pick as the commissioner's letters name it: its number, the player and his team. */
 export type PickNews = { pick: number; playerName: string; teamName: string };
 

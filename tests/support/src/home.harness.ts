@@ -113,6 +113,7 @@ export function fakeHome({ leagueHome = quietHome, loading = false, recaps = [],
     ),
     useLatestMail: vi.fn<HomeSeam["useLatestMail"]>(() => (loading ? undefined : mail)),
     useLeagueHome: vi.fn<HomeSeam["useLeagueHome"]>(() => (loading ? undefined : leagueHome)),
+    useFlaggedStarters: vi.fn<HomeSeam["useFlaggedStarters"]>(() => (loading ? undefined : (leagueHome.yours?.lineup?.flagged ?? []))),
     // As convex/home/recaps.ts's askedRecap: a gameweek no recap can be of yet opens the latest.
     useRecap: vi.fn<HomeSeam["useRecap"]>((_, gameweek) => {
       if (loading) return undefined;

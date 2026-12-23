@@ -40,7 +40,7 @@ import {
   spendTodaysEmails,
   type SentEmail,
 } from "../../support/convex/signIn.harness";
-import { DAY_MS } from "../../../convex/shared/time";
+import { DAY_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { expectRefused, everyJobRuns } from "../../support/convex/test.harness";
 import { teamNumbered } from "../../../convex/leagues/teams";
 import { liveInvitesTo } from "../../../convex/joining/liveInvites";
@@ -172,6 +172,25 @@ describe("how long an invite lasts", () => {
 
     expect(emailsTo(sent, ANN)).toHaveLength(2);
     expect((await eventsIn(t, leagueId)).filter((event) => event.kind === "inviteResent")).toHaveLength(1);
+  });
+
+  test("one whose email was lost on the way can be resent ten minutes on, and not before", async () => {
+    const commissioner = await asCommissioner(t);
+    const inviteId = await commissioner.mutation(api.joining.invites.send, { leagueId, email: ANN });
+    await t.run(async (ctx) => {
+      for (const job of await ctx.db.system.query("_scheduled_functions").collect()) await ctx.scheduler.cancel(job._id);
+    });
+
+    vi.advanceTimersByTime(10 * MINUTE_MS - 1);
+    await commissioner.mutation(api.joining.invites.resend, { inviteId });
+    await everyJobRuns(t);
+    expect(emailsTo(sent, ANN)).toEqual([]);
+
+    vi.advanceTimersByTime(1);
+    await commissioner.mutation(api.joining.invites.resend, { inviteId });
+    await everyJobRuns(t);
+    expect(emailsTo(sent, ANN)).toHaveLength(1);
+    expect((await inviteRow(inviteId))?.delivery).toBe("sent");
   });
 
   test("cancelled, it lets no one in, is filed for Mail, and leaves the page", async () => {

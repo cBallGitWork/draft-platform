@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { STAT_CATALOGUE } from "../../convex/scoring/statCatalogueList";
 import { NumberBox } from "../rules/NumberBox";
-import { Problem } from "../ui/Panel";
+import { PANEL_BODY, Problem } from "../ui/Panel";
 import { StatOptions } from "../ui/StatBox";
 import type { OwnStatMade } from "./editing";
 import {
@@ -72,7 +72,7 @@ export function OwnStatMaker({ onMake }: { onMake: (made: OwnStatMade) => void }
     );
   }
   return (
-    <div className="flex flex-col gap-2 p-3">
+    <div className={PANEL_BODY}>
       <label htmlFor={nameId}>{ownStatNameLabel}</label>
       <input id={nameId} value={name} onChange={(event) => setName(event.target.value)} className="text-box" />
       <label htmlFor={codeId}>{ownStatShortCodeLabel}</label>

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { NOTE_MOST, OFFERS_PER_TEAM_MOST } from "../../../convex/trades/tradeLimits";
@@ -9,6 +9,7 @@ import { DAY_MS } from "../../../convex/shared/time";
 import { WAIVER_MS } from "../../../convex/waivers/waiverLimits";
 import { actingAs, addManagers, adminCreatesLeague, COMMISSIONER, TEST_LEAGUE_TEAMS, ANN, BOB, CAT, TEAM_1, TEAM_2 } from "../../support/convex/leagues.harness";
 import { displayNameOf } from "../../../convex/mail/letterWords";
+import { KICKS_OFF_IN } from "../../support/convex/leagueRules.harness";
 import { nameOf } from "../../support/convex/lineupSquad.harness";
 import { expectRefused, pendingJobs } from "../../support/convex/test.harness";
 import { ANNS_FIRST_DROP, PALMER, RICE, SAKA, tradeLeague, type TradeLeague } from "../../support/convex/trades.harness";
@@ -105,6 +106,28 @@ describe("an offer", () => {
     await w.withdraw(ANN, offerId);
     await w.offer(ANN, w.bobsTeam, [ANNS_FIRST_DROP], [SAKA]);
     expect(await w.offers()).toHaveLength(1);
+  });
+
+  test("can be made again once a deadline has passed the same one by, before the cron closes it (spec/08), but not twice", async () => {
+    const { offerId } = await w.offer(ANN, w.bobsTeam, [ANNS_FIRST_DROP], [SAKA]);
+    await w.gameweekEnds(5);
+    const again = await w.offer(ANN, w.bobsTeam, [ANNS_FIRST_DROP], [SAKA]);
+    expect((await w.offers()).map(({ _id }) => _id)).toEqual([offerId, again.offerId]);
+    await expectRefused(w.offer(ANN, w.bobsTeam, [ANNS_FIRST_DROP], [SAKA]), offerRefusals.alreadyOffered(teamNumbered(2)));
+    // The cron closes only the old one.
+    await w.closeDue();
+    expect((await w.offers()).map(({ _id }) => _id)).toEqual([again.offerId]);
+  });
+
+  test("is refused while the same trade is in review, even once a deadline has passed since it was made", async () => {
+    await w.tradesAre({ review: "veto", deadline: null });
+    const open = await w.offer(CAT, w.bobsTeam, [RICE], [PALMER]);
+    const { offerId } = await w.offer(ANN, w.bobsTeam, [ANNS_FIRST_DROP], [SAKA]);
+    await w.accept(BOB, offerId);
+    // The clock is set, never advanced, so the review's timer doesn't fire.
+    vi.setSystemTime(Date.now() + KICKS_OFF_IN);
+    await expectRefused(w.accept(BOB, open.offerId), offerRefusals.closed);
+    await expectRefused(w.offer(ANN, w.bobsTeam, [ANNS_FIRST_DROP], [SAKA]), offerRefusals.alreadyOffered(teamNumbered(2)));
   });
 
   test(`is refused while his team has ${OFFERS_PER_TEAM_MOST} open, until he withdraws one or a deadline closes them (S08.16)`, async () => {

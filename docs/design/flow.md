@@ -85,6 +85,7 @@ flowchart TD
     TSQ["Squad<br/>/team/squad<br/>manager"]
     TFX["Fixtures<br/>/team/fixtures<br/>manager"]
     TTR["Transactions<br/>/team/transactions<br/>manager"]
+    TSET["Settings<br/>/team/settings<br/>manager"]
     MATCHUP["Matchup<br/>/matchup<br/>manager"]
     TABLE["Table and fixtures<br/>/table<br/>manager"]
     SCOUTING["Scouting<br/>/scouting<br/>manager"]
@@ -103,7 +104,7 @@ flowchart TD
   CGW -- "This season's Edit ›" --> CSET
   FR -.->|"signed out"| SIGNIN
   FR -.->|"in no league"| LEAGUES
-  TEAM -- "Squad / Fixtures / Transactions" --> TSQ & TFX & TTR
+  TEAM -- "Squad / Fixtures / Transactions / Settings" --> TSQ & TFX & TTR & TSET
   TEAM -- "a player's name, then Player card" --> CARD
 
   MENU(["League frame: top menu and top bar"])
@@ -193,6 +194,7 @@ and File columns means no route yet. Whether a screen is spec'd or to grill, and
 | Squad | `/team/squad` | src/myTeam/SquadPage.tsx | spec/12 My team's tabs | built |
 | Fixtures | `/team/fixtures` | src/myTeam/FixturesPage.tsx | spec/12 My team's tabs | built |
 | Transactions | `/team/transactions` | src/myTeam/TransactionsPage.tsx | spec/12 My team's tabs | built |
+| Settings | `/team/settings` | src/myTeam/SettingsPage.tsx | spec/12 S12.32, S12.33 | built |
 | Matchup | `/matchup` | src/matchup/MatchupPage.tsx | spec/10 The matchup, spec/12 | built |
 | Trades (Offers) | `/trades` | src/trades/OffersPage.tsx | spec/12 Trades, spec/08 Trades | built |
 | New offer, a tab of Trades | `/trades/new` | src/trades/NewOfferPage.tsx | spec/12 Trades, spec/08 Trades | built |

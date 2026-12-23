@@ -17,7 +17,7 @@ import { confirmDeleteWords } from "../shared/controls/words";
 import { versusWords } from "../shared/match/words";
 import { whenWords } from "../shared/when/words";
 import { READING_SITES, siteSearchUrl } from "./paths";
-export { findLabel, findTitle, foundListLabel, noneFoundWords, searchingWords } from "../shared/words";
+export { searchingWords } from "../shared/words";
 
 export const ADMIN_TITLE = "Admin dashboard";
 export const loadingWords = "Loading the queue…";
@@ -38,7 +38,11 @@ export const confirmWords = "Confirm";
 export const confirmLabel = (name: string) => `Confirm ${name}'s label`;
 
 export const waitingTitle = "Starts waiting for you";
-export const waitingHint = `A position needs ${countInWords(STARTS_FOR_A_POSITION)} starts there. It counts once you approve it.`;
+const startsNeeded = `A position needs ${countInWords(STARTS_FOR_A_POSITION)} starts there.`;
+export const waitingHints: Record<ApproveMode, string> = {
+  proposals: `${startsNeeded} It counts once you approve it.`,
+  countAtOnce: `${startsNeeded} It counts straight away.`,
+};
 export const noWaitingWords = "Nothing to approve.";
 export const proposalsWords = (positions: readonly string[]) => `From his starts: ${shownPositions(positions)}`;
 export const approveWords = "Approve";
@@ -72,14 +76,12 @@ export const patternLabel = "Pattern";
 export const patternWords: Record<Pattern, string> = { plain: "Plain", stripes: "Stripes" };
 export const saveColoursWords = "Save the colours";
 
-export const modeTitle = "How starts count";
-export const modeWords: Record<ApproveMode, string> = {
-  proposals: "They wait for you to approve them.",
-  countAtOnce: "They count at once, unconfirmed until you approve them.",
-};
+export const modeTitle = "Positions from starts";
+export const modeWords =
+  "We work out positions from where each player starts. Check first: they're used once you OK them. Straight away: they're used at once, and only changes come to you.";
 export const switchModeWords: Record<ApproveMode, string> = {
-  proposals: "Hold for my approval",
-  countAtOnce: "Count straight away",
+  proposals: "I check them first",
+  countAtOnce: "Use them straight away",
 };
 
 export const thresholdsTitle = "When positions change";

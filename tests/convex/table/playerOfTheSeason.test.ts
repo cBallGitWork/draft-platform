@@ -4,7 +4,7 @@ import { seasonGameweekCount } from "../../../convex/gameweeks/seasonGameweeks";
 import { seasonGameweeks } from "../../../convex/gameweeks/usedGameweeks";
 import { playerOfTheSeasonLetter } from "../../../convex/table/awardWords";
 import { playersOfTheSeason } from "../../../convex/table/playerOfTheSeason";
-import { GAMEWEEK, nameOf, scoresLeague } from "../../support/convex/gameweekScores.harness";
+import { GAMEWEEK, HULL_SCORER, nameOf, scoresLeague, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
 import { fullTimeRecords, lockMatch, storeLeague } from "../../support/convex/gameweekScoresMatch.harness";
 import { fakeClaude } from "../../support/convex/scouts.harness";
 import { HULL_EVERTON, mergedHullEverton } from "../../support/convex/matchStats.harness";
@@ -87,23 +87,55 @@ test("S09.5: once the league's last gameweek is final, its Player of the Season 
   expect(await awardLetters()).toHaveLength(told.length);
 });
 
-test("S09.5: a match's points override counts in the league's Player of the Season", async () => {
-  const { league, awards } = await lastGameweekLeague();
-  const [{ playerCode }] = mergedHullEverton().filter((record) => record.played !== false).slice(-1);
-  await league.t.run((ctx) =>
+/** The commissioner overrides `playerCode`'s points in the match to `points`. */
+const overridePoints = ({ t, leagueId }: ScoresLeague, playerCode: number, points: number) =>
+  t.run((ctx) =>
     ctx.db.insert("pointsOverrides", {
-      leagueId: league.leagueId,
+      leagueId,
       gameweek: GAMEWEEK,
       fixtureCode: HULL_EVERTON,
       playerCode,
-      points: 99,
+      points,
       reason: "The feed was wrong",
       by: "commissioner@example.com",
       at: Date.now(),
     }),
   );
 
+test("S09.5: a match's points override counts in the league's Player of the Season", async () => {
+  const { league, awards } = await lastGameweekLeague();
+  const [{ playerCode }] = mergedHullEverton().filter((record) => record.played !== false).slice(-1);
+  await overridePoints(league, playerCode, 99);
+
   await storeLeague(league);
   await everyJobRuns(league.t);
   expect(await awards()).toEqual([expect.objectContaining({ playerCode, points: 99, games: 1 })]);
+});
+
+test("S09.5, S14.2: an override counts where the player's record isn't whole, as in his season points", async () => {
+  const { league, awards } = await lastGameweekLeague();
+  // A live tick's record the full-time read left out: still not whole after the lock (#805).
+  await league.t.run(async (ctx) => {
+    const record = (await ctx.db.query("playerMatchStats").collect()).find(({ playerCode }) => playerCode === HULL_SCORER)!;
+    await ctx.db.patch("playerMatchStats", record._id, { arrived: { ...record.arrived, pl: false } });
+  });
+  await overridePoints(league, HULL_SCORER, 99);
+
+  await storeLeague(league);
+  await everyJobRuns(league.t);
+  expect(await awards()).toEqual([expect.objectContaining({ playerCode: HULL_SCORER, points: 99, games: 1 })]);
+});
+
+test("S09.5: an overridden player with no position counts for nothing, as his season points show none", async () => {
+  const { league, awards } = await lastGameweekLeague();
+  await league.t.run(async (ctx) => {
+    const positions = (await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", HULL_SCORER)).unique())!;
+    await ctx.db.delete("playerPositions", positions._id);
+  });
+  await overridePoints(league, HULL_SCORER, 99);
+
+  await storeLeague(league);
+  await everyJobRuns(league.t);
+  const [award] = await awards();
+  expect("playerCode" in award && award.playerCode).not.toBe(HULL_SCORER);
 });

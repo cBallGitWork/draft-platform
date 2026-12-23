@@ -87,11 +87,11 @@ const HELPERS = [
     ],
   },
   {
-    helper: "draftIsOver(ctx, leagueId)",
+    helper: "draftIsOver(ctx, leagueId) or isOver(ctx, draft)",
     home: "convex/draft/draftRow.ts",
     does: "whether a league's draft has started and is no longer live",
     selectors: [
-      ":not(LogicalExpression) > LogicalExpression:has(CallExpression[callee.name='draftIsLive']):has(CallExpression[callee.name='draftHasStarted'], MemberExpression[property.name='started'])",
+      ":not(LogicalExpression) > LogicalExpression:has(CallExpression[callee.name=/^(draftIsLive|isLive)$/]):has(CallExpression[callee.name='draftHasStarted'], MemberExpression[property.name='started'])",
     ],
   },
   {

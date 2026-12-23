@@ -8,6 +8,7 @@ import { MINUTE_MS, SECOND_MS } from "../../../convex/shared/time";
 import type { CommissionerChanges, CommissionerView, DraftBoard, DraftChanges, DraftListChanges, DraftLists, DraftSeam, DraftState, GreyedPlayer, RoomFigures } from "../../../src/draft/seam";
 import { ARSENAL } from "../convex/footballRows.harness";
 import { fakeScouting } from "./scouting.harness";
+import { serverStore } from "./serverStore";
 
 /** Three teams in the draft order, Team 2 the reader's. */
 export const draftOrder = ["Team 1", "Team 2", "Team 3"].map((name, index) => ({ teamId: `team-${index + 1}` as Id<"teams">, name, managerName: null }));
@@ -105,6 +106,7 @@ export function fakeDraft({
   commissioner = commissionerView,
   greyedOnTheClock = [],
 }: DraftData = {}) {
+  const held = serverStore(draft);
   const answer = async () => refusal ?? null;
   const draftChanges = { makePick: vi.fn<DraftChanges["makePick"]>(() => Promise.resolve(pickAnswer)), undoMyPick: vi.fn<DraftChanges["undoMyPick"]>(answer) };
   const commissionerChanges = {
@@ -136,7 +138,9 @@ export function fakeDraft({
           doNotDraft: [],
         };
   return {
-    useDraft: vi.fn<DraftSeam["useDraft"]>(() => (loading ? undefined : draft)),
+    useDraft: vi.fn<DraftSeam["useDraft"]>(() => held.use((now) => (loading ? undefined : now))),
+    /** The draft the server holds from now on. */
+    serverHolds: held.set,
     useBoard: vi.fn<DraftSeam["useBoard"]>(() => (loading ? undefined : board)),
     useInMenu: vi.fn<DraftSeam["useInMenu"]>(() => inMenu),
     usePlayersList: fakeScouting({ players }).usePlayersList,

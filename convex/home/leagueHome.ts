@@ -22,7 +22,7 @@ import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
 import { lastPlayedGameweek, scoredGameweeksOf } from "../gameweeks/usedGameweeks";
 import { shownRows, TICKER_MOST } from "./glance";
 import { heldRecap, homeRecap, shownRecap } from "./recaps";
-import { yourGameweek, yourGameweekOf } from "./yourGameweek";
+import { flaggedStarter, lineupOf, yourGameweek, yourGameweekOf } from "./yourGameweek";
 
 // League home (spec/12, League home; #387): the glance (this gameweek's head-to-heads, scored once
 // begun, the table and each team's form), the league's latest squad moves from its events (Mail's,
@@ -193,6 +193,17 @@ export const ofLeague = query({
       yours: team ? await yourGameweekOf(ctx, leagueId, team, gameweek === null ? undefined : { gameweek, opponents: current ? opponentsIn(current, team._id) : [] }, season, deadlines) : null,
       askToRun: await askStanding(ctx, league, email),
     };
+  },
+});
+
+/** The reader's flagged starters in `gameweek`, as `ofLeague` sends them, for Mail's Needs you
+ *  (S16.7), so an open Mail doesn't read the rest of league home; none for someone running no team. */
+export const flaggedStarters = query({
+  args: { leagueId: v.id("leagues"), gameweek: v.number() },
+  returns: v.array(flaggedStarter),
+  handler: async (ctx, { leagueId, gameweek }) => {
+    const { team } = await memberOf(ctx, leagueId);
+    return team ? (await lineupOf(ctx, leagueId, team._id, gameweek)).flagged : [];
   },
 });
 
