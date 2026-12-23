@@ -29087,6 +29087,12 @@
             },
             "optional": true
           },
+          "undraftedDue": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
           "clock": {
             "fieldType": {
               "type": "object",
