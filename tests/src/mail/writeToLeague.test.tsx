@@ -105,6 +105,21 @@ describe("writing to the league", () => {
     expect(screen.queryByRole("button", { name: WRITE_TITLE })).toBeNull();
   });
 
+  it("S16.1: starts on the league picked in the top bar, or on their first when they don't run that one", async () => {
+    const alpha = { ...commissioned, name: "Alpha" };
+    const beta = { ...commissioned, leagueId: "league-2" as Id<"leagues">, name: "Mini beta" };
+    const startsOn = async () => (await screen.findByRole<HTMLSelectElement>("combobox", { name: writeLabels.league })).value;
+    openApp(MAIL_PATH, { ...managerIn(alpha, beta), currentLeagueId: beta.leagueId });
+    await startWriting();
+    expect(await startsOn()).toBe(beta.leagueId);
+    cleanup();
+
+    const played = { ...league, leagueId: "league-3" as Id<"leagues">, name: "Work league" };
+    openApp(MAIL_PATH, { ...managerIn(alpha, beta, played), currentLeagueId: played.leagueId });
+    await startWriting();
+    expect(await startsOn()).toBe(alpha.leagueId);
+  });
+
   it("someone running two leagues picks which one it goes to", async () => {
     const other = { ...league, leagueId: "league-2" as Id<"leagues">, name: "Mini beta", roles: ["co-commissioner" as const] };
     const app = openApp(MAIL_PATH, managerIn({ ...league, roles: ["commissioner"] }, other), { topBar: twoUnread, letters: mailLetters });

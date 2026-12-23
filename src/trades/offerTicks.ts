@@ -10,10 +10,17 @@ export function pickNamed(team: ScreenTeam | null, pick: TradePick | null) {
   return held === undefined ? null : pickWords(held.round, held.teamName);
 }
 
-/** The codes of `ticked` still in `team`'s squad, in the order ticked. */
-function stillIn(team: ScreenTeam | null, ticked: readonly number[]): readonly number[] {
-  const held = new Set((team?.players ?? []).map(({ code }) => code));
-  return ticked.filter((code) => held.has(code));
+/** The codes of `ticked` still in `team`'s squad and not held in a trade under review, in the
+ *  order ticked. */
+function playersStillIn(team: ScreenTeam | null, ticked: readonly number[]): readonly number[] {
+  const free = new Set((team?.players ?? []).filter(({ held }) => held === null).map(({ code }) => code));
+  return ticked.filter((code) => free.has(code));
+}
+
+/** `ticked` while `team` still has that pick and it isn't held in a trade under review, else null. */
+function pickStillIn(team: ScreenTeam | null, ticked: TradePick | null): TradePick | null {
+  const free = ticked !== null && team?.picks.some((each) => samePick(each, ticked) && each.held === null);
+  return free ? ticked : null;
 }
 
 // What the New offer tab has ticked (#383, #1096): players on either side, or one draft pick each
@@ -27,16 +34,18 @@ export function useOfferTicks(
     givePick?: TradePick | null;
     getPick?: TradePick | null;
   },
-  /** Each side's squad now: a ticked player who has left it since (moved, traded, dropped) is no
-   *  longer ticked, nor offered (#1437). */
+  /** Each side's squad now: a ticked player or pick that has left it since (moved, traded,
+   *  dropped), or is held in a trade under review, is no longer ticked, nor offered (#1437). */
   squads: { mine: ScreenTeam; theirs: ScreenTeam | null },
 ) {
   const [givesTicked, setGives] = useState<readonly number[]>(start.gives);
   const [getsTicked, setGets] = useState<readonly number[]>(start.gets);
-  const gives = stillIn(squads.mine, givesTicked);
-  const gets = stillIn(squads.theirs, getsTicked);
-  const [givePick, setGivePick] = useState<TradePick | null>(start.givePick ?? null);
-  const [getPick, setGetPick] = useState<TradePick | null>(start.getPick ?? null);
+  const gives = playersStillIn(squads.mine, givesTicked);
+  const gets = playersStillIn(squads.theirs, getsTicked);
+  const [givePickTicked, setGivePick] = useState<TradePick | null>(start.givePick ?? null);
+  const [getPickTicked, setGetPick] = useState<TradePick | null>(start.getPick ?? null);
+  const givePick = pickStillIn(squads.mine, givePickTicked);
+  const getPick = pickStillIn(squads.theirs, getPickTicked);
 
   const players =
     (set: (codes: readonly number[]) => void) => (codes: readonly number[]) => {
