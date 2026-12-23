@@ -1,15 +1,17 @@
-// The site's scoring patches in the preview (src/app/preview.ts): a patch waiting a week out, whose
-// banner shows, and the notes of it and of a fix before it. Dismissing says it's a preview.
+// The site's scoring patches in the preview (src/app/preview.ts): a patch announced yesterday and
+// waiting, whose banner shows, and the notes of it and of the fix before it, which is in force.
+// Dismissing says it's a preview.
 
 import type { Id } from "../../convex/_generated/dataModel";
 import { DAY_MS, WEEK_MS } from "../../convex/shared/time";
 import { previewSays } from "../shared/preview";
 import type { PatchesSeam, VersionNotes } from "./seam";
 
-const ANNOUNCED = Date.parse("2026-10-25T12:00:00Z");
+const ANNOUNCED = Date.now() - DAY_MS;
 const TAKES_EFFECT = ANNOUNCED + WEEK_MS;
 
-const notes: readonly VersionNotes[] = [
+/** The notes, newest first: Player scoring's preview lists the same versions (src/scoring/preview.ts). */
+export const previewNotes: readonly VersionNotes[] = [
   {
     name: "26_27.2",
     kind: "patch",
@@ -36,7 +38,7 @@ const notes: readonly VersionNotes[] = [
 ];
 
 export const previewPatches: PatchesSeam = {
-  useBanner: () => ({ versionId: "preview-patch-2" as Id<"siteScoring">, name: notes[0].name, takesEffectAt: TAKES_EFFECT }),
+  useBanner: () => ({ versionId: "preview-patch-2" as Id<"siteScoring">, name: previewNotes[0].name, takesEffectAt: TAKES_EFFECT }),
   dismiss: previewSays("the banner stays"),
-  useNotes: () => notes,
+  useNotes: () => previewNotes,
 };
