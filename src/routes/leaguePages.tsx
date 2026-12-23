@@ -9,7 +9,6 @@ import { ACCOUNT_TITLE } from "../account/words";
 import { MAIL_PATH, PREMIER_LEAGUE_PATH, SCOUTING_PATH } from "../frame/menu";
 import { GameweeksRoute } from "../gameweeks/GameweeksRoute";
 import type { HomeSeam } from "../home/seam";
-import { useLastLoaded } from "../shared/useLastLoaded";
 import { useMinute } from "../shared/useMinute";
 import { startersNeedingYou } from "../shared/words";
 import { GAMEWEEKS_ROUTE } from "../gameweeks/paths";
@@ -107,15 +106,15 @@ const mailRoute = createRoute({
   },
 });
 
-/** Mail in a league, its Needs you with the manager's doubtful or out starters (S16.7), read as
- *  league home reads them, so the two list the same. */
+/** Mail in a league, its Needs you with the manager's doubtful or out starters (S16.7), found as
+ *  league home finds them, so the two list the same. */
 function LeagueMail({
   home,
   leagueId,
   ...page
 }: Omit<ComponentProps<typeof MailPage>, "starters" | "leagueId"> & { home: HomeSeam; leagueId: Id<"leagues"> }) {
   const now = useMinute();
-  const flagged = useLastLoaded(home.useLeagueHome(leagueId, now), leagueId)?.yours?.lineup?.flagged ?? [];
+  const flagged = home.useFlaggedStarters(leagueId, now) ?? [];
   return <MailPage {...page} leagueId={leagueId} starters={startersNeedingYou(flagged)} />;
 }
 
