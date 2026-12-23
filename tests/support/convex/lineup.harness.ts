@@ -1,15 +1,15 @@
 // The lineup tests' shared setup: limits, and a lineup filled from a preset with players who fit.
 
-import type { AreaLimit, Lineup, LineupRules, PlayerPositions } from "../../../convex/lineup/lineup";
+import { NOT_CLASSIC, type AreaLimit, type Lineup, type PlayerPositions, type RulesInMode } from "../../../convex/lineup/lineup";
 import { AREAS, LANES, type Area } from "../../../convex/lineup/pitch";
 import type { Position } from "../../../convex/positions/positionTables";
 import { FIRST_PRESETS, type Preset } from "../../../convex/lineup/presets";
 import { FIRST_CLASSIC_FORMATIONS } from "../../../convex/lineup/classicFormations";
 
-/** Every area from none to a full row: limits that refuse nothing. */
-export function openLimits(overrides: Partial<Record<Area, AreaLimit>> = {}): LineupRules {
+/** Every area from none to a full row: limits that refuse nothing, in a league that isn't classic. */
+export function openLimits(overrides: Partial<Record<Area, AreaLimit>> = {}): RulesInMode {
   const open = Object.fromEntries(AREAS.map((area) => [area, { minimum: 0, maximum: LANES.length }]));
-  return { areaLimits: { ...(open as Record<Area, AreaLimit>), ...overrides } };
+  return { areaLimits: { ...(open as Record<Area, AreaLimit>), ...overrides }, mode: NOT_CLASSIC };
 }
 
 /** The most usual position for each area, so a filled preset needs no utility men. */
@@ -40,6 +40,9 @@ export function presetNamed(name: string): Preset {
   if (!found) throw new Error(`No default preset is named ${name}`);
   return found;
 }
+
+/** The cells of the default preset with that name. */
+export const presetCells = (name: string) => presetNamed(name).cells;
 
 /** A lineup standing in the preset's cells, starter n with code n from 1 and each playing his
  *  cell's usual position, and a bench; and the starters' positions. */

@@ -2,9 +2,11 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { DAY_MS } from "../../../convex/shared/time";
+import { claimRefusals } from "../../../convex/waivers/waiverClaims";
 import { dropRefusals } from "../../../convex/waivers/waivers";
 import { WAIVER_MS } from "../../../convex/waivers/waiverLimits";
 import { playerLeaves } from "../../support/convex/draftLists.harness";
+import { changeRules, HELD_FIRST_RULES, rulesWith } from "../../support/convex/leagueRules.harness";
 import { actingAs, adminCreatesLeague, COMMISSIONER, eventsIn, TEST_LEAGUE_TEAMS, type TestConvex, ANN, BOB, TEAM_1 } from "../../support/convex/leagues.harness";
 import { displayNameOf } from "../../../convex/mail/letterWords";
 import { holdPlayers, nameOf, passNextDeadline, SQUAD, squadMoves } from "../../support/convex/lineupSquad.harness";
@@ -196,6 +198,14 @@ describe("the player card's action (#1200)", () => {
     expect(await actionOn(ANN, FREE_AGENT)).toEqual({ kind: "none" });
   });
 
+  test("S15.3: is nothing for a player on waivers who has left the Premier League, as a bid on him is refused", async () => {
+    await playerLeaves(t, DROPPED);
+    await w.drop(ANN, DROPPED);
+    expect(await w.stateOf(DROPPED)).toMatchObject({ kind: "onWaivers" });
+    await expectRefused(w.claim(BOB, DROPPED), claimRefusals.playerGone(nameOf(DROPPED)));
+    expect(await actionOn(BOB, DROPPED)).toEqual({ kind: "none" });
+  });
+
   test("is a claim for a player on waivers, saying the run that can first take him", async () => {
     await w.drop(ANN, DROPPED);
     const action = await actionOn(BOB, DROPPED);
@@ -218,6 +228,14 @@ describe("the player card's action (#1200)", () => {
     // Under reverse table order the win counts only until the next gameweek ends.
     await w.gameweekEnds(NEXT);
     expect(await actionOn(BOB, DROPPED)).toMatchObject({ kind: "claim", wonBid: false });
+  });
+
+  test("S03.11, S08.32: a changed bid order shows on a claim only from the next deadline, as the runs settle by it", async () => {
+    await w.drop(ANN, DROPPED);
+    await changeRules(t, leagueId, rulesWith({ waivers: { ...HELD_FIRST_RULES.waivers, order: "rotating" } }));
+    expect(await actionOn(BOB, DROPPED)).toMatchObject({ kind: "claim", order: "reverseStandings" });
+    await passNextDeadline(t);
+    expect(await actionOn(BOB, DROPPED)).toMatchObject({ kind: "claim", order: "rotating" });
   });
 
   test("is nothing for the commissioner, who runs no team", async () => {

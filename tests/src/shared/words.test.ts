@@ -3,6 +3,7 @@ import { letterTime } from "../../../src/mail/words";
 import { statusWords } from "../../../src/matchup/words";
 import { kickoffWords } from "../../../src/premierLeague/words";
 import { clockWords, halfTime, liveWords, scoreWords } from "../../../src/shared/match/words";
+import { changeFailedWords, failedWords } from "../../../src/shared/words";
 import { timeOfDayWords } from "../../../src/shared/when/words";
 
 describe("scoreWords", () => {
@@ -48,5 +49,12 @@ describe("clockWords", () => {
 
   it("is the one clock the matchup and the match page both say (#563)", () => {
     expect(statusWords.playing).toBe(clockWords);
+  });
+});
+
+describe("failedWords", () => {
+  it("says what went wrong, then what to do, in two short sentences (#3348)", () => {
+    expect(failedWords("the line-up wasn't saved")).toBe("The line-up wasn't saved. Check your connection and try again."); // one-home-ok: pins the exact words a manager reads
+    expect(changeFailedWords).toBe("Nothing changed. Check your connection and try again."); // one-home-ok: pins the exact words a manager reads
   });
 });

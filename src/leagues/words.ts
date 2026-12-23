@@ -81,10 +81,10 @@ export const createLeagueHint = "New to the site? We email a link.";
 export const createFailedWords = failedWords("the league wasn't made");
 
 /** When switching league failed before the server could say why. */
-export const switchFailedWords = failedWords("you're still in this league");
+export const switchFailedWords = failedWords("your league wasn't switched");
 
 /** When leaving a league failed before the server could say why. */
-export const leaveFailedWords = failedWords("you're still in the league, running your team");
+export const leaveFailedWords = failedWords("you haven't left the league");
 
 // Deleting a league (#75, spec/13, Deleting).
 
@@ -102,4 +102,4 @@ export const undoWords = "Undo";
 
 /** When deleting a league, or undoing it, failed before the server could say why. */
 export const deleteFailedWords = failedWords("the league wasn't deleted");
-export const undoFailedWords = failedWords("the league is still being deleted");
+export const undoFailedWords = failedWords("the deletion wasn't undone");

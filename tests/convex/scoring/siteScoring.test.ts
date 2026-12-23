@@ -136,13 +136,15 @@ describe("a fix", () => {
 
   test("S14.39: asks every league's live points again the moment it is saved", async () => {
     await holdGameweeks(t, { next: 9 });
-    const leagueId = await adminCreatesLeague(t);
-    await t.run((ctx) =>
-      ctx.db.insert("liveScores", { leagueId, gameweek: 9, teamIds: [], fixtureCodes: [], teams: { kind: "scored", scores: [] }, vidiprinter: { kind: "read", lines: [], delays: [] } }),
-    );
+    const leagueIds = [await adminCreatesLeague(t), await adminCreatesLeague(t)];
+    await t.run(async (ctx) => {
+      for (const leagueId of leagueIds) {
+        await ctx.db.insert("liveScores", { leagueId, gameweek: 9, teamIds: [], fixtureCodes: [], teams: { kind: "scored", scores: [] }, vidiprinter: { kind: "read", lines: [], delays: [] } });
+      }
+    });
 
     await fixAs(ADMIN, EDITED);
-    expect((await pendingJobs(t, internal.table.liveScores.scoreLeague)).map((job) => job.args[0])).toEqual([{ leagueId, gameweeks: [9] }]);
+    expect((await pendingJobs(t, internal.table.liveScores.scoreLeague)).map((job) => job.args[0])).toEqual(leagueIds.map((leagueId) => ({ leagueId, gameweeks: [9] })));
   });
 
   test("S14.41: never reaches a gameweek that went final and reopened, which keeps the moment it first went final", async () => {

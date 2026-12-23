@@ -105,6 +105,14 @@ describe("in the window", () => {
     expect(await w.squadCodes(w.bobsTeam)).toContain(SAKA);
   });
 
+  test("his new manager hears nothing of a position he lost before he joined (#1615)", async () => {
+    await w.hasLostCentreBack(SAKA);
+    await pickUp(BOB, SAKA);
+
+    expect(await w.squadCodes(w.bobsTeam)).toContain(SAKA);
+    expect(await w.positionWarningsTo(BOB)).toEqual([]);
+  });
+
   test("two managers picking up the same free agent: the first wins", async () => {
     await pickUp(BOB, SAKA);
     await expectRefused(pickUp(CAT, SAKA), pickUpRefusals.notFreeAgent(nameOf(SAKA)));

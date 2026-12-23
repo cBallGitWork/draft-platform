@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
 import type { Lineup } from "../../../convex/lineup/lineup";
 import { lineupRefusals } from "../../../convex/lineup/lineupWords";
 import { refusals } from "../../../convex/shared/leagueAccess";
@@ -8,12 +7,11 @@ import { FIRST_GAMEWEEK } from "../../../convex/gameweeks/usedGameweeks";
 import { PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
 import { MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import { DEFAULT_DEADLINE_RULE } from "../../../convex/gameweeks/deadline";
-import { holdGameweeks, holdGameweeksPastTheSeason, holdMatchState, KICKS_OFF_IN, rulesWith, setUsed } from "../../support/convex/leagueRules.harness";
+import { holdGameweeksPastTheSeason, holdMatchState, KICKS_OFF_IN, rulesWith, setUsed } from "../../support/convex/leagueRules.harness";
 import { expectRefused } from "../../support/convex/test.harness";
-import { COMMISSIONER, actingAs, type TestConvex, ANN, BOB, EVE, freshLeague } from "../../support/convex/leagues.harness";
+import { COMMISSIONER, ANN, BOB, EVE } from "../../support/convex/leagues.harness";
 import { FIRST_SUB, REMOVED_ROLE } from "../../support/convex/lineup.harness";
-import { BOBS, FOUR_FOUR_TWO, FREE_AGENT, holdPlayers, holdSquad, nameOf, NEXT, REVERSED_BENCH, saved, sent, SQUAD, STARTERS } from "../../support/convex/lineupSquad.harness";
-import { lineupInGameweek } from "../../../convex/lineup/lineups";
+import { BOBS, FOUR_FOUR_TWO, FREE_AGENT, lineupsLeague, type LineupsLeague, nameOf, NEXT, REVERSED_BENCH, saved, sent, SQUAD, STARTERS } from "../../support/convex/lineupSquad.harness";
 import { openingLineup, shownLineup } from "../../../src/myTeam/tactics/lineupEdits";
 
 // Storing a lineup (#8, spec/05: "A lineup rolls over to the next gameweek if the manager doesn't
@@ -21,30 +19,14 @@ import { openingLineup, shownLineup } from "../../../src/myTeam/tactics/lineupEd
 // gameweek or before, and the squad decides who is still in it: as it is now for a gameweek not
 // begun, as it stood at the deadline for one begun (#415).
 
-let t: TestConvex;
-let leagueId: Id<"leagues">;
-let annsTeam: Id<"teams">;
-let bobsTeam: Id<"teams">;
+let t: LineupsLeague["t"];
+let leagueId: LineupsLeague["leagueId"];
+let annsTeam: LineupsLeague["annsTeam"];
+let bobsTeam: LineupsLeague["bobsTeam"];
+let as: LineupsLeague["as"];
 beforeEach(async () => {
-  ({ t, leagueId, teams: [annsTeam, bobsTeam] } = await freshLeague({ managers: [ANN, BOB], before: (t) => holdGameweeks(t, { next: NEXT }) }));
-  await holdSquad(t, leagueId, annsTeam);
-  await holdSquad(t, leagueId, bobsTeam, [BOBS]);
-  await holdPlayers(t, [FREE_AGENT]);
+  ({ t, leagueId, annsTeam, bobsTeam, as } = await lineupsLeague());
 });
-
-const as = async (email: string) => {
-  const person = await actingAs(t, email);
-  return {
-    save: (lineup: Lineup) => person.mutation(api.lineup.lineups.save, { leagueId, lineup: sent(lineup) }),
-    mine: (gameweek: number) => t.run((ctx) => lineupInGameweek(ctx, leagueId, teamOf(email), gameweek)),
-  };
-};
-/** The team the manager runs: only Ann and Bob run one. */
-const teamOf = (email: string): Id<"teams"> => {
-  if (email === ANN) return annsTeam;
-  if (email === BOB) return bobsTeam;
-  throw new Error(`${email} runs no team in the league`);
-};
 /** Ann's team's lineup rows. */
 const lineupRows = () => t.run(async (ctx) => (await ctx.db.query("lineups").collect()).filter((row) => row.teamId === annsTeam));
 

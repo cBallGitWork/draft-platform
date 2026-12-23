@@ -267,3 +267,18 @@ test("S22.19 in a classic league a goal moves the scorer by his line's row of cl
   expect(goalAs("AM")).toBe("Joe Gelhardt +5, Sorba Thomas +3");
   expect(goalAs("FWD")).toBe("Joe Gelhardt +4, Sorba Thomas +3");
 });
+
+test("S22.19 in a classic league a count's step is worth what it adds to his total by his line's row, whatever cell he stands in", () => {
+  const steps = [mcBurnie("clean_sheets", 0, 1, 61), mcBurnie("clean_sheets", 1, 0, 70), mcBurnie("goals_conceded", 1, 2, 85)];
+  const linesAs = (line: Line, cell: Cell) => {
+    const players = new Map(PLAYERS).set(CODE.mcBurnie, { ...PLAYERS.get(CODE.mcBurnie)!, line, cell });
+    const lines = vidiprinter([{ ...MATCH, steps }], players, CLASSIC_SCORING as ScoringSet).filter((each) => each.text.includes("Oliver McBurnie:"));
+    return lines.map(({ text, points }) => `${text} | ${points}`);
+  };
+  const defence = PLAYERS.get(CODE.mcBurnie)!.cell;
+  for (const cell of [defence, MIDFIELD]) {
+    expect(linesAs("DEF", cell)).toEqual(["~85' Oliver McBurnie: 2 goals conceded | −1", "~70' Oliver McBurnie: 0 clean sheets | −4", "~61' Oliver McBurnie: 1 clean sheets | +4"]);
+    // A midfielder's row: a clean sheet is 2, and goals conceded cost him nothing, so they show no line.
+    expect(linesAs("CM", cell)).toEqual(["~70' Oliver McBurnie: 0 clean sheets | −2", "~61' Oliver McBurnie: 1 clean sheets | +2"]);
+  }
+});

@@ -10,7 +10,6 @@ import {
   noFigureWords,
   noKickoffWords,
   noNextFixtureWords,
-  noPointsWords,
   shortThenLongName,
   whenWords,
 } from "./words";
@@ -29,17 +28,6 @@ export function StatusLine({ player }: { player: HisFlag }) {
       <StatusMark flag={player} className="h-5 w-10 shrink-0" />
       <span>{words}</span>
     </p>
-  );
-}
-
-/** A points figure in bold; none yet is a muted dash, saying why on hover. */
-export function PointsCell({ className, points }: { className: string; points: number | null }) {
-  return points === null ? (
-    <td title={noPointsWords} className={`${className} text-muted`}>
-      {noFigureWords}
-    </td>
-  ) : (
-    <td className={`${className} font-bold text-figure`}>{figureWords(points)}</td>
   );
 }
 

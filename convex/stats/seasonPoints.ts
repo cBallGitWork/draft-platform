@@ -15,6 +15,7 @@ import { PREMIER_LEAGUE } from "../shared/competitions";
 import { fixtureByCode, heldFixturesSeason } from "../shared/fixtures";
 import { groupedBy } from "../shared/groupedBy";
 import { readOnce } from "../shared/readOnce";
+import { matchRecordOf } from "./matchRecordReads";
 import { isWhole, SEASON_PLAYERS_MOST, statsIfWhole } from "./matchRecords";
 import { eachPlayerPage, seasonRowOf, seasonsKeptBefore } from "./seasonRebuilds";
 import { isPlayedThisSeason, playerRecords, seasonRecords, type FixtureReader } from "./seasonRecords";
@@ -206,10 +207,7 @@ async function heldOverride(ctx: QueryCtx, override: Doc<"pointsOverrides">, sea
   const { fixtureCode, playerCode, points } = override;
   const fixture = await fixtureOf(fixtureCode);
   if (fixture === null || !isPlayedThisSeason(fixture) || seasonOfFixture(fixture) !== season) return null;
-  const record = await ctx.db
-    .query("playerMatchStats")
-    .withIndex("by_fixtureCode_and_playerCode", (q) => q.eq("fixtureCode", fixtureCode).eq("playerCode", playerCode))
-    .unique();
+  const record = await matchRecordOf(ctx, fixtureCode, playerCode);
   if (record === null || record.played === false) return null;
   const set = setIn(fixture.gameweek);
   return { playerCode, points, pricedAt: (at: PricedAt) => matchPointsAt(record, set, at) };

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { heldSchedule } from "../../../convex/gameweeks/leagueDeadlines";
+import { heldGameweeksSeason } from "../../../convex/gameweeks/seasonGameweeks";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { JULY } from "../../../convex/shared/time";
 import { held, NOTHING_CHANGED, syncRun, syncWith } from "../../support/convex/seasonSync.harness";
@@ -62,9 +62,10 @@ test("the season's schedule reads only the newest season's gameweeks once last s
   vi.setSystemTime(NEXT_SEASON_SYNC);
   await syncWith(t, nextSeason());
 
-  const schedule = await t.run((ctx) => heldSchedule(ctx));
+  const newest = await t.run((ctx) => heldGameweeksSeason(ctx));
 
-  expect(schedule.gameweeks).toHaveLength(RECORDED_COUNT.rounds);
+  expect(newest).toBe(2027);
+  expect((await gameweeks(t)).filter(({ season }) => season === newest)).toHaveLength(RECORDED_COUNT.rounds);
 });
 
 test("an empty fixtures list in the summer is between seasons: the run is ok, and last season's fixtures stay unmarked", async () => {

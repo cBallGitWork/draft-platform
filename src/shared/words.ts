@@ -39,8 +39,8 @@ export const POSITION_NAMES: Record<Position, string> = {
 };
 
 /** What a screen says when a change or a read failed for any reason but the server's refusal (src/shared/refusal.ts):
- *  `outcome` is what that left, such as "nothing changed". */
-export const failedWords = (outcome: string) => `Something went wrong, so ${outcome}. Check your connection and try again.`;
+ *  `outcome` is what that left, such as "nothing changed", in small letters as the preview says it mid-sentence. */
+export const failedWords = (outcome: string) => `${outcome[0].toUpperCase()}${outcome.slice(1)}. Check your connection and try again.`;
 /** When a change failed before the server could say why: the connection, or the server itself. */
 export const changeFailedWords = failedWords("nothing changed");
 /** Asking to be commissioner of a league with none, and the ask's vote once one runs (`AskToRun`; spec/01 S01.2, S01.3, S01.7). */

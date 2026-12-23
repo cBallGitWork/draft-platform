@@ -1,5 +1,6 @@
-// The Guide in the preview (src/app/preview.ts): four sections, Tactics with the formation entries
-// the site lists, and a few entries' made-up text; the search finds a word in that text.
+// The Guide in the preview (src/app/preview.ts): five sections, the last empty, Tactics with the
+// formation entries the site lists, and a few entries' made-up text; the search finds a word in
+// that text.
 
 import type { Id } from "../../convex/_generated/dataModel";
 import { holdsAtWordStart, LISTED_FORMATIONS } from "../../convex/guide/formationEntries";
@@ -28,6 +29,7 @@ const sections = [
   section(2, "Tactics", ["Roles", "Runs", "Stars", "Team instructions", "Quick Pick"], true),
   section(3, "Matchday", ["Live points and prov.", "Auto-subs"]),
   section(4, "Between gameweeks", ["Waivers", "Trades"]),
+  section(5, "Draft day", []),
 ];
 
 const textOf = (entry: EntryKey) =>
@@ -43,6 +45,10 @@ const edits = {
   removeEntry: nothingSaved,
   moveEntry: nothingSaved,
   moveFormationEntry: nothingSaved,
+  addSection: nothingSaved,
+  renameSection: nothingSaved,
+  removeSection: nothingSaved,
+  moveSection: nothingSaved,
 };
 
 export const previewGuide: GuideSeam = {

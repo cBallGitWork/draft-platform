@@ -4,6 +4,7 @@ import { playerCardPath } from "../playerCard/paths";
 import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
 import { OwnerName } from "../ui/OwnerName";
 import { Loading, Panel, PanelNote } from "../ui/Panel";
+import { PointsFigure } from "../ui/PointsFigure";
 import { StatusMark } from "../ui/StatusMark";
 import { PositionChips } from "../ui/PositionChip";
 import type { ClubSquad, SquadPlayer } from "./seam";
@@ -24,17 +25,6 @@ import {
 // A club page's Squad tab and its header's top scorers (#1937; spec/18 `S18.7`, `S18.8`), in the
 // league's own numbers (scouting/clubSquad:ofClub). A row opens his player card, where claims and
 // pick-ups live: the page has no buttons of its own.
-
-/** A figure, or a muted "—" saying why on hover. */
-function FigureCell({ value, why, className }: { value: number | null; why: string; className: string }) {
-  return value === null ? (
-    <td title={why} className={`${className} text-muted`}>
-      {noFigureWords}
-    </td>
-  ) : (
-    <td className={`${className} font-bold text-figure`}>{figureWords(value)}</td>
-  );
-}
 
 const LEFT_COLUMNS: readonly string[] = ["positions", "player", "owner"];
 const cellClasses = (column: string) => cellClassOf(LEFT_COLUMNS.includes(column));
@@ -95,9 +85,9 @@ function SquadRow({ leagueId, player, squad, open }: { leagueId: Id<"leagues">; 
         </span>
       </th>
       <td className={cellClasses("owner")}>{player.onWaivers ? waiversWords : <OwnerName teamName={player.ownerTeamName} />}</td>
-      <FigureCell value={player.seasonPoints} why={noSeasonPointsWords(squad.pointsSeason)} className={cellClasses("points")} />
+      <PointsFigure as="td" points={player.seasonPoints} why={noSeasonPointsWords(squad.pointsSeason)} className={cellClasses("points")} />
       {squad.gameweeks.map((gameweek, index) => (
-        <FigureCell key={gameweek} value={player.lastGameweeks[index]} why={didNotPlayWords(gameweek)} className={cellClasses(`gw${gameweek}`)} />
+        <PointsFigure key={gameweek} as="td" points={player.lastGameweeks[index]} why={didNotPlayWords(gameweek)} className={cellClasses(`gw${gameweek}`)} />
       ))}
       <td className={cellClasses("starts")}>{figureWords(player.starts)}</td>
       <td className={cellClasses("minutes")}>{figureWords(player.minutes)}</td>

@@ -5,7 +5,7 @@ import { heldTeamSheetsOf } from "../football/matchTeamSheets";
 import { heldTeamStatsOf } from "../football/matchTeamStats";
 import { scoreOf, scoreOnly } from "../football/matchScores";
 import { heldCommentary, type MatchupCommentary } from "../matchup/matchupShape";
-import { vidiprinterTeam } from "../matchup/instructionLines";
+import { lineupMan } from "../matchup/readCommentary";
 import type { VidiprinterPlayer } from "../matchup/vidiprinter";
 import { positionsNow } from "../positions/playerPositions";
 import { seasonRules } from "../rules/rulesHistory";
@@ -20,7 +20,7 @@ import { hasBegun, workedOutGameweek } from "../gameweekScorer/gameweekScores";
 import { isAbandoned, matchRecordsOf } from "../stats/matchRecordReads";
 import { livePointsDelayOf } from "../stats/livePrints";
 import { isGameweekFinal } from "../stats/matchStats";
-import { inMatchOf, leagueReads, pointsInMatch } from "../gameweekScorer/teamGameweek";
+import { leagueReads, pointsInMatch } from "../gameweekScorer/teamGameweek";
 import { deadlineLineupsOf, matchOwnersOf, type DeadlineLineups } from "./matchOwners";
 import { marksOf, matchMarks } from "./matchMarks";
 import { matchStatLine, statLineOf, statPointsOf } from "./matchStatLine";
@@ -231,7 +231,7 @@ async function priced(ctx: QueryCtx, league: Doc<"leagues">, fixture: Doc<"fixtu
       if (inMatch === null) continue;
       result.slots.set(slot.playerCode, { points: inMatch.points, categories: inMatch.categories, counts: slot.counts });
       const name = nameOf(await playerByCode(ctx, slot.playerCode), slot.playerCode);
-      result.players.set(slot.playerCode, { name, cell: slot.cell, role: slot.role, line: slot.line, inLineup: true, inMatch: inMatchOf(slot, scored.matchesOf.get(slot.playerCode) ?? []), team: vidiprinterTeam(scored) });
+      result.players.set(slot.playerCode, lineupMan(name, slot, scored.matchesOf.get(slot.playerCode) ?? [], scored));
     }
   }
   return result;

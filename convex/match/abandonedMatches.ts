@@ -3,15 +3,16 @@ import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import { internalMutation, mutation, type MutationCtx } from "../_generated/server";
 import { longOverBy, resetScore } from "../football/matchScores";
-import { MATCH_OVERRIDES_MOST } from "../gameweekScorer/heldMatches";
+import { overrideRowsIn } from "../gameweekScorer/heldMatches";
 import { recordEvent } from "../mail/letters";
 import { matchWords } from "../mail/letterWords";
 import { feedCalled, type FeedCalled } from "../schema";
-import { everyLeague, takeAllOrThrow } from "../shared/cappedRead";
+import { everyLeague } from "../shared/cappedRead";
 import { PREMIER_LEAGUE } from "../shared/competitions";
 import { fixtureByCode } from "../shared/fixtures";
 import { adminOf, refuse } from "../shared/leagueAccess";
 import { clubByCode, lostPlayerName, playerByCode } from "../shared/players";
+import { placeOf } from "../squads/squadPlace";
 import { adminEmail } from "../signIn/allowedEmails";
 import { livePrintsOf } from "../stats/livePrints";
 import { abandonedOf, matchRecordsOf } from "../stats/matchRecordReads";
@@ -272,11 +273,7 @@ export const inLeague = internalMutation({
 
 /** Deletes the league's overrides of men's points in the match; returns each man's name. */
 async function dropOverrides(ctx: MutationCtx, league: Doc<"leagues">, fixtureCode: number): Promise<string[]> {
-  const rows = await takeAllOrThrow(
-    ctx.db.query("pointsOverrides").withIndex("by_leagueId_and_fixtureCode_and_playerCode", (q) => q.eq("leagueId", league._id).eq("fixtureCode", fixtureCode)),
-    MATCH_OVERRIDES_MOST,
-    `League ${league._id} holds more than ${MATCH_OVERRIDES_MOST} overrides in match ${fixtureCode}, so some would outlive its abandonment`,
-  );
+  const rows = await overrideRowsIn(ctx, league._id, fixtureCode, "some would outlive its abandonment");
   const names: string[] = [];
   for (const row of rows) {
     await ctx.db.delete("pointsOverrides", row._id);
@@ -288,11 +285,7 @@ async function dropOverrides(ctx: MutationCtx, league: Doc<"leagues">, fixtureCo
 /** Whether a squad in the league holds any of the men. */
 async function holdsAny(ctx: MutationCtx, league: Doc<"leagues">, playerCodes: readonly number[]): Promise<boolean> {
   for (const playerCode of playerCodes) {
-    const held = await ctx.db
-      .query("squadPlayers")
-      .withIndex("by_leagueId_and_playerCode", (q) => q.eq("leagueId", league._id).eq("playerCode", playerCode))
-      .first();
-    if (held !== null) return true;
+    if ((await placeOf(ctx, league._id, playerCode)) !== null) return true;
   }
   return false;
 }

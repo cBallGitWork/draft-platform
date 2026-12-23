@@ -56,7 +56,8 @@ export function PageSection({
  *  shirts' numbers take them, whichever reads on it. */
 export const TEXT_INKS: Record<Ink, string> = { dark: "text-ground", light: "text-fact" };
 
-/** A page's title plate (plate.md, Shape), or a team's header in its first colour. */
+/** A page's title plate (plate.md, Shape), or a team's header in its first colour, whose ink the
+ *  `aside`'s coloured words take where it is dark (styles.css, `dark-ink:`). */
 function PageTitle({ children, aside, paint }: { children: ReactNode; aside?: ReactNode; paint?: TeamPaint }) {
   const plate = paint === undefined ? PAGE_PLATE : `${TEXT_INKS[paint.ink]} ${PAGE_PLATE_SHAPE}`;
   const style = paint === undefined ? undefined : { backgroundColor: paint.header };
@@ -68,7 +69,7 @@ function PageTitle({ children, aside, paint }: { children: ReactNode; aside?: Re
     );
   }
   return (
-    <div className={`flex flex-wrap items-baseline justify-between ${plate}`} style={style}>
+    <div className={`flex flex-wrap items-baseline justify-between ${plate}`} style={style} data-ink={paint?.ink}>
       <h1 id={PAGE_TITLE_ID} className="text-title display-face">
         {children}
       </h1>

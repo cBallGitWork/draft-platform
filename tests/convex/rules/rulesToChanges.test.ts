@@ -3,8 +3,8 @@ import { internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { historyOf } from "../../../convex/rules/rulesHistory";
 import { HELD_FIRST_RULES, holdGameweeks, rulesWith } from "../../support/convex/leagueRules.harness";
-import { type TestConvex, freshLeague } from "../../support/convex/leagues.harness";
-import { clockRunsTo } from "../../support/convex/test.harness";
+import { type TestConvex, adminCreatesLeague, freshLeague } from "../../support/convex/leagues.harness";
+import { clockRunsTo, pendingJobs } from "../../support/convex/test.harness";
 
 // #2009 (Part of #1995, the Convex quota): the rules rows saved whole before #1617 are stored once
 // as only what each changed, so a rules read stops copying the formations and classics out of
@@ -18,8 +18,8 @@ beforeEach(async () => {
 
 const LATER_WAIVERS = { ...HELD_FIRST_RULES.waivers, runs: [{ day: "wednesday" as const, hour: 11, minute: 30 }] };
 
-const rulesRows = () =>
-  t.run((ctx) => ctx.db.query("leagueRules").withIndex("by_leagueId_and_fromGameweek", (q) => q.eq("leagueId", leagueId)).collect());
+const rulesRows = (of = leagueId) =>
+  t.run((ctx) => ctx.db.query("leagueRules").withIndex("by_leagueId_and_fromGameweek", (q) => q.eq("leagueId", of)).collect());
 const history = () => t.run((ctx) => historyOf(ctx, leagueId));
 const convert = () => t.mutation(internal.rules.rulesToChanges.convertLeague, { leagueId });
 
@@ -72,10 +72,15 @@ test("running it again changes nothing", async () => {
 });
 
 test("every league is converted, each in its own transaction", async () => {
-  await holdWholeRows({ fromGameweek: 3, rules: rulesWith({ waivers: LATER_WAIVERS }) });
+  const leagueIds = [leagueId, await adminCreatesLeague(t)];
+  const whole = { fromGameweek: 3, rules: rulesWith({ waivers: LATER_WAIVERS }) };
+  await t.run(async (ctx) => {
+    for (const of of leagueIds) await ctx.db.insert("leagueRules", { leagueId: of, ...whole });
+  });
 
   await t.mutation(internal.rules.rulesToChanges.convertEveryLeague, {});
+  expect((await pendingJobs(t, internal.rules.rulesToChanges.convertLeague)).map((job) => job.args[0])).toEqual(leagueIds.map((leagueId) => ({ leagueId })));
   await clockRunsTo(t, Date.now());
 
-  expect((await rulesRows()).at(-1)!.changes).toEqual({ waivers: LATER_WAIVERS });
+  for (const of of leagueIds) expect((await rulesRows(of)).at(-1)!.changes).toEqual({ waivers: LATER_WAIVERS });
 });

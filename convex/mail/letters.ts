@@ -43,25 +43,34 @@ export async function commissionerOrAll(ctx: QueryCtx, league: Doc<"leagues">): 
 /** Files the commissioner's `letter` to `commissionerOrAll`; with no commissioner, each copy
  *  offers to ask to be one (S01.2, S01.3). */
 export async function fileCommissionerLetter(ctx: MutationCtx, league: Doc<"leagues">, kind: LetterKind, letter: Written, link?: LetterLink): Promise<void> {
-  await fileLetter(ctx, league, kind, await commissionerOrAll(ctx, league), letter, undefined, link, { askToRun: league.commissionerEmail === undefined });
+  await fileLetter(ctx, league, kind, await commissionerOrAll(ctx, league), letter, { link, askToRun: league.commissionerEmail === undefined });
 }
 
-/** Files `letter`, of `kind`, in the league's name to each of `to`, once each, ending in `link`,
- *  or with none given its kind's (`kindLink`, S16.2), from `sender` if a team or a runner did what
- *  it reports (S16.13), offering to ask to be commissioner when `askToRun` (S01.3), asking for
- *  a vote on `askVote`, an ask to be commissioner (S01.8), and telling a lineup's `deadline`
- *  (S16.5). The copy
- *  to `by`, who wrote it or did what it reports, is filed read: they know. With no `by`, every copy
- *  is unread. */
+/** What a letter may carry besides its words. */
+type LetterExtras = {
+  /** Who wrote it or did what it reports: their copy is filed read, as they know. With none, every
+   *  copy is unread. Not who it is from, which is `sender`. */
+  readBy?: string;
+  /** Where it ends: with none given, its kind's (`kindLink`, S16.2). */
+  link?: LetterLink;
+  /** Whom it is from, if a team or a runner did what it reports (S16.13). */
+  sender?: LetterSender;
+  /** Offers to ask to be commissioner (S01.3). */
+  askToRun?: boolean;
+  /** The ask to be commissioner it asks for a vote on (S01.8). */
+  askVote?: Id<"commissionerAsks">;
+  /** The lineup's deadline it tells (S16.5). */
+  deadline?: Doc<"letters">["deadline"];
+};
+
+/** Files `letter`, of `kind`, in the league's name to each of `to`, once each. */
 export async function fileLetter(
   ctx: MutationCtx,
   league: Doc<"leagues">,
   kind: LetterKind,
   to: readonly string[],
   letter: Written,
-  by?: string,
-  link?: LetterLink,
-  { askToRun = false, sender, askVote, deadline }: { askToRun?: boolean; sender?: LetterSender; askVote?: Id<"commissionerAsks">; deadline?: Doc<"letters">["deadline"] } = {},
+  { readBy, link, sender, askToRun = false, askVote, deadline }: LetterExtras = {},
 ): Promise<void> {
   const at = Date.now();
   const copy = filed(letter);
@@ -79,7 +88,7 @@ export async function fileLetter(
       ...(askToRun ? { askToRun: true as const } : {}),
       ...(askVote === undefined ? {} : { askVote }),
       ...(deadline === undefined ? {} : { deadline }),
-      readAt: email === by ? at : undefined,
+      readAt: email === readBy ? at : undefined,
     });
   }
 }
@@ -225,6 +234,8 @@ async function eventSender(ctx: QueryCtx, league: Doc<"leagues">, by: string, ev
   // Nobody marked a match the feed did.
   if (event.kind === "matchAbandoned" && event.called !== undefined) return undefined;
   if (kind === "league" && "teamId" in event && event.teamId !== null) {
+    // Only the manager himself files his leaving, and by then the team has no manager to match.
+    if (event.kind === "managerLeft") return { team: event.teamId };
     const team = await ctx.db.get("teams", event.teamId);
     if (team?.managerEmail === by) return { team: event.teamId };
   }
@@ -247,7 +258,11 @@ async function fileEventLetter(
   const to = only ?? [...(await wholeLeague(ctx, league)), ...takenOut(event)];
   const who = bylineOf(by);
   const sender = await eventSender(ctx, league, by, event);
-  await fileLetter(ctx, league, kindOf(event), to, (tell) => eventLetter(event, who, tell), unread ? undefined : by, eventLink(event, league), { sender });
+  await fileLetter(ctx, league, kindOf(event), to, (tell) => eventLetter(event, who, tell), {
+    readBy: unread ? undefined : by,
+    link: eventLink(event, league),
+    sender,
+  });
 }
 
 /** Files what happened, with no Mail letter: a draft pick, which Mail doesn't report (Craig, 4 Nov

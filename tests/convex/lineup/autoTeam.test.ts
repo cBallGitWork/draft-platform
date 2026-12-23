@@ -122,6 +122,8 @@ describe("switched on by a person", () => {
     expect(subjects).toContain(subjectOf(false));
     const on = (await lettersTo(t, BOB)).find((letter) => letter.subject === subjectOf(true))!;
     expect(on.body).toContain(`until after gameweek ${NEXT + 2}`);
+    // "Starter" is American, so on screen it's the XI (SPEC.md Glossary, Craig, 18 Nov 2026; #3333).
+    expect(on.body).toContain("swaps anyone in the XI who is out for the first bench player who fits"); // one-home-ok: pins the exact words a manager reads
   });
 
   test("the stars at the deadline are kept only after it sets the lineup, from the bench it set (#2041)", async () => {

@@ -3,6 +3,8 @@ import { internal } from "../_generated/api";
 import { internalMutation, type MutationCtx } from "../_generated/server";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { ERASED_EMAIL } from "../shared/siteMark";
+import type { Doc } from "../_generated/dataModel";
+import { hasEnded } from "../joining/liveInvites";
 import { EMAIL_TABLES, rewritePage, rowOnEmail, type EmailTable, type Row } from "./emailMove";
 
 // Erasing a deleted account's email (spec/25 S25.11, first half; #3374, part of #3040): every place
@@ -24,11 +26,16 @@ export const ONLY_HIS = {
 const SIGN_IN_ASKS_MOST = 200;
 
 /** What erasing `email` does to `row` of `table`: deletes it, or the row with each place holding
- *  him holding `ERASED_EMAIL`. */
+ *  him holding `ERASED_EMAIL`. An invite to him that hasn't ended is cancelled too, expired or not, as
+ *  it could be resent; his join request still waiting is deleted, as nobody is left to let in. */
 export function erasedRow<R extends Row>(table: EmailTable, row: R, email: string): R | "delete" {
   const field: string | undefined = ONLY_HIS[table as keyof typeof ONLY_HIS];
   if (field !== undefined && row[field] === email) return "delete";
-  return rowOnEmail(table, row, email, ERASED_EMAIL, Date.now());
+  if (table === "joinRequests" && row.email === email && row.decision === undefined) return "delete";
+  const now = Date.now();
+  const erased = rowOnEmail(table, row, email, ERASED_EMAIL, now);
+  const cancels = table === "invites" && row.email === email && !hasEnded(row as Row as Doc<"invites">);
+  return cancels ? { ...erased, cancelledAt: now } : erased;
 }
 
 /** Erases `email` (normalised) from saved data: his sign-in and change-email link asks now, every

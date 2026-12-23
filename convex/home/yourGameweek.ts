@@ -30,7 +30,7 @@ const flaggedPlayer = v.object({
 type FlaggedPlayer = Infer<typeof flaggedPlayer>;
 
 /** A starter who is out or doubtful (S12.9), which Mail's Needs you lists too (S16.7). */
-const flaggedStarter = flaggedPlayer.omit("availabilityReason").extend({
+export const flaggedStarter = flaggedPlayer.omit("availabilityReason").extend({
   /** His club's first kickoff this gameweek: null while it has none dated. From it on, Your lineup
    *  leaves him out (homeAt.ts's `flaggedStartersAt`). */
   kickoff: v.union(v.number(), v.null()),
@@ -108,7 +108,9 @@ function clubsKickoffs(matches: readonly Doc<"fixtures">[]): Map<number, number>
   return soonest;
 }
 
-async function lineupOf(ctx: QueryCtx, leagueId: Id<"leagues">, teamId: Id<"teams">, gameweek: number, squad: readonly SquadMan[]) {
+/** The team's lineup in `gameweek`, with its flagged starters. `squad` is the players the caller has
+ *  already read: a starter not among them is read here. */
+export async function lineupOf(ctx: QueryCtx, leagueId: Id<"leagues">, teamId: Id<"teams">, gameweek: number, squad: readonly SquadMan[] = []) {
   const lineup = await lineupInGameweek(ctx, leagueId, teamId, gameweek);
   if (lineup.fromGameweek === null) return { set: false, flagged: [] };
   const byCode = new Map(squad.map((man) => [man.player.code, man]));

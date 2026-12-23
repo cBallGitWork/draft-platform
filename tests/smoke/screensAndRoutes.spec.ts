@@ -20,16 +20,15 @@ import { PATCH_NOTES_TITLE, patchNotesLinkWords } from "../../src/patches/words"
 import { playerCardPath } from "../../src/playerCard/paths";
 import { scoringPath } from "../../src/scoring/paths";
 import { SCORING_TITLE } from "../../src/scoring/words";
-import { previewPlayers } from "../../src/scouting/preview";
 import { proLeague } from "../../src/shared/preview";
 import { squadsPath } from "../../src/squads/paths";
 import { DESK } from "../../scripts/viewports.mjs";
 import { test } from "../support/smoke/errorsTest";
 import { expectPageSound } from "../support/smoke/pageChecks";
+import { SAKA } from "../support/smoke/previewSaka";
 import { previewUrl } from "../support/smoke/previewUrl";
 
 const L1 = proLeague.leagueId;
-const SAKA = previewPlayers.find((player) => player.name === "Saka")!;
 
 const h1 = (page: Page, name: string) => page.getByRole("heading", { level: 1, name, exact: true });
 

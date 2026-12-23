@@ -12,7 +12,7 @@ import { WAIVER_CHECK_EVERY } from "../../../convex/waivers/waiverRun";
 import { firstRunFrom } from "../../../convex/waivers/waiverTimes";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { changeRules, HELD_FIRST_RULES, rulesWith } from "../../support/convex/leagueRules.harness";
-import { ANN, BOB } from "../../support/convex/leagues.harness";
+import { adminCreatesLeague, ANN, BOB } from "../../support/convex/leagues.harness";
 import { asAdmin } from "../../support/convex/positionsSync.harness";
 import { pendingJobs } from "../../support/convex/test.harness";
 import { ANNS_FIRST_DROP, SAKA, tradeLeague, type TradeLeague } from "../../support/convex/trades.harness";
@@ -40,6 +40,13 @@ async function pass(cron: FunctionReference<"mutation", "internal", Record<strin
 }
 const waiverPass = () => pass(internal.waivers.waiverRun.runDue, internal.waivers.waiverRun.runLeagueDue);
 const offerPass = () => pass(internal.trades.tradeClose.closeDue, internal.trades.tradeClose.closeLeagueDue);
+/** A second league beside the trade one, both looked at and neither due again yet: their ids. */
+async function twoLeaguesLookedAt(): Promise<Id<"leagues">[]> {
+  const leagueIds = [w.leagueId, await adminCreatesLeague(w.t)];
+  expect(await waiverPass()).toEqual(leagueIds);
+  expect(await waiverPass()).toEqual([]);
+  return leagueIds;
+}
 
 const row = () => w.t.run((ctx) => ctx.db.query("leagueChecks").withIndex("by_leagueId", (q) => q.eq("leagueId", w.leagueId)).unique());
 const nextDeadlineAt = () => w.t.run(async (ctx) => nextDeadline(await leagueDeadlines(ctx, w.leagueId), Date.now())!.at);
@@ -68,30 +75,31 @@ describe("the waiver cron", () => {
   });
 
   test("the first pass after the release, with no row kept, looks at every league", async () => {
+    const leagueIds = await twoLeaguesLookedAt();
     await w.t.run(async (ctx) => {
       for (const { _id } of await ctx.db.query("leagueChecks").collect()) await ctx.db.delete("leagueChecks", _id);
     });
-    expect(await waiverPass()).toEqual([w.leagueId]);
+    expect(await waiverPass()).toEqual(leagueIds);
   });
 
   test("a moved kickoff wakes every league", async () => {
-    await waiverPass();
+    const leagueIds = await twoLeaguesLookedAt();
     const kickoff = await w.t.run(async (ctx) => (await ctx.db.query("fixtures").collect()).find(({ code }) => code === NEXT + 1)!);
     const { _id, _creationTime, ...sent } = kickoff;
     await w.t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [{ ...sent, kickoff: kickoff.kickoff! - MINUTE_MS }] });
-    expect(await waiverPass()).toEqual([w.leagueId]);
+    expect(await waiverPass()).toEqual(leagueIds);
   });
 
   test("a match the admin moves to another gameweek wakes every league (#2417)", async () => {
-    await waiverPass();
+    const leagueIds = await twoLeaguesLookedAt();
     await (await asAdmin(w.t)).mutation(api.gameweeks.matchMoves.move, { fixtureCode: NEXT + 1, gameweek: NEXT });
-    expect(await waiverPass()).toEqual([w.leagueId]);
+    expect(await waiverPass()).toEqual(leagueIds);
   });
 
   test("a deadline set in test mode wakes every league", async () => {
-    await waiverPass();
+    const leagueIds = await twoLeaguesLookedAt();
     await w.t.run((ctx) => setGameweekDeadline(ctx, NEXT, Date.now() + MINUTE_MS));
-    expect(await waiverPass()).toEqual([w.leagueId]);
+    expect(await waiverPass()).toEqual(leagueIds);
   });
 });
 
