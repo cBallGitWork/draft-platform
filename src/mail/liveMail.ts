@@ -9,22 +9,30 @@ import type { MailSeam } from "./seam";
 import { changeFailedWords } from "../shared/words";
 import { sendFailedWords } from "./words";
 
+/** No page opened by Older: one array for good, so the queries built from it stay the same object. */
+const NONE_OPENED: Id<"letters">[] = [];
+
 /** Mail's letters a page at a time: the newest page, and under it each page Older opened, each read
  *  under the last letter of the page above as that page stands now, so a new letter pushing the
  *  pages down leaves none out and none twice. A page whose letter to read under has moved waits,
  *  unshown, until it is read under the new one. */
 const useLetters: MailSeam["useLetters"] = (leagueId) => {
   const { isAuthenticated } = useConvexAuth();
-  const [opened, open] = useState<{ leagueId: Id<"leagues"> | null; under: Id<"letters">[] }>({ leagueId, under: [] });
-  const under = opened.leagueId === leagueId ? opened.under : [];
-  const argsOf = (before: Id<"letters"> | undefined) => {
-    const args: Record<string, string> = {};
-    if (leagueId !== null) args.leagueId = leagueId;
-    if (before !== undefined) args.before = before;
-    return args;
-  };
-  const asked = isAuthenticated ? [undefined, ...under].map((before) => ({ query: api.mail.mail.letters, args: argsOf(before) })) : [];
-  const pages = useQueries(Object.fromEntries(asked.entries())) as Record<number, LetterSummary[] | Error | undefined>;
+  const [opened, open] = useState<{ leagueId: Id<"leagues"> | null; under: Id<"letters">[] }>({ leagueId, under: NONE_OPENED });
+  const under = opened.leagueId === leagueId ? opened.under : NONE_OPENED;
+  // Kept between renders: useQueries sets state while rendering whenever it is given a new object,
+  // so one built on every render never settles and React stops the page.
+  const queries = useMemo(() => {
+    const argsOf = (before: Id<"letters"> | undefined) => {
+      const args: Record<string, string> = {};
+      if (leagueId !== null) args.leagueId = leagueId;
+      if (before !== undefined) args.before = before;
+      return args;
+    };
+    const asked = isAuthenticated ? [undefined, ...under].map((before) => ({ query: api.mail.mail.letters, args: argsOf(before) })) : [];
+    return Object.fromEntries(asked.entries());
+  }, [isAuthenticated, leagueId, under]);
+  const pages = useQueries(queries) as Record<number, LetterSummary[] | Error | undefined>;
 
   const letters: LetterSummary[] = [];
   let ready = true;
