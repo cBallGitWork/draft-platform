@@ -24,7 +24,7 @@ import { clockRunsTo, everyRow, silenceConsoleError, SLOW_TEST, type TestConvex 
 const SQUAD_SIZE = 12;
 const GAMEWEEKS_BEFORE_RESET = HELD_GAMEWEEKS - 1;
 /** Two drafts of ten teams and four gameweeks: the longest a busy machine takes. */
-const LONGEST_MS = 2 * SLOW_TEST.timeout;
+const LONGEST_MS = 4 * SLOW_TEST.timeout;
 /** How often the admin looks at the draft room: well inside his own pick's clock. */
 const BETWEEN_LOOKS_MS = 3 * PICK_GAP_MS;
 

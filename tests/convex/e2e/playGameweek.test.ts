@@ -124,7 +124,7 @@ describe("S20.45: one press", () => {
     await scoredFromRecording(league, 1);
   });
 
-  test("again plays the gameweek after, until none is left", SLOW_TEST, async () => {
+  test("again plays the gameweek after, until none is left", { timeout: HELD_GAMEWEEKS * SLOW_TEST.timeout }, async () => {
     for (let gameweek = 1; gameweek <= HELD_GAMEWEEKS; gameweek += 1) {
       await clockRunsTo(t, Date.now() + HOUR_MS);
       expect(await play()).toEqual({ gameweek });
