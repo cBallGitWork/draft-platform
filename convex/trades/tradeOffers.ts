@@ -153,7 +153,9 @@ async function makeOffer(
   const words = await tradeWordsOf(ctx, offer);
   const closes = offerCloses(deadlines, now, await tradeDeadlineInForce(ctx, league._id, deadlines, now));
   const lastMatchOf = closes !== null && closes.at === null ? closes.gameweek : null;
-  await fileLetter(ctx, league, "trade", await managersOf(ctx, offer), offerLetter(words, bylineOf(by), countered, lastMatchOf), by, { offer: offerId }, {
+  await fileLetter(ctx, league, "trade", await managersOf(ctx, offer), offerLetter(words, bylineOf(by), countered, lastMatchOf), {
+    readBy: by,
+    link: { offer: offerId },
     sender: await tradeSenderOf(ctx, league, offer, by),
   });
   return { offerId, warnings };

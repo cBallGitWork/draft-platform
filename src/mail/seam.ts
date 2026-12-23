@@ -7,7 +7,7 @@ import type { LetterSummary } from "../../convex/mail/mail";
 import type { AskVote } from "../../convex/leagues/commissionerAsks";
 import type { Change } from "../shared/refusal";
 
-export type LeagueLetter = { leagueId: Id<"leagues">; subject: string; body: string };
+type LeagueLetter = { leagueId: Id<"leagues">; subject: string; body: string };
 
 /** Mail's letters as far down as it has read, newest first, and `older`, which reads the next page
  *  under them (the picture's Older); null when there is none. */

@@ -54,8 +54,8 @@ export const pickUp = mutation({
     const onTeam = { teamId: team._id, teamName: team.name };
     let dropped = null;
     if (dropPlayer !== null && dropPlace !== null) {
-      const toWaivers = await dropAndTell(ctx, league, team, dropPlace, dropPlayer, email, { deadlines, now, letter: false });
-      dropped = { playerCode: dropPlayer.code, playerName: dropPlayer.name, toWaivers };
+      const went = await dropAndTell(ctx, league, team, dropPlace, { ...dropPlayer, gone: hasLeft(dropPlayer) }, email, { deadlines, now, letter: false });
+      dropped = { playerCode: dropPlayer.code, playerName: dropPlayer.name, ...went };
     }
     await joinSquad(ctx, { leagueId, teamId: team._id, playerCode, pickedUpAt: now });
     await recordEvent(ctx, leagueId, email, { kind: "playerPickedUp", playerCode, playerName: player.name, ...onTeam, dropped });

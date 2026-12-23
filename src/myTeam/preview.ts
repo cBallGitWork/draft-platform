@@ -22,7 +22,7 @@ import { previewIdOf } from "../shared/previewDraw";
 import { PREVIEW_GAMEWEEK, previewChanceOf, previewSquad, previewTactics } from "./tactics/preview";
 import { previewClaims } from "./claims/preview";
 import { previewLastGameweek } from "../matchup/preview";
-import type { MyAutoTeam, MyTeamSeam, TeamSquad, TeamTransactions } from "./seam";
+import type { MyAutoTeam, MyTeamSeam, TeamSettings, TeamSquad, TeamTransactions } from "./seam";
 
 const [previewTeam, otherTeam] = previewTeamNames;
 const fixtures = teamFixturesOf(previewTeamNames, previewTeam, previewScored);
@@ -143,6 +143,15 @@ const previewAutoTeam: MyAutoTeam = {
   endGameweeks: seasonGameweeks(previewSeasonGameweeks).filter((gameweek) => gameweek >= scheduleGameweeks[0]!),
 };
 const previewAutoTeamChanges = { set: previewDone };
+/** A new team's random colours, not saved yet, as the approved picture draws them (1440-settings.png). */
+const previewTeamSettings: TeamSettings = {
+  teamId: previewIdOf(previewTeam),
+  name: previewTeam,
+  colours: ["claret", "skyBlue"],
+  coloursChosen: false,
+  otherNames: previewTeamNames.filter((team) => team !== previewTeam),
+};
+const previewTeamSettingsChanges = { rename: previewDone, setColours: previewDone };
 
 export const previewMyTeam: MyTeamSeam = {
   ...previewTactics,
@@ -165,4 +174,6 @@ export const previewMyTeam: MyTeamSeam = {
   useMyAwards: () => [],
   useMyAutoTeam: () => previewAutoTeam,
   useAutoTeamChanges: () => previewAutoTeamChanges,
+  useTeamSettings: () => previewTeamSettings,
+  useTeamSettingsChanges: () => previewTeamSettingsChanges,
 };

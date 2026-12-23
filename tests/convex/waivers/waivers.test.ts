@@ -1,14 +1,17 @@
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { DAY_MS } from "../../../convex/shared/time";
+import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
+import { playerByCode } from "../../../convex/shared/players";
+import { claimRefusals } from "../../../convex/waivers/waiverClaims";
 import { dropRefusals } from "../../../convex/waivers/waivers";
 import { WAIVER_MS } from "../../../convex/waivers/waiverLimits";
 import { playerLeaves } from "../../support/convex/draftLists.harness";
+import { changeRules, HELD_FIRST_RULES, rulesWith } from "../../support/convex/leagueRules.harness";
 import { actingAs, adminCreatesLeague, COMMISSIONER, eventsIn, TEST_LEAGUE_TEAMS, type TestConvex, ANN, BOB, TEAM_1 } from "../../support/convex/leagues.harness";
 import { displayNameOf } from "../../../convex/mail/letterWords";
 import { holdPlayers, nameOf, passNextDeadline, SQUAD, squadMoves } from "../../support/convex/lineupSquad.harness";
-import { cardActionOf } from "../../support/convex/screenReads.harness";
+import { cardActionOf, waiversOf } from "../../support/convex/screenReads.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 import { NEXT, waiverLeague, type WaiverLeague } from "../../support/convex/waivers.harness";
 import { teamNumbered } from "../../../convex/leagues/teams";
@@ -50,6 +53,16 @@ describe("a drop", () => {
     });
     const squad = await t.run((ctx) => ctx.db.query("squadPlayers").withIndex("by_teamId", (q) => q.eq("teamId", annsTeam)).collect());
     expect(squad.map(({ playerCode }) => playerCode)).not.toContain(DROPPED);
+  });
+
+  test("S15.3: of a player who has left the Premier League says so in the letter, never that bids on him settle", async () => {
+    await playerLeaves(t, DROPPED);
+    await w.drop(ANN, DROPPED);
+
+    expect(await w.lettersTo(BOB)).toContainEqual({
+      subject: `${TEAM_1} dropped ${nameOf(DROPPED)}`,
+      body: `${displayNameOf(ANN)} dropped ${nameOf(DROPPED)} from ${TEAM_1}. He has left the Premier League.`, // one-home-ok: pins the whole letter a manager reads
+    });
   });
 
   test("is refused for a player in another team's squad, or in none", async () => {
@@ -195,6 +208,20 @@ describe("the player card's action (#1200)", () => {
     expect(await actionOn(ANN, FREE_AGENT)).toEqual({ kind: "none" });
   });
 
+  test("S15.3: is nothing for a player on waivers who has left the Premier League, as a bid on him is refused", async () => {
+    await playerLeaves(t, DROPPED);
+    await w.drop(ANN, DROPPED);
+    expect(await w.stateOf(DROPPED)).toMatchObject({ kind: "onWaivers" });
+    await expectRefused(w.claim(BOB, DROPPED), claimRefusals.playerGone(nameOf(DROPPED)));
+    expect(await actionOn(BOB, DROPPED)).toEqual({ kind: "none" });
+  });
+
+  test("S20.37: is nothing for an unowned player marked left while the feed still sends him", async () => {
+    await holdPlayers(t, [FREE_AGENT]);
+    await t.run(async (ctx) => ctx.db.patch((await playerByCode(ctx, FREE_AGENT))!._id, { left: true }));
+    expect(await actionOn(ANN, FREE_AGENT)).toEqual({ kind: "none" });
+  });
+
   test("is a claim for a player on waivers, saying the run that can first take him", async () => {
     await w.drop(ANN, DROPPED);
     const action = await actionOn(BOB, DROPPED);
@@ -217,6 +244,43 @@ describe("the player card's action (#1200)", () => {
     // Under reverse table order the win counts only until the next gameweek ends.
     await w.gameweekEnds(NEXT);
     expect(await actionOn(BOB, DROPPED)).toMatchObject({ kind: "claim", wonBid: false });
+  });
+
+  test("S03.11, S08.32: a changed bid order shows on a claim only from the next deadline, as the runs settle by it", async () => {
+    await w.drop(ANN, DROPPED);
+    await changeRules(t, leagueId, rulesWith({ waivers: { ...HELD_FIRST_RULES.waivers, order: "rotating" } }));
+    expect(await actionOn(BOB, DROPPED)).toMatchObject({ kind: "claim", order: "reverseStandings" });
+    await passNextDeadline(t);
+    expect(await actionOn(BOB, DROPPED)).toMatchObject({ kind: "claim", order: "rotating" });
+  });
+
+  test("S08.32, S03.11: a changed bid order shows on the card before the deadline once his first run falls after it, while Claims keeps the type its list is in", async () => {
+    const bob = await actingAs(t, BOB);
+    const { teams, windowShuts } = await waiversOf(bob, leagueId);
+    const deadline = windowShuts!.at;
+    vi.setSystemTime(deadline - HOUR_MS);
+    await w.drop(ANN, DROPPED);
+    await changeRules(t, leagueId, rulesWith({ waivers: { ...HELD_FIRST_RULES.waivers, order: "rotating" } }));
+
+    const action = await actionOn(BOB, DROPPED);
+    expect(action).toMatchObject({ kind: "claim", order: "rotating" });
+    expect((action as { firstRun: { at: number } }).firstRun.at).toBeGreaterThan(deadline);
+    const claims = await waiversOf(bob, leagueId);
+    expect(claims.runs[0].at).toBeGreaterThan(deadline);
+    expect(claims).toMatchObject({ type: "reverseStandings", teams });
+  });
+
+  test("S08.32, S03.11: Claims names the order in force, and the card the order of the run that can first take him, when a deadline falls between", async () => {
+    const bob = await actingAs(t, BOB);
+    const { runs, windowShuts } = await waiversOf(bob, leagueId);
+    // The week's last run before the deadline is still to come, but his 24 hours end after it.
+    vi.setSystemTime(runs[1].at - HOUR_MS);
+    await w.drop(ANN, DROPPED);
+    await changeRules(t, leagueId, rulesWith({ waivers: { ...HELD_FIRST_RULES.waivers, order: "rotating" } }));
+
+    expect(runs[1].at).toBeLessThan(windowShuts!.at);
+    expect(await waiversOf(bob, leagueId)).toMatchObject({ type: "reverseStandings" });
+    expect(await actionOn(BOB, DROPPED)).toMatchObject({ kind: "claim", order: "rotating" });
   });
 
   test("is nothing for the commissioner, who runs no team", async () => {

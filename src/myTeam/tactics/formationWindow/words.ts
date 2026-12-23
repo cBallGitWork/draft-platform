@@ -53,10 +53,10 @@ export const replaceWords = "Replace";
 export const plansLoadingWords = "Loading your presets…";
 
 /** Data not held yet, in its place (plate.md, Marks: a placeholder). */
-export const subtitlePlaceholder = (name: string) => `${name}'s subtitle: not written yet`;
-export const descriptionPlaceholder = (name: string) => `What ${name} does: not written yet`;
-export const gainsPlaceholder = "What this formation gains: not written yet";
-export const losesPlaceholder = "What this formation loses: not written yet";
-export const modernPlaceholder = "Modern sides show here once they are chosen";
-export const unlocksPlaceholder = "The team instructions this formation offers aren't shown here yet";
-export const costsPlaceholder = "What this formation costs isn't shown here yet";
+export const subtitlePlaceholder = (name: string) => `${name}'s subtitle: ${toComeWords}`;
+export const descriptionPlaceholder = (name: string) => `What ${name} does: ${toComeWords}`;
+export const gainsPlaceholder = `What this formation gains: ${toComeWords}`;
+export const losesPlaceholder = `What this formation loses: ${toComeWords}`;
+export const modernPlaceholder = `Modern sides: ${toComeWords}`;
+export const unlocksPlaceholder = `This formation's team instructions: ${toComeWords}`;
+export const costsPlaceholder = `What this formation costs: ${toComeWords}`;

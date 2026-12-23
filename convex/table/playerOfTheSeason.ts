@@ -2,14 +2,14 @@ import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx } from "../_generated/server";
+import { overridesIn } from "../gameweekScorer/heldMatches";
 import { fileLetter, wholeLeague } from "../mail/letters";
 import { positionsNow } from "../positions/playerPositions";
 import { siteScoringByGameweek } from "../scoring/siteVersions";
 import { inTenths } from "../scoring/values";
-import { takeAllOrThrow } from "../shared/cappedRead";
 import { gameweekFixtures, heldFixturesSeason } from "../shared/fixtures";
-import { lostPlayerName, playerByCode } from "../shared/players";
-import { MATCH_RECORDS_MOST, matchRecordsOf } from "../stats/matchRecordReads";
+import { playerNameOf } from "../shared/players";
+import { matchRecordsOf } from "../stats/matchRecordReads";
 import { cardMatchPoints } from "../stats/seasonPoints";
 import { playerOfTheSeasonLetter } from "./awardWords";
 
@@ -19,9 +19,10 @@ import { playerOfTheSeasonLetter } from "./awardWords";
 // he played in, off the bench too, never one he sat out as an unused substitute; any still level
 // share it (Craig, 19 and 26 Nov 2026, on #2678). A match counts what his card shows for it in the
 // league (seasonPoints.ts): his base points at his main position under the site's set that
-// gameweek, or the league's override. It is awarded once every gameweek of the league is final
-// (awards.ts's `giveAwards`), counted a gameweek a run so a season of match records never meets
-// Convex's read limits, and stored in `awards`, so it is awarded and Mailed once.
+// gameweek, or the league's override, which counts even while his record isn't whole. It is
+// awarded once every gameweek of the league is final (awards.ts's `giveAwards`), counted a gameweek
+// a run so a season of match records never meets Convex's read limits, and stored in `awards`, so
+// it is awarded and Mailed once.
 
 /** One player's count over the league's gameweeks: his points and the matches he played in. */
 const seasonTally = v.object({ playerCode: v.number(), points: v.number(), games: v.number() });
@@ -65,18 +66,14 @@ async function tallyGameweek(ctx: MutationCtx, leagueId: Id<"leagues">, gameweek
   const positionsOf = await positionsNow(ctx, leagueId);
   const why = "Player of the Season would be cut short";
   for (const fixture of await gameweekFixtures(ctx, gameweek, why)) {
-    const overrides = await takeAllOrThrow(
-      ctx.db
-        .query("pointsOverrides")
-        .withIndex("by_leagueId_and_fixtureCode_and_playerCode", (q) => q.eq("leagueId", leagueId).eq("fixtureCode", fixture.code)),
-      MATCH_RECORDS_MOST,
-      `League ${leagueId} holds more than ${MATCH_RECORDS_MOST} overrides for match ${fixture.code}, so ${why}`,
-    );
+    const overrides = await overridesIn(ctx, leagueId, fixture.code);
     for (const record of await matchRecordsOf(ctx, fixture.code, why)) {
       if (record.played === false) continue;
-      const priced = cardMatchPoints(record, set, await positionsOf(record.playerCode));
-      if (priced === null) continue;
-      const points = overrides.find((each) => each.playerCode === record.playerCode)?.points ?? priced;
+      const positions = await positionsOf(record.playerCode);
+      // With no position his season points show "—" (seasonPoints.ts), overridden or not.
+      if (positions.length === 0) continue;
+      const points = overrides.get(record.playerCode) ?? cardMatchPoints(record, set, positions);
+      if (points === null) continue;
       const before = byPlayer.get(record.playerCode) ?? { playerCode: record.playerCode, points: 0, games: 0 };
       byPlayer.set(record.playerCode, { ...before, points: inTenths(before.points + points), games: before.games + 1 });
     }
@@ -105,7 +102,7 @@ export const tallySeason = internalMutation({
     }
     const awardedAt = Date.now();
     for (const { playerCode, points, games } of winners) await ctx.db.insert("awards", { leagueId, season, playerCode, points, games, awardedAt });
-    const names = await Promise.all(winners.map(async ({ playerCode }) => (await playerByCode(ctx, playerCode))?.name ?? lostPlayerName(playerCode)));
+    const names = await Promise.all(winners.map(({ playerCode }) => playerNameOf(ctx, playerCode)));
     const [{ points, games }] = winners;
     await fileLetter(ctx, league, "league", await wholeLeague(ctx, league), playerOfTheSeasonLetter(names, points, games));
     return null;

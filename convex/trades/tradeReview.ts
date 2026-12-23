@@ -69,10 +69,12 @@ export async function startReview(ctx: MutationCtx, offer: Doc<"tradeOffers">, d
   await ctx.db.patch("tradeOffers", offer._id, { review: { acceptedBy, endsAt, scheduledId, reviewer: storedReviewer(review) } });
   const words = await tradeWordsOf(ctx, offer);
   const link = { offer: offer._id };
-  await fileLetter(ctx, league, "trade", await managersOf(ctx, offer), (tell) => acceptedLetter(words, named(review), endsAt, tell), acceptedBy, link, {
+  await fileLetter(ctx, league, "trade", await managersOf(ctx, offer), (tell) => acceptedLetter(words, named(review), endsAt, tell), {
+    readBy: acceptedBy,
+    link,
     sender: await tradeSenderOf(ctx, league, offer, acceptedBy),
   });
-  await fileLetter(ctx, league, "trade", reviewers, (tell) => reviewLetter(words, review, endsAt, tell), undefined, link);
+  await fileLetter(ctx, league, "trade", reviewers, (tell) => reviewLetter(words, review, endsAt, tell), { link });
 }
 
 /** The player in the trade no longer on his side's team, if one is. */
@@ -133,7 +135,7 @@ async function goThrough(ctx: MutationCtx, offer: Doc<"tradeOffers">, by: string
   });
   if (offer.picks !== undefined) {
     await movePicks(ctx, offer, offer.picks);
-    await fileLetter(ctx, league, "trade", await wholeLeague(ctx, league), tradeMadeLetter(words, []), watched ? by : undefined);
+    await fileLetter(ctx, league, "trade", await wholeLeague(ctx, league), tradeMadeLetter(words, []), { readBy: watched ? by : undefined });
     return;
   }
   const warnings = await tradeWarnings(ctx, league._id, offer);
@@ -156,7 +158,7 @@ async function goThrough(ctx: MutationCtx, offer: Doc<"tradeOffers">, by: string
     });
   }
   const overLimits = warnings.filter(({ warnings }) => warnings.length > 0).map(({ teamName }) => teamName);
-  await fileLetter(ctx, league, "trade", await wholeLeague(ctx, league), tradeMadeLetter(words, overLimits), watched ? by : undefined);
+  await fileLetter(ctx, league, "trade", await wholeLeague(ctx, league), tradeMadeLetter(words, overLimits), { readBy: watched ? by : undefined });
   await pickFirstLineupAgain(ctx, league._id, from._id);
   await pickFirstLineupAgain(ctx, league._id, to._id);
   await closeOffersHolding(ctx, league._id, from._id, offer.gives);
@@ -171,7 +173,7 @@ async function blockTrade(ctx: MutationCtx, offer: Doc<"tradeOffers">, review: R
   await endOffer(ctx, offer, "blocked");
   // The commissioner's veto is from her, a vote's from the league (Craig, 10 Dec 2026, on #2969).
   const sender = by === undefined ? undefined : runnerSender(league, by);
-  await fileLetter(ctx, league, "trade", await wholeLeague(ctx, league), tradeBlockedLetter(words, named(review)), by, undefined, { sender });
+  await fileLetter(ctx, league, "trade", await wholeLeague(ctx, league), tradeBlockedLetter(words, named(review)), { readBy: by, sender });
 }
 
 /** The offer in review in the league, or the refusal that it isn't. */
