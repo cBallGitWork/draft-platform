@@ -7,7 +7,7 @@ import { notSetWords } from "../shared/words";
 import { Choice } from "../ui/Choice";
 import { Panel } from "../ui/Panel";
 import { TickBox } from "../ui/TickBox";
-import { SETTING_LINE, SETTING_ROWS, SettingRow, ShownAs } from "./SettingRow";
+import { SETTING_LINE, SETTING_ROWS, SettingRow, ShownAs } from "../ui/SettingRow";
 import {
   tradeDeadlineAfterWords,
   tradeDeadlineHint,

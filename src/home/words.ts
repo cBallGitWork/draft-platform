@@ -122,11 +122,10 @@ export const moreOnNewsLink = "More, on News";
 
 /** League home's News tab (#1356): every team's moves, filtered, and the selected one's detail. */
 export const NEWS_TITLE = "League news";
-export const newestFirstWords = "Newest first";
+export { everyTeamWords, newestFirstWords } from "../shared/words";
 export const newsLoadingWords = "Loading the moves…";
 export const noNewsWords = "No moves yet.";
 export const teamFilterLabel = "Team";
-export const everyTeamWords = "Every team";
 export const kindFilterLabel = "Move";
 export const everyKindWords = "Every move";
 export const olderMovesWords = "Older moves ›";

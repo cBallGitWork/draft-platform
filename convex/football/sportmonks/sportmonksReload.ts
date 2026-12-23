@@ -9,7 +9,7 @@ import { logFailure } from "../../shared/errors";
 import { byKickoffOrder, currentFixtures, fixtureByCode, heldFixturesSeason, seasonFixtures } from "../../shared/fixtures";
 import { seasonName } from "../../shared/time";
 import { recordHeldFinals } from "../../stats/gameweekFinals";
-import { statusOf } from "../../stats/matchStats";
+import { statusOf } from "../../stats/matchRecordReads";
 import { getData, sportmonksToken } from "./sportmonks";
 import { onPlayerStats, storeMatch } from "./sportmonksLive";
 import { calledNeverPlayed } from "./sportmonksMatch";

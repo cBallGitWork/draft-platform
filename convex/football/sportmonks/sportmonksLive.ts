@@ -9,7 +9,7 @@ import { LIVE_WINDOW_MS } from "../../shared/dueMatches";
 import { inPremierLeague } from "../../shared/competitions";
 import { anyLiveScores } from "../../shared/liveScoreRows";
 import { recordSideMatches, type SideMatches, type SideMatchOutcome } from "../../admin/sideRuns";
-import { statusOf } from "../../stats/matchStats";
+import { statusOf } from "../../stats/matchRecordReads";
 import type { PlayerMatchRecord } from "../../stats/matchRecords";
 import { ruledAssist, scoreRead, sideRunFields, sportmonksEvent, sportmonksLineupMan, sportmonksTickFields, sideMatchOutcome } from "../../schema";
 import { getData, kickoffOf, sides, sportmonksToken } from "./sportmonks";

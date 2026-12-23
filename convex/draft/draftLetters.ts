@@ -3,7 +3,6 @@ import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import { internalAction, type MutationCtx } from "../_generated/server";
 import {
-  autoPickFailedLetter,
   draftNotStartedLetter,
   draftOverLetter,
   draftOrderLetter,
@@ -82,9 +81,9 @@ export async function tellPaused(ctx: MutationCtx, league: Doc<"leagues">, by: s
   await tellFrom(ctx, league, by, draftPausedLetter(bylineOf(by)));
 }
 
-/** Tells the commissioner (with none, everyone) auto-pick failed at `pick`, for `teamName`, so the draft is paused (S04.36). */
-export async function tellAutoPickFailed(ctx: MutationCtx, league: Doc<"leagues">, pick: number, teamName: string): Promise<void> {
-  await fileCommissionerLetter(ctx, league, "draft", autoPickFailedLetter(pick, teamName));
+/** Tells the commissioner (with none, everyone) one of the draft's own jobs failed, so it is paused: `letter` says which (S04.36). */
+export async function tellJobFailed(ctx: MutationCtx, league: Doc<"leagues">, letter: Written): Promise<void> {
+  await fileCommissionerLetter(ctx, league, "draft", letter);
 }
 
 /** Tells the whole league `by`, the commissioner, made a team's pick for it. */

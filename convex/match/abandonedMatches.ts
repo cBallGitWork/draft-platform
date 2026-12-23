@@ -11,12 +11,12 @@ import { everyLeague } from "../shared/cappedRead";
 import { PREMIER_LEAGUE } from "../shared/competitions";
 import { fixtureByCode } from "../shared/fixtures";
 import { adminOf, refuse } from "../shared/leagueAccess";
-import { clubByCode, lostPlayerName, playerByCode } from "../shared/players";
+import { clubByCode, playerNameOf } from "../shared/players";
 import { placeOf } from "../squads/squadPlace";
 import { adminEmail } from "../signIn/allowedEmails";
+import { askToStoreFinal } from "../stats/gameweekFinals";
 import { livePrintsOf } from "../stats/livePrints";
-import { abandonedOf, matchRecordsOf } from "../stats/matchRecordReads";
-import { askToStoreFinal, statusOf } from "../stats/matchStats";
+import { abandonedOf, matchRecordsOf, statusOf } from "../stats/matchRecordReads";
 import { reopenForRead } from "../stats/matchStatsDue";
 import { queueRefresh } from "../stats/seasonPointsQueue";
 import { countedStats, moveSeasonTotals } from "../stats/seasonStats";
@@ -277,7 +277,7 @@ async function dropOverrides(ctx: MutationCtx, league: Doc<"leagues">, fixtureCo
   const names: string[] = [];
   for (const row of rows) {
     await ctx.db.delete("pointsOverrides", row._id);
-    names.push((await playerByCode(ctx, row.playerCode))?.name ?? lostPlayerName(row.playerCode));
+    names.push(await playerNameOf(ctx, row.playerCode));
   }
   return names;
 }

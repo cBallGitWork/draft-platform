@@ -16,7 +16,7 @@ import { inTenths } from "../scoring/values";
 import { recapTeamPoints } from "../schema";
 import { gameweekFixtures } from "../shared/fixtures";
 import { memberOf, teamsOf } from "../shared/leagueAccess";
-import { lostPlayerName, playerByCode } from "../shared/players";
+import { playerNameOf } from "../shared/players";
 import { standingsOf } from "../table/leagueTable";
 import { scoredFixtures } from "../table/sentTables";
 import { RECAP_MAX_TOKENS, RECAP_PLAYERS, RECAP_SYSTEM, recapPrompt, recapUpLetter, type RecapPlayer } from "./recapWords";
@@ -72,8 +72,7 @@ export const brief = internalQuery({
       teams.push({ team: named(teamId), points: scored.get(teamId)!.points, benchPoints: benchPointsOf(team.bench) });
       for (const slot of team.starters) {
         if (!slot.counts || slot.points === null) continue;
-        const player = await playerByCode(ctx, slot.playerCode);
-        starters.push({ player: player?.name ?? lostPlayerName(slot.playerCode), team: named(teamId), points: slot.points });
+        starters.push({ player: await playerNameOf(ctx, slot.playerCode), team: named(teamId), points: slot.points });
       }
     }
     const { topPerformers, letdowns } = performersOf(starters);

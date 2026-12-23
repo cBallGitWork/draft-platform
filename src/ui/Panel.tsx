@@ -201,6 +201,9 @@ export const PANEL_BODY = "flex flex-col gap-2 p-3";
 /** One row of a list in a panel: its lines stacked, ruled off from the next (#292). */
 export const PANEL_LIST_ROW = "flex flex-col gap-1 border-b border-panel-rule px-3 py-2";
 
+/** One fact in a panel: a label and its value on one line, ruled off from the one above. */
+export const PANEL_FACT_ROW = "flex items-baseline gap-3 border-t border-panel-rule px-3 py-1 first:border-t-0";
+
 /** Up and Down on a panel's row: the secondary action, desk-sized, greyed where the row can't move
  *  that way (the approved pictures). */
 export const MOVE_ACTION = "secondary-action lg:min-h-0 lg:py-1 disabled:border-muted disabled:text-muted";
