@@ -5129,6 +5129,26 @@
                 {
                   "type": "literal",
                   "value": "gameweekScoring"
+                },
+                {
+                  "type": "literal",
+                  "value": "autoPick"
+                },
+                {
+                  "type": "literal",
+                  "value": "pickClock"
+                },
+                {
+                  "type": "literal",
+                  "value": "draftEnd"
+                },
+                {
+                  "type": "literal",
+                  "value": "draftStart"
+                },
+                {
+                  "type": "literal",
+                  "value": "undraftedWaivers"
                 }
               ]
             },

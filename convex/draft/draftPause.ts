@@ -1,10 +1,13 @@
-import { v } from "convex/values";
+import { type ObjectType, v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
-import { mutation, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { internalMutation, mutation, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { autoPickFailedLetter, draftEndFailedLetter, pickClockFailedLetter } from "../mail/draftLetterWords";
+import type { Words } from "../mail/letterShape";
 import { refuse, runnerOf } from "../shared/leagueAccess";
+import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
 import { SECOND_MS } from "../shared/time";
-import { cancelClockJob, startClock } from "./draftClock";
-import { tellPaused } from "./draftLetters";
+import { cancelClockJob, clockedOf, type DraftJob, startClock } from "./draftClock";
+import { tellJobFailed, tellPaused } from "./draftLetters";
 import { pickSecondsNow } from "./draftPickTime";
 import { pickRefusals } from "./draftPicks";
 import { draftOf, isLive, type Clock } from "./draftRow";
@@ -18,7 +21,9 @@ import { draftOf, isLive, type Clock } from "./draftRow";
 // resumes on 60s"). A pause sends the whole league a letter, a resume none (Craig, 4 Nov 2026, on
 // #1102; draftLetters.ts). Deleting the league pauses its live draft too, with no letter, and
 // undoing the deletion leaves it paused for the commissioner to resume (Craig, 11 Nov 2026, on
-// #1486: "Accept all"; leagueDeletion.ts).
+// #1486: "Accept all"; leagueDeletion.ts). Auto-pick failing on an error pauses it as well, and the
+// commissioner is told (Craig, 22 Dec 2026: "Pause and tell the commissioner"; S04.36), as does a
+// pick's clock that can't start or a draft that can't end, which would stop it just as silently.
 
 /** Why a pause or a resume is refused, in the words the commissioner is shown. */
 export const pauseRefusals = {
@@ -52,6 +57,42 @@ export async function pauseForDeletion(ctx: MutationCtx, leagueId: Id<"leagues">
   if (draft === null || clock === undefined || clock.paused !== undefined || !(await isLive(ctx, draft))) return;
   await stopClock(ctx, leagueId, draft, clock);
 }
+
+/** What a failed job passes on: the pick on the clock and why it failed. */
+const failedArgs = { leagueId: v.id("leagues"), pick: v.number(), error: v.string() };
+
+/** What the commissioner's letter and the admin's email say of `job` failing on `error`. The end of
+ *  the draft names no pick or team, as every pick is made. */
+async function failureWords(ctx: MutationCtx, job: DraftJob, draft: Doc<"drafts">, clock: Clock, error: string): Promise<{ letter: Words; failure: string }> {
+  if (job === "draftEnd") return { letter: draftEndFailedLetter(), failure: error };
+  const { pick, team } = await clockedOf(ctx, draft, clock);
+  const letter = job === "autoPick" ? autoPickFailedLetter(pick, team.name) : pickClockFailedLetter(pick, team.name);
+  return { letter, failure: `Pick ${pick}, for ${team.name}: ${error}` };
+}
+
+/** One of the draft's own jobs failed at `pick`, on `error` (draftClock.ts `orPause`): the draft
+ *  pauses on it, the commissioner is told so he can resume, which tries it again, or pick for the
+ *  team (S04.36), and the admin is emailed why (S15.15). Does nothing once `pick` is off the clock
+ *  or the draft is paused already. */
+async function pauseOnFailure(ctx: MutationCtx, job: DraftJob, { leagueId, pick, error }: ObjectType<typeof failedArgs>): Promise<null> {
+  const [league, draft] = await Promise.all([ctx.db.get("leagues", leagueId), draftOf(ctx, leagueId)]);
+  const clock = draft?.clock;
+  if (league === null || draft === null || clock?.pick !== pick || clock.paused !== undefined) return null;
+  const { letter, failure } = await failureWords(ctx, job, draft, clock, error);
+  await stopClock(ctx, leagueId, draft, clock);
+  await tellJobFailed(ctx, league, letter);
+  await emailLeagueJobFailed(ctx, job, league, { at: Date.now(), failure, note: "The draft is paused until its commissioner resumes it." });
+  return null;
+}
+
+/** Auto-pick failed (draftPicks.ts `autoPick`). */
+export const autoPickFailed = internalMutation({ args: failedArgs, returns: v.null(), handler: (ctx, args) => pauseOnFailure(ctx, "autoPick", args) });
+
+/** The pick's clock couldn't start (pickWindow.ts `clockStarts`). */
+export const clockStartFailed = internalMutation({ args: failedArgs, returns: v.null(), handler: (ctx, args) => pauseOnFailure(ctx, "pickClock", args) });
+
+/** The draft couldn't end (pickWindow.ts `endDraft`). */
+export const draftEndFailed = internalMutation({ args: failedArgs, returns: v.null(), handler: (ctx, args) => pauseOnFailure(ctx, "draftEnd", args) });
 
 /** The commissioner pauses the draft: the pick on the clock keeps its time left, and nothing is
  *  picked until he resumes. Refused to anyone who doesn't run the league, before the draft starts,

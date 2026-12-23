@@ -81,6 +81,11 @@ export async function tellPaused(ctx: MutationCtx, league: Doc<"leagues">, by: s
   await tellFrom(ctx, league, by, draftPausedLetter(bylineOf(by)));
 }
 
+/** Tells the commissioner (with none, everyone) one of the draft's own jobs failed, so it is paused: `letter` says which (S04.36). */
+export async function tellJobFailed(ctx: MutationCtx, league: Doc<"leagues">, letter: Written): Promise<void> {
+  await fileCommissionerLetter(ctx, league, "draft", letter);
+}
+
 /** Tells the whole league `by`, the commissioner, made a team's pick for it. */
 export async function tellPickedFor(ctx: MutationCtx, league: Doc<"leagues">, by: string, news: PickNews): Promise<void> {
   await tellFrom(ctx, league, by, draftPickedForLetter(bylineOf(by), news));
