@@ -60,7 +60,8 @@ export interface PositionInputs {
 
 export interface WorkedOutPositions {
   positions: HeldPosition[];
-  /** Positions his starts give that the admin has not approved: his queue (spec/15). */
+  /** Positions his starts give that the admin has not approved: his queue (spec/15), while they
+   *  wait for him rather than count at once (`S06.14`). */
   proposals: Position[];
   /** Positions his starts would give him that a run elsewhere took away (spec/06): each counted
    *  until it did. */

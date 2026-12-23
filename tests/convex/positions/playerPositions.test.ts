@@ -3,6 +3,9 @@ import { api } from "../../../convex/_generated/api";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { ADMIN, actingAs } from "../../support/convex/leagues.harness";
 import { ARSENAL, insertClubs } from "../../support/convex/footballRows.harness";
+import { FIRST_THRESHOLDS } from "../../../convex/positions/positionChanges";
+import type { Start } from "../../../convex/positions/positions";
+import { movedToFullBack } from "../../support/convex/positionStarts.harness";
 import { asAdmin, heldPositions, newcastleMen, synced, syncPositionsWith } from "../../support/convex/positionsSync.harness";
 import { BRENTFORD_CODE, NEWCASTLE, PLAYER, recordedPositions, SHEET } from "../../support/recorded/positions.payloads";
 import { expectRefused, freshConvex } from "../../support/convex/test.harness";
@@ -48,7 +51,7 @@ test("a new signing with no starts plays on his label, unconfirmed until the adm
   expect(await heldPositions(t, PLAYER.steur)).toEqual({ CM: "label" });
 });
 
-test("with positions counting at once, starts count unconfirmed and stay in the queue", async () => {
+test("with positions counting at once, starts count unconfirmed until approved", async () => {
   const t = await synced();
 
   await (await asAdmin(t)).mutation(api.positions.positionSettings.setApproveMode, { approveMode: "countAtOnce" });
@@ -158,6 +161,27 @@ describe("the admin's queue (#87)", () => {
     await admin.mutation(api.positions.playerPositions.approvePlayer, { code: PLAYER.barnes });
 
     expect((await admin.query(api.positions.playerPositions.queue, {})).waiting.map((each) => each.code)).not.toContain(PLAYER.barnes);
+  });
+
+  test("S06.14 with positions counting at once, a new one is used and never waits, while one flagged or removed still comes to him", async () => {
+    const t = await synced();
+    const admin = await asAdmin(t);
+    await admin.mutation(api.positions.positionSettings.setApproveMode, { approveMode: "countAtOnce" });
+    const queueNow = () => admin.query(api.positions.playerPositions.queue, {});
+
+    expect(await heldPositions(t, PLAYER.barnes)).toEqual({ W: "starts?" });
+    expect((await queueNow()).waiting).toEqual([]);
+
+    const barnesStarted = (starts: Start[]) =>
+      t.run(async (ctx) => {
+        const row = await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", PLAYER.barnes)).unique();
+        await ctx.db.patch("playerPositions", row!._id, { starts });
+      });
+    await barnesStarted(movedToFullBack(FIRST_THRESHOLDS.flagAfter));
+    expect(await queueNow()).toMatchObject({ waiting: [], flagged: [{ code: PLAYER.barnes, position: "CB" }], removed: [] });
+
+    await barnesStarted(movedToFullBack(FIRST_THRESHOLDS.removeAfter));
+    expect(await queueNow()).toMatchObject({ waiting: [], flagged: [], removed: [{ code: PLAYER.barnes, position: "CB" }] });
   });
 });
 

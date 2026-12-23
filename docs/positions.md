@@ -20,7 +20,8 @@ removed.
 - His newest 38 starts count, last season's and this; 3 at a place give its position. A
   substitute's appearance is never a start.
 - At first (`proposals`) a position from starts counts once the admin approves it. In
-  `countAtOnce` it counts at once, unconfirmed, and waits in his queue until approved.
+  `countAtOnce` it counts at once, unconfirmed, and never waits in his queue: only a change, a
+  position flagged or removed, comes to him (`S06.14`).
 - With no start-position counting he plays on his label, unconfirmed until the admin approves him
   (which confirms that label while it stays the same).
 - A position the admin sets stays until he removes it, support striker included. One he removes
@@ -113,7 +114,7 @@ table needs a recount. The approve mode and the thresholds are platform settings
 read as a fallback until `positions/positionSettingsMove` has run); `sportmonksLineupsRead` each match filed.
 
 The admin's functions, his alone by his email on the server (#124): `queue` (new signings, the
-men whose starts wait for him, and positions flagged or removed), `ofPlayer`, `find`,
+men whose starts wait for him in `proposals`, and positions flagged or removed), `ofPlayer`, `find`,
 `approvePlayer`, `approveClub`, `setPosition` (SS is set this way) and `removePosition`, in
 `convex/positions/playerPositions.ts`; `setApproveMode` and `setChangeThresholds` (whole numbers,
 flagging after 1 or more, removing after more than that and at most 38; refused with why
