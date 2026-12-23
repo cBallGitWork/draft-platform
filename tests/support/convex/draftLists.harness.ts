@@ -42,14 +42,15 @@ export async function namesOn(t: TestConvex, leagueId: Id<"leagues">, email: str
   return lists && { queue: lists.queue.map(({ name }) => name), doNotDraft: lists.doNotDraft.map(({ name }) => name) };
 }
 
-/** Marks the player with `code` as gone from the Premier League. */
-export const playerLeaves = (t: TestConvex, code: number) =>
+/** Marks the player with `code` as gone from the Premier League: the feed drops him, or `how` says
+ *  he is marked left while it still sends him (S20.37). */
+export const playerLeaves = (t: TestConvex, code: number, how: { droppedAt: number } | { left: true } = { droppedAt: Date.now() }) =>
   t.run(async (ctx) => {
     const player = await ctx.db
       .query("players")
       .withIndex("by_code", (q) => q.eq("code", code))
       .unique();
-    await ctx.db.patch("players", player!._id, { droppedAt: Date.now() });
+    await ctx.db.patch("players", player!._id, how);
   });
 
 /** The football sync stops sending the player with `code`, sold abroad say: he is marked gone as

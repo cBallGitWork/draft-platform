@@ -38,7 +38,7 @@ export const previewJoining: JoiningSeam = {
   // The newcomer's invite to Mini beta ran out before they signed in.
   useEndedInvite: () => ({ leagueName: miniBeta.name, ended: "expired", reason: null }),
   // They asked to join a league through its invite link, and wait on its commissioner.
-  useWaitingRequests: () => [{ leagueName: "Sunday Funday" }],
+  useWaitingRequests: () => [{ requestId: id("request-2"), leagueName: "Sunday Funday" }],
   useJoinPage: (token) => {
     if (token === "gone") return null;
     const league = { leagueName: miniBeta.name, commissionerEmail: miniBeta.commissionerEmail, teams: invitesPage.teams.length, maxTeams: miniBeta.maxTeams };

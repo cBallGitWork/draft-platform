@@ -23,7 +23,7 @@ import {
   YOUR_ELEVEN_TITLE,
 } from "./words";
 
-// The Squad tab's Your eleven (its approved picture): the lineup being set for the next gameweek,
+// The Squad tab's Your XI (its approved picture): the lineup being set for the next gameweek,
 // read-only, each player with his season points, the bench in order under it, and Set line-up to the
 // Tactics tab, where it is set.
 

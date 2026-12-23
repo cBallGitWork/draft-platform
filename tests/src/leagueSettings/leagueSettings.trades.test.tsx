@@ -8,10 +8,9 @@ import { blankTradeDeadlineWords, tradeDeadlineHint, tradeDeadlineLabel, tradeDe
 import { PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
 import { descriptionOf } from "../../support/src/describedBy";
 import { REVISION } from "../../support/src/leagueSettings.harness";
-import { FIRST_SETTINGS, openedOn, save, savedSettings } from "../../support/src/leagueSettingsScreen.harness";
+import { FIRST_SETTINGS, openedOn, radio, save, savedSettings } from "../../support/src/leagueSettingsScreen.harness";
 import { CHANGES_FROM } from "../../support/src/scoring.harness";
 
-const radio = (name: string) => screen.getByRole("radio", { name }) as HTMLInputElement;
 const deadlinePicker = () => screen.getByRole("combobox", { name: tradeDeadlineLabel }) as HTMLSelectElement;
 const deadlineTick = () => screen.getByRole("checkbox", { name: tradeDeadlineWords }) as HTMLInputElement;
 const withTrades = (trades: Partial<typeof FIRST_SETTINGS.trades>) => ({

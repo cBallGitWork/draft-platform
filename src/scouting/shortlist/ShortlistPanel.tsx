@@ -6,7 +6,7 @@ import { Loading, Panel, PanelNote, Problem, Status } from "../../ui/Panel";
 import { playerCardPath } from "../../playerCard/paths";
 import { useChange } from "../../shared/useChange";
 import { OwnerName } from "../../ui/OwnerName";
-import { ClubMark, ClubShort } from "../../ui/ClubName";
+import { ClubTag } from "../../ui/ClubName";
 import type { QueueFromShortlist, ShortlistSeam } from "./seam";
 import {
   addToQueueNamedLabel,
@@ -54,10 +54,7 @@ export function ShortlistPanel({ leagueId, seam }: { leagueId: Id<"leagues">; se
                 <Link to={playerCardPath(leagueId, player.code)} title={player.fullName} className="inline-flex min-h-tap min-w-tap items-center font-semibold">
                   {player.name}
                 </Link>
-                <span className="text-muted">
-                  <ClubMark code={player.club.code} />
-                  <ClubShort club={player.club} />
-                </span>
+                <ClubTag club={player.club} className="text-muted" />
                 {player.gone ? (
                   <span className="text-event">{goneWords}</span>
                 ) : (

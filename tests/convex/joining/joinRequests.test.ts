@@ -260,7 +260,7 @@ describe("the person's own waiting requests, for Your leagues", () => {
   test("name each league they wait on, until it's answered", async () => {
     expect(await waitingMineOf(ANN)).toEqual([]);
     const requestId = await askToJoin(t, leagueId, token, ANN);
-    expect(await waitingMineOf(ANN)).toEqual([{ leagueName: LEAGUE_NAME }]);
+    expect(await waitingMineOf(ANN)).toEqual([{ requestId, leagueName: LEAGUE_NAME }]);
     expect(await waitingMineOf(BOB)).toEqual([]);
 
     await (await asCommissioner(t)).mutation(api.joining.joinRequests.refuseRequest, { requestId });

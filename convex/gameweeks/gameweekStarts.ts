@@ -9,7 +9,7 @@ import { GAMEWEEKS_MOST } from "./usedGameweeks";
 
 // Each gameweek's first kickoff, once passed, kept where it fell even if that match then leaves the
 // gameweek (#414), as a passed deadline is (#150). The site's scoring version for a gameweek hangs
-// on it (siteVersions.ts), and on when the gameweek first went final, which matchStats.ts records.
+// on it (siteVersions.ts), and on when the gameweek first went final, which stats/gameweekFinals.ts records.
 // deadlineRecorder.ts records the first kickoff before every write that can move one.
 // Each season's gameweeks are numbered from 1 again, so it is kept by season and read for the
 // season of the matches held.

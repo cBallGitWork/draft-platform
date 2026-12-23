@@ -2,18 +2,20 @@
 // and that it hands on what comes back as it comes.
 
 import { renderHook } from "@testing-library/react";
-import { expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
+import type { FlaggedStarter } from "../../../convex/home/yourGameweek";
 import { liveHome } from "../../../src/home/liveHome";
 import { gameweekOneRecap, quietHome, quietNews } from "../../support/src/home.harness";
 import { A_LEAGUE_ID } from "../../support/src/convexReact.harness";
 import { HOUR_MS } from "../../../convex/shared/time";
 
-const convex = vi.hoisted(() => ({ clockOf: vi.fn(), ofLeague: vi.fn(), matchdayOf: vi.fn(), ofGameweek: vi.fn(), news: vi.fn() }));
+const convex = vi.hoisted(() => ({ clockOf: vi.fn(), ofLeague: vi.fn(), flaggedStarters: vi.fn(), matchdayOf: vi.fn(), ofGameweek: vi.fn(), news: vi.fn() }));
 vi.mock("convex/react", async () =>
   (await import("../../support/src/convexReact.harness")).fakeConvexReact({
     queries: {
       "home/homeClock:clockOf": convex.clockOf,
       "home/leagueHome:ofLeague": convex.ofLeague,
+      "home/leagueHome:flaggedStarters": convex.flaggedStarters,
       "home/leagueHome:matchdayOf": convex.matchdayOf,
       "home/recaps:ofGameweek": convex.ofGameweek,
       "home/leagueNews:ofLeague": convex.news,
@@ -93,6 +95,39 @@ test("the home keeps its place while a new gameweek's read or the matchday's new
   convex.ofLeague.mockReturnValue(undefined);
   rerender({ minute: now + 120_000 });
   expect(result.current).toEqual({ ...before, matchday: null });
+});
+
+describe("Mail's flagged starters (S16.7)", () => {
+  const saka: FlaggedStarter = { playerCode: 1, name: "Saka", availability: "doubtful", kickoff: now + 1 };
+  const flaggedFrom = () => renderHook(({ minute }) => liveHome.useFlaggedStarters(A_LEAGUE_ID, minute), { initialProps: { minute: now } });
+
+  test("asks home/leagueHome:flaggedStarters alone, with the clock's gameweek, and drops each at his kickoff with nothing new asked", () => {
+    convex.clockOf.mockReturnValue(timesAt(1));
+    convex.flaggedStarters.mockReturnValue([saka]);
+    convex.ofLeague.mockClear();
+    const { result, rerender } = flaggedFrom();
+    expect(result.current).toEqual([saka]);
+    rerender({ minute: now + 1 });
+    expect(result.current).toEqual([]);
+    expect(convex.flaggedStarters).toHaveBeenLastCalledWith({ leagueId: A_LEAGUE_ID, gameweek: 1 });
+    expect(convex.ofLeague).not.toHaveBeenCalled();
+  });
+
+  test("keeps the last list while a new gameweek's loads, and lists no one with no gameweek", () => {
+    convex.clockOf.mockReturnValue(timesAt(1));
+    convex.flaggedStarters.mockReturnValue([saka]);
+    const { result, rerender } = flaggedFrom();
+
+    convex.clockOf.mockReturnValue(timesAt(2));
+    convex.flaggedStarters.mockReturnValue(undefined);
+    rerender({ minute: now });
+    expect(result.current).toEqual([saka]);
+
+    convex.clockOf.mockReturnValue({ ...timesAt(1), gameweeks: [] });
+    rerender({ minute: now });
+    expect(convex.flaggedStarters).toHaveBeenLastCalledWith("skip");
+    expect(result.current).toEqual([]);
+  });
 });
 
 test("its News asks home/leagueNews:ofLeague with the league, the page and the filters, and hands on what comes back", () => {

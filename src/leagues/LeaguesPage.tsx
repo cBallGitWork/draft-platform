@@ -139,8 +139,8 @@ function WaitingRequests({ useWaitingRequests }: { useWaitingRequests: JoiningSe
   if (!waiting?.length) return null;
   return (
     <Panel title={yourJoinRequestWords.title}>
-      {waiting.map(({ leagueName }) => (
-        <div key={leagueName} className={PANEL_BODY}>
+      {waiting.map(({ requestId, leagueName }) => (
+        <div key={requestId} className={PANEL_BODY}>
           <p className="font-bold">{leagueName}</p>
           <p className="text-muted">{yourJoinRequestWords.waiting}</p>
         </div>
