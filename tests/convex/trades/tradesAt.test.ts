@@ -57,3 +57,12 @@ test("every minute of the hours around a deadline shows why trades are shut, eac
   expect(seen.shut).toEqual(new Set([null, "unusedGameweek", "tradeDeadline"]));
   expect(seen.reviewer).toEqual(new Set(["commissioner", "vote"]));
 });
+
+test("an offer made in the trade deadline's gameweek closes after its last match, though it is the season's last and no deadline is left (S08.9)", () => {
+  const deadlines = new Map([[37, 10], [38, 20]]);
+  expect(offerCloses(deadlines, 25, 38)).toEqual({ gameweek: 38, at: null });
+  expect(offerCloses(deadlines, 15, 38)).toEqual({ gameweek: 38, at: 20 });
+  // No trade deadline, or its gameweek not begun with no deadline known yet: no closing time.
+  expect(offerCloses(deadlines, 25, null)).toBeNull();
+  expect(offerCloses(new Map([[37, 10]]), 15, 38)).toBeNull();
+});

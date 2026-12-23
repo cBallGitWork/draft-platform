@@ -40,6 +40,7 @@ import {
   FIRST_SETTINGS,
   openedOn,
   openTab,
+  radio,
   save,
   savedSettings,
   SETTINGS_PAGE,
@@ -52,8 +53,6 @@ import {
 
 const select = (name: string) =>
   screen.getByRole("combobox", { name }) as HTMLSelectElement;
-const radio = (name: string) =>
-  screen.getByRole("radio", { name }) as HTMLInputElement;
 
 describe("the waiver settings (#1200)", () => {
   it("opens on a new league's: reverse table order, Wednesday and Thursday at 18:00", async () => {
