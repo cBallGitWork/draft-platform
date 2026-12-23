@@ -259,6 +259,43 @@ describe("a run the cron starts late", () => {
     expect(await w.pending(BOB)).toHaveLength(1);
   });
 
+  test("a bid put in after the run time waits for the next run, its player still on waivers and nobody told he is free", async () => {
+    const at = Date.now() + MINUTE_MS;
+    await w.onWaivers([SAKA, PALMER], at);
+    await (await actingAs(w.t, CAT)).mutation(api.scouting.shortlist.add, { leagueId: w.leagueId, playerCode: SAKA });
+    vi.setSystemTime(at + 3 * MINUTE_MS);
+    await w.claim(ANN, SAKA, ANNS_FIRST_DROP);
+    vi.setSystemTime(at + 4 * MINUTE_MS);
+    await w.t.mutation(internal.waivers.waiverRun.run, { leagueId: w.leagueId, at });
+
+    expect(await w.squadCodes(w.annsTeam)).toContain(ANNS_FIRST_DROP);
+    expect(await w.pending(ANN)).toHaveLength(1);
+    expect(await w.stateOf(SAKA)).toMatchObject({ kind: "onWaivers" });
+    expect((await w.lettersTo(CAT)).filter(({ subject }) => subject.includes("on your shortlist"))).toEqual([]);
+    // Nobody bid for Palmer at all, so he is a free agent as ever.
+    expect(await w.stateOf(PALMER)).toEqual({ kind: "freeAgent" });
+
+    await w.runWaivers();
+    expect(await w.stateOf(SAKA)).toMatchObject({ kind: "owned", teamId: w.annsTeam });
+    expect(await w.squadCodes(w.annsTeam)).not.toContain(ANNS_FIRST_DROP);
+  });
+
+  test("a bid put in after the run time never beats one in before it, whatever the bid order", async () => {
+    const at = Date.now() + MINUTE_MS;
+    await w.onWaivers([SAKA], at);
+    await w.claim(ANN, SAKA, ANNS_FIRST_DROP);
+    vi.setSystemTime(at + 3 * MINUTE_MS);
+    // Bob is above Ann in the order.
+    await w.claim(BOB, SAKA);
+    await w.t.mutation(internal.waivers.waiverRun.run, { leagueId: w.leagueId, at });
+
+    expect(await w.stateOf(SAKA)).toMatchObject({ kind: "owned", teamId: w.annsTeam });
+    expect(await w.pending(BOB)).toHaveLength(1);
+    await w.runWaivers();
+    expect(await w.pending(BOB)).toEqual([]);
+    expect(await w.lettersTo(BOB)).toContainEqual(claimFailedLetter({ playerName: nameOf(SAKA), dropName: null, why: "ahead" }));
+  });
+
   test("a claim's drop starts its 24 hours at the run's time, so the next day's run can take him (#1481)", async () => {
     const at = Date.now() + MINUTE_MS;
     await w.onWaivers([SAKA], at);

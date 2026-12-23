@@ -59,6 +59,8 @@ export type HeldWaiverClock = Infer<typeof heldWaiverClock>;
 /** The clock's run times alone: those in force now, those a change brings in later, and the deadlines
  *  that bring them in. */
 export type RunTimes = Pick<HeldWaiverClock, "runs" | "laterRuns" | "gameweeks">;
+/** The run times with which gameweeks are under way: all a run's lock is judged by. */
+export type LockedRunTimes = RunTimes & Pick<HeldWaiverClock, "underWay">;
 
 /** The gameweeks that can be the latest begun at some minute of the hour starting at `hour`: the
  *  latest begun at its start, and every one begun after it by the hour's end. */
@@ -91,9 +93,9 @@ function runStretches({ runs, laterRuns, gameweeks }: RunTimes) {
   return [{ runs, from: -Infinity }, ...later].map((stretch, index) => ({ ...stretch, until: later.at(index)?.from ?? Infinity }));
 }
 
-/** `firstRunTaking` at `now`, from `clockOf`'s times: the first run that comes while its times are
- *  in force. */
-export function firstRunsAt(clock: HeldWaiverClock, now: number): FirstRunOf {
+/** `firstRunTaking` at `now`, from `clockOf`'s times or League home's: the first run that comes
+ *  while its times are in force. */
+export function firstRunsAt(clock: LockedRunTimes, now: number): FirstRunOf {
   const deadlines = deadlinesOf(clock.gameweeks);
   const underWayNow = underWayAt(deadlines, clock.underWay, now);
   const stretches = runStretches(clock);
@@ -120,7 +122,7 @@ function nextRunsAt(times: RunTimes, now: number): number[] {
   return [...next.values()].sort((one, other) => one - other);
 }
 
-/** The league's next waiver run from `now`, or null with no runs: League home's. */
+/** The league's next waiver run from `now`, the lock aside, or null with no runs: test mode's. */
 export const nextRunAt = (times: RunTimes, now: number): number | null => nextRunsAt(times, now).at(0) ?? null;
 
 /** The bid order a run at `at` settles by: the one in force since the latest gameweek begun by then,

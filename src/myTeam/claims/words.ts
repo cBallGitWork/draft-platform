@@ -3,11 +3,9 @@
 // and the runs' the same way.
 
 import type { WaiverOrderType } from "../../../convex/rules/leagueRulesShape";
-import type { RunAhead } from "../../../convex/waivers/runsAhead";
 import { placeWords, pointsShort } from "../header/words";
 import { BID_ORDER_TITLE, BIDS_SETTLE_TITLE, bidsWord, everyTeamWords, seasonPointsHead } from "../../shared/words";
-import { capitalised } from "../../../convex/shared/moments";
-import { afterLastMatchWords, gameweekShort, weekdayTimeWords, weekdayWords, whenWords } from "../../shared/when/words";
+import { afterLastMatchWords, type FirstRun, gameweekShort, noRunWords, weekdayTimeWords, weekdayWords, whenWords } from "../../shared/when/words";
 
 export { pointsShort };
 
@@ -47,15 +45,7 @@ export const runWords = whenWords;
 export const runShort = weekdayTimeWords;
 /** A run's day alone: "Wed". */
 export const runDayWords = weekdayWords;
-/** A claim whose player is no longer on waivers, or a league with no run times: no run takes it. */
-const noRunWords = "Not settling";
-/** The run that can first take a player, as a claim, the player card or Scouting has it. */
-export type FirstRun = RunAhead | null;
-/** A run, whole: "Wed 11 Nov, 6pm", or "After GW12's last match". */
-export const firstRunWords = (run: FirstRun) =>
-  run === null ? noRunWords : run.skippedIf !== null ? capitalised(afterLastMatchWords(run.skippedIf)) : runWords(run.at);
-/** A run, short: "Wed 6pm", or "After GW12's last match". */
-export const firstRunShort = (run: FirstRun) => (run === null || run.skippedIf !== null ? firstRunWords(run) : runShort(run.at));
+export { type FirstRun, firstRunShort } from "../../shared/when/words";
 /** A run by its day: "Wed run", or "Run after GW12's last match". */
 export const runNameWords = (run: FirstRun) =>
   run === null ? noRunWords : run.skippedIf !== null ? `Settles ${afterLastMatchWords(run.skippedIf)}` : `Settles ${runDayWords(run.at)}`;

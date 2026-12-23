@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
+import { recordPassedDeadlines } from "../../../convex/gameweeks/deadlineRecorder";
 import { leagueDeadlines } from "../../../convex/gameweeks/leagueDeadlines";
 import { clockHourOf } from "../../../convex/home/homeAt";
 import { latestRules } from "../../../convex/rules/rulesHistory";
@@ -8,6 +9,8 @@ import { endedInHour, firstRunsAt, firstRunTaking, waiversAt } from "../../../co
 import { inWaiverLock, underWayIn } from "../../../convex/waivers/waiverLock";
 import { windowOpen } from "../../../convex/waivers/waiverOrder";
 import { actingAs, ANN } from "../../support/convex/leagues.harness";
+import { passNextDeadline } from "../../support/convex/lineupSquad.harness";
+import { firstRunsOf, leagueHomeOf } from "../../support/convex/screenReads.harness";
 import { NEXT, waiverLeague } from "../../support/convex/waivers.harness";
 
 // The waiver clock (#2008): Scouting, the claims, the player card and the waiver order ask for the
@@ -47,6 +50,33 @@ test("every minute of the hours around a deadline judges the runs from its hour'
   await compareEachMinute();
   // Both of the lock's answers were judged: a run that may be skipped, and one that surely isn't.
   expect(skippedIfs).toEqual(new Set([NEXT, null]));
+});
+
+test("S08.11 League home's next run is the one the claims are told: may be skipped from before the gameweek's deadline until its last match is over, the deadline's own minute too", async () => {
+  const w = await waiverLeague();
+  await w.t.run((ctx) => ctx.db.insert("clubs", { code: 2, name: "Chelsea", shortName: "CHE" }));
+  // Gameweek 4's deadline, a day ago, is recorded as the football sync records it.
+  await w.t.run((ctx) => recordPassedDeadlines(ctx));
+  const caller = await actingAs(w.t, ANN);
+  const deadline = await w.t.run(async (ctx) => (await leagueDeadlines(ctx, w.leagueId)).get(NEXT) ?? null);
+  if (deadline === null) throw new Error("The waiver league holds no deadline for its next gameweek");
+  const skippedIfs: (number | null | undefined)[] = [];
+  const compareAt = async (now: number) => {
+    const { yours } = await leagueHomeOf(caller, w.leagueId, now);
+    const { waiverRuns: runs, laterWaiverRuns: laterRuns, deadlines: gameweeks, underWay } = yours!;
+    const run = firstRunsAt({ runs, laterRuns, gameweeks, underWay }, now)(now);
+    expect(run, new Date(now).toISOString()).toEqual((await firstRunsOf(caller, w.leagueId, now))(now));
+    skippedIfs.push(run?.skippedIf);
+  };
+
+  // A minute before the deadline, then at it with it not yet recorded as passed.
+  await compareAt(deadline - MINUTE_MS);
+  await compareAt(deadline);
+  await passNextDeadline(w.t);
+  await compareAt(Date.now());
+  await w.matchIs(NEXT, "fullTime");
+  await compareAt(Date.now());
+  expect(skippedIfs).toEqual([NEXT, NEXT, NEXT, null]);
 });
 
 test("every minute of the hours around a deadline shows the waiver order, its runs, the lock and the window from its hour's one read, as a read at that minute shows them, whether the gameweek is under way or over (S08.18, S08.14)", async () => {
