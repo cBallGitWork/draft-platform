@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
+import { NoTeam } from "../ui/NoTeam";
 import { Loading, Notice, PageSection, Panel, PanelNote } from "../ui/Panel";
 import { ClosedOffers } from "./ClosedOffers";
 import { OfferPanel } from "./OfferPanel";
@@ -16,7 +17,6 @@ import type {
 } from "./seam";
 import {
   noOffersWords,
-  noTeamWords,
   OFFERS_TITLE,
   openCountWords,
   shutWords,
@@ -69,11 +69,7 @@ function ReviewsOnly({ leagueId, seam, asked }: PageProps) {
   const changes = seam.useTradeChanges();
   if (reviews === undefined) return <StillLoading />;
   if (reviews.length === 0) {
-    return (
-      <PageSection title={TRADES_TITLE} className="max-w-4xl bg-panel">
-        <PanelNote>{noTeamWords}</PanelNote>
-      </PageSection>
-    );
+    return <NoTeam title={TRADES_TITLE} className="max-w-4xl" />;
   }
   return (
     <OffersBody
