@@ -83,7 +83,7 @@ export function firstRunsAt({ runs, gameweeks, underWay }: HeldWaiverClock, now:
 
 /** The bid order a run at `at` settles by: the one in force since the latest gameweek begun by then,
  *  so a changed one shows as soon as the run shown falls after the deadline it waits for (S03.11,
- *  S08.32). The player card and Claims alike. */
+ *  S08.32). The player card's; Claims names the order in force, as its list is (waiverOrder.ts). */
 export function orderAt({ gameweeks, orders }: HeldWaiverClock, at: number): WaiverOrderType {
   const begun = latestBegun(deadlinesOf(gameweeks), at);
   const inForce = orders.findLast(({ since }) => since === null || (begun !== null && since <= begun));
@@ -120,8 +120,8 @@ export function windowOpenAt(deadlines: LeagueDeadlines, madeAt: number | null, 
 }
 
 /** The league's waivers as Claims shows them at `now` (#2008), from what waiverOrder.ts's
- *  `ofLeague` sent for `now`'s hour: the order as the latest gameweek ended at `now` left it, its type
- *  as the next run settles by it, the next runs and the free agent window. */
+ *  `ofLeague` sent for `now`'s hour: the order as the latest gameweek ended at `now` left it, the
+ *  next runs and the free agent window. */
 export function waiversAt({ orders, madeAt, clock, ...held }: HeldWaivers, now: number): WaiversView {
   const deadlines = deadlinesOf(clock.gameweeks);
   const ended = endedAt(deadlines, clock.underWay, now);
@@ -141,7 +141,6 @@ export function waiversAt({ orders, madeAt, clock, ...held }: HeldWaivers, now: 
   const waitedDeadline = waitsOn === null ? null : (deadlines.get(waitsOn) ?? null);
   return {
     ...held,
-    type: orderAt(clock, runs[0]?.at ?? now),
     teams,
     runs,
     locked,

@@ -5,6 +5,7 @@ import { draftOrderOf } from "../draft/draftOrder";
 import { draftIsOver } from "../draft/draftRow";
 import { latestBegun, type LeagueDeadlines } from "../gameweeks/deadline";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
+import { WAIVER_ORDERS } from "../rules/leagueRulesShape";
 import { seasonRules, type SeasonRules } from "../rules/rulesHistory";
 import { memberOf, teamsOf } from "../shared/leagueAccess";
 import { standingsOf } from "../table/leagueTable";
@@ -142,6 +143,9 @@ export async function windowShutSince(ctx: QueryCtx, leagueId: Id<"leagues">, de
 const waiverOrderTeams = v.array(v.object({ teamId: v.id("teams"), name: v.string(), yours: v.boolean(), tablePlace: v.number(), points: v.number() }));
 
 const heldWaivers = v.object({
+  /** The type in force, by the hour as `orders` is, so the name always matches the list (Craig,
+   *  2 Dec 2026, on #2770): never the next run's, which the player card names (S08.32). */
+  type: v.union(...WAIVER_ORDERS.map((each) => v.literal(each))),
   /** Every team, first in the order first, with its place and points in the table, for each latest
    *  gameweek ended that a minute of the hour can see (runsAhead.ts's `endedInHour`). */
   orders: v.array(v.object({ ended: v.union(v.number(), v.null()), teams: waiverOrderTeams })),
@@ -157,9 +161,7 @@ const heldWaivers = v.object({
 export type HeldWaivers = Infer<typeof heldWaivers>;
 
 /** The league's waivers as Claims shows them at a minute (runsAhead.ts's `waiversAt`). */
-export type WaiversView = Pick<HeldWaivers, "drafted" | "delayed"> & {
-  /** The order's type as the next run settles by it (runsAhead.ts's `orderAt`), or now's with no runs. */
-  type: OrderType;
+export type WaiversView = Pick<HeldWaivers, "type" | "drafted" | "delayed"> & {
   /** Every team, first in the order first, with its place and points in the table. */
   teams: Infer<typeof waiverOrderTeams>;
   /** The next time each of the league's runs is made, soonest first, UK time as the rules set it,
@@ -191,7 +193,7 @@ export const ofLeague = query({
     const { league, team } = await memberOf(ctx, leagueId);
     const season = await seasonRules(ctx, leagueId);
     const deadlines = await leagueDeadlines(ctx, leagueId);
-    // By the hour's start: a switch of type at a deadline in the hour starts its order from the next, in the
+    // By the hour's start: a switch of type at a deadline in the hour shows from the next, in the
     // lock, when no claim can be made.
     const state = await orderStateAt(ctx, league, season, deadlines, hour);
     const clock = await waiverClockOf(ctx, leagueId, season, deadlines, hour);
@@ -214,6 +216,7 @@ export const ofLeague = query({
     );
     const held = await waiverOrderRow(ctx, leagueId);
     return {
+      type: state.type,
       orders,
       drafted: await draftIsOver(ctx, leagueId),
       madeAt: held?.madeAt ?? null,

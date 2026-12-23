@@ -254,9 +254,10 @@ describe("the player card's action (#1200)", () => {
     expect(await actionOn(BOB, DROPPED)).toMatchObject({ kind: "claim", order: "rotating" });
   });
 
-  test("S08.32, S03.11: a changed bid order shows before the deadline, on the card and Claims alike, once the first run to come falls after it", async () => {
+  test("S08.32, S03.11: a changed bid order shows on the card before the deadline once his first run falls after it, while Claims keeps the type its list is in", async () => {
     const bob = await actingAs(t, BOB);
-    const deadline = (await waiversOf(bob, leagueId)).windowShuts!.at;
+    const { teams, windowShuts } = await waiversOf(bob, leagueId);
+    const deadline = windowShuts!.at;
     vi.setSystemTime(deadline - HOUR_MS);
     await w.drop(ANN, DROPPED);
     await changeRules(t, leagueId, rulesWith({ waivers: { ...HELD_FIRST_RULES.waivers, order: "rotating" } }));
@@ -264,10 +265,12 @@ describe("the player card's action (#1200)", () => {
     const action = await actionOn(BOB, DROPPED);
     expect(action).toMatchObject({ kind: "claim", order: "rotating" });
     expect((action as { firstRun: { at: number } }).firstRun.at).toBeGreaterThan(deadline);
-    expect(await waiversOf(bob, leagueId)).toMatchObject({ type: "rotating" });
+    const claims = await waiversOf(bob, leagueId);
+    expect(claims.runs[0].at).toBeGreaterThan(deadline);
+    expect(claims).toMatchObject({ type: "reverseStandings", teams });
   });
 
-  test("S08.32, S03.11: Claims names the order of the next run, and the card the order of the run that can first take him, when a deadline falls between", async () => {
+  test("S08.32, S03.11: Claims names the order in force, and the card the order of the run that can first take him, when a deadline falls between", async () => {
     const bob = await actingAs(t, BOB);
     const { runs, windowShuts } = await waiversOf(bob, leagueId);
     // The week's last run before the deadline is still to come, but his 24 hours end after it.
