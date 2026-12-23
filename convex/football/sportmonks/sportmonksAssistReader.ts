@@ -11,7 +11,7 @@ import { nameWords } from "../../shared/foldedLetters";
 import { FEED_TYPE } from "../commentary";
 import { ASSIST_RULE, type AssistRule } from "./sportmonksAssistRule";
 import { FREE_KICK_WON_LINE, MISS_LINE, WOODWORK_LINE } from "./sportmonksCommentLines";
-import { SM_EVENT_TYPE } from "./sportmonksIds";
+import { SM_EVENT_TYPE, VAR_PENALTY_GIVEN } from "./sportmonksIds";
 import { firstNamed, looseAssister, looseReader, saysGoal } from "./sportmonksLooseLines";
 import type { SportmonksComment, SportmonksEvent, SportmonksMan } from "./sportmonksMatch";
 
@@ -183,6 +183,15 @@ export function commentaryReader(match: AssistMatchRead) {
         }
       }
       return undefined;
+    },
+    /** The side's man VAR named last on giving it a penalty before the goal, by the match's
+     *  events: the fouled man, wherever the commentary could be checked (docs/sportmonks.md). */
+    varPenalty(goal: SportmonksEvent, side: number): number | null {
+      const since = (event: SportmonksEvent) => clockOf(goal) - clockOf(event);
+      const given = match.events.findLast(
+        (event) => event.typeId === SM_EVENT_TYPE.var && event.addition === VAR_PENALTY_GIVEN && event.playerId !== null && sideOfMan.get(event.playerId) === side && since(event) >= 0 && since(event) <= PENALTY_LOOKBACK_MINUTES,
+      );
+      return given?.playerId ?? null;
     },
     /** The side's man who last won a free kick before the goal line. */
     freeKickWon(goal: Line, side: number): number | null {

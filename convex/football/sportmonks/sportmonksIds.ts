@@ -53,6 +53,9 @@ export const SM_EVENT_TYPE = {
   varCard: 1697,
 } as const;
 
+/** What a VAR event's `addition` says when it gives a penalty, naming a man of the side given it. */
+export const VAR_PENALTY_GIVEN = "Penalty awarded";
+
 /** Clubs whose short name here isn't Sportmonks' `short_code`, by that code: Coventry come as "CVC"
  *  (23 Dec 2026), where everyone writes COV, the name their first colours are held under. */
 export const SHORT_NAMES: Readonly<Record<string, string>> = { CVC: "COV" };
