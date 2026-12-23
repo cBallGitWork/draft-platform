@@ -148,8 +148,9 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   date; one it calls abandoned or awarded gets the admin's own mark (`convex/match/abandonedMatches.ts`,
   #2164), set by whichever read sees it first, and never again once he takes it back
   (`abandonedMarksTakenBack`), unless the match has a new date, which puts it back to one not yet
-  played. A played round can be read once by hand through the live tick's writer
-  (`sportmonksLive:readRound`, #2945). A goal sent with no assister takes the site's assist rules, read off that commentary, its rule and whether it is
+  played. A season's played matches are loaded by hand after a fresh start, ten a call, each locked
+  at once and dated from its kickoff, with totals, points and stars worked out once at the end
+  (`convex/football/sportmonks/sportmonksReload.ts`, #3446). A goal sent with no assister takes the site's assist rules, read off that commentary, its rule and whether it is
   settled or dubious (#2811, `convex/football/sportmonks/sportmonksAssists.ts`, pure); each live
   read stores the answers on the match's `sportmonksMatches` row as `ruledAssists`, the rules
   named in `sportmonksAssistRule.ts` so the schema needn't import the rules (#2819); each

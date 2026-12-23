@@ -250,8 +250,15 @@ has reached, checks that against the site you name, and changes nothing until it
    players and fixtures by hand:
    `npx convex run football/sportmonks/sportmonksSync:run '{"trigger":"manual"}'`. Then the
    positions: `npx convex run football/sportmonks/sportmonksPositionsSync:run '{"trigger":"manual"}'`,
-   which carries on by itself until every match is read. Check both on the feeds page before
-   closing the door again.
+   which carries on by itself until every match is read. Check both on the feeds page.
+8. Both sites, after step 7's reads: load this season's played matches with
+   `npx convex run football/sportmonks/sportmonksReload:season '{"competition":8}'` (`--prod` after
+   `run` for live). It carries on by itself, ten matches a call, and works out season totals, points
+   and stars once at the end; its last log line names any match still not locked. If it stops, run
+   the same command again: it carries on from what is held. To stop it, cancel its next step on
+   Convex's Schedules page, or load a few first with `'{"competition":8,"atMost":10}'`. On staging,
+   `npx convex run football/sportmonks/sportmonksLateStats:run '{"trigger":"manual"}'` then reads
+   any match it left, ten a run. Close the door again after.
 
 To undo an emptying before new code goes on, put back that site's own backup. Without `--prod` the
 command always lands on staging, so live's backup would overwrite staging and leave live empty:

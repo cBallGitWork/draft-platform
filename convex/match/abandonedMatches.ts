@@ -158,7 +158,7 @@ async function markUnplayed(ctx: MutationCtx, fixture: MarkedMatch, who: MarkedB
   if (takenBack !== null) await ctx.db.delete("abandonedMarksTakenBack", takenBack._id);
   const teamSheet = await dropRecords(ctx, fixture.code);
   await ctx.db.insert("abandonedMatches", { fixtureCode: fixture.code, by: who.by, at, teamSheet });
-  await lockUnplayed(ctx, fixture.code, Date.now());
+  await lockUnplayed(ctx, fixture.code, at);
   await tellLeagues(ctx, fixture, who, true, teamSheet);
   // Its gameweek may now be final, every other match in it locked (matchStats.ts).
   await askToStoreFinal(ctx, fixture.code, { onlyIfGameweekFinal: true });
@@ -215,14 +215,16 @@ async function dropRecords(ctx: MutationCtx, fixtureCode: number): Promise<numbe
   return playerCodes;
 }
 
-/** Holds the match locked with no records: over, and final, with no one having played in it. */
-async function lockUnplayed(ctx: MutationCtx, fixtureCode: number, now: number): Promise<void> {
+/** Holds the match locked with no records from `at`, when it was over: final, with no one having
+ *  played in it. One first read long after isn't locked at the read, or its gameweek would seem to
+ *  have gone final then (stats/gameweekFinals.ts). */
+async function lockUnplayed(ctx: MutationCtx, fixtureCode: number, at: number): Promise<void> {
   const status = await statusOf(ctx, fixtureCode);
   if (status === null) {
-    await ctx.db.insert("matchStatsStatus", { fixtureCode, competition: PREMIER_LEAGUE, state: "locked", fullTimeAt: now, completeAt: now, lockedAt: now, lastReadAt: now });
+    await ctx.db.insert("matchStatsStatus", { fixtureCode, competition: PREMIER_LEAGUE, state: "locked", fullTimeAt: at, completeAt: at, lockedAt: at, lastReadAt: at });
     return;
   }
-  await ctx.db.patch("matchStatsStatus", status._id, { state: "locked", completeAt: status.completeAt ?? now, lockedAt: status.lockedAt ?? now });
+  await ctx.db.patch("matchStatsStatus", status._id, { state: "locked", completeAt: status.completeAt ?? at, lockedAt: status.lockedAt ?? at });
 }
 
 /** Schedules each league's share of the mark, or of taking it back, in its own transaction, so one

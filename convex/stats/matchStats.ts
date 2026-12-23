@@ -47,11 +47,15 @@ export const matchWrites = v.object({
  *  A match marked abandoned is written nothing: it counts as never played (#904, S05.7).
  *  A match of another competition than the Premier League has its records and its place in the
  *  window written and nothing else: no league scores it yet, and season totals, points and stars
- *  are the Premier League's alone (S20.39). */
+ *  are the Premier League's alone (S20.39).
+ *  `loading`, a season's load by hand (football/sportmonks/sportmonksReload.ts), says the match is
+ *  long over: once whole it locks here, at the moment its window closed and not at the load, and
+ *  nothing follows from it, no total of a man held moved, no league, star or live score asked for: the
+ *  load's end puts the season right in one go. */
 export const upsertMatch = internalMutation({
-  args: { fixtureCode: v.number(), competition: v.number(), readAt: v.number(), records: v.array(playerMatchRecord) },
+  args: { fixtureCode: v.number(), competition: v.number(), readAt: v.number(), records: v.array(playerMatchRecord), loading: v.optional(v.boolean()) },
   returns: matchWrites,
-  handler: async (ctx, { fixtureCode, competition, readAt, records: sent }) => {
+  handler: async (ctx, { fixtureCode, competition, readAt, records: sent, loading = false }) => {
     const status = await statusOf(ctx, fixtureCode);
     const prints = await livePrintsOf(ctx, fixtureCode);
     const older = status === null ? prints?.readAt !== undefined && readAt < prints.readAt : readAt < status.lastReadAt;
@@ -86,19 +90,21 @@ export const upsertMatch = internalMutation({
     if (cutOff) await delayPoints(ctx, fixtureCode, readAt);
     else await undelayPoints(ctx, fixtureCode);
     const complete = !cutOff && isMatchComplete(records);
-    const state: State = complete ? "complete" : "provisional";
-    const firstFound = status === null ? ((await longOverBy(ctx, fixtureCode, readAt)) ?? readAt) : readAt;
+    const firstFound = status === null || loading ? ((await longOverBy(ctx, fixtureCode, readAt)) ?? readAt) : readAt;
     const fullTimeAt = status?.fullTimeAt ?? firstFound;
     const completeAt = complete ? (status?.completeAt ?? firstFound) : undefined;
-    const fields = { fixtureCode, competition, state, fullTimeAt, completeAt, lastReadAt: readAt };
+    const lockAt = completeAt === undefined ? undefined : lockTime(fullTimeAt, completeAt, await statCorrectionWindowMs(ctx));
+    const locksNow = loading && lockAt !== undefined && lockAt <= readAt;
+    const state: State = locksNow ? "locked" : complete ? "complete" : "provisional";
+    const fields = { fixtureCode, competition, state, fullTimeAt, completeAt, lastReadAt: readAt, ...(locksNow && { lockedAt: lockAt }) };
     if (status === null) await ctx.db.insert("matchStatsStatus", fields);
     else await ctx.db.patch("matchStatsStatus", status._id, fields);
-    if (completeAt !== undefined && status?.state !== "complete") {
-      const lockAt = lockTime(fullTimeAt, completeAt, await statCorrectionWindowMs(ctx));
+    if (lockAt !== undefined && !locksNow && status?.state !== "complete") {
       await ctx.scheduler.runAt(lockAt, internal.stats.matchStats.lock, { fixtureCode });
     }
     const gone = leftOut.filter((row) => row.played !== true);
-    const writes = await writeRecords(ctx, { competition, records, held, state, counted, gone });
+    const writes = await writeRecords(ctx, { competition, records, held, state, counted, gone, loading });
+    if (loading) return { state, ...writes, lateCorrections: 0 };
     // A correction or full time between live ticks moves the live scores (table/liveScores.ts).
     if (inPremierLeague({ competition }) && (writes.changed.length > 0 || status?.state !== state)) await rescoreEveryLive(ctx);
     return { state, ...writes, lateCorrections: 0 };
@@ -254,12 +260,14 @@ type RowWrite = { competition: number; records: readonly PlayerMatchRecord[]; he
  *  `gone` one deleted, and, for a Premier League match, season totals and season points moved with
  *  it. `counted` is the rows the season rows already count: the held ones, but none at a live match's full time, as its live writes counted
  *  nothing (#2006), so each of its records, a held one the read leaves out too, is counted then.
+ *  `loading` moves only the totals of a man the site doesn't hold, gone from the league before the
+ *  load, say: its end adds up every man held, and he would be short of these matches if he came back.
  *  `changed` names every man inserted or updated. */
 async function writeRecords(
   ctx: MutationCtx,
-  write: RowWrite & { counted?: HeldRows; gone?: readonly Doc<"playerMatchStats">[] },
+  write: RowWrite & { counted?: HeldRows; gone?: readonly Doc<"playerMatchStats">[]; loading?: boolean },
 ): Promise<{ inserted: number; updated: number; changed: number[] }> {
-  const { competition, records, held, counted = held, gone = [] } = write;
+  const { competition, records, held, counted = held, gone = [], loading = false } = write;
   const written = await writeRows(ctx, write);
   for (const row of gone) await ctx.db.delete("playerMatchStats", row._id);
   if (!inPremierLeague({ competition })) return written;
@@ -272,6 +280,12 @@ async function writeRecords(
   });
   // One gone never played, so only what he did unused (a booking, say) comes off, and no points.
   for (const row of gone) if (counted.has(row.playerCode)) moved.push({ playerCode: row.playerCode, fixtureCode: row.fixtureCode, before: countedStats(row), after: {} });
+  if (loading) {
+    const unheld: RecordChange[] = [];
+    for (const change of moved) if ((await playerByCode(ctx, change.playerCode)) === null) unheld.push(change);
+    await moveSeasonTotals(ctx, unheld);
+    return written;
+  }
   // Before any totals move, as their rows would hide a deployment whose older records have none.
   // Its rebuild sets every total afresh and then re-prices every season, so nobody is re-priced here.
   const rebuilding = records.length > 0 && (await rebuildTotalsIfNoneKept(ctx, records[0].fixtureCode));

@@ -119,27 +119,6 @@ test("S24.2: a goal the live tick gave a man from his stats stays his when his s
   expect(await tickOn(() => undefined)).toEqual(his);
 });
 
-test("#1422: a played round is read once, after the live tick's window", async () => {
-  const t = freshConvex();
-  await sync(t);
-  const fixture = await t.run((ctx) => ctx.db.query("fixtures").withIndex("by_code", (q) => q.eq("code", SM.oldFirm)).unique());
-  const { competition, gameweek } = fixture!;
-  const round = await t.query(live.roundMatches, { competition: competition!, gameweek: gameweek! });
-  expect(round).toContain(SM.oldFirm);
-  const held = await t.run((ctx) => ctx.db.query("fixtures").collect());
-  expect(round).toEqual(held.filter((match) => match.gameweek === gameweek).map(({ code }) => code));
-
-  // A week on, the live tick has long stopped reading the match; the round read still reads it.
-  vi.setSystemTime(Date.now() + 7 * 24 * 60 * MINUTE);
-  vi.stubGlobal("fetch", vi.fn(async () => Response.json(sportmonksLiveRead())));
-  const outcomes = await t.action(live.readRound, { competition: competition!, gameweek: gameweek! });
-  expect(outcomes).toContainEqual({ fixtureCode: SM.oldFirm, ok: true });
-  const stats = await t.run((ctx) => ctx.db.query("playerMatchStats").collect());
-  expect(stats.some(({ fixtureCode }) => fixtureCode === SM.oldFirm)).toBe(true);
-
-  await expect(t.action(live.readRound, { competition: competition!, gameweek: 999 })).rejects.toThrow("holds no matches in gameweek 999");
-});
-
 // The read that finds full time can come before Sportmonks has sent everything (S07.10, S07.13):
 // the match is read on until every man who played has his stats.
 const answers = (read: ReturnType<typeof sportmonksLiveRead>) => {

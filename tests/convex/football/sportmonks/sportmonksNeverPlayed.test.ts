@@ -108,8 +108,10 @@ describe("a match read as it is played", () => {
 
   test("S05.6: a match late stats first find abandoned is marked too, as over when it must have ended", async () => {
     await runAt("late", LEAGUE_KICKOFF + DAY_MS, liveRead(abandoned));
-    expect(await marksOf(t)).toMatchObject([{ fixtureCode: HULL_EVERTON, at: LEAGUE_KICKOFF + LIVE_WINDOW_MS }]);
-    expect(await statusOfMatch(t)).toBe("locked");
+    const over = LEAGUE_KICKOFF + LIVE_WINDOW_MS;
+    expect(await marksOf(t)).toMatchObject([{ fixtureCode: HULL_EVERTON, at: over }]);
+    // Locked then too, so a season's load dates its gameweek by it and not by the read (S14.39).
+    expect(await t.run((ctx) => ctx.db.query("matchStatsStatus").unique())).toMatchObject({ state: "locked", fullTimeAt: over, lockedAt: over });
   });
 
   test.each(UNMARKED)("S05.46: the admin's undo of an %s match stands over the next reads, its stats back, an abandoned one's score as its goals left it and an awarded one's as given", async (_, change, score) => {

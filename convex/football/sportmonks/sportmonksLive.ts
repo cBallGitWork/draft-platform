@@ -9,7 +9,6 @@ import { LIVE_WINDOW_MS } from "../../shared/dueMatches";
 import { inPremierLeague } from "../../shared/competitions";
 import { anyLiveScores } from "../../shared/liveScoreRows";
 import { recordSideMatches, type SideMatches, type SideMatchOutcome } from "../../admin/sideRuns";
-import { takeAllOrThrow } from "../../shared/cappedRead";
 import { statusOf } from "../../stats/matchStats";
 import type { PlayerMatchRecord } from "../../stats/matchRecords";
 import { ruledAssist, scoreRead, sideRunFields, sportmonksEvent, sportmonksLineupMan, sportmonksTickFields, sideMatchOutcome } from "../../schema";
@@ -147,40 +146,6 @@ async function scoreLeagues(ctx: ActionCtx, { matches, liveScoresHeld }: Infer<t
   const gameweeks = new Set(matches.filter(inPremierLeague).flatMap(({ gameweek }) => (gameweek === null ? [] : [gameweek])));
   if (gameweeks.size > 0 || liveScoresHeld) await ctx.runMutation(internal.table.liveScores.scoreEveryLeague, { gameweeks: [...gameweeks] });
 }
-
-/** The most matches of one competition read whole to find a round's: a season's 380, with room. */
-const COMPETITION_MATCHES_MOST = 2000;
-
-/** A round's matches, by Sportmonks' ids: the ones of `competition`'s gameweek not dropped. */
-export const roundMatches = internalQuery({
-  args: { competition: v.number(), gameweek: v.number() },
-  returns: v.array(v.number()),
-  handler: async (ctx, { competition, gameweek }) => {
-    const held = await takeAllOrThrow(
-      ctx.db.query("fixtures").withIndex("by_competition", (q) => q.eq("competition", competition)),
-      COMPETITION_MATCHES_MOST,
-      `Competition ${competition} holds more than ${COMPETITION_MATCHES_MOST} matches, so its gameweek ${gameweek} would be cut short`,
-    );
-    return held.filter((match) => match.gameweek === gameweek && match.droppedAt === undefined).map(({ code }) => code);
-  },
-});
-
-/** A played round read once, as the live tick reads a match being played (#1422), for a
- *  deployment whose timed jobs are off (S20.23), which never ticked through it. Run from the CLI:
- *  `npx convex run football/sportmonks/sportmonksLive:readRound '{"competition":8,"gameweek":13}'`. */
-export const readRound = internalAction({
-  args: { competition: v.number(), gameweek: v.number() },
-  returns: v.array(sideMatchOutcome),
-  handler: async (ctx, args) => {
-    const token = sportmonksToken();
-    if (token === null) throw new Error(`This deployment has no ${SPORTMONKS} token, so gameweek ${args.gameweek} can't be read`);
-    const codes = await ctx.runQuery(internal.football.sportmonks.sportmonksLive.roundMatches, args);
-    if (codes.length === 0) throw new Error(`Competition ${args.competition} holds no matches in gameweek ${args.gameweek}`);
-    const { outcome } = await tickCompetition(ctx, token, args.competition, codes, Date.now());
-    if (!outcome.ok) throw new Error(outcome.error);
-    return outcome.matches;
-  },
-});
 
 /** One competition's live matches read, `MULTI_FIXTURES_MAX` to a call, and written, with how storing
  *  each one's threshold steps and team stats went (#522). The points of each match not read, or not written, stay as

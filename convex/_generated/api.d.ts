@@ -91,6 +91,7 @@ import type * as football_sportmonks_sportmonksPositions from "../football/sport
 import type * as football_sportmonks_sportmonksPositionsSync from "../football/sportmonks/sportmonksPositionsSync.js";
 import type * as football_sportmonks_sportmonksRaw from "../football/sportmonks/sportmonksRaw.js";
 import type * as football_sportmonks_sportmonksRecording from "../football/sportmonks/sportmonksRecording.js";
+import type * as football_sportmonks_sportmonksReload from "../football/sportmonks/sportmonksReload.js";
 import type * as football_sportmonks_sportmonksStats from "../football/sportmonks/sportmonksStats.js";
 import type * as football_sportmonks_sportmonksSync from "../football/sportmonks/sportmonksSync.js";
 import type * as football_sportmonks_sportmonksTeamSheets from "../football/sportmonks/sportmonksTeamSheets.js";
@@ -584,6 +585,7 @@ declare const fullApi: ApiFromModules<{
   "football/sportmonks/sportmonksPositionsSync": typeof football_sportmonks_sportmonksPositionsSync;
   "football/sportmonks/sportmonksRaw": typeof football_sportmonks_sportmonksRaw;
   "football/sportmonks/sportmonksRecording": typeof football_sportmonks_sportmonksRecording;
+  "football/sportmonks/sportmonksReload": typeof football_sportmonks_sportmonksReload;
   "football/sportmonks/sportmonksStats": typeof football_sportmonks_sportmonksStats;
   "football/sportmonks/sportmonksSync": typeof football_sportmonks_sportmonksSync;
   "football/sportmonks/sportmonksTeamSheets": typeof football_sportmonks_sportmonksTeamSheets;
