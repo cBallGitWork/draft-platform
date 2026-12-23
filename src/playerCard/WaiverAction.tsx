@@ -65,6 +65,9 @@ export function WaiverAction({
   const fixedDrops = inSquad(fixed?.drops?.code) ? (fixed?.drops ?? null) : null;
   const whoGoes = fixed !== undefined ? (fixedDrops?.code ?? null) : choice.kind === kind && inSquad(choice.code) ? choice.code : null;
 
+  // A full squad names who goes before the button can be pressed (S08.19).
+  const mustChoose = fixed === undefined && action.kind !== "drop" && action.full && whoGoes === null;
+
   function keep() {
     setConfirming(false);
     change.clear();
@@ -132,7 +135,7 @@ export function WaiverAction({
                     <WhoGoes squad={action.squad} full={action.full} whoGoes={whoGoes} choose={setWhoGoes} />
                   </>
                 )}
-                <button type="button" disabled={change.busy || (fixed === undefined && action.full && whoGoes === null)} onClick={() => void claimOrPickUp(action.kind)} className="action">
+                <button type="button" disabled={mustChoose || change.busy} onClick={() => void claimOrPickUp(action.kind)} className={mustChoose ? "action-idle" : "action"}>
                   {fixed !== undefined ? fixed.label(action.kind, fixedDrops?.name ?? null) : action.kind === "claim" ? claimWords : pickUpWords}
                 </button>
               </>
