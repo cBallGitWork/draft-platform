@@ -48,9 +48,8 @@ function withDropped(joined: string, dropped: Extract<LeagueEvent, { kind: "play
 
 /** Why a waiver claim failed (spec/08): another team was ahead, the player claimed has left the
  *  Premier League (#1327) or has no position yet (`S08.36`), the player he named to drop was
- *  already gone or held in a trade under review (#383), the squad's limits, or it came in after the
- *  run's time and nobody won him (`S08.39`). */
-export const CLAIM_FAILURES = ["ahead", "playerGone", "noPosition", "dropGone", "dropHeld", "limits", "late"] as const;
+ *  already gone or held in a trade under review (#383), or the squad's limits. */
+export const CLAIM_FAILURES = ["ahead", "playerGone", "noPosition", "dropGone", "dropHeld", "limits"] as const;
 export type ClaimFailure = (typeof CLAIM_FAILURES)[number];
 
 /** To a manager alone when his pending claim is withdrawn as the player he claimed leaves the
@@ -71,7 +70,6 @@ export function claimFailedLetter({ playerName, dropName, why }: { playerName: s
     dropGone: `${dropName ?? "The player you named to drop"} was no longer in your squad to drop.`,
     dropHeld: `${dropName ?? "The player you named to drop"} is in a trade under review, so he couldn't be dropped.`,
     limits: `Signing ${playerName} would have broken your squad limits.`,
-    late: `Your bid came in after bids closed. ${playerName} is a free agent now, so you can still sign him.`,
   }[why];
   return { subject: `Your bid for ${playerName} failed`, body: `${because} The bid is off and your squad hasn't changed.` };
 }

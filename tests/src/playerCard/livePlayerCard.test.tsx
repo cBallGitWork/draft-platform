@@ -88,6 +88,7 @@ test("a claim on the card says the run that can first take him, judged at the mi
     kind: "claim",
     firstRun: THURSDAYS_RUN,
     squad: [],
+    closed: false,
     order: "reverseStandings",
     wonBid: false,
   });

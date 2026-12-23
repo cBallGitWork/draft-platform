@@ -63,8 +63,8 @@ test("S08.11 League home's next run is the one the claims are told: may be skipp
   const skippedIfs: (number | null | undefined)[] = [];
   const compareAt = async (now: number) => {
     const { yours } = await leagueHomeOf(caller, w.leagueId, now);
-    const { waiverRuns: runs, laterWaiverRuns: laterRuns, deadlines: gameweeks, underWay, waiversRanAt: ranAt, delayedWaiverRun: delayedRun } = yours!;
-    const run = firstRunsAt({ runs, laterRuns, gameweeks, underWay, ranAt, delayedRun }, now)(now);
+    const { waiverRuns: runs, laterWaiverRuns: laterRuns, deadlines: gameweeks, runState } = yours!;
+    const run = firstRunsAt({ runs, laterRuns, gameweeks, ...runState }, now)(now);
     expect(run, new Date(now).toISOString()).toEqual((await firstRunsOf(caller, w.leagueId, now))(now));
     skippedIfs.push(run?.skippedIf);
   };
@@ -85,8 +85,8 @@ test("S08.11 a league made mid-season, its passed deadlines not recorded yet, is
   await w.matchIs(NEXT - 1, "live");
   const caller = await actingAs(w.t, ANN);
   const now = Date.now();
-  const { waiverRuns: runs, laterWaiverRuns: laterRuns, deadlines: gameweeks, underWay, waiversRanAt: ranAt, delayedWaiverRun: delayedRun } = (await leagueHomeOf(caller, w.leagueId, now)).yours!;
-  const run = firstRunsAt({ runs, laterRuns, gameweeks, underWay, ranAt, delayedRun }, now)(now);
+  const { waiverRuns: runs, laterWaiverRuns: laterRuns, deadlines: gameweeks, runState } = (await leagueHomeOf(caller, w.leagueId, now)).yours!;
+  const run = firstRunsAt({ runs, laterRuns, gameweeks, ...runState }, now)(now);
   expect(run?.skippedIf).toBe(NEXT - 1);
   expect(run).toEqual((await firstRunsOf(caller, w.leagueId, now))(now));
 });

@@ -59,27 +59,19 @@ async function squadInRun(ctx: QueryCtx, run: Run, teamId: Id<"teams">): Promise
   return squad;
 }
 
-/** Why the claim's player can't join its team at the run, whoever else goes: already taken, gone from
- *  the Premier League, or with no position yet; null while he still can. */
-export async function outOfReach(ctx: QueryCtx, run: Run, claim: Doc<"waiverClaims">): Promise<{ why: ClaimFailure | null } | null> {
-  if (!run.claimable.has(claim.playerCode)) return { why: (await squadInRun(ctx, run, claim.teamId)).includes(claim.playerCode) ? null : "ahead" };
-  const player = await run.playerOf(claim.playerCode);
-  if (player !== null && hasLeft(player)) return { why: "playerGone" };
-  return (await run.positioned(claim.playerCode)) ? null : { why: "noPosition" };
-}
-
 /** Tries the claim for its team, making it if it stands. */
 export async function tryClaim(ctx: MutationCtx, run: Run, claim: Doc<"waiverClaims">): Promise<Tried> {
   const { league, limits, deadlines, now, at, claimable, held } = run;
   const squad = await squadInRun(ctx, run, claim.teamId);
-  const unreachable = await outOfReach(ctx, run, claim);
-  if (unreachable !== null) return { won: false, ...unreachable };
+  const onWaivers = claimable.get(claim.playerCode);
+  if (onWaivers === undefined) return { won: false, why: squad.includes(claim.playerCode) ? null : "ahead" };
+  const player = await run.playerOf(claim.playerCode);
+  if (player !== null && hasLeft(player)) return { won: false, why: "playerGone" };
+  if (!(await run.positioned(claim.playerCode))) return { won: false, why: "noPosition" };
   if (claim.dropCode !== null && !squad.includes(claim.dropCode)) return { won: false, why: "dropGone" };
   if (claim.dropCode !== null && held.has(claim.dropCode)) return { won: false, why: "dropHeld" };
   if (await joinBreaks(squad, claim.playerCode, claim.dropCode, limits)) return { won: false, why: "limits" };
 
-  const onWaivers = claimable.get(claim.playerCode);
-  if (onWaivers === undefined) throw new Error(`The run won player ${claim.playerCode} for team ${claim.teamId}, but he isn't on waivers`);
   claimable.delete(claim.playerCode);
   await ctx.db.delete("waiverPlayers", onWaivers._id);
   const drop = claim.dropCode === null ? null : await placeOf(ctx, league._id, claim.dropCode);

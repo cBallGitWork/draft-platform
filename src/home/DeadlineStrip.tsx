@@ -98,13 +98,7 @@ function Lineup({ lineup }: { lineup: NonNullable<LeagueHome["yours"]>["lineup"]
 /** The next run, or the gameweek it waits on where it may fall in that one's lock (`S08.11`), as
  *  Claims says it; and how many claims he has waiting. */
 function Claims({ yours, now }: { yours: LeagueHome["yours"]; now: number }) {
-  const run =
-    yours === null
-      ? null
-      : firstRunsAt(
-          { runs: yours.waiverRuns, laterRuns: yours.laterWaiverRuns, gameweeks: yours.deadlines, underWay: yours.underWay, ranAt: yours.waiversRanAt, delayedRun: yours.delayedWaiverRun },
-          now,
-        )(-Infinity);
+  const run = yours === null ? null : firstRunsAt({ runs: yours.waiverRuns, laterRuns: yours.laterWaiverRuns, gameweeks: yours.deadlines, ...yours.runState }, now)(-Infinity);
   if (yours === null || run === null) return noFigureWords;
   return (
     <>

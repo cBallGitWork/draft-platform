@@ -13,7 +13,7 @@ import { byKickoff, gameweekFixtures } from "../shared/fixtures";
 import { clubsByCode, playerByCode } from "../shared/players";
 import { heldOrNot, squadOf } from "../squads/squadPlace";
 import { claimsOf } from "../waivers/waiverClaims";
-import { homeRunTimesOf, runTimes } from "../waivers/waiverClock";
+import { homeRunTimesOf, runState, runTimes } from "../waivers/waiverClock";
 
 // League home's panels on the reader's own team (#1976; Craig, 13 Nov 2026, on #1976): the deadline
 // strip's Your lineup and Claims close, Your squad news, and the Premier League's gameweek with his
@@ -62,14 +62,12 @@ export const yourGameweek = v.object({
    *  its flagged starters in the pitch's order. */
   lineup: v.union(v.null(), v.object({ set: v.boolean(), flagged: v.array(flaggedStarter) })),
   /** The league's waiver run times in force, those a change brings in later, the deadlines that
-   *  bring them in, the gameweeks under way and the last run, which the screen finds the next run of at its minute
-   *  (runsAhead.ts's `firstRunsAt`). */
+   *  bring them in, and what else the screen judges the next run by at its minute (runsAhead.ts's
+   *  `firstRunsAt`). */
   waiverRuns: runTimes.fields.runs,
   laterWaiverRuns: runTimes.fields.laterRuns,
   deadlines: runTimes.fields.gameweeks,
-  underWay: runTimes.fields.underWay,
-  waiversRanAt: runTimes.fields.ranAt,
-  delayedWaiverRun: runTimes.fields.delayedRun,
+  runState,
   /** His claims waiting on a run. */
   claims: v.number(),
   /** This gameweek's matches with one of his players or his opponent's, by kickoff; none with no
@@ -99,16 +97,14 @@ export async function yourGameweekOf(
   deadlines: LeagueDeadlines,
 ): Promise<YourGameweek> {
   const squad = await heldSquad(ctx, team._id);
-  const { runs, laterRuns, gameweeks, underWay, ranAt, delayedRun } = await homeRunTimesOf(ctx, leagueId, season, deadlines);
+  const { runs, laterRuns, gameweeks, ...state } = await homeRunTimesOf(ctx, leagueId, season, deadlines);
   return {
     squadNews: squad.flatMap(newsOf),
     lineup: current === undefined ? null : await lineupOf(ctx, leagueId, team._id, current.gameweek, squad),
     waiverRuns: runs,
     laterWaiverRuns: laterRuns,
     deadlines: gameweeks,
-    underWay,
-    waiversRanAt: ranAt,
-    delayedWaiverRun: delayedRun,
+    runState: state,
     claims: (await claimsOf(ctx, leagueId, team._id)).length,
     premierLeague: current === undefined ? [] : await premierLeagueOf(ctx, current, squad),
   };

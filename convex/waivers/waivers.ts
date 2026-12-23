@@ -105,11 +105,11 @@ const cardAction = v.union(
 export type HeldCardAction = Infer<typeof cardAction>;
 /** The card's action as the screens show it: on waivers, `firstRun` is the run that can first take
  *  him, still to come, and the gameweek whose lock it may fall in (runsAhead.ts `firstRunTaking`),
- *  or null with no run times set; `order`, the bid order that run settles by (`orderAt`); `wonBid`, whether a bid the caller's team won still holds it at
+ *  or null with no run times set; `closed`, whether bids on him have closed until it is made (`bidsClosedAt`); `order`, the bid order that run settles by (`orderAt`); `wonBid`, whether a bid the caller's team won still holds it at
  *  the back of the order. */
 export type CardAction =
   | Exclude<HeldCardAction, { kind: "claim" }>
-  | (Omit<Extract<HeldCardAction, { kind: "claim" }>, "claimableFrom" | "won"> & { firstRun: RunAhead | null; order: WaiverOrderType; wonBid: boolean });
+  | (Omit<Extract<HeldCardAction, { kind: "claim" }>, "claimableFrom" | "won"> & { firstRun: RunAhead | null; closed: boolean; order: WaiverOrderType; wonBid: boolean });
 
 /** What the player card offers the caller on this player (spec/12, the player card's actions;
  *  spec/08): drop him from his own squad, claim him off waivers or pick him up as a free agent,

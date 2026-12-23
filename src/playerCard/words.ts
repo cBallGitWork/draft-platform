@@ -121,6 +121,8 @@ export const claimWords = "Bid";
 export const pickUpWords = "Sign";
 /** Where Sign or Bid would be, for a player nobody drafted who is still to go on waivers (S08.38). */
 export { undraftedHeldWords } from "../../convex/waivers/undraftedWords";
+/** There too, once bids on him have closed and until they settle (S08.39). */
+export { bidsClosedWords } from "../../convex/waivers/bidsClosedWords";
 /** With a bid or a signing, who he names to go (spec/08). */
 export const whoGoesLabel = "Drop";
 export { dropNobodyWords } from "../shared/words";

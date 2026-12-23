@@ -30,7 +30,7 @@ const SQUAD = [
   { playerCode: 2002, playerName: "Wissa" },
 ];
 /** Reverse table order, the caller's team with no win holding it at the back. */
-const REVERSE = { order: "reverseStandings", wonBid: false } as const;
+const REVERSE = { closed: false, order: "reverseStandings", wonBid: false } as const;
 const withAction = (playerCode: number, action: CardAction, waiverRefusal: string | null = null) => ({ ...HELD, actions: new Map([[playerCode, action]]), waiverRefusal });
 
 describe("a player in the manager's squad", () => {
@@ -107,12 +107,12 @@ describe("S08.32: beside the bid, when bids settle and who bids first (#2648)", 
   });
 
   it("under rotating, the last team to win a bid goes to the back", async () => {
-    openCard(RICE, withAction(RICE.code, { kind: "claim", firstRun: FIRST_RUN, squad: [], order: "rotating", wonBid: true }));
+    openCard(RICE, withAction(RICE.code, { kind: "claim", firstRun: FIRST_RUN, squad: [], closed: false, order: "rotating", wonBid: true }));
     expect(await screen.findByText(/^Bids settle .+\. Bid order rotates: the last team to win a bid goes to the back\.$/)).toBeTruthy();
   });
 
   it("a team that has won one this gameweek under reverse table order is told it goes to the back", async () => {
-    openCard(RICE, withAction(RICE.code, { kind: "claim", firstRun: FIRST_RUN, squad: [], order: "reverseStandings", wonBid: true }));
+    openCard(RICE, withAction(RICE.code, { kind: "claim", firstRun: FIRST_RUN, squad: [], closed: false, order: "reverseStandings", wonBid: true }));
     expect(await screen.findByText(/^Bids settle .+\. Bottom of the table bids first\. A team that wins a bid goes to the back until the gameweek ends\.$/)).toBeTruthy();
   });
 
