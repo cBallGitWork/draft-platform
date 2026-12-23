@@ -8,6 +8,7 @@ import { matchPath } from "../premierLeague/paths";
 import { hasKickedOff, PlayedState } from "../shared/match/PlayedState";
 import { goalsWords } from "../shared/match/words";
 import { PanelNote } from "../ui/Panel";
+import { StatusMark } from "../ui/StatusMark";
 import { FoldingPanel } from "./FoldingPanel";
 import { PanelLink } from "./PanelLink";
 import type { LeagueHome } from "./seam";
@@ -90,8 +91,8 @@ function Side({ leagueId, fixtureCode, label, men }: { leagueId: Id<"leagues">; 
   );
 }
 
-/** Each of his squad's players out or doubtful, with the feed's reason where it sends one and no
- *  chip yet (S12.8); a name opens his card. */
+/** Each of his squad's players out or doubtful, his mark first and the feed's reason where it sends
+ *  one (S12.8); a name opens his card. The words beside it say what the mark does, so it is drawn only. */
 export function SquadNewsPanel({ leagueId, news }: { leagueId: Id<"leagues">; news: Yours["squadNews"] }) {
   return (
     <FoldingPanel title={SQUAD_NEWS_TITLE}>
@@ -101,6 +102,9 @@ export function SquadNewsPanel({ leagueId, news }: { leagueId: Id<"leagues">; ne
         <ul>
           {news.map((player) => (
             <li key={player.playerCode} className="flex gap-3 border-b border-panel-rule px-3 py-2">
+              <span aria-hidden="true" className="flex shrink-0 items-center">
+                <StatusMark flag={player} className="size-3" />
+              </span>
               <Link to={playerCardPath(leagueId, player.playerCode)} className="inline-flex min-h-tap w-24 shrink-0 items-center font-semibold lg:min-h-0">
                 {player.name}
               </Link>
