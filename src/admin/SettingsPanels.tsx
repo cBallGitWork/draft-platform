@@ -66,7 +66,7 @@ export function ApproveMode({ queue, seam, change }: PanelProps) {
           labelShown={false}
           disabled={change.busy}
         />
-        <p>{modeWords}</p>
+        <p className="text-soft">{modeWords}</p>
       </div>
     </Panel>
   );
