@@ -218,7 +218,7 @@ describe("the card's head (#1027)", () => {
   });
 
   it("a free agent offers Pick up in place of a trade", async () => {
-    openCard(RICE, { ...HELD, actions: new Map([[RICE.code, { kind: "pickUp", squad: [] }]]) });
+    openCard(RICE, { ...HELD, actions: new Map([[RICE.code, { kind: "pickUp", squad: [], full: false }]]) });
     const head = await headOf(RICE);
     expect(head.getAllByRole("button").map((button) => button.textContent)).toEqual([backWords, addToShortlistWords, sendScoutWords, pickUpWords]);
     expect(head.queryByRole("link", { name: offerTradeWords })).toBeNull();

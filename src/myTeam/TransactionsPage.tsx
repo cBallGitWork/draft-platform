@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
+import { squadIsFull } from "../../convex/leagues/leagueLimits";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { Loading, PageSection, PanelNote, Problem } from "../ui/Panel";
 import { useChange } from "../shared/useChange";
@@ -79,6 +80,7 @@ function TransactionsBody({ league, teamName, seam }: { league: LeagueSummary; t
             rank={index + 1}
             clash={clashOf(group, index)}
             squad={squad?.players.map(({ code, name }) => ({ code, name })) ?? []}
+            full={squad !== undefined && squad !== null && squadIsFull(squad.players.length, squad.squadMaximum)}
             open={open}
             canRank={canRank(waivers)}
             busy={change.busy}

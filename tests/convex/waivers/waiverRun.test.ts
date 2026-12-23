@@ -50,10 +50,11 @@ describe("a run", () => {
   });
 
   test("a claim that would break the squad's limits is refused", async () => {
-    await changeEveryRules(w.t, w.leagueId, () => rulesWith({ squad: { ...HELD_FIRST_RULES.squad, size: { minimum: 11, maximum: SQUAD.length } } }));
     await w.onWaivers([SAKA, PALMER]);
     await w.claim(ANN, SAKA);
     await w.claim(ANN, PALMER, ANNS_FIRST_DROP);
+    // Her squad is full only since she put them in.
+    await changeEveryRules(w.t, w.leagueId, () => rulesWith({ squad: { ...HELD_FIRST_RULES.squad, size: { minimum: 11, maximum: SQUAD.length } } }));
     await w.runWaivers();
 
     expect(await w.stateOf(SAKA)).toEqual({ kind: "freeAgent" });

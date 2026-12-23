@@ -61,7 +61,7 @@ export const failsIfWords = (rank: number) => `Fails if bid ${rank} goes through
 export const claimPanelTitle = (rank: number) => `Bid ${rank}`;
 export const claimInLabel = "In";
 export const dropLabel = "Out";
-export { dropNobodyWords } from "../../shared/words";
+export { chooseDropWords, dropNobodyWords } from "../../shared/words";
 export const moveUpWords = "Move up";
 export const moveDownWords = "Move down";
 export { withdrawWords } from "../../shared/controls/words";

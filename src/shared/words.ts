@@ -146,7 +146,9 @@ export const BIDS_SETTLE_TITLE = "Bids settle";
 export const bottomBidsFirstWords = "Bottom of the table bids first.";
 export const bidsWord = (bids: number) => (bids === 1 ? "bid" : "bids");
 /** The drop box's first choice, on a waiting bid and the player card's bid alike: the player comes in and nobody goes. */
-export const dropNobodyWords = "Nobody, I have room";
+export const dropNobodyWords = "Nobody";
+/** Its first choice once the squad is full, until he names who goes (`S08.19`). */
+export const chooseDropWords = "Choose who to drop";
 /** Between the items of a short list in a line: a player's positions, "DM, CM". */
 export const listSeparator = ", ";
 /** How a list of moves runs, on the league's News tab and My team's history alike. */

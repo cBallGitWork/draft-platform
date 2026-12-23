@@ -20,6 +20,9 @@ export const MOST_IN_SQUAD = 25;
 /** Whether a squad holds more than MOST_IN_SQUAD: the one check a claim, a pickup and a trade
  *  are refused on, whatever the league's own maximum. */
 export const overMostInSquad = (squad: readonly unknown[]): boolean => squad.length > MOST_IN_SQUAD;
+/** Whether a squad of `size` holds as many as the league allows, `maximum` (MOST_IN_SQUAD with no
+ *  limit), so a bid or a signing must name who goes (`S08.19`): the server's check and the screens'. */
+export const squadIsFull = (size: number, maximum: number | null): boolean => size >= (maximum ?? MOST_IN_SQUAD);
 /** The Premier League's clubs, a fixed fact of the competition: a club maximum times these is the
  *  most players a squad can draw on, so a squad maximum above it is refused when saved (#1462). */
 export const PREMIER_LEAGUE_CLUBS = 20;
