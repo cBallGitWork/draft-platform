@@ -37,6 +37,9 @@ export type ScoutingSeam = ShortlistSeam & QueueFromShortlist & ScoutsSeam & Wai
   /** The selected player's per-90 figures and percentiles over the list's period, the list's stat
    *  (or null) among them, live (a hook): undefined while they load. */
   usePer90(leagueId: Id<"leagues">, playerCode: number, stat: string | null, period: Period): Per90Panel | undefined;
+  /** Keeps what `usePer90` ranks a player among open while `open` (a hook): called above his panel,
+   *  which is drawn afresh for each player, so the next one selected isn't sent it all again. */
+  useKeepPer90(leagueId: Id<"leagues">, stat: string | null, period: Period, open: boolean): void;
   /** The players the filters keep, in the sort's order, each with his figures over `period` (the
    *  season when left out, as the draft room asks) and his total there of the shown stat (a
    *  catalogue key, an own stat's of the site's set, or null for none), every club for the club

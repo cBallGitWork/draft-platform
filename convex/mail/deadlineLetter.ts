@@ -16,7 +16,9 @@ import { STARTER_COUNT } from "../lineup/lineup";
 import { LINEUP_DUE_BEFORE_DEADLINE_MS } from "../lineup/lineupLimits";
 import { lineupInGameweek } from "../lineup/lineups";
 import { scheduleEveryLeague } from "../shared/cappedRead";
+import { logFailure } from "../shared/errors";
 import { teamsOf } from "../shared/leagueAccess";
+import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
 import { deadlineLetter } from "./deadlineLetterWords";
 import type { LineupStanding } from "./letterShape";
 import { fileLetter } from "./letters";
@@ -90,22 +92,31 @@ export const fileLeague = internalMutation({
 /** Keeps on each of the league's `gameweek` deadline letters its deadline as it passed and how the
  *  lineup stood then (Craig, 10 Dec 2026, on #2971: "the lineup line as it locked"). Away mode's
  *  step at the deadline asks for it once done (../lineup/autoTeam.ts `atDeadline`), so it reads
- *  the lineups that step set. */
+ *  the lineups that step set. A team that can't be read keeps nothing and never stops the others:
+ *  it is logged, and the admin emailed (S15.15). */
 export const keepStood = internalMutation({
   args: { leagueId: v.id("leagues"), gameweek: v.number() },
   returns: v.null(),
   handler: async (ctx, { leagueId, gameweek }) => {
+    const league = await ctx.db.get("leagues", leagueId);
     const passed = await passedDeadlineOf(ctx, leagueId, gameweek);
-    if (passed === null) return null;
+    if (league === null || passed === null) return null;
+    const failures: string[] = [];
     for (const team of await teamsOf(ctx, leagueId)) {
-      const letter = await ctx.db
-        .query("letters")
-        .withIndex("by_teamId_and_gameweek", (q) => q.eq("deadline.teamId", team._id).eq("deadline.gameweek", gameweek))
-        .first();
-      if (letter?.deadline === undefined || letter.deadline.stood !== undefined) continue;
-      const stood = await lineupStandingOf(ctx, leagueId, team._id, gameweek);
-      if (stood !== null) await ctx.db.patch("letters", letter._id, { deadline: { ...letter.deadline, at: passed, stood } });
+      try {
+        const letter = await ctx.db
+          .query("letters")
+          .withIndex("by_teamId_and_gameweek", (q) => q.eq("deadline.teamId", team._id).eq("deadline.gameweek", gameweek))
+          .first();
+        if (letter?.deadline === undefined || letter.deadline.stood !== undefined) continue;
+        const stood = await lineupStandingOf(ctx, leagueId, team._id, gameweek);
+        if (stood !== null) await ctx.db.patch("letters", letter._id, { deadline: { ...letter.deadline, at: passed, stood } });
+      } catch (error: unknown) {
+        const what = `How ${team.name}'s lineup (team ${team._id}) locked in gameweek ${gameweek} couldn't be kept on its deadline letter`;
+        failures.push(`Gameweek ${gameweek}, ${team.name}: ${logFailure(what, error)}`);
+      }
     }
+    if (failures.length > 0) await emailLeagueJobFailed(ctx, "deadlineLetters", league, { at: Date.now(), failure: failures.join("\n") });
     return null;
   },
 });

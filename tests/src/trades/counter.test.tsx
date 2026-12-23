@@ -80,7 +80,11 @@ describe("a counter", () => {
     app.trades.showView({ ...quietTrades, teams: [mine, { ...theirs, onAutoTeam: true }, third] });
     expect(screen.getByText(partnerCantTradeWords("Team 2"))).toBeTruthy();
     expect(screen.queryByRole("combobox", { name: partnerLabel })).toBeNull();
-    expect(screen.getByRole<HTMLButtonElement>("button", { name: sendCounterWords }).disabled).toBe(true);
+    const send = screen.getByRole<HTMLButtonElement>("button", { name: sendCounterWords });
+    expect(send.disabled).toBe(true);
+    // Its players are still ticked, but it can't be sent, so it is drawn as any idle button is.
+    expect((await box("Team 1", SAKA.name)).checked).toBe(true);
+    expect(send.className).toBe("action-idle");
   });
 
   describe("to a pick offer (#1471)", () => {

@@ -84,7 +84,7 @@ export const ofClub = query({
     const flags = new Map(await Promise.all((await currentPlayersAt(ctx, clubCode)).map(async (player) => [player.code, await flagOf(ctx, player)] as const)));
     const codes = players.map(({ code }) => code);
     const ownerOf = await ownersIn(ctx, leagueId);
-    const onWaiversOf = await onWaiversIn(ctx, leagueId);
+    const onWaiversOf = await onWaiversIn(ctx, leagueId, ownerOf);
     const how = await howPositionsCount(ctx, leagueId);
     const { lastSeason, pointsOf } = await shownSeasonPoints(ctx, leagueId, codes);
     const season = await newestSeasonWithTotals(ctx);
@@ -109,7 +109,7 @@ export const ofClub = query({
         positions,
         group: squadGroupOf(positions),
         ownerTeamName: ownerOf.get(player.code) ?? null,
-        onWaivers: onWaiversOf.has(player.code),
+        onWaivers: onWaiversOf(player.code) !== null,
         seasonPoints: pointsOf(player.code, pricedAt, line),
         lastGameweeks: pointsIn.map((of) => of(player.code, pricedAt, line)),
         starts: totals[STARTS_STAT] ?? 0,

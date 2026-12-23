@@ -88,6 +88,7 @@ function PlayersTab({ league, seam }: { league: LeagueSummary; seam: ScoutingSea
   const comparison = seam.useComparison(league.leagueId, compare.kind === "two" ? compare.codes : null, stat?.stat ?? null, period);
   const compareTwo = (first: number, second: number, yours: boolean) => setCompare({ kind: "two", codes: [first, second], yours });
   const shownSelected = liveSelected(selected, list);
+  seam.useKeepPer90(league.leagueId, stat?.stat ?? null, period, shownSelected !== null);
   const players = list === undefined ? undefined : namedPlayers(list.players, name);
 
   const select = (player: ListedPlayer) => {

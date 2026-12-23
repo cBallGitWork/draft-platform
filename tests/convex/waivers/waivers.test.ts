@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { londonOffset } from "../../../convex/shared/moments";
 import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
 import { claimRefusals } from "../../../convex/waivers/waiverClaims";
 import { dropRefusals } from "../../../convex/waivers/waivers";
 import { WAIVER_MS } from "../../../convex/waivers/waiverLimits";
+import { DATE_DAYS } from "../../../convex/waivers/waiverTimes";
 import { playerLeaves } from "../../support/convex/draftLists.harness";
 import { changeRules, HELD_FIRST_RULES, rulesWith } from "../../support/convex/leagueRules.harness";
 import { actingAs, adminCreatesLeague, COMMISSIONER, eventsIn, TEST_LEAGUE_TEAMS, type TestConvex, ANN, BOB, TEAM_1 } from "../../support/convex/leagues.harness";
@@ -275,6 +277,29 @@ describe("the player card's action (#1200)", () => {
     expect(runs[1].at).toBeLessThan(windowShuts!.at);
     expect(await waiversOf(bob, leagueId)).toMatchObject({ type: "reverseStandings" });
     expect(await actionOn(BOB, DROPPED)).toMatchObject({ kind: "claim", order: "rotating" });
+  });
+
+  test("S08.34, S03.11: changed run times show from the next deadline, on the card and in Claims, and those in force until it", async () => {
+    const bob = await actingAs(t, BOB);
+    const { runs, windowShuts } = await waiversOf(bob, leagueId);
+    const [firstRun, lastRun] = runs.map(({ at }) => at);
+    const deadline = windowShuts!.at;
+    expect(lastRun).toBeLessThan(deadline);
+    vi.setSystemTime(firstRun - HOUR_MS);
+    await w.onWaivers([FREE_AGENT], firstRun);
+    await holdPlayers(t, [FREE_AGENT]);
+    // An hour after the deadline, days before the times in force would next run.
+    const newRun = deadline + HOUR_MS;
+    const ukClock = new Date(newRun + londonOffset(newRun));
+    const newRuns = [{ day: DATE_DAYS[ukClock.getUTCDay()], hour: ukClock.getUTCHours(), minute: ukClock.getUTCMinutes() }];
+    await changeRules(t, leagueId, rulesWith({ waivers: { ...HELD_FIRST_RULES.waivers, runs: newRuns } }));
+
+    // Before the deadline the runs are those managers were shown.
+    expect(await actionOn(BOB, FREE_AGENT)).toMatchObject({ kind: "claim", firstRun: { at: firstRun, skippedIf: null } });
+    // Past the last of them, his first run is the changed time's, after the deadline.
+    expect(await actionOn(BOB, FREE_AGENT, lastRun + 1)).toMatchObject({ kind: "claim", firstRun: { at: newRun, skippedIf: NEXT } });
+    expect((await waiversOf(bob, leagueId)).runs.map(({ at }) => at)).toEqual([firstRun, lastRun, newRun]);
+    expect((await waiversOf(bob, leagueId, lastRun + 1)).runs.map(({ at }) => at)).toEqual([newRun]);
   });
 
   test("is nothing for the commissioner, who runs no team", async () => {
