@@ -51,8 +51,9 @@ const storedIn = async (t: TestConvex, gameweek: number, emailOf: Map<Id<"teams"
 /** The league's deadline, under the first rules, for a gameweek whose one match kicks off at `kickoff`. */
 export const firstRulesDeadline =(kickoff: number) => kickoff - FIRST_RULES.deadline.minutesBeforeFirstKickoff * MINUTE_MS;
 
-/** Hull v Everton again in `gameweek`, coded `code`, held as the football sync holds a fixture. */
-export const holdHullEverton = (t: TestConvex, gameweek: number, code: number, kickoff: number) =>
+/** Hull v Everton again in `gameweek`, coded `code`, held as the football sync holds a fixture:
+ *  with no `kickoff`, postponed there. */
+export const holdHullEverton = (t: TestConvex, gameweek: number, code: number, kickoff: number | null) =>
   t.run(async (ctx) => {
     await ctx.db.insert("fixtures", { code, gameweek, homeClubCode: HULL, awayClubCode: EVERTON, kickoff });
     await keepGameweekKickoffs(ctx, [gameweek]);

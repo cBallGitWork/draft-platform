@@ -1,8 +1,19 @@
 import { describe, expect, test } from "vitest";
+import { recordPassedDeadlines } from "../../../convex/gameweeks/deadlineRecorder";
+import { seasonGameweekCount } from "../../../convex/gameweeks/seasonGameweeks";
+import { seasonGameweeks } from "../../../convex/gameweeks/usedGameweeks";
+import { WEEK_MS } from "../../../convex/shared/time";
 import { managerOfTheMonth, monthOf, monthsToAward } from "../../../convex/table/awards";
 import { managerOfTheMonthLetter } from "../../../convex/table/awardWords";
 import type { GameweekFixtures } from "../../../convex/table/roundRobin";
 import type { GameweekScores } from "../../../convex/table/standings";
+import { GAMEWEEK, LEAGUE_KICKOFF, scoresLeague, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
+import { fullTimeRecords, lockMatch, storeLeague } from "../../support/convex/gameweekScoresMatch.harness";
+import { setUsed } from "../../support/convex/leagueRules.harness";
+import { HULL_EVERTON } from "../../support/convex/matchStats.harness";
+import { fakeClaude } from "../../support/convex/scouts.harness";
+import { holdHullEverton, playedAndLocked } from "../../support/convex/seasonChain.harness";
+import { everyJobRuns } from "../../support/convex/test.harness";
 
 // Manager of the Month (spec/09, Awards; #2677): the most points over the gameweeks that start in
 // the month on UK time, level teams split by the league's tie-breaks over that month's games, and
@@ -71,6 +82,7 @@ describe("the months to award", () => {
   ]);
   const deadlineIn = (gameweek: number) => deadlines.get(gameweek) ?? null;
   const allFinal = () => true;
+  const OCTOBER = { month: "2026-10", gameweeks: [1, 2] };
 
   test("S09.10: a gameweek's month is the one its start falls in on UK time", () => {
     expect(monthOf(OCT_LATE)).toBe("2026-10");
@@ -78,16 +90,16 @@ describe("the months to award", () => {
   });
 
   test("S09.5: a month is awarded once its gameweeks are final and the next starts in a later month", () => {
-    expect(monthsToAward([1, 2, 3, 4], deadlineIn, allFinal, [2])).toEqual([{ month: "2026-10", gameweeks: [1, 2] }]);
+    expect(monthsToAward([1, 2, 3, 4], deadlineIn, allFinal)).toEqual([OCTOBER]);
     // Gameweek 1 not final yet: October waits.
-    expect(monthsToAward([1, 2, 3, 4], deadlineIn, (gameweek) => gameweek !== 1, [2])).toEqual([]);
+    expect(monthsToAward([1, 2, 3, 4], deadlineIn, (gameweek) => gameweek !== 1)).toEqual([]);
   });
 
   test("S09.7: a month in which no gameweek starts is never awarded", () => {
     // November has no gameweek: December's gameweek 3 awards none for it, and waits on gameweek 4's start.
-    expect(monthsToAward([1, 2, 3, 4], deadlineIn, allFinal, [3])).toEqual([]);
+    expect(monthsToAward([1, 2, 3, 4], deadlineIn, allFinal)).toEqual([OCTOBER]);
     // The league's last gameweek ends its month.
-    expect(monthsToAward([1, 2, 3], deadlineIn, allFinal, [3])).toEqual([{ month: "2026-12", gameweeks: [3] }]);
+    expect(monthsToAward([1, 2, 3], deadlineIn, allFinal)).toEqual([OCTOBER, { month: "2026-12", gameweeks: [3] }]);
   });
 
   test("S09.5: Mail names the team, the month and its points", () => {
@@ -102,5 +114,86 @@ describe("the months to award", () => {
     const { body } = managerOfTheMonthLetter("Ann's XI", "2026-10", 9, true);
     expect(body).toContain("table points");
     expect(body).toContain("with 9.");
+  });
+});
+
+describe("the awards a store gives", () => {
+  /** The scores league playing no gameweek after `last`. */
+  async function leagueUpTo(last: number) {
+    const league = await scoresLeague();
+    await league.t.run(async (ctx) => {
+      const unusedGameweeks = seasonGameweeks(await seasonGameweekCount(ctx)).filter((gameweek) => gameweek > last);
+      await ctx.db.patch("leagues", league.leagueId, { unusedGameweeks });
+    });
+    fakeClaude();
+    return league;
+  }
+  const awardsOf = ({ t }: ScoresLeague) => t.run((ctx) => ctx.db.query("awards").collect());
+  const monthsOf = async (league: ScoresLeague) => (await awardsOf(league)).flatMap((award) => ("month" in award ? [award.month] : []));
+
+  test("S09.5: a month held back by its next gameweek is awarded at the next store once that gameweek is unticked", async () => {
+    const [NEXT, LAST] = [GAMEWEEK + 1, GAMEWEEK + 2];
+    const league = await leagueUpTo(LAST);
+    const { t, leagueId } = league;
+    await t.run((ctx) => ctx.db.patch("leagues", leagueId, { scoringStart: GAMEWEEK }));
+    // Gameweek 6 is played on 27 October; gameweek 7, on the 31st, holds October back.
+    const lastKickoff = Date.parse("2026-11-07T15:00:00Z");
+    await holdHullEverton(t, NEXT, 7001, Date.parse("2026-10-31T15:00:00Z"));
+    await holdHullEverton(t, LAST, 8001, lastKickoff);
+    await fullTimeRecords(league);
+    await lockMatch(league);
+    await storeLeague(league);
+    expect(await monthsOf(league)).toEqual([]);
+
+    await setUsed(t, leagueId, NEXT, false);
+    await playedAndLocked(t, 8001, lastKickoff);
+    await t.run((ctx) => recordPassedDeadlines(ctx));
+    await storeLeague(league);
+    expect(await monthsOf(league)).toEqual(["2026-10", "2026-11"]);
+  });
+
+  test("S09.5, S09.7: a wholly postponed gameweek holds neither award once a later one is final, but does until then", async () => {
+    const [BLANK, LAST] = [GAMEWEEK + 1, GAMEWEEK + 2];
+    const league = await leagueUpTo(LAST);
+    const { t, leagueId } = league;
+    await t.run((ctx) => ctx.db.patch("leagues", leagueId, { scoringStart: GAMEWEEK }));
+    const lastKickoff = Date.parse("2026-11-07T15:00:00Z");
+    await holdHullEverton(t, BLANK, 7001, null);
+    await holdHullEverton(t, LAST, 8001, lastKickoff);
+    await fullTimeRecords(league);
+    await lockMatch(league);
+    await storeLeague(league);
+    await everyJobRuns(t);
+    // Gameweek 7 could still be given a date in October, before gameweek 8.
+    expect(await awardsOf(league)).toEqual([]);
+
+    await playedAndLocked(t, 8001, lastKickoff);
+    await t.run((ctx) => recordPassedDeadlines(ctx));
+    await storeLeague(league);
+    await everyJobRuns(t);
+    expect(await monthsOf(league)).toEqual(["2026-10", "2026-11"]);
+    expect((await awardsOf(league)).filter((award) => "playerCode" in award)).toHaveLength(1);
+  });
+
+  test("S09.5, S09.12: a league made mid-season, with no scoring start set, gets its first month's award and its Player of the Season", async () => {
+    const league = await leagueUpTo(GAMEWEEK);
+    const { t } = league;
+    // A match a week in the gameweeks before; gameweek 5's, on 13 October, is before the league was made.
+    const codeOf = (gameweek: number) => 5000 + gameweek;
+    for (let gameweek = 1; gameweek < GAMEWEEK; gameweek += 1) {
+      await holdHullEverton(t, gameweek, codeOf(gameweek), LEAGUE_KICKOFF - (GAMEWEEK - gameweek + 1) * WEEK_MS);
+    }
+    await fullTimeRecords(league);
+    // Gameweek 5's match was played too, by the same men with the same lines.
+    await t.run(async (ctx) => {
+      const records = await ctx.db.query("playerMatchStats").withIndex("by_fixtureCode_and_playerCode", (q) => q.eq("fixtureCode", HULL_EVERTON)).collect();
+      for (const { _id, _creationTime, ...record } of records) await ctx.db.insert("playerMatchStats", { ...record, fixtureCode: codeOf(GAMEWEEK - 1) });
+    });
+    await lockMatch(league);
+    await storeLeague(league);
+    await everyJobRuns(t);
+    expect(await monthsOf(league)).toEqual(["2026-10"]);
+    // Only gameweek 6 counts: one game, not two.
+    expect((await awardsOf(league)).filter((award) => "playerCode" in award)).toEqual([expect.objectContaining({ games: 1 })]);
   });
 });

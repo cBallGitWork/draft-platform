@@ -5,16 +5,16 @@
 import type { WaiverOrderType } from "../../../convex/rules/leagueRulesShape";
 import type { RunAhead } from "../../../convex/waivers/runsAhead";
 import { placeWords, pointsShort } from "../header/words";
-import { BID_ORDER_TITLE, BIDS_SETTLE_TITLE, bidsWord } from "../../shared/words";
+import { BID_ORDER_TITLE, BIDS_SETTLE_TITLE, bidsWord, everyTeamWords, seasonPointsHead } from "../../shared/words";
 import { capitalised } from "../../../convex/shared/moments";
 import { afterLastMatchWords, gameweekShort, weekdayTimeWords, weekdayWords, whenWords } from "../../shared/when/words";
 
-export { placeWords, pointsShort };
+export { pointsShort };
 
 export const PENDING_CLAIMS_TITLE = "Bids waiting";
 export const CLAIMS_TITLE = "Bids";
 export const HISTORY_TITLE = "History";
-export const newestFirstWords = "Newest first";
+export { newestFirstWords } from "../../shared/words";
 /** The waiting bids' count, as their plate says it: "3". */
 export const claimsCountWords = (claims: number) => `${claims}`;
 export const noClaimsWords = "No bids waiting.";
@@ -30,7 +30,7 @@ export const claimColumns = {
   rank: { short: "Priority", long: "Your order for bids that settle together" },
   positions: { short: "Pos", long: "Positions" },
   claim: { short: "Bid", long: "The player you bid for" },
-  points: { short: "Pts", long: "Points this season" },
+  points: seasonPointsHead,
   run: { short: "Settles", long: "When bids on him first settle" },
   drop: { short: "Drop", long: "Who you drop if it goes through" },
   /** The manager's own claims say Claim and Drop as In and Out (the team-transactions picture,
@@ -71,7 +71,7 @@ export const failsIfWords = (rank: number) => `Fails if bid ${rank} goes through
 export const claimPanelTitle = (rank: number) => `Bid ${rank}`;
 export const claimInLabel = "In";
 export const dropLabel = "Out";
-export const dropNobodyWords = "Nobody, I have room";
+export { dropNobodyWords } from "../../shared/words";
 export const moveUpWords = "Move up";
 export const moveDownWords = "Move down";
 export { withdrawWords } from "../../shared/controls/words";
@@ -85,7 +85,7 @@ export const claimFailedWords = "That bid couldn't be changed. Try again.";
 /** The commissioner's switch between his own claims and every team's. */
 export const claimsViews = ["mine", "everyTeam"] as const;
 export type ClaimsView = (typeof claimsViews)[number];
-export const claimsViewWords: Record<ClaimsView, string> = { mine: "Mine", everyTeam: "Every team" };
+export const claimsViewWords: Record<ClaimsView, string> = { mine: "Mine", everyTeam: everyTeamWords };
 export const claimsViewLabel = "Whose bids";
 /** A team's group under Every team: "1st in the waiver order, 1 claim". */
 export const teamGroupWords = (place: number | null, claims: number) =>

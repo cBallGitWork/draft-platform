@@ -83,14 +83,20 @@ export function setOf(version: Doc<"siteScoring"> | undefined): StoredScoringSet
  *  set before any. What Player scoring shows and Scouting ranks by; `siteScoringAt` is the one in
  *  force. */
 export async function latestSiteScoring(ctx: QueryCtx): Promise<StoredScoringSet> {
-  return setOf((await siteVersions(ctx)).at(-1));
+  return setOf((await ctx.db.query("siteScoring").withIndex("by_takesEffectAt").order("desc").first()) ?? undefined);
 }
 
 /** The site's scoring set in force at `at`: the newest version to take effect by then, the first
  *  set before any. What stars price every match under, whichever gameweek it was (Craig, 1 Nov
- *  2026: today's scoring, so a patch re-rates everyone). */
+ *  2026: today's scoring, so a patch re-rates everyone). Read through the index, one version alone:
+ *  its `lte` is `inForceAt`'s rule, which a query range can't call. */
 export async function siteScoringAt(ctx: QueryCtx, at: number): Promise<StoredScoringSet> {
-  return setOf(inForceAt(await siteVersions(ctx), at));
+  const inForce = await ctx.db
+    .query("siteScoring")
+    .withIndex("by_takesEffectAt", (q) => q.lte("takesEffectAt", at))
+    .order("desc")
+    .first();
+  return setOf(inForce ?? undefined);
 }
 
 /** The set in force for a read with no gameweek to price by, such as last season's matches, which a
@@ -158,7 +164,7 @@ export function versionInGameweek<Version extends Kinded>(
 }
 
 /** Each gameweek with a kickoff time's moments, read once, and the starts and kickoffs they came
- *  from. A fix stops reaching a gameweek when it first went final (matchStats.ts records it), and
+ *  from. A fix stops reaching a gameweek when it first went final (stats/gameweekFinals.ts records it), and
  *  never before. */
 async function gameweekMoments(ctx: QueryCtx) {
   const matches = await scheduledMatches(ctx);

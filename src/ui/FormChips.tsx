@@ -17,7 +17,7 @@ const LIVE = "text-fact outline -outline-offset-1 outline-muted";
  *  result's colour, the whole set named for screen readers; a dash before any result. `live` draws the
  *  last as an outline while its gameweek may still move (the table's live picture). */
 export function FormChips({ form, live = false }: { form: readonly Result[]; live?: boolean }) {
-  if (form.length === 0) return <span className="text-muted">{noFigureWords}</span>;
+  if (form.length === 0) return <span className="text-muted one-ink:text-inherit">{noFigureWords}</span>;
   const lastLive = (index: number) => live && index === form.length - 1;
   return (
     <span role="img" aria-label={live ? liveFormLabel(form) : formLabel(form)} className="inline-flex gap-1">

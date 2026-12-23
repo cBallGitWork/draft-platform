@@ -35,6 +35,8 @@ import {
 import { signInWords } from "../../../src/signIn/words";
 import { expectColumnHeads } from "../../support/src/columnHeads";
 
+const requestId = (id: string) => id as Id<"joinRequests">;
+
 describe("someone signed in, in no league", () => {
   it.each(["/", MY_TEAM_PATH, SIGN_IN_PATH])("opening %s sees their leagues page, saying they're in none", async (path) => {
     const app = openApp(path, newcomer);
@@ -79,10 +81,17 @@ describe("someone signed in, in no league", () => {
   });
 
   it("sees each league they asked to join waiting for its commissioner (spec/13, Joining)", async () => {
-    openApp(LEAGUES_PATH, newcomer, { joining: { waitingRequests: [{ leagueName: "Sunday Funday" }] } });
+    openApp(LEAGUES_PATH, newcomer, { joining: { waitingRequests: [{ requestId: requestId("1"), leagueName: "Sunday Funday" }] } });
     const panel = await screen.findByRole("region", { name: yourJoinRequestWords.title });
     expect(within(panel).getByText("Sunday Funday")).toBeTruthy();
     expect(within(panel).getByText(yourJoinRequestWords.waiting)).toBeTruthy();
+  });
+
+  it("sees two leagues of the same name they asked to join, each on its own row", async () => {
+    const waitingRequests = ["1", "2"].map((id) => ({ requestId: requestId(id), leagueName: "Sunday League" }));
+    openApp(LEAGUES_PATH, newcomer, { joining: { waitingRequests } });
+    const panel = await screen.findByRole("region", { name: yourJoinRequestWords.title });
+    expect(within(panel).getAllByText("Sunday League")).toHaveLength(2);
   });
 
   it("sees a Main menu of only their leagues and Mail, no section tabs, no Create a league, and can sign out", async () => {

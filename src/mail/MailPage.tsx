@@ -60,7 +60,8 @@ type Reading = { letter: Id<"letters"> } | "writing" | null;
  *  opening the next page, split All | Needs you | Unread (S16.3), Needs you opening on the manager's doubtful or out `starters`, each opening Tactics
  *  (S16.7); the one selected open on the right, which marks it read; and, for whoever runs a league, Write
  *  to the league on the plate, opening the letter to write there. `opened` is a letter the address
- *  names, open from the start (a screen's Mail widget links to it). */
+ *  names, opened whenever the address changes to it (a screen's Mail widget and the top bar's next
+ *  job link to one). */
 export function MailPage({
   mail,
   leagueId,
@@ -84,6 +85,12 @@ export function MailPage({
 }) {
   const [tab, choose] = useState<MailTab>("all");
   const [reading, read] = useState<Reading>(opened === undefined ? null : { letter: opened });
+  // The page stays up as the address changes letter, so each newly named one is opened as it comes.
+  const [followed, follow] = useState(opened);
+  if (followed !== opened) {
+    follow(opened);
+    if (opened !== undefined) read({ letter: opened });
+  }
   const pages = mail.useLetters(leagueId);
   const letters = pages?.letters;
   const openId = reading !== null && reading !== "writing" ? reading.letter : null;
@@ -136,7 +143,7 @@ export function MailPage({
           )}
         </Panel>
         {reading === "writing" ? (
-          <WriteToLeague leagues={writableLeagues} cut={leaguesCut} writeToLeague={mail.writeToLeague} />
+          <WriteToLeague leagues={writableLeagues} picked={leagueId} cut={leaguesCut} writeToLeague={mail.writeToLeague} />
         ) : openLetter ? (
           <OpenLetter letter={openLetter} inLeague={inLeague} mail={mail} />
         ) : (

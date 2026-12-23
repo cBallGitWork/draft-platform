@@ -3,7 +3,7 @@ import { recordedGameweeksOf, recordGameweekFinal, recordGameweekStarts } from "
 import { scheduledMatches } from "../gameweeks/leagueDeadlines";
 
 // When each gameweek first went final, which a scoring fix stops reaching it at (siteVersions.ts's
-// `versionInGameweek`; spec/14 S14.39, S14.41). The match locks record it (stats/matchStats.ts),
+// `versionInGameweek`; spec/14 S14.39, S14.41). The match locks record it (stats/gameweekFinals.ts),
 // kept on the gameweek's recorded start (gameweeks/gameweekStarts.ts).
 
 /** Records that `gameweek` went final at `at`, the first time only. */

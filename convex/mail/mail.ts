@@ -234,7 +234,7 @@ export const writeToLeague = mutation({
     const subject = typedName(args.subject, SUBJECT_MAX, { blank: mailRefusals.blankSubject, tooLong: mailRefusals.subjectTooLong });
     const body = typedText(args.body, BODY_MAX, { blank: mailRefusals.blankBody, tooLong: mailRefusals.bodyTooLong });
     const sender = runnerSender(league, email);
-    await fileLetter(ctx, league, "commissioner", await wholeLeague(ctx, league), { subject, body, from: email }, email, undefined, { sender });
+    await fileLetter(ctx, league, "commissioner", await wholeLeague(ctx, league), { subject, body, from: email }, { readBy: email, sender });
     await ctx.db.patch("leagues", league._id, { pinnedLetter: { at: Date.now(), from: email, subject, body } });
     return null;
   },

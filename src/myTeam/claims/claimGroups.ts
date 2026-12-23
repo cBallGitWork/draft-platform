@@ -1,4 +1,5 @@
 import type { Id } from "../../../convex/_generated/dataModel";
+import { swapped } from "../../shared/swapped";
 import type { PendingClaim } from "./seam";
 
 // A team's pending claims as the Transactions tab shows them (#1200; the waivers picture): grouped
@@ -44,9 +45,7 @@ export function movedBy(claims: readonly PendingClaim[], claimId: Id<"waiverClai
   let other = at + step;
   while (other >= 0 && other < claims.length && !inRun(other)) other += step;
   if (other < 0 || other >= claims.length) return null;
-  const ids = idsOf(claims);
-  [ids[at], ids[other]] = [ids[other], ids[at]];
-  return ids;
+  return swapped(idsOf(claims), at, other);
 }
 
 /** Every claim's id in the team's order with `claimId` dropped onto `targetId`'s place in their

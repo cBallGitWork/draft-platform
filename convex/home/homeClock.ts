@@ -12,7 +12,7 @@ import { premierLeagueOnly } from "../shared/competitions";
 import { GAMEWEEK_MATCHES_MOST } from "../shared/fixtures";
 import { memberOf } from "../shared/leagueAccess";
 import { HOUR_MS } from "../shared/time";
-import { statusOf } from "../stats/matchStats";
+import { statusOf } from "../stats/matchRecordReads";
 import { scheduleOf } from "../table/playedFixtures";
 import { heldClock, NEAR_BEFORE_MS, type HeldClock } from "./homeAt";
 

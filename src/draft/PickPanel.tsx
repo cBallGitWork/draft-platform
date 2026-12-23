@@ -7,6 +7,7 @@ import { ClubShort } from "../ui/ClubName";
 import type { ListedPlayer } from "../scouting/seam";
 import { figureWords } from "../scouting/words";
 import { useChange } from "../shared/useChange";
+import { useJustChanged } from "../shared/useJustChanged";
 import { CloseButton, PANEL_BODY, Panel, Problem } from "../ui/Panel";
 import { PositionChips } from "../ui/PositionChip";
 import { ClockLeft, type OnTheClock, type UndoWindow, useUndoLeft } from "./ClockLeft";
@@ -45,7 +46,8 @@ import {
 // #1474), while the draft isn't over and only for a reader who runs a team; the one for the list he
 // is already on is off. For the 10 seconds after the reader's own pick, the Draft button is Undo
 // with the time left (the picture's interaction notes; spec/04, The draft room; #1458), so the panel
-// stays open once he picks.
+// stays open once he picks. As either button takes the other's place it can't be pressed for a
+// moment, so a second press on Draft never undoes the pick.
 
 /** Where the reader's pick stands: his, on the clock at `slot`; another team's; paused; every pick
  *  made, from the 10 seconds before the draft ends on (#1458); or not yet started. */
@@ -98,7 +100,9 @@ export function PickPanel({
   const lineId = useId();
   const blocked = whyNotWords(player, whyNot);
   const undoLeft = useUndoLeft(undo);
-  const canPick = turn.kind === "yours" && blocked === null && !change.busy;
+  const swapped = useJustChanged(undoLeft !== null);
+  const held = change.busy || swapped;
+  const canPick = turn.kind === "yours" && blocked === null && !held;
   const main = cardOpensAt(player.positions);
   const title = (
     <>
@@ -118,7 +122,7 @@ export function PickPanel({
           <button
             type="button"
             aria-describedby={lineId}
-            disabled={change.busy}
+            disabled={held}
             onClick={() => void change.run(() => changes.undoMyPick(leagueId))}
             className="action flex-col justify-center py-3"
           >

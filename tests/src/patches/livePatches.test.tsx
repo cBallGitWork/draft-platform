@@ -3,13 +3,12 @@
 // and resolves with when the server dismisses it, refuses it, or can't be reached.
 
 import { renderHook } from "@testing-library/react";
-import { ConvexError } from "convex/values";
 import { expect, test, vi } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { patchBannerRefusals } from "../../../convex/scoring/patchNotes";
 import { useLivePatches } from "../../../src/patches/livePatches";
 import { dismissFailedWords } from "../../../src/patches/words";
-import { silenceConsoleError } from "../../support/console.setup";
+import { failsPlainly, refusesInItsOwnWords } from "../../support/src/convexReact.harness";
 
 const convex = vi.hoisted(() => ({ banner: vi.fn(), notes: vi.fn(), dismiss: vi.fn() }));
 vi.mock("convex/react", async () =>
@@ -44,13 +43,9 @@ test("dismissing asks scoring/patchNotes:dismissBanner for the version, and reso
 });
 
 test("a refusal resolves with the server's own words", async () => {
-  convex.dismiss.mockRejectedValue(new ConvexError(patchBannerRefusals.noPatch));
-  expect(await seam().dismiss(VERSION)).toBe(patchBannerRefusals.noPatch);
+  await refusesInItsOwnWords({ fake: convex.dismiss, change: () => seam().dismiss(VERSION), words: patchBannerRefusals.noPatch });
 });
 
 test("any other failure is logged and said plainly", async () => {
-  const consoleError = silenceConsoleError();
-  convex.dismiss.mockRejectedValue(new Error("offline"));
-  expect(await seam().dismiss(VERSION)).toBe(dismissFailedWords);
-  expect(consoleError).toHaveBeenCalledWith("Dismissing the patch banner failed:", expect.any(Error));
+  await failsPlainly({ fake: convex.dismiss, change: () => seam().dismiss(VERSION), doing: "Dismissing the patch banner", words: dismissFailedWords });
 });

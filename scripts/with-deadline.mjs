@@ -13,6 +13,22 @@ if (!command || !(limit > 0)) {
   process.exit(2);
 }
 
+/** How long a command has to end once a signal is passed on to it. */
+const SIGNAL_GRACE_SECONDS = 2;
+
+// The group is detached from the terminal's, so a Ctrl-C reaches only this process: pass it on, and
+// kill the group if the command is still running a moment later. Listening starts before the command
+// does: a signal in between would end this process alone and leave the command running (#2190).
+let signalled = false;
+for (const signal of ["SIGINT", "SIGTERM"]) {
+  process.on(signal, () => {
+    killGroup(signal);
+    if (signalled) return;
+    signalled = true;
+    setTimeout(() => endGroup(`${command} was still running ${SIGNAL_GRACE_SECONDS}s after ${signal}: killed`), SIGNAL_GRACE_SECONDS * SECOND_MS);
+  });
+}
+
 const child = spawn(command, args, { detached: true, stdio: "inherit" });
 
 function killGroup(signal) {
@@ -24,11 +40,14 @@ function killGroup(signal) {
   }
 }
 
-const timer = setTimeout(() => {
+/** Kills everything the command started and fails, saying why. */
+function endGroup(why) {
   killGroup("SIGKILL");
-  console.error(`${command} ran past the ${seconds}s deadline: likely an endless loop`);
+  console.error(why);
   process.exit(1);
-}, limit * SECOND_MS);
+}
+
+const timer = setTimeout(() => endGroup(`${command} ran past the ${seconds}s deadline: likely an endless loop`), limit * SECOND_MS);
 
 child.on("error", (error) => {
   clearTimeout(timer);
@@ -36,10 +55,10 @@ child.on("error", (error) => {
   process.exit(1);
 });
 
-// The group is detached from the terminal's, so a Ctrl-C reaches only this process: pass it on.
-for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => killGroup(signal));
-
 child.on("exit", (code) => {
   clearTimeout(timer);
-  process.exit(code ?? 1); // no code means a signal ended it, which is not a pass
+  // After a signal, whatever the command started that ignored it goes too. Never after a normal finish.
+  if (signalled) killGroup("SIGKILL");
+  // A run that was stopped is never a pass, even when the command ends cleanly. Nor is one with no code: a signal ended it.
+  process.exit(signalled ? code || 1 : (code ?? 1));
 });

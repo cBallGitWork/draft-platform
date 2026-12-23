@@ -5,7 +5,7 @@ import type { LeagueRules } from "../../../convex/rules/leagueRulesShape";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { ARSENAL, CHELSEA, insertClubs, insertPlayers, type HeldPlayer } from "../../support/convex/footballRows.harness";
 import { changeRules, HELD_FIRST_RULES, holdGameweeks, NO_AREA_MINIMUMS, rulesWith } from "../../support/convex/leagueRules.harness";
-import { expectRefused } from "../../support/convex/test.harness";
+import { documentsReadBy, expectRefused } from "../../support/convex/test.harness";
 import { COMMISSIONER, OUTSIDER, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
 import { draftSteps } from "../../support/convex/draft.harness";
 
@@ -76,6 +76,29 @@ describe("the players a team can't take", () => {
       { code: ARSENAL_STRIKER.code, reason: "areasShort" },
       { code: CHELSEA_MID.code, reason: "areasShort" },
     ]);
+  });
+
+  test("are none under the first rules, which set no club maximum and no area minimum, and no player is read to say so", async () => {
+    expect(HELD_FIRST_RULES.squad).toMatchObject({ maxPerClub: null, minimumByArea: null });
+    await start();
+    await pick(ANN, ARSENAL_MID.code);
+
+    const reads = async () => documentsReadBy(await as(BOB), (ctx) => ctx.runQuery(api.draft.draftPlayers.greyedOut, { leagueId }));
+    const before = await reads();
+    expect(before.output).toEqual([]);
+    // Two more players held, and the read is no bigger.
+    await t.run((ctx) => insertPlayers(ctx, [player(301, ARSENAL.code, "ST"), player(302, CHELSEA.code, "ST")]));
+    expect(await reads()).toEqual(before);
+  });
+
+  test("are every player for a team with no picks left, with no club maximum or area minimum too", async () => {
+    await setSquadRules({ size: { minimum: 1, maximum: 1 } });
+    await start();
+    await pick(ANN, ARSENAL_MID.code);
+
+    const everyone = [ARSENAL_MID, ARSENAL_STRIKER, CHELSEA_MID, CHELSEA_KEEPER].map(({ code }) => ({ code, reason: "squadFull" }));
+    expect(byCode(await greyedOut(ANN))).toEqual(everyone);
+    expect(await greyedOut(BOB)).toEqual([]);
   });
 
   test("are none for a commissioner who runs no team, and none once the draft is over", async () => {
