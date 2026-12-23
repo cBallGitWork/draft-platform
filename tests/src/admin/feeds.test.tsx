@@ -2,7 +2,7 @@
 // admin alone; each feed's last arrival and state, the matches whose scoring is behind, and the
 // stat corrections that came after a lock.
 
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { ALWAYS_OWED, judgeFeed } from "../../../convex/admin/feedState";
@@ -10,31 +10,33 @@ import { FEED_NAMES, FEED_SCHEDULES, lateAfterMs } from "../../../convex/shared/
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { ADMIN_FEEDS_PATH, ADMIN_PATH } from "../../../src/admin/paths";
 import type { FeedsReport } from "../../../src/admin/seam";
+import { ADMIN_TITLE, feedsTabWords, positionsTabWords, tabWaitingLabel } from "../../../src/admin/words";
 import {
-  ADMIN_TITLE,
+  behindColumns,
   behindTitle,
   changeWords,
+  correctedStatWords,
+  correctionColumns,
   correctionsTitle,
-  moreCorrectionsWords,
   feedColumns,
   feedsLoadingWords,
   feedStateWords,
-  feedsTabWords,
   feedsTitle,
-  fullTimeWords,
   lastErrorWords,
+  leaguesSkippedToCome,
+  listedWords,
+  missingToComeLabel,
   neverWords,
   noCorrectionsWords,
   noneBehindWords,
-  positionsTabWords,
-  seenWords,
-} from "../../../src/admin/words";
+  openFeedLabel,
+} from "../../../src/admin/feedsTab/words";
 import { whenWords } from "../../../src/shared/when/words";
 import { expectColumnHeads } from "../../support/src/columnHeads";
 import { admin, commissioner, expectSentToLeagues, openApp } from "../../support/src/shell.harness";
 
 const NOW = Date.parse("2026-10-17T12:00:00Z");
-const NONE_ON_RECORD = { lastRunAt: null, lastSuccessAt: null, lastError: null };
+const NONE_ON_RECORD = { lastRunAt: null, lastSuccessAt: null, lastError: null, emailedAt: null };
 
 /** Every feed with no run on record, nothing behind and no correction. */
 const QUIET: FeedsReport = {
@@ -58,13 +60,15 @@ function withFeed(report: FeedsReport, row: FeedsReport["feeds"][number]): Feeds
 
 const openFeeds = (feeds: FeedsReport = QUIET) => openApp(ADMIN_FEEDS_PATH, admin, { admin: { feeds } });
 
-/** The feeds table's row group for `name`: the feed's row and its error's. */
-async function feedRows(name: string) {
-  const table = within(await screen.findByRole("region", { name: feedsTitle })).getByRole("table");
-  const row = within(table).getByRole("rowheader", { name: new RegExp(name) }).closest("tbody");
-  if (row === null) throw new Error(`no rows for ${name}`);
+const feedsTable = async () => within(await screen.findByRole("table", { name: feedsTitle }));
+/** The feeds table's row for `name`. */
+async function feedRow(name: string) {
+  const row = (await feedsTable()).getByRole("button", { name: openFeedLabel(name) }).closest("tr");
+  if (row === null) throw new Error(`no row for ${name}`);
   return row;
 }
+/** The picked feed's panel. */
+const picked = async (name: string) => within(await screen.findByRole("region", { name }));
 
 describe("reaching the feeds", () => {
   it("the admin moves between the dashboard's tabs, and the one he is on is marked", async () => {
@@ -95,44 +99,67 @@ describe("the feeds", () => {
     const stoppedAt = NOW - lateAfterMs(FEED_SCHEDULES.sportmonks) - MINUTE_MS;
     const runs = { lastRun: { ranAt: stoppedAt, failure: null }, lastSuccessAt: stoppedAt };
     const state = judgeFeed(runs, lateAfterMs(FEED_SCHEDULES.sportmonks), ALWAYS_OWED, NOW);
-    openFeeds(withFeed(QUIET, { feed: "sportmonks", state, lastRunAt: stoppedAt, lastSuccessAt: stoppedAt, lastError: null }));
+    openFeeds(withFeed(QUIET, { feed: "sportmonks", state, lastRunAt: stoppedAt, lastSuccessAt: stoppedAt, lastError: null, emailedAt: null }));
 
-    const rows = await feedRows(FEED_NAMES.sportmonks.name);
-    const late = within(rows).getByText(feedStateWords.late);
-    expect(late.className).toContain("text-event");
-    expect(within(rows).getAllByRole("row")[0].className).toContain("shadow-event-edge");
-    expect(within(rows).getByText("6 hours ago")).toBeTruthy();
-    expect(within(rows).getByText(whenWords(stoppedAt))).toBeTruthy();
+    const row = within(await feedRow(FEED_NAMES.sportmonks.name));
+    expect(row.getByText(feedStateWords.late).className).toContain("text-event");
+    expect(row.getByText("6 hours ago")).toBeTruthy();
+    expect((await picked(FEED_NAMES.sportmonks.name)).getByText(whenWords(stoppedAt))).toBeTruthy();
   });
 
   it("a failing feed shows its last error and when it came", async () => {
     const lastError = { at: NOW - 10 * MINUTE_MS, error: "Sportmonks answered 503" };
-    openFeeds(withFeed(QUIET, { feed: "matchStats", state: "failing", lastRunAt: lastError.at, lastSuccessAt: NOW - 3 * HOUR_MS, lastError }));
+    const emailedAt = NOW - 9 * MINUTE_MS;
+    openFeeds(withFeed(QUIET, { feed: "matchStats", state: "failing", lastRunAt: lastError.at, lastSuccessAt: NOW - 3 * HOUR_MS, lastError, emailedAt }));
 
-    const rows = await feedRows(FEED_NAMES.matchStats.name);
-    expect(within(rows).getByText(feedStateWords.failing).className).toContain("text-event");
-    expect(within(rows).getByText("3 hours ago")).toBeTruthy();
-    expect(within(rows).getAllByRole("row")[1].textContent).toBe(`${lastErrorWords(lastError.at)} Sportmonks answered 503`);
+    const row = within(await feedRow(FEED_NAMES.matchStats.name));
+    expect(row.getByText(feedStateWords.failing).className).toContain("text-event");
+    expect(row.getByText("3 hours ago")).toBeTruthy();
+    const panel = await picked(FEED_NAMES.matchStats.name);
+    expect(panel.getByText(lastErrorWords(lastError.at)).closest("p")!.textContent).toBe(`${lastErrorWords(lastError.at)} Sportmonks answered 503`);
+    expect(panel.getByText(whenWords(emailedAt))).toBeTruthy();
+  });
+
+  it("#2272 lists the feeds that need him first, opens the first, and a press opens another", async () => {
+    openFeeds(withFeed(withFeed(QUIET, { ...NONE_ON_RECORD, feed: "sportmonksLive", state: "failing" }), { ...NONE_ON_RECORD, feed: "matchStats", state: "late" }));
+
+    const names = (await feedsTable()).getAllByRole("rowheader").map((cell) => cell.textContent);
+    expect(names).toEqual([FEED_NAMES.sportmonksLive, FEED_NAMES.matchStats, FEED_NAMES.sportmonks, FEED_NAMES.sportmonksPositions].map(({ name }) => name));
+    expect(await picked(FEED_NAMES.sportmonksLive.name)).toBeTruthy();
+
+    await userEvent.click((await feedsTable()).getByRole("button", { name: openFeedLabel(FEED_NAMES.sportmonks.name) }));
+    expect(await picked(FEED_NAMES.sportmonks.name)).toBeTruthy();
+    expect(screen.queryByRole("region", { name: FEED_NAMES.sportmonksLive.name })).toBeNull();
+  });
+
+  it("#2272 counts the feeds late or failing on the tab, and nothing when none is", async () => {
+    openFeeds(withFeed(withFeed(QUIET, { ...NONE_ON_RECORD, feed: "sportmonksLive", state: "failing" }), { ...NONE_ON_RECORD, feed: "matchStats", state: "late" }));
+    expect(await screen.findByRole("link", { name: tabWaitingLabel(feedsTabWords, 2) })).toBeTruthy();
+    cleanup();
+    openFeeds();
+    expect(await screen.findByRole("link", { name: feedsTabWords })).toBeTruthy();
   });
 
   it("a feed on time is plain, one between seasons says so, muted, and one never run says Never", async () => {
-    const report = withFeed(withFeed(QUIET, { feed: "sportmonksLive", state: "fine", lastRunAt: NOW - 2 * MINUTE_MS, lastSuccessAt: NOW - 2 * MINUTE_MS, lastError: null }), {
+    const report = withFeed(withFeed(QUIET, { feed: "sportmonksLive", state: "fine", lastRunAt: NOW - 2 * MINUTE_MS, lastSuccessAt: NOW - 2 * MINUTE_MS, lastError: null, emailedAt: null }), {
       feed: "sportmonksPositions",
       state: "betweenSeasons",
       lastRunAt: NOW - 3 * DAY_MS,
       lastSuccessAt: NOW - 3 * DAY_MS,
       lastError: null,
+      emailedAt: null,
     });
     openFeeds(report);
 
-    const live = await feedRows(FEED_NAMES.sportmonksLive.name);
-    expect(within(live).getByText(feedStateWords.fine).className).not.toMatch(/text-event|text-muted/);
-    expect(within(live).getByText("2 minutes ago")).toBeTruthy();
-    expect(within(await feedRows(FEED_NAMES.sportmonksPositions.name)).getByText(feedStateWords.betweenSeasons).className).toContain("text-muted");
-    expect(within(await feedRows(FEED_NAMES.sportmonksPositions.name)).getByText("3 days ago")).toBeTruthy();
-    const season = await feedRows(FEED_NAMES.sportmonks.name);
-    expect(within(season).getByText(neverWords)).toBeTruthy();
-    expect(within(season).getByText(feedStateWords.notRunningYet).className).toContain("text-muted");
+    const live = within(await feedRow(FEED_NAMES.sportmonksLive.name));
+    expect(live.getByText(feedStateWords.fine).className).not.toMatch(/text-event|text-muted/);
+    expect(live.getByText("2 minutes ago")).toBeTruthy();
+    const positions = within(await feedRow(FEED_NAMES.sportmonksPositions.name));
+    expect(positions.getByText(feedStateWords.betweenSeasons).className).toContain("text-muted");
+    expect(positions.getByText("3 days ago")).toBeTruthy();
+    const season = within(await feedRow(FEED_NAMES.sportmonks.name));
+    expect(season.getByText(neverWords)).toBeTruthy();
+    expect(season.getByText(feedStateWords.notRunningYet).className).toContain("text-muted");
   });
 
   it("a Sportmonks feed has a row for each competition, named with it, one failing on its own (#1414)", async () => {
@@ -140,22 +167,20 @@ describe("the feeds", () => {
     openFeeds({
       ...QUIET,
       feeds: [
-        { feed: "sportmonks", competition: "Scottish Premiership", state: "fine", lastRunAt: NOW - HOUR_MS, lastSuccessAt: NOW - HOUR_MS, lastError: null },
-        { feed: "sportmonks", competition: "Premier League", state: "failing", lastRunAt: lastError.at, lastSuccessAt: null, lastError },
+        { feed: "sportmonks", competition: "Scottish Premiership", state: "fine", lastRunAt: NOW - HOUR_MS, lastSuccessAt: NOW - HOUR_MS, lastError: null, emailedAt: null },
+        { feed: "sportmonks", competition: "Premier League", state: "failing", lastRunAt: lastError.at, lastSuccessAt: null, lastError, emailedAt: null },
       ],
     });
 
-    const scottish = await feedRows(`${FEED_NAMES.sportmonks.name}: Scottish Premiership`);
-    expect(within(scottish).getByText(feedStateWords.fine)).toBeTruthy();
-    const premierLeague = await feedRows(`${FEED_NAMES.sportmonks.name}: Premier League`);
-    expect(within(premierLeague).getByText(feedStateWords.failing).className).toContain("text-event");
+    expect(within(await feedRow(`${FEED_NAMES.sportmonks.name}: Scottish Premiership`)).getByText(feedStateWords.fine)).toBeTruthy();
+    expect(within(await feedRow(`${FEED_NAMES.sportmonks.name}: Premier League`)).getByText(feedStateWords.failing).className).toContain("text-event");
   });
 });
 
 describe("the feeds table", () => {
   it("heads each column with its short word, named by its long one", async () => {
     openFeeds();
-    expectColumnHeads(within(await screen.findByRole("region", { name: feedsTitle })).getByRole("table"), Object.values(feedColumns));
+    expectColumnHeads(await screen.findByRole("table", { name: feedsTitle }), Object.values(feedColumns));
   });
 });
 
@@ -164,8 +189,7 @@ describe("corrections", () => {
     const correction = { fixtureCode: 1, match: { home: "Hull City", away: "Everton" }, playerCode: 7, player: "Saka", seenAt: NOW, changes: [{ stat: "assists", locked: 0, sent: 1 }] };
     openFeeds({ ...QUIET, corrections: [correction], moreCorrections: true });
 
-    const panel = await screen.findByRole("region", { name: correctionsTitle });
-    expect(within(panel).getByText(moreCorrectionsWords(1)).className).toContain("text-event");
+    expect(within(await screen.findByRole("region", { name: correctionsTitle })).getByText(listedWords(1, true))).toBeTruthy();
   });
 });
 
@@ -174,25 +198,34 @@ describe("scoring", () => {
     const fullTimeAt = NOW - 3 * HOUR_MS;
     openFeeds({ ...QUIET, behind: [{ fixtureCode: 1, match: { home: "Hull City", away: "Everton" }, fullTimeAt }], moreBehind: true });
 
-    const panel = await screen.findByRole("region", { name: behindTitle });
-    expect(within(panel).getByText("1+").className).toContain("text-figure");
-    const match = within(within(panel).getByRole("list", { name: behindTitle })).getByRole("listitem");
-    expect(match.textContent).toBe(`Hull City v Everton${fullTimeWords(fullTimeAt)}`);
+    expect(within(await screen.findByRole("region", { name: behindTitle })).getByText("1+")).toBeTruthy();
+    const table = await screen.findByRole("table", { name: behindTitle });
+    expectColumnHeads(table, Object.values(behindColumns));
+    expect(within(table).getByRole("rowheader").textContent).toBe("Hull City v Everton");
+    expect(within(table).getByText(whenWords(fullTimeAt))).toBeTruthy();
+    // Who holds it up isn't held yet (#2194), so its place shows as a placeholder.
+    expect(within(table).getByRole("img", { name: missingToComeLabel })).toBeTruthy();
   });
 
   it("a correction after the lock shows the player, the match and the stat as locked and as sent", async () => {
     const seenAt = NOW - HOUR_MS;
-    const change = { stat: "assists", locked: 1, sent: 0 };
-    openFeeds({ ...QUIET, corrections: [{ fixtureCode: 1, match: null, playerCode: 7, player: "Ndiaye", seenAt, changes: [change] }] });
+    const changes = [{ stat: "assists", locked: 1, sent: 0 }, { stat: "saves", locked: 2, sent: 3 }];
+    openFeeds({ ...QUIET, corrections: [{ fixtureCode: 1, match: null, playerCode: 7, player: "Ndiaye", seenAt, changes }] });
 
-    const panel = await screen.findByRole("region", { name: correctionsTitle });
-    const correction = within(within(panel).getByRole("list", { name: correctionsTitle })).getByRole("listitem");
-    expect(correction.textContent).toBe(`Ndiaye, Match 1${changeWords(change)}${seenWords(seenAt)}`);
+    const table = await screen.findByRole("table", { name: correctionsTitle });
+    expectColumnHeads(table, Object.values(correctionColumns));
+    const rows = within(table).getAllByRole("row").slice(1).map((row) => row.textContent);
+    expect(rows).toEqual(changes.map((change) => `NdiayeMatch 1${correctedStatWords(change.stat)}${changeWords(change)}${whenWords(seenAt)}`));
   });
 
   it("says so when nothing is behind and no stat changed after a lock", async () => {
     openFeeds();
     expect(await screen.findByText(noneBehindWords)).toBeTruthy();
     expect(screen.getByText(noCorrectionsWords)).toBeTruthy();
+  });
+
+  it("keeps the skipped leagues' place until they're held", async () => {
+    openFeeds();
+    expect(await screen.findByRole("img", { name: leaguesSkippedToCome })).toBeTruthy();
   });
 });

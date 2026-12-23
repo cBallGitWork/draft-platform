@@ -2,6 +2,7 @@ import type { SettingName } from "../../../convex/admin/platformSettingDefaults"
 import type { ApproveMode } from "../../../convex/positions/positions";
 import { FEED_NAMES, type Feed, type LateAfterSetting } from "../../../convex/shared/feedSchedule";
 import { MINUTES_PER_HOUR } from "../../../convex/shared/time";
+import { feedColumns } from "../feedsTab/words";
 
 // The Settings tab's words (spec/06, spec/15; docs/design/approved/admin/1440-settings.png).
 
@@ -37,7 +38,7 @@ export const lateFeedsTitle = "Late feeds";
 export const lateFeedsHint = "With no data for this long, you get an email";
 export const lateFeedColumns = {
   feed: { short: "Feed", long: "Feed" },
-  source: { short: "From", long: "Where it comes from" },
+  source: { short: "From", long: feedColumns.source.long },
   minutes: { short: "Late after, minutes", long: "Minutes with no data before it's late" },
   length: { short: "That's", long: "The same time in hours" },
 } as const;
