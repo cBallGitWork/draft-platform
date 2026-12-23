@@ -43,8 +43,9 @@ export type LeagueSettingsSeam = {
    *  undefined while it loads. */
   useDraftStart(leagueId: Id<"leagues">): DraftStart | undefined;
   /** Sets the date the draft starts, or with null clears it, so it waits for the commissioner to
-   *  press start: resolves with null once saved, or the words saying why not. It never rejects. */
-  setDraftStart(leagueId: Id<"leagues">, startsAt: number | null): Change;
+   *  press start; `from` is the date it was typed over, so one set since isn't replaced: resolves
+   *  with null once saved, or the words saying why not. It never rejects. */
+  setDraftStart(leagueId: Id<"leagues">, startsAt: number | null, from: number | null): Change;
   /** The waiver order and the runs, as My team's Transactions tab reads them (#1200). */
   useWaivers: ClaimsSeam["useWaivers"];
   /** Every team's pending claims, as My team's Transactions tab reads them, for a commissioner

@@ -13,6 +13,7 @@ import {
   bidOrderWords,
   claimWords,
   confirmDropWords,
+  dropNobodyWords,
   dropWords,
   keepWords,
   pickUpWords,
@@ -140,6 +141,16 @@ describe("a free agent", () => {
     app.becomes({ ...manager });
     await userEvent.click(await screen.findByRole("button", { name: pickUpWords }));
     expect(app.playerCard.waiverChanges.pickUp).toHaveBeenCalledWith(league.leagueId, RICE.code, null);
+  });
+
+  it("names nobody to go once the one chosen has left the squad, as the box then shows", async () => {
+    const app = openCard(RICE, withAction(RICE.code, { kind: "pickUp", squad: SQUAD }));
+    await userEvent.selectOptions(await screen.findByLabelText(whoGoesLabel), "Wissa");
+
+    app.playerCard.showActions(new Map([[RICE.code, { kind: "pickUp", squad: SQUAD.filter(({ playerName }) => playerName !== "Wissa") }]]));
+    expect(screen.getByLabelText<HTMLSelectElement>(whoGoesLabel).selectedOptions[0]?.text).toBe(dropNobodyWords);
+    await userEvent.click(screen.getByRole("button", { name: pickUpWords }));
+    expect(app.playerCard.waiverChanges.pickUp).toHaveBeenCalledExactlyOnceWith(league.leagueId, RICE.code, null);
   });
 });
 

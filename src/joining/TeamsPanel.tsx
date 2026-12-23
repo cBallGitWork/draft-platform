@@ -13,8 +13,9 @@ export function TeamsPanel({ page, joining }: { page: InvitesPageData; joining: 
   return (
     <Panel title={teamsWords.title}>
       <ul aria-label={teamsWords.title}>
+        {/* Keyed by its manager too, so a question asked about one closes once the team has another. */}
         {page.teams.map((team) => (
-          <TeamRow key={team.teamId} team={team} page={page} joining={joining} />
+          <TeamRow key={`${team.teamId} ${team.managerEmail}`} team={team} page={page} joining={joining} />
         ))}
       </ul>
     </Panel>

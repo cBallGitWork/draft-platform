@@ -183,19 +183,19 @@ test("the draft's start is read from draft/draftStart:ofLeague: a waiting draft'
 test("setting the draft's start calls draft/draftStart:setStart, and resolves with null, the server's refusal, or the failure said plainly", async () => {
   const startsAt = Date.parse("2026-11-15T19:00:00Z");
   convex.setStart.mockResolvedValueOnce(null);
-  expect(await seam().setDraftStart(A_LEAGUE_ID, startsAt)).toBeNull();
-  expect(convex.setStart).toHaveBeenCalledExactlyOnceWith({ leagueId: A_LEAGUE_ID, startsAt });
+  expect(await seam().setDraftStart(A_LEAGUE_ID, startsAt, null)).toBeNull();
+  expect(convex.setStart).toHaveBeenCalledExactlyOnceWith({ leagueId: A_LEAGUE_ID, startsAt, from: null });
 
   convex.setStart.mockResolvedValueOnce(null);
-  expect(await seam().setDraftStart(A_LEAGUE_ID, null)).toBeNull();
-  expect(convex.setStart).toHaveBeenLastCalledWith({ leagueId: A_LEAGUE_ID, startsAt: null });
+  expect(await seam().setDraftStart(A_LEAGUE_ID, null, startsAt)).toBeNull();
+  expect(convex.setStart).toHaveBeenLastCalledWith({ leagueId: A_LEAGUE_ID, startsAt: null, from: startsAt });
 
   convex.setStart.mockRejectedValueOnce(new ConvexError(draftStartRefusals.notAhead));
-  expect(await seam().setDraftStart(A_LEAGUE_ID, startsAt)).toBe(draftStartRefusals.notAhead);
+  expect(await seam().setDraftStart(A_LEAGUE_ID, startsAt, null)).toBe(draftStartRefusals.notAhead);
 
   const failure = new Error("offline");
   convex.setStart.mockRejectedValueOnce(failure);
   const logged = silenceConsoleError();
-  expect(await seam().setDraftStart(A_LEAGUE_ID, startsAt)).toBe(draftStartFailedWords);
+  expect(await seam().setDraftStart(A_LEAGUE_ID, startsAt, null)).toBe(draftStartFailedWords);
   expect(logged).toHaveBeenCalledWith("Setting the draft's start failed:", failure);
 });

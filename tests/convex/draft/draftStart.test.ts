@@ -30,7 +30,8 @@ const ROUNDS = HELD_FIRST_RULES.squad.size!.maximum;
 const as = (email = COMMISSIONER) => actingAs(t, email);
 const read = async (email = COMMISSIONER) => (await as(email)).query(api.draft.draftStart.ofLeague, { leagueId });
 const start = async (email = COMMISSIONER) => (await as(email)).mutation(api.draft.draftStart.start, { leagueId });
-const setStart = async (startsAt: number | null) => (await as()).mutation(api.draft.draftStart.setStart, { leagueId, startsAt });
+/** Sets the date, or clears it with null; `from`, the date it was typed over; left out, as by a page opened before pages sent it, any date is replaced. */
+const setStart = async (startsAt: number | null, from?: number | null) => (await as()).mutation(api.draft.draftStart.setStart, { leagueId, startsAt, from });
 const draw = async () => (await as()).mutation(api.draft.draftOrder.drawTeamOrder, { leagueId });
 const setOrder = async (teamIds: Id<"teams">[]) => (await as()).mutation(api.draft.draftOrder.setTeamOrder, { leagueId, teamIds });
 const orderOf = async () => (await read()).order.map(({ teamId }) => teamId);
@@ -183,6 +184,19 @@ describe("a start date", () => {
     await setStart(null);
 
     await pass(DAY_MS);
+    expect(await read()).toMatchObject({ status: "waiting", startsAt: null });
+  });
+
+  test("typed over a date a co-commissioner has changed since is refused, saying the date now, and theirs stands", async () => {
+    const sunday = Date.now() + 2 * DAY_MS;
+    await setStart(sunday, null);
+
+    await expectRefused(setStart(Date.now() + DAY_MS, null), draftStartRefusals.changedSince(sunday, undefined));
+    await expectRefused(setStart(null, Date.now() + DAY_MS), draftStartRefusals.changedSince(sunday, undefined));
+    expect(await read()).toMatchObject({ status: "waiting", startsAt: sunday });
+
+    await setStart(null, sunday);
+    await expectRefused(setStart(Date.now() + DAY_MS, sunday), draftStartRefusals.changedSince(null, undefined));
     expect(await read()).toMatchObject({ status: "waiting", startsAt: null });
   });
 

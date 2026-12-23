@@ -147,7 +147,7 @@ describe("the draft's start date (#1476)", () => {
     typeDate(SUNDAY);
     await save();
 
-    expect(app.leagueSettings.setDraftStart).toHaveBeenCalledExactlyOnceWith(league.leagueId, new Date(SUNDAY).getTime());
+    expect(app.leagueSettings.setDraftStart).toHaveBeenCalledExactlyOnceWith(league.leagueId, new Date(SUNDAY).getTime(), new Date(SATURDAY).getTime());
     expect(app.leagueSettings.save).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.getByRole("status").textContent).toBe(draftStartSavedWords));
     expect(screen.queryByText(notSavedWords)).toBeNull();
@@ -179,7 +179,7 @@ describe("the draft's start date (#1476)", () => {
     expect(dateBox().value).toBe("");
     await save();
 
-    expect(app.leagueSettings.setDraftStart).toHaveBeenCalledExactlyOnceWith(league.leagueId, null);
+    expect(app.leagueSettings.setDraftStart).toHaveBeenCalledExactlyOnceWith(league.leagueId, null, new Date(SATURDAY).getTime());
   });
 
   it("saves a date and the settings together", async () => {
@@ -188,7 +188,7 @@ describe("the draft's start date (#1476)", () => {
     await userEvent.click(radio(undraftedWords.freeAgents));
     await save();
 
-    expect(app.leagueSettings.setDraftStart).toHaveBeenCalledExactlyOnceWith(league.leagueId, new Date(SUNDAY).getTime());
+    expect(app.leagueSettings.setDraftStart).toHaveBeenCalledExactlyOnceWith(league.leagueId, new Date(SUNDAY).getTime(), null);
     expect(savedSettings(app).draft.undrafted).toBe("freeAgents");
   });
 
@@ -201,6 +201,27 @@ describe("the draft's start date (#1476)", () => {
 
     expect((await screen.findByRole("alert")).textContent).toBe(draftStartRefusals.tooFewTeams);
     expect(app.leagueSettings.save).not.toHaveBeenCalled();
+  });
+
+  it("saves a date over the one shown when he first typed, so one set meanwhile isn't lost, and Discard starts again from that", async () => {
+    const app = await openedOn("draft", setFor(SATURDAY));
+    typeDate(SUNDAY);
+    const coCommissioners = new Date("2037-08-17T15:00").getTime();
+    app.leagueSettings.showDraftStartsAt(coCommissioners);
+    const refusal = draftStartRefusals.changedSince(coCommissioners, undefined);
+    app.leagueSettings.setDraftStart.mockResolvedValueOnce(refusal);
+    // Typing again is still over the date he started from.
+    typeDate("2037-08-16T20:00");
+    await save();
+
+    expect(app.leagueSettings.setDraftStart).toHaveBeenCalledExactlyOnceWith(league.leagueId, new Date("2037-08-16T20:00").getTime(), new Date(SATURDAY).getTime());
+    expect((await screen.findByRole("alert")).textContent).toBe(refusal);
+
+    await userEvent.click(screen.getByRole("button", { name: discardWords }));
+    expect(dateBox().value).toBe("2037-08-17T15:00");
+    typeDate(SUNDAY);
+    await save();
+    expect(app.leagueSettings.setDraftStart).toHaveBeenLastCalledWith(league.leagueId, new Date(SUNDAY).getTime(), coCommissioners);
   });
 
   it("Discard puts the date back", async () => {

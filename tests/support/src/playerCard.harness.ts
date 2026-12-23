@@ -5,6 +5,7 @@ import { vi } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { CardAction, PlayerCard, PlayerCardSeam, PositionRank, Released, WaiverChanges } from "../../../src/playerCard/seam";
 import { fakeScouts, type ScoutsData } from "./scouts.harness";
+import { serverStore } from "./serverStore";
 import { fakeShortlist, type ShortlistData } from "./shortlist.harness";
 
 /** The id the fake server gives a claim it puts in. */
@@ -28,6 +29,8 @@ export type PlayerCardData = {
   ranks?: ReadonlyMap<string, PositionRank>;
 };
 
+const NO_ACTION: CardAction = { kind: "none" };
+
 export function fakePlayerCard({ cards = [], loading = false, shortlist, scouts, overrideRefusal = null, actions = new Map(), waiverRefusal = null, released = new Map(), ranks = new Map() }: PlayerCardData = {}) {
   const override = vi.fn<ReturnType<PlayerCardSeam["useOverride"]>>(() => Promise.resolve(overrideRefusal));
   const answer = () => Promise.resolve(waiverRefusal);
@@ -37,6 +40,7 @@ export function fakePlayerCard({ cards = [], loading = false, shortlist, scouts,
     withdraw: vi.fn<WaiverChanges["withdraw"]>(answer),
     pickUp: vi.fn<WaiverChanges["pickUp"]>(answer),
   };
+  const heldActions = serverStore(actions);
   const removeOverride = vi.fn<ReturnType<PlayerCardSeam["useRemoveOverride"]>>(() => Promise.resolve(overrideRefusal));
   return {
     override,
@@ -45,7 +49,9 @@ export function fakePlayerCard({ cards = [], loading = false, shortlist, scouts,
     useRemoveOverride: () => removeOverride,
     waiverChanges,
     useWaiverChanges: () => waiverChanges,
-    useCardAction: (_leagueId: unknown, playerCode: number): CardAction => actions.get(playerCode) ?? { kind: "none" },
+    useCardAction: (_leagueId: unknown, playerCode: number): CardAction => heldActions.use((held) => held.get(playerCode) ?? NO_ACTION),
+    /** The waiver actions change while a card is open, as when a player is dropped in another tab. */
+    showActions: heldActions.set,
     useReleased: (_leagueId: unknown, playerCode: number): Released | null => released.get(playerCode) ?? null,
     usePositionRank: vi.fn<PlayerCardSeam["usePositionRank"]>((_leagueId, playerCode, position) => ranks.get(`${playerCode} ${position}`)),
     ...fakeShortlist(shortlist),

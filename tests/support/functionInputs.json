@@ -63,7 +63,7 @@
   "draft/draftRanking:view": {"type":"object","value":{}},
   "draft/draftStart:makeStartOnDate": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}}},
   "draft/draftStart:ofLeague": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}}},
-  "draft/draftStart:setStart": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"startsAt":{"fieldType":{"type":"union","value":[{"type":"number"},{"type":"null"}]},"optional":false}}},
+  "draft/draftStart:setStart": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"startsAt":{"fieldType":{"type":"union","value":[{"type":"number"},{"type":"null"}]},"optional":false},"from":{"fieldType":{"type":"union","value":[{"type":"number"},{"type":"null"}]},"optional":true}}},
   "draft/draftStart:start": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}}},
   "draft/draftStart:startOnDate": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}}},
   "draft/draftStart:startOnDateFailed": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"error":{"fieldType":{"type":"string"},"optional":false}}},

@@ -9,6 +9,7 @@ import { logFailure } from "../shared/errors";
 import { LEAGUE_JOB_FAILED } from "../shared/feedSchedule";
 import { memberOf, refuse, runnerOf, teamsOf } from "../shared/leagueAccess";
 import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
+import { momentIn } from "../shared/moments";
 import { closePickTrades, undoCutTrades } from "../trades/tradePicks";
 import { startClock } from "./draftClock";
 import { tellNotStarted, tellStartDate, tellUpNext } from "./draftLetters";
@@ -19,6 +20,7 @@ import { managerNamesOf } from "../shared/displayNames";
 import { draftOf, lastPickIn, liveClockOf, turnAfter } from "./draftRow";
 import { roundsOf } from "./draftRules";
 import { anyoneHeld } from "../squads/squadPlace";
+import { zoneOf } from "../signIn/timeZone";
 
 // Starting the draft (spec/04, Starting it; #1089). It starts on a date the commissioner sets or
 // when he presses start; with no date set, it waits for him (Craig, 4 Nov 2026). It runs with the
@@ -41,6 +43,10 @@ export const draftStartRefusals = {
   tooFewTeams: `The draft needs at least ${DRAFT_FEWEST_TEAMS} teams in the league.`,
   noSquadSize: "The draft's rounds are the squad's most players, and this league's squads have no size limit.",
   notAhead: "The start has to be in the future.",
+  /** The date is now `startsAt`, or cleared (null), not the one this change was typed over: never
+   *  silently replaced, as the other settings aren't (rules/leagueRules.ts `changedSince`). */
+  changedSince: (startsAt: number | null, zone: string | undefined) =>
+    `The start date was ${startsAt === null ? "cleared" : `changed to ${momentIn(startsAt, zone)}`} after you opened it, so yours wasn't saved.`,
   squadsNotEmpty: "The draft can't start until every squad is empty.",
   /** Told in the letter once the deletion is undone (`clearPassedStart`). */
   beingDeleted: "The league was being deleted.",
@@ -100,14 +106,18 @@ export async function begin(ctx: MutationCtx, league: Doc<"leagues">, draft: Doc
 /** The commissioner sets the date the draft starts, or clears it with null, so the draft waits for
  *  him to press start. Refused once it has started, for a date not in the future, and for a league
  *  the draft couldn't start in, but for its squads: one still holding players can be emptied before
- *  the date comes (Craig, 11 Nov 2026, on #1459). The whole league is told (S04.31). */
+ *  the date comes (Craig, 11 Nov 2026, on #1459). `from` is the date it was typed over: refused
+ *  once that has changed. A page opened before pages sent it leaves it out, and replaces any date.
+ *  The whole league is told (S04.31). */
 export const setStart = mutation({
-  args: { leagueId: v.id("leagues"), startsAt: v.union(v.number(), v.null()) },
+  args: { leagueId: v.id("leagues"), startsAt: v.union(v.number(), v.null()), from: v.optional(v.union(v.number(), v.null())) },
   returns: v.null(),
-  handler: async (ctx, { leagueId, startsAt }) => {
+  handler: async (ctx, { leagueId, startsAt, from }) => {
     const { email, league } = await runnerOf(ctx, leagueId);
     const draft = await draftOf(ctx, leagueId);
     if (draft?.started !== undefined) refuse(draftStartRefusals.started);
+    const setNow = draft?.startsAt ?? null;
+    if (from !== undefined && from !== setNow) refuse(draftStartRefusals.changedSince(setNow, await zoneOf(ctx, email)));
     if (startsAt !== null) {
       if (startsAt <= Date.now()) refuse(draftStartRefusals.notAhead);
       const can = await startable(ctx, leagueId);
