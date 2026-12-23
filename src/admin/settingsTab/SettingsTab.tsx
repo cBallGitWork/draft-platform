@@ -2,9 +2,11 @@ import { useState, type FormEvent } from "react";
 import { settingRefusals, type SettingName } from "../../../convex/admin/platformSettingDefaults";
 import type { ApproveMode } from "../../../convex/positions/positions";
 import { FEED_NAMES, FEEDS, lateAfterSetting } from "../../../convex/shared/feedSchedule";
+import { cancelWords } from "../../shared/controls/words";
 import { useChange } from "../../shared/useChange";
 import type { Change } from "../../shared/refusal";
 import { Choice } from "../../ui/Choice";
+import { Confirm } from "../../ui/Confirm";
 import { ColumnHeads } from "../../ui/ColumnHeads";
 import { Loading, PAGE_STACK, PANEL_BODY, Panel, Problem, Status } from "../../ui/Panel";
 import { TickBox } from "../../ui/TickBox";
@@ -12,6 +14,7 @@ import { FieldRefusal, FieldRow, refusalIdOf } from "../fields";
 import type { AdminSeam, PlatformSettings, PositionsQueue } from "../seam";
 import { loadingWords } from "../words";
 import {
+  countAtOnceAsked,
   flagAfterLabel,
   lateAfterLabel,
   lateFeedColumns,
@@ -58,9 +61,15 @@ export function SettingsTab({ seam }: { seam: AdminSeam }) {
   );
 }
 
-/** Both ways as butted keys, the one in use pressed in; a press saves it. */
+/** Both ways as butted keys, the one in use pressed in; a press saves it, straight away only on a
+ *  yes, as that settles everyone waiting. */
 function ApproveModePanel({ queue, seam }: { queue: PositionsQueue; seam: AdminSeam }) {
   const change = useChange();
+  const [asking, setAsking] = useState(false);
+  function set(mode: ApproveMode) {
+    setAsking(false);
+    void change.run(() => seam.setApproveMode(mode));
+  }
   return (
     <Panel title={modeTitle}>
       <div className={PANEL_BODY}>
@@ -70,11 +79,15 @@ function ApproveModePanel({ queue, seam }: { queue: PositionsQueue; seam: AdminS
           options={APPROVE_MODES}
           words={switchModeWords}
           chosen={queue.approveMode}
-          onChoose={(mode) => void change.run(() => seam.setApproveMode(mode))}
+          onChoose={(mode) => (mode === "countAtOnce" ? setAsking(true) : set(mode))}
           labelShown={false}
           disabled={change.busy}
         />
-        <p className="text-soft">{modeWords}</p>
+        {asking ? (
+          <Confirm {...countAtOnceAsked} no={cancelWords} busy={change.busy} onYes={() => set("countAtOnce")} onNo={() => setAsking(false)} plain />
+        ) : (
+          <p className="text-soft">{modeWords}</p>
+        )}
         <Problem problem={change.problem} />
       </div>
     </Panel>

@@ -6,8 +6,9 @@ import userEvent from "@testing-library/user-event";
 import { ADMIN_SCORING_PATH } from "../../../src/admin/paths";
 import type { Rule, Scoring } from "../../../src/scoring/editing";
 import { scoringPath } from "../../../src/scoring/paths";
-import { boxLabel, categoriesLabel, draftTabWords, saveDraftWords } from "../../../src/scoring/words";
+import { boxLabel, categoriesLabel, draftTabWords, saveDraftWords, saveLiveAsked } from "../../../src/scoring/words";
 import { saveWords } from "../../../src/rules/words";
+import { pressAndSayYes } from "./confirm";
 import type { ScoringData } from "./scoring.harness";
 import { adminSeeing, league, openApp, withNoPart } from "./shell.harness";
 
@@ -29,7 +30,8 @@ export async function retype(column: string, row: string, text: string) {
   await userEvent.clear(box(column, row));
   if (text !== "") await userEvent.type(box(column, row), text);
 }
-export const save = () => userEvent.click(screen.getByRole("button", { name: saveWords }));
+/** Saves the live set, saying yes to its question. */
+export const save = () => pressAndSayYes(saveWords, saveLiveAsked);
 /** The Draft patch tab, opened once the editor has loaded. */
 export async function openDraftTab() {
   await categories();

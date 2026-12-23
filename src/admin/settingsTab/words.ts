@@ -15,6 +15,8 @@ export const switchModeWords: Record<ApproveMode, string> = {
   countAtOnce: "Use them straight away",
 };
 export const modeWords = "Straight away also uses every position now waiting, in every league.";
+/** Asked before the switch to straight away, which settles the whole queue at once. */
+export const countAtOnceAsked = { question: "Use every position now waiting, in every league?", yes: "Use them" };
 
 export const thresholdsTitle = "When positions change";
 export const flagAfterLabel = "Flag after, starts in a row elsewhere";

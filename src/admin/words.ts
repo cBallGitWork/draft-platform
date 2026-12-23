@@ -108,7 +108,7 @@ export const feedbackWords = {
   markReadLabel: (from: string) => `Mark read: ${from}'s feedback`,
   remove: "Delete",
   removeLabel: (from: string) => `Delete ${from}'s feedback`,
-  confirm: (from: string) => `Delete this feedback from ${from}? It can't be undone.`,
+  confirm: (from: string) => `Delete ${from}'s feedback? It can't be undone.`,
   ...confirmDeleteWords,
 };
 
@@ -130,7 +130,7 @@ export const FEED_CHOICE = "feed";
 export const availabilityChoiceLabel = "Availability";
 export const availabilityChoiceWords = (choice: Availability | typeof FEED_CHOICE) => (choice === FEED_CHOICE ? "The feed" : AVAILABILITY_WORDS[choice]);
 /** What it changes (spec/06, spec/09): our own availability, the same in every league. */
-export const autoTeamReadsWords = "Away mode reads this in every league.";
+export const autoTeamReadsWords = "Away mode uses this in every league.";
 /** A player's row button: his name and club, as it shows them (WCAG 2.5.3; S12.14), then what it does. */
 export const pickPlayerLabel = (name: string, club: string) => `${name} ${club}: open his availability`;
 

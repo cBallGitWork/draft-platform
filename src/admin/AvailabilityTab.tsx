@@ -7,7 +7,7 @@ import { FindPlayerPanel } from "../ui/FindPlayerPanel";
 import { Loading, PAGE_STACK, PANEL_BODY, Panel, PanelNote, Problem } from "../ui/Panel";
 import { PositionChips } from "../ui/PositionChip";
 import { PositionCodes } from "../ui/PositionCodes";
-import { useChange, type Changing } from "../shared/useChange";
+import { useChange } from "../shared/useChange";
 import type { AdminSeam, AvailabilityRow } from "./seam";
 import {
   AVAILABILITY_WORDS,
@@ -36,12 +36,10 @@ const availabilityClass = (availability: Availability) => (availability === "ava
  *  one's panel says what the feed says and sets his, or gives him back to the feed. */
 export function AvailabilityTab({ seam }: { seam: AdminSeam }) {
   const setByHand = seam.useSetByHand();
-  const change = useChange();
   const [picked, pick] = useState<number | null>(null);
   const shown = picked ?? setByHand?.[0]?.code ?? null;
   return (
     <div className={PAGE_STACK}>
-      <Problem problem={change.problem} />
       {setByHand === undefined ? (
         <Loading>{availabilityLoadingWords}</Loading>
       ) : (
@@ -50,7 +48,7 @@ export function AvailabilityTab({ seam }: { seam: AdminSeam }) {
             <FindPlayer seam={seam} picked={shown} pick={pick} />
             <SetByHand rows={setByHand} picked={shown} pick={pick} />
           </div>
-          {shown !== null && <PlayerAvailability key={shown} code={shown} seam={seam} change={change} pick={pick} />}
+          {shown !== null && <PlayerAvailability key={shown} code={shown} seam={seam} pick={pick} />}
         </div>
       )}
     </div>
@@ -111,7 +109,8 @@ function SetByHand({ rows, picked, pick }: { rows: readonly AvailabilityRow[]; p
 }
 
 /** The picked player's panel: what the feed says, and his availability, the feed's or one set by hand. */
-function PlayerAvailability({ code, seam, change, pick }: { code: number; seam: AdminSeam; change: Changing; pick: (code: number) => void }) {
+function PlayerAvailability({ code, seam, pick }: { code: number; seam: AdminSeam; pick: (code: number) => void }) {
+  const change = useChange();
   const row = seam.useAvailabilityOf(code);
   const name = useId();
   if (row === undefined) return <Loading>{searchingWords}</Loading>;
@@ -142,6 +141,7 @@ function PlayerAvailability({ code, seam, change, pick }: { code: number; seam: 
             void change.run(() => seam.setAvailability(code, choice === FEED_CHOICE ? null : choice));
           }}
         />
+        <Problem problem={change.problem} />
         <p className="text-soft">{autoTeamReadsWords}</p>
       </div>
     </Panel>
