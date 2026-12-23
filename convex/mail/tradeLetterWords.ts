@@ -1,6 +1,5 @@
 import { MOST_IN_SQUAD } from "../leagues/leagueLimits";
 import { andListWords, capitalised } from "../shared/moments";
-import { shutWords } from "../trades/tradeShutWords";
 import type { TellMoment } from "./letterMoments";
 import type { Words } from "./letterShape";
 
@@ -48,7 +47,7 @@ export function offerLetter(trade: TradeWords, who: string, countered: boolean, 
 
 /** Why an offer closed before it was accepted (spec/08; Craig, 6 Nov 2026, on #383). */
 export type OfferClosed =
-  | { why: "withdrawn" | "rejected" | "deadline" | "tradeDeadline" | "unusedGameweek" | "draftStarted" }
+  | { why: "withdrawn" | "rejected" | "deadline" | "tradeDeadline" | "draftStarted" }
   | { why: "pickTraded"; pickName: string }
   | { why: "autoTeam"; teamName: string }
   | { why: "playerLeft"; playerName: string; teamName: string }
@@ -66,8 +65,6 @@ export function offerClosedLetter(trade: TradeWords, closed: OfferClosed): Words
         return "Nobody answered it by the deadline.";
       case "tradeDeadline":
         return "The league's trade deadline has passed.";
-      case "unusedGameweek":
-        return shutWords.unusedGameweek;
       case "autoTeam":
         return `${closed.teamName} is now in Away mode, which doesn't trade.`;
       case "playerLeft":

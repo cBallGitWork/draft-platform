@@ -3,15 +3,13 @@ import type { QueryCtx } from "../_generated/server";
 import { scoreOf } from "../football/matchScores";
 import { gameweekFixtures, isPostponedFixture } from "../shared/fixtures";
 import { abandonedOf } from "../stats/matchRecordReads";
-import { latestBegun, latestOf, type LeagueDeadlines } from "./deadline";
-import { seasonGameweekCount } from "./seasonGameweeks";
-import { isGameweekUsed, type WithUnusedGameweeks } from "./usedGameweeks";
+import { latestOf } from "./deadline";
 
 // When a gameweek is over: once begun it is under way until every match the feed still sends in it
 // is at full time. A match postponed with no new date (spec/05 S05.4), or marked abandoned (S05.6),
 // counts as never played, so neither holds it open; an abandoned match's replay does (S05.7).
-// Waivers (../waivers/waiverLock.ts), trades (../trades/tradeShut.ts) and lineup saves
-// (../lineup/lineups.ts) all read it.
+// Waivers (../waivers/waiverLock.ts) and trades (../trades/tradeShut.ts) read it, the same whether
+// the league plays the gameweek or skips it (S13.16).
 
 /** Whether a gameweek has a match not yet over, or with no score read yet: it is under way once
  *  begun, until its last match is over. */
@@ -40,17 +38,4 @@ export async function matchOver(ctx: QueryCtx, { code, kickoff }: Doc<"fixtures"
   const abandoned = await abandonedOf(ctx, code);
   if (abandoned === null || (kickoff !== null && kickoff > abandoned.at)) return null;
   return { at: abandoned.at };
-}
-
-/** Whether the league is at `now` in a gameweek it doesn't play, from that gameweek's deadline
- *  until its last match is over: spec/13, "Lineups, waivers, free agency and trades are locked
- *  through it". The waiver lock already covers that span for waivers and free agency; trades
- *  (../trades/tradeShut.ts) and lineup saves (../lineup/lineups.ts) read this. */
-export async function inUnplayedGameweek(ctx: QueryCtx, league: WithUnusedGameweeks, deadlines: LeagueDeadlines, now: number): Promise<boolean> {
-  return unplayedUnderWay(ctx, league, latestBegun(deadlines, now));
-}
-
-/** `inUnplayedGameweek` with `begun` the latest gameweek begun, or null before any has. */
-export async function unplayedUnderWay(ctx: QueryCtx, league: WithUnusedGameweeks, begun: number | null): Promise<boolean> {
-  return begun !== null && !isGameweekUsed(league, begun, await seasonGameweekCount(ctx)) && (await gameweekUnderWay(ctx, begun));
 }
