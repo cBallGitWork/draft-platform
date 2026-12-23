@@ -7,9 +7,8 @@ import { HOUR_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import { DATE_DAYS, latestRunAt } from "../../../convex/waivers/waiverTimes";
 import { changeRules, HELD_FIRST_RULES, rulesWith } from "../../support/convex/leagueRules.harness";
 import { adminCreatesLeague, TEST_LEAGUE_TEAMS, BOB } from "../../support/convex/leagues.harness";
-import { pendingJobs } from "../../support/convex/test.harness";
 import { NEXT, PALMER, SAKA, waiverLeague, type WaiverLeague } from "../../support/convex/waivers.harness";
-import { everyJobRuns } from "../../support/convex/test.harness";
+import { everyJobRuns, pendingJobs, silenceConsoleError } from "../../support/convex/test.harness";
 
 // The waiver cron (#1198, spec/08): it runs each league's waivers at its run times, once, and only
 // at a time that was a run time when it came (#1468).
@@ -72,6 +71,7 @@ describe("the cron", () => {
 
   test("each league is checked in its own transaction, so one league's fault stops no other's run (#1762)", async () => {
     vi.stubEnv(PING_URL_ENV, "https://hc-ping.com/ping-key");
+    const logged = silenceConsoleError();
     // Another league, due at the same run time, that has lost its rules, so its check throws.
     const other = await adminCreatesLeague(w.t, TEST_LEAGUE_TEAMS, "Another league");
     await w.t.run(async (ctx) => {
@@ -87,11 +87,8 @@ describe("the cron", () => {
     const asked = (await pendingJobs(w.t, internal.waivers.waiverRun.runLeagueDue)).map((job) => job.args[0] as { leagueId: Id<"leagues"> });
     expect(asked.map(({ leagueId }) => leagueId).sort()).toEqual([w.leagueId, other].sort());
 
-    for (const args of asked) {
-      const checking = w.t.mutation(internal.waivers.waiverRun.runLeagueDue, args);
-      if (args.leagueId === other) await expect(checking).rejects.toThrow("has no rules");
-      else await checking;
-    }
+    for (const args of asked) await w.t.mutation(internal.waivers.waiverRun.runLeagueDue, args);
+    expect(logged).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(new RegExp(`^League ${other}'s waivers couldn't be checked .* has no rules`)));
     const [running] = await pendingJobs(w.t, internal.waivers.waiverRunRetries.runWithRetries);
     await w.t.action(internal.waivers.waiverRunRetries.runWithRetries, running.args[0] as { leagueId: Id<"leagues">; at: number; backFrom: number | null });
     expect(await w.stateOf(SAKA)).toMatchObject({ kind: "owned", teamId: w.bobsTeam });

@@ -115,7 +115,7 @@ const afterLastRun = ({ ranAt }: Pick<HeldWaiverClock, "ranAt">, now: number) =>
 const runsInForce = (times: UnmadeRunTimes, at: number) =>
   (times.earlierRuns.find(({ until }) => at < until) ?? runStretches(times).findLast(({ from }) => from <= at) ?? times).runs;
 
-/** The run the job still has to make or skip at `now` (waiverRun.ts's `runLeagueDue`), or null: the
+/** The run the job still has to make or skip at `now` (waiverRun.ts's `startLeagueDue`), or null: the
  *  latest run time come, if it was one when it came (#1468; S08.34), until a run for it is on record,
  *  however late. A league with none on record can't be told from one that owes none, so its first is
  *  only one come within FIRST_RUN_WITHIN_MS. Pure. */
