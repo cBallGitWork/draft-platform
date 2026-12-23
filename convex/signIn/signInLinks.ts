@@ -1,7 +1,7 @@
 import { v, type Infer } from "convex/values";
 import { api, internal } from "../_generated/api";
 import { action, internalMutation, type ActionCtx, type MutationCtx, type QueryCtx } from "../_generated/server";
-import { isAllowed, isEmailAddress, normaliseEmail } from "./allowedEmails";
+import { isAllowed, isEmailAddress, normaliseEmail, userByEmail } from "./allowedEmails";
 import { appPathOrNone } from "./nextPath";
 import { signInReply, type SignInReply } from "./signInReplies";
 import { anEmailLeftToday, countTodaysEmail, type EmailKind } from "../outbound/emailLimit";
@@ -19,10 +19,7 @@ import { HOUR_MS, MINUTE_MS, WEEK_MS } from "../shared/time";
 /** Whether this email has ever opened a sign-in link. Convex Auth makes the user even when the link
  *  fails, and marks it verified only once a link of theirs is opened. */
 export async function hasOpenedALink(ctx: QueryCtx, email: string): Promise<boolean> {
-  const user = await ctx.db
-    .query("users")
-    .withIndex("email", (q) => q.eq("email", email))
-    .first();
+  const user = await userByEmail(ctx, email);
   return user?.emailVerificationTime !== undefined;
 }
 

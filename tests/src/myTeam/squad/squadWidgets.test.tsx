@@ -27,9 +27,9 @@ import {
   squadCountWords,
   squadTableLabel,
   squadViewWords,
+  statusNotSettledLabel,
   YOUR_ELEVEN_TITLE,
 } from "../../../../src/myTeam/squad/words";
-import { statusNotSettledLabel } from "../../../../src/shared/match/words";
 import { everyRoleOf } from "../../../../convex/lineup/roles";
 import { starsLabel } from "../../../../src/ui/StarRating";
 import { closeSelectedLabel as closeTacticsPanelLabel, ROLE_FIT_SUBJECT } from "../../../../src/myTeam/tactics/words";

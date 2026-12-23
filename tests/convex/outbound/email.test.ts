@@ -1,5 +1,6 @@
 import { expect, test, vi } from "vitest";
 import { RESEND_EMAILS_URL, sendEmail } from "../../../convex/outbound/email";
+import { OUTBOUND_TIMEOUT_MS } from "../../../convex/outbound/timeouts";
 import { EMAIL_FROM_SETTING } from "../../../convex/outbound/deploymentSettings";
 import { TEST_SENDER } from "../../../convex/outbound/sender";
 import { PRODUCT_NAME } from "../../../convex/shared/product";
@@ -25,4 +26,20 @@ test("a deployment with no sender of its own sends from Resend's test sender", a
 test("a deployment with a sender sends from it (spec/20, The live site)", async () => {
   vi.stubEnv(EMAIL_FROM_SETTING, LIVE_SENDER);
   expect(await sentFrom()).toBe(`${PRODUCT_NAME} <${LIVE_SENDER}>`);
+});
+
+test("an email Resend never answers for is given up on after the outbound wait, not held for good", async () => {
+  vi.stubEnv("AUTH_RESEND_KEY", "re_test_key");
+  const gaveUp = new DOMException("The operation timed out.", "TimeoutError");
+  const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(AbortSignal.abort(gaveUp));
+  // Resend takes the request and never answers: only the call's own signal can end it.
+  vi.stubGlobal("fetch", (_url: string, init: RequestInit) =>
+    init.signal?.aborted ? Promise.reject(init.signal.reason) : Promise.resolve(Response.json({ id: "email-id" })),
+  );
+  try {
+    await expect(sendEmail("someone@example.com", WORDS)).rejects.toBe(gaveUp);
+    expect(timeout).toHaveBeenCalledWith(OUTBOUND_TIMEOUT_MS);
+  } finally {
+    timeout.mockRestore();
+  }
 });

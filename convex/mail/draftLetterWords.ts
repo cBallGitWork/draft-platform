@@ -49,21 +49,6 @@ export function autoPickFailedLetter(pick: number, teamName: string): Words {
   };
 }
 
-/** To the commissioner when the clock of `pick`, `teamName`'s, can't start on an error, so the draft
- *  is paused (S04.36). */
-export function pickClockFailedLetter(pick: number, teamName: string): Words {
-  return {
-    subject: "The pick clock didn't start, so the draft is paused",
-    body: `The clock didn't start on pick ${pick} for ${teamName}. Resume the draft to try again. Or pick for them first, then resume.`,
-  };
-}
-
-/** To the commissioner when the draft can't end on an error once every pick is made, so it is
- *  paused (S04.36). */
-export function draftEndFailedLetter(): Words {
-  return { subject: "The draft couldn't finish, so it's paused", body: "Every pick is made, but the draft couldn't finish. Resume it to try again." };
-}
-
 /** A pick as the commissioner's letters name it: its number, the player and his team. */
 export type PickNews = { pick: number; playerName: string; teamName: string };
 
