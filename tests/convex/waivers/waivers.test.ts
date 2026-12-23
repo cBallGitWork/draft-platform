@@ -221,13 +221,30 @@ describe("the player card's action (#1200)", () => {
     await w.drop(ANN, DROPPED);
     const action = await actionOn(BOB, DROPPED);
     const { claimableFrom } = (await w.stateOf(DROPPED)) as { claimableFrom: number };
-    expect(action).toEqual({ kind: "claim", firstRun: expect.objectContaining({ at: expect.any(Number) }), squad: [], full: false, closed: false, order: "reverseStandings", wonBid: false });
+    expect(action).toEqual({ kind: "claim", firstRun: expect.objectContaining({ at: expect.any(Number) }), squad: [], full: false, closed: false, order: "reverseStandings", wonBid: false, bids: [] });
     const firstRunAt = (action as { firstRun: { at: number } }).firstRun.at;
     expect(firstRunAt).toBeGreaterThanOrEqual(claimableFrom);
     expect(firstRunAt).toBeLessThan(claimableFrom + 7 * DAY_MS);
     // Once that run has gone by without taking him, the card names the next (#1467).
     const later = (await actionOn(BOB, DROPPED, firstRunAt + FIRST_RUN_WITHIN_MS)) as { firstRun: { at: number } };
     expect(later.firstRun.at).toBeGreaterThan(firstRunAt);
+  });
+
+  test("S08.32: a claim holds his own team's bids on that player, first first, each with who it drops, and nobody else's", async () => {
+    const [firstToGo, thenToGo, otherOnWaivers] = SQUAD;
+    await w.drop(ANN, DROPPED);
+    await w.drop(ANN, otherOnWaivers);
+    const first = await w.claim(ANN, DROPPED, firstToGo);
+    await w.claim(ANN, otherOnWaivers);
+    const then = await w.claim(ANN, DROPPED, thenToGo);
+    expect(await actionOn(ANN, DROPPED)).toMatchObject({
+      kind: "claim",
+      bids: [
+        { claimId: first, dropName: nameOf(firstToGo) },
+        { claimId: then, dropName: nameOf(thenToGo) },
+      ],
+    });
+    expect(await actionOn(BOB, DROPPED)).toMatchObject({ kind: "claim", bids: [] });
   });
 
   test("S08.32: a claim says the league's bid order, and whether a bid his team won still holds it at the back", async () => {

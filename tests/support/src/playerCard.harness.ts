@@ -30,17 +30,30 @@ export type PlayerCardData = {
 };
 
 const NO_ACTION: CardAction = { kind: "none" };
+type Claim = Extract<CardAction, { kind: "claim" }>;
 
 export function fakePlayerCard({ cards = [], loading = false, shortlist, scouts, overrideRefusal = null, actions = new Map(), waiverRefusal = null, released = new Map(), ranks = new Map() }: PlayerCardData = {}) {
   const override = vi.fn<ReturnType<PlayerCardSeam["useOverride"]>>(() => Promise.resolve(overrideRefusal));
   const answer = () => Promise.resolve(waiverRefusal);
+  const heldActions = serverStore(actions);
+  /** Changes the manager's bids on a player on waivers. */
+  const changeBids = (playerCode: number, change: (bids: Claim["bids"], squad: Claim["squad"]) => Claim["bids"]) => {
+    const action = heldActions.get().get(playerCode);
+    if (action?.kind === "claim") heldActions.set(new Map([...heldActions.get(), [playerCode, { ...action, bids: change(action.bids, action.squad) }]]));
+  };
   const waiverChanges = {
     drop: vi.fn<WaiverChanges["drop"]>(answer),
-    claim: vi.fn<WaiverChanges["claim"]>(() => Promise.resolve(waiverRefusal ?? { claimId: A_CLAIM_ID })),
-    withdraw: vi.fn<WaiverChanges["withdraw"]>(answer),
+    // As the server does: the card's action then holds the bid, until it is withdrawn.
+    claim: vi.fn<WaiverChanges["claim"]>((_leagueId, playerCode, dropCode) => {
+      if (waiverRefusal === null) changeBids(playerCode, (bids, squad) => [...bids, { claimId: A_CLAIM_ID, dropName: squad.find((held) => held.playerCode === dropCode)?.playerName ?? null }]);
+      return answer();
+    }),
+    withdraw: vi.fn<WaiverChanges["withdraw"]>((_leagueId, claimId) => {
+      if (waiverRefusal === null) for (const playerCode of heldActions.get().keys()) changeBids(playerCode, (bids) => bids.filter((bid) => bid.claimId !== claimId));
+      return answer();
+    }),
     pickUp: vi.fn<WaiverChanges["pickUp"]>(answer),
   };
-  const heldActions = serverStore(actions);
   const removeOverride = vi.fn<ReturnType<PlayerCardSeam["useRemoveOverride"]>>(() => Promise.resolve(overrideRefusal));
   return {
     override,

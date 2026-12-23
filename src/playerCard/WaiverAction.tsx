@@ -17,6 +17,7 @@ import {
   pickUpWords,
   undraftedHeldWords,
   whoGoesLabel,
+  withdrawOneWords,
   withdrawWords,
 } from "./words";
 
@@ -27,7 +28,9 @@ const WHO_GOES_ID = "waiver-who-goes";
  *  that can first take him; Pick up for a free agent; the last two naming who goes, or nobody while the squad has room: once it is full
  *  neither can be pressed until he names someone (S08.19).
  *  One nobody drafted, still to go on waivers, says bids aren't open yet (S08.38), and one whose bids
- *  have closed but not settled says so (S08.39), unless he has just put one in, still his to withdraw.
+ *  have closed but not settled says so (S08.39), unless he has one in, still his to withdraw. A bid
+ *  he has in says so whenever the card is opened, with Withdraw (S08.32); more than one, each
+ *  dropping someone else, has a Withdraw each.
  *  Nothing for another team's player, for someone who runs no team, nor while it loads. Whether the
  *  change is open now is the server's to say, so a refusal says why. Scouting's selected player's
  *  panel offers it too, and Scouting's compare its claim or pickup alone, with who goes `fixed`.
@@ -39,6 +42,7 @@ export function WaiverAction({
   seam,
   fixed,
   beside,
+  bidSaid = false,
   className = "",
 }: {
   leagueId: Id<"leagues">;
@@ -48,6 +52,8 @@ export function WaiverAction({
    *  the button says it (`label`), and Drop isn't offered. */
   fixed?: { drops: { code: number; name: string } | null; label: (kind: "claim" | "pickUp", dropName: string | null) => string };
   beside?: ReactNode;
+  /** Whether the screen says itself where his bid stands, so only Withdraw shows here. */
+  bidSaid?: boolean;
   className?: string;
 }) {
   const action = seam.useCardAction(leagueId, card.code);
@@ -55,8 +61,6 @@ export function WaiverAction({
   const change = useChange();
   const [confirming, setConfirming] = useState(false);
   const [choice, setChoice] = useState<{ kind: CardAction["kind"]; code: number | null }>({ kind: "none", code: null });
-  // The claim just put in, which Withdraw takes back (#2648).
-  const [claimed, setClaimed] = useState<Id<"waiverClaims"> | null>(null);
   // Once he has gone (or left by a trade), Drop asks again the next time he is in the squad (#1437).
   if (confirming && action?.kind !== "drop") setConfirming(false);
   const buttonRow = (own: ReactNode) => (
@@ -93,23 +97,7 @@ export function WaiverAction({
   }
 
   async function claimOrPickUp(kind: "claim" | "pickUp") {
-    setClaimed(null);
-    let claimId: Id<"waiverClaims"> | null = null;
-    const made = await (kind === "pickUp"
-      ? change.run(() => changes.pickUp(leagueId, card.code, whoGoes))
-      : change.run(
-          () => changes.claim(leagueId, card.code, whoGoes),
-          (answer) => {
-            claimId = answer.claimId;
-          },
-        ));
-    if (!made) return;
-    setWhoGoes(null);
-    setClaimed(claimId);
-  }
-
-  async function withdraw(claimId: Id<"waiverClaims">) {
-    if (await change.run(() => changes.withdraw(leagueId, claimId))) setClaimed(null);
+    if (await change.run(() => changes[kind](leagueId, card.code, whoGoes))) setWhoGoes(null);
   }
 
   if (action.kind === "drop") {
@@ -138,8 +126,9 @@ export function WaiverAction({
   }
 
   const closed = action.kind === "claim" && action.closed;
+  const bids = action.kind === "claim" ? action.bids : [];
   const terms = closed
-    ? claimed === null && <span className="text-soft">{bidsClosedWords(card.name)}</span>
+    ? bids.length === 0 && <span className="text-soft">{bidsClosedWords(card.name)}</span>
     : fixed === undefined && (
         <>
           {action.kind === "claim" && <span className="text-soft">{bidOrderWords(action.firstRun, action.order, action.wonBid)}</span>}
@@ -155,12 +144,12 @@ export function WaiverAction({
     <div className={`flex flex-col gap-1 ${className}`}>
       <Problem problem={change.problem} />
       <div className="flex flex-wrap items-center gap-2">
-        <Status words={claimed !== null && action.kind === "claim" ? bidInWords(action.firstRun) : null} className="text-derived" />
-        {claimed !== null && action.kind === "claim" && (
-          <button type="button" disabled={change.busy} onClick={() => void withdraw(claimed)} className="secondary-action">
-            {withdrawWords}
+        <Status words={action.kind === "claim" && bids.length > 0 && !bidSaid ? bidInWords(action.firstRun, bids.length) : null} className="text-derived" />
+        {bids.map(({ claimId, dropName }) => (
+          <button key={claimId} type="button" disabled={change.busy} onClick={() => void change.run(() => changes.withdraw(leagueId, claimId))} className="secondary-action">
+            {bids.length === 1 ? withdrawWords : withdrawOneWords(dropName)}
           </button>
-        )}
+        ))}
       </div>
       {beside === undefined ? (
         <div className="flex flex-wrap items-center gap-2">
