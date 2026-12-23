@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { DAY_MS } from "../../convex/shared/time";
-import { ukDayOf } from "../../convex/waivers/waiverTimes";
+import { ukDayOf } from "../../convex/shared/ukDays";
 import { nextGlyph, previousGlyph } from "../shared/controls/words";
 import { ukTimeOfDayWords } from "../shared/when/words";
 import { useMinute } from "../shared/useMinute";

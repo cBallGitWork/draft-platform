@@ -53,8 +53,8 @@ export const gameweekTables = {
     firstKickoff: v.number(),
     lastKickoff: v.number(),
   }).index("by_gameweek_and_season", ["gameweek", "season"]),
-  /** A feed's round's first kickoff as first seen (#1416): gameweek N is the date window from round
-   *  N's to round N+1's (spec/05 S05.22), so a later move never changes it. One row a season and
+  /** A feed's round's first kickoff as first seen (#1416): gameweek N's date window opens on the
+   *  Friday or Tuesday of round N's (spec/05 S05.22, S05.72), so a later move never changes it. One row a season and
    *  round, site-wide, written by gameweeks/roundStarts.ts before the sync writes the matches. */
   roundStarts: defineTable({
     competition,

@@ -395,6 +395,7 @@ import type * as shared_testGameweeks from "../shared/testGameweeks.js";
 import type * as shared_testManagers from "../shared/testManagers.js";
 import type * as shared_time from "../shared/time.js";
 import type * as shared_typedText from "../shared/typedText.js";
+import type * as shared_ukDays from "../shared/ukDays.js";
 import type * as signIn_account from "../signIn/account.js";
 import type * as signIn_accountWords from "../signIn/accountWords.js";
 import type * as signIn_adminLink from "../signIn/adminLink.js";
@@ -909,6 +910,7 @@ declare const fullApi: ApiFromModules<{
   "shared/testManagers": typeof shared_testManagers;
   "shared/time": typeof shared_time;
   "shared/typedText": typeof shared_typedText;
+  "shared/ukDays": typeof shared_ukDays;
   "signIn/account": typeof signIn_account;
   "signIn/accountWords": typeof signIn_accountWords;
   "signIn/adminLink": typeof signIn_adminLink;

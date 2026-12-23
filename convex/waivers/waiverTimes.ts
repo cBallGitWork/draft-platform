@@ -3,8 +3,8 @@ import { nextDeadline, type LeagueDeadlines } from "../gameweeks/deadline";
 import { NEVER_DUE } from "../leagues/leagueChecks";
 import type { LeagueRules } from "../rules/leagueRulesShape";
 import { rulesInForceAt, type RulesRow } from "../rules/rulesHistory";
-import { londonOffset } from "../shared/moments";
-import { DAY_MS, HOUR_MS, MINUTE_MS, WEEK_MS } from "../shared/time";
+import { DAY_MS, MINUTE_MS, WEEK_MS } from "../shared/time";
+import { ukDayOf, ukMoment } from "../shared/ukDays";
 
 // When a league's waivers run (#1198; spec/03, spec/08): on each of its runs' weekdays at the hour
 // and minute in UK time, whatever the clocks, Wednesday and Thursday at 18:00 by default
@@ -22,16 +22,6 @@ export const FIRST_RUN_WITHIN_MS = 2 * CHECK_MS;
 
 /** The weekdays in Date's own order, Sunday first. */
 export const DATE_DAYS: readonly WaiverRun["day"][] = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
-
-/** The moment it is `hour`:`minute` in the UK on the UK day whose midnight, read as UTC, is `day`. */
-export function ukMoment(day: number, hour: number, minute: number): number {
-  const wall = day + hour * HOUR_MS + minute * MINUTE_MS;
-  const first = wall - londonOffset(wall);
-  return wall - londonOffset(first);
-}
-
-/** The UK day `at` falls in, as that day's midnight read as UTC: the `day` ukMoment takes. */
-export const ukDayOf = (at: number) => Math.floor((at + londonOffset(at)) / DAY_MS) * DAY_MS;
 
 /** The moment a UK month starts, `month` 1 for January; 13 is the next year's January. */
 export const ukMonthStart = (year: number, month: number) => ukMoment(Date.UTC(year, month - 1, 1), 0, 0);
