@@ -4,24 +4,14 @@
 import { LANE_WORDS } from "../../../convex/lineup/pitchWords";
 import type { Lane } from "../../../convex/lineup/pitch";
 import { shownPosition } from "../../../convex/positions/positionTables";
-import { failedWords, menuWords, notHeldLabel, playersCount, ROLE_POINTS_WORDS, statColumns, statNames } from "../../shared/words";
+import { failedWords, menuWords, notHeldLabel, playersCount, ROLE_POINTS_WORDS, seasonPointsHead, statColumns, statNames } from "../../shared/words";
 import { gameweekShort, gameweekWords } from "../../shared/when/words";
 import { benchShort, nextMatchesLong, nextMatchesShort, seasonOverWords } from "../words";
 
-export { figureOrNone, figureWords, signedWords, noFigureWords, playerCardWords } from "../../shared/words";
-export { gameweekShort, gameweekWords, whenWords } from "../../shared/when/words";
+export { figureOrNone, figureWords, signedWords, playerCardWords } from "../../shared/words";
+export { gameweekShort, gameweekWords } from "../../shared/when/words";
 export { leftLeagueWords as goneWords } from "../../shared/words";
-export {
-  awayWords,
-  benchShort,
-  difficultyNotRatedWords,
-  homeWords,
-  nextFixtureLong,
-  nextFixtureShort,
-  noPointsWords,
-  noTeamWords,
-  statusNotSettledLabel,
-} from "../words";
+export { benchShort, noPointsWords } from "../words";
 
 export const SQUAD_TITLE = menuWords.squad;
 export const squadLoadingWords = "Loading your squad…";
@@ -75,7 +65,7 @@ export const squadColumns = {
   number: { short: "No", long: "Squad number" },
   positions: { short: "Pos", long: "Positions, main first" },
   player: { short: "Player", long: "Player and club" },
-  season: { short: "Pts", long: "Points this season" },
+  season: seasonPointsHead,
   last: { short: "Last", long: "Points last gameweek" },
   appearances: statColumns.appearances,
   minutes: { short: "Mins", long: statNames.minutes },
@@ -133,7 +123,7 @@ export const elevenPitchLabel = "Your XI on the pitch, attack at the top, with s
 export const elevenPlayerLabel = (name: string, points: string) => `${name}, ${points} points this season`;
 export const elevenBenchLabel = "The bench, in order";
 export const noLineupWords = seasonOverWords;
-export const setLineupWords = "Set line-up";
+export { setLineupLink as setLineupWords } from "../../shared/words";
 
 /** The Mail widget: the newest letters, each opened in Mail. */
 export const MAIL_WIDGET_TITLE = "Mail and news";

@@ -2,6 +2,7 @@ import { useId } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { ScreenTeam } from "./seam";
 import { menuGlyph } from "../shared/controls/words";
+import { PANEL_LIST_ROW } from "../ui/Panel";
 import { noteLabel, NOTE_MOST, partnerLabel } from "./words";
 
 // The New offer tab's two controls besides its ticks (docs/design/approved/trades/1440-new.png):
@@ -66,7 +67,7 @@ export function NoteBox({
 }) {
   const id = useId();
   return (
-    <div className="flex flex-col gap-1 border-b border-panel-rule px-3 py-2">
+    <div className={PANEL_LIST_ROW}>
       <label htmlFor={id} className="text-soft">
         {noteLabel}
       </label>
