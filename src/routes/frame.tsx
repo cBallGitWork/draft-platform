@@ -39,6 +39,7 @@ import { newOfferSearchOf, offersSearchOf } from "../trades/paths";
 import { NEWS_TITLE, RECAP_TAB_TITLE } from "../home/words";
 import { MATCH_TITLE, PREMIER_LEAGUE_TITLE } from "../premierLeague/words";
 import { menuWords } from "../shared/words";
+import { PAGE_STACK, PageSection } from "../ui/Panel";
 import { CODE_DIGITS, LANDING_PATH, currentRunnersOnly, frameRoute, titled, type ShellContext } from "./root";
 
 // The pages under root.tsx's frameRoute, for anyone in a league, in its frame: every menu page but
@@ -198,7 +199,8 @@ const newOfferRoute = createRoute({
 });
 
 /** A tab of the Commissioner section (S12.18), for whoever runs the league the app is in: `page`
- *  draws it for that league from the context. */
+ *  draws it for that league from the context, under the section's one title plate, which holds its
+ *  tabs and names the league (docs/design/approved/commissioner-gameweeks). */
 function commissionerPage<Path extends string>(path: Path, title: string, page: (league: LeagueSummary, context: ShellContext) => ReactNode) {
   const route = createRoute({
     getParentRoute: () => frameRoute,
@@ -207,23 +209,31 @@ function commissionerPage<Path extends string>(path: Path, title: string, page: 
     beforeLoad: currentRunnersOnly,
     component: function CommissionerPage() {
       const context = route.useRouteContext();
-      return <CurrentLeague session={context.session} page={(league) => page(league, context)} />;
+      return <CurrentLeague session={context.session} page={(league) => <CommissionerSection league={league}>{page(league, context)}</CommissionerSection>} />;
     },
   });
   return route;
 }
 
+function CommissionerSection({ league, children }: { league: LeagueSummary; children: ReactNode }) {
+  return (
+    <PageSection title={commissionerMenuWords.commissioner} aside={<span className="self-center text-soft">{league.name}</span>} className={PAGE_STACK}>
+      {children}
+    </PageSection>
+  );
+}
+
 const commissionerGameweeksRoute = commissionerPage(COMMISSIONER_PATH, commissionerMenuWords.gameweeks, (league, { gameweeks }) => (
-  <GameweeksRoute league={league} seam={gameweeks} settingsPath={COMMISSIONER_SETTINGS_PATH} />
+  <GameweeksRoute league={league} seam={gameweeks} settingsPath={COMMISSIONER_SETTINGS_PATH} inSection />
 ));
 const commissionerInvitesRoute = commissionerPage(COMMISSIONER_INVITES_PATH, commissionerMenuWords.invites, (league, { joining }) => (
-  <InvitesPage leagueId={league.leagueId} joining={joining} />
+  <InvitesPage leagueId={league.leagueId} joining={joining} inSection />
 ));
 const commissionerSquadsRoute = commissionerPage(COMMISSIONER_SQUADS_PATH, commissionerMenuWords.squads, (league, { squads }) => (
-  <SquadsPage league={league} seam={squads} />
+  <SquadsPage league={league} seam={squads} inSection />
 ));
 const commissionerSettingsRoute = commissionerPage(COMMISSIONER_SETTINGS_PATH, commissionerMenuWords.settings, (league, { leagueSettings }) => (
-  <SettingsPage league={league} seam={leagueSettings} inCurrentLeague />
+  <SettingsPage league={league} seam={leagueSettings} inCurrentLeague inSection />
 ));
 
 export const frameChildren = [

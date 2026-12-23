@@ -1,15 +1,18 @@
-// The top menu and each section's second row of tabs (spec/12-screens.md, "The frame").
+// The top menu and each section's tabs (spec/12-screens.md, "The frame"), which its pages' title
+// plates hold or sit over (src/ui/pageTabs.tsx).
 // The sections are the screens spec/12 lists, in R3·1's order (docs/design/mockups/PlateOne.dc.html),
 // with the Premier League as its own section (spec/18) and Scouting in place of Players (spec/19).
 // Each section's tabs are its approved picture's (My team's are R3·1's); a section with none has
-// no second row.
+// no tabs.
 
 import { PLAYER_CARD_ROUTE } from "../playerCard/paths";
 import { DRAFT_TITLE, MAIL_TITLE, menuWords } from "../shared/words";
 import { commissionerMenuWords } from "./words";
 
 type Page = { label: string; path: string };
-export type Section = Page & { tabs: readonly Page[] };
+/** `tabsInPlate` when its pages' title plate holds its tabs, as the approved Trades and Commissioner
+ *  pictures draw them; otherwise they are a row under the plate, as Home's and My team's. */
+export type Section = Page & { tabs: readonly Page[]; tabsInPlate?: true };
 
 export const HOME_PATH = "/home";
 /** League home's News tab (#1356): every team's moves. */
@@ -64,6 +67,7 @@ const sections: readonly Section[] = [
   {
     label: menuWords.trades,
     path: TRADES_PATH,
+    tabsInPlate: true,
     // Offers and New offer, as the approved Trades pictures have them (#383).
     tabs: [
       { label: menuWords.offers, path: TRADES_PATH },
@@ -85,6 +89,7 @@ const draftSection: Section = { label: DRAFT_TITLE, path: DRAFT_PATH, tabs: [] }
 const commissionerSection: Section = {
   label: commissionerMenuWords.commissioner,
   path: COMMISSIONER_PATH,
+  tabsInPlate: true,
   tabs: [
     { label: commissionerMenuWords.gameweeks, path: COMMISSIONER_PATH },
     { label: commissionerMenuWords.invites, path: COMMISSIONER_INVITES_PATH },

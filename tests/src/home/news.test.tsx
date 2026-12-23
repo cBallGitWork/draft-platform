@@ -41,7 +41,8 @@ describe("reaching it", () => {
   it("opens from Home's News tab, and from Overview's More, on News", async () => {
     const app = openApp(HOME_PATH, manager, { home: { news: pages } });
     await userEvent.click(await screen.findByRole("link", { name: moreOnNewsLink }));
-    expect(await screen.findByRole("heading", { level: 1, name: NEWS_TITLE })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 2, name: NEWS_TITLE })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: league.name })).toBeTruthy();
     expect(app.path()).toBe(HOME_NEWS_PATH);
     await userEvent.click(screen.getByRole("link", { name: menuWords.overview }));
     expect(app.path()).toBe(HOME_PATH);

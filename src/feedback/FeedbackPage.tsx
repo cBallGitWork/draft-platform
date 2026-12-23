@@ -2,7 +2,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { appPathWithoutSecrets } from "../../convex/signIn/nextPath";
 import { FEEDBACK_MAX } from "../../convex/feedback/feedbackLimits";
-import { PANEL_BODY, PageSection, Problem, Status } from "../ui/Panel";
+import { PANEL_BODY, PageSection, Problem, Status, TOP_BAR_LINK } from "../ui/Panel";
 import { useChange } from "../shared/useChange";
 import { FEEDBACK_PATH, feedbackSearchOf } from "./paths";
 import type { FeedbackSeam } from "./seam";
@@ -22,7 +22,7 @@ export function FeedbackLink() {
     select: ({ location }) => (location.pathname === FEEDBACK_PATH ? feedbackSearchOf(location.search).page : appPathWithoutSecrets(location.href)),
   });
   return (
-    <Link to={FEEDBACK_PATH} search={{ page }} className="flex min-h-tap items-center px-4 text-lead">
+    <Link to={FEEDBACK_PATH} search={{ page }} className={TOP_BAR_LINK}>
       {feedbackLinkWords}
     </Link>
   );
