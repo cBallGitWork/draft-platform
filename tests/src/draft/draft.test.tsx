@@ -2,7 +2,7 @@
 // the draft is over, read-only: its state, where it stands, whose turn it is and the pick clock,
 // and the board of six rounds, with the whole board a button away.
 
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { DRAFT_PATH, MY_TEAM_PATH } from "../../../src/frame/menu";
@@ -15,11 +15,14 @@ import {
   BOARD_TITLE,
   clockAPickHead,
   DRAFT_TITLE,
+  draftOrderHead,
   loadingWords,
   nextHead,
   noStartWords,
   onTheClockHead,
   roundsShownWords,
+  setByCommissionerWords,
+  startsHead,
   stateWords,
   theOrderRoundsWords,
   wholeBoardWords,
@@ -73,9 +76,14 @@ describe("before the start", () => {
   it("says it hasn't started, where the reader picks, the clock, and that it waits for the commissioner", async () => {
     openDraft();
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toContain(stateWords.waiting);
+    expect(fact(draftOrderHead)).toBe(setByCommissionerWords);
     expect(fact(youPickHead)).toBe("2nd, then 5th");
     expect(fact("Clock")).toBe(aPickWords(90));
     expect(fact("Starts")).toBe(noStartWords);
+  });
+
+  it("gives a set start short", () => {
+    expect(startsHead(Date.UTC(2026, 10, 15, 20, 2))).toBe("Starts Sun 15 Nov, 8.02pm");
   });
 
   it("draws the order's empty board, the reader's column named for him", async () => {
@@ -106,6 +114,16 @@ describe("while it runs", () => {
     expect(fact(clockAPickHead(90))).toBe("0:48");
     expect(fact(nextHead)).toBe("Team 3, then Team 3");
     expect(fact(yourNextHead(true))).toBe("Round 2, pick 2 in 3 picks");
+  });
+
+  it("in a slow draft, says how long the reader's next pick could be, in days or under a day in hours", async () => {
+    openDraft({ draft: liveDraft(), board: { ...emptyBoard, pickSeconds: 8 * 60 * 60 } });
+    await board();
+    expect(fact(yourNextHead(true))).toBe("Round 2, pick 2 in about 1 day");
+    cleanup();
+    openDraft({ draft: liveDraft(), board: { ...emptyBoard, pickSeconds: 60 * 60 } });
+    await board();
+    expect(fact(yourNextHead(true))).toBe("Round 2, pick 2 in about 3 hours");
   });
 
   it("puts each pick made on the board, and outlines the pick on the clock with its time left", async () => {

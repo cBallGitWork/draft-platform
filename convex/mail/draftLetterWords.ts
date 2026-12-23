@@ -10,6 +10,9 @@ export const UP_NEXT_SUBJECT = "You're up next in the draft";
 /** The subject of the draft's letter once it is over. */
 export const DRAFT_OVER_SUBJECT = "The draft is over";
 
+/** The subject of the letter when it is paused, which the draft room's Draft button says too. */
+export const DRAFT_PAUSED_SUBJECT = "The draft is paused";
+
 /** "You're up next" to the manager whose pick's clock starts, its deadline told with `tell`, in the
  *  reader's zone; it is also the email when the clock is long. `endsAt` is null while the draft is
  *  paused: his clock starts when it resumes (#1461). */
@@ -37,7 +40,7 @@ export function scoringStartMovedLetter({ from, to }: { from: number; to: number
 
 /** To the whole league when the commissioner, `who`, pauses the draft. Resuming files none. */
 export function draftPausedLetter(who: string): Words {
-  return { subject: "The draft is paused", body: `${who} paused the draft.` };
+  return { subject: DRAFT_PAUSED_SUBJECT, body: `${who} paused the draft.` };
 }
 
 /** To the commissioner when auto-pick fails on an error at `pick`, for `teamName`, so the draft is
