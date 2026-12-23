@@ -11,7 +11,7 @@ import { StatusMark } from "../../../ui/StatusMark";
 import { menuGlyph } from "../../../shared/controls/words";
 import { markOf } from "../focusMarks";
 import { pitchChipOf, type PitchChip } from "./pitchChip";
-import { plateNamesOf } from "./plateNames";
+import { plateNamesOf } from "../../../ui/pitch/plateNames";
 import type { RoleRun } from "../../../../convex/scoring/scoringSet";
 import { landingOf, positionsIn, standingIn, type EditedLineup, type Landing, type RatingsOf, type SquadMember } from "../lineupEdits";
 import type { DropTarget, Reach } from "../swaps";

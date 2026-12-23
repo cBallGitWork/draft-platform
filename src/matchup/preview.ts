@@ -186,21 +186,28 @@ function sideAt(teamName: string, men: Men, at: GameweekAt): MatchupSide {
 const DELAYED_FROM = 70;
 const DELAYED_UNTIL = 75;
 
+/** The men in a match, each with his points at full time; null for one who sat it out. */
+const menIn = (match: ReplayMatch, at: GameweekAt) =>
+  EVERY_MAN.filter(({ clubCode }) => clubCode === match.home.code || clubCode === match.away.code).map(({ code, name }) => {
+    const { points, categories } = cardScoreAt(code, match, MATCH_MINUTES + 1, at);
+    return { code, name, points: (previewMinutesOf(categories) ?? 0) === 0 ? null : points };
+  });
+
 /** The lines of the men's matches so far at `at`, newest first, each with its match (S12.37). A goal
  *  line is worth to its scorer what a goal is on his card (#2478), and moves the column of the side
  *  he counts for, team then opponent, as the server's (readCommentary.ts): a bench man not on moves
  *  none (#2466). */
 function commentaryAt(at: GameweekAt, sides: readonly MatchupSide[]) {
   const counting = sides.map((side) => (side.kind === "team" ? new Set([...side.lineup.starters, ...side.lineup.bench].filter((slot) => slot.counts).map((slot) => slot.playerCode)) : new Set<number>()));
-  const priced = (about: readonly number[]) => {
-    const goalWorth = about.length === 0 ? null : previewCardGoalWorth(previewCardMatchIn(about[0], at.gameweek, true));
+  const priced = (scorer: number | null) => {
+    const goalWorth = scorer === null ? null : previewCardGoalWorth(previewCardMatchIn(scorer, at.gameweek, true));
     const worth = goalWorth === null ? null : signedWords(goalWorth);
-    return { points: worth, columns: counting.map((counts) => (about.some((code) => counts.has(code)) ? worth : null)) };
+    return { points: worth, columns: counting.map((counts) => (scorer !== null && counts.has(scorer) ? worth : null)) };
   };
   const lines = at.played
     .flatMap((match) =>
-      linesOf(match, at.goalsIn(match))
-        .map(({ minute, text, about }, index) => ({ minute, when: at.when(match, minute), line: { key: `${match.fixtureCode}-${index}`, fixtureCode: match.fixtureCode, text, about, ...priced(about) } }))
+      linesOf(match, at.goalsIn(match), menIn(match, at))
+        .map(({ minute, text, about, scorer }, index) => ({ minute, when: at.when(match, minute), line: { key: `${match.fixtureCode}-${index}`, fixtureCode: match.fixtureCode, text, about, ...priced(scorer) } }))
         .filter(({ minute }) => minute <= at.playedIn(match)),
     )
     .sort((one, other) => other.when - one.when)

@@ -136,6 +136,16 @@ describe("each side's pitch", () => {
     expect(tilesOn(pitch)).toContain(`${pitchPlayerLabel("Delap", "ST", POACHER.name, figureWords(12))}, ${FINISHED_WORDS}, ${overriddenLabel}`);
   });
 
+  it("puts his surname whole on his plate, on the pitch and the bench, and his whole name where two on the team share it", async () => {
+    const [enzo, bruno, mateus] = [slot("Enzo Fernández"), slot("Bruno Fernandes", { area: "defence" }), slot("Mateus Fernandes", { area: "attack", counts: false })];
+    await opened(teamSide("Team 1", [enzo, bruno], [mateus]));
+    const side = within(screen.getByRole("region", { name: "Team 1" }));
+    const plateOf = (name: string, words: string) => within(side.getByRole("button", { name: tileOf(name) })).getByText(words);
+    expect(plateOf(enzo.name, "Fernández").className).not.toMatch(/truncate|line-clamp/);
+    expect(plateOf(bruno.name, "Bruno Fernandes")).toBeTruthy();
+    expect(plateOf(mateus.name, "Mateus Fernandes")).toBeTruthy();
+  });
+
   it("S12.14 each tile's button, on the pitch and the bench, is named first by the words it shows, in its order (WCAG 2.5.3)", async () => {
     // A shirt number, a man yet to play with no points, one who went off, one on from the bench and one left on it.
     const starters = [keeper, centre, { ...striker, number: 9 }, off, slot("Wood", { area: "defence", number: 11 })];

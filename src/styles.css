@@ -158,6 +158,8 @@
      the player card's three columns (News and Suits, the game log, the match's breakdown: the
      approved picture), and a label beside its value */
   --grid-template-columns-sides: minmax(0, 1fr) auto minmax(0, 1fr);
+  /* The matchup's three columns, and its head's over them: a side, the centre, a side (approved/matchup) */
+  --grid-template-columns-matchup: minmax(0, 59fr) minmax(0, 56fr) minmax(0, 59fr);
   --grid-template-columns-dated-row: auto minmax(0, 1fr);
   --grid-template-columns-home: minmax(0, 1fr) minmax(0, 2.1fr) minmax(0, 1fr);
   --grid-template-columns-card: 18.75rem minmax(0, 1fr) 21.25rem;

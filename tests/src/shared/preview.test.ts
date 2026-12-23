@@ -194,7 +194,8 @@ it("prices each matchup goal line by a counting man in his own side's column (#2
   const counting = [team, opponent].map(({ lineup }) => new Set([...lineup.starters, ...lineup.bench].filter((slot) => slot.counts).map((slot) => slot.playerCode)));
 
   expect(lines.some(({ columns }) => columns.some((column) => column !== null))).toBe(true);
-  for (const { about, columns } of lines) {
+  // The kick-off and full-time lines name men too, and move nobody's score.
+  for (const { about, columns } of lines.filter(({ text }) => text.includes(" GOAL "))) {
     expect(columns.map((column) => column !== null)).toEqual(counting.map((counts) => about.some((code) => counts.has(code))));
   }
 });
