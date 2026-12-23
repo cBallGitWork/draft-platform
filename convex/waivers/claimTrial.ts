@@ -2,10 +2,10 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import type { LeagueDeadlines } from "../gameweeks/deadline";
 import { fileLetter, recordEvent } from "../mail/letters";
-import { claimFailedLetter, type ClaimFailure } from "../mail/waiverLetterWords";
+import { claimFailedLetter, type ClaimFailure, type DropWent } from "../mail/waiverLetterWords";
 import type { PositionedNow } from "../positions/playerLines";
 import { teamIn } from "../shared/leagueAccess";
-import { isCurrent } from "../shared/players";
+import { hasLeft, isCurrent } from "../shared/players";
 import { joinSquad } from "../squads/joinSquad";
 import { placeOf, squadCodes } from "../squads/squadPlace";
 import type { LimitsBroken } from "../squads/squads";
@@ -21,7 +21,7 @@ import { dropAndTell } from "./waiverPlayers";
 /** A failed claim's `why` is null when its team already holds the player, won by its own earlier
  *  claim this run or put there by the commissioner: it goes quietly, with no letter (Craig, 11 Nov
  *  2026, #1465). */
-type Tried = { won: true; toWaivers: boolean | null } | { won: false; why: ClaimFailure | null };
+type Tried = { won: true; went: DropWent | null } | { won: false; why: ClaimFailure | null };
 
 /** Everything a claim at the run is tried against. */
 export type Run = {
@@ -78,13 +78,22 @@ export async function tryClaim(ctx: MutationCtx, run: Run, claim: Doc<"waiverCla
   if (claim.dropCode !== null && drop?.teamId !== claim.teamId) throw new Error(`The run has ${claim.dropCode} in team ${claim.teamId}'s squad, but he isn't there`);
   // The claim's own letter, from `report`, carries the drop: the run made it, so its copies go unread.
   const told = { deadlines, now, waiversFrom: at, letter: false, unread: true, offers: run.offers };
-  const toWaivers =
+  const going = drop === null ? null : await run.playerOf(drop.playerCode);
+  const went =
     drop === null
       ? null
-      : await dropAndTell(ctx, league, await teamIn(ctx, league._id, claim.teamId), drop, { code: drop.playerCode, name: await run.nameOf(drop.playerCode) }, claim.by, told);
+      : await dropAndTell(
+          ctx,
+          league,
+          await teamIn(ctx, league._id, claim.teamId),
+          drop,
+          { code: drop.playerCode, name: await run.nameOf(drop.playerCode), gone: going !== null && hasLeft(going) },
+          claim.by,
+          told,
+        );
   await joinSquad(ctx, { leagueId: league._id, teamId: claim.teamId, playerCode: claim.playerCode });
   run.squads.set(claim.teamId, [...squad.filter((code) => code !== claim.dropCode), claim.playerCode]);
-  return { won: true, toWaivers };
+  return { won: true, went };
 }
 
 /** Files what a tried claim did, its drop told already (`tryClaim`): the claim as a squad move, the
@@ -99,8 +108,6 @@ export async function report(ctx: MutationCtx, { league, nameOf }: Run, claim: D
   const team = await teamIn(ctx, league._id, claim.teamId);
   const onTeam = { teamId: team._id, teamName: team.name };
   const dropped =
-    claim.dropCode === null || dropName === null || tried.toWaivers === null
-      ? null
-      : { playerCode: claim.dropCode, playerName: dropName, toWaivers: tried.toWaivers };
+    claim.dropCode === null || dropName === null || tried.went === null ? null : { playerCode: claim.dropCode, playerName: dropName, ...tried.went };
   await recordEvent(ctx, league._id, claim.by, { kind: "playerClaimed", playerCode: claim.playerCode, playerName, ...onTeam, dropped }, { unread: true });
 }

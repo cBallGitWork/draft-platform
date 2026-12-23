@@ -2,6 +2,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { draftIsOver } from "../draft/draftRow";
 import { fileEvent, recordEvent } from "../mail/letters";
+import type { DropWent } from "../mail/waiverLetterWords";
 import { tellShortlisters } from "../scouting/shortlist";
 import { LEAGUES_READ_MOST, takeAllOrThrow } from "../shared/cappedRead";
 import { placeOf } from "../squads/squadPlace";
@@ -70,23 +71,25 @@ type DropTold = { deadlines: LeagueDeadlines; now: number; waiversFrom?: number;
 
 /** The team drops the player, by itself, for a pickup or for a claim (spec/08): out of the squad
  *  (`dropFromSquad`), the drop filed, each open offer holding him closed, and each manager whose
- *  shortlist holds him told. Whether he went on waivers. */
+ *  shortlist holds him told. Where he went; `gone`, whether he has left the Premier League, so
+ *  each letter says so (S15.3). */
 export async function dropAndTell(
   ctx: MutationCtx,
   league: Doc<"leagues">,
   team: Doc<"teams">,
   place: Doc<"squadPlayers">,
-  player: { code: number; name: string },
+  player: { code: number; name: string; gone: boolean },
   by: string,
   { deadlines, now, waiversFrom = now, letter, unread = false, offers }: DropTold,
-): Promise<boolean> {
+): Promise<DropWent> {
   const toWaivers = await dropFromSquad(ctx, place, deadlines, now, waiversFrom);
-  const event = { kind: "playerDropped", playerCode: player.code, playerName: player.name, teamId: team._id, teamName: team.name, toWaivers } as const;
+  const went: DropWent = player.gone ? { toWaivers, gone: true } : { toWaivers };
+  const event = { kind: "playerDropped", playerCode: player.code, playerName: player.name, teamId: team._id, teamName: team.name, ...went } as const;
   if (letter) await recordEvent(ctx, league._id, by, event);
   else await fileEvent(ctx, league._id, by, event);
   await closeOffersHolding(ctx, league._id, team._id, [player.code], offers);
-  await tellShortlisters(ctx, league, player, team, by, { released: false, toWaivers }, { unread });
-  return toWaivers;
+  await tellShortlisters(ctx, league, player, team, by, { released: false, ...went }, { unread });
+  return went;
 }
 
 /** Takes the player off the league's waivers as he joins a team, so a row is only ever for a
