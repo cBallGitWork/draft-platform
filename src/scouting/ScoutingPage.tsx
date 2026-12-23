@@ -31,6 +31,11 @@ const FIRST_DESCENDING: Record<ListSortColumn, boolean> = {
   shotsOnTarget: true,
 };
 
+/** Where Compare is: closed, waiting for a second row, or open on two players, the second of them
+ *  the manager's own (`yours`) from Compare with your [position]. */
+type Compare = { kind: "none" } | { kind: "pickingSecond" } | { kind: "two"; codes: readonly [number, number]; yours: boolean };
+const NO_COMPARE: Compare = { kind: "none" };
+
 /** The selected player as the server now has him, whatever the filters keep (#1551), so a pickup,
  *  claim or drop that moves him out of the list still shows on his panel, with the list's period
  *  figures: the list's kept row, or his row in the list while the kept one is still another's. The
@@ -62,7 +67,8 @@ export function ScoutingPage({ league, seam }: { league: LeagueSummary; seam: Sc
  *  last 4 or 6 gameweeks, sorted by a column's head and found by name. Only a club, a stat or a
  *  period chosen reads the list again (#1552). A row selects him: his panel opens at
  *  the top of the right column, over the manager's shortlist and his team's scouts, whose reports
- *  open there too. Compare with another… then a second row puts the two side by side. */
+ *  open there too. Compare with another… then a second row puts the two side by side, until
+ *  Clear or another row. */
 function PlayersTab({ league, seam }: { league: LeagueSummary; seam: ScoutingSeam }) {
   const [filters, setFilters] = useState(OPENING_FILTERS);
   const { sort, sortBy, stat, show } = useListSort<ListSortColumn>(OPENING_SORT, FIRST_DESCENDING);
@@ -75,19 +81,14 @@ function PlayersTab({ league, seam }: { league: LeagueSummary; seam: ScoutingSea
   const shortlist = seam.useShortlist(league.leagueId);
   const bidOrder = seam.useWaivers(league.leagueId)?.type;
   const shortlisted = new Set((shortlist ?? []).map(({ code }) => code));
-  const [comparing, setComparing] = useState(false);
-  const [compared, setCompared] = useState<readonly [number, number] | null>(null);
-  // Whether the second compared is the manager's own player, from Compare with your [position].
-  const [withYours, setWithYours] = useState(false);
+  const [compare, setCompare] = useState(NO_COMPARE);
+  const comparing = compare.kind === "pickingSecond";
   // The scout's report opened from the Scouts panel, read at the top of the right column.
   const [reading, setReading] = useState<TeamReport | null>(null);
-  const comparison = seam.useComparison(league.leagueId, compared, stat?.stat ?? null, period);
-  const compareTwo = (first: number, second: number, yours: boolean) => {
-    setCompared([first, second]);
-    setWithYours(yours);
-    setComparing(false);
-  };
+  const comparison = seam.useComparison(league.leagueId, compare.kind === "two" ? compare.codes : null, stat?.stat ?? null, period);
+  const compareTwo = (first: number, second: number, yours: boolean) => setCompare({ kind: "two", codes: [first, second], yours });
   const shownSelected = liveSelected(selected, list);
+  seam.useKeepPer90(league.leagueId, stat?.stat ?? null, period, shownSelected !== null);
   const players = list === undefined ? undefined : namedPlayers(list.players, name);
 
   const select = (player: ListedPlayer) => {
@@ -96,7 +97,7 @@ function PlayersTab({ league, seam }: { league: LeagueSummary; seam: ScoutingSea
       return;
     }
     setSelected(player);
-    setComparing(false);
+    setCompare(NO_COMPARE);
   };
   const filterBy = (change: Partial<PlayersFilters>) => setFilters({ ...filters, ...change });
   return (
@@ -129,7 +130,7 @@ function PlayersTab({ league, seam }: { league: LeagueSummary; seam: ScoutingSea
             period={period}
             periodGameweeks={list?.periodGameweeks ?? []}
             stat={stat}
-            withStatus={filters.availability === "all" || filters.availability === "owned"}
+            withStatus={filters.availability !== "freeAgents"}
             shortlisted={shortlisted}
             sort={sort}
             sortBy={sortBy}
@@ -140,7 +141,7 @@ function PlayersTab({ league, seam }: { league: LeagueSummary; seam: ScoutingSea
       </section>
       <div className="flex min-w-0 flex-col gap-2">
         {/* Compare takes his panel's place at the top of the column (the approved picture); closing it brings the panel back. */}
-        {shownSelected !== null && compared === null && (
+        {shownSelected !== null && compare.kind !== "two" && (
           <SelectedPlayer
             key={shownSelected.code}
             leagueId={league.leagueId}
@@ -151,26 +152,26 @@ function PlayersTab({ league, seam }: { league: LeagueSummary; seam: ScoutingSea
             shortlisted={shortlisted.has(shownSelected.code)}
             comparing={comparing}
             seam={seam}
-            compare={() => setComparing(!comparing)}
+            compare={() => setCompare(comparing ? NO_COMPARE : { kind: "pickingSecond" })}
             compareWith={(yours) => compareTwo(shownSelected.code, yours, true)}
             close={() => {
               setSelected(null);
-              setComparing(false);
+              setCompare(NO_COMPARE);
             }}
           />
         )}
-        {compared !== null && (
+        {compare.kind === "two" && (
           <ComparePanel
-            key={compared.join()}
+            key={compare.codes.join()}
             leagueId={league.leagueId}
             comparison={comparison}
             pointsSeason={list?.pointsSeason ?? null}
             period={period}
             stat={stat}
-            yours={withYours}
+            yours={compare.yours}
             ownTeamName={league.teamName}
             seam={seam}
-            clear={() => setCompared(null)}
+            clear={() => setCompare(NO_COMPARE)}
           />
         )}
         {reading !== null && <OpenReport leagueId={league.leagueId} report={reading} seam={seam} close={() => setReading(null)} />}

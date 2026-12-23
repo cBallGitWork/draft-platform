@@ -2,10 +2,10 @@
 // team's name, the deadline and its countdown, the opponent then, the last result, the form and the
 // table place, from the league's table and fixtures; and the Tactics tab's GW opponent widget.
 
-import { fireEvent, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { AWARDS_SHOWN } from "../../../../src/myTeam/header/TeamHeader";
-import { awardsHead, awardWords, moreAwardsWords, deadlineHead, meterListLabel, formHead, gameweekShort, placeWords, pointsShort, tableHead, versusWords } from "../../../../src/myTeam/header/words";
+import { awardsHead, awardWords, moreAwardsWords, deadlineHead, meterListLabel, formHead, gameweekShort, liveWords, autoTeamWhatWords, cancelWords, placeWords, pointsShort, tableHead, versusWords } from "../../../../src/myTeam/header/words";
 import { formLabel } from "../../../../src/shared/match/words";
 import { opponentTitle } from "../../../../src/myTeam/tactics/words";
 import { byeWords, leagueAverageWords, noFigureWords } from "../../../../src/myTeam/words";
@@ -14,8 +14,10 @@ import { MATCHUP_PATH } from "../../../../src/frame/menu";
 import { idOf, leagueTableOf } from "../../../../src/table/drawnTable";
 import { withByes } from "../../../support/src/table.harness";
 import { league, managerIn } from "../../../support/src/shell.harness";
-import { drawn, teamPaintShown } from "../../../support/src/teamPaint";
-import { INKS } from "../../../../convex/football/clubColours";
+import { drawn, marksInk, teamPaintShown, wordsInk } from "../../../support/src/teamPaint";
+import { contrast, INKS, inkOn } from "../../../../convex/football/clubColours";
+import { TEAM_COLOURS, TEAM_COLOUR_VALUES, teamPaintOf, type TeamColour } from "../../../../convex/shared/teamColours";
+import { colorToken } from "../../../support/src/colorTokens";
 import type { LeagueSummary } from "../../../../convex/leagues/myLeagues";
 import { TACTICS_GAMEWEEK } from "../../../support/src/tactics.harness";
 import { SAVED, openTacticsTab } from "../../../support/src/tacticsScreen.harness";
@@ -109,6 +111,86 @@ describe("My team's header band", () => {
 
   it("S12.25 S12.32 a light first colour inks it dark; with one colour the stripe is the header's", async () => {
     expect(await openInColours(["white"])).toEqual({ header: drawn("white"), plated: false, ink: INKS.dark, stripe: [drawn("white")] });
+  });
+
+  /** One more than the header lists, so it ends in "and 1 more". */
+  const AWARDS = ["2026-08", "2026-09", "2026-10", "2026-11"];
+  /** Every reading the header can show: head to head and live, total points, and dashes for what
+   *  isn't there. */
+  const READINGS = [
+    { tactics: { ...SAVED, deadline: Date.now() + 1000 * 60 * 60 }, leagueTable: leagueTableOf(TEAMS, { scores, provisional: TEAMS }), awards: AWARDS },
+    { tactics: { ...SAVED, deadline: Date.now() + 1000 * 60 * 60 }, leagueTable: leagueTableOf(TEAMS, { scores, provisional: TEAMS, format: "totalPoints" }) },
+    { tactics: { ...SAVED, deadline: null }, leagueTable: leagueTableOf(TEAMS, { gameweeks: [1, 2, 3] }) },
+  ];
+  /** The words on the header in each of READINGS, for a team whose main colour is `colour`. */
+  const headerWords = async (colour: TeamColour) => {
+    const found = [];
+    for (const readings of READINGS) {
+      openTacticsTab(readings, managerIn({ ...league, teamColours: [colour, "navy"] }));
+      const heading = await screen.findByRole("heading", { level: 1, name: ME });
+      found.push(...wordsInk(heading.parentElement!));
+      cleanup();
+    }
+    return found;
+  };
+
+  it.each(TEAM_COLOURS.filter((colour) => inkOn(TEAM_COLOUR_VALUES[colour]) === "dark"))("S12.25 on %s, every word and figure is in dark ink and reads at 4.5:1", async (colour) => {
+    const words = await headerWords(colour);
+    expect(words.map(({ words }) => words)).toEqual(expect.arrayContaining([deadlineHead(TACTICS_GAMEWEEK), liveWords, moreAwardsWords(1), noFigureWords, pointsShort(54)]));
+    expect(words.filter(({ ink }) => ink !== INKS.dark)).toEqual([]);
+    expect(contrast(TEAM_COLOUR_VALUES[colour], INKS.dark)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  /** The two dark colours the plate's soft, cyan and yellow words are faint on. */
+  const ALL_WHITE: readonly TeamColour[] = ["red", "teal"];
+
+  it.each(ALL_WHITE)("S12.25 on %s, every word and figure is white and reads at 4.5:1", async (colour) => {
+    const words = await headerWords(colour);
+    expect(words.map(({ words }) => words)).toEqual(expect.arrayContaining([deadlineHead(TACTICS_GAMEWEEK), liveWords, moreAwardsWords(1), noFigureWords, pointsShort(54)]));
+    expect(words.filter(({ ink }) => ink !== INKS.light)).toEqual([]);
+    expect(contrast(TEAM_COLOUR_VALUES[colour], INKS.light)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(TEAM_COLOURS.filter((colour) => inkOn(TEAM_COLOUR_VALUES[colour]) === "light" && !ALL_WHITE.includes(colour)))("S12.25 on %s, the heads stay soft, live readings cyan and points yellow", async (colour) => {
+    const words = await headerWords(colour);
+    const inksOf = (said: string) => [...new Set(words.filter(({ words }) => words === said).map(({ ink }) => ink))];
+    expect(inksOf(ME)).toEqual([INKS.light]);
+    expect(inksOf(deadlineHead(TACTICS_GAMEWEEK))).toEqual([colorToken("soft")]);
+    expect(inksOf(liveWords)).toEqual([colorToken("derived")]);
+    expect(inksOf(pointsShort(54))).toEqual([colorToken("figure")]);
+    expect(inksOf(noFigureWords)).toEqual([colorToken("muted")]);
+  });
+
+  it("S12.25 gives a header one ink exactly where the plate's label colour falls short of 4.5:1 on it", () => {
+    for (const colour of TEAM_COLOURS) expect(teamPaintOf([colour])!.oneInk, colour).toBe(contrast(TEAM_COLOUR_VALUES[colour], colorToken("soft")) < 4.5);
+  });
+
+  /** The header's two controls, a link and a button, for a team whose main colour is `colour`. */
+  const headerControls = async (colour: TeamColour) => {
+    openTacticsTab({ tactics: SAVED, leagueTable: TABLE }, managerIn({ ...league, teamColours: [colour] }));
+    return [await screen.findByRole("button", { name: /^Off/ }), within(meter(versusWords) as HTMLElement).getByRole("link")];
+  };
+
+  it.each(TEAM_COLOURS)("S12.25 on %s, the focus ring and a link's underline are dark where the words are, else cyan", async (colour) => {
+    const mark = inkOn(TEAM_COLOUR_VALUES[colour]) === "dark" ? INKS.dark : colorToken("derived");
+    for (const control of await headerControls(colour)) expect(marksInk(control)).toEqual({ ring: mark, line: mark });
+    expect(contrast(TEAM_COLOUR_VALUES[colour], mark)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("S12.25 the Away mode panel opened from a light header keeps the cyan ring, as does the rest of the page", async () => {
+    const [away] = await headerControls("yellow");
+    fireEvent.click(away);
+    const cyan = { ring: colorToken("derived"), line: colorToken("derived") };
+    expect(marksInk(await screen.findByRole("button", { name: cancelWords }))).toEqual(cyan);
+    const widget = await screen.findByRole("region", { name: opponentTitle(TACTICS_GAMEWEEK) });
+    expect(marksInk(within(widget).getByRole("link"))).toEqual(cyan);
+  });
+
+  it("S12.25 the Away mode panel opened from a light header keeps the panel's white words", async () => {
+    openTacticsTab({ tactics: SAVED, leagueTable: TABLE }, managerIn({ ...league, teamColours: ["yellow"] }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Off/ }));
+    const what = await screen.findByText(autoTeamWhatWords);
+    expect(wordsInk(what)).toEqual([{ words: autoTeamWhatWords, ink: INKS.light }]);
   });
 
   it("S12.25 keeps the plate's colour, with no stripe, while the team holds none", async () => {

@@ -2,8 +2,10 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import { leagueDeadlines } from "../../../convex/gameweeks/leagueDeadlines";
 import { pickUpRefusals } from "../../../convex/waivers/freeAgents";
+import { undraftedHeldWords } from "../../../convex/waivers/undraftedWords";
 import { WAIVER_MS } from "../../../convex/waivers/waiverLimits";
 import { dropRefusals } from "../../../convex/waivers/waivers";
+import { playerLeaves } from "../../support/convex/draftLists.harness";
 import { changeEveryRules, setUsed } from "../../support/convex/leagueRules.harness";
 import { withSquadMaximum } from "../../../convex/rules/squadMaximums";
 import { actingAs, eventsIn, ANN, BOB, CAT, TEAM_1, TEAM_2 } from "../../support/convex/leagues.harness";
@@ -91,6 +93,16 @@ describe("in the window", () => {
     });
   });
 
+  test("S15.3: the letter says the player dropped for him has left the Premier League, never that bids on him settle", async () => {
+    await playerLeaves(w.t, ANNS_FIRST_DROP);
+    await pickUp(ANN, SAKA, ANNS_FIRST_DROP);
+
+    expect(await w.lettersTo(BOB)).toContainEqual({
+      subject: `${TEAM_1} signed ${nameOf(SAKA)}`,
+      body: `${displayNameOf(ANN)} signed ${nameOf(SAKA)} for ${TEAM_1} as a free agent and dropped ${nameOf(ANNS_FIRST_DROP)}. He has left the Premier League.`, // one-home-ok: pins the exact words a manager reads
+    });
+  });
+
   test("a pickup that would break the squad's limits is refused", async () => {
     await annsSquadFull();
     await expectRefused(pickUp(ANN, SAKA), pickUpRefusals.limits(nameOf(SAKA)));
@@ -152,6 +164,21 @@ describe("outside the window", () => {
     expect(await w.stateOf(RICE)).toEqual({ kind: "freeAgent" });
     await pickUp(BOB, RICE);
     expect(await w.squadCodes(w.bobsTeam)).toContain(RICE);
+  });
+
+  test("S08.38: a deadline putting every free agent on waivers ends the hold on a draft's undrafted, with their own job never run", async () => {
+    await w.runWaivers();
+    await w.t.run(async (ctx) => {
+      const draft = (await ctx.db.query("drafts").first())!;
+      await ctx.db.patch("drafts", draft._id, { undraftedDue: Date.now() });
+    });
+    await expectRefused(pickUp(BOB, SAKA), undraftedHeldWords(nameOf(SAKA)));
+    await passNextDeadline(w.t);
+    await cronRuns();
+    await w.matchIs(NEXT, "fullTime");
+    await w.runWaivers();
+    await pickUp(BOB, SAKA);
+    expect(await w.squadCodes(w.bobsTeam)).toContain(SAKA);
   });
 
   test("a player dropped onto waivers before the deadline keeps his own time on them (#1478, S08.13)", async () => {

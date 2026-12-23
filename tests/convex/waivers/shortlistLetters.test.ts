@@ -5,7 +5,7 @@ import { DAY_MS } from "../../../convex/shared/time";
 import { MOST_TEAMS } from "../../../convex/leagues/leagueLimits";
 import { CLEARED_READ_ONE_BY_ONE_MOST, SHORTLIST_MOST } from "../../../convex/scouting/shortlist";
 import { playerLeaves } from "../../support/convex/draftLists.harness";
-import { actingAs, ANN, BOB, CAT, TEAM_1, TEAM_2 } from "../../support/convex/leagues.harness";
+import { actingAs, ANN, BOB, CAT, COMMISSIONER, TEAM_1, TEAM_2 } from "../../support/convex/leagues.harness";
 import { displayNameOf } from "../../../convex/mail/letterWords";
 import { nameOf } from "../../support/convex/lineupSquad.harness";
 import { ANNS_FIRST_DROP, PALMER, RICE, SAKA, waiverLeague, type WaiverLeague } from "../../support/convex/waivers.harness";
@@ -55,6 +55,23 @@ describe("a shortlisted player dropped", () => {
     expect(await shortlistLettersTo(CAT)).toEqual([letter]);
   });
 
+  test("S15.3: once he has left the Premier League, the letter says so, and never that bids on him settle or that he is a free agent", async () => {
+    await w.t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId: w.leagueId, teamId: w.annsTeam, playerCode: SAKA, pickedUpAt: Date.now() }));
+    await shortlist(BOB, [ANNS_FIRST_DROP, SAKA]);
+    for (const code of [ANNS_FIRST_DROP, SAKA]) {
+      await playerLeaves(w.t, code);
+      await drop(ANN, code);
+    }
+
+    const letters = await shortlistLettersTo(BOB);
+    for (const code of [ANNS_FIRST_DROP, SAKA]) {
+      expect(letters).toContainEqual({
+        subject: `${nameOf(code)}, on your shortlist, was dropped`, // one-home-ok: pins the whole letter a manager reads
+        body: `${displayNameOf(ANN)} dropped ${nameOf(code)} from ${TEAM_1}. He has left the Premier League.`, // one-home-ok: pins the whole letter a manager reads
+      });
+    }
+  });
+
   test("for a claim at a waiver run: the shortlisting manager is told",async () => {
     await shortlist(BOB, [ANNS_FIRST_DROP]);
     await w.onWaivers([SAKA]);
@@ -62,6 +79,19 @@ describe("a shortlisted player dropped", () => {
     await w.runWaivers();
 
     expect(await shortlistLettersTo(BOB)).toEqual([dropped(true, ANN)]);
+  });
+});
+
+describe("a shortlisted player released by the commissioner", () => {
+  test("S15.3: once he has left the Premier League, neither letter calls him a free agent", async () => {
+    await shortlist(BOB, [ANNS_FIRST_DROP]);
+    await playerLeaves(w.t, ANNS_FIRST_DROP);
+    await (await actingAs(w.t, COMMISSIONER)).mutation(api.squads.squads.release, { leagueId: w.leagueId, playerCode: ANNS_FIRST_DROP });
+
+    const name = nameOf(ANNS_FIRST_DROP);
+    const body = `${displayNameOf(COMMISSIONER)} took ${name} off ${TEAM_1}. He has left the Premier League.`; // one-home-ok: pins the whole letter a manager reads
+    expect(await shortlistLettersTo(BOB)).toEqual([{ subject: `${name}, on your shortlist, was removed from ${TEAM_1}`, body }]); // one-home-ok: pins the whole letter a manager reads
+    expect(await w.lettersTo(BOB)).toContainEqual({ subject: `${name} was removed from ${TEAM_1}`, body });
   });
 });
 

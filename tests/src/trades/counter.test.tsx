@@ -7,6 +7,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { TRADES_NEW_PATH } from "../../../src/frame/menu";
 import {
+  partnerCantTradeWords,
   partnerLabel,
   picksTableLabel,
   pickTickLabel,
@@ -22,6 +23,7 @@ import {
   quietTrades,
   SAKA,
   screenOffer,
+  screenTeam,
   THEIR_TEAM,
   type TradesData,
 } from "../../support/src/trades.harness";
@@ -68,6 +70,21 @@ describe("a counter", () => {
       note: null,
     });
     expect(app.trades.offer).not.toHaveBeenCalled();
+  });
+
+  it("says its team can't trade once that team goes on the auto team, with no other to pick", async () => {
+    const [mine, theirs] = quietTrades.teams;
+    const third = screenTeam("team-3" as never, "Team 3", [JAMES]);
+    const app = openCounter({ view: { ...quietTrades, teams: [mine, theirs, third], offers: [screenOffer()] } });
+    await box("Team 1", SAKA.name);
+    app.trades.showView({ ...quietTrades, teams: [mine, { ...theirs, onAutoTeam: true }, third] });
+    expect(screen.getByText(partnerCantTradeWords("Team 2"))).toBeTruthy();
+    expect(screen.queryByRole("combobox", { name: partnerLabel })).toBeNull();
+    const send = screen.getByRole<HTMLButtonElement>("button", { name: sendCounterWords });
+    expect(send.disabled).toBe(true);
+    // Its players are still ticked, but it can't be sent, so it is drawn as any idle button is.
+    expect((await box("Team 1", SAKA.name)).checked).toBe(true);
+    expect(send.className).toBe("action-idle");
   });
 
   describe("to a pick offer (#1471)", () => {

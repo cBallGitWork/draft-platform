@@ -6,7 +6,7 @@ import { hasEnded } from "../joining/liveInvites";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { ERASED_EMAIL, personMark } from "../shared/siteMark";
 import type { Row } from "../football/sportmonks/playerSwitchRows";
-import { admitEmail, isAllowed } from "./allowedEmails";
+import { admitEmail, isAllowed, userByEmail } from "./allowedEmails";
 
 // Moving a person from one email to another (spec/25 S25.6, S25.7; #3370, part of #3039): every
 // place saved data holds a person by email, as matchSwitchRows.ts lists the places holding a
@@ -123,11 +123,7 @@ export async function moveEmail(ctx: MutationCtx, from: string, to: string): Pro
     .withIndex("email", (q) => q.eq("email", from))
     .unique();
   if (user === null) throw new Error(`No account has ${from}`);
-  const taken = await ctx.db
-    .query("users")
-    .withIndex("email", (q) => q.eq("email", to))
-    .first();
-  if (taken !== null) throw new Error(`${to} already has an account`);
+  if ((await userByEmail(ctx, to)) !== null) throw new Error(`${to} already has an account`);
   await ctx.db.patch("users", user._id, { email: to });
   const accounts = await takeAllOrThrow(
     ctx.db.query("authAccounts").withIndex("userIdAndProvider", (q) => q.eq("userId", user._id)),

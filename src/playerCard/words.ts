@@ -58,7 +58,7 @@ export const hintNotHeldLabel = notHeldLabel;
 export const hintNotHeldShown = notHeldShown;
 
 /** This season's matches, as a game log. */
-export const SEASON_TITLE = "This season";
+export { THIS_SEASON as SEASON_TITLE } from "../shared/when/words";
 export const noMatchesWords = "He hasn't played a match this season.";
 /** The switch over the matches: which of his positions they are priced at. */
 export const pricedAtLabel = "Points at";
@@ -119,9 +119,11 @@ export const confirmDropWords = (name: string) => `Drop ${name}?`;
 export const keepWords = "Keep him";
 export const claimWords = "Bid";
 export const pickUpWords = "Sign";
+/** Where Sign or Bid would be, for a player nobody drafted who is still to go on waivers (S08.38). */
+export { undraftedHeldWords } from "../../convex/waivers/undraftedWords";
 /** With a bid or a signing, who he names to go (spec/08). */
 export const whoGoesLabel = "Drop";
-export const dropNobodyWords = "Nobody, I have room";
+export { dropNobodyWords } from "../shared/words";
 /** Beside the bid, when bids on him settle, at the first run that can take him, and who bids first
  *  under the league's bid order; a team whose win holds it at the back under reverse table order is
  *  told so (Craig, 18 and 19 Nov 2026, on #2648). With no run times, only who bids first. */

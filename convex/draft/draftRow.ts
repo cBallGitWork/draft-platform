@@ -1,5 +1,5 @@
 import type { Doc, Id } from "../_generated/dataModel";
-import type { QueryCtx } from "../_generated/server";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
 import type { Position } from "../positions/positionTables";
 import { pickOnTheClock, picksLeftFor } from "./snakeOrder";
 
@@ -92,16 +92,38 @@ export async function picksLeftOf(ctx: QueryCtx, draft: Doc<"drafts">, started: 
   return picksLeftFor(started.teamIds, started.rounds, await picksMadeIn(ctx, draft.leagueId), draft.tradedPicks ?? [], teamId);
 }
 
-/** Whether the league's draft is live: started, with a pick still on the clock (snakeOrder.ts) or
- *  its last pick's 10 seconds still running (draftClock.ts; #1458). Before it starts and once it is
- *  over, it isn't. */
-export async function draftIsLive(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<boolean> {
+/** From when a run may take the players nobody drafted, while they are still to go on waivers
+ *  (`undraftedDue`; S08.38), or null once they have, or never will. */
+export async function undraftedDueIn(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<number | null> {
+  return (await draftOf(ctx, leagueId))?.undraftedDue ?? null;
+}
+
+/** The players nobody drafted are on waivers now, so the league's hold on them ends (S08.38). */
+export async function undraftedDone(ctx: MutationCtx, leagueId: Id<"leagues">): Promise<void> {
   const draft = await draftOf(ctx, leagueId);
+  if (draft?.undraftedDue !== undefined) await ctx.db.patch("drafts", draft._id, { undraftedDue: undefined });
+}
+
+/** Whether `draft` is live: started, with a pick still on the clock (snakeOrder.ts) or its last
+ *  pick's 10 seconds still running (draftClock.ts; #1458). Before it starts and once it is over, it
+ *  isn't. For a caller that already holds the league's draft row (`draftOf`). */
+export async function isLive(ctx: QueryCtx, draft: Doc<"drafts"> | null): Promise<boolean> {
   return draft !== null && (draft.clock?.closing === true || (await turnNow(ctx, draft)) !== null);
 }
 
-/** Whether the league's draft is over: started, with no pick left on the clock. Free agency and
- *  waivers wait for it (spec/08, Craig, 8 Nov 2026: "refused until drafted"; #1326). */
+/** Whether `draft` is over: started, with no pick left on the clock. Free agency and waivers wait
+ *  for it (spec/08, Craig, 8 Nov 2026: "refused until drafted"; #1326). For a caller that already
+ *  holds the league's draft row (`draftOf`). */
+export async function isOver(ctx: QueryCtx, draft: Doc<"drafts"> | null): Promise<boolean> {
+  return draft?.started !== undefined && !(await isLive(ctx, draft));
+}
+
+/** Whether the league's draft is live (`isLive`). */
+export async function draftIsLive(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<boolean> {
+  return isLive(ctx, await draftOf(ctx, leagueId));
+}
+
+/** Whether the league's draft is over (`isOver`). */
 export async function draftIsOver(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<boolean> {
-  return (await draftHasStarted(ctx, leagueId)) && !(await draftIsLive(ctx, leagueId));
+  return isOver(ctx, await draftOf(ctx, leagueId));
 }

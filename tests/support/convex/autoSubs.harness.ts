@@ -4,7 +4,7 @@
 
 import { expect } from "vitest";
 import { autoSubs, type DeadlineRatings, type GameweekPlay } from "../../../convex/lineup/autoSubs";
-import { lineupProblems, type Lineup, type LineupRules, type PlayerPositions } from "../../../convex/lineup/lineup";
+import { lineupProblems, type Lineup, type PlayerPositions, type RulesInMode } from "../../../convex/lineup/lineup";
 import type { Position } from "../../../convex/positions/positionTables";
 import { FIRST_SUB, filledLineup, openLimits, presetNamed, withPositions } from "./lineup.harness";
 
@@ -42,7 +42,7 @@ export function subbed(
   lineup: Lineup,
   positions: PlayerPositions,
   played: ReadonlyMap<number, GameweekPlay>,
-  rules: LineupRules = openLimits(),
+  rules: RulesInMode = openLimits(),
   ratingsOf?: DeadlineRatings,
 ) {
   const result = autoSubs(lineup, positions, played, rules, [], ratingsOf);

@@ -13,7 +13,7 @@ import { scoreMatch } from "../../../../../convex/scoring/scoring";
 import { MY_TEAM_PATH } from "../../../../../src/frame/menu";
 import { TERM_ENTRIES } from "../../../../../src/guide/paths";
 import { ROLE_CHIP_MARK } from "../../../../../src/myTeam/tactics/pitch/Pitch";
-import { basePointsHead, cancelWords, lastSeasonWords, noMatchesWords, notTestedWords, playAsWords, showMatchLabel } from "../../../../../src/myTeam/tactics/roleCard/words";
+import { againstInUseWords, basePointsHead, cancelWords, lastNWords, lastSeasonWords, matchesTitle, noMatchesWords, notTestedWords, playAsWords, showMatchLabel } from "../../../../../src/myTeam/tactics/roleCard/words";
 import { STAT_POINTS_WORDS } from "../../../../../src/shared/words";
 import { CHELSEA } from "../../../../support/convex/footballRows.harness";
 import { manager, openApp } from "../../../../support/src/shell.harness";
@@ -116,6 +116,12 @@ describe("the role card (#848)", () => {
     const links = within(roleCard(HAVERTZ.name)).getAllByRole("link", { name: new RegExp(`^${STAT_POINTS_WORDS}`) });
     expect(links.map((link) => link.textContent)).toEqual([basePointsHead(MATCHES.length), STAT_POINTS_WORDS]);
     for (const link of links) expect(link.getAttribute("title")).toBe(text);
+  });
+
+  it("says one match as his last match, never a last 1", () => {
+    const wordsFor = (matches: number) => [basePointsHead(matches), matchesTitle(matches, "Poacher"), againstInUseWords(2, "Stopper", matches), lastNWords(matches)];
+    expect(wordsFor(1)).toEqual(["Stat points, last match", "His last match played, as poacher", "+2 on Stopper in his last match", "Last match"]);
+    expect(wordsFor(3)).toEqual(["Stat points, last 3 matches", "His last 3 matches played, as poacher", "+2 on Stopper in his last 3", "Last 3"]);
   });
 
   it("says when he has no matches yet", async () => {

@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { mutation } from "../_generated/server";
+import { undraftedDueIn } from "../draft/draftRow";
 import { pickFirstLineupAgain } from "../lineup/lineups";
 import { positionedIn } from "../positions/playerLines";
 import { recordEvent } from "../mail/letters";
@@ -13,6 +14,7 @@ import { windowOpen } from "./waiverOrder";
 import { dropAndTell, waiverRowOf } from "./waiverPlayers";
 import { joiningBreaksLimits } from "./joiningLimits";
 import { claimRefusals } from "./waiverClaims";
+import { undraftedHeldWords } from "./undraftedWords";
 import { placeToDrop } from "./waivers";
 
 // A manager's free agent pickup (#1199, spec/08 Waivers and free agency): first come first served,
@@ -20,7 +22,8 @@ import { placeToDrop } from "./waivers";
 // full squad he names who goes, and both happen at once, "like a trade with the waiver bin": the
 // player he drops goes on waivers, or straight back to the free agents under the churn rule. A
 // pickup that would break the squad's limits is refused, as a claim is at the run. The league gets
-// a Mail letter for each. One with no position yet can't be picked up (`S08.36`).
+// a Mail letter for each. One with no position yet can't be picked up (`S08.36`), nor anyone
+// while the draft's undrafted are still to go on waivers (`S08.38`).
 
 export const pickUpRefusals = {
   notDrafted: claimRefusals.notDrafted,
@@ -44,6 +47,7 @@ export const pickUp = mutation({
     if ((await placeOf(ctx, leagueId, playerCode)) !== null || (await waiverRowOf(ctx, leagueId, playerCode)) !== null) {
       refuse(pickUpRefusals.notFreeAgent(player.name));
     }
+    if ((await undraftedDueIn(ctx, leagueId)) !== null) refuse(undraftedHeldWords(player.name));
     if (hasLeft(player)) refuse(pickUpRefusals.playerGone(player.name));
     if (!(await (await positionedIn(ctx, leagueId))(playerCode))) refuse(pickUpRefusals.noPosition(player.name));
     const dropPlayer = dropCode === null ? null : (await playerOrRefuse(ctx, dropCode));
@@ -54,8 +58,8 @@ export const pickUp = mutation({
     const onTeam = { teamId: team._id, teamName: team.name };
     let dropped = null;
     if (dropPlayer !== null && dropPlace !== null) {
-      const toWaivers = await dropAndTell(ctx, league, team, dropPlace, dropPlayer, email, { deadlines, now, letter: false });
-      dropped = { playerCode: dropPlayer.code, playerName: dropPlayer.name, toWaivers };
+      const went = await dropAndTell(ctx, league, team, dropPlace, { ...dropPlayer, gone: hasLeft(dropPlayer) }, email, { deadlines, now, letter: false });
+      dropped = { playerCode: dropPlayer.code, playerName: dropPlayer.name, ...went };
     }
     await joinSquad(ctx, { leagueId, teamId: team._id, playerCode, pickedUpAt: now });
     await recordEvent(ctx, leagueId, email, { kind: "playerPickedUp", playerCode, playerName: player.name, ...onTeam, dropped });
