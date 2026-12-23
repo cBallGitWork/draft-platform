@@ -8,6 +8,7 @@ import { saveGameweekOf } from "../gameweeks/saveGameweek";
 import { adminByline } from "../mail/letterWords";
 import { fileLetter } from "../mail/letters";
 import { MOST_IN_SQUAD } from "../leagues/leagueLimits";
+import { leagueOpens } from "../leagues/leagueOpens";
 import { everyLeague, scheduleEveryLeague, takeAllOrThrow } from "../shared/cappedRead";
 import { teamsOf } from "../shared/leagueAccess";
 import { playerNameOf } from "../shared/players";
@@ -125,13 +126,14 @@ export const warnEveryLeagueSoon = internalMutation({
   },
 });
 
-/** One league's warnings, as `warnEveryLeague` schedules them; a league gone since tells nothing. */
+/** One league's warnings, as `warnEveryLeague` schedules them. A league gone since tells nothing, and one
+ *  being deleted keeps nothing as told, so the next pass after an undo tells it. */
 export const warnLeagueSoon = internalMutation({
   args: { leagueId: v.id("leagues") },
   returns: v.null(),
   handler: async (ctx, { leagueId }) => {
     const league = await ctx.db.get("leagues", leagueId);
-    if (league !== null) await warnLeague(ctx, league);
+    if (league !== null && leagueOpens(league)) await warnLeague(ctx, league);
     return null;
   },
 });

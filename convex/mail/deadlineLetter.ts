@@ -127,9 +127,10 @@ export const keepStood = internalMutation({
 export type DeadlineNow = { gameweek: number; at: number; locked: boolean; standing: LineupStanding | null };
 
 /** Each of `rows` that is a deadline letter, as it reads now (`DeadlineNow`): its gameweek's
- *  deadline as the league has it now, a kickoff moved since it was filed moving it too. A team's
- *  broken squad history costs its letter only the lineup's line, never the manager his Mail:
- *  `keepStood` has emailed the admin. Any other fault throws. */
+ *  deadline as the league has it now, a kickoff moved since it was filed moving it too. One to a
+ *  manager who has left the team since, with no lineup kept, waits on him no more (S16.8) and reads
+ *  as it was filed. A team's broken squad history costs its letter only the lineup's line, never the
+ *  manager his Mail: `keepStood` has emailed the admin. Any other fault throws. */
 export async function deadlinesNow(ctx: QueryCtx, rows: readonly Doc<"letters">[]): Promise<Map<Id<"letters">, DeadlineNow>> {
   const read = new Map<Id<"letters">, DeadlineNow>();
   const leagues = new Map<Id<"leagues">, ReadonlyMap<number, number | null>>();
@@ -141,6 +142,7 @@ export async function deadlinesNow(ctx: QueryCtx, rows: readonly Doc<"letters">[
       read.set(row._id, { gameweek, at: deadline.at, locked: true, standing: stood });
       continue;
     }
+    if ((await ctx.db.get("teams", teamId))?.managerEmail !== row.to) continue;
     const passed = await passedDeadlineOf(ctx, leagueId, gameweek);
     if (passed === null && !leagues.has(leagueId)) leagues.set(leagueId, await leagueDeadlines(ctx, leagueId));
     const at = passed ?? leagues.get(leagueId)?.get(gameweek) ?? deadline.at;

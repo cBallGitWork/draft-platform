@@ -6,6 +6,7 @@ import { refusals } from "../../../convex/shared/leagueAccess";
 import { UNSURE } from "../../../convex/stars/starsShape";
 import { GAMEWEEK, HULL_POINTS, HULL_SCORER, nameOf, readTable, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
 import { fullTimeRecords, lockMatch, storedLeague, storeLeague } from "../../support/convex/gameweekScoresMatch.harness";
+import { deletes, undoes } from "../../support/convex/leagueDeletion.harness";
 import { actingAs, ADMIN, ANN, COMMISSIONER } from "../../support/convex/leagues.harness";
 import { insertPlayerRows } from "../../support/convex/footballRows.harness";
 import { EVERTON_CLUB, HULL, HULL_CITY, HULL_EVERTON, mergedHullEverton } from "../../support/convex/matchStats.harness";
@@ -192,6 +193,17 @@ test("S05.56 a mark made before marks kept their team sheet sends no letter when
 
   await unmarks(league);
   expect(await lettersAbout(league, unabandonedSubject(MATCH_NAME))).toEqual([]);
+});
+
+test("a league being deleted, which its managers can't see, gets no letter, and its points are right once the deletion is undone", async () => {
+  const league = await storedLeague();
+  await deletes(league.t, COMMISSIONER, league.leagueId);
+  await marks(league);
+  expect(await lettersAbout(league, `${MATCH_NAME} was abandoned`)).toEqual([]);
+
+  await undoes(league.t, COMMISSIONER, league.leagueId);
+  await clockRunsTo(league.t, Date.now());
+  expect(await gameweekPoints(league)).toEqual({ table: [0, 0], stored: [0, 0] });
 });
 
 test("only the admin marks a match, once, and only one that has kicked off", async () => {

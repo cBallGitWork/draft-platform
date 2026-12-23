@@ -5,7 +5,7 @@ import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } fr
 import { availabilityOf } from "../shared/playerAvailability";
 import { passedDeadlineOf } from "../gameweeks/passedDeadlines";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
-import { usedGameweeksOf } from "../gameweeks/usedGameweeks";
+import { isGameweekUsed, usedGameweeksOf } from "../gameweeks/usedGameweeks";
 import { fileLetter, recordEvent, wholeLeague } from "../mail/letters";
 import { gameModeOf, type GameMode } from "../rules/gameMode";
 import { seasonRules } from "../rules/rulesHistory";
@@ -43,7 +43,8 @@ import { onAutoTeam } from "./autoTeamSwitch";
 // (spec/05 `S05.49`). Only a lineup that couldn't stand as saved, and still can't, or one with such a
 // slot that can now field more men, is picked from the squad as a first lineup is (firstLineup.ts),
 // anyone out kept on the bench. While the league's draft is live its lineups are still filling, so
-// the auto team leaves them alone. Switching on or off files a Mail letter to the whole league (spec/16).
+// the auto team leaves them alone, as it does in a gameweek the league doesn't play, whose lineups
+// don't matter (spec/13, Gameweeks). Switching on or off files a Mail letter to the whole league (spec/16).
 
 /** The auto team's lineup, with the slots still empty for who left the squad. */
 type AutoTeamLineup = FirstLineup & Pick<HeldLineup, "vacated">;
@@ -147,13 +148,14 @@ async function runTeams(ctx: MutationCtx, league: Doc<"leagues">, gameweek: numb
   try {
     const rules = (await seasonRules(ctx, league._id)).inGameweek(gameweek);
     const teams = (await draftIsLive(ctx, league._id)) ? [] : await teamsOf(ctx, league._id);
+    const played = isGameweekUsed(league, gameweek, await seasonGameweekCount(ctx));
     const deadline = await passedDeadlineOf(ctx, league._id, gameweek);
     // The league's moves since the deadline, read once for every team.
     const movesSinceOf = deadline === null ? undefined : squadMovesFrom(ctx, league._id, deadline);
     for (const team of teams) {
       try {
         const lineups = await lineupsInGameweek(ctx, league._id, [team._id], gameweek, movesSinceOf);
-        await runTeam(ctx, league, team, lineups.get(team._id)!, rules, gameModeOf(rules), gameweek);
+        await runTeam(ctx, league, team, lineups.get(team._id)!, rules, gameModeOf(rules), gameweek, played);
       } catch (error: unknown) {
         failures.push(`Gameweek ${gameweek}, ${team.name}: ${logFailure(autoTeamFailedLog(team.name, team._id, gameweek), error)}`);
       }
@@ -164,7 +166,8 @@ async function runTeams(ctx: MutationCtx, league: Doc<"leagues">, gameweek: numb
   return failures;
 }
 
-/** One team's step at the deadline. Every read, the letters' readers among them, is done before
+/** One team's step at the deadline: its lineup set only in a gameweek the league `played`, and its
+ *  switch off once it has ended. Every read, the letters' readers among them, is done before
  *  the first write, so a throw while working it out leaves the team as it was; only a write's own
  *  throw can stop it part-way. */
 async function runTeam(
@@ -175,6 +178,7 @@ async function runTeam(
   rules: LeagueRules,
   mode: Pick<GameMode, "showsStars">,
   gameweek: number,
+  played: boolean,
 ) {
   const switched = team.autoTeam;
   const endsAfter = switched?.endsAfter;
@@ -190,7 +194,7 @@ async function runTeam(
   const illegal = held.vacated.length > 0 ? problems.length > 0 : !onlyEmptySlots(problems);
 
   let lineup: AutoTeamLineup | null = null;
-  if (byPerson || noManager || illegal) {
+  if (played && (byPerson || noManager || illegal)) {
     const outs = new Set<number>();
     for (const playerCode of squad) {
       const playing = await availabilityOf(ctx, playerCode);

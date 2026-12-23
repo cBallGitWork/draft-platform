@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx } from "../_generated/server";
+import { leagueOpens } from "../leagues/leagueOpens";
 import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
 import { seasonRules } from "../rules/rulesHistory";
 import { scheduleEveryLeague } from "../shared/cappedRead";
@@ -69,8 +70,10 @@ export async function rescoreGameweek(ctx: MutationCtx, league: Doc<"leagues">, 
 
 /** Scores the league as the table does, and stores each team's points worked out that are final:
  *  the whole gameweek afresh when its matches have changed since it was stored, else only the
- *  teams added since, leaving the rest as stored. */
+ *  teams added since, leaving the rest as stored. Nothing in a league being deleted, so its recap and
+ *  awards wait too: undoing the deletion asks for it again (leagues/leagueDeletion.ts). */
 async function storeFinal(ctx: MutationCtx, league: Doc<"leagues">): Promise<number[]> {
+  if (!leagueOpens(league)) return [];
   const season = await seasonRules(ctx, league._id);
   const teamIds = (await teamsOf(ctx, league._id)).map((team) => team._id);
   const { scores, finalUnstored, unscored } = await leagueScores(ctx, league, season, teamIds);

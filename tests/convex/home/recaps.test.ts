@@ -1,15 +1,22 @@
-import { expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import { benchPointsOf, performersOf } from "../../../convex/home/recaps";
 import { RECAP_SYSTEM, recapPrompt, recapUpLetter } from "../../../convex/home/recapWords";
-import { CLAUDE_RETRY_MS, CLAUDE_TRIES_MOST, WRITING_MODEL } from "../../../convex/outbound/claude";
+import { CLAUDE_RETRY_MS, CLAUDE_TRIES_MOST, tryWriting, WRITING_MODEL } from "../../../convex/outbound/claude";
 import { HOUR_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import { EVERTON_POINTS, GAMEWEEK, homeAt, HULL_POINTS, LEAGUE_FULL_TIME_READ, scoresLeague, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
 import { fullTimeRecords, holdMovedIn, lockMatch, storeLeague, WRITTEN_OVER, writeOverAnns } from "../../support/convex/gameweekScoresMatch.harness";
-import { actingAs, lettersTo, ANN, BOB, COMMISSIONER, TEAM_1, TEAM_2 } from "../../support/convex/leagues.harness";
+import { deletes, undoes } from "../../support/convex/leagueDeletion.harness";
+import { actingAs, COMMISSIONER, lettersTo, ANN, BOB, TEAM_1, TEAM_2 } from "../../support/convex/leagues.harness";
 import { fakeClaude, fakeReport } from "../../support/convex/scouts.harness";
 import { documentsReadBy, elapse, pendingJobs, silenceConsoleError } from "../../support/convex/test.harness";
 import { teamNumbered } from "../../../convex/leagues/teams";
+
+// It really runs, but a test can have a writing job die part-way.
+vi.mock("../../../convex/outbound/claude", async (actual) => {
+  const claude = await actual<typeof import("../../../convex/outbound/claude")>();
+  return { ...claude, tryWriting: vi.fn(claude.tryWriting) };
+});
 
 // League home's weekly recap (#387; spec/12, League home): once every match of the gameweek is
 // final, Claude writes one recap for the league from facts only, Mail says it is up, and League
@@ -29,6 +36,7 @@ async function finalLeague() {
 }
 
 const recapOf = async ({ t, leagueId }: ScoresLeague, gameweek = GAMEWEEK) => (await actingAs(t, BOB)).query(api.home.recaps.ofGameweek, { leagueId, gameweek });
+const recapLettersTo = async ({ t }: ScoresLeague, email: string) => (await lettersTo(t, email)).filter(({ subject }) => subject === recapUpLetter(GAMEWEEK).subject);
 const AFTER = LEAGUE_FULL_TIME_READ + 3 * HOUR_MS;
 
 test("once the gameweek is final, Claude writes the recap from its facts, and Mail tells the whole league it is up", async () => {
@@ -201,6 +209,78 @@ test("past the most tries it stops trying", async () => {
   const [recap] = await league.t.run((ctx) => ctx.db.query("recaps").collect());
   expect(recap.failedTries).toBe(CLAUDE_TRIES_MOST);
   expect(await pendingJobs(league.t, internal.home.recaps.write)).toEqual([]);
+});
+
+test("a writing job that dies part-way is tried again, and once written nobody is told twice", async () => {
+  silenceConsoleError();
+  const league = await scoresLeague();
+  await fullTimeRecords(league);
+  await lockMatch(league);
+  const claude = fakeClaude();
+  vi.mocked(tryWriting).mockRejectedValueOnce(new Error("the job died"));
+  await storeLeague(league);
+  await elapse(league.t, 0);
+  expect(await recapOf(league)).toBeNull();
+
+  for (let tries = 0; tries < 2; tries++) await elapse(league.t, CLAUDE_RETRY_MS);
+  expect(claude.asked).toHaveLength(1);
+  expect(await recapOf(league)).not.toBeNull();
+  expect(await recapLettersTo(league, ANN)).toHaveLength(1);
+});
+
+// spec/13, Deleting: for its 24 hours a league being deleted is frozen and hidden from its managers.
+describe("in a league being deleted", () => {
+  test("a gameweek now final is neither stored nor written up, and is once the deletion is undone", async () => {
+    const league = await scoresLeague();
+    await fullTimeRecords(league);
+    const claude = fakeClaude();
+    await deletes(league.t, COMMISSIONER, league.leagueId);
+    await lockMatch(league);
+    expect(await storeLeague(league)).toEqual([]);
+    await elapse(league.t, 0);
+    expect(claude.asked).toEqual([]);
+    expect(await recapLettersTo(league, ANN)).toEqual([]);
+
+    await undoes(league.t, COMMISSIONER, league.leagueId);
+    for (const _step of ["stored", "written"]) await elapse(league.t, 0);
+    expect(await recapOf(league)).not.toBeNull();
+    expect(await recapLettersTo(league, ANN)).toHaveLength(1);
+  });
+
+  test("a recap already asked for waits, using up none of its tries, and is written once the deletion is undone", async () => {
+    const league = await scoresLeague();
+    await fullTimeRecords(league);
+    await lockMatch(league);
+    const claude = fakeClaude();
+    await storeLeague(league);
+    await deletes(league.t, COMMISSIONER, league.leagueId);
+    // Longer than its tries last, short of the league being gone for good.
+    for (let tries = 1; tries < CLAUDE_TRIES_MOST; tries++) await elapse(league.t, CLAUDE_RETRY_MS);
+    expect(claude.asked).toEqual([]);
+    expect((await league.t.run((ctx) => ctx.db.query("recaps").collect()))[0].failedTries).toBeUndefined();
+
+    await undoes(league.t, COMMISSIONER, league.leagueId);
+    await elapse(league.t, CLAUDE_RETRY_MS);
+    expect(await recapOf(league)).not.toBeNull();
+    expect(await recapLettersTo(league, ANN)).toHaveLength(1);
+  });
+
+  test("one Claude is writing as the league is deleted isn't told, and is written again once the deletion is undone", async () => {
+    const { league } = await finalLeague();
+    const [recap] = await league.t.run(async (ctx) => {
+      const rows = await ctx.db.query("recaps").collect();
+      for (const { _id } of rows) await ctx.db.patch("recaps", _id, { state: "writing", text: undefined, writtenAt: undefined });
+      return rows;
+    });
+    const before = (await recapLettersTo(league, ANN)).length;
+    await deletes(league.t, COMMISSIONER, league.leagueId);
+    await league.t.mutation(internal.home.recaps.landed, { recapId: recap._id, text: "Written", teamPoints: [] });
+    expect(await recapLettersTo(league, ANN)).toHaveLength(before);
+
+    await undoes(league.t, COMMISSIONER, league.leagueId);
+    await elapse(league.t, CLAUDE_RETRY_MS);
+    expect(await recapLettersTo(league, ANN)).toHaveLength(before + 1);
+  });
 });
 
 test("the top performers are the three starters who scored most for their team; the letdowns the three who scored least of the rest", () => {
