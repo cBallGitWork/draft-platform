@@ -12,10 +12,10 @@ import { areaShape } from "../lineup/pitchShape";
 import type { LeagueRules } from "../rules/leagueRulesShape";
 import type { Area } from "../lineup/pitch";
 import { playerPositionsNow } from "../positions/playerPositions";
-import { knownOnJoining } from "../positions/positionWarnings";
 import { areasShort } from "./areaMinimums";
 import { readOnce } from "../shared/readOnce";
-import { heldOrNot, joinAnother, ownerOf, placeOf, squadOf, unheldCodes } from "./squadPlace";
+import { joinAnother, joinSquad } from "./joinSquad";
+import { heldOrNot, ownerOf, placeOf, squadOf, unheldCodes } from "./squadPlace";
 import { pickFirstLineupAgain } from "../lineup/lineups";
 import { offWaivers } from "../waivers/waiverPlayers";
 import { closeOffersHolding } from "../trades/tradeClose";
@@ -30,12 +30,13 @@ import { switchOf } from "../lineup/autoTeam";
 //
 // Each change to a squad files its league event in the same transaction, and nothing but these and
 // a draft pick (../draft/draftPicks.ts, filed as `playerAssigned`), a manager's drop
-// (../waivers/waivers.ts, `playerDropped`), a waiver run's claim (../waivers/waiverRun.ts,
+// (../waivers/waivers.ts, `playerDropped`), a waiver run's claim (../waivers/claimTrial.ts,
 // `playerClaimed` and `playerDropped`) and a free agent pickup (../waivers/freeAgents.ts,
 // `playerPickedUp` and `playerDropped`) and a trade (../trades/tradeReview.ts, `playerTraded`) writes squadPlayers, so the events say what every squad was
-// at any moment (squadPlace.ts `squadAt`, #415). A new way to change a squad must file one of squadPlace.ts's SQUAD_MOVES too, or join
-// them, and pick each team's first lineup again (lineups.ts `pickFirstLineupAgain`), so a team
-// always has a lineup (#637).
+// at any moment (squadPlace.ts `squadAt`, #415). A new way onto a team
+// joins through joinSquad.ts. A new way to change a squad must file one of squadPlace.ts's
+// SQUAD_MOVES too, or join them, and pick each team's first lineup again (lineups.ts
+// `pickFirstLineupAgain`), so a team always has a lineup (#637).
 
 export const squadRefusals = {
   noPlayer: refusals.noPlayer,
@@ -76,8 +77,7 @@ export const assign = mutation({
     const place = await placeOf(ctx, leagueId, playerCode);
     if (place !== null) refuse(squadRefusals.alreadyOwned(player.name, (await teamIn(ctx, leagueId, place.teamId)).name));
     await roomOn(ctx, team);
-    await ctx.db.insert("squadPlayers", { leagueId, teamId, playerCode });
-    await knownOnJoining(ctx, leagueId, teamId, playerCode);
+    await joinSquad(ctx, { leagueId, teamId, playerCode });
     await offWaivers(ctx, leagueId, playerCode);
     await recordEvent(ctx, leagueId, by, { kind: "playerAssigned", playerCode, playerName: player.name, teamId, teamName: team.name });
     await pickFirstLineupAgain(ctx, leagueId, teamId);
@@ -98,7 +98,6 @@ export const move = mutation({
     await roomOn(ctx, team);
     const from = await teamIn(ctx, leagueId, place.teamId);
     await joinAnother(ctx, place, teamId);
-    await knownOnJoining(ctx, leagueId, teamId, playerCode);
     await recordEvent(ctx, leagueId, by, {
       kind: "playerMoved",
       playerCode,
@@ -125,8 +124,9 @@ export const release = mutation({
     const place = (await placeOf(ctx, leagueId, playerCode)) ?? refuse(squadRefusals.freeAgent(player.name));
     const team = await teamIn(ctx, leagueId, place.teamId);
     await ctx.db.delete("squadPlayers", place._id);
-    await recordEvent(ctx, leagueId, by, { kind: "playerReleased", playerCode, playerName: player.name, teamId: team._id, teamName: team.name });
-    await tellShortlisters(ctx, league, player, team, by, { released: true });
+    const went = hasLeft(player) ? ({ gone: true } as const) : {};
+    await recordEvent(ctx, leagueId, by, { kind: "playerReleased", playerCode, playerName: player.name, teamId: team._id, teamName: team.name, ...went });
+    await tellShortlisters(ctx, league, player, team, by, { released: true, ...went });
     await pickFirstLineupAgain(ctx, leagueId, team._id);
     await closeOffersHolding(ctx, leagueId, team._id, [playerCode]);
     return null;

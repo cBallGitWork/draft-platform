@@ -6,7 +6,7 @@ import { useChange } from "../shared/useChange";
 import { useNowEachMinute } from "../shared/useMinute";
 import { gameweekShort, whenWords } from "../shared/when/words";
 import type { LeagueSettingsSeam } from "./seam";
-import { SETTING_LINE, SettingRow } from "./SettingRow";
+import { SETTING_LINE, SettingRow } from "../ui/SettingRow";
 import {
   noScoringStartChoicesWords,
   noScoringStartHint,

@@ -15,6 +15,8 @@ import { FIRST_INSTRUCTIONS } from "../../../convex/lineup/instructions";
 import { pairRefusalWords } from "../../../convex/lineup/instructionsWords";
 import { FIRST_PRESETS } from "../../../convex/lineup/presets";
 import { pickUpRefusals } from "../../../convex/waivers/freeAgents";
+import { nextRunAt } from "../../../convex/waivers/runsAhead";
+import { firstRunFrom } from "../../../convex/waivers/waiverTimes";
 import { expectRefused } from "../../support/convex/test.harness";
 import { nameOf, passNextDeadline, SQUAD } from "../../support/convex/lineupSquad.harness";
 import { ANNS_FIRST_DROP, PALMER, SAKA, tradeLeague, type TradeLeague } from "../../support/convex/trades.harness";
@@ -188,6 +190,11 @@ describe("a change saved mid-gameweek acts only from the next deadline (S03.11)"
     await saveNow({ ...HELD_FIRST_RULES, waivers: { ...HELD_FIRST_RULES.waivers, runs: friday } });
     expect(await clockRuns()).toEqual(HELD_FIRST_RULES.waivers.runs);
     expect(await homeRuns()).toEqual(HELD_FIRST_RULES.waivers.runs);
+    // S08.34: League home says the changed times are coming, and the deadline that brings them in.
+    const { yours } = await leagueHomeOf(await asAnn(), w.leagueId, Date.now());
+    const deadline = yours!.deadlines.find(({ gameweek }) => gameweek === WAIVERS_NEXT)!.deadline!;
+    expect(yours!.laterWaiverRuns).toEqual([{ since: WAIVERS_NEXT, runs: friday }]);
+    expect(nextRunAt({ runs: yours!.waiverRuns, laterRuns: yours!.laterWaiverRuns, gameweeks: yours!.deadlines }, deadline - 1)).toBe(firstRunFrom(friday, deadline));
 
     await passNextDeadline(w.t);
     expect(await clockRuns()).toEqual(friday);

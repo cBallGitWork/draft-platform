@@ -17,7 +17,7 @@ import { refuseUnlessE2E } from "./e2eGate";
 /** The managers a seeded league has, one team each, and so its maximum of teams. */
 export const SEEDED_MANAGERS = 4;
 /** The seeded people's emails' domain: example.com's, which never receives mail. */
-const SEEDED_DOMAIN = "e2e.example.com";
+export const SEEDED_DOMAIN = "e2e.example.com";
 
 /** Makes the league, the commissioner and the managers, each on a team of their own, and says who
  *  they are. The admin is the deployment's own (ADMIN_EMAIL). */
