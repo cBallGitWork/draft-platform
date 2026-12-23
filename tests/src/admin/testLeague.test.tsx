@@ -93,6 +93,18 @@ describe("test mode's Test league panel", () => {
     expect(shown.getByText(openAsHint)).toBeTruthy();
   });
 
+  it("S20.28 shows a bot's link only while he is the one picked", async () => {
+    open(LEAGUES);
+    const shown = await shownIn();
+    await userEvent.click(shown.getByRole("button", { name: signInAsWords }));
+    await shown.findByRole("link", { name: openAsWords("alex") });
+
+    await userEvent.selectOptions(shown.getByLabelText(botLabel), "sam (Team 3)");
+    expect(shown.queryByRole("link")).toBeNull();
+    await userEvent.selectOptions(shown.getByLabelText(testLeagueLabel), LEAGUES[1]!.leagueName);
+    expect(shown.queryByRole("link")).toBeNull();
+  });
+
   it("S20.28 says why a sign-in was refused, and gives no link", async () => {
     const seam = open(LEAGUES);
     seam.signInAs.mockResolvedValue(notATestManager);
