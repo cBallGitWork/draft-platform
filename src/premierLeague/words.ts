@@ -39,7 +39,7 @@ export const noDateWords = "Date to be confirmed";
 export const TABLE_TITLE = "Table";
 export const loadingTableWords = "Loading the Premier League table…";
 /** Said before the football sync has held the season's clubs. */
-export const noClubsWords = "No clubs yet, so no table.";
+export const noClubsWords = "No table yet.";
 /** Said while a match in the table is being played: its result counts as it stands (spec/18). */
 export { provisionalWords } from "../shared/match/words";
 
@@ -132,8 +132,8 @@ export const matchColumns = {
   position: { short: "Pos", long: "Position" },
   player: { short: "Player", long: "Player" },
   /** "Owner" (Craig, 10 Nov 2026, on #1032; spec/10 S10.7). */
-  owner: { short: "Owner", long: "The team his points are for" },
-  points: { short: "Pts", long: "Points for his team" },
+  owner: { short: "Owner", long: "Owner" },
+  points: { short: "Pts", long: "Points" },
 } as const;
 /** Each mark after a man's name, read out (spec/10 S10.9): one a goal, an assist or a card. */
 export const markLabels = { goals: "Goal", assists: "Assist", yellowCards: "Yellow card", redCards: "Red card" } as const;
@@ -161,7 +161,7 @@ export const teamStatRows = {
 } as const;
 /** The stats' own column, between the two clubs': its head is read out, not drawn. Each club's
  *  column is headed by its three letters, named by its full name. */
-export const STAT_COLUMN = { short: STAT_WORD, long: "What's counted" };
+export const STAT_COLUMN = { short: STAT_WORD, long: STAT_WORD };
 /** A side's possession, to the whole percent: 49.4 is "49%". */
 export const possessionWords = (share: number) => `${Math.round(share)}%`;
 
@@ -200,7 +200,7 @@ export const matchStatColumns = {
 export const STAT_VIEWS = ["stats", "points"] as const;
 export type StatView = (typeof STAT_VIEWS)[number];
 export const statViewWords: Record<StatView, string> = { stats: "Stats", points: "Points" };
-export const statViewLabel = "Show each stat's count or its points";
+export const statViewLabel = "Stats or points";
 /** A stat's points in the Points view, signed ("+2", "−1"); the dash where it earned none, as the
  *  approved picture draws it. */
 export const statPointsWords = (points: number | null) => (points === null || points === 0 ? noFigureWords : signedWords(points));
@@ -209,14 +209,14 @@ export const statPointsWords = (points: number | null) => (points === null || po
 export const LINEUP_VIEWS = ["list", "pitch"] as const;
 export type LineupView = (typeof LINEUP_VIEWS)[number];
 export const lineupViewWords: Record<LineupView, string> = { list: "List", pitch: "Pitch" };
-export const lineupViewLabel = "Show the line-ups as team sheets or on a pitch";
+export const lineupViewLabel = "List or pitch";
 /** The pitch's head, each side's name and its formation ("Chelsea, 4-2-3-1"); the name alone while
  *  no sheet drawing it is held. */
 export const sideFormationWords = (club: string, formation: string | null) => (formation === null ? club : `${club}, ${formation}`);
 export const matchPitchLabel = (home: string, away: string) => `${home} and ${away} on the pitch`;
 /** A man's panel atop Overview's right column, opened by his name (S10.9): this match's points by stat, then his card. */
 export const manPanelLabel = (name: string) => `${name}'s points in this match`;
-export const manPanelColumns = { stat: { short: "This match", long: "What he did in this match" }, count: { short: "No.", long: "How many" }, points: { short: "Pts", long: "The points it earned him" } } as const;
+export const manPanelColumns = { stat: { short: "This match", long: "This match" }, count: { short: "No.", long: "Number" }, points: { short: "Pts", long: "Points" } } as const;
 export const manPanelWords = { total: "Total", hisCard: "His card" } as const;
 export const closeManPanelLabel = (name: string) => `Close ${name}'s panel`;
 
@@ -277,7 +277,7 @@ export function squadColumns(gameweeks: readonly number[], pointsSeason: number 
   return {
     positions: { short: "Pos", long: "Positions" },
     player: { short: "Player", long: "Player" },
-    owner: { short: "Team", long: "The team that owns him in this league, Free agent or Released" },
+    owner: { short: "Team", long: "Team" },
     points: pointsSeason === null ? { short: "Pts", long: "Season points in this league" } : lastSeasonPointsColumn(pointsSeason),
     ...Object.fromEntries(gameweeks.map((gameweek) => [`gw${gameweek}`, { short: gameweekShort(gameweek), long: `Points in ${gameweekWords(gameweek)}` }])),
     starts: { short: "St", long: pointsSeason === null ? "Starts this season" : `Starts in ${seasonShortWords(pointsSeason)}` },
@@ -288,6 +288,6 @@ export function squadColumns(gameweeks: readonly number[], pointsSeason: number 
 /** The Fixtures tab's columns: a short head, and what it stands for. */
 export const clubFixtureColumns = {
   gameweek: gameweekColumn,
-  opponent: { short: "Opponent", long: "Opponent, home or away" },
-  result: { short: "Result", long: "Result or kick-off" },
+  opponent: { short: "Opponent", long: "Opponent" },
+  result: { short: "Result", long: "Result" },
 } as const;

@@ -38,7 +38,7 @@ export const noNextFixtureWords = "No match with a kick-off time yet.";
 /** A match whose kickoff time FPL hasn't set yet, in its hover. */
 export const noKickoffWords = "kick-off time not set";
 /** A points cell with no figure: none of his matches is priced yet. */
-export const noPointsWords = "No points yet. None of his matches has been scored.";
+export const noPointsWords = "No points yet.";
 /** A player panel's Last GW block (S12.44): its bar, then his last gameweek's lines, or why there
  *  are none. */
 export const LAST_GAMEWEEK_HEAD = "Last GW";
@@ -50,7 +50,7 @@ export { noMatchBreakdownWords } from "../shared/match/words";
 export const benchShort = (place: number) => `S${place}`;
 /** A squad row's next matches, as a head says it: "Next 3", and in full. */
 export const nextMatchesShort = `Next ${NEXT_MATCHES_SHOWN}`;
-export const nextMatchesLong = `His club's next ${countInWords(NEXT_MATCHES_SHOWN)} matches`;
+export const nextMatchesLong = `Next ${countInWords(NEXT_MATCHES_SHOWN)} matches`;
 
 /** The Matchups tab (#365; Craig, 18 Nov 2026: its route and names in code keep "fixtures"). */
 export const FIXTURES_TITLE = menuWords.fixtures;
@@ -62,7 +62,7 @@ export const fixtureColumns = {
   date: { short: "Date", long: "Deadline day" },
   opponent: { short: "Opponent", long: "Opponent" },
   now: { short: "Now", long: "Opponent's place in the table" },
-  next: { short: "", long: "The next game" },
+  next: { short: "", long: "Next" },
   result: { short: "Result", long: "Your points v your opponent's" },
 } as const;
 /** The panels' titles and what their plates say beside them (the approved picture). */
@@ -87,10 +87,10 @@ export const transactionsLoadingWords = "Loading your signings…";
 export const transactionsTableLabel = (teamName: string) => `${teamName}'s signings`;
 /** History's columns (the team-transactions picture): what came in and what went out, and who. */
 export const transactionColumns = {
-  when: { short: "Date", long: "When it happened" },
+  when: { short: "Date", long: "Date" },
   kind: { short: "Move", long: "Move" },
-  in: { short: "In", long: "Who or what joined the team" },
-  out: { short: "Out", long: "Who or what left the team" },
+  in: { short: "In", long: "In" },
+  out: { short: "Out", long: "Out" },
   by: { short: "By", long: "Who made it, or the other team in a trade" },
 } as const;
 type Transaction = TeamTransactions["transactions"][number];

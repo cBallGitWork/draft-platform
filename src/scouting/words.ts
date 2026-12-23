@@ -38,7 +38,7 @@ export const scoutingTabsLabel = "Scouting's views";
 /** Leaders, once the stat race (#800, spec/19 The stat race; SPEC.md Glossary, Craig, 18 Nov 2026). */
 export const STAT_RACE_TITLE = scoutingTabWords.statRace;
 export const rankByLabel = "Rank by";
-export const countsWhatCountedWords = "Counts players who started, and bench players only in matches they came on.";
+export const countsWhatCountedWords = "Counts starters, and bench players who came on.";
 /** Where a league drafted mid-season's totals start (Craig, 6 Nov 2026, on #800). */
 export const sinceWords = (gameweek: number) => `Since ${gameweekShort(gameweek)}`;
 export const raceLoadingWords = "Loading the leaders…";
@@ -50,8 +50,8 @@ export const raceColumns = {
 export const everyCategoryWords = "every category";
 export const categoryColumns = {
   category: { short: "Category", long: "Category" },
-  total: { short: "Total", long: "Season total" },
-  rank: { short: "Rank", long: "Rank in the league" },
+  total: { short: "Total", long: "Total" },
+  rank: { short: "Rank", long: "Rank" },
 } as const;
 export const rankWords = (rank: number, teams: number) => `${rank} of ${teams}`;
 export { loadingPlayersWords as loadingWords } from "../shared/words";
@@ -217,7 +217,7 @@ export function seasonColumns(lastSeason: number | null) {
 /** Why a figure isn't there yet (shared/words.ts), and Suits waits on role stars and scouts
  *  (spec/19, Role stars). */
 export { noSeasonPointsWords } from "../shared/words";
-export const noPeriodPointsWords = "No points. None of his matches in these gameweeks is scored.";
+export const noPeriodPointsWords = "No points yet in these gameweeks.";
 export const noRoleFitYetWords = "Nothing here until stars and scouts are in.";
 
 /** Two players side by side (spec/19, The players list); "with your player" when the second is the
@@ -230,7 +230,7 @@ export { TOTAL_WORDS as totalWords } from "../shared/words";
 export const perNinetyWords = "Per 90";
 /** Under Compare's figures: what they are over, and whom the bars rank them against. */
 export const compareNoteWords = (area: Area, period: Period) =>
-  `Totals and per 90 over the ${periodInLine(period)}. Bars rank each against ${AREA_PLAYER_WORDS[area]} with ${RANKED_MINUTES}+ minutes.`;
+  `${periodWords[period]}. Bars rank each against ${AREA_PLAYER_WORDS[area]} with ${RANKED_MINUTES}+ minutes.`;
 /** Compare's signing of or bid for the first player, naming the second when he goes (Craig, 9 Nov
  *  2026, on #1028, answer 4: only with the squad full): "Bid for James, dropping Watkins". */
 export const compareTakeWords = (kind: "pickUp" | "claim", name: string, dropName: string | null) =>

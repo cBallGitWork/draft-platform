@@ -105,7 +105,7 @@ export const askVoteLabel = "Your vote";
 export const votedWords = (choice: keyof typeof askVoteWords) => `You voted ${askVoteWords[choice]}. You can change it until the vote ends.`;
 
 export const WRITE_TITLE = "Write to the league";
-export const writeHint = "Nobody can reply. There's no chat.";
+export const writeHint = "Nobody can reply.";
 export const writeLabels = { league: "League", subject: "Subject", body: "Letter" } as const;
 export const sendToWords = (leagueName: string) => `Send to ${leagueName}`;
 /** When the person's leagues stop short (#297), so one they run may be missing from the letter's. */

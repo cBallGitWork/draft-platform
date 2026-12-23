@@ -177,7 +177,7 @@ export const calendarEventWords = {
   waiverRun: BIDS_SETTLE_TITLE,
 } as const;
 
-export const noMovesWords = "No player has joined or left a squad yet.";
+export const noMovesWords = noNewsWords;
 type SquadMove = LeagueHome["squadMoves"][number];
 /** A squad move in a line: "Saka joined Kroos Control", or a trade as one: "Lions traded Saka to
  *  Tigers for Palmer and Rice" (#1491). */
