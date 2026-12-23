@@ -6,13 +6,17 @@
 // How the commentary is read was set by the back-test of 28 Nov 2026 (257 of 271 FPL assists, PL
 // gameweeks 1 to 11, run before names were folded with `nameWords`; #2832 re-runs it): look back a minute from the goal line for the nearest shot line by the
 // commentary's `order`, the line before the goal on a tie, skipping a shot a later corner followed.
+// Each line is read in Opta's words first, then in Sportmonks' loose ones (sportmonksLooseLines.ts),
+// which nearly every match came in by 23 Dec 2026.
 
 import type { Infer } from "convex/values";
 import type { ruledAssist } from "../../schema";
 import { nameWords } from "../../shared/foldedLetters";
+import { FEED_TYPE } from "../commentary";
 import { ASSIST_RULE, type AssistRule } from "./sportmonksAssistRule";
 import { SM_EVENT_TYPE } from "./sportmonksIds";
 import { FREE_KICK_WON_LINE, MISS_LINE, WOODWORK_LINE } from "./sportmonksCommentLines";
+import { firstNamed, looseAssister, looseLine, type LooseLine } from "./sportmonksLooseLines";
 import { SPORTMONKS_STAT_IDS } from "./sportmonksStats";
 import type { SportmonksComment, SportmonksEvent, SportmonksMan } from "./sportmonksMatch";
 
@@ -42,7 +46,11 @@ const OWN_GOAL_LINE = /^Own Goal by (.+?) \(([^)]+)\)/;
 const SHOT_LINE = [/^Attempt (?:saved|blocked)\. (.+?) \(([^)]+)\)/, WOODWORK_LINE];
 const CORNER_LINE = /^Corner, /;
 const PENALTY_WON_LINE = /^Penalty ([^.]+)\. (.+?) draws a foul in the penalty area/;
-const DIRECT_FREE_KICK = /\bfrom a direct free kick\b/;
+const DIRECT_FREE_KICK = /\bdirect free[- ]kick\b/i;
+/** What a goal event's own words say of a free kick scored directly. */
+const FREE_KICK_INFO = "Free Kick";
+/** The loose lines' shots a rebound can follow: on target, blocked or off the woodwork. */
+const LOOSE_SHOTS: ReadonlySet<string> = new Set([FEED_TYPE.attemptSaved, FEED_TYPE.attemptBlocked, FEED_TYPE.post]);
 const HANDBALL_LINE = /^Penalty conceded by (.+?) \(([^)]+)\) with a hand ball/;
 const ASSISTED_BY = /Assisted by (.+?)(?= with | following |\.\s*$|\. |$)/;
 const MISTAKE = /\b(?:error|mistake|slips|loses possession|poor pass|bad pass)\b/i;
@@ -106,7 +114,7 @@ function openPlay(goal: SportmonksEvent, side: number | null, line: Line | undef
   if (line === undefined || side === null) return none;
   const passer = read.assistedBy(line, side, goal.playerId);
   if (passer !== null) return ruled(goal, passer, ASSIST_RULE.lastPass, false);
-  if (DIRECT_FREE_KICK.test(line.text)) return directFreeKick(goal, side, line, read);
+  if (goal.info === FREE_KICK_INFO || DIRECT_FREE_KICK.test(line.text)) return directFreeKick(goal, side, line, read);
   const shot = read.nearestShot(line, side);
   if (shot !== undefined && shot.man !== goal.playerId) return ruled(goal, shot.man, ASSIST_RULE.rebound, false);
   if (shot !== undefined) return ruled(goal, read.assistedBy(shot.line, side, goal.playerId), ASSIST_RULE.firstChance, false);
@@ -233,7 +241,25 @@ function reader(match: AssistMatchRead) {
     const side = sideNamed(found[2]!);
     return { man: manNamed(found[1]!, side), side };
   };
-  const shotOf = (line: Line) => SHOT_LINE.map((pattern) => manOf(pattern.exec(line.text))).find((found) => found !== null) ?? null;
+  const sideOfMan = new Map(match.men.map((man) => [man.playerId, man.teamId]));
+  const readLoosely = new Map<Line, LooseLine | null>();
+  /** What a line in loose words says; null for one told elsewhere, or that says nothing known. */
+  const loose = (line: Line): LooseLine | null => {
+    let said = readLoosely.get(line);
+    if (said === undefined) {
+      const read = looseLine(line.text, match.nameById);
+      said = read === "told" ? null : read;
+      readLoosely.set(line, said);
+    }
+    return said;
+  };
+  /** The man a loose line of this kind is about, with his side. */
+  const looseMan = (line: Line, isKind: (type: string) => boolean): { man: number; side: number | undefined } | null => {
+    const said = loose(line);
+    return said === null || said.man === null || !isKind(said.type) ? null : { man: said.man, side: sideOfMan.get(said.man) };
+  };
+  const shotOf = (line: Line) => SHOT_LINE.map((pattern) => manOf(pattern.exec(line.text))).find((found) => found !== null) ?? looseMan(line, (type) => LOOSE_SHOTS.has(type));
+  const isCorner = (line: Line) => CORNER_LINE.test(line.text) || loose(line)?.type === FEED_TYPE.corner;
   const within = (line: Line, from: Line, minutes: number) => line.clock >= from.clock - minutes && line.clock <= from.clock;
 
   return {
@@ -243,13 +269,17 @@ function reader(match: AssistMatchRead) {
       const clock = (goal.minute ?? 0) + (goal.extraMinute ?? 0);
       const there = lines.filter((line) => goalLines.has(line.order) && line.clock === clock);
       const scorer = there.find((line) => manOf(GOAL_LINE.exec(line.text) ?? OWN_GOAL_LINE.exec(line.text))?.man === goal.playerId);
-      return scorer ?? (there.length === 1 ? there[0] : undefined);
+      return scorer ?? (there.length === 1 ? there[0] : there.find((line) => firstNamed(line.text, match.nameById) === goal.playerId));
     },
-    /** The team-mate a line's "Assisted by" names, never the scorer himself. */
+    /** The team-mate a line says set it up, never the scorer himself. */
     assistedBy(line: Line, side: number, scorer: number | null): number | null {
       const name = ASSISTED_BY.exec(line.text)?.[1];
-      const man = name === undefined ? null : manNamed(name, side);
-      return man === scorer ? null : man;
+      if (name !== undefined) {
+        const man = manNamed(name, side);
+        return man === scorer ? null : man;
+      }
+      const man = looseAssister(line.text, match.nameById);
+      return man === null || man === scorer || sideOfMan.get(man) !== side ? null : man;
     },
     /** The side's shot nearest the goal line by `order` within the lookback, the line before the
      *  goal on a tie; a shot a corner followed before the goal is skipped. */
@@ -259,7 +289,7 @@ function reader(match: AssistMatchRead) {
         if (line.order === goal.order || !within(line, goal, SHOT_LOOKBACK_MINUTES)) continue;
         const shot = shotOf(line);
         if (shot === null || shot.side !== side || shot.man === null) continue;
-        if (lines.some((corner) => CORNER_LINE.test(corner.text) && corner.order > line.order && corner.order < goal.order)) continue;
+        if (lines.some((corner) => isCorner(corner) && corner.order > line.order && corner.order < goal.order)) continue;
         const gap = Math.abs(line.order - goal.order);
         if (best === undefined || gap < best.gap || (gap === best.gap && line.order < goal.order)) best = { man: shot.man, line, gap };
       }
@@ -268,7 +298,7 @@ function reader(match: AssistMatchRead) {
     /** A team-mate's miss posted straight after the goal line, in its minute. */
     missStraightAfter(goal: Line, side: number): number | null {
       const next = lines.find((line) => line.order > goal.order);
-      const miss = next !== undefined && next.clock === goal.clock ? manOf(MISS_LINE.exec(next.text)) : null;
+      const miss = next !== undefined && next.clock === goal.clock ? (manOf(MISS_LINE.exec(next.text)) ?? looseMan(next, (type) => type === FEED_TYPE.miss)) : null;
       return miss !== null && miss.side === side ? miss.man : null;
     },
     /** The penalty's award before the goal line: the fouled man, or the shooter whose shot hit the
@@ -278,7 +308,10 @@ function reader(match: AssistMatchRead) {
       for (const line of before) {
         const won = PENALTY_WON_LINE.exec(line.text);
         if (won !== null && sideNamed(won[1]!) === side) return { man: manNamed(won[2]!, side), rule: ASSIST_RULE.penaltyWon };
-        if (HANDBALL_LINE.test(line.text)) {
+        const fouled = looseMan(line, (type) => type === FEED_TYPE.penaltyWon);
+        if (fouled !== null && fouled.side === side) return { man: fouled.man, rule: ASSIST_RULE.penaltyWon };
+        const given = loose(line);
+        if (HANDBALL_LINE.test(line.text) || (given?.type === FEED_TYPE.penaltyLost && given.handball)) {
           const shot = before.find((one) => one.order < line.order && within(one, line, SHOT_LOOKBACK_MINUTES) && shotOf(one)?.side === side);
           return { man: shot === undefined ? null : shotOf(shot)!.man, rule: ASSIST_RULE.handball };
         }
@@ -288,7 +321,7 @@ function reader(match: AssistMatchRead) {
     /** The side's man who last won a free kick before the goal line. */
     freeKickWon(goal: Line, side: number): number | null {
       const before = lines.filter((line) => line.order < goal.order && within(line, goal, FREE_KICK_LOOKBACK_MINUTES)).reverse();
-      const won = before.map((line) => manOf(FREE_KICK_WON_LINE.exec(line.text))).find((found) => found !== null && found.side === side);
+      const won = before.map((line) => manOf(FREE_KICK_WON_LINE.exec(line.text)) ?? looseMan(line, (type) => type === FEED_TYPE.freeKickWon)).find((found) => found !== null && found.side === side);
       return won?.man ?? null;
     },
     /** Whether the lines before the goal show an opponent's mistake, or the scorer winning the ball. */

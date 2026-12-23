@@ -49,6 +49,8 @@ export const SM_EVENT_TYPE = {
   yellowCard: 19,
   redCard: 20,
   secondYellow: 21,
+  /** A card VAR changed or took back; seen in real reads on 23 Dec 2026. */
+  varCard: 1697,
 } as const;
 
 /** Sportmonks' lineup types: named to start, or on the bench. */
