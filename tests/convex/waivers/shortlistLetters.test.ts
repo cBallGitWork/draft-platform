@@ -143,6 +143,16 @@ describe("shortlisted players clearing waivers", () => {
     expect(await w.stateOf(SAKA)).not.toMatchObject({ kind: "onWaivers" });
   });
 
+  test("S20.37: a player marked left while the feed still sends him isn't named a free agent either", async () => {
+    await w.onWaivers([SAKA, PALMER]);
+    await shortlist(BOB, [SAKA, PALMER]);
+    await playerLeaves(w.t, SAKA, { left: true });
+    await w.runWaivers();
+
+    expect(await shortlistLettersTo(BOB)).toEqual([shortlistedClearedLetter([nameOf(PALMER)])]);
+    expect(await w.stateOf(SAKA)).not.toMatchObject({ kind: "onWaivers" });
+  });
+
   test("a shortlist holding only players who have left gets no cleared letter (#1469)", async () => {
     await w.onWaivers([SAKA]);
     await shortlist(BOB, [SAKA]);
