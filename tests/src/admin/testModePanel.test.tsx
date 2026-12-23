@@ -2,22 +2,25 @@
 // server says test mode is on: it sets a gameweek's deadline, runs a league's next waiver run
 // (#3083), and resets a league to before its draft (#3074).
 
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { ADMIN_TEST_PATH } from "../../../src/admin/paths";
 import { noDeadlineToComeRefusal } from "../../../convex/gameweeks/setDeadline";
+import { cancelWords } from "../../../src/shared/controls/words";
 import { miniBeta, proLeague } from "../../../src/shared/preview";
 import {
   deadlineSetWords,
   leagueResetWords,
   moreTestLeaguesWords,
   testGameweekLabel,
+  nextDeadlineAsked,
   nextDeadlineDoneWords,
   nextDeadlineWords,
   nextWaiverRunDoneWords,
   nextWaiverRunWords,
   noTestLeaguesWords,
+  resetLeagueAsked,
   resetLeagueTitle,
   resetLeagueWords,
   setDeadlineWords,
@@ -27,7 +30,8 @@ import {
   testModeTitle,
 } from "../../../src/admin/testTab/words";
 import { NEXT_WAIVER_RUN } from "../../support/src/admin.harness";
-import { admin, openApp } from "../../support/src/shell.harness";
+import { pressAndSayYes, pressToAsk } from "../../support/src/confirm";
+import { admin, openApp, panel } from "../../support/src/shell.harness";
 
 /** Two leagues test mode's league pickers offer. */
 const LEAGUES = { leagues: [proLeague, miniBeta].map(({ leagueId, name }) => ({ leagueId, name })), more: false };
@@ -52,7 +56,7 @@ describe("test mode's panel", () => {
 
   it("S20.26 moves on to the next deadline and says which gameweek it moved", async () => {
     const app = openApp(ADMIN_TEST_PATH, admin, { admin: { testMode: true } });
-    await userEvent.click(await screen.findByRole("button", { name: nextDeadlineWords }));
+    await pressAndSayYes(nextDeadlineWords, nextDeadlineAsked);
 
     expect(app.admin.nextDeadline).toHaveBeenCalledOnce();
     expect(await screen.findByText(nextDeadlineDoneWords(14))).toBeTruthy();
@@ -61,7 +65,7 @@ describe("test mode's panel", () => {
   it("S20.26 says why, when there's no deadline left to move on to", async () => {
     const app = openApp(ADMIN_TEST_PATH, admin, { admin: { testMode: true } });
     app.admin.nextDeadline.mockResolvedValue(noDeadlineToComeRefusal);
-    await userEvent.click(await screen.findByRole("button", { name: nextDeadlineWords }));
+    await pressAndSayYes(nextDeadlineWords, nextDeadlineAsked);
 
     expect(await screen.findByText(noDeadlineToComeRefusal)).toBeTruthy();
     expect(screen.queryByText(nextDeadlineDoneWords(14))).toBeNull();
@@ -95,10 +99,37 @@ describe("test mode's panel", () => {
   it("S20.26 resets the league picked to before its draft", async () => {
     const app = openApp(ADMIN_TEST_PATH, admin, { admin: { testMode: true, testLeagues: LEAGUES } });
     await userEvent.selectOptions((await screen.findAllByLabelText(testLeagueLabel)).at(-1)!, miniBeta.name);
-    await userEvent.click(screen.getByRole("button", { name: resetLeagueWords }));
+    await pressAndSayYes(resetLeagueWords, resetLeagueAsked(miniBeta.name));
 
     expect(app.admin.resetLeague).toHaveBeenCalledExactlyOnceWith(miniBeta.leagueId);
     expect(await screen.findByText(leagueResetWords(miniBeta.name))).toBeTruthy();
+  });
+
+  it("S20.26 asks before a reset or the next deadline, and Cancel does neither", async () => {
+    const app = openApp(ADMIN_TEST_PATH, admin, { admin: { testMode: true, testLeagues: LEAGUES } });
+    await pressToAsk(resetLeagueWords, resetLeagueAsked(proLeague.name));
+    await userEvent.click(screen.getByRole("button", { name: cancelWords }));
+    await pressToAsk(nextDeadlineWords, nextDeadlineAsked);
+    await userEvent.click(screen.getByRole("button", { name: cancelWords }));
+
+    expect(screen.getByRole("button", { name: resetLeagueWords })).toBeTruthy();
+    expect(app.admin.resetLeague).not.toHaveBeenCalled();
+    expect(app.admin.nextDeadline).not.toHaveBeenCalled();
+  });
+
+  it("S20.26 drops the question when another league is picked, so a yes is never for the wrong one", async () => {
+    openApp(ADMIN_TEST_PATH, admin, { admin: { testMode: true, testLeagues: LEAGUES } });
+    await pressToAsk(resetLeagueWords, resetLeagueAsked(proLeague.name));
+    await userEvent.selectOptions(screen.getAllByLabelText(testLeagueLabel).at(-1)!, miniBeta.name);
+    expect(screen.queryByText(resetLeagueAsked(miniBeta.name).question)).toBeNull();
+    expect(screen.getByRole("button", { name: resetLeagueWords })).toBeTruthy();
+  });
+
+  it("S20.26 says why a reset was refused in its own panel", async () => {
+    const app = openApp(ADMIN_TEST_PATH, admin, { admin: { testMode: true, testLeagues: LEAGUES } });
+    app.admin.resetLeague.mockResolvedValue(noDeadlineToComeRefusal);
+    await pressAndSayYes(resetLeagueWords, resetLeagueAsked(proLeague.name));
+    expect(await within(await panel(resetLeagueTitle)).findByText(noDeadlineToComeRefusal)).toBeTruthy();
   });
 
   it("S20.26 says so when there are no leagues to reset", async () => {
