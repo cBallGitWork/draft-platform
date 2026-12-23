@@ -5,12 +5,14 @@
 // match settles are worked out here: appearance, start and subs from the lineups and substitution
 // events, result and winning goal from the score and goal events, the clean sheet from his minutes
 // and the goals let in while he was on, as FPL gives it (#2545), and the half-time clean sheet and
-// goals conceded from the goal events' minutes. Pure; sportmonksLive.ts stores what it gives.
+// goals conceded from the goal events' minutes. An assist the site's own rules give (spec/24) is
+// added to the count Sportmonks sends (`S24.15`). Pure; sportmonksLive.ts stores what it gives.
 
 import type { ScoreRead } from "../scoreReads";
 import { CLEAN_SHEET_MINUTES } from "../../scoring/statKeys";
-import { CLEAN_SHEETS, FOR_BEING_ON, MINUTES_STAT, type PlayerMatchRecord } from "../../stats/matchRecords";
+import { ASSISTS, CLEAN_SHEETS, FOR_BEING_ON, MINUTES_STAT, type PlayerMatchRecord } from "../../stats/matchRecords";
 import { HALF_TIME_STATS } from "../premierLeague/plMatch";
+import { assistsToAdd, type RuledAssist } from "./sportmonksAssists";
 import { SM_EVENT_TYPE } from "./sportmonksCommentary";
 import { SPORTMONKS_STAT_IDS } from "./sportmonksStats";
 import type { SportmonksEvent, SportmonksMan } from "./sportmonksMatch";
@@ -63,6 +65,8 @@ export interface SportmonksMatchRead {
   men: readonly SportmonksMan[];
   /** In the order they happened (sportmonksMatch.ts's order). */
   events: readonly SportmonksEvent[];
+  /** Its goals sent with no assister, each ruled (sportmonksAssists.ts). */
+  ruledAssists: readonly RuledAssist[];
 }
 
 /** One goal: its event, the side that scored it, its scorer, whether it was an own goal, and its minute. */
@@ -174,6 +178,7 @@ export function sportmonksPlayerStats(match: SportmonksMatchRead): PlayerMatchRe
     }),
   );
   const concededOn = concededWhileOn(match, sideOf, goals);
+  const ruledAssists = assistsToAdd(match, match.ruledAssists);
 
   return match.men.map((man) => {
     const side = sideOf.get(man.playerId)!;
@@ -189,6 +194,9 @@ export function sportmonksPlayerStats(match: SportmonksMatchRead): PlayerMatchRe
       // last read is kept (S07.13) keeps the clean sheet it gave him.
       const letIn = concededOn.get(man.playerId) !== 0;
       if (man.stats.length > 0 || letIn) stats[WORKED_OUT.cleanSheet] = (stats[MINUTES_STAT] ?? 0) >= CLEAN_SHEET_MINUTES && !letIn ? 1 : 0;
+      // With no stats sent his own count isn't known, so his last read's assists stand (S10.12).
+      const ruled = ruledAssists.get(man.playerId);
+      if (man.stats.length > 0 && ruled !== undefined) stats[ASSISTS] = (stats[ASSISTS] ?? 0) + ruled;
       if (fullTime) {
         stats[WORKED_OUT.wins] = winner === side ? 1 : 0;
         stats[WORKED_OUT.draws] = winner === null ? 1 : 0;

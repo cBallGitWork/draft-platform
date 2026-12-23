@@ -3,7 +3,7 @@
 // as Sportmonks' `comments` words them (Opta's lines), and what the rules give.
 
 import { describe, expect, test } from "vitest";
-import { blankGoalAssists, type AssistMatchRead } from "../../../../convex/football/sportmonks/sportmonksAssists";
+import { assistsToAdd, blankGoalAssists, type AssistMatchRead } from "../../../../convex/football/sportmonks/sportmonksAssists";
 import { ASSIST_RULE } from "../../../../convex/football/sportmonks/sportmonksAssistRule";
 import { SM_EVENT_TYPE } from "../../../../convex/football/sportmonks/sportmonksCommentary";
 import { mapSportmonksMatch, type SportmonksComment, type SportmonksEvent, type SportmonksMan } from "../../../../convex/football/sportmonks/sportmonksMatch";
@@ -224,6 +224,45 @@ describe("names fold as fplLinks' nameWords folds them (#2827)", () => {
     ]);
     read.events = [...read.events, { ...read.events[0]!, id: GOAL_ID + 1, minute: 50 }];
     expect(blankGoalAssists(read).map((one) => one.assisterId)).toEqual([11, 12]);
+  });
+});
+
+/** Two Chelsea goals sent with no assister, Alysson's saved shot scored on the rebound in each named minute,
+ *  the men's assists as his side's stats have them. */
+function chelseaGoals(men: Man[], reboundAt: number[]): AssistMatchRead {
+  const read = match(men, ["Chelsea", "Fulham"], { minute: 20, playerId: 10 }, [20, 61].flatMap((minute): [number, string, boolean?][] => [
+    ...(reboundAt.includes(minute) ? [[minute, "Attempt saved. Alysson (Chelsea) right footed shot from outside the box is saved."] as [number, string]] : []),
+    [minute, "Goal! Chelsea 1, Fulham 0. Nicolas Jackson (Chelsea) right footed shot from very close range.", true],
+  ]));
+  read.events = [...read.events, { ...read.events[0]!, id: GOAL_ID + 1, minute: 61 }];
+  return read;
+}
+const added = (read: AssistMatchRead) => [...assistsToAdd(read, blankGoalAssists(read))];
+
+describe("what the rules' assists add to Sportmonks' own count of a man's (S24.15, S24.2)", () => {
+  test("each ruled goal adds one to its assister, a goal with none adds nothing", () => {
+    expect(added(chelseaGoals([[10, "Nicolas Jackson", HOME], [11, "Alysson", HOME]], [20]))).toEqual([[11, 1]]);
+    expect(added(chelseaGoals([[10, "Nicolas Jackson", HOME], [11, "Alysson", HOME]], [20, 61]))).toEqual([[11, 2]]);
+    expect(added(chelseaGoals([[10, "Nicolas Jackson", HOME], [11, "Alysson", HOME]], []))).toEqual([]);
+  });
+
+  test("an assist his stats already carry for the goal is not added again", () => {
+    const read = match([[10, "Erling Haaland", HOME], [11, "Josko Gvardiol", HOME, 1]], ["Manchester City", "Wolves"], { minute: 30, playerId: 10 }, []);
+    expect(blankGoalAssists(read)).toMatchObject([{ assisterId: 11, rule: ASSIST_RULE.statsAssist }]);
+    expect(added(read)).toEqual([]);
+  });
+
+  test("with two goals blank his stats can't say which was his, and his count still isn't added to for that one", () => {
+    const men: Man[] = [[10, "Nicolas Jackson", HOME], [11, "Alysson", HOME, 1]];
+    expect(blankGoalAssists(chelseaGoals(men, [20]))).toMatchObject([{ assisterId: 11, rule: ASSIST_RULE.rebound }, { assisterId: null }]);
+    expect(added(chelseaGoals(men, [20]))).toEqual([]);
+    expect(added(chelseaGoals(men, [20, 61]))).toEqual([[11, 1]]);
+  });
+
+  test("an assist a goal event names is that goal's, so a ruled one adds to it", () => {
+    const read = chelseaGoals([[10, "Nicolas Jackson", HOME], [11, "Alysson", HOME, 1]], [61]);
+    read.events[0]!.relatedPlayerId = 11;
+    expect(added(read)).toEqual([[11, 1]]);
   });
 });
 

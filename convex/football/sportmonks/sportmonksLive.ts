@@ -15,7 +15,8 @@ import type { PlayerMatchRecord } from "../../stats/matchRecords";
 import { ruledAssist, scoreRead, sideRunFields, sportmonksEvent, sportmonksLineupMan, sportmonksTickFields, sideMatchOutcome } from "../../schema";
 import { getData, liveFixturesUrl, MULTI_FIXTURES_MAX, sides, sportmonksToken } from "./sportmonks";
 import { mapSportmonksMatch } from "./sportmonksMatch";
-import { blankGoalAssists } from "./sportmonksAssists";
+import { ASSIST_RULE } from "./sportmonksAssistRule";
+import { blankGoalAssists, type RuledAssist } from "./sportmonksAssists";
 import { halfTimeReached, sportmonksPlayerStats } from "./sportmonksPlayerStats";
 import { SPORTMONKS, type RawFixture } from "./sportmonksRaw";
 import type { ScoreRead } from "../scoreReads";
@@ -228,11 +229,18 @@ export async function storeMatch(
   if (raw === undefined) throw new Error(`${SPORTMONKS} sent no match ${fixtureCode}`);
   const match = mapSportmonksMatch(raw);
   const { score, men, events } = match;
-  const ruledAssists = blankGoalAssists(match);
-  await ctx.runMutation(internal.football.sportmonks.sportmonksLive.writeMatch, { competition, score, men, events, ruledAssists, readAt });
+  const ruledAssists = await ctx.runMutation(internal.football.sportmonks.sportmonksLive.writeMatch, {
+    competition,
+    score,
+    men,
+    events,
+    ruledAssists: blankGoalAssists(match),
+    commentary: match.comments.length > 0,
+    readAt,
+  });
   const records = () => {
     const { home, away } = sides(raw);
-    return sportmonksPlayerStats({ score, homeTeamId: home, awayTeamId: away, halfTime: halfTimeReached(raw.state_id), men, events });
+    return sportmonksPlayerStats({ score, homeTeamId: home, awayTeamId: away, halfTime: halfTimeReached(raw.state_id), men, events, ruledAssists });
   };
   return { score, records };
 }
@@ -271,7 +279,8 @@ async function writePlayerStats(
 /** One match's live read: its score, and its lineups, events and blank goals' ruled assists
  *  (spec/24) replaced whole, each man playing his first minute of its competition noted (#1421).
  *  What a read leaves as it was isn't written again only to move `readAt` on, which nothing reads
- *  (#2000). */
+ *  (#2000). Returns the ruled assists as stored: `commentary` says whether the read had any, and one
+ *  without it, which the rules can't go by, keeps each goal's last answer (spec/10 `S10.12`). */
 export const writeMatch = internalMutation({
   args: {
     competition: v.number(),
@@ -279,10 +288,11 @@ export const writeMatch = internalMutation({
     men: v.array(sportmonksLineupMan),
     events: v.array(sportmonksEvent),
     ruledAssists: v.array(ruledAssist),
+    commentary: v.boolean(),
     readAt: v.number(),
   },
-  returns: v.null(),
-  handler: async (ctx, { competition, score, men, events, ruledAssists, readAt }) => {
+  returns: v.array(ruledAssist),
+  handler: async (ctx, { competition, score, men, events, ruledAssists: ruledNow, commentary, readAt }) => {
     await upsertScore(ctx, { ...score, feed: "sportmonksLive", competition, readAt });
     const { fixtureCode } = score;
     const held = await ctx.db
@@ -290,14 +300,22 @@ export const writeMatch = internalMutation({
       .withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode))
       .unique();
     await noteFirstMinutes(ctx, fixtureCode, men, held?.men ?? [], readAt);
+    const ruledAssists = commentary ? ruledNow : ruledNow.map((now) => lastRuling(held?.ruledAssists, now));
     const row = { fixtureCode, men, events, ruledAssists, readAt };
     if (held === null) await ctx.db.insert("sportmonksMatches", row);
     else if (!sameValue({ men: held.men, events: held.events, ruledAssists: held.ruledAssists }, { men, events, ruledAssists })) {
       await ctx.db.replace("sportmonksMatches", held._id, row);
     }
-    return null;
+    return ruledAssists;
   },
 });
+
+/** A goal's ruling from a read with no commentary: one from his stats needs none, so it stands;
+ *  otherwise the ruling last held for the goal, where there is one. */
+function lastRuling(held: readonly RuledAssist[] | undefined, now: RuledAssist): RuledAssist {
+  if (now.rule === ASSIST_RULE.statsAssist) return now;
+  return held?.find((one) => one.eventId === now.eventId) ?? now;
+}
 
 export const recordTick = internalMutation({
   args: sportmonksTickFields,

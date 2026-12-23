@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import type { Doc } from "../../../convex/_generated/dataModel";
 import { sides } from "../../../convex/football/sportmonks/sportmonks";
+import { blankGoalAssists } from "../../../convex/football/sportmonks/sportmonksAssists";
 import { mapSportmonksMatch } from "../../../convex/football/sportmonks/sportmonksMatch";
 import { halfTimeReached, sportmonksPlayerStats, WORKED_OUT } from "../../../convex/football/sportmonks/sportmonksPlayerStats";
 import { SPORTMONKS_STAT_IDS } from "../../../convex/football/sportmonks/sportmonksStats";
@@ -41,9 +42,10 @@ function oldFirm(stateId: number, change: (raw: RawFixture) => void = () => {}):
   raw.state_id = stateId;
   mcCowanSent(raw);
   change(raw);
-  const { score, men, events } = mapSportmonksMatch(raw);
+  const match = mapSportmonksMatch(raw);
+  const { score, men, events } = match;
   const { home, away } = sides(raw);
-  return sportmonksPlayerStats({ score, homeTeamId: home, awayTeamId: away, halfTime: halfTimeReached(stateId), men, events });
+  return sportmonksPlayerStats({ score, homeTeamId: home, awayTeamId: away, halfTime: halfTimeReached(stateId), men, events, ruledAssists: blankGoalAssists(match) });
 }
 const live = (change?: (raw: RawFixture) => void) => oldFirm(SM_STATE.secondHalf, change);
 const fullTime = (change?: (raw: RawFixture) => void) => oldFirm(SM_STATE.fullTime, change);
@@ -249,7 +251,8 @@ describe("a read thinner than the last", () => {
     ["no stats", []],
     ["no minutes", [[MINUTES, 0]]],
   ])("a man first sent as on by mistake, with %s, then as never on, is taken at the newest read's word (S10.12)", async (_, details) => {
-    await writeLive(live(mcCowanWith(details)));
+    // With no commentary: the recording's names his shot for the first goal, an assist he did do something for.
+    await writeLive(live((raw) => (mcCowanWith(details)(raw), void delete raw.comments)));
     expect((await rowsHeld()).get(SM.mcCowan)).toMatchObject({ played: true });
     await writeLive(live(mcCowanLost), LIVE_READ + MINUTE_MS);
     expect((await rowsHeld()).get(SM.mcCowan)).toMatchObject({ played: false, stats: {} });

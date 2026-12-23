@@ -32,11 +32,15 @@ same day.
 ## Premier League goals and FPL
 
 - For a Premier League goal Sportmonks leaves blank, FPL's assist counts: "we can use fpl for all
-  assists" (Craig, 30 Nov 2026). The site still runs its own rules on the goal. `S24.27`
+  assists" (Craig, 30 Nov 2026). The site still runs its own rules on the goal. Replaced by
+  `S24.30`. `S24.27 withdrawn`
 - Where the rules pick a different player from FPL's, or settle it as no assist, the rules' pick
   counts and the goal goes on the dubious goals panel, as George for Barry would (`S24.8`): "that
   george example is a good one" (Craig, 30 Nov 2026). Where the rules have no pick, FPL's stands
-  and the goal skips the panel. `S24.28`
+  and the goal skips the panel. Replaced by `S24.30`. `S24.28 withdrawn`
+- For a Premier League goal Sportmonks names no assist for, the site's own rules decide, as in any
+  other competition, and one they can't settle goes on the dubious goals panel: "Our own rules
+  decide" (Craig, 22 Dec 2026). `S24.30`
 
 ## Dubious goals
 

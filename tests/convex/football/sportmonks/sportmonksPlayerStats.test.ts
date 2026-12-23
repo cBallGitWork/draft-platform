@@ -5,6 +5,7 @@
 import { expect, test, vi } from "vitest";
 import { internal } from "../../../../convex/_generated/api";
 import { sides } from "../../../../convex/football/sportmonks/sportmonks";
+import { blankGoalAssists } from "../../../../convex/football/sportmonks/sportmonksAssists";
 import { mapSportmonksMatch } from "../../../../convex/football/sportmonks/sportmonksMatch";
 import {
   halfTimeReached,
@@ -27,9 +28,10 @@ function oldFirm(stateId: number = SM_STATE.fullTime, change: (raw: RawFixture) 
   const raw = sportmonksLiveRead().data[0];
   raw.state_id = stateId;
   change(raw);
-  const { score, men, events } = mapSportmonksMatch(raw);
+  const match = mapSportmonksMatch(raw);
+  const { score, men, events } = match;
   const { home, away } = sides(raw);
-  return { score, homeTeamId: home, awayTeamId: away, halfTime: halfTimeReached(stateId), men, events };
+  return { score, homeTeamId: home, awayTeamId: away, halfTime: halfTimeReached(stateId), men, events, ruledAssists: blankGoalAssists(match) };
 }
 
 /** A man's whole record; his stats alone come from `recordOf`. */
@@ -71,6 +73,12 @@ test("an unused substitute is stored, marked as not having played, with no stats
   };
   const mcCowan = sportmonksRecordOf(sportmonksPlayerStats(oldFirm(SM_STATE.fullTime, unused)), SM.mcCowan);
   expect(mcCowan).toMatchObject({ started: false, played: false, stats: {} });
+});
+
+test("S24.15: a ruled assist is one more on Sportmonks' own count; a man it has sent no stats for is given none", () => {
+  const assists = (change: (raw: RawFixture) => void) => recordOf(sportmonksPlayerStats(oldFirm(SM_STATE.fullTime, change)), SM.mcCowan).assists;
+  expect(assists(mcCowanSent)).toBe(1);
+  expect(assists(() => {})).toBeUndefined();
 });
 
 test("at full time the winners win, the losers lose, and the winning goal is the one that put Celtic ahead for good", () => {

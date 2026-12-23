@@ -5,6 +5,7 @@
 import { expect, test } from "vitest";
 import { sides } from "../../../../convex/football/sportmonks/sportmonks";
 import { SM_EVENT_TYPE } from "../../../../convex/football/sportmonks/sportmonksCommentary";
+import { blankGoalAssists } from "../../../../convex/football/sportmonks/sportmonksAssists";
 import { mapSportmonksMatch } from "../../../../convex/football/sportmonks/sportmonksMatch";
 import {
   halfTimeReached,
@@ -33,9 +34,10 @@ const REAL = {
 function celticKilmarnock(change: (raw: RawFixture) => void = () => {}): SportmonksMatchRead {
   const raw = sportmonksRealLiveRead().data[0];
   change(raw);
-  const { score, men, events } = mapSportmonksMatch(raw);
+  const match = mapSportmonksMatch(raw);
+  const { score, men, events } = match;
   const { home, away } = sides(raw);
-  return { score, homeTeamId: home, awayTeamId: away, halfTime: halfTimeReached(raw.state_id), men, events };
+  return { score, homeTeamId: home, awayTeamId: away, halfTime: halfTimeReached(raw.state_id), men, events, ruledAssists: blankGoalAssists(match) };
 }
 
 const cleanSheetOf = (records: ReturnType<typeof sportmonksPlayerStats>, player: number) => recordOf(records, player)[WORKED_OUT.cleanSheet];

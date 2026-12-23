@@ -6,12 +6,14 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { api, internal } from "../../../../convex/_generated/api";
 import { liveFixturesUrl, SPORTMONKS_TOKEN_ENV } from "../../../../convex/football/sportmonks/sportmonks";
+import { SPORTMONKS_STAT_IDS } from "../../../../convex/football/sportmonks/sportmonksStats";
 import { SM_STATE, type RawFixture } from "../../../../convex/football/sportmonks/sportmonksRaw";
 import { CRON_TRIGGER, PING_URL_ENV } from "../../../../convex/heartbeats/heartbeat";
 import { TIMED_JOBS_SETTING } from "../../../../convex/outbound/deploymentSettings";
 import { LIVE_WINDOW_MS } from "../../../../convex/shared/dueMatches";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../../convex/shared/time";
 import { UNSEEN_LOOKBACK_MS } from "../../../../convex/stats/matchStatsDue";
+import { PREMIER_LEAGUE_TITLE } from "../../../../src/premierLeague/words";
 import { feedsAt } from "../../../support/convex/feeds.harness";
 import { insertClubs } from "../../../support/convex/footballRows.harness";
 import { GAMEWEEK, HULL_SCORER, readTable, LEAGUE_KICKOFF, type ScoresLeague } from "../../../support/convex/gameweekScores.harness";
@@ -19,6 +21,7 @@ import { actingAs, ADMIN } from "../../../support/convex/leagues.harness";
 import { EVERTON_CLUB, HULL_CITY, HULL_EVERTON } from "../../../support/convex/matchStats.harness";
 import { fullTimeRead, PREMIER_LEAGUE, SCOTTISH, TOKEN } from "../../../support/convex/sportmonks.harness";
 import { asHullEverton, matchDelayedFrom, LEAGUE_LIVE_READ, liveRead, readLeague, statusOfMatch } from "../../../support/convex/sportmonksLeague.harness";
+import { BELLOUMI } from "../../../support/convex/teamPoints.harness";
 import { clockRunsTo, elapse, pendingJobs, silenceConsoleError, type TestConvex } from "../../../support/convex/test.harness";
 import { SM } from "../../../support/recorded/sportmonks.payloads";
 
@@ -67,6 +70,9 @@ const records = () => t.run((ctx) => ctx.db.query("playerMatchStats").collect())
 const goalsHeld = async () => (await records()).find(({ playerCode }) => playerCode === HULL_SCORER)?.stats.goals_scored;
 const annsPoints = async () => (await readTable(league))!.results.find((each) => each.gameweek === GAMEWEEK)!.teams[0].points!;
 
+/** What the site's first scoring set gives for an assist. */
+const ASSIST_POINTS = 3;
+
 /** Hull's scorer given `goals` where the recording has two. */
 const scorerWith = (goals: number) => (raw: RawFixture) =>
   void (raw.lineups!.find((man) => man.player_id === SM.kyogo)!.details!.find((detail) => detail.type_id === 52)!.data!.value = goals);
@@ -91,6 +97,49 @@ test("S07.2: a correction inside the window moves the points; one after the lock
   expect(await goalsHeld()).toBe(1);
   expect(await annsPoints()).toBe(corrected);
   expect(await lateCorrections()).toMatchObject([{ fixtureCode: HULL_EVERTON, playerCode: HULL_SCORER, changes: [{ stat: "goals_scored", locked: 1, sent: 2 }] }]);
+});
+
+/** Belloumi, on Ann's bench and on for her for a man with no match, whose saved shot Hull's first goal was scored from: the rules' assist, as Sportmonks names none. */
+const ruledMan = async () => (await records()).find(({ playerCode }) => playerCode === BELLOUMI)!.stats;
+const goalOf = (raw: RawFixture) => raw.events!.find((event) => event.id === 502)!;
+const mcCowanAssists = (raw: RawFixture) => void raw.lineups!.find((man) => man.player_id === SM.mcCowan)!.details!.push({ type_id: SPORTMONKS_STAT_IDS.assists, data: { value: 1 } });
+const noShotLine = (raw: RawFixture) => void (raw.comments = raw.comments!.filter(({ comment }) => !comment.startsWith("Attempt saved")));
+
+test("S24.30, S24.15: a Premier League goal sent with no assister gives the rules' pick his assist and its points, once however often it is read", async () => {
+  await minuteTickAt(FULL_TIME, fullTimeRead(noShotLine));
+  expect((await ruledMan()).assists).toBeUndefined();
+  const without = await annsPoints();
+
+  await lateRunAt(FULL_TIME + 10 * MINUTE_MS, fullTimeRead());
+  expect((await ruledMan()).assists).toBe(1);
+  expect(await annsPoints()).toBe(without + ASSIST_POINTS);
+
+  await lateRunAt(FULL_TIME + 20 * MINUTE_MS, fullTimeRead());
+  expect((await ruledMan()).assists).toBe(1);
+
+  // The rules find nothing for it any more: the assist and its points go.
+  await lateRunAt(FULL_TIME + 30 * MINUTE_MS, fullTimeRead(noShotLine));
+  expect((await ruledMan()).assists).toBeUndefined();
+  expect(await annsPoints()).toBe(without);
+});
+
+test("S24.2: Sportmonks' own assist for the goal, coming later on his stats, the goal or both, is the same one assist", async () => {
+  await minuteTickAt(FULL_TIME, fullTimeRead());
+  expect((await ruledMan()).assists).toBe(1);
+  await lateRunAt(FULL_TIME + 10 * MINUTE_MS, fullTimeRead(mcCowanAssists));
+  expect((await ruledMan()).assists).toBe(1);
+  await lateRunAt(FULL_TIME + 20 * MINUTE_MS, fullTimeRead((raw) => {
+    mcCowanAssists(raw);
+    goalOf(raw).related_player_id = SM.mcCowan;
+  }));
+  expect((await ruledMan()).assists).toBe(1);
+});
+
+test("S10.12: a read that comes with no commentary keeps the rules' last answers, so nobody loses an assist to it", async () => {
+  await minuteTickAt(FULL_TIME, fullTimeRead());
+  await lateRunAt(FULL_TIME + 10 * MINUTE_MS, fullTimeRead((raw) => void delete raw.comments));
+  expect((await ruledMan()).assists).toBe(1);
+  expect((await t.run((ctx) => ctx.db.query("sportmonksMatches").unique()))!.ruledAssists).toContainEqual(expect.objectContaining({ eventId: 502, assisterId: BELLOUMI }));
 });
 
 test("a match whose live tick died is finished by the next run past its window, and the chain starts again", async () => {
@@ -162,7 +211,7 @@ test("S20.39: each competition is read in its own call with its own row, so one 
   expect((await runs()).map(({ competition, outcome }) => [competition, outcome.ok])).toEqual([[SCOTTISH, false], [PREMIER_LEAGUE, true]]);
   expect(await statusOfMatch(t)).toBe("complete");
   const rows = (await feedsAt(t, PAST_WINDOW)).feeds.filter(({ feed }) => feed === "matchStats");
-  expect(rows.map(({ competition, state }) => [competition, state])).toEqual([["Scottish Premiership", "failing"], ["Premier League", "fine"]]);
+  expect(rows.map(({ competition, state }) => [competition, state])).toEqual([["Scottish Premiership", "failing"], [PREMIER_LEAGUE_TITLE, "fine"]]);
 });
 
 test("#2002: with nothing due the cron calls nobody and writes no row, only each competition's kickoff to read from; a run by hand writes its rows", async () => {

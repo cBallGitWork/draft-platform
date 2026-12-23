@@ -69,6 +69,20 @@ export function blankGoalAssists(match: AssistMatchRead): RuledAssist[] {
   });
 }
 
+/** How many assists the rules add to each man's own count from Sportmonks, by his id (`S24.15`): one
+ *  for each goal ruled his, less any his count already holds that no goal event names, which are
+ *  official and never counted twice (`S24.2`). Worked out afresh from each read. */
+export function assistsToAdd({ events, men }: Pick<AssistMatchRead, "events" | "men">, ruledAssists: readonly RuledAssist[]): Map<number, number> {
+  const named = namedAssists(events);
+  const toAdd = new Map<number, number>();
+  for (const man of men) {
+    const goals = ruledAssists.filter((one) => one.assisterId === man.playerId).length;
+    const extra = goals - unnamedAssists(man, named);
+    if (extra > 0) toAdd.set(man.playerId, extra);
+  }
+  return toAdd;
+}
+
 function ruled(goal: SportmonksEvent, assisterId: number | null, rule: AssistRule, settled: boolean): RuledAssist {
   return { eventId: goal.id, assisterId, rule, settled };
 }
@@ -117,22 +131,30 @@ function ownGoal(goal: SportmonksEvent, side: number | null, line: Line | undefi
 /** By side, the one man whose stats carry an assist no goal event names, where his side has one
  *  blank goal he didn't score himself: that goal is his (Gvardiol, gameweek 4). */
 function statsAssisters(match: AssistMatchRead, blank: readonly SportmonksEvent[], read: Reader): Map<number, number> {
-  const named = new Map<number, number>();
-  for (const event of match.events) {
-    if (GOAL_TYPES.has(event.typeId) && event.relatedPlayerId !== null) named.set(event.relatedPlayerId, (named.get(event.relatedPlayerId) ?? 0) + 1);
-  }
+  const named = namedAssists(match.events);
   const bySide = new Map<number, number>();
   for (const side of new Set(match.men.map((man) => man.teamId))) {
     const goals = blank.filter((goal) => read.scoringSide(goal) === side);
-    const surplus = match.men.filter((man) => man.teamId === side && statAssists(man) > (named.get(man.playerId) ?? 0));
+    const surplus = match.men.filter((man) => man.teamId === side && unnamedAssists(man, named) > 0);
     const [man] = surplus;
     if (goals.length === 1 && surplus.length === 1 && man !== undefined && man.playerId !== goals[0]?.playerId) bySide.set(side, man.playerId);
   }
   return bySide;
 }
 
-function statAssists(man: SportmonksMan): number {
-  return man.stats.find((stat) => stat.typeId === SPORTMONKS_STAT_IDS.assists)?.value ?? 0;
+/** How many goals name each man their assister, by his id. */
+function namedAssists(events: readonly SportmonksEvent[]): Map<number, number> {
+  const named = new Map<number, number>();
+  for (const { typeId, relatedPlayerId } of events) {
+    if (GOAL_TYPES.has(typeId) && relatedPlayerId !== null) named.set(relatedPlayerId, (named.get(relatedPlayerId) ?? 0) + 1);
+  }
+  return named;
+}
+
+/** The assists in a man's own stats that no goal names him for. */
+function unnamedAssists(man: SportmonksMan, named: ReadonlyMap<number, number>): number {
+  const inStats = man.stats.find((stat) => stat.typeId === SPORTMONKS_STAT_IDS.assists)?.value ?? 0;
+  return Math.max(0, inStats - (named.get(man.playerId) ?? 0));
 }
 
 /** One commentary line, its clock a single number (45+2' is 47). */

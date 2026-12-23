@@ -198,8 +198,9 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   no assister takes the site's assist rules, read off that commentary, its rule and whether it is
   settled or dubious (#2811, `convex/football/sportmonks/sportmonksAssists.ts`, pure); each live
   read stores the answers on the match's `sportmonksMatches` row as `ruledAssists`, the rules
-  named in `sportmonksAssistRule.ts` so the schema needn't import the rules (#2819); points don't
-  count them yet (#2812).
+  named in `sportmonksAssistRule.ts` so the schema needn't import the rules (#2819); each
+  adds one to the assister's own count when his match's stats are worked out, unless Sportmonks'
+  count already holds it (S24.15, #3457).
 - Match stats (#27): one record per player per match in `playerMatchStats`, Sportmonks' keyed on
   its ids (above), the Premier League's on FPL's player and fixture codes, both feeds merged by spec/07's split
   ([docs/pl-match-stats.md](docs/pl-match-stats.md#one-record-per-player-per-match)).
