@@ -7,13 +7,13 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { TRADES_PATH } from "../../../src/frame/menu";
+import { noTeamWords } from "../../../src/shared/words";
 import {
   againstWords,
   blockQuestion,
   blockWords,
   blockYesWords,
   groupWords,
-  noTeamWords,
   offersTableLabel,
   offerToYouTitle,
   takeBackWords,

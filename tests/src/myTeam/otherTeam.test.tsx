@@ -12,14 +12,14 @@ import { otherTeamPath } from "../../../src/myTeam/paths";
 import type { OtherSquad } from "../../../src/myTeam/seam";
 import { goneWords, otherSquadEmptyWords, otherSquadLoadingWords, squadTableLabel } from "../../../src/myTeam/squad/words";
 import { pitchLabel, selectionTableLabel } from "../../../src/myTeam/tactics/words";
-import { awardLong, awardsHead, awardWords } from "../../../src/myTeam/words";
+import { awardLong, awardsHead, awardWords, moreAwardsWords } from "../../../src/myTeam/words";
 import { playerCardPath } from "../../../src/playerCard/paths";
 import { ARSENAL, CHELSEA } from "../../support/convex/footballRows.harness";
 import { HELD, RICE, SAKA, SAKA_POTATOES } from "../../support/src/playerCardScreen.harness";
 import type { MyTeamData } from "../../support/src/myTeam.harness";
 import { league, manager, managerIn, miniBeta, openApp } from "../../support/src/shell.harness";
 import { silenceConsoleError } from "../../support/convex/test.harness";
-import { drawn, teamPaintShown } from "../../support/src/teamPaint";
+import { drawn, teamPaintShown, wordsInk } from "../../support/src/teamPaint";
 import { INKS } from "../../../convex/football/clubColours";
 
 const POTATOES: OtherSquad = {
@@ -130,6 +130,14 @@ describe("the page", () => {
     openTeam({ otherSquad: { ...POTATOES, colours: ["yellow"] } });
     await table();
     expect(teamPaintShown()).toEqual({ header: drawn("yellow"), plated: false, ink: INKS.dark, stripe: [drawn("yellow")] });
+  });
+
+  it("S12.25 on a light first colour, its awards are in dark ink too, their head and \"and 1 more\" with them", async () => {
+    openTeam({ otherSquad: { ...POTATOES, colours: ["yellow"], awards: ["2026-08", "2026-09", "2026-10", "2026-11"] } });
+    await table();
+    const words = wordsInk(screen.getByRole("heading", { level: 1 }).parentElement!);
+    expect(words.map(({ words }) => words)).toEqual(expect.arrayContaining([awardsHead, moreAwardsWords(1)]));
+    expect(words.filter(({ ink }) => ink !== INKS.dark)).toEqual([]);
   });
 
   it("S12.25 a team holding no colours keeps the plate's, with no stripe", async () => {

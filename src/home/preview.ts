@@ -92,6 +92,8 @@ const yours: LeagueHome["yours"] = {
   squadNews,
   lineup: { set: true, flagged: flaggedStartersAt(flaggedStarters, Date.now()) },
   waiverRuns: FIRST_RULES.waivers.runs,
+  laterWaiverRuns: [],
+  deadlines: [],
   claims: 2,
   premierLeague,
 };
@@ -228,6 +230,7 @@ function calendarMonth({ year, month }: CalendarMonth): CalendarEvent[] {
 export const previewHome: HomeSeam = {
   useCalendarMonth: (_, month) => calendarMonth(month),
   useLeagueHome: () => home,
+  useFlaggedStarters: () => home.yours?.lineup?.flagged,
   useLatestMail: () => previewLatestMail,
   useAskToRun: () => previewMail.askToBeCommissioner,
   useRecap: (_, gameweek) => (gameweek === undefined || gameweek === SCORED ? home.recap : null),

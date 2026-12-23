@@ -10,9 +10,11 @@ import { TRADES_NEW_PATH, TRADES_PATH } from "../../../src/frame/menu";
 import {
   groupWords,
   inReviewGroupWords,
+  noPartnerWords,
   noteLabel,
   onePickEachWords,
   partnerLabel,
+  pickPartnerWords,
   pickRoundWords,
   picksTableLabel,
   pickTickLabel,
@@ -46,6 +48,15 @@ const tick = async (team: string, name: string) =>
   );
 
 describe("a new offer", () => {
+  it("names the tick boxes' column for screen readers alone, with no word over it, as the approved picture has it (#3345)", async () => {
+    openNewOffer();
+    const table = await screen.findByRole("table", { name: squadTableLabel("Team 1") });
+    const head = within(table).getAllByRole("columnheader")[0];
+    expect(head.getAttribute("aria-label")).toBe("In the offer"); // one-home-ok: pins the exact words a manager reads
+    expect(head.querySelector(":scope > :not(.sr-only)")).toBeNull();
+    expect(table.textContent).not.toContain("Tick");
+  });
+
   it("ticks players on either side, carries a note, and is sent, back to Offers", async () => {
     const app = openNewOffer();
     await tick("Team 1", SAKA.name);
@@ -106,6 +117,20 @@ describe("a new offer", () => {
     });
   });
 
+  it("lets go of a ticked player once he is held in a trade under review", async () => {
+    const app = openNewOffer();
+    await tick("Team 2", PALMER.name);
+    const send = screen.getByRole<HTMLButtonElement>("button", { name: sendOfferWords });
+    expect(send.disabled).toBe(false);
+    const [mine, theirs] = quietTrades.teams;
+    app.trades.showView({
+      ...quietTrades,
+      teams: [mine, { ...theirs, players: theirs.players.map((each) => (each.code === PALMER.code ? { ...each, held: "commissioner" as const } : each)) }],
+    });
+    expect(screen.getByRole<HTMLInputElement>("checkbox", { name: tickLabel(PALMER.name) }).checked).toBe(false);
+    expect(send.disabled).toBe(true);
+  });
+
   it("greys a held player, who can't be ticked", async () => {
     openNewOffer({
       view: {
@@ -161,6 +186,41 @@ describe("a new offer", () => {
     expect(
       screen.getByRole("region", { name: YOUR_OFFER_TITLE }).textContent,
     ).not.toContain(PALMER.name);
+  });
+
+  it("asks for another team when the chosen one goes on the auto team, and can pick the only one left", async () => {
+    const [mine, theirs] = quietTrades.teams;
+    const third = screenTeam("team-3" as never, "Team 3", [RICE]);
+    const app = openNewOffer({ view: { ...quietTrades, teams: [mine, theirs, third] } });
+    await tick("Team 1", SAKA.name);
+    app.trades.showView({ ...quietTrades, teams: [mine, { ...theirs, onAutoTeam: true }, third] });
+    expect(screen.queryByText(noPartnerWords)).toBeNull();
+    expect(screen.getByText(pickPartnerWords)).toBeTruthy();
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: sendOfferWords }).disabled).toBe(true);
+
+    const picker = screen.getByRole<HTMLSelectElement>("combobox", { name: partnerLabel });
+    // No team reads as chosen, so picking the first one listed is a change.
+    expect(picker.selectedOptions[0].value).toBe("");
+    await userEvent.selectOptions(picker, "Team 3");
+    expect(screen.getByRole("table", { name: squadTableLabel("Team 3") })).toBeTruthy();
+    expect(Array.from(picker.options, (option) => option.text)).toEqual(["Team 3"]);
+  });
+
+  it("draws Send offer idle once trades shut, with a player still ticked", async () => {
+    const app = openNewOffer();
+    await tick("Team 2", PALMER.name);
+    const send = screen.getByRole<HTMLButtonElement>("button", { name: sendOfferWords });
+    expect(send.className).toBe("action");
+    app.trades.showView({ ...quietTrades, shut: "tradeDeadline" });
+    expect(send.disabled).toBe(true);
+    expect(send.className).toBe("action-idle");
+  });
+
+  it("says no other team can trade when every one is on the auto team", async () => {
+    const [mine, theirs] = quietTrades.teams;
+    openNewOffer({ view: { ...quietTrades, teams: [mine, { ...theirs, onAutoTeam: true }] } });
+    expect(await screen.findByText(noPartnerWords)).toBeTruthy();
+    expect(screen.queryByRole("combobox", { name: partnerLabel })).toBeNull();
   });
 });
 
@@ -234,6 +294,20 @@ describe("a pick offer (#1096)", () => {
       },
       note: null,
     });
+  });
+
+  it.each([
+    ["traded away", []],
+    ["held in a trade under review", [{ ...THEIRS, held: "commissioner" as const }]],
+  ])("lets go of a ticked pick once it is %s", async (_, picks) => {
+    const app = openNewOffer({ view: beforeDraft });
+    await tickPick("Team 1", 1, "Team 1");
+    await tickPick("Team 2", 1, "Team 2");
+    expect(send().disabled).toBe(false);
+    const [mine, theirs] = beforeDraft.teams;
+    app.trades.showView({ ...beforeDraft, teams: [mine, { ...theirs, picks }] });
+    expect(send().disabled).toBe(true);
+    expect(screen.getByText(onePickEachWords)).toBeTruthy();
   });
 
   it("drops its picks once a player is ticked", async () => {

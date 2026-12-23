@@ -114,6 +114,24 @@ describe("the pending claims", () => {
     expect((await screen.findByRole("alert")).textContent).toBe("Claims can't be put in now.");
   });
 
+  it("says why a dragged order was refused, with no claim selected", async () => {
+    const refusal = "The order wasn't saved.";
+    open({ claimAnswer: refusal });
+    fireEvent.dragStart(await screen.findByRole("img", { name: dragHandleLabel("Eze") }));
+    fireEvent.drop(screen.getByRole("button", { name: selectClaimLabel("Semenyo", ARSENAL.shortName) }).closest("tr")!);
+    expect((await screen.findByRole("alert")).textContent).toBe(refusal);
+  });
+
+  it("still says why a withdrawal was refused once the claim settles and its panel closes", async () => {
+    const refusal = "That bid has already settled.";
+    const app = open({ claimAnswer: refusal });
+    await userEvent.click(await screen.findByRole("button", { name: selectClaimLabel("Semenyo", ARSENAL.shortName) }));
+    app.myTeam.usePendingClaims.mockImplementation(() => CLAIMS.slice(1));
+    await userEvent.click(screen.getByRole("button", { name: withdrawWords }));
+    expect((await screen.findByRole("alert")).textContent).toBe(refusal);
+    expect(screen.queryByRole("button", { name: withdrawWords })).toBeNull();
+  });
+
   it("reorders a claim dragged by its handle onto another in its run, never into another run", async () => {
     const app = open();
     const handle = await screen.findByRole("img", { name: dragHandleLabel("Eze") });

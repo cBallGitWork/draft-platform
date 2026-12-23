@@ -118,7 +118,7 @@ export const ofMyTeam = query({
 /** Whether he can play, as Tactics marks him, which league home's Your lineup and Mail's Needs you go
  *  by too (S12.9, S16.7); null for one the football sync doesn't hold. */
 export const markOf = async (ctx: QueryCtx, player: Doc<"players"> | null): Promise<Availability | null> =>
-  player === null ? null : (await availabilityOf(ctx, player.code)).availability;
+  player === null ? null : ((await availabilityOf(ctx, player.code))?.availability ?? null);
 
 /** The Tactics tab for `gameweek`, the one a save goes to. */
 async function openTactics(

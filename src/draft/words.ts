@@ -152,6 +152,8 @@ export const notLegalWords = {
   areasShort: "Leaves a position short",
   /** Picking him would leave no legal squad from the players still undrafted (#1088). */
   noFinish: "Can't complete your squad",
+  /** Picking him would leave another team unable to reach a position's minimum (S04.35). */
+  othersShort: "Leaves another team short",
 } as const;
 export const selectLabel = (name: string) => `Show ${name}`;
 export const closePanelLabel = "Close";
@@ -192,7 +194,7 @@ export const onTheRankingWords = " on the site's ranking";
 export const inGamesWords = (games: number) => (games === 1 ? " in 1 game" : ` in ${games} games`);
 /** A player not in last season's data (Craig, 4 Nov 2026). */
 export const newcomerWords = "Not in last season's data";
-export const yourSquadHead = "Your squad";
+export { YOUR_SQUAD_TITLE as yourSquadHead } from "../shared/words";
 /** How many of his position and of his club the reader's squad holds: "AM 0, MUN 1 of 2", the club
  *  maximum left off where the league sets none. */
 export const yourSquadWords = (position: string, atPosition: number, club: string, atClub: number, maxPerClub: number | null) =>

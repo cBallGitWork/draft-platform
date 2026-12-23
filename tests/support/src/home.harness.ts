@@ -42,7 +42,7 @@ export const homeFixture = (
 
 /** The reader's own panels with nothing in them: no news, no lineup saved, no waiver runs or claims,
  *  and none of his players or his opponent's playing. */
-export const quietYours: NonNullable<LeagueHome["yours"]> = { squadNews: [], lineup: { set: false, flagged: [] }, waiverRuns: [], claims: 0, premierLeague: [] };
+export const quietYours: NonNullable<LeagueHome["yours"]> = { squadNews: [], lineup: { set: false, flagged: [] }, waiverRuns: [], laterWaiverRuns: [], deadlines: [], claims: 0, premierLeague: [] };
 
 /** One man named under a Premier League match or in a Vidiprinter line, by his code. */
 export const man = (playerCode: number, name: string) => ({ playerCode, name });
@@ -113,6 +113,7 @@ export function fakeHome({ leagueHome = quietHome, loading = false, recaps = [],
     ),
     useLatestMail: vi.fn<HomeSeam["useLatestMail"]>(() => (loading ? undefined : mail)),
     useLeagueHome: vi.fn<HomeSeam["useLeagueHome"]>(() => (loading ? undefined : leagueHome)),
+    useFlaggedStarters: vi.fn<HomeSeam["useFlaggedStarters"]>(() => (loading ? undefined : (leagueHome.yours?.lineup?.flagged ?? []))),
     // As convex/home/recaps.ts's askedRecap: a gameweek no recap can be of yet opens the latest.
     useRecap: vi.fn<HomeSeam["useRecap"]>((_, gameweek) => {
       if (loading) return undefined;

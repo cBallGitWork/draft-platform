@@ -6,13 +6,23 @@ import userEvent from "@testing-library/user-event";
 import { expect, it } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { FIRST_GUIDE } from "../../../convex/guide/firstEntries";
-import { MY_TEAM_TRANSACTIONS_PATH, TABLE_PATH } from "../../../src/frame/menu";
+import { MATCHUP_PATH, MY_TEAM_FIXTURES_PATH, MY_TEAM_PATH, MY_TEAM_TRANSACTIONS_PATH, PREMIER_LEAGUE_PATH, TABLE_PATH } from "../../../src/frame/menu";
 import { PENDING_CLAIMS_TITLE } from "../../../src/myTeam/claims/words";
-import { GUIDE_PATH, TERM_ENTRIES } from "../../../src/guide/paths";
+import { GUIDE_PATH, TERM_ENTRIES, type TermEntry } from "../../../src/guide/paths";
 import type { GuideSection } from "../../../src/guide/seam";
+import { BEST_ROLE_HEAD, bestRoleExplained } from "../../../src/myTeam/tactics/words";
+import { playerCardPath } from "../../../src/playerCard/paths";
+import { matchPath } from "../../../src/premierLeague/paths";
+import { provWords } from "../../../src/premierLeague/words";
+import { liveWords, provisionalWords } from "../../../src/shared/match/words";
 import { autoTeamWords, awayModeHoverWords } from "../../../src/shared/words";
-import { leagueTableOf } from "../../../src/table/drawnTable";
-import { manager, openApp } from "../../support/src/shell.harness";
+import { leagueTableOf, teamFixturesOf } from "../../../src/table/drawnTable";
+import { FIXTURE, matchOf } from "../../support/src/matchPage.harness";
+import { headToHead, teamSide } from "../../support/src/matchup.harness";
+import { AT_ONE, AT_W } from "../../support/src/playerCardScreen.harness";
+import { league, manager, openApp, type AppSetUp } from "../../support/src/shell.harness";
+import { SAVED } from "../../support/src/tacticsScreen.harness";
+import { MY_TEAM_NAME, THEIR_TEAM_NAME } from "../../support/src/teams.harness";
 
 const AWAY_TEXT = "Away mode sets your line-up while you can't.";
 const BIDS_TEXT = "Released players go on waivers, and bids on them are settled in order.";
@@ -51,6 +61,51 @@ it("S23.11: the Bids panel's title opens its Guide entry, its hover the entry's 
   await userEvent.click(title);
   expect(app.path()).toBe(GUIDE_PATH);
   expect(app.search()).toContain(bidsEntry);
+});
+
+const TERM_TEXT = "What the Guide says of the term.";
+const termEntry = "entry-term" as Id<"guideEntries">;
+/** A Guide holding `title` alone. */
+const guideOf = (title: TermEntry) => ({
+  sections: [{ sectionId: "section-term" as Id<"guideSections">, title: "Our terms", entries: [{ entryId: termEntry, title }] }],
+  texts: { [title]: TERM_TEXT },
+});
+
+/** Gameweek 1 between the two teams, its points still live. */
+const TEAMS = [MY_TEAM_NAME, THEIR_TEAM_NAME];
+const LIVE_WEEK = { scores: new Map([[1, new Map([[MY_TEAM_NAME, 10], [THEIR_TEAM_NAME, 30]])]]), provisional: TEAMS };
+const matchupInPlay = headToHead({ kind: "scored", team: teamSide(MY_TEAM_NAME, [], []), opponent: teamSide(THEIR_TEAM_NAME, [], []) });
+const liveCard = { ...AT_ONE, matches: [{ ...AT_W, provisional: true }] };
+
+const { notFinal, bestRole } = TERM_ENTRIES;
+type Spot = { path: string; setUp: AppSetUp; entry: TermEntry; name: string; times: number };
+/** Every place a term reads Not final, or Live for it, and the Best role head; `times` is how often
+ *  the screen says it. */
+const SPOTS: [string, Spot][] = [
+  ["the league table's Not final", { path: TABLE_PATH, setUp: { table: { leagueTable: leagueTableOf(TEAMS, LIVE_WEEK) } }, entry: notFinal, name: provisionalWords, times: 1 }],
+  ["My team's Results' Not final", { path: MY_TEAM_FIXTURES_PATH, setUp: { myTeam: { fixtures: teamFixturesOf(TEAMS, MY_TEAM_NAME, LIVE_WEEK) } }, entry: notFinal, name: provisionalWords, times: 1 }],
+  ["the matchup score's Not final", { path: MATCHUP_PATH, setUp: { matchup: { matchup: matchupInPlay } }, entry: notFinal, name: provisionalWords, times: 1 }],
+  ["the Premier League table's Not final", { path: PREMIER_LEAGUE_PATH, setUp: { premierLeague: { standings: { rows: [], provisional: true, liveGameweek: null } } }, entry: notFinal, name: provisionalWords, times: 1 }],
+  ["both a match's team sheets' not final", { path: matchPath(FIXTURE), setUp: { premierLeague: { match: matchOf() } }, entry: notFinal, name: provWords, times: 2 }],
+  ["the player card's Live, in his game log and the match's breakdown", { path: playerCardPath(league.leagueId, liveCard.code), setUp: { playerCard: { cards: [liveCard] } }, entry: notFinal, name: liveWords, times: 2 }],
+  ["the Selection table's Best role head", { path: MY_TEAM_PATH, setUp: { myTeam: { tactics: SAVED } }, entry: bestRole, name: BEST_ROLE_HEAD, times: 1 }],
+];
+
+it.each(SPOTS)("S23.11: %s shows its Guide entry's held text on hover, and opens that entry", async (_, { path, setUp, entry, name, times }) => {
+  const app = openApp(path, manager, { ...setUp, guide: guideOf(entry) });
+  const terms = await screen.findAllByRole("link", { name });
+  expect(terms.map((term) => term.getAttribute("title"))).toEqual(Array(times).fill(TERM_TEXT));
+  for (const term of terms) expect(term.getAttribute("href")).toContain(termEntry);
+  await userEvent.click(terms[0]);
+  expect(app.path()).toBe(GUIDE_PATH);
+  expect(app.search()).toContain(termEntry);
+});
+
+it("S23.11: the Best role head keeps its own hover and opens nothing while the Guide doesn't hold its entry", async () => {
+  openApp(MY_TEAM_PATH, manager, { myTeam: { tactics: SAVED } });
+  const head = await screen.findByText(BEST_ROLE_HEAD);
+  expect(head.getAttribute("title")).toBe(bestRoleExplained);
+  expect(head.closest("a")).toBeNull();
 });
 
 it("S23.6: every term's hover help is one of our own mechanics' entries, never one of the basics", () => {

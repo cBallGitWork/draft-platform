@@ -65,9 +65,31 @@ describe("a run", () => {
     expect(await w.lettersTo(BOB)).toContainEqual(gone);
     expect(gone.body).toContain(`${nameOf(SAKA)} has left the Premier League, so he couldn't join your squad.`);
   });
+
+  test("S20.37: a claim for a player marked left since fails the same way, the drop kept, though the feed still sends him", async () => {
+    await w.onWaivers([SAKA]);
+    await w.claim(ANN, SAKA, ANNS_FIRST_DROP);
+    await playerLeaves(w.t, SAKA, { left: true });
+    await w.runWaivers();
+
+    const squad = await w.squadCodes(w.annsTeam);
+    expect(squad).not.toContain(SAKA);
+    expect(squad).toContain(ANNS_FIRST_DROP);
+    expect(await w.lettersTo(ANN)).toContainEqual(claimFailedLetter({ playerName: nameOf(SAKA), dropName: nameOf(ANNS_FIRST_DROP), why: "playerGone" }));
+  });
 });
 
 describe("the letters", () => {
+  test("a won player's new manager hears nothing of a position he lost before he joined (#1615)", async () => {
+    await w.hasLostCentreBack(SAKA);
+    await w.onWaivers([SAKA]);
+    await w.claim(BOB, SAKA);
+    await w.runWaivers();
+
+    expect(await w.squadCodes(w.bobsTeam)).toContain(SAKA);
+    expect(await w.positionWarningsTo(BOB)).toEqual([]);
+  });
+
   test("the league gets one for each claim that succeeds; a failed one goes only to its manager, saying why", async () => {
     await w.onWaivers([SAKA, PALMER]);
     await w.claim(ANN, SAKA);
@@ -140,6 +162,18 @@ describe("the letters", () => {
     // The team's tab lists the claim as one row, naming who went under Out (#1031).
     expect(transactions).toContainEqual(expect.objectContaining({ kind: "claimed", playerCode: SAKA, dropped: expect.objectContaining({ playerCode: ANNS_FIRST_DROP }) }));
     expect(transactions.some((move) => move.kind === "dropped")).toBe(false);
+  });
+
+  test("S15.3: a claim's letter says the player dropped has left the Premier League, never that bids on him settle", async () => {
+    await w.onWaivers([SAKA]);
+    await w.claim(ANN, SAKA, ANNS_FIRST_DROP);
+    await playerLeaves(w.t, ANNS_FIRST_DROP);
+    await w.runWaivers();
+
+    expect(await w.lettersTo(BOB)).toContainEqual({
+      subject: `${TEAM_1} won the bid for ${nameOf(SAKA)}`, // one-home-ok: pins the exact words a manager reads
+      body: `${displayNameOf(ANN)} won ${nameOf(SAKA)} for ${TEAM_1} with a bid and dropped ${nameOf(ANNS_FIRST_DROP)}. He has left the Premier League.`, // one-home-ok: pins the exact words a manager reads
+    });
   });
 });
 

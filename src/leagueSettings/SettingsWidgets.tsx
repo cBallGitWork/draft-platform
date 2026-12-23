@@ -9,7 +9,7 @@ import { gameweeksPath } from "../gameweeks/paths";
 import { gameweekShort, whenWords } from "../shared/when/words";
 import { noFigureWords, notSetWords } from "../shared/words";
 import { useNowEachMinute } from "../shared/useMinute";
-import { Loading, Panel } from "../ui/Panel";
+import { Loading, Panel, PANEL_FACT_ROW } from "../ui/Panel";
 import type { LeagueSettingsSeam } from "./seam";
 import {
   draftBegunWords,
@@ -42,7 +42,6 @@ import {
 // League settings' right-hand widgets (docs/design/approved/settings/, README "Interaction notes"):
 // read-only, each showing what its tab's rules lead to.
 
-const ROW = "flex items-baseline gap-3 border-t border-panel-rule px-3 py-1 first:border-t-0";
 /** As many gameweeks as the approved picture shows. */
 export const GAMEWEEKS_SHOWN = 7;
 
@@ -79,7 +78,7 @@ function GameweekRow({ gameweek: { gameweek, used, deadline }, start }: { gamewe
   const note = !used ? notUsedWords : starts ? scoringStartsWords : start !== null && gameweek < start ? noScoresWords : null;
   const marks = !used ? "text-muted" : starts ? "bg-row-lit shadow-current-edge" : "";
   return (
-    <li className={`${ROW} ${marks}`}>
+    <li className={`${PANEL_FACT_ROW} ${marks}`}>
       <span className="font-bold">{gameweekShort(gameweek)}</span>
       <span className="grow">{deadline === null ? noFigureWords : whenWords(deadline)}</span>
       {note !== null && <span className={starts ? "text-derived" : undefined}>{note}</span>}
@@ -120,13 +119,13 @@ export function DraftWidget({
     <Panel title={draftWidgetTitle}>
       <dl>
         {facts.map(([label, value]) => (
-          <div key={label} className={ROW}>
+          <div key={label} className={PANEL_FACT_ROW}>
             <dt className="grow font-bold">{label}</dt>
             <dd>{value}</dd>
           </div>
         ))}
       </dl>
-      <p className={ROW}>
+      <p className={PANEL_FACT_ROW}>
         {inCurrentLeague && (
           <Link to={DRAFT_PATH} className="inline-flex min-h-tap items-center lg:min-h-0">
             {draftRoomWords}
@@ -149,11 +148,11 @@ export function InReviewWidget({ leagueId, seam, inCurrentLeague }: { leagueId: 
   return (
     <Panel title={inReviewWidgetTitle}>
       <ul>
-        {trades.length === 0 && <li className={`${ROW} text-muted`}>{noneInReviewWords}</li>}
+        {trades.length === 0 && <li className={`${PANEL_FACT_ROW} text-muted`}>{noneInReviewWords}</li>}
         {trades.map(({ offerId, fromTeamName, toTeamName, reviewEndsAt, opens }) => {
           const between = tradeInReviewWords(fromTeamName, toTeamName);
           return (
-            <li key={offerId} className={ROW}>
+            <li key={offerId} className={PANEL_FACT_ROW}>
               <span className="grow font-bold">
                 {opens && inCurrentLeague ? (
                   <Link {...offerLink(offerId)} className="inline-flex min-h-tap items-center lg:min-h-0">
@@ -169,7 +168,7 @@ export function InReviewWidget({ leagueId, seam, inCurrentLeague }: { leagueId: 
         })}
       </ul>
       {inCurrentLeague && (
-        <p className={ROW}>
+        <p className={PANEL_FACT_ROW}>
           <Link to={TRADES_PATH} className="inline-flex min-h-tap items-center lg:min-h-0">
             {tradesLinkWords}
           </Link>
@@ -189,7 +188,7 @@ export function RoundTwoWidget({ leagueId, seam }: { leagueId: Id<"leagues">; se
         {snakeOrder(order.teams, 2)
           .slice(order.teams.length)
           .map(({ teamId, name }, place) => (
-            <li key={teamId} className={ROW}>
+            <li key={teamId} className={PANEL_FACT_ROW}>
               <span className="w-4 tabular-nums">{place + 1}</span>
               <span className="font-bold">{name}</span>
             </li>

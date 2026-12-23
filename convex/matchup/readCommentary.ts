@@ -6,7 +6,8 @@ import { playerByCode, unheldPlayerWords, type PlayerCode } from "../shared/play
 import { readOnce } from "../shared/readOnce";
 import type { GameweekTeams } from "../gameweekScorer/gameweekScores";
 import type { HeldMatch } from "../gameweekScorer/heldMatches";
-import { inMatchOf, scoredByMatch } from "../gameweekScorer/teamGameweek";
+import { inMatchOf, scoredByMatch, type TeamInGameweek } from "../gameweekScorer/teamGameweek";
+import type { SlotPoints } from "../scoring/teamPoints";
 import { inTenths } from "../scoring/values";
 import { signedWords } from "../shared/numberWords";
 import { thresholdStepsOf } from "./thresholdSteps";
@@ -90,7 +91,7 @@ export async function commentaryByMatch(
       if (countingOnly && !slot.counts) continue;
       const his = scored.matchesOf.get(slot.playerCode) ?? [];
       for (const match of his) matches.set(match.fixture.code, match);
-      players.set(slot.playerCode, { name: await reads.name(slot.playerCode), cell: slot.cell, role: slot.role, line: slot.line, inLineup: true, inMatch: inMatchOf(slot, his), team: vidiprinterTeam(scored) });
+      players.set(slot.playerCode, lineupMan(await reads.name(slot.playerCode), slot, his, scored));
       const shown = slot.counts ? scoredByMatch(slot, his).flatMap(({ match, counted }) => (counted ? [match] : [])) : his;
       counts.set(slot.playerCode, new Set(shown.map((match) => match.fixture.code)));
     }
@@ -117,6 +118,12 @@ export async function commentaryByMatch(
     columns: counting.map((counts) => columnOf(line, counts)),
   }));
   return { lines, delays: held.map(({ fixture, row, score }) => ({ fixtureCode: fixture.code, delayedFrom: row === null ? null : delayedFrom(row, score) })) };
+}
+
+/** A lineup's man as his lines are priced, on the matchup and the match page (match/matchPage.ts),
+ *  so anything new that prices him is added once. `matches` are his in the gameweek. */
+export function lineupMan(name: string, slot: SlotPoints, matches: readonly HeldMatch[], scored: Pick<TeamInGameweek, "scoring" | "instructions">): VidiprinterPlayer {
+  return { name, cell: slot.cell, role: slot.role, line: slot.line, inLineup: true, inMatch: inMatchOf(slot, matches), team: vidiprinterTeam(scored) };
 }
 
 /** Each man on a team's lineup and the matches whose lines show in its column: for one whose points

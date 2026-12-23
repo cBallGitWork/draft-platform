@@ -109,7 +109,7 @@ export const ask = mutation({
     const endsAt = Date.now() + REVIEW_MS;
     const scheduledId = await ctx.scheduler.runAt(endsAt, internal.leagues.commissionerAsks.finishVote, { askId });
     await ctx.db.patch("commissionerAsks", askId, { vote: { endsAt, scheduledId, for: [], against: [] } });
-    await fileLetter(ctx, league, "commissioner", voters, askVoteLetter(email), undefined, undefined, { askVote: askId });
+    await fileLetter(ctx, league, "commissioner", voters, askVoteLetter(email), { askVote: askId });
     return null;
   },
 });
