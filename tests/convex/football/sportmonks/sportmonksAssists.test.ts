@@ -3,7 +3,7 @@
 // as Sportmonks' `comments` words them (Opta's lines), and what the rules give.
 
 import { describe, expect, test } from "vitest";
-import { assistsToAdd, blankGoalAssists, type AssistMatchRead } from "../../../../convex/football/sportmonks/sportmonksAssists";
+import { assistsToAdd, blankGoalAssists, settledByStats, type AssistMatchRead } from "../../../../convex/football/sportmonks/sportmonksAssists";
 import { ASSIST_RULE } from "../../../../convex/football/sportmonks/sportmonksAssistRule";
 import { SM_EVENT_TYPE } from "../../../../convex/football/sportmonks/sportmonksCommentary";
 import { mapSportmonksMatch, type SportmonksComment, type SportmonksEvent, type SportmonksMan } from "../../../../convex/football/sportmonks/sportmonksMatch";
@@ -257,6 +257,39 @@ describe("what the rules' assists add to Sportmonks' own count of a man's (S24.1
     expect(blankGoalAssists(chelseaGoals(men, [20]))).toMatchObject([{ assisterId: 11, rule: ASSIST_RULE.rebound }, { assisterId: null }]);
     expect(added(chelseaGoals(men, [20]))).toEqual([]);
     expect(added(chelseaGoals(men, [20, 61]))).toEqual([[11, 1]]);
+  });
+
+  describe("a goal his stats settled in an earlier read (S24.2)", () => {
+    const men = (palmer: number, alysson = 0): Man[] => [[10, "Nicolas Jackson", HOME], [11, "Alysson", HOME, alysson], [12, "Cole Palmer", HOME, palmer]];
+    /** The first read, its 61' goal still to come: Palmer's stats alone carry an assist. */
+    const first = chelseaGoals(men(1), [20, 61]);
+    first.events = first.events.slice(0, 1);
+    const held = blankGoalAssists(first);
+    const second = (read: AssistMatchRead) => {
+      const rulings = settledByStats(read, blankGoalAssists(read), held);
+      return { rulings, added: [...assistsToAdd(read, rulings)] };
+    };
+    const palmers = { eventId: GOAL_ID, assisterId: 12, rule: ASSIST_RULE.statsAssist, settled: true };
+
+    test("stays his when his side score a second blank goal, so two goals never give three assists", () => {
+      expect(held).toEqual([palmers]);
+      const { rulings, added } = second(chelseaGoals(men(1), [20, 61]));
+      expect(rulings).toEqual([palmers, { eventId: GOAL_ID + 1, assisterId: 11, rule: ASSIST_RULE.rebound, settled: false }]);
+      expect(added).toEqual([[11, 1]]);
+    });
+
+    test("leaves the second goal to the one man whose stats have an assist left", () => {
+      const settled = { ...palmers, eventId: GOAL_ID + 1 };
+      expect(second(chelseaGoals(men(2), [20, 61]))).toEqual({ rulings: [palmers, settled], added: [] });
+      expect(second(chelseaGoals(men(1, 1), []))).toEqual({ rulings: [palmers, { ...settled, assisterId: 11 }], added: [] });
+    });
+
+    test("is ruled again once his stats no longer carry it, or a goal names him for it", () => {
+      expect(second(chelseaGoals(men(0), [20])).rulings[0]).toMatchObject({ assisterId: 11, rule: ASSIST_RULE.rebound });
+      const named = chelseaGoals(men(1), [20]);
+      named.events[1]!.relatedPlayerId = 12;
+      expect(second(named)).toEqual({ rulings: [{ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.rebound, settled: false }], added: [[11, 1]] });
+    });
   });
 
   test("an assist a goal event names is that goal's, so a ruled one adds to it", () => {

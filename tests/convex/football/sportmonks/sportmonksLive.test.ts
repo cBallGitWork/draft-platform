@@ -14,6 +14,7 @@ import { LIVE_WINDOW_MS } from "../../../../convex/shared/dueMatches";
 import { scoreOf, upsertScore } from "../../../../convex/football/matchScores";
 import { blankGoalAssists } from "../../../../convex/football/sportmonks/sportmonksAssists";
 import { ASSIST_RULE } from "../../../../convex/football/sportmonks/sportmonksAssistRule";
+import { SPORTMONKS_STAT_IDS } from "../../../../convex/football/sportmonks/sportmonksStats";
 import { mapSportmonksMatch } from "../../../../convex/football/sportmonks/sportmonksMatch";
 import { SM_STATE, type RawFixture } from "../../../../convex/football/sportmonks/sportmonksRaw";
 import { halfTimeReached, sportmonksPlayerStats } from "../../../../convex/football/sportmonks/sportmonksPlayerStats";
@@ -97,6 +98,25 @@ test("S24.14: the live tick stores each goal Sportmonks sent with no assister, r
   await t.action(live.tick, {});
   const [reread] = await t.run((ctx) => ctx.db.query("sportmonksMatches").collect());
   expect(reread.ruledAssists?.map(({ eventId }) => eventId)).toEqual([506, 504]);
+});
+
+test("S24.2: a goal the live tick gave a man from his stats stays his when his side score another with no assister", async () => {
+  const t = freshConvex();
+  await sync(t);
+  const tickOn = async (edit: (raw: RawFixture) => void) => {
+    const read = sportmonksLiveRead();
+    read.data[0].lineups!.find((man) => man.player_id === SM.schmeichel)!.details!.push({ type_id: SPORTMONKS_STAT_IDS.assists, data: { value: 1 } });
+    edit(read.data[0]);
+    answers(read);
+    await t.action(live.tick, {});
+    const [match] = await t.run((ctx) => ctx.db.query("sportmonksMatches").collect());
+    const assists = await t.run(async (ctx) => (await ctx.db.query("playerMatchStats").collect()).filter(({ stats }) => stats.assists).map(({ playerCode, stats }) => [playerCode, stats.assists]));
+    return { first: match.ruledAssists!.find(({ eventId }) => eventId === 502), assists };
+  };
+  const his = { first: { eventId: 502, assisterId: SM.schmeichel, rule: ASSIST_RULE.statsAssist, settled: true }, assists: [[SM.schmeichel, 1]] };
+  expect(await tickOn((raw) => void (raw.events = raw.events!.filter(({ id }) => id !== 506 && id !== 504)))).toEqual(his);
+  // Celtic's second goal comes: the commentary would now give McCowan the first, already Schmeichel's.
+  expect(await tickOn(() => undefined)).toEqual(his);
 });
 
 test("#1422: a played round is read once, after the live tick's window, for the points comparison", async () => {

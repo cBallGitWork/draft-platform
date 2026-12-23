@@ -53,19 +53,31 @@ const WINS_BALL = /\b(?:wins the ball|wins possession|dispossesses|intercepts)\b
 const wordsOf = (name: string): string[] => nameWords(name.replace(/['’]/g, ""));
 const GOAL_TYPES: ReadonlySet<number> = new Set([SM_EVENT_TYPE.goal, SM_EVENT_TYPE.penaltyGoal, SM_EVENT_TYPE.ownGoal]);
 
+/** Whether an event is a goal Sportmonks sent with no assister. */
+const isBlankGoal = ({ typeId, relatedPlayerId }: SportmonksEvent): boolean => GOAL_TYPES.has(typeId) && relatedPlayerId === null;
+
 /** Each goal Sportmonks sent with no assister, ruled. A goal with one keeps it, and isn't listed. */
 export function blankGoalAssists(match: AssistMatchRead): RuledAssist[] {
   const read = reader(match);
-  const blank = match.events.filter((event) => GOAL_TYPES.has(event.typeId) && event.relatedPlayerId === null);
-  const statsAssister = statsAssisters(match, blank, read);
-  return blank.map((goal) => {
+  const blank = match.events.filter(isBlankGoal);
+  const rulings = blank.map((goal) => {
     const side = read.scoringSide(goal);
-    const fromStats = side === null ? undefined : statsAssister.get(side);
-    if (fromStats !== undefined) return ruled(goal, fromStats, ASSIST_RULE.statsAssist, true);
     const line = read.goalLine(goal);
     if (goal.typeId === SM_EVENT_TYPE.penaltyGoal) return penalty(goal, side, line, read);
     if (goal.typeId === SM_EVENT_TYPE.ownGoal) return ownGoal(goal, side, line, read);
     return openPlay(goal, side, line, read);
+  });
+  return settledByStats(match, rulings, []);
+}
+
+/** `rulings` with each goal the men's own stats settle given to its man (`S24.2`), whatever the
+ *  commentary says of it. `held` is the match's rulings as last stored, none on its first read: a
+ *  goal already settled so stays his, which a second blank goal would otherwise put in doubt. */
+export function settledByStats(match: Pick<AssistMatchRead, "events" | "men">, rulings: readonly RuledAssist[], held: readonly RuledAssist[]): RuledAssist[] {
+  const assisters = statsAssisters(match, held);
+  return rulings.map((one) => {
+    const assisterId = assisters.get(one.eventId);
+    return assisterId === undefined ? one : { eventId: one.eventId, assisterId, rule: ASSIST_RULE.statsAssist, settled: true };
   });
 }
 
@@ -128,18 +140,40 @@ function ownGoal(goal: SportmonksEvent, side: number | null, line: Line | undefi
   return ruled(goal, shot?.man ?? null, shot === undefined ? ASSIST_RULE.none : ASSIST_RULE.ownGoal, false);
 }
 
-/** By side, the one man whose stats carry an assist no goal event names, where his side has one
- *  blank goal he didn't score himself: that goal is his (Gvardiol, gameweek 4). */
-function statsAssisters(match: AssistMatchRead, blank: readonly SportmonksEvent[], read: Reader): Map<number, number> {
-  const named = namedAssists(match.events);
-  const bySide = new Map<number, number>();
-  for (const side of new Set(match.men.map((man) => man.teamId))) {
-    const goals = blank.filter((goal) => read.scoringSide(goal) === side);
-    const surplus = match.men.filter((man) => man.teamId === side && unnamedAssists(man, named) > 0);
-    const [man] = surplus;
-    if (goals.length === 1 && surplus.length === 1 && man !== undefined && man.playerId !== goals[0]?.playerId) bySide.set(side, man.playerId);
+/** By goal, the man whose stats carry an assist for it that no goal event names: the goal `held`
+ *  already gives him, while his stats still carry it; then, where his side has one blank goal left
+ *  and he alone of them an assist left, that goal, unless he scored it (Gvardiol, gameweek 4). */
+function statsAssisters({ events, men }: Pick<AssistMatchRead, "events" | "men">, held: readonly RuledAssist[]): Map<number, number> {
+  const scoringSide = scoringSides(men);
+  const named = namedAssists(events);
+  const assisters = new Map<number, number>();
+  for (const side of new Set(men.map((man) => man.teamId))) {
+    const goals = events.filter((event) => isBlankGoal(event) && scoringSide(event) === side);
+    const left = new Map(men.filter((man) => man.teamId === side).map((man) => [man.playerId, unnamedAssists(man, named)]));
+    const give = (goal: SportmonksEvent, man: number) => {
+      assisters.set(goal.id, man);
+      left.set(man, left.get(man)! - 1);
+    };
+    for (const goal of goals) {
+      const his = held.find((one) => one.eventId === goal.id && one.rule === ASSIST_RULE.statsAssist)?.assisterId ?? null;
+      if (his !== null && his !== goal.playerId && (left.get(his) ?? 0) > 0) give(goal, his);
+    }
+    const [goal, ...otherGoals] = goals.filter(({ id }) => !assisters.has(id));
+    const [man, ...otherMen] = [...left].filter(([, assists]) => assists > 0).map(([playerId]) => playerId);
+    if (goal !== undefined && man !== undefined && otherGoals.length === 0 && otherMen.length === 0 && man !== goal.playerId) give(goal, man);
   }
-  return bySide;
+  return assisters;
+}
+
+/** The side a goal counts for, among `men`'s two: an own goal's is the other side to its scorer's. */
+function scoringSides(men: readonly SportmonksMan[]): (goal: SportmonksEvent) => number | null {
+  const sideOf = new Map(men.map((man) => [man.playerId, man.teamId]));
+  const sides = [...new Set(sideOf.values())];
+  return (goal) => {
+    if (goal.typeId !== SM_EVENT_TYPE.ownGoal) return goal.teamId;
+    const own = goal.playerId === null ? undefined : sideOf.get(goal.playerId);
+    return sides.find((side) => side !== own) ?? null;
+  };
 }
 
 /** How many goals name each man their assister, by his id. */
@@ -173,7 +207,6 @@ function reader(match: AssistMatchRead) {
     .map((comment) => ({ order: comment.order!, clock: comment.minute! + (comment.extraMinute ?? 0), text: comment.comment }))
     .sort((a, b) => a.order - b.order);
   const goalLines = new Set(match.comments.filter((comment) => comment.isGoal).map((comment) => comment.order));
-  const sideOf = new Map(match.men.map((man) => [man.playerId, man.teamId]));
   const sides = [...new Set(match.men.map((man) => man.teamId))];
 
   /** The side a commentary team name means: Sportmonks' name holding all its words ("Bournemouth"
@@ -205,12 +238,7 @@ function reader(match: AssistMatchRead) {
   const within = (line: Line, from: Line, minutes: number) => line.clock >= from.clock - minutes && line.clock <= from.clock;
 
   return {
-    /** The side the goal counts for: an own goal's is the other side to its scorer's. */
-    scoringSide(goal: SportmonksEvent): number | null {
-      if (goal.typeId !== SM_EVENT_TYPE.ownGoal) return goal.teamId;
-      const own = goal.playerId === null ? undefined : sideOf.get(goal.playerId);
-      return sides.find((side) => side !== own) ?? null;
-    },
+    scoringSide: scoringSides(match.men),
     /** The goal's own line: a goal line in its minute naming its scorer, else the only one there. */
     goalLine(goal: SportmonksEvent): Line | undefined {
       const clock = (goal.minute ?? 0) + (goal.extraMinute ?? 0);
