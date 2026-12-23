@@ -166,6 +166,8 @@ export function eventLetter(event: LeagueEvent, who: string, tell: TellMoment): 
       return autoTeamSwitchedWords(event, who);
     case "matchAbandoned":
       return abandonedWords(event, who);
+    case "matchMoved":
+      return movedWords(event, who);
   }
 }
 
@@ -188,6 +190,19 @@ function abandonedWords({ matchName, gameweek, abandoned, called, overridesRemov
       `${opening} It counts as never played. Its players lose their points ` +
       `from it, and any in a line-up are auto-subbed as if they hadn't played.${replay}${removed}`,
   };
+}
+
+/** "The admin moved it from gameweek 12, so its players' points now count in gameweek 13.", or that
+ *  they count nowhere while it has no gameweek (spec/07 S07.9). */
+function movedWords({ matchName, from, to }: Extract<LeagueEvent, { kind: "matchMoved" }>, who: string): Words {
+  if (to === null) {
+    return {
+      subject: `${matchName} no longer counts in gameweek ${from}`,
+      body: `${who} took it out of gameweek ${from}. Its players' points don't count until it has a new gameweek.`,
+    };
+  }
+  const moved = from === null ? `${who} moved it there` : `${who} moved it from gameweek ${from}`;
+  return { subject: `${matchName} now counts in gameweek ${to}`, body: `${moved}, and its players' points moved with it.` };
 }
 
 /** The subject, and the opening, of the letter when the abandoned mark is taken back. */

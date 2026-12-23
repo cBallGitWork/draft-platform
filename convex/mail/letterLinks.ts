@@ -41,7 +41,8 @@ export const settingsLink = (league: Doc<"leagues">): LetterLink => ({ to: "sett
 
 /** Where the letter reporting the event links, when not where its kind's do (`kindLink`): a rule
  *  change to League settings (League rules), a manager added, approved to join or removed to the
- *  table that lists the league's teams, a fixture swap to the table's fixtures. */
+ *  table that lists the league's teams, a fixture swap to the table's fixtures, a moved match to the
+ *  table its points count in. */
 export function eventLink(event: LeagueEvent, league: Doc<"leagues">): LetterLink | undefined {
   switch (event.kind) {
     case "rulesChanged":
@@ -50,6 +51,7 @@ export function eventLink(event: LeagueEvent, league: Doc<"leagues">): LetterLin
     case "joinRequestApproved":
     case "managerRemoved":
     case "fixturesSwapped":
+    case "matchMoved":
       return { to: "table" };
     default:
       return undefined;

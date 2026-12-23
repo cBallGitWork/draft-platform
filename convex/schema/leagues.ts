@@ -199,6 +199,15 @@ export const leagueEvent = v.union(
     called: v.optional(feedCalled),
     overridesRemoved: v.array(v.string()),
   }),
+  /** The admin moved a played match to another gameweek, or cleared his move (spec/07 S07.9), which
+   *  changes points in this league: null for no gameweek. */
+  v.object({
+    kind: v.literal("matchMoved"),
+    fixtureCode: v.number(),
+    matchName: v.string(),
+    from: v.union(v.number(), v.null()),
+    to: v.union(v.number(), v.null()),
+  }),
   /** A commissioner's fixture edit (spec/09, Fixture edits; #1208): `swapped` the two sides moved
    *  between two games in the gameweek, and `games` those two games after, each side by name and
    *  the league's average as null. */

@@ -157,6 +157,7 @@ function takenOut(event: LeagueEvent): string[] {
     case "fixturesSwapped":
     case "autoTeamSwitched":
     case "matchAbandoned":
+    case "matchMoved":
       return [];
   }
 }
@@ -208,6 +209,7 @@ function kindOf(event: LeagueEvent): LetterKind {
     case "teamPointsOverridden":
     case "fixturesSwapped":
     case "matchAbandoned":
+    case "matchMoved":
       return "commissioner";
   }
 }
