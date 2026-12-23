@@ -24,7 +24,6 @@ const slotStatus = v.union(
     fixtureCode: v.number(),
     state: playingState,
     minute: scoreRead.fields.minutes,
-    clockLabel: scoreRead.fields.clockLabel,
   }),
   /** All his matches are over: the last of them. */
   v.object({ kind: v.literal("finished"), fixtureCode: v.number() }),
@@ -63,7 +62,6 @@ export const matchBreakdown = v.object({
       homeGoals: scoreRead.fields.homeGoals,
       awayGoals: scoreRead.fields.awayGoals,
       minutes: scoreRead.fields.minutes,
-      clockLabel: scoreRead.fields.clockLabel,
     }),
     v.null(),
   ),

@@ -72,18 +72,6 @@ describe("a run", () => {
     expect(await w.lettersTo(BOB)).toContainEqual(gone);
     expect(gone.body).toContain(`${nameOf(SAKA)} has left the Premier League, so he couldn't join your squad.`);
   });
-
-  test("S20.37: a claim for a player marked left since fails the same way, the drop kept, though the feed still sends him", async () => {
-    await w.onWaivers([SAKA]);
-    await w.claim(ANN, SAKA, ANNS_FIRST_DROP);
-    await playerLeaves(w.t, SAKA, { left: true });
-    await w.runWaivers();
-
-    const squad = await w.squadCodes(w.annsTeam);
-    expect(squad).not.toContain(SAKA);
-    expect(squad).toContain(ANNS_FIRST_DROP);
-    expect(await w.lettersTo(ANN)).toContainEqual(claimFailedLetter({ playerName: nameOf(SAKA), dropName: nameOf(ANNS_FIRST_DROP), why: "playerGone" }));
-  });
 });
 
 describe("the letters", () => {

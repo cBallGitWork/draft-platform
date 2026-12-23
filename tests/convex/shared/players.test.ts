@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { clubByCode, clubOf, findClubByCode, hasLeft, heldPlayerByCode } from "../../../convex/shared/players";
 import { HULL, withHullEverton } from "../../support/convex/matchStats.harness";
 
@@ -40,8 +41,8 @@ test("heldPlayerByCode returns the held player, and throws exactly the caller's 
   await expect(t.run((ctx) => heldPlayerByCode(ctx, NO_PLAYER, missing))).rejects.toThrow(new Error(missing));
 });
 
-test("S20.37: a man the players switch marked left has left the Premier League, as one the feed dropped has", () => {
-  expect(hasLeft({ droppedAt: undefined, left: true })).toBe(true);
-  expect(hasLeft({ droppedAt: 1, left: undefined })).toBe(true);
-  expect(hasLeft({ droppedAt: undefined, left: undefined })).toBe(false);
+test("a man the feed has dropped has left the Premier League, as one at another competition's club has, and one it still sends hasn't", () => {
+  expect(hasLeft({ droppedAt: 1 })).toBe(true);
+  expect(hasLeft({ droppedAt: undefined, competition: PREMIER_LEAGUE + 1 })).toBe(true);
+  expect(hasLeft({ droppedAt: undefined, competition: PREMIER_LEAGUE })).toBe(false);
 });

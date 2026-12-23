@@ -52,9 +52,10 @@ export const RELEASE_CHECK_SECRET = { email: CHECK_ENV.email, resendKey: CHECK_E
 /** How a Resend receiving address ends (`<anything>@<id>.resend.app`, its Receiving tab). */
 export const RESEND_RECEIVING_SUFFIX = ".resend.app";
 
-/** The positions sync (convex/positions/positionsSync.ts), run once by hand on the live site. */
-export const POSITIONS_SYNC_RUN = "positions/positionsSync:run";
-export const POSITIONS_SYNC_LATEST = "positions/positionsSync:latest";
+/** The positions sync (convex/football/sportmonks/sportmonksPositionsSync.ts), started once by hand on
+ *  the live site; it carries on by itself until every played match is read. */
+export const POSITIONS_SYNC_RUN = "football/sportmonks/sportmonksPositionsSync:run";
+export const POSITIONS_SYNC_LATEST = "football/sportmonks/sportmonksPositionsSync:latest";
 export const MANUAL_TRIGGER = { trigger: "manual" };
 /** The function whose presence on the live deployment says its server code is there. */
 export const DEPLOYED_FUNCTION = POSITIONS_SYNC_RUN;

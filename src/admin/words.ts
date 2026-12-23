@@ -4,7 +4,7 @@
 import type { ChangeThresholds } from "../../convex/positions/positionChanges";
 import { shownPosition, shownPositions } from "../../convex/positions/positionTables";
 import { STARTS_FOR_A_POSITION, type ApproveMode, type PositionSource } from "../../convex/positions/positions";
-import type { Availability } from "../../convex/availability/availability";
+import type { Availability } from "../../convex/shared/playerAvailability";
 import type { FeedState } from "../../convex/admin/feedState";
 import type { SettingName } from "../../convex/admin/platformSettingDefaults";
 import type { Pattern } from "../../convex/football/clubColours";
@@ -15,6 +15,7 @@ import { countInWords } from "../../convex/shared/numberWords";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../convex/shared/time";
 import { confirmDeleteWords } from "../shared/controls/words";
 import { versusWords } from "../shared/match/words";
+import { AVAILABILITY_WORDS } from "../shared/words";
 import { whenWords } from "../shared/when/words";
 import { READING_SITES, siteSearchUrl } from "./paths";
 export { searchingWords } from "../shared/words";
@@ -146,7 +147,6 @@ export const feedStateWords: Record<FeedState, string> = {
   late: "Late",
   failing: "Failing",
   notRunningYet: "Not running yet",
-  notScheduled: "Not scheduled: run by hand",
 };
 export const neverWords = "Never";
 
@@ -218,7 +218,7 @@ export const availabilityColumns = {
   feed: { short: feedSaysWords, long: feedSaysWords },
   set: { short: "Set to", long: "Set to" },
 } as const;
-export const AVAILABILITY_WORDS: Record<Availability, string> = { out: "Out", doubtful: "Doubtful", available: "Available" };
+export { AVAILABILITY_WORDS };
 /** The panel's choice: the feed's, or one set by hand. */
 export const FEED_CHOICE = "feed";
 export const availabilityChoiceLabel = "Availability";

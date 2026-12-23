@@ -4,7 +4,7 @@ import { gameweekEnd } from "../../../convex/gameweeks/gameweekEnd";
 import { leagueDeadlines } from "../../../convex/gameweeks/leagueDeadlines";
 import { fixtureByCode } from "../../../convex/shared/fixtures";
 import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
-import { inWaiverLock } from "../../../convex/waivers/waiverLock";
+import { inWaiverLock, runInWaiverLock } from "../../../convex/waivers/waiverLock";
 import { GAMEWEEK, holdHullAndEverton, LEAGUE_KICKOFF, scoresLeague, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
 import { holdMovedIn, scoreRead } from "../../support/convex/gameweekScoresMatch.harness";
 import { HULL_EVERTON } from "../../support/convex/matchStats.harness";
@@ -21,6 +21,9 @@ beforeEach(async () => {
 
 const end = () => league.t.run((ctx) => gameweekEnd(ctx, GAMEWEEK));
 const waiversLocked = () => league.t.run(async (ctx) => inWaiverLock(ctx, await leagueDeadlines(ctx, league.leagueId), Date.now()));
+
+/** Whether a waiver run at `at`, made now, falls in the lock. */
+const runLocked = (at: number) => league.t.run(async (ctx) => runInWaiverLock(ctx, await leagueDeadlines(ctx, league.leagueId), Date.now(), at));
 
 /** The match is live an hour in, then abandoned: the feed reads it as not started from then on. */
 async function abandonedByTheFeed() {
@@ -82,4 +85,27 @@ test("S05.4: a postponed match with no new date doesn't hold its gameweek open, 
 
   await holdMovedIn(league, Date.now() + DAY_MS);
   expect(await end()).toEqual({ underWay: true });
+});
+
+test("S20.39: a gameweek whose match is first read long over is over with no moment known, so a waiver run made late for a time before that read isn't skipped", async () => {
+  vi.setSystemTime(LEAGUE_KICKOFF + 5 * DAY_MS);
+  await scoreRead(league, "fullTime", 90);
+
+  expect(await end()).toEqual({ underWay: false, endedAt: null });
+  expect(await waiversLocked()).toBe(false);
+  expect(await runLocked(LEAGUE_KICKOFF + 2 * DAY_MS)).toBe(false);
+});
+
+test("S20.39: a match seen going to full time keeps that moment through every later read, so a waiver run before it is skipped and one after it isn't", async () => {
+  vi.setSystemTime(LEAGUE_KICKOFF + HOUR_MS);
+  await scoreRead(league, "live", 60);
+  const fullTimeAt = LEAGUE_KICKOFF + 2 * HOUR_MS;
+  vi.setSystemTime(fullTimeAt);
+  await scoreRead(league, "fullTime", 90);
+  vi.setSystemTime(LEAGUE_KICKOFF + DAY_MS);
+  await scoreRead(league, "fullTime", 95);
+
+  expect(await end()).toEqual({ underWay: false, endedAt: fullTimeAt });
+  expect(await runLocked(fullTimeAt - HOUR_MS)).toBe(true);
+  expect(await runLocked(fullTimeAt + HOUR_MS)).toBe(false);
 });

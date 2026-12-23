@@ -3,7 +3,7 @@ import { api } from "../../../convex/_generated/api";
 import { clockHourOf } from "../../../convex/home/homeAt";
 import { inTenths } from "../../../convex/scoring/values";
 import { COMMISSIONER, actingAs, ANN } from "../../support/convex/leagues.harness";
-import { setLines } from "../../support/convex/footballRows.harness";
+import { setLines, insertSeasonPoints } from "../../support/convex/footballRows.harness";
 import {
   GW1,
   KICKOFF,
@@ -63,7 +63,7 @@ test("S22.19 the league's override takes his match's place at his line", async (
 test("S22.19 before the season's first match is priced, last season's points are read at his line", async () => {
   await league.t.run(async (ctx) => {
     for (const row of await ctx.db.query("playerSeasonPoints").collect()) await ctx.db.delete(row._id);
-    await ctx.db.insert("pastSeasonPoints", { season: 2025, playerCode: SAKA.code, points: { W: 100 }, lines: { AM: 120, FWD: 90 } });
+    await insertSeasonPoints(ctx, 2025, SAKA.code, { W: 100 }, { AM: 120, FWD: 90 });
   });
   expect((await pointsListed(league)).get(SAKA.code)).toBe(120);
 });

@@ -12,6 +12,7 @@ import { ANN, BOB, teamsIn } from "../../support/convex/leagues.harness";
 import { noKickoffRefusal, noSuchGameweek } from "../../../convex/gameweeks/usedGameweeks";
 import { E2E_FUNCTIONS_SETTING } from "../../../convex/outbound/deploymentSettings";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { adminCreatesLeague } from "../../support/convex/leagues.harness";
 import { asAdmin } from "../../support/convex/positionsSync.harness";
 import { fakeResend, signInDeployment } from "../../support/convex/signIn.harness";
@@ -36,7 +37,7 @@ let leagueId: Id<"leagues">;
 beforeEach(async () => {
   t = await signInDeployment(GAMEWEEK_14 - DAY_MS);
   fakeResend();
-  await t.mutation(internal.football.footballSync.upsertFixtures, { rows: SENT });
+  await t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: SENT });
   leagueId = await adminCreatesLeague(t);
   vi.stubEnv(E2E_FUNCTIONS_SETTING, "on");
 });
@@ -181,7 +182,7 @@ describe("resetting a league to before its draft", () => {
     expect(await annsLetters()).toBe(1);
     await nextDeadline();
     // The feed's next sync puts the kickoffs back where they really are.
-    await t.mutation(internal.football.footballSync.upsertFixtures, { rows: SENT });
+    await t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: SENT });
     expect(await deadlineOf14()).toBeLessThan(Date.now() + 1);
 
     await resetLeague();

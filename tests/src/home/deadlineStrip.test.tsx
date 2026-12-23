@@ -65,7 +65,7 @@ describe("the title plate and the deadline strip", () => {
     expect((await boxes())[2]).toBe(`${stripBoxes(locksLabel(9))[2]}${noFigureWords}`);
   });
 
-  it("S08.34 once the deadline that brings them in has passed, the next run is by the changed run times", async () => {
+  it("S08.34 changed run times show once the next run falls after the deadline that brings them in", async () => {
     const deadline = Date.now() - MINUTE_MS;
     const tuesday = { day: "tuesday", hour: 9, minute: 0 } as const;
     withHome({

@@ -1,7 +1,7 @@
 import { OUTSIDE_WORLD_ALLOWS_SETTING, OUTSIDE_WORLD_SETTING } from "./deploymentSettings.ts";
 
-// football.ts loads this under plain node (scripts/record-match.mjs): import other files by explicit `.ts` path.
-// Every read and send to an outside service (FPL, the Premier League, Sportmonks, Resend, Anthropic)
+// scripts/record-match.mjs loads this under plain node: import other files by explicit `.ts` path.
+// Every read and send to an outside service (Sportmonks, Resend, Anthropic)
 // goes to the address `outsideUrl` gives, so an e2e run's throwaway server can point them all at one
 // fake server (spec/20, S20.17; #2288), and staging at a dead address. Unset, as on live, each goes where it says.
 

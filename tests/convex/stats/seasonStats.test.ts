@@ -4,10 +4,11 @@ import { HOUR_MS, seasonStartYear } from "../../../convex/shared/time";
 import { PLAYERS_PAGE, type PlayerMatchRecord } from "../../../convex/stats/matchRecords";
 import { countedStats } from "../../../convex/stats/seasonStats";
 import { addStats, sumStats } from "../../../convex/stats/statTotals";
-import { FULL_TIME_READ, GAMEWEEK, KICKOFF, heldMatch, syncAt, withBelloumiGoalRemoved, withHullEverton, withPlReadEmpty } from "../../support/convex/matchStats.harness";
+import { FULL_TIME_READ, GAMEWEEK, KICKOFF, heldMatch, syncAt, withBelloumiGoalRemoved, withHullEverton, withNoStatsOf } from "../../support/convex/matchStats.harness";
 import type { TestConvex } from "../../support/convex/test.harness";
 import { FULL_STATS, recordedGw6 } from "../../support/recorded/gw6.payloads";
 import { everyJobRuns } from "../../support/convex/test.harness";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 
 // Each player's season totals (#373, seasonStats.ts): kept in step as his match records are
 // written, so Scouting sorts by any stat without reading a season of records, and rebuilt afresh
@@ -22,7 +23,7 @@ const totalsHeld = async (t: TestConvex) =>
 
 /** One match's records read at full time, where totals move: a live read moves none (#2006). */
 const writeAtFullTime = (t: TestConvex, fixtureCode: number, records: PlayerMatchRecord[]) =>
-  t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode, readAt: FULL_TIME_READ, records });
+  t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode, competition: PREMIER_LEAGUE, readAt: FULL_TIME_READ, records });
 
 /** Each player's held records at Hull v Everton, added up: what his totals should be. */
 async function recordsAddedUp(t: TestConvex) {
@@ -65,7 +66,7 @@ test("a correction moves his totals by the difference: a goal taken away comes o
 
 test("a record counts once whole: one the Premier League hasn't sent yet adds nothing until it has", async () => {
   const t = await withHullEverton();
-  await syncAt(t, FULL_TIME_READ, withPlReadEmpty(recordedGw6(), FULL_STATS.coyle.pl));
+  await syncAt(t, FULL_TIME_READ, withNoStatsOf(recordedGw6(), FULL_STATS.coyle.code));
   expect((await totalsHeld(t)).get(FULL_STATS.coyle.code)).toBeUndefined();
 
   await syncAt(t, FULL_TIME_READ + HOUR_MS / 2, recordedGw6());
@@ -75,7 +76,7 @@ test("a record counts once whole: one the Premier League hasn't sent yet adds no
 
 test("a record turning whole with no totals row adds its stats alone, never re-reading his other seasons (#1565)", async () => {
   const t = await withHullEverton();
-  await syncAt(t, FULL_TIME_READ, withPlReadEmpty(recordedGw6(), FULL_STATS.coyle.pl));
+  await syncAt(t, FULL_TIME_READ, withNoStatsOf(recordedGw6(), FULL_STATS.coyle.code));
   const { _id, _creationTime, state: _state, ...held } = (await heldMatch(t)).records.get(FULL_STATS.coyle.code)!;
   const LAST_SEASON = 9002;
   await t.run((ctx) =>
@@ -83,8 +84,8 @@ test("a record turning whole with no totals row adds its stats alone, never re-r
   );
   // A whole record last season, with a last-season row set wrong: a rebuild would put it right.
   await t.run(async (ctx) => {
-    await ctx.db.insert("playerMatchStats", { ...held, fixtureCode: LAST_SEASON, arrived: { fpl: true, pl: true }, state: "locked" });
-    await ctx.db.insert("playerSeasonStats", { season: SEASON - 1, playerCode: FULL_STATS.coyle.code, stats: { goals_scored: 99 } });
+    await ctx.db.insert("playerMatchStats", { ...held, fixtureCode: LAST_SEASON, arrived: true, state: "locked", season: SEASON - 1 });
+    await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: SEASON - 1, playerCode: FULL_STATS.coyle.code, stats: { goals_scored: 99 } });
   });
   expect((await totalsHeld(t)).get(FULL_STATS.coyle.code)?.season).toBe(SEASON - 1);
 
@@ -121,7 +122,7 @@ test("two matches in a season add up; one in another season is kept apart", asyn
     await ctx.db.insert("fixtures", { code: LATER, gameweek: GAMEWEEK + 1, homeClubCode: 1, awayClubCode: 2, kickoff: KICKOFF + 7 * 24 * HOUR_MS });
     await ctx.db.insert("fixtures", { code: LAST_SEASON, gameweek: GAMEWEEK, homeClubCode: 1, awayClubCode: 2, kickoff: KICKOFF - 365 * 24 * HOUR_MS });
   });
-  const { _id, _creationTime, state: _state, competition: _competition, ...again } = record;
+  const { _id, _creationTime, state: _state, competition: _competition, season: _season, ...again } = record;
 
   for (const fixtureCode of [LATER, LAST_SEASON]) {
     await writeAtFullTime(t, fixtureCode, [{ ...again, fixtureCode }]);
@@ -136,7 +137,7 @@ test("two matches in a season add up; one in another season is kept apart", asyn
 test("a record for a match that isn't held throws rather than going uncounted", async () => {
   const t = await withHullEverton();
   await syncAt(t, FULL_TIME_READ, recordedGw6());
-  const { _id, _creationTime, state: _state, competition: _competition, ...record } = (await heldMatch(t)).records.get(FULL_STATS.belloumi.code)!;
+  const { _id, _creationTime, state: _state, competition: _competition, season: _season, ...record } = (await heldMatch(t)).records.get(FULL_STATS.belloumi.code)!;
 
   await expect(writeAtFullTime(t, 404, [{ ...record, fixtureCode: 404 }])).rejects.toThrow(
     "Match 404 has records but isn't held",

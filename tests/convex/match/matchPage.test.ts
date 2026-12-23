@@ -50,7 +50,7 @@ test("at full time each club's men show, starters first, each owned man with his
   await fullTimeRecords(league);
   await scoreRead(league, "fullTime", 90);
   const page = (await matchAs(league, BOB))!;
-  expect(page.score).toEqual({ state: "fullTime", homeGoals: 1, awayGoals: 2, minutes: 90, clockLabel: null });
+  expect(page.score).toEqual({ state: "fullTime", homeGoals: 1, awayGoals: 2, minutes: 90 });
 
   const home = page.men.filter((man) => man.side === "home");
   const hullMen = new Set([...HULL_STARTERS.map((each) => each.playerCode), ...HULL_BENCH]);

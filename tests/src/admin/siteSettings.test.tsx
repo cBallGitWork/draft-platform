@@ -47,14 +47,14 @@ describe("the site's settings", () => {
     expect(FEEDS.map((feed) => input(lateAfterSetting(feed)).value)).toEqual(
       FEEDS.map((feed) => String(feed === "sportmonksLive" ? 15 : lateAfterMs(FEED_SCHEDULES[feed]) / MINUTE_MS)),
     );
-    await userEvent.clear(input(lateAfterSetting("football")));
-    await userEvent.type(input(lateAfterSetting("football")), "720");
+    await userEvent.clear(input(lateAfterSetting("sportmonks")));
+    await userEvent.type(input(lateAfterSetting("sportmonks")), "720");
     await userEvent.click(within(panel).getByRole("button", { name: saveSiteSettingsWords }));
 
     expect(app.admin.savePlatformSettings).toHaveBeenCalledExactlyOnceWith({
       ...FIRST_PLATFORM_SETTINGS,
       [lateAfterSetting("sportmonksLive")]: 15,
-      [lateAfterSetting("football")]: 720,
+      [lateAfterSetting("sportmonks")]: 720,
     });
   });
 
@@ -69,8 +69,8 @@ describe("the site's settings", () => {
   it("S15.14: an expected gap of 0 is refused with a plain line on its field", async () => {
     const app = openDashboard();
     const { panel, input } = await settingsPanel();
-    const gap = input(lateAfterSetting("football"));
-    const refused = settingRefusals[lateAfterSetting("football")](0);
+    const gap = input(lateAfterSetting("sportmonks"));
+    const refused = settingRefusals[lateAfterSetting("sportmonks")](0);
     app.admin.savePlatformSettings.mockResolvedValueOnce(refused);
     await userEvent.clear(gap);
     await userEvent.type(gap, "0");

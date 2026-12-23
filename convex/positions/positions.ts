@@ -1,11 +1,11 @@
 // A player's positions (#22, spec/06-positions.md): the one seam between where he started, the
-// Premier League's label for him, the admin's say, and the positions he plays. The rules follow
+// feed's label for him, the admin's say, and the positions he plays. The rules follow
 // Craig's depth chart work (starts only, 3 to get a position, overrides win), copied as rules,
 // not its engine. Pure: the same inputs always give the same positions.
 
 import type { Infer } from "convex/values";
 import { startsElsewhere, type ChangeThresholds } from "./positionChanges";
-import { formationPosition, isDrawn, labelPositions, POSITIONS, type Position } from "./positionTables";
+import { formationPosition, isDrawn, labelPositions, POSITIONS, startPosition, type Position } from "./positionTables";
 import type { approveMode, startRecord } from "../schema";
 
 /** How many of his newest starts count, last season's and this (spec/06). */
@@ -13,11 +13,11 @@ export const START_WINDOW = 38;
 /** Starts at a position, within the window, that give it to him (spec/06). */
 export const STARTS_FOR_A_POSITION = 3;
 
-/** One match he started and where he lined up (`MatchSlot`, in plMatch.ts); a formation, line and
- *  place are null for a sheet that drew none. A substitute's appearance is never a start. */
+/** One match he started and where he lined up (sportmonksPositions.ts); a formation, line and
+ *  place are null for a lineup that drew none. A substitute's appearance is never a start. */
 export type Start = Infer<typeof startRecord>;
 
-/** Where a position came from: his starts, the Premier League's label for him, or the admin. */
+/** Where a position came from: his starts, the feed's label for him, or the admin. */
 export type PositionSource = "starts" | "label" | "admin";
 
 export interface HeldPosition {
@@ -34,7 +34,7 @@ export interface HeldPosition {
 export interface AdminPositions {
   /** Positions from starts he has approved. */
   approved: Position[];
-  /** The Premier League label he confirmed, so it is confirmed while the label stays the same. */
+  /** The label he confirmed, so it is confirmed while the label stays the same. */
   confirmedLabel: string | null;
   /** Positions he set, support striker included: each stays until he removes it. */
   set: Position[];
@@ -48,7 +48,7 @@ export type ApproveMode = Infer<typeof approveMode>;
 
 export interface PositionInputs {
   starts: Start[];
-  /** The Premier League's `positionInfo` for him ("Left Full Back"); null when no squad names him. */
+  /** Sportmonks' label for him ("Left Back"), or the Premier League's; null when no squad names him. */
   plLabel: string | null;
   admin: AdminPositions;
   approveMode: ApproveMode;
@@ -73,14 +73,10 @@ export interface WorkedOutPositions {
 }
 
 /** The positions his newest `START_WINDOW` starts give him: each place he started at
- *  `STARTS_FOR_A_POSITION` times or more, and the formations that placed no one. `positionOf`
- *  says where a start puts him; by default his formation place alone. */
-export function positionsFromStarts<S extends Start>(
-  starts: S[],
-  positionOf: (start: S) => Position | null = formationPosition,
-): { positions: Position[]; unknownFormations: string[] } {
+ *  `STARTS_FOR_A_POSITION` times or more, and the formations that placed no one. */
+export function positionsFromStarts(starts: Start[]): { positions: Position[]; unknownFormations: string[] } {
   const window = newestStarts(starts);
-  const startsAt = startsAtEach(window, positionOf);
+  const startsAt = startsAtEach(window);
   const unknownFormations = new Set<string>();
   for (const start of window) {
     if (isDrawn(start) && formationPosition(start) === null) unknownFormations.add(start.formation);
@@ -94,22 +90,27 @@ export function positionsFromStarts<S extends Start>(
  *  prices a player with no positions at it (spec/19, `S19.6`). */
 export function mostStartedPosition(starts: Start[]): Position | null {
   let most: { position: Position; count: number } | null = null;
-  for (const [position, count] of startsAtEach(newestStarts(starts), formationPosition)) {
+  for (const [position, count] of startsAtEach(newestStarts(starts))) {
     if (most === null || count > most.count) most = { position, count };
   }
   return most?.position ?? null;
 }
 
+/** His newest `START_WINDOW` starts with `start` among them, newest first: what his row keeps. */
+export function withStart(starts: Start[], start: Start): Start[] {
+  return newestStarts([...starts.filter((held) => held.fixtureCode !== start.fixtureCode), start]);
+}
+
 /** His newest `START_WINDOW` starts, newest first. */
-function newestStarts<S extends Start>(starts: S[]): S[] {
+function newestStarts(starts: Start[]): Start[] {
   return [...starts].sort((a, b) => b.kickoff - a.kickoff).slice(0, START_WINDOW);
 }
 
 /** How many of `window`'s starts put him at each position, in the order each first appears. */
-function startsAtEach<S extends Start>(window: S[], positionOf: (start: S) => Position | null): Map<Position, number> {
+function startsAtEach(window: Start[]): Map<Position, number> {
   const startsAt = new Map<Position, number>();
   for (const start of window) {
-    const position = positionOf(start);
+    const position = startPosition(start);
     if (position !== null) startsAt.set(position, (startsAt.get(position) ?? 0) + 1);
   }
   return startsAt;

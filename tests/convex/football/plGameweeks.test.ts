@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import { refusals } from "../../../convex/shared/leagueAccess";
+import { insertSeasonGameweeks } from "../../support/convex/footballRows.harness";
 import { HOUR_MS, WEEK_MS } from "../../../convex/shared/time";
 import { actingAs } from "../../support/convex/leagues.harness";
 import { expectRefused, freshConvex, type TestConvex } from "../../support/convex/test.harness";
@@ -41,9 +42,7 @@ test("each gameweek's earliest kickoff, in gameweek order, leaving out matches w
 
 test("the season's gameweeks are however many it holds: a 34-gameweek season stops at 34 (#1618)", async () => {
   const t = freshConvex();
-  await t.run(async (ctx) => {
-    for (let number = 1; number <= 34; number += 1) await ctx.db.insert("gameweeks", { number, deadline: SATURDAY + number * WEEK_MS });
-  });
+  await t.run((ctx) => insertSeasonGameweeks(ctx, 34));
 
   expect((await (await actingAs(t, MANAGER)).query(api.football.plGameweeks.firstKickoffs, {})).seasonGameweeks).toBe(34);
 });

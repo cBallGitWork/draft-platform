@@ -115,7 +115,7 @@ describe("the matches he is rated on", () => {
   const record = (minutes: number, at: number, parts: Partial<RatedRecord> = {}): RatedRecord => ({
     state: "locked",
     played: minutes > 0,
-    arrived: { fpl: true, pl: true },
+    arrived: true,
     stats: { minutes, goals_scored: at },
     kickoff: KICKOFF + at * HOUR,
     ...parts,
@@ -128,7 +128,7 @@ describe("the matches he is rated on", () => {
 
   test("not one still open to correction, nor one whose record hasn't wholly arrived", () => {
     expect(ratedMatches([record(90, 1, { state: "complete" }), record(90, 2, { state: "provisional" })])).toEqual([]);
-    expect(ratedMatches([record(90, 1, { arrived: { fpl: true, pl: false } })])).toEqual([]);
+    expect(ratedMatches([record(90, 1, { arrived: false })])).toEqual([]);
   });
 
   test(`only his newest ${STARS_WINDOW}`, () => {

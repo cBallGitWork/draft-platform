@@ -11,8 +11,8 @@ import { GAMEWEEKS_MOST } from "./usedGameweeks";
 // never the season's 380 matches, about 72 KB. Kept by season as well as gameweek, so while last
 // season's matches are still held beside a new season's, each season's first kickoff stays its
 // own (gameweekStarts.ts reads only this season's). Every write that adds, drops, moves or
-// re-times a match keeps the gameweeks it touched in the same transaction: the football sync's
-// (footballSync.ts) and the admin's move (matchMoves.ts). Until the first of those on a deployment,
+// re-times a match keeps the gameweeks it touched in the same transaction: a sync's
+// (footballRows.ts) and the admin's move (matchMoves.ts). Until the first of those on a deployment,
 // none are held, and the read takes the matches as before.
 
 /** The most rows held: a row a gameweek in each of two seasons, while a new season's matches

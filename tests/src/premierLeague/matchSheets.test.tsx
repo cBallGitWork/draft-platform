@@ -182,6 +182,13 @@ describe("the team stats", () => {
     expect((await rows())[3]).toEqual([noFigureWords, teamStatRows.possession, noFigureWords]);
   });
 
+  // "one missing shows as missing, never 0" (#1426): Sportmonks can leave one out.
+  it("a figure not sent shows a dash, never 0, and the side's others stand", async () => {
+    openMatch({ match: matchOf({ teamStats: { ...stats, home: { ...stats.home, corners: null } } }) });
+    expect((await rows())[4]).toEqual([noFigureWords, teamStatRows.corners, "9"]);
+    expect((await rows())[1]).toEqual(["10", teamStatRows.shots, "21"]);
+  });
+
   it("before any are read, says they come once it kicks off", async () => {
     openMatch({ match: matchOf() });
     expect(await screen.findByText(noTeamStatsWords)).toBeTruthy();

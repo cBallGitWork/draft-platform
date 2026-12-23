@@ -11,7 +11,7 @@ import { silenceConsoleError, type TestConvex, everyJobRuns } from "../../suppor
 // The email the admin gets when a feed or sync fails, at most once a day for each feed (#319,
 // spec/15). Each run is recorded through its feed's own mutation, as the syncs and the tick do.
 
-const ERROR = "https://fantasy.premierleague.com/api/bootstrap-static/ answered 503";
+const ERROR = "https://api.sportmonks.com/v3/football/leagues/8 answered 503";
 const MATCH_ERROR = "match 1 has no team sheet";
 
 /** The subject of the email saying `feed` failed. */
@@ -32,13 +32,13 @@ async function tick(ranAt: number, ran: "ok" | "failed" | "matchFailed" = "faile
     ran === "failed"
       ? { ok: false as const, error: ERROR }
       : { ok: true as const, matches: ran === "ok" ? [] : [{ fixtureCode: 1, ok: false as const, error: MATCH_ERROR }] };
-  await t.mutation(internal.stats.liveStats.recordTick, { ranAt, outcome });
+  await t.mutation(internal.football.sportmonks.sportmonksLive.recordTick, { ranAt, outcome });
   await everyJobRuns(t);
 }
 
-/** A football sync at `ranAt` that failed. */
-async function footballFails(ranAt: number) {
-  await t.mutation(internal.football.footballSync.record, { trigger: "cron", ranAt, outcome: { ok: false, error: ERROR } });
+/** A six-hourly sync at `ranAt` that failed. */
+async function seasonFails(ranAt: number) {
+  await t.mutation(internal.football.sportmonks.sportmonksSync.record, { trigger: "cron", ranAt, outcome: { ok: false, error: ERROR } });
   await everyJobRuns(t);
 }
 
@@ -48,9 +48,9 @@ describe("a feed that fails", () => {
 
     expect(sent).toHaveLength(1);
     expect(sent[0].to).toBe(ADMIN);
-    expect(sent[0].subject).toBe(subjectOf("liveStats"));
+    expect(sent[0].subject).toBe(subjectOf("sportmonksLive"));
     // 09:00 UTC on 20 Oct 2026 is 10:00 in London.
-    expect(sent[0].text).toContain(`${FEED_NAMES.liveStats.name}, from ${FEED_NAMES.liveStats.source}, failed in the run on Tuesday 20 October at 10am BST:`);
+    expect(sent[0].text).toContain(`${FEED_NAMES.sportmonksLive.name}, from ${FEED_NAMES.sportmonksLive.source}, failed in the run on Tuesday 20 October at 10am BST:`);
     expect(sent[0].text).toContain(ERROR);
     expect(await sentToday(t)).toBe(1);
   });
@@ -80,10 +80,7 @@ describe("a feed that fails", () => {
 
   test("emails from every feed's own record of its run", async () => {
     const failed = { ok: false as const, error: ERROR };
-    await t.mutation(internal.football.footballSync.record, { trigger: "manual", ranAt: now, outcome: failed });
-    await t.mutation(internal.positions.positionsSync.record, { trigger: "manual", ranAt: now, outcome: failed });
-    await t.mutation(internal.stats.matchStats.record, { trigger: "manual", ranAt: now, outcome: failed });
-    await t.mutation(internal.stats.liveStats.recordTick, { ranAt: now, outcome: failed });
+    await t.mutation(internal.football.sportmonks.sportmonksLateStats.record, { trigger: "manual", ranAt: now, outcome: failed });
     for (const feed of SIDE_FEEDS) await t.mutation(internal.admin.sideRuns.record, { feed, ranAt: now, outcome: failed });
     await t.mutation(internal.football.sportmonks.sportmonksSync.record, { trigger: "manual", ranAt: now, outcome: failed });
     await t.mutation(internal.football.sportmonks.sportmonksLive.recordTick, { ranAt: now, outcome: failed });
@@ -115,9 +112,9 @@ describe("at most once a day for each feed", () => {
 
   test("each feed counts on its own", async () => {
     await tick(now);
-    await footballFails(now + HOUR_MS);
-    await footballFails(now + 2 * HOUR_MS);
-    expect(sent.map((email) => email.subject)).toEqual([subjectOf("liveStats"), subjectOf("football")]);
+    await seasonFails(now + HOUR_MS);
+    await seasonFails(now + 2 * HOUR_MS);
+    expect(sent.map((email) => email.subject)).toEqual([subjectOf("sportmonksLive"), subjectOf("sportmonks")]);
   });
 
   test("each Sportmonks competition counts on its own, its email naming it (#1414)", async () => {
@@ -147,7 +144,7 @@ describe("a failure that can't be emailed", () => {
 
     expect(sent).toEqual([]);
     expect(await sentToday(t)).toBe(EMAILS_PER_DAY);
-    expect(logged).toHaveBeenCalledWith(`liveStats failed, but the day's emails are all gone, so the admin wasn't emailed: ${ERROR}`);
+    expect(logged).toHaveBeenCalledWith(`sportmonksLive failed, but the day's emails are all gone, so the admin wasn't emailed: ${ERROR}`);
 
     await setSentToday(t, 0);
     await tick(now + HOUR_MS);
@@ -158,11 +155,11 @@ describe("a failure that can't be emailed", () => {
     fakeResend(500);
     const logged = silenceConsoleError();
     await tick(now);
-    expect(logged).toHaveBeenCalledWith("The email saying liveStats failed wasn't sent to the admin:", new Error("Resend refused the email (500): refused"));
+    expect(logged).toHaveBeenCalledWith("The email saying sportmonksLive failed wasn't sent to the admin:", new Error("Resend refused the email (500): refused"));
 
     sent = fakeResend();
     await tick(now + HOUR_MS);
-    expect(sent.map((email) => email.subject)).toEqual([subjectOf("liveStats")]);
+    expect(sent.map((email) => email.subject)).toEqual([subjectOf("sportmonksLive")]);
     await tick(now + 2 * HOUR_MS);
     expect(sent).toHaveLength(1);
   });

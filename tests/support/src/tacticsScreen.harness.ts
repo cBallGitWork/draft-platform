@@ -31,7 +31,7 @@ export const member = (playerCode: number, name: string, positions: Position[], 
   number,
   stars: [],
   availability: "available",
-  news: null,
+  availabilityReason: null,
 });
 
 export const RAYA = member(1, "Raya", ["GK"]);

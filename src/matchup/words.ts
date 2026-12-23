@@ -73,7 +73,7 @@ export const breakdownRoleWords = (role: string | null, teamName: string) => (ro
 export const statusWords = {
   /** His kickoff, short as the column is: "Sat 3pm". */
   yetToPlay: (kickoff: number | null) => (kickoff === null ? "To play" : weekdayTimeWords(kickoff)),
-  /** His match's clock, as the Premier League's pages show it: "45+1'", "HT" at half-time, or
+  /** His match's clock, as the Premier League's pages show it: "46'", "HT" at half-time, or
    *  "Live" before it has a minute. */
   playing: clockWords,
   finished: fullTime.short,
@@ -85,7 +85,7 @@ export function statusText(status: SlotStatus): string {
     case "yetToPlay":
       return statusWords.yetToPlay(status.kickoff);
     case "playing":
-      return statusWords.playing(status.state, status.clockLabel, status.minute);
+      return statusWords.playing(status.state, status.minute);
     case "finished":
       return statusWords.finished;
     case "noMatch":
@@ -140,7 +140,7 @@ export { cancelWords as cancelOverrideWords } from "../shared/controls/words";
 export { overriddenDoneWords, overrideFailedWords, overrideHint, overrideWords, removeOverrideFailedWords, removeOverrideWords } from "../shared/match/words";
 
 /** The matchup's commentary (spec/10): every line of every match either team's men play in; when
- *  the stream falls behind or stops; points carry on from FPL (spec/10, The commentary). */
+ *  the stream falls behind or stops; points carry on (spec/10, The commentary). */
 export { commentaryDelayedWords, livePointsDelayedWords, noCommentaryWords, VIDIPRINTER_TITLE } from "../shared/match/words";
 export const unreadCommentaryWords = (reason: string) => `The commentary can't be shown: ${reason}.`;
 /** Its head row over the lines, and each team's column of what a line is worth to its men (the

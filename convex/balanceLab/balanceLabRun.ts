@@ -1,96 +1,97 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import { action, internalAction, internalMutation, internalQuery, type ActionCtx } from "../_generated/server";
-import { pastFplMan } from "../football/sportmonks/fplLinksSync";
 import { siteScoringRefusals } from "../scoring/siteScoring";
+import { formationPlace } from "../schema";
 import { scoringSetShape, type StoredScoringSet } from "../scoring/scoringSetShape";
+import { PREMIER_LEAGUE } from "../shared/competitions";
+import { fixtureByCode, heldFixturesSeason } from "../shared/fixtures";
 import { adminOf, refuse } from "../shared/leagueAccess";
-import { savedSetting } from "../shared/platformSettingRows";
+import { clubsByCode, playerByCode } from "../shared/players";
+import { readOnce } from "../shared/readOnce";
 import { zoneOf } from "../signIn/timeZone";
-import { balanceLab, startersWithNoPosition, type PastStart } from "./balanceLab";
+import { isWhole } from "../stats/matchRecords";
+import { balanceLab, startersWithNoPosition, statsRead, type PastStart } from "./balanceLab";
 import { labReportShape, type LabReport } from "./labReportShape";
 
 // Running the rule balance lab (spec/14, The rule balance lab; #843): the admin presses a button on
 // the draft patch and gets its report back, saved nowhere; and, when a patch is announced, it runs
 // once more by itself on exactly that set, its report kept with the version for the patch notes
-// (Craig, 6 Nov 2026: "5 a"). The past seasons hold tens of thousands of rows, more than one query
+// (Craig, 6 Nov 2026: "5 a"). The past seasons hold tens of thousands of starts, more than one query
 // reads, so an action reads their starts a page at a time and works the report out itself.
 
-/** The past seasons' rows one page reads: at most about 910 bytes each with the roles' stats (#10),
- *  so about 1.8 MB, well inside a query's reads. */
-const PAST_ROWS_PAGE = 2000;
+/** The past starts one page reads: a record is about 2 KB, so about 4 MB, inside a query's reads. */
+const PAST_STARTS_PAGE = 2000;
 
 const pastStart = v.object({
   season: v.number(),
-  player: v.union(v.number(), v.string()),
+  player: v.number(),
+  fixture: v.number(),
   kickoff: v.number(),
-  club: v.optional(v.string()),
-  startingPosition: v.string(),
+  club: v.number(),
+  at: v.optional(formationPlace),
   stats: v.record(v.string(), v.number()),
 });
 
-/** One page of the past seasons' rows from `cursor` (null for the first): the real starts on it,
- *  each with its match and club, so the lab forms each club's XI; a match he came on in (no
- *  starting position) left out; and where the next page starts. */
+/** One page of the Premier League's real starts in the seasons before the one held, from `cursor` (null for the
+ *  first): each with its match, his club that day and where he lined up, and those of `stats` he was
+ *  sent; and where the next page starts. A man whose stats never arrived is left out, so his club's
+ *  XI is one short. */
 export const startsPage = internalQuery({
-  args: { cursor: v.union(v.string(), v.null()) },
+  args: { cursor: v.union(v.string(), v.null()), stats: v.array(v.string()) },
   returns: v.object({ starts: v.array(pastStart), cursor: v.string(), isDone: v.boolean() }),
-  handler: async (ctx, { cursor }) => {
-    const page = await ctx.db.query("pastPlayerMatchStats").paginate({ numItems: PAST_ROWS_PAGE, cursor });
-    const starts = page.page.flatMap((row) => {
-      const { season, match } = row;
-      if (match === null || match.startingPosition === null) return [];
-      const player = "person" in row ? row.person : row.playerCode;
-      const club = match.club === undefined ? {} : { club: match.club };
-      return [{ season, player, kickoff: match.kickoff, ...club, startingPosition: match.startingPosition, stats: match.stats }];
-    });
+  handler: async (ctx, { cursor, stats: read }) => {
+    const held = await heldFixturesSeason(ctx);
+    const page = await ctx.db
+      .query("playerMatchStats")
+      .withIndex("by_competition_and_started_and_season", (q) => q.eq("competition", PREMIER_LEAGUE).eq("started", true).lt("season", held ?? Infinity))
+      .paginate({ numItems: PAST_STARTS_PAGE, cursor });
+    const fixtureOf = readOnce((code: number) => fixtureByCode(ctx, code));
+    const starts = await Promise.all(
+      page.page.filter(isWhole).map(async ({ season, playerCode, fixtureCode, clubCode, formationPlace: at, stats }) => {
+        const kickoff = (await fixtureOf(fixtureCode))?.kickoff;
+        if (kickoff == null || clubCode === undefined) throw new Error(`Player ${playerCode}'s past start in match ${fixtureCode} has no kickoff or no club`);
+        const sent = Object.fromEntries(read.flatMap((stat) => (stat in stats ? [[stat, stats[stat]]] : [])));
+        return { season, player: playerCode, fixture: fixtureCode, kickoff, club: clubCode, ...(at && { at }), stats: sent };
+      }),
+    );
     return { starts, cursor: page.continueCursor, isDone: page.isDone };
   },
 });
 
-/** Every real start in every past season copied, a page at a time. */
-export async function pastStarts(ctx: ActionCtx): Promise<PastStart[]> {
+/** Every real start in every past season held, a page at a time, with the stats `set` counts. */
+export async function pastStarts(ctx: ActionCtx, set: StoredScoringSet): Promise<PastStart[]> {
   const starts: PastStart[] = [];
+  const stats = statsRead(set);
   let cursor: string | null = null;
   for (;;) {
-    const page: { starts: PastStart[]; cursor: string; isDone: boolean } = await ctx.runQuery(internal.balanceLab.balanceLabRun.startsPage, { cursor });
+    const page: { starts: PastStart[]; cursor: string; isDone: boolean } = await ctx.runQuery(internal.balanceLab.balanceLabRun.startsPage, { cursor, stats });
     starts.push(...page.starts);
     if (page.isDone) return starts;
     cursor = page.cursor;
   }
 }
 
-/** The lab's report on `set` over every past season copied. */
+/** The lab's report on `set` over every past season held. */
 async function labOn(ctx: ActionCtx, set: StoredScoringSet): Promise<LabReport> {
-  const starts = await pastStarts(ctx);
+  const starts = await pastStarts(ctx, set);
   const { count, first } = startersWithNoPosition(starts);
-  const names: string[] = await ctx.runQuery(internal.balanceLab.balanceLabRun.pastNames, { players: first.map(({ player }) => player) });
-  const named = first.map(({ club, kickoff }, at) => ({ name: names[at]!, ...(club === undefined ? {} : { club }), kickoff }));
-  return { ...balanceLab(set, starts), noPosition: { count, first: named } };
+  const named: { name: string; club: string }[] = await ctx.runQuery(internal.balanceLab.balanceLabRun.namesOf, { men: first.map(({ player, club }) => ({ player, club })) });
+  return { ...balanceLab(set, starts), noPosition: { count, first: first.map(({ kickoff }, index) => ({ ...named[index], kickoff })) } };
 }
 
-/** A past player no players list names, by the key his rows are on: FPL's code, or Sportmonks' id
- *  once players are on them (S20.34). */
-const pastKeyWords = (key: number, onSportmonksIds: boolean) => (onSportmonksIds ? `Sportmonks id ${key}` : `FPL code ${key}`);
-/** A past player with no FPL code, by ai-carling's person id. */
-const pastPersonWords = (person: string) => `Person ${person}`;
-
-/** Each past player's name, in order: a keyed man's from today's players table, else from a past
- *  season's FPL player list, else his key; a person id (a man with no FPL code, S14.24) is the only
- *  name the copy keeps for him. */
-export const pastNames = internalQuery({
-  args: { players: v.array(v.union(v.number(), v.string())) },
-  returns: v.array(v.string()),
-  handler: async (ctx, { players }) => {
-    const onSportmonksIds = (await savedSetting(ctx, "playerKey")) === "sportmonksId";
+/** Each past starter's name and the club he started for, in order. A past season's men and clubs are
+ *  held as dropped players and clubs (S20.40), so one not held is bad data. */
+export const namesOf = internalQuery({
+  args: { men: v.array(v.object({ player: v.number(), club: v.number() })) },
+  returns: v.array(v.object({ name: v.string(), club: v.string() })),
+  handler: (ctx, { men }) => {
+    const clubs = clubsByCode(ctx);
     return Promise.all(
-      players.map(async (player) => {
-        if (typeof player === "string") return pastPersonWords(player);
-        const known = await ctx.db
-          .query("players")
-          .withIndex("by_code", (q) => q.eq("code", player))
-          .first();
-        return known?.fullName ?? (await pastFplMan(ctx, player))?.fullName ?? pastKeyWords(player, onSportmonksIds);
+      men.map(async ({ player, club }) => {
+        const held = await playerByCode(ctx, player);
+        if (held === null) throw new Error(`Player ${player} started a past match, but isn't held`);
+        return { name: held.fullName, club: (await clubs(club)).name };
       }),
     );
   },

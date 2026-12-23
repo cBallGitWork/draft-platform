@@ -5,7 +5,7 @@
 // same changes.
 
 import type { Infer } from "convex/values";
-import { formationPosition, type Position } from "./positionTables";
+import { startPosition, type Position } from "./positionTables";
 import type { Start } from "./positions";
 import type { changeThresholds } from "../schema";
 
@@ -25,7 +25,7 @@ export function startsElsewhere(starts: readonly Start[], position: Position, ju
   const judged = starts.filter((start) => judgedBefore === null || start.kickoff < judgedBefore);
   let run = 0;
   for (const start of judged.sort((a, b) => b.kickoff - a.kickoff)) {
-    const playedAs = formationPosition(start);
+    const playedAs = startPosition(start);
     if (playedAs === position) break;
     if (playedAs !== null) run += 1;
   }

@@ -5,6 +5,7 @@ import { seasonStartYear } from "../../../convex/shared/time";
 import { TOTALS_REBUILD_COMMAND } from "../../../convex/stats/seasonRebuilds";
 import { seasonTotals } from "../../../convex/stats/seasonStats";
 import { addStats } from "../../../convex/stats/statTotals";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { holdStatus } from "../../support/convex/feeds.harness";
 import { pendingJobs, silenceConsoleError, everyJobRuns } from "../../support/convex/test.harness";
 import {
@@ -40,12 +41,12 @@ const pointsJobs = async () => [
   ...(await pendingJobs(league.t, internal.stats.seasonPoints.refresh)),
 ];
 const totalsKept = async () => new Map(await league.t.run(async (ctx) => [...(await seasonTotals(ctx, SEASON))]));
-const sync = () => league.t.mutation(internal.football.footballSync.upsertFixtures, { rows: [] });
+const sync = () => league.t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [] });
 
-const { state: _state, ...sakaGw3 } = record(SAKA.code, GW3.code, { minutes: 90, goals_scored: 4 });
+const { state: _state, competition: _competition, season: _season, ...sakaGw3 } = record(SAKA.code, GW3.code, { minutes: 90, goals_scored: 4 });
 /** A full-time read of GW3: where totals move, a live read moving none (#2006). */
 const writeAtFullTime = (records: (typeof sakaGw3)[]) =>
-  league.t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode: GW3.code, readAt: Date.now(), records });
+  league.t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode: GW3.code, competition: PREMIER_LEAGUE, readAt: Date.now(), records });
 /** Saka's whole records this season added up, GW3's included. */
 const sakaWithGw3 = addStats(addStats(SAKA_GW1, SAKA_GW2), sakaGw3.stats);
 
@@ -83,7 +84,7 @@ describe("started by itself once a match of the season held is whole", () => {
   });
 
   test("with a totals row kept, a sync or a write starts no totals rebuild", async () => {
-    await league.t.run((ctx) => ctx.db.insert("playerSeasonStats", { season: SEASON, playerCode: SAKA.code, stats: { minutes: 1 } }));
+    await league.t.run((ctx) => ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: SEASON, playerCode: SAKA.code, stats: { minutes: 1 } }));
 
     await sync();
     await writeAtFullTime([sakaGw3]);
@@ -105,7 +106,7 @@ describe("no rebuild while it would write no row", () => {
   });
 
   test("the match being written is the season's first whole one: its own write moves its totals, so none starts", async () => {
-    await league.t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode: GW3.code, readAt: GW3.kickoff, records: [sakaGw3] });
+    await league.t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode: GW3.code, competition: PREMIER_LEAGUE, readAt: GW3.kickoff, records: [sakaGw3] });
 
     expect(await totalsRebuilds()).toHaveLength(0);
     // His GW3 record counted nothing before (not whole), so its write adds its own stats alone rather

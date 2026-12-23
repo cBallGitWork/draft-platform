@@ -5,35 +5,32 @@
 // match settles are worked out here: appearance, start and subs from the lineups and substitution
 // events, result and winning goal from the score and goal events, the clean sheet from his minutes
 // and the goals let in while he was on, as FPL gives it (#2545), and the half-time clean sheet and
-// goals conceded from the goal events' minutes. Pure; sportmonksLive.ts stores what it gives.
+// goals conceded from the goal events' minutes. An assist the site's own rules give (spec/24) is
+// added to the count Sportmonks sends (`S24.15`). Pure; sportmonksLive.ts stores what it gives.
 
-import type { Infer } from "convex/values";
 import type { ScoreRead } from "../scoreReads";
-import type { sportmonksPlayerMatchRecord } from "../../schema";
-import { CLEAN_SHEET_MINUTES } from "../../scoring/statKeys";
-import { CLEAN_SHEETS, MINUTES_STAT } from "../../stats/matchRecords";
-import { HALF_TIME_STATS } from "../premierLeague/plMatch";
-import { SM_EVENT_TYPE } from "./sportmonksCommentary";
+import { CLEAN_SHEET_MINUTES, HALF_TIME_STATS, SECOND_YELLOWS } from "../../scoring/statKeys";
+import { groupedBy } from "../../shared/groupedBy";
+import { seasonStartYear } from "../../shared/time";
+import { ASSISTS, CLEAN_SHEETS, FOR_BEING_ON, MINUTES_STAT, RED_CARDS, YELLOW_CARDS, type PlayerMatchRecord } from "../../stats/matchRecords";
+import { assistsToAdd, type RuledAssist } from "./sportmonksAssists";
+import { SECOND_HALF, SM_EVENT_TYPE, SM_STATE } from "./sportmonksIds";
+import { fieldPlace } from "./sportmonksPositions";
 import { SPORTMONKS_STAT_IDS } from "./sportmonksStats";
 import type { SportmonksEvent, SportmonksMan } from "./sportmonksMatch";
-import { SM_STATE, SPORTMONKS } from "./sportmonksRaw";
-
-export type SportmonksPlayerMatchRecord = Infer<typeof sportmonksPlayerMatchRecord>;
+import { SPORTMONKS, type RawPeriod } from "./sportmonksRaw";
 
 /** The catalogue stats worked out here, as statCatalogueList.ts names them. */
 export const WORKED_OUT = {
-  appearances: "appearances",
-  started: "game_started",
-  subOn: "total_sub_on",
-  subOff: "total_sub_off",
-  wins: "wins",
-  draws: "draws",
-  losses: "losses",
+  ...FOR_BEING_ON,
   winningGoal: "winning_goal",
   cleanSheet: CLEAN_SHEETS,
   cleanSheetHalfTime: HALF_TIME_STATS.cleanSheet,
   goalsConcededHalfTime: HALF_TIME_STATS.goalsConceded,
 } as const;
+
+/** The catalogue stats a match's record can hold: each one Sportmonks sends or we work out here. */
+export const HELD_STATS: ReadonlySet<string> = new Set([...Object.keys(SPORTMONKS_STAT_IDS), ...Object.values(WORKED_OUT)]);
 
 /** The last minute of the first half: a goal in its added time (45+2') is before half-time
  *  (Craig, 9 Nov 2026, on #990, `S05.16`). */
@@ -56,6 +53,12 @@ export function halfTimeReached(stateId: number): boolean {
   return !BEFORE_HALF_TIME.has(stateId);
 }
 
+/** Whether a read shows the second half begun: a match stopped early says nothing by its state of
+ *  how far it got. One stopped at half-time itself reads as not having reached it. */
+export function secondHalfStarted(periods: readonly RawPeriod[] | undefined): boolean {
+  return periods?.some(({ description }) => description === SECOND_HALF) ?? false;
+}
+
 /** Each statistic type id and the catalogue stats it fills: one type can fill two (TACKLES). */
 const STATS_BY_TYPE: ReadonlyMap<number, readonly string[]> = Object.entries(SPORTMONKS_STAT_IDS).reduce((byType, [stat, typeId]) => {
   byType.set(typeId, [...(byType.get(typeId) ?? []), stat]);
@@ -68,12 +71,18 @@ export interface SportmonksMatchRead {
   /** Sportmonks' ids for the home and away sides. */
   homeTeamId: number;
   awayTeamId: number;
-  /** Whether the match has reached half-time (`halfTimeReached`). */
+  /** Whether the match has reached half-time (`halfTimeReached`, `secondHalfStarted`). */
   halfTime: boolean;
   men: readonly SportmonksMan[];
   /** In the order they happened (sportmonksMatch.ts's order). */
   events: readonly SportmonksEvent[];
+  /** Its goals sent with no assister, each ruled (sportmonksAssists.ts). */
+  ruledAssists: readonly RuledAssist[];
+  /** Whether his cards are counted from the events, as his own stats carry none (`cardsInEvents`). */
+  cardsFromEvents?: boolean;
 }
+
+type FormationPlace = NonNullable<PlayerMatchRecord["formationPlace"]>;
 
 /** One goal: its event, the side that scored it, its scorer, whether it was an own goal, and its minute. */
 interface Goal {
@@ -131,7 +140,31 @@ export function winningGoal(goals: readonly Goal[], winner: "home" | "away"): Go
 }
 
 /** The sendings-off: a straight red and a second yellow. */
-const SENT_OFF_TYPES: ReadonlySet<number> = new Set([SM_EVENT_TYPE.redCard, SM_EVENT_TYPE.secondYellow]);
+export const SENT_OFF_TYPES: ReadonlySet<number> = new Set([SM_EVENT_TYPE.redCard, SM_EVENT_TYPE.secondYellow]);
+
+/** The first season whose men's own stats carry their cards: 2021/22 to 2023/24 have them in the
+ *  events alone (read across those seasons, 22 Dec 2026, #3446). */
+const CARDS_SENT_FROM = 2024;
+
+/** Whether the cards of a match kicked off at `kickoff` are in its events alone. */
+export const cardsInEvents = (kickoff: number | null): boolean => kickoff !== null && seasonStartYear(kickoff) < CARDS_SENT_FROM;
+
+/** The stat each card event is, as Sportmonks' own stats name it from `CARDS_SENT_FROM` on. */
+export const CARD_STATS: ReadonlyMap<number, string> = new Map([
+  [SM_EVENT_TYPE.yellowCard, YELLOW_CARDS],
+  [SM_EVENT_TYPE.redCard, RED_CARDS],
+  [SM_EVENT_TYPE.secondYellow, SECOND_YELLOWS],
+]);
+
+/** A man's cards counted from the events; a stat he has none of is left out, as Sportmonks leaves it. */
+function cardsOf(playerId: number, events: readonly SportmonksEvent[]): Record<string, number> {
+  const cards: Record<string, number> = {};
+  for (const event of events) {
+    const stat = CARD_STATS.get(event.typeId);
+    if (stat !== undefined && event.playerId === playerId) cards[stat] = (cards[stat] ?? 0) + 1;
+  }
+  return cards;
+}
 
 /** How many goals each man's side let in while he was on, by his id, walking the events in the
  *  order they happened: a starter is on from kick-off, a substitute from coming on, until he goes
@@ -160,10 +193,10 @@ function concededWhileOn(match: SportmonksMatchRead, sideOf: ReadonlyMap<number,
  *  substitute did not, and has no stats (`S07.4`). Results and the winning goal are given at full
  *  time, to men who played only (`S07.12`); the clean sheet as the match goes, to a man on
  *  60 minutes with nothing let in while he was on; the half-time stats from half-time,
- *  to starters only (`S05.16`). The match stays provisional until full time and until every man who
- *  played has sent his `lineups.details` (`S07.10`). A man on neither side, or a stat type sent twice
- *  for one man, throws. */
-export function sportmonksPlayerStats(match: SportmonksMatchRead): SportmonksPlayerMatchRecord[] {
+ *  to starters only (`S05.16`). A man has arrived once his `lineups.details` are sent (`S07.10`). Minutes sent for a man no
+ *  substitution brought on are a read cut off for him, so he hasn't arrived (`S10.12`). A man on
+ *  neither side, or a stat type sent twice for one man, throws. */
+export function sportmonksPlayerStats(match: SportmonksMatchRead): PlayerMatchRecord[] {
   const { score, homeTeamId, awayTeamId } = match;
   const { fixtureCode } = score;
   const subs = match.events.filter((event) => event.typeId === SM_EVENT_TYPE.substitution);
@@ -183,17 +216,28 @@ export function sportmonksPlayerStats(match: SportmonksMatchRead): SportmonksPla
     }),
   );
   const concededOn = concededWhileOn(match, sideOf, goals);
+  const ruledAssists = assistsToAdd(match, match.ruledAssists);
 
-  const records = match.men.map((man) => {
+  const placeOf = new Map([homeTeamId, awayTeamId].flatMap((teamId) => [...placesOf(match.men.filter((man) => man.started && man.teamId === teamId))]));
+
+  return match.men.map((man) => {
     const side = sideOf.get(man.playerId)!;
     const played = man.started || cameOn.has(man.playerId);
-    const stats = played ? sentStats(man, fixtureCode) : {};
+    const sentOfHim = sentStats(man, fixtureCode);
+    const stats = played ? sentOfHim : {};
     if (played) {
+      if (match.cardsFromEvents) Object.assign(stats, cardsOf(man.playerId, match.events));
       stats[WORKED_OUT.appearances] = 1;
       stats[WORKED_OUT.started] = man.started ? 1 : 0;
       stats[WORKED_OUT.subOn] = man.started ? 0 : 1;
       stats[WORKED_OUT.subOff] = wentOff.has(man.playerId) ? 1 : 0;
-      stats[WORKED_OUT.cleanSheet] = (stats[MINUTES_STAT] ?? 0) >= CLEAN_SHEET_MINUTES && concededOn.get(man.playerId) === 0 ? 1 : 0;
+      // With no stats sent his minutes aren't known, so only a goal let in settles it: a man whose
+      // last read is kept (S07.13) keeps the clean sheet it gave him.
+      const letIn = concededOn.get(man.playerId) !== 0;
+      if (man.stats.length > 0 || letIn) stats[WORKED_OUT.cleanSheet] = (stats[MINUTES_STAT] ?? 0) >= CLEAN_SHEET_MINUTES && !letIn ? 1 : 0;
+      // With no stats sent his own count isn't known, so his last read's assists stand (S10.12).
+      const ruled = ruledAssists.get(man.playerId);
+      if (man.stats.length > 0 && ruled !== undefined) stats[ASSISTS] = (stats[ASSISTS] ?? 0) + ruled;
       if (fullTime) {
         stats[WORKED_OUT.wins] = winner === side ? 1 : 0;
         stats[WORKED_OUT.draws] = winner === null ? 1 : 0;
@@ -205,31 +249,26 @@ export function sportmonksPlayerStats(match: SportmonksMatchRead): SportmonksPla
         stats[WORKED_OUT.cleanSheetHalfTime] = conceded(side) === 0 ? 1 : 0;
       }
     }
-    return { playerCode: man.playerId, fixtureCode, clubCode: man.teamId, started: man.started, played, arrived: man.stats.length > 0, stats };
+    const substitutionLost = !played && (sentOfHim[MINUTES_STAT] ?? 0) > 0;
+    const arrived = man.stats.length > 0 && !substitutionLost;
+    const formationPlace = placeOf.get(man.playerId);
+    return { playerCode: man.playerId, fixtureCode, clubCode: man.teamId, started: man.started, played, arrived, stats, ...(formationPlace && { formationPlace }) };
   });
-  const complete = fullTime && records.every((record) => !record.played || record.arrived);
-  return records.map((record) => ({ ...record, state: complete ? ("complete" as const) : ("provisional" as const) }));
 }
 
-/** A read's records with each man who played but has no stats row in it holding his last read's
- *  (`S07.13`): one named with no `lineups.details` keeps his last sent stats under this read's
- *  worked-out ones; one no longer named keeps his last record whole. Either is marked `held`, and
- *  keeps the match provisional until a read fills him, so at full time he is still missing. A man
- *  no longer named who never played loses his record, and one never sent has none to hold. */
-export function withLastRead(
-  records: readonly SportmonksPlayerMatchRecord[],
-  last: readonly SportmonksPlayerMatchRecord[],
-): SportmonksPlayerMatchRecord[] {
-  const lastOf = new Map(last.map((record) => [record.playerCode, record]));
-  const named = new Set(records.map((record) => record.playerCode));
-  const kept = records.map((record): SportmonksPlayerMatchRecord => {
-    const before = lastOf.get(record.playerCode);
-    if (!record.played || record.arrived || before === undefined || !before.arrived) return record;
-    return { ...record, arrived: true, stats: { ...before.stats, ...record.stats }, held: true };
+/** Where each of a side's starters lined up, by his id, the formation read off their own rows: a
+ *  keeper, then 4, 2, 3 and 1, is a 4-2-3-1. This read asks for no formation, and one row unsent would
+ *  draw another side's, so a side with any starter unplaced, or placed in words we can't read, has
+ *  none: his points never wait on it, and the balance lab flags him (spec/14 `S14.25`). */
+function placesOf(starters: readonly SportmonksMan[]): Map<number, FormationPlace> {
+  const placed = starters.flatMap(({ playerId, formationField }) => {
+    const at = formationField === null ? null : fieldPlace(formationField);
+    return at === null ? [] : [{ playerId, ...at }];
   });
-  const gone = last.filter((record) => record.played && !named.has(record.playerCode)).map((record) => ({ ...record, held: true as const }));
-  const all = [...kept, ...gone];
-  return all.some((record) => record.held) ? all.map((record) => ({ ...record, state: "provisional" as const })) : all;
+  if (placed.length === 0 || placed.length < starters.length) return new Map();
+  const [, ...ahead] = [...groupedBy(placed, ({ line }) => line)].toSorted(([one], [other]) => one - other).map(([, row]) => row.length);
+  const formation = ahead.join("-");
+  return new Map(placed.map(({ playerId, line, place }) => [playerId, { formation, line, place }]));
 }
 
 /** The catalogue stats a man's `lineups.details` fill; a type the catalogue has no stat for is not

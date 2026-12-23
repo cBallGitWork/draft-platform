@@ -2,6 +2,7 @@
 // squads, schedule and live reads checked against real reads on 10 Nov 2026, the venue, coaches,
 // sidelined and positions includes as Sportmonks' docs give them. Types only: a body of another
 // shape throws where it is read.
+// scripts/record-match.mjs loads this under plain node: import only types.
 
 export interface RawSeason { id: number; name: string }
 export interface RawLeague { id: number; currentseason?: RawSeason | null; seasons?: RawSeason[] }
@@ -21,8 +22,8 @@ export interface RawPlayer {
   position?: RawPosition | null;
   detailedposition?: RawPosition | null;
 }
-/** A man's spell in a squad: `start` "2026-07-01", the day he joined it. */
-export interface RawSquadMan { player_id: number; start?: string | null; player?: RawPlayer | null }
+/** A man's spell in a squad: `start` "2026-07-01", the day he joined it, and his shirt number there. */
+export interface RawSquadMan { player_id: number; start?: string | null; jersey_number?: number | null; player?: RawPlayer | null }
 /** What keeps a man out (#1420): an injury or a suspension, its `type` naming it ("Hamstring
  *  Injury", "Red Card Suspension"). `end_date` is the expected return where Sportmonks sends one;
  *  `completed` is true once he is back. */
@@ -50,9 +51,10 @@ export interface RawTeam {
   venue?: RawVenue | null;
   coaches?: RawTeamCoach[];
 }
-export interface RawParticipant { id: number; name?: string | null; meta?: { location?: string } }
+export interface RawParticipant { id: number; name?: string | null; short_code?: string | null; meta?: { location?: string } }
 export interface RawScore { description: string; score: { goals: number; participant: string } }
-export interface RawPeriod { ticking?: boolean; minutes?: number | null }
+/** One period of a match, "1st-half" or "2nd-half", sent once it begins. */
+export interface RawPeriod { description?: string; ticking?: boolean; minutes?: number | null }
 export interface RawDetail { type_id: number; data?: { value?: unknown } }
 export interface RawLineup {
   player_id: number;
@@ -64,6 +66,8 @@ export interface RawLineup {
   formation_field: string | null;
   formation_position: number | null;
   details?: RawDetail[];
+  /** Asked for only by a past season's load (`lineups.player`). */
+  player?: RawPlayer | null;
   /** Asked for only by the positions read (`lineups.detailedPosition`). */
   detailedposition?: RawPosition | null;
 }
@@ -92,6 +96,14 @@ export interface RawComment {
   is_goal?: boolean | null;
   order: number | null;
 }
+/** One of the facts Sportmonks keeps beside a match (`metadata`), as far as the team sheets read them:
+ *  each side's formation, or whether the line-ups are confirmed (`METADATA`, sportmonksTeamSheets.ts). */
+export interface RawMetadata {
+  type_id: number;
+  values?: { confirmed?: boolean | null; home?: string | null; away?: string | null } | null;
+}
+/** One team stat of a match (`statistics`): one side's running total of one type. */
+export interface RawTeamStat { type_id: number; participant_id: number; data?: { value?: unknown } | null }
 export interface RawFixture {
   id: number;
   round_id: number | null;
@@ -106,7 +118,11 @@ export interface RawFixture {
   lineups?: RawLineup[];
   events?: RawEvent[];
   comments?: RawComment[];
+  /** Asked for only by the live read. */
+  statistics?: RawTeamStat[];
   formations?: RawFormation[];
+  /** Asked for only by the team sheets read. */
+  metadata?: RawMetadata[];
 }
 export interface RawRound { id: number; name: string; fixtures?: RawFixture[] }
 export interface RawStage { id: number; rounds?: RawRound[] }
@@ -118,32 +134,6 @@ export interface SportmonksPayloads {
   teams: RawTeam[];
   schedule: RawStage[];
 }
-
-/** How Sportmonks names a match's sides: a participant's `meta.location`, and a score's `participant`. */
-export const HOME = "home";
-export const AWAY = "away";
-
-/** Sportmonks' match state ids (a fixture's `state_id`), by their v3 names. */
-export const SM_STATE = {
-  notStarted: 1, // NS
-  firstHalf: 2, // INPLAY_1ST_HALF
-  halfTime: 3, // HT
-  breakBeforeExtraTime: 4, // BREAK
-  fullTime: 5, // FT
-  extraTime: 6, // INPLAY_ET
-  afterExtraTime: 7, // AET
-  afterPenalties: 8, // FT_PEN
-  penalties: 9, // INPLAY_PENALTIES
-  postponed: 10, // POSTPONED
-  toBeAnnounced: 13, // TBA
-  /** From Sportmonks' v3 state list; no abandoned match has been recorded yet (#904). */
-  abandoned: 15, // ABANDONED
-  delayed: 16, // DELAYED
-  awarded: 17, // AWARDED
-  extraTimeBreak: 21, // EXTRA_TIME_BREAK
-  secondHalf: 22, // INPLAY_2ND_HALF
-  penaltyBreak: 25, // PEN_BREAK
-} as const;
 
 /** What a problem names the feed as. */
 export const SPORTMONKS = "Sportmonks";

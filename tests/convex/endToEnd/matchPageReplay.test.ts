@@ -1,20 +1,21 @@
 import { expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
+import { METADATA, SM_STATE } from "../../../convex/football/sportmonks/sportmonksIds";
 import type { MatchPageData } from "../../../convex/match/matchPage";
 import { matchPageAt } from "../../../convex/matchup/commentaryAt";
 import { inTenths } from "../../../convex/scoring/values";
 import { LINEUPS_OUT_BEFORE_KICKOFF_MS, MINUTE_MS } from "../../../convex/shared/time";
-import { recordedGw6 } from "../../support/recorded/gw6.payloads";
+import { recordedGw6, type Gw6Payloads } from "../../support/recorded/gw6.payloads";
 import { HULL_POINTS } from "../../support/convex/gameweekScores.harness";
-import { BOTH_ELEVENS, FULL_TIME_READ, HULL_EVERTON, KICKOFF } from "../../support/convex/matchStats.harness";
+import { BOTH_ELEVENS, FULL_TIME_READ, HULL_EVERTON, KICKOFF, withNoStats } from "../../support/convex/matchStats.harness";
 import { REPLAY_MINUTES, stagedGw6, stageTime } from "../../support/convex/liveStats.harness";
 import { actingAs, teamName as teamNameOf, ANN } from "../../support/convex/leagues.harness";
-import { DEADLINE, ELEVENS, footballSyncAt, leagueWorld, liveTickAt, miniBetaLeague, type MiniBeta } from "../../support/convex/miniBeta.harness";
+import { DEADLINE, ELEVENS, seasonSyncAt, leagueWorld, liveTickAt, miniBetaLeague, type MiniBeta } from "../../support/convex/miniBeta.harness";
 
 // #45's done: "A replayed match plays out on the page from its lineups to full time, the owned
 // players carrying their teams and points." The four-team league's Hull v Everton, gameweek 6 as
-// recorded, through the live tick as its cron runs it: the team sheets half an hour before kickoff,
-// the first half, and full time, the page read as Ann at each.
+// recorded: the team sheets half an hour before kickoff (#1426), then the first half and full time, the
+// page read as Ann at each.
 
 const HALF_AN_HOUR_BEFORE = KICKOFF - LINEUPS_OUT_BEFORE_KICKOFF_MS / 2;
 const FIRST_HALF = 30;
@@ -23,6 +24,14 @@ async function pageAs(league: MiniBeta, email: string): Promise<MatchPageData> {
   const page = await (await actingAs(league.t, email)).query(api.match.matchPage.ofMatch, { leagueId: league.leagueId, fixtureCode: HULL_EVERTON });
   if (page === null) throw new Error("the match page found no match");
   return matchPageAt(page, Date.now());
+}
+
+/** The league's world before kickoff, Hull v Everton's team sheets confirmed. */
+function confirmedLineups(): Gw6Payloads {
+  const payloads = withNoStats(leagueWorld(recordedGw6(), { beforeKickoff: true }));
+  payloads.match.state_id = SM_STATE.notStarted;
+  payloads.match.metadata = [{ type_id: METADATA.lineupConfirmed, values: { confirmed: true } }];
+  return payloads;
 }
 
 /** Ann's eleven as the page has them: each with her team's name, and the points that count. */
@@ -38,11 +47,11 @@ test("the match page plays out from its team sheets before kickoff to full time,
   const beforeKickoff = () => leagueWorld(recordedGw6(), { beforeKickoff: true });
   const league = await miniBetaLeague(beforeKickoff());
   const teamName = await teamNameOf(league.t, league.teams.get(ANN)!);
-  await footballSyncAt(league.t, DEADLINE + MINUTE_MS, beforeKickoff());
+  await seasonSyncAt(league.t, DEADLINE + MINUTE_MS, beforeKickoff());
   expect((await pageAs(league, ANN)).men).toEqual([]);
 
   // Half an hour before kickoff: both sheets, every man not yet played, and no record kept.
-  await liveTickAt(league.t, HALF_AN_HOUR_BEFORE, beforeKickoff());
+  await liveTickAt(league.t, HALF_AN_HOUR_BEFORE, confirmedLineups());
   const sheets = await pageAs(league, ANN);
   expect(sheets.men.filter((man) => man.started)).toHaveLength(BOTH_ELEVENS);
   expect(sheets.men.every((man) => man.played === null)).toBe(true);
