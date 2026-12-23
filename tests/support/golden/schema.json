@@ -6603,6 +6603,13 @@
                         "type": "boolean"
                       },
                       "optional": false
+                    },
+                    "gone": {
+                      "fieldType": {
+                        "type": "literal",
+                        "value": true
+                      },
+                      "optional": true
                     }
                   }
                 },
@@ -6665,6 +6672,13 @@
                                   "type": "boolean"
                                 },
                                 "optional": false
+                              },
+                              "gone": {
+                                "fieldType": {
+                                  "type": "literal",
+                                  "value": true
+                                },
+                                "optional": true
                               }
                             }
                           },
@@ -6736,6 +6750,13 @@
                                   "type": "boolean"
                                 },
                                 "optional": false
+                              },
+                              "gone": {
+                                "fieldType": {
+                                  "type": "literal",
+                                  "value": true
+                                },
+                                "optional": true
                               }
                             }
                           },

@@ -273,7 +273,7 @@ export const inReviewWords = "In review";
 
 /** A player who has left the Premier League: on a squad (Squads, My team's Squad tab), and on his
  *  card and a shortlist. */
-export const leftLeagueWords = "He has left the Premier League.";
+export { leftLeagueWords } from "../../convex/mail/waiverLetterWords";
 export const noLongerInLeagueWords = "No longer in the Premier League.";
 
 /** Each squad limit the league's rules set that a squad breaks: they warn, never block (spec/15),
