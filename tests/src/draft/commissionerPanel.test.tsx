@@ -4,7 +4,7 @@
 // the selected player for the team on the clock (#1475), and sets the pick time only while paused
 // (Craig, 5 Nov 2026, on #1101).
 
-import { act, screen, within } from "@testing-library/react";
+import { act, cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { MINUTE_MS, SECOND_MS } from "../../../convex/shared/time";
@@ -130,6 +130,15 @@ describe("while it runs", () => {
     expect(app.draft.changes.pause).toHaveBeenCalledWith(league.leagueId);
     await userEvent.click(await button(undoLastWords));
     expect(app.draft.changes.undo).toHaveBeenCalledWith(league.leagueId, oneTaken.picks[0].pick);
+  });
+
+  it("says when the last pick was made in a slow draft only", async () => {
+    const lastPickAt = Date.UTC(2026, 10, 15, 9, 14);
+    openAs(commissioner, { draft: liveDraft(), board: { ...oneTaken, pickSeconds: 8 * 60 * 60, lastPickAt } });
+    expect(within(await commissionerPanel()).getByText("Last pick: Team 1 took Saka ARS, 1.01, at 9.14am")).toBeTruthy();
+    cleanup();
+    openAs(commissioner, { draft: liveDraft(), board: { ...oneTaken, lastPickAt } });
+    expect(within(await commissionerPanel()).getByText("Last pick: Team 1 took Saka ARS, 1.01")).toBeTruthy();
   });
 
   // The 10 seconds after the last pick, before the draft ends (#1458): no team is on the clock.
