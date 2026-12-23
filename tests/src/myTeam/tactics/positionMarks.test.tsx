@@ -75,12 +75,12 @@ describe("on the Tactics tab", () => {
     expect(within(rowOf(WHITE)).queryByTitle(/Out of position/)).toBeNull();
   });
 
-  it("the lineup check lists each starter FPL gives a news note, the note word for word, never a bench player (#1976, S12.8)", async () => {
-    const newsOn = (member: Member, news: string): Member => ({ ...member, news });
-    const squad = SQUAD.map((each) => (each === SALIBA ? newsOn(lostSaliba, "Knock - 75% chance of playing") : each === WHITE ? newsOn(WHITE, "Suspended") : each));
+  it("the lineup check lists each starter out or doubtful, with the feed's reason, never a bench player (#1976, S12.8)", async () => {
+    const suspended = { availability: "out", availabilityReason: "Red Card Suspension" } as const;
+    const squad = SQUAD.map((each): Member => (each === SALIBA ? { ...lostSaliba, ...suspended } : each === RICE ? { ...RICE, availability: "doubtful" } : each === WHITE ? { ...WHITE, ...suspended } : each));
     openTacticsTab({ tactics: openTactics({ ...SAVED, squad }) });
     const check = (await screen.findByRole("heading", { name: LINEUP_CHECK_TITLE })).closest("section")!;
-    expect(within(check).getAllByRole("listitem").map((line) => line.textContent)).toEqual(["Saliba: out of position at CB", "Saliba: Knock - 75% chance of playing"]);
+    expect(within(check).getAllByRole("listitem").map((line) => line.textContent)).toEqual(["Saliba: out of position at CB", "Saliba out: Red Card Suspension", "Rice doubtful"]);
   });
 });
 

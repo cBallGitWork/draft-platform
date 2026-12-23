@@ -18,13 +18,14 @@ export type LineupDueTimes = Infer<typeof lineupDueTimes>;
 
 /** Whether Continue leads him to his Tactics tab at `now`: the gameweek a save now is from
  *  (saveGameweek.ts's `nextOpenGameweek`, by the same deadlines) locks within
- *  LINEUP_DUE_BEFORE_DEADLINE_MS, and he hasn't opened Tactics in it. Never once the season is over,
- *  nor with no times (`isDue`'s null: no team in the league). */
+ *  LINEUP_DUE_BEFORE_DEADLINE_MS, and he hasn't opened Tactics in it. Where that gameweek has no
+ *  deadline, every match of it postponed, the first one after it that has is judged: his save carries
+ *  on to it. Never once the season is over, nor with no times (`isDue`'s null: no team in the league). */
 export function lineupDueAt(times: LineupDueTimes | null, now: number): boolean {
   if (times === null) return false;
   const { deadlines, lastGameweek, openedIn } = times;
   const next = nextByDeadlines(deadlines, ({ deadline }) => deadline, now);
   if (next === undefined || next.gameweek > lastGameweek || next.gameweek === openedIn) return false;
-  const { deadline } = next;
+  const deadline = deadlines.find((each) => each.gameweek >= next.gameweek && each.gameweek <= lastGameweek && each.deadline !== null)?.deadline ?? null;
   return deadline !== null && now >= deadline - LINEUP_DUE_BEFORE_DEADLINE_MS && now < deadline;
 }

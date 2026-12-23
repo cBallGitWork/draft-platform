@@ -22,7 +22,7 @@ import { draftRulesNow, pickSecondsNow } from "./draftPickTime";
 import { draftRanking } from "./draftRanking";
 import { draftOf, lastPickIn, liveClockOf, turnNow, undoWindowOpen, type StartedDraft, type Turn } from "./draftRow";
 import { afterTimeout, choseAutoPick, timeoutEffect } from "./draftTimeouts";
-import { lastSeasonPoints } from "../pastSeasons/lastSeasonPoints";
+import { lastSeasonPoints } from "../stats/lastSeason";
 import { offWaivers } from "../waivers/waiverPlayers";
 import { pickableIn } from "./undrafted";
 

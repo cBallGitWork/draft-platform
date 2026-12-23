@@ -64,7 +64,7 @@ describe("reaching it", () => {
     minutes: null,
     home: "ARS",
     away: "CHE",
-    score: { state: "live" as const, homeGoals: 1, awayGoals: 0, minutes: 67, clockLabel: "67'12" },
+    score: { state: "live" as const, homeGoals: 1, awayGoals: 0, minutes: 67 },
     points: null,
     counted: true,
     categories: [],
@@ -77,7 +77,7 @@ describe("reaching it", () => {
       matchup: {
         matchup: headToHead({
           kind: "scored",
-          team: teamSide("Team 1", [slot("Saka", { status: playing(67, "67'12", FIXTURE), breakdown: [HIS_MATCH] })], []),
+          team: teamSide("Team 1", [slot("Saka", { status: playing(67, FIXTURE), breakdown: [HIS_MATCH] })], []),
           opponent: teamSide("Team 2", [], []),
         }),
       },
@@ -138,12 +138,12 @@ describe("the score and clock", () => {
   });
 
   it("at half-time, says so", async () => {
-    openMatch({ match: matchOf({ score: { state: "halfTime", homeGoals: 0, awayGoals: 0, minutes: 45, clockLabel: null } }) });
+    openMatch({ match: matchOf({ score: { state: "halfTime", homeGoals: 0, awayGoals: 0, minutes: 45 } }) });
     expect(await scoreboard()).toContain(halfTime.long);
   });
 
   it("at full time, says so", async () => {
-    openMatch({ match: matchOf({ score: { state: "fullTime", homeGoals: 1, awayGoals: 1, minutes: 90, clockLabel: null } }) });
+    openMatch({ match: matchOf({ score: { state: "fullTime", homeGoals: 1, awayGoals: 1, minutes: 90 } }) });
     expect(await scoreboard()).toContain(`${scoreWords(1, 1)}${CHELSEA.name}${fullTime.long}`);
   });
 

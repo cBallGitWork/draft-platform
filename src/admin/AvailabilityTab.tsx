@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import type { Availability } from "../../convex/availability/availability";
+import type { Availability } from "../../convex/shared/playerAvailability";
 import { AVAILABILITIES } from "../../convex/availability/availabilities";
 import { Choice } from "../ui/Choice";
 import { ColumnHeads } from "../ui/ColumnHeads";

@@ -42,8 +42,8 @@ export const SAKA: Row = {
   started: 6,
   rolePoints: -1.5,
   stats: { ...NO_STATS, appearances: 8, minutes: 590, goals: 3, assists: 4, cleanSheets: 3, yellowCards: 1 },
-  news: null,
-  chanceOfPlaying: null,
+  availability: "available",
+  availabilityReason: null,
 };
 export const PALMER: Row = {
   ...SAKA,
@@ -84,7 +84,7 @@ const memberOf = ({ code, name, club, positions, number }: Row): SquadMember => 
   number,
   stars: [],
   availability: "available",
-  news: null,
+  availabilityReason: null,
 });
 
 /** The Tactics read with these players starting in these cells, and the rest of `players` on the

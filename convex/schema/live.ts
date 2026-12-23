@@ -1,28 +1,12 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
-import { failure, matchFailure, scoreWrites } from "./football";
-import { matchSyncOutcome } from "./matchStats";
+import { failure, matchFailure } from "./football";
 
-// The live poller (#28): one row per tick that found a match live, so a failed one is on record.
-export const liveStatsTickFields = {
-  ranAt: v.number(),
-  outcome: v.union(
-    v.object({
-      ok: v.literal(true),
-      matches: v.array(matchSyncOutcome),
-      /** The live matches' scores; absent on ticks before #49's scores. */
-      scores: v.optional(scoreWrites),
-    }),
-    failure,
-  ),
-};
-
-/** The live ticks that run themselves near matches (#1999, stats/liveTicks.ts): FPL's and Sportmonks'. */
-export const liveTickFeed = v.union(v.literal("liveStats"), v.literal("sportmonksLive"));
+/** The live tick that runs itself near matches (#1999, stats/liveTicks.ts). */
+export const liveTickFeed = v.literal("sportmonksLive");
 
 export const liveStatsTables = {
-  liveStatsTicks: defineTable(liveStatsTickFields),
-  /** Each live tick's next run, one row a feed, so a sync arming it never starts a second chain. */
+  /** The live tick's next run, one row a feed, so a sync arming it never starts a second chain. */
   liveTickChains: defineTable({ feed: liveTickFeed, scheduledId: v.id("_scheduled_functions") }).index("by_feed", ["feed"]),
   /** One compact row a match while it is live (#2006, stats/livePrints.ts): each man's record as a
    *  print, so a tick reads this one row, not his every record, to find who moved. Its being there
@@ -64,12 +48,12 @@ export const sideRunTables = {
   thresholdStepsRuns: defineTable(sideRunFields),
 };
 
-// Each match's commentary as written from the Premier League's stream (#43, spec/10): one row a
+// Each match's commentary as written from Sportmonks' read (#43, #1426, spec/10): one row a
 // match for its delay and its lines in chunks, each read writing only the chunks it changes, and
 // kept after the gameweek as written (football/matchCommentary.ts, football/commentaryChunks.ts).
 
 /** One of our lines, with the feed line it was written from, and that line's minute, type and men
- *  as FPL codes (null for a man FPL does not list), which the matchup sorts and prices by (#44).
+ *  as the site's ids (null for a man it doesn't know), which the matchup sorts and prices by (#44).
  *  Those are absent on lines stored before they were kept; a match's next read writes them. */
 export const commentaryLine = v.object({
   sourceId: v.number(),
@@ -128,36 +112,23 @@ export const thresholdStepTables = {
     minute: v.union(v.number(), v.null()),
     steps: v.array(thresholdStep),
   }).index("by_fixtureCode", ["fixtureCode"]),
-  /** One row a step, as stored before #871: neither read nor written. Kept only until the rows the
-   *  production deployment still holds are cleared (stats/oldThresholdStepsClear.ts), as a schema
-   *  without it can't deploy over them (#1755). */
-  thresholdSteps: defineTable({
-    fixtureCode: v.number(),
-    playerCode: v.number(),
-    /** The rule's stat, a catalogue stat or an own stat, and his total before and after the read. */
-    stat: v.string(),
-    from: v.number(),
-    to: v.number(),
-    /** His minutes then, which a rule's minimum is judged by. */
-    minutes: v.number(),
-    /** The match clock then, null where the read gave none. */
-    minute: v.union(v.number(), v.null()),
-  }).index("by_fixtureCode", ["fixtureCode"]),
 };
 
 // Each match's five team stats (#45, spec/10, The match page): one row a match, replaced by each
 // read that changes them, and kept after full time as last read (football/matchTeamStats.ts).
 
-/** One side's five, as `football/premierLeague/plTeamStats.ts` maps them from Opta. */
+/** A team stat; null while it hasn't been sent, which is never a nought. */
+const teamStat = v.union(v.number(), v.null());
+
+/** One side's five, as `football/sportmonks/sportmonksTeamStats.ts` maps them (#1426). */
 export const sideTeamStats = v.object({
-  shots: v.number(),
-  shotsOnTarget: v.number(),
-  /** A share out of 100, to Opta's decimal place (49.4); null while Opta sends none, as in a
-   *  match's first minutes. */
-  possession: v.union(v.number(), v.null()),
-  corners: v.number(),
-  yellowCards: v.number(),
-  redCards: v.number(),
+  shots: teamStat,
+  shotsOnTarget: teamStat,
+  /** A share out of 100. */
+  possession: teamStat,
+  corners: teamStat,
+  yellowCards: teamStat,
+  redCards: teamStat,
 });
 
 export const teamStatsTables = {
@@ -173,19 +144,19 @@ export const teamStatsTables = {
 // made in the warm-up shows. From kickoff the match's records, written from the same sheets, are
 // what the page shows (football/matchTeamSheets.ts).
 
-/** A starter's place in his side's formation, as the sheet draws it (football/premierLeague/plMatch.ts's
- *  `MatchSlot`): the formation's label, his line (0 the keeper, counting up the pitch) and his place
+/** A starter's place in his side's formation, as Sportmonks draws it
+ *  (football/sportmonks/sportmonksTeamSheets.ts): the formation's label, his line (0 the keeper, counting up the pitch) and his place
  *  along it from the side's right. The match page's pitch stands him there (spec/10 S10.9). */
 export const formationPlace = v.object({ formation: v.string(), line: v.number(), place: v.number() });
 
-/** One man the sheets name, by FPL's code: a starter, or a substitute. `formationPlace` only for a
+/** One man the sheets name, by his player code: a starter, or a substitute. `formationPlace` only for a
  *  starter on a sheet that draws its formation; absent on sheets held before it was kept. */
 export const teamSheetMan = v.object({ playerCode: v.number(), started: v.boolean(), formationPlace: v.optional(formationPlace) });
 
 export const teamSheetTables = {
   matchTeamSheets: defineTable({
     fixtureCode: v.number(),
-    /** Both sides' men in the feed's order, home's sheet first. */
+    /** Both sides' men, home's first. */
     men: v.array(teamSheetMan),
   }).index("by_fixtureCode", ["fixtureCode"]),
 };

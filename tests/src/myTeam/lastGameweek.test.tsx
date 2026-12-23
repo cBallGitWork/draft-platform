@@ -29,7 +29,7 @@ const SAKAS_MATCH: MatchBreakdown = {
   kickoff: Date.UTC(2026, 9, 24, 14),
   home: "ARS",
   away: "NEW",
-  score: { state: "fullTime", homeGoals: 3, awayGoals: 1, minutes: 90, clockLabel: null },
+  score: { state: "fullTime", homeGoals: 3, awayGoals: 1, minutes: 90 },
   points: 6,
   minutes: 90,
   counted: true,

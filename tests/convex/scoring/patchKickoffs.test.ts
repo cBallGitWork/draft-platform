@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
 import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
 import { pendingJobs } from "../../support/convex/test.harness";
 import { ADMIN } from "../../support/convex/leagues.harness";
@@ -17,7 +18,7 @@ const GAMEWEEK = 10;
 /** holdGameweeks codes each gameweek's one match with its number. */
 const opener = (gameweek: number, kickoff: number | null) => ({ code: gameweek, gameweek, homeClubCode: 1, awayClubCode: 2, kickoff });
 const moveOpener = (gameweek: number, kickoff: number | null) =>
-  t.mutation(internal.football.footballSync.upsertFixtures, { rows: [opener(gameweek, kickoff)] });
+  t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [opener(gameweek, kickoff)] });
 const takesEffectAt = async () => (await viewAs(ADMIN)).versions.map((version) => version.takesEffectAt);
 const refreshTimes = async () => (await pendingJobs(t, internal.stars.starsRefresh.refreshAll)).map((job) => job.scheduledTime);
 
@@ -92,11 +93,12 @@ describe("a waiting patch whose gameweek's first kickoff moves", () => {
   });
 
   test("dropped from the feed, the gameweek's next match is its first kickoff, and the patch follows its deadline", async () => {
-    await t.mutation(internal.football.footballSync.upsertFixtures, { rows: [{ ...opener(GAMEWEEK, kickoffOf(GAMEWEEK) + DAY_MS), code: 100 }] });
+    await t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [{ ...opener(GAMEWEEK, kickoffOf(GAMEWEEK) + DAY_MS), code: 100 }] });
     await patch(EDITED, siteDeadlineOf(GAMEWEEK));
     const heldCodes = await t.run(async (ctx) => (await ctx.db.query("fixtures").collect()).map(({ code }) => code));
 
-    await t.mutation(internal.football.footballSync.markDropped, {
+    await t.mutation(internal.football.footballRows.markDropped, {
+      competition: PREMIER_LEAGUE,
       table: "fixtures",
       sentKeys: heldCodes.filter((code) => code !== GAMEWEEK),
       droppedAt: Date.now(),

@@ -4,8 +4,9 @@
 
 import { expect, test, vi } from "vitest";
 import { internal } from "../../../../convex/_generated/api";
-import { leagueUrl, liveFixturesUrl, SEEDED_COMPETITIONS } from "../../../../convex/football/sportmonks/sportmonks";
-import { freshConvex, silenceConsoleError, everyJobRuns, clockRunsTo } from "../../../support/convex/test.harness";
+import { SEEDED_COMPETITIONS } from "../../../../convex/football/sportmonks/sportmonks";
+import { leagueUrl, liveFixturesUrl } from "../../../../convex/football/sportmonks/sportmonksUrls";
+import { freshConvex, silenceConsoleError, everyJobRuns, clockRunsTo, type TestConvex } from "../../../support/convex/test.harness";
 import { SM, sportmonksLiveRead } from "../../../support/recorded/sportmonks.payloads";
 import {
   fakeSportmonks,
@@ -22,6 +23,9 @@ import {
 } from "../../../support/convex/sportmonks.harness";
 
 useSportmonks();
+
+/** Each round held, as its competition and number. */
+const roundsHeld = (t: TestConvex) => t.run(async (ctx) => (await ctx.db.query("rounds").collect()).map(({ competition, number }) => [competition, number]));
 
 test("a deployment holding no competitions starts from the beta's two, the Scottish Premiership on and the Premier League off, and reads only the one on", async () => {
   const t = freshConvex();
@@ -46,15 +50,14 @@ test("with two competitions on, a run reads each, and every club, player, fixtur
   ]);
   const competitionOf = (code: number) => (code > PL_SHIFT ? PREMIER_LEAGUE : SCOTTISH);
   const tagged = await t.run(async (ctx) => [
-    ...(await ctx.db.query("sportmonksClubs").collect()),
-    ...(await ctx.db.query("sportmonksPlayers").collect()),
-    ...(await ctx.db.query("sportmonksFixtures").collect()),
+    ...(await ctx.db.query("clubs").collect()),
+    ...(await ctx.db.query("players").collect()),
+    ...(await ctx.db.query("fixtures").collect()),
   ]);
   expect(tagged).toHaveLength(2 * 9);
   for (const { code, competition } of tagged) expect(competition).toBe(competitionOf(code));
   // Both competitions have a round 11 and 12 of the same season: four rounds, two each.
-  const rounds = await t.run((ctx) => ctx.db.query("sportmonksRounds").collect());
-  expect(rounds.map(({ competition, number }) => [competition, number])).toEqual([
+  expect(await roundsHeld(t)).toEqual([
     [SCOTTISH, 11],
     [SCOTTISH, 12],
     [PREMIER_LEAGUE, 11],
@@ -76,7 +79,7 @@ test("one competition's read the plan refuses (403) is its own failed run, and t
     competition: PREMIER_LEAGUE,
     outcome: { ok: false, error: `${leagueUrl(PREMIER_LEAGUE)} answered 403: ${REFUSED}` },
   });
-  const clubs = await t.run((ctx) => ctx.db.query("sportmonksClubs").collect());
+  const clubs = await t.run((ctx) => ctx.db.query("clubs").collect());
   expect(clubs.map(({ competition }) => competition)).toEqual([SCOTTISH, SCOTTISH, SCOTTISH]);
 });
 
@@ -95,24 +98,8 @@ test("a competition's run marks only its own rows dropped, never another's", asy
 
   const [, , again] = await syncs(t);
   expect(again.outcome).toMatchObject({ ok: true, clubs: { received: 3, inserted: 0, marked: 0 }, players: { marked: 0 } });
-  const dropped = await t.run(async (ctx) => (await ctx.db.query("sportmonksPlayers").collect()).filter((man) => man.droppedAt !== undefined));
+  const dropped = await t.run(async (ctx) => (await ctx.db.query("players").collect()).filter((man) => man.droppedAt !== undefined));
   expect(dropped).toEqual([]);
-});
-
-test("rows read before competitions were a list are taken by the next run as its own, never doubled", async () => {
-  const t = freshConvex();
-  await sync(t);
-  await t.run(async (ctx) => {
-    for (const table of ["sportmonksClubs", "sportmonksPlayers", "sportmonksFixtures", "sportmonksRounds"] as const) {
-      for (const row of await ctx.db.query(table).collect()) await ctx.db.patch(table, row._id, { competition: undefined });
-    }
-  });
-  await sync(t);
-
-  const [, second] = await syncs(t);
-  expect(second.outcome).toMatchObject({ ok: true, clubs: { inserted: 0, updated: 3 }, rounds: { inserted: 0, updated: 2 } });
-  const rounds = await t.run((ctx) => ctx.db.query("sportmonksRounds").collect());
-  expect(rounds.map(({ competition }) => competition)).toEqual([SCOTTISH, SCOTTISH]);
 });
 
 test("during matches in two competitions the tick writes a row for each, one refused failing alone", async () => {

@@ -2,12 +2,11 @@ import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { mutation, type MutationCtx } from "../_generated/server";
 import { recordEvent } from "../mail/letters";
-import { matchWords } from "../mail/letterWords";
 import { seasonRules } from "../rules/rulesHistory";
 import { inTenths } from "../scoring/values";
-import { fixtureByCode } from "../shared/fixtures";
+import { fixtureByCode, matchName } from "../shared/fixtures";
 import { refuse, refusals, runnerOf, teamsOf } from "../shared/leagueAccess";
-import { clubByCode, lostPlayerName, playerByCode } from "../shared/players";
+import { clubsByCode, lostPlayerName, playerByCode } from "../shared/players";
 import { figureWords } from "../shared/numberWords";
 import { typedText } from "../shared/typedText";
 import { matchRecordOf } from "../stats/matchRecordReads";
@@ -126,7 +125,7 @@ async function overridable(ctx: MutationCtx, leagueId: Id<"leagues">, fixtureCod
   const { gameweek } = fixture;
   if (!(await hasBegun(ctx, league, gameweek))) refuse(overrideRefusals.notBegun(gameweek));
   const playerName = await nameInMatch(ctx, fixture, playerCode);
-  const [home, away] = await Promise.all([clubByCode(ctx, fixture.homeClubCode), clubByCode(ctx, fixture.awayClubCode)]);
+  const named = { playerCode, playerName, fixtureCode, matchName: await matchName(clubsByCode(ctx), fixture), gameweek };
   const match: OverriddenMatch = {
     league,
     gameweek,
@@ -134,7 +133,7 @@ async function overridable(ctx: MutationCtx, leagueId: Id<"leagues">, fixtureCod
     reads: await leagueReads(ctx, league, season),
     playerCode,
     fixtureCode,
-    named: { playerCode, playerName, fixtureCode, matchName: matchWords(home.name, away.name), gameweek },
+    named,
   };
   return { by, match };
 }

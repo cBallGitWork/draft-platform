@@ -2,13 +2,11 @@
 // what ticking resolves with when the server does it, refuses it, or can't be reached.
 
 import { renderHook } from "@testing-library/react";
-import { ConvexError } from "convex/values";
 import { expect, test, vi } from "vitest";
-import { silenceConsoleError } from "../../support/console.setup";
 import { season } from "../../support/src/gameweeks.harness";
 import { liveGameweeks } from "../../../src/gameweeks/liveGameweeks";
 import { setFailedWords } from "../../../src/gameweeks/words";
-import { A_LEAGUE_ID } from "../../support/src/convexReact.harness";
+import { A_LEAGUE_ID, failsPlainly, refusesInItsOwnWords } from "../../support/src/convexReact.harness";
 import { GAMEWEEK_12_CLOCK, THURSDAYS_RUN, WEDNESDAY_NOON } from "../../support/src/waiverClock.harness";
 import { MINUTE_MS } from "../../../convex/shared/time";
 import type { HeldWaivers } from "../../../convex/waivers/waiverOrder";
@@ -51,17 +49,11 @@ test("a tick gameweeks/leagueGameweeks:setUsed makes resolves with no problem", 
 });
 
 test("a tick the server refuses resolves with the server's own words", async () => {
-  convex.setUsed.mockRejectedValue(new ConvexError(REFUSAL));
-  expect(await view().setUsed(3, false)).toBe(REFUSAL);
+  await refusesInItsOwnWords({ fake: convex.setUsed, change: () => view().setUsed(3, false), words: REFUSAL });
 });
 
 test("any other failure is logged and said plainly", async () => {
-  const failure = new Error("offline");
-  convex.setUsed.mockRejectedValue(failure);
-  const logged = silenceConsoleError();
-
-  expect(await view().setUsed(17, true)).toBe(setFailedWords);
-  expect(logged).toHaveBeenCalledWith("Ticking gameweek 17 failed:", failure);
+  await failsPlainly({ fake: convex.setUsed, change: () => view().setUsed(17, true), doing: "Ticking gameweek 17", words: setFailedWords });
 });
 
 /** The league's waivers as waiverOrder.ts's `ofLeague` sends them, drafted, no run made yet, on
@@ -115,6 +107,5 @@ test("S08.31 running waivers now calls waivers/waiverRunNow:runNow, and a refusa
   expect(await view().runWaiversNow()).toBeNull();
   expect(convex.runNow).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID });
 
-  convex.runNow.mockRejectedValue(new ConvexError(REFUSAL));
-  expect(await view().runWaiversNow()).toBe(REFUSAL);
+  await refusesInItsOwnWords({ fake: convex.runNow, change: () => view().runWaiversNow(), words: REFUSAL });
 });

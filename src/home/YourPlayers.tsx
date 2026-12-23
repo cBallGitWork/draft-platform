@@ -13,6 +13,7 @@ import { PanelLink } from "./PanelLink";
 import type { LeagueHome } from "./seam";
 import {
   allFixturesLink,
+  flagWords,
   listSeparator,
   matchListLabel,
   noMatchesWords,
@@ -89,8 +90,8 @@ function Side({ leagueId, fixtureCode, label, men }: { leagueId: Id<"leagues">; 
   );
 }
 
-/** Each of his squad's players FPL gives a news note, the note word for word and no chip; a name
- *  opens his card. */
+/** Each of his squad's players out or doubtful, with the feed's reason where it sends one and no
+ *  chip yet (S12.8); a name opens his card. */
 export function SquadNewsPanel({ leagueId, news }: { leagueId: Id<"leagues">; news: Yours["squadNews"] }) {
   return (
     <FoldingPanel title={SQUAD_NEWS_TITLE}>
@@ -103,7 +104,7 @@ export function SquadNewsPanel({ leagueId, news }: { leagueId: Id<"leagues">; ne
               <Link to={playerCardPath(leagueId, player.playerCode)} className="inline-flex min-h-tap w-24 shrink-0 items-center font-semibold lg:min-h-0">
                 {player.name}
               </Link>
-              <span>{player.news}</span>
+              <span>{flagWords(player)}</span>
             </li>
           ))}
         </ul>

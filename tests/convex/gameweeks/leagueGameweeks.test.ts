@@ -20,7 +20,7 @@ import { DAY_MS, HOUR_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time
 import { giveDeadlineRule, moveFplDeadline, setUsed } from "../../support/convex/leagueRules.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 import { isGameweekUsed } from "../../../convex/gameweeks/usedGameweeks";
-import { PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
+import { insertRound, PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { LONDON_ZONE, momentIn } from "../../../convex/shared/moments";
 
@@ -51,7 +51,7 @@ async function holdGameweeks(missing: number[] = []) {
   await t.run(async (ctx) => {
     for (let number = 1; number <= PL_GAMEWEEKS; number += 1) {
       if (missing.includes(number)) continue;
-      await ctx.db.insert("gameweeks", { number, deadline: deadlineOf(number) });
+      await insertRound(ctx, { number, deadline: deadlineOf(number) });
       await ctx.db.insert("fixtures", { code: number, gameweek: number, homeClubCode: 1, awayClubCode: 2, kickoff: kickoffOf(number) });
     }
   });

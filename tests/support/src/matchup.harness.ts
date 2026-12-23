@@ -57,14 +57,13 @@ type Slot = MatchupSlot;
 /** FPL's code for the match a made-up man plays in, unless his status names another. */
 export const SLOT_MATCH = 101;
 
-/** A man's match being played: its whole minutes and the Premier League's label, as the newest
- *  read gives them, live unless `state` says half-time. */
-export const playing = (minute: number | null, clockLabel: string | null = null, fixtureCode = SLOT_MATCH, state: PlayingState = "live"): Slot["status"] => ({
+/** A man's match being played: its whole minutes, as the newest read
+ *  gives them, live unless `state` says half-time. */
+export const playing = (minute: number | null, fixtureCode = SLOT_MATCH, state: PlayingState = "live"): Slot["status"] => ({
   kind: "playing",
   fixtureCode,
   state,
   minute,
-  clockLabel,
 });
 /** A man's match over. */
 export const finished = { kind: "finished", fixtureCode: SLOT_MATCH } as const;

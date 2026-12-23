@@ -19,7 +19,7 @@ import { previewAtLimits, previewDone, previewGameweek, previewSeasonGameweeks, 
 import { teamFixturesOf } from "../table/drawnTable";
 import { previewScored, previewTable } from "../table/preview";
 import { previewIdOf } from "../shared/previewDraw";
-import { PREVIEW_GAMEWEEK, previewChanceOf, previewSquad, previewTactics } from "./tactics/preview";
+import { PREVIEW_GAMEWEEK, previewFlagOf, previewSquad, previewTactics } from "./tactics/preview";
 import { previewClaims } from "./claims/preview";
 import { previewLastGameweek } from "../matchup/preview";
 import type { MyAutoTeam, MyTeamSeam, TeamSettings, TeamSquad, TeamTransactions } from "./seam";
@@ -90,9 +90,9 @@ const PREVIEW_SQUAD_RULES = {
 
 /** Each of the Tactics tab's players' season, his card's (../playerCard/preview.ts) added up, so
  *  the card and this tab tell the same minutes, points and next matches (#2455); the last one has
- *  played nothing yet, and two carry FPL news. */
+ *  played nothing yet, and two are flagged. */
 const LAST_GAMEWEEK = previewGameweek - 1;
-const players: TeamSquad["players"] = previewSquad.map(({ playerCode: code, name, clubCode, clubShortName, positions, number, news }) => {
+const players: TeamSquad["players"] = previewSquad.map(({ playerCode: code, name, clubCode, clubShortName, positions, number }) => {
   const { matches, seasonPoints, pointsIn } = previewSeasonOf(code);
   return {
     code,
@@ -120,8 +120,7 @@ const players: TeamSquad["players"] = previewSquad.map(({ playerCode: code, name
       yellowCards: totalOf(matches, YELLOW_CARDS),
       redCards: totalOf(matches, RED_CARDS),
     },
-    news,
-    chanceOfPlaying: previewChanceOf(code),
+    ...previewFlagOf(code),
   };
 });
 const squad: TeamSquad = {

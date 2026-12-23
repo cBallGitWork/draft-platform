@@ -5,7 +5,9 @@ import { squadGroupOf } from "../../../convex/positions/positionTables";
 import { inTenths } from "../../../convex/scoring/values";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { MINUTES_STAT, STARTS_STAT } from "../../../convex/stats/matchRecords";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { ARSENAL, CHELSEA, insertLockedStatus, insertPlayers } from "../../support/convex/footballRows.harness";
+import { availabilityIs } from "../../support/convex/lineupSquad.harness";
 import { actingAs, ANN, teamName } from "../../support/convex/leagues.harness";
 import { keepEveryScoutingPlayer } from "../../support/convex/playersList.harness";
 import {
@@ -41,7 +43,7 @@ beforeEach(async () => {
     await ctx.db.insert("waiverPlayers", { leagueId: league.leagueId, playerCode: RICE.code, claimableFrom: KICKOFF });
     // Gameweeks 1 and 2 are read at full time; Saka started both.
     for (const { code } of [GW1, GW2]) await insertLockedStatus(ctx, code, KICKOFF);
-    await ctx.db.insert("playerSeasonStats", { season: 2026, playerCode: SAKA.code, stats: { [MINUTES_STAT]: 154, [STARTS_STAT]: 2, appearances: 2 } });
+    await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: 2026, playerCode: SAKA.code, stats: { [MINUTES_STAT]: 154, [STARTS_STAT]: 2, appearances: 2 } });
   });
   await refresh(league, [SAKA.code, RICE.code, PALMER.code]);
   await keepEveryScoutingPlayer(league.t);
@@ -84,13 +86,13 @@ test("his season's starts and minutes, 0 for a player with none", async () => {
   expect(await squadRowOf(ARSENAL_KEEPER.code)).toMatchObject({ starts: 0, minutes: 0 });
 });
 
-test("a row carries FPL's chance he plays, null while it has no doubt about him", async () => {
-  await league.t.run(async (ctx) => {
-    const raya = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", ARSENAL_KEEPER.code)).unique())!;
-    await ctx.db.patch("players", raya._id, { chanceOfPlaying: 50 });
-  });
-  expect((await squadRowOf(ARSENAL_KEEPER.code)).chanceOfPlaying).toBe(50);
-  expect((await squadRowOf(SAKA.code)).chanceOfPlaying).toBeNull();
+test("S18.11: a row says whether he can play and why not, the admin's setting over the feed's", async () => {
+  await availabilityIs(league.t, ARSENAL_KEEPER.code, "out", "Red Card Suspension");
+  expect(await squadRowOf(ARSENAL_KEEPER.code)).toMatchObject({ availability: "out", availabilityReason: "Red Card Suspension" });
+  expect(await squadRowOf(SAKA.code)).toMatchObject({ availability: "available", availabilityReason: null });
+
+  await league.t.run((ctx) => ctx.db.insert("availabilitySettings", { code: SAKA.code, availability: "doubtful" }));
+  expect(await squadRowOf(SAKA.code)).toMatchObject({ availability: "doubtful", availabilityReason: null });
 });
 
 test("the top scorers are the club's most season points, a player with none left out", async () => {

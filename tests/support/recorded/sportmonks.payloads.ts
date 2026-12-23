@@ -18,13 +18,12 @@
 //
 // Each set's season holds the three six-hourly reads' `data`; its fixture one whole live read.
 
-import type { RawFixture, RawPlayer, SportmonksPayloads } from "../../../convex/football/sportmonks/sportmonksRaw";
+import type { RawFixture, SportmonksPayloads } from "../../../convex/football/sportmonks/sportmonksRaw";
 import liveRead from "./sportmonks-docs-fixture.json";
 import season from "./sportmonks-docs-season.json";
 import realLiveRead from "./sportmonks-fixture.json";
 import realSeason from "./sportmonks-season.json";
 import plSeason from "./sportmonks-pl-season.json";
-import playerSearch from "./sportmonks-docs-player-search.json";
 
 /** The ids the tests name. */
 export const SM = {
@@ -89,14 +88,9 @@ export function sportmonksRealLiveRead(): { data: RawFixture[] } {
 
 /** The Premier League ids the tests name. */
 export const SM_PL = {
-  arsenal: 19,
-  manCity: 9,
   saka: 32982,
-  haaland: 154421,
-  /** The two men FPL doesn't list. */
-  wrenfield: 90000001,
+  /** Sent with no date of birth. */
   oyelaran: 90000002,
-  arsenalCoventry: 19400001,
 } as const;
 
 /** The Premier League's six-hourly read's three bodies' `data`, a fresh copy each call. */
@@ -104,14 +98,6 @@ export function sportmonksPremierLeague(): SportmonksPayloads {
   return structuredClone(plSeason) as unknown as SportmonksPayloads;
 }
 
-// sportmonks-docs-player-search.json is Sportmonks' player search (`players/search/{name}`, S20.36)
-// for "Ollie Watkins", shaped from Sportmonks' v3 docs, not read, its ids made up: two men of that
-// name, the Premier League's, born 30 Dec 1995, and a youngster born another day.
-
-/** The player search's men by name, and the day the Premier League's was born. */
-export const SM_SEARCH = { name: "Ollie Watkins", watkins: 96611, youngWatkins: 37511204, watkinsBorn: "1995-12-30" } as const;
-
-/** The player search's body, whole, a fresh copy each call. */
-export function sportmonksPlayerSearch(): { data: RawPlayer[]; pagination: { has_more: boolean } } {
-  return structuredClone(playerSearch) as unknown as { data: RawPlayer[]; pagination: { has_more: boolean } };
-}
+// sportmonks-docs-player-search.json, Sportmonks' player search shaped from its v3 docs, not read,
+// was for the link to FPL's codes. Nothing reads it now that link has gone (#3458); it stays, as
+// files here are add-only.

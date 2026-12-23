@@ -4,8 +4,9 @@ import type { QueryCtx } from "../../../convex/_generated/server";
 import { rulesRefusals } from "../../../convex/rules/leagueRules";
 import { RULES_CHANGES_MOST } from "../../../convex/rules/rulesHistory";
 import { scheduledMatches } from "../../../convex/gameweeks/leagueDeadlines";
-import { seasonGameweekCount } from "../../../convex/gameweeks/seasonGameweeks";
+import { heldGameweeksSeason, heldRound, seasonGameweekCount } from "../../../convex/gameweeks/seasonGameweeks";
 import { CURRENT_FIXTURES_MOST } from "../../../convex/shared/fixtures";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { FIRST_GAMEWEEK, GAMEWEEKS_MOST } from "../../../convex/gameweeks/usedGameweeks";
 import { gameweekStartsOf } from "../../../convex/gameweeks/gameweekStarts";
 import { fixedDeadlinesOf, passedDeadlinesOf } from "../../../convex/gameweeks/passedDeadlines";
@@ -88,8 +89,8 @@ describe("the held schedule", () => {
 
   test(`counts the season's ${PL_GAMEWEEKS} gameweeks, a dropped last one kept (#202)`, async () => {
     await t.run(async (ctx) => {
-      const last = await ctx.db.query("gameweeks").withIndex("by_season_and_number", (q) => q.eq("season", undefined).eq("number", PL_GAMEWEEKS)).unique();
-      await ctx.db.patch("gameweeks", last!._id, { droppedAt: DROPPED_AT });
+      const last = await heldRound(ctx, { competition: PREMIER_LEAGUE, season: (await heldGameweeksSeason(ctx))!, number: PL_GAMEWEEKS });
+      await ctx.db.patch("rounds", last!._id, { droppedAt: DROPPED_AT });
       // Its match goes too, so only the gameweek's own row can count it.
       const match = await ctx.db.query("fixtures").withIndex("by_gameweek_and_droppedAt", (q) => q.eq("gameweek", PL_GAMEWEEKS)).unique();
       await ctx.db.delete("fixtures", match!._id);

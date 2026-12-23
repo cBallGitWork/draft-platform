@@ -173,9 +173,9 @@ describe("a gameweek's matches", () => {
       matches: {
         9: [
           plMatch(1, ARSENAL, CHELSEA, begun - 2 * HOUR_MS, { state: "fullTime", homeGoals: 3, awayGoals: 1, minutes: 90 }),
-          plMatch(2, SPURS, FOREST, begun, { state: "live", homeGoals: 0, awayGoals: 2, minutes: 48, clockLabel: "45+3'10" }),
+          plMatch(2, SPURS, FOREST, begun, { state: "live", homeGoals: 0, awayGoals: 2, minutes: 48 }),
           plMatch(3, CHELSEA, SPURS, begun, { state: "live", homeGoals: 1, awayGoals: 1, minutes: 72 }),
-          plMatch(4, FOREST, ARSENAL, begun, { state: "halfTime", homeGoals: 0, awayGoals: 0, minutes: 45, clockLabel: "45+2'00" }),
+          plMatch(4, FOREST, ARSENAL, begun, { state: "halfTime", homeGoals: 0, awayGoals: 0, minutes: 45 }),
           plMatch(5, ARSENAL, SPURS, begun, { state: "live", homeGoals: 0, awayGoals: 0 }),
           plMatch(6, CHELSEA, FOREST, saturday, { state: "upcoming" }),
           plMatch(7, SPURS, ARSENAL, saturday),
@@ -184,7 +184,7 @@ describe("a gameweek's matches", () => {
     });
     expect(await matchLines(9)).toEqual([
       [fullTime.short, "Arsenal", scoreWords(3, 1), "Chelsea"],
-      ["45+3'", "Spurs", scoreWords(0, 2), "Nottingham Forest"],
+      ["48'", "Spurs", scoreWords(0, 2), "Nottingham Forest"],
       ["72'", "Chelsea", scoreWords(1, 1), "Spurs"],
       [halfTime.short, "Nottingham Forest", scoreWords(0, 0), "Arsenal"],
       [liveWords, "Arsenal", scoreWords(0, 0), "Spurs"],
@@ -220,11 +220,11 @@ describe("live scores", () => {
   it("a replayed match moves from kickoff to full time as its reads arrive", async () => {
     const replay: { score: Partial<NonNullable<GameweekMatch["score"]>> | null; line: string[] }[] = [
       { score: null, line: [kickoffWords(begun), "Arsenal", versusWords, "Chelsea"] },
-      { score: { state: "live", homeGoals: 0, awayGoals: 0, minutes: 1, clockLabel: "00'40" }, line: ["00'", "Arsenal", scoreWords(0, 0), "Chelsea"] },
-      { score: { state: "live", homeGoals: 1, awayGoals: 0, minutes: 23, clockLabel: "23'05" }, line: ["23'", "Arsenal", scoreWords(1, 0), "Chelsea"] },
-      { score: { state: "halfTime", homeGoals: 1, awayGoals: 0, minutes: 45, clockLabel: "45+1'30" }, line: [halfTime.short, "Arsenal", scoreWords(1, 0), "Chelsea"] },
-      { score: { state: "live", homeGoals: 1, awayGoals: 1, minutes: 77, clockLabel: "77'00" }, line: ["77'", "Arsenal", scoreWords(1, 1), "Chelsea"] },
-      { score: { state: "fullTime", homeGoals: 2, awayGoals: 1, minutes: 90, clockLabel: "90+4'00" }, line: [fullTime.short, "Arsenal", scoreWords(2, 1), "Chelsea"] },
+      { score: { state: "live", homeGoals: 0, awayGoals: 0, minutes: 1 }, line: ["1'", "Arsenal", scoreWords(0, 0), "Chelsea"] },
+      { score: { state: "live", homeGoals: 1, awayGoals: 0, minutes: 23 }, line: ["23'", "Arsenal", scoreWords(1, 0), "Chelsea"] },
+      { score: { state: "halfTime", homeGoals: 1, awayGoals: 0, minutes: 45 }, line: [halfTime.short, "Arsenal", scoreWords(1, 0), "Chelsea"] },
+      { score: { state: "live", homeGoals: 1, awayGoals: 1, minutes: 77 }, line: ["77'", "Arsenal", scoreWords(1, 1), "Chelsea"] },
+      { score: { state: "fullTime", homeGoals: 2, awayGoals: 1, minutes: 90 }, line: [fullTime.short, "Arsenal", scoreWords(2, 1), "Chelsea"] },
     ];
     const app = openSection({ firstKickoffs: kickoffsTo10 });
     for (const { score, line } of replay) {

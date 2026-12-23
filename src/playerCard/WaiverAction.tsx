@@ -13,6 +13,7 @@ import {
   dropWords,
   keepWords,
   pickUpWords,
+  undraftedHeldWords,
   whoGoesLabel,
   withdrawWords,
 } from "./words";
@@ -22,6 +23,7 @@ const WHO_GOES_ID = "waiver-who-goes";
 /** The card's claim or drop (#1200; spec/12, the player card's actions; spec/08): Drop for a player
  *  in the manager's squad, asked once more before he goes; Claim for one on waivers, saying the run
  *  that can first take him; Pick up for a free agent; the last two naming who goes, or nobody.
+ *  One nobody drafted, still to go on waivers, says bids aren't open yet (S08.38).
  *  Nothing for another team's player, for someone who runs no team, nor while it loads. Whether the
  *  change is open now is the server's to say, so a refusal says why. Scouting's selected player's
  *  panel offers it too, and Scouting's compare its claim or pickup alone, with who goes `fixed`. */
@@ -50,6 +52,7 @@ export function WaiverAction({
   // Once he has gone (or left by a trade), Drop asks again the next time he is in the squad (#1437).
   if (confirming && action?.kind !== "drop") setConfirming(false);
   if (action === undefined || action.kind === "none" || (fixed !== undefined && action.kind === "drop")) return null;
+  if (action.kind === "held") return <p className={`text-soft ${className}`}>{undraftedHeldWords(card.name)}</p>;
   // A choice made for a claim is dropped once the player turns free agent, and the other way round.
   const kind = action.kind;
   const setWhoGoes = (code: number | null) => setChoice({ kind, code });

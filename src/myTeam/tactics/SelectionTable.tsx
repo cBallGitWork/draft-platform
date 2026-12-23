@@ -9,7 +9,8 @@ import { GuideTerm } from "../../ui/GuideTerm";
 import { TERM_ENTRIES } from "../../guide/paths";
 import { starsIn } from "../../../convex/stars/bestRole";
 import type { SquadRow } from "../../../convex/squads/teamSquad";
-import { NextMatches, StatusMark } from "../SquadCells";
+import { StatusMark } from "../../ui/StatusMark";
+import { NextMatches } from "../SquadCells";
 import { markOf } from "./focusMarks";
 import { PositionMarks, positionMarksOf } from "./positionMarks";
 import { benchBestRole, landingOf, positionsIn, starts, startersInOrder, type EditedLineup, type Landing, type RatingsOf, type SquadMember, type Starter } from "./lineupEdits";
@@ -42,7 +43,7 @@ const cellClasses = (column: Column) => cellClassOf(true, DESK_ONLY.includes(col
 const BEFORE_ROLE = COLUMNS.indexOf("role");
 
 /** Each squad player's row on the Squad tab's read (convex/squads/teamSquad.ts), by his code: his
- *  next fixture and FPL's news on him; undefined while it loads. */
+ *  next fixture; undefined while it loads. */
 export type SeasonOf = ReadonlyMap<number, SquadRow> | undefined;
 
 /** A starter's row: him, and the cells the eleven stand in, which pick the roles his slot offers. */
@@ -200,8 +201,7 @@ function SelectionRow({
         )}
         {/* A phone leaves out the club and the status, for the role's room (plate.md, The phone). */}
         {player.clubShortName !== null && <span className="ml-1 text-muted max-sm:hidden">{player.clubShortName}</span>}
-        {/* As on the Squad tab: only a player FPL holds news on gets one, until its data is settled. */}
-        <StatusMark player={season} className="ml-1 size-3 align-middle max-sm:hidden" />
+        <StatusMark flag={player} className="ml-1 size-3 align-middle max-sm:hidden" />
         <PositionMarks marks={positionMarksOf(player, "starter" in place ? place.starter : null)} />
       </th>
       <td className={cellClasses("roleFit")}>

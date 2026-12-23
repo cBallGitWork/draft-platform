@@ -48,7 +48,7 @@ beforeEach(async () => {
   });
 });
 
-const upsertSent = () => t.mutation(internal.football.footballSync.upsertFixtures, { rows: SENT });
+const upsertSent = () => t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: SENT });
 const move = async (fixtureCode: number, gameweek: number | null) =>
   (await asAdmin(t)).mutation(api.gameweeks.matchMoves.move, { fixtureCode, gameweek });
 const gameweekOf = async (code: number) =>
@@ -75,8 +75,8 @@ test("the window rule yields to a move: the next sync leaves the match where the
 
 test("a moved match the feed then postpones goes to no gameweek once the move is cleared, as the sync would put it", async () => {
   await move(LATER_14, 15);
-  await t.mutation(internal.football.footballSync.upsertFixtures, {
-    rows: SENT.map((match) => (match.code === LATER_14 ? { ...match, gameweek: null } : match)),
+  await t.mutation(internal.football.footballRows.upsertFixtures, {
+    competition: PREMIER_LEAGUE, rows: SENT.map((match) => (match.code === LATER_14 ? { ...match, gameweek: null } : match)),
   });
   expect(await gameweekOf(LATER_14)).toBe(15);
 
@@ -151,7 +151,7 @@ test("a move that brings the next deadline forward brings its alarm forward too"
   // Played midweek in gameweek 12's window, three days before gameweek 13's first match.
   const midweek = { code: 123, gameweek: 12, homeClubCode: 1, awayClubCode: 3, kickoff: startOf(13) - 3 * DAY_MS };
   vi.setSystemTime(startOf(12) + DAY_MS);
-  await t.mutation(internal.football.footballSync.upsertFixtures, { rows: [...SENT, midweek] });
+  await t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [...SENT, midweek] });
   const alarms = async () => (await pendingJobs(t, internal.gameweeks.deadlineRecorder.recordDueDeadlines)).map((job) => job.scheduledTime);
   expect(await alarms()).toEqual([deadlineBefore(startOf(13))]);
 

@@ -263,6 +263,7 @@ export const previewScouting: Omit<ScoutingSeam, keyof WaiverActionSeam | "usePe
     });
   },
   usePer90: (_leagueId, playerCode, stat, period) => per90PanelOf(weigher(period)(previewPlayer(playerCode)), previewPlayers.map(weigher(period)), stat),
+  useKeepPer90: () => {},
   // The preview manager's player at the same main position, as the server picks him with no lineup to read.
   useYourPlayer: (_leagueId, playerCode) => {
     const main = cardOpensAt(previewPlayer(playerCode).positions);

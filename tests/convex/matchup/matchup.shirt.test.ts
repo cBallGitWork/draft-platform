@@ -31,6 +31,19 @@ test("a man wears his club and his manager's number, and a team with a manager i
   expect(game.opponent).toMatchObject({ autoTeam: false });
 });
 
+test("S05.68: a man his manager hasn't numbered wears his club's number, and none where it has given him none", async () => {
+  const league = await scoresLeague();
+  await fullTimeRecords(league);
+  const numberNow = async () => slotOf((await annsScoredGame(league, GAMEWEEK)).team, HULL_SCORER)?.number;
+  expect(await numberNow()).toBeNull();
+
+  await league.t.run(async (ctx) => {
+    const player = await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", HULL_SCORER)).unique();
+    await ctx.db.patch("players", player!._id, { clubNumber: 9 });
+  });
+  expect(await numberNow()).toBe(9);
+});
+
 test("a team with no manager shows on the auto team", async () => {
   const league = await scoresLeague();
   await league.t.run((ctx) => ctx.db.patch("teams", league.bobsTeam, { managerEmail: undefined }));

@@ -4,7 +4,6 @@ import type { QueryCtx } from "../_generated/server";
 import type { clubRecord } from "../schema";
 import { takeAllOrThrow } from "./cappedRead";
 import { inPremierLeague, premierLeagueOnly } from "./competitions";
-import { savedSetting } from "./platformSettingRows";
 import { readOnce } from "./readOnce";
 
 // The Premier League's clubs and players as the football sync holds them (#21): the reads that
@@ -29,16 +28,8 @@ export type PlayerCode = number;
  *  Premier League's. One who moved to another competition's club keeps his row, under that one. */
 export const isCurrent = (row: Pick<Doc<"players">, "droppedAt" | "competition">) => row.droppedAt === undefined && inPremierLeague(row);
 
-/** Whether the player has left the Premier League: he isn't in it now (`isCurrent`), or the players
- *  switch found no link for him and marked him left (S20.37). */
-export const hasLeft = (player: Pick<Doc<"players">, "droppedAt" | "left" | "competition">) => !isCurrent(player) || player.left === true;
-
-/** His number at his club, as the Premier League's squad list last gave it, or null: the number
- *  his shirt wears until his manager gives him one (squadNumbers.ts), and the one on his card. */
-export async function clubNumberOf(ctx: QueryCtx, playerCode: PlayerCode): Promise<number | null> {
-  const held = await ctx.db.query("clubNumbers").withIndex("by_code", (q) => q.eq("code", playerCode)).unique();
-  return held?.number ?? null;
-}
+/** Whether the player has left the Premier League: he isn't in it now (`isCurrent`). */
+export const hasLeft = (player: Pick<Doc<"players">, "droppedAt" | "competition">) => !isCurrent(player);
 
 /** The clubs in the Premier League now, the ones the feed has dropped left out. */
 export function currentClubs(ctx: QueryCtx): Promise<Doc<"clubs">[]> {
@@ -89,26 +80,6 @@ export function playerByCode(ctx: QueryCtx, code: number): Promise<Doc<"players"
     .query("players")
     .withIndex("by_code", (q) => q.eq("code", code))
     .unique();
-}
-
-/** His Sportmonks photo, or null where it has none (S12.7). His code is his Sportmonks id once the
- *  players switch has run (`playerKey`), and FPL's before it, found through his link. */
-export async function sportmonksPhotoOf(ctx: QueryCtx, code: PlayerCode): Promise<string | null> {
-  const sportmonksCode =
-    (await savedSetting(ctx, "playerKey")) === "sportmonksId"
-      ? code
-      : (
-          await ctx.db
-            .query("sportmonksFplLinks")
-            .withIndex("by_kind_and_fplCode", (q) => q.eq("kind", "player").eq("fplCode", code))
-            .first()
-        )?.code;
-  if (sportmonksCode === undefined) return null;
-  const man = await ctx.db
-    .query("sportmonksPlayers")
-    .withIndex("by_code", (q) => q.eq("code", sportmonksCode))
-    .first();
-  return man?.photo ?? null;
 }
 
 /** A squad's row whose player the football sync doesn't hold, in place of his name. Such a row is

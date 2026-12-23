@@ -5,7 +5,7 @@ import { PICK_GAP_MS } from "../../../convex/draft/draftClock";
 import { pickRefusals } from "../../../convex/draft/draftPicks";
 import type { LeagueRules } from "../../../convex/rules/leagueRulesShape";
 import { SECOND_MS } from "../../../convex/shared/time";
-import { ARSENAL, CHELSEA, insertClubs, insertPlayers, type HeldPlayer } from "../../support/convex/footballRows.harness";
+import { ARSENAL, CHELSEA, insertClubs, insertPlayers, type HeldPlayer, insertSeasonPoints } from "../../support/convex/footballRows.harness";
 import { changeEveryRules, HELD_FIRST_RULES } from "../../support/convex/leagueRules.harness";
 import { draftSteps, FIRST_PICK_MS } from "../../support/convex/draft.harness";
 import { addManager, COMMISSIONER, OUTSIDER, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
@@ -65,7 +65,7 @@ beforeEach(async () => {
       [SECOND, 224],
       [THIRD, 210],
     ])
-      await ctx.db.insert("pastSeasonPoints", { season: 2025, playerCode, points: { CM: points } });
+      await insertSeasonPoints(ctx, 2025, playerCode, { CM: points });
   });
   await setRules({});
 });

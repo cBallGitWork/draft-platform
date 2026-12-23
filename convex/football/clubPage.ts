@@ -78,7 +78,7 @@ export const ofClub = query({
 /** The most abandoned marks held, a handful a season. More throws, never a silent cut. */
 const ABANDONED_MOST = 200;
 
-/** When the admin marked each abandoned match so, by its code. */
+/** When each abandoned match was marked so, by its code. */
 async function abandonedAt(ctx: QueryCtx): Promise<Map<number, number>> {
   const marks = await takeAllOrThrow(
     ctx.db.query("abandonedMatches"),

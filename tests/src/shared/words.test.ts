@@ -37,19 +37,14 @@ describe("timeOfDayWords", () => {
 });
 
 describe("clockWords", () => {
-  it("says the Premier League's label to the minute, with stoppage time", () => {
-    expect(clockWords("live", "45+1'30", 46)).toBe("45+1'");
-    expect(clockWords("live", "67'12", 67)).toBe("67'");
-  });
-
-  it("says the whole minutes where the read has no label, and Live where it has neither", () => {
-    expect(clockWords("live", null, 46)).toBe("46'");
-    expect(clockWords("live", null, null)).toBe(liveWords);
+  it("says the whole minutes, and Live where the read has none", () => {
+    expect(clockWords("live", 46)).toBe("46'");
+    expect(clockWords("live", null)).toBe(liveWords);
   });
 
   it("says HT at half-time, whatever the clock read last", () => {
-    expect(clockWords("halfTime", "45+2'00", 47)).toBe(halfTime.short);
-    expect(clockWords("halfTime", null, null)).toBe(halfTime.short);
+    expect(clockWords("halfTime", 47)).toBe(halfTime.short);
+    expect(clockWords("halfTime", null)).toBe(halfTime.short);
   });
 
   it("is the one clock the matchup and the match page both say (#563)", () => {

@@ -4,6 +4,7 @@ import { findRow } from "../../../convex/positions/playerPositions";
 import type { Start } from "../../../convex/positions/positions";
 import { POSITIONS } from "../../../convex/positions/positionTables";
 import { keepScoutingPlayer } from "../../../convex/scouting/scoutingPlayers";
+import { insertSeasonPoints } from "../../support/convex/footballRows.harness";
 import { COMMISSIONER, actingAs, ANN } from "../../support/convex/leagues.harness";
 import { CENTRE_BACK, HOLDING, played } from "../../support/convex/positionStarts.harness";
 import {
@@ -22,7 +23,7 @@ import {
 } from "../../support/convex/seasonPoints.harness";
 
 // Scouting's season points before the new season's first match (spec/19; #956): last season's,
-// under the site's scoring as it stands (pastSeasons/pastSeasonPoints.ts prices them), at his main
+// under the site's scoring as it stands (stats/seasonPoints.ts `rebuildPast` prices them), at his main
 // position now, with no league's overrides; a newcomer not in last season's data is "—" (null),
 // sorted below every figure; and the list names the season they are from, for "Pts 25/26" (Craig,
 // 6 Nov 2026). The harness holds 2026/27's matches, none priced until `refresh`.
@@ -36,8 +37,8 @@ beforeEach(async () => {
   league = await seasonPointsLeague();
   // Saka was on 0 at every position, Rice is a CB now (his card opens there); Palmer is a newcomer.
   await league.t.run(async (ctx) => {
-    await ctx.db.insert("pastSeasonPoints", { season: LAST_SEASON, playerCode: SAKA.code, points: everywhere(0) });
-    await ctx.db.insert("pastSeasonPoints", { season: LAST_SEASON, playerCode: RICE.code, points: { ...everywhere(150), CB: 180 } });
+    await insertSeasonPoints(ctx, LAST_SEASON, SAKA.code, everywhere(0));
+    await insertSeasonPoints(ctx, LAST_SEASON, RICE.code, { ...everywhere(150), CB: 180 });
   });
 });
 
@@ -78,7 +79,7 @@ test("once the new season's first match is priced, they are this season's, and t
 
 test("with no past season priced, the list shows this season's, all null before the first match", async () => {
   await league.t.run(async (ctx) => {
-    for (const row of await ctx.db.query("pastSeasonPoints").collect()) await ctx.db.delete("pastSeasonPoints", row._id);
+    for (const row of await ctx.db.query("playerSeasonPoints").collect()) await ctx.db.delete("playerSeasonPoints", row._id);
   });
   expect([...(await pointsListed(league)).values()].every((points) => points === null)).toBe(true);
   expect((await list(league)).pointsSeason).toBeNull();

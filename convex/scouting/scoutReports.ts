@@ -15,6 +15,7 @@ import { positionsNow } from "../positions/playerPositions";
 import { cardLinesIn } from "../positions/playerLines";
 import { gameModeOf } from "../rules/gameMode";
 import { seasonRules } from "../rules/rulesHistory";
+import { flagOf } from "../shared/playerAvailability";
 import { clubsByCode, hasLeft, playerByCode } from "../shared/players";
 import { starsLookupIn } from "../stars/playerStars";
 import { notFiledLetter, playerLeftLetter, REPORT_MAX_TOKENS, REPORT_SYSTEM, reportInLetter, reportPrompt, type ScoutBrief } from "./scoutWords";
@@ -57,8 +58,7 @@ export const brief = internalQuery({
       playerName: player.fullName,
       clubName: club.name,
       positions,
-      news: player.news || null,
-      chanceOfPlaying: player.chanceOfPlaying ?? null,
+      ...(await flagOf(ctx, player)),
       stars: stars.map(({ area, role, stars }) => ({ area, role: roleName(role), stars })),
       // A slot whose starter left is still the formation's: the bench fills it (spec/05).
       shape: [...lineup.starters, ...lineup.vacated].map((starter) => {

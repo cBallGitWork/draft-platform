@@ -4,7 +4,7 @@
 import { vi } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import type { Availability } from "../../../convex/availability/availability";
+import type { Availability } from "../../../convex/shared/playerAvailability";
 import { DEFAULT_DEADLINE_RULE } from "../../../convex/gameweeks/deadline";
 import { recordPassedDeadlines } from "../../../convex/gameweeks/deadlineRecorder";
 import type { Lineup } from "../../../convex/lineup/lineup";
@@ -13,7 +13,7 @@ import type { Position } from "../../../convex/positions/positionTables";
 import { MINUTE_MS } from "../../../convex/shared/time";
 import { insertPlayers, PALMER as PALMER_ROW, RICE as RICE_ROW, SAKA as SAKA_ROW } from "./footballRows.harness";
 import { holdGameweeks, KICKS_OFF_IN } from "./leagueRules.harness";
-import { actingAs, ANN, BOB, COMMISSIONER, freshLeague, type TestConvex } from "./leagues.harness";
+import { actingAs, ANN, BOB, freshLeague, type TestConvex } from "./leagues.harness";
 import { filledLineup, presetNamed } from "./lineup.harness";
 
 /** The next gameweek, not yet begun: holdGameweeks' `next` in the lineup and squad tests. */
@@ -106,20 +106,11 @@ export const lineupsLeague = async ({ withoutLineup = false } = {}) => {
 };
 export type LineupsLeague = Awaited<ReturnType<typeof lineupsLeague>>;
 
-/** The player's availability, as the feed or the admin set it. */
-export const availabilityIs = (t: TestConvex, code: number, availability: Availability) =>
+/** The player's availability as the feed sends it, with its reason where it gives one. */
+export const availabilityIs = (t: TestConvex, code: number, availability: Availability, availabilityReason = "") =>
   t.run(async (ctx) => {
     const player = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", code)).unique())!;
-    await ctx.db.patch("players", player._id, { availability });
-  });
-
-/** The team's squad history broken: a move onto it filed now, of a player who isn't in its squad, so
- *  its squad before the move can't be read. Returns the move, to mend it by. */
-export const breakHistory = (t: TestConvex, leagueId: Id<"leagues">, teamId: Id<"teams">) =>
-  t.run(async (ctx) => {
-    const { name } = (await ctx.db.get("teams", teamId))!;
-    const event = { kind: "playerAssigned", playerCode: FREE_AGENT, playerName: nameOf(FREE_AGENT), teamId, teamName: name } as const;
-    return ctx.db.insert("leagueEvents", { leagueId, at: Date.now(), by: COMMISSIONER, event });
+    await ctx.db.patch("players", player._id, { availability, availabilityReason });
   });
 
 /** Past gameweek NEXT's deadline, as holdGameweeks sets it, recorded as the football sync records it. */

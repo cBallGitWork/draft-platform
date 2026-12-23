@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { internalMutation } from "../_generated/server";
+import { HELD_STATS } from "../football/sportmonks/sportmonksPlayerStats";
 import type { FirstInstructionKey } from "../lineup/instructions";
 import { sameValue } from "../scouting/scoutingPlayers";
 import { FIRST_INSTRUCTION_SCORING } from "../scoring/draftedInstructionScoring";
@@ -7,6 +8,7 @@ import { latestInForce, withFirstOwnStats } from "./firstRolesVersion";
 import type { StoredScoringSet } from "../scoring/scoringSetShape";
 import { addVersion, checkScoringSet } from "../scoring/siteScoring";
 import { setOf } from "../scoring/siteVersions";
+import { CLEARANCES, OWN_STAT_PREFIX } from "../scoring/statKeys";
 
 // The one-off that puts the team instructions' first values (draftedInstructionScoring.ts) into the
 // site's scoring set (#990; Craig, 9 Nov 2026: "as roles: into the site's set from the next gameweek
@@ -43,7 +45,13 @@ export const addFirstInstructions = internalMutation({
 // sends (spec/05 S05.37, S05.42), so the site's set takes their new lines in place of the ones it
 // holds, the same way: a fix taking effect now, no letter, everything else as the set holds it. The
 // site isn't live (Craig, 12 Nov 2026: "the site isint live yet"), so no gameweek under way is
-// protected beyond what a fix already keeps. Run it once on each deployment:
+// protected beyond what a fix already keeps.
+// #3457 adds the last two that scored a stat Sportmonks doesn't send: Clear it's clearances become
+// every clearance, and Boot it to the big man's headed goals go. Their other values stay as the set
+// holds them, and Shoot on sight and Press high are redrawn only while they still score a stat
+// that isn't sent, so running it again never undoes a patch made since. The site's set outlives
+// the fresh start (spec/20 S20.39), so run it on each deployment after that, once its gameweeks
+// are loaded, as they say which gameweek it reaches. A second run changes nothing:
 //   npx convex run migrations/firstInstructionsVersion:redrawForSportmonks
 //   npx convex run --prod migrations/firstInstructionsVersion:redrawForSportmonks
 
@@ -52,8 +60,27 @@ type InstructionScoring = NonNullable<StoredScoringSet["instructions"]>[number];
 /** The instructions #1452 redrew. */
 const REDRAWN: readonly FirstInstructionKey[] = ["shootOnSight", "pressHigh"];
 
-/** Swaps in the redrawn instructions' first lines, returning the version's name and first gameweek,
- *  or null when the set already scores them so or scores neither (addFirstInstructions adds them). */
+/** Scored before #3457, and sent by neither Sportmonks nor us. */
+const EFFECTIVE_CLEARANCES = "effective_clearance";
+const HEADED_GOALS = "att_hd_goal";
+
+const scoresAnUnsentStat = ({ lines }: InstructionScoring) =>
+  lines.some(({ stats }) => stats.some(({ stat }) => !stat.startsWith(OWN_STAT_PREFIX) && !HELD_STATS.has(stat)));
+
+/** The instruction with effective clearances counted as clearances, and headed goals gone, as is a
+ *  line that scored nothing else. */
+const onSentStats = (held: InstructionScoring): InstructionScoring => ({
+  ...held,
+  lines: held.lines
+    .map((line) => ({
+      ...line,
+      stats: line.stats.filter(({ stat }) => stat !== HEADED_GOALS).map((part) => (part.stat === EFFECTIVE_CLEARANCES ? { ...part, stat: CLEARANCES } : part)),
+    }))
+    .filter(({ stats }) => stats.length > 0),
+});
+
+/** Moves the set's instructions onto the stats Sportmonks sends, returning the version's name and
+ *  first gameweek, or null when nothing it scores needs moving. */
 export const redrawForSportmonks = internalMutation({
   args: {},
   returns: v.union(v.null(), v.object({ name: v.string(), fromGameweek: v.number() })),
@@ -61,7 +88,8 @@ export const redrawForSportmonks = internalMutation({
     const { history, version } = await latestInForce(ctx, "the redrawn instructions");
     const set = setOf(version);
     const redrawn = (held: InstructionScoring): InstructionScoring =>
-      (REDRAWN.some((key) => key === held.instruction) && FIRST_INSTRUCTION_SCORING.find(({ instruction }) => instruction === held.instruction)) || held;
+      (REDRAWN.some((key) => key === held.instruction) && scoresAnUnsentStat(held) && FIRST_INSTRUCTION_SCORING.find(({ instruction }) => instruction === held.instruction)) ||
+      onSentStats(held);
     const held = set.instructions ?? [];
     const instructions = held.map(redrawn);
     if (sameValue(instructions, held)) return null;

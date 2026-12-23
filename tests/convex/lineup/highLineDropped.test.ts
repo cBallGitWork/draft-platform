@@ -17,10 +17,11 @@ import { everyJobRuns } from "../../support/convex/test.harness";
 // made, Press high and Shoot on sight take their redrawn words and need, and a line-up, plan, preset
 // or classic formation that loses a pick takes its formation's default, its manager told by Mail.
 
-/** A league's set as the first set was before #1452. */
+/** A league's set as the first set was before #1452, and before #3457 took Boot it's headed goals. */
 const SET_BEFORE: Instruction[] = [
   ...FIRST_INSTRUCTIONS.map((each): Instruction => {
     if (each.key === "pressHigh") return { ...each, needs: "threeInARow", description: "Rewards possession won high and in midfield; costs fouls." };
+    if (each.key === "bootItToTheBigMan") return { ...each, description: "Rewards headed goals and the forwards' aerials won; costs the back line's failed long balls." };
     if (each.key === "shootOnSight") return { ...each, description: "Rewards goals and shots on target from outside the box; costs long shots off target or blocked." };
     return each;
   }),

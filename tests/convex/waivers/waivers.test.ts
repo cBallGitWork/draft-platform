@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
-import { playerByCode } from "../../../convex/shared/players";
 import { claimRefusals } from "../../../convex/waivers/waiverClaims";
 import { dropRefusals } from "../../../convex/waivers/waivers";
 import { WAIVER_MS } from "../../../convex/waivers/waiverLimits";
@@ -15,6 +14,7 @@ import { cardActionOf, waiversOf } from "../../support/convex/screenReads.harnes
 import { expectRefused } from "../../support/convex/test.harness";
 import { NEXT, runTimeAt, waiverLeague, type WaiverLeague } from "../../support/convex/waivers.harness";
 import { teamNumbered } from "../../../convex/leagues/teams";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 
 // A manager's drop and a player's waiver state (#1197, spec/08 Waivers and free agency): a drop
 // goes on waivers for at least 24 hours; a free agent picked up and dropped before the next
@@ -127,7 +127,7 @@ describe("players no team holds", () => {
 
   test("a player new to the Premier League once the draft is over goes on waivers for the next run", async () => {
     const otherLeague = await adminCreatesLeague(t, TEST_LEAGUE_TEAMS, "Still to draft");
-    await t.mutation(internal.football.footballSync.upsertPlayers, { rows: [{ code: FREE_AGENT, name: "New", fullName: "New Man", clubCode: 1 }] });
+    await t.mutation(internal.football.footballRows.upsertPlayers, { competition: PREMIER_LEAGUE, rows: [{ code: FREE_AGENT, name: "New", fullName: "New Man", clubCode: 1 }] });
 
     expect(await w.stateOf(FREE_AGENT)).toEqual({ kind: "onWaivers", claimableFrom: Date.now() });
     const elsewhere = await t.run((ctx) =>
@@ -145,7 +145,7 @@ describe("players no team holds", () => {
         if (held === null) throw new Error(`player ${code} isn't held`);
         await ctx.db.patch("players", held._id, { droppedAt: Date.now() - DAY_MS });
       });
-      await t.mutation(internal.football.footballSync.upsertPlayers, { rows: [row(code)] });
+      await t.mutation(internal.football.footballRows.upsertPlayers, { competition: PREMIER_LEAGUE, rows: [row(code)] });
     };
 
     test("goes on waivers for the next run, like a first-time arrival", async () => {
@@ -171,7 +171,7 @@ describe("players no team holds", () => {
 
     test("sent again with no gap stays a free agent", async () => {
       await holdPlayers(t, [FREE_AGENT]);
-      await t.mutation(internal.football.footballSync.upsertPlayers, { rows: [row(FREE_AGENT)] });
+      await t.mutation(internal.football.footballRows.upsertPlayers, { competition: PREMIER_LEAGUE, rows: [row(FREE_AGENT)] });
 
       expect(await w.stateOf(FREE_AGENT)).toEqual({ kind: "freeAgent" });
     });
@@ -214,12 +214,6 @@ describe("the player card's action (#1200)", () => {
     expect(await w.stateOf(DROPPED)).toMatchObject({ kind: "onWaivers" });
     await expectRefused(w.claim(BOB, DROPPED), claimRefusals.playerGone(nameOf(DROPPED)));
     expect(await actionOn(BOB, DROPPED)).toEqual({ kind: "none" });
-  });
-
-  test("S20.37: is nothing for an unowned player marked left while the feed still sends him", async () => {
-    await holdPlayers(t, [FREE_AGENT]);
-    await t.run(async (ctx) => ctx.db.patch((await playerByCode(ctx, FREE_AGENT))!._id, { left: true }));
-    expect(await actionOn(ANN, FREE_AGENT)).toEqual({ kind: "none" });
   });
 
   test("is a claim for a player on waivers, saying the run that can first take him", async () => {

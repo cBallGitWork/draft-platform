@@ -109,7 +109,7 @@ const heldMatchPage = v.object({
   /** Held: its delay a moment, which the screen judges at its minute (commentaryAt.ts's
    *  `matchPageAt`), so the page isn't read again every minute (#1550). */
   commentary: heldCommentary,
-  /** Whether the admin marked it abandoned, for his button to take the mark back (#904, S05.46). */
+  /** Whether it is marked abandoned, for his button to take the mark back (#904, S05.46). */
   abandoned: v.boolean(),
   pointsDelayed: v.boolean(), // its live points held as last read: "Live points delayed" (S10.12)
   /** Its men's points live, "prov." (S10.10): from kickoff until its gameweek is final (stats/gameweekFinals.ts). */

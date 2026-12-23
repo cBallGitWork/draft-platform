@@ -20,7 +20,7 @@ const NOT_WHOLE = 11;
 
 type Record = Doc<"playerMatchStats">;
 const whole = (playerCode: number, fixtureCode: number, stats: Record["stats"]): Record =>
-  ({ playerCode, fixtureCode, started: true, played: true, arrived: { fpl: true, pl: true }, stats, state: "locked" }) as Record;
+  ({ playerCode, fixtureCode, started: true, played: true, arrived: true, stats, state: "locked" }) as Record;
 
 const match = (code: number, records: Record[]): HeldMatch => ({
   fixture: { code } as Doc<"fixtures">,
@@ -44,7 +44,7 @@ const first = match(FIRST_FIXTURE, [
   whole(SUBBED_OFF, FIRST_FIXTURE, { minutes: 0 }),
   whole(CAME_ON, FIRST_FIXTURE, { assists: 1, minutes: 90 }),
   whole(STAYED_ON_BENCH, FIRST_FIXTURE, { goals_scored: 3, minutes: 30 }),
-  { ...whole(NOT_WHOLE, FIRST_FIXTURE, { goals_scored: 1 }), arrived: { fpl: true, pl: false } },
+  { ...whole(NOT_WHOLE, FIRST_FIXTURE, { goals_scored: 1 }), arrived: false },
 ]);
 const second = match(SECOND_FIXTURE, [whole(STARTER, SECOND_FIXTURE, { goals_scored: 2, minutes: 90 })]);
 
