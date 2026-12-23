@@ -18,8 +18,8 @@ approved its rows (6 Nov 2026, #454).
   the same rule in every competition, so a rearranged match makes a double or a blank week;
   Sportmonks' rounds aren't followed for that. The admin can move a match (Craig, 9 Nov 2026, on
   #1196). `S07.9`
-- One exception to that: a match moved a few days earlier for TV stays in its own gameweek
-  ([S05.72](05-tactics.md); Craig, 23 Dec 2026). `S07.15`
+- That window opens on the gameweek's Friday, or its Tuesday for a midweek one, even when its first
+  match is later ([S05.72](05-tactics.md); Craig, 23 Dec 2026, on #3612). `S07.15`
 - A player in a double gameweek scores per the league's rule (see [3. League rules](03-league-rules.md)).
 - A team always has a lineup, carried over week to week, as in FPL or Fantrax: there is no "no
   lineup" state (Craig, 29 Oct 2026).

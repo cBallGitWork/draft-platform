@@ -455,9 +455,12 @@ From Craig, 1 Nov 2026.
 - One deadline per gameweek for every team, as in FPL: it locks the whole lineup, roles and formation
   included. Nothing locks player by player. Once passed, a deadline stays where it fell, even if
   the gameweek's first match is then postponed, as in FPL (20 Oct 2026). `S05.25`
-- A match moved a few days earlier for TV stays in its gameweek, and the deadline moves earlier with
-  it: gameweek 12's Arsenal v Spurs goes from Saturday to Thursday, so gameweek 12 locks on
-  Thursday (Craig, 23 Dec 2026: "yes" to Claude's recommendation). `S05.72`
+- A weekend gameweek starts on its Friday and a midweek one on its Tuesday, London time, even when
+  its first match is later. So a Saturday match moved to Friday for TV stays in its gameweek, and
+  the deadline moves earlier with it. Moved to Thursday or before, it goes into the previous
+  gameweek: "if a match [goes] from saturday to the previous [tuesday], it probably should go into
+  the previous week" (Craig, 23 Dec 2026, on #3612, from his smart gameweeks page's Friday to
+  Thursday weeks). `S05.72`
 - Its time is a league rule leagues can change; the default is 15 minutes before the gameweek's
   first kickoff: "i have said multiple times we dont use fpls time, its 15 minutes" (Craig,
   9 Nov 2026, on #1196). `S05.20`
