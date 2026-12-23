@@ -8,7 +8,7 @@ import { matchWords } from "../mail/letterWords";
 import { everyLeague } from "../shared/cappedRead";
 import { fixtureByCode } from "../shared/fixtures";
 import { adminOf, refuse } from "../shared/leagueAccess";
-import { clubByCode, lostPlayerName, playerByCode } from "../shared/players";
+import { clubByCode, playerNameOf } from "../shared/players";
 import { placeOf } from "../squads/squadPlace";
 import { askToStoreFinal } from "../stats/gameweekFinals";
 import { livePrintsOf } from "../stats/livePrints";
@@ -156,7 +156,7 @@ async function dropOverrides(ctx: MutationCtx, league: Doc<"leagues">, fixtureCo
   const names: string[] = [];
   for (const row of rows) {
     await ctx.db.delete("pointsOverrides", row._id);
-    names.push((await playerByCode(ctx, row.playerCode))?.name ?? lostPlayerName(row.playerCode));
+    names.push(await playerNameOf(ctx, row.playerCode));
   }
   return names;
 }
