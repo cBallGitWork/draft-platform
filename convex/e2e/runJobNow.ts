@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import { internalMutation } from "../_generated/server";
-import { refuseUnlessE2E } from "./e2eGate";
+import { refuseUnlessE2E } from "../shared/e2eGate";
 
 // "Run this timed job now" (spec/20, S20.17; #2288): an e2e run's throwaway server has its timed
 // jobs off, so a test passes a deadline, a waiver run or its trade offers' closing by asking for the

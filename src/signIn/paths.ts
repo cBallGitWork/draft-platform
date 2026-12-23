@@ -1,4 +1,5 @@
 import { appPathOrNone } from "../../convex/signIn/nextPath";
+import { TEST_MANAGER_PROVIDER } from "../../convex/signIn/testManagerProvider";
 import { textOf } from "../shared/search";
 import { linkProblemWords, type LinkProblem } from "./words";
 
@@ -7,6 +8,10 @@ export const SIGN_IN_PATH = "/sign-in";
 
 /** The search param a sign-in link carries its code in (Convex Auth's). */
 export const LINK_CODE_PARAM = "code";
+
+/** Where the admin's link opens the app signed in as a test league's bot (spec/20 S20.28): the token
+ *  goes after the "#", which no web server is sent. */
+export const testSignInAddress = (token: string) => `/#${new URLSearchParams({ [TEST_MANAGER_PROVIDER]: token })}`;
 
 /** The sign-in page's search: what was wrong with a link, `join`, the invite link a signed-out
  *  visitor opened, which their sign-in link leads back to (#73), and `next`, any other address

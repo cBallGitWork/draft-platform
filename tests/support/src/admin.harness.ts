@@ -1,6 +1,7 @@
 // The admin dashboard's tests' fake seam (shell.harness.tsx hands it to the app).
 
 import { vi } from "vitest";
+import type { Id } from "../../../convex/_generated/dataModel";
 import { FIRST_PLATFORM_SETTINGS } from "../../../convex/admin/platformSettingDefaults";
 import { FIRST_THRESHOLDS } from "../../../convex/positions/positionChanges";
 import type {
@@ -14,10 +15,15 @@ import type {
   PositionsQueue,
   TestLeagues,
 } from "../../../src/admin/seam";
+import type { BotLeagues, TestLeagueSeam } from "../../../src/admin/testLeague/seam";
 import type { WaitingAsk } from "../../../convex/leagues/commissionerAsks";
 
 /** The run time "Next waiver run" says it used, unless a test says otherwise. */
 export const NEXT_WAIVER_RUN = Date.parse("2026-12-16T18:00:00Z");
+
+/** The test league seeded, and the token a bot is signed in with, unless a test says otherwise. */
+export const SEEDED_LEAGUE = { leagueId: "test-league" as Id<"leagues">, name: "Test league 23 Dec, 5.05pm" };
+export const TEST_TOKEN = "test-token";
 
 /** What the fake server holds: the queue, who a search finds, the feeds page's report
  *  (undefined: still loading), and players' availability: `setByHand` lists those set by hand
@@ -42,6 +48,8 @@ export type AdminData = {
   testMode?: boolean;
   /** The leagues test mode's reset offers (S20.26): none unless a test says. */
   testLeagues?: TestLeagues;
+  /** The leagues with bots in (S20.28): none unless a test says. */
+  botLeagues?: BotLeagues;
 };
 export const EMPTY_QUEUE: PositionsQueue = {
   newSignings: [],
@@ -70,6 +78,7 @@ export function fakeAdmin({
   commissionerAsks = [],
   testMode = false,
   testLeagues = { leagues: [], more: false },
+  botLeagues = { leagues: [], more: false },
 }: AdminData = {}) {
   return {
     useQueue: vi.fn<AdminSeam["useQueue"]>(() => (loading ? undefined : queue)),
@@ -102,5 +111,10 @@ export function fakeAdmin({
     resetLeague: vi.fn<AdminSeam["resetLeague"]>(async () => null),
     /** Runs waivers as at NEXT_WAIVER_RUN, unless a test says otherwise. */
     nextWaiverRun: vi.fn<AdminSeam["nextWaiverRun"]>(async () => NEXT_WAIVER_RUN),
+    testLeague: {
+      seed: vi.fn<TestLeagueSeam["seed"]>(async () => SEEDED_LEAGUE),
+      useBots: vi.fn<TestLeagueSeam["useBots"]>(() => botLeagues),
+      signInAs: vi.fn<TestLeagueSeam["signInAs"]>(async () => ({ token: TEST_TOKEN })),
+    },
   };
 }

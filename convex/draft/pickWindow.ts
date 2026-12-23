@@ -15,13 +15,14 @@ import { pickRefusals } from "./draftPicks";
 import { draftOf, lastPickIn, undoWindowOpen } from "./draftRow";
 
 // The 10 seconds after each pick (spec/04, The draft room; #1458). Every pick's next clock waits 10
-// seconds (draftClock.ts), and in them the manager who made the pick himself can undo it, a pause
-// freezing them (Craig, 4 Nov 2026, on #1090 and #1091): his pick goes back on the clock with the
-// time it had left, telling no one. The next manager is told he is up next only once they are up,
-// and after the last pick the draft ends only then (Craig, 11 Nov 2026, on #1458: "After his own
-// undo he gets the time he had left. The next manager's "you're up next" waits until the 10 seconds
-// end; his own undo sends no letter; it works while paused, with the window frozen"). The
-// commissioner's undo (draftCommissioner.ts) takes a pick back the same way.
+// seconds (draftClock.ts, which has the one exception, on staging), and in them the manager who
+// made the pick himself can undo it, a pause freezing them (Craig, 4 Nov 2026, on #1090 and #1091):
+// his pick goes back on the clock with the time it had left, telling no one. The next manager is
+// told he is up next only once they are up, and after the last pick the draft ends only then
+// (Craig, 11 Nov 2026, on #1458: "After his own undo he gets the time he had left. The next
+// manager's "you're up next" waits until the 10 seconds end; his own undo sends no letter; it works
+// while paused, with the window frozen"). The commissioner's undo (draftCommissioner.ts) takes a
+// pick back the same way.
 
 /** The draft's last pick taken back: its player leaves the squad, free to pick again, filed as
  *  released by `by`, and its team's first lineup is picked again. Returns its team and player. The

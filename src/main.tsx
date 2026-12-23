@@ -8,6 +8,7 @@ import { StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { ReportedApp, reportingRootOptions, startErrorReports } from "./app/errorReports";
 import { LiveApp, takeLinkCode } from "./app/liveApp";
+import { takeTestSignIn } from "./app/testSignIn";
 
 const reporting = startErrorReports();
 const root = document.getElementById("root");
@@ -18,7 +19,7 @@ const mount = (app: ReactNode) =>
       <ReportedApp>{app}</ReportedApp>
     </StrictMode>,
   );
-const liveAppElement = () => <LiveApp linkCode={takeLinkCode()} />;
+const liveAppElement = () => <LiveApp linkCode={takeLinkCode()} testToken={takeTestSignIn()} />;
 
 // The preview's made-up data loads only on the dev server: `vite build` folds
 // import.meta.env.DEV to false and drops this import(), and with it every preview module.

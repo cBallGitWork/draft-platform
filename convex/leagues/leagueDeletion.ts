@@ -31,7 +31,7 @@ import { pauseReviews, resumeReviews } from "../trades/reviewPause";
 export const UNDO_MS = DELETION_UNDO_HOURS * HOUR_MS;
 /** The most rows of one table one run of deleteForGood deletes, so a long season's events never
  *  outgrow a mutation: a full batch hands on to another run. */
-const ROWS_PER_RUN = 500;
+export const ROWS_PER_RUN = 500;
 
 /** A table's index names, as its schema defines them. */
 type IndexOf<Table extends TableNames> = keyof Indexes<NamedTableInfo<DataModel, Table>>;

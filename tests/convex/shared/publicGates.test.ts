@@ -62,6 +62,8 @@ beforeEach(async () => {
       "admin/platformSettings:save": () =>
         caller.mutation(api.admin.platformSettings.save, FIRST_PLATFORM_SETTINGS),
       "admin/platformSettings:settings": () => caller.query(api.admin.platformSettings.settings, {}),
+      "admin/testLeague:bots": () => caller.query(api.admin.testLeague.bots, {}),
+      "admin/testLeague:seed": () => caller.mutation(api.admin.testLeague.seed, {}),
       "admin/testMode:isOn": () => caller.query(api.admin.testMode.isOn, {}),
       "admin/testMode:setDeadline": () => caller.mutation(api.admin.testMode.setDeadline, { gameweek: 1, deadline: now }),
       "admin/testMode:leagues": () => caller.query(api.admin.testMode.leagues, {}),

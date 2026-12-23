@@ -71,6 +71,7 @@ export function changesTo(
     "leagues/commissionerAsks:refuseAsk": () => admin.mutation(api.leagues.commissionerAsks.refuseAsk, { askId }),
     "leagues/commissionerAsks:vote": () => ann.mutation(api.leagues.commissionerAsks.vote, { leagueId, choice: "for" }),
     "leagues/leagueDeletion:deleteLeague":() => admin.mutation(api.leagues.leagueDeletion.deleteLeague, { leagueId }),
+    "admin/testLeague:signInAs": () => admin.mutation(api.admin.testLeague.signInAs, { teamId: otherTeam._id }),
     "admin/testMode:resetLeague": () => admin.mutation(api.admin.testMode.resetLeague, { leagueId }),
     "admin/testMode:nextWaiverRun": () => admin.mutation(api.admin.testMode.nextWaiverRun, { leagueId }),
     "joining/invites:send": () => admin.mutation(api.joining.invites.send, { leagueId, email: NEWCOMER }),

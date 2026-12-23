@@ -1,4 +1,4 @@
-import { ConvexAuthProvider, useAuthActions } from "@convex-dev/auth/react";
+import { useAuthActions } from "@convex-dev/auth/react";
 import { ConvexReactClient, useAction, useConvexAuth, useMutation, useQuery } from "convex/react";
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api } from "../../convex/_generated/api";
@@ -35,6 +35,7 @@ import { answerOf, refusalOf } from "../shared/refusal";
 import { deleteFailedWords, emailChangeFailedWords, nameChangeFailedWords, switchFailedWords } from "../account/words";
 import { ClubColoursProvider } from "../shared/clubColours";
 import { ShellApp } from "./ShellApp";
+import { SessionProvider } from "./testSignIn";
 import { LINK_CODE_PARAM, signInAddress, signInSearchFor } from "../signIn/paths";
 import { LANDING_PATH } from "../routes/root";
 import { askFailedWords, replyWords, waitingWords, type LinkProblem } from "../signIn/words";
@@ -59,7 +60,9 @@ export function takeLinkCode(): string | null {
   return code;
 }
 
-export function LiveApp({ linkCode }: { linkCode: string | null }) {
+/** The app, opened with the code of a sign-in link or, on staging, the token of a test league's bot
+ *  (testSignIn.tsx), each already taken out of the address. */
+export function LiveApp({ linkCode, testToken = null }: { linkCode: string | null; testToken?: string | null }) {
   const [client] = useState(() => {
     const url: string | undefined = import.meta.env.VITE_CONVEX_URL;
     return url ? new ConvexReactClient(url) : null;
@@ -72,17 +75,17 @@ export function LiveApp({ linkCode }: { linkCode: string | null }) {
     );
   }
   // The link's code is redeemed below, and was taken out of the address before this mounted.
-  // Convex Auth's own reading of the address is off too: a code works once, so a second redeem
-  // would turn a good link into "expired" (liveApp.provider.test.tsx).
+  // Convex Auth's own reading of the address is off too (SessionProvider): a code works once, so a
+  // second redeem would turn a good link into "expired" (liveApp.provider.test.tsx).
   return (
-    <ConvexAuthProvider client={client} shouldHandleCode={false}>
+    <SessionProvider client={client} testToken={testToken}>
       <LiveNewVersionWatch />
       <LiveServerTime />
       <NewVersionBar />
       <ShellFailed>
         <LiveShell linkCode={linkCode} />
       </ShellFailed>
-    </ConvexAuthProvider>
+    </SessionProvider>
   );
 }
 

@@ -2,14 +2,16 @@
 // (UI-063, UI-064): pure, so the sign-in page and the link's ask read the same rule.
 
 import { JOIN_PATH } from "../joining/joiningShared";
+import { TEST_MANAGER_PROVIDER } from "./testManagerProvider";
 
 /** The name a change-email link's token goes under in the Account page's address (spec/25 S25.6;
  *  emailChange.ts, src/account/paths.ts). */
 export const EMAIL_CHANGE_PARAM = "emailChange";
 
 /** The search params an address carries a secret in: Convex Auth's code, the invite a sign-in
- *  leads back to (src/signIn/paths.ts), and a change-email link's token. The one list: src/app/errorReports.tsx keeps them out of error reports too. */
-export const SECRET_PARAMS = ["code", "join", EMAIL_CHANGE_PARAM];
+ *  leads back to (src/signIn/paths.ts), a change-email link's token, and a test manager's, which goes
+ *  after the "#" (spec/20 S20.28). The one list: src/app/errorReports.tsx keeps them out of error reports too. */
+export const SECRET_PARAMS = ["code", "join", EMAIL_CHANGE_PARAM, TEST_MANAGER_PROVIDER];
 
 /** `path` when it is an address in this app (one leading slash, never "//" or "/\", which a browser
  *  reads as another site, and no control character or space: a browser drops tabs and line breaks,

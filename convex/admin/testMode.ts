@@ -1,17 +1,16 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import { mutation, query } from "../_generated/server";
-import { refuseUnlessE2E } from "../e2e/e2eGate";
 import { resetToBeforeDraft } from "../e2e/resetDraft";
 import { bringNextDeadline, setGameweekDeadline } from "../gameweeks/setDeadline";
 import { leaguesOf } from "../leagues/myLeagues";
-import { E2E_FUNCTIONS_SETTING } from "../outbound/deploymentSettings";
+import { refuseUnlessE2E, testModeOn } from "../shared/e2eGate";
 import { adminOf, getLeague } from "../shared/leagueAccess";
 import { nextRunOf } from "../waivers/waiverClock";
 
 // Test mode's debug panel (spec/20, S20.24 to S20.26; #3081 to #3083, #3074): on staging, the admin's
 // tools for moving time on and resetting a league to before its draft. Only the admin is let in, and each tool refuses on a deployment without the
-// test-only setting (e2eGate.ts), so on the live site it refuses even him. His panel is
+// test-only setting (shared/e2eGate.ts), so on the live site it refuses even him. His panel is
 // src/admin/TestModePanel.tsx, shown only while `isOn` says so.
 
 /** Whether this deployment has test mode on: only the admin asks. */
@@ -20,7 +19,7 @@ export const isOn = query({
   returns: v.boolean(),
   handler: async (ctx) => {
     await adminOf(ctx);
-    return Boolean(process.env[E2E_FUNCTIONS_SETTING]);
+    return testModeOn();
   },
 });
 
