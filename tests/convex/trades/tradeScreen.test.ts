@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { nextDeadline } from "../../../convex/gameweeks/deadline";
-import { missingPlayerLog } from "../../../convex/trades/tradeScreen";
+import { missingPlayerLog } from "../../../convex/trades/tradeScreenParts";
 import { actingAs, ANN, BOB, CAT } from "../../support/convex/leagues.harness";
 import { nameOf } from "../../support/convex/lineupSquad.harness";
 import {

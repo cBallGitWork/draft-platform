@@ -1,7 +1,9 @@
 import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
+import { matchWords } from "../mail/letterWords";
 import { takeAllOrThrow } from "./cappedRead";
 import { premierLeagueOnly } from "./competitions";
+import type { Clubs } from "./players";
 import { seasonStartYear } from "./time";
 
 // The Premier League's matches as the football sync holds them (#21). Like clubs and players
@@ -25,6 +27,12 @@ export function fixtureByCode(ctx: QueryCtx, code: number): Promise<Doc<"fixture
     .withIndex("by_code", (q) => q.eq("code", code))
     .filter(premierLeagueOnly)
     .unique();
+}
+
+/** The match as letters and the admin's lists name it, "Home v Away", by the clubs' names. */
+export async function matchName(clubs: Clubs, fixture: Doc<"fixtures">): Promise<string> {
+  const [home, away] = await Promise.all([clubs(fixture.homeClubCode), clubs(fixture.awayClubCode)]);
+  return matchWords(home.name, away.name);
 }
 
 type KicksOff = { kickoff: number | null };
