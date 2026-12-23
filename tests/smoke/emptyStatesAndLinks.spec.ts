@@ -78,7 +78,9 @@ function shapeBreaks([menuLabel, sectionLabel]: string[]): string[] {
     });
   };
   tabsIn(menuLabel, 44);
-  tabsIn(sectionLabel, 36);
+  // In the title plate (Trades, Commissioner) a section's tabs fill it; under it they're a 36px row.
+  const inPlate = document.querySelector(`nav[aria-label="${sectionLabel}"]`)?.parentElement;
+  tabsIn(sectionLabel, inPlate && bevelled(inPlate) ? Math.round(inPlate.getBoundingClientRect().height) : 36);
   return breaks;
 }
 

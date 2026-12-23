@@ -53,6 +53,13 @@ describe("a league with no commissioner", () => {
     await setMaxTeams(ADMIN, TEST_LEAGUE_TEAMS + 2);
   });
 
+  test("S25.10 only the set-up manager's own account is sent that he is setting it up, so his page can say why he can't delete it", async () => {
+    const sent = async (email: string) => (await (await actingAs(t, email)).query(api.signIn.account.signedInAs, {}))!.leagues.map(({ settingUp }) => settingUp);
+    expect(await sent(SET_UP_BY)).toEqual([true]);
+    expect(await sent(MANAGERS[1])).toEqual([undefined]);
+    expect(await sent(ADMIN)).toEqual([undefined]);
+  });
+
   test("S01.1 the set-up manager can't name a commissioner or delete the league", async () => {
     await expectRefused(
       (await actingAs(t, SET_UP_BY)).mutation(api.leagues.leagues.nameCommissioner, { leagueId, email: MANAGERS[1] }),

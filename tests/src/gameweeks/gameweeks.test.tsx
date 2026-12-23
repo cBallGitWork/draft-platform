@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from "vitest";
 import { PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { COMMISSIONER_INVITES_PATH, COMMISSIONER_PATH, COMMISSIONER_SETTINGS_PATH, COMMISSIONER_SQUADS_PATH, HOME_PATH } from "../../../src/frame/menu";
-import { commissionerMenuWords } from "../../../src/frame/words";
+import { commissionerMenuWords, sectionTabsLabel } from "../../../src/frame/words";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
 import { adminSeeing, coCommissioned, commissioner, league, managerIn, openApp, panel, withNoPart, yourLeaguesHeading } from "../../support/src/shell.harness";
 import { BEGUN, SCORING_START, season } from "../../support/src/gameweeks.harness";
@@ -50,7 +50,8 @@ describe("the Commissioner section (S12.18)", () => {
     const app = openApp(HOME_PATH, session);
     await userEvent.click(await screen.findByRole("link", { name: commissionerMenuWords.commissioner }));
 
-    expect(await screen.findByRole("heading", { level: 1, name: GAMEWEEKS_TITLE })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: commissionerMenuWords.commissioner })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: GAMEWEEKS_TITLE })).toBeTruthy();
     expect(app.path()).toBe(COMMISSIONER_PATH);
     expect(app.gameweeks.useLeagueGameweeks).toHaveBeenCalledWith(league.leagueId);
   });
@@ -66,6 +67,19 @@ describe("the Commissioner section (S12.18)", () => {
     ];
     for (const [name, path] of tabs) expect(screen.getByRole("link", { name }).getAttribute("href")).toBe(path);
   });
+
+  // docs/design/approved/commissioner-gameweeks, commissioner-invites, commissioner-squads, settings.
+  it.each([COMMISSIONER_PATH, COMMISSIONER_INVITES_PATH, COMMISSIONER_SQUADS_PATH, COMMISSIONER_SETTINGS_PATH])(
+    "%s sits under the section's one title plate, which holds its tabs and names the league",
+    async (path) => {
+      openApp(path, commissioner);
+      const title = await screen.findByRole("heading", { level: 1 });
+      expect(title.textContent).toBe(commissionerMenuWords.commissioner);
+      const plate = within(title.parentElement!);
+      expect(plate.getByRole("navigation", { name: sectionTabsLabel })).toBeTruthy();
+      expect(plate.getByText(league.name)).toBeTruthy();
+    },
+  );
 
   it("S12.18: a manager who doesn't run the league has no Commissioner item, and opening it goes to Home", async () => {
     const app = openApp(COMMISSIONER_PATH, managerIn(league));

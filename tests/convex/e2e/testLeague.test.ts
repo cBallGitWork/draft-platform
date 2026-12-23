@@ -3,7 +3,7 @@ import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { TEST_LEAGUE_BOTS } from "../../../convex/e2e/testLeagueLimits";
 import { ROWS_PER_RUN } from "../../../convex/leagues/leagueDeletion";
-import { LEAGUES_SHOWN } from "../../../convex/leagues/leagueLimits";
+import { LEAGUES_SHOWN, USUAL_TEAMS } from "../../../convex/leagues/leagueLimits";
 import { E2E_FUNCTIONS_SETTING } from "../../../convex/outbound/deploymentSettings";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { isTestManager } from "../../../convex/shared/testManagers";
@@ -14,7 +14,7 @@ import { asAdmin } from "../../support/convex/positionsSync.harness";
 import { ADMIN, fakeResend, sentToday, signInDeployment, type SentEmail } from "../../support/convex/signIn.harness";
 import { everyJobRuns, everyRow, expectRefused, SLOW_TEST, type TestConvex } from "../../support/convex/test.harness";
 
-// Test mode's test league (spec/20 S20.27; #3087): one button makes nine bots and the admin's own
+// Test mode's test league (spec/20 S20.27; #3087): one button makes seven bots and the admin's own
 // team, the bots on auto-pick and the auto team, and a reset leaves them ready to draft again.
 
 /** One player for each team and a few over, the last ranked first. */
@@ -38,15 +38,15 @@ const onAutoPick = async () => (await draftRows()).flatMap(({ timeouts }) => tim
 const botTeams = async (leagueId: Id<"leagues">) => (await teamsIn(t, leagueId)).filter(({ managerEmail }) => managerEmail !== ADMIN);
 
 describe("seeding a test league", () => {
-  test("S20.27: it holds nine bots and the admin's own team, with him as commissioner", async () => {
+  test("S20.27: it holds seven bots and the admin's own team, with him as commissioner", async () => {
     const { leagueId, name } = await seed();
 
     expect(name).toBe("Test league 23 Dec, 5.05pm");
-    expect(await leagueRow(t, leagueId)).toMatchObject({ name, commissionerEmail: ADMIN, maxTeams: TEST_LEAGUE_BOTS + 1 });
+    expect(await leagueRow(t, leagueId)).toMatchObject({ name, commissionerEmail: ADMIN, maxTeams: USUAL_TEAMS });
     const managers = (await teamsIn(t, leagueId)).map(({ managerEmail }) => managerEmail);
-    expect(managers).toHaveLength(10);
+    expect(managers).toHaveLength(USUAL_TEAMS);
     expect(managers.filter((email) => email === ADMIN)).toHaveLength(1);
-    expect(managers.filter(isTestManager)).toHaveLength(9);
+    expect(managers.filter(isTestManager)).toHaveLength(7);
   });
 
   test("S20.27: every bot is on auto-pick and the auto team, and the admin is on neither", async () => {

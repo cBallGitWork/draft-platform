@@ -39,6 +39,8 @@ const useTestLeagues: AdminSeam["useTestLeagues"] = () => useQuery(api.admin.tes
 /** No player asks the server nothing. */
 const useAvailabilityOf: AdminSeam["useAvailabilityOf"] = (code) => useQuery(api.availability.availability.forAdmin, code === null ? "skip" : { code });
 
+const usePlayer: AdminSeam["usePlayer"] = (code) => useQuery(api.positions.playerPositions.ofPlayer, { code });
+
 /** Blank text asks the server nothing, and finds no one. */
 const useFoundPlayers: AdminSeam["useFoundPlayers"] = (text) => {
   const blank = !text.trim();
@@ -78,6 +80,7 @@ export function useLiveAdmin(): AdminSeam {
       useGameweekMatches,
       useMatchMoveLog,
       useFoundPlayers,
+      usePlayer,
       useFeeds,
       useSetByHand,
       useAvailabilityOf,

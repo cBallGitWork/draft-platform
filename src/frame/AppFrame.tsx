@@ -5,20 +5,23 @@ import { AccountLink } from "../account/AccountLink";
 import { FeedbackLink } from "../feedback/FeedbackPage";
 import { GuideLink } from "../guide/GuideLink";
 import { Continue } from "./topBar/Continue";
-import { MAIL_PATH, menuPathBesides, MY_TEAM_TRANSACTIONS_PATH, sectionAt, sectionsWith } from "./menu";
+import { MAIL_PATH, menuPathBesides, MY_TEAM_TRANSACTIONS_PATH, sectionAt, sectionsWith, type Section } from "./menu";
 import { figureWords } from "../shared/words";
 import { MainMenu, MenuTab } from "./topBar/MenuTab";
-import { TOP_BAR, TOP_BAR_ROW } from "../ui/Panel";
+import { TOP_BAR, TOP_BAR_LINK, TOP_BAR_ROW } from "../ui/Panel";
+import { PageTabsProvider } from "../ui/pageTabs";
+import { PLATE_TABS, PlateTabLink } from "../ui/PlateTabs";
 import { ProductName } from "./topBar/ProductName";
 import { SignOut } from "./topBar/SignOut";
 import type { TopBarState } from "./topBar/topBarState";
-import { CountBadge, SectionTab } from "../ui/SectionTabs";
+import { CountBadge, SECTION_TABS, SectionTab } from "../ui/SectionTabs";
 import { pendingClaimsTabLabel, sectionTabsLabel } from "./words";
 
-/** The signed-in frame: the top menu with the league it is in, Guide, Feedback, Continue, Account and Sign out, the
- *  active section's tabs under it, and the page, under the banner, if one shows. The menu holds the
- *  draft room while `draftInMenu`, the Commissioner section while `runsLeague`, and, last, the league's `rules`
- *  while the app is in one (S03.12). */
+/** The signed-in frame: the top menu with the league it is in, Continue, Guide, Feedback, Account and
+ *  Sign out, the banner, if one shows, and the page, handed the active section's tabs for its title
+ *  plate to place (ui/pageTabs.tsx). The menu holds the draft room while `draftInMenu`, the
+ *  Commissioner section while `runsLeague`, and, last, the league's `rules` while the app is in one
+ *  (S03.12). */
 export function AppFrame({
   topBar,
   onSignOut,
@@ -38,52 +41,59 @@ export function AppFrame({
   rules: { path: string; label: string } | null;
 }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const tabs = sectionAt(pathname)?.tabs ?? [];
+  const section = sectionAt(pathname);
+  const inPlate = section?.tabsInPlate === true;
+  const tabs = section && section.tabs.length > 0 ? <SectionTabs tabs={section.tabs} inPlate={inPlate} pendingClaims={topBar.pendingClaims ?? 0} /> : null;
 
   return (
     <>
-      <header className={TOP_BAR}>
-        <div className={TOP_BAR_ROW}>
-          <ProductName />
-          {leagueSwitcher}
-          <MainMenu>
-            {sectionsWith(draftInMenu, runsLeague).map((section) => (
-              <MenuTab
-                key={section.path}
-                path={section.path}
-                label={section.label}
-                unreadMail={section.path === MAIL_PATH ? topBar.unreadMail : 0}
-                current={section.path === menuPathBesides(pathname)}
-              />
-            ))}
-            {rules && <MenuTab path={rules.path} label={rules.label} />}
-          </MainMenu>
-          <span className="grow" />
-          <GuideLink />
-          <FeedbackLink />
-          <Continue next={topBar.next} />
-          <AccountLink />
-          <SignOut onSignOut={onSignOut} />
-        </div>
-        {tabs.length > 0 && (
-          <nav aria-label={sectionTabsLabel} className="flex flex-wrap bg-panel shadow-panel-top">
-            {tabs.map((tab) => {
-              // My team's Transactions tab counts the manager's pending claims (#1200).
-              const count = tab.path === MY_TEAM_TRANSACTIONS_PATH ? (topBar.pendingClaims ?? 0) : 0;
-              return (
-                <SectionTab key={tab.path} path={tab.path} label={count > 0 ? pendingClaimsTabLabel(tab.label, count) : undefined}>
-                  {tab.label}
-                  {count > 0 && <CountBadge>{figureWords(count)}</CountBadge>}
-                </SectionTab>
-              );
-            })}
-          </nav>
-        )}
+      <header className={`${TOP_BAR_ROW} ${TOP_BAR}`}>
+        <ProductName />
+        {leagueSwitcher}
+        <MainMenu>
+          {sectionsWith(draftInMenu, runsLeague).map((section) => (
+            <MenuTab
+              key={section.path}
+              path={section.path}
+              label={section.label}
+              unreadMail={section.path === MAIL_PATH ? topBar.unreadMail : 0}
+              current={section.path === menuPathBesides(pathname)}
+            />
+          ))}
+          {rules && <MenuTab path={rules.path} label={rules.label} />}
+        </MainMenu>
+        <span className="grow" />
+        <Continue next={topBar.next} />
+        <GuideLink />
+        <FeedbackLink />
+        <AccountLink />
+        <SignOut onSignOut={onSignOut} className={TOP_BAR_LINK} />
       </header>
       <main className="p-2">
         {banner}
-        <Outlet />
+        <PageTabsProvider held={tabs && { tabs, inPlate }}>
+          <Outlet />
+        </PageTabsProvider>
       </main>
     </>
+  );
+}
+
+/** A section's tabs, in its pages' title plate or in a row under it, each its own address. My
+ *  team's Transactions tab counts the manager's pending claims (#1200). */
+function SectionTabs({ tabs, inPlate, pendingClaims }: { tabs: Section["tabs"]; inPlate: boolean; pendingClaims: number }) {
+  const Tab = inPlate ? PlateTabLink : SectionTab;
+  return (
+    <nav aria-label={sectionTabsLabel} className={inPlate ? PLATE_TABS : SECTION_TABS}>
+      {tabs.map((tab) => {
+        const count = tab.path === MY_TEAM_TRANSACTIONS_PATH ? pendingClaims : 0;
+        return (
+          <Tab key={tab.path} path={tab.path} label={count > 0 ? pendingClaimsTabLabel(tab.label, count) : undefined}>
+            {tab.label}
+            {count > 0 && <CountBadge>{figureWords(count)}</CountBadge>}
+          </Tab>
+        );
+      })}
+    </nav>
   );
 }

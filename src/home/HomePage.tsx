@@ -1,7 +1,7 @@
 import { TOP_ROWS } from "../../convex/home/glance";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
-import { Loading, PAGE_STACK, PageSection, Panel, PanelNote } from "../ui/Panel";
+import { Loading, Panel, PanelNote } from "../ui/Panel";
 import { TABLE_PATH } from "../frame/menu";
 import { MatchupLink } from "../matchup/MatchupLink";
 import { Vidiprinter } from "../matchup/Vidiprinter";
@@ -16,6 +16,7 @@ import { RecapPanel } from "./Recap";
 import type { HomeSeam, LeagueHome } from "./seam";
 import { DeadlineStrip } from "./DeadlineStrip";
 import { HomeMail } from "./HomeMail";
+import { HomeSection } from "./HomeSection";
 import { RecapToCome, RunLeagueToCome } from "./ToCome";
 import { YourMatchup } from "./YourMatchup";
 import { PremierLeaguePanel, SquadNewsPanel } from "./YourPlayers";
@@ -72,19 +73,8 @@ export function HomePage({ league, seam }: { league: LeagueSummary; seam: HomeSe
   const gameweek = home?.thisGameweek?.gameweek ?? null;
   // Total points draws no head-to-heads, so there the Premier League follows the strip's gameweek.
   const matchesGameweek = gameweek ?? (home?.stage.kind === "season" ? home.stage.gameweek : null);
-  const title = (
-    <>
-      {league.name}
-      {/* Said again in the strip's first box, so read once. */}
-      {gameweek !== null && (
-        <span aria-hidden="true" className="ml-4 font-sans text-lead font-normal">
-          {gameweekShort(gameweek)}
-        </span>
-      )}
-    </>
-  );
   return (
-    <PageSection title={title} className={PAGE_STACK}>
+    <HomeSection league={league} gameweek={gameweek}>
       {home === undefined ? (
         <Loading>{loadingWords}</Loading>
       ) : (
@@ -110,7 +100,7 @@ export function HomePage({ league, seam }: { league: LeagueSummary; seam: HomeSe
           </div>
         </>
       )}
-    </PageSection>
+    </HomeSection>
   );
 }
 

@@ -96,6 +96,15 @@ export function mostStartedPosition(starts: Start[]): Position | null {
   return most?.position ?? null;
 }
 
+/** Where his newest `START_WINDOW` starts put him: how many at each position and the match of the
+ *  newest there, the most starts first. */
+export function startsByPosition(starts: Start[]): { position: Position; starts: number; newest: Start }[] {
+  const window = newestStarts(starts);
+  return [...startsAtEach(window)]
+    .map(([position, count]) => ({ position, starts: count, newest: window.find((start) => startPosition(start) === position)! }))
+    .sort((a, b) => b.starts - a.starts);
+}
+
 /** His newest `START_WINDOW` starts with `start` among them, newest first: what his row keeps. */
 export function withStart(starts: Start[], start: Start): Start[] {
   return newestStarts([...starts.filter((held) => held.fixtureCode !== start.fixtureCode), start]);

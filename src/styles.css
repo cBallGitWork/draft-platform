@@ -61,7 +61,7 @@
   --color-form-lost: #f05a50;
   --color-overridden: #c9a0ff; /* a figure the league overrode (plate.md, Marks: an overridden figure) */
   --color-card-red: #e5332a; /* a red card's mark (plate.md, Marks: match events) */
-  --color-row-lit: rgb(255 255 255 / 0.05); /* your own men lit on everyone's list (plate.md, Marks) */
+  --color-row-lit: rgb(255 255 255 / 0.05); /* your own men lit on everyone's list (plate.md, Marks), and a Guide section's row over its entries */
   --color-group-rule: #4a4d55; /* the heavier line between a table's groups, no band row (approved/club) */
   --color-points-column: rgb(255 255 255 / 0.04); /* a Pts column down its table (approved/premier-league) */
 
@@ -145,6 +145,10 @@
   /* A rule's values on a phone: the column's name beside each box, so the boxes line up down a
      row (room for "After minutes") (#271) */
   --spacing-value-label: 88px;
+  /* The top bar on the desk: the least room the league's name and the next job's button give way to,
+     each cut with an ellipsis, before the bar wraps (Panel.tsx, TOP_BAR_GIVES) */
+  --flex-basis-bar-league: 120px;
+  --flex-basis-bar-job: 96px;
   /* The league switcher: its caret, and its list of leagues on the desk */
   --spacing-caret-width: 10px;
   --spacing-caret-height: 6px;
@@ -164,6 +168,10 @@
   --grid-template-columns-card: 18.75rem minmax(0, 1fr) 21.25rem;
   /* Sign in beside its Invite only panel (approved/sign-in/1440.png) */
   --grid-template-columns-sign-in: minmax(0, 1fr) 21.25rem;
+  /* The Account page beside its Delete account panel, and a row of its You panel: the label, the box
+     or value with its button, and a note (approved/account) */
+  --grid-template-columns-account: minmax(0, 1fr) 25rem;
+  --grid-template-columns-account-row: 8.125rem auto minmax(0, 1fr);
   /* The table beside its fixtures, as the approved table picture splits them (about 5 to 2) */
   --grid-template-columns-table: minmax(0, 5fr) minmax(0, 2fr);
   --grid-template-columns-setting-row: 12.75rem minmax(0, 1fr); /* League settings' label, then its control (approved/settings) */

@@ -12,7 +12,7 @@ import { openedUser, seededLeague, seedTag } from "./seed";
 import { BOT_NAMES, TEST_LEAGUE_TEAMS } from "./testLeagueLimits";
 
 // Test mode's test league (spec/20 S20.27; #3087): the admin's own team, with him as commissioner,
-// and nine bots. Each bot is on auto-pick, so the draft waits only on the admin (draft/draftPicks.ts
+// and seven bots. Each bot is on auto-pick, so the draft waits only on the admin (draft/draftPicks.ts
 // `placePick`), and on the auto team, so he has a lineup every week and is offered no trades.
 
 const SEEDED_AT = new Intl.DateTimeFormat(LOCALE, { timeZone: LONDON_ZONE, day: "numeric", month: "short", ...TIME_PARTS });

@@ -14,15 +14,16 @@ names the [plate.md](../../docs/design/plate.md) section it draws; the values ar
 - `Panel.tsx`, `Loading`, `PanelNote`: a muted line: loading, a hint (Colour roles: muted).
 - `Panel.tsx`, `CloseButton`: the cross that closes a panel, its full tap area (Shape).
 - `Panel.tsx`, `PANEL_BODY`, `PANEL_LIST_ROW`, `PANEL_FACT_ROW`, `PAGE_STACK`, `PANEL_COLUMNS`: panels' insides and their 8px gaps (Shape).
-- `Panel.tsx`, `TOP_BAR`, `TOP_BAR_ROW`: the top bar's plate and row (Colour roles: bar; Shape).
+- `Panel.tsx`, `TOP_BAR`, `TOP_BAR_ROW`, `TOP_BAR_GIVES`, `TOP_BAR_LINK`: the top bar's plate and row, its parts cut before it wraps, and its plain links (Colour roles: bar; Shape).
+- `pageTabs.tsx`: a menu section's tabs, handed by the frame to its pages' title plates, which `PageSection` draws in the plate or under it (Shape).
 - `FindPlayerPanel.tsx`: the "Find a player" panel, a name box and the players found, each its caller's row (Shape; Controls), on the admin's dashboard and Squads.
 - `NoTeam.tsx`: a page for someone who runs no team in the league, its title and saying so (Shape; Colour roles: muted).
 - `ColumnHeads.tsx`: a data table's head band, short words with long ones as tooltips (Colour roles: column head).
 - `TickBox.tsx`: a tick box, the sunken well and drawn tick (Controls: Tick box).
 - `BesideLabel.tsx`: a label beside its one control (Controls), on Scouting's filters, the draft room's Find box and a claim's who goes.
 - `Choice.tsx`: one of a few options, butted keys (Controls: Keys).
-- `SectionTabs.tsx`: a section's butted tabs under the top bar, on the frame, the admin's dashboard and Scoring (`sectionTabClasses`, `SectionTab`), and the count after a tab's name (`CountBadge`), on Mail and Transactions (Shape; Colour roles: event).
-- `PlateTabs.tsx`: a page's tabs on its title plate after the title, the chosen one pressed (Shape), on Table and Scouting.
+- `SectionTabs.tsx`: a section's butted tabs in a row under its title plate, on the frame and the admin's dashboard (`SECTION_TABS`, `SectionTab`), or as buttons on Scoring and the Commissioner section's Settings (`SectionTabButtons`), and the count after a tab's name (`CountBadge`), on Mail and Transactions (Shape; Colour roles: event).
+- `PlateTabs.tsx`: a page's tabs on its title plate after the title, the chosen one pressed (Shape), on Table, Mail and Scouting; `PlateTabLink`, the same for tabs with their own addresses, on Trades and the Commissioner section.
 - `Confirm.tsx`: a confirm whose yes is the danger action (Colour roles: danger action; Decided: Destructive confirms).
 - `GameweekStepper.tsx`: CM's `◄ GW ►` stepper (Colour roles: stepper).
 - `OwnerName.tsx`: a player's owner, or a muted "Free agent" (Colour roles: fact, muted).
@@ -43,7 +44,7 @@ names the [plate.md](../../docs/design/plate.md) section it draws; the values ar
 
 - `action`: Continue, a page's one main button (Colour roles: action).
 - `action-idle`: the action with nothing to do, Save with nothing to save (Colour roles: action; Controls: Discard and Save).
-- `secondary-action`: Sign out, Discard, Undo (Colour roles: secondary action).
+- `secondary-action`: Discard, Undo (Colour roles: secondary action).
 - `danger-action`: the yes on a confirm that deletes or removes (Colour roles: danger action).
 - `alert-strip`: something that needs you, under its orange edge (Colour roles: alert).
 - `text-box`: a box to type in (Controls).

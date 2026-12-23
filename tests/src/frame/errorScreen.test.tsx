@@ -47,7 +47,7 @@ import {
   TRADES_PATH,
 } from "../../../src/frame/menu";
 import { READ_FAILED_LOG } from "../../../src/frame/ReadFailed";
-import { ERROR_PAGE_TITLE, readFailedWords, retryWords } from "../../../src/frame/words";
+import { ERROR_PAGE_TITLE, readFailedWords, retryWords, sectionTabsLabel } from "../../../src/frame/words";
 import { gameweeksPath } from "../../../src/gameweeks/paths";
 import { RECAP_PATH } from "../../../src/home/paths";
 import { invitesPath } from "../../../src/joining/paths";
@@ -63,7 +63,9 @@ import { frameRoute, LANDING_PATH, leaguePagesRoute } from "../../../src/routes/
 import { scoringPath } from "../../../src/scoring/paths";
 import { SIGN_IN_PATH } from "../../../src/signIn/paths";
 import { squadsPath } from "../../../src/squads/paths";
+import { findAnyWords } from "../../../src/admin/positionsTab/words";
 import { findLabel, menuWords } from "../../../src/shared/words";
+import { EMPTY_QUEUE } from "../../support/src/admin.harness";
 import { silenceConsoleError } from "../../support/console.setup";
 import type { JoiningData } from "../../support/src/joining.harness";
 import { routerPaths, routesNotReached } from "../../support/src/routerPaths";
@@ -106,6 +108,17 @@ it("says plainly that reading failed, logs it, and leads back to Your leagues", 
   expect(logged).toHaveBeenCalledWith(READ_FAILED_LOG, failure);
 
   await goBackToLeagues(app);
+});
+
+it("keeps the section's tabs, so the pages beside the failed one are a click away", async () => {
+  silenceConsoleError();
+  const app = openApp(MATCHUP_PATH, manager);
+  app.trades.useTrades.mockImplementation(() => {
+    throw new Error(serverWords);
+  });
+  await userEvent.click(await screen.findByRole("link", { name: menuWords.trades }));
+  expect(await screen.findByRole("heading", { level: 1, name: ERROR_PAGE_TITLE })).toBeTruthy();
+  expect(screen.getByRole("navigation", { name: sectionTabsLabel })).toBeTruthy();
 });
 
 // Craig, 31 Oct 2026 (#489): no guess at the cause, such as the connection, and a Retry button;
@@ -182,8 +195,11 @@ const runner = managerIn(commissioned);
  *  does before the page reads it, such as searching. */
 type Failing = { setUp?: (error: unknown) => AppSetUp; fail?: (app: App, error: unknown) => void; ask?: () => Promise<void> };
 
-/** Types a name into "Find a player", which reads the players found. */
-const searchForAPlayer = async () => userEvent.type(await screen.findByRole("searchbox", { name: findLabel }), "Saka");
+/** One player waiting for the admin, whose panel opens. */
+const ONE_WAITING = { ...EMPTY_QUEUE, unplaced: [{ code: 9, name: "Okafor", fullName: "Chidi Okafor", clubCode: 4, positions: [] }] };
+
+/** Types a name into the search box named `label`, which reads the players found. */
+const searchIn = (label: string) => async () => userEvent.type(await screen.findByRole("searchbox", { name: label }), "Saka");
 const joiningFails: Failing = { setUp: (error) => ({ joining: joiningFailing(error) }) };
 
 /** Each screen that reads, where it is, who may open it, and how to make its read fail. The top
@@ -196,7 +212,7 @@ const screensThatRead: [string, string, Session, Failing][] = [
   ["an invite link", `${JOIN_PATH}/the-token`, manager, joiningFails],
   ["Gameweeks", gameweeksPath(leagueId), runner, { fail: (app, error) => app.gameweeks.useLeagueGameweeks.mockImplementation(failing(error)) }],
   ["Squads", squadsPath(leagueId), runner, { fail: (app, error) => app.squads.useSquads.mockImplementation(failing(error)) }],
-  ["Squads' Find a player", squadsPath(leagueId), runner, { fail: (app, error) => app.squads.useFoundPlayers.mockImplementation((_leagueId, text) => (text.trim() ? failing(error)() : [])), ask: searchForAPlayer }],
+  ["Squads' Find a player", squadsPath(leagueId), runner, { fail: (app, error) => app.squads.useFoundPlayers.mockImplementation((_leagueId, text) => (text.trim() ? failing(error)() : [])), ask: searchIn(findLabel) }],
   ["Player scoring", scoringPath(leagueId), runner, { fail: (app, error) => app.scoring.useScoring.mockImplementation(failing(error)) }],
   ["League settings", settingsPath(leagueId), runner, { fail: (app, error) => app.leagueSettings.useSettings.mockImplementation(failing(error)) }],
   ["Commissioner's Gameweeks (S12.18)", COMMISSIONER_PATH, runner, { fail: (app, error) => app.gameweeks.useLeagueGameweeks.mockImplementation(failing(error)) }],
@@ -204,7 +220,8 @@ const screensThatRead: [string, string, Session, Failing][] = [
   ["Commissioner's Squads (S12.18)", COMMISSIONER_SQUADS_PATH, runner, { fail: (app, error) => app.squads.useSquads.mockImplementation(failing(error)) }],
   ["Commissioner's Settings (S12.18)", COMMISSIONER_SETTINGS_PATH, runner, { fail: (app, error) => app.leagueSettings.useSettings.mockImplementation(failing(error)) }],
   ["the admin's dashboard", ADMIN_PATH, admin, { fail: (app, error) => app.admin.useQueue.mockImplementation(failing(error)) }],
-  ["the admin's Find a player", ADMIN_PATH, admin, { fail: (app, error) => app.admin.useFoundPlayers.mockImplementation((text) => (text.trim() ? failing(error)() : [])), ask: searchForAPlayer }],
+  ["the admin's Find a player", ADMIN_PATH, admin, { fail: (app, error) => app.admin.useFoundPlayers.mockImplementation((text) => (text.trim() ? failing(error)() : [])), ask: searchIn(findAnyWords) }],
+  ["the admin's panel on a player", ADMIN_PATH, admin, { setUp: () => ({ admin: { queue: ONE_WAITING } }), fail: (app, error) => app.admin.usePlayer.mockImplementation(failing(error)) }],
   ["the admin's Scoring", ADMIN_SCORING_PATH, admin, { fail: (app, error) => app.scoring.useScoring.mockImplementation(failing(error)) }],
   ["the admin's feeds", ADMIN_FEEDS_PATH, admin, { fail: (app, error) => app.admin.useFeeds.mockImplementation(failing(error)) }],
   ["the admin's Feedback", ADMIN_FEEDBACK_PATH, admin, { fail: (app, error) => app.feedback.useFeedbackList.mockImplementation(failing(error)) }],
