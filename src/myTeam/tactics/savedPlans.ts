@@ -5,7 +5,7 @@
 // plan whose formation is no longer one of the league's presets can't be loaded, and a slot whose
 // role it no longer offers takes the player's best-star role, which the line under the toolbar says.
 
-import type { InstructionPair } from "../../../convex/lineup/instructions";
+import { SIDES, type InstructionPair } from "../../../convex/lineup/instructions";
 import { slotsSetIn } from "../../../convex/lineup/lineup";
 import { sameCell, type Cell } from "../../../convex/lineup/pitch";
 import { offersRole, roleIn } from "../../../convex/lineup/roles";
@@ -20,6 +20,18 @@ export type Plan = { name: string; slots: readonly (Cell & { role: string })[]; 
  *  the squad too, and the role played there. */
 export const planSlotsOf = (draft: EditedLineup): Plan["slots"] =>
   slotsSetIn(draft).map(({ area, lane, role }) => ({ area, lane, role: roleIn({ area, lane }, role).key }));
+
+/** The saved plan the pitch stands on as it was saved: every slot, its role and, where the plan holds
+ *  them, both instructions. What the formation window marks In use. */
+export function planOnPitch(plans: readonly Plan[], draft: EditedLineup, inForce: InstructionPair): Plan | undefined {
+  const pitch = planSlotsOf(draft);
+  return plans.find(
+    ({ slots, instructions }) =>
+      slots.length === pitch.length &&
+      slots.every((slot) => pitch.some((each) => sameCell(each, slot) && each.role === slot.role)) &&
+      (instructions === undefined || SIDES.every((side) => instructions[side] === inForce[side])),
+  );
+}
 
 /** The league's preset a plan stands in, undefined once the league no longer has it. */
 export const presetOfPlan = (plan: Plan, presets: readonly Preset[]): Preset | undefined => presetOfCells(plan.slots, presets);

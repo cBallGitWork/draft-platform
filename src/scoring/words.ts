@@ -3,13 +3,14 @@
 // (`siteScoringRefusals`, and the scoring set's reasons in convex/scoring/scoringSet.ts), and
 // reaches the screen as is.
 
-import { SLOT_POSITIONS, type SlotPosition } from "../../convex/lineup/pitch";
+import { AREAS, SLOT_POSITIONS, type Area, type SlotPosition } from "../../convex/lineup/pitch";
 import { shownPosition } from "../../convex/positions/positionTables";
 import { screenMoment } from "../../convex/shared/moments";
 import { gameweekShort, whenWords } from "../shared/when/words";
 import { gameweekWords, noNumberWords, savedFromWords } from "../rules/words";
-import { atMostWords, failedWords, figureWords, POSITION_NAMES } from "../shared/words";
+import { AREA_WORDS, atMostWords, failedWords, figureWords, POSITION_NAMES, STAT_WORD } from "../shared/words";
 import type { PerCount, Pricing, Shape } from "./editing";
+import type { RowCount } from "./scoringRows";
 
 export const liveTabWords = "Live";
 export const draftTabWords = "Not announced";
@@ -163,9 +164,51 @@ export const effectWords = (gameweek: number, at: number) => `${gameweekShort(ga
 export { withdrawWords } from "../shared/controls/words";
 export const withdrawAsked = (name: string) => ({ question: `Withdraw ${name}? It goes back to not announced and every manager gets a letter.`, yes: "Withdraw it" });
 
-/** The set being edited or in force, in the right column. */
-export const thisSetTitle = "This set";
+/** The set in force, in the right column. */
 export const inForceLabel = "In force";
 export const inForceWords = (name: string, gameweek: number) => `${name}, from ${gameweekShort(gameweek)}`;
 export const yesNoWords = (yes: boolean) => (yes ? "Yes" : "No");
 export const withdrawFailedWords = failedWords("the scoring changes weren't withdrawn");
+
+/** The Table page's Scoring tab (spec/12 S12.19; 1440-scoring.png): what a player scores in each area, read only,
+ *  for every manager. */
+export const SCORING_TAB_TITLE = "Scoring";
+/** The areas as the picture heads them, the two long ones cut short. */
+export const areaShortWords: Record<Area, string> = { ...AREA_WORDS, defensiveMidfield: "Defensive mid", attackingMidfield: "Attacking mid" };
+/** Its columns: the stat, then each area. */
+export const scoringColumns = {
+  stat: { short: STAT_WORD, long: STAT_WORD },
+  ...(Object.fromEntries(AREAS.map((area) => [area, { short: areaShortWords[area], long: AREA_WORDS[area] }])) as Record<Area, { short: string; long: string }>),
+};
+/** A row's name: "Assists", "Saves, every 3", "Minutes, 60 or more", "Minutes, 1 to 59". */
+export function scoringRowWords(name: string, count: RowCount): string {
+  switch (count.kind) {
+    case "each":
+      return name;
+    case "every":
+      return count.every === 1 ? name : `${name}, every ${count.every}`;
+    case "band":
+      if (count.to === null) return `${name}, ${count.from} or more`;
+      return count.from >= count.to ? `${name}, ${count.from}` : `${name}, ${count.from} to ${count.to}`;
+  }
+}
+/** Figures where only one holds, by the player's position: "5 or 6". */
+const orFigures = (figures: readonly number[]) => figures.map(figureWords).join(" or ");
+/** An area whose positions are worth different points: "5 or 6". */
+export const splitPointsWords = orFigures;
+/** Where a stat scores nothing, for screen readers: the screen shows the empty mark. */
+export const noPointsHereWords = "No points";
+/** What the picked row needs before it counts, and the most and least it can come to in a match. */
+export const minutesNeededWords = (minutes: readonly number[]) => `Only counts if he plays ${orFigures(minutes)} minutes.`;
+export const mostInAMatchWords = (points: readonly number[]) => `At most ${orFigures(points)} points a match.`;
+export const leastInAMatchWords = (points: readonly number[]) => `Never below ${orFigures(points)} points a match.`;
+/** Which area a player scores in (spec/14, How a rule scores), under the picked row's points. */
+export const scoresByPositionWords = "A player scores by the position he starts in: a centre-back at full-back scores as defence.";
+
+/** The set in force: when it was announced (its stored name stays off a manager's screen; Craig,
+ *  18 Nov 2026), its first gameweek, and what it changed, the rest on the scoring changes page. */
+export const THIS_SET_TITLE = "This set";
+export const thisSetLabels = { announced: "Announced", from: "In force from", changed: "Changed" } as const;
+export const changedWords = (first: string, more: number) => (more === 0 ? first : `${first}, and ${more} more`);
+export { noVersionsWords, patchNotesLinkWords } from "../shared/words";
+export { NOTHING_SCORES_DIFFERENTLY as nothingScoresDifferentlyWords } from "../../convex/scoring/patchChanges";

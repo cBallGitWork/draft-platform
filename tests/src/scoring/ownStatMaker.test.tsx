@@ -21,7 +21,7 @@ import {
   pricingWords,
   removeCategoryWords,
 } from "../../../src/scoring/words";
-import { categories, draftedRule, draftedSet, openDraft, retype, saveDraft } from "../../support/src/scoringScreen.harness";
+import { categories, draftedRule, draftedSet, openNotAnnounced, retype, saveDraft } from "../../support/src/scoringScreen.harness";
 
 const KEY = "league:tackles_clearances";
 
@@ -49,7 +49,7 @@ async function retypeWeight(part: number, text: string) {
 
 describe("making an own stat", () => {
   it("saves it with the set, listed and opened by its name, priced like any category", async () => {
-    const app = await openDraft();
+    const app = await openNotAnnounced();
     await makeTacklesAndClearances();
 
     expect(within(await categories()).getByRole("button", { name: /^Tackles \+ clearances/ })).toBeTruthy();
@@ -64,7 +64,7 @@ describe("making an own stat", () => {
   });
 
   it("takes negative weights: shots less shots on target", async () => {
-    const app = await openDraft();
+    const app = await openNotAnnounced();
     await startMaking("Shots off target", "SOFF");
     await userEvent.selectOptions(screen.getByRole("combobox", { name: partStatLabel(1) }), "Total scoring att");
     await userEvent.click(screen.getByRole("button", { name: addPartWords }));
@@ -82,7 +82,7 @@ describe("making an own stat", () => {
     ["no name", "", "T+C", ownStatProblemWords.name],
     ["no short code", "Tackles + clearances", "", ownStatProblemWords.shortCode],
   ])("refuses one with %s, saying why, and adds nothing", async (_, name, shortCode, reason) => {
-    await openDraft();
+    await openNotAnnounced();
     await startMaking(name, shortCode);
     await userEvent.click(screen.getByRole("button", { name: makeWords }));
 
@@ -91,7 +91,7 @@ describe("making an own stat", () => {
   });
 
   it("shows the server's refusal, on saving, of one named as a catalogue stat is", async () => {
-    const app = await openDraft();
+    const app = await openNotAnnounced();
     // The server's own check (#212): the form lets the name through, the save refuses it.
     app.scoring.saveDraft.mockImplementationOnce(async (scoring) => {
       try {
@@ -111,7 +111,7 @@ describe("making an own stat", () => {
   });
 
   it("refuses a weight left without a number", async () => {
-    await openDraft();
+    await openNotAnnounced();
     await startMaking("Tackles + clearances", "T+C");
     await userEvent.clear(screen.getByRole("textbox", { name: partWeightLabel(1) }));
     await userEvent.click(screen.getByRole("button", { name: makeWords }));
@@ -120,7 +120,7 @@ describe("making an own stat", () => {
   });
 
   it("offers its category again once removed on the draft patch (S14.34: only a patch removes one)", async () => {
-    const app = await openDraft();
+    const app = await openNotAnnounced();
     await makeTacklesAndClearances();
     await userEvent.click(screen.getByRole("button", { name: removeCategoryWords }));
     await userEvent.selectOptions(screen.getByRole("combobox", { name: addCategoryLabel }), "Tackles + clearances");

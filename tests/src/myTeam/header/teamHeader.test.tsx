@@ -5,11 +5,11 @@
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { AWARDS_SHOWN } from "../../../../src/myTeam/header/TeamHeader";
-import { awardsHead, awardWords, moreAwardsWords, deadlineHead, meterListLabel, formHead, gameweekShort, liveWords, autoTeamWhatWords, cancelWords, placeWords, pointsShort, tableHead, versusWords } from "../../../../src/myTeam/header/words";
+import { awardsHead, awardWords, moreAwardsWords, deadlineHead, meterListLabel, formHead, gameweekShort, liveWords, autoTeamWhatWords, cancelWords, placeWords, pointsShort, tableHead, versusWords, opponentOfWords, pickOpponentLabel } from "../../../../src/myTeam/header/words";
+import { allFormationsWords } from "../../../../src/myTeam/tactics/words";
 import { formLabel } from "../../../../src/shared/match/words";
-import { opponentTitle } from "../../../../src/myTeam/tactics/words";
 import { byeWords, leagueAverageWords, noFigureWords } from "../../../../src/myTeam/words";
-import { gamesIn } from "../../../../src/myTeam/header/teamStanding";
+import { gamesIn, standingOf } from "../../../../src/myTeam/header/teamStanding";
 import { MATCHUP_PATH } from "../../../../src/frame/menu";
 import { idOf, leagueTableOf } from "../../../../src/table/drawnTable";
 import { withByes } from "../../../support/src/table.harness";
@@ -182,8 +182,7 @@ describe("My team's header band", () => {
     fireEvent.click(away);
     const cyan = { ring: colorToken("derived"), line: colorToken("derived") };
     expect(marksInk(await screen.findByRole("button", { name: cancelWords }))).toEqual(cyan);
-    const widget = await screen.findByRole("region", { name: opponentTitle(TACTICS_GAMEWEEK) });
-    expect(marksInk(within(widget).getByRole("link"))).toEqual(cyan);
+    expect(marksInk(await screen.findByRole("button", { name: allFormationsWords }))).toEqual(cyan);
   });
 
   it("S12.25 the Away mode panel opened from a light header keeps the panel's white words", async () => {
@@ -198,59 +197,57 @@ describe("My team's header band", () => {
   });
 });
 
-describe("the Tactics tab's GW opponent widget", () => {
-  it("names the opponent as a link to the matchup, with his place, points and form", async () => {
+describe("the band's opponent", () => {
+  const band = () => screen.findByRole("group", { name: meterListLabel });
+  const opponent = (head: string = versusWords) => within(meter(head) as HTMLElement);
+
+  it("is a link to the matchup, with his place, points and form", async () => {
     openTacticsTab({ tactics: SAVED, leagueTable: TABLE });
-    const widget = await screen.findByRole("region", { name: opponentTitle(TACTICS_GAMEWEEK) });
-    expect(within(widget).getByRole("link").getAttribute("href")).toContain(MATCHUP_PATH);
-    expect(within(widget).getByText(tableHead)).toBeTruthy();
-    expect(within(widget).getByText(formHead)).toBeTruthy();
+    await band();
+    const { against } = gamesIn(TABLE, ME, TACTICS_GAMEWEEK)[0];
+    const his = standingOf(TABLE, against.kind === "team" ? against.team : "")!;
+    expect(opponent().getByRole("link").getAttribute("href")).toContain(MATCHUP_PATH);
+    expect(opponent().getByText(pointsShort(his.points)).parentElement!.textContent).toBe(`${placeWords(his.place)}, ${pointsShort(his.points)}`);
+    expect(opponent().getByRole("img").getAttribute("aria-label")).toBe(formLabel(his.form));
   });
 
-  it("in a gameweek of two games, names both opponents, each opening its own matchup, in the band too", async () => {
+  it("in a gameweek of two games, a drop-down picks which shows, each opening its own matchup", async () => {
     const table = leagueTableOf(TEAMS, { scores, gamesPerGameweek: 2 });
     openTacticsTab({ tactics: SAVED, leagueTable: table });
-    const widget = await screen.findByRole("region", { name: opponentTitle(TACTICS_GAMEWEEK) });
     const names = gamesIn(table, ME, TACTICS_GAMEWEEK).map(({ against }) => (against.kind === "team" ? against.team : ""));
     expect(names).toHaveLength(2);
-    for (const links of [within(widget).getAllByRole("link"), within(meter(versusWords) as HTMLElement).getAllByRole("link")]) {
-      expect(links.map((link) => link.textContent)).toEqual(names.map((name) => expect.stringContaining(name)));
-      for (const link of links) expect(link.getAttribute("href")).toContain(MATCHUP_PATH);
-      const [first, second] = links.map((link) => link.getAttribute("href")!);
-      expect(second).not.toBe(first);
-      expect(new URLSearchParams(second.split("?")[1]).get("game")).toBe("2");
-    }
-    expect(within(widget).getAllByText(formHead)).toHaveLength(2);
+    const picker = await screen.findByRole("combobox", { name: pickOpponentLabel(opponentOfWords(1, 2)) });
+    expect(within(picker).getAllByRole("option").map((option) => option.textContent)).toEqual(names);
+    const link = () => within(picker.closest("dt")!.nextElementSibling as HTMLElement).getByRole("link");
+    const gameOf = () => new URLSearchParams(link().getAttribute("href")!.split("?")[1]).get("game");
+
+    expect(link().textContent).toContain(names[0]);
+    const first = gameOf();
+    fireEvent.change(picker, { target: { value: "1" } });
+    expect(link().textContent).toContain(names[1]);
+    expect(gameOf()).toBe("2");
+    expect(first).not.toBe("2");
+    expect(screen.getByRole("combobox", { name: pickOpponentLabel(opponentOfWords(2, 2)) })).toBeTruthy();
   });
 
   it("shows the odd team out playing the league's average, as a link to its matchup", async () => {
     const table = leagueTableOf(TEAMS.slice(0, 3));
-    const gameweek = sittingOutIn(table);
-    openTacticsTab({ tactics: { ...SAVED, gameweek }, leagueTable: table });
-    const widget = await screen.findByRole("region", { name: opponentTitle(gameweek) });
-    expect(within(widget).getByRole("link").textContent).toContain(leagueAverageWords);
+    openTacticsTab({ tactics: { ...SAVED, gameweek: sittingOutIn(table) }, leagueTable: table });
+    await band();
+    expect(opponent().getByRole("link").textContent).toContain(leagueAverageWords);
   });
 
   it("shows the odd team out on a bye, with no matchup", async () => {
     const table = withByes(leagueTableOf(TEAMS.slice(0, 3)));
-    const gameweek = sittingOutIn(table);
-    openTacticsTab({ tactics: { ...SAVED, gameweek }, leagueTable: table });
-    const widget = await screen.findByRole("region", { name: opponentTitle(gameweek) });
-    expect(within(widget).getByText(byeWords)).toBeTruthy();
-    expect(within(widget).queryByRole("link")).toBeNull();
+    openTacticsTab({ tactics: { ...SAVED, gameweek: sittingOutIn(table) }, leagueTable: table });
+    await band();
+    expect(opponent().getByText(byeWords)).toBeTruthy();
+    expect(opponent().queryByRole("link")).toBeNull();
   });
 
   it("shows — where the team has no game in the gameweek, as before the fixtures are drawn", async () => {
     openTacticsTab({ tactics: SAVED, leagueTable: leagueTableOf(TEAMS, { scores, gameweeks: [1, 2, 3] }) });
-    const widget = await screen.findByRole("region", { name: opponentTitle(TACTICS_GAMEWEEK) });
-    expect(widget.textContent).toContain(noFigureWords);
-    expect(within(widget).queryByRole("link")).toBeNull();
+    await band();
     expect(meter(versusWords).textContent).toBe(noFigureWords);
-  });
-
-  it("isn't there in total points, where there is no opponent", async () => {
-    openTacticsTab({ tactics: SAVED, leagueTable: leagueTableOf(TEAMS, { scores, format: "totalPoints" }) });
-    await screen.findByRole("heading", { level: 1, name: ME });
-    expect(screen.queryByRole("region", { name: opponentTitle(TACTICS_GAMEWEEK) })).toBeNull();
   });
 });

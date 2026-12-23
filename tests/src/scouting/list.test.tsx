@@ -27,7 +27,7 @@ import {
 } from "../../../src/scouting/words";
 import { freeAgentWords, menuWords, noPointsYetWords, notLastSeasonWords, POSITION_NAMES } from "../../../src/shared/words";
 import { columnHeadName } from "../../../src/shared/controls/words";
-import { ARSENAL } from "../../support/convex/footballRows.harness";
+import { ARSENAL, CHELSEA } from "../../support/convex/footballRows.harness";
 import { columnHeadIn } from "../../support/src/columnHeads";
 import { HELD, lastAsk, namesShown, openOnAll, openScouting, RICE, rowOf, table } from "../../support/src/scoutingScreen.harness";
 import { NO_WAIVERS } from "../../support/src/myTeam.harness";
@@ -138,12 +138,34 @@ describe("the list", () => {
 
   it("heads each column with a short code, named by it and its full name, which shows on hover", async () => {
     await openOnAll();
-    const shown = [columns.positions, columns.name, columns.owner, columns.minutes, columns.seasonPoints, columns.goals, columns.assists, columns.shotsOnTarget];
+    const shown = [columns.positions, columns.name, columns.nextMatches, columns.owner, columns.minutes, columns.seasonPoints, columns.goals, columns.assists, columns.shotsOnTarget];
     const heads = shown.map((words) => columnHeadIn(table(), words));
     expect(within(table()).getAllByRole("columnheader")).toEqual(heads);
     // The sorted column's head adds its arrow after the short code.
     expect(heads.map((head, at) => head.textContent!.startsWith(shown[at].short))).not.toContain(false);
     expect(heads.map((head) => head.getAttribute("title"))).toEqual(shown.map((column) => column.long));
+  });
+});
+
+describe("beside each player (the approved picture)", () => {
+  const KICKOFF = Date.parse("2099-11-14T15:00:00Z");
+  const NEXT = [{ gameweek: 10, kickoff: KICKOFF, opponent: CHELSEA, home: false }];
+
+  it("shows his club's next matches straight after his name, and nothing where they aren't held", async () => {
+    await openOnAll({ ...HELD, beside: { nextFixtures: new Map([[ARSENAL.code, NEXT]]) } });
+    expect(rowOf("Rice").querySelectorAll("td")[1].textContent).toContain("CHE (A)");
+    expect(rowOf("Palmer").querySelectorAll("td")[1].textContent).not.toContain("(A)");
+  });
+
+  it("marks a man out or doubtful after his name, saying why, and nobody else", async () => {
+    await openOnAll({ ...HELD, beside: { flags: new Map([[RICE.code, { availability: "doubtful", availabilityReason: "Ankle" }]]) } });
+    expect(within(rowOf("Rice").querySelector("th")!).getByRole("img", { name: /Ankle/ })).toBeTruthy();
+    expect(within(rowOf("Saka").querySelector("th")!).queryByRole("img", { name: /Ankle/ })).toBeNull();
+  });
+
+  it("says on the title plate which season it is and how far it has gone", async () => {
+    await openOnAll({ ...HELD, beside: { season: { startYear: 2026, latest: { gameweek: 9, live: true } } } });
+    expect(screen.getByText(/2026\/27/).textContent).toContain("9");
   });
 });
 

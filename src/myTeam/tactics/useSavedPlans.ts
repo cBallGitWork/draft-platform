@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { InstructionPair } from "../../../convex/lineup/instructions";
 import type { EditedLineup, MoveRules, PresetShape, RatingsOf } from "./lineupEdits";
-import { loadedPlan, planSlotsOf, presetOfPlan } from "./savedPlans";
+import { planOnPitch, loadedPlan, planSlotsOf, presetOfPlan } from "./savedPlans";
 import type { OpenTactics, TacticsSeam } from "./seam";
 import { rolesLostWords } from "./words";
 
@@ -51,8 +51,12 @@ export function useSavedPlans({
   return {
     read,
     load,
-    /** The plan last loaded, while the pitch still stands in its preset. */
-    inUse: loadedShown !== undefined && inUse !== null && presetOfPlan(loadedShown, presets)?.name === inUse ? loadedShown.name : null,
+    /** The plan last loaded, while the pitch still stands in its preset; else one the pitch matches
+     *  as it was saved, so a line-up opened again still says which. */
+    inUse:
+      loadedShown !== undefined && inUse !== null && presetOfPlan(loadedShown, presets)?.name === inUse
+        ? loadedShown.name
+        : (planOnPitch(plans, draft, instructions)?.name ?? null),
     /** The plans whose formation the league still offers, by name. */
     loadable: plans.filter((plan) => presetOfPlan(plan, presets) !== undefined).map(({ name }) => name),
     save: (name: string) => changes.save(leagueId, name, planSlotsOf(draft), instructions),

@@ -1,8 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import type { Id } from "../../convex/_generated/dataModel";
-import { cardOpensAt } from "../../convex/playerCard/cardPoints";
 import type { CatalogueStat } from "../../convex/scoring/statCatalogueList";
-import { ShortlistAction } from "../playerCard/ShortlistAction";
+import { ScoutAction } from "./scouts/ScoutAction";
+import { ShortlistAction } from "./shortlist/ShortlistAction";
 import { MY_TEAM_TRANSACTIONS_PATH } from "../frame/menu";
 import { byRun } from "../myTeam/claims/claimGroups";
 import { useEscapeCloses } from "../shared/useEscapeCloses";
@@ -12,25 +12,21 @@ import { Per90Figures } from "./Per90Figures";
 import { PointsFigure } from "../ui/PointsFigure";
 import { WaiverAction } from "../playerCard/WaiverAction";
 import { playerCardPath } from "../playerCard/paths";
-import { ClubTag } from "../ui/ClubName";
 import { CloseButton, Panel } from "../ui/Panel";
-import { PositionChip } from "../ui/PositionChip";
-import { ShortlistStar } from "../ui/StarRating";
-import { HeldBy } from "./HeldBy";
+import { BestRole } from "./BestRole";
+import { PlayerTitle } from "./PlayerTitle";
 import type { ListedPlayer, Period, ScoutingSeam } from "./seam";
 import {
   closePanelLabel,
   compareWithAnotherWords,
   compareWithYourWords,
   figureWords,
-  noRoleFitYetWords,
   noSeasonPointsWords,
   panelMinutesWords,
   panelSeasonPointsWords,
   pickSecondWords,
   playerCardLinkWords,
   columns,
-  shortlistedLabel,
   yourClaimWords,
 } from "./words";
 
@@ -71,13 +67,13 @@ function CompareWithYours({
   );
 }
 
-const FACT_ROW ="flex items-center justify-between border-t border-panel-rule px-3 py-1";
+const FACT_ROW = "flex min-h-row items-center justify-between gap-3 border-t border-panel-rule px-3 first:border-t-0";
 
 /** The selected player's panel at the top of the right column (the approved picture; FM's player
  *  search): who he is and who holds him, his season points, his minutes over the list's period,
- *  Suits' placeholder, his figures per 90 over the period, the
- *  player card's pickup or claim and shortlist actions, Compare with another… (then a second row
- *  of the list), and his card. `pointsSeason` names last season's points, as the list does. The
+ *  the role he suits best, his figures per 90 over the period, then in one row the player card's
+ *  pickup or claim, a scout, the shortlist, Compare with another… (then a second row of the list),
+ *  and his card. `pointsSeason` names last season's points, as the list does. The
  *  cross, or Escape, closes it. */
 export function SelectedPlayer({
   leagueId,
@@ -108,19 +104,26 @@ export function SelectedPlayer({
   compareWith: (playerCode: number) => void;
   close: () => void;
 }) {
-  const main = cardOpensAt(player.positions);
+  const stars = seam.useStarsOf(leagueId, player.code);
   const minute = useMinute();
   useEscapeCloses(close);
   const title = (
-    <span className="flex items-center gap-2">
-      {main !== null && <PositionChip label={main} />}
-      <span title={player.fullName}>{player.name}</span>
-      {shortlisted && <ShortlistStar label={shortlistedLabel} />}
-      <ClubTag club={player.club} className="font-normal text-soft" />
-      <span className="font-normal">
-        <HeldBy player={player} minute={minute} />
-      </span>
-    </span>
+    <PlayerTitle player={player} shortlisted={shortlisted} minute={minute}>
+      {player.name}
+    </PlayerTitle>
+  );
+  const others = (
+    <>
+      <ScoutAction leagueId={leagueId} playerCode={player.code} gone={false} seam={seam} />
+      <ShortlistAction leagueId={leagueId} playerCode={player.code} gone={false} seam={seam} />
+      <CompareWithYours leagueId={leagueId} playerCode={player.code} seam={seam} compareWith={compareWith} />
+      <button type="button" aria-pressed={comparing} onClick={compare} className="secondary-action">
+        {compareWithAnotherWords}
+      </button>
+      <Link to={playerCardPath(leagueId, player.code)} className="ml-auto inline-flex min-h-tap items-center lg:min-h-row">
+        {playerCardLinkWords}
+      </Link>
+    </>
   );
   return (
     <Panel title={title} aside={<CloseButton label={closePanelLabel} close={close} className="font-bold lg:min-h-0" />}>
@@ -135,24 +138,16 @@ export function SelectedPlayer({
         </div>
         <div className={FACT_ROW}>
           <dt className="text-soft">{columns.roleFit.long}</dt>
-          <dd className="text-muted">{noRoleFitYetWords}</dd>
+          <dd>
+            <BestRole stars={stars} />
+          </dd>
         </div>
       </dl>
       <Per90Figures leagueId={leagueId} playerCode={player.code} stat={stat} period={period} seam={seam} />
-      <div className="flex flex-col gap-2 border-t border-panel-rule p-3">
+      <div className="flex flex-col gap-1 border-t border-panel-rule px-3 py-2 desk-controls-row">
         <YourClaim leagueId={leagueId} playerCode={player.code} seam={seam} />
-        <WaiverAction leagueId={leagueId} card={player} seam={seam} />
-        <ShortlistAction leagueId={leagueId} playerCode={player.code} gone={false} seam={seam} />
-        <div className="flex flex-wrap items-center gap-2">
-          <CompareWithYours leagueId={leagueId} playerCode={player.code} seam={seam} compareWith={compareWith} />
-          <button type="button" aria-pressed={comparing} onClick={compare} className="secondary-action">
-            {compareWithAnotherWords}
-          </button>
-        </div>
         {comparing && <p className="text-soft">{pickSecondWords(player.name)}</p>}
-        <Link to={playerCardPath(leagueId, player.code)} className="inline-flex min-h-tap items-center self-end lg:min-h-0">
-          {playerCardLinkWords}
-        </Link>
+        <WaiverAction leagueId={leagueId} card={player} seam={seam} beside={others} />
       </div>
     </Panel>
   );

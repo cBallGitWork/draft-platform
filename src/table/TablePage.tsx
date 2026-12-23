@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { gameModeOf } from "../../convex/rules/gameMode";
+import { seasonLineWords } from "../shared/when/words";
 import { FormChips } from "../ui/FormChips";
 import { standingOf } from "../myTeam/header/teamStanding";
 import { tenthsFigure } from "../shared/figures";
@@ -13,26 +15,26 @@ import { Loading, PAGE_STACK, PageSection, Panel, PANEL_COLUMNS, PanelNote } fro
 import { PlateTabs } from "../ui/PlateTabs";
 import { CupBracket } from "./CupBracket";
 import { FixturesPanel } from "./FixturesPanel";
+import { FIRST_TAB, tableTabLink } from "./paths";
 import type { LeagueTable, TableScreenSeam } from "./seam";
 import {
   afterWords,
   columns,
-  COMPETITIONS,
-  competitionsLabel,
-  competitionWords,
   differenceWords,
   figureWords,
   loadingWords,
   noResultsWords,
   provisionalWords,
-  seasonLineWords,
   TABLE_PAGE_TITLE,
+  TABLE_TABS,
   TABLE_TITLE,
+  tableTabsLabel,
+  tableTabWords,
   TOTAL_POINTS_COLUMNS,
   TOTAL_POINTS_PAGE_TITLE,
   unscoredWords,
   yourTeamWords,
-  type Competition,
+  type TableTab,
 } from "./words";
 
 type Column = keyof typeof columns;
@@ -52,18 +54,28 @@ const DESK_ONLY: readonly Column[] = ["won", "drawn", "lost", "pointsFor", "poin
  *  leaves out what it has no room for. */
 const cellClasses = (column: Column) => cellClassOf(column === "team" || column === "form", DESK_ONLY.includes(column));
 
+/** Each format's tabs: total points has no cup. */
+const TABS_OF: Record<LeagueTable["format"], readonly TableTab[]> = {
+  headToHead: TABLE_TABS,
+  totalPoints: ["league", "scoring"],
+};
+
 /** The league's table and fixtures (spec/12, spec/09; docs/design/approved/table/), for anyone in
- *  it. Head-to-head: League and Cup tabs on the title plate, the competition on the left and the
- *  fixtures of one gameweek at a time on the right, kept as the tabs switch. Total points: the
- *  table alone, titled Table. */
-export function TablePage({ league, seam }: { league: LeagueSummary; seam: TableScreenSeam }) {
+ *  it, `asked` the tab its address names. Head-to-head: League and Cup tabs on the title plate, the
+ *  competition on the left and the fixtures of one gameweek at a time on the right, kept on theirs
+ *  as the tabs switch. Total points: the table alone, titled Table. In both, the Scoring tab (S12.19)
+ *  shows `scoring`, the scoring feature's own panels, which read nothing until it is open. */
+export function TablePage({ league, seam, scoring, asked = FIRST_TAB }: { league: LeagueSummary; seam: TableScreenSeam; scoring: ReactNode; asked?: TableTab }) {
   const leagueTable = seam.useLeagueTable(league.leagueId);
-  const [competition, choose] = useState<Competition>("league");
+  const navigate = useNavigate();
   const totalPoints = leagueTable !== undefined && !gameModeOf(leagueTable).hasMatchups;
+  const tabs = leagueTable === undefined ? TABLE_TABS : TABS_OF[leagueTable.format];
+  const tab = tabs.includes(asked) ? asked : FIRST_TAB;
+  const onScoring = tab === "scoring";
   const aside = leagueTable && (
     <>
-      {!totalPoints && <CompetitionTabs chosen={competition} choose={choose} />}
-      {leagueTable.season !== null && (
+      <PlateTabs label={tableTabsLabel} tabs={tabs} words={tableTabWords} chosen={tab} choose={(to) => void navigate(tableTabLink(to))} />
+      {leagueTable.season !== null && !onScoring && (
         <span className="self-center text-soft">{seasonLineWords(leagueTable.season, latestOf(leagueTable.results))}</span>
       )}
     </>
@@ -73,18 +85,17 @@ export function TablePage({ league, seam }: { league: LeagueSummary; seam: Table
       {leagueTable === undefined ? (
         <Loading>{loadingWords}</Loading>
       ) : (
-        <div className={totalPoints ? PANEL_COLUMNS : "grid items-start gap-2 lg:grid-cols-table"}>
-          {totalPoints || competition === "league" ? <StandingsPanel leagueTable={leagueTable} mine={league.teamName} /> : <CupBracket />}
-          {!totalPoints && <FixturesPanel league={league} seam={seam} leagueTable={leagueTable} />}
-        </div>
+        <>
+          {onScoring && scoring}
+          {/* Hidden, not gone, under Scoring, so the fixtures stay on their gameweek. */}
+          <div hidden={onScoring} className={totalPoints ? PANEL_COLUMNS : "grid items-start gap-2 lg:grid-cols-table"}>
+            {tab === "cup" ? <CupBracket /> : <StandingsPanel leagueTable={leagueTable} mine={league.teamName} />}
+            {!totalPoints && <FixturesPanel league={league} seam={seam} leagueTable={leagueTable} />}
+          </div>
+        </>
       )}
     </PageSection>
   );
-}
-
-/** League and Cup, butted on the title plate after the title (the approved picture). */
-function CompetitionTabs({ chosen, choose }: { chosen: Competition; choose: (competition: Competition) => void }) {
-  return <PlateTabs label={competitionsLabel} tabs={COMPETITIONS} words={competitionWords} chosen={chosen} choose={choose} />;
 }
 
 /** The latest gameweek with results, and whether its points may still move. */
@@ -121,7 +132,7 @@ function StandingsPanel({ leagueTable, mine }: { leagueTable: LeagueTable; mine:
         <ColumnHeads columns={columns} shown={shown} classOf={cellClasses} />
         <tbody>
           {table.map((row, index) => (
-            <tr key={row.teamId} aria-current={row.teamName === mine || undefined} className="h-row border-t border-panel-rule aria-current:shadow-current-edge">
+            <tr key={row.teamId} aria-current={row.teamName === mine || undefined} className="h-row border-t border-panel-rule aria-current:bg-row-lit aria-current:shadow-current-edge">
               {shown.map((column) => (
                 <TableCell key={column} column={column} row={row} position={index + 1} mine={row.teamName === mine} leagueTable={leagueTable} />
               ))}
@@ -157,7 +168,7 @@ function TableCell({ column, row, position, mine, leagueTable }: { column: Colum
     case "pointsAgainst":
       return <td className={className}>{tenthsFigure(row[column])}</td>;
     case "points":
-      return <td className={`${className} font-bold text-figure`}>{figureWords(row.points)}</td>;
+      return <td className={`${className} bg-row-lit font-bold text-figure`}>{figureWords(row.points)}</td>;
     case "form": {
       const standing = standingOf(leagueTable, row.teamName);
       return (

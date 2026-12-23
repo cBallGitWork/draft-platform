@@ -11,6 +11,10 @@ export const DESK_ONLY_CELL = "hidden sm:table-cell";
 export const cellClassOf = (left: boolean, deskOnly = false) =>
   `px-2 align-middle ${left ? "text-left" : "text-right"}${deskOnly ? ` ${DESK_ONLY_CELL}` : ""}`;
 
+/** The column sorted by, picked out down the table (Scouting's approved pictures): its head a shade
+ *  lighter, and its cells lit. */
+export const SORTED = { head: "bg-soft", cell: "bg-row-lit" } as const;
+
 /** A column's head words: the short one is shown, the long one is its tooltip, and both are its
  *  accessible name (columnHeadName). */
 export type ColumnWords = { short: string; long: string };

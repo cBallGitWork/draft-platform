@@ -37,7 +37,7 @@ export async function openDraftTab() {
   await userEvent.click(screen.getByRole("button", { name: new RegExp(`^${draftTabWords}`) }));
 }
 /** The editor opened on the changes not announced, where everything about a category changes. */
-export async function openDraft(data: ScoringData = {}) {
+export async function openNotAnnounced(data: ScoringData = {}) {
   const app = openScoring(data);
   await openDraftTab();
   return app;

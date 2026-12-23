@@ -10,8 +10,11 @@ import type { Stats } from "../../../convex/stats/statTotals";
 import { pickUpWords } from "../../../src/playerCard/words";
 import { playerCardPath } from "../../../src/playerCard/paths";
 import { freeAgentWords, noPointsYetWords } from "../../../src/shared/words";
+import { roleName } from "../../../convex/lineup/roles";
+import { sendScoutWords } from "../../../src/scouting/scouts/words";
 import {
   closePanelLabel,
+  columns,
   compareWithYourWords,
   noFigureWords,
   notRankedWords,
@@ -79,6 +82,15 @@ describe("selecting a player", () => {
     expect(app.scouting.waiverChanges.pickUp).toHaveBeenCalledWith(league.leagueId, RICE.code, null);
     await userEvent.click(within(panel).getByRole("button", { name: addToShortlistWords }));
     expect(app.scouting.shortlistChanges.add).toHaveBeenCalledWith(league.leagueId, RICE.code);
+  });
+
+  it("offers a scout on him, and shows the role he suits best once his stars show", async () => {
+    const app = openScouting({ ...WITH_FIGURES, scouts: { stars: new Map([[RICE.code, [{ area: "midfield", role: "ballWinner", stars: 2 }, { area: "midfield", role: "boxToBox", stars: 4 }]]]) } });
+    await userEvent.click(await screen.findByRole("button", { name: selectPlayerLabel("Rice", "CDM") }));
+    const panel = panelOf("DM");
+    expect(factIn(panel, columns.roleFit.long).textContent).toContain(roleName("boxToBox"));
+    await userEvent.click(within(panel).getByRole("button", { name: new RegExp(`^${sendScoutWords}`) }));
+    expect(app.scouting.sendScout).toHaveBeenCalledWith(league.leagueId, RICE.code);
   });
 
   it("links to his card, and ✕ closes the panel", async () => {

@@ -1,7 +1,6 @@
 import { v, type Infer } from "convex/values";
 import { clubRecord } from "../schema";
 import { roleLine, roleLineOf } from "../scoring/breakdownShape";
-import { categoryName } from "../scoring/categories";
 import { scoreMatch } from "../scoring/scoring";
 import type { ScoringSet } from "../scoring/scoringSet";
 import { MINUTES_STAT } from "../stats/matchRecords";
@@ -9,6 +8,7 @@ import type { Position } from "../positions/positionTables";
 import type { Line } from "../shared/lineNames";
 import type { Cell } from "./pitch";
 import { rolesFor, type Formation } from "./roles";
+import { roleStatName } from "./roleStatWords";
 
 // The role card's shape and pricing (spec/05 Roles; #848), apart from its query (roleCard.ts) so the
 // preview and the screen's tests build a card as the server does. Every match is priced at the
@@ -64,7 +64,7 @@ export type MatchToPrice = Pick<CardMatch, "gameweek" | "pastSeason" | "opponent
 /** The slot's roles a player with these positions may take (spec/05 `S05.29`) as the card lists
  *  them, what each rewards and punishes read from `set`. */
 export function cardRolesOf(cell: Cell, formation: Formation, positions: readonly Position[], set: ScoringSet): RoleCard["roles"] {
-  const named = (parts: readonly { stat: string }[]) => parts.map(({ stat }) => categoryName(stat, set.ownStats));
+  const named = (parts: readonly { stat: string }[]) => parts.map(({ stat }) => roleStatName(stat, set.ownStats));
   return rolesFor(cell, formation, positions).map(({ key, name, description, rewards, costs, notTested }) => {
     const scored = set.roles?.find((each) => each.role === key);
     return {

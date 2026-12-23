@@ -5,7 +5,7 @@ import { DEFAULT_ROLES, rolesOfSlot } from "../../../../convex/lineup/roles";
 import type { Position } from "../../../../convex/positions/positionTables";
 import { swapped, type EditedLineup } from "../../../../src/myTeam/tactics/lineupEdits";
 import { reshaped } from "../../../../src/myTeam/tactics/reshape";
-import { loadedPlan, planSlotsOf, presetOfPlan, type Plan } from "../../../../src/myTeam/tactics/savedPlans";
+import { loadedPlan, planOnPitch, planSlotsOf, presetOfPlan, type Plan } from "../../../../src/myTeam/tactics/savedPlans";
 
 // Saved plans (spec/05, Saved plans; #992): saving keeps the formation and every slot's role, never
 // players; loading reshapes keeping the players, as a preset does, each slot on the plan's role;
@@ -34,6 +34,26 @@ describe("saving a plan", () => {
     const slots = planSlotsOf(IN_A_442);
     expect(slots).toEqual(FOUR_FOUR_TWO.cells.map((cell) => ({ ...cell, role: DEFAULT_ROLES[positionOfSlot(cell)][0].key })));
     expect(slots.some((slot) => "playerCode" in slot)).toBe(false);
+  });
+});
+
+describe("the plan the pitch stands on", () => {
+  const pair = { attacking: "playOutFromTheBack", defensive: "keepItTightEarly" };
+  const balanced: Plan = { name: "Balanced", slots: planSlotsOf(IN_A_442), instructions: pair };
+
+  it("is the one with the pitch's slots, roles and instructions", () => {
+    expect(planOnPitch([PRESS, balanced], IN_A_442, pair)).toBe(balanced);
+  });
+
+  it("is none once a role or an instruction differs", () => {
+    const [first, ...rest] = balanced.slots;
+    expect(planOnPitch([{ ...balanced, slots: [{ ...first, role: "another" }, ...rest] }], IN_A_442, pair)).toBeUndefined();
+    expect(planOnPitch([balanced], IN_A_442, { ...pair, attacking: "shootOnSight" })).toBeUndefined();
+  });
+
+  it("asks nothing of the instructions of a plan saved before them", () => {
+    const { instructions: _, ...older } = balanced;
+    expect(planOnPitch([older], IN_A_442, pair)).toEqual(older);
   });
 });
 
