@@ -29,6 +29,7 @@ import {
   THIS_SET_TITLE,
 } from "../../../src/scoring/words";
 import { FIXTURES_TITLE, tableTabsLabel, tableTabWords } from "../../../src/table/words";
+import { statColumns } from "../../../src/shared/words";
 import { dateWords, gameweekWords } from "../../../src/shared/when/words";
 import { nextGameweekLabel } from "../../../src/shared/controls/words";
 import { expectColumnHeads } from "../../support/src/columnHeads";
@@ -41,10 +42,12 @@ const tabNames = () => within(screen.getByRole("group", { name: tableTabsLabel }
 /** The picked stat's panel, as label and points. */
 const lines = (name: string) => region(name).getAllByRole("term").map((term) => [term.textContent, term.nextElementSibling!.textContent]);
 
+const CLEAN_SHEETS = statColumns.cleanSheets.long;
+const CHANGE = "Penalties missed: 1 → −1";
 const YESTERDAY = Date.now() - DAY_MS;
 const FIX = { name: "26_27.1", kind: "fix", announcedAt: YESTERDAY, takesEffectAt: YESTERDAY } as const;
 const PATCH = { name: "26_27.2", kind: "patch", announcedAt: YESTERDAY, takesEffectAt: Date.now() + WEEK_MS } as const;
-const versions: ScoringVersion[] = [
+const setVersions: ScoringVersion[] = [
   { ...FIX, id: "one" as Id<"siteScoring">, fromGameweek: 9 },
   { ...PATCH, id: "two" as Id<"siteScoring">, fromGameweek: 11 },
 ];
@@ -101,10 +104,10 @@ describe("S12.19 the Scoring tab", () => {
     expect(goals.getAttribute("aria-pressed")).toBe("true");
     expect(region("Goals scored").getByText(scoresByPositionWords)).toBeTruthy();
 
-    await userEvent.click(screen.getByRole("button", { name: "Clean sheets" }));
+    await userEvent.click(screen.getByRole("button", { name: CLEAN_SHEETS }));
     expect(goals.getAttribute("aria-pressed")).toBe("false");
-    expect(lines("Clean sheets")).toHaveLength(6);
-    expect(region("Clean sheets").getByText(minutesNeededWords([60]))).toBeTruthy();
+    expect(lines(CLEAN_SHEETS)).toHaveLength(6);
+    expect(region(CLEAN_SHEETS).getByText(minutesNeededWords([60]))).toBeTruthy();
 
     const saves = scoringRowWords("Saves", { kind: "every", every: 3 });
     await userEvent.click(within(screen.getByRole("button", { name: saves }).closest("tr")!).getAllByRole("cell")[0]);
@@ -121,9 +124,9 @@ describe("S12.19 the Scoring tab", () => {
   });
 
   it("names the set in force, not one to come: when it was announced, from when, and what it changed", async () => {
-    openApp(SCORING_ADDRESS, manager, { scoring: { view: { ...ADMINS_VIEW, versions } }, patches: { notes: notesOf(["Penalties missed: 2 → −2", "Assists: 2 → 3"]) } });
+    openApp(SCORING_ADDRESS, manager, { scoring: { view: { ...ADMINS_VIEW, versions: setVersions } }, patches: { notes: notesOf([CHANGE, "Assists: 2 → 3"]) } });
     await screen.findByRole("region", { name: THIS_SET_TITLE });
-    expect(lines(THIS_SET_TITLE).map(([, value]) => value)).toEqual([dateWords(FIX.announcedAt), "GW9", changedWords("Penalties missed: 2 → −2", 1)]);
+    expect(lines(THIS_SET_TITLE).map(([, value]) => value)).toEqual([dateWords(FIX.announcedAt), "GW9", changedWords(CHANGE, 1)]);
     // Its stored name stays off a manager's screen (Craig, 18 Nov 2026).
     expect(screen.queryByText(new RegExp(FIX.name))).toBeNull();
     expect(region(THIS_SET_TITLE).getByRole("link", { name: patchNotesLinkWords }).getAttribute("href")).toBe(PATCH_NOTES_PATH);

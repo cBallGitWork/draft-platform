@@ -7,6 +7,7 @@ import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
 import { ASSISTS, GOALS, SAVES } from "../../../convex/scoring/statKeys";
 import type { Rule, Scoring } from "../../../src/scoring/editing";
 import { scoringRows, type ScoringRow } from "../../../src/scoring/scoringRows";
+import { statColumns, statNames } from "../../../src/shared/words";
 import { LIMITED_BANDS } from "../../support/src/scoring.harness";
 
 const rowsOf = (...rules: Rule[]) => scoringRows({ ...FIRST_SCORING, rules } as Scoring);
@@ -21,15 +22,15 @@ describe("the rows", () => {
     expect(scoringRows(FIRST_SCORING).map(({ name, count }) => [name, count])).toEqual([
       ["Goals scored", { kind: "each" }],
       ["Assists", { kind: "each" }],
-      ["Clean sheets", { kind: "each" }],
+      [statColumns.cleanSheets.long, { kind: "each" }],
       ["Minutes", { kind: "band", from: 60, to: null }],
       ["Minutes", { kind: "band", from: 1, to: 59 }],
       ["Saves", { kind: "every", every: 3 }],
       ["Penalties saved", { kind: "each" }],
       ["Penalties missed", { kind: "each" }],
-      ["Goals conceded", { kind: "every", every: 2 }],
-      ["Yellow cards", { kind: "each" }],
-      ["Red cards", { kind: "each" }],
+      [statNames.goalsConceded, { kind: "every", every: 2 }],
+      [statColumns.yellowCards.long, { kind: "each" }],
+      [statColumns.redCards.long, { kind: "each" }],
       ["Own goals", { kind: "each" }],
     ]);
   });
@@ -43,7 +44,7 @@ describe("the rows", () => {
     expect(new Set(rows.map(({ key }) => key)).size).toBe(rows.length);
   });
 
-  it("give each area its points, an area with no band reached nothing", () => {
+  it("give each area its points, an area that reaches none of its bands nothing", () => {
     const [twelve, ten] = rowsOf(LIMITED_BANDS);
     expect(worth(twelve)).toEqual([0, 2, 2, 2, 2, 2]);
     expect(worth(ten)).toEqual([0, 2, 0, 0, 0, 0]);
