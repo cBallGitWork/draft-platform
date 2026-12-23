@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { PICK_GAP_MS } from "../../../convex/draft/draftClock";
 import { tellUpNext } from "../../../convex/draft/draftLetters";
+import { draftOf } from "../../../convex/draft/draftRow";
 import { startAfterDraft } from "../../../convex/gameweeks/scoringStart";
-import { DRAFT_OVER_SUBJECT, UP_NEXT_SUBJECT } from "../../../convex/mail/draftLetterWords";
+import { DRAFT_OVER_SUBJECT, draftStoppedLetter, UP_NEXT_SUBJECT } from "../../../convex/mail/draftLetterWords";
 import { LEAGUE_JOB_FAILED, type LeagueJob } from "../../../convex/shared/feedSchedule";
 import { draftSteps, FIRST_PICK_MS, midfielder } from "../../support/convex/draft.harness";
 import { ARSENAL, insertClubs, insertPlayers } from "../../support/convex/footballRows.harness";
@@ -85,6 +86,16 @@ describe("a pick's clock that can't start", () => {
     await pass(PICK_GAP_MS);
     expect(await read()).toMatchObject({ status: "over", picksMade: 2 });
   });
+});
+
+test("S04.36: a failure whose team can't be read still pauses the draft, and the letter names only the pick", async () => {
+  await pick(ANN, 101);
+  await t.run((ctx) => ctx.db.delete("teams", teams[1]));
+  await pass(PICK_GAP_MS);
+  const draft = await t.run((ctx) => draftOf(ctx, leagueId));
+  expect(draft?.clock).toMatchObject({ pick: 2, paused: { at: Date.now() } });
+  expect(await pausedLetters(COMMISSIONER)).toMatchObject([draftStoppedLetter(2)]);
+  expect(adminEmails("pickClock")).toHaveLength(1);
 });
 
 describe("a draft that can't end", () => {

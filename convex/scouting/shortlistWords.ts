@@ -12,11 +12,12 @@ export const shortlistRefusals = {
   full: (most: number) => `A shortlist holds at most ${most} players. Take one off first.`,
 };
 
-/** To a manager whose shortlist holds a player just released to free agency, released by `who`. */
-export function shortlistedReleasedLetter(playerName: string, teamName: string, who: string): Words {
+/** To a manager whose shortlist holds a player just released to free agency, released by `who`;
+ *  `gone` once he has left the Premier League (S15.3). */
+export function shortlistedReleasedLetter(playerName: string, teamName: string, who: string, gone?: DropWent["gone"]): Words {
   return {
-    subject: `${playerName}, on your shortlist, is a free agent`,
-    body: letGoBody(who, playerName, teamName),
+    subject: gone ? `${playerName}, on your shortlist, was removed from ${teamName}` : `${playerName}, on your shortlist, is a free agent`,
+    body: letGoBody(who, playerName, teamName, gone),
   };
 }
 

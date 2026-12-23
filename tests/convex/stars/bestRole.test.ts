@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { DEFAULT_ROLES } from "../../../convex/lineup/roles";
 import { bestRoleIn, droppedRole } from "../../../convex/stars/bestRole";
 import { NO_DATA, UNSURE, type RoleStars } from "../../../convex/stars/starsShape";
-import { presetNamed } from "../../support/convex/lineup.harness";
+import { presetCells } from "../../support/convex/lineup.harness";
 import { ATTACK } from "../../support/convex/teamPoints.harness";
 
 // The role a player dropped into a slot starts on (spec/05 Roles; Craig, 1 Nov 2026): his most
@@ -12,7 +12,6 @@ const NUMBER_TEN = { area: "attackingMidfield", lane: "centre" } as const;
 const CENTRE_BACK = { area: "defence", lane: "centre" } as const;
 const [POACHER, TARGET_MAN, PRESSING_FORWARD] = DEFAULT_ROLES.ST;
 const up = (role: string, stars: RoleStars["stars"], area: RoleStars["area"] = "attack"): RoleStars => ({ area, role, stars });
-const cellsOf = (name: string) => presetNamed(name).cells;
 
 describe("his best role in a slot", () => {
   test("the one he has the most stars for", () => {
@@ -37,7 +36,7 @@ describe("his best role in a slot", () => {
 });
 
 describe("the role he is saved on when dropped", () => {
-  const FOUR_FOUR_TWO = cellsOf("4-4-2");
+  const FOUR_FOUR_TWO = presetCells("4-4-2");
 
   test("his best role's key", () => {
     expect(droppedRole(ATTACK, FOUR_FOUR_TWO, [up(TARGET_MAN.key, 4)], ["ST"])).toBe(TARGET_MAN.key);
@@ -50,7 +49,7 @@ describe("the role he is saved on when dropped", () => {
 
   test("a centre-back best as a sweeper starts on it only in a back three", () => {
     const sweeperBest = [up("sweeper", 5, "defence"), up("noNonsenseCentreBack", 3, "defence")];
-    expect(droppedRole(CENTRE_BACK, cellsOf("3-5-2"), sweeperBest, ["CB"])).toBe("sweeper");
+    expect(droppedRole(CENTRE_BACK, presetCells("3-5-2"), sweeperBest, ["CB"])).toBe("sweeper");
     expect(droppedRole({ area: "defence", lane: "leftCentre" }, FOUR_FOUR_TWO, sweeperBest, ["CB"])).toBe("noNonsenseCentreBack");
   });
 
@@ -60,7 +59,7 @@ describe("the role he is saved on when dropped", () => {
     expect(droppedRole(ATTACK, FOUR_FOUR_TWO, [up(POACHER.key, 5)], ["CAM", "SS"])).toBeUndefined();
     const wide = { area: "attackingMidfield", lane: "left" } as const;
     const pressingBest = [up("pressingWinger", 5, "attackingMidfield"), up("dribbler", 2, "attackingMidfield")];
-    expect(droppedRole(wide, cellsOf("4-2-3-1"), pressingBest, ["WM"])).toBe("dribbler");
-    expect(droppedRole(wide, cellsOf("4-2-3-1"), pressingBest, ["W"])).toBe("pressingWinger");
+    expect(droppedRole(wide, presetCells("4-2-3-1"), pressingBest, ["WM"])).toBe("dribbler");
+    expect(droppedRole(wide, presetCells("4-2-3-1"), pressingBest, ["W"])).toBe("pressingWinger");
   });
 });

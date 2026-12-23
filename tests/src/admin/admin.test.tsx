@@ -21,12 +21,9 @@ import {
   confirmLabel,
   changesTitle,
   findHint,
-  findLabel,
-  findTitle,
   flagAfterLabel,
   flaggedTitle,
   flaggedWords,
-  foundListLabel,
   labelWords,
   loadingWords,
   newSigningsTitle,
@@ -44,12 +41,12 @@ import {
   setLabel,
   setWords,
   switchModeWords,
-  waitingHint,
+  waitingHints,
   waitingTitle,
   noAreaWords,
   unplacedAreaLabel,
 } from "../../../src/admin/words";
-import { AREA_WORDS } from "../../../src/shared/words";
+import { AREA_WORDS, findLabel, findTitle, foundListLabel } from "../../../src/shared/words";
 import { refusals } from "../../../convex/shared/leagueAccess";
 
 const ARSENAL = { code: 3, name: "Arsenal", colours: { primary: "#E50107", secondary: "#FFFFFF", pattern: "plain" as const } };
@@ -117,7 +114,14 @@ describe("the queue", () => {
 
   it("the starts-waiting hint names the server's starts at a place, in words", () => {
     expect(STARTS_FOR_A_POSITION).toBe(3);
-    expect(waitingHint).toBe("A position needs three starts there. It counts once you approve it."); // one-home-ok: pins the hint word for word
+    expect(waitingHints.proposals).toBe("A position needs three starts there. It counts once you approve it."); // one-home-ok: pins the hint word for word
+  });
+
+  it("S06.14 the starts-waiting hint is true for the way in use: used straight away, nothing says it needs approving", async () => {
+    openDashboard({ queue: { ...EMPTY_QUEUE, approveMode: "countAtOnce" } });
+    const waiting = await screen.findByRole("region", { name: waitingTitle });
+    expect(within(waiting).getByText("A position needs three starts there. It counts straight away.")).toBeTruthy(); // one-home-ok: pins the hint word for word
+    expect(within(waiting).queryByText(waitingHints.proposals)).toBeNull();
   });
 
   it("says so when nothing waits", async () => {
@@ -165,7 +169,7 @@ describe("settings", () => {
     const newcastleGone = { ...DATA.queue!, clubs: [LEEDS, ARSENAL] };
     app.admin.useQueue.mockReturnValue(newcastleGone);
     // The fake queue isn't live, so another change on the dashboard has it read the queue again.
-    await userEvent.click(screen.getByRole("button", { name: switchModeWords.countAtOnce }));
+    await userEvent.click(screen.getByRole("radio", { name: switchModeWords.countAtOnce }));
     await waitFor(() => expect(app.admin.useQueue).toHaveLastReturnedWith(newcastleGone));
 
     const menu = screen.getByRole("combobox", { name: clubLabel }) as HTMLSelectElement;
@@ -196,9 +200,10 @@ describe("settings", () => {
     expect((await screen.findByRole("alert")).textContent).toBe(thresholdRefusals.removeAfter);
   });
 
-  it("switches how starts count, to the other way", async () => {
+  it("shows which way positions from starts are used, and switches to the other way", async () => {
     const app = openDashboard();
-    await userEvent.click(await screen.findByRole("button", { name: switchModeWords.countAtOnce }));
+    expect((await screen.findByRole("radio", { name: switchModeWords.proposals }) as HTMLInputElement).checked).toBe(true);
+    await userEvent.click(screen.getByRole("radio", { name: switchModeWords.countAtOnce }));
     expect(app.admin.setApproveMode).toHaveBeenCalledExactlyOnceWith("countAtOnce");
   });
 });

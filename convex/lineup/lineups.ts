@@ -168,7 +168,7 @@ async function checkedPositions(
   nameOf: NameOf,
 ): Promise<{ kept: number[]; positions: PlayerPositions }> {
   const { positions, mode } = await lineupPlayersIn(ctx, leagueId, rules, namedCodes(lineup));
-  const { problems, kept } = withUnmovedSetAside(lineupProblems(lineup, positions, rules, mode), lineup.starters, existing, fromGameweek);
+  const { problems, kept } = withUnmovedSetAside(lineupProblems(lineup, positions, { ...rules, mode }), lineup.starters, existing, fromGameweek);
   if (problems.length > 0) refuse(problems.map((problem) => problemWords(problem, nameOf)).join(" "));
   return { kept, positions };
 }
@@ -251,7 +251,7 @@ export async function pickFirstLineupAgain(ctx: MutationCtx, leagueId: Id<"leagu
   const { positions, mode } = await lineupPlayersIn(ctx, leagueId, rules, squad);
   const keptOnBench = row === null ? new Set<number>() : keptOnBenchOf(row, squad, positions);
   const starsOf = await starsLookupIn(ctx, squad, gameModeOf(rules));
-  const picked = withDroppedRoles(firstLineup(squad, positions, rules, keptOnBench, mode), starsOf, positions, row?.starters);
+  const picked = withDroppedRoles(firstLineup(squad, positions, { ...rules, mode }, keptOnBench), starsOf, positions, row?.starters);
   // Replacing its own row, it picks only the players: the rest of that row is left as it was.
   await writeRowFor(ctx, leagueId, teamId, fromGameweek, row, (replacing) =>
     replacing === null

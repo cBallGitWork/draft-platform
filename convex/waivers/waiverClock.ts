@@ -16,8 +16,9 @@ import { heldWaiverClock, lockCandidates, type HeldWaiverClock } from "./runsAhe
 // score changes, as before.
 
 /** The waiver runs' times for any minute of the hour starting at `hour`: the league's runs under
- *  the rules in force, as the run reads them (S03.11), its deadlines, which gameweeks that can be the latest begun in the hour
- *  are under way, and its bid orders. For anyone with a part in the league. */
+ *  the rules in force, as the run reads them, and those a change brings in later (S03.11), its
+ *  deadlines, which gameweeks that can be the latest begun in the hour are under way, and its bid
+ *  orders. For anyone with a part in the league. */
 export const clockOf = query({
   args: { leagueId: v.id("leagues"), hour: v.number() },
   returns: heldWaiverClock,
@@ -27,20 +28,24 @@ export const clockOf = query({
   },
 });
 
-/** The league's bid orders, first first: the one in force before any gameweek has begun, and each
- *  different one from the gameweek whose deadline brings it in (S03.11). Pure. */
-function ordersOf(season: SeasonRules, deadlines: LeagueDeadlines): HeldWaiverClock["orders"] {
+/** The league's waiver rules of one kind (`part`: its bid order, say), first first: those in force
+ *  before any gameweek has begun, and each changed one from the gameweek whose deadline brings it in
+ *  (S03.11). Pure. */
+function changesOf<Part extends "order" | "runs">(season: SeasonRules, deadlines: LeagueDeadlines, part: Part) {
   const begun = [null, ...[...deadlines.keys()].sort((one, other) => one - other)];
   return begun
-    .map((since) => ({ since, order: season.sinceBegun(since).waivers.order }))
-    .filter(({ order }, index, all) => index === 0 || order !== all[index - 1].order);
+    .map((since) => ({ since, rule: season.sinceBegun(since).waivers[part] }))
+    .filter(({ rule }, index, all) => index === 0 || rule !== all[index - 1].rule);
 }
 
 /** `clockOf`'s times for the hour starting at `hour`, with the league's `season` rules and
  *  `deadlines` read. */
 export async function waiverClockOf(ctx: QueryCtx, leagueId: Id<"leagues">, season: SeasonRules, deadlines: LeagueDeadlines, hour: number): Promise<HeldWaiverClock> {
-  const { runs } = season.sinceBegun(await begunNow(ctx, leagueId)).waivers;
+  const begun = await begunNow(ctx, leagueId);
+  const { runs } = season.sinceBegun(begun).waivers;
+  const laterRuns = changesOf(season, deadlines, "runs").flatMap(({ since, rule }) => (since !== null && since > (begun ?? 0) ? [{ since, runs: rule }] : []));
+  const orders = changesOf(season, deadlines, "order").map(({ since, rule }) => ({ since, order: rule }));
   const candidates = lockCandidates(deadlines, hour);
   const underWay = await Promise.all(candidates.map(async (gameweek) => ((await gameweekUnderWay(ctx, gameweek)) ? [gameweek] : [])));
-  return { runs, gameweeks: [...deadlines].map(([gameweek, deadline]) => ({ gameweek, deadline })), underWay: underWay.flat(), orders: ordersOf(season, deadlines) };
+  return { runs, laterRuns, gameweeks: [...deadlines].map(([gameweek, deadline]) => ({ gameweek, deadline })), underWay: underWay.flat(), orders };
 }

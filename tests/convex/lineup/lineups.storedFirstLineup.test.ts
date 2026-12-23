@@ -1,11 +1,7 @@
 import { beforeEach, describe, expect, test } from "vitest";
-import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
-import type { Lineup } from "../../../convex/lineup/lineup";
 import { insertPlayers } from "../../support/convex/footballRows.harness";
-import { holdGameweeks } from "../../support/convex/leagueRules.harness";
-import { COMMISSIONER, actingAs, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
-import { BOBS, FOUR_FOUR_TWO, FREE_AGENT, holdPlayers, holdSquad, nameOf, NEXT, passNextDeadline, REVERSED_BENCH, saved, sent, SQUAD, squadMoves } from "../../support/convex/lineupSquad.harness";
+import { COMMISSIONER, ANN, BOB } from "../../support/convex/leagues.harness";
+import { BOBS, FOUR_FOUR_TWO, FREE_AGENT, lineupsLeague, type LineupsLeague, nameOf, NEXT, passNextDeadline, REVERSED_BENCH, saved, SQUAD, squadMoves } from "../../support/convex/lineupSquad.harness";
 import { lineupInGameweek } from "../../../convex/lineup/lineups";
 
 // A team's first lineup, stored as its squad is made (#637, spec/05): each squad move picks it
@@ -15,30 +11,14 @@ import { lineupInGameweek } from "../../../convex/lineup/lineups";
 /** A keeper in the Premier League, held only by the test that adds him. */
 const SECOND_KEEPER = 997;
 
-let t: TestConvex;
-let leagueId: Id<"leagues">;
-let annsTeam: Id<"teams">;
-let bobsTeam: Id<"teams">;
+let t: LineupsLeague["t"];
+let leagueId: LineupsLeague["leagueId"];
+let annsTeam: LineupsLeague["annsTeam"];
+let bobsTeam: LineupsLeague["bobsTeam"];
+let as: LineupsLeague["as"];
 beforeEach(async () => {
-  ({ t, leagueId, teams: [annsTeam, bobsTeam] } = await freshLeague({ managers: [ANN, BOB], before: (t) => holdGameweeks(t, { next: NEXT }) }));
-  await holdSquad(t, leagueId, annsTeam);
-  await holdSquad(t, leagueId, bobsTeam, [BOBS]);
-  await holdPlayers(t, [FREE_AGENT]);
+  ({ t, leagueId, annsTeam, bobsTeam, as } = await lineupsLeague());
 });
-
-const as = async (email: string) => {
-  const person = await actingAs(t, email);
-  return {
-    save: (lineup: Lineup) => person.mutation(api.lineup.lineups.save, { leagueId, lineup: sent(lineup) }),
-    mine: (gameweek: number) => t.run((ctx) => lineupInGameweek(ctx, leagueId, teamOf(email), gameweek)),
-  };
-};
-/** The team the manager runs: only Ann and Bob run one. */
-const teamOf = (email: string): Id<"teams"> => {
-  if (email === ANN) return annsTeam;
-  if (email === BOB) return bobsTeam;
-  throw new Error(`${email} runs no team in the league`);
-};
 const lineupRows = () => t.run((ctx) => ctx.db.query("lineups").collect());
 
 describe("a team's first lineup, stored as its squad is made (#637)", () => {

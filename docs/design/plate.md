@@ -52,8 +52,8 @@ isn't flat (Craig, 31 Oct 2026; see Decided: Look B).
 | secondary action | fill `--color-plate`, 1px border `--color-soft`, ink `--color-fact` | hover fill `--color-stepper`, border `--color-fact`; pressed fill `--color-ground` |
 | danger action | the secondary action's shape: fill `--color-alert`, 1px border `--color-event`, ink `--color-event` 600 | the yes on a confirm that deletes or removes (Delete it, Remove them, Leave); hover its edge doubled and ink `--color-fact`, never filled orange (that is Continue near the deadline); pressed fill `--color-ground`; busy, border and ink `--color-muted` |
 | active tab | text `--color-fact` 600, 3px underline `--color-derived` (2px on a sub-tab) | inactive tabs `--color-soft`; never `--color-muted` on the bar (4.1:1) |
-| focus | 2px outline `--color-derived`, offset 2px | every control |
-| link | `--color-fact`, no underline at rest; a 1px `--color-derived` underline under the pointer (where a pointer hovers, as Controls' Hover) and with the focus ring | a link, and a button drawn as one (Move, Dismiss). A bare link inside a sentence of running text keeps a 1px `--color-fact` underline at rest, as nothing else tells it from the words around it (WCAG 1.4.1); its first use is "Ask us" in the sign-in page's privacy note (S02.6) (Craig, 31 Oct 2026; see Decided) |
+| focus | 2px outline `--color-derived`, offset 2px; `--color-ground` on a team's header in dark ink (Marks: a team's colours) | every control |
+| link | `--color-fact`, no underline at rest; a 1px `--color-derived` underline under the pointer (where a pointer hovers, as Controls' Hover) and with the focus ring, `--color-ground` where the ring is | a link, and a button drawn as one (Move, Dismiss). A bare link inside a sentence of running text keeps a 1px `--color-fact` underline at rest, as nothing else tells it from the words around it (WCAG 1.4.1); its first use is "Ask us" in the sign-in page's privacy note (S02.6) (Craig, 31 Oct 2026; see Decided) |
 
 **Fixture difficulty** fills the whole cell, CM style, with no digit (Craig), so colour carries it on screen by choice; the labels below carry it for
 screen readers. The fills fall in
@@ -119,9 +119,14 @@ name (the score).
   a team's page header in its first colour over an 8px stripe the full width, its second and third
   side by side, or the first again when it has only one. The header's words and figures are
   `--color-ground` or `--color-fact`, whichever reads better on it, so dark on a light one such as
-  yellow. The 16 values are `TEAM_COLOUR_VALUES` in `convex/shared/teamColours.ts`, as Craig approved
-  them drawn (10 Dec 2026). Every other title plate stays indigo, but for the matchup's header
-  (S12.27). Built once, `src/ui/Panel.tsx`.
+  yellow. In that one ink go its small labels, countdown and points too, wherever the labels'
+  `--color-soft` falls short of 4.5:1 on the colour: on every light one, and on red and teal (Craig,
+  23 Dec 2026: "All white"). On the other seven dark ones they keep the plate's soft, cyan and yellow.
+  Where the ink is dark, the focus ring and a link's underline are too (Craig, 23 Dec 2026: "Go
+  dark"); on every other header, and in the Away mode panel a header opens, they stay cyan. The 16
+  values are `TEAM_COLOUR_VALUES` in `convex/shared/teamColours.ts`, as Craig approved them drawn
+  (10 Dec 2026). Every other title plate stays indigo, but for the matchup's header (S12.27). Built
+  once, `src/ui/Panel.tsx`.
 - **Stars**: SVG, filled in the figure colour, empty ones as outlines in muted grey, the set
   labelled "Suits 4 of 5".
 - **Match events** (spec/10 S10.9; `approved/premier-league-match/`): after a man's name, a
