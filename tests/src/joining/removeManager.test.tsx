@@ -12,6 +12,7 @@ import { teamsWords } from "../../../src/joining/words";
 import { commissioner, league, openApp } from "../../support/src/shell.harness";
 
 const DAN = "dan@example.com";
+const EVE = "eve@example.com";
 const TEAM_1 = "team-1" as Id<"teams">;
 
 const page: InvitesPageData = {
@@ -51,7 +52,7 @@ describe("the invites page's teams", () => {
     expect(app.joining.removeManager).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole("button", { name: teamsWords.yes }));
 
-    expect(app.joining.removeManager).toHaveBeenCalledExactlyOnceWith(league.leagueId, TEAM_1);
+    expect(app.joining.removeManager).toHaveBeenCalledExactlyOnceWith(league.leagueId, TEAM_1, DAN);
   });
 
   it("keeping them asks the server nothing", async () => {
@@ -63,8 +64,19 @@ describe("the invites page's teams", () => {
     expect(screen.getByRole("button", { name: teamsWords.removeLabel(DAN, "Team 1") })).toBeTruthy();
   });
 
+  it("closes the question once the team has another manager, so nobody is removed on a question asked about someone else", async () => {
+    const app = openPage();
+    await askToRemoveDan();
+    app.joining.showInvitesPage({ ...page, teams: [{ ...page.teams[0], managerEmail: EVE }, page.teams[1]] });
+
+    expect(within(teamRow("Team 1")).getByText(EVE)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: teamsWords.yes })).toBeNull();
+    expect(screen.getByRole("button", { name: teamsWords.removeLabel(EVE, "Team 1") })).toBeTruthy();
+  });
+
   it.each([
     ["the team has no manager by then", refusals.noManager],
+    ["the team has another manager by then", refusals.otherManager],
     ["the person no longer runs the league", refusals.notRunner],
   ])("is told why the server refused: %s", async (_, refusal) => {
     const app = openPage();

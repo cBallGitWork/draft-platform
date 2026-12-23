@@ -13,6 +13,7 @@ import {
   blankPickClockWords,
   blankTimeoutsWords,
   clearDraftStartWords,
+  draftStartChangedWords,
   draftStartedFixedWords,
   draftStartLabel,
   draftStartSavedWords,
@@ -147,7 +148,7 @@ describe("the draft's start date (#1476)", () => {
     typeDate(SUNDAY);
     await save();
 
-    expect(app.leagueSettings.setDraftStart).toHaveBeenCalledExactlyOnceWith(league.leagueId, new Date(SUNDAY).getTime());
+    expect(app.leagueSettings.setDraftStart).toHaveBeenCalledExactlyOnceWith(league.leagueId, new Date(SUNDAY).getTime(), new Date(SATURDAY).getTime());
     expect(app.leagueSettings.save).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.getByRole("status").textContent).toBe(draftStartSavedWords));
     expect(screen.queryByText(notSavedWords)).toBeNull();
@@ -179,7 +180,7 @@ describe("the draft's start date (#1476)", () => {
     expect(dateBox().value).toBe("");
     await save();
 
-    expect(app.leagueSettings.setDraftStart).toHaveBeenCalledExactlyOnceWith(league.leagueId, null);
+    expect(app.leagueSettings.setDraftStart).toHaveBeenCalledExactlyOnceWith(league.leagueId, null, new Date(SATURDAY).getTime());
   });
 
   it("saves a date and the settings together", async () => {
@@ -188,7 +189,7 @@ describe("the draft's start date (#1476)", () => {
     await userEvent.click(radio(undraftedWords.freeAgents));
     await save();
 
-    expect(app.leagueSettings.setDraftStart).toHaveBeenCalledExactlyOnceWith(league.leagueId, new Date(SUNDAY).getTime());
+    expect(app.leagueSettings.setDraftStart).toHaveBeenCalledExactlyOnceWith(league.leagueId, new Date(SUNDAY).getTime(), null);
     expect(savedSettings(app).draft.undrafted).toBe("freeAgents");
   });
 
@@ -201,6 +202,96 @@ describe("the draft's start date (#1476)", () => {
 
     expect((await screen.findByRole("alert")).textContent).toBe(draftStartRefusals.tooFewTeams);
     expect(app.leagueSettings.save).not.toHaveBeenCalled();
+  });
+
+  /** Monday, which a co-commissioner sets while he types. */
+  const MONDAY = "2037-08-17T15:00";
+  const at = (value: string) => new Date(value).getTime();
+  /** Opened on Saturday, with Sunday typed and Monday set meanwhile, then saved: told of Monday, or that it was cleared. */
+  async function savedOverMonday(setNow: number | null = at(MONDAY)) {
+    const app = await openedOn("draft", setFor(SATURDAY));
+    typeDate(SUNDAY);
+    app.leagueSettings.showDraftStartsAt(setNow);
+    app.leagueSettings.setDraftStart.mockResolvedValueOnce({ setNow });
+    await userEvent.click(radio(undraftedWords.freeAgents));
+    await save();
+    expect(app.leagueSettings.setDraftStart).toHaveBeenCalledExactlyOnceWith(league.leagueId, at(SUNDAY), at(SATURDAY));
+    expect((await screen.findByRole("alert")).textContent).toBe(draftStartChangedWords(setNow));
+    expect(app.leagueSettings.save).not.toHaveBeenCalled();
+    return app;
+  }
+
+  it.each([
+    ["set", at(MONDAY)],
+    ["cleared", null],
+  ])("tells him of a date %s while he typed, then saves his over it, and his other settings, on the next Save", async (_, setNow) => {
+    const app = await savedOverMonday(setNow);
+    expect(dateBox().value).toBe(SUNDAY);
+    await save();
+
+    expect(app.leagueSettings.setDraftStart).toHaveBeenLastCalledWith(league.leagueId, at(SUNDAY), setNow);
+    expect(savedSettings(app).draft.undrafted).toBe("freeAgents");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("once told of the date set meanwhile, saves a new one typed over it", async () => {
+    const app = await savedOverMonday();
+    const later = "2037-08-18T20:00";
+    typeDate(later);
+    await save();
+
+    expect(app.leagueSettings.setDraftStart).toHaveBeenLastCalledWith(league.leagueId, at(later), at(MONDAY));
+  });
+
+  it("once told of the date set meanwhile, typing that date leaves only the other settings to save, and nothing more said of it", async () => {
+    const app = await savedOverMonday();
+    typeDate(MONDAY);
+    expect(screen.queryByRole("alert")).toBeNull();
+    await save();
+
+    expect(app.leagueSettings.setDraftStart).toHaveBeenCalledOnce();
+    expect(savedSettings(app).draft.undrafted).toBe("freeAgents");
+    typeDate(SUNDAY);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("a date typed and put back is as if never typed: it follows the date set since, which the next is typed over", async () => {
+    const app = await openedOn("draft", setFor(SATURDAY));
+    typeDate(SUNDAY);
+    typeDate(SATURDAY);
+    app.leagueSettings.showDraftStartsAt(at(MONDAY));
+    expect(dateBox().value).toBe(MONDAY);
+    await userEvent.click(radio(undraftedWords.freeAgents));
+    await save();
+    expect(app.leagueSettings.setDraftStart).not.toHaveBeenCalled();
+    expect(savedSettings(app).draft.undrafted).toBe("freeAgents");
+
+    typeDate(SUNDAY);
+    await save();
+    expect(app.leagueSettings.setDraftStart).toHaveBeenCalledExactlyOnceWith(league.leagueId, at(SUNDAY), at(MONDAY));
+  });
+
+  it("once a co-commissioner sets the very date typed, the next is typed over that one", async () => {
+    const app = await openedOn("draft", setFor(SATURDAY));
+    typeDate(SUNDAY);
+    app.leagueSettings.showDraftStartsAt(at(SUNDAY));
+    typeDate(MONDAY);
+    await save();
+    expect(app.leagueSettings.setDraftStart).toHaveBeenCalledExactlyOnceWith(league.leagueId, at(MONDAY), at(SUNDAY));
+  });
+
+  it("keeps the first date typed again once another is set meanwhile, and saves it once told", async () => {
+    const app = await openedOn("draft", setFor(SATURDAY));
+    typeDate(SUNDAY);
+    app.leagueSettings.showDraftStartsAt(at(MONDAY));
+    typeDate(SATURDAY);
+    expect(dateBox().value).toBe(SATURDAY);
+    app.leagueSettings.setDraftStart.mockResolvedValueOnce({ setNow: at(MONDAY) });
+    await save();
+    expect((await screen.findByRole("alert")).textContent).toBe(draftStartChangedWords(at(MONDAY)));
+
+    await save();
+    expect(app.leagueSettings.setDraftStart).toHaveBeenLastCalledWith(league.leagueId, at(SATURDAY), at(MONDAY));
   });
 
   it("Discard puts the date back", async () => {

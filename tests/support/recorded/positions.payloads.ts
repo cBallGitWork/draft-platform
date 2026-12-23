@@ -3,7 +3,7 @@
 // recorded sending on 20 Oct 2026, before its reader went (#3459), each man, club and match keeping
 // FPL's number for it as his id, and each label turned into Sportmonks' word for it. Kept:
 // - Four of Newcastle's matches in 2025/26 with both sides' formations and line-ups: three 4-3-3s around
-//   the "4-5-1" that draws a 4-3-2-1. And one not yet played this season, v Man City, 26 Dec 2026.
+//   a 4-5-1, its midfield five in one row as Sportmonks draws it. And one not yet played this season, v Man City, 26 Dec 2026.
 // - This season's squads of four clubs: Newcastle's whole, the others cut to the men the sheets name.
 // Men who had left the league by the October recording (Trippier, Krafth) are left out.
 

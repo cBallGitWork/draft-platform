@@ -10,7 +10,7 @@ import { STARTER_COUNT } from "../../convex/lineup/lineup";
 import type { Area } from "../../convex/lineup/pitch";
 import type { LeagueRules, TradeReview, WEEKDAYS } from "../../convex/rules/leagueRulesShape";
 import type { DoubleGameweekRule } from "../../convex/scoring/values";
-import { twelveHourWords } from "../../convex/shared/moments";
+import { screenMoment, twelveHourWords } from "../../convex/shared/moments";
 import { hoursWords } from "../../convex/shared/time";
 import type { TieBreak } from "../../convex/table/standings";
 import { REVIEW_MS } from "../../convex/trades/tradeLimits";
@@ -93,6 +93,9 @@ export const draftStartLabel = "Starts";
 export const clearDraftStartWords = "Clear";
 export const draftStartHint = `The draft starts itself at this time. With no date, you start it from the draft room. The date must be in the future, and the league needs at least ${DRAFT_FEWEST_TEAMS} teams.`;
 export const draftStartedFixedWords = "The draft has started.";
+/** Someone set the date to `setNow`, or cleared it (null), while this one was being typed. */
+export const draftStartChangedWords = (setNow: number | null) =>
+  `The start date was ${setNow === null ? "cleared" : `set to ${screenMoment(setNow)}`} while you were editing, so your change wasn't saved. Save again to use yours.`;
 export const draftStartLoadingWords = "Loading the draft's start…";
 /** The bar once the date alone is saved (#1780): the settings' words name a gameweek, which a date has none of. */
 export const draftStartSavedWords = "Saved.";
