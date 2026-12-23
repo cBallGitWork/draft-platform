@@ -7,8 +7,8 @@ import { CURRENT_FIXTURES_MOST, currentFixtures, fixtureByCode } from "../shared
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { dueMatch, type DueMatch } from "../shared/dueMatches";
 import { rescoreEveryLive } from "../shared/liveRescore";
-import { statusOf, triedOf } from "./matchStats";
-import { isAbandoned } from "./matchRecordReads";
+import { triedOf } from "./matchStats";
+import { isAbandoned, statusOf } from "./matchRecordReads";
 
 // Issue #27, split from matchStats.ts: which held matches `matchStatsSync.run` reads now (#199).
 

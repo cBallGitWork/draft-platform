@@ -24,7 +24,7 @@ import { squadCodes } from "../squads/squadPlace";
 import { limitsReader, squadWarning } from "../squads/squads";
 import { newlyBroken } from "../squads/limitsCompare";
 import { leagueOffers } from "./tradeClose";
-import { pickName } from "./tradeWords";
+import { isInTrade, pickName, playersIn } from "./tradeWords";
 import { pickHolders, tradablePick } from "./tradePicks";
 import { inReviewAmong, managersAmong, namedReviewer, reviewUnder, screenReviewer, type Reviewer } from "./tradeReviewers";
 import { onAutoTeam } from "../lineup/autoTeamSwitch";
@@ -182,7 +182,7 @@ export const ofMyTeam = query({
     const inReview = inReviewAmong(league, offers);
     const heldBy = new Map(
       inReview.flatMap(({ offer, reviewer }) =>
-        [...offer.gives, ...offer.gets].map((code) => [code, reviewer] as const),
+        playersIn(offer).map((code) => [code, reviewer] as const),
       ),
     );
     const teams = await teamsOf(ctx, leagueId);
@@ -221,9 +221,7 @@ export const ofMyTeam = query({
       ),
     );
 
-    const myOffers = offers.filter(
-      (offer) => offer.fromTeamId === mine._id || offer.toTeamId === mine._id,
-    );
+    const myOffers = offers.filter((offer) => isInTrade(offer, mine._id));
     const shownOffers = await Promise.all(
       myOffers.map(async (offer) => {
         const nameOf = (teamId: Id<"teams">) =>

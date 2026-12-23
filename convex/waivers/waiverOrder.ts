@@ -143,6 +143,8 @@ export async function windowShutSince(ctx: QueryCtx, leagueId: Id<"leagues">, de
 const waiverOrderTeams = v.array(v.object({ teamId: v.id("teams"), name: v.string(), yours: v.boolean(), tablePlace: v.number(), points: v.number() }));
 
 const heldWaivers = v.object({
+  /** The type in force, by the hour as `orders` is, so the name always matches the list (Craig,
+   *  2 Dec 2026, on #2770): never the next run's, which the player card names (S08.32). */
   type: v.union(...WAIVER_ORDERS.map((each) => v.literal(each))),
   /** Every team, first in the order first, with its place and points in the table, for each latest
    *  gameweek ended that a minute of the hour can see (runsAhead.ts's `endedInHour`). */
@@ -194,7 +196,7 @@ export const ofLeague = query({
     // By the hour's start: a switch of type at a deadline in the hour shows from the next, in the
     // lock, when no claim can be made.
     const state = await orderStateAt(ctx, league, season, deadlines, hour);
-    const clock = await waiverClockOf(ctx, leagueId, deadlines, hour);
+    const clock = await waiverClockOf(ctx, leagueId, season, deadlines, hour);
     const names = new Map((await teamsOf(ctx, leagueId)).map(({ _id, name }) => [_id, name]));
     const draftOrder = await draftOrderIn(ctx, league);
     // Each table is read once: it orders the teams under reverse table order and gives each its

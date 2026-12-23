@@ -158,7 +158,7 @@ export function versionInGameweek<Version extends Kinded>(
 }
 
 /** Each gameweek with a kickoff time's moments, read once, and the starts and kickoffs they came
- *  from. A fix stops reaching a gameweek when it first went final (matchStats.ts records it), and
+ *  from. A fix stops reaching a gameweek when it first went final (stats/gameweekFinals.ts records it), and
  *  never before. */
 async function gameweekMoments(ctx: QueryCtx) {
   const matches = await scheduledMatches(ctx);

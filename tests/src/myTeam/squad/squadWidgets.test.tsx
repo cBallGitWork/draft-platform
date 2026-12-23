@@ -1,6 +1,6 @@
 // My team's Squad tab's views and right-hand column (its approved picture,
 // docs/design/approved/team-squad): the view picker, a player's season panel opened from his row,
-// Your eleven, and Mail and news. The table's rows and squad numbers: squad.test.tsx.
+// Your XI, and Mail and news. The table's rows and squad numbers: squad.test.tsx.
 
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -27,9 +27,9 @@ import {
   squadCountWords,
   squadTableLabel,
   squadViewWords,
-  statusNotSettledLabel,
   YOUR_ELEVEN_TITLE,
 } from "../../../../src/myTeam/squad/words";
+import { statusNotSettledLabel } from "../../../../src/shared/match/words";
 import { everyRoleOf } from "../../../../convex/lineup/roles";
 import { starsLabel } from "../../../../src/ui/StarRating";
 import { closeSelectedLabel as closeTacticsPanelLabel, ROLE_FIT_SUBJECT } from "../../../../src/myTeam/tactics/words";
@@ -59,6 +59,7 @@ describe("the table's plate", () => {
     expect(squadCountWords(2, 2)).toBe("2 of 2, full");
     expect(squadCountWords(19, 20)).toBe("19 of 20");
     expect(squadCountWords(19, null)).toBe("19 players");
+    expect(squadCountWords(1, null)).toBe("1 player");
   });
 
   it("switches the table's view between Stats, Schedule and Rules (#1006)", async () => {
@@ -90,7 +91,7 @@ describe("his season panel", () => {
     expect(screen.getByRole("button", { name: openPanelLabel("Saka") }).closest("tr")!.getAttribute("aria-current")).toBe("true");
     const column = panelOf("Saka").parentElement!;
     expect(column.firstElementChild).toBe(panelOf("Saka"));
-    // Your eleven outlines him on the pitch.
+    // Your XI outlines him on the pitch.
     const onPitch = within(screen.getByRole("list", { name: elevenPitchLabel })).getByRole("listitem", { name: elevenPlayerLabel("Saka", "42") });
     expect(onPitch.getAttribute("aria-current")).toBe("true");
 
@@ -205,6 +206,12 @@ describe("his season panel", () => {
 });
 
 describe("Your eleven", () => {
+  it("is called your XI on its title and its pitch (SPEC.md Glossary, Craig, 18 Nov 2026; #3329)", async () => {
+    openSquad({ squad: squadOf(players), tactics: lineup });
+    const panel = await screen.findByRole("region", { name: "Your XI" }); // one-home-ok: pins the exact words a manager reads
+    expect(within(panel).getByRole("list", { name: /^Your XI on the pitch/ })).toBeTruthy();
+  });
+
   it("shows the lineup being set on the pitch and the bench in order, each with his season points", async () => {
     openSquad({ squad: squadOf(players), tactics: lineup });
     const pitch = await screen.findByRole("list", { name: elevenPitchLabel });

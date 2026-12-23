@@ -9,6 +9,7 @@ import { pickTradeUndoneLetter } from "../mail/tradeLetterWords";
 import { latestRules } from "../rules/rulesHistory";
 import type { tradePick } from "../schema";
 import { refuse, teamIn } from "../shared/leagueAccess";
+import { capitalised } from "../shared/moments";
 import { closeOffer, leagueOffers } from "./tradeClose";
 import { managersOf, pickName, tradeWordsOf } from "./tradeWords";
 import { screenReviewer, type InReview } from "./tradeReviewers";
@@ -35,7 +36,7 @@ export const pickTradeRefusals = {
   noRounds: "This league's squads have no size limit, so its draft has no rounds to trade picks in.",
   noRound: (rounds: number) => `The draft has ${rounds} rounds, from 1 to ${rounds}.`,
   notHeld: (pick: string, teamName: string) => `${teamName} doesn't hold ${pick}.`,
-  held: (pick: string) => `${pick} is in another trade under review.`,
+  held: (pick: string) => `${capitalised(pick)} is in another trade under review.`,
 };
 
 /** The picks that have changed hands in the league's draft, none before any has. */
@@ -101,8 +102,10 @@ export async function pickHolders(
 
 /** Refuses accepting the offer while one of its picks is in another trade under review. */
 export async function checkPicksFree(ctx: QueryCtx, offer: Doc<"tradeOffers">): Promise<void> {
+  const picks = picksIn(offer);
+  if (picks.length === 0) return;
   const reviewed = (await leagueOffers(ctx, offer.leagueId)).filter((each) => each.review !== undefined && each._id !== offer._id);
-  for (const pick of picksIn(offer)) {
+  for (const pick of picks) {
     if (reviewed.some((each) => picksIn(each).some((other) => samePick(pick, other)))) refuse(pickTradeRefusals.held(await pickName(ctx, pick)));
   }
 }

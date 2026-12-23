@@ -25,10 +25,9 @@ import {
 } from "../../../src/leagueSettings/words";
 import { descriptionOf, refusalBeside } from "../../support/src/describedBy";
 import { REVISION } from "../../support/src/leagueSettings.harness";
-import { box, fill, FIRST_SETTINGS, openedSettings, save, savedSettings } from "../../support/src/leagueSettingsScreen.harness";
+import { box, fill, FIRST_SETTINGS, openedSettings, radio, save, savedSettings } from "../../support/src/leagueSettingsScreen.harness";
 import { CHANGES_FROM } from "../../support/src/scoring.harness";
 
-const radio = (name: string) => screen.getByRole("radio", { name }) as HTMLInputElement;
 const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
 const withSettings = (part: Partial<LeagueSettings>) => ({ view: { part: { ...FIRST_SETTINGS, ...part }, revision: REVISION, changesFrom: CHANGES_FROM } });
 /** The tie-breaks' names as listed, top first. */
