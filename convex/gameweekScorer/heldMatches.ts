@@ -4,8 +4,7 @@ import { takeAllOrThrow } from "../shared/cappedRead";
 import { MOST_TEAMS } from "../leagues/leagueLimits";
 import { gameweekFixtures, isPostponedFixture } from "../shared/fixtures";
 import type { PlayerCode } from "../shared/players";
-import { statusOf } from "../stats/matchStats";
-import { MATCH_RECORDS_MOST, matchRecordsOf } from "../stats/matchRecordReads";
+import { MATCH_RECORDS_MOST, matchRecordsOf, statusOf } from "../stats/matchRecordReads";
 
 // The gameweek's matches as held, for the scorer (teamGameweek.ts) and the screens that read them:
 // each match's state, its records and the league's overrides in it, and the predicates on them.
