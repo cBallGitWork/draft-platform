@@ -15,6 +15,8 @@ const KEEPER = { playerCode: 1, ...KEEPER_CELL } as const;
 const BACK = { playerCode: 2, area: "defence", lane: "left" } as const;
 const DRAFT = { starters: [KEEPER, BACK], bench: [3, 4] };
 const NO_STARS: RatingsOf = () => [];
+/** No positions known: every role a slot offers may be taken. */
+const ANY_ROLE = () => [];
 const limit = (minimum: number, maximum: number) => ({ minimum, maximum });
 const rulesFor = (positions: Record<number, Position[]>, defence = limit(0, 2)): MoveRules => ({
   areaLimits: { ...Object.fromEntries(AREAS.map((area) => [area, limit(0, 10)])), goalkeeper: limit(1, 1), defence } as MoveRules["areaLimits"],
@@ -60,21 +62,21 @@ describe("the stars a lit player shows (spec/05, Moving players; Craig, 7 Nov 20
   const ratingsOf: RatingsOf = (playerCode) => (playerCode === BENCH_BACK ? [{ area: "defence", role: playmaker.key, stars: 3.5 }] : []);
 
   it("a lit starter: the player picked up, on the role he has the most stars for in that slot", () => {
-    expect(landingOf(DRAFT, BENCH_BACK, BACK.playerCode, ratingsOf)).toEqual({ playerCode: BENCH_BACK, role: playmaker, stars: 3.5 });
+    expect(landingOf(DRAFT, BENCH_BACK, BACK.playerCode, ratingsOf, ANY_ROLE)).toEqual({ playerCode: BENCH_BACK, role: playmaker, stars: 3.5 });
   });
 
   it("a lit bench player, a starter picked up: the bench player, on his best-star role in the starter's slot", () => {
-    expect(landingOf(DRAFT, BACK.playerCode, BENCH_BACK, ratingsOf)).toEqual({ playerCode: BENCH_BACK, role: playmaker, stars: 3.5 });
+    expect(landingOf(DRAFT, BACK.playerCode, BENCH_BACK, ratingsOf, ANY_ROLE)).toEqual({ playerCode: BENCH_BACK, role: playmaker, stars: 3.5 });
   });
 
   it("no stars for the slot: its first role, and no figure", () => {
-    const landing = landingOf(DRAFT, 3, KEEPER.playerCode, NO_STARS);
+    const landing = landingOf(DRAFT, 3, KEEPER.playerCode, NO_STARS, ANY_ROLE);
     expect(landing?.role).toEqual(rolesOfSlot(KEEPER, DRAFT.starters)[0]);
     expect(landing?.stars).toBe(NO_DATA);
   });
 
   it("two on the bench: nobody lands", () => {
-    expect(landingOf(DRAFT, 3, BENCH_BACK, NO_STARS)).toBeNull();
+    expect(landingOf(DRAFT, 3, BENCH_BACK, NO_STARS, ANY_ROLE)).toBeNull();
   });
 });
 
@@ -120,7 +122,7 @@ describe("a back five's centre-backs (Craig, 1 Nov 2026: \"make sure we allow th
       for (const other of CENTRE_BACKS.filter((each) => each !== one)) {
         expect(canSwap(FIVE, one.playerCode, other.playerCode, RULES)).toBe(true);
         expect(dropOutcome(FIVE, one.playerCode, { cell: cellOf(other) }, RULES)).toEqual({ swapWith: other.playerCode });
-        const after = swapped(FIVE, one.playerCode, other.playerCode, NO_STARS);
+        const after = swapped(FIVE, one.playerCode, other.playerCode, NO_STARS, ANY_ROLE);
         expect(after.starters).toContainEqual({ ...cellOf(other), playerCode: one.playerCode });
         expect(after.starters).toContainEqual({ ...cellOf(one), playerCode: other.playerCode });
       }
@@ -143,7 +145,7 @@ describe("a back five's centre-backs (Craig, 1 Nov 2026: \"make sure we allow th
 
   it("a sweeper swapped to another centre-back cell starts there afresh, on his best-star role (none here, so the slot's first)", () => {
     const sweeping = withRole(FIVE, 23, "sweeper");
-    const after = swapped(sweeping, 23, 24, NO_STARS);
+    const after = swapped(sweeping, 23, 24, NO_STARS, ANY_ROLE);
     const moved = after.starters.find((starter) => starter.playerCode === 23)!;
     expect(cellOf(moved)).toEqual(cellOf(RIGHT_CB));
     expect(moved.role).toBeUndefined();
