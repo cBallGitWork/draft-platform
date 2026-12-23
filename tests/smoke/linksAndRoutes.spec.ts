@@ -22,17 +22,16 @@ import { playerCardPath } from "../../src/playerCard/paths";
 import { backWords } from "../../src/playerCard/words";
 import { MATCH_ROUTE } from "../../src/premierLeague/paths";
 import { availabilityWords } from "../../src/scouting/words";
-import { previewPlayers } from "../../src/scouting/preview";
 import { miniBeta, previewGameweek, proLeague } from "../../src/shared/preview";
 import { previewIdOf } from "../../src/shared/previewDraw";
 import { counterWords, offerToYouTitle, tickLabel } from "../../src/trades/words";
 import { FIXTURES_TITLE } from "../../src/table/words";
 import { DESK } from "../../scripts/viewports.mjs";
 import { test } from "../support/smoke/errorsTest";
+import { SAKA } from "../support/smoke/previewSaka";
 import { previewUrl } from "../support/smoke/previewUrl";
 
 const L1 = proLeague.leagueId;
-const SAKA = previewPlayers.find((player) => player.name === "Saka")!;
 /** The preview's offer to the manager: Kroos Control's Gyökeres for his Palmer and Muñoz (src/trades/preview.ts). */
 const OFFER = "preview-offer-1";
 const OFFER_FROM = "Kroos Control";

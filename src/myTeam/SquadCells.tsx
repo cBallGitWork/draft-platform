@@ -8,7 +8,6 @@ import {
   noFigureWords,
   noKickoffWords,
   noNextFixtureWords,
-  noPointsWords,
   shortThenLongName,
   statusNotSettledLabel,
   whenWords,
@@ -28,17 +27,6 @@ type Doubted = Pick<Row, "chanceOfPlaying"> | null | undefined;
  *  statuses each chip reads (to-grill: Status chips' data); `className` sizes and places it. */
 export function StatusMark({ player, className }: { player: Doubted; className: string }) {
   return inDoubt(player) ? <Placeholder label={statusNotSettledLabel} className={className} /> : null;
-}
-
-/** A points figure in bold; none yet is a muted dash, saying why on hover. */
-export function PointsCell({ className, points }: { className: string; points: number | null }) {
-  return points === null ? (
-    <td title={noPointsWords} className={`${className} text-muted`}>
-      {noFigureWords}
-    </td>
-  ) : (
-    <td className={`${className} font-bold text-figure`}>{figureWords(points)}</td>
-  );
 }
 
 /** A figure in bold, a muted "—" while there is none, and nothing while it loads; `words` writes

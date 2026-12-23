@@ -140,7 +140,7 @@ describe("a pick swap", () => {
     const bobsTeam = await teamName(bob);
     expect(await lettersTo(t, CAT)).toContainEqual({
       subject: `${annsTeam} and ${bobsTeam} traded`,
-      body: `the ${annsTeam} round 1 pick to ${bobsTeam}; the ${bobsTeam} round 2 pick to ${annsTeam}.`,
+      body: `The ${annsTeam} round 1 pick to ${bobsTeam}; the ${bobsTeam} round 2 pick to ${annsTeam}.`,
     });
   });
 
@@ -213,7 +213,7 @@ describe("a pick offer is refused", () => {
     const toCat = await offerPicks(ANN, cat, pickOf(ann, 1), pickOf(cat, 1));
     await accept(BOB, toBob.offerId);
     const annsTeam = await teamName(ann);
-    await expectRefused(accept(CAT, toCat.offerId), pickTradeRefusals.held(`the ${annsTeam} round 1 pick`));
+    await expectRefused(accept(CAT, toCat.offerId), `The ${annsTeam} round 1 pick is in another trade under review.`); // one-home-ok: pins the exact words a manager reads
   });
 });
 

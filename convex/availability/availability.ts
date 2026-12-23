@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import { mutation, query, type QueryCtx } from "../_generated/server";
 import { adminOf } from "../shared/leagueAccess";
-import { clubByCode, heldPlayerByCode } from "../shared/players";
+import { clubByCode, heldPlayerByCode, playerByCode } from "../shared/players";
 import { positionsNow, type PositionsNow } from "../positions/playerPositions";
 import { EVERY_LEAGUE } from "../positions/positionSettings";
 import { availability, position } from "../schema";
@@ -27,10 +27,11 @@ interface PlayerAvailability {
   set: Availability | null;
 }
 
-/** His availability now. A player the football sync doesn't hold is data gone wrong, so it throws. */
-export async function availabilityOf(ctx: QueryCtx, code: number): Promise<PlayerAvailability> {
-  const player = await heldPlayerByCode(ctx, code, `No player with code ${code} is held, so he has no availability`);
-  return availabilityFrom(player, await settingOf(ctx, code));
+/** His availability now, or null for a player the football sync doesn't hold: data gone wrong, which
+ *  each caller says how it takes. */
+export async function availabilityOf(ctx: QueryCtx, code: number): Promise<PlayerAvailability | null> {
+  const player = await playerByCode(ctx, code);
+  return player === null ? null : availabilityFrom(player, await settingOf(ctx, code));
 }
 
 /** His availability from his row and the admin's setting for him, null for none. */

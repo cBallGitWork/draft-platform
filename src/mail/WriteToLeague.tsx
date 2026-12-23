@@ -17,20 +17,23 @@ const HINT_ID = "letter-hint";
 const LETTER_ROWS = 6;
 
 /** spec/16: the commissioner's one-way letter to the whole league, from a league they run. `cut`:
- *  the person's leagues stop short, so one they run may be missing from `leagues` (#297). */
+ *  the person's leagues stop short, so one they run may be missing from `leagues` (#297). It starts
+ *  on the league `picked` in the top bar (S16.1), or on the first when they can't write to that one. */
 export function WriteToLeague({
   leagues,
+  picked,
   cut,
   writeToLeague,
 }: {
   leagues: readonly LeagueSummary[];
+  picked: LeagueSummary["leagueId"] | null;
   cut: boolean;
   writeToLeague: MailSeam["writeToLeague"];
 }) {
-  // The first league is passed as the start, so the default doesn't follow whichever comes first later.
+  // The start is always one on the list, so the default doesn't follow whichever comes first later.
   const [leagueId, setLeagueId] = useChoiceAmong(
     leagues.map((each) => each.leagueId),
-    leagues[0].leagueId,
+    (leagues.find((each) => each.leagueId === picked) ?? leagues[0]).leagueId,
   );
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");

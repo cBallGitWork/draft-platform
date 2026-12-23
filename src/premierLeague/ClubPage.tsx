@@ -8,7 +8,7 @@ import { gameweekShort } from "../shared/when/words";
 import { ClubMark } from "../ui/ClubName";
 import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
 import { FormChips, ResultChip } from "../ui/FormChips";
-import { Loading, PAGE_STACK, PageSection, Panel, PANEL_COLUMNS, PanelNote } from "../ui/Panel";
+import { Loading, PAGE_STACK, PageSection, Panel, PANEL_BODY, PANEL_COLUMNS, PanelNote } from "../ui/Panel";
 import { Placeholder } from "../ui/Placeholder";
 import { PlateTabs } from "../ui/PlateTabs";
 import { ClubLink } from "./ClubLink";
@@ -114,7 +114,7 @@ function NextMatch({ leagueId, next }: { leagueId: LeagueSummary["leagueId"]; ne
       {next === null ? (
         <PanelNote>{noNextMatchWords}</PanelNote>
       ) : (
-        <div className="flex flex-col gap-2 p-3">
+        <div className={PANEL_BODY}>
           <span className="text-lead font-semibold">
             <ClubMark code={next.opponent.code} />
             <ClubLink club={next.opponent} leagueId={leagueId} /> {venueWords(next.atHome)}

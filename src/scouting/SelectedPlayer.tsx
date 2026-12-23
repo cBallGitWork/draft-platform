@@ -9,10 +9,10 @@ import { useEscapeCloses } from "../shared/useEscapeCloses";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { useMinute } from "../shared/useMinute";
 import { Per90Figures } from "./Per90Figures";
-import { PointsFigure } from "./PointsFigure";
+import { PointsFigure } from "../ui/PointsFigure";
 import { WaiverAction } from "../playerCard/WaiverAction";
 import { playerCardPath } from "../playerCard/paths";
-import { ClubMark, ClubShort } from "../ui/ClubName";
+import { ClubTag } from "../ui/ClubName";
 import { OwnerName } from "../ui/OwnerName";
 import { CloseButton, Panel } from "../ui/Panel";
 import { PositionChip } from "../ui/PositionChip";
@@ -116,10 +116,7 @@ export function SelectedPlayer({
       {main !== null && <PositionChip label={main} />}
       <span title={player.fullName}>{player.name}</span>
       {shortlisted && <ShortlistStar label={shortlistedLabel} />}
-      <span className="font-normal text-soft">
-        <ClubMark code={player.club.code} />
-        <ClubShort club={player.club} />
-      </span>
+      <ClubTag club={player.club} className="font-normal text-soft" />
       <span className="font-normal">{player.onWaivers === null ? <OwnerName teamName={player.ownerTeamName} /> : onWaiversWords(player.onWaivers.firstRun)}</span>
     </span>
   );

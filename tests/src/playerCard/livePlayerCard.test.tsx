@@ -86,7 +86,7 @@ test("the waiver action is read from waivers/waivers:cardActionOn with the leagu
 
 test("a claim on the card says the run that can first take him, judged at the minute from the hour's waiver clock, and waits for the clock to load (S08.14)", () => {
   vi.useFakeTimers({ now: WEDNESDAY_NOON });
-  convex.action.mockReturnValue({ kind: "claim", claimableFrom: 0, squad: [], order: "reverseStandings", won: null });
+  convex.action.mockReturnValue({ kind: "claim", claimableFrom: 0, squad: [], won: null });
   convex.clock.mockReturnValue(undefined);
   expect(renderHook(() => livePlayerCard.useCardAction(A_LEAGUE_ID, PLAYER_CODE)).result.current).toBeUndefined();
   convex.clock.mockReturnValue(GAMEWEEK_12_CLOCK);
@@ -110,8 +110,8 @@ test.each([
   { order: "rotating", won: { gameweek: 11 }, wonBid: true },
 ] as const)("S08.32: under $order, a bid won with $won.gameweek the latest gameweek ended holds his team at the back: $wonBid", ({ order, won, wonBid }) => {
   vi.useFakeTimers({ now: WEDNESDAY_NOON });
-  convex.action.mockReturnValue({ kind: "claim", claimableFrom: 0, squad: [], order, won });
-  convex.clock.mockReturnValue(GAMEWEEK_12_CLOCK);
+  convex.action.mockReturnValue({ kind: "claim", claimableFrom: 0, squad: [], won });
+  convex.clock.mockReturnValue({ ...GAMEWEEK_12_CLOCK, orders: [{ since: null, order }] });
   expect(renderHook(() => livePlayerCard.useCardAction(A_LEAGUE_ID, PLAYER_CODE)).result.current).toMatchObject({ order, wonBid });
   vi.useRealTimers();
 });

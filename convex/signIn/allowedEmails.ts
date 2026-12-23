@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import type { Doc } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { ADMIN_EMAIL_SETTING } from "../outbound/deploymentSettings";
 
@@ -26,6 +27,15 @@ export function adminEmail(): string {
   const email = process.env[ADMIN_EMAIL_SETTING];
   if (!email) throw new Error(`${ADMIN_EMAIL_SETTING} isn't set on this deployment: it names the admin (spec/13, Who runs it)`);
   return normaliseEmail(email);
+}
+
+/** The user at this (normalised) email, or null. Takes the first rather than throwing, so an
+ *  email that ever had two users can still ask for a link. */
+export async function userByEmail(ctx: QueryCtx, email: string): Promise<Doc<"users"> | null> {
+  return await ctx.db
+    .query("users")
+    .withIndex("email", (q) => q.eq("email", email))
+    .first();
 }
 
 /** Whether a sign-in link may go to this (normalised) email. */
