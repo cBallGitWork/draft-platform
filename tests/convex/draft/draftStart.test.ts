@@ -9,7 +9,7 @@ import { SAKA } from "../../support/convex/footballRows.harness";
 import { changeRules, HELD_FIRST_RULES, holdGameweeks, rulesWith } from "../../support/convex/leagueRules.harness";
 import { elapse, expectRefused, everyJobRuns, silenceConsoleWarn } from "../../support/convex/test.harness";
 import { invitesPage } from "../../support/convex/joining.harness";
-import { actingAs, addManager, adminCreatesLeague, COMMISSIONER, MANAGERS, OUTSIDER, TEST_LEAGUE_TEAMS, type TestConvex, freshLeague } from "../../support/convex/leagues.harness";
+import { actingAs, addManager, adminCreatesLeague, COMMISSIONER, lettersCount, MANAGERS, OUTSIDER, TEST_LEAGUE_TEAMS, type TestConvex, freshLeague } from "../../support/convex/leagues.harness";
 import { teamNumbered } from "../../../convex/leagues/teams";
 import { startingName } from "../../../convex/mail/letterWords";
 
@@ -187,17 +187,35 @@ describe("a start date", () => {
     expect(await read()).toMatchObject({ status: "waiting", startsAt: null });
   });
 
-  test("typed over a date a co-commissioner has changed since is refused, saying the date now, and theirs stands", async () => {
+  test("typed over a date a co-commissioner has changed since isn't saved, and answers with the date now, which it can then be saved over", async () => {
+    const saturday = Date.now() + DAY_MS;
     const sunday = Date.now() + 2 * DAY_MS;
     await setStart(sunday, null);
 
-    await expectRefused(setStart(Date.now() + DAY_MS, null), draftStartRefusals.changedSince(sunday, undefined));
-    await expectRefused(setStart(null, Date.now() + DAY_MS), draftStartRefusals.changedSince(sunday, undefined));
+    expect(await setStart(saturday, null)).toEqual({ setNow: sunday });
+    expect(await setStart(null, saturday)).toEqual({ setNow: sunday });
     expect(await read()).toMatchObject({ status: "waiting", startsAt: sunday });
+    expect(await setStart(saturday, sunday)).toBeNull();
+    expect(await read()).toMatchObject({ status: "waiting", startsAt: saturday });
 
-    await setStart(null, sunday);
-    await expectRefused(setStart(Date.now() + DAY_MS, sunday), draftStartRefusals.changedSince(null, undefined));
+    await setStart(null, saturday);
+    expect(await setStart(sunday, saturday)).toEqual({ setNow: null });
     expect(await read()).toMatchObject({ status: "waiting", startsAt: null });
+  });
+
+  test("typed over a changed date, but one it couldn't be saved over anyway, is refused for that", async () => {
+    await setStart(Date.now() + DAY_MS, null);
+    await expectRefused(setStart(Date.now() - HOUR_MS, null), draftStartRefusals.notAhead);
+  });
+
+  test("that a co-commissioner has set to the same moment already is as asked, and tells nobody again", async () => {
+    const sunday = Date.now() + 2 * DAY_MS;
+    await setStart(sunday, null);
+    const told = await lettersCount(t);
+    expect(told).toBeGreaterThan(0);
+
+    expect(await setStart(sunday, null)).toBeNull();
+    expect(await lettersCount(t)).toBe(told);
   });
 
   test("must be in the future", async () => {

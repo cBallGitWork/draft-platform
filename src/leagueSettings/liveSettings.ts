@@ -55,7 +55,7 @@ export function useLiveLeagueSettings(): LeagueSettingsSeam {
       setScoringStart: (leagueId, gameweek) =>
         refusalOf(() => setScoringStart({ leagueId, gameweek }), "Setting the scoring start", scoringStartFailedWords),
       useDraftStart,
-      setDraftStart: (leagueId, startsAt, from) => refusalOf(() => setStart({ leagueId, startsAt, from }), "Setting the draft's start", draftStartFailedWords),
+      setDraftStart: (leagueId, startsAt, from) => answerOf(() => setStart({ leagueId, startsAt, from }), "Setting the draft's start", draftStartFailedWords),
       useWaivers: liveClaims.useWaivers,
       usePendingClaims: liveClaims.usePendingClaims,
       useTradesInReview,
