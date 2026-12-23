@@ -6,7 +6,10 @@ import { vi } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { recordPassedDeadlines } from "../../../convex/gameweeks/deadlineRecorder";
+import type { LeagueRules } from "../../../convex/rules/leagueRulesShape";
+import { londonOffset } from "../../../convex/shared/moments";
 import { MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
+import { DATE_DAYS } from "../../../convex/waivers/waiverTimes";
 import { draftStarted } from "./draft.harness";
 import { holdGameweeks, holdMatchState } from "./leagueRules.harness";
 import { actingAs, lettersTo, teamsIn, type TestConvex, ANN, BOB, CAT, freshLeague } from "./leagues.harness";
@@ -115,3 +118,9 @@ export async function waiverLeague(atConvexLimits = false) {
   };
 }
 export type WaiverLeague = Awaited<ReturnType<typeof waiverLeague>>;
+
+/** The waiver run time that comes at `at`, as the league's rules hold it, in UK time. */
+export function runTimeAt(at: number): LeagueRules["waivers"]["runs"][number] {
+  const ukClock = new Date(at + londonOffset(at));
+  return { day: DATE_DAYS[ukClock.getUTCDay()], hour: ukClock.getUTCHours(), minute: ukClock.getUTCMinutes() };
+}
