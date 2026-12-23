@@ -9,12 +9,13 @@ import {
   cameOnWords,
   lineupViewLabel,
   lineupViewWords,
+  manPanelLabel,
   markLabels,
   matchPitchLabel,
   noFigureWords,
+  offPitchColumns,
   sheetLabel,
   sideFormationWords,
-  SUBSTITUTES_TITLE,
   unusedLabel,
   wentOffWords,
 } from "../../../src/premierLeague/words";
@@ -52,7 +53,7 @@ test("S10.9: Pitch stands each starter the sheets placed on one pitch, with his 
 
   const arsenal = screen.getByRole("table", { name: sheetLabel(ARSENAL.name) });
   expect(within(arsenal).queryByRole("rowheader", { name: "Raya" })).toBeNull();
-  expect(within(arsenal).getByText(SUBSTITUTES_TITLE)).toBeTruthy();
+  expect(within(arsenal).getByRole("columnheader", { name: offPitchColumns.player.long })).toBeTruthy();
   expect(within(arsenal).getByRole("rowheader", { name: /^Eze/ })).toBeTruthy();
   // No sheet drew Chelsea's formation, so Palmer stays on its list.
   expect(within(screen.getByRole("table", { name: sheetLabel(CHELSEA.name) })).getByRole("rowheader", { name: "Palmer" })).toBeTruthy();
@@ -83,6 +84,17 @@ test("S10.9: the viewer's own men have the cyan underline on the pitch, and only
   const pitch = await openPitch();
   expect(within(pitchMan(pitch, "Raya")).getByText("Raya").className).toContain("shadow-subtab-active");
   expect(within(pitchMan(pitch, "Timber")).getByText("Timber").className).not.toContain("shadow-subtab-active");
+});
+
+test("S10.9: a man's shirt has his number, and picking him boxes him and opens his panel", async () => {
+  const [raya, ...rest] = PLACED_MEN;
+  const pitch = await openPitch([{ ...raya, clubNumber: 22 }, ...rest]);
+  expect(pitchMan(pitch, "Raya").textContent).toBe("22Raya2");
+  const button = within(pitchMan(pitch, "Raya")).getByRole("button");
+  expect(button.getAttribute("aria-expanded")).toBe("false");
+  await userEvent.click(button);
+  expect(within(pitchMan(pitch, "Raya")).getByRole("button").getAttribute("aria-expanded")).toBe("true");
+  expect(screen.getByRole("table", { name: manPanelLabel("Raya") })).toBeTruthy();
 });
 
 test("S10.13: until a team sheet has placed the players, Overview offers no Pitch and shows the list", async () => {
