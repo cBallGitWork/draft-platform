@@ -7,7 +7,7 @@ import { reviewLetter, type ReviewWords } from "../mail/tradeLetterWords";
 import { tradeRulesOf } from "../rules/firstRules";
 import type { LeagueRules, TradeRules } from "../rules/leagueRulesShape";
 import type { tradeReviewer } from "../schema/trades";
-import { teamsOf } from "../shared/leagueAccess";
+import { isAdmin, teamsOf } from "../shared/leagueAccess";
 import { leagueOffers } from "./tradeClose";
 import { tradeRulesOnceBegun } from "./tradeShut";
 import { isInTrade, leagueOf, managersOf, tradeWordsOf, type TradeTeams } from "./tradeWords";
@@ -102,6 +102,10 @@ export async function reviewersOf(ctx: QueryCtx, offer: Doc<"tradeOffers">, revi
 function vetoerAmong(league: Doc<"leagues">, managersInIt: readonly string[]): string | undefined {
   return [league.commissionerEmail, league.coCommissionerEmail].find((email) => email !== undefined && !managersInIt.includes(email));
 }
+
+/** Whether `email` may block a trade `reviewer` reviews: its vetoer, or the admin (S08.28); nobody
+ *  under a vote. Pure. */
+export const mayBlock = (reviewer: Infer<typeof tradeReviewer>, email: string) => reviewer.kind === "veto" && (reviewer.by === email || isAdmin(email));
 
 /** After the commissioner or co-commissioner changes, each trade in review under a veto goes to
  *  whoever holds the role now (#1472; Craig, 11 Nov 2026): he gets the review letter and may Block

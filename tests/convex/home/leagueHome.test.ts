@@ -162,7 +162,7 @@ describe("the latest claims, drops and trades", () => {
       await filed({ kind: "playerTraded", playerCode: RICE.code, playerName: "Rice", teamId: teams[0], teamName: teamNumbered(1), fromTeamId: teams[1], fromTeamName: teamNumbered(2) });
     });
 
-    expect((await read())!.squadMoves).toEqual([{ at: Date.now(), kind: "tradeMade", fromTeamName: teamNumbered(1), toTeamName: teamNumbered(2), gives, gets }]);
+    expect((await read())!.squadMoves).toEqual([{ at: Date.now(), gameweek: null, kind: "tradeMade", fromTeamName: teamNumbered(1), toTeamName: teamNumbered(2), gives, gets }]);
   });
 });
 

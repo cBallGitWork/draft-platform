@@ -30,7 +30,8 @@ import { fixturesListLabel, noResultsWords } from "../../../src/table/words";
 import { noClosedWords, noOffersWords } from "../../../src/trades/words";
 import type { DraftState } from "../../../src/draft/seam";
 import { draftOrder, emptyBoard } from "../../support/src/draft.harness";
-import { openHome } from "../../support/src/homeScreen.harness";
+import { homeFixture, quietHome } from "../../support/src/home.harness";
+import { withHome } from "../../support/src/homeScreen.harness";
 import { mailLetter } from "../../support/src/mailScreen.harness";
 import { openSection } from "../../support/src/premierLeagueScreen.harness";
 import { namesShown, openScouting } from "../../support/src/scoutingScreen.harness";
@@ -93,12 +94,12 @@ describe("empty states", () => {
   // its panels hold (approved/home README:15-16), so what is checked is plate.md's rule alone: no
   // made-up result before anything is played. #2307 says so.
   it("UI-151 (plate.md:141-146): League home before the draft shows no made-up result: every head-to-head unscored, and the table says nothing is scored", async () => {
-    openHome();
+    withHome({ thisGameweek: { ...quietHome.thisGameweek!, fixtures: [homeFixture(MY_TEAM_NAME, THEIR_TEAM_NAME), homeFixture("Cat's", "Dan's")] } });
     const table = await panel(HOME_TABLE_TITLE);
     expect(within(table).getByText(homeNoResultsWords)).toBeTruthy();
     for (const row of within(table).getAllByRole("row").slice(1)) expect(within(row).getAllByRole("cell")[3].textContent).toBe("—");
     const headToHeads = within(screen.getByRole("list", { name: headToHeadsLabel(gameweekShort(1)) })).getAllByRole("listitem");
-    expect(headToHeads.map((headToHead) => headToHead.textContent)).toEqual([`${MY_TEAM_NAME}v${THEIR_TEAM_NAME}`]);
+    expect(headToHeads.map((headToHead) => headToHead.textContent)).toEqual([expect.stringMatching(/^Cat's\s*v\s*Dan's$/)]);
   });
 
   it("UI-153 (approved/draft-room README:13, src/draft/words.ts:102): a draft starting tomorrow at 19:00 shows the order drawn, his pick, the countdown, and an empty queue", async () => {

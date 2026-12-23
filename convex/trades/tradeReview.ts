@@ -18,14 +18,14 @@ import {
   type TradeWords,
 } from "../mail/tradeLetterWords";
 import type { LeagueDeadlines } from "../gameweeks/deadline";
-import { isAdmin, managerOf, memberOf, refuse, teamIn } from "../shared/leagueAccess";
+import { managerOf, memberOf, refuse, teamIn } from "../shared/leagueAccess";
 import { joinAnother } from "../squads/joinSquad";
 import { placeOf } from "../squads/squadPlace";
 import { closeOffersHolding, endOffer } from "./tradeClose";
 import { leagueOf, managersOf, teamsOfTrade, tradedName, tradedSideOf, tradeSenderOf, tradeWordsOf } from "./tradeWords";
 import { REVIEW_MS } from "./tradeLimits";
 import { movePicks } from "./tradePicks";
-import { reviewerOf, reviewersOf, storedReviewer, votersOn } from "./tradeReviewers";
+import { mayBlock, reviewerOf, reviewersOf, storedReviewer, votersOn } from "./tradeReviewers";
 import { squadsAfter, tradeWarnings } from "./tradeSquads";
 
 // A trade's review and its move (spec/08 Trades; #383). Accepted, a trade goes through at once in
@@ -191,8 +191,7 @@ export const block = mutation({
   handler: async (ctx, { leagueId, offerId }) => {
     const { email } = await memberOf(ctx, leagueId);
     const offer = await inReview(ctx, leagueId, offerId);
-    const { reviewer } = offer.review;
-    if (reviewer.kind !== "veto" || (reviewer.by !== email && !isAdmin(email))) refuse(reviewRefusals.notYourBlock);
+    if (!mayBlock(offer.review.reviewer, email)) refuse(reviewRefusals.notYourBlock);
     await blockTrade(ctx, offer, { kind: "veto", by: email }, email);
     return null;
   },
