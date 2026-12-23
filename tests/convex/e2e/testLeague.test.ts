@@ -3,7 +3,7 @@ import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { TEST_LEAGUE_BOTS } from "../../../convex/e2e/testLeagueLimits";
 import { ROWS_PER_RUN } from "../../../convex/leagues/leagueDeletion";
-import { LEAGUES_SHOWN } from "../../../convex/leagues/leagueLimits";
+import { LEAGUES_SHOWN, USUAL_TEAMS } from "../../../convex/leagues/leagueLimits";
 import { E2E_FUNCTIONS_SETTING } from "../../../convex/outbound/deploymentSettings";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { isTestManager } from "../../../convex/shared/testManagers";
@@ -42,9 +42,9 @@ describe("seeding a test league", () => {
     const { leagueId, name } = await seed();
 
     expect(name).toBe("Test league 23 Dec, 5.05pm");
-    expect(await leagueRow(t, leagueId)).toMatchObject({ name, commissionerEmail: ADMIN, maxTeams: TEST_LEAGUE_BOTS + 1 });
+    expect(await leagueRow(t, leagueId)).toMatchObject({ name, commissionerEmail: ADMIN, maxTeams: USUAL_TEAMS });
     const managers = (await teamsIn(t, leagueId)).map(({ managerEmail }) => managerEmail);
-    expect(managers).toHaveLength(8);
+    expect(managers).toHaveLength(USUAL_TEAMS);
     expect(managers.filter((email) => email === ADMIN)).toHaveLength(1);
     expect(managers.filter(isTestManager)).toHaveLength(7);
   });
