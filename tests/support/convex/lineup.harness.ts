@@ -41,6 +41,9 @@ export function presetNamed(name: string): Preset {
   return found;
 }
 
+/** The cells of the default preset with that name. */
+export const presetCells = (name: string) => presetNamed(name).cells;
+
 /** A lineup standing in the preset's cells, starter n with code n from 1 and each playing his
  *  cell's usual position, and a bench; and the starters' positions. */
 export function filledLineup(preset: Preset): { lineup: Lineup; positions: PlayerPositions } {

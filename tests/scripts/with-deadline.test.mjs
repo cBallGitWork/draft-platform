@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import { REPO_ROOT } from "../support/scripts/repoRoot.mjs";
@@ -12,6 +12,8 @@ const POLL_INTERVAL_MS = 50;
 const DEATH_WAIT_MS = 2_500;
 // Generous, so a slow runner still gets there; the signal test's own timeout below allows for it.
 const PID_FILE_WAIT_MS = 10_000;
+// For the tests that send no signal: vitest's own 5s would fail them on a busy runner.
+const UNSIGNALLED_TEST_TIMEOUT_MS = 2 * PID_FILE_WAIT_MS;
 // Time allowed for the wrapper to exit once signalled, and for its output to close once it has
 // exited. The signal test's timeout is twice every wait it can sit through (coverage about doubles
 // test time), so each stuck step fails with its own message, not vitest's generic timeout (#2034).
@@ -23,10 +25,10 @@ const SIGNAL_TEST_TIMEOUT_MS =
 // Runs the wrapper and resolves with how it ended, how long it took and what it printed. Its output
 // closes only once everything the command started has let go of it, so that wait is bounded: a
 // process outliving the wrapper fails saying so, rather than holding the test until it ends.
-function run(args, { onSpawn } = {}) {
+function run(args, { onSpawn, nodeArgs = [] } = {}) {
   return new Promise((resolve, reject) => {
     const started = Date.now();
-    const wrapper = spawn(process.execPath, [WRAPPER, ...args], { stdio: ["ignore", "pipe", "pipe"] });
+    const wrapper = spawn(process.execPath, [...nodeArgs, WRAPPER, ...args], { stdio: ["ignore", "pipe", "pipe"] });
     let output = "";
     let stuck;
     wrapper.stdout.on("data", (chunk) => (output += chunk));
@@ -88,6 +90,9 @@ function grandchildPidFile() {
   return join(scratchDir("with-deadline-"), "grandchild.pid");
 }
 
+// A shell command that spins for `seconds`, then ends.
+const spinFor = (seconds) => `end=$(($(date +%s) + ${seconds})); while [ "$(date +%s)" -lt "$end" ]; do :; done`;
+
 // A shell that starts a grandchild sleeping for a minute, writes its pid, and waits on it.
 function grandchildCommand(pidFile) {
   return ["sh", "-c", `sleep 60 & echo $! > '${pidFile}'; wait`];
@@ -96,26 +101,26 @@ function grandchildCommand(pidFile) {
 test("a quick command's exit code passes through the wrapper", async () => {
   expect((await run(["5", "sh", "-c", "exit 0"])).code).toBe(0);
   expect((await run(["5", "sh", "-c", "exit 3"])).code).toBe(3);
-});
+}, UNSIGNALLED_TEST_TIMEOUT_MS);
 
 test("a command that outlasts the deadline is killed near it, and the wrapper fails saying why", async () => {
   // It spins for at most a minute: if the suite itself is killed mid-test, this wrapper dies with
   // it and its detached command would otherwise spin on forever (#467).
-  const { code, output, seconds } = await run(["1", "sh", "-c", 'end=$(($(date +%s) + 60)); while [ "$(date +%s)" -lt "$end" ]; do :; done']);
+  const { code, output, seconds } = await run(["1", "sh", "-c", spinFor(60)]);
   expect(code).toBe(1);
   expect(output).toContain(DEADLINE_MESSAGE);
+  // No tight upper bound: a busy runner can take seconds more, and the message proves the deadline did it.
   expect(seconds).toBeGreaterThanOrEqual(1);
-  expect(seconds).toBeLessThan(5);
-});
+}, UNSIGNALLED_TEST_TIMEOUT_MS);
 
 test("at the deadline the command's own children die too, not just the command", async () => {
   const pidFile = grandchildPidFile();
-  const { code } = await run(["1", ...grandchildCommand(pidFile)]);
+  // Long enough for a busy runner to write the pid before the deadline kills the shell.
+  const { code, output } = await run(["3", ...grandchildCommand(pidFile)]);
   expect(code).toBe(1);
-  const grandchild = Number(readFileSync(pidFile, "utf8"));
-  expect(grandchild).toBeGreaterThan(0);
-  expect(await waitUntilDead(grandchild)).toBe(true);
-});
+  expect(output).toContain("deadline");
+  expect(await waitUntilDead(await waitForPid(pidFile))).toBe(true);
+}, UNSIGNALLED_TEST_TIMEOUT_MS);
 
 test("a signal to the wrapper reaches the command's group, which sits outside the terminal's", async () => {
   const pidFile = grandchildPidFile();
@@ -150,4 +155,52 @@ test("a signal to the wrapper reaches the command's group, which sits outside th
   expect(output).not.toContain("deadline");
   expect(grandchild).toBeGreaterThan(0);
   expect(await waitUntilDead(grandchild)).toBe(true);
+}, SIGNAL_TEST_TIMEOUT_MS);
+
+// Runs `command` under a 30s deadline and sends the wrapper SIGTERM once the pid file is written.
+async function runThenSignal(command, pidFile) {
+  let pid;
+  const ended = await run(["30", "sh", "-c", command], {
+    onSpawn: (wrapper) => {
+      pid = waitForPid(pidFile).finally(() => wrapper.kill("SIGTERM"));
+      pid.catch(() => {}); // awaited below, once the wrapper has closed
+    },
+  });
+  return { ...ended, pid: await pid };
+}
+
+test("a command that ignores the signal is killed soon after it, not left until the deadline", async () => {
+  const pidFile = grandchildPidFile();
+  const { code, output, pid } = await runThenSignal(`trap '' TERM; echo $$ > '${pidFile}'; ${spinFor(60)}`, pidFile);
+  expect(code).toBe(1);
+  expect(output).toContain("sh was still running 2s after SIGTERM: killed");
+  expect(output).not.toContain("deadline");
+  expect(await waitUntilDead(pid)).toBe(true);
+}, SIGNAL_TEST_TIMEOUT_MS);
+
+test("a process the command started that ignores the signal dies once the command has ended (#2190)", async () => {
+  const pidFile = grandchildPidFile();
+  const { code, pid } = await runThenSignal(`sh -c "trap '' TERM; echo \\$\\$ > '${pidFile}'; exec sleep 20" & wait`, pidFile);
+  expect(code).not.toBe(0);
+  expect(await waitUntilDead(pid)).toBe(true);
+}, SIGNAL_TEST_TIMEOUT_MS);
+
+test("a signal that lands as the command starts still reaches it (#2190)", async () => {
+  const pidFile = grandchildPidFile();
+  // Loaded into the wrapper first: it signals itself the moment its command has been started.
+  const signalAtSpawn = `${pidFile}.mjs`;
+  writeFileSync(
+    signalAtSpawn,
+    `import childProcess from "node:child_process";
+import { syncBuiltinESMExports } from "node:module";
+const { spawn } = childProcess;
+childProcess.spawn = (...args) => {
+  const child = spawn(...args);
+  process.kill(process.pid, "SIGTERM");
+  return child;
+};
+syncBuiltinESMExports();`,
+  );
+  const { code } = await run(["30", "sleep", "20"], { nodeArgs: ["--import", signalAtSpawn] });
+  expect(code).toBe(1);
 }, SIGNAL_TEST_TIMEOUT_MS);

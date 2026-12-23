@@ -33,9 +33,10 @@ export const lineupRefusals = {
 export const PLANS_KEPT = 5;
 export const PLAN_NAME_MOST = 30;
 
-/** Why a plan can't be saved, as the manager is told it (Craig's words, 6 Nov 2026, #992). */
+/** Why a plan can't be saved, as the manager is told it: on screen a plan is a "preset" (Craig's
+ *  words, 6 Nov 2026, #992). */
 export const planRefusals = {
-  full: `You keep up to ${PLANS_KEPT} plans: delete one first`,
+  full: `You keep up to ${PLANS_KEPT} presets: delete one first`,
   nameLength: `A preset's name is 1 to ${PLAN_NAME_MOST} characters`,
   notEleven: `A preset saves all ${STARTER_COUNT} positions, each in its own cell of the pitch`,
 };
@@ -54,7 +55,7 @@ export function problemWords(problem: LineupProblem, nameOf: NameOf): string {
     case "positionsUnknown":
       return `${nameOf(problem.playerCode)} has no positions yet, so he can't start.`;
     case "outsideHisAreas": {
-      // A starter with no positions row is held with none (heldPositionsOf), so he is refused here.
+      // A starter with no positions row is held with none (lineupPlayersIn), so he is refused here.
       const plays = problem.positions.length === 0 ? "has no positions" : `plays ${shownPositions(problem.positions)}`;
       return `${nameOf(problem.playerCode)} ${plays}, so he can't play ${LANE_WORDS[problem.lane]} ${AREA_IN_WORDS[problem.area]}.`;
     }
