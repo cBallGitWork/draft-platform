@@ -43,7 +43,7 @@ export function Fold({
       </button>
       <span className="ml-auto flex flex-wrap items-center gap-1">
         {children}
-        {note !== undefined && <span className="ml-2 text-soft">{note}</span>}
+        {note !== undefined && <span className="ml-2 text-soft lg:ml-15">{note}</span>}
       </span>
     </div>
   );
@@ -144,7 +144,7 @@ export function NewSection({ edits, change }: Editing) {
         maxLength={GUIDE_TITLE_MAX}
         value={name}
         onChange={(event) => setName(event.target.value)}
-        className="text-box"
+        className="text-box w-72 max-w-full"
       />
       <button type="submit" disabled={change.busy} className="secondary-action">
         {words.addSection}

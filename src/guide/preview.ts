@@ -1,5 +1,6 @@
-// The Guide in the preview (src/app/preview.ts): five sections, the last empty, Tactics with the formation entries
-// the site lists, and a few entries' made-up text; the search finds a word in that text.
+// The Guide in the preview (src/app/preview.ts): five sections, the last empty, Tactics with the
+// formation entries the site lists, and a few entries' made-up text; the search finds a word in
+// that text.
 
 import type { Id } from "../../convex/_generated/dataModel";
 import { holdsAtWordStart, LISTED_FORMATIONS } from "../../convex/guide/formationEntries";

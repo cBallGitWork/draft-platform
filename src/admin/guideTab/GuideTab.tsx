@@ -3,7 +3,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { keyOf, sameEntry } from "../../guide/paths";
 import type { EntryKey, GuideSeam, GuideSection } from "../../guide/seam";
 import { useChange } from "../../shared/useChange";
-import { Loading, PAGE_STACK, Panel, PanelNote } from "../../ui/Panel";
+import { Loading, MOVE_ACTION, PAGE_STACK, Panel, PanelNote } from "../../ui/Panel";
 import { AdminHeader } from "../AdminHeader";
 import { EntryForm } from "./EntryForm";
 import { Fold, NewSection, ROW, SectionRow, UpDown, type Editing } from "./SectionRows";
@@ -27,9 +27,11 @@ export function GuideTab({ seam }: { seam: GuideSeam }) {
   const edits = seam.useEdits();
   const change = useChange();
   const [picked, setPicked] = useState<EntryKey | null>(null);
-  const [adding, setAdding] = useState<GuideSection | null>(null);
+  const [adding, setAdding] = useState<Id<"guideSections"> | null>(null);
   const places = sections === undefined ? [] : placesIn(sections);
-  const open = adding !== null ? undefined : (places.find(({ entry }) => picked !== null && sameEntry(keyOf(entry), picked)) ?? places[0]);
+  // From the list, so a new entry follows its section's name, and goes if the section is removed.
+  const addingTo = sections?.find((section) => section.sectionId === adding);
+  const open = addingTo !== undefined ? undefined : (places.find(({ entry }) => picked !== null && sameEntry(keyOf(entry), picked)) ?? places[0]);
   const pick = (entry: EntryKey) => {
     setAdding(null);
     setPicked(entry);
@@ -49,7 +51,7 @@ export function GuideTab({ seam }: { seam: GuideSeam }) {
             )}
             <NewSection edits={edits} change={change} />
           </Panel>
-          {adding !== null && <NewEntry key={adding.sectionId} section={adding} edits={edits} change={change} done={() => setAdding(null)} />}
+          {addingTo !== undefined && <NewEntry key={addingTo.sectionId} section={addingTo} edits={edits} change={change} done={() => setAdding(null)} />}
           {open !== undefined && <OpenEntry key={JSON.stringify(keyOf(open.entry))} place={open} seam={seam} edits={edits} change={change} />}
         </div>
       )}
@@ -110,7 +112,7 @@ function SectionList({
   pick,
   add,
   ...editing
-}: { sections: readonly GuideSection[]; open: Place | undefined; pick: (entry: EntryKey) => void; add: (section: GuideSection) => void } & Editing) {
+}: { sections: readonly GuideSection[]; open: Place | undefined; pick: (entry: EntryKey) => void; add: (section: Id<"guideSections">) => void } & Editing) {
   const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(() => {
     const folds = new Set<string>();
     if (open !== undefined) folds.add(open.section.sectionId);
@@ -160,7 +162,7 @@ function SectionList({
                 {added.map((entry) => entryRow(section, entry, added, added, "pl-8"))}
                 {formationFold(section, formations, "preset", words.presets)}
                 {formationFold(section, formations, "classic", words.classics)}
-                <button type="button" onClick={() => add(section)} className={`${ROW} pl-8 font-semibold`}>
+                <button type="button" onClick={() => add(section.sectionId)} className={`${ROW} pl-8 font-semibold`}>
                   {words.addEntry(section.title)}
                 </button>
               </>

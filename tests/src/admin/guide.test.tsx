@@ -158,6 +158,16 @@ describe("the Guide tab", () => {
     expect(await fold("The basics")).toBeTruthy();
   });
 
+  it("S23.13: a refused rename says why and keeps the name being typed", async () => {
+    const app = openGuideTab();
+    app.guide.edits.renameSection.mockResolvedValue("That section has been removed.");
+    await userEvent.click(await screen.findByRole("button", { name: guideEditWords.renameLabel("The basics") }));
+    const name = screen.getByLabelText(guideEditWords.sectionName("The basics")) as HTMLInputElement;
+    await userEvent.type(name, " again{Enter}");
+    expect(await screen.findByText("That section has been removed.")).toBeTruthy();
+    expect(name.isConnected && name.value).toBe("The basics again");
+  });
+
   it("S23.13: the admin adds a section at the foot", async () => {
     const app = openGuideTab();
     await userEvent.type(await screen.findByLabelText(guideEditWords.newSectionName), "Draft day");
@@ -172,6 +182,20 @@ describe("the Guide tab", () => {
     expect(app.guide.edits.removeSection).toHaveBeenCalledWith("section-Draft day");
     expect(screen.queryByRole("button", { name: guideEditWords.removeSectionLabel("The basics") })).toBeNull();
     expect(screen.getByText(guideEditWords.notEmpty)).toBeTruthy();
+  });
+
+  it("S23.14: a new entry being written closes when its section is removed", async () => {
+    const app = openApp(ADMIN_GUIDE_PATH, admin, { guide: { ...guide, sections: [...guide.sections, section("Draft day", [])] } });
+    await userEvent.click(await fold("Draft day"));
+    await userEvent.click(screen.getByRole("button", { name: guideEditWords.addEntry("Draft day") }));
+    await entryPanel(guideEditWords.newEntry);
+    app.guide.edits.removeSection.mockImplementation(async () => {
+      app.guide.useSections.mockReturnValue(guide.sections);
+      return null;
+    });
+    await userEvent.click(screen.getByRole("button", { name: guideEditWords.removeSectionLabel("Draft day") }));
+    expect(await entryPanel("The table")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: guideEditWords.newEntry })).toBeNull();
   });
 
   it("S23.17: Tactics, which holds the formations, offers no Remove section and says it stays", async () => {
