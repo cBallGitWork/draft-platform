@@ -125,7 +125,7 @@ test("S14.18 S14.39 S14.41 a patch counts from the site's deadline, a fix until 
   expect(version("fix", FINAL_AT + 1)).toBe(FIRST_SET);
 });
 
-test("S09.4 the table: three for a win, one for a draw, a team with no opponent playing the league's average", () => {
+test("S09.4 the table: three for a win, one for a draw, and a team with no game plays the average", () => {
   const league = { teams: ["a", "b", "c"].map((_id) => ({ _id, name: `Team ${_id.toUpperCase()}` })), leagueRules: world()[0].leagueRules };
   const weeks = [
     { gameweek: 1, fixtures: [{ team: "a", opponent: "b" }, { team: "c", opponent: "leagueAverage" }] },
