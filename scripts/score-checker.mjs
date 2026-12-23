@@ -12,9 +12,9 @@
 // does and says so in its code; both scorers sharing a wrong reading is the one thing it can't show.
 
 import { parseArgs } from "node:util";
-import { PREMIER_LEAGUE } from "../convex/shared/competitions.ts";
 import { bin, captured, cli } from "./live-setup/tools.mjs";
 import { checkGameweek, tableAfter } from "./score-checker/check.mjs";
+import { PREMIER_LEAGUE } from "./score-checker/values.mjs";
 import { CHECKOUT, ranDirectly } from "./thisScript.mjs";
 
 /** How many gameweeks are read at once: each is one `convex run`, which takes a second or two. */

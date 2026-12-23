@@ -563,6 +563,11 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
   source of truth, plain text that diffs: a case is changed in the CSV and the `.xlsx` re-exported
   from it in the same commit, never edited on its own (#2849): `npm run qa:xlsx`
   (`scripts/qa-pack.mjs`) writes it, and `npm run check:rules` fails when the two differ (#3107).
+- The score checker (`scripts/score-checker.mjs`, its working in `scripts/score-checker/`) is a second scorer:
+  it works each final gameweek out again from `spec/` and names any saved score that differs
+  (Craig, 23 Dec 2026: "Yes, build it", before the bots play staging's season). It imports nothing of
+  `convex/`, which its tests hold it to, so the rules are written in it a second time on purpose: a
+  shared module would share its mistakes. It only reads, by hand, never on the site.
 - `convex/table/` keeps its name, because the browser and the scheduler call its functions.
 - Where a screen's feature and its server split their jobs differently, they have different names
   (rule 1 holds for every other feature):

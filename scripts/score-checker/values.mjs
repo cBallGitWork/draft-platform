@@ -3,6 +3,9 @@
 // imports the site's code (tests/scripts/score-checker/independent.test.mjs). The shape is the one a
 // saved scoring version has, as those are read off the deployment and scored with as they stand.
 
+/** The Premier League's id at the feed: the competition of a league or match that names none. */
+export const PREMIER_LEAGUE = 8;
+
 /** The feed's names for the stats the first set scores (spec/14, The first scoring set). */
 export const STAT = {
   minutes: "minutes",
