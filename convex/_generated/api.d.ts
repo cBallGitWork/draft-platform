@@ -228,6 +228,7 @@ import type * as match_matchPageCommentary from "../match/matchPageCommentary.js
 import type * as match_matchScorers from "../match/matchScorers.js";
 import type * as match_matchStatLine from "../match/matchStatLine.js";
 import type * as match_matchSubs from "../match/matchSubs.js";
+import type * as match_otherPoints from "../match/otherPoints.js";
 import type * as match_sheetOrder from "../match/sheetOrder.js";
 import type * as match_unownedPoints from "../match/unownedPoints.js";
 import type * as matchup_commentaryAt from "../matchup/commentaryAt.js";
@@ -343,6 +344,7 @@ import type * as scoring_teamPoints from "../scoring/teamPoints.js";
 import type * as scoring_teamScoring from "../scoring/teamScoring.js";
 import type * as scoring_values from "../scoring/values.js";
 import type * as scouting_clubSquad from "../scouting/clubSquad.js";
+import type * as scouting_clubSquadOrder from "../scouting/clubSquadOrder.js";
 import type * as scouting_compare from "../scouting/compare.js";
 import type * as scouting_comparedPlayers from "../scouting/comparedPlayers.js";
 import type * as scouting_per90 from "../scouting/per90.js";
@@ -743,6 +745,7 @@ declare const fullApi: ApiFromModules<{
   "match/matchScorers": typeof match_matchScorers;
   "match/matchStatLine": typeof match_matchStatLine;
   "match/matchSubs": typeof match_matchSubs;
+  "match/otherPoints": typeof match_otherPoints;
   "match/sheetOrder": typeof match_sheetOrder;
   "match/unownedPoints": typeof match_unownedPoints;
   "matchup/commentaryAt": typeof matchup_commentaryAt;
@@ -858,6 +861,7 @@ declare const fullApi: ApiFromModules<{
   "scoring/teamScoring": typeof scoring_teamScoring;
   "scoring/values": typeof scoring_values;
   "scouting/clubSquad": typeof scouting_clubSquad;
+  "scouting/clubSquadOrder": typeof scouting_clubSquadOrder;
   "scouting/compare": typeof scouting_compare;
   "scouting/comparedPlayers": typeof scouting_comparedPlayers;
   "scouting/per90": typeof scouting_per90;
