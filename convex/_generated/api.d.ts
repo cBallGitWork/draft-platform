@@ -79,6 +79,7 @@ import type * as football_plStandings from "../football/plStandings.js";
 import type * as football_plTable from "../football/plTable.js";
 import type * as football_scoreReads from "../football/scoreReads.js";
 import type * as football_sportmonks_sportmonks from "../football/sportmonks/sportmonks.js";
+import type * as football_sportmonks_sportmonksAssistReader from "../football/sportmonks/sportmonksAssistReader.js";
 import type * as football_sportmonks_sportmonksAssistRule from "../football/sportmonks/sportmonksAssistRule.js";
 import type * as football_sportmonks_sportmonksAssists from "../football/sportmonks/sportmonksAssists.js";
 import type * as football_sportmonks_sportmonksCommentLines from "../football/sportmonks/sportmonksCommentLines.js";
@@ -574,6 +575,7 @@ declare const fullApi: ApiFromModules<{
   "football/plTable": typeof football_plTable;
   "football/scoreReads": typeof football_scoreReads;
   "football/sportmonks/sportmonks": typeof football_sportmonks_sportmonks;
+  "football/sportmonks/sportmonksAssistReader": typeof football_sportmonks_sportmonksAssistReader;
   "football/sportmonks/sportmonksAssistRule": typeof football_sportmonks_sportmonksAssistRule;
   "football/sportmonks/sportmonksAssists": typeof football_sportmonks_sportmonksAssists;
   "football/sportmonks/sportmonksCommentLines": typeof football_sportmonks_sportmonksCommentLines;

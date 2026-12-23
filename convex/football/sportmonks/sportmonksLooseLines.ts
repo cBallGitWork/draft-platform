@@ -1,4 +1,4 @@
-// Sportmonks' text commentary in its loose words: since December 2026 nearly every match's lines are
+// Sportmonks' text commentary in its loose words: 157 of the 160 matches played by 23 Dec 2026 are
 // told in many different ways ("Foul committed by A of B.", "A from B commits a foul.") rather than
 // Opta's one, which sportmonksCommentLines.ts reads first. So a line here is known by the few words
 // that say what happened, and its men by the lineups' names found in it: who it is about, and who set
@@ -165,4 +165,19 @@ export function looseLine(text: string, names: ReadonlyMap<number, string>): Loo
   }
   const match = ABOUT_NO_ONE.find(({ pattern }) => pattern.test(words));
   return match === undefined ? null : { type: match.type, man: null, assister: null, handball: false };
+}
+
+/** One match's loose lines, each read once: what it says, or null for one told elsewhere or that says
+ *  nothing known. */
+export function looseReader(names: ReadonlyMap<number, string>): (text: string) => LooseLine | null {
+  const read = new Map<string, LooseLine | null>();
+  return (text) => {
+    let said = read.get(text);
+    if (said === undefined) {
+      const line = looseLine(text, names);
+      said = line === "told" ? null : line;
+      read.set(text, said);
+    }
+    return said;
+  };
 }

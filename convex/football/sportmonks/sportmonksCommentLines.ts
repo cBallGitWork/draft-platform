@@ -6,7 +6,7 @@
 // Sportmonks sends no type for a line, only its words, so each is known by how Opta writes it. The
 // words are the same as in the Premier League's own stream, whose lines recorded in October 2026 carry
 // a type: the tests hold every one of them to it. One worded any other way is read by its few telling
-// words instead (sportmonksLooseLines.ts), as nearly every match's were by 23 Dec 2026.
+// words instead (sportmonksLooseLines.ts), as most matches' now are (docs/sportmonks.md).
 
 import { FEED_TYPE, lineWords, type WrittenLine } from "../commentary";
 import type { StoredCommentary } from "../matchCommentary";
