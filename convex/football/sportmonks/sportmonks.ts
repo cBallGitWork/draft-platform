@@ -10,7 +10,7 @@ import { TIMEOUT_MS, type Football } from "../football";
 import { firstKickoffs } from "../../gameweeks/gameweekStarts";
 import { readEach } from "../scoreReads";
 import type { roundRecord, sportmonksCompetition } from "../../schema";
-import { SECOND_MS } from "../../shared/time";
+import { AUGUST, JUNE, SECOND_MS } from "../../shared/time";
 import { outsideUrl } from "../../outbound/outsideWorld";
 import { smScoreRead } from "./sportmonksMatch";
 import { leagueUrl, scheduleUrl, seasonTeamsUrl, SPORTMONKS_TOKEN_ENV, SQUAD_INCLUDES } from "./sportmonksUrls";
@@ -118,9 +118,17 @@ export function photoOf({ image_path }: RawPlayer): { photo?: string } {
   return image_path && image_path !== SPORTMONKS_NO_PHOTO ? { photo: image_path } : {};
 }
 
+/** Whether an empty schedule for `season`, at `now`, is Sportmonks between seasons rather than a bad
+ *  read (#66): before 1 August of the year it starts, or from 1 June after it. */
+function isBetweenSeasons(season: number, now: number): boolean {
+  return now < Date.UTC(season, AUGUST, 1) || now >= Date.UTC(season + 1, JUNE, 1);
+}
+
 /** The payloads as the seam's records: each club, each squad's men (`squadMen`), each round as a
- *  gameweek (rounds sharing a number as one) and each match under its round's number. */
-export function mapSportmonks({ league, teams, schedule }: SportmonksPayloads): Football {
+ *  gameweek (rounds sharing a number as one) and each match under its round's number.
+ *  A schedule with no matches throws unless `now` is between seasons (`isBetweenSeasons`): taken as a
+ *  good read, it would leave the kickoffs and deadlines stale with no one told. */
+export function mapSportmonks({ league, teams, schedule }: SportmonksPayloads, now?: number): Football {
   if (!league.currentseason) throw new Error(`${SPORTMONKS} sent no current season`);
   const season = seasonStart(league.currentseason);
   if (teams.length === 0) throw new Error(`${SPORTMONKS} sent no clubs`);
@@ -139,6 +147,8 @@ export function mapSportmonks({ league, teams, schedule }: SportmonksPayloads): 
       matches.push(match);
     }
   }
+  const betweenSeasons = fixtures.length === 0;
+  if (betweenSeasons && (now === undefined || !isBetweenSeasons(season, now))) throw new Error(`${SPORTMONKS} sent no matches for ${league.currentseason.name}, a season under way`);
   // Sportmonks has no deadline: a round's is its first kickoff, as a league works its own out. By
   // round number: after the Scottish split two stages each hold a round 34, one gameweek here. One
   // whose matches all wait for a date is still sent, so it is never taken for one dropped (#202).
@@ -149,7 +159,7 @@ export function mapSportmonks({ league, teams, schedule }: SportmonksPayloads): 
     players,
     fixtures,
     gameweeks,
-    betweenSeasons: fixtures.length === 0,
+    betweenSeasons,
     scores: readEach(matches, (match) => match.id, smScoreRead),
   };
 }

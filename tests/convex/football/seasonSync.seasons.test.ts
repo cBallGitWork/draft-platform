@@ -3,7 +3,7 @@ import { heldSchedule } from "../../../convex/gameweeks/leagueDeadlines";
 import { JULY } from "../../../convex/shared/time";
 import { held, NOTHING_CHANGED, syncRun, syncWith } from "../../support/convex/seasonSync.harness";
 import { matchesOf, notStarted, RECORDED_COUNT, recordedOpening } from "../../support/recorded/season.payloads";
-import { freshConvex, type TestConvex } from "../../support/convex/test.harness";
+import { freshConvex, silenceConsoleError, type TestConvex } from "../../support/convex/test.harness";
 
 // #66: each season's gameweeks are their own rows, last season's kept beside the new one's, and an
 // empty schedule in the summer is Sportmonks between seasons, not a failed sync.
@@ -78,6 +78,17 @@ test("an empty fixtures list in the summer is between seasons: the run is ok, an
 
   expect(run.outcome).toMatchObject({ ok: true, betweenSeasons: true, fixtures: { received: 0, ...NOTHING_CHANGED } });
   expect((await held(t)).fixtures).toEqual(fixtures);
+});
+
+test("an empty fixtures list in January is a failed run on record, and everything held stays as it was", async () => {
+  silenceConsoleError();
+  const t = freshConvex();
+  await syncWith(t, recordedOpening());
+  const before = await held(t);
+
+  vi.setSystemTime(Date.UTC(2027, 0, 10));
+  expect(await syncWith(t, { ...recordedOpening(), schedule: [] })).toMatchObject({ ok: false, error: expect.stringContaining("sent no matches") });
+  expect(await held(t)).toEqual(before);
 });
 
 test("a run with fixtures sent names no between seasons", async () => {

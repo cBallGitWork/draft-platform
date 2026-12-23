@@ -52,7 +52,7 @@ async function syncCompetition(ctx: ActionCtx, token: string, competition: numbe
   const ranAt = Date.now();
   const outcome: SyncOutcome = await outcomeOf(SPORTMONKS_SYNC_FAILED_LOG, async () => {
     const payloads = await readSportmonksPayloads(token, competition);
-    const football = mapSportmonks(payloads);
+    const football = mapSportmonks(payloads, ranAt);
     const { upsertClubs, upsertPlayers, upsertRounds } = internal.football.footballRows;
     const run = { competition, ranAt };
     const manned = new Set(football.players.map(({ clubCode }) => clubCode));
@@ -60,7 +60,7 @@ async function syncCompetition(ctx: ActionCtx, token: string, competition: numbe
     // Clubs first, so a player or a match never names a club not yet held.
     const clubs = await syncTable(ctx, "clubs", upsertClubs, football.clubs, run);
     const players = await syncTable(ctx, "players", upsertPlayers, football.players, run);
-    // A season with no matches yet sent leaves the held rounds and matches as they are, none marked.
+    // A season with no matches yet sent, before it starts or after it ends, leaves the held rounds and matches as they are, none marked.
     // Rounds first: one no longer sent keeps its last deadline (#202), read from its held matches.
     const rounds = football.betweenSeasons ? NO_WRITES : await syncTable(ctx, "rounds", upsertRounds, football.gameweeks, run);
     const fixtures = football.betweenSeasons ? NO_WRITES : await syncFixtures(ctx, football.fixtures, run);

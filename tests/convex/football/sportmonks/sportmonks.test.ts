@@ -7,6 +7,7 @@ import { mapSportmonksMatch, smScoreRead } from "../../../../convex/football/spo
 import { SM_STATE } from "../../../../convex/football/sportmonks/sportmonksRaw";
 import { MISSING, NOT_IN_SPORTMONKS, SPORTMONKS_STAT_IDS, SPORTMONKS_STAT_TYPES } from "../../../../convex/football/sportmonks/sportmonksStats";
 import { STAT_CATALOGUE } from "../../../../convex/scoring/statCatalogueList";
+import { AUGUST, JUNE } from "../../../../convex/shared/time";
 import { SM, SM_PL, sportmonksLiveRead, sportmonksPremierLeague, sportmonksSeason } from "../../../support/recorded/sportmonks.payloads";
 
 const oldFirm = () => sportmonksLiveRead().data[0];
@@ -153,10 +154,28 @@ test("S20.39: a round whose matches all wait for a date is still sent, with no d
   ]);
 });
 
-test("a season with no matches yet is between seasons", () => {
-  const payloads = sportmonksSeason();
-  payloads.schedule = [];
-  expect(mapSportmonks(payloads)).toMatchObject({ fixtures: [], gameweeks: [], betweenSeasons: true });
+// The recorded season is 2026/2027 (#66).
+const JANUARY = Date.UTC(2027, 0, 10);
+const emptied = () => ({ ...sportmonksSeason(), schedule: [] });
+test.each([
+  ["on 31 July, before the season starts", Date.UTC(2026, AUGUST, 1) - 1],
+  ["from 1 June after it", Date.UTC(2027, JUNE, 1)],
+])("an empty schedule %s is a season with no matches yet: between seasons", (_when, now) => {
+  expect(mapSportmonks(emptied(), now)).toMatchObject({ fixtures: [], gameweeks: [], betweenSeasons: true });
+});
+
+test.each([
+  ["on 1 August, the season due", Date.UTC(2026, AUGUST, 1)],
+  ["in January", JANUARY],
+  ["on 31 May, the season not yet over", Date.UTC(2027, JUNE, 1) - 1],
+])("an empty schedule %s is refused", (_when, now) => {
+  expect(() => mapSportmonks(emptied(), now)).toThrow("Sportmonks sent no matches for 2026/2027, a season under way");
+});
+
+test("rounds sent with no matches in them are refused the same mid-season", () => {
+  const bare = sportmonksSeason();
+  for (const round of bare.schedule.flatMap((stage) => stage.rounds ?? [])) round.fixtures = [];
+  expect(() => mapSportmonks(bare, JANUARY)).toThrow("Sportmonks sent no matches");
 });
 
 test("a changed payload throws, naming what was missing, rather than map a guess", () => {

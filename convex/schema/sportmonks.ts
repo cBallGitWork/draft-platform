@@ -74,7 +74,7 @@ export const sportmonksSyncFields = {
       players: tableWrites,
       fixtures: tableWrites,
       rounds: tableWrites,
-      /** True when Sportmonks sent no fixtures for the season, so none were upserted or marked. */
+      /** True when Sportmonks sent no fixtures between seasons, so none were upserted or marked. */
       betweenSeasons: v.optional(v.literal(true)),
       scores: scoreWrites,
     }),

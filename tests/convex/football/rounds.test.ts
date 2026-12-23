@@ -2,7 +2,7 @@
 // `gameweeks` and `sportmonksRounds`: each competition's rounds kept apart, a league reading the
 // Premier League's alone, and no deadline a league has moved by which feed wrote them.
 
-import { beforeEach, expect, test } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { ActionCtx } from "../../../convex/_generated/server";
@@ -12,7 +12,7 @@ import { leagueDeadlines } from "../../../convex/gameweeks/leagueDeadlines";
 import { heldGameweeksSeason, seasonGameweekCount } from "../../../convex/gameweeks/seasonGameweeks";
 import schema from "../../../convex/schema";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
-import { SECOND_MS, WEEK_MS } from "../../../convex/shared/time";
+import { JULY, SECOND_MS, WEEK_MS } from "../../../convex/shared/time";
 import { insertSeasonGameweeks, PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
 import { held } from "../../support/convex/seasonSync.harness";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
@@ -139,7 +139,11 @@ test("S20.39: a round only waiting for its dates, or a season with no matches se
   await sync(t, { premierLeague: toCome() });
   const before = await deadlinesOf(leagueId);
 
+  // Before the season starts, the one time a season under this name may have no matches yet.
+  vi.setSystemTime(Date.UTC(SEASON, JULY, 10));
   await sync(t, { premierLeague: { ...toCome(), schedule: [] } });
+  expect((await syncs(t)).at(-1)!.outcome).toMatchObject({ ok: true, betweenSeasons: true });
+  vi.setSystemTime(LIVE_NOW);
   expect(await roundsOf(PREMIER_LEAGUE)).toEqual(inSeason(11, 12));
   expect(await deadlinesOf(leagueId)).toEqual(before);
 

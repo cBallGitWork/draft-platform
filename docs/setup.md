@@ -245,6 +245,13 @@ has reached, checks that against the site you name, and changes nothing until it
    copies the dates each round began and ended.
 6. Before the Sportmonks token goes on, `node scripts/fresh-start.mjs competitions --site staging`
    sets the Premier League on and Scotland off.
+7. Staging only, once the new code and the token are on: nothing loads by itself there, as its timed
+   jobs are off. Let Sportmonks through (`OUTSIDE_WORLD_ALLOWS`, below), then read the clubs,
+   players and fixtures by hand:
+   `npx convex run football/sportmonks/sportmonksSync:run '{"trigger":"manual"}'`. Then the
+   positions: `npx convex run football/sportmonks/sportmonksPositionsSync:run '{"trigger":"manual"}'`,
+   which carries on by itself until every match is read. Check both on the feeds page before
+   closing the door again.
 
 To undo an emptying before new code goes on, put back that site's own backup. Without `--prod` the
 command always lands on staging, so live's backup would overwrite staging and leave live empty:

@@ -125,6 +125,17 @@ test("a run again reads no match it has filed, and adds nothing", async () => {
   expect((await rowOf(t, LINEUPS.celtic433[2]))?.starts).toHaveLength(3);
 });
 
+test("a match filed twice, as by two runs at once, is filed once", async () => {
+  const t = freshConvex();
+  const start = { fixtureCode: LINEUPS.match, kickoff: KICKOFF, formation: "4-3-3", line: 1, place: 0 };
+  const matches = [{ fixtureCode: LINEUPS.match, season: 2025, starts: [{ playerCode: NEW_SIGNING, start }] }];
+  const file = () => t.mutation(internal.football.sportmonks.sportmonksPositionsSync.recordStarts, { matches });
+
+  expect(await file()).toBe(1);
+  expect(await file()).toBe(0);
+  expect(await rowOf(t, NEW_SIGNING)).toMatchObject({ starts: [start], startsBySeason: [{ season: 2025, starts: 1 }] });
+});
+
 const lineupsRead = (t: TestConvex) => t.run(async (ctx) => (await ctx.db.query("sportmonksLineupsRead").collect()).map((each) => each.fixtureCode).sort());
 
 test("a played match whose lineups come back with no starters is logged and left to read again", async () => {
@@ -311,6 +322,34 @@ test("S06.8 a run with matches left carries on straight away, by hand too, only 
   await t.action(internal.football.sportmonks.sportmonksPositionsSync.run, { trigger: "manual", competitions: [PREMIER_LEAGUE] });
   expect((await runs(t)).at(-1)).toMatchObject({ competition: PREMIER_LEAGUE, outcome: { ok: true, matchesRead: 1, matchesLeft: 0 } });
   expect((await rowOf(t, LINEUPS.celtic433[0]))?.starts).toHaveLength(START_WINDOW);
+});
+
+test("a run reads the oldest matches first, and only the cron's last run schedules the heartbeat", SLOW_TEST, async () => {
+  vi.stubEnv(PING_URL_ENV, "https://hc-ping.com/ping-key");
+  const beat = internal.heartbeats.heartbeat.beat;
+  const t = freshConvex();
+  const matches = seasonOf(MATCHES_PER_RUN + 1).map((match) => ({ ...match, lineups: match.lineups!.slice(0, 1) }));
+  vi.stubGlobal("fetch", fakeSportmonks({ matches: [...matches].reverse() }));
+  const byCron = () => t.action(internal.football.sportmonks.sportmonksPositionsSync.run, { trigger: CRON_TRIGGER });
+
+  await byCron();
+  const newest = matches.at(-1)!.id;
+  expect(await t.query(internal.football.sportmonks.sportmonksPositionsSync.unreadMatches, { fixtureCodes: matches.map(({ id }) => id) })).toEqual([newest]);
+  expect(await pendingJobs(t, beat)).toEqual([]);
+  await byCron();
+  expect((await pendingJobs(t, beat)).map((job) => job.args)).toEqual([[{ check: "sportmonksPositions" }]]);
+});
+
+test("the cron's run that could file none of the matches it read waits for the next day, as the next would read the same", SLOW_TEST, async () => {
+  const t = freshConvex();
+  const logged = silenceConsoleError();
+  const matches = seasonOf(MATCHES_PER_RUN + 1).map((match) => ({ ...match, lineups: [{ ...match.lineups![0], formation_field: "keeper" }] }));
+  vi.stubGlobal("fetch", fakeSportmonks({ matches }));
+  await t.action(internal.football.sportmonks.sportmonksPositionsSync.run, { trigger: CRON_TRIGGER });
+
+  expect((await runs(t)).map(({ outcome }) => outcome)).toEqual([expect.objectContaining({ ok: true, matchesRead: MATCHES_PER_RUN, matchesLeft: 1, startsAdded: 0 })]);
+  expect(logged).toHaveBeenCalledWith(expect.stringContaining("matchesRefused"));
+  expect(await pendingJobs(t, internal.football.sportmonks.sportmonksPositionsSync.run)).toEqual([]);
 });
 
 // Its leagues come from the competitions list, never a constant (#3450; spec/20 S20.39, S20.44).
