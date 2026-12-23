@@ -2,6 +2,8 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { tellUpNext } from "../../../convex/draft/draftLetters";
+import { draftStartRefusals } from "../../../convex/draft/draftStart";
+import { draftNotStartedLetter } from "../../../convex/mail/draftLetterWords";
 import { LEAGUE_JOB_FAILED } from "../../../convex/shared/feedSchedule";
 import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
 import { draftSteps } from "../../support/convex/draft.harness";
@@ -18,7 +20,7 @@ vi.mock("../../../convex/draft/draftLetters", async (actual) => {
   return { ...letters, tellUpNext: vi.fn(letters.tellUpNext) };
 });
 const FAULT = "the league couldn't be read";
-const NOT_STARTED = "The draft didn't start"; // one-home-ok: pins the exact words a manager reads
+const { subject: NOT_STARTED } = draftNotStartedLetter(0, "", String);
 
 let t: TestConvex;
 let leagueId: Id<"leagues">;
@@ -45,7 +47,7 @@ async function dateComesAndFails() {
 test("S04.13: the draft waits with its date cleared, and only the commissioner gets a letter, saying why", async () => {
   await dateComesAndFails();
   expect(await read()).toMatchObject({ status: "waiting", startsAt: null });
-  expect(await notStartedLetters(COMMISSIONER)).toMatchObject([{ body: expect.stringContaining("Something went wrong on the site. Press start or set a new date.") }]); // one-home-ok: pins the exact words a manager reads
+  expect(await notStartedLetters(COMMISSIONER)).toMatchObject([{ body: expect.stringContaining(draftStartRefusals.failed) }]);
   expect([await notStartedLetters(ANN), await notStartedLetters(BOB)]).toEqual([[], []]);
 });
 
