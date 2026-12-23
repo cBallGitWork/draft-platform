@@ -52,7 +52,7 @@ describe("the team sheets", () => {
       ["CM", "Rice", "Team 1", noFigureWords],
       [SUBSTITUTES_TITLE],
       ["CM", `Ødegaard${cameOnWords(null)}`, freeAgentWords, "3"],
-      ["GK", `Arrizabalaga ${unusedLabel}`, "Team 1", `0 ${notCountingLabel}`],
+      ["GK", `Arrizabalaga ${unusedLabel}`, "Team 1", `${noFigureWords} ${notCountingLabel}`],
     ]);
     expect(sheetRows(CHELSEA.name)).toEqual([["CM", "Palmer", "Team 2", "7"]]);
   });

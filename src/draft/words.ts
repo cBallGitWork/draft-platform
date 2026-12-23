@@ -61,7 +61,7 @@ export const inWords = (left: number) => `in ${timeLeftWords(left)}`;
 export const pickOfHead = (pick: number, picks: number) => `Pick ${pick} of ${picks}`;
 export const roundPickWords = (round: number, pickInRound: number) => `Round ${round}, pick ${pickInRound}`;
 export const onTheClockHead = "On the clock";
-export const yourTeamWords = (name: string) => `${name} (you)`;
+export { teamAndYouWords as yourTeamWords } from "../shared/words";
 export const clockAPickHead = (seconds: number) => `${clockHead}, ${aPickWords(seconds)}`;
 export const nextHead = "Next";
 export const nextWords = (names: readonly string[]) => names.join(", then ");

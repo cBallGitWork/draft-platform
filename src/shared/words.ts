@@ -275,6 +275,9 @@ export type HisFlag = { availability: Availability | null; availabilityReason: s
  *  doesn't hold. */
 export const flagWords = ({ availability, availabilityReason }: HisFlag) =>
   availability === null || availability === "available" ? null : withReasonWords(AVAILABILITY_WORDS[availability], availabilityReason);
+/** A man out or doubtful in one word: a doubt's status chip where it has room, and the chip on Mail's
+ *  letter about a flagged starter (S16.7), as their approved pictures say it. */
+export const doubtKindWords = "Doubt";
 /** What he is, with why where there is a reason. */
 const withReasonWords = (what: string, reason: string | null) => (reason === null ? what : `${what}: ${reason}`);
 /** A doubtful or out starter, a Needs you item opening Tactics (S16.7). */
@@ -288,6 +291,8 @@ export type StarterNeedingYou = ReturnType<typeof startersNeedingYou>[number];
  *  while every team has played nothing, the row of the viewer's team, and the league average. */
 export const noResultsWords = "No results yet.";
 export const yourTeamWords = "Your team";
+/** The reader's own team among others: "Saka Potatoes (you)". */
+export const teamAndYouWords = (name: string) => `${name} (you)`;
 /** Two of the table's columns, which League settings' tie-breaks name too (spec/03, S03.2). */
 export const pointsForWords = "Points for";
 export const pointsAgainstWords = "Points against";

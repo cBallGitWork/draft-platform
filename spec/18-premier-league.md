@@ -46,9 +46,9 @@ fixtures are a different screen (`spec/12`, "table and fixtures").
 - A club's name opens its page wherever it shows, as a link; its mark doesn't: "click the name
   anywhere, not the crest, like a hyperlink" (Craig, 12 Nov 2026). It sits under Football. `S18.6`
 - The header: the club's mark and name, its table place, its last five results, and its next match
-  as an opponent card (their table place, their form, how many days away). Under them, the club's
-  top three scorers in the league's points, and the club's stadium, capacity and manager (Craig,
-  12 Nov 2026). No ownership line: "you already have that info in table", the Squad tab's team
+  as an opponent card (their table place, their form, how many days away). The club's top three scorers in the
+  league's points are beside the squad, and its stadium, capacity and manager are in the header
+  (Craig, 12 Nov 2026; their places from the picture he approved). No ownership line: "you already have that info in table", the Squad tab's team
   column (Craig, 12 Nov 2026). The top three are the club's three with the most season points;
   a tie goes to points per game (Craig, 12 Nov 2026). `S18.7`
 - A Squad tab, players grouped GK, DEF, MID, AM, FWD (Craig, 12 Nov 2026: "GK DEF MID AM FWD"):

@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
+import { clubResultOf } from "../../../convex/football/clubFixtures";
 import { FORM_RESULTS } from "../../../convex/table/standings";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
@@ -35,6 +36,9 @@ test("a club's page has its place, its last five results, its next match and its
 
   expect(page.club).toMatchObject({ code: COVENTRY_CODE, name: "Coventry City" });
   expect(page.position).toBe(19);
+  // Three a win and one a draw, over the season so far.
+  const results = page.fixtures.map(clubResultOf);
+  expect(page.points).toBe(3 * results.filter((result) => result === "won").length + results.filter((result) => result === "drawn").length);
   expect(page.form).toHaveLength(FORM_RESULTS);
   // Every match the club plays, in kickoff order, from its side.
   expect(page.fixtures.length).toBeGreaterThan(30);

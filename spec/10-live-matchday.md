@@ -72,7 +72,7 @@ commentary` (16 Oct 2026).
   "We probably need an assist icon somewhere too" (Craig, 10 Nov 2026, on #1032). `S10.9`
 - Until a team sheet has placed the players, the match page doesn't show the pitch (Craig,
   17 Nov 2026, on #2529). `S10.13`
-- Live points carry a small "prov." tag until the gameweek's points are final (Craig, 10 Nov 2026,
+- Live points carry a small "not final" tag until the gameweek's points are final (Craig, 10 Nov 2026,
   on #1032). `S10.10`
 - A Highlights tab with the match's YouTube highlights: "Oh highlights tab too for YouTube
   connection?" (Craig, 10 Nov 2026, on #1032). The video comes from YouTube, from the competition's
