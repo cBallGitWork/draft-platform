@@ -72,7 +72,7 @@ export function Filters({
   bidOrder: WaiverOrderType | undefined;
 }) {
   return (
-    <div className={PANEL_BODY}>
+    <div className={`${PANEL_BODY} desk-controls-filter`}>
       <div className="flex flex-wrap items-center gap-3">
         <Choice
           label={availabilityLabel}
@@ -81,6 +81,7 @@ export function Filters({
           words={availabilityWords}
           chosen={filters.availability}
           onChoose={(availability) => filterBy({ availability })}
+          labelShown={false}
         />
         {count !== undefined && <span className="text-soft">{countWords(count)}</span>}
         <BesideLabel id={NAME_ID} label={nameLabel} className="ml-auto">
@@ -88,7 +89,7 @@ export function Filters({
         </BesideLabel>
       </div>
       {filters.availability === "onWaivers" && <p className="text-muted">{releasedExplained(bidOrder)}</p>}
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap gap-x-4 gap-y-3">
         <BesideLabel id={POSITION_ID} label={positionLabel}>
           <select
             id={POSITION_ID}

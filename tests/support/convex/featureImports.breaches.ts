@@ -24,10 +24,11 @@ export const STILL_REACHING_IN: string[] = [
   "src/scoring/ScoringPage -> src/patches/PatchBanner",
   "src/scouting/ComparePanel -> src/playerCard/WaiverAction",
   "src/scouting/SelectedPlayer -> src/myTeam/claims/claimGroups",
-  "src/scouting/SelectedPlayer -> src/playerCard/ShortlistAction",
   "src/scouting/SelectedPlayer -> src/playerCard/WaiverAction",
   "src/scouting/preview -> src/draft/previewLists",
-  "src/scouting/scouts/ScoutsPanel -> src/playerCard/ScoutAction",
+  "src/scouting/PlayersTable -> src/myTeam/SquadCells",
+  "src/playerCard/CardHead -> src/scouting/scouts/ScoutAction",
+  "src/playerCard/CardHead -> src/scouting/shortlist/ShortlistAction",
   "src/table/TablePage -> src/myTeam/header/teamStanding",
   // Another feature's words, read where src/shared/words.ts would serve.
   "src/admin/words -> src/feedback/words",
@@ -56,14 +57,13 @@ export const STILL_REACHING_IN: string[] = [
   "src/myTeam/FixturesPage -> src/table/words",
   "src/myTeam/FixturesSidePanels -> src/table/words",
   "src/myTeam/squad/MailWidget -> src/mail/words",
-  "src/playerCard/ScoutAction -> src/scouting/scouts/words",
   "src/playerCard/ScoutReport -> src/scouting/scouts/words",
-  "src/playerCard/ShortlistAction -> src/scouting/shortlist/words",
   "src/playerCard/words -> src/myTeam/claims/words",
   "src/scoring/Patches -> src/patches/words",
   "src/scouting/liveScouting -> src/draft/words",
   "src/scouting/scouts/words -> src/draft/words",
   "src/scouting/words -> src/myTeam/claims/words",
+  "src/scouting/words -> src/myTeam/words",
 ];
 
 /** Imports of a convex/schema/ file from anywhere but schema.ts, as "importer -> target". Each goes

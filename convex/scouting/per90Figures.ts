@@ -114,9 +114,11 @@ const PERCENTILE_TOP = 100;
 /** Where `value` stands among `peers`' figures, as a percentile from 0 to 100: the share of them at
  *  or below it, rounded, so the best of them is 100. With `mostIsBest` false (a stat where fewer is
  *  better, raceOrder.ts's FEWEST_FIRST: Craig, 11 Nov 2026, on #1787), the share at or above it, so
- *  the fewest stands at 100. Null with no peers. */
+ *  the fewest stands at 100. None at all of a stat where more is better stands at 0, however many
+ *  peers have none too, so a man with no goals never draws a full bar. Null with no peers. */
 export function percentileOf(value: number, peers: readonly number[], mostIsBest = true): number | null {
   if (peers.length === 0) return null;
+  if (mostIsBest && value === 0) return 0;
   const atOrWorse = peers.filter((peer) => (mostIsBest ? peer <= value : peer >= value));
   return Math.round((PERCENTILE_TOP * atOrWorse.length) / peers.length);
 }

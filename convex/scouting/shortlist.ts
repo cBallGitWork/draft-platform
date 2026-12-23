@@ -5,7 +5,8 @@ import { MOST_TEAMS } from "../leagues/leagueLimits";
 import { bylineOf, fileLetter } from "../mail/letters";
 import type { DropWent } from "../mail/waiverLetterWords";
 import { shortlistedClearedLetter, shortlistedDroppedLetter, shortlistedReleasedLetter, shortlistRefusals } from "./shortlistWords";
-import { clubRecord } from "../schema";
+import { positionsNow } from "../positions/playerPositions";
+import { clubRecord, position } from "../schema";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { memberOf, ownTeam, playerOrRefuse, refuse, teamsOf } from "../shared/leagueAccess";
 import { clubByCode, clubOf, hasLeft, heldPlayerByCode } from "../shared/players";
@@ -82,8 +83,8 @@ export async function listedPlayers(ctx: QueryCtx, leagueId: Id<"leagues">, code
   );
 }
 
-/** A shortlisted player: who owns him and, while nobody does, whether he is on waivers. */
-const shortlistedPlayer = v.object({ ...ownListPlayer.fields, onWaivers: onWaiversShape });
+/** A shortlisted player: his positions, who owns him and, while nobody does, whether he is on waivers. */
+const shortlistedPlayer = v.object({ ...ownListPlayer.fields, positions: v.array(position), onWaivers: onWaiversShape });
 /** A shortlisted player as the screens show him: on waivers, with the run that can first take him. */
 export type ShortlistedPlayer = WithFirstRun<Infer<typeof shortlistedPlayer>>;
 
@@ -97,8 +98,9 @@ export const mine = query({
     if (!team) return null;
     const codes = (await shortlistOf(ctx, team._id)).map(({ playerCode }) => playerCode);
     const onWaiversOf = unownedOnWaivers(ctx, leagueId);
+    const positionsOf = await positionsNow(ctx, leagueId);
     const listed = await listedPlayers(ctx, leagueId, codes);
-    const players = await Promise.all(listed.map(async (player) => ({ ...player, onWaivers: player.ownerTeamName === null ? await onWaiversOf(player.code) : null })));
+    const players = await Promise.all(listed.map(async (player) => ({ ...player, positions: await positionsOf(player.code), onWaivers: player.ownerTeamName === null ? await onWaiversOf(player.code) : null })));
     return players.sort((one, other) => one.name.localeCompare(other.name));
   },
 });

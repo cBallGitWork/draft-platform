@@ -14,8 +14,8 @@ import { Shirt } from "../ui/pitch/Shirt";
 import { StatusMark } from "../ui/StatusMark";
 import { seasonFigures } from "./gameLog";
 import type { PlayerCard, PlayerCardSeam } from "./seam";
-import { ScoutAction } from "./ScoutAction";
-import { ShortlistAction } from "./ShortlistAction";
+import { ScoutAction } from "../scouting/scouts/ScoutAction";
+import { ShortlistAction } from "../scouting/shortlist/ShortlistAction";
 import { WaiverAction } from "./WaiverAction";
 import {
   backWords,
@@ -62,7 +62,7 @@ export function CardHead({ league, card, shown, seam }: { league: LeagueSummary;
         </span>
       </div>
       <Figures leagueId={league.leagueId} card={card} shown={shown} seam={seam} />
-      <div className="ml-auto flex flex-wrap items-start gap-2">
+      <div className="ml-auto flex flex-wrap items-start gap-2 desk-controls-filter">
         <Actions league={league} card={card} seam={seam} />
       </div>
     </section>

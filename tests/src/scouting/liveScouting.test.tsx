@@ -10,7 +10,7 @@ import { A_LEAGUE_ID } from "../../support/src/convexReact.harness";
 import { PALMER, RICE, SAKA } from "../../support/src/scoutingScreen.harness";
 import { GAMEWEEK_12_CLOCK, THURSDAYS_RUN, WEDNESDAY_NOON } from "../../support/src/waiverClock.harness";
 
-const convex = vi.hoisted(() => ({ list: vi.fn(), clock: vi.fn(), compare: vi.fn(), everyone: vi.fn(), areaOf: vi.fn() }));
+const convex = vi.hoisted(() => ({ list: vi.fn(), clock: vi.fn(), compare: vi.fn(), everyone: vi.fn(), areaOf: vi.fn(), clubs: vi.fn(), flagged: vi.fn() }));
 vi.mock("convex/react", async () =>
   (await import("../../support/src/convexReact.harness")).fakeConvexReact({
     queries: {
@@ -19,6 +19,8 @@ vi.mock("convex/react", async () =>
       "scouting/compare:players": convex.compare,
       "scouting/per90:everyone": convex.everyone,
       "scouting/per90:areaOf": convex.areaOf,
+      "scouting/besideList:clubs": convex.clubs,
+      "scouting/besideList:flagged": convex.flagged,
     },
   }),
 );
@@ -151,4 +153,20 @@ describe("the selected player's per-90 figures", () => {
     rerender({ code: BARELY_PLAYED });
     expect(result.current).toMatchObject({ area: "defence", ranked: false });
   });
+});
+
+test("what stands beside the list is asked for the hour, never the minute, and a kicked-off match goes at its minute", () => {
+  const at = (minutes: number) => WEDNESDAY_NOON + minutes * MINUTE_MS;
+  const nextFixtures = [{ gameweek: 1, kickoff: at(30) }, { gameweek: 2, kickoff: at(600) }];
+  const season = { startYear: 2026, latest: null };
+  convex.clubs.mockReturnValue({ season, clubs: [{ clubCode: 3, nextFixtures }] });
+  convex.flagged.mockReturnValue([{ playerCode: 7, availability: "out", availabilityReason: "Knee" }]);
+  const { result, rerender } = renderHook(({ now }: { now: number }) => liveScouting.useBesideList(A_LEAGUE_ID, now), { initialProps: { now: at(29) } });
+  expect(result.current.nextFixtures!.get(3)).toEqual(nextFixtures);
+  expect(result.current.flags).toEqual(new Map([[7, { availability: "out", availabilityReason: "Knee" }]]));
+  expect(result.current.season).toEqual(season);
+  rerender({ now: at(30) });
+  expect(result.current.nextFixtures!.get(3)).toEqual([nextFixtures[1]]);
+  for (const [asked] of convex.clubs.mock.calls) expect(asked).toEqual({ leagueId: A_LEAGUE_ID, hour: WEDNESDAY_NOON });
+  expect(convex.flagged).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID });
 });

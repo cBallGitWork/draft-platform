@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import { BesideLabel } from "../ui/BesideLabel";
 import { Problem, Status } from "../ui/Panel";
@@ -30,12 +30,15 @@ const WHO_GOES_ID = "waiver-who-goes";
  *  have closed but not settled says so (S08.39), unless he has just put one in, still his to withdraw.
  *  Nothing for another team's player, for someone who runs no team, nor while it loads. Whether the
  *  change is open now is the server's to say, so a refusal says why. Scouting's selected player's
- *  panel offers it too, and Scouting's compare its claim or pickup alone, with who goes `fixed`. */
+ *  panel offers it too, and Scouting's compare its claim or pickup alone, with who goes `fixed`.
+ *  Both have other buttons `beside` it: they share its row, whatever it offers, its lines and who
+ *  goes on lines above. */
 export function WaiverAction({
   leagueId,
   card,
   seam,
   fixed,
+  beside,
   className = "",
 }: {
   leagueId: Id<"leagues">;
@@ -44,6 +47,7 @@ export function WaiverAction({
   /** Who goes, fixed rather than chosen: `drops` when he is in the manager's squad, else nobody;
    *  the button says it (`label`), and Drop isn't offered. */
   fixed?: { drops: { code: number; name: string } | null; label: (kind: "claim" | "pickUp", dropName: string | null) => string };
+  beside?: ReactNode;
   className?: string;
 }) {
   const action = seam.useCardAction(leagueId, card.code);
@@ -55,8 +59,23 @@ export function WaiverAction({
   const [claimed, setClaimed] = useState<Id<"waiverClaims"> | null>(null);
   // Once he has gone (or left by a trade), Drop asks again the next time he is in the squad (#1437).
   if (confirming && action?.kind !== "drop") setConfirming(false);
-  if (action === undefined || action.kind === "none" || (fixed !== undefined && action.kind === "drop")) return null;
-  if (action.kind === "held") return <p className={`text-soft ${className}`}>{undraftedHeldWords(card.name)}</p>;
+  const buttonRow = (own: ReactNode) => (
+    <div className="flex flex-wrap items-center gap-2">
+      {own}
+      {beside}
+    </div>
+  );
+  if (action === undefined || action.kind === "none" || (fixed !== undefined && action.kind === "drop")) {
+    return beside === undefined ? null : <div className={className}>{buttonRow(null)}</div>;
+  }
+  if (action.kind === "held") {
+    return (
+      <div className={`flex flex-col gap-2 ${className}`}>
+        <p className="text-soft">{undraftedHeldWords(card.name)}</p>
+        {beside !== undefined && buttonRow(null)}
+      </div>
+    );
+  }
   // A choice made for a claim is dropped once the player turns free agent, and the other way round.
   const kind = action.kind;
   const setWhoGoes = (code: number | null) => setChoice({ kind, code });
@@ -93,12 +112,12 @@ export function WaiverAction({
     if (await change.run(() => changes.withdraw(leagueId, claimId))) setClaimed(null);
   }
 
-  return (
-    <div className={`flex flex-col gap-1 ${className}`}>
-      <Problem problem={change.problem} />
-      {action.kind === "drop" ? (
-        <div className="flex flex-wrap items-center gap-2">
-          {!confirming ? (
+  if (action.kind === "drop") {
+    return (
+      <div className={`flex flex-col gap-1 ${className}`}>
+        <Problem problem={change.problem} />
+        {buttonRow(
+          !confirming ? (
             <button type="button" onClick={() => setConfirming(true)} className="secondary-action">
               {dropWords}
             </button>
@@ -112,35 +131,46 @@ export function WaiverAction({
                 {keepWords}
               </button>
             </>
-          )}
+          ),
+        )}
+      </div>
+    );
+  }
+
+  const closed = action.kind === "claim" && action.closed;
+  const terms = closed
+    ? claimed === null && <span className="text-soft">{bidsClosedWords(card.name)}</span>
+    : fixed === undefined && (
+        <>
+          {action.kind === "claim" && <span className="text-soft">{bidOrderWords(action.firstRun, action.order, action.wonBid)}</span>}
+          <WhoGoes squad={action.squad} full={action.full} whoGoes={whoGoes} choose={setWhoGoes} />
+        </>
+      );
+  const take = !closed && (
+    <button type="button" disabled={mustChoose || change.busy} onClick={() => void claimOrPickUp(action.kind)} className={mustChoose ? "action-idle" : "action"}>
+      {fixed !== undefined ? fixed.label(action.kind, fixedDrops?.name ?? null) : action.kind === "claim" ? claimWords : pickUpWords}
+    </button>
+  );
+  return (
+    <div className={`flex flex-col gap-1 ${className}`}>
+      <Problem problem={change.problem} />
+      <div className="flex flex-wrap items-center gap-2">
+        <Status words={claimed !== null && action.kind === "claim" ? bidInWords(action.firstRun) : null} className="text-derived" />
+        {claimed !== null && action.kind === "claim" && (
+          <button type="button" disabled={change.busy} onClick={() => void withdraw(claimed)} className="secondary-action">
+            {withdrawWords}
+          </button>
+        )}
+      </div>
+      {beside === undefined ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {terms}
+          {take}
         </div>
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-2">
-            <Status words={claimed !== null && action.kind === "claim" ? bidInWords(action.firstRun) : null} className="text-derived" />
-            {claimed !== null && action.kind === "claim" && (
-              <button type="button" disabled={change.busy} onClick={() => void withdraw(claimed)} className="secondary-action">
-                {withdrawWords}
-              </button>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {action.kind === "claim" && action.closed ? (
-              claimed === null && <span className="text-soft">{bidsClosedWords(card.name)}</span>
-            ) : (
-              <>
-                {fixed === undefined && (
-                  <>
-                    {action.kind === "claim" && <span className="text-soft">{bidOrderWords(action.firstRun, action.order, action.wonBid)}</span>}
-                    <WhoGoes squad={action.squad} full={action.full} whoGoes={whoGoes} choose={setWhoGoes} />
-                  </>
-                )}
-                <button type="button" disabled={mustChoose || change.busy} onClick={() => void claimOrPickUp(action.kind)} className={mustChoose ? "action-idle" : "action"}>
-                  {fixed !== undefined ? fixed.label(action.kind, fixedDrops?.name ?? null) : action.kind === "claim" ? claimWords : pickUpWords}
-                </button>
-              </>
-            )}
-          </div>
+          {terms && <div className="flex flex-wrap items-center gap-2 pb-1">{terms}</div>}
+          {buttonRow(take)}
         </>
       )}
     </div>
