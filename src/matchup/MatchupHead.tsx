@@ -213,7 +213,7 @@ export function ScoredHead({
     // On a phone the stepper sits over the rest, as it does with no score; on the desk at the band's
     // left edge, the score in the middle of the page.
     <section aria-label={SCORE_LABEL} className="relative bg-plate shadow-bevel-plate">
-      <div className="lg:absolute lg:inset-y-2 lg:left-0">{stepper}</div>
+      <div className="lg:absolute lg:top-2 lg:left-0 lg:h-18">{stepper}</div>
       {overrides === null ? middle(() => null) : overrides(middle)}
     </section>
   );
