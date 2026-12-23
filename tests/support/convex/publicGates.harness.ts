@@ -143,6 +143,7 @@ export const gates: Record<string, Gate> = {
   "home/leagueHome:ofLeague": "member",
   "home/leagueNews:ofLeague": "member",
   "home/recaps:ofGameweek": "member",
+  "home/runLeague:jobs": "runner",
   "joining/endedInvite:mine": "signedInOrNothing",
   "joining/inviteLink:make": "runner",
   "joining/inviteLink:signInToJoin": "open",

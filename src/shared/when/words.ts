@@ -2,7 +2,7 @@
 // countdowns, gameweeks and seasons.
 
 import { capitalised, LOCALE, LONDON_ZONE, partOf, TIME_PARTS, twelveHourOfParts } from "../../../convex/shared/moments";
-import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
+import { DAY_MS, HOUR_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import type { RunAhead } from "../../../convex/waivers/runsAhead";
 
 /** A gameweek by name, as its tick box and the fixtures' stepper say it. */
@@ -64,6 +64,9 @@ export function weekdayTimeWords(at: number): string {
   const parts = weekdayTimeFormat.formatToParts(at);
   return `${partOf(parts, "weekday")} ${twelveHourOfParts(parts)}`;
 }
+/** When something happened, in short: its day and time within the last week, "Sun 6.02pm", and its
+ *  date before that, "20 Oct" (Home's Mail and news, My team's Mail and news). */
+export const lastSeenWords = (at: number, now: number) => (now - at < WEEK_MS ? weekdayTimeWords(at) : dayWords(at));
 /** The run that can first take a player, as a claim, the player card, Scouting or League home has it. */
 export type FirstRun = RunAhead | null;
 /** A claim in a league with no run times: no run takes it. */

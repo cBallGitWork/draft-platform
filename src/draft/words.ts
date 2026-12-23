@@ -18,7 +18,7 @@ export const afterBreakWords = "Draft resumed after a break";
 export { noLongerInLeagueWords as goneWords } from "../shared/words";
 
 /** The header's heads and readings, before the start. */
-export const draftOrderHead = "Draft order";
+export { draftOrderWords as draftOrderHead } from "../shared/words";
 /** How the order was set and when isn't held yet (#1098), so its reading is a placeholder. */
 export const draftOrderPlaceholder = "How the order was set: still to come";
 export const youPickHead = "You pick";

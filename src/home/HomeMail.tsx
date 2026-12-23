@@ -1,8 +1,6 @@
 import { useId, useState } from "react";
-import { Link } from "@tanstack/react-router";
 import type { LetterSummary } from "../../convex/mail/mail";
-import { MY_TEAM_PATH } from "../frame/menu";
-import { MailLine, MailWidget } from "../myTeam/squad/MailWidget";
+import { MailLine, MailWidget, StarterLine } from "../myTeam/squad/MailWidget";
 import type { LatestMail } from "../myTeam/squad/seam";
 import { MAIL_TABS, mailTabWords, noUnreadWords, nothingNeedsYouWords, startersNeedingYou, type MailTab } from "../shared/words";
 import { Choice } from "../ui/Choice";
@@ -34,11 +32,7 @@ export function HomeMail({ mail, lineup }: { mail: LatestMail | null | undefined
     shown = (
       <ol>
         {starters.map(({ playerCode, words }) => (
-          <li key={playerCode} className="border-b border-panel-rule">
-            <Link to={MY_TEAM_PATH} className="flex min-h-tap items-center px-3 py-1 font-semibold lg:min-h-0 shadow-event-edge hover:bg-stepper">
-              {words}
-            </Link>
-          </li>
+          <StarterLine key={playerCode} words={words} />
         ))}
         {letters.map((letter) => (
           <MailLine key={letter.letterId} letter={letter} />

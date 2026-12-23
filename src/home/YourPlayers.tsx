@@ -60,7 +60,7 @@ function MatchLine({ match: { fixtureCode, kickoff, home, away, score } }: { mat
   const goals = goalsWords(score);
   return (
     <span className="flex justify-between gap-3">
-      <Link to={matchPath(fixtureCode)} className="inline-flex min-h-tap items-center font-semibold lg:min-h-0">
+      <Link to={matchPath(fixtureCode)} className="inline-flex min-h-tap items-center gap-1 font-semibold lg:min-h-0">
         {home.shortName} {goals === null ? versusWords : <span className="font-bold text-figure">{goals}</span>} {away.shortName}
       </Link>
       {hasKickedOff(score) ? (

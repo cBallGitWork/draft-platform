@@ -259,6 +259,10 @@ export const mailTabWords = (unread: number, needsYou: number): Record<MailTab, 
 });
 export const noUnreadWords = "No unread letters.";
 export const nothingNeedsYouWords = "Nothing needs you.";
+/** Over the draft's order, and the line that says it isn't set. */
+export const draftOrderWords = "Draft order";
+/** Over the join requests a league's runners answer, and the count of them. */
+export const joinRequestsWords = "Join requests";
 /** What a man's availability says of him (spec/06, Availability). */
 export const AVAILABILITY_WORDS: Record<Availability, string> = { out: "Out", doubtful: "Doubtful", available: "Available" };
 /** What a row says of whether he can play: null for one the football sync doesn't hold. */
