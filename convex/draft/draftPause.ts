@@ -8,7 +8,7 @@ import { cancelClockJob, clockedOf, startClock } from "./draftClock";
 import { tellAutoPickFailed, tellPaused } from "./draftLetters";
 import { pickSecondsNow } from "./draftPickTime";
 import { pickRefusals } from "./draftPicks";
-import { draftOf, draftIsLive, type Clock } from "./draftRow";
+import { draftOf, isLive, type Clock } from "./draftRow";
 
 // Pausing and resuming the draft (spec/04, The commissioner; #1135). The commissioner pauses and
 // resumes it by hand, as often and for as long as he likes (Craig, 2 Nov 2026). A pause keeps the
@@ -35,7 +35,7 @@ export const pauseRefusals = {
 export async function liveClock(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<{ draft: Doc<"drafts">; clock: Clock }> {
   const draft = await draftOf(ctx, leagueId);
   if (draft?.started === undefined) refuse(pauseRefusals.notStarted);
-  if (!(await draftIsLive(ctx, leagueId)) || draft.clock === undefined) refuse(pauseRefusals.over);
+  if (!(await isLive(ctx, draft)) || draft.clock === undefined) refuse(pauseRefusals.over);
   return { draft, clock: draft.clock };
 }
 
@@ -51,7 +51,7 @@ async function stopClock(ctx: MutationCtx, leagueId: Id<"leagues">, draft: Doc<"
 export async function pauseForDeletion(ctx: MutationCtx, leagueId: Id<"leagues">): Promise<void> {
   const draft = await draftOf(ctx, leagueId);
   const clock = draft?.clock;
-  if (draft === null || clock === undefined || clock.paused !== undefined || !(await draftIsLive(ctx, leagueId))) return;
+  if (draft === null || clock === undefined || clock.paused !== undefined || !(await isLive(ctx, draft))) return;
   await stopClock(ctx, leagueId, draft, clock);
 }
 
