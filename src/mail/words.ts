@@ -9,7 +9,7 @@ import { PRODUCT_NAME } from "../../convex/shared/product";
 import { failedWords, menuWords, notHeldLabel, noUnreadWords, nothingNeedsYouWords, readRecapLink, unreadFigure, type MailTab } from "../shared/words";
 import { countdownWords, dateWords, dayWords, timeOfDayWords } from "../shared/when/words";
 
-export { MAIL_TITLE } from "../shared/words";
+export { MAIL_TITLE, doubtKindWords } from "../shared/words";
 export const noLettersWords = "No letters yet.";
 export const loadingWords = "Loading your Mail…";
 export const unreadWords = "Unread";
@@ -90,8 +90,6 @@ export const letterLinkWords = {
   recap: readRecapLink,
   settings: "Open League settings",
 } as const satisfies Record<LetterPlace | "recap" | "settings", string>;
-/** The chip on a starter flagged doubtful or out (S16.7), the approved picture's Doubt. */
-export const doubtKindWords = "Doubt";
 /** Under a deadline letter's subject while the deadline is to come (S16.4): "Deadline in 1d 2h".
  *  The Glossary says "deadline", never "locks", for the moment itself. */
 export const deadlineInWords =(left: number) => `Deadline ${countdownWords(left)}`;
