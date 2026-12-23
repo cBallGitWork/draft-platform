@@ -7,7 +7,9 @@ import { scoreOf, writeScore } from "../football/matchScores";
 import { matchOver } from "../gameweeks/gameweekEnd";
 import { clearMark, isCurrent, lockUnplayed } from "../match/abandonedMatches";
 import { playerMatchRecord } from "../schema";
+import { MATCH_MINUTES } from "../scouting/per90Figures";
 import { PREMIER_LEAGUE } from "../shared/competitions";
+import { refuseUnlessE2E } from "../shared/e2eGate";
 import { fixtureByCode } from "../shared/fixtures";
 import { askToStoreFinalGameweeks } from "../stats/gameweekFinals";
 import { abandonedOf, matchRecordsOf, statusOf } from "../stats/matchRecordReads";
@@ -16,9 +18,6 @@ import type { CastMatch } from "./recording";
 
 // One match's steps in a gameweek test mode plays or ends (spec/20 S20.45 to S20.48), through the
 // app's own writers, so what follows a real match follows it. Each may be repeated.
-
-/** The minute a match played or ended in test mode is at. */
-const LAST_MINUTE = 90;
 
 /** A match as its recording has it (recording.ts). */
 export const castMatch = v.object({ fixtureCode: v.number(), homeGoals: v.number(), awayGoals: v.number(), records: v.array(playerMatchRecord) });
@@ -31,10 +30,11 @@ export const goLive = internalMutation({
   args: { match: castMatch },
   returns: v.null(),
   handler: async (ctx, { match: { records, ...score } }) => {
+    refuseUnlessE2E();
     // One already over, abandoned say, has nothing live to show.
     if ((await scoreOf(ctx, score.fixtureCode))?.state === "fullTime") return null;
-    await writeScore(ctx, { ...score, ...asLive(), readBy: "live", state: "live", minutes: LAST_MINUTE });
-    if (records.length > 0) await ctx.runMutation(internal.stats.liveStats.upsertLive, { fixtureCode: score.fixtureCode, ...asLive(), minute: LAST_MINUTE, records, inTestMode: true });
+    await writeScore(ctx, { ...score, ...asLive(), readBy: "live", state: "live", minutes: MATCH_MINUTES });
+    if (records.length > 0) await ctx.runMutation(internal.stats.liveStats.upsertLive, { fixtureCode: score.fixtureCode, ...asLive(), minute: MATCH_MINUTES, records, inTestMode: true });
     return null;
   },
 });
@@ -45,6 +45,7 @@ export const endMatch = internalMutation({
   args: { runId: v.id("testGameweeks"), fixtureCode: v.number(), recorded: v.optional(castMatch) },
   returns: v.null(),
   handler: async (ctx, { runId, fixtureCode, recorded }) => {
+    refuseUnlessE2E();
     const run = await ctx.db.get("testGameweeks", runId);
     if (run === null || run.fixtureCodes.includes(fixtureCode)) return null;
     const match = await fixtureByCode(ctx, fixtureCode);
@@ -65,7 +66,7 @@ const isFinished = async (ctx: QueryCtx, match: Doc<"fixtures">) => (await statu
 
 async function finish(ctx: MutationCtx, { code: fixtureCode, gameweek }: Doc<"fixtures">, recorded: CastMatch | undefined): Promise<void> {
   const { homeGoals, awayGoals } = recorded ?? (await scoreOf(ctx, fixtureCode)) ?? { homeGoals: null, awayGoals: null };
-  await writeScore(ctx, { fixtureCode, ...asLive(), readBy: "live", state: "fullTime", homeGoals: homeGoals ?? 0, awayGoals: awayGoals ?? 0, minutes: LAST_MINUTE });
+  await writeScore(ctx, { fixtureCode, ...asLive(), readBy: "live", state: "fullTime", homeGoals: homeGoals ?? 0, awayGoals: awayGoals ?? 0, minutes: MATCH_MINUTES });
   if ((await statusOf(ctx, fixtureCode))?.state === "locked") return;
   const records = recorded?.records ?? (await heldWhole(ctx, fixtureCode));
   const now = Date.now();

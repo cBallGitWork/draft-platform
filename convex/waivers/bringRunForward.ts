@@ -3,6 +3,7 @@ import type { Id } from "../_generated/dataModel";
 import { internalMutation, internalQuery, type MutationCtx } from "../_generated/server";
 import { draftIsOver } from "../draft/draftRow";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
+import { refuseUnlessE2E } from "../shared/e2eGate";
 import { waiverOrderRow } from "./orderSwitch";
 import { nextRunOf } from "./waiverClock";
 import { windowShutSince } from "./waiverOrder";
@@ -28,6 +29,7 @@ export const readyForRun = internalMutation({
   args: { leagueId: v.id("leagues") },
   returns: v.union(v.object({ at: v.number(), backFrom: v.number() }), v.null()),
   handler: async (ctx, { leagueId }) => {
+    refuseUnlessE2E();
     const now = Date.now();
     if (!(await draftIsOver(ctx, leagueId)) || (await nextRunOf(ctx, leagueId, now)) === null) return null;
     const shutSince = await windowShutSince(ctx, leagueId, await leagueDeadlines(ctx, leagueId), now);
@@ -44,5 +46,8 @@ export const readyForRun = internalMutation({
 export const madeSince = internalQuery({
   args: { leagueId: v.id("leagues"), at: v.number() },
   returns: v.boolean(),
-  handler: async (ctx, { leagueId, at }) => ((await waiverOrderRow(ctx, leagueId))?.madeAt ?? -Infinity) >= at,
+  handler: async (ctx, { leagueId, at }) => {
+    refuseUnlessE2E();
+    return ((await waiverOrderRow(ctx, leagueId))?.madeAt ?? -Infinity) >= at;
+  },
 });

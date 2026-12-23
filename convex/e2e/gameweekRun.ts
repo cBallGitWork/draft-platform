@@ -5,7 +5,8 @@ import { internalAction, internalMutation, internalQuery, type QueryCtx } from "
 import { hasBegun } from "../gameweekScorer/gameweekScores";
 import { openLeagues } from "../gameweeks/beginNow";
 import { testGameweekHow } from "../schema";
-import { gameweekFixtures } from "../shared/fixtures";
+import { refuseUnlessE2E } from "../shared/e2eGate";
+import { datedCodes, gameweekFixtures } from "../shared/fixtures";
 import { logFailure } from "../shared/errors";
 import { teamsOf } from "../shared/leagueAccess";
 import { castMatch } from "./matchSteps";
@@ -30,6 +31,8 @@ const toPlayShape = v.object({
   gameweek: v.number(),
   how: testGameweekHow,
   anyEnded: v.boolean(),
+  /** The leagues left behind before it stopped, by name, where a step that failed isn't taken again. */
+  alreadyLeft: v.array(v.string()),
   leagues: v.array(v.object({ leagueId: v.id("leagues"), name: v.string() })),
   matches: v.array(v.object({ fixtureCode: v.number(), recorded: v.optional(castMatch) })),
 });
@@ -39,14 +42,16 @@ export const toPlay = internalQuery({
   args: { runId: v.id("testGameweeks") },
   returns: toPlayShape,
   handler: async (ctx, { runId }): Promise<ToPlay> => {
-    const { gameweek, how, fixtureCodes } = await runOf(ctx, runId);
+    refuseUnlessE2E();
+    const { gameweek, how, fixtureCodes, leaguesLeft = [] } = await runOf(ctx, runId);
     const leagues: ToPlay["leagues"] = [];
     for (const { _id: leagueId, name } of await openLeagues(ctx)) if ((await teamsOf(ctx, leagueId)).length > 0) leagues.push({ leagueId, name });
     const matches =
       how === "recording"
         ? (await recordingFor(ctx, gameweek)).matches.map((recorded) => ({ fixtureCode: recorded.fixtureCode, recorded }))
-        : (await gameweekFixtures(ctx, gameweek, "some wouldn't end")).filter(({ kickoff }) => kickoff !== null).map(({ code }) => ({ fixtureCode: code }));
-    return { gameweek, how, anyEnded: fixtureCodes.length > 0, leagues, matches };
+        : datedCodes(await gameweekFixtures(ctx, gameweek, "some wouldn't end")).map((fixtureCode) => ({ fixtureCode }));
+    const anyEnded = fixtureCodes.length > 0;
+    return { gameweek, how, anyEnded, alreadyLeft: anyEnded ? leaguesLeft : [], leagues, matches };
   },
 });
 
@@ -55,10 +60,11 @@ export const run = internalAction({
   args: { runId: v.id("testGameweeks") },
   returns: v.null(),
   handler: async (ctx, { runId }) => {
+    refuseUnlessE2E();
     try {
-      const { gameweek, how, anyEnded, leagues, matches } = await ctx.runQuery(internal.e2e.gameweekRun.toPlay, { runId });
-      const left = new Set<string>();
-      const moved = () => ctx.runMutation(internal.e2e.gameweekRun.moved, { runId });
+      const { gameweek, how, anyEnded, alreadyLeft, leagues, matches } = await ctx.runQuery(internal.e2e.gameweekRun.toPlay, { runId });
+      const left = new Set(alreadyLeft);
+      const moved = () => ctx.runMutation(internal.e2e.gameweekRun.moved, { runId, leaguesLeft: [...left] });
       const inEachLeague = async (what: string, step: (leagueId: Id<"leagues">) => Promise<unknown>) => {
         for (const { leagueId, name } of leagues) {
           try {
@@ -109,6 +115,7 @@ export const keepDeadline = internalMutation({
   args: leagueStep,
   returns: v.null(),
   handler: async (ctx, { runId, leagueId }) => {
+    refuseUnlessE2E();
     const { gameweek, startedAt } = await runOf(ctx, runId);
     const passed = await ctx.db
       .query("passedDeadlines")
@@ -130,6 +137,7 @@ export const storeScores = internalMutation({
   args: leagueStep,
   returns: v.boolean(),
   handler: async (ctx, { runId, leagueId }): Promise<boolean> => {
+    refuseUnlessE2E();
     const { gameweek } = await runOf(ctx, runId);
     await ctx.runMutation(internal.table.finalScores.storeLeague, { leagueId });
     const league = await ctx.db.get("leagues", leagueId);
@@ -142,12 +150,13 @@ export const storeScores = internalMutation({
   },
 });
 
-/** A step has finished, so the run is still going. */
+/** A step has finished, so the run is still going, but for the `leaguesLeft` so far, by name. */
 export const moved = internalMutation({
-  args: { runId: v.id("testGameweeks") },
+  args: { runId: v.id("testGameweeks"), leaguesLeft: v.array(v.string()) },
   returns: v.null(),
-  handler: async (ctx, { runId }) => {
-    await ctx.db.patch("testGameweeks", runId, { movedAt: Date.now() });
+  handler: async (ctx, { runId, leaguesLeft }) => {
+    refuseUnlessE2E();
+    await ctx.db.patch("testGameweeks", runId, { movedAt: Date.now(), leaguesLeft });
     return null;
   },
 });
@@ -157,6 +166,7 @@ export const finish = internalMutation({
   args: { runId: v.id("testGameweeks"), leaguesLeft: v.array(v.string()) },
   returns: v.null(),
   handler: async (ctx, { runId, leaguesLeft }) => {
+    refuseUnlessE2E();
     await ctx.db.patch("testGameweeks", runId, { state: "done", movedAt: Date.now(), problem: undefined, leaguesLeft });
     return null;
   },
@@ -167,6 +177,7 @@ export const stop = internalMutation({
   args: { runId: v.id("testGameweeks"), problem: v.string() },
   returns: v.null(),
   handler: async (ctx, { runId, problem }) => {
+    refuseUnlessE2E();
     await ctx.db.patch("testGameweeks", runId, { state: "stopped", movedAt: Date.now(), problem });
     return null;
   },

@@ -56,7 +56,7 @@ describe("test mode's gameweek panel", () => {
   });
 
   it.each([
-    ["recording", "Gameweek 19 stopped part-way. Press Play the next gameweek to carry on."], // one-home-ok: what the admin reads is the check
+    ["recording", "Gameweek 19 stopped part-way. Press Play the next gameweek to carry on, or Full time to end it as it stands."], // one-home-ok: what the admin reads is the check
     ["fullTime", "Gameweek 19 stopped part-way. Press Full time to carry on."],
   ] as const)("S20.45 says why a %s stopped, and what to press", async (how, words) => {
     openWith({ ...PLAYING, how, state: "stopped", problem: "Match 142 has no kick-off" });

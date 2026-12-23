@@ -3,7 +3,7 @@ import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { leagueOpens } from "../leagues/leagueOpens";
 import { everyLeague } from "../shared/cappedRead";
 import { LIVE_WINDOW_MS } from "../shared/dueMatches";
-import { gameweekFixtures } from "../shared/fixtures";
+import { byKickoff, gameweekFixtures } from "../shared/fixtures";
 import { isTestGameweek } from "../shared/testGameweeks";
 import { isLocked } from "./deadline";
 import { matchOver } from "./gameweekEnd";
@@ -19,7 +19,8 @@ export async function openLeagues(ctx: QueryCtx): Promise<Doc<"leagues">[]> {
 }
 
 /** Begins the gameweek at `now` in every league, whatever its deadline rule, with every match still
- *  to come kicking off now. Each open league's deadline is recorded first, so it stands over the
+ *  to come kicking off now, a millisecond apart so they keep their order (a man whose club plays
+ *  twice plays in the first). Each open league's deadline is recorded first, so it stands over the
  *  kickoffs moved; the recorder passes those leagues over, so the caller asks the auto team and
  *  keeps the stars in each league recorded here, its row's `recordedAt` being `now`. */
 export async function beginNow(ctx: MutationCtx, gameweek: number, now: number): Promise<void> {
@@ -27,9 +28,8 @@ export async function beginNow(ctx: MutationCtx, gameweek: number, now: number):
     if ((await passedDeadlineOf(ctx, leagueId, gameweek)) !== null) continue;
     await ctx.db.insert("passedDeadlines", { leagueId, gameweek, deadline: now, recordedAt: now });
   }
-  for (const { _id, kickoff } of await gameweekFixtures(ctx, gameweek, "some would never kick off")) {
-    if (kickoff !== null && kickoff > now) await ctx.db.patch("fixtures", _id, { kickoff: now });
-  }
+  const toCome = byKickoff(await gameweekFixtures(ctx, gameweek, "some would never kick off")).filter(({ kickoff }) => kickoff !== null && kickoff > now);
+  for (const [index, { _id }] of toCome.entries()) await ctx.db.patch("fixtures", _id, { kickoff: now - (toCome.length - 1 - index) });
   await afterKickoffsMoved(ctx, gameweek);
 }
 

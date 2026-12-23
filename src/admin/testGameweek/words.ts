@@ -17,7 +17,7 @@ export const fullTimeHint =
 /** How far the gameweek has got, or how it ended. */
 export function testGameweekWords({ gameweek, how, state, recordedSeason, matchesEnded, matches }: TestGameweek): string {
   const name = gameweekWords(gameweek);
-  if (state === "stopped") return `${name} stopped part-way. Press ${how === "fullTime" ? fullTimeWords : playWords} to carry on.`;
+  if (state === "stopped") return `${name} stopped part-way. Press ${how === "fullTime" ? `${fullTimeWords} to carry on` : `${playWords} to carry on, or ${fullTimeWords} to end it as it stands`}.`;
   const played = how === "recording" && recordedSeason !== null;
   if (state === "playing") return `${name} is being ${played ? "played" : "ended"}. ${matchesEnded} of ${matches} matches finished.`;
   if (played) return `${name} is finished. It was played from a recording of ${seasonName(recordedSeason)}, and real results won't change it.`;

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { castRecording, recordingFor } from "../../../convex/e2e/recording";
 import { GOALS, OWN_GOALS } from "../../../convex/stats/matchRecords";
-import { DAY_MS } from "../../../convex/shared/time";
+import { DAY_MS, JUNE } from "../../../convex/shared/time";
 import { ARSENAL, CHELSEA, COVENTRY } from "../../support/convex/footballRows.harness";
 import { WORLD_CLUBS, seasonBefore, matchesOf, RECORDED_SEASON, twoSeasons } from "../../support/convex/testGameweeks.harness";
 
@@ -49,6 +49,16 @@ describe("S20.46: casting last season's gameweek", () => {
     const neverCame = did(CENTRE_BACK, {}, { arrived: false });
     expect(codesIn(castRecording([[left, noMatch, neverCame]], clubNow, [{ ...FIRST, homeClubCode: COVENTRY.code }]))).toEqual([[FIRST.code, []]]);
   });
+});
+
+test("S20.46: last season's matches are its recording though the feed dropped them all in June, for next season's", async () => {
+  const t = await twoSeasons();
+  const droppedAt = Date.UTC(RECORDED_SEASON + 1, JUNE, 20);
+  await t.run(async (ctx) => {
+    for (const row of await ctx.db.query("fixtures").collect()) if (row.droppedAt !== undefined) await ctx.db.patch("fixtures", row._id, { droppedAt });
+  });
+  const { matches } = await t.run((ctx) => recordingFor(ctx, 1));
+  for (const { records } of matches) expect(records.length).toBeGreaterThan(0);
 });
 
 test("S20.46: a match taken back or abandoned last season is no part of the recording", async () => {

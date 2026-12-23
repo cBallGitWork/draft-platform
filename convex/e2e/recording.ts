@@ -1,9 +1,8 @@
 import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import { byKickoff, gameweekFixtures, heldFixturesSeason, seasonFixtures } from "../shared/fixtures";
+import { byKickoff, gameweekFixtures, heldFixturesSeason, isPostponedFixture, seasonFixtures } from "../shared/fixtures";
 import { refuse } from "../shared/leagueAccess";
 import { isCurrent, playerByCode } from "../shared/players";
-import { seasonStartOf } from "../shared/time";
 import { GOALS, isWhole, OWN_GOALS, type PlayerMatchRecord } from "../stats/matchRecords";
 import { isAbandoned, MATCH_RECORDS_MOST, matchRecordsOf, statusOf } from "../stats/matchRecordReads";
 
@@ -56,9 +55,11 @@ export async function recordingFor(ctx: QueryCtx, gameweek: number): Promise<{ r
   const recordedSeason = season - 1;
   const recorded: Doc<"playerMatchStats">[][] = [];
   let missing = 0;
-  for (const match of await seasonFixtures(ctx, recordedSeason, "some would be missing from the recording")) {
-    // A past season's matches are all marked dropped, those the feed took back while it ran earlier.
-    const takenBack = match.droppedAt !== undefined && match.droppedAt < seasonStartOf(season);
+  const lastSeasons = await seasonFixtures(ctx, recordedSeason, "some would be missing from the recording");
+  const lastKickoff = lastSeasons.at(-1)?.kickoff ?? 0;
+  for (const match of lastSeasons) {
+    // A past season's matches are all marked dropped once it is over, those the feed took back earlier.
+    const takenBack = match.droppedAt !== undefined && match.droppedAt < lastKickoff;
     if (match.gameweek !== gameweek || takenBack || (await isAbandoned(ctx, match.code))) continue;
     if ((await statusOf(ctx, match.code))?.state === "locked") recorded.push(await matchRecordsOf(ctx, match.code, "the recording"));
     else missing += 1;
@@ -70,6 +71,6 @@ export async function recordingFor(ctx: QueryCtx, gameweek: number): Promise<{ r
     const player = clubNow.has(playerCode) ? null : await playerByCode(ctx, playerCode);
     if (player !== null && isCurrent(player)) clubNow.set(playerCode, player.clubCode);
   }
-  const matches = (await gameweekFixtures(ctx, gameweek, "some wouldn't be played")).filter(({ kickoff }) => kickoff !== null);
+  const matches = (await gameweekFixtures(ctx, gameweek, "some wouldn't be played")).filter((match) => !isPostponedFixture(match));
   return { recordedSeason, matches: castRecording(recorded, clubNow, matches) };
 }

@@ -3,7 +3,7 @@ import { mutation, query } from "../_generated/server";
 import { startFullTime, startPlay } from "../e2e/startGameweek";
 import { testGameweekHow, testGameweekState } from "../schema";
 import { refuseUnlessE2E } from "../shared/e2eGate";
-import { gameweekFixtures } from "../shared/fixtures";
+import { datedCodes, gameweekFixtures } from "../shared/fixtures";
 import { adminOf } from "../shared/leagueAccess";
 import { testGameweeksHeld } from "../shared/testGameweeks";
 
@@ -59,7 +59,7 @@ export const latest = query({
     const last = [...(await testGameweeksHeld(ctx)).values()].sort((one, other) => one.startedAt - other.startedAt).at(-1);
     if (last === undefined) return null;
     const { gameweek, how, state, recordedSeason = null, problem = null, leaguesLeft = [], fixtureCodes } = last;
-    const matches = (await gameweekFixtures(ctx, gameweek, "how many are left can't be told")).filter(({ kickoff }) => kickoff !== null).length;
+    const matches = datedCodes(await gameweekFixtures(ctx, gameweek, "how many are left can't be told")).length;
     return { gameweek, how, state, recordedSeason, problem, leaguesLeft, matchesEnded: fixtureCodes.length, matches };
   },
 });

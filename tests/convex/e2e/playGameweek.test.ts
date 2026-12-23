@@ -7,11 +7,11 @@ import { E2E_FUNCTIONS_SETTING } from "../../../convex/outbound/deploymentSettin
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { LIVE_WINDOW_MS } from "../../../convex/shared/dueMatches";
-import { HOUR_MS } from "../../../convex/shared/time";
+import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { GOALS } from "../../../convex/scoring/statKeys";
 import { completeRecord } from "../../support/convex/footballRows.harness";
 import { changeEveryRules } from "../../support/convex/leagueRules.harness";
-import { actingAs, adminCreatesLeague, ANN, BOB, CAT, DAN, lettersTo } from "../../support/convex/leagues.harness";
+import { actingAs, adminCreatesLeague, ANN, BOB, CAT, DAN, LEAGUE_NAME, lettersTo } from "../../support/convex/leagues.harness";
 import { asAdmin } from "../../support/convex/positionsSync.harness";
 import { fakeClaude } from "../../support/convex/scouts.harness";
 import {
@@ -35,7 +35,7 @@ const play = async () => {
   await runsOut(t);
   return pressed;
 };
-const rowsIn = <Table extends "passedDeadlines" | "deadlineStars" | "waiverOrders" | "fixtures" | "testGameweeks" | "liveScores" | "recaps">(table: Table) => t.run((ctx) => ctx.db.query(table).collect());
+const rowsIn = <Table extends "passedDeadlines" | "deadlineStars" | "waiverOrders" | "fixtures" | "testGameweeks" | "liveScores" | "recaps" | "playerMatchStats" | "matchScores">(table: Table) => t.run((ctx) => ctx.db.query(table).collect());
 const done = { how: "recording", state: "done", problem: null, leaguesLeft: [], recordedSeason: RECORDED_SEASON, matches: 3, matchesEnded: 3 };
 const EMAILS = [ANN, BOB, CAT, DAN];
 
@@ -101,7 +101,16 @@ describe("S20.45: one press", () => {
     await scoredFromRecording(league, 1);
   });
 
-  test("settles a bid for a player dropped a minute ago, his 24 hours not up", async () => {
+  test("asks for no auto team in a league whose own deadline had passed already", SLOW_TEST, async () => {
+    const early = await draftedLeague(t, "Early League");
+    const passedAt = Date.now() - HOUR_MS;
+    await t.run((ctx) => ctx.db.insert("passedDeadlines", { leagueId: early.leagueId, gameweek: 1, deadline: passedAt, recordedAt: passedAt }));
+    await play();
+    expect(await latestRun(t)).toEqual({ gameweek: 1, ...done });
+    expect(await autoTeamRuns()).toBe(1);
+  });
+
+  test("settles a bid for a player dropped a minute ago, his 24 hours not up", SLOW_TEST, async () => {
     const [annsTeam, bobsTeam] = league.teams;
     const [wanted] = league.squads[1];
     const [goes] = league.squads[0];
@@ -167,6 +176,21 @@ test("S20.46: each player's record is the one he had last season, in his own clu
   }
 });
 
+test("S20.46: a man whose club plays twice does what he did in the match that was to kick off first", async () => {
+  // The match stored first now kicks off second, and the club at home in it plays in both.
+  const [second, first] = matchesOf(1);
+  const club = second.homeClubCode;
+  await t.run(async (ctx) => {
+    for (const { _id, code } of await ctx.db.query("fixtures").collect()) {
+      if (code === second.code) await ctx.db.patch("fixtures", _id, { kickoff: first.kickoff });
+      if (code === first.code) await ctx.db.patch("fixtures", _id, { kickoff: second.kickoff, homeClubCode: club });
+    }
+  });
+  await play();
+  const played = (await rowsIn("playerMatchStats")).filter(({ fixtureCode, clubCode }) => clubCode === club && [first.code, second.code].includes(fixtureCode));
+  expect(new Set(played.map(({ fixtureCode }) => fixtureCode))).toEqual(new Set([first.code]));
+});
+
 test("S20.47: no recap is asked for, as each is a paid call", async () => {
   const claude = fakeClaude();
   await play();
@@ -174,6 +198,17 @@ test("S20.47: no recap is asked for, as each is a paid call", async () => {
   expect(claude.asked).toEqual([]);
   expect(await rowsIn("recaps")).toEqual([]);
   expect((await lettersTo(t, ANN)).filter(({ subject }) => subject.includes("recap"))).toEqual([]);
+});
+
+test("S20.47: the test-only setting turned off part-way stops the run, with no match ended and no recap", async () => {
+  const claude = fakeClaude();
+  silenceConsoleError();
+  await pressPlay(t);
+  vi.stubEnv(E2E_FUNCTIONS_SETTING, "");
+  await runsOut(t);
+  expect(await rowsIn("matchScores")).toEqual([]);
+  expect(await rowsIn("recaps")).toEqual([]);
+  expect(claude.asked).toEqual([]);
 });
 
 describe("S20.45: a run that stops part-way", () => {
@@ -203,10 +238,53 @@ describe("S20.45: a run that stops part-way", () => {
     for (const { playerCode, season, stats } of totals) if (season === RECORDED_SEASON + 1) expect(stats[GOALS] ?? 0).toBe(recorded.get(playerCode)!.stats[GOALS] ?? 0);
   });
 
-  test("its job dead, is carried on two minutes after its last step, and not before", async () => {
+  /** Pressed, its job lost, as when a deploy kills it, so a test takes its steps itself. */
+  async function pressedAndLost() {
     await pressPlay(t);
     const [job] = await pendingJobs(t, internal.e2e.gameweekRun.run);
     await t.run((ctx) => ctx.scheduler.cancel(job._id));
+    const [{ _id }] = await rowsIn("testGameweeks");
+    return _id;
+  }
+
+  test("just after a league's deadline, asks for its auto team no second time", async () => {
+    const runId = await pressedAndLost();
+    await t.mutation(internal.e2e.gameweekRun.keepDeadline, { runId, leagueId: league.leagueId });
+    expect(await autoTeamRuns()).toBe(1);
+    await clockRunsTo(t, Date.now() + STALE_AFTER_MS);
+    await play();
+    expect(await latestRun(t)).toEqual({ gameweek: 1, ...done });
+    expect(await autoTeamRuns()).toBe(1);
+  });
+
+  test("still taking steps two minutes in, isn't started a second time", async () => {
+    const runId = await pressedAndLost();
+    const most = STALE_AFTER_MS - MINUTE_MS;
+    await clockRunsTo(t, Date.now() + most);
+    await t.mutation(internal.e2e.gameweekRun.moved, { runId, leaguesLeft: [] });
+    await clockRunsTo(t, Date.now() + most);
+    await expectRefused(pressPlay(t), startRefusals.alreadyPlaying(1));
+  });
+
+  test("still names, once carried on, a league whose deadline step failed before it stopped", async () => {
+    silenceConsoleError();
+    const second = matchesOf(1)[1].code;
+    await strayIn(second);
+    await pressPlay(t);
+    // A second row for its deadline, as only one written by hand can be: it can't be read.
+    const [{ _id, _creationTime, ...deadline }] = await rowsIn("passedDeadlines");
+    const twin = await t.run((ctx) => ctx.db.insert("passedDeadlines", deadline));
+    await runsOut(t);
+    expect(await latestRun(t)).toMatchObject({ state: "stopped", leaguesLeft: [LEAGUE_NAME] });
+
+    await strayGoes();
+    await t.run((ctx) => ctx.db.delete("passedDeadlines", twin));
+    await play();
+    expect(await latestRun(t)).toEqual({ gameweek: 1, ...done, leaguesLeft: [LEAGUE_NAME] });
+  });
+
+  test("its job dead, is carried on two minutes after its last step, and not before", async () => {
+    await pressedAndLost();
     await expectRefused(pressPlay(t), startRefusals.alreadyPlaying(1));
     await clockRunsTo(t, Date.now() + STALE_AFTER_MS);
     expect(await play()).toEqual({ gameweek: 1 });
