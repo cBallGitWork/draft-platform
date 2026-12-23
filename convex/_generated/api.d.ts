@@ -432,7 +432,6 @@ import type * as stats_matchRecordReads from "../stats/matchRecordReads.js";
 import type * as stats_matchRecords from "../stats/matchRecords.js";
 import type * as stats_matchStats from "../stats/matchStats.js";
 import type * as stats_matchStatsDue from "../stats/matchStatsDue.js";
-import type * as stats_oldThresholdStepsClear from "../stats/oldThresholdStepsClear.js";
 import type * as stats_seasonPoints from "../stats/seasonPoints.js";
 import type * as stats_seasonPointsMoves from "../stats/seasonPointsMoves.js";
 import type * as stats_seasonPointsQueue from "../stats/seasonPointsQueue.js";
@@ -925,7 +924,6 @@ declare const fullApi: ApiFromModules<{
   "stats/matchRecords": typeof stats_matchRecords;
   "stats/matchStats": typeof stats_matchStats;
   "stats/matchStatsDue": typeof stats_matchStatsDue;
-  "stats/oldThresholdStepsClear": typeof stats_oldThresholdStepsClear;
   "stats/seasonPoints": typeof stats_seasonPoints;
   "stats/seasonPointsMoves": typeof stats_seasonPointsMoves;
   "stats/seasonPointsQueue": typeof stats_seasonPointsQueue;

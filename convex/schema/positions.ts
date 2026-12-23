@@ -3,7 +3,6 @@ import { v } from "convex/values";
 import { LINE_NAMES } from "../shared/lineNames";
 import { POSITIONS } from "../positions/positionTables";
 import { areaShape } from "../lineup/pitchShape";
-import { failure, syncTrigger } from "./football";
 
 // Positions (#22). Kept apart from `players`, which the football sync rewrites every six hours, so
 // no feed read touches the admin's say. Each row is keyed on the player's `code`.
@@ -65,35 +64,6 @@ export const changeThresholds = v.object({ flagAfter: v.number(), removeAfter: v
  *  run on each deployment; then this table and the fallback go. */
 const positionSettingsFields = { approveMode, ...changeThresholds.partial().fields };
 
-// Leaving (#3445): one row per run of the Premier League's positions sync, which went with #3459.
-// Nothing writes it.
-const positionsSyncFields = {
-  trigger: syncTrigger,
-  ranAt: v.number(),
-  outcome: v.union(
-    v.object({
-      ok: v.literal(true),
-      /** Matches whose sheets were read this run, and those played but left for the next. */
-      matchesRead: v.number(),
-      matchesLeft: v.number(),
-      /** Matches whose sheets do not draw the men they start, each with why: not filed, so read
-       *  again next run. */
-      matchesRefused: v.array(v.string()),
-      startsAdded: v.number(),
-      /** Men a squad or a sheet named whom FPL did not list (gone abroad, say): not held. */
-      unmatchedPlayers: v.number(),
-      labelsReceived: v.number(),
-      labelsChanged: v.number(),
-      /** Club numbers new, changed or gone this run (#13, `clubNumbers`); absent on runs before it. */
-      clubNumbersChanged: v.optional(v.number()),
-      /** What the tables in positionTables.ts do not know: each needs a row before it counts. */
-      unknownFormations: v.array(v.string()),
-      unknownLabels: v.array(v.string()),
-    }),
-    failure,
-  ),
-};
-
 /** A warning Mail has sent a team's manager about one of his players' positions (#23; spec/06, When
  *  positions change): flagged, then lost to a run elsewhere. Kept while it stands, so each step is
  *  told once; gone once it no longer does, or he has left the team, so it can be told again. In a
@@ -108,9 +78,6 @@ const positionWarningFields = {
 
 export const positionsTables = {
   playerPositions: defineTable(playerPositionFields).index("by_code", ["code"]),
-  /** Leaving (#3445): each match whose sheets the old positions sync filed. Nothing writes it. */
-  positionSheets: defineTable({ fixtureCode: v.number() }).index("by_fixtureCode", ["fixtureCode"]),
   positionSettings: defineTable(positionSettingsFields),
-  positionsSyncs: defineTable(positionsSyncFields),
   positionWarnings: defineTable(positionWarningFields).index("by_teamId", ["teamId"]),
 };

@@ -1,27 +1,11 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
-import { failure, matchFailure, scoreWrites } from "./football";
-import { matchSyncOutcome } from "./matchStats";
-
-// Leaving (#3445): one row per tick of FPL's live poller (#28), which went with #3459. Nothing writes it.
-const liveStatsTickFields = {
-  ranAt: v.number(),
-  outcome: v.union(
-    v.object({
-      ok: v.literal(true),
-      matches: v.array(matchSyncOutcome),
-      /** The live matches' scores; absent on ticks before #49's scores. */
-      scores: v.optional(scoreWrites),
-    }),
-    failure,
-  ),
-};
+import { failure, matchFailure } from "./football";
 
 /** The live tick that runs itself near matches (#1999, stats/liveTicks.ts). */
 export const liveTickFeed = v.literal("sportmonksLive");
 
 export const liveStatsTables = {
-  liveStatsTicks: defineTable(liveStatsTickFields),
   /** The live tick's next run, one row a feed, so a sync arming it never starts a second chain. */
   liveTickChains: defineTable({ feed: liveTickFeed, scheduledId: v.id("_scheduled_functions") }).index("by_feed", ["feed"]),
   /** One compact row a match while it is live (#2006, stats/livePrints.ts): each man's record as a
@@ -127,21 +111,6 @@ export const thresholdStepTables = {
     /** The match clock then, null where the read gave none. */
     minute: v.union(v.number(), v.null()),
     steps: v.array(thresholdStep),
-  }).index("by_fixtureCode", ["fixtureCode"]),
-  /** One row a step, as stored before #871: neither read nor written. Kept only until the rows the
-   *  production deployment still holds are cleared (stats/oldThresholdStepsClear.ts), as a schema
-   *  without it can't deploy over them (#1755). */
-  thresholdSteps: defineTable({
-    fixtureCode: v.number(),
-    playerCode: v.number(),
-    /** The rule's stat, a catalogue stat or an own stat, and his total before and after the read. */
-    stat: v.string(),
-    from: v.number(),
-    to: v.number(),
-    /** His minutes then, which a rule's minimum is judged by. */
-    minutes: v.number(),
-    /** The match clock then, null where the read gave none. */
-    minute: v.union(v.number(), v.null()),
   }).index("by_fixtureCode", ["fixtureCode"]),
 };
 

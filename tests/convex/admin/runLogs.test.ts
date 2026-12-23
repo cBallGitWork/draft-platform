@@ -5,6 +5,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import { PRUNE_ORDER } from "../../../convex/admin/runLogs";
+import schema from "../../../convex/schema";
 import { FEED_RUN_TABLES, FEEDS, type Feed } from "../../../convex/shared/feedSchedule";
 import { BATCH_SIZE, FAILURE_KEPT_MS, LATEST_RUNS, SUCCESS_KEPT_MS } from "../../../convex/shared/syncRuns";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
@@ -45,6 +46,13 @@ const old = (ranAts: number[]) => ranAts.filter((ranAt) => ranAt <= NOW - HOUR_M
 test("the prune order starts with the live tick's and names every feed once", () => {
   expect(PRUNE_ORDER[0]).toBe("sportmonksLive");
   expect([...PRUNE_ORDER].sort()).toEqual([...FEEDS].sort());
+});
+
+test("every run log the schema holds is a feed's, so none is left unwritten or never pruned (#3460)", () => {
+  const isRunLog = ({ validator }: (typeof schema.tables)[keyof typeof schema.tables]) =>
+    validator.kind === "object" && "ranAt" in validator.fields && "outcome" in validator.fields;
+  const runLogs = Object.entries(schema.tables).flatMap(([name, table]) => (isRunLog(table) ? [name] : []));
+  expect(runLogs.sort()).toEqual(Object.values(FEED_RUN_TABLES).sort());
 });
 
 test("a success is kept 7 days (#2002)", () => {

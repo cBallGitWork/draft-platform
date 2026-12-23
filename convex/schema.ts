@@ -1,6 +1,6 @@
 import { authTables } from "@convex-dev/auth/server";
 import { defineSchema } from "convex/server";
-import { feedCheckTables, feedFailureEmailTables, feedStatusTables, leagueJobEmailTables } from "./schema/feeds";
+import { feedFailureEmailTables, feedStatusTables, leagueJobEmailTables } from "./schema/feeds";
 import { footballTables } from "./schema/football";
 import { signInTables } from "./schema/signIn";
 import { matchStatsTables } from "./schema/matchStats";
@@ -55,7 +55,6 @@ export default defineSchema({
   ...authTables,
   ...signInTables,
   ...outboundTables,
-  ...feedCheckTables,
   ...footballTables,
   ...positionsTables,
   ...squadTables,

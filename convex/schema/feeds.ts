@@ -1,30 +1,6 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
 import { failureEmailKindValidator, feedValidator, leagueJobValidator } from "../shared/feedSchedule";
-import { failure } from "./football";
-
-/** What one read of a feed found: a count of what came back, or why it failed. */
-const feedOutcome = v.union(
-  v.object({ ok: v.literal(true), count: v.number() }),
-  failure,
-);
-
-const feedCheckTrigger = v.union(v.literal("manual"), v.literal("timer"));
-
-// Leaving (#3445): one row per run of the FPL and Premier League feeds' check (issue #7), which went
-// with them (#3459). Nothing writes it.
-const feedCheckFields = {
-  trigger: feedCheckTrigger,
-  scheduledFor: v.optional(v.number()),
-  ranAt: v.number(),
-  fplPlayers: feedOutcome,
-  plFixtures: feedOutcome,
-  arsenalSquadNumbers: feedOutcome,
-};
-
-export const feedCheckTables = {
-  feedChecks: defineTable(feedCheckFields),
-};
 
 // When the admin was last emailed that each feed failed (#319, spec/15), or that the football feed
 // skipped a league (#980): one row a kind, so he

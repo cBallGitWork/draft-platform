@@ -110,10 +110,9 @@ export const scoreProblem = v.object({ fixtureCode: v.number(), problem: v.strin
 /** One run's share of the scores: the matches read, how many rows changed, and the problems. */
 export const scoreWrites = v.object({ received: v.number(), written: v.number(), problems: v.array(scoreProblem) });
 
-// The schema is live: clubs, players, fixtures and footballSyncs hold rows written
-// before #64, so every field added since is optional, or the next push would refuse those rows.
-// Renaming a field is a migration, never an edit here: ARCHITECTURE.md's Data, "Changing a saved
-// shape", says how.
+// The schema is live: clubs, players and fixtures hold rows written before #64, so every field
+// added since is optional, or the next push would refuse those rows. Renaming a field is a
+// migration, never an edit here: ARCHITECTURE.md's Data, "Changing a saved shape", says how.
 
 /** When the feed stopped sending a held row: the `ranAt` of the first sync without it. Absent
  *  while the row is sent. The row is kept, never deleted, and unmarked when sent again, found by
@@ -144,28 +143,6 @@ export const matchFailure = v.object({ fixtureCode: v.number(), ...failure.field
 /** Who started a sync: someone by hand, or its cron. */
 export const syncTrigger = v.union(v.literal("manual"), v.literal("cron"));
 
-// Leaving (#3445): one row per run of FPL's football sync, which went with #3459. Nothing writes it.
-const footballSyncFields = {
-  trigger: syncTrigger,
-  ranAt: v.number(),
-  outcome: v.union(
-    v.object({
-      ok: v.literal(true),
-      /** Only on runs before #3467, when Sportmonks' sync took these three over. */
-      clubs: v.optional(tableWrites),
-      players: v.optional(tableWrites),
-      fixtures: v.optional(tableWrites),
-      gameweeks: tableWrites,
-      /** True when FPL sent no fixtures between seasons (#66);
-       *  absent otherwise. */
-      betweenSeasons: v.optional(v.literal(true)),
-      /** Absent on runs before #49's scores. */
-      scores: v.optional(scoreWrites),
-    }),
-    failure,
-  ),
-};
-
 export const footballTables = {
   clubs: defineTable(clubRow.extend({ droppedAt, competition }))
     .index("by_code", ["code"])
@@ -192,11 +169,6 @@ export const footballTables = {
     "season",
     "number",
   ]),
-  footballSyncs: defineTable(footballSyncFields),
-  /** Each player's number at his club, by FPL's `code`, from the Premier League's squad lists, which
-   *  the old positions sync wrote (#13). Nothing writes or reads it since Sportmonks' numbers went on
-   *  `players` (#1427) and that sync went (#3459); leaving (#3445). */
-  clubNumbers: defineTable({ code: v.number(), number: v.number() }).index("by_code", ["code"]),
   /** A club's total points in a season's Premier League table, set by the admin for a points
    *  deduction in place of what its results earn (spec/18, The table: "you hard override the total
    *  points", Craig, 1 Nov 2026; #898). `season` is the year it starts. No row: its results' total. */
