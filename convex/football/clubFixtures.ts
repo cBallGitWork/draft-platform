@@ -12,7 +12,7 @@ import type { ScoreRead } from "./scoreReads";
 type Score = Omit<ScoreRead, "fixtureCode">;
 
 /** A match as the Football page holds it, with its gameweek: null while a postponed one waits.
- *  `abandoned` where the admin marked it so and it has no new date since: its feed may read it as
+ *  `abandoned` where it is marked so and it has no new date since: its feed may read it as
  *  not kicked off again, but it is never a club's next match. */
 export type HeldMatch = { fixtureCode: number; gameweek: number | null; kickoff: number | null; home: Club; away: Club; score: Score | null; abandoned?: boolean };
 

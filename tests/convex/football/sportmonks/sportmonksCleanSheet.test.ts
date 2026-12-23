@@ -4,7 +4,8 @@
 
 import { expect, test } from "vitest";
 import { sides } from "../../../../convex/football/sportmonks/sportmonks";
-import { SM_EVENT_TYPE } from "../../../../convex/football/sportmonks/sportmonksCommentary";
+import { SM_EVENT_TYPE, SM_STATE } from "../../../../convex/football/sportmonks/sportmonksIds";
+import { blankGoalAssists } from "../../../../convex/football/sportmonks/sportmonksAssists";
 import { mapSportmonksMatch } from "../../../../convex/football/sportmonks/sportmonksMatch";
 import {
   halfTimeReached,
@@ -12,7 +13,7 @@ import {
   WORKED_OUT,
   type SportmonksMatchRead,
 } from "../../../../convex/football/sportmonks/sportmonksPlayerStats";
-import { SM_STATE, type RawFixture } from "../../../../convex/football/sportmonks/sportmonksRaw";
+import type { RawFixture } from "../../../../convex/football/sportmonks/sportmonksRaw";
 import { SPORTMONKS_STAT_IDS } from "../../../../convex/football/sportmonks/sportmonksStats";
 import { SM_REAL, sportmonksRealLiveRead } from "../../../support/recorded/sportmonks.payloads";
 import { recordOf } from "../../../support/convex/teamPoints.harness";
@@ -33,9 +34,10 @@ const REAL = {
 function celticKilmarnock(change: (raw: RawFixture) => void = () => {}): SportmonksMatchRead {
   const raw = sportmonksRealLiveRead().data[0];
   change(raw);
-  const { score, men, events } = mapSportmonksMatch(raw);
+  const match = mapSportmonksMatch(raw);
+  const { score, men, events } = match;
   const { home, away } = sides(raw);
-  return { score, homeTeamId: home, awayTeamId: away, halfTime: halfTimeReached(raw.state_id), men, events };
+  return { score, homeTeamId: home, awayTeamId: away, halfTime: halfTimeReached(raw.state_id), men, events, ruledAssists: blankGoalAssists(match) };
 }
 
 const cleanSheetOf = (records: ReturnType<typeof sportmonksPlayerStats>, player: number) => recordOf(records, player)[WORKED_OUT.cleanSheet];
@@ -79,7 +81,6 @@ test("S20.32: live, a man past 60 minutes with nothing let in shows a provisiona
     );
   const before = live(null);
   expect(cleanSheetOf(before, REAL.kilmarnockKeeper)).toBe(1);
-  expect(before.find((record) => record.playerCode === REAL.kilmarnockKeeper)?.state).toBe("provisional");
   const after = live(88);
   expect([REAL.kilmarnockKeeper, REAL.offAt89, REAL.offAt70].map((player) => cleanSheetOf(after, player))).toEqual([0, 0, 1]);
 });

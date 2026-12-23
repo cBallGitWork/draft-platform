@@ -3,7 +3,7 @@
 
 import type { Infer } from "convex/values";
 import type { platformSettingName } from "../schema";
-import { FEED_NAMES, FEED_SCHEDULES, FEEDS, lateAfterMs, lateAfterSetting, type FeedSchedule, type LateAfterSetting } from "../shared/feedSchedule";
+import { FEED_NAMES, FEED_SCHEDULES, FEEDS, lateAfterMs, lateAfterSetting, type LateAfterSetting } from "../shared/feedSchedule";
 import { MINUTE_MS } from "../shared/time";
 
 export type SettingName = Infer<typeof platformSettingName>;
@@ -33,8 +33,7 @@ const FEWEST_LATE_AFTER_MINUTES = 1;
  *  gap is never read, and holds the shortest only so the settings still save. */
 const DEFAULT_LATE_AFTER_MINUTES = Object.fromEntries(
   FEEDS.map((feed) => {
-    const schedule: FeedSchedule | null = FEED_SCHEDULES[feed];
-    return [lateAfterSetting(feed), schedule === null ? FEWEST_LATE_AFTER_MINUTES : lateAfterMs(schedule) / MINUTE_MS];
+    return [lateAfterSetting(feed), lateAfterMs(FEED_SCHEDULES[feed]) / MINUTE_MS];
   }),
 ) as Record<LateAfterSetting, number>;
 

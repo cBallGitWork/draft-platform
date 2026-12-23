@@ -1,7 +1,9 @@
 import { v } from "convex/values";
 import { internalAction } from "../../_generated/server";
-import { getData, liveFixturesUrl, readSportmonksPayloads, sportmonksToken, SPORTMONKS_TOKEN_ENV } from "./sportmonks";
-import { SM_STATE, type RawFixture } from "./sportmonksRaw";
+import { getData, readSportmonksPayloads, sportmonksToken } from "./sportmonks";
+import { liveFixturesUrl, SPORTMONKS_TOKEN_ENV } from "./sportmonksUrls";
+import type { RawFixture } from "./sportmonksRaw";
+import { SM_STATE } from "./sportmonksIds";
 
 // Sportmonks' raw reads for the tests' recordings (#1391): one competition's six-hourly read's
 // three bodies' `data`, and one live read of its latest finished matches with lineups, details

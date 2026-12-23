@@ -49,11 +49,10 @@ const STILL_DUPLICATED: Record<string, string[]> = {
 /** The tests restating a harness's export when this test was added, as "test name -> harness".
  *  Each goes when its test imports the export: never add to it. TOKEN is next. The rest have a
  *  reason to wait: SPURS, KICKOFF and GAMEWEEK are for a match or gameweek of the test's own, not the
- *  harness's; recordPassed and setUsedIn work on the test's own league; fplLines goes with FPL's feeds. */
+ *  harness's; recordPassed and setUsedIn work on the test's own league. */
 const STILL_RESTATED: string[] = [
   "tests/convex/football/matchScores.test.ts SPURS -> tests/support/src/premierLeague.harness.ts",
   "tests/convex/football/sportmonks/sportmonksPositionsSync.test.ts TOKEN -> tests/support/convex/sportmonks.harness.ts",
-  "tests/convex/scoring/ownStats.test.ts fplLines -> tests/support/convex/teamPoints.harness.ts",
   "tests/convex/scouting/scoutingPlayers.test.ts KICKOFF -> tests/support/convex/matchStats.harness.ts",
   "tests/convex/table/playedFixtures.test.ts recordPassed -> tests/support/convex/deadlineRecorder.harness.ts",
   "tests/convex/table/playedFixtures.test.ts setUsedIn -> tests/support/convex/deadlineRecorder.harness.ts",

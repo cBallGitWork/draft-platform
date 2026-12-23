@@ -166,9 +166,10 @@ export function eventLetter(event: LeagueEvent, who: string, tell: TellMoment): 
   }
 }
 
-/** "The admin marked Arsenal v Coventry, gameweek 6, abandoned. ..." or, on taking the mark back,
- *  that its points come back (#904, spec/05 S05.46, S05.47). */
-function abandonedWords({ matchName, gameweek, abandoned, overridesRemoved }: Extract<LeagueEvent, { kind: "matchAbandoned" }>, who: string): Words {
+/** "The admin marked Arsenal v Coventry, gameweek 6, abandoned. ...", or that it was abandoned or
+ *  awarded, where the feed said so (S05.6, S05.70), or, on taking the mark back, that its points come
+ *  back (#904, spec/05 S05.46, S05.47). An awarded match has no replay. */
+function abandonedWords({ matchName, gameweek, abandoned, called, overridesRemoved }: Extract<LeagueEvent, { kind: "matchAbandoned" }>, who: string): Words {
   if (!abandoned) {
     return {
       subject: unabandonedSubject(matchName),
@@ -176,11 +177,13 @@ function abandonedWords({ matchName, gameweek, abandoned, overridesRemoved }: Ex
     };
   }
   const removed = overridesRemoved.length === 0 ? "" : `\n\n${overridesWentWords(overridesRemoved)}`;
+  const opening = called === undefined ? `${who} marked ${matchName}, gameweek ${gameweek}, abandoned.` : `${matchName}, gameweek ${gameweek}, was ${called}.`;
+  const replay = called === "awarded" ? "" : " Only the replay counts.";
   return {
-    subject: `${matchName} was abandoned`,
+    subject: `${matchName} was ${called ?? "abandoned"}`,
     body:
-      `${who} marked ${matchName}, gameweek ${gameweek}, abandoned. It counts as never played. Its players lose their points ` +
-      `from it, and any in a line-up are auto-subbed as if they hadn't played. Only the replay counts.${removed}`,
+      `${opening} It counts as never played. Its players lose their points ` +
+      `from it, and any in a line-up are auto-subbed as if they hadn't played.${replay}${removed}`,
   };
 }
 

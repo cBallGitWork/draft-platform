@@ -4,13 +4,15 @@
 import { expect, test } from "vitest";
 import { mapSportmonks } from "../../../../convex/football/sportmonks/sportmonks";
 import { mapSportmonksMatch, smScoreRead } from "../../../../convex/football/sportmonks/sportmonksMatch";
-import { SM_STATE } from "../../../../convex/football/sportmonks/sportmonksRaw";
+import { SM_STATE } from "../../../../convex/football/sportmonks/sportmonksIds";
 import { MISSING, NOT_IN_SPORTMONKS, SPORTMONKS_STAT_IDS, SPORTMONKS_STAT_TYPES } from "../../../../convex/football/sportmonks/sportmonksStats";
 import { STAT_CATALOGUE } from "../../../../convex/scoring/statCatalogueList";
-import { SM, sportmonksLiveRead, sportmonksSeason } from "../../../support/recorded/sportmonks.payloads";
+import { AUGUST, JUNE } from "../../../../convex/shared/time";
+import { SM, SM_PL, sportmonksLiveRead, sportmonksPremierLeague, sportmonksSeason } from "../../../support/recorded/sportmonks.payloads";
 
 const oldFirm = () => sportmonksLiveRead().data[0];
 
+// S20.34: every club, player and match on Sportmonks' own id.
 test("the season maps to the seam: clubs, each squad's men by Sportmonks' id, rounds as gameweeks and matches under them", () => {
   const football = mapSportmonks(sportmonksSeason());
 
@@ -21,10 +23,10 @@ test("the season maps to the seam: clubs, each squad's men by Sportmonks' id, ro
     { code: SM.hearts, name: "Heart of Midlothian", shortName: "HEA" },
   ]);
   expect(football.players).toEqual([
-    { code: SM.schmeichel, name: "Kasper Schmeichel", fullName: "Kasper Schmeichel", clubCode: SM.celtic, availability: "out", news: "Hamstring Injury - Expected back 22 Nov" },
+    { code: SM.schmeichel, name: "Kasper Schmeichel", fullName: "Kasper Schmeichel", clubCode: SM.celtic, clubNumber: 1, availability: "out", availabilityReason: "Hamstring Injury - Expected back 22 Nov" },
     // No display name: the common one stands in.
-    { code: SM.kyogo, name: "Kyogo", fullName: "Kyogo Furuhashi", clubCode: SM.celtic, availability: "available", news: "" },
-    { code: SM.tavernier, name: "James Tavernier", fullName: "James Tavernier", clubCode: SM.rangers, availability: "out", news: "Red Card Suspension" },
+    { code: SM.kyogo, name: "Kyogo", fullName: "Kyogo Furuhashi", clubCode: SM.celtic, clubNumber: 8, availability: "available", availabilityReason: "" },
+    { code: SM.tavernier, name: "James Tavernier", fullName: "James Tavernier", clubCode: SM.rangers, clubNumber: 2, availability: "out", availabilityReason: "Red Card Suspension" },
   ]);
   expect(football.gameweeks).toEqual([
     { season: 2026, number: 11, deadline: Date.parse("2026-11-01T15:00:00Z") },
@@ -39,9 +41,9 @@ test("the season maps to the seam: clubs, each squad's men by Sportmonks' id, ro
   expect(football.betweenSeasons).toBe(false);
   expect(football.scores).toEqual({
     reads: [
-      { fixtureCode: SM.rangersHearts, state: "fullTime", homeGoals: 3, awayGoals: 0, minutes: null, clockLabel: null },
-      { fixtureCode: SM.oldFirm, state: "live", homeGoals: 2, awayGoals: 1, minutes: null, clockLabel: null },
-      { fixtureCode: SM.heartsCeltic, state: "upcoming", homeGoals: null, awayGoals: null, minutes: null, clockLabel: null },
+      { fixtureCode: SM.rangersHearts, state: "fullTime", homeGoals: 3, awayGoals: 0, minutes: null },
+      { fixtureCode: SM.oldFirm, state: "live", homeGoals: 2, awayGoals: 1, minutes: null },
+      { fixtureCode: SM.heartsCeltic, state: "upcoming", homeGoals: null, awayGoals: null, minutes: null },
     ],
     problems: [],
   });
@@ -83,15 +85,36 @@ test("a man in two squads, moved mid-window, is filed under the club he joined l
   expect(byCode().get(SM.kyogo)).toMatchObject({ clubCode: SM.rangers });
 });
 
+test("a man's date of birth is held where Sportmonks sends one, and left out where it doesn't", () => {
+  const men = new Map(mapSportmonks(sportmonksPremierLeague()).players.map((man) => [man.code, man]));
+  expect(men.get(SM_PL.saka)).toMatchObject({ birthDate: "2001-09-05" });
+  expect(men.get(SM_PL.oyelaran)).not.toHaveProperty("birthDate");
+});
+
+test("S05.68: a man wears the number of the club he joined last, and none until it gives him one, never his old club's", () => {
+  const payloads = sportmonksSeason();
+  const [celtic, rangers] = payloads.teams;
+  const kyogo = celtic.players!.find((man) => man.player_id === SM.kyogo)!;
+  Object.assign(kyogo, { start: "2024-07-01", jersey_number: 8 });
+  const numberOf = () => mapSportmonks(payloads).players.find(({ code }) => code === SM.kyogo)?.clubNumber;
+  expect(numberOf()).toBe(8);
+
+  const atRangers = { ...kyogo, start: "2026-09-01", jersey_number: 19 as number | null };
+  rangers.players!.push(atRangers);
+  expect(numberOf()).toBe(19);
+  atRangers.jersey_number = null;
+  expect(numberOf()).toBeUndefined();
+});
+
 test("an open injury or suspension is out, with its name and expected return where sent; a finished one is not (#1420)", () => {
   const byCode = new Map(mapSportmonks(sportmonksSeason()).players.map((man) => [man.code, man]));
 
   // An open injury with a return date.
-  expect(byCode.get(SM.schmeichel)).toMatchObject({ availability: "out", news: "Hamstring Injury - Expected back 22 Nov" });
+  expect(byCode.get(SM.schmeichel)).toMatchObject({ availability: "out", availabilityReason: "Hamstring Injury - Expected back 22 Nov" });
   // A finished injury keeps no one out.
-  expect(byCode.get(SM.kyogo)).toMatchObject({ availability: "available", news: "" });
+  expect(byCode.get(SM.kyogo)).toMatchObject({ availability: "available", availabilityReason: "" });
   // An open suspension with no return date sent.
-  expect(byCode.get(SM.tavernier)).toMatchObject({ availability: "out", news: "Red Card Suspension" });
+  expect(byCode.get(SM.tavernier)).toMatchObject({ availability: "out", availabilityReason: "Red Card Suspension" });
 });
 
 test("of a man's two open sidelines the one ending last names him, and one with no type falls back on its category", () => {
@@ -99,10 +122,10 @@ test("of a man's two open sidelines the one ending last names him, and one with 
   const [celtic] = payloads.teams;
   const extra = (id: number, end_date: string | null, type: { id: number; name: string } | null) => ({ id, player_id: SM.kyogo, category: "injury", end_date, completed: false, type });
   celtic.sidelined = [extra(911, "2026-12-01", { id: 1, name: "Knee Injury" }), extra(912, "2026-11-20", { id: 2, name: "Illness" })];
-  expect(mapSportmonks(payloads).players.find(({ code }) => code === SM.kyogo)).toMatchObject({ availability: "out", news: "Knee Injury - Expected back 1 Dec" });
+  expect(mapSportmonks(payloads).players.find(({ code }) => code === SM.kyogo)).toMatchObject({ availability: "out", availabilityReason: "Knee Injury - Expected back 1 Dec" });
 
   celtic.sidelined.push(extra(913, null, null));
-  expect(mapSportmonks(payloads).players.find(({ code }) => code === SM.kyogo)).toMatchObject({ availability: "out", news: "injury" });
+  expect(mapSportmonks(payloads).players.find(({ code }) => code === SM.kyogo)).toMatchObject({ availability: "out", availabilityReason: "injury" });
 });
 
 test("rounds sharing a number across stages, as after the Scottish split, are one gameweek with the earliest kickoff", () => {
@@ -120,10 +143,39 @@ test("rounds sharing a number across stages, as after the Scottish split, are on
   expect(split.fixtures).toEqual(whole.fixtures);
 });
 
-test("a season with no matches yet is between seasons", () => {
+test("S20.39: a round whose matches all wait for a date is still sent, with no deadline, never taken for one dropped", () => {
   const payloads = sportmonksSeason();
-  payloads.schedule = [];
-  expect(mapSportmonks(payloads)).toMatchObject({ fixtures: [], gameweeks: [], betweenSeasons: true });
+  const round = payloads.schedule[0].rounds!.find(({ name }) => name === "12")!;
+  for (const match of round.fixtures!) Object.assign(match, { starting_at: null, starting_at_timestamp: null });
+
+  expect(mapSportmonks(payloads).gameweeks).toEqual([
+    { season: 2026, number: 11, deadline: Date.parse("2026-11-01T15:00:00Z") },
+    { season: 2026, number: 12, deadline: null },
+  ]);
+});
+
+// The recorded season is 2026/2027 (#66).
+const JANUARY = Date.UTC(2027, 0, 10);
+const emptied = () => ({ ...sportmonksSeason(), schedule: [] });
+test.each([
+  ["on 31 July, before the season starts", Date.UTC(2026, AUGUST, 1) - 1],
+  ["from 1 June after it", Date.UTC(2027, JUNE, 1)],
+])("an empty schedule %s is a season with no matches yet: between seasons", (_when, now) => {
+  expect(mapSportmonks(emptied(), now)).toMatchObject({ fixtures: [], gameweeks: [], betweenSeasons: true });
+});
+
+test.each([
+  ["on 1 August, the season due", Date.UTC(2026, AUGUST, 1)],
+  ["in January", JANUARY],
+  ["on 31 May, the season not yet over", Date.UTC(2027, JUNE, 1) - 1],
+])("an empty schedule %s is refused", (_when, now) => {
+  expect(() => mapSportmonks(emptied(), now)).toThrow("Sportmonks sent no matches for 2026/2027, a season under way");
+});
+
+test("rounds sent with no matches in them are refused the same mid-season", () => {
+  const bare = sportmonksSeason();
+  for (const round of bare.schedule.flatMap((stage) => stage.rounds ?? [])) round.fixtures = [];
+  expect(() => mapSportmonks(bare, JANUARY)).toThrow("Sportmonks sent no matches");
 });
 
 test("a changed payload throws, naming what was missing, rather than map a guess", () => {
@@ -135,9 +187,30 @@ test("a changed payload throws, naming what was missing, rather than map a guess
   expect(() => mapSportmonks(noAway)).toThrow(`Sportmonks sent match ${SM.rangersHearts} with no home or away club`);
 });
 
+// Both copies would be saved, and every later sync would then fail on the pair.
+test("a club sent on two pages of the season's clubs throws, naming it", () => {
+  const doubled = sportmonksSeason();
+  doubled.teams.push({ ...doubled.teams[0] });
+  expect(() => mapSportmonks(doubled)).toThrow(`Sportmonks sent club ${SM.celtic} twice`);
+});
+
+test("a match sent under two stages throws, naming it", () => {
+  const doubled = sportmonksSeason();
+  const [round] = doubled.schedule[0].rounds!;
+  doubled.schedule.push({ id: 2, rounds: [{ ...round, id: 2, fixtures: [round.fixtures![0]] }] });
+  expect(() => mapSportmonks(doubled)).toThrow(`Sportmonks sent match ${SM.rangersHearts} twice`);
+});
+
+test.each(["home", "away"])("a match whose %s club is not among the season's clubs throws, naming both", (location) => {
+  const stranger = sportmonksSeason();
+  const side = stranger.schedule[0].rounds![0].fixtures![0].participants!.find(({ meta }) => meta?.location === location)!;
+  side.id = 99;
+  expect(() => mapSportmonks(stranger)).toThrow(`Sportmonks sent match ${SM.rangersHearts} with club 99, not one of the season's clubs`);
+});
+
 test("an abandoned match is read as never played: not started, no score, never a problem (S05.6, #904)", () => {
   const abandoned = { ...oldFirm(), state_id: SM_STATE.abandoned };
-  expect(smScoreRead(abandoned)).toEqual({ fixtureCode: SM.oldFirm, state: "upcoming", homeGoals: null, awayGoals: null, minutes: null, clockLabel: null });
+  expect(smScoreRead(abandoned)).toEqual({ fixtureCode: SM.oldFirm, state: "upcoming", homeGoals: null, awayGoals: null, minutes: null });
 });
 
 test("a state Sportmonks hasn't been mapped for, or a live match with no running score, is a problem for the run row, never a score", () => {
@@ -150,7 +223,7 @@ test("a state Sportmonks hasn't been mapped for, or a live match with no running
 test("a live read maps to its score and clock, the lineups with each man's running totals, and the events by minute", () => {
   const { score, men, events } = mapSportmonksMatch(oldFirm());
 
-  expect(score).toEqual({ fixtureCode: SM.oldFirm, state: "live", homeGoals: 2, awayGoals: 1, minutes: 67, clockLabel: null });
+  expect(score).toEqual({ fixtureCode: SM.oldFirm, state: "live", homeGoals: 2, awayGoals: 1, minutes: 67 });
   expect(men).toEqual([
     {
       playerId: SM.schmeichel,

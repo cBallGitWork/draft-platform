@@ -4,15 +4,14 @@
 [Matching to FPL](#matching-to-fpl) · [Team stats](#team-stats) · [Before kickoff](#before-kickoff) ·
 [What a live match showed](#what-a-live-match-showed)
 
-What spec/10's commentary and match page would stand on (#37). Read from Craig's Mac on 20 Oct
-2026, over all twenty finished matches of gameweeks 6 and 7, of which four are recorded for the
-tests (`tests/support/recorded/commentary.payloads.ts`). The read is `readPlCommentary` and the mapping
-`commentaryLines` (`convex/football/premierLeague/premierLeague.ts`, `convex/football/premierLeague/plCommentary.ts`).
-Our own short lines are written from those by `writeCommentary` (`convex/football/commentary.ts`,
-#43); the live match's, kick-off to full time, are in
-`tests/support/golden/ipswich-forest.commentary.txt`. The live tick reads each live match's stream
-and stores those lines (`convex/football/matchCommentary.ts`), each with its minute, type and men,
-which the matchup sorts and prices them by (`convex/matchup/vidiprinter.ts`, #44).
+What the Premier League's own stream sent (#37), read from Craig's Mac on 20 Oct 2026 over all twenty
+finished matches of gameweeks 6 and 7. **The site no longer reads it** (#3459): a match's lines and
+team stats come from Sportmonks (#1426, `convex/football/sportmonks/sportmonksCommentary.ts`,
+`sportmonksTeamStats.ts`). It is kept because Sportmonks' text commentary has the same words, Opta's:
+the four matches recorded for the tests (`tests/support/recorded/commentary.payloads.ts`), whose
+lines carry a type, check how we read each wording (`sportmonksCommentLines.ts`), and our own lines
+keep the types below, which the matchup sorts and prices them by (`convex/matchup/vidiprinter.ts`,
+#44).
 
 ## Where
 
@@ -20,10 +19,9 @@ which the matchup sorts and prices them by (`convex/matchup/vidiprinter.ts`, #44
 
 - The premierleague.com site sends `Origin: https://www.premierleague.com` with it. The feed
   answers the same without it, and without a User-Agent: all three asked of one match gave the
-  same 20,799 bytes. The platform sends only its usual browser User-Agent.
+  same 20,799 bytes.
 - One read is a page of up to 200 lines, newest first. A match had 91 to 133 (Hull v Everton 106),
-  so one page holds one match; `page=1` reads the next. A second page throws rather than lose the
-  oldest lines.
+  so one page holds one match; `page=1` reads the next.
 - The body is `{fixture, events: {pageInfo, content}}`: `fixture` is the match's header (teams,
   score, `status`, `clock`), `content` the lines.
 
@@ -89,15 +87,13 @@ happen in them (a penalty saved or missed, an own goal's assist) may exist.
 ## Matching to FPL
 
 `playerIds` are the Premier League's player ids, the same as the team sheets'
-(`/fixtures/{id}`, `teamLists`), so each man is matched as the sheets are: his `altIds.opta` is
-FPL's `opta_code` ([pl-match-stats.md](pl-match-stats.md#matching-the-two-feeds)).
-`commentaryLines` maps each to FPL's `code`, in place: a man FPL does not list stays as null in
-that line and is reported with the unmatched, never dropped. All 122 men named in the four
-recorded matches (543 mentions) were on the sheets and matched (`tests/convex/football/premierLeague/plCommentary.test.ts`).
+(`/fixtures/{id}`, `teamLists`), and his `altIds.opta` there is
+FPL's `opta_code` ([pl-match-stats.md](pl-match-stats.md#matching-the-two-feeds)). All 122 men named in
+the four recorded matches (543 mentions) were on the sheets and matched.
 
 ## Team stats
 
-`GET https://footballapi.pulselive.com/football/stats/match/{fixtureId}`, read by `readPlTeamStats`.
+`GET https://footballapi.pulselive.com/football/stats/match/{fixtureId}`.
 `{entity, data}`: `entity` is the match header, `data` each side's Opta totals keyed by the Premier
 League's team id, as `{M: [{name, value, description, additionalInfo}]}`, the same stat shape as a
 player's. At Brentford v Liverpool, Brentford's list has 165 stats and Liverpool's 178
@@ -116,13 +112,11 @@ spec/10's five, by Opta's names (Brentford v Liverpool):
 ## Before kickoff
 
 Ipswich v Forest, three days before kickoff: the commentary's `content` is empty (`numPages` 0),
-the fixture's `teamLists` is `[null, null]`, and the team stats have no `data`. All three are read
-as they are, not refused (`tests/convex/football/premierLeague/premierLeague.test.ts`).
+the fixture's `teamLists` is `[null, null]`, and the team stats have no `data`.
 
 ## What a live match showed
 
-Ipswich 1–1 Nott'm Forest, Fri 23 Oct 2026 (fixture 128999), read every 30 s by
-`scripts/record-match.mjs` from 19:02 BST, 58 minutes before kickoff:
+Ipswich 1–1 Nott'm Forest, Fri 23 Oct 2026 (fixture 128999), read every 30 s from 19:02 BST, 58 minutes before kickoff:
 
 - **Timing.** A line appears within a minute or two of its event: the 13th-minute goal was read
   13½ minutes after the fixture first read "L", the 41st-minute one at 42½ (reads were 30 s
@@ -136,4 +130,4 @@ Ipswich 1–1 Nott'm Forest, Fri 23 Oct 2026 (fixture 128999), read every 30 s b
   before kickoff.
 - **Team stats** held only each side's formation (`formation_used`) until the 8th minute, then
   moved during play.
-- **Convex** was answered all match (`football/feeds:commentaryCheck`, every 5 minutes).
+- **Convex** was answered all match, asked every 5 minutes.

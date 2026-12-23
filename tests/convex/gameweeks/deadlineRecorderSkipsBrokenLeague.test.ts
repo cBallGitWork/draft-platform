@@ -2,9 +2,10 @@ import { expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import { LEAGUE_SKIPPED } from "../../../convex/gameweeks/deadlineRecorder";
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { HOUR_MS } from "../../../convex/shared/time";
 import { adminCreatesLeague, TEST_LEAGUE_TEAMS } from "../../support/convex/leagues.harness";
-import { syncWith } from "../../support/convex/footballSync.harness";
+import { syncWith } from "../../support/convex/seasonSync.harness";
 import { sentToday } from "../../support/convex/signIn.harness";
 import { pendingJobs, silenceConsoleError } from "../../support/convex/test.harness";
 import {
@@ -50,13 +51,13 @@ test("a league whose deadlines can't be worked out is skipped, logged and emaile
   expect(await sentToday(t)).toBe(1);
 
   // The skip has its own once-a-day slot, so a real football failure later that day still emails (#980).
-  await t.mutation(internal.football.footballSync.record, { trigger: "cron", ranAt: Date.now(), outcome: { ok: false, error: FEED_ERROR } });
+  await t.mutation(internal.football.sportmonks.sportmonksSync.record, { competition: PREMIER_LEAGUE, trigger: "cron", ranAt: Date.now(), outcome: { ok: false, error: FEED_ERROR } });
   const both = await pendingJobs(t, internal.admin.feedFailureEmails.send);
   expect(both.map((job) => job.args[0])).toEqual([
     expect.objectContaining({ feed: "skippedLeague" }),
-    expect.objectContaining({ feed: "football", about: { failure: FEED_ERROR } }),
+    expect.objectContaining({ feed: "sportmonks", about: { failure: FEED_ERROR } }),
   ]);
   expect(await sentToday(t)).toBe(2);
 });
 
-const FEED_ERROR = "https://fantasy.premierleague.com/api/bootstrap-static/ answered 503";
+const FEED_ERROR = "https://api.sportmonks.com/v3/football/leagues/8 answered 503";

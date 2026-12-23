@@ -7,7 +7,7 @@ import { bottomBidsFirstWords, figureWords, notHeldLabel, notHeldShown, SEASON_P
 import { versusWords } from "../shared/match/words";
 import { afterLastMatchWords, gameweekColumn, gameweekShort, gameweekWords, whenWords } from "../shared/when/words";
 
-export { figureWords, noFigureWords } from "../shared/words";
+export { figureWords, flagWords, noFigureWords } from "../shared/words";
 export { backWords } from "../shared/controls/words";
 
 export const loadingWords = "Loading the player…";
@@ -27,7 +27,6 @@ const settleWords = (run: NonNullable<FirstRun>) => (run.skippedIf !== null ? af
 /** On his shirt in the head, so it is plain the number is his club's, never his owner's squad
  *  number (Craig, 12 Nov 2026, on #1496). */
 export const clubNumberLabel = (number: number) => `Club number ${figureWords(number)}`;
-export const chanceWords = (percent: number) => `${percent}% chance of playing next round`;
 /** His figures beside his name, at the position the switch is on (spec/12 S12.1; #1027). */
 export const figureLabels = { seasonPoints: SEASON_POINTS_WORDS, aMatch: "Pts per game", minutes: "Minutes", lastFive: "Form" } as const;
 /** His rank among every player holding the position the switch is on (Craig, 9 Nov 2026, on
@@ -39,7 +38,7 @@ export { placeWords } from "../shared/words";
 /** Opens Trades' New offer with his owner chosen and him asked for (Craig, 9 Nov 2026, on #1027). */
 export const offerTradeWords = "Offer a trade";
 
-/** The left column: FPL's news on him, his news notes, and Suits, his stars in his role. */
+/** The left column: whether he can play, his news notes, and Suits, his stars in his role. */
 export const NEWS_TITLE = "News";
 export const noNewsWords = "No news on him.";
 /** Each placeholder's name, and what it writes inside it: its heading and the empty-figure mark
@@ -100,7 +99,7 @@ export const lastSeasonNotHeldWords = "No stats from last season yet.";
 
 /** His club's next fixtures, in a single row (Craig, 7 Nov 2026). */
 export const nextFixturesTitle = (club: string) => `${club}'s next fixtures`;
-export { difficultyNotRatedWords, statusNotSettledLabel } from "../shared/match/words";
+export { difficultyNotRatedWords } from "../shared/match/words";
 export const noFixturesWords = "No dated fixtures ahead.";
 
 /** A commissioner's override of his points in a match (#32, spec/14). */

@@ -6,10 +6,9 @@ import {
   ATTACK,
   BELLOUMI,
   COYLE,
-  fplRecordOf,
+  recordedLineOf,
   GELHARDT,
   NOT_ARRIVED,
-  plRecordOf,
   RIGHT_BACK,
   team,
   withMatches,
@@ -27,7 +26,7 @@ describe("provisional until every record that counts has arrived and every match
   });
 
   test("a record arrived but a match not yet final: its points count, provisional", () => {
-    const live = { record: fplRecordOf(GELHARDT), final: false };
+    const live = { record: recordedLineOf(GELHARDT), final: false };
     const scored = team({ matches: withMatches(GELHARDT, [live]) });
     expect(scored.starters[2]).toMatchObject({ points: 6, provisional: true });
     expect(scored.total).toBe(18);
@@ -71,7 +70,7 @@ describe('a whole record not arrived is "—"; a stat left out of an arrived rec
     });
 
   test("a right back who didn't shoot: 0 for shots, counted, and final", () => {
-    const coyle = plRecordOf(COYLE);
+    const coyle = recordedLineOf(COYLE);
     expect("total_scoring_att" in coyle).toBe(false);
 
     const scored = coyleTeam({ record: coyle, final: true });

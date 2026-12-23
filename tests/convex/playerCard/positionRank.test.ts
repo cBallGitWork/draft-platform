@@ -3,7 +3,7 @@ import { api } from "../../../convex/_generated/api";
 import type { SlotPosition } from "../../../convex/lineup/pitch";
 import { rankOfPlayer } from "../../../convex/playerCard/cardPoints";
 import { POSITIONS, type Position } from "../../../convex/positions/positionTables";
-import { CHELSEA, insertPlayers } from "../../support/convex/footballRows.harness";
+import { CHELSEA, insertPlayers, insertSeasonPoints } from "../../support/convex/footballRows.harness";
 import { actingAs, OUTSIDER, ANN } from "../../support/convex/leagues.harness";
 import { keepEveryScoutingPlayer } from "../../support/convex/playersList.harness";
 import { PALMER, RICE, SAKA, seasonPointsLeague, type PointsLeague } from "../../support/convex/seasonPoints.harness";
@@ -29,12 +29,12 @@ beforeEach(async () => {
   league = await seasonPointsLeague();
   await league.t.run(async (ctx) => {
     await insertPlayers(ctx, [ENZO, NEWCOMER, STONES]);
-    await ctx.db.insert("pastSeasonPoints", { season: LAST_SEASON, playerCode: STONES.code, points: everywhere(150) });
+    await insertSeasonPoints(ctx, LAST_SEASON, STONES.code, everywhere(150));
     // Palmer and Enzo tie at CAM; Saka is a W, Rice a CM and CB, on more at CB than at CM.
-    await ctx.db.insert("pastSeasonPoints", { season: LAST_SEASON, playerCode: PALMER.code, points: everywhere(120) });
-    await ctx.db.insert("pastSeasonPoints", { season: LAST_SEASON, playerCode: ENZO.code, points: everywhere(120) });
-    await ctx.db.insert("pastSeasonPoints", { season: LAST_SEASON, playerCode: SAKA.code, points: everywhere(150) });
-    await ctx.db.insert("pastSeasonPoints", { season: LAST_SEASON, playerCode: RICE.code, points: { ...everywhere(100), CB: 180 } });
+    await insertSeasonPoints(ctx, LAST_SEASON, PALMER.code, everywhere(120));
+    await insertSeasonPoints(ctx, LAST_SEASON, ENZO.code, everywhere(120));
+    await insertSeasonPoints(ctx, LAST_SEASON, SAKA.code, everywhere(150));
+    await insertSeasonPoints(ctx, LAST_SEASON, RICE.code, { ...everywhere(100), CB: 180 });
   });
 });
 

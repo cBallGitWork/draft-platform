@@ -1,7 +1,6 @@
-// Sportmonks' football API (#1391), read from Convex's own servers: the second feed to fill the
-// `Football` seam (football.ts), beside FPL's (fpl/fpl.ts), so nothing past the seam knows which
-// feed filled it. It reads each competition on the list that is on (#1414): for now the Scottish
-// Premiership, the league Sportmonks' free plan covers.
+// Sportmonks' football API (#1391), read from Convex's own servers: the feed that fills the
+// `Football` seam (football.ts), so nothing past the seam knows which one did. It reads each
+// competition on the list that is on (#1414).
 // Every club, player and match is keyed on Sportmonks' own id for it (Craig, 9 Nov 2026, on #1196).
 // A body of another shape throws, naming what was missing, so a changed payload is a failed run on
 // the feeds page, never a guess. Calls a run and a live minute make: ARCHITECTURE.md.
@@ -10,79 +9,24 @@ import type { Infer } from "convex/values";
 import { TIMEOUT_MS, type Football } from "../football";
 import { firstKickoffs } from "../../gameweeks/gameweekStarts";
 import { readEach } from "../scoreReads";
-import type { gameweekRecord, sportmonksCompetition } from "../../schema";
-import { SECOND_MS } from "../../shared/time";
-import { SPORTMONKS_HOST, outsideUrl } from "../../outbound/outsideWorld";
+import type { roundRecord, sportmonksCompetition } from "../../schema";
+import { AUGUST, JUNE, SECOND_MS } from "../../shared/time";
+import { outsideUrl } from "../../outbound/outsideWorld";
 import { smScoreRead } from "./sportmonksMatch";
+import { leagueUrl, scheduleUrl, seasonTeamsUrl, SPORTMONKS_NO_PHOTO, SPORTMONKS_TOKEN_ENV, SQUAD_INCLUDES } from "./sportmonksUrls";
 import { PREMIER_LEAGUE } from "../../shared/competitions";
-import { AWAY, HOME, SPORTMONKS, type RawFixture, type RawLeague, type RawPlayer, type RawRound, type RawSeason, type RawSideline, type RawStage, type RawTeam, type RawTeamCoach, type SportmonksPayloads } from "./sportmonksRaw";
+import { SPORTMONKS, type RawFixture, type RawLeague, type RawPlayer, type RawRound, type RawSeason, type RawSideline, type RawStage, type RawTeam, type RawTeamCoach, type SportmonksPayloads } from "./sportmonksRaw";
+import { AWAY, HOME, SM_STATE } from "./sportmonksIds";
 
-/** The deployment's setting holding Sportmonks' API token. Unset, nothing reads Sportmonks. */
-export const SPORTMONKS_TOKEN_ENV = "SPORTMONKS_API_TOKEN";
-
-const SPORTMONKS_API_BASE = `https://${SPORTMONKS_HOST}/v3/football`;
 export type SportmonksCompetition = Infer<typeof sportmonksCompetition>;
 /** The competitions the beta plays on (SPEC, *What it is*; Craig, #1196), the list's first rows:
  *  the Scottish Premiership, on the free plan (checked 9 Nov 2026, on #1391), and the Premier
  *  League, off until the paid plan covers it. A deployment holding none starts from these. The
- *  positions read reads the Scottish Premiership's lineups (#1419). */
+ *  positions read reads the lineups of each while it is on (#1419, #1427). */
 export const SEEDED_COMPETITIONS: readonly SportmonksCompetition[] = [
   { name: "Scottish Premiership", competition: 501, on: true, positionsRead: true },
-  { name: "Premier League", competition: PREMIER_LEAGUE, on: false },
+  { name: "Premier League", competition: PREMIER_LEAGUE, on: false, positionsRead: true },
 ];
-/** The most rows Sportmonks gives a page. */
-const PER_PAGE = 50;
-/** The most matches one `fixtures/multi` read asks for. */
-export const MULTI_FIXTURES_MAX = 50;
-/** What a live read asks for with each match: its score, clock, lineups, each man's stats, the
- *  events timeline and the text commentary the assist rules read (`comments`, #2811, wired in by
- *  #2819), all in one call. */
-const LIVE_INCLUDES = "participants;scores;periods;lineups.details;events;comments";
-/** What a squad read asks for: each man himself, the club's men out injured or suspended, each
- *  named by its type (#1420), and the club's ground and coaches for its page's header (#1938). */
-const SQUAD_INCLUDES = "players.player;sidelined.type;venue;coaches.coach";
-/** What the positions read asks for with each squad man: himself, with Sportmonks' positions for him. */
-export const POSITIONS_SQUAD_INCLUDES = "players.player.position;players.player.detailedPosition";
-/** What the past squads' read asks for with each squad man: himself alone (#3091). */
-export const PAST_SQUAD_INCLUDES = "players.player";
-/** What the positions read asks for with each played match: each side's formation and where each
- *  man lined up in it. */
-const LINEUPS_INCLUDES = "formations;lineups.detailedPosition";
-
-/** A league, with its current season's id and name. */
-export function leagueUrl(leagueId: number): string {
-  return `${SPORTMONKS_API_BASE}/leagues/${leagueId}?include=currentSeason`;
-}
-
-/** A league, with its current season and every season it has had: the positions read's. */
-export function leagueSeasonsUrl(leagueId: number): string {
-  return `${leagueUrl(leagueId)};seasons`;
-}
-
-/** A season's clubs, each with its squad and each man in it, a page at a time. */
-export function seasonTeamsUrl(seasonId: number, page: number, include = SQUAD_INCLUDES): string {
-  return `${SPORTMONKS_API_BASE}/teams/seasons/${seasonId}?include=${include}&per_page=${PER_PAGE}&page=${page}`;
-}
-
-/** A season's stages, each with its rounds, each round with its matches. */
-export function scheduleUrl(seasonId: number): string {
-  return `${SPORTMONKS_API_BASE}/schedules/seasons/${seasonId}`;
-}
-
-/** Up to `MULTI_FIXTURES_MAX` matches, read whole for the live tick. */
-export function liveFixturesUrl(fixtureIds: number[]): string {
-  return `${SPORTMONKS_API_BASE}/fixtures/multi/${fixtureIds.join(",")}?include=${LIVE_INCLUDES}`;
-}
-
-/** Up to `MULTI_FIXTURES_MAX` played matches, each with its formations and lineups. */
-export function lineupsUrl(fixtureIds: number[]): string {
-  return `${SPORTMONKS_API_BASE}/fixtures/multi/${fixtureIds.join(",")}?include=${LINEUPS_INCLUDES}`;
-}
-
-/** Sportmonks' player search by name, a page at a time: every man of that name, at any club. */
-export function playerSearchUrl(name: string, page: number): string {
-  return `${SPORTMONKS_API_BASE}/players/search/${encodeURIComponent(name)}?per_page=${PER_PAGE}&page=${page}`;
-}
 
 /** The token, or null where none is set: then nothing reads Sportmonks (the live deployment). */
 export function sportmonksToken(): string | null {
@@ -123,11 +67,6 @@ export async function readSeasonTeams(seasonId: number, token: string, include =
   return teams;
 }
 
-/** A league as the seam takes it. */
-export async function readSportmonks(token: string, leagueId: number): Promise<Football> {
-  return mapSportmonks(await readSportmonksPayloads(token, leagueId));
-}
-
 /** The year a season named "2025/2026" starts. */
 export function seasonStart(season: RawSeason): number {
   const year = Number.parseInt(season.name, 10);
@@ -137,19 +76,22 @@ export function seasonStart(season: RawSeason): number {
 
 /** A club's short name: Sportmonks' `short_code`, or, where it sends none, the name's first three
  *  letters, logged so a club standing on the made-up one shows in the run's logs. */
-function shortNameOf(team: RawTeam): string {
+export function shortNameOf(team: Pick<RawTeam, "id" | "name" | "short_code">): string {
   if (team.short_code) return team.short_code;
   const made = team.name.slice(0, 3).toUpperCase();
   console.warn(`${SPORTMONKS} sent club ${team.id} (${team.name}) with no short_code; using ${made}`);
   return made;
 }
 
-/** Each squad man by his Sportmonks id, with the club he is under: a man in two squads once, under
- *  the club he joined last, his current one (of two spells, the one whose `start` is later; one
- *  with no `start` counts as earliest, and of two equal, the club listed last, #2043). A squad man
- *  sent with no player throws, naming him. */
-export function squadMen(teams: RawTeam[]): Map<number, { team: RawTeam; player: RawPlayer }> {
-  const men = new Map<number, { team: RawTeam; player: RawPlayer }>();
+/** A man, the club he is under and his shirt number there, absent where Sportmonks sends none. */
+interface SquadMan { team: RawTeam; player: RawPlayer; clubNumber?: number }
+
+/** Each squad man by his Sportmonks id, with the club he is under and his number there: a man in two
+ *  squads once, under the club he joined last, his current one (of two spells, the one whose `start`
+ *  is later; one with no `start` counts as earliest, and of two equal, the club listed last, #2043).
+ *  A squad man sent with no player throws, naming him. */
+function squadMen(teams: RawTeam[]): Map<number, SquadMan> {
+  const men = new Map<number, SquadMan>();
   const joined = new Map<number, string>();
   for (const team of teams) {
     for (const man of team.players ?? []) {
@@ -157,7 +99,7 @@ export function squadMen(teams: RawTeam[]): Map<number, { team: RawTeam; player:
       const start = man.start ?? "";
       if (start < (joined.get(man.player.id) ?? "")) continue;
       joined.set(man.player.id, start);
-      men.set(man.player.id, { team, player: man.player });
+      men.set(man.player.id, { team, player: man.player, ...(man.jersey_number && { clubNumber: man.jersey_number }) });
     }
   }
   return men;
@@ -169,44 +111,79 @@ export function namesOf({ name, display_name, common_name, date_of_birth }: RawP
   return { name: display_name ?? common_name ?? name, fullName: name, ...(date_of_birth ? { birthDate: date_of_birth } : {}) };
 }
 
-/** The picture Sportmonks sends for a man it has no photo of (seen in its real reads). */
-export const SPORTMONKS_NO_PHOTO = "https://cdn.sportmonks.com/images/soccer/placeholder.png";
-
 /** His photo where Sportmonks has one: none for an empty path or its stand-in (S12.7). */
 export function photoOf({ image_path }: RawPlayer): { photo?: string } {
   return image_path && image_path !== SPORTMONKS_NO_PHOTO ? { photo: image_path } : {};
 }
 
+/** Whether an empty schedule for `season`, at `now`, is Sportmonks between seasons rather than a bad
+ *  read (#66): before 1 August of the year it starts, or from 1 June after it. */
+function isBetweenSeasons(season: number, now: number): boolean {
+  return now < Date.UTC(season, AUGUST, 1) || now >= Date.UTC(season + 1, JUNE, 1);
+}
+
+/** Throws on an id sent twice. The sync looks a batch's rows up together, so both copies of a new
+ *  one would be saved, and every later sync would fail on the pair. */
+function refuseTwice(what: string, ids: number[]): void {
+  const seen = new Set<number>();
+  for (const id of ids) {
+    if (seen.has(id)) throw new Error(`${SPORTMONKS} sent ${what} ${id} twice`);
+    seen.add(id);
+  }
+}
+
 /** The payloads as the seam's records: each club, each squad's men (`squadMen`), each round as a
- *  gameweek (rounds sharing a number as one) and each match under its round's number. */
-export function mapSportmonks({ league, teams, schedule }: SportmonksPayloads): Football {
+ *  gameweek (rounds sharing a number as one) and each match under its round's number.
+ *  A club or match sent twice throws, as does a match naming a club the season's list doesn't.
+ *  A schedule with no matches throws unless `now` is between seasons (`isBetweenSeasons`): taken as a
+ *  good read, it would leave the kickoffs and deadlines stale with no one told. */
+export function mapSportmonks({ league, teams, schedule }: SportmonksPayloads, now?: number): Football {
   if (!league.currentseason) throw new Error(`${SPORTMONKS} sent no current season`);
   const season = seasonStart(league.currentseason);
   if (teams.length === 0) throw new Error(`${SPORTMONKS} sent no clubs`);
+  const clubCodes = teams.map((team) => team.id);
+  refuseTwice("club", clubCodes);
   const clubs = teams.map((team) => ({ code: team.id, name: team.name, shortName: shortNameOf(team), ...detailsOf(team) }));
   const out = openSidelines(teams);
-  const players = [...squadMen(teams)].map(([id, { team, player }]) => ({ code: id, ...namesOf(player), ...photoOf(player), clubCode: team.id, ...availabilityOf(out.get(id)) }));
+  const players = [...squadMen(teams)].map(([id, { team, player, clubNumber }]) => ({ code: id, ...namesOf(player), ...photoOf(player), clubCode: team.id, clubNumber, ...availabilityOf(out.get(id)) }));
   const fixtures: Football["fixtures"] = [];
   const matches: RawFixture[] = [];
-  for (const round of schedule.flatMap((stage) => stage.rounds ?? [])) {
-    const number = roundNumber(round);
-    for (const match of round.fixtures ?? []) {
-      const { home, away } = sides(match);
-      fixtures.push({ code: match.id, gameweek: number, homeClubCode: home, awayClubCode: away, kickoff: kickoffOf(match) });
-      matches.push(match);
-    }
+  const rounds = new Set<number>();
+  for (const round of schedule.flatMap((stage) => stage.rounds ?? [])) rounds.add(roundNumber(round));
+  for (const { fixture, match } of scheduledMatches(schedule)) {
+    const stranger = [fixture.homeClubCode, fixture.awayClubCode].find((code) => !clubCodes.includes(code));
+    if (stranger !== undefined) throw new Error(`${SPORTMONKS} sent match ${match.id} with club ${stranger}, not one of the season's clubs`);
+    fixtures.push(fixture);
+    matches.push(match);
   }
+  refuseTwice("match", fixtures.map(({ code }) => code));
+  const betweenSeasons = fixtures.length === 0;
+  if (betweenSeasons && (now === undefined || !isBetweenSeasons(season, now))) throw new Error(`${SPORTMONKS} sent no matches for ${league.currentseason.name}, a season under way`);
   // Sportmonks has no deadline: a round's is its first kickoff, as a league works its own out. By
-  // round number: after the Scottish split two stages each hold a round 34, one gameweek here.
-  const gameweeks: Infer<typeof gameweekRecord>[] = [...firstKickoffs(fixtures)].map(([number, deadline]) => ({ season, number, deadline }));
+  // round number: after the Scottish split two stages each hold a round 34, one gameweek here. One
+  // whose matches all wait for a date is still sent, so it is never taken for one dropped (#202).
+  const kickoffs = firstKickoffs(fixtures);
+  const gameweeks: Infer<typeof roundRecord>[] = [...rounds].map((number) => ({ season, number, deadline: kickoffs.get(number) ?? null }));
   return {
     clubs,
     players,
     fixtures,
     gameweeks,
-    betweenSeasons: fixtures.length === 0,
+    betweenSeasons,
     scores: readEach(matches, (match) => match.id, smScoreRead),
   };
+}
+
+/** A schedule's matches, each as the seam's record under its round's number, and as sent. */
+export function scheduledMatches(schedule: RawStage[]): { fixture: Football["fixtures"][number]; match: RawFixture }[] {
+  return schedule
+    .flatMap((stage) => stage.rounds ?? [])
+    .flatMap((round) =>
+      (round.fixtures ?? []).map((match) => {
+        const { home, away } = sides(match);
+        return { fixture: { code: match.id, gameweek: roundNumber(round), homeClubCode: home, awayClubCode: away, kickoff: kickoffOf(match) }, match };
+      }),
+    );
 }
 
 /** A club's stadium, capacity and manager, each only where Sportmonks sends it, so the page greys
@@ -249,14 +226,14 @@ function endsLater(one: RawSideline, other: RawSideline): boolean {
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** A man's availability from his open injury or suspension: out, its name and his expected return
- *  where Sportmonks sends one in `news`, "Hamstring Injury - Expected back 22 Nov" as FPL words
- *  it; with none, available. Nothing is doubtful: Sportmonks sends no doubts (Craig, 10 Nov 2026,
+ *  where Sportmonks sends one as his reason,
+ *  "Hamstring Injury - Expected back 22 Nov"; with none, available. Nothing is doubtful: Sportmonks sends no doubts (Craig, 10 Nov 2026,
  *  on #1420: "Injured or banned = out"). The admin's setting over it is read apart (spec/06). */
-function availabilityOf(sideline: RawSideline | undefined): Pick<Football["players"][number], "availability" | "news"> {
-  if (sideline === undefined) return { availability: "available", news: "" };
+function availabilityOf(sideline: RawSideline | undefined): Pick<Football["players"][number], "availability" | "availabilityReason"> {
+  if (sideline === undefined) return { availability: "available", availabilityReason: "" };
   const reason = sideline.type?.name ?? sideline.category;
   if (!reason) throw new Error(`${SPORTMONKS} sent sideline ${sideline.id} of player ${sideline.player_id} with no type or category`);
-  return { availability: "out", news: sideline.end_date ? `${reason} - Expected back ${dayMonth(sideline.end_date)}` : reason };
+  return { availability: "out", availabilityReason: sideline.end_date ? `${reason} - Expected back ${dayMonth(sideline.end_date)}` : reason };
 }
 
 /** "2026-11-22" as "22 Nov". */
@@ -273,8 +250,11 @@ function roundNumber(round: RawRound): number {
   return number;
 }
 
-/** A match's kickoff in epoch milliseconds, null while it has none. Sportmonks' times are UTC. */
+/** A match's kickoff in epoch milliseconds, null while it has none. Sportmonks' times are UTC. A
+ *  postponed one has none until Sportmonks gives it a new date and calls it not started again,
+ *  whatever old date it still names, so it holds no gameweek open (S05.4, S05.54, #2164). */
 export function kickoffOf(match: RawFixture): number | null {
+  if (match.state_id === SM_STATE.postponed) return null;
   if (typeof match.starting_at_timestamp === "number") return match.starting_at_timestamp * SECOND_MS;
   if (match.starting_at === null) return null;
   const at = Date.parse(`${match.starting_at.replace(" ", "T")}Z`);

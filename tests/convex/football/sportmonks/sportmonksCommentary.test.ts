@@ -1,8 +1,10 @@
 import { expect, test } from "vitest";
 import { STREAM_BEHIND } from "../../../../convex/football/matchCommentary";
 import { ASSIST_RULE } from "../../../../convex/football/sportmonks/sportmonksAssistRule";
-import { mapSportmonksMatch, type SportmonksEvent } from "../../../../convex/football/sportmonks/sportmonksMatch";
-import { SM_EVENT_TYPE, sportmonksCommentary, sportmonksCommentaryRead } from "../../../../convex/football/sportmonks/sportmonksCommentary";
+import { commentLines } from "../../../../convex/football/sportmonks/sportmonksCommentLines";
+import { mapSportmonksMatch, type SportmonksComment, type SportmonksEvent, type SportmonksMatch } from "../../../../convex/football/sportmonks/sportmonksMatch";
+import { sportmonksCommentary, sportmonksCommentaryRead, type SportmonksCommentaryInput } from "../../../../convex/football/sportmonks/sportmonksCommentary";
+import { SM_EVENT_TYPE } from "../../../../convex/football/sportmonks/sportmonksIds";
 import { SM, SM_REAL, sportmonksLiveRead, sportmonksRealLiveRead } from "../../../support/recorded/sportmonks.payloads";
 
 // The vidiprinter from Sportmonks' events timeline (#1418, `S10.4`, `S10.5`), on Celtic v Rangers'
@@ -22,6 +24,13 @@ function oldFirm() {
 
 function event(fields: Partial<SportmonksEvent> & Pick<SportmonksEvent, "id" | "typeId" | "minute">): SportmonksEvent {
   return { extraMinute: null, teamId: null, playerId: null, relatedPlayerId: null, result: null, info: null, addition: null, ...fields };
+}
+
+const CLUBS = { home: "CEL", away: "RAN" };
+
+/** The commentary written from one read of `match`, its events alone unless `change` gives more. */
+function readOf(match: SportmonksMatch, change: Partial<SportmonksCommentaryInput> = {}) {
+  return sportmonksCommentaryRead({ events: match.events, comments: [], score: match.score, clubs: CLUBS, nameById: NAMES, ruledAssists: [], ...change });
 }
 
 /** Not in the read: Kyogo's goal from McCowan's pass, then Tavernier's second yellow. */
@@ -131,21 +140,21 @@ test("a man with no name given is unknown, and a VAR call with no man or words s
 test("the read keeps up while its newest line is within ten minutes of the clock", () => {
   const match = oldFirm();
   expect(match.score).toMatchObject({ state: "live", minutes: 67 });
-  expect(sportmonksCommentaryRead(match.events, match.score, NAMES).delayed).toBeNull();
+  expect(readOf(match).delayed).toBeNull();
 });
 
 test("the read is behind once its newest line trails the clock by over ten minutes", () => {
   const match = oldFirm();
   // The newest line is the 68th minute's substitution.
-  expect(sportmonksCommentaryRead(match.events, { ...match.score, minutes: 78 }, NAMES).delayed).toBeNull();
-  expect(sportmonksCommentaryRead(match.events, { ...match.score, minutes: 79 }, NAMES).delayed).toBe(STREAM_BEHIND);
-  expect(sportmonksCommentaryRead(match.events, { ...match.score, state: "halfTime", minutes: 90 }, NAMES).delayed).toBeNull();
+  expect(readOf(match, { score: { ...match.score, minutes: 78 } }).delayed).toBeNull();
+  expect(readOf(match, { score: { ...match.score, minutes: 79 } }).delayed).toBe(STREAM_BEHIND);
+  expect(readOf(match, { score: { ...match.score, state: "halfTime", minutes: 90 } }).delayed).toBeNull();
 });
 
 test("an event of a type with no wording is left out and delays the commentary, never dropped unseen", () => {
   const match = oldFirm();
   const shootout = event({ id: 700, typeId: 23, minute: 120, playerId: SM.kyogo });
-  const { lines, delayed } = sportmonksCommentaryRead([...match.events, shootout], match.score, NAMES);
+  const { lines, delayed } = readOf(match, { events: [...match.events, shootout] });
   expect(lines?.map((line) => line.sourceId)).not.toContain(700);
   expect(delayed).toBe("1 events of a type with no wording (23)");
 });
@@ -164,4 +173,64 @@ test("S24.18: a goal the assist rules couldn't settle says its assist is under r
   expect(words).toContain("12' GOAL Kyogo, assist under review");
   // A goal the rules didn't rule reads as it did.
   expect(words).toContain("45+1' GOAL Kyogo");
+});
+
+const lineTexts = (read: ReturnType<typeof readOf>) => read.lines!.map((line) => line.text);
+
+test("a match has its kick-off line from the first read, and its full-time line once it is over, with no text commentary sent", () => {
+  const match = oldFirm();
+  const inPlay = lineTexts(readOf(match));
+  expect(inPlay.at(-1)).toBe("KO CEL v RAN");
+  expect(inPlay.some((text) => text.startsWith("FT"))).toBe(false);
+
+  const over = readOf(match, { score: { ...match.score, state: "fullTime", minutes: null } });
+  expect(lineTexts(over)[0]).toBe("FT CEL 2–1 RAN");
+  expect(over.lines![0]).toMatchObject({ type: "end 14" });
+  expect(over.delayed).toBeNull();
+});
+
+const comment = (order: number, minute: number | null, text: string, extraMinute: number | null = null): SportmonksComment => ({ id: 9000 + order, comment: text, minute, extraMinute, isGoal: false, order });
+
+test("the text commentary's lines fall among the events by half and minute, whatever order they are sent in", () => {
+  const said = [
+    comment(1, null, "Lineups are announced and players are warming up."),
+    comment(2, 1, "First Half begins."),
+    comment(3, 12, "Corner, Celtic. Conceded by James Tavernier."),
+    comment(4, 45, "Fourth official has announced 3 minutes of added time.", 1),
+    comment(5, 45, "First Half ends, Celtic 2, Rangers 0.", 4),
+    comment(6, 46, "Second Half begins Celtic 2, Rangers 0."),
+    comment(7, 46, "Foul by Luke McCowan (Celtic)."),
+    comment(8, 90, "Second Half ends, Celtic 2, Rangers 1.", 4),
+    comment(9, 90, "Match ends, Celtic 2, Rangers 1.", 4),
+  ];
+  const match = oldFirm();
+  const comments = commentLines(said.toReversed(), NAMES).lines;
+  expect(lineTexts(readOf(match, { comments, score: { ...match.score, state: "fullTime", minutes: null } }))).toEqual([
+    "FT CEL 2–1 RAN",
+    "68' SUB McCowan on, Kyogo off",
+    "55' GOAL Tavernier, penalty",
+    "55' VAR Tavernier, penalty confirmed",
+    "46' Foul Luke McCowan",
+    "46' Second half",
+    "45+4' HT",
+    "45+2' YELLOW Tavernier",
+    "45+1' GOAL Kyogo",
+    "45+1' Added time",
+    "12' GOAL Kyogo",
+    "12' Corner, conceded by James Tavernier",
+    "KO CEL v RAN",
+    "Line-ups out",
+  ]);
+});
+
+test("S24.15: a goal's line names the ruled assister as its second man, so his points show on it", () => {
+  const match = oldFirm();
+  const lines = readOf(match, { ruledAssists: [{ eventId: 502, assisterId: SM.mcCowan, rule: ASSIST_RULE.rebound, settled: false }] }).lines!;
+  expect(lines.find((line) => line.sourceId === 502)).toMatchObject({ playerCodes: [SM.kyogo, SM.mcCowan] });
+  expect(lines.find((line) => line.sourceId === 506)).toMatchObject({ playerCodes: [SM.kyogo] });
+});
+
+test("a man Sportmonks doesn't name keeps his place, so the next isn't taken for him", () => {
+  const { lines } = sportmonksCommentary([event({ id: 1, typeId: SM_EVENT_TYPE.goal, minute: 30, relatedPlayerId: SM.mcCowan })], NAMES);
+  expect(lines[0]).toMatchObject({ text: "30' GOAL unknown, assist McCowan", playerCodes: [null, SM.mcCowan] });
 });

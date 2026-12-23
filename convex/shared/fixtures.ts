@@ -2,14 +2,15 @@ import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { matchWords } from "../mail/letterWords";
 import { takeAllOrThrow } from "./cappedRead";
-import { premierLeagueOnly } from "./competitions";
+import { competitionOnly, PREMIER_LEAGUE, premierLeagueOnly } from "./competitions";
 import type { Clubs } from "./players";
-import { seasonStartYear } from "./time";
+import { seasonStartOf, seasonStartYear } from "./time";
 
 // The Premier League's matches as the football sync holds them (#21). Like clubs and players
 // (players.ts), a match is never deleted, only marked dropped when the feed stops sending it, so
 // the table grows by a season's 380 each season: reads here are of the current ones (#214). Each is
-// of the Premier League's alone, whatever other competitions' matches the table holds (S20.39).
+// of the Premier League's alone, whatever other competitions' matches the table holds (S20.39),
+// unless `fixtureByCode` or `currentFixtures` is asked for another's, as late stats do.
 
 /** The most matches held as current at once: a season's 380, with room. More throws, never a
  *  silent cut. */
@@ -19,13 +20,13 @@ export const CURRENT_FIXTURES_MOST = 500;
  *  throws, never a silent cut. */
 export const GAMEWEEK_MATCHES_MOST = 40;
 
-/** The match with `code`, dropped or not, or null while the football sync holds no such match:
- *  each caller says what a missing one means. */
-export function fixtureByCode(ctx: QueryCtx, code: number): Promise<Doc<"fixtures"> | null> {
+/** `competition`'s match with `code`, dropped or not, or null while the football sync holds no such
+ *  match: each caller says what a missing one means. */
+export function fixtureByCode(ctx: QueryCtx, code: number, competition = PREMIER_LEAGUE): Promise<Doc<"fixtures"> | null> {
   return ctx.db
     .query("fixtures")
     .withIndex("by_code", (q) => q.eq("code", code))
-    .filter(premierLeagueOnly)
+    .filter(competitionOnly(competition))
     .unique();
 }
 
@@ -89,16 +90,29 @@ export function gameweekFixtures(ctx: QueryCtx, gameweek: number, why: string): 
   );
 }
 
-/** The matches the feed still sends, dropped ones left out, in kickoff order (those with no
+/** `competition`'s matches with a kickoff in `season`, by the year it starts, dropped ones too, as a
+ *  past season's all are, in kickoff order. `why` ends the message of one past the cap. */
+export function seasonFixtures(ctx: QueryCtx, season: number, why: string, competition = PREMIER_LEAGUE): Promise<Doc<"fixtures">[]> {
+  return takeAllOrThrow(
+    ctx.db
+      .query("fixtures")
+      .withIndex("by_kickoff", (q) => q.gte("kickoff", seasonStartOf(season)).lt("kickoff", seasonStartOf(season + 1)))
+      .filter(competitionOnly(competition)),
+    CURRENT_FIXTURES_MOST,
+    `More than ${CURRENT_FIXTURES_MOST} matches are held for the ${season} season, so ${why}`,
+  );
+}
+
+/** `competition`'s matches the feed still sends, dropped ones left out, in kickoff order (those with no
  *  kickoff time first); only those kicked off by `kickedOffBy`, when given, and from
  *  `kickedOffFrom` on, when given (which leaves out those with no kickoff time). */
-export function currentFixtures(ctx: QueryCtx, kickedOffBy?: number, kickedOffFrom?: number): Promise<Doc<"fixtures">[]> {
+export function currentFixtures(ctx: QueryCtx, kickedOffBy?: number, kickedOffFrom?: number, competition = PREMIER_LEAGUE): Promise<Doc<"fixtures">[]> {
   return takeAllOrThrow(
     ctx.db.query("fixtures").withIndex("by_droppedAt_and_kickoff", (q) => {
       const current = q.eq("droppedAt", undefined);
       const from = kickedOffFrom === undefined ? current : current.gte("kickoff", kickedOffFrom);
       return kickedOffBy === undefined ? from : from.lte("kickoff", kickedOffBy);
-    }).filter(premierLeagueOnly),
+    }).filter(competitionOnly(competition)),
     CURRENT_FIXTURES_MOST,
     `More than ${CURRENT_FIXTURES_MOST} matches are held as current, so they would be cut short`,
   );

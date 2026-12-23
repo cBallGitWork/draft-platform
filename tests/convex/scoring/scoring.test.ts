@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { FULL_STATS } from "../../support/recorded/gw6.payloads";
-import { DEWSBURY_HALL, fplLines, GELHARDT, plLines, recordOf, TZOLAKIS, type RecordedLine } from "../../support/convex/teamPoints.harness";
+import { DEWSBURY_HALL, GELHARDT, recordedLineOf, recordedLines, TZOLAKIS } from "../../support/convex/teamPoints.harness";
 import { centreOf, everyArea, EXAMPLE_SET, MINUTES_BANDS } from "../../support/convex/scoring.example";
 import { scoreGameweek, scoreMatch } from "../../../convex/scoring/scoring";
 import { statIn, type DoubleGameweekRule, type MatchStats } from "../../../convex/scoring/values";
@@ -9,9 +9,8 @@ import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
 import { RED_CARDS, SECOND_YELLOWS, YELLOW_CARDS } from "../../../convex/scoring/statKeys";
 
 // Every record is a recorded line from Hull v Everton, gameweek 6 of 2026/27 (teamPoints.harness).
-// FPL's lines keep every stat for all 40 men; `FULL_STATS` names the men whose Premier League
-// lines do. Dewsbury-Hall's FPL line also holds 3 FPL bonus.
-const dewsburyHall = recordOf(fplLines, DEWSBURY_HALL);
+// `FULL_STATS` names the men whose recorded stats are full.
+const dewsburyHall = recordedLineOf(DEWSBURY_HALL);
 
 describe("each area of the slot he starts in prices the same match its own way", () => {
   // Per rule, in the set's order: goals, assists, minutes, saves, goals conceded, defensive actions, yellows.
@@ -41,7 +40,7 @@ test("a per-action rule scores each action: two goals in midfield earn 10", () =
   expect(categories).toContainEqual(expect.objectContaining({ stat: "goals_scored", points: 10 }));
 });
 
-const tzolakis = recordOf(fplLines, TZOLAKIS);
+const tzolakis = recordedLineOf(TZOLAKIS);
 
 test.each([
   [4, 1],
@@ -63,7 +62,7 @@ describe("a band rule", () => {
     wholePointsOnly: false,
   });
   const minutesPoints = (set: ScoringSet, playerCode: number) =>
-    scoreMatch(recordOf(fplLines, playerCode), set, centreOf("midfield")).total;
+    scoreMatch(recordedLineOf(playerCode), set, centreOf("midfield")).total;
 
   test.each([
     ["90 minutes", 3, 2, DEWSBURY_HALL],
@@ -96,8 +95,8 @@ test("a record not yet arrived shows every category as \"—\" and no total, nev
 });
 
 describe("once his record has arrived, a stat it leaves out is 0", () => {
-  // The Premier League's lines, which leave most noughts out (docs/pl-match-stats.md).
-  const PL_SET: ScoringSet = {
+  // Sportmonks leaves a man's noughts out of his stats.
+  const SPARSE_SET: ScoringSet = {
     rules: [
       { shape: "perAction", stat: "total_scoring_att", values: { all: 5 } },
       { shape: "perAction", stat: "won_tackle", values: { all: 1 } },
@@ -106,10 +105,10 @@ describe("once his record has arrived, a stat it leaves out is 0", () => {
   };
 
   test("a right back who didn't shoot has 0 for shots, not \"—\"", () => {
-    const coyle = recordOf(plLines, FULL_STATS.coyle.code);
+    const coyle = recordedLineOf(FULL_STATS.coyle.code);
     expect("total_scoring_att" in coyle).toBe(false);
 
-    expect(scoreMatch(coyle, PL_SET, centreOf("defence"))).toMatchObject({
+    expect(scoreMatch(coyle, SPARSE_SET, centreOf("defence"))).toMatchObject({
       total: 1,
       categories: [
         { stat: "total_scoring_att", points: 0 },
@@ -119,10 +118,10 @@ describe("once his record has arrived, a stat it leaves out is 0", () => {
   });
 
   test("an unused substitute's near-empty record scores 0 in every category", () => {
-    const phillips = recordOf(plLines, FULL_STATS.phillips.code);
-    expect(phillips).toEqual({ formation_place: 0 });
+    const phillips = recordedLineOf(FULL_STATS.phillips.code);
+    expect(phillips).toEqual({});
 
-    expect(scoreMatch(phillips, PL_SET, centreOf("goalkeeper")).total).toBe(0);
+    expect(scoreMatch(phillips, SPARSE_SET, centreOf("goalkeeper")).total).toBe(0);
   });
 
   test("a stat named like an object's own property is left out like any other", () => {
@@ -131,8 +130,7 @@ describe("once his record has arrived, a stat it leaves out is 0", () => {
 });
 
 test("FPL's bonus in a record scores nothing: no rule names it", () => {
-  expect(dewsburyHall.bonus).toBe(3);
-  const scored = scoreMatch(dewsburyHall, EXAMPLE_SET, centreOf("midfield"));
+  const scored = scoreMatch({ ...dewsburyHall, bonus: 3 }, EXAMPLE_SET, centreOf("midfield"));
 
   expect(scored.total).toBe(10);
   expect(scored.categories.map((category) => category.stat)).not.toContain("bonus");
@@ -202,28 +200,26 @@ describe("bad data throws rather than score", () => {
 
 // The whole-match golden locks the engine's arithmetic under EXAMPLE_SET, not the league's real
 // rules. The named-man tests above say why a number is what it is; this says no number moved.
-test("every recorded line of Hull v Everton, from both feeds, in every area, scores as the golden file", async () => {
-  const scoredBy = (feed: "fpl" | "pl", lines: RecordedLine[]) =>
-    [...lines]
-      .sort((a, b) => a.playerCode - b.playerCode)
-      .flatMap(({ playerCode, stats }) =>
-        AREAS.map((area) => {
-          const { total, categories } = scoreMatch(stats, EXAMPLE_SET, centreOf(area));
-          // The golden holds each category's points; categoryWhy.test.ts checks their why reproduces them.
-          return { feed, playerCode, area, total, categories: categories.map(({ stat, points }) => ({ stat, points })) };
-        }),
-      );
-  const rows = [...scoredBy("fpl", fplLines), ...scoredBy("pl", plLines)];
+test("every recorded line of Hull v Everton, in every area, scores as the golden file", async () => {
+  const rows = [...recordedLines]
+    .sort((a, b) => a.playerCode - b.playerCode)
+    .flatMap(({ playerCode, stats }) =>
+      AREAS.map((area) => {
+        const { total, categories } = scoreMatch(stats, EXAMPLE_SET, centreOf(area));
+        // The golden holds each category's points; categoryWhy.test.ts checks their why reproduces them.
+        return { playerCode, area, total, categories: categories.map(({ stat, points }) => ({ stat, points })) };
+      }),
+    );
 
   // One row per man per area, each on its own line, so a diff of the golden names exactly what moved.
   const scoredJson = `[\n${rows.map((row) => `  ${JSON.stringify(row)}`).join(",\n")}\n]\n`;
-  await expect(scoredJson).toMatchFileSnapshot("../../support/golden/hull-everton.scores.json");
+  await expect(scoredJson).toMatchFileSnapshot("../../support/golden/hull-everton.sportmonks-scores.json");
 });
 
 describe("a double gameweek, his two matches", () => {
   // Two men's recorded lines stand in for one man's two matches: the combiner sees only their points.
   const first = scoreMatch(dewsburyHall, EXAMPLE_SET, centreOf("midfield"));
-  const second = scoreMatch(recordOf(fplLines, GELHARDT), EXAMPLE_SET, centreOf("midfield"));
+  const second = scoreMatch(recordedLineOf(GELHARDT), EXAMPLE_SET, centreOf("midfield"));
   const notArrived = scoreMatch(null, EXAMPLE_SET, centreOf("midfield"));
 
   test("both count: the two added up", () => {

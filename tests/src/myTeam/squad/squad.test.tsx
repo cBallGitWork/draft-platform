@@ -25,7 +25,7 @@ import {
 } from "../../../../src/myTeam/squad/words";
 import { whenWords } from "../../../../src/shared/when/words";
 import { nextFixtureLong } from "../../../../src/myTeam/words";
-import { awayWords, difficultyNotRatedWords, homeWords, statusNotSettledLabel } from "../../../../src/shared/match/words";
+import { awayWords, difficultyNotRatedWords, homeWords } from "../../../../src/shared/match/words";
 import { noFigureWords, noTeamWords, unheldNoticeWords, unheldPlayerWords } from "../../../../src/shared/words";
 import { UNHELD } from "../../../support/convex/footballRows.harness";
 import { columnHeadIn, expectColumnHeads } from "../../../support/src/columnHeads";
@@ -165,12 +165,12 @@ describe("the rows", () => {
     expect(row.querySelectorAll("[data-club-mark]")).toHaveLength(1);
   });
 
-  it("mark a player FPL holds a doubt about with the status chip's placeholder, and nobody else", async () => {
-    openSquad({ squad: squadOf([SAKA, { ...PALMER, news: "Knock - 75% chance of playing", chanceOfPlaying: 75 }]) });
+  it("S05.58: mark a player out or doubtful with his status chip's place, its words on hover, and nobody else", async () => {
+    openSquad({ squad: squadOf([SAKA, { ...PALMER, availability: "out", availabilityReason: "Red Card Suspension" }]) });
     await screen.findByRole("table");
     const [palmer, saka] = rows();
-    expect(within(palmer).getByRole("img", { name: statusNotSettledLabel })).toBeTruthy();
-    expect(within(saka).queryByRole("img", { name: statusNotSettledLabel })).toBeNull();
+    expect(within(palmer).getByTitle("Out: Red Card Suspension")).toBeTruthy();
+    expect(within(saka).queryByTitle(/Out|Doubtful/)).toBeNull();
   });
 
   it("keep one whose player the football sync doesn't hold, saying his code after the rest, under a notice (#323)", async () => {

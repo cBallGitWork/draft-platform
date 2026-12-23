@@ -5,16 +5,14 @@ import { internalMutation, type MutationCtx } from "../_generated/server";
 import { hasEnded } from "../joining/liveInvites";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { ERASED_EMAIL, personMark } from "../shared/siteMark";
-import type { Row } from "../football/sportmonks/playerSwitchRows";
 import { admitEmail, isAllowed, userByEmail } from "./allowedEmails";
 
 // Moving a person from one email to another (spec/25 S25.6, S25.7; #3370, part of #3039): every
-// place saved data holds a person by email, as matchSwitchRows.ts lists the places holding a
-// fixture code, and the move itself. The sign-in rows and the allowed list move at once, so from
-// then on only the new address signs in (S25.6) and it is on the list in place of the old one
-// (S25.7), and so do the person's own rows (`moveOwnRows`); the rest move a page at a time after,
-// as the switches' rewrites do. Invites and join requests still waiting at the old address move to
-// the new one (Craig, 10 Dec 2026, on #3039); those already ended stay as they were sent.
+// place saved data holds a person by email, and the move itself. The sign-in rows and the allowed
+// list move at once, so from then on only the new address signs in (S25.6) and it is on the list in
+// place of the old one (S25.7), and so do the person's own rows (`moveOwnRows`); the rest move a
+// page at a time after. Invites and join requests still waiting at the old address move to the new
+// one (Craig, 10 Dec 2026, on #3039); those already ended stay as they were sent.
 
 /** Each table holding people by email, and where in its rows: a dotted path, each list on the way
  *  read item by item. Leagues and teams first, so who runs and manages what moves soonest. */
@@ -65,6 +63,9 @@ export const NOT_MOVED = {
   "leagueEvents.event.from": "a renamed team's old name",
   "leagueEvents.event.to": "a renamed team's new name",
 } as const;
+
+/** A saved row of any table, its fields read by name. */
+export type Row = Record<string, unknown>;
 
 /** A row's fields that move only while still waiting: an ended invite or a decided join request
  *  stays at the address it was for. */

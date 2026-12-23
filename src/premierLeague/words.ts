@@ -162,7 +162,7 @@ export const teamStatRows = {
 /** The stats' own column, between the two clubs': its head is read out, not drawn. Each club's
  *  column is headed by its three letters, named by its full name. */
 export const STAT_COLUMN = { short: STAT_WORD, long: "What's counted" };
-/** A side's possession, to the whole percent: Opta's 49.4 is "49%". */
+/** A side's possession, to the whole percent: 49.4 is "49%". */
 export const possessionWords = (share: number) => `${Math.round(share)}%`;
 
 // The match page's tabs under the scoreboard, and Player stats (#2490; spec/10 S10.8, S10.11).
@@ -258,7 +258,6 @@ export function daysAwayWords(kickoff: number, now: number): string {
 
 // The club page's Squad tab and top scorers (#1937; spec/18 `S18.7`, `S18.8`).
 
-export { statusNotSettledLabel } from "../shared/match/words";
 /** The club's top three scorers, under its table place and form: "Saka 42". */
 export const topScorersHead = "Top scorers";
 export const loadingSquadWords = "Loading the squad…";

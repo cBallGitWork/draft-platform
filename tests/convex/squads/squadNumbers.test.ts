@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { squadNumberRefusals } from "../../../convex/squads/squadNumbers";
 import { deletes } from "../../support/convex/leagueDeletion.harness";
@@ -8,7 +9,7 @@ import { holdGameweeks } from "../../support/convex/leagueRules.harness";
 import { tacticsOf, teamSquadOf } from "../../support/convex/screenReads.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 import { COMMISSIONER, actingAs, addManagers, type TestConvex, ANN, BOB, EVE, freshLeague } from "../../support/convex/leagues.harness";
-import { ARSENAL, insertClubs } from "../../support/convex/footballRows.harness";
+import { ARSENAL, CHELSEA, insertClubs } from "../../support/convex/footballRows.harness";
 import { RICE, SAKA } from "../../support/convex/lineupSquad.harness";
 
 // Squad numbers (#13, spec/05 Squad numbers; Craig, 26 Oct 2026): a manager numbers his own
@@ -101,8 +102,12 @@ describe("a player who moves starts afresh (Craig, 26 Oct 2026)", () => {
 });
 
 describe("his shirt wears his club's number until his manager gives one (Craig, 5 Nov 2026)", () => {
-  const clubLists = (numbers: { code: number; number: number | null }[]) =>
-    t.mutation(internal.positions.positionsSync.recordClubNumbers, { numbers });
+  /** The six-hourly read's players as it stores them, each with his club's number, null for none sent. */
+  const clubLists = (men: { code: number; number: number | null; clubCode?: number }[]) =>
+    t.mutation(internal.football.footballRows.upsertPlayers, {
+      competition: PREMIER_LEAGUE,
+      rows: men.map(({ code, number, clubCode = ARSENAL.code }) => ({ code, name: `${code}`, fullName: `${code}`, clubCode, ...(number !== null && { clubNumber: number }) })),
+    });
   /** A player's shirt on Ann's Squad tab, checked against her pitch, which always agrees. */
   const shirtOf = async (playerCode: number) => {
     const ann = await actingAs(t, ANN);
@@ -130,8 +135,15 @@ describe("his shirt wears his club's number until his manager gives one (Craig, 
   test("his club changing his number, or a move to another club, changes an untouched one and keeps his manager's", async () => {
     await clubLists([{ code: SAKA, number: 32 }, { code: RICE, number: 41 }]);
     await setAs(ANN, RICE, 4);
-    expect(await clubLists([{ code: SAKA, number: 9 }, { code: RICE, number: 20 }])).toBe(2);
+    expect(await clubLists([{ code: SAKA, number: 9 }, { code: RICE, number: 20 }])).toMatchObject({ updated: 2 });
     expect([await shirtOf(SAKA), await shirtOf(RICE)]).toEqual([9, 4]);
+  });
+
+  test("S05.68: a move to another club gives him its number, or a blank shirt until it has one for him", async () => {
+    await t.run((ctx) => insertClubs(ctx, [CHELSEA]));
+    await clubLists([{ code: SAKA, number: 7 }, { code: RICE, number: 41 }]);
+    await clubLists([{ code: SAKA, number: 11, clubCode: CHELSEA.code }, { code: RICE, number: null, clubCode: CHELSEA.code }]);
+    expect([await shirtOf(SAKA), await shirtOf(RICE)]).toEqual([11, null]);
   });
 
   test("a signing his club hasn't numbered is blank, then fills in by itself", async () => {
@@ -146,7 +158,7 @@ describe("his shirt wears his club's number until his manager gives one (Craig, 
   });
 
   test("a club number already held changes nothing", async () => {
-    await clubLists([{ code: SAKA, number: 7 }]);
-    expect(await clubLists([{ code: SAKA, number: 7 }, { code: RICE, number: null }])).toBe(0);
+    await clubLists([{ code: SAKA, number: 7 }, { code: RICE, number: null }]);
+    expect(await clubLists([{ code: SAKA, number: 7 }, { code: RICE, number: null }])).toMatchObject({ updated: 0 });
   });
 });

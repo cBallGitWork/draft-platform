@@ -44,12 +44,16 @@ function rowOf(ctx: QueryCtx, code: number): Promise<Doc<"clubColours"> | null> 
     .unique();
 }
 
+/** Each club's first colours by its short name, which FPL and Sportmonks both send: the file's own
+ *  codes are FPL's, and by Sportmonks' ids would give Liverpool, its 8, Chelsea's blue. */
+const FIRST_COLOURS = new Map(Object.values(CLUB_COLOURS).map((colours) => [colours.shortName, colours]));
+
 /** Gives each club with no colours held its first from clubColours.ts, where the file has a row;
  *  a club already held, as the admin set it, is left alone. Says how many were seeded. */
-export async function seedColours(ctx: MutationCtx, codes: readonly number[]): Promise<number> {
+export async function seedColours(ctx: MutationCtx, clubs: readonly { code: number; shortName: string }[]): Promise<number> {
   let seeded = 0;
-  for (const code of codes) {
-    const seed = CLUB_COLOURS[code];
+  for (const { code, shortName } of clubs) {
+    const seed = FIRST_COLOURS.get(shortName);
     if (seed === undefined || (await rowOf(ctx, code)) !== null) continue;
     await ctx.db.insert("clubColours", { code, primary: seed.primary, secondary: seed.secondary, pattern: seed.pattern });
     seeded++;
@@ -85,5 +89,5 @@ export const set = mutation({
 export const seedHeldClubs = internalMutation({
   args: {},
   returns: v.number(),
-  handler: async (ctx) => seedColours(ctx, (await currentClubs(ctx)).map(({ code }) => code)),
+  handler: async (ctx) => seedColours(ctx, await currentClubs(ctx)),
 });
