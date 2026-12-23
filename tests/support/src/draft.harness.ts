@@ -39,7 +39,7 @@ export function liveDraft({ picksMade = 1, rounds = 2, paused = false, afterBrea
 
 /** No picks yet or traded, the reader's team Team 2, 90 seconds a pick, off auto-pick with no
  *  timeouts of 2. */
-export const emptyBoard: DraftBoard = { picks: [], yourTeamId: YOUR_TEAM, pickSeconds: 90, yourAutoPick: { on: false, timeouts: 0, limit: 2 }, tradedPicks: [], maxPerClub: null };
+export const emptyBoard: DraftBoard = { picks: [], yourTeamId: YOUR_TEAM, pickSeconds: 90, yourAutoPick: { on: false, timeouts: 0, limit: 2 }, tradedPicks: [], maxPerClub: null, lastPickAt: null };
 
 /** A player on the reader's queue or do-not-draft list, as the server sends him. */
 export const draftListed = (code: number, name: string): DraftLists["queue"][number] => ({
@@ -69,6 +69,8 @@ export type DraftData = {
   players?: readonly ListedPlayer[];
   greyed?: readonly GreyedPlayer[];
   figures?: RoomFigures;
+  /** Every man out or doubtful, by his code. */
+  flags?: ReturnType<DraftSeam["useFlags"]>;
   /** The reader's queue, by code, first choice first, when `lists` isn't given. */
   queue?: readonly number[];
   pickAnswer?: string | null;
@@ -98,6 +100,7 @@ export function fakeDraft({
   players = [],
   greyed = [],
   figures = blankFigures(players),
+  flags = new Map(),
   queue = [],
   pickAnswer = null,
   lists,
@@ -146,6 +149,7 @@ export function fakeDraft({
     usePlayersList: fakeScouting({ players }).usePlayersList,
     useGreyedOut: vi.fn<DraftSeam["useGreyedOut"]>(() => greyed),
     useFigures: vi.fn<DraftSeam["useFigures"]>(() => figures),
+    useFlags: vi.fn<DraftSeam["useFlags"]>(() => flags),
     useLists: vi.fn<DraftSeam["useLists"]>(() => (loading ? undefined : yourLists)),
     useDraftChanges: () => draftChanges,
     useCommissioner: vi.fn<DraftSeam["useCommissioner"]>(() => commissioner),

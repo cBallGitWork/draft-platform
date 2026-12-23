@@ -9,7 +9,6 @@ import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { screenMoment } from "../../../convex/shared/moments";
 import { HOUR_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import { BOARD_TITLE, clockHead, emptyQueueWords, inWords, loadingWords as draftLoadingWords, QUEUE_TITLE, startsHead, stateWords, youPickHead } from "../../../src/draft/words";
 import { DRAFT_PATH, MAIL_PATH, MY_TEAM_PATH, MY_TEAM_TRANSACTIONS_PATH, TRADES_PATH } from "../../../src/frame/menu";
@@ -116,7 +115,7 @@ describe("empty states", () => {
     expect(fact(clockHead)).toBeTruthy();
     // The countdown runs from the minute's start (useMinute), so the test reads from it too (#2374).
     const minuteOf = (at: number) => at - (at % MINUTE_MS);
-    expect([inWords(startsAt - minuteOf(before)), inWords(startsAt - minuteOf(Date.now()))]).toContain(fact(startsHead(screenMoment(startsAt))));
+    expect([inWords(startsAt - minuteOf(before)), inWords(startsAt - minuteOf(Date.now()))]).toContain(fact(startsHead(startsAt)));
     expect(within(await panel(new RegExp(`^${QUEUE_TITLE}`))).getByText(emptyQueueWords)).toBeTruthy();
   });
 

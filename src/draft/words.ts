@@ -5,6 +5,7 @@ import { DRAFT_LIST_MOST } from "../../convex/draft/draftLimits";
 import { shownPosition } from "../../convex/positions/positionTables";
 import { DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS } from "../../convex/shared/time";
 import { failedWords, placeWords, playersCount, statColumns, viaWords } from "../shared/words";
+import { timeOfDayWords, whenWords } from "../shared/when/words";
 import type { DraftList } from "./seam";
 
 /** The page's title, its menu tab's too, and the state beside it. */
@@ -19,11 +20,12 @@ export { noLongerInLeagueWords as goneWords } from "../shared/words";
 
 /** The header's heads and readings, before the start. */
 export { draftOrderWords as draftOrderHead } from "../shared/words";
-/** How the order was set and when isn't held yet (#1098), so its reading is a placeholder. */
-export const draftOrderPlaceholder = "How the order was set: still to come";
+/** Craig, 16 Nov 2026, on #2073: "yes approve set by comish". */
+export const setByCommissionerWords = "Set by the commissioner";
 export const youPickHead = "You pick";
 export const clockHead = "Clock";
-export const startsHead = (at: string | null) => (at === null ? "Starts" : `Starts ${at}`);
+/** "Starts Sun 15 Nov, 8.02pm", or "Starts" with no date set. */
+export const startsHead = (at: number | null) => (at === null ? "Starts" : `Starts ${whenWords(at)}`);
 export const noStartWords = "When the commissioner starts it";
 
 /** Where a team picks in the first two rounds: "8th, then 13th". */
@@ -67,6 +69,12 @@ export const nextHead = "Next";
 export const nextWords = (names: readonly string[]) => names.join(", then ");
 export const yourNextHead = (onTheClock: boolean) => (onTheClock ? "Your next pick after this" : "Your next pick");
 export const inPicksWords = (picks: number) => (picks === 1 ? "in 1 pick" : `in ${picks} picks`);
+/** The same in a slow draft, by the time those picks could take: "in about 5 days", hours under a day. */
+export function inAboutWords(ms: number): string {
+  const [size, unit] = ms < DAY_MS ? [HOUR_MS, "hour"] : [DAY_MS, "day"];
+  const count = Math.round(ms / size);
+  return `in about ${count} ${unit}${count === 1 ? "" : "s"}`;
+}
 
 /** The board. */
 export const BOARD_TITLE = "Board";
@@ -145,7 +153,8 @@ export const takeControlBackWords = "Take control back";
 /** The players list (spec/04, The draft room; #1099): Scouting's, each player the reader's team
  *  can't take greyed out in his place, with why. */
 export { PLAYERS_TITLE, loadingPlayersWords } from "../shared/words";
-export const leftWords =(count: number) => `${count} left`;
+/** How many are listed: "440 players" before the start, "412 left" from then on. */
+export const listedCountWords = (count: number, started: boolean) => (started ? `${count} left` : playersCount(count));
 export const notLegalWords = {
   squadFull: "Squad full",
   clubFull: "Club full",
@@ -182,10 +191,7 @@ export const leftSuffixWords = " left";
 /** The Draft button for the 10 seconds after the reader's own pick (spec/04, The draft room;
  *  #1458): "Undo", and under it "0:07 left". */
 export const undoMyPickWords = "Undo";
-export const notYourPickWords = "Not your pick";
-export const pausedPickWords = "The draft is paused";
-export { DRAFT_OVER_SUBJECT as allPickedWords } from "../../convex/mail/draftLetterWords";
-export const notStartedPickWords = "The draft hasn't started";
+export { DRAFT_PAUSED_SUBJECT as pausedPickWords } from "../../convex/mail/draftLetterWords";
 export const takenWords = (teamName: string) => `On ${teamName}`;
 export const playsHead = "Plays";
 export const rankHead = "Rank";
@@ -199,6 +205,8 @@ export { YOUR_SQUAD_TITLE as yourSquadHead } from "../shared/words";
  *  maximum left off where the league sets none. */
 export const yourSquadWords = (position: string, atPosition: number, club: string, atClub: number, maxPerClub: number | null) =>
   `${shownPosition(position)} ${atPosition}, ${club} ${atClub}${maxPerClub === null ? "" : ` of ${maxPerClub}`}`;
+/** While the reader's squad is empty. */
+export const emptySquadWords = "No players yet";
 export { playerCardWords } from "../shared/words";
 export const pickFailedWords = "The pick couldn't be made. Try again.";
 export const undoFailedWords = "The pick couldn't be undone. Try again.";
@@ -223,7 +231,9 @@ export const pickForWords = (team: string) => `Pick for ${team}`;
 export const pickForWhyNotWords = (player: string, team: string, why: string) => `${player} for ${team}: ${why}`;
 export const unmanagedWords = (team: string) => `${team} has no manager. It's on auto-pick unless you pick for it`;
 export const youPickForWords = (team: string) => `You pick for ${team}. If its clock runs out, auto-pick takes over`;
-export const lastPickWords = (team: string, player: string, slot: string) => `Last pick: ${team} took ${player}, ${slot}`;
+/** With when it was made in a slow draft, null in a quick one: "…took Gordon NEW, 4.02, at 9.14am". */
+export const lastPickWords = (team: string, player: string, slot: string, at: number | null) =>
+  `Last pick: ${team} took ${player}, ${slot}${at === null ? "" : `, at ${timeOfDayWords(at)}`}`;
 export const pickTimeLabel = "Pick time";
 export const whilePausedWords = "change it while paused";
 export const badPickTimeWords = "Type a time like 90s, 2m or 8h.";
