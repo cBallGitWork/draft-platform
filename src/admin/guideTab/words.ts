@@ -24,6 +24,18 @@ export const guideEditWords = {
   moveTo: "Move to",
   moveToLabel: (entry: string) => `Move ${entry} to another section`,
   addEntry: (section: string) => `+ Add an entry to ${section}`,
+  /** S23.13: a section is named in place, and added at the foot of the list. */
+  rename: "Rename",
+  renameLabel: (section: string) => `Rename ${section}`,
+  sectionName: (section: string) => `New name for ${section}`,
+  newSectionName: "New section's name",
+  addSection: "Add a section",
+  /** S23.14 and S23.17: only an empty section goes, and Tactics never does. */
+  removeSection: "Remove section",
+  /** Starts with the button's own words, so a screen reader's name holds what it shows. */
+  removeSectionLabel: (section: string) => `Remove section ${section}`,
+  notEmpty: "Remove or move its entries first",
+  holdsFormations: "Holds the formations, so it stays",
   newEntry: "New entry",
   /** An added entry's; a formation's or classic side's has none (S23.16). */
   removeEntry: "Remove entry",

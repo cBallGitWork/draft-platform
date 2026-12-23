@@ -79,7 +79,7 @@ export const fileLeague = internalMutation({
       const standing = to === undefined ? null : await lineupStandingOf(ctx, leagueId, team._id, gameweek);
       if (to === undefined || standing === null) continue;
       const deadline = { gameweek, at, teamId: team._id };
-      await fileLetter(ctx, league, "deadline", [to], (tell) => deadlineLetter(gameweek, at, false, standing, tell), undefined, undefined, { deadline });
+      await fileLetter(ctx, league, "deadline", [to], (tell) => deadlineLetter(gameweek, at, false, standing, tell), { deadline });
       filed = true;
     }
     if (filed) await markDeadlineLetterFiled(ctx, leagueId, gameweek);

@@ -8,7 +8,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { answerAt } from "../../../convex/gameweeks/hourAnswers";
 import { changesFromAt, thisGameweekAt } from "../../../convex/gameweeks/nextGameweek";
 import { teamSquadAt } from "../../../convex/squads/teamSquadAt";
-import { clockAt, clockHourOf, leagueHomeAt } from "../../../convex/home/homeAt";
+import { clockAt, clockHourOf, flaggedStartersAt, leagueHomeAt } from "../../../convex/home/homeAt";
 import { matchupAt } from "../../../convex/matchup/commentaryAt";
 import { tradesInHourAt } from "../../../convex/trades/tradesAt";
 import { cardActionAt, firstRunsAt, pendingClaimsAt, waiversAt } from "../../../convex/waivers/runsAhead";
@@ -16,9 +16,18 @@ import type { actingAs } from "./leagues.harness";
 
 type Caller = Awaited<ReturnType<typeof actingAs>>;
 
+const homeClockOf = async (caller: Caller, leagueId: Id<"leagues">, now: number) =>
+  clockAt(await caller.query(api.home.homeClock.clockOf, { leagueId, hour: clockHourOf(now) }), now);
+
+/** The flagged starters Mail lists at `now`, as `caller` reads them. */
+export async function flaggedStartersOf(caller: Caller, leagueId: Id<"leagues">, now: number) {
+  const { gameweek } = await homeClockOf(caller, leagueId, now);
+  return gameweek === null ? [] : flaggedStartersAt(await caller.query(api.home.leagueHome.flaggedStarters, { leagueId, gameweek }), now);
+}
+
 /** League home at `now`, as `caller` reads it. */
 export async function leagueHomeOf(caller: Caller, leagueId: Id<"leagues">, now: number) {
-  const clock = clockAt(await caller.query(api.home.homeClock.clockOf, { leagueId, hour: clockHourOf(now) }), now);
+  const clock = await homeClockOf(caller, leagueId, now);
   const held = await caller.query(api.home.leagueHome.ofLeague, { leagueId, gameweek: clock.gameweek });
   const open = clock.matchday;
   const matchday = open === null ? null : { gameweek: open.gameweek, commentary: await caller.query(api.home.leagueHome.matchdayOf, { leagueId, ...open }) };

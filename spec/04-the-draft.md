@@ -65,7 +65,8 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   can't take a third while Bob still needs him: "Stop Ann taking him" (Craig, 22 Dec 2026). `S04.35`
 - If auto-pick fails on an error, the draft pauses and the commissioner gets a letter, so they can
   pick for that team or start it again: "Pause and tell the commissioner" (Craig, 22 Dec 2026).
-  `S04.36`
+  The same goes for a pick's clock that can't start and a draft that can't finish (Craig, 23 Dec
+  2026: "Yes"). `S04.36`
 - A player already drafted counts at the positions he had when he was drafted, for the rest of the
   draft; a position he gains or loses meanwhile shows only after the draft, so a team is never left
   with no legal pick (Craig, 11 Nov 2026, on #1484: "Accept all"). `S04.27`

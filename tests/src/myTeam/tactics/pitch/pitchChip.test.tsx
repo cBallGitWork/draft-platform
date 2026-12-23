@@ -4,10 +4,10 @@
 // colour later").
 
 import { within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { roleIn } from "../../../../../convex/lineup/roles";
 import { NO_DATA } from "../../../../../convex/stars/starsShape";
-import { difficultyNotRatedWords, nextFixtureShort } from "../../../../../src/myTeam/squad/words";
+import { difficultyNotRatedWords, nextFixtureShort } from "../../../../../src/shared/match/words";
 import { pitchChipOf } from "../../../../../src/myTeam/tactics/pitch/pitchChip";
 import { starsLabel } from "../../../../../src/ui/StarRating";
 import { ARSENAL, CHELSEA } from "../../../../support/convex/footballRows.harness";
@@ -15,10 +15,10 @@ import { SAKA, squadOf } from "../../../../support/src/squadTab.harness";
 import { openTactics, TACTICS_GAMEWEEK } from "../../../../support/src/tactics.harness";
 import { blockOf, openedPitch, SALIBA, SALIBAS_CELL, SAVED, SQUAD, STARTERS } from "../../../../support/src/tacticsScreen.harness";
 
-const match = (gameweek: number, day: number, opponent: typeof ARSENAL, home: boolean) => ({ gameweek, kickoff: day * 86_400_000, opponent, home });
+const match = (gameweek: number, day: number | null, opponent: typeof ARSENAL, home: boolean) => ({ gameweek, kickoff: day === null ? null : day * 86_400_000, opponent, home });
 const DOUBLE = [match(TACTICS_GAMEWEEK, 1, CHELSEA, true), match(TACTICS_GAMEWEEK, 4, ARSENAL, false), match(TACTICS_GAMEWEEK + 1, 8, CHELSEA, false)];
-const chipWith = (nextFixtures: ReturnType<typeof match>[] | null | undefined) =>
-  pitchChipOf({ cell: SALIBAS_CELL, role: undefined, player: { stars: [] }, season: nextFixtures && { nextFixtures }, gameweek: TACTICS_GAMEWEEK });
+const chipWith = (schedule: ReturnType<typeof match>[] | null | undefined) =>
+  pitchChipOf({ cell: SALIBAS_CELL, role: undefined, player: { stars: [] }, season: schedule && { schedule }, gameweek: TACTICS_GAMEWEEK });
 
 describe("a starter's chip", () => {
   it("carries his slot's position, his role's short name and name, and his stars for it (#2649)", () => {
@@ -40,6 +40,10 @@ describe("a starter's chip", () => {
     expect(chipWith(DOUBLE).opponents?.map(({ opponent }) => opponent.code)).toEqual([CHELSEA.code, ARSENAL.code]);
   });
 
+  it("shows a match whose kickoff isn't set yet (S05.63)", () => {
+    expect(chipWith([match(TACTICS_GAMEWEEK, null, CHELSEA, true)]).opponents?.map(({ opponent }) => opponent.code)).toEqual([CHELSEA.code]);
+  });
+
   it("shows none in a blank gameweek, none where the read holds no row for him, and waits while it loads", () => {
     expect(chipWith([match(TACTICS_GAMEWEEK + 1, 8, CHELSEA, false)]).opponents).toEqual([]);
     expect(chipWith(null).opponents).toEqual([]);
@@ -48,10 +52,22 @@ describe("a starter's chip", () => {
 });
 
 describe("the chip on the pitch", () => {
+  it("names both opponents of a double gameweek with neither kickoff set, though his next matches hold neither (S05.63)", async () => {
+    const schedule = [match(TACTICS_GAMEWEEK, null, CHELSEA, true), match(TACTICS_GAMEWEEK, null, ARSENAL, false)];
+    const errors = vi.spyOn(console, "error");
+    await openedPitch({ tactics: SAVED, squad: squadOf([{ ...SAKA, code: SALIBA.playerCode, nextFixtures: [], schedule }]) });
+    const block = within(blockOf(SALIBA, SALIBAS_CELL));
+    expect(block.getByText(nextFixtureShort(CHELSEA.shortName, true))).toBeTruthy();
+    expect(block.getByText(nextFixtureShort(ARSENAL.shortName, false))).toBeTruthy();
+    // Two matches with no kickoff are still two: React warns of a key they share.
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
+
   it("draws the short name in his area's colour, his stars, and each opponent this gameweek outlined, difficulty still to come", async () => {
     const role = roleIn(STARTERS[1], undefined);
     const squad = SQUAD.map((player) => (player === SALIBA ? { ...player, stars: [{ area: "defence" as const, role: role.key, stars: 4 }] } : player));
-    await openedPitch({ tactics: openTactics({ ...SAVED, squad }), squad: squadOf([{ ...SAKA, code: SALIBA.playerCode, nextFixtures: DOUBLE }]) });
+    await openedPitch({ tactics: openTactics({ ...SAVED, squad }), squad: squadOf([{ ...SAKA, code: SALIBA.playerCode, schedule: DOUBLE }]) });
     const block = within(blockOf(SALIBA, SALIBAS_CELL));
 
     expect(block.getByTitle(role.name).className).toContain("bg-area-defence");

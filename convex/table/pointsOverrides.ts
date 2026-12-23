@@ -10,6 +10,7 @@ import { refuse, refusals, runnerOf, teamsOf } from "../shared/leagueAccess";
 import { clubByCode, lostPlayerName, playerByCode } from "../shared/players";
 import { figureWords } from "../shared/numberWords";
 import { typedText } from "../shared/typedText";
+import { matchRecordOf } from "../stats/matchRecordReads";
 import { rescoreGameweek } from "./finalScores";
 import { hasBegun, workedOutGameweek } from "../gameweekScorer/gameweekScores";
 import { OVERRIDE_POINTS_MOST, OVERRIDE_REASON_MAX } from "./overrideLimits";
@@ -141,10 +142,7 @@ async function overridable(ctx: MutationCtx, leagueId: Id<"leagues">, fixtureCod
 /** His name, if a team sheet named him for the match or his club plays in it; for a man the
  *  football data has lost, `lostPlayerName`, if he has a saved record in it. Refused otherwise. */
 async function nameInMatch(ctx: MutationCtx, fixture: Doc<"fixtures">, playerCode: number): Promise<string> {
-  const record = await ctx.db
-    .query("playerMatchStats")
-    .withIndex("by_fixtureCode_and_playerCode", (q) => q.eq("fixtureCode", fixture.code).eq("playerCode", playerCode))
-    .unique();
+  const record = await matchRecordOf(ctx, fixture.code, playerCode);
   const player = await playerByCode(ctx, playerCode);
   if (player === null) return record === null ? refuse(refusals.noPlayer) : lostPlayerName(playerCode);
   if (record === null && !playsIn(fixture, player.clubCode)) refuse(overrideRefusals.notInMatch(player.name));

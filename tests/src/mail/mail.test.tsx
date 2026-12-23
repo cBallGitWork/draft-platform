@@ -19,6 +19,7 @@ import { commissioner, league, manager, newcomer, openApp, yourLeaguesHeading } 
 import { MAIL_TITLE, doubtKindWords, fromWords, kindPlaceholderLabel, leagueSenderWords, letterKindWords, letterLinkWords, letterTime, loadingWords, mailTabWords, mailTabsLabel, noLetterOpenWords, unreadFigure, noLettersWords, olderLettersWords } from "../../../src/mail/words";
 import { nothingNeedsYouWords, noUnreadWords, starterNeedsYouWords } from "../../../src/shared/words";
 import { foldedGlyph } from "../../../src/shared/controls/words";
+import { letterLink } from "../../../src/mail/paths";
 import { letterButton, lettersPanel, letterShown, mailLetter, mailLetters, twoUnread } from "../../support/src/mailScreen.harness";
 
 const tab = (name: string) => within(screen.getByRole("group", { name: mailTabsLabel })).getByRole("button", { name });
@@ -61,6 +62,19 @@ describe("the letters", () => {
     expect(letterShown("The text of letter 3.")).toBe(false);
     expect(app.mail.open).toHaveBeenCalledTimes(1);
     expect(app.mail.open).toHaveBeenCalledWith("letter-2");
+  });
+
+  it("the top bar's next job, pressed on Mail, opens the letter it marks read, whatever was open", async () => {
+    const { to, search } = letterLink("letter-2" as Id<"letters">);
+    const app = openApp(MAIL_PATH, manager, { letters: mailLetters, topBar: { unreadMail: 2, next: { path: to, search, job: "Letter 2", place: "Mail" } } });
+    await lettersPanel();
+    await userEvent.click(letterButton("Letter 1"));
+    await userEvent.click(within(screen.getByRole("banner")).getByRole("link", { name: /Letter 2/ }));
+    expect(app.mail.open).toHaveBeenCalledWith("letter-2");
+    expect(letterShown("The text of letter 2.")).toBe(true);
+    // The address still names letter 2, and another can be opened over it.
+    await userEvent.click(letterButton("Letter 1"));
+    expect(letterShown("The text of letter 1.")).toBe(true);
   });
 
   it("one the address names that is already read is opened without asking anything", async () => {
@@ -177,6 +191,8 @@ describe("All, Needs you and Unread", () => {
     const lineup = { set: true, flagged: [flagged(1, "Saka", "doubtful"), flagged(2, "Watkins", "out")] };
     const app = openApp(MAIL_PATH, manager, { letters: [mailLetter(3, false), offer], home: { leagueHome: { ...quietHome, yours: { ...quietYours, lineup } } } });
     await lettersPanel();
+    // Its own small read, never the whole of league home.
+    expect(app.home.useLeagueHome).not.toHaveBeenCalled();
     await userEvent.click(tab(mailTabWords(2, 3).needsYou));
     const rows = within(await lettersPanel()).getAllByRole("link").map((row) => row.textContent);
     expect(rows).toEqual([

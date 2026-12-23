@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { slotsSetIn, STARTER_COUNT } from "../../../convex/lineup/lineup";
 import type { LeagueSummary } from "../../../convex/leagues/myLeagues";
-import { ESCAPE_KEY, KEY_DOWN } from "../../shared/browserEvents";
 import { Notice, Panel } from "../../ui/Panel";
 import { unheldNoticeWords } from "../../shared/words";
 import { markedBy } from "./focusMarks";
@@ -15,6 +14,7 @@ import { PITCH_ROOM_STYLE } from "../../ui/pitch/pitchMarkings";
 import { useFormationPicks } from "./useFormationPicks";
 import { SelectionTable } from "./SelectionTable";
 import { useLineupEdits } from "./useLineupEdits";
+import { useTacticsHand } from "./useTacticsHand";
 import { RunsSwitch, TacticsToolbar } from "./TacticsControls";
 import { TacticsPlayerPanel } from "./widgets/PlayerPanel";
 import { RoleCardWindow } from "./roleCard/RoleCard";
@@ -28,9 +28,6 @@ import { joinedBenchWords, movingHintWords, onTheBenchWords, pickHintWords, pitc
 // right the selected player's panel, the team tactic and the gameweek's opponent. Under the
 // toolbar opens the formation window or a starter's role card (#848), one at a time.
 
-/** The key that puts a picked-up player back. */
-const PUT_BACK_KEY = ESCAPE_KEY;
-
 type EditorProps = { league: LeagueSummary; teamName: string; tactics: OpenTactics; seam: MyTeamSeam; opened: number | undefined; now: number };
 
 export function LineupEditor({ league, teamName, tactics, seam, opened, now }: EditorProps) {
@@ -41,18 +38,14 @@ export function LineupEditor({ league, teamName, tactics, seam, opened, now }: E
   const season = useMemo(() => (teamSquad === undefined ? undefined : new Map(teamSquad.players.map((row) => [row.code, row]))), [teamSquad]);
   const table = seam.useLeagueTable(league.leagueId);
   const heldDescriptions = seam.useFormationDescriptions();
-  const [pickedCode, setPickedCode] = useState<number | null>(null);
-  // The player whose panel is open on top of the right-hand column (plate.md, Tables and panels): at
-  // first the one the address names, unless he isn't in the squad.
-  const [selectedCode, setSelectedCode] = useState<number | null>(() => (opened !== undefined && squad.has(opened) ? opened : null));
+  // The player the address names has his panel open at first, unless he isn't in the squad.
+  const hand = useTacticsHand(opened !== undefined && squad.has(opened) ? opened : null);
+  const { pickedCode, selectedCode, windowOpen } = hand;
   const lastGameweek = seam.useLastGameweek(league.leagueId, selectedCode);
-  // The formation window: opened by All formations, or by Save preset… on Your presets, its form
-  // open; or a starter's role card, by his code (#848). One at a time, in the same place.
-  const [windowOpen, setWindowOpen] = useState<"formations" | "saving" | { roleCard: number } | null>(null);
   // The desk's switch for the roles' runs, on until it is turned off (spec/05 Runs).
   const [runsShown, setRunsShown] = useState(true);
   const squadCodes = useMemo(() => tactics.squad.map(({ playerCode }) => playerCode), [tactics.squad]);
-  const edits = useLineupEdits({ leagueId: league.leagueId, gameweek: tactics.gameweek, opening, lineupEdit: tactics.lineupEdit, squadCodes, changes: seam.useLineupChanges(), onShown: () => setPickedCode(null) });
+  const edits = useLineupEdits({ leagueId: league.leagueId, gameweek: tactics.gameweek, opening, lineupEdit: tactics.lineupEdit, squadCodes, changes: seam.useLineupChanges(), onShown: hand.putDown });
   const { draft } = edits;
   const picked = pickedCode === null ? null : (squad.get(pickedCode) ?? null);
   const rules: MoveRules = useMemo(
@@ -73,50 +66,18 @@ export function LineupEditor({ league, teamName, tactics, seam, opened, now }: E
   const shapePicked = [...tactics.presets, ...tactics.classicFormations].find(({ name }) => name === edits.shape)?.cells;
   const shape = shapePicked ?? slotsSetIn(draft);
 
-  // After a move, the moved player keeps the focus, wherever he now stands.
-  const root = useRef<HTMLDivElement>(null);
-  // Up and Down keep it on the button pressed, or its partner once that one stops at an end.
-  const [focusOn, setFocusOn] = useState<readonly string[] | null>(null);
-  useEffect(() => {
-    if (focusOn === null) return;
-    const found = focusOn.map((selector) => root.current?.querySelector<HTMLButtonElement>(selector)).find((each) => each && !each.disabled);
-    found?.focus();
-    setFocusOn(null);
-  }, [focusOn]);
-
-  // Escape puts back the player in hand; with none, it closes the window open, a role card's Role ▾
-  // taking the focus, and with none open the selected player's panel, each as its cross does (UI-165).
-  useEffect(() => {
-    if (pickedCode === null && windowOpen === null && selectedCode === null) return;
-    const onEscape = (event: KeyboardEvent) => {
-      if (event.key !== PUT_BACK_KEY) return;
-      if (pickedCode !== null) return setPickedCode(null);
-      if (windowOpen === null) return setSelectedCode(null);
-      setWindowOpen(null);
-      if (typeof windowOpen === "object") setFocusOn([markedBy("role", windowOpen.roleCard)]);
-    };
-    document.addEventListener(KEY_DOWN, onEscape);
-    return () => document.removeEventListener(KEY_DOWN, onEscape);
-  }, [pickedCode, windowOpen, selectedCode]);
-
   /** Any move that changes the lineup, which Undo can take back; it puts down the player in hand. */
   const change = (next: EditedLineup, moved: number, focus: readonly string[] = [markedBy("player", moved)]) => {
-    setPickedCode(null);
+    hand.putDown();
     edits.edit(next);
-    setFocusOn(focus);
+    hand.focusOn(focus);
   };
   const moving: Moving = {
     picked,
     reach,
     selected: selectedCode,
-    // A tap opens his panel and picks him up at once (spec/05, Moving players; S12.44); a tap on
-    // the player in hand puts him down and closes it.
-    onSelect: (playerCode) => {
-      const putDown = pickedCode === playerCode && selectedCode === playerCode;
-      setPickedCode(putDown ? null : playerCode);
-      setSelectedCode(putDown ? null : playerCode);
-    },
-    onGrab: setPickedCode,
+    onSelect: hand.tap,
+    onGrab: hand.pickUp,
     onSwap: (playerCode) => {
       if (picked !== null) change(swapped(draft, picked.playerCode, playerCode, ratingsOf, rules.positionsOf), picked.playerCode);
     },
@@ -127,21 +88,18 @@ export function LineupEditor({ league, teamName, tactics, seam, opened, now }: E
       if ("swapWith" in outcome) change(swapped(draft, picked.playerCode, outcome.swapWith, ratingsOf, rules.positionsOf), picked.playerCode);
       else edits.refuse(refusalWords(outcome.refusal, (playerCode) => squad.get(playerCode)!.name));
     },
-    onDragEnd: () => setPickedCode(null),
-    onRoleCard: (playerCode) => {
-      setPickedCode(null);
-      setWindowOpen({ roleCard: playerCode });
-    },
+    onDragEnd: hand.putDown,
+    onRoleCard: hand.openRoleCard,
   };
   const formationsOpen = windowOpen === "formations" || windowOpen === "saving";
   const roleCardFor = typeof windowOpen === "object" ? draft.starters.find(({ playerCode }) => playerCode === windowOpen?.roleCard) : undefined;
   // Benched or gone from the squad, his card closes for good, so no later move opens it again.
-  if (typeof windowOpen === "object" && windowOpen !== null && roleCardFor === undefined) setWindowOpen(null);
+  if (typeof windowOpen === "object" && windowOpen !== null && roleCardFor === undefined) hand.closeWindow();
   /** His role card closed: picking a role on it gives him that role, as any move does. Either way
    *  his Role ▾ takes the focus. */
   const closeRoleCard = (playerCode: number, role?: string) => {
-    setWindowOpen(null);
-    if (role === undefined) setFocusOn([markedBy("role", playerCode)]);
+    hand.closeWindow();
+    if (role === undefined) hand.focusOn([markedBy("role", playerCode)]);
     else change(withRole(draft, playerCode, role), playerCode, [markedBy("role", playerCode)]);
   };
   const { pickPreset, pickClassicFormation, pickInstruction, plans } = useFormationPicks({
@@ -153,7 +111,7 @@ export function LineupEditor({ league, teamName, tactics, seam, opened, now }: E
     inUse: presetKey,
     rules,
     ratingsOf,
-    putDown: () => setPickedCode(null),
+    putDown: hand.putDown,
   });
   /** Up, down, or a drop on a bench row: the player at that place in the bench order. Up or Down
    *  keeps the focus on the button pressed. */
@@ -167,16 +125,16 @@ export function LineupEditor({ league, teamName, tactics, seam, opened, now }: E
   const selectedPlace = selectedCode === null ? null : placeOf(draft, selectedCode);
   const joined = tactics.lineup.joinedBench;
   return (
-    <div ref={root} className="mt-2 flex flex-col gap-2">
+    <div ref={hand.root} className="mt-2 flex flex-col gap-2">
       <TacticsToolbar
         presets={tactics.presets}
         inUse={presetKey}
         onPreset={pickPreset}
         windowOpen={formationsOpen}
-        onAllFormations={() => setWindowOpen(formationsOpen ? null : "formations")}
+        onAllFormations={() => (formationsOpen ? hand.closeWindow() : hand.openWindow("formations"))}
         plans={plans.loadable}
         onPlan={plans.load}
-        onSavePreset={() => setWindowOpen("saving")}
+        onSavePreset={() => hand.openWindow("saving")}
         canUndo={edits.canUndo}
         onUndo={edits.undo}
         onQuickPick={() => edits.edit(quickPick(draft, shape, tactics.squad))}
@@ -211,7 +169,7 @@ export function LineupEditor({ league, teamName, tactics, seam, opened, now }: E
           plans={plans.read}
           planInUse={plans.inUse}
           onLoadPlan={(name) => {
-            setWindowOpen(null);
+            hand.closeWindow();
             plans.load(name);
           }}
           onSavePlan={plans.save}
@@ -224,14 +182,14 @@ export function LineupEditor({ league, teamName, tactics, seam, opened, now }: E
           rules={rules}
           ratingsOf={ratingsOf}
           onUse={(name) => {
-            setWindowOpen(null);
+            hand.closeWindow();
             pickPreset(name);
           }}
           onUseClassicFormation={(name) => {
-            setWindowOpen(null);
+            hand.closeWindow();
             pickClassicFormation(name);
           }}
-          onClose={() => setWindowOpen(null)}
+          onClose={hand.closeWindow}
         />
       )}
       {/* The pitch is the tab's centrepiece (plate.md, Decided): as tall as the window, so
@@ -252,10 +210,7 @@ export function LineupEditor({ league, teamName, tactics, seam, opened, now }: E
             draft={draft}
             squad={squad}
             areaLimits={tactics.areaLimits}
-            onSelect={(playerCode) => {
-              setPickedCode(null);
-              setSelectedCode(playerCode);
-            }}
+            onSelect={hand.showPanel}
           />
         </div>
         <Panel
@@ -278,10 +233,7 @@ export function LineupEditor({ league, teamName, tactics, seam, opened, now }: E
               place={selectedPlace}
               season={season}
               lastGameweek={lastGameweek}
-              onClose={() => {
-                setPickedCode(null);
-                setSelectedCode(null);
-              }}
+              onClose={() => hand.showPanel(null)}
               onBenchAt={toBenchAt}
             />
           )}

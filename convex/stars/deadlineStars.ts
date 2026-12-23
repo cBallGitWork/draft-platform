@@ -3,6 +3,7 @@ import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, type QueryCtx } from "../_generated/server";
 import { heldFixtures } from "../gameweekScorer/heldMatches";
+import { passedDeadlineOf } from "../gameweeks/passedDeadlines";
 import { namedCodes } from "../lineup/lineup";
 import { lineupsInGameweek } from "../lineup/lineups";
 import { playerPositionsNow, type PositionsNow } from "../positions/playerPositions";
@@ -18,7 +19,7 @@ import { teamsOf } from "../shared/leagueAccess";
 import { playerByCode } from "../shared/players";
 import { readOnce } from "../shared/readOnce";
 import { MOST_TEAMS } from "../leagues/leagueLimits";
-import { statusOf } from "../stats/matchStats";
+import { statusOf } from "../stats/matchRecordReads";
 import { starsOfPlayers } from "./playerStars";
 import { kickoffReader, pricedRow, rankedRatings } from "./starsRefresh";
 import { areaShape } from "../lineup/pitchShape";
@@ -183,12 +184,9 @@ export const rebuildLeague = internalMutation({
 
 /** When the league's deadline for `gameweek` fell, as recorded once it passed. */
 async function passedDeadline(ctx: QueryCtx, leagueId: Id<"leagues">, gameweek: number): Promise<number> {
-  const passed = await ctx.db
-    .query("passedDeadlines")
-    .withIndex("by_leagueId_and_gameweek", (q) => q.eq("leagueId", leagueId).eq("gameweek", gameweek))
-    .unique();
+  const passed = await passedDeadlineOf(ctx, leagueId, gameweek);
   if (passed === null) throw new Error(`No deadline is recorded for gameweek ${gameweek}`);
-  return passed.deadline;
+  return passed;
 }
 
 /** Whether a match's records were final at `deadline`: it locked by then, or, with no lock time

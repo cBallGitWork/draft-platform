@@ -107,8 +107,9 @@ export const state = internalQuery({
       if (next.kind === "open") {
         const held = await lineupInGameweek(ctx, league._id, team._id, next.gameweek);
         const rules = next.season.inGameweek(next.gameweek);
+        // The lineup held names the squad and no one else (lineup/lineup.ts `reconciled`).
         const { positions, mode } = await lineupPlayersIn(ctx, league._id, rules, squad);
-        lineupStands = held.starters.length > 0 && standingProblems(held, positions, rules, mode).length === 0;
+        lineupStands = held.starters.length > 0 && standingProblems(held, positions, { ...rules, mode }).length === 0;
       }
       teams.push({ name: team.name, managerEmail: team.managerEmail ?? null, players: squad.length, onAutoTeam: team.autoTeam !== undefined, lineupStands });
     }

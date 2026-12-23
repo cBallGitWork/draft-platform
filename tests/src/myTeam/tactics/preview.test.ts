@@ -10,6 +10,7 @@ import { previewSquad, previewTactics } from "../../../../src/myTeam/tactics/pre
 import { loadedPlan, planSlotsOf } from "../../../../src/myTeam/tactics/savedPlans";
 import { reshaped } from "../../../../src/myTeam/tactics/reshape";
 import { STARTER_COUNT } from "../../../../convex/lineup/lineup";
+import { presetCells } from "../../../support/convex/lineup.harness";
 import { A_LEAGUE_ID } from "../../../support/src/convexReact.harness";
 
 const AWAY_DAYS: InstructionPair = { attacking: "getItWide", defensive: "pressHigh" };
@@ -39,8 +40,6 @@ describe("the preview's saved plans", () => {
 // midfield's three slots (Palmer now plays CM too), and 3-5-2 did the same with one wing back
 // (Gvardiol now plays WB too).
 describe("the preview's squad fills a preset from a full eleven (spec/05 `S05.36`)", () => {
-  const presetCells = (name: string) => FIRST_RULES.presets.find((preset) => preset.name === name)!.cells;
-
   it("S05.36: 4-4-2 to 4-3-3 keeps eleven starters", () => {
     const { result } = renderHook(() => previewTactics.useTactics(A_LEAGUE_ID, 0));
     if (result.current?.kind !== "open") throw new Error("the preview's tactics are open");

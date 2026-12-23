@@ -71,7 +71,7 @@ function statColumnsOf(card: PlayerCard, view: LogView, shown: number): StatColu
 
 /** A stat's figure in a match: under Scoring, how many the category counted; under All stats,
  *  what his record holds; a dash while his whole record hasn't arrived. */
-function statFigure(match: PlayedMatch, view: LogView, shown: number, stat: string): string {
+function logFigure(match: PlayedMatch, view: LogView, shown: number, stat: string): string {
   if (view === "all") return match.stats === null ? noFigureWords : figureWords(match.stats[stat] ?? 0);
   const category = match.points[shown].categories.find((each) => each.stat === stat);
   return category === undefined || category.points === null ? noFigureWords : figureWords(category.why.actions);
@@ -172,7 +172,7 @@ function LogLine({
           <td className={cellClasses(false)}>{row.match.minutes ?? noFigureWords}</td>
           {statColumns.map(({ stat }) => (
             <td key={stat} className={`${cellClasses(false)} text-soft`}>
-              {statFigure(row.match, view, shown, stat)}
+              {logFigure(row.match, view, shown, stat)}
             </td>
           ))}
           <PointsCell match={row.match} shown={shown} />
