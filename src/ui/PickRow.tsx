@@ -11,7 +11,7 @@ export function PickRow({ picked, children }: { picked: boolean; children: React
  *  it. `label` starts with the words it shows (WCAG 2.5.3; S12.14). */
 export function PickButton({ picked, label, onPick, children }: { picked: boolean; label: string; onPick: () => void; children: ReactNode }) {
   return (
-    <button type="button" aria-pressed={picked} aria-label={label} onClick={onPick} className="min-h-tap text-left align-middle after:absolute after:inset-0 lg:min-h-0">
+    <button type="button" aria-pressed={picked} aria-label={label} onClick={onPick} className="min-h-tap min-w-tap text-left align-middle after:absolute after:inset-0 lg:min-h-0 lg:min-w-0">
       {children}
     </button>
   );

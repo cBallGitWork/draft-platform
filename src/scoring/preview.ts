@@ -1,34 +1,41 @@
 // Player scoring in the preview (src/app/preview.ts): the first scoring set, which the admin edits, a
-// change saved now taking effect from gameweek 9, and everyone else reads. Two versions in force, and
-// changes saved but not announced, which can be from gameweek 10 or 11, a week apart, and tested.
+// change saved now taking effect from gameweek 9, and everyone else reads. The versions are the patch
+// notes' own: a fix in force from gameweek 9 and a patch waiting for gameweek 10. Changes are
+// saved but not announced, which can be from gameweek 10 or 11, a week apart, and the lab run on.
 
-import type { LabReport } from "../../convex/balanceLab/labReportShape";
 import type { Id } from "../../convex/_generated/dataModel";
+import type { LabReport } from "../../convex/balanceLab/labReportShape";
 import { FIRST_SCORING } from "../../convex/scoring/firstScoring";
 import { ASSISTS, TACKLES_WON } from "../../convex/scoring/statKeys";
 import { DAY_MS, WEEK_MS } from "../../convex/shared/time";
+import { previewNotes } from "../patches/preview";
 import type { Session } from "../signIn/seam";
 import { previewSays } from "../shared/preview";
 import { PREVIEW_CHANGES_FROM } from "../rules/preview";
 import type { Rule, Scoring } from "./editing";
-import type { ScoringSeam, ScoringView } from "./seam";
+import type { ScoringSeam, ScoringVersion, ScoringView } from "./seam";
 import { unsavedOutcome } from "./words";
+
+/** The patch notes' versions as the versions list has them, oldest first, a gameweek apart. */
+const PREVIEW_VERSIONS: readonly ScoringVersion[] = previewNotes.toReversed().map(({ name, kind, announcedAt, takesEffectAt }, index) => ({
+  id: `preview-version-${name}` as Id<"siteScoring">,
+  name,
+  kind,
+  announcedAt,
+  takesEffectAt,
+  fromGameweek: PREVIEW_CHANGES_FROM + index,
+}));
 
 /** The preview's seam for `session`: editable for the admin alone, as the server judges it. */
 export function previewScoringFor(session: Session): ScoringSeam {
   const firstPatchAt = Date.now() + 8 * DAY_MS;
   const view: ScoringView = {
-    part: FIRST_SCORING,
+    part: PREVIEW_COMING,
     inForce: FIRST_SCORING,
     revision: null,
     changesFrom: PREVIEW_CHANGES_FROM,
     canEdit: session.signedIn && session.isAdmin,
-    versions: PREVIEW_VERSIONS.map(({ weeksAgo, ...version }, index) => ({
-      ...version,
-      id: `preview-version-${index}` as Id<"siteScoring">,
-      announcedAt: Date.now() - (weeksAgo + 1) * WEEK_MS,
-      takesEffectAt: Date.now() - weeksAgo * WEEK_MS,
-    })),
+    versions: PREVIEW_VERSIONS,
     // A draft saved, so the lab can be run on it (#843).
     draft: { part: PREVIEW_DRAFT, savedAt: Date.now() },
     patchGameweeks: [0, 1].map((later) => ({ gameweek: PREVIEW_CHANGES_FROM + 1 + later, takesEffectAt: firstPatchAt + later * WEEK_MS })),
@@ -37,16 +44,16 @@ export function previewScoringFor(session: Session): ScoringSeam {
   return { useScoring: () => view, save: says, saveDraft: says, announce: says, withdraw: says, runLab: async () => PREVIEW_LAB };
 }
 
-const PREVIEW_VERSIONS = [
-  { name: "26_27.1", kind: "patch", fromGameweek: 4, weeksAgo: 5 },
-  { name: "26_27.2", kind: "fix", fromGameweek: 7, weeksAgo: 2 },
-] as const;
-
-/** The first set with assists worth more and tackles new. */
-const PREVIEW_DRAFT: Scoring = {
+/** The set the waiting patch brings: the first set with assists worth more. */
+const PREVIEW_COMING: Scoring = {
   ...FIRST_SCORING,
+  rules: FIRST_SCORING.rules.map((rule): Rule => (rule.stat === ASSISTS ? { shape: "perAction", stat: ASSISTS, values: { all: 4 } } : rule)),
+};
+/** The changes after it: tackles won, new. */
+const PREVIEW_DRAFT: Scoring = {
+  ...PREVIEW_COMING,
   rules: [
-    ...FIRST_SCORING.rules.map((rule): Rule => (rule.stat === ASSISTS ? { shape: "perAction", stat: ASSISTS, values: { all: 4 } } : rule)),
+    ...PREVIEW_COMING.rules,
     { shape: "perCount", stat: TACKLES_WON, values: { all: { every: 2, points: 1 } } },
   ],
 };

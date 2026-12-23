@@ -8,12 +8,12 @@ import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
 import { AREA_WORDS } from "../../../src/shared/words";
 import { addBandWords, addCategoryLabel, addWords, bandFromWords, bandRowWords, columnWords, everyoneWords, limitWords, minutesWords, POSITION_WORDS, pricingWords, removeCategoryWords, shapeWords } from "../../../src/scoring/words";
 import { discardWords } from "../../../src/rules/words";
-import { box, choose, draftedRule, draftedSet, openDraft, openDraftTab, openScoring, retype, saveDraft } from "../../support/src/scoringScreen.harness";
+import { box, choose, draftedRule, draftedSet, openNotAnnounced, openDraftTab, openScoring, retype, saveDraft } from "../../support/src/scoringScreen.harness";
 import { VIEW_WITH_LIMITED_BANDS } from "../../support/src/scoring.harness";
 
 describe("behind the tick boxes", () => {
   it("prices a rule by area, each area starting from the one value", async () => {
-    const app = await openDraft();
+    const app = await openNotAnnounced();
     await choose("Assists");
     await userEvent.click(screen.getByRole("radio", { name: pricingWords.byArea }));
     expect(Object.values(AREA_WORDS).map((area) => box(columnWords.points, area).value)).toEqual(["3", "3", "3", "3", "3", "3"]);
@@ -24,7 +24,7 @@ describe("behind the tick boxes", () => {
   });
 
   it("prices a rule by position, each taking its area's value, and back to one value", async () => {
-    const app = await openDraft();
+    const app = await openNotAnnounced();
     await choose("Goals scored");
     await userEvent.click(screen.getByRole("radio", { name: pricingWords.byPosition }));
     expect(box(columnWords.points, POSITION_WORDS.CB).value).toBe("6");
@@ -38,7 +38,7 @@ describe("behind the tick boxes", () => {
   });
 
   it("names each position's row by its name and its code, back to front", async () => {
-    await openDraft();
+    await openNotAnnounced();
     await choose("Goals scored");
     await userEvent.click(screen.getByRole("radio", { name: pricingWords.byPosition }));
 
@@ -58,7 +58,7 @@ describe("behind the tick boxes", () => {
   });
 
   it("gives a rule a points limit, an end left empty being no limit", async () => {
-    const app = await openDraft();
+    const app = await openNotAnnounced();
     await choose("Assists");
     await userEvent.click(screen.getByRole("checkbox", { name: limitWords }));
     await retype(columnWords.max, everyoneWords, "6");
@@ -69,7 +69,7 @@ describe("behind the tick boxes", () => {
   });
 
   it("makes a rule score only after a number of minutes", async () => {
-    const app = await openDraft();
+    const app = await openNotAnnounced();
     await choose("Assists");
     await userEvent.click(screen.getByRole("checkbox", { name: minutesWords }));
     await retype(columnWords.minutes, everyoneWords, "45");
@@ -79,7 +79,7 @@ describe("behind the tick boxes", () => {
   });
 
   it("shows a rule saved with a limit and minutes with both ticked", async () => {
-    await openDraft({ view: structuredClone(VIEW_WITH_LIMITED_BANDS) });
+    await openNotAnnounced({ view: structuredClone(VIEW_WITH_LIMITED_BANDS) });
     await choose("Defensive contribution");
 
     expect((screen.getByRole("checkbox", { name: limitWords }) as HTMLInputElement).checked).toBe(true);
@@ -90,7 +90,7 @@ describe("behind the tick boxes", () => {
 
 describe("the kind of rule", () => {
   it("scores per number, keeping the points, for every one to begin with", async () => {
-    const app = await openDraft();
+    const app = await openNotAnnounced();
     await choose("Assists");
     await userEvent.click(screen.getByRole("radio", { name: shapeWords.perCount }));
     await retype(columnWords.every, everyoneWords, "2");
@@ -100,7 +100,7 @@ describe("the kind of rule", () => {
   });
 
   it("scores in bands, one added a step past the highest", async () => {
-    const app = await openDraft();
+    const app = await openNotAnnounced();
     await choose("Minutes");
     await userEvent.click(screen.getByRole("button", { name: addBandWords }));
     expect((box(bandFromWords, bandRowWords(everyoneWords, 3)) as HTMLInputElement).value).toBe("61");
@@ -113,7 +113,7 @@ describe("the kind of rule", () => {
 
 describe("the categories", () => {
   it("adds one from the catalogue, chosen and paying nothing until set", async () => {
-    const app = await openDraft();
+    const app = await openNotAnnounced();
     const picker = screen.getByRole("combobox", { name: addCategoryLabel });
     expect(within(picker).queryByRole("option", { name: "Assists" })).toBeNull();
     await userEvent.selectOptions(picker, "Tackles");
@@ -126,7 +126,7 @@ describe("the categories", () => {
   });
 
   it("discarding a category added opens the last one left", async () => {
-    await openDraft();
+    await openNotAnnounced();
     await userEvent.click(screen.getByRole("button", { name: addWords }));
     await userEvent.click(screen.getByRole("button", { name: discardWords }));
 

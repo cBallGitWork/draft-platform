@@ -145,6 +145,8 @@ export const footballTables = {
     .index("by_code", ["code"])
     .index("by_clubCode_and_droppedAt", ["clubCode", "droppedAt"])
     .index("by_droppedAt", ["droppedAt"])
+    // Only the men out or doubtful, for the marks on Scouting's list (scouting/besideList.ts).
+    .index("by_droppedAt_and_availability", ["droppedAt", "availability"])
     .index("by_competition", ["competition"])
     .searchIndex("search_fullName", { searchField: "fullName", filterFields: ["droppedAt"] }),
   fixtures: defineTable(fixtureRecord.extend({ droppedAt, competition }))

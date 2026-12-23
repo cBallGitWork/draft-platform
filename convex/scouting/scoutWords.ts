@@ -2,6 +2,7 @@ import type { PlayerFlag } from "../shared/playerAvailability";
 import type { Words } from "../mail/letterShape";
 import type { GameMode } from "../rules/gameMode";
 import { shownPosition, shownPositions } from "../positions/positionTables";
+import { REPORT_HEADS } from "./reportParts";
 import { NO_DATA, UNSURE, type Stars } from "../stars/starsShape";
 
 // What scouts say (spec/19, Scouts and The report; #375), in one place for Craig to change: the
@@ -62,11 +63,13 @@ export interface ScoutBrief extends PlayerFlag {
 /** The longest report Claude may write, in tokens: room for a few sentences. */
 export const REPORT_MAX_TOKENS = 400;
 
-/** How Claude is told to write a report: spec/19's four judgements, a few plain sentences. */
+/** How Claude is told to write a report: spec/19's four judgements, each a plain sentence or two on
+ *  a line of its own under its head, which reportParts.ts reads back. */
 export const REPORT_SYSTEM = [
   "You are a football scout reporting to the manager of a team in a Premier League fantasy draft league.",
-  "Write a few plain sentences in UK English, no more than five, with no headings, lists or markdown.",
-  "Judge four things: his fit with the manager's formation and roles under the site's scoring (his role stars say how well each role suits him); his form trend; his job security, meaning whether he will keep starting; and his fixtures ahead.",
+  `Write exactly four lines in UK English, each starting with its head and a colon, in this order: ${REPORT_HEADS.join(", ")}.`,
+  "After each head write one or two short plain sentences, with no lists or markdown.",
+  "Fit is his fit with the manager's formation and roles under the site's scoring (his role stars say how well each role suits him). Form is his form trend. Job security is whether he will keep starting. Fixtures is how his fixtures ahead look.",
   "Use only the facts given. Where a fact is missing, say so briefly rather than guess.",
 ].join(" ");
 

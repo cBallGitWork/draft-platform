@@ -23,9 +23,9 @@ import {
   saveDraftWords,
   saveFixWords,
   saveLiveAsked,
-  thisSetTitle,
   wholePointsWords,
   yesNoWords,
+  THIS_SET_TITLE,
 } from "./words";
 
 /** The admin dashboard's Scoring tab (spec/14 The rules editor, `S14.35`;
@@ -80,11 +80,11 @@ function LiveEditor({ seam, view, inForce, coming }: { seam: ScoringSeam; view: 
       save={seam.save}
       valuesOnly
       readOnly={coming && <p className="px-3 py-2">{lockedWords(coming.name, coming.fromGameweek)}</p>}
-      compared={{ set: live.part, head: columnWords.was, marked: false }}
+      compared={coming === undefined ? { set: live.part, head: columnWords.was, marked: false } : undefined}
       bar={{ savedWords, saveLabel: saveFixWords, asked: saveLiveAsked }}
       aside={() => (
         <>
-          <Panel title={thisSetTitle}>
+          <Panel title={THIS_SET_TITLE}>
             <dl>
               {facts.map(([label, value]) => (
                 <div key={label} className={PANEL_FACT_ROW}>
@@ -118,7 +118,7 @@ function DraftEditor({ seam, view, coming }: { seam: ScoringSeam; view: ScoringV
       aside={({ draft, edited, edit }) => (
         <>
           <AnnouncePanel announce={seam.announce} saved={savedAt} edited={edited} changes={changesBetween(view.part, draft)} gameweeks={view.patchGameweeks} versions={view.versions} />
-          <Panel title={thisSetTitle}>
+          <Panel title={THIS_SET_TITLE}>
             <div className="px-3">
               <TickBox checked={draft.wholePointsOnly} onChange={(on) => edit({ ...draft, wholePointsOnly: on })}>
                 {wholePointsWords}

@@ -8,11 +8,9 @@ import { failedWords, thousandsWords } from "../shared/words";
 import { seasonShortWords } from "../shared/when/words";
 import type { VersionNotes } from "./seam";
 
-export const PATCH_NOTES_TITLE = "Scoring changes";
-/** The banner's link, and Player scoring's, to the page. */
-export const patchNotesLinkWords = PATCH_NOTES_TITLE;
+/** The page's title; the links to it say the same. */
+export { patchNotesLinkWords as PATCH_NOTES_TITLE, noVersionsWords, patchNotesLinkWords } from "../shared/words";
 export const loadingWords = "Loading the scoring changes…";
-export const noVersionsWords = "No scoring changes yet.";
 export const notesHint = "Gameweeks played before a version keep the scoring they had.";
 
 /** Whether a version is planned changes or a fix, on the page and the admin's list. Its stored name

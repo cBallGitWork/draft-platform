@@ -7,12 +7,13 @@
 import { areasOf, type Area, type SlotPosition } from "../../convex/lineup/pitch";
 import { basePoints, cardPositions, logCategories, rankOfPlayer } from "../../convex/playerCard/cardPoints";
 import { NEXT_FIXTURES_SHOWN } from "../../convex/playerCard/cardLimits";
+import { roleStatCounted } from "../../convex/lineup/roleStatWords";
 import { categoryName } from "../../convex/scoring/categories";
 import { FIRST_SCORING } from "../../convex/scoring/firstScoring";
+import { BIG_CHANCES_CREATED } from "../../convex/scoring/statKeys";
 import type { MatchStats } from "../../convex/scoring/values";
 import { ASSISTS, CLEAN_SHEETS, GOALS, GOALS_CONCEDED, MINUTES_STAT, SAVES, YELLOW_CARDS } from "../../convex/stats/matchRecords";
-import { previewPlayers, previewShortlist } from "../scouting/preview";
-import { previewScouts } from "../scouting/scouts/preview";
+import { previewPlayers, previewScouts, previewShortlist } from "../scouting/preview";
 import { previewDone, previewGameMode, previewGameweek, previewSays, proLeague } from "../shared/preview";
 import { previewIdOf } from "../shared/previewDraw";
 import { PREVIEW_UNPLAYED, previewFlagOf } from "../myTeam/tactics/preview";
@@ -71,7 +72,7 @@ const PREVIEW_OVERRIDE = { points: 9, reason: "The feed gave his assist to Odega
 
 /** A made-up role line, for the preview alone. */
 const PREVIEW_ROLE_PLAYER = "Palmer";
-const PREVIEW_ROLE = { name: "Number 10", points: 1, sides: [{ points: 1, lines: [{ stat: "big_chance_created", name: categoryName("big_chance_created"), actions: 1 }] }] };
+const PREVIEW_ROLE = { name: "Number 10", points: 1, sides: [{ points: 1, lines: [{ stat: BIG_CHANCES_CREATED, name: roleStatCounted(BIG_CHANCES_CREATED, 1), actions: 1 }] }] };
 
 /** A record's base points at each of his positions under the first set, each category named. */
 const pricedAt = (player: PreviewPlayer, record: MatchStats | null): PlayedMatch["points"] =>

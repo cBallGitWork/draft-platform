@@ -1,6 +1,8 @@
 import { useMutation, useQuery } from "convex/react";
 import { useCallback, useMemo } from "react";
 import { api } from "../../convex/_generated/api";
+import { clockHourOf } from "../../convex/home/homeAt";
+import { nextFixturesAt } from "../../convex/scouting/nextFixturesAt";
 import { listOf, withFirstRuns } from "../../convex/scouting/playersOrder";
 import { per90PanelOf } from "../../convex/scouting/per90Figures";
 import { mostFirst } from "../../convex/scouting/raceOrder";
@@ -77,6 +79,19 @@ export const liveScouting: ScoutingSeam = {
       const kept = loaded.kept ?? loaded.players.find(({ code }) => code === keep) ?? null;
       return { ...listed, kept: kept === null ? null : withFirstRuns([kept], runs)[0] };
     }, [loaded, runs, filters, sort, keep]);
+  },
+  useBesideList: function useBesideList(leagueId, now) {
+    // Held across the hour's turn, so the next matches don't blink out (#1777).
+    const ahead = useLastLoaded(useQuery(api.scouting.besideList.clubs, { leagueId, hour: clockHourOf(now) }), leagueId);
+    const flagged = useQuery(api.scouting.besideList.flagged, { leagueId });
+    return useMemo(
+      () => ({
+        nextFixtures: ahead && nextFixturesAt(ahead, now),
+        flags: new Map((flagged ?? []).map(({ playerCode, ...flag }) => [playerCode, flag])),
+        season: ahead?.season,
+      }),
+      [ahead, flagged, now],
+    );
   },
   useStatRace: (leagueId, stat) => useQuery(api.scouting.statRace.teams, { leagueId, stat, descending: mostFirst(stat) }),
 };

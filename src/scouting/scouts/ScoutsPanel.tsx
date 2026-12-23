@@ -1,14 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { playerCardPath } from "../../playerCard/paths";
-import { ScoutAction } from "../../playerCard/ScoutAction";
 import { useMinute } from "../../shared/useMinute";
-import { playerCardWords } from "../../shared/words";
-import { CloseButton, Loading, Panel, PANEL_BODY } from "../../ui/Panel";
+import { Loading, Panel } from "../../ui/Panel";
 import type { MyScouts, ScoutsSeam } from "./seam";
 import {
   backFromWords,
-  closeReportLabel,
   earlierReportWords,
   freeScoutWords,
   loadingScoutsWords,
@@ -20,12 +17,9 @@ import {
   reportsListLabel,
   reportInOnWords,
   reportInSoonWords,
-  reportTitle,
-  scoutAgainWords,
   scoutNumberWords,
   SCOUTS_TITLE,
   scoutsOutWords,
-  writtenWords,
 } from "./words";
 
 /** One of the team's reports, as `mine` reads it. */
@@ -33,7 +27,7 @@ export type TeamReport = MyScouts["reports"][number];
 /** A scout back: with his report, or from a player who left the Premier League. */
 type Back = { sentAt: number } & ({ report: TeamReport } | { left: MyScouts["left"][number] });
 
-const ROW = "flex min-h-tap items-center gap-3 border-t border-panel-rule px-3";
+const ROW = "flex min-h-tap items-center gap-2 border-t border-panel-rule px-3 lg:min-h-row";
 
 /** The team's scouts on Scouting (spec/19, Scouts; Craig, 6 Nov 2026, on #375; the approved
  *  Scouting picture): a row for each scout, out on a player with the time left, back with a report
@@ -67,21 +61,21 @@ export function ScoutsPanel({ leagueId, seam, read }: { leagueId: Id<"leagues">;
           const returned = out === undefined ? back[index - mine.out.length] : undefined;
           return (
             <li key={index} className={ROW}>
-              <span className="w-16 shrink-0 text-soft">{scoutNumberWords(index + 1)}</span>
+              <span className="w-14 shrink-0 text-soft">{scoutNumberWords(index + 1)}</span>
               {out !== undefined ? (
                 <>
-                  <span>{outOnWords(out.name)}</span>
-                  <span className="ml-auto text-figure">{reportInSoonWords(minutesLeftWords(out.dueAt - now))}</span>
+                  <AboutHim leagueId={leagueId} playerCode={out.playerCode} name={out.name} words={outOnWords(out.name)} />
+                  <span className="ml-auto text-right font-semibold text-derived">{reportInSoonWords(minutesLeftWords(out.dueAt - now))}</span>
                 </>
               ) : returned !== undefined && "report" in returned ? (
                 <>
-                  <span>{reportInOnWords(returned.report.name)}</span>
+                  <AboutHim leagueId={leagueId} playerCode={returned.report.playerCode} name={returned.report.name} words={reportInOnWords(returned.report.name)} />
                   <ReadButton report={returned.report} read={read} />
                 </>
               ) : returned !== undefined ? (
                 <>
-                  <span>{backFromWords(returned.left.name)}</span>
-                  <span className="ml-auto text-soft">{playerLeftWords}</span>
+                  <AboutHim leagueId={leagueId} playerCode={returned.left.playerCode} name={returned.left.name} words={backFromWords(returned.left.name)} />
+                  <span className="ml-auto text-right text-soft">{playerLeftWords}</span>
                 </>
               ) : (
                 <span className="text-soft">{freeScoutWords}</span>
@@ -94,7 +88,7 @@ export function ScoutsPanel({ leagueId, seam, read }: { leagueId: Id<"leagues">;
         <ul aria-label={reportsListLabel}>
           {earlier.map((report) => (
             <li key={`${report.playerCode}-${report.writtenAt}`} className={ROW}>
-              <span>{earlierReportWords(report.name, report.writtenAt)}</span>
+              <AboutHim leagueId={leagueId} playerCode={report.playerCode} name={report.name} words={earlierReportWords(report.name, report.writtenAt)} />
               <ReadButton report={report} read={read} />
             </li>
           ))}
@@ -104,32 +98,25 @@ export function ScoutsPanel({ leagueId, seam, read }: { leagueId: Id<"leagues">;
   );
 }
 
-function ReadButton({ report, read }: { report: TeamReport; read: (report: TeamReport) => void }) {
+/** A line about a player (`words`, which say his `name` once), his name in it opening his card. On a
+ *  phone a short name still takes a full tap, its room reaching over the words either side. */
+function AboutHim({ leagueId, playerCode, name, words }: { leagueId: Id<"leagues">; playerCode: number; name: string; words: string }) {
+  const at = words.indexOf(name);
   return (
-    <button type="button" onClick={() => read(report)} aria-label={readNamedLabel(report.name, report.writtenAt)} className="ml-auto min-h-tap min-w-tap hover:underline">
-      {readWords}
-    </button>
+    <span>
+      {words.slice(0, at)}
+      <Link to={playerCardPath(leagueId, playerCode)} className="-mx-3 inline-flex min-h-tap items-center px-3 font-semibold lg:mx-0 lg:min-h-0 lg:px-0">
+        {name}
+      </Link>
+      {words.slice(at + name.length)}
+    </span>
   );
 }
 
-/** One report opened from the Scouts panel (the approved Scouting picture's "Report: Wood"): when it
- *  was written, its sentences, **Scout him again** (which writes a new one) and his player card. */
-export function OpenReport({ leagueId, report, seam, close }: { leagueId: Id<"leagues">; report: TeamReport; seam: ScoutsSeam; close: () => void }) {
+function ReadButton({ report, read }: { report: TeamReport; read: (report: TeamReport) => void }) {
   return (
-    <Panel
-      title={reportTitle(report.name)}
-      aside={<CloseButton label={closeReportLabel} close={close} />}
-    >
-      <div className={PANEL_BODY}>
-        <p className="text-soft">{writtenWords(report.writtenAt)}</p>
-        <p>{report.text}</p>
-        <div className="flex flex-wrap items-center gap-2">
-          <ScoutAction leagueId={leagueId} playerCode={report.playerCode} gone={false} seam={seam} label={scoutAgainWords} />
-          <Link to={playerCardPath(leagueId, report.playerCode)} className="ml-auto hover:underline">
-            {playerCardWords} ›
-          </Link>
-        </div>
-      </div>
-    </Panel>
+    <button type="button" onClick={() => read(report)} aria-label={readNamedLabel(report.name, report.writtenAt)} className="ml-auto min-h-tap min-w-tap shrink-0 text-right hover:underline lg:min-h-row">
+      {readWords}
+    </button>
   );
 }

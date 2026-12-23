@@ -21,7 +21,7 @@ import { joinPath } from "../../convex/joining/joiningShared";
 import { playerCardPath } from "../../src/playerCard/paths";
 import { backWords } from "../../src/playerCard/words";
 import { MATCH_ROUTE } from "../../src/premierLeague/paths";
-import { availabilityWords } from "../../src/scouting/words";
+import { availabilityWords, nameLabel } from "../../src/scouting/words";
 import { miniBeta, previewGameweek, proLeague } from "../../src/shared/preview";
 import { previewIdOf } from "../../src/shared/previewDraw";
 import { counterWords, offerToYouTitle, tickLabel } from "../../src/trades/words";
@@ -57,8 +57,7 @@ test.describe("links and routes, on the dev server's preview", { tag: "@dev" }, 
   test("UI-092 (flow.md:115, table README Fixtures): a manager on the Table clicks a played fixture's score and lands on that game's matchup in that gameweek", async ({ page }) => {
     await page.goto(previewUrl(TABLE_PATH, "manager"));
     const fixtures = page.getByRole("region", { name: FIXTURES_TITLE, exact: true });
-    // The preview's fixtures open on the gameweek to come; the one before is scored.
-    await fixtures.getByRole("button", { name: previousLabel }).click();
+    // The preview's matchups open on the gameweek being played, which has scores.
     const score = fixtures.getByRole("listitem").first().getByRole("link");
     await expect(score).toHaveText(/\d–/);
     const href = new URL((await score.getAttribute("href"))!, page.url());
@@ -104,8 +103,9 @@ test.describe("links and routes, on the dev server's preview", { tag: "@dev" }, 
 
   test("UI-098 (flow.md:126, spec/12 The player card): a manager on Scouting clicks a player's name and lands on his card", async ({ page }) => {
     await page.goto(previewUrl(SCOUTING_PATH, "manager"));
-    // Scouting opens on free agents (#1028); Saka is the manager's own.
+    // Scouting opens on free agents (#1028); Saka is the manager's own, found by name whatever page he is on.
     await page.getByText(availabilityWords.all, { exact: true }).click();
+    await page.getByLabel(nameLabel).fill(SAKA.name);
     await page.getByRole("link", { name: SAKA.name, exact: true }).click();
     await expect(page).toHaveURL((url) => url.pathname === playerCardPath(L1, SAKA.code));
     await expect(h1(page, SAKA.fullName)).toBeVisible();

@@ -9,6 +9,8 @@ import { dayWords, whenWords } from "../../shared/when/words";
 /** The card's action, and how many of the team's scouts are free (SPEC.md Glossary, Craig, 18 Nov
  *  2026: "Get a scout report", "2 of 3 left"). */
 export const sendScoutWords = "Get a scout report";
+/** The same on Compare, whose two players each could be meant. */
+export const scoutNamedWords = (name: string) => `Scout ${name}`;
 export const freeScoutsWords = (free: number, scouts: number) => `${free} of ${scouts} left`;
 /** Under the action, what a scout gets you, always shown (Craig, 18 Nov 2026, on #2655; spec/19,
  *  The report and Role stars). */

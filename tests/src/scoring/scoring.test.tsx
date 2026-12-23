@@ -34,7 +34,7 @@ import {
 import { discardWords, unchangedWords } from "../../../src/rules/words";
 import { ADMINS_VIEW, CHANGES_FROM } from "../../support/src/scoring.harness";
 import { refusalBeside } from "../../support/src/describedBy";
-import { box, categories, choose, draftedSet, openDraft, openScoring, retype, save, saveDraft, savedSet, SCORING_PAGE } from "../../support/src/scoringScreen.harness";
+import { box, categories, choose, draftedSet, openNotAnnounced, openScoring, retype, save, saveDraft, savedSet, SCORING_PAGE } from "../../support/src/scoringScreen.harness";
 import { adminSeeing, coCommissioned, commissioner, expectSentToLeagues, league, managerIn, newcomer, openApp, withNoPart } from "../../support/src/shell.harness";
 
 const PAGE = SCORING_PAGE;
@@ -115,7 +115,7 @@ describe("what it opens on", () => {
   });
 
   it("opens a category priced the same for all on its one value, everything else behind a tick box", async () => {
-    await openDraft();
+    await openNotAnnounced();
     await choose("Assists");
 
     expect(screen.getByRole("heading", { level: 2, name: "Assists" })).toBeTruthy();
@@ -238,7 +238,7 @@ describe("#30 Done: an edit saves, from the next gameweek", () => {
   });
 
   it("switches whole points only on", async () => {
-    const app = await openDraft();
+    const app = await openNotAnnounced();
     await userEvent.click(await screen.findByRole("checkbox", { name: wholePointsWords }));
     await saveDraft();
 

@@ -10,10 +10,10 @@ import { sendScoutFailedWords } from "../../../../src/scouting/scouts/words";
 import { silenceConsoleError } from "../../../support/console.setup";
 import { A_LEAGUE_ID } from "../../../support/src/convexReact.harness";
 
-const convex = vi.hoisted(() => ({ mine: vi.fn(), onPlayer: vi.fn(), send: vi.fn() }));
+const convex = vi.hoisted(() => ({ mine: vi.fn(), onPlayer: vi.fn(), stars: vi.fn(), send: vi.fn() }));
 vi.mock("convex/react", async () =>
   (await import("../../../support/src/convexReact.harness")).fakeConvexReact({
-    queries: { "scouting/scouts:mine": convex.mine, "scouting/scouts:onPlayer": convex.onPlayer },
+    queries: { "scouting/scouts:mine": convex.mine, "scouting/scouts:onPlayer": convex.onPlayer, "stars/playerStars:ofPlayer": convex.stars },
     mutations: { "scouting/scouts:send": convex.send },
   }),
 );
@@ -32,6 +32,12 @@ test("the trips to one player are read from scouting/scouts:onPlayer with the le
   convex.onPlayer.mockReturnValue(trips);
   expect(renderHook(() => liveScouts.useScoutsOn(A_LEAGUE_ID, 7)).result.current).toBe(trips);
   expect(convex.onPlayer).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID, playerCode: 7 });
+});
+
+test("a player's stars are read from stars/playerStars:ofPlayer with the league and the player", () => {
+  convex.stars.mockReturnValue(null);
+  expect(renderHook(() => liveScouts.useStarsOf(A_LEAGUE_ID, 7)).result.current).toBeNull();
+  expect(convex.stars).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID, playerCode: 7 });
 });
 
 test("sending asks scouting/scouts:send with the league and the player; a refusal comes back as the server's words, any other failure plainly", async () => {

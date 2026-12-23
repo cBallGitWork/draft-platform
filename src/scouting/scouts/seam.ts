@@ -4,6 +4,7 @@
 
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { MyScouts, ScoutTrip } from "../../../convex/scouting/scouts";
+import type { RoleStars } from "../../../convex/stars/starsShape";
 import type { Change } from "../../shared/refusal";
 
 export type { MyScouts, ScoutTrip };
@@ -15,6 +16,9 @@ export type ScoutsSeam = {
   /** His team's scouts' trips to one player, newest first, live (a hook). Undefined while it loads,
    *  null for someone who runs no team there. */
   useScoutsOn(leagueId: Id<"leagues">, playerCode: number): readonly ScoutTrip[] | null | undefined;
+  /** His stars in each role he can play, live (a hook): undefined while they load, null while they
+   *  are hidden, until he is the manager's or his scout has reported on him (spec/19, Role stars). */
+  useStarsOf(leagueId: Id<"leagues">, playerCode: number): readonly RoleStars[] | null | undefined;
   /** Sending one of his scouts to a player (a hook). */
   useSendScout(): (leagueId: Id<"leagues">, playerCode: number) => Change;
 };

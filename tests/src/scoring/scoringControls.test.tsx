@@ -9,10 +9,10 @@ import { discardWords } from "../../../src/rules/words";
 import { columnWords, everyoneWords, limitWords, saveFixWords, saveLiveAsked, shapeLabel, shapeWords, wholePointsWords } from "../../../src/scoring/words";
 import { cancelWords } from "../../../src/shared/controls/words";
 import { pressToAsk } from "../../support/src/confirm";
-import { box, categories, choose, draftedRule, draftedSet, openDraft, openScoring, retype, save, saveDraft } from "../../support/src/scoringScreen.harness";
+import { box, categories, choose, draftedRule, draftedSet, openNotAnnounced, openScoring, retype, save, saveDraft } from "../../support/src/scoringScreen.harness";
 
 const tickBox = (name: string) => screen.getByRole("checkbox", { name }) as HTMLInputElement;
-const saveButton = () => screen.getByRole("button", { name: saveFixWords }) as HTMLButtonElement;
+const saveFixButton = () => screen.getByRole("button", { name: saveFixWords }) as HTMLButtonElement;
 /** Live, with one value changed. */
 async function openEdited() {
   const app = openScoring();
@@ -24,7 +24,7 @@ const pointsKey = (name: string) => screen.getByRole("radio", { name }) as HTMLI
 
 describe("a tick box", () => {
   it("toggles from a click on its row, and back from a click on its words", async () => {
-    await openDraft();
+    await openNotAnnounced();
     await choose("Assists");
     await userEvent.click(tickBox(limitWords).closest("label")!);
     expect(tickBox(limitWords).checked).toBe(true);
@@ -34,7 +34,7 @@ describe("a tick box", () => {
   });
 
   it("toggles from the keyboard: Space on the focused box", async () => {
-    const app = await openDraft();
+    const app = await openNotAnnounced();
     await categories();
     tickBox(wholePointsWords).focus();
     await userEvent.keyboard(" ");
@@ -45,7 +45,7 @@ describe("a tick box", () => {
   });
 
   it("stays a real checkbox, its drawn tick hidden from screen readers", async () => {
-    await openDraft();
+    await openNotAnnounced();
     await categories();
     const row = tickBox(wholePointsWords).closest("label");
 
@@ -56,7 +56,7 @@ describe("a tick box", () => {
 
 describe("the Points keys", () => {
   it("are one radio group named Points, the rule's own kind chosen", async () => {
-    await openDraft();
+    await openNotAnnounced();
     await choose("Assists");
 
     expect(screen.getByRole("radiogroup", { name: shapeLabel })).toBeTruthy();
@@ -66,7 +66,7 @@ describe("the Points keys", () => {
   });
 
   it("move the choice with the arrow keys", async () => {
-    const app = await openDraft();
+    const app = await openNotAnnounced();
     await choose("Assists");
     pointsKey(shapeWords.perAction).focus();
     await userEvent.keyboard("{ArrowRight}");
@@ -84,16 +84,16 @@ describe("Discard and Save", () => {
     await categories();
 
     expect(screen.queryByRole("button", { name: discardWords })).toBeNull();
-    expect(saveButton().disabled).toBe(true);
-    expect(saveButton().className).toBe("action-idle");
+    expect(saveFixButton().disabled).toBe(true);
+    expect(saveFixButton().className).toBe("action-idle");
   });
 
   it("with a change: Discard beside Save, which is the action and enabled", async () => {
     await openEdited();
 
     expect(screen.getByRole("button", { name: discardWords }).className).toBe("secondary-action");
-    expect(saveButton().disabled).toBe(false);
-    expect(saveButton().className).toBe("action");
+    expect(saveFixButton().disabled).toBe(false);
+    expect(saveFixButton().className).toBe("action");
   });
 
   it("asks before a live save, as every league takes it at once, and Cancel saves nothing", async () => {
@@ -102,7 +102,7 @@ describe("Discard and Save", () => {
     await userEvent.click(screen.getByRole("button", { name: cancelWords }));
 
     expect(app.scoring.save).not.toHaveBeenCalled();
-    expect(saveButton().disabled).toBe(false);
+    expect(saveFixButton().disabled).toBe(false);
   });
 
   it("Discard takes the question with it, so a later edit is asked about afresh", async () => {
@@ -112,7 +112,7 @@ describe("Discard and Save", () => {
     await retype(columnWords.points, everyoneWords, "5");
 
     expect(screen.queryByText(saveLiveAsked.question)).toBeNull();
-    expect(saveButton().disabled).toBe(false);
+    expect(saveFixButton().disabled).toBe(false);
     expect(app.scoring.save).not.toHaveBeenCalled();
   });
 
@@ -121,7 +121,7 @@ describe("Discard and Save", () => {
     app.scoring.save.mockReturnValueOnce(new Promise(() => {}));
     await save();
 
-    expect(saveButton().disabled).toBe(true);
-    expect(saveButton().className).toBe("action");
+    expect(saveFixButton().disabled).toBe(true);
+    expect(saveFixButton().className).toBe("action");
   });
 });

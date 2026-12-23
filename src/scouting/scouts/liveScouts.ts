@@ -10,6 +10,7 @@ import { sendScoutFailedWords } from "./words";
 export const liveScouts: ScoutsSeam = {
   useMyScouts: (leagueId) => useQuery(api.scouting.scouts.mine, { leagueId }),
   useScoutsOn: (leagueId, playerCode) => useQuery(api.scouting.scouts.onPlayer, { leagueId, playerCode }),
+  useStarsOf: (leagueId, playerCode) => useQuery(api.stars.playerStars.ofPlayer, { leagueId, playerCode }),
   useSendScout: () => {
     const send = useMutation(api.scouting.scouts.send);
     return useCallback((leagueId, playerCode) => refusalOf(() => send({ leagueId, playerCode }), "Sending a scout", sendScoutFailedWords), [send]);
