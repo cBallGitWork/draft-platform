@@ -74,7 +74,7 @@ export async function tellScoringStartMoved(ctx: MutationCtx, league: Doc<"leagu
 /** Files `letter`, about what `by`, the commissioner, did to the draft, to the whole league, from
  *  him (Craig, 10 Dec 2026, on #2969: "Ann, the commissioner" on those she did). */
 async function tellFrom(ctx: MutationCtx, league: Doc<"leagues">, by: string, letter: Written): Promise<void> {
-  await fileLetter(ctx, league, "draft", await wholeLeague(ctx, league), letter, by, undefined, { sender: runnerSender(league, by) });
+  await fileLetter(ctx, league, "draft", await wholeLeague(ctx, league), letter, { readBy: by, sender: runnerSender(league, by) });
 }
 
 /** Tells the whole league `by`, the commissioner, paused the draft. */

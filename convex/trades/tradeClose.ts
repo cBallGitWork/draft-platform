@@ -75,7 +75,7 @@ export async function closeOffer(ctx: MutationCtx, offer: Doc<"tradeOffers">, cl
   await endOffer(ctx, offer, closed.why);
   const league = await leagueOf(ctx, offer.leagueId);
   const sender = await tradeSenderOf(ctx, league, offer, by);
-  await fileLetter(ctx, league, "trade", await managersOf(ctx, offer), offerClosedLetter(words, closed), by, undefined, { sender });
+  await fileLetter(ctx, league, "trade", await managersOf(ctx, offer), offerClosedLetter(words, closed), { readBy: by, sender });
 }
 
 /** Whether a deadline of the league's has passed since the offer was made: unanswered, it is closed. */
