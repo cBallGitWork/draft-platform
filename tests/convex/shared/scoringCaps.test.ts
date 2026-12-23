@@ -16,6 +16,8 @@ import { heldFixtures, MATCH_OVERRIDES_MOST } from "../../../convex/gameweekScor
 import { MATCH_RECORDS_MOST } from "../../../convex/stats/matchRecordReads";
 import { FINAL_SCORES_MOST } from "../../../convex/gameweekScorer/storedScores";
 import { gameweekInputs, leagueReads } from "../../../convex/gameweekScorer/teamGameweek";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
+import { TESTS_SEASON } from "../../support/convex/footballRows.harness";
 import { GAMEWEEK, holdHullAndEverton, PHILLIPS, scoresLeague, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
 import { actingAs, ANN } from "../../support/convex/leagues.harness";
 import { serverList } from "../../support/convex/playersList.harness";
@@ -63,7 +65,7 @@ const holdGameweekMatches = holdRows(
 
 /** A whole record with no stats, of a man who played or an unused substitute. */
 const recordOf = (playerCode: number, fixtureCode: number, played: boolean) =>
-  ({ playerCode, fixtureCode, started: false, played, arrived: true, stats: {}, state: "provisional" as const });
+  ({ playerCode, fixtureCode, started: false, played, arrived: true, stats: {}, state: "provisional" as const, competition: PREMIER_LEAGUE, season: TESTS_SEASON });
 
 /** The league, its rules and a read of each, as the table reads them. */
 async function leagueAndRules(ctx: QueryCtx) {
@@ -161,7 +163,7 @@ test(`the leagues a lock asks to store their scores: ${LEAGUES_READ_MOST} are as
  *  their number, not one a match. PHILLIPS is the first player scoresLeague holds, so in the
  *  rebuild's first page. */
 const holdPhillipsRecords = holdRows(
-  async (ctx) => (await ctx.db.query("playerMatchStats").withIndex("by_playerCode", (q) => q.eq("playerCode", PHILLIPS)).collect()).length,
+  async (ctx) => (await ctx.db.query("playerMatchStats").withIndex("by_playerCode_and_competition_and_season", (q) => q.eq("playerCode", PHILLIPS)).collect()).length,
   (ctx) => ctx.db.insert("playerMatchStats", recordOf(PHILLIPS, HULL_EVERTON, true)),
 );
 
@@ -169,8 +171,8 @@ test(`a player's records for his card: ${PLAYER_RECORDS_MOST} are read, one more
   await readsToTheCapThenThrows(
     PLAYER_RECORDS_MOST,
     holdPhillipsRecords,
-    () => league.t.run((ctx) => seasonRecords(ctx, PHILLIPS)),
-    `More than ${PLAYER_RECORDS_MOST} match records are held for player ${PHILLIPS}, so his season would be cut short`,
+    () => league.t.run((ctx) => seasonRecords(ctx, PHILLIPS, TESTS_SEASON)),
+    `More than ${PLAYER_RECORDS_MOST} match records are held for player ${PHILLIPS} in the ${TESTS_SEASON} season, so his season would be cut short`,
   );
 });
 
@@ -179,7 +181,7 @@ test(`a player's records for his season totals: ${PLAYER_RECORDS_MOST} are added
     PLAYER_RECORDS_MOST,
     holdPhillipsRecords,
     () => league.t.mutation(internal.stats.seasonStats.rebuild, { cursor: null }),
-    `More than ${PLAYER_RECORDS_MOST} match records are held for player ${PHILLIPS}, so his totals would be cut short`,
+    `More than ${PLAYER_RECORDS_MOST} match records are held for player ${PHILLIPS} in the ${TESTS_SEASON} season, so his totals would be cut short`,
   );
 });
 
@@ -188,7 +190,7 @@ test(`a player's records for his season points: ${PLAYER_RECORDS_MOST} are price
     PLAYER_RECORDS_MOST,
     holdPhillipsRecords,
     () => league.t.mutation(internal.stats.seasonPoints.refresh, { playerCodes: [PHILLIPS] }),
-    `More than ${PLAYER_RECORDS_MOST} match records are held for player ${PHILLIPS}, so his season would be cut short`,
+    `More than ${PLAYER_RECORDS_MOST} match records are held for player ${PHILLIPS} in the ${TESTS_SEASON} season, so his season would be cut short`,
   );
 });
 

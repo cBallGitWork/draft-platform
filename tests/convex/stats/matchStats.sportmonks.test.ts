@@ -92,16 +92,16 @@ describe("a match outside the Premier League (S20.39)", () => {
     await clockRunsTo(t, FULL_TIME + HOUR_MS);
 
     expect(await stateHeld()).toBe("locked");
-    expect([...(await rowsHeld()).values()].map(({ playerCode, clubCode, competition, state }) => [playerCode, clubCode, competition, state])).toEqual([
-      [SAKA.code, SM.celtic, SCOTTISH, "locked"],
-      ...[[SM.schmeichel, SM.celtic], [SM.kyogo, SM.celtic], [SM.mcCowan, SM.celtic], [SM.tavernier, SM.rangers]].toSorted(([a], [b]) => a - b).map(([man, club]) => [man, club, SCOTTISH, "locked"]),
+    expect([...(await rowsHeld()).values()].map(({ playerCode, clubCode, competition, season, state }) => [playerCode, clubCode, competition, season, state])).toEqual([
+      [SAKA.code, SM.celtic, SCOTTISH, seasonStartYear(OLD_FIRM.kickoff), "locked"],
+      ...[[SM.schmeichel, SM.celtic], [SM.kyogo, SM.celtic], [SM.mcCowan, SM.celtic], [SM.tavernier, SM.rangers]].toSorted(([a], [b]) => a - b).map(([man, club]) => [man, club, SCOTTISH, seasonStartYear(OLD_FIRM.kickoff), "locked"]),
     ]);
     expect(await others()).toEqual(before);
     expect(await pendingJobs(t)).toHaveLength(jobsBefore);
   });
 
   test("records held from before its compact row were never in the totals, so none are taken out", async () => {
-    await t.run((ctx) => ctx.db.insert("playerMatchStats", { ...live()[0], state: "provisional", competition: SCOTTISH }));
+    await t.run((ctx) => ctx.db.insert("playerMatchStats", { ...live()[0], state: "provisional", competition: SCOTTISH, season: seasonStartYear(KICKOFF) }));
     await writeLive(live());
     expect((await everyRow(t)).playerSeasonStats).toEqual([]);
   });

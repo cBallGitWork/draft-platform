@@ -350,8 +350,11 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   (`convex/table/awards.ts`) and Mailed once: Manager of the Month a row a league and month, Player
   of the Season a row a league, season and winner, counted a gameweek a scheduled run so a season of
   match records stays inside Convex's read limits (`convex/table/playerOfTheSeason.ts`).
-- Season totals: each player's stats for a season are a row in `playerSeasonStats`, kept in step as
-  each match record is written (`convex/stats/seasonStats.ts`). Scouting's list reads
+- Season totals: each player's stats for a season in one competition are a row in
+  `playerSeasonStats`, kept in step as each match record is written (`convex/stats/seasonStats.ts`).
+  Each match record names its competition and season too, so his card, totals, points and stars read
+  only the season they need (`playerRecords`, `convex/stats/seasonRecords.ts`; S20.42); stars add
+  last season's until this one fills their window. Scouting's list reads
   `scoutingPlayers` (#1559), one row a player copying his `players` row, his positions and his
   newest season's totals, so it sorts by any stat reading one row a player
   (`convex/scouting/scoutingPlayers.ts`).
@@ -364,9 +367,9 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   lineup's men, clubs and positions then, are a row a league, gameweek and team in
   `deadlineStars`, so scoring the gameweek again never moves an auto-sub's role
   (`convex/stars/deadlineStars.ts`).
-- Season points (#525): each player's base points this season, summed at every position, are a row
-  in `playerSeasonPoints`, set afresh from his records just after a record write changes what one
-  counts or a played match leaves the feed or moves gameweek, so Scouting lists every player's
+- Season points (#525): each player's base points in a season of one competition, summed at every
+  position, are a row in `playerSeasonPoints`, set afresh from his records just after a record
+  write changes what one counts or a played match leaves the feed or moves gameweek, so Scouting lists every player's
   without pricing a season of records; it picks his main position and puts the league's overrides
   in on each read (`convex/stats/seasonPoints.ts`). A deployment whose season totals show a played
   match but no row starts the rebuild by itself at the next football sync or record write

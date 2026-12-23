@@ -43,7 +43,7 @@ const sakaPoints = async () => (await pointsListed(league)).get(SAKA.code);
 const runQueued = () => everyJobRuns(league.t);
 const rowsKept = () => league.t.run(async (ctx) => (await ctx.db.query("playerSeasonPoints").collect()).length);
 
-const { state: _state, ...sakaGw3 } = record(SAKA.code, GW3.code, { minutes: 90, goals_scored: 4 });
+const { state: _state, competition: _competition, season: _season, ...sakaGw3 } = record(SAKA.code, GW3.code, { minutes: 90, goals_scored: 4 });
 /** A full-time read of GW3, and the re-pricing it queues: a live read re-prices nobody (#2006).
  *  Only the jobs due now run, so a complete match's lock waits and the next read still writes. */
 const writeAtFullTime = async (records: (typeof sakaGw3)[]) => {

@@ -11,6 +11,7 @@ import type { Line } from "../shared/lineNames";
 import { siteScoringByGameweek } from "../scoring/siteVersions";
 import { inTenths } from "../scoring/values";
 import { takeAllOrThrow } from "../shared/cappedRead";
+import { PREMIER_LEAGUE } from "../shared/competitions";
 import { fixtureByCode, heldFixturesSeason } from "../shared/fixtures";
 import { groupedBy } from "../shared/groupedBy";
 import { readOnce } from "../shared/readOnce";
@@ -23,8 +24,8 @@ import { seasonOfFixture } from "./seasonStats";
 // shows in the league, whoever held him: each match his card lists this season (seasonRecords.ts)
 // at his base points at his main position, under the site's set in force that gameweek, or the
 // league's override. Pricing every player's season on each list read would pass a query's limits
-// by mid-season, so the site-wide part is kept, a row a player and season summed at every
-// position, set afresh just after a record write or a match's move changes what he counts
+// by mid-season, so the site-wide part is kept, a row a player, competition and season (S20.42; the
+// Premier League's alone, as no league plays another) summed at every position, set afresh just after a record write or a match's move changes what he counts
 // (seasonPointsQueue.ts). A classic league reads him at his line, under classic's own set
 // (spec/22 `S22.13`, `S22.19`), summed beside them. Overrides are few, so they go in on each read.
 // Last season's under the set as it stands, shown before the first match, are
@@ -81,13 +82,14 @@ async function refreshSeasonPoints(ctx: MutationCtx, playerCodes: Iterable<numbe
   const setIn = await siteScoringByGameweek(ctx);
   const fixtureOf = readOnce((code: number) => fixtureByCode(ctx, code));
   for (const playerCode of codes) {
-    const inSeason = (await seasonRecords(ctx, playerCode, fixtureOf)).filter(({ fixture }) => seasonOfFixture(fixture) === season);
+    const inSeason = await seasonRecords(ctx, playerCode, season, fixtureOf);
     const row = await seasonRowOf(ctx, "playerSeasonPoints", season, playerCode);
     if (!inSeason.some(({ record }) => isWhole(record))) {
       if (row !== null) await ctx.db.delete("playerSeasonPoints", row._id);
       continue;
     }
     const kept = {
+      competition: PREMIER_LEAGUE,
       season,
       playerCode,
       points: pointsAtEveryPosition(inSeason.map(({ record, gameweek }) => ({ stats: statsIfWhole(record), set: setIn(gameweek) }))),
@@ -98,9 +100,9 @@ async function refreshSeasonPoints(ctx: MutationCtx, playerCodes: Iterable<numbe
   }
 }
 
-/** Whether any player has points in `season`: from its first priced match on. */
+/** Whether any player has Premier League points in `season`: from its first priced match on. */
 export async function seasonPriced(ctx: QueryCtx, season: number): Promise<boolean> {
-  return (await ctx.db.query("playerSeasonPoints").withIndex("by_season_and_playerCode", (q) => q.eq("season", season)).first()) !== null;
+  return (await seasonRows(ctx, season).first()) !== null;
 }
 
 /** A player's season points, by his code, his positions now and, in a classic league, his line now
@@ -132,12 +134,16 @@ export async function seasonPointsIn(
   };
 }
 
+/** Every player's Premier League points row for `season`. */
+const seasonRows = (ctx: QueryCtx, season: number) =>
+  ctx.db.query("playerSeasonPoints").withIndex("by_competition_and_season_and_playerCode", (q) => q.eq("competition", PREMIER_LEAGUE).eq("season", season));
+
 /** The season's rows, by player: every player's, or only these. */
 async function sumsIn(ctx: QueryCtx, season: number, only: readonly number[] | undefined): Promise<Map<number, Doc<"playerSeasonPoints">>> {
   const rows =
     only === undefined
       ? await takeAllOrThrow(
-          ctx.db.query("playerSeasonPoints").withIndex("by_season_and_playerCode", (q) => q.eq("season", season)),
+          seasonRows(ctx, season),
           SEASON_PLAYERS_MOST,
           `More than ${SEASON_PLAYERS_MOST} players have season points for the ${season} season, so they would be cut short`,
         )

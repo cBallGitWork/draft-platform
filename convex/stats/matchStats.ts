@@ -7,13 +7,14 @@ import { statCorrectionWindowMs } from "../admin/platformSettings";
 import { matchStatsState, matchStatsSyncFields, playerMatchRecord } from "../schema";
 import { latestRuns } from "../shared/syncRuns";
 import { afterRunLogged } from "../admin/feedStatuses";
-import { countedStats, moveSeasonTotals, type RecordChange } from "./seasonStats";
+import { countedStats, moveSeasonTotals, seasonOfMatch, type RecordChange } from "./seasonStats";
 import { repriceChanged } from "./seasonPointsQueue";
 import { rebuildTotalsIfNoneKept } from "./seasonRebuilds";
 import { playerByCode } from "../shared/players";
 import { datedCodes, fixtureByCode, gameweekFixtures } from "../shared/fixtures";
 import { recordFinal } from "../scoring/gameweekFinals";
 import { isAbandoned, matchRecordsOf } from "./matchRecordReads";
+import { readOnce } from "../shared/readOnce";
 import { rescoreEveryLive } from "../shared/liveRescore";
 import { inPremierLeague, PREMIER_LEAGUE } from "../shared/competitions";
 import { longOverBy } from "../football/matchScores";
@@ -279,25 +280,32 @@ async function writeRecords(
   return written;
 }
 
-/** Each record as sent, in the match's state, and nothing else: a new man inserted, a changed one
- *  replaced whole. The live tick's write (#2006); `writeRecords` moves the season rows with it. */
+/** Each record as sent, in the match's state, and nothing else: a new man inserted, under the season
+ *  the match's kickoff falls in, a changed one replaced whole. The live tick's write (#2006); `writeRecords` moves the season rows with it. */
 export async function writeRows(
   ctx: MutationCtx,
   { competition, records, held, state }: RowWrite,
 ): Promise<{ inserted: number; updated: number; changed: number[] }> {
   let inserted = 0;
   const changed: number[] = [];
+  const seasonOf = readOnce((fixtureCode: number) => seasonOfMatch(ctx, fixtureCode, competition));
   for (const record of records) {
     const row = held.get(record.playerCode);
     if (row === undefined) {
-      await ctx.db.insert("playerMatchStats", { ...record, state, competition, clubCode: record.clubCode ?? (await clubThatDay(ctx, record.playerCode)) });
+      await ctx.db.insert("playerMatchStats", {
+        ...record,
+        state,
+        competition,
+        season: await seasonOf(record.fixtureCode),
+        clubCode: record.clubCode ?? (await clubThatDay(ctx, record.playerCode)),
+      });
       inserted += 1;
       changed.push(record.playerCode);
       continue;
     }
     const differs = !sameRecord(row, record);
     if (differs) changed.push(record.playerCode);
-    if (differs || row.state !== state) await ctx.db.replace("playerMatchStats", row._id, { ...record, state, competition, clubCode: record.clubCode ?? row.clubCode });
+    if (differs || row.state !== state) await ctx.db.replace("playerMatchStats", row._id, { ...record, state, competition, season: row.season, clubCode: record.clubCode ?? row.clubCode });
   }
   return { inserted, updated: changed.length - inserted, changed };
 }

@@ -5,6 +5,7 @@ import { squadGroupOf } from "../../../convex/positions/positionTables";
 import { inTenths } from "../../../convex/scoring/values";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { MINUTES_STAT, STARTS_STAT } from "../../../convex/stats/matchRecords";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { ARSENAL, CHELSEA, insertLockedStatus, insertPlayers } from "../../support/convex/footballRows.harness";
 import { availabilityIs } from "../../support/convex/lineupSquad.harness";
 import { actingAs, ANN, teamName } from "../../support/convex/leagues.harness";
@@ -42,7 +43,7 @@ beforeEach(async () => {
     await ctx.db.insert("waiverPlayers", { leagueId: league.leagueId, playerCode: RICE.code, claimableFrom: KICKOFF });
     // Gameweeks 1 and 2 are read at full time; Saka started both.
     for (const { code } of [GW1, GW2]) await insertLockedStatus(ctx, code, KICKOFF);
-    await ctx.db.insert("playerSeasonStats", { season: 2026, playerCode: SAKA.code, stats: { [MINUTES_STAT]: 154, [STARTS_STAT]: 2, appearances: 2 } });
+    await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: 2026, playerCode: SAKA.code, stats: { [MINUTES_STAT]: 154, [STARTS_STAT]: 2, appearances: 2 } });
   });
   await refresh(league, [SAKA.code, RICE.code, PALMER.code]);
   await keepEveryScoutingPlayer(league.t);

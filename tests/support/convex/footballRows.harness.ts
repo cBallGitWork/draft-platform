@@ -96,12 +96,16 @@ export const insertDroppedPlayer = async (ctx: MutationCtx, player: PlayerRow, d
   await ctx.db.insert("players", { ...player, droppedAt });
 };
 
-/** A match record that has arrived, of a player who started and played, unless `parts` says. */
+/** The season the tests' matches are played in, by the year it starts, unless a test says. */
+export const TESTS_SEASON = 2026;
+
+/** A Premier League match record that has arrived, of a player who started and played, in
+ *  TESTS_SEASON, unless `parts` says. */
 export const completeRecord = (
   playerCode: number,
   fixtureCode: number,
   stats: Record<string, number>,
-  parts: { started?: boolean; played?: boolean | null; arrived?: boolean } = {},
+  parts: { started?: boolean; played?: boolean | null; arrived?: boolean; season?: number } = {},
 ) => ({
   playerCode,
   fixtureCode,
@@ -110,4 +114,6 @@ export const completeRecord = (
   arrived: parts.arrived ?? true,
   stats,
   state: "complete" as const,
+  competition: PREMIER_LEAGUE,
+  season: parts.season ?? TESTS_SEASON,
 });

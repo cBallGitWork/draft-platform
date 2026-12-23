@@ -341,7 +341,7 @@
   "stats/seasonPoints:rebuild": {"type":"object","value":{"cursor":{"fieldType":{"type":"union","value":[{"type":"string"},{"type":"null"}]},"optional":false}}},
   "stats/seasonPoints:refresh": {"type":"object","value":{"playerCodes":{"fieldType":{"type":"array","value":{"type":"number"}},"optional":false}}},
   "stats/seasonPointsMoves:repriceMatch": {"type":"object","value":{"fixtureCode":{"fieldType":{"type":"number"},"optional":false}}},
-  "stats/seasonStats:rebuild": {"type":"object","value":{"cursor":{"fieldType":{"type":"union","value":[{"type":"string"},{"type":"null"}]},"optional":false}}},
+  "stats/seasonStats:rebuild": {"type":"object","value":{"cursor":{"fieldType":{"type":"union","value":[{"type":"string"},{"type":"null"}]},"optional":false},"season":{"fieldType":{"type":"number"},"optional":true}}},
   "stats/teamSeasonStats:rebuild": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}}},
   "stats/teamSeasonStats:storeEveryLeague": {"type":"object","value":{}},
   "stats/teamSeasonStats:storeLeague": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}}},

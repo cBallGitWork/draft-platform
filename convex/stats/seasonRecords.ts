@@ -1,7 +1,7 @@
 import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { takeAllOrThrow } from "../shared/cappedRead";
-import { premierLeagueOnly } from "../shared/competitions";
+import { PREMIER_LEAGUE } from "../shared/competitions";
 import { fixtureByCode } from "../shared/fixtures";
 import { PLAYER_RECORDS_MOST } from "./matchRecords";
 
@@ -16,26 +16,31 @@ export type SeasonRecord = { record: Doc<"playerMatchStats">; fixture: Doc<"fixt
  *  that reads each match once across many players. */
 export type FixtureReader = (code: number) => Promise<Doc<"fixtures"> | null>;
 
-/** His Premier League records, every season's: the season totals, points and stars added up from them
- *  are that competition's alone, whatever others he has played in (S20.39). `cutShort` names what reading only some of them would cut short. */
-export function playerRecords(ctx: QueryCtx, playerCode: number, cutShort = "season"): Promise<Doc<"playerMatchStats">[]> {
+/** His Premier League records in `season`, by the year it starts, and no others read: the season
+ *  totals, points and stars added up from them are that competition's alone, whatever others he has
+ *  played in (S20.42), and his past seasons cost nothing. `cutShort` names what reading only some of
+ *  them would cut short. */
+export function playerRecords(ctx: QueryCtx, playerCode: number, season: number, cutShort = "season"): Promise<Doc<"playerMatchStats">[]> {
   return takeAllOrThrow(
-    ctx.db.query("playerMatchStats").withIndex("by_playerCode", (q) => q.eq("playerCode", playerCode)).filter(premierLeagueOnly),
+    ctx.db
+      .query("playerMatchStats")
+      .withIndex("by_playerCode_and_competition_and_season", (q) => q.eq("playerCode", playerCode).eq("competition", PREMIER_LEAGUE).eq("season", season)),
     PLAYER_RECORDS_MOST,
-    `More than ${PLAYER_RECORDS_MOST} match records are held for player ${playerCode}, so his ${cutShort} would be cut short`,
+    `More than ${PLAYER_RECORDS_MOST} match records are held for player ${playerCode} in the ${season} season, so his ${cutShort} would be cut short`,
   );
 }
 
-/** A match the feed still sends is this season's, and one with no gameweek is postponed with no
- *  new date, so not yet played. */
+/** A match the feed has dropped counts for nothing this season, and one with no gameweek is
+ *  postponed with no new date, so not yet played. */
 export const isPlayedThisSeason = (fixture: Doc<"fixtures">): fixture is Doc<"fixtures"> & { gameweek: number } =>
   fixture.droppedAt === undefined && fixture.gameweek !== null;
 
-/** His records this season, for whichever club, each with its match: a match the feed still sends
- *  is this season's (isPlayedThisSeason). An unused substitute's match is left out, as one he
+/** His records in `season`, the one the matches held are for (shared/fixtures.ts's
+ *  `heldFixturesSeason`), for whichever club, each with its match: only a match the feed still sends
+ *  counts (isPlayedThisSeason). An unused substitute's match is left out, as one he
  *  wasn't named for is. */
-export async function seasonRecords(ctx: QueryCtx, playerCode: number, fixtureOf?: FixtureReader): Promise<SeasonRecord[]> {
-  return seasonRecordsOf(ctx, playerCode, await playerRecords(ctx, playerCode), fixtureOf);
+export async function seasonRecords(ctx: QueryCtx, playerCode: number, season: number, fixtureOf?: FixtureReader): Promise<SeasonRecord[]> {
+  return seasonRecordsOf(ctx, playerCode, await playerRecords(ctx, playerCode, season), fixtureOf);
 }
 
 /** `seasonRecords` from his records already read. */

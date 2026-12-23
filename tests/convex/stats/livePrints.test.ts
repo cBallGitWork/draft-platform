@@ -6,6 +6,7 @@ import { sumStats } from "../../../convex/stats/statTotals";
 import { REPLAY_MINUTES, stagedGw6, stageTime, tickAt } from "../../support/convex/liveStats.harness";
 import { HULL_EVERTON, KICKOFF, heldMatch, withHullEverton } from "../../support/convex/matchStats.harness";
 import { seasonStartYear } from "../../../convex/shared/time";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { pendingJobs, type TestConvex } from "../../support/convex/test.harness";
 import { recordedGw6 } from "../../support/recorded/gw6.payloads";
 
@@ -80,7 +81,7 @@ test("a match read live before the compact row, its records already in the total
   const counted = await countedOnce(t);
   await t.run(async (ctx) => {
     for (const row of await ctx.db.query("liveMatchPrints").collect()) await ctx.db.delete("liveMatchPrints", row._id);
-    for (const [playerCode, stats] of counted) await ctx.db.insert("playerSeasonStats", { season: seasonStartYear(KICKOFF), playerCode, stats });
+    for (const [playerCode, stats] of counted) await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: seasonStartYear(KICKOFF), playerCode, stats });
   });
 
   await tickAt(t, stageTime(60), stagedGw6(60));

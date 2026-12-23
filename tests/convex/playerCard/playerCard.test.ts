@@ -71,7 +71,7 @@ beforeEach(async () => {
       completeRecord(SUPPORT.code, ARS_COV.code, GOAL_AND_ASSIST),
       // Not arrived yet.
       completeRecord(SAKA.code, CHE_ARS.code, { minutes: 90 }, { arrived: false }),
-      completeRecord(SAKA.code, LAST_SEASON.code, { minutes: 90, goals_scored: 3 }),
+      completeRecord(SAKA.code, LAST_SEASON.code, { minutes: 90, goals_scored: 3 }, { season: 2025 }),
       completeRecord(MOVER.code, ARS_COV.code, { minutes: 90, goals_conceded: 4 }),
       // An unused substitute.
       completeRecord(MOVER.code, CHE_ARS.code, {}, { played: false }),

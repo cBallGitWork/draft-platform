@@ -5,7 +5,8 @@ import { pointsAtEveryLine, pointsAtEveryPosition } from "../playerCard/cardPoin
 import type { StoredScoringSet } from "../scoring/scoringSetShape";
 import { siteScoringAt } from "../scoring/siteVersions";
 import { takeAllOrThrow } from "../shared/cappedRead";
-import { eachPlayerPage, seasonRowOf } from "../stats/seasonRebuilds";
+import { eachPlayerPage } from "../stats/seasonRebuilds";
+import { lastSeasonRows } from "./lastSeasonPoints";
 
 // Last season's points under the site's scoring as it stands (#1114): what auto-pick falls back on
 // (spec/04, Auto-pick) and what Scouting shows before the new season's first match (spec/19, #956).
@@ -39,7 +40,7 @@ export function pastRowsOf(ctx: QueryCtx, season: number, playerCode: number) {
  *  that season's data. */
 async function repricePlayer(ctx: MutationCtx, season: number, playerCode: number, set: StoredScoringSet): Promise<void> {
   const copied = await pastRowsOf(ctx, season, playerCode);
-  const row = await seasonRowOf(ctx, "pastSeasonPoints", season, playerCode);
+  const row = (await lastSeasonRows(ctx, season, [playerCode])).at(0) ?? null;
   if (copied.length === 0) {
     if (row !== null) await ctx.db.delete("pastSeasonPoints", row._id);
     return;

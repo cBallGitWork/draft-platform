@@ -14,6 +14,7 @@ import { refusals } from "../../../convex/shared/leagueAccess";
 import { SEASON_PLAYERS_MOST } from "../../../convex/stats/matchRecords";
 import { seasonTotals } from "../../../convex/stats/seasonStats";
 import { CLUB_PLAYERS_MOST } from "../../../convex/shared/players";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { COMMISSIONER, MANAGERS, actingAs, addManagers, adminCreatesLeague, teamName, TEST_LEAGUE_TEAMS, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
 import { ARSENAL, CHELSEA, GONE, PALMER, RICE as CDM_RICE, SAKA, insertClubs, insertDroppedPlayer, insertPlayers, type HeldPlayer } from "../../support/convex/footballRows.harness";
 import { expectRefused, ROWS_TO_THE_CAP } from "../../support/convex/test.harness";
@@ -175,10 +176,10 @@ describe("any stat, as a season total (spec/19, sortable by any stat)", () => {
   // Saka and Mbeumo have goals this season, Palmer more last season, and Rice no totals at all.
   beforeEach(() =>
     t.run(async (ctx) => {
-      await ctx.db.insert("playerSeasonStats", { season: THIS_SEASON, playerCode: SAKA.code, stats: { goals_scored: 3, expected_goals: 2.5 } });
-      await ctx.db.insert("playerSeasonStats", { season: THIS_SEASON, playerCode: MBEUMO.code, stats: { goals_scored: 5, expected_goals: 1.25 } });
-      await ctx.db.insert("playerSeasonStats", { season: THIS_SEASON, playerCode: PALMER.code, stats: { expected_goals: 0.5 } });
-      await ctx.db.insert("playerSeasonStats", { season: THIS_SEASON - 1, playerCode: PALMER.code, stats: { goals_scored: 22 } });
+      await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: THIS_SEASON, playerCode: SAKA.code, stats: { goals_scored: 3, expected_goals: 2.5 } });
+      await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: THIS_SEASON, playerCode: MBEUMO.code, stats: { goals_scored: 5, expected_goals: 1.25 } });
+      await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: THIS_SEASON, playerCode: PALMER.code, stats: { expected_goals: 0.5 } });
+      await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: THIS_SEASON - 1, playerCode: PALMER.code, stats: { goals_scored: 22 } });
     }),
   );
   const totalsListed = async (stat: string, sort: PlayersSort = { by: "stat", descending: true }, filters: Partial<PlayersFilters> = {}) =>
@@ -243,7 +244,7 @@ describe("any stat, as a season total (spec/19, sortable by any stat)", () => {
   const holdTotalsPastTheCap = () =>
     t.run(async (ctx) => {
       for (let code = 0; code < SEASON_PLAYERS_MOST; code += 1) {
-        await ctx.db.insert("playerSeasonStats", { season: THIS_SEASON, playerCode: 50_000 + code, stats: {} });
+        await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: THIS_SEASON, playerCode: 50_000 + code, stats: {} });
       }
     });
 

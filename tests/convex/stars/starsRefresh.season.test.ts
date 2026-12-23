@@ -1,11 +1,12 @@
-import { beforeEach, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import type { Position } from "../../../convex/positions/positionTables";
 import { ratedRoles, STARS_WINDOW } from "../../../convex/stars/stars";
+import { seasonStartOf, WEEK_MS } from "../../../convex/shared/time";
 import { PLAYERS_PAGE } from "../../../convex/stats/matchRecords";
-import { ARSENAL, CHELSEA, insertClubs, insertPlayers } from "../../support/convex/footballRows.harness";
-import { insertMatch, lockedRecord, starsRows } from "../../support/convex/stars.harness";
-import { everyJobRuns, freshConvex, ROWS_TO_THE_CAP } from "../../support/convex/test.harness";
+import { ARSENAL, CHELSEA, insertClubs, insertPlayers, TESTS_SEASON } from "../../support/convex/footballRows.harness";
+import { insertMatch, lockedRecord, SCORER, starsRows } from "../../support/convex/stars.harness";
+import { everyJobRuns, freshConvex, ROWS_TO_THE_CAP, silenceConsoleError, type TestConvex } from "../../support/convex/test.harness";
 
 // Stars refreshed at a season's size (#11, starsRefresh.ts): a full page of players and a match's
 // 40 players, each with a season of final matches and every outfield role, so a blow-up in time
@@ -54,3 +55,59 @@ test(
     }
   },
 );
+
+describe("S05.67, S20.42: which seasons' matches he is rated on", () => {
+  /** SCORER's final matches in the season `ago` seasons before this one, each worth its own code. */
+  const held = async (t: TestConvex, ago: number, count: number) => {
+    const season = TESTS_SEASON - ago;
+    await t.run(async (ctx) => {
+      for (let index = 0; index < count; index += 1) {
+        const code = 600 + ago * 100 + index;
+        const dropped = ago > 0 && { droppedAt: seasonStartOf(TESTS_SEASON) };
+        await ctx.db.insert("fixtures", { code, gameweek: index + 1, homeClubCode: ARSENAL.code, awayClubCode: CHELSEA.code, kickoff: seasonStartOf(season) + (index + 6) * WEEK_MS, ...dropped });
+        await ctx.db.insert("playerMatchStats", lockedRecord(SCORER.code, code, { minutes: 90, goals_scored: ago }, { season }));
+      }
+    });
+  };
+  const ratedOn = async (t: TestConvex) => {
+    await t.mutation(internal.stars.starsRefresh.refreshAll, { cursor: null });
+    await everyJobRuns(t);
+    return (await starsRows(t)).get(SCORER.code)?.matches;
+  };
+  const withScorer = async () => {
+    const t = freshConvex();
+    await t.run(async (ctx) => {
+      await insertClubs(ctx, [ARSENAL, CHELSEA]);
+      await insertPlayers(ctx, [SCORER]);
+    });
+    return t;
+  };
+
+  test("last season's fill in while this one is short, an earlier season's never", async () => {
+    const t = await withScorer();
+    await held(t, 0, 2);
+    await held(t, 1, 3);
+    await held(t, 2, 4);
+    expect(await ratedOn(t)).toBe(5);
+  });
+
+  test("once this season fills the window, last season's are not read", async () => {
+    const logged = silenceConsoleError();
+    const t = await withScorer();
+    await held(t, 0, STARS_WINDOW);
+    // Reading it would be logged: its match isn't held.
+    await t.run((ctx) => ctx.db.insert("playerMatchStats", lockedRecord(SCORER.code, 999, { minutes: 90 }, { season: TESTS_SEASON - 1 })));
+    expect(await ratedOn(t)).toBe(STARS_WINDOW);
+    expect(logged).not.toHaveBeenCalled();
+  });
+
+  test("while no match held has a kickoff, everyone keeps the stars he had", async () => {
+    const t = await withScorer();
+    await held(t, 0, 3);
+    expect(await ratedOn(t)).toBe(3);
+    await t.run(async (ctx) => {
+      for (const fixture of await ctx.db.query("fixtures").collect()) await ctx.db.patch("fixtures", fixture._id, { droppedAt: 1 });
+    });
+    expect(await ratedOn(t)).toBe(3);
+  });
+});

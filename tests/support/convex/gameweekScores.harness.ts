@@ -254,7 +254,7 @@ export function annsSquadAndEvery({ t, leagueId, annsTeam }: ScoresLeague, gamew
     const held = (await ctx.db.get("leagues", leagueId))!;
     const reads = await leagueReads(ctx, held, (await seasonRules(ctx, leagueId))!);
     const rowsOf = async (playerCode: number): Promise<PlayerRows> => {
-      const records = await ctx.db.query("playerMatchStats").withIndex("by_playerCode", (q) => q.eq("playerCode", playerCode)).collect();
+      const records = await ctx.db.query("playerMatchStats").withIndex("by_playerCode_and_competition_and_season", (q) => q.eq("playerCode", playerCode)).collect();
       const overrides = await ctx.db
         .query("pointsOverrides")
         .withIndex("by_leagueId_and_playerCode", (q) => q.eq("leagueId", leagueId).eq("playerCode", playerCode))

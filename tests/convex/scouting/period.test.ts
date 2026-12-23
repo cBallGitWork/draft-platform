@@ -120,7 +120,7 @@ const beforeTheSeason = () =>
       const last = match(gameweek, LAST_KICKOFF, KICKOFF);
       await ctx.db.insert("fixtures", last);
       await fullTime(ctx, last.code);
-      await ctx.db.insert("playerMatchStats", completeRecord(SAKA.code, last.code, { minutes: 90, goals_scored: 1 }));
+      await ctx.db.insert("playerMatchStats", completeRecord(SAKA.code, last.code, { minutes: 90, goals_scored: 1 }, { season: 2025 }));
     }
     await holdSeasonTotals(ctx, SAKA.code, { minutes: 450, goals_scored: 5 }, RECORDED_SEASON - 1);
   });

@@ -58,7 +58,7 @@ export async function seasonPointsLeague({ classic = false } = {}): Promise<Poin
     for (const each of [
       record(SAKA.code, GW1.code, SAKA_GW1),
       record(SAKA.code, GW2.code, SAKA_GW2),
-      record(SAKA.code, LAST_SEASON.code, { minutes: 90, goals_scored: 3 }),
+      completeRecord(SAKA.code, LAST_SEASON.code, { minutes: 90, goals_scored: 3 }, { season: 2025 }),
       // Not arrived, so it isn't priced yet.
       record(SAKA.code, GW3.code, { minutes: 90, goals_scored: 4 }, false),
       record(RICE.code, GW1.code, RICE_GW1),

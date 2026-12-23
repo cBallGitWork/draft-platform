@@ -3,6 +3,7 @@ import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { LeagueRules } from "../../../convex/rules/leagueRulesShape";
 import { refusals } from "../../../convex/shared/leagueAccess";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { ARSENAL, CHELSEA, insertClubs, insertPlayers, type HeldPlayer } from "../../support/convex/footballRows.harness";
 import { changeRules, HELD_FIRST_RULES, holdGameweeks, NO_AREA_MINIMUMS, rulesWith } from "../../support/convex/leagueRules.harness";
 import { expectRefused } from "../../support/convex/test.harness";
@@ -131,7 +132,7 @@ describe("the draft room's figures", () => {
       await ctx.db.insert("pastSeasonPoints", { season: 2025, playerCode: ARSENAL_MID.code, points: { CM: 120 } });
       await ctx.db.insert("pastSeasonPoints", { season: 2025, playerCode: CHELSEA_MID.code, points: { CM: 150 } });
       await ctx.db.insert("pastSeasonPoints", { season: 2025, playerCode: CHELSEA_KEEPER.code, points: { GK: 90 } });
-      await ctx.db.insert("playerSeasonStats", { season: 2025, playerCode: ARSENAL_MID.code, stats: { appearances: 30, goals_scored: 4, assists: 6 } });
+      await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: 2025, playerCode: ARSENAL_MID.code, stats: { appearances: 30, goals_scored: 4, assists: 6 } });
     });
     const figures = await figuresOf(ANN);
     const of = byCodeOf(figures);

@@ -43,7 +43,7 @@ const pointsJobs = async () => [
 const totalsKept = async () => new Map(await league.t.run(async (ctx) => [...(await seasonTotals(ctx, SEASON))]));
 const sync = () => league.t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [] });
 
-const { state: _state, ...sakaGw3 } = record(SAKA.code, GW3.code, { minutes: 90, goals_scored: 4 });
+const { state: _state, competition: _competition, season: _season, ...sakaGw3 } = record(SAKA.code, GW3.code, { minutes: 90, goals_scored: 4 });
 /** A full-time read of GW3: where totals move, a live read moving none (#2006). */
 const writeAtFullTime = (records: (typeof sakaGw3)[]) =>
   league.t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode: GW3.code, competition: PREMIER_LEAGUE, readAt: Date.now(), records });
@@ -84,7 +84,7 @@ describe("started by itself once a match of the season held is whole", () => {
   });
 
   test("with a totals row kept, a sync or a write starts no totals rebuild", async () => {
-    await league.t.run((ctx) => ctx.db.insert("playerSeasonStats", { season: SEASON, playerCode: SAKA.code, stats: { minutes: 1 } }));
+    await league.t.run((ctx) => ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: SEASON, playerCode: SAKA.code, stats: { minutes: 1 } }));
 
     await sync();
     await writeAtFullTime([sakaGw3]);

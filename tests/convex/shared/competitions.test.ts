@@ -55,7 +55,7 @@ async function premierLeagueHeld() {
     await addMatchOf(ctx, { code: UP_NEXT, gameweek: THIS_GAMEWEEK, kickoff: NOW + 30 * MINUTE_MS }, PREMIER_LEAGUE);
     await addMatchOf(ctx, { code: NEXT_WEEK, gameweek: THIS_GAMEWEEK + 1, kickoff: NOW + WEEK_MS }, undefined);
     await addMatchOf(ctx, { code: POSTPONED, gameweek: null, kickoff: null }, PREMIER_LEAGUE);
-    await ctx.db.insert("playerSeasonStats", { season: 2026, playerCode: SAKA.code, stats: { minutes: 90 } });
+    await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: 2026, playerCode: SAKA.code, stats: { minutes: 90 } });
     await ctx.db.insert("recaps", { leagueId, gameweek: THIS_GAMEWEEK, state: "written", text: "A recap.", writtenAt: NOW, teamPoints: [] });
   });
   return { t, leagueId };

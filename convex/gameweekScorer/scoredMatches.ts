@@ -8,6 +8,7 @@ import type { StoredScoringSet } from "../scoring/scoringSetShape";
 import { seasonRules } from "../rules/rulesHistory";
 import { siteScoringByGameweek } from "../scoring/siteVersions";
 import { takeAllOrThrow } from "../shared/cappedRead";
+import { heldFixturesSeason } from "../shared/fixtures";
 import { readOnce } from "../shared/readOnce";
 import { passedDeadlinesOf } from "../gameweeks/passedDeadlines";
 import { squadMovesFrom } from "../squads/squadPlace";
@@ -34,8 +35,8 @@ import { leagueReads, slotInMatch, type TeamInGameweek } from "./teamGameweek";
 // from before he joined his team stays at his best position until what his old team got from him
 // is built (SPEC.md, Later).
 
-/** The most overrides of one player a league holds: one a match at most, so never more than his
- *  records. More throws, never a silent cut. */
+/** The most overrides of one player a league holds, every season's: a commissioner corrects a
+ *  handful a season, so a season's records is years of them. More throws, never a silent cut. */
 const PLAYER_OVERRIDES_MOST = PLAYER_RECORDS_MOST;
 
 /** One of his matches as his team scored it. */
@@ -65,7 +66,8 @@ interface ScoredMatches {
  *  player's rows and each gameweek's scoring are read once, however many players are asked for. */
 export async function scoredMatches(ctx: QueryCtx, league: Doc<"leagues">, teamId: Id<"teams"> | null): Promise<ScoredMatches> {
   const setIn = await siteScoringByGameweek(ctx);
-  const heldRowsOf = readOnce((code: number) => heldRows(ctx, league._id, code));
+  const season = await heldFixturesSeason(ctx);
+  const heldRowsOf = readOnce((code: number) => heldRows(ctx, league._id, code, season));
   const teamGameweekOf = teamId === null ? null : await teamGameweeks(ctx, league, teamId, heldRowsOf, setIn);
   const lineOf = await cardLinesIn(ctx, league._id);
   const of = async ({ code, positions }: { code: number; positions: readonly Position[] }) => {
@@ -87,14 +89,15 @@ export async function scoredMatches(ctx: QueryCtx, league: Doc<"leagues">, teamI
   return { setIn, of };
 }
 
-/** His records and the league's overrides of his points, as held. */
+/** His records this season and the league's overrides of his points, as held. */
 interface HeldRows {
   records: Doc<"playerMatchStats">[];
   overrides: Map<number, Doc<"pointsOverrides">>;
 }
 
-async function heldRows(ctx: QueryCtx, leagueId: Id<"leagues">, playerCode: number): Promise<HeldRows> {
-  return { records: await playerRecords(ctx, playerCode), overrides: await overridesOf(ctx, leagueId, playerCode) };
+/** `season` is the one the matches held are for, null while none has a kickoff, so none is played. */
+async function heldRows(ctx: QueryCtx, leagueId: Id<"leagues">, playerCode: number, season: number | null): Promise<HeldRows> {
+  return { records: season === null ? [] : await playerRecords(ctx, playerCode, season), overrides: await overridesOf(ctx, leagueId, playerCode) };
 }
 
 /** The team's scoring in each gameweek the league has begun, read once a gameweek; null for a
@@ -135,8 +138,7 @@ function asScored(scored: TeamInGameweek, playerCode: number, fixtureCode: numbe
   return { counts: slot.counts, counted: inMatch.counted, points, provisional: [...team.starters, ...team.bench].some((each) => each.provisional) };
 }
 
-/** The league's overrides of his points, by match: one a match at most, so never more than his
- *  records. */
+/** The league's overrides of his points, by match. */
 async function overridesOf(ctx: QueryCtx, leagueId: Id<"leagues">, playerCode: number): Promise<Map<number, Doc<"pointsOverrides">>> {
   const rows = await takeAllOrThrow(
     ctx.db.query("pointsOverrides").withIndex("by_leagueId_and_playerCode", (q) => q.eq("leagueId", leagueId).eq("playerCode", playerCode)),

@@ -19,6 +19,7 @@ import { EXAMPLE_SET, GOAL_AND_ASSIST } from "../../support/convex/scoring.examp
 import { holdExampleScoring } from "../../support/convex/siteScoring.harness";
 import { ARSENAL, CHELSEA, COVENTRY, UNHELD, completeRecord, insertClubs, insertPlayers } from "../../support/convex/footballRows.harness";
 import { teamNumbered } from "../../../convex/leagues/teams";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 
 // My team's Squad tab (#364): every player in the manager's squad with his positions, club, his
 // club's next match, his season points, his total as his card and Scouting show it (spec/12;
@@ -170,7 +171,7 @@ describe("the rows", () => {
 describe("the season's stats", () => {
   test("are his totals in the newest season held, the rest 0, as Scouting reads them", async () => {
     await t.run(async (ctx) => {
-      await ctx.db.insert("playerSeasonStats", { season: 2026, playerCode: SAKA.code, stats: { appearances: 2, minutes: 180, goals_scored: 3, assists: 1, yellow_cards: 1, tackles: 4 } });
+      await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: 2026, playerCode: SAKA.code, stats: { appearances: 2, minutes: 180, goals_scored: 3, assists: 1, yellow_cards: 1, tackles: 4 } });
     });
     expect((await rowOf(SAKA.code)).stats).toEqual({ appearances: 2, minutes: 180, goals: 3, assists: 1, cleanSheets: 0, saves: 0, yellowCards: 1, redCards: 0 });
     expect((await rowOf(RAYA.code)).stats).toEqual(squadStats({}));
@@ -178,7 +179,7 @@ describe("the season's stats", () => {
 
   test("come from his own totals row alone, so one with none counted shows no goals beside no minutes", async () => {
     await t.run(async (ctx) => {
-      await ctx.db.insert("playerSeasonStats", { season: 2026, playerCode: SAKA.code, stats: { appearances: 2, minutes: 180, goals_scored: 3, clean_sheets: 1 } });
+      await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: 2026, playerCode: SAKA.code, stats: { appearances: 2, minutes: 180, goals_scored: 3, clean_sheets: 1 } });
     });
     const { players } = await read();
     for (const { stats } of players.filter(({ code }) => code !== SAKA.code)) expect(stats).toEqual(squadStats({}));

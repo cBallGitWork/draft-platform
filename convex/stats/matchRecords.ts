@@ -9,13 +9,13 @@ export type PlayerMatchRecord = Infer<typeof playerMatchRecord>;
 export type StatChange = Infer<typeof lateStatChange>;
 type Stats = Record<string, number>;
 
-/** The most match records one player's read takes: 38 a season, kept season on season, so ten
- *  seasons with room. More throws, never a silent cut. */
-export const PLAYER_RECORDS_MOST = 500;
+/** The most match records one player's read takes: one season's in one competition, 38 in the
+ *  Premier League, with room. More throws, never a silent cut. */
+export const PLAYER_RECORDS_MOST = 100;
 
 /** Players worked out in one transaction of a page-at-a-time run (season totals, season points,
- *  stars): each reads his own records, up to a season's 38 and more across seasons, so 25 stays
- *  well inside a mutation's reads. */
+ *  stars): each reads one season of his own records, up to 38 (his stars two, starsRefresh.ts's
+ *  `pricedRow`), so 25 stays well inside a mutation's reads. */
 export const PLAYERS_PAGE = 25;
 
 /** The most players one season's read takes (season totals, season points, stars): FPL lists about

@@ -15,7 +15,7 @@ import { SM_STATE, type RawEvent, type RawFixture } from "../../../convex/footba
 import { SPORTMONKS_STAT_IDS } from "../../../convex/football/sportmonks/sportmonksStats";
 import type { matchStatsState } from "../../../convex/schema";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
-import { MINUTE_MS } from "../../../convex/shared/time";
+import { MINUTE_MS, seasonStartYear } from "../../../convex/shared/time";
 import { recordedGw6, recordedMatch, type Gw6Payloads } from "../recorded/gw6.payloads";
 import { withScore } from "../recorded/season.payloads";
 import { fakeFeeds, heldMatch, KICKOFF, mergedHullEverton } from "./matchStats.harness";
@@ -95,7 +95,7 @@ export async function heldRecords(t: TestConvex) {
 /** Hull v Everton's records as the mapper gives them from `payloads`, held in `state`, each the
  *  Premier League's (S20.39). */
 export function recordsIn(payloads: Gw6Payloads, state: Infer<typeof matchStatsState>) {
-  return new Map(mergedHullEverton(payloads).map((record) => [record.playerCode, { ...record, state, competition: PREMIER_LEAGUE }]));
+  return new Map(mergedHullEverton(payloads).map((record) => [record.playerCode, { ...record, state, competition: PREMIER_LEAGUE, season: seasonStartYear(KICKOFF) }]));
 }
 
 /** Hull v Everton's commentary as the tick writes it from `match`, by default the full-time read. */

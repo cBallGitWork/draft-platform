@@ -93,12 +93,15 @@ export const matchStatsTables = {
   playerMatchStats: defineTable(
     playerMatchRecord.extend({
       state: matchStatsState,
-      competition,
+      competition: v.number(),
+      /** The year the match's season starts (shared/time.ts's `seasonStartYear` of its kickoff). */
+      season: v.number(),
     }),
   )
     .index("by_fixtureCode_and_playerCode", ["fixtureCode", "playerCode"])
-    // A player's matches, for his card (#381), whichever clubs he played them for.
-    .index("by_playerCode", ["playerCode"]),
+    // One season's matches of a player in one competition, for his card (#381), totals, points and
+    // stars, whichever clubs he played them for: his other seasons are never read (S20.42).
+    .index("by_playerCode_and_competition_and_season", ["playerCode", "competition", "season"]),
   matchStatsStatus: defineTable(matchStatsStatusFields)
     .index("by_fixtureCode", ["fixtureCode"])
     // The feeds page's matches still provisional past their window (spec/15).
@@ -113,21 +116,21 @@ export const matchStatsTables = {
   }).index("by_fixtureCode_and_playerCode", ["fixtureCode", "playerCode"]),
   matchStatsSyncs: defineTable(matchStatsSyncFields).index("by_competition", ["competition"]),
   /** Each player's records added up for a season (#373, seasonStats.ts), so Scouting sorts every
-   *  player by any stat without reading a season of records: one row a player and season, kept
-   *  in step as each record is written. `season` is the year it starts (shared/time.ts's
+   *  player by any stat without reading a season of records: one row a player, competition and
+   *  season (S20.42), kept in step as each record is written. `season` is the year it starts (shared/time.ts's
    *  `seasonStartYear` of the match's kickoff). */
-  playerSeasonStats: defineTable({ season: v.number(), playerCode: v.number(), stats: v.record(v.string(), v.number()) })
-    .index("by_season_and_playerCode", ["season", "playerCode"])
+  playerSeasonStats: defineTable({ competition: v.number(), season: v.number(), playerCode: v.number(), stats: v.record(v.string(), v.number()) })
+    .index("by_competition_and_season_and_playerCode", ["competition", "season", "playerCode"])
     // His newest season's, for his Scouting row (scouting/scoutingPlayers.ts, #1559).
-    .index("by_playerCode_and_season", ["playerCode", "season"]),
-  /** Each player's base points this season (#525, seasonPoints.ts), so Scouting lists every
-   *  player's season points without pricing a season of records: one row a player and season,
-   *  set afresh from his records whenever one is written. `points` holds the season's sum at each
+    .index("by_playerCode_and_competition_and_season", ["playerCode", "competition", "season"]),
+  /** Each player's base points in a season (#525, seasonPoints.ts), so Scouting lists every
+   *  player's season points without pricing a season of records: one row a player, competition and
+   *  season (S20.42), set afresh from his records whenever one is written. `points` holds the season's sum at each
    *  position (positionTables.ts's POSITIONS), as basePoints prices him there, so a change to his
    *  positions needs no re-pricing. `season` as playerSeasonStats'. */
-  playerSeasonPoints: defineTable({ season: v.number(), playerCode: v.number(), ...seasonSums }).index(
-    "by_season_and_playerCode",
-    ["season", "playerCode"],
+  playerSeasonPoints: defineTable({ competition: v.number(), season: v.number(), playerCode: v.number(), ...seasonSums }).index(
+    "by_competition_and_season_and_playerCode",
+    ["competition", "season", "playerCode"],
   ),
   /** What each team's counted players did in a final gameweek, added up (#800, spec/19 The stat
    *  race; teamSeasonStats.ts): its starters and the bench players who came on, as the gameweek

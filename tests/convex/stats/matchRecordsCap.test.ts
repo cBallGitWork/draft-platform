@@ -2,6 +2,7 @@ import { beforeEach, expect, test } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import { MATCH_RECORDS_MOST } from "../../../convex/stats/matchRecordReads";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
+import { completeRecord } from "../../support/convex/footballRows.harness";
 import { freshConvex, MADE_UP_CODES, ROWS_TO_THE_CAP, type TestConvex } from "../../support/convex/test.harness";
 
 // #1725: the stat writes read a match's records through matchRecordsOf, as the scorer and the
@@ -20,15 +21,7 @@ beforeEach(async () => {
   t = freshConvex(true);
   await t.run(async (ctx) => {
     for (let index = 0; index <= MATCH_RECORDS_MOST; index += 1) {
-      await ctx.db.insert("playerMatchStats", {
-        playerCode: MADE_UP_CODES + index,
-        fixtureCode: FIXTURE,
-        started: false,
-        played: false,
-        arrived: true,
-        stats: {},
-        state: "provisional",
-      });
+      await ctx.db.insert("playerMatchStats", { ...completeRecord(MADE_UP_CODES + index, FIXTURE, {}, { started: false, played: false }), state: "provisional" });
     }
   });
 }, ROWS_TO_THE_CAP.timeout);

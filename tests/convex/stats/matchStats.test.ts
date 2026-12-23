@@ -45,7 +45,7 @@ test("a finished match lands complete: a record for every named man", async () =
   });
   const { records, status } = await heldMatch(t);
   expect(status).toMatchObject({ state: "complete", fullTimeAt: FULL_TIME_READ, completeAt: FULL_TIME_READ });
-  const held = [...records.values()].map(({ _id, _creationTime, competition, ...record }) => record);
+  const held = [...records.values()].map(({ _id, _creationTime, competition, season, ...record }) => record);
   expect(held).toHaveLength(40);
   expect(held).toEqual(expect.arrayContaining(mergedHullEverton().map((record) => ({ ...record, state: "complete" }))));
 });

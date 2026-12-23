@@ -3,6 +3,7 @@ import { query, type QueryCtx } from "../_generated/server";
 import { turnsInHour } from "../gameweeks/hourAnswers";
 import { lastSeasonCopied, pastRowsOf } from "../pastSeasons/pastSeasonPoints";
 import { inForceAt, setOf, siteScoringByGameweek, siteVersions } from "../scoring/siteVersions";
+import { heldFixturesSeason } from "../shared/fixtures";
 import { managerOf } from "../shared/leagueAccess";
 import { clubsByCode, playerByCode } from "../shared/players";
 import { isWhole, MINUTES_STAT, statValue } from "../stats/matchRecords";
@@ -61,7 +62,8 @@ async function lastMatchesPlayed(ctx: QueryCtx, playerCode: number): Promise<{ t
   const setIn = await siteScoringByGameweek(ctx);
   const clubs = clubsByCode(ctx);
   const currentClub = (await playerByCode(ctx, playerCode))?.clubCode ?? null;
-  const played = (await seasonRecords(ctx, playerCode))
+  const heldSeason = await heldFixturesSeason(ctx);
+  const played = (heldSeason === null ? [] : await seasonRecords(ctx, playerCode, heldSeason))
     .filter(({ record }) => record.state !== "provisional" && isWhole(record) && (statValue(record, MINUTES_STAT) ?? 0) > 0)
     .toSorted((one, other) => (other.fixture.kickoff ?? 0) - (one.fixture.kickoff ?? 0))
     .slice(0, ROLE_CARD_MATCHES);

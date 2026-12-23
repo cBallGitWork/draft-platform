@@ -9,7 +9,7 @@ import { siteScoringAt } from "../scoring/siteVersions";
 import { everyLeague, takeAllOrThrow } from "../shared/cappedRead";
 import { logFailure } from "../shared/errors";
 import { premierLeagueOnly } from "../shared/competitions";
-import { fixtureByCode } from "../shared/fixtures";
+import { fixtureByCode, heldFixturesSeason } from "../shared/fixtures";
 import { isCurrent, playerByCode } from "../shared/players";
 import { readOnce } from "../shared/readOnce";
 import { sortedJson } from "../shared/sortedJson";
@@ -17,7 +17,7 @@ import { placeOf } from "../squads/squadPlace";
 import { PLAYERS_PAGE, SEASON_PLAYERS_MOST } from "../stats/matchRecords";
 import { playerRecords } from "../stats/seasonRecords";
 import { starsRow } from "./playerStars";
-import { perMatchUnder, ratedMatches, ratedRoles, starsFor, type RatedRecord } from "./stars";
+import { perMatchUnder, ratedMatches, ratedRoles, starsFor, STARS_WINDOW, type RatedRecord } from "./stars";
 import { LEAST_MATCHES_RATED, UNSURE, type Stars } from "./starsShape";
 import type { Area } from "../lineup/pitch";
 import type { Position } from "../positions/positionTables";
@@ -47,15 +47,16 @@ import type { ScoringSet } from "../scoring/scoringSet";
 // records can't be read is logged too, naming the repair, REFRESH_COMMAND:
 // npx convex run stars/starsRefresh:refreshAll '{"cursor":null}'
 //
-// Cost: a lock reads every record of its 40-odd players, prices each one's counted matches (at most
-// STARS_WINDOW) under his 2 to 24 roles, then reads every row to rank: about 700 small rows.
-// Every player's refresh reads every current player's records: about 700 × 38 at a season's end, in
-// PLAYERS_PAGE pages, then the players gone from the Premier League who still hold stars,
+// Cost: a lock reads its 40-odd players' records this season, and last season's for each who hasn't
+// STARS_WINDOW counted matches yet, never an earlier season's (S20.42), prices each one's counted
+// matches (at most STARS_WINDOW) under his 2 to 24 roles, then reads every row to rank: about 700
+// small rows. Every player's refresh reads the same of every current player's: about 700 × 76 at
+// most, in PLAYERS_PAGE pages, then the players gone from the Premier League who still hold stars,
 // PLAYERS_PAGE rows at a time. Both grow with players, roles a player is rated for and matches
 // (capped at STARS_WINDOW), and not with teams; the daily look for moved players reads every
 // current player's positions and row, and the records of only those it works out again; but each
-// gone player is looked for on every league's squads, so that part grows with gone players × leagues (the leagues read once a
-// transaction). A season-sized page and lock run in the tests (starsRefresh.season.test.ts);
+// gone player is looked for on every league's squads, so that part grows with gone players × leagues
+// (the leagues read once a transaction). A season-sized page and lock run in the tests (starsRefresh.season.test.ts);
 // Convex's real time limit on them is unmeasured on a deployment.
 
 /** How a lock whose records can't be read is put right: every player's stars worked out again. */
@@ -239,11 +240,14 @@ function starsKeeper(ctx: QueryCtx): (playerCode: number) => Promise<boolean> {
   };
 }
 
-/** Each player's row set afresh from his records and positions now, under today's scoring: his
+/** Each player's row set afresh from his records (`pricedRow`) and positions now, under today's scoring: his
  *  points per match under each role he is rated for, his stars kept until the ranking moves them.
  *  One with no counted match, no position, or gone from the Premier League with no squad holding
- *  him, holds no row. */
+ *  him, holds no row. While no match held has a kickoff there is no season to rate, so every row
+ *  stays as it is. */
 async function refreshPlayers(ctx: MutationCtx, playerCodes: readonly number[]): Promise<void> {
+  const season = await heldFixturesSeason(ctx);
+  if (season === null) return;
   const set = await siteScoringAt(ctx, Date.now());
   const positionsOf = await positionsNow(ctx, EVERY_LEAGUE);
   const keepsStars = starsKeeper(ctx);
@@ -252,7 +256,7 @@ async function refreshPlayers(ctx: MutationCtx, playerCodes: readonly number[]):
     const row = await starsRow(ctx, playerCode);
     let fields: Omit<Doc<"playerRoleStars">, "_id" | "_creationTime"> | null;
     try {
-      const priced = await pricedRow(ctx, playerCode, set, (await keepsStars(playerCode)) ? await positionsOf(playerCode) : [], kickoffOf);
+      const priced = await pricedRow(ctx, playerCode, season, set, (await keepsStars(playerCode)) ? await positionsOf(playerCode) : [], kickoffOf);
       const heldStars = (area: string, role: string) => row?.ratings.find((each) => each.area === area && each.role === role)?.stars ?? UNSURE;
       fields =
         priced === null
@@ -279,22 +283,29 @@ export function kickoffReader(ctx: QueryCtx): (fixtureCode: number) => Promise<n
 }
 
 /** His points per match under `set` for each role his `positions` rate, over his counted matches:
- *  null with no counted match or no role. Only the records of matches `counts` (all, unless given)
- *  are read. */
+ *  null with no counted match or no role. They are `season`'s and, until those fill STARS_WINDOW,
+ *  last season's too (spec/05 `S05.67`: "last season counts until this one fills in"); an earlier
+ *  season's are never read. Only matches `counts` (all, unless given) are counted. */
 export async function pricedRow(
   ctx: QueryCtx,
   playerCode: number,
+  season: number,
   set: ScoringSet,
   positions: readonly Position[],
   kickoffOf: (fixtureCode: number) => Promise<number | null>,
   counts: (fixtureCode: number, kickoff: number) => Promise<boolean> = async () => true,
 ): Promise<PricedRow | null> {
-  const dated: RatedRecord[] = [];
-  for (const record of await playerRecords(ctx, playerCode, "stars")) {
-    const kickoff = await kickoffOf(record.fixtureCode);
-    if (kickoff !== null && (await counts(record.fixtureCode, kickoff))) dated.push({ ...record, kickoff });
-  }
-  const matches = ratedMatches(dated);
+  const datedIn = async (year: number) => {
+    const dated: RatedRecord[] = [];
+    for (const record of await playerRecords(ctx, playerCode, year, "stars")) {
+      const kickoff = await kickoffOf(record.fixtureCode);
+      if (kickoff !== null && (await counts(record.fixtureCode, kickoff))) dated.push({ ...record, kickoff });
+    }
+    return dated;
+  };
+  const thisSeason = await datedIn(season);
+  const filled = ratedMatches(thisSeason).length >= STARS_WINDOW;
+  const matches = ratedMatches(filled ? thisSeason : [...thisSeason, ...(await datedIn(season - 1))]);
   const roles = ratedRoles(positions);
   if (matches.length === 0 || roles.length === 0) return null;
   return { matches: matches.length, ratings: roles.map(({ area, role, cell }) => ({ area, role, perMatch: perMatchUnder(matches, set, cell, role) })) };

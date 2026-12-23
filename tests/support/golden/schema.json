@@ -1917,9 +1917,11 @@
           ]
         },
         {
-          "indexDescriptor": "by_playerCode",
+          "indexDescriptor": "by_playerCode_and_competition_and_season",
           "fields": [
-            "playerCode"
+            "playerCode",
+            "competition",
+            "season"
           ]
         }
       ],
@@ -2021,7 +2023,13 @@
             "fieldType": {
               "type": "number"
             },
-            "optional": true
+            "optional": false
+          },
+          "season": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
           }
         }
       }
@@ -2444,16 +2452,18 @@
       "tableName": "playerSeasonStats",
       "indexes": [
         {
-          "indexDescriptor": "by_season_and_playerCode",
+          "indexDescriptor": "by_competition_and_season_and_playerCode",
           "fields": [
+            "competition",
             "season",
             "playerCode"
           ]
         },
         {
-          "indexDescriptor": "by_playerCode_and_season",
+          "indexDescriptor": "by_playerCode_and_competition_and_season",
           "fields": [
             "playerCode",
+            "competition",
             "season"
           ]
         }
@@ -2466,6 +2476,12 @@
       "documentType": {
         "type": "object",
         "value": {
+          "competition": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
           "season": {
             "fieldType": {
               "type": "number"
@@ -2500,8 +2516,9 @@
       "tableName": "playerSeasonPoints",
       "indexes": [
         {
-          "indexDescriptor": "by_season_and_playerCode",
+          "indexDescriptor": "by_competition_and_season_and_playerCode",
           "fields": [
+            "competition",
             "season",
             "playerCode"
           ]
@@ -2515,6 +2532,12 @@
       "documentType": {
         "type": "object",
         "value": {
+          "competition": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
           "season": {
             "fieldType": {
               "type": "number"
