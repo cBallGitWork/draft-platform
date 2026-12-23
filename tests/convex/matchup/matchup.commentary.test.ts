@@ -44,7 +44,11 @@ test("the commentary is the match's stored lines, the goal priced for its scorer
   if (commentary.kind !== "read") throw new Error(`the commentary wasn't read: ${commentary.reason}`);
   const scorerSlot = slotOf(team, HULL_SCORER);
   expect(commentary.delayed).toBe(true);
-  expect(commentary.lines.map((each) => each.text).slice(1)).toEqual([`64' GOAL ${scorer}`, "KO HUL v EVE"]);
+  expect(commentary.lines[1].text).toBe(`64' GOAL ${scorer}`);
+  // The kick-off line names both lineups' men in the match, the scorer among them.
+  expect(commentary.lines[2].text).toMatch(/^KO HUL v EVE: /);
+  expect(commentary.lines[2].text).toContain(scorer);
+  expect(commentary.lines[2].about).toEqual(expect.arrayContaining([HULL_SCORER, EVERTON_STARTERS[0].playerCode]));
   expect(commentary.lines[1].points).toBe(`+${MIDFIELD_GOAL}`);
   expect(commentary.lines[0].text).toMatch(/^FT HUL 1–2 EVE: /);
   expect(commentary.lines[0].text).toContain(`${scorer} ${scorerSlot.points}`);
