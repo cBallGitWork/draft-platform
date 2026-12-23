@@ -6,7 +6,7 @@
 
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { ListedPlayer } from "../../../convex/scouting/playersList";
 import { NO_FIGURES } from "../../../convex/scouting/playersOrder";
@@ -59,10 +59,14 @@ const openDraft = async (data: DraftData) => {
 const undoButton = () => screen.queryByRole("button", { name: new RegExp(`^${undoMyPickWords}`) });
 
 describe("the Undo button", () => {
+  // The clock stands still, so a slow run shows the time left it was given.
+  beforeEach(() => vi.useFakeTimers({ toFake: ["Date"] }));
+  afterEach(() => vi.useRealTimers());
+
   it("takes the Draft button's place, with the time left, and undoes the reader's own pick", async () => {
     const app = await openDraft({ draft: afterPick(7 * SECOND_MS) });
     const button = undoButton()!;
-    expect(button.textContent).toMatch(/^Undo0:0[67] left$/);
+    expect(button.textContent).toBe("Undo0:07 left");
     expect(screen.queryByRole("button", { name: draftPlayerWords(SAKA.name) })).toBeNull();
     await userEvent.click(button);
     expect(app.draft.changes.undoMyPick).toHaveBeenCalledWith(expect.anything());
@@ -89,7 +93,7 @@ describe("the Undo button", () => {
   it("runs on after the last pick, until the draft ends", async () => {
     const ending: DraftState = { status: "ending", startedAt: 0, rounds: 2, order: draftOrder, picksMade: 6, endsAt: Date.now() + 5 * SECOND_MS, pausedAt: undefined, ownPickBy: YOUR_TEAM };
     await openDraft({ draft: ending });
-    expect(undoButton()!.textContent).toMatch(/^Undo0:0[45] left$/);
+    expect(undoButton()!.textContent).toBe("Undo0:05 left");
   });
 
   it("leaves everyone else's Draft button saying every pick is made while the draft ends", async () => {
