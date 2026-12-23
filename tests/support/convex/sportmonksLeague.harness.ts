@@ -6,7 +6,7 @@ import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import type { RawFixture } from "../../../convex/football/sportmonks/sportmonksRaw";
 import { MINUTE_MS } from "../../../convex/shared/time";
 import { SM, sportmonksLiveRead } from "../recorded/sportmonks.payloads";
-import { HULL_SCORER, LEAGUE_KICKOFF, scoresLeague, type ScoresLeague } from "./gameweekScores.harness";
+import { holdHullAndEverton, HULL_SCORER, LEAGUE_KICKOFF, scoresLeague, type ScoresLeague } from "./gameweekScores.harness";
 import { EVERTON, HULL, HULL_EVERTON } from "./matchStats.harness";
 import { mcCowanSent, premierLeagueOn } from "./sportmonks.harness";
 import { BELLOUMI, DEWSBURY_HALL, TZOLAKIS } from "./teamPoints.harness";
@@ -37,9 +37,10 @@ export function liveRead(change: (raw: RawFixture) => void = () => {}): { data: 
   return read;
 }
 
-/** The scores league, its match one Sportmonks reads. */
+/** The scores league, both clubs held, its match one Sportmonks reads. */
 export async function readLeague(): Promise<ScoresLeague> {
   const league = await scoresLeague();
+  await holdHullAndEverton(league);
   await premierLeagueOn(league.t);
   await matchIs(league.t, { competition: PREMIER_LEAGUE });
   return league;

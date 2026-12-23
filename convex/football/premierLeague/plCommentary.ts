@@ -3,23 +3,9 @@
 // own CM-terse lines (spec/10, The commentary) are written from these by `commentary.ts`.
 // Men are matched through the bridge in `feedIds.ts`, on the match's own team sheets.
 
+import type { CommentaryLine } from "../commentary";
 import { matchPlayers, namedMen, type UnmatchedPlayer } from "../feedIds";
 import type { RawPlCommentaryLine, RawPlFixture } from "./premierLeague";
-
-export interface CommentaryLine {
-  /** The feed's id for the line: the same line keeps it from one read to the next. */
-  id: number;
-  /** The match minute, as the feed counts it: "45+2" is minute 45 and added minute 2. Both are
-   *  null on a line with no time (the lineups'). "Match ends" always says minute 1. */
-  minute: number | null;
-  addedMinute: number | null;
-  /** The feed's own: "goal", "secondyellow card" (docs/pl-commentary.md lists those seen). */
-  type: string;
-  text: string;
-  /** Each man the line names as FPL's code, in the feed's order, which gives his part (the
-   *  scorer, then the assister). Null for a man FPL does not list; he is in `unmatched`. */
-  playerCodes: (number | null)[];
-}
 
 /** "62" or "45+2". */
 const MINUTE_LABEL = /^(\d+)(?:\+(\d+))?$/;

@@ -107,14 +107,15 @@ export interface PricedLine extends VidiprinterLine {
 /** A line as a screen shows it, without what a caller added to it. */
 export const shownLine = ({ key, text, points }: VidiprinterLine): VidiprinterLine => ({ key, text, points });
 
-/** Which stat each man a line names moves, by the feed's type, in the order the line names them. */
+/** Which stat each man a line names moves, by the feed's type, in the order the line names them. The
+ *  assist rules can give a penalty or an own goal an assister too (spec/24 S24.5, S24.11). */
 const STATS_MOVED: Readonly<Record<string, readonly string[]>> = {
   [FEED_TYPE.goal]: [EVENT_STATS.goals, EVENT_STATS.assists],
-  [FEED_TYPE.penaltyGoal]: [EVENT_STATS.goals],
+  [FEED_TYPE.penaltyGoal]: [EVENT_STATS.goals, EVENT_STATS.assists],
   [FEED_TYPE.yellowCard]: [EVENT_STATS.yellowCards],
   [FEED_TYPE.secondYellow]: [EVENT_STATS.redCards],
   [FEED_TYPE.redCard]: [EVENT_STATS.redCards],
-  [FEED_TYPE.ownGoal]: [EVENT_STATS.ownGoals],
+  [FEED_TYPE.ownGoal]: [EVENT_STATS.ownGoals, EVENT_STATS.assists],
 };
 
 /** A half's minutes, and the break after the first, so a second-half line sorts after the first

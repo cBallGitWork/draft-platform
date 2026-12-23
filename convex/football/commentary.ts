@@ -6,7 +6,22 @@
 // is copied.
 
 import { figureWords } from "../shared/numberWords";
-import type { CommentaryLine } from "./premierLeague/plCommentary";
+
+/** One line of a match's commentary as its feed sends it, its men as the site's codes. */
+export interface CommentaryLine {
+  /** The feed's id for the line: the same line keeps it from one read to the next. */
+  id: number;
+  /** The match minute, as the feed counts it: "45+2" is minute 45 and added minute 2. Both are
+   *  null on a line with no time (the lineups'). "Match ends" always says minute 1. */
+  minute: number | null;
+  addedMinute: number | null;
+  /** The feed's own: "goal", "secondyellow card" (docs/pl-commentary.md lists those seen). */
+  type: string;
+  text: string;
+  /** Each man the line names as FPL's code, in the feed's order, which gives his part (the
+   *  scorer, then the assister). Null for a man FPL does not list; he is in `unmatched`. */
+  playerCodes: (number | null)[];
+}
 
 /** The match as the full-time line shows it: each club's short name ("ARS") and its goals. */
 export interface MatchHeader {
@@ -82,9 +97,11 @@ export const FEED_TYPE = {
 
 /** One line's names, by the part the feed's order gives each man (docs/pl-commentary.md). */
 type Named = (index: number) => string;
+/** What a line's words are written from, its men's names apart. */
+type LineSaid = Pick<CommentaryLine, "minute" | "addedMinute" | "type" | "playerCodes">;
 
 /** Each worded type's line after its minute. Kick-off and full time are written apart. */
-const WORDING: Readonly<Record<string, (man: Named, line: CommentaryLine) => string>> = {
+const WORDING: Readonly<Record<string, (man: Named, line: LineSaid) => string>> = {
   [FEED_TYPE.lineup]: () => "Line-ups out",
   [FEED_TYPE.end1]: () => "HT",
   [FEED_TYPE.start]: () => "Second half",
@@ -131,17 +148,28 @@ export function writeCommentary(stream: readonly CommentaryLine[], input: Commen
 
 function textOf(line: CommentaryLine, isKickOff: boolean, input: CommentaryInput): string | null {
   const { header } = input;
-  if (isKickOff) return `KO ${header.home} v ${header.away}`;
-  if (line.type === FEED_TYPE.matchEnds) return fullTime(input);
+  if (isKickOff) return kickOffWords(header);
+  if (line.type === FEED_TYPE.matchEnds) return fullTimeWords(header);
+  return lineWords(line, (index) => nameOf(line, index, input.nameByCode));
+}
+
+/** A line's words after its minute, each man named by `man` from his place in the line; null for a
+ *  type with no wording here. */
+export function lineWords(line: LineSaid, man: Named): string | null {
   const wording = WORDING[line.type];
   if (wording === undefined) return null;
-  const words = wording((index) => nameOf(line, index, input.nameByCode), line);
+  const words = wording(man, line);
   return line.minute === null ? words : `${minuteOf(line.minute, line.addedMinute)} ${words}`;
+}
+
+/** "KO ARS v CHE". */
+export function kickOffWords({ home, away }: Pick<MatchHeader, "home" | "away">): string {
+  return `KO ${home} v ${away}`;
 }
 
 /** "FT ARS 2–1 CHE": the score alone. Each league scores its own way (#421), so the points are the
  *  matchup's to add (withFullTimePoints). */
-function fullTime({ header }: CommentaryInput): string {
+export function fullTimeWords(header: MatchHeader): string {
   return `FT ${header.home} ${header.homeGoals}${SCORE_DASH}${header.awayGoals} ${header.away}`;
 }
 
@@ -158,7 +186,7 @@ export function minuteOf(minute: number, addedMinute: number | null): string {
 }
 
 /** A goal's assister is the second man it names; a first read can name only the scorer. */
-function withAssist(words: string, man: Named, line: CommentaryLine): string {
+function withAssist(words: string, man: Named, line: LineSaid): string {
   return line.playerCodes.length > 1 ? `${words}, assist ${man(1)}` : words;
 }
 

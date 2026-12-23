@@ -76,7 +76,7 @@ test("a read before kickoff, with no stats in it, leaves the held five", async (
   expect(await heldTeamStats(t)).toMatchObject(HULL_EVERTON_TEAM_STATS);
 });
 
-test("team stats that will not read are logged and on the team stats' row, the held five stand, and the points and commentary carry on", async () => {
+test("team stats that will not read are logged and on the team stats' row, the held five stand, and the points carry on", async () => {
   const errors = silenceConsoleError();
   const t = await withHullEverton();
   await tickAt(t, stageTime(MINUTE), stagedGw6(MINUTE));
@@ -90,7 +90,6 @@ test("team stats that will not read are logged and on the team stats' row, the h
     matches: [{ fixtureCode: HULL_EVERTON, ok: false, error: refusedError(TEAM_STATS_URL) }],
   });
   expect(await heldTeamStats(t)).toMatchObject(HULL_EVERTON_TEAM_STATS);
-  expect(await t.run((ctx) => ctx.db.query("matchCommentary").unique())).toMatchObject({ delayed: null });
 });
 
 test("a team stats row that can't be written is logged, and the tick carries on", async () => {

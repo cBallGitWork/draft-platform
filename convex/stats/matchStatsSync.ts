@@ -18,7 +18,6 @@ import { PL_FULL_TIME, readPlFixture, readPlFixtures, readPlPlayerStats, type Ra
 import { matchStatsSyncFields, syncTrigger, type matchSyncOutcome } from "../schema";
 import { writeScores } from "../football/matchScores";
 import { plScoreRead, readEach, type ScoreReads } from "../football/scoreReads";
-import { commentaryContext, delayCommentary, syncCommentary } from "../football/matchCommentary";
 import { syncTeamStats } from "../football/matchTeamStats";
 import { recordSideMatches, type SideMatches, type SideMatchOutcome } from "../admin/sideRuns";
 import { LIVE_TICK_FEEDS } from "./liveTicks";
@@ -102,8 +101,6 @@ export async function syncDue(ctx: ActionCtx, due: DueMatch[], readAt: number, b
   // match with the reason, not the whole run (#300).
   let seasons: Promise<PlSeasons> | undefined;
   let seasonList: Promise<GameweekReads["listed"]> | undefined;
-  // The live tick reads each match's commentary too (#43), after its points and apart from them.
-  const commentary = beforeFullTime === "live" ? commentaryContext(bootstrap, codeByOpta) : null;
   const matches: MatchOutcome[] = [];
   const waiting: number[] = [];
   const scores: ScoreReads = { reads: [], problems: [] };
@@ -141,7 +138,6 @@ export async function syncDue(ctx: ActionCtx, due: DueMatch[], readAt: number, b
         sides.thresholdSteps.push(...failed);
         await delayLivePoints(ctx, codes, readAt);
       }
-      if (commentary !== null) await delayCommentary(ctx, codes, message, readAt);
       continue;
     }
     for (const fixtureCode of codes) {
@@ -157,7 +153,6 @@ export async function syncDue(ctx: ActionCtx, due: DueMatch[], readAt: number, b
         if (beforeFullTime === "live") await delayLivePoints(ctx, [fixtureCode], readAt);
       }
       const listed = reads.listed.get(fixtureCode);
-      if (commentary !== null) await syncCommentary(ctx, fixtureCode, listed, commentary, readAt);
       // Its five team stats (#45) while it is live, and at full time, apart from its points.
       if (beforeFullTime === "live" || listed?.status === PL_FULL_TIME) sides.teamStats.push(await syncTeamStats(ctx, fixtureCode, listed));
     }

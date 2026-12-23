@@ -12,7 +12,6 @@ import { liveStatsTickFields, playerMatchRecord, sideMatchOutcome } from "../sch
 import { latestRuns } from "../shared/syncRuns";
 import { afterRunLogged } from "../admin/feedStatuses";
 import { storeThresholdSteps } from "../matchup/thresholdSteps";
-import { FULL_TIME_LINE_WAIT_MS, fullTimeLineMissing } from "../football/matchCommentary";
 import { anyLiveScores } from "../shared/liveScoreRows";
 
 // Issue #28: the stored side of the live poller. `liveStatsSync.tick` asks `due` which matches
@@ -21,9 +20,7 @@ import { anyLiveScores } from "../shared/liveScoreRows";
 
 /** What the tick reads at `now`, in one query (#1999): `live`, the matches being played, kicked off
  *  within the window and not yet complete. A match provisional after full time is still polled, so its
- *  last records land within the minute; and one complete is still polled for
- *  `FULL_TIME_LINE_WAIT_MS` after full time while the commentary it read lacks the full-time line,
- *  as "Match ends" can reach the stream after the status flips (#917). */
+ *  last records land within the minute. */
 export const due = internalQuery({
   args: { now: v.number() },
   returns: v.object({
@@ -55,9 +52,7 @@ export async function liveMatches(ctx: QueryCtx, now: number): Promise<LiveMatch
   for await (const { code, gameweek, kickoff, droppedAt } of kickedOff) {
     if (droppedAt !== undefined || gameweek === null || kickoff === null) continue;
     const status = await statusOf(ctx, code);
-    const awaitingFullTimeLine =
-      status?.state === "complete" && now - status.fullTimeAt < FULL_TIME_LINE_WAIT_MS && (await fullTimeLineMissing(ctx, code));
-    if (status === null || status.state === "provisional" || awaitingFullTimeLine) found.push({ fixtureCode: code, gameweek, kickoff });
+    if (status === null || status.state === "provisional") found.push({ fixtureCode: code, gameweek, kickoff });
   }
   return found;
 }

@@ -10,9 +10,10 @@ tests (`tests/support/recorded/commentary.payloads.ts`). The read is `readPlComm
 `commentaryLines` (`convex/football/premierLeague/premierLeague.ts`, `convex/football/premierLeague/plCommentary.ts`).
 Our own short lines are written from those by `writeCommentary` (`convex/football/commentary.ts`,
 #43); the live match's, kick-off to full time, are in
-`tests/support/golden/ipswich-forest.commentary.txt`. The live tick reads each live match's stream
-and stores those lines (`convex/football/matchCommentary.ts`), each with its minute, type and men,
-which the matchup sorts and prices them by (`convex/matchup/vidiprinter.ts`, #44).
+`tests/support/golden/ipswich-forest.commentary.txt`. No tick reads this stream now: a live
+match's lines are written from Sportmonks (#1426, `convex/football/sportmonks/sportmonksCommentary.ts`)
+under the types below, each with its minute, type and men, which the matchup sorts and prices them
+by (`convex/matchup/vidiprinter.ts`, #44), and this feed goes with #3459.
 
 ## Where
 

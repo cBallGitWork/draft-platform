@@ -15,10 +15,9 @@ import { DAY_MS, HOUR_MS, LINEUPS_OUT_BEFORE_KICKOFF_MS, MINUTE_MS } from "../..
 import { UNSEEN_LOOKBACK_MS } from "../../../../convex/stats/matchStatsDue";
 import { PREMIER_LEAGUE_TITLE } from "../../../../src/premierLeague/words";
 import { feedsAt } from "../../../support/convex/feeds.harness";
-import { insertClubs } from "../../../support/convex/footballRows.harness";
 import { GAMEWEEK, HULL_SCORER, readTable, LEAGUE_KICKOFF, type ScoresLeague } from "../../../support/convex/gameweekScores.harness";
 import { actingAs, ADMIN } from "../../../support/convex/leagues.harness";
-import { EVERTON_CLUB, HULL_CITY, HULL_EVERTON } from "../../../support/convex/matchStats.harness";
+import { HULL_EVERTON } from "../../../support/convex/matchStats.harness";
 import { fullTimeRead, PREMIER_LEAGUE, SCOTTISH, TOKEN } from "../../../support/convex/sportmonks.harness";
 import { asHullEverton, matchDelayedFrom, LEAGUE_LIVE_READ, liveRead, readLeague, statusOfMatch } from "../../../support/convex/sportmonksLeague.harness";
 import { BELLOUMI } from "../../../support/convex/teamPoints.harness";
@@ -227,7 +226,6 @@ test("#2002: with nothing due the cron calls nobody and writes no row, only each
 
 test("S05.7: a match marked abandoned whose score is still live past the tick's window is read until its score ends, its stats unwritten", async () => {
   await minuteTickAt(LEAGUE_LIVE_READ, liveRead());
-  await t.run((ctx) => insertClubs(ctx, [HULL_CITY, EVERTON_CLUB]));
   // The mark makes the gameweek final, which asks for its recap, and Claude isn't set up here.
   silenceConsoleError();
   await (await actingAs(t, ADMIN)).mutation(api.match.abandonedMatches.mark, { fixtureCode: HULL_EVERTON });
@@ -244,7 +242,6 @@ test("S05.7: a match marked abandoned whose score is still live past the tick's 
 
 test("S05.46: a match whose abandoned mark is taken back is read again, and its records written afresh", async () => {
   await minuteTickAt(FULL_TIME, fullTimeRead());
-  await t.run((ctx) => insertClubs(ctx, [HULL_CITY, EVERTON_CLUB]));
   silenceConsoleError();
   const admin = await actingAs(t, ADMIN);
   await admin.mutation(api.match.abandonedMatches.mark, { fixtureCode: HULL_EVERTON });

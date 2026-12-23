@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { codesByOpta } from "../../../../convex/football/feedIds";
-import { commentaryLines, type CommentaryLine } from "../../../../convex/football/premierLeague/plCommentary";
+import type { CommentaryLine } from "../../../../convex/football/commentary";
+import { commentaryLines } from "../../../../convex/football/premierLeague/plCommentary";
 import type { RawPlCommentaryLine } from "../../../../convex/football/premierLeague/premierLeague";
 import {
   COMMENTARY_MATCH,

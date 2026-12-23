@@ -58,8 +58,8 @@ recorded (`tests/support/recorded/commentary.payloads.ts`).
 Ipswich 1–1 Nott'm Forest (fixture 128999), recorded every 30 s by `scripts/record-match.mjs`
 and checked from Convex every 5 min with `football/feeds:commentaryCheck`. Convex's servers were
 answered at every check, and the live poller never failed. The commentary is not append-only
-(lines vanish and are reworded), so each read replaces what it shows: the live tick reads each
-live match's stream with its points and stores the written lines in `commentaryChunks`, counted
+(lines vanish and are reworded), so each read replaces what it shows. Sportmonks' live tick
+writes it now (#1426, below), and stores the written lines in `commentaryChunks`, counted
 from the oldest, so a new line rewrites only the newest chunk (#2004, `convex/football/commentaryChunks.ts`), delayed
 when a read fails or the stream trails the clock (`COMMENTARY_BEHIND_MINUTES`)
 (`convex/football/matchCommentary.ts`, #43). The timings and
@@ -164,9 +164,13 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   `convex/football/sportmonks/sportmonksPositionsSync.ts`), for each competition on the list that is
   on and marked `positionsRead` (#1427), files each played match's lineups once (`sportmonksLineupsRead`) and
   Sportmonks' label for each man into `playerPositions`, each competition's run a row in
-  `sportmonksPositionsSyncs`. Our commentary lines from a match's events are worded in
-  `convex/football/sportmonks/sportmonksCommentary.ts` (#1418), whose lines nothing shows yet; its
-  event type ids serve the assist and stats reads. Its two
+  `sportmonksPositionsSyncs`. Each Premier League match's commentary (#1418, #1426, S10.4) is written
+  by the live tick and late stats from the read its points come from: goals, cards, substitutions and
+  VAR from its events, by id (`convex/football/sportmonks/sportmonksCommentary.ts`, whose event type
+  ids serve the assist and stats reads too), the shots, fouls, corners and stoppages between from its
+  text commentary, known by Opta's wording (`sportmonksCommentLines.ts`), and the kick-off and full
+  time from the score. `matchCommentary.ts` stores them; a comment worded a new way is left out and
+  logged. Its two
   crons, the six-hourly run and the positions read, do nothing where `SPORTMONKS_API_TOKEN`
   isn't set (the live deployment), and its live tick is never scheduled there (#1999), nor where
   timed jobs are off (`TIMED_JOBS_ON`), so never on development (S20.23, #2936). Calls, per competition that is on,
@@ -235,10 +239,7 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   page shows it, once the code is live. It grows only while a match stays unread: one the feed never calls full time holds the fixtures' read at
   its kickoff until it is. The leagues' count changes none of it.
 - Live stats (#28): a tick every minute (`liveStatsSync.tick`) reads each match from kickoff
-  until it is complete, or four hours on; outside that window it reads no feed and writes no row. A complete match whose
-  commentary still lacks its full-time line is read on, whole, for up to `FULL_TIME_LINE_WAIT_MS`
-  after full time (the stream's lag allowance, `COMMENTARY_BEHIND_MINUTES`), as "Match ends" can
-  reach the stream after the status flips (#917).
+  until it is complete, or four hours on; outside that window it reads no feed and writes no row.
   A function rescheduling itself, not a cron, since the free plan ran out (#1995, #1999): a
   cron every minute cost one action and one indexed query a minute between matches too, about
   43,000 calls a month for each live tick. Each tick schedules the next a minute on while it had
@@ -255,7 +256,7 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   Each tick that found a match live is a row in `liveStatsTicks`, failed or not
   ([docs/pl-match-stats.md](docs/pl-match-stats.md#during-a-match)). Inside: FPL's ~1.8 MB
   bootstrap and about 40 Premier League reads per match, each tick: its sheets, each named
-  man's stats, its commentary with the sheets again, and its five team stats (#45) in one read,
+  man's stats, and its five team stats (#45) in one read,
   kept as one row a match in `matchTeamStats` (`convex/football/matchTeamStats.ts`).
   Team sheets are Sportmonks' (#1426, `convex/football/sportmonks/sportmonksTeamSheets.ts`): in the
   hour before a Premier League kickoff its live tick reads every match due in one `fixtures/multi`

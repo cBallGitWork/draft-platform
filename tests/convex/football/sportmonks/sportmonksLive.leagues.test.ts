@@ -11,10 +11,9 @@ import { SPORTMONKS_TOKEN_ENV } from "../../../../convex/football/sportmonks/spo
 import { SM_STATE, type RawFixture } from "../../../../convex/football/sportmonks/sportmonksRaw";
 import { MINUTE_MS } from "../../../../convex/shared/time";
 import { outcomesOf } from "../../../support/convex/feeds.harness";
-import { insertClubs } from "../../../support/convex/footballRows.harness";
 import { annsScoredGame, DEADLINE, GAMEWEEK, HULL_SCORER, HULL_STARTERS, HULL_BENCH, type ScoresLeague } from "../../../support/convex/gameweekScores.harness";
 import { actingAs, addManagers, ADMIN, adminCreatesLeague, BOB, CAT } from "../../../support/convex/leagues.harness";
-import { EVERTON_CLUB, HULL_CITY, HULL_EVERTON } from "../../../support/convex/matchStats.harness";
+import { HULL_EVERTON } from "../../../support/convex/matchStats.harness";
 import { fullTimeRead, SCOTTISH, TOKEN } from "../../../support/convex/sportmonks.harness";
 import { asHullEverton, matchDelayedFrom, LEAGUE_LIVE_READ, liveRead as live, matchIs, readLeague, statusOfMatch } from "../../../support/convex/sportmonksLeague.harness";
 import { elapse, silenceConsoleError, type TestConvex } from "../../../support/convex/test.harness";
@@ -149,7 +148,6 @@ test("S20.39: a Scottish match alone scores no league and has no threshold row, 
 test("S05.7: a match the admin marks abandoned mid-play is read until Sportmonks says it is over, its score ending as not played", async () => {
   const { t } = await readLeague();
   await sportmonksTickAt(t, LEAGUE_LIVE_READ, live());
-  await t.run((ctx) => insertClubs(ctx, [HULL_CITY, EVERTON_CLUB]));
   // The mark makes the gameweek final, which asks for its recap, and Claude isn't set up here.
   silenceConsoleError();
   await (await actingAs(t, ADMIN)).mutation(api.match.abandonedMatches.mark, { fixtureCode: HULL_EVERTON });

@@ -24,8 +24,8 @@ import live from "../../support/recorded/pl-live-match.json";
 
 // Ipswich v Nott'm Forest's commentary, recorded live on 23 Oct 2026, replayed read by read into
 // the store the live tick writes (#43): each read replaces the match's lines, a stalled stream is
-// recorded as delayed, and a screen reads the lines back. The tick's own part, on Hull v Everton,
-// is in tests/convex/stats/liveStats.commentary.test.ts.
+// recorded as delayed, and a screen reads the lines back. The tick's own part
+// is in tests/convex/football/sportmonks/sportmonksLive.commentary.test.ts.
 
 const IPSWICH_FOREST = fixtureCodeIn(recordedLiveSheets())!;
 const CLUBS = { home: "IPS", away: "NFO" };

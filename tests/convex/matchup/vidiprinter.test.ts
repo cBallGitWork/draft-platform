@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { writeCommentary } from "../../../convex/football/commentary";
+import { FEED_TYPE, writeCommentary } from "../../../convex/football/commentary";
 import { codesByOpta } from "../../../convex/football/feedIds";
 import { commentaryLines } from "../../../convex/football/premierLeague/plCommentary";
 import type { Cell } from "../../../convex/lineup/pitch";
@@ -175,6 +175,12 @@ test("an own goal is priced like a card: the set's own-goal points", () => {
   players.set(CODE.murillo, { ...PLAYERS.get(CODE.murillo)!, inMatch: new Map([[IPSWICH_FOREST, played({ own_goals: 1 }, -1)]]) });
   const line = vidiprinter([{ ...MATCH, lines: [ownGoal, ...STORED] }], players, FIRST_SCORING as ScoringSet).find((each) => each.text === ownGoal.text);
   expect(line?.points).toBe("−2");
+});
+
+test.each([[FEED_TYPE.penaltyGoal, "S24.5"], [FEED_TYPE.ownGoal, "S24.11"]])("a %s the assist rules gave an assister shows his points too (%s)", (type, _) => {
+  const goal = { sourceId: 902, text: "77' GOAL", minute: 77, addedMinute: 0, type, playerCodes: [CODE.enciso, CODE.munoz] };
+  const line = vidiprinter([{ ...MATCH, lines: [goal] }], PLAYERS, FIRST_SCORING as ScoringSet).find((each) => each.text === goal.text);
+  expect(line?.points).toBe("Muñoz +3");
 });
 
 test("S14.27 a second yellow's line costs the red less the first yellow's: −1 then −2, −3 in all", () => {

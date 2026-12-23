@@ -13,7 +13,6 @@ import { gameweekEnd } from "../../../../convex/gameweeks/gameweekEnd";
 import { matchWords, unabandonedSubject } from "../../../../convex/mail/letterWords";
 import { LIVE_WINDOW_MS } from "../../../../convex/shared/dueMatches";
 import { DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS } from "../../../../convex/shared/time";
-import { insertClubs } from "../../../support/convex/footballRows.harness";
 import { HULL_SCORER, LEAGUE_KICKOFF, type ScoresLeague } from "../../../support/convex/gameweekScores.harness";
 import { actingAs, ADMIN, COMMISSIONER } from "../../../support/convex/leagues.harness";
 import { EVERTON_CLUB, HULL_CITY, HULL_EVERTON } from "../../../support/convex/matchStats.harness";
@@ -51,7 +50,6 @@ describe("a match read as it is played", () => {
     vi.stubEnv(SPORTMONKS_TOKEN_ENV, TOKEN);
     league = await readLeague();
     ({ t } = league);
-    await t.run((ctx) => insertClubs(ctx, [HULL_CITY, EVERTON_CLUB]));
     // A mark makes the gameweek final, which asks for its recap, and Claude isn't set up here.
     silenceConsoleError();
   });
