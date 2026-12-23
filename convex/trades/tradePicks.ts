@@ -102,10 +102,8 @@ export async function pickHolders(
 
 /** Refuses accepting the offer while one of its picks is in another trade under review. */
 export async function checkPicksFree(ctx: QueryCtx, offer: Doc<"tradeOffers">): Promise<void> {
-  const picks = picksIn(offer);
-  if (picks.length === 0) return;
   const reviewed = (await leagueOffers(ctx, offer.leagueId)).filter((each) => each.review !== undefined && each._id !== offer._id);
-  for (const pick of picks) {
+  for (const pick of picksIn(offer)) {
     if (reviewed.some((each) => picksIn(each).some((other) => samePick(pick, other)))) refuse(pickTradeRefusals.held(await pickName(ctx, pick)));
   }
 }

@@ -190,6 +190,15 @@ describe("every reason a pick is refused", () => {
       setUp: ({ start }) => start(),
       refused: async ({ pick }) => [() => pick(ANN, M1), pickRefusals.breaksSquadRules(`Player ${M1}`)],
     },
+    leavesOthersShort: {
+      // A keeper each and three keepers for the three teams: Cat, who has hers, wants another.
+      squad: { ...TWO_A_SIDE, minimumByArea: { ...NO_AREA_MINIMUMS, goalkeeper: 1 } },
+      setUp: async ({ start, pickAndWait }) => {
+        await start();
+        for (const [email, code] of [[ANN, M1], [BOB, M2], [CAT, K1]] as const) await pickAndWait(email, code);
+      },
+      refused: async ({ pick }) => [() => pick(CAT, K2), pickRefusals.leavesOthersShort(`Player ${K2}`)],
+    },
     undoing: {
       setUp: async ({ start, pick }) => {
         await start();

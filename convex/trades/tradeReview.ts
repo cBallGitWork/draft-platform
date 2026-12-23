@@ -17,7 +17,7 @@ import {
   type TradeFailed,
   type TradeWords,
 } from "../mail/tradeLetterWords";
-import type { LeagueDeadlines } from "../gameweeks/deadline";
+import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { isAdmin, managerOf, memberOf, refuse, teamIn } from "../shared/leagueAccess";
 import { joinAnother } from "../squads/joinSquad";
 import { placeOf } from "../squads/squadPlace";
@@ -53,11 +53,10 @@ export const reviewRefusals = {
 /** `review` as its letters name the one who may block it: by their byline, never their email (S16.11). */
 const named = (review: ReviewWords): ReviewWords => (review.kind === "veto" ? { ...review, by: bylineOf(review.by) } : review);
 
-/** The accepted offer goes into review, or through at once with none. `deadlines` is the league's,
- *  as its caller has read them. */
-export async function startReview(ctx: MutationCtx, offer: Doc<"tradeOffers">, deadlines: LeagueDeadlines, acceptedBy: string): Promise<void> {
+/** The accepted offer goes into review, or through at once with none. */
+export async function startReview(ctx: MutationCtx, offer: Doc<"tradeOffers">, acceptedBy: string): Promise<void> {
   const league = await leagueOf(ctx, offer.leagueId);
-  const review = await reviewerOf(ctx, league, offer, deadlines, Date.now());
+  const review = await reviewerOf(ctx, league, offer, await leagueDeadlines(ctx, league._id), Date.now());
   const reviewers = review === null ? [] : await reviewersOf(ctx, offer, review);
   // A vote nobody may cast goes through at once, as with no review (Craig, 11 Nov 2026, on #1607).
   if (review === null || reviewers.length === 0) {

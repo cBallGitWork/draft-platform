@@ -39,7 +39,7 @@ export const againstInUseWords = (difference: number, inUse: string, matches: nu
 
 /** His season for the role's stats, per 90 and ranked: who he is ranked against isn't settled yet
  *  (the approved role card's README, Interaction notes). */
-export const seasonStatsPlaceholder = "His season stats for this role, per 90 and ranked, show here once we settle who he's ranked against";
+export const seasonStatsPlaceholder = "His season stats for this role, per 90 and ranked: to come";
 export const whereHeMovesWords = "Where he moves";
 
 /** His matches under the previewed role. */

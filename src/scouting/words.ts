@@ -20,7 +20,7 @@ import {
   TACKLES_WON,
 } from "../../convex/scoring/statKeys";
 import { runNameWords, type FirstRun } from "../myTeam/claims/words";
-import { AREA_PLAYER_WORDS, bottomBidsFirstWords, lastSeasonPointsColumn, PLAYERS_TITLE, STAT_WORD, statNames, underSiteScoringWords } from "../shared/words";
+import { AREA_PLAYER_WORDS, bottomBidsFirstWords, lastSeasonPointsColumn, placeWords, PLAYERS_TITLE, STAT_WORD, statNames, underSiteScoringWords } from "../shared/words";
 import { afterLastMatchWords, gameweekShort, seasonShortWords, weekdayTimeWords } from "../shared/when/words";
 import type { HeldByFilter, Period } from "./seam";
 
@@ -175,7 +175,7 @@ export const PER90_STAT_NAMES: Readonly<Record<string, string>> = {
 };
 export const versusWords = (area: Area) => `vs ${AREA_PLAYER_WORDS[area]}`;
 /** A percentile bar's hover and name: the figure it draws. */
-export const percentileLabel = (percentile: number, area: Area) => `${percentile} percentile ${versusWords(area)}`;
+export const percentileLabel = (percentile: number, area: Area) => `${placeWords(percentile)} percentile ${versusWords(area)}`;
 /** Why a player has no percentile: too few minutes to be ranked. */
 export const notRankedWords = `Not ranked until ${RANKED_MINUTES} minutes`;
 export const loadingPer90Words = "Loading his figures per 90…";
