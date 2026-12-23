@@ -11,7 +11,7 @@ import { tabTitle } from "../frame/words";
 import type { FeedbackSeam } from "../feedback/seam";
 import { LeagueSwitcher } from "../frame/topBar/LeagueSwitcher";
 import { SignOut } from "../frame/topBar/SignOut";
-import type { TopBarState } from "../frame/topBar/topBarState";
+import { useTopBar } from "../frame/topBar/heldTopBar";
 import type { GameweeksSeam } from "../gameweeks/seam";
 import type { GuideSeam } from "../guide/seam";
 import type { HomeSeam } from "../home/seam";
@@ -54,7 +54,6 @@ export type ShellContext = {
   leagues: LeaguesSeam;
   mail: MailSeam;
   joining: JoiningSeam;
-  topBar: TopBarState;
   gameweeks: GameweeksSeam;
   squads: SquadsSeam;
   scoring: ScoringSeam;
@@ -100,7 +99,8 @@ export const titled = (page: string) => () => ({ meta: [{ title: tabTitle(page) 
 
 /** The app's frame for someone in a league: the menu, its Rules opening the league's settings
  *  (S03.12), the top bar and the league switcher. */
-function LeagueFrame({ context: { session, topBar, auth, leagues, patches, draft } }: { context: ShellContext }) {
+function LeagueFrame({ context: { session, auth, leagues, patches, draft } }: { context: ShellContext }) {
+  const topBar = useTopBar();
   const leagueSwitcher = <LeagueSwitcher session={session} switchLeague={leagues.switchLeague} leaveLeague={leagues.leaveLeague} />;
   const banner = <PatchBanner seam={patches} />;
   if (!(session.signedIn && session.currentLeagueId !== null)) {
@@ -191,10 +191,11 @@ export const leaguePagesRoute = createRoute({
   },
   component: function LeaguePages() {
     const context = leaguePagesRoute.useRouteContext();
+    const { unreadMail } = useTopBar();
     return context.session.signedIn && context.session.inLeague ? (
       <LeagueFrame context={context} />
     ) : (
-      <LeaguelessFrame unreadMail={context.topBar.unreadMail} onSignOut={context.auth.signOut} banner={<PatchBanner seam={context.patches} />} />
+      <LeaguelessFrame unreadMail={unreadMail} onSignOut={context.auth.signOut} banner={<PatchBanner seam={context.patches} />} />
     );
   },
   errorComponent: FrameFailed,

@@ -124,6 +124,7 @@ function moveOf({ _id, _creationTime, at, event }: Row): NewsMove {
   const done = { at, filed: _creationTime, kind: event.kind, teamId: event.teamId, teamName: event.teamName, fromTeamId: null, fromTeamName: null };
   switch (event.kind) {
     case "playerAssigned":
+    case "playerDrafted":
       return { ...done, joined: player, left: null, toWaivers: null };
     case "playerMoved":
       return { ...done, joined: player, left: null, toWaivers: null, fromTeamId: event.fromTeamId, fromTeamName: event.fromTeamName };

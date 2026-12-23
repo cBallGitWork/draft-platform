@@ -75,6 +75,38 @@ describe("the matchup's Stats view", () => {
     expect(rowsOf("Kroos Control").slice(1)).toEqual([["ST", "Wood", "67", "Assist", "3"]]);
   });
 
+  it("S10.14: a sub who came on is listed with the men who count, and the man he replaced is not", async () => {
+    const off = slot("Saka", { area: "attack", status: finished, points: 0, counts: false, autoSub: { kind: "off", playerCode: WOOD.playerCode, playerName: "Wood" } });
+    const on = { ...WOOD, autoSub: { kind: "on" as const, playerCode: off.playerCode, playerName: "Saka" } };
+    openMatchup({
+      matchup: headToHead({
+        kind: "scored",
+        team: teamSide("Saka Potatoes", [HAALAND, off], [on, SANCHEZ], 14),
+        opponent: teamSide("Kroos Control", [HAALAND], [], 11),
+        stats: [GOALS, ASSISTS],
+      }),
+    });
+    await screen.findByRole("table", { name: statsTableLabel("Saka Potatoes") });
+    const listed = rowsOf("Saka Potatoes").slice(1).map((cells) => cells[1] ?? cells[0]);
+    expect(listed.slice(0, 3)).toEqual(["Haaland MCI", "Wood", statsBenchWords]);
+    expect(listed.slice(3).toSorted()).toEqual(["Saka", "Sanchez"]);
+  });
+
+  it("S10.14: a sub on for a man who has left the squad is listed once, with the men who count", async () => {
+    const on = { ...WOOD, autoSub: { kind: "on" as const, playerCode: 999, playerName: "Gone" } };
+    openMatchup({
+      matchup: headToHead({
+        kind: "scored",
+        team: teamSide("Saka Potatoes", [HAALAND], [on, SANCHEZ], 14),
+        opponent: teamSide("Kroos Control", [HAALAND], [], 11),
+        stats: [GOALS, ASSISTS],
+      }),
+    });
+    await screen.findByRole("table", { name: statsTableLabel("Saka Potatoes") });
+    const listed = rowsOf("Saka Potatoes").slice(1).map((cells) => cells[1] ?? cells[0]);
+    expect(listed).toEqual(["Haaland MCI", "Wood", statsBenchWords, "Sanchez"]);
+  });
+
   it("S10.17: the Every stat switch shows the full table, a column per stat with his role's points", async () => {
     openMatchup({ matchup: scored() });
     await screen.findByRole("table", { name: statsTableLabel("Saka Potatoes") });

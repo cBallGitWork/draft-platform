@@ -55,10 +55,10 @@ export async function ownerOf(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<(
 
 /** The squad moves of one player outside a trade, which both lists below hold: a new one must be
  *  added here, or the screens and the Transactions tab miss it. */
-export const PLAYER_MOVES = ["playerAssigned", "playerMoved", "playerReleased", "playerDropped", "playerClaimed", "playerPickedUp"] as const;
+export const PLAYER_MOVES = ["playerAssigned", "playerDrafted", "playerMoved", "playerReleased", "playerDropped", "playerClaimed", "playerPickedUp"] as const;
 
 /** The league events that change a squad. A commissioner assigns, moves and releases players
- *  (#31), a manager drops them (#1197) and picks up free agents (#1199), and a waiver run gives
+ *  (#31), a team drafts them (#1090), a manager drops them (#1197) and picks up free agents (#1199), and a waiver run gives
  *  them for a claim (#1198), and a trade moves them (#383). */
 export const SQUAD_MOVES = [...PLAYER_MOVES, "playerTraded"] as const;
 

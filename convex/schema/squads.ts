@@ -28,9 +28,13 @@ export const tradedSide = v.object({
 });
 export type TradedSide = Infer<typeof tradedSide>;
 
-/** What assigning players files for Mail. */
+/** What each change to a squad files: a letter in Mail too, except where its kind says not. */
 export const squadEvents = [
+  /** The commissioner put him on the team. Draft picks made before `playerDrafted` filed this too. */
   v.object({ kind: v.literal("playerAssigned"), ...playerOnTeam }),
+  /** The team drafted him (spec/04, The picks), whoever made the pick: its manager, the draft or
+   *  the commissioner. It files no letter. */
+  v.object({ kind: v.literal("playerDrafted"), ...playerOnTeam }),
   v.object({ kind: v.literal("playerMoved"), ...playerOnTeam, fromTeamId: v.id("teams"), fromTeamName: v.string() }),
   v.object({ kind: v.literal("playerReleased"), ...playerOnTeam, gone }),
   /** His manager dropped him (spec/08, #1197): onto waivers, or straight back to the free agents

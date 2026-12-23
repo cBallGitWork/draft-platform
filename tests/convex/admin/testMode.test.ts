@@ -8,7 +8,8 @@ import { tablesKeyedToLeague } from "../../../convex/leagues/leagueDeletion";
 import { draftSteps, midfielder } from "../../support/convex/draft.harness";
 import { ARSENAL, insertClubs, insertPlayers } from "../../support/convex/footballRows.harness";
 import { aRowInEveryTable, leagueWithPeople, rowsKeyedTo } from "../../support/convex/leagueDeletion.harness";
-import { ANN, BOB, teamsIn } from "../../support/convex/leagues.harness";
+import { addManagers, ANN, BOB, teamsIn } from "../../support/convex/leagues.harness";
+import { giveDeadlineRule } from "../../support/convex/leagueRules.harness";
 import { noKickoffRefusal, noSuchGameweek } from "../../../convex/gameweeks/usedGameweeks";
 import { E2E_FUNCTIONS_SETTING } from "../../../convex/outbound/deploymentSettings";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
@@ -92,6 +93,19 @@ test("S20.26: next deadline brings the next gameweek to its deadline now, so it 
   expect(await deadlineOf14()).toBe(now);
   expect(await passedDeadlines()).toEqual([{ gameweek: 14, deadline: now }]);
   expect((await kickoffs())[0]).toEqual([141, now + 15 * MINUTE_MS]);
+});
+
+test("S20.26: next deadline begins the gameweek in a league just made whose own deadline is earlier than the default's", async () => {
+  await giveDeadlineRule(t, leagueId, 90);
+  await addManagers(t, leagueId, [ANN, BOB]);
+  vi.advanceTimersByTime(MINUTE_MS);
+  const now = Date.now();
+  expect(await nextDeadline()).toBe(14);
+
+  // 90 minutes before a kick-off 15 minutes away would fall before the league was made.
+  expect(await passedDeadlines()).toEqual([{ gameweek: 14, deadline: now }]);
+  const [played] = await t.run((ctx) => ctx.db.query("playedFixtures").collect());
+  expect(played).toMatchObject({ gameweek: 14, fixtures: [expect.anything()] });
 });
 
 test("S20.26: next deadline passes over a gameweek with no kickoff time, and is refused once every one has begun", async () => {

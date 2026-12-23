@@ -10,7 +10,7 @@ import { isListedMove, type ListedKind, newestFirst, PLAYER_MOVES } from "./squa
 
 // My team's Transactions tab (#366; spec/12, My team's tabs: "the team's claims, drops, trades and
 // commissioner assignments, newest first, from the same events Mail files"): the commissioner's
-// assignments, moves and releases (#31), the manager's drops (#1197) and free agent pickups
+// assignments, moves and releases (#31), the team's draft picks (#1090), the manager's drops (#1197) and free agent pickups
 // (#1199), the claims a waiver run gives the team (#1198), and each trade that went through as one
 // (#383, #1491). Trades made before #1491 filed their players as moves, and still show as moves.
 
@@ -34,6 +34,7 @@ const TEAM_FIELDS = [
 
 const transactionKind = v.union(
   v.literal("assigned"),
+  v.literal("drafted"),
   v.literal("movedIn"),
   v.literal("movedOut"),
   v.literal("released"),
@@ -42,7 +43,7 @@ const transactionKind = v.union(
   v.literal("pickedUp"),
 );
 
-const kindOf = { playerAssigned: "assigned", playerReleased: "released", playerDropped: "dropped", playerClaimed: "claimed", playerPickedUp: "pickedUp" } as const;
+const kindOf = { playerAssigned: "assigned", playerDrafted: "drafted", playerReleased: "released", playerDropped: "dropped", playerClaimed: "claimed", playerPickedUp: "pickedUp" } as const;
 
 /** Who did it: an email, or the admin's byline, as Mail's letter names them; and whether it was the
  *  caller, whom the tab names "You". */

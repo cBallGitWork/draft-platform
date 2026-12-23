@@ -211,7 +211,7 @@ describe("the commissioner's pick for a team", () => {
 
     expect(await squad(teams[0])).toEqual([P1]);
     expect(await timeouts()).toBeNull();
-    expect(await eventsIn(t, leagueId)).toEqual(expect.arrayContaining([expect.objectContaining({ kind: "playerAssigned", playerCode: P1, by: COMMISSIONER })]));
+    expect(await eventsIn(t, leagueId)).toEqual(expect.arrayContaining([expect.objectContaining({ kind: "playerDrafted", playerCode: P1, by: COMMISSIONER })]));
     expect(await subjects()).toContain(`Player ${P1} was picked for ${(await read())?.order?.[0]?.name}`);
     expect(await read()).toMatchObject({ onTheClock: { pick: 2, teamId: teams[1] } });
   });

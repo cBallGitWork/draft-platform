@@ -27,12 +27,12 @@ export function onPitch({ lineup: { starters, bench } }: TeamSide): OnPitch[] {
 }
 
 /** The bench row, in bench order: each bench player not on, and in a sub's place the starter he
- *  came on for, "Off" (the approved picture). */
-function offPitch({ lineup: { starters, bench } }: TeamSide): TileMan[] {
-  return bench.map((slot) => {
-    if (slot.autoSub?.kind !== "on") return slot;
+ *  came on for, "Off" (the approved picture); no one, where that starter has left the squad. */
+export function offPitch({ lineup: { starters, bench } }: TeamSide): TileMan[] {
+  return bench.flatMap((slot) => {
+    if (slot.autoSub?.kind !== "on") return [slot];
     const { playerCode } = slot.autoSub;
-    return starters.find((starter) => starter.playerCode === playerCode && starter.autoSub?.kind === "off") ?? slot;
+    return starters.filter((starter) => starter.playerCode === playerCode && starter.autoSub?.kind === "off");
   });
 }
 

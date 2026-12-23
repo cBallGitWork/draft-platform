@@ -74,6 +74,13 @@ describe("News", () => {
     expect(app.path()).toBe(HOME_NEWS_PATH);
   });
 
+  it("says a draft pick was drafted, never given by the commissioner", async () => {
+    withHome({ squadMoves: [{ at: Date.now(), kind: "playerDrafted", playerName: "Saka", teamName: "Ann's", fromTeamName: null }] });
+    const [row] = within(await panel(NEWS_PANEL_TITLE)).getAllByRole("listitem");
+    expect(row.firstChild?.firstChild?.textContent).toBe("Drafted");
+    expect(row.lastChild?.textContent).toBe("Ann's drafted Saka");
+  });
+
   it("lists a trade as one line naming both sides, a pick by the team whose pick it is (#1491)", async () => {
     withHome({
       squadMoves: [
