@@ -4,7 +4,7 @@ import type { LetterKind } from "../../../convex/mail/letterShape";
 import { adminByline, startingName } from "../../../convex/mail/letterWords";
 import { HELD_FIRST_RULES, changeEveryRules } from "../../support/convex/leagueRules.harness";
 import { draftSteps, SHORT_PICK_SECONDS } from "../../support/convex/draft.harness";
-import { ADMIN, ANN, BOB, COMMISSIONER, CO_COMMISSIONER, actingAs, freshLeague, teamName, type TestConvex } from "../../support/convex/leagues.harness";
+import { ADMIN, ANN, BOB, COMMISSIONER, CO_COMMISSIONER, TEAM_1, actingAs, freshLeague, teamName, type TestConvex } from "../../support/convex/leagues.harness";
 import { tradeLeague, ANNS_FIRST_DROP, SAKA } from "../../support/convex/trades.harness";
 
 // Who a letter is from (S16.13; Craig, 10 Dec 2026, on #2969): the team that acted, whoever runs
@@ -53,6 +53,12 @@ describe("S16.13: a letter about what a team did is from that team", () => {
     const { t, teams } = await freshLeague({ managers: [ANN, BOB] });
     await (await actingAs(t, ANN)).mutation(api.leagues.teams.rename, { teamId: teams[0], name: "Rovers XI" });
     expect(await newestSender(t, BOB)).toEqual({ by: "team", name: "Rovers XI", manager: startingName(ANN) });
+  });
+
+  test("a manager leaving writes from the team he left", async () => {
+    const { t, leagueId } = await freshLeague({ managers: [ANN, BOB] });
+    await (await actingAs(t, ANN)).mutation(api.leagues.teams.leave, { leagueId });
+    expect(await newestSender(t, BOB)).toMatchObject({ by: "team", name: TEAM_1 });
   });
 
   test("a trade offer is from the offering team, its accept from the team accepting, the veto from the commissioner", async () => {

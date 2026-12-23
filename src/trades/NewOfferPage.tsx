@@ -32,6 +32,8 @@ import {
   noPartnerWords,
   noTeamWords,
   onePickEachWords,
+  partnerCantTradeWords,
+  pickPartnerWords,
   sendCounterWords,
   sendOfferWords,
   shutWords,
@@ -131,6 +133,15 @@ function NewOffer({
     start?.teamId ?? partners[0]?.teamId ?? null,
   );
   const partner = partners.find((team) => team.teamId === partnerId) ?? null;
+  // Why no squad of theirs shows: the counter's team, or the one chosen, went on the auto team, or
+  // every other team is on it.
+  const counterTeam = view.teams.find((team) => team.teamId === counter?.teamId);
+  const whyNoPartner =
+    counterTeam !== undefined
+      ? partnerCantTradeWords(counterTeam.teamName)
+      : partners.length === 0
+        ? noPartnerWords
+        : pickPartnerWords;
   const ticks = useOfferTicks(start ?? { gives: [], gets: [] }, { mine, theirs: partner });
   const [note, setNote] = useState("");
   const change = useChange();
@@ -197,7 +208,7 @@ function NewOffer({
           }
         >
           {partner === null ? (
-            <PanelNote>{noPartnerWords}</PanelNote>
+            <PanelNote>{whyNoPartner}</PanelNote>
           ) : (
             <>
               <SquadTable team={partner} ticked={gets} tick={ticks.tickGets} />

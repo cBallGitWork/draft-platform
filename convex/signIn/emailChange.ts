@@ -1,11 +1,12 @@
 import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
-import { action, internalAction, internalMutation, mutation, type QueryCtx } from "../_generated/server";
+import { action, internalAction, internalMutation, mutation } from "../_generated/server";
 import { anEmailLeftToday, countTodaysEmail, waitForTomorrow } from "../outbound/emailLimit";
 import { sendEmail, siteUrl } from "../outbound/email";
 import { logFailure } from "../shared/errors";
 import { callerEmail, namedEmail, refuse } from "../shared/leagueAccess";
 import { HOUR_MS } from "../shared/time";
+import { userByEmail } from "./allowedEmails";
 import { emailChangedNote, emailChangeEmail, emailChangeRefusals } from "./emailChangeWords";
 import { moveEmail } from "./emailMove";
 import { EMAIL_CHANGE_PARAM } from "./nextPath";
@@ -51,7 +52,7 @@ export const recordAsk = internalMutation({
     const from = await callerEmail(ctx);
     const to = namedEmail(args.email);
     if (to === from) return { refused: emailChangeRefusals.yours };
-    if (await hasAccount(ctx, to)) return { refused: emailChangeRefusals.taken };
+    if ((await userByEmail(ctx, to)) !== null) return { refused: emailChangeRefusals.taken };
     const now = Date.now();
     // Every ask still kept is within the hour: each is deleted when its link ends (`forget`).
     const lastHour = await ctx.db
@@ -72,15 +73,6 @@ export const recordAsk = internalMutation({
   },
 });
 
-/** Whether `email` already signs someone in. */
-async function hasAccount(ctx: QueryCtx, email: string): Promise<boolean> {
-  const user = await ctx.db
-    .query("users")
-    .withIndex("email", (q) => q.eq("email", email))
-    .first();
-  return user !== null;
-}
-
 /** Opens the link: the signed-in person, whose ask it is, moves to its new address at once, and
  *  the old address is sent a note (S25.6, S25.7). A link that is used, replaced or past its hour,
  *  or someone else's, changes nothing. Resolves with the new address. */
@@ -95,7 +87,7 @@ export const confirm = mutation({
       .unique();
     if (asked === null || asked.expiresAt <= Date.now()) refuse(emailChangeRefusals.linkEnded);
     if (asked.from !== from) refuse(emailChangeRefusals.notYours);
-    if (await hasAccount(ctx, asked.to)) refuse(emailChangeRefusals.taken);
+    if ((await userByEmail(ctx, asked.to)) !== null) refuse(emailChangeRefusals.taken);
     await ctx.db.delete("emailChanges", asked._id);
     await moveEmail(ctx, from, asked.to);
     await ctx.scheduler.runAfter(0, internal.signIn.emailChange.sendNote, { to: from });
