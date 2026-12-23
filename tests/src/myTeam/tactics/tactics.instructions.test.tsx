@@ -64,7 +64,7 @@ describe("team instructions", () => {
     const box = screen.getByRole("region", { name: instructionsTitle(null) });
     const picked = within(box).getAllByRole("listitem").filter((item) => item.getAttribute("aria-current") === "true");
     expect(picked.map((item) => item.firstChild!.textContent)).toEqual(["Play out from the back", "Keep it tight early"]);
-    expect(within(box).getByText("Rewards headed goals and the forwards' aerials won; costs the back line's failed long balls.")).toBeTruthy();
+    expect(within(box).getByText("Rewards the forwards' aerials won; costs the back line's failed long balls.")).toBeTruthy();
     // Get it wide isn't offered here, so it isn't listed.
     expect(within(box).queryByText("Rewards crosses; costs failed crosses.")).toBeNull();
   });

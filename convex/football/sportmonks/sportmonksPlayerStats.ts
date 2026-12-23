@@ -27,6 +27,9 @@ export const WORKED_OUT = {
   goalsConcededHalfTime: HALF_TIME_STATS.goalsConceded,
 } as const;
 
+/** The catalogue stats a match's record can hold: each one Sportmonks sends or we work out here. */
+export const HELD_STATS: ReadonlySet<string> = new Set([...Object.keys(SPORTMONKS_STAT_IDS), ...Object.values(WORKED_OUT)]);
+
 /** The last minute of the first half: a goal in its added time (45+2') is before half-time
  *  (Craig, 9 Nov 2026, on #990, `S05.16`). */
 const HALF_TIME_MINUTE = 45;

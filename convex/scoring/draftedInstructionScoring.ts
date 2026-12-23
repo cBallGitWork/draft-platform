@@ -9,6 +9,7 @@ import {
   BLOCKS,
   CLEAN_SHEET_MINUTES,
   CLEAN_SHEETS,
+  CLEARANCES,
   DUELS_WON,
   ERRORS_TO_A_GOAL,
   ERRORS_TO_A_SHOT,
@@ -63,10 +64,10 @@ export const FIRST_INSTRUCTION_SCORING: readonly InstructionScoring[] = [
     line(30, 1, [ACCURATE_PASSES], { positions: KEEPER_AND_DEFENDERS }),
     line(1, -3, [ERRORS_TO_A_SHOT, ERRORS_TO_A_GOAL]),
   ),
-  // Headed goals +2; ATT +1 per 2 aerials won; GK/DEF −1 per 8 failed long balls.
+  // ATT +1 per 2 aerials won; GK/DEF −1 per 8 failed long balls. Headed goals went, as Sportmonks
+  // sends none (S05.37; not refitted yet).
   instruction(
     "bootItToTheBigMan",
-    line(1, 2, ["att_hd_goal"]),
     line(2, 1, [AERIALS_WON], { positions: ATTACKERS }),
     line(8, -1, [FAILED_LONG_BALLS], { positions: KEEPER_AND_DEFENDERS }),
   ),
@@ -83,11 +84,12 @@ export const FIRST_INSTRUCTION_SCORING: readonly InstructionScoring[] = [
     line(2, 1, [TACKLES_WON, INTERCEPTIONS], { positions: UP_FRONT }),
     line(1, -1, [FOULS]),
   ),
-  // DEF +1 per 3 clearances and blocks; −1 per 6 possession lost: spec/05's cost is "defenders
-  // losing the ball", so it scores defenders too.
+  // DEF +1 per 3 clearances and blocks, every clearance Sportmonks counts (S05.37; not refitted
+  // yet); −1 per 6 possession lost: spec/05's cost is "defenders losing the ball", so it scores
+  // defenders too.
   instruction(
     "clearIt",
-    line(3, 1, ["effective_clearance", BLOCKS], { positions: DEFENDERS }),
+    line(3, 1, [CLEARANCES, BLOCKS], { positions: DEFENDERS }),
     line(6, -1, [POSSESSION_LOST], { positions: DEFENDERS }),
   ),
   // +1 per 5 tackles and duels won; yellow −2, red −5, −1 per 2 fouls.

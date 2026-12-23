@@ -194,7 +194,7 @@ and how they score from Craig, 4 Nov 2026.
   | | instruction | rewards | costs | needs |
   |---|---|---|---|---|
   | attacking | Play out from the back | the keeper's and defenders' passing | errors leading to a shot or goal | any shape |
-  | | Boot it to the big man | headed goals, forwards' aerials won | the back line's failed long balls | one up top, no wingers |
+  | | Boot it to the big man | forwards' aerials won | the back line's failed long balls | one up top, no wingers |
   | | Get it wide | crosses | failed crosses | wide players or wing-backs on both flanks |
   | | Shoot on sight | shots, any range | shots off target | any shape |
   | | Gung-ho | goals and assists | goals conceded | two at the back |
@@ -204,7 +204,7 @@ and how they score from Craig, 4 Nov 2026.
   | | Keep it tight early | a clean sheet at half-time | goals let in before half-time | any shape |
   | | Park the bus | the keeper's and defenders' clean sheets | goals and assists | five at the back |
 
-- Where Sportmonks sends no stat for an instruction, it scores what Sportmonks does send or goes for now (Craig, 10 Nov 2026): Press high scores the tackles won and interceptions of those up front, in a shape with two or more up front ("press high could just be the front 3", 9 Nov 2026, on #1196; two or more from 13 Nov 2026, on #1452); Shoot on sight scores shots of any range, with shots off target its cost; Hold a high line goes until Sportmonks sends offsides won. `S05.37`
+- Where Sportmonks sends no stat for an instruction, it scores what Sportmonks does send or goes for now (Craig, 10 Nov 2026): Press high scores the tackles won and interceptions of those up front, in a shape with two or more up front ("press high could just be the front 3", 9 Nov 2026, on #1196; two or more from 13 Nov 2026, on #1452); Shoot on sight scores shots of any range, with shots off target its cost; Clear it scores every clearance, not only the effective ones; Boot it to the big man loses its headed goals; Hold a high line goes until Sportmonks sends offsides won. `S05.37`
 - Press high needs two or more up front, and attacking midfielders count: a 4-4-2, a 4-3-3 and a
   4-2-3-1 all get it ("Attacking mids count", 12 Nov 2026; "allow" a 4-4-2, 13 Nov 2026, on #1452).
   Everyone up front scores it, so all five in a 2-3-5's attack row do ("All the forwards", 12 Nov
