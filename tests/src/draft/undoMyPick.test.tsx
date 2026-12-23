@@ -13,7 +13,7 @@ import { NO_FIGURES } from "../../../convex/scouting/playersOrder";
 import { MINUTE_MS, SECOND_MS } from "../../../convex/shared/time";
 import { DRAFT_PATH } from "../../../src/frame/menu";
 import type { DraftState } from "../../../src/draft/seam";
-import { allPickedWords, draftPlayerWords, PLAYERS_TITLE, selectLabel, undoMyPickWords } from "../../../src/draft/words";
+import { closePanelLabel, draftPlayerWords, PLAYERS_TITLE, selectLabel, undoMyPickWords } from "../../../src/draft/words";
 import { JUST_CHANGED_MS } from "../../../src/shared/useJustChanged";
 import { ARSENAL } from "../../support/convex/footballRows.harness";
 import { draftOrder, liveDraft, YOUR_TEAM, type DraftData } from "../../support/src/draft.harness";
@@ -80,7 +80,7 @@ describe("the Undo button", () => {
   it("isn't there once the 10 seconds are up", async () => {
     await openDraft({ draft: afterPick(-SECOND_MS) });
     expect(undoButton()).toBeNull();
-    expect(screen.getByRole("button", { name: draftPlayerWords(SAKA.name) })).toBeTruthy();
+    expect(screen.getByRole("button", { name: closePanelLabel })).toBeTruthy();
   });
 
   it("isn't there for another team's pick, an auto-pick or the commissioner's", async () => {
@@ -96,13 +96,11 @@ describe("the Undo button", () => {
     expect(undoButton()!.textContent).toBe("Undo0:05 left");
   });
 
-  it("leaves everyone else's Draft button saying every pick is made while the draft ends", async () => {
+  it("shows everyone else neither Undo nor Draft while the draft ends", async () => {
     const ending: DraftState = { status: "ending", startedAt: 0, rounds: 2, order: draftOrder, picksMade: 6, endsAt: Date.now() + 5 * SECOND_MS, pausedAt: undefined, ownPickBy: draftOrder[0].teamId };
     await openDraft({ draft: ending });
     expect(undoButton()).toBeNull();
-    const button = screen.getByRole("button", { name: draftPlayerWords(SAKA.name) });
-    expect(button).toHaveProperty("disabled", true);
-    expect(within(button).getByText(allPickedWords)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: draftPlayerWords(SAKA.name) })).toBeNull();
   });
 });
 
