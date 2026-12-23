@@ -204,7 +204,7 @@ days (S20.51). Staging sends no email, so its sign-in page can't send you a link
 To try a league out on staging, signed in there as the admin
 ([spec/20](../spec/20-going-live.md), S20.27, S20.28):
 
-1. Admin, **Test league**: press **Seed a test league**. It makes nine bots and a team of your own.
+1. Admin, **Test league**: press **Seed a test league**. It makes seven bots and a team of your own.
 2. Switch to it in the top bar and start its draft. The bots pick at once, so it only waits on you.
 3. To see what a manager sees, pick a bot in the same panel and press **Sign in as him**, then the
    link. He opens in a new tab, and you stay signed in as yourself in the others.

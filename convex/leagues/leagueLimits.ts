@@ -3,6 +3,8 @@
 /** How many teams a league may hold (spec/13, Creating a league). */
 export const FEWEST_TEAMS = 2;
 export const MOST_TEAMS = 20;
+/** How many a new league is offered, and a test league has (spec/13 S13.15). */
+export const USUAL_TEAMS = 8;
 /** How long a team's name may be (spec/13, Teams). */
 export const TEAM_NAME_MAX = 30;
 /** How long a manager's display name may be, an emoji counting as one (spec/25 S25.3). */
