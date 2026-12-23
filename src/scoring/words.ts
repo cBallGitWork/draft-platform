@@ -24,7 +24,7 @@ export const fractionsReadWords = "Points can be fractions, such as 0.5 a tackle
 export const everyoneWords = "Everyone";
 /** How finely a category is priced: its keys, and the left pane's summary beside its name. */
 export const pricingWords: Record<Pricing, string> = { all: everyoneWords, byArea: "By area", byPosition: "By position" };
-export const pricingLabel = "Who it's priced for";
+export const pricingLabel = "Points set for";
 /** A category's mark on the changes not announced yet, against the live set. */
 export const changeMarks = { new: "New", changed: "Changed" } as const;
 export const bandsWords = "Bands";
@@ -102,9 +102,9 @@ export const POSITION_WORDS = Object.fromEntries(
 
 /** Live changes a category's values only, so its kind is said, not offered: "Per action, by position." */
 export const howItScoresWords = (shape: Shape, pricing: Pricing) => `${[shapeWords[shape], ...(pricing === "all" ? [] : [pricingWords[pricing].toLowerCase()])].join(", ")}.`;
-export const valuesOnlyWords = `Change how it scores under ${draftTabWords}.`;
+export const valuesOnlyWords = `To change this, use the ${draftTabWords} tab.`;
 /** While a patch waits, no fix can be saved (convex/scoring/siteScoring.ts, `fixWhileWaiting`). */
-export const lockedWords = (name: string, gameweek: number) => `${name} is on its way, so no fixes until it lands in ${gameweekWords(gameweek)}.`;
+export const lockedWords = (name: string, gameweek: number) => `No fixes until ${name} takes effect in ${gameweekWords(gameweek)}.`;
 
 /** The bottom bar. */
 export const wholePointsWords = "Whole points only";
@@ -132,12 +132,12 @@ export const announceGameweekLabel = "Takes effect from";
 /** "Gameweek 13, Sat 21 Nov, 12.30pm". */
 export const patchGameweekWords = (gameweek: number, takesEffectAt: number) => `${gameweekWords(gameweek)}, ${screenMoment(takesEffectAt)}`;
 export const announceWords = "Announce";
-export const announcedWords = (name: string, gameweek: number) => `Announced. Patch ${name} applies to every league from ${gameweekWords(gameweek)}.`;
+export const announcedWords = (name: string, gameweek: number) => `Announced. ${name} applies to every league from ${gameweekWords(gameweek)}.`;
 export const saveDraftFirstWords = "Save before you announce.";
 /** The server offers only gameweeks a patch's week of notice reaches (convex/scoring/siteVersions.ts). */
-export const noPatchGameweekWords = "No gameweek is far enough away for a patch's notice.";
+export const noPatchGameweekWords = "No gameweek is far enough away: scoring changes need 7 days' notice.";
 export const draftFailedWords = failedWords("the changes weren't saved");
-export const announceFailedWords = failedWords("the patch wasn't announced");
+export const announceFailedWords = failedWords("the scoring changes weren't announced");
 /** The rule balance lab on the draft patch (spec/14; #843): run on the saved draft, saving nothing. */
 export const runLabWords = "Test on past seasons";
 export const runningLabWords = "Testing…";
@@ -168,4 +168,4 @@ export const thisSetTitle = "This set";
 export const inForceLabel = "In force";
 export const inForceWords = (name: string, gameweek: number) => `${name}, from ${gameweekShort(gameweek)}`;
 export const yesNoWords = (yes: boolean) => (yes ? "Yes" : "No");
-export const withdrawFailedWords = failedWords("the patch wasn't withdrawn");
+export const withdrawFailedWords = failedWords("the scoring changes weren't withdrawn");
