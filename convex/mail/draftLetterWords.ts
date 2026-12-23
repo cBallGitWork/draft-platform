@@ -40,6 +40,15 @@ export function draftPausedLetter(who: string): Words {
   return { subject: "The draft is paused", body: `${who} paused the draft. No pick is made until it resumes.` };
 }
 
+/** To the commissioner when auto-pick fails on an error at `pick`, for `teamName`, so the draft is
+ *  paused (S04.36). */
+export function autoPickFailedLetter(pick: number, teamName: string): Words {
+  return {
+    subject: "Auto-pick failed, so the draft is paused",
+    body: `Auto-pick couldn't make pick ${pick} for ${teamName}. Pick for them, then resume the draft. Or resume it now and auto-pick tries again.`,
+  };
+}
+
 /** A pick as the commissioner's letters name it: its number, the player and his team. */
 export type PickNews = { pick: number; playerName: string; teamName: string };
 

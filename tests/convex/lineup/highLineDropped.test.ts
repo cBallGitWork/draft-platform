@@ -122,12 +122,13 @@ describe("the one-off", () => {
       ["Midfield five", { attacking: "shootOnSight", defensive: "keepItTightEarly" }],
       ["Up top", { attacking: "shootOnSight", defensive: "pressHigh" }],
     ]);
-    expect(await lettersTo(t, ANN)).toContainEqual(
-      lostInstructionsLetter([
-        { from: "holdAHighLine", fromName: "Hold a high line", toName: "Keep it tight early" },
-        { from: "pressHigh", fromName: "Press high", toName: "Keep it tight early", plan: "Midfield five" },
-      ]),
-    );
+    const letter = lostInstructionsLetter([
+      { from: "holdAHighLine", fromName: "Hold a high line", toName: "Keep it tight early" },
+      { from: "pressHigh", fromName: "Press high", toName: "Keep it tight early", plan: "Midfield five" },
+    ]);
+    expect(await lettersTo(t, ANN)).toContainEqual(letter);
+    // On screen a saved plan is a preset (S05.12, #3328).
+    expect(letter.body).toContain('Your preset "Midfield five" switched');
   });
 
   test("Mails no one whose picks stand, and running it again changes nothing", async () => {

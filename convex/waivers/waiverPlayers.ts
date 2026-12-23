@@ -65,8 +65,8 @@ async function dropFromSquad(
 
 /** How a drop is told: `letter` when the drop is the whole move, so it gets its own Mail letter,
  *  not a pickup's or claim's; `unread` when a run made it for the manager, so the shortlisters'
- *  copy to him is filed unread. */
-type DropTold = { deadlines: LeagueDeadlines; now: number; waiversFrom?: number; letter: boolean; unread?: boolean };
+ *  copy to him is filed unread; `offers` the league's, when a run has read them (`closeOffersHolding`). */
+type DropTold = { deadlines: LeagueDeadlines; now: number; waiversFrom?: number; letter: boolean; unread?: boolean; offers?: Set<Doc<"tradeOffers">> };
 
 /** The team drops the player, by itself, for a pickup or for a claim (spec/08): out of the squad
  *  (`dropFromSquad`), the drop filed, each open offer holding him closed, and each manager whose
@@ -78,13 +78,13 @@ export async function dropAndTell(
   place: Doc<"squadPlayers">,
   player: { code: number; name: string },
   by: string,
-  { deadlines, now, waiversFrom = now, letter, unread = false }: DropTold,
+  { deadlines, now, waiversFrom = now, letter, unread = false, offers }: DropTold,
 ): Promise<boolean> {
   const toWaivers = await dropFromSquad(ctx, place, deadlines, now, waiversFrom);
   const event = { kind: "playerDropped", playerCode: player.code, playerName: player.name, teamId: team._id, teamName: team.name, toWaivers } as const;
   if (letter) await recordEvent(ctx, league._id, by, event);
   else await fileEvent(ctx, league._id, by, event);
-  await closeOffersHolding(ctx, league._id, team._id, [player.code]);
+  await closeOffersHolding(ctx, league._id, team._id, [player.code], offers);
   await tellShortlisters(ctx, league, player, team, by, { released: false, toWaivers }, { unread });
   return toWaivers;
 }

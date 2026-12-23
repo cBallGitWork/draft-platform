@@ -7,7 +7,7 @@
 // preset, never a player moved into an empty cell (Craig, 1 Nov 2026; #1022).
 
 import { ALL_CELLS, byPitchOrder, cellKey, positionOfSlot, sameCell, sameShape, type Cell } from "../../../convex/lineup/pitch";
-import { reconciled, type LineupRules } from "../../../convex/lineup/lineup";
+import { reconciled, slotsSetIn, type LineupRules } from "../../../convex/lineup/lineup";
 import type { Position } from "../../../convex/positions/positionTables";
 import type { OpenTactics } from "../../../convex/lineup/tactics";
 import type { Preset } from "../../../convex/lineup/presets";
@@ -23,6 +23,9 @@ export type Starter = Cell & { playerCode: number; role?: string };
 export interface EditedLineup {
   starters: readonly Starter[];
   bench: readonly number[];
+  /** The slots left empty by starters gone from the squad (lineup.ts `slotsSetIn`): still part of the
+   *  shape, until a formation picked or Best XI fills them. None where absent. */
+  vacated?: readonly (Cell & { role?: string })[];
   /** The classic formation picked, by name, until another formation is (spec/05; #991): every move
    *  keeps it, and `formationNameOf` says whether it is custom since. Saved as the lineup's
    *  `classic`. */
@@ -66,8 +69,11 @@ export const onSetRole = (starter: Starter, role: string | undefined, formation:
 export function openingLineup({ lineup, classicFormations, picked }: Pick<OpenTactics, "lineup" | "classicFormations"> & Partial<Pick<OpenTactics, "picked">>): EditedLineup {
   const { classic: classicFormation } = lineup;
   const held = classicFormation !== undefined && classicFormations.some(({ name }) => name === classicFormation);
-  return { starters: lineup.starters, bench: lineup.bench, ...(held && { classicFormation }), ...(picked !== undefined && { instructions: picked }) };
+  return { starters: lineup.starters, bench: lineup.bench, ...vacatedIn(lineup.vacated), ...(held && { classicFormation }), ...(picked !== undefined && { instructions: picked }) };
 }
+
+/** The lineup's empty slots as it holds them: absent for none. */
+const vacatedIn = (vacated: NonNullable<EditedLineup["vacated"]>): Pick<EditedLineup, "vacated"> => (vacated.length > 0 ? { vacated } : {});
 
 /** The lineup with one side's instruction picked (spec/05, Team instructions), the other kept. */
 export function withInstruction(draft: EditedLineup, inForce: InstructionPair, side: Side, key: string): EditedLineup {
@@ -76,11 +82,13 @@ export function withInstruction(draft: EditedLineup, inForce: InstructionPair, s
 
 /** The lineup the screen shows: the one held, or the manager's edit read against the squad as it
  *  is now by the server's own rule (lineup.ts `reconciled`), so an edit made before a squad change
- *  never names a player the squad no longer holds and stands as the server would read it. */
+ *  never names a player the squad no longer holds and stands as the server would read it. A starter
+ *  gone since leaves his slot empty, beside any empty before. */
 export function shownLineup(edited: EditedLineup | null, opening: EditedLineup, squadCodes: readonly number[]): EditedLineup {
-  return edited === null ? opening : { ...edited, ...reconciled(edited, squadCodes).lineup };
+  if (edited === null) return opening;
+  const { lineup, vacated } = reconciled(edited, squadCodes);
+  return { ...edited, ...lineup, ...vacatedIn([...(edited.vacated ?? []), ...vacated]) };
 }
-
 
 /** Who stands in the cell, if anyone. */
 export const standingIn = (draft: EditedLineup, cell: Cell) => draft.starters.find((starter) => sameCell(starter, cell));
@@ -103,7 +111,7 @@ export function swapped(draft: EditedLineup, one: number, other: number, ratings
   return {
     ...draft,
     starters: draft.starters.map((starter) =>
-      swap(starter.playerCode) === starter.playerCode ? starter : droppedInto(swap(starter.playerCode), starter, draft.starters, ratingsOf, positionsOf),
+      swap(starter.playerCode) === starter.playerCode ? starter : droppedInto(swap(starter.playerCode), starter, slotsSetIn(draft), ratingsOf, positionsOf),
     ),
     bench: draft.bench.map(swap),
   };
@@ -169,10 +177,10 @@ export function sameLineup(one: EditedLineup, other: EditedLineup): boolean {
 /** A league preset as the pitch reads it, from its rules: its name and cells. */
 export type PresetShape = Pick<Preset, "name" | "cells">;
 
-/** The league's preset whose shape the eleven stand in now, cell for cell, if any: its key is the
+/** The league's preset whose shape the lineup is set in now, cell for cell, if any: its key is the
  *  one pressed in the Formation keys, and its name heads the pitch. */
 export const presetInUse = <Shape extends PresetShape>(draft: EditedLineup, presets: readonly Shape[]): Shape | undefined =>
-  presetOfCells(draft.starters, presets);
+  presetOfCells(slotsSetIn(draft), presets);
 
 /** The league's preset whose shape is these cells, cell for cell, if any. */
 export function presetOfCells<Shape extends PresetShape>(cells: readonly Cell[], presets: readonly Shape[]): Shape | undefined {
@@ -192,12 +200,12 @@ export function benchBestRole({ positions, stars }: Pick<SquadMember, "positions
   return cell === undefined ? undefined : { cell, role: bestRoleIn(cell, everyRoleOf(cell).filter(({ key }) => takesRole(positions, key)), stars) };
 }
 
-/** Where a player stands in the lineup, for his panel: his slot and the cells the eleven stand in
+/** Where a player stands in the lineup, for his panel: his slot and the cells the lineup is set in
  *  (which pick the roles it offers), or his place on the bench and how long it is; null for one in
  *  neither (gone from the squad since he was tapped). */
 export function placeOf(draft: EditedLineup, playerCode: number): { starter: Starter; formation: Formation } | { benchIndex: number; benchLast: number } | null {
   const starter = draft.starters.find((each) => each.playerCode === playerCode);
-  if (starter !== undefined) return { starter, formation: draft.starters };
+  if (starter !== undefined) return { starter, formation: slotsSetIn(draft) };
   const benchIndex = draft.bench.indexOf(playerCode);
   return benchIndex === -1 ? null : { benchIndex, benchLast: draft.bench.length - 1 };
 }

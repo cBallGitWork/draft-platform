@@ -1,7 +1,7 @@
 # Setting up
 
 **Contents:** [Start](#start) · [The live site](#the-live-site) · [Staging](#staging) ·
-[Restoring saved data](#restoring-saved-data)
+[Restoring saved data](#restoring-saved-data) · [The fresh start](#the-fresh-start)
 
 How to get the app running locally, and how the live site is set up. The project's own docs are
 [SPEC.md](../SPEC.md), [ARCHITECTURE.md](../ARCHITECTURE.md) and [CLAUDE.md](../CLAUDE.md).
@@ -220,3 +220,40 @@ narrowing, the only release with a backup of its own (the backup holds what the 
 dropped), by reverting, then restoring. A widening takes none, since it strands nothing: revert it,
 and that revert, a narrowing, takes its own backup first; if data saved since doesn't fit the old
 schema, Convex refuses the revert, and that data has to change or go before it can land.
+
+## The fresh start
+
+The move to Sportmonks empties staging, then live, and loads both again
+([spec/20](../spec/20-going-live.md), S20.39 to S20.41; #3447). `scripts/fresh-start.mjs` does the
+emptying, from this checkout, with nothing to deploy first. Every table has a rule at its top:
+emptied, emptied on live only (the leagues), kept, or kept in part. It says which deployment it
+has reached, checks that against the site you name, and changes nothing until its name is typed.
+
+1. Live only: stop the timed jobs, `npx convex env remove TIMED_JOBS_ON --prod`.
+2. Take a backup the same day, into a private folder outside the repo, as it holds people's emails:
+   `npx convex export --path <folder>/staging-before.zip`, or for live
+   `npx convex export --prod --path <folder>/live-before.zip`. Don't copy the file:
+   its date is how the script knows it is today's.
+3. **This deletes data for good, but for that backup:**
+   `node scripts/fresh-start.mjs empty --site staging --backup <folder>/staging-before.zip`. It
+   refuses a backup from another day or another deployment, or one a letter or a setting has
+   changed since: take a new one. Staging keeps its leagues, back before their draft: reset each
+   one in the test mode panel first. Live's go.
+4. `node scripts/fresh-start.mjs check-empty --site staging`, straight after and again just before
+   the new code goes on. It counts each table, and fails while one still holds an old row.
+5. Staging only: `node scripts/fresh-start.mjs copy-dates --site staging --from <folder>/live-before.zip`
+   copies the dates each round began and ended.
+6. Before the Sportmonks token goes on, `node scripts/fresh-start.mjs competitions --site staging`
+   sets the Premier League on and Scotland off.
+
+To undo an emptying before new code goes on, put back that site's own backup. Without `--prod` the
+command always lands on staging, so live's backup would overwrite staging and leave live empty:
+
+- Staging: `npx convex import --replace-all <folder>/staging-before.zip`.
+- Live: `npx convex import --prod --replace-all <folder>/live-before.zip`, then turn the timed jobs
+  back on: `npx convex env set TIMED_JOBS_ON on --prod`.
+
+Staging can't reach the outside world: its `OUTSIDE_WORLD_URL` is a dead address, so it emails
+nobody. While it loads, `npx convex env set OUTSIDE_WORLD_ALLOWS api.sportmonks.com` lets
+Sportmonks alone through. No other name works, so email stays blocked. After, close it:
+`npx convex env remove OUTSIDE_WORLD_ALLOWS`. A release refuses a live site that carries either.

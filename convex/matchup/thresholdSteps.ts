@@ -11,6 +11,7 @@ import { siteScoringInGameweek } from "../scoring/siteVersions";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { logFailure } from "../shared/errors";
 import { fixtureByCode } from "../shared/fixtures";
+import { groupedBy } from "../shared/groupedBy";
 import type { PlayerCode } from "../shared/players";
 import { EVENT_STATS, isWhole, MINUTES_STAT, type PlayerMatchRecord } from "../stats/matchRecords";
 
@@ -85,7 +86,7 @@ export function thresholdSteps(before: MatchStats, after: MatchStats, set: Scori
   const now = scoredRecord(after, set);
   const minutesWere = statIn(was, MINUTES_STAT);
   const minutesNow = statIn(now, MINUTES_STAT);
-  const byStat = rulesByStat(set);
+  const byStat = groupedBy(set.rules, ({ stat }) => stat);
   const adjusted = adjustedStats(set);
   const steps: ThresholdStep[] = [];
   for (const stat of new Set([...byStat.keys(), ...adjusted])) {
@@ -127,13 +128,6 @@ export function stepPoints(
   const rules = rulesAt(set.rules, team, cell.area).filter((rule) => rule.stat === step.stat);
   const minutesBefore = step.from === step.to ? NO_MINUTES : step.minutes;
   return inTenths(statPoints(rules, cell, step.to, step.minutes) - statPoints(rules, cell, step.from, minutesBefore));
-}
-
-/** The set's rules, by the stat each prices, in the set's order. */
-function rulesByStat(set: ScoringSet): Map<string, ScoringRule[]> {
-  const byStat = new Map<string, ScoringRule[]>();
-  for (const rule of set.rules) byStat.set(rule.stat, [...(byStat.get(rule.stat) ?? []), rule]);
-  return byStat;
 }
 
 /** The steps a live read's `records` show over the `held` rows, stored with the clock's `minute`,

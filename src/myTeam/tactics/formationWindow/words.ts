@@ -9,16 +9,16 @@ export const inUseNowWords = "In use now";
 export const closeWindowLabel = "Close the formation window";
 export const groupsLabel = "Groups";
 export const YOUR_PRESETS = "Your presets";
-export const yourPresetsLine = "a formation and every position's role, never players";
+export const yourPresetsLine = "a formation, every position's role and both team instructions, never players";
 export const FORMATIONS_HEAD = "Formations";
 export const backGroupWords = (back: number | string) => `Back ${back}`;
 /** A back group's name as a lookup matches it: any group's, or one's ("Back 4"). */
 export const backGroupPattern = (back: number | string = String.raw`\d`) => new RegExp(`^${backGroupWords(back)}`);
 export const CLASSIC_FORMATIONS = "Classic formations";
-export const classicFormationsLine = "famous sides, formation and roles";
+export const classicFormationsLine = "famous sides, formation, roles and team instructions";
 /** The classic formations' text, Claude's until Craig rewrites it (spec/05, The pitch). */
 export const sampleTextWords = "Sample text";
-export const savePresetLine = "Saves the formation and roles in use now";
+export const savePresetLine = "Saves the formation, roles and team instructions in use now";
 export const MODERN = "Modern";
 export const toComeWords = "to come";
 export const applyWords = "Use this";
@@ -39,10 +39,11 @@ export const classicFormationTitleWords = (subtitle: string, formation: string) 
 export const previewLabel = (name: string) => `${name}, each position and its role`;
 
 /** A saved plan (spec/05, Saved plans; Craig, 6 Nov 2026, #992): its preview's line, what loading
- *  it applies, one whose formation the league no longer has, and saving one. */
+ *  it applies (one saved before #990 holds no team instructions), one whose formation the league no
+ *  longer has, and saving one. */
 export const yourPresetWords = (formation: string) => `Your preset, ${formation}`;
-export const appliesPlanWords = (formation: string) =>
-  `The ${formation} and all eleven roles. Your players stay; anyone without a place in the XI goes to the bench.`;
+export const appliesPlanWords = (formation: string, withInstructions: boolean) =>
+  `The ${formation}${withInstructions ? ", with all eleven roles and both team instructions" : " and all eleven roles"}. Your players stay; anyone without a place in the XI goes to the bench.`;
 export const notAllowedWords = "no longer allowed";
 export const deletePlanLabel = (name: string) => `Delete ${name}`;
 export const planNameLabel = "Preset name";
@@ -52,10 +53,10 @@ export const replaceWords = "Replace";
 export const plansLoadingWords = "Loading your presets…";
 
 /** Data not held yet, in its place (plate.md, Marks: a placeholder). */
-export const subtitlePlaceholder = (name: string) => `${name}'s subtitle: not written yet`;
-export const descriptionPlaceholder = (name: string) => `What ${name} does: not written yet`;
-export const gainsPlaceholder = "What this formation gains: not written yet";
-export const losesPlaceholder = "What this formation loses: not written yet";
-export const modernPlaceholder = "Modern sides show here once they are chosen";
-export const unlocksPlaceholder = "The team instructions this formation offers aren't shown here yet";
-export const costsPlaceholder = "What this formation costs isn't shown here yet";
+export const subtitlePlaceholder = (name: string) => `${name}'s subtitle: ${toComeWords}`;
+export const descriptionPlaceholder = (name: string) => `What ${name} does: ${toComeWords}`;
+export const gainsPlaceholder = `What this formation gains: ${toComeWords}`;
+export const losesPlaceholder = `What this formation loses: ${toComeWords}`;
+export const modernPlaceholder = `Modern sides: ${toComeWords}`;
+export const unlocksPlaceholder = `This formation's team instructions: ${toComeWords}`;
+export const costsPlaceholder = `What this formation costs: ${toComeWords}`;

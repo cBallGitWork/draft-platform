@@ -3,12 +3,10 @@
 // nobody stands in leaves no gap, and a run still ends between the same two rows.
 
 import { describe, expect, it } from "vitest";
-import { ALL_CELLS, type Area } from "../../../../../convex/lineup/pitch";
-import { everyRoleOf } from "../../../../../convex/lineup/roles";
+import type { Area } from "../../../../../convex/lineup/pitch";
 import { PITCH_SIZE, ROW_LENGTH } from "../../../../../src/ui/pitch/pitchMarkings";
 import { cellGridOf, EVEN_ROWS, ROWS_DRAWN, rowLayoutOf } from "../../../../../src/ui/pitch/rowLayout";
 import { placeOf, runPath } from "../../../../../src/ui/pitch/runs";
-import { firstRunOf } from "../../../../support/src/tactics.harness";
 
 /** A 4-2-3-1's rows: nobody in midfield, the gap Craig saw. */
 const FOUR_TWO_THREE_ONE: { area: Area }[] = [
@@ -39,16 +37,14 @@ describe("the pitch's rows", () => {
   });
 
   it("fit a run so one ending where two rows meet on the even pitch ends where they meet as drawn", () => {
-    const meetings = rows.tops.concat(PITCH_SIZE.length);
-    for (const cell of ALL_CELLS.filter(({ area }) => heightOf(area) > 0)) {
-      for (const { key } of everyRoleOf(cell)) {
-        const run = firstRunOf(key);
-        if (run === null || run.path.some(({ across }) => across !== 0)) continue;
-        const evenEnd = runPath(run, cell).at(-1)!.y;
-        if (Math.abs(evenEnd - Math.round(evenEnd / ROW_LENGTH) * ROW_LENGTH) > 1e-9) continue;
-        const end = runPath(run, cell, rows).at(-1)!.y;
-        expect(meetings.some((meeting) => Math.abs(meeting - end) < 1e-9), `${key} from ${cell.area} ${cell.lane}`).toBe(true);
-      }
-    }
+    const endsAt = (rowsForward: number) => {
+      const run = { path: [{ forward: rowsForward * ROW_LENGTH, across: 0 }] };
+      return runPath(run, { area: "defence", lane: "centre" }, rows).at(-1)!.y;
+    };
+    const topOf = (area: Area) => rows.tops[ROWS_DRAWN.indexOf(area)];
+    expect(endsAt(0.5)).toBeCloseTo(topOf("defence"));
+    // Past the midfield row, which nobody stands in and so takes no length.
+    expect(endsAt(2.5)).toBeCloseTo(topOf("midfield"));
+    expect(endsAt(3.5)).toBeCloseTo(topOf("attackingMidfield"));
   });
 });

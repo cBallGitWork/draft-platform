@@ -127,10 +127,11 @@ async function makeOffer(
   const now = Date.now();
   await checkOpen(ctx, league, [from, to], now);
   await checkSides(ctx, league._id, from, to, { gives, gets, picks });
-  const held = await leagueOffers(ctx, league._id);
-  if (held.some((offer) => sameTrade(offer, from._id, to._id, { gives, gets, picks }))) refuse(offerRefusals.alreadyOffered(to.name));
   const deadlines = await leagueDeadlines(ctx, league._id);
-  const open = held.filter((offer) => offer.fromTeamId === from._id && offer.review === undefined && !deadlinePassed(offer, deadlines, now));
+  // An offer a deadline has passed is closed, though the cron may not have cleared it yet.
+  const standing = (await leagueOffers(ctx, league._id)).filter((offer) => offer.review !== undefined || !deadlinePassed(offer, deadlines, now));
+  if (standing.some((offer) => sameTrade(offer, from._id, to._id, { gives, gets, picks }))) refuse(offerRefusals.alreadyOffered(to.name));
+  const open = standing.filter((offer) => offer.fromTeamId === from._id && offer.review === undefined);
   if (open.length >= OFFERS_PER_TEAM_MOST) refuse(offerRefusals.tooMany);
   const kept = keptNote(note);
   const offer = {
