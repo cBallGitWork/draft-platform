@@ -8,6 +8,7 @@ import { getFunctionName, type FunctionReference } from "convex/server";
 import { ConvexError } from "convex/values";
 import { expect, vi } from "vitest";
 import type { TableNames } from "../../../convex/_generated/dataModel";
+import type { MutationCtx } from "../../../convex/_generated/server";
 import schema from "../../../convex/schema";
 
 /** Every file in convex/, keyed by its path from here, as convex-test needs them: it finds
@@ -43,6 +44,13 @@ export async function registeredFunctions(wanted: (fn: RegisteredFunction) => bo
 export function freshConvex(atConvexLimits = false): TestConvex {
   return convexTest({ schema, modules, transactionLimits: atConvexLimits });
 }
+
+/** How many documents `read` reads, and what it gives: for a test holding a read to what it needs. */
+export const documentsReadBy = <Output>(t: Pick<TestConvex, "run">, read: (ctx: MutationCtx) => Promise<Output>) =>
+  t.run(async (ctx) => {
+    const output = await read(ctx);
+    return { output, documents: (await ctx.meta.getTransactionMetrics()).documentsRead.used };
+  });
 
 /** Writing hundreds of rows is slow in convex-test, so a test that walks a read up to its cap and
  *  past it gets longer to run. The rules cap's 1,000 rows (#894) take 10s on a laptop and over 30s

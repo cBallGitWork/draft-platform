@@ -64,6 +64,10 @@ async function greyedFor(ctx: QueryCtx, leagueId: Id<"leagues">, teamOf: (turn: 
   if (draft === null || started === undefined || turn === null) return [];
   const teamId = teamOf(turn);
   const picksLeft = await picksLeftOf(ctx, draft, started, teamId);
+  // Only a club maximum or an area minimum greys a player for a team with a pick left, so with
+  // neither set, as in the first rules, no player is read.
+  const { maxPerClub, minimumByArea } = started.squad;
+  if (picksLeft >= 1 && maxPerClub === null && minimumByArea === null) return [];
   const players = await everyPlayerNow(ctx);
   const lookup = await playerPositionsNow(ctx, leagueId);
   const pickable = await pickableIn(ctx, leagueId, await positionedIn(ctx, leagueId, lookup), players);

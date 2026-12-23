@@ -5,10 +5,10 @@ import { RECAP_SYSTEM, recapPrompt, recapUpLetter } from "../../../convex/home/r
 import { CLAUDE_RETRY_MS, CLAUDE_TRIES_MOST, WRITING_MODEL } from "../../../convex/outbound/claude";
 import { HOUR_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import { EVERTON_POINTS, GAMEWEEK, homeAt, HULL_POINTS, LEAGUE_FULL_TIME_READ, scoresLeague, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
-import { fullTimeRecords, lockMatch, storeLeague, WRITTEN_OVER, writeOverAnns } from "../../support/convex/gameweekScoresMatch.harness";
-import { actingAs, lettersTo, ANN, BOB, TEAM_1, TEAM_2 } from "../../support/convex/leagues.harness";
+import { fullTimeRecords, holdMovedIn, lockMatch, storeLeague, WRITTEN_OVER, writeOverAnns } from "../../support/convex/gameweekScoresMatch.harness";
+import { actingAs, lettersTo, ANN, BOB, COMMISSIONER, TEAM_1, TEAM_2 } from "../../support/convex/leagues.harness";
 import { fakeClaude, fakeReport } from "../../support/convex/scouts.harness";
-import { elapse, pendingJobs, silenceConsoleError } from "../../support/convex/test.harness";
+import { documentsReadBy, elapse, pendingJobs, silenceConsoleError } from "../../support/convex/test.harness";
 import { teamNumbered } from "../../../convex/leagues/teams";
 
 // League home's weekly recap (#387; spec/12, League home): once every match of the gameweek is
@@ -89,6 +89,37 @@ test("a score changed after it is written leaves the recap as written, with a li
   expect(WRITTEN_OVER).not.toBe(HULL_POINTS);
   expect(await recapOf(league)).toEqual({ ...before, changedTeamId: league.annsTeam });
   expect((await homeAt(league, AFTER))!.recap).toEqual({ ...before, changedTeamId: league.annsTeam });
+});
+
+/** The recap as Bob opens it, and how many documents that reads. */
+const recapReads = async ({ t, leagueId }: ScoresLeague) =>
+  documentsReadBy(await actingAs(t, BOB), (ctx) => ctx.runQuery(api.home.recaps.ofGameweek, { leagueId, gameweek: GAMEWEEK }));
+
+test("a commissioner's override of a team's total since puts the line under it, and taking it away takes the line away (S14.3)", async () => {
+  const { league } = await finalLeague();
+  const before = await recapOf(league);
+  const { leagueId, annsTeam: teamId } = league;
+  const commissioner = await actingAs(league.t, COMMISSIONER);
+  await commissioner.mutation(api.table.teamOverrides.overrideTeam, { leagueId, gameweek: GAMEWEEK, teamId, points: HULL_POINTS + 1, reason: "Scored wrong" });
+  expect(await recapOf(league)).toEqual({ ...before, changedTeamId: teamId });
+
+  await commissioner.mutation(api.table.teamOverrides.removeTeamOverride, { leagueId, gameweek: GAMEWEEK, teamId });
+  expect(await recapOf(league)).toEqual(before);
+});
+
+test("opening it reads the saved totals, never the gameweek's match records; a gameweek reopened since is scored from them", async () => {
+  const { league } = await finalLeague();
+  await writeOverAnns(league);
+  const records = await league.t.run(async (ctx) => (await ctx.db.query("playerMatchStats").collect()).length);
+  const saved = await recapReads(league);
+  expect(saved.output?.changedTeamId).toBe(league.annsTeam);
+  expect(saved.documents).toBeLessThan(records);
+
+  // A match moved in sets the saved totals aside, the one written over among them.
+  await holdMovedIn(league);
+  const reopened = await recapReads(league);
+  expect(reopened.output?.changedTeamId).toBeNull();
+  expect(reopened.documents).toBeGreaterThan(records);
 });
 
 test("League home shows it until the next gameweek's first matchday mode begins, 3 hours before its first kickoff", async () => {
