@@ -3,9 +3,10 @@ import type { ReactNode } from "react";
 
 /** A section's tabs, butted like the menu's (plate.md, Shape): the frame's, the admin's
  *  dashboard's, Scoring's and League settings'. The active one is the one marked
- *  `data-status="active"`, as a Link marks itself. */
+ *  `data-status="active"`, as a Link marks itself. Tighter on the phone, so My team's five stay on
+ *  one row. */
 const sectionTabClasses =
-  "flex min-h-tap items-center border-l border-panel-rule px-4 font-semibold text-soft no-underline first:border-l-0 hover:text-fact lg:min-h-subtab " +
+  "flex min-h-tap items-center border-l border-panel-rule px-3 font-semibold text-soft no-underline first:border-l-0 hover:text-fact lg:min-h-subtab lg:px-4 " +
   "data-[status=active]:text-fact data-[status=active]:shadow-subtab-active";
 
 /** A panel's own tabs, one button each, the chosen one pressed (the admin's gameweeks). */
