@@ -68,7 +68,7 @@ beforeEach(async () => {
       { code: SM_REAL.kilmarnock, name: "Kilmarnock", shortName: "KIL" },
     ].map((club) => ({ ...club, competition: PREMIER_LEAGUE })));
     for (const { player_id, team_id, player_name } of sportmonksRealLiveRead().data[0].lineups!) {
-      await ctx.db.insert("players", { code: player_id, name: player_name!, fullName: player_name!, clubCode: team_id, competition: PREMIER_LEAGUE });
+      await ctx.db.insert("players", { code: player_id!, name: player_name!, fullName: player_name!, clubCode: team_id, competition: PREMIER_LEAGUE });
     }
   });
 });
@@ -142,7 +142,7 @@ test("a tick in the hour reads the sheets alone, in one call, and writes no scor
 test("a late change replaces the held men; a later read naming nobody, or no longer confirmed, leaves them", async () => {
   await sheetsTick(SHEETS_OPEN, beforeKickoff());
   const isOnBench = (raw: RawFixture) => raw.lineups!.find((man) => man.team_id === SM_REAL.celtic && man.type_id === LINEUP_BENCH)!;
-  const cameIn = isOnBench(beforeKickoff()).player_id;
+  const cameIn = isOnBench(beforeKickoff()).player_id!;
   // Donovan is hurt in the warm-up and a man on the bench takes his place.
   await sheetsTick(SHEETS_OPEN + MINUTE_MS, beforeKickoff({
     change: (raw) => {
