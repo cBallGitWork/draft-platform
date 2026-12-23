@@ -75,7 +75,7 @@ export function seasonStart(season: RawSeason): number {
 
 /** A club's short name: Sportmonks' `short_code`, or, where it sends none, the name's first three
  *  letters, logged so a club standing on the made-up one shows in the run's logs. */
-function shortNameOf(team: RawTeam): string {
+export function shortNameOf(team: Pick<RawTeam, "id" | "name" | "short_code">): string {
   if (team.short_code) return team.short_code;
   const made = team.name.slice(0, 3).toUpperCase();
   console.warn(`${SPORTMONKS} sent club ${team.id} (${team.name}) with no short_code; using ${made}`);
@@ -106,7 +106,7 @@ function squadMen(teams: RawTeam[]): Map<number, SquadMan> {
 
 /** A man's short name (his display name, else his common one, else his full one), full name and
  *  date of birth where Sportmonks sends one. */
-function namesOf({ name, display_name, common_name, date_of_birth }: RawPlayer): { name: string; fullName: string; birthDate?: string } {
+export function namesOf({ name, display_name, common_name, date_of_birth }: RawPlayer): { name: string; fullName: string; birthDate?: string } {
   return { name: display_name ?? common_name ?? name, fullName: name, ...(date_of_birth ? { birthDate: date_of_birth } : {}) };
 }
 
@@ -151,16 +151,12 @@ export function mapSportmonks({ league, teams, schedule }: SportmonksPayloads, n
   const fixtures: Football["fixtures"] = [];
   const matches: RawFixture[] = [];
   const rounds = new Set<number>();
-  for (const round of schedule.flatMap((stage) => stage.rounds ?? [])) {
-    const number = roundNumber(round);
-    rounds.add(number);
-    for (const match of round.fixtures ?? []) {
-      const { home, away } = sides(match);
-      const stranger = [home, away].find((code) => !clubCodes.includes(code));
-      if (stranger !== undefined) throw new Error(`${SPORTMONKS} sent match ${match.id} with club ${stranger}, not one of the season's clubs`);
-      fixtures.push({ code: match.id, gameweek: number, homeClubCode: home, awayClubCode: away, kickoff: kickoffOf(match) });
-      matches.push(match);
-    }
+  for (const round of schedule.flatMap((stage) => stage.rounds ?? [])) rounds.add(roundNumber(round));
+  for (const { fixture, match } of scheduledMatches(schedule)) {
+    const stranger = [fixture.homeClubCode, fixture.awayClubCode].find((code) => !clubCodes.includes(code));
+    if (stranger !== undefined) throw new Error(`${SPORTMONKS} sent match ${match.id} with club ${stranger}, not one of the season's clubs`);
+    fixtures.push(fixture);
+    matches.push(match);
   }
   refuseTwice("match", fixtures.map(({ code }) => code));
   const betweenSeasons = fixtures.length === 0;
@@ -178,6 +174,18 @@ export function mapSportmonks({ league, teams, schedule }: SportmonksPayloads, n
     betweenSeasons,
     scores: readEach(matches, (match) => match.id, smScoreRead),
   };
+}
+
+/** A schedule's matches, each as the seam's record under its round's number, and as sent. */
+export function scheduledMatches(schedule: RawStage[]): { fixture: Football["fixtures"][number]; match: RawFixture }[] {
+  return schedule
+    .flatMap((stage) => stage.rounds ?? [])
+    .flatMap((round) =>
+      (round.fixtures ?? []).map((match) => {
+        const { home, away } = sides(match);
+        return { fixture: { code: match.id, gameweek: roundNumber(round), homeClubCode: home, awayClubCode: away, kickoff: kickoffOf(match) }, match };
+      }),
+    );
 }
 
 /** A club's stadium, capacity and manager, each only where Sportmonks sends it, so the page greys

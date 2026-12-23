@@ -33,9 +33,10 @@ import {
 // marked `droppedAt`, never deleted, and only by a sync that read the whole list (#64). Rows are
 // matched on their stable key, a player on his `code`, so one sent again is unmarked in his own
 // row. Sportmonks' sync (sportmonks/sportmonksSync.ts) sends all four, a competition at a time
-// (S20.39). A sync only ever marks its own competition's rows. What follows the Premier League's, in the
-// deadlines, stats, scoring, waivers and Scouting, runs from afterFootballSync.ts; another
-// competition's rows are only written, as every league plays the Premier League's for now.
+// (S20.39); a past season's are added by hand (`addPast`). A sync only ever marks its own
+// competition's rows. What follows the Premier League's, in the deadlines, stats, scoring, waivers
+// and Scouting, runs from afterFootballSync.ts; another competition's rows are only written, as
+// every league plays the Premier League's for now.
 
 // The schema's counts are optional only for runs before #64; every run since writes them all.
 export type TableWrites = Required<Infer<typeof tableWrites>>;
@@ -135,6 +136,21 @@ export const upsertRounds = internalMutation({
     const upserted = await upsertEach(ctx, "rounds", rows, competition, (row) => heldRound(ctx, row));
     if (competition === PREMIER_LEAGUE) await afterGameweeksSent(ctx);
     return upserted;
+  },
+});
+
+/** A past season's clubs, men and matches (S20.40), each held as dropped from the start, so it is in
+ *  no current list. A row already held, this season's or one written before, is left as it is, and
+ *  nothing follows from any: no league's waivers, trades, deadlines or Scouting. */
+export const addPast = internalMutation({
+  args: { competition, addedAt: v.number(), clubs: v.optional(v.array(clubRow)), players: v.optional(v.array(playerRecord)), fixtures: v.optional(v.array(fixtureRecord)) },
+  returns: v.null(),
+  handler: async (ctx, { competition, addedAt, clubs = [], players = [], fixtures = [] }) => {
+    const past = { competition, droppedAt: addedAt };
+    for (const row of clubs) if ((await heldByCode(ctx, "clubs", row.code)) === null) await ctx.db.insert("clubs", { ...row, ...past });
+    for (const row of players) if ((await heldByCode(ctx, "players", row.code)) === null) await ctx.db.insert("players", { ...row, ...past });
+    for (const row of fixtures) if ((await heldByCode(ctx, "fixtures", row.code)) === null) await ctx.db.insert("fixtures", { ...row, ...past });
+    return null;
   },
 });
 

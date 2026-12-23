@@ -5,7 +5,7 @@
 import { expect, test } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import { BEHIND_SHOWN, CORRECTIONS_SHOWN } from "../../../convex/admin/feeds";
-import { HOUR_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
+import { HOUR_MS, MINUTE_MS, seasonStartAt, WEEK_MS } from "../../../convex/shared/time";
 import { feedsAt, holdMatch, holdStatus, T0 } from "../../support/convex/feeds.harness";
 import { PREMIER_LEAGUE, SCOTTISH } from "../../support/convex/sportmonks.harness";
 import { freshConvex, type TestConvex } from "../../support/convex/test.harness";
@@ -45,6 +45,14 @@ test("a complete match is not behind, and one the football sync doesn't hold is 
 test("S20.39: another competition's match past its window is not behind, as no league scores it", async () => {
   const t = freshConvex();
   await t.run((ctx) => ctx.db.insert("matchStatsStatus", { fixtureCode: 1, competition: SCOTTISH, state: "provisional", fullTimeAt: T0, lastReadAt: T0 }));
+  await holdStatus(t, 2, T0);
+
+  expect((await feedsAt(t, T0 + WINDOW + 1)).behind.map((match) => match.fixtureCode)).toEqual([2]);
+});
+
+test("S20.40: a past season's match left short of a man's stats is not behind, as no late stats read it", async () => {
+  const t = freshConvex();
+  await holdStatus(t, 1, seasonStartAt(T0) - 1);
   await holdStatus(t, 2, T0);
 
   expect((await feedsAt(t, T0 + WINDOW + 1)).behind.map((match) => match.fixtureCode)).toEqual([2]);

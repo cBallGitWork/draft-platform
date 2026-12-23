@@ -100,21 +100,24 @@ export async function newestSeasonWithTotals(ctx: QueryCtx): Promise<number | nu
  *  records in it added up afresh, then runs on to the next page until every player is done. The
  *  season is the one the matches held are for, unless an earlier one is asked for by hand. Safe to
  *  run again: it sets, never adds. Started by itself on a deployment holding whole records but no row
- *  (seasonRebuilds.ts), and by hand with its TOTALS_REBUILD_COMMAND. Its last page starts season
- *  points' rebuild, as a deployment missing totals is missing points too, and a record write that
- *  started this one re-priced nobody. */
+ *  (seasonRebuilds.ts), and by hand with its TOTALS_REBUILD_COMMAND. Its last page starts the
+ *  same season's points' rebuild, as a deployment missing totals is missing points too, and a record
+ *  write that started this one re-priced nobody. */
 export const rebuild = internalMutation({
   args: { cursor: v.union(v.string(), v.null()), season: v.optional(v.number()) },
   returns: v.null(),
   handler: async (ctx, { cursor, season: asked }) => {
-    const season = asked ?? (await heldFixturesSeason(ctx));
+    const held = await heldFixturesSeason(ctx);
+    const season = asked ?? held;
     if (season === null) return null;
     const live = liveReader(ctx);
     const rebuildPage = async (playerCodes: number[]) => {
       for (const playerCode of playerCodes) await rebuildPlayer(ctx, playerCode, season, live);
     };
     const lastPage = await eachPlayerPage(ctx, cursor, rebuildPage, internal.stats.seasonStats.rebuild, asked);
-    if (lastPage) await ctx.scheduler.runAfter(0, internal.stats.seasonPoints.rebuild, { cursor: null });
+    if (!lastPage) return null;
+    if (season === held) await ctx.scheduler.runAfter(0, internal.stats.seasonPoints.rebuild, { cursor: null });
+    else await ctx.scheduler.runAfter(0, internal.stats.seasonPoints.rebuildPast, { cursor: null, season });
     return null;
   },
 });

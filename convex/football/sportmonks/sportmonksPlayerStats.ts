@@ -9,8 +9,9 @@
 // added to the count Sportmonks sends (`S24.15`). Pure; sportmonksLive.ts stores what it gives.
 
 import type { ScoreRead } from "../scoreReads";
-import { CLEAN_SHEET_MINUTES, HALF_TIME_STATS } from "../../scoring/statKeys";
-import { ASSISTS, CLEAN_SHEETS, FOR_BEING_ON, MINUTES_STAT, type PlayerMatchRecord } from "../../stats/matchRecords";
+import { CLEAN_SHEET_MINUTES, HALF_TIME_STATS, SECOND_YELLOWS } from "../../scoring/statKeys";
+import { seasonStartYear } from "../../shared/time";
+import { ASSISTS, CLEAN_SHEETS, FOR_BEING_ON, MINUTES_STAT, RED_CARDS, YELLOW_CARDS, type PlayerMatchRecord } from "../../stats/matchRecords";
 import { assistsToAdd, type RuledAssist } from "./sportmonksAssists";
 import { SM_EVENT_TYPE } from "./sportmonksCommentary";
 import { SPORTMONKS_STAT_IDS } from "./sportmonksStats";
@@ -78,6 +79,8 @@ export interface SportmonksMatchRead {
   events: readonly SportmonksEvent[];
   /** Its goals sent with no assister, each ruled (sportmonksAssists.ts). */
   ruledAssists: readonly RuledAssist[];
+  /** Whether his cards are counted from the events, as his own stats carry none (`cardsInEvents`). */
+  cardsFromEvents?: boolean;
 }
 
 /** One goal: its event, the side that scored it, its scorer, whether it was an own goal, and its minute. */
@@ -138,6 +141,30 @@ export function winningGoal(goals: readonly Goal[], winner: "home" | "away"): Go
 /** The sendings-off: a straight red and a second yellow. */
 export const SENT_OFF_TYPES: ReadonlySet<number> = new Set([SM_EVENT_TYPE.redCard, SM_EVENT_TYPE.secondYellow]);
 
+/** The first season whose men's own stats carry their cards: 2021/22 to 2023/24 have them in the
+ *  events alone (read across those seasons, 22 Dec 2026, #3446). */
+const CARDS_SENT_FROM = 2024;
+
+/** Whether the cards of a match kicked off at `kickoff` are in its events alone. */
+export const cardsInEvents = (kickoff: number | null): boolean => kickoff !== null && seasonStartYear(kickoff) < CARDS_SENT_FROM;
+
+/** The stat each card event is, as Sportmonks' own stats name it from `CARDS_SENT_FROM` on. */
+export const CARD_STATS: ReadonlyMap<number, string> = new Map([
+  [SM_EVENT_TYPE.yellowCard, YELLOW_CARDS],
+  [SM_EVENT_TYPE.redCard, RED_CARDS],
+  [SM_EVENT_TYPE.secondYellow, SECOND_YELLOWS],
+]);
+
+/** A man's cards counted from the events; a stat he has none of is left out, as Sportmonks leaves it. */
+function cardsOf(playerId: number, events: readonly SportmonksEvent[]): Record<string, number> {
+  const cards: Record<string, number> = {};
+  for (const event of events) {
+    const stat = CARD_STATS.get(event.typeId);
+    if (stat !== undefined && event.playerId === playerId) cards[stat] = (cards[stat] ?? 0) + 1;
+  }
+  return cards;
+}
+
 /** How many goals each man's side let in while he was on, by his id, walking the events in the
  *  order they happened: a starter is on from kick-off, a substitute from coming on, until he goes
  *  off or is sent off. A man never on has no count. */
@@ -196,6 +223,7 @@ export function sportmonksPlayerStats(match: SportmonksMatchRead): PlayerMatchRe
     const sentOfHim = sentStats(man, fixtureCode);
     const stats = played ? sentOfHim : {};
     if (played) {
+      if (match.cardsFromEvents) Object.assign(stats, cardsOf(man.playerId, match.events));
       stats[WORKED_OUT.appearances] = 1;
       stats[WORKED_OUT.started] = man.started ? 1 : 0;
       stats[WORKED_OUT.subOn] = man.started ? 0 : 1;

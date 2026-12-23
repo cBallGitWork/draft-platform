@@ -89,6 +89,20 @@ async function wholeRecordsIn(ctx: QueryCtx, season: number, writing: number | n
   return false;
 }
 
+/** Each season before `season` some player has Premier League totals in, newest first. One read each. */
+export async function seasonsKeptBefore(ctx: QueryCtx, season: number): Promise<number[]> {
+  const kept: number[] = [];
+  for (let before = season; ; before = kept[kept.length - 1]) {
+    const row = await ctx.db
+      .query("playerSeasonStats")
+      .withIndex("by_competition_and_season_and_playerCode", (q) => q.eq("competition", PREMIER_LEAGUE).lt("season", before))
+      .order("desc")
+      .first();
+    if (row === null) return kept;
+    kept.push(row.season);
+  }
+}
+
 /** Runs one self-start check: true when it started a rebuild. A failure is logged, naming `repair`. */
 async function checked(ctx: MutationCtx, repair: string, check: (season: number) => Promise<boolean>): Promise<boolean> {
   try {

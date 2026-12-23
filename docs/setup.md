@@ -258,7 +258,17 @@ has reached, checks that against the site you name, and changes nothing until it
    the same command again: it carries on from what is held. To stop it, cancel its next step on
    Convex's Schedules page, or load a few first with `'{"competition":8,"atMost":10}'`. On staging,
    `npx convex run football/sportmonks/sportmonksLateStats:run '{"trigger":"manual"}'` then reads
-   any match it left, ten a run. Close the door again after.
+   any match it left, ten a run. On live, run the load straight after the first six-hourly read, or
+   leave `TIMED_JOBS_ON` unset until it has finished: the timed late stats would otherwise reach
+   some old matches first and date their locks, and so their gameweeks, the day of the load.
+9. Both sites, once step 8 has finished: load the past seasons, one at a time and newest first, so a
+   man no longer in the league is held under his last club:
+   `npx convex run football/sportmonks/sportmonksReload:season '{"competition":8,"season":2025}'`,
+   then the same with 2024, 2023, 2022 and 2021 (the year each season starts), each once the last
+   one's log says `done`. It stops, carries on and tries a few first just as step 8 does. Nothing of
+   this season moves but the stars, which count 2025's matches. The log names any match not locked
+   (no late stats read these: run the season again) and, to 2023, any card Sportmonks gave to no
+   player in the match. On staging, close the door again after.
 
 To undo an emptying before new code goes on, put back that site's own backup. Without `--prod` the
 command always lands on staging, so live's backup would overwrite staging and leave live empty:

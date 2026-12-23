@@ -169,15 +169,16 @@ export const emailLateFeeds = internalMutation({
   },
 });
 
-/** From when each feed owes a success at `now`, and the Premier League matches behind, as no league
- *  scores another competition's (S20.39): the page's `owed`. */
+/** From when each feed owes a success at `now`, and this season's Premier League matches behind, as
+ *  no league scores another competition's (S20.39) and no late stats read a past season's
+ *  (S20.40): the page's `owed`. */
 async function owedAt(ctx: QueryCtx, now: number): Promise<FeedsOwed> {
   const live = await sportmonksLiveMatches(ctx, now);
   const windowMs = await statCorrectionWindowMs(ctx);
   const provisional = await takeShown(
     ctx.db
       .query("matchStatsStatus")
-      .withIndex("by_state_and_fullTimeAt", (q) => q.eq("state", "provisional").lt("fullTimeAt", now - windowMs))
+      .withIndex("by_state_and_fullTimeAt", (q) => q.eq("state", "provisional").gte("fullTimeAt", seasonStartAt(now)).lt("fullTimeAt", now - windowMs))
       .filter(premierLeagueOnly),
     BEHIND_SHOWN,
   );

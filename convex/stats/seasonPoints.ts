@@ -8,7 +8,7 @@ import { CLASSIC_SCORING } from "../scoring/classicScoring";
 import { scoreMatch } from "../scoring/scoring";
 import type { StoredScoringSet } from "../scoring/scoringSetShape";
 import type { Line } from "../shared/lineNames";
-import { siteScoringByGameweek } from "../scoring/siteVersions";
+import { siteScoringAt, siteScoringByGameweek } from "../scoring/siteVersions";
 import { inTenths } from "../scoring/values";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { PREMIER_LEAGUE } from "../shared/competitions";
@@ -16,8 +16,8 @@ import { fixtureByCode, heldFixturesSeason } from "../shared/fixtures";
 import { groupedBy } from "../shared/groupedBy";
 import { readOnce } from "../shared/readOnce";
 import { isWhole, SEASON_PLAYERS_MOST, statsIfWhole } from "./matchRecords";
-import { eachPlayerPage, seasonRowOf } from "./seasonRebuilds";
-import { isPlayedThisSeason, seasonRecords, type FixtureReader } from "./seasonRecords";
+import { eachPlayerPage, seasonRowOf, seasonsKeptBefore } from "./seasonRebuilds";
+import { isPlayedThisSeason, playerRecords, seasonRecords, type FixtureReader } from "./seasonRecords";
 import { seasonOfFixture } from "./seasonStats";
 
 // Each player's season points on Scouting (#525; spec/19, The players list): the total his card
@@ -28,6 +28,7 @@ import { seasonOfFixture } from "./seasonStats";
 // Premier League's alone, as no league plays another) summed at every position, set afresh just after a record write or a match's move changes what he counts
 // (seasonPointsQueue.ts). A classic league reads him at his line, under classic's own set
 // (spec/22 `S22.13`, `S22.19`), summed beside them. Overrides are few, so they go in on each read.
+// A past season's rows are priced whole under the set as it stands (`rebuildPast`, S20.40).
 // Last season's under the set as it stands, shown before the first match, are
 // scouting/shownSeasonPoints.ts's (#956).
 
@@ -88,16 +89,33 @@ async function refreshSeasonPoints(ctx: MutationCtx, playerCodes: Iterable<numbe
       if (row !== null) await ctx.db.delete("playerSeasonPoints", row._id);
       continue;
     }
-    const kept = {
-      competition: PREMIER_LEAGUE,
-      season,
-      playerCode,
-      points: pointsAtEveryPosition(inSeason.map(({ record, gameweek }) => ({ stats: statsIfWhole(record), set: setIn(gameweek) }))),
-      lines: pointsAtEveryLine(inSeason.map(({ record }) => statsIfWhole(record))),
-    };
-    if (row === null) await ctx.db.insert("playerSeasonPoints", kept);
-    else await ctx.db.replace("playerSeasonPoints", row._id, kept);
+    await keepRow(ctx, row, { season, playerCode }, inSeason.map(({ record, gameweek }) => ({ stats: statsIfWhole(record), set: setIn(gameweek) })));
   }
+}
+
+/** His season's points row set to these matches' sums, each at every position under its own set, and
+ *  at every line under classic's. */
+async function keepRow(
+  ctx: MutationCtx,
+  row: Doc<"playerSeasonPoints"> | null,
+  { season, playerCode }: { season: number; playerCode: number },
+  matches: { stats: Record<string, number> | null; set: StoredScoringSet }[],
+): Promise<void> {
+  const kept = { competition: PREMIER_LEAGUE, season, playerCode, points: pointsAtEveryPosition(matches), lines: pointsAtEveryLine(matches.map(({ stats }) => stats)) };
+  if (row === null) await ctx.db.insert("playerSeasonPoints", kept);
+  else await ctx.db.replace("playerSeasonPoints", row._id, kept);
+}
+
+/** One player's row for a past season set afresh under `set`, whichever gameweek each match was in:
+ *  every match he played there counts, though the feed has dropped them all, which `seasonRecords`
+ *  leaves out. One named that season who never played is on 0, and one with no record in it has no row. */
+async function pricePast(ctx: MutationCtx, season: number, playerCode: number, set: StoredScoringSet): Promise<void> {
+  const records = await playerRecords(ctx, playerCode, season, "points");
+  const row = await seasonRowOf(ctx, "playerSeasonPoints", season, playerCode);
+  if (records.length > 0) {
+    const played = records.filter((record) => record.played !== false);
+    await keepRow(ctx, row, { season, playerCode }, played.map((record) => ({ stats: statsIfWhole(record), set })));
+  } else if (row !== null) await ctx.db.delete("playerSeasonPoints", row._id);
 }
 
 /** Whether any player has Premier League points in `season`: from its first priced match on. */
@@ -205,6 +223,37 @@ export const rebuild = internalMutation({
   returns: v.null(),
   handler: async (ctx, { cursor }) => {
     await eachPlayerPage(ctx, cursor, (playerCodes) => refreshSeasonPoints(ctx, playerCodes), internal.stats.seasonPoints.rebuild);
+    return null;
+  },
+});
+
+/** Sets a page of players' rows for a past season (S20.40), as `rebuild` does this season's, but under
+ *  the site's set in force as the page runs, so past points go by today's scoring. Started at the end
+ *  of that season's totals rebuild, and for each past season held by `rebuildEveryPast`. */
+export const rebuildPast = internalMutation({
+  args: { cursor: v.union(v.string(), v.null()), season: v.optional(v.number()) },
+  returns: v.null(),
+  handler: async (ctx, { cursor, season }) => {
+    const held = await heldFixturesSeason(ctx);
+    if (season === undefined || (held !== null && season >= held)) throw new Error(`${season ?? "No season"} isn't a past season, so its points aren't priced as one`);
+    const set = await siteScoringAt(ctx, Date.now());
+    const pricePage = async (playerCodes: number[]) => {
+      for (const playerCode of playerCodes) await pricePast(ctx, season, playerCode, set);
+    };
+    await eachPlayerPage(ctx, cursor, pricePage, internal.stats.seasonPoints.rebuildPast, season);
+    return null;
+  },
+});
+
+/** Every past season held priced again, each in its own jobs: a version of the site's scoring has
+ *  taken effect (scoring/patchKickoffs.ts `repriceAt`). */
+export const rebuildEveryPast = internalMutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const held = await heldFixturesSeason(ctx);
+    if (held === null) return null;
+    for (const season of await seasonsKeptBefore(ctx, held)) await ctx.scheduler.runAfter(0, internal.stats.seasonPoints.rebuildPast, { cursor: null, season });
     return null;
   },
 });

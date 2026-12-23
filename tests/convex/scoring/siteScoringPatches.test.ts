@@ -154,6 +154,12 @@ describe("announcing a patch", () => {
     ]);
   });
 
+  test("S20.40: re-prices every past season held the moment it takes effect", async () => {
+    await patch(EDITED, TODAY + NOTICE);
+
+    expect((await pendingJobs(t, internal.stats.seasonPoints.rebuildEveryPast)).map((job) => job.scheduledTime)).toEqual([TODAY + NOTICE]);
+  });
+
   test("#902 Done: a patch at a gameweek's site deadline, 15 minutes before its first kickoff, reaches that gameweek (S14.1)", async () => {
     await holdGameweeks(t, { next: 9 });
 

@@ -12,11 +12,11 @@ import { recordSideMatches, type SideMatches, type SideMatchOutcome } from "../.
 import { statusOf } from "../../stats/matchStats";
 import type { PlayerMatchRecord } from "../../stats/matchRecords";
 import { ruledAssist, scoreRead, sideRunFields, sportmonksEvent, sportmonksLineupMan, sportmonksTickFields, sideMatchOutcome } from "../../schema";
-import { getData, sides, sportmonksToken } from "./sportmonks";
+import { getData, kickoffOf, sides, sportmonksToken } from "./sportmonks";
 import { liveFixturesUrl, MULTI_FIXTURES_MAX } from "./sportmonksUrls";
 import { calledNeverPlayed, mapSportmonksMatch, type SportmonksMatch } from "./sportmonksMatch";
 import { blankGoalAssists, settledByStats, type RuledAssist } from "./sportmonksAssists";
-import { goalsOf, halfTimeReached, secondHalfStarted, sportmonksPlayerStats } from "./sportmonksPlayerStats";
+import { cardsInEvents, goalsOf, halfTimeReached, secondHalfStarted, sportmonksPlayerStats } from "./sportmonksPlayerStats";
 import { SPORTMONKS, type RawFixture } from "./sportmonksRaw";
 import { delayCommentary, syncCommentary } from "../matchCommentary";
 import type { ScoreRead } from "../scoreReads";
@@ -264,6 +264,7 @@ export async function storeMatch(
       men,
       events,
       ruledAssists,
+      cardsFromEvents: cardsInEvents(kickoffOf(raw)),
     });
   };
   return { score, teamStats, records };

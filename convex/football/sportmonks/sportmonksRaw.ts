@@ -53,7 +53,7 @@ export interface RawTeam {
   venue?: RawVenue | null;
   coaches?: RawTeamCoach[];
 }
-export interface RawParticipant { id: number; name?: string | null; meta?: { location?: string } }
+export interface RawParticipant { id: number; name?: string | null; short_code?: string | null; meta?: { location?: string } }
 export interface RawScore { description: string; score: { goals: number; participant: string } }
 /** One period of a match, "1st-half" or "2nd-half", sent once it begins. */
 export interface RawPeriod { description?: string; ticking?: boolean; minutes?: number | null }
@@ -68,6 +68,8 @@ export interface RawLineup {
   formation_field: string | null;
   formation_position: number | null;
   details?: RawDetail[];
+  /** Asked for only by a past season's load (`lineups.player`). */
+  player?: RawPlayer | null;
   /** Asked for only by the positions read (`lineups.detailedPosition`). */
   detailedposition?: RawPosition | null;
 }

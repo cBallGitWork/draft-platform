@@ -2,7 +2,7 @@ import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { takeAllOrThrow } from "./cappedRead";
 import { competitionOnly, PREMIER_LEAGUE, premierLeagueOnly } from "./competitions";
-import { seasonStartYear } from "./time";
+import { seasonStartOf, seasonStartYear } from "./time";
 
 // The Premier League's matches as the football sync holds them (#21). Like clubs and players
 // (players.ts), a match is never deleted, only marked dropped when the feed stops sending it, so
@@ -79,6 +79,19 @@ export function gameweekFixtures(ctx: QueryCtx, gameweek: number, why: string): 
     ctx.db.query("fixtures").withIndex("by_gameweek_and_droppedAt", (q) => q.eq("gameweek", gameweek).eq("droppedAt", undefined)).filter(premierLeagueOnly),
     GAMEWEEK_MATCHES_MOST,
     `More than ${GAMEWEEK_MATCHES_MOST} matches are held for gameweek ${gameweek}, so ${why}`,
+  );
+}
+
+/** `competition`'s matches with a kickoff in `season`, by the year it starts, dropped ones too, as a
+ *  past season's all are, in kickoff order. `why` ends the message of one past the cap. */
+export function seasonFixtures(ctx: QueryCtx, season: number, why: string, competition = PREMIER_LEAGUE): Promise<Doc<"fixtures">[]> {
+  return takeAllOrThrow(
+    ctx.db
+      .query("fixtures")
+      .withIndex("by_kickoff", (q) => q.gte("kickoff", seasonStartOf(season)).lt("kickoff", seasonStartOf(season + 1)))
+      .filter(competitionOnly(competition)),
+    CURRENT_FIXTURES_MOST,
+    `More than ${CURRENT_FIXTURES_MOST} matches are held for the ${season} season, so ${why}`,
   );
 }
 
