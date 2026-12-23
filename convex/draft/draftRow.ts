@@ -92,26 +92,16 @@ export async function picksLeftOf(ctx: QueryCtx, draft: Doc<"drafts">, started: 
   return picksLeftFor(started.teamIds, started.rounds, await picksMadeIn(ctx, draft.leagueId), draft.tradedPicks ?? [], teamId);
 }
 
-/** Whether `draft` is live: started, with a pick still on the clock (snakeOrder.ts) or its last
- *  pick's 10 seconds still running (draftClock.ts; #1458). Before it starts and once it is over, it
- *  isn't. For a caller that already holds the league's draft row (`draftOf`). */
-export async function isLive(ctx: QueryCtx, draft: Doc<"drafts"> | null): Promise<boolean> {
+/** Whether the league's draft is live: started, with a pick still on the clock (snakeOrder.ts) or
+ *  its last pick's 10 seconds still running (draftClock.ts; #1458). Before it starts and once it is
+ *  over, it isn't. */
+export async function draftIsLive(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<boolean> {
+  const draft = await draftOf(ctx, leagueId);
   return draft !== null && (draft.clock?.closing === true || (await turnNow(ctx, draft)) !== null);
 }
 
-/** Whether `draft` is over: started, with no pick left on the clock. Free agency and waivers wait
- *  for it (spec/08, Craig, 8 Nov 2026: "refused until drafted"; #1326). For a caller that already
- *  holds the league's draft row (`draftOf`). */
-export async function isOver(ctx: QueryCtx, draft: Doc<"drafts"> | null): Promise<boolean> {
-  return draft?.started !== undefined && !(await isLive(ctx, draft));
-}
-
-/** Whether the league's draft is live (`isLive`). */
-export async function draftIsLive(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<boolean> {
-  return isLive(ctx, await draftOf(ctx, leagueId));
-}
-
-/** Whether the league's draft is over (`isOver`). */
+/** Whether the league's draft is over: started, with no pick left on the clock. Free agency and
+ *  waivers wait for it (spec/08, Craig, 8 Nov 2026: "refused until drafted"; #1326). */
 export async function draftIsOver(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<boolean> {
-  return isOver(ctx, await draftOf(ctx, leagueId));
+  return (await draftHasStarted(ctx, leagueId)) && !(await draftIsLive(ctx, leagueId));
 }

@@ -1,7 +1,7 @@
 import { expect, expectTypeOf, test } from "vitest";
 import type { DeadlineRule } from "../../../convex/gameweeks/deadline";
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
-import { lineupProblems, NOT_CLASSIC, type LineupRules } from "../../../convex/lineup/lineup";
+import { lineupProblems, type LineupRules } from "../../../convex/lineup/lineup";
 import { heldChanges, heldRules, type LeagueRules } from "../../../convex/rules/leagueRulesShape";
 import type { StoredScoringSet } from "../../../convex/scoring/scoringSetShape";
 import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
@@ -94,7 +94,7 @@ test("stored rules pass straight into scoring and the lineup check", () => {
   const match = scoreMatch({ minutes: 90, goals_scored: 1 }, FIRST_SCORING, centreOf("attack"));
   expect(match.total).toBe(6);
   expect(scoreGameweek([match], doubleGameweek)).toEqual({ points: 6, provisional: false });
-  expect(lineupProblems({ starters: [], bench: [] }, new Map(), { areaLimits, mode: NOT_CLASSIC })).toContainEqual({
+  expect(lineupProblems({ starters: [], bench: [] }, new Map(), { areaLimits })).toContainEqual({
     kind: "belowMinimum",
     area: "goalkeeper",
     starterCount: 0,

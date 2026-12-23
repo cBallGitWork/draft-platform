@@ -4,7 +4,7 @@ import { draftRulesOf } from "../rules/firstRules";
 import type { DraftRules } from "../rules/leagueRulesShape";
 import { latestRules } from "../rules/rulesHistory";
 import { refuse } from "../shared/leagueAccess";
-import { draftOf, isLive } from "./draftRow";
+import { draftIsLive, draftOf } from "./draftRow";
 
 // The draft's pick time while it is live (spec/04, The commissioner; #1095). A change to the
 // league's pick time waits for the next gameweek like any rules change, so the draft keeps its own:
@@ -39,12 +39,17 @@ export async function pickSecondsNow(ctx: QueryCtx, leagueId: Id<"leagues">): Pr
   return pickSecondsOf(await draftOf(ctx, leagueId), await draftRulesNow(ctx, leagueId));
 }
 
+/** Whether the league's draft is live and paused. */
+export async function draftIsPaused(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<boolean> {
+  return (await draftIsLive(ctx, leagueId)) && (await draftOf(ctx, leagueId))?.clock?.paused !== undefined;
+}
+
 /** The league's pick time is changing to `pickSeconds`: refused while its draft runs unpaused, and
  *  while it is paused the draft takes it at once. Before the draft starts and once it is over, the
  *  change is League settings' alone. */
 export async function pickTimeChanging(ctx: MutationCtx, leagueId: Id<"leagues">, pickSeconds: number): Promise<void> {
+  if (!(await draftIsLive(ctx, leagueId))) return;
+  if (!(await draftIsPaused(ctx, leagueId))) refuse(pickTimeRefusals.running);
   const draft = await draftOf(ctx, leagueId);
-  if (draft === null || !(await isLive(ctx, draft))) return;
-  if (draft.clock?.paused === undefined) refuse(pickTimeRefusals.running);
-  await ctx.db.patch("drafts", draft._id, { pickSeconds });
+  if (draft !== null) await ctx.db.patch("drafts", draft._id, { pickSeconds });
 }

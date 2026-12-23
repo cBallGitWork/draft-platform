@@ -12,21 +12,26 @@ import { MY_TEAM_PATH, MY_TEAM_SQUAD_PATH } from "../../../../src/frame/menu";
 import { sectionTabsLabel } from "../../../../src/frame/words";
 import { meterListLabel } from "../../../../src/myTeam/header/words";
 import {
+  awayWords,
+  difficultyNotRatedWords,
   goneWords,
+  homeWords,
   lastGameweekLong,
+  nextFixtureLong,
+  noFigureWords,
   noStatsWords,
   numberLabel,
   noSquadWords,
+  noTeamWords,
   openPanelLabel,
   squadColumns,
   squadLoadingWords,
   squadTableLabel,
   SQUAD_TITLE,
+  statusNotSettledLabel,
+  whenWords,
 } from "../../../../src/myTeam/squad/words";
-import { whenWords } from "../../../../src/shared/when/words";
-import { nextFixtureLong } from "../../../../src/myTeam/words";
-import { awayWords, difficultyNotRatedWords, homeWords, statusNotSettledLabel } from "../../../../src/shared/match/words";
-import { noFigureWords, noTeamWords, unheldNoticeWords, unheldPlayerWords } from "../../../../src/shared/words";
+import { unheldNoticeWords, unheldPlayerWords } from "../../../../src/shared/words";
 import { UNHELD } from "../../../support/convex/footballRows.harness";
 import { columnHeadIn, expectColumnHeads } from "../../../support/src/columnHeads";
 import { commissioner, league, manager, openApp } from "../../../support/src/shell.harness";

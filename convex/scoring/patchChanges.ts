@@ -148,20 +148,26 @@ export function scoringChanges(before: StoredScoringSet, after: StoredScoringSet
   return lines;
 }
 
+/** One line for each of the `keys`, each once in the order first named, whose words before and
+ *  after the change differ. */
+function changedLines<Key>(keys: readonly Key[], beforeAndAfter: (key: Key) => [string, string], lineOf: (key: Key, was: string, now: string) => string): string[] {
+  return [...new Set(keys)].flatMap((key) => {
+    const [was, now] = beforeAndAfter(key);
+    return was === now ? [] : [lineOf(key, was, now)];
+  });
+}
+
+/** A role's or an instruction's changed line: what it scores now, or that it no longer does. */
+const scoredNow = (name: string, now: string) => `${name}: ${now === "" ? "no longer scored" : `now ${now}`}`;
+
 /** One line for each role whose run on the pitch changed (spec/05 Runs, `S05.8`): that it has one
  *  now, holds his place now, or that its run changes. */
 function runChanges(before: StoredScoringSet, after: StoredScoringSet): string[] {
   const pathOf = (set: StoredScoringSet, role: string) => sortedJson((set.runs ?? []).find((each) => each.role === role)?.path ?? null);
-  const roles = new Set([...(before.runs ?? []), ...(after.runs ?? [])].map(({ role }) => role));
-  const lines: string[] = [];
-  for (const role of roles) {
-    const was = pathOf(before, role);
-    const now = pathOf(after, role);
-    if (was === now) continue;
-    const change = was === "null" ? "now makes a run on the pitch" : now === "null" ? "now holds his place on the pitch" : "his run on the pitch changes";
-    lines.push(`${roleName(role)}: ${change}`);
-  }
-  return lines;
+  const change = (was: string, now: string) =>
+    was === "null" ? "now makes a run on the pitch" : now === "null" ? "now holds his place on the pitch" : "his run on the pitch changes";
+  const roles = [...(before.runs ?? []), ...(after.runs ?? [])].map(({ role }) => role);
+  return changedLines(roles, (role) => [pathOf(before, role), pathOf(after, role)], (role, was, now) => `${roleName(role)}: ${change(was, now)}`);
 }
 
 /** Weighed stats added up, as a role's side and an instruction's line count them: "2 × Goals in
@@ -180,15 +186,8 @@ function roleChanges(before: StoredScoringSet, after: StoredScoringSet): string[
       `${bars.map((bar, index) => `${signedWords(sign * (index + 1))} at ${figureWords(bar)}`).join(", ")} of ${partsWords(parts, set)}`;
     return `${side(scoring.bonus, 1)}; ${side(scoring.cost, -1)}`;
   };
-  const roles = new Set([...(before.roles ?? []), ...(after.roles ?? [])].map(({ role }) => role));
-  const lines: string[] = [];
-  for (const role of roles) {
-    const was = words(before, role);
-    const now = words(after, role);
-    if (was === now) continue;
-    lines.push(`${roleName(role)}: ${now === "" ? "no longer scored" : `now ${now}`}`);
-  }
-  return lines;
+  const roles = [...(before.roles ?? []), ...(after.roles ?? [])].map(({ role }) => role);
+  return changedLines(roles, (role) => [words(before, role), words(after, role)], (role, _was, now) => scoredNow(roleName(role), now));
 }
 
 /** One line for each team instruction whose scoring changed, each of its lines in words (spec/05
@@ -205,13 +204,6 @@ function instructionChanges(before: StoredScoringSet, after: StoredScoringSet): 
     const scoring = (set.instructions ?? []).find((each) => each.instruction === instruction);
     return scoring === undefined ? "" : scoring.lines.map((each) => line(set, each)).join("; ");
   };
-  const instructions = new Set([...(before.instructions ?? []), ...(after.instructions ?? [])].map(({ instruction }) => instruction));
-  const lines: string[] = [];
-  for (const instruction of instructions) {
-    const was = words(before, instruction);
-    const now = words(after, instruction);
-    if (was === now) continue;
-    lines.push(`${instructionName(instruction)}: ${now === "" ? "no longer scored" : `now ${now}`}`);
-  }
-  return lines;
+  const instructions = [...(before.instructions ?? []), ...(after.instructions ?? [])].map(({ instruction }) => instruction);
+  return changedLines(instructions, (each) => [words(before, each), words(after, each)], (each, _was, now) => scoredNow(instructionName(each), now));
 }

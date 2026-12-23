@@ -32,7 +32,7 @@ function yourTurn(draft: DraftState, board: DraftBoard, onTheClock: OnTheClock |
 function yourUndo(draft: DraftState, board: DraftBoard): UndoWindow | null {
   if (board.yourTeamId === null || (draft.status !== "live" && draft.status !== "ending") || draft.ownPickBy !== board.yourTeamId) return null;
   if (draft.status === "ending") return { until: draft.endsAt, pausedAt: draft.pausedAt };
-  return { until: draft.clock.startsAt, pausedAt: draft.clock.pausedAt };
+  return draft.clock === null ? null : { until: draft.clock.startsAt, pausedAt: draft.clock.pausedAt };
 }
 
 /** How many players of `player`'s main position and of his club the reader's picks so far hold. */

@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { noFigureWords } from "../shared/words";
 import type { TradedPlayer as Player } from "../../convex/trades/tradedPlayers";
 import { nobodyWords, noteWords } from "../shared/trade/words";
-import { PANEL_LIST_ROW } from "./Panel";
 import { TradedPlayer } from "./TradedPlayer";
 
 // The parts an offer's panel and the New offer tab's summing-up share (docs/design/approved/trades).
@@ -19,7 +18,7 @@ export function OfferSide({
   pick?: string | null;
 }) {
   return (
-    <div className={PANEL_LIST_ROW}>
+    <div className="flex flex-col gap-1 border-b border-panel-rule px-3 py-2">
       <span className="text-soft">{label}</span>
       {pick !== null ? (
         <span className="font-semibold">{pick}</span>
