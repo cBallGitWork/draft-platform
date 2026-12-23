@@ -5,12 +5,9 @@ import { internalMutation, internalQuery, type ActionCtx, type QueryCtx } from "
 import { commentaryLine } from "../schema";
 import { logFailure } from "../shared/errors";
 import { fixtureByCode } from "../shared/fixtures";
-import { FEED_TYPE, writeCommentary, type CommentaryLine } from "./commentary";
-import type { RawBootstrap } from "./fpl/fpl";
+import { FEED_TYPE } from "./commentary";
 import { clubByCode } from "../shared/players";
-import { commentaryLines } from "./premierLeague/plCommentary";
-import { readPlCommentary, readPlFixture, type RawPlFixture } from "./premierLeague/premierLeague";
-import { plScoreRead, type ScoreRead } from "./scoreReads";
+import type { ScoreRead } from "./scoreReads";
 import { MINUTE_MS } from "../shared/time";
 import { earliestOf } from "../gameweeks/deadline";
 import { heldChunks, linesOf, writeChunks } from "./commentaryChunks";
@@ -27,22 +24,11 @@ import { heldChunks, linesOf, writeChunks } from "./commentaryChunks";
 type CommentaryLineRow = Infer<typeof commentaryLine>;
 
 /** How far the newest timed line may trail the match clock before the stream counts as behind.
- *  The longest gap between timed lines in the five recorded streams (pl-commentary.json's four and
- *  Ipswich v Forest's final read) is 7.7 minutes, measured 26 Oct 2026. Claude's choice. */
+ *  The longest gap between timed lines in five streams recorded from the Premier League (four
+ *  matches' and Ipswich v Forest's final read) is 7.7 minutes, measured 26 Oct 2026. Claude's choice. */
 export const COMMENTARY_BEHIND_MINUTES = 10;
 /** Why a stream past `COMMENTARY_BEHIND_MINUTES` counts as behind. */
 export const STREAM_BEHIND = `the stream is over ${COMMENTARY_BEHIND_MINUTES} minutes behind the clock`;
-
-/** What every live match's commentary is read against, from FPL's bootstrap the tick already holds. */
-export interface CommentaryContext {
-  codeByOpta: ReadonlyMap<string, number>;
-  /** Each man as FPL shows him (`web_name`), by code. */
-  nameByCode: ReadonlyMap<number, string>;
-}
-
-export function commentaryContext(bootstrap: RawBootstrap, codeByOpta: ReadonlyMap<string, number>): CommentaryContext {
-  return { codeByOpta, nameByCode: new Map(bootstrap.elements.map((element) => [element.code, element.web_name])) };
-}
 
 const matchClubs = v.object({ home: v.string(), away: v.string() });
 export type MatchClubs = Infer<typeof matchClubs>;
@@ -97,28 +83,6 @@ async function storeOrLog(ctx: ActionCtx, fixtureCode: number, readAt: number, r
   } catch (error: unknown) {
     logFailure(`storing match ${fixtureCode}'s commentary failed`, error);
   }
-}
-
-/** One match's sheets and stream read from the Premier League, and its lines written: no tick
- *  calls it now Sportmonks' writes the commentary, and it goes with that feed (#3459). A line with no
- *  wording is left out and delays the commentary; the writer's throw is the caller's to catch. */
-export async function readCommentary(
-  fixtureCode: number,
-  listed: RawPlFixture | undefined,
-  clubs: MatchClubs,
-  context: CommentaryContext,
-): Promise<CommentaryRead> {
-  if (listed === undefined) throw new Error(`the Premier League lists no match ${fixtureCode}`);
-  const score = plScoreRead(listed, fixtureCode);
-  // The sheets are read again, not shared with the points' read, so neither can fail the other.
-  const [sheets, stream] = await Promise.all([readPlFixture(listed.id), readPlCommentary(listed.id)]);
-  const { lines } = commentaryLines(sheets, stream, context.codeByOpta);
-  const written = writeCommentary(lines, {
-    // Goals are null only before kickoff, when no full-time line can be written.
-    header: { ...clubs, homeGoals: score.homeGoals ?? 0, awayGoals: score.awayGoals ?? 0 },
-    nameByCode: context.nameByCode,
-  });
-  return { lines: written.lines, delayed: joinedReasons([behind(lines, score), unworded(written.unworded)]) };
 }
 
 /** Why the stream counts as behind: its newest timed line trails the clock of a match in play by
@@ -176,12 +140,6 @@ export function joinedReasons(reasons: (string | null)[]): string | null {
 /** A delay that is not a thrown failure, logged as `logFailure` logs one. */
 function logDelay(fixtureCode: number, reason: string): void {
   console.error(`match ${fixtureCode}'s commentary is delayed: ${reason}`);
-}
-
-function unworded(lines: readonly CommentaryLine[]): string | null {
-  if (lines.length === 0) return null;
-  const types = [...new Set(lines.map((line) => JSON.stringify(line.type)))];
-  return `${lines.length} lines of a type with no wording (${types.join(", ")})`;
 }
 
 /** A match's commentary as stored: its lines, newest first, and its delay. */

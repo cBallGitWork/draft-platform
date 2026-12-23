@@ -13,8 +13,7 @@ import { statusOf, triedOf, unseenFromOf } from "./matchStats";
 import { isAbandoned } from "./matchRecordReads";
 
 // Issue #27, split from matchStats.ts: which held matches a late-stats run reads now (#199), a
-// competition at a time (S20.39): Sportmonks' (football/sportmonks/sportmonksLateStats.ts), and
-// FPL's by hand (matchStatsSync.ts).
+// competition at a time (S20.39; football/sportmonks/sportmonksLateStats.ts).
 
 type State = Infer<typeof matchStatsState>;
 

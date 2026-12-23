@@ -1,23 +1,21 @@
 import { describe, expect, test } from "vitest";
 import { FEED_TYPE, lineWords } from "../../../../convex/football/commentary";
-import { namedMen } from "../../../../convex/football/feedIds";
-import type { RawPlCommentaryLine, RawPlFixture } from "../../../../convex/football/premierLeague/premierLeague";
 import { commentKind, commentLines } from "../../../../convex/football/sportmonks/sportmonksCommentLines";
 import { mapSportmonksMatch, type SportmonksComment } from "../../../../convex/football/sportmonks/sportmonksMatch";
-import { FINISHED_MATCHES, recordedCommentary, recordedSheets } from "../../../support/recorded/commentary.payloads";
-import { recordedLiveCommentary, recordedLiveSheets } from "../../../support/recorded/live.payloads";
+import { FINISHED_MATCHES, recordedCommentary, recordedMen, type RecordedLine } from "../../../support/recorded/commentary.payloads";
+import { recordedLiveCommentary, recordedLiveMen } from "../../../support/recorded/live.payloads";
 import { SM, sportmonksLiveRead } from "../../../support/recorded/sportmonks.payloads";
 
 // Sportmonks' text commentary as our short lines (#1426, spec/10 `S10.4`). No whole match's is
 // recorded in the repo, only the five lines of the Old Firm; but its words are Opta's, as the
-// Premier League feed's are, and that feed sends each line's type and men too. So the recorded
+// Premier League's own feed's were, and that feed sent each line's type and men too. So the recorded
 // Premier League matches say whether each kind is told by its words alone.
 
-/** Every recorded Premier League line, with its match's sheets. */
-const RECORDED: { line: RawPlCommentaryLine; sheets: RawPlFixture }[] = [
-  ...FINISHED_MATCHES.map((id) => ({ lines: recordedCommentary(id).events.content, sheets: recordedSheets(id) })),
-  { lines: recordedLiveCommentary("final").events.content, sheets: recordedLiveSheets() },
-].flatMap(({ lines, sheets }) => lines.map((line) => ({ line, sheets })));
+/** Every recorded Premier League line, with the men its match's sheets name. */
+const RECORDED: { line: RecordedLine; men: ReturnType<typeof recordedMen> }[] = [
+  ...FINISHED_MATCHES.map((id) => ({ lines: recordedCommentary(id), men: recordedMen(id) })),
+  { lines: recordedLiveCommentary(), men: recordedLiveMen() },
+].flatMap(({ lines, men }) => lines.map((line) => ({ line, men })));
 
 /** The types written from the events timeline or the score. */
 const TOLD = new Set<string>([
@@ -38,14 +36,14 @@ describe("each recorded Premier League line's words", () => {
   });
 
   test("name the man the feed sent for it, and have our own words", () => {
-    for (const { line, sheets } of RECORDED) {
+    for (const { line, men } of RECORDED) {
       const kind = commentKind(line.text);
       if (kind === null || kind === "told") continue;
       // The man offside is an offside's second, after the one who played the ball.
       const id = (line.playerIds ?? [])[kind.type === FEED_TYPE.offside ? 1 : 0];
-      const man = namedMen(sheets).find((each) => each.id === id)?.name.display ?? null;
+      const man = men.find((each) => each.id === id)?.name.display ?? null;
       expect([line.text, kind.name]).toEqual([line.text, man]);
-      expect(lineWords({ minute: 1, addedMinute: null, type: kind.type, playerCodes: [] }, () => kind.name!)).not.toBeNull();
+      expect(lineWords({ minute: 1, addedMinute: null, type: kind.type }, () => kind.name!)).not.toBeNull();
     }
   });
 });

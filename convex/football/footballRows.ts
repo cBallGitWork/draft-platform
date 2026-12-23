@@ -28,14 +28,12 @@ import {
   beforeMatchesWritten,
 } from "./afterFootballSync";
 
-// The one writer of the site's clubs, players, fixtures and rounds (#21, #3467, #3468): what each feed
+// The one writer of the site's clubs, players, fixtures and rounds (#21, #3467, #3468): what the feed
 // sent for a competition upserted in batches, then every row of that competition it did not send
 // marked `droppedAt`, never deleted, and only by a sync that read the whole list (#64). Rows are
 // matched on their stable key, a player on his `code`, so one sent again is unmarked in his own
 // row. Sportmonks' sync (sportmonks/sportmonksSync.ts) sends all four, a competition at a time
-// (S20.39), and FPL's (footballSync.ts) the Premier League's rounds, its gameweeks, until its feed
-// goes (#3445): both write a round under one number, so where both run there is still one row.
-// A sync only ever marks its own competition's rows. What follows the Premier League's, in the
+// (S20.39). A sync only ever marks its own competition's rows. What follows the Premier League's, in the
 // deadlines, stats, scoring, waivers and Scouting, runs from afterFootballSync.ts; another
 // competition's rows are only written, as every league plays the Premier League's for now.
 

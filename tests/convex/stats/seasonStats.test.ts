@@ -4,7 +4,7 @@ import { HOUR_MS, seasonStartYear } from "../../../convex/shared/time";
 import { PLAYERS_PAGE, type PlayerMatchRecord } from "../../../convex/stats/matchRecords";
 import { countedStats } from "../../../convex/stats/seasonStats";
 import { addStats, sumStats } from "../../../convex/stats/statTotals";
-import { FULL_TIME_READ, GAMEWEEK, KICKOFF, heldMatch, syncAt, withBelloumiGoalRemoved, withHullEverton, withPlReadEmpty } from "../../support/convex/matchStats.harness";
+import { FULL_TIME_READ, GAMEWEEK, KICKOFF, heldMatch, syncAt, withBelloumiGoalRemoved, withHullEverton, withNoStatsOf } from "../../support/convex/matchStats.harness";
 import type { TestConvex } from "../../support/convex/test.harness";
 import { FULL_STATS, recordedGw6 } from "../../support/recorded/gw6.payloads";
 import { everyJobRuns } from "../../support/convex/test.harness";
@@ -66,7 +66,7 @@ test("a correction moves his totals by the difference: a goal taken away comes o
 
 test("a record counts once whole: one the Premier League hasn't sent yet adds nothing until it has", async () => {
   const t = await withHullEverton();
-  await syncAt(t, FULL_TIME_READ, withPlReadEmpty(recordedGw6(), FULL_STATS.coyle.pl));
+  await syncAt(t, FULL_TIME_READ, withNoStatsOf(recordedGw6(), FULL_STATS.coyle.code));
   expect((await totalsHeld(t)).get(FULL_STATS.coyle.code)).toBeUndefined();
 
   await syncAt(t, FULL_TIME_READ + HOUR_MS / 2, recordedGw6());
@@ -76,7 +76,7 @@ test("a record counts once whole: one the Premier League hasn't sent yet adds no
 
 test("a record turning whole with no totals row adds its stats alone, never re-reading his other seasons (#1565)", async () => {
   const t = await withHullEverton();
-  await syncAt(t, FULL_TIME_READ, withPlReadEmpty(recordedGw6(), FULL_STATS.coyle.pl));
+  await syncAt(t, FULL_TIME_READ, withNoStatsOf(recordedGw6(), FULL_STATS.coyle.code));
   const { _id, _creationTime, state: _state, ...held } = (await heldMatch(t)).records.get(FULL_STATS.coyle.code)!;
   const LAST_SEASON = 9002;
   await t.run((ctx) =>

@@ -3,7 +3,7 @@
 
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { MutationCtx } from "../../../convex/_generated/server";
-import { FPL_SEASON } from "../recorded/plSeasons.payloads";
+import { RECORDED_SEASON } from "../recorded/season.payloads";
 import { ARSENAL, CHELSEA, insertClubs, insertPlayers, type HeldPlayer } from "./footballRows.harness";
 import { ANN, type TestConvex, freshLeague } from "./leagues.harness";
 
@@ -21,5 +21,5 @@ export async function scoutingLeague(
 }
 
 /** The player's season totals as the football sync holds them, this season unless `season` says. */
-export const holdSeasonTotals = (ctx: MutationCtx, playerCode: number, stats: Record<string, number>, season = FPL_SEASON) =>
+export const holdSeasonTotals = (ctx: MutationCtx, playerCode: number, stats: Record<string, number>, season = RECORDED_SEASON) =>
   ctx.db.insert("playerSeasonStats", { season, playerCode, stats });

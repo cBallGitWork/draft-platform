@@ -1,9 +1,10 @@
 import { expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
+import { silenceConsoleError } from "../../support/convex/test.harness";
 import { recordGameweekStarts } from "../../../convex/gameweeks/gameweekStarts";
 import { HOUR_MS } from "../../../convex/shared/time";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
-import { held, syncWith } from "../../support/convex/footballSync.harness";
+import { held, syncWith } from "../../support/convex/seasonSync.harness";
 import {
   deadlineBefore,
   heldOpener,
@@ -38,7 +39,8 @@ test("it fails closed: a throw while recording a gameweek's start fails the fixt
   startsThrowOnce();
   await expect(markOpenerDropped()).rejects.toThrow(STARTS_FAILED);
   startsThrowOnce();
-  await expect(syncWith(t, openerPostponed())).rejects.toThrow(STARTS_FAILED);
+  silenceConsoleError();
+  expect(await syncWith(t, openerPostponed())).toEqual({ ok: false, error: STARTS_FAILED });
 
   expect((await held(t)).fixtures).toEqual(fixtures);
 });

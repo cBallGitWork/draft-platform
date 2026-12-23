@@ -1,6 +1,5 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
-import { FPL_BOOTSTRAP_URL, fplLiveUrl } from "../../../convex/football/football";
 import { LIVE_WINDOW_MS } from "../../../convex/shared/dueMatches";
 import { heldRecords, recordsIn, stagedGw6, stageTime, tickAt } from "../../support/convex/liveStats.harness";
 import {
@@ -9,22 +8,23 @@ import {
   HULL_EVERTON,
   heldMatch,
   KICKOFF,
+  MATCH_READ,
   mergedHullEverton,
   syncAt,
   withHullEverton,
-  withPlReadEmpty,
+  withNoStatsOf,
 } from "../../support/convex/matchStats.harness";
 import { outcomesOf } from "../../support/convex/feeds.harness";
 import { FULL_STATS, recordedGw6 } from "../../support/recorded/gw6.payloads";
 import { refusedError, silenceConsoleError, type TestConvex } from "../../support/convex/test.harness";
-import { MINUTE_MS } from "../../../convex/shared/time";
+import { LINEUPS_OUT_BEFORE_KICKOFF_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 
 beforeEach(() => vi.useFakeTimers());
 
-const liveAt = async (t: TestConvex, now: number) => (await t.query(internal.stats.liveStats.due, { now })).live;
-const HULL_EVERTON_LIVE = [{ fixtureCode: HULL_EVERTON, gameweek: GAMEWEEK }];
-/** The threshold lines' rows, the live tick's side feed (#522); its team stats are Sportmonks' tick's (#1426). */
+const liveAt = async (t: TestConvex, now: number) => (await t.query(internal.football.sportmonks.sportmonksLive.live, { now })).matches;
+const HULL_EVERTON_LIVE = [{ fixtureCode: HULL_EVERTON, gameweek: GAMEWEEK, kickoff: KICKOFF, competition: PREMIER_LEAGUE }];
+/** The threshold lines' rows, the live tick's side feed (#522); one row a tick. */
 const thresholdOutcomes = (t: TestConvex) => outcomesOf(t, "thresholdSteps");
 
 test("a match is live from its kickoff until the window closes, and not a minute either side", async () => {
@@ -39,7 +39,7 @@ test("a match is live from its kickoff until the window closes, and not a minute
 test("a match read at full time stays live while a record is missing, and stops once complete", async () => {
   const t = await withHullEverton();
 
-  await syncAt(t, FULL_TIME_READ, withPlReadEmpty(recordedGw6(), FULL_STATS.coyle.pl));
+  await syncAt(t, FULL_TIME_READ, withNoStatsOf(recordedGw6(), FULL_STATS.coyle.code));
   expect(await liveAt(t, FULL_TIME_READ + MINUTE_MS)).toEqual(HULL_EVERTON_LIVE);
 
   await syncAt(t, FULL_TIME_READ + MINUTE_MS, recordedGw6());
@@ -48,81 +48,40 @@ test("a match read at full time stays live while a record is missing, and stops 
 
 test("a match the feed has dropped, or postponed out of its gameweek, is never live", async () => {
   const t = await withHullEverton();
-  const patchFixture = (fields: { droppedAt?: number; gameweek?: null }) =>
+  const patchFixture = (fields: { droppedAt?: number; kickoff?: null; gameweek?: null }) =>
     t.run(async (ctx) => ctx.db.patch("fixtures", (await ctx.db.query("fixtures").unique())!._id, fields));
 
   await patchFixture({ droppedAt: KICKOFF });
   expect(await liveAt(t, KICKOFF)).toEqual([]);
-  await patchFixture({ droppedAt: undefined, gameweek: null });
+  await patchFixture({ droppedAt: undefined, kickoff: null, gameweek: null });
   expect(await liveAt(t, KICKOFF)).toEqual([]);
 });
 
-test("a tick outside every match window reads no feed and records no row", async () => {
+test("a tick before any match's line-ups are due reads no feed and records no row", async () => {
   const t = await withHullEverton();
 
-  const { fetch, latest } = await tickAt(t, KICKOFF - MINUTE_MS, stagedGw6(0));
+  const { fetch, latest } = await tickAt(t, KICKOFF - LINEUPS_OUT_BEFORE_KICKOFF_MS - MINUTE_MS, stagedGw6(0));
 
   expect(fetch).not.toHaveBeenCalled();
   expect(latest).toBeUndefined();
 });
 
-test("a failed tick is recorded and logged, and the next one catches up", async () => {
+test("a tick whose read fails is recorded and logged, writes the threshold lines no row, and the next one catches up", async () => {
   const errors = silenceConsoleError();
-  const t = await withHullEverton();
-  await tickAt(t, stageTime(29), stagedGw6(29));
-
-  const failed = await tickAt(t, stageTime(30), stagedGw6(30), fplLiveUrl(GAMEWEEK));
-  const error = refusedError(fplLiveUrl(GAMEWEEK));
-  expect(failed.latest.outcome).toEqual({
-    ok: true,
-    matches: [{ fixtureCode: HULL_EVERTON, ok: false, error }],
-    scores: { received: 0, written: 0, problems: [] },
-  });
-  expect(errors).toHaveBeenCalledWith(`gameweek ${GAMEWEEK}'s reads failed: ${error}`);
-  expect(await heldRecords(t)).toEqual(recordsIn(stagedGw6(29), "provisional"));
-
-  await tickAt(t, stageTime(31), stagedGw6(31));
-  expect(await heldRecords(t)).toEqual(recordsIn(stagedGw6(31), "provisional"));
-});
-
-test("a tick that reads no match, its gameweek's reads failed, writes the threshold lines no row, so they show late beside it", async () => {
-  silenceConsoleError();
   const t = await withHullEverton();
   await tickAt(t, stageTime(29), stagedGw6(29));
   const before = await thresholdOutcomes(t);
 
-  const failed = await tickAt(t, stageTime(30), stagedGw6(30), fplLiveUrl(GAMEWEEK));
-
-  expect(failed.latest.outcome).toMatchObject({ matches: [{ fixtureCode: HULL_EVERTON, ok: false }] });
+  const failed = await tickAt(t, stageTime(30), stagedGw6(30), MATCH_READ);
+  const error = refusedError(MATCH_READ);
+  expect(failed.latest!.outcome).toEqual({ ok: false, error });
+  expect(errors).toHaveBeenCalledWith(expect.stringContaining(error));
+  expect(await heldRecords(t)).toEqual(recordsIn(stagedGw6(29), "provisional"));
+  // So the threshold lines show late beside the failure, rather than emailing it twice.
   expect(await thresholdOutcomes(t)).toEqual(before);
-});
 
-test("a tick that reads one gameweek while another's reads fail puts the failed gameweek's matches on the threshold lines' row (#883)", async () => {
-  silenceConsoleError();
-  const t = await withHullEverton();
-  const otherGameweek = GAMEWEEK + 1;
-  const otherMatch = HULL_EVERTON + 1;
-  await t.run(async (ctx) => {
-    const held = (await ctx.db.query("fixtures").unique())!;
-    await ctx.db.insert("fixtures", { code: otherMatch, gameweek: otherGameweek, homeClubCode: held.homeClubCode, awayClubCode: held.awayClubCode, kickoff: KICKOFF });
-  });
-  const failed = { fixtureCode: otherMatch, ok: false, error: refusedError(fplLiveUrl(otherGameweek)) };
-
-  await tickAt(t, stageTime(30), stagedGw6(30), fplLiveUrl(otherGameweek));
-
-  expect((await thresholdOutcomes(t)).at(-1)).toEqual({ ok: true, matches: expect.arrayContaining([failed, { fixtureCode: HULL_EVERTON, ok: true }]) });
-});
-
-test("a tick whose first read fails is recorded failed whole, and the next one catches up", async () => {
-  silenceConsoleError();
-  const t = await withHullEverton();
-
-  const failed = await tickAt(t, stageTime(10), stagedGw6(10), FPL_BOOTSTRAP_URL);
-  expect(failed.latest.outcome).toEqual({ ok: false, error: refusedError(FPL_BOOTSTRAP_URL) });
-  expect((await heldMatch(t)).records.size).toBe(0);
-
-  await tickAt(t, stageTime(11), stagedGw6(11));
-  expect(await heldRecords(t)).toEqual(recordsIn(stagedGw6(11), "provisional"));
+  await tickAt(t, stageTime(31), stagedGw6(31));
+  expect(await heldRecords(t)).toEqual(recordsIn(stagedGw6(31), "provisional"));
 });
 
 test("ticks missed altogether are caught up whole by the next one", async () => {

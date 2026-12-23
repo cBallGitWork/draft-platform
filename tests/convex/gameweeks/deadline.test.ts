@@ -1,13 +1,12 @@
 import { describe, expect, test } from "vitest";
 import { DEFAULT_DEADLINE_RULE, isLocked, leagueDeadline, type DeadlineRule } from "../../../convex/gameweeks/deadline";
-import { mapFpl } from "../../../convex/football/fpl/fpl";
-import { recordedSeason } from "../../support/recorded/fpl.payloads";
+import { mapSportmonks } from "../../../convex/football/sportmonks/sportmonks";
+import { recordedKickoffs } from "../../support/recorded/season.payloads";
 import { londonHour } from "../../../convex/shared/moments";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
 
-const { bootstrap, fixtures } = recordedSeason();
-const season = mapFpl(bootstrap, fixtures);
+const season = mapSportmonks(recordedKickoffs());
 
 /** A gameweek whose deadline hasn't passed: none is recorded for it yet (#150). */
 const NOTHING_RECORDED = null;
@@ -16,47 +15,46 @@ function minutesBefore(minutesBeforeFirstKickoff: number): DeadlineRule {
   return { minutesBeforeFirstKickoff };
 }
 
-/** FPL's own timing, 90 minutes before the first kickoff: feed data, never a league's default. */
-const FPL_TIMING = minutesBefore(90);
+/** Not a league's default, so a result right only for the default's rule fails here. */
+const TIMING = minutesBefore(90);
 
-test("a league's default deadline is 15 minutes before the first kickoff, not FPL's 90 (S03.3, S05.20)", () => {
+test("a league's default deadline is 15 minutes before the first kickoff (S03.3, S05.20)", () => {
   expect(DEFAULT_DEADLINE_RULE).toEqual(minutesBefore(15));
 });
 
-/** FPL's own deadline for a gameweek, as recorded. */
-function fplDeadline(gameweekNumber: number): number {
+/** A gameweek's first kickoff, as the football layer holds it on the round. */
+function firstKickoff(gameweekNumber: number): number {
   const gameweek = season.gameweeks.find((recorded) => recorded.number === gameweekNumber);
-  if (typeof gameweek?.deadline !== "number") throw new Error(`The recording has no deadline for gameweek ${gameweekNumber}`);
+  if (typeof gameweek?.deadline !== "number") throw new Error(`The recording has no kickoff in gameweek ${gameweekNumber}`);
   return gameweek.deadline;
 }
 
 describe("from the recorded 2026/27 season", () => {
-  /** Every gameweek's deadline under `rule`, in the shape the football layer holds FPL's. */
+  /** Every gameweek's deadline under `rule`, in the shape the football layer holds a round's. */
   const deadlinesUnder = (rule: DeadlineRule) =>
     season.gameweeks.map(({ number }) => ({
       number,
       deadline: leagueDeadline(number, season.fixtures, rule, NOTHING_RECORDED),
     }));
 
-  test("FPL's 90 minutes give FPL's own deadline for every gameweek", () => {
+  test("a rule of no minutes gives every gameweek's first kickoff", () => {
     expect(season.gameweeks).toHaveLength(PL_GAMEWEEKS);
 
-    expect(deadlinesUnder(FPL_TIMING)).toEqual(season.gameweeks.map(({ number, deadline }) => ({ number, deadline })));
+    expect(deadlinesUnder(minutesBefore(0))).toEqual(season.gameweeks.map(({ number, deadline }) => ({ number, deadline })));
   });
 
-  test("a league with its own rule gets its own deadline for every gameweek, not FPL's", () => {
+  test("a league's own rule gives its own deadline for every gameweek, that long before the first kickoff", () => {
     const LEAGUE_MINUTES = 60;
-    const later = (FPL_TIMING.minutesBeforeFirstKickoff - LEAGUE_MINUTES) * MINUTE_MS;
-    const laterThanFpl = season.gameweeks.map(({ number, deadline }) => ({ number, deadline: deadline! + later }));
+    const anHourBefore = season.gameweeks.map(({ number, deadline }) => ({ number, deadline: deadline! - LEAGUE_MINUTES * MINUTE_MS }));
 
-    expect(deadlinesUnder(minutesBefore(LEAGUE_MINUTES))).toEqual(laterThanFpl);
+    expect(deadlinesUnder(minutesBefore(LEAGUE_MINUTES))).toEqual(anHourBefore);
   });
 
   test("a double gameweek keeps one deadline, before the first of all its matches", () => {
     // A match from the gameweek after, rearranged into this one's midweek: both its clubs now play twice.
     const DOUBLE_GAMEWEEK = 8;
     const rearranged = season.fixtures.find((fixture) => fixture.gameweek === DOUBLE_GAMEWEEK + 1)!;
-    const midweek = fplDeadline(DOUBLE_GAMEWEEK) + 4 * DAY_MS;
+    const midweek = firstKickoff(DOUBLE_GAMEWEEK) + 4 * DAY_MS;
     const doubled = season.fixtures.map((fixture) =>
       fixture === rearranged ? { ...fixture, gameweek: DOUBLE_GAMEWEEK, kickoff: midweek } : fixture,
     );
@@ -66,14 +64,13 @@ describe("from the recorded 2026/27 season", () => {
       doubled.filter((fixture) => fixture.gameweek === DOUBLE_GAMEWEEK && plays(clubCode, fixture)).length;
     expect([rearranged.homeClubCode, rearranged.awayClubCode].map(matchCount)).toEqual([2, 2]);
 
-    expect(leagueDeadline(DOUBLE_GAMEWEEK, doubled, FPL_TIMING, NOTHING_RECORDED)).toBe(
-      fplDeadline(DOUBLE_GAMEWEEK),
+    expect(leagueDeadline(DOUBLE_GAMEWEEK, doubled, TIMING, NOTHING_RECORDED)).toBe(
+      firstKickoff(DOUBLE_GAMEWEEK) - TIMING.minutesBeforeFirstKickoff * MINUTE_MS,
     );
   });
 });
 
 describe("from a gameweek's matches", () => {
-  // Not FPL's 90, so a result that comes out right only for FPL's rule fails here.
   const RULE_MINUTES = 75;
   const rule = minutesBefore(RULE_MINUTES);
   const deadlineBefore = (kickoff: number) => kickoff - RULE_MINUTES * MINUTE_MS;

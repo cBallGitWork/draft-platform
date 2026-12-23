@@ -1,7 +1,6 @@
-// Sportmonks' football API (#1391), read from Convex's own servers: the second feed to fill the
-// `Football` seam (football.ts), beside FPL's (fpl/fpl.ts), so nothing past the seam knows which
-// feed filled it. It reads each competition on the list that is on (#1414): for now the Scottish
-// Premiership, the league Sportmonks' free plan covers.
+// Sportmonks' football API (#1391), read from Convex's own servers: the feed that fills the
+// `Football` seam (football.ts), so nothing past the seam knows which one did. It reads each
+// competition on the list that is on (#1414).
 // Every club, player and match is keyed on Sportmonks' own id for it (Craig, 9 Nov 2026, on #1196).
 // A body of another shape throws, naming what was missing, so a changed payload is a failed run on
 // the feeds page, never a guess. Calls a run and a live minute make: ARCHITECTURE.md.
@@ -12,15 +11,12 @@ import { firstKickoffs } from "../../gameweeks/gameweekStarts";
 import { readEach } from "../scoreReads";
 import type { roundRecord, sportmonksCompetition } from "../../schema";
 import { SECOND_MS } from "../../shared/time";
-import { SPORTMONKS_HOST, outsideUrl } from "../../outbound/outsideWorld";
+import { outsideUrl } from "../../outbound/outsideWorld";
 import { smScoreRead } from "./sportmonksMatch";
+import { leagueUrl, scheduleUrl, seasonTeamsUrl, SPORTMONKS_TOKEN_ENV, SQUAD_INCLUDES } from "./sportmonksUrls";
 import { PREMIER_LEAGUE } from "../../shared/competitions";
 import { AWAY, HOME, SM_STATE, SPORTMONKS, type RawFixture, type RawLeague, type RawPlayer, type RawRound, type RawSeason, type RawSideline, type RawStage, type RawTeam, type RawTeamCoach, type SportmonksPayloads } from "./sportmonksRaw";
 
-/** The deployment's setting holding Sportmonks' API token. Unset, nothing reads Sportmonks. */
-export const SPORTMONKS_TOKEN_ENV = "SPORTMONKS_API_TOKEN";
-
-const SPORTMONKS_API_BASE = `https://${SPORTMONKS_HOST}/v3/football`;
 export type SportmonksCompetition = Infer<typeof sportmonksCompetition>;
 /** The competitions the beta plays on (SPEC, *What it is*; Craig, #1196), the list's first rows:
  *  the Scottish Premiership, on the free plan (checked 9 Nov 2026, on #1391), and the Premier
@@ -30,60 +26,6 @@ export const SEEDED_COMPETITIONS: readonly SportmonksCompetition[] = [
   { name: "Scottish Premiership", competition: 501, on: true, positionsRead: true },
   { name: "Premier League", competition: PREMIER_LEAGUE, on: false, positionsRead: true },
 ];
-/** The most rows Sportmonks gives a page. */
-const PER_PAGE = 50;
-/** The most matches one `fixtures/multi` read asks for. */
-export const MULTI_FIXTURES_MAX = 50;
-/** What a live read asks for with each match: its score, clock, lineups, each man's stats, the
- *  events timeline, the text commentary the assist rules read (`comments`, #2811, wired in by
- *  #2819) and each side's team stats (`statistics`, #1426), all in one call. */
-const LIVE_INCLUDES = "participants;scores;periods;lineups.details;events;comments;statistics";
-/** What a squad read asks for: each man himself, the club's men out injured or suspended, each
- *  named by its type (#1420), and the club's ground and coaches for its page's header (#1938). */
-const SQUAD_INCLUDES = "players.player;sidelined.type;venue;coaches.coach";
-/** What the positions read asks for with each squad man: himself, with Sportmonks' positions for him. */
-export const POSITIONS_SQUAD_INCLUDES = "players.player.position;players.player.detailedPosition";
-/** What the positions read asks for with each played match: each side's formation and where each
- *  man lined up in it. */
-const LINEUPS_INCLUDES = "formations;lineups.detailedPosition";
-/** What the team sheets read asks for with each match about to kick off: its sides, its line-ups, and
- *  the metadata saying whether those are confirmed and each side's formation. */
-const TEAM_SHEETS_INCLUDES = "participants;lineups;metadata";
-
-/** A league, with its current season's id and name. */
-export function leagueUrl(leagueId: number): string {
-  return `${SPORTMONKS_API_BASE}/leagues/${leagueId}?include=currentSeason`;
-}
-
-/** A league, with its current season and every season it has had: the positions read's. */
-export function leagueSeasonsUrl(leagueId: number): string {
-  return `${leagueUrl(leagueId)};seasons`;
-}
-
-/** A season's clubs, each with its squad and each man in it, a page at a time. */
-export function seasonTeamsUrl(seasonId: number, page: number, include = SQUAD_INCLUDES): string {
-  return `${SPORTMONKS_API_BASE}/teams/seasons/${seasonId}?include=${include}&per_page=${PER_PAGE}&page=${page}`;
-}
-
-/** A season's stages, each with its rounds, each round with its matches. */
-export function scheduleUrl(seasonId: number): string {
-  return `${SPORTMONKS_API_BASE}/schedules/seasons/${seasonId}`;
-}
-
-/** Up to `MULTI_FIXTURES_MAX` matches, read whole for the live tick. */
-export function liveFixturesUrl(fixtureIds: number[]): string {
-  return `${SPORTMONKS_API_BASE}/fixtures/multi/${fixtureIds.join(",")}?include=${LIVE_INCLUDES}`;
-}
-
-/** Up to `MULTI_FIXTURES_MAX` played matches, each with its formations and lineups. */
-export function lineupsUrl(fixtureIds: number[]): string {
-  return `${SPORTMONKS_API_BASE}/fixtures/multi/${fixtureIds.join(",")}?include=${LINEUPS_INCLUDES}`;
-}
-
-/** Up to `MULTI_FIXTURES_MAX` matches about to kick off, each with its line-ups. */
-export function teamSheetsUrl(fixtureIds: number[]): string {
-  return `${SPORTMONKS_API_BASE}/fixtures/multi/${fixtureIds.join(",")}?include=${TEAM_SHEETS_INCLUDES}`;
-}
 
 /** The token, or null where none is set: then nothing reads Sportmonks (the live deployment). */
 export function sportmonksToken(): string | null {

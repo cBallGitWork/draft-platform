@@ -12,18 +12,16 @@ import type { ScoreRead, ScoreReads } from "./scoreReads";
 
 // Each match's score and clock, stored (#49, #50; spec/18), for every competition read, each row
 // naming its own (S20.39). Sportmonks' six-hourly read writes every match of a season and its live
-// tick each match being played (football/sportmonks/); FPL's football sync and the Premier League's
-// match reads write theirs until #3452. The newest read wins, with one exception: a feed never moves
-// a match back a state (full time to live, say) that another feed moved it on to, since a feed
-// lagging a minute behind would otherwise flicker it. A feed may move its own reads back: a match
+// tick each match being played (football/sportmonks/). The newest read wins, with one exception: one of
+// the two never moves a match back a state (full time to live, say) that the other moved it on to, since one
+// lagging a minute behind would otherwise flicker it. Each may move its own back: a match
 // abandoned and reset.
 // Not a field on `fixtures`: a fixture row is the six-hourly read's record, rewritten whole.
 
 type ScoreFeed = Infer<typeof scoreFeed>;
 type ScoreWrites = Infer<typeof scoreWrites>;
 
-/** How far on each state is; a half-time is no further on than play, so FPL, which has none, may
- *  read a Premier League half-time as live until the next tick. */
+/** How far on each state is; a half-time is no further on than play. */
 type State = Infer<typeof matchState>;
 
 /** The states of a match being played; the matchup sends which, to say "HT" (#781). */

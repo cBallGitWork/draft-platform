@@ -1,45 +1,48 @@
 // What the recorder reads and saves: each read of a poll, failed or not, and the start's one read
-// of the fixture for its kickoff time. Running it over a match is tested in record-match.test.mjs.
+// of the match for its kickoff time. Running it over a match is tested in record-match.test.mjs.
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, vi } from "vitest";
-import { plCommentaryUrl, plFixtureUrl } from "../../convex/football/football.ts";
+import { SM_STATE } from "../../convex/football/sportmonks/sportmonksRaw.ts";
+import { liveFixturesUrl, teamSheetsUrl } from "../../convex/football/sportmonks/sportmonksUrls.ts";
 import { poll, record, SAVED_TEXT_LIMIT } from "../../scripts/record-match.mjs";
-import { fixtureStatus, summaryLine } from "../../scripts/record-match-summary.mjs";
-import { IPSWICH_FOREST, KICKOFF } from "../support/scripts/recordMatch.harness.mjs";
+import { matchState, summaryLine } from "../../scripts/record-match-summary.mjs";
+import { bodyOf, HULL_EVERTON, KICKOFF, TOKEN } from "../support/scripts/recordMatch.harness.mjs";
 
 // Pinned here, not imported, so a change to the recorder's timings fails a test.
 const GIVE_UP = 4 * 60 * 60_000;
+const MATCH_URL = liveFixturesUrl([HULL_EVERTON]);
+const SHEETS_URL = teamSheetsUrl([HULL_EVERTON]);
 const NEVER_MADE = join(tmpdir(), "record-match-never-made");
 
-test("a refused read is saved with why, and the poll goes on to the next", async () => {
-  const fixture = { id: IPSWICH_FOREST, status: "U", teamLists: [null, null] };
+test("a refused read is saved with why, and the reads before it are kept", async () => {
+  const match = { id: HULL_EVERTON, state_id: SM_STATE.notStarted };
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url) => {
-      if (url === plCommentaryUrl(IPSWICH_FOREST)) return new Response("Forbidden", { status: 403 });
-      return Response.json(url === plFixtureUrl(IPSWICH_FOREST) ? fixture : { entity: { id: IPSWICH_FOREST } });
+      if (url === SHEETS_URL) return new Response("Forbidden", { status: 403 });
+      return Response.json(bodyOf(match));
     }),
   );
 
-  const saved = await poll(IPSWICH_FOREST, 0);
+  const saved = await poll(HULL_EVERTON, TOKEN, 0);
 
-  expect(saved.reads.map((read) => read.kind)).toEqual(["commentary", "fixture", "teamStats"]);
-  expect(saved.reads[0].error).toBe(`${plCommentaryUrl(IPSWICH_FOREST)} answered 403`);
-  expect(saved.reads[1].body).toEqual(fixture);
-  expect(fixtureStatus(saved)).toBe("U");
-  expect(summaryLine(saved)).toContain(`commentary FAILED: ${plCommentaryUrl(IPSWICH_FOREST)} answered 403`);
-  expect(saved.reads[0].answer).toEqual({ status: 403, contentType: "text/plain;charset=UTF-8", text: "Forbidden" });
-  expect(saved.reads[1]).not.toHaveProperty("answer");
+  expect(saved.reads.map((read) => read.kind)).toEqual(["match", "teamSheets"]);
+  expect(saved.reads[1].error).toBe(`${SHEETS_URL} answered 403`);
+  expect(saved.reads[0].body.data).toEqual([match]);
+  expect(matchState(saved)).toBe(SM_STATE.notStarted);
+  expect(summaryLine(saved)).toContain(`teamSheets FAILED: ${SHEETS_URL} answered 403`);
+  expect(saved.reads[1].answer).toEqual({ status: 403, contentType: "text/plain;charset=UTF-8", text: "Forbidden" });
+  expect(saved.reads[0]).not.toHaveProperty("answer");
 });
 
 test(`a failed answer's text is kept up to ${SAVED_TEXT_LIMIT} characters`, async () => {
   const page = "x".repeat(SAVED_TEXT_LIMIT + 1);
   vi.stubGlobal("fetch", vi.fn(async () => new Response(page, { status: 503, headers: { "content-type": "text/html" } })));
 
-  const [commentary] = (await poll(IPSWICH_FOREST, 0)).reads;
+  const [match] = (await poll(HULL_EVERTON, TOKEN, 0)).reads;
 
-  expect(commentary.answer).toEqual({
+  expect(match.answer).toEqual({
     status: 503,
     contentType: "text/html",
     text: page.slice(0, SAVED_TEXT_LIMIT),
@@ -51,35 +54,35 @@ test("an OK answer that is not JSON is saved as a failed read, with what came ba
   const page = "<html>Access denied</html>";
   vi.stubGlobal("fetch", vi.fn(async () => new Response(page, { status: 200, headers: { "content-type": "text/html" } })));
 
-  const [commentary] = (await poll(IPSWICH_FOREST, 0)).reads;
+  const [match] = (await poll(HULL_EVERTON, TOKEN, 0)).reads;
 
-  expect(commentary.error.startsWith(`${plCommentaryUrl(IPSWICH_FOREST)} answered with no JSON: `)).toBe(true);
-  expect(commentary).not.toHaveProperty("body");
-  expect(commentary.answer).toEqual({ status: 200, contentType: "text/html", text: page });
+  expect(match.error.startsWith(`${MATCH_URL} answered with no JSON: `)).toBe(true);
+  expect(match).not.toHaveProperty("body");
+  expect(match.answer).toEqual({ status: 200, contentType: "text/html", text: page });
 });
 
-/** A fake feed whose fixture read answers `fixture`; counts its reads. */
-function fixtureFeed(fixture) {
-  const fetch = vi.fn(async () => Response.json(fixture));
+/** A fake feed whose match reads answer `match`; counts its reads. */
+function matchFeed(match) {
+  const fetch = vi.fn(async () => Response.json(bodyOf(match)));
   vi.stubGlobal("fetch", fetch);
   return fetch;
 }
 
-test("a fixture that answers with no kickoff time stops the recorder at once, saying so", async () => {
-  const fetch = fixtureFeed({ id: IPSWICH_FOREST, status: "U" });
+test("a match that answers with no kickoff time stops the recorder at once, saying so", async () => {
+  const fetch = matchFeed({ id: HULL_EVERTON, state_id: SM_STATE.notStarted });
 
-  await expect(record(IPSWICH_FOREST, NEVER_MADE)).rejects.toThrow(
-    `${plFixtureUrl(IPSWICH_FOREST)} answered with no kickoff time`,
+  await expect(record(HULL_EVERTON, NEVER_MADE, TOKEN)).rejects.toThrow(
+    `${MATCH_URL} answered with no kickoff time`,
   );
   expect(fetch).toHaveBeenCalledTimes(1);
 });
 
 test("started four hours or more after kickoff, the recorder stops at once: too long ago to record", async () => {
   vi.useFakeTimers({ now: KICKOFF + GIVE_UP });
-  const fetch = fixtureFeed({ id: IPSWICH_FOREST, kickoff: { millis: KICKOFF } });
+  const fetch = matchFeed({ id: HULL_EVERTON, starting_at_timestamp: KICKOFF / 1000 });
 
-  await expect(record(IPSWICH_FOREST, NEVER_MADE)).rejects.toThrow(
-    `fixture ${IPSWICH_FOREST} kicked off at ${new Date(KICKOFF).toString()}: too long ago to record`,
+  await expect(record(HULL_EVERTON, NEVER_MADE, TOKEN)).rejects.toThrow(
+    `fixture ${HULL_EVERTON} kicked off at ${new Date(KICKOFF).toString()}: too long ago to record`,
   );
   expect(fetch).toHaveBeenCalledTimes(1);
 });
@@ -91,16 +94,16 @@ test("a read that failed underneath is saved with its cause, and sums up with it
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url) => {
-      if (url === plCommentaryUrl(IPSWICH_FOREST)) throw networkFailure("ENOTFOUND");
-      return Response.json({ status: "U" });
+      if (url === MATCH_URL) throw networkFailure("ENOTFOUND");
+      return Response.json(bodyOf({ id: HULL_EVERTON }));
     }),
   );
 
-  const saved = await poll(IPSWICH_FOREST, 0);
+  const saved = await poll(HULL_EVERTON, TOKEN, 0);
 
   expect(saved.reads[0]).toMatchObject({ error: "fetch failed", cause: "ENOTFOUND" });
   expect(saved.reads[1]).not.toHaveProperty("cause");
-  expect(summaryLine(saved)).toContain("commentary FAILED: fetch failed (ENOTFOUND)  |  status U");
+  expect(summaryLine(saved)).toContain("match FAILED: fetch failed (ENOTFOUND)  |  named 0+0");
 });
 
 test("when the start-up kickoff read fails, the recorder stops at once, naming the URL and the cause", async () => {
@@ -109,8 +112,22 @@ test("when the start-up kickoff read fails, the recorder stops at once, naming t
   });
   vi.stubGlobal("fetch", fetch);
 
-  await expect(record(IPSWICH_FOREST, NEVER_MADE)).rejects.toThrow(
-    `${plFixtureUrl(IPSWICH_FOREST)}: fetch failed (ECONNRESET)`,
+  await expect(record(HULL_EVERTON, NEVER_MADE, TOKEN)).rejects.toThrow(
+    `${MATCH_URL}: fetch failed (ECONNRESET)`,
   );
   expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+test("the token goes in the header alone: no saved poll holds it, nor the plan Sportmonks sends beside the data", async () => {
+  const fetch = vi.fn(async (url) =>
+    url === SHEETS_URL ? new Response("Forbidden", { status: 403 }) : Response.json({ ...bodyOf({ id: HULL_EVERTON }), subscription: [{ plan: "made up" }] }),
+  );
+  vi.stubGlobal("fetch", fetch);
+
+  const saved = JSON.stringify(await poll(HULL_EVERTON, TOKEN, 0));
+
+  expect(fetch.mock.calls.map(([, { headers }]) => headers.Authorization)).toEqual([TOKEN, TOKEN]);
+  expect(fetch.mock.calls.some(([url]) => url.includes(TOKEN))).toBe(false);
+  expect(saved).not.toContain(TOKEN);
+  expect(saved).not.toContain("made up");
 });

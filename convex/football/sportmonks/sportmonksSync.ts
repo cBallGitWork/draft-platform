@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import { internal } from "../../_generated/api";
 import { internalAction, internalMutation, internalQuery, type ActionCtx, type QueryCtx } from "../../_generated/server";
 import { outcomeOf } from "../../shared/errors";
-import { CRON_TRIGGER, withHeartbeat } from "../../heartbeats/heartbeat";
+import { CRON_TRIGGER, cronRunOff, withHeartbeat } from "../../heartbeats/heartbeat";
 import { afterRunLogged } from "../../admin/feedStatuses";
 import { sportmonksSyncFields, syncTrigger } from "../../schema";
 import { writeScores } from "../matchScores";
@@ -14,11 +14,12 @@ import { PREMIER_LEAGUE } from "../../shared/competitions";
 
 // Sportmonks' six-hourly read stored (#1391): each competition that is on (#1414), its clubs,
 // players, rounds and fixtures (footballRows.ts, #3467, #3468) and each match's score
-// (matchScores.ts, #3469) into the site's own tables, every row naming its competition, on the
-// football sync's cron. The site reads the Premier League's rows alone (shared/competitions.ts), so
-// another competition's change nothing it shows. Each competition's run is its own row the feeds page judges, and a failed
-// one emails the admin, as every feed's does, so one the plan refuses fails alone. Where the
-// deployment has no `SPORTMONKS_API_TOKEN` (the live site) it reads nothing and writes no row.
+// (matchScores.ts, #3469) into the site's own tables, every row naming its competition, by
+// a cron on the live site and by hand on staging (`S20.8`). The site reads the Premier League's rows
+// alone (shared/competitions.ts), so another competition's change nothing it shows. Each competition's
+// run is its own row the feeds page judges, and a failed one emails the admin, as every feed's does,
+// so one the plan refuses fails alone. Where the deployment has no `SPORTMONKS_API_TOKEN` it reads
+// nothing and writes no row.
 // The live minute-by-minute reads: sportmonksLive.ts.
 // From the CLI: `npx convex run football/sportmonks/sportmonksSync:run '{"trigger":"manual"}'`.
 
@@ -34,7 +35,7 @@ export const run = internalAction({
   returns: v.null(),
   handler: async (ctx, { trigger }) => {
     const token = sportmonksToken();
-    if (token === null) return null;
+    if (token === null || cronRunOff(trigger)) return null;
     return withHeartbeat(trigger === CRON_TRIGGER ? "sportmonksSync" : null, async () => {
       const competitions = await ctx.runMutation(internal.football.sportmonks.sportmonksSync.competitionsOn, {});
       // One after another, each its own run row: one the plan refuses fails alone.

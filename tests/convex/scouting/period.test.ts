@@ -10,7 +10,7 @@ import { COMMISSIONER, actingAs, type TestConvex, ANN } from "../../support/conv
 import { ARSENAL, CHELSEA, PALMER, SAKA, completeRecord, insertLockedStatus } from "../../support/convex/footballRows.harness";
 import { playersListed } from "../../support/convex/playersList.harness";
 import { holdSeasonTotals, scoutingLeague } from "../../support/convex/scouting.harness";
-import { FPL_SEASON } from "../../support/recorded/plSeasons.payloads";
+import { RECORDED_SEASON } from "../../support/recorded/season.payloads";
 import { at, GOALS_AT_9 } from "../../support/convex/seasonPoints.harness";
 import { holdExampleScoring, holdSiteScoring } from "../../support/convex/siteScoring.harness";
 
@@ -122,7 +122,7 @@ const beforeTheSeason = () =>
       await fullTime(ctx, last.code);
       await ctx.db.insert("playerMatchStats", completeRecord(SAKA.code, last.code, { minutes: 90, goals_scored: 1 }));
     }
-    await holdSeasonTotals(ctx, SAKA.code, { minutes: 450, goals_scored: 5 }, FPL_SEASON - 1);
+    await holdSeasonTotals(ctx, SAKA.code, { minutes: 450, goals_scored: 5 }, RECORDED_SEASON - 1);
   });
 const LAST_FOUR_POINTS = inTenths(4 * at({ minutes: 90, goals_scored: 1 }, "W"));
 

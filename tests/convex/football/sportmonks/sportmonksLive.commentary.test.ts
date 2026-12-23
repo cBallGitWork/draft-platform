@@ -7,7 +7,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../../../../convex/_generated/api";
 import { COMMENTARY_BEHIND_MINUTES, heldOf } from "../../../../convex/football/matchCommentary";
-import { SPORTMONKS_TOKEN_ENV } from "../../../../convex/football/sportmonks/sportmonks";
+import { SPORTMONKS_TOKEN_ENV } from "../../../../convex/football/sportmonks/sportmonksUrls";
 import { SM_EVENT_TYPE } from "../../../../convex/football/sportmonks/sportmonksCommentary";
 import { MATCH_NOT_READ } from "../../../../convex/football/sportmonks/sportmonksLive";
 import { SM_STATE, type RawComment, type RawFixture } from "../../../../convex/football/sportmonks/sportmonksRaw";

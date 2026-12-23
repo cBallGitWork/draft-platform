@@ -2,12 +2,11 @@ import { defineTable } from "convex/server";
 import { v } from "convex/values";
 import { competition, failure, matchFailure, scoreWrites, syncTrigger } from "./football";
 
-// Match stats (#27, spec/07 "Match stats"): one record per player per match, both feeds merged and
-// keyed on FPL's player and fixture codes, or from Sportmonks' live read, keyed on Sportmonks' ids
-// (S20.39, football/sportmonks/sportmonksPlayerStats.ts). Stats keep the feeds' own names (spec/14 names them
-// later); a stat a whole record leaves out is 0.
+// Match stats (#27, spec/07 "Match stats"): one record per player per match,
+// from Sportmonks and keyed on its ids (S20.39, football/sportmonks/sportmonksPlayerStats.ts). Stats
+// go by the catalogue's names (scoring/statCatalogueList.ts); a stat a whole record leaves out is 0.
 
-/** Provisional until full time and every man who played has both feeds' records; complete then;
+/** Provisional until full time and every man who played has his record; complete then;
  *  locked when the correction window closes, after which a correction changes nothing. */
 export const matchStatsState = v.union(v.literal("provisional"), v.literal("complete"), v.literal("locked"));
 
@@ -15,9 +14,10 @@ export const playerMatchRecord = v.object({
   playerCode: v.number(),
   fixtureCode: v.number(),
   started: v.boolean(),
-  /** False for an unused substitute; null while no feed has sent a substitute's minutes. */
+  /** False for an unused substitute; null while a substitute's part in it isn't known. */
   played: v.union(v.boolean(), v.null()),
-  /** Whether each feed has sent his record for this match. */
+  /** Whether his record for this match has been sent: both marks say the same since the two old feeds
+   *  went (#3459), and become one (#3445). */
   arrived: v.object({ fpl: v.boolean(), pl: v.boolean() }),
   stats: v.record(v.string(), v.number()),
   /** The club he played this match for (#502): the feed's where it says, his club when his record
@@ -64,17 +64,17 @@ export const matchSyncOutcome = v.union(
     lateCorrections: v.number(),
     /** The men inserted or updated, whose points to recompute (#28). Absent on runs before it. */
     changed: v.optional(v.array(v.number())),
-    /** Men a team sheet names whom FPL does not list: no record, since there is no code to key it on. */
+    /** Men a team sheet named whom FPL did not list; always empty since its feed went (#3459). */
     unmatched: v.array(v.object({ plPlayerId: v.number(), name: v.string(), opta: v.union(v.string(), v.null()) })),
     /** Sheets whose formation does not draw the men they start: those starters are stored unplaced
-     *  (#2967). Absent when both sheets drew clean. */
+     *  (#2967). Absent since the Premier League's sheets went (#3459). */
     sheetFaults: v.optional(v.array(v.string())),
   }),
   matchFailure,
 );
 
 // One row per run of late stats for one competition (football/sportmonks/sportmonksLateStats.ts), so
-// a failed read is on record, never silent. FPL's by-hand run (matchStatsSync.ts) names none.
+// a failed read is on record, never silent.
 export const matchStatsSyncFields = {
   competition,
   trigger: syncTrigger,
@@ -85,7 +85,7 @@ export const matchStatsSyncFields = {
       matches: v.array(matchSyncOutcome),
       /** Matches due that the feed does not yet have at full time. */
       waiting: v.array(v.number()),
-      /** The due matches' scores; absent on runs before #49's scores, and on a run with none due. */
+      /** The due matches' scores, on runs of the old feeds; Sportmonks' scores are written as read. */
       scores: v.optional(scoreWrites),
     }),
     failure,

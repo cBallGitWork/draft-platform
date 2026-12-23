@@ -4,10 +4,10 @@ import { CLUB_COLOURS, coloursFrom, UNSET_COLOURS } from "../../../convex/footba
 import { clubColourRefusals } from "../../../convex/football/clubKits";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { ARSENAL, CHELSEA, insertClubs, type Club } from "../../support/convex/footballRows.harness";
-import { syncWith } from "../../support/convex/footballSync.harness";
+import { syncWith } from "../../support/convex/seasonSync.harness";
 import { ADMIN, MANAGERS, actingAs } from "../../support/convex/leagues.harness";
 import { expectRefused, freshConvex } from "../../support/convex/test.harness";
-import { recordedFpl } from "../../support/recorded/fpl.payloads";
+import { recordedOpening } from "../../support/recorded/season.payloads";
 
 // Each club's colours, held by club code and the admin's to set (#838; spec/15, The admin): the
 // football sync seeds each club's from clubColours.ts, the admin changes them, the shirts read what
@@ -40,9 +40,9 @@ async function shirtColours(t: ReturnType<typeof freshConvex>, code: number) {
 describe("seeding", () => {
   test("the football sync seeds each club it holds from the file", async () => {
     const t = freshConvex();
-    const fpl = recordedFpl();
-    await syncWith(t, fpl);
-    for (const team of fpl.bootstrap.teams) expect(await shirtColours(t, team.code)).toEqual(seedOf(team.code));
+    const season = recordedOpening();
+    await syncWith(t, season);
+    for (const { id } of season.teams) expect(await shirtColours(t, id)).toEqual(seedOf(id));
   });
 
   test("seeding again leaves the admin's colours as he set them, and gives a club with none in the file none", async () => {

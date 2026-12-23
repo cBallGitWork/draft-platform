@@ -66,14 +66,8 @@ Sportmonks' label for a man is his detailed position ("Left Back"), or else his 
 ("Defender"), as this season's squads give it. `labelPositions` maps each; a clear one is one
 position, and the broad ones give every position they could mean (`S06.4`).
 
-The Premier League's, read until its sync goes: a label is sides then a role ("Left/Right Full Back"). The sides are dropped,
-except for an attacking midfielder: CAM in the centre, W out wide, both with no side named. Clear
-roles map straight across; the three vague ones give every position they could mean: Defender
-CB FB (spec/06), Midfielder CDM CM WM CAM, Forward W SS ST. All 54 labels seen are pinned in
-`tests/convex/positions/positionTables.test.ts`; an unseen one gives nothing and is reported (`unknownLabels`).
-
-This season's squads leave some men out (Romero, Vicario and Spence at Spurs), so a man's label
-is his squad's, else the newest sheet's that names him.
+Every name is pinned in `tests/convex/positions/positionTables.test.ts`; an unseen one gives nothing
+and is reported (`unknownLabels`).
 
 ## When positions change
 
@@ -146,6 +140,3 @@ Craig's check before it is used (`S06.3`): `sportmonksPositionsSync:regulars '{"
 lists each man with 19 or more starts that season, his club, and the positions his newest starts
 give him. The count is kept by season (`startsBySeason`), so last season's list stays whole as this
 season's starts push the old ones out of his 38.
-
-The Premier League's own sync (`positions/positionsSync:run`) has no cron and goes with #3459. It
-writes rows on FPL's codes: never run it on a deployment whose players are on Sportmonks' ids.

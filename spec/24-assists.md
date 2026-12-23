@@ -96,5 +96,5 @@ same day.
 - The rules, the panel and the "under review" mark come in the first release (Craig, 28 Nov
   2026). `S24.24`
 - They wait for league points to read Sportmonks. Until then a Premier League match takes FPL's
-  assists (`S07.5`) and keeps FPL's one-hour lock (`S07.2`), even with a dubious goal waiting in
+  assists and keeps FPL's one-hour lock (`S07.2`), even with a dubious goal waiting in
   Sportmonks' read of it (Craig, 29 Nov 2026). `S24.26`

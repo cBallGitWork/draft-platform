@@ -1,52 +1,35 @@
 import { expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import { availabilityOf } from "../../../convex/availability/availability";
-import { mapFpl } from "../../../convex/football/fpl/fpl";
 import { refusals } from "../../../convex/shared/leagueAccess";
-import { syncWith } from "../../support/convex/footballSync.harness";
+import { syncWith } from "../../support/convex/seasonSync.harness";
 import { actingAs } from "../../support/convex/leagues.harness";
 import { asAdmin } from "../../support/convex/positionsSync.harness";
-import { PLAYER_CODE, recordedFpl } from "../../support/recorded/fpl.payloads";
+import { clubIn, CLUB_CODE, PLAYER_CODE, recordedOpening } from "../../support/recorded/season.payloads";
 import { expectRefused, freshConvex, type TestConvex } from "../../support/convex/test.harness";
 
-// A player's availability (spec/06, Availability): FPL's flag, read through the football sync from
-// the recorded bootstrap, which holds five of its six flags, and the admin's over it (spec/15).
+// A player's availability (spec/06, Availability): the feed's, read through the six-hourly sync
+// from the recorded season, and the admin's over it (spec/15). Sportmonks sends no doubts: a man is out
+// injured or suspended, or available (#1420).
 
-const { saka: SAKA, haaland: HAALAND, saliba: SALIBA, sessegnon: SESSEGNON, jesus: JESUS } = PLAYER_CODE;
+const { saka: SAKA, haaland: HAALAND, saliba: SALIBA, sessegnon: SESSEGNON } = PLAYER_CODE;
 
 async function synced(): Promise<TestConvex> {
   const t = freshConvex();
-  await syncWith(t, recordedFpl());
+  await syncWith(t, recordedOpening());
   return t;
 }
 
 const heldAvailability = (t: TestConvex, code: number) => t.run((ctx) => availabilityOf(ctx, code));
 
 test.each([
-  ["available (a)", SAKA, "available"],
-  ["a doubt (d, 75%)", HAALAND, "doubtful"],
-  ["injured (i)", SALIBA, "out"],
-  ["suspended (s)", SESSEGNON, "out"],
-  ["unavailable (u, gone abroad)", JESUS, "out"],
-] as const)("a player FPL flags %s is %s", async (_flag, code, expected) => {
+  ["in no sideline", SAKA, "available"],
+  ["injured", SALIBA, "out"],
+  ["suspended", SESSEGNON, "out"],
+] as const)("a player Sportmonks sends %s is as it says", async (_what, code, expected) => {
   const t = await synced();
 
   expect(await heldAvailability(t, code)).toEqual({ availability: expected, feed: expected, set: null });
-});
-
-test("a player FPL flags not available (n) is out, as FPL shows it with unavailable's red flag", () => {
-  const payloads = recordedFpl();
-  const saka = payloads.bootstrap.elements.find((element) => element.code === SAKA)!;
-  saka.status = "n";
-
-  expect(mapFpl(payloads.bootstrap, payloads.fixtures).players.find((player) => player.code === SAKA)?.availability).toBe("out");
-});
-
-test("a flag FPL has never sent is a changed payload, and refuses the mapping", () => {
-  const payloads = recordedFpl();
-  payloads.bootstrap.elements[0].status = "x";
-
-  expect(() => mapFpl(payloads.bootstrap, payloads.fixtures)).toThrow('status "x"');
 });
 
 test("the admin's setting wins over the feed's, through the next sync, and clearing it brings the feed's back", async () => {
@@ -54,7 +37,7 @@ test("the admin's setting wins over the feed's, through the next sync, and clear
   const admin = await asAdmin(t);
 
   await admin.mutation(api.availability.availability.set, { code: SALIBA, availability: "available" });
-  await syncWith(t, recordedFpl());
+  await syncWith(t, recordedOpening());
   expect(await heldAvailability(t, SALIBA)).toEqual({ availability: "available", feed: "out", set: "available" });
 
   await admin.mutation(api.availability.availability.set, { code: SALIBA, availability: "doubtful" });
@@ -66,24 +49,24 @@ test("the admin's setting wins over the feed's, through the next sync, and clear
 
 test("the feed's availability moves under the admin's setting, which still wins", async () => {
   const t = await synced();
-  await (await asAdmin(t)).mutation(api.availability.availability.set, { code: SAKA, availability: "out" });
+  await (await asAdmin(t)).mutation(api.availability.availability.set, { code: SAKA, availability: "doubtful" });
 
-  const payloads = recordedFpl();
-  payloads.bootstrap.elements.find((element) => element.code === SAKA)!.status = "d";
-  await syncWith(t, payloads);
+  const injured = recordedOpening();
+  clubIn(injured, CLUB_CODE.arsenal).sidelined!.push({ id: 1, player_id: SAKA, category: "injury", completed: false });
+  await syncWith(t, injured);
 
-  expect(await heldAvailability(t, SAKA)).toEqual({ availability: "out", feed: "doubtful", set: "out" });
+  expect(await heldAvailability(t, SAKA)).toEqual({ availability: "doubtful", feed: "out", set: "doubtful" });
 });
 
 test("the Availability tab lists every player set by hand, by name, with his club, positions, the feed's and the admin's", async () => {
   const t = await synced();
   const admin = await asAdmin(t);
   await admin.mutation(api.availability.availability.set, { code: SALIBA, availability: "doubtful" });
-  await admin.mutation(api.availability.availability.set, { code: HAALAND, availability: "available" });
+  await admin.mutation(api.availability.availability.set, { code: HAALAND, availability: "out" });
 
   const rows = await admin.query(api.availability.availability.setByHand, {});
   expect(rows.map(({ code, feed, set }) => [code, feed, set])).toEqual([
-    [HAALAND, "doubtful", "available"],
+    [HAALAND, "available", "out"],
     [SALIBA, "out", "doubtful"],
   ]);
   expect(rows[0]).toMatchObject({ name: "Haaland", clubShortName: "MCI" });
@@ -98,10 +81,10 @@ test("clearing a player the admin never set changes nothing", async () => {
 
   await (await asAdmin(t)).mutation(api.availability.availability.set, { code: HAALAND, availability: null });
 
-  expect(await heldAvailability(t, HAALAND)).toEqual({ availability: "doubtful", feed: "doubtful", set: null });
+  expect(await heldAvailability(t, HAALAND)).toEqual({ availability: "available", feed: "available", set: null });
 });
 
-test("a player the football sync doesn't hold has no availability to read or set", async () => {
+test("a player the site doesn't hold has no availability to read or set", async () => {
   const t = await synced();
   const admin = await asAdmin(t);
 

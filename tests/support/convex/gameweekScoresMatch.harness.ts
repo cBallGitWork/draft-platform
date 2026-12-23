@@ -32,7 +32,7 @@ type MatchState = Infer<typeof matchState>;
  *  its label for it, if any. */
 export async function scoreRead({ t }: ScoresLeague, state: MatchState, minutes: number, fixtureCode: number = HULL_EVERTON, clockLabel: string | null = null) {
   await t.mutation(internal.football.matchScores.upsertScores, {
-    feed: "pl",
+    feed: "sportmonksLive",
     competition: PREMIER_LEAGUE,
     readAt: Date.now(),
     reads: [{ fixtureCode, state, homeGoals: 1, awayGoals: 2, minutes, clockLabel }],

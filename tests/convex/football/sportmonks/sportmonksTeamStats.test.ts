@@ -6,10 +6,10 @@
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { internal } from "../../../../convex/_generated/api";
-import { liveFixturesUrl, SPORTMONKS_TOKEN_ENV } from "../../../../convex/football/sportmonks/sportmonks";
+import { liveFixturesUrl, SPORTMONKS_TOKEN_ENV } from "../../../../convex/football/sportmonks/sportmonksUrls";
 import { SM_EVENT_TYPE } from "../../../../convex/football/sportmonks/sportmonksCommentary";
-import { SM_STATE, type RawEvent, type RawFixture } from "../../../../convex/football/sportmonks/sportmonksRaw";
-import { SM_TEAM_STAT, sportmonksTeamStats } from "../../../../convex/football/sportmonks/sportmonksTeamStats";
+import { SM_TEAM_STAT, SM_STATE, type RawEvent, type RawFixture } from "../../../../convex/football/sportmonks/sportmonksRaw";
+import { sportmonksTeamStats } from "../../../../convex/football/sportmonks/sportmonksTeamStats";
 import { dayOf } from "../../../../convex/outbound/emailLimit";
 import { MINUTE_MS } from "../../../../convex/shared/time";
 import { outcomesOf } from "../../../support/convex/feeds.harness";

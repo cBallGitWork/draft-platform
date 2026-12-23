@@ -2,6 +2,9 @@
 // squads, schedule and live reads checked against real reads on 10 Nov 2026, the venue, coaches,
 // sidelined and positions includes as Sportmonks' docs give them. Types only: a body of another
 // shape throws where it is read.
+// scripts/record-match.mjs loads this under plain node: import only types.
+
+import type { SideTeamStats } from "../matchTeamStats";
 
 export interface RawSeason { id: number; name: string }
 export interface RawLeague { id: number; currentseason?: RawSeason | null; seasons?: RawSeason[] }
@@ -157,6 +160,9 @@ export const SM_STATE = {
   secondHalf: 22, // INPLAY_2ND_HALF
   penaltyBreak: 25, // PEN_BREAK
 } as const;
+
+/** Sportmonks' v3 type for each stat it totals for a side; seen in real reads on 22 Dec 2026. */
+export const SM_TEAM_STAT = { shots: 42, shotsOnTarget: 86, possession: 45, corners: 34, yellowCards: 84 } as const satisfies Partial<Record<keyof SideTeamStats, number>>;
 
 /** What a problem names the feed as. */
 export const SPORTMONKS = "Sportmonks";

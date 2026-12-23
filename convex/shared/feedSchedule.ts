@@ -10,7 +10,7 @@ import { HOUR_MS, MINUTE_MS } from "./time";
 export const SIDE_FEEDS = ["teamSheets", "teamStats", "thresholdSteps"] as const;
 
 /** Sportmonks' reads run for each competition on its list that is on (#1414), each its own row on
- *  the feeds page, beside FPL's until a later slice switches the site over (football/sportmonks/). */
+ *  the feeds page (football/sportmonks/). */
 export const SPORTMONKS_FEEDS = ["sportmonks", "sportmonksLive"] as const;
 export type SportmonksFeed = (typeof SPORTMONKS_FEEDS)[number];
 
@@ -22,7 +22,7 @@ type PerCompetitionFeed = (typeof PER_COMPETITION_FEEDS)[number];
 export const isPerCompetition = (feed: Feed): feed is PerCompetitionFeed => (PER_COMPETITION_FEEDS as readonly Feed[]).includes(feed);
 
 /** The feeds, each a sync or tick with its own run table. */
-export const FEEDS = ["football", "positions", "matchStats", "liveStats", ...SIDE_FEEDS, ...SPORTMONKS_FEEDS, "sportmonksPositions"] as const;
+export const FEEDS = ["matchStats", ...SIDE_FEEDS, ...SPORTMONKS_FEEDS, "sportmonksPositions"] as const;
 export type Feed = (typeof FEEDS)[number];
 /** A feed, as a function's argument or a saved field takes one. */
 export const feedValidator = v.union(...FEEDS.map((feed) => v.literal(feed)));
@@ -38,10 +38,7 @@ export const failureEmailKindValidator = v.union(...FAILURE_EMAIL_KINDS.map((kin
 /** What the feeds page and the admin's failure email call each feed, and where its data comes
  *  from. The positions and side-read names are Craig's (31 Oct 2026, #522). */
 export const FEED_NAMES: Record<Feed, { name: string; source: string }> = {
-  football: { name: "Clubs, players and fixtures", source: "FPL" },
-  positions: { name: "Positions sync", source: "the Premier League" },
   matchStats: { name: "Match stats", source: "Sportmonks, after full time" },
-  liveStats: { name: "Live stats", source: "FPL and the Premier League, during matches" },
   teamSheets: { name: "Team sheets before kickoff", source: "Sportmonks, in the hour before each match" },
   teamStats: { name: "Team stats", source: "Sportmonks, during matches and after full time" },
   thresholdSteps: { name: "Threshold lines", source: "worked out from the live stats, during matches" },
@@ -53,10 +50,7 @@ export const FEED_NAMES: Record<Feed, { name: string; source: string }> = {
 
 /** Each feed's run table: one row a run, newest last. */
 export const FEED_RUN_TABLES = {
-  football: "footballSyncs",
-  positions: "positionsSyncs",
   matchStats: "matchStatsSyncs",
-  liveStats: "liveStatsTicks",
   teamSheets: "teamSheetsRuns",
   teamStats: "teamStatsRuns",
   thresholdSteps: "thresholdStepsRuns",
@@ -77,7 +71,7 @@ export type FeedSchedule = { readonly every: Every; readonly graceMs: number };
  *  it, so they are late by it too. */
 const LIVE_TICK = { every: { minutes: 1 }, graceMs: 4 * MINUTE_MS } as const satisfies FeedSchedule;
 
-/** The football sync's six hours (FPL's and Sportmonks'): a run reads in a minute or two. */
+/** The clubs, players and fixtures' six hours: a run reads in a minute or two. */
 const SIX_HOURLY = { every: { hours: 6 }, graceMs: 30 * MINUTE_MS } as const satisfies FeedSchedule;
 
 /** The UK hour the daily runs start (Craig, 5 Nov 2026, #1194): early, so a weekend's starts count
@@ -93,14 +87,10 @@ export const DAILY_RUN_CRON = `0 ${DAILY_RUN_UK_HOUR - 1},${DAILY_RUN_UK_HOUR} *
  *  hours apart; a run takes minutes, and one with matches left carries on at once. */
 const DAILY_AT_SIX = { every: { hours: 24 }, graceMs: 2 * HOUR_MS } as const satisfies FeedSchedule;
 
-/** Null for a feed no cron runs (ARCHITECTURE.md): it can't be late, so the page says so. */
+/** How often each feed runs. */
 export const FEED_SCHEDULES = {
-  football: SIX_HOURLY,
-  // The Premier League's team sheets, by hand only since Sportmonks' lineups took over (#1427).
-  positions: null,
   // Late stats, every 10 minutes (spec/20): a run is one call for each competition with a match due.
   matchStats: { every: { minutes: 10 }, graceMs: 10 * MINUTE_MS },
-  liveStats: LIVE_TICK,
   teamSheets: LIVE_TICK,
   teamStats: LIVE_TICK,
   thresholdSteps: LIVE_TICK,
@@ -109,7 +99,7 @@ export const FEED_SCHEDULES = {
   sportmonksLive: LIVE_TICK,
   // Spec/06 `S06.8`.
   sportmonksPositions: DAILY_AT_SIX,
-} as const satisfies Record<Feed, FeedSchedule | null>;
+} as const satisfies Record<Feed, FeedSchedule>;
 
 /** How long a scheduled feed may go without a success before it is late, until the admin sets its
  *  expected gap (S15.10). */

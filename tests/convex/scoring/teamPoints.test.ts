@@ -9,7 +9,7 @@ import {
   BELLOUMI,
   DEWSBURY_HALL,
   finalMatch,
-  fplRecordOf,
+  recordedLineOf,
   GELHARDT,
   KEEPER,
   LINEUP,
@@ -42,7 +42,7 @@ describe("with no substitutions, the starters count", () => {
       [scored.starters[2], ATTACK],
     ] as const) {
       expect(slot.cell).toEqual(cell);
-      expect(slot.matches).toEqual([scoreMatch(fplRecordOf(slot.playerCode), EXAMPLE_SET, cell)]);
+      expect(slot.matches).toEqual([scoreMatch(recordedLineOf(slot.playerCode), EXAMPLE_SET, cell)]);
     }
   });
 
@@ -139,7 +139,7 @@ describe("the bench: points shown, counted only if subbed on", () => {
     const formationChanged = team({
       substitutions: [{ off: GELHARDT, on: BELLOUMI, cell: RIGHT_BACK }],
     });
-    const belloumi = fplRecordOf(BELLOUMI);
+    const belloumi = recordedLineOf(BELLOUMI);
     expect(formationChanged.bench[0]?.matches).toEqual([scoreMatch(belloumi, EXAMPLE_SET, RIGHT_BACK)]);
   });
 
@@ -262,7 +262,7 @@ describe("a commissioner's override (#32)", () => {
     const scored = team({ matches: withMatches(GELHARDT, [{ ...finalMatch(GELHARDT), override: 1.5 }]) });
     const gelhardt = scored.starters[2];
 
-    expect(gelhardt.matches[0]).toEqual({ ...scoreMatch(fplRecordOf(GELHARDT), EXAMPLE_SET, ATTACK), total: 1.5 });
+    expect(gelhardt.matches[0]).toEqual({ ...scoreMatch(recordedLineOf(GELHARDT), EXAMPLE_SET, ATTACK), total: 1.5 });
     expect(gelhardt.points).toBe(1.5);
     expect(scored.total).toBe(2 + 10 + 1.5);
   });

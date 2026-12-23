@@ -2,7 +2,7 @@ import { beforeEach, expect, test } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { leagueDeadlines } from "../../../convex/gameweeks/leagueDeadlines";
-import { held } from "../../support/convex/footballSync.harness";
+import { held } from "../../support/convex/seasonSync.harness";
 import { BATCH_SIZE } from "../../../convex/shared/syncRuns";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";

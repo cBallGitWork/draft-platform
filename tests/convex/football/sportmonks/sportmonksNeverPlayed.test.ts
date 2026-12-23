@@ -6,7 +6,7 @@
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../../../../convex/_generated/api";
-import { SPORTMONKS_TOKEN_ENV } from "../../../../convex/football/sportmonks/sportmonks";
+import { SPORTMONKS_TOKEN_ENV } from "../../../../convex/football/sportmonks/sportmonksUrls";
 import { SM_STATE, type RawFixture } from "../../../../convex/football/sportmonks/sportmonksRaw";
 import { WORKED_OUT } from "../../../../convex/football/sportmonks/sportmonksPlayerStats";
 import { gameweekEnd } from "../../../../convex/gameweeks/gameweekEnd";

@@ -123,8 +123,8 @@ describe("S22.24 a new signing no start places", () => {
   const fromLabel = (label: string, starts: Start[] = []) => lineFrom(starts, { labelPositions: labelPositions(label) ?? [] });
 
   test("S22.24 his label gives his line at once, unconfirmed", () => {
-    expect(fromLabel("Striker")).toEqual({ line: "FWD", source: "label", movedFrom: null, flagged: null });
-    expect(fromLabel("Centre Attacking Midfielder").line).toBe("AM");
+    expect(fromLabel("Centre Forward")).toEqual({ line: "FWD", source: "label", movedFrom: null, flagged: null });
+    expect(fromLabel("Attacking Midfield").line).toBe("AM");
     expect(fromLabel("Defender").line).toBe("DEF");
   });
 
@@ -141,12 +141,10 @@ describe("S22.24 a new signing no start places", () => {
   test("S22.24 a label covering two lines gives the one most of its positions sit in: Midfielder CM, Attacker FWD", () => {
     expect(fromLabel("Midfielder").line).toBe("CM");
     expect(fromLabel("Attacker").line).toBe("FWD");
-    expect(fromLabel("Midfielder").line).toBe("CM");
-    expect(fromLabel("Forward").line).toBe("FWD");
   });
 
   test("S22.24 his starts take over once he has them", () => {
-    expect(fromLabel("Forward", played(CENTRE_BACK))).toMatchObject({ line: "DEF", source: "starts" });
+    expect(fromLabel("Attacker", played(CENTRE_BACK))).toMatchObject({ line: "DEF", source: "starts" });
   });
 
   test("S22.24 reads the label his positions row holds, as his positions do", () => {

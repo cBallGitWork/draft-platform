@@ -24,10 +24,9 @@ its own reason, never a cleanup:
 - **Scoring and the draft.** `CLAUDE.md`: breakage is acceptable on the look and the screens,
   never on scoring, the draft or saved league data.
 - **Saved data.** Renaming a field in the Convex schema, or anything persisted, is a migration.
-- **Player identity.** Players are keyed on Sportmonks' player id, and FPL's season-stable `code` is
-  kept only to match past seasons (Craig, 9 Nov 2026, on #1196). Until the move off FPL lands, the
-  site's tables hold FPL's `code`s until a deployment's fresh start reloads them on Sportmonks'
-  ids. A refactor never touches either key.
+- **Player identity.** Players are keyed on Sportmonks' player id, with no FPL code kept (Craig,
+  12 Dec 2026, spec/20 S20.39), though the fields holding it keep FPL's name for it, `code`, until
+  they are renamed. A refactor never touches the key.
 - **League rules as data.** Lifting a value into a constant is a refactor only if it is one of
   FPL's fixed rules. A league's rule stays a row.
 - **Copied football code.** Code copied from epl-draft's `packages/core` is copied on purpose
@@ -120,11 +119,10 @@ heading's exact text, so renaming it means changing the skill's `sed` line too.
   interface nearly as big as what it does. Deep is better: callers learn less.
 - **Seam:** where one module meets another, through its interface. Tests poke a module at its
   seam.
-- **Adapter:** a thing that plugs in at a seam. The football layer's seam, `Football`, has two:
-  FPL's (`convex/football/fpl/fpl.ts`) and Sportmonks'
-  (`convex/football/sportmonks/sportmonks.ts`, #1391), written by one writer
+- **Adapter:** a thing that plugs in at a seam. The football layer's seam, `Football`, has one:
+  Sportmonks' (`convex/football/sportmonks/sportmonks.ts`, #1391), written by one writer
   (`convex/football/footballRows.ts`, #3467, #3468); the recorded payloads the tests replay sit
-  underneath every adapter, through the faked fetch (`tests/support/convex/test.harness.ts`).
+  underneath it, through the faked fetch (`tests/support/convex/test.harness.ts`).
 - **Locality:** for whoever changes a module: a change, or a bug, sits in one place, not spread
   across many.
 - **Leverage:** for whoever calls a module: how much it does per thing they must learn.
@@ -136,10 +134,10 @@ heading's exact text, so renaming it means changing the skill's `sed` line too.
   matchup, the table, the stored scores). `tests/convex/endToEnd/gameweekGolden.test.ts` plays
   recorded gameweek 6 through a league of four, under the site's first scoring set, to the lock,
   and every fielded player's points and every head-to-head result must match
-  `tests/support/golden/gameweek6.scores.json` before and after. Beside it, the whole-match golden
-  in `tests/convex/scoring/scoring.test.ts` scores every recorded line of Hull v Everton, from both
-  feeds, in all six areas, under a test-only set, and must match
-  `tests/support/golden/hull-everton.scores.json`; and
+  `tests/support/golden/gameweek6.sportmonks-scores.json` before and after. Beside it, the whole-match golden
+  in `tests/convex/scoring/scoring.test.ts` scores every recorded line of Hull v Everton
+  in all six areas, under a test-only set, and must match
+  `tests/support/golden/hull-everton.sportmonks-scores.json`; and
   `tests/convex/endToEnd/miniBetaGameweek.test.ts`, which checks gameweek 6's team points against
   points worked out man by man, passes. A refactor/ branch that changes either golden is not a
   refactor.

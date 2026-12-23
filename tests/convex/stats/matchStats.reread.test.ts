@@ -1,6 +1,5 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
-import { HALF_TIME_STATS } from "../../../convex/scoring/statKeys";
 import { statValue } from "../../../convex/stats/matchRecords";
 import {
   FULL_TIME_READ,
@@ -9,12 +8,11 @@ import {
   mergedHullEverton,
   syncAt,
   withBelloumiGoalRemoved,
-  withFplBlocksEmpty,
   withHullEverton,
-  withPlRead,
-  withPlReadEmpty,
+  withNoStatsOf,
+  withStatsOf,
 } from "../../support/convex/matchStats.harness";
-import { FULL_STATS, recordedGw6, type Gw6Payloads } from "../../support/recorded/gw6.payloads";
+import { FULL_STATS, recordedGw6 } from "../../support/recorded/gw6.payloads";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 
@@ -42,8 +40,7 @@ test("a correction inside the window updates the record, and a stat taken away g
   expect(run.outcome).toMatchObject({ matches: [{ state: "complete", inserted: 0, updated: 1, changed: [FULL_STATS.belloumi.code] }] });
   const belloumi = (await heldMatch(t)).records.get(FULL_STATS.belloumi.code)!;
   expect(statValue(belloumi, "goals_scored")).toBe(0);
-  expect(belloumi.stats).not.toHaveProperty("goals_openplay");
-  expect(statValue(belloumi, "goals_openplay")).toBe(0);
+  expect(belloumi.stats).not.toHaveProperty("goals_scored");
 });
 
 test("a read older than the last one written changes nothing, so a slow read never undoes a newer correction", async () => {
@@ -64,40 +61,21 @@ test("a read older than the last one written changes nothing, so a slow read nev
   expect(held.status?.lastReadAt).toBe(FULL_TIME_READ + HOUR_MS / 2);
 });
 
-/** Gameweek 6 with Coyle not yet counted by the Premier League, so the match stays provisional
+/** Gameweek 6 with Coyle's stats not yet sent, so the match stays provisional
  *  across both reads and only the one man's record can change. */
-const provisional = () => withPlReadEmpty(recordedGw6(), FULL_STATS.coyle.pl);
-const { mcBurnie, phillips } = FULL_STATS;
+const provisional = () => withNoStatsOf(recordedGw6(), FULL_STATS.coyle.code);
+const { mcBurnie } = FULL_STATS;
 
-test.each([
-  [
-    "whether he played",
-    phillips.code,
-    // FPL has not sent the unused keeper; then Opta has him on for 5 minutes, which only says he played.
-    (payloads: Gw6Payloads) => withFplBlocksEmpty(payloads, phillips.code),
-    (payloads: Gw6Payloads) => withPlRead(withFplBlocksEmpty(payloads, phillips.code), phillips.pl, { formation_place: 0, mins_played: 5 }),
-    { played: true },
-  ],
-  [
-    "whether the Premier League has sent him",
-    mcBurnie.code,
-    // Opta's first word on the striker is his minutes, which FPL's count already holds.
-    (payloads: Gw6Payloads) => withPlReadEmpty(payloads, mcBurnie.pl),
-    (payloads: Gw6Payloads) => withPlRead(payloads, mcBurnie.pl, { mins_played: 90 }),
-    { arrived: { fpl: true, pl: true } },
-  ],
-] as const)("a record whose only change is %s is written", async (_what, playerCode, before, after, changed) => {
+test("a record whose only change is that his stats have come, none of them new, is written", async () => {
   const t = await withHullEverton();
-  await syncAt(t, FULL_TIME_READ, before(provisional()));
-  const held = (await heldMatch(t)).records.get(playerCode)!;
+  await syncAt(t, FULL_TIME_READ, withNoStatsOf(provisional(), mcBurnie.code));
+  const held = (await heldMatch(t)).records.get(mcBurnie.code)!;
+  expect(held.arrived).toEqual({ fpl: false, pl: false });
 
-  const run = await syncAt(t, FULL_TIME_READ + 10 * MINUTE_MS, after(provisional()));
+  // His first word is a nought, which changes no stat.
+  const run = await syncAt(t, FULL_TIME_READ + 10 * MINUTE_MS, withStatsOf(provisional(), mcBurnie.code, { minutes: 0 }));
 
-  expect(run.outcome).toMatchObject({ matches: [{ state: "provisional", inserted: 0, updated: 1, changed: [playerCode] }] });
-  const row = (await heldMatch(t)).records.get(playerCode)!;
-  // A starter's half-time stats come with Opta's first counted line (plMatch.ts), so leave them out.
-  const { [HALF_TIME_STATS.cleanSheet]: _clean, [HALF_TIME_STATS.goalsConceded]: _conceded, ...stats } = row.stats;
-  expect(stats).toEqual(held.stats);
-  expect(held).not.toMatchObject(changed);
-  expect(row).toMatchObject(changed);
+  expect(run.outcome).toMatchObject({ matches: [{ state: "provisional", inserted: 0, updated: 1, changed: [mcBurnie.code] }] });
+  const row = (await heldMatch(t)).records.get(mcBurnie.code)!;
+  expect(row.arrived).toEqual({ fpl: true, pl: true });
 });

@@ -4,16 +4,16 @@ import { failureEmailKindValidator, feedValidator, leagueJobValidator } from "..
 import { failure } from "./football";
 
 /** What one read of a feed found: a count of what came back, or why it failed. */
-export const feedOutcome = v.union(
+const feedOutcome = v.union(
   v.object({ ok: v.literal(true), count: v.number() }),
   failure,
 );
 
-export const feedCheckTrigger = v.union(v.literal("manual"), v.literal("timer"));
+const feedCheckTrigger = v.union(v.literal("manual"), v.literal("timer"));
 
-// One row per run of feeds.check (issue #7): proof that Convex reaches both feeds,
-// and, for a "timer" run, that a scheduled function fired with nobody watching.
-export const feedCheckFields = {
+// Leaving (#3445): one row per run of the FPL and Premier League feeds' check (issue #7), which went
+// with them (#3459). Nothing writes it.
+const feedCheckFields = {
   trigger: feedCheckTrigger,
   scheduledFor: v.optional(v.number()),
   ranAt: v.number(),

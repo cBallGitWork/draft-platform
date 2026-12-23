@@ -4,7 +4,8 @@
 
 import { afterEach, beforeEach, expect, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
-import { leagueUrl, liveFixturesUrl, scheduleUrl, SEEDED_COMPETITIONS, seasonTeamsUrl, SPORTMONKS_TOKEN_ENV } from "../../../convex/football/sportmonks/sportmonks";
+import { SEEDED_COMPETITIONS } from "../../../convex/football/sportmonks/sportmonks";
+import { leagueUrl, liveFixturesUrl, scheduleUrl, seasonTeamsUrl, SPORTMONKS_TOKEN_ENV } from "../../../convex/football/sportmonks/sportmonksUrls";
 import { SM_STATE, type RawFixture, type SportmonksPayloads } from "../../../convex/football/sportmonks/sportmonksRaw";
 import { MINUTE_MS } from "../../../convex/shared/time";
 import { SM, sportmonksLiveRead, sportmonksSeason } from "../recorded/sportmonks.payloads";

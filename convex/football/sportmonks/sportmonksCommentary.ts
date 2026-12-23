@@ -26,12 +26,12 @@ export const SM_EVENT_TYPE = {
   secondYellow: 21,
 } as const;
 
-/** A missed penalty's line type, which the Premier League's feed has no name for. */
+/** A missed penalty's line type, which Opta's types have no name for. */
 export const MISSED_PENALTY_TYPE = "missed penalty";
 
 interface Wording {
-  /** The line's type, as the Premier League's lines name it where they have it, so the matchup
-   *  prices a goal, an assist or a card from either feed alike (#44). */
+  /** The line's type, as Opta names it where it does, which the matchup prices a goal, an assist
+   *  or a card by (#44). */
   type: string;
   words: (man: string, other: string | null, event: SportmonksEvent) => string;
 }
@@ -173,7 +173,7 @@ export interface SportmonksCommentaryInput {
 
 /** One read's lines, from kick-off to, once the match is over, full time, and why the commentary is
  *  delayed: an unworded event, or the newest line trailing the match clock by over
- *  `COMMENTARY_BEHIND_MINUTES` (`S10.5`), as the Premier League's. */
+ *  `COMMENTARY_BEHIND_MINUTES` (`S10.5`). */
 export function sportmonksCommentaryRead({ events, comments, score, clubs, nameById, ruledAssists }: SportmonksCommentaryInput): CommentaryRead {
   const { lines: eventLines, unworded } = sportmonksCommentary(events, nameById, ruledAssists);
   const untimed = { addedMinute: null, playerCodes: [] };

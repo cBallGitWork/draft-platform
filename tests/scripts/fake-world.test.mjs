@@ -2,21 +2,25 @@
 // S20.17; #2288), asked as the server asks it: through outsideUrl, with OUTSIDE_WORLD_URL set.
 
 import { afterEach, expect, test, vi } from "vitest";
-import { FPL_BOOTSTRAP_URL, FPL_FIXTURES_URL, fplLiveUrl, plFixturesUrl, plFixtureUrl, plPlayerStatsUrl } from "../../convex/football/football.ts";
+import { mapSportmonksMatch } from "../../convex/football/sportmonks/sportmonksMatch.ts";
+import { SM_STATE } from "../../convex/football/sportmonks/sportmonksRaw.ts";
+import { leagueUrl, liveFixturesUrl, POSITIONS_SQUAD_INCLUDES, scheduleUrl, seasonTeamsUrl, teamSheetsUrl } from "../../convex/football/sportmonks/sportmonksUrls.ts";
+import { DEFAULT_DEADLINE_RULE } from "../../convex/gameweeks/deadline.ts";
 import { OUTSIDE_WORLD_SETTING } from "../../convex/outbound/deploymentSettings.ts";
 import { RESEND_API_URL } from "../../convex/outbound/resend.ts";
 import { outsideUrl } from "../../convex/outbound/outsideWorld.ts";
-import { HOUR_MS } from "../../convex/shared/time.ts";
-import { FAKE_PATH, RECORDED_GAMEWEEK, shiftTimes, startFakeWorld } from "../../scripts/fake-world.mjs";
+import { PREMIER_LEAGUE } from "../../convex/shared/competitions.ts";
+import { HOUR_MS, MINUTE_MS } from "../../convex/shared/time.ts";
+import { DEADLINE_BEFORE_KICKOFF_MS, FAKE_PATH, RECORDED_GAMEWEEK, shiftTimes, startFakeWorld } from "../../scripts/fake-world.mjs";
+import { MATCH, recordedMatch } from "../support/recorded/gw6.payloads.ts";
+import { recordedSeason } from "../support/recorded/season.payloads.ts";
 import { linkIn, newestMatch } from "../../scripts/sign-in-inbox.mjs";
 
-// From tests/support/recorded/gw6.payloads.ts: gameweek 6's deadline and first kickoff as recorded,
-// Hull v Everton's Premier League id, and Hull's striker.
-const RECORDED_DEADLINE = Date.parse("2026-10-10T10:00:00Z");
+// Arsenal v Leeds, gameweek 6's first kickoff in the recording.
 const RECORDED_FIRST_KICKOFF = Date.parse("2026-10-10T11:30:00Z");
-const HULL_EVERTON = 128978;
-const MCBURNIE = 8107;
-const PL_THIS_SEASON = 841;
+const HULL_EVERTON = MATCH.hullEverton.code;
+const THIS_SEASON = recordedSeason().league.currentseason.id;
+const SCOTLAND = 501;
 
 const RUN_START = Date.parse("2026-11-16T09:00:00Z");
 const SITE = "http://127.0.0.1:5999";
@@ -38,57 +42,69 @@ const read = async (url) => {
   return { status: response.status, body: await response.json() };
 };
 
-test("S20.17: FPL's reads answer with gameweek 6's recording, its deadline moved to the run's start", async () => {
-  await started();
-  const { status, body } = await read(FPL_BOOTSTRAP_URL);
-  expect(status).toBe(200);
-  const gameweek = body.events.find((event) => event.id === RECORDED_GAMEWEEK);
-  expect(Date.parse(gameweek.deadline_time)).toBe(RUN_START);
-  expect(gameweek.deadline_time_epoch * 1000).toBe(RUN_START);
-  expect(body.elements.length).toBeGreaterThan(0);
+const kickoffOf = (match) => match.starting_at_timestamp * 1000;
+const roundsOf = (schedule) => schedule.flatMap((stage) => stage.rounds);
 
-  const fixtures = await read(FPL_FIXTURES_URL);
-  const firstKickoff = Math.min(...fixtures.body.map((fixture) => Date.parse(fixture.kickoff_time)));
-  expect(firstKickoff).toBe(RUN_START + (RECORDED_FIRST_KICKOFF - RECORDED_DEADLINE));
-  expect((await read(fplLiveUrl(RECORDED_GAMEWEEK))).body.elements.length).toBeGreaterThan(0);
+test("S20.17: the season's three reads answer, gameweek 6's deadline moved to the run's start", async () => {
+  await started();
+  const league = await read(leagueUrl(PREMIER_LEAGUE));
+  expect(league.status).toBe(200);
+  expect(league.body.data.currentseason.id).toBe(THIS_SEASON);
+  expect((await read(seasonTeamsUrl(THIS_SEASON, 1))).body.data).toHaveLength(20);
+
+  const rounds = roundsOf((await read(scheduleUrl(THIS_SEASON))).body.data);
+  const gameweek = rounds.find((round) => round.name === String(RECORDED_GAMEWEEK));
+  expect(Math.min(...gameweek.fixtures.map(kickoffOf))).toBe(RUN_START + DEADLINE_BEFORE_KICKOFF_MS);
+  // Each kickoff is sent twice, and both say the same.
+  const [match] = gameweek.fixtures;
+  expect(Date.parse(`${match.starting_at.replace(" ", "T")}Z`)).toBe(kickoffOf(match));
+});
+
+test("S20.17: every gameweek after the one the run plays is still to come", async () => {
+  await started();
+  const rounds = roundsOf((await read(scheduleUrl(THIS_SEASON))).body.data);
+  const statesOf = (gameweek) => new Set(rounds.find((round) => round.name === String(gameweek)).fixtures.map((match) => match.state_id));
+  expect(statesOf(RECORDED_GAMEWEEK)).toEqual(new Set([SM_STATE.fullTime]));
+  expect(statesOf(RECORDED_GAMEWEEK + 1)).toEqual(new Set([SM_STATE.notStarted]));
+});
+
+test("the fake's deadline is every new league's own", () => {
+  expect(DEADLINE_BEFORE_KICKOFF_MS).toBe(DEFAULT_DEADLINE_RULE.minutesBeforeFirstKickoff * MINUTE_MS);
 });
 
 test("S20.17: the deadline falls when the run asks, with every kickoff the same time after it", async () => {
   const deadlineAt = RUN_START + 2 * HOUR_MS;
   await started({ deadlineAt });
-  const { body } = await read(plFixtureUrl(HULL_EVERTON));
-  expect(body.id).toBe(HULL_EVERTON);
-  const recorded = (await import("../support/recorded/pl-gw6-fixtures.json", { with: { type: "json" } })).default.find(
-    (fixture) => fixture.id === HULL_EVERTON,
-  );
-  expect(body.kickoff.millis - recorded.kickoff.millis).toBe(deadlineAt - RECORDED_DEADLINE);
-  expect(body.kickoff.label).toBe(recorded.kickoff.label);
+  const { body } = await read(liveFixturesUrl([HULL_EVERTON]));
+  const movedBy = deadlineAt + DEADLINE_BEFORE_KICKOFF_MS - RECORDED_FIRST_KICKOFF;
+  expect(kickoffOf(body.data[0]) - kickoffOf(recordedMatch())).toBe(movedBy);
 });
 
-test("S20.17: the Premier League's round and a man's match stats replay; a birth date stays as recorded", async () => {
+test("S20.17: a match and its team sheets replay as the site reads them, only the kickoff moved", async () => {
   await started();
-  const round = await read(plFixturesUrl(PL_THIS_SEASON, RECORDED_GAMEWEEK));
-  expect(round.status).toBe(200);
-  expect(round.body.content.some((fixture) => fixture.id === HULL_EVERTON)).toBe(true);
+  const live = await read(liveFixturesUrl([HULL_EVERTON]));
+  expect(live.status).toBe(200);
+  expect(mapSportmonksMatch(live.body.data[0])).toEqual(mapSportmonksMatch(recordedMatch()));
+  expect((await read(teamSheetsUrl([HULL_EVERTON]))).body).toEqual(live.body);
+});
 
-  const stats = await read(plPlayerStatsUrl(MCBURNIE, HULL_EVERTON));
-  expect(stats.status).toBe(200);
-  const recorded = (await import("../support/recorded/pl-gw6-player-stats.json", { with: { type: "json" } })).default.find(
-    (each) => each.player === MCBURNIE && each.fixture === HULL_EVERTON,
-  );
-  expect(stats.body).toEqual(shiftTimes(recorded.payload, RUN_START - RECORDED_DEADLINE));
-  expect(JSON.stringify(stats.body)).toBe(JSON.stringify(recorded.payload));
+test("only a kickoff moves; a birth date, or a kickoff not set yet, stays as recorded", () => {
+  const sent = [{ date_of_birth: "2001-09-05", starting_at: null }, { starting_at: "2026-10-11 13:00:00", starting_at_timestamp: 1_791_723_600 }];
+  expect(shiftTimes(sent, HOUR_MS)).toEqual([sent[0], { starting_at: "2026-10-11 14:00:00", starting_at_timestamp: 1_791_727_200 }]);
 });
 
 test("S20.17: an address with no recording answers 404 naming it, and is listed as missed", async () => {
   await started();
-  const missed = await read(fplLiveUrl(RECORDED_GAMEWEEK + 1));
+  const missed = await read(leagueUrl(SCOTLAND));
   expect(missed.status).toBe(404);
-  expect(missed.body.error).toContain(`fantasy.premierleague.com/api/event/${RECORDED_GAMEWEEK + 1}/live/`);
+  expect(missed.body.error).toContain(leagueUrl(SCOTLAND));
+  // Known in part is not recorded: the squads were not recorded with positions.
+  expect((await read(seasonTeamsUrl(THIS_SEASON, 1, POSITIONS_SQUAD_INCLUDES))).status).toBe(404);
   const anthropic = await fetch(outsideUrl("https://api.anthropic.com/v1/messages"), { method: "POST", body: "{}" });
   expect(anthropic.status).toBe(404);
   expect(fake.misses()).toEqual([
-    `GET https://fantasy.premierleague.com/api/event/${RECORDED_GAMEWEEK + 1}/live/`,
+    `GET ${leagueUrl(SCOTLAND)}`,
+    `GET ${seasonTeamsUrl(THIS_SEASON, 1, POSITIONS_SQUAD_INCLUDES)}`,
     "POST https://api.anthropic.com/v1/messages",
   ]);
   expect(await (await fetch(`${fake.url}${FAKE_PATH}/misses`)).json()).toEqual(fake.misses());
@@ -122,5 +138,5 @@ test("S20.17: a send to Resend with a malformed body answers 400 and is listed a
   expect(fake.emails()).toEqual([]);
   const malformed = "POST https://api.resend.com/emails, its body not a JSON object";
   expect(fake.misses()).toEqual([malformed, malformed]);
-  expect((await read(FPL_BOOTSTRAP_URL)).status).toBe(200);
+  expect((await read(leagueUrl(PREMIER_LEAGUE))).status).toBe(200);
 });

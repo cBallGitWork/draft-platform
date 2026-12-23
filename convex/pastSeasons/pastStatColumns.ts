@@ -111,7 +111,7 @@ export const NOT_TESTED: readonly string[] = [
   "crosses_18yard", "crosses_18yardplus", "dangerous_play", "dive_catch", "dive_save", "diving_save", "draws", "duel_lost",
   "effective_blocked_cross", "effective_head_clearance", "error_lead_to_goal", "expected_assists", // literal-ok: pure, so plain Node reads it (above)
   "expected_goal_involvements", "expected_goals", "expected_goals_conceded", "final_third_entries",
-  "final_third_entries_open_play", "foul_throw_in", "fouled_final_third", "freekick_cross", "fwd_pass", "game_started",
+  "final_third_entries_open_play", "foul_throw_in", "fouled_final_third", "freekick_cross", "fwd_pass", "game_started", // literal-ok: pure, so plain Node reads it (above)
   "gk_smother", "goal_assist_deadball", "goal_assist_intentional", "goal_assist_openplay", "goal_assist_setplay",
   "goal_fastbreak", "goal_kicks", "goals_conceded_ibox", "goals_conceded_obox", "goals_openplay", "hand_ball",
   "head_clearance", "head_pass", "hit_woodwork", "ict_index", "influence", "interception_won", "interceptions_in_box", // literal-ok: pure, so plain Node reads it (above)

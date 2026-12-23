@@ -142,7 +142,7 @@ export { cancelWords as cancelOverrideWords } from "../shared/controls/words";
 export { overriddenDoneWords, overrideFailedWords, overrideHint, overrideWords, removeOverrideFailedWords, removeOverrideWords } from "../shared/match/words";
 
 /** The matchup's commentary (spec/10): every line of every match either team's men play in; when
- *  the stream falls behind or stops; points carry on from FPL (spec/10, The commentary). */
+ *  the stream falls behind or stops; points carry on (spec/10, The commentary). */
 export { commentaryDelayedWords, livePointsDelayedWords, noCommentaryWords, VIDIPRINTER_TITLE } from "../shared/match/words";
 export const unreadCommentaryWords = (reason: string) => `The commentary can't be shown: ${reason}.`;
 /** Its head row over the lines, and each team's column of what a line is worth to its men (the

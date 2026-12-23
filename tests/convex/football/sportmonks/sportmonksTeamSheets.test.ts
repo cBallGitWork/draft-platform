@@ -7,7 +7,7 @@
 
 import { beforeEach, expect, test, vi } from "vitest";
 import { api, internal } from "../../../../convex/_generated/api";
-import { liveFixturesUrl, teamSheetsUrl } from "../../../../convex/football/sportmonks/sportmonks";
+import { liveFixturesUrl, teamSheetsUrl } from "../../../../convex/football/sportmonks/sportmonksUrls";
 import { LINEUP_BENCH, LINEUP_STARTER } from "../../../../convex/football/sportmonks/sportmonksMatch";
 import { SM_STATE, type RawFixture } from "../../../../convex/football/sportmonks/sportmonksRaw";
 import { dueSheetsAt, METADATA } from "../../../../convex/football/sportmonks/sportmonksTeamSheets";

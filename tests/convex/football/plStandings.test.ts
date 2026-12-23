@@ -1,15 +1,17 @@
 import { expect, test } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import { pointsOverrideRefusals } from "../../../convex/football/plPointsOverrides";
+import type { RawFixture } from "../../../convex/football/sportmonks/sportmonksRaw";
 import type { ScoreRead } from "../../../convex/football/scoreReads";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { HOUR_MS } from "../../../convex/shared/time";
 import { actingAs } from "../../support/convex/leagues.harness";
-import { syncRun } from "../../support/convex/footballSync.harness";
+import { sideOf, syncRun } from "../../support/convex/seasonSync.harness";
 import { asAdmin } from "../../support/convex/positionsSync.harness";
 import { expectRefused, freshConvex, SLOW_TEST, type TestConvex } from "../../support/convex/test.harness";
-import { clubCodeOfPlTeam, recordedResults, recordedStandings } from "../../support/recorded/standings.payloads";
+import { recordedSeason, seasonRounds } from "../../support/recorded/season.payloads";
+import { clubCodeOfPlTeam, recordedStandings } from "../../support/recorded/standings.payloads";
 
 // The Premier League table on the section (#50; spec/18, The table): worked out from the held
 // results, live during matches and provisional until they are final.
@@ -39,7 +41,7 @@ async function lines(t: TestConvex): Promise<Line[]> {
 
 test("this season's results give the table the Premier League showed for them, gameweek 8 all played", async () => {
   const t = freshConvex();
-  await syncRun(t, recordedResults());
+  await syncRun(t, recordedSeason());
 
   const premierLeagues: Line[] = recordedStandings.map(({ team, position, overall }) => [
     position,
@@ -64,14 +66,14 @@ test("this season's results give the table the Premier League showed for them, g
 const COVENTRY = 9;
 const SUNDERLAND = 56;
 function coventrySunderland() {
-  const payloads = recordedResults();
-  const idOf = (code: number) => payloads.bootstrap.teams.find((team) => team.code === code)!.id;
-  const match = payloads.fixtures.find((fixture) => fixture.event === 9 && fixture.team_h === idOf(COVENTRY) && fixture.team_a === idOf(SUNDERLAND))!;
-  return { payloads, code: match.code };
+  const payloads = recordedSeason();
+  const plays = (match: RawFixture) => [sideOf(match, "home").id, sideOf(match, "away").id].join() === [COVENTRY, SUNDERLAND].join();
+  const { id: code } = seasonRounds(payloads).find(({ name }) => name === "9")!.fixtures!.find(plays)!;
+  return { payloads, code };
 }
 
 function read(t: TestConvex, readAt: number, score: Omit<ScoreRead, "fixtureCode">, fixtureCode: number) {
-  return t.mutation(internal.football.matchScores.upsertScores, { feed: "pl", competition: PREMIER_LEAGUE, readAt, reads: [{ fixtureCode, ...score }] });
+  return t.mutation(internal.football.matchScores.upsertScores, { feed: "sportmonksLive", competition: PREMIER_LEAGUE, readAt, reads: [{ fixtureCode, ...score }] });
 }
 
 // 1.4s alone and up to 3.9s on a busy core (27 Oct 2026), too near vitest's 5s; none of it is spare (#473).
@@ -231,7 +233,7 @@ test("a match held as played with no score throws, never left out of the table",
   const t = freshConvex();
   await holdSeason(t, [{ code: 1, home: 3, away: 1, score: null }]);
   await t.run(async (ctx) => {
-    await ctx.db.insert("matchScores", { fixtureCode: 1, state: "live", homeGoals: null, awayGoals: null, minutes: 10, clockLabel: null, feed: "pl", readAt: 0 });
+    await ctx.db.insert("matchScores", { fixtureCode: 1, state: "live", homeGoals: null, awayGoals: null, minutes: 10, clockLabel: null, feed: "sportmonksLive", readAt: 0 });
   });
 
   await expect(table(t)).rejects.toThrow("Match 1 is held at live with no score");

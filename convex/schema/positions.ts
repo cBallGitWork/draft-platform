@@ -28,8 +28,7 @@ export const startRecord = v.object({
  *  the code it is keyed on. Scouting keeps a copy on his list row (schema/scouting.ts, #1559). */
 export const positionInputs = v.object({
   /** Sportmonks' label for him, his detailed position or else his broad one, as this season's squads
-   *  give it (or the Premier League's `positionInfo`, from its sync run by hand); absent until one
-   *  names him. */
+   *  give it; absent until one names him. */
   plLabel: v.optional(v.string()),
   /** His newest starts, at most `START_WINDOW`, newest first. */
   starts: v.array(startRecord),
@@ -66,8 +65,9 @@ export const changeThresholds = v.object({ flagAfter: v.number(), removeAfter: v
  *  run on each deployment; then this table and the fallback go. */
 const positionSettingsFields = { approveMode, ...changeThresholds.partial().fields };
 
-// One row per run of positionsSync.run, by hand only since Sportmonks' read (#1427), so a failed read is on record, never silent.
-export const positionsSyncFields = {
+// Leaving (#3445): one row per run of the Premier League's positions sync, which went with #3459.
+// Nothing writes it.
+const positionsSyncFields = {
   trigger: syncTrigger,
   ranAt: v.number(),
   outcome: v.union(
@@ -80,7 +80,7 @@ export const positionsSyncFields = {
        *  again next run. */
       matchesRefused: v.array(v.string()),
       startsAdded: v.number(),
-      /** Men a squad or a sheet names whom FPL does not list (gone abroad, say): not held. */
+      /** Men a squad or a sheet named whom FPL did not list (gone abroad, say): not held. */
       unmatchedPlayers: v.number(),
       labelsReceived: v.number(),
       labelsChanged: v.number(),
@@ -108,7 +108,7 @@ const positionWarningFields = {
 
 export const positionsTables = {
   playerPositions: defineTable(playerPositionFields).index("by_code", ["code"]),
-  /** Each match whose sheets the positions sync has filed, so none is filed twice. */
+  /** Leaving (#3445): each match whose sheets the old positions sync filed. Nothing writes it. */
   positionSheets: defineTable({ fixtureCode: v.number() }).index("by_fixtureCode", ["fixtureCode"]),
   positionSettings: defineTable(positionSettingsFields),
   positionsSyncs: defineTable(positionsSyncFields),

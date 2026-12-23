@@ -18,7 +18,7 @@ import { teamsOf } from "../shared/leagueAccess";
 // The live gameweek scored once a tick (#2007, #1995's quota cuts). While a match is on, its
 // records move every minute, and every open Table, Home and Matchup used to score the whole league
 // again for itself, reading every record of every match. Instead each live tick
-// (football/sportmonks/sportmonksLive.ts, and FPL's stats/liveStatsSync.ts until #3459) scores each
+// (football/sportmonks/sportmonksLive.ts) scores each
 // league's live gameweek here, once, into one small row: each team's points and the gameweek's
 // lines that move a head-to-head, priced. The screens' queries read that row (gameweekScores.ts's `leagueScores`, home/leagueHome.ts's `matchdayOf`,
 // matchup/matchup.ts's league average), which changes only when a score or a line does.

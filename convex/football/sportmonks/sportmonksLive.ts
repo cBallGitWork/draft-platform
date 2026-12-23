@@ -13,7 +13,8 @@ import { takeAllOrThrow } from "../../shared/cappedRead";
 import { statusOf } from "../../stats/matchStats";
 import type { PlayerMatchRecord } from "../../stats/matchRecords";
 import { ruledAssist, scoreRead, sideRunFields, sportmonksEvent, sportmonksLineupMan, sportmonksTickFields, sideMatchOutcome } from "../../schema";
-import { getData, liveFixturesUrl, MULTI_FIXTURES_MAX, sides, sportmonksToken } from "./sportmonks";
+import { getData, sides, sportmonksToken } from "./sportmonks";
+import { liveFixturesUrl, MULTI_FIXTURES_MAX } from "./sportmonksUrls";
 import { calledNeverPlayed, mapSportmonksMatch, type SportmonksMatch } from "./sportmonksMatch";
 import { blankGoalAssists, settledByStats, type RuledAssist } from "./sportmonksAssists";
 import { goalsOf, halfTimeReached, secondHalfStarted, sportmonksPlayerStats } from "./sportmonksPlayerStats";
@@ -29,7 +30,7 @@ import { sameValue } from "../../scouting/scoutingPlayers";
 import { dueSheetsAt, syncTeamSheets } from "./sportmonksTeamSheets";
 import { chainedTick, delayLivePoints } from "../../stats/liveTicksChained";
 
-// Sportmonks' live tick (#1391), run every minute as `liveStatsSync` is, from kickoff while a match
+// Sportmonks' live tick (#1391), run every minute from kickoff while a match
 // is on and asleep between (#1999, stats/liveTicks.ts): each match of a competition that is on
 // (#1414), from kickoff until its stats are whole at full time, read with its competition's others
 // in one call, with its lineups (starters, bench, formation places), each man's running totals

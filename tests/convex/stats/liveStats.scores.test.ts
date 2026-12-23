@@ -1,37 +1,14 @@
 import { beforeEach, expect, test, vi } from "vitest";
+import { SM_STATE } from "../../../convex/football/sportmonks/sportmonksRaw";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
-import { REPLAY_MINUTES, stagedGw6, stageTime, tickAt } from "../../support/convex/liveStats.harness";
+import { heldRecords, REPLAY_MINUTES, stagedGw6, stageTime, tickAt } from "../../support/convex/liveStats.harness";
 import { HULL_EVERTON, withHullEverton } from "../../support/convex/matchStats.harness";
-import { plScoreRead } from "../../../convex/football/scoreReads";
-import { MATCH, type Gw6Payloads } from "../../support/recorded/gw6.payloads";
-import { LIVE_SCORE, recordedLiveScore } from "../../support/recorded/scores.payloads";
+import { recordedGw6, type Gw6Payloads } from "../../support/recorded/gw6.payloads";
 import { silenceConsoleError, type TestConvex } from "../../support/convex/test.harness";
 
-// The live tick keeps each match's score and clock fresh (#49), from the Premier League's list it
-// already reads every minute. The replay serves Hull v Everton's stats as liveStats.harness.ts
-// stages them, with the score, state and clock of Ipswich v Nott'm Forest's live reads (the only
-// match recorded live) in Hull v Everton's place on the list.
+// The live tick keeps each match's score and clock fresh (#49), from the same read as its stats.
 
 beforeEach(() => vi.useFakeTimers());
-
-/** The minute of the replay each live read is served at. */
-const SERVED_AT: Record<keyof typeof LIVE_SCORE, number> = {
-  beforeKickoff: 0,
-  firstGoal: 13,
-  halfTime: 48,
-  secondHalf: 49,
-  fullTime: REPLAY_MINUTES + 1,
-};
-
-/** Gameweek 6 staged at the read's minute, Hull v Everton listed with the read's score and clock. */
-function withLiveScore(stage: keyof typeof LIVE_SCORE): Gw6Payloads {
-  const payloads = stagedGw6(Math.min(SERVED_AT[stage], REPLAY_MINUTES));
-  const { status, phase, clock, teams } = recordedLiveScore(stage).fixture;
-  const listed = payloads.pl.round.content.find((fixture) => fixture.id === MATCH.hullEverton.pl)!;
-  Object.assign(listed, { status, phase, clock });
-  listed.teams!.forEach((side, index) => (side.score = teams![index].score));
-  return payloads;
-}
 
 async function heldScore(t: TestConvex) {
   const row = await t.run((ctx) => ctx.db.query("matchScores").unique());
@@ -40,61 +17,44 @@ async function heldScore(t: TestConvex) {
   return score;
 }
 
-test("each tick writes the match's state, score and clock as the Premier League lists it, to full time", async () => {
-  const t = await withHullEverton();
-  let fullTimeAt: number | undefined;
-  for (const stage of Object.values(LIVE_SCORE)) {
-    const readAt = stageTime(SERVED_AT[stage]);
-    const { latest } = await tickAt(t, readAt, withLiveScore(stage));
+/** Hull v Everton at the break, its clock stopped. */
+function atHalfTime(): Gw6Payloads {
+  const payloads = stagedGw6(45);
+  payloads.match.state_id = SM_STATE.halfTime;
+  payloads.match.periods![0].ticking = false;
+  return payloads;
+}
 
-    expect(latest.outcome).toMatchObject({ ok: true, scores: { received: 1, written: 1, problems: [] } });
-    // The read's values are pinned in tests/convex/football/scoreReads.test.ts.
-    const read = plScoreRead(recordedLiveScore(stage).fixture, HULL_EVERTON);
-    // Kept from the first read at full time (#1470).
-    if (read.state === "fullTime") fullTimeAt ??= readAt;
-    expect(await heldScore(t)).toEqual({ ...read, competition: PREMIER_LEAGUE, feed: "pl", readAt, fullTimeAt });
-  }
-  expect(fullTimeAt).toBeDefined();
+test("each tick writes the match's state, score and clock, to full time", async () => {
+  const t = await withHullEverton();
+  const seen = async (minute: number, payloads: Gw6Payloads) => {
+    await tickAt(t, stageTime(minute), payloads);
+    expect(await heldScore(t)).toMatchObject({ fixtureCode: HULL_EVERTON, competition: PREMIER_LEAGUE, feed: "sportmonksLive", readAt: stageTime(minute) });
+    const { state, homeGoals, awayGoals, minutes } = (await heldScore(t))!;
+    return { state, score: [homeGoals, awayGoals], minutes };
+  };
+
+  expect(await seen(20, stagedGw6(20))).toEqual({ state: "live", score: [0, 0], minutes: 20 });
+  expect(await seen(50, atHalfTime())).toMatchObject({ state: "halfTime", score: [0, 0] });
+  expect(await seen(60, stagedGw6(60))).toEqual({ state: "live", score: [1, 1], minutes: 60 });
+  expect((await heldScore(t))!.fullTimeAt).toBeUndefined();
+  expect(await seen(REPLAY_MINUTES + 1, recordedGw6())).toMatchObject({ state: "fullTime", score: [2, 2] });
+  // Kept from the first read at full time (#1470).
+  expect((await heldScore(t))!.fullTimeAt).toBe(stageTime(REPLAY_MINUTES + 1));
 });
 
-test("a live match listed with no score is on the tick's row, its stats still read and the score held stands", async () => {
+test("a live match sent with no score fails on the tick's row, its held score and stats standing", async () => {
   silenceConsoleError();
   const t = await withHullEverton();
-  await tickAt(t, stageTime(SERVED_AT.firstGoal), withLiveScore("firstGoal"));
-  const before = await heldScore(t);
-  const payloads = withLiveScore("firstGoal");
-  delete payloads.pl.round.content.find((fixture) => fixture.id === MATCH.hullEverton.pl)!.teams![0].score;
+  await tickAt(t, stageTime(60), stagedGw6(60));
+  const [score, records] = [await heldScore(t), await heldRecords(t)];
+  const payloads = stagedGw6(61);
+  payloads.match.scores = [];
 
-  const { latest } = await tickAt(t, stageTime(SERVED_AT.firstGoal + 1), payloads);
+  const { latest } = await tickAt(t, stageTime(61), payloads);
 
-  expect(latest.outcome).toMatchObject({
-    ok: true,
-    matches: [{ fixtureCode: HULL_EVERTON, ok: true }],
-    scores: {
-      received: 1,
-      written: 0,
-      problems: [{ fixtureCode: HULL_EVERTON, problem: "the Premier League sent score undefined for a match at live" }],
-    },
-  });
-  expect(await heldScore(t)).toEqual(before);
-});
-
-test("a score write that fails is on the tick's row against the match, and its stats are still saved", async () => {
-  const errors = silenceConsoleError();
-  const t = await withHullEverton();
-  const twice = { ...plScoreRead(recordedLiveScore("beforeKickoff").fixture, HULL_EVERTON), feed: "pl" as const, readAt: 0 };
-  // Two rows for one match: `unique()` throws on the next write, as a broken table would.
-  await t.run(async (ctx) => {
-    await ctx.db.insert("matchScores", twice);
-    await ctx.db.insert("matchScores", twice);
-  });
-
-  const { latest } = await tickAt(t, stageTime(SERVED_AT.firstGoal), withLiveScore("firstGoal"));
-
-  expect(latest.outcome).toMatchObject({
-    ok: true,
-    matches: [{ fixtureCode: HULL_EVERTON, ok: true }],
-    scores: { received: 1, written: 0, problems: [{ fixtureCode: HULL_EVERTON, problem: expect.stringContaining("unique() query returned more than one result") }] },
-  });
-  expect(errors).toHaveBeenCalledWith(expect.stringContaining("writing the due matches' scores failed"));
+  const error = `Sportmonks sent no home score for match ${HULL_EVERTON} at live`;
+  expect(latest!.outcome).toEqual({ ok: true, matches: [{ fixtureCode: HULL_EVERTON, ok: false, error }] });
+  expect(await heldScore(t)).toEqual(score);
+  expect(await heldRecords(t)).toEqual(records);
 });

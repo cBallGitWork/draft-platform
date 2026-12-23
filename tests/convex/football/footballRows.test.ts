@@ -1,8 +1,8 @@
 // The one writer of the site's clubs, players and fixtures (footballRows.ts, #3467): Sportmonks'
 // read writes them, a competition at a time (S20.39), each sync touching its own competition's rows
-// alone; FPL's sync no longer writes them, and still writes the gameweeks and scores.
+// alone.
 
-import { beforeEach, expect, test, vi } from "vitest";
+import { beforeEach, expect, test } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import type { Doc } from "../../../convex/_generated/dataModel";
 import { CLUB_COLOURS } from "../../../convex/football/clubColours";
@@ -10,11 +10,10 @@ import schema from "../../../convex/schema";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { BATCH_SIZE } from "../../../convex/shared/syncRuns";
 import { ARSENAL, insertClubs, insertPlayers, SAKA } from "../../support/convex/footballRows.harness";
-import { fakeFpl, held, NOTHING_CHANGED } from "../../support/convex/footballSync.harness";
+import { held, NOTHING_CHANGED } from "../../support/convex/seasonSync.harness";
 import { PL_SHIFT, premierLeagueOn, SCOTTISH, sync, syncs, useSportmonks } from "../../support/convex/sportmonks.harness";
 import { freshConvex, pendingJobs, type TestConvex } from "../../support/convex/test.harness";
 import { waiverLeague } from "../../support/convex/waivers.harness";
-import { RECORDED_COUNT, recordedFpl } from "../../support/recorded/fpl.payloads";
 import { SM } from "../../support/recorded/sportmonks.payloads";
 
 useSportmonks();
@@ -119,19 +118,4 @@ test("S20.39: a club gets its first colours by its short name, never by FPL's co
   const [colours] = await t.run((ctx) => ctx.db.query("clubColours").collect());
   const { primary } = Object.values(CLUB_COLOURS).find(({ shortName }) => shortName === liverpool.shortName)!;
   expect(colours).toMatchObject({ code: liverpool.code, primary });
-});
-
-test("S20.39: FPL's sync leaves the clubs, players and fixtures held as they are, and still writes the gameweeks and scores", async () => {
-  await t.run(async (ctx) => {
-    await insertClubs(ctx, [ARSENAL]);
-    await insertPlayers(ctx, [SAKA]);
-  });
-  const before = await held(t);
-  vi.stubGlobal("fetch", fakeFpl(recordedFpl()));
-  await t.action(internal.football.footballSync.run, { trigger: "manual" });
-
-  const after = await held(t);
-  for (const table of THREE) expect(after[table]).toEqual(before[table]);
-  expect(after.rounds).toHaveLength(RECORDED_COUNT.gameweeks);
-  expect(await t.run(async (ctx) => (await ctx.db.query("matchScores").collect()).length)).toBe(RECORDED_COUNT.fixtures);
 });

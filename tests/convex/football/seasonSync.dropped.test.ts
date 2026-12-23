@@ -1,20 +1,21 @@
 import { beforeEach, expect, test, vi } from "vitest";
-import { internal } from "../../../convex/_generated/api";
-import { FPL_BOOTSTRAP_URL, FPL_FIXTURES_URL } from "../../../convex/football/football";
 import {
-  crowdedFpl,
+  crowdedSeason,
   held,
   heldCounts,
-  nameAnUnlistedClub,
+  losesItsHomeClub,
+  LEAGUE_READ,
   NOTHING_CHANGED,
+  SCHEDULE_READ,
   syncRun,
   syncWith,
-} from "../../support/convex/footballSync.harness";
-import { CLUB_CODE, RECORDED_COUNT, recordedFpl } from "../../support/recorded/fpl.payloads";
+  TEAMS_READ,
+} from "../../support/convex/seasonSync.harness";
+import { matchesOf, PLAYER_CODE, RECORDED_COUNT, recordedOpening, seasonRounds } from "../../support/recorded/season.payloads";
 import { freshConvex, refusedError, silenceConsoleError, type TestConvex } from "../../support/convex/test.harness";
 import { BATCH_SIZE } from "../../../convex/shared/syncRuns";
 
-// #64: a club, player, fixture or gameweek FPL stops sending is kept and marked, never deleted.
+// #64: a club, player, fixture or round Sportmonks stops sending is kept and marked, never deleted.
 
 const FIRST_SYNC = Date.parse("2026-10-19T06:00:00Z");
 const SECOND_SYNC = Date.parse("2026-10-19T12:00:00Z");
@@ -26,20 +27,17 @@ const FOOTBALL_TABLES = ["clubs", "players", "fixtures", "rounds"] as const;
 /** The first key of the rows a test holds that the recording never sends. */
 const UNSENT_KEY_FROM = 900_000;
 
-/** The recording less one of each: Jesus (gone abroad), a club no kept player or match names,
- *  the last match and the last gameweek. Returns the payloads and each dropped row's key. */
+/** The recording less one of each: Raya, a club no kept player or match names, and the last round with
+ *  its match. Returns the payloads and each dropped row's key. */
 function withOneOfEachDropped() {
-  const payloads = recordedFpl();
-  const { teams, elements, events } = payloads.bootstrap;
-  const named = new Set([
-    ...elements.map((player) => player.team),
-    ...payloads.fixtures.flatMap((fixture) => [fixture.team_h, fixture.team_a]),
-  ]);
-  const [club] = teams.splice(teams.findIndex((team) => !named.has(team.id)), 1);
-  const [player] = elements.splice(elements.findIndex((element) => element.web_name === "G.Jesus"), 1);
-  const fixture = payloads.fixtures.pop()!;
-  const gameweek = events.pop()!;
-  return { payloads, dropped: { club: club.code, player: player.code, fixture: fixture.code, gameweek: gameweek.id } };
+  const payloads = recordedOpening();
+  const playing = new Set(matchesOf(payloads).flatMap((match) => match.participants!.map(({ id }) => id)));
+  const club = payloads.teams.find((team) => !playing.has(team.id) && team.players!.length === 0)!;
+  payloads.teams = payloads.teams.filter((team) => team !== club);
+  for (const team of payloads.teams) team.players = team.players!.filter(({ player_id }) => player_id !== PLAYER_CODE.raya);
+  const round = seasonRounds(payloads).at(-1)!;
+  for (const stage of payloads.schedule) stage.rounds = stage.rounds!.filter((each) => each !== round);
+  return { payloads, dropped: { club: club.id, player: PLAYER_CODE.raya, fixture: round.fixtures![0].id, gameweek: Number(round.name) } };
 }
 
 /** Each held row's key with its mark, only for the rows that are marked. */
@@ -62,7 +60,7 @@ beforeEach(() => {
 
 test("a row missing from a re-sync is kept, marked with the sync's time, and counted on its run row", async () => {
   const t = freshConvex();
-  await syncWith(t, recordedFpl());
+  await syncWith(t, recordedOpening());
   const { payloads, dropped } = withOneOfEachDropped();
 
   vi.setSystemTime(SECOND_SYNC);
@@ -74,7 +72,7 @@ test("a row missing from a re-sync is kept, marked with the sync's time, and cou
     clubs: ONE_MARKED,
     players: ONE_MARKED,
     fixtures: ONE_MARKED,
-    gameweeks: ONE_MARKED,
+    rounds: ONE_MARKED,
   });
   expect(await marks(t)).toEqual({
     clubs: [[dropped.club, SECOND_SYNC]],
@@ -87,14 +85,14 @@ test("a row missing from a re-sync is kept, marked with the sync's time, and cou
 
 test("a marked row sent again is unmarked, updated if it changed, and counted on its run row", async () => {
   const t = freshConvex();
-  await syncWith(t, recordedFpl());
+  await syncWith(t, recordedOpening());
   const { payloads, dropped } = withOneOfEachDropped();
   vi.setSystemTime(SECOND_SYNC);
   await syncWith(t, payloads);
 
-  // Jesus comes back under a new display name.
-  const sentAgain = recordedFpl();
-  sentAgain.bootstrap.elements.find((element) => element.code === dropped.player)!.web_name = "Jesus";
+  // Raya comes back under a new display name.
+  const sentAgain = recordedOpening();
+  for (const man of sentAgain.teams.flatMap((team) => team.players!)) if (man.player_id === dropped.player) man.player!.display_name = "David Raya";
   vi.setSystemTime(THIRD_SYNC);
   const outcome = await syncWith(t, sentAgain);
 
@@ -103,16 +101,16 @@ test("a marked row sent again is unmarked, updated if it changed, and counted on
     clubs: ONE_UNMARKED,
     players: { ...ONE_UNMARKED, updated: 1 },
     fixtures: ONE_UNMARKED,
-    gameweeks: ONE_UNMARKED,
+    rounds: ONE_UNMARKED,
   });
   expect(await marks(t)).toEqual(NO_ROW_MARKED);
   const rows = await held(t);
-  expect(rows.players.find((player) => player.code === dropped.player)?.name).toBe("Jesus");
+  expect(rows.players.find((player) => player.code === dropped.player)?.name).toBe("David Raya");
 });
 
 test("a re-run while a row is still missing changes nothing, and its mark keeps the first time", async () => {
   const t = freshConvex();
-  await syncWith(t, recordedFpl());
+  await syncWith(t, recordedOpening());
   vi.setSystemTime(SECOND_SYNC);
   await syncWith(t, withOneOfEachDropped().payloads);
   const before = await held(t);
@@ -125,18 +123,19 @@ test("a re-run while a row is still missing changes nothing, and its mark keeps 
     clubs: NOTHING_CHANGED,
     players: NOTHING_CHANGED,
     fixtures: NOTHING_CHANGED,
-    gameweeks: NOTHING_CHANGED,
+    rounds: NOTHING_CHANGED,
   });
   expect(await held(t)).toEqual(before);
 });
 
 test.each([
-  ["bootstrap-static", FPL_BOOTSTRAP_URL],
-  ["fixtures", FPL_FIXTURES_URL],
+  ["the league", LEAGUE_READ],
+  ["the squads", TEAMS_READ],
+  ["the schedule", SCHEDULE_READ],
 ])("a failed fetch of %s marks nothing", async (_feed, refused) => {
   silenceConsoleError();
   const t = freshConvex();
-  await syncWith(t, recordedFpl());
+  await syncWith(t, recordedOpening());
 
   vi.setSystemTime(SECOND_SYNC);
   const outcome = await syncWith(t, withOneOfEachDropped().payloads, refused);
@@ -148,9 +147,9 @@ test.each([
 test("a payload refused as changed marks nothing", async () => {
   silenceConsoleError();
   const t = freshConvex();
-  await syncWith(t, recordedFpl());
+  await syncWith(t, recordedOpening());
   const { payloads } = withOneOfEachDropped();
-  const refusal = nameAnUnlistedClub(payloads);
+  const refusal = losesItsHomeClub(payloads);
 
   vi.setSystemTime(SECOND_SYNC);
   const outcome = await syncWith(t, payloads);
@@ -162,24 +161,24 @@ test("a payload refused as changed marks nothing", async () => {
 test("a re-sync sending no players is refused, and marks nothing", async () => {
   silenceConsoleError();
   const t = freshConvex();
-  await syncWith(t, recordedFpl());
-  const noPlayers = recordedFpl();
-  noPlayers.bootstrap.elements = [];
+  await syncWith(t, recordedOpening());
+  const noPlayers = recordedOpening();
+  for (const team of noPlayers.teams) team.players = [];
 
   vi.setSystemTime(SECOND_SYNC);
   const outcome = await syncWith(t, noPlayers);
 
-  expect(outcome).toEqual({ ok: false, error: "FPL sent an empty player list" });
+  expect(outcome).toEqual({ ok: false, error: "Sportmonks sent no players for Arsenal, Fulham, Man City, where some are held" });
   expect(await marks(t)).toEqual(NO_ROW_MARKED);
 });
 
 test("held rows past the first page are checked too, and each missing one is marked once", async () => {
   const t = freshConvex();
-  const { payloads: crowded, count } = crowdedFpl();
+  const { payloads: crowded, count } = crowdedSeason();
   await syncWith(t, crowded);
 
   const kept = 10;
-  crowded.bootstrap.elements = crowded.bootstrap.elements.slice(0, kept);
+  crowded.teams[0].players = crowded.teams[0].players!.slice(0, kept);
   vi.setSystemTime(SECOND_SYNC);
   const outcome = await syncWith(t, crowded);
 
@@ -190,7 +189,7 @@ test("held rows past the first page are checked too, and each missing one is mar
 
 test("past several pages of every table, only unsent rows not yet marked are marked, and old marks keep their time", async () => {
   const t = freshConvex();
-  await syncWith(t, recordedFpl());
+  await syncWith(t, recordedOpening());
   // Rows the feed never sends, more than two pages of each table, every other one already marked
   // at the first sync, so marked and unmarked rows share each page.
   const unsent = BATCH_SIZE * 2 + 50;
@@ -217,7 +216,7 @@ test("past several pages of every table, only unsent rows not yet marked are mar
   });
 
   vi.setSystemTime(SECOND_SYNC);
-  const outcome = await syncWith(t, recordedFpl());
+  const outcome = await syncWith(t, recordedOpening());
 
   const newlyMarked = { ...NOTHING_CHANGED, marked: unsent / 2 };
   expect(outcome).toMatchObject({
@@ -225,30 +224,7 @@ test("past several pages of every table, only unsent rows not yet marked are mar
     clubs: newlyMarked,
     players: newlyMarked,
     fixtures: newlyMarked,
-    gameweeks: newlyMarked,
+    rounds: newlyMarked,
   });
   expect(await marks(t)).toEqual(expected);
-});
-
-test("rows written before #64, without its marks and counts, still fit the schema", async () => {
-  const t = freshConvex();
-  const writesBefore64 = { received: 1, inserted: 1, updated: 0 };
-
-  await t.run(async (ctx) => {
-    await ctx.db.insert("clubs", { code: CLUB_CODE.arsenal, name: "Arsenal", shortName: "ARS" });
-    await ctx.db.insert("footballSyncs", {
-      trigger: "cron",
-      ranAt: FIRST_SYNC,
-      outcome: {
-        ok: true,
-        clubs: writesBefore64,
-        players: writesBefore64,
-        fixtures: writesBefore64,
-        gameweeks: writesBefore64,
-      },
-    });
-  });
-
-  expect((await heldCounts(t)).clubs).toBe(1);
-  expect(await t.query(internal.football.footballSync.latest, {})).toHaveLength(1);
 });

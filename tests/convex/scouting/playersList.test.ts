@@ -9,7 +9,7 @@ import {
 import { ALL, BY_NAME, playersListed, serverList } from "../../support/convex/playersList.harness";
 import { firstRunsOf } from "../../support/convex/screenReads.harness";
 import { listOf, NO_FIGURES } from "../../../convex/scouting/playersOrder";
-import { FPL_SEASON } from "../../support/recorded/plSeasons.payloads";
+import { RECORDED_SEASON } from "../../support/recorded/season.payloads";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { SEASON_PLAYERS_MOST } from "../../../convex/stats/matchRecords";
 import { seasonTotals } from "../../../convex/stats/seasonStats";
@@ -171,7 +171,7 @@ describe("sorting by a figure", () => {
 });
 
 describe("any stat, as a season total (spec/19, sortable by any stat)", () => {
-  const THIS_SEASON = FPL_SEASON;
+  const THIS_SEASON = RECORDED_SEASON;
   // Saka and Mbeumo have goals this season, Palmer more last season, and Rice no totals at all.
   beforeEach(() =>
     t.run(async (ctx) => {

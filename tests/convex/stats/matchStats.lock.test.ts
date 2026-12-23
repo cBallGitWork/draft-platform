@@ -10,15 +10,25 @@ import {
   KICKOFF,
   syncAt,
   withHullEverton,
-  withPlReadEmpty,
+  withHullEvertonLive,
+  withNoStatsOf,
 } from "../../support/convex/matchStats.harness";
-import { FULL_STATS, recordedGw6, type Gw6Payloads } from "../../support/recorded/gw6.payloads";
+import { FULL_STATS, recordedGw6 } from "../../support/recorded/gw6.payloads";
+import type { RawFixture } from "../../../convex/football/sportmonks/sportmonksRaw";
 import { insertLockedStatus } from "../../support/convex/footballRows.harness";
 import { elapse, freshConvex, pendingJobs, silenceConsoleError, type TestConvex } from "../../support/convex/test.harness";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { CURRENT_FIXTURES_MOST } from "../../../convex/shared/fixtures";
 
 beforeEach(() => vi.useFakeTimers());
+
+/** A late stats run at `time`, Sportmonks answering any read with `data`, and its run row. */
+async function lateRunAnswering(t: TestConvex, time: number, data: RawFixture[]) {
+  vi.setSystemTime(time);
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ data })));
+  await t.action(internal.football.sportmonks.sportmonksLateStats.run, { trigger: "manual" });
+  return (await t.query(internal.stats.matchStats.latest, {}))[0];
+}
 
 async function stateOf(t: TestConvex) {
   const { records, status } = await heldMatch(t);
@@ -114,7 +124,7 @@ test("a complete match read again before its lock schedules no second lock", asy
 // S07.2
 test("a record still missing at the hour keeps the match provisional, and it locks an hour after it arrives", async () => {
   const t = await withHullEverton();
-  await syncAt(t, FULL_TIME_READ, withPlReadEmpty(recordedGw6(), FULL_STATS.coyle.pl));
+  await syncAt(t, FULL_TIME_READ, withNoStatsOf(recordedGw6(), FULL_STATS.coyle.code));
   await elapse(t, HOUR_MS + MINUTE_MS);
   expect(await stateOf(t)).toEqual({ match: "provisional", records: new Set(["provisional"]) });
 
@@ -130,7 +140,7 @@ test("a record still missing at the hour keeps the match provisional, and it loc
 test("a match whose record goes missing again before the lock is provisional again, and locks an hour after it is back", async () => {
   const t = await withHullEverton();
   await syncAt(t, FULL_TIME_READ, recordedGw6());
-  await syncAt(t, FULL_TIME_READ + 10 * MINUTE_MS, withPlReadEmpty(recordedGw6(), FULL_STATS.coyle.pl));
+  await syncAt(t, FULL_TIME_READ + 10 * MINUTE_MS, withNoStatsOf(recordedGw6(), FULL_STATS.coyle.code));
   await elapse(t, HOUR_MS);
   expect((await heldMatch(t)).status).toMatchObject({ state: "provisional" });
   expect((await heldMatch(t)).status).not.toHaveProperty("completeAt");
@@ -172,7 +182,7 @@ test("a match is due 105 minutes after kickoff, the soonest it can reach full ti
   expect(await due(KICKOFF + 105 * MINUTE_MS)).toEqual([{ fixtureCode: HULL_EVERTON, gameweek: GAMEWEEK }]);
 });
 
-test("a match the football sync has marked dropped is not due", async () => {
+test("a match the six-hourly read has marked dropped is not due", async () => {
   const t = await withHullEverton();
   await t.run(async (ctx) => {
     const fixture = (await ctx.db.query("fixtures").unique())!;
@@ -233,26 +243,17 @@ test(`past seasons' dropped matches aren't read, and more than ${CURRENT_FIXTURE
   await expect(dueCount()).rejects.toThrow(`More than ${CURRENT_FIXTURES_MOST} matches are held as current`);
 });
 
-/** A Premier League id for each stuck match the list names, clear of the recorded ones. */
-const STUCK_PL_ID = 900_000;
-/** Not yet over: any status but `PL_FULL_TIME`. */
-const NOT_OVER = "U";
-
 test.each([
-  ["fails", "failed", (payloads: Gw6Payloads) => payloads],
+  ["fails", "failed", (): RawFixture[] => []],
   [
     "waits",
     "waiting",
-    (payloads: Gw6Payloads, codes: number[]) => {
-      const notOver = codes.map((code, index) => ({ id: STUCK_PL_ID + index, altIds: { opta: `g${code}` }, status: NOT_OVER }));
-      payloads.pl.round.content.push(...notOver);
-      return payloads;
-    },
+    (codes: number[]): RawFixture[] => codes.map((code) => ({ ...withHullEvertonLive(recordedGw6()).match, id: code })),
   ],
-] as const)("a run's worth of older matches that %s every run keeps no newer match from being read", async (_what, stuckAs, stick) => {
+] as const)("a run's worth of older matches that %s every run keeps no newer match from being read", async (_what, stuckAs, sentFor) => {
   const t = await withHullEverton();
   const logged = silenceConsoleError();
-  // Older than Hull v Everton; the Premier League's list leaves each out (so it fails) or has it not over.
+  // Older than Hull v Everton; Sportmonks' answer leaves each out (so it fails) or has it not over.
   const stuck = Array.from({ length: MATCHES_PER_RUN + 1 }, (_, index) => index + 1);
   await t.run(async (ctx) => {
     for (const code of stuck) {
@@ -261,7 +262,7 @@ test.each([
   });
   const tried = new Map<number, string>();
   const run = async (time: number) => {
-    const { outcome } = await syncAt(t, time, stick(recordedGw6(), stuck));
+    const { outcome } = await lateRunAnswering(t, time, [recordedGw6().match, ...sentFor(stuck)]);
     if (!outcome.ok) throw new Error(outcome.error);
     for (const match of outcome.matches) tried.set(match.fixtureCode, match.ok ? match.state : "failed");
     for (const fixtureCode of outcome.waiting) tried.set(fixtureCode, "waiting");
@@ -276,10 +277,10 @@ test.each([
     ...Object.fromEntries(stuck.map((code) => [code, stuckAs])),
     [HULL_EVERTON]: "complete",
   });
-  // Only a match that fails is logged; one that waits is not.
+  // Only a match that fails is logged; one that waits is not. (The stuck matches' clubs aren't held, so their commentary's own failure is logged.)
   if (stuckAs === "failed") {
-    expect(logged).toHaveBeenCalledWith(`match 1 failed: the Premier League lists no match 1 in gameweek ${GAMEWEEK}`);
+    expect(logged).toHaveBeenCalledWith(expect.stringContaining("Sportmonks sent no match 1"));
   } else {
-    expect(logged).not.toHaveBeenCalled();
+    expect(logged).not.toHaveBeenCalledWith(expect.stringContaining("late stats failed"));
   }
 });

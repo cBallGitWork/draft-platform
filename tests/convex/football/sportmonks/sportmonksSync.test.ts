@@ -4,7 +4,7 @@
 
 import { expect, test, vi } from "vitest";
 import { internal } from "../../../../convex/_generated/api";
-import { scheduleUrl, SPORTMONKS_TOKEN_ENV } from "../../../../convex/football/sportmonks/sportmonks";
+import { scheduleUrl, SPORTMONKS_TOKEN_ENV } from "../../../../convex/football/sportmonks/sportmonksUrls";
 import { upsertScore } from "../../../../convex/football/matchScores";
 import type { ScoreRead } from "../../../../convex/football/scoreReads";
 import type { SportmonksFeed } from "../../../../convex/shared/feedSchedule";

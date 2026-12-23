@@ -1,24 +1,26 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { heldSchedule } from "../../../convex/gameweeks/leagueDeadlines";
 import { JULY } from "../../../convex/shared/time";
-import { held, NOTHING_CHANGED, syncRun, syncWith } from "../../support/convex/footballSync.harness";
-import { RECORDED_COUNT, recordedFpl } from "../../support/recorded/fpl.payloads";
+import { held, NOTHING_CHANGED, syncRun, syncWith } from "../../support/convex/seasonSync.harness";
+import { matchesOf, notStarted, RECORDED_COUNT, recordedOpening } from "../../support/recorded/season.payloads";
 import { freshConvex, type TestConvex } from "../../support/convex/test.harness";
 
 // #66: each season's gameweeks are their own rows, last season's kept beside the new one's, and an
-// empty fixtures list in the summer is FPL between seasons, not a failed sync.
+// empty schedule in the summer is Sportmonks between seasons, not a failed sync.
 
 const THIS_SEASON_SYNC = Date.parse("2026-10-19T06:00:00Z");
 const SUMMER_SYNC = Date.UTC(2027, JULY, 10);
 const NEXT_SEASON_SYNC = Date.UTC(2027, JULY, 20);
 
-/** The recording as FPL sends it next summer: the same gameweek numbers, a year on. */
-function nextSeasonFpl() {
-  const payloads = recordedFpl();
-  payloads.bootstrap.events = payloads.bootstrap.events.map((event) => ({
-    ...event,
-    deadline_time: event.deadline_time.replace("2026-", "2027-"),
-  }));
+/** The recording as Sportmonks sends it next summer: the same gameweek numbers and matches, a year on. */
+function nextSeason() {
+  const payloads = recordedOpening();
+  payloads.league.currentseason = { id: payloads.league.currentseason!.id, name: "2027/2028" };
+  for (const match of matchesOf(payloads)) {
+    match.starting_at = match.starting_at!.replace("2026-", "2027-");
+    match.starting_at_timestamp = null;
+    notStarted(match);
+  }
   return payloads;
 }
 
@@ -36,40 +38,40 @@ beforeEach(() => {
 
 test("next season's gameweeks are new rows: last season's are kept with their deadlines, marked as no longer sent", async () => {
   const t = freshConvex();
-  await syncWith(t, recordedFpl());
+  await syncWith(t, recordedOpening());
   const lastSeason = await gameweeks(t);
 
   vi.setSystemTime(NEXT_SEASON_SYNC);
-  const outcome = await syncWith(t, nextSeasonFpl());
+  const outcome = await syncWith(t, nextSeason());
 
   expect(outcome).toMatchObject({
     ok: true,
-    gameweeks: { received: RECORDED_COUNT.gameweeks, inserted: RECORDED_COUNT.gameweeks, updated: 0, marked: RECORDED_COUNT.gameweeks },
+    rounds: { received: RECORDED_COUNT.rounds, inserted: RECORDED_COUNT.rounds, updated: 0, marked: RECORDED_COUNT.rounds },
   });
   const now = await gameweeks(t);
   expect(now.filter(({ season }) => season === 2026)).toEqual(lastSeason.map((row) => ({ ...row, dropped: true })));
   expect(now.filter(({ season }) => season === 2027).map(({ dropped }) => dropped)).toEqual(
-    Array(RECORDED_COUNT.gameweeks).fill(false),
+    Array(RECORDED_COUNT.rounds).fill(false),
   );
 });
 
 test("the season's schedule reads only the newest season's gameweeks once last season's are held beside it", async () => {
   const t = freshConvex();
-  await syncWith(t, recordedFpl());
+  await syncWith(t, recordedOpening());
   vi.setSystemTime(NEXT_SEASON_SYNC);
-  await syncWith(t, nextSeasonFpl());
+  await syncWith(t, nextSeason());
 
   const schedule = await t.run((ctx) => heldSchedule(ctx));
 
-  expect(schedule.gameweeks).toHaveLength(RECORDED_COUNT.gameweeks);
+  expect(schedule.gameweeks).toHaveLength(RECORDED_COUNT.rounds);
 });
 
 test("an empty fixtures list in the summer is between seasons: the run is ok, and last season's fixtures stay unmarked", async () => {
   const t = freshConvex();
-  await syncWith(t, recordedFpl());
+  await syncWith(t, recordedOpening());
   const fixtures = (await held(t)).fixtures;
-  const summer = recordedFpl();
-  summer.fixtures = [];
+  const summer = recordedOpening();
+  summer.schedule = [];
 
   vi.setSystemTime(SUMMER_SYNC);
   const run = await syncRun(t, summer);
@@ -81,5 +83,5 @@ test("an empty fixtures list in the summer is between seasons: the run is ok, an
 test("a run with fixtures sent names no between seasons", async () => {
   const t = freshConvex();
 
-  expect(await syncWith(t, recordedFpl())).not.toHaveProperty("betweenSeasons");
+  expect(await syncWith(t, recordedOpening())).not.toHaveProperty("betweenSeasons");
 });

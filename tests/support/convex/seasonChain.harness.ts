@@ -27,7 +27,7 @@ import { draftSteps } from "./draft.harness";
 import { annsScoredGame, EVERTON_POINTS, HULL_POINTS, sideTotal, slotOf } from "./gameweekScores.harness";
 import { actingAs, addManagers, adminCreatesLeague, ADMIN, lettersTo } from "./leagues.harness";
 import { EVERTON, FULL_TIME_READ, GAMEWEEK, HULL, KICKOFF, mergedHullEverton } from "./matchStats.harness";
-import { ANN, BOB, CAT, DAN, DEADLINE, ELEVENS, footballSyncAt, leagueWorld, liveTickAt, WEEK_BEFORE_GW6, tableOf } from "./miniBeta.harness";
+import { ANN, BOB, CAT, DAN, DEADLINE, ELEVENS, seasonSyncAt, leagueWorld, liveTickAt, WEEK_BEFORE_GW6, tableOf } from "./miniBeta.harness";
 import { signInDeployment } from "./signIn.harness";
 import { BELLOUMI } from "./teamPoints.harness";
 import { clockRunsTo, MADE_UP_CODES, type TestConvex } from "./test.harness";
@@ -67,7 +67,7 @@ export async function playedAndLocked(t: TestConvex, code: number, kickoff: numb
   const records = mergedHullEverton().map((record) => ({ ...record, fixtureCode: code }));
   await t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode: code, competition: PREMIER_LEAGUE, readAt: fullTime, records });
   const score = { fixtureCode: code, state: "fullTime" as const, homeGoals: 2, awayGoals: 2, minutes: 90, clockLabel: null };
-  await t.mutation(internal.football.matchScores.upsertScores, { feed: "pl", competition: PREMIER_LEAGUE, readAt: fullTime, reads: [score] });
+  await t.mutation(internal.football.matchScores.upsertScores, { feed: "sportmonksLive", competition: PREMIER_LEAGUE, readAt: fullTime, reads: [score] });
   await clockRunsTo(t, fullTime + HOUR_MS + MINUTE_MS);
   return records;
 }
@@ -77,7 +77,7 @@ export async function playedAndLocked(t: TestConvex, code: number, kickoff: numb
 export async function chainToGameweekSeven() {
   const beforeKickoff = () => leagueWorld(recordedGw6(), { beforeKickoff: true });
   const t = await signInDeployment(WEEK_BEFORE_GW6);
-  expect((await footballSyncAt(t, WEEK_BEFORE_GW6, beforeKickoff())).outcome.ok).toBe(true);
+  expect((await seasonSyncAt(t, WEEK_BEFORE_GW6, beforeKickoff())).outcome.ok).toBe(true);
   const leagueId = await adminCreatesLeague(t);
   const managers = [...PICKS.keys()];
   const teamIds = await addManagers(t, leagueId, managers);
@@ -119,7 +119,7 @@ export async function chainToGameweekSeven() {
 
   // The deadline (S03.3) passes and the football sync records it. The auto team keeps Dan's lineup
   // and swaps the man who is out for the first bench player who fits, from gameweek 6 (S09.3).
-  expect((await footballSyncAt(t, DEADLINE + MINUTE_MS, beforeKickoff())).outcome.ok).toBe(true);
+  expect((await seasonSyncAt(t, DEADLINE + MINUTE_MS, beforeKickoff())).outcome.ok).toBe(true);
   await clockRunsTo(t, Date.now());
   const dansSix = (await teamLineups(t, dansTeam)).find((row) => row.fromGameweek === GAMEWEEK)!;
   const startersOf = (row: typeof dansFirst) => row.starters.map(({ playerCode }) => playerCode).sort();
@@ -136,8 +136,8 @@ export async function chainToGameweekSeven() {
   expect(six.get(ANN)).toBe(HULL_POINTS);
   expect(six.get(BOB)).toBe(EVERTON_POINTS);
 
-  // The table: one game each on the stored scores. Bob and Cat both won, level on points, Bob
-  // above on the tie-breaks (S03.2), and Ann below them; Dan marked as on the auto team (spec/09).
+  // The table: one game each on the stored scores. Bob and Ann both won, level on points, Bob
+  // above on the tie-breaks (S03.2), and Cat below them; Dan marked as on the auto team (spec/09).
   // The draw is seeded by the league's id, which any row written before the league moves in
   // convex-test, so a new such row can move these places (#2500).
   const table = (await tableOf({ t, leagueId }))!.table;
@@ -146,7 +146,7 @@ export async function chainToGameweekSeven() {
     expect(row.played).toBe(1);
     expect(row.points).toBe(row.won === 1 ? MATCHUP_POINTS.win : row.drawn === 1 ? MATCHUP_POINTS.draw : MATCHUP_POINTS.loss);
   }
-  expect(table.map(({ teamId }) => emailOf.get(teamId))).toEqual([BOB, CAT, ANN, DAN]);
+  expect(table.map(({ teamId }) => emailOf.get(teamId))).toEqual([BOB, ANN, CAT, DAN]);
   expect(table[0].points).toBe(table[1].points);
   expect(table.find((row) => row.teamId === dansTeam)?.onAutoTeam).toBe(true);
   expect(table.filter((row) => row.onAutoTeam)).toHaveLength(1);

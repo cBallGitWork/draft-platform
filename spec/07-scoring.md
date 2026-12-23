@@ -9,8 +9,7 @@ approved its rows (6 Nov 2026, #454).
   [14. Scoring categories](14-scoring-categories.md). `S07.7`
 - Sportmonks replaces FPL's and the Premier League's public APIs: "stop with fpl and prem, thats
   not scalable". It is the one feed, with the same stats and scoring in every competition: "which
-  is good but we want a universal experience" (Craig, 9 Nov 2026, on #1196). Until the switch
-  (`spec/20`), the match stats rules below still read both. `S07.8`
+  is good but we want a universal experience" (Craig, 9 Nov 2026, on #1196). `S07.8`
 - Points move live during matches, provisional until final.
 - Stat corrections: points stay open for a fixed window after a match, then lock. The window
   is a platform setting, not a league rule.
@@ -32,7 +31,8 @@ approved its rows (6 Nov 2026, #454).
 ## Match stats
 
 - A match stops being provisional at full time once both feeds have sent every player who played.
-  The platform sets its own rule here, not FPL's flags. `S07.1`
+  The platform sets its own rule here, not FPL's flags. Replaced by `S07.10`, as one feed sends
+  every stat. `S07.1 withdrawn`
 - The correction window (the admin's setting, `spec/15`) is 1 hour after full time; then its
   points lock. If a player's record still hasn't arrived by then, the match stays provisional and
   locks an hour after it does. A correction after the lock doesn't change points, but shows on
@@ -41,11 +41,11 @@ approved its rows (6 Nov 2026, #454).
 - Every player in either team sheet is stored; an unused substitute is marked as not having played. `S07.4`
 - Where both feeds have a stat, FPL's counts for goals, assists, minutes, cards, saves, clean
   sheets, goals conceded and penalties; the Premier League's for every other stat. That split is
-  for now: Craig is investigating the best ways to get them. `S07.5`
+  for now: Craig is investigating the best ways to get them. Replaced by `S07.7`, every stat from
+  Sportmonks. `S07.5 withdrawn`
 - FPL's bonus points and BPS aren't stored. `S07.6`
-- At the switch to Sportmonks (`spec/20`), the two answers above that name both feeds (`S07.1`'s
-  "both feeds" and `S07.5`'s split) are withdrawn: one feed sends every stat, so a match stops
-  being provisional once it has sent every player who played (Craig, 9 Nov 2026, on #1196). `S07.10`
+- One feed, Sportmonks, sends every stat, so a match stops being provisional once it has sent every
+  player who played (Craig, 9 Nov 2026, on #1196). `S07.10`
 - The winning goal is the one that put the club in front for good: in a 3-1 win going 1-0, 2-0,
   2-1, 3-1, it is the 1-0. Nobody gets it for a draw, a loss or an own goal, and the admin can
   change it by hand (Craig, 12 Nov 2026, on #1415: "Ahead for good"). `S07.11`
@@ -58,7 +58,7 @@ approved its rows (6 Nov 2026, #454).
 
 ### Examples
 
-Craig's answers above, worked through by Claude and approved by Craig (6 Nov 2026). Each table
+Craig's answers above, worked through by Claude and approved by Craig (6 Nov 2026). The table
 names the answer it shows, and a test runs every row (`tests/convex/stats/matchStats.examples.test.ts`):
 change a number here and the test fails until the code agrees. The lock times take the window from `S07.2` itself.
 
@@ -69,20 +69,3 @@ change a number here and the test fails until the code agrees. The lock times ta
 | 17:00 | 17:00 | 18:00 |
 | 17:00 | 17:40 | 18:00 |
 | 17:00 | 18:30 | 19:30 |
-
-**Which feed counts** (`S07.5`), for a stat both feeds send:
-
-| stat | counts from |
-|---|---|
-| goals | FPL |
-| assists | FPL |
-| minutes | FPL |
-| yellow cards | FPL |
-| red cards | FPL |
-| saves | FPL |
-| clean sheets | FPL |
-| goals conceded | FPL |
-| penalties saved | FPL |
-| penalties missed | FPL |
-| own goals | Premier League |
-| starts | Premier League |

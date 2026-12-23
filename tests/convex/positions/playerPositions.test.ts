@@ -3,10 +3,9 @@ import { api } from "../../../convex/_generated/api";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { ADMIN, actingAs } from "../../support/convex/leagues.harness";
 import { ARSENAL, insertClubs } from "../../support/convex/footballRows.harness";
-import { PL_LAST_SEASON } from "../../support/recorded/plSeasons.payloads";
-import { asAdmin, heldPositions, newcastleMen, reported, synced, syncPositionsWith } from "../../support/convex/positionsSync.harness";
+import { asAdmin, heldPositions, newcastleMen, synced, syncPositionsWith } from "../../support/convex/positionsSync.harness";
 import { BRENTFORD_CODE, NEWCASTLE, PLAYER, recordedPositions, SHEET } from "../../support/recorded/positions.payloads";
-import { expectRefused, freshConvex, silenceConsoleError } from "../../support/convex/test.harness";
+import { expectRefused, freshConvex } from "../../support/convex/test.harness";
 
 test("until the admin approves them, a player's starts are proposals and he plays on his label, unconfirmed", async () => {
   const t = await synced();
@@ -14,17 +13,17 @@ test("until the admin approves them, a player's starts are proposals and he play
   const barnes = await (await asAdmin(t)).query(api.positions.playerPositions.ofPlayer, { code: PLAYER.barnes });
 
   expect(barnes.proposals).toEqual(["W"]);
-  expect(await heldPositions(t, PLAYER.barnes)).toEqual({ W: "label?" }); // "Left/Right Winger"
-  expect(await heldPositions(t, PLAYER.joelinton)).toEqual({ CM: "label?" }); // "Left Central Midfielder"
+  expect(await heldPositions(t, PLAYER.barnes)).toEqual({ W: "label?" }); // "Left Wing"
+  expect(await heldPositions(t, PLAYER.joelinton)).toEqual({ CM: "label?" }); // "Central Midfield"
 });
 
 test("approving a player confirms what his starts give him, and drops his label", async () => {
   const t = await synced();
 
-  await (await asAdmin(t)).mutation(api.positions.playerPositions.approvePlayer, { code: PLAYER.woltemade });
+  await (await asAdmin(t)).mutation(api.positions.playerPositions.approvePlayer, { code: PLAYER.joelinton });
 
-  expect(await heldPositions(t, PLAYER.woltemade)).toEqual({ ST: "starts" }); // his label gave SS
-  expect((await (await asAdmin(t)).query(api.positions.playerPositions.ofPlayer, { code: PLAYER.woltemade })).proposals).toEqual([]);
+  expect(await heldPositions(t, PLAYER.joelinton)).toEqual({ CM: "starts" });
+  expect((await (await asAdmin(t)).query(api.positions.playerPositions.ofPlayer, { code: PLAYER.joelinton })).proposals).toEqual([]);
 });
 
 test("approving a club approves each of its men and no other club's, and one with too few starts keeps his label, confirmed", async () => {
@@ -42,7 +41,7 @@ test("approving a club approves each of its men and no other club's, and one wit
 
 test("a new signing with no starts plays on his label, unconfirmed until the admin approves him", async () => {
   const t = await synced();
-  expect(await heldPositions(t, PLAYER.steur)).toEqual({ CM: "label?" }); // "Centre Central Midfielder"
+  expect(await heldPositions(t, PLAYER.steur)).toEqual({ CM: "label?" }); // "Central Midfield"
 
   await (await asAdmin(t)).mutation(api.positions.playerPositions.approvePlayer, { code: PLAYER.steur });
 
@@ -60,11 +59,10 @@ test("with positions counting at once, starts count unconfirmed and stay in the 
 
 test("the admin's corrections survive a recount: SS he marks stays, and a position he removes stays off", async () => {
   const t = freshConvex();
-  const logged = silenceConsoleError();
   const payloads = recordedPositions();
-  const lateNov = payloads.sheets.find((sheet) => sheet.id === SHEET.newcastleLateNov)!;
-  payloads.sheets = payloads.sheets.filter((sheet) => sheet !== lateNov);
-  payloads.fixtureLists[PL_LAST_SEASON] = payloads.fixtureLists[PL_LAST_SEASON].filter((fixture) => fixture.id !== lateNov.id);
+  for (const round of Object.values(payloads.schedules).flat().flatMap((stage) => stage.rounds!)) {
+    round.fixtures = round.fixtures!.filter(({ id }) => id !== SHEET.newcastleLateNov);
+  }
   await syncPositionsWith(t, payloads);
   await (await asAdmin(t)).mutation(api.positions.playerPositions.approvePlayer, { code: PLAYER.woltemade });
   await (await asAdmin(t)).mutation(api.positions.playerPositions.setPosition, { code: PLAYER.woltemade, position: "SS" });
@@ -73,7 +71,6 @@ test("the admin's corrections survive a recount: SS he marks stays, and a positi
   await syncPositionsWith(t, recordedPositions()); // his fourth start up front arrives
 
   expect(await heldPositions(t, PLAYER.woltemade)).toEqual({ SS: "admin" });
-  expect(logged).toHaveBeenCalledWith(reported());
   expect((await (await asAdmin(t)).query(api.positions.playerPositions.ofPlayer, { code: PLAYER.woltemade })).proposals).toEqual([]);
 });
 
@@ -110,7 +107,7 @@ describe("the admin's queue (#87)", () => {
       name: expect.any(String),
       fullName: expect.any(String),
       clubCode: NEWCASTLE.code,
-      label: "Centre Central Midfielder",
+      label: "Central Midfield",
     });
 
     await admin.mutation(api.positions.playerPositions.approvePlayer, { code: PLAYER.steur });
@@ -121,7 +118,7 @@ describe("the admin's queue (#87)", () => {
   test("so is a man with too few starts at any place to have a position from them, who plays on his label", async () => {
     const t = await synced();
     expect((await (await asAdmin(t)).query(api.positions.playerPositions.queue, {})).newSignings).toContainEqual(
-      expect.objectContaining({ code: PLAYER.hall, label: "Left Full Back" }),
+      expect.objectContaining({ code: PLAYER.hall, label: "Left Back" }),
     );
   });
 

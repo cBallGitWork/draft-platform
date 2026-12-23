@@ -126,7 +126,7 @@ test("this season's matches are newest first, at his base points, by category", 
 
 test("each match carries its score and every stat his record holds, for the game log; neither while they haven't come (#1027)", async () => {
   await t.run((ctx) =>
-    ctx.db.insert("matchScores", { fixtureCode: ARS_COV.code, state: "fullTime", homeGoals: 2, awayGoals: 1, minutes: 90, clockLabel: null, feed: "fpl", readAt: NOW }),
+    ctx.db.insert("matchScores", { fixtureCode: ARS_COV.code, state: "fullTime", homeGoals: 2, awayGoals: 1, minutes: 90, clockLabel: null, feed: "sportmonks", readAt: NOW }),
   );
   const [unarrived, priced] = (await cardAs(ANN, SAKA.code))!.matches;
 

@@ -8,7 +8,7 @@ import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { adminCreatesLeague, COMMISSIONER, TEST_LEAGUE_TEAMS } from "../../support/convex/leagues.harness";
 import { changeRules, giveDeadlineRule } from "../../support/convex/leagueRules.harness";
-import { syncWith } from "../../support/convex/footballSync.harness";
+import { syncWith } from "../../support/convex/seasonSync.harness";
 import { fakeResend } from "../../support/convex/signIn.harness";
 import { expectRefused, pendingJobs } from "../../support/convex/test.harness";
 import {

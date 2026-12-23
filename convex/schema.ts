@@ -31,11 +31,10 @@ import { sportmonksTables } from "./schema/sportmonks";
 
 // The database, one group of tables a feature, each in its own file in convex/schema/ with the
 // shapes it is made of. Everything the features read from the schema is re-exported here.
-export { feedOutcome, feedCheckTrigger, feedCheckFields } from "./schema/feeds";
-export { availability, clubRecord, clubRow, clubColoursRecord, shirtPattern, playerRecord, fixtureRecord, roundRecord, matchState, scoreFeed, scoreRead, scoreProblem, scoreWrites, tableWrites, syncTrigger, footballSyncFields } from "./schema/football";
+export { availability, clubRecord, clubRow, clubColoursRecord, shirtPattern, playerRecord, fixtureRecord, roundRecord, matchState, scoreFeed, scoreRead, scoreProblem, scoreWrites, tableWrites, syncTrigger } from "./schema/football";
 export { matchStatsState, playerMatchRecord, lateStatChange, matchSyncOutcome, matchStatsSyncFields } from "./schema/matchStats";
-export { position, line, startRecord, approveMode, changeThresholds, positionsSyncFields } from "./schema/positions";
-export { liveStatsTickFields, sideMatchOutcome, sideRunFields, commentaryLine, sideTeamStats, teamSheetMan, formationPlace, liveTickFeed } from "./schema/live";
+export { position, line, startRecord, approveMode, changeThresholds } from "./schema/positions";
+export { sideMatchOutcome, sideRunFields, commentaryLine, sideTeamStats, teamSheetMan, formationPlace, liveTickFeed } from "./schema/live";
 export { feedCalled, leagueDeletion, pinnedLetter, leagueEvent } from "./schema/leagues";
 export type { FeedCalled, LeagueEvent } from "./schema/leagues";
 export { delivery } from "./schema/joining";

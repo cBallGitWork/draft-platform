@@ -17,6 +17,7 @@ import {
   OWN_GOALS, PASSES, PENALTIES_MISSED, PENALTIES_SAVED, POSSESSION_LOST, PUNCHES, RECOVERIES, RED_CARDS, SAVES,
   SAVES_INSIDE_THE_BOX, SECOND_YELLOWS, SHOTS, SHOTS_BLOCKED, SHOTS_OFF_TARGET, SHOTS_ON_TARGET, TACKLES, TACKLES_WON, THROUGH_BALLS, YELLOW_CARDS,
 } from "./statKeys";
+import { STARTS_STAT } from "../stats/matchRecords";
 
 export interface CatalogueStat {
   /** The name the merged record keeps it under. */
@@ -180,7 +181,7 @@ export const STAT_CATALOGUE: readonly CatalogueStat[] = [
   { stat: FOULS, name: "Fouls", shortCode: "F" },
   { stat: "freekick_cross", name: "Freekick cross", shortCode: "FC" },
   { stat: "fwd_pass", name: "Fwd pass", shortCode: "FP" },
-  { stat: "game_started", name: "Game started", shortCode: "GS" },
+  { stat: STARTS_STAT, name: "Game started", shortCode: "GS" },
   { stat: "gk_smother", name: "Gk smother", shortCode: "GSM" },
   { stat: "goal_assist_deadball", name: "Goal assist deadball", shortCode: "GAD" },
   { stat: "goal_assist_intentional", name: "Goal assist intentional", shortCode: "GAI" },

@@ -144,7 +144,6 @@ export const feedStateWords: Record<FeedState, string> = {
   late: "Late",
   failing: "Failing",
   notRunningYet: "Not running yet",
-  notScheduled: "Not scheduled: run by hand",
 };
 export const neverWords = "Never";
 

@@ -9,7 +9,7 @@ import { SM_EVENT_TYPE } from "../../../../convex/football/sportmonks/sportmonks
 import { mapSportmonksMatch, type SportmonksComment, type SportmonksEvent, type SportmonksMan } from "../../../../convex/football/sportmonks/sportmonksMatch";
 import { SPORTMONKS_STAT_IDS } from "../../../../convex/football/sportmonks/sportmonksStats";
 import { SM, sportmonksLiveRead } from "../../../support/recorded/sportmonks.payloads";
-import { liveFixturesUrl } from "../../../../convex/football/sportmonks/sportmonks";
+import { liveFixturesUrl } from "../../../../convex/football/sportmonks/sportmonksUrls";
 
 const HOME = 1;
 const AWAY = 2;

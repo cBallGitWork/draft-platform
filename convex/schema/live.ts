@@ -3,8 +3,8 @@ import { v } from "convex/values";
 import { failure, matchFailure, scoreWrites } from "./football";
 import { matchSyncOutcome } from "./matchStats";
 
-// The live poller (#28): one row per tick that found a match live, so a failed one is on record.
-export const liveStatsTickFields = {
+// Leaving (#3445): one row per tick of FPL's live poller (#28), which went with #3459. Nothing writes it.
+const liveStatsTickFields = {
   ranAt: v.number(),
   outcome: v.union(
     v.object({
@@ -17,12 +17,12 @@ export const liveStatsTickFields = {
   ),
 };
 
-/** The live ticks that run themselves near matches (#1999, stats/liveTicks.ts): FPL's and Sportmonks'. */
-export const liveTickFeed = v.union(v.literal("liveStats"), v.literal("sportmonksLive"));
+/** The live tick that runs itself near matches (#1999, stats/liveTicks.ts). */
+export const liveTickFeed = v.literal("sportmonksLive");
 
 export const liveStatsTables = {
   liveStatsTicks: defineTable(liveStatsTickFields),
-  /** Each live tick's next run, one row a feed, so a sync arming it never starts a second chain. */
+  /** The live tick's next run, one row a feed, so a sync arming it never starts a second chain. */
   liveTickChains: defineTable({ feed: liveTickFeed, scheduledId: v.id("_scheduled_functions") }).index("by_feed", ["feed"]),
   /** One compact row a match while it is live (#2006, stats/livePrints.ts): each man's record as a
    *  print, so a tick reads this one row, not his every record, to find who moved. Its being there
@@ -64,12 +64,12 @@ export const sideRunTables = {
   thresholdStepsRuns: defineTable(sideRunFields),
 };
 
-// Each match's commentary as written from the Premier League's stream (#43, spec/10): one row a
+// Each match's commentary as written from Sportmonks' read (#43, #1426, spec/10): one row a
 // match for its delay and its lines in chunks, each read writing only the chunks it changes, and
 // kept after the gameweek as written (football/matchCommentary.ts, football/commentaryChunks.ts).
 
 /** One of our lines, with the feed line it was written from, and that line's minute, type and men
- *  as FPL codes (null for a man FPL does not list), which the matchup sorts and prices by (#44).
+ *  as the site's ids (null for a man it doesn't know), which the matchup sorts and prices by (#44).
  *  Those are absent on lines stored before they were kept; a match's next read writes them. */
 export const commentaryLine = v.object({
   sourceId: v.number(),

@@ -19,13 +19,15 @@
 // way to undo a bad release at once, since a revert merged to `main` waits for the night's run.
 
 import { spawnSync } from "node:child_process";
-import { FPL_FIXTURES_URL } from "../convex/football/football.ts";
 import { londonDay, londonHour } from "../convex/shared/moments.ts";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../convex/shared/time.ts";
 import { bin } from "./live-setup/tools.mjs";
 import { DEPLOY_KEY_SETTING, STAGING_BRANCH } from "./release.mjs";
 import { CHECKOUT, ranDirectly } from "./thisScript.mjs";
 
+/** FPL's fixture list, which says whether a match is on. The site itself reads Sportmonks alone; this
+ *  moves to the live site's own fixtures once live holds them (#3445). */
+const FPL_FIXTURES_URL = "https://fantasy.premierleague.com/api/fixtures/";
 /** The branch Vercel builds as the live site (spec/20). Staging builds from STAGING_BRANCH. */
 export const RELEASE_BRANCH = "release";
 /** The London hours a timed run may move up in (S20.20): from 07:00, with room for a late start. GitHub's

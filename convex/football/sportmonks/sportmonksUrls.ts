@@ -1,0 +1,65 @@
+// The addresses the site reads Sportmonks at, what each read asks for with it, and the name of the
+// setting holding the token.
+// scripts/record-match.mjs loads this under plain node: import only types, or other files by explicit `.ts` path.
+
+import { SPORTMONKS_HOST } from "../../outbound/outsideWorld.ts";
+
+/** The deployment's setting holding Sportmonks' API token. Unset, nothing reads Sportmonks. */
+export const SPORTMONKS_TOKEN_ENV = "SPORTMONKS_API_TOKEN";
+
+const SPORTMONKS_API_BASE = `https://${SPORTMONKS_HOST}/v3/football`;
+
+/** The most rows Sportmonks gives a page. */
+const PER_PAGE = 50;
+/** The most matches one `fixtures/multi` read asks for. */
+export const MULTI_FIXTURES_MAX = 50;
+/** What a live read asks for with each match: its score, clock, lineups, each man's stats, the
+ *  events timeline, the text commentary the assist rules read (`comments`, #2811, wired in by
+ *  #2819) and each side's team stats (`statistics`, #1426), all in one call. */
+const LIVE_INCLUDES = "participants;scores;periods;lineups.details;events;comments;statistics";
+/** What a squad read asks for: each man himself, the club's men out injured or suspended, each
+ *  named by its type (#1420), and the club's ground and coaches for its page's header (#1938). */
+export const SQUAD_INCLUDES = "players.player;sidelined.type;venue;coaches.coach";
+/** What the positions read asks for with each squad man: himself, with Sportmonks' positions for him. */
+export const POSITIONS_SQUAD_INCLUDES = "players.player.position;players.player.detailedPosition";
+/** What the positions read asks for with each played match: each side's formation and where each
+ *  man lined up in it. */
+const LINEUPS_INCLUDES = "formations;lineups.detailedPosition";
+/** What the team sheets read asks for with each match about to kick off: its sides, its line-ups, and
+ *  the metadata saying whether those are confirmed and each side's formation. */
+const TEAM_SHEETS_INCLUDES = "participants;lineups;metadata";
+
+/** A league, with its current season's id and name. */
+export function leagueUrl(leagueId: number): string {
+  return `${SPORTMONKS_API_BASE}/leagues/${leagueId}?include=currentSeason`;
+}
+
+/** A league, with its current season and every season it has had: the positions read's. */
+export function leagueSeasonsUrl(leagueId: number): string {
+  return `${leagueUrl(leagueId)};seasons`;
+}
+
+/** A season's clubs, each with its squad and each man in it, a page at a time. */
+export function seasonTeamsUrl(seasonId: number, page: number, include = SQUAD_INCLUDES): string {
+  return `${SPORTMONKS_API_BASE}/teams/seasons/${seasonId}?include=${include}&per_page=${PER_PAGE}&page=${page}`;
+}
+
+/** A season's stages, each with its rounds, each round with its matches. */
+export function scheduleUrl(seasonId: number): string {
+  return `${SPORTMONKS_API_BASE}/schedules/seasons/${seasonId}`;
+}
+
+/** Up to `MULTI_FIXTURES_MAX` matches, read whole for the live tick. */
+export function liveFixturesUrl(fixtureIds: number[]): string {
+  return `${SPORTMONKS_API_BASE}/fixtures/multi/${fixtureIds.join(",")}?include=${LIVE_INCLUDES}`;
+}
+
+/** Up to `MULTI_FIXTURES_MAX` played matches, each with its formations and lineups. */
+export function lineupsUrl(fixtureIds: number[]): string {
+  return `${SPORTMONKS_API_BASE}/fixtures/multi/${fixtureIds.join(",")}?include=${LINEUPS_INCLUDES}`;
+}
+
+/** Up to `MULTI_FIXTURES_MAX` matches about to kick off, each with its line-ups. */
+export function teamSheetsUrl(fixtureIds: number[]): string {
+  return `${SPORTMONKS_API_BASE}/fixtures/multi/${fixtureIds.join(",")}?include=${TEAM_SHEETS_INCLUDES}`;
+}

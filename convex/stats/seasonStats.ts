@@ -17,7 +17,7 @@ import { countedNowhere } from "./livePrints";
 // Each player's season totals (#373, the playerSeasonStats table): his match records added up, so
 // Scouting can sort every player by any stat with one small row a player, where adding up a
 // season's records on each read would pass a query's limits by mid-season. A record counts once
-// whole (both feeds in, or an unused substitute), as the player card prices it. `writeRecords`
+// whole (his stats in, or an unused substitute), as the player card prices it. `writeRecords`
 // (matchStats.ts) keeps them in step, taking a changed record's old stats away and adding its new
 // ones; `rebuild` adds every record up afresh, for the records written before the table existed.
 // Each write keeps the player's Scouting row's copy of his newest season's in step (#1559).

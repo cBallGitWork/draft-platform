@@ -1,64 +1,21 @@
 import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
-import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "../_generated/server";
-import { inPremierLeague, premierLeagueOnly } from "../shared/competitions";
-import { dueMatch, LIVE_WINDOW_MS, type DueMatch } from "../shared/dueMatches";
+import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { inPremierLeague } from "../shared/competitions";
 import { matchWrites, statusOf, writeRows } from "./matchStats";
 import { matchRecordsOf } from "./matchRecordReads";
 import { delayPoints, livePrintsOf, recordPrint, undelayPoints } from "./livePrints";
 import { withCutOffHeld, type PlayerMatchRecord } from "./matchRecords";
 import { countedStats, moveSeasonTotals } from "./seasonStats";
-import { liveStatsTickFields, playerMatchRecord, sideMatchOutcome } from "../schema";
-import { latestRuns } from "../shared/syncRuns";
-import { afterRunLogged } from "../admin/feedStatuses";
+import { playerMatchRecord, sideMatchOutcome } from "../schema";
 import { storeThresholdSteps } from "../matchup/thresholdSteps";
-import { anyLiveScores } from "../shared/liveScoreRows";
 
-// Issue #28: the stored side of the live poller. `liveStatsSync.tick` asks `due` which matches
-// are being played, reads them, and hands each one before full time to `upsertLive`; from full
-// time on it goes to `matchStats.upsertMatch`, as the sync's reads do. Each tick is a row.
-
-/** What the tick reads at `now`, in one query (#1999): `live`, the matches being played, kicked off
- *  within the window and not yet complete. A match provisional after full time is still polled, so its
- *  last records land within the minute. */
-export const due = internalQuery({
-  args: { now: v.number() },
-  returns: v.object({
-    live: v.array(dueMatch),
-    /** Whether any league holds a live score row (table/liveScores.ts), which the tick clears once
-     *  none is live: asked in the same read, so a quiet minute costs no more calls. */
-    liveScoresHeld: v.boolean(),
-  }),
-  handler: async (ctx, { now }): Promise<{ live: DueMatch[]; liveScoresHeld: boolean }> => ({
-    live: (await liveMatches(ctx, now)).map(asDue),
-    liveScoresHeld: await anyLiveScores(ctx),
-  }),
-});
-
-const asDue = ({ fixtureCode, gameweek }: DueMatch): DueMatch => ({ fixtureCode, gameweek });
-
-/** A match being played, with its kickoff, which the feeds page judges the tick's lateness from. */
-type LiveMatch = DueMatch & { kickoff: number };
-
-/** `live`'s matches, with their kickoffs. */
-export async function liveMatches(ctx: QueryCtx, now: number): Promise<LiveMatch[]> {
-  const kickedOff = ctx.db
-    .query("fixtures")
-    .withIndex("by_kickoff", (q) => q.gt("kickoff", now - LIVE_WINDOW_MS).lte("kickoff", now))
-    .filter(premierLeagueOnly);
-  const found: LiveMatch[] = [];
-  // Uncapped, as it stays small: matches kicked off within one LIVE_WINDOW_MS, so at most the ten
-  // a final day plays at once (#214).
-  for await (const { code, gameweek, kickoff, droppedAt } of kickedOff) {
-    if (droppedAt !== undefined || gameweek === null || kickoff === null) continue;
-    const status = await statusOf(ctx, code);
-    if (status === null || status.state === "provisional") found.push({ fixtureCode: code, gameweek, kickoff });
-  }
-  return found;
-}
+// Issue #28: the stored side of the live tick (football/sportmonks/sportmonksLive.ts), which hands
+// each match before full time to `upsertLive`; from full time on it goes to
+// `matchStats.upsertMatch`, as late stats' reads do.
 
 /** One match's records as read at `readAt` before full time, every one provisional. A match already
- *  read at full time (a status row) is `upsertMatch`'s alone, so a tick racing the sync writes
+ *  read at full time (a status row) is `upsertMatch`'s alone, so a tick racing late stats writes
  *  nothing; so does a read older than the last one written (spec/10 `S10.12`). `changed` names the
  *  men whose records moved. Nothing is recomputed here: the table works its points out on read
  *  (gameweekScorer/gameweekScores.ts), so the records written move it. The totals each passing a
@@ -80,7 +37,7 @@ export const upsertLive = internalMutation({
   returns: v.object({
     ...matchWrites.fields,
     /** How storing the steps went, for the threshold lines feed's row (#522); null when none were
-     *  looked for, the match being the sync's or another competition's, or the read older than the
+     *  looked for, the match being past full time or another competition's, or the read older than the
      *  last. */
     thresholdSteps: v.union(sideMatchOutcome, v.null()),
   }),
@@ -159,15 +116,3 @@ function matchRecordOf(ctx: QueryCtx, fixtureCode: number, playerCode: number) {
     .withIndex("by_fixtureCode_and_playerCode", (q) => q.eq("fixtureCode", fixtureCode).eq("playerCode", playerCode))
     .unique();
 }
-
-export const recordTick = internalMutation({
-  args: liveStatsTickFields,
-  returns: v.null(),
-  handler: async (ctx, row) => {
-    await ctx.db.insert("liveStatsTicks", row);
-    await afterRunLogged(ctx, "liveStats", row);
-    return null;
-  },
-});
-
-export const latest = latestRuns("liveStatsTicks", liveStatsTickFields);

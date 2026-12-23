@@ -102,13 +102,13 @@ test("S15.2: the feeds are judged at the minute's time from the two reads togeth
   const minute = Date.parse("2026-10-17T12:00:00Z");
   vi.useFakeTimers({ now: minute });
   const lastRun = { ranAt: minute - HOUR_MS, failure: null };
-  const feed = { feed: "liveStats", lastRun, lastSuccessAt: lastRun.ranAt, lastError: null, lateAfterMs: 5 * MINUTE_MS };
+  const feed = { feed: "matchStats", lastRun, lastSuccessAt: lastRun.ranAt, lastError: null, lateAfterMs: 5 * MINUTE_MS };
   convex.feeds.mockReturnValue({ feeds: [feed], corrections: [], moreCorrections: false });
-  const owed = { owedSince: { liveStats: minute - 30 * MINUTE_MS, teamSheets: null }, liveKickoffs: [], unlockedFrom: [], behind: [], moreBehind: false };
+  const owed = { owedSince: { teamSheets: null }, liveKickoffs: [], unlockedFrom: [{ competition: undefined, fullTimeAt: minute - 30 * MINUTE_MS }], behind: [], moreBehind: false };
   convex.owed.mockReturnValue({ now: minute, ...owed });
 
   expect(renderHook(() => useLiveAdmin().useFeeds()).result.current?.feeds).toEqual([
-    { feed: "liveStats", state: "late", lastRunAt: lastRun.ranAt, lastSuccessAt: lastRun.ranAt, lastError: null },
+    { feed: "matchStats", state: "late", lastRunAt: lastRun.ranAt, lastSuccessAt: lastRun.ranAt, lastError: null },
   ]);
 });
 

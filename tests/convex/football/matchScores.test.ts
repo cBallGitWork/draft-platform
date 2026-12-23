@@ -7,18 +7,17 @@ import type { scoreFeed } from "../../../convex/schema";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { MINUTE_MS } from "../../../convex/shared/time";
 import { actingAs } from "../../support/convex/leagues.harness";
-import { syncRun, syncWith } from "../../support/convex/footballSync.harness";
+import { syncRun, syncWith } from "../../support/convex/seasonSync.harness";
 import { expectRefused, freshConvex, type TestConvex } from "../../support/convex/test.harness";
-import { CLUB_CODE, FIXTURE_CODE, recordedFpl } from "../../support/recorded/fpl.payloads";
-import { FPL_RECORDED_LIVE, IPSWICH_FOREST } from "../../support/recorded/scores.payloads";
+import { CLUB_CODE, FIXTURE_CODE, matchIn, recordedOpening } from "../../support/recorded/season.payloads";
 
-// Each match's score and clock, stored (#49): written by the football sync from FPL's fixtures,
+// Each match's score and clock, stored (#49): written by the six-hourly sync,
 // kept fresh by the live tick (tests/convex/stats/liveStats.scores.test.ts), and read a gameweek
 // at a time. Where two reads disagree, the newest wins, unless it moves the other feed's state back.
 
 const FINISHED = FIXTURE_CODE.arsenalVCoventry;
-const LIVE = FPL_RECORDED_LIVE;
-const UPCOMING = IPSWICH_FOREST;
+const LIVE = FIXTURE_CODE.spursVCoventry;
+const UPCOMING = FIXTURE_CODE.ipswichVForest;
 const SPURS = { code: 6, name: "Spurs", shortName: "TOT" };
 const COVENTRY = { code: CLUB_CODE.coventry, name: "Coventry City", shortName: "COV" };
 
@@ -31,55 +30,56 @@ async function heldScores(t: TestConvex) {
 
 test("S20.39 every score the sync writes, and every one a later read writes over, is the Premier League's", async () => {
   const t = freshConvex();
-  await write(t, "pl", AT, live(1, 1, 72));
-  await write(t, "fpl", AT + MINUTE_MS, live(2, 1, 73));
+  await write(t, "sportmonksLive", AT, live(1, 1, 72));
+  await write(t, "sportmonks", AT + MINUTE_MS, live(2, 1, 73));
 
   expect((await t.run((ctx) => ctx.db.query("matchScores").collect())).map(({ competition }) => competition)).toEqual([PREMIER_LEAGUE]);
 });
 
-test("the football sync stores each match's score and minutes from FPL's fixtures", async () => {
+test("the six-hourly sync stores each match's score, with no minute as it reads no clock", async () => {
   const t = freshConvex();
 
-  const run = await syncRun(t, recordedFpl());
+  const run = await syncRun(t, recordedOpening());
 
-  const fromFpl = { feed: "fpl", readAt: run.ranAt, clockLabel: null };
+  const read = { feed: "sportmonks", readAt: run.ranAt, clockLabel: null };
   expect(await heldScores(t)).toEqual(
     new Map([
-      [FINISHED, { fixtureCode: FINISHED, state: "fullTime", homeGoals: 3, awayGoals: 0, minutes: 90, ...fromFpl, fullTimeAt: run.ranAt }],
-      [LIVE, { fixtureCode: LIVE, state: "live", homeGoals: 2, awayGoals: 1, minutes: 72, ...fromFpl }],
-      [UPCOMING, { fixtureCode: UPCOMING, state: "upcoming", homeGoals: null, awayGoals: null, minutes: null, ...fromFpl }],
+      [FINISHED, { fixtureCode: FINISHED, state: "fullTime", homeGoals: 3, awayGoals: 0, minutes: null, ...read }],
+      [LIVE, { fixtureCode: LIVE, state: "live", homeGoals: 2, awayGoals: 1, minutes: null, ...read }],
+      [UPCOMING, { fixtureCode: UPCOMING, state: "upcoming", homeGoals: null, awayGoals: null, minutes: null, ...read }],
     ]),
   );
 });
 
 test("a sync that reads the same scores again writes none", async () => {
   const t = freshConvex();
-  await syncWith(t, recordedFpl());
+  await syncWith(t, recordedOpening());
   const before = await heldScores(t);
 
-  const outcome = await syncWith(t, recordedFpl());
+  const outcome = await syncWith(t, recordedOpening());
 
   expect(outcome).toMatchObject({ ok: true, scores: { received: 3, written: 0, problems: [] } });
   expect(await heldScores(t)).toEqual(before);
 });
 
-test("a finished match FPL sends no score for is on the run row, and the score held for it stands", async () => {
+test("a finished match Sportmonks sends no score for is on the run row, and the score held for it stands", async () => {
   const t = freshConvex();
-  await syncWith(t, recordedFpl());
+  await syncWith(t, recordedOpening());
   const before = await heldScores(t);
-  const payloads = recordedFpl();
-  payloads.fixtures.find((fixture) => fixture.code === FINISHED)!.team_a_score = null;
-  payloads.fixtures.find((fixture) => fixture.code === LIVE)!.minutes = 73;
+  const payloads = recordedOpening();
+  const finished = matchIn(payloads, FINISHED);
+  finished.scores = finished.scores!.filter(({ score }) => score.participant === "home");
+  matchIn(payloads, LIVE).scores!.find(({ score }) => score.participant === "home")!.score.goals = 3;
 
   const outcome = await syncWith(t, payloads);
 
   expect(outcome).toMatchObject({
     ok: true,
-    scores: { received: 3, written: 1, problems: [{ fixtureCode: FINISHED, problem: "FPL sent score null for a match at fullTime" }] },
+    scores: { received: 3, written: 1, problems: [{ fixtureCode: FINISHED, problem: `Sportmonks sent no away score for match ${FINISHED} at fullTime` }] },
   });
   const after = await heldScores(t);
   expect(after.get(FINISHED)).toEqual(before.get(FINISHED));
-  expect(after.get(LIVE)).toMatchObject({ minutes: 73 });
+  expect(after.get(LIVE)).toMatchObject({ homeGoals: 3 });
 });
 
 // The rule where two reads meet, at the mutation both feeds write through.
@@ -106,46 +106,46 @@ async function heldLive(t: TestConvex) {
 
 test("a read older than the held one is not written", async () => {
   const t = freshConvex();
-  await write(t, "pl", AT, live(2, 1, 72));
+  await write(t, "sportmonksLive", AT, live(2, 1, 72));
 
-  expect(await write(t, "fpl", AT - MINUTE_MS, live(1, 1, 71))).toBe(0);
-  expect(await heldLive(t)).toEqual({ ...live(2, 1, 72), feed: "pl", readAt: AT });
+  expect(await write(t, "sportmonks", AT - MINUTE_MS, live(1, 1, 71))).toBe(0);
+  expect(await heldLive(t)).toEqual({ ...live(2, 1, 72), feed: "sportmonksLive", readAt: AT });
 });
 
 test("a newer read from the other feed wins at the same state", async () => {
   const t = freshConvex();
-  await write(t, "pl", AT, live(1, 1, 72));
+  await write(t, "sportmonksLive", AT, live(1, 1, 72));
 
-  expect(await write(t, "fpl", AT + MINUTE_MS, live(2, 1, 73))).toBe(1);
-  expect(await heldLive(t)).toEqual({ ...live(2, 1, 73), feed: "fpl", readAt: AT + MINUTE_MS });
+  expect(await write(t, "sportmonks", AT + MINUTE_MS, live(2, 1, 73))).toBe(1);
+  expect(await heldLive(t)).toEqual({ ...live(2, 1, 73), feed: "sportmonks", readAt: AT + MINUTE_MS });
 });
 
 test("a feed lagging behind never moves the other feed's full time back to live", async () => {
   const t = freshConvex();
-  await write(t, "pl", AT, fullTime);
+  await write(t, "sportmonksLive", AT, fullTime);
 
-  expect(await write(t, "fpl", AT + MINUTE_MS, live(2, 1, 90))).toBe(0);
-  expect(await heldLive(t)).toEqual({ ...fullTime, feed: "pl", readAt: AT, fullTimeAt: AT });
+  expect(await write(t, "sportmonks", AT + MINUTE_MS, live(2, 1, 90))).toBe(0);
+  expect(await heldLive(t)).toEqual({ ...fullTime, feed: "sportmonksLive", readAt: AT, fullTimeAt: AT });
 });
 
 test("a feed may move its own read back: a match abandoned and reset", async () => {
   const t = freshConvex();
-  await write(t, "pl", AT, live(0, 0, 20));
+  await write(t, "sportmonksLive", AT, live(0, 0, 20));
 
-  expect(await write(t, "pl", AT + MINUTE_MS, upcoming)).toBe(1);
-  expect(await heldLive(t)).toEqual({ ...upcoming, feed: "pl", readAt: AT + MINUTE_MS });
+  expect(await write(t, "sportmonksLive", AT + MINUTE_MS, upcoming)).toBe(1);
+  expect(await heldLive(t)).toEqual({ ...upcoming, feed: "sportmonksLive", readAt: AT + MINUTE_MS });
 });
 
 test("keeps when a match was first read at full time while it stays there, and drops it once a feed moves it back (#1470)", async () => {
   const t = freshConvex();
-  await write(t, "pl", AT, live(2, 1, 90));
-  await write(t, "pl", AT + MINUTE_MS, fullTime);
-  await write(t, "fpl", AT + 5 * MINUTE_MS, { ...fullTime, clockLabel: null });
-  expect(await heldLive(t)).toMatchObject({ feed: "fpl", readAt: AT + 5 * MINUTE_MS, fullTimeAt: AT + MINUTE_MS });
+  await write(t, "sportmonksLive", AT, live(2, 1, 90));
+  await write(t, "sportmonksLive", AT + MINUTE_MS, fullTime);
+  await write(t, "sportmonks", AT + 5 * MINUTE_MS, { ...fullTime, clockLabel: null });
+  expect(await heldLive(t)).toMatchObject({ feed: "sportmonks", readAt: AT + 5 * MINUTE_MS, fullTimeAt: AT + MINUTE_MS });
 
-  await write(t, "fpl", AT + 6 * MINUTE_MS, live(2, 1, 91));
+  await write(t, "sportmonks", AT + 6 * MINUTE_MS, live(2, 1, 91));
   expect((await heldLive(t))?.fullTimeAt).toBeUndefined();
-  await write(t, "fpl", AT + 9 * MINUTE_MS, fullTime);
+  await write(t, "sportmonks", AT + 9 * MINUTE_MS, fullTime);
   expect(await heldLive(t)).toMatchObject({ fullTimeAt: AT + 9 * MINUTE_MS });
 });
 
@@ -153,7 +153,7 @@ test("keeps when a match was first read at full time while it stays there, and d
 
 test("a gameweek's matches come in kickoff order with their clubs and scores, a match with none read holding null", async () => {
   const t = freshConvex();
-  await syncWith(t, recordedFpl());
+  await syncWith(t, recordedOpening());
   const later = Date.parse("2026-10-20T19:00:00Z");
   await t.run((ctx) =>
     ctx.db.insert("fixtures", { code: 1, gameweek: 7, homeClubCode: COVENTRY.code, awayClubCode: SPURS.code, kickoff: later }),
@@ -167,7 +167,7 @@ test("a gameweek's matches come in kickoff order with their clubs and scores, a 
       kickoff: Date.parse("2026-10-19T19:00:00Z"),
       home: SPURS,
       away: COVENTRY,
-      score: { state: "live", homeGoals: 2, awayGoals: 1, minutes: 72, clockLabel: null },
+      score: { state: "live", homeGoals: 2, awayGoals: 1, minutes: null, clockLabel: null },
     },
     { fixtureCode: 1, kickoff: later, home: COVENTRY, away: SPURS, score: null },
   ]);
@@ -175,7 +175,7 @@ test("a gameweek's matches come in kickoff order with their clubs and scores, a 
 
 test("a match the feed has dropped is left out of its gameweek", async () => {
   const t = freshConvex();
-  await syncWith(t, recordedFpl());
+  await syncWith(t, recordedOpening());
   await t.run(async (ctx) => {
     const fixture = (await ctx.db.query("fixtures").withIndex("by_code", (q) => q.eq("code", LIVE)).unique())!;
     await ctx.db.patch("fixtures", fixture._id, { droppedAt: AT });

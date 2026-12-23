@@ -2,9 +2,10 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { LATE_CORRECTION_WATCH_MS, UNSEEN_LOOKBACK_MS, UNSEEN_MOVE_STEP_MS } from "../../../convex/stats/matchStatsDue";
-import { FULL_TIME_READ, GAMEWEEK, HULL_EVERTON, heldMatch, KICKOFF, syncAt, withHullEverton, withHullEvertonLive, withPlReadEmpty } from "../../support/convex/matchStats.harness";
+import { FULL_TIME_READ, GAMEWEEK, HULL_EVERTON, heldMatch, KICKOFF, syncAt, withHullEverton, withHullEvertonLive, withNoStatsOf } from "../../support/convex/matchStats.harness";
 import { FULL_STATS, recordedGw6 } from "../../support/recorded/gw6.payloads";
 import { insertLockedStatus } from "../../support/convex/footballRows.harness";
+import { premierLeagueAlone } from "../../support/convex/seasonSync.harness";
 import { freshConvex, type TestConvex } from "../../support/convex/test.harness";
 import { SCOTTISH } from "../../support/convex/sportmonks.harness";
 import { HOUR_MS, WEEK_MS } from "../../../convex/shared/time";
@@ -14,11 +15,17 @@ import { CURRENT_FIXTURES_MOST } from "../../../convex/shared/fixtures";
 
 beforeEach(() => vi.useFakeTimers());
 
+/** A test's Convex with the Premier League the one competition on. */
+async function premierLeagueHeld() {
+  const t = freshConvex();
+  await premierLeagueAlone(t);
+  return t;
+}
 const dueAt = async (t: TestConvex, now: number) => (await t.query(internal.stats.matchStatsDue.due, { now, competition: PREMIER_LEAGUE })).matches;
 const storedUnseenFrom = (t: TestConvex) => t.run(async (ctx) => (await ctx.db.query("matchStatsUnseenFrom").unique())?.kickoff);
 
 test("matches locked past their watch are not read again: past a season's cap of them, due still reads", async () => {
-  const t = freshConvex();
+  const t = await premierLeagueHeld();
   const holdLocked = (count: number, firstCode: number) =>
     t.run(async (ctx) => {
       for (let code = firstCode; code < firstCode + count; code += 1) {
@@ -41,7 +48,7 @@ test("matches locked past their watch are not read again: past a season's cap of
 
 test("a match that stays provisional for weeks is still read, after the fixtures' read has moved past it", async () => {
   const t = await withHullEverton();
-  const missing = () => withPlReadEmpty(recordedGw6(), FULL_STATS.coyle.pl);
+  const missing = () => withNoStatsOf(recordedGw6(), FULL_STATS.coyle.code);
   await syncAt(t, FULL_TIME_READ, missing());
   await syncAt(t, FULL_TIME_READ + 2 * WEEK_MS, missing());
   expect((await heldMatch(t)).status).toMatchObject({ state: "provisional" });
@@ -62,8 +69,8 @@ test("a match the feed never calls full time is still tried weeks on, and holds 
   expect(await dueAt(t, FULL_TIME_READ + 3 * WEEK_MS)).toEqual([{ fixtureCode: HULL_EVERTON, gameweek: GAMEWEEK }]);
 });
 
-test("a kickoff the football sync learns late, before the last run but within the lookback, is still read", async () => {
-  const t = freshConvex();
+test("a kickoff the six-hourly read learns late, before the last run but within the lookback, is still read", async () => {
+  const t = await premierLeagueHeld();
   const lastRun = FULL_TIME_READ;
   await syncAt(t, lastRun, recordedGw6());
   const learnedLate = lastRun - UNSEEN_LOOKBACK_MS + 1;
@@ -75,7 +82,7 @@ test("a kickoff the football sync learns late, before the last run but within th
 // #2002, the Convex quota: a cron run with no match due writes nothing but, once a day, the kickoff
 // to read from; one run by hand still writes its row, for whoever ran it to read back.
 test("a cron run with nothing due writes no run row, and stores the kickoff to read from only once it has moved a day", async () => {
-  const t = freshConvex();
+  const t = await premierLeagueHeld();
   const runs = () => t.run((ctx) => ctx.db.query("matchStatsSyncs").collect());
   const quiet = FULL_TIME_READ + 2 * WEEK_MS;
   await syncAt(t, quiet, recordedGw6(), undefined, "cron");
@@ -103,10 +110,11 @@ test("a locked match is watched for late corrections for 6 hours (#2002)", () =>
 });
 
 test("the stored kickoff never moves back, so an older run's read can't undo a newer one's", async () => {
-  const t = freshConvex();
+  const t = await premierLeagueHeld();
   const newer = FULL_TIME_READ + WEEK_MS;
   await syncAt(t, newer, recordedGw6());
-  await t.mutation(internal.stats.matchStats.record, {
+  await t.mutation(internal.football.sportmonks.sportmonksLateStats.record, {
+    competition: PREMIER_LEAGUE,
     trigger: "manual",
     ranAt: FULL_TIME_READ,
     outcome: { ok: true, matches: [], waiting: [] },

@@ -1,5 +1,5 @@
 // The deadline recorder's tests' shared setup (#150, #748): a signed-in deployment with a league and
-// FPL's recorded whole season synced, gameweek 8's opener and how to postpone it, and the reads of
+// the recorded whole season synced, gameweek 8's opener and how to postpone it, and the reads of
 // what the recorder left.
 
 import { beforeEach } from "vitest";
@@ -9,27 +9,27 @@ import { recordPassedDeadlines } from "../../../convex/gameweeks/deadlineRecorde
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { MINUTE_MS } from "../../../convex/shared/time";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
-import { recordedSeason } from "../recorded/fpl.payloads";
-import { syncWith } from "./footballSync.harness";
+import { kickoffOf } from "../../../convex/football/sportmonks/sportmonks";
+import { SM_STATE } from "../../../convex/football/sportmonks/sportmonksRaw";
+import { matchesOf, recordedKickoffs, seasonRounds } from "../recorded/season.payloads";
+import { syncWith } from "./seasonSync.harness";
 import { setUsed } from "./leagueRules.harness";
 import { actingAs, COMMISSIONER, type TestConvex, freshLeague } from "./leagues.harness";
 
-/** Gameweek 8 in FPL's recorded season, its matches all after the harness's clock starts. */
+/** Gameweek 8 in the recorded season, its matches all after the harness's clock starts. */
 export const GAMEWEEK = 8;
-/** FPL's recorded whole season, synced before each test. */
-export const payloads = recordedSeason();
+/** The recorded whole season, none of it played, synced before each test. */
+export const payloads = recordedKickoffs();
 export const kickoffsOf = (gameweek: number) =>
-  payloads.fixtures.flatMap((fixture) => (fixture.event === gameweek && fixture.kickoff_time !== null ? [Date.parse(fixture.kickoff_time)] : [])).toSorted((a, b) => a - b);
+  seasonRounds(payloads).filter(({ name }) => name === String(gameweek)).flatMap(({ fixtures }) => fixtures!.map((match) => kickoffOf(match)!)).toSorted((a, b) => a - b);
 export const [OPENER] = kickoffsOf(GAMEWEEK);
 /** The first rules' deadline, before a kickoff. */
 export const deadlineBefore = (kickoff: number) => kickoff - FIRST_RULES.deadline.minutesBeforeFirstKickoff * MINUTE_MS;
 
-/** FPL's season with gameweek 8's opener postponed, as FPL sends one: no gameweek, no kickoff. */
+/** The season with gameweek 8's opener postponed, as Sportmonks sends one: its old date still on it. */
 export function openerPostponed() {
-  const moved = recordedSeason();
-  const opener = moved.fixtures.find((fixture) => fixture.event === GAMEWEEK && fixture.kickoff_time !== null && Date.parse(fixture.kickoff_time) === OPENER)!;
-  opener.event = null;
-  opener.kickoff_time = null;
+  const moved = recordedKickoffs();
+  matchesOf(moved).find((match) => kickoffOf(match) === OPENER)!.state_id = SM_STATE.postponed;
   return moved;
 }
 
@@ -37,7 +37,7 @@ export function openerPostponed() {
 export let t: TestConvex;
 export let leagueId: Id<"leagues">;
 
-/** Gives each test of the file a fresh deployment with a league, and FPL's recorded season synced. */
+/** Gives each test of the file a fresh deployment with a league, and the recorded season synced. */
 export function useDeadlineRecorderDeployment(): void {
   beforeEach(async () => {
     ({ t, leagueId } = await freshLeague());
@@ -64,8 +64,8 @@ export async function markOpenerDropped() {
   return t.mutation(internal.football.footballRows.markDropped, {
     competition: PREMIER_LEAGUE,
     table: "fixtures",
-    sentKeys: payloads.fixtures.map((fixture) => fixture.code).filter((code) => code !== opener.code),
+    sentKeys: matchesOf(payloads).map(({ id }) => id).filter((code) => code !== opener.code),
     droppedAt: Date.now(),
-    paginationOpts: { cursor: null, numItems: payloads.fixtures.length },
+    paginationOpts: { cursor: null, numItems: matchesOf(payloads).length },
   });
 }

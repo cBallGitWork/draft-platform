@@ -12,7 +12,6 @@ import { fixtureByCode } from "../shared/fixtures";
 import { adminOf } from "../shared/leagueAccess";
 import { findClubByCode, playerByCode } from "../shared/players";
 import { FEED_SCHEDULES, FEEDS, feedValidator, isPerCompetition, lateAfterMs } from "../shared/feedSchedule";
-import { liveMatches } from "../stats/liveStats";
 import { sportmonksLiveMatches } from "../football/sportmonks/sportmonksLive";
 import { dueSheetsAt, sheetsOpenAt } from "../football/sportmonks/sportmonksTeamSheets";
 import { competitionsHeld, positionsCompetitions } from "../football/sportmonks/sportmonksSync";
@@ -46,7 +45,7 @@ const feedRead = v.object({
   lastError: v.union(v.object({ at: v.number(), error: v.string() }), v.null()),
   /** Its expected gap, the admin's to set (S15.10): with no success for longer, it is late. Null
    *  for a feed no cron runs, which can't be late. */
-  lateAfterMs: v.union(v.number(), v.null()),
+  lateAfterMs: v.number(),
 });
 
 /** A match by its clubs' names; null if the football sync holds no such match or club. */
@@ -75,7 +74,7 @@ const feedsOwed = v.object({
   /** The time the feeds are judged at, for the screen's "ago". */
   now: v.number(),
   /** From when each feed that owes a success only at times owes one (`owedSinceAt`); null while it owes none. */
-  owedSince: v.object({ liveStats: nullableTime, teamSheets: nullableTime }),
+  owedSince: v.object({ teamSheets: nullableTime }),
   /** Each Sportmonks match live now, by its competition's league id: its live tick owes a success
    *  from the first kickoff, and so, for the Premier League, do the team stats and the threshold lines. */
   liveKickoffs: v.array(v.object({ competition: v.number(), kickoff: v.number() })),
@@ -127,7 +126,7 @@ async function feedRows(ctx: QueryCtx): Promise<Infer<typeof feedRead>[]> {
   const gaps = await lateAfterMsOf(ctx);
   const feeds: Infer<typeof feedRead>[] = [];
   for (const feed of FEEDS) {
-    const lateAfterMs = FEED_SCHEDULES[feed] === null ? null : gaps[feed];
+    const lateAfterMs = gaps[feed];
     if (!isPerCompetition(feed)) {
       feeds.push({ feed, lateAfterMs, ...(await feedStatusOf(ctx, feed)) });
       continue;
@@ -150,7 +149,7 @@ export const owed = query({
 
 /** How often the check for late feeds runs (crons.ts): as often as a live tick can be late by
  *  default, 5 minutes. */
-export const LATE_CHECK_EVERY = { minutes: lateAfterMs(FEED_SCHEDULES.liveStats) / MINUTE_MS };
+export const LATE_CHECK_EVERY = { minutes: lateAfterMs(FEED_SCHEDULES.sportmonksLive) / MINUTE_MS };
 
 /** Every `LATE_CHECK_EVERY`, emails the admin about each feed late now (S15.10), as a failing one's run
  *  does: at most once a day for each feed (feedFailureEmails.ts). Only where timed jobs are on, as
@@ -162,7 +161,7 @@ export const emailLateFeeds = internalMutation({
     if (!timedJobsOn()) return null;
     const owed = await owedAt(ctx, Date.now());
     for (const row of await feedRows(ctx)) {
-      if (row.lateAfterMs === null || stateOfRow(row, owed) !== "late") continue;
+      if (stateOfRow(row, owed) !== "late") continue;
       const of = row.competitionId === undefined || row.competition === undefined ? null : { competition: row.competitionId, name: row.competition };
       await emailLate(ctx, row.feed, owed.now, { lateAfterMs: row.lateAfterMs, lastSuccessAt: row.lastSuccessAt }, of);
     }
@@ -196,13 +195,12 @@ async function owedAt(ctx: QueryCtx, now: number): Promise<FeedsOwed> {
   };
 }
 
-/** From when the feeds owed a success only at times owe one (`judgeFeed`): FPL's live tick from the first
- *  kickoff of the matches live now; the team sheets from the first due match's hour before kickoff; none of those otherwise. What the others owe:
+/** From when the feeds owed a success only at times owe one (`judgeFeed`): the
+ *  team sheets from the first due match's hour before kickoff, and none otherwise. What the others owe:
  *  feedState.ts's `owedSinceOf`. */
 async function owedSinceAt(ctx: QueryCtx, now: number): Promise<FeedsOwed["owedSince"]> {
-  const liveStats = earliestOf((await liveMatches(ctx, now)).map((match) => match.kickoff));
   const teamSheets = earliestOf((await dueSheetsAt(ctx, now)).map((match) => sheetsOpenAt(match.kickoff)));
-  return { liveStats, teamSheets };
+  return { teamSheets };
 }
 
 /** `owed`'s `unlockedFrom`: only of the competitions that are on, as late stats read no other's. */

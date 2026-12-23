@@ -4,8 +4,8 @@
 // substitutions, VAR) is skipped here and written from it, with the players' ids, by
 // sportmonksCommentary.ts, as are the kick-off and full time. Pure.
 // Sportmonks sends no type for a line, only its words, so each is known by how Opta writes it. The
-// words are the same as the Premier League feed's, whose recorded lines carry a type: the tests hold
-// every one of them to it.
+// words are the same as in the Premier League's own stream, whose lines recorded in October 2026 carry
+// a type: the tests hold every one of them to it.
 
 import { FEED_TYPE, lineWords, type WrittenLine } from "../commentary";
 import type { StoredCommentary } from "../matchCommentary";

@@ -1729,14 +1729,6 @@
               "value": [
                 {
                   "type": "literal",
-                  "value": "fpl"
-                },
-                {
-                  "type": "literal",
-                  "value": "pl"
-                },
-                {
-                  "type": "literal",
                   "value": "sportmonks"
                 },
                 {
@@ -3611,19 +3603,7 @@
                         },
                         {
                           "type": "literal",
-                          "value": "footballLateAfterMinutes"
-                        },
-                        {
-                          "type": "literal",
-                          "value": "positionsLateAfterMinutes"
-                        },
-                        {
-                          "type": "literal",
                           "value": "matchStatsLateAfterMinutes"
-                        },
-                        {
-                          "type": "literal",
-                          "value": "liveStatsLateAfterMinutes"
                         },
                         {
                           "type": "literal",
@@ -3998,17 +3978,8 @@
         "value": {
           "feed": {
             "fieldType": {
-              "type": "union",
-              "value": [
-                {
-                  "type": "literal",
-                  "value": "liveStats"
-                },
-                {
-                  "type": "literal",
-                  "value": "sportmonksLive"
-                }
-              ]
+              "type": "literal",
+              "value": "sportmonksLive"
             },
             "optional": false
           },
@@ -5146,19 +5117,7 @@
               "value": [
                 {
                   "type": "literal",
-                  "value": "football"
-                },
-                {
-                  "type": "literal",
-                  "value": "positions"
-                },
-                {
-                  "type": "literal",
                   "value": "matchStats"
-                },
-                {
-                  "type": "literal",
-                  "value": "liveStats"
                 },
                 {
                   "type": "literal",
@@ -5291,19 +5250,7 @@
               "value": [
                 {
                   "type": "literal",
-                  "value": "football"
-                },
-                {
-                  "type": "literal",
-                  "value": "positions"
-                },
-                {
-                  "type": "literal",
                   "value": "matchStats"
-                },
-                {
-                  "type": "literal",
-                  "value": "liveStats"
                 },
                 {
                   "type": "literal",

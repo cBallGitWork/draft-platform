@@ -73,7 +73,7 @@ export const tableHead = "Table";
 export const SCORE_LABEL = "Score";
 export const notCountingLabel = "not counting";
 /** The vidiprinter (the matchup, league home, the Premier League's pages): its title, and when the
- *  stream falls behind or stops; points carry on from FPL (spec/10, The commentary). */
+ *  stream falls behind or stops; points carry on (spec/10, The commentary). */
 export const VIDIPRINTER_TITLE = "Live feed";
 export const commentaryDelayedWords = "Commentary delayed";
 export const noCommentaryWords = "No commentary yet.";

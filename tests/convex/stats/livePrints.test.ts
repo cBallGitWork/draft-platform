@@ -68,7 +68,7 @@ test("a tick reading nobody moved writes no record and leaves the compact row's 
 
   const { latest } = await tickAt(t, stageTime(30) + 1, stagedGw6(30));
 
-  expect(latest.outcome).toMatchObject({ ok: true, matches: [{ fixtureCode: HULL_EVERTON, ok: true, inserted: 0, updated: 0, changed: [] }] });
+  expect(latest!.outcome).toEqual({ ok: true, matches: [{ fixtureCode: HULL_EVERTON, ok: true }] });
   expect(await printRows(t)).toEqual([{ ...before, readAt: stageTime(30) + 1 }]);
   expect((await heldMatch(t)).records).toEqual(records);
 });

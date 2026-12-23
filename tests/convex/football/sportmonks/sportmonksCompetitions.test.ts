@@ -4,7 +4,8 @@
 
 import { expect, test, vi } from "vitest";
 import { internal } from "../../../../convex/_generated/api";
-import { leagueUrl, liveFixturesUrl, SEEDED_COMPETITIONS } from "../../../../convex/football/sportmonks/sportmonks";
+import { SEEDED_COMPETITIONS } from "../../../../convex/football/sportmonks/sportmonks";
+import { leagueUrl, liveFixturesUrl } from "../../../../convex/football/sportmonks/sportmonksUrls";
 import { freshConvex, silenceConsoleError, everyJobRuns, clockRunsTo, type TestConvex } from "../../../support/convex/test.harness";
 import { SM, sportmonksLiveRead } from "../../../support/recorded/sportmonks.payloads";
 import {

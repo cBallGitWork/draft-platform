@@ -1,10 +1,12 @@
 # The Premier League's stats per player per match
 
-**Contents:** [The ones the tactics spec names](#the-ones-the-tactics-spec-names) · [All 221, by area](#all-221-by-area) · [Matching the two feeds](#matching-the-two-feeds) · [FPL's stats per match](#fpls-stats-per-match) · [Where a man lined up](#where-a-man-lined-up) · [One record per player per match](#one-record-per-player-per-match) · [During a match](#during-a-match)
+**Contents:** [The ones the tactics spec names](#the-ones-the-tactics-spec-names) · [All 221, by area](#all-221-by-area) · [Matching the two feeds](#matching-the-two-feeds) · [FPL's stats per match](#fpls-stats-per-match) · [Where a man lined up](#where-a-man-lined-up)
 
-What roles can score from (issue #7, story 4; [spec/05-tactics.md](../spec/05-tactics.md)). Read
-from Craig's Mac on 19 Oct 2026; the same host answers Convex's servers
-([ARCHITECTURE.md](../ARCHITECTURE.md)).
+What the Premier League's and FPL's own feeds sent for each man (issue #7), read from Craig's Mac from
+19 Oct 2026. **The site no longer reads either** (#3459): every stat comes from Sportmonks, each one's
+Sportmonks type in `convex/football/sportmonks/sportmonksStats.ts`. It is kept because the catalogue
+still goes by these names (`convex/scoring/statCatalogueList.ts`), past seasons were saved under them,
+and the recordings in `tests/support/recorded/` are of these feeds.
 
 **Where:** `GET https://footballapi.pulselive.com/football/stats/player/{plPlayerId}?fixtures={fixtureId}`,
 with a browser User-Agent. It answers one player's Opta stats for that one match: Daniel Muñoz at
@@ -97,7 +99,7 @@ formation_place, wins, draws, losses.
 ## Matching the two feeds
 
 Checked on 20 Oct 2026 against the whole season's 380 fixtures and every man on gameweek 6's
-twenty team sheets (#27; `convex/football/feedIds.ts`):
+twenty team sheets (#27):
 
 - A fixture's `altIds.opta` is `g` + FPL's fixture `code` (380 of 380). It comes only when the
   fixture list or one match (`/fixtures/{id}`) is read with `altIds=true`: since about 8 Nov 2026
@@ -112,13 +114,12 @@ twenty team sheets (#27; `convex/football/feedIds.ts`):
 
 ## FPL's stats per match
 
-Never written down before; from gameweek 6 (`convex/football/fpl/fplLive.ts`, `tests/support/recorded/`):
+Never written down before; from gameweek 6 (`tests/support/recorded/`):
 
 - **`/event/{gw}/live/`**, per player: `explain`, one block per match he had, keyed by FPL's
   per-season fixture `id` (`/fixtures/` gives its `code`). Each block lists `{identifier, value,
   points, points_modification}` only for what moved his FPL points, plus `minutes`, which is always
-  there, nought or not, so a block without it is read as one FPL has not filled in yet: it gives
-  that man no FPL line, and his record waits. Seen: `minutes`, `goals_scored`, `assists`, `clean_sheets`,
+  there, nought or not. Seen: `minutes`, `goals_scored`, `assists`, `clean_sheets`,
   `goals_conceded`, `yellow_cards`, `red_cards`, `saves`, `bonus`, `defensive_contribution`; FPL's
   `element_stats` adds `own_goals`, `penalties_saved` and `penalties_missed` to its scoring set.
 - The same player's `stats` are the gameweek's totals, 29 keys: the ten above and `own_goals`,
@@ -141,8 +142,7 @@ Never written down before; from gameweek 6 (`convex/football/fpl/fplLive.ts`, `t
 ## Where a man lined up
 
 For #22, from twelve of gameweek 6's team sheets: seven 4-2-3-1, four 3-4-2-1 and one 5-4-1, with
-Opta's `formation_place` read for the 44 starters of Hull v Everton and Palace v Forest
-(`tests/convex/football/premierLeague/plMatchSlots.test.ts` pins it).
+Opta's `formation_place` read for the 44 starters of Hull v Everton and Palace v Forest.
 
 - `teamLists[].formation` is `{label, players}`, `players` the starters' ids in lines: the keeper
   first, then each line up the pitch, matching the label (`1-4-2-3-1`). It draws the eleven
@@ -161,46 +161,3 @@ Opta's `formation_place` read for the 44 starters of Hull v Everton and Palace v
 - `matchPosition` (`G`, `D`, `M`, `F`) is the line he was named in; a 3-4-2-1's two behind the
   striker are `F`. The sheet's `info.positionInfo` ("Left Full Back") is his usual position, not
   this match's: Myles Lewis-Skelly, "Left Full Back", started in Arsenal's midfield two.
-
-## One record per player per match
-
-How #27 merges the two feeds (spec/07 "Match stats"; `convex/stats/matchRecords.ts` holds the pairs):
-
-- Where both send a stat, FPL's count is kept for goals, assists, minutes, cards, saves, clean
-  sheets, goals conceded and penalties, under FPL's name (`goals_scored`, not Opta's `goals`);
-  Opta's for own goals and starts. Every other stat keeps its own feed's name.
-- None of the three matches the 221 names come from had a red card, a penalty saved or a penalty
-  missed, so Opta's names for them (`red_card`, `penalty_save`, `att_pen_miss`) are its usual
-  ones, not yet seen here.
-- Not paired, since neither feed says they count the same: FPL's `tackles` and `recoveries`
-  beside Opta's `total_tackle`, `won_tackle` and `ball_recovery`. Both are kept.
-- FPL's `bonus`, `bps`, `total_points` and `in_dreamteam` are never stored.
-- Full time is the Premier League's fixture `status` "C"; the window runs from the first read that
-  finds it.
-
-## During a match
-
-How #28 reads a match while it is played (`convex/stats/liveStatsSync.ts`, `convex/stats/liveStats.ts`):
-
-- Every minute from kickoff, both feeds are read for each match being played, the same reads as
-  at full time, and each record is written provisional. From the first read the Premier League
-  calls full time, the match goes through the full-time path above; it stops being polled once
-  complete, or four hours after kickoff.
-- `changed` on each tick's row (`liveStatsTicks`) and each sync's (`matchStatsSyncs`) names the
-  men whose records moved. No points are recomputed from it: the table works each team's points
-  out on read from the records, the stored lineups (`convex/lineup/lineups.ts`) and the site's
-  scoring set (`convex/gameweekScorer/gameweekScores.ts`), so a record written moves it on its own.
-- Seen live (23 Oct 2026, Ipswich v Nott'm Forest): a match in play's `status` is "L", then "C"
-  at full time. The records filled in during play: the 22 starters' minutes moved each minute,
-  and both goals, the assist and Diop's yellow card reached the men's records within a few
-  minutes. Full time was seen the minute it came, at the tick that made all 40 records
-  complete. 119 ticks, one a minute, none failed.
-
-**The replay the tests use is not a live recording.** `tests/support/convex/liveStats.harness.ts` cuts Hull v
-Everton, recorded finished, into a stage a minute: each man's stats grow with his share of his
-minutes on the pitch, and goals, assists and yellow cards land at the minutes the fixture's
-`events` give them. The 23 Oct 2026 recording (#37: Ipswich v Nott'm Forest, Premier League fixture
-128999, by `scripts/record-match.mjs`) reads the commentary, the fixture and the team stats, not
-the per-man stats or FPL's live read. To replay it instead, extend that script to save, each poll,
-FPL's `/event/{gw}/live/` and each named man's `/stats/player/{id}?fixtures=128999` for a later
-match, then swap `stagedGw6(minute)` for that match's poll nearest each minute.

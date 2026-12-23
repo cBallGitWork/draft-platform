@@ -7,7 +7,8 @@ import { PREMIER_LEAGUE } from "../../shared/competitions";
 import { logFailure } from "../../shared/errors";
 import { groupedBy } from "../../shared/groupedBy";
 import { LINEUPS_OUT_BEFORE_KICKOFF_MS } from "../../shared/time";
-import { getData, sides, teamSheetsUrl } from "./sportmonks";
+import { getData, sides } from "./sportmonks";
+import { teamSheetsUrl } from "./sportmonksUrls";
 import { lineupMen, type SportmonksMan } from "./sportmonksMatch";
 import { lineAndPlace } from "./sportmonksPositions";
 import { SPORTMONKS, type RawFixture } from "./sportmonksRaw";
@@ -34,7 +35,7 @@ export const sheetsOpenAt = (kickoff: number) => kickoff - LINEUPS_OUT_BEFORE_KI
 /** The matches whose sheets to read at `now`, with their kickoffs, which the feeds page judges the
  *  sheets' lateness by: kicking off within the hour, not yet kicked off. The Premier League's alone,
  *  while it is on, as the match page shows no other's (S20.39). A row from before rows named a
- *  competition is left out: its code is FPL's, which Sportmonks would take for another match's. */
+ *  competition is left out: its code may not be Sportmonks', which would take it for another match's. */
 export async function dueSheetsAt(ctx: QueryCtx, now: number): Promise<{ fixtureCode: number; kickoff: number }[]> {
   if (!(await competitionsHeld(ctx)).some(({ competition, on }) => on && competition === PREMIER_LEAGUE)) return [];
   const upcoming = ctx.db

@@ -20,8 +20,7 @@ import { longOverBy } from "../football/matchScores";
 import { delayPoints, livePrintsOf, sameRecord, undelayPoints } from "./livePrints";
 
 // Issue #27: the stored side of match stats. Sportmonks' live tick and late stats
-// (football/sportmonks/), and FPL's `matchStatsSync.run`, hand each match's records to
-// `upsertMatch`; `lock` closes the window; each late-stats run is a row in matchStatsSyncs.
+// (football/sportmonks/) hand each match's records to `upsertMatch`; `lock` closes the window; each late-stats run is a row in matchStatsSyncs.
 
 type State = Infer<typeof matchStatsState>;
 /** What writing one match's records did: upsertMatch's, and upsertLive's before full time. Stored as schema/matchStats.ts's matchSyncOutcome. */
@@ -203,16 +202,6 @@ export async function recordLateRun(
     else await ctx.db.patch("matchStatsTries", tried._id, { triedAt: row.ranAt });
   }
 }
-
-/** `recordLateRun`, for FPL's by-hand run (matchStatsSync.ts). */
-export const record = internalMutation({
-  args: lateRunFields,
-  returns: v.null(),
-  handler: async (ctx, run) => {
-    await recordLateRun(ctx, run);
-    return null;
-  },
-});
 
 /** What a cron run with nothing due writes in place of its run row (#2002): only the kickoff to
  *  read the competition's fixtures from, the Premier League's where none is named. */

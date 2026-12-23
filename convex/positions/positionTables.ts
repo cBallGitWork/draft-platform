@@ -111,43 +111,10 @@ const SPORTMONKS_LABEL_POSITIONS: Readonly<Record<string, readonly Position[]>> 
   Attacker: ["W", "SS", "ST"],
 };
 
-/** The Premier League's roles, the part of its `positionInfo` after the sides ("Left/Right Full
- *  Back" is sides "Left/Right", role "Full Back"). A clear role maps straight across; a vague one
- *  gives every position it could mean (spec/06: "Defender" is CB and FB). An attacking midfielder
- *  is the one role whose side matters: CAM in the centre, W out wide, both when no side is named. */
-const ROLE_POSITIONS: Readonly<Record<string, readonly Position[]>> = {
-  Goalkeeper: ["GK"],
-  "Central Defender": ["CB"],
-  "Full Back": ["FB"],
-  "Wing Back": ["WB"],
-  "Defensive Midfielder": ["CDM"],
-  "Central Midfielder": ["CM"],
-  Winger: ["W"],
-  "Second Striker": ["SS"],
-  Striker: ["ST"],
-  Defender: ["CB", "FB"],
-  Midfielder: ["CDM", "CM", "WM", "CAM"],
-  Forward: ["W", "SS", "ST"],
-};
-const ATTACKING_MIDFIELDER = "Attacking Midfielder";
-const CENTRE = "Centre";
-const SIDES = ["Left", CENTRE, "Right"];
-
-/** The positions a feed's label for a player gives, Sportmonks' or the Premier League's, or null for
- *  a label these tables do not know, which the sync reports. */
+/** The positions Sportmonks' label for a player gives, or null for a label this table does not know,
+ *  which the sync reports. */
 export function labelPositions(label: string): Position[] | null {
-  if (Object.hasOwn(SPORTMONKS_LABEL_POSITIONS, label)) return [...SPORTMONKS_LABEL_POSITIONS[label]];
-  const [first, ...rest] = label.trim().split(" ");
-  const named = first.split("/");
-  const hasSides = named.every((side) => SIDES.includes(side));
-  const sides = hasSides ? named : SIDES;
-  const role = (hasSides ? rest : [first, ...rest]).join(" ");
-  if (role === ATTACKING_MIDFIELDER) {
-    const centre: Position[] = sides.includes(CENTRE) ? ["CAM"] : [];
-    const wide: Position[] = sides.some((side) => side !== CENTRE) ? ["W"] : [];
-    return [...centre, ...wide];
-  }
-  return Object.hasOwn(ROLE_POSITIONS, role) ? [...ROLE_POSITIONS[role]] : null;
+  return Object.hasOwn(SPORTMONKS_LABEL_POSITIONS, label) ? [...SPORTMONKS_LABEL_POSITIONS[label]] : null;
 }
 
 /** A club page's Squad tab's groups (scouting/clubSquad.ts), in order, and the positions each takes: FM's split (Craig, 12 Nov 2026:

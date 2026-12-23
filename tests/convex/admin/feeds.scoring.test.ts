@@ -7,7 +7,7 @@ import { internal } from "../../../convex/_generated/api";
 import { BEHIND_SHOWN, CORRECTIONS_SHOWN } from "../../../convex/admin/feeds";
 import { HOUR_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import { feedsAt, holdMatch, holdStatus, T0 } from "../../support/convex/feeds.harness";
-import { SCOTTISH } from "../../support/convex/sportmonks.harness";
+import { PREMIER_LEAGUE, SCOTTISH } from "../../support/convex/sportmonks.harness";
 import { freshConvex, type TestConvex } from "../../support/convex/test.harness";
 
 /** The correction window until the admin sets one (spec/07). */
@@ -15,7 +15,7 @@ const WINDOW = HOUR_MS;
 
 test("a match still provisional when its window closes is behind, and not before", async () => {
   const t = freshConvex();
-  await holdMatch(t, 1, T0 - 2 * HOUR_MS);
+  await holdMatch(t, 1, T0 - 2 * HOUR_MS, PREMIER_LEAGUE);
   await holdStatus(t, 1, T0);
 
   expect((await feedsAt(t, T0 + WINDOW)).behind).toEqual([]);
@@ -67,7 +67,7 @@ function recordCorrection(t: TestConvex, fixtureCode: number, playerCode: number
 
 test("a correction after the lock shows the player, the match, and the stat as locked and as sent", async () => {
   const t = freshConvex();
-  await holdMatch(t, 1, T0 - 4 * HOUR_MS);
+  await holdMatch(t, 1, T0 - 4 * HOUR_MS, PREMIER_LEAGUE);
   await t.run((ctx) => ctx.db.insert("players", { code: 7, name: "Ndiaye", fullName: "Iliman Ndiaye", clubCode: 11 }));
   await recordCorrection(t, 1, 7, T0);
 

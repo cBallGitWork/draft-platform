@@ -112,7 +112,7 @@ export interface ScoresLeague {
  *  `setLines` gives them. */
 export async function scoresLeague({ bobSaves = true, catToo = false, atConvexLimits = false, classic = false } = {}): Promise<ScoresLeague> {
   const { t, leagueId, teams: [annsTeam, bobsTeam, catsTeam] } = await freshLeague({ managers: catToo ? [ANN, BOB, CAT] : [ANN, BOB], atConvexLimits, classic });
-  const elements = new Map(recordedGw6().fpl.bootstrap.elements.map((element) => [element.code, element]));
+  const names = new Map(recordedGw6().season.teams.flatMap(({ players = [] }) => players.map(({ player_id, player }) => [player_id, player!.display_name!])));
   await t.run(async (ctx) => {
     await insertSeasonGameweeks(ctx);
     await ctx.db.insert("fixtures", { code: HULL_EVERTON, gameweek: GAMEWEEK, homeClubCode: HULL, awayClubCode: EVERTON, kickoff: LEAGUE_KICKOFF });
@@ -126,7 +126,7 @@ export async function scoresLeague({ bobSaves = true, catToo = false, atConvexLi
         ...bench.map((code) => [code, BENCH_POSITION.get(code)!] as const),
       ]);
       for (const [code, position] of positionOf) {
-        const name = elements.get(code)!.web_name;
+        const name = names.get(code)!;
         await insertPlayers(ctx, [{ code, name, fullName: name, clubCode, positions: [position] }]);
         await ctx.db.insert("squadPlayers", { leagueId, teamId, playerCode: code });
       }
@@ -208,7 +208,7 @@ export function sideTotal(records: readonly PlayerMatchRecord[], counting: reado
 }
 
 /** Hull's points once the match is over, their keeper on for Phillips, and Everton's: each the sum
- *  of its eleven's FPL lines in golden/hull-everton.scores.json, area by area. Pinned as well as
+ *  of its eleven's lines in golden/hull-everton.scores.json, area by area. Pinned as well as
  *  worked out player by player (gameweekScores.test.ts), so a change in how a match scores shows. */
 export const HULL_POINTS = 24;
 export const EVERTON_POINTS = 32;

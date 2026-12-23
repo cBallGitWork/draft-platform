@@ -65,7 +65,8 @@ export const EMPTIED_ON_LIVE = [
   "leagueJobFailureEmails", "fixtureEdits",
 ];
 
-/** The feeds still there once FPL's and the Premier League's go (convex/shared/feedSchedule.ts). */
+/** The feeds that were always Sportmonks' own (convex/shared/feedSchedule.ts), whose late settings and
+ *  rows stay. The rest's go, those the old feeds shared with them too, whose late settings start afresh. */
 export const FEEDS_KEPT = ["sportmonks", "sportmonksLive", "sportmonksPositions"];
 const LATE_AFTER = "LateAfterMinutes";
 /** The settings naming the key each table was on, which go with the switch. */
@@ -97,8 +98,8 @@ export const KEPT = [
 const ofKeptFeed = ({ feed }) => FEEDS_KEPT.includes(feed);
 const always = () => true;
 /** What Sportmonks' own timed reads may write between the wipe and the load, and whether a row is
- *  theirs, so fits the code to come: they run wherever its token is set, whatever the timed jobs'
- *  setting says (sportmonksSync.ts). */
+ *  theirs, so fits the code to come. Code from before #3459 runs them wherever its token is set,
+ *  whatever the timed jobs' setting says; since it, only where that is on (sportmonksSync.ts). */
 const REFILLED = {
   sportmonksCompetitions: always,
   sportmonksSyncs: always,

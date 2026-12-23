@@ -66,12 +66,6 @@
   "tests/convex/feedback/feedback.test.ts": [
     "From the commissioner"
   ],
-  "tests/convex/football/premierLeague/plMatchSlots.test.ts": [
-    "on the bench"
-  ],
-  "tests/convex/football/premierLeague/plSeasons.test.ts": [
-    "Premier League"
-  ],
   "tests/convex/football/sportmonks/sportmonks.test.ts": [
     "no matches yet"
   ],

@@ -3,9 +3,8 @@ import { internal } from "../_generated/api";
 import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { liveTickFeed } from "../schema";
 import { timedJobsOn } from "../heartbeats/heartbeat";
-import { PREMIER_LEAGUE, premierLeagueOnly } from "../shared/competitions";
+import { PREMIER_LEAGUE } from "../shared/competitions";
 import { everyMs, FEED_SCHEDULES } from "../shared/feedSchedule";
-import { liveMatches } from "./liveStats";
 import { sportmonksLiveMatches } from "../football/sportmonks/sportmonksLive";
 import { dueSheetsAt, sheetsOpenAt } from "../football/sportmonks/sportmonksTeamSheets";
 import { competitionsHeld } from "../football/sportmonks/sportmonksSync";
@@ -32,17 +31,6 @@ interface Chain {
 }
 
 const CHAINS: Record<LiveTickFeed, Chain> = {
-  liveStats: {
-    on: timedJobsOn,
-    busy: async (ctx, now) => (await liveMatches(ctx, now)).length > 0,
-    nextOpens: async (ctx, now) => {
-      const upcoming = ctx.db.query("fixtures").withIndex("by_kickoff", (q) => q.gt("kickoff", now)).filter(premierLeagueOnly);
-      for await (const { kickoff, gameweek, droppedAt } of upcoming) {
-        if (droppedAt === undefined && gameweek !== null && kickoff !== null) return kickoff;
-      }
-      return null;
-    },
-  },
   sportmonksLive: {
     on: () => timedJobsOn() && sportmonksToken() !== null,
     busy: async (ctx, now) => (await sportmonksLiveMatches(ctx, now)).length > 0 || (await dueSheetsAt(ctx, now)).length > 0,
@@ -67,12 +55,11 @@ export const LIVE_TICK_FEEDS = Object.keys(CHAINS) as LiveTickFeed[];
 
 /** Each feed's tick, as the chain schedules it. */
 const TICKS = {
-  liveStats: internal.stats.liveStatsSync.tick,
   sportmonksLive: internal.football.sportmonks.sportmonksLive.tick,
 } as const;
 
 /** How long a busy tick waits before the next: the live tick's minute. */
-const TICK_EVERY_MS = everyMs(FEED_SCHEDULES.liveStats.every);
+const TICK_EVERY_MS = everyMs(FEED_SCHEDULES.sportmonksLive.every);
 
 /** Schedules `feed`'s next tick. From a sync (`ranTick` false), a tick already running or due no
  *  later is left alone; from the tick itself, `busy` says whether it had a match to read, or is

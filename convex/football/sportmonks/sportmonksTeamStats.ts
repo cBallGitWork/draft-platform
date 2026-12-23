@@ -5,16 +5,13 @@ import { logFailure } from "../../shared/errors";
 import type { SideTeamStats } from "../matchTeamStats";
 import { sides } from "./sportmonks";
 import { SENT_OFF_TYPES } from "./sportmonksPlayerStats";
-import { SPORTMONKS, type RawFixture } from "./sportmonksRaw";
+import { SM_TEAM_STAT, SPORTMONKS, type RawFixture } from "./sportmonksRaw";
 
 // Each side's five team stats (#1426; spec/10 S10.6), from the read of a match its points come from:
 // the live tick's, and late stats' after full time. All but the reds are Sportmonks' own running
 // totals. It sent no red-card total in the match its kinds were listed for (22 Dec 2026), so those are
 // counted from the events of the same read, as the commentary's lines are. A figure it doesn't send is
 // null, never a nought: whether it leaves noughts out isn't known.
-
-/** Sportmonks' v3 type for each stat it totals for a side; seen in real reads on 22 Dec 2026. */
-export const SM_TEAM_STAT = { shots: 42, shotsOnTarget: 86, possession: 45, corners: 34, yellowCards: 84 } as const satisfies Partial<Record<keyof SideTeamStats, number>>;
 
 /** Both sides' five as a read gives them; null for one sent with no team stats, as before kickoff. */
 export function sportmonksTeamStats(match: RawFixture): { home: SideTeamStats; away: SideTeamStats } | null {

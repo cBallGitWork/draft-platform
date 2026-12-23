@@ -17,7 +17,7 @@ export const T0 = Date.parse("2026-10-17T12:00:00Z");
 /** A Sportmonks feed's runs are the seeded competition's that is on (#1414). */
 const SCOTTISH_PREMIERSHIP = 501;
 
-const NO_WRITES ={ received: 0, inserted: 0, updated: 0, marked: 0, unmarked: 0 };
+const NO_WRITES = { received: 0, inserted: 0, updated: 0, marked: 0, unmarked: 0 };
 
 /** What a run found: a success, the run failing whole, or (a sync or tick reading matches) one
  *  of its matches failing. */
@@ -29,24 +29,7 @@ export function recordRun(t: TestConvex, feed: Feed, ranAt: number, ran: Ran = "
   const matches =
     typeof ran === "object" && "matchError" in ran ? [{ fixtureCode: 1, ok: false as const, error: ran.matchError }] : [];
   return t.run(async (ctx) => {
-    if (feed === "football") {
-      const ok = { ok: true as const, clubs: NO_WRITES, players: NO_WRITES, fixtures: NO_WRITES, gameweeks: NO_WRITES };
-      await ctx.db.insert("footballSyncs", { trigger: "cron", ranAt, outcome: failed ?? ok });
-    } else if (feed === "positions") {
-      const ok = {
-        ok: true as const,
-        matchesRead: 0,
-        matchesLeft: 0,
-        matchesRefused: [],
-        startsAdded: 0,
-        unmatchedPlayers: 0,
-        labelsReceived: 0,
-        labelsChanged: 0,
-        unknownFormations: [],
-        unknownLabels: [],
-      };
-      await ctx.db.insert("positionsSyncs", { trigger: "manual", ranAt, outcome: failed ?? ok });
-    } else if (feed === "matchStats") {
+    if (feed === "matchStats") {
       await ctx.db.insert("matchStatsSyncs", { competition: SCOTTISH_PREMIERSHIP, trigger: "manual", ranAt, outcome: failed ?? { ok: true, matches, waiting: [] } });
     } else if (feed === "sportmonks") {
       const ok = {
@@ -63,8 +46,6 @@ export function recordRun(t: TestConvex, feed: Feed, ranAt: number, ran: Ran = "
     } else if (feed === "sportmonksPositions") {
       const ok = { ok: true as const, matchesRead: 0, matchesLeft: 0, startsAdded: 0, labelsReceived: 0, labelsChanged: 0, unknownFormations: [], unknownLabels: [] };
       await ctx.db.insert("sportmonksPositionsSyncs", { competition: SCOTTISH_PREMIERSHIP, trigger: "cron", ranAt, outcome: failed ?? ok });
-    } else if (feed === "liveStats") {
-      await ctx.db.insert("liveStatsTicks", { ranAt, outcome: failed ?? { ok: true, matches } });
     } else {
       await ctx.db.insert(FEED_RUN_TABLES[feed], { ranAt, outcome: failed ?? { ok: true, matches } });
     }
@@ -93,12 +74,13 @@ export async function feedAt(t: TestConvex, feed: Feed, now: number) {
   return row;
 }
 
-/** A held match between two held clubs, kicked off at `kickoff`. */
-export function holdMatch(t: TestConvex, code: number, kickoff: number, clubs = { home: "Hull City", away: "Everton" }) {
+/** A held match between two held clubs, kicked off at `kickoff`, the seeded competition's that is on
+ *  unless `competition` says otherwise. */
+export function holdMatch(t: TestConvex, code: number, kickoff: number, competition = SCOTTISH_PREMIERSHIP) {
   return t.run(async (ctx) => {
-    await ctx.db.insert("clubs", { code: code * 10, name: clubs.home, shortName: "HOM" });
-    await ctx.db.insert("clubs", { code: code * 10 + 1, name: clubs.away, shortName: "AWA" });
-    await ctx.db.insert("fixtures", { code, gameweek: 8, homeClubCode: code * 10, awayClubCode: code * 10 + 1, kickoff });
+    await ctx.db.insert("clubs", { code: code * 10, name: "Hull City", shortName: "HOM" });
+    await ctx.db.insert("clubs", { code: code * 10 + 1, name: "Everton", shortName: "AWA" });
+    await ctx.db.insert("fixtures", { code, gameweek: 8, homeClubCode: code * 10, awayClubCode: code * 10 + 1, kickoff, competition });
   });
 }
 

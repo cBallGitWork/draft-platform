@@ -2,24 +2,24 @@
 // `gameweeks` and `sportmonksRounds`: each competition's rounds kept apart, a league reading the
 // Premier League's alone, and no deadline a league has moved by which feed wrote them.
 
-import { beforeEach, expect, test, vi } from "vitest";
+import { beforeEach, expect, test } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { ActionCtx } from "../../../convex/_generated/server";
 import { syncTable } from "../../../convex/football/footballRows";
-import { mapFpl } from "../../../convex/football/fpl/fpl";
+import { mapSportmonks } from "../../../convex/football/sportmonks/sportmonks";
 import { leagueDeadlines } from "../../../convex/gameweeks/leagueDeadlines";
 import { heldGameweeksSeason, seasonGameweekCount } from "../../../convex/gameweeks/seasonGameweeks";
 import schema from "../../../convex/schema";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { SECOND_MS, WEEK_MS } from "../../../convex/shared/time";
 import { insertSeasonGameweeks, PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
-import { fakeFpl, held } from "../../support/convex/footballSync.harness";
+import { held } from "../../support/convex/seasonSync.harness";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
 import { freshLeague } from "../../support/convex/leagues.harness";
 import { LIVE_NOW, premierLeagueOn, SCOTTISH, sync, syncs, useSportmonks } from "../../support/convex/sportmonks.harness";
 import { freshConvex, type TestConvex } from "../../support/convex/test.harness";
-import { recordedFpl } from "../../support/recorded/fpl.payloads";
+import { recordedOpening } from "../../support/recorded/season.payloads";
 import { sportmonksSeason } from "../../support/recorded/sportmonks.payloads";
 
 useSportmonks();
@@ -78,7 +78,7 @@ test("S20.39: a round another competition stops sending is marked in it alone, a
   expect(await kept()).toEqual([]);
 });
 
-test("S20.39: a league's deadlines stand with no rounds held yet, and stay put as each feed writes them, one row a round", async () => {
+test("S20.39: a league's deadlines stand with no rounds held yet, and stay put as each read writes them, one row a round", async () => {
   const { t: withLeague, leagueId } = await freshLeague({ before: (t) => holdGameweeks(t, { next: 12 }) });
   t = withLeague;
   const before = await deadlinesOf(leagueId);
@@ -88,18 +88,14 @@ test("S20.39: a league's deadlines stand with no rounds held yet, and stay put a
   });
   expect(await deadlinesOf(leagueId)).toEqual(before);
 
-  const fplSync = async () => {
-    vi.stubGlobal("fetch", fakeFpl(recordedFpl()));
-    await t.action(internal.football.footballSync.run, { trigger: "manual" });
-  };
-  await fplSync();
-  // Sportmonks' list of the same rounds, each deadline its first kickoff.
-  const { bootstrap, fixtures } = recordedFpl();
-  const rows = mapFpl(bootstrap, fixtures).gameweeks.map(({ season, number }) => ({ season, number, deadline: LIVE_NOW + number * WEEK_MS }));
   const ctx = { runMutation: t.mutation } as unknown as ActionCtx;
-  await syncTable(ctx, "rounds", internal.football.footballRows.upsertRounds, rows, { competition: PREMIER_LEAGUE, ranAt: LIVE_NOW });
+  const write = (rounds: typeof rows) => syncTable(ctx, "rounds", internal.football.footballRows.upsertRounds, rounds, { competition: PREMIER_LEAGUE, ranAt: LIVE_NOW });
+  const rows = mapSportmonks(recordedOpening()).gameweeks;
+  await write(rows);
+  // The same rounds with other deadlines, as when their matches move.
+  await write(rows.map((round) => ({ ...round, deadline: LIVE_NOW + round.number * WEEK_MS })));
   expect(await deadlinesOf(leagueId)).toEqual(before);
-  await fplSync();
+  await write(rows);
 
   expect(await roundsOf(PREMIER_LEAGUE)).toEqual(inSeason(...rows.map(({ number }) => number)));
   expect(await kept()).toEqual([]);

@@ -8,7 +8,7 @@
  *  Kept here, not in statCatalogue.ts, so the catalogue's list can name its keys from this file. */
 export const OWN_STAT_PREFIX = "league:";
 
-// The stats both feeds send are named where the record is merged.
+// The plainest stats are named where the record is kept.
 export {
   ASSISTS,
   CLEAN_SHEETS,

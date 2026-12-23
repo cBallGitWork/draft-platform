@@ -50,8 +50,8 @@ function ruleDeadline(gameweek: number, matches: readonly ScheduledMatch[], rule
 
 /**
  * The league's own deadline for a gameweek, under the rule in force in it: the one function that
- * decides when a gameweek begins, for every caller (#138, #139). FPL's deadline never decides
- * (Craig, 22 Oct 2026: "ours, we arent fpl so stop copying them"); it stays feed data. `recorded`
+ * decides when a gameweek begins, for every caller (#138, #139). A feed's never does (Craig,
+ * 22 Oct 2026: "ours, we arent fpl so stop copying them"). `recorded`
  * is the league's passed deadline for the gameweek, null while none is: once there is one, it is
  * the deadline, whatever the matches now say.
  */

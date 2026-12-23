@@ -64,10 +64,10 @@ test("one the sync stops sending is marked dropped on his row too, and unmarked 
   expect((await rowOf(t))?.droppedAt).toBeUndefined();
 });
 
-test("his label from the positions sync is copied onto his row", async () => {
+test("his label from the positions read is copied onto his row", async () => {
   const t = await withClubs();
   await sent(t, SAKA_ROW);
-  await t.mutation(internal.positions.positionsSync.recordLabels, { labels: [{ code: SAKA.code, plLabel: "Midfielder" }] });
+  await t.mutation(internal.football.sportmonks.sportmonksPositionsSync.recordLabels, { labels: [{ playerCode: SAKA.code, label: "Midfielder" }] });
   expect((await rowOf(t))?.positions.plLabel).toBe("Midfielder");
 });
 

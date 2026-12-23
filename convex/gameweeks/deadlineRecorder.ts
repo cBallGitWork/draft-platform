@@ -31,7 +31,7 @@ import { storeBegunFixtures } from "../table/playedFixtures";
 //
 // Anything else that throws still fails closed: recording the gameweek starts, which is the whole
 // site's, or reading the leagues. That fixtures mutation fails with it, so no kickoff moves; the
-// sync is logged and filed in footballSyncs as failed.
+// sync is logged and its run filed as failed.
 //
 // Recording only on the six-hourly sync would leave a gameweek unbegun for hours after its deadline
 // passed: unscored, its matchup "not begun". So each recording also sets one alarm,
@@ -72,7 +72,7 @@ export async function recordPassedDeadlines(ctx: MutationCtx, now = Date.now()):
   return recorded;
 }
 
-/** Keeps each league's deadline for each of `gameweeks` as it stands now, the gameweeks FPL just
+/** Keeps each league's deadline for each of `gameweeks` as it stands now, the gameweeks the feed just
  *  stopped sending: "Keeps its last deadline" (Craig, 1 Nov 2026; spec/05, #202). Called before
  *  they are marked dropped (football/footballRows.ts), so the matches still say where each deadline
  *  was. A deadline already kept, or already
@@ -82,7 +82,7 @@ export async function keepDroppedDeadlines(ctx: MutationCtx, gameweeks: readonly
   if (gameweeks.length === 0) return 0;
   const now = Date.now();
   const matches = await scheduledMatches(ctx);
-  const leagues = await everyLeague(ctx, "so some would lose the deadlines of gameweeks FPL stopped sending");
+  const leagues = await everyLeague(ctx, "so some would lose the deadlines of gameweeks the feed stopped sending");
   let kept = 0;
   for (const league of leagues) {
     try {
