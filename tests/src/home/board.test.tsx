@@ -206,10 +206,13 @@ describe("the right-hand column", () => {
     expect(app.search()).toBe("?match=502");
   });
 
-  it("lists Your squad news, FPL's note word for word, each name opening his card; and says when there is none (#1976)", async () => {
-    withHome({ yours: { ...quietYours, squadNews: [{ playerCode: 10, name: "Saka", news: "Knock - 75% chance of playing", chanceOfPlaying: 75 }] } });
+  it("S12.8: lists Your squad news, who is out or doubtful and the feed's reason, each name opening his card (#1976)", async () => {
+    withHome({ yours: { ...quietYours, squadNews: [
+          { playerCode: 10, name: "Saka", availability: "out", availabilityReason: "Red Card Suspension" },
+          { playerCode: 11, name: "Rice", availability: "doubtful", availabilityReason: null },
+        ] } });
     const news = await panel(SQUAD_NEWS_TITLE);
-    expect(within(news).getByRole("listitem").textContent).toBe("SakaKnock - 75% chance of playing");
+    expect(within(news).getAllByRole("listitem").map((line) => line.textContent)).toEqual(["SakaOut: Red Card Suspension", "RiceDoubtful"]);
     expect(within(news).getByRole("link", { name: "Saka" }).getAttribute("href")).toBe(playerCardPath(league.leagueId, 10));
   });
 

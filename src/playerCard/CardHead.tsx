@@ -7,9 +7,9 @@ import { offerForLink } from "../trades/paths";
 import { ClubLink } from "../premierLeague/ClubLink";
 import { ClubMark } from "../ui/ClubName";
 import { OwnerName } from "../ui/OwnerName";
-import { Placeholder } from "../ui/Placeholder";
 import { PositionChips } from "../ui/PositionChip";
 import { Shirt } from "../ui/pitch/Shirt";
+import { StatusMark } from "../ui/StatusMark";
 import { seasonFigures } from "./gameLog";
 import type { PlayerCard, PlayerCardSeam } from "./seam";
 import { ScoutAction } from "./ScoutAction";
@@ -29,7 +29,6 @@ import {
   rankLabel,
   rankOfWords,
   releasedWords,
-  statusNotSettledLabel,
 } from "./words";
 
 /** The card's head, across the page (the approved picture): Back, his portrait, his name, positions,
@@ -46,7 +45,7 @@ export function CardHead({ league, card, shown, seam }: { league: LeagueSummary;
           <h1 id={titleId} className="text-title display-face">
             {card.fullName}
           </h1>
-          {card.chanceOfPlaying !== null && <Placeholder label={statusNotSettledLabel} className="h-5 w-10 shrink-0" />}
+          <StatusMark flag={card} className="h-5 w-10 shrink-0" />
           {card.gone && <span className="text-event">{goneWords}</span>}
         </span>
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1">

@@ -29,7 +29,6 @@ src/myTeam/squad/words.ts: nextFixtureLong
 src/myTeam/squad/words.ts: nextFixtureShort
 src/myTeam/squad/words.ts: noFigureWords
 src/myTeam/squad/words.ts: noTeamWords
-src/myTeam/squad/words.ts: statusNotSettledLabel
 src/myTeam/squad/words.ts: whenWords
 src/myTeam/tactics/pitch/pitchChip.ts: Opponent
 src/myTeam/tactics/roleCard/RoleCard.tsx: RoleCard

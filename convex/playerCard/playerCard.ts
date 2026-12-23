@@ -15,6 +15,7 @@ import { inTenths } from "../scoring/values";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { premierLeagueOnly } from "../shared/competitions";
 import { memberOf } from "../shared/leagueAccess";
+import { flagOf, playerFlagShape } from "../shared/playerAvailability";
 import { clubsByCode, hasLeft, playerByCode, type Clubs } from "../shared/players";
 import { showPlayerPhotos } from "../admin/platformSettings";
 import { ownerOf, placeOf } from "../squads/squadPlace";
@@ -26,7 +27,7 @@ import { NEXT_FIXTURES_SHOWN } from "./cardLimits";
 import { basePoints, cardPositions, cardSet, logCategories, type CardLine } from "./cardPoints";
 
 // A player's card (spec/12, The player card; #381), for anyone in the league: who he is and who
-// owns him here, FPL's news on him, this season's matches at his base points, at each position he
+// owns him here, whether he can play, this season's matches at his base points, at each position he
 // has (Craig, 31 Oct 2026), with his role's line where his team started him (scoredMatches.ts), and
 // last season's one line, and his club's next fixtures, at most NEXT_FIXTURES_SHOWN (cardLimits.ts).
 
@@ -119,10 +120,8 @@ const playerCard = v.object({
   ownerTeamName: v.union(v.string(), v.null()),
   /** That team's id, which his owner's name opens (#1027), or null for a free agent. */
   ownerTeamId: v.union(v.id("teams"), v.null()),
-  /** FPL's news on him, or null with none. */
-  news: v.union(v.string(), v.null()),
-  /** FPL's chance he plays in the next round, in percent; null while it has no doubt about him. */
-  chanceOfPlaying: v.union(v.number(), v.null()),
+  /** Whether he can play, and why not (spec/06, Availability; S12.2). */
+  ...playerFlagShape.fields,
   /** This season's matches he was in, newest first. */
   matches: v.array(playedMatch),
   /** His club's matches postponed and waiting for a new date, each keeping its row in the game log
@@ -168,8 +167,7 @@ export const card = query({
       pricedAt,
       ownerTeamName: owner?.name ?? null,
       ownerTeamId: owner?._id ?? null,
-      news: player.news || null,
-      chanceOfPlaying: player.chanceOfPlaying ?? null,
+      ...(await flagOf(ctx, player)),
       matches: await seasonMatches(ctx, league, player, positions, clubs, line),
       postponed: await postponedFixtures(ctx, player.clubCode, clubs),
       categories: logCategories(await siteScoringAt(ctx, now), pricedAt, line),

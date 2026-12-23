@@ -1,3 +1,4 @@
+import { StatusMark } from "../../ui/StatusMark";
 import { Link } from "@tanstack/react-router";
 import { cellKey, GOALKEEPER_AREA, LANES, sameCell } from "../../../convex/lineup/pitch";
 import { presetNameOf } from "../../../convex/lineup/presets";
@@ -9,7 +10,6 @@ import { Shirt } from "../../ui/pitch/Shirt";
 import { cellGridOf, ROWS_DRAWN, rowLayoutOf } from "../../ui/pitch/rowLayout";
 import { PITCH_ASPECT } from "../../ui/pitch/pitchMarkings";
 import type { OpenTactics, Tactics } from "../tactics/seam";
-import { StatusMark } from "../SquadCells";
 import type { Row } from "./SquadTable";
 import {
   benchShort,
@@ -91,7 +91,7 @@ function ElevenPitch({ tactics, players, selected }: { tactics: OpenTactics; pla
                   <span className="max-w-full truncate font-semibold">{member.name}</span>
                   <span className="font-bold text-figure">{points}</span>
                 </span>
-                <StatusMark player={players.get(starter.playerCode)} className={`${ELEVEN_MARK} absolute top-0 right-0`} />
+                <StatusMark flag={players.get(starter.playerCode)} className={`${ELEVEN_MARK} absolute top-0 right-0`} />
               </span>
             </li>
           );
@@ -115,7 +115,7 @@ function ElevenBench({ tactics, players }: { tactics: OpenTactics; players: Read
               <span aria-hidden="true" className="text-muted">
                 {benchShort(index + 1)}
               </span>
-              <StatusMark player={players.get(code)} className={ELEVEN_MARK} />
+              <StatusMark flag={players.get(code)} className={ELEVEN_MARK} />
             </span>
             <span aria-hidden="true" className="block truncate font-semibold">
               {name}

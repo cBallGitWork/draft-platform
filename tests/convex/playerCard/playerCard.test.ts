@@ -12,8 +12,8 @@ import { holdExampleScoring, holdSiteScoring } from "../../support/convex/siteSc
 import { ARSENAL, CHELSEA, COVENTRY, GONE, completeRecord, insertClubs, insertDroppedPlayer, insertPlayers } from "../../support/convex/footballRows.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 
-// A player's card (#381, spec/12 The player card): who he is, who owns him in the league, FPL's
-// news, this season's matches at his base points under the site's scoring, at each position he has
+// A player's card (#381, spec/12 The player card): who he is, who owns him in the league, whether
+// he can play, this season's matches at his base points under the site's scoring, at each position he has
 // (Craig, 31 Oct 2026), with his role's line apart where his team started him, and his club's next
 // fixtures. The site plays EXAMPLE_SET throughout.
 
@@ -22,12 +22,12 @@ const SAKA = {
   name: "Saka",
   fullName: "Bukayo Saka",
   clubCode: ARSENAL.code,
-  news: "Knock - 75% chance of playing",
-  chanceOfPlaying: 75,
+  availability: "out" as const,
+  availabilityReason: "Red Card Suspension",
   positions: ["W"] as Position[],
 };
-/** A centre-back FPL has no doubt about, who played for Arsenal in gameweek 1 and has since joined Chelsea. */
-const MOVER = { code: 1002, name: "Mover", fullName: "Moving Man", clubCode: CHELSEA.code, news: "", chanceOfPlaying: null, positions: ["CB"] as Position[] };
+/** A centre-back who is available, and played for Arsenal in gameweek 1 and has since joined Chelsea. */
+const MOVER = { code: 1002, name: "Mover", fullName: "Moving Man", clubCode: CHELSEA.code, availability: "available" as const, availabilityReason: "", positions: ["CB"] as Position[] };
 /** An Arsenal forward with two positions, held front first, who scored and assisted in gameweek 1. */
 const FORWARD = { ...MOVER, code: 1003, name: "Forward", fullName: "Two Positions", clubCode: ARSENAL.code, positions: ["ST", "W"] as Position[] };
 /** An Arsenal second striker, a position no slot prices yet (spec/14), who scored and assisted in gameweek 1. */
@@ -83,7 +83,7 @@ beforeEach(async () => {
 
 const cardAs = async (email: string, playerCode: number) => (await actingAs(t, email)).query(api.playerCard.playerCard.card, { leagueId, playerCode, now: NOW });
 
-test("the card names him, his club, his club number (never his owner's squad number, #1496), his positions, his owner in the league and FPL's news", async () => {
+test("the card names him, his club, his club number (never his owner's squad number, #1496), his positions, his owner in the league and why he is out", async () => {
   expect(await cardAs(BOB, SAKA.code)).toMatchObject({
     code: SAKA.code,
     name: "Saka",
@@ -93,13 +93,18 @@ test("the card names him, his club, his club number (never his owner's squad num
     gone: false,
     positions: ["W"],
     ownerTeamName: await teamName(t, teams[0]),
-    news: SAKA.news,
-    chanceOfPlaying: SAKA.chanceOfPlaying,
+    availability: "out",
+    availabilityReason: SAKA.availabilityReason,
   });
 });
 
-test("a free agent with no news or club number has no owner, no news, no chance of playing and no number", async () => {
-  expect(await cardAs(ANN, MOVER.code)).toMatchObject({ ownerTeamName: null, news: null, chanceOfPlaying: null, clubNumber: null });
+test("S12.2: the card shows him doubtful once the admin sets it, over the feed's out", async () => {
+  await t.run((ctx) => ctx.db.insert("availabilitySettings", { code: SAKA.code, availability: "doubtful" }));
+  expect(await cardAs(BOB, SAKA.code)).toMatchObject({ availability: "doubtful", availabilityReason: SAKA.availabilityReason });
+});
+
+test("a free agent who is available has no owner, no reason and no number", async () => {
+  expect(await cardAs(ANN, MOVER.code)).toMatchObject({ ownerTeamName: null, availability: "available", availabilityReason: null, clubNumber: null });
 });
 
 test("this season's matches are newest first, at his base points, by category", async () => {

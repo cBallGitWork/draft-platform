@@ -259,7 +259,6 @@ export function daysAwayWords(kickoff: number, now: number): string {
 
 // The club page's Squad tab and top scorers (#1937; spec/18 `S18.7`, `S18.8`).
 
-export { statusNotSettledLabel } from "../shared/match/words";
 /** The club's top three scorers, under its table place and form: "Saka 42". */
 export const topScorersHead = "Top scorers";
 export const loadingSquadWords = "Loading the squad…";

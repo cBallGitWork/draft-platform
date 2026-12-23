@@ -1,5 +1,5 @@
 import { v, type Infer } from "convex/values";
-import type { Doc, Id } from "../_generated/dataModel";
+import type { Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
 import { classicFormationShape, leagueRulesShape } from "../rules/leagueRulesShape";
 import { classicFormationsOf, instructionsOf } from "../rules/firstRules";
@@ -9,8 +9,8 @@ import { shownDeadline } from "../gameweeks/usedGameweeks";
 import { clubByCode, playerByCode, unheldPlayerWords } from "../shared/players";
 import { workedOutNow } from "../positions/playerPositions";
 import { howPositionsCount } from "../positions/positionSettings";
-import { availability, position } from "../schema";
-import { availabilityOf, type Availability } from "../availability/availability";
+import { position } from "../schema";
+import { flagOf, playerFlagShape } from "../shared/playerAvailability";
 import { managerOf } from "../shared/leagueAccess";
 import { squadOf } from "../squads/squadPlace";
 import { shirtNumber } from "../squads/squadNumbers";
@@ -38,7 +38,7 @@ const squadMember = v.object({
   name: v.string(),
   /** Null for one the football sync doesn't hold. */
   clubShortName: v.union(v.string(), v.null()),
-  /** FPL's season-stable club code, which his shirt's colours are found by (clubColours.ts); null
+  /** His club's code, which his shirt's colours are found by (clubColours.ts); null
    *  for one the football sync doesn't hold, who wears the shirt of a club with no colours. */
   clubCode: v.union(v.number(), v.null()),
   /** The football sync doesn't hold him: data gone wrong, kept so it shows (#323). */
@@ -52,12 +52,10 @@ const squadMember = v.object({
   /** His stars for each role in each area he plays (#11), which pick the role he starts on when
    *  dropped into a slot. */
   stars: v.array(roleStarsShape),
-  /** Out, doubtful or available (spec/06, Availability), which Quick Pick reads (#849); null for
-   *  one the football sync doesn't hold. */
-  availability: v.union(availability, v.null()),
-  /** FPL's news note on him, word for word, which flags him on the Lineup check (Craig, 13 Nov
-   *  2026, on #1976); null with none. */
-  news: v.union(v.string(), v.null()),
+  /** Out, doubtful or available (spec/06, Availability), which Quick Pick reads (#849) and the
+   *  Lineup check flags him by; null for one the football sync doesn't hold. */
+  availability: v.union(playerFlagShape.fields.availability, v.null()),
+  availabilityReason: playerFlagShape.fields.availabilityReason,
 });
 
 const tacticsShape = v.union(
@@ -115,11 +113,6 @@ export const ofMyTeam = query({
   },
 });
 
-/** Whether he can play, as Tactics marks him, which league home's Your lineup and Mail's Needs you go
- *  by too (S12.9, S16.7); null for one the football sync doesn't hold. */
-export const markOf = async (ctx: QueryCtx, player: Doc<"players"> | null): Promise<Availability | null> =>
-  player === null ? null : (await availabilityOf(ctx, player.code)).availability;
-
 /** The Tactics tab for `gameweek`, the one a save goes to. */
 async function openTactics(
   ctx: QueryCtx,
@@ -149,8 +142,7 @@ async function openTactics(
         flagged: positions.flatMap(({ position, flaggedElsewhere }) => (flaggedElsewhere === null ? [] : [{ position, startsElsewhere: flaggedElsewhere }])),
         number: shirtNumber(member.number, player),
         stars: starsOf(playerCode),
-        availability: await markOf(ctx, player),
-        news: player?.news || null,
+        ...(player === null ? { availability: null, availabilityReason: null } : await flagOf(ctx, player)),
       };
     }),
   );

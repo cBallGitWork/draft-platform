@@ -220,14 +220,14 @@ function endsLater(one: RawSideline, other: RawSideline): boolean {
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** A man's availability from his open injury or suspension: out, its name and his expected return
- *  where Sportmonks sends one in `news`, "Hamstring Injury - Expected back 22 Nov" as FPL words
- *  it; with none, available. Nothing is doubtful: Sportmonks sends no doubts (Craig, 10 Nov 2026,
+ *  where Sportmonks sends one as his reason,
+ *  "Hamstring Injury - Expected back 22 Nov"; with none, available. Nothing is doubtful: Sportmonks sends no doubts (Craig, 10 Nov 2026,
  *  on #1420: "Injured or banned = out"). The admin's setting over it is read apart (spec/06). */
-function availabilityOf(sideline: RawSideline | undefined): Pick<Football["players"][number], "availability" | "news"> {
-  if (sideline === undefined) return { availability: "available", news: "" };
+function availabilityOf(sideline: RawSideline | undefined): Pick<Football["players"][number], "availability" | "availabilityReason"> {
+  if (sideline === undefined) return { availability: "available", availabilityReason: "" };
   const reason = sideline.type?.name ?? sideline.category;
   if (!reason) throw new Error(`${SPORTMONKS} sent sideline ${sideline.id} of player ${sideline.player_id} with no type or category`);
-  return { availability: "out", news: sideline.end_date ? `${reason} - Expected back ${dayMonth(sideline.end_date)}` : reason };
+  return { availability: "out", availabilityReason: sideline.end_date ? `${reason} - Expected back ${dayMonth(sideline.end_date)}` : reason };
 }
 
 /** "2026-11-22" as "22 Nov". */

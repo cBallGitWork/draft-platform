@@ -6,6 +6,7 @@ import { positionRank } from "../positions/positionTables";
 import { clubRecord, position } from "../schema";
 import { managerOf } from "../shared/leagueAccess";
 import { premierLeagueOnly } from "../shared/competitions";
+import { flagOf, playerFlagShape } from "../shared/playerAvailability";
 import { clubsByCode, hasLeft, type Clubs } from "../shared/players";
 import { begunGameweeks } from "../gameweekScorer/gameweekScores";
 import { CLEAN_SHEETS, EVENT_STATS, MINUTES_STAT, SAVES } from "../stats/matchRecords";
@@ -31,7 +32,7 @@ import { HOUR_MS } from "../shared/time";
 // match labelled not counted, or priced at his best position because no lineup of this team scored
 // it, adding nothing (#595). Beside them, his season's stats from the totals
 // Scouting reads (seasonStats.ts), for the same season Scouting shows (#647), his club's next three
-// matches, his points in the league's last five gameweeks, and FPL's news on him (Squad's approved
+// matches, his points in the league's last five gameweeks, and whether he can play (Squad's approved
 // picture, docs/design/approved/team-squad).
 
 
@@ -103,10 +104,8 @@ const squadRow = v.object({
   rolePoints: v.union(v.number(), v.null()),
   /** His season's stats, or null while no season has any totals held. */
   stats: v.union(seasonStats, v.null()),
-  /** FPL's news on him, or null with none. */
-  news: v.union(v.string(), v.null()),
-  /** FPL's chance he plays in the next round, in percent; null while it has no doubt about him. */
-  chanceOfPlaying: v.union(v.number(), v.null()),
+  /** Whether he can play, and why not (spec/06, Availability). */
+  ...playerFlagShape.fields,
 });
 export type SquadRow = Infer<typeof squadRow>;
 
@@ -165,14 +164,14 @@ export const ofMyTeam = query({
         const positions = await positionsOfNow(player.code);
         const stats = season === null ? null : squadStats(await playerSeasonTotals(ctx, season, player.code));
         const seasonPoints = seasonPointsOf(player.code, positions, await lineOf(player.code));
-        return { player, number: shirtNumber(row.number, player), positions, club: await clubs(player.clubCode), matches: await price(player.code, positions), stats, seasonPoints };
+        return { player, number: shirtNumber(row.number, player), positions, club: await clubs(player.clubCode), matches: await price(player.code, positions), stats, seasonPoints, flag: await flagOf(ctx, player) };
       }),
     );
     const clubCodes = new Set(players.map(({ player }) => player.clubCode));
     const next = await nextFixturesOf(ctx, clubCodes, hour, clubs);
     const saves = await saveGameweeksInHour(ctx, leagueId, hour);
     const schedule = await squadSchedule(ctx, leagueId, saves, clubCodes, clubs);
-    const rows = players.map(({ player, number, positions, club, matches, stats, seasonPoints }) => ({
+    const rows = players.map(({ player, number, positions, club, matches, stats, seasonPoints, flag }) => ({
       code: player.code,
       name: player.name,
       fullName: player.fullName,
@@ -187,8 +186,7 @@ export const ofMyTeam = query({
       form: squadForm(matches, begun),
       ...squadEleven(matches),
       stats,
-      news: player.news || null,
-      chanceOfPlaying: player.chanceOfPlaying ?? null,
+      ...flag,
     }));
     rows.sort(bySquadOrder);
     const rules = await rulesInForceNow(ctx, leagueId);

@@ -402,8 +402,9 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   Claude from facts once every match of the gameweek is final, and never rewritten
   (`convex/home/recaps.ts`).
 - Availability (spec/06): the admin's say over the feed's, out, doubtful or available, is a row a
-  player in `availabilitySettings`, by FPL's `code`, apart from `players` so no feed read touches
-  it; clearing it deletes the row (`convex/availability/availability.ts`).
+  player in `availabilitySettings`, by his `code`, apart from `players` so no feed read touches
+  it; clearing it deletes the row (`convex/availability/availability.ts`). Every screen reads whether
+  he can play, and the feed's reason, through `flagOf` (`convex/shared/playerAvailability.ts`).
 - Past seasons (#1113, #1114): each match a player played in a past season, copied once from
   ai-carling-premiership by `scripts/past-season.mjs`, is a row in `pastPlayerMatchStats`, by FPL's
   `code`, the season and the kickoff; each player's points in that season under the site's set as

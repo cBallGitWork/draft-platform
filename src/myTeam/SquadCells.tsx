@@ -1,8 +1,10 @@
-import { Placeholder } from "../ui/Placeholder";
+import type { HisFlag } from "../shared/words";
+import { StatusMark } from "../ui/StatusMark";
 import type { TeamSquad } from "./seam";
 import {
   difficultyNotRatedWords,
   figureWords,
+  flagWords,
   nextFixtureLong,
   nextFixtureShort,
   noFigureWords,
@@ -10,7 +12,6 @@ import {
   noNextFixtureWords,
   noPointsWords,
   shortThenLongName,
-  statusNotSettledLabel,
   whenWords,
 } from "./words";
 
@@ -18,16 +19,17 @@ import {
 
 type Row = TeamSquad["players"][number];
 
-/** Whether FPL holds a doubt about him, as his row has it: only then does he get a status chip. */
-export const inDoubt = (player: Doubted) => player?.chanceOfPlaying != null;
-
-/** His row, where one is held, for whether FPL doubts him. */
-type Doubted = Pick<Row, "chanceOfPlaying"> | null | undefined;
-
-/** His status chip's placeholder while FPL holds a doubt about him, until it is settled which
- *  statuses each chip reads (to-grill: Status chips' data); `className` sizes and places it. */
-export function StatusMark({ player, className }: { player: Doubted; className: string }) {
-  return inDoubt(player) ? <Placeholder label={statusNotSettledLabel} className={className} /> : null;
+/** A player panel's line on a man out or doubtful, his chip and its words (S12.8); none for one who
+ *  can play. */
+export function StatusLine({ player }: { player: HisFlag }) {
+  const words = flagWords(player);
+  if (words === null) return null;
+  return (
+    <p className="flex items-center gap-2 px-3 py-1">
+      <StatusMark flag={player} className="h-5 w-10 shrink-0" />
+      <span>{words}</span>
+    </p>
+  );
 }
 
 /** A points figure in bold; none yet is a muted dash, saying why on hover. */

@@ -42,13 +42,10 @@ export const playerRecord = v.object({
   name: v.string(),
   fullName: v.string(),
   clubCode: v.number(),
-  /** The feed's news on why he may miss the next match, "" with none (#381); absent on rows from before it. */
-  news: v.optional(v.string()),
-  /** The chance he plays in the next round, in percent, null while the feed gives none
-   *  (#381); absent on rows from before it. */
-  chanceOfPlaying: v.optional(v.union(v.number(), v.null())),
-  /** Whether the feed says he can play (spec/06, Availability); absent on rows from before it. */
+  /** Whether the feed says he can play (spec/06, Availability): with none sent, he can. */
   availability: v.optional(availability),
+  /** Why the feed says he can't, and when he is due back where it says, "" for one who can (S12.8). */
+  availabilityReason: v.optional(v.string()),
   /** His date of birth, "2001-09-05", where the feed sends one (#1421). */
   birthDate: v.optional(v.string()),
   /** His photo's address, where Sportmonks has one (S12.7). */

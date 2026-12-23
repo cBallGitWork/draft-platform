@@ -15,6 +15,7 @@ import { CLUB_COLOURS } from "../../../convex/football/clubColours";
 import { areasOf, cellsOf, LANES, type Cell } from "../../../convex/lineup/pitch";
 import { everyRoleOf } from "../../../convex/lineup/roles";
 import { NO_DATA, UNSURE, type RoleStars } from "../../../convex/stars/starsShape";
+import type { PlayerFlag } from "../../../convex/shared/playerAvailability";
 import type { Position } from "../../../convex/positions/positionTables";
 import { classicFormationsOf, FIRST_RULES, instructionsOf } from "../../../convex/rules/firstRules";
 import { keptOrSwitched } from "../../../convex/lineup/instructions";
@@ -89,18 +90,17 @@ function previewStars(playerCode: number, positions: readonly Position[]): RoleS
   }));
 }
 
-/** Saka's made-up FPL news, which his card's preview (../../playerCard/preview.ts) shows too, as he
- *  is the same player there. */
-export const PREVIEW_SAKA_NEWS = "Hamstring injury - 75% chance of playing";
-/** FPL's news on two of them, made up: Saka, a starter, doubtful, and Watkins, on the bench, out. */
-const NEWS = new Map([
-  [1, { news: PREVIEW_SAKA_NEWS, chanceOfPlaying: 75, availability: "doubtful" as const }],
-  [PREVIEW_UNPLAYED, { news: "Hamstring injury - Expected back 22 Nov", chanceOfPlaying: 0, availability: "out" as const }],
+const AVAILABLE: PlayerFlag = { availability: "available", availabilityReason: null };
+/** Two of them flagged, made up: Saka, a starter the admin has doubtful, and Watkins, on the bench,
+ *  out as Sportmonks says it. */
+const FLAGS = new Map<number, PlayerFlag>([
+  [1, { availability: "doubtful", availabilityReason: "Hamstring Injury" }],
+  [PREVIEW_UNPLAYED, { availability: "out", availabilityReason: "Knee Injury - Expected back 22 Nov" }],
 ]);
 /** The first lineup's starters, in the pitch's order, for League home's preview. */
 export const previewStarterCodes = PLAYERS.flatMap(([playerCode, , , , cell]) => (cell === null ? [] : [playerCode]));
-/** FPL's chance he plays next round, null with no news on him. */
-export const previewChanceOf = (playerCode: number) => NEWS.get(playerCode)?.chanceOfPlaying ?? null;
+/** Whether a preview player can play, and why not, the same on every screen. */
+export const previewFlagOf = (playerCode: number): PlayerFlag => FLAGS.get(playerCode) ?? AVAILABLE;
 
 // Squad numbers are made up too: each player wears his place in the list, Watkins none yet (#13).
 const squad = PLAYERS.map(([playerCode, name, clubShortName, positions], index) => ({
@@ -113,8 +113,7 @@ const squad = PLAYERS.map(([playerCode, name, clubShortName, positions], index) 
   flagged: [],
   number: playerCode === PREVIEW_UNPLAYED ? null : index + 1,
   stars: previewStars(playerCode, positions),
-  availability: NEWS.get(playerCode)?.availability ?? ("available" as const),
-  news: NEWS.get(playerCode)?.news ?? null,
+  ...previewFlagOf(playerCode),
 }));
 /** The squad, for the Squad tab's preview (../preview.ts), so both tabs show the same players. */
 export const previewSquad = squad;

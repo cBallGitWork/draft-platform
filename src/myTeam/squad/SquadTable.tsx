@@ -7,7 +7,8 @@ import { Placeholder } from "../../ui/Placeholder";
 import { PositionCodes } from "../../ui/PositionCodes";
 import { unheldPlayerWords } from "../../shared/words";
 import type { TeamSquad } from "../seam";
-import { inDoubt, NextMatches, PointsCell, StatusMark } from "../SquadCells";
+import { StatusMark } from "../../ui/StatusMark";
+import { NextMatches, PointsCell } from "../SquadCells";
 import { PositionMarks, type PositionMark } from "../tactics/positionMarks";
 import { benchWords, figureWords, lastGameweekLong, noStatsWords, openPanelLabel, squadColumns, squadTableLabel, goneWords } from "./words";
 
@@ -149,8 +150,7 @@ export function PlayerCell({ className, player, starts, marks, isSelected, onSel
         <ClubMark code={player.club.code} />
         <ClubShort club={player.club} />
       </span>
-      {inDoubt(player) && " "}
-      <StatusMark player={player} className="size-3 align-middle" />
+      <StatusMark flag={player} className="ml-1 size-3 align-middle" />
       <PositionMarks marks={marks} />
       {player.gone && <span className="block font-normal text-event">{goneWords}</span>}
     </th>

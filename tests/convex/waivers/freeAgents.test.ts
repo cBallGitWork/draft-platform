@@ -7,7 +7,7 @@ import { dropRefusals } from "../../../convex/waivers/waivers";
 import { changeEveryRules, setUsed } from "../../support/convex/leagueRules.harness";
 import { withSquadMaximum } from "../../../convex/rules/squadMaximums";
 import { actingAs, eventsIn, ANN, BOB, CAT, TEAM_1, TEAM_2 } from "../../support/convex/leagues.harness";
-import { playerLeaves } from "../../support/convex/draftLists.harness";
+import { playerLeaves, playerSoldAbroad } from "../../support/convex/draftLists.harness";
 import { displayNameOf } from "../../../convex/mail/letterWords";
 import { nameOf, passNextDeadline, SQUAD } from "../../support/convex/lineupSquad.harness";
 import { expectRefused } from "../../support/convex/test.harness";
@@ -63,6 +63,18 @@ describe("in the window", () => {
   test("a player who has left the Premier League can't be picked up", async () => {
     await playerLeaves(w.t, SAKA);
     await expectRefused(pickUp(BOB, SAKA), pickUpRefusals.playerGone(nameOf(SAKA)));
+  });
+
+  test("S20.39: a man the feed stops sending is refused by his droppedAt mark alone, and can be signed once it sends him again", async () => {
+    const heldRow = () => w.t.run((ctx) => ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", SAKA)).unique());
+    const before = (await heldRow())!;
+    await playerSoldAbroad(w.t, SAKA);
+    expect(await heldRow()).toEqual({ ...before, droppedAt: expect.any(Number) });
+    await expectRefused(pickUp(BOB, SAKA), pickUpRefusals.playerGone(nameOf(SAKA)));
+
+    await w.t.run((ctx) => ctx.db.patch("players", before._id, { droppedAt: undefined }));
+    await pickUp(BOB, SAKA);
+    expect(await w.squadCodes(w.bobsTeam)).toContain(SAKA);
   });
 
   test("two managers picking up the same free agent: the first wins", async () => {

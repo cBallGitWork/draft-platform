@@ -1,9 +1,10 @@
 import { expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
-import { availabilityOf } from "../../../convex/availability/availability";
+import { availabilityOf, flagOf } from "../../../convex/shared/playerAvailability";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { syncWith } from "../../support/convex/seasonSync.harness";
 import { actingAs } from "../../support/convex/leagues.harness";
+import { heldPlayerByCode } from "../../../convex/shared/players";
 import { asAdmin } from "../../support/convex/positionsSync.harness";
 import { clubIn, CLUB_CODE, PLAYER_CODE, recordedOpening } from "../../support/recorded/season.payloads";
 import { expectRefused, freshConvex, type TestConvex } from "../../support/convex/test.harness";
@@ -45,6 +46,34 @@ test("the admin's setting wins over the feed's, through the next sync, and clear
 
   await admin.mutation(api.availability.availability.set, { code: SALIBA, availability: null });
   expect(await heldAvailability(t, SALIBA)).toEqual({ availability: "out", feed: "out", set: null });
+});
+
+/** What every screen shows of him (S12.8). */
+const flagShown = (t: TestConvex, code: number) => t.run(async (ctx) => flagOf(ctx, await heldPlayerByCode(ctx, code, `no player ${code}`)));
+
+test.each([
+  ["available, with no reason", SAKA, { availability: "available", availabilityReason: null }],
+  ["out, with his injury", SALIBA, { availability: "out", availabilityReason: "Back injury" }],
+  ["out, with his ban", SESSEGNON, { availability: "out", availabilityReason: "Suspended - Expected back 7 Nov" }],
+] as const)("S12.8: a screen shows a man %s", async (_what, code, expected) => {
+  expect(await flagShown(await synced(), code)).toEqual(expected);
+});
+
+test("S12.8: the admin's doubtful shows, with the feed's reason where it has one, and stays through a sync", async () => {
+  const t = await synced();
+  const admin = await asAdmin(t);
+  const { availabilityReason } = await flagShown(t, SALIBA);
+  for (const code of [SAKA, SALIBA]) await admin.mutation(api.availability.availability.set, { code, availability: "doubtful" });
+  await syncWith(t, recordedOpening());
+
+  expect(await flagShown(t, SAKA)).toEqual({ availability: "doubtful", availabilityReason: null });
+  expect(await flagShown(t, SALIBA)).toEqual({ availability: "doubtful", availabilityReason });
+});
+
+test("S12.8: a man the admin sets available carries no reason, though the feed still has him out", async () => {
+  const t = await synced();
+  await (await asAdmin(t)).mutation(api.availability.availability.set, { code: SALIBA, availability: "available" });
+  expect(await flagShown(t, SALIBA)).toEqual({ availability: "available", availabilityReason: null });
 });
 
 test("the feed's availability moves under the admin's setting, which still wins", async () => {

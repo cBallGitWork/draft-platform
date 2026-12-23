@@ -373,6 +373,7 @@ import type * as shared_matching from "../shared/matching.js";
 import type * as shared_moments from "../shared/moments.js";
 import type * as shared_numberWords from "../shared/numberWords.js";
 import type * as shared_platformSettingRows from "../shared/platformSettingRows.js";
+import type * as shared_playerAvailability from "../shared/playerAvailability.js";
 import type * as shared_players from "../shared/players.js";
 import type * as shared_product from "../shared/product.js";
 import type * as shared_ranks from "../shared/ranks.js";
@@ -865,6 +866,7 @@ declare const fullApi: ApiFromModules<{
   "shared/moments": typeof shared_moments;
   "shared/numberWords": typeof shared_numberWords;
   "shared/platformSettingRows": typeof shared_platformSettingRows;
+  "shared/playerAvailability": typeof shared_playerAvailability;
   "shared/players": typeof shared_players;
   "shared/product": typeof shared_product;
   "shared/ranks": typeof shared_ranks;

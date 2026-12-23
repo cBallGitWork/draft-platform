@@ -4,7 +4,7 @@ import { playerCardPath } from "../playerCard/paths";
 import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
 import { OwnerName } from "../ui/OwnerName";
 import { Loading, Panel, PanelNote } from "../ui/Panel";
-import { Placeholder } from "../ui/Placeholder";
+import { StatusMark } from "../ui/StatusMark";
 import { PositionChips } from "../ui/PositionChip";
 import type { ClubSquad, SquadPlayer } from "./seam";
 import {
@@ -17,7 +17,6 @@ import {
   noSquadWords,
   openCardLabel,
   squadColumns,
-  statusNotSettledLabel,
   topScorersHead,
   waiversWords,
 } from "./words";
@@ -92,7 +91,7 @@ function SquadRow({ leagueId, player, squad, open }: { leagueId: Id<"leagues">; 
           >
             {player.name}
           </Link>
-          {player.chanceOfPlaying !== null && <Placeholder label={statusNotSettledLabel} className="size-3" />}
+          <StatusMark flag={player} className="size-3" />
         </span>
       </th>
       <td className={cellClasses("owner")}>{player.onWaivers ? waiversWords : <OwnerName teamName={player.ownerTeamName} />}</td>

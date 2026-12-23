@@ -14,7 +14,7 @@ import { starsIn } from "../../../../convex/stars/bestRole";
 import { markOf } from "../focusMarks";
 import { benchBestRole, placeOf, type SquadMember } from "../lineupEdits";
 import type { SeasonOf } from "../SelectionTable";
-import { Figure, inDoubt, NextMatches, StatusMark } from "../../SquadCells";
+import { Figure, NextMatches, StatusLine } from "../../SquadCells";
 import { LastGameweekBlock } from "../../LastGameweekBlock";
 import type { LastGameweek } from "../../seam";
 import {
@@ -93,12 +93,7 @@ export function TacticsPlayerPanel({
         <span className="grow text-soft">{where}</span>
         <CloseButton label={closeSelectedLabel(player.name)} close={onClose} className="flex items-center justify-center text-lead font-bold lg:min-h-0" />
       </div>
-      {/* As on the Squad tab: only a player FPL holds news on has a status, until its data is settled. */}
-      {inDoubt(row) && (
-        <p className="px-3 py-2">
-          <StatusMark player={row} className="h-5 w-full" />
-        </p>
-      )}
+      <StatusLine player={player} />
       {label !== null && slot !== null && (
         <>
           <div className="flex justify-between bg-head px-3 font-semibold text-ground">

@@ -802,26 +802,6 @@
             },
             "optional": false
           },
-          "news": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": true
-          },
-          "chanceOfPlaying": {
-            "fieldType": {
-              "type": "union",
-              "value": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "optional": true
-          },
           "availability": {
             "fieldType": {
               "type": "union",
@@ -839,6 +819,12 @@
                   "value": "available"
                 }
               ]
+            },
+            "optional": true
+          },
+          "availabilityReason": {
+            "fieldType": {
+              "type": "string"
             },
             "optional": true
           },

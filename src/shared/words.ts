@@ -2,6 +2,7 @@
 // neighbours hold the rest by job: when things happen (when/words.ts), a match and its points
 // (match/words.ts), and the controls' buttons, glyphs and heads (controls/words.ts).
 
+import type { Availability } from "../../convex/shared/playerAvailability";
 import type { FlaggedStarter } from "../../convex/home/yourGameweek";
 import { AREA_PLAYER_WORDS, AREA_WORDS } from "../../convex/lineup/pitchWords";
 import type { Position } from "../../convex/positions/positionTables";
@@ -242,6 +243,17 @@ export const mailTabWords = (unread: number, needsYou: number): Record<MailTab, 
 });
 export const noUnreadWords = "No unread letters.";
 export const nothingNeedsYouWords = "Nothing needs you.";
+/** What a man's availability says of him (spec/06, Availability). */
+export const AVAILABILITY_WORDS: Record<Availability, string> = { out: "Out", doubtful: "Doubtful", available: "Available" };
+/** What a row says of whether he can play: null for one the football sync doesn't hold. */
+export type HisFlag = { availability: Availability | null; availabilityReason: string | null };
+/** Whether he can play, out or doubtful with the feed's reason where there is one, "Out: Hamstring
+ *  Injury - Expected back 22 Nov" (S12.8); null for a man who is available, or whom the football sync
+ *  doesn't hold. */
+export const flagWords = ({ availability, availabilityReason }: HisFlag) =>
+  availability === null || availability === "available" ? null : withReasonWords(AVAILABILITY_WORDS[availability], availabilityReason);
+/** What he is, with why where there is a reason. */
+export const withReasonWords = (what: string, reason: string | null) => (reason === null ? what : `${what}: ${reason}`);
 /** A doubtful or out starter, a Needs you item opening Tactics (S16.7). */
 export const starterNeedsYouWords = (name: string, availability: FlaggedStarter["availability"]) => `${name} is ${availability} and starts`;
 /** The flagged starters Home's Mail panel and Mail list under Needs you (S16.7), each in its words. */

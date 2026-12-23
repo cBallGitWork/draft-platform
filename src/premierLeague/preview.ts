@@ -11,7 +11,7 @@ import { DAY_MS, HOUR_MS, WEEK_MS } from "../../convex/shared/time";
 import { previewMatch, previewMatchBeforeKickoff } from "./matchPreview";
 import type { ClubPageData, ClubSquad, FirstKickoff, GameweekMatch, MatchPageData, PremierLeagueSeam, SquadGroup, SquadPlayer } from "./seam";
 import { previewPlayers } from "../scouting/preview";
-import { previewChanceOf } from "../myTeam/tactics/preview";
+import { previewFlagOf } from "../myTeam/tactics/preview";
 import { squadGroupOf } from "../../convex/positions/positionTables";
 import { clubPageOf, type HeldMatch } from "../../convex/football/clubFixtures";
 
@@ -146,23 +146,22 @@ export const previewPremierLeague: PremierLeagueSeam = {
 };
 
 /** Each preview player's made-up row on his club's Squad tab, by his code (Scouting's preview
- *  players): his group, his points in the last five gameweeks, his starts, minutes and doubt. */
-const SQUAD_ROWS: Record<number, Pick<SquadPlayer, "group" | "lastGameweeks" | "starts" | "minutes" | "chanceOfPlaying">> = {
-  1: { group: "AM", lastGameweeks: [8, 2, null, 12, 5], starts: 8, minutes: 720, chanceOfPlaying: 75 },
-  2: { group: "MID", lastGameweeks: [3, 6, 2, 4, 3], starts: 9, minutes: 810, chanceOfPlaying: null },
-  3: { group: "GK", lastGameweeks: [6, 1, 7, 2, 6], starts: 9, minutes: 810, chanceOfPlaying: null },
-  4: { group: "AM", lastGameweeks: [10, 2, 9, 3, 15], starts: 9, minutes: 765, chanceOfPlaying: null },
-  5: { group: "DEF", lastGameweeks: [null, 1, 2, null, 6], starts: 5, minutes: 430, chanceOfPlaying: 25 },
-  6: { group: "AM", lastGameweeks: [13, 2, 8, 9, 2], starts: 9, minutes: 800, chanceOfPlaying: null },
-  7: { group: "DEF", lastGameweeks: [6, 1, 2, 6, 1], starts: 9, minutes: 810, chanceOfPlaying: null },
+ *  players): his group, his points in the last five gameweeks, his starts and minutes. */
+const SQUAD_ROWS: Record<number, Pick<SquadPlayer, "group" | "lastGameweeks" | "starts" | "minutes">> = {
+  1: { group: "AM", lastGameweeks: [8, 2, null, 12, 5], starts: 8, minutes: 720 },
+  2: { group: "MID", lastGameweeks: [3, 6, 2, 4, 3], starts: 9, minutes: 810 },
+  3: { group: "GK", lastGameweeks: [6, 1, 7, 2, 6], starts: 9, minutes: 810 },
+  4: { group: "AM", lastGameweeks: [10, 2, 9, 3, 15], starts: 9, minutes: 765 },
+  5: { group: "DEF", lastGameweeks: [null, 1, 2, null, 6], starts: 5, minutes: 430 },
+  6: { group: "AM", lastGameweeks: [13, 2, 8, 9, 2], starts: 9, minutes: 800 },
+  7: { group: "DEF", lastGameweeks: [6, 1, 2, 6, 1], starts: 9, minutes: 810 },
 };
-/** A row for a preview player SQUAD_ROWS leaves out, made up from his code, his doubt My team's. */
+/** A row for a preview player SQUAD_ROWS leaves out, made up from his code. */
 const madeUpRow = (code: number, positions: SquadPlayer["positions"]): (typeof SQUAD_ROWS)[number] => ({
   group: squadGroupOf(positions),
   lastGameweeks: [0, 1, 2, 3, 4].map((week) => (code * 5 + week * 3) % 13),
   starts: 4 + (code % 6),
   minutes: 500 + ((code * 37) % 310),
-  chanceOfPlaying: previewChanceOf(code),
 });
 const SQUAD_GROUP_ORDER: readonly (SquadGroup | null)[] = ["GK", "DEF", "MID", "AM", "FWD", null];
 
@@ -174,7 +173,7 @@ function previewClubSquad(clubCode: number): ClubSquad | null {
     .filter(({ club }) => club.code === clubCode)
     .map(({ code, name, fullName, positions, ownerTeamName, onWaivers }) => {
       const row = SQUAD_ROWS[code] ?? madeUpRow(code, positions);
-      return { code, name, fullName, positions, ownerTeamName, onWaivers: onWaivers !== null, seasonPoints: row.lastGameweeks.reduce<number>((sum, points) => sum + (points ?? 0), 0), ...row };
+      return { code, name, fullName, positions, ownerTeamName, onWaivers: onWaivers !== null, seasonPoints: row.lastGameweeks.reduce<number>((sum, points) => sum + (points ?? 0), 0), ...row, ...previewFlagOf(code) };
     })
     .toSorted((one, other) => SQUAD_GROUP_ORDER.indexOf(one.group) - SQUAD_GROUP_ORDER.indexOf(other.group) || one.name.localeCompare(other.name));
   const topScorers = players

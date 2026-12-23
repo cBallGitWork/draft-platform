@@ -4,7 +4,7 @@
 import { vi } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import type { Availability } from "../../../convex/availability/availability";
+import type { Availability } from "../../../convex/shared/playerAvailability";
 import { DEFAULT_DEADLINE_RULE } from "../../../convex/gameweeks/deadline";
 import { recordPassedDeadlines } from "../../../convex/gameweeks/deadlineRecorder";
 import type { Lineup } from "../../../convex/lineup/lineup";
@@ -79,11 +79,11 @@ export const holdSquad = async (
   });
 };
 
-/** The player's availability, as the feed or the admin set it. */
-export const availabilityIs = (t: TestConvex, code: number, availability: Availability) =>
+/** The player's availability as the feed sends it, with its reason where it gives one. */
+export const availabilityIs = (t: TestConvex, code: number, availability: Availability, availabilityReason = "") =>
   t.run(async (ctx) => {
     const player = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", code)).unique())!;
-    await ctx.db.patch("players", player._id, { availability });
+    await ctx.db.patch("players", player._id, { availability, availabilityReason });
   });
 
 /** Past gameweek NEXT's deadline, as holdGameweeks sets it, recorded as the football sync records it. */

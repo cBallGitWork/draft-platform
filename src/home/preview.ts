@@ -14,7 +14,7 @@ import { formOf, teamsInGameweek } from "../../convex/table/standings";
 import { gameNumberAt, gameScore } from "../../convex/table/teamGames";
 import { FIRST_RULES } from "../../convex/rules/firstRules";
 import { previewLatestMail, previewMail } from "../mail/preview";
-import { previewChanceOf, previewSquad, previewStarterCodes } from "../myTeam/tactics/preview";
+import { previewSquad, previewStarterCodes } from "../myTeam/tactics/preview";
 import { previewGameweek, previewTeamNames } from "../shared/preview";
 import { previewLeagueTable, previewScored } from "../table/preview";
 import { previewIdOf, previewOpponent, previewOpponentOf, previewSchedule, previewSeason } from "../shared/previewDraw";
@@ -65,10 +65,12 @@ const deadline = deadlineOf(current.gameweek);
 const following = schedule.find(({ gameweek }) => gameweek > current.gameweek);
 const nextDeadline = following === undefined ? null : { gameweek: following.gameweek, deadline: deadlineOf(following.gameweek) };
 
-/** The reader's own panels (#1976): Tactics' squad, its news and its lineup, made-up claims, and
+/** The reader's own panels (#1976): Tactics' squad, who of it is flagged and its lineup, made-up claims, and
  *  Football's matches this gameweek with one of his players or his opponent's, Scouting's, by the
  *  server's rule (yourGameweek.ts; #2450, #2455). */
-const squadNews = previewSquad.flatMap(({ playerCode, name, news }) => (news === null ? [] : [{ playerCode, name, news, chanceOfPlaying: previewChanceOf(playerCode) }]));
+const squadNews = previewSquad.flatMap(({ playerCode, name, availability, availabilityReason }) =>
+  availability === "available" ? [] : [{ playerCode, name, availability, availabilityReason }],
+);
 const startersOf = new Set(previewStarterCodes);
 /** Its flagged starters, each with his club's Football match this gameweek, which leaves him out of
  *  Your lineup once it has kicked off, as the server's (#2466). */

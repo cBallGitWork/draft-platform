@@ -8,7 +8,7 @@ import type { CategoryWhy, Cut, PricedBy, SlotValue } from "../../../convex/scor
 import { figureWords } from "../../../convex/shared/numberWords";
 import { STARS_WINDOW } from "../../../convex/stars/stars";
 import type { Result } from "../../../convex/table/standings";
-import { AREA_PLAYER_WORDS, listSeparator, notHeldLabel, notYetWords, signedWords } from "../words";
+import { AREA_PLAYER_WORDS, listSeparator, notYetWords, signedWords } from "../words";
 import { weekdayTimeWords } from "../when/words";
 
 /** Between the two sides of a match or a fixture: "Hull City v Everton". */
@@ -18,9 +18,6 @@ export const homeWords = "(H)";
 export const awayWords = "(A)";
 /** A match as its cell shows it: "CHE (H)". */
 export const nextFixtureShort = (opponentCode: string, home: boolean) => `${opponentCode} ${home ? homeWords : awayWords}`;
-/** A status chip after a name, until it is settled which FPL statuses each chip reads (to-grill:
- *  Status chips' data). Only a player FPL holds a doubt about gets one. */
-export const statusNotSettledLabel = notHeldLabel("Status");
 /** A match cell waits for fixture difficulty (to-grill: Where fixture difficulty comes from). */
 export const difficultyNotRatedWords = `difficulty ${notYetWords}`;
 /** A match's or a fixture's score, the first side's then the other's: "2–1", or a matchup's

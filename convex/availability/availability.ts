@@ -2,6 +2,7 @@ import { v, type Infer } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import { mutation, query, type QueryCtx } from "../_generated/server";
 import { adminOf } from "../shared/leagueAccess";
+import { availabilityFrom, settingOf } from "../shared/playerAvailability";
 import { clubByCode, heldPlayerByCode } from "../shared/players";
 import { positionsNow, type PositionsNow } from "../positions/playerPositions";
 import { EVERY_LEAGUE } from "../positions/positionSettings";
@@ -10,35 +11,8 @@ import { availability, position } from "../schema";
 // A player's availability (spec/06, Availability): out, doubtful or available, our own, so it
 // scales past the Premier League. The feed fills it through the football layer (Sportmonks' open
 // injuries and suspensions: football/sportmonks/sportmonks.ts), and the admin can set it by hand over the
-// feed, then clear it back (spec/15: the admin always has the option). The auto team reads only
-// `availabilityOf` (spec/09).
-
-export type Availability = Infer<typeof availability>;
-
-/** What a feed sends with no flag on him, and what a row from before availability holds until the
- *  next football sync fills it. */
-const UNFLAGGED: Availability = "available";
-
-interface PlayerAvailability {
-  /** What counts: the admin's, if he has set one, else the feed's. */
-  availability: Availability;
-  feed: Availability;
-  /** The admin's, or null while he has set none. */
-  set: Availability | null;
-}
-
-/** His availability now. A player the football sync doesn't hold is data gone wrong, so it throws. */
-export async function availabilityOf(ctx: QueryCtx, code: number): Promise<PlayerAvailability> {
-  const player = await heldPlayerByCode(ctx, code, `No player with code ${code} is held, so he has no availability`);
-  return availabilityFrom(player, await settingOf(ctx, code));
-}
-
-/** His availability from his row and the admin's setting for him, null for none. */
-function availabilityFrom(player: Pick<Doc<"players">, "availability">, setting: Pick<Doc<"availabilitySettings">, "availability"> | null): PlayerAvailability {
-  const feed = player.availability ?? UNFLAGGED;
-  const set = setting?.availability ?? null;
-  return { availability: set ?? feed, feed, set };
-}
+// feed, then clear it back (spec/15: the admin always has the option). This is the admin's side; what
+// every feature reads is shared/playerAvailability.ts.
 
 /** A player as the admin dashboard's Availability tab shows him (the approved auto-team picture):
  *  his name, club and positions, what the feed says and what the admin set, null for none. */
@@ -106,10 +80,3 @@ export const set = mutation({
     return null;
   },
 });
-
-function settingOf(ctx: QueryCtx, code: number) {
-  return ctx.db
-    .query("availabilitySettings")
-    .withIndex("by_code", (q) => q.eq("code", code))
-    .unique();
-}

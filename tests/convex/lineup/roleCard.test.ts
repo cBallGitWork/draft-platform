@@ -30,7 +30,7 @@ const BACK_THREE: Cell[] = [ATTACK, { area: "defence", lane: "leftCentre" }, CEN
 const SET = { ...structuredClone(EXAMPLE_SET), roles: [pricedRole("poacher", "goals_scored", 1), pricedRole("falseNine", "assists", 2)] } as StoredScoringSet;
 
 /** An Arsenal striker who joined from Chelsea: his first match was Chelsea's. */
-const FORWARD = { code: 1003, name: "Forward", fullName: "Forward", clubCode: ARSENAL.code, news: "", chanceOfPlaying: null, positions: ["ST" as const] };
+const FORWARD = { code: 1003, name: "Forward", fullName: "Forward", clubCode: ARSENAL.code, positions: ["ST" as const] };
 
 /** Seven matches a week apart, gameweeks 1 to 7, the newest last: Arsenal at home to Coventry but
  *  the first, Chelsea at home to Coventry. */

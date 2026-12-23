@@ -104,7 +104,7 @@ test("a player's new injury updates his row, out with its name and his expected 
   const outcome = await syncWith(t, injured);
 
   expect(outcome).toMatchObject({ ok: true, players: { inserted: 0, updated: 1 } });
-  expect((await held(t)).players.find((player) => player.code === SAKA)).toMatchObject({ news: "Hamstring injury - Expected back 22 Nov", availability: "out" }); // one-home-ok: worked out from the feed, not the preview's
+  expect((await held(t)).players.find((player) => player.code === SAKA)).toMatchObject({ availabilityReason: "Hamstring injury - Expected back 22 Nov", availability: "out" }); // one-home-ok: worked out from the feed, not the preview's
 });
 
 test("a rescheduled match and its moved deadline are updated in their own rows", async () => {

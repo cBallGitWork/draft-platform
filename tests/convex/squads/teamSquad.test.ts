@@ -1,3 +1,4 @@
+import { availabilityIs } from "../../support/convex/lineupSquad.harness";
 import { beforeEach, describe, expect, test } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
@@ -150,13 +151,13 @@ describe("the rows", () => {
     expect((await rowOf(PALMER.code)).nextFixtures.map(({ gameweek }) => gameweek)).toEqual([3]);
   });
 
-  test("give FPL's news on him and its chance he plays, or none", async () => {
-    await t.run(async (ctx) => {
-      const row = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", SAKA.code)).unique())!;
-      await ctx.db.patch("players", row._id, { news: "Knock - 75% chance of playing", chanceOfPlaying: 75 });
-    });
-    expect(await rowOf(SAKA.code)).toMatchObject({ news: "Knock - 75% chance of playing", chanceOfPlaying: 75 });
-    expect(await rowOf(RAYA.code)).toMatchObject({ news: null, chanceOfPlaying: null });
+  test("S05.58: say whether he can play and why not, the admin's setting over the feed's", async () => {
+    await availabilityIs(t, SAKA.code, "out", "Red Card Suspension");
+    expect(await rowOf(SAKA.code)).toMatchObject({ availability: "out", availabilityReason: "Red Card Suspension" });
+    expect(await rowOf(RAYA.code)).toMatchObject({ availability: "available", availabilityReason: null });
+
+    await t.run((ctx) => ctx.db.insert("availabilitySettings", { code: RAYA.code, availability: "doubtful" }));
+    expect(await rowOf(RAYA.code)).toMatchObject({ availability: "doubtful", availabilityReason: null });
   });
 
   test("give the most players the league's rules let a squad hold", async () => {

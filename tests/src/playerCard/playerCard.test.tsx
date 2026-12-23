@@ -1,7 +1,7 @@
 // A player's card (#381, #1027; spec/12 The player card, laid out to its approved picture): its own
 // page with Back, opened from a player's name on Scouting and the squads page, by anyone in the
 // league; his head with who he is, who owns him, his figures and the actions that follow who he
-// is, FPL's news, last season's line and his club's next fixtures, and the placeholders that keep
+// is, whether he can play, last season's line and his club's next fixtures, and the placeholders that keep
 // their places. This season's matches are season.test.tsx's; the shortlist's own tests are in
 // tests/src/scouting/shortlist/shortlist.test.tsx.
 
@@ -19,7 +19,6 @@ import {
   backWords,
   CAPTAIN_TITLE,
   captainLabel,
-  chanceWords,
   hintNotHeldShown,
   clubNumberLabel,
   dropWords,
@@ -121,7 +120,7 @@ describe("reaching it", () => {
 });
 
 describe("the card", () => {
-  it("names his club, positions and owner, and FPL's news, which says his chance of playing itself", async () => {
+  it("names his club, positions and owner, and why he is out", async () => {
     openCard();
     const head = await headOf();
 
@@ -131,8 +130,8 @@ describe("the card", () => {
     expect(head.getByTitle("Attacking midfielder").textContent).toBe("AM");
     expect(head.getByText("Saka Potatoes")).toBeTruthy();
     const news = within(screen.getByRole("region", { name: NEWS_TITLE }));
-    expect(news.getByText(SAKA.news!)).toBeTruthy();
-    expect(news.queryByText(chanceWords(75))).toBeNull();
+    expect(news.getByText("Out: Hamstring Injury - Expected back 22 Nov")).toBeTruthy(); // one-home-ok: the harness's reason in the card's words
+    expect(head.getByTitle("Out: Hamstring Injury - Expected back 22 Nov")).toBeTruthy(); // one-home-ok: as above
   });
 
   it("his shirt carries his club number, named as his club's (#1496)", async () => {
@@ -151,12 +150,15 @@ describe("the card", () => {
     expect([...document.body.querySelectorAll('[style*="background"]')].filter((el) => el.closest("[data-club-mark]") === null)).toHaveLength(0);
   });
 
-  it("a chance of playing with no news stands alone", async () => {
-    openCard(SAKA, { cards: [{ ...SAKA, news: null }] });
-    expect(within(await screen.findByRole("region", { name: NEWS_TITLE })).getByText(chanceWords(75))).toBeTruthy();
+  it.each([
+    ["suspended", { availability: "out", availabilityReason: "Red Card Suspension" }, "Out: Red Card Suspension"],
+    ["doubtful, set by the admin with no reason sent", { availability: "doubtful", availabilityReason: null }, "Doubtful"],
+  ] as const)("S12.2: says he is %s", async (_what, flag, words) => {
+    openCard(SAKA, { cards: [{ ...SAKA, ...flag }] });
+    expect(within(await screen.findByRole("region", { name: NEWS_TITLE })).getByText(words)).toBeTruthy();
   });
 
-  it("a free agent FPL has no doubt about says so", async () => {
+  it("a free agent who is available says so, with no news", async () => {
     openCard(RICE);
     expect((await headOf(RICE)).getByText(freeAgentWords)).toBeTruthy();
     expect(within(screen.getByRole("region", { name: NEWS_TITLE })).getByText(noNewsWords)).toBeTruthy();

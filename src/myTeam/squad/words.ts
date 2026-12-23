@@ -19,7 +19,6 @@ export {
   nextFixtureLong,
   nextFixtureShort,
   noTeamWords,
-  statusNotSettledLabel,
 } from "../words";
 
 export const SQUAD_TITLE = menuWords.squad;

@@ -5,7 +5,7 @@ import type { Area, Lane } from "../../../convex/lineup/pitch";
 import type { Side } from "../../../convex/lineup/instructions";
 import type { AreaLimit } from "../../../convex/lineup/lineup";
 import { AREA_IN_WORDS, AREA_WORDS, LANE_WORDS } from "../../../convex/lineup/pitchWords";
-import { failedWords, menuWords, notHeldLabel } from "../../shared/words";
+import { failedWords, menuWords, notHeldLabel, withReasonWords } from "../../shared/words";
 import { shownPosition, shownPositions } from "../../../convex/positions/positionTables";
 import { bestRoleExplained, roleFitExplained } from "../../shared/match/words";
 import { timeOfDayWords } from "../../shared/when/words";
@@ -165,7 +165,7 @@ export const LINEUP_CHECK_TITLE = "Line-up check";
 /** A line of the lineup check for each starter out of position (#23; Craig, 6 Nov 2026). */
 export const outOfPositionLineWords = (position: string) => `: out of position at ${shownPosition(position)}`;
 /** A line for each starter with FPL news, the note word for word (Craig, 13 Nov 2026, on #1976). */
-export const newsLineWords = (news: string) => `: ${news}`;
+export const flaggedLineWords = (availability: "out" | "doubtful", reason: string | null) => ` ${withReasonWords(availability, reason)}`;
 /** A line for each area whose starters a lowered or raised league limit leaves outside it, to fix
  *  before the deadline (S03.11; Craig, 2 Dec 2026, on #2788). */
 export const areaLimitLineWords = (area: Area, starting: number, { minimum, maximum }: AreaLimit) =>
