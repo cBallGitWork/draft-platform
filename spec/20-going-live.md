@@ -171,8 +171,9 @@ catching regressions every night.
 - The panel can set a gameweek's deadline to any time; move time on to the next deadline, the next
   waiver run or full time; play a whole gameweek in one click from last season's recorded matches;
   and reset a league to before its draft. `S20.26`
-- The admin seeds a test league on staging with one button: 10 teams, nine bots and his own, with
-  him as commissioner. Bots draft from the rankings, picking at once, and each is on the auto team,
+- The admin seeds a test league on staging with one button: 8 teams, seven bots and his own, with
+  him as commissioner (Craig, 23 Dec 2026: "maybe set the default to an 8 man league with 5 man
+  benches"; it was 10). Bots draft from the rankings, picking at once, and each is on the auto team,
   so it has a lineup every week; they make no trades or claims (Craig, 23 Dec 2026: "Yes, build and
   merge"). `S20.27`
 - On staging, an admin signs in as a bot of a seeded league by picking him from a list, with no

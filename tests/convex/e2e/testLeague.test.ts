@@ -14,7 +14,7 @@ import { asAdmin } from "../../support/convex/positionsSync.harness";
 import { ADMIN, fakeResend, sentToday, signInDeployment, type SentEmail } from "../../support/convex/signIn.harness";
 import { everyJobRuns, everyRow, expectRefused, SLOW_TEST, type TestConvex } from "../../support/convex/test.harness";
 
-// Test mode's test league (spec/20 S20.27; #3087): one button makes nine bots and the admin's own
+// Test mode's test league (spec/20 S20.27; #3087): one button makes seven bots and the admin's own
 // team, the bots on auto-pick and the auto team, and a reset leaves them ready to draft again.
 
 /** One player for each team and a few over, the last ranked first. */
@@ -38,15 +38,15 @@ const onAutoPick = async () => (await draftRows()).flatMap(({ timeouts }) => tim
 const botTeams = async (leagueId: Id<"leagues">) => (await teamsIn(t, leagueId)).filter(({ managerEmail }) => managerEmail !== ADMIN);
 
 describe("seeding a test league", () => {
-  test("S20.27: it holds nine bots and the admin's own team, with him as commissioner", async () => {
+  test("S20.27: it holds seven bots and the admin's own team, with him as commissioner", async () => {
     const { leagueId, name } = await seed();
 
     expect(name).toBe("Test league 23 Dec, 5.05pm");
     expect(await leagueRow(t, leagueId)).toMatchObject({ name, commissionerEmail: ADMIN, maxTeams: TEST_LEAGUE_BOTS + 1 });
     const managers = (await teamsIn(t, leagueId)).map(({ managerEmail }) => managerEmail);
-    expect(managers).toHaveLength(10);
+    expect(managers).toHaveLength(8);
     expect(managers.filter((email) => email === ADMIN)).toHaveLength(1);
-    expect(managers.filter(isTestManager)).toHaveLength(9);
+    expect(managers.filter(isTestManager)).toHaveLength(7);
   });
 
   test("S20.27: every bot is on auto-pick and the auto team, and the admin is on neither", async () => {
