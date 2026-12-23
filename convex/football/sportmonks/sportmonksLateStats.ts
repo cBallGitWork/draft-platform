@@ -1,6 +1,7 @@
 import { v, type Infer } from "convex/values";
 import { internal } from "../../_generated/api";
 import { internalAction, internalMutation, internalQuery, type ActionCtx } from "../../_generated/server";
+import { recordSideMatches, type SideMatchOutcome } from "../../admin/sideRuns";
 import { syncTrigger, type matchStatsSyncFields, type matchSyncOutcome } from "../../schema";
 import { CRON_TRIGGER, cronRunOff, withHeartbeat } from "../../heartbeats/heartbeat";
 import { logFailure, outcomeOf } from "../../shared/errors";
@@ -64,11 +65,14 @@ async function readCompetition(ctx: ActionCtx, token: string, competition: numbe
   let codes: number[] = [];
   let unseenFrom: number | undefined;
   let unseenMoved = false;
+  let teamStats: SideMatchOutcome[] = [];
   const outcome: Outcome = await outcomeOf(LATE_STATS_FAILED_LOG, async () => {
     const due = await ctx.runQuery(internal.stats.matchStatsDue.due, { now: ranAt, competition });
     ({ unseenFrom, unseenMoved } = due);
     codes = due.matches.map(({ fixtureCode }) => fixtureCode);
-    return { ok: true as const, ...(await readMatches(ctx, token, competition, codes, ranAt)) };
+    const { teamStats: stored, ...read } = await readMatches(ctx, token, competition, codes, ranAt);
+    teamStats = stored;
+    return { ok: true as const, ...read };
   });
   if (trigger === CRON_TRIGGER && outcome.ok && codes.length === 0) {
     if (unseenFrom !== undefined && unseenMoved) await ctx.runMutation(internal.stats.matchStats.recordUnseenFrom, { competition, kickoff: unseenFrom });
@@ -77,19 +81,23 @@ async function readCompetition(ctx: ActionCtx, token: string, competition: numbe
   const failed = outcome.ok ? outcome.matches.filter((match) => !match.ok).map(({ fixtureCode }) => fixtureCode) : codes;
   if (failed.length > 0) await delayLivePoints(ctx, failed, ranAt);
   await ctx.runMutation(internal.football.sportmonks.sportmonksLateStats.record, { competition, trigger, ranAt, outcome, unseenFrom });
+  // The matches' team stats are their own feed's row (#1426), which owes none between matches.
+  await recordSideMatches(ctx, ranAt, { teamStats }, false);
 }
 
 /** The matches read in one call (`due` gives a run's worth, well inside one) and each written: one
  *  that fails fails alone, and one Sportmonks has not yet at full time, or calls abandoned or awarded,
- *  waits for a later run, only its score, lineups and events written. */
+ *  waits for a later run, only its score, lineups, events and team stats written. */
 async function readMatches(ctx: ActionCtx, token: string, competition: number, codes: number[], readAt: number) {
   const matches: MatchOutcome[] = [];
   const waiting: number[] = [];
-  if (codes.length === 0) return { matches, waiting };
+  const teamStats: SideMatchOutcome[] = [];
+  if (codes.length === 0) return { matches, waiting, teamStats };
   const { data } = await getData<RawFixture[]>(liveFixturesUrl(codes), token);
   for (const fixtureCode of codes) {
     try {
-      const { score, records } = await storeMatch(ctx, competition, fixtureCode, data, readAt);
+      const { score, records, teamStats: teamStatsRead } = await storeMatch(ctx, competition, fixtureCode, data, readAt);
+      if (teamStatsRead !== null) teamStats.push(teamStatsRead);
       if (records === null || score.state !== "fullTime") {
         waiting.push(fixtureCode);
         continue;
@@ -103,7 +111,7 @@ async function readMatches(ctx: ActionCtx, token: string, competition: number, c
       matches.push({ fixtureCode, ok: false, error: logFailure(`match ${fixtureCode}'s late stats failed`, error) });
     }
   }
-  return { matches, waiting };
+  return { matches, waiting, teamStats };
 }
 
 export const record = internalMutation({

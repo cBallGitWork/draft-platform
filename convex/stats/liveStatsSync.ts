@@ -12,8 +12,8 @@ import { chainedTick, delayLivePoints } from "./liveTicksChained";
 
 // Issue #28: the live poller's tick, run every minute while a match is due and asleep between
 // (#1999, stats/liveTicks.ts). It reads each live match as `matchStatsSync` does, and keeps its
-// score and clock fresh (#49, football/matchScores.ts); its commentary is Sportmonks' tick's alone
-// (#1426), so the two never write the same row. How a failed tick is caught up: ARCHITECTURE.md.
+// score and clock fresh (#49, football/matchScores.ts); its commentary and team stats are Sportmonks'
+// tick's alone (#1426), so the two never write the same row. How a failed tick is caught up: ARCHITECTURE.md.
 
 type Outcome = Infer<typeof liveStatsTickFields.outcome>;
 
@@ -49,14 +49,14 @@ async function recordFailedTick(ctx: ActionCtx, ranAt: number, error: unknown): 
   await ctx.runMutation(internal.stats.liveStats.recordTick, { ranAt, outcome });
 }
 
-/** Each live match read, and the tick's row, then its side reads' rows (#522): its team stats and
- *  threshold steps, owed while a match is live; no read and no row while none is. A tick that
- *  read no match, whole or match by match, leaves those two without a row, so they show late
- *  beside its failure (#824), rather than emailing it three times. */
+/** Each live match read, and the tick's row, then its threshold steps' (#522), owed while a match
+ *  is live; no read and no row while none is. A tick that read no match, whole or match by match,
+ *  leaves them without a row, so they show late beside its failure (#824), rather than emailing it
+ *  twice. */
 async function tickLive(ctx: ActionCtx, ranAt: number, live: DueMatch[]): Promise<void> {
   if (live.length === 0) return;
   let outcome: Outcome;
-  let sides: SideMatches | null = null;
+  let sides: Pick<SideMatches, "thresholdSteps"> | null = null;
   let anyMatchRead = false;
   try {
     const read = await syncDue(ctx, live, ranAt, "live");

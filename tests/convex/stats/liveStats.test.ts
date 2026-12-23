@@ -98,7 +98,6 @@ test("a tick that reads nothing writes no side read's row, so they show late bes
   const { latest } = await tickAt(t, stageTime(30), stagedGw6(30), FPL_BOOTSTRAP_URL);
 
   expect(latest.outcome).toMatchObject({ ok: false });
-  expect(await outcomesOf(t, "teamStats")).toEqual([]);
   expect(await outcomesOf(t, "thresholdSteps")).toEqual([]);
 });
 

@@ -137,7 +137,7 @@ export function winningGoal(goals: readonly Goal[], winner: "home" | "away"): Go
 }
 
 /** The sendings-off: a straight red and a second yellow. */
-const SENT_OFF_TYPES: ReadonlySet<number> = new Set([SM_EVENT_TYPE.redCard, SM_EVENT_TYPE.secondYellow]);
+export const SENT_OFF_TYPES: ReadonlySet<number> = new Set([SM_EVENT_TYPE.redCard, SM_EVENT_TYPE.secondYellow]);
 
 /** How many goals each man's side let in while he was on, by his id, walking the events in the
  *  order they happened: a starter is on from kick-off, a substitute from coming on, until he goes

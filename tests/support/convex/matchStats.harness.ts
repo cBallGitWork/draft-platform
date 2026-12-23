@@ -13,7 +13,6 @@ import {
   plFixturesUrl,
   plFixtureUrl,
   plPlayerStatsUrl,
-  plTeamStatsUrl,
 } from "../../../convex/football/football";
 import { fplStatLines } from "../../../convex/football/fpl/fplLive";
 import { matchRecords } from "../../../convex/stats/matchRecords";
@@ -21,7 +20,7 @@ import { matchSlots, plStatLines } from "../../../convex/football/premierLeague/
 import { PL_IN_PLAY } from "../../../convex/football/premierLeague/premierLeague";
 import type { RawPlCompSeason } from "../../../convex/football/premierLeague/plSeasons";
 import { FULL_STATS, hullEvertonReads, MATCH, recordedGw6, type Gw6Payloads } from "../recorded/gw6.payloads";
-import { recordedCommentary, recordedTeamStats } from "../recorded/commentary.payloads";
+import { recordedCommentary } from "../recorded/commentary.payloads";
 import { PL_THIS_SEASON, plSeasonsBody } from "../recorded/plSeasons.payloads";
 import type { syncTrigger } from "../../../convex/schema";
 import { fakeFetch, freshConvex, type TestConvex } from "./test.harness";
@@ -50,8 +49,8 @@ export const HULL_EVERTON_TEAM_STATS = {
   away: { shots: 15, shotsOnTarget: 7, possession: 65.2, corners: 6, yellowCards: 0, redCards: 0 },
 };
 
-/** Every feed's read for gameweek 6 as recorded, and Hull v Everton's commentary (#43) and team
- *  stats (#45) at full time, which the live tick reads; a URL containing `refuse` answers `REFUSED_STATUS`.
+/** Every feed's read for gameweek 6 as recorded, and Hull v Everton's commentary (#43) at
+ *  full time; a URL containing `refuse` answers `REFUSED_STATUS`.
  *  `seasons` is the Premier League's list of seasons, the recorded one unless given. */
 export function fakeFeeds(payloads: Gw6Payloads, refuse?: string, seasons?: RawPlCompSeason[]) {
   return fakeFetch(gw6Bodies(payloads, seasons), (url) => refuse !== undefined && url.includes(refuse));
@@ -81,7 +80,6 @@ function gw6Bodies(payloads: Gw6Payloads, seasons?: RawPlCompSeason[]) {
     ...payloads.pl.fixtures.map((fixture) => [plFixtureUrl(fixture.id), fixture] as const),
     ...payloads.pl.playerStats.map((read) => [plPlayerStatsUrl(read.player, read.fixture), read.payload] as const),
     [plCommentaryUrl(MATCH.hullEverton.pl), recordedCommentary(MATCH.hullEverton.pl)],
-    [plTeamStatsUrl(MATCH.hullEverton.pl), recordedTeamStats(MATCH.hullEverton.pl)],
   ]);
 }
 

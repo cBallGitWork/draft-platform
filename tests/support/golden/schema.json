@@ -4961,13 +4961,29 @@
               "value": {
                 "shots": {
                   "fieldType": {
-                    "type": "number"
+                    "type": "union",
+                    "value": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "optional": false
                 },
                 "shotsOnTarget": {
                   "fieldType": {
-                    "type": "number"
+                    "type": "union",
+                    "value": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "optional": false
                 },
@@ -4987,19 +5003,43 @@
                 },
                 "corners": {
                   "fieldType": {
-                    "type": "number"
+                    "type": "union",
+                    "value": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "optional": false
                 },
                 "yellowCards": {
                   "fieldType": {
-                    "type": "number"
+                    "type": "union",
+                    "value": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "optional": false
                 },
                 "redCards": {
                   "fieldType": {
-                    "type": "number"
+                    "type": "union",
+                    "value": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "optional": false
                 }
@@ -5013,13 +5053,29 @@
               "value": {
                 "shots": {
                   "fieldType": {
-                    "type": "number"
+                    "type": "union",
+                    "value": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "optional": false
                 },
                 "shotsOnTarget": {
                   "fieldType": {
-                    "type": "number"
+                    "type": "union",
+                    "value": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "optional": false
                 },
@@ -5039,19 +5095,43 @@
                 },
                 "corners": {
                   "fieldType": {
-                    "type": "number"
+                    "type": "union",
+                    "value": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "optional": false
                 },
                 "yellowCards": {
                   "fieldType": {
-                    "type": "number"
+                    "type": "union",
+                    "value": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "optional": false
                 },
                 "redCards": {
                   "fieldType": {
-                    "type": "number"
+                    "type": "union",
+                    "value": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "optional": false
                 }

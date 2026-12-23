@@ -82,10 +82,8 @@ export function stateOfRow({ feed, competitionId, lastRun, lastSuccessAt, lateAf
 function owedSinceOf(feed: Feed, competitionId: number | undefined, { owedSince, liveKickoffs, unlockedFrom }: FeedsOwed): number | null {
   if (feed === "matchStats") return unlockedFrom.find(({ competition }) => competition === competitionId)?.fullTimeAt ?? null;
   if (feed === "liveStats" || feed === "teamSheets") return owedSince[feed];
-  // Each side read runs on a live tick, so it owes one as that tick does: team stats on FPL's, and the
-  // threshold lines on Sportmonks', which looks for the Premier League's alone.
-  if (feed === "teamStats") return owedSince.liveStats;
-  if (feed === "thresholdSteps") return earliestOf(liveKickoffs.filter(inPremierLeague).map((match) => match.kickoff));
+  // These two run on Sportmonks' live tick, so each owes one as it does, for the Premier League's alone.
+  if (feed === "teamStats" || feed === "thresholdSteps") return earliestOf(liveKickoffs.filter(inPremierLeague).map((match) => match.kickoff));
   if (feed === "sportmonksLive") return earliestOf(liveKickoffs.filter((match) => match.competition === competitionId).map((match) => match.kickoff));
   return ALWAYS_OWED;
 }

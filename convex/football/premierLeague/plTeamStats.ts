@@ -1,17 +1,15 @@
 // The five team stats spec/10's match page shows (#45; spec/10, The match page), from the Premier
 // League's `/stats/match/{id}`: which of Opta's names answers each is mapped in
-// docs/pl-commentary.md (Team stats). Pure: `matchTeamStats.ts` reads and stores them.
+// docs/pl-commentary.md (Team stats). No tick reads them now Sportmonks' does (#1426): this goes with
+// that feed (#3459).
 
-import type { Infer } from "convex/values";
 import { SHOTS, SHOTS_ON_TARGET } from "../../scoring/statKeys";
-import type { sideTeamStats } from "../../schema";
+import type { SideTeamStats } from "../matchTeamStats";
 import type { RawPlTeamStats } from "./premierLeague";
 
-/** One side's five, as Opta counts them. A red shown for a second yellow is in `redCards`, and that
+/** Each side's five, as Opta counts them. A red shown for a second yellow is in `redCards`, and that
  *  man's yellows are then out of `yellowCards` (Brentford v Liverpool: three yellows shown, one of
  *  them to the man sent off for a second, and Opta's 2 yellows and 2 reds). */
-export type SideTeamStats = Infer<typeof sideTeamStats>;
-
 export interface TeamStats {
   home: SideTeamStats;
   away: SideTeamStats;

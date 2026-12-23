@@ -148,16 +148,18 @@ export const thresholdStepTables = {
 // Each match's five team stats (#45, spec/10, The match page): one row a match, replaced by each
 // read that changes them, and kept after full time as last read (football/matchTeamStats.ts).
 
-/** One side's five, as `football/premierLeague/plTeamStats.ts` maps them from Opta. */
+/** A team stat; null while it hasn't been sent, which is never a nought. */
+const teamStat = v.union(v.number(), v.null());
+
+/** One side's five, as `football/sportmonks/sportmonksTeamStats.ts` maps them (#1426). */
 export const sideTeamStats = v.object({
-  shots: v.number(),
-  shotsOnTarget: v.number(),
-  /** A share out of 100, to Opta's decimal place (49.4); null while Opta sends none, as in a
-   *  match's first minutes. */
-  possession: v.union(v.number(), v.null()),
-  corners: v.number(),
-  yellowCards: v.number(),
-  redCards: v.number(),
+  shots: teamStat,
+  shotsOnTarget: teamStat,
+  /** A share out of 100. */
+  possession: teamStat,
+  corners: teamStat,
+  yellowCards: teamStat,
+  redCards: teamStat,
 });
 
 export const teamStatsTables = {

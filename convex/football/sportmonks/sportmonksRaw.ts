@@ -99,6 +99,8 @@ export interface RawMetadata {
   type_id: number;
   values?: { confirmed?: boolean | null; home?: string | null; away?: string | null } | null;
 }
+/** One team stat of a match (`statistics`): one side's running total of one type. */
+export interface RawTeamStat { type_id: number; participant_id: number; data?: { value?: unknown } | null }
 export interface RawFixture {
   id: number;
   round_id: number | null;
@@ -113,6 +115,8 @@ export interface RawFixture {
   lineups?: RawLineup[];
   events?: RawEvent[];
   comments?: RawComment[];
+  /** Asked for only by the live read. */
+  statistics?: RawTeamStat[];
   formations?: RawFormation[];
   /** Asked for only by the team sheets read. */
   metadata?: RawMetadata[];

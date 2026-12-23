@@ -98,6 +98,9 @@ recorded matches (543 mentions) were on the sheets and matched (`tests/convex/fo
 
 ## Team stats
 
+Sportmonks' live read gives the match page's five now (#1426, `convex/football/sportmonks/sportmonksTeamStats.ts`);
+this feed's are read only by hand (`football/feeds:commentaryCheck`) until it goes (#3459).
+
 `GET https://footballapi.pulselive.com/football/stats/match/{fixtureId}`, read by `readPlTeamStats`.
 `{entity, data}`: `entity` is the match header, `data` each side's Opta totals keyed by the Premier
 League's team id, as `{M: [{name, value, description, additionalInfo}]}`, the same stat shape as a

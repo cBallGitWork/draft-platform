@@ -48,8 +48,8 @@ Supabase was the runner-up.
 - The stats per player per match, for roles: [docs/pl-match-stats.md](docs/pl-match-stats.md).
 
 **The commentary stream (#37): read live on 23 Oct 2026.** spec/10's commentary stands on the
-Premier League's `/fixtures/{id}/textstream/EN?pageSize=200&sort=desc`; the team stats on
-`/stats/match/{id}`. Neither needs the `Origin` header the premierleague.com site sends (from
+Premier League's `/fixtures/{id}/textstream/EN?pageSize=200&sort=desc`; the team stats came from
+`/stats/match/{id}` until Sportmonks' took over (#1426). Neither needs the `Origin` header the premierleague.com site sends (from
 the Mac, 20 Oct 2026). Each line's `playerIds` are the team sheets' ids, so they map to FPL's
 `code` as the sheets do (`convex/football/premierLeague/plCommentary.ts`). The 28 event types seen and what each line's men are:
 [docs/pl-commentary.md](docs/pl-commentary.md). Four finished matches and one before kickoff are
@@ -114,7 +114,7 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   (`convex/football/footballSync.ts`) the Premier League's rounds, its gameweeks, and the scores. Nothing else goes through it. These read FPL's and the Premier League's own shapes directly, so a paid
   feed would replace them too: the adapters in `convex/football/fpl/` and
   `convex/football/premierLeague/`; in `convex/football/`, `feedIds.ts`, `scoreReads.ts`,
-  `commentary.ts`, `feeds.ts`, `matchCommentary.ts` and `matchTeamStats.ts`;
+  `commentary.ts`, `feeds.ts` and `matchCommentary.ts`;
   `convex/stats/matchStatsSync.ts`, `convex/stats/liveStatsSync.ts` and `convex/stats/matchRecords.ts`;
   and `convex/positions/positionsSync.ts` (by hand only, #1427). Sportmonks replaces both feeds (SPEC, *What it is*);
   until it does, these are what runs.
@@ -179,7 +179,7 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   season, the season's clubs with their squads in one page, the season's schedule), one more per
   50 clubs past the first 50; the live tick makes none with none of its matches on and one a
   minute while any is, all of a round's matches in one `fixtures/multi` read with their lineups,
-  `lineups.details`, events and text commentary, so 60 an hour on the fixture entity at most for each competition
+  `lineups.details`, events, text commentary and team stats, so 60 an hour on the fixture entity at most for each competition
   with a match on, and as many again for the team sheets before Premier League kickoffs, five such well inside its 2,000 and Sportmonks' "no faster than 10 seconds".
   Each catalogue stat's Sportmonks type, or that it has none:
   `convex/football/sportmonks/sportmonksStats.ts`. Each man's stats in each match are worked out from
@@ -255,9 +255,12 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   S10.12) is a row in `livePointsDelays` until the next full read.
   Each tick that found a match live is a row in `liveStatsTicks`, failed or not
   ([docs/pl-match-stats.md](docs/pl-match-stats.md#during-a-match)). Inside: FPL's ~1.8 MB
-  bootstrap and about 40 Premier League reads per match, each tick: its sheets, each named
-  man's stats, and its five team stats (#45) in one read,
-  kept as one row a match in `matchTeamStats` (`convex/football/matchTeamStats.ts`).
+  bootstrap and about 40 Premier League reads per match, each tick: its sheets and each named
+  man's stats.
+  A match's five team stats (#45) are Sportmonks' (#1426, `convex/football/sportmonks/sportmonksTeamStats.ts`):
+  `statistics` in the live read its points come from, so no call more, and in late stats' after full
+  time, kept as one row a match in `matchTeamStats` (`convex/football/matchTeamStats.ts`). The reds
+  are counted from the read's events, and a figure not sent is null, shown as a dash, never 0.
   Team sheets are Sportmonks' (#1426, `convex/football/sportmonks/sportmonksTeamSheets.ts`): in the
   hour before a Premier League kickoff its live tick reads every match due in one `fixtures/multi`
   call a minute, with lineups and metadata, and keeps the lineups as one row a match in
@@ -268,8 +271,8 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   threshold steps, are each a feed of their own (#522; `convex/admin/sideRuns.ts`): a row a run
   with a match to work on, in `teamSheetsRuns`, `teamStatsRuns` and `thresholdStepsRuns`, so
   one failing is "failing" on the feeds page and emails the admin, and is never only a log line.
-  They stay off the tick's row, as they never stop a match's points. The match-stats sync's
-  full-time team stats write a `teamStatsRuns` row too. That is two more rows each live tick,
+  They stay off the tick's row, as they never stop a match's points. Late stats' reads
+  of team stats write a `teamStatsRuns` row too. That is two more rows each live tick,
   however many matches it reads, and one a minute in the hour before a kickoff; none grows with
   leagues or teams, and the run logs' prune clears them as it does the tick's.
   A live read's threshold steps are rows in `thresholdStepReads`, a capped number a row (#871),

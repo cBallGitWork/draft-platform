@@ -18,8 +18,7 @@ import { PL_FULL_TIME, readPlFixture, readPlFixtures, readPlPlayerStats, type Ra
 import { matchStatsSyncFields, syncTrigger, type matchSyncOutcome } from "../schema";
 import { writeScores } from "../football/matchScores";
 import { plScoreRead, readEach, type ScoreReads } from "../football/scoreReads";
-import { syncTeamStats } from "../football/matchTeamStats";
-import { recordSideMatches, type SideMatches, type SideMatchOutcome } from "../admin/sideRuns";
+import type { SideMatches, SideMatchOutcome } from "../admin/sideRuns";
 import { LIVE_TICK_FEEDS } from "./liveTicks";
 import { delayLivePoints } from "./liveTicksChained";
 
@@ -52,7 +51,6 @@ export const run = internalAction({
     const byCron = trigger === CRON_TRIGGER;
     return withHeartbeat(byCron ? "lateStats" : null, async () => {
       const ranAt = Date.now();
-      let teamStats: SideMatchOutcome[] = [];
       let unseenFrom: number | undefined;
       // With nothing due: the kickoff to store, or null when it hasn't moved enough to store.
       let idleStore = undefined as number | null | undefined;
@@ -63,8 +61,7 @@ export const run = internalAction({
           idleStore = due.unseenMoved ? due.unseenFrom : null;
           return { ok: true as const, matches: [], waiting: [] };
         }
-        const { sides, ...read } = await syncDue(ctx, due.matches, ranAt, "wait");
-        teamStats = sides.teamStats;
+        const { sides: _none, ...read } = await syncDue(ctx, due.matches, ranAt, "wait");
         return { ok: true as const, ...read };
       });
       // Every 10 minutes, matches due or not, so either live tick chain that died starts again
@@ -80,8 +77,6 @@ export const run = internalAction({
         return null;
       }
       await ctx.runMutation(internal.stats.matchStats.record, { trigger, ranAt, outcome, unseenFrom });
-      // Only its full-time reads read team stats, and the feed owes none between matches.
-      await recordSideMatches(ctx, ranAt, { teamStats }, false);
       return null;
     }, FEED_SCHEDULES.matchStats.every);
   },
@@ -104,7 +99,7 @@ export async function syncDue(ctx: ActionCtx, due: DueMatch[], readAt: number, b
   const matches: MatchOutcome[] = [];
   const waiting: number[] = [];
   const scores: ScoreReads = { reads: [], problems: [] };
-  const sides: SideMatches = { teamStats: [], thresholdSteps: [] };
+  const sides: Pick<SideMatches, "thresholdSteps"> = { thresholdSteps: [] };
   for (const [gameweek, codes] of byGameweek(due)) {
     let reads: GameweekReads;
     try {
@@ -134,7 +129,6 @@ export async function syncDue(ctx: ActionCtx, due: DueMatch[], readAt: number, b
       matches.push(...failed);
       // The live tick owes each live match a side row, so its failure is on them too (#883).
       if (beforeFullTime === "live") {
-        sides.teamStats.push(...failed);
         sides.thresholdSteps.push(...failed);
         await delayLivePoints(ctx, codes, readAt);
       }
@@ -152,9 +146,6 @@ export async function syncDue(ctx: ActionCtx, due: DueMatch[], readAt: number, b
         matches.push({ fixtureCode, ok: false, error: logFailure(`match ${fixtureCode} failed`, error) });
         if (beforeFullTime === "live") await delayLivePoints(ctx, [fixtureCode], readAt);
       }
-      const listed = reads.listed.get(fixtureCode);
-      // Its five team stats (#45) while it is live, and at full time, apart from its points.
-      if (beforeFullTime === "live" || listed?.status === PL_FULL_TIME) sides.teamStats.push(await syncTeamStats(ctx, fixtureCode, listed));
     }
   }
   return { matches, waiting, scores: await writeDueScores(ctx, readAt, scores), sides };

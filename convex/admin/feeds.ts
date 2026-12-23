@@ -77,7 +77,7 @@ const feedsOwed = v.object({
   /** From when each feed that owes a success only at times owes one (`owedSinceAt`); null while it owes none. */
   owedSince: v.object({ liveStats: nullableTime, teamSheets: nullableTime }),
   /** Each Sportmonks match live now, by its competition's league id: its live tick owes a success
-   *  from the first kickoff, and so, for the Premier League, do the threshold lines. */
+   *  from the first kickoff, and so, for the Premier League, do the team stats and the threshold lines. */
   liveKickoffs: v.array(v.object({ competition: v.number(), kickoff: v.number() })),
   /** The first full time among each competition's matches this season not yet locked, for those with
    *  one: its late stats owe a success from then, as a run with none due writes no row (#2002). */
@@ -196,9 +196,8 @@ async function owedAt(ctx: QueryCtx, now: number): Promise<FeedsOwed> {
   };
 }
 
-/** From when the feeds owed a success only at times owe one (`judgeFeed`): FPL's live tick, and the
- *  team stats it reads, from the first kickoff of the matches live now; the team
- *  sheets from the first due match's hour before kickoff; none of those otherwise. What the others owe:
+/** From when the feeds owed a success only at times owe one (`judgeFeed`): FPL's live tick from the first
+ *  kickoff of the matches live now; the team sheets from the first due match's hour before kickoff; none of those otherwise. What the others owe:
  *  feedState.ts's `owedSinceOf`. */
 async function owedSinceAt(ctx: QueryCtx, now: number): Promise<FeedsOwed["owedSince"]> {
   const liveStats = earliestOf((await liveMatches(ctx, now)).map((match) => match.kickoff));

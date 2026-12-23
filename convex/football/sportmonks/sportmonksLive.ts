@@ -8,7 +8,7 @@ import { afterRunLogged } from "../../admin/feedStatuses";
 import { LIVE_WINDOW_MS } from "../../shared/dueMatches";
 import { inPremierLeague } from "../../shared/competitions";
 import { anyLiveScores } from "../../shared/liveScoreRows";
-import { recordSideMatches, type SideMatchOutcome } from "../../admin/sideRuns";
+import { recordSideMatches, type SideMatches, type SideMatchOutcome } from "../../admin/sideRuns";
 import { takeAllOrThrow } from "../../shared/cappedRead";
 import { statusOf } from "../../stats/matchStats";
 import type { PlayerMatchRecord } from "../../stats/matchRecords";
@@ -22,6 +22,7 @@ import { delayCommentary, syncCommentary } from "../matchCommentary";
 import type { ScoreRead } from "../scoreReads";
 import { commentLines, heldCommentLines } from "./sportmonksCommentLines";
 import { sportmonksCommentaryRead } from "./sportmonksCommentary";
+import { syncTeamStats } from "./sportmonksTeamStats";
 import { stillPlaying, upsertScore } from "../matchScores";
 import { competitionNamed, competitionsHeld } from "./sportmonksSync";
 import { sameValue } from "../../scouting/scoutingPlayers";
@@ -39,7 +40,8 @@ import { chainedTick, delayLivePoints } from "../../stats/liveTicksChained";
 // read, marked delayed (spec/10 `S10.12`). While a Premier League match is on, every league's live
 // gameweek is scored once a tick (table/liveScores.ts), and the first tick with none on clears
 // those rows. A Premier League match's commentary is written from the same read (#1426,
-// sportmonksCommentary.ts), and never stops its points. In the hour before a Premier League match its team sheets are read too, apart, on their
+// sportmonksCommentary.ts), and so are its five team stats, on their own feed's row
+// (sportmonksTeamStats.ts); neither stops its points. In the hour before a Premier League match its team sheets are read too, apart, on their
 // own feed's row (sportmonksTeamSheets.ts, #1426). No match on, no call and no row; otherwise a row a tick for each competition with a
 // match on, each match read or why not, which the feeds page judges and a failure of emails the
 // admin. Where the deployment has no `SPORTMONKS_API_TOKEN` it does nothing.
@@ -118,12 +120,16 @@ export const tick = internalAction({
         // Each competition with a match on is its own row: one the plan refuses fails alone.
         for (const competition of new Set(due.matches.map((match) => match.competition))) {
           const codes = due.matches.filter((match) => match.competition === competition).map(({ fixtureCode }) => fixtureCode);
-          const { outcome, thresholdSteps } = await tickCompetition(ctx, token, competition, codes, ranAt);
+          const { outcome, thresholdSteps, teamStats } = await tickCompetition(ctx, token, competition, codes, ranAt);
           await ctx.runMutation(internal.football.sportmonks.sportmonksLive.recordTick, { competition, ranAt, outcome });
-          // The threshold lines are the Premier League's alone. A tick that read none of its matches
-          // leaves them no row, so they show late beside its failure rather than emailing it twice (#824).
+          // The team stats and the threshold lines are the Premier League's alone. A tick that read none
+          // of its matches leaves them no row, so they show late beside its failure rather than emailing
+          // it twice (#824). A match read whose players' stats alone failed still has its team stats.
           const anyMatchRead = outcome.ok && outcome.matches.some((match) => match.ok);
-          if (inPremierLeague({ competition }) && anyMatchRead) await recordSideMatches(ctx, ranAt, { thresholdSteps }, true);
+          if (inPremierLeague({ competition })) {
+            await recordSideMatches(ctx, ranAt, { teamStats }, false);
+            if (anyMatchRead) await recordSideMatches(ctx, ranAt, { thresholdSteps }, true);
+          }
         }
         await scoreLeagues(ctx, due);
         // After the live matches and apart from them: it never throws, and is on its own feed's row.
@@ -178,7 +184,7 @@ export const readRound = internalAction({
 });
 
 /** One competition's live matches read, `MULTI_FIXTURES_MAX` to a call, and written, with how storing
- *  each one's threshold steps went (#522). The points of each match not read, or not written, stay as
+ *  each one's threshold steps and team stats went (#522). The points of each match not read, or not written, stay as
  *  last read, marked delayed (spec/10 `S10.12`). */
 async function tickCompetition(
   ctx: ActionCtx,
@@ -186,9 +192,10 @@ async function tickCompetition(
   competition: number,
   live: number[],
   ranAt: number,
-): Promise<{ outcome: Infer<typeof sideRunFields.outcome>; thresholdSteps: SideMatchOutcome[] }> {
+): Promise<{ outcome: Infer<typeof sideRunFields.outcome> } & SideMatches> {
   const matches: MatchOutcome[] = [];
   const thresholdSteps: SideMatchOutcome[] = [];
+  const teamStats: SideMatchOutcome[] = [];
   const stored = new Set<number>();
   let outcome: Infer<typeof sideRunFields.outcome>;
   try {
@@ -200,6 +207,7 @@ async function tickCompetition(
         matches.push(written.outcome);
         if (written.stored) stored.add(fixtureCode);
         if (written.thresholdSteps !== null) thresholdSteps.push(written.thresholdSteps);
+        if (written.teamStats !== null) teamStats.push(written.teamStats);
       }
     }
     outcome = { ok: true, matches };
@@ -212,29 +220,31 @@ async function tickCompetition(
   // A match whose players' stats alone failed has its commentary, written before them.
   const unread = live.filter((fixtureCode) => !stored.has(fixtureCode));
   if (inPremierLeague({ competition })) await delayCommentary(ctx, unread, MATCH_NOT_READ, ranAt);
-  return { outcome, thresholdSteps };
+  return { outcome, thresholdSteps, teamStats };
 }
 
 /** Why a match's commentary is delayed when a tick couldn't read the match. */
 export const MATCH_NOT_READ = `${SPORTMONKS}' read of the match failed`;
 
 /** What one match's read did: its outcome on the row, whether the match itself was stored, whatever
- *  became of its players' stats, and how storing its threshold steps went, null where none were
- *  looked for. */
-type MatchWritten = { outcome: MatchOutcome; stored: boolean; thresholdSteps: SideMatchOutcome | null };
+ *  became of its players' stats, and how storing its team stats and its threshold steps went, each
+ *  null where none were looked for. */
+type MatchWritten = { outcome: MatchOutcome; stored: boolean; teamStats: SideMatchOutcome | null; thresholdSteps: SideMatchOutcome | null };
 
 /** One match from a live read, written; a match the read left out, or one it couldn't map, is
  *  that match's failure on the row, and the rest go on. */
 async function writeLiveMatch(ctx: ActionCtx, competition: number, fixtureCode: number, read: RawFixture[], readAt: number): Promise<MatchWritten> {
   let stored = false;
+  let teamStats: SideMatchOutcome | null = null;
   try {
-    const { score, records } = await storeMatch(ctx, competition, fixtureCode, read, readAt);
+    const { score, records, teamStats: teamStatsRead } = await storeMatch(ctx, competition, fixtureCode, read, readAt);
     stored = true;
-    if (records === null) return { outcome: { fixtureCode, ok: true }, stored, thresholdSteps: null };
+    teamStats = teamStatsRead;
+    if (records === null) return { outcome: { fixtureCode, ok: true }, stored, teamStats, thresholdSteps: null };
     const thresholdSteps = await onPlayerStats(() => writePlayerStats(ctx, { competition, score, records: records(), readAt }));
-    return { outcome: { fixtureCode, ok: true }, stored, thresholdSteps };
+    return { outcome: { fixtureCode, ok: true }, stored, teamStats, thresholdSteps };
   } catch (error: unknown) {
-    return { outcome: { fixtureCode, ok: false, error: errorMessage(error) }, stored, thresholdSteps: null };
+    return { outcome: { fixtureCode, ok: false, error: errorMessage(error) }, stored, teamStats, thresholdSteps: null };
   }
 }
 
@@ -244,14 +254,15 @@ async function writeLiveMatch(ctx: ActionCtx, competition: number, fixtureCode: 
  *  Sportmonks calls abandoned or awarded is marked never played first (S05.6, S05.70), and `records`
  *  is null: nobody's stats in it count. One the admin took that mark off is over where it stopped, and
  *  its men have their stats again (S05.46), but no result, nor half-time's unless the second half
- *  began: whether a match cut short gives those is Craig's to say. The live tick's and late stats' alike (sportmonksLateStats.ts). */
+ *  began: whether a match cut short gives those is Craig's to say. `teamStats` is how storing its team stats
+ *  went, null for another competition's than the Premier League. The live tick's and late stats' alike (sportmonksLateStats.ts). */
 export async function storeMatch(
   ctx: ActionCtx,
   competition: number,
   fixtureCode: number,
   read: RawFixture[],
   readAt: number,
-): Promise<{ score: ScoreRead; records: (() => PlayerMatchRecord[]) | null }> {
+): Promise<{ score: ScoreRead; teamStats: SideMatchOutcome | null; records: (() => PlayerMatchRecord[]) | null }> {
   const raw = read.find((match) => match.id === fixtureCode);
   if (raw === undefined) throw new Error(`${SPORTMONKS} sent no match ${fixtureCode}`);
   const called = inPremierLeague({ competition }) ? calledNeverPlayed(raw.state_id) : null;
@@ -269,9 +280,15 @@ export async function storeMatch(
     commentary: match.comments.length > 0,
     readAt,
   });
-  // The match page shows no other competition's (S20.39), so theirs isn't kept.
-  if (inPremierLeague({ competition })) await writeCommentary(ctx, match, { score, ruledAssists, counts: mark !== "marked", readAt });
-  if (mark === "marked") return { score, records: null };
+  // The match page shows no other competition's (S20.39), so theirs aren't kept.
+  let teamStats: SideMatchOutcome | null = null;
+  if (inPremierLeague({ competition })) {
+    // One not yet kicked off, or marked never played, keeps what it holds of both.
+    const counts = mark !== "marked" && score.state !== "upcoming";
+    await writeCommentary(ctx, match, { score, ruledAssists, counts, readAt });
+    teamStats = counts ? await syncTeamStats(ctx, raw) : { fixtureCode, ok: true };
+  }
+  if (mark === "marked") return { score, teamStats, records: null };
   const records = () => {
     const { home, away } = sides(raw);
     return sportmonksPlayerStats({
@@ -285,7 +302,7 @@ export async function storeMatch(
       ruledAssists,
     });
   };
-  return { score, records };
+  return { score, teamStats, records };
 }
 
 /** One match's commentary written from a read of it (`syncCommentary`: it never throws). One not yet
@@ -297,7 +314,7 @@ async function writeCommentary(
 ): Promise<void> {
   const { fixtureCode } = score;
   await syncCommentary(ctx, fixtureCode, readAt, async (clubs) => {
-    if (!counts || score.state === "upcoming") return { lines: null, delayed: null };
+    if (!counts) return { lines: null, delayed: null };
     const said = commentLines(comments, nameById);
     if (said.unread.length > 0) console.warn(`match ${fixtureCode}'s commentary leaves out ${said.unread.length} lines worded a new way: ${said.unread.join(" | ")}`);
     // A read sent with no text commentary takes away none that is held (spec/10 `S10.12`).
