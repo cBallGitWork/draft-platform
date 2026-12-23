@@ -116,7 +116,6 @@ export const STILL_USED_BY_THREE: string[] = [
   "convex/positions/playerPositions",
   "convex/positions/positionSettings",
   "convex/positions/positionTables",
-  "convex/positions/positionWarnings",
   "convex/rules/firstRules",
   "convex/rules/gameMode",
   "convex/rules/leagueRulesShape",

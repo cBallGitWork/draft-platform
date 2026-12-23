@@ -68,6 +68,16 @@ describe("a run", () => {
 });
 
 describe("the letters", () => {
+  test("a won player's new manager hears nothing of a position he lost before he joined (#1615)", async () => {
+    await w.hasLostCentreBack(SAKA);
+    await w.onWaivers([SAKA]);
+    await w.claim(BOB, SAKA);
+    await w.runWaivers();
+
+    expect(await w.squadCodes(w.bobsTeam)).toContain(SAKA);
+    expect(await w.positionWarningsTo(BOB)).toEqual([]);
+  });
+
   test("the league gets one for each claim that succeeds; a failed one goes only to its manager, saying why", async () => {
     await w.onWaivers([SAKA, PALMER]);
     await w.claim(ANN, SAKA);

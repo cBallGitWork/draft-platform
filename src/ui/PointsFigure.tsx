@@ -1,4 +1,4 @@
-import { figureWords, noFigureWords } from "./words";
+import { figureWords, noFigureWords } from "../shared/words";
 
 /** A player's points figure: "—", saying why on hover (`why`), while none is priced. Drawn as the
  *  element its place needs: a table's cell, a fact's value or a span. */

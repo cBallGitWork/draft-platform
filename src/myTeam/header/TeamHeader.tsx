@@ -7,7 +7,7 @@ import { BYE } from "../../../convex/table/teamGames";
 import { matchupLink } from "../../matchup/paths";
 import { useMinute } from "../../shared/useMinute";
 import { NextGlyph } from "../../ui/MoreLink";
-import { PageSection, PanelNote } from "../../ui/Panel";
+import { PageSection } from "../../ui/Panel";
 import type { MyTeamSeam } from "../seam";
 import { AutoTeamSwitch } from "./AutoTeamSwitch";
 import { FormChips } from "../../ui/FormChips";
@@ -27,7 +27,6 @@ import {
   meterListLabel,
   noDeadlineWords,
   noFigureWords,
-  noTeamWords,
   moreAwardsWords,
   placeWords,
   pointsShort,
@@ -61,20 +60,11 @@ export function TeamPage({ league, teamName, seam, children }: { league: LeagueS
   );
 }
 
-/** A tab's page for a viewer who runs no team in the league: its title, and saying so. */
-export function NoTeam({ title }: { title: string }) {
-  return (
-    <PageSection title={title} className="bg-panel">
-      <PanelNote>{noTeamWords}</PanelNote>
-    </PageSection>
-  );
-}
-
 /** One reading: its head over its value, ruled off from the one before. */
 function Meter({ head, children }: { head: string; children: ReactNode }) {
   return (
     <div className="flex flex-col border-l border-plate-rule px-3">
-      <dt className="text-soft">{head}</dt>
+      <dt className="text-soft dark-ink:text-inherit">{head}</dt>
       <dd className="text-lead font-semibold">{children}</dd>
     </div>
   );
@@ -100,7 +90,7 @@ export function AwardsMeter({ months }: { months: readonly string[] | undefined 
           </span>
         ))}
         {more > 0 && (
-          <button type="button" onClick={() => setOpen(true)} className="min-h-tap text-left text-soft lg:min-h-0">
+          <button type="button" onClick={() => setOpen(true)} className="min-h-tap text-left text-soft dark-ink:text-inherit lg:min-h-0">
             {moreAwardsWords(more)}
           </button>
         )}
@@ -124,12 +114,12 @@ function TeamMeters({ league, teamName, seam }: { league: LeagueSummary; teamNam
       {open !== null && (
         <Meter head={deadlineHead(open.gameweek)}>
           {open.deadline === null ? (
-            <span title={noDeadlineWords(open.gameweek)} className="text-muted">
+            <span title={noDeadlineWords(open.gameweek)} className="text-muted dark-ink:text-inherit">
               {noFigureWords}
             </span>
           ) : (
             <>
-              {whenWords(open.deadline)} <span className="text-derived">{countdownWords(open.deadline - now)}</span>
+              {whenWords(open.deadline)} <span className="text-derived dark-ink:text-inherit">{countdownWords(open.deadline - now)}</span>
             </>
           )}
         </Meter>
@@ -147,7 +137,7 @@ function TeamMeters({ league, teamName, seam }: { league: LeagueSummary; teamNam
       )}
       {standing !== null && (
         <Meter head={tableHead}>
-          {placeWords(standing.place)}, <span className="text-figure">{pointsShort(standing.points)}</span>
+          {placeWords(standing.place)}, <span className="text-figure dark-ink:text-inherit">{pointsShort(standing.points)}</span>
         </Meter>
       )}
       <AwardsMeter months={awards} />
@@ -161,7 +151,7 @@ function TeamMeters({ league, teamName, seam }: { league: LeagueSummary; teamNam
 /** The team's opponents in the gameweek, each opening its own matchup: both in a gameweek of two
  *  games (#849; Craig, 6 Nov 2026), and "—" where it has none, before the fixtures are drawn. */
 function Opponents({ games, teamId }: { games: readonly TeamGame[]; teamId: Standing["teamId"] }) {
-  if (games.length === 0) return <span className="text-muted">{noFigureWords}</span>;
+  if (games.length === 0) return <span className="text-muted dark-ink:text-inherit">{noFigureWords}</span>;
   return (
     <span className="flex flex-wrap gap-x-3">
       {games.map((game, index) => (
@@ -175,9 +165,9 @@ function Opponents({ games, teamId }: { games: readonly TeamGame[]; teamId: Stan
  *  Type); a bye has none. The band's and the Tactics tab's GW opponent widget's. */
 export function OpponentLink({ game, teamId }: { game: TeamGame; teamId: Standing["teamId"] }) {
   const name = againstWords(game.against);
-  if (game.against.kind === BYE) return <span className="text-muted">{name}</span>;
+  if (game.against.kind === BYE) return <span className="text-muted dark-ink:text-inherit">{name}</span>;
   return (
-    <Link {...matchupLink(teamId, game.gameweek, game.game)} className="inline-flex min-h-tap items-center gap-1 display-face lg:min-h-0">
+    <Link {...matchupLink(teamId, game.gameweek, game.game)} className="inline-flex min-h-tap items-center gap-1 display-face dark-ink:text-inherit lg:min-h-0">
       {name}
       <NextGlyph />
     </Link>
@@ -191,15 +181,15 @@ function LastMeter({ standing: { last, lastPoints }, mode }: { standing: Standin
     return (
       <Meter head={gameweekShort(last.gameweek)}>
         {lastGameWords({ ...last, score: last.score }, mode)}
-        {last.score.provisional && <span className="ml-1 text-derived">{liveWords}</span>}
+        {last.score.provisional && <span className="ml-1 text-derived dark-ink:text-inherit">{liveWords}</span>}
       </Meter>
     );
   }
   if (lastPoints === null) return null;
   return (
     <Meter head={gameweekShort(lastPoints.gameweek)}>
-      <span className="text-figure">{pointsShort(lastPoints.points)}</span>
-      {lastPoints.provisional && <span className="ml-1 text-derived">{liveWords}</span>}
+      <span className="text-figure dark-ink:text-inherit">{pointsShort(lastPoints.points)}</span>
+      {lastPoints.provisional && <span className="ml-1 text-derived dark-ink:text-inherit">{liveWords}</span>}
     </Meter>
   );
 }

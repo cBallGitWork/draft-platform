@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { lineupProblems, namedCodes, STARTER_COUNT, type AreaLimit, type LineupProblem, type LineupRules } from "../../../../convex/lineup/lineup";
+import { lineupProblems, namedCodes, NOT_CLASSIC, STARTER_COUNT, type AreaLimit, type LineupProblem, type RulesInMode } from "../../../../convex/lineup/lineup";
 import { problemWords } from "../../../../convex/lineup/lineupWords";
 import { AREAS, areasOf, cellsOf, LANES, playsCell, positionOfSlot, type Area, type Cell } from "../../../../convex/lineup/pitch";
 import { everyRoleOf } from "../../../../convex/lineup/roles";
@@ -38,7 +38,7 @@ type Draw = (count: number) => number;
 
 /** A league's rules: some of the first presets, at least one, and area limits that hold every one
  *  of them (leagueRulesCheck.ts refuses a preset outside them), widened by a draw. */
-function drawnRules(draw: Draw): LineupRules & { presets: readonly Preset[] } {
+function drawnRules(draw: Draw): RulesInMode & { presets: readonly Preset[] } {
   const kept = FIRST_PRESETS.filter(() => draw(2) === 0);
   const presets = kept.length > 0 ? kept : [drawnFrom(draw, FIRST_PRESETS)];
   const counts = (area: Area) => presets.map(({ cells }) => cells.filter((cell) => cell.area === area).length);
@@ -46,7 +46,7 @@ function drawnRules(draw: Draw): LineupRules & { presets: readonly Preset[] } {
     minimum: Math.max(0, Math.min(...counts(area)) - draw(2)),
     maximum: Math.min(LANES.length, Math.max(...counts(area)) + draw(2)),
   });
-  return { presets, areaLimits: Object.fromEntries(AREAS.map((area) => [area, limit(area)])) as LineupRules["areaLimits"] };
+  return { presets, areaLimits: Object.fromEntries(AREAS.map((area) => [area, limit(area)])) as RulesInMode["areaLimits"], mode: NOT_CLASSIC };
 }
 
 /** Stars for every role in every area his positions play, each drawn, "?" and "—" among them. */

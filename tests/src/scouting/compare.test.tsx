@@ -127,6 +127,15 @@ describe("comparing two players", () => {
     expect(app.scouting.useComparison.mock.lastCall![1]).toBeNull();
   });
 
+  it("a row clicked while two are compared drops the comparison and opens his panel", async () => {
+    await openToCompare();
+    await compare("Saka", "Palmer");
+    await userEvent.click(rowOf("Rice"));
+    expect(rowOf("Rice").getAttribute("aria-current")).toBe("true");
+    expect(screen.queryByRole("region", { name: COMPARE_TITLE })).toBeNull();
+    expect(screen.getByRole("button", { name: compareWithAnotherWords })).toBeTruthy();
+  });
+
   it("the comparison stays while a filter hides one of them", async () => {
     const app = await openToCompare();
     await compare("Saka", "Palmer");

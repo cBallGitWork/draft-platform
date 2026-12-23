@@ -4,10 +4,9 @@
 // matches in the gameweek being picked are his opponents: two in a double gameweek, none in a
 // blank one.
 //
-// The opponents are the Squad tab's next NEXT_MATCHES_SHOWN matches (teamSquad.ts) kept to this
-// gameweek, so they hold only while it is the next one to be picked, as the Tactics tab's open
-// gameweek always is. One gap is left: a club with two matches of the gameweek under way still to
-// play and a double next would show one of the two.
+// The opponents are read from the Squad tab's schedule (squadSchedule.ts), which holds every match
+// of the gameweeks from the one being picked for, those with no kickoff time too. It leaves out a
+// gameweek the league doesn't play.
 
 import { positionOfSlot, slotLabelOf, type Cell, type SlotLabel, type SlotPosition } from "../../../../convex/lineup/pitch";
 import { roleIn } from "../../../../convex/lineup/roles";
@@ -16,7 +15,7 @@ import type { Stars } from "../../../../convex/stars/starsShape";
 import type { SquadRow } from "../../../../convex/squads/teamSquad";
 import type { SquadMember } from "../lineupEdits";
 
-export type Opponent = SquadRow["nextFixtures"][number];
+export type Opponent = SquadRow["schedule"][number];
 
 export interface PitchChip {
   /** The position his slot stands for, whose area colours the chip. */
@@ -27,7 +26,7 @@ export interface PitchChip {
   shortName: string;
   roleName: string;
   stars: Stars;
-  /** His club's matches in this gameweek, soonest first; undefined while they load. */
+  /** His club's matches in this gameweek, soonest first, any with no kickoff time last; undefined while they load. */
   opponents: readonly Opponent[] | undefined;
 }
 
@@ -44,7 +43,7 @@ export function pitchChipOf({
   cell: Cell;
   role: string | undefined;
   player: Pick<SquadMember, "stars">;
-  season: Pick<SquadRow, "nextFixtures"> | null | undefined;
+  season: Pick<SquadRow, "schedule"> | null | undefined;
   gameweek: number;
 }): PitchChip {
   const played = roleIn(cell, role);
@@ -54,6 +53,6 @@ export function pitchChipOf({
     shortName: played.shortName,
     roleName: played.name,
     stars: starsIn(cell, played.key, player.stars),
-    opponents: season === undefined ? undefined : (season?.nextFixtures ?? []).filter((match) => match.gameweek === gameweek),
+    opponents: season === undefined ? undefined : (season?.schedule ?? []).filter((match) => match.gameweek === gameweek),
   };
 }

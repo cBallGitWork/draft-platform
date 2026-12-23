@@ -5,7 +5,9 @@ import { roleIn, starterLabelOf, type Formation } from "../../../../convex/lineu
 import type { RoleRun } from "../../../../convex/scoring/scoringSet";
 import { starsIn } from "../../../../convex/stars/bestRole";
 import { NO_DATA, UNSURE } from "../../../../convex/stars/starsShape";
+import { TERM_ENTRIES } from "../../../guide/paths";
 import { POSITION_NAMES } from "../../../shared/words";
+import { GuideTerm } from "../../../ui/GuideTerm";
 import { CloseButton, Loading } from "../../../ui/Panel";
 import { Placeholder } from "../../../ui/Placeholder";
 import { PositionChip } from "../../../ui/PositionChip";
@@ -147,7 +149,7 @@ function RolesTable({
         </h3>
         {played > 0 && (
           <span className="ml-auto">
-            <span className="text-soft">{basePointsHead(played)}</span> <span className="font-bold text-figure">{figureWords(baseOf(card.matches))}</span>
+            <GuideTerm entry={TERM_ENTRIES.statPoints} className="text-soft">{basePointsHead(played)}</GuideTerm> <span className="font-bold text-figure">{figureWords(baseOf(card.matches))}</span>
           </span>
         )}
       </div>

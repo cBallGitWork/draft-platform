@@ -25,11 +25,11 @@ import {
 } from "../../../../src/myTeam/tactics/formationWindow/words";
 import { allFormationsWords, presetLabel, presetsWords, rolesLostWords, savePresetWords } from "../../../../src/myTeam/tactics/words";
 import { sameCell } from "../../../../convex/lineup/pitch";
+import { presetCells } from "../../../support/convex/lineup.harness";
 import { league } from "../../../support/src/shell.harness";
 import { OPEN_PICKED, openTactics } from "../../../support/src/tactics.harness";
 import { IN_A_442, openedPitch } from "../../../support/src/tacticsScreen.harness";
 
-const presetCells = (name: string) => FIRST_RULES.presets.find((preset) => preset.name === name)!.cells;
 /** A plan on the preset, each slot on the last role it offers there, or `role` where given. */
 const planOn = (name: string, preset: string, role?: (cell: (typeof FIRST_RULES.presets)[number]["cells"][number]) => string | undefined): Plan => ({
   name,
