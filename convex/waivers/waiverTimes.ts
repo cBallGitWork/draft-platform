@@ -12,6 +12,14 @@ import { DAY_MS, HOUR_MS, MINUTE_MS, WEEK_MS } from "../shared/time";
 
 type WaiverRun = LeagueRules["waivers"]["runs"][number];
 
+/** How often the cron looks for a league whose run time has come: Claude's choice, so a run is at
+ *  most this late. */
+export const WAIVER_CHECK_EVERY = { minutes: 5 } as const;
+export const CHECK_MS = WAIVER_CHECK_EVERY.minutes * MINUTE_MS;
+
+/** A league that has never run waivers runs one only if its time came within this of now. */
+export const FIRST_RUN_WITHIN_MS = 2 * CHECK_MS;
+
 /** The weekdays in Date's own order, Sunday first. */
 export const DATE_DAYS: readonly WaiverRun["day"][] = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 

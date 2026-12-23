@@ -1,11 +1,13 @@
 import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
-import { earliestOf, type LeagueDeadlines } from "../gameweeks/deadline";
+import { earliestOf, latestOf, type LeagueDeadlines } from "../gameweeks/deadline";
 import { gameweekUnderWay } from "../gameweeks/gameweekEnd";
-import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
+import { gameweekStartsOf } from "../gameweeks/gameweekStarts";
+import { leagueDeadlines, scheduledMatches } from "../gameweeks/leagueDeadlines";
 import { begunNow, seasonRules, type SeasonRules } from "../rules/rulesHistory";
 import { memberOf } from "../shared/leagueAccess";
+import { waiverOrderRow } from "./orderSwitch";
 import { heldWaiverClock, lockCandidates, nextRunAt, type HeldWaiverClock, type LockedRunTimes, type RunTimes } from "./runsAhead";
 
 // What the waiver runs still to come are told by (#2008): Scouting's list, the pending claims and
@@ -39,7 +41,7 @@ function changesOf<Part extends "order" | "runs">(season: SeasonRules, deadlines
 }
 
 /** The clock's times League home sends too (runsAhead.ts's `LockedRunTimes`). */
-export const runTimes = heldWaiverClock.pick("runs", "laterRuns", "gameweeks", "underWay");
+export const runTimes = heldWaiverClock.pick("runs", "laterRuns", "gameweeks", "underWay", "ranAt", "delayedRun");
 
 /** The league's waiver run times, those in force now and those a change brings in later (S03.11,
  *  S08.34), with its `season` rules and `deadlines` read. */
@@ -56,14 +58,22 @@ async function underWayAmong(ctx: QueryCtx, gameweeks: readonly number[]): Promi
   return gameweeks.filter((_, index) => underWay[index]);
 }
 
-/** `runTimesOf` with which gameweeks are under way, for League home, whose read takes no hour: of the
- *  latest begun and the one after it, which is the latest begun for the moment between its deadline
- *  and that being recorded, when the read runs again. */
+/** The run times of the league's last run, made or skipped, and of one still failing; null for none. */
+async function lastRunOf(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Pick<HeldWaiverClock, "ranAt" | "delayedRun">> {
+  const held = await waiverOrderRow(ctx, leagueId);
+  return { ranAt: held?.ranAt ?? null, delayedRun: held?.delayedRun ?? null };
+}
+
+/** `runTimesOf` with which gameweeks are under way and the last run, for League home, whose read takes
+ *  no hour: of the latest begun and the one after it, which is the latest begun for the moment
+ *  between its deadline and that being recorded, when the read runs again. A league made mid-season
+ *  has none recorded until the next football sync, so one that has kicked off counts as begun too. */
 export async function homeRunTimesOf(ctx: QueryCtx, leagueId: Id<"leagues">, season: SeasonRules, deadlines: LeagueDeadlines): Promise<LockedRunTimes> {
-  const begun = await begunNow(ctx, leagueId);
+  const kickedOff = (await gameweekStartsOf(ctx, await scheduledMatches(ctx))).keys();
+  const begun = latestOf([await begunNow(ctx, leagueId), ...kickedOff].filter((gameweek) => gameweek !== null));
   const next = earliestOf([...deadlines].flatMap(([gameweek, deadline]) => (deadline !== null && gameweek > (begun ?? 0) ? [gameweek] : [])));
   const candidates = [begun, next].filter((gameweek) => gameweek !== null);
-  return { ...(await runTimesOf(ctx, leagueId, season, deadlines)), underWay: await underWayAmong(ctx, candidates) };
+  return { ...(await runTimesOf(ctx, leagueId, season, deadlines)), underWay: await underWayAmong(ctx, candidates), ...(await lastRunOf(ctx, leagueId)) };
 }
 
 /** The league's next waiver run from `now`, or null with no runs (`nextRunAt`): test mode's. */
@@ -76,5 +86,5 @@ export async function nextRunOf(ctx: QueryCtx, leagueId: Id<"leagues">, now: num
 export async function waiverClockOf(ctx: QueryCtx, leagueId: Id<"leagues">, season: SeasonRules, deadlines: LeagueDeadlines, hour: number): Promise<HeldWaiverClock> {
   const orders = changesOf(season, deadlines, "order").map(({ since, rule }) => ({ since, order: rule }));
   const underWay = await underWayAmong(ctx, lockCandidates(deadlines, hour));
-  return { ...(await runTimesOf(ctx, leagueId, season, deadlines)), underWay, orders };
+  return { ...(await runTimesOf(ctx, leagueId, season, deadlines)), underWay, ...(await lastRunOf(ctx, leagueId)), orders };
 }

@@ -18,7 +18,7 @@ vi.mock("convex/react", async () =>
 
 const CLAIM = { claimId: "claim", teamId: "team", teamName: "Team 1", yours: true, claim: { playerCode: 7 }, drop: null };
 
-test("pending claims are read with no minute, each with the run that can first take its player judged at the minute, null once he is off waivers (S08.14)", () => {
+test("pending claims are read with no minute, each with the run that can first take its player judged at the minute, or once he is off waivers the next run, which fails it (S08.14)", () => {
   vi.useFakeTimers({ now: WEDNESDAY_NOON });
   convex.pending.mockReturnValue([
     { ...CLAIM, claimableFrom: 0 },
@@ -27,7 +27,7 @@ test("pending claims are read with no minute, each with the run that can first t
   convex.clock.mockReturnValue(GAMEWEEK_12_CLOCK);
   expect(renderHook(() => liveClaims.usePendingClaims(A_LEAGUE_ID)).result.current).toEqual([
     { ...CLAIM, run: THURSDAYS_RUN },
-    { ...CLAIM, claimId: "gone", run: null },
+    { ...CLAIM, claimId: "gone", run: THURSDAYS_RUN },
   ]);
   expect(convex.pending).toHaveBeenLastCalledWith({ leagueId: A_LEAGUE_ID });
   expect(convex.clock).toHaveBeenLastCalledWith({ leagueId: A_LEAGUE_ID, hour: WEDNESDAY_NOON });

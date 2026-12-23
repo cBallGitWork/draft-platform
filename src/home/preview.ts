@@ -95,6 +95,8 @@ const yours: LeagueHome["yours"] = {
   laterWaiverRuns: [],
   deadlines: [],
   underWay: [],
+  waiversRanAt: null,
+  delayedWaiverRun: null,
   claims: 2,
   premierLeague,
 };

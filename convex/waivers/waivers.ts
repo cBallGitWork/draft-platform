@@ -10,7 +10,7 @@ import { heldOrNot, placeOf, squadOf } from "../squads/squadPlace";
 import { heldInReview } from "../trades/tradeClose";
 import type { RunAhead } from "./runsAhead";
 import { waiversOpenFor } from "./waiverLock";
-import { waiverOrderRow } from "./waiverOrder";
+import { waiverOrderRow } from "./orderSwitch";
 import { dropAndTell, waiverRowOf } from "./waiverPlayers";
 
 // A manager's drop, and a player's waiver state (#1197, spec/08 Waivers and free agency). A drop

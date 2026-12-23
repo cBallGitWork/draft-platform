@@ -66,7 +66,7 @@ export function weekdayTimeWords(at: number): string {
 }
 /** The run that can first take a player, as a claim, the player card, Scouting or League home has it. */
 export type FirstRun = RunAhead | null;
-/** A claim whose player is no longer on waivers, or a league with no run times: no run takes it. */
+/** A claim in a league with no run times: no run takes it. */
 export const noRunWords = "Not settling";
 /** A run, short: "Wed 6pm", or "After GW12's last match". */
 export const firstRunShort = (run: FirstRun) =>

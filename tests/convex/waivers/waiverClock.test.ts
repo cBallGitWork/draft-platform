@@ -63,8 +63,8 @@ test("S08.11 League home's next run is the one the claims are told: may be skipp
   const skippedIfs: (number | null | undefined)[] = [];
   const compareAt = async (now: number) => {
     const { yours } = await leagueHomeOf(caller, w.leagueId, now);
-    const { waiverRuns: runs, laterWaiverRuns: laterRuns, deadlines: gameweeks, underWay } = yours!;
-    const run = firstRunsAt({ runs, laterRuns, gameweeks, underWay }, now)(now);
+    const { waiverRuns: runs, laterWaiverRuns: laterRuns, deadlines: gameweeks, underWay, waiversRanAt: ranAt, delayedWaiverRun: delayedRun } = yours!;
+    const run = firstRunsAt({ runs, laterRuns, gameweeks, underWay, ranAt, delayedRun }, now)(now);
     expect(run, new Date(now).toISOString()).toEqual((await firstRunsOf(caller, w.leagueId, now))(now));
     skippedIfs.push(run?.skippedIf);
   };
@@ -77,6 +77,18 @@ test("S08.11 League home's next run is the one the claims are told: may be skipp
   await w.matchIs(NEXT, "fullTime");
   await compareAt(Date.now());
   expect(skippedIfs).toEqual([NEXT, NEXT, NEXT, null]);
+});
+
+test("S08.11 a league made mid-season, its passed deadlines not recorded yet, is told on League home what the claims are told while a gameweek is under way", async () => {
+  const w = await waiverLeague();
+  await w.t.run((ctx) => ctx.db.insert("clubs", { code: 2, name: "Chelsea", shortName: "CHE" }));
+  await w.matchIs(NEXT - 1, "live");
+  const caller = await actingAs(w.t, ANN);
+  const now = Date.now();
+  const { waiverRuns: runs, laterWaiverRuns: laterRuns, deadlines: gameweeks, underWay, waiversRanAt: ranAt, delayedWaiverRun: delayedRun } = (await leagueHomeOf(caller, w.leagueId, now)).yours!;
+  const run = firstRunsAt({ runs, laterRuns, gameweeks, underWay, ranAt, delayedRun }, now)(now);
+  expect(run?.skippedIf).toBe(NEXT - 1);
+  expect(run).toEqual((await firstRunsOf(caller, w.leagueId, now))(now));
 });
 
 test("every minute of the hours around a deadline shows the waiver order, its runs, the lock and the window from its hour's one read, as a read at that minute shows them, whether the gameweek is under way or over (S08.18, S08.14)", async () => {

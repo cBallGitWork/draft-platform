@@ -85,6 +85,13 @@ describe("the title plate and the deadline strip", () => {
     expect((await boxes())[2]).toBe(`${stripBoxes(locksLabel(9))[2]}After GW9's last match, 2 bids`); // one-home-ok: pins the exact words a manager reads
   });
 
+  it("once a run is made, even in its own minute, the box says when the next one settles", async () => {
+    const runs = [...MONDAY_EIGHT, { day: "tuesday", hour: 9, minute: 0 }] as const;
+    const made = firstRunFrom([...runs], Date.now())!;
+    withHome({ ...inNine, yours: { ...quietYours, waiverRuns: [...runs], waiversRanAt: made, claims: 2 } });
+    expect((await boxes())[2]).toBe(`${stripBoxes(locksLabel(9))[2]}${weekdayTimeWords(firstRunFrom([...runs], made + 1)!)}, 2 bids`);
+  });
+
   it("S08.11 once the gameweek's last match is over, the box says when bids settle", async () => {
     const deadline = Date.now() - DAY_MS;
     withHome({ ...inNine, deadline, yours: { ...quietYours, waiverRuns: [...MONDAY_EIGHT], deadlines: [{ gameweek: 9, deadline }], claims: 2 } });

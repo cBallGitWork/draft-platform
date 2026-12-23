@@ -62,12 +62,14 @@ export const yourGameweek = v.object({
    *  its flagged starters in the pitch's order. */
   lineup: v.union(v.null(), v.object({ set: v.boolean(), flagged: v.array(flaggedStarter) })),
   /** The league's waiver run times in force, those a change brings in later, the deadlines that
-   *  bring them in and the gameweeks under way, which the screen finds the next run of at its minute
+   *  bring them in, the gameweeks under way and the last run, which the screen finds the next run of at its minute
    *  (runsAhead.ts's `firstRunsAt`). */
   waiverRuns: runTimes.fields.runs,
   laterWaiverRuns: runTimes.fields.laterRuns,
   deadlines: runTimes.fields.gameweeks,
   underWay: runTimes.fields.underWay,
+  waiversRanAt: runTimes.fields.ranAt,
+  delayedWaiverRun: runTimes.fields.delayedRun,
   /** His claims waiting on a run. */
   claims: v.number(),
   /** This gameweek's matches with one of his players or his opponent's, by kickoff; none with no
@@ -97,7 +99,7 @@ export async function yourGameweekOf(
   deadlines: LeagueDeadlines,
 ): Promise<YourGameweek> {
   const squad = await heldSquad(ctx, team._id);
-  const { runs, laterRuns, gameweeks, underWay } = await homeRunTimesOf(ctx, leagueId, season, deadlines);
+  const { runs, laterRuns, gameweeks, underWay, ranAt, delayedRun } = await homeRunTimesOf(ctx, leagueId, season, deadlines);
   return {
     squadNews: squad.flatMap(newsOf),
     lineup: current === undefined ? null : await lineupOf(ctx, leagueId, team._id, current.gameweek, squad),
@@ -105,6 +107,8 @@ export async function yourGameweekOf(
     laterWaiverRuns: laterRuns,
     deadlines: gameweeks,
     underWay,
+    waiversRanAt: ranAt,
+    delayedWaiverRun: delayedRun,
     claims: (await claimsOf(ctx, leagueId, team._id)).length,
     premierLeague: current === undefined ? [] : await premierLeagueOf(ctx, current, squad),
   };

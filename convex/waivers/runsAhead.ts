@@ -6,7 +6,7 @@ import { HOUR_MS } from "../shared/time";
 import type { HeldPendingClaim, PendingClaim } from "./waiverClaims";
 import type { HeldWaivers, WaiversView } from "./waiverOrder";
 import type { CardAction, HeldCardAction } from "./waivers";
-import { firstRunFrom } from "./waiverTimes";
+import { FIRST_RUN_WITHIN_MS, firstRunFrom, latestRunAt } from "./waiverTimes";
 
 // The waiver runs still to come, and whether each may fall in a gameweek's lock (#1467, #1488).
 // A query taking the minute runs again, uncached, every minute for every open screen (#2008), so
@@ -50,6 +50,11 @@ export const heldWaiverClock = v.object({
   laterRuns: v.array(v.object({ since: v.number(), runs: waiverRulesShape.fields.runs })),
   gameweeks: v.array(gameweekDeadline),
   underWay: v.array(v.number()),
+  /** The run time of the league's last run, made or skipped, or null before any: none up to it is
+   *  still to come. */
+  ranAt: v.union(v.number(), v.null()),
+  /** The run time still failing after its retries (S08.23), or null: still to be made however late. */
+  delayedRun: v.union(v.number(), v.null()),
   /** The league's bid orders by the gameweek last begun, first first (`orderAt`): the one in force
    *  before any, and each one a rule change brings in from a gameweek's deadline (S03.11). */
   orders: v.array(v.object({ since: v.union(v.number(), v.null()), order: v.union(...WAIVER_ORDERS.map((each) => v.literal(each))) })),
@@ -59,8 +64,8 @@ export type HeldWaiverClock = Infer<typeof heldWaiverClock>;
 /** The clock's run times alone: those in force now, those a change brings in later, and the deadlines
  *  that bring them in. */
 export type RunTimes = Pick<HeldWaiverClock, "runs" | "laterRuns" | "gameweeks">;
-/** The run times with which gameweeks are under way: all a run's lock is judged by. */
-export type LockedRunTimes = RunTimes & Pick<HeldWaiverClock, "underWay">;
+/** The run times with which gameweeks are under way and the last run: all the first run is judged by. */
+export type LockedRunTimes = RunTimes & Pick<HeldWaiverClock, "underWay" | "ranAt" | "delayedRun">;
 
 /** The gameweeks that can be the latest begun at some minute of the hour starting at `hour`: the
  *  latest begun at its start, and every one begun after it by the hour's end. */
@@ -93,15 +98,36 @@ function runStretches({ runs, laterRuns, gameweeks }: RunTimes) {
   return [{ runs, from: -Infinity }, ...later].map((stretch, index) => ({ ...stretch, until: later.at(index)?.from ?? Infinity }));
 }
 
+/** The soonest a run can still come, seen from `now`: a screen's minute starts at the very time of a
+ *  run made in it, so that run is past once made, and still to come until then. Pure. */
+const afterLastRun = ({ ranAt }: Pick<HeldWaiverClock, "ranAt">, now: number) => (ranAt === null ? now : Math.max(now, ranAt + 1));
+
+/** The run time come by `now` whose run is still to be made, or null: the cron makes it minutes late,
+ *  and it settles every bid on the players due in it, those put in since too (`S08.39`). One not made
+ *  within FIRST_RUN_WITHIN_MS and not marked delayed never will be, and one from before the latest
+ *  deadline is skipped in the lock. Pure. */
+function owedRunAt(clock: LockedRunTimes, now: number): number | null {
+  const { runs } = runStretches(clock).findLast(({ from }) => from <= now) ?? clock;
+  const at = latestRunAt(runs, now);
+  if (at === null || (clock.ranAt !== null && at <= clock.ranAt)) return null;
+  if (at <= now - FIRST_RUN_WITHIN_MS && at !== clock.delayedRun) return null;
+  const deadlines = deadlinesOf(clock.gameweeks);
+  const begun = latestBegun(deadlines, now);
+  return begun !== null && at < (deadlines.get(begun) ?? at) ? null : at;
+}
+
 /** `firstRunTaking` at `now`, from `clockOf`'s times or League home's: the first run that comes
- *  while its times are in force. */
+ *  while its times are in force, or the one still to be made (`owedRunAt`). */
 export function firstRunsAt(clock: LockedRunTimes, now: number): FirstRunOf {
   const deadlines = deadlinesOf(clock.gameweeks);
   const underWayNow = underWayAt(deadlines, clock.underWay, now);
   const stretches = runStretches(clock);
+  const soonest = afterLastRun(clock, now);
+  const owed = owedRunAt(clock, now);
   return (claimableFrom) => {
+    if (owed !== null && claimableFrom <= owed) return { at: owed, skippedIf: mayFallInLock(deadlines, underWayNow, now, owed) };
     for (const { runs, from, until } of stretches) {
-      const run = firstRunTaking(runs, deadlines, underWayNow, Math.max(claimableFrom, from), now);
+      const run = firstRunTaking(runs, deadlines, underWayNow, Math.max(claimableFrom, from, soonest), now);
       if (run !== null && run.at < until) return run;
     }
     return null;
@@ -173,7 +199,7 @@ export function waiversAt({ orders, madeAt, clock, ...held }: HeldWaivers, now: 
   if (teams === undefined) throw new Error(`The waiver order sent holds none with gameweek ${ended} the latest ended, at ${new Date(now).toISOString()}`);
   const underWay = underWayAt(deadlines, clock.underWay, now);
   const locked = underWay !== null;
-  const runs = nextRunsAt(clock, now).map((at) => ({ at, skippedIf: mayFallInLock(deadlines, underWay, now, at) }));
+  const runs = nextRunsAt(clock, afterLastRun(clock, now)).map((at) => ({ at, skippedIf: mayFallInLock(deadlines, underWay, now, at) }));
   const open = windowOpenAt(deadlines, madeAt, now);
   const next = nextDeadline(deadlines, now);
   // Shut, with its first run after the next deadline: the window opens after that gameweek's last
@@ -191,9 +217,10 @@ export function waiversAt({ orders, madeAt, clock, ...held }: HeldWaivers, now: 
   };
 }
 
-/** The pending claims as the screens show them, each with the run that can first take its player. */
+/** The pending claims as the screens show them, each with the run that settles it: the first that can
+ *  take its player, or once he is no longer on waivers the next, which fails it. */
 export function pendingClaimsAt(held: readonly HeldPendingClaim[], firstRunOf: FirstRunOf): PendingClaim[] {
-  return held.map(({ claimableFrom, ...claim }) => ({ ...claim, run: claimableFrom === null ? null : firstRunOf(claimableFrom) }));
+  return held.map(({ claimableFrom, ...claim }) => ({ ...claim, run: firstRunOf(claimableFrom ?? -Infinity) }));
 }
 
 /** How many pending claims a run at `now` would decide (`S08.31`): every claim but those for a

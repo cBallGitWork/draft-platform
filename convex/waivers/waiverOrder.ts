@@ -11,7 +11,7 @@ import { memberOf, teamsOf } from "../shared/leagueAccess";
 import { standingsOf } from "../table/leagueTable";
 import { tableOf } from "../table/sentTables";
 import type { TableRow } from "../table/standings";
-import { keepStart, startingFrom, typeSwitches, waiverStartRow, type OrderState, type OrderType } from "./orderSwitch";
+import { keepStart, startingFrom, typeSwitches, waiverOrderRow, waiverStartRow, type OrderState, type OrderType } from "./orderSwitch";
 import { endedInHour, heldWaiverClock, windowOpenAt, type RunAhead } from "./runsAhead";
 import { waiverClockOf } from "./waiverClock";
 
@@ -25,14 +25,6 @@ import { waiverClockOf } from "./waiverClock";
 // ended on (#1480). There is always a table, everyone on 0 at the start; teams level in it go by
 // its own tie-breaks, then by the reverse of the draft order.
 // A change of order type, and the order it starts from, is orderSwitch.ts's.
-
-/** The league's waiver order row, or null before any run. */
-export function waiverOrderRow(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Doc<"waiverOrders"> | null> {
-  return ctx.db
-    .query("waiverOrders")
-    .withIndex("by_leagueId", (q) => q.eq("leagueId", leagueId))
-    .unique();
-}
 
 /** `start` with each of `winners` moved to the bottom, the latest last. A winner no longer in the
  *  league is passed over. Pure. */

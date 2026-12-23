@@ -1,14 +1,18 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import { claimFailedLetter } from "../../../convex/mail/waiverLetterWords";
-import { MINUTE_MS } from "../../../convex/shared/time";
+import { MINUTE_MS, SECOND_MS, startOfMinute } from "../../../convex/shared/time";
+import { firstRunsAt } from "../../../convex/waivers/runsAhead";
+import { claimRefusals } from "../../../convex/waivers/waiverClaims";
 import { WAIVER_MS } from "../../../convex/waivers/waiverLimits";
+import { firstRunFrom } from "../../../convex/waivers/waiverTimes";
 import { changeEveryRules, changeRules, HELD_FIRST_RULES, rulesWith, TOTAL_POINTS } from "../../support/convex/leagueRules.harness";
 import { playerLeaves } from "../../support/convex/draftLists.harness";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { actingAs, ADMIN, eventsIn, ANN, BOB, CAT, TEAM_1, TEAM_2 } from "../../support/convex/leagues.harness";
 import { displayNameOf } from "../../../convex/mail/letterWords";
 import { nameOf, SQUAD } from "../../support/convex/lineupSquad.harness";
+import { leagueHomeOf, waiversOf } from "../../support/convex/screenReads.harness";
 import { ANNS_FIRST_DROP, ANNS_SECOND_DROP, NEXT, PALMER, RICE, SAKA, waiverLeague, type WaiverLeague } from "../../support/convex/waivers.harness";
 
 // The waiver run (#1198, spec/08 Waivers and free agency): at the league's run times it takes
@@ -259,41 +263,104 @@ describe("a run the cron starts late", () => {
     expect(await w.pending(BOB)).toHaveLength(1);
   });
 
-  test("a bid put in after the run time waits for the next run, its player still on waivers and nobody told he is free", async () => {
-    const at = Date.now() + MINUTE_MS;
-    await w.onWaivers([SAKA, PALMER], at);
+  /** The league's next run time, a whole minute, and the one after it; Saka on waivers for both. */
+  const runTimes = async () => {
+    const { runs } = HELD_FIRST_RULES.waivers;
+    const at = firstRunFrom(runs, Date.now())!;
+    await w.onWaivers([SAKA]);
+    // League home names each match's two clubs.
+    await w.t.run((ctx) => ctx.db.insert("clubs", { code: 2, name: "Chelsea", shortName: "CHE" }));
+    return { at, after: firstRunFrom(runs, at + 1)! };
+  };
+  const makeRun = (at: number) => w.t.mutation(internal.waivers.waiverRun.run, { leagueId: w.leagueId, at });
+  /** When Bob is told his bid settles, by Claims and by Home, on a screen that judges by the minute's start. */
+  const toldBob = async () => {
+    const minute = startOfMinute(Date.now());
+    const { yours } = await leagueHomeOf(await actingAs(w.t, BOB), w.leagueId, minute);
+    const { waiverRuns: runs, laterWaiverRuns: laterRuns, deadlines: gameweeks, underWay, waiversRanAt: ranAt, delayedWaiverRun: delayedRun } = yours!;
+    return { claims: (await w.pending(BOB, minute))[0].run?.at, home: firstRunsAt({ runs, laterRuns, gameweeks, underWay, ranAt, delayedRun }, minute)(-Infinity)?.at };
+  };
+  const lateLetter = claimFailedLetter({ playerName: nameOf(SAKA), dropName: null, why: "late" });
+
+  test.each([
+    [0, true],
+    [30, true],
+    [59, true],
+    [60, false],
+    [180, false],
+  ])("S08.39 a bid put in %i seconds after the run time, before the run is made, settles at the run its manager is told; in time: %s", async (seconds, inTime) => {
+    const { at } = await runTimes();
+    vi.setSystemTime(at + seconds * SECOND_MS);
+    await w.claim(BOB, SAKA);
+    expect(await toldBob()).toEqual({ claims: at, home: at });
+
+    vi.setSystemTime(at + 4 * MINUTE_MS);
+    await makeRun(at);
+    expect(await w.pending(BOB)).toEqual([]);
+    expect((await w.stateOf(SAKA)).kind).toBe(inTime ? "owned" : "freeAgent");
+    expect((await w.lettersTo(BOB)).filter(({ subject }) => subject === lateLetter.subject)).toEqual(inTime ? [] : [expect.objectContaining(lateLetter)]);
+  });
+
+  test("S08.39 a late bid's player is a free agent straight after the run, his shortlisters told and the late bidder's drop kept, and he can be signed at once", async () => {
+    const { at } = await runTimes();
     await (await actingAs(w.t, CAT)).mutation(api.scouting.shortlist.add, { leagueId: w.leagueId, playerCode: SAKA });
     vi.setSystemTime(at + 3 * MINUTE_MS);
     await w.claim(ANN, SAKA, ANNS_FIRST_DROP);
-    vi.setSystemTime(at + 4 * MINUTE_MS);
-    await w.t.mutation(internal.waivers.waiverRun.run, { leagueId: w.leagueId, at });
+    await makeRun(at);
 
     expect(await w.squadCodes(w.annsTeam)).toContain(ANNS_FIRST_DROP);
-    expect(await w.pending(ANN)).toHaveLength(1);
-    expect(await w.stateOf(SAKA)).toMatchObject({ kind: "onWaivers" });
-    expect((await w.lettersTo(CAT)).filter(({ subject }) => subject.includes("on your shortlist"))).toEqual([]);
-    // Nobody bid for Palmer at all, so he is a free agent as ever.
-    expect(await w.stateOf(PALMER)).toEqual({ kind: "freeAgent" });
-
-    await w.runWaivers();
+    expect((await w.lettersTo(CAT)).filter(({ subject }) => subject.includes("on your shortlist"))).toHaveLength(1);
+    expect(await w.lettersTo(ANN)).toContainEqual(expect.objectContaining(claimFailedLetter({ playerName: nameOf(SAKA), dropName: null, why: "late" })));
+    await w.pickUp(ANN, SAKA, ANNS_FIRST_DROP);
     expect(await w.stateOf(SAKA)).toMatchObject({ kind: "owned", teamId: w.annsTeam });
-    expect(await w.squadCodes(w.annsTeam)).not.toContain(ANNS_FIRST_DROP);
   });
 
-  test("a bid put in after the run time never beats one in before it, whatever the bid order", async () => {
-    const at = Date.now() + MINUTE_MS;
-    await w.onWaivers([SAKA], at);
+  test("S08.39 a late bid on a player another team wins in time ends at that run, whatever the bid order, its manager told another team was ahead", async () => {
+    const { at } = await runTimes();
     await w.claim(ANN, SAKA, ANNS_FIRST_DROP);
     vi.setSystemTime(at + 3 * MINUTE_MS);
     // Bob is above Ann in the order.
     await w.claim(BOB, SAKA);
-    await w.t.mutation(internal.waivers.waiverRun.run, { leagueId: w.leagueId, at });
+    await makeRun(at);
 
     expect(await w.stateOf(SAKA)).toMatchObject({ kind: "owned", teamId: w.annsTeam });
-    expect(await w.pending(BOB)).toHaveLength(1);
-    await w.runWaivers();
     expect(await w.pending(BOB)).toEqual([]);
     expect(await w.lettersTo(BOB)).toContainEqual(claimFailedLetter({ playerName: nameOf(SAKA), dropName: null, why: "ahead" }));
+  });
+
+  test("S08.39 a late bid on a player whose 24 hours aren't up stays in for his own run, and wins him there", async () => {
+    const { at, after } = await runTimes();
+    await w.onWaivers([PALMER], at + SECOND_MS);
+    vi.setSystemTime(at + 3 * MINUTE_MS);
+    await w.claim(BOB, PALMER);
+    expect((await toldBob()).claims).toBe(after);
+    await makeRun(at);
+    expect(await w.pending(BOB)).toHaveLength(1);
+
+    vi.setSystemTime(after);
+    await makeRun(after);
+    expect(await w.stateOf(PALMER)).toMatchObject({ kind: "owned", teamId: w.bobsTeam });
+  });
+
+  test("S08.39 a run made within its own minute is past at once: a player due in it takes no more bids, and one still waiting is told the next run", async () => {
+    const { at, after } = await runTimes();
+    await w.onWaivers([PALMER], at + SECOND_MS);
+    vi.setSystemTime(at + 5 * SECOND_MS);
+    await makeRun(at);
+    vi.setSystemTime(at + 30 * SECOND_MS);
+    await expect(w.claim(BOB, SAKA)).rejects.toThrow(claimRefusals.notOnWaivers(nameOf(SAKA)));
+    await w.claim(BOB, PALMER);
+    expect(await toldBob()).toEqual({ claims: after, home: after });
+    expect((await waiversOf(await actingAs(w.t, BOB), w.leagueId, at)).runs[0].at).toBe(after);
+  });
+
+  test("S08.39 a run still failing is the one its bids are told however late, and one never made is forgotten", async () => {
+    const { at, after } = await runTimes();
+    await w.claim(BOB, SAKA);
+    vi.setSystemTime(at + 40 * MINUTE_MS);
+    expect(await toldBob()).toEqual({ claims: after, home: after });
+    await w.t.mutation(internal.waivers.waiverRunRetries.runFailed, { leagueId: w.leagueId, at, error: "broken" });
+    expect(await toldBob()).toEqual({ claims: at, home: at });
   });
 
   test("a claim's drop starts its 24 hours at the run's time, so the next day's run can take him (#1481)", async () => {

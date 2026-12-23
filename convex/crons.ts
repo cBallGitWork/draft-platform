@@ -7,7 +7,7 @@ import { FEED_SCHEDULES } from "./shared/feedSchedule";
 import { DAILY_RUN_CRON } from "./positions/positionsSync";
 import { PRUNE_EVERY } from "./shared/syncRuns";
 import { OFFER_CHECK_EVERY } from "./trades/tradeClose";
-import { WAIVER_CHECK_EVERY } from "./waivers/waiverRun";
+import { WAIVER_CHECK_EVERY } from "./waivers/waiverTimes";
 import { DEADLINE_LETTER_CHECK_EVERY } from "./mail/deadlineLetter";
 
 // The timed jobs: spec/20's "Timed jobs", Sportmonks' three (#1391, #1414, #1419), and the build

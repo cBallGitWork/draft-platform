@@ -205,8 +205,8 @@ const pendingClaim = v.object({
 });
 export type HeldPendingClaim = Infer<typeof pendingClaim>;
 /** A pending claim as the screens show it: with the run that can first take the player, still to
- *  come, and the gameweek whose lock it may fall in (runsAhead.ts `firstRunTaking`), null with no
- *  run times set, or once he is no longer on waivers. */
+ *  come, and the gameweek whose lock it may fall in (runsAhead.ts `firstRunTaking`), or once he is no
+ *  longer on waivers the next run, which fails it; null with no run times set. */
 export type PendingClaim = Omit<HeldPendingClaim, "claimableFrom"> & { run: RunAhead | null };
 
 /** Pending claims, team by team in the order the teams were made, each team's first first: the
