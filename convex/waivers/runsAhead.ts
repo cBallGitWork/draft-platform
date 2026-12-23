@@ -1,5 +1,5 @@
 import { v, type Infer } from "convex/values";
-import { begunBy, earliestOf, isLocked, latestBegun, latestOf, nextDeadline, type LeagueDeadlines } from "../gameweeks/deadline";
+import { begunBy, isLocked, latestBegun, latestOf, nextDeadline, type LeagueDeadlines } from "../gameweeks/deadline";
 import { gameweekDeadline } from "../gameweeks/nextGameweek";
 import { WAIVER_ORDERS, waiverRulesShape, type LeagueRules, type WaiverOrderType } from "../rules/leagueRulesShape";
 import { HOUR_MS } from "../shared/time";
@@ -41,13 +41,11 @@ export function firstRunTaking(runs: LeagueRules["waivers"]["runs"], deadlines: 
   return at === null ? null : { at, skippedIf: mayFallInLock(deadlines, underWay, now, at) };
 }
 
-/** What `clockOf` sends for any minute of its hour: the league's runs under the rules in force now, its
+/** What `clockOf` sends for any minute of its hour: the league's runs under the rules in force, its
  *  deadlines (null where none is known), and which of the gameweeks that can be the latest begun in
  *  that hour (`lockCandidates`) have a match not yet over (waiverLock.ts's `inWaiverLock`). */
 export const heldWaiverClock = v.object({
   runs: waiverRulesShape.fields.runs,
-  /** The run times a rule change brings in from a later gameweek's deadline, first first (S03.11, S08.34). */
-  laterRuns: v.array(v.object({ since: v.number(), runs: waiverRulesShape.fields.runs })),
   gameweeks: v.array(gameweekDeadline),
   underWay: v.array(v.number()),
   /** The league's bid orders by the gameweek last begun, first first (`orderAt`): the one in force
@@ -55,10 +53,6 @@ export const heldWaiverClock = v.object({
   orders: v.array(v.object({ since: v.union(v.number(), v.null()), order: v.union(...WAIVER_ORDERS.map((each) => v.literal(each))) })),
 });
 export type HeldWaiverClock = Infer<typeof heldWaiverClock>;
-
-/** The clock's run times alone: those in force now, those a change brings in later, and the deadlines
- *  that bring them in. */
-export type RunTimes = Pick<HeldWaiverClock, "runs" | "laterRuns" | "gameweeks">;
 
 /** The gameweeks that can be the latest begun at some minute of the hour starting at `hour`: the
  *  latest begun at its start, and every one begun after it by the hour's end. */
@@ -80,48 +74,12 @@ export function underWayAt(deadlines: LeagueDeadlines, underWay: readonly number
   return latest !== null && underWay.includes(latest) ? latest : null;
 }
 
-/** The league's run times stretch by stretch, each in force from `from` up to `until`: those in force
- *  now, then each a rule change brings in from its gameweek's deadline (S03.11, S08.34). One whose
- *  deadline isn't known yet is left out. Pure. */
-function runStretches({ runs, laterRuns, gameweeks }: RunTimes) {
-  const later = laterRuns.flatMap(({ since, runs: changed }) => {
-    const from = earliestOf(gameweeks.flatMap(({ gameweek, deadline }) => (gameweek >= since && deadline !== null ? [deadline] : [])));
-    return from === null ? [] : [{ runs: changed, from }];
-  });
-  return [{ runs, from: -Infinity }, ...later].map((stretch, index) => ({ ...stretch, until: later.at(index)?.from ?? Infinity }));
+/** `firstRunTaking` at `now`, from `clockOf`'s times. */
+export function firstRunsAt({ runs, gameweeks, underWay }: HeldWaiverClock, now: number): FirstRunOf {
+  const deadlines = deadlinesOf(gameweeks);
+  const underWayNow = underWayAt(deadlines, underWay, now);
+  return (claimableFrom) => firstRunTaking(runs, deadlines, underWayNow, claimableFrom, now);
 }
-
-/** `firstRunTaking` at `now`, from `clockOf`'s times: the first run that comes while its times are
- *  in force. */
-export function firstRunsAt(clock: HeldWaiverClock, now: number): FirstRunOf {
-  const deadlines = deadlinesOf(clock.gameweeks);
-  const underWayNow = underWayAt(deadlines, clock.underWay, now);
-  const stretches = runStretches(clock);
-  return (claimableFrom) => {
-    for (const { runs, from, until } of stretches) {
-      const run = firstRunTaking(runs, deadlines, underWayNow, Math.max(claimableFrom, from), now);
-      if (run !== null && run.at < until) return run;
-    }
-    return null;
-  };
-}
-
-/** Each of the league's run times' next run from `now`, soonest first, one kept through a change
- *  once: a changed time's from the deadline that brings it in, and one it ends only before it. */
-function nextRunsAt(times: RunTimes, now: number): number[] {
-  const next = new Map<string, number>();
-  for (const { runs, from, until } of runStretches(times)) {
-    for (const run of runs) {
-      const time = `${run.day} ${run.hour}:${run.minute}`;
-      const at = firstRunFrom([run], Math.max(from, now));
-      if (at !== null && at < until && !next.has(time)) next.set(time, at);
-    }
-  }
-  return [...next.values()].sort((one, other) => one - other);
-}
-
-/** The league's next waiver run from `now`, or null with no runs: League home's. */
-export const nextRunAt = (times: RunTimes, now: number): number | null => nextRunsAt(times, now).at(0) ?? null;
 
 /** The bid order a run at `at` settles by: the one in force since the latest gameweek begun by then,
  *  so a changed one shows as soon as the run shown falls after the deadline it waits for (S03.11,
@@ -171,7 +129,10 @@ export function waiversAt({ orders, madeAt, clock, ...held }: HeldWaivers, now: 
   if (teams === undefined) throw new Error(`The waiver order sent holds none with gameweek ${ended} the latest ended, at ${new Date(now).toISOString()}`);
   const underWay = underWayAt(deadlines, clock.underWay, now);
   const locked = underWay !== null;
-  const runs = nextRunsAt(clock, now).map((at) => ({ at, skippedIf: mayFallInLock(deadlines, underWay, now, at) }));
+  const runs = clock.runs
+    .flatMap((run) => firstRunFrom([run], now) ?? [])
+    .sort((one, other) => one - other)
+    .map((at) => ({ at, skippedIf: mayFallInLock(deadlines, underWay, now, at) }));
   const open = windowOpenAt(deadlines, madeAt, now);
   const next = nextDeadline(deadlines, now);
   // Shut, with its first run after the next deadline: the window opens after that gameweek's last

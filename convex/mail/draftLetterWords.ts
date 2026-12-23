@@ -64,6 +64,12 @@ export function draftEndFailedLetter(): Words {
   return { subject: "The draft couldn't finish, so it's paused", body: "Every pick is made, but the draft couldn't finish. Resume it to try again." };
 }
 
+/** To the commissioner when the draft is paused on an error at `pick` and whose pick it is can't be
+ *  read either (S04.36). */
+export function draftStoppedLetter(pick: number): Words {
+  return { subject: "Something went wrong, so the draft is paused", body: `The draft stopped at pick ${pick}. Resume it to try again.` };
+}
+
 /** A pick as the commissioner's letters name it: its number, the player and his team. */
 export type PickNews = { pick: number; playerName: string; teamName: string };
 

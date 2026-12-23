@@ -1,7 +1,7 @@
 import type { SquadWarning } from "./squads";
 
 // Comparing a squad's broken limits before and after a change (spec/05): a waiver claim or free
-// agent pickup (../waivers/claimTrial.ts) and a trade's warnings (../trades/tradeSquads.ts,
+// agent pickup (../waivers/waiverRun.ts) and a trade's warnings (../trades/tradeSquads.ts,
 // ../trades/tradeScreen.ts). Pure.
 
 /** Whether the claim's squad breaks a limit the squad before it didn't, or breaks one further:
