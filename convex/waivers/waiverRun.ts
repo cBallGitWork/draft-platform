@@ -12,6 +12,7 @@ import { positionedIn } from "../positions/playerLines";
 import { seasonRules } from "../rules/rulesHistory";
 import { checkAgainAt, forgetChecks, leaguesDue, NEVER_DUE } from "../leagues/leagueChecks";
 import { tellShortlistersCleared } from "../scouting/shortlist";
+import { orTell } from "../shared/errors";
 import { groupedBy } from "../shared/groupedBy";
 import { hasLeft, playerByCode } from "../shared/players";
 import { readOnce } from "../shared/readOnce";
@@ -180,13 +181,28 @@ export const runDue = internalMutation({
   },
 });
 
-/** Starts the league's run still to be made, if any (runsAhead.ts's `unmadeRunAt`);
- *  first, its draft over and its window shut since a deadline, free agents go back on waivers, in the run's tries if any (waiverRunRetries.ts). */
+/** The league's look (`startLeagueDue`), whole or not at all. One that fails on an error is told in
+ *  another job (`startFailed`; errors.ts `orTell`), and looked at again next pass, still due. */
 export const runLeagueDue = internalMutation({
   // `now` is passed only by an e2e test, to run as if it were then (../e2e/runJobNow.ts).
   args: { leagueId: v.id("leagues"), now: v.optional(v.number()) },
   returns: v.null(),
   handler: async (ctx, { leagueId, now = Date.now() }) => {
+    await orTell(
+      `League ${leagueId}'s waivers couldn't be checked for a run due`,
+      () => ctx.runMutation(internal.waivers.waiverRun.startLeagueDue, { leagueId, now }),
+      (error) => ctx.scheduler.runAfter(0, internal.waivers.waiverRunRetries.startFailed, { leagueId, error }),
+    );
+    return null;
+  },
+});
+
+/** Starts the league's run still to be made, if any (runsAhead.ts's `unmadeRunAt`);
+ *  first, its draft over and its window shut since a deadline, free agents go back on waivers, in the run's tries if any (waiverRunRetries.ts). */
+export const startLeagueDue = internalMutation({
+  args: { leagueId: v.id("leagues"), now: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { leagueId, now }) => {
     const league = await ctx.db.get("leagues", leagueId);
     if (league === null) {
       await forgetChecks(ctx, leagueId);

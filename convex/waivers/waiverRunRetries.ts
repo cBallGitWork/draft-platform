@@ -12,7 +12,7 @@ import { WAIVER_CHECK_EVERY } from "./waiverTimes";
 // or none: Wednesday's 18:00 run crashing after 3 of 6 claims leaves all 6 undone, and it is tried
 // again at once. A second run for the same time does nothing. Still failing after its retries, the
 // admin is emailed and managers see 'Waivers delayed'" (Craig, 14 Nov 2026). The cron starts each
-// run here (waiverRun.ts `runLeagueDue`); `run` there is one transaction, so a try that throws
+// run here (waiverRun.ts `startLeagueDue`); `run` there is one transaction, so a try that throws
 // part-way leaves every claim undone.
 
 /** How many times a run is tried at once, the first included, before the admin is emailed and
@@ -68,6 +68,25 @@ export const runFailed = internalMutation({
       await ctx.db.insert("waiverOrders", { leagueId, winners: [], gameweek, ranAt: at - 1, delayedRun: at });
     }
     await emailLeagueJobFailed(ctx, "waiverRun", league, { at, ...runFailedWords(error) });
+    return null;
+  },
+});
+
+/** Wording for Craig to change in the pull request: what the admin's email says when a league's
+ *  waivers can't even be checked for a run due. */
+export const startFailedWords = (error: string) => ({
+  failure: `The league's waivers couldn't be checked, so no run was started: ${error}`,
+  note: `They are checked again every ${WAIVER_CHECK_EVERY.minutes} minutes until that works.`,
+});
+
+/** Emails the admin that the league's waivers couldn't be checked for a run due, at most once a day
+ *  in the league, in the same slot as a run that fails (S15.15). */
+export const startFailed = internalMutation({
+  args: { leagueId: v.id("leagues"), error: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { leagueId, error }) => {
+    const league = await ctx.db.get("leagues", leagueId);
+    if (league !== null) await emailLeagueJobFailed(ctx, "waiverRun", league, { at: Date.now(), ...startFailedWords(error) });
     return null;
   },
 });
