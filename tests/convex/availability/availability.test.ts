@@ -42,7 +42,7 @@ test("the admin's setting wins over the feed's, through the next sync, and clear
   expect(await heldAvailability(t, SALIBA)).toEqual({ availability: "available", feed: "out", set: "available" });
 
   await admin.mutation(api.availability.availability.set, { code: SALIBA, availability: "doubtful" });
-  expect((await heldAvailability(t, SALIBA)).availability).toBe("doubtful");
+  expect((await heldAvailability(t, SALIBA))?.availability).toBe("doubtful");
 
   await admin.mutation(api.availability.availability.set, { code: SALIBA, availability: null });
   expect(await heldAvailability(t, SALIBA)).toEqual({ availability: "out", feed: "out", set: null });
@@ -117,7 +117,7 @@ test("a player the site doesn't hold has no availability to read or set", async 
   const t = await synced();
   const admin = await asAdmin(t);
 
-  await expect(heldAvailability(t, 1)).rejects.toThrow("No player with code 1 is held");
+  expect(await heldAvailability(t, 1)).toBeNull();
   await expect(admin.mutation(api.availability.availability.set, { code: 1, availability: "out" })).rejects.toThrow("No player with code 1 is held");
 });
 
@@ -126,5 +126,5 @@ test("only the admin sets a player's availability", async () => {
   await asAdmin(t);
 
   await expectRefused((await actingAs(t, "manager@example.com")).mutation(api.availability.availability.set, { code: SAKA, availability: "out" }), refusals.notAdmin);
-  expect((await heldAvailability(t, SAKA)).set).toBeNull();
+  expect((await heldAvailability(t, SAKA))?.set).toBeNull();
 });

@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { availability } from "../schema";
-import { heldPlayerByCode } from "./players";
+import { playerByCode } from "./players";
 
 // Whether a player can play (spec/06, Availability), the admin's setting over the feed's, as every
 // feature reads it: the auto team and the deadline letter only `availabilityOf` (spec/09), and every
@@ -22,10 +22,11 @@ interface PlayerAvailability {
   set: Availability | null;
 }
 
-/** His availability now. A player the football sync doesn't hold is data gone wrong, so it throws. */
-export async function availabilityOf(ctx: QueryCtx, code: number): Promise<PlayerAvailability> {
-  const player = await heldPlayerByCode(ctx, code, `No player with code ${code} is held, so he has no availability`);
-  return availabilityFrom(player, await settingOf(ctx, code));
+/** His availability now, or null for a player the football sync doesn't hold: data gone wrong, which
+ *  each caller says how it takes. */
+export async function availabilityOf(ctx: QueryCtx, code: number): Promise<PlayerAvailability | null> {
+  const player = await playerByCode(ctx, code);
+  return player === null ? null : availabilityFrom(player, await settingOf(ctx, code));
 }
 
 /** His availability from his row and the admin's setting for him, null for none. */
