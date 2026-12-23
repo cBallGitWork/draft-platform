@@ -19,7 +19,7 @@ import {
   readingLinks,
   removedTitle,
   removedWords,
-  waitingHint,
+  waitingHints,
   waitingTitle,
 } from "./words";
 
@@ -72,7 +72,7 @@ export function NewSignings({ queue, seam, change }: PanelProps) {
 export function Waiting({ queue, seam, change }: PanelProps) {
   return (
     <Panel title={waitingTitle}>
-      <PanelNote>{waitingHint}</PanelNote>
+      <PanelNote>{waitingHints[queue.approveMode]}</PanelNote>
       {queue.waiting.length === 0 ? (
         <PanelNote edge="b">{noWaitingWords}</PanelNote>
       ) : (

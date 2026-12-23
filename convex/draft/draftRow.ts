@@ -1,5 +1,5 @@
 import type { Doc, Id } from "../_generated/dataModel";
-import type { QueryCtx } from "../_generated/server";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
 import type { Position } from "../positions/positionTables";
 import { pickOnTheClock, picksLeftFor } from "./snakeOrder";
 
@@ -90,6 +90,18 @@ export async function turnNow(ctx: QueryCtx, draft: Doc<"drafts">): Promise<Turn
  *  `picksLeftFor`): the pick and the draft room's greyed-out list both count them here. */
 export async function picksLeftOf(ctx: QueryCtx, draft: Doc<"drafts">, started: StartedDraft, teamId: Id<"teams">): Promise<number> {
   return picksLeftFor(started.teamIds, started.rounds, await picksMadeIn(ctx, draft.leagueId), draft.tradedPicks ?? [], teamId);
+}
+
+/** From when a run may take the players nobody drafted, while they are still to go on waivers
+ *  (`undraftedDue`; S08.38), or null once they have, or never will. */
+export async function undraftedDueIn(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<number | null> {
+  return (await draftOf(ctx, leagueId))?.undraftedDue ?? null;
+}
+
+/** The players nobody drafted are on waivers now, so the league's hold on them ends (S08.38). */
+export async function undraftedDone(ctx: MutationCtx, leagueId: Id<"leagues">): Promise<void> {
+  const draft = await draftOf(ctx, leagueId);
+  if (draft?.undraftedDue !== undefined) await ctx.db.patch("drafts", draft._id, { undraftedDue: undefined });
 }
 
 /** Whether `draft` is live: started, with a pick still on the clock (snakeOrder.ts) or its last

@@ -53,6 +53,12 @@ export const draftTables = {
      *  on #1457). Absent until a pick is traded, and from drafts whose trades went through before
      *  #1457. ../trades/tradePicks.ts writes it. */
     pickTrades: v.optional(v.array(v.object({ fromTeamId: v.id("teams"), toTeamId: v.id("teams"), picks: v.object({ gives: tradePick, gets: tradePick }) }))),
+    /** When the draft ended, while the players nobody drafted are still to go on waivers from then:
+     *  nobody signs or bids on one until they have (S08.38). ../draft/pickWindow.ts writes it as the
+     *  draft ends, and what puts them on waivers clears it (../draft/undrafted.ts, or
+     *  ../waivers/backOnWaivers.ts at a deadline). Absent for a league that sends them straight to
+     *  free agents. */
+    undraftedDue: v.optional(v.number()),
     /** The pick on the clock (spec/04, The picks; #1091): its number, when its clock starts, 10
      *  seconds after the pick before it, and when it runs out, and the scheduled job that makes the
      *  pick for its team then, or as its clock starts for a team with no manager. Absent before the

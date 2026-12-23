@@ -3,13 +3,11 @@
 // switching league (#76).
 
 import { renderHook } from "@testing-library/react";
-import { ConvexError } from "convex/values";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { expect, test, vi } from "vitest";
-import { silenceConsoleError } from "../../support/console.setup";
 import { useLiveLeagues } from "../../../src/leagues/liveLeagues";
 import { createFailedWords, deleteFailedWords, leaveFailedWords, switchFailedWords, undoFailedWords } from "../../../src/leagues/words";
-import { A_LEAGUE_ID } from "../../support/src/convexReact.harness";
+import { A_LEAGUE_ID, failsPlainly, refusesInItsOwnWords } from "../../support/src/convexReact.harness";
 
 const create = vi.hoisted(() => vi.fn());
 const deleteLeague = vi.hoisted(() => vi.fn());
@@ -38,17 +36,11 @@ test("a league the server makes resolves with no problem", async () => {
 });
 
 test("a league the server refuses resolves with the server's own words", async () => {
-  create.mockRejectedValue(new ConvexError(refusals.notAdmin));
-  expect(await createLeague()).toBe(refusals.notAdmin);
+  await refusesInItsOwnWords({ fake: create, change: createLeague, words: refusals.notAdmin });
 });
 
 test("any other failure is logged and said plainly", async () => {
-  const failure = new Error("offline");
-  create.mockRejectedValue(failure);
-  const logged = silenceConsoleError();
-
-  expect(await createLeague()).toBe(createFailedWords);
-  expect(logged).toHaveBeenCalledWith("Creating a league failed:", failure);
+  await failsPlainly({ fake: create, change: createLeague, doing: "Creating a league", words: createFailedWords });
 });
 
 const liveActions = () => renderHook(useLiveLeagues).result.current;
@@ -70,20 +62,13 @@ test.each([
   ["Switching league", () => liveActions().switchLeague(A_LEAGUE_ID), switchTo, switchFailedWords],
   ["Leaving a league", () => liveActions().leaveLeague(A_LEAGUE_ID), leave, leaveFailedWords],
 ])("%s failing for any other reason is logged and said plainly", async (doing, change, mutation, words) => {
-  const failure = new Error("offline");
-  mutation.mockRejectedValue(failure);
-  const logged = silenceConsoleError();
-
-  expect(await change()).toBe(words);
-  expect(logged).toHaveBeenCalledWith(`${doing} failed:`, failure);
+  await failsPlainly({ fake: mutation, change, doing, words });
 });
 
 test("a switch the server refuses resolves with the server's own words", async () => {
-  switchTo.mockRejectedValue(new ConvexError(refusals.notInLeague));
-  expect(await liveActions().switchLeague(A_LEAGUE_ID)).toBe(refusals.notInLeague);
+  await refusesInItsOwnWords({ fake: switchTo, change: () => liveActions().switchLeague(A_LEAGUE_ID), words: refusals.notInLeague });
 });
 
 test("leaving a league the server refuses resolves with the server's own words", async () => {
-  leave.mockRejectedValue(new ConvexError(refusals.runsNoTeam));
-  expect(await liveActions().leaveLeague(A_LEAGUE_ID)).toBe(refusals.runsNoTeam);
+  await refusesInItsOwnWords({ fake: leave, change: () => liveActions().leaveLeague(A_LEAGUE_ID), words: refusals.runsNoTeam });
 });

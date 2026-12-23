@@ -3,13 +3,11 @@
 // resolves with when the server makes it, refuses it, or can't be reached.
 
 import { renderHook } from "@testing-library/react";
-import { ConvexError } from "convex/values";
 import { expect, test, vi } from "vitest";
-import { silenceConsoleError } from "../../support/console.setup";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { useLiveSquads } from "../../../src/squads/liveSquads";
 import { squadChangeFailedWords } from "../../../src/squads/words";
-import { A_LEAGUE_ID } from "../../support/src/convexReact.harness";
+import { A_LEAGUE_ID, failsPlainly, refusesInItsOwnWords } from "../../support/src/convexReact.harness";
 
 const convex = vi.hoisted(() => ({
   squads: vi.fn(),
@@ -74,15 +72,9 @@ test("switching a team's auto team calls lineup/autoTeam:set with no end gamewee
 
 test("a change the server refuses resolves with the server's own words", async () => {
   const refusal = "Saka is already on Team 1. Move him instead.";
-  convex.assign.mockRejectedValue(new ConvexError(refusal));
-  expect(await seam().assign(A_LEAGUE_ID, playerCode, teamId)).toBe(refusal);
+  await refusesInItsOwnWords({ fake: convex.assign, change: () => seam().assign(A_LEAGUE_ID, playerCode, teamId), words: refusal });
 });
 
 test("any other failure is logged and said plainly", async () => {
-  const failure = new Error("offline");
-  convex.release.mockRejectedValue(failure);
-  const logged = silenceConsoleError();
-
-  expect(await seam().release(A_LEAGUE_ID, playerCode)).toBe(squadChangeFailedWords);
-  expect(logged).toHaveBeenCalledWith("Releasing a player failed:", failure);
+  await failsPlainly({ fake: convex.release, change: () => seam().release(A_LEAGUE_ID, playerCode), doing: "Releasing a player", words: squadChangeFailedWords });
 });

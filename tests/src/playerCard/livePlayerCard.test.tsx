@@ -12,8 +12,7 @@ import type { PointsOverride } from "../../../src/playerCard/seam";
 import { dropRefusals } from "../../../convex/waivers/waivers";
 import { overrideFailedWords, waiverFailedWords } from "../../../src/playerCard/words";
 import { liveShortlist } from "../../../src/scouting/shortlist/liveShortlist";
-import { silenceConsoleError } from "../../support/console.setup";
-import { A_LEAGUE_ID } from "../../support/src/convexReact.harness";
+import { A_LEAGUE_ID, failsPlainly, refusesInItsOwnWords } from "../../support/src/convexReact.harness";
 import { GAMEWEEK_12_CLOCK, THURSDAYS_RUN, WEDNESDAY_NOON } from "../../support/src/waiverClock.harness";
 
 const convex = vi.hoisted(() => ({ card: vi.fn(), rank: vi.fn(), override: vi.fn(), removeOverride: vi.fn(), action: vi.fn(), clock: vi.fn(), drop: vi.fn(), putIn: vi.fn(), withdraw: vi.fn(), pickUp: vi.fn(), state: vi.fn() }));
@@ -62,20 +61,15 @@ test("removing an override asks table/pointsOverrides:removeOverride with the le
   expect(await removeOf()(A_LEAGUE_ID, match)).toBeNull();
   expect(convex.removeOverride).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID, ...match });
 
-  convex.removeOverride.mockRejectedValue(new ConvexError(overrideRefusals.noOverride("Saka")));
-  expect(await removeOf()(A_LEAGUE_ID, match)).toBe(overrideRefusals.noOverride("Saka"));
+  await refusesInItsOwnWords({ fake: convex.removeOverride, change: () => removeOf()(A_LEAGUE_ID, match), words: overrideRefusals.noOverride("Saka") });
 });
 
 test("a refused override resolves with the server's own words", async () => {
-  convex.override.mockRejectedValue(new ConvexError(overrideRefusals.blankReason));
-  expect(await overrideOf()(A_LEAGUE_ID, CHANGE)).toBe(overrideRefusals.blankReason);
+  await refusesInItsOwnWords({ fake: convex.override, change: () => overrideOf()(A_LEAGUE_ID, CHANGE), words: overrideRefusals.blankReason });
 });
 
 test("any other failure is logged and said plainly", async () => {
-  const consoleError = silenceConsoleError();
-  convex.override.mockRejectedValue(new Error("offline"));
-  expect(await overrideOf()(A_LEAGUE_ID, CHANGE)).toBe(overrideFailedWords);
-  expect(consoleError).toHaveBeenCalledWith("Overriding a player's points failed:", expect.any(Error));
+  await failsPlainly({ fake: convex.override, change: () => overrideOf()(A_LEAGUE_ID, CHANGE), doing: "Overriding a player's points", words: overrideFailedWords });
 });
 
 test("the waiver action is read from waivers/waivers:cardActionOn with the league and the player, no minute", () => {
@@ -164,10 +158,7 @@ test("a drop, a claim and a pickup ask their own mutations, and a refusal comes 
 });
 
 test("any other waiver failure is logged and said plainly", async () => {
-  const consoleError = silenceConsoleError();
-  convex.drop.mockRejectedValue(new Error("offline"));
-  expect(await renderHook(() => livePlayerCard.useWaiverChanges()).result.current.drop(A_LEAGUE_ID, PLAYER_CODE)).toBe(waiverFailedWords);
-  expect(consoleError).toHaveBeenCalledWith("Dropping a player failed:", expect.any(Error));
+  await failsPlainly({ fake: convex.drop, change: () => renderHook(() => livePlayerCard.useWaiverChanges()).result.current.drop(A_LEAGUE_ID, PLAYER_CODE), doing: "Dropping a player", words: waiverFailedWords });
 });
 
 test("the shortlist part is the live shortlist's own", () => {

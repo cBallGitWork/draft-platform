@@ -1,6 +1,7 @@
 import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { undraftedDueIn } from "../draft/draftRow";
 import { fileLetter } from "../mail/letters";
 import { claimWithdrawnLetter } from "../mail/waiverLetterWords";
 import { cardLinesIn, positionedIn } from "../positions/playerLines";
@@ -14,6 +15,7 @@ import { placeOf } from "../squads/squadPlace";
 import { squadRefusals } from "../squads/squads";
 import { seasonPointsIn } from "../stats/seasonPoints";
 import type { RunAhead } from "./runsAhead";
+import { undraftedHeldWords } from "./undraftedWords";
 import { outOfLockFor, waiversOpenFor } from "./waiverLock";
 import { CLAIMS_PER_TEAM_MOST } from "./waiverLimits";
 import { waiverRowOf } from "./waiverPlayers";
@@ -95,7 +97,10 @@ export const putIn = mutation({
     const { email, team } = await managerOf(ctx, leagueId);
     await waiversOpenFor(ctx, leagueId, claimRefusals);
     const player = await playerOrRefuse(ctx, playerCode);
-    if ((await waiverRowOf(ctx, leagueId, playerCode)) === null) refuse(claimRefusals.notOnWaivers(player.name));
+    if ((await waiverRowOf(ctx, leagueId, playerCode)) === null) {
+      const held = (await placeOf(ctx, leagueId, playerCode)) === null && (await undraftedDueIn(ctx, leagueId)) !== null;
+      refuse(held ? undraftedHeldWords(player.name) : claimRefusals.notOnWaivers(player.name));
+    }
     if (hasLeft(player)) refuse(claimRefusals.playerGone(player.name));
     if (!(await (await positionedIn(ctx, leagueId))(playerCode))) refuse(claimRefusals.noPosition(player.name));
     await checkDrop(ctx, leagueId, team._id, dropCode);
