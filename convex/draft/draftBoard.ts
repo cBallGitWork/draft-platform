@@ -48,12 +48,14 @@ const draftBoard = v.object({
    *  draftPlayers.ts `figures`, as this already reads the draft's row, which every pick writes
    *  (#1537). */
   maxPerClub: v.union(v.number(), v.null()),
+  /** When the last pick was made, for a slow draft's "Last pick" line; null before the first. */
+  lastPickAt: v.union(v.number(), v.null()),
 });
 export type DraftBoard = Infer<typeof draftBoard>;
 
 /** The board as everyone in the league reads it: every pick made, first first, the caller's team,
- *  the draft's pick time and timeout limit, the league's latest (#1439), the picks traded, and the
- *  club maximum.
+ *  the draft's pick time and timeout limit, the league's latest (#1439), the picks traded, the
+ *  club maximum and when the last pick was made.
  *  It takes no minute, so the draft room doesn't blank as the minute turns (#1531). */
 export const ofLeague = query({
   args: { leagueId: v.id("leagues") },
@@ -85,7 +87,7 @@ export const ofLeague = query({
       const timeouts = draft?.timeouts;
       yourAutoPick = { on: isOnAutoPick(timeouts, team._id), timeouts: timeoutCountOf(timeouts, team._id), limit: draftRules.timeoutsBeforeAutoPick };
     }
-    return { picks, yourTeamId: team?._id ?? null, pickSeconds: pickSecondsOf(draft, draftRules), yourAutoPick, tradedPicks: draft?.tradedPicks ?? [], maxPerClub: squad?.maxPerClub ?? null };
+    return { picks, yourTeamId: team?._id ?? null, pickSeconds: pickSecondsOf(draft, draftRules), yourAutoPick, tradedPicks: draft?.tradedPicks ?? [], maxPerClub: squad?.maxPerClub ?? null, lastPickAt: rows.at(-1)?.at ?? null };
   },
 });
 

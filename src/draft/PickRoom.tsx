@@ -18,12 +18,11 @@ import { slotWords } from "./words";
 // panel, passed in as `children`, sits at its foot (#1101), its Pick for taking the selected player
 // for the team on the clock (#1475).
 
-/** Where the reader's pick stands in the draft. */
-function yourTurn(draft: DraftState, board: DraftBoard, onTheClock: OnTheClock | null): YourTurn {
-  if (draft.status === "ending" || draft.status === "over") return { kind: "allPicked" };
-  if (draft.status !== "live" || onTheClock === null) return { kind: "notStarted" };
+/** The reader's turn; null off the clock, before the start and once every pick is made. */
+function yourTurn(draft: DraftState, board: DraftBoard, onTheClock: OnTheClock | null): YourTurn | null {
+  if (draft.status !== "live" || onTheClock === null) return null;
+  if (board.yourTeamId === null || draft.onTheClock.teamId !== board.yourTeamId) return null;
   if (pausedAtOf(draft) !== undefined) return { kind: "paused" };
-  if (board.yourTeamId === null || draft.onTheClock.teamId !== board.yourTeamId) return { kind: "notYours" };
   return { kind: "yours", slot: slotWords(draft.onTheClock.round, pickInRoundOf(draft.onTheClock.pick, draft.order.length)), onTheClock };
 }
 
@@ -35,12 +34,13 @@ function yourUndo(draft: DraftState, board: DraftBoard): UndoWindow | null {
   return { until: draft.clock.startsAt, pausedAt: draft.clock.pausedAt };
 }
 
-/** How many players of `player`'s main position and of his club the reader's picks so far hold. */
+/** How many players the reader's picks so far hold, of `player`'s main position and of his club too. */
 function yourSquad(board: DraftBoard, player: ListedPlayer): YourSquad {
   if (board.yourTeamId === null) return null;
   const yours = board.picks.flatMap(({ teamId, player: picked }) => (teamId === board.yourTeamId && picked !== null ? [picked] : []));
   const main = cardOpensAt(player.positions);
   return {
+    size: yours.length,
     atPosition: yours.filter(({ position }) => position === main).length,
     atClub: yours.filter(({ clubShortName }) => clubShortName === player.club.shortName).length,
     maxPerClub: board.maxPerClub,
@@ -77,6 +77,7 @@ export function PickRoom({
 }) {
   const greyed = seam.useGreyedOut(leagueId);
   const figures = seam.useFigures(leagueId);
+  const flags = seam.useFlags(leagueId);
   const lists = seam.useLists(leagueId);
   const changes = seam.useDraftChanges();
   const listChanges = seam.useListChanges();
@@ -91,6 +92,8 @@ export function PickRoom({
         leagueId={leagueId}
         usePlayersList={seam.usePlayersList}
         figures={figures}
+        flags={flags}
+        started={draft.status !== "waiting"}
         whyNot={whyNot}
         queue={queue}
         selected={selected}
