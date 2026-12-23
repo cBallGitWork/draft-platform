@@ -1,12 +1,12 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
-import { internalMutation, type QueryCtx } from "../_generated/server";
+import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { heldFixtures } from "../gameweekScorer/heldMatches";
 import { passedDeadlineOf } from "../gameweeks/passedDeadlines";
 import { namedCodes } from "../lineup/lineup";
-import { lineupsInGameweek } from "../lineup/lineups";
-import { playerPositionsNow, type PositionsNow } from "../positions/playerPositions";
+import { lineupsInGameweek, type HeldLineup } from "../lineup/lineups";
+import { playerPositionsNow, positionsNow, type PositionsNow } from "../positions/playerPositions";
 import type { Position } from "../positions/positionTables";
 import type { LineNow } from "../positions/lines";
 import type { Line } from "../shared/lineNames";
@@ -14,9 +14,11 @@ import { gameModeOf, type GameMode } from "../rules/gameMode";
 import { seasonRules } from "../rules/rulesHistory";
 import type { LeagueRules } from "../rules/leagueRulesShape";
 import { everyLeague, takeAllOrThrow } from "../shared/cappedRead";
-import { logFailure } from "../shared/errors";
+import { leagueLabel, logFailure } from "../shared/errors";
 import { heldFixturesSeason } from "../shared/fixtures";
 import { teamsOf } from "../shared/leagueAccess";
+import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
+import { squadMovesFrom } from "../squads/squadPlace";
 import { playerByCode } from "../shared/players";
 import { readOnce } from "../shared/readOnce";
 import { MOST_TEAMS } from "../leagues/leagueLimits";
@@ -24,7 +26,6 @@ import { statusOf } from "../stats/matchRecordReads";
 import { starsOfPlayers } from "./playerStars";
 import { kickoffReader, pricedRow, rankedRatings } from "./starsRefresh";
 import { areaShape } from "../lineup/pitchShape";
-import { positionsNow } from "../positions/playerPositions";
 import { EVERY_LEAGUE } from "../positions/positionSettings";
 import { siteScoringAt } from "../scoring/siteVersions";
 import { PLAYERS_PAGE } from "../stats/matchRecords";
@@ -45,51 +46,81 @@ import type { RoleStars } from "./starsShape";
 // moves, and a man is read with his positions now and his club now, or the one a record of his in
 // the gameweek names (#2039). So it is for a gameweek locked before this was built, and for a
 // player who joined the lineup after the deadline (the copy names only those in it then). A failed
-// keeping is logged, and each recording after tries again (`keepMissing`) for the league's latest
-// begun gameweek: until one of its matches locks, by keeping the stars as they are (stars move only
-// when a match locks or the scoring changes, so they are still the deadline's); after, by working
-// them out again from the stats held at the deadline (`rebuildLeague`), never the slot's first role
-// (`S05.66`; Craig, 8 Dec 2026: "a glitch on our side never costs a manager his roles"). A rebuilt
-// row keeps only the bench's stars, so its men are read as they are now.
+// keeping never stops another team's: it is logged and emailed to the admin, and each recording
+// after tries the missing teams again (`keepMissing`) for the league's latest begun gameweek: until
+// one of its matches locks, by keeping the stars as they are (they move only when a match locks or
+// the scoring changes, so they are still the deadline's); after, by working them out again from the
+// stats held at the deadline (`rebuildLeague`), never the slot's first role (`S05.66`; Craig, 8 Dec
+// 2026: "a glitch on our side never costs a manager his roles"). A rebuilt row keeps only the
+// bench's stars, so its men are read as they are now.
 //
 // Cost: one row a team a gameweek, each holding its bench players' rated roles: a few kilobytes,
 // growing with teams and gameweeks. Scoring a league's gameweek reads its teams' rows, one a team;
-// a single team's card or Squad tab reads its own. A rebuild prices every player holding stars as a
-// refresh of everyone does (starsRefresh.ts), PLAYERS_PAGE a run; each recording while it is still
-// missing asks for it again, and a rebuild that finds the rows kept stops.
+// a single team's card or Squad tab reads its own. A rebuild, at each recording while a team is
+// missing, prices every player holding stars as starsRefresh.ts does, PLAYERS_PAGE a run.
 
-/** Each team's bench at the league's deadline for `gameweek`, kept with its stars. Kept once: a
- *  second call for the same gameweek changes nothing. Worked out whole before any is written, so a
- *  failure, logged, keeps none and the next recording tries again. */
+/** Each team's bench at the league's deadline for `gameweek`, kept with its stars (`keepTeams`). */
 export const storeLeague = internalMutation({
   args: { leagueId: v.id("leagues"), gameweek: v.number() },
   returns: v.null(),
   handler: async (ctx, { leagueId, gameweek }) => {
-    if ((await keptRows(ctx, leagueId, gameweek)).length > 0) return null;
-    let rows: Omit<Doc<"deadlineStars">, "_id" | "_creationTime">[];
-    try {
-      rows = [];
-      const teamIds = (await teamsOf(ctx, leagueId)).map((team) => team._id);
+    await keepTeams(ctx, leagueId, gameweek, async () => {
       const playerNow = playerReader(ctx, await playerPositionsNow(ctx, leagueId));
       const mode = gameModeOf((await seasonRules(ctx, leagueId)).inGameweek(gameweek));
-      for (const [teamId, held] of await lineupsInGameweek(ctx, leagueId, teamIds, gameweek)) {
-        const bench = keptBench(held.bench, mode.showsStars ? await starsOfPlayers(ctx, held.bench) : new Map(), mode);
-        const players = await Promise.all(
+      return async (held) => ({
+        bench: keptBench(held.bench, mode.showsStars ? await starsOfPlayers(ctx, held.bench) : new Map(), mode),
+        players: await Promise.all(
           namedCodes(held).map(async (playerCode) => {
             const { line, ...then } = await playerNow(playerCode);
             return { playerCode, ...then, ...(mode.classic && line !== null && { line }) };
           }),
-        );
-        rows.push({ leagueId, gameweek, teamId, bench, players });
-      }
-    } catch (error: unknown) {
-      logFailure(`League ${leagueId}'s stars at gameweek ${gameweek}'s deadline weren't kept; the next recording asks for them again`, error);
-      return null;
-    }
-    for (const row of rows) await ctx.db.insert("deadlineStars", row);
+        ),
+      });
+    });
     return null;
   },
 });
+
+/** Keeps a row for each of the league's teams with none for `gameweek`; none while no deadline is
+ *  recorded for it, as after a test reset opens it again (S20.26). `reader`, handed the deadline,
+ *  reads what every team needs and gives how one lineup is kept, or null to keep none this run. A
+ *  team that can't be read never stops the others: it is logged, and the admin emailed (S15.15). */
+async function keepTeams(
+  ctx: MutationCtx,
+  leagueId: Id<"leagues">,
+  gameweek: number,
+  reader: (deadline: number) => Promise<((held: HeldLineup) => Promise<Pick<Doc<"deadlineStars">, "bench" | "players">>) | null>,
+): Promise<void> {
+  const league = await ctx.db.get("leagues", leagueId);
+  const deadline = await passedDeadlineOf(ctx, leagueId, gameweek);
+  const teams = await teamsNotKept(ctx, leagueId, gameweek);
+  if (league === null || deadline === null || teams.length === 0) return;
+  const failures: string[] = [];
+  const notKept = (whose: string, error: unknown) =>
+    logFailure(`${whose} stars at gameweek ${gameweek}'s deadline weren't kept; the next recording asks for them again`, error);
+  try {
+    const keptOf = await reader(deadline);
+    if (keptOf === null) return;
+    const movesSinceOf = squadMovesFrom(ctx, leagueId, deadline);
+    for (const { _id: teamId, name } of teams) {
+      try {
+        const lineups = await lineupsInGameweek(ctx, leagueId, [teamId], gameweek, movesSinceOf);
+        await ctx.db.insert("deadlineStars", { leagueId, gameweek, teamId, ...(await keptOf(lineups.get(teamId)!)) });
+      } catch (error: unknown) {
+        failures.push(`Gameweek ${gameweek}, ${name}: ${notKept(`${name}'s (team ${teamId})`, error)}`);
+      }
+    }
+  } catch (error: unknown) {
+    failures.push(`Gameweek ${gameweek}: ${notKept(`${leagueLabel(league)}'s`, error)}`);
+  }
+  if (failures.length > 0) await emailLeagueJobFailed(ctx, "deadlineStars", league, { at: Date.now(), failure: failures.join("\n") });
+}
+
+/** The league's teams with nothing kept from its deadline for `gameweek`. */
+async function teamsNotKept(ctx: QueryCtx, leagueId: Id<"leagues">, gameweek: number): Promise<Doc<"teams">[]> {
+  const kept = new Set((await keptRows(ctx, leagueId, gameweek)).map(({ teamId }) => teamId));
+  return (await teamsOf(ctx, leagueId)).filter(({ _id }) => !kept.has(_id));
+}
 
 /** Each bench player as the deadline keeps him: with his rated roles' stars, or with none in a
  *  league that shows no stars (`showsStars`), so his auto-sub plays the slot's first role. */
@@ -104,11 +135,10 @@ export function keptBench(
   }));
 }
 
-/** Asks again for each league's latest begun gameweek with no stars kept: kept as they are while
- *  none of its matches has locked, worked out again from the stats held at the deadline once one
- *  has (`S05.66`). Run by each recording of deadlines. A deadline recorded at `recordedBefore` or
- *  later is skipped: that recording asked the auto team, which asks for its stars once the lineups
- *  are set (#2041), so keeping them here could read the lineups before it. */
+/** Asks again for each league's latest begun gameweek where a team has no stars kept: as they are
+ *  while none of its matches has locked, worked out again once one has (`S05.66`). Run by each
+ *  recording of deadlines. A deadline recorded at `recordedBefore` or later is skipped: that
+ *  recording asked the auto team, which asks for its stars once the lineups are set (#2041). */
 export const keepMissing = internalMutation({
   args: { recordedBefore: v.number() },
   returns: v.null(),
@@ -120,8 +150,8 @@ export const keepMissing = internalMutation({
         .withIndex("by_leagueId_and_gameweek", (q) => q.eq("leagueId", league._id))
         .order("desc")
         .first();
-      if (latest === null || latest.recordedAt >= recordedBefore || (await keptRows(ctx, league._id, latest.gameweek)).length > 0) continue;
-      if ((await teamsOf(ctx, league._id)).length === 0) continue;
+      if (latest === null || latest.recordedAt >= recordedBefore) continue;
+      if ((await teamsNotKept(ctx, league._id, latest.gameweek)).length === 0) continue;
       const asked = { leagueId: league._id, gameweek: latest.gameweek };
       if (await anyLocked(ctx, latest.gameweek)) await ctx.scheduler.runAfter(0, internal.stars.deadlineStars.rebuildLeague, { ...asked, cursor: null, priced: [] });
       else await ctx.scheduler.runAfter(0, internal.stars.deadlineStars.storeLeague, asked);
@@ -140,16 +170,12 @@ const pricedPlayerShape = v.object({
  *  from the stats held then (`S05.66`): every player holding stars now, PLAYERS_PAGE a run from
  *  `cursor` (null for the first), priced under the site's scoring in force at the deadline on his
  *  matches locked by then, his positions now, the run's `priced` handed on to the next; after the
- *  last, all ranked as starsRefresh.ts ranks them and the rows kept. Kept once, as `storeLeague`
- *  keeps them; a failure is logged and keeps none. */
+ *  last, all ranked as starsRefresh.ts ranks them and the rows kept (`keepTeams`). */
 export const rebuildLeague = internalMutation({
   args: { leagueId: v.id("leagues"), gameweek: v.number(), cursor: v.union(v.string(), v.null()), priced: v.array(pricedPlayerShape) },
   returns: v.null(),
   handler: async (ctx, { leagueId, gameweek, cursor, priced }) => {
-    if ((await keptRows(ctx, leagueId, gameweek)).length > 0) return null;
-    const rows: Omit<Doc<"deadlineStars">, "_id" | "_creationTime">[] = [];
-    try {
-      const deadline = await passedDeadline(ctx, leagueId, gameweek);
+    await keepTeams(ctx, leagueId, gameweek, async (deadline) => {
       const set = await siteScoringAt(ctx, deadline);
       const positionsOf = await positionsNow(ctx, EVERY_LEAGUE);
       const season = await heldFixturesSeason(ctx);
@@ -169,28 +195,12 @@ export const rebuildLeague = internalMutation({
       const ranked = rankedRatings(all);
       const starsOf = new Map(all.map(({ playerCode }, index) => [playerCode, ranked[index].map(({ area, role, stars }) => ({ area, role, stars }))]));
       const mode = gameModeOf((await seasonRules(ctx, leagueId)).inGameweek(gameweek));
-      const teamIds = (await teamsOf(ctx, leagueId)).map((team) => team._id);
-      for (const [teamId, held] of await lineupsInGameweek(ctx, leagueId, teamIds, gameweek)) {
-        // A bench man with no rated matches by the deadline had no stars then either, so none is
-        // kept for him, as a working keeping keeps none: not a failure, so nothing is logged.
-        const stars = new Map(held.bench.map((playerCode) => [playerCode, starsOf.get(playerCode) ?? []]));
-        rows.push({ leagueId, gameweek, teamId, bench: keptBench(held.bench, stars, mode) });
-      }
-    } catch (error: unknown) {
-      logFailure(`League ${leagueId}'s stars at gameweek ${gameweek}'s deadline weren't worked out again; the next recording asks for them again`, error);
-      return null;
-    }
-    for (const row of rows) await ctx.db.insert("deadlineStars", row);
+      // A bench man with no rated matches by the deadline had no stars then either, so none are kept.
+      return async ({ bench }) => ({ bench: keptBench(bench, new Map(bench.map((playerCode) => [playerCode, starsOf.get(playerCode) ?? []])), mode) });
+    });
     return null;
   },
 });
-
-/** When the league's deadline for `gameweek` fell, as recorded once it passed. */
-async function passedDeadline(ctx: QueryCtx, leagueId: Id<"leagues">, gameweek: number): Promise<number> {
-  const passed = await passedDeadlineOf(ctx, leagueId, gameweek);
-  if (passed === null) throw new Error(`No deadline is recorded for gameweek ${gameweek}`);
-  return passed;
-}
 
 /** Whether a match's records were final at `deadline`: it locked by then, or, with no lock time
  *  held, kicked off before it. */
