@@ -10,8 +10,9 @@ The look's exact values are in [docs/design/plate.md](../docs/design/plate.md).
 
 - Desk designed first; the phone is a second design of the same data.
 - Dark only.
-- Navigation follows modern design standards: a top menu, with a page's own tabs on its
-  title plate. `S12.47`
+- Navigation follows modern design standards: a top menu of one row, and a page's own tabs with
+  its title: on the title plate, or straight under a team's or league's header (the pictures Craig
+  approved for Table, Mail, Trades, Commissioner, My team and Home, Nov and Dec 2026). `S12.47`
 - The site's wording is plain, not jokey banter: a feature is named for what it does, never a
   joke name like "Fergie time" (22 Oct 2026).
 - A screen that can't load its data says so in the alert strip, in plain words for a manager,
