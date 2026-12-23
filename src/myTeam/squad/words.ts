@@ -6,7 +6,7 @@ import type { Lane } from "../../../convex/lineup/pitch";
 import { shownPosition } from "../../../convex/positions/positionTables";
 import { failedWords, menuWords, notHeldLabel, playersCount, ROLE_POINTS_WORDS, seasonPointsHead, statColumns, statNames } from "../../shared/words";
 import { gameweekShort, gameweekWords } from "../../shared/when/words";
-import { benchShort, nextMatchesLong, nextMatchesShort, seasonOverWords } from "../words";
+import { benchShort, lastPointsLong, nextMatchesLong, nextMatchesShort, seasonOverWords } from "../words";
 
 export { figureOrNone, figureWords, signedWords, playerCardWords } from "../../shared/words";
 export { gameweekShort, gameweekWords } from "../../shared/when/words";
@@ -65,7 +65,7 @@ export const squadColumns = {
   positions: { short: "Pos", long: "Positions, main first" },
   player: { short: "Player", long: "Player" },
   season: seasonPointsHead,
-  last: { short: "Last", long: "Points last gameweek" },
+  last: { short: "Last", long: lastPointsLong },
   appearances: statColumns.appearances,
   minutes: { short: "Mins", long: statNames.minutes },
   goals: statColumns.goals,

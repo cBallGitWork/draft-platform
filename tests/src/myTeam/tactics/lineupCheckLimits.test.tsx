@@ -45,7 +45,7 @@ describe("the toolbar's alert, under the gameweek's fewest and most starting", (
     expect(screen.queryByText(startingWords(lineup.starters.length))).toBeNull();
   });
 
-  it("says a line-up is a man short with no keeper, and counts who starts", async () => {
+  it("says a line-up is a man short with no keeper, and counts who starts", async () => { // one-home-ok: a test's name, not the screen's words
     openTacticsTab(starting(outfielders));
     await opened();
 

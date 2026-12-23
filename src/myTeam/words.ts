@@ -31,12 +31,12 @@ export const moreAwardsWords = (count: number) => `and ${count} more`;
 
 // What the Squad and Tactics tabs' tables and panels both say (#1042).
 
-export { difficultyNotRatedWords, nextFixtureShort } from "../shared/match/words";
+export { difficultyNotRatedWords, nextFixtureShort, noMatchThisWeekWords as blankWeekWords } from "../shared/match/words";
 /** A match's hover: "Chelsea, at home, Sat 5 Sep, 3pm". */
 export const nextFixtureLong = (opponent: string, home: boolean, kickoff: string) => `${opponent}, ${home ? "at home" : "away"}, ${kickoff}`;
 export const noNextFixtureWords = "No match with a kick-off time yet.";
-/** Where his club has none in the gameweek a cell is for. */
-export const blankWeekWords = "No match this gameweek";
+/** The last gameweek's points column, where the head can't name the gameweek. */
+export const lastPointsLong = "Points last gameweek";
 /** A points column's hover, naming the gameweek. */
 export const lastGameweekLong = (gameweek: number) => `Points in gameweek ${gameweek}`;
 /** A match whose kickoff time FPL hasn't set yet, in its hover. */

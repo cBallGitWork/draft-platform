@@ -11,7 +11,7 @@ import { shownPosition, shownPositions } from "../../../convex/positions/positio
 import { bestRoleExplained, roleFitExplained } from "../../shared/match/words";
 import { timeOfDayWords } from "../../shared/when/words";
 import { gameweekShort } from "../header/words";
-import { benchShort, lastGameweekLong } from "../words";
+import { benchShort, lastGameweekLong, lastPointsLong } from "../words";
 import type { MoveRefusal } from "./swaps";
 
 export const TACTICS_TITLE = menuWords.tactics;
@@ -117,7 +117,7 @@ export const selectionColumns = {
   position: { short: "Pos", long: "Position" },
   player: { short: "Player", long: "Player" },
   next: { short: "Next", long: "Next fixture" },
-  gameweek: { short: "GW", long: "Points last gameweek" },
+  gameweek: { short: "GW", long: lastPointsLong },
   season: { short: "Season", long: "Points this season" },
   roleFit: { short: ROLE_FIT_SUBJECT, long: roleFitExplained },
   role: { short: "Role", long: "Role" },
