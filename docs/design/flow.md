@@ -78,6 +78,7 @@ flowchart TD
   SC -- "Patch notes" --> PN
   NEW -- "Create the league / Back to your leagues" --> LEAGUES
   GW & SQ & SC & SET & INV -- "Back to your leagues" --> LEAGUES
+  ADMIN & ASC & FEEDS & AFB & AAV & AGD & ACL & AMA & ASE & ATE -- "Your leagues (top bar)" --> LEAGUES
   JOIN -- "Your leagues" --> LEAGUES
   INV -- "the invite link, sent outside the app" --> JOIN
 

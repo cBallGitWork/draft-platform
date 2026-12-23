@@ -92,6 +92,15 @@ test.describe("screens and routes, on the dev server's preview", { tag: "@dev" }
     });
   }
 
+  test("UI-074: the top bar's Your leagues is the way out of the admin's dashboard", async ({ page }) => {
+    for (const path of [ADMIN_PATH, ADMIN_TEST_PATH]) {
+      await page.goto(previewUrl(path, "admin"));
+      await page.getByRole("link", { name: LEAGUES_TITLE, exact: true }).click();
+      await expect(page).toHaveURL((url) => url.pathname === LEAGUES_PATH);
+      await expect(h1(page, LEAGUES_TITLE)).toBeVisible();
+    }
+  });
+
   test(`UI-074 (flow.md:69): the admin's ${backToLeaguesWords} on League settings lands on Your leagues`, async ({ page }) => {
     await page.goto(previewUrl(settingsPath(L1), "admin"));
     await page.getByRole("link", { name: backToLeaguesWords, exact: true }).click();
