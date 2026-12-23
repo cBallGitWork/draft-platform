@@ -4,8 +4,9 @@
 
 import { expect } from "@playwright/test";
 import { MATCHUP_PATH, TABLE_PATH } from "../../src/frame/menu";
-import { previousGameweekLabel } from "../../src/shared/controls/words";
-import { competitionsLabel, competitionWords, CUP_TITLE, cupRounds, FIXTURES_TITLE, TABLE_PAGE_TITLE, TABLE_TITLE, type Competition } from "../../src/table/words";
+import { SCORING_TAB_TITLE } from "../../src/scoring/words";
+import { tableTabLink } from "../../src/table/paths";
+import { CUP_TITLE, cupRounds, FIXTURES_TITLE, TABLE_PAGE_TITLE, TABLE_TITLE, tableTabsLabel, tableTabWords, type TableTab } from "../../src/table/words";
 import { test } from "../support/smoke/errorsTest";
 import { previewUrl } from "../support/smoke/previewUrl";
 
@@ -14,8 +15,8 @@ const CUP_TIES = 2 ** cupRounds.length - 1;
 
 test.describe("the table and fixtures, on the dev server's preview", { tag: "@dev" }, () => {
   test("shows the League tab's table, opens a score's matchup, and shows the Cup tab's empty bracket", async ({ page }) => {
-    const tab = (competition: Competition) =>
-      page.getByRole("group", { name: competitionsLabel }).getByRole("button", { name: competitionWords[competition], exact: true });
+    const tab = (which: TableTab) =>
+      page.getByRole("group", { name: tableTabsLabel }).getByRole("button", { name: tableTabWords[which], exact: true });
 
     await page.goto(previewUrl(TABLE_PATH, "manager"));
     await expect(page.getByRole("heading", { level: 1, name: TABLE_PAGE_TITLE })).toBeVisible();
@@ -31,11 +32,25 @@ test.describe("the table and fixtures, on the dev server's preview", { tag: "@de
 
     await tab("league").click();
     const fixtures = region(FIXTURES_TITLE);
-    // The preview's fixtures open on the gameweek to come; the one before is scored.
-    await fixtures.getByRole("button", { name: previousGameweekLabel }).click();
+    // The preview's matchups open on the gameweek being played, which has scores.
     const score = fixtures.getByRole("listitem").first().getByRole("link");
     await expect(score).toHaveText(/\d–/);
     await score.click();
     await expect(page).toHaveURL((url) => url.pathname === MATCHUP_PATH && url.searchParams.has("gameweek"));
+  });
+
+  test("S12.19: opens on Scoring from its address and lights the stat picked, and Back undoes a tab", async ({ page }) => {
+    const { search } = tableTabLink("scoring");
+    await page.goto(previewUrl(`${TABLE_PATH}?tab=${search.tab}`, "manager"));
+    const scoring = page.getByRole("region", { name: SCORING_TAB_TITLE, exact: true });
+    const assists = scoring.getByRole("button", { name: "Assists", exact: true });
+    await assists.click();
+    await expect(assists).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("region", { name: "Assists", exact: true })).toBeVisible();
+    await page.getByRole("group", { name: tableTabsLabel }).getByRole("button", { name: tableTabWords.league, exact: true }).click();
+    await expect(page.getByRole("region", { name: TABLE_TITLE, exact: true })).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL((url) => url.searchParams.get("tab") === search.tab);
+    await expect(scoring).toBeVisible();
   });
 });

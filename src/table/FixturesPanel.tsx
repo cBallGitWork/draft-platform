@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { isLocked } from "../../convex/gameweeks/deadline";
-import { nextByDeadlines } from "../../convex/gameweeks/nextGameweek";
+import { thisGameweekAt } from "../../convex/gameweeks/nextGameweek";
 import { FEWEST_TO_DRAW, LEAGUE_AVERAGE } from "../../convex/table/roundRobin";
 import { useChange } from "../shared/useChange";
 import { useMinute } from "../shared/useMinute";
@@ -44,12 +44,10 @@ export function FixturesPanel({ league, seam, leagueTable }: { league: LeagueSum
   return <GameweekFixtures league={league} seam={seam} leagueTable={leagueTable} />;
 }
 
-/** Where the fixtures open: the next gameweek by the server's rule (the one after the last begun),
- *  or the last once all have begun. */
-function openingIndex(gameweeks: readonly Gameweek[], now: number): number {
-  const next = nextByDeadlines(gameweeks, (each) => each.deadline, now);
-  return next === undefined ? gameweeks.length - 1 : gameweeks.indexOf(next);
-}
+/** Where the matchups open: the gameweek being played, or the one just finished, as League home and
+ *  the matchup do (`thisGameweekAt`), so they show the gameweek the table counts up to; the first
+ *  before any has begun. */
+const openingIndex = (gameweeks: readonly Gameweek[], now: number) => gameweeks.findIndex(({ gameweek }) => gameweek === thisGameweekAt(gameweeks, now));
 
 /** A side picked to swap: the game it is in, by its place in the gameweek's list, and the side. */
 type Pick = { game: number } & PickedSide;
@@ -94,15 +92,17 @@ function GameweekFixtures({ league, seam, leagueTable: { gameweeks, results } }:
   };
 
   const aside = (
-    <div className="flex items-center gap-3">
+    <div className="ml-3 flex grow items-center">
       {live && <span className="text-event">{liveWords}</span>}
-      <GameweekStepper
-        gameweek={gameweek}
-        hasPrevious={index > 0}
-        hasNext={index < gameweeks.length - 1}
-        onPrevious={() => step(index - 1)}
-        onNext={() => step(index + 1)}
-      />
+      <div className="ml-auto">
+        <GameweekStepper
+          gameweek={gameweek}
+          hasPrevious={index > 0}
+          hasNext={index < gameweeks.length - 1}
+          onPrevious={() => step(index - 1)}
+          onNext={() => step(index + 1)}
+        />
+      </div>
     </div>
   );
   const title = (
@@ -119,23 +119,19 @@ function GameweekFixtures({ league, seam, leagueTable: { gameweeks, results } }:
           const { team, opponent } = fixture;
           const ours = mine !== null && (team === mine || opponent === mine);
           const sides = sidesOf(fixture);
-          const sideAt = (at: 0 | 1, name: string) =>
+          const names = [team, opponent ?? leagueAverageWords] as const;
+          const sideAt = (at: 0 | 1) =>
             editable ? (
-              <SideButton name={name} home={at === 0} picked={picks.some((each) => each.game === game && each.moves === sides[at])} onTap={() => tap({ game, moves: sides[at], against: sides[1 - at] })} />
-            ) : null;
+              <SideButton name={names[at]} home={at === 0} picked={picks.some((each) => each.game === game && each.moves === sides[at])} onTap={() => tap({ game, moves: sides[at], against: sides[1 - at] })} />
+            ) : (
+              <SideName name={names[at]} home={at === 0} isTeam={at === 0 || opponent !== null} />
+            );
           return (
-            <li
-              key={game}
-              aria-current={ours || undefined}
-              className="grid grid-cols-fixture-row items-center gap-3 border-b border-panel-rule px-3 py-1 text-lead aria-current:shadow-current-edge"
-            >
-              <span className="text-right font-semibold">
-                {ours && <span className="sr-only">{yourTeamWords}: </span>}
-                {sideAt(0, team) ?? team}
-              </span>
+            <li key={game} aria-current={ours || undefined} className={`grid items-center border-b border-panel-rule px-3 ${editable ? SWAP_ROW : GAME_ROW}`}>
+              {ours && <span className="sr-only">{yourTeamWords}: </span>}
+              {sideAt(0)}
               <MatchupLink teamId={fixture.teamId} team={team} opponent={opponent} gameweek={gameweek} game={fixture.game} points={fixture.points} />
-              {sideAt(1, opponent ?? leagueAverageWords) ??
-                (opponent === null ? <span className="text-derived">{leagueAverageWords}</span> : <span className="font-semibold">{opponent}</span>)}
+              {sideAt(1)}
             </li>
           );
         })}
@@ -146,10 +142,10 @@ function GameweekFixtures({ league, seam, leagueTable: { gameweeks, results } }:
           <p className="text-soft">{pickAnotherWords}</p>
           <Problem problem={change.problem} />
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={cancel} className="secondary-action">
+            <button type="button" onClick={cancel} className={`secondary-action ${DESK_BUTTON}`}>
               {cancelWords}
             </button>
-            <button type="button" disabled={picks.length < 2 || change.busy} onClick={() => void save()} className={picks.length < 2 ? "action-idle" : "action"}>
+            <button type="button" disabled={picks.length < 2 || change.busy} onClick={() => void save()} className={`${picks.length < 2 ? "action-idle" : "action"} ${DESK_BUTTON}`}>
               {saveSwapWords}
             </button>
           </div>
@@ -162,17 +158,36 @@ function GameweekFixtures({ league, seam, leagueTable: { gameweeks, results } }:
 /** A game's two sides, the team first: the opponent is the league's average where it has no id. */
 const sidesOf = ({ teamId, opponentId }: Fixture): [Side, Side] => [teamId, opponentId ?? LEAGUE_AVERAGE];
 
-/** A side as a button while the commissioner edits, picked with the cyan rim. */
+/** A game's row: the reader's own lit, with the cyan edge (the approved picture). */
+const GAME_ROW = "min-h-row grid-cols-fixture-row gap-3 aria-current:bg-row-lit aria-current:shadow-current-edge";
+/** The row while its sides are buttons: the cyan edge is the picked side's alone, as drawn. */
+const SWAP_ROW = "grid-cols-swap-row gap-2 py-1.5";
+/** The swap's buttons at the picture's 32px on the desk. */
+const DESK_BUTTON = "text-data lg:min-h-8";
+
+/** A side's name on one line, the home side's up against the score; one too long for its half is
+ *  cut short, whole on hover. The league's average is no team, so it is drawn as a reading. */
+function SideName({ name, home, isTeam }: { name: string; home: boolean; isTeam: boolean }) {
+  return (
+    <span title={name} className={`truncate ${home ? "text-right" : ""} ${isTeam ? "font-semibold" : "text-derived"}`}>
+      {name}
+    </span>
+  );
+}
+
+/** A side as a button while the commissioner edits, its name on one line towards the middle; the one
+ *  picked is dark with a cyan edge (the approved auto-team picture). */
 function SideButton({ name, picked, home, onTap }: { name: string; picked: boolean; home: boolean; onTap: () => void }) {
   return (
     <button
       type="button"
       aria-pressed={picked}
       aria-label={pickSideLabel(name)}
+      title={name}
       onClick={onTap}
-      className={`secondary-action w-full aria-pressed:outline-2 aria-pressed:outline-derived ${home ? "justify-end" : ""}`}
+      className={`secondary-action w-full min-w-0 px-2 ${DESK_BUTTON} aria-pressed:border-derived aria-pressed:bg-ground aria-pressed:inset-ring aria-pressed:inset-ring-derived ${home ? "justify-end" : ""}`}
     >
-      {name}
+      <span className="truncate">{name}</span>
     </button>
   );
 }

@@ -153,6 +153,8 @@
      fixture (team, the score, opponent) */
   --grid-template-columns-match-row: 3.5rem minmax(0, 1fr) 3.5rem minmax(0, 1fr);
   --grid-template-columns-fixture-row: minmax(0, 1fr) 5rem minmax(0, 1fr);
+  /* that fixture while the commissioner swaps its sides: two buttons with the "v" between */
+  --grid-template-columns-swap-row: minmax(0, 1fr) 1.5rem minmax(0, 1fr);
   /* Two sides and what stands between them, a date and its line, the home page's three columns,
      the player card's three columns (News and Suits, the game log, the match's breakdown: the
      approved picture), and a label beside its value */
