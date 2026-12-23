@@ -187,6 +187,27 @@ test("a changed payload throws, naming what was missing, rather than map a guess
   expect(() => mapSportmonks(noAway)).toThrow(`Sportmonks sent match ${SM.rangersHearts} with no home or away club`);
 });
 
+// Both copies would be saved, and every later sync would then fail on the pair.
+test("a club sent on two pages of the season's clubs throws, naming it", () => {
+  const doubled = sportmonksSeason();
+  doubled.teams.push({ ...doubled.teams[0] });
+  expect(() => mapSportmonks(doubled)).toThrow(`Sportmonks sent club ${SM.celtic} twice`);
+});
+
+test("a match sent under two stages throws, naming it", () => {
+  const doubled = sportmonksSeason();
+  const [round] = doubled.schedule[0].rounds!;
+  doubled.schedule.push({ id: 2, rounds: [{ ...round, id: 2, fixtures: [round.fixtures![0]] }] });
+  expect(() => mapSportmonks(doubled)).toThrow(`Sportmonks sent match ${SM.rangersHearts} twice`);
+});
+
+test.each(["home", "away"])("a match whose %s club is not among the season's clubs throws, naming both", (location) => {
+  const stranger = sportmonksSeason();
+  const side = stranger.schedule[0].rounds![0].fixtures![0].participants!.find(({ meta }) => meta?.location === location)!;
+  side.id = 99;
+  expect(() => mapSportmonks(stranger)).toThrow(`Sportmonks sent match ${SM.rangersHearts} with club 99, not one of the season's clubs`);
+});
+
 test("an abandoned match is read as never played: not started, no score, never a problem (S05.6, #904)", () => {
   const abandoned = { ...oldFirm(), state_id: SM_STATE.abandoned };
   expect(smScoreRead(abandoned)).toEqual({ fixtureCode: SM.oldFirm, state: "upcoming", homeGoals: null, awayGoals: null, minutes: null, clockLabel: null });

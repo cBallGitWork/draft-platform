@@ -124,14 +124,27 @@ function isBetweenSeasons(season: number, now: number): boolean {
   return now < Date.UTC(season, AUGUST, 1) || now >= Date.UTC(season + 1, JUNE, 1);
 }
 
+/** Throws on an id sent twice. The sync looks a batch's rows up together, so both copies of a new
+ *  one would be saved, and every later sync would fail on the pair. */
+function refuseTwice(what: string, ids: number[]): void {
+  const seen = new Set<number>();
+  for (const id of ids) {
+    if (seen.has(id)) throw new Error(`${SPORTMONKS} sent ${what} ${id} twice`);
+    seen.add(id);
+  }
+}
+
 /** The payloads as the seam's records: each club, each squad's men (`squadMen`), each round as a
  *  gameweek (rounds sharing a number as one) and each match under its round's number.
+ *  A club or match sent twice throws, as does a match naming a club the season's list doesn't.
  *  A schedule with no matches throws unless `now` is between seasons (`isBetweenSeasons`): taken as a
  *  good read, it would leave the kickoffs and deadlines stale with no one told. */
 export function mapSportmonks({ league, teams, schedule }: SportmonksPayloads, now?: number): Football {
   if (!league.currentseason) throw new Error(`${SPORTMONKS} sent no current season`);
   const season = seasonStart(league.currentseason);
   if (teams.length === 0) throw new Error(`${SPORTMONKS} sent no clubs`);
+  const clubCodes = teams.map((team) => team.id);
+  refuseTwice("club", clubCodes);
   const clubs = teams.map((team) => ({ code: team.id, name: team.name, shortName: shortNameOf(team), ...detailsOf(team) }));
   const out = openSidelines(teams);
   const players = [...squadMen(teams)].map(([id, { team, player, clubNumber }]) => ({ code: id, ...namesOf(player), ...photoOf(player), clubCode: team.id, clubNumber, ...availabilityOf(out.get(id)) }));
@@ -143,10 +156,13 @@ export function mapSportmonks({ league, teams, schedule }: SportmonksPayloads, n
     rounds.add(number);
     for (const match of round.fixtures ?? []) {
       const { home, away } = sides(match);
+      const stranger = [home, away].find((code) => !clubCodes.includes(code));
+      if (stranger !== undefined) throw new Error(`${SPORTMONKS} sent match ${match.id} with club ${stranger}, not one of the season's clubs`);
       fixtures.push({ code: match.id, gameweek: number, homeClubCode: home, awayClubCode: away, kickoff: kickoffOf(match) });
       matches.push(match);
     }
   }
+  refuseTwice("match", fixtures.map(({ code }) => code));
   const betweenSeasons = fixtures.length === 0;
   if (betweenSeasons && (now === undefined || !isBetweenSeasons(season, now))) throw new Error(`${SPORTMONKS} sent no matches for ${league.currentseason.name}, a season under way`);
   // Sportmonks has no deadline: a round's is its first kickoff, as a league works its own out. By
