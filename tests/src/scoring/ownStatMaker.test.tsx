@@ -4,12 +4,13 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { checkOwnStatsAgainstCatalogue } from "../../../convex/scoring/ownStats";
+import { statHolding } from "../../../convex/scoring/ownStats";
 import {
   addCategoryLabel,
   addPartWords,
   addWords,
   columnWords,
+  discardStatWords,
   everyoneWords,
   makeOwnStatWords,
   makeWords,
@@ -20,9 +21,12 @@ import {
   partWeightLabel,
   pricingWords,
   removeCategoryWords,
+  takenWords,
 } from "../../../src/scoring/words";
 import { categories, draftedRule, draftedSet, openDraft, retype, saveDraft } from "../../support/src/scoringScreen.harness";
 
+/** The catalogue stat with this short code. */
+const codeHolder = (shortCode: string) => statHolding("shortCode", shortCode)!;
 const KEY = "league:tackles_clearances";
 
 /** Opens the maker and types a name and short code, leaving its one stat as it starts. */
@@ -90,24 +94,38 @@ describe("making an own stat", () => {
     expect(within(await categories()).queryByRole("button", { name: /^Tackles \+ clearances/ })).toBeNull();
   });
 
-  it("shows the server's refusal, on saving, of one named as a catalogue stat is", async () => {
-    const app = await openDraft();
-    // The server's own check (#212): the form lets the name through, the save refuses it.
-    app.scoring.saveDraft.mockImplementationOnce(async (scoring) => {
-      try {
-        checkOwnStatsAgainstCatalogue(scoring.ownStats ?? []);
-      } catch (error) {
-        return `The scoring set can't be saved: ${(error as Error).message}.`;
-      }
-      throw new Error("the server took an own stat named as a catalogue stat is");
-    });
-    await startMaking("tackles", "OWN");
-    await userEvent.click(screen.getByRole("button", { name: makeWords }));
-    await saveDraft();
+  it.each([
+    ["name", " tackles ", "OWN", takenWords.name()],
+    ["short code", "Tackles + clearances", "tkl", takenWords.shortCode("tkl", codeHolder("tkl"))],
+  ])("refuses a %s a catalogue stat has as it is typed, beside its box, and makes nothing (#212)", async (field, name, shortCode, reason) => {
+    await openDraft();
+    await startMaking(name, shortCode);
 
-    expect((await screen.findByRole("alert")).textContent).toBe(
-      'The scoring set can\'t be saved: the own stat league:tackles has the name "tackles", which the catalogue\'s Tackles has.',
-    );
+    expect(screen.getByText(reason)).toBeTruthy();
+    const box = screen.getByRole("textbox", { name: field === "name" ? ownStatNameLabel : ownStatShortCodeLabel });
+    expect(box.getAttribute("aria-invalid")).toBe("true");
+    await userEvent.click(screen.getByRole("button", { name: makeWords }));
+    expect(screen.getByRole("button", { name: makeWords })).toBeTruthy();
+  });
+
+  it("refuses a short code another of the site's own stats has", async () => {
+    await openDraft();
+    await makeTacklesAndClearances();
+    await startMaking("Another", "T+C");
+
+    expect(screen.getByText(takenWords.shortCode("T+C", "Tackles + clearances"))).toBeTruthy();
+  });
+
+  it("says what it counts, and Discard drops it", async () => {
+    await openDraft();
+    await startMaking("Half tackles", "HT");
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: partStatLabel(1) }), "Tackles");
+    await retypeWeight(1, "0.5");
+    expect(screen.getByText("0.5 × Tackles")).toBeTruthy();
+
+    await userEvent.click(screen.getByRole("button", { name: discardStatWords }));
+    expect(screen.queryByRole("button", { name: makeWords })).toBeNull();
+    expect(within(await categories()).queryByRole("button", { name: /^Half tackles/ })).toBeNull();
   });
 
   it("refuses a weight left without a number", async () => {

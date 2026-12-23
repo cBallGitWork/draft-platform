@@ -104,8 +104,8 @@ function ruleChanges(name: string, before: Rule, after: Rule): string[] {
 }
 
 /** "Tackles + 0.5 × Clearances − Shots on target". */
-function ownStatParts(own: OwnStat): string {
-  return own.parts
+export function ownStatParts(parts: OwnStat["parts"]): string {
+  return parts
     .map(({ stat, weight }, index) => {
       const sign = weight < 0 ? `${MINUS_SIGN} ` : index === 0 ? "" : "+ ";
       const size = Math.abs(weight) === 1 ? "" : `${Math.abs(weight)} × `;
@@ -113,7 +113,7 @@ function ownStatParts(own: OwnStat): string {
     })
     .join(" ");
 }
-const ownStatWords = (own: OwnStat) => `${own.name} (${own.shortCode}) = ${ownStatParts(own)}`;
+const ownStatWords = (own: OwnStat) => `${own.name} (${own.shortCode}) = ${ownStatParts(own.parts)}`;
 
 function ownStatChanges(before: readonly OwnStat[], after: readonly OwnStat[]): string[] {
   const lines: string[] = [];

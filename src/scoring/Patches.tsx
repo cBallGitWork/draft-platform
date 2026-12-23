@@ -25,6 +25,8 @@ import {
   noPatchGameweekWords,
   openVersionLabel,
   patchGameweekWords,
+  ranBeforeWords,
+  ranWords,
   runLabWords,
   runningLabWords,
   saveDraftFirstWords,
@@ -116,31 +118,36 @@ export function AnnouncePanel({
 
 /** Under the editor: the rule balance lab (spec/14; #843), run when the admin presses its button on
  *  the draft saved at `savedAt`, never on a save; null while there's none saved, or the draft is
- *  edited since. Its report shows until the draft is saved again; it is saved nowhere. */
+ *  edited since. Its report stays, marked as run before the latest changes once there are some; it
+ *  is saved nowhere. */
 export function LabPanel({ runLab, savedAt }: { runLab: ScoringSeam["runLab"]; savedAt: number | null }) {
-  const [ran, setRan] = useState<{ savedAt: number; report: LabReport } | null>(null);
+  const [ran, setRan] = useState<{ savedAt: number; at: number; report: LabReport } | null>(null);
   const { busy, problem, run } = useChange();
-  const report = ran !== null && ran.savedAt === savedAt ? ran.report : null;
 
   function runIt(draftSavedAt: number) {
     void run(
       () => runLab(draftSavedAt),
-      (report) => setRan({ savedAt: draftSavedAt, report }),
+      (report) => setRan({ savedAt: draftSavedAt, at: Date.now(), report }),
     );
   }
+  const button = (
+    <button type="button" disabled={savedAt === null || busy} onClick={() => savedAt !== null && runIt(savedAt)} className={savedAt === null ? "action-idle" : "secondary-action"}>
+      {runLabWords}
+    </button>
+  );
+  const upToDate = ran !== null && ran.savedAt === savedAt;
 
   return (
-    <Panel
-      title={labTitle}
-      aside={
-        <button type="button" disabled={savedAt === null || busy} onClick={() => savedAt !== null && runIt(savedAt)} className={savedAt === null ? "action-idle" : "action"}>
-          {runLabWords}
-        </button>
-      }
-    >
-      {savedAt === null && <PanelNote>{saveDraftToRunLabWords}</PanelNote>}
-      {busy && <Loading className="px-3 py-2">{runningLabWords}</Loading>}
-      {report && !busy && <LabReportView report={report} />}
+    <Panel title={labTitle} aside={ran && <span className={upToDate ? "text-soft" : "text-event"}>{upToDate ? ranWords(ran.at) : ranBeforeWords(ran.at)}</span>}>
+      {ran && !busy ? (
+        <LabReportView report={ran.report} action={button} />
+      ) : (
+        <div className="flex flex-wrap items-center justify-end gap-2 p-3">
+          {savedAt === null && <span className="grow text-muted">{saveDraftToRunLabWords}</span>}
+          {busy && <Loading className="grow">{runningLabWords}</Loading>}
+          {button}
+        </div>
+      )}
       <Problem problem={problem} />
     </Panel>
   );

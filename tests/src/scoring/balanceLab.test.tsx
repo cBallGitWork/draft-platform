@@ -12,7 +12,6 @@ import { PATCH_NOTES_PATH } from "../../../src/patches/paths";
 import type { VersionNotes } from "../../../src/patches/seam";
 import { signedWords } from "../../../convex/shared/numberWords";
 import {
-  instructionsHint,
   instructionsUntestedHint,
   labTitle,
   noPositionWords,
@@ -21,8 +20,9 @@ import {
   notTestedYetWords,
   noXisWords,
   offTargetWords,
+  xisTestedWords,
 } from "../../../src/patches/words";
-import { runLabWords, saveDraftToRunLabWords } from "../../../src/scoring/words";
+import { runLabWords, saveDraftToRunLabWords, wholePointsWords } from "../../../src/scoring/words";
 import { ADMINS_VIEW, DRAFT_SAVED_AT, LAB_REPORT } from "../../support/src/scoring.harness";
 import { openDraftTab, openScoring } from "../../support/src/scoringScreen.harness";
 import { manager, openApp } from "../../support/src/shell.harness";
@@ -40,6 +40,20 @@ describe("on the draft patch", () => {
     expect(app.scoring.runLab).toHaveBeenCalledExactlyOnceWith(DRAFT_SAVED_AT);
     expect(await screen.findByText(offTargetWords)).toBeTruthy();
     expect(screen.getByText(notTestedWords([categoryName("big_chance_created")]))).toBeTruthy();
+  });
+
+  it("keeps its report once the changes move on, saying it ran before them", async () => {
+    openScoring({ view: { ...ADMINS_VIEW, draft: { part: structuredClone(FIRST_SCORING), savedAt: DRAFT_SAVED_AT } } });
+    await openDraftTab();
+    await userEvent.click(runButton());
+    expect(await screen.findByText(/^Ran /)).toBeTruthy();
+    expect(screen.queryByText(/before your latest changes$/)).toBeNull();
+
+    await userEvent.click(screen.getByRole("checkbox", { name: wholePointsWords }));
+
+    expect(screen.getByText(/before your latest changes$/)).toBeTruthy();
+    expect(screen.getByText(offTargetWords)).toBeTruthy();
+    expect(runButton().disabled).toBe(true);
   });
 
   it("waits for the draft to be saved", async () => {
@@ -68,7 +82,7 @@ describe("an announced patch's notes", () => {
 
   it("give each team instruction's average for a whole XI and the XIs it was tested on, or not tested, naming any stat the past seasons lack (S14.9, S14.13; #1541)", async () => {
     await openNotesWith(LAB_REPORT);
-    expect(screen.getByText(instructionsHint(1520, 12))).toBeTruthy();
+    expect(screen.getByText(xisTestedWords(1520, 12))).toBeTruthy();
     expect(rowOf("Gung-ho")).toBe(`Gung-ho${signedWords(1.61)}40`);
     expect(rowOf("Park the bus")).toBe(`Park the bus${noXisWords}0`);
     expect(rowOf("Shoot on sight")).toContain(notTestedWords([categoryName("att_obox_goal")]));
@@ -78,9 +92,10 @@ describe("an announced patch's notes", () => {
   it("count the past starters with no position and name the first ones, with club and match day, and say nothing of them on a report kept before (S14.25; #1541)", async () => {
     await openNotesWith(LAB_REPORT);
     const { noPosition: flagged, ...before } = LAB_REPORT;
-    const line = noPositionWords(flagged!.count, flagged!.first);
+    const line = noPositionWords(flagged!.count, flagged!.first.length);
     expect(screen.getByText(line)).toBeTruthy();
-    expect(line).toContain(": 2. The first 2 were Sam Sweeper, Leeds, 14 Sept 2024; Person no-code-eight, 4 Jan 2025.");
+    expect(rowOf("Sam Sweeper")).toBe("Sam SweeperLeeds14 Sept 2024");
+    expect(rowOf("Person no-code-eight")).toBe("Person no-code-eight4 Jan 2025");
 
     cleanup();
     await openNotesWith(before);
@@ -102,6 +117,6 @@ describe("an announced patch's notes", () => {
     cleanup();
     await openNotesWith(before);
     expect(screen.queryByText(noTeamInstructionsWords)).toBeNull();
-    expect(screen.queryByText(instructionsHint(1520, 12))).toBeNull();
+    expect(screen.queryByText(xisTestedWords(1520, 12))).toBeNull();
   });
 });

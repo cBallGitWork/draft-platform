@@ -6,10 +6,7 @@ import { LOCALE, screenMoment } from "../../convex/shared/moments";
 import { ROLE_TARGET_MARGIN } from "../../convex/balanceLab/balanceLabLimits";
 import { failedWords, thousandsWords } from "../shared/words";
 import { seasonShortWords } from "../shared/when/words";
-import type { LabReport } from "../../convex/balanceLab/labReportShape";
 import type { VersionNotes } from "./seam";
-
-type PastStarter = NonNullable<LabReport["noPosition"]>["first"][number];
 
 export const PATCH_NOTES_TITLE = "Scoring changes";
 /** The banner's link, and Player scoring's, to the page. */
@@ -37,13 +34,13 @@ export const labSummaryWords = (seasons: readonly number[], starts: number, skip
   const on = first === last ? seasonShortWords(first) : `${seasonShortWords(first)} to ${seasonShortWords(last)}`;
   return `On ${on}: ${thousandsWords(starts)} real starts, each in the formation position he started in. ${thousandsWords(skipped)} skipped, as they fit none.`;
 };
-export const labHint = `Each role's average per start in its formation position, against that position's target role adjustment. Flagged if more than ${ROLE_TARGET_MARGIN} off.`;
 export const labColumns = {
-  role: { short: "Role", long: "Role" },
   slot: { short: "Pos", long: "Formation position" },
-  target: { short: "Target", long: "Target role adjustment per start" },
+  role: { short: "Role", long: "Role" },
+  target: { short: "Target", long: `Target role adjustment per start, off target past ${ROLE_TARGET_MARGIN} either way` },
   average: { short: "Avg", long: "Average per start" },
   starts: { short: "Starts", long: "Starts tested on" },
+  check: { short: "Check", long: "Off target, or not tested" },
 } as const;
 export const offTargetWords = "Off target";
 /** A role scoring a stat Sportmonks never sent for the past seasons (Craig, 7 Nov 2026, on #843). */
@@ -51,24 +48,22 @@ export const notTestedWords = (stats: readonly string[]) => `Not tested: no past
 export const noStartsWords = "No starts";
 export const noRolesWords = "The set scores no roles.";
 const pastDayFormat = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "short", year: "numeric" });
-/** One past starter flagged with no position: his name, his club and the day of the match, e.g.
- *  "Ben Mee, Brentford, 4 Mar 2023"; an older report may name no club. */
-const pastStarterWords = ({ name, club, kickoff }: PastStarter) => [name, ...(club === undefined ? [] : [club]), pastDayFormat.format(kickoff)].join(", ");
+/** The day of a past starter's match: "4 Mar 2023". */
+export const pastDayWords = (at: number) => pastDayFormat.format(at);
 /** Past starters whose match gives no position the pitch has, so each is given none (spec/14
- *  S14.25; Craig, 13 Nov 2026, on #1541): the count, and the first ones named. */
-export const noPositionWords = (count: number, first: readonly PastStarter[]) =>
-  `Players in past XIs with no position: ${thousandsWords(count)}.${first.length === 0 ? "" : ` The first ${first.length} were ${first.map(pastStarterWords).join("; ")}.`}`;
+ *  S14.25; Craig, 13 Nov 2026, on #1541): the count, over the first `named` of them. */
+export const noPositionWords = (count: number, named: number) =>
+  `Players in past XIs with no position: ${thousandsWords(count)}${named > 0 && named < count ? `, first ${named}` : ""}`;
 /** The set scores no team instructions (spec/05 Team instructions), so none are checked. */
 export const noTeamInstructionsWords = "The set scores no team instructions.";
-/** How a team instruction is tested (spec/14 S14.9; Craig, 12 Nov 2026, on #1541): over the clubs'
- *  real XIs, "XIs short of a starter" where one starter's place maps to no slot or his stats
- *  never arrived. */
-export const instructionsHint = (xis: number, short: number) =>
-  `Each team instruction's average for a whole XI over a full match, across every club's real XIs in a formation that allows it. ${thousandsWords(xis)} XIs tested, ${thousandsWords(short)} of them short of a player and scored on the rest.`;
+/** How many of the clubs' real XIs the team instructions were tested on (spec/14 S14.9; Craig, 12
+ *  Nov 2026, on #1541), and the ones "short of a player", where one starter's place maps to no slot
+ *  or his stats never arrived. */
+export const xisTestedWords = (xis: number, short: number) => `${thousandsWords(xis)} XIs, ${thousandsWords(short)} short of a player`;
 /** A report kept before the averages (#1541): its instructions are each "not tested". */
 export const instructionsUntestedHint = "No team instructions were tested when this report was saved.";
 export const instructionColumns = {
-  instruction: { short: "Instruction", long: "Team instruction" },
+  instruction: { short: "Team instruction", long: "Team instruction" },
   average: { short: "Avg", long: "Average for a whole XI" },
   xis: { short: "XIs", long: "XIs tested on" },
 } as const;

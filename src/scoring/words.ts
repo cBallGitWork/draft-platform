@@ -6,7 +6,7 @@
 import { SLOT_POSITIONS, type SlotPosition } from "../../convex/lineup/pitch";
 import { shownPosition } from "../../convex/positions/positionTables";
 import { screenMoment } from "../../convex/shared/moments";
-import { gameweekShort, whenWords } from "../shared/when/words";
+import { gameweekShort, timeOfDayWords, whenWords } from "../shared/when/words";
 import { gameweekWords, noNumberWords, savedFromWords } from "../rules/words";
 import { atMostWords, failedWords, figureWords, POSITION_NAMES } from "../shared/words";
 import type { PerCount, Pricing, Shape } from "./editing";
@@ -47,12 +47,20 @@ export const ownStatShortCodeLabel = "Short code";
 export const partStatLabel = (part: number) => `Stat ${part}`;
 export const partWeightLabel = (part: number) => `Weight of stat ${part}`;
 export const removePartLabel = (part: number) => `Remove stat ${part}`;
-/** The mark on a remove button: an own stat's part, and a band. */
+/** The mark on a band's remove button. */
 const removeGlyph = "×";
-export const removePartWords = removeGlyph;
+export const partColumns = { stat: { short: "Stat", long: "Stat" }, weight: { short: "Weight", long: "Weight" }, remove: { short: "Remove", long: "Remove" } } as const;
+/** Before the made stat in words: "Counts Tackles + 0.5 × Clearances". */
+export const countsWords = "Counts";
 export const addPartWords = "Add a stat";
 export const makeWords = "Make it";
-export { cancelWords } from "../shared/controls/words";
+/** Drops the stat being made, never the other changes. */
+export const discardStatWords = "Discard";
+/** A name or short code another stat has, beside its box: "Tkl is the short code for Tackles. Pick another." */
+export const takenWords = {
+  name: () => "There's already a stat with this name. Pick another.",
+  shortCode: (code: string, holder: string) => `${code} is the short code for ${holder}. Pick another.`,
+} as const;
 /** Why an own stat as typed can't be made yet. */
 export const ownStatProblemWords = {
   name: "Give it a name.",
@@ -141,6 +149,9 @@ export const announceFailedWords = failedWords("the scoring changes weren't anno
 /** The rule balance lab on the draft patch (spec/14; #843): run on the saved draft, saving nothing. */
 export const runLabWords = "Test on past seasons";
 export const runningLabWords = "Testing…";
+/** When the test on past seasons ran, and that the changes have moved on since. */
+export const ranWords = (at: number) => `Ran ${timeOfDayWords(at)}`;
+export const ranBeforeWords = (at: number) => `${ranWords(at)}, before your latest changes`;
 export const saveDraftToRunLabWords = "Save before you test.";
 export const labFailedWords = failedWords("the test didn't run");
 
