@@ -5,6 +5,8 @@ import { ADMIN, actingAs } from "../../support/convex/leagues.harness";
 import { ARSENAL, insertClubs } from "../../support/convex/footballRows.harness";
 import { FIRST_THRESHOLDS } from "../../../convex/positions/positionChanges";
 import type { Start } from "../../../convex/positions/positions";
+import { DAY_MS } from "../../../convex/shared/time";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { movedToFullBack } from "../../support/convex/positionStarts.harness";
 import { asAdmin, heldPositions, newcastleMen, synced, syncPositionsWith } from "../../support/convex/positionsSync.harness";
 import { BRENTFORD_CODE, NEWCASTLE, PLAYER, recordedPositions, SHEET } from "../../support/recorded/positions.payloads";
@@ -40,6 +42,23 @@ test("approving a club approves each of its men and no other club's, and one wit
   expect(await heldPositions(t, PLAYER.thiaw)).toEqual({ CB: "starts" });
   expect(await heldPositions(t, PLAYER.hall)).toEqual({ FB: "label" }); // two starts at full back
   expect(await heldPositions(t, PLAYER.kelleher)).toEqual({ GK: "label?" }); // another club's, untouched
+});
+
+test("the admin's panel on a man says where his starts put him, the most first, with the newest match there and its gameweek", async () => {
+  const t = await synced();
+  const starts = movedToFullBack(FIRST_THRESHOLDS.flagAfter);
+  await t.run(async (ctx) => {
+    const row = await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", PLAYER.barnes)).unique();
+    await ctx.db.patch("playerPositions", row!._id, { starts });
+    const newest = { homeClubCode: NEWCASTLE.code, awayClubCode: BRENTFORD_CODE, kickoff: 8 * DAY_MS };
+    await ctx.db.insert("fixtures", { ...newest, code: 8, gameweek: 13, competition: PREMIER_LEAGUE });
+  });
+  const barnes = await (await asAdmin(t)).query(api.positions.playerPositions.ofPlayer, { code: PLAYER.barnes });
+  expect(barnes.starts).toEqual([
+    { position: "CB", starts: 5, last: { kickoff: 5 * DAY_MS, gameweek: null } }, // no match held
+    { position: "FB", starts: 3, last: { kickoff: 8 * DAY_MS, gameweek: 13 } },
+  ]);
+  expect(barnes).toMatchObject({ label: "Left Wing", unplacedArea: null });
 });
 
 test("a new signing with no starts plays on his label, unconfirmed until the admin approves him", async () => {
@@ -110,6 +129,7 @@ describe("the admin's queue (#87)", () => {
       name: expect.any(String),
       fullName: expect.any(String),
       clubCode: NEWCASTLE.code,
+      positions: ["CM"],
       label: "Central Midfield",
     });
 
@@ -155,12 +175,33 @@ describe("the admin's queue (#87)", () => {
     const t = await synced();
     const admin = await asAdmin(t);
     expect((await admin.query(api.positions.playerPositions.queue, {})).waiting).toContainEqual(
-      expect.objectContaining({ code: PLAYER.barnes, proposals: ["W"] }),
+      expect.objectContaining({ code: PLAYER.barnes, proposals: [{ position: "W", starts: expect.any(Number) }] }),
     );
 
     await admin.mutation(api.positions.playerPositions.approvePlayer, { code: PLAYER.barnes });
 
     expect((await admin.query(api.positions.playerPositions.queue, {})).waiting.map((each) => each.code)).not.toContain(PLAYER.barnes);
+  });
+
+  test("S06.1 a man with no position waits for his area, even one no feed has named, until it or a position is set", async () => {
+    const t = await synced();
+    const admin = await asAdmin(t);
+    const barnes = await t.run((ctx) => ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", PLAYER.barnes)).unique());
+    const { _id, _creationTime, ...asBarnes } = barnes!;
+    const [setAnArea, givenAPosition, leftWaiting] = [901, 902, 903];
+    await t.run(async (ctx) => {
+      for (const code of [setAnArea, givenAPosition, leftWaiting]) await ctx.db.insert("players", { ...asBarnes, code });
+    });
+    const unplaced = async () => (await admin.query(api.positions.playerPositions.queue, {})).unplaced.map((each) => each.code);
+    expect(await unplaced()).toEqual(expect.arrayContaining([setAnArea, givenAPosition, leftWaiting]));
+    expect(await unplaced()).not.toContain(PLAYER.barnes);
+
+    await admin.mutation(api.positions.unplacedAreas.setUnplacedArea, { code: setAnArea, area: "midfield" });
+    await admin.mutation(api.positions.playerPositions.setPosition, { code: givenAPosition, position: "ST" });
+    const still = await unplaced();
+    expect(still).toContain(leftWaiting);
+    expect(still).not.toContain(setAnArea);
+    expect(still).not.toContain(givenAPosition);
   });
 
   test("S06.14 with positions counting at once, a new one is used and never waits, while one flagged or removed still comes to him", async () => {

@@ -1,7 +1,7 @@
 import type { ComponentType } from "react";
 import { createRoute } from "@tanstack/react-router";
 import { AdminHeader } from "../admin/AdminHeader";
-import { AdminPage } from "../admin/AdminPage";
+import { PositionsTab } from "../admin/positionsTab/PositionsTab";
 import { AvailabilityTab } from "../admin/AvailabilityTab";
 import { ClubsTab } from "../admin/clubsTab/ClubsTab";
 import { FeedbackTab } from "../admin/FeedbackTab";
@@ -67,7 +67,7 @@ function adminPage<Seam extends keyof AdminSeams, Path extends string>(path: Pat
   return route;
 }
 
-const adminRoute = adminPage(ADMIN_PATH, positionsTabWords, "admin", AdminPage); // The admin's dashboard (#87)
+const adminRoute = adminPage(ADMIN_PATH, positionsTabWords, "admin", PositionsTab); // The admin's dashboard (#87)
 // Its Scoring tab, the rules editor (S14.35)
 const adminScoringRoute = adminPage(ADMIN_SCORING_PATH, scoringTabWords, "scoring", ScoringTab);
 const adminFeedsRoute = adminPage(ADMIN_FEEDS_PATH, feedsTabWords, "admin", FeedsPage); // Its feeds tab (#35)

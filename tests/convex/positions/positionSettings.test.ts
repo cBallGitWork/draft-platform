@@ -94,12 +94,12 @@ describe("the queue's position changes", () => {
     const { flagged, removed } = await queueOf(t);
 
     expect(flagged).toEqual([
-      { ...AARONS, position: "CB", startsElsewhere: 3 },
-      { ...BARNES, position: "CB", startsElsewhere: 4 },
+      { ...AARONS, positions: ["CB", "FB"], position: "CB", startsElsewhere: 3 },
+      { ...BARNES, positions: ["CB", "FB"], position: "CB", startsElsewhere: 4 },
     ]);
     expect(removed).toEqual([
-      { ...ALLEN, position: "CB" },
-      { ...BURN, position: "CB" },
+      { ...ALLEN, positions: ["FB"], position: "CB" },
+      { ...BURN, positions: ["FB"], position: "CB" },
     ]);
   });
 
@@ -192,11 +192,11 @@ describe("only between gameweeks", () => {
     const t = freshConvex();
     await holdPlayer(t, BARNES, acrossTheDeadline());
     await gameweeksAtDays10And20(t);
-    expect((await queueOf(t)).removed).toEqual([{ ...BARNES, position: "CB" }]);
+    expect((await queueOf(t)).removed).toEqual([{ ...BARNES, positions: ["FB"], position: "CB" }]);
 
     await positionsSyncRanOnDay(t, 9);
 
-    expect((await queueOf(t)).removed).toEqual([{ ...BARNES, position: "CB" }]);
+    expect((await queueOf(t)).removed).toEqual([{ ...BARNES, positions: ["FB"], position: "CB" }]);
   });
 
   test(`with only failed syncs, fewer than ${SYNCS_SEARCHED_MOST}, every start is judged as before any sync`, async () => {
@@ -206,7 +206,7 @@ describe("only between gameweeks", () => {
 
     await failedSyncs(t, 3);
 
-    expect((await queueOf(t)).removed).toEqual([{ ...BARNES, position: "CB" }]);
+    expect((await queueOf(t)).removed).toEqual([{ ...BARNES, positions: ["FB"], position: "CB" }]);
   });
 
   test("each league judges at its own deadline, never FPL's: a player's positions differ between leagues until both have passed theirs (#895)", async () => {

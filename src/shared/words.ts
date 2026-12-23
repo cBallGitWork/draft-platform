@@ -181,6 +181,8 @@ export const noManagerWords = "No manager";
 export const findTitle = "Find a player";
 export const findLabel = "Name";
 export const searchingWords = "Searching…";
+/** A player no feed, label or start has given a position. */
+export const noPositionWords = "No position yet";
 export const noneFoundWords = "No player of that name in the Premier League.";
 export const foundListLabel = "Players found";
 
