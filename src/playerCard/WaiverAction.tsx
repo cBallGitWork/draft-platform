@@ -55,8 +55,10 @@ export function WaiverAction({
   // A choice made for a claim is dropped once the player turns free agent, and the other way round.
   const kind = action.kind;
   const setWhoGoes = (code: number | null) => setChoice({ kind, code });
-  const fixedDrops = action.kind !== "drop" && action.squad.some(({ playerCode }) => playerCode === fixed?.drops?.code) ? (fixed?.drops ?? null) : null;
-  const whoGoes = fixed !== undefined ? (fixedDrops?.code ?? null) : choice.kind === kind ? choice.code : null;
+  // Nobody goes in place of one who has left the squad, as when he is dropped in another tab.
+  const inSquad = (code: number | null | undefined) => action.kind !== "drop" && action.squad.some(({ playerCode }) => playerCode === code);
+  const fixedDrops = inSquad(fixed?.drops?.code) ? (fixed?.drops ?? null) : null;
+  const whoGoes = fixed !== undefined ? (fixedDrops?.code ?? null) : choice.kind === kind && inSquad(choice.code) ? choice.code : null;
 
   function keep() {
     setConfirming(false);

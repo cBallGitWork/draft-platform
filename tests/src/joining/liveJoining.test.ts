@@ -41,8 +41,8 @@ test("an invite joining/invites:send makes resolves with no problem, a new team 
 test("removing a manager asks leagues/teams:removeManager for the league and team, and resolves with no problem", async () => {
   convex.remove.mockResolvedValue(null);
   const teamId = "team-1" as Id<"teams">;
-  expect(await joining().removeManager(A_LEAGUE_ID, teamId)).toBeNull();
-  expect(convex.remove).toHaveBeenCalledExactlyOnceWith({ leagueId: A_LEAGUE_ID, teamId });
+  expect(await joining().removeManager(A_LEAGUE_ID, teamId, "dan@example.com")).toBeNull();
+  expect(convex.remove).toHaveBeenCalledExactlyOnceWith({ leagueId: A_LEAGUE_ID, teamId, email: "dan@example.com" });
 });
 
 test("a change the server refuses resolves with the server's own words", async () => {

@@ -3,6 +3,7 @@
 
 import { vi } from "vitest";
 import type { WaitingRequest } from "../../../convex/joining/joinRequests";
+import { serverStore } from "./serverStore";
 import type { EndedInvite, InvitesPageData, JoinPageData, JoiningSeam } from "../../../src/joining/seam";
 
 /** What the pages read; one left out is still loading. */
@@ -16,8 +17,10 @@ export type JoiningData = {
 /** Every change is made, unless a test says otherwise; asking for a link gets `linkReply`. */
 export function fakeJoining(data: JoiningData, linkReply: string) {
   const made = async () => null;
-  return {
-    useInvitesPage: () => data.invitesPage,
+  // Read as the page draws, never here, so a test's data can throw as a failed read does.
+  const server = serverStore(data);
+  const seam = {
+    useInvitesPage: () => server.use((held) => held.invitesPage),
     useJoinPage: () => data.joinPage,
     useEndedInvite: vi.fn<JoiningSeam["useEndedInvite"]>(() => data.endedInvite),
     useWaitingRequests: () => data.waitingRequests,
@@ -32,4 +35,6 @@ export function fakeJoining(data: JoiningData, linkReply: string) {
     askToJoin: vi.fn<JoiningSeam["askToJoin"]>(made),
     signInToJoin: vi.fn<JoiningSeam["signInToJoin"]>(async () => linkReply),
   } satisfies JoiningSeam;
+  /** `showInvitesPage`: the server's answer changes while the invites page is open, as when a co-commissioner fills a team. */
+  return { ...seam, showInvitesPage: (invitesPage: InvitesPageData) => server.set({ ...data, invitesPage }) };
 }

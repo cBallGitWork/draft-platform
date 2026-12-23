@@ -281,6 +281,15 @@ describe("removing and leaving", () => {
     await expectRefused(commissioner.mutation(api.leagues.teams.removeManager, { leagueId, teamId: annsTeam }), refusals.noManager);
   });
 
+  test("a removal asked about one manager is refused once the team has another, who stays", async () => {
+    const commissioner = await actingAs(t, COMMISSIONER);
+    await commissioner.mutation(api.leagues.teams.removeManager, { leagueId, teamId: annsTeam, email: ANN });
+    await addManager(t, leagueId, CAT, annsTeam);
+
+    await expectRefused(commissioner.mutation(api.leagues.teams.removeManager, { leagueId, teamId: annsTeam, email: ANN }), refusals.otherManager);
+    expect((await teamNames())[0]).toMatchObject({ managerEmail: CAT });
+  });
+
   test("a team that has a manager can't be handed to another", async () => {
     await expectRefused(addManager(t, leagueId, CAT, annsTeam), refusals.notVacated);
   });
