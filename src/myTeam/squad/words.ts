@@ -18,6 +18,7 @@ export {
   homeWords,
   nextFixtureLong,
   nextFixtureShort,
+  noPointsWords,
   noTeamWords,
   statusNotSettledLabel,
 } from "../words";

@@ -7,7 +7,6 @@ import { changeFailedWords, leagueVoteWords } from "../shared/words";
 import { youGetWords, youGiveWords, closesWords } from "../shared/trade/words";
 import type { ClosedOffer, Reviewer } from "./seam";
 
-export { noTeamWords } from "../shared/words";
 export { dateWords, whenWords } from "../shared/when/words";
 export { warningWords } from "../shared/words";
 export { NOTE_MOST, pickWords };
