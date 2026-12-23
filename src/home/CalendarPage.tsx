@@ -30,7 +30,9 @@ function daysOf(month: CalendarMonth): number[] {
 }
 
 export function CalendarPage({ league, seam }: { league: LeagueSummary; seam: HomeSeam }) {
-  const today = ukDayOf(useMinute());
+  const now = useMinute();
+  const today = ukDayOf(now);
+  const gameweek = seam.useGameweek(league.leagueId, now);
   const [shown, show] = useState<CalendarMonth>(() => monthOf(today));
   const events = seam.useCalendarMonth(league.leagueId, shown);
   // The grid's first and last week reach into the months either side: their events show there too.
@@ -43,7 +45,7 @@ export function CalendarPage({ league, seam }: { league: LeagueSummary; seam: Ho
   const days = daysOf(shown);
   const step = (by: number) => monthWords(firstDayOf(monthAfter(shown, by)));
   return (
-    <HomeSection league={league}>
+    <HomeSection league={league} gameweek={gameweek}>
       <Panel
         title={monthWords(firstDayOf(shown))}
         aside={

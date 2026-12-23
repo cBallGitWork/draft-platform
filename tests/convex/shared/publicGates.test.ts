@@ -125,6 +125,7 @@ beforeEach(async () => {
       "home/leagueHome:ofLeague": () => caller.query(api.home.leagueHome.ofLeague, { leagueId, gameweek: null }),
       "home/leagueNews:ofLeague": () => caller.query(api.home.leagueNews.ofLeague, { leagueId, before: null, teamId: null, kind: null }),
       "home/recaps:ofGameweek": () => caller.query(api.home.recaps.ofGameweek, { leagueId, gameweek: 1 }),
+      "home/runLeague:jobs": () => caller.query(api.home.runLeague.jobs, { leagueId, gameweek: 1 }),
       "joining/endedInvite:mine": () => caller.query(api.joining.endedInvite.mine, { now }),
       "joining/inviteLink:signInToJoin": () => caller.action(api.joining.inviteLink.signInToJoin, { token: NO_SUCH_LINK, email: OUTSIDER }),
       "joining/invitesPage:page": () => caller.query(api.joining.invitesPage.page, { leagueId }),

@@ -19,7 +19,7 @@ export const afterBreakWords = "Draft resumed after a break";
 export { noLongerInLeagueWords as goneWords } from "../shared/words";
 
 /** The header's heads and readings, before the start. */
-export const draftOrderHead = "Draft order";
+export { draftOrderWords as draftOrderHead } from "../shared/words";
 /** Craig, 16 Nov 2026, on #2073: "yes approve set by comish". */
 export const setByCommissionerWords = "Set by the commissioner";
 export const youPickHead = "You pick";
