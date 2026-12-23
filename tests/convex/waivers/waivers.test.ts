@@ -15,6 +15,7 @@ import { cardActionOf, waiversOf } from "../../support/convex/screenReads.harnes
 import { expectRefused } from "../../support/convex/test.harness";
 import { NEXT, runTimeAt, waiverLeague, type WaiverLeague } from "../../support/convex/waivers.harness";
 import { teamNumbered } from "../../../convex/leagues/teams";
+import { FIRST_RUN_WITHIN_MS } from "../../../convex/waivers/waiverTimes";
 
 // A manager's drop and a player's waiver state (#1197, spec/08 Waivers and free agency): a drop
 // goes on waivers for at least 24 hours; a free agent picked up and dropped before the next
@@ -231,7 +232,7 @@ describe("the player card's action (#1200)", () => {
     expect(firstRunAt).toBeGreaterThanOrEqual(claimableFrom);
     expect(firstRunAt).toBeLessThan(claimableFrom + 7 * DAY_MS);
     // Once that run has gone by without taking him, the card names the next (#1467).
-    const later = (await actionOn(BOB, DROPPED, firstRunAt + 1)) as { firstRun: { at: number } };
+    const later = (await actionOn(BOB, DROPPED, firstRunAt + FIRST_RUN_WITHIN_MS)) as { firstRun: { at: number } };
     expect(later.firstRun.at).toBeGreaterThan(firstRunAt);
   });
 
@@ -299,9 +300,9 @@ describe("the player card's action (#1200)", () => {
     // Before the deadline the runs are those managers were shown.
     expect(await actionOn(BOB, FREE_AGENT)).toMatchObject({ kind: "claim", firstRun: { at: firstRun, skippedIf: null } });
     // Past the last of them, his first run is the changed time's, after the deadline.
-    expect(await actionOn(BOB, FREE_AGENT, lastRun + 1)).toMatchObject({ kind: "claim", firstRun: { at: newRun, skippedIf: NEXT } });
+    expect(await actionOn(BOB, FREE_AGENT, lastRun + FIRST_RUN_WITHIN_MS)).toMatchObject({ kind: "claim", firstRun: { at: newRun, skippedIf: NEXT } });
     expect((await waiversOf(bob, leagueId)).runs.map(({ at }) => at)).toEqual([firstRun, lastRun, newRun]);
-    expect((await waiversOf(bob, leagueId, lastRun + 1)).runs.map(({ at }) => at)).toEqual([newRun]);
+    expect((await waiversOf(bob, leagueId, lastRun + FIRST_RUN_WITHIN_MS)).runs.map(({ at }) => at)).toEqual([newRun]);
   });
 
   test("is nothing for the commissioner, who runs no team", async () => {

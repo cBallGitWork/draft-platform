@@ -3,8 +3,7 @@ import type { Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
 import { earliestOf, latestOf, type LeagueDeadlines } from "../gameweeks/deadline";
 import { gameweekUnderWay } from "../gameweeks/gameweekEnd";
-import { gameweekStartsOf } from "../gameweeks/gameweekStarts";
-import { leagueDeadlines, scheduledMatches } from "../gameweeks/leagueDeadlines";
+import { latestKickedOff, leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { begunNow, seasonRules, type SeasonRules } from "../rules/rulesHistory";
 import { memberOf } from "../shared/leagueAccess";
 import { waiverOrderRow } from "./orderSwitch";
@@ -69,8 +68,7 @@ async function lastRunOf(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Pick<H
  *  between its deadline and that being recorded, when the read runs again. A league made mid-season
  *  has none recorded until the next football sync, so one that has kicked off counts as begun too. */
 export async function homeRunTimesOf(ctx: QueryCtx, leagueId: Id<"leagues">, season: SeasonRules, deadlines: LeagueDeadlines): Promise<LockedRunTimes> {
-  const kickedOff = (await gameweekStartsOf(ctx, await scheduledMatches(ctx))).keys();
-  const begun = latestOf([await begunNow(ctx, leagueId), ...kickedOff].filter((gameweek) => gameweek !== null));
+  const begun = latestOf([await begunNow(ctx, leagueId), await latestKickedOff(ctx)].filter((gameweek) => gameweek !== null));
   const next = earliestOf([...deadlines].flatMap(([gameweek, deadline]) => (deadline !== null && gameweek > (begun ?? 0) ? [gameweek] : [])));
   const candidates = [begun, next].filter((gameweek) => gameweek !== null);
   return { ...(await runTimesOf(ctx, leagueId, season, deadlines)), underWay: await underWayAmong(ctx, candidates), ...(await lastRunOf(ctx, leagueId)) };
