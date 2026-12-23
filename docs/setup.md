@@ -229,7 +229,9 @@ emptying, from this checkout, with nothing to deploy first. Every table has a ru
 emptied, emptied on live only (the leagues), kept, or kept in part. It says which deployment it
 has reached, checks that against the site you name, and changes nothing until its name is typed.
 
-1. Live only: stop the timed jobs, `npx convex env remove TIMED_JOBS_ON --prod`.
+1. Before the new code merges, hold live where it is: `gh workflow disable promote.yml`, as Convex
+   would refuse the new code while live holds an old row (off since 23 Dec 2026). Then, for live's
+   own turn, stop its timed jobs: `npx convex env remove TIMED_JOBS_ON --prod`.
 2. Take a backup the same day, into a private folder outside the repo, as it holds people's emails:
    `npx convex export --path <folder>/staging-before.zip`, or for live
    `npx convex export --prod --path <folder>/live-before.zip`. Don't copy the file:
@@ -251,6 +253,11 @@ has reached, checks that against the site you name, and changes nothing until it
    `npx convex run football/sportmonks/sportmonksSync:run '{"trigger":"manual"}'`. Then the
    positions: `npx convex run football/sportmonks/sportmonksPositionsSync:run '{"trigger":"manual"}'`,
    which carries on by itself until every match is read. Check both on the feeds page.
+   Live only, once `check-empty` passes and step 6 is done: `gh workflow enable promote.yml`, then
+   `gh workflow run promote.yml --ref main` moves it to the new code and turns its timed jobs back
+   on. Once that build passes, put the token on (`npx convex env set SPORTMONKS_API_TOKEN --prod`,
+   pasted when asked), then run the same two reads with `--prod` after `run` and
+   `'{"trigger":"cron"}'` for the first, which sets up the live reads.
 8. Both sites, after step 7's reads: load this season's played matches with
    `npx convex run football/sportmonks/sportmonksReload:season '{"competition":8}'` (`--prod` after
    `run` for live). It carries on by itself, ten matches a call, and works out season totals, points
