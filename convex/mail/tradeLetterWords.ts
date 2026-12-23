@@ -1,5 +1,6 @@
 import { MOST_IN_SQUAD } from "../leagues/leagueLimits";
 import { andListWords, capitalised } from "../shared/moments";
+import { shutWords } from "../trades/tradeShutWords";
 import type { TellMoment } from "./letterMoments";
 import type { Words } from "./letterShape";
 
@@ -64,7 +65,7 @@ export function offerClosedLetter(trade: TradeWords, closed: OfferClosed): Words
       case "deadline":
         return "Nobody answered it by the deadline.";
       case "tradeDeadline":
-        return "The league's trade deadline has passed.";
+        return shutWords.tradeDeadline;
       case "autoTeam":
         return `${closed.teamName} is now in Away mode, which doesn't trade.`;
       case "playerLeft":
