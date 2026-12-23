@@ -83,6 +83,7 @@ import type * as football_sportmonks_sportmonksAssistRule from "../football/spor
 import type * as football_sportmonks_sportmonksAssists from "../football/sportmonks/sportmonksAssists.js";
 import type * as football_sportmonks_sportmonksCommentLines from "../football/sportmonks/sportmonksCommentLines.js";
 import type * as football_sportmonks_sportmonksCommentary from "../football/sportmonks/sportmonksCommentary.js";
+import type * as football_sportmonks_sportmonksIds from "../football/sportmonks/sportmonksIds.js";
 import type * as football_sportmonks_sportmonksLateStats from "../football/sportmonks/sportmonksLateStats.js";
 import type * as football_sportmonks_sportmonksLive from "../football/sportmonks/sportmonksLive.js";
 import type * as football_sportmonks_sportmonksMatch from "../football/sportmonks/sportmonksMatch.js";
@@ -93,6 +94,7 @@ import type * as football_sportmonks_sportmonksPositionsSync from "../football/s
 import type * as football_sportmonks_sportmonksRaw from "../football/sportmonks/sportmonksRaw.js";
 import type * as football_sportmonks_sportmonksRecording from "../football/sportmonks/sportmonksRecording.js";
 import type * as football_sportmonks_sportmonksReload from "../football/sportmonks/sportmonksReload.js";
+import type * as football_sportmonks_sportmonksReloadCheck from "../football/sportmonks/sportmonksReloadCheck.js";
 import type * as football_sportmonks_sportmonksStats from "../football/sportmonks/sportmonksStats.js";
 import type * as football_sportmonks_sportmonksSync from "../football/sportmonks/sportmonksSync.js";
 import type * as football_sportmonks_sportmonksTeamSheets from "../football/sportmonks/sportmonksTeamSheets.js";
@@ -572,6 +574,7 @@ declare const fullApi: ApiFromModules<{
   "football/sportmonks/sportmonksAssists": typeof football_sportmonks_sportmonksAssists;
   "football/sportmonks/sportmonksCommentLines": typeof football_sportmonks_sportmonksCommentLines;
   "football/sportmonks/sportmonksCommentary": typeof football_sportmonks_sportmonksCommentary;
+  "football/sportmonks/sportmonksIds": typeof football_sportmonks_sportmonksIds;
   "football/sportmonks/sportmonksLateStats": typeof football_sportmonks_sportmonksLateStats;
   "football/sportmonks/sportmonksLive": typeof football_sportmonks_sportmonksLive;
   "football/sportmonks/sportmonksMatch": typeof football_sportmonks_sportmonksMatch;
@@ -582,6 +585,7 @@ declare const fullApi: ApiFromModules<{
   "football/sportmonks/sportmonksRaw": typeof football_sportmonks_sportmonksRaw;
   "football/sportmonks/sportmonksRecording": typeof football_sportmonks_sportmonksRecording;
   "football/sportmonks/sportmonksReload": typeof football_sportmonks_sportmonksReload;
+  "football/sportmonks/sportmonksReloadCheck": typeof football_sportmonks_sportmonksReloadCheck;
   "football/sportmonks/sportmonksStats": typeof football_sportmonks_sportmonksStats;
   "football/sportmonks/sportmonksSync": typeof football_sportmonks_sportmonksSync;
   "football/sportmonks/sportmonksTeamSheets": typeof football_sportmonks_sportmonksTeamSheets;

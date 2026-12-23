@@ -5,7 +5,7 @@
 import { describe, expect, test } from "vitest";
 import { assistsToAdd, blankGoalAssists, settledByStats, type AssistMatchRead } from "../../../../convex/football/sportmonks/sportmonksAssists";
 import { ASSIST_RULE } from "../../../../convex/football/sportmonks/sportmonksAssistRule";
-import { SM_EVENT_TYPE } from "../../../../convex/football/sportmonks/sportmonksCommentary";
+import { SM_EVENT_TYPE } from "../../../../convex/football/sportmonks/sportmonksIds";
 import { mapSportmonksMatch, type SportmonksComment, type SportmonksEvent, type SportmonksMan } from "../../../../convex/football/sportmonks/sportmonksMatch";
 import { SPORTMONKS_STAT_IDS } from "../../../../convex/football/sportmonks/sportmonksStats";
 import { SM, sportmonksLiveRead } from "../../../support/recorded/sportmonks.payloads";

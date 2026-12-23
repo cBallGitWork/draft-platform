@@ -4,7 +4,7 @@
 import { expect, test } from "vitest";
 import { mapSportmonks } from "../../../../convex/football/sportmonks/sportmonks";
 import { mapSportmonksMatch, smScoreRead } from "../../../../convex/football/sportmonks/sportmonksMatch";
-import { SM_STATE } from "../../../../convex/football/sportmonks/sportmonksRaw";
+import { SM_STATE } from "../../../../convex/football/sportmonks/sportmonksIds";
 import { MISSING, NOT_IN_SPORTMONKS, SPORTMONKS_STAT_IDS, SPORTMONKS_STAT_TYPES } from "../../../../convex/football/sportmonks/sportmonksStats";
 import { STAT_CATALOGUE } from "../../../../convex/scoring/statCatalogueList";
 import { AUGUST, JUNE } from "../../../../convex/shared/time";

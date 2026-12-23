@@ -319,7 +319,10 @@ export async function writeRows(
     }
     const differs = !sameRecord(row, record);
     if (differs) changed.push(record.playerCode);
-    if (differs || row.state !== state) await ctx.db.replace("playerMatchStats", row._id, { ...record, state, competition, season: row.season, clubCode: record.clubCode ?? row.clubCode });
+    if (!differs && row.state === state) continue;
+    // A starter sent with no place keeps the one held, as a man sent with no club does.
+    const formationPlace = record.formationPlace ?? (record.started ? row.formationPlace : undefined);
+    await ctx.db.replace("playerMatchStats", row._id, { ...record, state, competition, season: row.season, clubCode: record.clubCode ?? row.clubCode, formationPlace });
   }
   return { inserted, updated: changed.length - inserted, changed };
 }

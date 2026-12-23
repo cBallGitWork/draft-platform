@@ -6,7 +6,7 @@
 import { positionsFromStarts, type HeldPosition, type Start } from "../../positions/positions";
 import { labelPositions } from "../../positions/positionTables";
 import { kickoffOf } from "./sportmonks";
-import { LINEUP_STARTER } from "./sportmonksMatch";
+import { LINEUP_STARTER } from "./sportmonksIds";
 import { SPORTMONKS, type RawFixture, type RawPlayer } from "./sportmonksRaw";
 
 /** Sportmonks' label for a squad man: his detailed position, or else his broad one; null with neither. */

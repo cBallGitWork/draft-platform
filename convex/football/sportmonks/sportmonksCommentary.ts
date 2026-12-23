@@ -12,19 +12,7 @@ import { FEED_TYPE, fullTimeWords, kickOffWords, minuteOf, UNLISTED_NAME, type W
 import { behind, joinedReasons, type CommentaryRead, type MatchClubs } from "../matchCommentary";
 import { ASSIST_RULE, type AssistRule } from "./sportmonksAssistRule";
 import type { RuledAssist } from "./sportmonksAssists";
-
-/** Sportmonks' event type ids (its `type_id`) this file words, from its v3 types list. */
-export const SM_EVENT_TYPE = {
-  var: 10,
-  goal: 14,
-  ownGoal: 15,
-  penaltyGoal: 16,
-  missedPenalty: 17,
-  substitution: 18,
-  yellowCard: 19,
-  redCard: 20,
-  secondYellow: 21,
-} as const;
+import { SM_EVENT_TYPE } from "./sportmonksIds";
 
 /** A missed penalty's line type, which Opta's types have no name for. */
 export const MISSED_PENALTY_TYPE = "missed penalty";

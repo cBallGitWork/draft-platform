@@ -9,7 +9,8 @@ import { liveFixturesUrl, SPORTMONKS_TOKEN_ENV, teamSheetsUrl } from "../../../c
 import { blankGoalAssists } from "../../../convex/football/sportmonks/sportmonksAssists";
 import { mapSportmonksMatch } from "../../../convex/football/sportmonks/sportmonksMatch";
 import { halfTimeReached, sportmonksPlayerStats } from "../../../convex/football/sportmonks/sportmonksPlayerStats";
-import { SM_STATE, type RawFixture } from "../../../convex/football/sportmonks/sportmonksRaw";
+import type { RawFixture } from "../../../convex/football/sportmonks/sportmonksRaw";
+import { SM_STATE } from "../../../convex/football/sportmonks/sportmonksIds";
 import { SPORTMONKS_STAT_IDS } from "../../../convex/football/sportmonks/sportmonksStats";
 import type { syncTrigger } from "../../../convex/schema";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";

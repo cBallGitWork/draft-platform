@@ -3,7 +3,8 @@ import { STREAM_BEHIND } from "../../../../convex/football/matchCommentary";
 import { ASSIST_RULE } from "../../../../convex/football/sportmonks/sportmonksAssistRule";
 import { commentLines } from "../../../../convex/football/sportmonks/sportmonksCommentLines";
 import { mapSportmonksMatch, type SportmonksComment, type SportmonksEvent, type SportmonksMatch } from "../../../../convex/football/sportmonks/sportmonksMatch";
-import { SM_EVENT_TYPE, sportmonksCommentary, sportmonksCommentaryRead, type SportmonksCommentaryInput } from "../../../../convex/football/sportmonks/sportmonksCommentary";
+import { sportmonksCommentary, sportmonksCommentaryRead, type SportmonksCommentaryInput } from "../../../../convex/football/sportmonks/sportmonksCommentary";
+import { SM_EVENT_TYPE } from "../../../../convex/football/sportmonks/sportmonksIds";
 import { SM, SM_REAL, sportmonksLiveRead, sportmonksRealLiveRead } from "../../../support/recorded/sportmonks.payloads";
 
 // The vidiprinter from Sportmonks' events timeline (#1418, `S10.4`, `S10.5`), on Celtic v Rangers'

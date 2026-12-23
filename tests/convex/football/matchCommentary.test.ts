@@ -1,7 +1,8 @@
 import { expect, test } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import { COMMENTARY_BEHIND_MINUTES, EMPTY_STREAM, heldOf, STREAM_BEHIND, type CommentaryRead } from "../../../convex/football/matchCommentary";
-import { SM_STATE, type RawFixture } from "../../../convex/football/sportmonks/sportmonksRaw";
+import type { RawFixture } from "../../../convex/football/sportmonks/sportmonksRaw";
+import { SM_STATE } from "../../../convex/football/sportmonks/sportmonksIds";
 import { MINUTE_MS } from "../../../convex/shared/time";
 import { commentaryRead, stagedGw6, stageTime } from "../../support/convex/liveStats.harness";
 import { HULL_EVERTON } from "../../support/convex/matchStats.harness";

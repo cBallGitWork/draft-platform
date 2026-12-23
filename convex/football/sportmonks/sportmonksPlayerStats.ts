@@ -14,11 +14,11 @@ import { groupedBy } from "../../shared/groupedBy";
 import { seasonStartYear } from "../../shared/time";
 import { ASSISTS, CLEAN_SHEETS, FOR_BEING_ON, MINUTES_STAT, RED_CARDS, YELLOW_CARDS, type PlayerMatchRecord } from "../../stats/matchRecords";
 import { assistsToAdd, type RuledAssist } from "./sportmonksAssists";
-import { SM_EVENT_TYPE } from "./sportmonksCommentary";
+import { SECOND_HALF, SM_EVENT_TYPE, SM_STATE } from "./sportmonksIds";
 import { fieldPlace } from "./sportmonksPositions";
 import { SPORTMONKS_STAT_IDS } from "./sportmonksStats";
 import type { SportmonksEvent, SportmonksMan } from "./sportmonksMatch";
-import { SM_STATE, SPORTMONKS, type RawPeriod } from "./sportmonksRaw";
+import { SPORTMONKS, type RawPeriod } from "./sportmonksRaw";
 
 /** The catalogue stats worked out here, as statCatalogueList.ts names them. */
 export const WORKED_OUT = {
@@ -52,9 +52,6 @@ const BEFORE_HALF_TIME: ReadonlySet<number> = new Set([
 export function halfTimeReached(stateId: number): boolean {
   return !BEFORE_HALF_TIME.has(stateId);
 }
-
-/** What Sportmonks calls a match's second half among its `periods`. */
-const SECOND_HALF = "2nd-half";
 
 /** Whether a read shows the second half begun: a match stopped early says nothing by its state of
  *  how far it got. One stopped at half-time itself reads as not having reached it. */

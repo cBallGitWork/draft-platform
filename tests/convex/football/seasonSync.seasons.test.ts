@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { internal } from "../../../convex/_generated/api";
 import { heldGameweeksSeason } from "../../../convex/gameweeks/seasonGameweeks";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { JULY } from "../../../convex/shared/time";
@@ -119,6 +120,14 @@ describe("the season just played is last season from then on, priced whole under
     expect(await rebuilds(t)).toEqual([{ cursor: null, season: PLAYED }]);
     await syncWith(t, nextSeason());
     expect(await rebuilds(t)).toHaveLength(1);
+  });
+
+  test("as every match of it is dropped, before a new one is held", async () => {
+    const t = await playedSeason();
+    await t.mutation(internal.football.footballRows.markDropped, {
+      table: "fixtures", competition: PREMIER_LEAGUE, sentKeys: [], droppedAt: SUMMER_SYNC, paginationOpts: { numItems: RECORDED_COUNT.fixtures, cursor: null },
+    });
+    expect(await rebuilds(t)).toEqual([{ cursor: null, season: PLAYED }]);
   });
 
   test("a read in the season itself prices no past season", async () => {

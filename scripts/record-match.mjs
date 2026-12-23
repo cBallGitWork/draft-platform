@@ -21,7 +21,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { TIMEOUT_MS } from "../convex/football/football.ts";
-import { SM_STATE } from "../convex/football/sportmonks/sportmonksRaw.ts";
+import { SM_STATE } from "../convex/football/sportmonks/sportmonksIds.ts";
 import { liveFixturesUrl, SPORTMONKS_TOKEN_ENV, teamSheetsUrl } from "../convex/football/sportmonks/sportmonksUrls.ts";
 import { errorMessage } from "../convex/shared/errors.ts";
 import { LOCALE } from "../convex/shared/moments.ts";

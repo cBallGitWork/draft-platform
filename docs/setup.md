@@ -268,7 +268,11 @@ has reached, checks that against the site you name, and changes nothing until it
    one's log says `done`. It stops, carries on and tries a few first just as step 8 does. Nothing of
    this season moves but the stars, which count 2025's matches. The log names any match not locked
    (no late stats read these: run the season again) and, to 2023, any card Sportmonks gave to no
-   player in the match. On staging, close the door again after.
+   player in the match.
+10. Both sites, last: count what was loaded.
+   `npx convex run football/sportmonks/sportmonksReloadCheck:run '{"competition":8}'` (`--prod` after
+   `run` for live) changes nothing. `ok` must be true and `seasons` must list all six; if not,
+   `problems` names each thing missing. On staging, close the door again after.
 
 To undo an emptying before new code goes on, put back that site's own backup. Without `--prod` the
 command always lands on staging, so live's backup would overwrite staging and leave live empty:

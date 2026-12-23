@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 import { readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, vi } from "vitest";
-import { SM_STATE } from "../../convex/football/sportmonks/sportmonksRaw.ts";
+import { SM_STATE } from "../../convex/football/sportmonks/sportmonksIds.ts";
 import { liveFixturesUrl, SPORTMONKS_TOKEN_ENV, teamSheetsUrl } from "../../convex/football/sportmonks/sportmonksUrls.ts";
 import { LIVE_WINDOW_MS } from "../../convex/shared/dueMatches.ts";
 import { doneLine, phase, pollReads, record } from "../../scripts/record-match.mjs";

@@ -13,6 +13,7 @@ import { lineupMen, type SportmonksMan } from "./sportmonksMatch";
 import { lineAndPlace } from "./sportmonksPositions";
 import { SPORTMONKS, type RawFixture } from "./sportmonksRaw";
 import { competitionsHeld } from "./sportmonksSync";
+import { METADATA } from "./sportmonksIds";
 
 // Each match's team sheets before kickoff (#1426; spec/10, The match page), read by Sportmonks' live
 // tick in the hour before it and stored one row a match (football/matchTeamSheets.ts). Sportmonks
@@ -24,10 +25,6 @@ import { competitionsHeld } from "./sportmonksSync";
 type TeamSheetMan = Infer<typeof teamSheetMan>;
 type FormationPlace = Infer<typeof formationPlace>;
 type Side = "home" | "away";
-
-/** What Sportmonks calls a match's metadata (its v3 types): each side's formation, and whether its
- *  line-ups are confirmed. Both seen in real reads on 22 Dec 2026. */
-export const METADATA = { formation: 159, lineupConfirmed: 572 } as const;
 
 /** When a match's sheets start being read. */
 export const sheetsOpenAt = (kickoff: number) => kickoff - LINEUPS_OUT_BEFORE_KICKOFF_MS;

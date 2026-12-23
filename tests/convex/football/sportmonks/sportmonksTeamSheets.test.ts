@@ -8,9 +8,9 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { api, internal } from "../../../../convex/_generated/api";
 import { liveFixturesUrl, teamSheetsUrl } from "../../../../convex/football/sportmonks/sportmonksUrls";
-import { LINEUP_BENCH, LINEUP_STARTER } from "../../../../convex/football/sportmonks/sportmonksMatch";
-import { SM_STATE, type RawFixture } from "../../../../convex/football/sportmonks/sportmonksRaw";
-import { dueSheetsAt, METADATA } from "../../../../convex/football/sportmonks/sportmonksTeamSheets";
+import { LINEUP_BENCH, LINEUP_STARTER, METADATA, SM_STATE } from "../../../../convex/football/sportmonks/sportmonksIds";
+import type { RawFixture } from "../../../../convex/football/sportmonks/sportmonksRaw";
+import { dueSheetsAt } from "../../../../convex/football/sportmonks/sportmonksTeamSheets";
 import { TIMED_JOBS_SETTING } from "../../../../convex/outbound/deploymentSettings";
 import { LINEUPS_OUT_BEFORE_KICKOFF_MS, MINUTE_MS } from "../../../../convex/shared/time";
 import { outcomesOf } from "../../../support/convex/feeds.harness";

@@ -7,8 +7,8 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { internal } from "../../../../convex/_generated/api";
 import { liveFixturesUrl, SPORTMONKS_TOKEN_ENV } from "../../../../convex/football/sportmonks/sportmonksUrls";
-import { SM_EVENT_TYPE } from "../../../../convex/football/sportmonks/sportmonksCommentary";
-import { SM_TEAM_STAT, SM_STATE, type RawEvent, type RawFixture } from "../../../../convex/football/sportmonks/sportmonksRaw";
+import { SM_EVENT_TYPE, SM_STATE, SM_TEAM_STAT } from "../../../../convex/football/sportmonks/sportmonksIds";
+import type { RawEvent, RawFixture } from "../../../../convex/football/sportmonks/sportmonksRaw";
 import { sportmonksTeamStats } from "../../../../convex/football/sportmonks/sportmonksTeamStats";
 import { dayOf } from "../../../../convex/outbound/emailLimit";
 import { MINUTE_MS } from "../../../../convex/shared/time";

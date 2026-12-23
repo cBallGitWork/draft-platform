@@ -18,7 +18,7 @@
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
-import { SM_STATE } from "../convex/football/sportmonks/sportmonksRaw.ts";
+import { SM_STATE } from "../convex/football/sportmonks/sportmonksIds.ts";
 import { leagueUrl, lineupsUrl, liveFixturesUrl, scheduleUrl, seasonTeamsUrl, teamSheetsUrl } from "../convex/football/sportmonks/sportmonksUrls.ts";
 import { MINUTE_MS, SECOND_MS } from "../convex/shared/time.ts";
 import { CHECKOUT, ranDirectly } from "./thisScript.mjs";

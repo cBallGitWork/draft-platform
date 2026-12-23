@@ -13,8 +13,8 @@ import {
   WORKED_OUT,
   type SportmonksMatchRead,
 } from "../../../../convex/football/sportmonks/sportmonksPlayerStats";
-import { SM_STATE, type RawFixture } from "../../../../convex/football/sportmonks/sportmonksRaw";
-import { SM_EVENT_TYPE } from "../../../../convex/football/sportmonks/sportmonksCommentary";
+import type { RawFixture } from "../../../../convex/football/sportmonks/sportmonksRaw";
+import { SM_EVENT_TYPE, SM_STATE } from "../../../../convex/football/sportmonks/sportmonksIds";
 import { isMatchComplete } from "../../../../convex/stats/matchRecords";
 import { freshConvex, silenceConsoleError } from "../../../support/convex/test.harness";
 import { FULL_STATS, recordedMatch } from "../../../support/recorded/gw6.payloads";

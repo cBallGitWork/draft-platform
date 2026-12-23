@@ -10,7 +10,7 @@ import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { MINUTE_MS } from "../../../convex/shared/time";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { kickoffOf } from "../../../convex/football/sportmonks/sportmonks";
-import { SM_STATE } from "../../../convex/football/sportmonks/sportmonksRaw";
+import { SM_STATE } from "../../../convex/football/sportmonks/sportmonksIds";
 import { matchesOf, recordedKickoffs, seasonRounds } from "../recorded/season.payloads";
 import { syncWith } from "./seasonSync.harness";
 import { setUsed } from "./leagueRules.harness";

@@ -13,9 +13,10 @@ import type { roundRecord, sportmonksCompetition } from "../../schema";
 import { AUGUST, JUNE, SECOND_MS } from "../../shared/time";
 import { outsideUrl } from "../../outbound/outsideWorld";
 import { smScoreRead } from "./sportmonksMatch";
-import { leagueUrl, scheduleUrl, seasonTeamsUrl, SPORTMONKS_TOKEN_ENV, SQUAD_INCLUDES } from "./sportmonksUrls";
+import { leagueUrl, scheduleUrl, seasonTeamsUrl, SPORTMONKS_NO_PHOTO, SPORTMONKS_TOKEN_ENV, SQUAD_INCLUDES } from "./sportmonksUrls";
 import { PREMIER_LEAGUE } from "../../shared/competitions";
-import { AWAY, HOME, SM_STATE, SPORTMONKS, type RawFixture, type RawLeague, type RawPlayer, type RawRound, type RawSeason, type RawSideline, type RawStage, type RawTeam, type RawTeamCoach, type SportmonksPayloads } from "./sportmonksRaw";
+import { SPORTMONKS, type RawFixture, type RawLeague, type RawPlayer, type RawRound, type RawSeason, type RawSideline, type RawStage, type RawTeam, type RawTeamCoach, type SportmonksPayloads } from "./sportmonksRaw";
+import { AWAY, HOME, SM_STATE } from "./sportmonksIds";
 
 export type SportmonksCompetition = Infer<typeof sportmonksCompetition>;
 /** The competitions the beta plays on (SPEC, *What it is*; Craig, #1196), the list's first rows:
@@ -109,9 +110,6 @@ function squadMen(teams: RawTeam[]): Map<number, SquadMan> {
 export function namesOf({ name, display_name, common_name, date_of_birth }: RawPlayer): { name: string; fullName: string; birthDate?: string } {
   return { name: display_name ?? common_name ?? name, fullName: name, ...(date_of_birth ? { birthDate: date_of_birth } : {}) };
 }
-
-/** The picture Sportmonks sends for a man it has no photo of (seen in its real reads). */
-export const SPORTMONKS_NO_PHOTO = "https://cdn.sportmonks.com/images/soccer/placeholder.png";
 
 /** His photo where Sportmonks has one: none for an empty path or its stand-in (S12.7). */
 export function photoOf({ image_path }: RawPlayer): { photo?: string } {

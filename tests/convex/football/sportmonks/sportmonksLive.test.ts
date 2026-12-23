@@ -16,7 +16,8 @@ import { blankGoalAssists } from "../../../../convex/football/sportmonks/sportmo
 import { ASSIST_RULE } from "../../../../convex/football/sportmonks/sportmonksAssistRule";
 import { SPORTMONKS_STAT_IDS } from "../../../../convex/football/sportmonks/sportmonksStats";
 import { mapSportmonksMatch } from "../../../../convex/football/sportmonks/sportmonksMatch";
-import { SM_STATE, type RawFixture } from "../../../../convex/football/sportmonks/sportmonksRaw";
+import type { RawFixture } from "../../../../convex/football/sportmonks/sportmonksRaw";
+import { SM_STATE } from "../../../../convex/football/sportmonks/sportmonksIds";
 import { halfTimeReached, sportmonksPlayerStats } from "../../../../convex/football/sportmonks/sportmonksPlayerStats";
 import { freshConvex, silenceConsoleError, type TestConvex } from "../../../support/convex/test.harness";
 import { SM, sportmonksLiveRead } from "../../../support/recorded/sportmonks.payloads";

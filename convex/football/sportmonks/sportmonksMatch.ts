@@ -2,12 +2,13 @@
 // (starters, bench, formation places), each man's stats so far (`lineups.details`) and its events
 // timeline (goals, cards, substitutions, VAR, by minute). Its text commentary, which the assist
 // rules read (#2811, sportmonksAssists.ts), comes only where the read asks for `comments`, as the
-// live read does (#2819; `LIVE_INCLUDES` in sportmonks.ts).
+// live read does (#2819; `LIVE_INCLUDES` in sportmonksUrls.ts).
 
 import type { Infer } from "convex/values";
 import type { ScoreRead } from "../scoreReads";
 import type { FeedCalled, sportmonksEvent, sportmonksLineupMan } from "../../schema";
-import { AWAY, HOME, SM_STATE, SPORTMONKS, type RawComment, type RawEvent, type RawFixture } from "./sportmonksRaw";
+import { SPORTMONKS, type RawComment, type RawEvent, type RawFixture } from "./sportmonksRaw";
+import { AWAY, CURRENT_SCORE, HOME, LINEUP_BENCH, LINEUP_STARTER, SM_STATE, UNREAD_OBJECT_STATS } from "./sportmonksIds";
 
 export type SportmonksMan = Infer<typeof sportmonksLineupMan>;
 export type SportmonksEvent = Infer<typeof sportmonksEvent>;
@@ -34,13 +35,6 @@ export interface SportmonksMatch {
   teamNameById: Map<number, string>;
 }
 
-/** Sportmonks' lineup types: named to start, or on the bench. */
-export const LINEUP_STARTER = 11;
-export const LINEUP_BENCH = 12;
-/** Stats Sportmonks sends as an object and the site doesn't read, left out by name: 172863, a
- *  man's rating split into attacking, passing, defending, duels, possession, goalkeeping and
- *  discipline (first sent in gameweek 13, 2026/27). Any other stat that isn't a number still throws. */
-const UNREAD_OBJECT_STATS: ReadonlySet<number> = new Set([172863]);
 
 /** Sportmonks' match states (its `state_id`), as our four. A postponed, delayed or unsettled match
  *  is not started. An abandoned one counts as never played (S05.6, S05.7), so it is read as not
@@ -79,9 +73,6 @@ export function calledNeverPlayed(stateId: number): FeedCalled | null {
 export function isFullTime(stateId: number): boolean {
   return STATES[stateId] === "fullTime";
 }
-
-/** What Sportmonks calls a match's running score among its `scores`. */
-const CURRENT_SCORE = "CURRENT";
 
 /** One match's score and clock. Before kickoff there is none; from it, the running score must be
  *  there for both sides. The minute is the ticking period's, when the read asked for periods. */

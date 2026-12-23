@@ -1,5 +1,5 @@
 // The addresses the site reads Sportmonks at, what each read asks for with it, and the name of the
-// setting holding the token.
+// setting holding the token. What each read sends, and how to add one: docs/sportmonks.md.
 // scripts/record-match.mjs loads this under plain node: import only types, or other files by explicit `.ts` path.
 
 import { SPORTMONKS_HOST } from "../../outbound/outsideWorld.ts";
@@ -8,6 +8,9 @@ import { SPORTMONKS_HOST } from "../../outbound/outsideWorld.ts";
 export const SPORTMONKS_TOKEN_ENV = "SPORTMONKS_API_TOKEN";
 
 const SPORTMONKS_API_BASE = `https://${SPORTMONKS_HOST}/v3/football`;
+
+/** The picture Sportmonks sends for a man it has no photo of (seen in its real reads). */
+export const SPORTMONKS_NO_PHOTO = "https://cdn.sportmonks.com/images/soccer/placeholder.png";
 
 /** The most rows Sportmonks gives a page. */
 const PER_PAGE = 50;
@@ -52,22 +55,25 @@ export function scheduleUrl(seasonId: number): string {
   return `${SPORTMONKS_API_BASE}/schedules/seasons/${seasonId}`;
 }
 
+/** Up to `MULTI_FIXTURES_MAX` matches in one read, each with `includes`. */
+const fixturesUrl = (fixtureIds: number[], includes: string) => `${SPORTMONKS_API_BASE}/fixtures/multi/${fixtureIds.join(",")}?include=${includes}`;
+
 /** Up to `MULTI_FIXTURES_MAX` matches, read whole for the live tick. */
 export function liveFixturesUrl(fixtureIds: number[]): string {
-  return `${SPORTMONKS_API_BASE}/fixtures/multi/${fixtureIds.join(",")}?include=${LIVE_INCLUDES}`;
+  return fixturesUrl(fixtureIds, LIVE_INCLUDES);
 }
 
 /** Up to `MULTI_FIXTURES_MAX` of a past season's matches, read whole with the men in them. */
 export function pastFixturesUrl(fixtureIds: number[]): string {
-  return `${SPORTMONKS_API_BASE}/fixtures/multi/${fixtureIds.join(",")}?include=${PAST_INCLUDES}`;
+  return fixturesUrl(fixtureIds, PAST_INCLUDES);
 }
 
 /** Up to `MULTI_FIXTURES_MAX` played matches, each with its formations and lineups. */
 export function lineupsUrl(fixtureIds: number[]): string {
-  return `${SPORTMONKS_API_BASE}/fixtures/multi/${fixtureIds.join(",")}?include=${LINEUPS_INCLUDES}`;
+  return fixturesUrl(fixtureIds, LINEUPS_INCLUDES);
 }
 
 /** Up to `MULTI_FIXTURES_MAX` matches about to kick off, each with its line-ups. */
 export function teamSheetsUrl(fixtureIds: number[]): string {
-  return `${SPORTMONKS_API_BASE}/fixtures/multi/${fixtureIds.join(",")}?include=${TEAM_SHEETS_INCLUDES}`;
+  return fixturesUrl(fixtureIds, TEAM_SHEETS_INCLUDES);
 }

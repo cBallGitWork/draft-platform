@@ -5,7 +5,8 @@ import { logFailure } from "../../shared/errors";
 import type { SideTeamStats } from "../matchTeamStats";
 import { sides } from "./sportmonks";
 import { SENT_OFF_TYPES } from "./sportmonksPlayerStats";
-import { SM_TEAM_STAT, SPORTMONKS, type RawFixture } from "./sportmonksRaw";
+import { SPORTMONKS, type RawFixture } from "./sportmonksRaw";
+import { SM_TEAM_STAT } from "./sportmonksIds";
 
 // Each side's five team stats (#1426; spec/10 S10.6), from the read of a match its points come from:
 // the live tick's, and late stats' after full time. All but the reds are Sportmonks' own running

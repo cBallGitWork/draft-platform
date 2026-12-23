@@ -4,8 +4,6 @@
 // shape throws where it is read.
 // scripts/record-match.mjs loads this under plain node: import only types.
 
-import type { SideTeamStats } from "../matchTeamStats";
-
 export interface RawSeason { id: number; name: string }
 export interface RawLeague { id: number; currentseason?: RawSeason | null; seasons?: RawSeason[] }
 /** A position as Sportmonks names it: its broad one ("Defender") or its detailed one ("Centre Back"). */
@@ -136,35 +134,6 @@ export interface SportmonksPayloads {
   teams: RawTeam[];
   schedule: RawStage[];
 }
-
-/** How Sportmonks names a match's sides: a participant's `meta.location`, and a score's `participant`. */
-export const HOME = "home";
-export const AWAY = "away";
-
-/** Sportmonks' match state ids (a fixture's `state_id`), by their v3 names. */
-export const SM_STATE = {
-  notStarted: 1, // NS
-  firstHalf: 2, // INPLAY_1ST_HALF
-  halfTime: 3, // HT
-  breakBeforeExtraTime: 4, // BREAK
-  fullTime: 5, // FT
-  extraTime: 6, // INPLAY_ET
-  afterExtraTime: 7, // AET
-  afterPenalties: 8, // FT_PEN
-  penalties: 9, // INPLAY_PENALTIES
-  postponed: 10, // POSTPONED
-  toBeAnnounced: 13, // TBA
-  /** From Sportmonks' v3 state list; no abandoned match has been recorded yet (#904). */
-  abandoned: 15, // ABANDONED
-  delayed: 16, // DELAYED
-  awarded: 17, // AWARDED
-  extraTimeBreak: 21, // EXTRA_TIME_BREAK
-  secondHalf: 22, // INPLAY_2ND_HALF
-  penaltyBreak: 25, // PEN_BREAK
-} as const;
-
-/** Sportmonks' v3 type for each stat it totals for a side; seen in real reads on 22 Dec 2026. */
-export const SM_TEAM_STAT = { shots: 42, shotsOnTarget: 86, possession: 45, corners: 34, yellowCards: 84 } as const satisfies Partial<Record<keyof SideTeamStats, number>>;
 
 /** What a problem names the feed as. */
 export const SPORTMONKS = "Sportmonks";

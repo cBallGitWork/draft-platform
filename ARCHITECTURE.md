@@ -124,8 +124,7 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   Sportmonks' label for each man into `playerPositions`, each competition's run a row in
   `sportmonksPositionsSyncs`. Each Premier League match's commentary (#1418, #1426, S10.4) is written
   by the live tick and late stats from the read its points come from: goals, cards, substitutions and
-  VAR from its events, by id (`convex/football/sportmonks/sportmonksCommentary.ts`, whose event type
-  ids serve the assist and stats reads too), the shots, fouls, corners and stoppages between from its
+  VAR from its events, by id (`convex/football/sportmonks/sportmonksCommentary.ts`), the shots, fouls, corners and stoppages between from its
   text commentary, known by Opta's wording (`sportmonksCommentLines.ts`), and the kick-off and full
   time from the score. `matchCommentary.ts` stores them; a comment worded a new way is left out and
   logged. Its two
@@ -139,8 +138,9 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   minute while any is, all of a round's matches in one `fixtures/multi` read with their lineups,
   `lineups.details`, events, text commentary and team stats, so 60 an hour on the fixture entity at most for each competition
   with a match on, and as many again for the team sheets before Premier League kickoffs, five such well inside its 2,000 and Sportmonks' "no faster than 10 seconds".
-  Each catalogue stat's Sportmonks type, or that it has none:
-  `convex/football/sportmonks/sportmonksStats.ts`. Each man's stats in each match are worked out from
+  Every address is in `convex/football/sportmonks/sportmonksUrls.ts`, every code Sportmonks sends in
+  `sportmonksIds.ts`, and each catalogue stat's type, or that it has none, in `sportmonksStats.ts`;
+  what each read sends, and how to add one: `docs/sportmonks.md`. Each man's stats in each match are worked out from
   the newest live read (#1415, `sportmonksPlayerStats.ts`) and written by the site's own writers,
   `upsertLive` until full time and `upsertMatch` from it on, nothing before kickoff, a full-time
   write that fails, or lacks a man who played, tried again next tick (#3470, #3457), and a match
@@ -153,7 +153,8 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   (`convex/football/sportmonks/sportmonksReload.ts`, #3446). A past season's are loaded by the same
   command (S20.40), its clubs, men and matches held as dropped, so in no current list, a row already
   held never overwritten (`sportmonksPastSeasons.ts`); its points are rows in `playerSeasonPoints`,
-  priced under the site's set as it stands. A goal sent with no assister takes the site's assist rules, read off that commentary, its rule and whether it is
+  priced under the site's set as it stands. `sportmonksReloadCheck.ts`, run by hand after a load,
+  counts what is held and names what is missing. A goal sent with no assister takes the site's assist rules, read off that commentary, its rule and whether it is
   settled or dubious (#2811, `convex/football/sportmonks/sportmonksAssists.ts`, pure); each live
   read stores the answers on the match's `sportmonksMatches` row as `ruledAssists`, the rules
   named in `sportmonksAssistRule.ts` so the schema needn't import the rules (#2819); each

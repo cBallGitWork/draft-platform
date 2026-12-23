@@ -11,7 +11,7 @@ import type { Infer } from "convex/values";
 import type { ruledAssist } from "../../schema";
 import { nameWords } from "../../shared/foldedLetters";
 import { ASSIST_RULE, type AssistRule } from "./sportmonksAssistRule";
-import { SM_EVENT_TYPE } from "./sportmonksCommentary";
+import { SM_EVENT_TYPE } from "./sportmonksIds";
 import { FREE_KICK_WON_LINE, MISS_LINE, WOODWORK_LINE } from "./sportmonksCommentLines";
 import { SPORTMONKS_STAT_IDS } from "./sportmonksStats";
 import type { SportmonksComment, SportmonksEvent, SportmonksMan } from "./sportmonksMatch";

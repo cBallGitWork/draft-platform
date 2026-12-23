@@ -8,7 +8,9 @@ import { internal } from "../../../../convex/_generated/api";
 import type { TableNames } from "../../../../convex/_generated/dataModel";
 import { MATCHES_A_CALL } from "../../../../convex/football/sportmonks/sportmonksReload";
 import { SPORTMONKS_TOKEN_ENV } from "../../../../convex/football/sportmonks/sportmonksUrls";
-import { SM_STATE, type RawFixture } from "../../../../convex/football/sportmonks/sportmonksRaw";
+import type { RawFixture } from "../../../../convex/football/sportmonks/sportmonksRaw";
+import { SM_STATE } from "../../../../convex/football/sportmonks/sportmonksIds";
+import { SPORTMONKS_STAT_IDS } from "../../../../convex/football/sportmonks/sportmonksStats";
 import { LIVE_WINDOW_MS } from "../../../../convex/shared/dueMatches";
 import { DAY_MS, HOUR_MS } from "../../../../convex/shared/time";
 import { sumStats } from "../../../../convex/stats/statTotals";
@@ -62,7 +64,7 @@ function sending({ change = () => {}, answered = Number.POSITIVE_INFINITY }: { c
     return Response.json({
       data: ids.map((id) => {
         const read = fullTimeRead((raw) => {
-          raw.lineups!.find((man) => man.player_id === SM.kyogo)!.details!.find((detail) => detail.type_id === MINUTES_TYPE)!.data!.value = 60 + (id % 30);
+          raw.lineups!.find((man) => man.player_id === SM.kyogo)!.details!.find((detail) => detail.type_id === SPORTMONKS_STAT_IDS.minutes)!.data!.value = 60 + (id % 30);
           change(raw, id);
         });
         return { ...asHullEverton(read).data[0], id };
@@ -71,7 +73,6 @@ function sending({ change = () => {}, answered = Number.POSITIVE_INFINITY }: { c
   }));
   return asked;
 }
-const MINUTES_TYPE = 119;
 
 async function load(t: TestConvex, args: { competition?: number; atMost?: number } = {}) {
   await t.action(season, { competition: PREMIER_LEAGUE, ...args });

@@ -11,7 +11,8 @@ import { blankGoalAssists } from "../../../convex/football/sportmonks/sportmonks
 import { mapSportmonksMatch } from "../../../convex/football/sportmonks/sportmonksMatch";
 import { halfTimeReached, sportmonksPlayerStats, WORKED_OUT } from "../../../convex/football/sportmonks/sportmonksPlayerStats";
 import { SPORTMONKS_STAT_IDS } from "../../../convex/football/sportmonks/sportmonksStats";
-import { SM_STATE, type RawFixture } from "../../../convex/football/sportmonks/sportmonksRaw";
+import type { RawFixture } from "../../../convex/football/sportmonks/sportmonksRaw";
+import { SM_STATE } from "../../../convex/football/sportmonks/sportmonksIds";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { HOUR_MS, MINUTE_MS, seasonStartYear } from "../../../convex/shared/time";
 import type { PlayerMatchRecord } from "../../../convex/stats/matchRecords";
@@ -283,4 +284,21 @@ test("a Premier League bench man booked, then dropped from the sheet, takes his 
 
   await writeFullTime(booked.filter(({ playerCode }) => playerCode !== SM.mcCowan), FULL_TIME + MINUTE_MS, PREMIER_LEAGUE);
   expect(await bookings()).toBe(0);
+});
+
+test("a starter whose place in the formation comes after his stats has it kept, and a read without it never takes it away (S14.8)", async () => {
+  const noPlaces = (raw: RawFixture) => raw.lineups!.forEach((man) => { man.formation_field = null; });
+  const inFull = (raw: RawFixture) => { noSubs(raw); };
+  const placeOf = async () => (await t.run((ctx) => ctx.db.query("playerMatchStats").collect())).find(({ fixtureCode, playerCode }) => fixtureCode === SM.oldFirm && playerCode === SM.kyogo)!.formationPlace;
+  const read = (change: (raw: RawFixture) => void, minutes: number) =>
+    t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode: SM.oldFirm, competition: SCOTTISH, readAt: FULL_TIME + minutes * MINUTE_MS, records: fullTime((raw) => { inFull(raw); change(raw); }) });
+  const placed = fullTime(inFull).find(({ playerCode }) => playerCode === SM.kyogo)!.formationPlace;
+  expect(placed).toBeDefined();
+
+  await read(noPlaces, 0);
+  expect(await placeOf()).toBeUndefined();
+  await read(() => {}, 1);
+  expect(await placeOf()).toEqual(placed);
+  await read((raw) => { noPlaces(raw); raw.lineups!.find((man) => man.player_id === SM.kyogo)!.details!.find(({ type_id }) => type_id === SPORTMONKS_STAT_IDS.minutes)!.data!.value = 66; }, 2);
+  expect(await placeOf()).toEqual(placed);
 });

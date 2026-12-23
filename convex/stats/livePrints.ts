@@ -12,7 +12,7 @@ import { statChanges, type PlayerMatchRecord } from "./matchRecords";
 // Convex function lives here.
 
 /** What the feeds sent is what is held; a stat left out and a stat sent as 0 read the same, and a
- *  club a feed doesn't send is no change. */
+ *  club or a formation place a feed doesn't send is no change. */
 export function sameRecord(row: Doc<"playerMatchStats">, record: PlayerMatchRecord): boolean {
   return (
     row.started === record.started &&
@@ -20,13 +20,17 @@ export function sameRecord(row: Doc<"playerMatchStats">, record: PlayerMatchReco
     row.arrived === record.arrived &&
     row.held === record.held &&
     (record.clubCode === undefined || row.clubCode === record.clubCode) &&
+    (record.formationPlace === undefined || samePlace(row.formationPlace, record.formationPlace)) &&
     statChanges(row.stats, record.stats).length === 0
   );
 }
 
+type Place = NonNullable<PlayerMatchRecord["formationPlace"]>;
+const samePlace = (held: Place | undefined, sent: Place) => held !== undefined && (Object.keys(sent) as (keyof Place)[]).every((part) => held[part] === sent[part]);
+
 /** One record as a number: equal for two records the feeds sent the same, as `sameRecord` above
  *  reads them (a stat left out and one sent as 0 alike), a man held (`S07.13`) apart from one sent.
- *  His club is left out, as only one of the feeds sends it; full time puts right one that moved.
+ *  His club and formation place are left out: full time puts right one that moved or came late.
  *  cyrb53, a 53-bit string hash, so a moved record reading as unmoved is about one chance in 2^53. */
 export function recordPrint(record: Pick<PlayerMatchRecord, "started" | "played" | "arrived" | "stats" | "held">): number {
   const stats = Object.entries(record.stats)
