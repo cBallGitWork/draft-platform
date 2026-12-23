@@ -11,6 +11,11 @@ export const previousGameweekLabel = "Previous gameweek";
 export const nextGameweekLabel = "Next gameweek";
 export const previousGlyph = "◄";
 export const nextGlyph = "►";
+/** Under a list shown a page at a time (src/ui/Pager.tsx): which rows are shown, and the pages
+ *  either side by how many they hold. */
+export const pageShownWords = (first: number, last: number, total: number) => `${first} to ${last} of ${total}`;
+export const nextPageWords = (count: number) => `Next ${count} ›`;
+export const previousPageWords = (count: number) => `‹ Previous ${count}`;
 /** Takes back what the manager put in: a claim, an offer, a patch. */
 export const withdrawWords = "Withdraw";
 /** Back to where a page was opened from: the player card's, the match page's (S10.9's picture). */

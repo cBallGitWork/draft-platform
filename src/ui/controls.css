@@ -237,6 +237,23 @@
   }
 }
 
+/* Controls packed as tight as the desk's rows, where a screen's approved picture draws them so
+   (Scouting's filters and its panels' buttons): the height is the caller's, and a phone keeps the
+   full tap size. */
+@utility desk-controls-* {
+  @media (width >= 64rem) {
+    & :is(.key, .text-box, .action, .action-idle, .secondary-action) {
+      min-height: --value(--spacing-*);
+      padding-inline: calc(var(--spacing) * 2.5);
+      font-size: var(--text-data);
+      line-height: var(--text-data--line-height);
+    }
+    & .text-box {
+      padding-inline: calc(var(--spacing) * 2);
+    }
+  }
+}
+
 /* A button's words keep its cell's side instead of the button's own centring (a sortable column
    head over figures, #817). */
 @utility text-align-inherit {

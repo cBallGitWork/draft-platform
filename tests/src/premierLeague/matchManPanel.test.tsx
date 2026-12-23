@@ -5,7 +5,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
 import { matchPath } from "../../../src/premierLeague/paths";
-import { closeManPanelLabel, lineupViewLabel, lineupViewWords, manPanelLabel, manPanelWords, matchPitchLabel, matchStatColumns, noFigureWords, provWords, sheetLabel } from "../../../src/premierLeague/words";
+import { closeManPanelLabel, lineupViewLabel, lineupViewWords, manPanelLabel, manPanelWords, matchPitchLabel, matchStatColumns, noFigureWords, otherPointsLabel, provWords, sheetLabel } from "../../../src/premierLeague/words";
 import { FIXTURE, man, matchOf, MEN, openMatch } from "../../support/src/matchPage.harness";
 import { ARSENAL, CHELSEA } from "../../support/src/premierLeague.harness";
 import { THEIR_TEAM_NAME } from "../../support/src/teams.harness";
@@ -42,6 +42,20 @@ test("S10.9: clicking a man's name on a sheet opens his panel, his stats' points
   ]);
   expect(panelOf()!.closest("section")!.textContent).toContain(THEIR_TEAM_NAME);
   expect(screen.getByRole("link", { name: manPanelWords.hisCard }).getAttribute("href")).toMatch(new RegExp(`/players/${PICKED.playerCode}$`));
+});
+
+test("S10.9: his other stats', role's and instructions' points have a row each, so the rows make his total", async () => {
+  const otherPoints = [
+    { from: "stat", name: "Interceptions", points: 1 },
+    { from: "role", name: "Poacher", points: 2 },
+    { from: "instruction", name: "Press high", points: -1 },
+  ] as const;
+  const men = MEN.map((each) => (each.playerCode === PICKED.playerCode ? { ...PICKED, otherPoints: [...otherPoints], points: 12 } : each));
+  openMatch({ match: matchOf({ men }) }, `${matchPath(FIXTURE)}?player=${PICKED.playerCode}`);
+  const table = await screen.findByRole("table", { name: manPanelLabel(PICKED.name) });
+  const pointsOf = (name: string) => within(within(table).getByRole("row", { name: new RegExp(`^${name}`) })).getAllByRole("cell").at(-1)!.textContent;
+  expect(otherPoints.map((each) => pointsOf(otherPointsLabel(each)))).toEqual(["+1", "+2", "−1"]);
+  expect(pointsOf(manPanelWords.total)).toBe(`${provWords}12`);
 });
 
 test("S10.9: the picked man's row has the cyan bar, and the address keeps him, so a reload opens his panel again", async () => {

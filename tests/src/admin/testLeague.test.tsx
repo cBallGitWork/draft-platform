@@ -5,7 +5,7 @@ import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { TEST_LEAGUE_BOTS, TEST_LEAGUE_TEAMS } from "../../../convex/e2e/testLeagueLimits";
+import { TEST_LEAGUE_BOTS } from "../../../convex/e2e/testLeagueLimits";
 import { countInWords } from "../../../convex/shared/numberWords";
 import { notATestManager } from "../../../convex/signIn/testManagerWords";
 import { ADMIN_TEST_PATH } from "../../../src/admin/paths";
@@ -42,9 +42,9 @@ describe("test mode's Test league panel", () => {
     expect(screen.queryByText(testLeagueTitle)).toBeNull();
   });
 
-  it("S20.27 says how many teams and bots a seed makes", async () => {
+  it("S20.27 says how many bots a seed makes", async () => {
     open();
-    expect((await shownIn()).getByText(new RegExp(`${TEST_LEAGUE_TEAMS}-team league: ${countInWords(TEST_LEAGUE_BOTS)} bots and you`))).toBeTruthy();
+    expect((await shownIn()).getByText(new RegExp(`plus ${countInWords(TEST_LEAGUE_BOTS)} bots`))).toBeTruthy();
   });
 
   it("S20.27 seeds a league and says it is ready", async () => {

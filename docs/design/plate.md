@@ -134,7 +134,8 @@ name (the score).
   `--color-figure` for a yellow and `--color-card-red` for a red. Built once,
   `src/premierLeague/MatchMarks.tsx`.
 - **Your own men** on a list of everyone's (the match page's sheets): the row lit
-  `--color-row-lit`, their owner in `--color-fact` 600; anyone else's owner `--color-soft`.
+  `--color-row-lit`, their owner in `--color-fact` 600; anyone else's owner `--color-soft`. The
+  Guide's section rows take the same light, over their entries.
 - **An overridden figure** (spec/14 S14.31): a man's points on the matchup's tile the league has
   overridden, in `--color-overridden` (lilac, 9.6:1 on the name plate) in place of the figure
   yellow, and "overridden" in his tile's label for screen readers.

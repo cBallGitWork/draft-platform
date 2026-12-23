@@ -7,6 +7,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
 import { admin, commissioner, expectNotOffered, expectSentToLeagues, openApp } from "../../support/src/shell.harness";
+import { pressAndSayYes } from "../../support/src/confirm";
 import type { AdminData } from "../../support/src/admin.harness";
 import { EMPTY_QUEUE } from "../../support/src/admin.harness";
 
@@ -15,6 +16,7 @@ import { thresholdRefusals } from "../../../convex/positions/positionSettings";
 import { ADMIN_TITLE, adminTabsLabel, clubsTabWords, loadingWords, matchesTabWords, positionsTabWords, saveWords, searchingWords, tabWaitingLabel, testTabWords } from "../../../src/admin/words";
 import {
   allWords,
+  approveClubAsked,
   approveClubWords,
   approveStartsWords,
   areaLabel,
@@ -41,7 +43,8 @@ import {
   startsTableLabel,
   waitingTitle,
 } from "../../../src/admin/positionsTab/words";
-import { flagAfterLabel, removeAfterLabel, switchModeWords, thresholdsTitle } from "../../../src/admin/settingsTab/words";
+import { cancelWords } from "../../../src/shared/controls/words";
+import { countAtOnceAsked, flagAfterLabel, removeAfterLabel, switchModeWords, thresholdsTitle } from "../../../src/admin/settingsTab/words";
 import { AREA_WORDS, noneFoundWords } from "../../../src/shared/words";
 import { dayWords } from "../../../src/shared/when/words";
 import { refusals } from "../../../convex/shared/leagueAccess";
@@ -275,7 +278,7 @@ describe("approving a club", () => {
     const menu = (await screen.findByRole("combobox", { name: clubLabel })) as HTMLSelectElement;
     expect([...menu.options].map((option) => option.textContent)).toEqual([clubWaitingWords(NEWCASTLE_CLUB.name, 2), clubWaitingWords(ARSENAL_CLUB.name, 0)]);
     await userEvent.selectOptions(menu, ARSENAL_CLUB.name);
-    await userEvent.click(screen.getByRole("button", { name: approveClubWords }));
+    await pressAndSayYes(approveClubWords, approveClubAsked(ARSENAL_CLUB.name));
     expect(app.admin.approveClub).toHaveBeenCalledExactlyOnceWith(ARSENAL_CLUB.code);
   });
 
@@ -290,7 +293,7 @@ describe("approving a club", () => {
 
     const menu = screen.getByRole("combobox", { name: clubLabel }) as HTMLSelectElement;
     expect(menu.selectedOptions[0].textContent).toBe(LEEDS.name);
-    await userEvent.click(screen.getByRole("button", { name: approveClubWords }));
+    await pressAndSayYes(approveClubWords, approveClubAsked(LEEDS.name));
     expect(app.admin.approveClub).toHaveBeenCalledExactlyOnceWith(LEEDS.code);
   });
 });
@@ -323,7 +326,12 @@ describe("settings", () => {
   it("shows which way positions from starts are used, and switches to the other way", async () => {
     const app = openSettingsTab();
     expect((await screen.findByRole("radio", { name: switchModeWords.proposals }) as HTMLInputElement).checked).toBe(true);
-    await userEvent.click(screen.getByRole("radio", { name: switchModeWords.countAtOnce }));
+    const straightAway = screen.getByRole("radio", { name: switchModeWords.countAtOnce });
+    await userEvent.click(straightAway);
+    await userEvent.click(screen.getByRole("button", { name: cancelWords }));
+    expect(app.admin.setApproveMode).not.toHaveBeenCalled();
+    await userEvent.click(straightAway);
+    await userEvent.click(screen.getByRole("button", { name: countAtOnceAsked.yes }));
     expect(app.admin.setApproveMode).toHaveBeenCalledExactlyOnceWith("countAtOnce");
   });
 });

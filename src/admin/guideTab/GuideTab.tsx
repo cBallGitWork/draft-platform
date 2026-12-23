@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from "react";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { keyOf, sameEntry } from "../../guide/paths";
-import type { EntryKey, GuideSeam, GuideSection } from "../../guide/seam";
+import type { EntryKey, GuideEdits, GuideSeam, GuideSection } from "../../guide/seam";
 import { useChange } from "../../shared/useChange";
+import { ConfirmButton } from "../../ui/ConfirmButton";
 import { Loading, MOVE_ACTION, PAGE_STACK, Panel, PanelNote, Problem } from "../../ui/Panel";
 import { EntryForm } from "./EntryForm";
 import { Fold, NewSection, ROW, SectionRow, UpDown, type Editing } from "./SectionRows";
@@ -37,21 +38,21 @@ export function GuideTab({ seam }: { seam: GuideSeam }) {
   };
   return (
     <div className={PAGE_STACK}>
-      <Problem problem={change.problem} />
       {sections === undefined ? (
         <Loading>{words.loading}</Loading>
       ) : (
         <div className="grid items-start gap-2 lg:grid-cols-3">
-          <Panel title={words.listTitle} aside={<span className="text-soft">{words.listAside}</span>} className="lg:col-span-2">
+          <Panel title={words.listTitle} className="lg:col-span-2">
+            <Problem problem={change.problem} />
             {sections.length === 0 ? (
               <PanelNote>{words.empty}</PanelNote>
             ) : (
               <SectionList sections={sections} open={open} pick={pick} add={setAdding} edits={edits} change={change} />
             )}
-            <NewSection edits={edits} change={change} />
+            <NewSection edits={edits} />
           </Panel>
-          {addingTo !== undefined && <NewEntry key={addingTo.sectionId} section={addingTo} edits={edits} change={change} done={() => setAdding(null)} />}
-          {open !== undefined && <OpenEntry key={JSON.stringify(keyOf(open.entry))} place={open} seam={seam} edits={edits} change={change} />}
+          {addingTo !== undefined && <NewEntry key={addingTo.sectionId} section={addingTo} edits={edits} done={() => setAdding(null)} />}
+          {open !== undefined && <OpenEntry key={JSON.stringify(keyOf(open.entry))} place={open} seam={seam} edits={edits} />}
         </div>
       )}
     </div>
@@ -173,12 +174,13 @@ function SectionList({
   );
 }
 
-type OpenProps = { place: Place; seam: GuideSeam } & Editing;
+type OpenProps = { place: Place; seam: GuideSeam; edits: GuideEdits };
 
 /** The open entry, once its text has loaded (the list carries titles alone, #2779). A formation's or
  *  classic side's entry is titled by its name, so only its text is edited, and it can't be removed
  *  (S23.16). */
-function OpenEntry({ place: { section, entry }, seam, edits, change }: OpenProps) {
+function OpenEntry({ place: { section, entry }, seam, edits }: OpenProps) {
+  const change = useChange();
   const text = seam.useEntryText(keyOf(entry));
   if (text === undefined) return <Loading>{words.loading}</Loading>;
   // Null: the entry has just gone, and the list follows.
@@ -196,9 +198,13 @@ function OpenEntry({ place: { section, entry }, seam, edits, change }: OpenProps
       change={change}
       remove={
         "entryId" in entry && (
-          <button type="button" disabled={change.busy} onClick={() => void change.run(() => edits.removeEntry(entry.entryId))} className="secondary-action ml-auto">
-            {words.removeEntry}
-          </button>
+          <ConfirmButton
+            label={words.removeEntry}
+            asked={words.removeEntryAsked(entry.title)}
+            disabled={change.busy}
+            onYes={() => void change.run(() => edits.removeEntry(entry.entryId))}
+            className="secondary-action ml-auto"
+          />
         )
       }
     />
@@ -206,7 +212,8 @@ function OpenEntry({ place: { section, entry }, seam, edits, change }: OpenProps
 }
 
 /** A new entry for the section, written on the right and added at its foot (S23.13). */
-function NewEntry({ section, edits, change, done }: { section: GuideSection; done: () => void } & Editing) {
+function NewEntry({ section, edits, done }: { section: GuideSection; edits: GuideEdits; done: () => void }) {
+  const change = useChange();
   async function save(title: string, text: string) {
     if (await change.run(() => edits.addEntry(section.sectionId, title, text))) done();
   }

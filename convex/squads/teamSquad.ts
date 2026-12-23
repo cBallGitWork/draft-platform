@@ -64,7 +64,7 @@ export type SeasonStats = Infer<typeof seasonStats>;
 export const squadStats = (totals: Stats): SeasonStats =>
   Object.fromEntries(Object.entries(SQUAD_STATS).map(([name, stat]) => [name, totals[stat] ?? 0])) as Record<SquadStat, number>;
 
-const nextFixture = v.object({
+export const nextFixture = v.object({
   gameweek: v.union(v.number(), v.null()),
   kickoff: v.number(),
   opponent: clubRecord,
@@ -211,7 +211,7 @@ export const ofMyTeam = query({
  *  code, up to its NEXT_MATCHES_SHOWN after the hour's end, so every minute of it has its next
  *  NEXT_MATCHES_SHOWN: the matches ahead are read soonest first until every club has all of them
  *  or none is left. */
-async function nextFixturesOf(ctx: QueryCtx, clubCodes: ReadonlySet<number>, hour: number, clubs: Clubs): Promise<Map<number, NextFixture[]>> {
+export async function nextFixturesOf(ctx: QueryCtx, clubCodes: ReadonlySet<number>, hour: number, clubs: Clubs): Promise<Map<number, NextFixture[]>> {
   const next = new Map<number, NextFixture[]>();
   if (clubCodes.size === 0) return next;
   const afterHour = (held: readonly NextFixture[]) => held.filter(({ kickoff }) => kickoff >= hour + HOUR_MS).length;

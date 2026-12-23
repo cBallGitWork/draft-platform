@@ -6,10 +6,10 @@ import { LEAGUES_SHOWN } from "../../convex/leagues/leagueLimits";
 import type { LetterKind, LetterPlace } from "../../convex/mail/letterShape";
 import type { LetterSummary } from "../../convex/mail/mail";
 import { PRODUCT_NAME } from "../../convex/shared/product";
-import { failedWords, notHeldLabel, noUnreadWords, nothingNeedsYouWords, readRecapLink, unreadFigure, type MailTab } from "../shared/words";
+import { failedWords, menuWords, notHeldLabel, noUnreadWords, nothingNeedsYouWords, readRecapLink, unreadFigure, type MailTab } from "../shared/words";
 import { countdownWords, dateWords, dayWords, timeOfDayWords } from "../shared/when/words";
 
-export { MAIL_TITLE } from "../shared/words";
+export { MAIL_TITLE, doubtKindWords } from "../shared/words";
 export const noLettersWords = "No letters yet.";
 export const loadingWords = "Loading your Mail…";
 export const unreadWords = "Unread";
@@ -80,18 +80,16 @@ export const letterKindWords = {
  *  `openOfferWords`. */
 export const letterLinkWords = {
   trades: "Open it in Trades",
-  transactions: "Open your Transactions",
+  transactions: `Open your ${menuWords.transactions}`,
   tactics: "Open your Tactics",
   squad: "Open your Squad",
   scouting: "Open Scouting",
   table: "Open the table",
   draft: "Open the draft room",
-  patchNotes: "Read the patch notes",
+  patchNotes: "Read the scoring changes",
   recap: readRecapLink,
   settings: "Open League settings",
 } as const satisfies Record<LetterPlace | "recap" | "settings", string>;
-/** The chip on a starter flagged doubtful or out (S16.7), the approved picture's Doubt. */
-export const doubtKindWords = "Doubt";
 /** Under a deadline letter's subject while the deadline is to come (S16.4): "Deadline in 1d 2h".
  *  The Glossary says "deadline", never "locks", for the moment itself. */
 export const deadlineInWords =(left: number) => `Deadline ${countdownWords(left)}`;

@@ -175,6 +175,12 @@ describe("the rules apart", () => {
     expect(percentileOf(1, [])).toBeNull();
   });
 
+  test("none of a stat where more is better stands at 0, however many have none too", () => {
+    expect(percentileOf(0, [0, 0, 0, 4])).toBe(0);
+    expect(percentileOf(0, [0, 0, 0, 4], false)).toBe(100);
+    expect(percentileOf(0, [])).toBeNull();
+  });
+
   test("where fewer is better, the share at or above, so the fewest is 100", () => {
     expect(percentileOf(1, [1, 2, 3, 4], false)).toBe(100);
     expect(percentileOf(4, [1, 2, 3, 4], false)).toBe(25);

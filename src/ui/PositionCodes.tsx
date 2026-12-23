@@ -6,7 +6,7 @@ import { chipColoursOf } from "./PositionChip";
 
 /** A position's code in its area's colour (spec/12 S12.29, S12.30): the colour itself where it
  *  reads on the panel, else its chip's fill under the chip's ink; its name on hover. */
-export function PositionCode({ position }: { position: Position }) {
+function PositionCode({ position }: { position: Position }) {
   const { fill, ink, text } = chipColoursOf(position);
   const colours = text ?? `px-1 ${fill} ${ink}`;
   return (

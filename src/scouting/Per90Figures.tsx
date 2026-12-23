@@ -46,19 +46,19 @@ export function Per90Figures({
   return (
     <table className="w-full border-collapse">
       <thead>
-        <tr className="border-t border-panel-rule">
-          <th scope="col" className="px-3 py-1 text-left font-normal text-soft">
+        <tr className="h-row border-t border-panel-rule">
+          <th scope="col" className="px-3 text-left font-normal text-soft">
             {per90Words(period)}
           </th>
-          <th scope="col" colSpan={3} className="px-3 py-1 text-right font-normal text-soft">
+          <th scope="col" colSpan={3} className="px-3 text-right font-normal text-soft">
             {ranked ? versusWords(area) : notRankedWords}
           </th>
         </tr>
       </thead>
       <tbody>
         {figures.map(({ stat: each, perNinety, percentile }) => (
-          <tr key={each} className="border-t border-panel-rule">
-            <th scope="row" className="px-3 py-1 text-left font-normal">
+          <tr key={each} className="h-row border-t border-panel-rule">
+            <th scope="row" className="px-3 text-left font-normal">
               {nameOf(each)}
             </th>
             <td className="px-2 text-right font-bold text-figure">{perNinety === null ? noFigureWords : statFigure(perNinety)}</td>

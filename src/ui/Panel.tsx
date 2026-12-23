@@ -227,6 +227,12 @@ export const PANEL_LIST_ROW = "flex flex-col gap-1 border-b border-panel-rule px
 /** One fact in a panel: a label and its value on one line, ruled off from the one above. */
 export const PANEL_FACT_ROW = "flex items-baseline gap-3 border-t border-panel-rule px-3 py-1 first:border-t-0";
 
+/** A player's actions in one wrapping row (the approved Scouting pictures), as tight as the desk's
+ *  rows; and a line of its own under them all, such as why one was refused, which never widens the
+ *  row it sits in. */
+export const PANEL_ACTIONS = "flex flex-wrap items-center gap-2 px-3 py-2 desk-controls-row";
+export const ACTION_LINE = "order-last w-0 min-w-full";
+
 /** Up and Down on a panel's row: the secondary action, desk-sized, greyed where the row can't move
  *  that way (the approved pictures). */
 export const MOVE_ACTION = "secondary-action lg:min-h-0 lg:py-1 disabled:border-muted disabled:text-muted";

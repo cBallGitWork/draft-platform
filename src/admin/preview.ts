@@ -34,8 +34,8 @@ const hullEverton = { fixtureCode: 2561902, match: { home: "Hull City", away: "E
 const feeds: FeedsReport = {
   now,
   feeds: [
-    { feed: "sportmonks", competition: "Premier League", state: "late", lastRunAt: now - 9 * HOUR_MS, lastSuccessAt: now - 9 * HOUR_MS, lastError: null },
-    { feed: "sportmonksPositions", competition: "Premier League", state: "fine", lastRunAt: now - 20 * HOUR_MS, lastSuccessAt: now - 20 * HOUR_MS, lastError: null },
+    { feed: "sportmonks", competition: "Premier League", state: "late", lastRunAt: now - 9 * HOUR_MS, lastSuccessAt: now - 9 * HOUR_MS, lastError: null, emailedAt: now - 2 * HOUR_MS },
+    { feed: "sportmonksPositions", competition: "Premier League", state: "fine", lastRunAt: now - 20 * HOUR_MS, lastSuccessAt: now - 20 * HOUR_MS, lastError: null, emailedAt: null },
     {
       feed: "matchStats",
       competition: "Premier League",
@@ -43,8 +43,9 @@ const feeds: FeedsReport = {
       lastRunAt: now - 10 * MINUTE_MS,
       lastSuccessAt: now - 3 * HOUR_MS,
       lastError: { at: now - 10 * MINUTE_MS, error: "gameweek 8's reads failed: https://api.sportmonks.com/v3/football/fixtures answered 503" },
+      emailedAt: now - 9 * MINUTE_MS,
     },
-    { feed: "sportmonksLive", competition: "Premier League", state: "fine", lastRunAt: now - 26 * HOUR_MS, lastSuccessAt: now - 26 * HOUR_MS, lastError: null },
+    { feed: "sportmonksLive", competition: "Premier League", state: "fine", lastRunAt: now - 26 * HOUR_MS, lastSuccessAt: now - 26 * HOUR_MS, lastError: null, emailedAt: null },
   ],
   behind: [{ ...hullEverton, fullTimeAt: now - 3 * HOUR_MS }],
   moreBehind: false,
