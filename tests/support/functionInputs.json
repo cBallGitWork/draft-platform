@@ -154,6 +154,7 @@
   "home/recaps:failed": {"type":"object","value":{"recapId":{"fieldType":{"type":"id","tableName":"recaps"},"optional":false},"failure":{"fieldType":{"type":"string"},"optional":false}}},
   "home/recaps:landed": {"type":"object","value":{"recapId":{"fieldType":{"type":"id","tableName":"recaps"},"optional":false},"text":{"fieldType":{"type":"string"},"optional":false},"teamPoints":{"fieldType":{"type":"array","value":{"type":"object","value":{"teamId":{"fieldType":{"type":"id","tableName":"teams"},"optional":false},"points":{"fieldType":{"type":"number"},"optional":false}}}},"optional":false}}},
   "home/recaps:ofGameweek": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"gameweek":{"fieldType":{"type":"number"},"optional":true}}},
+  "home/recaps:startTry": {"type":"object","value":{"recapId":{"fieldType":{"type":"id","tableName":"recaps"},"optional":false}}},
   "home/recaps:write": {"type":"object","value":{"recapId":{"fieldType":{"type":"id","tableName":"recaps"},"optional":false}}},
   "joining/endedInvite:mine": {"type":"object","value":{"now":{"fieldType":{"type":"number"},"optional":false}}},
   "joining/inviteLink:admitToAsk": {"type":"object","value":{"token":{"fieldType":{"type":"string"},"optional":false},"email":{"fieldType":{"type":"string"},"optional":false}}},

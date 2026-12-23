@@ -52,6 +52,17 @@ test("S16.4 S16.9: with nobody in his eleven, the letter says so and needs him (
   expect(letter.needsYou).toBe(true);
 });
 
+test("S16.8: a manager who leaves before the deadline is no longer needed: his letter stays in All, with no countdown", async () => {
+  await w.deadlineLettersDue();
+  expect((await deadlineLettersOf(BOB))[0]).toMatchObject({ needsYou: true, locks: expect.any(Number) });
+
+  await (await actingAs(w.t, BOB)).mutation(api.leagues.teams.leave, { leagueId: w.leagueId });
+
+  expect(await deadlineLettersOf(BOB)).toEqual([expect.objectContaining({ needsYou: false, locks: null })]);
+  // Whoever still runs his team is told as ever.
+  expect((await deadlineLettersOf(CAT))[0].needsYou).toBe(true);
+});
+
 test("S16.8 S16.15: once the deadline passes it reads locked, leaves Needs you, counts down no more and keeps the lineup as it locked (#2971)", async () => {
   await w.deadlineLettersDue();
   await w.playerIs(STARTERS[0], "doubtful");

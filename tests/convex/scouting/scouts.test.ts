@@ -9,6 +9,7 @@ import { notFiledLetter, playerLeftLetter, REPORT_SYSTEM, reportInLetter, report
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
 import { GONE, UNHELD, insertDroppedPlayer } from "../../support/convex/footballRows.harness";
+import { deletes } from "../../support/convex/leagueDeletion.harness";
 import { ADMIN, COMMISSIONER, actingAs, freshLeague, type TestConvex, ANN, BOB } from "../../support/convex/leagues.harness";
 import { fakeClaude, fakeReport, type FakeClaude } from "../../support/convex/scouts.harness";
 import { BLANK, CAMEO, SCORER, STEADY, holdStarsPlayers } from "../../support/convex/stars.harness";
@@ -274,6 +275,16 @@ describe("the report", () => {
     await elapse(t, DAY_MS);
     expect((await ann.mine())?.out).toEqual([]);
     expect(await scoutLetters(ANN, notFiledLetter("Scorer").subject)).toHaveLength(1);
+  });
+
+  test("a report in while the league is being deleted, which its managers can't see, sends no letter", async () => {
+    const ann = await as(ANN);
+    await ann.send(SCORER.code);
+    await elapse(t, HOUR_MS);
+    await deletes(t, COMMISSIONER, leagueId);
+    await elapse(t, SCOUT_TRIP_MS - HOUR_MS);
+    expect((await t.run((ctx) => ctx.db.query("scouts").collect()))[0].state).toBe("reported");
+    expect(await scoutLetters(ANN, reportInLetter("Scorer").subject)).toEqual([]);
   });
 
   test("once the report is in, no later try writes or tells him again (S19.4)", async () => {

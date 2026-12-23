@@ -7,6 +7,7 @@ import { positionsFromStarts, type HeldPosition, type Start } from "../../positi
 import { labelPositions } from "../../positions/positionTables";
 import { kickoffOf } from "./sportmonks";
 import { LINEUP_STARTER } from "./sportmonksIds";
+import { knownMen } from "./sportmonksMatch";
 import { SPORTMONKS, type RawFixture, type RawPlayer } from "./sportmonksRaw";
 
 /** Sportmonks' label for a squad man: his detailed position, or else his broad one; null with neither. */
@@ -36,7 +37,7 @@ export function matchStarts(match: RawFixture): { playerCode: number; start: Sta
   const kickoff = kickoffOf(match);
   if (kickoff === null) throw new Error(`${SPORTMONKS} sent played match ${match.id} with no kickoff`);
   const formations = new Map((match.formations ?? []).map((side) => [side.participant_id, side.formation]));
-  return (match.lineups ?? [])
+  return knownMen(match)
     .filter((man) => man.type_id === LINEUP_STARTER)
     .map((man) => {
       const formation = formations.get(man.team_id) ?? null;

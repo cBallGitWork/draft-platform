@@ -57,7 +57,8 @@ export interface RawScore { description: string; score: { goals: number; partici
 export interface RawPeriod { description?: string; ticking?: boolean; minutes?: number | null }
 export interface RawDetail { type_id: number; data?: { value?: unknown } }
 export interface RawLineup {
-  player_id: number;
+  /** Null for a man Sportmonks has no player for: seen once, match 19134581 of 2024/25. */
+  player_id: number | null;
   team_id: number;
   /** His name as the commentary names him (#2811). */
   player_name?: string | null;
@@ -66,7 +67,7 @@ export interface RawLineup {
   formation_field: string | null;
   formation_position: number | null;
   details?: RawDetail[];
-  /** Asked for only by a past season's load (`lineups.player`). */
+  /** Asked for only by a season's load (`lineups.player`). */
   player?: RawPlayer | null;
   /** Asked for only by the positions read (`lineups.detailedPosition`). */
   detailedposition?: RawPosition | null;

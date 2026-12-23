@@ -15,7 +15,8 @@ import { lostPlayerName } from "../../../convex/shared/players";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { DAY_MS, HOUR_MS, WEEK_MS } from "../../../convex/shared/time";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
-import { addManager, addManagers, adminCreatesLeague, TEST_LEAGUE_TEAMS, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
+import { deletes, undoes } from "../../support/convex/leagueDeletion.harness";
+import { addManager, addManagers, adminCreatesLeague, COMMISSIONER, TEST_LEAGUE_TEAMS, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
 import { asAdmin } from "../../support/convex/positionsSync.harness";
 import { CENTRE_BACK, HOLDING, movedToFullBack, played, RIGHT_BACK, startsFrom, times } from "../../support/convex/positionStarts.harness";
 import { elapse, pendingJobs } from "../../support/convex/test.harness";
@@ -213,6 +214,17 @@ describe("each league warned in a step of its own (#1545)", () => {
     expect(await lettersTo(ANN)).toEqual([]);
   });
 
+  test("in a league being deleted, which he can't see, his manager is told only once the deletion is undone", async () => {
+    await barnesOn(annsTeam, movedToFullBack(3));
+    await deletes(t, COMMISSIONER, leagueId);
+    await syncRecorded();
+    expect(await lettersTo(ANN)).toEqual([]);
+
+    await undoes(t, COMMISSIONER, leagueId);
+    await syncRecorded();
+    expect(await lettersTo(ANN)).toEqual([{ ...flagged(3), leagueId }]);
+  });
+
   test("a team holding more warnings than any squad can throws rather than tell its manager twice (#1761)", async () => {
     await barnesOn(annsTeam, movedToFullBack(3));
     await t.run(async (ctx) => {
@@ -259,6 +271,14 @@ describe("the admin removing a position by hand", () => {
 
     expect(await lettersTo(ANN)).toEqual([{ ...positionLetter({ step: "takenByAdmin", playerName: "Barnes", position: "CB", fromGameweek: NEXT }), leagueId }]);
     expect(await t.run((ctx) => lineupInGameweek(ctx, leagueId, annsTeam, NEXT))).toEqual(before);
+  });
+
+  test("tells nobody in a league being deleted, which they can't see", async () => {
+    await barnesOn(annsTeam, played(...times(CENTRE_BACK, 5)));
+    await deletes(t, COMMISSIONER, leagueId);
+    await (await asAdmin(t)).mutation(api.positions.playerPositions.removePosition, { code: BARNES.code, position: "CB" });
+    await elapse(t, 0);
+    expect(await lettersTo(ANN)).toEqual([]);
   });
 
   test("tells nobody when he didn't hold it", async () => {

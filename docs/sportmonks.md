@@ -37,8 +37,8 @@ Each starts `https://api.sportmonks.com/v3/football`.
 | `leagueSeasonsUrl` | the same, with `seasons` | every season it has had | `sportmonksPositionsSync.ts`, `sportmonksPastSeasons.ts` |
 | `seasonTeamsUrl` | `/teams/seasons/{season}` | clubs, squads, who is out, grounds, managers | `sportmonksSync.ts`; positions, with its own `include` |
 | `scheduleUrl` | `/schedules/seasons/{season}` | rounds and their matches | `sportmonksSync.ts`, positions, past seasons |
-| `liveFixturesUrl` | `/fixtures/multi/{ids}` | score, clock, line-ups, stats, events, commentary, team stats | `sportmonksLive.ts` each minute, `sportmonksLateStats.ts`, `sportmonksReload.ts` |
-| `pastFixturesUrl` | the same | that, with each man himself | `sportmonksReload.ts`, for a past season |
+| `liveFixturesUrl` | `/fixtures/multi/{ids}` | score, clock, line-ups, stats, events, commentary, team stats | `sportmonksLive.ts` each minute, `sportmonksLateStats.ts` |
+| `loadFixturesUrl` | the same | that, with each man himself | `sportmonksReload.ts` |
 | `lineupsUrl` | the same | formations and where each man lined up | `sportmonksPositionsSync.ts` |
 | `teamSheetsUrl` | the same | line-ups, and whether they are confirmed | `sportmonksTeamSheets.ts`, the hour before kickoff |
 
@@ -67,6 +67,10 @@ Each starts `https://api.sportmonks.com/v3/football`.
   adjusted" in `addition`: in match 19722084 one sits between "Yellow card cancelled" and the red card.
 - A line-up can be a guess until `lineupConfirmed` says otherwise.
 - Cards before 2024/25 are in the events only, never in a man's stats.
+- Our plan sends the Premier League from 2024/25 on: asked for 2021/22, 2022/23 and 2023/24 on 23 Dec
+  2026, it had none of them.
+- A squad is today's, so a man who left mid-season is only in his matches' line-ups. A line-up can also
+  name a man with no player id (match 19134581): he is left out, and named in the log.
 - No match sends a clean sheet, and none seen has sent a team's red cards: we work both out.
 - A state, or a stat that isn't a number, that we don't know fails that match, on purpose. A new one
   gets a line in `sportmonksIds.ts`. State 23, the second half of extra time, isn't handled: no

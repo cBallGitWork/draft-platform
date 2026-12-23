@@ -73,7 +73,7 @@ function pastRead({ id, kickoff }: { id: number; kickoff: number }, change: Chan
   const [read] = asHullEverton(fullTimeRead()).data;
   const raw = JSON.parse(JSON.stringify(read), (field, value: unknown) => (ID_FIELDS.has(field) ? (SENT_AS.get(value) ?? value) : value)) as RawFixture;
   Object.assign(raw, { id, starting_at_timestamp: kickoff / SECOND_MS });
-  for (const man of raw.lineups!) man.player = { id: man.player_id, name: `Full Name ${man.player_id}`, display_name: `Name ${man.player_id}`, common_name: null };
+  for (const man of raw.lineups!) man.player = { id: man.player_id!, name: `Full Name ${man.player_id}`, display_name: `Name ${man.player_id}`, common_name: null };
   change(raw, id);
   return raw;
 }

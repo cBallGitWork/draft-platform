@@ -9,7 +9,7 @@ import type { TableNames } from "../../../../convex/_generated/dataModel";
 import { MATCHES_A_CALL } from "../../../../convex/football/sportmonks/sportmonksReload";
 import { SPORTMONKS_TOKEN_ENV } from "../../../../convex/football/sportmonks/sportmonksUrls";
 import type { RawFixture } from "../../../../convex/football/sportmonks/sportmonksRaw";
-import { SM_STATE } from "../../../../convex/football/sportmonks/sportmonksIds";
+import { LINEUP_BENCH, SM_STATE } from "../../../../convex/football/sportmonks/sportmonksIds";
 import { SPORTMONKS_STAT_IDS } from "../../../../convex/football/sportmonks/sportmonksStats";
 import { LIVE_WINDOW_MS } from "../../../../convex/shared/dueMatches";
 import { DAY_MS, HOUR_MS } from "../../../../convex/shared/time";
@@ -18,7 +18,7 @@ import { GAMEWEEK, HULL_SCORER, LEAGUE_KICKOFF, losePlayer } from "../../../supp
 import { EVERTON, HULL, HULL_EVERTON } from "../../../support/convex/matchStats.harness";
 import { fullTimeRead, PREMIER_LEAGUE, SCOTTISH, TOKEN } from "../../../support/convex/sportmonks.harness";
 import { asHullEverton, matchIs, readLeague } from "../../../support/convex/sportmonksLeague.harness";
-import { everyJobRuns, everyRow, MADE_UP_CODES, silenceConsoleError, SLOW_TEST, type TestConvex } from "../../../support/convex/test.harness";
+import { everyJobRuns, everyRow, MADE_UP_CODES, silenceConsoleError, silenceConsoleWarn, SLOW_TEST, type TestConvex } from "../../../support/convex/test.harness";
 import { SM } from "../../../support/recorded/sportmonks.payloads";
 
 const { season } = internal.football.sportmonks.sportmonksReload;
@@ -138,6 +138,32 @@ test("a man who has left the league since has his matches added up too, so he is
   await load(t);
   const his = (await t.run((ctx) => ctx.db.query("playerSeasonStats").collect())).filter(({ playerCode }) => playerCode === HULL_SCORER);
   expect(his.map(({ stats }) => stats.goals_scored)).toEqual([2 * PLAYED_MATCHES]);
+});
+
+test("S20.39: a man in no squad now is held as dropped from his matches, his totals and points worked out; one sent with no id is left out and named", SLOW_TEST, async () => {
+  const t = await emptied();
+  const warned = silenceConsoleWarn();
+  const gone = MADE_UP_CODES + EARLIER_MATCHES;
+  const [unknownIn] = FIRST_CALL;
+  sending({
+    change: (raw, id) => {
+      const scorer = raw.lineups!.find((man) => man.player_id === SM.kyogo)!;
+      raw.lineups!.push({ ...scorer, player_id: gone, player_name: "Gone Man" });
+      if (id === unknownIn) raw.lineups!.push({ ...scorer, player_id: null, player_name: "No Id", type_id: LINEUP_BENCH, details: [] });
+    },
+  });
+  await load(t);
+
+  const held = await t.run(async (ctx) => ({
+    man: (await ctx.db.query("players").collect()).filter(({ code }) => code === gone),
+    totals: (await ctx.db.query("playerSeasonStats").collect()).filter(({ playerCode }) => playerCode === gone),
+    points: (await ctx.db.query("playerSeasonPoints").collect()).filter(({ playerCode }) => playerCode === gone),
+  }));
+  expect(held.man).toMatchObject([{ name: "Gone Man", clubCode: HULL, droppedAt: LOADED_AT }]);
+  expect(held.totals).toHaveLength(1);
+  expect(held.points).toHaveLength(1);
+  expect(await statusOf(t, unknownIn)).toMatchObject({ state: "locked" });
+  expect(warned.mock.calls.flat()).toContain(`match ${unknownIn}: Sportmonks sent no player id for No Id (bench, 0 stats), so he is left out`);
 });
 
 test("no email or letter is sent and no league is asked to score: all that follows is the season worked out once", SLOW_TEST, async () => {
