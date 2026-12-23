@@ -19,7 +19,7 @@ import { teamsOf } from "../shared/leagueAccess";
 import { playerByCode } from "../shared/players";
 import { readOnce } from "../shared/readOnce";
 import { MOST_TEAMS } from "../leagues/leagueLimits";
-import { statusOf } from "../stats/matchStats";
+import { statusOf } from "../stats/matchRecordReads";
 import { starsOfPlayers } from "./playerStars";
 import { kickoffReader, pricedRow, rankedRatings } from "./starsRefresh";
 import { areaShape } from "../lineup/pitchShape";

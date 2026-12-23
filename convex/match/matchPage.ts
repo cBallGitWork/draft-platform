@@ -19,7 +19,7 @@ import { clubByCode, clubOf, playerByCode, unheldPlayerWords, type PlayerCode } 
 import { hasBegun, workedOutGameweek } from "../gameweekScorer/gameweekScores";
 import { isAbandoned, matchRecordsOf } from "../stats/matchRecordReads";
 import { livePointsDelayOf } from "../stats/livePrints";
-import { isGameweekFinal } from "../stats/matchStats";
+import { isGameweekFinal } from "../stats/gameweekFinals";
 import { leagueReads, pointsInMatch } from "../gameweekScorer/teamGameweek";
 import { deadlineLineupsOf, matchOwnersOf, type DeadlineLineups } from "./matchOwners";
 import { marksOf, matchMarks } from "./matchMarks";
@@ -112,7 +112,7 @@ const heldMatchPage = v.object({
   /** Whether the admin marked it abandoned, for his button to take the mark back (#904, S05.46). */
   abandoned: v.boolean(),
   pointsDelayed: v.boolean(), // its live points held as last read: "Live points delayed" (S10.12)
-  /** Its men's points live, "prov." (S10.10): from kickoff until its gameweek is final (matchStats.ts). */
+  /** Its men's points live, "prov." (S10.10): from kickoff until its gameweek is final (stats/gameweekFinals.ts). */
   provisional: v.boolean(),
 });
 export type HeldMatchPage = Infer<typeof heldMatchPage>;
