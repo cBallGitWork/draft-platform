@@ -114,7 +114,7 @@ export const DO_NOT_DRAFT_TITLE = "Do not draft";
 export { addToQueueWords } from "../shared/words";
 export const doNotDraftAside = (count: number) => `${count}, auto-pick skips them`;
 /** The lists, for screen readers. */
-export const queueListLabel = "Your queue, first choice first";
+export const queueListLabel = QUEUE_TITLE;
 export const doNotDraftListLabel = "Your do-not-draft list";
 /** On a row's cross, for screen readers: whom it takes off which list. */
 export const takeOffLabel = (name: string, list: DraftList) =>

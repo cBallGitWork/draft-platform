@@ -25,10 +25,9 @@ export const squadViews = ["stats", "schedule", "rules"] as const;
 export type SquadView = (typeof squadViews)[number];
 export const squadViewWords: Record<SquadView, string> = { stats: "Stats", schedule: "Schedule", rules: "Rules" };
 export const squadViewLabel = "View";
-/** "20 of 20, full"; with no maximum, how many he holds. */
+/** "20 of 20"; with no maximum, how many he holds. */
 export function squadCountWords(players: number, maximum: number | null): string {
-  if (maximum === null) return playersCount(players);
-  return players === maximum ? `${players} of ${maximum}, full` : `${players} of ${maximum}`;
+  return maximum === null ? playersCount(players) : `${players} of ${maximum}`;
 }
 
 /** The Schedule view (#1006): his club's matches in each of the next six gameweeks. */
@@ -42,11 +41,11 @@ export const noScheduleWords = "No matches left. The season is over.";
 /** The Rules view (#1006): one row per limit, each naming the players it counts. */
 export const rulesTableLabel = (teamName: string) => `${teamName}'s squad limits`;
 export const rulesColumns = {
-  limit: { short: "Rule", long: "The league's rule" },
-  held: { short: "You have", long: "How many you have" },
-  allowed: { short: "League's limit", long: "What the league allows" },
-  status: { short: "Over or short", long: "How far over or short you are" },
-  players: { short: "Players", long: "The players it counts" },
+  limit: { short: "Rule", long: "Rule" },
+  held: { short: "You have", long: "You have" },
+  allowed: { short: "League's limit", long: "League's limit" },
+  status: { short: "Over or short", long: "Over or short" },
+  players: { short: "Players", long: "Players" },
 } as const;
 export const squadSizeWords = "Squad size";
 export const clubLimitWords = (club: string) => `From ${club}`;
@@ -64,7 +63,7 @@ export { squadTableLabel } from "../../shared/words";
 export const squadColumns = {
   number: { short: "No", long: "Squad number" },
   positions: { short: "Pos", long: "Positions, main first" },
-  player: { short: "Player", long: "Player and club" },
+  player: { short: "Player", long: "Player" },
   season: seasonPointsHead,
   last: { short: "Last", long: "Points last gameweek" },
   appearances: statColumns.appearances,
@@ -72,7 +71,7 @@ export const squadColumns = {
   goals: statColumns.goals,
   assists: statColumns.assists,
   cleanSheets: statColumns.cleanSheets,
-  saves: { short: "Sv", long: "Saves, keepers only" },
+  saves: { short: "Sv", long: "Saves" },
   yellowCards: statColumns.yellowCards,
   redCards: statColumns.redCards,
   next: { short: nextMatchesShort, long: nextMatchesLong },
@@ -121,7 +120,7 @@ export const YOUR_ELEVEN_TITLE = "Your XI";
 export const elevenAsideWords = "season pts";
 export const elevenPitchLabel = "Your XI on the pitch, attack at the top, with season points";
 export const elevenPlayerLabel = (name: string, points: string) => `${name}, ${points} points this season`;
-export const elevenBenchLabel = "The bench, in order";
+export { BENCH_TITLE as elevenBenchLabel } from "../../shared/words";
 export const noLineupWords = seasonOverWords;
 export { setLineupLink as setLineupWords } from "../../shared/words";
 

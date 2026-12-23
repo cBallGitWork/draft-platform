@@ -187,7 +187,7 @@ describe("the draft over", () => {
     await pick(ANN, A4);
     await pass(PICK_GAP_MS);
 
-    const over ={ subject: "The draft is over", body: "All 4 picks are made, and every squad is drafted.", read: false };
+    const over ={ subject: "The draft is over", body: "All 4 picks are made.", read: false };
     expect(await lettersSince(before)).toEqual([COMMISSIONER, ANN, BOB].map((to) => ({ to, ...over })));
   });
 
@@ -205,7 +205,7 @@ describe("the draft over", () => {
     await pass(PICK_GAP_MS);
 
     expect((await lettersSince(before)).filter(({ to }) => to === COMMISSIONER).map(({ subject, body }) => ({ subject, body }))).toEqual([
-      { subject: "The draft is over", body: "All 4 picks are made, and every squad is drafted." },
+      { subject: "The draft is over", body: "All 4 picks are made." },
       {
         subject: "Scoring starts in gameweek 2",
         body: "The draft finished after gameweek 1's deadline, so scoring starts in gameweek 2 instead. Squads and line-ups count from its deadline.", // one-home-ok: pins the exact words a manager reads
@@ -220,7 +220,7 @@ describe("a pause", () => {
     const before = (await letters()).length;
     await pause();
 
-    const paused = { subject: "The draft is paused", body: `${startingName(COMMISSIONER)} paused the draft. No pick is made until it resumes.` };
+    const paused = { subject: "The draft is paused", body: `${startingName(COMMISSIONER)} paused the draft.` };
     expect(await lettersSince(before)).toEqual([
       { to: COMMISSIONER, ...paused, read: true },
       { to: ANN, ...paused, read: false },

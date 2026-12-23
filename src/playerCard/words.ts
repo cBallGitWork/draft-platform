@@ -73,8 +73,8 @@ export const logViews = { scoring: "Scoring", all: "All stats" } as const;
 export { liveWords, provisionalWords } from "../shared/match/words";
 export const columns = {
   gameweek: gameweekColumn,
-  opponent: { short: "Opp", long: "Opponent, at home (H) or away (A)" },
-  score: { short: "Score", long: "The match's score, home side first" },
+  opponent: { short: "Opp", long: "Opponent" },
+  score: { short: "Score", long: "Score" },
   minutes: { short: "Min", long: statNames.minutes },
   points: { short: "Pts", long: `Points ${underSiteScoringWords}` },
 } as const;
