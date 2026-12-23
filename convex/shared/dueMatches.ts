@@ -1,5 +1,5 @@
 // The matches a feed read is due for, shared by the stats and football layers so neither imports
-// the other's modules to name them: stats/ reads their records, football/ their team sheets.
+// the other's modules to name them.
 
 import { v, type Infer } from "convex/values";
 import { groupedBy } from "./groupedBy";

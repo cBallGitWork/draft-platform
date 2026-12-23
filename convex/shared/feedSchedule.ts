@@ -43,7 +43,7 @@ export const FEED_NAMES: Record<Feed, { name: string; source: string }> = {
   positions: { name: "Positions sync", source: "the Premier League" },
   matchStats: { name: "Match stats", source: "Sportmonks, after full time" },
   liveStats: { name: "Live stats", source: "FPL and the Premier League, during matches" },
-  teamSheets: { name: "Team sheets before kickoff", source: "the Premier League, in the hour before each match" },
+  teamSheets: { name: "Team sheets before kickoff", source: "Sportmonks, in the hour before each match" },
   teamStats: { name: "Team stats", source: "the Premier League, during matches and at full time" },
   thresholdSteps: { name: "Threshold lines", source: "worked out from the live stats, during matches" },
   // Each competition's run is its own row, named after this with the competition's name (#1414).

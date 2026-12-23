@@ -17,7 +17,7 @@ import {
 import { outcomesOf } from "../../support/convex/feeds.harness";
 import { FULL_STATS, recordedGw6 } from "../../support/recorded/gw6.payloads";
 import { refusedError, silenceConsoleError, type TestConvex } from "../../support/convex/test.harness";
-import { LINEUPS_OUT_BEFORE_KICKOFF_MS, MINUTE_MS } from "../../../convex/shared/time";
+import { MINUTE_MS } from "../../../convex/shared/time";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 
 beforeEach(() => vi.useFakeTimers());
@@ -60,8 +60,7 @@ test("a match the feed has dropped, or postponed out of its gameweek, is never l
 test("a tick outside every match window reads no feed and records no row", async () => {
   const t = await withHullEverton();
 
-  // Before the hour in which its team sheets are read (liveStats.teamSheets.test.ts).
-  const { fetch, latest } = await tickAt(t, KICKOFF - LINEUPS_OUT_BEFORE_KICKOFF_MS - MINUTE_MS, stagedGw6(0));
+  const { fetch, latest } = await tickAt(t, KICKOFF - MINUTE_MS, stagedGw6(0));
 
   expect(fetch).not.toHaveBeenCalled();
   expect(latest).toBeUndefined();

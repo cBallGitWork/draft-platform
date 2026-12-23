@@ -81,7 +81,6 @@ export const STILL_USED_BY_THREE: string[] = [
   "convex/draft/draftRow",
   "convex/football/matchCommentary",
   "convex/football/matchScores",
-  "convex/football/matchTeamSheets",
   "convex/gameweekScorer/gameweekScores",
   "convex/gameweekScorer/heldMatches",
   "convex/gameweekScorer/teamGameweek",

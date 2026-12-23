@@ -8,7 +8,7 @@ import { api, internal } from "../../../convex/_generated/api";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../../../convex/_generated/server";
 import { draftListRefusals } from "../../../convex/draft/draftLists";
-import { dueSheetsAt } from "../../../convex/football/matchTeamSheets";
+import { dueSheetsAt } from "../../../convex/football/sportmonks/sportmonksTeamSheets";
 import { seasonGameweekCount } from "../../../convex/gameweeks/seasonGameweeks";
 import { clockHourOf } from "../../../convex/home/homeAt";
 import { homeRecap } from "../../../convex/home/recaps";
@@ -22,7 +22,7 @@ import { DAY_MS, HOUR_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time
 import { liveMatches } from "../../../convex/stats/liveStats";
 import { ARSENAL, CHELSEA, insertClubs, insertLockedStatus, insertPlayers, PALMER, SAKA } from "../../support/convex/footballRows.harness";
 import { actingAs, ANN, freshLeague } from "../../support/convex/leagues.harness";
-import { SCOTTISH } from "../../support/convex/sportmonks.harness";
+import { premierLeagueOn, SCOTTISH } from "../../support/convex/sportmonks.harness";
 import { expectRefused, MADE_UP_CODES, pendingJobs, type TestConvex } from "../../support/convex/test.harness";
 
 const NOW = Date.parse("2026-10-10T14:00:00Z");
@@ -46,6 +46,7 @@ const addMatchOf = (ctx: MutationCtx, match: Pick<Doc<"fixtures">, "code" | "gam
 /** A league with the Premier League's rows held: some naming it, some from before rows named one. */
 async function premierLeagueHeld() {
   const { t, leagueId } = await freshLeague({ managers: [ANN], morning: NOW });
+  await premierLeagueOn(t);
   await t.run(async (ctx) => {
     await insertClubs(ctx, [{ ...ARSENAL, competition: PREMIER_LEAGUE }, CHELSEA]);
     await insertPlayers(ctx, [{ ...SAKA, competition: PREMIER_LEAGUE }, PALMER]);
@@ -53,8 +54,8 @@ async function premierLeagueHeld() {
     await addMatchOf(ctx, { code: PLAYED, gameweek: THIS_GAMEWEEK - 1, kickoff: NOW - WEEK_MS }, PREMIER_LEAGUE);
     await insertLockedStatus(ctx, PLAYED, NOW - DAY_MS);
     await addMatchOf(ctx, { code: PLAYING, gameweek: THIS_GAMEWEEK, kickoff: NOW - HOUR_MS }, PREMIER_LEAGUE);
-    await addMatchOf(ctx, { code: UP_NEXT, gameweek: THIS_GAMEWEEK, kickoff: NOW + 30 * MINUTE_MS }, undefined);
-    await addMatchOf(ctx, { code: NEXT_WEEK, gameweek: THIS_GAMEWEEK + 1, kickoff: NOW + WEEK_MS }, PREMIER_LEAGUE);
+    await addMatchOf(ctx, { code: UP_NEXT, gameweek: THIS_GAMEWEEK, kickoff: NOW + 30 * MINUTE_MS }, PREMIER_LEAGUE);
+    await addMatchOf(ctx, { code: NEXT_WEEK, gameweek: THIS_GAMEWEEK + 1, kickoff: NOW + WEEK_MS }, undefined);
     await addMatchOf(ctx, { code: POSTPONED, gameweek: null, kickoff: null }, PREMIER_LEAGUE);
     await ctx.db.insert("playerSeasonStats", { season: 2026, playerCode: SAKA.code, stats: { minutes: 90 } });
     await ctx.db.insert("recaps", { leagueId, gameweek: THIS_GAMEWEEK, state: "written", text: "A recap.", writtenAt: NOW, teamPoints: [] });

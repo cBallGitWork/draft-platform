@@ -11,7 +11,7 @@ import { SM_STATE, type RawFixture } from "../../../../convex/football/sportmonk
 import { CRON_TRIGGER, PING_URL_ENV } from "../../../../convex/heartbeats/heartbeat";
 import { TIMED_JOBS_SETTING } from "../../../../convex/outbound/deploymentSettings";
 import { LIVE_WINDOW_MS } from "../../../../convex/shared/dueMatches";
-import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../../convex/shared/time";
+import { DAY_MS, HOUR_MS, LINEUPS_OUT_BEFORE_KICKOFF_MS, MINUTE_MS } from "../../../../convex/shared/time";
 import { UNSEEN_LOOKBACK_MS } from "../../../../convex/stats/matchStatsDue";
 import { PREMIER_LEAGUE_TITLE } from "../../../../src/premierLeague/words";
 import { feedsAt } from "../../../support/convex/feeds.harness";
@@ -154,7 +154,7 @@ test("a match whose live tick died is finished by the next run past its window, 
   expect(fetch.mock.calls.map(([url]) => url)).toEqual([liveFixturesUrl([HULL_EVERTON])]);
   expect(await statusOfMatch(t)).toBe("complete");
   expect(await score()).toMatchObject({ state: "fullTime" });
-  expect((await pendingJobs(t, tick)).map(({ scheduledTime }) => scheduledTime)).toEqual([PAST_WINDOW + DAY_MS]);
+  expect((await pendingJobs(t, tick)).map(({ scheduledTime }) => scheduledTime)).toEqual([PAST_WINDOW + DAY_MS - LINEUPS_OUT_BEFORE_KICKOFF_MS]);
 });
 
 test("S20.39: a match first read long after it was played locks at once, its full time from its kickoff and not the read", async () => {

@@ -13,10 +13,10 @@ import { adminOf } from "../shared/leagueAccess";
 import { findClubByCode, playerByCode } from "../shared/players";
 import { FEED_SCHEDULES, FEEDS, feedValidator, isPerCompetition, lateAfterMs } from "../shared/feedSchedule";
 import { liveMatches } from "../stats/liveStats";
-import { dueSheetsAt } from "../football/matchTeamSheets";
 import { sportmonksLiveMatches } from "../football/sportmonks/sportmonksLive";
+import { dueSheetsAt, sheetsOpenAt } from "../football/sportmonks/sportmonksTeamSheets";
 import { competitionsHeld, positionsCompetitions } from "../football/sportmonks/sportmonksSync";
-import { LINEUPS_OUT_BEFORE_KICKOFF_MS, MINUTE_MS, seasonStartAt } from "../shared/time";
+import { MINUTE_MS, seasonStartAt } from "../shared/time";
 import { lateStatChange } from "../schema";
 
 // The admin's feeds page (#35; spec/15 The admin): when each feed last arrived and whether it is
@@ -202,7 +202,7 @@ async function owedAt(ctx: QueryCtx, now: number): Promise<FeedsOwed> {
  *  feedState.ts's `owedSinceOf`. */
 async function owedSinceAt(ctx: QueryCtx, now: number): Promise<FeedsOwed["owedSince"]> {
   const liveStats = earliestOf((await liveMatches(ctx, now)).map((match) => match.kickoff));
-  const teamSheets = earliestOf((await dueSheetsAt(ctx, now)).map((match) => match.kickoff - LINEUPS_OUT_BEFORE_KICKOFF_MS));
+  const teamSheets = earliestOf((await dueSheetsAt(ctx, now)).map((match) => sheetsOpenAt(match.kickoff)));
   return { liveStats, teamSheets };
 }
 

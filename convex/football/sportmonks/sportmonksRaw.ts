@@ -93,6 +93,12 @@ export interface RawComment {
   is_goal?: boolean | null;
   order: number | null;
 }
+/** One of the facts Sportmonks keeps beside a match (`metadata`), as far as the team sheets read them:
+ *  each side's formation, or whether the line-ups are confirmed (`METADATA`, sportmonksTeamSheets.ts). */
+export interface RawMetadata {
+  type_id: number;
+  values?: { confirmed?: boolean | null; home?: string | null; away?: string | null } | null;
+}
 export interface RawFixture {
   id: number;
   round_id: number | null;
@@ -108,6 +114,8 @@ export interface RawFixture {
   events?: RawEvent[];
   comments?: RawComment[];
   formations?: RawFormation[];
+  /** Asked for only by the team sheets read. */
+  metadata?: RawMetadata[];
 }
 export interface RawRound { id: number; name: string; fixtures?: RawFixture[] }
 export interface RawStage { id: number; rounds?: RawRound[] }

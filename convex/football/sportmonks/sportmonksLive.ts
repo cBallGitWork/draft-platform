@@ -23,6 +23,7 @@ import { stillPlaying, upsertScore } from "../matchScores";
 import { competitionNamed, competitionsHeld } from "./sportmonksSync";
 import { sameValue } from "../../scouting/scoutingPlayers";
 import { noteFirstMinutes } from "./firstMinutes";
+import { dueSheetsAt, syncTeamSheets } from "./sportmonksTeamSheets";
 import { chainedTick, delayLivePoints } from "../../stats/liveTicksChained";
 
 // Sportmonks' live tick (#1391), run every minute as `liveStatsSync` is, from kickoff while a match
@@ -34,7 +35,8 @@ import { chainedTick, delayLivePoints } from "../../stats/liveTicksChained";
 // one pair of match stats writers (S20.39, #3470). A match it couldn't read keeps its points as last
 // read, marked delayed (spec/10 `S10.12`). While a Premier League match is on, every league's live
 // gameweek is scored once a tick (table/liveScores.ts), and the first tick with none on clears
-// those rows. No match on, no call and no row; otherwise a row a tick for each competition with a
+// those rows. In the hour before a Premier League match its team sheets are read too, apart, on their
+// own feed's row (sportmonksTeamSheets.ts, #1426). No match on, no call and no row; otherwise a row a tick for each competition with a
 // match on, each match read or why not, which the feeds page judges and a failure of emails the
 // admin. Where the deployment has no `SPORTMONKS_API_TOKEN` it does nothing.
 
@@ -46,9 +48,10 @@ export const SPORTMONKS_TICK_FAILED_LOG = "Sportmonks live tick failed";
 const liveMatch = v.object({ fixtureCode: v.number(), kickoff: v.number(), competition: v.number(), gameweek: v.union(v.number(), v.null()) });
 type LiveMatch = Infer<typeof liveMatch>;
 
-/** What the tick reads at its start, in one query: the matches live, and whether any league holds a
- *  live score row, which the tick clears once no Premier League match is live. */
-const liveNow = v.object({ matches: v.array(liveMatch), liveScoresHeld: v.boolean() });
+/** What the tick reads at its start, in one query: the matches live, those whose team sheets are due
+ *  (`dueSheetsAt`), and whether any league holds a live score row, which the tick clears once no
+ *  Premier League match is live. */
+const liveNow = v.object({ matches: v.array(liveMatch), sheets: v.array(v.number()), liveScoresHeld: v.boolean() });
 
 /** The matches of the competitions that are on being played at `now`: kicked off within the live
  *  window, not dropped, and with its score still being played or its stats not yet whole. A match at
@@ -83,7 +86,11 @@ async function statsWhole(ctx: QueryCtx, fixtureCode: number): Promise<boolean> 
 export const live = internalQuery({
   args: { now: v.number() },
   returns: liveNow,
-  handler: async (ctx, { now }) => ({ matches: await sportmonksLiveMatches(ctx, now), liveScoresHeld: await anyLiveScores(ctx) }),
+  handler: async (ctx, { now }) => ({
+    matches: await sportmonksLiveMatches(ctx, now),
+    sheets: (await dueSheetsAt(ctx, now)).map(({ fixtureCode }) => fixtureCode),
+    liveScoresHeld: await anyLiveScores(ctx),
+  }),
 });
 
 export const tick = internalAction({
@@ -115,7 +122,9 @@ export const tick = internalAction({
           if (inPremierLeague({ competition }) && anyMatchRead) await recordSideMatches(ctx, ranAt, { thresholdSteps }, true);
         }
         await scoreLeagues(ctx, due);
-        return due.matches.length > 0;
+        // After the live matches and apart from them: it never throws, and is on its own feed's row.
+        await syncTeamSheets(ctx, token, ranAt, due.sheets);
+        return due.matches.length > 0 || due.sheets.length > 0;
       }, FEED_SCHEDULES.sportmonksLive.every),
     );
   },

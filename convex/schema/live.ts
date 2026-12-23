@@ -173,19 +173,19 @@ export const teamStatsTables = {
 // made in the warm-up shows. From kickoff the match's records, written from the same sheets, are
 // what the page shows (football/matchTeamSheets.ts).
 
-/** A starter's place in his side's formation, as the sheet draws it (football/premierLeague/plMatch.ts's
- *  `MatchSlot`): the formation's label, his line (0 the keeper, counting up the pitch) and his place
+/** A starter's place in his side's formation, as Sportmonks draws it
+ *  (football/sportmonks/sportmonksTeamSheets.ts): the formation's label, his line (0 the keeper, counting up the pitch) and his place
  *  along it from the side's right. The match page's pitch stands him there (spec/10 S10.9). */
 export const formationPlace = v.object({ formation: v.string(), line: v.number(), place: v.number() });
 
-/** One man the sheets name, by FPL's code: a starter, or a substitute. `formationPlace` only for a
+/** One man the sheets name, by his player code: a starter, or a substitute. `formationPlace` only for a
  *  starter on a sheet that draws its formation; absent on sheets held before it was kept. */
 export const teamSheetMan = v.object({ playerCode: v.number(), started: v.boolean(), formationPlace: v.optional(formationPlace) });
 
 export const teamSheetTables = {
   matchTeamSheets: defineTable({
     fixtureCode: v.number(),
-    /** Both sides' men in the feed's order, home's sheet first. */
+    /** Both sides' men, home's first. */
     men: v.array(teamSheetMan),
   }).index("by_fixtureCode", ["fixtureCode"]),
 };

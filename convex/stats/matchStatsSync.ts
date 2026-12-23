@@ -4,7 +4,7 @@ import { internalAction, type ActionCtx } from "../_generated/server";
 import { codesByOpta, fixtureCodeIn, namedMen, type MatchIds } from "../football/feedIds";
 import { logFailure, outcomeOf } from "../shared/errors";
 import { CRON_TRIGGER, cronRunOff, withHeartbeat } from "../heartbeats/heartbeat";
-import { fplSeason, readFplPayloads, type FplPayloads } from "../football/fpl/fpl";
+import { fplSeason, readFplPayloads } from "../football/fpl/fpl";
 import { readPlSeasons } from "../football/premierLeague/plSeasons";
 import type { PlSeasons } from "../football/football";
 import { fplStatLines, readFplLive, type FplStatLine } from "../football/fpl/fplLive";
@@ -93,16 +93,9 @@ export const run = internalAction({
 type BeforeFullTime = "wait" | "live";
 
 /** Each due match a gameweek at a time, since FPL's live stats and the Premier League's list come
- *  by gameweek. A gameweek whose reads fail fails each of its matches; a match that fails fails alone.
- *  `fpl` reads FPL's bootstrap and fixtures, which the live tick shares with the sheets' read. */
-export async function syncDue(
-  ctx: ActionCtx,
-  due: DueMatch[],
-  readAt: number,
-  beforeFullTime: BeforeFullTime,
-  fpl: () => Promise<FplPayloads> = () => readFplPayloads(ctx),
-) {
-  const { bootstrap, fixtures, hiddenIds, hiddenMatchIds, matchIds } = await fpl();
+ *  by gameweek. A gameweek whose reads fail fails each of its matches; a match that fails fails alone. */
+export async function syncDue(ctx: ActionCtx, due: DueMatch[], readAt: number, beforeFullTime: BeforeFullTime) {
+  const { bootstrap, fixtures, hiddenIds, hiddenMatchIds, matchIds } = await readFplPayloads(ctx);
   const byKey = (list: RawPlFixture[]) => byFixtureCode(list, matchIds);
   const codeByOpta = codesByOpta(bootstrap.elements);
   // Read once, inside each gameweek's try: a season the Premier League doesn't list fails each due

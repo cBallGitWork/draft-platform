@@ -6,8 +6,6 @@ import { timedJobsOn, withHeartbeat } from "../heartbeats/heartbeat";
 import { FEED_SCHEDULES } from "../shared/feedSchedule";
 import { syncDue } from "./matchStatsSync";
 import { delayCommentary } from "../football/matchCommentary";
-import { readFplPayloads, type FplPayloads } from "../football/fpl/fpl";
-import { syncTeamSheets } from "../football/matchTeamSheets";
 import { recordSideMatches, type SideMatches } from "../admin/sideRuns";
 import type { liveStatsTickFields } from "../schema";
 import type { DueMatch } from "../shared/dueMatches";
@@ -16,9 +14,7 @@ import { chainedTick, delayLivePoints } from "./liveTicksChained";
 // Issue #28: the live poller's tick, run every minute while a match is due and asleep between
 // (#1999, stats/liveTicks.ts). It reads each live match as `matchStatsSync` does, and keeps its
 // score and clock fresh (#49, football/matchScores.ts) and its commentary (#43,
-// football/matchCommentary.ts); and in the hour before each kickoff it reads the match's team
-// sheets alone (#45, football/matchTeamSheets.ts). One query asks for both. How a failed tick is
-// caught up: ARCHITECTURE.md.
+// football/matchCommentary.ts). How a failed tick is caught up: ARCHITECTURE.md.
 
 type Outcome = Infer<typeof liveStatsTickFields.outcome>;
 
@@ -30,24 +26,19 @@ export const tick = internalAction({
     return chainedTick(ctx, "liveStats", () =>
       withHeartbeat("liveStatsTick", async () => {
         const ranAt = Date.now();
-        let due: { live: DueMatch[]; sheets: DueMatch[]; liveScoresHeld: boolean };
+        let due: { live: DueMatch[]; liveScoresHeld: boolean };
         try {
           due = await ctx.runQuery(internal.stats.liveStats.due, { now: ranAt });
         } catch (error: unknown) {
           await recordFailedTick(ctx, ranAt, error);
           return null;
         }
-        // FPL read at most once a tick, by whichever of the two reads needs it first.
-        let read: Promise<FplPayloads> | undefined;
-        const fpl = () => (read ??= readFplPayloads(ctx));
-        await tickLive(ctx, ranAt, due.live, fpl);
+        await tickLive(ctx, ranAt, due.live);
         // The matchday is over: the screens work their scores out again (table/liveScores.ts).
         if (due.live.length === 0 && due.liveScoresHeld) {
           await ctx.runMutation(internal.table.liveScores.scoreEveryLeague, { gameweeks: [] });
         }
-        // After the live matches and apart from them: it never throws, and is on its own feed's row.
-        await syncTeamSheets(ctx, ranAt, due.sheets, fpl);
-        return due.live.length > 0 || due.sheets.length > 0;
+        return due.live.length > 0;
       }, FEED_SCHEDULES.liveStats.every),
     );
   },
@@ -63,13 +54,13 @@ async function recordFailedTick(ctx: ActionCtx, ranAt: number, error: unknown): 
  *  threshold steps, owed while a match is live; no read and no row while none is. A tick that
  *  read no match, whole or match by match, leaves those two without a row, so they show late
  *  beside its failure (#824), rather than emailing it three times. */
-async function tickLive(ctx: ActionCtx, ranAt: number, live: DueMatch[], fpl: () => Promise<FplPayloads>): Promise<void> {
+async function tickLive(ctx: ActionCtx, ranAt: number, live: DueMatch[]): Promise<void> {
   if (live.length === 0) return;
   let outcome: Outcome;
   let sides: SideMatches | null = null;
   let anyMatchRead = false;
   try {
-    const read = await syncDue(ctx, live, ranAt, "live", fpl);
+    const read = await syncDue(ctx, live, ranAt, "live");
     outcome = { ok: true, matches: read.matches, scores: read.scores };
     sides = read.sides;
     anyMatchRead = read.matches.some((match) => match.ok);

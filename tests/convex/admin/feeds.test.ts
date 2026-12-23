@@ -286,8 +286,10 @@ test("the team sheets are owed from an hour before a kickoff, and late once the 
   const t = freshConvex();
   const kickoff = T0 + 24 * HOUR_MS;
   const sheetsOpen = kickoff - LINEUPS_OUT_BEFORE_KICKOFF_MS;
+  await premierLeagueOn(t);
   await recordRun(t, "teamSheets", T0);
   await holdMatch(t, 1, kickoff);
+  await t.run(async (ctx) => ctx.db.patch("fixtures", (await ctx.db.query("fixtures").unique())!._id, { competition: PREMIER_LEAGUE }));
 
   expect((await feedAt(t, "teamSheets", sheetsOpen - 1)).state).toBe("fine");
   expect((await feedAt(t, "teamSheets", sheetsOpen + LIVE_LATE_AFTER)).state).toBe("fine");

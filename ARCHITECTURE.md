@@ -114,7 +114,7 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   (`convex/football/footballSync.ts`) the Premier League's rounds, its gameweeks, and the scores. Nothing else goes through it. These read FPL's and the Premier League's own shapes directly, so a paid
   feed would replace them too: the adapters in `convex/football/fpl/` and
   `convex/football/premierLeague/`; in `convex/football/`, `feedIds.ts`, `scoreReads.ts`,
-  `commentary.ts`, `feeds.ts`, `matchTeamSheets.ts`, `matchCommentary.ts` and `matchTeamStats.ts`;
+  `commentary.ts`, `feeds.ts`, `matchCommentary.ts` and `matchTeamStats.ts`;
   `convex/stats/matchStatsSync.ts`, `convex/stats/liveStatsSync.ts` and `convex/stats/matchRecords.ts`;
   and `convex/positions/positionsSync.ts` (by hand only, #1427). Sportmonks replaces both feeds (SPEC, *What it is*);
   until it does, these are what runs.
@@ -176,7 +176,7 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   50 clubs past the first 50; the live tick makes none with none of its matches on and one a
   minute while any is, all of a round's matches in one `fixtures/multi` read with their lineups,
   `lineups.details`, events and text commentary, so 60 an hour on the fixture entity at most for each competition
-  with a match on, five such well inside its 2,000 and Sportmonks' "no faster than 10 seconds".
+  with a match on, and as many again for the team sheets before Premier League kickoffs, five such well inside its 2,000 and Sportmonks' "no faster than 10 seconds".
   Each catalogue stat's Sportmonks type, or that it has none:
   `convex/football/sportmonks/sportmonksStats.ts`. Each man's stats in each match are worked out from
   the newest live read (#1415, `sportmonksPlayerStats.ts`) and written by the site's own writers,
@@ -235,8 +235,7 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   page shows it, once the code is live. It grows only while a match stays unread: one the feed never calls full time holds the fixtures' read at
   its kickoff until it is. The leagues' count changes none of it.
 - Live stats (#28): a tick every minute (`liveStatsSync.tick`) reads each match from kickoff
-  until it is complete, or four hours on, and its team sheets alone in the hour before kickoff
-  (#45); outside those windows it reads no feed and writes no row. A complete match whose
+  until it is complete, or four hours on; outside that window it reads no feed and writes no row. A complete match whose
   commentary still lacks its full-time line is read on, whole, for up to `FULL_TIME_LINE_WAIT_MS`
   after full time (the stream's lag allowance, `COMMENTARY_BEHIND_MINUTES`), as "Match ends" can
   reach the stream after the status flips (#917).
@@ -244,7 +243,7 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   cron every minute cost one action and one indexed query a minute between matches too, about
   43,000 calls a month for each live tick. Each tick schedules the next a minute on while it had
   a match to read, and otherwise sleeps until the next match's window (`convex/stats/liveTicks.ts`,
-  Sportmonks' tick the same, from kickoff). Convex runs a scheduled action at most once, so a
+  Sportmonks' tick the same, from kickoff, or an hour before a Premier League one). Convex runs a scheduled action at most once, so a
   tick schedules its next even when it throws; the six-hourly sync re-arms it when a kickoff
   moves, and late stats every 10 minutes restart a chain that died (a tick killed before it
   could schedule), and `liveTickChains` holds each tick's next run, so arming never starts a
@@ -257,12 +256,14 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   ([docs/pl-match-stats.md](docs/pl-match-stats.md#during-a-match)). Inside: FPL's ~1.8 MB
   bootstrap and about 40 Premier League reads per match, each tick: its sheets, each named
   man's stats, its commentary with the sheets again, and its five team stats (#45) in one read,
-  kept as one row a match in `matchTeamStats` (`convex/football/matchTeamStats.ts`). In the hour
-  before a kickoff: FPL's bootstrap (once a tick, shared with any live match), the gameweek's
-  list and one read per match, its sheets, kept as one row a match in `matchTeamSheets`
-  (`convex/football/matchTeamSheets.ts`); no tick row, as nothing is scored yet. The Premier
-  League had them out 58 minutes before kickoff (docs/pl-commentary.md).
-  The tick's side reads, the team sheets before kickoff and each live match's team stats and
+  kept as one row a match in `matchTeamStats` (`convex/football/matchTeamStats.ts`).
+  Team sheets are Sportmonks' (#1426, `convex/football/sportmonks/sportmonksTeamSheets.ts`): in the
+  hour before a Premier League kickoff its live tick reads every match due in one `fixtures/multi`
+  call a minute, with lineups and metadata, and keeps the lineups as one row a match in
+  `matchTeamSheets`, only once Sportmonks marks them confirmed (metadata type 572, #2807), each
+  starter with his place in the formation, for the match page's pitch. No tick row, as nothing is
+  scored yet.
+  The ticks' side reads, the team sheets before kickoff and each live match's team stats and
   threshold steps, are each a feed of their own (#522; `convex/admin/sideRuns.ts`): a row a run
   with a match to work on, in `teamSheetsRuns`, `teamStatsRuns` and `thresholdStepsRuns`, so
   one failing is "failing" on the feeds page and emails the admin, and is never only a log line.

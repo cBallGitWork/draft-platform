@@ -6,7 +6,7 @@ import { LINEUPS_OUT_BEFORE_KICKOFF_MS, MINUTE_MS } from "../../../convex/shared
 import { stagedGw6, stageTime, tickAt } from "../../support/convex/liveStats.harness";
 import { KICKOFF, withHullEverton } from "../../support/convex/matchStats.harness";
 import { freshConvex, pendingJobs, type TestConvex } from "../../support/convex/test.harness";
-import { LIVE_NOW, sync, TOKEN } from "../../support/convex/sportmonks.harness";
+import { LIVE_NOW, PREMIER_LEAGUE, premierLeagueOn, sync, TOKEN } from "../../support/convex/sportmonks.harness";
 import { SPORTMONKS_TOKEN_ENV } from "../../../convex/football/sportmonks/sportmonks";
 import { CRON_TRIGGER } from "../../../convex/heartbeats/heartbeat";
 import type { ActionCtx } from "../../../convex/_generated/server";
@@ -22,47 +22,62 @@ beforeEach(() => vi.useFakeTimers());
 const SHEETS_OPEN = KICKOFF - LINEUPS_OUT_BEFORE_KICKOFF_MS;
 const ticksDue = async (t: TestConvex) => (await pendingJobs(t, internal.stats.liveStatsSync.tick)).map((job) => job.scheduledTime);
 const armFromSync = (t: TestConvex) => t.mutation(internal.stats.liveTicks.arrange, { feed: "liveStats", ranTick: false, busy: null });
+const sportmonksTicksDue = async (t: TestConvex) => (await pendingJobs(t, internal.football.sportmonks.sportmonksLive.tick)).map((job) => job.scheduledTime);
+const armSportmonks = (t: TestConvex) => t.mutation(internal.stats.liveTicks.arrange, { feed: "sportmonksLive", ranTick: false, busy: null });
+
+/** Hull v Everton held as Sportmonks' Premier League match, its token set: its tick reads the team
+ *  sheets in the hour before kickoff (#1426), where FPL's runs from kickoff. */
+async function withSportmonksMatch(): Promise<TestConvex> {
+  vi.stubEnv(SPORTMONKS_TOKEN_ENV, TOKEN);
+  const t = await withHullEverton();
+  await premierLeagueOn(t);
+  await t.run(async (ctx) => ctx.db.patch("fixtures", (await ctx.db.query("fixtures").unique())!._id, { competition: PREMIER_LEAGUE }));
+  return t;
+}
 
 test("a sync arms one tick, at the hour before the next kickoff, however often it runs", async () => {
-  const t = await withHullEverton();
+  const t = await withSportmonksMatch();
   vi.setSystemTime(KICKOFF - 2 * 24 * 60 * MINUTE_MS);
 
-  await armFromSync(t);
-  await armFromSync(t);
-  expect(await ticksDue(t)).toEqual([SHEETS_OPEN]);
+  await armSportmonks(t);
+  await armSportmonks(t);
+  expect(await sportmonksTicksDue(t)).toEqual([SHEETS_OPEN]);
 });
 
 test("a kickoff moved earlier moves the armed tick with it", async () => {
-  const t = await withHullEverton();
+  const t = await withSportmonksMatch();
   vi.setSystemTime(KICKOFF - 2 * 24 * 60 * MINUTE_MS);
-  await armFromSync(t);
+  await armSportmonks(t);
 
   const earlier = KICKOFF - 24 * 60 * MINUTE_MS;
   await t.run(async (ctx) => ctx.db.patch("fixtures", (await ctx.db.query("fixtures").unique())!._id, { kickoff: earlier }));
-  await armFromSync(t);
-  expect(await ticksDue(t)).toEqual([earlier - LINEUPS_OUT_BEFORE_KICKOFF_MS]);
+  await armSportmonks(t);
+  expect(await sportmonksTicksDue(t)).toEqual([earlier - LINEUPS_OUT_BEFORE_KICKOFF_MS]);
 });
 
 // November's Premier League kickoffs, UK time and UTC alike: lunchtime, three o'clock, teatime, evening.
 test.each(["12:30", "15:00", "17:30", "20:00"])(
   "SC-134 (spec/10: from the lineups, about an hour before kickoff): a %s kickoff arms the tick an hour before it",
   async (time) => {
-    const t = await withHullEverton();
+    const t = await withSportmonksMatch();
     const kickoff = Date.parse(`2026-11-21T${time}:00Z`);
     await t.run(async (ctx) => ctx.db.patch("fixtures", (await ctx.db.query("fixtures").unique())!._id, { kickoff }));
     vi.setSystemTime(kickoff - 2 * 24 * 60 * MINUTE_MS);
 
-    await armFromSync(t);
-    expect(await ticksDue(t)).toEqual([kickoff - LINEUPS_OUT_BEFORE_KICKOFF_MS]);
+    await armSportmonks(t);
+    expect(await sportmonksTicksDue(t)).toEqual([kickoff - LINEUPS_OUT_BEFORE_KICKOFF_MS]);
   },
 );
 
 test("a tick before any window reads nothing and sleeps until the team sheets' hour", async () => {
-  const t = await withHullEverton();
+  const t = await withSportmonksMatch();
 
-  const { fetch } = await tickAt(t, SHEETS_OPEN - MINUTE_MS, stagedGw6(0));
+  vi.setSystemTime(SHEETS_OPEN - MINUTE_MS);
+  const fetch = vi.fn();
+  vi.stubGlobal("fetch", fetch);
+  await t.action(internal.football.sportmonks.sportmonksLive.tick, {});
   expect(fetch).not.toHaveBeenCalled();
-  expect(await ticksDue(t)).toEqual([SHEETS_OPEN]);
+  expect(await sportmonksTicksDue(t)).toEqual([SHEETS_OPEN]);
 });
 
 test("while a match is live, each tick schedules the next a minute on", async () => {
@@ -124,7 +139,7 @@ test("a chain that died starts again at the next late stats run", async () => {
   expect(await ticksDue(t)).toEqual([]);
 
   await lateStatsRun(t);
-  expect(await ticksDue(t)).toEqual([SHEETS_OPEN]);
+  expect(await ticksDue(t)).toEqual([KICKOFF]);
 });
 
 test("Sportmonks' chain that died mid-match starts again at the next late stats run, a minute on", async () => {
