@@ -33,8 +33,8 @@ The Premier League's, which built the table; Sportmonks' lineups are read throug
 
 - The formation table is keyed on the sheet's label and drawn as the sheet draws it, so
   `formation_place` is not read: a start's line and place say where he played.
-- Every 2025/26 sheet labelled 4-5-1 (six) draws a 4-3-2-1, its two the wide men of the five.
-  The label is kept, and has its own row.
+- Sportmonks draws all six 2025/26 sheets labelled 4-5-1 as a flat five, its wide men at the ends
+  (read 23 Dec 2026). The Premier League's feed drew the same six as a 4-3-2-1.
 - Manchester City's sheet at Coventry (fixture 128950, 5 Sep 2026) draws Enzo Fernández, listed on
   the bench, and not Nico O'Reilly, listed as starting. That match is refused: never filed, read
   again every run and named in the run's `matchesRefused` until the feed corrects it.
@@ -47,7 +47,7 @@ there decided:
 
 - A 3-4-2-1's two behind the striker are W: more wingers than anything else, 115 of 240 men
   (Pino 27 starts there, Sarr 22, Mbeumo 16), with 50 attacking midfielders and 38 strikers.
-- A 4-5-1's two are W: of the six sheets' twelve men, six wingers and four forwards (Bowen twice,
+- A 4-5-1's two wide men are W: of the six sheets' twelve men, six wingers and four forwards (Bowen twice,
   Bakwa, Hutchinson); one sheet put a full back and an attacking midfielder there (Bogle,
   Aaronson).
 - A 4-3-2-1's two are CAM: 12 of its 18 men were attacking midfielders (Cherki 7), the rest wingers.

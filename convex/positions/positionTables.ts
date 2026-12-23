@@ -36,8 +36,8 @@ export const FORMATION_PLACES: Readonly<Record<string, readonly (readonly Positi
   "4-4-2": [["FB", "CB", "CB", "FB"], ["WM", "CM", "CM", "WM"], ["ST", "ST"]],
   "4-4-1-1": [["FB", "CB", "CB", "FB"], ["WM", "CM", "CM", "WM"], ["CAM"], ["ST"]],
   "4-3-2-1": [["FB", "CB", "CB", "FB"], ["CM", "CM", "CM"], ["CAM", "CAM"], ["ST"]],
-  // Drawn as a 4-3-2-1, but its two are the five's wide men, W (docs/positions.md has who).
-  "4-5-1": [["FB", "CB", "CB", "FB"], ["CM", "CM", "CM"], ["W", "W"], ["ST"]],
+  // The five's wide men were wingers, so W rather than WM (docs/positions.md has who).
+  "4-5-1": [["FB", "CB", "CB", "FB"], ["W", "CM", "CM", "CM", "W"], ["ST"]],
   "4-2-2-2": [["FB", "CB", "CB", "FB"], ["CDM", "CDM"], ["CAM", "CAM"], ["ST", "ST"]],
   "4-1-3-2": [["FB", "CB", "CB", "FB"], ["CDM"], ["W", "CAM", "W"], ["ST", "ST"]],
   "4-3-1-2": [["FB", "CB", "CB", "FB"], ["CM", "CM", "CM"], ["CAM"], ["ST", "ST"]],
