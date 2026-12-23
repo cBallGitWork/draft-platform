@@ -17,6 +17,7 @@ import { SM_STATE, type RawFixture } from "../../../../convex/football/sportmonk
 import { SM_EVENT_TYPE } from "../../../../convex/football/sportmonks/sportmonksCommentary";
 import { isMatchComplete } from "../../../../convex/stats/matchRecords";
 import { freshConvex, silenceConsoleError } from "../../../support/convex/test.harness";
+import { FULL_STATS, recordedMatch } from "../../../support/recorded/gw6.payloads";
 import { SM, sportmonksLiveRead } from "../../../support/recorded/sportmonks.payloads";
 import { mcCowanSent, sync, ticks, useSportmonks } from "../../../support/convex/sportmonks.harness";
 import { recordOf } from "../../../support/convex/teamPoints.harness";
@@ -28,6 +29,11 @@ function oldFirm(stateId: number = SM_STATE.fullTime, change: (raw: RawFixture) 
   const raw = sportmonksLiveRead().data[0];
   raw.state_id = stateId;
   change(raw);
+  return readOf(raw, stateId);
+}
+
+/** `raw` as the mapper reads it. */
+function readOf(raw: RawFixture, stateId: number = SM_STATE.fullTime): SportmonksMatchRead {
   const match = mapSportmonksMatch(raw);
   const { score, men, events } = match;
   const { home, away } = sides(raw);
@@ -220,4 +226,27 @@ test("the live tick stores each man's stats, and a match whose stats can't be wo
     ok: true,
     matches: [{ fixtureCode: SM.oldFirm, ok: false, error: `players' stats: Sportmonks sent goal 504 in match ${SM.oldFirm} with result null` }],
   });
+});
+
+test("S14.8 each starter's record keeps where he lined up, in the formation his side's starters draw; a substitute's has none", () => {
+  const { coyle, mcBurnie, johnson, belloumi } = FULL_STATS;
+  const raw = recordedMatch();
+  const records = sportmonksPlayerStats(readOf(raw));
+  const placeOf = ({ code }: { code: number }) => sportmonksRecordOf(records, code).formationPlace;
+  // The recording sends the formations too: 5-4-1 for Hull, 4-2-3-1 for Everton.
+  const drawn = new Map(raw.formations!.map(({ participant_id, formation }) => [participant_id, formation]));
+  for (const { started, clubCode, formationPlace } of records) expect(formationPlace?.formation).toBe(started ? drawn.get(clubCode!) : undefined);
+  expect([placeOf(coyle)!.line, placeOf(mcBurnie)]).toEqual([1, { formation: "5-4-1", line: 3, place: 0 }]);
+  expect(placeOf(johnson)).toMatchObject({ formation: "4-2-3-1", line: 3 });
+  expect(sportmonksRecordOf(records, belloumi.code)).not.toHaveProperty("formationPlace");
+});
+
+test.each([["unsent", null], ["in another form", "left"]])("a side with one starter's place %s keeps no place for any of its men, and every stat is as it was", (_, field) => {
+  const raw = recordedMatch();
+  const whole = sportmonksPlayerStats(readOf(raw));
+  raw.lineups!.find(({ player_id }) => player_id === FULL_STATS.mcBurnie.code)!.formation_field = field;
+  const records = sportmonksPlayerStats(readOf(raw));
+  const hull = sportmonksRecordOf(records, FULL_STATS.mcBurnie.code).clubCode;
+  expect(records.filter(({ formationPlace }) => formationPlace !== undefined).map(({ clubCode }) => clubCode)).toEqual(Array(11).fill(records.find(({ clubCode }) => clubCode !== hull)!.clubCode));
+  expect(records.map(({ stats }) => stats)).toEqual(whole.map(({ stats }) => stats));
 });

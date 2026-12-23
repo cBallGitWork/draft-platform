@@ -117,3 +117,7 @@ export const completeRecord = (
   competition: PREMIER_LEAGUE,
   season: parts.season ?? TESTS_SEASON,
 });
+
+/** A player's Premier League points in a season, summed at each position and, given, each line. */
+export const insertSeasonPoints = (ctx: MutationCtx, season: number, playerCode: number, points: Record<string, number>, lines?: Record<string, number>) =>
+  ctx.db.insert("playerSeasonPoints", { competition: PREMIER_LEAGUE, season, playerCode, points, ...(lines && { lines }) });

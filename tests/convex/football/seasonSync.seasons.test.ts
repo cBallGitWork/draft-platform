@@ -1,5 +1,6 @@
-import { beforeEach, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { heldSchedule } from "../../../convex/gameweeks/leagueDeadlines";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { JULY } from "../../../convex/shared/time";
 import { held, NOTHING_CHANGED, syncRun, syncWith } from "../../support/convex/seasonSync.harness";
 import { matchesOf, notStarted, RECORDED_COUNT, recordedOpening } from "../../support/recorded/season.payloads";
@@ -95,4 +96,33 @@ test("a run with fixtures sent names no between seasons", async () => {
   const t = freshConvex();
 
   expect(await syncWith(t, recordedOpening())).not.toHaveProperty("betweenSeasons");
+});
+
+describe("the season just played is last season from then on, priced whole under the scoring as it stands (S20.40, spec/19)", () => {
+  const PLAYED = 2026;
+  const rebuilds = (t: TestConvex) =>
+    t.run(async (ctx) => (await ctx.db.system.query("_scheduled_functions").collect()).filter(({ name }) => name === "stats/seasonPoints:rebuildPast").map(({ args }) => args[0]));
+  /** The recorded season held, one player with totals in it. */
+  async function playedSeason() {
+    const t = freshConvex();
+    await syncWith(t, recordedOpening());
+    await t.run((ctx) => ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: PLAYED, playerCode: 1, stats: { minutes: 90 } }));
+    return t;
+  }
+
+  test("as the new season's matches are first held, and not again on the next read", async () => {
+    const t = await playedSeason();
+    expect(await rebuilds(t)).toEqual([]);
+    vi.setSystemTime(NEXT_SEASON_SYNC);
+    await syncWith(t, nextSeason());
+    expect(await rebuilds(t)).toEqual([{ cursor: null, season: PLAYED }]);
+    await syncWith(t, nextSeason());
+    expect(await rebuilds(t)).toHaveLength(1);
+  });
+
+  test("a read in the season itself prices no past season", async () => {
+    const t = await playedSeason();
+    await syncWith(t, recordedOpening());
+    expect(await rebuilds(t)).toEqual([]);
+  });
 });

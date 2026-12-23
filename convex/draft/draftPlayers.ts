@@ -5,6 +5,8 @@ import { positionedIn } from "../positions/playerLines";
 import { playerPositionsNow } from "../positions/playerPositions";
 import { ASSISTS, CLEAN_SHEETS, GOALS } from "../scoring/statKeys";
 import { memberOf, runnerOf } from "../shared/leagueAccess";
+import { lastSeasonPoints } from "../stats/lastSeason";
+import { lastPricedSeason } from "../stats/seasonPoints";
 import { newestSeasonWithTotals, seasonTotals } from "../stats/seasonStats";
 import type { Stats } from "../stats/statTotals";
 import { autoPickOrder } from "./autoPickOrder";
@@ -13,7 +15,6 @@ import { everyPlayerNow, pickableIn, withAPosition } from "./undrafted";
 import { draftRanking } from "./draftRanking";
 import { notLegal } from "./legalPlayers";
 import { draftOf, picksLeftOf, turnNow, type Turn } from "./draftRow";
-import { lastPricedSeason, lastSeasonPoints } from "../pastSeasons/lastSeasonPoints";
 
 // The draft room's players list's figures (spec/04, The draft room; #1099). The list itself is
 // Scouting's (../scouting/playersList.ts); beside it:

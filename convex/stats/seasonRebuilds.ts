@@ -14,8 +14,7 @@ import { PLAYERS_PAGE } from "./matchRecords";
 // run it. Totals come first: season points start once totals show someone played, and a totals
 // rebuild starts the points rebuild when it finishes. Each check starts one rebuild at most, and
 // a check that can't be read is logged, naming the repair, and never stops the write it runs in.
-// The season rows' one-row lookup lives here too, and the paged rebuild, shared with last season's
-// points (pastSeasons/pastSeasonPoints.ts). Every read names the Premier League, whose totals and
+// The season rows' one-row lookup lives here too, and the paged rebuild. Every read names the Premier League, whose totals and
 // points are the only ones written while it is all a league plays (S20.42).
 
 /** How season totals are put right by hand: its last page puts season points right too. */

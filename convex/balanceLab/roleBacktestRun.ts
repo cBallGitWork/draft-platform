@@ -23,9 +23,9 @@ import { backtestLines, roleAverages, roleBacktest, type RoleAverage } from "./r
  *  each competition read for positions, with room. More throws, never a silent cut. */
 const POSITIONS_MOST = 5000;
 
-/** Each man whose positions are held, by his Sportmonks id, the key past rows are on (S20.39): the
- *  positions Sportmonks' starts and label give him. */
-export const matchedPositions = internalQuery({
+/** Each man whose positions are held, by his Sportmonks id: the positions Sportmonks' starts and label
+ *  give him. */
+export const heldPositions = internalQuery({
   args: {},
   returns: v.array(v.object({ player: v.number(), positions: v.array(position) })),
   handler: async (ctx) => {
@@ -40,7 +40,7 @@ export const matchedPositions = internalQuery({
 /** The site's latest scoring set: the one the next patch builds on. */
 export const latestSet = internalQuery({ args: {}, returns: scoringSetShape, handler: (ctx) => latestSiteScoring(ctx) });
 
-/** The backtest of the site's latest set over every past season copied. */
+/** The backtest of the site's latest set over every past season held. */
 export const run = internalAction({
   args: {},
   returns: v.object({
@@ -49,9 +49,9 @@ export const run = internalAction({
   }),
   handler: async (ctx): Promise<{ lines: string[]; averages: RoleAverage[] }> => {
     const set: StoredScoringSet = await ctx.runQuery(internal.balanceLab.roleBacktestRun.latestSet, {});
-    const matched: { player: number; positions: Position[] }[] = await ctx.runQuery(internal.balanceLab.roleBacktestRun.matchedPositions, {});
-    const starts = await pastStarts(ctx);
-    const backtest = roleBacktest(set, starts, new Map(matched.map(({ player, positions }) => [player, positions])));
+    const men: { player: number; positions: Position[] }[] = await ctx.runQuery(internal.balanceLab.roleBacktestRun.heldPositions, {});
+    const starts = await pastStarts(ctx, set);
+    const backtest = roleBacktest(set, starts, new Map(men.map(({ player, positions }) => [player, positions])));
     const lines = backtestLines(backtest);
     for (const line of lines) console.log(line);
     return { lines, averages: roleAverages(backtest.roles) };

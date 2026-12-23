@@ -1,6 +1,7 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
 import { competition, failure, matchFailure, scoreWrites, syncTrigger } from "./football";
+import { formationPlace } from "./live";
 
 // Match stats (#27, spec/07 "Match stats"): one record per player per match,
 // from Sportmonks and keyed on its ids (S20.39, football/sportmonks/sportmonksPlayerStats.ts). Stats
@@ -24,12 +25,17 @@ export const playerMatchRecord = v.object({
    *  still shows under it on the match's page. Absent on a record written before #502, or for a
    *  man the football sync didn't hold then. */
   clubCode: v.optional(v.number()),
+  /** Where a starter lined up: his side's formation as its starters' places draw it, his line (0 the
+   *  keeper) and his place along it, from either flank (sportmonksPlayerStats.ts). Kept so the
+   *  balance lab counts a past start in the slot he played (spec/14 `S14.8`), as a match read after it was
+   *  played has no team sheet. Absent for a substitute, and where Sportmonks didn't place him. */
+  formationPlace: v.optional(formationPlace),
   /** He played but the newest read had no stats for him, so these are his last read's, kept until a
    *  read fills them, the match provisional meanwhile (`S07.13`); absent once one has. */
   held: v.optional(v.literal(true)),
 });
 
-/** A player's season summed (playerSeasonPoints, pastSeasonPoints): `points` at each position
+/** A player's season summed (playerSeasonPoints): `points` at each position
  *  under the site's set, `lines` at each line under classic's own (spec/22 `S22.13`, `S22.19`),
  *  which a classic league reads. `lines` is absent from a row last set before it was kept, until
  *  the row is set afresh. */
@@ -101,7 +107,9 @@ export const matchStatsTables = {
     .index("by_fixtureCode_and_playerCode", ["fixtureCode", "playerCode"])
     // One season's matches of a player in one competition, for his card (#381), totals, points and
     // stars, whichever clubs he played them for: his other seasons are never read (S20.42).
-    .index("by_playerCode_and_competition_and_season", ["playerCode", "competition", "season"]),
+    .index("by_playerCode_and_competition_and_season", ["playerCode", "competition", "season"])
+    // The past seasons' starts, which the rule balance lab tests a patch on (balanceLabRun.ts).
+    .index("by_competition_and_started_and_season", ["competition", "started", "season"]),
   matchStatsStatus: defineTable(matchStatsStatusFields)
     .index("by_fixtureCode", ["fixtureCode"])
     // The feeds page's matches still provisional past their window (spec/15).

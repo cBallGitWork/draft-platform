@@ -63,9 +63,7 @@ Nothing in it is a test. Each kind of file:
   for the screens' (`shell.harness.tsx` opens the app at an address with its actions faked), and
   `scripts/` for the scripts' (`liveSetup.harness.mjs` fakes Convex, Vercel and Resend for the
   live-setup command, and `gitRepo.harness.mjs` is a scratch git repo with an origin/main for the
-  checks that compare with it, built on `scratchDir.mjs`, a temp folder removed when its test ends). `scripts/aiCarling/` is a hand-made sample of ai-carling-premiership's
-  files, laid out as that repository lays them out, for the past-season copy
-  (`scripts/past-season.mjs`; `convex/pastSeason.harness.ts` reads it for the Convex tests).
+  checks that compare with it, built on `scratchDir.mjs`, a temp folder removed when its test ends).
 - **Plain helpers**, shared by more than one feature's tests, so with no feature's harness name:
   in `src/`, `columnHeads.ts` (a data table's column heads, read by name and by eye),
   `describedBy.ts` (what a screen reader hears after a box's name), `colorTokens.ts` (styles.css's

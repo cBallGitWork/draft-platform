@@ -21,7 +21,6 @@ import { tableTables } from "./schema/table";
 import { lineupTables } from "./schema/lineup";
 import { starsTables } from "./schema/stars";
 import { draftRankingTables, draftTables } from "./schema/draft";
-import { pastSeasonTables } from "./schema/pastSeasons";
 import { availabilityTables } from "./schema/availability";
 import { waiverTables } from "./schema/waivers";
 import { scoutTables } from "./schema/scouting";
@@ -43,7 +42,6 @@ export type { TradedSide } from "./schema/squads";
 export { siteScoringKind } from "./schema/scoring";
 export { placementShape, planSlotShape } from "./schema/lineup";
 export { rankedPlayer, tradedPick } from "./schema/draft";
-export { pastSeasonPlayer, pastSeasonRow } from "./schema/pastSeasons";
 export { SWITCHABLE_EMAILS, switchableEmail } from "./schema/signIn";
 export { platformSettingName } from "./schema/platform";
 export { recapTeamPoints } from "./schema/recaps";
@@ -84,7 +82,6 @@ export default defineSchema({
   ...starsTables,
   ...draftRankingTables,
   ...draftTables,
-  ...pastSeasonTables,
   ...availabilityTables,
   ...waiverTables,
   ...scoutTables,

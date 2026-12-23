@@ -42,7 +42,7 @@ export const EMPTIED = [
   // What the site and the admin add to a player.
   "playerPositions", "positionSheets", "positionWarnings", "availabilitySettings", "scoutingPlayers", "playerRoleStars",
   "deadlineStars", "draftRanking",
-  // Past seasons, reloaded from Sportmonks (S20.40).
+  // The old copy of past seasons, dropped: Sportmonks' are in the tables above (S20.40).
   "pastPlayerMatchStats", "pastSeasonPlayers", "pastSeasonPoints",
   // League play: a league kept goes back to before its draft.
   "drafts", "draftPicks", "draftLists", "squadPlayers", "shortlistPlayers", "waiverPlayers", "waiverClaims", "waiverOrders",

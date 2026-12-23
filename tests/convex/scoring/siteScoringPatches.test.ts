@@ -146,15 +146,7 @@ describe("announcing a patch", () => {
     ]);
   });
 
-  test("re-prices last season the moment it takes effect, as it is priced under the set as it stands (#1114)", async () => {
-    await patch(EDITED, TODAY + NOTICE);
-
-    expect((await pendingJobs(t, internal.pastSeasons.pastSeasonPoints.reprice)).map((job) => [job.scheduledTime, job.args[0]])).toEqual([
-      [TODAY + NOTICE, { cursor: null }],
-    ]);
-  });
-
-  test("S20.40: re-prices every past season held the moment it takes effect", async () => {
+  test("S20.40: re-prices every past season held the moment it takes effect, as they are priced under the set as it stands (#1114)", async () => {
     await patch(EDITED, TODAY + NOTICE);
 
     expect((await pendingJobs(t, internal.stats.seasonPoints.rebuildEveryPast)).map((job) => job.scheduledTime)).toEqual([TODAY + NOTICE]);

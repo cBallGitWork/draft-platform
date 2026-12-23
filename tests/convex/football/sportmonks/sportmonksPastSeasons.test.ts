@@ -4,7 +4,7 @@
 // (Hull) against Bob (Everton) in 2026/27; the past matches are Hull v Leeds, a club gone since.
 
 import { beforeEach, expect, test, vi } from "vitest";
-import { internal } from "../../../../convex/_generated/api";
+import { api, internal } from "../../../../convex/_generated/api";
 import type { TableNames } from "../../../../convex/_generated/dataModel";
 import { pickableIn } from "../../../../convex/draft/undrafted";
 import { SM_EVENT_TYPE } from "../../../../convex/football/sportmonks/sportmonksCommentary";
@@ -18,19 +18,22 @@ import { LIVE_WINDOW_MS } from "../../../../convex/shared/dueMatches";
 import { currentFixtures, heldFixturesSeason } from "../../../../convex/shared/fixtures";
 import { currentClubs, playersNamed } from "../../../../convex/shared/players";
 import { DAY_MS, HOUR_MS, SECOND_MS } from "../../../../convex/shared/time";
+import { STARTER_COUNT } from "../../../../convex/lineup/lineup";
 import { pickUpRefusals } from "../../../../convex/waivers/freeAgents";
 import { draftStarted } from "../../../support/convex/draft.harness";
 import { GAMEWEEK, HULL_SCORER, LEAGUE_KICKOFF } from "../../../support/convex/gameweekScores.harness";
 import { insertSetPositions } from "../../../support/convex/footballRows.harness";
 import { holdMatchState } from "../../../support/convex/leagueRules.harness";
-import { actingAs, ANN } from "../../../support/convex/leagues.harness";
+import { ADMIN, actingAs, ANN } from "../../../support/convex/leagues.harness";
 import { EVERTON, HULL, HULL_EVERTON } from "../../../support/convex/matchStats.harness";
 import { playersListed } from "../../../support/convex/playersList.harness";
+import { KEEPER, placesIn } from "../../../support/convex/pastStarts.harness";
+import { withShotStopper } from "../../../support/convex/scoring.example";
 import { at, GOALS_AT_9 } from "../../../support/convex/seasonPoints.harness";
 import { holdExampleScoring, holdSiteScoring } from "../../../support/convex/siteScoring.harness";
 import { fullTimeRead, PREMIER_LEAGUE, sync, syncs, TOKEN } from "../../../support/convex/sportmonks.harness";
 import { asHullEverton, readLeague } from "../../../support/convex/sportmonksLeague.harness";
-import { BELLOUMI, DEWSBURY_HALL } from "../../../support/convex/teamPoints.harness";
+import { BELLOUMI, DEWSBURY_HALL, TZOLAKIS } from "../../../support/convex/teamPoints.harness";
 import { everyJobRuns, everyRow, expectRefused, MADE_UP_CODES, silenceConsoleError, silenceConsoleWarn, SLOW_TEST, type TestConvex } from "../../../support/convex/test.harness";
 import { pickUpPlayer } from "../../../support/convex/waivers.harness";
 
@@ -151,7 +154,7 @@ test("S20.40: a past season's matches load ten a call, newest first, locked from
   expect(logged).toHaveBeenLastCalledWith(`Season load, competition ${PREMIER_LEAGUE}, 2025/26: done, every match locked`);
 });
 
-test("S20.40: this season's clubs, players, matches and gameweek count don't change, and a man in both keeps his club, his past matches under his old one", SLOW_TEST, async () => {
+test("S20.40: this season's clubs, players, matches and gameweek count don't change, and a man in both keeps his club, his past matches under his old one (S14.20)", SLOW_TEST, async () => {
   const { t } = await playedLeague();
   const now = async () => ({
     rows: await Promise.all((["clubs", "players", "fixtures", "rounds"] as const).map(async (table) => (await rowsOf(t, table)).filter((row) => row.droppedAt === undefined))),
@@ -205,6 +208,47 @@ test("S20.40: past points count every match played, on today's scoring, and are 
   await everyJobRuns(t);
   expect((await pastPoints(t, HULL_SCORER, SEASON_BEFORE))!.CM).toBe(await under(goalsAt10));
   expect(await under(goalsAt10)).toBeGreaterThan(await under());
+});
+
+/** Sportmonks' type for a man named to start, and the first id made up for Hull's others. */
+const STARTED = 11;
+const ELEVEN = MADE_UP_CODES + 10;
+/** Hull's eleven against Leeds, a 4-3-3 with the recorded keeper in goal, each of the others on 3 tackles. */
+const inFull: Change = (raw) => {
+  const started = raw.lineups!.filter(({ team_id, type_id }) => team_id === HULL && type_id === STARTED);
+  const [, ...places] = placesIn("4-3-3");
+  const fieldOf = ({ line, place }: { line: number; place: number }) => `${line + 1}:${place + 1}`;
+  for (const man of started) man.formation_field = fieldOf(man.player_id === TZOLAKIS ? KEEPER : places.at(-1)!);
+  for (const [index, at] of places.slice(0, -1).entries()) {
+    const id = ELEVEN + index;
+    const player = { id, name: `Full Name ${id}`, display_name: `Name ${id}`, common_name: null };
+    raw.lineups!.push({ player_id: id, team_id: HULL, type_id: STARTED, formation_field: fieldOf(at), formation_position: null, player, details: [{ type_id: 119, data: { value: 90 } }, { type_id: 78, data: { value: 3 } }] });
+  }
+};
+
+test("S20.40 S14.16: the balance lab tests a patch on a loaded season's real starts, and flags the side Sportmonks sent no places for", SLOW_TEST, async () => {
+  const { t } = await playedLeague();
+  sending({ change: inFull });
+  await load(t, SEASON_BEFORE);
+
+  await t.run((ctx) => ctx.db.insert("siteScoringDraft", { scoring: withShotStopper([1, 2, 3]), madeFrom: null, savedAt: LOADED_AT }));
+  const report = await (await actingAs(t, ADMIN)).action(api.balanceLab.balanceLabRun.run, { draftSavedAt: LOADED_AT });
+
+  // Hull's eleven in every match, and Leeds' one starter, who has no other to draw a formation with.
+  expect(report).toMatchObject({ seasons: [SEASON_BEFORE], starts: STARTER_COUNT * PAST_MATCHES, startsSkipped: PAST_MATCHES, xis: PAST_MATCHES, xisShort: 0 });
+  expect(report.roles).toMatchObject([{ role: "shotStopper", slot: "GK", starts: PAST_MATCHES }]);
+  expect(report.noPosition).toMatchObject({ count: PAST_MATCHES });
+  expect(report.noPosition!.first[0].club).toBe("Leeds United");
+});
+
+test("S20.40: his card shows a loaded season as last season, the newest once a later one is loaded", SLOW_TEST, async () => {
+  const { t, leagueId } = await playedLeague();
+  sending();
+  await load(t, OLD_SEASON);
+  const lastSeason = async () => (await (await actingAs(t, ANN)).query(api.playerCard.playerCard.card, { leagueId, playerCode: HULL_SCORER, now: LOADED_AT }))!.lastSeason;
+  expect(await lastSeason()).toMatchObject({ season: OLD_SEASON, played: { appearances: PAST_MATCHES } });
+  await load(t, SEASON_BEFORE);
+  expect(await lastSeason()).toMatchObject({ season: SEASON_BEFORE, played: { appearances: PAST_MATCHES } });
 });
 
 test("no waiver, trade, deadline, letter or league job follows, and stars only from last season", SLOW_TEST, async () => {

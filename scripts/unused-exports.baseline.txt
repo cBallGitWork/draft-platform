@@ -1,5 +1,4 @@
 convex/schema.ts: leagueEvent
-scripts/past-season.mjs: PERSONS_DIR
 scripts/release.mjs: convexCli
 scripts/sign-in-inbox.mjs: POLL_MS
 scripts/sign-in-inbox.mjs: RECENT_LIMIT

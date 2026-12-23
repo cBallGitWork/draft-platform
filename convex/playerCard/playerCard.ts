@@ -11,7 +11,6 @@ import { namedCategories, namedCategoriesOf, roleLine, roleLineOf } from "../sco
 import { gameModeOf, gameModeShape } from "../rules/gameMode";
 import { seasonRules } from "../rules/rulesHistory";
 import { siteScoringAt, siteVersionByGameweek } from "../scoring/siteVersions";
-import { inTenths } from "../scoring/values";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { premierLeagueOnly } from "../shared/competitions";
 import { memberOf } from "../shared/leagueAccess";
@@ -19,10 +18,11 @@ import { flagOf, playerFlagShape } from "../shared/playerAvailability";
 import { clubsByCode, hasLeft, playerByCode, type Clubs } from "../shared/players";
 import { showPlayerPhotos } from "../admin/platformSettings";
 import { ownerOf, placeOf } from "../squads/squadPlace";
-import { MINUTES_STAT, statsIfWhole, statValue } from "../stats/matchRecords";
+import { FOR_BEING_ON, MINUTES_STAT, statsIfWhole, statValue } from "../stats/matchRecords";
+import { lastPricedSeason, pricedAtOf, sumAt } from "../stats/seasonPoints";
+import { seasonRowOf } from "../stats/seasonRebuilds";
 import { playsIn } from "../gameweekScorer/heldMatches";
 import { scoredMatches } from "../gameweekScorer/scoredMatches";
-import { lastSeasonCopied, pastRowsOf } from "../pastSeasons/pastSeasonPoints";
 import { NEXT_FIXTURES_SHOWN } from "./cardLimits";
 import { basePoints, cardPositions, cardSet, logCategories, type CardLine } from "./cardPoints";
 
@@ -84,7 +84,7 @@ export type PlayedMatch = Infer<typeof playedMatch>;
 const lastSeason = v.object({
   /** The season, by the year it starts. */
   season: v.number(),
-  /** Null when that season's data doesn't hold him: he wasn't in the Premier League. */
+  /** Null when no match that season named him: he wasn't in the Premier League. */
   played: v.union(
     v.null(),
     v.object({
@@ -171,7 +171,7 @@ export const card = query({
       matches: await seasonMatches(ctx, league, player, positions, clubs, line),
       postponed: await postponedFixtures(ctx, player.clubCode, clubs),
       categories: logCategories(await siteScoringAt(ctx, now), pricedAt, line),
-      lastSeason: await lastSeasonLine(ctx, playerCode, positions, now, line),
+      lastSeason: await lastSeasonLine(ctx, playerCode, positions, line),
       nextFixtures: await nextFixtures(ctx, player.clubCode, now, clubs),
       mode: gameModeOf((await seasonRules(ctx, leagueId)).latest),
     };
@@ -222,25 +222,19 @@ export async function seasonMatches(ctx: QueryCtx, league: Doc<"leagues">, playe
   return played.sort((one, other) => (other.kickoff ?? 0) - (one.kickoff ?? 0));
 }
 
-/** Last season's line: the newest past season copied, his matches in it totalled, each priced as
- *  this season's are (basePoints) under the site's set in force at `now`; null while none is
- *  copied. A player the season names who played none is on 0 across the line. */
-async function lastSeasonLine(ctx: QueryCtx, playerCode: number, positions: readonly Position[], now: number, line: CardLine): Promise<LastSeason | null> {
-  const season = await lastSeasonCopied(ctx);
+/** Last season's line, off his two season rows: the totals of his matches in it, and their points at
+ *  each of the card's positions, in the order basePoints prices this season's (cardPoints.ts); null
+ *  while no past season is held. A player named that season who played none is on 0 across the line. */
+async function lastSeasonLine(ctx: QueryCtx, playerCode: number, positions: readonly Position[], line: CardLine): Promise<LastSeason | null> {
+  const season = await lastPricedSeason(ctx);
   if (season === null) return null;
-  const rows = await pastRowsOf(ctx, season, playerCode);
-  if (rows.length === 0) return { season, played: null };
-  const set = await siteScoringAt(ctx, now);
-  const points = basePoints({}, set, positions, line).map(() => 0);
-  let appearances = 0;
-  let minutes = 0;
-  for (const { match } of rows) {
-    if (match === null) continue;
-    appearances += 1;
-    minutes += match.stats[MINUTES_STAT] ?? 0;
-    basePoints(match.stats, set, positions, line).forEach(({ total }, index) => (points[index] = inTenths(points[index] + (total ?? 0))));
-  }
-  return { season, played: { appearances, minutes, points } };
+  const row = await seasonRowOf(ctx, "playerSeasonPoints", season, playerCode);
+  if (row === null) return { season, played: null };
+  const totals = (await seasonRowOf(ctx, "playerSeasonStats", season, playerCode))?.stats ?? {};
+  const priced = line === undefined ? cardPositions(positions) : [];
+  const at = priced.length > 0 ? priced.map((position) => ({ position })) : [pricedAtOf(positions, line)];
+  const points = at.map((each) => (each === null ? 0 : (sumAt(row, each) ?? 0)));
+  return { season, played: { appearances: totals[FOR_BEING_ON.appearances] ?? 0, minutes: totals[MINUTES_STAT] ?? 0, points } };
 }
 
 /** The most postponed matches waiting for a date the card reads: a season has a handful. More

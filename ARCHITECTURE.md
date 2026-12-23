@@ -412,12 +412,13 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   player in `availabilitySettings`, by his `code`, apart from `players` so no feed read touches
   it; clearing it deletes the row (`convex/availability/availability.ts`). Every screen reads whether
   he can play, and the feed's reason, through `flagOf` (`convex/shared/playerAvailability.ts`).
-- Past seasons (#1113, #1114): each match a player played in a past season, copied once from
-  ai-carling-premiership by `scripts/past-season.mjs`, is a row in `pastPlayerMatchStats`, by FPL's
-  `code`, the season and the kickoff; each player's points in that season under the site's set as
-  it stands are a row in `pastSeasonPoints`, priced afresh whenever the set changes
-  (`convex/pastSeasons/`). The balance lab (#843) backtests a draft patch on them and saves nothing.
-  These are the old copies, read until their readers move to the seasons loaded from Sportmonks.
+- Past seasons (S20.40): the same rows as this season's, their clubs, men and matches held as
+  dropped. The last one's points, off `playerSeasonPoints`, are what the draft and Scouting go by
+  until this season's first match is priced (`lastPricedSeason`, `convex/stats/seasonPoints.ts`),
+  and a season is priced as a past one once the next one's matches are held (`afterSeasonMoved`,
+  `convex/football/afterFootballSync.ts`). Each starter's match record keeps where he lined up
+  (`formationPlace`), read off his side's starters, so the balance lab (#843) backtests a draft
+  patch on the past seasons' starts, each in the slot he played, and saves nothing.
 - Club data beside the feed's: each club's colours and shirt pattern, set by the admin (#838), are a
   row in `clubColours`; a club's points total in a season's Premier League table, which the admin
   sets for a deduction (#898), a row in `plPointsOverrides`; both by the club's `code`. Each
@@ -525,8 +526,7 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
   each deployment, `npx convex run migrations/<file>:<name>`, each deleted once every deployment
   has run it, #1581), `outbound` (what leaves the app: email
   through Resend, Claude, the deployment's settings, and `outsideWorld.ts`'s one e2e address for
-  every outside call, #2288), `pastSeasons` (past seasons' copy and points,
-  #1113), `playerCard`, `positions`, `release` (what any open tab asks the server: its version
+  every outside call, #2288), `playerCard`, `positions`, `release` (what any open tab asks the server: its version
   for the Reload bar, S12.13, and its time for countdowns, S05.50; and what holds the morning's
   move up to live, `releaseHolds.ts`, S20.33), `rules` (a league's rules: its settings, their checks, history
   and locks), `scoring` (the site's scoring set, its versions and patches, and a team's points),

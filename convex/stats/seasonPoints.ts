@@ -29,8 +29,8 @@ import { seasonOfFixture } from "./seasonStats";
 // (seasonPointsQueue.ts). A classic league reads him at his line, under classic's own set
 // (spec/22 `S22.13`, `S22.19`), summed beside them. Overrides are few, so they go in on each read.
 // A past season's rows are priced whole under the set as it stands (`rebuildPast`, S20.40).
-// Last season's under the set as it stands, shown before the first match, are
-// scouting/shownSeasonPoints.ts's (#956).
+// Which of them is last season's, for the draft, Scouting (scouting/shownSeasonPoints.ts) and his card,
+// is `lastPricedSeason`'s.
 
 /** The most overrides one league holds across every season: a commissioner corrects a feed's
  *  mistake a handful of times a season, so this is decades of them. More throws, never a silent
@@ -118,6 +118,18 @@ async function pricePast(ctx: MutationCtx, season: number, playerCode: number, s
   } else if (row !== null) await ctx.db.delete("playerSeasonPoints", row._id);
 }
 
+/** Last season, by the year it starts: the newest with Premier League points before the season of the
+ *  matches held, whose own rows are this season's; null while none is. */
+export async function lastPricedSeason(ctx: QueryCtx): Promise<number | null> {
+  const held = await heldFixturesSeason(ctx);
+  const newest = await ctx.db
+    .query("playerSeasonPoints")
+    .withIndex("by_competition_and_season_and_playerCode", (q) => q.eq("competition", PREMIER_LEAGUE).lt("season", held ?? Infinity))
+    .order("desc")
+    .first();
+  return newest?.season ?? null;
+}
+
 /** Whether any player has Premier League points in `season`: from its first priced match on. */
 export async function seasonPriced(ctx: QueryCtx, season: number): Promise<boolean> {
   return (await seasonRows(ctx, season).first()) !== null;
@@ -157,7 +169,7 @@ const seasonRows = (ctx: QueryCtx, season: number) =>
   ctx.db.query("playerSeasonPoints").withIndex("by_competition_and_season_and_playerCode", (q) => q.eq("competition", PREMIER_LEAGUE).eq("season", season));
 
 /** The season's rows, by player: every player's, or only these. */
-async function sumsIn(ctx: QueryCtx, season: number, only: readonly number[] | undefined): Promise<Map<number, Doc<"playerSeasonPoints">>> {
+export async function sumsIn(ctx: QueryCtx, season: number, only?: readonly number[]): Promise<Map<number, Doc<"playerSeasonPoints">>> {
   const rows =
     only === undefined
       ? await takeAllOrThrow(
@@ -229,7 +241,8 @@ export const rebuild = internalMutation({
 
 /** Sets a page of players' rows for a past season (S20.40), as `rebuild` does this season's, but under
  *  the site's set in force as the page runs, so past points go by today's scoring. Started at the end
- *  of that season's totals rebuild, and for each past season held by `rebuildEveryPast`. */
+ *  of that season's totals rebuild, when the season is over (football/afterFootballSync.ts
+ *  `afterSeasonMoved`), and for each past season held by `rebuildEveryPast`. */
 export const rebuildPast = internalMutation({
   args: { cursor: v.union(v.string(), v.null()), season: v.optional(v.number()) },
   returns: v.null(),
@@ -252,8 +265,8 @@ export const rebuildEveryPast = internalMutation({
   returns: v.null(),
   handler: async (ctx) => {
     const held = await heldFixturesSeason(ctx);
-    if (held === null) return null;
-    for (const season of await seasonsKeptBefore(ctx, held)) await ctx.scheduler.runAfter(0, internal.stats.seasonPoints.rebuildPast, { cursor: null, season });
+    // Between seasons none is held, so every season kept is a past one.
+    for (const season of await seasonsKeptBefore(ctx, held ?? Infinity)) await ctx.scheduler.runAfter(0, internal.stats.seasonPoints.rebuildPast, { cursor: null, season });
     return null;
   },
 });

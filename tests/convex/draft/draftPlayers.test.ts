@@ -4,7 +4,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import type { LeagueRules } from "../../../convex/rules/leagueRulesShape";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
-import { ARSENAL, CHELSEA, insertClubs, insertPlayers, type HeldPlayer } from "../../support/convex/footballRows.harness";
+import { ARSENAL, CHELSEA, insertClubs, insertPlayers, type HeldPlayer, insertSeasonPoints } from "../../support/convex/footballRows.harness";
 import { changeRules, HELD_FIRST_RULES, holdGameweeks, NO_AREA_MINIMUMS, rulesWith } from "../../support/convex/leagueRules.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 import { COMMISSIONER, OUTSIDER, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
@@ -129,9 +129,9 @@ describe("the draft room's figures", () => {
   test("rank the admin's ranking first, then last season's points, newcomers last, with each one's overview", async () => {
     await t.run(async (ctx) => {
       await ctx.db.insert("draftRanking", { players: [{ code: CHELSEA_KEEPER.code, rank: 1 }], uploadedAt: Date.now() });
-      await ctx.db.insert("pastSeasonPoints", { season: 2025, playerCode: ARSENAL_MID.code, points: { CM: 120 } });
-      await ctx.db.insert("pastSeasonPoints", { season: 2025, playerCode: CHELSEA_MID.code, points: { CM: 150 } });
-      await ctx.db.insert("pastSeasonPoints", { season: 2025, playerCode: CHELSEA_KEEPER.code, points: { GK: 90 } });
+      await insertSeasonPoints(ctx, 2025, ARSENAL_MID.code, { CM: 120 });
+      await insertSeasonPoints(ctx, 2025, CHELSEA_MID.code, { CM: 150 });
+      await insertSeasonPoints(ctx, 2025, CHELSEA_KEEPER.code, { GK: 90 });
       await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: 2025, playerCode: ARSENAL_MID.code, stats: { appearances: 30, goals_scored: 4, assists: 6 } });
     });
     const figures = await figuresOf(ANN);

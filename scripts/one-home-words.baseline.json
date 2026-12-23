@@ -132,12 +132,6 @@
   "tests/convex/matchup/matchup.unheldPlayer.test.ts": [
     "on the bench"
   ],
-  "tests/convex/pastSeasons/pastSeasonRows.test.ts": [
-    "on the bench"
-  ],
-  "tests/convex/pastSeasons/pastStatColumns.test.ts": [
-    "the first scoring set"
-  ],
   "tests/convex/playerCard/playerCard.test.ts": [
     "Goals conceded",
     "Yellow cards",

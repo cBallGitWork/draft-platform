@@ -337,15 +337,13 @@ From Craig, 1 Nov 2026.
   backtest over past seasons' real stats, never this season's gameweeks, so the other seasons'
   data comes first: "argh again your making it sound like "this project is live now so we test
   it" we try get other seasons data first to create the intiial backtest" (Craig, 5 Nov 2026).
-  The past seasons are copied on Craig's Mac, plus small files the backtest reads ("You copy them
-  on your Mac, plus small files"); a role stat a past season lacks takes its nearest past stat, or
-  the role is marked not tested ("Nearest past stat, else "not tested""); a past start counts in
-  the slot he started that match in ("Where he started that match"); and the scoring ships before
-  the backtest ("Scoring first"; all Craig, 5 Nov 2026).
+  The past seasons are loaded from Sportmonks (`S20.40`); a role scoring a stat they don't have is
+  marked not tested; a past start counts in the slot he started that match in ("Where he started
+  that match"); and the scoring ships before the backtest ("Scoring first"; all Craig, 5 Nov 2026).
 - The past seasons for the backtest live in Convex, where it reads them: "convex" (Craig, 7 Nov
   2026, on #1196). `S05.11`
-- The redrawn roles' backtest runs on all of ai-carling's past seasons, each player matched to his
-  Sportmonks player through FPL's code ("All past seasons", Craig, 9 Nov 2026, on #1196). `S05.33`
+- The redrawn roles' backtest runs on every past season loaded from Sportmonks (`S20.40`): "All past
+  seasons" (Craig, 9 Nov 2026, on #1196). `S05.33`
 - Sportmonks' xG add-on was priced during the paid trial (Basic €19 a month, per player after full
   time; live €199) and isn't bought: "leave the extra cost" (Craig, 17 Nov 2026). `S05.34`
 - A role the backtest puts more than 0.25 points a start off its target fails it, and the build

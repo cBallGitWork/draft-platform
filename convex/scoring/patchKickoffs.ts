@@ -15,12 +15,11 @@ import { isWaiting, siteDeadline, siteVersions } from "./siteVersions";
 
 /** Schedules what is worked out again under the set in force once a version takes effect at `at`:
  *  stars price every match under today's scoring, so everyone is rated again (stars/starsRefresh.ts,
- *  #11), and past seasons' points are priced under the set as it stands (spec/19;
- *  pastSeasonPoints.ts, and seasonPoints.ts's `rebuildPast`). Run again at an older moment, each
+ *  #11), and past seasons' points are priced under the set as it stands (spec/19; seasonPoints.ts's
+ *  `rebuildPast`). Run again at an older moment, each
  *  works under the set then in force, which is no harm. */
 export async function repriceAt(ctx: MutationCtx, at: number): Promise<void> {
   await ctx.scheduler.runAt(at, internal.stars.starsRefresh.refreshAll, { cursor: null });
-  await ctx.scheduler.runAt(at, internal.pastSeasons.pastSeasonPoints.reprice, { cursor: null });
   await ctx.scheduler.runAt(at, internal.stats.seasonPoints.rebuildEveryPast, {});
 }
 

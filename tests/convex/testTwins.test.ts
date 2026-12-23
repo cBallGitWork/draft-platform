@@ -84,7 +84,6 @@ const STILL_TWINNED: string[] = [
   "tests/convex/matchup/matchup.test.ts defines ARSENAL",
   "tests/convex/matchup/thresholdSteps.test.ts defines at",
   "tests/convex/matchup/vidiprinter.test.ts defines ATTACK, KICKOFF, MATCH, MIDFIELD, played",
-  "tests/convex/pastSeasons/pastSeasonPoints.test.ts defines NEWCOMER, PALMER",
   "tests/convex/playerCard/playerCard.test.ts defines LAST_SEASON, SAKA, fixture",
   "tests/convex/playerCard/positionRank.test.ts defines LAST_SEASON, NEWCOMER",
   "tests/convex/positions/positions.test.ts defines held",

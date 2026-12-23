@@ -13,6 +13,7 @@ import type { Doc } from "../_generated/dataModel";
 import { internalMutation, type ActionCtx, type MutationCtx } from "../_generated/server";
 import { clubRow, fixtureRecord, playerRecord, roundRecord, type tableWrites } from "../schema";
 import { inPremierLeague, PREMIER_LEAGUE, premierLeagueOnly } from "../shared/competitions";
+import { heldFixturesSeason } from "../shared/fixtures";
 import { BATCH_SIZE, inBatches } from "../shared/syncRuns";
 import { seedColours } from "./clubKits";
 import { heldGameweeksSeason, heldRound } from "../gameweeks/seasonGameweeks";
@@ -24,6 +25,7 @@ import {
   afterMatchesSent,
   afterPlayersDropped,
   afterPlayersSent,
+  afterSeasonMoved,
   beforeGameweeksDropped,
   beforeMatchesWritten,
 } from "./afterFootballSync";
@@ -106,6 +108,7 @@ export const upsertFixtures = internalMutation({
     if (competition !== PREMIER_LEAGUE) return await upsertEach(ctx, "fixtures", sent, competition, (row) => heldByCode(ctx, "fixtures", row.code));
     // In the same transaction as the kickoffs it may move (#150).
     await beforeMatchesWritten(ctx);
+    const season = await heldFixturesSeason(ctx);
     // Each match is held in the gameweek its kickoff falls in, never the feed's round (#1416).
     const rows = await placeInWindows(ctx, sent, Date.now());
     const moved: WithoutSystemFields<Doc<"fixtures">>[] = [];
@@ -123,6 +126,7 @@ export const upsertFixtures = internalMutation({
     });
     await afterMatchesSent(ctx, moved, touched);
     if (kickoffsChanged && moved.length === 0) await afterKickoffsChanged(ctx);
+    await afterSeasonMoved(ctx, season);
     return upserted;
   },
 });
@@ -168,6 +172,7 @@ export const markDropped = internalMutation({
   handler: async (ctx, { table, competition, sentKeys, droppedAt, paginationOpts }): Promise<MarkedPage> => {
     const isSite = competition === PREMIER_LEAGUE;
     // Dropping a match can move its gameweek's first kickoff: as upsertFixtures (#150).
+    const season = isSite && table === "fixtures" ? await heldFixturesSeason(ctx) : null;
     if (isSite && table === "fixtures") await beforeMatchesWritten(ctx);
     const sent = new Set(sentKeys);
     const page = await unmarkedPage(ctx, table, competition, paginationOpts);
@@ -175,14 +180,17 @@ export const markDropped = internalMutation({
     // A gameweek of this season the feed stops sending keeps its last deadline (#202); last
     // season's, left out once the feed sends the new one's, are only marked (#66).
     if (isSite && table === "rounds") {
-      const season = await heldGameweeksSeason(ctx);
-      const thisSeason = (dropped as Doc<"rounds">[]).filter((held) => held.season === season);
+      const heldSeason = await heldGameweeksSeason(ctx);
+      const thisSeason = (dropped as Doc<"rounds">[]).filter((held) => held.season === heldSeason);
       await beforeGameweeksDropped(ctx, thisSeason.map(({ number }) => number));
     }
     await Promise.all(dropped.map((held) => ctx.db.patch(table, held._id, { droppedAt })));
     // On the players table, its page holds players: each leaves Scouting's list with his row (#1559).
     if (isSite && table === "players") await afterPlayersDropped(ctx, (dropped as Doc<"players">[]).map(({ code }) => code));
-    if (isSite && table === "fixtures") await afterMatchesDropped(ctx, dropped as Doc<"fixtures">[]); // Its page holds fixtures.
+    if (isSite && table === "fixtures") {
+      await afterMatchesDropped(ctx, dropped as Doc<"fixtures">[]); // Its page holds fixtures.
+      await afterSeasonMoved(ctx, season);
+    }
     return { marked: dropped.length, cursor: page.continueCursor, isDone: page.isDone };
   },
 });

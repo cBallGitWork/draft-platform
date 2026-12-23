@@ -10,10 +10,12 @@
 
 import type { ScoreRead } from "../scoreReads";
 import { CLEAN_SHEET_MINUTES, HALF_TIME_STATS, SECOND_YELLOWS } from "../../scoring/statKeys";
+import { groupedBy } from "../../shared/groupedBy";
 import { seasonStartYear } from "../../shared/time";
 import { ASSISTS, CLEAN_SHEETS, FOR_BEING_ON, MINUTES_STAT, RED_CARDS, YELLOW_CARDS, type PlayerMatchRecord } from "../../stats/matchRecords";
 import { assistsToAdd, type RuledAssist } from "./sportmonksAssists";
 import { SM_EVENT_TYPE } from "./sportmonksCommentary";
+import { fieldPlace } from "./sportmonksPositions";
 import { SPORTMONKS_STAT_IDS } from "./sportmonksStats";
 import type { SportmonksEvent, SportmonksMan } from "./sportmonksMatch";
 import { SM_STATE, SPORTMONKS, type RawPeriod } from "./sportmonksRaw";
@@ -82,6 +84,8 @@ export interface SportmonksMatchRead {
   /** Whether his cards are counted from the events, as his own stats carry none (`cardsInEvents`). */
   cardsFromEvents?: boolean;
 }
+
+type FormationPlace = NonNullable<PlayerMatchRecord["formationPlace"]>;
 
 /** One goal: its event, the side that scored it, its scorer, whether it was an own goal, and its minute. */
 interface Goal {
@@ -217,6 +221,8 @@ export function sportmonksPlayerStats(match: SportmonksMatchRead): PlayerMatchRe
   const concededOn = concededWhileOn(match, sideOf, goals);
   const ruledAssists = assistsToAdd(match, match.ruledAssists);
 
+  const placeOf = new Map([homeTeamId, awayTeamId].flatMap((teamId) => [...placesOf(match.men.filter((man) => man.started && man.teamId === teamId))]));
+
   return match.men.map((man) => {
     const side = sideOf.get(man.playerId)!;
     const played = man.started || cameOn.has(man.playerId);
@@ -248,8 +254,24 @@ export function sportmonksPlayerStats(match: SportmonksMatchRead): PlayerMatchRe
     }
     const substitutionLost = !played && (sentOfHim[MINUTES_STAT] ?? 0) > 0;
     const arrived = man.stats.length > 0 && !substitutionLost;
-    return { playerCode: man.playerId, fixtureCode, clubCode: man.teamId, started: man.started, played, arrived, stats };
+    const formationPlace = placeOf.get(man.playerId);
+    return { playerCode: man.playerId, fixtureCode, clubCode: man.teamId, started: man.started, played, arrived, stats, ...(formationPlace && { formationPlace }) };
   });
+}
+
+/** Where each of a side's starters lined up, by his id, the formation read off their own rows: a
+ *  keeper, then 4, 2, 3 and 1, is a 4-2-3-1. This read asks for no formation, and one row unsent would
+ *  draw another side's, so a side with any starter unplaced, or placed in words we can't read, has
+ *  none: his points never wait on it, and the balance lab flags him (spec/14 `S14.25`). */
+function placesOf(starters: readonly SportmonksMan[]): Map<number, FormationPlace> {
+  const placed = starters.flatMap(({ playerId, formationField }) => {
+    const at = formationField === null ? null : fieldPlace(formationField);
+    return at === null ? [] : [{ playerId, ...at }];
+  });
+  if (placed.length === 0 || placed.length < starters.length) return new Map();
+  const [, ...ahead] = [...groupedBy(placed, ({ line }) => line)].toSorted(([one], [other]) => one - other).map(([, row]) => row.length);
+  const formation = ahead.join("-");
+  return new Map(placed.map(({ playerId, line, place }) => [playerId, { formation, line, place }]));
 }
 
 /** The catalogue stats a man's `lineups.details` fill; a type the catalogue has no stat for is not

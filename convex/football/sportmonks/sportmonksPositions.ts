@@ -15,13 +15,19 @@ export function labelOf(player: RawPlayer): string | null {
 }
 
 /** A formation field, "row:column" counted from 1 with the keeper's row first, as a line and a
- *  place counted from 0 (`placePosition`). The two sides' columns can run opposite ways
+ *  place counted from 0 (`placePosition`); null for one in another form. The two sides' columns can run opposite ways
  *  (`placesOf`, sportmonksTeamSheets.ts), but every row of `FORMATION_PLACES` reads the same from
  *  either flank, so which flank Sportmonks counts its columns from places no one differently. */
-export function lineAndPlace(field: string, fixtureId: number): { line: number; place: number } {
+export function fieldPlace(field: string): { line: number; place: number } | null {
   const parts = /^(\d+):(\d+)$/.exec(field);
-  if (parts === null) throw new Error(`${SPORTMONKS} sent formation field ${JSON.stringify(field)} in match ${fixtureId}`);
-  return { line: Number(parts[1]) - 1, place: Number(parts[2]) - 1 };
+  return parts && { line: Number(parts[1]) - 1, place: Number(parts[2]) - 1 };
+}
+
+/** `fieldPlace` for a match whose places are what is read, so one in another form throws. */
+export function lineAndPlace(field: string, fixtureId: number): { line: number; place: number } {
+  const at = fieldPlace(field);
+  if (at === null) throw new Error(`${SPORTMONKS} sent formation field ${JSON.stringify(field)} in match ${fixtureId}`);
+  return at;
 }
 
 /** A played match's starts, each under the starter's Sportmonks id: a substitute's appearance is

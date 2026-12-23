@@ -1923,6 +1923,14 @@
             "competition",
             "season"
           ]
+        },
+        {
+          "indexDescriptor": "by_competition_and_started_and_season",
+          "fields": [
+            "competition",
+            "started",
+            "season"
+          ]
         }
       ],
       "stagedDbIndexes": [],
@@ -1989,6 +1997,32 @@
           "clubCode": {
             "fieldType": {
               "type": "number"
+            },
+            "optional": true
+          },
+          "formationPlace": {
+            "fieldType": {
+              "type": "object",
+              "value": {
+                "formation": {
+                  "fieldType": {
+                    "type": "string"
+                  },
+                  "optional": false
+                },
+                "line": {
+                  "fieldType": {
+                    "type": "number"
+                  },
+                  "optional": false
+                },
+                "place": {
+                  "fieldType": {
+                    "type": "number"
+                  },
+                  "optional": false
+                }
+              }
             },
             "optional": true
           },
@@ -28418,321 +28452,6 @@
                   },
                   "optional": false
                 }
-              }
-            },
-            "optional": true
-          }
-        }
-      }
-    },
-    {
-      "tableName": "pastPlayerMatchStats",
-      "indexes": [
-        {
-          "indexDescriptor": "by_season_and_playerCode",
-          "fields": [
-            "season",
-            "playerCode"
-          ]
-        }
-      ],
-      "stagedDbIndexes": [],
-      "searchIndexes": [],
-      "stagedSearchIndexes": [],
-      "vectorIndexes": [],
-      "stagedVectorIndexes": [],
-      "documentType": {
-        "type": "union",
-        "value": [
-          {
-            "type": "object",
-            "value": {
-              "season": {
-                "fieldType": {
-                  "type": "number"
-                },
-                "optional": false
-              },
-              "playerCode": {
-                "fieldType": {
-                  "type": "number"
-                },
-                "optional": false
-              },
-              "fplPosition": {
-                "fieldType": {
-                  "type": "union",
-                  "value": [
-                    {
-                      "type": "literal",
-                      "value": 1
-                    },
-                    {
-                      "type": "literal",
-                      "value": 2
-                    },
-                    {
-                      "type": "literal",
-                      "value": 3
-                    },
-                    {
-                      "type": "literal",
-                      "value": 4
-                    }
-                  ]
-                },
-                "optional": false
-              },
-              "match": {
-                "fieldType": {
-                  "type": "union",
-                  "value": [
-                    {
-                      "type": "object",
-                      "value": {
-                        "kickoff": {
-                          "fieldType": {
-                            "type": "number"
-                          },
-                          "optional": false
-                        },
-                        "club": {
-                          "fieldType": {
-                            "type": "string"
-                          },
-                          "optional": true
-                        },
-                        "startingPosition": {
-                          "fieldType": {
-                            "type": "union",
-                            "value": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "optional": false
-                        },
-                        "stats": {
-                          "fieldType": {
-                            "type": "record",
-                            "keys": {
-                              "type": "string"
-                            },
-                            "values": {
-                              "fieldType": {
-                                "type": "number"
-                              },
-                              "optional": false
-                            }
-                          },
-                          "optional": false
-                        }
-                      }
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "optional": false
-              }
-            }
-          },
-          {
-            "type": "object",
-            "value": {
-              "season": {
-                "fieldType": {
-                  "type": "number"
-                },
-                "optional": false
-              },
-              "person": {
-                "fieldType": {
-                  "type": "string"
-                },
-                "optional": false
-              },
-              "match": {
-                "fieldType": {
-                  "type": "object",
-                  "value": {
-                    "kickoff": {
-                      "fieldType": {
-                        "type": "number"
-                      },
-                      "optional": false
-                    },
-                    "club": {
-                      "fieldType": {
-                        "type": "string"
-                      },
-                      "optional": true
-                    },
-                    "startingPosition": {
-                      "fieldType": {
-                        "type": "union",
-                        "value": [
-                          {
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "optional": false
-                    },
-                    "stats": {
-                      "fieldType": {
-                        "type": "record",
-                        "keys": {
-                          "type": "string"
-                        },
-                        "values": {
-                          "fieldType": {
-                            "type": "number"
-                          },
-                          "optional": false
-                        }
-                      },
-                      "optional": false
-                    }
-                  }
-                },
-                "optional": false
-              }
-            }
-          }
-        ]
-      }
-    },
-    {
-      "tableName": "pastSeasonPlayers",
-      "indexes": [
-        {
-          "indexDescriptor": "by_season_and_playerCode",
-          "fields": [
-            "season",
-            "playerCode"
-          ]
-        },
-        {
-          "indexDescriptor": "by_playerCode_and_season",
-          "fields": [
-            "playerCode",
-            "season"
-          ]
-        }
-      ],
-      "stagedDbIndexes": [],
-      "searchIndexes": [],
-      "stagedSearchIndexes": [],
-      "vectorIndexes": [],
-      "stagedVectorIndexes": [],
-      "documentType": {
-        "type": "object",
-        "value": {
-          "season": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "playerCode": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "shortName": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": false
-          },
-          "fullName": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": false
-          },
-          "club": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": false
-          },
-          "birthDate": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": true
-          }
-        }
-      }
-    },
-    {
-      "tableName": "pastSeasonPoints",
-      "indexes": [
-        {
-          "indexDescriptor": "by_season_and_playerCode",
-          "fields": [
-            "season",
-            "playerCode"
-          ]
-        }
-      ],
-      "stagedDbIndexes": [],
-      "searchIndexes": [],
-      "stagedSearchIndexes": [],
-      "vectorIndexes": [],
-      "stagedVectorIndexes": [],
-      "documentType": {
-        "type": "object",
-        "value": {
-          "season": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "playerCode": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "points": {
-            "fieldType": {
-              "type": "record",
-              "keys": {
-                "type": "string"
-              },
-              "values": {
-                "fieldType": {
-                  "type": "number"
-                },
-                "optional": false
-              }
-            },
-            "optional": false
-          },
-          "lines": {
-            "fieldType": {
-              "type": "record",
-              "keys": {
-                "type": "string"
-              },
-              "values": {
-                "fieldType": {
-                  "type": "number"
-                },
-                "optional": false
               }
             },
             "optional": true

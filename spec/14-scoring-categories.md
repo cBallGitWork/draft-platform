@@ -179,11 +179,9 @@ change is good".
 - Only the admin sees the lab's numbers in the patch notes; a manager sees what changed and from
   when: "Show the lab only to the admin; a manager sees what changed and from when" (Craig, 18 Nov
   2026, #2653). `S14.32`
-- Past seasons: "not much data this season, might need last". The five seasons 2021/22 to 2025/26
-  from ai-carling-premiership, copied once into our own data by a script, stay until they are
-  reloaded from Sportmonks (`S20.40`): "sure" (Craig, 9 Nov 2026, on #1196). They are not matched
-  to Sportmonks' players through FPL's `code` (`S20.39`). They hold FPL's stats and FotMob's, SofaScore's and Understat's, not Sportmonks', so each category takes
-  its nearest column, and one with none is marked "not tested" in the lab and the patch notes. `S14.16`
+- Past seasons: "not much data this season, might need last". The five seasons 2021/22 to 2025/26:
+  "sure" (Craig, 9 Nov 2026, on #1196), loaded from Sportmonks on its own ids (`S20.40`). A category
+  Sportmonks sent no stat for is marked "not tested" in the lab and the patch notes. `S14.16`
 - Past seasons' men are linked to Sportmonks by the link run, not kept on their FPL `code`: "the
   Alt. 'remember we are getting away from fpl'. The link run also reads each past season's men from Sportmonks, so every
   past man is linked and no FPL code is kept for past seasons" (Craig, 8 Dec 2026, on #3022).
@@ -196,26 +194,26 @@ change is good".
   plays again: "The admin's unlinked list also shows an unlinked man a past season's squad holds,
   with his candidates, so he can be linked by hand before the players switch" (Craig, 10 Dec 2026,
   on #3141). Dropped with the link run (`S20.39`). `S14.38 withdrawn`
-- A role or team instruction whose stats weren't copied from the past seasons is listed as "not
+- A role or team instruction whose stats the past seasons don't have is listed as "not
   tested", naming its missing stats, with no average and no flag, in the lab and the patch notes
   (Craig, 7 Nov 2026, on #843: "a"). `S14.13`
 - A club's XI is its 11 starters, each on his whole match's stats, even after he came off; subs
   don't count, and its shape is read from where the starters lined up: "The 11 starters" (Craig,
   12 Nov 2026, on #1541). `S14.19`
 - Each past match row holds the club the player was at that day, so a January signing's autumn
-  counts for his old club, and the five seasons are copied again once: "Match by match" (Craig,
-  12 Nov 2026, on #1541). `S14.20`
+  counts for his old club: "Match by match" (Craig, 12 Nov 2026, on #1541). `S14.20`
 - A stat missing for one starter counts as 0, and the XI stays in: "zero, zero is a number" (Craig,
   12 Nov 2026, on #1541). `S14.21`
-- Every past starter is stored: "what? why would we not store old players?" An old row lacking a
-  starter's position is filled in rather than the XI dropped, and one the source truly has nothing
-  for is flagged on the admin list (Craig, 12 Nov 2026, on #1541). `S14.22`
+- Every past starter is stored: "what? why would we not store old players?" A starter
+  Sportmonks sent no position for is flagged on the admin list, never the XI dropped (Craig, 12 Nov
+  2026, on #1541). `S14.22`
 - Each past starter takes the position he played in that match, never a season-wide guess: "We
   should just be using the roles per match. Sometimes players fill in." A starter whose match gives
   no position is flagged and isn't given one (Craig, 13 Nov 2026, on #1541). `S14.23`
 - A past player with no FPL code is stored under ai-carling's person id. He counts in his club's
   XI, but is never matched to a Sportmonks player, so never shows in Scouting or last season's
-  points (Craig, 13 Nov 2026, on #1541). `S14.24`
+  points (Craig, 13 Nov 2026, on #1541). Replaced by `S20.40`: every past man is held on his
+  Sportmonks id. `S14.24 withdrawn`
 - The flag is a "Players in past XIs with no position" line in the lab report: the count, and the
   first 10 names with their club and match (Craig, 13 Nov 2026, on #1541; the label no longer says
   "starters", as "starter" is American, Craig, 18 Nov 2026). `S14.25`

@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from "vitest";
-import { api } from "../../../convex/_generated/api";
+import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { NEXT_FIXTURES_SHOWN } from "../../../convex/playerCard/cardLimits";
 import type { Position } from "../../../convex/positions/positionTables";
@@ -9,7 +9,8 @@ import { DAY_MS, WEEK_MS } from "../../../convex/shared/time";
 import { OUTSIDER, actingAs, teamName, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
 import { EXAMPLE_SET, GOAL_AND_ASSIST, pricedRole } from "../../support/convex/scoring.example";
 import { holdExampleScoring, holdSiteScoring } from "../../support/convex/siteScoring.harness";
-import { ARSENAL, CHELSEA, COVENTRY, GONE, completeRecord, insertClubs, insertDroppedPlayer, insertPlayers } from "../../support/convex/footballRows.harness";
+import { heldFixturesSeason } from "../../../convex/shared/fixtures";
+import { ARSENAL, CHELSEA, COVENTRY, GONE, completeRecord, insertClubs, insertDroppedPlayer, insertPlayers, insertSeasonPoints } from "../../support/convex/footballRows.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 
 // A player's card (#381, spec/12 The player card): who he is, who owns him in the league, whether
@@ -265,18 +266,23 @@ test("someone not in the league is refused", async () => {
   await expectRefused(cardAs(OUTSIDER, SAKA.code), refusals.notInLeague);
 });
 
-/** Last season as the copy holds it (pastSeasonRows.ts), whatever clubs he played for: Forward's
- *  two matches, and Support named in the season's data with no match. */
-const PAST_SEASON = 2025;
-async function holdLastSeason() {
+/** Last season as its load leaves it (sportmonksReload.ts), whatever clubs he played for: Forward's
+ *  two matches, and Support named in one he never came on in. Then its totals and points worked out. */
+const SEASON_BEFORE = 2025;
+const PAST_MATCHES = [801, 802];
+async function holdLastSeason(forwards: readonly Record<string, number>[] = [GOAL_AND_ASSIST, { minutes: 30 }]) {
   await t.run(async (ctx) => {
-    const past = (playerCode: number, match: { kickoff: number; stats: Record<string, number> } | null) =>
-      ctx.db.insert("pastPlayerMatchStats", { season: PAST_SEASON, playerCode, fplPosition: 4, match: match && { ...match, startingPosition: "ST" } });
-    await past(FORWARD.code, { kickoff: 1, stats: GOAL_AND_ASSIST });
-    await past(FORWARD.code, { kickoff: 2, stats: { minutes: 30 } });
-    await past(SUPPORT.code, null);
+    for (const [index, code] of PAST_MATCHES.entries()) {
+      const kickoff = Date.UTC(SEASON_BEFORE, 8, 1 + index);
+      await ctx.db.insert("fixtures", { code, gameweek: 1 + index, homeClubCode: ARSENAL.code, awayClubCode: CHELSEA.code, kickoff, droppedAt: kickoff });
+      await ctx.db.insert("playerMatchStats", { ...completeRecord(FORWARD.code, code, { appearances: 1, ...forwards[index] }, { season: SEASON_BEFORE }), state: "locked" });
+    }
+    await ctx.db.insert("playerMatchStats", { ...completeRecord(SUPPORT.code, PAST_MATCHES[0], {}, { season: SEASON_BEFORE, started: false, played: false }), state: "locked" });
   });
+  await t.mutation(internal.stats.seasonStats.rebuild, { cursor: null, season: SEASON_BEFORE });
+  await priceLastSeason();
 }
+const priceLastSeason = () => t.mutation(internal.stats.seasonPoints.rebuildPast, { cursor: null, season: SEASON_BEFORE });
 
 test("while no past season is held, the card has no last season", async () => {
   expect((await cardAs(ANN, FORWARD.code))!.lastSeason).toBeNull();
@@ -285,27 +291,32 @@ test("while no past season is held, the card has no last season", async () => {
 test("last season's line totals every match he played, at each of the card's positions, under the site's set as it stands", async () => {
   await holdLastSeason();
   // A goal and an assist in 90 minutes, 11 as a winger and 9 up front, then 1 for 30 minutes.
-  expect((await cardAs(ANN, FORWARD.code))!.lastSeason).toEqual({ season: PAST_SEASON, played: { appearances: 2, minutes: 120, points: [12, 10] } });
+  expect((await cardAs(ANN, FORWARD.code))!.lastSeason).toEqual({ season: SEASON_BEFORE, played: { appearances: 2, minutes: 120, points: [12, 10] } });
 
-  // A later version makes a goal worth 10: the line is priced under it at once.
+  // A later version makes a goal worth 10: the line is priced again under it as it takes effect.
   const goalsAtTen = { ...EXAMPLE_SET, rules: EXAMPLE_SET.rules.map((rule) => (rule.stat === "goals_scored" ? { ...rule, values: { all: 10 } } : rule)) };
   await t.run((ctx) => holdSiteScoring(ctx, { scoring: structuredClone(goalsAtTen) as StoredScoringSet, kind: "patch", at: NOW - DAY_MS }));
+  await priceLastSeason();
   expect((await cardAs(ANN, FORWARD.code))!.lastSeason!.played!.points).toEqual([17, 16]);
 });
 
 test("last season's points are added in tenths, as this season's are: 0.1 and 0.2 come to 0.3", async () => {
-  const past = (kickoff: number, goals: number) => ({ season: PAST_SEASON, playerCode: SAKA.code, fplPosition: 3 as const, match: { kickoff, startingPosition: "W", stats: { goals_scored: goals } } });
   const goalsAtTenth = { ...EXAMPLE_SET, rules: EXAMPLE_SET.rules.map((rule) => (rule.stat === "goals_scored" ? { ...rule, values: { all: 0.1 } } : rule)) };
-  await t.run(async (ctx) => {
-    await ctx.db.insert("pastPlayerMatchStats", past(1, 1));
-    await ctx.db.insert("pastPlayerMatchStats", past(2, 2));
-    await holdSiteScoring(ctx, { scoring: structuredClone(goalsAtTenth) as StoredScoringSet, kind: "patch", at: NOW - DAY_MS });
-  });
-  expect((await cardAs(ANN, SAKA.code))!.lastSeason!.played!.points).toEqual([0.3]);
+  await t.run((ctx) => holdSiteScoring(ctx, { scoring: structuredClone(goalsAtTenth) as StoredScoringSet, kind: "patch", at: NOW - DAY_MS }));
+  await holdLastSeason([{ goals_scored: 1 }, { goals_scored: 2 }]);
+  expect((await cardAs(ANN, FORWARD.code))!.lastSeason!.played!.points).toEqual([0.3, 0.3]);
+});
+
+test("this season's own points are never last season's, and an older season is only where last season isn't held", async () => {
+  const seasonHeld = (await t.run((ctx) => heldFixturesSeason(ctx)))!;
+  await t.run((ctx) => insertSeasonPoints(ctx, seasonHeld, FORWARD.code, { W: 50 }));
+  expect((await cardAs(ANN, FORWARD.code))!.lastSeason).toBeNull();
+  await t.run((ctx) => insertSeasonPoints(ctx, seasonHeld - 2, FORWARD.code, { W: 40 }));
+  expect((await cardAs(ANN, FORWARD.code))!.lastSeason!.season).toBe(seasonHeld - 2);
 });
 
 test("one named in last season's data who played no match is on 0; one not in it wasn't in the Premier League", async () => {
   await holdLastSeason();
-  expect((await cardAs(ANN, SUPPORT.code))!.lastSeason).toEqual({ season: PAST_SEASON, played: { appearances: 0, minutes: 0, points: [0] } });
-  expect((await cardAs(ANN, SAKA.code))!.lastSeason).toEqual({ season: PAST_SEASON, played: null });
+  expect((await cardAs(ANN, SUPPORT.code))!.lastSeason).toEqual({ season: SEASON_BEFORE, played: { appearances: 0, minutes: 0, points: [0] } });
+  expect((await cardAs(ANN, MOVER.code))!.lastSeason).toEqual({ season: SEASON_BEFORE, played: null });
 });

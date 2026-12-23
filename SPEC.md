@@ -25,8 +25,8 @@ The football data comes from Sportmonks, a paid feed, in place of FPL's and the 
 public APIs: "stop with fpl and prem, thats not scalable" (Craig, 9 Nov 2026, on #1196). Its
 Starter plan's five leagues: England, Scotland, Italy, Spain and Germany ("not france, germany").
 Sportmonks replaces everything those two feeds give (clubs, players, fixtures, team sheets, live
-stats, commentary, the table), and players are keyed on Sportmonks' player id, with FPL's `code`
-kept only to match past seasons copied from ai-carling-premiership. Points move during the match.
+stats, commentary, the table), past seasons included, and players are keyed on Sportmonks' player
+id, with no FPL code kept (`S20.39`, `S20.40`). Points move during the match.
 xG isn't needed. Its free plan's Scottish Premiership is read first (#1391), before the 14-day
 paid trial and the switch ([spec/20](spec/20-going-live.md)).
 
