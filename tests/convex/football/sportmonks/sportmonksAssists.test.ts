@@ -382,6 +382,21 @@ describe("the same rules read in Sportmonks' loose words", () => {
     expect(rebound(10, "Arsenal win a corner after Bart Verbruggen concedes.")).toMatchObject({ assisterId: null, rule: ASSIST_RULE.none });
   });
 
+  test("S24.5 S24.6: a penalty whose goal has no line of its own still has its award read, an older season's words too", () => {
+    const read = match([[10, "Bruno Fernandes", HOME], [11, "Amad Diallo", HOME], [20, "Yerson Mosquera", AWAY]], ["Manchester United", "Wolverhampton Wanderers"], PENALTY, [
+      [68, "Amad Diallo's left-footed shot from the center of the box is blocked."],
+      [68, "Yerson Mosquera of Wolverhampton Wanderers has given away a penalty due to a handball inside the box."],
+    ]);
+    expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.handball, settled: true });
+  });
+
+  test("S24.4: a goal line Sportmonks doesn't mark, or sends a minute off, is still the goal's", () => {
+    const goalAt = (minute: number) => only(match(MEN, ["Arsenal", "Brighton & Hove Albion"], { minute: 61, playerId: 10 }, [[minute, SAVED], [minute, "Viktor Gyokeres scores with a header."]]));
+    const rebounded = { eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.rebound, settled: false };
+    expect([goalAt(61), goalAt(60), goalAt(62)]).toEqual([rebounded, rebounded, rebounded]);
+    expect(goalAt(58)).toMatchObject({ assisterId: null, rule: ASSIST_RULE.none });
+  });
+
   test("S24.3: a goal line that names who set it up gives him it", () => {
     const read = match(MEN, ["Arsenal", "Brighton & Hove Albion"], { minute: 61, playerId: 10 }, [[61, "Viktor Gyökeres scores for Arsenal. Noni Madueke provided the assist.", true]]);
     expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 12, rule: ASSIST_RULE.lastPass, settled: false });
