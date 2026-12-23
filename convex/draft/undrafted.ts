@@ -85,7 +85,7 @@ export const undraftedFailed = internalMutation({
   handler: async (ctx, { leagueId, claimableFrom, error }) => {
     const league = await ctx.db.get("leagues", leagueId);
     if (league === null) return null;
-    const note = `Nobody can sign or bid on them until they are. To put them on waivers, run draft/undrafted:putUndraftedOnWaivers in Convex with ${JSON.stringify({ leagueId, claimableFrom })}.`;
+    const note = `Nobody can sign or bid on these players until they're on waivers. To put them there, run draft/undrafted:putUndraftedOnWaivers in Convex with ${JSON.stringify({ leagueId, claimableFrom })}.`;
     await emailLeagueJobFailed(ctx, "undraftedWaivers", league, { at: Date.now(), failure: error, note });
     return null;
   },

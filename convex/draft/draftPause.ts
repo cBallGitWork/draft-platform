@@ -1,8 +1,9 @@
 import { type ObjectType, v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, mutation, type MutationCtx, type QueryCtx } from "../_generated/server";
-import { autoPickFailedLetter, draftEndFailedLetter, pickClockFailedLetter } from "../mail/draftLetterWords";
+import { autoPickFailedLetter, draftEndFailedLetter, draftStoppedLetter, pickClockFailedLetter } from "../mail/draftLetterWords";
 import type { Words } from "../mail/letterShape";
+import { logFailure } from "../shared/errors";
 import { refuse, runnerOf } from "../shared/leagueAccess";
 import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
 import { SECOND_MS } from "../shared/time";
@@ -10,7 +11,7 @@ import { cancelClockJob, clockedOf, type DraftJob, startClock } from "./draftClo
 import { tellJobFailed, tellPaused } from "./draftLetters";
 import { pickSecondsNow } from "./draftPickTime";
 import { pickRefusals } from "./draftPicks";
-import { draftOf, draftIsLive, type Clock } from "./draftRow";
+import { draftOf, isLive, type Clock } from "./draftRow";
 
 // Pausing and resuming the draft (spec/04, The commissioner; #1135). The commissioner pauses and
 // resumes it by hand, as often and for as long as he likes (Craig, 2 Nov 2026). A pause keeps the
@@ -38,7 +39,7 @@ export const pauseRefusals = {
 export async function liveClock(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<{ draft: Doc<"drafts">; clock: Clock }> {
   const draft = await draftOf(ctx, leagueId);
   if (draft?.started === undefined) refuse(pauseRefusals.notStarted);
-  if (!(await draftIsLive(ctx, leagueId)) || draft.clock === undefined) refuse(pauseRefusals.over);
+  if (!(await isLive(ctx, draft)) || draft.clock === undefined) refuse(pauseRefusals.over);
   return { draft, clock: draft.clock };
 }
 
@@ -54,7 +55,7 @@ async function stopClock(ctx: MutationCtx, leagueId: Id<"leagues">, draft: Doc<"
 export async function pauseForDeletion(ctx: MutationCtx, leagueId: Id<"leagues">): Promise<void> {
   const draft = await draftOf(ctx, leagueId);
   const clock = draft?.clock;
-  if (draft === null || clock === undefined || clock.paused !== undefined || !(await draftIsLive(ctx, leagueId))) return;
+  if (draft === null || clock === undefined || clock.paused !== undefined || !(await isLive(ctx, draft))) return;
   await stopClock(ctx, leagueId, draft, clock);
 }
 
@@ -62,10 +63,19 @@ export async function pauseForDeletion(ctx: MutationCtx, leagueId: Id<"leagues">
 const failedArgs = { leagueId: v.id("leagues"), pick: v.number(), error: v.string() };
 
 /** What the commissioner's letter and the admin's email say of `job` failing on `error`. The end of
- *  the draft names no pick or team, as every pick is made. */
+ *  the draft names no pick or team, as every pick is made, and a pick whose team can't be read
+ *  names no team. */
 async function failureWords(ctx: MutationCtx, job: DraftJob, draft: Doc<"drafts">, clock: Clock, error: string): Promise<{ letter: Words; failure: string }> {
   if (job === "draftEnd") return { letter: draftEndFailedLetter(), failure: error };
-  const { pick, team } = await clockedOf(ctx, draft, clock);
+  let clocked;
+  try {
+    clocked = await clockedOf(ctx, draft, clock);
+  } catch (unread: unknown) {
+    // The pause matters more than whose pick it is: failing here too would stop the draft in silence.
+    const why = logFailure(`League ${draft.leagueId}'s draft, pick ${clock.pick}: whose pick it is couldn't be read`, unread);
+    return { letter: draftStoppedLetter(clock.pick), failure: `Pick ${clock.pick}: ${error} (whose pick it is couldn't be read: ${why})` };
+  }
+  const { pick, team } = clocked;
   const letter = job === "autoPick" ? autoPickFailedLetter(pick, team.name) : pickClockFailedLetter(pick, team.name);
   return { letter, failure: `Pick ${pick}, for ${team.name}: ${error}` };
 }

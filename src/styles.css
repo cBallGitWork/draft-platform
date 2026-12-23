@@ -236,9 +236,19 @@
 }
 
 @layer base {
-  :root {
-    /* the focus ring (plate.md, Colour roles: focus), on every control */
+  /* the focus ring (plate.md, Colour roles: focus), on every control, and the line under a link:
+     cyan, but dark like the words on a team's header in a light main colour (ui/Panel.tsx sets
+     `data-ink`; the dark panel that opens from the header sets it back) */
+  :root,
+  [data-ink="light"] {
     --focus-ring: 2px solid var(--color-derived);
+    --link-line: var(--color-derived);
+  }
+  [data-ink="dark"] {
+    --focus-ring: 2px solid var(--color-ground);
+    --link-line: var(--color-ground);
+  }
+  :root {
     --focus-ring-offset: 2px;
     /* The page's drawn texture (plate.md, Decided: Look B): a floodlit glow from the top over a fine
        grain, drawn, never a photograph. Faint: at its lightest, grain counted, the page is #282e2d. */
@@ -276,7 +286,7 @@
     color: var(--color-fact);
     text-decoration: none;
     text-decoration-thickness: 1px;
-    text-decoration-color: var(--color-derived);
+    text-decoration-color: var(--link-line);
     @media (hover: hover) {
       &:hover {
         text-decoration-line: underline;
@@ -303,6 +313,11 @@
     }
   }
 }
+
+/* A team's header in a main colour the plate's coloured words are faint on (plate.md, Marks: a
+   team's colours; ui/Panel.tsx sets `data-one-ink`): such a word takes the header's one ink there,
+   dark or white, with `one-ink:text-inherit`. */
+@custom-variant one-ink (&:is([data-one-ink] *));
 
 /* The second face (plate.md, Type): a page's title and a team's name, heavy and wide. */
 @utility display-face {

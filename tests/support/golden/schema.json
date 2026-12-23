@@ -5149,18 +5149,6 @@
                 {
                   "type": "literal",
                   "value": "undraftedWaivers"
-                },
-                {
-                  "type": "literal",
-                  "value": "autoTeam"
-                },
-                {
-                  "type": "literal",
-                  "value": "deadlineLetters"
-                },
-                {
-                  "type": "literal",
-                  "value": "deadlineStars"
                 }
               ]
             },
@@ -5693,6 +5681,13 @@
                   }
                 ]
               }
+            },
+            "optional": true
+          },
+          "coloursChosen": {
+            "fieldType": {
+              "type": "literal",
+              "value": true
             },
             "optional": true
           }

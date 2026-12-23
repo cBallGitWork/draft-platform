@@ -2,7 +2,6 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { keptAtDeadline, keptBench } from "../../../convex/stars/deadlineStars";
-import { LEAGUE_JOB_FAILED } from "../../../convex/shared/feedSchedule";
 import { UNSURE, type Stars } from "../../../convex/stars/starsShape";
 import { bestRoleIn } from "../../../convex/stars/bestRole";
 import { everyRoleOf, roleIn } from "../../../convex/lineup/roles";
@@ -13,10 +12,9 @@ import { holdSiteScoring } from "../../support/convex/siteScoring.harness";
 import { lockedRecord, refreshEveryone, starsRows } from "../../support/convex/stars.harness";
 import { insertLockedStatus } from "../../support/convex/footballRows.harness";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
-import { actingAs, addManager, type TestConvex, ANN, BOB, freshLeague, teamName } from "../../support/convex/leagues.harness";
-import { breakHistory, FOUR_FOUR_TWO, holdSquad, NEXT, passNextDeadline } from "../../support/convex/lineupSquad.harness";
-import { ADMIN, type SentEmail } from "../../support/convex/signIn.harness";
-import { elapse, pendingJobs, silenceConsoleError } from "../../support/convex/test.harness";
+import { actingAs, type TestConvex, ANN, freshLeague } from "../../support/convex/leagues.harness";
+import { FOUR_FOUR_TWO, holdSquad, NEXT, passNextDeadline } from "../../support/convex/lineupSquad.harness";
+import { pendingJobs, silenceConsoleError } from "../../support/convex/test.harness";
 
 // Stars kept at the deadline (#11, deadlineStars.ts; spec/05 Auto-subs, Craig, 1 Nov 2026): each
 // team's bench as it stood when the lineup locked, with the stars that pick an auto-sub's role.
@@ -28,10 +26,9 @@ const UNSURE_RATING = { area: "midfield" as const, role: "boxToBox", stars: UNSU
 let t: TestConvex;
 let leagueId: Id<"leagues">;
 let annsTeam: Id<"teams">;
-let sent: SentEmail[];
 beforeEach(async () => {
   vi.useFakeTimers();
-  ({ t, leagueId, teams: [annsTeam], sent } = await freshLeague({ managers: [ANN], before: (t) => holdGameweeks(t, { next: NEXT }) }));
+  ({ t, leagueId, teams: [annsTeam] } = await freshLeague({ managers: [ANN], before: (t) => holdGameweeks(t, { next: NEXT }) }));
   await holdSquad(t, leagueId, annsTeam);
   await (await actingAs(t, ANN)).mutation(api.lineup.lineups.save, { leagueId, lineup: { starters: [...FOUR_FOUR_TWO.starters], bench: [...FOUR_FOUR_TWO.bench] } });
   const ratings = [RATED, UNSURE_RATING].map((rating) => ({ ...rating, perMatch: 5 }));
@@ -112,52 +109,6 @@ test("a keeping that fails is logged, keeps none, and the next try keeps the ben
   await t.mutation(internal.stars.deadlineStars.storeLeague, { leagueId, gameweek: NEXT });
 
   expect((await kept()).get(annsTeam)!.get(FIRST_ON)).toEqual([RATED]);
-});
-
-/** Bob's team joins, and once the deadline passes its squad history is broken. */
-async function bobsHistoryBroken() {
-  silenceConsoleError();
-  const bobsTeam = await addManager(t, leagueId, BOB);
-  await passNextDeadline(t);
-  return { bobsTeam, move: await breakHistory(t, leagueId, bobsTeam) };
-}
-/** Both ways the stars are kept: as they are, and worked out again. */
-const KEEPINGS = {
-  storeLeague: () => t.mutation(internal.stars.deadlineStars.storeLeague, { leagueId, gameweek: NEXT }),
-  rebuildLeague: () => t.mutation(internal.stars.deadlineStars.rebuildLeague, { leagueId, gameweek: NEXT, cursor: null, priced: [] }),
-};
-
-test.each(["storeLeague", "rebuildLeague"] as const)("S15.15: %s keeps every team's bench but one whose squad history is broken, and the admin is emailed which", async (keeping) => {
-  const { bobsTeam } = await bobsHistoryBroken();
-  await KEEPINGS[keeping]();
-
-  expect([...(await kept()).keys()]).toEqual([annsTeam]);
-  await elapse(t, 0);
-  const emails = sent.filter(({ to, subject }) => to === ADMIN && subject.includes(LEAGUE_JOB_FAILED.deadlineStars));
-  expect(emails).toHaveLength(1);
-  expect(emails[0].text).toContain(`Gameweek ${NEXT}, ${await teamName(t, bobsTeam)}: League event`);
-});
-
-test.each(["storeLeague", "rebuildLeague"] as const)("S20.26: %s keeps nothing for a gameweek whose deadline isn't recorded, as after a test reset opens it again", async (keeping) => {
-  await KEEPINGS[keeping]();
-
-  expect((await kept()).size).toBe(0);
-});
-
-test("S05.66: the one team whose bench wasn't kept is asked for again, and kept once its history is mended, the others' left as they were", async () => {
-  const { bobsTeam, move } = await bobsHistoryBroken();
-  await KEEPINGS.storeLeague();
-  const annsRow = (await t.run((ctx) => ctx.db.query("deadlineStars").collect()))[0];
-  const before = await askedForNext();
-  await keepMissingLater();
-  expect(await askedForNext()).toBe(before + 1);
-
-  await t.run((ctx) => ctx.db.delete("leagueEvents", move));
-  await KEEPINGS.storeLeague();
-
-  const rows = await t.run((ctx) => ctx.db.query("deadlineStars").collect());
-  expect(rows.map(({ teamId }) => teamId)).toEqual([annsTeam, bobsTeam]);
-  expect(rows[0]).toEqual(annsRow);
 });
 
 test("a gameweek with nothing kept, one locked before this was built, holds no stars", async () => {

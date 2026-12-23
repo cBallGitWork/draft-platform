@@ -155,13 +155,10 @@ export function squadMovesFrom(ctx: QueryCtx, leagueId: Id<"leagues">, earliest:
   };
 }
 
-/** A squad move that doesn't fit the squad it changed, so the team's squad before it can't be read. */
-export class BrokenSquadHistory extends Error {}
-
 /** The team's player codes as its squad stood before `movesSince`: today's squad with each of them
  *  undone, newest first. Those still in it keep the order they joined; those who have left since
  *  follow, in the order they left. A move that doesn't fit the squad it undoes (one who joined but
- *  isn't there, one who left but is) throws `BrokenSquadHistory`. */
+ *  isn't there, one who left but is) throws: the history is broken. */
 export async function squadAt(ctx: QueryCtx, teamId: Id<"teams">, movesSince: SquadMovesSince): Promise<number[]> {
   let stayed = await squadCodes(ctx, teamId);
   let leftSince: number[] = [];
@@ -171,13 +168,13 @@ export async function squadAt(ctx: QueryCtx, teamId: Id<"teams">, movesSince: Sq
     const { playerCode } = event;
     const held = stayed.includes(playerCode) || leftSince.includes(playerCode);
     if (!isLeaving(event.kind) && event.teamId === teamId) {
-      if (!held) throw new BrokenSquadHistory(`League event ${_id} put player ${playerCode} on team ${teamId}, but he isn't in its squad after it`);
+      if (!held) throw new Error(`League event ${_id} put player ${playerCode} on team ${teamId}, but he isn't in its squad after it`);
       stayed = stayed.filter((code) => code !== playerCode);
       leftSince = leftSince.filter((code) => code !== playerCode);
     }
     const leftHere = isLeaving(event.kind) ? event.teamId === teamId : movedOff(event, teamId);
     if (leftHere) {
-      if (held) throw new BrokenSquadHistory(`League event ${_id} took player ${playerCode} off team ${teamId}, but he is in its squad after it`);
+      if (held) throw new Error(`League event ${_id} took player ${playerCode} off team ${teamId}, but he is in its squad after it`);
       leftSince = [playerCode, ...leftSince];
     }
   }
