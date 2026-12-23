@@ -3,7 +3,7 @@ import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, type QueryCtx } from "../_generated/server";
 import type { PositionedNow } from "../positions/playerLines";
-import { logFailure } from "../shared/errors";
+import { orTell } from "../shared/errors";
 import { LEAGUE_JOB_FAILED } from "../shared/feedSchedule";
 import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
 import { currentClubs, currentPlayersAt } from "../shared/players";
@@ -42,19 +42,18 @@ export async function withAPosition<Player extends { code: number }>(players: re
 /** The players nobody drafted go on the league's waivers, a run taking them from `claimableFrom`:
  *  the draft's end schedules it (pickWindow.ts `endDraft`; #1197) once the last pick's 10 seconds
  *  are up, after which no undo is possible, in a transaction of its own so the last pick stays clear
- *  of Convex's read limit (#1532). The draft is still over when it runs. Convex never runs a failed
- *  job again, so one that fails on an error is told in another job (`undraftedFailed`), which still
- *  can when this one is past a Convex limit. Until it has worked, nobody signs or bids on one (S08.38). */
+ *  of Convex's read limit (#1532). The draft is still over when it runs. One that fails on an
+ *  error is told in another job (`undraftedFailed`; errors.ts `orTell`). Until it has worked,
+ *  nobody signs or bids on one (S08.38). */
 export const putUndraftedOnWaivers = internalMutation({
   args: { leagueId: v.id("leagues"), claimableFrom: v.number() },
   returns: v.null(),
   handler: async (ctx, { leagueId, claimableFrom }) => {
-    try {
-      await ctx.runMutation(internal.draft.undrafted.makeUndraftedClaimable, { leagueId, claimableFrom });
-    } catch (failed: unknown) {
-      const error = logFailure(`League ${leagueId}: ${LEAGUE_JOB_FAILED.undraftedWaivers}`, failed);
-      await ctx.scheduler.runAfter(0, internal.draft.undrafted.undraftedFailed, { leagueId, claimableFrom, error });
-    }
+    await orTell(
+      `League ${leagueId}: ${LEAGUE_JOB_FAILED.undraftedWaivers}`,
+      () => ctx.runMutation(internal.draft.undrafted.makeUndraftedClaimable, { leagueId, claimableFrom }),
+      (error) => ctx.scheduler.runAfter(0, internal.draft.undrafted.undraftedFailed, { leagueId, claimableFrom, error }),
+    );
     return null;
   },
 });

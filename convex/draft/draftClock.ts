@@ -1,7 +1,7 @@
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
-import { logFailure } from "../shared/errors";
+import { orTell } from "../shared/errors";
 import { LEAGUE_JOB_FAILED, type LeagueJob } from "../shared/feedSchedule";
 import { MINUTE_MS, SECOND_MS } from "../shared/time";
 import { pickSecondsNow } from "./draftPickTime";
@@ -88,17 +88,12 @@ const jobFailed = {
   draftEnd: internal.draft.draftPause.draftEndFailed,
 };
 
-/** Runs `work`, the league's draft `job` at `pick`, in a mutation of its own, so one that fails on an
- *  error keeps nothing it wrote. Convex never runs a failed job again, so the draft pauses
- *  (draftPause.ts `pauseOnFailure`; S04.36), in another job so it still can when this one is past a
- *  Convex limit. */
+/** Runs `work`, the league's draft `job` at `pick`: one that fails on an error pauses the draft
+ *  (draftPause.ts `pauseOnFailure`; S04.36), in another job (errors.ts `orTell`). */
 export async function orPause(ctx: MutationCtx, job: DraftJob, leagueId: Id<"leagues">, pick: number, work: () => Promise<null>): Promise<void> {
-  try {
-    await work();
-  } catch (failed: unknown) {
-    const error = logFailure(`League ${leagueId}'s draft, pick ${pick}: ${LEAGUE_JOB_FAILED[job]}`, failed);
-    await ctx.scheduler.runAfter(0, jobFailed[job], { leagueId, pick, error });
-  }
+  await orTell(`League ${leagueId}'s draft, pick ${pick}: ${LEAGUE_JOB_FAILED[job]}`, work, (error) =>
+    ctx.scheduler.runAfter(0, jobFailed[job], { leagueId, pick, error }),
+  );
 }
 
 /** Cancels the job waiting on `clock`, if there is a clock and it has one. Never pass the clock of
