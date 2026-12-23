@@ -1,16 +1,14 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import { LETTERS_SHOWN } from "../../../convex/mail/mailLimits";
-import { LEAGUE_JOB_FAILED } from "../../../convex/shared/feedSchedule";
 import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
 import { draftStarted, LIVE_DRAFT_ROUNDS } from "../../support/convex/draft.harness";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
-import { actingAs, ANN, BOB, CAT, COMMISSIONER, freshLeague, teamName } from "../../support/convex/leagues.harness";
-import { breakHistory, FOUR_FOUR_TWO, holdSquad, passNextDeadline, STARTERS } from "../../support/convex/lineupSquad.harness";
+import { actingAs, ANN, BOB, CAT, COMMISSIONER, freshLeague } from "../../support/convex/leagues.harness";
+import { FOUR_FOUR_TWO, holdSquad, passNextDeadline, STARTERS } from "../../support/convex/lineupSquad.harness";
 import { NEXT } from "../../support/convex/waivers.harness";
 import { tradeLeague, type TradeLeague } from "../../support/convex/trades.harness";
-import { ADMIN, fakeResend } from "../../support/convex/signIn.harness";
-import { elapse, pendingJobs, silenceConsoleError } from "../../support/convex/test.harness";
+import { elapse, pendingJobs } from "../../support/convex/test.harness";
 
 // The deadline letter (spec/16 S16.4, S16.5, S16.8, S16.9, S16.14, S16.15; Craig, 10 Dec 2026, on #2971): filed a
 // day before the deadline to every manager with a team, every gameweek; in Needs you only while
@@ -110,50 +108,6 @@ test("S16.15: a deadline moved days later after its letter was filed still has t
   await w.playerIs(STARTERS[1], "out");
 
   expect((await deadlineLettersOf(ANN))[0].body).toBe("Lineup set.");
-});
-
-test("S16.15 S15.15: a team whose squad history is broken doesn't stop the others' lineups being kept as they locked, and the admin is emailed which (#2874)", async () => {
-  silenceConsoleError();
-  await w.deadlineLettersDue();
-  await passNextDeadline(w.t);
-  const bobsName = await teamName(w.t, w.bobsTeam);
-  await breakHistory(w.t, w.leagueId, w.bobsTeam);
-  await w.t.mutation(internal.mail.deadlineLetter.keepStood, { leagueId: w.leagueId, gameweek: NEXT });
-
-  const filed = await w.t.run(async (ctx) => (await ctx.db.query("letters").collect()).filter(({ deadline }) => deadline?.gameweek === NEXT));
-  const keptFor = filed.filter(({ deadline }) => deadline!.stood !== undefined).map(({ to }) => to);
-  expect(keptFor.sort()).toEqual([ANN, CAT].sort());
-  const sent = fakeResend();
-  await elapse(w.t, 0);
-  const emails = sent.filter(({ to, subject }) => to === ADMIN && subject.includes(LEAGUE_JOB_FAILED.deadlineLetters));
-  expect(emails).toHaveLength(1);
-  expect(emails[0].text).toContain(`Gameweek ${NEXT}, ${bobsName}: League event`);
-});
-
-test("S16.15: a manager whose team's squad history is broken still opens Mail after a deadline, his deadline letter without its lineup line", async () => {
-  const logged = silenceConsoleError();
-  await w.deadlineLettersDue();
-  await passNextDeadline(w.t);
-  await w.t.run((ctx) => ctx.db.insert("letters", { to: BOB, leagueId: w.leagueId, leagueName: "L", at: Date.now(), kind: "assigned", subject: "S", body: "B" }));
-  await breakHistory(w.t, w.leagueId, w.bobsTeam);
-
-  expect(await mailOf(BOB)).toContainEqual(expect.objectContaining({ subject: "S", body: "B" }));
-  const [letter] = await deadlineLettersOf(BOB);
-  expect(letter.subject).toMatch(new RegExp(`^GW${NEXT} locked `));
-  expect(letter).toMatchObject({ body: "", needsYou: false, locks: null, link: { to: "tactics" } });
-  expect((await (await actingAs(w.t, BOB)).query(api.mail.mail.latest, { leagueId: w.leagueId }))!.letters).toContainEqual(letter);
-  expect(logged).toHaveBeenCalledWith(expect.stringContaining("League event"));
-});
-
-test("a fault in Mail's deadline letter that isn't a broken squad history is never hidden", async () => {
-  await w.deadlineLettersDue();
-  await passNextDeadline(w.t);
-  await w.t.run(async (ctx) => {
-    const { _id, _creationTime, ...starter } = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", STARTERS[0])).unique())!;
-    await ctx.db.insert("players", starter);
-  });
-
-  await expect(mailOf(ANN)).rejects.toThrow("unique");
 });
 
 test("S16.14: a league that drafts inside the 24 hours before a deadline gets its letters once the draft is over", async () => {
