@@ -24,9 +24,9 @@ const startOf = (value: string): number | null => (value === NO_DATE ? null : ne
 /** The commissioner's edit of the draft's start date (spec/04, Starting it), saved with the rest of
  *  the settings (Craig, 11 Nov 2026, on #1476): until he types, the live date as it arrives; from
  *  then his own, with the date it was typed over, so it never silently replaces one set since: he
- *  is told that one first, and saves over it next. Put back as it was, it is as if never typed.
- *  Once the draft has started there is nothing to change. `save` resolves with whether it was made;
- *  `saved` says one was, until the commissioner types or drops again (#1780). */
+ *  is told that one first, and saves over it next. Put back while that date still
+ *  stands, it is as if never typed. Once the draft has started there is nothing to change. `save`
+ *  resolves with whether it was made; `saved` says one was, until the commissioner types or drops again (#1780). */
 export function useDraftStartEdit(leagueId: Id<"leagues">, seam: LeagueSettingsSeam) {
   const view = seam.useDraftStart(leagueId);
   const [typed, setTyped] = useState<{ value: string; from: number | null } | null>(null);
@@ -36,6 +36,8 @@ export function useDraftStartEdit(leagueId: Id<"leagues">, seam: LeagueSettingsS
   const from = typed === null ? startsAt : typed.from;
   const chosen = typed === null ? startsAt : startOf(typed.value);
   const asSet = chosen === startsAt;
+  // Typed and live now agree: from here his date is over this one, not the one he began from.
+  if (typed !== null && asSet && typed.from !== startsAt) setTyped({ ...typed, from: startsAt });
   return {
     view,
     value: typed?.value ?? boxValueOf(startsAt),
@@ -47,7 +49,7 @@ export function useDraftStartEdit(leagueId: Id<"leagues">, seam: LeagueSettingsS
     saved,
     type(value: string) {
       if (asSet) saving.clear();
-      setTyped(value === boxValueOf(from) ? null : { value, from });
+      setTyped(from === startsAt && value === boxValueOf(from) ? null : { value, from });
       setSaved(false);
     },
     drop() {

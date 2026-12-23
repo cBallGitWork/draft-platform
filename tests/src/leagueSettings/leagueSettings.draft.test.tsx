@@ -271,6 +271,29 @@ describe("the draft's start date (#1476)", () => {
     expect(app.leagueSettings.setDraftStart).toHaveBeenCalledExactlyOnceWith(league.leagueId, at(SUNDAY), at(MONDAY));
   });
 
+  it("once a co-commissioner sets the very date typed, the next is typed over that one", async () => {
+    const app = await openedOn("draft", setFor(SATURDAY));
+    typeDate(SUNDAY);
+    app.leagueSettings.showDraftStartsAt(at(SUNDAY));
+    typeDate(MONDAY);
+    await save();
+    expect(app.leagueSettings.setDraftStart).toHaveBeenCalledExactlyOnceWith(league.leagueId, at(MONDAY), at(SUNDAY));
+  });
+
+  it("keeps the first date typed again once another is set meanwhile, and saves it once told", async () => {
+    const app = await openedOn("draft", setFor(SATURDAY));
+    typeDate(SUNDAY);
+    app.leagueSettings.showDraftStartsAt(at(MONDAY));
+    typeDate(SATURDAY);
+    expect(dateBox().value).toBe(SATURDAY);
+    app.leagueSettings.setDraftStart.mockResolvedValueOnce({ setNow: at(MONDAY) });
+    await save();
+    expect((await screen.findByRole("alert")).textContent).toBe(draftStartChangedWords(at(MONDAY)));
+
+    await save();
+    expect(app.leagueSettings.setDraftStart).toHaveBeenLastCalledWith(league.leagueId, at(SATURDAY), at(MONDAY));
+  });
+
   it("Discard puts the date back", async () => {
     await openedOn("draft",setFor(SATURDAY));
     typeDate(SUNDAY);
