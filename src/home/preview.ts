@@ -16,6 +16,7 @@ import { FIRST_RULES } from "../../convex/rules/firstRules";
 import { previewLatestMail, previewMail } from "../mail/preview";
 import { previewSquad, previewStarterCodes } from "../myTeam/tactics/preview";
 import { previewGameweek, previewTeamNames } from "../shared/preview";
+import { startersNeedingYou } from "../shared/words";
 import { previewLeagueTable, previewScored } from "../table/preview";
 import { previewIdOf, previewOpponent, previewOpponentOf, previewSchedule, previewSeason } from "../shared/previewDraw";
 import { previewMatchdayLines } from "../matchup/preview";
@@ -77,6 +78,9 @@ const startersOf = new Set(previewStarterCodes);
 const flaggedStarters = previewSquad.flatMap(({ playerCode, name, clubCode, availability }) =>
   availability === "available" || !startersOf.has(playerCode) ? [] : [{ playerCode, name, availability, kickoff: previewClubMatch(current.gameweek, clubCode)?.kickoff ?? null }],
 );
+const flaggedNow = flaggedStartersAt(flaggedStarters, Date.now());
+/** The first of them in Needs you's words, as the top bar names him; null with none. */
+export const previewStarterNeedingYou = startersNeedingYou(flaggedNow)[0]?.words ?? null;
 const theirs = previewPlayers.filter(({ ownerTeamName }) => ownerTeamName === previewOpponent);
 const premierLeague = previewGameweekMatches(current.gameweek)
   .map(({ fixtureCode, kickoff, home, away, score }) => ({
@@ -92,7 +96,7 @@ const premierLeague = previewGameweekMatches(current.gameweek)
   .toSorted((one, other) => (one.kickoff ?? 0) - (other.kickoff ?? 0));
 const yours: LeagueHome["yours"] = {
   squadNews,
-  lineup: { set: true, flagged: flaggedStartersAt(flaggedStarters, Date.now()) },
+  lineup: { set: true, flagged: flaggedNow },
   waiverRuns: FIRST_RULES.waivers.runs,
   laterWaiverRuns: [],
   deadlines: [],
