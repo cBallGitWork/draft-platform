@@ -41,7 +41,7 @@ import {
   setLabel,
   setWords,
   switchModeWords,
-  waitingHint,
+  waitingHints,
   waitingTitle,
   noAreaWords,
   unplacedAreaLabel,
@@ -114,7 +114,14 @@ describe("the queue", () => {
 
   it("the starts-waiting hint names the server's starts at a place, in words", () => {
     expect(STARTS_FOR_A_POSITION).toBe(3);
-    expect(waitingHint).toBe("A position needs three starts there. It counts once you approve it."); // one-home-ok: pins the hint word for word
+    expect(waitingHints.proposals).toBe("A position needs three starts there. It counts once you approve it."); // one-home-ok: pins the hint word for word
+  });
+
+  it("S06.14 the starts-waiting hint is true for the way in use: used straight away, nothing says it needs approving", async () => {
+    openDashboard({ queue: { ...EMPTY_QUEUE, approveMode: "countAtOnce" } });
+    const waiting = await screen.findByRole("region", { name: waitingTitle });
+    expect(within(waiting).getByText("A position needs three starts there. It counts straight away.")).toBeTruthy(); // one-home-ok: pins the hint word for word
+    expect(within(waiting).queryByText(waitingHints.proposals)).toBeNull();
   });
 
   it("says so when nothing waits", async () => {
