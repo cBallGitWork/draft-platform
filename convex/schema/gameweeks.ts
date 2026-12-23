@@ -111,7 +111,7 @@ export const gameweekTables = {
     recordedSeason: v.optional(v.number()),
     /** Why it stopped, while it is stopped. */
     problem: v.optional(v.string()),
-    /** The leagues whose scores or waivers didn't settle, by name, so far or once done. */
+    /** The leagues where a step failed, by name, so far or once done. */
     leaguesLeft: v.optional(v.array(v.string())),
   }).index("by_season_and_gameweek", ["season", "gameweek"]),
 };

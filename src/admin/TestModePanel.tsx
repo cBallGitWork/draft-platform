@@ -47,7 +47,7 @@ export function TestMode({ seam, change }: MovePanelProps) {
       </Panel>
       <ResetLeague seam={seam} change={change} />
       <TestLeaguePanel seam={seam.testLeague} change={change} />
-      <TestGameweekPanel seam={seam.testGameweek} change={change} />
+      <TestGameweekPanel seam={seam.testGameweek} />
     </>
   );
 }

@@ -14,13 +14,19 @@ export const playFirstHint = `Don't press ${nextDeadlineWords} first. A gameweek
 export const fullTimeHint =
   "Ends every match in the gameweek under way, kicked off or not, on the whole site. A match with no score ends 0–0. Players keep the stats they have and get no new ones.";
 
+/** The server's reason without the code around it: Convex puts the error's kind before it, and the
+ *  lines it was thrown from under it. */
+const reasonOf = (problem: string) => problem.split("\n")[0]!.replace(/^(?:Uncaught )?(?:\w*Error: )?/, "").replace(/\.$/, "");
+
 /** How far the gameweek has got, or how it ended. */
-export function testGameweekWords({ gameweek, how, state, recordedSeason, matchesEnded, matches }: TestGameweek): string {
+export function testGameweekWords({ gameweek, how, state, recordedSeason, problem, matchesEnded, matches }: TestGameweek): string {
   const name = gameweekWords(gameweek);
-  if (state === "stopped") return `${name} stopped part-way. Press ${how === "fullTime" ? `${fullTimeWords} to carry on` : `${playWords} to carry on, or ${fullTimeWords} to end it as it stands`}.`;
+  if (state === "stopped") return `${name} stopped part-way${problem === null ? "" : `: ${reasonOf(problem)}`}. Press ${how === "fullTime" ? `${fullTimeWords} to carry on` : `${playWords} to carry on, or ${fullTimeWords} to end it as it stands`}.`;
   const played = how === "recording" && recordedSeason !== null;
   if (state === "playing") return `${name} is being ${played ? "played" : "ended"}. ${matchesEnded} of ${matches} matches finished.`;
   if (played) return `${name} is finished. It was played from a recording of ${seasonName(recordedSeason)}, and real results won't change it.`;
   return `${name} is over. Real results won't change it.`;
 }
-export const leaguesLeftWords = (names: readonly string[]) => `Bids or scores didn't settle in: ${names.join(", ")}.`;
+/** What to do about one whose job died, which the server can't say. */
+export const ifStuckWords = ({ how }: TestGameweek) => `If that number sticks for a few minutes, press ${how === "fullTime" ? fullTimeWords : playWords} again.`;
+export const leaguesLeftWords = (names: readonly string[]) => `Something went wrong in: ${names.join(", ")}.`;
