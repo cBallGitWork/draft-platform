@@ -70,7 +70,7 @@ players. A scout's report judges a player; Mail only reports (`spec/16`).
 
 - A few plain sentences, written by AI, under four heads: Fit, with the manager's shape and roles
   under the site's scoring; Form; Job security (will he keep starting); and Fixtures, the ones
-  ahead (the heads from the picture Craig approved). `S19.9`
+  ahead (the heads from the Scouting picture; Craig, 8 Nov 2026: "Yes approve"). `S19.9`
 - It keeps the date it was written; sending a scout to him again writes a new one.
 - A report that fails to be written, or is cut off part-way, is tried again for a day. Then the
   scout comes back free with no report, and Mail tells the manager the report couldn't be filed
