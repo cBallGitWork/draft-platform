@@ -41,7 +41,7 @@ export const FIRST_GUIDE: readonly { section: string; entries: readonly DraftEnt
       },
       {
         title: "Table tie-breaks",
-        text: "When teams are level on points, the tie-breaks split them: Points for, Head-to-head and Points against. Your league sets their order. See [Rules].\n\nA change to the order counts from the next gameweek. Places in gameweeks already played stay as they were.",
+        text: "When teams are level on points, the tie-breaks split them: Points for, Head-to-head and Points against. Your league sets their order. See [Rules].\n\nA change to the order counts from the next deadline. Places in gameweeks already played stay as they were.",
       },
       {
         title: "Play-offs",

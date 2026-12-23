@@ -170,6 +170,16 @@ describe("his figures per 90", () => {
     expect(within(rowIn(panel, PER90_STAT_NAMES.total_att_assist)).getAllByRole("cell").at(-1)!.textContent).toBe("50");
   });
 
+  it.each([
+    [81, "81st"],
+    [82, "82nd"],
+    [83, "83rd"],
+    [85, "85th"],
+    [100, "100th"],
+  ])("a bar's hover says percentile %i with its right ending, %s (#3337)", (percentile, place) => {
+    expect(percentileLabel(percentile, "attackingMidfield")).toBe(`${place} percentile ${versusWords("attackingMidfield")}`);
+  });
+
   it("under 270 minutes he has figures but no bar, saying why", async () => {
     await openOnAll({ ...HELD, totals: TOTALS });
     await userEvent.click(rowOf("Rice"));
