@@ -9,6 +9,7 @@
     "setup": "convex login && convex dev --once --configure existing --team craigdavidball14 --project draft-platform --dev-deployment cloud",
     "setup:live": "node scripts/live-setup.mjs",
     "dev": "convex dev --start vite",
+    "staging": "node scripts/staging.mjs",
     "build": "vite build && node scripts/bundle-has-no-preview.mjs",
     "test": "node scripts/with-deadline.mjs 300 vitest run",
     "test:docs": "vitest run $(grep -rlE '\\.md\\?raw' tests)",
