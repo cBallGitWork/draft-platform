@@ -36,10 +36,6 @@ const SUPPORT = byRepoPath(
 /** Each entry goes when its setup moves to tests/support/ (#1814): "a <-> b" for a shared run,
  *  "file defines names" for names tests/support/ already exports. */
 const STILL_TWINNED: string[] = [
-  // The same run of lines in two test files.
-  "tests/convex/lineup/lineups.squadAtDeadline.test.ts <-> tests/convex/lineup/lineups.storedFirstLineup.test.ts",
-  "tests/convex/lineup/lineups.squadAtDeadline.test.ts <-> tests/convex/lineup/lineups.test.ts",
-  "tests/convex/lineup/lineups.storedFirstLineup.test.ts <-> tests/convex/lineup/lineups.test.ts",
   // A name tests/support/ exports, defined again.
   "tests/convex/availability/availability.test.ts defines synced",
   "tests/convex/draft/autoPickOrder.test.ts defines PALMER, SAKA",
@@ -74,9 +70,8 @@ const STILL_TWINNED: string[] = [
   "tests/convex/lineup/lineup.test.ts defines RIGHT_BACK",
   "tests/convex/lineup/lineups.classic.test.ts defines save",
   "tests/convex/lineup/lineups.lostPosition.test.ts defines OTHER_STRIKER, STRIKER, save",
-  "tests/convex/lineup/lineups.squadAtDeadline.test.ts defines as",
-  "tests/convex/lineup/lineups.storedFirstLineup.test.ts defines as, lineupRows",
-  "tests/convex/lineup/lineups.test.ts defines as, lineupRows",
+  "tests/convex/lineup/lineups.storedFirstLineup.test.ts defines lineupRows",
+  "tests/convex/lineup/lineups.test.ts defines lineupRows",
   "tests/convex/lineup/lineupWords.test.ts defines nameOf",
   "tests/convex/lineup/presets.test.ts defines drawn",
   "tests/convex/lineup/roleCard.test.ts defines CENTRE_BACK, MATCHES",

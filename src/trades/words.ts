@@ -164,7 +164,8 @@ export const partnerLabel = "Team to trade with";
 export const toTeamWords = (teamName: string) => `To ${teamName}`;
 export { squadTableLabel } from "../shared/words";
 export const squadColumns = {
-  tick: { short: "Tick", long: "In the offer" },
+  /** Read out only: the approved picture draws no word over the tick boxes (#3345). */
+  tick: { short: "", long: "In the offer" },
   position: { short: "Pos", long: "Position" },
   player: { short: "Player", long: "Player" },
 } as const;

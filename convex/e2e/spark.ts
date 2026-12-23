@@ -5,10 +5,10 @@ import { internalMutation, type MutationCtx } from "../_generated/server";
 import { FEWEST_TEAMS } from "../leagues/leagueLimits";
 import { everyLeague } from "../shared/cappedRead";
 import { teamsOf } from "../shared/leagueAccess";
-import { adminEmail } from "../signIn/allowedEmails";
+import { adminEmail, userByEmail } from "../signIn/allowedEmails";
 import { endSignIn } from "../signIn/deleteAccount";
 import { refuseUnlessE2E } from "./e2eGate";
-import { seededLeague } from "./seed";
+import { SEEDED_DOMAIN, seededLeague } from "./seed";
 
 // A Spark run's throwaway accounts (Forge's bug hunt, forge#93): Forge's Cortana script makes them
 // at a run's start and clears them at its end, and calls the site's public functions as each one.
@@ -21,13 +21,11 @@ import { seededLeague } from "./seed";
 export const MOST_ACCOUNTS = 7;
 /** The run ids Cortana gives: `spark-`, when it started, and four random letters. */
 const RUN_ID = /^spark-\d{12}-[a-z0-9]{4}$/;
-/** The run's emails' domain: example.com's, which never receives mail. */
-const SPARK_DOMAIN = "e2e.example.com";
 
 /** Account `index`'s letter: A, B, C… */
 const letter = (index: number) => String.fromCharCode("a".charCodeAt(0) + index);
 /** The email of the run's account `index`. */
-export const sparkEmail = (runId: string, index: number) => `${runId}-${letter(index)}@${SPARK_DOMAIN}`;
+export const sparkEmail = (runId: string, index: number) => `${runId}-${letter(index)}@${SEEDED_DOMAIN}`;
 
 /** Throws unless `runId` is one Cortana gives. */
 function checkRunId(runId: string): void {
@@ -82,7 +80,7 @@ export const clearAccounts = internalMutation({
     for (const email of emails) await endSignIn(ctx, email);
     const left: string[] = [];
     for (const email of emails) {
-      if ((await ctx.db.query("users").withIndex("email", (q) => q.eq("email", email)).first()) !== null) left.push(`user ${email}`);
+      if ((await userByEmail(ctx, email)) !== null) left.push(`user ${email}`);
     }
     return { left };
   },

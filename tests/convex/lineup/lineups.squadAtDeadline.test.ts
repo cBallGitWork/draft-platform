@@ -1,11 +1,8 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import type { Lineup } from "../../../convex/lineup/lineup";
-import { holdGameweeks } from "../../support/convex/leagueRules.harness";
-import { COMMISSIONER, actingAs, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
+import { COMMISSIONER, ANN } from "../../support/convex/leagues.harness";
 import { FIRST_SUB } from "../../support/convex/lineup.harness";
-import { BOBS, FOUR_FOUR_TWO, FREE_AGENT, holdPlayers, holdSquad, nameOf, NEXT, passNextDeadline, saved, sent, SQUAD, squadMoves, STARTERS } from "../../support/convex/lineupSquad.harness";
+import { BOBS, FOUR_FOUR_TWO, FREE_AGENT, lineupsLeague, type LineupsLeague, nameOf, NEXT, passNextDeadline, saved, squadMoves, STARTERS } from "../../support/convex/lineupSquad.harness";
 import { lineupInGameweek, lineupsInGameweek } from "../../../convex/lineup/lineups";
 import { SQUAD_MOVES_READ_MOST, squadMovesFrom } from "../../../convex/squads/squadPlace";
 import { passedDeadlineOf } from "../../../convex/gameweeks/passedDeadlines";
@@ -15,31 +12,15 @@ import { MINUTE_MS } from "../../../convex/shared/time";
 // the squad moves made since, while the gameweek after takes the squad as it is now.
 // The rest of storing a lineup is in lineups.test.ts.
 
-let t: TestConvex;
-let leagueId: Id<"leagues">;
-let annsTeam: Id<"teams">;
-let bobsTeam: Id<"teams">;
+let t: LineupsLeague["t"];
+let leagueId: LineupsLeague["leagueId"];
+let annsTeam: LineupsLeague["annsTeam"];
+let bobsTeam: LineupsLeague["bobsTeam"];
+let as: LineupsLeague["as"];
 beforeEach(async () => {
-  ({ t, leagueId, teams: [annsTeam, bobsTeam] } = await freshLeague({ managers: [ANN, BOB], before: (t) => holdGameweeks(t, { next: NEXT }) }));
   // Each test writes the lineups it reads.
-  await holdSquad(t, leagueId, annsTeam, SQUAD, { withoutLineup: true });
-  await holdSquad(t, leagueId, bobsTeam, [BOBS], { withoutLineup: true });
-  await holdPlayers(t, [FREE_AGENT]);
+  ({ t, leagueId, annsTeam, bobsTeam, as } = await lineupsLeague({ withoutLineup: true }));
 });
-
-const as = async (email: string) => {
-  const person = await actingAs(t, email);
-  return {
-    save: (lineup: Lineup) => person.mutation(api.lineup.lineups.save, { leagueId, lineup: sent(lineup) }),
-    mine: (gameweek: number) => t.run((ctx) => lineupInGameweek(ctx, leagueId, teamOf(email), gameweek)),
-  };
-};
-/** The team the manager runs: only Ann and Bob run one. */
-const teamOf = (email: string): Id<"teams"> => {
-  if (email === ANN) return annsTeam;
-  if (email === BOB) return bobsTeam;
-  throw new Error(`${email} runs no team in the league`);
-};
 
 describe("a begun gameweek keeps the squad as it stood at its deadline (#415)", () => {
   const commissioner = () => squadMoves(t, leagueId, COMMISSIONER);

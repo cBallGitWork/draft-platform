@@ -223,6 +223,8 @@ async function eventSender(ctx: QueryCtx, league: Doc<"leagues">, by: string, ev
   // A vote's result is the league's, as a trade vote's is.
   if (event.kind === "commissionerNamed" && event.byVote) return undefined;
   if (kind === "league" && "teamId" in event && event.teamId !== null) {
+    // Only the manager himself files his leaving, and by then the team has no manager to match.
+    if (event.kind === "managerLeft") return { team: event.teamId };
     const team = await ctx.db.get("teams", event.teamId);
     if (team?.managerEmail === by) return { team: event.teamId };
   }
