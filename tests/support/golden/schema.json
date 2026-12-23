@@ -6678,6 +6678,15 @@
               "type": "number"
             },
             "optional": true
+          },
+          "scoresDropped": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "number"
+              }
+            },
+            "optional": true
           }
         }
       }
@@ -7248,6 +7257,10 @@
                 },
                 {
                   "type": "literal",
+                  "value": "result"
+                },
+                {
+                  "type": "literal",
                   "value": "patch"
                 }
               ]
@@ -7413,6 +7426,31 @@
                       "fieldType": {
                         "type": "literal",
                         "value": "recap"
+                      },
+                      "optional": false
+                    },
+                    "gameweek": {
+                      "fieldType": {
+                        "type": "number"
+                      },
+                      "optional": false
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "value": {
+                    "to": {
+                      "fieldType": {
+                        "type": "literal",
+                        "value": "matchup"
+                      },
+                      "optional": false
+                    },
+                    "teamId": {
+                      "fieldType": {
+                        "type": "id",
+                        "tableName": "teams"
                       },
                       "optional": false
                     },

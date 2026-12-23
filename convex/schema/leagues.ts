@@ -260,6 +260,9 @@ export const leagueTables = {
     /** The latest gameweek whose deadline letter Mail has filed (../mail/deadlineLetter.ts), so
      *  each is filed once; absent before the first. */
     deadlineLetterFiled: v.optional(v.number()),
+    /** Each gameweek whose final scores were stored and have since been dropped, to be stored again
+     *  (../table/finalScores.ts), so its result letters aren't filed twice (S16.5); absent with none. */
+    scoresDropped: v.optional(v.array(v.number())),
   })
     .index("by_leagueId", ["leagueId"])
     .index("by_waiversAt", ["waiversAt"])

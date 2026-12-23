@@ -7,11 +7,13 @@ import type { LetterSummary } from "../../convex/mail/mail";
 import { LATEST_LETTERS, UNREAD_COUNTED } from "../../convex/mail/mailLimits";
 import { startingName } from "../../convex/mail/letterWords";
 import { deadlineLetter } from "../../convex/mail/deadlineLetterWords";
+import { resultLetter } from "../../convex/mail/resultLetterWords";
 import { screenMoment } from "../../convex/shared/moments";
 import { HOUR_MS } from "../../convex/shared/time";
 import type { LetterOffer } from "../../convex/trades/letterOffer";
 import { nextStep, type TopBarState } from "../frame/topBar/topBarState";
 import { manager, previewChristmasBreak, previewAtLimits, previewGameweek, previewManagerNames, previewSays, previewTeamNames, proLeague } from "../shared/preview";
+import { previewIdOf } from "../shared/previewDraw";
 import { previewOfferToYou } from "../trades/preview";
 import type { MailSeam } from "./seam";
 
@@ -86,6 +88,13 @@ const previewLetters: LetterSummary[] = [
     kind: "deadline",
     sender: { by: "league" },
     link: { to: "tactics" },
+    read: true,
+  }),
+  letter(7, 40, {
+    ...resultLetter(previewGameweek - 2, [{ opponent: previewTeamNames[3], points: 61, against: 54.5, outcome: "won" }]),
+    kind: "result",
+    sender: { by: "league" },
+    link: { to: "matchup", teamId: previewIdOf(previewTeamNames[0]), gameweek: previewGameweek - 2 },
     read: true,
   }),
   letter(4, 49, {

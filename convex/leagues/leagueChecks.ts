@@ -1,4 +1,4 @@
-import type { Id } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { everyLeague, LEAGUES_READ_MOST, takeAllOrThrow } from "../shared/cappedRead";
 
@@ -59,10 +59,26 @@ export async function deadlineLetterIsFiled(ctx: MutationCtx, leagueId: Id<"leag
 
 /** Keeps that the league's deadline letter for `gameweek` is filed (../mail/deadlineLetter.ts). */
 export async function markDeadlineLetterFiled(ctx: MutationCtx, leagueId: Id<"leagues">, gameweek: number): Promise<void> {
+  await keep(ctx, leagueId, { deadlineLetterFiled: gameweek });
+}
+
+/** Whether final scores the league stored for `gameweek` have been dropped since. */
+export async function scoresWereDropped(ctx: MutationCtx, leagueId: Id<"leagues">, gameweek: number): Promise<boolean> {
+  return (await rowOf(ctx, leagueId))?.scoresDropped?.includes(gameweek) ?? false;
+}
+
+/** Keeps that final scores the league stored for `gameweek` were dropped (../table/finalScores.ts). */
+export async function markScoresDropped(ctx: MutationCtx, leagueId: Id<"leagues">, gameweek: number): Promise<void> {
+  const dropped = (await rowOf(ctx, leagueId))?.scoresDropped ?? [];
+  if (!dropped.includes(gameweek)) await keep(ctx, leagueId, { scoresDropped: [...dropped, gameweek] });
+}
+
+/** Keeps `fields` on the league's row. A new row has its waivers and offers looked at on the crons'
+ *  next pass, as `checkSoon`'s has. */
+async function keep(ctx: MutationCtx, leagueId: Id<"leagues">, fields: Pick<Partial<Doc<"leagueChecks">>, "deadlineLetterFiled" | "scoresDropped">): Promise<void> {
   const row = await rowOf(ctx, leagueId);
-  // A new row has its waivers and offers looked at on the crons' next pass, as `checkSoon`'s has.
-  if (row === null) await ctx.db.insert("leagueChecks", { leagueId, waiversAt: Date.now(), offersAt: Date.now(), deadlineLetterFiled: gameweek });
-  else await ctx.db.patch("leagueChecks", row._id, { deadlineLetterFiled: gameweek });
+  if (row === null) await ctx.db.insert("leagueChecks", { leagueId, waiversAt: Date.now(), offersAt: Date.now(), ...fields });
+  else await ctx.db.patch("leagueChecks", row._id, fields);
 }
 
 /** Drops the row of a league gone. */

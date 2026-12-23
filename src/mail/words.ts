@@ -74,6 +74,7 @@ export const letterKindWords = {
   positions: "Positions",
   scout: "Scout",
   recap: "Recap",
+  result: "Result",
   patch: "Scoring",
 } as const satisfies Record<LetterKind, string>;
 /** A letter's one link to a place, its last line (S16.2, S16.10), worded as the approved picture's
@@ -88,8 +89,9 @@ export const letterLinkWords = {
   draft: "Open the draft room",
   patchNotes: "Read the scoring changes",
   recap: readRecapLink,
+  matchup: "Open your matchup",
   settings: "Open League settings",
-} as const satisfies Record<LetterPlace | "recap" | "settings", string>;
+} as const satisfies Record<LetterPlace | "recap" | "matchup" | "settings", string>;
 /** Under a deadline letter's subject while the deadline is to come (S16.4): "Deadline in 1d 2h".
  *  The Glossary says "deadline", never "locks", for the moment itself. */
 export const deadlineInWords =(left: number) => `Deadline ${countdownWords(left)}`;

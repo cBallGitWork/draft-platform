@@ -9,7 +9,9 @@ import { scheduleEveryLeague } from "../shared/cappedRead";
 import { teamsOf } from "../shared/leagueAccess";
 import { leagueScores } from "../gameweekScorer/gameweekScores";
 import { startRecap } from "../home/recaps";
+import { markScoresDropped, scoresWereDropped } from "../leagues/leagueChecks";
 import { giveAwards } from "./awards";
+import { fileResults } from "./resultLetters";
 import { rescoreLive } from "../shared/liveRescore";
 
 // Stores each team's points in a gameweek once they are final (#418), so the table reads them
@@ -80,14 +82,17 @@ async function storeFinal(ctx: MutationCtx, league: Doc<"leagues">): Promise<num
   const storedAt = Date.now();
   // A gameweek that can't be scored emails the admin, at most once a day in the league (S15.15).
   await emailFailures(ctx, "gameweekScoring", league, unscored.map(({ gameweek, reason }) => `Gameweek ${gameweek}: ${reason}`), storedAt);
+  const firstStored: number[] = [];
   for (const { gameweek, teamIds: worked, fixtureCodes, replace } of finalUnstored) {
-    if (replace) await dropGameweek(ctx, league._id, gameweek);
+    if (replace && !(await dropGameweek(ctx, league._id, gameweek)) && !(await scoresWereDropped(ctx, league._id, gameweek))) firstStored.push(gameweek);
     for (const teamId of worked) {
       const { points } = scores.get(gameweek)!.get(teamId)!;
       await ctx.db.insert("finalScores", { leagueId: league._id, gameweek, teamId, points, fixtureCodes, storedAt });
     }
   }
   const stored = finalUnstored.map(({ gameweek }) => gameweek);
+  // Each manager's result, the first time a gameweek is stored; a score changed after sends none.
+  await fileResults(ctx, league, season, scores, firstStored);
   // Every match of it final: the league's newest final gameweek gets its recap, once (home/recaps.ts).
   // Only the newest, so a pass catching up on several, or storing an older one again, writes and
   // Mails no recap League home would never show.
@@ -103,10 +108,17 @@ async function storeFinal(ctx: MutationCtx, league: Doc<"leagues">): Promise<num
   return stored;
 }
 
-/** The gameweek's stored rows go: a team's left from before it was removed among them. */
-async function dropGameweek(ctx: MutationCtx, leagueId: Id<"leagues">, gameweek: number): Promise<void> {
+/** The gameweek's stored rows go, a team's left from before it was removed among them, and that they
+ *  went is kept. Returns whether it held any. */
+async function dropGameweek(ctx: MutationCtx, leagueId: Id<"leagues">, gameweek: number): Promise<boolean> {
   const rows = ctx.db
     .query("finalScores")
     .withIndex("by_leagueId_and_gameweek", (q) => q.eq("leagueId", leagueId).eq("gameweek", gameweek));
-  for await (const row of rows) await ctx.db.delete("finalScores", row._id);
+  let held = false;
+  for await (const row of rows) {
+    await ctx.db.delete("finalScores", row._id);
+    held = true;
+  }
+  if (held) await markScoresDropped(ctx, leagueId, gameweek);
+  return held;
 }

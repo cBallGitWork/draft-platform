@@ -16,6 +16,7 @@ import {
 } from "../../../src/frame/menu";
 import { RECAP_PATH } from "../../../src/home/paths";
 import { settingsPath } from "../../../src/leagueSettings/paths";
+import { matchupLink } from "../../../src/matchup/paths";
 import { letterLinkTarget } from "../../../src/mail/letterLinks";
 import { letterLinkWords, openOfferWords } from "../../../src/mail/words";
 import { PATCH_NOTES_PATH } from "../../../src/patches/paths";
@@ -51,6 +52,11 @@ describe("letterLinkTarget", () => {
       target: { to: RECAP_PATH, search: { gameweek: 7 } },
       words: letterLinkWords.recap,
     });
+  });
+
+  it("S16.5: opens a result at the team's matchup in that gameweek", () => {
+    const teamId = "team-1" as Id<"teams">;
+    expect(letterLinkTarget({ to: "matchup", teamId, gameweek: 7 }, inNone)).toEqual({ target: matchupLink(teamId, 7), words: letterLinkWords.matchup });
   });
 
   it("S03.12, S16.10: links a league's settings for everyone in that league", () => {
