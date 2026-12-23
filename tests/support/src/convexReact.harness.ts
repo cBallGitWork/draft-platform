@@ -7,8 +7,8 @@
 //     (await import("../../support/src/convexReact.harness")).fakeConvexReact({ mutations: { "squads/squads:move": move } }));
 //
 // `refusesInItsOwnWords` and `failsPlainly` check what a seam's change comes to when the server
-// turns it down or can't be reached (src/shared/refusal.ts), so no seam's tests write that out again.
-// Each fake fails once only, so a change sent twice is caught.
+// turns it down or can't be reached (src/shared/refusal.ts), so a seam's tests needn't write that out.
+// Each fake fails once only and counts its calls, so a change sent twice is caught.
 
 import { getFunctionName, type FunctionReference, type FunctionType } from "convex/server";
 import { ConvexError } from "convex/values";
@@ -69,19 +69,23 @@ interface TurnedDown {
   words: string;
 }
 
-/** Checks a change the server refuses with `words` resolves with those words. */
-export async function refusesInItsOwnWords({ fake, change, words }: TurnedDown) {
-  fake.mockRejectedValueOnce(new ConvexError(words));
+/** Checks `change` sends itself once, fails with `failure` and resolves with `words`. */
+async function turnedDown({ fake, change, words }: TurnedDown, failure: Error) {
+  const sentBefore = fake.mock.calls.length;
+  fake.mockRejectedValueOnce(failure);
   expect(await change()).toBe(words);
+  expect(fake).toHaveBeenCalledTimes(sentBefore + 1);
 }
+
+/** Checks a change the server refuses with `words` resolves with those words. */
+export const refusesInItsOwnWords = (change: TurnedDown) => turnedDown(change, new ConvexError(change.words));
 
 /** Checks a change that fails for any other reason resolves with the screen's own `words`, and logs
  *  the failure as what `doing` failed. */
-export async function failsPlainly({ fake, change, doing, words }: TurnedDown & { doing: string }) {
+export async function failsPlainly({ doing, ...change }: TurnedDown & { doing: string }) {
   const failure = new Error("offline");
-  fake.mockRejectedValueOnce(failure);
   const logged = silenceConsoleError();
 
-  expect(await change()).toBe(words);
+  await turnedDown(change, failure);
   expect(logged).toHaveBeenCalledWith(`${doing} failed:`, failure);
 }
