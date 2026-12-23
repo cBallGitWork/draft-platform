@@ -177,8 +177,8 @@ test("S05.72 a weekend gameweek opens on its Friday and a midweek one on its Tue
   expect(opens({ 2: "2026-08-31T14:00:00Z", 18: "2026-12-31T20:00:00Z" })).toEqual({ 2: "2026-08-27T23:00:00.000Z", 18: "2026-12-29T00:00:00.000Z" });
 });
 
-test("S05.73 a round packed close behind another opens at its own first kickoff, so it takes none of the other's matches", () => {
-  // Christmas 2024: round 18 played Thursday 26 and Friday 27 December, round 19 from Sunday 29.
+test("a round packed close behind another opens at its own first kickoff, so it takes none of the other's matches", () => {
+  // S05.73. Christmas 2024: round 18 played Thursday 26 and Friday 27 December, round 19 from Sunday 29.
   const christmas2024 = { 18: "2024-12-26T12:30:00Z", 19: "2024-12-29T14:30:00Z" };
   expect(opens(christmas2024)[19]).toBe("2024-12-29T14:30:00.000Z");
   // Christmas 2020: round 15 from Saturday 26 December, round 16 from Monday 28.
