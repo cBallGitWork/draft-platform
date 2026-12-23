@@ -152,6 +152,8 @@ export const notLegalWords = {
   areasShort: "Leaves a position short",
   /** Picking him would leave no legal squad from the players still undrafted (#1088). */
   noFinish: "Can't complete your squad",
+  /** Picking him would leave another team unable to reach a position's minimum (S04.35). */
+  othersShort: "Leaves another team short",
 } as const;
 export const selectLabel = (name: string) => `Show ${name}`;
 export const closePanelLabel = "Close";
