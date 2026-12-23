@@ -148,6 +148,8 @@ fpl and prem, thats not scalable").
   and the switch onto Sportmonks' ids, the answers marked withdrawn above. `S20.39`
 - Past seasons are reloaded from Sportmonks the same way (Craig, 12 Dec 2026: "Reload from
   Sportmonks"). `S20.40`
+- Past seasons go back to 2024/25: Sportmonks sends nothing before it on our plan, so 2021/22 to
+  2023/24 are left out: "ok" (Craig, 23 Dec 2026). `S20.45`
 - The live site's test leagues are deleted in the fresh start (Craig, 12 Dec 2026: "Delete
   them"). `S20.41`
 - A player's season totals and season points are kept per competition (Craig, 12 Dec 2026: "Per

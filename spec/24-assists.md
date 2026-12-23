@@ -4,6 +4,10 @@ Feature 24 of [SPEC.md](../SPEC.md). Only Craig's answers: `/grill` on the assis
 dubious goals panel, three rounds (28 Nov 2026), after the rules were settled on match clips the
 same day.
 
+**Contents:** [The rules](#the-rules) · [Premier League goals and FPL](#premier-league-goals-and-fpl) ·
+[Dubious goals](#dubious-goals) · [What managers see](#what-managers-see) · [The panel](#the-panel) ·
+[The lock](#the-lock) · [When](#when)
+
 ## The rules
 
 - One set of assist rules for the whole site, the same in every league and competition (Craig,
@@ -17,6 +21,10 @@ same day.
   def twice briefly" (Craig, 28 Nov 2026). `S24.4`
 - A penalty won: the fouled player gets it. `S24.5`
 - A handball penalty: the player whose shot hit the hand gets it. `S24.6`
+- A penalty where the commentary names neither, but the VAR check that gave it names a player of the
+  side given it: he gets it, unless he took it himself: "yes" (Craig, 23 Dec 2026, to "For some
+  penalties, only the VAR line names a player. Should he get the assist?"). It stays a dubious goal
+  (`S24.14`). `S24.31`
 - A deflection off an opponent keeps the passer's assist only if it is small; a real clearance
   breaks it: "Only if small" (Craig, 28 Nov 2026). `S24.7`
 - The scorer's own shot or header saved or blocked, then his rebound: whoever set up that first

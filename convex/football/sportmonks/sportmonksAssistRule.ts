@@ -15,6 +15,8 @@ export const ASSIST_RULE = {
   penaltyWon: "penaltyWon",
   /** The man whose shot hit the hand for a penalty (`S24.6`). */
   handball: "handball",
+  /** The man VAR names on giving the penalty, where the commentary names none (`S24.31`). */
+  varPenalty: "varPenalty",
   /** The fouled man of a free kick scored directly (`S24.25`). */
   freeKickWon: "freeKickWon",
   /** The taker won the penalty himself: no assist (`S24.10`). */

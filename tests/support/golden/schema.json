@@ -30195,6 +30195,10 @@
                         },
                         {
                           "type": "literal",
+                          "value": "varPenalty"
+                        },
+                        {
+                          "type": "literal",
                           "value": "freeKickWon"
                         },
                         {

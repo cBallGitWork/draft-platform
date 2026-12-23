@@ -181,7 +181,10 @@ change is good".
   2026, #2653). `S14.32`
 - Past seasons: "not much data this season, might need last". The five seasons 2021/22 to 2025/26:
   "sure" (Craig, 9 Nov 2026, on #1196), loaded from Sportmonks on its own ids (`S20.40`). A category
-  Sportmonks sent no stat for is marked "not tested" in the lab and the patch notes. `S14.16`
+  Sportmonks sent no stat for is marked "not tested" in the lab and the patch notes. The
+  seasons before 2024/25 are left out (`S20.45`). `S14.16`
+- A past season missing any one stat a role or team instruction scores is left out of its average,
+  and the seasons that have them all still count: "yes" (Craig, 23 Dec 2026). `S14.42`
 - Past seasons' men are linked to Sportmonks by the link run, not kept on their FPL `code`: "the
   Alt. 'remember we are getting away from fpl'. The link run also reads each past season's men from Sportmonks, so every
   past man is linked and no FPL code is kept for past seasons" (Craig, 8 Dec 2026, on #3022).
