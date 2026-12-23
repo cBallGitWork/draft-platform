@@ -224,6 +224,8 @@ export const gates: Record<string, Gate> = {
   "scoring/siteScoring:saveDraft": "admin",
   "scoring/siteScoring:view": "signedIn",
   "scoring/siteScoring:withdraw": "admin",
+  "scouting/besideList:clubs": "member",
+  "scouting/besideList:flagged": "member",
   "scouting/clubSquad:ofClub": "member",
   "scouting/compare:players": "member",
   "scouting/per90:areaOf": "member",

@@ -41,8 +41,8 @@ Feature 5 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   same back two and middle three, two central attacking midfielders and three central forwards
   (Craig, 4 Nov 2026: "yes").
 - A starter leaves the pitch only by swapping with a bench player, so the eleven stay eleven. A
-  refused move says why in the line under the toolbar where "Lineup saved" shows (Craig,
-  4 Nov 2026, "yes" to Claude's recommendation).
+  refused move says why in the toolbar's row (Craig, 4 Nov 2026, "yes" to Claude's
+  recommendation; its place from the picture he approved, 2 Dec 2026). `S05.74`
 - Classic formations are famous sides' formations, each a league rule like a preset, which the ready-made
   rules carry. A classic formation sets its shape, every slot's role and its team instructions, which
   Claude drafts and Craig edits (Craig, 1 Nov 2026). They include Keegan's Newcastle
@@ -114,8 +114,8 @@ From `/grill the Tactics pitch` (Craig, 31 Oct 2026), unless dated otherwise.
   would break the area limits stays unlit. Tap a lit player to swap them, or drag him onto one.
   There are no empty cells to move into: presets only (Craig, 1 Nov 2026).
 - While a player is picked up, each lit starter's chip shows the picked-up player's stars for the
-  role he would land on in that slot, marked as his, and goes back to the starter's own stars when
-  he is put down. The pitch only: the Selection table keeps each row's own Suits (Craig, 7 Nov
+  role he would land on in that slot, marked as his, and goes back to the starter's role when
+  he is put down (the picture approved 2 Dec 2026). The pitch only: the Selection table keeps each row's own Suits (Craig, 7 Nov
   2026, on #11: "a" to all three; "Role fit" renamed "Suits" on every screen, Craig, 10 Dec 2026, on
   #3154). `S05.9`
 - When a starter is picked up, each lit bench player's stars for that starter's slot (the role he
@@ -131,7 +131,7 @@ From `/grill the Tactics pitch` (Craig, 31 Oct 2026), unless dated otherwise.
   first"; Craig, 15 Nov 2026, on #2350). `S05.55`
 - Undo goes back through every move since the manager opened the Tactics tab this visit. A save
   doesn't clear it: "save doesn't mean we leave the page" (Craig, 31 Oct 2026).
-- Quick Pick fills the current shape with the best eleven by stars.
+- Best XI fills the current shape with the best eleven by stars. `S05.75`
 
 ## What the pitch shows
 
@@ -139,11 +139,12 @@ From `/grill the Tactics pitch` (Craig, 31 Oct 2026).
 
 - Each starter's shirt, a little bigger than today's, as on FM's, CM's, FPL's and Draft Fantasy's
   pitches.
-- Under it, a chip in his area's colour (goalkeeper, defence, midfield, attack) with his role's
-  short name, his stars for that role, his name, and his real opponent this gameweek ("COV (H)")
-  in the fixture-difficulty colour: both opponents in a double gameweek, none in a blank one. `S05.63`
-- The pitch shows a role's short name ("Poacher", "No. 10"), held with the role, cut to fit with
-  its full name on hover; a role has no code. The squad list and the role card show the full name
+- Under it, his position and name, then his role's short name on a chip in his area's colour
+  (goalkeeper, defence, midfield, attack). His stars and his next opponent are in the Selection
+  table, not on the pitch: both opponents in a double gameweek, none in a blank one (the picture
+  Craig approved, 2 Dec 2026: "Yes, save it"). `S05.63`
+- The pitch shows a role's short name ("Poacher", "No. 10"), held with the role, on two lines
+  if it needs them, then cut to fit with its full name on hover; a role has no code. The squad list and the role card show the full name
   (Craig, 18 Nov 2026, #2649; 19 Nov 2026, #2687: "Reword it, drop the code", "Cut the full name
   to fit", "Drop it"). `S05.62`
 - Each slot shows its position label, which names the position, never its side: `spec/06`'s

@@ -9,7 +9,7 @@ import { playerCardPath } from "../../src/playerCard/paths";
 import { previewPlayerCard, previewWaiverOutcomes } from "../../src/playerCard/preview";
 import { SCOUTING_PATH } from "../../src/frame/menu";
 import { previewPlayers } from "../../src/scouting/preview";
-import { availabilityWords } from "../../src/scouting/words";
+import { availabilityWords, nameLabel, PLAYERS_TITLE } from "../../src/scouting/words";
 import { breakdownLabel, claimWords, confirmDropWords, dropWords, logViews, pickUpWords, postponedWords, SEASON_TITLE, whoGoesLabel } from "../../src/playerCard/words";
 import { test } from "../support/smoke/errorsTest";
 import { previewUrl } from "../support/smoke/previewUrl";
@@ -25,9 +25,10 @@ const JAMES = codeOf("James");
 test.describe("the player card, on the dev server's preview", { tag: "@dev" }, () => {
   test("opens from Scouting, switches its game log to every stat and shows a match's breakdown (#1027)", async ({ page }) => {
     await page.goto(previewUrl(SCOUTING_PATH, "manager"));
-    // Scouting opens on free agents (#1028); Palmer is owned.
+    // Scouting opens on free agents (#1028); Palmer is owned, and found by name whatever page he is on.
     await page.getByText(availabilityWords.all, { exact: true }).click();
-    await page.getByRole("link", { name: "Palmer" }).click();
+    await page.getByLabel(nameLabel).fill("Palmer");
+    await page.getByRole("region", { name: PLAYERS_TITLE }).getByRole("link", { name: "Palmer" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Cole Palmer" })).toBeVisible();
 
     // Scoring shows the categories that score at CAM; All stats every stat held, big chances among them.

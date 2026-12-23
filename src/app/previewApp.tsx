@@ -21,6 +21,7 @@ import { previewScoringFor } from "../scoring/preview";
 import { previewPlayerCard } from "../playerCard/preview";
 import { previewPremierLeague } from "../premierLeague/preview";
 import { previewScouting } from "../scouting/preview";
+import { previewBeside } from "./previewScoutingBeside";
 import { ShellApp } from "./ShellApp";
 import { previewSquads } from "../squads/preview";
 import { previewTable } from "../table/preview";
@@ -43,7 +44,7 @@ export function previewApp(): ReactNode | null {
       scoring={previewScoringFor(session)}
       leagueSettings={previewLeagueSettings}
       table={previewTable}
-      scouting={{ ...previewScouting, usePendingClaims: previewClaims.usePendingClaims, useWaivers: previewClaims.useWaivers, useCardAction: previewPlayerCard.useCardAction, useWaiverChanges: previewPlayerCard.useWaiverChanges }}
+      scouting={{ ...previewScouting, ...previewBeside, usePendingClaims: previewClaims.usePendingClaims, useWaivers: previewClaims.useWaivers, useCardAction: previewPlayerCard.useCardAction, useWaiverChanges: previewPlayerCard.useWaiverChanges }}
       playerCard={previewPlayerCard}
       home={previewHome}
       myTeam={previewMyTeam}

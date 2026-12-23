@@ -1,7 +1,7 @@
 # Guide
 
-Route: none yet. The Guide is opened from a Guide link in the top bar beside Feedback (`spec/23`
-S23.3); its build is #2747. For #2746.
+Route: `/guide`, opened from a Guide link in the top bar beside Feedback (`spec/23` S23.3), checked on
+`/guide?preview=manager`. For #2746.
 
 ## The pictures
 

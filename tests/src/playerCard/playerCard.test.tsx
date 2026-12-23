@@ -36,9 +36,6 @@ import {
   noSuchPlayerWords,
   notInLastSeasonWords,
   pickUpWords,
-  ROLE_FIT_TITLE,
-  roleFitLabel,
-  roleFitShown,
   offerTradeWords,
   rankLabel,
   SEASON_TITLE,
@@ -203,8 +200,8 @@ describe("the card", () => {
   it("offers no action but Back, the shortlist and the scout, the ones built", async () => {
     openCard();
     const head = await headOf();
-    expect(head.getAllByRole("button").map((button) => button.textContent)).toEqual([backWords, addToShortlistWords, sendScoutWords]);
-    // How many of the team's three scouts are free, beside Send a scout.
+    expect(head.getAllByRole("button").map((button) => button.textContent)).toEqual([backWords, addToShortlistWords, `${sendScoutWords} ${freeScoutsWords(3, 3)}`]);
+    // How many of the team's three scouts are free, on the button itself.
     expect(head.getByText(freeScoutsWords(3, 3))).toBeTruthy();
   });
 });
@@ -220,7 +217,7 @@ describe("the card's head (#1027)", () => {
   it("a free agent offers Pick up in place of a trade", async () => {
     openCard(RICE, { ...HELD, actions: new Map([[RICE.code, { kind: "pickUp", squad: [], full: false }]]) });
     const head = await headOf(RICE);
-    expect(head.getAllByRole("button").map((button) => button.textContent)).toEqual([backWords, addToShortlistWords, sendScoutWords, pickUpWords]);
+    expect(head.getAllByRole("button").map((button) => button.textContent)).toEqual([backWords, addToShortlistWords, `${sendScoutWords} ${freeScoutsWords(3, 3)}`, pickUpWords]);
     expect(head.queryByRole("link", { name: offerTradeWords })).toBeNull();
   });
 
@@ -289,11 +286,10 @@ describe("the card's head (#1027)", () => {
     expect([shirt.style.fill, screen.getByRole("region", { name: SAKA.fullName }).querySelector("img")]).toEqual([styledColour(CLUB_COLOURS[ARSENAL.code].primary), null]);
   });
 
-  it("keeps a news note, role fit and the club captain hint (S17.7) in their places as placeholders", async () => {
+  it("keeps a news note and the club captain hint (S17.7) in their places as placeholders", async () => {
     openCard();
     await headOf();
     expect(within(screen.getByRole("region", { name: NEWS_TITLE })).getByRole("img", { name: newsNotesLabel }).textContent).toBe(newsNotesShown);
-    expect(within(screen.getByRole("region", { name: ROLE_FIT_TITLE })).getByRole("img", { name: roleFitLabel }).textContent).toBe(roleFitShown);
     const captain = within(screen.getByRole("region", { name: CAPTAIN_TITLE }));
     expect(captain.getByText(captainLabel)).toBeTruthy();
     expect(captain.getAllByRole("img").map((img) => img.textContent)).toEqual([hintNotHeldShown(captainLabel)]);

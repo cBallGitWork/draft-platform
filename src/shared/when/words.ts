@@ -2,7 +2,7 @@
 // countdowns, gameweeks and seasons.
 
 import { capitalised, LOCALE, LONDON_ZONE, partOf, TIME_PARTS, twelveHourOfParts } from "../../../convex/shared/moments";
-import { DAY_MS, HOUR_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
+import { DAY_MS, HOUR_MS, MINUTE_MS, seasonName, WEEK_MS } from "../../../convex/shared/time";
 import type { RunAhead } from "../../../convex/waivers/runsAhead";
 
 /** A gameweek by name, as its tick box and the fixtures' stepper say it. */
@@ -77,3 +77,11 @@ export const firstRunShort = (run: FirstRun) =>
 const weekdayFormat = new Intl.DateTimeFormat(LOCALE, { weekday: "short" });
 /** The day alone, in the viewer's own zone: "Sun", as a matchup tile's badge says a kickoff. */
 export const weekdayWords = (at: number) => weekdayFormat.format(at);
+
+/** At the page plate's far end (the approved pictures): the season, then the last gameweek the
+ *  table counts, or the gameweek being played while one is live: "2026/27, after GW9",
+ *  "2026/27, GW10", or the season alone before any result. */
+export const seasonLineWords = (seasonStartYear: number, latest: { gameweek: number; live: boolean } | undefined) =>
+  latest === undefined
+    ? seasonName(seasonStartYear)
+    : `${seasonName(seasonStartYear)}, ${latest.live ? gameweekShort(latest.gameweek) : `after ${gameweekShort(latest.gameweek)}`}`;

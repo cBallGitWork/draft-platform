@@ -1,53 +1,42 @@
 # Deleting a person by hand
 
 The sign-in page tells everyone to ask us if they want their details deleted (`spec/02` S02.6).
-Until strangers join, that deletion is done by hand on the Convex dashboard (Craig, 10 Dec 2026,
-on #2878). This is every table that holds a person's email, so none is missed. Emails are stored
-trimmed and lower-cased.
+Anyone who can sign in does it on the Account page (`spec/25` S25.8), which clears every place
+below itself. By hand is for someone who can't sign in (Craig, 10 Dec 2026, on #2878), on the Convex
+dashboard, in this order. Emails are stored trimmed and lower-cased.
 
-Before deleting, a person who is a league's commissioner hands the role on first, and a person who
-manages a team leaves the league (`spec/13` Leaving), so their team stays and the auto team runs it.
+## 1. Take them out of their leagues
 
-## Rows that are theirs: delete them
+A person who runs a league hands the role on first, and a person who manages a team leaves the
+league (`spec/13` Leaving), so their team stays, in Away mode.
 
-| Table | Field | Schema |
-| --- | --- | --- |
-| `users` | `email` (Convex Auth) | `@convex-dev/auth` `authTables` |
-| `authAccounts` | `providerAccountId` is the email; its `userId` is the `users` row | `authTables` |
-| `authSessions`, `authRefreshTokens` | by `userId`, then `sessionId` | `authTables` |
-| `authVerificationCodes`, `authVerifiers` | by `accountId`, then `sessionId` | `authTables` |
-| `authRateLimits` | `identifier` is the email | `authTables` |
-| `allowedEmails` | `email` | `convex/schema/signIn.ts` |
-| `signInAsks` | `email` | `convex/schema/signIn.ts` |
-| `timeZones` | `email` | `convex/schema/signIn.ts` |
-| `displayNames` | `email`: the name they gave us | `convex/schema/signIn.ts` |
-| `lastLeagues` | `email` | `convex/schema/leagues.ts` |
-| `patchBannerDismissals` | `email` | `convex/schema/scoring.ts` |
-| `letters` | `to` (their copies) | `convex/schema/mail.ts` |
-| `feedback` | `from` | `convex/schema/feedback.ts` |
-| `invites` | `email` (invites to them) | `convex/schema/joining.ts` |
-| `joinRequests` | `email` (their requests) | `convex/schema/joining.ts` |
-| `commissionerAsks` | `email` (their asks) | `convex/schema/leagues.ts` |
-| `unemailedDeletions` | `email` | `convex/schema/leagues.ts` |
-| `waiverClaims` | `by` (claims they put in) | `convex/schema/waivers.ts` |
+## 2. Delete what lets them sign in
 
-## Rows that name them in a league's record: blank the email
+`endSignIn` (`convex/signIn/deleteAccount.ts`) and `eraseEmail` (`convex/signIn/emailErase.ts`)
+delete these when a person deletes their own account, all but the two marked. By hand, delete each
+row; the `auth` tables are Convex Auth's own.
 
-These rows belong to a league, so deleting them would change what others see. Replace the email
-with another word, the same one in every row.
+| Table | Rows |
+| --- | --- |
+| `authSessions`, `authRefreshTokens` | by `userId`, then `sessionId` |
+| `authVerificationCodes` | by `accountId` |
+| `authVerifiers` (by hand only) | by `sessionId` |
+| `authRateLimits` (by hand only) | `identifier` is the email |
+| `authAccounts` | `providerAccountId` is the email |
+| `users` | `email` |
+| `allowedEmails`, `signInAsks` | `email` |
+| `emailChanges` | `from`, and `to` where they asked to move to it |
 
-| Table | Fields | Schema |
-| --- | --- | --- |
-| `leagues` | `commissionerEmail`, `coCommissionerEmail`, `setUpBy`, `commissionerLink.email`, `deletion.by`, `pinnedLetter.from` | `convex/schema/leagues.ts` |
-| `teams` | `managerEmail`, `autoTeam.by` | `convex/schema/leagues.ts` |
-| `leagueEvents` | `by`, and in `event`: `email`, `replaced`, `invitedBy` | `convex/schema/leagues.ts`, `joining.ts` |
-| `letters` | `from` (letters they wrote, in others' Mail) | `convex/schema/mail.ts` |
-| `invites` | `invitedBy` | `convex/schema/joining.ts` |
-| `joinRequests` | `decidedBy` | `convex/schema/joining.ts` |
-| `unemailedDeletions` | `by` | `convex/schema/leagues.ts` |
-| `tradeOffers` | `by`, `review.acceptedBy`, `review.reviewer.by` or `review.reviewer.against` | `convex/schema/trades.ts` |
-| `closedTradeOffers` | `by` | `convex/schema/trades.ts` |
-| `pointsOverrides`, `teamOverrides` | `by` | `convex/schema/table.ts` |
-| `abandonedMatches` | `by` (the admin only) | `convex/schema/matchStats.ts` |
+## 3. Erase their email everywhere else
 
-A new table or field that holds an email is added here in the same pull request.
+Run the internal function `signIn/emailErase:erasePage` with their email in place of this one:
+
+```json
+{ "email": "someone@example.com", "table": "leagues", "cursor": null }
+```
+
+It starts at the first table and carries on by itself through every one in `EMAIL_PLACES`
+(`convex/signIn/emailMove.ts`), the one list of where saved data holds an email: a row that was only
+theirs is deleted (`ONLY_HIS`, in `emailErase.ts`), and a league's own record keeps its row with the
+email blanked. A test holds that list to the schema (`tests/convex/signIn/emailMove.test.ts`), so a
+new table or field that holds an email is added there, never here.

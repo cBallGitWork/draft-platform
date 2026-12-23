@@ -1,7 +1,7 @@
 # Admin dashboard: Feeds
 
 Route: `/admin`, its Feeds tab, carrying a count of the feeds late or failing. Only the site admin
-sees it. Built today as `src/admin/FeedsPage.tsx` (#35); this picture binds its layout (#2272, part
+sees it. Built as `src/admin/feedsTab/FeedsTab.tsx` (#35); this picture binds its layout (#2272, part
 of #1034).
 
 ## The pictures

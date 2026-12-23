@@ -1,6 +1,6 @@
 import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
-import { internalAction, internalMutation, type MutationCtx } from "../_generated/server";
+import { internalAction, internalMutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { failureOf, type RunOutcome } from "./feedState";
 import { sendEmail } from "../outbound/email";
 import { takeTodaysEmail } from "../outbound/emailLimit";
@@ -76,12 +76,19 @@ export function emailLate(ctx: MutationCtx, feed: Feed, now: number, late: { lat
   return emailAdmin(ctx, feed, now, late, of);
 }
 
-async function emailAdmin(ctx: MutationCtx, feed: FailureEmailKind, ranAt: number, about: EmailAbout, of: FailedCompetition | null) {
-  const competition = of?.competition;
-  const emailed = await ctx.db
+/** The row of a feed's once-a-day slot, a Sportmonks feed's by its competition. */
+const emailedRow = (ctx: QueryCtx, feed: FailureEmailKind, competition: number | undefined) =>
+  ctx.db
     .query("feedFailureEmails")
     .withIndex("by_feed_and_competition", (q) => q.eq("feed", feed).eq("competition", competition))
     .unique();
+
+/** When the admin was last emailed about `feed`, for the feeds page; null for never. */
+export const lastEmailedAt = async (ctx: QueryCtx, feed: Feed, competition?: number) => (await emailedRow(ctx, feed, competition))?.emailedAt ?? null;
+
+async function emailAdmin(ctx: MutationCtx, feed: FailureEmailKind, ranAt: number, about: EmailAbout, of: FailedCompetition | null) {
+  const competition = of?.competition;
+  const emailed = await emailedRow(ctx, feed, competition);
   if (!emailsNow(emailed?.emailedAt ?? null, ranAt)) return;
   if (!(await takeTodaysEmail(ctx))) {
     console.error(`${feed} ${saidOf(about)}, but the day's emails are all gone, so the admin wasn't emailed${"failure" in about ? `: ${about.failure}` : "."}`);

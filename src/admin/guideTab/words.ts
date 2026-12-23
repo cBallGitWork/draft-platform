@@ -6,7 +6,6 @@ import { emptyGuideWords, loadingGuideWords } from "../../shared/guideWords";
 
 export const guideEditWords = {
   listTitle: "Sections and entries",
-  listAside: "What managers see in the Guide, in this order",
   loading: loadingGuideWords,
   empty: emptyGuideWords,
   entries: (count: number) => (count === 0 ? "empty" : `${count} ${count === 1 ? "entry" : "entries"}`),
@@ -34,16 +33,17 @@ export const guideEditWords = {
   removeSection: "Remove section",
   /** Starts with the button's own words, so a screen reader's name holds what it shows. */
   removeSectionLabel: (section: string) => `Remove section ${section}`,
-  notEmpty: "Remove or move its entries first",
-  holdsFormations: "Holds the formations, so it stays",
+  notEmpty: "Empty it first",
+  holdsFormations: "Holds the formations",
   newEntry: "New entry",
   /** An added entry's; a formation's or classic side's has none (S23.16). */
   removeEntry: "Remove entry",
+  removeEntryAsked: (entry: string) => ({ question: `Remove ${entry} from the Guide? It can't be undone.`, yes: "Remove it" }),
   title: "Title",
   section: "Section",
   text: "Text",
   /** S23.9 and S23.18: plain text, and the one link it can make. */
-  textHint: "Plain text. Wrap a word in [Rules] to link the reader's league rules.",
+  textHint: "Type [Rules] to link to the league's rules.",
   save: "Save",
   /** S23.15: no drafts and no Publish. */
   savedAtOnce: "Managers see it as soon as you save",

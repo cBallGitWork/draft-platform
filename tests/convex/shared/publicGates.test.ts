@@ -183,6 +183,8 @@ beforeEach(async () => {
         caller.mutation(api.scoring.siteScoring.saveDraft, { scoring: FIRST_SCORING, revision: null, draftSavedAt: null }),
       "scoring/siteScoring:view": () => caller.query(api.scoring.siteScoring.view, { now }),
       "scoring/siteScoring:withdraw": () => caller.mutation(api.scoring.siteScoring.withdraw, { versionId }),
+      "scouting/besideList:clubs": () => caller.query(api.scouting.besideList.clubs, { leagueId, hour: now }),
+      "scouting/besideList:flagged": () => caller.query(api.scouting.besideList.flagged, { leagueId }),
       "scouting/clubSquad:ofClub": () => caller.query(api.scouting.clubSquad.ofClub, { leagueId, clubCode: SOME_CODE }),
       "scouting/compare:players": () => caller.query(api.scouting.compare.players, { leagueId, codes: [SOME_CODE], stat: null }),
       "scouting/per90:areaOf": () => caller.query(api.scouting.per90.areaOf, { leagueId, playerCode: SOME_CODE }),

@@ -2,14 +2,13 @@
 // positions change), as Craig answered on #23 (6 Nov 2026): a square orange chip after his name
 // reading the position, named "Flagged at FB: 3 starts in a row elsewhere" or "Out of position: no
 // longer plays FB"; both tabs show both, out of position read from the lineup the next save is
-// for; and the Tactics lineup check lists each starter out of position, his name selecting him.
+// for.
 
 import { screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { openPanelLabel } from "../../../../src/myTeam/squad/words";
 import { positionMarksOf } from "../../../../src/myTeam/tactics/positionMarks";
-import { flaggedMarkLabel, LINEUP_CHECK_TITLE, nothingToCheckWords, outOfPositionMarkLabel } from "../../../../src/myTeam/tactics/words";
+import { flaggedMarkLabel, outOfPositionMarkLabel } from "../../../../src/myTeam/tactics/words";
 import { openSquad, PALMER, SAKA, squadOf, tacticsWith } from "../../../support/src/squadTab.harness";
 import { openTactics } from "../../../support/src/tactics.harness";
 import { RICE, rowOf, SALIBA, SAVED, SQUAD, openTacticsTab, type Member, WHITE } from "../../../support/src/tacticsScreen.harness";
@@ -58,29 +57,10 @@ describe("on the Tactics tab", () => {
     expect(markIn(rowOf(lostSaliba), outOfPositionMarkLabel("CB"))).toBeTruthy();
   });
 
-  it("the lineup check lists each starter out of position, and his name selects him", async () => {
-    openTacticsTab({ tactics: tacticsWithSaliba(lostSaliba) });
-    const check = (await screen.findByRole("heading", { name: LINEUP_CHECK_TITLE })).closest("section")!;
-    expect(within(check).getByRole("listitem").textContent).toBe("Saliba: out of position at CB");
-    await userEvent.click(within(check).getByRole("button", { name: lostSaliba.name }));
-    expect(within(rowOf(lostSaliba)).getByRole("button", { name: lostSaliba.name }).getAttribute("aria-pressed")).toBe("true");
-  });
-
-  it("the lineup check lists nobody while every starter plays his slot", async () => {
+  it("a bench player who no longer plays a position is never out of position", async () => {
     openTacticsTab({ tactics: tacticsWithSaliba(flaggedSaliba) });
-    const check = (await screen.findByRole("heading", { name: LINEUP_CHECK_TITLE })).closest("section")!;
-    expect(within(check).queryByRole("list")).toBeNull();
-    expect(within(check).getByText(nothingToCheckWords)).toBeTruthy();
-    // A bench player who no longer plays a position is never out of position.
+    await screen.findByRole("table", { name: /squad/i });
     expect(within(rowOf(WHITE)).queryByTitle(/Out of position/)).toBeNull();
-  });
-
-  it("the lineup check lists each starter out or doubtful, with the feed's reason, never a bench player (#1976, S12.8)", async () => {
-    const suspended = { availability: "out", availabilityReason: "Red Card Suspension" } as const;
-    const squad = SQUAD.map((each): Member => (each === SALIBA ? { ...lostSaliba, ...suspended } : each === RICE ? { ...RICE, availability: "doubtful" } : each === WHITE ? { ...WHITE, ...suspended } : each));
-    openTacticsTab({ tactics: openTactics({ ...SAVED, squad }) });
-    const check = (await screen.findByRole("heading", { name: LINEUP_CHECK_TITLE })).closest("section")!;
-    expect(within(check).getAllByRole("listitem").map((line) => line.textContent)).toEqual(["Saliba: out of position at CB", "Saliba out: Red Card Suspension", "Rice doubtful"]);
   });
 });
 

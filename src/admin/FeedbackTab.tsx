@@ -3,7 +3,7 @@ import { FEEDBACK_SHOWN } from "../../convex/feedback/feedbackLimits";
 import type { FeedbackList, FeedbackSeam } from "../feedback/seam";
 import { Confirm } from "../ui/Confirm";
 import { Loading, PAGE_STACK, Panel, PanelNote, Problem } from "../ui/Panel";
-import { useChange, type Changing } from "../shared/useChange";
+import { useChange } from "../shared/useChange";
 import { whenWords } from "../shared/when/words";
 import { feedbackListTitle, feedbackLoadingWords, feedbackWords, moreFeedbackWords, noFeedbackWords } from "./words";
 
@@ -12,10 +12,8 @@ import { feedbackListTitle, feedbackLoadingWords, feedbackWords, moreFeedbackWor
  *  S15.7). */
 export function FeedbackTab({ seam }: { seam: FeedbackSeam }) {
   const list = seam.useFeedbackList();
-  const change = useChange();
   return (
     <div className={PAGE_STACK}>
-      <Problem problem={change.problem} />
       {list === undefined ? (
         <Loading>{feedbackLoadingWords}</Loading>
       ) : (
@@ -25,7 +23,7 @@ export function FeedbackTab({ seam }: { seam: FeedbackSeam }) {
           {list.entries.length > 0 && (
             <ul aria-label={feedbackListTitle}>
               {list.entries.map((entry) => (
-                <Entry key={entry.feedbackId} entry={entry} seam={seam} change={change} />
+                <Entry key={entry.feedbackId} entry={entry} seam={seam} />
               ))}
             </ul>
           )}
@@ -35,8 +33,10 @@ export function FeedbackTab({ seam }: { seam: FeedbackSeam }) {
   );
 }
 
-/** One message: who sent it and when, read or not, the message, and its controls. */
-function Entry({ entry, seam, change }: { entry: FeedbackList["entries"][number]; seam: FeedbackSeam; change: Changing }) {
+/** One message: who sent it and when, read or not, the message, and its controls, what came of them
+ *  under it. */
+function Entry({ entry, seam }: { entry: FeedbackList["entries"][number]; seam: FeedbackSeam }) {
+  const change = useChange();
   const { feedbackId, from, at, message, read } = entry;
   const [confirming, setConfirming] = useState(false);
   return (
@@ -77,6 +77,7 @@ function Entry({ entry, seam, change }: { entry: FeedbackList["entries"][number]
           />
         </div>
       )}
+      <Problem problem={change.problem} />
     </li>
   );
 }

@@ -139,6 +139,9 @@ export const notHeldLabel = (what: string) => `${what}: ${notYetWords}`;
 export const notHeldShown = (what: string) => `${what} ${noFigureWords}`;
 /** A player no team in the league owns. */
 export const freeAgentWords = "Free agent";
+/** Where his Suits stars would be, on Scouting and his card, until he is yours or your scout has
+ *  reported on him (spec/19, Role stars). */
+export const suitsHiddenWords = "Shows once you scout him";
 /** The waiver order and the runs, as My team, League settings and the league's home say them, who bids first under reverse table
  *  order, by the player card's bid and on Scouting's Released line, and "bid" or "bids" after a count (Glossary: bid order; spec/08). */
 export const BID_ORDER_TITLE = "Bid order";
@@ -273,7 +276,7 @@ export type HisFlag = { availability: Availability | null; availabilityReason: s
 export const flagWords = ({ availability, availabilityReason }: HisFlag) =>
   availability === null || availability === "available" ? null : withReasonWords(AVAILABILITY_WORDS[availability], availabilityReason);
 /** What he is, with why where there is a reason. */
-export const withReasonWords = (what: string, reason: string | null) => (reason === null ? what : `${what}: ${reason}`);
+const withReasonWords = (what: string, reason: string | null) => (reason === null ? what : `${what}: ${reason}`);
 /** A doubtful or out starter, a Needs you item opening Tactics (S16.7). */
 export const starterNeedsYouWords = (name: string, availability: FlaggedStarter["availability"]) => `${name} is ${availability} and starts`;
 /** The flagged starters Home's Mail panel and Mail list under Needs you (S16.7), each in its words. */

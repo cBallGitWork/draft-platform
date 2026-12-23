@@ -11,6 +11,7 @@ import { DAY_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { bidsClosedWords } from "../../../src/playerCard/words";
 import { statFigure } from "../../../src/shared/figures";
 import { freeAgentWords } from "../../../src/shared/words";
+import { scoutNamedWords } from "../../../src/scouting/scouts/words";
 import {
   clearComparisonWords,
   clubLabel,
@@ -108,6 +109,15 @@ describe("comparing two players", () => {
       [50, 100].map((percentile) => percentileLabel(percentile, "attackingMidfield")),
     );
     expect(within(panel()).getByText(compareNoteWords("attackingMidfield", "season"))).toBeTruthy();
+  });
+
+  it("gives each one's stars in the role he suits best once they show, and offers a scout on the first while his are hidden", async () => {
+    const app = await openToCompare({ scouts: { stars: new Map([[PALMER.code, [{ area: "attackingMidfield", role: "number10", stars: 4 }]]]) } });
+    await compare("Saka", "Palmer");
+    const suits = within(comparisonTable()).getByRole("rowheader", { name: columns.roleFit.long }).closest("tr")!;
+    expect(within(suits).getAllByRole("img")).toHaveLength(1);
+    await userEvent.click(within(panel()).getByRole("button", { name: scoutNamedWords("Saka") }));
+    expect(app.scouting.sendScout).toHaveBeenCalledWith(league.leagueId, SAKA.code);
   });
 
   it("a free agent is said to be one, and the manager's own player his", async () => {

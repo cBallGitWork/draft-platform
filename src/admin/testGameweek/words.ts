@@ -7,12 +7,11 @@ import type { TestGameweek } from "./seam";
 export const testGameweekTitle = "Play a gameweek";
 export const playWords = "Play the next gameweek";
 export const fullTimeWords = "Full time";
-export const playHint =
-  "Plays the next gameweek from start to finish in every league on this site: deadline, live scores, full time, auto-subs, table and bids. " +
-  "Each player scores what he did in the same gameweek last season, whoever his club plays, so a clean sheet may not match the score. It can't be undone.";
-export const playFirstHint = `Don't press ${nextDeadlineWords} first. A gameweek already under way can only be ended with ${fullTimeWords}.`;
-export const fullTimeHint =
-  "Ends every match in the gameweek under way, kicked off or not, on the whole site. A match with no score ends 0–0. Players keep the stats they have and get no new ones.";
+export const playHint = "Players score what they did in the same gameweek last season.";
+export const playAsked = { question: "Play the next gameweek in every league? It can't be undone.", yes: "Play it" };
+export const playFirstHint = `Don't press ${nextDeadlineWords} first. After that, only ${fullTimeWords} can end the gameweek.`;
+export const fullTimeHint = "Matches with no score end 0–0, and players get no more stats.";
+export const fullTimeAsked = { question: "End the gameweek under way in every league? It can't be undone.", yes: "End it" };
 
 /** The server's reason as a sentence, without the code around it: Convex puts the error's kind before
  *  it, and the lines it was thrown from under it. Nothing for no reason. */
@@ -31,5 +30,5 @@ export function testGameweekWords({ gameweek, how, state, recordedSeason, proble
   return `${name} is over. Real results won't change it.`;
 }
 /** What to do about one whose job died, which the server can't say. */
-export const ifStuckWords = ({ how }: TestGameweek) => `If that number sticks for a few minutes, press ${how === "fullTime" ? fullTimeWords : playWords} again.`;
-export const leaguesLeftWords = (names: readonly string[]) => `Something went wrong in: ${names.join(", ")}. The Convex logs say why.`;
+export const ifStuckWords = ({ how }: TestGameweek) => `Stuck for a few minutes? Press ${how === "fullTime" ? fullTimeWords : playWords} again.`;
+export const leaguesLeftWords = (names: readonly string[]) => `Failed in ${names.join(", ")}. Check the Convex logs.`;

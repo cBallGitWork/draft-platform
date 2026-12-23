@@ -20,9 +20,10 @@ import {
   TACKLES_WON,
 } from "../../convex/scoring/statKeys";
 import { runNameWords, type FirstRun } from "../myTeam/claims/words";
-import { AREA_PLAYER_WORDS, bottomBidsFirstWords, lastSeasonPointsColumn, placeWords, PLAYERS_TITLE, STAT_WORD, statNames, underSiteScoringWords } from "../shared/words";
+import { nextMatchesLong, nextMatchesShort } from "../myTeam/words";
+import { AREA_PLAYER_WORDS, bottomBidsFirstWords, freeAgentWords, lastSeasonPointsColumn, placeWords, PLAYERS_TITLE, STAT_WORD, statNames, underSiteScoringWords } from "../shared/words";
 import { afterLastMatchWords, gameweekShort, seasonShortWords, weekdayTimeWords } from "../shared/when/words";
-import type { HeldByFilter, Period } from "./seam";
+import type { HeldByFilter, ListedPlayer, Period } from "./seam";
 
 export { figureWords, noFigureWords } from "../shared/words";
 
@@ -116,19 +117,23 @@ export function onWaiversWords(firstRun: FirstRun, closed: boolean): string {
 const FIGURE_NAMES = { minutes: "Minutes", goals: "Goals", assists: "Assists", shotsOnTarget: "Shots on target" } as const;
 type Figure = keyof typeof FIGURE_NAMES;
 
+/** What his stars in a role are called (SPEC.md Glossary). */
+export const ROLE_FIT_HEAD = "Suits";
+
 /** The list's columns: a short head, and what it stands for (spec/14: dense tables use short codes,
  *  the full name on hover). */
 export const columns = {
   name: { short: "Player", long: "Player" },
   club: { short: "Club", long: "Club" },
   positions: { short: "Pos", long: "Positions" },
+  nextMatches: { short: nextMatchesShort, long: nextMatchesLong },
   owner: { short: "Status", long: "Who owns him, or when bids on him settle" },
   minutes: { short: "Mins", long: `${FIGURE_NAMES.minutes} this season` },
   seasonPoints: { short: "Pts", long: `Season points ${underSiteScoringWords}` },
   goals: { short: "G", long: `${FIGURE_NAMES.goals} this season` },
   assists: { short: "A", long: `${FIGURE_NAMES.assists} this season` },
   shotsOnTarget: { short: "SOT", long: `${FIGURE_NAMES.shotsOnTarget} this season` },
-  roleFit: { short: "Suits", long: "Suits" },
+  roleFit: { short: ROLE_FIT_HEAD, long: ROLE_FIT_HEAD },
 } as const;
 
 /** The heads of the figures that follow the list's period, as its hover says them: over the last
@@ -214,16 +219,18 @@ export function seasonColumns(lastSeason: number | null) {
   };
 }
 
-/** Why a figure isn't there yet (shared/words.ts), and Suits waits on role stars and scouts
- *  (spec/19, Role stars). */
+/** Why a figure isn't there yet (shared/words.ts), and what shows a man's Suits stars. */
 export { noSeasonPointsWords } from "../shared/words";
 export const noPeriodPointsWords = "No points yet in these gameweeks.";
-export const noRoleFitYetWords = "Nothing here until stars and scouts are in.";
+export { suitsHiddenWords } from "../shared/words";
 
 /** Two players side by side (spec/19, The players list); "with your player" when the second is the
  *  manager's own at the first's position (the approved picture). */
 export const COMPARE_TITLE = "Compare";
 export const COMPARE_YOURS_TITLE = "Compare with your player";
+/** Who holds a player, as plain words: HeldBy's, for a head whose ink is its own. */
+export const heldByWords = ({ ownerTeamName, onWaivers }: Pick<ListedPlayer, "ownerTeamName" | "onWaivers">, closed: boolean) =>
+  onWaivers === null ? (ownerTeamName ?? freeAgentWords) : onWaiversWords(onWaivers.firstRun, closed);
 /** After a player's name in Compare's head: the manager's own. */
 export const yoursWords = "yours";
 export { TOTAL_WORDS as totalWords } from "../shared/words";

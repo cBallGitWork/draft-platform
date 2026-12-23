@@ -796,6 +796,13 @@
           ]
         },
         {
+          "indexDescriptor": "by_droppedAt_and_availability",
+          "fields": [
+            "droppedAt",
+            "availability"
+          ]
+        },
+        {
           "indexDescriptor": "by_competition",
           "fields": [
             "competition"

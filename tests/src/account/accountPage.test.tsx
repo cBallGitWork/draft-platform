@@ -1,13 +1,15 @@
 // A manager's Account page (spec/25): reached from the top bar beside Sign out (S25.1), where he
 // changes his one display name (S25.2); the server's refusals (S25.3) show as it words them; and he
 // switches the on the clock and waiver results emails off or on (S25.4); and he deletes his account
-// after two are you sures (S25.8), unless he still runs a league (S25.10).
+// after two are you sures (S25.8), unless he still runs a league (S25.10), which the page says
+// before he tries.
 
-import { screen } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { displayNameRefusals } from "../../../convex/signIn/displayNameWords";
 import { ACCOUNT_PATH } from "../../../src/account/paths";
+import type { Session } from "../../../src/signIn/seam";
 import type { SwitchableEmail } from "../../../convex/signIn/emailSwitches";
 import { deleteAccountRefusals } from "../../../convex/signIn/accountWords";
 import { emailChangeRefusals } from "../../../convex/signIn/emailChangeWords";
@@ -21,6 +23,9 @@ import {
   displayNameLabel,
   emailSwitchWords,
   emailsTitle,
+  displayNameHint,
+  otherEmailsWords,
+  youTitle,
   linkSentWords,
   nameSavedWords,
   newEmailLabel,
@@ -31,7 +36,7 @@ import {
 import { TABLE_PATH } from "../../../src/frame/menu";
 import { signOutWords } from "../../../src/frame/words";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
-import { manager, newcomer, openApp } from "../../support/src/shell.harness";
+import { adminSeeing, coCommissioned, commissioned, league, manager, managerIn, miniBeta, newcomer, openApp, withNoPart } from "../../support/src/shell.harness";
 
 const nameBox = () => screen.getByRole("textbox", { name: displayNameLabel });
 
@@ -52,6 +57,18 @@ describe("S25.1: the Account page, from the top bar beside Sign out", () => {
   });
 });
 
+describe("the approved picture: You, Emails and Delete account, each a panel of its own", () => {
+  it("names the three under the page's title, and says every other email always comes", async () => {
+    openApp(ACCOUNT_PATH, manager);
+    await screen.findByRole("heading", { level: 1, name: ACCOUNT_TITLE });
+    const panels = [youTitle, emailsTitle, deleteAccountWords.title].map((name) => screen.getByRole("region", { name }));
+    expect(within(panels[0]).getByRole("textbox", { name: displayNameLabel })).toBeTruthy();
+    expect(within(panels[0]).getByText(manager.email)).toBeTruthy();
+    expect(within(panels[1]).getByText(otherEmailsWords)).toBeTruthy();
+    expect(within(panels[2]).getByRole("button", { name: deleteAccountWords.open })).toBeTruthy();
+  });
+});
+
 describe("S25.2: he changes his one display name there", () => {
   it("the box holds his name, and Save sends what he typed and says it's saved", async () => {
     const app = openApp(ACCOUNT_PATH, manager);
@@ -61,6 +78,7 @@ describe("S25.2: he changes his one display name there", () => {
     await userEvent.click(screen.getByRole("button", { name: saveNameWords }));
     expect(app.auth.changeDisplayName).toHaveBeenCalledWith("Gaffer");
     expect(screen.getByText(nameSavedWords).getAttribute("role")).toBe("status");
+    expect(screen.queryByText(displayNameHint)).toBeNull();
   });
 
   it("S25.3: a name the server refuses says why, and nothing is said saved", async () => {
@@ -75,12 +93,12 @@ describe("S25.2: he changes his one display name there", () => {
 });
 
 describe("S25.4: a switch each for on the clock and waiver results", () => {
-  const tick = (kind: SwitchableEmail) => screen.getByRole("checkbox", { name: emailSwitchWords[kind] }) as HTMLInputElement;
+  const tick = (kind: SwitchableEmail) => screen.getByRole("checkbox", { name: `${emailSwitchWords[kind].name} ${emailSwitchWords[kind].what}` }) as HTMLInputElement;
   const ticks = () => [tick("onTheClock").checked, tick("waiverResults").checked];
 
   it("both are ticked to start, and unticking one switches that email off", async () => {
     const app = openApp(ACCOUNT_PATH, manager);
-    await screen.findByRole("group", { name: emailsTitle });
+    await screen.findByRole("region", { name: emailsTitle });
     expect(ticks()).toEqual([true, true]);
     await userEvent.click(tick("onTheClock"));
     expect(app.auth.switchEmail).toHaveBeenCalledWith("onTheClock", false);
@@ -89,7 +107,7 @@ describe("S25.4: a switch each for on the clock and waiver results", () => {
 
   it("one he switched off shows unticked, and ticking it switches it back on", async () => {
     const app = openApp(ACCOUNT_PATH, { ...manager, emailsOff: ["waiverResults"] });
-    await screen.findByRole("group", { name: emailsTitle });
+    await screen.findByRole("region", { name: emailsTitle });
     expect(ticks()).toEqual([true, false]);
     await userEvent.click(tick("waiverResults"));
     expect(app.auth.switchEmail).toHaveBeenCalledWith("waiverResults", true);
@@ -99,7 +117,7 @@ describe("S25.4: a switch each for on the clock and waiver results", () => {
   it("a switch that fails says so and stays as it was", async () => {
     const app = openApp(ACCOUNT_PATH, manager);
     app.auth.switchEmail.mockResolvedValue(switchFailedWords);
-    await screen.findByRole("group", { name: emailsTitle });
+    await screen.findByRole("region", { name: emailsTitle });
     await userEvent.click(tick("onTheClock"));
     expect(await screen.findByText(switchFailedWords)).toBeTruthy();
     expect(ticks()).toEqual([true, true]);
@@ -119,6 +137,16 @@ describe("S25.5: he changes his email there, a link going to the new one (S25.6)
     await asksFor("new@example.com");
     expect(app.auth.changeEmail).toHaveBeenCalledWith("new@example.com");
     expect(screen.getByText(linkSentWords("new@example.com")).getAttribute("role")).toBe("status");
+  });
+
+  it("S25.5 Change email opens the box and closes it again, asking for nothing", async () => {
+    const app = openApp(ACCOUNT_PATH, manager);
+    const change = await screen.findByRole("button", { name: changeEmailWords });
+    await userEvent.click(change);
+    expect(change.getAttribute("aria-expanded")).toBe("true");
+    await userEvent.click(change);
+    expect(screen.queryByLabelText(newEmailLabel)).toBeNull();
+    expect(app.auth.changeEmail).not.toHaveBeenCalled();
   });
 
   it("S25.6 an address the server refuses says why, and no link is said sent", async () => {
@@ -172,6 +200,25 @@ describe("S25.8: deleting the account takes two are you sures, then signs him ou
     expect(app.auth.signOut).toHaveBeenCalledTimes(1);
   });
 
+  it("each question takes the focus as it is asked, and No gives it back to Delete account", async () => {
+    openApp(ACCOUNT_PATH, manager);
+    await openDelete();
+    expect(document.activeElement).toBe(screen.getByRole("alertdialog", { name: deleteAccountWords.first.question }));
+    await press(deleteAccountWords.first.yes);
+    expect(document.activeElement).toBe(screen.getByRole("alertdialog", { name: deleteAccountWords.second.question }));
+    await press(deleteAccountWords.second.no);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: deleteAccountWords.open }));
+  });
+
+  it("a double-click on Yes doesn't answer the second question too", async () => {
+    const app = openApp(ACCOUNT_PATH, manager);
+    await openDelete();
+    await press(deleteAccountWords.first.yes);
+    fireEvent.click(screen.getByRole("button", { name: deleteAccountWords.second.yes }), { detail: 2 });
+    expect(app.auth.deleteAccount).not.toHaveBeenCalled();
+    expect(screen.getByText(deleteAccountWords.second.question)).toBeTruthy();
+  });
+
   it("No at the first leaves the account", async () => {
     const app = openApp(ACCOUNT_PATH, manager);
     await openDelete();
@@ -189,6 +236,41 @@ describe("S25.8: deleting the account takes two are you sures, then signs him ou
     expect(screen.queryByText(deleteAccountWords.second.question)).toBeNull();
     expect(app.auth.deleteAccount).not.toHaveBeenCalled();
     expect(app.auth.signOut).not.toHaveBeenCalled();
+  });
+});
+
+describe("S25.10: a manager who runs a league is told why he can't delete before he tries", () => {
+  /** The greyed button's reason, as a screen reader hears it, having pressed it to no effect. */
+  async function reasonGreyed(session: Session) {
+    const app = openApp(ACCOUNT_PATH, session);
+    const button = await screen.findByRole("button", { name: deleteAccountWords.open });
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    await userEvent.click(button);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.queryByText(deleteAccountWords.what)).toBeNull();
+    expect(app.auth.deleteAccount).not.toHaveBeenCalled();
+    return document.getElementById(button.getAttribute("aria-describedby")!)?.textContent;
+  }
+
+  it("S25.10 a commissioner is told to make someone else commissioner of each league he runs", async () => {
+    expect(await reasonGreyed(managerIn(commissioned, miniBeta))).toBe(deleteAccountRefusals.commissioner([league.name, miniBeta.name]));
+  });
+
+  it("S25.10 a co-commissioner is told to step down", async () => {
+    expect(await reasonGreyed(managerIn(coCommissioned))).toBe(deleteAccountRefusals.stillRunning([league.name]));
+  });
+
+  it("S25.10 S01.1 so is the manager running a league with no commissioner yet", async () => {
+    expect(await reasonGreyed(managerIn({ ...league, commissionerEmail: null, settingUp: true }))).toBe(deleteAccountRefusals.stillRunning([league.name]));
+  });
+
+  it("S25.10 with a league of each kind, he is told once, naming them all", async () => {
+    expect(await reasonGreyed(managerIn(coCommissioned, miniBeta))).toBe(deleteAccountRefusals.stillRunning([league.name, miniBeta.name]));
+  });
+
+  it("S25.10 the admin, with no part in the leagues he can see, can delete", async () => {
+    openApp(ACCOUNT_PATH, adminSeeing(withNoPart(league)));
+    expect((await screen.findByRole("button", { name: deleteAccountWords.open })).hasAttribute("aria-disabled")).toBe(false);
   });
 });
 

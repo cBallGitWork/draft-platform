@@ -1,6 +1,7 @@
 # Account
 
-Route: none yet. The Account page (`src/account/`), opened from Account beside Sign out in the top bar (`spec/25`, S25.1).
+Route: `/account`, opened from Account beside Sign out in the top bar (`spec/25`, S25.1), checked on
+`/account?preview=manager` and `/account?preview=commissioner`.
 
 ## The pictures
 

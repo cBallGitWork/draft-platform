@@ -10,7 +10,7 @@ import { LISTED_FORMATIONS } from "../../../convex/guide/formationEntries";
 import { TABLE_PATH } from "../../../src/frame/menu";
 import { GUIDE_PATH } from "../../../src/guide/paths";
 import type { GuideSection } from "../../../src/guide/seam";
-import { GUIDE_TITLE, goneWords, guideLinkWords, hitsWords, presetsFoldWords, searchPlaceholder, sectionsTitle } from "../../../src/guide/words";
+import { GUIDE_TITLE, goneWords, guideLinkWords, hitsWords, noHitsWords, presetsFoldWords, searchPlaceholder, sectionsTitle } from "../../../src/guide/words";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
 import { settingsPath } from "../../../src/leagueSettings/paths";
 import { SETTINGS_TITLE } from "../../../src/leagueSettings/words";
@@ -108,9 +108,38 @@ describe("searching", () => {
     const left = sectionsPanel();
     expect(within(left).getByRole("status").textContent).toBe(hitsWords(3, false));
     expect(within(left).getAllByRole("link").map((link) => link.textContent)).toEqual(["MatchdayProvisional points", "MatchdayAuto-subs", "The basicsThe table"]);
-    await userEvent.click(within(left).getAllByRole("link")[0]);
+    await userEvent.click(within(left).getAllByRole("link")[1]);
+    expect(new URLSearchParams(app.search()).get("entry")).toBe(entryId("Auto-subs"));
+    expect(within(entryPanel("Auto-subs")).getByText("A bench player comes on.")).toBeTruthy();
+  });
+
+  it("S23.10: a search opens its first hit, marked, keeps the typing in the box, and clearing it leaves that entry open in its section", async () => {
+    const app = openApp(GUIDE_PATH, manager, { guide });
+    const box = await screen.findByRole("searchbox", { name: searchPlaceholder });
+    await userEvent.type(box, "prov");
     expect(new URLSearchParams(app.search()).get("entry")).toBe(entryId("Provisional points"));
     expect(within(entryPanel("Provisional points")).getByText("A total is provisional until every match locks.")).toBeTruthy();
+    expect(within(sectionsPanel()).getAllByRole("link").map((link) => link.getAttribute("aria-current"))).toEqual(["page", null, null]);
+    expect(document.activeElement).toBe(box);
+    await userEvent.clear(box);
+    expect(within(sectionsPanel()).getByRole("link", { name: "Provisional points" }).getAttribute("aria-current")).toBe("page");
+  });
+
+  it("S23.10: a search that finds nothing leaves the entry he was reading open", async () => {
+    openApp(`${GUIDE_PATH}?entry=${entryId("Auto-subs")}`, manager, { guide });
+    await userEvent.type(await screen.findByRole("searchbox", { name: searchPlaceholder }), "zz");
+    expect(within(sectionsPanel()).getByRole("status").textContent).toBe(noHitsWords);
+    expect(entryPanel("Auto-subs")).toBeTruthy();
+  });
+
+  it("S23.20: a title is found from the start of a word only", async () => {
+    openApp(GUIDE_PATH, manager, { guide });
+    const box = await screen.findByRole("searchbox", { name: searchPlaceholder });
+    await userEvent.type(box, "oints");
+    expect(within(sectionsPanel()).queryByRole("link")).toBeNull();
+    await userEvent.clear(box);
+    await userEvent.type(box, "points");
+    expect(within(sectionsPanel()).getAllByRole("link").map((link) => link.textContent)).toEqual(["MatchdayProvisional points"]);
   });
 });
 

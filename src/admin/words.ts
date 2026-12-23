@@ -2,15 +2,9 @@
 // server refused a change reaches the screen as is.
 
 import type { Availability } from "../../convex/shared/playerAvailability";
-import type { FeedState } from "../../convex/admin/feedState";
-import { feedNameOf } from "../../convex/shared/feedSchedule";
 import { FEEDBACK_TITLE } from "../feedback/words";
-import { LOCALE } from "../../convex/shared/moments";
-import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../convex/shared/time";
 import { confirmDeleteWords } from "../shared/controls/words";
-import { versusWords } from "../shared/match/words";
 import { AVAILABILITY_WORDS } from "../shared/words";
-import { whenWords } from "../shared/when/words";
 export { searchingWords } from "../shared/words";
 
 export const ADMIN_TITLE = "Admin dashboard";
@@ -35,71 +29,13 @@ export const tabWaitingLabel = (tab: string, count: number) => `${tab} ${count} 
 
 export const approveWords = "Approve";
 
-// The feeds page (#35; spec/15 The admin).
-
-export const feedsLoadingWords = "Loading the feeds…";
-export const feedsTitle = "Feeds";
-export const feedsHint = "A late or failing feed needs you. Nothing else warns you when one stops.";
-export const feedColumns = {
-  feed: { short: "Feed", long: "Feed, and where it comes from" },
-  arrived: { short: "Last arrived", long: "When it last brought data" },
-  state: { short: "State", long: "Whether it's on time" },
-} as const;
-/** A feed's row's name and source: a Sportmonks feed's with its competition's name (#1414). */
-export const feedNameWords = feedNameOf;
-export const feedStateWords: Record<FeedState, string> = {
-  fine: "On time",
-  betweenSeasons: "Between seasons",
-  late: "Late",
-  failing: "Failing",
-  notRunningYet: "Not running yet",
-};
-export const neverWords = "Never";
-
-const relative = new Intl.RelativeTimeFormat(LOCALE, { numeric: "auto" });
-/** From how long ago a time is said in days rather than hours. */
-const DAYS_FROM_MS = 2 * DAY_MS;
-/** How long before `now` a time was, in its largest whole unit: "3 minutes ago", "yesterday". */
-export const agoWords = (at: number, now: number) => {
-  const since = at - now;
-  if (-since < HOUR_MS) return relative.format(Math.trunc(since / MINUTE_MS), "minute");
-  if (-since < DAYS_FROM_MS) return relative.format(Math.trunc(since / HOUR_MS), "hour");
-  return relative.format(Math.trunc(since / DAY_MS), "day");
-};
-export const lastErrorWords = (at: number) => `Last error, ${whenWords(at)}:`;
-
-/** A match by its clubs' names, or null while the football sync holds no such match. */
-type MatchName = { home: string; away: string } | null;
-
-/** A match by its clubs, or by FPL's code for it while the football sync holds no such match. */
-export const matchWords = (match: MatchName, fixtureCode: number) =>
-  match === null ? `Match ${fixtureCode}` : `${match.home} ${versusWords} ${match.away}`;
-
-export const behindTitle = "Scoring behind";
-export const noneBehindWords = "No match is behind. Every one had all its stats in time.";
-export const behindWords = (count: number, more: boolean) => ({
-  figure: more ? `${count}+` : `${count}`,
-  after: ` ${count === 1 && !more ? "match is" : "matches are"} still not final after the correction window. A feed is missing a player's stats, so the points can't lock.`,
-});
-export const fullTimeWords = (at: number) => `Full time ${whenWords(at)}`;
-
-export const correctionsTitle = "Corrections after the lock";
-export const correctionsHint = "A feed changed a stat after the match's points locked. The points didn't change.";
-export const noCorrectionsWords = "No stat has changed after a lock in the last 7 days.";
-export const moreCorrectionsWords = (shown: number) => `Showing the newest ${shown}.`;
-const playerWords = (player: string | null, playerCode: number) => player ?? `Player ${playerCode}`;
-/** A correction's heading: whose stat, in which match. */
-export const correctionOfWords = (player: string | null, playerCode: number, match: MatchName, fixtureCode: number) =>
-  `${playerWords(player, playerCode)}, ${matchWords(match, fixtureCode)}`;
-export const changeWords = ({ stat, locked, sent }: { stat: string; locked: number; sent: number }) => `${stat}: locked at ${locked}, sent ${sent}`;
-export const seenWords = (at: number) => `Seen ${whenWords(at)}`;
-
 /** The Feedback tab (#357): what managers sent from the top bar. */
 export const feedbackListTitle = "Feedback from managers";
 export const feedbackLoadingWords = "Loading the feedback…";
 export const noFeedbackWords = "No feedback yet.";
-/** Past the newest the list shows, said as the late corrections say it. */
-export const moreFeedbackWords = moreCorrectionsWords;
+/** Past the newest a list shows. */
+export const newestShownWords = (shown: number) => `Showing the newest ${shown}.`;
+export const moreFeedbackWords = newestShownWords;
 /** A message's own controls (#395, S15.7): mark it read, or delete it after a yes. */
 export const feedbackWords = {
   read: "Read",
@@ -108,7 +44,7 @@ export const feedbackWords = {
   markReadLabel: (from: string) => `Mark read: ${from}'s feedback`,
   remove: "Delete",
   removeLabel: (from: string) => `Delete ${from}'s feedback`,
-  confirm: (from: string) => `Delete this feedback from ${from}? It can't be undone.`,
+  confirm: (from: string) => `Delete ${from}'s feedback? It can't be undone.`,
   ...confirmDeleteWords,
 };
 
@@ -130,7 +66,7 @@ export const FEED_CHOICE = "feed";
 export const availabilityChoiceLabel = "Availability";
 export const availabilityChoiceWords = (choice: Availability | typeof FEED_CHOICE) => (choice === FEED_CHOICE ? "The feed" : AVAILABILITY_WORDS[choice]);
 /** What it changes (spec/06, spec/09): our own availability, the same in every league. */
-export const autoTeamReadsWords = "Away mode reads this in every league.";
+export const autoTeamReadsWords = "Away mode uses this in every league.";
 /** A player's row button: his name and club, as it shows them (WCAG 2.5.3; S12.14), then what it does. */
 export const pickPlayerLabel = (name: string, club: string) => `${name} ${club}: open his availability`;
 

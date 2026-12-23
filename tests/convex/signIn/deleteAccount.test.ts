@@ -47,7 +47,7 @@ describe("deleting an account", () => {
   test("is refused for a commissioner, naming every league he runs (S25.10)", async () => {
     await adminCreatesLeague(t, 4, SECOND_LEAGUE);
 
-    await expectRefused(deleteAccount(t, COMMISSIONER), deleteAccountRefusals.stillRunning([LEAGUE_NAME, SECOND_LEAGUE]));
+    await expectRefused(deleteAccount(t, COMMISSIONER), deleteAccountRefusals.commissioner([LEAGUE_NAME, SECOND_LEAGUE]));
     expect(await signInRows(t, COMMISSIONER)).toEqual({ user: true, sessions: 0 });
   });
 
@@ -56,6 +56,14 @@ describe("deleting an account", () => {
 
     await expectRefused(deleteAccount(t, ANN), deleteAccountRefusals.stillRunning([LEAGUE_NAME]));
     expect((await managersOf(t, leagueId))[0].managerEmail).toBe(ANN);
+  });
+
+  test("is refused for a commissioner of one and co-commissioner of another, naming both once (S25.10)", async () => {
+    const other = await adminCreatesLeague(t, 4, SECOND_LEAGUE);
+    await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.leagues.nameCoCommissioner, { leagueId: other, email: ANN });
+    await t.run((ctx) => ctx.db.patch("leagues", leagueId, { commissionerEmail: ANN }));
+
+    await expectRefused(deleteAccount(t, ANN), deleteAccountRefusals.stillRunning([LEAGUE_NAME, SECOND_LEAGUE]));
   });
 
   test("takes a manager in two leagues off both teams, each left to the auto team and filed as leaving (S25.9)", async () => {

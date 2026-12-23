@@ -4,6 +4,7 @@ import { useChoiceAmong } from "../../shared/useChoiceAmong";
 import { useLastLoaded } from "../../shared/useLastLoaded";
 import { noneFoundWords } from "../../shared/words";
 import { ColumnHeads, DESK_ONLY_CELL } from "../../ui/ColumnHeads";
+import { ConfirmButton } from "../../ui/ConfirmButton";
 import { Loading, PAGE_STACK, PANEL_BODY, Panel, PanelNote, Problem } from "../../ui/Panel";
 import { subTabClasses } from "../../ui/SectionTabs";
 import { CommissionerAsks } from "../CommissionerAsksPanel";
@@ -16,6 +17,7 @@ import { PlayerPanel } from "./PlayerPanel";
 import { rowOf, WAITING_KINDS, waitingRows, type PlayerRow, type WaitingKind } from "./waitingRows";
 import {
   allWords,
+  approveClubAsked,
   approveClubWords,
   clubLabel,
   clubTitle,
@@ -155,10 +157,11 @@ function ApproveClub({ queue, waiting, seam }: { queue: PositionsQueue; waiting:
     .map((club) => ({ ...club, count: new Set(approvable.filter((row) => row.clubCode === club.code).map((row) => row.code)).size }))
     .sort((a, b) => b.count - a.count);
   const [clubCode, choose] = useChoiceAmong(clubs.map((club) => club.code));
+  const chosen = clubs.find((club) => club.code === clubCode);
   return (
     <Panel title={clubTitle}>
       <div className={PANEL_BODY}>
-        <span className="flex items-center gap-2">
+        <span className="flex flex-wrap items-center gap-2">
           <select aria-label={clubLabel} value={clubCode} onChange={(event) => choose(Number(event.target.value))} className="text-box min-w-0 flex-1">
             {clubs.map((club) => (
               <option key={club.code} value={club.code}>
@@ -166,14 +169,16 @@ function ApproveClub({ queue, waiting, seam }: { queue: PositionsQueue; waiting:
               </option>
             ))}
           </select>
-          <button
-            type="button"
-            disabled={change.busy || clubCode === undefined}
-            onClick={() => clubCode !== undefined && void change.run(() => seam.approveClub(clubCode))}
-            className="secondary-action"
-          >
-            {approveClubWords}
-          </button>
+          {chosen && (
+            <ConfirmButton
+              key={chosen.code}
+              label={approveClubWords}
+              asked={approveClubAsked(chosen.name)}
+              disabled={change.busy}
+              onYes={() => void change.run(() => seam.approveClub(chosen.code))}
+              plain
+            />
+          )}
         </span>
         <Problem problem={change.problem} />
       </div>

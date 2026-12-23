@@ -13,6 +13,7 @@ import { OverridePoints } from "./OverridePoints";
 import type { PlayerCard, PlayerCardSeam } from "./seam";
 import { ScoutReport } from "./ScoutReport";
 import { Season, usePricedAt } from "./SeasonPanel";
+import { Suits } from "./Suits";
 import {
   CAPTAIN_TITLE,
   captainLabel,
@@ -30,9 +31,6 @@ import {
   noNewsWords,
   noSuchPlayerWords,
   PLAYER_TITLE,
-  ROLE_FIT_TITLE,
-  roleFitLabel,
-  roleFitShown,
 } from "./words";
 
 /** A player's card (spec/12, The player card), its own page, for anyone in the league, laid out to
@@ -65,11 +63,7 @@ function Card({ league, runs, card, opensOn, seam }: { league: LeagueSummary; ru
       <div className="grid items-start gap-2 lg:grid-cols-card">
         <div className="flex flex-col gap-2">
           <News card={card} />
-          <Panel title={ROLE_FIT_TITLE}>
-            <div className="p-3">
-              <Placeholder label={roleFitLabel} className="h-24 w-full" written={roleFitShown} />
-            </div>
-          </Panel>
+          <Suits leagueId={league.leagueId} playerCode={card.code} seam={seam} />
         </div>
         <div className="flex min-w-0 flex-col gap-2">
           <Season card={card} pricedAt={pricedAt} selected={selected?.fixtureCode ?? null} select={pick} />
