@@ -61,7 +61,8 @@ Each starts `https://api.sportmonks.com/v3/football`.
 - Times are UTC. A postponed match keeps its old date until it has a new one.
 - Commentary comes in two styles: Opta's fixed words, and loose ones that differ line by line. Of this
   season's 160 played matches, 157 were loose when loaded on staging on 23 Dec 2026 (counted from the
-  comments of `/fixtures/multi`, 16,505 lines); 2024/25 and 2025/26 are looser still.
+  comments of `/fixtures/multi`, 16,505 lines). 2024/25 and 2025/26 are looser still: loaded the same day, 15,310 of their lines
+  went unread by this season's words, and 795 with their own.
   `sportmonksCommentLines.ts` reads the first, `sportmonksLooseLines.ts` the second. A line neither
   can read is named in the log. Not every goal's line is marked `is_goal`.
 - To see a match as Sportmonks sent it, on staging:

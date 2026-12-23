@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { internalAction } from "../../_generated/server";
 import { getData, readSportmonksPayloads, sportmonksToken } from "./sportmonks";
-import { liveFixturesUrl, SPORTMONKS_TOKEN_ENV } from "./sportmonksUrls";
+import { liveFixturesUrl, MULTI_FIXTURES_MAX, SPORTMONKS_TOKEN_ENV } from "./sportmonksUrls";
 import type { RawFixture } from "./sportmonksRaw";
 import { SM_STATE } from "./sportmonksIds";
 
@@ -39,6 +39,7 @@ export const matches = internalAction({
   args: { ids: v.array(v.number()) },
   returns: v.any(),
   handler: async (_ctx, { ids }) => {
+    if (ids.length > MULTI_FIXTURES_MAX) throw new Error(`At most ${MULTI_FIXTURES_MAX} matches can be read at once, not ${ids.length}`);
     const token = sportmonksToken();
     if (token === null) throw new Error(`${SPORTMONKS_TOKEN_ENV} is not set on this deployment`);
     return (await getData<RawFixture[]>(liveFixturesUrl(ids), token)).data;
