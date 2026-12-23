@@ -1,12 +1,10 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { londonOffset } from "../../../convex/shared/moments";
 import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
 import { claimRefusals } from "../../../convex/waivers/waiverClaims";
 import { dropRefusals } from "../../../convex/waivers/waivers";
 import { WAIVER_MS } from "../../../convex/waivers/waiverLimits";
-import { DATE_DAYS } from "../../../convex/waivers/waiverTimes";
 import { playerLeaves } from "../../support/convex/draftLists.harness";
 import { changeRules, HELD_FIRST_RULES, rulesWith } from "../../support/convex/leagueRules.harness";
 import { actingAs, adminCreatesLeague, COMMISSIONER, eventsIn, TEST_LEAGUE_TEAMS, type TestConvex, ANN, BOB, TEAM_1 } from "../../support/convex/leagues.harness";
@@ -14,7 +12,7 @@ import { displayNameOf } from "../../../convex/mail/letterWords";
 import { holdPlayers, nameOf, passNextDeadline, SQUAD, squadMoves } from "../../support/convex/lineupSquad.harness";
 import { cardActionOf, waiversOf } from "../../support/convex/screenReads.harness";
 import { expectRefused } from "../../support/convex/test.harness";
-import { NEXT, waiverLeague, type WaiverLeague } from "../../support/convex/waivers.harness";
+import { NEXT, runTimeAt, waiverLeague, type WaiverLeague } from "../../support/convex/waivers.harness";
 import { teamNumbered } from "../../../convex/leagues/teams";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 
@@ -290,9 +288,7 @@ describe("the player card's action (#1200)", () => {
     await holdPlayers(t, [FREE_AGENT]);
     // An hour after the deadline, days before the times in force would next run.
     const newRun = deadline + HOUR_MS;
-    const ukClock = new Date(newRun + londonOffset(newRun));
-    const newRuns = [{ day: DATE_DAYS[ukClock.getUTCDay()], hour: ukClock.getUTCHours(), minute: ukClock.getUTCMinutes() }];
-    await changeRules(t, leagueId, rulesWith({ waivers: { ...HELD_FIRST_RULES.waivers, runs: newRuns } }));
+    await changeRules(t, leagueId, rulesWith({ waivers: { ...HELD_FIRST_RULES.waivers, runs: [runTimeAt(newRun)] } }));
 
     // Before the deadline the runs are those managers were shown.
     expect(await actionOn(BOB, FREE_AGENT)).toMatchObject({ kind: "claim", firstRun: { at: firstRun, skippedIf: null } });

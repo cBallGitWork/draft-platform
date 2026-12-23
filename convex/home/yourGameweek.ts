@@ -5,14 +5,15 @@ import { flagOf, playerFlagShape, type PlayerFlag } from "../shared/playerAvaila
 import { lineupInGameweek } from "../lineup/lineups";
 import { namedMan } from "../matchup/matchupShape";
 import { byPitchOrder, heldCell } from "../lineup/pitch";
-import { waiverRulesShape } from "../rules/leagueRulesShape";
-import { rulesInForceNow } from "../rules/rulesHistory";
+import type { LeagueDeadlines } from "../gameweeks/deadline";
+import type { SeasonRules } from "../rules/rulesHistory";
 import { scoreOf, scoreOnly } from "../football/matchScores";
 import { clubRecord, scoreRead } from "../schema";
 import { byKickoff, gameweekFixtures } from "../shared/fixtures";
 import { clubsByCode, playerByCode } from "../shared/players";
 import { heldOrNot, squadOf } from "../squads/squadPlace";
 import { claimsOf } from "../waivers/waiverClaims";
+import { runTimes, runTimesOf } from "../waivers/waiverClock";
 
 // League home's panels on the reader's own team (#1976; Craig, 13 Nov 2026, on #1976): the deadline
 // strip's Your lineup and Claims close, Your squad news, and the Premier League's gameweek with his
@@ -56,8 +57,11 @@ export const yourGameweek = v.object({
   /** His lineup in this gameweek: null with no gameweek; `set` false while he has none saved, else
    *  its flagged starters in the pitch's order. */
   lineup: v.union(v.null(), v.object({ set: v.boolean(), flagged: v.array(flaggedStarter) })),
-  /** The league's waiver run times, which the screen finds the next of at its minute. */
-  waiverRuns: waiverRulesShape.fields.runs,
+  /** The league's waiver run times in force, those a change brings in later and the deadlines that
+   *  bring them in, which the screen finds the next run of at its minute (runsAhead.ts's `nextRunAt`). */
+  waiverRuns: runTimes.fields.runs,
+  laterWaiverRuns: runTimes.fields.laterRuns,
+  deadlines: runTimes.fields.gameweeks,
   /** His claims waiting on a run. */
   claims: v.number(),
   /** This gameweek's matches with one of his players or his opponent's, by kickoff; none with no
@@ -80,19 +84,24 @@ async function heldSquad(ctx: QueryCtx, teamId: Id<"teams">): Promise<HeldPlayer
   return (await heldOrNot(ctx, await squadOf(ctx, teamId))).held.map(({ player }) => player);
 }
 
-/** League home's panels on `team`, in `current`, this gameweek, when there is one. */
+/** League home's panels on `team`, in `current`, this gameweek, when there is one, with the league's
+ *  `season` rules and `deadlines` read. */
 export async function yourGameweekOf(
   ctx: QueryCtx,
   leagueId: Id<"leagues">,
   team: Doc<"teams">,
   current: ThisGameweek | undefined,
+  season: SeasonRules,
+  deadlines: LeagueDeadlines,
 ): Promise<YourGameweek> {
   const squad = await Promise.all((await heldSquad(ctx, team._id)).map((player) => withFlag(ctx, player)));
+  const { runs, laterRuns, gameweeks } = await runTimesOf(ctx, leagueId, season, deadlines);
   return {
     squadNews: squad.flatMap(flaggedOf),
     lineup: current === undefined ? null : await lineupOf(ctx, leagueId, team._id, current.gameweek, squad),
-    // The run times in force, as the run reads them: a change saved mid-gameweek shows from its deadline (S03.11).
-    waiverRuns: (await rulesInForceNow(ctx, leagueId)).waivers.runs,
+    waiverRuns: runs,
+    laterWaiverRuns: laterRuns,
+    deadlines: gameweeks,
     claims: (await claimsOf(ctx, leagueId, team._id)).length,
     premierLeague: current === undefined ? [] : await premierLeagueOf(ctx, current, squad.map(({ player }) => player)),
   };
