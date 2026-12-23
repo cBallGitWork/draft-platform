@@ -91,6 +91,8 @@ Feature 6 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
 - Left where he stands, he doesn't stop the manager saving other changes: "Other changes still
   save, for that gameweek only: he can change bench order, roles and other swaps until the next
   deadline; after that the player must be moved" (Craig, 11 Nov 2026, on #1589). `S06.7`
+- If it was his only position, he counts as not playing instead ([S05.71](05-tactics.md);
+  Craig, 23 Dec 2026). `S06.15`
 
 ## Availability
 

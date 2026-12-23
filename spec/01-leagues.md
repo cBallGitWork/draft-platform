@@ -18,6 +18,9 @@ From the grill on #2634 (Craig, 18 Nov 2026).
   as commissioner until the draft starts, setting the draft date, the rules and the order; then
   the role ends and the settings lock ("FPL Draft's"; "draft date etc would be set by comish
   though"). `S01.1`
+- If the manager who set it up leaves before the draft, or is removed, those powers end at once. He
+  can hand the role to someone else first (Craig, 23 Dec 2026: "yes" to Claude's recommendation).
+  `S01.11`
 - With no commissioner, the commissioner's letters and Home's to-do list go to every manager in the
   league, with a button to ask to be commissioner. The letters also go to the manager who set the
   league up, even with no team ("Yes, send them too", 19 Nov 2026, on #2724). A job only a

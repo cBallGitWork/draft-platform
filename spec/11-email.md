@@ -8,3 +8,6 @@ Feature 11 of [SPEC.md](../SPEC.md). Only Craig's answers.
   deleted (24 Oct 2026).
 - "On the clock" is sent only when the pick clock is long (over 10 minutes): in a live draft
   managers are on the draft page.
+- Waiver results: one email per waiver run, only to managers who had a bid in it, listing what they
+  won and lost (Craig, 23 Dec 2026, on #3234: "yes" to Claude's recommendation). A manager can
+  switch it off (`S25.4`). `S11.1`
