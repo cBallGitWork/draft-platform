@@ -1,4 +1,5 @@
 import { v, type Infer } from "convex/values";
+import { flagOf, playerFlagShape } from "../shared/playerAvailability";
 import { query } from "../_generated/server";
 import { cardLinesIn } from "../positions/playerLines";
 import { positionListFrom } from "../positions/playerPositions";
@@ -21,8 +22,8 @@ import { pointsPositions, shownSeasonPoints } from "./shownSeasonPoints";
 // finished Premier League gameweeks, the same five for every row, as Scouting's last 4 or 6 are
 // (period.ts), and his season's starts and minutes. Before the season's first match, the points,
 // the five gameweeks and the starts and minutes are all last season's, so a row agrees with itself
-// (Craig, 12 Nov 2026). The doubt chip is the screen's greyed placeholder where FPL holds a doubt
-// about him, as My Team's is, so a row carries FPL's chance he plays.
+// (Craig, 12 Nov 2026). The doubt chip is the screen's greyed placeholder for a man out or doubtful, as
+// My Team's is, so a row carries his availability (spec/06).
 
 /** How many finished gameweeks a row shows his points in (`S18.8`). */
 const CLUB_FORM_GAMEWEEKS = 5;
@@ -49,8 +50,8 @@ const squadPlayer = v.object({
   lastGameweeks: v.array(v.union(v.number(), v.null())),
   starts: v.number(),
   minutes: v.number(),
-  /** FPL's chance he plays in the next round, in percent; null while it has no doubt about him. */
-  chanceOfPlaying: v.union(v.number(), v.null()),
+  /** Whether he can play, and why not. */
+  ...playerFlagShape.fields,
 });
 export type SquadPlayer = Infer<typeof squadPlayer>;
 
@@ -80,10 +81,10 @@ export const ofClub = query({
     const club = await findClubByCode(ctx, clubCode);
     if (club === null || !isCurrent(club)) return null;
     const players = await currentScoutingPlayersAt(ctx, clubCode);
-    const chanceOf = new Map((await currentPlayersAt(ctx, clubCode)).map((player) => [player.code, player.chanceOfPlaying ?? null]));
+    const flags = new Map(await Promise.all((await currentPlayersAt(ctx, clubCode)).map(async (player) => [player.code, await flagOf(ctx, player)] as const)));
     const codes = players.map(({ code }) => code);
     const ownerOf = await ownersIn(ctx, leagueId);
-    const onWaiversOf = await onWaiversIn(ctx, leagueId);
+    const onWaiversOf = await onWaiversIn(ctx, leagueId, ownerOf);
     const how = await howPositionsCount(ctx, leagueId);
     const { lastSeason, pointsOf } = await shownSeasonPoints(ctx, leagueId, codes);
     const season = await newestSeasonWithTotals(ctx);
@@ -108,12 +109,12 @@ export const ofClub = query({
         positions,
         group: squadGroupOf(positions),
         ownerTeamName: ownerOf.get(player.code) ?? null,
-        onWaivers: onWaiversOf.has(player.code),
+        onWaivers: onWaiversOf(player.code) !== null,
         seasonPoints: pointsOf(player.code, pricedAt, line),
         lastGameweeks: pointsIn.map((of) => of(player.code, pricedAt, line)),
         starts: totals[STARTS_STAT] ?? 0,
         minutes: totals[MINUTES_STAT] ?? 0,
-        chanceOfPlaying: chanceOf.get(player.code) ?? null,
+        ...(flags.get(player.code) ?? { availability: "available", availabilityReason: null }),
       };
     };
     const appearancesOf = new Map(players.map((player) => [player.code, player.totals?.season === season ? (player.totals.stats.appearances ?? 0) : 0]));

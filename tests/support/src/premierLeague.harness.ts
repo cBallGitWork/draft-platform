@@ -24,7 +24,7 @@ export const plMatch = (
   kickoff,
   home,
   away,
-  score: score === null ? null : { state: "upcoming", homeGoals: null, awayGoals: null, minutes: null, clockLabel: null, ...score },
+  score: score === null ? null : { state: "upcoming", homeGoals: null, awayGoals: null, minutes: null, ...score },
 });
 
 /** What the fake server holds: how many gameweeks the season has (PL_GAMEWEEKS unless said), each

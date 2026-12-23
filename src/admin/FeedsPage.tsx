@@ -41,7 +41,6 @@ const stateClasses: Record<FeedState, string> = {
   late: NEEDS_YOU_CLASSES,
   failing: NEEDS_YOU_CLASSES,
   notRunningYet: "text-muted",
-  notScheduled: "text-muted",
 };
 
 /** The dashboard's feeds tab (#35; spec/15 The admin): when each feed last brought data and

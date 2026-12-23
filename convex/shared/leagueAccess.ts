@@ -42,6 +42,7 @@ export const refusals = {
   draftStarted: "The league's draft has started, so no new team can join.",
   notVacated: "That team already has a manager.",
   noManager: "That team has no manager.",
+  otherManager: "That team has a different manager now, so nobody was removed.",
   notEmail: (typed: string) => `"${typed}" isn't an email address.`,
   alreadyManager: (email: string) => `${email} already runs a team in this league.`,
   alreadyCommissioner: (email: string) => `${email} is already this league's commissioner.`,

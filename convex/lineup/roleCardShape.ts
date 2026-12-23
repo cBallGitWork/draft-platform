@@ -39,7 +39,8 @@ const cardMatch = v.object({
   gameweek: v.union(v.number(), v.null()),
   /** The season by the year it starts, for one of last season's; null for this season's. */
   pastSeason: v.union(v.number(), v.null()),
-  /** Who he played and whether at home; null for last season's, whose copy holds neither. */
+  /** Who he played and whether at home; null for last season's, which the card
+   *  shows as "Last season" alone. */
   opponent: v.union(v.object({ club: clubRecord, home: v.boolean() }), v.null()),
   minutes: v.number(),
   /** His base points at the slot: what he did, with no role (SPEC.md, base points). */

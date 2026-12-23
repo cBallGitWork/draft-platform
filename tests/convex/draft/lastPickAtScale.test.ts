@@ -4,7 +4,7 @@ import { PICK_GAP_MS } from "../../../convex/draft/draftClock";
 import { MOST_TEAMS } from "../../../convex/leagues/leagueLimits";
 import { MOST_IN_SQUAD } from "../../../convex/leagues/leagueLimits";
 import { SECOND_MS } from "../../../convex/shared/time";
-import { insertClubs, insertPlayers, type Club, type HeldPlayer } from "../../support/convex/footballRows.harness";
+import { insertClubs, insertPlayers, type Club, type HeldPlayer, insertSeasonPoints } from "../../support/convex/footballRows.harness";
 import { changeEveryRules, HELD_FIRST_RULES, NO_AREA_MINIMUMS } from "../../support/convex/leagueRules.harness";
 import { actingAs, COMMISSIONER, managersNamed, freshLeague } from "../../support/convex/leagues.harness";
 import { clockRunsTo, ROWS_TO_THE_CAP } from "../../support/convex/test.harness";
@@ -37,7 +37,7 @@ test(
     await t.run(async (ctx) => {
       await insertClubs(ctx, CLUBS);
       await insertPlayers(ctx, players);
-      for (const [index, { code }] of players.entries()) await ctx.db.insert("pastSeasonPoints", { season: 2025, playerCode: code, points: { CM: index } });
+      for (const [index, { code }] of players.entries()) await insertSeasonPoints(ctx, 2025, code, { CM: index });
     });
     await changeEveryRules(t, leagueId, (rules) => ({
       ...rules,

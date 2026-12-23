@@ -1,12 +1,14 @@
 import { v, type Infer } from "convex/values";
+import type { Doc } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
 import { turnsInHour } from "../gameweeks/hourAnswers";
-import { lastSeasonCopied, pastRowsOf } from "../pastSeasons/pastSeasonPoints";
 import { inForceAt, setOf, siteScoringByGameweek, siteVersions } from "../scoring/siteVersions";
+import { fixtureByCode, heldFixturesSeason } from "../shared/fixtures";
 import { managerOf } from "../shared/leagueAccess";
 import { clubsByCode, playerByCode } from "../shared/players";
 import { isWhole, MINUTES_STAT, statValue } from "../stats/matchRecords";
-import { seasonRecords } from "../stats/seasonRecords";
+import { lastPricedSeason } from "../stats/seasonPoints";
+import { playerRecords, seasonRecords } from "../stats/seasonRecords";
 import { cardSet } from "../playerCard/cardPoints";
 import { cardLinesIn } from "../positions/playerLines";
 import { heldPositionsOf } from "./lineupPlayers";
@@ -56,12 +58,13 @@ export const forSlot = query({
 
 /** His newest ROLE_CARD_MATCHES matches played, cameos included, newest first: this season's
  *  final ones (locked or complete, his whole record in), at whichever club, then last season's
- *  copied matches to fill, still to be given the set in force. */
+ *  matches to fill, still to be given the set in force. */
 async function lastMatchesPlayed(ctx: QueryCtx, playerCode: number): Promise<{ thisSeason: MatchToPrice[]; past: Omit<MatchToPrice, "set">[] }> {
   const setIn = await siteScoringByGameweek(ctx);
   const clubs = clubsByCode(ctx);
   const currentClub = (await playerByCode(ctx, playerCode))?.clubCode ?? null;
-  const played = (await seasonRecords(ctx, playerCode))
+  const heldSeason = await heldFixturesSeason(ctx);
+  const played = (heldSeason === null ? [] : await seasonRecords(ctx, playerCode, heldSeason))
     .filter(({ record }) => record.state !== "provisional" && isWhole(record) && (statValue(record, MINUTES_STAT) ?? 0) > 0)
     .toSorted((one, other) => (other.fixture.kickoff ?? 0) - (one.fixture.kickoff ?? 0))
     .slice(0, ROLE_CARD_MATCHES);
@@ -74,11 +77,15 @@ async function lastMatchesPlayed(ctx: QueryCtx, playerCode: number): Promise<{ t
     thisSeason.push({ stats: record.stats, set: setIn(gameweek), gameweek, pastSeason: null, opponent });
   }
   if (thisSeason.length === ROLE_CARD_MATCHES) return { thisSeason, past: [] };
-  const season = await lastSeasonCopied(ctx);
+  const season = await lastPricedSeason(ctx);
   if (season === null) return { thisSeason, past: [] };
-  const past = (await pastRowsOf(ctx, season, playerCode))
-    .flatMap(({ match }) => (match !== null && (match.stats[MINUTES_STAT] ?? 0) > 0 ? [match] : []))
-    .toSorted((one, other) => other.kickoff - one.kickoff)
-    .slice(0, ROLE_CARD_MATCHES - thisSeason.length);
+  const past = (await datedRecords(ctx, playerCode, season)).slice(0, ROLE_CARD_MATCHES - thisSeason.length);
   return { thisSeason, past: past.map(({ stats }) => ({ stats, gameweek: null, pastSeason: season, opponent: null })) };
+}
+
+/** His records in a past season he got minutes in, newest first. */
+async function datedRecords(ctx: QueryCtx, playerCode: number, season: number): Promise<Doc<"playerMatchStats">[]> {
+  const played = (await playerRecords(ctx, playerCode, season)).filter((record) => (statValue(record, MINUTES_STAT) ?? 0) > 0);
+  const dated = await Promise.all(played.map(async (record) => ({ record, kickoff: (await fixtureByCode(ctx, record.fixtureCode))?.kickoff ?? 0 })));
+  return dated.toSorted((one, other) => other.kickoff - one.kickoff).map(({ record }) => record);
 }

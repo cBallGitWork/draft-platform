@@ -5,6 +5,8 @@ import { positionedIn } from "../positions/playerLines";
 import { playerPositionsNow } from "../positions/playerPositions";
 import { ASSISTS, CLEAN_SHEETS, GOALS } from "../scoring/statKeys";
 import { memberOf, runnerOf } from "../shared/leagueAccess";
+import { lastSeasonPoints } from "../stats/lastSeason";
+import { lastPricedSeason } from "../stats/seasonPoints";
 import { newestSeasonWithTotals, seasonTotals } from "../stats/seasonStats";
 import type { Stats } from "../stats/statTotals";
 import { autoPickOrder } from "./autoPickOrder";
@@ -13,7 +15,6 @@ import { everyPlayerNow, pickableIn, withAPosition } from "./undrafted";
 import { draftRanking } from "./draftRanking";
 import { notLegal } from "./legalPlayers";
 import { draftOf, picksLeftOf, turnNow, type Turn } from "./draftRow";
-import { lastPricedSeason, lastSeasonPoints } from "../pastSeasons/lastSeasonPoints";
 
 // The draft room's players list's figures (spec/04, The draft room; #1099). The list itself is
 // Scouting's (../scouting/playersList.ts); beside it:
@@ -63,6 +64,10 @@ async function greyedFor(ctx: QueryCtx, leagueId: Id<"leagues">, teamOf: (turn: 
   if (draft === null || started === undefined || turn === null) return [];
   const teamId = teamOf(turn);
   const picksLeft = await picksLeftOf(ctx, draft, started, teamId);
+  // Only a club maximum or an area minimum greys a player for a team with a pick left, so with
+  // neither set, as in the first rules, no player is read.
+  const { maxPerClub, minimumByArea } = started.squad;
+  if (picksLeft >= 1 && maxPerClub === null && minimumByArea === null) return [];
   const players = await everyPlayerNow(ctx);
   const lookup = await playerPositionsNow(ctx, leagueId);
   const pickable = await pickableIn(ctx, leagueId, await positionedIn(ctx, leagueId, lookup), players);

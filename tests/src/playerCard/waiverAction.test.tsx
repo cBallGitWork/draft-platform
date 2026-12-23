@@ -13,9 +13,11 @@ import {
   bidOrderWords,
   claimWords,
   confirmDropWords,
+  dropNobodyWords,
   dropWords,
   keepWords,
   pickUpWords,
+  undraftedHeldWords,
   whoGoesLabel,
   withdrawWords,
 } from "../../../src/playerCard/words";
@@ -65,6 +67,13 @@ describe("a player in the manager's squad", () => {
     await userEvent.click(screen.getByRole("button", { name: dropWords }));
     expect(await screen.findByText(dropRefusals.locked)).toBeTruthy();
   });
+});
+
+it("S08.38: a player nobody drafted, still waiting to go on waivers, says bids aren't open yet, with no button to sign or bid", async () => {
+  openCard(RICE, withAction(RICE.code, { kind: "held" }));
+  expect(await screen.findByText(undraftedHeldWords(RICE.name))).toBeTruthy();
+  for (const name of [pickUpWords, claimWords]) expect(screen.queryByRole("button", { name })).toBeNull();
+  expect(screen.queryByLabelText(whoGoesLabel)).toBeNull();
 });
 
 describe("a player on waivers", () => {
@@ -140,6 +149,16 @@ describe("a free agent", () => {
     app.becomes({ ...manager });
     await userEvent.click(await screen.findByRole("button", { name: pickUpWords }));
     expect(app.playerCard.waiverChanges.pickUp).toHaveBeenCalledWith(league.leagueId, RICE.code, null);
+  });
+
+  it("names nobody to go once the one chosen has left the squad, as the box then shows", async () => {
+    const app = openCard(RICE, withAction(RICE.code, { kind: "pickUp", squad: SQUAD }));
+    await userEvent.selectOptions(await screen.findByLabelText(whoGoesLabel), "Wissa");
+
+    app.playerCard.showActions(new Map([[RICE.code, { kind: "pickUp", squad: SQUAD.filter(({ playerName }) => playerName !== "Wissa") }]]));
+    expect(screen.getByLabelText<HTMLSelectElement>(whoGoesLabel).selectedOptions[0]?.text).toBe(dropNobodyWords);
+    await userEvent.click(screen.getByRole("button", { name: pickUpWords }));
+    expect(app.playerCard.waiverChanges.pickUp).toHaveBeenCalledExactlyOnceWith(league.leagueId, RICE.code, null);
   });
 });
 

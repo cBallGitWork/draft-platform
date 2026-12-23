@@ -15,7 +15,7 @@ const testedRole = v.object({
   offTarget: v.boolean(),
 });
 
-/** A role scoring a stat the past seasons weren't copied with: "not tested", naming those stats,
+/** A role scoring a stat Sportmonks never sent for the past seasons: "not tested", naming those stats,
  *  with no average and no flag (Craig, 7 Nov 2026, on #843: "a"). */
 const notTestedRole = v.object({ role: v.string(), slot: v.string(), target: v.number(), missing: v.array(v.string()) });
 
@@ -26,9 +26,9 @@ export type LabRole = Infer<typeof labRoleShape>;
  *  real XIs in a shape that allows it, null with none, and how many XIs that was. */
 const testedInstruction = v.object({ instruction: v.string(), xis: v.number(), average: v.union(v.number(), v.null()) });
 
-/** A team instruction scoring a stat the past seasons weren't copied with: "not tested", naming
+/** A team instruction scoring a stat Sportmonks never sent for the past seasons: "not tested", naming
  *  those stats (S14.13). On a report kept before #1541's averages every instruction is one, its
- *  `missing` empty where every stat was copied. */
+ *  `missing` empty where every stat was held. */
 const notTestedInstruction = v.object({ instruction: v.string(), missing: v.array(v.string()) });
 
 const labInstructionShape = v.union(testedInstruction, notTestedInstruction);
@@ -38,8 +38,8 @@ export const labReportShape = v.object({
   /** The past seasons it ran on, oldest first, each the year it starts. */
   seasons: v.array(v.number()),
   /** Past starters whose match gives no position the pitch has (spec/14 S14.25): how many, and the
-   *  first NO_POSITION_NAMED by name, club and kickoff, the club absent on a row copied before
-   *  #1541. Each is given no position, so his club's XI is short. Absent on a report kept before. */
+   *  first NO_POSITION_NAMED by name, club and kickoff, the club absent on some reports kept
+   *  before S20.40. Each is given no position, so his club's XI is short. Absent on a report kept before. */
   noPosition: v.optional(
     v.object({
       count: v.number(),

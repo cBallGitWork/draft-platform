@@ -38,7 +38,7 @@ export function AutoTeamSwitch({ league, seam }: { league: LeagueSummary; seam: 
         {autoTeamStateWords(autoTeam)} <span aria-hidden="true">{menuGlyph}</span>
       </button>
       {open && (
-        <div id={panelId} className="absolute top-full right-0 z-10 w-auto-team-panel bg-panel-solid font-normal text-fact shadow-bevel-panel">
+        <div id={panelId} data-ink="light" className="absolute top-full right-0 z-10 w-auto-team-panel bg-panel-solid font-normal text-fact shadow-bevel-panel">
           <AutoTeamPanel league={league} seam={seam} autoTeam={autoTeam} close={() => setOpen(false)} />
         </div>
       )}

@@ -112,7 +112,7 @@ export const NOT_IN_SPORTMONKS: readonly string[] = [
   "creativity", "cross_not_claimed", "crosses_18yard", "crosses_18yardplus", "dangerous_play", "defensive_contribution",
   "dive_catch", "dive_save", "diving_save", "draws", "effective_blocked_cross", "effective_clearance",
   "effective_head_clearance", "expected_assists", "expected_goal_involvements", "expected_goals_conceded", "final_third_entries",
-  "final_third_entries_open_play", "foul_throw_in", "fouled_final_third", "freekick_cross", "fwd_pass", "game_started",
+  "final_third_entries_open_play", "foul_throw_in", "fouled_final_third", "freekick_cross", "fwd_pass", "game_started", // literal-ok: a name in a list of them, not a key read here
   "gk_smother", "goal_assist_deadball", "goal_assist_intentional", "goal_assist_openplay", "goal_assist_setplay",
   "goal_fastbreak", "goal_kicks", "goals_conceded_ibox", "goals_conceded_obox", "goals_openplay", "hand_ball", "head_clearance",
   "head_pass", "ict_index", "influence", "interception_won", "interceptions_in_box", "keeper_pick_up", "keeper_throws",

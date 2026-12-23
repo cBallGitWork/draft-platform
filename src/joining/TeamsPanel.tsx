@@ -13,8 +13,9 @@ export function TeamsPanel({ page, joining }: { page: InvitesPageData; joining: 
   return (
     <Panel title={teamsWords.title}>
       <ul aria-label={teamsWords.title}>
+        {/* Keyed by its manager too, so a question asked about one closes once the team has another. */}
         {page.teams.map((team) => (
-          <TeamRow key={team.teamId} team={team} page={page} joining={joining} />
+          <TeamRow key={`${team.teamId} ${team.managerEmail}`} team={team} page={page} joining={joining} />
         ))}
       </ul>
     </Panel>
@@ -26,8 +27,8 @@ function TeamRow({ team, page, joining }: { team: Team; page: InvitesPageData; j
   const { busy, problem, run } = useChange();
   const { managerEmail } = team;
 
-  async function remove() {
-    if (await run(() => joining.removeManager(page.leagueId, team.teamId))) setConfirming(false);
+  async function remove(asked: string) {
+    if (await run(() => joining.removeManager(page.leagueId, team.teamId, asked))) setConfirming(false);
   }
 
   return (
@@ -44,7 +45,7 @@ function TeamRow({ team, page, joining }: { team: Team; page: InvitesPageData; j
             yes={teamsWords.yes}
             no={teamsWords.no}
             busy={busy}
-            onYes={() => void remove()}
+            onYes={() => void remove(managerEmail)}
             onNo={() => setConfirming(false)}
           />
         ) : (

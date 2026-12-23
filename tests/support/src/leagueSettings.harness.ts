@@ -12,6 +12,7 @@ import { CHANGES_FROM } from "./scoring.harness";
 import type { PendingClaim, WaiversView } from "../../../src/myTeam/claims/seam";
 import { NO_WAIVERS } from "./myTeam.harness";
 import { PL_GAMEWEEKS } from "../convex/footballRows.harness";
+import { serverStore } from "./serverStore";
 import type { TradeInReview } from "../../../convex/trades/reviewScreen";
 
 /** The rules row the fake server's settings are from. */
@@ -65,7 +66,7 @@ export function fakeLeagueSettings({
   presetNames = FIRST_RULES.presets.map(({ name }) => name),
   tradesInReview = [],
 }: LeagueSettingsData = {}) {
-  const draft: DraftStart = { startsAt: null, started: false, rounds: null, teams: TEAMS_IN_ORDER.length, ...draftStart };
+  const draft = serverStore<DraftStart>({ startsAt: null, started: false, rounds: null, teams: TEAMS_IN_ORDER.length, ...draftStart });
   return {
     useSettings: vi.fn<LeagueSettingsSeam["useSettings"]>(() => (loading ? undefined : { ...view, seasonGameweeks: PL_GAMEWEEKS, presetNames })),
     save: vi.fn<LeagueSettingsSeam["save"]>(async () => CHANGES_FROM),
@@ -76,7 +77,9 @@ export function fakeLeagueSettings({
     useScoringStart: vi.fn<LeagueSettingsSeam["useScoringStart"]>(() => scoringStart),
     setScoringStart: vi.fn<LeagueSettingsSeam["setScoringStart"]>(async () => null),
     useGameweeks: vi.fn<LeagueSettingsSeam["useGameweeks"]>(() => gameweeks),
-    useDraftStart: vi.fn<LeagueSettingsSeam["useDraftStart"]>(() => draft),
+    useDraftStart: vi.fn<LeagueSettingsSeam["useDraftStart"]>(() => draft.use((held) => held)),
+    /** A co-commissioner sets the draft's date, or clears it with null, while the screen is open. */
+    showDraftStartsAt: (startsAt: number | null) => draft.set({ ...draft.get(), startsAt }),
     setDraftStart: vi.fn<LeagueSettingsSeam["setDraftStart"]>(async () => null),
     useWaivers: vi.fn<LeagueSettingsSeam["useWaivers"]>(() => waivers),
     usePendingClaims: vi.fn<LeagueSettingsSeam["usePendingClaims"]>(() => (claimsLoading ? undefined : claims)),

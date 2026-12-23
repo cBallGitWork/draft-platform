@@ -5,9 +5,8 @@ import { positionsNow } from "../positions/playerPositions";
 import { isAdmin, memberOf, runnerOf, teamsOf } from "../shared/leagueAccess";
 import { clubsByCode } from "../shared/players";
 import { leagueOffers } from "./tradeClose";
-import { namedPicks, teamNameIn, tradedPlayer } from "./tradedPlayers";
+import { namedPicks, teamNameIn, termsShown, tradedPlayer } from "./tradedPlayers";
 import { votersAmong } from "./tradeReviewers";
-import { termsShown } from "./tradeScreen";
 import { isInTrade } from "./tradeWords";
 
 // The trades the caller reviews, for the Offers tab's To review group (#383; Craig, 10 Nov 2026):

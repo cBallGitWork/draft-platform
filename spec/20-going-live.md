@@ -114,37 +114,38 @@ fpl and prem, thats not scalable").
 - The 14-day paid trial starts only after #1391 has read a live Scottish match, on a Friday after
   the international break, so two weekends fall inside it. `S20.3`
 - During the trial, the Premier League runs on Sportmonks beside FPL for one gameweek, with every
-  player's points compared, before the switch. `S20.4`
-- The FPL and Premier League code is removed only after that comparison and the switch. `S20.5`
+  player's points compared, before the switch. Replaced by `S20.39`. `S20.4 withdrawn`
+- The FPL and Premier League code is removed only after that comparison and the switch.
+  Replaced by `S20.39`. `S20.5 withdrawn`
 - The terms check (#79) checks that Sportmonks' licence allows a public fantasy game, in place of
   FPL's and the Premier League's terms. `S20.6`
-- Players are keyed on Sportmonks' player id, with FPL's code kept only as a link to past seasons
-  (Craig, 9 Nov 2026, on #1196: "Player key: **Sportmonks' player id**, keeping FPL's code only as
-  a link for the Premier League backtests"; 12 Nov 2026, on #1423: "one player list keyed on
-  Sportmonks' id, with every past season converted to it once at the switch. FPL's old code stays
-  only as a note on the player"). Sportmonks "replaces everything" FPL gives, clubs and fixtures
-  as well (9 Nov 2026, on #1196), so clubs and matches move onto Sportmonks' ids too. `S20.34`
+- Players are keyed on Sportmonks' player id (Craig, 9 Nov 2026, on #1196: "Player key:
+  **Sportmonks' player id**"; 12 Nov 2026, on #1423: "one player list keyed on Sportmonks' id").
+  No FPL code is kept, not even as a note on the player (`S20.39`). Sportmonks "replaces
+  everything" FPL gives, clubs and fixtures as well (9 Nov 2026, on #1196), so clubs and matches
+  are on Sportmonks' ids too. `S20.34`
 - A new signing no link places is "Hidden until linked": he stays off the site until the admin
   links him. The switch is "Wait for every link": it lists every unlinked player still in saved
-  league data and doesn't finish until each is linked (Craig, 12 Nov 2026, on #1423). `S20.35`
+  league data and doesn't finish until each is linked (Craig, 12 Nov 2026, on #1423). Replaced by
+  `S20.39`. `S20.35 withdrawn`
 - A saved player no Premier League squad holds is looked up: Sportmonks' player search by his
   name, confirmed by his date of birth, at whatever club he is at now (Craig, 11 Dec 2026, on
-  #3426: "Look them up"). `S20.36`
-- For players, this replaces `S20.35`'s "Wait for every link": the switch goes ahead without a saved
-  player the lookup still can't place. He stays on the admin's unlinked list (`S14.38`), his saved
+  #3426: "Look them up"). Replaced by `S20.39`. `S20.36 withdrawn`
+- For players, in place of "Wait for every link": the switch goes ahead without a saved
+  player the lookup still can't place. He stays on the admin's unlinked list, his saved
   rows keep his name and show him as "left", he scores nothing, and nothing reads or keeps his FPL
   code (Craig, 11 Dec 2026, on #3426: "Look them up", and "stop worrying about fpl codes, for the
-  love of god we cant rely on fpl code, we dont need it now"). `S20.37`
+  love of god we cant rely on fpl code, we dont need it now"). Replaced by `S20.39`.
+  `S20.37 withdrawn`
 - Clubs and matches the same: neither switch waits on an FPL code. A club or match no link places
   stays on the admin's unlinked list, and the switch goes ahead without it, keeping none of its
   FPL code (Craig, 11 Dec 2026, on #3426: "Clubs and matches the same: none waits on an FPL
-  code"). `S20.38`
-
+  code"). Replaced by `S20.39`. `S20.38 withdrawn`
 - Start fresh: back up, empty every table that holds a player, club or match, and reload players,
   clubs, fixtures and this season's stats from Sportmonks, keyed on its ids from the start, with no
   FPL code kept (Craig, 12 Dec 2026: "why cant we start from scratch with assigning players with
-  sportsmonks", then "Start fresh"). This replaces `S20.4`, `S20.5`, `S20.35` to `S20.38` and
-  `S20.34`'s FPL-code note; #3445 withdraws them as it deletes their code and tests. `S20.39`
+  sportsmonks", then "Start fresh"). This replaces the comparison with FPL, the link to FPL's codes
+  and the switch onto Sportmonks' ids, the answers marked withdrawn above. `S20.39`
 - Past seasons are reloaded from Sportmonks the same way (Craig, 12 Dec 2026: "Reload from
   Sportmonks"). `S20.40`
 - The live site's test leagues are deleted in the fresh start (Craig, 12 Dec 2026: "Delete

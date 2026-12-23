@@ -16,11 +16,11 @@ import { Season, usePricedAt } from "./SeasonPanel";
 import {
   CAPTAIN_TITLE,
   captainLabel,
-  chanceWords,
   difficultyNotRatedWords,
   hintNotHeldLabel,
   hintNotHeldShown,
   loadingWords,
+  flagWords,
   NEWS_TITLE,
   newsNotesLabel,
   newsNotesShown,
@@ -36,7 +36,7 @@ import {
 } from "./words";
 
 /** A player's card (spec/12, The player card), its own page, for anyone in the league, laid out to
- *  its approved picture: his head across the top; down the left, FPL's news and his Suits stars; in the
+ *  its approved picture: his head across the top; down the left, whether he can play and his Suits stars; in the
  *  middle, this season's game log, his club's next fixtures and the club captain hint;
  *  down the right, the selected match's breakdown and his team's scout reports (#375). Whoever
  *  `runs` the league overrides a match's points from the breakdown (#32). */
@@ -90,10 +90,10 @@ function Card({ league, runs, card, opensOn, seam }: { league: LeagueSummary; ru
   );
 }
 
-/** FPL's news on him, which names his chance of playing itself, so the chance stands alone only
- *  without news; then his news notes (spec/21), a placeholder until the news job is built. */
+/** Whether he is out or doubtful, and why (S12.2); then his news notes (spec/21), a placeholder until
+ *  the news job is built. */
 function News({ card }: { card: PlayerCard }) {
-  const news = card.news ?? (card.chanceOfPlaying === null ? null : chanceWords(card.chanceOfPlaying));
+  const news = flagWords(card);
   return (
     <Panel title={NEWS_TITLE}>
       {news === null ? <PanelNote>{noNewsWords}</PanelNote> : <p className="px-3 py-2 text-event">{news}</p>}

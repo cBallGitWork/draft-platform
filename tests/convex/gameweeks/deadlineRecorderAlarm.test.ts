@@ -1,10 +1,11 @@
 import { describe, expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import { gameweekRefusals } from "../../../convex/gameweeks/leagueGameweeks";
-import { HOUR_MS } from "../../../convex/shared/time";
-import { syncWith } from "../../support/convex/footballSync.harness";
+import { kickoffOf } from "../../../convex/football/sportmonks/sportmonks";
+import { HOUR_MS, SECOND_MS } from "../../../convex/shared/time";
+import { syncWith } from "../../support/convex/seasonSync.harness";
 import { clockRunsTo, expectRefused, pendingJobs } from "../../support/convex/test.harness";
-import { recordedSeason } from "../../support/recorded/fpl.payloads";
+import { matchesOf, recordedKickoffs, seasonRounds } from "../../support/recorded/season.payloads";
 import {
   deadlineBefore,
   GAMEWEEK,
@@ -22,7 +23,7 @@ import {
 
 useDeadlineRecorderDeployment();
 
-// Between two football syncs, six hours apart, a deadline passes: each recording sets an alarm for
+// Between two six-hourly reads, six hours apart, a deadline passes: each recording sets an alarm for
 // the soonest deadline to come, so the gameweek is recorded as begun when it passes, not at the
 // next sync.
 describe("the alarm at the next deadline", () => {
@@ -32,8 +33,8 @@ describe("the alarm at the next deadline", () => {
   /** The first rules' soonest deadline still to come, from each gameweek's first kickoff. */
   const soonestToCome = () =>
     Math.min(
-      ...[...new Set(payloads.fixtures.flatMap((fixture) => (fixture.event === null ? [] : [fixture.event])))]
-        .map((gameweek) => deadlineBefore(kickoffsOf(gameweek)[0]))
+      ...seasonRounds(payloads)
+        .map(({ name }) => deadlineBefore(kickoffsOf(Number(name))[0]))
         .filter((deadline) => deadline > Date.now()),
     );
 
@@ -67,12 +68,11 @@ describe("the alarm at the next deadline", () => {
   test("a gameweek's opener moved an hour later cancels the alarm set for the old deadline: one is left pending, at the new one", async () => {
     const stale = soonestToCome();
     expect(await pendingAlarms()).toEqual([stale]);
-    const moved = recordedSeason();
-    const opener = moved.fixtures.find((fixture) => fixture.kickoff_time !== null && deadlineBefore(Date.parse(fixture.kickoff_time)) === stale)!;
-    opener.kickoff_time = new Date(Date.parse(opener.kickoff_time!) + HOUR_MS).toISOString();
-    const firstKickoff = Math.min(
-      ...moved.fixtures.flatMap((fixture) => (fixture.event === opener.event && fixture.kickoff_time !== null ? [Date.parse(fixture.kickoff_time)] : [])),
-    );
+    const moved = recordedKickoffs();
+    const round = seasonRounds(moved).find(({ fixtures }) => fixtures!.some((match) => deadlineBefore(kickoffOf(match)!) === stale))!;
+    const opener = round.fixtures!.find((match) => deadlineBefore(kickoffOf(match)!) === stale)!;
+    opener.starting_at_timestamp = (kickoffOf(opener)! + HOUR_MS) / SECOND_MS;
+    const firstKickoff = Math.min(...round.fixtures!.map((match) => kickoffOf(match)!));
     expect(deadlineBefore(firstKickoff)).toBeGreaterThan(stale);
 
     await syncWith(t, moved);
@@ -81,7 +81,7 @@ describe("the alarm at the next deadline", () => {
   });
 
   test("once no deadline is to come, no alarm is left pending", async () => {
-    const lastKickoff = Math.max(...payloads.fixtures.flatMap((fixture) => (fixture.kickoff_time === null ? [] : [Date.parse(fixture.kickoff_time)])));
+    const lastKickoff = Math.max(...matchesOf(payloads).map((match) => kickoffOf(match)!));
     vi.setSystemTime(lastKickoff);
     await recordPassed();
 

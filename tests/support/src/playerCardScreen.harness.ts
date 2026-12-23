@@ -90,8 +90,8 @@ export const SAKA: PlayerCard = {
   pricedAt: ["CAM", "W"],
   ownerTeamName: "Saka Potatoes",
   ownerTeamId: SAKA_POTATOES,
-  news: "Hamstring injury - 75% chance of playing",
-  chanceOfPlaying: 75,
+  availability: "out",
+  availabilityReason: "Hamstring Injury - Expected back 22 Nov",
   matches: [NOT_ARRIVED, PRICED],
   postponed: [],
   categories: LOG_CATEGORIES,
@@ -102,7 +102,7 @@ export const SAKA: PlayerCard = {
 };
 /** Saka priced at one position, so with no switch. */
 export const AT_ONE: PlayerCard = { ...SAKA, pricedAt: ["W"] };
-export const RICE: PlayerCard = { ...SAKA, code: 1002, name: "Rice", fullName: "Declan Rice", ownerTeamName: null, ownerTeamId: null, news: null, chanceOfPlaying: null, matches: [], nextFixtures: [] };
+export const RICE: PlayerCard = { ...SAKA, code: 1002, name: "Rice", fullName: "Declan Rice", ownerTeamName: null, ownerTeamId: null, availability: "available", availabilityReason: null, matches: [], nextFixtures: [] };
 export const HELD: PlayerCardData = { cards: [SAKA, RICE] };
 
 /** His card, opened on the match `match` names, as a league home name opens it (S12.37); on his

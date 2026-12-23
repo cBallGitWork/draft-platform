@@ -8,6 +8,7 @@ import { LeagueHeading } from "../leagues/LeagueLinks";
 import { playerCardPath } from "../playerCard/paths";
 import { useChange, type Changing } from "../shared/useChange";
 import { useChoiceAmong } from "../shared/useChoiceAmong";
+import { useJustChanged } from "../shared/useJustChanged";
 import { unheldNoticeWords, unheldPlayerWords } from "../shared/words";
 import type { FoundPlayer, SquadsSeam, SquadWithWarnings } from "./seam";
 import { Choice } from "../ui/Choice";
@@ -80,7 +81,8 @@ function FindPlayer({ league, seam, squads, change }: { league: LeagueSummary; s
   );
 }
 
-/** One player found: his team, or that he's free; a team to put him on, or move him to. */
+/** One player found: his team, or that he's free; a team to put him on, or move him to. The button
+ *  can't be pressed for a moment after his team changes, so a second press on Assign never moves him. */
 function FoundRow({
   league,
   seam,
@@ -97,6 +99,7 @@ function FoundRow({
   const others = squads.filter((squad) => squad.teamName !== player.teamName);
   const [teamId, choose] = useChoiceAmong(others.map((squad) => squad.teamId));
   const free = player.teamName === null;
+  const justPlaced = useJustChanged(player.teamName);
   function place() {
     if (teamId === undefined) return;
     void change.run(() => (free ? seam.assign(league.leagueId, player.code, teamId) : seam.move(league.leagueId, player.code, teamId)));
@@ -124,7 +127,7 @@ function FoundRow({
           </select>
           <button
             type="button"
-            disabled={change.busy}
+            disabled={change.busy || justPlaced}
             onClick={place}
             className="secondary-action"
             aria-label={free ? assignLabel(player.name) : moveLabel(player.name)}

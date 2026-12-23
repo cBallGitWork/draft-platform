@@ -1,6 +1,5 @@
-// useChoiceAmong: a picker's choice kept to one still on offer as its options change (the team an
-// invite is for, a team to move a player to, a position to give, a category to add, the match to
-// override).
+// useChoiceAmong: a picker's choice kept to one still on offer as its options change (a team to move
+// a player to, a position to give, a category to add, the match to override).
 
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";

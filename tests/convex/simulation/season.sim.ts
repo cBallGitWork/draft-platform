@@ -35,6 +35,7 @@ import {
 } from "../../support/convex/seasonSimulation.harness";
 import type { TestConvex } from "../../support/convex/test.harness";
 import { seededRandom } from "../../support/seededDraw";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 
 // The season simulation (#2132): `npm run simulate`, run by hand until a nightly job calls it
 // (#2185); never part of `npm test`, being minutes long. Six leagues, 80 teams, a whole season of 39 gameweeks on the
@@ -123,7 +124,7 @@ async function makeLeague(t: TestConvex, random: Random, index: number): Promise
 
 /** The full-time read of a match, as the match-stats sync writes it. */
 const fullTimeRead = (t: TestConvex, fixture: SeasonFixture, readAt: number, records: MatchRecord[]) =>
-  t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode: fixture.code, readAt, records });
+  t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode: fixture.code, competition: PREMIER_LEAGUE, readAt, records });
 
 /** Each team's stored points in the gameweek, by team. */
 async function storedIn(t: TestConvex, leagueId: Id<"leagues">, gameweek: number) {

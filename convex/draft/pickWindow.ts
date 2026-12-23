@@ -123,8 +123,9 @@ export const makeClockStart = internalMutation({
  *  lineup is saved as its picks left it (lineups.ts `saveFirstLineup`; #1040), the league's scoring
  *  start is set (scoringStart.ts `startAfterDraft`; #1097), the players nobody drafted go on waivers
  *  for the next run if its draft setting says so (#1197), in a job of their own so this stays clear
- *  of Convex's read limit (#1532), and the whole league is told the draft is over
- *  (draftLetters.ts), the commissioner too when the start moved. Does nothing while paused, once an
+ *  of Convex's read limit (#1532), nobody signing or bidding on one until it has run
+ *  (S08.38), and the whole league is told the draft is over (draftLetters.ts), the commissioner too
+ *  when the start moved. Does nothing while paused, once an
  *  undo has put a pick back on the clock, and once the league is gone. One that fails on an error
  *  pauses the draft, so a resume tries it again (draftClock.ts `orPause`; S04.36). */
 export const endDraft = internalMutation({
@@ -147,11 +148,10 @@ export const makeDraftEnd = internalMutation({
     const clock = draft?.clock;
     const now = Date.now();
     if (league === null || draft === null || clock?.closing !== true || clock.paused !== undefined || now < clock.startsAt) return null;
-    await ctx.db.patch("drafts", draft._id, { clock: undefined });
+    const toWaivers = (await draftRulesNow(ctx, leagueId)).undrafted === "waivers";
+    await ctx.db.patch("drafts", draft._id, { clock: undefined, ...(toWaivers && { undraftedDue: now }) });
     for (const drafted of await teamsOf(ctx, leagueId)) await saveFirstLineup(ctx, leagueId, drafted._id);
-    if ((await draftRulesNow(ctx, leagueId)).undrafted === "waivers") {
-      await ctx.scheduler.runAfter(0, internal.draft.undrafted.putUndraftedOnWaivers, { leagueId, claimableFrom: now });
-    }
+    if (toWaivers) await ctx.scheduler.runAfter(0, internal.draft.undrafted.putUndraftedOnWaivers, { leagueId, claimableFrom: now });
     const moved = await startAfterDraft(ctx, league, now);
     await tellDraftOver(ctx, league, clock.pick - 1);
     if (moved !== null) await tellScoringStartMoved(ctx, league, moved);

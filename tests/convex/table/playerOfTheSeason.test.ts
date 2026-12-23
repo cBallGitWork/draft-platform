@@ -117,7 +117,7 @@ test("S09.5, S14.2: an override counts where the player's record isn't whole, as
   // A live tick's record the full-time read left out: still not whole after the lock (#805).
   await league.t.run(async (ctx) => {
     const record = (await ctx.db.query("playerMatchStats").collect()).find(({ playerCode }) => playerCode === HULL_SCORER)!;
-    await ctx.db.patch("playerMatchStats", record._id, { arrived: { ...record.arrived, pl: false } });
+    await ctx.db.patch("playerMatchStats", record._id, { arrived: false });
   });
   await overridePoints(league, HULL_SCORER, 99);
 

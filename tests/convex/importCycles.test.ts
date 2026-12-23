@@ -141,7 +141,7 @@ test("the walk sees convex/'s files and their imports", () => {
   // values.ts is the scoring trio's leaf: it imports nothing, so the trio can't loop through it (#198).
   expect(graph.get("convex/scoring/values.ts")).toEqual([]);
   // schema.ts, not the schema/ folder, is what "../../schema" names from two folders down.
-  expect(resolve("convex/football/premierLeague/plTeamStats.ts", "../../schema", known)).toBe("convex/schema.ts");
+  expect(resolve("convex/football/sportmonks/sportmonksTeamStats.ts", "../../schema", known)).toBe("convex/schema.ts");
   expect(graph.get("convex/scoring/scoring.ts")).toContain("convex/scoring/scoringSet.ts");
   // The walk reaches every one of the scorer's files from a file that loads them, so a misspelt
   // name can't leave the check at the end passing on a file that doesn't exist.

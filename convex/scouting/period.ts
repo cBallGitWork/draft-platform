@@ -5,11 +5,8 @@ import { matchRecordsOf, statusOf } from "../stats/matchRecordReads";
 import type { StoredScoringSet } from "../scoring/scoringSetShape";
 import { siteScoringByGameweek, siteScoringInForce } from "../scoring/siteVersions";
 import { inTenths } from "../scoring/values";
-import { takeAllOrThrow } from "../shared/cappedRead";
-import { premierLeagueOnly } from "../shared/competitions";
-import { CURRENT_FIXTURES_MOST, heldFixturesSeason } from "../shared/fixtures";
+import { heldFixturesSeason, seasonFixtures } from "../shared/fixtures";
 import { groupedBy } from "../shared/groupedBy";
-import { seasonStartOf } from "../shared/time";
 import { matchPointsAt, pricedAtOf, type SeasonPointsOf } from "../stats/seasonPoints";
 import { countedStats, newestSeasonWithTotals, seasonTotals } from "../stats/seasonStats";
 import { addStats, type Stats } from "../stats/statTotals";
@@ -66,7 +63,7 @@ export async function lastGameweeksTotals(ctx: QueryCtx, count: number): Promise
 
 /** The last `count` finished gameweeks of `season`, newest first, each with its matches. */
 async function finishedGameweeks(ctx: QueryCtx, season: number, count: number): Promise<[number, Doc<"fixtures">[]][]> {
-  const fixtures = await seasonFixtures(ctx, season);
+  const fixtures = await countedFixtures(ctx, season);
   const newestFirst = [...groupedBy(fixtures, (fixture) => fixture.gameweek!)].toSorted(([one], [other]) => other - one);
   const finished: [number, Doc<"fixtures">[]][] = [];
   for (const gameweek of newestFirst) {
@@ -88,14 +85,8 @@ async function everyMatchRead(ctx: QueryCtx, fixtures: readonly Doc<"fixtures">[
 
 /** The season's matches with a kickoff and a gameweek: for the season the feed still sends, only
  *  the matches it sends; for an earlier one, every match held, as the feed sends none of them. */
-async function seasonFixtures(ctx: QueryCtx, season: number): Promise<Doc<"fixtures">[]> {
-  const from = seasonStartOf(season);
-  const to = seasonStartOf(season + 1);
-  const held = await takeAllOrThrow(
-    ctx.db.query("fixtures").withIndex("by_kickoff", (q) => q.gte("kickoff", from).lt("kickoff", to)).filter(premierLeagueOnly),
-    CURRENT_FIXTURES_MOST,
-    `More than ${CURRENT_FIXTURES_MOST} matches are held for the ${season} season, so the period would be cut short`,
-  );
+async function countedFixtures(ctx: QueryCtx, season: number): Promise<Doc<"fixtures">[]> {
+  const held = await seasonFixtures(ctx, season, "the period would be cut short");
   const sent = season === (await heldFixturesSeason(ctx));
   return held.filter((fixture) => fixture.gameweek !== null && (!sent || fixture.droppedAt === undefined));
 }

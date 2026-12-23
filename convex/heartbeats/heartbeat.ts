@@ -37,15 +37,12 @@ export function cronRunOff(trigger: string): boolean {
 
 /** Each timed job's check in Healthchecks, by its slug: the check Craig makes for it there. */
 export const CHECK_SLUGS = {
-  footballSync: "football-sync",
-  liveStatsTick: "live-stats-tick",
   lateStats: "late-stats",
   pruneRunLogs: "prune-run-logs",
   waiverRuns: "waiver-runs",
   tradeOffers: "trade-offers",
   sportmonksSync: "sportmonks-sync",
   sportmonksLiveTick: "sportmonks-live-tick",
-  positionsSync: "positions-sync",
   sportmonksPositions: "sportmonks-positions",
 } as const;
 export type Check = keyof typeof CHECK_SLUGS;

@@ -5,17 +5,19 @@
 import { expect, test, vi } from "vitest";
 import { internal } from "../../../../convex/_generated/api";
 import { sides } from "../../../../convex/football/sportmonks/sportmonks";
+import { blankGoalAssists } from "../../../../convex/football/sportmonks/sportmonksAssists";
 import { mapSportmonksMatch } from "../../../../convex/football/sportmonks/sportmonksMatch";
 import {
   halfTimeReached,
   sportmonksPlayerStats,
   WORKED_OUT,
-  withLastRead,
   type SportmonksMatchRead,
 } from "../../../../convex/football/sportmonks/sportmonksPlayerStats";
-import { SM_STATE, type RawFixture } from "../../../../convex/football/sportmonks/sportmonksRaw";
-import { SM_EVENT_TYPE } from "../../../../convex/football/sportmonks/sportmonksCommentary";
+import type { RawFixture } from "../../../../convex/football/sportmonks/sportmonksRaw";
+import { SM_EVENT_TYPE, SM_STATE } from "../../../../convex/football/sportmonks/sportmonksIds";
+import { isMatchComplete } from "../../../../convex/stats/matchRecords";
 import { freshConvex, silenceConsoleError } from "../../../support/convex/test.harness";
+import { FULL_STATS, recordedMatch } from "../../../support/recorded/gw6.payloads";
 import { SM, sportmonksLiveRead } from "../../../support/recorded/sportmonks.payloads";
 import { mcCowanSent, sync, ticks, useSportmonks } from "../../../support/convex/sportmonks.harness";
 import { recordOf } from "../../../support/convex/teamPoints.harness";
@@ -27,9 +29,15 @@ function oldFirm(stateId: number = SM_STATE.fullTime, change: (raw: RawFixture) 
   const raw = sportmonksLiveRead().data[0];
   raw.state_id = stateId;
   change(raw);
-  const { score, men, events } = mapSportmonksMatch(raw);
+  return readOf(raw, stateId);
+}
+
+/** `raw` as the mapper reads it. */
+function readOf(raw: RawFixture, stateId: number = SM_STATE.fullTime): SportmonksMatchRead {
+  const match = mapSportmonksMatch(raw);
+  const { score, men, events } = match;
   const { home, away } = sides(raw);
-  return { score, homeTeamId: home, awayTeamId: away, halfTime: halfTimeReached(stateId), men, events };
+  return { score, homeTeamId: home, awayTeamId: away, halfTime: halfTimeReached(stateId), men, events, ruledAssists: blankGoalAssists(match) };
 }
 
 /** A man's whole record; his stats alone come from `recordOf`. */
@@ -71,6 +79,12 @@ test("an unused substitute is stored, marked as not having played, with no stats
   };
   const mcCowan = sportmonksRecordOf(sportmonksPlayerStats(oldFirm(SM_STATE.fullTime, unused)), SM.mcCowan);
   expect(mcCowan).toMatchObject({ started: false, played: false, stats: {} });
+});
+
+test("S24.15: a ruled assist is one more on Sportmonks' own count; a man it has sent no stats for is given none", () => {
+  const assists = (change: (raw: RawFixture) => void) => recordOf(sportmonksPlayerStats(oldFirm(SM_STATE.fullTime, change)), SM.mcCowan).assists;
+  expect(assists(mcCowanSent)).toBe(1);
+  expect(assists(() => {})).toBeUndefined();
 });
 
 test("at full time the winners win, the losers lose, and the winning goal is the one that put Celtic ahead for good", () => {
@@ -158,8 +172,7 @@ test("S07.7: a substitute on after a goal keeps his clean sheet once he has 60 m
 });
 
 test("a match is complete at full time once every man who played has sent his stats", () => {
-  expect(sportmonksPlayerStats(oldFirm(SM_STATE.fullTime, mcCowanSent)).map((record) => record.state)).toEqual(["complete", "complete", "complete", "complete"]);
-  expect(sportmonksPlayerStats(oldFirm(SM_STATE.secondHalf, mcCowanSent))[0].state).toBe("provisional");
+  expect(isMatchComplete(sportmonksPlayerStats(oldFirm(SM_STATE.fullTime, mcCowanSent)))).toBe(true);
 });
 
 test("a starter missing from lineups.details keeps the match provisional, as does a sub who came on with none", () => {
@@ -167,9 +180,9 @@ test("a starter missing from lineups.details keeps the match provisional, as doe
     mcCowanSent(raw);
     delete raw.lineups![0].details;
   });
-  expect(sportmonksPlayerStats(noKeeper).map((record) => record.state)).toEqual(["provisional", "provisional", "provisional", "provisional"]);
+  expect(isMatchComplete(sportmonksPlayerStats(noKeeper))).toBe(false);
   expect(sportmonksRecordOf(sportmonksPlayerStats(noKeeper), SM.schmeichel).arrived).toBe(false);
-  expect(sportmonksPlayerStats(oldFirm())[0].state).toBe("provisional");
+  expect(isMatchComplete(sportmonksPlayerStats(oldFirm()))).toBe(false);
 });
 
 test("a man sent twice in one match is one man, the later row winning (S07.13)", () => {
@@ -180,49 +193,6 @@ test("a man sent twice in one match is one man, the later row winning (S07.13)",
   const records = sportmonksPlayerStats(twice);
   expect(records.map((record) => record.playerCode)).toEqual([SM.schmeichel, SM.kyogo, SM.mcCowan, SM.tavernier]);
   expect(recordOf(records, SM.kyogo).minutes).toBe(70);
-});
-
-/** The Old Firm's records at `stateId`, McCowan's stats sent, then each change made. */
-const recordsWith = (stateId: number, change: (raw: RawFixture) => void = () => {}) =>
-  sportmonksPlayerStats(oldFirm(stateId, (raw) => (mcCowanSent(raw), change(raw))));
-
-/** Kyogo named in the lineups with no `lineups.details`. */
-const kyogoUnsent = (raw: RawFixture) => delete raw.lineups!.find((man) => man.player_id === SM.kyogo)!.details;
-
-test("a man who played with no row in a read keeps his last read, flagged as held, and the match stays provisional (S07.13)", () => {
-  const last = recordsWith(SM_STATE.secondHalf);
-  const noStats = recordsWith(SM_STATE.fullTime, kyogoUnsent);
-  const kept = withLastRead(noStats, last);
-  expect(sportmonksRecordOf(kept, SM.kyogo)).toMatchObject({ arrived: true, held: true, state: "provisional" });
-  expect(recordOf(kept, SM.kyogo)).toMatchObject({ minutes: 67, goals_scored: 2, [WORKED_OUT.wins]: 1 });
-
-  // Gone from the lineups altogether: his last read is kept whole, and the rest wait on him.
-  const gone = recordsWith(SM_STATE.fullTime, (raw) => (raw.lineups = raw.lineups!.filter((man) => man.player_id !== SM.kyogo)));
-  const held = withLastRead(gone, last);
-  expect(held.map((record) => [record.playerCode, record.held ?? false, record.state])).toEqual([
-    [SM.schmeichel, false, "provisional"],
-    [SM.mcCowan, false, "provisional"],
-    [SM.tavernier, false, "provisional"],
-    [SM.kyogo, true, "provisional"],
-  ]);
-  expect(recordOf(held, SM.kyogo)).toEqual(recordOf(last, SM.kyogo));
-});
-
-test("a later read that fills a held man's row ends the hold; a man who never played or never sent anything has nothing to hold (S07.13)", () => {
-  const last = recordsWith(SM_STATE.secondHalf);
-  const kyogoHeld = withLastRead(recordsWith(SM_STATE.fullTime, kyogoUnsent), last);
-  const filled = withLastRead(recordsWith(SM_STATE.fullTime), kyogoHeld);
-  expect(filled.map((record) => [record.held ?? false, record.state])).toEqual(Array(4).fill([false, "complete"]));
-
-  const unused = (raw: RawFixture) => (raw.events = raw.events!.filter((event) => event.type_id !== SM_EVENT_TYPE.substitution));
-  const benched = recordsWith(SM_STATE.secondHalf, unused);
-  const dropped = withLastRead(recordsWith(SM_STATE.fullTime, (raw) => (unused(raw), (raw.lineups = raw.lineups!.filter((man) => man.player_id !== SM.mcCowan)))), benched);
-  expect(dropped.map((record) => record.playerCode)).toEqual([SM.schmeichel, SM.kyogo, SM.tavernier]);
-  expect(dropped.every((record) => record.state === "complete")).toBe(true);
-
-  const neverSent = sportmonksPlayerStats(oldFirm(SM_STATE.secondHalf));
-  expect(sportmonksRecordOf(withLastRead(sportmonksPlayerStats(oldFirm()), neverSent), SM.mcCowan)).toMatchObject({ arrived: false, state: "provisional" });
-  expect(sportmonksRecordOf(withLastRead(sportmonksPlayerStats(oldFirm()), neverSent), SM.mcCowan).held).toBeUndefined();
 });
 
 test("goals that don't come to the final score throw, naming the match", () => {
@@ -239,25 +209,12 @@ test("the live tick stores each man's stats, and a match whose stats can't be wo
   const read = sportmonksLiveRead();
   vi.stubGlobal("fetch", vi.fn(async () => Response.json(read)));
   await t.action(internal.football.sportmonks.sportmonksLive.tick, {});
-  const held = await t.run((ctx) => ctx.db.query("sportmonksPlayerMatchStats").collect());
+  const held = await t.run((ctx) => ctx.db.query("playerMatchStats").collect());
   expect(held.map(({ playerCode, played, state }) => [playerCode, played, state])).toEqual([
     [SM.schmeichel, true, "provisional"],
     [SM.kyogo, true, "provisional"],
     [SM.mcCowan, true, "provisional"],
     [SM.tavernier, true, "provisional"],
-  ]);
-
-  // A newer read replaces the match's records whole: a man it no longer names who never played
-  // loses his row; one who played keeps his last read, held (S07.13).
-  const records = held.map(({ _id, _creationTime, ...record }) => ({ ...record, played: record.playerCode !== SM.mcCowan }));
-  await t.mutation(internal.football.sportmonks.sportmonksLive.writePlayerStats, { fixtureCode: SM.oldFirm, records });
-  const named = records.filter((record) => record.playerCode !== SM.tavernier && record.playerCode !== SM.mcCowan);
-  await t.mutation(internal.football.sportmonks.sportmonksLive.writePlayerStats, { fixtureCode: SM.oldFirm, records: named });
-  const rewritten = await t.run((ctx) => ctx.db.query("sportmonksPlayerMatchStats").collect());
-  expect(rewritten.map(({ playerCode, held }) => [playerCode, held ?? false])).toEqual([
-    [SM.schmeichel, false],
-    [SM.kyogo, false],
-    [SM.tavernier, true],
   ]);
 
   const bad = sportmonksLiveRead();
@@ -269,4 +226,27 @@ test("the live tick stores each man's stats, and a match whose stats can't be wo
     ok: true,
     matches: [{ fixtureCode: SM.oldFirm, ok: false, error: `players' stats: Sportmonks sent goal 504 in match ${SM.oldFirm} with result null` }],
   });
+});
+
+test("S14.8 each starter's record keeps where he lined up, in the formation his side's starters draw; a substitute's has none", () => {
+  const { coyle, mcBurnie, johnson, belloumi } = FULL_STATS;
+  const raw = recordedMatch();
+  const records = sportmonksPlayerStats(readOf(raw));
+  const placeOf = ({ code }: { code: number }) => sportmonksRecordOf(records, code).formationPlace;
+  // The recording sends the formations too: 5-4-1 for Hull, 4-2-3-1 for Everton.
+  const drawn = new Map(raw.formations!.map(({ participant_id, formation }) => [participant_id, formation]));
+  for (const { started, clubCode, formationPlace } of records) expect(formationPlace?.formation).toBe(started ? drawn.get(clubCode!) : undefined);
+  expect([placeOf(coyle)!.line, placeOf(mcBurnie)]).toEqual([1, { formation: "5-4-1", line: 3, place: 0 }]);
+  expect(placeOf(johnson)).toMatchObject({ formation: "4-2-3-1", line: 3 });
+  expect(sportmonksRecordOf(records, belloumi.code)).not.toHaveProperty("formationPlace");
+});
+
+test.each([["unsent", null], ["in another form", "left"]])("a side with one starter's place %s keeps no place for any of its men, and every stat is as it was", (_, field) => {
+  const raw = recordedMatch();
+  const whole = sportmonksPlayerStats(readOf(raw));
+  raw.lineups!.find(({ player_id }) => player_id === FULL_STATS.mcBurnie.code)!.formation_field = field;
+  const records = sportmonksPlayerStats(readOf(raw));
+  const hull = sportmonksRecordOf(records, FULL_STATS.mcBurnie.code).clubCode;
+  expect(records.filter(({ formationPlace }) => formationPlace !== undefined).map(({ clubCode }) => clubCode)).toEqual(Array(11).fill(records.find(({ clubCode }) => clubCode !== hull)!.clubCode));
+  expect(records.map(({ stats }) => stats)).toEqual(whole.map(({ stats }) => stats));
 });

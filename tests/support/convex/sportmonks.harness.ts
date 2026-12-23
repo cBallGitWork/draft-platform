@@ -4,12 +4,13 @@
 
 import { afterEach, beforeEach, expect, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
-import { mapFpl } from "../../../convex/football/fpl/fpl";
-import { leagueUrl, liveFixturesUrl, mapSportmonks, scheduleUrl, SEEDED_COMPETITIONS, seasonTeamsUrl, SPORTMONKS_TOKEN_ENV } from "../../../convex/football/sportmonks/sportmonks";
-import { SM_STATE, type RawFixture, type SportmonksPayloads } from "../../../convex/football/sportmonks/sportmonksRaw";
+import { SEEDED_COMPETITIONS } from "../../../convex/football/sportmonks/sportmonks";
+import { leagueUrl, liveFixturesUrl, scheduleUrl, seasonTeamsUrl, SPORTMONKS_TOKEN_ENV } from "../../../convex/football/sportmonks/sportmonksUrls";
+import type { RawFixture, SportmonksPayloads } from "../../../convex/football/sportmonks/sportmonksRaw";
+import { SM_STATE } from "../../../convex/football/sportmonks/sportmonksIds";
+import { SPORTMONKS_STAT_IDS } from "../../../convex/football/sportmonks/sportmonksStats";
 import { MINUTE_MS } from "../../../convex/shared/time";
-import { CLUB_CODE, recordedFpl } from "../recorded/fpl.payloads";
-import { SM, SM_PL, sportmonksLiveRead, sportmonksPremierLeague, sportmonksSeason } from "../recorded/sportmonks.payloads";
+import { SM, sportmonksLiveRead, sportmonksSeason } from "../recorded/sportmonks.payloads";
 import type { TestConvex } from "./test.harness";
 
 export const TOKEN = "test-token";
@@ -26,8 +27,7 @@ export const REFUSED = "You do not have access to this endpoint.";
 
 /** The Scottish recording as a second competition's, the Premier League's, every id moved on by
  *  `PL_SHIFT`: no Premier League read is recorded until the paid plan covers it. */
-function premierLeagueSeason(): SportmonksPayloads {
-  const season = sportmonksSeason();
+function premierLeagueSeason(season = sportmonksSeason()): SportmonksPayloads {
   const shift = (id: number) => id + PL_SHIFT;
   season.league.id = PREMIER_LEAGUE;
   if (season.league.currentseason) season.league.currentseason.id = shift(SEASON_ID);
@@ -57,12 +57,12 @@ function seasonBodies(leagueId: number, seasonId: number, season: SportmonksPayl
   };
 }
 
-/** Sportmonks as these payloads, each URL its body, `refuse` answering 403; the token asked for
- *  in the header. */
-export function fakeSportmonks({ refuse, season = sportmonksSeason() }: { refuse?: string; season?: SportmonksPayloads } = {}) {
+/** Sportmonks as these payloads, each URL its body, `refuse` answering 403, `premierLeague` its ids
+ *  moved on by `PL_SHIFT`; the token asked for in the header. */
+export function fakeSportmonks({ refuse, season = sportmonksSeason(), premierLeague }: { refuse?: string; season?: SportmonksPayloads; premierLeague?: SportmonksPayloads } = {}) {
   const bodies: Record<string, unknown> = {
     ...seasonBodies(SCOTTISH, SEASON_ID, season),
-    ...seasonBodies(PREMIER_LEAGUE, SEASON_ID + PL_SHIFT, premierLeagueSeason()),
+    ...seasonBodies(PREMIER_LEAGUE, SEASON_ID + PL_SHIFT, premierLeagueSeason(premierLeague)),
     [liveFixturesUrl([SM.oldFirm])]: sportmonksLiveRead(),
   };
   return vi.fn(async (url: string, init?: RequestInit) => {
@@ -75,7 +75,7 @@ export function fakeSportmonks({ refuse, season = sportmonksSeason() }: { refuse
 
 /** McCowan came on with no `lineups.details` in the recording: give him some. */
 export const mcCowanSent = (raw: RawFixture) => {
-  raw.lineups!.find((man) => man.player_id === SM.mcCowan)!.details = [{ type_id: 119, data: { value: 22 } }];
+  raw.lineups!.find((man) => man.player_id === SM.mcCowan)!.details = [{ type_id: SPORTMONKS_STAT_IDS.minutes, data: { value: 22 } }];
 };
 
 /** The recorded Old Firm read at full time with every man who played sent, then changed by `change`. */
@@ -113,34 +113,5 @@ export async function sync(t: TestConvex, payloads: Parameters<typeof fakeSportm
 export function premierLeagueOn(t: TestConvex) {
   return t.run(async (ctx) => {
     for (const competition of SEEDED_COMPETITIONS) await ctx.db.insert("sportmonksCompetitions", { ...competition, on: true });
-  });
-}
-
-/** Both feeds' recorded Premier League rows held, as each six-hourly sync holds them (#1421): FPL's
- *  and Sportmonks' (sportmonks-pl-season.json), ready for the link run. */
-export async function bothFeedsHeld(t: TestConvex, ranAt: number) {
-  const { bootstrap, fixtures } = recordedFpl();
-  const fpl = mapFpl(bootstrap, fixtures);
-  await t.mutation(internal.football.footballSync.upsertClubs, { rows: fpl.clubs });
-  await t.mutation(internal.football.footballSync.upsertPlayers, { rows: fpl.players });
-  await t.mutation(internal.football.footballSync.upsertFixtures, { rows: fpl.fixtures });
-  const sportmonks = mapSportmonks(sportmonksPremierLeague());
-  const sync = internal.football.sportmonks.sportmonksSync;
-  const run = { competition: PREMIER_LEAGUE, ranAt };
-  await t.mutation(sync.syncClubs, { ...run, rows: sportmonks.clubs });
-  await t.mutation(sync.syncPlayers, { ...run, rows: sportmonks.players });
-  await t.mutation(sync.syncFixtures, { ...run, rows: sportmonks.fixtures });
-}
-
-/** Last season's Arsenal v Man City, which neither feed sends now (#3162): FPL's as `fplCode` and,
- *  where given, Sportmonks' as `sportmonksCode`, kicking off `sportmonksMoved` later than FPL's. */
-export async function pastMatchesHeld(t: TestConvex, { fplCode, sportmonksCode, sportmonksMoved = 0 }: { fplCode: number; sportmonksCode?: number; sportmonksMoved?: number }) {
-  const kickoff = Date.parse("2025-12-06T15:00:00Z");
-  const droppedAt = Date.parse("2026-07-01T00:00:00Z");
-  await t.run(async (ctx) => {
-    await ctx.db.insert("fixtures", { code: fplCode, gameweek: 15, homeClubCode: CLUB_CODE.arsenal, awayClubCode: CLUB_CODE.manCity, kickoff, droppedAt });
-    if (sportmonksCode === undefined) return;
-    const sportmonks = { code: sportmonksCode, gameweek: 15, homeClubCode: SM_PL.arsenal, awayClubCode: SM_PL.manCity, kickoff: kickoff + sportmonksMoved };
-    await ctx.db.insert("sportmonksFixtures", { ...sportmonks, competition: PREMIER_LEAGUE, droppedAt });
   });
 }

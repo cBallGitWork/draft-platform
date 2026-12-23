@@ -1,3 +1,4 @@
+import type { PlayerFlag } from "../shared/playerAvailability";
 import type { Words } from "../mail/letterShape";
 import type { GameMode } from "../rules/gameMode";
 import { shownPosition, shownPositions } from "../positions/positionTables";
@@ -44,13 +45,10 @@ interface BriefSlot {
 }
 
 /** What the report is written from: the player's own figures, and the team's shape. */
-export interface ScoutBrief {
+export interface ScoutBrief extends PlayerFlag {
   playerName: string;
   clubName: string;
   positions: readonly string[];
-  news: string | null;
-  /** FPL's chance he plays next round, in percent; null while it has no doubt. */
-  chanceOfPlaying: number | null;
   /** His stars for each role in each area he plays (spec/05). */
   stars: readonly { area: string; role: string; stars: Stars }[];
   /** The team's starters as its lineup stands: each slot's position and role. Empty with none. */
@@ -82,7 +80,7 @@ export function reportPrompt(brief: ScoutBrief, mode: Pick<GameMode, "showsStars
   const slotWords = (slot: BriefSlot) => (mode.scoresRoles ? `${shownPosition(slot.position)} as ${slot.role}` : shownPosition(slot.position));
   const lines = [
     `Player: ${brief.playerName}, ${brief.clubName}. Positions: ${shownPositions(brief.positions) || "none yet"}.`,
-    `News: ${brief.news ?? "none"}.${brief.chanceOfPlaying === null ? "" : ` Chance of playing next round: ${brief.chanceOfPlaying}%.`}`,
+    `Next match: ${brief.availability}${brief.availabilityReason === null ? "" : ` (${brief.availabilityReason})`}.`,
     ...(mode.showsStars ? ["Role stars: " + (brief.stars.map((each) => `${each.role} (${each.area}) ${starsWords(each.stars)}`).join("; ") || "none") + "."] : []),
     "Manager's formation: " + (brief.shape.length === 0 ? "no lineup set yet" : brief.shape.map(slotWords).join(", ")) + ".",
     "This season's matches, newest first:",

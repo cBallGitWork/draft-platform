@@ -1,3 +1,4 @@
+import { availabilityIs } from "../../support/convex/lineupSquad.harness";
 import { beforeEach, describe, expect, test } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
@@ -18,6 +19,7 @@ import { EXAMPLE_SET, GOAL_AND_ASSIST } from "../../support/convex/scoring.examp
 import { holdExampleScoring } from "../../support/convex/siteScoring.harness";
 import { ARSENAL, CHELSEA, COVENTRY, UNHELD, completeRecord, insertClubs, insertPlayers } from "../../support/convex/footballRows.harness";
 import { teamNumbered } from "../../../convex/leagues/teams";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 
 // My team's Squad tab (#364): every player in the manager's squad with his positions, club, his
 // club's next match, his season points, his total as his card and Scouting show it (spec/12;
@@ -150,13 +152,13 @@ describe("the rows", () => {
     expect((await rowOf(PALMER.code)).nextFixtures.map(({ gameweek }) => gameweek)).toEqual([3]);
   });
 
-  test("give FPL's news on him and its chance he plays, or none", async () => {
-    await t.run(async (ctx) => {
-      const row = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", SAKA.code)).unique())!;
-      await ctx.db.patch("players", row._id, { news: "Knock - 75% chance of playing", chanceOfPlaying: 75 });
-    });
-    expect(await rowOf(SAKA.code)).toMatchObject({ news: "Knock - 75% chance of playing", chanceOfPlaying: 75 });
-    expect(await rowOf(RAYA.code)).toMatchObject({ news: null, chanceOfPlaying: null });
+  test("S05.58: say whether he can play and why not, the admin's setting over the feed's", async () => {
+    await availabilityIs(t, SAKA.code, "out", "Red Card Suspension");
+    expect(await rowOf(SAKA.code)).toMatchObject({ availability: "out", availabilityReason: "Red Card Suspension" });
+    expect(await rowOf(RAYA.code)).toMatchObject({ availability: "available", availabilityReason: null });
+
+    await t.run((ctx) => ctx.db.insert("availabilitySettings", { code: RAYA.code, availability: "doubtful" }));
+    expect(await rowOf(RAYA.code)).toMatchObject({ availability: "doubtful", availabilityReason: null });
   });
 
   test("give the most players the league's rules let a squad hold", async () => {
@@ -169,7 +171,7 @@ describe("the rows", () => {
 describe("the season's stats", () => {
   test("are his totals in the newest season held, the rest 0, as Scouting reads them", async () => {
     await t.run(async (ctx) => {
-      await ctx.db.insert("playerSeasonStats", { season: 2026, playerCode: SAKA.code, stats: { appearances: 2, minutes: 180, goals_scored: 3, assists: 1, yellow_cards: 1, tackles: 4 } });
+      await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: 2026, playerCode: SAKA.code, stats: { appearances: 2, minutes: 180, goals_scored: 3, assists: 1, yellow_cards: 1, tackles: 4 } });
     });
     expect((await rowOf(SAKA.code)).stats).toEqual({ appearances: 2, minutes: 180, goals: 3, assists: 1, cleanSheets: 0, saves: 0, yellowCards: 1, redCards: 0 });
     expect((await rowOf(RAYA.code)).stats).toEqual(squadStats({}));
@@ -177,7 +179,7 @@ describe("the season's stats", () => {
 
   test("come from his own totals row alone, so one with none counted shows no goals beside no minutes", async () => {
     await t.run(async (ctx) => {
-      await ctx.db.insert("playerSeasonStats", { season: 2026, playerCode: SAKA.code, stats: { appearances: 2, minutes: 180, goals_scored: 3, clean_sheets: 1 } });
+      await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: 2026, playerCode: SAKA.code, stats: { appearances: 2, minutes: 180, goals_scored: 3, clean_sheets: 1 } });
     });
     const { players } = await read();
     for (const { stats } of players.filter(({ code }) => code !== SAKA.code)) expect(stats).toEqual(squadStats({}));
@@ -206,18 +208,15 @@ describe("the points", () => {
 
   test("leave out a match whose whole record hasn't arrived", async () => {
     await t.run(async (ctx) => {
-      await ctx.db.insert("playerMatchStats", completeRecord(PALMER.code, GW2.code, { minutes: 90, goals_scored: 1 }, { pl: false }));
+      await ctx.db.insert("playerMatchStats", completeRecord(PALMER.code, GW2.code, { minutes: 90, goals_scored: 1 }, { arrived: false }));
     });
     expect(await rowOf(PALMER.code)).toMatchObject({ seasonPoints: null, lastGameweekPoints: null });
   });
 
-  test.each([
-    ["mark a player who has left the Premier League", { droppedAt: NOW }],
-    ["S20.37: mark a man the players switch marked left, under his kept name, before the feed drops him", { left: true as const }],
-  ])("%s", async (_what, mark) => {
+  test("mark a player who has left the Premier League", async () => {
     await t.run(async (ctx) => {
       const row = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", NOBODY.code)).unique())!;
-      await ctx.db.patch("players", row._id, mark);
+      await ctx.db.patch("players", row._id, { droppedAt: NOW });
     });
     expect(await rowOf(NOBODY.code)).toMatchObject({ name: NOBODY.name, gone: true });
     expect(await rowOf(SAKA.code)).toMatchObject({ gone: false });
@@ -236,7 +235,7 @@ describe("the points", () => {
 
   test("take an override of a match whose whole record hasn't arrived", async () => {
     await t.run(async (ctx) => {
-      await ctx.db.insert("playerMatchStats", completeRecord(PALMER.code, GW2.code, { minutes: 90, goals_scored: 1 }, { pl: false }));
+      await ctx.db.insert("playerMatchStats", completeRecord(PALMER.code, GW2.code, { minutes: 90, goals_scored: 1 }, { arrived: false }));
     });
     await overrides(PALMER.code, GW2, 4);
     // Priced now, so no longer '—'; he wasn't in the lineup, so his team got nothing from it.
