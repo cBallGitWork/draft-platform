@@ -27,17 +27,19 @@ export function SectionTab({ path, label, children }: { path: string; label?: st
 }
 
 /** Section tabs that switch what the page shows, its address staying put: a row of buttons, the
- *  chosen one pressed. */
+ *  chosen one pressed; `asides` says more after a tab's name, such as the version it holds. */
 export function SectionTabButtons<Tab extends string>({
   label,
   tabs,
   words,
+  asides = {},
   chosen,
   choose,
 }: {
   label: string;
   tabs: readonly Tab[];
   words: Record<Tab, string>;
+  asides?: Partial<Record<Tab, string>>;
   chosen: Tab;
   choose: (tab: Tab) => void;
 }) {
@@ -46,6 +48,7 @@ export function SectionTabButtons<Tab extends string>({
       {tabs.map((tab) => (
         <button key={tab} type="button" aria-pressed={chosen === tab} data-status={chosen === tab ? "active" : undefined} onClick={() => choose(tab)} className={sectionTabClasses}>
           {words[tab]}
+          {asides[tab] !== undefined && <span className="ml-2 font-normal text-muted"> {asides[tab]}</span>}
         </button>
       ))}
     </div>

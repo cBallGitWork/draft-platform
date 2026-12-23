@@ -20,6 +20,8 @@ export const SHAPES = ["perAction", "perCount", "bands"] as const satisfies read
 
 /** How finely a rule is priced: the same for all, by area, or by the position of the slot. */
 export type { Pricing };
+/** The pricings, coarsest first, in the order the editor offers them. */
+export const PRICINGS = ["all", "byArea", "byPosition"] as const satisfies readonly Pricing[];
 /** A row of a rule's prices: "all", an area or a position. */
 export type PriceKey = "all" | Area | SlotPosition;
 

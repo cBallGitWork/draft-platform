@@ -1,13 +1,16 @@
 // Player scoring in the preview (src/app/preview.ts): the first scoring set, which the admin edits, a
-// change saved now taking effect from gameweek 9, and everyone else reads. No version yet, and a
-// draft patch saved, which can be announced from gameweek 10 or 11, a week apart, and the lab run on.
+// change saved now taking effect from gameweek 9, and everyone else reads. Two versions in force, and
+// changes saved but not announced, which can be from gameweek 10 or 11, a week apart, and tested.
 
 import type { LabReport } from "../../convex/balanceLab/labReportShape";
+import type { Id } from "../../convex/_generated/dataModel";
 import { FIRST_SCORING } from "../../convex/scoring/firstScoring";
+import { ASSISTS, TACKLES_WON } from "../../convex/scoring/statKeys";
 import { DAY_MS, WEEK_MS } from "../../convex/shared/time";
 import type { Session } from "../signIn/seam";
 import { previewSays } from "../shared/preview";
 import { PREVIEW_CHANGES_FROM } from "../rules/preview";
+import type { Rule, Scoring } from "./editing";
 import type { ScoringSeam, ScoringView } from "./seam";
 import { unsavedOutcome } from "./words";
 
@@ -20,14 +23,33 @@ export function previewScoringFor(session: Session): ScoringSeam {
     revision: null,
     changesFrom: PREVIEW_CHANGES_FROM,
     canEdit: session.signedIn && session.isAdmin,
-    versions: [],
+    versions: PREVIEW_VERSIONS.map(({ weeksAgo, ...version }, index) => ({
+      ...version,
+      id: `preview-version-${index}` as Id<"siteScoring">,
+      announcedAt: Date.now() - (weeksAgo + 1) * WEEK_MS,
+      takesEffectAt: Date.now() - weeksAgo * WEEK_MS,
+    })),
     // A draft saved, so the lab can be run on it (#843).
-    draft: { part: FIRST_SCORING, savedAt: Date.now() },
+    draft: { part: PREVIEW_DRAFT, savedAt: Date.now() },
     patchGameweeks: [0, 1].map((later) => ({ gameweek: PREVIEW_CHANGES_FROM + 1 + later, takesEffectAt: firstPatchAt + later * WEEK_MS })),
   };
   const says = previewSays(unsavedOutcome);
   return { useScoring: () => view, save: says, saveDraft: says, announce: says, withdraw: says, runLab: async () => PREVIEW_LAB };
 }
+
+const PREVIEW_VERSIONS = [
+  { name: "26_27.1", kind: "patch", fromGameweek: 4, weeksAgo: 5 },
+  { name: "26_27.2", kind: "fix", fromGameweek: 7, weeksAgo: 2 },
+] as const;
+
+/** The first set with assists worth more and tackles new. */
+const PREVIEW_DRAFT: Scoring = {
+  ...FIRST_SCORING,
+  rules: [
+    ...FIRST_SCORING.rules.map((rule): Rule => (rule.stat === ASSISTS ? { shape: "perAction", stat: ASSISTS, values: { all: 4 } } : rule)),
+    { shape: "perCount", stat: TACKLES_WON, values: { all: { every: 2, points: 1 } } },
+  ],
+};
 
 /** The lab's report in the preview: one role tested on target, one off it, one not tested. */
 const PREVIEW_LAB: LabReport = {

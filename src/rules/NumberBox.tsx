@@ -15,7 +15,7 @@ const same = (one: number | null, other: number | null) => one === other || (Num
 
 /** A required box hands up NaN for a blank (a box left without a number); an optional one, null
  *  (which its caller reads as "no limit"). */
-type NumberBoxProps = { label: string; value: number | null; hintId?: string } & (
+type NumberBoxProps = { label: string; value: number | null; hintId?: string; dense?: boolean } & (
   | { optional?: false; onChange: (value: number) => void }
   | { optional: true; onChange: (value: number | null) => void }
 );
@@ -28,10 +28,10 @@ type NumberBoxProps = { label: string; value: number | null; hintId?: string } &
  * A save refused for this box (BoxRefusalContext) is said under it while it still holds no number,
  * tied to it for screen readers; a parent that wraps puts it on a line of its own, after the row;
  * and the save bar says it once the box leaves the screen (#645). `hintId` names the caller's hint,
- * which describes the box after any refusal (#915).
+ * which describes the box after any refusal (#915). `dense` fits it in a table's 28px row on the desk.
  */
 export function NumberBox(props: NumberBoxProps) {
-  const { label, value, hintId, optional = false } = props;
+  const { label, value, hintId, dense = false, optional = false } = props;
   const [text, setText] = useState(show(value));
   const [shown, setShown] = useState(value);
   const id = useId();
@@ -73,7 +73,7 @@ export function NumberBox(props: NumberBoxProps) {
         aria-describedby={[refusal === null ? undefined : refusalId, hintId].filter((describer) => describer !== undefined).join(" ") || undefined}
         value={text}
         onChange={(event) => change(event.target.value)}
-        className="number-box"
+        className={dense ? "number-box lg:min-h-bar-control lg:text-right" : "number-box"}
       />
       <Problem id={refusalId} problem={refusal} className="order-last basis-full" />
     </>

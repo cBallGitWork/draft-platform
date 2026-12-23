@@ -7,8 +7,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { ADMIN_PATH, ADMIN_SCORING_PATH } from "../../../src/admin/paths";
 import { ADMIN_TITLE, adminTabsLabel, feedsTabWords, matchesTabWords, scoringTabWords } from "../../../src/admin/words";
-import { saveWords } from "../../../src/rules/words";
-import { draftTabWords, liveTabWords, readOnlyWords } from "../../../src/scoring/words";
+import { draftTabWords, liveTabWords, readOnlyWords, saveFixWords } from "../../../src/scoring/words";
 import { categories, openScoring, SCORING_PAGE } from "../../support/src/scoringScreen.harness";
 import { admin, commissioner, expectSentToLeagues, league, openApp, withNoPart, adminSeeing } from "../../support/src/shell.harness";
 
@@ -27,7 +26,7 @@ describe("S14.35 the rules editor is the admin dashboard's Scoring tab", () => {
   it("it has the Live and Draft patch tabs and saves", async () => {
     openScoring();
     await categories();
-    for (const name of [liveTabWords, draftTabWords, saveWords]) expect(screen.getByRole("button", { name })).toBeTruthy();
+    for (const name of [liveTabWords, draftTabWords, saveFixWords]) expect(screen.getByRole("button", { name })).toBeTruthy();
   });
 
   it("anyone else is sent back to Your leagues", async () => {
@@ -38,6 +37,6 @@ describe("S14.35 the rules editor is the admin dashboard's Scoring tab", () => {
     openApp(SCORING_PAGE, adminSeeing(withNoPart(league)));
     await categories();
     expect(screen.getByText(readOnlyWords)).toBeTruthy();
-    for (const name of [liveTabWords, draftTabWords, saveWords]) expect(screen.queryByRole("button", { name })).toBeNull();
+    for (const name of [liveTabWords, draftTabWords, saveFixWords]) expect(screen.queryByRole("button", { name })).toBeNull();
   });
 });

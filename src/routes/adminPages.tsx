@@ -35,7 +35,7 @@ import {
   settingsTabWords,
   testTabWords,
 } from "../admin/words";
-import { ScoringTab } from "../scoring/ScoringPage";
+import { ScoringTab } from "../scoring/ScoringTab";
 import { PAGE_STACK } from "../ui/Panel";
 import { adminOnly, leaguePagesRoute, titled, type ShellContext } from "./root";
 

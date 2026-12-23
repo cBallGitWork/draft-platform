@@ -1,38 +1,39 @@
-import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { screenMoment } from "../../convex/shared/moments";
 import { PATCH_NOTES_PATH, versionAnchor } from "../patches/paths";
 import { KIND_WORDS } from "../patches/words";
-import { gameweekWords } from "../rules/words";
+import { PickButton, PickRow } from "../ui/PickRow";
+import { dayWords, gameweekShort } from "../shared/when/words";
 import { useChange } from "../shared/useChange";
 import { useChoiceAmong } from "../shared/useChoiceAmong";
-import { useMinute } from "../shared/useMinute";
-import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
-import { Confirm } from "../ui/Confirm";
-import { Loading, Panel, PanelNote, Problem, Status } from "../ui/Panel";
+import { ColumnHeads } from "../ui/ColumnHeads";
+import { ConfirmButton } from "../ui/ConfirmButton";
+import { Loading, Panel, PANEL_FACT_ROW, PanelNote, Problem, Status } from "../ui/Panel";
 import type { LabReport } from "../../convex/balanceLab/labReportShape";
 import { LabReportView } from "../patches/LabReport";
-import { labTitle } from "../patches/words";
-import type { ScoringSeam, PatchGameweek, ScoringVersion } from "./seam";
+import { labTitle, PATCH_NOTES_TITLE } from "../patches/words";
+import { MoreLink } from "../ui/MoreLink";
+import { Changes, changesBetween } from "./Editor";
+import type { ScoringSeam, PatchGameweek, ScoringVersion, ScoringView } from "./seam";
 import {
   announceGameweekLabel,
   announcedWords,
   announceWords,
   comingWords,
+  effectWords,
+  FIRST_SET_FROM,
+  firstSetWords,
   noPatchGameweekWords,
-  notesLinkWords,
-  noVersionsYetWords,
+  openVersionLabel,
   patchGameweekWords,
   runLabWords,
   runningLabWords,
   saveDraftFirstWords,
   saveDraftToRunLabWords,
+  takesEffectLabel,
   versionColumns,
   versionsTitle,
-  withdrawNoWords,
-  withdrawQuestion,
+  withdrawAsked,
   withdrawWords,
-  withdrawYesWords,
 } from "./words";
 
 // The admin's patches in the rules editor (spec/14, Changes and corrections; Craig, 6 Nov 2026, on
@@ -41,19 +42,21 @@ import {
 
 const ANNOUNCE_GAMEWEEK_ID = "patch-gameweek";
 
-/** Under the draft patch's bar: the gameweek it takes effect from, among those the server offers,
- *  and Announce, for the draft saved at `saved`, null for none, once nothing is `edited` since.
+/** The draft patch's changes from the live set, a line each, the gameweek it takes effect from,
+ *  among those the server offers, and Announce, for the draft saved at `saved`, null for none, once nothing is `edited` since.
  *  The patch it announced is named while the site's `versions` hold it, so not once withdrawn. */
-export function AnnounceBar({
+export function AnnouncePanel({
   announce,
   saved,
   edited,
+  changes,
   gameweeks,
   versions,
 }: {
   announce: ScoringSeam["announce"];
   saved: number | null;
   edited: boolean;
+  changes: readonly string[];
   gameweeks: readonly PatchGameweek[];
   versions: readonly ScoringVersion[];
 }) {
@@ -76,7 +79,8 @@ export function AnnounceBar({
   }
 
   return (
-    <div className="bg-panel">
+    <Panel title={announceWords}>
+      <Changes lines={changes} />
       {chosen === undefined ? (
         <PanelNote>{noPatchGameweekWords}</PanelNote>
       ) : (
@@ -84,7 +88,7 @@ export function AnnounceBar({
           <label htmlFor={ANNOUNCE_GAMEWEEK_ID} className="text-soft">
             {announceGameweekLabel}
           </label>
-          <select id={ANNOUNCE_GAMEWEEK_ID} value={chosen.gameweek} onChange={(event) => pick(Number(event.target.value))} className="text-box min-w-0">
+          <select id={ANNOUNCE_GAMEWEEK_ID} value={chosen.gameweek} onChange={(event) => pick(Number(event.target.value))} className="text-box min-w-0 grow">
             {gameweeks.map((each) => (
               <option key={each.gameweek} value={each.gameweek}>
                 {patchGameweekWords(each.gameweek, each.takesEffectAt)}
@@ -106,11 +110,11 @@ export function AnnounceBar({
       {savedAt === null && (edited || announced === undefined) && <PanelNote edge="b">{saveDraftFirstWords}</PanelNote>}
       <Status words={announced === undefined ? null : announcedWords(announced.name, announced.fromGameweek)} className="px-3 pb-2" />
       <Problem problem={problem} />
-    </div>
+    </Panel>
   );
 }
 
-/** Under Announce: the rule balance lab (spec/14; #843), run when the admin presses its button on
+/** Under the editor: the rule balance lab (spec/14; #843), run when the admin presses its button on
  *  the draft saved at `savedAt`, never on a save; null while there's none saved, or the draft is
  *  edited since. Its report shows until the draft is saved again; it is saved nowhere. */
 export function LabPanel({ runLab, savedAt }: { runLab: ScoringSeam["runLab"]; savedAt: number | null }) {
@@ -142,63 +146,66 @@ export function LabPanel({ runLab, savedAt }: { runLab: ScoringSeam["runLab"]; s
   );
 }
 
-type VersionColumn = keyof typeof versionColumns;
-const LEFT_COLUMNS: readonly VersionColumn[] = ["name", "kind", "announcedAt", "notes"];
-const cellClasses = (column: VersionColumn) => cellClassOf(LEFT_COLUMNS.includes(column));
+const versionCell = "px-3 text-left";
 
-/** Every version of the site's scoring, newest first: its name, patch or fix, announced on, the
- *  gameweek it takes effect from and its patch notes; the coming one marked, and, while it waits,
- *  withdrawn on a confirm. Only the latest can be waiting: versions take effect in order. */
-export function VersionsPanel({ versions, withdraw }: { versions: readonly ScoringVersion[]; withdraw: ScoringSeam["withdraw"] }) {
-  const now = useMinute();
-  const [asking, setAsking] = useState(false);
-  const { busy, problem, run } = useChange();
-  const latest = versions.at(-1);
-  const coming = latest !== undefined && latest.kind === "patch" && latest.takesEffectAt > now ? latest : undefined;
+/** Every version of the site's scoring, newest first, down to the set the season began on: its name,
+ *  patch or fix, announced on, the gameweek it takes effect from, and the one still to come marked.
+ *  The picked one opens in the panel under them, the coming one to begin with. */
+export function VersionsPanel({ view, coming, withdraw }: { view: ScoringView; coming: ScoringVersion | undefined; withdraw: ScoringSeam["withdraw"] }) {
+  const { versions } = view;
+  const [picked, pick] = useState<ScoringVersion["id"] | null>(null);
+  const open = versions.find(({ id }) => id === picked) ?? coming ?? versions.at(-1);
   return (
-    <Panel title={versionsTitle}>
-      {versions.length === 0 ? (
-        <PanelNote>{noVersionsYetWords}</PanelNote>
-      ) : (
-        <table className="w-full border-collapse">
-          <ColumnHeads columns={versionColumns} classOf={cellClasses} />
+    <>
+      <Panel title={versionsTitle}>
+        <table aria-label={versionsTitle} className="w-full border-collapse">
+          <ColumnHeads columns={versionColumns} classOf={() => versionCell} />
           <tbody>
             {versions.toReversed().map((version) => (
-              <tr key={version.id} className="border-t border-panel-rule">
-                <th scope="row" className={`${cellClasses("name")} font-semibold`}>
-                  {version.name}
-                  {version === coming && <span className="ml-2 text-derived">{comingWords}</span>}
+              <PickRow key={version.id} picked={version === open}>
+                <th scope="row" className={`${versionCell} font-semibold`}>
+                  <PickButton picked={version === open} label={openVersionLabel(version.name)} onPick={() => pick(version.id)}>
+                    {version.name}
+                  </PickButton>
                 </th>
-                <td className={cellClasses("kind")}>{KIND_WORDS[version.kind]}</td>
-                <td className={cellClasses("announcedAt")}>{screenMoment(version.announcedAt)}</td>
-                <td className={`${cellClasses("fromGameweek")} text-figure`}>{gameweekWords(version.fromGameweek)}</td>
-                <td className={cellClasses("notes")}>
-                  <Link to={PATCH_NOTES_PATH} hash={versionAnchor(version.name)} className="link-look">
-                    {notesLinkWords}
-                  </Link>
-                  {version === coming && !asking && (
-                    <button type="button" onClick={() => setAsking(true)} className="secondary-action ml-2">
-                      {withdrawWords}
-                    </button>
-                  )}
+                <td className={`${versionCell} text-soft`}>{KIND_WORDS[version.kind]}</td>
+                <td className={`${versionCell} text-soft`}>{dayWords(version.announcedAt)}</td>
+                <td className={versionCell}>
+                  {gameweekShort(version.fromGameweek)}
+                  {version === coming && <span className="ml-2 bg-soft px-1 font-semibold text-ground">{comingWords}</span>}
                 </td>
-              </tr>
+              </PickRow>
             ))}
+            <tr className="h-row border-t border-panel-rule">
+              <th scope="row" colSpan={3} className={`${versionCell} font-semibold`}>
+                {firstSetWords}
+              </th>
+              <td className={versionCell}>{gameweekShort(FIRST_SET_FROM)}</td>
+            </tr>
           </tbody>
         </table>
-      )}
-      {coming && asking && (
-        <div className="flex flex-col gap-2 px-3 py-2">
-          <Confirm
-            question={withdrawQuestion(coming.name)}
-            yes={withdrawYesWords}
-            no={withdrawNoWords}
-            busy={busy}
-            onYes={() => void run(() => withdraw(coming.id)).then((made) => made && setAsking(false))}
-            onNo={() => setAsking(false)}
-          />
-        </div>
-      )}
+      </Panel>
+      {open && <PickedVersion key={open.id} version={open} changes={open === coming ? changesBetween(view.inForce, view.part) : []} withdraw={open === coming ? withdraw : undefined} />}
+    </>
+  );
+}
+
+/** The picked version: when it takes effect, what it changes while it is still to come, its notes,
+ *  and, until it lands, Withdraw, which asks first. */
+function PickedVersion({ version, changes, withdraw }: { version: ScoringVersion; changes: readonly string[]; withdraw?: ScoringSeam["withdraw"] }) {
+  const { busy, problem, run } = useChange();
+  return (
+    <Panel title={version.name}>
+      <p className={PANEL_FACT_ROW}>
+        <span className="grow text-soft">{withdraw === undefined ? versionColumns.fromGameweek.short : takesEffectLabel}</span> {effectWords(version.fromGameweek, version.takesEffectAt)}
+      </p>
+      <Changes lines={changes} />
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+        <MoreLink to={PATCH_NOTES_PATH} hash={versionAnchor(version.name)}>
+          {PATCH_NOTES_TITLE}
+        </MoreLink>
+        {withdraw && <ConfirmButton label={withdrawWords} asked={withdrawAsked(version.name)} disabled={busy} onYes={() => void run(() => withdraw(version.id))} className="danger-action" />}
+      </div>
       <Problem problem={problem} />
     </Panel>
   );

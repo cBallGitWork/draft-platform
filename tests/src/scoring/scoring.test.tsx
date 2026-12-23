@@ -11,30 +11,30 @@ import type { Scoring } from "../../../src/scoring/editing";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
 import { gameweekWords } from "../../../src/shared/when/words";
 import {
-  addCategoryWords,
+  addWords,
   bandFromWords,
   bandRowWords,
   blankBoxWords,
   boxLabel,
-  byAreaWords,
-  byPositionWords,
   columnWords,
   everyoneWords,
   fractionsReadWords,
   limitWords,
   loadingWords,
   minutesWords,
+  pricingWords,
   readOnlyWords,
   removeCategoryWords,
   savedWords,
+  saveFixWords,
   SCORING_TITLE,
   shapeWords,
   wholePointsWords,
 } from "../../../src/scoring/words";
-import { discardWords, saveWords, unchangedWords } from "../../../src/rules/words";
+import { discardWords, unchangedWords } from "../../../src/rules/words";
 import { ADMINS_VIEW, CHANGES_FROM } from "../../support/src/scoring.harness";
 import { refusalBeside } from "../../support/src/describedBy";
-import { box, categories, choose, openScoring, retype, save, savedSet, SCORING_PAGE } from "../../support/src/scoringScreen.harness";
+import { box, categories, choose, draftedSet, openDraft, openScoring, retype, save, saveDraft, savedSet, SCORING_PAGE } from "../../support/src/scoringScreen.harness";
 import { adminSeeing, coCommissioned, commissioner, expectSentToLeagues, league, managerIn, newcomer, openApp, withNoPart } from "../../support/src/shell.harness";
 
 const PAGE = SCORING_PAGE;
@@ -68,10 +68,10 @@ describe("#354 Done: for everyone but the admin, it shows the rules read only", 
 
     expect(box(columnWords.points, everyoneWords).value).toBe("3");
     // Disabled by the fieldset around them, so :disabled, not their own `disabled`.
-    for (const control of [box(columnWords.points, everyoneWords), screen.getByRole("checkbox", { name: byAreaWords }), screen.getByRole("radio", { name: shapeWords.perAction })]) {
+    for (const control of [box(columnWords.points, everyoneWords), screen.getByRole("radio", { name: pricingWords.byArea }), screen.getByRole("radio", { name: shapeWords.perAction })]) {
       expect(control.matches(":disabled")).toBe(true);
     }
-    for (const name of [addCategoryWords, removeCategoryWords, saveWords]) expect(screen.queryByRole("button", { name })).toBeNull();
+    for (const name of [addWords, removeCategoryWords, saveFixWords]) expect(screen.queryByRole("button", { name })).toBeNull();
   });
 
   it("says whether points can be fractions, and that only the admin changes them", async () => {
@@ -115,16 +115,16 @@ describe("what it opens on", () => {
   });
 
   it("opens a category priced the same for all on its one value, everything else behind a tick box", async () => {
-    openScoring();
+    await openDraft();
     await choose("Assists");
 
     expect(screen.getByRole("heading", { level: 2, name: "Assists" })).toBeTruthy();
     expect(box(columnWords.points, everyoneWords).value).toBe("3");
     expect(screen.getAllByRole("textbox")).toHaveLength(1);
-    for (const tick of [byAreaWords, byPositionWords, limitWords, minutesWords]) {
+    for (const tick of [limitWords, minutesWords]) {
       expect((screen.getByRole("checkbox", { name: tick }) as HTMLInputElement).checked).toBe(false);
     }
-    expect((screen.getByRole("radio", { name: shapeWords.perAction }) as HTMLInputElement).checked).toBe(true);
+    for (const key of [shapeWords.perAction, pricingWords.all]) expect((screen.getByRole("radio", { name: key }) as HTMLInputElement).checked).toBe(true);
   });
 
   it("says from which gameweek a change applies, and that nothing has changed yet", async () => {
@@ -133,7 +133,7 @@ describe("what it opens on", () => {
 
     expect(screen.getByText(gameweekWords(CHANGES_FROM))).toBeTruthy();
     expect(screen.getByText(unchangedWords)).toBeTruthy();
-    expect((screen.getByRole("button", { name: saveWords }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: saveFixWords }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
 
@@ -238,11 +238,11 @@ describe("#30 Done: an edit saves, from the next gameweek", () => {
   });
 
   it("switches whole points only on", async () => {
-    const app = openScoring();
+    const app = await openDraft();
     await userEvent.click(await screen.findByRole("checkbox", { name: wholePointsWords }));
-    await save();
+    await saveDraft();
 
-    expect(savedSet(app).wholePointsOnly).toBe(true);
+    expect(draftedSet(app).wholePointsOnly).toBe(true);
   });
 });
 

@@ -36,7 +36,8 @@ function wordsByPosition<Value>(priced: Priced<Value> | undefined, words: (value
   return new Map(SLOT_POSITIONS.map((position) => [position, priced === undefined ? NONE : words(priceFor(priced, AREA_OF_POSITION[position], position))]));
 }
 
-const bandWords = (bands: readonly Band[]) =>
+/** A set of bands in words: "1 at 1+, 2 at 60+". */
+export const bandWords = (bands: readonly Band[]) =>
   bands.length === 0 ? "nothing" : bands.map((band) => `${figureWords(band.points)} at ${band.atLeast}+`).join(", ");
 
 /** A rule's points for each position: "3", "1 per 3", "1 at 1+, 2 at 60+". */
@@ -77,12 +78,13 @@ function settingChange(before: PositionWords, after: PositionWords): string | nu
   return grouped(moved.map((position) => [position, `${before.get(position)} → ${after.get(position)}`] as const));
 }
 
-const SHAPE_WORDS: Record<Rule["shape"], string> = { perAction: "per action", perCount: "per number of actions", bands: "in bands" };
+/** What follows a rule's values; one per so many says it already ("1 per 2"). */
+const SHAPE_WORDS: Record<Rule["shape"], string> = { perAction: " per action", perCount: "", bands: " in bands" };
 
 /** A whole rule, as a category newly scored or newly shaped is described: "3 per action". */
 function ruleWords(rule: Rule): string {
   const stacking = rule.shape === "bands" && rule.stack ? ", every band reached counting" : "";
-  return `${grouped([...valueWords(rule)])} ${SHAPE_WORDS[rule.shape]}${stacking}`;
+  return `${grouped([...valueWords(rule)])}${SHAPE_WORDS[rule.shape]}${stacking}`;
 }
 
 /** The lines saying how one category's rule changed, each naming it. */

@@ -80,7 +80,8 @@
   --spacing-tie: calc(var(--spacing-row) * 2);
 
   /* The rules editor's list of categories, beside the one chosen on the desk */
-  --flex-basis-categories: 360px;
+  --flex-basis-categories: 340px;
+  --flex-basis-scoring-aside: 392px; /* the admin's Scoring tab's right column (approved/admin-scoring) */
   /* A box for one number of a rule: room for "-10.5" */
   --spacing-number-box: 72px;
   /* A box for a bigger whole number: a league's most teams, an admin threshold */

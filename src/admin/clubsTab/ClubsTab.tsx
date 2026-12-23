@@ -7,7 +7,7 @@ import { ColumnHeads } from "../../ui/ColumnHeads";
 import { Loading, PAGE_STACK, PANEL_BODY, Panel, Problem } from "../../ui/Panel";
 import { Shirt } from "../../ui/pitch/Shirt";
 import { FieldRow, LIST_AND_PANEL } from "../fields";
-import { PickButton, PickRow } from "../PickRow";
+import { PickButton, PickRow } from "../../ui/PickRow";
 import type { AdminSeam, PositionsQueue } from "../seam";
 import { loadingWords } from "../words";
 import {
