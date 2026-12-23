@@ -52,7 +52,7 @@ export function ShortlistPanel({ leagueId, seam }: { leagueId: Id<"leagues">; se
         <ul aria-label={shortlistListLabel}>
           {players.map((player) => (
             <li key={player.code} className="flex items-center justify-between gap-2 border-t border-panel-rule px-3 py-1">
-              <span className="flex flex-wrap items-baseline gap-x-2">
+              <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 wrap-anywhere">
                 <Link to={playerCardPath(leagueId, player.code)} title={player.fullName} className="inline-flex min-h-tap min-w-tap items-center font-semibold">
                   {player.name}
                 </Link>
