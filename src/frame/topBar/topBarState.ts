@@ -30,7 +30,7 @@ export type WaitingLetter = Pick<LetterSummary, "letterId" | "subject" | "link">
 /** The next job, walking Mail's Needs you first (spec/12 S12.21, S16.3): a lineup before the
  *  deadline (his Tactics tab, My team's own page), then the newest letter waiting on him, by its
  *  link (S16.2: an offer is answered in Offers) or, with none, opened in Mail under its subject;
- *  then his first doubtful or out starter (`starter`, "Saka is doubtful and starts"; S16.7), after
+ *  then his first doubtful or out starter (`starter`, "Saka doubtful"; S16.7), after
  *  the letters because he may mean to start him, and that must not hide an offer; then an unread
  *  letter; with none, nowhere. */
 export function nextStep({ unreadMail, lineupDue, waiting, starter }: { unreadMail: number; lineupDue: boolean; waiting: WaitingLetter | null; starter: string | null }): NextStep | null {

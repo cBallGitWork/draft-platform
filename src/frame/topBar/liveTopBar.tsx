@@ -6,7 +6,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { lineupDueAt } from "../../../convex/lineup/lineupDueAt";
 import { liveHome } from "../../home/liveHome";
 import { useMinute } from "../../shared/useMinute";
-import { startersNeedingYou } from "../../shared/words";
+import { starterOnContinueWords } from "../../shared/words";
 import { nextStep, type TopBarState, type WaitingLetter } from "./topBarState";
 
 /** A league's latest answer to whether the manager's lineup is due. */
@@ -102,13 +102,14 @@ function LineupDueWatch({ leagueId, onAnswer, onStarter }: { leagueId: Id<"leagu
 }
 
 /** A league's latest answer to which of his starters is doubtful or out, the first in the pitch's
- *  order, in Needs you's words: null for none. */
+ *  order, in Continue's words: null for none. */
 type StarterAnswer = { leagueId: Id<"leagues">; starter: string | null };
 
 /** The starters Home's and Mail's Needs you list (S16.7), by the same read. No answer while it loads. */
 function StarterWatch({ leagueId, minute, onAnswer }: { leagueId: Id<"leagues">; minute: number; onAnswer: (answer: StarterAnswer) => void }) {
   const flagged = liveHome.useFlaggedStarters(leagueId, minute);
-  const starter = flagged === undefined ? undefined : (startersNeedingYou(flagged)[0]?.words ?? null);
+  const [first] = flagged ?? [];
+  const starter = flagged === undefined ? undefined : first === undefined ? null : starterOnContinueWords(first);
   useEffect(() => {
     if (starter !== undefined) onAnswer({ leagueId, starter });
   }, [starter, leagueId, onAnswer]);

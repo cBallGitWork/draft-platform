@@ -195,7 +195,7 @@ test("S12.21 switching league, Continue doesn't carry the last league's waiting 
 test("S12.21 a doubtful starter in Needs you is Continue's days before the deadline: the first of them, to his Tactics tab, before an unread letter", () => {
   convex.isDue.mockReturnValue(notDue());
   convex.flaggedStarters.mockReturnValue([doubt(1, "Saka"), doubt(2, "Palmer")]);
-  const toSaka = { path: MY_TEAM_PATH, job: "Saka is doubtful and starts", place: menuWords.tactics };
+  const toSaka = { path: MY_TEAM_PATH, job: "Saka doubtful", place: menuWords.tactics };
   expect(live(UNREAD)?.next).toEqual(toSaka);
   expect(convex.flaggedStarters).toHaveBeenLastCalledWith({ leagueId: A_LEAGUE_ID, gameweek: 1 });
   // An offer comes first: he may mean to start Saka, and that must not hide it.
@@ -218,7 +218,7 @@ test("S12.21 switching league, Continue doesn't carry the last league's doubtful
   convex.isDue.mockReturnValue(notDue());
   convex.flaggedStarters.mockReturnValue([doubt(1, "Saka")]);
   const { seen, switchTo } = switchingShell(A_LEAGUE_ID);
-  expect(seen.next?.job).toBe("Saka is doubtful and starts");
+  expect(seen.next?.job).toBe("Saka doubtful");
   convex.flaggedStarters.mockReturnValue(undefined);
   switchTo(OTHER_LEAGUE_ID);
   expect(seen.next).toBeNull();
