@@ -4,8 +4,8 @@ import { mutation, query, type QueryCtx } from "../_generated/server";
 import { pickFirstLineupAgain } from "../lineup/lineups";
 import { managerOf, memberOf, playerOrRefuse, refuse, refusals, teamIn } from "../shared/leagueAccess";
 import { WAIVER_ORDERS } from "../rules/leagueRulesShape";
-import { seasonRules } from "../rules/rulesHistory";
-import { isCurrent, playerByCode } from "../shared/players";
+import { rulesInForceNow } from "../rules/rulesHistory";
+import { hasLeft, playerByCode } from "../shared/players";
 import { namedPlayer } from "../schema";
 import { heldOrNot, placeOf, squadOf } from "../squads/squadPlace";
 import { heldInReview } from "../trades/tradeClose";
@@ -81,7 +81,8 @@ export const stateOf = query({
 });
 
 const cardAction = v.union(
-  /** Nothing to do: he is on another team, or the caller runs no team in the league. */
+  /** Nothing to do: he is on another team or, on none, has left the Premier League, or the caller
+   *  runs no team in the league. */
   v.object({ kind: v.literal("none") }),
   /** He is in the caller's squad. */
   v.object({ kind: v.literal("drop") }),
@@ -121,12 +122,15 @@ export const cardActionOn = query({
     if (!team || player === null) return { kind: "none" };
     const place = await placeOf(ctx, leagueId, playerCode);
     if (place !== null) return { kind: place.teamId === team._id ? "drop" : "none" };
+    // One who has left the Premier League is no free agent, and a bid on him is refused even while he
+    // is still on waivers: nothing to do (#1469, S15.3).
+    if (hasLeft(player)) return { kind: "none" };
     const { held } = await heldOrNot(ctx, await squadOf(ctx, team._id));
     const squad = held.map(({ player }) => ({ playerCode: player.code, playerName: player.name })).sort((one, other) => one.playerName.localeCompare(other.playerName));
     const onWaivers = await waiverRowOf(ctx, leagueId, playerCode);
-    // One who has left the Premier League is no free agent: nothing to pick up (#1469).
-    if (onWaivers === null) return isCurrent(player) ? { kind: "pickUp", squad } : { kind: "none" };
-    const order = (await seasonRules(ctx, leagueId)).latest.waivers.order;
+    if (onWaivers === null) return { kind: "pickUp", squad };
+    // The order the runs settle by now: a changed one counts from the next deadline (S03.11).
+    const { order } = (await rulesInForceNow(ctx, leagueId)).waivers;
     const orderRow = await waiverOrderRow(ctx, leagueId);
     const won = orderRow !== null && orderRow.winners.includes(team._id) ? { gameweek: orderRow.gameweek } : null;
     return { kind: "claim", claimableFrom: onWaivers.claimableFrom, squad, order, won };
