@@ -47,7 +47,7 @@ export const matchOf = (more: Partial<MatchPageData> = {}): MatchPageData => ({
   kickoff: Date.now() - HOUR_MS,
   home: ARSENAL,
   away: CHELSEA,
-  score: { state: "live", homeGoals: 2, awayGoals: 1, minutes: 67, clockLabel: "67'12" },
+  score: { state: "live", homeGoals: 2, awayGoals: 1, minutes: 67 },
   men: MEN,
   scorers: { home: [], away: [] },
   pointsProblem: null,

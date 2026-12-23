@@ -3,21 +3,19 @@ import { internal } from "../_generated/api";
 import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { liveTickFeed } from "../schema";
 import { timedJobsOn } from "../heartbeats/heartbeat";
-import { premierLeagueOnly } from "../shared/competitions";
+import { PREMIER_LEAGUE } from "../shared/competitions";
 import { everyMs, FEED_SCHEDULES } from "../shared/feedSchedule";
-import { LINEUPS_OUT_BEFORE_KICKOFF_MS } from "../shared/time";
-import { liveMatches } from "./liveStats";
-import { dueSheetsAt } from "../football/matchTeamSheets";
 import { sportmonksLiveMatches } from "../football/sportmonks/sportmonksLive";
+import { dueSheetsAt, sheetsOpenAt } from "../football/sportmonks/sportmonksTeamSheets";
 import { competitionsHeld } from "../football/sportmonks/sportmonksSync";
 import { sportmonksToken } from "../football/sportmonks/sportmonks";
 
 // The live ticks run only near matches (#1999, the Convex quota): no cron every minute, but a chain.
 // Each tick schedules the next a minute on while it had a match to read, and otherwise sleeps until
-// the next one's window opens: FPL's an hour before kickoff, for the team sheets (#45), Sportmonks'
-// at kickoff. A tick that throws still schedules its next. The six-hourly syncs, and late stats every
-// 10 minutes, arm it: so a moved kickoff is picked up, and a chain that died (a tick killed before
-// it could schedule) starts again within 10 minutes. One row a feed holds its next run, so arming
+// the next one's window opens: kickoff, or for Sportmonks' an hour before a Premier League one, for
+// the team sheets (#1426). A tick that throws still schedules its next. The six-hourly syncs, and
+// late stats every 10 minutes, arm it: so a moved kickoff is picked up, and a chain that died (a tick
+// killed before it could schedule) starts again within 10 minutes. One row a feed holds its next run, so arming
 // never starts a second chain. Each runs only where timed jobs are on, the live site (#1997), and
 // Sportmonks' only where its token is set too: never on development, which serves staging (S20.23).
 
@@ -33,27 +31,21 @@ interface Chain {
 }
 
 const CHAINS: Record<LiveTickFeed, Chain> = {
-  liveStats: {
-    on: timedJobsOn,
-    busy: async (ctx, now) => (await liveMatches(ctx, now)).length > 0 || (await dueSheetsAt(ctx, now)).length > 0,
-    nextOpens: async (ctx, now) => {
-      const upcoming = ctx.db.query("fixtures").withIndex("by_kickoff", (q) => q.gt("kickoff", now)).filter(premierLeagueOnly);
-      for await (const { kickoff, gameweek, droppedAt } of upcoming) {
-        if (droppedAt === undefined && gameweek !== null && kickoff !== null) return kickoff - LINEUPS_OUT_BEFORE_KICKOFF_MS;
-      }
-      return null;
-    },
-  },
   sportmonksLive: {
     on: () => timedJobsOn() && sportmonksToken() !== null,
-    busy: async (ctx, now) => (await sportmonksLiveMatches(ctx, now)).length > 0,
+    busy: async (ctx, now) => (await sportmonksLiveMatches(ctx, now)).length > 0 || (await dueSheetsAt(ctx, now)).length > 0,
     nextOpens: async (ctx, now) => {
       const on = new Set((await competitionsHeld(ctx)).filter((each) => each.on).map(({ competition }) => competition));
-      const upcoming = ctx.db.query("sportmonksFixtures").withIndex("by_kickoff", (q) => q.gt("kickoff", now));
+      const upcoming = ctx.db.query("fixtures").withIndex("by_kickoff", (q) => q.gt("kickoff", now));
+      let opens: number | null = null;
       for await (const { kickoff, droppedAt, competition } of upcoming) {
-        if (droppedAt === undefined && kickoff !== null && competition !== undefined && on.has(competition)) return kickoff;
+        if (kickoff === null || droppedAt !== undefined || competition === undefined || !on.has(competition)) continue;
+        // In kickoff order: once even its sheets would open later, so would every match's after it.
+        if (opens !== null && sheetsOpenAt(kickoff) >= opens) break;
+        const matchOpens = competition === PREMIER_LEAGUE ? sheetsOpenAt(kickoff) : kickoff;
+        opens = opens === null ? matchOpens : Math.min(opens, matchOpens);
       }
-      return null;
+      return opens;
     },
   },
 };
@@ -63,12 +55,11 @@ export const LIVE_TICK_FEEDS = Object.keys(CHAINS) as LiveTickFeed[];
 
 /** Each feed's tick, as the chain schedules it. */
 const TICKS = {
-  liveStats: internal.stats.liveStatsSync.tick,
   sportmonksLive: internal.football.sportmonks.sportmonksLive.tick,
 } as const;
 
 /** How long a busy tick waits before the next: the live tick's minute. */
-const TICK_EVERY_MS = everyMs(FEED_SCHEDULES.liveStats.every);
+const TICK_EVERY_MS = everyMs(FEED_SCHEDULES.sportmonksLive.every);
 
 /** Schedules `feed`'s next tick. From a sync (`ranTick` false), a tick already running or due no
  *  later is left alone; from the tick itself, `busy` says whether it had a match to read, or is

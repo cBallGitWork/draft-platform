@@ -6,7 +6,7 @@ import { countedStats } from "./seasonStats";
 import { rebuildPointsIfNoneKept } from "./seasonRebuilds";
 
 // When season points are re-priced (#525, seasonPoints.ts): just after a record write changes what
-// a player counts, or a played match leaves the feed or moves gameweek (footballSync.ts). Each runs
+// a player counts, or a played match leaves the feed or moves gameweek (footballRows.ts). Each runs
 // as its own job, so a scoring set that can't be read never stops a record or a match being
 // written; a failed job shows in Convex's logs, and the next write or a rebuild puts it right.
 

@@ -52,9 +52,9 @@ const redraw = () => t.mutation(internal.migrations.firstInstructionsVersion.red
 
 test("Shoot on sight and Press high take their redrawn lines (#1452), every other instruction as the set holds it, with no letter, and only once", async () => {
   await holdGameweeks(t, { next: 9 });
-  const old = (lines: number) => ({ lines: [{ stats: [{ stat: "goals_scored", weight: 1 }], every: 1, points: lines }] });
+  const old = (stat: string) => ({ lines: [{ stats: [{ stat, weight: 1 }], every: 1, points: 2 }] });
   const held = FIRST_INSTRUCTION_SCORING.map((each) =>
-    each.instruction === "shootOnSight" || each.instruction === "pressHigh" || each.instruction === "getStuckIn" ? { ...each, ...old(2) } : each,
+    each.instruction === "shootOnSight" ? { ...each, ...old("att_obox_goal") } : each.instruction === "pressHigh" ? { ...each, ...old("poss_won_att_3rd") } : each.instruction === "getStuckIn" ? { ...each, ...old("goals_scored") } : each,
   );
   const before = { ...FIRST_SCORING, ownStats: [...FIRST_ROLE_OWN_STATS], instructions: held };
   await t.run((ctx) => holdSiteScoring(ctx, { scoring: before, kind: "fix", at: TODAY - 1 }));
@@ -64,6 +64,31 @@ test("Shoot on sight and Press high take their redrawn lines (#1452), every othe
   const after = held.map((each) => (each.instruction === "getStuckIn" ? each : firstOf(each.instruction)));
   expect(await inGameweek(9)).toEqual({ ...before, instructions: after });
   expect(await letters()).toBe(0);
+  expect(await redraw()).toBeNull();
+  expect(await versions()).toBe(2);
+});
+
+/** The set as it was before #3457: Clear it on effective clearances, Boot it with its headed goals,
+ *  and Boot it's aerials and Shoot on sight's shots patched by the admin since. */
+const beforeSentStats = () =>
+  FIRST_INSTRUCTION_SCORING.map((each) => {
+    if (each.instruction === "clearIt") return { ...each, lines: each.lines.map((line) => ({ ...line, stats: line.stats.map((part) => (part.stat === "total_clearance" ? { ...part, stat: "effective_clearance" } : part)) })) };
+    if (each.instruction === "bootItToTheBigMan") return { ...each, lines: [{ stats: [{ stat: "att_hd_goal", weight: 1 }], every: 1, points: 2 }, ...patchedFirstLine(each)] };
+    return each.instruction === "shootOnSight" ? { ...each, lines: patchedFirstLine(each) } : each;
+  });
+const patchedFirstLine = ({ lines: [first, ...rest] }: (typeof FIRST_INSTRUCTION_SCORING)[number]) => [{ ...first, points: 3 }, ...rest];
+
+test("S05.37: Clear it takes every clearance and Boot it drops its headed goals (#3457), a patch's own values kept, the gameweeks before untouched, and a second run changes nothing", async () => {
+  await holdGameweeks(t, { next: 9 });
+  const before = { ...FIRST_SCORING, ownStats: [...FIRST_ROLE_OWN_STATS], instructions: beforeSentStats() };
+  await t.run((ctx) => holdSiteScoring(ctx, { scoring: before, kind: "fix" }));
+
+  expect(await redraw()).toEqual({ name: "26_27.2", fromGameweek: 9 });
+  expect(await inGameweek(8)).toEqual(before);
+  const after = FIRST_INSTRUCTION_SCORING.map((each) => (["bootItToTheBigMan", "shootOnSight"].includes(each.instruction) ? { ...each, lines: patchedFirstLine(each) } : each));
+  expect(await inGameweek(9)).toEqual({ ...before, instructions: after });
+  expect(await letters()).toBe(0);
+
   expect(await redraw()).toBeNull();
   expect(await versions()).toBe(2);
 });

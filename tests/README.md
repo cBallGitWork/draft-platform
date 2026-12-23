@@ -63,9 +63,7 @@ Nothing in it is a test. Each kind of file:
   for the screens' (`shell.harness.tsx` opens the app at an address with its actions faked), and
   `scripts/` for the scripts' (`liveSetup.harness.mjs` fakes Convex, Vercel and Resend for the
   live-setup command, and `gitRepo.harness.mjs` is a scratch git repo with an origin/main for the
-  checks that compare with it, built on `scratchDir.mjs`, a temp folder removed when its test ends). `scripts/aiCarling/` is a hand-made sample of ai-carling-premiership's
-  files, laid out as that repository lays them out, for the past-season copy
-  (`scripts/past-season.mjs`; `convex/pastSeason.harness.ts` reads it for the Convex tests).
+  checks that compare with it, built on `scratchDir.mjs`, a temp folder removed when its test ends).
 - **Plain helpers**, shared by more than one feature's tests, so with no feature's harness name:
   in `src/`, `columnHeads.ts` (a data table's column heads, read by name and by eye),
   `describedBy.ts` (what a screen reader hears after a box's name), `colorTokens.ts` (styles.css's
@@ -82,8 +80,10 @@ Nothing in it is a test. Each kind of file:
   `tests/src/featureImports.test.ts`) read an import line.
 - **`smoke/builtScreens.ts`**, the screens the smoke run opens on the phone, which
   `tests/src/smokeScreens.test.ts` checks against every route the router has.
-- **`recorded/*.json`**, real feed payloads, recorded once and cut down. A **`*.payloads.ts`**
-  beside them loads and types each set, and says when it was recorded and how it was cut.
+- **`recorded/*.json`**, feed payloads, recorded once and cut down. A **`*.payloads.ts`** beside them
+  loads and types each set, and says when it was recorded and how it was cut, or that it was made
+  from other recordings in Sportmonks' shape. The `fpl-*` and `pl-*` files are from the feeds the
+  site read before Sportmonks (#3459); most have no reader now, kept as the folder is add-only.
 - **`convex/featureImports.breaches.ts`**, the imports past ARCHITECTURE.md's rules 4 and 5 that
   `tests/src/featureImports.test.ts` found on main, on lists that only shrink.
 - **`convex/scoring.example.ts`**, a scoring set for the tests only, never one anyone plays; the
@@ -121,9 +121,9 @@ passes.
 A change near scoring proves nothing moved with three tests, green before and after. The
 whole-gameweek golden, the one it owes first: recorded gameweek 6 played by a league of four to the
 lock in `tests/convex/endToEnd/gameweekGolden.test.ts`, every fielded player's points and every
-head-to-head result matched against `golden/gameweek6.scores.json`. The whole-match golden: every
-recorded line of Hull v Everton, from both feeds, in every area, scored in
-`tests/convex/scoring/scoring.test.ts` and matched against `golden/hull-everton.scores.json`. The
+head-to-head result matched against `golden/gameweek6.sportmonks-scores.json`. The whole-match golden: every
+recorded line of Hull v Everton, in every area, scored in
+`tests/convex/scoring/scoring.test.ts` and matched against `golden/hull-everton.sportmonks-scores.json`. The
 gameweek: `tests/convex/endToEnd/miniBetaGameweek.test.ts`, gameweek 6's team points checked
 against points worked out man by man. How, and the other proofs a refactor owes:
 `docs/REFACTORING.md`, *Proving nothing changed*.

@@ -291,8 +291,8 @@ describe("the brief in a league that plays no stars or roles (forced: none can b
     playerName: "Scorer",
     clubName: "Arsenal",
     positions: ["ST"],
-    news: null,
-    chanceOfPlaying: null,
+    availability: "available",
+    availabilityReason: null,
     stars: [{ area: "Forward", role: "Poacher", stars: 4 }],
     shape: [{ position: "ST", role: "Poacher" }],
     matches: [],
@@ -304,6 +304,11 @@ describe("the brief in a league that plays no stars or roles (forced: none can b
     const prompt = reportPrompt(brief, PLAYED);
     expect(prompt).toContain("Role stars: Poacher (Forward) 4 stars.");
     expect(prompt).toContain("Manager's formation: ST as Poacher.");
+  });
+
+  test("whether he can play next, with the feed's reason where it has one", () => {
+    expect(reportPrompt(brief, PLAYED)).toContain("Next match: available.\n");
+    expect(reportPrompt({ ...brief, availability: "out", availabilityReason: "Red Card Suspension" }, PLAYED)).toContain("Next match: out (Red Card Suspension).");
   });
 
   test("no stars shown: no role stars line; no roles scored: each slot its position alone", () => {

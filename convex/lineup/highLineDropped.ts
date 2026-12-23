@@ -19,27 +19,30 @@ import type { Cell } from "./pitch";
 // default rules every new league copies, catch up with the first set (instructions.ts).
 // - Hold a high line leaves each league's set until Sportmonks sends offsides won.
 // - Press high and Shoot on sight take their new words, and Press high its two-up-front need, where
-//   a league still holds them as they were before #1452; a commissioner's own words stay.
+//   a league still holds them as they were before #1452; a commissioner's own words stay. So does
+//   Boot it to the big man, which no longer rewards headed goals (#3457).
 // - A preset's default or a classic formation's instruction that leaves goes to its formation's
 //   default, as does a saved lineup's or plan's (Craig, 13 Nov 2026: "Formation's default"). Its
 //   manager gets a Mail saying so, so he can pick another.
 // Every rules row and lineup row moves, past ones included: the site isn't live, so there is no
 // gameweek under way to keep (Craig, 12 Nov 2026: "the site isint live yet"). Each league runs in
-// its own transaction, and running it again does nothing. Run it once on each deployment:
+// its own transaction, and running it again does nothing. Run it once on each deployment, and once
+// more for Boot it's words (#3457):
 //   npx convex run lineup/highLineDropped:dropHighLine
 //   npx convex run --prod lineup/highLineDropped:dropHighLine
 
 /** The instruction #1452 drops. Its key is never reused. */
 const DROPPED = "holdAHighLine";
 
-/** The first set's words before #1452 redrew them, which a league made before then still holds. */
+/** The first set's words before #1452 or #3457 redrew them, which a league made before then still holds. */
 const WORDS_BEFORE: Partial<Record<FirstInstructionKey, string>> = {
+  bootItToTheBigMan: "Rewards headed goals and the forwards' aerials won; costs the back line's failed long balls.",
   shootOnSight: "Rewards goals and shots on target from outside the box; costs long shots off target or blocked.",
   pressHigh: "Rewards possession won high and in midfield; costs fouls.",
 };
 
-/** A league's set as #1452 leaves it: Hold a high line gone, and Press high and Shoot on sight as the
- *  first set has them wherever they still hold the words and need from before. */
+/** A league's set as this leaves it: Hold a high line gone, and each redrawn instruction as the first
+ *  set has it wherever it still holds the words or need from before. */
 export function redrawnSet(set: readonly Instruction[]): Instruction[] {
   return set
     .filter(({ key }) => key !== DROPPED)

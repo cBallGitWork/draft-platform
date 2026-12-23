@@ -42,7 +42,7 @@ Each problem from the two reviews has one fix, one tool where a tool helps, and 
 
 | Problem | Fix | Tool | Craig stops |
 | --- | --- | --- | --- |
-| Live data comes from FPL's and the Premier League's unofficial feeds (`convex/football/football.ts`) | Sportmonks replaces both feeds (Craig, 9 Nov 2026; SPEC, *What it is*). The swap is wider than `footballSync.ts`: the live and match-stats readers change too, and past seasons need a mapping from Sportmonks' ids to FPL's `code` | Sportmonks | Nothing: decided |
+| Live data came from FPL's and the Premier League's unofficial feeds | Done: Sportmonks is the only feed the site reads (Craig, 9 Nov 2026; SPEC, *What it is*; #3459) | Sportmonks | Nothing: decided |
 | No monitoring: a dead scheduled job or a stuck pick clock goes unseen | Every error reported with its league; every scheduled job in `convex/crons.ts` sends a heartbeat | Sentry, Healthchecks.io | Finding out about breakages from players |
 | Process eats the effort: 24 hooks, about 7,700 lines of scripts, 43 chores to 62 features | Retire the gates GitHub can do itself (see Hooks to keep and retire); keep the ones that stop real mistakes | GitHub branch protection, merge queue, CODEOWNERS | Babysitting gates |
 | Built screens lag their approved pictures; Home is far behind | Rebuild Home early, then each screen as its picture lands | Argos for side-by-side diffs | Reading the numbered differences table on every screen PR |

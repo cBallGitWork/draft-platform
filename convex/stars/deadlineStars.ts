@@ -15,6 +15,7 @@ import { seasonRules } from "../rules/rulesHistory";
 import type { LeagueRules } from "../rules/leagueRulesShape";
 import { everyLeague, takeAllOrThrow } from "../shared/cappedRead";
 import { leagueLabel, logFailure } from "../shared/errors";
+import { heldFixturesSeason } from "../shared/fixtures";
 import { teamsOf } from "../shared/leagueAccess";
 import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
 import { squadMovesFrom } from "../squads/squadPlace";
@@ -177,12 +178,14 @@ export const rebuildLeague = internalMutation({
     await keepTeams(ctx, leagueId, gameweek, async (deadline) => {
       const set = await siteScoringAt(ctx, deadline);
       const positionsOf = await positionsNow(ctx, EVERY_LEAGUE);
+      const season = await heldFixturesSeason(ctx);
+      if (season === null) throw new Error("No match held has a kickoff, so there is no season to rate");
       const kickoffOf = kickoffReader(ctx);
       const heldThen = lockedBy(ctx, deadline);
       const page = await ctx.db.query("playerRoleStars").withIndex("by_playerCode").paginate({ numItems: PLAYERS_PAGE, cursor });
       const all = [...priced];
       for (const { playerCode } of page.page) {
-        const his = await pricedRow(ctx, playerCode, set, await positionsOf(playerCode), kickoffOf, heldThen);
+        const his = await pricedRow(ctx, playerCode, season, set, await positionsOf(playerCode), kickoffOf, heldThen);
         if (his !== null) all.push({ playerCode, matches: his.matches, ratings: [...his.ratings] });
       }
       if (!page.isDone) {

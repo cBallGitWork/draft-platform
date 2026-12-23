@@ -1,5 +1,6 @@
 import { beforeEach, expect, test } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { DAY_MS } from "../../../convex/shared/time";
 import { GAMEWEEK, scoresLeague, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
 import { fullTimeRecords, holdMovedIn, lockMatch, MOVED_IN } from "../../support/convex/gameweekScoresMatch.harness";
@@ -33,9 +34,10 @@ const STORED = { scores: [[HULL_EVERTON], [HULL_EVERTON]], shares: 2, recaps: [G
 
 const movedInRow = { code: MOVED_IN, gameweek: GAMEWEEK, homeClubCode: 901, awayClubCode: 902 };
 const leaves = {
-  "the feed postpones": () => league.t.mutation(internal.football.footballSync.upsertFixtures, { rows: [{ ...movedInRow, gameweek: null, kickoff: null }] }),
+  "the feed postpones": () => league.t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [{ ...movedInRow, gameweek: null, kickoff: null }] }),
   "the feed drops": () =>
-    league.t.mutation(internal.football.footballSync.markDropped, {
+    league.t.mutation(internal.football.footballRows.markDropped, {
+      competition: PREMIER_LEAGUE,
       table: "fixtures",
       sentKeys: [HULL_EVERTON],
       droppedAt: Date.now(),
@@ -54,7 +56,7 @@ test.each(Object.entries(leaves))("S05.54: the last unlocked match %s out of the
 });
 
 test("S05.54: a match re-timed in a gameweek still being played stores nothing", async () => {
-  await league.t.mutation(internal.football.footballSync.upsertFixtures, { rows: [{ ...movedInRow, kickoff: Date.now() + DAY_MS }] });
+  await league.t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [{ ...movedInRow, kickoff: Date.now() + DAY_MS }] });
   await everyJobRuns(league.t);
   expect(await storedNow()).toEqual(NOTHING_STORED);
 });

@@ -1,6 +1,6 @@
 import { authTables } from "@convex-dev/auth/server";
 import { defineSchema } from "convex/server";
-import { feedCheckTables, feedFailureEmailTables, feedStatusTables, leagueJobEmailTables } from "./schema/feeds";
+import { feedFailureEmailTables, feedStatusTables, leagueJobEmailTables } from "./schema/feeds";
 import { footballTables } from "./schema/football";
 import { signInTables } from "./schema/signIn";
 import { matchStatsTables } from "./schema/matchStats";
@@ -21,7 +21,6 @@ import { tableTables } from "./schema/table";
 import { lineupTables } from "./schema/lineup";
 import { starsTables } from "./schema/stars";
 import { draftRankingTables, draftTables } from "./schema/draft";
-import { pastSeasonTables } from "./schema/pastSeasons";
 import { availabilityTables } from "./schema/availability";
 import { waiverTables } from "./schema/waivers";
 import { scoutTables } from "./schema/scouting";
@@ -31,32 +30,29 @@ import { sportmonksTables } from "./schema/sportmonks";
 
 // The database, one group of tables a feature, each in its own file in convex/schema/ with the
 // shapes it is made of. Everything the features read from the schema is re-exported here.
-export { feedOutcome, feedCheckTrigger, feedCheckFields } from "./schema/feeds";
-export { availability, clubRecord, clubRow, clubColoursRecord, shirtPattern, playerRecord, fixtureRecord, gameweekRecord, matchState, scoreFeed, scoreRead, scoreProblem, scoreWrites, tableWrites, syncTrigger, footballSyncFields } from "./schema/football";
+export { availability, clubRecord, clubRow, clubColoursRecord, shirtPattern, playerRecord, fixtureRecord, roundRecord, matchState, scoreReader, scoreRead, scoreProblem, scoreWrites, tableWrites, syncTrigger } from "./schema/football";
 export { matchStatsState, playerMatchRecord, lateStatChange, matchSyncOutcome, matchStatsSyncFields } from "./schema/matchStats";
-export { position, line, startRecord, approveMode, changeThresholds, positionsSyncFields } from "./schema/positions";
-export { liveStatsTickFields, sideMatchOutcome, sideRunFields, commentaryLine, sideTeamStats, teamSheetMan, formationPlace, liveTickFeed } from "./schema/live";
-export { leagueDeletion, pinnedLetter, leagueEvent } from "./schema/leagues";
-export type { LeagueEvent } from "./schema/leagues";
+export { position, line, startRecord, approveMode, changeThresholds } from "./schema/positions";
+export { sideMatchOutcome, sideRunFields, commentaryLine, sideTeamStats, teamSheetMan, formationPlace, liveTickFeed } from "./schema/live";
+export { feedCalled, leagueDeletion, pinnedLetter, leagueEvent } from "./schema/leagues";
+export type { FeedCalled, LeagueEvent } from "./schema/leagues";
 export { delivery } from "./schema/joining";
 export { namedPlayer, tradedSide } from "./schema/squads";
 export type { TradedSide } from "./schema/squads";
 export { siteScoringKind } from "./schema/scoring";
 export { placementShape, planSlotShape } from "./schema/lineup";
 export { rankedPlayer, tradedPick } from "./schema/draft";
-export { pastSeasonPlayer, pastSeasonRow } from "./schema/pastSeasons";
 export { SWITCHABLE_EMAILS, switchableEmail } from "./schema/signIn";
 export { platformSettingName } from "./schema/platform";
 export { recapTeamPoints } from "./schema/recaps";
 export { scoutState } from "./schema/scouting";
 export { tradePick, closedWhy } from "./schema/trades";
-export { sportmonksCompetition, sportmonksLineupMan, sportmonksEvent, ruledAssist, sportmonksSyncFields, sportmonksTickFields, sportmonksStart, sportmonksPositionsSyncFields, sportmonksReader, sportmonksPlayerMatchRecord, sportmonksLinkKind, sportmonksPastSquadMan } from "./schema/sportmonks";
+export { sportmonksCompetition, sportmonksLineupMan, sportmonksEvent, ruledAssist, sportmonksSyncFields, sportmonksTickFields, sportmonksPositionsSyncFields } from "./schema/sportmonks";
 
 export default defineSchema({
   ...authTables,
   ...signInTables,
   ...outboundTables,
-  ...feedCheckTables,
   ...footballTables,
   ...positionsTables,
   ...squadTables,
@@ -86,7 +82,6 @@ export default defineSchema({
   ...starsTables,
   ...draftRankingTables,
   ...draftTables,
-  ...pastSeasonTables,
   ...availabilityTables,
   ...waiverTables,
   ...scoutTables,

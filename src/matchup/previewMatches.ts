@@ -39,7 +39,7 @@ export function scoreAt(match: ReplayMatch, played: number, clock: Clock): Match
   if (clock.kind === "now" && score.state !== "upcoming") return { ...score, state: score.state };
   const [home, away] = goalMinutes(match);
   const goals = (minutes: readonly number[]) => minutes.filter((at) => at <= played).length;
-  return { state: played <= MATCH_MINUTES ? "live" : "fullTime", homeGoals: goals(home), awayGoals: goals(away), minutes: Math.min(played, MATCH_MINUTES), clockLabel: null };
+  return { state: played <= MATCH_MINUTES ? "live" : "fullTime", homeGoals: goals(home), awayGoals: goals(away), minutes: Math.min(played, MATCH_MINUTES) };
 }
 
 /** A goal: its minute, its club, and the man who scored it, null for one none of the men scored. */

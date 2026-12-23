@@ -85,7 +85,7 @@ const tableRow = v.object({
 export const leagueTable = v.object({
   format: leagueRulesShape.fields.format,
   /** The year the season the table's matches belong to starts (shared/fixtures.ts's heldFixturesSeason):
-   *  it follows FPL's season, not the clock (Craig, 6 Nov 2026, plSeasons.ts). Null while no match
+   *  it follows the feed's season, not the clock (Craig, 6 Nov 2026). Null while no match
    *  is held with a kickoff time. */
   season: v.union(v.number(), v.null()),
   /** Each gameweek the league plays head-to-head, with its fixtures: none in total points, with

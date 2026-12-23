@@ -64,7 +64,7 @@ export const FIRST_INSTRUCTIONS = [
   { key: "playOutFromTheBack", side: "attacking", name: "Play out from the back", needs: "anyShape",
     description: "Rewards the keeper's and defenders' passing; costs errors leading to a shot or goal." },
   { key: "bootItToTheBigMan", side: "attacking", name: "Boot it to the big man", needs: "oneUpTopNoWingers",
-    description: "Rewards headed goals and the forwards' aerials won; costs the back line's failed long balls." },
+    description: "Rewards the forwards' aerials won; costs the back line's failed long balls." },
   { key: "getItWide", side: "attacking", name: "Get it wide", needs: "wideOnBothFlanks",
     description: "Rewards crosses; costs failed crosses." },
   { key: "shootOnSight", side: "attacking", name: "Shoot on sight", needs: "anyShape",

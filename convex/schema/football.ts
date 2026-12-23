@@ -4,9 +4,9 @@ import { AVAILABILITIES } from "../availability/availabilities";
 import { SHIRT_PATTERNS } from "../football/clubColours";
 
 // The real Premier League, as the football layer hands it over (#21). Each row is keyed on a
-// season-stable code, never FPL's per-season id, and names its clubs by their codes too, so a
-// new season's ids change nothing. A gameweek is keyed on its season and its number, as FPL
-// numbers them afresh each season, so last season's are kept beside this one's (#66).
+// season-stable code, Sportmonks' id for it, and names its clubs by their codes too, so a
+// new season's ids change nothing. A round is keyed on its competition, season and number, as each
+// competition numbers its own afresh each season, so last season's are kept beside this one's (#66).
 // Times are epoch milliseconds.
 
 export const clubRecord = v.object({
@@ -17,7 +17,7 @@ export const clubRecord = v.object({
 });
 
 /** A club as its row holds it: with its home ground, the ground's capacity and its manager, from
- *  Sportmonks (spec/18 `S18.7`, #1938), each absent where the feed sends none, as FPL never does. */
+ *  Sportmonks (spec/18 `S18.7`, #1938), each absent where the feed sends none. */
 export const clubRow = clubRecord.extend({
   stadium: v.optional(v.string()),
   capacity: v.optional(v.number()),
@@ -37,22 +37,20 @@ export const availability = v.union(...AVAILABILITIES.map((name) => v.literal(na
 
 export const playerRecord = v.object({
   code: v.number(),
-  /** FPL's short display name, e.g. "Saka". */
+  /** His short display name, e.g. "Saka". */
   name: v.string(),
   fullName: v.string(),
   clubCode: v.number(),
-  /** FPL's news on why he may miss the next match, "" with none (#381); absent on rows from before it. */
-  news: v.optional(v.string()),
-  /** FPL's chance he plays in the next round, in percent, null while it has no doubt about him
-   *  (#381); absent on rows from before it. */
-  chanceOfPlaying: v.optional(v.union(v.number(), v.null())),
-  /** Whether the feed says he can play (spec/06, Availability); absent on rows from before it. */
+  /** Whether the feed says he can play (spec/06, Availability): with none sent, he can. */
   availability: v.optional(availability),
-  /** His date of birth, "2001-09-05", where the feed sends one (#1421): what tells two men of one
-   *  name at a club apart when Sportmonks' players are linked to FPL's. */
+  /** Why the feed says he can't, and when he is due back where it says, "" for one who can (S12.8). */
+  availabilityReason: v.optional(v.string()),
+  /** His date of birth, "2001-09-05", where the feed sends one (#1421). */
   birthDate: v.optional(v.string()),
-  /** His photo's address, where Sportmonks has one (S12.7); FPL's rows never hold one. */
+  /** His photo's address, where Sportmonks has one (S12.7). */
   photo: v.optional(v.string()),
+  /** His shirt number at his club (S05.68, #13), where Sportmonks sends one. */
+  clubNumber: v.optional(v.number()),
 });
 
 export const fixtureRecord = v.object({
@@ -65,35 +63,38 @@ export const fixtureRecord = v.object({
   kickoff: v.union(v.number(), v.null()),
 });
 
-export const gameweekRecord = v.object({
+/** One round of a competition's season, under the feed's own number:
+ *  Sportmonks' round, a gameweek of the season where the competition is the one a league plays. */
+export const roundRecord = v.object({
   /** The year its season starts, 2026 for 2026/27 (`seasonStartYear`, shared/time.ts). */
   season: v.number(),
   number: v.number(),
-  /** FPL's own deadline. A league's deadline is its own rule (spec/03), worked out from the kickoffs. */
-  deadline: v.number(),
+  /** The round's first kickoff, null while none of its
+   *  matches has one. No league reads it: a league's deadline is its own rule (spec/03), worked out
+   *  from the kickoffs. */
+  deadline: v.union(v.number(), v.null()),
 });
 
-// Each match's score and clock (#49, #50), written by both feeds, so kept apart from `fixtures`,
-// FPL's record rewritten whole: football/matchScores.ts.
+// Each match's score and clock (#49, #50), written by more than one read, so kept apart from
+// `fixtures`, one read's record rewritten whole: football/matchScores.ts.
 
-/** Where a match stands. The Premier League's half-time is its own; FPL's feed has none. */
+/** Where a match stands. */
 export const matchState = v.union(v.literal("upcoming"), v.literal("live"), v.literal("halfTime"), v.literal("fullTime"));
 
-/** The feed a score was read from. */
-export const scoreFeed = v.union(v.literal("fpl"), v.literal("pl"));
+/** Which of Sportmonks' reads a score came from (S20.39): the six-hourly one, or a live one, late
+ *  stats' too. Kept because neither may move a match back a state the other moved it on to. */
+export const scoreReader = v.union(v.literal("sixHourly"), v.literal("live"));
 
 /** One match's score as one read gives it. */
 export const scoreRead = v.object({
   fixtureCode: v.number(),
   state: matchState,
-  /** Null before kickoff, when there is no score yet (the Premier League sends 0–0 then). */
+  /** Null before kickoff, when there is no score yet (Sportmonks can send 0-0 then). */
   homeGoals: v.union(v.number(), v.null()),
   awayGoals: v.union(v.number(), v.null()),
-  /** The minute on the match clock, null before kickoff: FPL's `minutes`, or the whole minutes of
-   *  the Premier League's clock, which restarts at 45 for the second half and runs on in stoppage. */
+  /** The minute on the match clock, null before kickoff: whole minutes, which restart at 45
+   *  for the second half and run on in stoppage. */
   minutes: v.union(v.number(), v.null()),
-  /** The Premier League's own clock label, e.g. "45+3'00"; null from FPL, which sends none. */
-  clockLabel: v.union(v.string(), v.null()),
 });
 
 /** A match whose score a read could not give, and why: kept on the run row, never written. */
@@ -102,10 +103,9 @@ export const scoreProblem = v.object({ fixtureCode: v.number(), problem: v.strin
 /** One run's share of the scores: the matches read, how many rows changed, and the problems. */
 export const scoreWrites = v.object({ received: v.number(), written: v.number(), problems: v.array(scoreProblem) });
 
-// The schema is live: clubs, players, fixtures, gameweeks and footballSyncs hold rows written
-// before #64, so every field added since is optional, or the next push would refuse those rows.
-// Renaming a field is a migration, never an edit here: ARCHITECTURE.md's Data, "Changing a saved
-// shape", says how.
+// The schema is live: clubs, players and fixtures hold rows written before #64, so every field
+// added since is optional, or the next push would refuse those rows. Renaming a field is a
+// migration, never an edit here: ARCHITECTURE.md's Data, "Changing a saved shape", says how.
 
 /** When the feed stopped sending a held row: the `ranAt` of the first sync without it. Absent
  *  while the row is sent. The row is kept, never deleted, and unmarked when sent again, found by
@@ -136,53 +136,32 @@ export const matchFailure = v.object({ fixtureCode: v.number(), ...failure.field
 /** Who started a sync: someone by hand, or its cron. */
 export const syncTrigger = v.union(v.literal("manual"), v.literal("cron"));
 
-// One row per run of footballSync.run, so a failed fetch is on record, never silent.
-export const footballSyncFields = {
-  trigger: syncTrigger,
-  ranAt: v.number(),
-  outcome: v.union(
-    v.object({
-      ok: v.literal(true),
-      clubs: tableWrites,
-      players: tableWrites,
-      fixtures: tableWrites,
-      gameweeks: tableWrites,
-      /** True when FPL sent no fixtures between seasons, so none were upserted or marked (#66);
-       *  absent otherwise. */
-      betweenSeasons: v.optional(v.literal(true)),
-      /** Absent on runs before #49's scores. */
-      scores: v.optional(scoreWrites),
-    }),
-    failure,
-  ),
-};
-
 export const footballTables = {
-  clubs: defineTable(clubRow.extend({ droppedAt, competition })).index("by_code", ["code"]).index("by_droppedAt", ["droppedAt"]),
-  /** `fplCode`: FPL's code for him, once Sportmonks' man is linked to him (S14.16, #1421), kept as a
-   *  note when players move to Sportmonks' ids (Craig, 12 Nov 2026, on #1423). Absent while unlinked.
-   *  `left`: a man the players switch found no link for, keyed since on a stand-in; he keeps his
-   *  name and scores nothing more (S20.37). */
-  players: defineTable(playerRecord.extend({ droppedAt, competition, fplCode: v.optional(v.number()), left: v.optional(v.literal(true)) }))
+  clubs: defineTable(clubRow.extend({ droppedAt, competition }))
+    .index("by_code", ["code"])
+    .index("by_droppedAt", ["droppedAt"])
+    .index("by_competition", ["competition"]),
+  players: defineTable(playerRecord.extend({ droppedAt, competition }))
     .index("by_code", ["code"])
     .index("by_clubCode_and_droppedAt", ["clubCode", "droppedAt"])
     .index("by_droppedAt", ["droppedAt"])
+    .index("by_competition", ["competition"])
     .searchIndex("search_fullName", { searchField: "fullName", filterFields: ["droppedAt"] }),
   fixtures: defineTable(fixtureRecord.extend({ droppedAt, competition }))
     .index("by_code", ["code"])
     .index("by_kickoff", ["kickoff"])
     .index("by_droppedAt_and_kickoff", ["droppedAt", "kickoff"])
     // A gameweek's matches, for the Premier League's fixtures and results (#49).
-    .index("by_gameweek_and_droppedAt", ["gameweek", "droppedAt"]),
-  // `season` is absent only on rows written before #66: the next sync of their season labels them.
-  gameweeks: defineTable(v.object({ ...gameweekRecord.fields, season: v.optional(v.number()), droppedAt, competition }))
-    .index("by_season_and_number", ["season", "number"])
-    .index("by_droppedAt", ["droppedAt"]),
-  footballSyncs: defineTable(footballSyncFields),
-  /** Each player's number at his club, by FPL's `code`, from the Premier League's squad lists, which
-   *  the positions sync reads (#13): the shirt he wears until his manager gives him one (spec/05,
-   *  Squad numbers). No row while no squad list gives him a number. */
-  clubNumbers: defineTable({ code: v.number(), number: v.number() }).index("by_code", ["code"]),
+    .index("by_gameweek_and_droppedAt", ["gameweek", "droppedAt"])
+    .index("by_competition", ["competition"]),
+  /** Every competition's rounds, each season's kept: two competitions both have a round 1 (S20.39).
+   *  New with #3468, in place of `gameweeks` and `sportmonksRounds`, so no row was held before it
+   *  and each names its competition and season. */
+  rounds: defineTable(roundRecord.extend({ droppedAt, competition: v.number() })).index("by_competition_and_season_and_number", [
+    "competition",
+    "season",
+    "number",
+  ]),
   /** A club's total points in a season's Premier League table, set by the admin for a points
    *  deduction in place of what its results earn (spec/18, The table: "you hard override the total
    *  points", Craig, 1 Nov 2026; #898). `season` is the year it starts. No row: its results' total. */
@@ -194,11 +173,11 @@ export const footballTables = {
    *  sets them on his dashboard (spec/15). No row while none are set: the club's shirt and mark
    *  are white, and it waits in the dashboard's queue. */
   clubColours: defineTable(clubColoursRecord.extend({ code: v.number() })).index("by_code", ["code"]),
-  /** Each match's newest score, which feed gave it and when that read was made. `fullTimeAt`: when it
-   *  was first read at full time, kept while it stays there, so when a gameweek's last match ended
-   *  can be told afterwards (#1470); none for a match not at full time, or one already there before
-   *  it was kept. */
-  matchScores: defineTable(scoreRead.extend({ feed: scoreFeed, readAt: v.number(), fullTimeAt: v.optional(v.number()), competition })).index("by_fixtureCode", [
+  /** Each match's newest score, in every competition read, which read gave it and when that was
+   *  made. `fullTimeAt`: when it was first read at full time, kept while it stays there, so when a
+   *  gameweek's last match ended can be told afterwards (#1470); none for a match not at full time,
+   *  one already there before it was kept, or one first read long after it was played. */
+  matchScores: defineTable(scoreRead.extend({ readBy: scoreReader, readAt: v.number(), fullTimeAt: v.optional(v.number()), competition })).index("by_fixtureCode", [
     "fixtureCode",
   ]),
 };

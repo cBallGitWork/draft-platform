@@ -13,7 +13,7 @@ import { REPLAY_MINUTES, stagedGw6, stageTime } from "../../support/convex/liveS
 import {
   DEADLINE,
   ELEVENS,
-  footballSyncAt,
+  seasonSyncAt,
   leagueWorld,
   liveTickAt,
   miniBetaLeague,
@@ -64,7 +64,7 @@ test("the four-team league plays gameweek 6 end to end: live, provisional, then 
   expect(league.savedFrom).toEqual([FIRST_GAMEWEEK, FIRST_GAMEWEEK, FIRST_GAMEWEEK, FIRST_GAMEWEEK]);
 
   // The deadline passes, and the football sync's next run records it and fixes the fixtures.
-  const passed = await footballSyncAt(t, DEADLINE + MINUTE_MS, beforeKickoff());
+  const passed = await seasonSyncAt(t, DEADLINE + MINUTE_MS, beforeKickoff());
   expect(passed.outcome.ok).toBe(true);
   const recorded = await t.run((ctx) => ctx.db.query("passedDeadlines").collect());
   expect(recorded.map(({ gameweek, deadline }) => ({ gameweek, deadline }))).toEqual([{ gameweek: GAMEWEEK, deadline: DEADLINE }]);
@@ -83,7 +83,7 @@ test("the four-team league plays gameweek 6 end to end: live, provisional, then 
   const pointsAt = new Map<number, Map<string, number>>();
   for (const minute of [FIRST_HALF, REPLAY_MINUTES]) {
     const tick = await liveTickAt(t, stageTime(minute), world(stagedGw6(minute)));
-    expect(tick.outcome).toMatchObject({ ok: true, matches: [{ fixtureCode: HULL_EVERTON, ok: true, state: "provisional" }] });
+    expect(tick.outcome).toMatchObject({ ok: true, matches: [{ fixtureCode: HULL_EVERTON, ok: true }] });
     const live = await gameweekPoints(league);
     expect(live.every((team) => team.provisional)).toBe(true);
     pointsAt.set(minute, new Map(live.map((team) => [emailOf.get(team.teamId)!, team.points])));
@@ -93,7 +93,7 @@ test("the four-team league plays gameweek 6 end to end: live, provisional, then 
 
   // Full time: every man's record whole, the match complete, its points still open an hour.
   const fullTime = await liveTickAt(t, FULL_TIME_READ, world());
-  expect(fullTime.outcome).toMatchObject({ ok: true, matches: [{ fixtureCode: HULL_EVERTON, ok: true, state: "complete" }] });
+  expect(fullTime.outcome).toMatchObject({ ok: true, matches: [{ fixtureCode: HULL_EVERTON, ok: true }] });
   const expected = await expectedPoints(league);
   expect(expected.get(ANN)).toBe(HULL_POINTS);
   expect(expected.get(BOB)).toBe(EVERTON_POINTS);

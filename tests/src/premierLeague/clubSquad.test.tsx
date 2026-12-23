@@ -13,7 +13,6 @@ import {
   clubTabWords,
   noSeasonPointsWords,
   noSquadWords,
-  statusNotSettledLabel,
   topScorersHead,
   waiversWords,
 } from "../../../src/premierLeague/words";
@@ -36,7 +35,8 @@ const squadPlayer = (code: number, name: string, group: SquadPlayer["group"], po
   lastGameweeks: [null, null, null, null, null],
   starts: 0,
   minutes: 0,
-  chanceOfPlaying: null,
+  availability: "available",
+  availabilityReason: null,
   ...rest,
 });
 
@@ -46,7 +46,7 @@ const squad: ClubSquad = {
   players: [
     squadPlayer(3, "Raya", "GK", ["GK"], { seasonPoints: 30, lastGameweeks: [6, 1, null, 2, 6], starts: 8, minutes: 720 }),
     squadPlayer(2, "Rice", "DEF", ["CB", "CM"], { onWaivers: true, seasonPoints: 25 }),
-    squadPlayer(1, "Saka", "AM", ["W", "ST"], { ownerTeamName: "Saka Potatoes", seasonPoints: 42, chanceOfPlaying: 75 }),
+    squadPlayer(1, "Saka", "AM", ["W", "ST"], { ownerTeamName: "Saka Potatoes", seasonPoints: 42, availability: "out", availabilityReason: "Red Card Suspension" }),
     squadPlayer(9, "Trialist", null, []),
   ],
   topScorers: [
@@ -79,11 +79,12 @@ describe("the Squad tab", () => {
     expect(within(panel).getByRole("columnheader", { name: /GW4/ })).toBeTruthy();
   });
 
-  it("greys a doubt chip's place only where FPL holds a doubt about him", async () => {
+  it("greys a doubt chip's place only for a man out or doubtful, its words on hover", async () => {
     openClub({ squad });
-    const chips = within(await squadPanel()).getAllByRole("img", { name: statusNotSettledLabel });
+    const chips = within(await squadPanel()).getAllByTitle(/^(Out|Doubtful)/);
     expect(chips).toHaveLength(1);
     expect(chips[0].closest("tr")!.textContent).toContain("Saka");
+    expect(chips[0].title).toBe("Out: Red Card Suspension");
   });
 
   it("opens a player's card from his row, and the tab has no buttons of its own", async () => {

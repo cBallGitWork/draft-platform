@@ -194,7 +194,7 @@ and how they score from Craig, 4 Nov 2026.
   | | instruction | rewards | costs | needs |
   |---|---|---|---|---|
   | attacking | Play out from the back | the keeper's and defenders' passing | errors leading to a shot or goal | any shape |
-  | | Boot it to the big man | headed goals, forwards' aerials won | the back line's failed long balls | one up top, no wingers |
+  | | Boot it to the big man | forwards' aerials won | the back line's failed long balls | one up top, no wingers |
   | | Get it wide | crosses | failed crosses | wide players or wing-backs on both flanks |
   | | Shoot on sight | shots, any range | shots off target | any shape |
   | | Gung-ho | goals and assists | goals conceded | two at the back |
@@ -204,7 +204,7 @@ and how they score from Craig, 4 Nov 2026.
   | | Keep it tight early | a clean sheet at half-time | goals let in before half-time | any shape |
   | | Park the bus | the keeper's and defenders' clean sheets | goals and assists | five at the back |
 
-- Where Sportmonks sends no stat for an instruction, it scores what Sportmonks does send or goes for now (Craig, 10 Nov 2026): Press high scores the tackles won and interceptions of those up front, in a shape with two or more up front ("press high could just be the front 3", 9 Nov 2026, on #1196; two or more from 13 Nov 2026, on #1452); Shoot on sight scores shots of any range, with shots off target its cost; Hold a high line goes until Sportmonks sends offsides won. `S05.37`
+- Where Sportmonks sends no stat for an instruction, it scores what Sportmonks does send or goes for now (Craig, 10 Nov 2026): Press high scores the tackles won and interceptions of those up front, in a shape with two or more up front ("press high could just be the front 3", 9 Nov 2026, on #1196; two or more from 13 Nov 2026, on #1452); Shoot on sight scores shots of any range, with shots off target its cost; Clear it scores every clearance, not only the effective ones; Boot it to the big man loses its headed goals; Hold a high line goes until Sportmonks sends offsides won. `S05.37`
 - Press high needs two or more up front, and attacking midfielders count: a 4-4-2, a 4-3-3 and a
   4-2-3-1 all get it ("Attacking mids count", 12 Nov 2026; "allow" a 4-4-2, 13 Nov 2026, on #1452).
   Everyone up front scores it, so all five in a 2-3-5's attack row do ("All the forwards", 12 Nov
@@ -337,15 +337,13 @@ From Craig, 1 Nov 2026.
   backtest over past seasons' real stats, never this season's gameweeks, so the other seasons'
   data comes first: "argh again your making it sound like "this project is live now so we test
   it" we try get other seasons data first to create the intiial backtest" (Craig, 5 Nov 2026).
-  The past seasons are copied on Craig's Mac, plus small files the backtest reads ("You copy them
-  on your Mac, plus small files"); a role stat a past season lacks takes its nearest past stat, or
-  the role is marked not tested ("Nearest past stat, else "not tested""); a past start counts in
-  the slot he started that match in ("Where he started that match"); and the scoring ships before
-  the backtest ("Scoring first"; all Craig, 5 Nov 2026).
+  The past seasons are loaded from Sportmonks (`S20.40`); a role scoring a stat they don't have is
+  marked not tested; a past start counts in the slot he started that match in ("Where he started
+  that match"); and the scoring ships before the backtest ("Scoring first"; all Craig, 5 Nov 2026).
 - The past seasons for the backtest live in Convex, where it reads them: "convex" (Craig, 7 Nov
   2026, on #1196). `S05.11`
-- The redrawn roles' backtest runs on all of ai-carling's past seasons, each player matched to his
-  Sportmonks player through FPL's code ("All past seasons", Craig, 9 Nov 2026, on #1196). `S05.33`
+- The redrawn roles' backtest runs on every past season loaded from Sportmonks (`S20.40`): "All past
+  seasons" (Craig, 9 Nov 2026, on #1196). `S05.33`
 - Sportmonks' xG add-on was priced during the paid trial (Basic €19 a month, per player after full
   time; live €199) and isn't bought: "leave the extra cost" (Craig, 17 Nov 2026). `S05.34`
 - A role the backtest puts more than 0.25 points a start off its target fails it, and the build
@@ -511,6 +509,9 @@ From Craig, 1 Nov 2026.
   player in that match (Craig, 13 Nov 2026, on #904). `S05.47`
 - That letter goes only to leagues holding a man on that match's team sheets, never to one holding
   only other men of either club: "Only who played" (Craig, 15 Nov 2026, on #2166). `S05.56`
+- An awarded match, its result handed out without it being played to the end, counts "as if never
+  played", as an abandoned one does: no points, and its gameweek can finish (Craig, 22 Dec 2026).
+  `S05.70`
 - A postponed match counts as never played, so its players are auto-subbed, unless it is
   rearranged into the same gameweek: "postponed match should mean an auto subbed if the match is
   not rearranged to be in the gameweek" (Craig, 1 Nov 2026; #900). `S05.4`

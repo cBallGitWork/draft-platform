@@ -1,4 +1,7 @@
 import { describe, expect, test } from "vitest";
+import { sides } from "../../../convex/football/sportmonks/sportmonks";
+import { mapSportmonksMatch } from "../../../convex/football/sportmonks/sportmonksMatch";
+import { sportmonksPlayerStats } from "../../../convex/football/sportmonks/sportmonksPlayerStats";
 import { FIRST_INSTRUCTIONS } from "../../../convex/lineup/instructions";
 import { FIRST_INSTRUCTION_SCORING } from "../../../convex/scoring/draftedInstructionScoring";
 import { FIRST_ROLE_OWN_STATS } from "../../../convex/scoring/draftedRoleAdjustments";
@@ -8,6 +11,7 @@ import { validateScoringSet, type ScoringSet } from "../../../convex/scoring/sco
 import { TWO_AT_THE_BACK } from "../../../convex/lineup/presets";
 import type { TeamPointsInput } from "../../../convex/scoring/teamPoints";
 import { EXAMPLE_SET } from "../../support/convex/scoring.example";
+import { SM_REAL, sportmonksRealLiveRead } from "../../support/recorded/sportmonks.payloads";
 import { ATTACK, BELLOUMI, GELHARDT, KEEPER, LEFT_CENTRE_BACK, MIDFIELD, team } from "../../support/convex/teamPoints.harness";
 
 // A team instruction's scoring (#990, spec/05 Team instructions): each line scored player by player
@@ -82,6 +86,26 @@ describe("an instruction's line", () => {
     expect(pressing(ATTACK)).toBe(1); // 5 counted, two whole 2s, less a foul
     expect(pressing(WINGER)).toBe(1);
     expect(pressing(MIDFIELD)).toBe(-1);
+  });
+
+  test("Clear it: +1 for each 3 of a defender's clearances and blocks, on what Sportmonks really sent (S05.37)", () => {
+    // Scales, Celtic's centre-back, in the recorded Celtic 1-0 Kilmarnock: 4 clearances, 2 blocks, the ball lost 13 times.
+    const raw = sportmonksRealLiveRead().data[0];
+    const { score, men, events } = mapSportmonksMatch(raw);
+    const { home, away } = sides(raw);
+    const records = sportmonksPlayerStats({ score, homeTeamId: home, awayTeamId: away, halfTime: true, men, events, ruledAssists: [] });
+    const { stats } = records.find(({ playerCode }) => playerCode === SM_REAL.scales)!;
+    expect(scoreMatch(stats, SET, LEFT_CENTRE_BACK, undefined, picks("clearIt")).instructions?.[0].lines).toEqual([
+      { points: 2, stats: [{ stat: "total_clearance", actions: 4 }, { stat: "outfielder_block", actions: 2 }] },
+      { points: -2, stats: [{ stat: "poss_lost_all", actions: 13 }] },
+    ]);
+  });
+
+  test("Boot it to the big man: +1 for each 2 aerials a forward wins, −1 for each 8 of the back line's failed long balls, nothing for a headed goal (S05.37)", () => {
+    const booted = (cell: typeof ATTACK | typeof KEEPER) =>
+      scoreMatch({ minutes: 90, goals_scored: 1, att_hd_goal: 1, aerial_won: 4, total_long_balls: 10, accurate_long_balls: 2 }, SET, cell, undefined, picks("bootItToTheBigMan")).instructions?.[0].points;
+    expect(booted(ATTACK)).toBe(2);
+    expect(booted(KEEPER)).toBe(-1);
   });
 
   test("scores his team's attacking and defensive picks apart, each a line, both in his total", () => {

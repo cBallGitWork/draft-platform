@@ -31,7 +31,7 @@ import { ARSENAL, CHELSEA, FOREST, plMatch, SPURS, standingsRow, type PremierLea
 import { HELD, SAKA } from "../../support/src/playerCardScreen.harness";
 import { adminSeeing, expectSentToLeagues, league, manager, newcomer, openApp } from "../../support/src/shell.harness";
 
-const fullTimeScore = (homeGoals: number, awayGoals: number) => ({ state: "fullTime" as const, homeGoals, awayGoals, minutes: 90, clockLabel: null });
+const fullTimeScore = (homeGoals: number, awayGoals: number) => ({ state: "fullTime" as const, homeGoals, awayGoals, minutes: 90 });
 
 /** A match of Arsenal's from their side. */
 const arsenalMatch = (fixtureCode: number, gameweek: number, atHome: boolean, opponent: ClubPageFixture["opponent"], kickoff: number, score: ClubPageFixture["score"] = null): ClubPageFixture => ({

@@ -10,9 +10,13 @@ import { changeEveryRules, setUsed } from "../../support/convex/leagueRules.harn
 import { withSquadMaximum } from "../../../convex/rules/squadMaximums";
 import { actingAs, eventsIn, ANN, BOB, CAT, TEAM_1, TEAM_2 } from "../../support/convex/leagues.harness";
 import { displayNameOf } from "../../../convex/mail/letterWords";
-import { nameOf, passNextDeadline, SQUAD } from "../../support/convex/lineupSquad.harness";
+import { nameOf, passNextDeadline, SQUAD, SQUAD_CLUB } from "../../support/convex/lineupSquad.harness";
+import { held, syncRun } from "../../support/convex/seasonSync.harness";
+import { recordedOpening } from "../../support/recorded/season.payloads";
 import { expectRefused } from "../../support/convex/test.harness";
 import { ANNS_FIRST_DROP, NEXT, PALMER, RICE, SAKA, waiverLeague, type WaiverLeague } from "../../support/convex/waivers.harness";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
+import { MINUTE_MS } from "../../../convex/shared/time";
 import { teamNumbered } from "../../../convex/leagues/teams";
 
 // A free agent pickup (#1199, spec/08 Waivers and free agency): first come first served, from the
@@ -37,6 +41,23 @@ const cronRuns = async () => {
   }
 };
 
+/** A real football sync a minute on, Sportmonks sending `codes` as its one club's squad, and what
+ *  follows it; returns when it ran. Its season is next year's, no matches sent yet, so the sync
+ *  leaves the league's own gameweeks and matches as they are. */
+const syncSends = async (codes: readonly number[]) => {
+  vi.setSystemTime(Date.now() + MINUTE_MS);
+  const players = codes.map((code) => ({ player_id: code, player: { id: code, name: nameOf(code) } }));
+  const { ranAt, outcome } = await syncRun(w.t, {
+    league: { id: PREMIER_LEAGUE, currentseason: { ...recordedOpening().league.currentseason!, name: String(new Date().getUTCFullYear() + 1) } },
+    teams: [{ id: SQUAD_CLUB.code, name: SQUAD_CLUB.name, short_code: SQUAD_CLUB.shortName, players }],
+    schedule: [],
+  });
+  expect(outcome).toMatchObject({ ok: true, betweenSeasons: true });
+  vi.advanceTimersByTime(0);
+  await w.t.finishInProgressScheduledFunctions();
+  return ranAt;
+};
+
 /** Gameweek NEXT's deadline, once it has passed. */
 const nextDeadlineWas = () => w.t.run(async (ctx) => (await leagueDeadlines(ctx, w.leagueId)).get(NEXT));
 
@@ -59,6 +80,30 @@ describe("in the window", () => {
     });
     const { transactions } = await (await actingAs(w.t, BOB)).query(api.squads.teamTransactions.ofMyTeam, { leagueId: w.leagueId });
     expect(transactions).toContainEqual(expect.objectContaining({ kind: "pickedUp", playerCode: SAKA }));
+  });
+
+  test("a player who has left the Premier League can't be picked up", async () => {
+    await playerLeaves(w.t, SAKA);
+    await expectRefused(pickUp(BOB, SAKA), pickUpRefusals.playerGone(nameOf(SAKA)));
+  });
+
+  test("S20.39: a man the feed stops sending is refused by his droppedAt mark alone; sent again, he is on waivers until the next run, then can be signed (S08.8)", async () => {
+    const sakasRow = () => w.t.run((ctx) => ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", SAKA)).unique());
+    const everyone = (await held(w.t)).players.map(({ code }) => code);
+    await syncSends(everyone);
+    const before = await sakasRow();
+    expect(before).not.toHaveProperty("droppedAt");
+
+    const droppedAt = await syncSends(everyone.filter((code) => code !== SAKA));
+    expect(await sakasRow()).toEqual({ ...before, droppedAt });
+    await expectRefused(pickUp(BOB, SAKA), pickUpRefusals.playerGone(nameOf(SAKA)));
+
+    await syncSends(everyone);
+    expect(await sakasRow()).toEqual(before);
+    await expectRefused(pickUp(BOB, SAKA), pickUpRefusals.notFreeAgent(nameOf(SAKA)), "on waivers");
+    await w.runWaivers();
+    await pickUp(BOB, SAKA);
+    expect(await w.squadCodes(w.bobsTeam)).toContain(SAKA);
   });
 
   test("his new manager hears nothing of a position he lost before he joined (#1615)", async () => {

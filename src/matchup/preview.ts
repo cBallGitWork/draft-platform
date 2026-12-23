@@ -116,7 +116,7 @@ function slotAt({ code, name, area, clubCode, number }: Man, at: GameweekAt, onB
     played < 0
       ? { kind: "yetToPlay", fixtureCode, kickoff }
       : played <= MATCH_MINUTES
-        ? { kind: "playing", fixtureCode, state: score?.state === "halfTime" ? "halfTime" : "live", minute: Math.min(played, MATCH_MINUTES), clockLabel: score?.clockLabel ?? null }
+        ? { kind: "playing", fixtureCode, state: score?.state === "halfTime" ? "halfTime" : "live", minute: Math.min(played, MATCH_MINUTES) }
         : { kind: "finished", fixtureCode };
   const scored = cardScoreAt(code, match, played, at);
   const satOut = code === STARTING_KEEPER.code && status.kind === "finished" && previewCardMatchIn(code, at.gameweek, true) === null;

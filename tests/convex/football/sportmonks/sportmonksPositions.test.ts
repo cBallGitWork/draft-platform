@@ -2,13 +2,13 @@
 // placed through the formation table, and Sportmonks' own label for a man with no starts.
 
 import { expect, test } from "vitest";
-import { labelOf, matchStarts, sportmonksPositionsOf, startPosition, type SportmonksStart } from "../../../../convex/football/sportmonks/sportmonksPositions";
-import { FORMATION_PLACES } from "../../../../convex/positions/positionTables";
+import { labelOf, matchStarts, sportmonksPositionsOf } from "../../../../convex/football/sportmonks/sportmonksPositions";
+import type { Start } from "../../../../convex/positions/positions";
+import { FORMATION_PLACES, startPosition } from "../../../../convex/positions/positionTables";
 import { LINEUPS, sportmonksLineupsMatch } from "../../../support/recorded/sportmonksLineups.payloads";
 
-const SEASON = 2025;
 const positionsIn = (team: readonly number[]) => {
-  const starts = matchStarts(sportmonksLineupsMatch(), SEASON);
+  const starts = matchStarts(sportmonksLineupsMatch());
   return team.map((player) => startPosition(starts.find((each) => each.playerCode === player)!.start));
 };
 
@@ -21,24 +21,24 @@ test("a 4-2-3-1's two deepest midfielders are CDM, the one behind the striker CA
 });
 
 test("only the starters start: the bench gives no start", () => {
-  const starters = matchStarts(sportmonksLineupsMatch(), SEASON).map((each) => each.playerCode);
+  const starters = matchStarts(sportmonksLineupsMatch()).map((each) => each.playerCode);
   expect(starters).toHaveLength(22);
   expect(starters).not.toContain(LINEUPS.celticBench);
   expect(starters).not.toContain(LINEUPS.rangersBench);
 });
 
-test("a start keeps its match, kickoff, season, formation place and detailed position", () => {
-  const [keeper] = matchStarts(sportmonksLineupsMatch(), SEASON);
+test("a start keeps its match, kickoff, formation place and detailed position", () => {
+  const [keeper] = matchStarts(sportmonksLineupsMatch());
   expect(keeper).toEqual({
     playerCode: LINEUPS.celtic433[0],
-    start: { fixtureCode: LINEUPS.match, kickoff: Date.parse("2025-09-01T11:30:00Z"), season: SEASON, formation: "4-3-3", line: 0, place: 0, detailedPosition: "Goalkeeper" },
+    start: { fixtureCode: LINEUPS.match, kickoff: Date.parse("2025-09-01T11:30:00Z"), formation: "4-3-3", line: 0, place: 0, detailedPosition: "Goalkeeper" },
   });
 });
 
 test("a side with no formation places its men by their detailed position, where it names one position", () => {
   const match = sportmonksLineupsMatch();
   match.formations = [];
-  const starts = matchStarts(match, SEASON);
+  const starts = matchStarts(match);
   const of = (player: number) => startPosition(starts.find((each) => each.playerCode === player)!.start);
   expect(of(LINEUPS.celtic433[1])).toBe("FB");
   expect(of(LINEUPS.rangers4231[5])).toBe("CDM");
@@ -47,17 +47,17 @@ test("a side with no formation places its men by their detailed position, where 
 test("a formation field of another shape fails the match, naming it, never guessed at", () => {
   const match = sportmonksLineupsMatch();
   match.lineups![0].formation_field = "keeper";
-  expect(() => matchStarts(match, SEASON)).toThrow(/formation field "keeper" in match 19100001/);
+  expect(() => matchStarts(match)).toThrow(/formation field "keeper" in match 19100001/);
 });
 
 test("each row of the formation table reads the same from either flank, so Sportmonks' column order can't matter", () => {
   for (const lines of Object.values(FORMATION_PLACES)) for (const line of lines) expect([...line].reverse()).toEqual(line);
 });
 
-const start = (fixtureCode: number, formation: string | null, line: number | null, place: number | null, detailedPosition: string | null = null): SportmonksStart => ({
+const start = (fixtureCode: number, formation: string | null, line: number | null, place: number | null, detailedPosition: string | null = null): Start => ({
   fixtureCode,
   kickoff: fixtureCode,
-  season: SEASON,
+ 
   formation,
   line,
   place,

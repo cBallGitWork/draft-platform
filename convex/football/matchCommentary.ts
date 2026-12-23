@@ -5,20 +5,17 @@ import { internalMutation, internalQuery, type ActionCtx, type QueryCtx } from "
 import { commentaryLine } from "../schema";
 import { logFailure } from "../shared/errors";
 import { fixtureByCode } from "../shared/fixtures";
-import { FEED_TYPE, writeCommentary } from "./commentary";
-import type { RawBootstrap } from "./fpl/fpl";
+import { FEED_TYPE } from "./commentary";
 import { clubByCode } from "../shared/players";
-import { commentaryLines, type CommentaryLine } from "./premierLeague/plCommentary";
-import { readPlCommentary, readPlFixture, type RawPlFixture } from "./premierLeague/premierLeague";
-import { plScoreRead, type ScoreRead } from "./scoreReads";
+import type { ScoreRead } from "./scoreReads";
 import { MINUTE_MS } from "../shared/time";
 import { earliestOf } from "../gameweeks/deadline";
 import { heldChunks, linesOf, writeChunks } from "./commentaryChunks";
 
-// Each live match's commentary, read by the live tick (#28) with its points, written by
-// `commentary.ts` and stored one row a match, its lines in chunks (#43, #2004, spec/10, The
-// commentary). Each read replaces the lines whole, writing only the chunks that change, so a
-// reworded line is rewritten and a deleted one goes; once the match is no longer
+// Each live match's commentary, written by Sportmonks' live tick from the read its points come from
+// (#1426, sportmonks/sportmonksCommentary.ts) and stored one row a match, its lines in chunks (#43,
+// #2004, spec/10, The commentary). Each read replaces the lines whole, writing only the chunks that
+// change, so a reworded line is rewritten and a deleted one goes; once the match is no longer
 // polled they stay as written. A failed read, a stream behind the clock or an unworded line marks
 // the commentary delayed, logged, while the points carry on; should the tick itself stop, the
 // screens judge the held lines against the clock (`delayedFrom`). The full-time line carries the score
@@ -27,30 +24,14 @@ import { heldChunks, linesOf, writeChunks } from "./commentaryChunks";
 type CommentaryLineRow = Infer<typeof commentaryLine>;
 
 /** How far the newest timed line may trail the match clock before the stream counts as behind.
- *  The longest gap between timed lines in the five recorded streams (pl-commentary.json's four and
- *  Ipswich v Forest's final read) is 7.7 minutes, measured 26 Oct 2026. Claude's choice. */
+ *  The longest gap between timed lines in five streams recorded from the Premier League (four
+ *  matches' and Ipswich v Forest's final read) is 7.7 minutes, measured 26 Oct 2026. Claude's choice. */
 export const COMMENTARY_BEHIND_MINUTES = 10;
 /** Why a stream past `COMMENTARY_BEHIND_MINUTES` counts as behind. */
 export const STREAM_BEHIND = `the stream is over ${COMMENTARY_BEHIND_MINUTES} minutes behind the clock`;
 
-/** How long after full time a match is still read for its full-time line, if the stream has not
- *  sent "Match ends" yet (#917): the stream may trail the match by `COMMENTARY_BEHIND_MINUTES`, so
- *  the same allowance. Past it the match is no longer read, with or without the line. */
-export const FULL_TIME_LINE_WAIT_MS = COMMENTARY_BEHIND_MINUTES * MINUTE_MS;
-
-/** What every live match's commentary is read against, from FPL's bootstrap the tick already holds. */
-export interface CommentaryContext {
-  codeByOpta: ReadonlyMap<string, number>;
-  /** Each man as FPL shows him (`web_name`), by code. */
-  nameByCode: ReadonlyMap<number, string>;
-}
-
-export function commentaryContext(bootstrap: RawBootstrap, codeByOpta: ReadonlyMap<string, number>): CommentaryContext {
-  return { codeByOpta, nameByCode: new Map(bootstrap.elements.map((element) => [element.code, element.web_name])) };
-}
-
 const matchClubs = v.object({ home: v.string(), away: v.string() });
-type MatchClubs = Infer<typeof matchClubs>;
+export type MatchClubs = Infer<typeof matchClubs>;
 
 /** Both clubs' short names ("ARS") for the match's header, as the football sync holds them. */
 export const clubsOf = internalQuery({
@@ -71,20 +52,19 @@ export interface CommentaryRead {
   delayed: string | null;
 }
 
-/** One live match's commentary read and stored. Never throws: a failure is logged and stored as a
- *  delay, so it stops neither the match's points nor another match's commentary. `listed` is the
- *  match in the Premier League's list for its gameweek, read this tick. */
+/** One live match's commentary, as `write` gives it for the match's clubs, stored. Never throws: a
+ *  failure is logged and stored as a delay, so it stops neither the match's points nor another
+ *  match's commentary. */
 export async function syncCommentary(
   ctx: ActionCtx,
   fixtureCode: number,
-  listed: RawPlFixture | undefined,
-  context: CommentaryContext,
   readAt: number,
+  write: (clubs: MatchClubs) => CommentaryRead | Promise<CommentaryRead>,
 ): Promise<void> {
   let read: CommentaryRead;
   try {
     const clubs = await ctx.runQuery(internal.football.matchCommentary.clubsOf, { fixtureCode });
-    read = await readCommentary(fixtureCode, listed, clubs, context);
+    read = await write(clubs);
     if (read.delayed !== null) logDelay(fixtureCode, read.delayed);
   } catch (error: unknown) {
     read = { lines: null, delayed: logFailure(`match ${fixtureCode}'s commentary failed`, error) };
@@ -103,27 +83,6 @@ async function storeOrLog(ctx: ActionCtx, fixtureCode: number, readAt: number, r
   } catch (error: unknown) {
     logFailure(`storing match ${fixtureCode}'s commentary failed`, error);
   }
-}
-
-/** One match's sheets and stream read, and its lines written. A line with no wording is left out
- *  and delays the commentary; the writer's throw is the caller's to catch. */
-export async function readCommentary(
-  fixtureCode: number,
-  listed: RawPlFixture | undefined,
-  clubs: MatchClubs,
-  context: CommentaryContext,
-): Promise<CommentaryRead> {
-  if (listed === undefined) throw new Error(`the Premier League lists no match ${fixtureCode}`);
-  const score = plScoreRead(listed, fixtureCode);
-  // The sheets are read again, not shared with the points' read, so neither can fail the other.
-  const [sheets, stream] = await Promise.all([readPlFixture(listed.id), readPlCommentary(listed.id)]);
-  const { lines } = commentaryLines(sheets, stream, context.codeByOpta);
-  const written = writeCommentary(lines, {
-    // Goals are null only before kickoff, when no full-time line can be written.
-    header: { ...clubs, homeGoals: score.homeGoals ?? 0, awayGoals: score.awayGoals ?? 0 },
-    nameByCode: context.nameByCode,
-  });
-  return { lines: written.lines, delayed: joinedReasons([behind(lines, score), unworded(written.unworded)]) };
 }
 
 /** Why the stream counts as behind: its newest timed line trails the clock of a match in play by
@@ -183,12 +142,6 @@ function logDelay(fixtureCode: number, reason: string): void {
   console.error(`match ${fixtureCode}'s commentary is delayed: ${reason}`);
 }
 
-function unworded(lines: readonly CommentaryLine[]): string | null {
-  if (lines.length === 0) return null;
-  const types = [...new Set(lines.map((line) => JSON.stringify(line.type)))];
-  return `${lines.length} lines of a type with no wording (${types.join(", ")})`;
-}
-
 /** A match's commentary as stored: its lines, newest first, and its delay. */
 export type StoredCommentary = Pick<Doc<"matchCommentary">, "delayed"> & { lines: CommentaryLineRow[] };
 
@@ -211,12 +164,12 @@ export async function heldOf(ctx: QueryCtx, fixtureCode: number): Promise<Stored
   return head === null ? null : { lines: linesHeld(head, chunks), delayed: head.delayed };
 }
 
-/** Whether the match's commentary, as the live tick read it, still lacks its full-time line,
- *  written from "Match ends". False for a match the tick never read, which has no commentary held. */
-export async function fullTimeLineMissing(ctx: QueryCtx, fixtureCode: number): Promise<boolean> {
-  const held = await heldOf(ctx, fixtureCode);
-  return held !== null && !held.lines.some((line) => line.type === FEED_TYPE.matchEnds);
-}
+/** The lines held for a match, newest first; none before its first read. */
+export const linesHeldFor = internalQuery({
+  args: { fixtureCode: v.number() },
+  returns: v.array(commentaryLine),
+  handler: async (ctx, { fixtureCode }) => (await heldOf(ctx, fixtureCode))?.lines ?? [],
+});
 
 /** What an empty stream delays the commentary with, while lines are held: a feed that drops every
  *  line is not taken at its word, as a match's lines never all go. */

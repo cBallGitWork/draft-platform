@@ -7,7 +7,7 @@ import { gamesIn, standingOf } from "../../header/teamStanding";
 import type { LeagueTable } from "../../../table/seam";
 import { startersInOrder, type EditedLineup, type SquadMember } from "../lineupEdits";
 import { positionMarksOf } from "../positionMarks";
-import { areaLimitLineWords, instructionsTitle, LINEUP_CHECK_TITLE, newsLineWords, nothingToCheckWords, opponentTitle, outOfPositionLineWords, pickedWords, SIDE_WORDS } from "../words";
+import { areaLimitLineWords, flaggedLineWords, instructionsTitle, LINEUP_CHECK_TITLE, nothingToCheckWords, opponentTitle, outOfPositionLineWords, pickedWords, SIDE_WORDS } from "../words";
 import { offeredOn, SIDES, type Instruction, type InstructionPair } from "../../../../convex/lineup/instructions";
 import { AREAS, type Cell } from "../../../../convex/lineup/pitch";
 import type { LineupRules } from "../../../../convex/lineup/lineup";
@@ -17,8 +17,8 @@ import { gameModeOf } from "../../../../convex/rules/gameMode";
 // lineup check under the pitch, and the team instructions and the gameweek's opponent down the right.
 
 /** Who to look at before the deadline, in the pitch's order, his name selecting him: a line for
- *  each starter out of position (#23; Craig, 6 Nov 2026), and one for each starter FPL gives a news
- *  note, the note word for word, with no chip (Craig, 13 Nov 2026, on #1976). First, a line for
+ *  each starter out of position (#23; Craig, 6 Nov 2026), and one for each starter out or
+ *  doubtful, with the feed's reason where it sends one and no chip (S12.8). First, a line for
  *  each area whose starters a changed league limit leaves outside it, which the manager fixes before
  *  the deadline (S03.11; Craig, 2 Dec 2026, on #2788). */
 export function LineupCheck({
@@ -44,7 +44,9 @@ export function LineupCheck({
     const mark = positionMarksOf(player, starter)[0];
     return [
       ...(mark?.kind === "outOfPosition" ? [{ key: `${player.playerCode}-position`, player, words: outOfPositionLineWords(mark.position) }] : []),
-      ...(player.news !== null ? [{ key: `${player.playerCode}-news`, player, words: newsLineWords(player.news) }] : []),
+      ...(player.availability === "out" || player.availability === "doubtful"
+        ? [{ key: `${player.playerCode}-status`, player, words: flaggedLineWords(player.availability, player.availabilityReason) }]
+        : []),
     ];
   });
   return (

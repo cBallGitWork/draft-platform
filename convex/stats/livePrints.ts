@@ -11,27 +11,34 @@ import { statChanges, type PlayerMatchRecord } from "./matchRecords";
 // a match's live points delay (the livePointsDelays table, spec/10 `S10.12`). Plain helpers: no
 // Convex function lives here.
 
-/** What the feeds sent is what is held; a stat left out and a stat sent as 0 read the same. */
+/** What the feeds sent is what is held; a stat left out and a stat sent as 0 read the same, and a
+ *  club or a formation place a feed doesn't send is no change. */
 export function sameRecord(row: Doc<"playerMatchStats">, record: PlayerMatchRecord): boolean {
   return (
     row.started === record.started &&
     row.played === record.played &&
-    row.arrived.fpl === record.arrived.fpl &&
-    row.arrived.pl === record.arrived.pl &&
+    row.arrived === record.arrived &&
+    row.held === record.held &&
+    (record.clubCode === undefined || row.clubCode === record.clubCode) &&
+    (record.formationPlace === undefined || samePlace(row.formationPlace, record.formationPlace)) &&
     statChanges(row.stats, record.stats).length === 0
   );
 }
 
+type Place = NonNullable<PlayerMatchRecord["formationPlace"]>;
+const samePlace = (held: Place | undefined, sent: Place) => held !== undefined && (Object.keys(sent) as (keyof Place)[]).every((part) => held[part] === sent[part]);
+
 /** One record as a number: equal for two records the feeds sent the same, as `sameRecord` above
- *  reads them (a stat left out and one sent as 0 alike). cyrb53, a 53-bit string
- *  hash, so a moved record reading as unmoved is about one chance in 2^53. */
-export function recordPrint(record: Pick<PlayerMatchRecord, "started" | "played" | "arrived" | "stats">): number {
+ *  reads them (a stat left out and one sent as 0 alike), a man held (`S07.13`) apart from one sent.
+ *  His club and formation place are left out: full time puts right one that moved or came late.
+ *  cyrb53, a 53-bit string hash, so a moved record reading as unmoved is about one chance in 2^53. */
+export function recordPrint(record: Pick<PlayerMatchRecord, "started" | "played" | "arrived" | "stats" | "held">): number {
   const stats = Object.entries(record.stats)
     .filter(([, value]) => value !== 0)
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .map(([stat, value]) => `${stat}=${value}`)
     .join(";");
-  return cyrb53(`${record.started}|${record.played}|${record.arrived.fpl}|${record.arrived.pl}|${stats}`);
+  return cyrb53(`${record.started}|${record.played}|${record.arrived}|${record.held === true}|${stats}`);
 }
 
 /** The match's compact row, or null while it has none: before its first live write, and from full time on. */

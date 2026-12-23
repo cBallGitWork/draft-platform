@@ -36,7 +36,7 @@ export async function shirtOf(
   ctx: QueryCtx,
   leagueId: Id<"leagues">,
   playerCode: number,
-  player: Pick<Doc<"players">, "clubCode"> | null,
+  player: Pick<Doc<"players">, "clubCode" | "clubNumber"> | null,
   teamId: Id<"teams">,
   club: (code: number) => Promise<Doc<"clubs"> | null>,
 ): Promise<Pick<MatchupSlot, "clubCode" | "club" | "number">> {
@@ -45,7 +45,7 @@ export async function shirtOf(
   return {
     clubCode: player?.clubCode ?? null,
     club: held === null ? null : { name: held.name, shortName: held.shortName },
-    number: await shirtNumber(ctx, { playerCode, number: place?.teamId === teamId ? place.number : undefined }),
+    number: shirtNumber(place?.teamId === teamId ? place.number : undefined, player),
   };
 }
 
@@ -57,7 +57,7 @@ export async function statusOf(matches: readonly HeldMatch[], score: (fixtureCod
   const states = await Promise.all(matches.map(async (match) => ({ match, score: await score(match.fixture.code) })));
   for (const { match, score } of states) {
     if (!isFinished(match) && score !== null && isPlaying(score.state)) {
-      return { kind: "playing", fixtureCode: match.fixture.code, state: score.state, minute: score.minutes, clockLabel: score.clockLabel };
+      return { kind: "playing", fixtureCode: match.fixture.code, state: score.state, minute: score.minutes };
     }
   }
   const toCome = states.filter(({ match, score }) => !isFinished(match) && score?.state !== "fullTime").map(({ match }) => match.fixture);
@@ -90,7 +90,7 @@ export async function namedMatch(
     score:
       read === null
         ? null
-        : { state: read.state, homeGoals: read.homeGoals, awayGoals: read.awayGoals, minutes: read.minutes, clockLabel: read.clockLabel },
+        : { state: read.state, homeGoals: read.homeGoals, awayGoals: read.awayGoals, minutes: read.minutes },
   };
 }
 

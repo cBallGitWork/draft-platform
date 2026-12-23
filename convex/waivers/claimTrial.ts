@@ -5,7 +5,7 @@ import { fileLetter, recordEvent } from "../mail/letters";
 import { claimFailedLetter, type ClaimFailure, type DropWent } from "../mail/waiverLetterWords";
 import type { PositionedNow } from "../positions/playerLines";
 import { teamIn } from "../shared/leagueAccess";
-import { hasLeft, isCurrent } from "../shared/players";
+import { hasLeft } from "../shared/players";
 import { joinSquad } from "../squads/joinSquad";
 import { placeOf, squadCodes } from "../squads/squadPlace";
 import type { LimitsBroken } from "../squads/squads";
@@ -66,7 +66,7 @@ export async function tryClaim(ctx: MutationCtx, run: Run, claim: Doc<"waiverCla
   const onWaivers = claimable.get(claim.playerCode);
   if (onWaivers === undefined) return { won: false, why: squad.includes(claim.playerCode) ? null : "ahead" };
   const player = await run.playerOf(claim.playerCode);
-  if (player !== null && !isCurrent(player)) return { won: false, why: "playerGone" };
+  if (player !== null && hasLeft(player)) return { won: false, why: "playerGone" };
   if (!(await run.positioned(claim.playerCode))) return { won: false, why: "noPosition" };
   if (claim.dropCode !== null && !squad.includes(claim.dropCode)) return { won: false, why: "dropGone" };
   if (claim.dropCode !== null && held.has(claim.dropCode)) return { won: false, why: "dropHeld" };

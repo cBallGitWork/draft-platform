@@ -1,21 +1,21 @@
 import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
-import { mutation, type QueryCtx } from "../_generated/server";
+import { mutation } from "../_generated/server";
 import { managerOf, refuse } from "../shared/leagueAccess";
-import { clubNumberOf } from "../shared/players";
 import { placeOf } from "./squadPlace";
 import { HIGHEST_NUMBER, LOWEST_NUMBER } from "./squadNumberRange";
 
 // Squad numbers (#13, spec/05 Squad numbers; Craig, 26 Oct 2026): a manager gives his own players
 // numbers on My team's Squad tab, any from 1 to 99, two of them alike if he likes. The number is
 // held on the player's squad row, so a move or a release ends it (squads.ts). Until he gives one,
-// and again once he takes his away, the player wears his club's (`clubNumbers`), so it follows a
-// change at his club or a move to another; with neither, his shirt is blank (Craig, 5 Nov 2026, #13).
+// and again once he takes his away, the player wears his club's (`clubNumber` on his `players` row),
+// so it follows a change at his club or a move to another; with neither, his shirt is blank (Craig,
+// 5 Nov 2026, #13).
 
-/** The number on his shirt: his manager's, else his club's, else none. */
-export async function shirtNumber(ctx: QueryCtx, { playerCode, number }: Pick<Doc<"squadPlayers">, "playerCode" | "number">): Promise<number | null> {
-  return number ?? (await clubNumberOf(ctx, playerCode));
-}
+/** The number on his shirt: his manager's, else his club's, else none. `player` is null for one the
+ *  football sync doesn't hold. */
+export const shirtNumber = (given: number | undefined, player: Pick<Doc<"players">, "clubNumber"> | null): number | null =>
+  given ?? player?.clubNumber ?? null;
 
 export const squadNumberRefusals = {
   notInSquad: "That player isn't in your squad.",

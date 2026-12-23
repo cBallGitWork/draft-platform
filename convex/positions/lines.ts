@@ -5,7 +5,7 @@
 // line wins (`S22.7`). A new signing no start places takes his line from his label (`S22.24`).
 // Pure: the same starts always give the same line.
 
-import { formationPosition, labelPositions, SQUAD_GROUPS, type Position } from "./positionTables";
+import { startPosition, labelPositions, SQUAD_GROUPS, type Position } from "./positionTables";
 import { START_WINDOW, type PositionInputs, type Start } from "./positions";
 import { LINE_NAMES, type Line } from "../shared/lineNames";
 
@@ -55,7 +55,7 @@ export function lineOf({ starts, adminLine, labelPositions: fromLabel, threshold
     .toSorted((a, b) => a.kickoff - b.kickoff)
     .slice(-START_WINDOW)
     .flatMap((start) => {
-      const position = formationPosition(start);
+      const position = startPosition(start);
       return position === null ? [] : [lineOfPosition(position)];
     });
   const mostStarted = mostStartedLine(lines);

@@ -11,7 +11,7 @@ import { recordRun } from "../../support/convex/feeds.harness";
 import { ADMIN, fakeResend, signInDeployment, type SentEmail } from "../../support/convex/signIn.harness";
 import { everyJobRuns, type TestConvex } from "../../support/convex/test.harness";
 
-const LATE_SUBJECT = `${PRODUCT_NAME}: ${FEED_NAMES.football.name} is late`;
+const LATE_SUBJECT = `${PRODUCT_NAME}: ${FEED_NAMES.sportmonks.name}: Scottish Premiership is late`;
 
 let t: TestConvex;
 let sent: SentEmail[];
@@ -21,8 +21,8 @@ beforeEach(async () => {
   sent = fakeResend();
   now = Date.now();
   vi.stubEnv(TIMED_JOBS_SETTING, "1");
-  await t.mutation(internal.admin.platformSettings.setSettings, { [lateAfterSetting("football")]: 60 });
-  await recordRun(t, "football", now);
+  await t.mutation(internal.admin.platformSettings.setSettings, { [lateAfterSetting("sportmonks")]: 60 });
+  await recordRun(t, "sportmonks", now);
 });
 
 /** The late check at `at`, and the email it schedules sent. */

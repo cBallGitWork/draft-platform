@@ -4,7 +4,7 @@ import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { takeAllOrThrow } from "../shared/cappedRead";
-import { premierLeagueOnly } from "../shared/competitions";
+import { PREMIER_LEAGUE, premierLeagueOnly } from "../shared/competitions";
 import { CLUB_PLAYERS_MOST } from "../shared/players";
 import { eachPlayerPage } from "../stats/seasonRebuilds";
 
@@ -26,14 +26,18 @@ type ScoutingFields = WithoutSystemFields<ScoutingPlayer>;
 /** What a player with no positions row has his positions worked out from: nothing yet. */
 const NO_POSITION_INPUTS: ScoutingFields["positions"] = { starts: [], approved: [], set: [], removed: [] };
 
-/** Copies his row of `players`, his positions row and his newest season's totals onto his
+/** Copies his row of `players`, his positions row and his newest Premier League season's totals onto his
  *  Scouting row, writing it only when it changed. A player the football sync doesn't hold, or
  *  holds in another competition, has no row. Four reads. */
 export async function keepScoutingPlayer(ctx: MutationCtx, code: number): Promise<void> {
   const [player, positions, totals, held] = await Promise.all([
     ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", code)).filter(premierLeagueOnly).unique(),
     ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", code)).unique(),
-    ctx.db.query("playerSeasonStats").withIndex("by_playerCode_and_season", (q) => q.eq("playerCode", code)).order("desc").first(),
+    ctx.db
+      .query("playerSeasonStats")
+      .withIndex("by_playerCode_and_competition_and_season", (q) => q.eq("playerCode", code).eq("competition", PREMIER_LEAGUE))
+      .order("desc")
+      .first(),
     scoutingPlayerByCode(ctx, code),
   ]);
   if (player === null) {
@@ -66,7 +70,7 @@ function scoutingFields(
   };
 }
 
-function positionInputsOf({ _id, _creationTime, code, unplacedArea, line, ...inputs }: Doc<"playerPositions">): ScoutingFields["positions"] {
+function positionInputsOf({ _id, _creationTime, code, unplacedArea, line, startsBySeason, ...inputs }: Doc<"playerPositions">): ScoutingFields["positions"] {
   return inputs;
 }
 

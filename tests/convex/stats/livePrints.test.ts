@@ -6,6 +6,7 @@ import { sumStats } from "../../../convex/stats/statTotals";
 import { REPLAY_MINUTES, stagedGw6, stageTime, tickAt } from "../../support/convex/liveStats.harness";
 import { HULL_EVERTON, KICKOFF, heldMatch, withHullEverton } from "../../support/convex/matchStats.harness";
 import { seasonStartYear } from "../../../convex/shared/time";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { pendingJobs, type TestConvex } from "../../support/convex/test.harness";
 import { recordedGw6 } from "../../support/recorded/gw6.payloads";
 
@@ -33,11 +34,11 @@ async function countedOnce(t: TestConvex) {
 }
 
 test("a print is the same for a stat left out and one sent as 0, and moves with any stat, feed or start", () => {
-  const record = { started: true, played: true, arrived: { fpl: true, pl: true }, stats: { minutes: 30, goals_scored: 1 } };
+  const record = { started: true, played: true, arrived: true, stats: { minutes: 30, goals_scored: 1 } };
   expect(recordPrint({ ...record, stats: { goals_scored: 1, minutes: 30, assists: 0 } })).toBe(recordPrint(record));
   for (const moved of [
     { ...record, stats: { minutes: 31, goals_scored: 1 } },
-    { ...record, arrived: { fpl: true, pl: false } },
+    { ...record, arrived: false },
     { ...record, started: false },
     { ...record, played: null },
   ]) {
@@ -68,7 +69,7 @@ test("a tick reading nobody moved writes no record and leaves the compact row's 
 
   const { latest } = await tickAt(t, stageTime(30) + 1, stagedGw6(30));
 
-  expect(latest.outcome).toMatchObject({ ok: true, matches: [{ fixtureCode: HULL_EVERTON, ok: true, inserted: 0, updated: 0, changed: [] }] });
+  expect(latest!.outcome).toEqual({ ok: true, matches: [{ fixtureCode: HULL_EVERTON, ok: true }] });
   expect(await printRows(t)).toEqual([{ ...before, readAt: stageTime(30) + 1 }]);
   expect((await heldMatch(t)).records).toEqual(records);
 });
@@ -80,7 +81,7 @@ test("a match read live before the compact row, its records already in the total
   const counted = await countedOnce(t);
   await t.run(async (ctx) => {
     for (const row of await ctx.db.query("liveMatchPrints").collect()) await ctx.db.delete("liveMatchPrints", row._id);
-    for (const [playerCode, stats] of counted) await ctx.db.insert("playerSeasonStats", { season: seasonStartYear(KICKOFF), playerCode, stats });
+    for (const [playerCode, stats] of counted) await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: seasonStartYear(KICKOFF), playerCode, stats });
   });
 
   await tickAt(t, stageTime(60), stagedGw6(60));

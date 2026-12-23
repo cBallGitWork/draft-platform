@@ -3,27 +3,25 @@
 // read made straight from those tables, answers the same whatever another competition holds beside
 // it (shared/competitions.ts).
 
-import { expect, test, vi } from "vitest";
+import { expect, test } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../../../convex/_generated/server";
 import { draftListRefusals } from "../../../convex/draft/draftLists";
-import { dueSheetsAt } from "../../../convex/football/matchTeamSheets";
+import { dueSheetsAt } from "../../../convex/football/sportmonks/sportmonksTeamSheets";
 import { seasonGameweekCount } from "../../../convex/gameweeks/seasonGameweeks";
 import { clockHourOf } from "../../../convex/home/homeAt";
 import { homeRecap } from "../../../convex/home/recaps";
-import { TIMED_JOBS_SETTING } from "../../../convex/outbound/deploymentSettings";
 import { checkScoutingPlayersHeld, keepScoutingPlayer, scoutingPlayerByCode } from "../../../convex/scouting/scoutingPlayers";
 import { lastGameweeksTotals } from "../../../convex/scouting/period";
 import { inPremierLeague, PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { CURRENT_FIXTURES_MOST, currentFixtures, fixtureByCode, gameweekFixtures, heldFixturesSeason } from "../../../convex/shared/fixtures";
 import { CURRENT_CLUBS_MOST, currentClubs, currentPlayersAt, hasLeft, playerByCode, playersNamed } from "../../../convex/shared/players";
 import { DAY_MS, HOUR_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
-import { liveMatches } from "../../../convex/stats/liveStats";
 import { ARSENAL, CHELSEA, insertClubs, insertLockedStatus, insertPlayers, PALMER, SAKA } from "../../support/convex/footballRows.harness";
 import { actingAs, ANN, freshLeague } from "../../support/convex/leagues.harness";
-import { SCOTTISH } from "../../support/convex/sportmonks.harness";
-import { expectRefused, MADE_UP_CODES, pendingJobs, type TestConvex } from "../../support/convex/test.harness";
+import { premierLeagueOn, SCOTTISH } from "../../support/convex/sportmonks.harness";
+import { expectRefused, MADE_UP_CODES, type TestConvex } from "../../support/convex/test.harness";
 
 const NOW = Date.parse("2026-10-10T14:00:00Z");
 const THIS_GAMEWEEK = 6;
@@ -37,6 +35,8 @@ const POSTPONED = 104;
 const CELTIC = { code: MADE_UP_CODES, name: "Celtic", shortName: "CEL" };
 const CELTIC_SAKA = { code: MADE_UP_CODES, name: "Saka", fullName: "Bukayo Saka", clubCode: CELTIC.code };
 const THEIR_MATCH = MADE_UP_CODES;
+/** Their match being played, in the Premier League's gameweek number. */
+const THEIR_MATCH_ON = THEIR_MATCH + 1;
 
 const addMatchOf = (ctx: MutationCtx, match: Pick<Doc<"fixtures">, "code" | "gameweek" | "kickoff">, competition: number | undefined, clubs = [ARSENAL.code, CHELSEA.code]) =>
   ctx.db.insert("fixtures", { ...match, homeClubCode: clubs[0], awayClubCode: clubs[1], competition });
@@ -44,6 +44,7 @@ const addMatchOf = (ctx: MutationCtx, match: Pick<Doc<"fixtures">, "code" | "gam
 /** A league with the Premier League's rows held: some naming it, some from before rows named one. */
 async function premierLeagueHeld() {
   const { t, leagueId } = await freshLeague({ managers: [ANN], morning: NOW });
+  await premierLeagueOn(t);
   await t.run(async (ctx) => {
     await insertClubs(ctx, [{ ...ARSENAL, competition: PREMIER_LEAGUE }, CHELSEA]);
     await insertPlayers(ctx, [{ ...SAKA, competition: PREMIER_LEAGUE }, PALMER]);
@@ -51,10 +52,10 @@ async function premierLeagueHeld() {
     await addMatchOf(ctx, { code: PLAYED, gameweek: THIS_GAMEWEEK - 1, kickoff: NOW - WEEK_MS }, PREMIER_LEAGUE);
     await insertLockedStatus(ctx, PLAYED, NOW - DAY_MS);
     await addMatchOf(ctx, { code: PLAYING, gameweek: THIS_GAMEWEEK, kickoff: NOW - HOUR_MS }, PREMIER_LEAGUE);
-    await addMatchOf(ctx, { code: UP_NEXT, gameweek: THIS_GAMEWEEK, kickoff: NOW + 30 * MINUTE_MS }, undefined);
-    await addMatchOf(ctx, { code: NEXT_WEEK, gameweek: THIS_GAMEWEEK + 1, kickoff: NOW + WEEK_MS }, PREMIER_LEAGUE);
+    await addMatchOf(ctx, { code: UP_NEXT, gameweek: THIS_GAMEWEEK, kickoff: NOW + 30 * MINUTE_MS }, PREMIER_LEAGUE);
+    await addMatchOf(ctx, { code: NEXT_WEEK, gameweek: THIS_GAMEWEEK + 1, kickoff: NOW + WEEK_MS }, undefined);
     await addMatchOf(ctx, { code: POSTPONED, gameweek: null, kickoff: null }, PREMIER_LEAGUE);
-    await ctx.db.insert("playerSeasonStats", { season: 2026, playerCode: SAKA.code, stats: { minutes: 90 } });
+    await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: 2026, playerCode: SAKA.code, stats: { minutes: 90 } });
     await ctx.db.insert("recaps", { leagueId, gameweek: THIS_GAMEWEEK, state: "written", text: "A recap.", writtenAt: NOW, teamPoints: [] });
   });
   return { t, leagueId };
@@ -89,7 +90,6 @@ const READS: [string, Reads, unknown][] = [
   ["the current matches", async (ctx) => codes(await currentFixtures(ctx)), [PLAYED, PLAYING, UP_NEXT, NEXT_WEEK, POSTPONED]],
   ["the season the matches are for", (ctx) => heldFixturesSeason(ctx), 2026],
   ["how many gameweeks the season has", (ctx) => seasonGameweekCount(ctx), THIS_GAMEWEEK + 1],
-  ["the matches being played", async (ctx) => (await liveMatches(ctx, NOW)).map(({ fixtureCode }) => fixtureCode), [PLAYING]],
   ["the matches whose team sheets are due", async (ctx) => (await dueSheetsAt(ctx, NOW)).map(({ fixtureCode }) => fixtureCode), [UP_NEXT]],
   ["Scouting's last gameweeks", async (ctx) => (await lastGameweeksTotals(ctx, 1)).matches.map(({ fixture }) => fixture.code), [PLAYED]],
   ["when the recap goes for the next matchday", async (ctx, leagueId) => (await homeRecap(ctx, leagueId, new Map()))!.until! > NOW + 5 * DAY_MS, true],
@@ -126,6 +126,30 @@ test("S20.39: another competition's match, club and players at it are not found 
   expect(await ann.query(api.scouting.clubSquad.ofClub, { leagueId, clubCode: CELTIC.code })).toBeNull();
 });
 
+test("S20.39: another competition's score never reaches a Premier League screen: the table, a gameweek's matches and the match page read the same with it held", async () => {
+  const { t, leagueId } = await premierLeagueHeld();
+  await anotherCompetitionHeld(t);
+  const score = (fixtureCode: number, homeGoals: number) => ({ fixtureCode, state: "live" as const, homeGoals, awayGoals: 0, minutes: 60 });
+  const write = (competition: number, reads: ReturnType<typeof score>[]) =>
+    t.mutation(internal.football.matchScores.upsertScores, { readBy: "live", competition, readAt: NOW, reads });
+  await write(PREMIER_LEAGUE, [score(PLAYING, 1)]);
+  const ann = await actingAs(t, ANN);
+  const screens = async () => ({
+    table: await ann.query(api.football.plStandings.ofSeason, {}),
+    matches: await ann.query(api.football.matchScores.ofGameweek, { gameweek: THIS_GAMEWEEK }),
+    page: await ann.query(api.match.matchPage.ofMatch, { leagueId, fixtureCode: PLAYING }),
+    theirPage: await ann.query(api.match.matchPage.ofMatch, { leagueId, fixtureCode: THEIR_MATCH_ON }),
+  });
+  const before = await screens();
+  // The Premier League's own score shows, as the screen's own fields and no more.
+  expect(before.matches.map(({ fixtureCode, score: shown }) => [fixtureCode, shown?.homeGoals ?? null])).toEqual([[PLAYING, 1], [UP_NEXT, null]]);
+  expect(before.page?.score).toEqual({ state: "live", homeGoals: 1, awayGoals: 0, minutes: 60 });
+  expect(before.theirPage).toBeNull();
+
+  await write(SCOTTISH, [score(THEIR_MATCH, 5), score(THEIR_MATCH_ON, 5)]);
+  expect(await screens()).toEqual(before);
+});
+
 test("S20.39: a man another competition holds has left the Premier League: still named, never picked up, queued or listed in Scouting", async () => {
   const { t, leagueId } = await premierLeagueHeld();
   await anotherCompetitionHeld(t);
@@ -140,12 +164,8 @@ test("S20.39: a man another competition holds has left the Premier League: still
   expect(await t.run((ctx) => scoutingPlayerByCode(ctx, playerCode))).toBeNull();
 });
 
-test("S20.39: holding only another competition's players asks for no Scouting rebuild, and its kickoffs arm no Premier League tick", async () => {
-  vi.stubEnv(TIMED_JOBS_SETTING, "true");
+test("S20.39: holding only another competition's players asks for no Scouting rebuild", async () => {
   const { t } = await freshLeague({ morning: NOW });
   await anotherCompetitionHeld(t);
   await expect(t.run((ctx) => checkScoutingPlayersHeld(ctx))).resolves.not.toThrow();
-  await t.mutation(internal.stats.liveTicks.arrange, { feed: "liveStats", ranTick: false, busy: null });
-  expect(await pendingJobs(t, internal.stats.liveStatsSync.tick)).toEqual([]);
-  vi.unstubAllEnvs();
 });
