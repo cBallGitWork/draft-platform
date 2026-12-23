@@ -39,7 +39,7 @@ const isKeeper = (positions: readonly Position[]) => positions.includes(KEEPER_P
 /** Why the two may not swap, null where they may: each plays the cell he lands in, and the limits
  *  hold. Two on the bench, or a player and himself, are no swap: the screen never asks. */
 function swapRefusal(draft: EditedLineup, one: number, other: number, rules: MoveRules): MoveRefusal | null {
-  const after = swapped(draft, one, other, NO_STARS, rules.positionsOf);
+  const after = swapped(draft, one, other, NO_STARS);
   for (const starter of after.starters.filter(({ playerCode }) => playerCode === one || playerCode === other)) {
     const positions = rules.positionsOf(starter.playerCode);
     if (playsCell(positions, starter)) continue;

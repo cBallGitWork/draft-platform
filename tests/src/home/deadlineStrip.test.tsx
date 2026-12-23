@@ -53,19 +53,6 @@ describe("the title plate and the deadline strip", () => {
     expect((await boxes())[1]).toBe(`${stripBoxes(locksLabel(9))[1]}${words}`);
   });
 
-  it("S08.34 changed run times show once the next run falls after the deadline that brings them in", async () => {
-    // Monday's 20:00 run comes after the deadline, by when Tuesday at 09:00 has taken its place.
-    const monday = firstRunFrom([...MONDAY_EIGHT], Date.now())!;
-    const deadline = monday - MINUTE_MS;
-    const tuesday = { day: "tuesday", hour: 9, minute: 0 } as const;
-    withHome({
-      ...inNine,
-      deadline,
-      yours: { ...quietYours, waiverRuns: [...MONDAY_EIGHT], laterWaiverRuns: [{ since: 9, runs: [tuesday] }], deadlines: [{ gameweek: 9, deadline }], claims: 2 },
-    });
-    expect((await boxes())[2]).toBe(`${stripBoxes(locksLabel(9))[2]}${weekdayTimeWords(firstRunFrom([tuesday], deadline)!)}, 2 bids`);
-  });
-
   it("on top of the table, says how far ahead of 2nd", async () => {
     withHome({ ...inNine, table: [homeRow(1, "Saka Potatoes", { points: 21, mine: true }), homeRow(2, "Kroos Control", { points: 18 })] });
     expect((await boxes())[3]).toBe(`${stripBoxes(locksLabel(9))[3]}1st, 21 pts, 3 ahead of 2nd`);

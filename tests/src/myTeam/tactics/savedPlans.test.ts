@@ -53,7 +53,7 @@ describe("loading a plan", () => {
   it("a move after loading changes only the lineup: the plan stays as saved", () => {
     const saved = structuredClone(PRESS);
     const loaded = loadedPlan(IN_A_442, PRESS, FIRST_PRESETS, rules, noStars)!;
-    swapped(loaded.lineup, loaded.lineup.starters[1].playerCode, loaded.lineup.bench[0] ?? loaded.lineup.starters[2].playerCode, noStars, rules.positionsOf);
+    swapped(loaded.lineup, loaded.lineup.starters[1].playerCode, loaded.lineup.bench[0] ?? loaded.lineup.starters[2].playerCode, noStars);
     expect(PRESS).toEqual(saved);
   });
 
