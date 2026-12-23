@@ -10,7 +10,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { MINUTE_MS } from "../../../convex/shared/time";
 import { useLiveAdmin } from "../../../src/admin/liveAdmin";
 import { ADMIN_FEEDS_PATH } from "../../../src/admin/paths";
-import { feedsTitle } from "../../../src/admin/words";
+import { feedsTitle } from "../../../src/admin/feedsTab/words";
 import { useLiveJoining } from "../../../src/joining/liveJoining";
 import { endedInviteWords } from "../../../src/joining/words";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
