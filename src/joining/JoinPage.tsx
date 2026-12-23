@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { linkOffWords } from "../../convex/joining/joiningShared";
-import { Loading, PageSection, Panel, PANEL_BODY, Problem, Status } from "../ui/Panel";
+import { Loading, Panel, PANEL_BODY, Problem, Status } from "../ui/Panel";
 import { LEAGUES_PATH } from "../leagues/paths";
 import { LEAGUES_TITLE, noCommissionerWords, teamsOfMostWords } from "../leagues/words";
 import { useChange } from "../shared/useChange";
@@ -17,7 +17,7 @@ export function JoinPage({ token, joining }: { token: string; joining: JoiningSe
 
   return (
     <div className="grid items-start gap-2 lg:grid-cols-sign-in">
-      <PageSection title={joinPageWords.title} className="bg-panel">
+      <Panel title={joinPageWords.title} pageTitle>
         <Problem problem={problem} />
         {/* Outside the stacked lines below, so while empty it adds no gap; its top padding is that gap. */}
         {page && <Status words={waiting} className="px-3 pt-2" />}
@@ -37,7 +37,7 @@ export function JoinPage({ token, joining }: { token: string; joining: JoiningSe
             </Link>
           )}
         </div>
-      </PageSection>
+      </Panel>
       <Panel title={joinPageWords.joiningTitle}>
         <p className={PANEL_BODY}>{joinPageWords.joining}</p>
       </Panel>

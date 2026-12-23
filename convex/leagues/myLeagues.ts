@@ -22,6 +22,9 @@ export const leagueSummary = v.object({
   /** What the person may do in it, as the server judges every change (powersIn), so a screen
    *  offers a way in only to who may use it. */
   powers: leaguePowers,
+  /** Only when the person runs it until a commissioner is named (spec/01 S01.1), which the admin's
+   *  `powers` alone wouldn't say: he can't delete his account until then (spec/25 S25.10). */
+  settingUp: v.optional(v.literal(true)),
   /** The team the person runs here, or null. */
   teamName: v.union(v.string(), v.null()),
   /** Its colours, first to third (spec/12 S12.32): none while it holds none or he runs no team. */
@@ -83,6 +86,7 @@ export async function leaguesOf(ctx: QueryCtx, email: string): Promise<LeagueLis
       commissionerEmail: league.commissionerEmail ?? null,
       roles: partsIn(league, email, team),
       powers: powersIn(league, email),
+      ...(league.setUpBy === email && { settingUp: true as const }),
       teamName: team?.name ?? null,
       teamColours: team?.colours ?? [],
       teams: teams.length,

@@ -14,6 +14,8 @@ import {
 import { rulesWith } from "../../support/convex/leagueRules.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 import { actingAs, adminCreatesLeague, COMMISSIONER, type TestConvex } from "../../support/convex/leagues.harness";
+import { STARTER_COUNT } from "../../../convex/lineup/lineup";
+import { USUAL_TEAMS } from "../../../convex/leagues/leagueLimits";
 import { fakeResend, signInDeployment } from "../../support/convex/signIn.harness";
 
 // A new league's squad maximum by its size (spec/03, Squad make-up; #316): the site's table, which
@@ -35,6 +37,10 @@ describe("the bands", () => {
     [20, 14],
   ])("give a league of %i teams %i, from the starting data", (maxTeams, maximum) => {
     expect(squadMaximumFor(STARTING_SQUAD_MAXIMUMS, maxTeams)).toBe(maximum);
+  });
+
+  test("S13.15 leave the usual league, of 8, a bench of five", () => {
+    expect(squadMaximumFor(STARTING_SQUAD_MAXIMUMS, USUAL_TEAMS) - STARTER_COUNT).toBe(5);
   });
 
   test("the starting data is sound", () => {
