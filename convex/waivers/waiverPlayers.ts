@@ -1,6 +1,6 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
-import { draftIsOver } from "../draft/draftRow";
+import { draftIsOver, undraftedDueIn } from "../draft/draftRow";
 import { fileEvent, recordEvent } from "../mail/letters";
 import type { DropWent } from "../mail/waiverLetterWords";
 import { tellShortlisters } from "../scouting/shortlist";
@@ -22,6 +22,12 @@ export function waiverRowOf(ctx: QueryCtx, leagueId: Id<"leagues">, playerCode: 
     .query("waiverPlayers")
     .withIndex("by_leagueId_and_playerCode", (q) => q.eq("leagueId", leagueId).eq("playerCode", playerCode))
     .unique();
+}
+
+/** From when a run may take a player no team holds, or null for a free agent: his waiver row's time,
+ *  or the draft's end for one nobody drafted, before the job that puts him there has run (S08.38). */
+export async function claimableFromOf(ctx: QueryCtx, leagueId: Id<"leagues">, playerCode: number): Promise<number | null> {
+  return (await waiverRowOf(ctx, leagueId, playerCode))?.claimableFrom ?? (await undraftedDueIn(ctx, leagueId));
 }
 
 /** The most players on waivers in one league one read takes: Claude's sizing, far above a week's

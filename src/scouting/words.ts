@@ -103,9 +103,13 @@ export { playersCount as countWords } from "../shared/words";
 export const noneMatchWords = "No player matches these filters.";
 
 /** In the owner column, a player on waivers and when bids on him first settle, in the viewer's
- *  own zone (Craig, 6 Nov 2026, on #1200): "Released, Thu 6pm"; just "Released" with no run times. */
-export const onWaiversWords = (firstRun: FirstRun) =>
-  firstRun === null ? "Released" : `Released, ${firstRun.skippedIf !== null ? afterLastMatchWords(firstRun.skippedIf) : weekdayTimeWords(firstRun.at)}`;
+ *  own zone (Craig, 6 Nov 2026, on #1200): "Released, Thu 6pm"; "Released, bids closed Thu 6pm" once
+ *  they have `closed`, until they settle (S08.39); just "Released" with no run times. */
+export function onWaiversWords(firstRun: FirstRun, closed: boolean): string {
+  if (firstRun === null) return "Released";
+  if (closed) return `Released, bids closed ${weekdayTimeWords(firstRun.at)}`;
+  return `Released, ${firstRun.skippedIf !== null ? afterLastMatchWords(firstRun.skippedIf) : weekdayTimeWords(firstRun.at)}`;
+}
 
 /** The figures by name, from which each one's hover is built ("Goals this season", "Goals over
  *  gameweeks 4 to 9", "Goals in 25/26"). */

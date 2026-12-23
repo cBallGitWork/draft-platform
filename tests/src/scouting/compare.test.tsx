@@ -7,7 +7,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { per90Stats } from "../../../convex/scouting/per90Figures";
-import { MINUTE_MS } from "../../../convex/shared/time";
+import { DAY_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { bidsClosedWords } from "../../../src/playerCard/words";
 import { statFigure } from "../../../src/shared/figures";
 import { freeAgentWords } from "../../../src/shared/words";
@@ -23,6 +23,7 @@ import {
   compareWithYourWords,
   comparingWords,
   noFigureWords,
+  onWaiversWords,
   panelMinutesWords,
   PER90_STAT_NAMES,
   percentileLabel,
@@ -113,6 +114,16 @@ describe("comparing two players", () => {
     await openToCompare({ players: [{ ...SAKA, ownerTeamName: league.teamName }, RICE, PALMER] });
     await compare("Saka", "Rice");
     expect(playerHeads()).toEqual([`Saka (${yoursWords})`, `Rice (${freeAgentWords})`]);
+  });
+
+  it.each([
+    { name: "still to settle, when they do", at: Date.now() + DAY_MS, closed: false },
+    { name: "closed but not settled, that they have (S08.39)", at: Date.now() - 2 * MINUTE_MS, closed: true },
+  ])("S08.35: a released player is said to be released as the list says it, never a free agent: his bids $name", async ({ at, closed }) => {
+    const firstRun = { at, skippedIf: null };
+    await openToCompare({ players: [SAKA, { ...RICE, onWaivers: { firstRun } }, PALMER] });
+    await compare("Saka", "Rice");
+    expect(playerHeads()).toEqual(["Saka (Saka Potatoes)", `Rice (${onWaiversWords(firstRun, closed)})`]);
   });
 
   it("says so while the comparison loads", async () => {

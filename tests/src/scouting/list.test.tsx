@@ -35,6 +35,9 @@ import { MINUTE_MS } from "../../../convex/shared/time";
 import { commissioner, league, manager, managerIn, miniBeta, openApp } from "../../support/src/shell.harness";
 import { TWELVE_HOUR } from "../../support/src/twelveHour";
 
+/** A run on a Thursday still to come, whenever the tests run, so bids on it are open. */
+const THURSDAY_TO_COME = { at: Date.parse("2099-11-12T18:00:00Z"), skippedIf: null };
+
 describe("reaching it", () => {
   it.each([
     ["a manager", manager],
@@ -98,12 +101,12 @@ describe("the list", () => {
   });
 
   it("S08.35: Released draws the Status column its line points to, saying when bids on him settle", async () => {
-    const firstRun = { at: Date.parse("2026-11-12T18:00:00Z"), skippedIf: null };
+    const firstRun = THURSDAY_TO_COME;
     openScouting({ ...HELD, players: [...HELD.players!, { ...RICE, code: 9, name: "James", onWaivers: { firstRun } }] });
     await userEvent.click(await screen.findByRole("radio", { name: availabilityWords.onWaivers }));
     expect(screen.getByText(releasedExplained("reverseStandings"))).toBeTruthy();
     expect(columnHeadIn(table(), columns.owner)).toBeTruthy();
-    expect(rowOf("James").textContent).toContain(onWaiversWords(firstRun));
+    expect(rowOf("James").textContent).toContain(onWaiversWords(firstRun, false));
   });
 
   it("reads '—' for season points, saying why on hover", async () => {
@@ -174,16 +177,16 @@ describe("the filters ask the server", () => {
   });
 
   it("on waivers keeps those on waivers, All's Status saying the run that can first take him, and free agents leaves them out (#1200)", async () => {
-    const firstRun = { at: Date.parse("2026-11-12T18:00:00Z"), skippedIf: null };
+    const firstRun = THURSDAY_TO_COME;
     const james = { ...RICE, code: 9, name: "James", onWaivers: { firstRun } };
     openScouting({ ...HELD, players: [...HELD.players!, james] });
     await userEvent.click(await screen.findByRole("radio", { name: availabilityWords.onWaivers }));
     expect(namesShown()).toEqual(["James"]);
     await userEvent.click(screen.getByRole("radio", { name: availabilityWords.all }));
-    expect(rowOf("James").textContent).toContain(onWaiversWords(firstRun));
-    expect(onWaiversWords(firstRun)).toMatch(new RegExp(`^Released, Thu ${TWELVE_HOUR}$`));
+    expect(rowOf("James").textContent).toContain(onWaiversWords(firstRun, false));
+    expect(onWaiversWords(firstRun, false)).toMatch(new RegExp(`^Released, Thu ${TWELVE_HOUR}$`));
     // One that may fall in a gameweek's lock waits on its last match (#1467).
-    expect(onWaiversWords({ ...firstRun, skippedIf: 12 })).toBe("Released, after GW12's last match");
+    expect(onWaiversWords({ ...firstRun, skippedIf: 12 }, false)).toBe("Released, after GW12's last match");
 
     await userEvent.click(screen.getByRole("radio", { name: availabilityWords.freeAgents }));
     expect(namesShown()).toEqual(["Rice"]);
@@ -214,6 +217,17 @@ describe("the filters ask the server", () => {
     expect(screen.getByText(releasedExplained(undefined))).toBeTruthy();
   });
 
+  it("S08.39: once bids on him have closed and until they settle, his Status and his panel say they closed, never a past time as still to come", async () => {
+    const firstRun = { at: Date.now() - 2 * MINUTE_MS, skippedIf: null };
+    openScouting({ ...HELD, players: [{ ...RICE, name: "James", onWaivers: { firstRun } }] });
+    await userEvent.click(await screen.findByRole("radio", { name: availabilityWords.onWaivers }));
+    const closed = onWaiversWords(firstRun, true);
+    expect(closed).toMatch(new RegExp(`^Released, bids closed \\w{3} ${TWELVE_HOUR}$`));
+    expect(rowOf("James").textContent).toContain(closed);
+    await userEvent.click(rowOf("James"));
+    expect(screen.getAllByText(closed)).toHaveLength(2);
+  });
+
   it("on waivers with nobody on them says none matches", async () => {
     openScouting();
     await userEvent.click(await screen.findByRole("radio", { name: availabilityWords.onWaivers }));
@@ -222,7 +236,7 @@ describe("the filters ask the server", () => {
   });
 
   it("a player on waivers with no run times set says just Released", () => {
-    expect(onWaiversWords(null)).toBe("Released");
+    expect(onWaiversWords(null, false)).toBe("Released");
   });
 
   it("by position", async () => {

@@ -1,10 +1,12 @@
 import { Link, useCanGoBack, useRouter } from "@tanstack/react-router";
 import { useId, useState, type ReactNode } from "react";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
+import { bidsClosedAt } from "../../convex/waivers/runsAhead";
 import { SCOUTING_PATH } from "../frame/menu";
 import { otherTeamPath } from "../myTeam/paths";
 import { offerForLink } from "../trades/paths";
 import { ClubLink } from "../premierLeague/ClubLink";
+import { useMinute } from "../shared/useMinute";
 import { ClubMark } from "../ui/ClubName";
 import { OwnerName } from "../ui/OwnerName";
 import { PositionChips } from "../ui/PositionChip";
@@ -91,10 +93,11 @@ function ClubShirt({ card }: { card: PlayerCard }) {
 }
 
 /** Who holds him, in plain words (#2650): "Owned by" his owner's name, which opens that team's
- *  squad, read-only (#1027); "Released" with when the bids on him settle while he is on waivers; a
- *  muted "Free agent" for one nobody owns; nothing while it loads. */
+ *  squad, read-only (#1027); "Released" with when the bids on him settle, or that they have
+ *  closed (S08.39), while he is on waivers; a muted "Free agent" for one nobody owns; nothing while it loads. */
 function Owner({ leagueId, card, seam }: { leagueId: LeagueSummary["leagueId"]; card: PlayerCard; seam: PlayerCardSeam }) {
   const released = seam.useReleased(leagueId, card.code);
+  const minute = useMinute();
   if (card.ownerTeamId !== null)
     return (
       <span>
@@ -105,7 +108,7 @@ function Owner({ leagueId, card, seam }: { leagueId: LeagueSummary["leagueId"]; 
       </span>
     );
   if (released === undefined) return null;
-  if (released !== null) return <span>{releasedWords(released.firstRun)}</span>;
+  if (released !== null) return <span>{releasedWords(released.firstRun, bidsClosedAt(released.firstRun, minute))}</span>;
   return <OwnerName teamName={null} />;
 }
 

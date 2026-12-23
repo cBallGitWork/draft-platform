@@ -5,7 +5,7 @@ import { SHOTS_ON_TARGET } from "../scoring/statKeys";
 import { EVENT_STATS, MINUTES_STAT } from "../stats/matchRecords";
 import type { Stats } from "../stats/statTotals";
 import type { FirstRunOf } from "../waivers/runsAhead";
-import type { HeldByFilter, ListedPlayer, ListedRow, ListFigure, PlayersFilters, PlayersSort } from "./playersList";
+import type { HeldByFilter, ListedPlayer, ListedRow, ListFigure, OnWaiversRow, PlayersFilters, PlayersSort, WithFirstRun } from "./playersList";
 
 /** The figures every row of the list shows as season totals (the approved picture: Mins, G, A and
  *  SOT), by the stat each is kept under. Shots on target are Sportmonks' SHOTS_ON_TARGET, kept
@@ -88,10 +88,10 @@ function sortedPlayers<Row extends OrderedRow>(players: readonly Row[], { by, de
   return [...players].sort(compare);
 }
 
-/** The list's rows as the screens show them: each on waivers with the run that can first take him,
- *  worked out from his `claimableFrom` by `firstRunOf` (../waivers/runsAhead.ts's `firstRunsAt`,
+/** The list's rows, or Compare's, as the screens show them: each on waivers with the run that can
+ *  first take him, worked out from his `claimableFrom` by `firstRunOf` (../waivers/runsAhead.ts's `firstRunsAt`,
  *  #1467, #2008), or null while the runs' times load. */
-export function withFirstRuns(rows: readonly ListedRow[], firstRunOf: FirstRunOf | undefined): ListedPlayer[] {
+export function withFirstRuns<Row extends OnWaiversRow>(rows: readonly Row[], firstRunOf: FirstRunOf | undefined): WithFirstRun<Row>[] {
   return rows.map((row) => ({ ...row, onWaivers: row.onWaivers === null ? null : { firstRun: firstRunOf?.(row.onWaivers.claimableFrom) ?? null } }));
 }
 

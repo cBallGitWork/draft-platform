@@ -77,10 +77,19 @@ test("a minute passing asks the waiver clock for the same hour, and a waiver pla
   vi.useRealTimers();
 });
 
+test("a compared player on waivers gets the run that can first take him, as the list has it", () => {
+  vi.useFakeTimers({ now: WEDNESDAY_NOON });
+  convex.compare.mockReturnValue([{ code: 1, onWaivers: { claimableFrom: 0 } }, { code: 2, onWaivers: null }]);
+  convex.clock.mockReturnValue(GAMEWEEK_12_CLOCK);
+  const { result } = renderHook(() => liveScouting.useComparison(A_LEAGUE_ID, [1, 2], null, "season"));
+  expect(result.current).toEqual([{ code: 1, onWaivers: { firstRun: THURSDAYS_RUN } }, { code: 2, onWaivers: null }]);
+  vi.useRealTimers();
+});
+
 test("it asks scouting/compare:players for the two codes, and hands on what comes back", () => {
-  const comparison = [{ code: 1 }, { code: 2 }];
+  const comparison = [{ code: 1, onWaivers: null }, { code: 2, onWaivers: null }];
   convex.compare.mockReturnValue(comparison);
-  expect(renderHook(() => liveScouting.useComparison(A_LEAGUE_ID, [1, 2], stat, "last6")).result.current).toBe(comparison);
+  expect(renderHook(() => liveScouting.useComparison(A_LEAGUE_ID, [1, 2], stat, "last6")).result.current).toEqual(comparison);
   expect(convex.compare).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID, codes: [1, 2], stat, period: "last6" });
 });
 

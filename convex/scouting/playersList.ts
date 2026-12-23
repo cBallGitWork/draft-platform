@@ -106,10 +106,12 @@ const listedPlayer = v.object({
 });
 /** A player's row as the server sends it. */
 export type ListedRow = Infer<typeof listedPlayer>;
-/** A player's row as the screens show it: on waivers, with the run that can first take him, still
- *  to come, or null with no run times set (Craig, 6 Nov 2026, on #1200: "Show the run's day and
- *  time"). */
-export type ListedPlayer = Omit<ListedRow, "onWaivers"> & { onWaivers: { firstRun: RunAhead | null } | null };
+/** A row as the server sends it, the list's or Compare's, by who is on waivers. */
+export type OnWaiversRow = Pick<ListedRow, "onWaivers">;
+/** The row as the screens show it: on waivers, with the run that can first take him, or null with
+ *  no run times set (Craig, 6 Nov 2026, on #1200: "Show the run's day and time"). */
+export type WithFirstRun<Row extends OnWaiversRow> = Omit<Row, "onWaivers"> & { onWaivers: { firstRun: RunAhead | null } | null };
+export type ListedPlayer = WithFirstRun<ListedRow>;
 
 /** One of the site set's own stats (spec/14, Own stats), as the stat box offers it. */
 const offeredOwnStat = v.object({ stat: v.string(), name: v.string(), shortCode: v.string() });

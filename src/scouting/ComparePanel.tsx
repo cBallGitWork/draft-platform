@@ -6,8 +6,8 @@ import { WaiverAction } from "../playerCard/WaiverAction";
 import { statFigure } from "../shared/figures";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { useMinute } from "../shared/useMinute";
-import { OwnerName } from "../ui/OwnerName";
 import { CloseButton, Loading, Panel, PanelNote } from "../ui/Panel";
+import { HeldBy } from "./HeldBy";
 import { PercentileBar, per90StatName } from "./Per90Figures";
 import { PointsFigure } from "../ui/PointsFigure";
 import type { ComparedPlayer, Comparison, Period, ScoutingSeam } from "./seam";
@@ -89,10 +89,11 @@ function SideBySide({
   stat: CatalogueStat | null;
   ownTeamName: string | null;
 }) {
+  const minute = useMinute();
   const area = mainArea(comparison[0].positions);
   const nameOf = per90StatName(stat);
-  const owner = (player: ComparedPlayer) =>
-    ownTeamName !== null && player.ownerTeamName === ownTeamName ? yoursWords : <OwnerName teamName={player.ownerTeamName} />;
+  const heldBy = (player: ComparedPlayer) =>
+    ownTeamName !== null && player.ownerTeamName === ownTeamName ? yoursWords : <HeldBy player={player} minute={minute} />;
   /** A row naming what it is, then each player's total (and, for a stat, his per 90 and bar). */
   const row = (label: string, title: string | undefined, cells: (player: ComparedPlayer, at: number) => ReactNode) => (
     <tr key={label} className="border-t border-panel-rule">
@@ -118,7 +119,7 @@ function SideBySide({
               <td />
               {comparison.map((player) => (
                 <th key={player.code} scope="colgroup" colSpan={3} title={player.fullName} className="px-2 py-1 text-left font-normal">
-                  {player.name} ({owner(player)})
+                  {player.name} ({heldBy(player)})
                 </th>
               ))}
             </tr>

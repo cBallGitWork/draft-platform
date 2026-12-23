@@ -33,16 +33,16 @@ import { dropRefusals } from "./waivers";
 
 export const claimRefusals = {
   notDrafted: dropRefusals.notDrafted,
-  locked: "Claims can't be put in from the deadline until the gameweek's last match is over.",
+  locked: "Bids are closed from the deadline until the gameweek's last match is over.",
   notOnWaivers: (name: string) => `${name} isn't on waivers.`,
   closed: bidsClosedWords,
   playerGone: squadRefusals.playerGone,
   noPosition: (name: string) => `${name} has no position yet.`,
   dropNotYours: dropRefusals.notYours,
-  twice: "You have that claim in already.",
-  tooMany: `You have ${CLAIMS_PER_TEAM_MOST} claims in, the most a team can: withdraw one before putting in another.`,
-  notYours: "That claim isn't one of your pending claims.",
-  claimsChanged: "Your claims changed since you opened them, so their order wasn't saved.",
+  twice: "You have that bid in already.",
+  tooMany: `You have ${CLAIMS_PER_TEAM_MOST} bids in, the most a team can: withdraw one before putting in another.`,
+  notYours: "That bid isn't one of yours still waiting.",
+  claimsChanged: "Your bids changed since you opened them, so their order wasn't saved.",
 };
 
 /** The most claims a league holds that one read takes: every team at its ceiling (#1609), so the

@@ -20,8 +20,12 @@ export const PLAYER_TITLE = "Player";
 export const noPositionsWords = "No position yet";
 export const ownedByWords = "Owned by";
 /** A released player, on waivers, and when the bids on him settle, the run that can first take him;
- *  just "Released" with no run times (Craig, 18 Nov 2026, #2650). */
-export const releasedWords = (firstRun: FirstRun) => (firstRun === null ? "Released" : `Released: bids settle ${settleWords(firstRun)}`);
+ *  that they have `closed`, once they have and until they settle (S08.39); just "Released" with no
+ *  run times (Craig, 18 Nov 2026, #2650). */
+export function releasedWords(firstRun: FirstRun, closed: boolean): string {
+  if (firstRun === null) return "Released";
+  return closed ? `Released: bids closed ${whenWords(firstRun.at)}` : `Released: bids settle ${settleWords(firstRun)}`;
+}
 /** When the run that can first take him settles bids: "Wed 6pm", or "after GW12's last match". */
 const settleWords = (run: NonNullable<FirstRun>) => (run.skippedIf !== null ? afterLastMatchWords(run.skippedIf) : whenWords(run.at));
 /** On his shirt in the head, so it is plain the number is his club's, never his owner's squad

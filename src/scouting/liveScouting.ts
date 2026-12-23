@@ -32,7 +32,12 @@ export const liveScouting: ScoutingSeam = {
   // The menu's own question (src/routes/root.tsx), asked with the same arguments, so Convex shares
   // its one subscription and Scouting reads nothing more.
   useDraftNotOver: (leagueId) => useQuery(api.draft.draftBoard.inMenu, { leagueId }),
-  useComparison: (leagueId, codes, stat, period) => useQuery(api.scouting.compare.players, codes === null ? "skip" : { leagueId, codes: [...codes], stat, period }),
+  // Each on waivers with the run that can first take him, worked out here as the list's are.
+  useComparison: (leagueId, codes, stat, period) => {
+    const compared = useQuery(api.scouting.compare.players, codes === null ? "skip" : { leagueId, codes: [...codes], stat, period });
+    const runs = useFirstRuns(leagueId);
+    return useMemo(() => compared && withFirstRuns(compared, runs), [compared, runs]);
+  },
   // Held across the minute's turn, so Compare doesn't vanish while the next answer loads (#1747).
   useYourPlayer: (leagueId, playerCode, now) =>
     useLastLoaded(useQuery(api.scouting.yourPlayer.at, { leagueId, playerCode, now }), `${leagueId}/${playerCode}`),

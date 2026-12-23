@@ -7,10 +7,11 @@ import { playerCardPath } from "../playerCard/paths";
 import { PositionChip } from "../ui/PositionChip";
 import { ShortlistStar } from "../ui/StarRating";
 import { cellClassOf, ColumnHeads, type ColumnWords } from "../ui/ColumnHeads";
-import { OwnerName } from "../ui/OwnerName";
 import { ClubTag } from "../ui/ClubName";
 import { statFigure } from "../shared/figures";
+import { useMinute } from "../shared/useMinute";
 import { PointsFigure } from "../ui/PointsFigure";
+import { HeldBy } from "./HeldBy";
 import type { ListedPlayer, Period, PlayersSort, SortColumn } from "./seam";
 import {
   columns,
@@ -18,7 +19,6 @@ import {
   noFigureWords,
   noPeriodPointsWords,
   noSeasonPointsWords,
-  onWaiversWords,
   periodColumns,
   seasonColumns,
   selectPlayerLabel,
@@ -79,6 +79,7 @@ export function PlayersTable({
   select: (player: ListedPlayer) => void;
 }) {
   const shown: readonly Column[] = ["positions", "name", ...(withStatus ? (["owner"] as const) : []), ...FIGURES, ...(stat === null ? [] : (["stat"] as const))];
+  const minute = useMinute();
   const noPointsWords = period !== "season" ? noPeriodPointsWords : noSeasonPointsWords(pointsSeason);
   return (
     <table className="w-full border-collapse">
@@ -98,7 +99,7 @@ export function PlayersTable({
             className="cursor-pointer border-t border-panel-rule aria-current:bg-name-plate aria-current:shadow-current-edge lg:h-row"
           >
             {shown.map((column) => (
-              <PlayerCell key={column} column={column} player={player} noPointsWords={noPointsWords} leagueId={leagueId} shortlisted={shortlisted.has(player.code)} />
+              <PlayerCell key={column} column={column} player={player} noPointsWords={noPointsWords} leagueId={leagueId} shortlisted={shortlisted.has(player.code)} minute={minute} />
             ))}
           </tr>
         ))}
@@ -120,6 +121,7 @@ function PlayerCell({
   noPointsWords,
   leagueId,
   shortlisted,
+  minute,
 }: {
   column: Column;
   player: ListedPlayer;
@@ -127,6 +129,8 @@ function PlayerCell({
   noPointsWords: string;
   leagueId: Id<"leagues">;
   shortlisted: boolean;
+  /** The screen's, which his Status is judged at. */
+  minute: number;
 }) {
   const className = cellClasses(column);
   switch (column) {
@@ -155,7 +159,7 @@ function PlayerCell({
     case "owner":
       return (
         <td className={className}>
-          {player.onWaivers === null ? <OwnerName teamName={player.ownerTeamName} /> : onWaiversWords(player.onWaivers.firstRun)}
+          <HeldBy player={player} minute={minute} />
         </td>
       );
     case "points":
