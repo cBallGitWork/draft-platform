@@ -1,8 +1,9 @@
-import type { MutationCtx } from "../_generated/server";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { checkEveryLeagueSoon } from "../leagues/leagueChecks";
 import { followKickoffs } from "../scoring/patchKickoffs";
 import { gameweekFixtures } from "../shared/fixtures";
 import { refuse } from "../shared/leagueAccess";
+import { refuseTestGameweeks } from "../shared/testGameweeks";
 import { MINUTE_MS } from "../shared/time";
 import { DEFAULT_DEADLINE_RULE } from "./deadline";
 import { recordPassedDeadlines } from "./deadlineRecorder";
@@ -23,13 +24,22 @@ export const noDeadlineToComeRefusal = "No deadline left. Every gameweek with a 
  *  moves them, for the whole site, as a real gameweek's do. A gameweek with no kickoff time is
  *  passed over. Returns the gameweek moved. */
 export async function bringNextDeadline(ctx: MutationCtx, now: number): Promise<number> {
-  const inOrder = [...firstKickoffs(await heldKickoffs(ctx))]
+  const next = await nextToBegin(ctx, now);
+  if (next === null) refuse(noDeadlineToComeRefusal);
+  await setGameweekDeadline(ctx, next, now);
+  return next;
+}
+
+/** Each gameweek with a kickoff time and its default 15-minute deadline, in order. */
+export async function defaultDeadlines(ctx: QueryCtx): Promise<{ gameweek: number; deadline: number }[]> {
+  return [...firstKickoffs(await heldKickoffs(ctx))]
     .map(([gameweek, kickoff]) => ({ gameweek, deadline: kickoff - DEFAULT_DEADLINE_RULE.minutesBeforeFirstKickoff * MINUTE_MS }))
     .toSorted((one, other) => one.gameweek - other.gameweek);
-  const next = nextByDeadlines(inOrder, ({ deadline }) => deadline, now);
-  if (next === undefined) refuse(noDeadlineToComeRefusal);
-  await setGameweekDeadline(ctx, next.gameweek, now);
-  return next.gameweek;
+}
+
+/** The next gameweek not yet begun by the default deadline, or null with none left. */
+export async function nextToBegin(ctx: QueryCtx, now: number): Promise<number | null> {
+  return nextByDeadlines(await defaultDeadlines(ctx), ({ deadline }) => deadline, now)?.gameweek ?? null;
 }
 
 /** Sets gameweek `gameweek`'s deadline to `deadline`: the default 15-minute one, so the gameweek's
@@ -40,6 +50,7 @@ export async function bringNextDeadline(ctx: MutationCtx, now: number): Promise<
 export async function setGameweekDeadline(ctx: MutationCtx, gameweek: number, deadline: number): Promise<void> {
   const count = await seasonGameweekCount(ctx);
   if (!isGameweek(gameweek, count)) refuse(noSuchGameweek(gameweek, count));
+  await refuseTestGameweeks(ctx, [gameweek]);
   const matches = (await gameweekFixtures(ctx, gameweek, "some would keep their kickoff")).flatMap(({ _id, kickoff }) =>
     kickoff === null ? [] : [{ _id, kickoff }],
   );
@@ -48,6 +59,11 @@ export async function setGameweekDeadline(ctx: MutationCtx, gameweek: number, de
   const firstKickoff = Math.min(...matches.map(({ kickoff }) => kickoff));
   const shift = deadline + DEFAULT_DEADLINE_RULE.minutesBeforeFirstKickoff * MINUTE_MS - firstKickoff;
   for (const match of matches) await ctx.db.patch("fixtures", match._id, { kickoff: match.kickoff + shift });
+  await afterKickoffsMoved(ctx, gameweek);
+}
+
+/** What follows a move of the gameweek's kickoffs. */
+export async function afterKickoffsMoved(ctx: MutationCtx, gameweek: number): Promise<void> {
   await keepGameweekKickoffs(ctx, [gameweek]);
   // A waiting patch follows its gameweek's first kickoff (patchKickoffs.ts, #901).
   await followKickoffs(ctx, Date.now());

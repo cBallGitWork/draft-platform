@@ -10,6 +10,7 @@ import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../convex/shared/time";
 import { miniBeta, previewSays, proLeague } from "../shared/preview";
 import type { AdminSeam, AvailabilityRow, FeedsReport, GameweekMatch, MatchMoveLogRow, PositionsQueue } from "./seam";
 import { previewTestLeague } from "./testLeague/preview";
+import { previewTestGameweek } from "./testGameweek/preview";
 
 const queue: PositionsQueue = {
   newSignings: [{ code: 1, name: "Steur", fullName: "Jacob Steur", clubCode: 4, label: "Central Midfield" }],
@@ -119,4 +120,5 @@ export const previewAdmin: AdminSeam = {
   resetLeague: previewSays("no league was reset"),
   nextWaiverRun: previewSays("no bids settled"),
   testLeague: previewTestLeague,
+  testGameweek: previewTestGameweek,
 };

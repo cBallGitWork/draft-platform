@@ -38,7 +38,7 @@ export const EMPTIED = [
   "liveTickChains", "liveMatchPrints", "livePointsDelays", "matchCommentary", "commentaryChunks", "thresholdStepReads",
   "thresholdSteps", "matchTeamStats", "matchTeamSheets",
   // Gameweeks.
-  "gameweekKickoffs", "matchMoves", "matchMoveLog", "passedDeadlines", "keptDeadlines", "deadlineAlarms",
+  "gameweekKickoffs", "matchMoves", "matchMoveLog", "passedDeadlines", "keptDeadlines", "deadlineAlarms", "testGameweeks",
   // What the site and the admin add to a player.
   "playerPositions", "positionSheets", "positionWarnings", "availabilitySettings", "scoutingPlayers", "playerRoleStars",
   "deadlineStars", "draftRanking",

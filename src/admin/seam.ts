@@ -19,6 +19,7 @@ import type { WaitingAsk } from "../../convex/leagues/commissionerAsks";
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "../../convex/_generated/api";
 import type { TestLeagueSeam } from "./testLeague/seam";
+import type { TestGameweekSeam } from "./testGameweek/seam";
 
 export type { AvailabilityRow, FeedsReport, FoundPlayerPositions, GameweekMatch, MatchMoveLogRow, PlatformSettings, PositionsQueue };
 
@@ -86,6 +87,8 @@ export type AdminSeam = {
   nextWaiverRun(leagueId: Id<"leagues">): Promise<number | null | string>;
   /** Seeding a test league and signing in as its bots (S20.27, S20.28). */
   testLeague: TestLeagueSeam;
+  /** Playing the next gameweek, and ending the one under way (S20.46 to S20.48, S20.50). */
+  testGameweek: TestGameweekSeam;
 };
 
 export type TestLeagues = FunctionReturnType<typeof api.admin.testMode.leagues>;

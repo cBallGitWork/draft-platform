@@ -14,6 +14,7 @@ import { internalMutation, type ActionCtx, type MutationCtx } from "../_generate
 import { clubRow, fixtureRecord, playerRecord, roundRecord, type tableWrites } from "../schema";
 import { inPremierLeague, PREMIER_LEAGUE, premierLeagueOnly } from "../shared/competitions";
 import { heldFixturesSeason } from "../shared/fixtures";
+import { inOneOf, leavingTestGameweeks, testGameweeksHeld } from "../shared/testGameweeks";
 import { BATCH_SIZE, inBatches } from "../shared/syncRuns";
 import { seedColours } from "./clubKits";
 import { heldGameweeksSeason, heldRound } from "../gameweeks/seasonGameweeks";
@@ -110,7 +111,8 @@ export const upsertFixtures = internalMutation({
     await beforeMatchesWritten(ctx);
     const season = await heldFixturesSeason(ctx);
     // Each match is held in the gameweek its kickoff falls in, never the feed's round (#1416).
-    const rows = await placeInWindows(ctx, sent, Date.now());
+    // One in a gameweek test mode has finished stays as it is (S20.47).
+    const rows = await leavingTestGameweeks(ctx, await placeInWindows(ctx, sent, Date.now()));
     const moved: WithoutSystemFields<Doc<"fixtures">>[] = [];
     let kickoffsChanged = false;
     const touched: (number | null)[] = [];
@@ -176,7 +178,10 @@ export const markDropped = internalMutation({
     if (isSite && table === "fixtures") await beforeMatchesWritten(ctx);
     const sent = new Set(sentKeys);
     const page = await unmarkedPage(ctx, table, competition, paginationOpts);
-    const dropped = page.page.filter((held) => !sent.has(keyOf(held)));
+    const unsent = page.page.filter((held) => !sent.has(keyOf(held)));
+    const testPlayed = isSite && table === "fixtures" ? await testGameweeksHeld(ctx) : null;
+    // On the fixtures table, its page holds fixtures: one in a gameweek test mode has finished stays (S20.47).
+    const dropped = testPlayed === null ? unsent : unsent.filter((held) => !inOneOf(testPlayed, held as Doc<"fixtures">));
     // A gameweek of this season the feed stops sending keeps its last deadline (#202); last
     // season's, left out once the feed sends the new one's, are only marked (#66).
     if (isSite && table === "rounds") {

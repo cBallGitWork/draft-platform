@@ -6,6 +6,7 @@ import { everyLeague, takeShown } from "../shared/cappedRead";
 import { byKickoff, fixtureByCode, gameweekFixtures, matchName } from "../shared/fixtures";
 import { adminOf, refuse } from "../shared/leagueAccess";
 import { clubsByCode } from "../shared/players";
+import { refuseTestGameweeks } from "../shared/testGameweeks";
 import { askToStoreFinalGameweeks } from "../stats/gameweekFinals";
 import { repriceMatches } from "../stats/seasonPointsMoves";
 import { followKickoffs } from "../scoring/patchKickoffs";
@@ -47,6 +48,7 @@ export const MATCH_MOVE_LOG_SHOWN = 100;
 /** Moves the match to `gameweek` and keeps it there whatever the feed then says, or, with
  *  `gameweek` null, clears his move, so it goes back to the gameweek the window rule gives it:
  *  none for a postponed match the feed puts in no round.
+ *  Refused into or out of a gameweek test mode has finished (spec/20 S20.47).
  *  Returns any warnings about the deadline the match is now the first kickoff of. */
 export const move = mutation({
   args: { fixtureCode: v.number(), gameweek: v.union(v.number(), v.null()) },
@@ -59,13 +61,14 @@ export const move = mutation({
       const count = await seasonGameweekCount(ctx);
       if (!isGameweek(gameweek, count)) refuse(noSuchGameweek(gameweek, count));
     }
-    // Before any deadline moves, as the football sync does (deadlineRecorder.ts, #150).
-    await recordPassedDeadlines(ctx);
-    const now = Date.now();
     const held = await moveOf(ctx, fixtureCode);
     // Unmoved, the match sits where the last sync's window rule put it; moved, his move keeps that.
     const unmoved = held === null ? match.gameweek : held.unmoved;
     const to = gameweek ?? unmoved;
+    await refuseTestGameweeks(ctx, [match.gameweek, to]);
+    // Before any deadline moves, as the football sync does (deadlineRecorder.ts, #150).
+    await recordPassedDeadlines(ctx);
+    const now = Date.now();
     const before = await scheduledMatches(ctx);
     if (held !== null) await ctx.db.delete("matchMoves", held._id);
     if (gameweek !== null) await ctx.db.insert("matchMoves", { competition: PREMIER_LEAGUE, fixtureCode, gameweek, unmoved, movedAt: now });

@@ -28,7 +28,7 @@ import type { Stats } from "../stats/statTotals";
 export const RANKED_MINUTES = 270;
 
 /** A match's minutes, the per-90 figures' unit. */
-const MATCH_MINUTES = 90;
+export const MATCH_MINUTES = 90;
 
 /** The stats each area's panel lists per 90 (Craig, 9 Nov 2026, on #1028, answer 3), by the names
  *  the merged record keeps them under (sportmonksStats.ts): the goalkeeper's, the defence's, and

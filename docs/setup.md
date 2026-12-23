@@ -210,6 +210,19 @@ To try a league out on staging, signed in there as the admin
    link. He opens in a new tab, and you stay signed in as yourself in the others.
 4. To draft again, use **Reset a league** on the same page.
 
+To play a season through on staging, signed in there as the admin
+([spec/20](../spec/20-going-live.md), S20.46 to S20.48, S20.50):
+
+1. Finish the league's draft, then open Admin, **Play a gameweek**, and press **Play the next
+   gameweek**. It plays in every league on staging, and the panel says when it is finished. A
+   played gameweek can't be undone.
+2. Put in bids and change line-ups, then press it again for the one after.
+3. For a gameweek already begun, by **Next deadline** or the real clock, press **Full time**: its
+   matches end with the scores and stats they have.
+4. If it says the gameweek's results aren't loaded yet, load them. If its matches were moved by
+   hand and have no real results to load, set that gameweek's deadline to the time now with **Set deadline**,
+   then press **Full time**.
+
 ## Restoring saved data
 
 A release that could strand saved data (a table or field removed, or a type narrowed) backs it up

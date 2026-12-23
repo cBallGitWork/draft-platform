@@ -8,6 +8,7 @@ import { byKickoff, gameweekFixtures } from "../shared/fixtures";
 import { callerEmail } from "../shared/leagueAccess";
 import { clubByCode, clubOf } from "../shared/players";
 import { inBatches } from "../shared/syncRuns";
+import { inTestGameweek } from "../shared/testGameweeks";
 import type { ScoreRead, ScoreReads } from "./scoreReads";
 
 // Each match's score and clock, stored (#49, #50; spec/18), for every competition read, each row
@@ -72,10 +73,16 @@ export async function stillPlaying(ctx: QueryCtx, fixtureCode: number): Promise<
   return score !== null && isPlaying(score.state);
 }
 
+/** One of the feed's reads over the match's held score (`writeScore`); false when it changed nothing,
+ *  as in a gameweek test mode has finished, which no real score reaches (S20.47). */
+export async function upsertScore(ctx: MutationCtx, read: SentScore): Promise<boolean> {
+  return (await inTestGameweek(ctx, read.fixtureCode)) ? false : await writeScore(ctx, read);
+}
+
 /** One read over the match's held score, by the rule above; false when it changed nothing. A match
  *  being played keeps its held minute when the read has none, as Sportmonks' six-hourly read, asking
  *  for no periods, never has (#1546). */
-export async function upsertScore(ctx: MutationCtx, read: SentScore): Promise<boolean> {
+export async function writeScore(ctx: MutationCtx, read: SentScore): Promise<boolean> {
   const held = await scoreOf(ctx, read.fixtureCode);
   if (held === null) {
     const seenEnding = read.state === "fullTime" && (await longOverBy(ctx, read.fixtureCode, read.readAt)) === null;

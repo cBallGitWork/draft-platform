@@ -8,6 +8,7 @@ import { delayPoints, livePrintsOf, recordPrint, undelayPoints } from "./livePri
 import { withCutOffHeld, type PlayerMatchRecord } from "./matchRecords";
 import { countedStats, moveSeasonTotals } from "./seasonStats";
 import { playerMatchRecord, sideMatchOutcome } from "../schema";
+import { inTestGameweek } from "../shared/testGameweeks";
 import { storeThresholdSteps } from "../matchup/thresholdSteps";
 
 // Issue #28: the stored side of the live tick (football/sportmonks/sportmonksLive.ts), which hands
@@ -25,7 +26,8 @@ import { storeThresholdSteps } from "../matchup/thresholdSteps";
  *  A read cut off for a man (`withCutOffHeld`), or leaving out one who had played, keeps what was
  *  held and marks the match's live points delayed; the next full read writes and clears it
  *  (`S10.12`). One left out who hasn't played was dropped from the bench: his record goes. A match
- *  of another competition than the Premier League has no steps looked for, as no league prices it. */
+ *  of another competition than the Premier League has no steps looked for, as no league prices it.
+ *  In a gameweek test mode has finished only its own writes, `inTestMode`, count (spec/20 S20.47). */
 export const upsertLive = internalMutation({
   args: {
     fixtureCode: v.number(),
@@ -33,6 +35,7 @@ export const upsertLive = internalMutation({
     readAt: v.number(),
     minute: v.union(v.number(), v.null()),
     records: v.array(playerMatchRecord),
+    inTestMode: v.optional(v.boolean()),
   },
   returns: v.object({
     ...matchWrites.fields,
@@ -41,9 +44,10 @@ export const upsertLive = internalMutation({
      *  last. */
     thresholdSteps: v.union(sideMatchOutcome, v.null()),
   }),
-  handler: async (ctx, { fixtureCode, competition, readAt, minute, records }) => {
+  handler: async (ctx, { fixtureCode, competition, readAt, minute, records, inTestMode = false }) => {
     const status = await statusOf(ctx, fixtureCode);
     if (status !== null) return { state: status.state, ...UNWRITTEN };
+    if (!inTestMode && (await inTestGameweek(ctx, fixtureCode))) return { state: "provisional" as const, ...UNWRITTEN };
     const prints = (await livePrintsOf(ctx, fixtureCode)) ?? (await startPrints(ctx, fixtureCode, competition));
     const state = "provisional" as const;
     if (prints.readAt !== undefined && readAt < prints.readAt) return { state, ...UNWRITTEN };

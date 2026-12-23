@@ -5,8 +5,10 @@ one of six roots: at the path of the code it tests, or at the root for a test th
 files (`tests/src/flow.test.ts`). The Convex tests that play the whole product through are under
 `tests/convex/endToEnd/`: `miniBetaGameweek.test.ts`, from a league made to a gameweek's scores
 stored, `matchPageReplay.test.ts`, a replayed match on its page from the team sheets to full
-time, `seasonChain.test.ts`, two gameweeks from the draft's end to a waiver claim's points, and
-`clockChange.test.ts`, that chain carried on across the clocks going back on 25 Oct 2026.
+time, `seasonChain.test.ts`, two gameweeks from the draft's end to a waiver claim's points,
+`clockChange.test.ts`, that chain carried on across the clocks going back on 25 Oct 2026, and
+`testSeason.test.ts`, test mode's season on staging: a league drafted, played gameweek by gameweek
+from last season's, reset and drafted again.
 
 The season simulation, `tests/convex/simulation/season.sim.ts`, is not a test file: no project of
 `vitest.config.ts` runs it, and `npm run simulate` does (`vitest.simulate.config.ts`), by hand

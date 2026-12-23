@@ -37,6 +37,9 @@ const convex = vi.hoisted(() => ({
   seedTestLeague: vi.fn(),
   testLeagueBots: vi.fn(),
   signInAs: vi.fn(),
+  latestTestGameweek: vi.fn(),
+  playGameweek: vi.fn(),
+  fullTime: vi.fn(),
 }));
 vi.mock("convex/react", async () =>
   (await import("../../support/src/convexReact.harness")).fakeConvexReact({
@@ -49,6 +52,7 @@ vi.mock("convex/react", async () =>
       "gameweeks/matchMoves:gameweekMatches": convex.gameweekMatches,
       "gameweeks/matchMoves:log": convex.moveLog,
       "admin/testLeague:bots": convex.testLeagueBots,
+      "admin/testGameweek:latest": convex.latestTestGameweek,
     },
     mutations: {
       "positions/playerPositions:approvePlayer": convex.approvePlayer,
@@ -70,6 +74,8 @@ vi.mock("convex/react", async () =>
       "admin/testMode:nextWaiverRun": convex.nextWaiverRun,
       "admin/testLeague:seed": convex.seedTestLeague,
       "admin/testLeague:signInAs": convex.signInAs,
+      "admin/testGameweek:play": convex.playGameweek,
+      "admin/testGameweek:fullTime": convex.fullTime,
     },
   }),
 );
@@ -142,6 +148,17 @@ test("S20.26: next waiver run asks admin/testMode:nextWaiverRun for the league, 
   const leagueId = "mini-beta" as Id<"leagues">;
   expect(await seam().nextWaiverRun(leagueId)).toBe(NEXT_WAIVER_RUN);
   expect(convex.nextWaiverRun).toHaveBeenCalledWith({ leagueId });
+});
+
+test("S20.48, S20.50: playing a gameweek, ending one and how far it has got ask admin/testGameweek", async () => {
+  convex.playGameweek.mockResolvedValue({ gameweek: 14 });
+  expect(await seam().testGameweek.play()).toEqual({ gameweek: 14 });
+  expect(convex.playGameweek).toHaveBeenCalledWith({});
+  await refusesInItsOwnWords({ fake: convex.fullTime, change: () => seam().testGameweek.fullTime(), words: refusals.notAdmin });
+
+  convex.latestTestGameweek.mockReturnValue(null);
+  expect(renderHook(() => useLiveAdmin().testGameweek.useLatest()).result.current).toBeNull();
+  expect(convex.latestTestGameweek).toHaveBeenLastCalledWith({});
 });
 
 test("a change positions/playerPositions:setPosition makes resolves with no problem", async () => {

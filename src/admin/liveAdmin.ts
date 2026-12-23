@@ -5,6 +5,7 @@ import { feedsReportAt } from "../../convex/admin/feedState";
 import { answerOf, refusalOf } from "../shared/refusal";
 import type { AdminSeam } from "./seam";
 import { useLiveTestLeague } from "./testLeague/liveTestLeague";
+import { useLiveTestGameweek } from "./testGameweek/liveTestGameweek";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { useMinute } from "../shared/useMinute";
 import { changeFailedWords } from "../shared/words";
@@ -66,6 +67,7 @@ export function useLiveAdmin(): AdminSeam {
   const resetLeague = useMutation(api.admin.testMode.resetLeague);
   const nextWaiverRun = useMutation(api.admin.testMode.nextWaiverRun);
   const testLeague = useLiveTestLeague();
+  const testGameweek = useLiveTestGameweek();
   return useMemo(
     () => ({
       useQueue,
@@ -97,6 +99,7 @@ export function useLiveAdmin(): AdminSeam {
       resetLeague: (leagueId) => refusalOf(() => resetLeague({ leagueId }), "Resetting a league", changeFailedWords),
       nextWaiverRun: (leagueId) => answerOf(() => nextWaiverRun({ leagueId }), "Settling bids", changeFailedWords),
       testLeague,
+      testGameweek,
     }),
     [
       setDeadline,
@@ -104,6 +107,7 @@ export function useLiveAdmin(): AdminSeam {
       resetLeague,
       nextWaiverRun,
       testLeague,
+      testGameweek,
       approveAsk,
       refuseAsk,
       approvePlayer,
