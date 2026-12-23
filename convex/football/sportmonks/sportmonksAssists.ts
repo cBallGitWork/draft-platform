@@ -85,10 +85,14 @@ function openPlay(goal: SportmonksEvent, side: number | null, line: Line | undef
 }
 
 /** A penalty: the fouled man, or the man whose shot hit the hand, settled once the commentary names
- *  him (`S24.13`); the taker winning it himself gives none. A penalty it doesn't name is dubious. */
+ *  him (`S24.13`); the taker winning it himself gives none. A penalty it doesn't name is dubious, and
+ *  the man VAR names on giving it, never its taker, has it meanwhile (`S24.31`). */
 function penalty(goal: SportmonksEvent, side: number | null, line: Line | undefined, read: CommentaryReader): RuledAssist {
   const award = line === undefined || side === null ? undefined : read.penaltyAward(line, side);
-  if (award === undefined || award.man === null) return ruled(goal, null, ASSIST_RULE.none, false);
+  if (award === undefined || award.man === null) {
+    const named = side === null ? null : read.varPenalty(goal, side);
+    return named === null || named === goal.playerId ? ruled(goal, null, ASSIST_RULE.none, false) : ruled(goal, named, ASSIST_RULE.varPenalty, false);
+  }
   if (award.man === goal.playerId) return ruled(goal, null, ASSIST_RULE.takerWonIt, true);
   return ruled(goal, award.man, award.rule, true);
 }

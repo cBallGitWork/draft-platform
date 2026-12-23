@@ -62,6 +62,14 @@ test("between seasons, with no match held, it is the season just played", async 
   expect(await t.run((ctx) => lastPricedSeason(ctx))).toBe(LAST);
 });
 
+test("S19.8 between seasons, while the finished season's matches are still held, it is the one before that", async () => {
+  await holdThisSeason();
+  await keep(LAST, 2, { CB: 50 });
+  await keep(TESTS_SEASON, 2, { CB: 80 });
+  vi.setSystemTime(Date.UTC(TESTS_SEASON + 1, 6, 1));
+  expect(await t.run((ctx) => lastPricedSeason(ctx))).toBe(LAST);
+});
+
 test("S20.42 another competition's points are never last season's", async () => {
   await t.run((ctx) => ctx.db.insert("playerSeasonPoints", { competition: PREMIER_LEAGUE + 1, season: LAST, playerCode: 1, points: { CAM: 5 } }));
   expect(await read()).toEqual(new Map());

@@ -6,7 +6,7 @@ import { describe, expect, test } from "vitest";
 import type { AssistMatchRead } from "../../../../convex/football/sportmonks/sportmonksAssistReader";
 import { assistsToAdd, blankGoalAssists, settledByStats } from "../../../../convex/football/sportmonks/sportmonksAssists";
 import { ASSIST_RULE } from "../../../../convex/football/sportmonks/sportmonksAssistRule";
-import { SM_EVENT_TYPE } from "../../../../convex/football/sportmonks/sportmonksIds";
+import { SM_EVENT_TYPE, VAR_PENALTY_GIVEN } from "../../../../convex/football/sportmonks/sportmonksIds";
 import { mapSportmonksMatch, type SportmonksComment, type SportmonksEvent, type SportmonksMan } from "../../../../convex/football/sportmonks/sportmonksMatch";
 import { SPORTMONKS_STAT_IDS } from "../../../../convex/football/sportmonks/sportmonksStats";
 import { SM, sportmonksLiveRead } from "../../../support/recorded/sportmonks.payloads";
@@ -388,6 +388,37 @@ describe("the same rules read in Sportmonks' loose words", () => {
       [68, "Yerson Mosquera of Wolverhampton Wanderers has given away a penalty due to a handball inside the box."],
     ]);
     expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.handball, settled: true });
+  });
+
+  describe("S24.31: the man VAR names on giving a penalty", () => {
+    // Isak's for Newcastle v Nottingham Forest, 23 Feb 2025 (read 23 Dec 2026): VAR named Hall three
+    // minutes before it, and the commentary no fouled man. The other cases change it.
+    const MEN_HERE: Man[] = [[10, "Alexander Isak", HOME], [11, "Lewis Hall", HOME], [20, "Murillo", AWAY]];
+    const ruling = (named: Partial<SportmonksEvent>, lines: [number, string, boolean?][] = []) => {
+      const read = match(MEN_HERE, ["Newcastle United", "Nottingham Forest"], PENALTY, [...lines, [70, "Alexander Isak scores from the penalty spot for Newcastle United.", true]]);
+      const given = { ...read.events[0], id: GOAL_ID - 1, typeId: SM_EVENT_TYPE.var, minute: 67, playerId: 11, result: null, addition: VAR_PENALTY_GIVEN, ...named };
+      return only({ ...read, events: [given, ...read.events] });
+    };
+    const none = { eventId: GOAL_ID, assisterId: null, rule: ASSIST_RULE.none, settled: false };
+
+    test("has the assist, still a dubious goal (S24.14)", () => {
+      expect(ruling({})).toEqual({ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.varPenalty, settled: false });
+    });
+
+    test("gives way to the man the commentary says was fouled", () => {
+      expect(ruling({ playerId: 10 }, [[66, "Newcastle United are awarded a penalty after Lewis Hall is fouled in the penalty area."]])).toEqual({ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.penaltyWon, settled: true });
+    });
+
+    test.each<[string, Partial<SportmonksEvent>]>([
+      ["the taker", { playerId: 10 }],
+      ["an opponent", { playerId: 20 }],
+      ["nobody", { playerId: null }],
+      ["a man in another check", { addition: "Penalty disallowed" }],
+      ["a man in a penalty long before", { minute: 60 }],
+      ["a man in a penalty after it", { minute: 75 }],
+    ])("isn't %s", (_who, named) => {
+      expect(ruling(named)).toEqual(none);
+    });
   });
 
   test("S24.4: a goal line Sportmonks doesn't mark, or sends a minute off, is still the goal's", () => {

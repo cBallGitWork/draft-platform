@@ -22,6 +22,9 @@ players. A scout's report judges a player; Mail only reports (`spec/16`).
   #2447). `S19.5`
 - Before the new season's first match, Scouting's season totals are last season's (Craig, 30 Oct
   2026: "ok you do it", to the recommendation on #647).
+- Between seasons, until the new season's matches are held, last season is the one before the season
+  just finished, which is still this season: "yes" (Craig, 23 Dec 2026). So it is on his card and in
+  the draft too. `S19.8`
 - A player's season points are at his main position, as his player card opens on: "Has to be his
   main as that's consistent week to week" (Craig, 1 Nov 2026).
 - A player with no position at all has his points at the position his starts give most, approved

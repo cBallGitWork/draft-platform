@@ -54,6 +54,7 @@ const ASSIST_REASON: Readonly<Record<AssistRule, string>> = {
   [ASSIST_RULE.firstChance]: "set up the first chance",
   [ASSIST_RULE.penaltyWon]: "won the penalty",
   [ASSIST_RULE.handball]: "his shot hit the hand",
+  [ASSIST_RULE.varPenalty]: "won the penalty",
   [ASSIST_RULE.freeKickWon]: "won the free kick",
   [ASSIST_RULE.takerWonIt]: "the taker won it himself",
   [ASSIST_RULE.ownGoal]: "his cross or shot turned in",
