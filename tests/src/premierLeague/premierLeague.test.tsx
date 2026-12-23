@@ -50,7 +50,7 @@ async function matchLines(gameweek: number) {
   const group = await screen.findByRole("group", { name: matchesListLabel(gameweek) });
   return within(group)
     .getAllByRole("listitem")
-    .map((row) => [...row.children].map((cell, index) => (index === 1 || index === 3 ? cell.firstElementChild!.firstElementChild!.textContent : cell.textContent)));
+    .map((row) => [...row.children].map((cell, index) => (index === 1 || index === 3 ? within(cell as HTMLElement).getByRole("link").firstElementChild!.textContent : cell.textContent)));
 }
 
 describe("reaching it", () => {
@@ -204,6 +204,13 @@ describe("a gameweek's matches", () => {
     expect(home.lastElementChild!.className).toContain("sm:hidden");
     expect(home.lastElementChild!.textContent).toBe("NFO");
     expect(home.lastElementChild!.getAttribute("title")).toBe("Nottingham Forest");
+  });
+
+  it("put each club's mark on the score's side, outside its link", async () => {
+    openSection({ firstKickoffs: kickoffsTo10, matches: { 9: [plMatch(1, FOREST, SPURS, saturday)] } });
+    const [row] = within(await screen.findByRole("group", { name: matchesListLabel(9) })).getAllByRole("listitem");
+    expect(row.children[1].lastElementChild!.getAttribute("data-club-mark")).toBe("drawn");
+    expect(row.children[3].firstElementChild!.getAttribute("data-club-mark")).toBe("drawn");
   });
 
   it("carry no fixture difficulty and no count of owned players: a row holds only its state, its clubs and its score", async () => {

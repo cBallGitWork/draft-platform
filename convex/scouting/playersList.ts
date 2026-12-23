@@ -236,15 +236,20 @@ export async function currentScoutingPlayersOf(ctx: QueryCtx, clubs: readonly Do
 
 /** Each owned player's team name in the league, by his code. */
 export async function ownersIn(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Map<number, string>> {
-  const teamName = new Map((await teamsOf(ctx, leagueId)).map((team) => [team._id, team.name]));
+  return new Map([...(await ownerTeamsIn(ctx, leagueId))].map(([code, { name }]) => [code, name]));
+}
+
+/** The team in the league that owns each owned player, by his code. */
+export async function ownerTeamsIn(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Map<number, Doc<"teams">>> {
+  const teamOf = new Map((await teamsOf(ctx, leagueId)).map((team) => [team._id, team]));
   const owned = await squadRowsIn(ctx, leagueId);
-  return new Map(owned.map((row) => [row.playerCode, teamName.get(row.teamId)!]));
+  return new Map(owned.map((row) => [row.playerCode, teamOf.get(row.teamId)!]));
 }
 
 /** From when a run may take a player on the league's waivers, by his code, or null for one who isn't
  *  on them. One nobody drafted, so with no team in `ownerOf`, reads as on them from the draft's end,
  *  before the job that puts him there has run (S08.38). */
-export async function onWaiversIn(ctx: QueryCtx, leagueId: Id<"leagues">, ownerOf: ReadonlyMap<number, string>): Promise<(code: number) => { claimableFrom: number } | null> {
+export async function onWaiversIn(ctx: QueryCtx, leagueId: Id<"leagues">, ownerOf: ReadonlyMap<number, unknown>): Promise<(code: number) => { claimableFrom: number } | null> {
   const fromOf = new Map((await waiverRowsIn(ctx, leagueId)).map((row) => [row.playerCode, row.claimableFrom]));
   const undraftedDue = await undraftedDueIn(ctx, leagueId);
   return (code) => {
