@@ -108,4 +108,3 @@ async function startPrints(ctx: MutationCtx, fixtureCode: number, competition: n
   if (made === null) throw new Error(`Match ${fixtureCode}'s compact row was made but can't be read`);
   return made;
 }
-
