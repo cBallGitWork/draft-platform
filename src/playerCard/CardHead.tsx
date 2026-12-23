@@ -24,7 +24,7 @@ import {
   figureWords,
   goneWords,
   noFigureWords,
-  noPositionsWords,
+  noPositionWords,
   offerTradeWords,
   ownedByWords,
   placeWords,
@@ -52,7 +52,7 @@ export function CardHead({ league, card, shown, seam }: { league: LeagueSummary;
         </span>
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="flex gap-px">
-            {card.positions.length === 0 ? <span className="text-muted">{noPositionsWords}</span> : <PositionChips positions={card.positions} />}
+            {card.positions.length === 0 ? <span className="text-muted">{noPositionWords}</span> : <PositionChips positions={card.positions} />}
           </span>
           <span className="flex items-center gap-1">
             <ClubMark code={card.club.code} />

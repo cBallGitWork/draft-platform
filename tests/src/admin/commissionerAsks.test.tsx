@@ -6,7 +6,8 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { ADMIN_PATH } from "../../../src/admin/paths";
-import { approveAskLabel, commissionerAsksTitle, noCommissionerAsksWords, refuseAskLabel } from "../../../src/admin/words";
+import { approveAskLabel, commissionerAsksTitle, refuseAskLabel } from "../../../src/admin/words";
+import { waitingTitle } from "../../../src/admin/positionsTab/words";
 import { admin, openApp } from "../../support/src/shell.harness";
 
 const ASK = { askId: "ask-1" as Id<"commissionerAsks">, leagueName: "Sunday League", email: "ann@example.com" };
@@ -24,8 +25,9 @@ describe("asks to be commissioner", () => { // one-home-ok: a test's title, not 
     expect(app.admin.refuseAsk).toHaveBeenCalledExactlyOnceWith(ASK.askId);
   });
 
-  it("S01.3 says so when no one is asking", async () => {
+  it("S01.3 shows no panel when no one is asking", async () => {
     openApp(ADMIN_PATH, admin, { admin: {} });
-    expect(await screen.findByText(noCommissionerAsksWords)).toBeTruthy();
+    await screen.findByRole("region", { name: waitingTitle });
+    expect(screen.queryByRole("region", { name: commissionerAsksTitle })).toBeNull();
   });
 });

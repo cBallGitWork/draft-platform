@@ -105,7 +105,7 @@ describe("the letters", () => {
     expect(lost()).toEqual({
       subject: "Barnes has lost CB",
       body:
-        "From gameweek 9, Barnes no longer plays CB: he has started 6 matches in a row elsewhere. " +
+        "From gameweek 9, Barnes no longer plays CB: he has started 6 matches in a row elsewhere. " + // one-home-ok: pins the letter word for word
         "He stays where he stands in your line-up until you move him, and the line-up check shows him out of position.",
     });
     expect(positionLetter({ step: "takenByAdmin", playerName: "Barnes", position: "CB", fromGameweek: 9 }).body).toBe(
@@ -300,7 +300,7 @@ describe("the admin approving a player", () => {
       await ctx.db.patch("playerPositions", row._id, { approved: [], plLabel: "Right Full Back" });
     });
     const admin = await asAdmin(t);
-    expect((await admin.query(api.positions.playerPositions.queue, {})).waiting.map(({ proposals }) => proposals)).toEqual([["FB"]]);
+    expect((await admin.query(api.positions.playerPositions.queue, {})).waiting.map(({ proposals }) => proposals.map((each) => each.position))).toEqual([["FB"]]);
 
     await admin.mutation(api.positions.playerPositions.approvePlayer, { code: BARNES.code });
     await elapse(t, 0);

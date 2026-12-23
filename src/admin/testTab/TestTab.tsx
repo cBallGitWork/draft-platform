@@ -1,9 +1,8 @@
 import { useState, type FormEvent } from "react";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { useChange } from "../../shared/useChange";
+import { useChange, type Changing } from "../../shared/useChange";
 import { Loading, Notice, PAGE_STACK, PANEL_BODY, PANEL_COLUMNS, Panel, PanelNote, Problem } from "../../ui/Panel";
 import { LabelledField, NumberField } from "../fields";
-import type { PanelProps } from "../panelProps";
 import type { AdminSeam } from "../seam";
 import { loadingWords } from "../words";
 import { TestLeaguePanel } from "../testLeague/TestLeaguePanel";
@@ -36,7 +35,7 @@ import {
 // and playing a gameweek. The server refuses anyone but the admin, and refuses even him on the live
 // site. It has no approved picture yet: its panels are as they were on the one long page.
 
-type ChangePanelProps = Omit<PanelProps, "queue">;
+type ChangePanelProps = { seam: AdminSeam; change: Changing };
 
 /** A whole gameweek number typed, or null for none. */
 const gameweekTyped = (typed: string) => (/^\d+$/.test(typed.trim()) ? Number(typed) : null);

@@ -1,21 +1,16 @@
 // What the admin's dashboard says, in one place for Craig to change in the pull request. Why the
 // server refused a change reaches the screen as is.
 
-import type { ChangeThresholds } from "../../convex/positions/positionChanges";
-import { shownPosition, shownPositions } from "../../convex/positions/positionTables";
-import { STARTS_FOR_A_POSITION, type ApproveMode, type PositionSource } from "../../convex/positions/positions";
 import type { Availability } from "../../convex/shared/playerAvailability";
 import type { FeedState } from "../../convex/admin/feedState";
 import { feedNameOf } from "../../convex/shared/feedSchedule";
 import { FEEDBACK_TITLE } from "../feedback/words";
-import { capitalised, LOCALE } from "../../convex/shared/moments";
-import { countInWords } from "../../convex/shared/numberWords";
+import { LOCALE } from "../../convex/shared/moments";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../convex/shared/time";
 import { confirmDeleteWords } from "../shared/controls/words";
 import { versusWords } from "../shared/match/words";
 import { AVAILABILITY_WORDS } from "../shared/words";
 import { whenWords } from "../shared/when/words";
-import { READING_SITES, siteSearchUrl } from "./paths";
 export { searchingWords } from "../shared/words";
 
 export const ADMIN_TITLE = "Admin dashboard";
@@ -38,62 +33,7 @@ export const guideTabWords = "Guide";
 /** A tab with something for him, its shown words first (WCAG 2.5.3; S12.14). */
 export const tabWaitingLabel = (tab: string, count: number) => `${tab} ${count} waiting`;
 
-export const newSigningsTitle = "New signings";
-export const newSigningsHint = "No starts yet, so they play where their club squad lists them.";
-export const noNewSigningsWords = "No new signings.";
-export const labelWords = (label: string) => `Label: ${label}`;
-export const confirmWords = "Confirm";
-export const confirmLabel = (name: string) => `Confirm ${name}'s label`;
-
-export const waitingTitle = "Waiting for approval";
-const STARTS_EACH = `${capitalised(countInWords(STARTS_FOR_A_POSITION))} starts there each.`;
-export const waitingHints: Record<ApproveMode, string> = {
-  proposals: `${STARTS_EACH} Not used until you approve.`,
-  countAtOnce: `${STARTS_EACH} Already in use.`,
-};
-export const noWaitingWords = "Nothing to approve.";
-export const proposalsWords = (positions: readonly string[]) => `Starts: ${shownPositions(positions)}`;
 export const approveWords = "Approve";
-export const approveLabel = (name: string) => `Approve ${name}'s starts`;
-
-/** What flags a position, then removes it (spec/06, When positions change). */
-const IN_A_ROW_ELSEWHERE = "starts in a row elsewhere";
-
-export const changesTitle = "Position changes";
-export const changesHint = ({ flagAfter, removeAfter }: ChangeThresholds) =>
-  `Flagged after ${flagAfter} ${IN_A_ROW_ELSEWHERE}, removed after ${removeAfter}. To keep one, set it by hand.`;
-export const noChangesWords = "Nothing flagged or removed.";
-export const flaggedTitle = "Flagged";
-export const flaggedWords = (position: string, startsElsewhere: number) => `${shownPosition(position)}: ${startsElsewhere} ${IN_A_ROW_ELSEWHERE}`;
-export const removedTitle = "Removed";
-export const removedWords = (position: string) => `${shownPosition(position)} removed`;
-
-export const clubTitle = "Approve a whole club";
-export const clubLabel = "Club";
-export const approveClubWords = "Approve the club";
-
-export const findHint = "What you set or remove stays that way, whatever his starts say. Removing a position sends a letter to managers using him there.";
-export const noPositionsWords = "No positions yet.";
-/** A player with no positions counts towards one area's squad minimum, the admin's choice, until a
- *  feed places him (spec/06 `S06.1`). */
-export const unplacedAreaLabel = (name: string) => `Count ${name} in squad minimums as`;
-export const noAreaWords = "None";
-export const sourceWords: Record<PositionSource, string> = { starts: "from his starts", label: "from his label", admin: "set by you" };
-/** What follows where a held position came from: that it is unconfirmed, or flagged. */
-export const unconfirmedNote = ", unconfirmed";
-export const flaggedNote = (startsElsewhere: number) => `, flagged: ${startsElsewhere} ${IN_A_ROW_ELSEWHERE}`;
-export const removeLabel = (position: string, name: string) => `Remove ${shownPosition(position)} from ${name}`;
-export const setLabel = (name: string) => `Position to give ${name}`;
-export const setWords = "Set";
-export const removeWords = "Remove";
-export const positionsListLabel = (name: string) => `${name}'s positions`;
-
-/** Where to read up on a player, as a web search on one site each: nothing is fetched (spec/06). */
-export const readingLinks = (fullName: string) => [
-  { label: "Transfermarkt", href: siteSearchUrl(READING_SITES.transfermarkt, fullName) },
-  { label: "FotMob", href: siteSearchUrl(READING_SITES.fotMob, fullName) },
-  { label: "Understat", href: siteSearchUrl(READING_SITES.understat, fullName) },
-];
 
 // The feeds page (#35; spec/15 The admin).
 
@@ -196,8 +136,6 @@ export const pickPlayerLabel = (name: string, club: string) => `${name} ${club}:
 
 /** Managers' asks to be commissioner of a league with none (spec/01 S01.3). */
 export const commissionerAsksTitle = "Commissioner requests";
-export const commissionerAsksLoadingWords = "Loading…";
-export const noCommissionerAsksWords = "No requests.";
 export const refuseWords = "Refuse";
 export const approveAskLabel = (email: string, league: string) => `Approve ${email} as commissioner of ${league}`;
 export const refuseAskLabel = (email: string, league: string) => `Refuse ${email} as commissioner of ${league}`;

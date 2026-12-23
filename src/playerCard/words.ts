@@ -17,7 +17,7 @@ export { noLongerInLeagueWords as goneWords } from "../shared/words";
 /** The card's head (the approved picture): his name, his positions, club and owner, his figures
  *  beside them, and his actions. */
 export const PLAYER_TITLE = "Player";
-export const noPositionsWords = "No position yet";
+export { noPositionWords } from "../shared/words";
 export const ownedByWords = "Owned by";
 /** A released player, on waivers, and when the bids on him settle, the run that can first take him;
  *  that they have `closed`, once they have and until they settle (S08.39); just "Released" with no

@@ -123,7 +123,6 @@ const STILL_TWINNED: string[] = [
   "tests/convex/waivers/beforeTheDraft.test.ts defines pickUp",
   "tests/convex/waivers/freeAgents.test.ts defines pickUp",
   "tests/convex/waivers/waivers.test.ts defines FREE_AGENT",
-  "tests/src/admin/admin.test.tsx defines ARSENAL, NEWCASTLE",
   "tests/src/admin/availability.test.tsx defines SAKA",
   "tests/src/admin/clubColours.test.tsx defines ARSENAL",
   "tests/src/draft/draft.test.tsx defines pickOf",

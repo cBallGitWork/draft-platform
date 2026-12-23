@@ -12,6 +12,7 @@ import type {
   GameweekMatch,
   MatchMoveLogRow,
   PlatformSettings,
+  PlayerForAdmin,
   PositionsQueue,
   TestLeagues,
 } from "../../../src/admin/seam";
@@ -35,6 +36,8 @@ export const SEASON_GAMEWEEKS = 38;
  *  (undefined: still loading), and `players` every one the Availability tab can open. */
 export type AdminData = {
   queue?: PositionsQueue;
+  /** A player's panel, by his code: one with nothing held for him unless a test says. */
+  panels?: Record<number, Partial<PlayerForAdmin>>;
   found?: readonly FoundPlayerPositions[];
   feeds?: FeedsReport;
   loading?: boolean;
@@ -60,6 +63,7 @@ export type AdminData = {
 };
 export const EMPTY_QUEUE: PositionsQueue = {
   newSignings: [],
+  unplaced: [],
   waiting: [],
   flagged: [],
   removed: [],
@@ -68,11 +72,15 @@ export const EMPTY_QUEUE: PositionsQueue = {
   thresholds: FIRST_THRESHOLDS,
 };
 
+/** A player no feed has named, as his panel holds him. */
+const NO_FEED: PlayerForAdmin = { positions: [], proposals: [], removed: [], unknownFormations: [], unknownLabel: null, label: null, unplacedArea: null, starts: [] };
+
 /** Every change succeeds, unless a test says otherwise; a search finds `found` for any text.
  *  `loading` keeps the queue, and `searching` a search, still on their way (undefined). */
 export function fakeAdmin({
   queue = EMPTY_QUEUE,
   found = [],
+  panels = {},
   feeds,
   loading = false,
   searching = false,
@@ -91,6 +99,7 @@ export function fakeAdmin({
   return {
     useQueue: vi.fn<AdminSeam["useQueue"]>(() => (loading ? undefined : queue)),
     useFoundPlayers: vi.fn<AdminSeam["useFoundPlayers"]>((text) => (searching ? undefined : text.trim() ? found : [])),
+    usePlayer: vi.fn<AdminSeam["usePlayer"]>((code) => ({ ...NO_FEED, ...panels[code] })),
     useFeeds: vi.fn<AdminSeam["useFeeds"]>(() => feeds),
     useSetByHand: vi.fn<AdminSeam["useSetByHand"]>(() => setByHand),
     useAvailabilityOf: vi.fn<AdminSeam["useAvailabilityOf"]>((code) => players.find((row) => row.code === code)),

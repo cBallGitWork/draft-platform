@@ -13,6 +13,7 @@ import {
   ADMIN_SETTINGS_PATH,
   ADMIN_TEST_PATH,
 } from "./paths";
+import { waitingRows } from "./positionsTab/waitingRows";
 import type { AdminSeam, PositionsQueue } from "./seam";
 import {
   ADMIN_TITLE,
@@ -37,7 +38,7 @@ const TABS: readonly Tab[] = [
   {
     path: ADMIN_PATH,
     label: positionsTabWords,
-    waiting: ({ newSignings, waiting, flagged, removed }) => newSignings.length + waiting.length + flagged.length + removed.length,
+    waiting: (queue) => waitingRows(queue).length,
   },
   { path: ADMIN_CLUBS_PATH, label: clubsTabWords, waiting: ({ clubs }) => clubs.filter((club) => club.colours === null).length },
   { path: ADMIN_MATCHES_PATH, label: matchesTabWords },

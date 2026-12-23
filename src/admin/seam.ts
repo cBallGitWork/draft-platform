@@ -9,7 +9,7 @@ import type { Availability } from "../../convex/shared/playerAvailability";
 import type { Colours } from "../../convex/football/clubColours";
 import type { GameweekMatch, MatchMoveLogRow } from "../../convex/gameweeks/matchMoves";
 import type { Area } from "../../convex/lineup/pitch";
-import type { FoundPlayerPositions, PositionsQueue } from "../../convex/positions/playerPositions";
+import type { FoundPlayerPositions, PlayerForAdmin, PositionsQueue } from "../../convex/positions/playerPositions";
 import type { ChangeThresholds } from "../../convex/positions/positionChanges";
 import type { ApproveMode } from "../../convex/positions/positions";
 import type { Position } from "../../convex/positions/positionTables";
@@ -22,7 +22,7 @@ import type { api } from "../../convex/_generated/api";
 import type { TestLeagueSeam } from "./testLeague/seam";
 import type { TestGameweekSeam } from "./testGameweek/seam";
 
-export type { AvailabilityRow, FeedsReport, FoundPlayerPositions, GameweekMatch, MatchMoveLogRow, PlatformSettings, PositionsQueue };
+export type { AvailabilityRow, FeedsReport, FoundPlayerPositions, GameweekMatch, MatchMoveLogRow, PlatformSettings, PlayerForAdmin, PositionsQueue };
 
 export type AdminSeam = {
   /** The queue, the clubs and the approve mode, live (a hook): undefined while they load. */
@@ -30,6 +30,8 @@ export type AdminSeam = {
   /** The players whose name matches `text`, with their positions, live (a hook): undefined while
    *  they load, and none for blank text. */
   useFoundPlayers(text: string): readonly FoundPlayerPositions[] | undefined;
+  /** One player's positions and what they come from, live (a hook): undefined while they load. */
+  usePlayer(code: number): PlayerForAdmin | undefined;
   /** The feeds page's report, judged at the start of the current minute and again at each new
    *  one, live (a hook): undefined while it loads. */
   useFeeds(): FeedsReport | undefined;

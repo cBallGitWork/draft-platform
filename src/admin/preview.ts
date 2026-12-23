@@ -1,4 +1,4 @@
-// The admin's dashboard in the preview (src/app/preview.ts): a new signing, a man whose starts wait, a
+// The admin's dashboard in the preview (src/app/preview.ts): a new signing, a man no feed has placed, one whose starts wait, a
 // position flagged and one removed, four clubs, one with no colours yet, a search that finds one player with positions
 // from all three sources, one of them flagged, and a match moved into every gameweek. On the feeds page, the football sync late, match stats
 // failing, a match behind and a correction after the lock. On the Availability tab, three players
@@ -8,15 +8,17 @@ import { FIRST_PLATFORM_SETTINGS } from "../../convex/admin/platformSettingDefau
 import { FIRST_THRESHOLDS } from "../../convex/positions/positionChanges";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../convex/shared/time";
 import { miniBeta, previewSays, previewSeasonGameweeks, proLeague } from "../shared/preview";
-import type { AdminSeam, AvailabilityRow, FeedsReport, GameweekMatch, MatchMoveLogRow, PositionsQueue } from "./seam";
+import type { AdminSeam, AvailabilityRow, FeedsReport, GameweekMatch, MatchMoveLogRow, PlayerForAdmin, PositionsQueue } from "./seam";
 import { previewTestLeague } from "./testLeague/preview";
 import { previewTestGameweek } from "./testGameweek/preview";
 
+const okafor = { code: 9, name: "Okafor", fullName: "Chidi Okafor", clubCode: 4 };
 const queue: PositionsQueue = {
-  newSignings: [{ code: 1, name: "Steur", fullName: "Jacob Steur", clubCode: 4, label: "Central Midfield" }],
-  waiting: [{ code: 2, name: "Barnes", fullName: "Harvey Barnes", clubCode: 4, proposals: ["W"] }],
-  flagged: [{ code: 3, name: "Woltemade", fullName: "Nick Woltemade", clubCode: 4, position: "ST", startsElsewhere: 4 }],
-  removed: [{ code: 4, name: "Joelinton", fullName: "Joelinton Cássio Apolinário de Lira", clubCode: 4, position: "ST" }],
+  newSignings: [{ code: 1, name: "Steur", fullName: "Jacob Steur", clubCode: 4, positions: ["CM"], label: "Central Midfield" }],
+  unplaced: [{ ...okafor, positions: [] }],
+  waiting: [{ code: 2, name: "Barnes", fullName: "Harvey Barnes", clubCode: 4, positions: ["W"], proposals: [{ position: "ST", starts: 4 }] }],
+  flagged: [{ code: 3, name: "Woltemade", fullName: "Nick Woltemade", clubCode: 4, positions: ["CAM", "SS", "ST"], position: "ST", startsElsewhere: 4 }],
+  removed: [{ code: 4, name: "Joelinton", fullName: "Joelinton Cássio Apolinário de Lira", clubCode: 4, positions: ["CM"], position: "ST" }],
   clubs: [
     { code: 3, name: "Arsenal", colours: { primary: "#E50107", secondary: "#FFFFFF", pattern: "plain" } },
     { code: 8, name: "Chelsea", colours: { primary: "#034694", secondary: "#FFFFFF", pattern: "plain" } },
@@ -65,6 +67,12 @@ const setByHand: AvailabilityRow[] = [
 ];
 const woltemade: AvailabilityRow = { code: 3, name: "Woltemade", clubShortName: "NEW", positions: ["ST", "CAM", "SS"], feed: "available", set: null };
 
+const positionsOfWoltemade: PlayerForAdmin["positions"] = [
+  { position: "ST", source: "starts", confirmed: true, flaggedElsewhere: 4 },
+  { position: "CAM", source: "label", confirmed: false, flaggedElsewhere: null },
+  { position: "SS", source: "admin", confirmed: true, flaggedElsewhere: null },
+];
+
 /** Any gameweek shows these: Arsenal v Spurs moved in from the gameweek before. */
 const gameweekMatches: GameweekMatch[] = [
   { fixtureCode: 101, match: "Arsenal v Spurs", kickoff: now - DAY_MS, move: { unmoved: 13 } },
@@ -72,6 +80,27 @@ const gameweekMatches: GameweekMatch[] = [
   { fixtureCode: 103, match: "Brentford v Fulham", kickoff: null, move: null },
 ];
 const moveLog: MatchMoveLogRow[] = [{ fixtureCode: 101, match: "Arsenal v Spurs", from: 13, to: 14, at: now - 3 * HOUR_MS }];
+
+const NO_FEED: PlayerForAdmin = { positions: [], proposals: [], removed: [], unknownFormations: [], unknownLabel: null, label: null, unplacedArea: null, starts: [] };
+const last = (gameweek: number) => ({ kickoff: now - DAY_MS, gameweek });
+/** Each man in the queue, as his panel shows him. */
+const players: Record<number, PlayerForAdmin> = {
+  1: { ...NO_FEED, label: "Central Midfield", positions: [{ position: "CM", source: "label", confirmed: false, flaggedElsewhere: null }] },
+  2: {
+    ...NO_FEED,
+    label: "Left Wing",
+    positions: [{ position: "W", source: "starts", confirmed: true, flaggedElsewhere: null }],
+    proposals: ["ST"],
+    starts: [{ position: "W", starts: 9, last: last(9) }, { position: "ST", starts: 4, last: last(13) }],
+  },
+  3: { ...NO_FEED, positions: positionsOfWoltemade, starts: [{ position: "ST", starts: 9, last: last(9) }, { position: "CAM", starts: 4, last: last(13) }] },
+  4: {
+    ...NO_FEED,
+    positions: [{ position: "CM", source: "starts", confirmed: true, flaggedElsewhere: null }],
+    removed: ["ST"],
+    starts: [{ position: "CM", starts: 12, last: last(13) }, { position: "ST", starts: 3, last: last(2) }],
+  },
+};
 
 export const previewAdmin: AdminSeam = {
   useQueue: () => queue,
@@ -83,16 +112,13 @@ export const previewAdmin: AdminSeam = {
             name: "Woltemade",
             fullName: "Nick Woltemade",
             clubCode: 4,
-            positions: [
-              { position: "ST", source: "starts", confirmed: true, flaggedElsewhere: 4 },
-              { position: "CAM", source: "label", confirmed: false, flaggedElsewhere: null },
-              { position: "SS", source: "admin", confirmed: true, flaggedElsewhere: null },
-            ],
+            positions: positionsOfWoltemade,
             unplacedArea: null,
           },
-          { code: 9, name: "Okafor", fullName: "Chidi Okafor", clubCode: 4, positions: [], unplacedArea: "defence" },
+          { ...okafor, positions: [], unplacedArea: null },
         ]
       : [],
+  usePlayer: (code) => players[code] ?? NO_FEED,
   useFeeds: () => feeds,
   useSetByHand: () => setByHand,
   useAvailabilityOf: (code) => [...setByHand, woltemade].find((row) => row.code === code),

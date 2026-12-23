@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { Problem } from "../ui/Panel";
-import type { PositionsQueue } from "./seam";
 
 // The dashboard's form fields, each a label over its one control or beside it (#1714).
 
@@ -56,33 +55,6 @@ export function NumberField({ id, label, value, onChange }: { id: string; label:
   return (
     <LabelledField id={id} label={label}>
       <input id={id} type="number" required value={value} onChange={(event) => onChange(event.target.value)} className="text-box w-wide-number-box" />
-    </LabelledField>
-  );
-}
-
-/** A pick among the queue's clubs, by code. */
-export function ClubSelect({
-  id,
-  label,
-  clubs,
-  value,
-  choose,
-}: {
-  id: string;
-  label: string;
-  clubs: PositionsQueue["clubs"];
-  value: number | undefined;
-  choose: (code: number) => void;
-}) {
-  return (
-    <LabelledField id={id} label={label}>
-      <select id={id} value={value} onChange={(event) => choose(Number(event.target.value))} className="text-box">
-        {clubs.map((club) => (
-          <option key={club.code} value={club.code}>
-            {club.name}
-          </option>
-        ))}
-      </select>
     </LabelledField>
   );
 }
