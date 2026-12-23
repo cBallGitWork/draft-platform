@@ -1,15 +1,16 @@
 import type { ReactNode } from "react";
 import { KEEPER_POSITION } from "../../../convex/lineup/pitch";
 import type { SeasonStats } from "../../../convex/squads/teamSquad";
-import { ClubMark, ClubShort } from "../../ui/ClubName";
+import { ClubTag } from "../../ui/ClubName";
 import { cellClassOf, ColumnHeads } from "../../ui/ColumnHeads";
 import { Placeholder } from "../../ui/Placeholder";
+import { PointsFigure } from "../../ui/PointsFigure";
 import { PositionCodes } from "../../ui/PositionCodes";
 import { unheldPlayerWords } from "../../shared/words";
 import type { TeamSquad } from "../seam";
-import { inDoubt, NextMatches, PointsCell, StatusMark } from "../SquadCells";
+import { inDoubt, NextMatches, StatusMark } from "../SquadCells";
 import { PositionMarks, type PositionMark } from "../tactics/positionMarks";
-import { benchWords, figureWords, lastGameweekLong, noStatsWords, openPanelLabel, squadColumns, squadTableLabel, goneWords } from "./words";
+import { benchWords, figureWords, lastGameweekLong, noPointsWords, noStatsWords, openPanelLabel, squadColumns, squadTableLabel, goneWords } from "./words";
 
 export type Row = TeamSquad["players"][number];
 type Column = keyof typeof squadColumns;
@@ -99,9 +100,9 @@ function SquadCell({ column, player, starts, marks, isSelected, onSelect }: { co
     case "player":
       return <PlayerCell className={className} player={player} starts={starts} marks={marks} isSelected={isSelected} onSelect={onSelect} />;
     case "season":
-      return <PointsCell className={className} points={player.seasonPoints} />;
+      return <PointsFigure as="td" points={player.seasonPoints} why={noPointsWords} className={className} />;
     case "last":
-      return <PointsCell className={className} points={player.lastGameweekPoints} />;
+      return <PointsFigure as="td" points={player.lastGameweekPoints} why={noPointsWords} className={className} />;
     case "next":
       return (
         <td className={className}>
@@ -145,10 +146,7 @@ export function PlayerCell({ className, player, starts, marks, isSelected, onSel
         {player.name}
         {!starts && <span className="sr-only">, {benchWords}</span>}
       </button>{" "}
-      <span className="text-muted">
-        <ClubMark code={player.club.code} />
-        <ClubShort club={player.club} />
-      </span>
+      <ClubTag club={player.club} className="text-muted" />
       {inDoubt(player) && " "}
       <StatusMark player={player} className="size-3 align-middle" />
       <PositionMarks marks={marks} />

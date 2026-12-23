@@ -4,6 +4,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { TRADES_PATH } from "../frame/menu";
 import { useChange } from "../shared/useChange";
+import { NoTeam } from "../ui/NoTeam";
 import {
   Loading,
   Notice,
@@ -30,7 +31,6 @@ import { SquadTable } from "./SquadTable";
 import {
   clearWords,
   noPartnerWords,
-  noTeamWords,
   onePickEachWords,
   partnerCantTradeWords,
   pickPartnerWords,
@@ -68,11 +68,7 @@ export function NewOfferPage({
   asked?: Asked;
 }) {
   if (league.teamName === null) {
-    return (
-      <PageSection title={TRADES_TITLE} className="max-w-4xl bg-panel">
-        <PanelNote>{noTeamWords}</PanelNote>
-      </PageSection>
-    );
+    return <NoTeam title={TRADES_TITLE} className="max-w-4xl" />;
   }
   return <Loaded leagueId={league.leagueId} seam={seam} counter={counter} asked={asked} />;
 }
