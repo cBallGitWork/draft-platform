@@ -16,7 +16,7 @@ import { draftIsLive } from "../draft/draftRow";
 import type { RoleStars } from "../stars/starsShape";
 import { autoSubs, standingProblems, type GameweekPlay } from "./autoSubs";
 import { firstLineup, withDroppedRoles, type FirstLineup, type FirstLineupRules } from "./firstLineup";
-import { namedCodes, STARTER_COUNT, type LineupMode, type LineupProblem, type Placement, type PlayerPositions } from "./lineup";
+import { namedCodes, STARTER_COUNT, type LineupProblem, type Placement, type PlayerPositions, type RulesInMode } from "./lineup";
 import { lineupsInGameweek, storeAutoTeamLineup, type HeldLineup } from "./lineups";
 import { lineupPlayersIn } from "./lineupPlayers";
 import type { LeagueRules } from "../rules/leagueRulesShape";
@@ -55,22 +55,21 @@ function autoTeamLineup(
   isOut: (playerCode: number) => boolean,
   rules: FirstLineupRules,
   ratingsOf: (playerCode: number) => readonly RoleStars[],
-  mode: LineupMode,
 ): AutoTeamLineup {
   const squad = namedCodes(held);
   const plays = new Map<number, GameweekPlay>(squad.map((playerCode) => [playerCode, isOut(playerCode) ? "didNotPlay" : "played"]));
-  const { lineup: subbed, unfilled } = autoSubs(held, positions, plays, rules, held.vacated, ratingsOf, mode);
+  const { lineup: subbed, unfilled } = autoSubs(held, positions, plays, rules, held.vacated, ratingsOf);
   const kept = {
     starters: subbed.starters.map(onThePitch),
     bench: [...subbed.bench],
     vacated: held.vacated.filter(({ playerCode }) => unfilled.includes(playerCode)),
   };
-  const saved = problemsAsSaved(held, positions, rules, mode);
+  const saved = problemsAsSaved(held, positions, rules);
   // A slot no bench player can fill is left empty, as auto-subs leave it, and the rest of the
   // lineup stays (spec/05, Auto-subs; Craig, 12 Nov 2026, on #1437: "Leave the slot empty").
-  if (saved.length === 0 || standingProblems(subbed, positions, rules, mode).length === 0) return kept;
+  if (saved.length === 0 || standingProblems(subbed, positions, rules).length === 0) return kept;
   const outs = new Set(squad.filter(isOut));
-  const picked = firstLineup(squad, positions, rules, outs, mode);
+  const picked = firstLineup(squad, positions, rules, outs);
   // With only a slot already empty against it, it stood: picked again only to field more men.
   if (onlyEmptySlots(saved) && picked.starters.length <= kept.starters.length) return kept;
   return { ...withDroppedRoles(picked, ratingsOf, positions, held.starters), vacated: [] };
@@ -91,10 +90,10 @@ function onlyEmptySlots(problems: readonly LineupProblem[]): boolean {
 
 /** What keeps the lineup as saved from standing, each who left the squad back in the slot he left,
  *  as auto-subs weigh it: with nothing, only a gap no bench player fits keeps it from standing now. */
-function problemsAsSaved(held: Pick<HeldLineup, "starters" | "bench" | "vacated">, positions: PlayerPositions, rules: FirstLineupRules, mode: LineupMode): LineupProblem[] {
+function problemsAsSaved(held: Pick<HeldLineup, "starters" | "bench" | "vacated">, positions: PlayerPositions, rules: RulesInMode): LineupProblem[] {
   const asSaved = { starters: [...held.starters, ...held.vacated], bench: held.bench };
   const weighed: PlayerPositions = new Map([...positions, ...held.vacated.map(({ playerCode }) => [playerCode, []] as const)]);
-  return standingProblems(asSaved, weighed, rules, mode);
+  return standingProblems(asSaved, weighed, rules);
 }
 
 /** A starter auto-subs placed: every cell they hand back is on the pitch (lineupProblems refused
@@ -165,7 +164,8 @@ async function runTeam(
   const squad = namedCodes(held);
   // Who left the squad stands in his slot again for auto-subs, so his line is read too.
   const { positions, mode: lineupMode } = await lineupPlayersIn(ctx, league._id, rules, [...squad, ...held.vacated.map(({ playerCode }) => playerCode)]);
-  const problems = standingProblems(held, positions, rules, lineupMode);
+  const rulesInMode = { ...rules, mode: lineupMode };
+  const problems = standingProblems(held, positions, rulesInMode);
   // With nobody gone from the lineup, an empty slot is one the first lineup left: never illegal (`S05.49`).
   const illegal = held.vacated.length > 0 ? problems.length > 0 : !onlyEmptySlots(problems);
 
@@ -174,7 +174,7 @@ async function runTeam(
     const outs = new Set<number>();
     for (const playerCode of squad) if ((await availabilityOf(ctx, playerCode)).availability === "out") outs.add(playerCode);
     const starsOf = await starsLookupIn(ctx, squad, mode);
-    const set = autoTeamLineup(held, positions, (playerCode) => outs.has(playerCode), rules, starsOf, lineupMode);
+    const set = autoTeamLineup(held, positions, (playerCode) => outs.has(playerCode), rulesInMode, starsOf);
     if (!sameLineup(set, held)) lineup = set;
   }
 
