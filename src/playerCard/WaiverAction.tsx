@@ -24,7 +24,7 @@ const WHO_GOES_ID = "waiver-who-goes";
  *  in the manager's squad, asked once more before he goes; Claim for one on waivers, saying the run
  *  that can first take him; Pick up for a free agent; the last two naming who goes, or nobody.
  *  One nobody drafted, still to go on waivers, says bids aren't open yet (S08.38), and one whose bids
- *  have closed but not settled says so (S08.39), a bid just put in still his to withdraw.
+ *  have closed but not settled says so (S08.39), unless he has just put one in, still his to withdraw.
  *  Nothing for another team's player, for someone who runs no team, nor while it loads. Whether the
  *  change is open now is the server's to say, so a refusal says why. Scouting's selected player's
  *  panel offers it too, and Scouting's compare its claim or pickup alone, with who goes `fixed`. */
@@ -117,7 +117,7 @@ export function WaiverAction({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {action.kind === "claim" && action.closed ? (
-              <span className="text-soft">{bidsClosedWords(card.name)}</span>
+              claimed === null && <span className="text-soft">{bidsClosedWords(card.name)}</span>
             ) : (
               <>
                 {fixed === undefined && (

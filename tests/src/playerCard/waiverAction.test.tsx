@@ -81,22 +81,25 @@ describe("S08.39: a player whose bids have closed, his run still to be made", ()
 
   it("says bids have closed, with no bid to make and nothing on who bids first", async () => {
     openCard(RICE, withAction(RICE.code, CLOSED));
-    expect((await screen.findByText(bidsClosedWords(RICE.name))).textContent).toBe("Bids on Rice have closed. If nobody wins him, he's a free agent once they settle."); // one-home-ok: pins the whole line a manager reads
+    expect((await screen.findByText(bidsClosedWords(RICE.name))).textContent).toBe("Bids on Rice have closed. If nobody wins him, he's a free agent once bids settle."); // one-home-ok: pins the whole line a manager reads
     expect(screen.queryByRole("button", { name: claimWords })).toBeNull();
     expect(screen.queryByLabelText(whoGoesLabel)).toBeNull();
     expect(screen.queryByText(/bids first/)).toBeNull();
   });
 
-  it("keeps a bid just put in his to withdraw", async () => {
+  it("keeps a bid just put in his to withdraw, saying bids have closed only once he has", async () => {
     const actions = new Map<number, CardAction>([[RICE.code, { ...CLOSED, closed: false }]]);
     const app = openCard(RICE, { ...HELD, actions });
     const bid = await screen.findByRole("button", { name: claimWords });
     // The card redraws as the bid lands, its minute over by then.
     actions.set(RICE.code, CLOSED);
     await userEvent.click(bid);
-    expect(await screen.findByText(bidsClosedWords(RICE.name))).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: withdrawWords }));
+    const withdraw = await screen.findByRole("button", { name: withdrawWords });
+    expect(screen.queryByRole("button", { name: claimWords })).toBeNull();
+    expect(screen.queryByText(bidsClosedWords(RICE.name))).toBeNull();
+    await userEvent.click(withdraw);
     expect(app.playerCard.waiverChanges.withdraw).toHaveBeenCalledWith(league.leagueId, A_CLAIM_ID);
+    expect(await screen.findByText(bidsClosedWords(RICE.name))).toBeTruthy();
   });
 });
 
