@@ -209,7 +209,7 @@ export function FormationWindow({
               ratingsOf={ratingsOf}
               after={loaded.lineup}
               subtitle={yourPresetWords(loaded.preset.name)}
-              applies={appliesPlanWords(loaded.preset.name)}
+              applies={appliesPlanWords(loaded.preset.name, plan.instructions !== undefined)}
             />
           )}
           <div className="mt-auto flex justify-end gap-2 border-t border-panel-rule p-2">

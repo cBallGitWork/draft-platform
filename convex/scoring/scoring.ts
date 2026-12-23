@@ -86,6 +86,10 @@ interface Slot {
   position: SlotPosition;
 }
 
+/** The cell a man is priced at: the one he stands in, or, in a classic league, his line's, whatever
+ *  slot he fills (spec/22 `S22.19`). */
+export const pricedCell = (at: Cell | Line): Cell => (typeof at === "string" ? LINE_CELL[at] : at);
+
 /**
  * A player's points for one match, by the slot he starts in, whatever his own positions: a
  * centre-back played at full-back scores as a full-back. In a classic league `at` is his line
@@ -99,7 +103,7 @@ export function scoreMatch(record: MatchStats | null, set: ScoringSet, at: Cell 
   checkedOnce(set);
   const line = typeof at === "string" ? at : null;
   if (line !== null && !LINE_NAMES.includes(line)) throw new Error(`${showValue(line)} is not one of the five lines`);
-  const cell = line === null ? (at as Cell) : LINE_CELL[line];
+  const cell = pricedCell(at);
   if (!AREAS.includes(cell.area)) throw new Error(`${showValue(cell.area)} is not one of the pitch's six areas`);
   if (!LANES.includes(cell.lane)) throw new Error(`${showValue(cell.lane)} is not one of the pitch's five lanes`);
   if (record === null) {

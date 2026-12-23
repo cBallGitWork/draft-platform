@@ -73,7 +73,7 @@ describe("the lineup shown", () => {
   const OPENING = { starters: [KEEPER], bench: [2, 3, 4] };
 
   it("is the manager's edit against the squad now: who left drops out and who joined goes to the end of the bench", () => {
-    expect(shownLineup(DRAFT, OPENING, [1, 3, 4, 9])).toEqual({ starters: [KEEPER], bench: [3, 4, 9] });
+    expect(shownLineup(DRAFT, OPENING, [1, 3, 4, 9])).toEqual({ starters: [KEEPER], bench: [3, 4, 9], vacated: [BACK] });
   });
 
   it("is the held lineup while there is no edit", () => {

@@ -62,7 +62,8 @@ export function ScoutingPage({ league, seam }: { league: LeagueSummary; seam: Sc
  *  last 4 or 6 gameweeks, sorted by a column's head and found by name. Only a club, a stat or a
  *  period chosen reads the list again (#1552). A row selects him: his panel opens at
  *  the top of the right column, over the manager's shortlist and his team's scouts, whose reports
- *  open there too. Compare with another… then a second row puts the two side by side. */
+ *  open there too. Compare with another… then a second row puts the two side by side, until
+ *  Clear or another row. */
 function PlayersTab({ league, seam }: { league: LeagueSummary; seam: ScoutingSeam }) {
   const [filters, setFilters] = useState(OPENING_FILTERS);
   const { sort, sortBy, stat, show } = useListSort<ListSortColumn>(OPENING_SORT, FIRST_DESCENDING);
@@ -97,6 +98,7 @@ function PlayersTab({ league, seam }: { league: LeagueSummary; seam: ScoutingSea
     }
     setSelected(player);
     setComparing(false);
+    setCompared(null);
   };
   const filterBy = (change: Partial<PlayersFilters>) => setFilters({ ...filters, ...change });
   return (
@@ -129,7 +131,7 @@ function PlayersTab({ league, seam }: { league: LeagueSummary; seam: ScoutingSea
             period={period}
             periodGameweeks={list?.periodGameweeks ?? []}
             stat={stat}
-            withStatus={filters.availability === "all" || filters.availability === "owned"}
+            withStatus={filters.availability !== "freeAgents"}
             shortlisted={shortlisted}
             sort={sort}
             sortBy={sortBy}

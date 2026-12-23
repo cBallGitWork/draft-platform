@@ -9,9 +9,7 @@ import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { DOUBLE_GAMEWEEK_RULES } from "../../../convex/scoring/values";
 import { doubleGameweekLabel, doubleGameweekWords } from "../../../src/leagueSettings/words";
 import { discardWords } from "../../../src/rules/words";
-import { openSettings, saveButton } from "../../support/src/leagueSettingsScreen.harness";
-
-const key = (name: string) => screen.getByRole("radio", { name }) as HTMLInputElement;
+import { openSettings, radio, saveButton } from "../../support/src/leagueSettingsScreen.harness";
 
 it("opens with Save in the plain border, disabled, and no Discard", async () => {
   openSettings();
@@ -27,10 +25,10 @@ it("moves the double gameweek choice with the arrow keys, which makes Save the a
   await screen.findByRole("radiogroup", { name: doubleGameweekLabel });
   const start = FIRST_RULES.doubleGameweek;
   const other = DOUBLE_GAMEWEEK_RULES.find((rule) => rule !== start)!;
-  key(doubleGameweekWords[start]).focus();
+  radio(doubleGameweekWords[start]).focus();
   await userEvent.keyboard("{ArrowRight}");
 
-  expect(key(doubleGameweekWords[other]).checked).toBe(true);
+  expect(radio(doubleGameweekWords[other]).checked).toBe(true);
   expect(saveButton().disabled).toBe(false);
   expect(saveButton().className).toBe("action");
   expect(screen.getByRole("button", { name: discardWords })).toBeTruthy();

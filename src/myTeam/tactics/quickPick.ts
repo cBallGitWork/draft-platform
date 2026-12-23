@@ -30,8 +30,8 @@ const mostFilled = (cells: readonly Cell[], players: readonly PickedFrom[]): num
 /** The lineup with the shape's cells filled by the best eleven by stars (spec/05): the best player
  *  and slot first, each pick only where the slots left can still all be filled, each landing on his
  *  best-star role there. A starter kept in his own cell keeps his role. Starters left out go to the
- *  front of the bench, back to front, then the bench as it was. The classic formation and instructions stay,
- *  as the shape does. */
+ *  front of the bench, back to front, then the bench as it was; a cell nobody can fill stays empty.
+ *  The classic formation and instructions stay, as the shape does. */
 export function quickPick(draft: EditedLineup, shape: readonly Cell[], squad: readonly PickedFrom[]): EditedLineup {
   const benchIndex = (playerCode: number) => draft.bench.indexOf(playerCode);
   const starting = new Set(draft.starters.map(({ playerCode }) => playerCode));
@@ -65,5 +65,5 @@ export function quickPick(draft: EditedLineup, shape: readonly Cell[], squad: re
   }
   const inEleven = new Set(picked.map(({ playerCode }) => playerCode));
   const leftOut = startersInOrder(draft).map(({ playerCode }) => playerCode).filter((code) => !inEleven.has(code));
-  return { ...draft, starters: picked, bench: [...leftOut, ...draft.bench.filter((code) => !inEleven.has(code))] };
+  return { ...draft, starters: picked, vacated: cells.length > 0 ? cells : undefined, bench: [...leftOut, ...draft.bench.filter((code) => !inEleven.has(code))] };
 }

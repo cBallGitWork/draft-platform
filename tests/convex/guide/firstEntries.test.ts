@@ -92,6 +92,10 @@ describe("what the first Guide holds", () => {
     }
   });
 
+  test("S03.9: a change to the tie-breaks counts from the next deadline, as every rule change does (#3219)", () => {
+    expect(drafted.find(({ title }) => title === "Table tie-breaks")?.text).toContain("counts from the next deadline");
+  });
+
   test("S23.5: entries say today's words, never the ones renamed on screen", () => {
     for (const { text } of drafted) expect(text).not.toMatch(/quick pick|auto team|provisional|vidiprinter|\bclaims?\b|stat race|\bveto|\bslot|starter|role fit/i);
   });

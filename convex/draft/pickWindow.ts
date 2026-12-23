@@ -8,7 +8,7 @@ import { fileEvent } from "../mail/letters";
 import { refuse, managerOf, teamIn, teamsOf } from "../shared/leagueAccess";
 import { heldPlayerByCode } from "../shared/players";
 import { placeOf } from "../squads/squadPlace";
-import { cancelClockJob, type Clocked, type ClockStart, clockedOf, scheduleAutoPick, startClock } from "./draftClock";
+import { cancelClockJob, type Clocked, type ClockStart, clockedOf, ranOutInBreak, restartAfterBreak, scheduleAutoPick, startClock } from "./draftClock";
 import { tellDraftOver, tellScoringStartMoved, tellUpNext } from "./draftLetters";
 import { draftRulesNow, pickSecondsNow } from "./draftPickTime";
 import { pickRefusals } from "./draftPicks";
@@ -81,7 +81,8 @@ export const undoMyPick = mutation({
 
 /** Tells the manager of the pick on the clock that he is up next as its clock starts, the 10
  *  seconds to undo the pick before it up, then schedules the pick the draft makes for his team
- *  (draftClock.ts `scheduleAutoPick`). Does nothing once `pick` is no longer on the clock, or while
+ *  (draftClock.ts `scheduleAutoPick`). When that clock has already run out, the site down
+ *  (`S04.22`), it restarts first, so the letter gives its new deadline. Does nothing once `pick` is no longer on the clock, or while
  *  the draft is paused: an undo or a resume starts the clock again. */
 export const clockStarts = internalMutation({
   args: { leagueId: v.id("leagues"), pick: v.number() },
@@ -95,6 +96,10 @@ export const clockStarts = internalMutation({
     const clocked = await clockedOf(ctx, draft, started);
     if (Date.now() < clock.startsAt) {
       await scheduleAutoPick(ctx, draft, { ...started, upNext }, clocked.team);
+      return null;
+    }
+    if (ranOutInBreak(draft, started, clocked.team)) {
+      await tellUpNext(ctx, league, await restartAfterBreak(ctx, leagueId, started));
       return null;
     }
     await tellUpNext(ctx, league, clocked);

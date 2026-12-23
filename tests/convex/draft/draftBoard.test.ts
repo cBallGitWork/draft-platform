@@ -5,7 +5,7 @@ import { cardOpensAt } from "../../../convex/playerCard/cardPoints";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { ARSENAL, CHELSEA, insertClubs, insertPlayers, type HeldPlayer } from "../../support/convex/footballRows.harness";
 import { expectRefused } from "../../support/convex/test.harness";
-import { COMMISSIONER, OUTSIDER, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
+import { ADMIN, COMMISSIONER, OUTSIDER, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
 import { draftSteps } from "../../support/convex/draft.harness";
 
 // The draft room's reads (spec/04, The draft room; #1098): the board's picks, each with its
@@ -59,6 +59,16 @@ describe("the board", () => {
 
     expect(cardOpensAt(JACKSON.positions)).toBe("ST");
     expect((await board(ANN)).picks[0].player).toMatchObject({ code: JACKSON.code, position: cardOpensAt(JACKSON.positions) });
+  });
+
+  test("S04.27 keeps a pick at the position he was drafted at when his positions change during the draft", async () => {
+    await (await as(COMMISSIONER)).mutation(api.draft.draftStart.start, { leagueId });
+    await pick(ANN, SAKA.code);
+    const admin = await as(ADMIN);
+    await admin.mutation(api.positions.playerPositions.setPosition, { code: SAKA.code, position: "CM" });
+    await admin.mutation(api.positions.playerPositions.removePosition, { code: SAKA.code, position: "W" });
+
+    expect((await board(ANN)).picks[0].player).toMatchObject({ code: SAKA.code, position: "W" });
   });
 
   test("is refused to anyone outside the league", async () => {

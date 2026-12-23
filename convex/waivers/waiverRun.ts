@@ -15,13 +15,14 @@ import { fileLetter, recordEvent } from "../mail/letters";
 import { historyOf, rulesSince, seasonRules } from "../rules/rulesHistory";
 import { checkAgainAt, forgetChecks, leaguesDue, NEVER_DUE } from "../leagues/leagueChecks";
 import { tellShortlistersCleared } from "../scouting/shortlist";
+import { groupedBy } from "../shared/groupedBy";
 import { teamIn } from "../shared/leagueAccess";
 import { isCurrent, playerByCode } from "../shared/players";
 import { readOnce } from "../shared/readOnce";
 import { MINUTE_MS } from "../shared/time";
 import { placeOf, squadCodes } from "../squads/squadPlace";
 import { limitsReader, type LimitsBroken } from "../squads/squads";
-import { heldInReview } from "../trades/tradeClose";
+import { heldAmong, leagueOffers } from "../trades/tradeClose";
 import { joinBreaks } from "./joiningLimits";
 import { claimedName, leagueClaims } from "./waiverClaims";
 import { latestEnded, runInWaiverLock } from "./waiverLock";
@@ -70,6 +71,9 @@ type Run = {
   claimable: Map<number, Doc<"waiverPlayers">>;
   /** The players in a trade in review, by code, read once for the run: none can be dropped. */
   held: Set<number>;
+  /** The league's trade offers, read once for the run: one a drop closes is taken out. Read again
+   *  at each drop, a full league's were past what one transaction may read. */
+  offers: Set<Doc<"tradeOffers">>;
   /** Each team's squad by code, read once for the run at its first claim and kept up as its claims
    *  win (#1538): nothing else in a run changes a squad. */
   squads: Map<Id<"teams">, number[]>;
@@ -107,7 +111,7 @@ async function tryClaim(ctx: MutationCtx, run: Run, claim: Doc<"waiverClaims">):
   const drop = claim.dropCode === null ? null : await placeOf(ctx, league._id, claim.dropCode);
   if (claim.dropCode !== null && drop?.teamId !== claim.teamId) throw new Error(`The run has ${claim.dropCode} in team ${claim.teamId}'s squad, but he isn't there`);
   // The claim's own letter, from `report`, carries the drop: the run made it, so its copies go unread.
-  const told = { deadlines, now, waiversFrom: at, letter: false, unread: true };
+  const told = { deadlines, now, waiversFrom: at, letter: false, unread: true, offers: run.offers };
   const toWaivers =
     drop === null
       ? null
@@ -163,6 +167,7 @@ export async function runWaivers(ctx: MutationCtx, leagueId: Id<"leagues">, at: 
   // By the run's own time, not the moment it executes: the cron may fire minutes late, and a player
   // whose 24 hours end in those minutes is the next run's, as his claims were told (spec/08).
   const due = onWaivers.filter(({ claimableFrom }) => claimableFrom <= at);
+  const offers = await leagueOffers(ctx, league._id);
   const run: Run = {
     league,
     limits: await limitsReader(ctx, league._id, season.sinceBegun(latestBegun(deadlines, at)).squad),
@@ -170,7 +175,8 @@ export async function runWaivers(ctx: MutationCtx, leagueId: Id<"leagues">, at: 
     now,
     at,
     claimable: new Map(due.map((row) => [row.playerCode, row])),
-    held: await heldInReview(ctx, league._id),
+    held: heldAmong(offers),
+    offers: new Set(offers),
     squads: new Map(),
     playerOf: readOnce((code: number) => playerByCode(ctx, code)),
     nameOf: readOnce((code: number) => claimedName(ctx, code)),
@@ -180,10 +186,8 @@ export async function runWaivers(ctx: MutationCtx, leagueId: Id<"leagues">, at: 
   // longer on waivers at all, taken by the commissioner say, fails as another team's, or quietly
   // if its own team holds him.
   const waiting = new Set(onWaivers.filter(({ claimableFrom }) => claimableFrom > at).map(({ playerCode }) => playerCode));
-  const queues = new Map<Id<"teams">, Doc<"waiverClaims">[]>();
-  for (const claim of await leagueClaims(ctx, leagueId)) {
-    if (!waiting.has(claim.playerCode)) queues.set(claim.teamId, [...(queues.get(claim.teamId) ?? []), claim]);
-  }
+  const claims = (await leagueClaims(ctx, leagueId)).filter(({ playerCode }) => !waiting.has(playerCode));
+  const queues = groupedBy(claims, ({ teamId }) => teamId);
 
   let order = await waiverOrderOf(ctx, league, season, state.type, state.start, winners, gameweek);
   const wonNow = new Set<Id<"teams">>();

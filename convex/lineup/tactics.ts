@@ -20,6 +20,7 @@ import { saveGameweeksInHour } from "../gameweeks/saveGameweek";
 import type { SeasonRules } from "../rules/rulesHistory";
 import { starsLookup } from "../stars/playerStars";
 import { keptOrSwitched } from "./instructions";
+import { slotsSetIn } from "./lineup";
 import { instructionPairShape, instructionShape } from "./instructionsShape";
 import { roleStarsShape } from "../stars/starsShape";
 import { roleRunShape } from "../scoring/scoringSetShape";
@@ -166,7 +167,7 @@ async function openTactics(
     presets,
     classicFormations: classicFormationsOf(rules),
     instructions,
-    picked: keptOrSwitched(lineup.instructions, lineup.starters, presets, instructions).pair,
+    picked: keptOrSwitched(lineup.instructions, slotsSetIn(lineup), presets, instructions).pair,
     squad,
     lineup,
     ...(lineupEdit !== undefined && { lineupEdit }),
