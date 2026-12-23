@@ -15,7 +15,7 @@ import { onPlayerStats, storeMatch } from "./sportmonksLive";
 import { calledNeverPlayed } from "./sportmonksMatch";
 import { holdMen, openPastSeason } from "./sportmonksPastSeasons";
 import { SPORTMONKS, type RawFixture } from "./sportmonksRaw";
-import { liveFixturesUrl, pastFixturesUrl } from "./sportmonksUrls";
+import { loadFixturesUrl } from "./sportmonksUrls";
 
 // A season's played matches loaded from Sportmonks by hand (#3446), after a fresh start has emptied
 // the site and the six-hourly read has filled its clubs, players and matches: this season's (S20.39),
@@ -30,8 +30,9 @@ import { liveFixturesUrl, pastFixturesUrl } from "./sportmonksUrls";
 // gameweek now final is dated by its last lock, one already dated kept, and season totals, points
 // and stars are worked out once.
 //
-// A past season's first step holds its clubs and matches, and each match's men are held with it, all
-// as dropped (sportmonksPastSeasons.ts). Its matches go newest first, so a man no longer in the league
+// A match's men not held yet are held with it, as dropped: a man who has left since is in no squad the
+// six-hourly read has. A past season's first step holds its clubs and matches so too
+// (sportmonksPastSeasons.ts). Its matches go newest first, so a man no longer in the league
 // is held under his last club. It ends with that season's totals and points, and with stars too where
 // it is last season, which they count until this one fills in (S05.67).
 //
@@ -108,13 +109,13 @@ async function matchesToLoad(ctx: QueryCtx, { competition, season: past }: LoadO
 /** These matches read in one call and each written: one that fails, or isn't whole, is logged and
  *  the rest go on. A call Sportmonks refuses throws, which stops the load where it is. */
 async function loadMatches(ctx: ActionCtx, token: string, { competition, season: past }: LoadOf, codes: number[], readAt: number): Promise<void> {
-  const { data } = await getData<RawFixture[]>(past === undefined ? liveFixturesUrl(codes) : pastFixturesUrl(codes), token);
+  const { data } = await getData<RawFixture[]>(loadFixturesUrl(codes), token);
   for (const fixtureCode of codes) {
     try {
       const raw = data.find(({ id }) => id === fixtureCode);
       const called = raw === undefined || !inPremierLeague({ competition }) ? null : calledNeverPlayed(raw.state_id);
       if (called !== null) throw new Error(`${SPORTMONKS} calls it ${called}${past === undefined ? ", so it is left to late stats" : ""}`);
-      if (raw !== undefined && past !== undefined) await holdMen(ctx, competition, raw, readAt);
+      if (raw !== undefined) await holdMen(ctx, competition, raw, readAt);
       const { score, records } = await storeMatch(ctx, competition, fixtureCode, data, readAt);
       if (records === null || score.state !== "fullTime") throw new Error(`${SPORTMONKS} has it as ${score.state}`);
       const { state } = await onPlayerStats(() =>

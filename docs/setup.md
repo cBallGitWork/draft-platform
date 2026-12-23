@@ -271,14 +271,14 @@ has reached, checks that against the site you name, and changes nothing until it
 9. Both sites, once step 8 has finished: load the past seasons, one at a time and newest first, so a
    man no longer in the league is held under his last club:
    `npx convex run football/sportmonks/sportmonksReload:season '{"competition":8,"season":2025}'`,
-   then the same with 2024, 2023, 2022 and 2021 (the year each season starts), each once the last
-   one's log says `done`. It stops, carries on and tries a few first just as step 8 does. Nothing of
+   then the same with 2024 (the year each season starts), once 2025's log says `done`. Our plan
+   sends none before 2024/25. It stops, carries on and tries a few first just as step 8 does. Nothing of
    this season moves but the stars, which count 2025's matches. The log names any match not locked
-   (no late stats read these: run the season again) and, to 2023, any card Sportmonks gave to no
-   player in the match.
+   (no late stats read these: run the season again) and, before 2024/25, any card Sportmonks gave to
+   no player in the match.
 10. Both sites, last: count what was loaded.
    `npx convex run football/sportmonks/sportmonksReloadCheck:run '{"competition":8}'` (`--prod` after
-   `run` for live) changes nothing. `ok` must be true and `seasons` must list all six; if not,
+   `run` for live) changes nothing. `ok` must be true and `seasons` must list this season and each one loaded; if not,
    `problems` names each thing missing. On staging, close the door again after.
 
 To undo an emptying before new code goes on, put back that site's own backup. Without `--prod` the

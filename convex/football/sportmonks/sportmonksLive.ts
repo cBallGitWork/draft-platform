@@ -14,7 +14,7 @@ import type { PlayerMatchRecord } from "../../stats/matchRecords";
 import { ruledAssist, scoreRead, sideRunFields, sportmonksEvent, sportmonksLineupMan, sportmonksTickFields, sideMatchOutcome } from "../../schema";
 import { getData, kickoffOf, sides, sportmonksToken } from "./sportmonks";
 import { liveFixturesUrl, MULTI_FIXTURES_MAX } from "./sportmonksUrls";
-import { calledNeverPlayed, mapSportmonksMatch, type SportmonksMatch } from "./sportmonksMatch";
+import { calledNeverPlayed, mapSportmonksMatch, unknownMen, type SportmonksMatch } from "./sportmonksMatch";
 import { blankGoalAssists, settledByStats, type RuledAssist } from "./sportmonksAssists";
 import { cardsInEvents, goalsOf, halfTimeReached, secondHalfStarted, sportmonksPlayerStats } from "./sportmonksPlayerStats";
 import { SPORTMONKS, type RawFixture } from "./sportmonksRaw";
@@ -232,6 +232,8 @@ export async function storeMatch(
   const called = inPremierLeague({ competition }) ? calledNeverPlayed(raw.state_id) : null;
   const mark = called === null ? null : await ctx.runMutation(internal.match.abandonedMatches.calledByFeed, { fixtureCode, called });
   const match = mapSportmonksMatch(raw);
+  const unknown = unknownMen(raw);
+  if (unknown !== null) console.warn(unknown);
   const { men, events } = match;
   const kept = mark === "kept";
   const score = kept && called === "abandoned" ? scoreWhenStopped(match) : match.score;

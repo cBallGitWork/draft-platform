@@ -1,7 +1,7 @@
-// What a past season's load reads that this season's needn't (S20.40, #3446): the season's clubs and
-// matches from its schedule, and each match's men from its own lineups. A club or man already held
-// keeps his row; one who isn't gets a dropped one, so he is in no list of the league's players.
-// The season's squads aren't asked for: the lineups name every man with stats, and the club he
+// What a season's load holds besides its matches' records (S20.40, #3446): a past season's clubs and
+// matches from its schedule, and any season's men from each match's own lineups, this one's too, as
+// today's squads leave out a man who has gone since. A club or man already held keeps his row; one who
+// isn't gets a dropped one, so he is in no list of the league's players. A past season's squads aren't asked for: the lineups name every man with stats, and the club he
 // played for that day. sportmonksReload.ts loads the matches.
 
 import { internal } from "../../_generated/api";
@@ -11,9 +11,9 @@ import { seasonName } from "../../shared/time";
 import { inBatches } from "../../shared/syncRuns";
 import type { Football } from "../football";
 import { getData, kickoffOf, namesOf, photoOf, scheduledMatches, seasonStart, shortNameOf } from "./sportmonks";
-import { calledNeverPlayed, isFullTime } from "./sportmonksMatch";
+import { calledNeverPlayed, isFullTime, knownMen, type KnownLineup } from "./sportmonksMatch";
 import { CARD_STATS, cardsInEvents } from "./sportmonksPlayerStats";
-import { SPORTMONKS, type RawFixture, type RawLeague, type RawLineup, type RawStage } from "./sportmonksRaw";
+import { SPORTMONKS, type RawFixture, type RawLeague, type RawStage } from "./sportmonksRaw";
 import { leagueSeasonsUrl, scheduleUrl } from "./sportmonksUrls";
 
 type PastFootball = Pick<Football, "clubs" | "fixtures">;
@@ -56,10 +56,10 @@ function playedIn(schedule: RawStage[]): PastFootball {
   return { clubs: [...clubs.values()], fixtures };
 }
 
-/** The men in a past match's lineups held, before its records are written; and, where its cards come
+/** The men in a match's lineups held, before its records are written; and, where its cards come
  *  from its events, each card no man in the lineups takes named in the log, as nobody's stats hold it. */
 export async function holdMen(ctx: ActionCtx, competition: number, match: RawFixture, addedAt: number): Promise<void> {
-  const men = groupedBy(match.lineups ?? [], ({ player_id }) => player_id);
+  const men = groupedBy(knownMen(match), ({ player_id }) => player_id);
   // A man sent twice is his later row, as his stats are (sportmonksMatch.ts's `lineupMen`).
   const players = [...men.values()].map((sent) => manOf(sent[sent.length - 1], match.id));
   await ctx.runMutation(internal.football.footballRows.addPast, { competition, addedAt, players });
@@ -68,8 +68,8 @@ export async function holdMen(ctx: ActionCtx, competition: number, match: RawFix
   if (untaken.length > 0) console.warn(`match ${match.id}: ${untaken.length} cards for no player in its lineups, so in nobody's stats: events ${untaken.map(({ id }) => id).join(", ")}`);
 }
 
-/** A man of a past match as a player's row, under the club he played it for. */
-function manOf({ player_id, team_id, player, player_name }: RawLineup, fixtureCode: number): Football["players"][number] {
+/** A man of a match as a player's row, under the club he played it for. */
+function manOf({ player_id, team_id, player, player_name }: KnownLineup, fixtureCode: number): Football["players"][number] {
   if (player) return { code: player_id, ...namesOf(player), ...photoOf(player), clubCode: team_id };
   if (!player_name) throw new Error(`${SPORTMONKS} sent player ${player_id} of match ${fixtureCode} with no name`);
   return { code: player_id, name: player_name, fullName: player_name, clubCode: team_id };

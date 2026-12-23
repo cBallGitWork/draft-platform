@@ -7,7 +7,7 @@
 import type { Infer } from "convex/values";
 import type { ScoreRead } from "../scoreReads";
 import type { FeedCalled, sportmonksEvent, sportmonksLineupMan } from "../../schema";
-import { SPORTMONKS, type RawComment, type RawEvent, type RawFixture } from "./sportmonksRaw";
+import { SPORTMONKS, type RawComment, type RawEvent, type RawFixture, type RawLineup } from "./sportmonksRaw";
 import { AWAY, CURRENT_SCORE, HOME, LINEUP_BENCH, LINEUP_STARTER, SM_STATE, UNREAD_OBJECT_STATS } from "./sportmonksIds";
 
 export type SportmonksMan = Infer<typeof sportmonksLineupMan>;
@@ -92,13 +92,29 @@ export function smScoreRead(match: RawFixture): ScoreRead {
   return { ...base, homeGoals: goals(HOME), awayGoals: goals(AWAY), minutes: ticking?.minutes ?? null };
 }
 
+/** A lineup row whose man Sportmonks has a player for. */
+export type KnownLineup = RawLineup & { player_id: number };
+const isKnown = (man: RawLineup): man is KnownLineup => man.player_id !== null;
+
+/** The lineups' men with an id. One without can be nobody's player, so he is left out of all we keep,
+ *  and named in the log as the match is stored (`unknownMen`). */
+export const knownMen = (match: RawFixture): KnownLineup[] => (match.lineups ?? []).filter(isKnown);
+
+/** The lineups' men Sportmonks sent with no id, in words for the log; null where there are none. */
+export function unknownMen(match: RawFixture): string | null {
+  const unknown = (match.lineups ?? []).filter((man) => !isKnown(man));
+  if (unknown.length === 0) return null;
+  const said = unknown.map((man) => `${man.player_name ?? "no name"} (${man.type_id === LINEUP_STARTER ? "started" : "bench"}, ${(man.details ?? []).length} stats)`);
+  return `match ${match.id}: ${SPORTMONKS} sent no player id for ${said.join(", ")}, so he is left out`;
+}
+
 /** The men a match's lineups name, starters and bench. Each man's stats are Sportmonks' running
  *  totals, kept as sent; a yes-or-no stat, as `captain` comes (true, in a real read of 8 Nov 2026), is
  *  1 or 0; a stat in `UNREAD_OBJECT_STATS` is left out; any other stat that isn't a number throws,
  *  naming it, rather than be dropped. A man sent twice is one man, his later row winning, in his first
  *  row's place (spec/07 `S07.13`). */
 export function lineupMen(match: RawFixture): SportmonksMan[] {
-  const sent = (match.lineups ?? []).map((man): SportmonksMan => {
+  const sent = knownMen(match).map((man): SportmonksMan => {
     if (man.type_id !== LINEUP_STARTER && man.type_id !== LINEUP_BENCH) {
       throw new Error(`${SPORTMONKS} sent lineup type ${man.type_id} for player ${man.player_id} in match ${match.id}`);
     }
@@ -139,7 +155,7 @@ export function mapSportmonksMatch(match: RawFixture): SportmonksMatch {
     }),
   );
   const comments = (match.comments ?? []).map(commentOf);
-  const nameById = namesBy(match.lineups ?? [], (man) => [man.player_id, man.player_name]);
+  const nameById = namesBy(knownMen(match), (man) => [man.player_id, man.player_name]);
   const teamNameById = namesBy(match.participants ?? [], (side) => [side.id, side.name]);
   return { score: smScoreRead(match), men, events, comments, nameById, teamNameById };
 }

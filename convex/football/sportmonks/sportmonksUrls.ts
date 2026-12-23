@@ -20,9 +20,9 @@ export const MULTI_FIXTURES_MAX = 50;
  *  events timeline, the text commentary the assist rules read (`comments`, #2811, wired in by
  *  #2819) and each side's team stats (`statistics`, #1426), all in one call. */
 const LIVE_INCLUDES = "participants;scores;periods;lineups.details;events;comments;statistics";
-/** What a past season's load asks for with each match, besides: each man in its lineups himself, as
- *  the season's own squads aren't read (sportmonksPastSeasons.ts). */
-const PAST_INCLUDES = `${LIVE_INCLUDES};lineups.player`;
+/** What a season's load asks for with each match, besides: each man in its lineups himself, as today's
+ *  squads leave out the men who have gone since (sportmonksPastSeasons.ts). */
+const LOAD_INCLUDES = `${LIVE_INCLUDES};lineups.player`;
 /** What a squad read asks for: each man himself, the club's men out injured or suspended, each
  *  named by its type (#1420), and the club's ground and coaches for its page's header (#1938). */
 export const SQUAD_INCLUDES = "players.player;sidelined.type;venue;coaches.coach";
@@ -63,9 +63,9 @@ export function liveFixturesUrl(fixtureIds: number[]): string {
   return fixturesUrl(fixtureIds, LIVE_INCLUDES);
 }
 
-/** Up to `MULTI_FIXTURES_MAX` of a past season's matches, read whole with the men in them. */
-export function pastFixturesUrl(fixtureIds: number[]): string {
-  return fixturesUrl(fixtureIds, PAST_INCLUDES);
+/** Up to `MULTI_FIXTURES_MAX` matches of a season being loaded, read whole with the men in them. */
+export function loadFixturesUrl(fixtureIds: number[]): string {
+  return fixturesUrl(fixtureIds, LOAD_INCLUDES);
 }
 
 /** Up to `MULTI_FIXTURES_MAX` played matches, each with its formations and lineups. */

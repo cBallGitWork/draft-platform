@@ -56,7 +56,7 @@ export function stagedGw6(minute: number): Gw6Payloads {
     man.details = man.details!
       .map(({ type_id, data }) => {
         const his = EVENT_STATS.get(type_id);
-        const value = his === undefined ? shareOf(data!.value as number, share) : match.events!.filter((event) => his(event, man.player_id)).length;
+        const value = his === undefined ? shareOf(data!.value as number, share) : match.events!.filter((event) => his(event, man.player_id!)).length;
         return { type_id, data: { value } };
       })
       .filter(({ data }) => data.value !== 0);
