@@ -37,14 +37,3 @@ export function ClubMark({ code }: { code: number }) {
     </span>
   );
 }
-
-/** A player's club beside his name in a row: its mark, then its three letters. `className` is the
- *  caller's own ink and layout. */
-export function ClubTag({ club, className }: { club: { code: number; name: string; shortName: string }; className: string }) {
-  return (
-    <span className={className}>
-      <ClubMark code={club.code} />
-      <ClubShort club={club} />
-    </span>
-  );
-}

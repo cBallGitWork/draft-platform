@@ -1,8 +1,7 @@
 import { useState } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
-import { NoTeam } from "../ui/NoTeam";
-import { Loading, Notice, PAGE_STACK, PageSection, Panel, PanelNote } from "../ui/Panel";
+import { Loading, Notice, PageSection, Panel, PanelNote } from "../ui/Panel";
 import { ClosedOffers } from "./ClosedOffers";
 import { OfferPanel } from "./OfferPanel";
 import { OFFER_GROUPS, sidesOf } from "./offerSides";
@@ -17,6 +16,7 @@ import type {
 } from "./seam";
 import {
   noOffersWords,
+  noTeamWords,
   OFFERS_TITLE,
   openCountWords,
   shutWords,
@@ -69,7 +69,11 @@ function ReviewsOnly({ leagueId, seam, asked }: PageProps) {
   const changes = seam.useTradeChanges();
   if (reviews === undefined) return <StillLoading />;
   if (reviews.length === 0) {
-    return <NoTeam title={TRADES_TITLE} className="max-w-4xl" />;
+    return (
+      <PageSection title={TRADES_TITLE} className="max-w-4xl bg-panel">
+        <PanelNote>{noTeamWords}</PanelNote>
+      </PageSection>
+    );
   }
   return (
     <OffersBody
@@ -123,7 +127,7 @@ function OffersBody({
   const selected =
     review === undefined ? (chosenRow ?? ordered[0] ?? null) : null;
   return (
-    <PageSection title={TRADES_TITLE} className={PAGE_STACK}>
+    <PageSection title={TRADES_TITLE} className="flex flex-col gap-2">
       {view?.shut != null && <Notice>{shutWords[view.shut]}</Notice>}
       <div className="grid grid-cols-1 items-start gap-2 lg:grid-cols-news">
         <div className="flex flex-col gap-2">

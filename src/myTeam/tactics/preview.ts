@@ -9,7 +9,7 @@ import { useMemo, useSyncExternalStore } from "react";
 import { cardRolesOf, pricedMatch } from "../../../convex/lineup/roleCardShape";
 import { FIRST_SCORING_WITH_ROLES } from "../../../convex/scoring/draftedRoleAdjustments";
 import { FIRST_RUNS } from "../../../convex/scoring/draftedRoleRuns";
-import { lineupProblems, NOT_CLASSIC } from "../../../convex/lineup/lineup";
+import { lineupProblems } from "../../../convex/lineup/lineup";
 import { PLANS_KEPT, planRefusals, problemWords } from "../../../convex/lineup/lineupWords";
 import { CLUB_COLOURS } from "../../../convex/football/clubColours";
 import { areasOf, cellsOf, LANES, type Cell } from "../../../convex/lineup/pitch";
@@ -163,7 +163,7 @@ const subscribe = (listener: () => void) => {
 
 const changes = {
   save: previewSaves(async (_leagueId: unknown, lineup: EditedLineup) => {
-    const problems = lineupProblems(lineup, positionsOf, { areaLimits: FIRST_RULES.areaLimits, mode: NOT_CLASSIC });
+    const problems = lineupProblems(lineup, positionsOf, { areaLimits: FIRST_RULES.areaLimits });
     if (problems.length > 0) return problems.map((problem) => problemWords(problem, nameOf)).join(" ");
     tactics = tacticsWith(lineup);
     for (const listener of listeners) listener();

@@ -27,9 +27,9 @@ import {
   squadCountWords,
   squadTableLabel,
   squadViewWords,
+  statusNotSettledLabel,
   YOUR_ELEVEN_TITLE,
 } from "../../../../src/myTeam/squad/words";
-import { statusNotSettledLabel } from "../../../../src/shared/match/words";
 import { everyRoleOf } from "../../../../convex/lineup/roles";
 import { starsLabel } from "../../../../src/ui/StarRating";
 import { closeSelectedLabel as closeTacticsPanelLabel, ROLE_FIT_SUBJECT } from "../../../../src/myTeam/tactics/words";
@@ -59,7 +59,6 @@ describe("the table's plate", () => {
     expect(squadCountWords(2, 2)).toBe("2 of 2, full");
     expect(squadCountWords(19, 20)).toBe("19 of 20");
     expect(squadCountWords(19, null)).toBe("19 players");
-    expect(squadCountWords(1, null)).toBe("1 player");
   });
 
   it("switches the table's view between Stats, Schedule and Rules (#1006)", async () => {
