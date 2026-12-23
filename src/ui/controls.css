@@ -254,6 +254,22 @@
   }
 }
 
+/* League settings' boxes and buttons, 32px on the desk beside keys that keep their 44
+   (approved/settings); a phone keeps the full tap size. */
+@utility rule-controls {
+  @media (width >= 64rem) {
+    & :is(.number-box, .text-box, .action, .action-idle, .secondary-action, .danger-action) {
+      min-height: var(--spacing-filter);
+      font-size: var(--text-data);
+      line-height: var(--text-data--line-height);
+    }
+    & :is(.action, .action-idle, .secondary-action, .danger-action) {
+      padding-block: 0;
+      padding-inline: calc(var(--spacing) * 3);
+    }
+  }
+}
+
 /* A button's words keep its cell's side instead of the button's own centring (a sortable column
    head over figures, #817). */
 @utility text-align-inherit {

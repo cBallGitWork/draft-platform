@@ -19,11 +19,11 @@ import { scoringPath } from "../scoring/paths";
 import { SCORING_TITLE } from "../scoring/words";
 import { squadsPath } from "../squads/paths";
 import { SQUADS_TITLE } from "../squads/words";
-import { DeletedLeagueStrip, DeleteLeagueRow, type DeletionActions } from "./LeagueDeletion";
+import { DeletedLeagueStrip } from "./LeagueDeletion";
 import { LEAGUE_DESK, LEAGUE_DESK_MAIN, leagueColumnCount, SIDE_PANEL_LINK } from "./LeagueLinks";
 import { NEW_LEAGUE_PATH } from "./paths";
 import type { LeaguesSeam } from "./seam";
-import { deletes, runs } from "./access";
+import { runs } from "./access";
 import {
   adminWords,
   commissionerLine,
@@ -149,7 +149,7 @@ function WaitingRequests({ useWaitingRequests }: { useWaitingRequests: JoiningSe
   );
 }
 
-type LeagueActions = DeletionActions & Pick<LeaguesSeam, "switchLeague">;
+type LeagueActions = Pick<LeaguesSeam, "switchLeague" | "undoDeletion">;
 
 /** A league's name, opening its League home once the app is in it (S13.10); plain words when it
  *  isn't the person's to switch to. A refused switch is said under it, and the page stays. */
@@ -233,7 +233,6 @@ function LeagueTable({
               </td>
             </tr>
           )}
-          {deletes(league) && <DeleteLeagueRow league={league} actions={actions} />}
         </tbody>
       ))}
     </table>

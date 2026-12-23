@@ -107,6 +107,7 @@ flowchart TD
     CSET["Commissioner, tab Settings<br/>/commissioner/settings<br/>commissioner"]
   end
   CGW & CINV & CSQ & CSET -.->|"doesn't run the league"| HOME
+  CSET -- "Delete league, for the commissioner and the admin" --> LEAGUES
   CGW & CINV & CSQ & CSET -- "Gameweeks / Invites / Squads / Settings (tabs)" --> CGW & CINV & CSQ & CSET
   CGW -- "This season's Edit ›" --> CSET
   FR -.->|"signed out"| SIGNIN

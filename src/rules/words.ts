@@ -12,8 +12,8 @@ export const loadLatestWords = "Drop your changes and load the latest";
 
 /** The save bar. */
 export const appliesFromWords = "Changes apply from";
-export const saveWords = "Save changes";
-export const discardWords = "Discard changes";
+export const saveWords = "Save";
+export const discardWords = "Discard";
 export const unchangedWords = "Nothing changed yet.";
 /** League settings' bar while a change waits to be saved (docs/design/approved/settings/1440.png). */
 export const notSavedWords = "Not saved";

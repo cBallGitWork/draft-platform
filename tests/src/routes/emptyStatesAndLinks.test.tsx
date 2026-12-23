@@ -12,7 +12,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { screenMoment } from "../../../convex/shared/moments";
 import { HOUR_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import { BOARD_TITLE, clockHead, emptyQueueWords, inWords, loadingWords as draftLoadingWords, QUEUE_TITLE, startsHead, stateWords, youPickHead } from "../../../src/draft/words";
-import { DRAFT_PATH, MAIL_PATH, MY_TEAM_PATH, MY_TEAM_TRANSACTIONS_PATH, TRADES_PATH } from "../../../src/frame/menu";
+import { COMMISSIONER_SETTINGS_PATH, DRAFT_PATH, MAIL_PATH, MY_TEAM_PATH, MY_TEAM_TRANSACTIONS_PATH, TRADES_PATH } from "../../../src/frame/menu";
 import { ERROR_PAGE_TITLE, signOutWords } from "../../../src/frame/words";
 import { headToHeadsLabel, noResultsWords as homeNoResultsWords, TABLE_TITLE as HOME_TABLE_TITLE } from "../../../src/home/words";
 import { joinFailedWords } from "../../../src/joining/words";
@@ -145,8 +145,8 @@ describe("loading", () => {
 });
 
 describe("interaction notes", () => {
-  it("UI-187 (approved/leagues README:25, spec/13 Deleting): the commissioner deletes L1, then Undo on its row puts it back for its managers", async () => {
-    const app = openApp(LEAGUES_PATH, managerIn(commissioned));
+  it("UI-187 (approved/leagues README:25, spec/13 Deleting): the commissioner deletes L1 in Commissioner > Settings, then Undo on Your leagues puts it back for its managers", async () => {
+    const app = openApp(COMMISSIONER_SETTINGS_PATH, managerIn(commissioned));
     await userEvent.click(await screen.findByRole("button", { name: deleteLeagueWords }));
     await userEvent.click(screen.getByRole("button", { name: confirmDeleteWords.yes }));
     expect(app.leagues.deleteLeague).toHaveBeenCalledExactlyOnceWith(league.leagueId);
@@ -155,7 +155,7 @@ describe("interaction notes", () => {
     await userEvent.click(await screen.findByRole("button", { name: undoWords }));
     expect(app.leagues.undoDeletion).toHaveBeenCalledExactlyOnceWith(league.leagueId);
     app.becomes(managerIn(commissioned));
-    expect(await screen.findByRole("button", { name: deleteLeagueWords })).toBeTruthy();
+    expect(await screen.findByRole("rowheader", { name: new RegExp(`^${league.name}`) })).toBeTruthy();
     cleanup();
 
     openApp(MY_TEAM_PATH, manager);

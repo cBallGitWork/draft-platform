@@ -14,11 +14,9 @@ import {
   draftTitle,
   editGameweeksWords,
   fixturesTitle,
-  gamesHint,
   gamesLabel,
   loadingWords,
   doubleGameweekWords,
-  redrawWords,
   savedWords,
   SETTINGS_TABS,
   SETTINGS_TITLE,
@@ -161,11 +159,6 @@ describe("editing them", () => {
     expect(screen.queryByRole("radio", { name: /bye/i })).toBeNull();
   });
 
-  it("says saving redraws the fixtures only from the gameweek it applies from (#266)", async () => {
-    openSettings();
-    expect(await screen.findByText(redrawWords)).toBeTruthy();
-  });
-
   it("saves both changed, with the rules they were made from, and says from when", async () => {
     const app = openSettings();
     await userEvent.click(await screen.findByRole("radio", { name: doubleGameweekWords.bestMatch }));
@@ -212,7 +205,7 @@ describe("editing them", () => {
     await screen.findByRole("alert");
     await setGames("2");
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(descriptionOf(gamesBox())).toBe(gamesHint);
+    expect(descriptionOf(gamesBox())).toBe("");
 
     await setGames("");
     await save();

@@ -1,5 +1,6 @@
 // The screens without signing in, for screenshots: `/?preview=manager` (in two leagues),
 // `commissioner` (running the same two, so Mail offers a letter to either, and deleting a third),
+// `commish` (commissioner of the Pro League, so its settings offer Delete league),
 // `newcomer` (in none), `admin` (in none, seeing every league and offered "Create a league"),
 // `adminInLeague` (with a team in the Pro League, and Mini beta to look in on) or `visitor` (signed
 // out), on the dev server only (the ui-verifier agent's way in). The made-up
@@ -47,6 +48,12 @@ const commissioner: Session = {
 const previewSessions = {
   manager,
   commissioner,
+  commish: {
+    ...manager,
+    email: "commish@example.com",
+    leagues: [{ ...proLeague, roles: ["commissioner", "manager"], powers: commissionerPowers }],
+    switchableLeagueIds: [proLeague.leagueId],
+  },
   newcomer: { ...manager, inLeague: false, leagues: [], switchableLeagueIds: [], currentLeagueId: null },
   admin: {
     ...manager,

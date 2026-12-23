@@ -89,6 +89,7 @@ export const leaveFailedWords = failedWords("you haven't left the league");
 // Deleting a league (#75, spec/13, Deleting).
 
 export const deleteLeagueWords = "Delete league";
+export const deleteLeagueHint = `Hides it from every manager at once. You can undo it from ${LEAGUES_TITLE} for ${DELETION_UNDO_HOURS} hours, then it's gone for good.`;
 export { confirmDeleteWords } from "../shared/controls/words";
 export const confirmDelete = (leagueName: string) =>
   `Delete ${leagueName}? It's frozen at once and hidden from everyone but its commissioner and the admin. ` +

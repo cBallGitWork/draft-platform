@@ -4,7 +4,8 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { blankTradeDeadlineWords, tradeDeadlineHint, tradeDeadlineLabel, tradeDeadlineWords, tradeReviewWords } from "../../../src/leagueSettings/words";
+import { TRADE_REVIEWS } from "../../../convex/rules/leagueRulesShape";
+import { blankTradeDeadlineWords, tradeDeadlineHint, tradeDeadlineLabel, tradeDeadlineWords, tradeReviewHints, tradeReviewWords } from "../../../src/leagueSettings/words";
 import { PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
 import { descriptionOf } from "../../support/src/describedBy";
 import { REVISION } from "../../support/src/leagueSettings.harness";
@@ -34,12 +35,23 @@ describe("the trade settings (#383)", () => {
     expect(savedSettings(app).trades).toEqual({ review, deadline: null });
   });
 
+  it("explains only the review picked", async () => {
+    await openedOn("trades");
+    for (const picked of TRADE_REVIEWS) {
+      await userEvent.click(radio(tradeReviewWords[picked]));
+      const explained = TRADE_REVIEWS.filter((review) => screen.queryByText(tradeReviewHints[review]) !== null);
+      expect(explained).toEqual([picked]);
+    }
+  });
+
   it("saves a trade deadline turned on and a gameweek of the season chosen, its picker described by its hint", async () => {
     const app = await openedOn("trades");
     await userEvent.click(deadlineTick());
-    expect(descriptionOf(deadlinePicker())).toBe(tradeDeadlineHint(PL_GAMEWEEKS));
+    // No gameweek picked, so no last match to name.
+    expect(descriptionOf(deadlinePicker())).toBe("");
     expect([...deadlinePicker().options].filter(({ disabled }) => !disabled)).toHaveLength(PL_GAMEWEEKS);
     await userEvent.selectOptions(deadlinePicker(), "30");
+    expect(descriptionOf(deadlinePicker())).toBe(tradeDeadlineHint(30));
     await save();
 
     expect(savedSettings(app).trades).toEqual({ review: "veto", deadline: 30 });

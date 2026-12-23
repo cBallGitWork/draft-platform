@@ -1,46 +1,51 @@
+import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { Confirm } from "../ui/Confirm";
-import { Problem } from "../ui/Panel";
+import { PANEL_BODY, Panel, Problem } from "../ui/Panel";
 import { useChange } from "../shared/useChange";
 import type { LeaguesSeam } from "./seam";
-import { leagueColumnCount } from "./LeagueLinks";
-import { beingDeleted, confirmDelete, confirmDeleteWords, deleteLeagueWords, undoWords } from "./words";
+import { deletes } from "./access";
+import { LEAGUES_PATH } from "./paths";
+import { beingDeleted, confirmDelete, confirmDeleteWords, deleteLeagueHint, deleteLeagueWords, undoWords } from "./words";
 
-export type DeletionActions = Pick<LeaguesSeam, "deleteLeague" | "undoDeletion">;
-
-/** A league's row on "Your leagues" for deleting it (spec/13, Deleting): "Delete league" with a
- *  plain confirm, for the admin or its commissioner. */
-export function DeleteLeagueRow({ league, actions }: { league: LeagueSummary; actions: DeletionActions }) {
+/** Delete league at the foot of Commissioner > Settings (S12.18, spec/13, Deleting;
+ *  docs/design/approved/settings/1440-commissioner.png), for its commissioner and the admin; the
+ *  co-commissioner has no panel. A plain confirm first; once deleted, Your leagues opens, where
+ *  Undo is. */
+export function DeleteLeaguePanel({ league, deleteLeague }: { league: LeagueSummary } & Pick<LeaguesSeam, "deleteLeague">) {
   const [confirming, setConfirming] = useState(false);
   const { busy, problem, run } = useChange();
+  const navigate = useNavigate();
+  if (!deletes(league)) return null;
 
   async function deleteIt() {
-    if (await run(() => actions.deleteLeague(league.leagueId))) setConfirming(false);
+    if (await run(() => deleteLeague(league.leagueId))) await navigate({ to: LEAGUES_PATH });
   }
 
   return (
-    <tr>
-      <td colSpan={leagueColumnCount} className="px-2 pb-2">
-        <div className="flex flex-col items-start gap-2">
-          {confirming ? (
-            <Confirm
-              question={confirmDelete(league.name)}
-              yes={confirmDeleteWords.yes}
-              no={confirmDeleteWords.no}
-              busy={busy}
-              onYes={() => void deleteIt()}
-              onNo={() => setConfirming(false)}
-            />
-          ) : (
-            <button type="button" onClick={() => setConfirming(true)} className="secondary-action">
+    <Panel title={deleteLeagueWords}>
+      <div className={PANEL_BODY}>
+        {confirming ? (
+          <Confirm
+            question={confirmDelete(league.name)}
+            yes={confirmDeleteWords.yes}
+            no={confirmDeleteWords.no}
+            busy={busy}
+            onYes={() => void deleteIt()}
+            onNo={() => setConfirming(false)}
+          />
+        ) : (
+          <>
+            <p>{deleteLeagueHint}</p>
+            <button type="button" onClick={() => setConfirming(true)} className="secondary-action self-start">
               {deleteLeagueWords}
             </button>
-          )}
-          <Problem problem={problem} />
-        </div>
-      </td>
-    </tr>
+          </>
+        )}
+        <Problem problem={problem} />
+      </div>
+    </Panel>
   );
 }
 
@@ -53,7 +58,7 @@ export function DeletedLeagueStrip({
 }: {
   league: LeagueSummary;
   deletesAt: number;
-  actions: DeletionActions;
+  actions: Pick<LeaguesSeam, "undoDeletion">;
 }) {
   const { busy, problem, run } = useChange();
   return (

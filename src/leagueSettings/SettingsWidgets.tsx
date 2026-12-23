@@ -5,7 +5,6 @@ import { nextByDeadlines } from "../../convex/gameweeks/nextGameweek";
 import { snakeOrder } from "../../convex/draft/snakeOrder";
 import { DRAFT_PATH, TRADES_PATH } from "../frame/menu";
 import { offerLink } from "../trades/paths";
-import { gameweeksPath } from "../gameweeks/paths";
 import { gameweekShort, whenWords } from "../shared/when/words";
 import { noFigureWords, notSetWords } from "../shared/words";
 import { useNowEachMinute } from "../shared/useMinute";
@@ -47,14 +46,14 @@ export const GAMEWEEKS_SHOWN = 7;
 
 /** The league's next gameweeks from the first not begun (the season's last ones once every one
  *  has), the scoring start marked in cyan, a ticked gameweek before it scoring nothing and an
- *  unticked one muted; Edit › opens the Gameweeks screen, offered only to those who run the league
+ *  unticked one muted; Edit › opens the Gameweeks screen at `editPath`, offered only to those who run the league
  *  (`editable`), as only they can open it (S03.12). */
-export function GameweeksWidget({ leagueId, seam, editable }: { leagueId: Id<"leagues">; seam: LeagueSettingsSeam; editable: boolean }) {
+export function GameweeksWidget({ leagueId, seam, editable, editPath }: { leagueId: Id<"leagues">; seam: LeagueSettingsSeam; editable: boolean; editPath: string }) {
   const gameweeks = seam.useGameweeks(leagueId);
   const scoring = seam.useScoringStart(leagueId);
   const now = useNowEachMinute();
   const aside = editable && (
-    <Link to={gameweeksPath(leagueId)} className="inline-flex min-h-tap min-w-tap items-center justify-end lg:min-h-0 lg:min-w-0">
+    <Link to={editPath} className="inline-flex min-h-tap min-w-tap items-center justify-end lg:min-h-0 lg:min-w-0">
       {editGameweeksWords}
     </Link>
   );

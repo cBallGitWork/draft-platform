@@ -1,8 +1,10 @@
+import type { ReactNode } from "react";
 import { FIRST_RUN_TIME } from "../../convex/rules/firstRules";
 import { WAIVER_ORDERS, WEEKDAYS, type WaiverRules } from "../../convex/rules/leagueRulesShape";
 import { waiverOrderWords } from "../myTeam/claims/words";
 import { Choice } from "../ui/Choice";
-import { PANEL_BODY, Panel } from "../ui/Panel";
+import { Panel } from "../ui/Panel";
+import { SETTING_ROWS, SettingRow } from "../ui/SettingRow";
 import {
   addRunWords,
   removeRunLabel,
@@ -36,61 +38,61 @@ function newRun(runs: readonly Run[]): Run {
   return { day, ...FIRST_RUN_TIME };
 }
 
-export function WaiversPanel({ waivers, edit }: { waivers: WaiverRules; edit: (waivers: WaiverRules) => void }) {
+export function WaiversPanel({ waivers, edit, bar }: { waivers: WaiverRules; edit: (waivers: WaiverRules) => void; bar: ReactNode }) {
   const setRun = (index: number, run: Run) => edit({ ...waivers, runs: waivers.runs.map((each, at) => (at === index ? run : each)) });
   return (
     <Panel title={waiversTitle}>
-      <div className={PANEL_BODY}>
-        <Choice label={waiverOrderLabel} name={WAIVER_ORDER_CHOICE} options={WAIVER_ORDERS} words={waiverOrderWords} chosen={waivers.order} onChoose={(order) => edit({ ...waivers, order })} />
-        <p className="text-muted">{waiverOrderHint}</p>
-        <span className="text-soft">{runsLabel}</span>
-        {waivers.runs.map((run, index) => {
-          const number = index + 1;
-          // A time not on the half hour, saved before, stays offered so the row shows it.
-          const times = HALF_HOURS.some((time) => timeKey(time) === timeKey(run)) ? HALF_HOURS : [...HALF_HOURS, { hour: run.hour, minute: run.minute }];
-          return (
-            <div key={index} className="flex flex-wrap items-center gap-2">
-              <select aria-label={runDayLabel(number)} className="text-box" value={run.day} onChange={(event) => setRun(index, { ...run, day: event.target.value as Run["day"] })}>
-                {WEEKDAYS.map((day) => (
-                  <option key={day} value={day}>
-                    {weekdayNames[day]}
-                  </option>
-                ))}
-              </select>
-              <select
-                aria-label={runTimeLabel(number)}
-                className="text-box"
-                value={timeKey(run)}
-                onChange={(event) => {
-                  const [hour, minute] = event.target.value.split(":").map(Number);
-                  setRun(index, { ...run, hour, minute });
-                }}
-              >
-                {times.map((time) => (
-                  <option key={timeKey(time)} value={timeKey(time)}>
-                    {runTimeWords(time.hour, time.minute)}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                className="secondary-action"
-                aria-label={removeRunLabel(number)}
-                disabled={waivers.runs.length === 1}
-                onClick={() => edit({ ...waivers, runs: waivers.runs.filter((_, at) => at !== index) })}
-              >
-                {removeRunWords}
-              </button>
-            </div>
-          );
-        })}
-        <p>
+      <div className={SETTING_ROWS}>
+        <SettingRow label={waiverOrderLabel} hint={waiverOrderHint}>
+          <Choice label={waiverOrderLabel} labelShown={false} name={WAIVER_ORDER_CHOICE} options={WAIVER_ORDERS} words={waiverOrderWords} chosen={waivers.order} onChoose={(order) => edit({ ...waivers, order })} />
+        </SettingRow>
+        <SettingRow label={runsLabel} hint={runsHint}>
+          {waivers.runs.map((run, index) => {
+            const number = index + 1;
+            // A time not on the half hour, saved before, stays offered so the row shows it.
+            const times = HALF_HOURS.some((time) => timeKey(time) === timeKey(run)) ? HALF_HOURS : [...HALF_HOURS, { hour: run.hour, minute: run.minute }];
+            return (
+              <div key={index} className="flex flex-wrap items-center gap-2">
+                <select aria-label={runDayLabel(number)} className="text-box" value={run.day} onChange={(event) => setRun(index, { ...run, day: event.target.value as Run["day"] })}>
+                  {WEEKDAYS.map((day) => (
+                    <option key={day} value={day}>
+                      {weekdayNames[day]}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  aria-label={runTimeLabel(number)}
+                  className="text-box"
+                  value={timeKey(run)}
+                  onChange={(event) => {
+                    const [hour, minute] = event.target.value.split(":").map(Number);
+                    setRun(index, { ...run, hour, minute });
+                  }}
+                >
+                  {times.map((time) => (
+                    <option key={timeKey(time)} value={timeKey(time)}>
+                      {runTimeWords(time.hour, time.minute)}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className="secondary-action"
+                  aria-label={removeRunLabel(number)}
+                  disabled={waivers.runs.length === 1}
+                  onClick={() => edit({ ...waivers, runs: waivers.runs.filter((_, at) => at !== index) })}
+                >
+                  {removeRunWords}
+                </button>
+              </div>
+            );
+          })}
           <button type="button" className="secondary-action" onClick={() => edit({ ...waivers, runs: [...waivers.runs, newRun(waivers.runs)] })}>
             {addRunWords}
           </button>
-        </p>
-        <p className="text-muted">{runsHint}</p>
+        </SettingRow>
       </div>
+      {bar}
     </Panel>
   );
 }
