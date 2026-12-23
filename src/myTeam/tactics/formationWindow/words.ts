@@ -1,6 +1,8 @@
 // What the formation window says (the approved formation window), in one place for Craig to change
 // in the pull request.
 
+import { capitalised } from "../../../../convex/shared/moments";
+
 export { cancelWords } from "../../../shared/controls/words";
 export { inUseWords, savePresetWords } from "../words";
 
@@ -57,6 +59,7 @@ export const subtitlePlaceholder = (name: string) => `${name}'s subtitle: ${toCo
 export const descriptionPlaceholder = (name: string) => `What ${name} does: ${toComeWords}`;
 export const gainsPlaceholder = `What this formation gains: ${toComeWords}`;
 export const losesPlaceholder = `What this formation loses: ${toComeWords}`;
+/** What each of those boxes writes inside, its head beside it saying of what. */
+export const boxToComeWords = capitalised(toComeWords);
 export const modernPlaceholder = `Modern sides: ${toComeWords}`;
-export const unlocksPlaceholder = `This formation's team instructions: ${toComeWords}`;
 export const costsPlaceholder = `What this formation costs: ${toComeWords}`;

@@ -2,7 +2,6 @@ import { useId } from "react";
 import type { Id } from "../../../../convex/_generated/dataModel";
 import { positionOfSlot } from "../../../../convex/lineup/pitch";
 import { everyRoleOf, roleIn, rolesFor, starterLabelOf, takesRole } from "../../../../convex/lineup/roles";
-import { shownPosition } from "../../../../convex/positions/positionTables";
 import { playerCardPath } from "../../../playerCard/paths";
 import { playerCardWords } from "../../../shared/words";
 import { MoreLink } from "../../../ui/MoreLink";
@@ -17,31 +16,35 @@ import type { SeasonOf } from "../SelectionTable";
 import { Figure, NextMatches, StatusLine } from "../../SquadCells";
 import { LastGameweekBlock } from "../../LastGameweekBlock";
 import type { LastGameweek } from "../../seam";
+import type { OpenTactics } from "../seam";
+import { gameweekShort } from "../../../shared/when/words";
 import {
   benchWhereWords,
+  blankWeekWords,
   closeSelectedLabel,
   downLabel,
   downWords,
   lastFiveHead,
   lastFivePlaceholder,
   lastShort,
-  nextThreeHead,
   nowWords,
   playerCardLabel,
   playsHead,
   pointsHead,
-  pointsPerActionHead,
-  pointsPerActionPlaceholder,
   rolesHead,
+  roleStatsWords,
   seasonShort,
-  startingWhereWords,
-  teamTacticLinePlaceholder,
+  teamInstructionsPlaceholder,
   upLabel,
   upWords,
 } from "../words";
 
 /** How many of his gameweeks in the role the panel shows. */
 const GAMEWEEKS_BACK = 5;
+const FACTS = "grid grid-cols-facts items-center gap-x-3 gap-y-2 px-3 py-2";
+/** How many of his club's gameweeks after the one being set the panel shows: the Selection table's
+ *  Next has that one. */
+const GAMEWEEKS_AHEAD = 2;
 
 /** Up and Down: the secondary action, desk-sized; either greys at its end of the bench. */
 const PANEL_ACTION = "secondary-action lg:min-h-0 lg:py-1";
@@ -51,9 +54,10 @@ const BENCH_ORDER_ACTION = `${PANEL_ACTION} disabled:border-muted disabled:text-
 type PanelPlace = NonNullable<ReturnType<typeof placeOf>>;
 
 /** The selected player's panel, on top of the right-hand column (plate.md, Tables and panels; the
- *  approved Tactics picture, selected): where he stands, his status, the roles his slot offers (a
- *  bench player's, his main position's) with the one he plays marked, the team tactic's line for
- *  him, his positions, his next fixtures, his points, his Last GW block (S12.44), and what can be done to him: Up and
+ *  approved Tactics picture, selected): his club, his status, the roles his slot offers (a bench
+ *  player's, his main position's) with what each rewards and costs and the one he plays marked, the
+ *  team instructions' line for him, his positions, the two gameweeks after this one, his Last GW
+ *  block (S12.44), and what can be done to him: Up and
  *  Down on the bench, and his player card. The tap that opened it picked him up, so there is no
  *  Move (S12.44); the cross puts him down and closes it. Data not held yet is its
  *  placeholder (plate.md, Marks). */
@@ -62,6 +66,8 @@ export function TacticsPlayerPanel({
   player,
   place,
   season,
+  roleStats,
+  gameweek,
   lastGameweek,
   onClose,
   onBenchAt,
@@ -70,6 +76,9 @@ export function TacticsPlayerPanel({
   player: SquadMember;
   place: PanelPlace;
   season: SeasonOf;
+  roleStats: OpenTactics["roleStats"];
+  /** The gameweek being set. */
+  gameweek: number;
   lastGameweek: LastGameweek | undefined;
   onClose(): void;
   onBenchAt(playerCode: number, index: number, pressed: "up" | "down"): void;
@@ -83,7 +92,9 @@ export function TacticsPlayerPanel({
     slot === null ? [] : "starter" in place ? rolesFor(slot, place.formation, player.positions) : everyRoleOf(slot).filter(({ key }) => takesRole(player.positions, key));
   const playing = starter === null ? null : roleIn(starter, starter.role).key;
   const row = season?.get(player.playerCode);
-  const where = "starter" in place ? startingWhereWords(player.clubShortName, shownPosition(starterLabelOf(place.starter))) : benchWhereWords(player.clubShortName, place.benchIndex);
+  const where = "starter" in place ? player.clubShortName : benchWhereWords(player.clubShortName, place.benchIndex);
+  const schedule = row?.schedule ?? [];
+  const ahead = [...new Set(schedule.map((match) => match.gameweek))].filter((each) => each > gameweek).slice(0, GAMEWEEKS_AHEAD);
   return (
     <section aria-labelledby={titleId} className="bg-panel">
       <div className="flex items-center gap-2 bg-plate py-1 pl-3 shadow-bevel-plate">
@@ -96,10 +107,7 @@ export function TacticsPlayerPanel({
       <StatusLine player={player} />
       {label !== null && slot !== null && (
         <>
-          <div className="flex justify-between bg-head px-3 font-semibold text-ground">
-            <span>{rolesHead(label)}</span>
-            <span>{pointsPerActionHead}</span>
-          </div>
+          <h3 className="bg-head px-3 font-semibold text-ground">{rolesHead(label)}</h3>
           <ul>
             {roles.map((role) => (
               <li key={role.key} aria-current={role.key === playing || undefined} className={`${PANEL_LIST_ROW} aria-current:bg-name-plate aria-current:shadow-current-edge`}>
@@ -110,30 +118,42 @@ export function TacticsPlayerPanel({
                     <StarRating stars={starsIn(slot, role.key, player.stars)} subject={role.name} />
                   </span>
                 </span>
-                <Placeholder label={pointsPerActionPlaceholder(role.name)} className="h-5 w-full" />
+                <span>{roleStatsWords(roleStats.find((each) => each.role === role.key) ?? { rewards: role.rewards, punishes: role.costs })}</span>
               </li>
             ))}
           </ul>
         </>
       )}
       <p className="border-b border-panel-rule px-3 py-2">
-        <Placeholder label={teamTacticLinePlaceholder} className="h-5 w-full" />
+        <Placeholder label={teamInstructionsPlaceholder} written={teamInstructionsPlaceholder} className="" />
       </p>
-      <dl className="grid grid-cols-facts items-center gap-x-3 gap-y-2 px-3 py-2">
+      <dl className={FACTS}>
         <dt className="text-muted">{playsHead}</dt>
         <dd className="flex gap-1">
           <PositionChips positions={player.positions} />
         </dd>
-        <dt className="text-muted">{nextThreeHead}</dt>
-        <dd>{row !== undefined && <NextMatches matches={row.nextFixtures} />}</dd>
+      </dl>
+      {row !== undefined && (
+        <ul className="grid auto-cols-fr grid-flow-col gap-px px-3">
+          {[gameweek, ...ahead].map((each) => (
+            // This gameweek's is the Selection table's Next, which a phone leaves out.
+            <li key={each} className={each === gameweek ? "lg:hidden" : undefined}>
+              <span className="text-muted">{gameweekShort(each)}</span>
+              <NextMatches matches={schedule.filter((match) => match.gameweek === each)} none={blankWeekWords} />
+            </li>
+          ))}
+        </ul>
+      )}
+      <dl className={FACTS}>
         <dt className="text-muted">{lastFiveHead}</dt>
         <dd className="grid grid-cols-5 gap-1">
           {Array.from({ length: GAMEWEEKS_BACK }, (_, index) => (
             <Placeholder key={index} label={lastFivePlaceholder} className="h-5" />
           ))}
         </dd>
-        <dt className="text-muted">{pointsHead}</dt>
-        <dd className="flex gap-3">
+        {/* On the desk the Selection table has them. */}
+        <dt className="text-muted lg:hidden">{pointsHead}</dt>
+        <dd className="flex gap-3 lg:hidden">
           <span>
             {lastShort} <Figure points={row?.lastGameweekPoints} />
           </span>

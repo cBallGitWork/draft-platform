@@ -21,6 +21,9 @@ import { NO_DATA } from "../../../convex/stars/starsShape";
 import type { Position } from "../../../convex/positions/positionTables";
 import { movedToFullBack } from "../../support/convex/positionStarts.harness";
 import { holdSiteScoring } from "../../support/convex/siteScoring.harness";
+import { DEFAULT_ROLES } from "../../../convex/lineup/roles";
+import { categoryName } from "../../../convex/scoring/categories";
+import { FIRST_SCORING_WITH_ROLES } from "../../../convex/scoring/draftedRoleAdjustments";
 import { FIRST_RUNS } from "../../../convex/scoring/draftedRoleRuns";
 import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
 import { tacticsOf } from "../../support/convex/screenReads.harness";
@@ -31,6 +34,7 @@ import { tacticsOf } from "../../support/convex/screenReads.harness";
 
 /** A player with no counted match yet: "—" for every role his positions play (#11). */
 const noStarsYet = (positions: readonly Position[]) => ratedRoles(positions).map(({ area, role }) => ({ area, role, stars: NO_DATA }));
+const POACHER = DEFAULT_ROLES.ST.find(({ key }) => key === "poacher")!;
 const CLUB = { code: 1, name: "Arsenal", shortName: "ARS" };
 
 let t: TestConvex;
@@ -76,6 +80,19 @@ describe("the lineup to set", () => {
     await t.run((ctx) => holdSiteScoring(ctx, { scoring: { ...FIRST_SCORING, runs: [...FIRST_RUNS] }, kind: "fix" }));
     const after = await tacticsAs(ANN);
     expect(after.kind === "open" && after.runs).toEqual(FIRST_RUNS);
+  });
+
+  test("says what each role rewards and costs as that set names its stats, the role's own words while it scores none", async () => {
+    const poacherIn = async () => {
+      const tactics = await tacticsAs(ANN);
+      if (tactics.kind !== "open") throw new Error("expected an open gameweek");
+      return tactics.roleStats.find(({ role }) => role === POACHER.key);
+    };
+    expect(await poacherIn()).toEqual({ role: POACHER.key, rewards: [...POACHER.rewards], punishes: [...POACHER.costs] });
+    await t.run((ctx) => holdSiteScoring(ctx, { scoring: FIRST_SCORING_WITH_ROLES, kind: "fix" }));
+    const scored = FIRST_SCORING_WITH_ROLES.roles!.find(({ role }) => role === POACHER.key)!;
+    const namesOf = (parts: readonly { stat: string }[]) => parts.map(({ stat }) => categoryName(stat, FIRST_SCORING_WITH_ROLES.ownStats));
+    expect(await poacherIn()).toEqual({ role: POACHER.key, rewards: namesOf(scored.bonus.parts), punishes: namesOf(scored.cost.parts) });
   });
 
   test("keeps a squad player the football sync doesn't hold, saying so in place of his name (#323)", async () => {

@@ -19,7 +19,7 @@ import {
   savePresetLine,
   savePresetWords,
   subtitlePlaceholder,
-  unlocksPlaceholder,
+  unlocksHead,
   WINDOW_TITLE,
   YOUR_PRESETS,
   yourPresetsLine,
@@ -114,17 +114,17 @@ describe("the formation window", () => {
     expect(window.getByRole("img", { name: losesPlaceholder })).toBeTruthy();
   });
 
-  it("shows Instructions and Costs as placeholders that never say team instructions are still to be built (#1776)", async () => {
+  it("names the two team instructions he'd play on, and shows Costs as a placeholder that never says they are still to be built (#1776)", async () => {
     const window = await opened();
-    for (const words of [unlocksPlaceholder, costsPlaceholder]) {
-      const mark = window.getByRole("img", { name: words });
-      expect(mark.getAttribute("title")).toBe(words);
-      expect(words).not.toMatch(/built/);
-    }
+    const instructions = window.getByText(unlocksHead).nextElementSibling!;
+    expect([...instructions.children].map((line) => line.textContent)).toEqual(["Play out from the back", "Keep it tight early"]);
+    const mark = window.getByRole("img", { name: costsPlaceholder });
+    expect(mark.getAttribute("title")).toBe(costsPlaceholder);
+    expect(costsPlaceholder).not.toMatch(/built/);
   });
 
   it("says each placeholder is to come, as the approved picture does (#3331)", () => {
-    for (const words of [subtitlePlaceholder("4-4-2"), descriptionPlaceholder("4-4-2"), gainsPlaceholder, losesPlaceholder, modernPlaceholder, unlocksPlaceholder, costsPlaceholder, seasonStatsPlaceholder]) {
+    for (const words of [subtitlePlaceholder("4-4-2"), descriptionPlaceholder("4-4-2"), gainsPlaceholder, losesPlaceholder, modernPlaceholder, costsPlaceholder, seasonStatsPlaceholder]) {
       expect(words).toMatch(/: to come$/);
     }
   });

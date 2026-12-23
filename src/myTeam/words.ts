@@ -35,6 +35,10 @@ export { difficultyNotRatedWords, nextFixtureShort } from "../shared/match/words
 /** A match's hover: "Chelsea, at home, Sat 5 Sep, 3pm". */
 export const nextFixtureLong = (opponent: string, home: boolean, kickoff: string) => `${opponent}, ${home ? "at home" : "away"}, ${kickoff}`;
 export const noNextFixtureWords = "No match with a kick-off time yet.";
+/** Where his club has none in the gameweek a cell is for. */
+export const blankWeekWords = "No match this gameweek";
+/** A points column's hover, naming the gameweek. */
+export const lastGameweekLong = (gameweek: number) => `Points in gameweek ${gameweek}`;
 /** A match whose kickoff time FPL hasn't set yet, in its hover. */
 export const noKickoffWords = "kick-off time not set";
 /** A points cell with no figure: none of his matches is priced yet. */

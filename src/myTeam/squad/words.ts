@@ -35,7 +35,7 @@ export const scheduleTableLabel = (teamName: string) => `${teamName}'s schedule`
 /** A gameweek's head: "GW10", named in full in its tooltip. */
 export const scheduleGameweekWords = (gameweek: number) => ({ short: gameweekShort(gameweek), long: gameweekWords(gameweek) });
 /** A blank week's cell: his club has no match in it. */
-export const blankWeekWords = "No match this gameweek";
+export { blankWeekWords } from "../words";
 export const noScheduleWords = "No matches left. The season is over.";
 
 /** The Rules view (#1006): one row per limit, each naming the players it counts. */
@@ -76,8 +76,7 @@ export const squadColumns = {
   redCards: statColumns.redCards,
   next: { short: nextMatchesShort, long: nextMatchesLong },
 } as const;
-/** The Last column's hover, naming the gameweek. */
-export const lastGameweekLong = (gameweek: number) => `Points in gameweek ${gameweek}`;
+export { lastGameweekLong } from "../words";
 /** A row's button, which opens his season panel. */
 export const openPanelLabel = (name: string) => `${name}'s season`;
 /** A bench player's row says so to screen readers, as his muted name says it on screen. */

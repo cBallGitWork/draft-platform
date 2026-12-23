@@ -6,7 +6,7 @@
 // none. A role card prices made-up last matches as the server does (roleCardShape.ts).
 
 import { useMemo, useSyncExternalStore } from "react";
-import { cardRolesOf, pricedMatch } from "../../../convex/lineup/roleCardShape";
+import { cardRolesOf, pricedMatch, roleStatsIn } from "../../../convex/lineup/roleCardShape";
 import { FIRST_SCORING_WITH_ROLES } from "../../../convex/scoring/draftedRoleAdjustments";
 import { FIRST_RUNS } from "../../../convex/scoring/draftedRoleRuns";
 import { lineupProblems, NOT_CLASSIC } from "../../../convex/lineup/lineup";
@@ -144,6 +144,7 @@ const tacticsWith = ({ starters, bench, classicFormation, instructions: picked }
   },
   mode: previewGameMode,
   runs: [...FIRST_RUNS],
+  roleStats: roleStatsIn(FIRST_SCORING_WITH_ROLES),
 });
 
 /** The first lineup, each starter in his cell, then the bench: the matchup's preview plays it. */

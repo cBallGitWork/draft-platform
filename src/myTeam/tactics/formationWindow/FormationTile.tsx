@@ -45,7 +45,7 @@ export function FormationTile({
       aria-label={shape.name}
       aria-checked={checked}
       onClick={onPick}
-      className="grid min-h-tile grid-cols-dated-row items-start gap-3 p-2 text-left shadow-bevel-panel aria-checked:bg-plate aria-checked:outline-2 aria-checked:outline-derived"
+      className="grid min-h-formation-tile grid-cols-dated-row items-start gap-3 p-2 text-left shadow-bevel-panel aria-checked:bg-plate aria-checked:outline-2 aria-checked:outline-derived"
     >
       <span aria-hidden="true" style={CELL_GRID} className="grid h-18 w-12 border border-pitch-line bg-pitch-stripe">
         {cellsDrawn((cell) => (

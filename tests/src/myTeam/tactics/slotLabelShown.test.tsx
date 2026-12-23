@@ -33,8 +33,7 @@ describe.each([
     await openedPitch(tenOn(role));
     await openPanel(TEN);
     const panel = screen.getByRole("region", { name: TEN.name });
-    expect(within(panel).getByText(rolesHead(label))).toBeTruthy();
-    expect(within(panel).getByRole("heading").nextElementSibling?.textContent).toMatch(new RegExp(`\\b${label}$`));
+    expect(within(panel).getByRole("heading", { name: rolesHead(label) })).toBeTruthy();
   });
 
   it(`reads ${label} on his role card`, async () => {

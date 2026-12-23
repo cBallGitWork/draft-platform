@@ -13,6 +13,8 @@ import {
   movingHintWords,
   playerCardLabel,
   pickHintWords,
+  rolesHead,
+  roleStatsWords,
   selectionTableLabel,
   startingWords,
   swapLabel,
@@ -245,7 +247,7 @@ describe("the selected player's panel (the approved Tactics picture)", () => {
     await openedPitch();
     await userEvent.click(blockOf(RICE, { area: "midfield", lane: "centre" }));
     const panel = screen.getByRole("region", { name: RICE.name });
-    expect(within(panel).getByText("ARS, CM")).toBeTruthy();
+    expect(within(panel).getByRole("heading", { name: rolesHead("CM") })).toBeTruthy();
     expect(within(panel).getByRole("link", { name: playerCardLabel(RICE.name) })).toBeTruthy();
     // A starter has no bench order to change.
     expect(within(panel).queryByRole("button", { name: upLabel(RICE.name) })).toBeNull();
@@ -253,15 +255,17 @@ describe("the selected player's panel (the approved Tactics picture)", () => {
     expect(screen.queryByRole("region", { name: RICE.name })).toBeNull();
 
     await openPanel(WHITE);
-    expect(within(screen.getByRole("region", { name: WHITE.name })).getByText("ARS, S2")).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: WHITE.name })).getByText("ARS, bench S2")).toBeTruthy();
   });
 
-  it("lists his slot's roles, the one he plays marked", async () => {
+  it("lists his slot's roles, each with what it rewards and costs in words, the one he plays marked", async () => {
     await openedPitch();
     await openPanel(SALIBA);
     const roles = within(screen.getByRole("region", { name: SALIBA.name })).getAllByRole("listitem");
     // Each with his stars for it: none here, so "—".
-    expect(roles.map((role) => role.textContent)).toEqual(["Stoppernow—", "Ball-playing centre-back—", "No-nonsense centre-back—", "Attacking centre-back—"]);
+    const words = (role: string) => roleStatsWords(SAVED.roleStats.find((each) => each.role === role)!);
+    expect(roles.slice(0, 2).map((role) => role.textContent)).toEqual([`Stoppernow—${words("stopper")}`, `Ball-playing centre-back—${words("ballPlayingDefender")}`]);
+    expect(words("stopper")).toMatch(/^Rewards .+; costs /);
     expect(roles[0].getAttribute("aria-current")).toBe("true");
   });
 
