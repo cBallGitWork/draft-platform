@@ -1,6 +1,6 @@
 // A real club's page under Football (#1936; spec/18, Club pages): its name links to it wherever it
-// shows, its mark doesn't (`S18.6`); its header has its table place, last five results and next
-// match as an opponent card (`S18.7`); its Fixtures tab lists its season's matches, each opening its
+// shows, its mark doesn't (`S18.6`); its title plate has its table place, points, last five results,
+// ground and manager, and its next match is an opponent card beside its squad (`S18.7`); its Fixtures tab lists its season's matches, each opening its
 // match page, with no difficulty colours (`S18.9`). The Squad tab and the top scorers (#1937) are in
 // clubSquad.test.tsx.
 
@@ -14,18 +14,21 @@ import { playerCardPath } from "../../../src/playerCard/paths";
 import { clubPath, matchPath } from "../../../src/premierLeague/paths";
 import type { ClubPageData, ClubPageFixture } from "../../../src/premierLeague/seam";
 import {
-  CLUB_DETAIL_HEADS,
-  CLUB_TITLE,
   clubTabWords,
   daysAwayWords,
   detailNotHeldLabel,
+  dayWords,
   kickoffDayWords,
+  kickoffWords,
   MATCH_TITLE,
   NEXT_MATCH_TITLE,
   noClubWords,
   noNextMatchWords,
+  pointsShortWords,
+  PREMIER_LEAGUE_TITLE,
   scoreWords,
   TABLE_TITLE,
+  toBeConfirmed,
 } from "../../../src/premierLeague/words";
 import { ARSENAL, CHELSEA, FOREST, plMatch, SPURS, standingsRow, type PremierLeagueData } from "../../support/src/premierLeague.harness";
 import { HELD, SAKA } from "../../support/src/playerCardScreen.harness";
@@ -50,6 +53,7 @@ const inThreeDays = new Date(Date.now() + 3 * DAY_MS).setHours(12, 0, 0, 0);
 const arsenal: ClubPageData = {
   club: ARSENAL,
   position: 1,
+  points: 20,
   form: ["won", "drawn"],
   next: { ...arsenalMatch(30, 3, false, SPURS, inThreeDays), kickoff: inThreeDays, opponentPosition: 4, opponentForm: ["lost"] },
   fixtures: [
@@ -121,7 +125,8 @@ describe("reaching it", () => {
 describe("the header", () => {
   it("has the club's table place and form, and its next match as an opponent card", async () => {
     openClub({ club: arsenal });
-    expect(await screen.findByText("1st")).toBeTruthy();
+    const plate = (await screen.findByRole("heading", { level: 1, name: ARSENAL.name })).parentElement!;
+    expect(within(plate).getByText("1st").parentElement!.textContent).toBe(`1st ${PREMIER_LEAGUE_TITLE}, 20 ${pointsShortWords}`);
     expect(screen.getAllByRole("img", { name: formLabel(["won", "drawn"]) })).toHaveLength(1);
 
     const card = screen.getByRole("region", { name: NEXT_MATCH_TITLE });
@@ -130,7 +135,7 @@ describe("the header", () => {
     expect(within(card).getByRole("img", { name: formLabel(["lost"]) })).toBeTruthy();
     expect(within(card).getByRole("link", { name: kickoffDayWords(inThreeDays) }).getAttribute("href")).toBe(matchPath(30));
     expect(within(card).getByText(daysAwayWords(inThreeDays, Date.now()))).toBeTruthy();
-    expect(daysAwayWords(inThreeDays, Date.now())).toBe("In 3 days");
+    expect(daysAwayWords(inThreeDays, Date.now())).toBe("in 3 days");
   });
 
   it("says so when the club has no match to come", async () => {
@@ -140,17 +145,15 @@ describe("the header", () => {
 
   it("names the club's stadium, its capacity and its manager (#1938)", async () => {
     openClub({ club: { ...arsenal, club: { ...ARSENAL, stadium: "Emirates Stadium", capacity: 60704, manager: "Mikel Arteta" } } });
-    const header = await screen.findByRole("region", { name: CLUB_TITLE });
-    const facts = within(header).getAllByRole("definition").map((cell) => cell.previousElementSibling?.textContent + ": " + cell.textContent);
-    expect(facts).toEqual(expect.arrayContaining(["Stadium: Emirates Stadium", "Capacity: 60,704", "Manager: Mikel Arteta"]));
+    const page = await screen.findByRole("region", { name: ARSENAL.name });
+    expect(within(page).getByText("Mikel Arteta").parentElement!.textContent).toBe("Emirates Stadium, 60,704. Manager: Mikel Arteta");
   });
 
   it("greys each detail the feed hasn't sent in its place, never dropping it", async () => {
     openClub({ club: { ...arsenal, club: { ...ARSENAL, stadium: "Emirates Stadium" } } });
-    const header = await screen.findByRole("region", { name: CLUB_TITLE });
-    expect(within(header).getByText("Emirates Stadium")).toBeTruthy();
+    const header = await screen.findByRole("region", { name: ARSENAL.name });
+    expect(within(header).getByText(/^Emirates Stadium/)).toBeTruthy();
     for (const detail of ["capacity", "manager"] as const) {
-      expect(within(header).getByText(CLUB_DETAIL_HEADS[detail])).toBeTruthy();
       expect(within(header).getByRole("img", { name: detailNotHeldLabel(detail) })).toBeTruthy();
     }
     expect(within(header).queryByRole("img", { name: detailNotHeldLabel("stadium") })).toBeNull();
@@ -166,10 +169,19 @@ describe("the Fixtures tab", () => {
       .slice(1)
       .map((row) => [...row.children].map((cell) => cell.textContent));
     expect(lines).toEqual([
-      ["GW1", `${CHELSEA.name}${CHELSEA.shortName} (H)`, `W${scoreWords(2, 1)}`],
-      ["GW2", `${FOREST.name}${FOREST.shortName} (A)`, `D${scoreWords(1, 1)}`],
-      ["GW3", `${SPURS.name}${SPURS.shortName} (A)`, kickoffDayWords(inThreeDays)],
+      ["GW1", dayWords(lastWeek), `${CHELSEA.name}${CHELSEA.shortName}`, "H", `W${scoreWords(2, 1)}`],
+      ["GW2", dayWords(lastWeek + HOUR_MS), `${FOREST.name}${FOREST.shortName}`, "A", `D${scoreWords(1, 1)}`],
+      ["GW3", dayWords(inThreeDays), `${SPURS.name}${SPURS.shortName}`, "A", `${kickoffWords(inThreeDays)}, in 3 days`],
     ]);
+    // The next match is the one lit.
+    expect(within(fixtures).getAllByRole("row").filter((row) => row.getAttribute("aria-current") === "true").map((row) => row.firstElementChild!.textContent)).toEqual(["GW3"]);
+  });
+
+  it("says a match with no date yet is to be confirmed, still opening its match page", async () => {
+    openClub({ club: { ...arsenal, next: null, fixtures: [{ ...arsenalMatch(50, 5, true, CHELSEA, 0), kickoff: null }] } });
+    const [, row] = within(await showFixtures()).getAllByRole("row");
+    expect([...row.children].map((cell) => cell.textContent)).toEqual(["GW5", toBeConfirmed.short, `${CHELSEA.name}${CHELSEA.shortName}`, "H", toBeConfirmed.short]);
+    expect(row.lastElementChild!.querySelector("a")!.getAttribute("href")).toBe(matchPath(50));
   });
 
   it("gives an away win the club's goals first, and its link names the match home side first", async () => {

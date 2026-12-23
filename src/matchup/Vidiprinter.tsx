@@ -4,9 +4,9 @@ import type { Id } from "../../convex/_generated/dataModel";
 import type { HomeCommentary, MatchupCommentary, NamedMan, TeamsCommentary } from "../../convex/matchup/matchupShape";
 import type { TermEntry } from "../guide/paths";
 import { playerCardOnMatch } from "../playerCard/paths";
+import { listSeparator } from "../shared/words";
 import { GuideTerm } from "../ui/GuideTerm";
 import { Panel, PanelNote, Status } from "../ui/Panel";
-import { listSeparator } from "../shared/words";
 import { columnHeadWords, commentaryColumnWords, commentaryDelayedWords, fullTimeMen, markedLineLabel, minuteColumnWords, pointsByMan, splitMinute, unreadCommentaryWords, withWorthAfter } from "./words";
 
 /** The matchup's columns: each side's team name, team then opponent, as its lines' `columns` are,
@@ -26,8 +26,8 @@ export const FILLS_PANEL = "lg:max-h-none lg:min-h-0 lg:flex-1";
  *  each line's minute its own column and each team its own column of what a line is worth to its
  *  men, bench included (spec/10; #2856), under a head row, each man's points after his name too, and
  *  marks the tapped man's lines with the current one's cyan edge (the approved picture; #1026); on
- *  the desk it fills the room its column has, and says it is delayed on its plate; league home's and the match page's show what a line is worth to the
- *  men it names, the match page's with `minutes` in their own column and each man's points after his
+ *  the desk it fills the room its column has, and says it is delayed on its plate; league home's and
+ *  the match page's show what a line is worth to the men it names, the match page's with `minutes` in their own column and each man's points after his
  *  name (its approved picture). Each has its own `title` and words for no lines yet; a `heading`
  *  stands on the panel's plate in its title's place (the matchup's tabs, S10.14). */
 export function Vidiprinter({
@@ -116,7 +116,7 @@ function Line({ line, teams, minutes, leagueId }: { line: LineOf; teams: Vidipri
   const marked = teams?.marked != null && "about" in line && line.about.includes(teams.marked.playerCode) ? teams.marked : null;
   // The matchup and the match page give each line's minute its own column; on league home it leads the line.
   const minuteApart = teams !== undefined || minutes;
-  const { minute, rest } = !minuteApart ? { minute: null, rest: line.text } : splitMinute(line.text);
+  const { minute, rest } = minuteApart ? splitMinute(line.text) : { minute: null, rest: line.text };
   return (
     <li className={`flex items-baseline gap-3 border-t border-panel-rule px-3${minuteApart ? " pt-1 pb-0.75" : ""}${marked === null ? "" : " shadow-current-edge"}`}>
       {minute !== null && (

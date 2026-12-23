@@ -76,6 +76,18 @@ test("at full time each club's men show, starters first, each owned man with his
   expect(manOf(page.men, EVERTON_STARTERS[0].playerCode)).toMatchObject({ side: "away", ownerTeamName: BOBS_TEAM });
 });
 
+test("S10.9: each man has the shirt number his player row holds, null where the feed hasn't sent one", async () => {
+  const league = await matchLeague();
+  await fullTimeRecords(league);
+  await league.t.run(async (ctx) => {
+    const row = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", HULL_SCORER)).unique())!;
+    await ctx.db.patch("players", row._id, { clubNumber: 9 });
+  });
+  const { men } = (await matchAs(league, ANN))!;
+  expect(manOf(men, HULL_SCORER).clubNumber).toBe(9);
+  expect(manOf(men, HULL_KEEPER).clubNumber).toBeNull();
+});
+
 // "Yes show the old team as for the current games he's on that team" (Craig, 31 Oct 2026; #561).
 test("a man moved to another team after the deadline names his old team beside the points its locked lineup scores him, which don't move", async () => {
   const league = await matchLeague();

@@ -4,14 +4,15 @@ import { query } from "../_generated/server";
 import { cardLinesIn } from "../positions/playerLines";
 import { positionListFrom } from "../positions/playerPositions";
 import { howPositionsCount } from "../positions/positionSettings";
-import { positionRank, SQUAD_GROUPS, squadGroupOf, type Position, type SquadGroup } from "../positions/positionTables";
+import { SQUAD_GROUPS, squadGroupOf, type SquadGroup } from "../positions/positionTables";
 import { position } from "../schema";
 import { memberOf } from "../shared/leagueAccess";
 import { currentPlayersAt, findClubByCode, isCurrent } from "../shared/players";
 import { MINUTES_STAT, STARTS_STAT } from "../stats/matchRecords";
 import { newestSeasonWithTotals } from "../stats/seasonStats";
 import { lastGameweeksTotals, periodPointsIn, periodPricingOf } from "./period";
-import { onWaiversIn, ownersIn } from "./playersList";
+import { bySquadOrder } from "./clubSquadOrder";
+import { onWaiversIn, ownerTeamsIn } from "./playersList";
 import { currentScoutingPlayersAt, type ScoutingPlayer } from "./scoutingPlayers";
 import { pointsPositions, shownSeasonPoints } from "./shownSeasonPoints";
 
@@ -42,6 +43,10 @@ const squadPlayer = v.object({
   group: v.union(squadGroup, v.null()),
   /** The team in this league that owns him, or null for nobody's. */
   ownerTeamName: v.union(v.string(), v.null()),
+  /** The same team, for his row's link to it. */
+  ownerTeamId: v.union(v.id("teams"), v.null()),
+  /** Whether that team is the viewer's own, whose men the tab lights. */
+  mine: v.boolean(),
   /** He is on the league's waivers: the row says Waivers, not Free agent. */
   onWaivers: v.boolean(),
   /** His season points as his card adds them up in this league, null ("—") with none priced. */
@@ -64,7 +69,7 @@ const clubSquad = v.object({
   /** The season the points are from while they are last season's, by the year it starts; null
    *  while they are this season's (shownSeasonPoints.ts). */
   pointsSeason: v.union(v.number(), v.null()),
-  /** Every current player, by group (no position last), then position, then name. */
+  /** Every current player, in the tab's order (clubSquadOrder.ts). */
   players: v.array(squadPlayer),
   /** The club's top scorers, most points first, at most TOP_SCORERS. */
   topScorers: v.array(topScorer),
@@ -77,13 +82,13 @@ export const ofClub = query({
   args: { leagueId: v.id("leagues"), clubCode: v.number() },
   returns: v.union(clubSquad, v.null()),
   handler: async (ctx, { leagueId, clubCode }): Promise<ClubSquad | null> => {
-    await memberOf(ctx, leagueId);
+    const { team: viewerTeam } = await memberOf(ctx, leagueId);
     const club = await findClubByCode(ctx, clubCode);
     if (club === null || !isCurrent(club)) return null;
     const players = await currentScoutingPlayersAt(ctx, clubCode);
     const flags = new Map(await Promise.all((await currentPlayersAt(ctx, clubCode)).map(async (player) => [player.code, await flagOf(ctx, player)] as const)));
     const codes = players.map(({ code }) => code);
-    const ownerOf = await ownersIn(ctx, leagueId);
+    const ownerOf = await ownerTeamsIn(ctx, leagueId);
     const onWaiversOf = await onWaiversIn(ctx, leagueId, ownerOf);
     const how = await howPositionsCount(ctx, leagueId);
     const { lastSeason, pointsOf } = await shownSeasonPoints(ctx, leagueId, codes);
@@ -102,13 +107,16 @@ export const ofClub = query({
       const pricedAt = pointsPositions(positions, player.positions.starts);
       const line = await lineOf(player.code);
       const totals = player.totals?.season === season ? player.totals.stats : {};
+      const owner = ownerOf.get(player.code);
       return {
         code: player.code,
         name: player.name,
         fullName: player.fullName,
         positions,
         group: squadGroupOf(positions),
-        ownerTeamName: ownerOf.get(player.code) ?? null,
+        ownerTeamName: owner?.name ?? null,
+        ownerTeamId: owner?._id ?? null,
+        mine: owner !== undefined && owner._id === viewerTeam?._id,
         onWaivers: onWaiversOf(player.code) !== null,
         seasonPoints: pointsOf(player.code, pricedAt, line),
         lastGameweeks: pointsIn.map((of) => of(player.code, pricedAt, line)),
@@ -122,19 +130,11 @@ export const ofClub = query({
     return {
       gameweeks: form.gameweeks,
       pointsSeason: lastSeason,
-      players: rows.toSorted(squadOrder),
+      players: rows.toSorted(bySquadOrder),
       topScorers: topScorersOf(rows, (code) => appearancesOf.get(code) ?? 0),
     };
   },
 });
-
-const groupRank = (group: SquadGroup | null) => (group === null ? Object.keys(SQUAD_GROUPS).length : Object.keys(SQUAD_GROUPS).indexOf(group));
-const firstRank = (positions: readonly Position[]) => Math.min(...positions.map(positionRank), positionRank(null));
-
-/** The Squad tab's order: by group, no position last, then by first position, then by name. */
-function squadOrder(one: SquadPlayer, other: SquadPlayer): number {
-  return groupRank(one.group) - groupRank(other.group) || firstRank(one.positions) - firstRank(other.positions) || one.name.localeCompare(other.name);
-}
 
 /** The TOP_SCORERS players with the most season points, a tie going to points per game (Craig, 12
  *  Nov 2026), then to the name, so the order never wavers; a player with none ("—") is left out. */
