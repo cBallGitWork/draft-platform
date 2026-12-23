@@ -31,12 +31,6 @@ const CASES = [
     fixed: "async () => !(await draftIsOver(ctx, leagueId));",
   },
   {
-    helper: "draftIsOver(ctx, leagueId) or isOver(ctx, draft)",
-    path: SERVER,
-    byHand: "async () => draft.started !== undefined && !(await isLive(ctx, draft));",
-    fixed: "async () => await isOver(ctx, draft);",
-  },
-  {
     helper: "byKickoff",
     path: SERVER,
     byHand: "matches.toSorted((one, other) => (one.kickoff ?? Infinity) - (other.kickoff ?? Infinity));",

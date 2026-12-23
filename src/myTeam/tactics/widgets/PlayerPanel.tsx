@@ -6,7 +6,7 @@ import { shownPosition } from "../../../../convex/positions/positionTables";
 import { playerCardPath } from "../../../playerCard/paths";
 import { playerCardWords } from "../../../shared/words";
 import { MoreLink } from "../../../ui/MoreLink";
-import { CloseButton, PANEL_LIST_ROW } from "../../../ui/Panel";
+import { CloseButton } from "../../../ui/Panel";
 import { Placeholder } from "../../../ui/Placeholder";
 import { PositionChips } from "../../../ui/PositionChip";
 import { StarRating } from "../../../ui/StarRating";
@@ -107,7 +107,7 @@ export function TacticsPlayerPanel({
           </div>
           <ul>
             {roles.map((role) => (
-              <li key={role.key} aria-current={role.key === playing || undefined} className={`${PANEL_LIST_ROW} aria-current:bg-name-plate aria-current:shadow-current-edge`}>
+              <li key={role.key} aria-current={role.key === playing || undefined} className="flex flex-col gap-1 border-b border-panel-rule px-3 py-2 aria-current:bg-name-plate aria-current:shadow-current-edge">
                 <span className="flex items-center gap-2">
                   <span className="text-lead font-semibold">{role.name}</span>
                   {role.key === playing && <span className="text-soft">{nowWords}</span>}

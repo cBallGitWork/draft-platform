@@ -1,15 +1,15 @@
 // The lineup tests' shared setup: limits, and a lineup filled from a preset with players who fit.
 
-import { NOT_CLASSIC, type AreaLimit, type Lineup, type PlayerPositions, type RulesInMode } from "../../../convex/lineup/lineup";
+import type { AreaLimit, Lineup, LineupRules, PlayerPositions } from "../../../convex/lineup/lineup";
 import { AREAS, LANES, type Area } from "../../../convex/lineup/pitch";
 import type { Position } from "../../../convex/positions/positionTables";
 import { FIRST_PRESETS, type Preset } from "../../../convex/lineup/presets";
 import { FIRST_CLASSIC_FORMATIONS } from "../../../convex/lineup/classicFormations";
 
-/** Every area from none to a full row: limits that refuse nothing, in a league that isn't classic. */
-export function openLimits(overrides: Partial<Record<Area, AreaLimit>> = {}): RulesInMode {
+/** Every area from none to a full row: limits that refuse nothing. */
+export function openLimits(overrides: Partial<Record<Area, AreaLimit>> = {}): LineupRules {
   const open = Object.fromEntries(AREAS.map((area) => [area, { minimum: 0, maximum: LANES.length }]));
-  return { areaLimits: { ...(open as Record<Area, AreaLimit>), ...overrides }, mode: NOT_CLASSIC };
+  return { areaLimits: { ...(open as Record<Area, AreaLimit>), ...overrides } };
 }
 
 /** The most usual position for each area, so a filled preset needs no utility men. */

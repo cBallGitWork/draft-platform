@@ -8,7 +8,7 @@ import { positionsNow } from "../positions/playerPositions";
 import { siteScoringByGameweek } from "../scoring/siteVersions";
 import { inTenths } from "../scoring/values";
 import { gameweekFixtures, heldFixturesSeason } from "../shared/fixtures";
-import { playerNameOf } from "../shared/players";
+import { lostPlayerName, playerByCode } from "../shared/players";
 import { matchRecordsOf } from "../stats/matchRecordReads";
 import { cardMatchPoints } from "../stats/seasonPoints";
 import { playerOfTheSeasonLetter } from "./awardWords";
@@ -102,7 +102,7 @@ export const tallySeason = internalMutation({
     }
     const awardedAt = Date.now();
     for (const { playerCode, points, games } of winners) await ctx.db.insert("awards", { leagueId, season, playerCode, points, games, awardedAt });
-    const names = await Promise.all(winners.map(({ playerCode }) => playerNameOf(ctx, playerCode)));
+    const names = await Promise.all(winners.map(async ({ playerCode }) => (await playerByCode(ctx, playerCode))?.name ?? lostPlayerName(playerCode)));
     const [{ points, games }] = winners;
     await fileLetter(ctx, league, "league", await wholeLeague(ctx, league), playerOfTheSeasonLetter(names, points, games));
     return null;

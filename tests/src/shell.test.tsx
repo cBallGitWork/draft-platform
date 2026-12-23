@@ -124,7 +124,6 @@ describe("a signed-in manager", () => {
       menuWords.squad,
       menuWords.fixtures,
       menuWords.transactions,
-      menuWords.settings,
     ]);
     expect(within(tabs).getByRole("link", { current: "page" }).textContent).toBe(menuWords.tactics);
   });

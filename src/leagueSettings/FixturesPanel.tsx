@@ -3,11 +3,12 @@ import type { LeagueSettings } from "../../convex/rules/leagueSettingsPart";
 import { DOUBLE_GAMEWEEK_RULES } from "../../convex/scoring/values";
 import type { TieBreak } from "../../convex/table/standings";
 import { NumberBox } from "../rules/NumberBox";
+import { swapped } from "../shared/swapped";
 import { Choice } from "../ui/Choice";
 import { MOVE_ACTION, Panel } from "../ui/Panel";
 import { ScoringStartRow } from "./ScoringStartRow";
 import type { LeagueSettingsSeam } from "./seam";
-import { SETTING_LINE, SETTING_ROWS, SettingRow } from "../ui/SettingRow";
+import { SETTING_LINE, SETTING_ROWS, SettingRow } from "./SettingRow";
 import {
   deadlineHint,
   deadlineLabel,
@@ -117,11 +118,7 @@ function NumberWithUnit({ unit, ...box }: { label: string; unit: string; hintId:
 /** The league's tie-breaks in order, each moved up or down a place with the rest of the settings'
  *  edits, saved by the bar. The first's Up and the last's Down are off. */
 function TieBreaks({ tieBreaks, reorder }: { tieBreaks: readonly TieBreak[]; reorder: (tieBreaks: TieBreak[]) => void }) {
-  function move(from: number, to: number) {
-    const moved = [...tieBreaks];
-    [moved[from], moved[to]] = [moved[to], moved[from]];
-    reorder(moved);
-  }
+  const move = (from: number, to: number) => reorder(swapped(tieBreaks, from, to));
   return (
     <ol aria-labelledby={TIE_BREAKS_LABEL_ID} className="flex flex-col gap-1">
       {tieBreaks.map((tieBreak, place) => (

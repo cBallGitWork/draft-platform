@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { HOUR_MS } from "../../../convex/shared/time";
 import {
   cameOnWords,
+  freeAgentWords,
   markLabels,
   matchColumns,
   MOVED_TITLE,
@@ -25,7 +26,6 @@ import {
   teamStatsLabel,
   unusedLabel,
 } from "../../../src/premierLeague/words";
-import { freeAgentWords } from "../../../src/shared/words";
 import { expectColumnHeads, expectUnseenHead } from "../../support/src/columnHeads";
 import { man, matchOf, MEN, openMatch } from "../../support/src/matchPage.harness";
 import { ARSENAL, CHELSEA } from "../../support/src/premierLeague.harness";

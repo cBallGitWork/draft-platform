@@ -185,10 +185,10 @@ describe("a full 4-4-2 the league's rules refuse gives way to the first preset t
     const mode = classicMode(
       [1, "GK"], [2, "DEF"], [3, "DEF"], [4, "DEF"], [5, "DEF"], [6, "DEF"], [7, "DEF"], [8, "CM"], [9, "CM"], [10, "FWD"], [11, "FWD"], [12, "CM"], [13, "CM"], [14, "AM"],
     );
-    expect(lineupProblems(firstLineup(order, positions, { ...NO_FALLBACK, mode }), positions, { ...NO_FALLBACK, mode })).toEqual([
+    expect(lineupProblems(firstLineup(order, positions, NO_FALLBACK, new Set(), mode), positions, NO_FALLBACK, mode)).toEqual([
       { kind: "lineAboveMaximum", line: "DEF", starterCount: 6, maximum: 5 },
     ]);
-    expect(lineupProblems(firstLineup(order, positions, { ...RULES, mode }), positions, { ...RULES, mode })).toEqual([]);
+    expect(lineupProblems(firstLineup(order, positions, RULES, new Set(), mode), positions, RULES, mode)).toEqual([]);
   });
 
   test("S22.21 in a classic league, a player with a position but no line stays on the bench", () => {
@@ -196,9 +196,9 @@ describe("a full 4-4-2 the league's rules refuse gives way to the first preset t
       [1, ["GK"]], [2, ["FB"]], [3, ["CB"]], [4, ["CB"]], [5, ["FB"]], [6, ["WM"]], [7, ["CM"]], [8, ["CM"]], [9, ["WM"]], [10, ["ST"]], [11, ["ST"]], [12, ["ST"]],
     );
     const mode = classicMode([1, "GK"], [2, "DEF"], [3, "DEF"], [4, "DEF"], [5, "DEF"], [6, "CM"], [7, "CM"], [8, "CM"], [9, "CM"], [10, "FWD"], [12, "FWD"]);
-    const first = firstLineup(order, positions, { ...RULES, mode });
+    const first = firstLineup(order, positions, RULES, new Set(), mode);
     expect(first.bench).toEqual([11]);
-    expect(lineupProblems(first, positions, { ...RULES, mode })).toEqual([]);
+    expect(lineupProblems(first, positions, RULES, mode)).toEqual([]);
   });
 });
 

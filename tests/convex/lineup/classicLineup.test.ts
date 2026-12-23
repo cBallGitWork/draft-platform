@@ -32,10 +32,10 @@ function classic(benchLines: Line[], changed: [number, Line][] = [], lineLimits 
 /** No positions at all: classic mode never reads them. */
 const NO_POSITIONS = new Map();
 
-const problemsOf = ({ lineup, mode }: ReturnType<typeof classic>) => lineupProblems(lineup, NO_POSITIONS, { ...openLimits(), mode });
+const problemsOf = ({ lineup, mode }: ReturnType<typeof classic>) => lineupProblems(lineup, NO_POSITIONS, openLimits(), mode);
 
 const subbedIn = ({ lineup, mode }: ReturnType<typeof classic>, absent: number[]) =>
-  autoSubs(lineup, NO_POSITIONS, plays(lineup, absent), { ...openLimits(), mode }, []);
+  autoSubs(lineup, NO_POSITIONS, plays(lineup, absent), openLimits(), [], undefined, mode);
 
 describe("a classic league's lineup", () => {
   test("S22.8 any eleven whose lines are inside the limits stand, with no positions, formation or role read", () => {
@@ -43,15 +43,15 @@ describe("a classic league's lineup", () => {
     // Two starters in one cell and a role a cell doesn't offer: classic has neither.
     const { lineup, mode } = classic([]);
     const sameCell = { ...lineup, starters: lineup.starters.map((starter, index) => (index === 10 ? { ...lineup.starters[9], playerCode: 11, role: "poacher" } : starter)) };
-    expect(lineupProblems(sameCell, NO_POSITIONS, { ...openLimits(), mode })).toEqual([]);
+    expect(lineupProblems(sameCell, NO_POSITIONS, openLimits(), mode)).toEqual([]);
   });
 
   test("S22.8 still eleven, each named once, and each starter needs a line", () => {
     const { lineup, mode } = classic([]);
     const ten = { ...lineup, starters: lineup.starters.slice(0, 10) };
-    expect(lineupProblems(ten, NO_POSITIONS, { ...openLimits(), mode })).toContainEqual({ kind: "wrongStarterCount", starterCount: 10 });
+    expect(lineupProblems(ten, NO_POSITIONS, openLimits(), mode)).toContainEqual({ kind: "wrongStarterCount", starterCount: 10 });
     const noLine = { ...mode, lines: new Map([...mode.lines].filter(([code]) => code !== STRIKER)) };
-    expect(lineupProblems(lineup, NO_POSITIONS, { ...openLimits(), mode: noLine })).toEqual([{ kind: "lineUnknown", playerCode: STRIKER }]);
+    expect(lineupProblems(lineup, NO_POSITIONS, openLimits(), noLine)).toEqual([{ kind: "lineUnknown", playerCode: STRIKER }]);
   });
 
   test("S22.9 the limits start at GK exactly 1, DEF 3 to 5, CM 1 to 5, AM 0 to 4, FWD 1 to 3", () => {

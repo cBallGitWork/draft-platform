@@ -3,15 +3,15 @@ import type { Id } from "../../convex/_generated/dataModel";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { teamPaintOf } from "../../convex/shared/teamColours";
 import { playerCardPath } from "../playerCard/paths";
-import { ClubTag } from "../ui/ClubName";
+import { ClubMark, ClubShort } from "../ui/ClubName";
 import { ColumnHeads } from "../ui/ColumnHeads";
 import { Loading, PAGE_STACK, PageSection, PanelNote } from "../ui/Panel";
-import { PointsFigure } from "../ui/PointsFigure";
 import { PositionCodes } from "../ui/PositionCodes";
 import { AwardsMeter } from "./header/TeamHeader";
 import type { MyTeamSeam, OtherSquad } from "./seam";
 import { squadCellClass } from "./squad/SquadTable";
-import { goneWords, noPointsWords, otherSquadEmptyWords, otherSquadLoadingWords, squadColumns, squadTableLabel } from "./squad/words";
+import { PointsCell } from "./SquadCells";
+import { goneWords, otherSquadEmptyWords, otherSquadLoadingWords, squadColumns, squadTableLabel } from "./squad/words";
 
 // Another team's squad, read-only, opened from its name as a player's owner on his card (Craig,
 // 9 Nov 2026, #1027: "a read-only page of that team, its Squad table (players, positions, club,
@@ -62,10 +62,13 @@ function OtherSquadTable({ leagueId, squad }: { leagueId: Id<"leagues">; squad: 
                 <Link to={playerCardPath(leagueId, player.code)} className="inline-flex min-h-tap min-w-tap items-center text-lead font-semibold text-fact lg:min-h-0 lg:min-w-0">
                   {player.name}
                 </Link>{" "}
-                <ClubTag club={player.club} className="text-muted" />
+                <span className="text-muted">
+                  <ClubMark code={player.club.code} />
+                  <ClubShort club={player.club} />
+                </span>
                 {player.gone && <span className="block font-normal text-event">{goneWords}</span>}
               </th>
-              <PointsFigure as="td" points={player.seasonPoints} why={noPointsWords} className={cellClasses("season")} />
+              <PointsCell className={cellClasses("season")} points={player.seasonPoints} />
             </tr>
           ))}
         </tbody>

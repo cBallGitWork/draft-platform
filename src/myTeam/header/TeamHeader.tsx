@@ -7,7 +7,7 @@ import { BYE } from "../../../convex/table/teamGames";
 import { matchupLink } from "../../matchup/paths";
 import { useMinute } from "../../shared/useMinute";
 import { NextGlyph } from "../../ui/MoreLink";
-import { PageSection } from "../../ui/Panel";
+import { PageSection, PanelNote } from "../../ui/Panel";
 import type { MyTeamSeam } from "../seam";
 import { AutoTeamSwitch } from "./AutoTeamSwitch";
 import { FormChips } from "../../ui/FormChips";
@@ -27,6 +27,7 @@ import {
   meterListLabel,
   noDeadlineWords,
   noFigureWords,
+  noTeamWords,
   moreAwardsWords,
   placeWords,
   pointsShort,
@@ -56,6 +57,15 @@ export function TeamPage({ league, teamName, seam, children }: { league: LeagueS
       }
     >
       {children}
+    </PageSection>
+  );
+}
+
+/** A tab's page for a viewer who runs no team in the league: its title, and saying so. */
+export function NoTeam({ title }: { title: string }) {
+  return (
+    <PageSection title={title} className="bg-panel">
+      <PanelNote>{noTeamWords}</PanelNote>
     </PageSection>
   );
 }
