@@ -110,6 +110,14 @@ test("S20.47: every other match is still the feed's: the next gameweek's, and la
   expect(playerMatchStats).toHaveLength(2);
 });
 
+test.each(Object.keys(FEED))("S20.47: %s is still written for a match in any other gameweek while one is held", async (what) => {
+  // Kicked off by now, as a match can't be called abandoned before.
+  vi.setSystemTime(NOW + WEEK_MS);
+  const before = await footballNow();
+  await FEED[what](NEXT_WEEK);
+  expect(await footballNow()).not.toEqual(before);
+});
+
 describe("S20.47: the admin can't change one by hand either", () => {
   const admin = async () => asAdmin(t);
   const refusal = testGameweekRefusal(17);

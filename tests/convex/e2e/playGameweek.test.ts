@@ -23,6 +23,9 @@ import { clockRunsTo, everyRow, expectRefused, pendingJobs, silenceConsoleError,
 // "Play a gameweek" (spec/20 S20.46, S20.47, S20.50; #3075): the next gameweek, in every league at once,
 // from its deadline to its bids, each player doing what he did in last season's.
 
+// Each plays whole gameweeks, several seconds of work.
+vi.setConfig({ testTimeout: SLOW_TEST.timeout });
+
 let t: TestConvex;
 let league: DraftedLeague;
 beforeEach(async () => {
@@ -48,7 +51,7 @@ async function scoredFromRecording(of: DraftedLeague, gameweek: number) {
 }
 
 describe("S20.50: one press", () => {
-  test("takes every league from before its deadline to its bids", SLOW_TEST, async () => {
+  test("takes every league from before its deadline to its bids", async () => {
     // A second league, its deadline five hours before the first kickoff, begins at the same moment.
     const second = await draftedLeague(t, "Early League");
     await changeEveryRules(t, second.leagueId, (rules) => ({ ...rules, deadline: { minutesBeforeFirstKickoff: 300 } }));
@@ -101,7 +104,7 @@ describe("S20.50: one press", () => {
     await scoredFromRecording(league, 1);
   });
 
-  test("asks for no auto team in a league whose own deadline had passed already", SLOW_TEST, async () => {
+  test("asks for no auto team in a league whose own deadline had passed already", async () => {
     const early = await draftedLeague(t, "Early League");
     const passedAt = Date.now() - HOUR_MS;
     await t.run((ctx) => ctx.db.insert("passedDeadlines", { leagueId: early.leagueId, gameweek: 1, deadline: passedAt, recordedAt: passedAt }));
@@ -110,7 +113,7 @@ describe("S20.50: one press", () => {
     expect(await autoTeamRuns()).toBe(1);
   });
 
-  test("settles a bid for a player dropped a minute ago, his 24 hours not up", SLOW_TEST, async () => {
+  test("settles a bid for a player dropped a minute ago, his 24 hours not up", async () => {
     const [annsTeam, bobsTeam] = league.teams;
     const [wanted] = league.squads[1];
     const [goes] = league.squads[0];

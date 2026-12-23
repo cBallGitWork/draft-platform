@@ -14,10 +14,13 @@ import { fakeClaude } from "../../support/convex/scouts.harness";
 import {
   draftedLeague, failedJobs, latestRun, matchesOf, WORLD_PLAYERS, pressFullTime, pressPlay, runsOut, storedScores, twoSeasons, type DraftedLeague,
 } from "../../support/convex/testGameweeks.harness";
-import { clockRunsTo, everyRow, expectRefused, pendingJobs, silenceConsoleError, type TestConvex } from "../../support/convex/test.harness";
+import { clockRunsTo, everyRow, expectRefused, pendingJobs, silenceConsoleError, SLOW_TEST, type TestConvex } from "../../support/convex/test.harness";
 
 // "Full time" (spec/20 S20.47, S20.48; #3084): every match of the gameweek whose deadline has
 // passed ends now, kicked off or not, with the score and stats it has.
+
+// Each plays whole gameweeks, several seconds of work.
+vi.setConfig({ testTimeout: SLOW_TEST.timeout });
 
 let t: TestConvex;
 let league: DraftedLeague;
