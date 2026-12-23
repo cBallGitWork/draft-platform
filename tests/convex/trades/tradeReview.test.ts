@@ -60,11 +60,26 @@ describe("with no review", () => {
     expect(await w.lettersTo(COMMISSIONER)).toContainEqual(letter);
   });
 
+  test("a traded player's new manager hears nothing of a position he lost before he joined (#1615)", async () => {
+    await w.hasLostCentreBack(SAKA);
+    await annTradesForSaka();
+
+    expect(await squadOf(w.annsTeam)).toContain(SAKA);
+    expect(await w.positionWarningsTo(ANN)).toEqual([]);
+  });
+
   test("the trade letter names a squad it pushed past the league's limits", async () => {
     const { offerId } = await w.offer(CAT, w.annsTeam, [RICE], []);
     await w.accept(ANN, offerId);
 
     expect(await w.lettersTo(BOB)).toContainEqual({ subject: `${TEAM_3} and ${TEAM_1} traded`, body: `${nameOf(RICE)} to ${TEAM_1}; nobody to ${TEAM_3}. ${TEAM_3} is now outside the league's squad limits.` });
+  });
+
+  test("the trade letter starts with a capital when the team that offered gives nobody", async () => {
+    const { offerId } = await w.offer(ANN, w.catsTeam, [], [RICE]);
+    await w.accept(CAT, offerId);
+
+    expect(await w.lettersTo(BOB)).toContainEqual(expect.objectContaining({ body: expect.stringMatching(new RegExp(`^Nobody to ${TEAM_3}; ${nameOf(RICE)} to ${TEAM_1}\\.`)) }));
   });
 
   test("closes every other open offer holding one of its players, with a letter to both of its managers", async () => {

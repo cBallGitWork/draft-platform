@@ -10,6 +10,7 @@ import type { MatchupSide, MatchupSlot } from "../../../convex/matchup/matchupSh
 import type { Position } from "../../../convex/positions/positionTables";
 import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
 import { firstLineup } from "../../../convex/lineup/firstLineup";
+import { NOT_CLASSIC } from "../../../convex/lineup/lineup";
 import { scoreMatch } from "../../../convex/scoring/scoring";
 import { inTenths } from "../../../convex/scoring/values";
 import type { PlayerMatchRecord } from "../../../convex/stats/matchRecords";
@@ -131,7 +132,7 @@ export async function scoresLeague({ bobSaves = true, catToo = false, atConvexLi
         await ctx.db.insert("squadPlayers", { leagueId, teamId, playerCode: code });
       }
       const saves = teamId === annsTeam || bobSaves;
-      const first = () => firstLineup([...positionOf.keys()], new Map([...positionOf].map(([code, position]) => [code, [position]])), FIRST_RULES);
+      const first = () => firstLineup([...positionOf.keys()], new Map([...positionOf].map(([code, position]) => [code, [position]])), { ...FIRST_RULES, mode: NOT_CLASSIC });
       const lineup = saves ? { starters, bench } : { ...first(), firstLineup: true as const };
       await ctx.db.insert("lineups", { leagueId, teamId, fromGameweek: GAMEWEEK, ...lineup });
     }
