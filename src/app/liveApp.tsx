@@ -174,14 +174,16 @@ function LiveShell({ linkCode }: { linkCode: string | null }) {
   }, [email, recordZone]);
 
   useEffect(() => {
-    // Once, though React runs a first effect twice in development: a code works only once.
-    if (linkCode === null || redeemed.current) return;
+    // Not until the session this browser already holds is settled: one that has ended is dropped as
+    // it is renewed, and would take the link's new one with it (liveApp.provider.test.tsx).
+    // Then once, though React runs a first effect twice in development: a code works only once.
+    if (linkCode === null || isLoading || redeemed.current) return;
     redeemed.current = true;
     void redeemLink(signIn, linkCode).then((problem) => {
       if (problem) window.history.replaceState(null, "", signInAddressAfter(problem));
       setCheckingLink(false);
     });
-  }, [linkCode, signIn]);
+  }, [linkCode, isLoading, signIn]);
 
   const auth = useMemo<AuthActions>(
     () => ({
