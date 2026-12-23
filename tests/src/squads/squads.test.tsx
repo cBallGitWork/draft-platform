@@ -216,6 +216,9 @@ describe("finding a player", () => {
 
     expect((await teams()).getByRole("button", { name: "Team 1", pressed: true })).toBeTruthy();
     expect(inPanel("Saka").getByRole("button", { name: moveWords })).toBeTruthy();
+    // The pressed row went with the last team, so the focus is on this one's squad, not lost.
+    expect(document.activeElement?.contains(screen.getByRole("region", { name: "Team 1" }))).toBe(true);
+    expect(document.activeElement).not.toBe(document.body);
     expect(app.squads.assign).not.toHaveBeenCalled();
   });
 
