@@ -1,10 +1,15 @@
+import { useChoiceAmong } from "../shared/useChoiceAmong";
 import { PANEL_LIST_ROW, Panel, PanelNote } from "../ui/Panel";
+import { ClubSelect } from "./fields";
 import type { PanelProps } from "./panelProps";
 import {
+  approveClubWords,
   approveLabel,
   approveWords,
   changesHint,
   changesTitle,
+  clubLabel,
+  clubTitle,
   confirmLabel,
   confirmWords,
   flaggedTitle,
@@ -24,7 +29,7 @@ import {
 } from "./words";
 
 // The admin's queue (spec/06, The admin oversees them): new signings on their label, starts
-// waiting for his approval, and positions flagged or removed.
+// waiting for his approval, and positions flagged or removed; and approving a club whole.
 
 /** Where to read up on him: a search on each site, opened apart from the app. */
 function ReadingLinks({ fullName }: { fullName: string }) {
@@ -128,6 +133,26 @@ export function PositionChanges({ queue }: Pick<PanelProps, "queue">) {
           ))}
         </ul>
       )}
+    </Panel>
+  );
+}
+
+/** Approves every player waiting at one club. */
+export function ApproveClub({ queue, seam, change }: PanelProps) {
+  const [clubCode, choose] = useChoiceAmong(queue.clubs.map((club) => club.code));
+  return (
+    <Panel title={clubTitle}>
+      <div className="flex flex-wrap items-end gap-2 p-3">
+        <ClubSelect id="approve-club" label={clubLabel} clubs={queue.clubs} value={clubCode} choose={choose} />
+        <button
+          type="button"
+          disabled={change.busy || clubCode === undefined}
+          onClick={() => clubCode !== undefined && void change.run(() => seam.approveClub(clubCode))}
+          className="secondary-action"
+        >
+          {approveClubWords}
+        </button>
+      </div>
     </Panel>
   );
 }

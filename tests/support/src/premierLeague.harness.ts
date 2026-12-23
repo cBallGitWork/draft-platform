@@ -1,7 +1,8 @@
 // The Premier League section's tests' fake seam (shell.harness.tsx hands it to the app).
 
 import { vi } from "vitest";
-import type { ClubPageData, ClubSquad, FirstKickoff, GameweekMatch, MatchPageData, PlStandings, PremierLeagueSeam } from "../../../src/premierLeague/seam";
+import type { FirstKickoff } from "../../../src/shared/openingGameweek";
+import type { ClubPageData, ClubSquad, GameweekMatch, MatchPageData, PlStandings, PremierLeagueSeam } from "../../../src/premierLeague/seam";
 
 import { PL_GAMEWEEKS } from "../convex/footballRows.harness";
 import { serverStore } from "./serverStore";

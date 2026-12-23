@@ -4,11 +4,10 @@ import { AVAILABILITIES } from "../../convex/availability/availabilities";
 import { Choice } from "../ui/Choice";
 import { ColumnHeads } from "../ui/ColumnHeads";
 import { FindPlayerPanel } from "../ui/FindPlayerPanel";
-import { Loading, PAGE_STACK, PANEL_BODY, Panel, PanelNote } from "../ui/Panel";
+import { Loading, PAGE_STACK, PANEL_BODY, Panel, PanelNote, Problem } from "../ui/Panel";
 import { PositionChips } from "../ui/PositionChip";
 import { PositionCodes } from "../ui/PositionCodes";
 import { useChange, type Changing } from "../shared/useChange";
-import { AdminHeader } from "./AdminHeader";
 import type { AdminSeam, AvailabilityRow } from "./seam";
 import {
   AVAILABILITY_WORDS,
@@ -42,7 +41,7 @@ export function AvailabilityTab({ seam }: { seam: AdminSeam }) {
   const shown = picked ?? setByHand?.[0]?.code ?? null;
   return (
     <div className={PAGE_STACK}>
-      <AdminHeader problem={change.problem} />
+      <Problem problem={change.problem} />
       {setByHand === undefined ? (
         <Loading>{availabilityLoadingWords}</Loading>
       ) : (

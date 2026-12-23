@@ -8,6 +8,11 @@ export const sectionTabClasses =
   "flex min-h-tap items-center border-l border-panel-rule px-4 font-semibold text-soft no-underline first:border-l-0 hover:text-fact lg:min-h-subtab " +
   "data-[status=active]:text-fact data-[status=active]:shadow-subtab-active";
 
+/** A panel's own tabs, one button each, the chosen one pressed (the admin's gameweeks). */
+export const subTabClasses =
+  "min-h-tap border-l border-panel-rule px-4 font-semibold text-soft first:border-l-0 hover:text-fact lg:min-h-subtab " +
+  "aria-pressed:text-fact aria-pressed:shadow-subtab-active";
+
 /** One section tab that is a route, active on its own address alone. */
 export function SectionTab({ path, label, children }: { path: string; label?: string; children: ReactNode }) {
   return (

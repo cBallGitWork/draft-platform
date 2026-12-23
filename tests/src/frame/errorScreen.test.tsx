@@ -9,7 +9,18 @@ import { ConvexError } from "convex/values";
 import { describe, expect, it } from "vitest";
 import { JOIN_PATH } from "../../../convex/joining/joiningShared";
 import type { Session } from "../../../src/signIn/seam";
-import { ADMIN_AVAILABILITY_PATH, ADMIN_FEEDBACK_PATH, ADMIN_FEEDS_PATH, ADMIN_GUIDE_PATH, ADMIN_PATH, ADMIN_SCORING_PATH } from "../../../src/admin/paths";
+import {
+  ADMIN_AVAILABILITY_PATH,
+  ADMIN_CLUBS_PATH,
+  ADMIN_FEEDBACK_PATH,
+  ADMIN_FEEDS_PATH,
+  ADMIN_GUIDE_PATH,
+  ADMIN_MATCHES_PATH,
+  ADMIN_PATH,
+  ADMIN_SCORING_PATH,
+  ADMIN_SETTINGS_PATH,
+  ADMIN_TEST_PATH,
+} from "../../../src/admin/paths";
 import { ACCOUNT_PATH } from "../../../src/account/paths";
 import { FEEDBACK_PATH } from "../../../src/feedback/paths";
 import { GUIDE_PATH } from "../../../src/guide/paths";
@@ -199,6 +210,10 @@ const screensThatRead: [string, string, Session, Failing][] = [
   ["the admin's Feedback", ADMIN_FEEDBACK_PATH, admin, { fail: (app, error) => app.feedback.useFeedbackList.mockImplementation(failing(error)) }],
   ["the admin's Availability", ADMIN_AVAILABILITY_PATH, admin, { fail: (app, error) => app.admin.useSetByHand.mockImplementation(failing(error)) }],
   ["the admin's Guide", ADMIN_GUIDE_PATH, admin, { fail: (app, error) => app.guide.useSections.mockImplementation(failing(error)) }],
+  ["the admin's Clubs", ADMIN_CLUBS_PATH, admin, { fail: (app, error) => app.admin.useQueue.mockImplementation(failing(error)) }],
+  ["the admin's Matches", ADMIN_MATCHES_PATH, admin, { fail: (app, error) => app.admin.useGameweeks.mockImplementation(failing(error)) }],
+  ["the admin's Settings", ADMIN_SETTINGS_PATH, admin, { fail: (app, error) => app.admin.usePlatformSettings.mockImplementation(failing(error)) }],
+  ["the admin's Test", ADMIN_TEST_PATH, admin, { fail: (app, error) => app.admin.useTestModeOn.mockImplementation(failing(error)) }],
   ["League home", HOME_PATH, manager, { fail: (app, error) => app.home.useLeagueHome.mockImplementation(failing(error)) }],
   ["League home's News", HOME_NEWS_PATH, manager, { fail: (app, error) => app.home.useLeagueNews.mockImplementation(failing(error)) }],
   ["League home's Calendar", HOME_CALENDAR_PATH, manager, { fail: (app, error) => app.home.useCalendarMonth.mockImplementation(failing(error)) }],
@@ -220,6 +235,10 @@ const screensThatRead: [string, string, Session, Failing][] = [
   ["a player's card", playerCardPath(leagueId, 1), manager, { fail: (app, error) => app.playerCard.usePlayerCard.mockImplementation(failing(error)) }],
   ["the patch notes", PATCH_NOTES_PATH, manager, { fail: (app, error) => app.patches.useNotes.mockImplementation(failing(error)) }],
   ["the Guide", GUIDE_PATH, manager, { fail: (app, error) => app.guide.useSections.mockImplementation(failing(error)) }],
+  ["the admin's Clubs", ADMIN_CLUBS_PATH, admin, { fail: (app, error) => app.admin.useQueue.mockImplementation(failing(error)) }],
+  ["the admin's Matches", ADMIN_MATCHES_PATH, admin, { fail: (app, error) => app.admin.useGameweeks.mockImplementation(failing(error)) }],
+  ["the admin's Settings", ADMIN_SETTINGS_PATH, admin, { fail: (app, error) => app.admin.usePlatformSettings.mockImplementation(failing(error)) }],
+  ["the admin's Test", ADMIN_TEST_PATH, admin, { fail: (app, error) => app.admin.useTestModeOn.mockImplementation(failing(error)) }],
 ];
 
 /** Routes that read nothing the server could fail to send, each with why. */

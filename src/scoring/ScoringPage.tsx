@@ -63,12 +63,11 @@ export function ScoringPage({ league, seam }: { league: LeagueSummary; seam: Sco
 
 /** The admin dashboard's Scoring tab (spec/14 The rules editor, `S14.35`;
  *  docs/design/approved/admin-scoring): the rules editor, saved together for every league from the
- *  gameweek the server gives, under the dashboard's `header`. */
-export function ScoringTab({ seam, header }: { seam: ScoringSeam; header: ReactNode }) {
+ *  gameweek the server gives. */
+export function ScoringTab({ seam }: { seam: ScoringSeam }) {
   const view = seam.useScoring();
   return (
     <div className={PAGE_STACK}>
-      {header}
       {view === undefined ? <Loading>{loadingWords}</Loading> : view.canEdit ? <AdminsEditor seam={seam} view={view} /> : <Editor view={view} save={seam.save} readOnly />}
     </div>
   );

@@ -3,8 +3,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { keyOf, sameEntry } from "../../guide/paths";
 import type { EntryKey, GuideSeam, GuideSection } from "../../guide/seam";
 import { useChange } from "../../shared/useChange";
-import { Loading, MOVE_ACTION, PAGE_STACK, Panel, PanelNote } from "../../ui/Panel";
-import { AdminHeader } from "../AdminHeader";
+import { Loading, MOVE_ACTION, PAGE_STACK, Panel, PanelNote, Problem } from "../../ui/Panel";
 import { EntryForm } from "./EntryForm";
 import { Fold, NewSection, ROW, SectionRow, UpDown, type Editing } from "./SectionRows";
 import { guideEditWords as words } from "./words";
@@ -38,7 +37,7 @@ export function GuideTab({ seam }: { seam: GuideSeam }) {
   };
   return (
     <div className={PAGE_STACK}>
-      <AdminHeader problem={change.problem} />
+      <Problem problem={change.problem} />
       {sections === undefined ? (
         <Loading>{words.loading}</Loading>
       ) : (

@@ -9,14 +9,11 @@ import type { MatchMarks } from "../../convex/match/matchMarks";
 import type { MatchMan, MatchPageData } from "../../convex/match/matchPage";
 import type { ClubSquad, SquadPlayer } from "../../convex/scouting/clubSquad";
 import type { SquadGroup } from "../../convex/positions/positionTables";
+import type { SeasonGameweeks } from "../shared/openingGameweek";
 import type { Change } from "../shared/refusal";
 
 export type { ClubSquad, MatchMan, MatchMarks, MatchPageData, SquadGroup, SquadPlayer };
 
-/** How many gameweeks the season has, and each one's first kickoff (football/plGameweeks:firstKickoffs). */
-type PlGameweeks = FunctionReturnType<typeof api.football.plGameweeks.firstKickoffs>;
-/** A gameweek's first kickoff. */
-export type FirstKickoff = PlGameweeks["firstKickoffs"][number];
 /** A match of one gameweek, its clubs and its newest score (football/matchScores:ofGameweek). */
 export type GameweekMatch = FunctionReturnType<typeof api.football.matchScores.ofGameweek>[number];
 /** The Premier League table, and whether a match in it is still being played
@@ -29,7 +26,7 @@ export type ClubPageFixture = ClubPageData["fixtures"][number];
 
 export type PremierLeagueSeam = {
   /** The season's gameweeks and each one's first kickoff, live (a hook): undefined while they load. */
-  useGameweeks(): PlGameweeks | undefined;
+  useGameweeks(): SeasonGameweeks | undefined;
   /** One gameweek's matches with their scores, live (a hook): undefined while they load. */
   useGameweekMatches(gameweek: number): GameweekMatch[] | undefined;
   /** One match as the league sees it (match/matchPage:ofMatch), its commentary at `now`, the screen's minute, live

@@ -191,11 +191,9 @@ test("the site's settings are asked of admin/platformSettings:settings, and save
   expect(convex.savePlatformSettings).toHaveBeenCalledWith(settings);
 });
 
-test("#1417: a gameweek's matches are asked of gameweeks/matchMoves:gameweekMatches, no gameweek asking nothing, and a move resolves with its warnings", async () => {
+test("#1417: a gameweek's matches are asked of gameweeks/matchMoves:gameweekMatches, and a move resolves with its warnings", async () => {
   renderHook(() => useLiveAdmin().useGameweekMatches(14));
   expect(convex.gameweekMatches).toHaveBeenLastCalledWith({ gameweek: 14 });
-  renderHook(() => useLiveAdmin().useGameweekMatches(null));
-  expect(convex.gameweekMatches).toHaveBeenLastCalledWith("skip");
   renderHook(() => useLiveAdmin().useMatchMoveLog());
   expect(convex.moveLog).toHaveBeenLastCalledWith({});
 

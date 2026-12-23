@@ -579,6 +579,7 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
 - Sub-folders: past about 12 files, a job with its own files and name gets a sub-folder
   (`src/frame/topBar/`, `src/myTeam/header/`, `src/myTeam/squad/`, `src/myTeam/tactics/`,
   `src/scouting/shortlist/`, `src/scouting/scouts/`, `src/myTeam/claims/`, `src/admin/guideTab/`,
+  `src/admin/clubsTab/`, `src/admin/matchesTab/`, `src/admin/settingsTab/`, `src/admin/testTab/`,
   `src/admin/testLeague/`, `src/admin/testGameweek/`,
   `src/shared/when/`, `src/shared/match/`, `src/shared/controls/` (#2232) and `src/shared/trade/`,
   and inside Tactics the pitch's drawing in `pitch/`, the formation window

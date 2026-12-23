@@ -24,9 +24,9 @@ const useSetByHand: AdminSeam["useSetByHand"] = () => useQuery(api.availability.
 
 const usePlatformSettings: AdminSeam["usePlatformSettings"] = () => useQuery(api.admin.platformSettings.settings, {});
 
-/** No gameweek asks the server nothing. */
-const useGameweekMatches: AdminSeam["useGameweekMatches"] = (gameweek) =>
-  useQuery(api.gameweeks.matchMoves.gameweekMatches, gameweek === null ? "skip" : { gameweek });
+const useGameweeks: AdminSeam["useGameweeks"] = () => useQuery(api.football.plGameweeks.firstKickoffs, {});
+
+const useGameweekMatches: AdminSeam["useGameweekMatches"] = (gameweek) => useQuery(api.gameweeks.matchMoves.gameweekMatches, { gameweek });
 
 const useMatchMoveLog: AdminSeam["useMatchMoveLog"] = () => useQuery(api.gameweeks.matchMoves.log, {});
 
@@ -74,6 +74,7 @@ export function useLiveAdmin(): AdminSeam {
       useTestModeOn,
       useTestLeagues,
       useCommissionerAsks,
+      useGameweeks,
       useGameweekMatches,
       useMatchMoveLog,
       useFoundPlayers,

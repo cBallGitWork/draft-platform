@@ -1,94 +1,102 @@
-// Moving a match on the admin's dashboard (#1417; spec/07 S07.9), and his log of moves (spec/15).
+// Moving a match on the dashboard's Matches tab (#1417, #2271; spec/07 S07.9), and his log of moves (spec/15).
 
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { matchMoveRefusals, matchMoveWarnings } from "../../../convex/gameweeks/matchMoves";
-import { ADMIN_PATH } from "../../../src/admin/paths";
-import type { GameweekMatch } from "../../../src/admin/seam";
 import {
-  clearMoveLabel,
+  fixturesTitle,
   moreMovesWords,
   movedFromWords,
-  moveGameweekLabel,
   moveLogTitle,
   moveLogWords,
-  moveMatchTitle,
   moveToLabel,
   moveWords,
   noGameweekMatchesWords,
   noMovesWords,
-} from "../../../src/admin/words";
-import type { AdminData } from "../../support/src/admin.harness";
+  pickMatchLabel,
+  undoMoveWords,
+} from "../../../src/admin/matchesTab/words";
+import { ADMIN_MATCHES_PATH } from "../../../src/admin/paths";
+import type { GameweekMatch } from "../../../src/admin/seam";
+import { nextGameweekLabel, previousGameweekLabel } from "../../../src/shared/controls/words";
+import { gameweekShort } from "../../../src/shared/when/words";
+import { OPENING_GAMEWEEK, SEASON_GAMEWEEKS, type AdminData } from "../../support/src/admin.harness";
 import { admin, openApp } from "../../support/src/shell.harness";
 
-const openDashboard = (data: AdminData = {}) => openApp(ADMIN_PATH, admin, { admin: data });
+const openMatches = (data: AdminData = {}) => openApp(ADMIN_MATCHES_PATH, admin, { admin: data });
 
 const ARSENAL_SPURS: GameweekMatch = { fixtureCode: 141, match: "Arsenal v Spurs", kickoff: Date.parse("2026-12-05T15:00:00Z"), move: null };
 const CHELSEA_FULHAM: GameweekMatch = { fixtureCode: 142, match: "Chelsea v Fulham", kickoff: null, move: { unmoved: 13 } };
 
-async function showGameweek(gameweek: string) {
-  const panel = await screen.findByRole("region", { name: moveMatchTitle });
-  await userEvent.type(within(panel).getByRole("spinbutton", { name: moveGameweekLabel }), gameweek);
+/** Each match's row, without the column heads. */
+const fixtureRows = async () => within(await screen.findByRole("table", { name: fixturesTitle })).getAllByRole("row").slice(1);
+/** The picked match's panel. */
+const panelOf = async (match: GameweekMatch) => within(await screen.findByRole("region", { name: match.match }));
+
+async function moveTo(match: GameweekMatch, gameweek: number) {
+  const panel = await panelOf(match);
+  await userEvent.selectOptions(panel.getByRole("combobox", { name: moveToLabel }), gameweekShort(gameweek));
+  await userEvent.click(panel.getByRole("button", { name: moveWords }));
   return panel;
 }
 
-async function moveTo(panel: HTMLElement, match: GameweekMatch, gameweek: string) {
-  await userEvent.type(within(panel).getByRole("spinbutton", { name: moveToLabel(match.match) }), gameweek);
-  const row = within(panel).getByRole("spinbutton", { name: moveToLabel(match.match) }).closest("li")!;
-  await userEvent.click(within(row).getByRole("button", { name: moveWords }));
-}
-
 describe("moving a match", () => {
-  it("lists the gameweek typed's matches, marking the one he moved in", async () => {
-    const app = openDashboard({ gameweekMatches: [ARSENAL_SPURS, CHELSEA_FULHAM] });
-    const panel = await showGameweek("14");
-    expect(app.admin.useGameweekMatches).toHaveBeenLastCalledWith(14);
-    const rows = within(within(panel).getByRole("list", { name: moveMatchTitle })).getAllByRole("listitem");
-    expect(rows.map((row) => row.textContent)).toEqual([expect.stringContaining(ARSENAL_SPURS.match), expect.stringContaining(movedFromWords(13))]);
-    expect(rows[0].textContent).not.toContain(movedFromWords(13));
+  it("opens on the current gameweek's matches, marking the one he moved in", async () => {
+    const app = openMatches({ gameweekMatches: [ARSENAL_SPURS, CHELSEA_FULHAM] });
+    const [first, second] = await fixtureRows();
+    expect(app.admin.useGameweekMatches).toHaveBeenLastCalledWith(OPENING_GAMEWEEK);
+    expect(first.textContent).toContain(ARSENAL_SPURS.match);
+    expect(first.textContent).not.toContain(movedFromWords(13));
+    expect(second.textContent).toContain(movedFromWords(13));
   });
 
-  it("asks for no gameweek until one is typed, and says so when one has no matches", async () => {
-    const app = openDashboard();
-    const panel = await screen.findByRole("region", { name: moveMatchTitle });
-    expect(app.admin.useGameweekMatches).toHaveBeenLastCalledWith(null);
-    await showGameweek("40");
-    expect(within(panel).getByText(noGameweekMatchesWords)).toBeTruthy();
+  it("shows another gameweek from its tab or the arrows, to either end of the season, and says so when one has no matches", async () => {
+    const app = openMatches();
+    expect(await screen.findByText(noGameweekMatchesWords)).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: gameweekShort(OPENING_GAMEWEEK + 1) }));
+    expect(app.admin.useGameweekMatches).toHaveBeenLastCalledWith(OPENING_GAMEWEEK + 1);
+    const press = async (name: string) => {
+      const arrow = screen.getByRole("button", { name }) as HTMLButtonElement;
+      for (let presses = 0; presses < SEASON_GAMEWEEKS && !arrow.disabled; presses++) await userEvent.click(arrow);
+    };
+    await press(previousGameweekLabel);
+    expect(app.admin.useGameweekMatches).toHaveBeenLastCalledWith(1);
+    await press(nextGameweekLabel);
+    expect(app.admin.useGameweekMatches).toHaveBeenLastCalledWith(SEASON_GAMEWEEKS);
   });
 
-  it("moves a match to the gameweek typed, and shows the server's deadline warnings", async () => {
-    const app = openDashboard({ gameweekMatches: [ARSENAL_SPURS] });
+  it("moves the match picked to the gameweek chosen, and shows the server's deadline warnings", async () => {
+    const app = openMatches({ gameweekMatches: [CHELSEA_FULHAM, ARSENAL_SPURS] });
     const warning = matchMoveWarnings.past(15, ["Pro League"]);
     app.admin.moveMatch.mockResolvedValueOnce({ warnings: [warning] });
-    const panel = await showGameweek("14");
-    await moveTo(panel, ARSENAL_SPURS, "15");
+    await userEvent.click(await screen.findByRole("button", { name: pickMatchLabel(ARSENAL_SPURS.match) }));
+    await moveTo(ARSENAL_SPURS, 16);
 
-    expect(app.admin.moveMatch).toHaveBeenCalledExactlyOnceWith(ARSENAL_SPURS.fixtureCode, 15);
-    expect((await within(panel).findByText(warning)).getAttribute("role")).toBe("status");
+    expect(app.admin.moveMatch).toHaveBeenCalledExactlyOnceWith(ARSENAL_SPURS.fixtureCode, 16);
+    expect((await screen.findByText(warning)).getAttribute("role")).toBe("status");
   });
 
   it("clears his move of a match he moved, and offers no clear for one he hasn't", async () => {
-    const app = openDashboard({ gameweekMatches: [ARSENAL_SPURS, CHELSEA_FULHAM] });
-    const panel = await showGameweek("14");
-    expect(within(panel).queryByRole("button", { name: clearMoveLabel(ARSENAL_SPURS.match) })).toBeNull();
-    await userEvent.click(within(panel).getByRole("button", { name: clearMoveLabel(CHELSEA_FULHAM.match) }));
+    const app = openMatches({ gameweekMatches: [ARSENAL_SPURS, CHELSEA_FULHAM] });
+    expect((await panelOf(ARSENAL_SPURS)).queryByRole("button", { name: undoMoveWords })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: pickMatchLabel(CHELSEA_FULHAM.match) }));
+    await userEvent.click((await panelOf(CHELSEA_FULHAM)).getByRole("button", { name: undoMoveWords }));
     expect(app.admin.moveMatch).toHaveBeenCalledExactlyOnceWith(CHELSEA_FULHAM.fixtureCode, null);
   });
 
   it("shows why a move was refused", async () => {
-    const app = openDashboard({ gameweekMatches: [ARSENAL_SPURS] });
+    const app = openMatches({ gameweekMatches: [ARSENAL_SPURS] });
     app.admin.moveMatch.mockResolvedValueOnce(matchMoveRefusals.dropped);
-    const panel = await showGameweek("14");
-    await moveTo(panel, ARSENAL_SPURS, "15");
-    expect((await screen.findByRole("alert")).textContent).toBe(matchMoveRefusals.dropped);
+    const panel = await moveTo(ARSENAL_SPURS, 15);
+    expect((await panel.findByRole("alert")).textContent).toBe(matchMoveRefusals.dropped);
   });
 });
 
 describe("his log of moves", () => {
   it("lists each move and clear, newest first, each match named", async () => {
     const at = Date.parse("2026-11-12T10:00:00Z");
-    openDashboard({
+    openMatches({
       moveLog: {
         rows: [
           { fixtureCode: 142, match: "Chelsea v Fulham", from: 15, to: null, at },
@@ -98,8 +106,8 @@ describe("his log of moves", () => {
       },
     });
     const panel = await screen.findByRole("region", { name: moveLogTitle });
-    const rows = within(within(panel).getByRole("list", { name: moveLogTitle })).getAllByRole("listitem");
-    expect(rows.map((row) => row.textContent)).toEqual([
+    const moves = within(within(panel).getByRole("table", { name: moveLogTitle })).getAllByRole("row").slice(1);
+    expect(moves.map((row) => row.textContent)).toEqual([
       expect.stringContaining(moveLogWords({ from: 15, to: null })),
       expect.stringContaining(moveLogWords({ from: 14, to: 15 })),
     ]);
@@ -107,7 +115,7 @@ describe("his log of moves", () => {
   });
 
   it("says when no match has been moved", async () => {
-    openDashboard({ moveLog: { rows: [], more: false } });
+    openMatches({ moveLog: { rows: [], more: false } });
     const panel = await screen.findByRole("region", { name: moveLogTitle });
     expect(within(panel).getByText(noMovesWords)).toBeTruthy();
   });

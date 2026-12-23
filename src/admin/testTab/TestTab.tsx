@@ -1,15 +1,18 @@
 import { useState, type FormEvent } from "react";
-import type { Id } from "../../convex/_generated/dataModel";
-import { Notice, PANEL_BODY, Panel, PanelNote } from "../ui/Panel";
-import { LabelledField, NumberField } from "./fields";
-import { gameweekTyped, type MovePanelProps } from "./MatchMovePanels";
-import { TestLeaguePanel } from "./testLeague/TestLeaguePanel";
-import { TestGameweekPanel } from "./testGameweek/TestGameweekPanel";
+import type { Id } from "../../../convex/_generated/dataModel";
+import { useChange } from "../../shared/useChange";
+import { Loading, Notice, PAGE_STACK, PANEL_BODY, PANEL_COLUMNS, Panel, PanelNote, Problem } from "../../ui/Panel";
+import { LabelledField, NumberField } from "../fields";
+import type { PanelProps } from "../panelProps";
+import type { AdminSeam } from "../seam";
+import { loadingWords } from "../words";
+import { TestLeaguePanel } from "../testLeague/TestLeaguePanel";
+import { TestGameweekPanel } from "../testGameweek/TestGameweekPanel";
 import {
   deadlineSetWords,
   leagueResetWords,
   moreTestLeaguesWords,
-  moveGameweekLabel,
+  testGameweekLabel,
   nextDeadlineDoneWords,
   nextDeadlineHint,
   nextDeadlineWords,
@@ -24,36 +27,49 @@ import {
   setDeadlineWords,
   testDeadlineLabel,
   testLeagueLabel,
+  testModeOffWords,
   testModeTitle,
 } from "./words";
 
-// Test mode's panels (spec/20 S20.25, S20.26; #3081 to #3083, #3074): on staging only, the admin's
-// tools for moving time on (setting a gameweek's deadline, moving on to the next deadline, and a
-// league's next waiver run) and for resetting a league to before its draft. Shown only while the server says test mode is
-// on; the server refuses anyone but the admin, and refuses even him on the live site. The
-// dashboard's approved picture (docs/design/approved/admin/) has no test mode panel yet: this copies
-// its other panels.
+// The dashboard's Test tab (spec/20 S20.25, S20.26; #3081 to #3083, #3074), on staging only: the
+// admin's tools for moving time on, resetting a league to before its draft, seeding a test league,
+// and playing a gameweek. The server refuses anyone but the admin, and refuses even him on the live
+// site. It has no approved picture yet: its panels are as they were on the one long page.
 
-/** The panels, while test mode is on; nothing otherwise, or while that loads. */
-export function TestMode({ seam, change }: MovePanelProps) {
+type ChangePanelProps = Omit<PanelProps, "queue">;
+
+/** A whole gameweek number typed, or null for none. */
+const gameweekTyped = (typed: string) => (/^\d+$/.test(typed.trim()) ? Number(typed) : null);
+
+/** The panels, while test mode is on. */
+export function TestTab({ seam }: { seam: AdminSeam }) {
   const on = seam.useTestModeOn();
-  if (on !== true) return null;
+  const change = useChange();
+  if (on === undefined) return <Loading>{loadingWords}</Loading>;
+  if (!on) return <PanelNote>{testModeOffWords}</PanelNote>;
   return (
-    <>
-      <Panel title={testModeTitle}>
-        <SetDeadline seam={seam} change={change} />
-        <NextDeadline seam={seam} change={change} />
-        <NextWaiverRun seam={seam} change={change} />
-      </Panel>
-      <ResetLeague seam={seam} change={change} />
-      <TestLeaguePanel seam={seam.testLeague} change={change} />
-      <TestGameweekPanel seam={seam.testGameweek} />
-    </>
+    <div className={PAGE_STACK}>
+      <Problem problem={change.problem} />
+      <div className={PANEL_COLUMNS}>
+        <div className="flex flex-col gap-2">
+          <Panel title={testModeTitle}>
+            <SetDeadline seam={seam} change={change} />
+            <NextDeadline seam={seam} change={change} />
+            <NextWaiverRun seam={seam} change={change} />
+          </Panel>
+          <ResetLeague seam={seam} change={change} />
+        </div>
+        <div className="flex flex-col gap-2">
+          <TestGameweekPanel seam={seam.testGameweek} />
+          <TestLeaguePanel seam={seam.testLeague} change={change} />
+        </div>
+      </div>
+    </div>
   );
 }
 
 /** Resets the league picked to before its draft (S20.26; #3074). */
-function ResetLeague({ seam, change }: MovePanelProps) {
+function ResetLeague({ seam, change }: ChangePanelProps) {
   const found = seam.useTestLeagues();
   const [picked, setPicked] = useState<Id<"leagues"> | null>(null);
   const [resetName, setResetName] = useState<string | null>(null);
@@ -94,7 +110,7 @@ function ResetLeague({ seam, change }: MovePanelProps) {
 
 /** "Settle bids", the next waiver run (#3083): the league picked runs its waivers as at its next run time, and says
  *  which time that was. */
-function NextWaiverRun({ seam, change }: MovePanelProps) {
+function NextWaiverRun({ seam, change }: ChangePanelProps) {
   const leagues = seam.useTestLeagues()?.leagues;
   const [picked, setPicked] = useState<Id<"leagues"> | null>(null);
   const [ranAt, setRanAt] = useState<{ at: number | null } | null>(null);
@@ -130,7 +146,7 @@ function NextWaiverRun({ seam, change }: MovePanelProps) {
 }
 
 /** "Next deadline" (#3082): the next gameweek not yet begun locks now, and says which it was. */
-function NextDeadline({ seam, change }: MovePanelProps) {
+function NextDeadline({ seam, change }: ChangePanelProps) {
   const [moved, setMoved] = useState<number | null>(null);
   function moveOn() {
     setMoved(null);
@@ -149,7 +165,7 @@ function NextDeadline({ seam, change }: MovePanelProps) {
   );
 }
 
-function SetDeadline({ seam, change }: MovePanelProps) {
+function SetDeadline({ seam, change }: ChangePanelProps) {
   const [typedGameweek, setTypedGameweek] = useState("");
   const [typedAt, setTypedAt] = useState("");
   const [setFor, setSetFor] = useState<number | null>(null);
@@ -165,7 +181,7 @@ function SetDeadline({ seam, change }: MovePanelProps) {
   return (
     <>
       <form onSubmit={submit} className={PANEL_BODY}>
-        <NumberField id="test-gameweek" label={moveGameweekLabel} value={typedGameweek} onChange={setTypedGameweek} />
+        <NumberField id="test-gameweek" label={testGameweekLabel} value={typedGameweek} onChange={setTypedGameweek} />
         <LabelledField id="test-deadline" label={testDeadlineLabel}>
           <input id="test-deadline" type="datetime-local" required value={typedAt} onChange={(event) => setTypedAt(event.target.value)} className="text-box" />
         </LabelledField>

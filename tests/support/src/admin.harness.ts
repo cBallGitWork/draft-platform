@@ -26,6 +26,10 @@ export const NEXT_WAIVER_RUN = Date.parse("2026-12-16T18:00:00Z");
 export const SEEDED_LEAGUE = { leagueId: "test-league" as Id<"leagues">, name: "Test league 23 Dec, 5.05pm" };
 export const TEST_TOKEN = "test-token";
 
+/** The gameweek the Matches tab opens on, of a whole season. */
+export const OPENING_GAMEWEEK = 14;
+export const SEASON_GAMEWEEKS = 38;
+
 /** What the fake server holds: the queue, who a search finds, the feeds page's report
  *  (undefined: still loading), and players' availability: `setByHand` lists those set by hand
  *  (undefined: still loading), and `players` every one the Availability tab can open. */
@@ -101,7 +105,8 @@ export function fakeAdmin({
     setAvailability: vi.fn<AdminSeam["setAvailability"]>(async () => null),
     usePlatformSettings: vi.fn<AdminSeam["usePlatformSettings"]>(() => (settingsLoading ? undefined : platformSettings)),
     savePlatformSettings: vi.fn<AdminSeam["savePlatformSettings"]>(async () => null),
-    useGameweekMatches: vi.fn<AdminSeam["useGameweekMatches"]>((gameweek) => (gameweek === null ? undefined : gameweekMatches)),
+    useGameweeks: vi.fn<AdminSeam["useGameweeks"]>(() => ({ seasonGameweeks: SEASON_GAMEWEEKS, firstKickoffs: [{ gameweek: OPENING_GAMEWEEK, firstKickoff: 0 }] })),
+    useGameweekMatches: vi.fn<AdminSeam["useGameweekMatches"]>(() => gameweekMatches),
     useMatchMoveLog: vi.fn<AdminSeam["useMatchMoveLog"]>(() => moveLog),
     moveMatch: vi.fn<AdminSeam["moveMatch"]>(async () => ({ warnings: [] })),
     useCommissionerAsks: vi.fn<AdminSeam["useCommissionerAsks"]>(() => ({ asks: commissionerAsks, more: false })),

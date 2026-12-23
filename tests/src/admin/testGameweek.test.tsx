@@ -5,24 +5,24 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { startRefusals } from "../../../convex/e2e/startGameweek";
-import { ADMIN_PATH } from "../../../src/admin/paths";
+import { ADMIN_TEST_PATH } from "../../../src/admin/paths";
 import type { TestGameweek } from "../../../src/admin/testGameweek/seam";
 import { fullTimeHint, fullTimeWords, playFirstHint, playHint, playWords, testGameweekTitle } from "../../../src/admin/testGameweek/words";
 import { TestGameweekPanel } from "../../../src/admin/testGameweek/TestGameweekPanel";
-import { commissionerAsksTitle } from "../../../src/admin/words";
+import { testModeOffWords } from "../../../src/admin/testTab/words";
 import { fakeAdmin } from "../../support/src/admin.harness";
 import { admin, openApp, panel } from "../../support/src/shell.harness";
 
 const PLAYING: TestGameweek = { gameweek: 19, how: "recording", state: "playing", recordedSeason: 2025, problem: null, leaguesLeft: [], matchesEnded: 6, matches: 10 };
 /** A stopped run's reason as Convex hands it on: the error's kind first, and where it was thrown after. */
 const AS_THE_SERVER_SAYS_IT = "Uncaught Error: Leeds v Newcastle couldn't be finished, as some of its stats aren't whole\n    at handler (../convex/e2e/matchSteps.ts:50:11)";
-const openWith = (testGameweek?: TestGameweek) => openApp(ADMIN_PATH, admin, { admin: { testMode: true, testGameweek } });
+const openWith = (testGameweek?: TestGameweek) => openApp(ADMIN_TEST_PATH, admin, { admin: { testMode: true, testGameweek } });
 const press = async (name: string) => userEvent.click(await screen.findByRole("button", { name }));
 
 describe("test mode's gameweek panel", () => {
   it("S20.25 isn't there while test mode is off, as on the live site", async () => {
-    openApp(ADMIN_PATH, admin, { admin: { testGameweek: PLAYING } });
-    await screen.findByText(commissionerAsksTitle);
+    openApp(ADMIN_TEST_PATH, admin, { admin: { testGameweek: PLAYING } });
+    await screen.findByText(testModeOffWords);
     expect(screen.queryByText(testGameweekTitle)).toBeNull();
   });
 

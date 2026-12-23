@@ -5,8 +5,20 @@
 // The Integration-level cases are in tests/src/routes/screensAndRoutes.test.tsx.
 
 import { expect, type Page } from "@playwright/test";
-import { ADMIN_AVAILABILITY_PATH, ADMIN_FEEDBACK_PATH, ADMIN_FEEDS_PATH, ADMIN_PATH, ADMIN_SCORING_PATH } from "../../src/admin/paths";
-import { ADMIN_TITLE, adminTabsLabel, availabilityTabWords, feedbackTabWords, feedsTabWords, positionsTabWords, scoringTabWords } from "../../src/admin/words";
+import { ADMIN_AVAILABILITY_PATH, ADMIN_CLUBS_PATH, ADMIN_FEEDBACK_PATH, ADMIN_FEEDS_PATH, ADMIN_MATCHES_PATH, ADMIN_PATH, ADMIN_SCORING_PATH, ADMIN_SETTINGS_PATH, ADMIN_TEST_PATH } from "../../src/admin/paths";
+import {
+  ADMIN_TITLE,
+  adminTabsLabel,
+  availabilityTabWords,
+  clubsTabWords,
+  feedbackTabWords,
+  feedsTabWords,
+  matchesTabWords,
+  positionsTabWords,
+  scoringTabWords,
+  settingsTabWords,
+  testTabWords,
+} from "../../src/admin/words";
 import { MY_TEAM_PATH } from "../../src/frame/menu";
 import { playerCardLabel, selectionTableLabel } from "../../src/myTeam/tactics/words";
 import { gameweeksPath } from "../../src/gameweeks/paths";
@@ -56,16 +68,22 @@ test.describe("screens and routes, on the dev server's preview", { tag: "@dev" }
       [feedsTabWords, ADMIN_FEEDS_PATH],
       [feedbackTabWords, ADMIN_FEEDBACK_PATH],
       [availabilityTabWords, ADMIN_AVAILABILITY_PATH],
+      [clubsTabWords, ADMIN_CLUBS_PATH],
+      [matchesTabWords, ADMIN_MATCHES_PATH],
+      [settingsTabWords, ADMIN_SETTINGS_PATH],
+      [testTabWords, ADMIN_TEST_PATH],
       [positionsTabWords, ADMIN_PATH],
     ]) {
-      await tabs.getByRole("link", { name: label, exact: true }).click();
+      // A tab with something waiting has its count after its name.
+      const tab = tabs.getByRole("link", { name: new RegExp(`^${label}( \\d+ waiting)?$`) });
+      await tab.click();
       await expect(page).toHaveURL((url) => url.pathname === path);
       await expect(h1(page, ADMIN_TITLE)).toBeVisible();
-      await expect(tabs.getByRole("link", { name: label, exact: true })).toHaveAttribute("aria-current", "page");
+      await expect(tab).toHaveAttribute("aria-current", "page");
     }
   });
 
-  for (const path of [gameweeksPath(L1), squadsPath(L1), scoringPath(L1), invitesPath(L1), ADMIN_PATH, ADMIN_SCORING_PATH, ADMIN_FEEDS_PATH, ADMIN_FEEDBACK_PATH, ADMIN_AVAILABILITY_PATH, NEW_LEAGUE_PATH]) {
+  for (const path of [gameweeksPath(L1), squadsPath(L1), scoringPath(L1), invitesPath(L1), NEW_LEAGUE_PATH]) {
     test(`UI-074 (flow.md:68, 70): the admin's ${backToLeaguesWords} on ${path} lands on Your leagues`, async ({ page }) => {
       await page.goto(previewUrl(path, "admin"));
       await page.getByRole("link", { name: backToLeaguesWords, exact: true }).click();

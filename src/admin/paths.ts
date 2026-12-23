@@ -11,6 +11,14 @@ export const ADMIN_AVAILABILITY_PATH = `${ADMIN_PATH}/availability`;
 /** The dashboard's Guide tab (spec/23 S23.13): editing the Guide's entries. */
 export const ADMIN_GUIDE_PATH = `${ADMIN_PATH}/guide`;
 
+/** The dashboard's Clubs, Matches and Settings tabs (#2271): the clubs' colours, moving a match, and
+ *  the site's settings. */
+export const ADMIN_CLUBS_PATH = `${ADMIN_PATH}/clubs`;
+export const ADMIN_MATCHES_PATH = `${ADMIN_PATH}/matches`;
+export const ADMIN_SETTINGS_PATH = `${ADMIN_PATH}/settings`;
+/** The dashboard's Test tab, on staging only (spec/20 S20.25). */
+export const ADMIN_TEST_PATH = `${ADMIN_PATH}/test`;
+
 /** Where the dashboard sends the admin to read up on a player: a web search on one site each. */
 const WEB_SEARCH_URL = "https://www.google.com/search";
 export const siteSearchUrl = (site: string, text: string) => `${WEB_SEARCH_URL}?q=${encodeURIComponent(`site:${site} ${text}`)}`;

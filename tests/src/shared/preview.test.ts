@@ -4,7 +4,7 @@ import { previewDraft } from "../../../src/draft/preview";
 import { previewHome } from "../../../src/home/preview";
 import { previewClaims } from "../../../src/myTeam/claims/preview";
 import { previewMatchup } from "../../../src/matchup/preview";
-import { openingGameweek } from "../../../src/premierLeague/openingGameweek";
+import { openingGameweek } from "../../../src/shared/openingGameweek";
 import { previewPremierLeague } from "../../../src/premierLeague/preview";
 import { previewPlayerCard } from "../../../src/playerCard/preview";
 import { previewPlayers } from "../../../src/scouting/preview";

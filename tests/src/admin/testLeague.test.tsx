@@ -8,7 +8,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { TEST_LEAGUE_BOTS, TEST_LEAGUE_TEAMS } from "../../../convex/e2e/testLeagueLimits";
 import { countInWords } from "../../../convex/shared/numberWords";
 import { notATestManager } from "../../../convex/signIn/testManagerWords";
-import { ADMIN_PATH } from "../../../src/admin/paths";
+import { ADMIN_TEST_PATH } from "../../../src/admin/paths";
 import type { BotLeagues } from "../../../src/admin/testLeague/seam";
 import {
   botLabel,
@@ -20,7 +20,7 @@ import {
   signInAsWords,
   testLeagueTitle,
 } from "../../../src/admin/testLeague/words";
-import { commissionerAsksTitle, moreTestLeaguesWords, testLeagueLabel } from "../../../src/admin/words";
+import { testModeOffWords, moreTestLeaguesWords, testLeagueLabel } from "../../../src/admin/testTab/words";
 import { testSignInAddress } from "../../../src/signIn/paths";
 import { SEEDED_LEAGUE, TEST_TOKEN } from "../../support/src/admin.harness";
 import { admin, openApp, panel } from "../../support/src/shell.harness";
@@ -31,14 +31,14 @@ const LEAGUES: BotLeagues["leagues"] = [
   { leagueId: "two" as Id<"leagues">, leagueName: "Test league 23 Dec, 5.05pm", bots: [bot("jamie", "Team 2"), bot("lee", "Team 3")] },
 ];
 
-const open = (leagues: BotLeagues["leagues"] = [], more = false) => openApp(ADMIN_PATH, admin, { admin: { testMode: true, botLeagues: { leagues, more } } }).admin.testLeague;
+const open = (leagues: BotLeagues["leagues"] = [], more = false) => openApp(ADMIN_TEST_PATH, admin, { admin: { testMode: true, botLeagues: { leagues, more } } }).admin.testLeague;
 /** What the Test league panel shows. */
 const shownIn = async () => within(await panel(testLeagueTitle));
 
 describe("test mode's Test league panel", () => {
   it("S20.27 isn't there while test mode is off, as on the live site", async () => {
-    openApp(ADMIN_PATH, admin, { admin: { botLeagues: { leagues: LEAGUES, more: false } } });
-    await screen.findByText(commissionerAsksTitle);
+    openApp(ADMIN_TEST_PATH, admin, { admin: { botLeagues: { leagues: LEAGUES, more: false } } });
+    await screen.findByText(testModeOffWords);
     expect(screen.queryByText(testLeagueTitle)).toBeNull();
   });
 

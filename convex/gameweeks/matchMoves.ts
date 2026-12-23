@@ -27,7 +27,7 @@ import { isGameweek, noSuchGameweek } from "./usedGameweeks";
 // "Deadline follows the match"), and a passed one stays where it fell (S05.25); the admin is
 // warned when the move puts a deadline in the past or before the gameweek before ends. His moves
 // are logged where only he sees them (spec/15). He does both on his dashboard's Move a match panel
-// (src/admin/MatchMovePanels.tsx), or from the CLI (docs/setup.md).
+// (src/admin/matchesTab/MatchesTab.tsx), or from the CLI (docs/setup.md).
 
 /** Why a move is refused, as the admin is told it. */
 export const matchMoveRefusals = {
