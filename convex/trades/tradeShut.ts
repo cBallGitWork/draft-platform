@@ -58,7 +58,7 @@ export function offerCloses(
   madeAt: number,
   tradeDeadline: number | null,
 ): { gameweek: number; at: number | null } | null {
-  const next = nextDeadline(deadlines, madeAt);
-  if (next === null || tradeDeadline === null || next.gameweek <= tradeDeadline) return next;
-  return { gameweek: tradeDeadline, at: null };
+  const begun = latestBegun(deadlines, madeAt);
+  if (tradeDeadline !== null && begun !== null && begun >= tradeDeadline) return { gameweek: tradeDeadline, at: null };
+  return nextDeadline(deadlines, madeAt);
 }

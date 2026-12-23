@@ -5,7 +5,7 @@ import { BYE } from "../../convex/table/teamGames";
 import { runs } from "../leagues/access";
 import { PlayerBreakdown } from "./PlayerBreakdown";
 import { TeamOverrides } from "./TeamOverride";
-import { Loading, PAGE_STACK, PageSection, PanelNote } from "../ui/Panel";
+import { Loading, PageSection, PanelNote } from "../ui/Panel";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { useMinute } from "../shared/useMinute";
 import { Fixture, GameSwitch, ScoredHead, Stepper, type HeadToHead } from "./MatchupHead";
@@ -46,7 +46,7 @@ export function MatchupPage({ league, seam, asked }: { league: LeagueSummary; se
   const matchup = useLastLoaded(seam.useMatchup(league.leagueId, useMinute(), asked), `${asked.teamId}/${asked.gameweek}/${asked.game}`);
   return (
     // No title plate: the approved picture's score band sits straight under the top bar.
-    <PageSection title={MATCHUP_TITLE} plate={false} className={PAGE_STACK}>
+    <PageSection title={MATCHUP_TITLE} plate={false} className="flex flex-col gap-2">
       {matchup === undefined ? (
         <Loading>{loadingWords}</Loading>
       ) : matchup.kind === "totalPoints" ? (

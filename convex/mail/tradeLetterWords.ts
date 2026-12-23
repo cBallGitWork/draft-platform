@@ -1,5 +1,5 @@
 import { MOST_IN_SQUAD } from "../leagues/leagueLimits";
-import { andListWords } from "../shared/moments";
+import { andListWords, capitalised } from "../shared/moments";
 import { shutWords } from "../trades/tradeShutWords";
 import type { TellMoment } from "./letterMoments";
 import type { Words } from "./letterShape";
@@ -134,7 +134,7 @@ export function tradeMadeLetter(trade: TradeWords, overLimits: readonly string[]
   const warned = overLimits.length === 0 ? "" : ` ${andListWords(overLimits)} ${overLimits.length === 1 ? "is" : "are"} now outside the league's squad limits.`;
   return {
     subject: `${trade.fromTeamName} and ${trade.toTeamName} traded`,
-    body: `${nobody(trade.gives)} to ${trade.toTeamName}; ${nobody(trade.gets)} to ${trade.fromTeamName}.${warned}`,
+    body: `${capitalised(nobody(trade.gives))} to ${trade.toTeamName}; ${nobody(trade.gets)} to ${trade.fromTeamName}.${warned}`,
   };
 }
 

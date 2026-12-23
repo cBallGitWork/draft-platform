@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import type { Id } from "../../convex/_generated/dataModel";
 import { useChange } from "../shared/useChange";
 import { Confirm } from "../ui/Confirm";
-import { Notice, Panel, PANEL_BODY, Problem } from "../ui/Panel";
+import { Notice, Panel, Problem } from "../ui/Panel";
 import { Fact, noTimeYet, OfferNote, OfferSide } from "../ui/OfferParts";
 import { closesOf, type OfferSides } from "./offerSides";
 import { counterLink } from "./paths";
@@ -115,7 +115,7 @@ export function OfferPanel({
           {afterItWords(warningWords(warning))}
         </Notice>
       ))}
-      <div className={PANEL_BODY}>
+      <div className="flex flex-col gap-2 p-3">
         <Problem problem={problem} />
         {sides.group === "toYou" && !rejecting && (
           <span className="flex flex-wrap gap-2">

@@ -7,7 +7,7 @@ import { within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { roleIn } from "../../../../../convex/lineup/roles";
 import { NO_DATA } from "../../../../../convex/stars/starsShape";
-import { difficultyNotRatedWords, nextFixtureShort } from "../../../../../src/shared/match/words";
+import { difficultyNotRatedWords, nextFixtureShort } from "../../../../../src/myTeam/squad/words";
 import { pitchChipOf } from "../../../../../src/myTeam/tactics/pitch/pitchChip";
 import { starsLabel } from "../../../../../src/ui/StarRating";
 import { ARSENAL, CHELSEA } from "../../../../support/convex/footballRows.harness";
