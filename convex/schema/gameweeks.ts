@@ -2,6 +2,11 @@ import { defineTable } from "convex/server";
 import { v } from "convex/values";
 import { competition } from "./football";
 
+/** How test mode took a gameweek to its end: played from a recording, or ended by Full time. */
+export const testGameweekHow = v.union(v.literal("recording"), v.literal("fullTime"));
+/** Where its run is: under way, all done, or stopped part-way by a failure. */
+export const testGameweekState = v.union(v.literal("playing"), v.literal("done"), v.literal("stopped"));
+
 export const gameweekTables = {
   /** A league's deadline for a gameweek once it has passed (#150): where it fell stays put, even if
    *  the first match is then postponed (spec/05). One row a league and gameweek, written at or
@@ -86,4 +91,27 @@ export const gameweekTables = {
     scheduledId: v.id("_scheduled_functions"),
     at: v.number(),
   }),
+  /** A gameweek test mode has played or ended (spec/20 S20.45 to S20.48), one row a season and
+   *  gameweek: staging only, so empty on the live site. The real feed changes nothing in one from the
+   *  moment its row is made (shared/testGameweeks.ts), and a run stopped part-way carries on from it
+   *  (e2e/gameweekRun.ts). */
+  testGameweeks: defineTable({
+    /** The year the season starts, as shared/time.ts's `seasonStartYear`. */
+    season: v.number(),
+    gameweek: v.number(),
+    how: testGameweekHow,
+    state: testGameweekState,
+    /** The matches ended so far. */
+    fixtureCodes: v.array(v.number()),
+    /** When it was started: the deadlines its start recorded carry the same moment. */
+    startedAt: v.number(),
+    /** When its last step finished, so a run whose job died can be told from one still going. */
+    movedAt: v.number(),
+    /** The season it was played from; absent for Full time. */
+    recordedSeason: v.optional(v.number()),
+    /** Why it stopped, while it is stopped. */
+    problem: v.optional(v.string()),
+    /** The leagues whose scores or waivers didn't settle, by name, once done. */
+    leaguesLeft: v.optional(v.array(v.string())),
+  }).index("by_season_and_gameweek", ["season", "gameweek"]),
 };

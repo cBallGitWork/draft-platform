@@ -4,9 +4,9 @@ import type { Id } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx } from "../_generated/server";
 import { sendInvite } from "../joining/invites";
 import { createLeague } from "../leagues/leagues";
+import { refuseUnlessE2E } from "../shared/e2eGate";
 import { getLeague } from "../shared/leagueAccess";
 import { adminEmail } from "../signIn/allowedEmails";
-import { refuseUnlessE2E } from "./e2eGate";
 
 // An e2e test's starting league (spec/20, S20.17; #2288): the admin, a commissioner and four
 // managers, made through the app's own functions as people would, never raw rows. The admin makes

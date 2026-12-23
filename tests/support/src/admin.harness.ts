@@ -14,6 +14,7 @@ import type {
   PositionsQueue,
   TestLeagues,
 } from "../../../src/admin/seam";
+import type { TestGameweek, TestGameweekSeam } from "../../../src/admin/testGameweek/seam";
 import type { WaitingAsk } from "../../../convex/leagues/commissionerAsks";
 
 /** The run time "Next waiver run" says it used, unless a test says otherwise. */
@@ -42,6 +43,8 @@ export type AdminData = {
   testMode?: boolean;
   /** The leagues test mode's reset offers (S20.26): none unless a test says. */
   testLeagues?: TestLeagues;
+  /** The gameweek test mode last played or ended (S20.45): none unless a test says. */
+  testGameweek?: TestGameweek;
 };
 export const EMPTY_QUEUE: PositionsQueue = {
   newSignings: [],
@@ -70,6 +73,7 @@ export function fakeAdmin({
   commissionerAsks = [],
   testMode = false,
   testLeagues = { leagues: [], more: false },
+  testGameweek,
 }: AdminData = {}) {
   return {
     useQueue: vi.fn<AdminSeam["useQueue"]>(() => (loading ? undefined : queue)),
@@ -102,5 +106,10 @@ export function fakeAdmin({
     resetLeague: vi.fn<AdminSeam["resetLeague"]>(async () => null),
     /** Runs waivers as at NEXT_WAIVER_RUN, unless a test says otherwise. */
     nextWaiverRun: vi.fn<AdminSeam["nextWaiverRun"]>(async () => NEXT_WAIVER_RUN),
+    testGameweek: {
+      useLatest: vi.fn<TestGameweekSeam["useLatest"]>(() => testGameweek ?? null),
+      play: vi.fn<TestGameweekSeam["play"]>(async () => ({ gameweek: 14 })),
+      fullTime: vi.fn<TestGameweekSeam["fullTime"]>(async () => ({ gameweek: 14 })),
+    },
   };
 }

@@ -1,5 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
+import { FIRST_PLATFORM_SETTINGS } from "../../../convex/admin/platformSettingDefaults";
 import { statValue } from "../../../convex/stats/matchRecords";
 import {
   FULL_TIME_READ,
@@ -17,7 +18,7 @@ import {
 import { premierLeagueAlone } from "../../support/convex/seasonSync.harness";
 import { FULL_STATS, recordedGw6, type Gw6Payloads } from "../../support/recorded/gw6.payloads";
 import { elapse, freshConvex, refusedError, silenceConsoleError } from "../../support/convex/test.harness";
-import { HOUR_MS } from "../../../convex/shared/time";
+import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 
 beforeEach(() => vi.useFakeTimers());
@@ -128,6 +129,20 @@ test("a correction after the lock changes nothing, and is recorded once for the 
       ],
     }),
   ]);
+});
+
+test("S20.45: a match locks before its correction window has passed only when told to, as test mode tells it", async () => {
+  const t = await withHullEverton();
+  await syncAt(t, FULL_TIME_READ, recordedGw6());
+
+  await t.mutation(internal.stats.matchStats.lock, { fixtureCode: HULL_EVERTON });
+  expect((await heldMatch(t)).status).toMatchObject({ state: "complete" });
+
+  const window = FIRST_PLATFORM_SETTINGS.statCorrectionWindowMinutes * MINUTE_MS;
+  await t.mutation(internal.stats.matchStats.lock, { fixtureCode: HULL_EVERTON, now: FULL_TIME_READ + window });
+  // It says when it really locked, never the time it was told.
+  expect((await heldMatch(t)).status).toMatchObject({ state: "locked", lockedAt: Date.now() });
+  expect(Date.now()).toBeLessThan(FULL_TIME_READ + window);
 });
 
 test("a record Sportmonks stops sending after the lock is a gap, not a correction", async () => {

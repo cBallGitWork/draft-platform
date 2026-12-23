@@ -20,6 +20,7 @@ import { recapTeamPoints } from "../schema";
 import { gameweekFixtures } from "../shared/fixtures";
 import { memberOf, teamsOf } from "../shared/leagueAccess";
 import { playerNameOf } from "../shared/players";
+import { isTestGameweek } from "../shared/testGameweeks";
 import { standingsOf } from "../table/leagueTable";
 import { scoredFixtures } from "../table/sentTables";
 import { RECAP_MAX_TOKENS, RECAP_PLAYERS, RECAP_SYSTEM, recapPrompt, recapUpLetter, type RecapPlayer } from "./recapWords";
@@ -35,10 +36,10 @@ import { RECAP_MAX_TOKENS, RECAP_PLAYERS, RECAP_SYSTEM, recapPrompt, recapUpLett
 type TeamId = Id<"teams">;
 
 /** Starts the league's recap of the gameweek, newly stored final, unless it has one already: it is
- *  written once. */
+ *  written once. None for a gameweek test mode has finished, as each is a paid call to Claude. */
 export async function startRecap(ctx: MutationCtx, leagueId: Id<"leagues">, gameweek: number): Promise<void> {
   const held = await recapOf(ctx, leagueId, gameweek);
-  if (held !== null) return;
+  if (held !== null || (await isTestGameweek(ctx, gameweek))) return;
   const recapId = await ctx.db.insert("recaps", { leagueId, gameweek, state: "writing", teamPoints: [] });
   await ctx.scheduler.runAfter(0, internal.home.recaps.write, { recapId });
 }

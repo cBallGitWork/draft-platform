@@ -5,7 +5,7 @@ import { internalMutation, type MutationCtx } from "../_generated/server";
 import { cancelClockJob } from "../draft/draftClock";
 import { draftOf } from "../draft/draftRow";
 import { deleteLeagueBatches, type LeagueTable } from "../leagues/leagueDeletion";
-import { refuseUnlessE2E } from "./e2eGate";
+import { refuseUnlessE2E } from "../shared/e2eGate";
 
 // Test mode's reset (spec/20 S20.26; #3074): on staging, a league goes back to before its draft, so
 // its draft can be run again. Its squads, picks, lineups and results go; its managers and settings

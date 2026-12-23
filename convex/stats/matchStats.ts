@@ -15,6 +15,7 @@ import { askToStoreFinal } from "./gameweekFinals";
 import { isAbandoned, matchRecordsOf, statusOf } from "./matchRecordReads";
 import { readOnce } from "../shared/readOnce";
 import { rescoreEveryLive } from "../shared/liveRescore";
+import { inTestGameweek } from "../shared/testGameweeks";
 import { inPremierLeague, PREMIER_LEAGUE } from "../shared/competitions";
 import { longOverBy } from "../football/matchScores";
 import { delayPoints, livePrintsOf, sameRecord, undelayPoints } from "./livePrints";
@@ -44,6 +45,7 @@ export const matchWrites = v.object({
  *  A match first read long after it was played had its window then, not from this read, so one whose
  *  records are all sent locks at once (S20.39).
  *  A match marked abandoned is written nothing: it counts as never played (#904, S05.7).
+ *  In a gameweek test mode has finished only its own writes, `inTestMode`, count (spec/20 S20.47).
  *  A match of another competition than the Premier League has its records and its place in the
  *  window written and nothing else: no league scores it yet, and season totals, points and stars
  *  are the Premier League's alone (S20.39).
@@ -52,13 +54,13 @@ export const matchWrites = v.object({
  *  nothing follows from it, no total of a man held moved, no league, star or live score asked for: the
  *  load's end puts the season right in one go. */
 export const upsertMatch = internalMutation({
-  args: { fixtureCode: v.number(), competition: v.number(), readAt: v.number(), records: v.array(playerMatchRecord), loading: v.optional(v.boolean()) },
+  args: { fixtureCode: v.number(), competition: v.number(), readAt: v.number(), records: v.array(playerMatchRecord), loading: v.optional(v.boolean()), inTestMode: v.optional(v.boolean()) },
   returns: matchWrites,
-  handler: async (ctx, { fixtureCode, competition, readAt, records: sent, loading = false }) => {
+  handler: async (ctx, { fixtureCode, competition, readAt, records: sent, loading = false, inTestMode = false }) => {
     const status = await statusOf(ctx, fixtureCode);
     const prints = await livePrintsOf(ctx, fixtureCode);
     const older = status === null ? prints?.readAt !== undefined && readAt < prints.readAt : readAt < status.lastReadAt;
-    const unwritten = older || (status !== null && (await isAbandoned(ctx, fixtureCode)));
+    const unwritten = older || (status !== null && (await isAbandoned(ctx, fixtureCode))) || (!inTestMode && (await inTestGameweek(ctx, fixtureCode)));
     if (unwritten) return { state: status?.state ?? "provisional", inserted: 0, updated: 0, changed: [], lateCorrections: 0 };
     const held = new Map((await matchRecordsOf(ctx, fixtureCode, "its records' write")).map((row) => [row.playerCode, row]));
     if (status?.state === "locked") {
@@ -115,19 +117,19 @@ export const upsertMatch = internalMutation({
  *  too early, it reschedules itself. A match provisional again has its lock scheduled anew when it
  *  is next complete, and one already locked stays as it is. */
 export const lock = internalMutation({
-  args: { fixtureCode: v.number() },
+  // `now` is passed only by test mode, to lock as if the window had passed (../e2e/matchSteps.ts).
+  args: { fixtureCode: v.number(), now: v.optional(v.number()) },
   returns: v.null(),
-  handler: async (ctx, { fixtureCode }) => {
+  handler: async (ctx, { fixtureCode, now = Date.now() }) => {
     const status = await statusOf(ctx, fixtureCode);
     if (status?.state !== "complete") return null;
     if (status.completeAt === undefined) throw new Error(`match ${fixtureCode} is complete with no completeAt`);
     const lockAt = lockTime(status.fullTimeAt, status.completeAt, await statCorrectionWindowMs(ctx));
-    const now = Date.now();
     if (now < lockAt) {
       await ctx.scheduler.runAt(lockAt, internal.stats.matchStats.lock, { fixtureCode });
       return null;
     }
-    await ctx.db.patch("matchStatsStatus", status._id, { state: "locked", lockedAt: now });
+    await ctx.db.patch("matchStatsStatus", status._id, { state: "locked", lockedAt: Date.now() });
     for (const row of await matchRecordsOf(ctx, fixtureCode, "its lock")) {
       await ctx.db.patch("playerMatchStats", row._id, { state: "locked" });
     }

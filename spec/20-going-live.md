@@ -177,6 +177,17 @@ catching regressions every night.
   matches. It runs on a test run's throwaway server, never staging, so it spends none of
   staging's plan, in a throwaway league of its own, never Craig's test league. A red run files an
   issue; it never blocks a merge. `S20.29`
+- Play a gameweek takes the next gameweek, in every league on staging, from before its deadline
+  through live scores, full time, auto-subs, the final table and each league's next waiver run, in
+  one press (Craig, 23 Dec 2026, on #3075). `S20.45`
+- Each player scores exactly what he did in the same gameweek last season, whoever his club plays.
+  One the recording lacks didn't play. A match's score is its players' goals added up (Craig,
+  23 Dec 2026, on #3075). `S20.46`
+- The real feed never changes a match played or ended in test mode, and the panel says a gameweek
+  was played from a recording (Craig, 23 Dec 2026, on #3075 and #3084). `S20.47`
+- Full time ends every match of the gameweek whose deadline has passed, kicked off or not, across
+  all of staging: 0-0 with no new stats, a match keeping any it has (Craig, 23 Dec 2026, on #3084).
+  `S20.48`
 - The first project hunters are the draft's: one that picks with a second left, one that never
   turns up, a commissioner who pauses, reorders and undoes, and a manager stacking one club.
   `S20.30`

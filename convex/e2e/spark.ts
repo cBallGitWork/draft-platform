@@ -4,10 +4,10 @@ import type { Id } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx } from "../_generated/server";
 import { FEWEST_TEAMS } from "../leagues/leagueLimits";
 import { everyLeague } from "../shared/cappedRead";
+import { refuseUnlessE2E } from "../shared/e2eGate";
 import { teamsOf } from "../shared/leagueAccess";
 import { adminEmail, userByEmail } from "../signIn/allowedEmails";
 import { endSignIn } from "../signIn/deleteAccount";
-import { refuseUnlessE2E } from "./e2eGate";
 import { SEEDED_DOMAIN, seededLeague } from "./seed";
 
 // A Spark run's throwaway accounts (Forge's bug hunt, forge#93): Forge's Cortana script makes them

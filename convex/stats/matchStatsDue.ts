@@ -9,6 +9,7 @@ import { CURRENT_FIXTURES_MOST, currentFixtures, fixtureByCode } from "../shared
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { dueMatch, type DueMatch } from "../shared/dueMatches";
 import { rescoreEveryLive } from "../shared/liveRescore";
+import { inOneOf, testGameweeksHeld } from "../shared/testGameweeks";
 import { triedOf, unseenFromOf } from "./matchStats";
 import { isAbandoned, statusOf } from "./matchRecordReads";
 
@@ -52,7 +53,8 @@ const dueRead = v.object({ matches: v.array(dueMatch), unseenFrom: v.number(), u
  *  season's status rows not locked, however old; those locked within the watch; and the fixtures
  *  from the stored kickoff on, for a match not yet read at full time. A match marked abandoned is
  *  read only while its held score is still being played, which the live tick, stopping at its
- *  window, may have left it: its stats stay unwritten, but its score must end (`S05.7`). */
+ *  window, may have left it: its stats stay unwritten, but its score must end (`S05.7`). None in a
+ *  gameweek test mode has finished is read (spec/20 S20.47). */
 export const due = internalQuery({
   args: { now: v.number(), competition: v.number() },
   returns: dueRead,
@@ -73,8 +75,10 @@ export const due = internalQuery({
       candidates.set(fixture.code, fixture);
     }
     const found: (DueMatch & { kickoff: number; triedAt: number })[] = [];
-    for (const { code, gameweek, kickoff } of candidates.values()) {
-      if (gameweek === null || kickoff === null || kickoff > fullTimeBy) continue;
+    const testPlayed = await testGameweeksHeld(ctx);
+    for (const match of candidates.values()) {
+      const { code, gameweek, kickoff } = match;
+      if (gameweek === null || kickoff === null || kickoff > fullTimeBy || inOneOf(testPlayed, match)) continue;
       // A match marked abandoned counts as never played: nothing is read for it once its score ends (#904).
       if ((await isAbandoned(ctx, code)) && !(await stillPlaying(ctx, code))) continue;
       const triedAt = (await triedOf(ctx, code))?.triedAt ?? Number.NEGATIVE_INFINITY;

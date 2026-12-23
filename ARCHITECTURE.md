@@ -511,6 +511,11 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
   each team's queue and do-not-draft list (#1092); and the live room's clock, pause, timeouts,
   auto-pick, board and letters.
 - The feed adapter: `convex/football/sportmonks/`, Sportmonks' (#1391).
+- A gameweek played or ended in test mode (S20.45 to S20.48): the admin's buttons in
+  `convex/admin/testGameweek.ts` and `src/admin/testGameweek/`; the run in `convex/e2e/`
+  (`startGameweek.ts` starts it, `gameweekRun.ts` takes its steps, `matchSteps.ts` plays a match,
+  `recording.ts` reads last season's); and `convex/shared/testGameweeks.ts`, which whatever writes a
+  match asks first, so the real feed can't change it.
 - Every other feature folder, one job each. Server (`convex/`): `admin` (the feeds page, run logs,
   failure emails, a league job's failure email in `leagueJobEmails.ts`, platform settings, and
   staging's test mode panel in `testMode.ts`, S20.24 to S20.26), `availability` (a player's availability, #1211), `balanceLab`

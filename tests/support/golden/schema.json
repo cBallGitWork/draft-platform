@@ -26389,6 +26389,118 @@
       }
     },
     {
+      "tableName": "testGameweeks",
+      "indexes": [
+        {
+          "indexDescriptor": "by_season_and_gameweek",
+          "fields": [
+            "season",
+            "gameweek"
+          ]
+        }
+      ],
+      "stagedDbIndexes": [],
+      "searchIndexes": [],
+      "stagedSearchIndexes": [],
+      "vectorIndexes": [],
+      "stagedVectorIndexes": [],
+      "documentType": {
+        "type": "object",
+        "value": {
+          "season": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "gameweek": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "how": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "recording"
+                },
+                {
+                  "type": "literal",
+                  "value": "fullTime"
+                }
+              ]
+            },
+            "optional": false
+          },
+          "state": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "playing"
+                },
+                {
+                  "type": "literal",
+                  "value": "done"
+                },
+                {
+                  "type": "literal",
+                  "value": "stopped"
+                }
+              ]
+            },
+            "optional": false
+          },
+          "fixtureCodes": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "number"
+              }
+            },
+            "optional": false
+          },
+          "startedAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "movedAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "recordedSeason": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "problem": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "leaguesLeft": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "string"
+              }
+            },
+            "optional": true
+          }
+        }
+      }
+    },
+    {
       "tableName": "playedFixtures",
       "indexes": [
         {
