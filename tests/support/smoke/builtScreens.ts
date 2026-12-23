@@ -59,7 +59,7 @@ import { LEAGUES_PATH, NEW_LEAGUE_PATH } from "../../../src/leagues/paths";
 import { LEAGUES_TITLE, NEW_LEAGUE_TITLE } from "../../../src/leagues/words";
 import { MAIL_TITLE } from "../../../src/mail/words";
 import { MATCHUP_TITLE } from "../../../src/matchup/words";
-import { otherTeamPath } from "../../../src/myTeam/paths";
+import { otherTeamPath, otherTeamSettingsPath } from "../../../src/myTeam/paths";
 import { TRANSACTIONS_TITLE } from "../../../src/myTeam/words";
 import { PATCH_NOTES_PATH } from "../../../src/patches/paths";
 import { PATCH_NOTES_TITLE } from "../../../src/patches/words";
@@ -122,6 +122,8 @@ export const BUILT_SCREENS: readonly BuiltScreen[] = [
   ["manager", playerCardPath(proLeague.leagueId, cardPlayer.code), cardPlayer.fullName],
   // Another team's squad, read-only, is titled with that team's name.
   ["manager", otherTeamPath(proLeague.leagueId, previewIdOf(otherTeam)), otherTeam],
+  // Its settings, for the admin alone (spec/15), titled the same.
+  ["adminInLeague", otherTeamSettingsPath(proLeague.leagueId, previewIdOf(otherTeam)), otherTeam],
   ["manager", scoringPath(proLeague.leagueId), SCORING_TITLE],
   ["manager", PATCH_NOTES_PATH, PATCH_NOTES_TITLE],
   ["manager", FEEDBACK_PATH, FEEDBACK_TITLE],

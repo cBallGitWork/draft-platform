@@ -1,17 +1,21 @@
 import { useId, useState } from "react";
+import type { Id } from "../../convex/_generated/dataModel";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { TEAM_NAME_MAX } from "../../convex/leagues/leagueLimits";
 import { inkOn } from "../../convex/football/clubColours";
-import { TEAM_COLOURS, TEAM_COLOUR_VALUES, type TeamColour } from "../../convex/shared/teamColours";
+import { TEAM_COLOURS, TEAM_COLOUR_VALUES, teamPaintOf, type TeamColour } from "../../convex/shared/teamColours";
 import { firstCharacters, nameKey, unmarked } from "../../convex/shared/typedText";
 import { SETTING_LINE, SETTING_ROWS, SettingRow } from "../ui/SettingRow";
 import { useChange } from "../shared/useChange";
 import { NoTeam } from "../ui/NoTeam";
-import { Loading, Panel, Problem, TEXT_INKS } from "../ui/Panel";
+import { Loading, PAGE_STACK, PageSection, Panel, Problem, TEXT_INKS } from "../ui/Panel";
 import { TickMark } from "../ui/TickBox";
+import type { LeagueTable } from "../table/seam";
 import { TeamPage } from "./header/TeamHeader";
 import type { MyTeamSeam, TeamSettings, TeamSettingsChanges } from "./seam";
+import { SettingsPreview } from "./SettingsPreview";
 import {
+  adminEditingWords,
   colourSlotLabels,
   discardSettingsWords,
   nameTakenWords,
@@ -34,33 +38,49 @@ const slotsOf = (colours: readonly TeamColour[]): Slots => [colours[0] ?? null, 
 const coloursOf = ([first, second, third]: Slots): TeamColour[] =>
   [first, second, second === null ? null : third].filter((colour): colour is TeamColour => colour !== null);
 
+/** Save and Discard's height on the desk (the approved picture). */
+const DESK_ACTION = "lg:min-h-8";
+
 /** My team's Settings tab (spec/12 S12.32, S12.33; docs/design/approved/team/, README "Settings"):
- *  the team's name and its three colours, saved together by one Save. The Preview panel beside it
- *  is #3420, and the "Pick your team's colours" letter #3421. */
+ *  the team's name and its three colours, saved together by one Save, beside a Preview of them. */
 export function TeamSettingsPage({ league, seam }: { league: LeagueSummary; seam: MyTeamSeam }) {
   if (league.teamName === null) return <NoTeam title={TEAM_SETTINGS_TITLE} />;
   return (
     <TeamPage league={league} teamName={league.teamName} seam={seam}>
-      <SettingsBody league={league} seam={seam} />
+      <MySettings league={league} seam={seam} />
     </TeamPage>
   );
 }
 
-function SettingsBody({ league, seam }: { league: LeagueSummary; seam: MyTeamSeam }) {
+function MySettings({ league, seam }: { league: LeagueSummary; seam: MyTeamSeam }) {
   const settings = seam.useTeamSettings(league.leagueId);
+  const table = seam.useLeagueTable(league.leagueId);
   const changes = seam.useTeamSettingsChanges();
+  return <div className="mt-2">{settings === undefined ? <SettingsLoading /> : <SettingsForm settings={settings} changes={changes} table={table} />}</div>;
+}
+
+/** The same settings of a team the admin doesn't manage (spec/15, The admin; the approved
+ *  1440-settings-admin.png), opened from that team's page. My team's tabs and readings are the
+ *  caller's own team's, so neither shows. */
+export function OtherTeamSettingsPage({ league, teamId, seam }: { league: LeagueSummary; teamId: Id<"teams">; seam: MyTeamSeam }) {
+  const settings = seam.useOtherTeamSettings(league.leagueId, teamId);
+  const table = seam.useLeagueTable(league.leagueId);
+  const changes = seam.useTeamSettingsChanges();
+  if (settings === undefined) return <SettingsLoading />;
   return (
-    <Panel title={TEAM_SETTINGS_TITLE} className="mt-2">
-      {settings === undefined ? (
-        <Loading className="px-3 py-2">{teamSettingsLoadingWords}</Loading>
-      ) : (
-        <SettingsForm settings={settings} changes={changes} />
-      )}
-    </Panel>
+    <div className={PAGE_STACK}>
+      <PageSection title={settings.name} paint={teamPaintOf(settings.colours)}>
+        <div className="mt-2">
+          <SettingsForm settings={settings} changes={changes} table={table} asAdmin />
+        </div>
+      </PageSection>
+    </div>
   );
 }
 
-function SettingsForm({ settings, changes }: { settings: TeamSettings; changes: TeamSettingsChanges }) {
+const SettingsLoading = () => <Loading className="bg-panel px-3 py-2">{teamSettingsLoadingWords}</Loading>;
+
+function SettingsForm({ settings, changes, table, asAdmin = false }: { settings: TeamSettings; changes: TeamSettingsChanges; table: LeagueTable | undefined; asAdmin?: boolean }) {
   // Only what he has changed and not saved: null follows the server, so another team's rename, or his
   // own name saved while its colours were refused, never throws away the rest of his edits.
   const [typed, setTyped] = useState<string | null>(null);
@@ -93,7 +113,7 @@ function SettingsForm({ settings, changes }: { settings: TeamSettings; changes: 
 
   async function save() {
     // The name is checked on Save; a taken one is said on its edge, and Save waits (spec/13, Teams).
-    if (renamed && settings.otherNames.some((other) => nameKey(other) === nameKey(newName))) {
+    if (renamed && settings.others.some((other) => nameKey(other.name) === nameKey(newName))) {
       setTaken(true);
       return;
     }
@@ -111,53 +131,60 @@ function SettingsForm({ settings, changes }: { settings: TeamSettings; changes: 
   }
 
   return (
-    <div className={SETTING_ROWS}>
-      <SettingRow label={teamNameLabel} labelId={nameId}>
-        <div className={SETTING_LINE}>
-          <input
-            type="text"
-            aria-labelledby={nameId}
-            aria-invalid={taken || undefined}
-            aria-describedby={taken ? takenId : undefined}
-            value={name}
-            onChange={(event) => {
-              setTyped(firstCharacters(event.target.value, TEAM_NAME_MAX));
-              setTaken(false);
-            }}
-            size={TEAM_NAME_MAX}
-            className="text-box max-w-full aria-invalid:border-event"
-          />
-          {taken ? (
-            <span id={takenId} className="text-event">
-              {nameTakenWords}
-            </span>
-          ) : (
-            <span className="text-soft">{teamNameLimitWords}</span>
-          )}
+    <div className="grid items-start gap-2 lg:grid-cols-team-settings">
+      <Panel title={TEAM_SETTINGS_TITLE}>
+        <div className={SETTING_ROWS}>
+          {asAdmin && <p className="border-b border-panel-rule px-3 py-2 text-soft">{adminEditingWords}</p>}
+          <SettingRow label={teamNameLabel} labelId={nameId} tight>
+            <div className={SETTING_LINE}>
+              <input
+                type="text"
+                aria-labelledby={nameId}
+                aria-invalid={taken || undefined}
+                aria-describedby={taken ? takenId : undefined}
+                value={name}
+                onChange={(event) => {
+                  setTyped(firstCharacters(event.target.value, TEAM_NAME_MAX));
+                  setTaken(false);
+                }}
+                size={TEAM_NAME_MAX}
+                className="text-box max-w-full aria-invalid:border-event lg:min-h-8.5 lg:w-95"
+              />
+              {taken ? (
+                <span id={takenId} className="text-event">
+                  {nameTakenWords}
+                </span>
+              ) : (
+                <span className="text-soft">{teamNameLimitWords}</span>
+              )}
+            </div>
+          </SettingRow>
+          {colourSlotLabels.map((label, slot) => (
+            <ColourRow
+              key={label}
+              label={label}
+              chosen={slots[slot] ?? null}
+              optional={slot > 0}
+              waiting={slot === 2 && slots[1] === null}
+              onPick={(colour) => pick(slot, colour)}
+            />
+          ))}
+          <div className="flex flex-wrap items-center gap-3 px-3 py-3">
+            <button type="button" disabled={!saveLive || change.busy} onClick={() => void save()} className={`${saveLive ? "action" : "action-idle"} ${DESK_ACTION}`}>
+              {saveSettingsWords}
+            </button>
+            {(renamed || recoloured) && (
+              <button type="button" onClick={discard} className={`secondary-action ${DESK_ACTION}`}>
+                {discardSettingsWords}
+              </button>
+            )}
+            {!settings.coloursChosen && <span className="text-soft">{randomColoursWords}</span>}
+          </div>
+          <Problem problem={change.problem} />
         </div>
-      </SettingRow>
-      {colourSlotLabels.map((label, slot) => (
-        <ColourRow
-          key={label}
-          label={label}
-          chosen={slots[slot] ?? null}
-          optional={slot > 0}
-          waiting={slot === 2 && slots[1] === null}
-          onPick={(colour) => pick(slot, colour)}
-        />
-      ))}
-      <div className="flex flex-wrap items-center gap-3 px-3 py-3">
-        <button type="button" disabled={!saveLive || change.busy} onClick={() => void save()} className={saveLive ? "action" : "action-idle"}>
-          {saveSettingsWords}
-        </button>
-        {(renamed || recoloured) && (
-          <button type="button" onClick={discard} className="secondary-action">
-            {discardSettingsWords}
-          </button>
-        )}
-        {!settings.coloursChosen && <span className="text-soft">{randomColoursWords}</span>}
-      </div>
-      <Problem problem={change.problem} />
+      </Panel>
+      {/* A name that can't be saved, blank or taken, leaves the saved one showing (the approved picture). */}
+      <SettingsPreview name={newName === "" || taken ? settings.name : newName} saved={settings.name} colours={colours} others={settings.others} table={table} />
     </div>
   );
 }
@@ -181,7 +208,7 @@ function ColourRow({
 }) {
   const labelId = useId();
   return (
-    <SettingRow label={label} labelId={labelId}>
+    <SettingRow label={label} labelId={labelId} tight>
       <div role="group" aria-labelledby={labelId} className={SETTING_LINE}>
         <span className={`flex flex-wrap gap-2 ${waiting ? "opacity-50" : ""}`}>
           {TEAM_COLOURS.map((colour) => (

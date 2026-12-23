@@ -4,7 +4,7 @@ import type { Doc, Id } from "../../../convex/_generated/dataModel";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { TEAM_COLOURS_MOST } from "../../../convex/leagues/leagueLimits";
 import { matchupColours, startingColours, TEAM_COLOURS, type TeamColour } from "../../../convex/shared/teamColours";
-import { ADMIN, ANN, BOB, CAT, COMMISSIONER, accountOf, actingAs, addManager, addManagers, freshLeague, teamsIn, type TestConvex } from "../../support/convex/leagues.harness";
+import { ADMIN, ANN, BOB, CAT, COMMISSIONER, accountOf, actingAs, addManager, adminCreatesLeague, addManagers, freshLeague, teamsIn, type TestConvex } from "../../support/convex/leagues.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 
 // A team's colours (spec/12, Team colours; #2684): the palette, the random start, and setting them.
@@ -124,7 +124,7 @@ describe("setting a team's colours", () => {
   test("S12.32: the Settings tab reads its own name and the league's other teams' names", async () => {
     const settings = await (await actingAs(t, ANN)).query(api.leagues.teams.ofMyTeam, { leagueId });
     const names = (await teamsIn(t, leagueId)).map((team) => team.name);
-    expect([settings.name, ...settings.otherNames].sort()).toEqual(names.sort());
+    expect([settings.name, ...settings.others.map(({ name }) => name)].sort()).toEqual(names.sort());
   });
 
   test("S12.32: another manager, or the commissioner, can't set them; the admin can", async () => {
@@ -133,5 +133,19 @@ describe("setting a team's colours", () => {
     }
     await (await actingAs(t, ADMIN)).mutation(api.leagues.teams.setColours, { teamId: annsTeam, colours: ["navy"] });
     expect(await coloursOf(annsTeam)).toEqual(["navy"]);
+  });
+
+  test("S12.32: the admin reads any team's to edit them, and its manager its own; nobody else, and only in its own league", async () => {
+    const read = async (email: string, inLeague = leagueId) => (await actingAs(t, email)).query(api.leagues.teams.ofTeam, { leagueId: inLeague, teamId: annsTeam });
+    const settings = await (await actingAs(t, ANN)).query(api.leagues.teams.ofMyTeam, { leagueId });
+    for (const email of [ADMIN, ANN]) expect(await read(email)).toEqual(settings);
+    for (const email of [BOB, COMMISSIONER]) await expectRefused(read(email), refusals.notManager);
+    await expectRefused(read(ADMIN, await adminCreatesLeague(t, undefined, "Another league")), refusals.noTeam);
+  });
+
+  test("S12.27: they hold the other teams' colours, for the Preview's matchup", async () => {
+    const { others } = await (await actingAs(t, ANN)).query(api.leagues.teams.ofMyTeam, { leagueId });
+    const teams = (await teamsIn(t, leagueId)).filter((team) => team._id !== annsTeam);
+    expect(others).toEqual(teams.map(({ name, colours }) => ({ name, colours })));
   });
 });

@@ -15,7 +15,7 @@ import { FORM_GAMEWEEKS, NEXT_MATCHES_SHOWN, SCHEDULE_GAMEWEEKS } from "../../co
 import { squadLimits } from "../../convex/squads/squadRulesView";
 import { previewLatestMail } from "../mail/preview";
 import { MOST_IN_SQUAD } from "../../convex/leagues/leagueLimits";
-import { previewAtLimits, previewClub, previewDone, previewGameweek, previewSeasonGameweeks, previewTeamNames } from "../shared/preview";
+import { previewAtLimits, previewClub, previewDone, previewGameweek, previewSeasonGameweeks, previewTeamColours, previewTeamNames } from "../shared/preview";
 import { teamFixturesOf } from "../table/drawnTable";
 import { previewScored, previewTable } from "../table/preview";
 import { previewIdOf } from "../shared/previewDraw";
@@ -154,14 +154,20 @@ const previewAutoTeam: MyAutoTeam = {
   endGameweeks: seasonGameweeks(previewSeasonGameweeks).filter((gameweek) => gameweek >= scheduleGameweeks[0]!),
 };
 const previewAutoTeamChanges = { set: previewDone };
-/** A new team's random colours, not saved yet, as the approved picture draws them (1440-settings.png). */
-const previewTeamSettings: TeamSettings = {
-  teamId: previewIdOf(previewTeam),
-  name: previewTeam,
-  colours: ["claret", "skyBlue"],
-  coloursChosen: false,
-  otherNames: previewTeamNames.filter((team) => team !== previewTeam),
+const previewSettingsOf = (name: string, coloursChosen: boolean): TeamSettings => {
+  const teams = previewTeamNames.map((team, index) => ({ name: team, colours: [...(previewTeamColours[index] ?? [])] }));
+  return {
+    teamId: previewIdOf(name),
+    name,
+    colours: teams.find((team) => team.name === name)?.colours ?? [],
+    coloursChosen,
+    others: teams.filter((team) => team.name !== name),
+  };
 };
+/** A new team's random colours, not saved yet, as the approved picture draws them (1440-settings.png). */
+const previewTeamSettings = previewSettingsOf(previewTeam, false);
+/** The team an address names, or another when it names none. */
+const previewNameOf = (teamId: string) => previewTeamNames.find((team) => previewIdOf(team) === teamId) ?? otherTeam;
 const previewTeamSettingsChanges = { rename: previewDone, setColours: previewDone };
 
 export const previewMyTeam: MyTeamSeam = {
@@ -173,7 +179,7 @@ export const previewMyTeam: MyTeamSeam = {
   useTeamSquad: () => squad,
   // Any team's squad, read-only, is the preview manager's own players under the asked team's name.
   useOtherSquad: (_leagueId, teamId) => ({
-    teamName: previewTeamNames.find((team) => previewIdOf(team) === teamId) ?? otherTeam,
+    teamName: previewNameOf(teamId),
     colours: ["yellow", "navy"],
     players: players.map(({ code, name, fullName, positions, club, gone, seasonPoints }) => ({ code, name, fullName, positions, club, gone, seasonPoints })),
     awards: [],
@@ -186,5 +192,7 @@ export const previewMyTeam: MyTeamSeam = {
   useMyAutoTeam: () => previewAutoTeam,
   useAutoTeamChanges: () => previewAutoTeamChanges,
   useTeamSettings: () => previewTeamSettings,
+  // Another team's, chosen already, as the approved picture draws the admin's (1440-settings-admin.png).
+  useOtherTeamSettings: (_leagueId, teamId) => previewSettingsOf(previewNameOf(teamId), true),
   useTeamSettingsChanges: () => previewTeamSettingsChanges,
 };

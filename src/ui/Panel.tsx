@@ -102,7 +102,7 @@ function PageTitle({ children, aside, paint }: { children: ReactNode; aside?: Re
 }
 
 /** The stripe under a team's header: its second and third colours side by side, like a kit's trim. */
-function TeamStripe({ colours }: { colours: readonly string[] }) {
+export function TeamStripe({ colours }: { colours: readonly string[] }) {
   return (
     <div aria-hidden="true" data-team-stripe className="flex h-2">
       {colours.map((colour, index) => (

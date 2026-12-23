@@ -4,11 +4,14 @@ import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { teamPaintOf } from "../../convex/shared/teamColours";
 import { playerCardPath } from "../playerCard/paths";
 import { ClubTag } from "../ui/ClubName";
+import { MoreLink } from "../ui/MoreLink";
 import { ColumnHeads } from "../ui/ColumnHeads";
 import { Loading, PAGE_STACK, PageSection, PanelNote } from "../ui/Panel";
 import { PointsFigure } from "../ui/PointsFigure";
 import { PositionChipRow } from "../ui/PositionChip";
 import { AwardsMeter } from "./header/TeamHeader";
+import { otherTeamSettingsPath } from "./paths";
+import { TEAM_SETTINGS_TITLE } from "./words";
 import type { MyTeamSeam, OtherSquad } from "./seam";
 import { SQUAD_ROW, squadCellClass } from "./squad/SquadTable";
 import { goneWords, noPointsWords, otherSquadEmptyWords, otherSquadLoadingWords, squadColumns, squadTableLabel } from "./squad/words";
@@ -24,7 +27,7 @@ const COLUMNS: readonly Column[] = ["positions", "player", "season"];
 /** The Player column takes the table's spare width, so Pos and Pts sit tight to their figures. */
 const cellClasses = (column: Column) => `${squadCellClass(column !== "season")}${column === "player" ? " w-full" : ""}`;
 
-export function OtherTeamPage({ league, teamId, seam }: { league: LeagueSummary; teamId: Id<"teams">; seam: MyTeamSeam }) {
+export function OtherTeamPage({ league, teamId, seam, isAdmin }: { league: LeagueSummary; teamId: Id<"teams">; seam: MyTeamSeam; isAdmin: boolean }) {
   const squad = seam.useOtherSquad(league.leagueId, teamId);
   if (squad === undefined) return <Loading className="bg-panel px-3 py-2">{otherSquadLoadingWords}</Loading>;
   return (
@@ -41,6 +44,12 @@ export function OtherTeamPage({ league, teamId, seam }: { league: LeagueSummary;
         }
         className="bg-panel"
       >
+        {/* The admin may edit any team (spec/15, The admin); his own has My team's Settings tab. */}
+        {isAdmin && squad.teamName !== league.teamName && (
+          <MoreLink to={otherTeamSettingsPath(league.leagueId, teamId)} className="px-3">
+            {TEAM_SETTINGS_TITLE}
+          </MoreLink>
+        )}
         {squad.players.length === 0 ? <PanelNote>{otherSquadEmptyWords}</PanelNote> : <OtherSquadTable leagueId={league.leagueId} squad={squad} />}
       </PageSection>
     </div>

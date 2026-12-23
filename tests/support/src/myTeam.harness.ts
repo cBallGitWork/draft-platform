@@ -74,7 +74,7 @@ export function fakeMyTeam({
   loading = false,
   ...tactics
 }: MyTeamData = {}) {
-  const settings: TeamSettings = { teamId: MY_TEAM_ID, name: MY_TEAM_NAME, colours: ["red", "white"], coloursChosen: false, otherNames: [THEIR_TEAM_NAME], ...teamSettings };
+  const settings: TeamSettings = { teamId: MY_TEAM_ID, name: MY_TEAM_NAME, colours: ["red", "white"], coloursChosen: false, others: [{ name: THEIR_TEAM_NAME, colours: ["navy", "white"] }], ...teamSettings };
   const settingsChanges = {
     rename: vi.fn<TeamSettingsChanges["rename"]>(async () => settingsAnswer),
     setColours: vi.fn<TeamSettingsChanges["setColours"]>(async () => settingsAnswer),
@@ -109,6 +109,7 @@ export function fakeMyTeam({
     useAutoTeamChanges: () => autoTeamChanges,
     autoTeamChanges,
     useTeamSettings: vi.fn<MyTeamSeam["useTeamSettings"]>(() => heldSettings.use((held) => (loading ? undefined : held))),
+    useOtherTeamSettings: vi.fn<MyTeamSeam["useOtherTeamSettings"]>(() => heldSettings.use((held) => (loading ? undefined : held))),
     /** The name and colours the server holds from now on. */
     serverHoldsSettings: heldSettings.set,
     useTeamSettingsChanges: () => settingsChanges,
