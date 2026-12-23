@@ -1,0 +1,50 @@
+// The scores league (gameweekScores.harness.ts) with its one match read from Sportmonks: Ann (Hull)
+// plays Bob (Everton) in gameweek 6, the recorded Old Firm sent as Hull v Everton. For what the live
+// tick and late stats do for the leagues.
+
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
+import type { RawFixture } from "../../../convex/football/sportmonks/sportmonksRaw";
+import { MINUTE_MS } from "../../../convex/shared/time";
+import { SM, sportmonksLiveRead } from "../recorded/sportmonks.payloads";
+import { HULL_SCORER, LEAGUE_KICKOFF, scoresLeague, type ScoresLeague } from "./gameweekScores.harness";
+import { EVERTON, HULL, HULL_EVERTON } from "./matchStats.harness";
+import { mcCowanSent, premierLeagueOn } from "./sportmonks.harness";
+import { BELLOUMI, DEWSBURY_HALL, TZOLAKIS } from "./teamPoints.harness";
+import type { TestConvex } from "./test.harness";
+
+/** The recorded read's clock: 67 minutes played. */
+export const LEAGUE_LIVE_READ = LEAGUE_KICKOFF + 82 * MINUTE_MS;
+
+/** The recording's match, clubs and men, and whom each is sent as. */
+const SENT_AS = new Map<unknown, number>([
+  [SM.oldFirm, HULL_EVERTON],
+  [SM.celtic, HULL],
+  [SM.rangers, EVERTON],
+  [SM.kyogo, HULL_SCORER],
+  [SM.schmeichel, TZOLAKIS],
+  [SM.mcCowan, BELLOUMI],
+  [SM.tavernier, DEWSBURY_HALL],
+]);
+const ID_FIELDS = new Set(["id", "fixture_id", "participant_id", "team_id", "player_id", "related_player_id"]);
+export const asHullEverton = (read: { data: RawFixture[] }): { data: RawFixture[] } =>
+  JSON.parse(JSON.stringify(read), (field, value: unknown) => (ID_FIELDS.has(field) ? (SENT_AS.get(value) ?? value) : value));
+
+/** The recorded read with every man who played sent, then changed by `change`. */
+export function liveRead(change: (raw: RawFixture) => void = () => {}): { data: RawFixture[] } {
+  const read = sportmonksLiveRead();
+  mcCowanSent(read.data[0]);
+  change(read.data[0]);
+  return read;
+}
+
+/** The scores league, its match one Sportmonks reads. */
+export async function readLeague(): Promise<ScoresLeague> {
+  const league = await scoresLeague();
+  await premierLeagueOn(league.t);
+  await matchIs(league.t, { competition: PREMIER_LEAGUE });
+  return league;
+}
+export const matchIs = (t: TestConvex, fields: { competition: number }) => t.run(async (ctx) => ctx.db.patch("fixtures", (await ctx.db.query("fixtures").unique())!._id, fields));
+
+export const statusOfMatch = (t: TestConvex) => t.run(async (ctx) => (await ctx.db.query("matchStatsStatus").unique())?.state ?? null);
+export const matchDelayedFrom = (t: TestConvex) => t.run(async (ctx) => (await ctx.db.query("livePointsDelays").unique())?.delayedFrom ?? null);

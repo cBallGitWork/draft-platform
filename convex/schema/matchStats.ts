@@ -73,15 +73,17 @@ export const matchSyncOutcome = v.union(
   matchFailure,
 );
 
-// One row per run of matchStatsSync.run, so a failed read is on record, never silent.
+// One row per run of late stats for one competition (football/sportmonks/sportmonksLateStats.ts), so
+// a failed read is on record, never silent. FPL's by-hand run (matchStatsSync.ts) names none.
 export const matchStatsSyncFields = {
+  competition,
   trigger: syncTrigger,
   ranAt: v.number(),
   outcome: v.union(
     v.object({
       ok: v.literal(true),
       matches: v.array(matchSyncOutcome),
-      /** Matches due whose Premier League status is not yet full time. */
+      /** Matches due that the feed does not yet have at full time. */
       waiting: v.array(v.number()),
       /** The due matches' scores; absent on runs before #49's scores, and on a run with none due. */
       scores: v.optional(scoreWrites),
@@ -112,7 +114,7 @@ export const matchStatsTables = {
     seenAt: v.number(),
     changes: v.array(lateStatChange),
   }).index("by_fixtureCode_and_playerCode", ["fixtureCode", "playerCode"]),
-  matchStatsSyncs: defineTable(matchStatsSyncFields),
+  matchStatsSyncs: defineTable(matchStatsSyncFields).index("by_competition", ["competition"]),
   /** Each player's records added up for a season (#373, seasonStats.ts), so Scouting sorts every
    *  player by any stat without reading a season of records: one row a player and season, kept
    *  in step as each record is written. `season` is the year it starts (shared/time.ts's
@@ -150,10 +152,10 @@ export const matchStatsTables = {
   ),
   /** When a run last tried each match, read or not: one that never reads steps behind the rest. */
   matchStatsTries: defineTable({ fixtureCode: v.number(), triedAt: v.number() }).index("by_fixtureCode", ["fixtureCode"]),
-  /** One row: the kickoff from which matchStatsDue.due reads the fixtures for matches past full time
-   *  with no status row yet (#199). Every current match kicked off before it has one; absent, the
-   *  whole season is read. */
-  matchStatsUnseenFrom: defineTable({ kickoff: v.number() }),
+  /** One row a competition: the kickoff from which matchStatsDue.due reads its fixtures for matches
+   *  past full time with no status row yet (#199). Every current match of its kicked off before it
+   *  has one; absent, its whole season is read. */
+  matchStatsUnseenFrom: defineTable({ competition, kickoff: v.number() }).index("by_competition", ["competition"]),
   /** A match the admin marked abandoned (#904; spec/05 S05.6, S05.7, S05.46): it counts as never
    *  played, so its records are gone and the feeds' reads of it write none, until he takes the mark
    *  back, which deletes the row. `by` is his email. `teamSheet` is the codes of the men whose

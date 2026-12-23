@@ -22,7 +22,7 @@ test("S15.10 S16.5 S16.14: exactly twelve timed jobs run: football and Sportmonk
     // 05:00 and 06:00 UTC, and only the one at 06:00 UK runs it (positionsSync.daily).
     "positions sync": { name: "positions/positionsSync:daily", args: [{}], schedule: { type: "cron", cron: "0 5,6 * * *" } },
     "football sync": { name: "football/footballSync:run", args: [{ trigger: "cron" }], schedule: { type: "interval", hours: 6 } },
-    "late stats": { name: "stats/matchStatsSync:run", args: [{ trigger: "cron" }], schedule: { type: "interval", minutes: 10 } },
+    "late stats": { name: "football/sportmonks/sportmonksLateStats:run", args: [{ trigger: "cron" }], schedule: { type: "interval", minutes: 10 } },
     "waiver runs": { name: "waivers/waiverRun:runDue", args: [{}], schedule: { type: "interval", minutes: 5 } },
     "trade offers": { name: "trades/tradeClose:closeDue", args: [{}], schedule: { type: "interval", minutes: 5 } },
     "prune run logs": { name: "admin/runLogs:prune", args: [{}], schedule: { type: "interval", hours: 24 } },

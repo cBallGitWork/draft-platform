@@ -25,9 +25,10 @@ crons.interval("football sync", FEED_SCHEDULES.football.every, internal.football
 // near matches, scheduling its next, and the football syncs and late stats arm it (#1999,
 // stats/liveTicks.ts).
 
-// Late stats (#27): each match past full time and not yet locked, so one still unsettled when the
-// live tick's window ends is still read, corrected and locked (spec/07).
-crons.interval("late stats", FEED_SCHEDULES.matchStats.every, internal.stats.matchStatsSync.run, BY_CRON);
+// Late stats (#27, #3457): each competition's matches past full time and not yet locked, from
+// Sportmonks, so one still unsettled when the live tick's window ends is still read, corrected and
+// locked (spec/07).
+crons.interval("late stats", FEED_SCHEDULES.matchStats.every, internal.football.sportmonks.sportmonksLateStats.run, BY_CRON);
 
 // Waiver runs (#1198, spec/08): each league's at its own run times, UK time (waiverRun.ts).
 crons.interval("waiver runs", WAIVER_CHECK_EVERY, internal.waivers.waiverRun.runDue, {});

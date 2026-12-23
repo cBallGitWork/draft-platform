@@ -12,45 +12,20 @@ import { SM_STATE, type RawFixture } from "../../../../convex/football/sportmonk
 import { MINUTE_MS } from "../../../../convex/shared/time";
 import { outcomesOf } from "../../../support/convex/feeds.harness";
 import { insertClubs } from "../../../support/convex/footballRows.harness";
-import { annsScoredGame, DEADLINE, GAMEWEEK, HULL_SCORER, HULL_STARTERS, HULL_BENCH, LEAGUE_KICKOFF, scoresLeague, type ScoresLeague } from "../../../support/convex/gameweekScores.harness";
+import { annsScoredGame, DEADLINE, GAMEWEEK, HULL_SCORER, HULL_STARTERS, HULL_BENCH, type ScoresLeague } from "../../../support/convex/gameweekScores.harness";
 import { actingAs, addManagers, ADMIN, adminCreatesLeague, BOB, CAT } from "../../../support/convex/leagues.harness";
-import { EVERTON, EVERTON_CLUB, HULL, HULL_CITY, HULL_EVERTON } from "../../../support/convex/matchStats.harness";
-import { fullTimeRead, mcCowanSent, PREMIER_LEAGUE, premierLeagueOn, SCOTTISH, TOKEN } from "../../../support/convex/sportmonks.harness";
-import { BELLOUMI, DEWSBURY_HALL, TZOLAKIS } from "../../../support/convex/teamPoints.harness";
+import { EVERTON_CLUB, HULL_CITY, HULL_EVERTON } from "../../../support/convex/matchStats.harness";
+import { fullTimeRead, SCOTTISH, TOKEN } from "../../../support/convex/sportmonks.harness";
+import { asHullEverton, matchDelayedFrom, LEAGUE_LIVE_READ, liveRead as live, matchIs, readLeague, statusOfMatch } from "../../../support/convex/sportmonksLeague.harness";
 import { elapse, silenceConsoleError, type TestConvex } from "../../../support/convex/test.harness";
-import { SM, sportmonksLiveRead } from "../../../support/recorded/sportmonks.payloads";
+import { SM } from "../../../support/recorded/sportmonks.payloads";
 
 const { tick } = internal.football.sportmonks.sportmonksLive;
-/** The recorded read's clock: 67 minutes played. */
-const LIVE_READ = LEAGUE_KICKOFF + 82 * MINUTE_MS;
 
 beforeEach(() => {
   vi.useFakeTimers();
   vi.stubEnv(SPORTMONKS_TOKEN_ENV, TOKEN);
 });
-
-/** The recording's match, clubs and men, and whom each is sent as. */
-const SENT_AS = new Map<unknown, number>([
-  [SM.oldFirm, HULL_EVERTON],
-  [SM.celtic, HULL],
-  [SM.rangers, EVERTON],
-  [SM.kyogo, HULL_SCORER],
-  [SM.schmeichel, TZOLAKIS],
-  [SM.mcCowan, BELLOUMI],
-  [SM.tavernier, DEWSBURY_HALL],
-]);
-const ID_FIELDS = new Set(["id", "fixture_id", "participant_id", "team_id", "player_id", "related_player_id"]);
-const asHullEverton = (read: { data: RawFixture[] }): { data: RawFixture[] } =>
-  JSON.parse(JSON.stringify(read), (field, value: unknown) => (ID_FIELDS.has(field) ? (SENT_AS.get(value) ?? value) : value));
-
-/** The scores league, its match one Sportmonks reads. */
-async function readLeague(): Promise<ScoresLeague> {
-  const league = await scoresLeague();
-  await premierLeagueOn(league.t);
-  await matchIs(league.t, { competition: PREMIER_LEAGUE });
-  return league;
-}
-const matchIs = (t: TestConvex, fields: { competition: number }) => t.run(async (ctx) => ctx.db.patch("fixtures", (await ctx.db.query("fixtures").unique())!._id, fields));
 
 /** One live tick at `at`, Sportmonks answering `read` (refusing, with none), and the scoring it asks for. */
 async function sportmonksTickAt(t: TestConvex, at: number, read: { data: RawFixture[] } | null) {
@@ -61,16 +36,8 @@ async function sportmonksTickAt(t: TestConvex, at: number, read: { data: RawFixt
   await elapse(t, 0);
   return fetch;
 }
-const live = (change: (raw: RawFixture) => void = () => {}) => {
-  const read = sportmonksLiveRead();
-  mcCowanSent(read.data[0]);
-  change(read.data[0]);
-  return read;
-};
 
 const liveRows = (t: TestConvex) => t.run((ctx) => ctx.db.query("liveScores").collect());
-const statusOfMatch = (t: TestConvex) => t.run(async (ctx) => (await ctx.db.query("matchStatsStatus").unique())?.state ?? null);
-const delayedFrom = (t: TestConvex) => t.run(async (ctx) => (await ctx.db.query("livePointsDelays").unique())?.delayedFrom ?? null);
 const pointsOf = async (t: TestConvex, teamId: Id<"teams">) => {
   const row = (await liveRows(t)).find(({ teamIds }) => teamIds.includes(teamId));
   if (row?.teams.kind !== "scored") throw new Error(`the team's live row isn't scored: ${JSON.stringify(row)}`);
@@ -99,12 +66,12 @@ test("S20.39: each tick scores every league's live gameweek once, and a goal bet
     raw.events = raw.events!.filter(({ id }) => id !== 504 && id !== 506);
     raw.lineups!.find((man) => man.player_id === SM.kyogo)!.details!.find((detail) => detail.type_id === 52)!.data!.value = 1;
   });
-  await sportmonksTickAt(t, LIVE_READ, oneGoal);
+  await sportmonksTickAt(t, LEAGUE_LIVE_READ, oneGoal);
   expect((await liveRows(t)).map((row) => [row.leagueId, row.gameweek])).toEqual([[league.leagueId, GAMEWEEK], [leagueId, GAMEWEEK]]);
   const before = await pointsOf(t, annsTeam);
   expect(await pointsOf(t, bobsHull)).toBe(before);
 
-  await sportmonksTickAt(t, LIVE_READ + MINUTE_MS, live());
+  await sportmonksTickAt(t, LEAGUE_LIVE_READ + MINUTE_MS, live());
   expect(await pointsOf(t, annsTeam)).toBeGreaterThan(before);
   expect(await pointsOf(t, bobsHull)).toBe(await pointsOf(t, annsTeam));
   const asked = await t.run(async (ctx) => (await ctx.db.system.query("_scheduled_functions").collect()).filter(({ name }) => name === "table/liveScores:scoreLeague"));
@@ -113,15 +80,15 @@ test("S20.39: each tick scores every league's live gameweek once, and a goal bet
 
 test("S07.10, S07.13: full time with a man's stats missing is read again, completes, and the next tick clears the live rows", async () => {
   const { t } = await readLeague();
-  await sportmonksTickAt(t, LIVE_READ, live());
-  const fullTime = LIVE_READ + 30 * MINUTE_MS;
+  await sportmonksTickAt(t, LEAGUE_LIVE_READ, live());
+  const fullTime = LEAGUE_LIVE_READ + 30 * MINUTE_MS;
   await sportmonksTickAt(t, fullTime, fullTimeRead((raw) => void (raw.lineups!.find((man) => man.player_id === SM.kyogo)!.details = [])));
   expect(await statusOfMatch(t)).toBe("provisional");
-  expect(await delayedFrom(t)).toBe(fullTime);
+  expect(await matchDelayedFrom(t)).toBe(fullTime);
 
   await sportmonksTickAt(t, fullTime + MINUTE_MS, fullTimeRead());
   expect(await statusOfMatch(t)).toBe("complete");
-  expect(await delayedFrom(t)).toBeNull();
+  expect(await matchDelayedFrom(t)).toBeNull();
   expect(await liveRows(t)).toHaveLength(1);
 
   expect(await sportmonksTickAt(t, fullTime + 2 * MINUTE_MS, fullTimeRead())).not.toHaveBeenCalled();
@@ -136,52 +103,52 @@ test.each([
   silenceConsoleError();
   const league = await readLeague();
   const { t, annsTeam } = league;
-  await sportmonksTickAt(t, LIVE_READ, live());
+  await sportmonksTickAt(t, LEAGUE_LIVE_READ, live());
   const points = await pointsOf(t, annsTeam);
   expect((await annsScoredGame(league, GAMEWEEK)).pointsDelayed).toBe(false);
 
-  await sportmonksTickAt(t, LIVE_READ + MINUTE_MS, badRead);
-  await sportmonksTickAt(t, LIVE_READ + 2 * MINUTE_MS, badRead);
-  expect(await delayedFrom(t)).toBe(LIVE_READ + MINUTE_MS);
+  await sportmonksTickAt(t, LEAGUE_LIVE_READ + MINUTE_MS, badRead);
+  await sportmonksTickAt(t, LEAGUE_LIVE_READ + 2 * MINUTE_MS, badRead);
+  expect(await matchDelayedFrom(t)).toBe(LEAGUE_LIVE_READ + MINUTE_MS);
   expect((await annsScoredGame(league, GAMEWEEK)).pointsDelayed).toBe(true);
   expect(await pointsOf(t, annsTeam)).toBe(points);
 
-  await sportmonksTickAt(t, LIVE_READ + 3 * MINUTE_MS, live());
+  await sportmonksTickAt(t, LEAGUE_LIVE_READ + 3 * MINUTE_MS, live());
   expect((await annsScoredGame(league, GAMEWEEK)).pointsDelayed).toBe(false);
 });
 
 test("a live read stores the threshold steps it shows, on the threshold lines' own row; one that read no match leaves none", async () => {
   silenceConsoleError();
   const { t } = await readLeague();
-  await sportmonksTickAt(t, LIVE_READ, live());
+  await sportmonksTickAt(t, LEAGUE_LIVE_READ, live());
   const steps = await t.run((ctx) => ctx.db.query("thresholdStepReads").collect());
   expect(steps).toMatchObject([{ fixtureCode: HULL_EVERTON, minute: 67 }]);
   expect(steps[0].steps.map(({ playerCode, stat, to }) => ({ playerCode, stat, to }))).toContainEqual({ playerCode: HULL_SCORER, stat: "minutes", to: 67 });
   const read = { ok: true, matches: [{ fixtureCode: HULL_EVERTON, ok: true }] };
   expect(await outcomesOf(t, "thresholdSteps")).toEqual([read]);
 
-  await sportmonksTickAt(t, LIVE_READ + MINUTE_MS, null);
+  await sportmonksTickAt(t, LEAGUE_LIVE_READ + MINUTE_MS, null);
   expect(await outcomesOf(t, "thresholdSteps")).toEqual([read]);
 });
 
 test("S20.39: a Scottish match alone scores no league and has no threshold row, and clears the rows the last Premier League match left", async () => {
   const { t } = await readLeague();
-  await sportmonksTickAt(t, LIVE_READ, live());
+  await sportmonksTickAt(t, LEAGUE_LIVE_READ, live());
   expect(await liveRows(t)).toHaveLength(1);
   await matchIs(t, { competition: SCOTTISH });
-  await sportmonksTickAt(t, LIVE_READ + MINUTE_MS, live());
+  await sportmonksTickAt(t, LEAGUE_LIVE_READ + MINUTE_MS, live());
   expect(await liveRows(t)).toEqual([]);
   expect(await outcomesOf(t, "thresholdSteps")).toHaveLength(1);
 
   const asks = () => t.run(async (ctx) => (await ctx.db.system.query("_scheduled_functions").collect()).filter(({ name }) => name === "table/liveScores:scoreLeague").length);
   const before = await asks();
-  await sportmonksTickAt(t, LIVE_READ + 2 * MINUTE_MS, live());
+  await sportmonksTickAt(t, LEAGUE_LIVE_READ + 2 * MINUTE_MS, live());
   expect(await asks()).toBe(before);
 });
 
 test("S05.7: a match the admin marks abandoned mid-play is read until Sportmonks says it is over, its score ending as not played", async () => {
   const { t } = await readLeague();
-  await sportmonksTickAt(t, LIVE_READ, live());
+  await sportmonksTickAt(t, LEAGUE_LIVE_READ, live());
   await t.run((ctx) => insertClubs(ctx, [HULL_CITY, EVERTON_CLUB]));
   // The mark makes the gameweek final, which asks for its recap, and Claude isn't set up here.
   silenceConsoleError();
@@ -191,14 +158,14 @@ test("S05.7: a match the admin marks abandoned mid-play is read until Sportmonks
   const records = () => t.run((ctx) => ctx.db.query("playerMatchStats").collect());
 
   // Still being played by Sportmonks' account: read on, and none of its stats written.
-  expect(await sportmonksTickAt(t, LIVE_READ + MINUTE_MS, live())).toHaveBeenCalled();
+  expect(await sportmonksTickAt(t, LEAGUE_LIVE_READ + MINUTE_MS, live())).toHaveBeenCalled();
   expect(await score()).toMatchObject({ state: "live" });
   expect(await records()).toEqual([]);
 
-  await sportmonksTickAt(t, LIVE_READ + 2 * MINUTE_MS, live((raw) => void (raw.state_id = SM_STATE.abandoned)));
+  await sportmonksTickAt(t, LEAGUE_LIVE_READ + 2 * MINUTE_MS, live((raw) => void (raw.state_id = SM_STATE.abandoned)));
   expect(await score()).toMatchObject({ state: "upcoming", homeGoals: null, awayGoals: null });
   expect(await records()).toEqual([]);
   expect(await statusOfMatch(t)).toBe("locked");
 
-  expect(await sportmonksTickAt(t, LIVE_READ + 3 * MINUTE_MS, live())).not.toHaveBeenCalled();
+  expect(await sportmonksTickAt(t, LEAGUE_LIVE_READ + 3 * MINUTE_MS, live())).not.toHaveBeenCalled();
 });

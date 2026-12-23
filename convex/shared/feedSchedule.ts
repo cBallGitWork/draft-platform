@@ -13,7 +13,12 @@ export const SIDE_FEEDS = ["teamSheets", "teamStats", "thresholdSteps"] as const
  *  the feeds page, beside FPL's until a later slice switches the site over (football/sportmonks/). */
 export const SPORTMONKS_FEEDS = ["sportmonks", "sportmonksLive"] as const;
 export type SportmonksFeed = (typeof SPORTMONKS_FEEDS)[number];
-export const isSportmonksFeed = (feed: Feed): feed is SportmonksFeed => (SPORTMONKS_FEEDS as readonly Feed[]).includes(feed);
+
+/** The feeds with a run row, and so a row on the feeds page, for each competition that is on (#1414):
+ *  Sportmonks' two above, and its late stats, which keep the match stats feed's name (#3457). */
+const PER_COMPETITION_FEEDS = [...SPORTMONKS_FEEDS, "matchStats"] as const;
+type PerCompetitionFeed = (typeof PER_COMPETITION_FEEDS)[number];
+export const isPerCompetition = (feed: Feed): feed is PerCompetitionFeed => (PER_COMPETITION_FEEDS as readonly Feed[]).includes(feed);
 
 /** The feeds, each a sync or tick with its own run table. Sportmonks' positions read (#1419) is
  *  for the Scottish Premiership alone, so it is one row, as FPL's are. */
@@ -36,7 +41,7 @@ export const failureEmailKindValidator = v.union(...FAILURE_EMAIL_KINDS.map((kin
 export const FEED_NAMES: Record<Feed, { name: string; source: string }> = {
   football: { name: "Clubs, players and fixtures", source: "FPL" },
   positions: { name: "Positions sync", source: "the Premier League" },
-  matchStats: { name: "Match stats", source: "FPL and the Premier League" },
+  matchStats: { name: "Match stats", source: "Sportmonks, after full time" },
   liveStats: { name: "Live stats", source: "FPL and the Premier League, during matches" },
   teamSheets: { name: "Team sheets before kickoff", source: "the Premier League, in the hour before each match" },
   teamStats: { name: "Team stats", source: "the Premier League, during matches and at full time" },
@@ -85,8 +90,7 @@ const DAILY_AT_SIX = { every: { hours: 24 }, graceMs: 2 * HOUR_MS } as const sat
 export const FEED_SCHEDULES = {
   football: SIX_HOURLY,
   positions: DAILY_AT_SIX,
-  // Late stats, every 10 minutes (spec/20). A run of ten due matches can take most of Convex's
-  // 10-minute action limit, and Convex skips the next while it runs.
+  // Late stats, every 10 minutes (spec/20): a run is one call for each competition with a match due.
   matchStats: { every: { minutes: 10 }, graceMs: 10 * MINUTE_MS },
   liveStats: LIVE_TICK,
   teamSheets: LIVE_TICK,

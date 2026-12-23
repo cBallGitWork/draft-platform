@@ -1,10 +1,12 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { LATE_CORRECTION_WATCH_MS, UNSEEN_LOOKBACK_MS, UNSEEN_MOVE_STEP_MS } from "../../../convex/stats/matchStatsDue";
 import { FULL_TIME_READ, GAMEWEEK, HULL_EVERTON, heldMatch, KICKOFF, syncAt, withHullEverton, withHullEvertonLive, withPlReadEmpty } from "../../support/convex/matchStats.harness";
 import { FULL_STATS, recordedGw6 } from "../../support/recorded/gw6.payloads";
 import { insertLockedStatus } from "../../support/convex/footballRows.harness";
 import { freshConvex, type TestConvex } from "../../support/convex/test.harness";
+import { SCOTTISH } from "../../support/convex/sportmonks.harness";
 import { HOUR_MS, WEEK_MS } from "../../../convex/shared/time";
 import { CURRENT_FIXTURES_MOST } from "../../../convex/shared/fixtures";
 
@@ -12,7 +14,7 @@ import { CURRENT_FIXTURES_MOST } from "../../../convex/shared/fixtures";
 
 beforeEach(() => vi.useFakeTimers());
 
-const dueAt = async (t: TestConvex, now: number) => (await t.query(internal.stats.matchStatsDue.due, { now })).matches;
+const dueAt = async (t: TestConvex, now: number) => (await t.query(internal.stats.matchStatsDue.due, { now, competition: PREMIER_LEAGUE })).matches;
 const storedUnseenFrom = (t: TestConvex) => t.run(async (ctx) => (await ctx.db.query("matchStatsUnseenFrom").unique())?.kickoff);
 
 test("matches locked past their watch are not read again: past a season's cap of them, due still reads", async () => {
@@ -112,4 +114,32 @@ test("the stored kickoff never moves back, so an older run's read can't undo a n
   });
 
   expect(await storedUnseenFrom(t)).toBe(newer - UNSEEN_LOOKBACK_MS);
+});
+
+test("S20.39: due gives only the asked competition's matches, unread, unlocked or watched, and each keeps its own kickoff to read from", async () => {
+  const t = freshConvex();
+  const SCOTTISH_CODES = { unread: 1, provisional: 2, complete: 3, watched: 4, past: 5 };
+  const OURS = { unread: 11, provisional: 12, past: 13 };
+  await t.run(async (ctx) => {
+    const hold = (competition: number, codes: Partial<typeof SCOTTISH_CODES>) =>
+      Promise.all(
+        Object.entries(codes).map(async ([place, fixtureCode]) => {
+          await ctx.db.insert("fixtures", { code: fixtureCode, competition, gameweek: GAMEWEEK, homeClubCode: 1, awayClubCode: 2, kickoff: KICKOFF });
+          const status = { fixtureCode, competition, fullTimeAt: KICKOFF, lastReadAt: KICKOFF };
+          if (place === "provisional" || place === "complete") await ctx.db.insert("matchStatsStatus", { ...status, state: place });
+          if (place === "watched") await ctx.db.insert("matchStatsStatus", { ...status, state: "locked", lockedAt: FULL_TIME_READ });
+          if (place === "past") await ctx.db.insert("matchStatsStatus", { ...status, state: "locked", lockedAt: FULL_TIME_READ - LATE_CORRECTION_WATCH_MS });
+        }),
+      );
+    await hold(SCOTTISH, SCOTTISH_CODES);
+    await hold(PREMIER_LEAGUE, OURS);
+  });
+  const dueOf = async (competition: number, now = FULL_TIME_READ + HOUR_MS) => (await t.query(internal.stats.matchStatsDue.due, { now, competition })).matches.map(({ fixtureCode }) => fixtureCode).toSorted((a, b) => a - b);
+
+  expect(await dueOf(SCOTTISH)).toEqual([SCOTTISH_CODES.unread, SCOTTISH_CODES.provisional, SCOTTISH_CODES.complete, SCOTTISH_CODES.watched]);
+  expect(await dueOf(PREMIER_LEAGUE)).toEqual([OURS.unread, OURS.provisional]);
+
+  await t.mutation(internal.stats.matchStats.recordUnseenFrom, { competition: SCOTTISH, kickoff: KICKOFF + 1 });
+  expect(await dueOf(SCOTTISH)).not.toContain(SCOTTISH_CODES.unread);
+  expect(await dueOf(PREMIER_LEAGUE)).toContain(OURS.unread);
 });

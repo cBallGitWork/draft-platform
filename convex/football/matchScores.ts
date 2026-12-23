@@ -68,13 +68,19 @@ export function scoreOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"matchS
     .unique();
 }
 
+/** Whether the match's held score is one still being played. */
+export async function stillPlaying(ctx: QueryCtx, fixtureCode: number): Promise<boolean> {
+  const score = await scoreOf(ctx, fixtureCode);
+  return score !== null && isPlaying(score.state);
+}
+
 /** One read over the match's held score, by the rule above; false when it changed nothing. A match
  *  being played keeps its held minute when the read has none, as Sportmonks' six-hourly read, asking
  *  for no periods, never has (#1546). */
 export async function upsertScore(ctx: MutationCtx, read: SentScore): Promise<boolean> {
   const held = await scoreOf(ctx, read.fixtureCode);
   if (held === null) {
-    const seenEnding = read.state === "fullTime" && !(await playedLongBefore(ctx, read));
+    const seenEnding = read.state === "fullTime" && (await longOverBy(ctx, read.fixtureCode, read.readAt)) === null;
     await ctx.db.insert("matchScores", { ...read, fullTimeAt: seenEnding ? read.readAt : undefined });
     return true;
   }
@@ -86,17 +92,18 @@ export async function upsertScore(ctx: MutationCtx, read: SentScore): Promise<bo
   return true;
 }
 
-/** Whether a match kicked off longer before the read than one is polled for: first read at full
- *  time then, as a season's first load reads every match played, the read says nothing of when it
- *  ended, and a gameweek long over would seem to have ended at the load (S20.39). */
-async function playedLongBefore(ctx: QueryCtx, { fixtureCode, readAt }: SentScore): Promise<boolean> {
+/** When a match that kicked off longer before the read than one is polled for had ended by, at the
+ *  latest; null for any other. First read at full time then, as a season's first load reads every
+ *  match played, the read says nothing of when it ended, and a gameweek long over would seem to
+ *  have ended at the load (S20.39), and its matches' windows to have just begun (matchStats.ts). */
+export async function longOverBy(ctx: QueryCtx, fixtureCode: number, readAt: number): Promise<number | null> {
   // Of any competition, where shared/fixtures.ts's reads are the Premier League's alone.
   const match = await ctx.db
     .query("fixtures")
     .withIndex("by_code", (q) => q.eq("code", fixtureCode))
     .unique();
   const kickoff = match?.kickoff ?? null;
-  return kickoff !== null && kickoff < readAt - LIVE_WINDOW_MS;
+  return kickoff !== null && kickoff < readAt - LIVE_WINDOW_MS ? kickoff + LIVE_WINDOW_MS : null;
 }
 
 /** When the match was first read at full time, the read `sent` written over `held`: kept while it

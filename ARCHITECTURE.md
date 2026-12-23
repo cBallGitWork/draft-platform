@@ -203,21 +203,24 @@ Tactics pitch are built with no package, and components, motion, forms and chart
 - Match stats (#27): one record per player per match in `playerMatchStats`, Sportmonks' keyed on
   its ids (above), the Premier League's on FPL's player and fixture codes, both feeds merged by spec/07's split
   ([docs/pl-match-stats.md](docs/pl-match-stats.md#one-record-per-player-per-match)).
-  `convex/stats/matchStatsSync.ts` reads each match the Premier League calls full time; every run,
+  Late stats (`convex/football/sportmonks/sportmonksLateStats.ts`, #3457) read each match past full
+  time and not locked, of each competition that is on, from Sportmonks; every run of a competition,
   failed or not, is a row in `matchStatsSyncs`, except a cron run with no match due, which writes
-  none (#2002). Each match's place in the window, provisional to locked, is its row in `matchStatsStatus`, and a correction seen after it locked a row in
-  `lateStatCorrections` (`convex/schema/matchStats.ts`). A run reads ten matches at most, the least
+  none (#2002). FPL's own, `convex/stats/matchStatsSync.ts`, runs only by hand until
+  #3459 deletes it. Each match's place in the window, provisional to locked, is its row in `matchStatsStatus`, and a correction seen after it locked a row in
+  `lateStatCorrections` (`convex/schema/matchStats.ts`). A run reads ten matches of a competition at most, the least
   lately tried first (`matchStatsTries`), so ones that fail or wait every run hold up no newer
   match. The lock is a scheduled function, so it fires
   with no run due; the window is a row in `platformSettings`.
   A cron runs it every 10 minutes (spec/20): full time counts from the first
-  read that finds it, so a match locks up to one interval after its true hour. A run with no
-  match due reads no feed; one due reads about 40 Premier League URLs per match (its sheets,
-  each named man's stats, and its team stats), and a locked match is read again hourly for the
+  read that finds it, so a match locks up to one interval after its true hour; one first read more
+  than four hours after kickoff (`LIVE_WINDOW_MS`) counts it from the end of those, so an old match
+  locks at once. A run with no
+  match due reads no feed; otherwise it is one Sportmonks call a competition, and a locked match is read again hourly for the
   late-correction watch (`LATE_CORRECTION_WATCH_MS`, 6 hours) to catch late corrections. Finding
   the due matches (`matchStatsDue.due`, #199) reads only what can still be due: this season's
   status rows not yet locked, those locked within the watch, each with its match, and the matches kicked off since the oldest one not yet read at
-  full time, or a week back (`matchStatsUnseenFrom`, one row), each with its status row, and
+  full time, or a week back (`matchStatsUnseenFrom`, one row a competition), each with its status row, and
   each match due's last try: at most about 100 reads a run on a weekend of ten matches, whenever
   in the season, where it was about 760 a run by May (counted 28 Oct 2026). Both are hand
   counts from the code, not measurements. The new one (31 Oct 2026) adds up to 20 status rows

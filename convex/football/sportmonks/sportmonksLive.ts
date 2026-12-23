@@ -19,7 +19,7 @@ import { blankGoalAssists } from "./sportmonksAssists";
 import { halfTimeReached, sportmonksPlayerStats } from "./sportmonksPlayerStats";
 import { SPORTMONKS, type RawFixture } from "./sportmonksRaw";
 import type { ScoreRead } from "../scoreReads";
-import { isPlaying, scoreOf, upsertScore } from "../matchScores";
+import { stillPlaying, upsertScore } from "../matchScores";
 import { competitionNamed, competitionsHeld } from "./sportmonksSync";
 import { sameValue } from "../../scouting/scoutingPlayers";
 import { noteFirstMinutes } from "./firstMinutes";
@@ -71,12 +71,6 @@ export async function sportmonksLiveMatches(ctx: QueryCtx, now: number): Promise
     found.push({ fixtureCode: code, kickoff, competition, gameweek });
   }
   return found;
-}
-
-/** Whether the match's held score is one still being played. */
-async function stillPlaying(ctx: QueryCtx, fixtureCode: number): Promise<boolean> {
-  const score = await scoreOf(ctx, fixtureCode);
-  return score !== null && isPlaying(score.state);
 }
 
 /** Whether the match's players' stats are written at full time with every man who played sent: a
@@ -211,24 +205,44 @@ type MatchWritten = { outcome: MatchOutcome; thresholdSteps: SideMatchOutcome | 
  *  that match's failure on the row, and the rest go on. */
 async function writeLiveMatch(ctx: ActionCtx, competition: number, fixtureCode: number, read: RawFixture[], readAt: number): Promise<MatchWritten> {
   try {
-    const raw = read.find((match) => match.id === fixtureCode);
-    if (raw === undefined) throw new Error(`${SPORTMONKS} sent no match ${fixtureCode}`);
-    const match = mapSportmonksMatch(raw);
-    const { score, men, events } = match;
-    const ruledAssists = blankGoalAssists(match);
-    await ctx.runMutation(internal.football.sportmonks.sportmonksLive.writeMatch, { competition, score, men, events, ruledAssists, readAt });
-    // The score and lineups are written first: a match whose stats can't be worked out still shows.
-    let thresholdSteps: SideMatchOutcome | null;
-    try {
-      const { home, away } = sides(raw);
-      const records = sportmonksPlayerStats({ score, homeTeamId: home, awayTeamId: away, halfTime: halfTimeReached(raw.state_id), men, events });
-      thresholdSteps = await writePlayerStats(ctx, { competition, score, records, readAt });
-    } catch (error: unknown) {
-      throw new Error(`${PLAYER_STATS_FAILED}: ${errorMessage(error)}`);
-    }
+    const { score, records } = await storeMatch(ctx, competition, fixtureCode, read, readAt);
+    const thresholdSteps = await onPlayerStats(() => writePlayerStats(ctx, { competition, score, records: records(), readAt }));
     return { outcome: { fixtureCode, ok: true }, thresholdSteps };
   } catch (error: unknown) {
     return { outcome: { fixtureCode, ok: false, error: errorMessage(error) }, thresholdSteps: null };
+  }
+}
+
+/** One match of a read, its score, lineups and events written; throws for one the read left out or
+ *  that it couldn't map. `records` works out its men's stats, apart, for `onPlayerStats`: the score
+ *  and lineups are written first, so a match whose stats can't be worked out still shows. The live
+ *  tick's and late stats' alike (sportmonksLateStats.ts). */
+export async function storeMatch(
+  ctx: ActionCtx,
+  competition: number,
+  fixtureCode: number,
+  read: RawFixture[],
+  readAt: number,
+): Promise<{ score: ScoreRead; records: () => PlayerMatchRecord[] }> {
+  const raw = read.find((match) => match.id === fixtureCode);
+  if (raw === undefined) throw new Error(`${SPORTMONKS} sent no match ${fixtureCode}`);
+  const match = mapSportmonksMatch(raw);
+  const { score, men, events } = match;
+  const ruledAssists = blankGoalAssists(match);
+  await ctx.runMutation(internal.football.sportmonks.sportmonksLive.writeMatch, { competition, score, men, events, ruledAssists, readAt });
+  const records = () => {
+    const { home, away } = sides(raw);
+    return sportmonksPlayerStats({ score, homeTeamId: home, awayTeamId: away, halfTime: halfTimeReached(raw.state_id), men, events });
+  };
+  return { score, records };
+}
+
+/** Works out and writes a match's players' stats, a failure saying it was theirs. */
+export async function onPlayerStats<Written>(work: () => Promise<Written>): Promise<Written> {
+  try {
+    return await work();
+  } catch (error: unknown) {
+    throw new Error(`${PLAYER_STATS_FAILED}: ${errorMessage(error)}`);
   }
 }
 

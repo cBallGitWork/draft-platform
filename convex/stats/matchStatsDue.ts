@@ -2,15 +2,19 @@ import { v, type Infer } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import { internalQuery, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { matchStatsState } from "../schema";
+import { competitionOnly } from "../shared/competitions";
+import { stillPlaying } from "../football/matchScores";
 import { DAY_MS, HOUR_MS, MINUTE_MS, seasonStartAt, WEEK_MS } from "../shared/time";
 import { CURRENT_FIXTURES_MOST, currentFixtures, fixtureByCode } from "../shared/fixtures";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { dueMatch, type DueMatch } from "../shared/dueMatches";
 import { rescoreEveryLive } from "../shared/liveRescore";
-import { statusOf, triedOf } from "./matchStats";
+import { statusOf, triedOf, unseenFromOf } from "./matchStats";
 import { isAbandoned } from "./matchRecordReads";
 
-// Issue #27, split from matchStats.ts: which held matches `matchStatsSync.run` reads now (#199).
+// Issue #27, split from matchStats.ts: which held matches a late-stats run reads now (#199), a
+// competition at a time (S20.39): Sportmonks' (football/sportmonks/sportmonksLateStats.ts), and
+// FPL's by hand (matchStatsSync.ts).
 
 type State = Infer<typeof matchStatsState>;
 
@@ -42,35 +46,38 @@ const STATUS_ROWS_MOST = CURRENT_FIXTURES_MOST;
  *  a run with nothing due stores it too. */
 const dueRead = v.object({ matches: v.array(dueMatch), unseenFrom: v.number(), unseenMoved: v.boolean() });
 
-/** The held matches to read now: each past full time and not locked, or locked within the watch
+/** `competition`'s held matches to read now: each past full time and not locked, or locked within the watch
  *  and not read for an hour. Those never tried come first, then the least lately tried, oldest
  *  kickoff first among equals, so a run's worth that fail, wait or stay provisional every run
  *  cannot keep a newer match from being read. It reads only what can still be due (#199): this
  *  season's status rows not locked, however old; those locked within the watch; and the fixtures
- *  from the stored kickoff on, for a match not yet read at full time. */
+ *  from the stored kickoff on, for a match not yet read at full time. A match marked abandoned is
+ *  read only while its held score is still being played, which the live tick, stopping at its
+ *  window, may have left it: its stats stay unwritten, but its score must end (`S05.7`). */
 export const due = internalQuery({
-  args: { now: v.number() },
+  args: { now: v.number(), competition: v.number() },
   returns: dueRead,
-  handler: async (ctx, { now }) => {
+  handler: async (ctx, { now, competition }) => {
     const fullTimeBy = now - EARLIEST_FULL_TIME_MS;
     const candidates = new Map<number, Doc<"fixtures">>();
-    for (const { fixtureCode } of await statusesDue(ctx, now)) {
+    for (const fixtureCode of [...(await statusesDue(ctx, now, competition)).map((status) => status.fixtureCode), ...(await abandonedPlaying(ctx))]) {
       // Only the current season's (#214): a dropped match is passed over.
-      const fixture = await fixtureByCode(ctx, fixtureCode);
+      const fixture = await fixtureByCode(ctx, fixtureCode, competition);
       if (fixture !== null && fixture.droppedAt === undefined) candidates.set(fixtureCode, fixture);
     }
     // The next run reads from the oldest kickoff here with no status row, or a lookback ago.
     let unseenFrom = now - UNSEEN_LOOKBACK_MS;
-    const stored = await storedUnseenFrom(ctx);
-    for (const fixture of await currentFixtures(ctx, fullTimeBy, stored)) {
+    const stored = await storedUnseenFrom(ctx, competition);
+    for (const fixture of await currentFixtures(ctx, fullTimeBy, stored, competition)) {
       if (fixture.kickoff === null || (await statusOf(ctx, fixture.code)) !== null) continue;
       unseenFrom = Math.min(unseenFrom, fixture.kickoff);
       candidates.set(fixture.code, fixture);
     }
     const found: (DueMatch & { kickoff: number; triedAt: number })[] = [];
     for (const { code, gameweek, kickoff } of candidates.values()) {
-      // A match marked abandoned counts as never played: nothing is read for it (#904).
-      if (gameweek === null || kickoff === null || kickoff > fullTimeBy || (await isAbandoned(ctx, code))) continue;
+      if (gameweek === null || kickoff === null || kickoff > fullTimeBy) continue;
+      // A match marked abandoned counts as never played: nothing is read for it once its score ends (#904).
+      if ((await isAbandoned(ctx, code)) && !(await stillPlaying(ctx, code))) continue;
       const triedAt = (await triedOf(ctx, code))?.triedAt ?? Number.NEGATIVE_INFINITY;
       found.push({ fixtureCode: code, gameweek, kickoff, triedAt });
     }
@@ -82,21 +89,31 @@ export const due = internalQuery({
   },
 });
 
-/** The status rows that can be due: provisional or complete since the season began, and locked
+/** The matches marked abandoned whose held score is still being played, of any competition.
+ *  Uncapped: a few marks a season. */
+async function abandonedPlaying(ctx: QueryCtx): Promise<number[]> {
+  const playing: number[] = [];
+  for await (const { fixtureCode } of ctx.db.query("abandonedMatches")) if (await stillPlaying(ctx, fixtureCode)) playing.push(fixtureCode);
+  return playing;
+}
+
+/** `competition`'s status rows that can be due: provisional or complete since the season began, and locked
  *  within the watch and not read for an hour. */
-async function statusesDue(ctx: QueryCtx, now: number): Promise<Doc<"matchStatsStatus">[]> {
+async function statusesDue(ctx: QueryCtx, now: number, competition: number): Promise<Doc<"matchStatsStatus">[]> {
   const seasonStart = seasonStartAt(now);
+  const ofCompetition = competitionOnly(competition);
   const tooMany = (state: State) => `More than ${STATUS_ROWS_MOST} matches are held ${state}, so they would be cut short`;
   const unlocked = (state: Exclude<State, "locked">) =>
     takeAllOrThrow(
-      ctx.db.query("matchStatsStatus").withIndex("by_state_and_fullTimeAt", (q) => q.eq("state", state).gte("fullTimeAt", seasonStart)),
+      ctx.db.query("matchStatsStatus").withIndex("by_state_and_fullTimeAt", (q) => q.eq("state", state).gte("fullTimeAt", seasonStart)).filter(ofCompetition),
       STATUS_ROWS_MOST,
       tooMany(state),
     );
   const watched = await takeAllOrThrow(
     ctx.db
       .query("matchStatsStatus")
-      .withIndex("by_state_and_lockedAt", (q) => q.eq("state", "locked").gt("lockedAt", now - LATE_CORRECTION_WATCH_MS)),
+      .withIndex("by_state_and_lockedAt", (q) => q.eq("state", "locked").gt("lockedAt", now - LATE_CORRECTION_WATCH_MS))
+      .filter(ofCompetition),
     STATUS_ROWS_MOST,
     tooMany("locked"),
   );
@@ -107,9 +124,9 @@ async function statusesDue(ctx: QueryCtx, now: number): Promise<Doc<"matchStatsS
   ];
 }
 
-/** The kickoff the last run that read said to read the fixtures from; none before the first. */
-async function storedUnseenFrom(ctx: QueryCtx): Promise<number | undefined> {
-  return (await ctx.db.query("matchStatsUnseenFrom").unique())?.kickoff;
+/** The kickoff the last run that read `competition` said to read its fixtures from; none before the first. */
+async function storedUnseenFrom(ctx: QueryCtx, competition: number): Promise<number | undefined> {
+  return (await unseenFromOf(ctx, competition))?.kickoff;
 }
 
 /** A match whose abandoned mark is taken back (match/abandonedMatches.ts, #904): provisional and

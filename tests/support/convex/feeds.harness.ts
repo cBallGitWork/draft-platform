@@ -47,7 +47,7 @@ export function recordRun(t: TestConvex, feed: Feed, ranAt: number, ran: Ran = "
       };
       await ctx.db.insert("positionsSyncs", { trigger: "manual", ranAt, outcome: failed ?? ok });
     } else if (feed === "matchStats") {
-      await ctx.db.insert("matchStatsSyncs", { trigger: "manual", ranAt, outcome: failed ?? { ok: true, matches, waiting: [] } });
+      await ctx.db.insert("matchStatsSyncs", { competition: SCOTTISH_PREMIERSHIP, trigger: "manual", ranAt, outcome: failed ?? { ok: true, matches, waiting: [] } });
     } else if (feed === "sportmonks") {
       const ok = {
         ok: true as const,
@@ -102,7 +102,8 @@ export function holdMatch(t: TestConvex, code: number, kickoff: number, clubs = 
   });
 }
 
-/** A match the match-stats sync read at full time at `fullTimeAt`, still in `state`. */
-export function holdStatus(t: TestConvex, fixtureCode: number, fullTimeAt: number, state: "provisional" | "complete" = "provisional") {
-  return t.run((ctx) => ctx.db.insert("matchStatsStatus", { fixtureCode, state, fullTimeAt, lastReadAt: fullTimeAt }));
+/** A match late stats read at full time at `fullTimeAt`, still in `state`: the Premier League's
+ *  unless `competition` says otherwise. */
+export function holdStatus(t: TestConvex, fixtureCode: number, fullTimeAt: number, state: "provisional" | "complete" = "provisional", competition?: number) {
+  return t.run((ctx) => ctx.db.insert("matchStatsStatus", { fixtureCode, competition, state, fullTimeAt, lastReadAt: fullTimeAt }));
 }

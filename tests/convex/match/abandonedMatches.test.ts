@@ -86,7 +86,7 @@ test("while the mark stands the feeds write nothing for the match", async () => 
 
   await league.t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode: HULL_EVERTON, competition: PREMIER_LEAGUE, readAt: Date.now(), records: mergedHullEverton() });
   expect(await recordsOf(league)).toEqual([]);
-  const due = await league.t.query(internal.stats.matchStatsDue.due, { now: Date.now() });
+  const due = await league.t.query(internal.stats.matchStatsDue.due, { now: Date.now(), competition: PREMIER_LEAGUE });
   expect(due.matches).toEqual([]);
 });
 
@@ -96,7 +96,7 @@ test("taking the mark back has the next read write the match again, the deleted 
   await marks(league);
 
   await unmarks(league);
-  const due = await league.t.query(internal.stats.matchStatsDue.due, { now: Date.now() });
+  const due = await league.t.query(internal.stats.matchStatsDue.due, { now: Date.now(), competition: PREMIER_LEAGUE });
   expect(due.matches.map((match) => match.fixtureCode)).toEqual([HULL_EVERTON]);
   await fullTimeRecords(league);
   await lockMatch(league);

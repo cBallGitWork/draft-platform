@@ -150,7 +150,7 @@ test("the positions sync is late once a day and its grace pass with no success, 
 test("late stats that stop while a match is unlocked are late once their 10-minute schedule passes with no success, and fine up to then", async () => {
   const t = freshConvex();
   await recordRun(t, "matchStats", T0);
-  await holdStatus(t, 1, T0 - HOUR_MS, "complete");
+  await holdStatus(t, 1, T0 - HOUR_MS, "complete", SCOTTISH);
 
   expect(await feedAt(t, "matchStats", T0 + MATCH_STATS_LATE_AFTER)).toMatchObject({ state: "fine", lastSuccessAt: T0 });
   expect(await feedAt(t, "matchStats", T0 + MATCH_STATS_LATE_AFTER + 1)).toMatchObject({ state: "late", lastSuccessAt: T0 });
@@ -164,19 +164,28 @@ test("with every match locked, late stats owe nothing, so they are fine however 
   expect(await feedAt(t, "matchStats", T0 + WEEK_MS)).toMatchObject({ state: "fine", lastSuccessAt: T0 });
 });
 
-test("S20.39: another competition's unlocked match owes late stats nothing, as they read the Premier League's alone", async () => {
+test("S20.39: each competition's late stats owe a run for its own unlocked matches alone, and one that is off for none", async () => {
   const t = freshConvex();
-  await recordRun(t, "matchStats", T0);
-  await t.run((ctx) => ctx.db.insert("matchStatsStatus", { fixtureCode: 1, competition: SCOTTISH, state: "provisional", fullTimeAt: T0, lastReadAt: T0 }));
+  await premierLeagueOn(t);
+  await holdStatus(t, 1, T0, "provisional", PREMIER_LEAGUE);
+  const statesAt = async (now: number) => (await feedsAt(t, now)).feeds.filter(({ feed }) => feed === "matchStats").map(({ competition, state }) => [competition, state]);
 
-  expect(await feedAt(t, "matchStats", T0 + WEEK_MS)).toMatchObject({ state: "fine", lastSuccessAt: T0 });
+  expect(await statesAt(T0 + MATCH_STATS_LATE_AFTER)).toEqual([["Scottish Premiership", "notRunningYet"], ["Premier League", "notRunningYet"]]);
+  expect(await statesAt(T0 + MATCH_STATS_LATE_AFTER + 1)).toEqual([["Scottish Premiership", "notRunningYet"], ["Premier League", "late"]]);
+
+  await holdStatus(t, 2, T0, "provisional", SCOTTISH);
+  await t.run(async (ctx) => {
+    const scottish = await ctx.db.query("sportmonksCompetitions").withIndex("by_competition", (q) => q.eq("competition", SCOTTISH)).unique();
+    await ctx.db.patch("sportmonksCompetitions", scottish!._id, { on: false });
+  });
+  expect(await statesAt(T0 + WEEK_MS)).toEqual([["Premier League", "late"]]);
 });
 
 test("a match newly at full time is owed from its full time, not from the last quiet run", async () => {
   const t = freshConvex();
   await recordRun(t, "matchStats", T0);
   const fullTime = T0 + WEEK_MS;
-  await holdStatus(t, 1, fullTime);
+  await holdStatus(t, 1, fullTime, "provisional", SCOTTISH);
 
   expect(await feedAt(t, "matchStats", fullTime + MATCH_STATS_LATE_AFTER)).toMatchObject({ state: "fine" });
   expect(await feedAt(t, "matchStats", fullTime + MATCH_STATS_LATE_AFTER + 1)).toMatchObject({ state: "late" });

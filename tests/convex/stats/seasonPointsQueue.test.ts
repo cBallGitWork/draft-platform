@@ -6,6 +6,7 @@ import { PLAYERS_PAGE } from "../../../convex/stats/matchRecords";
 import { POINTS_REBUILD_COMMAND } from "../../../convex/stats/seasonRebuilds";
 import { changesSeasonPoints, queueRefresh } from "../../../convex/stats/seasonPointsQueue";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
+import { HOUR_MS } from "../../../convex/shared/time";
 import { completeRecord } from "../../support/convex/footballRows.harness";
 import { ADMIN, actingAs } from "../../support/convex/leagues.harness";
 import { fakeResend } from "../../support/convex/signIn.harness";
@@ -65,6 +66,9 @@ test("S14.39: a scoring fix re-prices the matches already played this gameweek, 
 });
 
 describe("kept as records are written", () => {
+  // Read just after the match, so its correction window is open: one read long after locks at once.
+  beforeEach(() => vi.setSystemTime(GW3.kickoff + 2 * HOUR_MS));
+
   test("a record made whole re-prices his season; one still waiting on a feed leaves it be", async () => {
     await refresh(league);
     const before = (await sakaPoints())!;

@@ -8,8 +8,8 @@ import { HOUR_MS } from "./time";
 /** The longest a match is polled after kickoff: 105 minutes of play and half-time, stoppage time,
  *  a delayed kickoff and the minutes after full time while records still arrive. One the Premier
  *  League has not called full time by then is abandoned or its status is stuck, and is left to
- *  `matchStatsSync`. Both live pollers (stats/liveStats.ts, football/sportmonks/sportmonksLive.ts)
- *  read it. Claude's choice, as long as `scripts/record-match.mjs` records for. */
+ *  late stats (football/sportmonks/sportmonksLateStats.ts). Both live pollers (stats/liveStats.ts,
+ *  football/sportmonks/sportmonksLive.ts) read it. Claude's choice, as long as `scripts/record-match.mjs` records for. */
 export const LIVE_WINDOW_MS = 4 * HOUR_MS;
 
 /** A match to read, and the gameweek its live stats come under. */

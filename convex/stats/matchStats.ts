@@ -15,11 +15,13 @@ import { datedCodes, fixtureByCode, gameweekFixtures } from "../shared/fixtures"
 import { recordFinal } from "../scoring/gameweekFinals";
 import { isAbandoned, matchRecordsOf } from "./matchRecordReads";
 import { rescoreEveryLive } from "../shared/liveRescore";
-import { inPremierLeague } from "../shared/competitions";
+import { inPremierLeague, PREMIER_LEAGUE } from "../shared/competitions";
+import { longOverBy } from "../football/matchScores";
 import { delayPoints, livePrintsOf, sameRecord, undelayPoints } from "./livePrints";
 
-// Issue #27: the stored side of match stats. `matchStatsSync.run` reads the feeds and hands each
-// match's records to `upsertMatch`; `lock` closes the window; each run is a row in matchStatsSyncs.
+// Issue #27: the stored side of match stats. Sportmonks' live tick and late stats
+// (football/sportmonks/), and FPL's `matchStatsSync.run`, hand each match's records to
+// `upsertMatch`; `lock` closes the window; each late-stats run is a row in matchStatsSyncs.
 
 type State = Infer<typeof matchStatsState>;
 /** What writing one match's records did: upsertMatch's, and upsertLive's before full time. Stored as schema/matchStats.ts's matchSyncOutcome. */
@@ -40,6 +42,8 @@ export const matchWrites = v.object({
  *  names who never played loses his record.
  *  A read older than the last one written writes nothing, as matchScores.ts's `wins` refuses an
  *  older score: a slow read never undoes a newer one, a live one included (#2042, spec/10 `S10.12`).
+ *  A match first read long after it was played had its window then, not from this read, so one whose
+ *  records are all sent locks at once (S20.39).
  *  A match the admin marked abandoned is written nothing: it counts as never played (#904, S05.7).
  *  A match of another competition than the Premier League has its records and its place in the
  *  window written and nothing else: no league scores it yet, and season totals, points and stars
@@ -83,8 +87,9 @@ export const upsertMatch = internalMutation({
     else await undelayPoints(ctx, fixtureCode);
     const complete = !cutOff && isMatchComplete(records);
     const state: State = complete ? "complete" : "provisional";
-    const fullTimeAt = status?.fullTimeAt ?? readAt;
-    const completeAt = complete ? (status?.completeAt ?? readAt) : undefined;
+    const firstFound = status === null ? ((await longOverBy(ctx, fixtureCode, readAt)) ?? readAt) : readAt;
+    const fullTimeAt = status?.fullTimeAt ?? firstFound;
+    const completeAt = complete ? (status?.completeAt ?? firstFound) : undefined;
     const fields = { fixtureCode, competition, state, fullTimeAt, completeAt, lastReadAt: readAt };
     if (status === null) await ctx.db.insert("matchStatsStatus", fields);
     else await ctx.db.patch("matchStatsStatus", status._id, fields);
@@ -176,41 +181,55 @@ export async function allLocked(ctx: QueryCtx, fixtureCodes: readonly number[]):
   return true;
 }
 
+/** What a late-stats run records: its row, and the kickoff `due` gave it. */
+export const lateRunFields = { ...matchStatsSyncFields, unseenFrom: v.optional(v.number()) };
+const lateRun = v.object(lateRunFields);
+
 /** The run's row, and every match it tried marked tried then, whether it read, waited or failed;
- *  and the kickoff `due` said the next run reads the fixtures from, when it read. */
+ *  and the kickoff `due` said the next run reads the fixtures from, when it read. `of` is the
+ *  competition it read, for a failure's email. */
+export async function recordLateRun(
+  ctx: MutationCtx,
+  { unseenFrom, ...row }: Infer<typeof lateRun>,
+  of: Parameters<typeof afterRunLogged>[3] = null,
+): Promise<void> {
+  await ctx.db.insert("matchStatsSyncs", row);
+  if (unseenFrom !== undefined) await storeUnseenFrom(ctx, row.competition ?? PREMIER_LEAGUE, unseenFrom);
+  await afterRunLogged(ctx, "matchStats", row, of);
+  if (!row.outcome.ok) return;
+  for (const fixtureCode of [...row.outcome.matches.map((match) => match.fixtureCode), ...row.outcome.waiting]) {
+    const tried = await triedOf(ctx, fixtureCode);
+    if (tried === null) await ctx.db.insert("matchStatsTries", { fixtureCode, triedAt: row.ranAt });
+    else await ctx.db.patch("matchStatsTries", tried._id, { triedAt: row.ranAt });
+  }
+}
+
+/** `recordLateRun`, for FPL's by-hand run (matchStatsSync.ts). */
 export const record = internalMutation({
-  args: { ...matchStatsSyncFields, unseenFrom: v.optional(v.number()) },
+  args: lateRunFields,
   returns: v.null(),
-  handler: async (ctx, { unseenFrom, ...row }) => {
-    await ctx.db.insert("matchStatsSyncs", row);
-    if (unseenFrom !== undefined) await storeUnseenFrom(ctx, unseenFrom);
-    await afterRunLogged(ctx, "matchStats", row);
-    if (!row.outcome.ok) return null;
-    for (const fixtureCode of [...row.outcome.matches.map((match) => match.fixtureCode), ...row.outcome.waiting]) {
-      const tried = await triedOf(ctx, fixtureCode);
-      if (tried === null) await ctx.db.insert("matchStatsTries", { fixtureCode, triedAt: row.ranAt });
-      else await ctx.db.patch("matchStatsTries", tried._id, { triedAt: row.ranAt });
-    }
+  handler: async (ctx, run) => {
+    await recordLateRun(ctx, run);
     return null;
   },
 });
 
 /** What a cron run with nothing due writes in place of its run row (#2002): only the kickoff to
- *  read the fixtures from. */
+ *  read the competition's fixtures from, the Premier League's where none is named. */
 export const recordUnseenFrom = internalMutation({
-  args: { kickoff: v.number() },
+  args: { competition: matchStatsSyncFields.competition, kickoff: v.number() },
   returns: v.null(),
-  handler: async (ctx, { kickoff }) => {
-    await storeUnseenFrom(ctx, kickoff);
+  handler: async (ctx, { competition, kickoff }) => {
+    await storeUnseenFrom(ctx, competition ?? PREMIER_LEAGUE, kickoff);
     return null;
   },
 });
 
-/** Stores the kickoff to read the fixtures from, never moving it back: each run's is safe, since a
+/** Stores the kickoff to read `competition`'s fixtures from, never moving it back: each run's is safe, since a
  *  status row is never deleted, so the later of two runs' is too. */
-async function storeUnseenFrom(ctx: MutationCtx, kickoff: number) {
-  const held = await ctx.db.query("matchStatsUnseenFrom").unique();
-  if (held === null) await ctx.db.insert("matchStatsUnseenFrom", { kickoff });
+async function storeUnseenFrom(ctx: MutationCtx, competition: number, kickoff: number) {
+  const held = await unseenFromOf(ctx, competition);
+  if (held === null) await ctx.db.insert("matchStatsUnseenFrom", { competition, kickoff });
   else if (kickoff > held.kickoff) await ctx.db.patch("matchStatsUnseenFrom", held._id, { kickoff });
 }
 
@@ -220,6 +239,13 @@ export function statusOf(ctx: QueryCtx, fixtureCode: number) {
   return ctx.db
     .query("matchStatsStatus")
     .withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode))
+    .unique();
+}
+
+export function unseenFromOf(ctx: QueryCtx, competition: number) {
+  return ctx.db
+    .query("matchStatsUnseenFrom")
+    .withIndex("by_competition", (q) => q.eq("competition", competition))
     .unique();
 }
 

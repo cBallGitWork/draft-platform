@@ -25,7 +25,8 @@ import { LIVE_TICK_FEEDS } from "./liveTicks";
 import { delayLivePoints } from "./liveTicksChained";
 
 // Issue #27: every due match's stats from both feeds, one record per named man, upserted with
-// `matchStats.upsertMatch`. `crons.ts` runs it every 10 minutes (ARCHITECTURE.md); by hand from
+// `matchStats.upsertMatch`. No cron runs it now that Sportmonks' late stats do
+// (football/sportmonks/sportmonksLateStats.ts, #3457); it goes with FPL's feeds (#3459). By hand from
 // the CLI: `npx convex run stats/matchStatsSync:run '{"trigger":"manual"}'`, then `stats/matchStats:latest`.
 
 type Outcome = Infer<typeof matchStatsSyncFields.outcome>;
@@ -57,7 +58,7 @@ export const run = internalAction({
       // With nothing due: the kickoff to store, or null when it hasn't moved enough to store.
       let idleStore = undefined as number | null | undefined;
       const outcome: Outcome = await outcomeOf("match stats sync failed", async () => {
-        const due = await ctx.runQuery(internal.stats.matchStatsDue.due, { now: ranAt });
+        const due = await ctx.runQuery(internal.stats.matchStatsDue.due, { now: ranAt, competition: PREMIER_LEAGUE });
         unseenFrom = due.unseenFrom;
         if (due.matches.length === 0) {
           idleStore = due.unseenMoved ? due.unseenFrom : null;

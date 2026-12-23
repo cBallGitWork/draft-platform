@@ -14,3 +14,8 @@ export const inPremierLeague = ({ competition }: { competition?: number }) => co
  *  an index on the competition, while rows held from before it carry none (#3463). */
 export const premierLeagueOnly = (q: FilterBuilder<GenericTableInfo>) =>
   q.or(q.eq(q.field("competition"), PREMIER_LEAGUE), q.eq(q.field("competition"), undefined));
+
+/** `competition`'s rows as a query's filter, before its cap counts, as `premierLeagueOnly` is the
+ *  Premier League's. */
+export const competitionOnly = (competition: number) => (q: FilterBuilder<GenericTableInfo>) =>
+  competition === PREMIER_LEAGUE ? premierLeagueOnly(q) : q.eq(q.field("competition"), competition);

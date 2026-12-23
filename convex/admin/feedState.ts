@@ -78,9 +78,10 @@ export function stateOfRow({ feed, competitionId, lastRun, lastSuccessAt, lateAf
   return judgeFeed({ lastRun, lastSuccessAt }, lateAfterMs, owedSinceOf(feed, competitionId, owed), owed.now);
 }
 
-/** From when `feed` (a Sportmonks feed, `competitionId`'s) owes a success at `owed.now`. */
-function owedSinceOf(feed: Feed, competitionId: number | undefined, { owedSince, liveKickoffs }: FeedsOwed): number | null {
-  if (feed === "matchStats" || feed === "liveStats" || feed === "teamSheets") return owedSince[feed];
+/** From when `feed` (one run a competition at a time, `competitionId`'s) owes a success at `owed.now`. */
+function owedSinceOf(feed: Feed, competitionId: number | undefined, { owedSince, liveKickoffs, unlockedFrom }: FeedsOwed): number | null {
+  if (feed === "matchStats") return unlockedFrom.find(({ competition }) => competition === competitionId)?.fullTimeAt ?? null;
+  if (feed === "liveStats" || feed === "teamSheets") return owedSince[feed];
   // Each side read runs on a live tick, so it owes one as that tick does: team stats on FPL's, and the
   // threshold lines on Sportmonks', which looks for the Premier League's alone.
   if (feed === "teamStats") return owedSince.liveStats;

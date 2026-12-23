@@ -2861,7 +2861,14 @@
     },
     {
       "tableName": "matchStatsSyncs",
-      "indexes": [],
+      "indexes": [
+        {
+          "indexDescriptor": "by_competition",
+          "fields": [
+            "competition"
+          ]
+        }
+      ],
       "stagedDbIndexes": [],
       "searchIndexes": [],
       "stagedSearchIndexes": [],
@@ -2870,6 +2877,12 @@
       "documentType": {
         "type": "object",
         "value": {
+          "competition": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
           "trigger": {
             "fieldType": {
               "type": "union",
@@ -3410,7 +3423,14 @@
     },
     {
       "tableName": "matchStatsUnseenFrom",
-      "indexes": [],
+      "indexes": [
+        {
+          "indexDescriptor": "by_competition",
+          "fields": [
+            "competition"
+          ]
+        }
+      ],
       "stagedDbIndexes": [],
       "searchIndexes": [],
       "stagedSearchIndexes": [],
@@ -3419,6 +3439,12 @@
       "documentType": {
         "type": "object",
         "value": {
+          "competition": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
           "kickoff": {
             "fieldType": {
               "type": "number"
