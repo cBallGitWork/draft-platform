@@ -324,3 +324,8 @@ export function warningWords(warning: SquadWarning): string {
 
 /** The link to the Tactics tab to set a line-up: League home's matchup panel, the Squad tab's Your XI and the top bar's next job. */
 export const setLineupLink = "Set line-up";
+
+/** The way to the scoring changes page (src/patches/), from its banner and the scoring screens, and
+ *  what they say before the first change. */
+export const patchNotesLinkWords = "Scoring changes";
+export const noVersionsWords = "No scoring changes yet.";

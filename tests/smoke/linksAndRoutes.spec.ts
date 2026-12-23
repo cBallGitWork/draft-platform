@@ -57,8 +57,7 @@ test.describe("links and routes, on the dev server's preview", { tag: "@dev" }, 
   test("UI-092 (flow.md:115, table README Fixtures): a manager on the Table clicks a played fixture's score and lands on that game's matchup in that gameweek", async ({ page }) => {
     await page.goto(previewUrl(TABLE_PATH, "manager"));
     const fixtures = page.getByRole("region", { name: FIXTURES_TITLE, exact: true });
-    // The preview's fixtures open on the gameweek to come; the one before is scored.
-    await fixtures.getByRole("button", { name: previousLabel }).click();
+    // The preview's matchups open on the gameweek being played, which has scores.
     const score = fixtures.getByRole("listitem").first().getByRole("link");
     await expect(score).toHaveText(/\d–/);
     const href = new URL((await score.getAttribute("href"))!, page.url());

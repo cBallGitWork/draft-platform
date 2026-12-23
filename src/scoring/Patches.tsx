@@ -160,32 +160,34 @@ export function VersionsPanel({ versions, withdraw }: { versions: readonly Scori
       {versions.length === 0 ? (
         <PanelNote>{noVersionsYetWords}</PanelNote>
       ) : (
-        <table className="w-full border-collapse">
-          <ColumnHeads columns={versionColumns} classOf={cellClasses} />
-          <tbody>
-            {versions.toReversed().map((version) => (
-              <tr key={version.id} className="border-t border-panel-rule">
-                <th scope="row" className={`${cellClasses("name")} font-semibold`}>
-                  {version.name}
-                  {version === coming && <span className="ml-2 text-derived">{comingWords}</span>}
-                </th>
-                <td className={cellClasses("kind")}>{KIND_WORDS[version.kind]}</td>
-                <td className={cellClasses("announcedAt")}>{screenMoment(version.announcedAt)}</td>
-                <td className={`${cellClasses("fromGameweek")} text-figure`}>{gameweekWords(version.fromGameweek)}</td>
-                <td className={cellClasses("notes")}>
-                  <Link to={PATCH_NOTES_PATH} hash={versionAnchor(version.name)} className="link-look">
-                    {notesLinkWords}
-                  </Link>
-                  {version === coming && !asking && (
-                    <button type="button" onClick={() => setAsking(true)} className="secondary-action ml-2">
-                      {withdrawWords}
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="relative overflow-x-auto">
+          <table className="w-full border-collapse">
+            <ColumnHeads columns={versionColumns} classOf={cellClasses} />
+            <tbody>
+              {versions.toReversed().map((version) => (
+                <tr key={version.id} className="border-t border-panel-rule">
+                  <th scope="row" className={`${cellClasses("name")} font-semibold`}>
+                    {version.name}
+                    {version === coming && <span className="ml-2 text-derived">{comingWords}</span>}
+                  </th>
+                  <td className={cellClasses("kind")}>{KIND_WORDS[version.kind]}</td>
+                  <td className={cellClasses("announcedAt")}>{screenMoment(version.announcedAt)}</td>
+                  <td className={`${cellClasses("fromGameweek")} text-figure`}>{gameweekWords(version.fromGameweek)}</td>
+                  <td className={cellClasses("notes")}>
+                    <Link to={PATCH_NOTES_PATH} hash={versionAnchor(version.name)} className="link-look inline-flex min-h-tap min-w-tap items-center lg:min-h-0 lg:min-w-0">
+                      {notesLinkWords}
+                    </Link>
+                    {version === coming && !asking && (
+                      <button type="button" onClick={() => setAsking(true)} className="secondary-action ml-2">
+                        {withdrawWords}
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       {coming && asking && (
         <div className="flex flex-col gap-2 px-3 py-2">
