@@ -4,6 +4,8 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { internalAction, internalMutation, internalQuery, query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { matchdayMargins } from "../admin/platformSettings";
 import { tableGameweek, type TeamGameweekTotal } from "../gameweekScorer/gameweekScores";
+import { heldFixtures } from "../gameweekScorer/heldMatches";
+import { storedScoresIn } from "../gameweekScorer/storedScores";
 import { leagueReads } from "../gameweekScorer/teamGameweek";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
 import { leagueAverageWords } from "../mail/letterWords";
@@ -234,10 +236,24 @@ export const ofGameweek = query({
     const { league } = await memberOf(ctx, leagueId);
     const recap = await askedRecap(ctx, leagueId, gameweek);
     if (recap === null || recap.state !== "written") return null;
-    const season = await seasonRules(ctx, leagueId);
     const teamIds = (await teamsOf(ctx, leagueId)).map((team) => team._id);
-    const inGameweek = await tableGameweek(ctx, await leagueReads(ctx, league, season), recap.gameweek, teamIds);
     const held = new Set(teamIds);
-    return shown(recap, await changedTeam(recap, async (teamId) => (held.has(teamId) ? inGameweek.pointsOf(teamId) : undefined)));
+    const pointsOf = await pointsInGameweek(ctx, league, recap.gameweek, teamIds);
+    return shown(recap, await changedTeam(recap, async (teamId) => (held.has(teamId) ? pointsOf(teamId) : undefined)));
   },
 });
+
+/** Each team's points in the gameweek as the table has them. While every team's total stands saved,
+ *  which an override of one is too (table/teamOverrides.ts), those rows alone are read, never the
+ *  gameweek's match records; a gameweek reopened since is scored (`tableGameweek`). */
+async function pointsInGameweek(
+  ctx: QueryCtx,
+  league: Doc<"leagues">,
+  gameweek: number,
+  teamIds: readonly TeamId[],
+): Promise<(teamId: TeamId) => Promise<TeamGameweekTotal | undefined>> {
+  const saved = await storedScoresIn(ctx, league._id, gameweek, await heldFixtures(ctx, gameweek));
+  if (teamIds.every((teamId) => saved.has(teamId))) return async (teamId) => saved.get(teamId);
+  const season = await seasonRules(ctx, league._id);
+  return (await tableGameweek(ctx, await leagueReads(ctx, league, season), gameweek, teamIds)).pointsOf;
+}
