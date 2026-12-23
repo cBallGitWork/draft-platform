@@ -6,10 +6,10 @@ import { changeFailedWords } from "./words";
 export function useChange() {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  /** Makes the change, and resolves with whether it was made. One that answers with more than null
-   *  hands its answer to `onMade`, before `busy` clears; words are always a refusal. A change that
-   *  throws, though a Change shouldn't (refusal.ts), is logged and said as a failure, never left
-   *  busy (#253). */
+  /** Makes the change, and resolves with whether it was made. Words are always a refusal; any other
+   *  answer, null too (a waiver run for a league with none due), goes to `onMade`, before `busy`
+   *  clears. A change that throws, though a Change shouldn't (refusal.ts), is logged and said as a
+   *  failure, never left busy (#253). */
   async function run(change: () => Change): Promise<boolean>;
   async function run<Answer>(change: () => Promise<Answer | string>, onMade: (answer: Answer) => void): Promise<boolean>;
   async function run<Answer>(change: () => Promise<Answer | string>, onMade?: (answer: Answer) => void): Promise<boolean> {

@@ -80,6 +80,15 @@ describe("useChange", () => {
     expect(result.current.problem).toBeNull();
   });
 
+  it("hands null to onMade too, as when a league has no waiver run to make", async () => {
+    const { result } = renderHook(useChange);
+    const onMade = vi.fn<(answer: number | null) => void>();
+    await act(async () => {
+      await result.current.run(async (): Promise<number | null> => null, onMade);
+    });
+    expect(onMade).toHaveBeenCalledExactlyOnceWith(null);
+  });
+
   it("never calls onMade for a refusal, whose words are the problem", async () => {
     const { result } = renderHook(useChange);
     const onMade = vi.fn<(answer: { added: number }) => void>();
