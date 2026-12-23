@@ -17,7 +17,7 @@ import { abandonedOf, matchRecordsOf, statusOf } from "../stats/matchRecordReads
 import type { PlayerMatchRecord } from "../stats/matchRecords";
 import type { CastMatch } from "./recording";
 
-// One match's steps in a gameweek test mode plays or ends (spec/20 S20.45 to S20.48), through the
+// One match's steps in a gameweek test mode plays or ends (spec/20 S20.46 to S20.48, S20.50), through the
 // app's own writers, so what follows a real match follows it. Each may be repeated.
 
 /** A match as its recording has it (recording.ts). */

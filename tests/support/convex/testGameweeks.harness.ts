@@ -1,4 +1,4 @@
-// The world test mode's gameweeks are played in (spec/20 S20.45 to S20.48): the season simulation's
+// The world test mode's gameweeks are played in (spec/20 S20.46 to S20.48, S20.50): the season simulation's
 // clubs and players, this season's first gameweeks still to come, and the same gameweeks last season,
 // locked, between other clubs. ANN, BOB, CAT and DAN have a team each in a drafted league.
 

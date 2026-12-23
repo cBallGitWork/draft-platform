@@ -1,4 +1,4 @@
-// Test mode's Play a gameweek panel (spec/20 S20.45 to S20.48; #3075, #3084): it plays the next
+// Test mode's Play a gameweek panel (spec/20 S20.46 to S20.48, S20.50; #3075, #3084): it plays the next
 // gameweek or ends the one under way, and says how far that has got and what can't be undone.
 
 import { render, screen, within } from "@testing-library/react";
@@ -26,7 +26,7 @@ describe("test mode's gameweek panel", () => {
     expect(screen.queryByText(testGameweekTitle)).toBeNull();
   });
 
-  it("S20.45 plays the next gameweek, and warns it can't be undone and not to press Next deadline first", async () => {
+  it("S20.50 plays the next gameweek, and warns it can't be undone and not to press Next deadline first", async () => {
     const app = openWith();
     await press(playWords);
     expect(app.admin.testGameweek.play).toHaveBeenCalledOnce();
@@ -50,7 +50,7 @@ describe("test mode's gameweek panel", () => {
     expect(await within(await panel(testGameweekTitle)).findByText("Gameweek 17's results aren't loaded yet. Load them first.")).toBeTruthy();
   });
 
-  it("S20.45 drops a refusal once the gameweek has moved on", async () => {
+  it("S20.50 drops a refusal once the gameweek has moved on", async () => {
     const { testGameweek: seam } = fakeAdmin({ testGameweek: PLAYING });
     seam.play.mockResolvedValue(startRefusals.alreadyPlaying(19));
     const view = render(<TestGameweekPanel seam={seam} />);
@@ -63,9 +63,9 @@ describe("test mode's gameweek panel", () => {
   });
 
   it.each<[string, Partial<TestGameweek>, string]>([
-    ["S20.45 being played", {}, "Gameweek 19 is being played. 6 of 10 matches finished."],
+    ["S20.50 being played", {}, "Gameweek 19 is being played. 6 of 10 matches finished."],
     ["S20.47 played", { state: "done", matchesEnded: 10 }, "Gameweek 19 is finished. It was played from a recording of 2025/26, and real results won't change it."], // one-home-ok: what the admin reads is the check
-    ["S20.45 what to do if it dies", {}, "If that number sticks for a few minutes, press Play the next gameweek again."], // one-home-ok: what the admin reads is the check
+    ["S20.50 what to do if it dies", {}, "If that number sticks for a few minutes, press Play the next gameweek again."], // one-home-ok: what the admin reads is the check
     ["S20.48 what to do if it dies", { how: "fullTime", recordedSeason: null }, "If that number sticks for a few minutes, press Full time again."], // one-home-ok: what the admin reads is the check
     ["S20.48 being ended", { how: "fullTime", recordedSeason: null }, "Gameweek 19 is being ended. 6 of 10 matches finished."],
     ["S20.47 ended", { how: "fullTime", state: "done", recordedSeason: null }, "Gameweek 19 is over. Real results won't change it."], // one-home-ok: what the admin reads is the check
@@ -77,17 +77,17 @@ describe("test mode's gameweek panel", () => {
   it.each([
     ["recording", "Gameweek 19 stopped part-way. Leeds v Newcastle couldn't be finished, as some of its stats aren't whole. Press Play the next gameweek to carry on, or Full time to end it as it stands."], // one-home-ok: what the admin reads is the check
     ["fullTime", "Gameweek 19 stopped part-way. Leeds v Newcastle couldn't be finished, as some of its stats aren't whole. Press Full time to carry on."],
-  ] as const)("S20.45 says why a %s stopped, and what to press", async (how, words) => {
+  ] as const)("S20.50 says why a %s stopped, and what to press", async (how, words) => {
     openWith({ ...PLAYING, how, state: "stopped", problem: AS_THE_SERVER_SAYS_IT });
     expect((await screen.findByText(words)).getAttribute("role")).toBe("status");
   });
 
-  it("S20.45 says a run stopped with no reason given", async () => {
+  it("S20.50 says a run stopped with no reason given", async () => {
     openWith({ ...PLAYING, how: "fullTime", state: "stopped", problem: "" });
     expect(await screen.findByText("Gameweek 19 stopped part-way. Press Full time to carry on.")).toBeTruthy();
   });
 
-  it("S20.45 names the leagues where a step failed", async () => {
+  it("S20.50 names the leagues where a step failed", async () => {
     openWith({ ...PLAYING, state: "done", leaguesLeft: ["Pro League", "Mini beta"] });
     expect(await screen.findByText("Something went wrong in: Pro League, Mini beta. The Convex logs say why.")).toBeTruthy(); // one-home-ok: what the admin reads is the check
   });

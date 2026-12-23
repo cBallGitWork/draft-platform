@@ -7,7 +7,7 @@ import { datedCodes, gameweekFixtures } from "../shared/fixtures";
 import { adminOf } from "../shared/leagueAccess";
 import { testGameweeksHeld } from "../shared/testGameweeks";
 
-// Test mode's "Play a gameweek" and "Full time" (spec/20, S20.45 to S20.48; #3075, #3084): on
+// Test mode's "Play a gameweek" and "Full time" (spec/20, S20.46 to S20.48, S20.50; #3075, #3084): on
 // staging, the admin plays the next gameweek from last season's, or ends the one under way, in every
 // league at once. Each refuses anyone else, and everyone on a deployment without the test-only
 // setting (shared/e2eGate.ts). His panel is src/admin/testGameweek/TestGameweekPanel.tsx.

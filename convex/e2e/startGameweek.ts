@@ -10,7 +10,7 @@ import { MINUTE_MS } from "../shared/time";
 import { runMarksBackToNow } from "../waivers/bringRunForward";
 import { recordingFor } from "./recording";
 
-// How test mode's two buttons start (spec/20 S20.45, S20.48; #3075, #3084): "Play a gameweek" and
+// How test mode's two buttons start (spec/20 S20.48, S20.50; #3075, #3084): "Play a gameweek" and
 // "Full time". All that can refuse does so before the first write, and the start is one transaction,
 // so a gameweek either starts whole or not at all; gameweekRun.ts then plays it out, step by step. A
 // run stopped part-way is carried on by pressing again.

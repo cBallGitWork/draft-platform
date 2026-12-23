@@ -186,7 +186,7 @@ catching regressions every night.
   issue; it never blocks a merge. `S20.29`
 - Play a gameweek takes the next gameweek, in every league on staging, from before its deadline
   through live scores, full time, auto-subs, the final table and each league's next waiver run, in
-  one press (Craig, 23 Dec 2026, on #3075). `S20.45`
+  one press (Craig, 23 Dec 2026, on #3075). `S20.50`
 - Each player scores exactly what he did in the same gameweek last season, whoever his club plays.
   One the recording lacks didn't play. A match's score is its players' goals added up (Craig,
   23 Dec 2026, on #3075). `S20.46`

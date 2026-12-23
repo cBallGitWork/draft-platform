@@ -87,7 +87,7 @@ export type AdminSeam = {
   nextWaiverRun(leagueId: Id<"leagues">): Promise<number | null | string>;
   /** Seeding a test league and signing in as its bots (S20.27, S20.28). */
   testLeague: TestLeagueSeam;
-  /** Playing the next gameweek, and ending the one under way (S20.45 to S20.48). */
+  /** Playing the next gameweek, and ending the one under way (S20.46 to S20.48, S20.50). */
   testGameweek: TestGameweekSeam;
 };
 

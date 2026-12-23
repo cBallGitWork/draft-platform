@@ -4,7 +4,7 @@ import { Notice, PANEL_BODY, Panel, PanelNote, Problem } from "../../ui/Panel";
 import type { TestGameweek, TestGameweekSeam } from "./seam";
 import { fullTimeHint, fullTimeWords, ifStuckWords, leaguesLeftWords, playFirstHint, playHint, playWords, testGameweekTitle, testGameweekWords } from "./words";
 
-// Test mode's Play a gameweek panel (spec/20 S20.45 to S20.48; #3075, #3084): the admin plays the
+// Test mode's Play a gameweek panel (spec/20 S20.46 to S20.48, S20.50; #3075, #3084): the admin plays the
 // next gameweek, or ends the one under way, in every league at once, and follows it as it goes.
 // Shown with test mode's other panels (../TestModePanel.tsx), so on staging only. It says a refusal
 // itself, being the last on a long page, and only until the gameweek moves on.

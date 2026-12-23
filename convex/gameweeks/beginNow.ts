@@ -12,7 +12,7 @@ import { leagueDeadlineOf } from "./leagueDeadlines";
 import { afterKickoffsMoved, defaultDeadlines } from "./setDeadline";
 
 // Taking a whole gameweek past its deadline and kickoffs at once, for test mode on staging (spec/20
-// S20.45, S20.48; e2e/startGameweek.ts), and finding the one still to be finished.
+// S20.48, S20.50; e2e/startGameweek.ts), and finding the one still to be finished.
 
 /** Every league that opens. */
 export async function openLeagues(ctx: QueryCtx): Promise<Doc<"leagues">[]> {

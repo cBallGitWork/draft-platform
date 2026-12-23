@@ -10,7 +10,7 @@ import { windowShutSince } from "./waiverOrder";
 import { waiverRowsIn } from "./waiverPlayers";
 
 // A league's next waiver run brought forward to now, once a gameweek is over: how test mode's "Play
-// a gameweek" settles bids on staging (spec/20 S20.45; e2e/gameweekRun.ts).
+// a gameweek" settles bids on staging (spec/20 S20.50; e2e/gameweekRun.ts).
 
 /** A run "Settle bids" made for a time still to come counts as made just before `now`, or no run
  *  before that time could be made, nor the free agents go back on waivers at a deadline now. */

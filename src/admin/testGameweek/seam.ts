@@ -5,7 +5,7 @@ import type { api } from "../../../convex/_generated/api";
 export type TestGameweek = NonNullable<FunctionReturnType<typeof api.admin.testGameweek.latest>>;
 type Started = FunctionReturnType<typeof api.admin.testGameweek.play>;
 
-/** What the Play a gameweek panel needs from the server (spec/20 S20.45 to S20.48; #3075, #3084). */
+/** What the Play a gameweek panel needs from the server (spec/20 S20.46 to S20.48, S20.50; #3075, #3084). */
 export type TestGameweekSeam = {
   /** The gameweek last played or ended, live (a hook): null before any, undefined while it loads. */
   useLatest(): TestGameweek | null | undefined;

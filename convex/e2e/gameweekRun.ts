@@ -12,7 +12,7 @@ import { teamsOf } from "../shared/leagueAccess";
 import { castMatch } from "./matchSteps";
 import { recordingFor } from "./recording";
 
-// A gameweek played or ended in test mode, step by step (spec/20 S20.45, S20.48), once
+// A gameweek played or ended in test mode, step by step (spec/20 S20.48, S20.50), once
 // startGameweek.ts has begun it: the deadline's lineups in every league, the live scores, full time
 // in every match, the final table and the bids. Each step is a transaction of its own and may be
 // repeated, so a run stopped part-way is carried on from where it was. One league's fault is logged

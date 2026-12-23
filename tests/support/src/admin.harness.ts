@@ -51,7 +51,7 @@ export type AdminData = {
   testLeagues?: TestLeagues;
   /** The leagues with bots in (S20.28): none unless a test says. */
   botLeagues?: BotLeagues;
-  /** The gameweek test mode last played or ended (S20.45): none unless a test says. */
+  /** The gameweek test mode last played or ended (S20.50): none unless a test says. */
   testGameweek?: TestGameweek;
 };
 export const EMPTY_QUEUE: PositionsQueue = {

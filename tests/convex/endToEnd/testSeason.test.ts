@@ -15,7 +15,7 @@ import {
 import { ADMIN } from "../../support/convex/signIn.harness";
 import { clockRunsTo, everyRow, silenceConsoleError, SLOW_TEST, type TestConvex } from "../../support/convex/test.harness";
 
-// Test mode's season on staging, as the admin plays it (spec/20 S20.27, S20.45 to S20.47, S20.26;
+// Test mode's season on staging, as the admin plays it (spec/20 S20.27, S20.46, S20.47, S20.50, S20.26;
 // #3075): the league he seeds drafts, plays three gameweeks from last season's with a bid settled on the way, is
 // reset, drafts again and plays on. Everything goes through the app's own functions, and no job fails.
 
@@ -28,7 +28,7 @@ const LONGEST_MS = 4 * SLOW_TEST.timeout;
 /** How often the admin looks at the draft room: well inside his own pick's clock. */
 const BETWEEN_LOOKS_MS = 3 * PICK_GAP_MS;
 
-test("S20.45: a seeded league drafts, plays three gameweeks, settles a bid, is reset, drafts again and plays on", { timeout: LONGEST_MS }, async () => {
+test("S20.50: a seeded league drafts, plays three gameweeks, settles a bid, is reset, drafts again and plays on", { timeout: LONGEST_MS }, async () => {
   const t = await twoSeasons();
   const { leagueId } = await (await asAdmin(t)).mutation(api.admin.testLeague.seed, {});
   await changeEveryRules(t, leagueId, ({ squad, ...rules }) => ({ ...rules, squad: { ...squad, size: { minimum: SQUAD_SIZE, maximum: SQUAD_SIZE } } }));

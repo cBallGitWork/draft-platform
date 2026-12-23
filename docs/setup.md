@@ -208,7 +208,7 @@ To try a league out on staging, signed in there as the admin
 4. To draft again, use **Reset a league** on the same page.
 
 To play a season through on staging, signed in there as the admin
-([spec/20](../spec/20-going-live.md), S20.45 to S20.48):
+([spec/20](../spec/20-going-live.md), S20.46 to S20.48, S20.50):
 
 1. Finish the league's draft, then open Admin, **Play a gameweek**, and press **Play the next
    gameweek**. It plays in every league on staging, and the panel says when it is finished. A

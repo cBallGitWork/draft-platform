@@ -131,7 +131,7 @@ test("a correction after the lock changes nothing, and is recorded once for the 
   ]);
 });
 
-test("S20.45: a match locks before its correction window has passed only when told to, as test mode tells it", async () => {
+test("S20.50: a match locks before its correction window has passed only when told to, as test mode tells it", async () => {
   const t = await withHullEverton();
   await syncAt(t, FULL_TIME_READ, recordedGw6());
 

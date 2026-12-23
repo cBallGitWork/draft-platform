@@ -2,7 +2,7 @@ import { seasonName } from "../../../convex/shared/time";
 import { gameweekWords, nextDeadlineWords } from "../../shared/when/words";
 import type { TestGameweek } from "./seam";
 
-// Test mode's Play a gameweek panel's words (spec/20 S20.45 to S20.48).
+// Test mode's Play a gameweek panel's words (spec/20 S20.46 to S20.48, S20.50).
 
 export const testGameweekTitle = "Play a gameweek";
 export const playWords = "Play the next gameweek";

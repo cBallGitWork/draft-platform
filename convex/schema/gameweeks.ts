@@ -91,7 +91,7 @@ export const gameweekTables = {
     scheduledId: v.id("_scheduled_functions"),
     at: v.number(),
   }),
-  /** A gameweek test mode has played or ended (spec/20 S20.45 to S20.48), one row a season and
+  /** A gameweek test mode has played or ended (spec/20 S20.46 to S20.48, S20.50), one row a season and
    *  gameweek: staging only, so empty on the live site. The real feed changes nothing in one from the
    *  moment its row is made (shared/testGameweeks.ts), and a run stopped part-way carries on from it
    *  (e2e/gameweekRun.ts). */

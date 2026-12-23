@@ -150,7 +150,7 @@ test("S20.26: next waiver run asks admin/testMode:nextWaiverRun for the league, 
   expect(convex.nextWaiverRun).toHaveBeenCalledWith({ leagueId });
 });
 
-test("S20.45, S20.48: playing a gameweek, ending one and how far it has got ask admin/testGameweek", async () => {
+test("S20.48, S20.50: playing a gameweek, ending one and how far it has got ask admin/testGameweek", async () => {
   convex.playGameweek.mockResolvedValue({ gameweek: 14 });
   expect(await seam().testGameweek.play()).toEqual({ gameweek: 14 });
   expect(convex.playGameweek).toHaveBeenCalledWith({});

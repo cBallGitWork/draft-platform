@@ -20,7 +20,7 @@ import {
 } from "../../support/convex/testGameweeks.harness";
 import { clockRunsTo, everyRow, expectRefused, pendingJobs, silenceConsoleError, SLOW_TEST, type TestConvex } from "../../support/convex/test.harness";
 
-// "Play a gameweek" (spec/20 S20.45 to S20.47; #3075): the next gameweek, in every league at once,
+// "Play a gameweek" (spec/20 S20.46, S20.47, S20.50; #3075): the next gameweek, in every league at once,
 // from its deadline to its bids, each player doing what he did in last season's.
 
 let t: TestConvex;
@@ -47,7 +47,7 @@ async function scoredFromRecording(of: DraftedLeague, gameweek: number) {
   expect(new Set(stored.values()).size).toBeGreaterThan(1);
 }
 
-describe("S20.45: one press", () => {
+describe("S20.50: one press", () => {
   test("takes every league from before its deadline to its bids", SLOW_TEST, async () => {
     // A second league, its deadline five hours before the first kickoff, begins at the same moment.
     const second = await draftedLeague(t, "Early League");
@@ -211,7 +211,7 @@ test("S20.47: the test-only setting turned off part-way stops the run, with no m
   expect(claude.asked).toEqual([]);
 });
 
-describe("S20.45: a run that stops part-way", () => {
+describe("S20.50: a run that stops part-way", () => {
   /** A man no recording has, said to have played, so his match can't be finished. */
   const STRAY = 999_999;
   const strayIn = (fixtureCode: number) => t.run((ctx) => ctx.db.insert("playerMatchStats", { ...completeRecord(STRAY, fixtureCode, { [GOALS]: 1 }), state: "provisional" }));
@@ -302,7 +302,7 @@ describe("S20.45: a run that stops part-way", () => {
   });
 });
 
-test("S20.45: two presses at once play one gameweek", async () => {
+test("S20.50: two presses at once play one gameweek", async () => {
   await pressPlay(t);
   await expectRefused(pressPlay(t), startRefusals.alreadyPlaying(1));
   await runsOut(t);
@@ -310,7 +310,7 @@ test("S20.45: two presses at once play one gameweek", async () => {
   expect(await latestRun(t)).toEqual({ gameweek: 1, ...done });
 });
 
-describe("S20.45: it refuses, and nothing moves", () => {
+describe("S20.50: it refuses, and nothing moves", () => {
   async function refusedAsIs(reason: string) {
     await asAdmin(t);
     const before = await everyRow(t);
