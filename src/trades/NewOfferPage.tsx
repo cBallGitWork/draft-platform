@@ -8,10 +8,8 @@ import { NoTeam } from "../ui/NoTeam";
 import {
   Loading,
   Notice,
-  PAGE_STACK,
   PageSection,
   Panel,
-  PANEL_BODY,
   PanelNote,
   Problem,
 } from "../ui/Panel";
@@ -171,7 +169,7 @@ function NewOffer({
     (team?.players ?? []).filter((player) => codes.includes(player.code));
   const { gives, gets, ready: ticked } = ticks;
   return (
-    <PageSection title={TRADES_TITLE} className={PAGE_STACK}>
+    <PageSection title={TRADES_TITLE} className="flex flex-col gap-2">
       {view.shut !== null && <Notice>{shutWords[view.shut]}</Notice>}
       <div className="grid items-start gap-2 lg:grid-cols-new-offer">
         <Panel
@@ -253,7 +251,7 @@ function NewOffer({
               </Fact>
             )}
           </dl>
-          <div className={PANEL_BODY}>
+          <div className="flex flex-col gap-2 p-3">
             <Problem problem={change.problem} />
             {!ticked && ticks.onePickOnly && (
               <p className="text-muted">{onePickEachWords}</p>

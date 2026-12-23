@@ -23,8 +23,8 @@ import {
   transactionsLoadingWords,
   transactionsTableLabel,
   TRANSACTIONS_TITLE,
+  withTeamWords,
 } from "../../../src/myTeam/words";
-import { withTeamWords } from "../../../src/shared/words";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { claimsLoadingWords, waiverOrderLoadingWords } from "../../../src/myTeam/claims/words";
 import { expectColumnHeads } from "../../support/src/columnHeads";

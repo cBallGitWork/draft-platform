@@ -8,7 +8,7 @@ import { fileEvent } from "../mail/letters";
 import { refuse, managerOf, teamIn, teamsOf } from "../shared/leagueAccess";
 import { heldPlayerByCode } from "../shared/players";
 import { placeOf } from "../squads/squadPlace";
-import { cancelClockJob, type Clocked, type ClockStart, clockedOf, orPause, ranOutInBreak, restartAfterBreak, scheduleAutoPick, startClock } from "./draftClock";
+import { cancelClockJob, type Clocked, type ClockStart, clockedOf, ranOutInBreak, restartAfterBreak, scheduleAutoPick, startClock } from "./draftClock";
 import { tellDraftOver, tellScoringStartMoved, tellUpNext } from "./draftLetters";
 import { draftRulesNow, pickSecondsNow } from "./draftPickTime";
 import { pickRefusals } from "./draftPicks";
@@ -83,19 +83,8 @@ export const undoMyPick = mutation({
  *  seconds to undo the pick before it up, then schedules the pick the draft makes for his team
  *  (draftClock.ts `scheduleAutoPick`). When that clock has already run out, the site down
  *  (`S04.22`), it restarts first, so the letter gives its new deadline. Does nothing once `pick` is no longer on the clock, or while
- *  the draft is paused: an undo or a resume starts the clock again. One that fails on an error
- *  pauses the draft (draftClock.ts `orPause`; S04.36). */
+ *  the draft is paused: an undo or a resume starts the clock again. */
 export const clockStarts = internalMutation({
-  args: { leagueId: v.id("leagues"), pick: v.number() },
-  returns: v.null(),
-  handler: async (ctx, { leagueId, pick }) => {
-    await orPause(ctx, "pickClock", leagueId, pick, () => ctx.runMutation(internal.draft.pickWindow.makeClockStart, { leagueId, pick }));
-    return null;
-  },
-});
-
-/** The start `clockStarts` makes, whole or not at all. */
-export const makeClockStart = internalMutation({
   args: { leagueId: v.id("leagues"), pick: v.number() },
   returns: v.null(),
   handler: async (ctx, { leagueId, pick }) => {
@@ -125,21 +114,8 @@ export const makeClockStart = internalMutation({
  *  for the next run if its draft setting says so (#1197), in a job of their own so this stays clear
  *  of Convex's read limit (#1532), and the whole league is told the draft is over
  *  (draftLetters.ts), the commissioner too when the start moved. Does nothing while paused, once an
- *  undo has put a pick back on the clock, and once the league is gone. One that fails on an error
- *  pauses the draft, so a resume tries it again (draftClock.ts `orPause`; S04.36). */
+ *  undo has put a pick back on the clock, and once the league is gone. */
 export const endDraft = internalMutation({
-  args: { leagueId: v.id("leagues") },
-  returns: v.null(),
-  handler: async (ctx, { leagueId }) => {
-    const clock = (await draftOf(ctx, leagueId))?.clock;
-    if (clock === undefined) return null;
-    await orPause(ctx, "draftEnd", leagueId, clock.pick, () => ctx.runMutation(internal.draft.pickWindow.makeDraftEnd, { leagueId }));
-    return null;
-  },
-});
-
-/** The end `endDraft` makes, whole or not at all. */
-export const makeDraftEnd = internalMutation({
   args: { leagueId: v.id("leagues") },
   returns: v.null(),
   handler: async (ctx, { leagueId }) => {

@@ -115,6 +115,7 @@ beforeEach(async () => {
       "guide/guide:renameSection": () => caller.mutation(api.guide.guide.renameSection, { sectionId, title: "Basics" }),
       "home/calendar:ofMonth": () => caller.query(api.home.calendar.ofMonth, { leagueId, year: 2026, month: 10 }),
       "home/homeClock:clockOf": () => caller.query(api.home.homeClock.clockOf, { leagueId, hour: now }),
+      "home/leagueHome:flaggedStarters": () => caller.query(api.home.leagueHome.flaggedStarters, { leagueId, gameweek: 1 }),
       "home/leagueHome:matchdayOf": () => caller.query(api.home.leagueHome.matchdayOf, { leagueId, gameweek: 1, fixtureCodes: [] }),
       "home/leagueHome:ofLeague": () => caller.query(api.home.leagueHome.ofLeague, { leagueId, gameweek: null }),
       "home/leagueNews:ofLeague": () => caller.query(api.home.leagueNews.ofLeague, { leagueId, before: null, teamId: null, kind: null }),

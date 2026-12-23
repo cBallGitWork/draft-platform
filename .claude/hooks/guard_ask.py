@@ -121,9 +121,10 @@ def asked_before(text):
 
 
 def record_answered(payload):
-    """On PostToolUse: records each question the result holds an answer for. Nothing else counts as asked."""
+    """On PostToolUse: records each question the result holds an answer for. Nothing else counts as asked.
+    Returns the hook's exit code: 1 where one couldn't be recorded, so Claude Code shows why."""
     if field(payload, "tool_name", str, "") != ASK_TOOL:
-        return
+        return 0
     response = payload.get("tool_response")
     asked = field(payload, "tool_input", dict, {})
     # the desktop app puts the picked answers in the call's input, not its result (#2388, 15 Nov 2026)
@@ -132,21 +133,22 @@ def record_answered(payload):
         answers = asked.get(ANSWERS)
     if not isinstance(answers, dict):
         if not isinstance(response, dict):
-            return  # Craig met the questions with a message instead of answers: nothing was answered
-        report(f"AskUserQuestion's result has no {ANSWERS} dict (keys: {sorted(response)})",
-               "no question was recorded as asked")
-        return
+            return 0  # Craig met the questions with a message instead of answers: nothing was answered
+        return report(f"AskUserQuestion's result has no {ANSWERS} dict (keys: {sorted(response)})",
+                      "no question was recorded as asked")
     picked = {str(q): str(a).strip() for q, a in answers.items() if str(a or "").strip()}
     # what he picked is his latest message, so guard_mode.py reads "Yes, build them all" as a go (#1228)
     remember(field(payload, "session_id", str, ""), "\n".join(picked.values()))
     answered = {normal(q) for q in picked}
+    code = 0
     for text in ask_texts(asked):
         if normal(text) in answered:
             try:
                 ASKED_DIR.mkdir(exist_ok=True)
                 mark_of(text).write_text(text, encoding="utf-8")
             except OSError as error:
-                report(f"couldn't record an answered question ({error})", "it can be asked again")
+                code = report(f"couldn't record an answered question ({error})", "it can be asked again")
+    return code
 
 
 def decide(payload):
@@ -179,8 +181,7 @@ def main():
     try:
         payload = read_payload()
         if field(payload, "hook_event_name", str, "") == ANSWERED_EVENT:
-            record_answered(payload)
-            return 0
+            return record_answered(payload)
         reason = decide(payload)
     except BadPayload as error:
         return report(error, "the question wasn't checked against Craig's standing answers")

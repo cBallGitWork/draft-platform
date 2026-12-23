@@ -20,15 +20,13 @@ export interface VidiprinterTeams {
  *  each line's minute its own column and each team its own column of what a line is worth to its
  *  men, bench included (spec/10; #2856), under a head row, and marks the tapped man's lines with the current one's cyan edge (the
  *  approved picture; #1026); league home's and the match page's show what a line is worth to the
- *  men it names. Each has its own
- *  `title` and words for no lines yet; `className` is the caller's place for it in its grid; a
- *  `heading` stands on the panel's plate in its title's place (the matchup's tabs, S10.14). */
+ *  men it names. Each has its own `title` and words for no lines yet; a `heading` stands on the
+ *  panel's plate in its title's place (the matchup's tabs, S10.14). */
 export function Vidiprinter({
   commentary,
   title,
   term,
   noLinesWords,
-  className,
   teams,
   heading,
   leagueId,
@@ -38,7 +36,6 @@ export function Vidiprinter({
   /** The Guide entry its title's hover help opens (S23.11). */
   term?: TermEntry;
   noLinesWords: string;
-  className?: string;
   teams?: VidiprinterTeams;
   heading?: ReactNode;
   /** League home's league, whose player cards its lines' names open (S12.37). */
@@ -56,7 +53,6 @@ export function Vidiprinter({
           </GuideTerm>
         ))
       }
-      className={className}
     >
       {commentary.kind === "unread" ? (
         <PanelNote>{unreadCommentaryWords(commentary.reason)}</PanelNote>

@@ -16,7 +16,7 @@ import { inTenths } from "../scoring/values";
 import { recapTeamPoints } from "../schema";
 import { gameweekFixtures } from "../shared/fixtures";
 import { memberOf, teamsOf } from "../shared/leagueAccess";
-import { playerNameOf } from "../shared/players";
+import { lostPlayerName, playerByCode } from "../shared/players";
 import { standingsOf } from "../table/leagueTable";
 import { scoredFixtures } from "../table/sentTables";
 import { RECAP_MAX_TOKENS, RECAP_PLAYERS, RECAP_SYSTEM, recapPrompt, recapUpLetter, type RecapPlayer } from "./recapWords";
@@ -72,7 +72,8 @@ export const brief = internalQuery({
       teams.push({ team: named(teamId), points: scored.get(teamId)!.points, benchPoints: benchPointsOf(team.bench) });
       for (const slot of team.starters) {
         if (!slot.counts || slot.points === null) continue;
-        starters.push({ player: await playerNameOf(ctx, slot.playerCode), team: named(teamId), points: slot.points });
+        const player = await playerByCode(ctx, slot.playerCode);
+        starters.push({ player: player?.name ?? lostPlayerName(slot.playerCode), team: named(teamId), points: slot.points });
       }
     }
     const { topPerformers, letdowns } = performersOf(starters);
@@ -132,9 +133,8 @@ export const landed = internalMutation({
     const league = await ctx.db.get("leagues", recap.leagueId);
     if (league === null) throw new Error(`Recap ${recapId}'s league ${recap.leagueId} doesn't exist`);
     await ctx.db.patch("recaps", recapId, { state: "written", text, writtenAt: Date.now(), teamPoints });
-    await fileLetter(ctx, league, "recap", await wholeLeague(ctx, league), recapUpLetter(recap.gameweek), undefined, {
-      to: "recap",
-      gameweek: recap.gameweek,
+    await fileLetter(ctx, league, "recap", await wholeLeague(ctx, league), recapUpLetter(recap.gameweek), {
+      link: { to: "recap", gameweek: recap.gameweek },
     });
     return null;
   },

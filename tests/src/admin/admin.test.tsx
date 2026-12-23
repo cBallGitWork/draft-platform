@@ -21,9 +21,12 @@ import {
   confirmLabel,
   changesTitle,
   findHint,
+  findLabel,
+  findTitle,
   flagAfterLabel,
   flaggedTitle,
   flaggedWords,
+  foundListLabel,
   labelWords,
   loadingWords,
   newSigningsTitle,
@@ -46,7 +49,7 @@ import {
   noAreaWords,
   unplacedAreaLabel,
 } from "../../../src/admin/words";
-import { AREA_WORDS, findLabel, findTitle, foundListLabel } from "../../../src/shared/words";
+import { AREA_WORDS } from "../../../src/shared/words";
 import { refusals } from "../../../convex/shared/leagueAccess";
 
 const ARSENAL = { code: 3, name: "Arsenal", colours: { primary: "#E50107", secondary: "#FFFFFF", pattern: "plain" as const } };
@@ -162,7 +165,7 @@ describe("settings", () => {
     const newcastleGone = { ...DATA.queue!, clubs: [LEEDS, ARSENAL] };
     app.admin.useQueue.mockReturnValue(newcastleGone);
     // The fake queue isn't live, so another change on the dashboard has it read the queue again.
-    await userEvent.click(screen.getByRole("button", { name: switchModeWords.countAtOnce }));
+    await userEvent.click(screen.getByRole("radio", { name: switchModeWords.countAtOnce }));
     await waitFor(() => expect(app.admin.useQueue).toHaveLastReturnedWith(newcastleGone));
 
     const menu = screen.getByRole("combobox", { name: clubLabel }) as HTMLSelectElement;
@@ -193,9 +196,10 @@ describe("settings", () => {
     expect((await screen.findByRole("alert")).textContent).toBe(thresholdRefusals.removeAfter);
   });
 
-  it("switches how starts count, to the other way", async () => {
+  it("shows which way positions from starts are used, and switches to the other way", async () => {
     const app = openDashboard();
-    await userEvent.click(await screen.findByRole("button", { name: switchModeWords.countAtOnce }));
+    expect((await screen.findByRole("radio", { name: switchModeWords.proposals }) as HTMLInputElement).checked).toBe(true);
+    await userEvent.click(screen.getByRole("radio", { name: switchModeWords.countAtOnce }));
     expect(app.admin.setApproveMode).toHaveBeenCalledExactlyOnceWith("countAtOnce");
   });
 });

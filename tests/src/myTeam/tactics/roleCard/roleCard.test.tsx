@@ -107,12 +107,6 @@ describe("the role card (#848)", () => {
     expect(within(roleCard(HAVERTZ.name)).getByText(/^Poacher:/)).toBeTruthy();
   });
 
-  it("says one match as his last match, never a last 1", () => {
-    const wordsFor = (matches: number) => [basePointsHead(matches), matchesTitle(matches, "Poacher"), againstInUseWords(2, "Stopper", matches), lastNWords(matches)];
-    expect(wordsFor(1)).toEqual(["Stat points, last match", "His last match played, as poacher", "+2 on Stopper in his last match", "Last match"]);
-    expect(wordsFor(3)).toEqual(["Stat points, last 3 matches", "His last 3 matches played, as poacher", "+2 on Stopper in his last 3", "Last 3"]);
-  });
-
   it("S23.11: hover help on both its Stat points labels, each opening the Guide's entry (#3291)", async () => {
     const text = "What a player earns for what he does.";
     const entries = [{ entryId: "entry-stat-points" as Id<"guideEntries">, title: TERM_ENTRIES.statPoints }];
@@ -122,6 +116,12 @@ describe("the role card (#848)", () => {
     const links = within(roleCard(HAVERTZ.name)).getAllByRole("link", { name: new RegExp(`^${STAT_POINTS_WORDS}`) });
     expect(links.map((link) => link.textContent)).toEqual([basePointsHead(MATCHES.length), STAT_POINTS_WORDS]);
     for (const link of links) expect(link.getAttribute("title")).toBe(text);
+  });
+
+  it("says one match as his last match, never a last 1", () => {
+    const wordsFor = (matches: number) => [basePointsHead(matches), matchesTitle(matches, "Poacher"), againstInUseWords(2, "Stopper", matches), lastNWords(matches)];
+    expect(wordsFor(1)).toEqual(["Stat points, last match", "His last match played, as poacher", "+2 on Stopper in his last match", "Last match"]);
+    expect(wordsFor(3)).toEqual(["Stat points, last 3 matches", "His last 3 matches played, as poacher", "+2 on Stopper in his last 3", "Last 3"]);
   });
 
   it("says when he has no matches yet", async () => {

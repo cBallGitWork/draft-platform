@@ -12,7 +12,7 @@ import type { TeamTransactions } from "./seam";
 import { TEAM_NAME_MAX } from "../../convex/leagues/leagueLimits";
 import type { TeamColour } from "../../convex/shared/teamColours";
 
-export { figureOrNone, figureWords, noFigureWords, noTeamWords, placeWords, tradedPickWords } from "../shared/words";
+export { figureOrNone, figureWords, noFigureWords, noTeamWords, placeWords, tradedPickWords, withTeamWords } from "../shared/words";
 export { shortThenLongName } from "../shared/controls/words";
 export { liveWords, versusWords } from "../shared/match/words";
 export { dateWords, whenWords } from "../shared/when/words";
@@ -31,7 +31,7 @@ export const moreAwardsWords = (count: number) => `and ${count} more`;
 
 // What the Squad and Tactics tabs' tables and panels both say (#1042).
 
-export { difficultyNotRatedWords, nextFixtureShort, statusNotSettledLabel } from "../shared/match/words";
+export { awayWords, difficultyNotRatedWords, homeWords, nextFixtureShort, statusNotSettledLabel } from "../shared/match/words";
 /** A match's hover: "Chelsea, at home, Sat 5 Sep, 3pm". */
 export const nextFixtureLong = (opponent: string, home: boolean, kickoff: string) => `${opponent}, ${home ? "at home" : "away"}, ${kickoff}`;
 export const noNextFixtureWords = "No match with a kick-off time yet.";
@@ -77,7 +77,7 @@ export const SEASON_TITLE = "Season";
 export const tableMoreWords = "Table";
 export const byeWords = "Bye";
 export { leagueAverageWords, unscoredWords } from "../shared/words";
-export { provisionalWords } from "../shared/match/words";
+export { provisionalWords, scoreWords } from "../shared/match/words";
 export const totalPointsWords = "This league plays total points, so there are no matchups.";
 export const noFixturesWords = `No matchups yet. They're drawn once the league has ${fewestTeamsWords} and a gameweek to play.`;
 
