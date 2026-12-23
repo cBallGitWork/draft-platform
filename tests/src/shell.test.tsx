@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { PRODUCT_NAME } from "../../convex/shared/product";
 import type { TopBarState } from "../../src/frame/topBar/topBarState";
-import { MAIL_PATH, MY_TEAM_PATH } from "../../src/frame/menu";
+import { HOME_CALENDAR_PATH, HOME_NEWS_PATH, HOME_PATH, MAIL_PATH, MY_TEAM_PATH, TRADES_PATH } from "../../src/frame/menu";
 import {
   continueLabel,
   mainMenuLabel,
@@ -153,6 +153,23 @@ describe("a signed-in manager", () => {
     expect(app.path()).toBe(settingsPath(league.leagueId));
     // League settings draws its own frame, so the menu is found again.
     expect(within(screen.getByRole("navigation", { name: mainMenuLabel })).getByRole("link", { current: "page" }).textContent).toBe(RULES_TITLE);
+  });
+
+  // The approved pictures: Home's and My team's tabs are a row under the page's title plate, Trades'
+  // are in it, and no page has them in the top bar.
+  it.each([
+    [HOME_PATH, false],
+    [HOME_NEWS_PATH, false],
+    [HOME_CALENDAR_PATH, false],
+    [MY_TEAM_PATH, false],
+    [TRADES_PATH, true],
+  ])("on %s, sees the section's tabs after the page's title, in its plate: %s", async (path, inPlate) => {
+    openApp(path, manager);
+    const tabs = await screen.findByRole("navigation", { name: sectionTabsLabel });
+    const title = screen.getByRole("heading", { level: 1 });
+    expect(screen.getByRole("banner").contains(tabs)).toBe(false);
+    expect(title.compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(title.parentElement === tabs.parentElement).toBe(inPlate);
   });
 
   it("on a section's tab, sees that tab marked, and the section still marked in the menu", async () => {

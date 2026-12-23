@@ -6,6 +6,7 @@ import { nextGlyph, previousGlyph } from "../shared/controls/words";
 import { ukTimeOfDayWords } from "../shared/when/words";
 import { useMinute } from "../shared/useMinute";
 import { Loading, Panel } from "../ui/Panel";
+import { HomeSection } from "./HomeSection";
 import type { CalendarEvent, CalendarMonth, HomeSeam } from "./seam";
 import { calendarEventWords, calendarLoadingWords, dayNameWords, monthWords, todayWords, ukTimeWords, weekdayHeadWords } from "./words";
 
@@ -42,47 +43,48 @@ export function CalendarPage({ league, seam }: { league: LeagueSummary; seam: Ho
   const days = daysOf(shown);
   const step = (by: number) => monthWords(firstDayOf(monthAfter(shown, by)));
   return (
-    <Panel
-      pageTitle
-      title={monthWords(firstDayOf(shown))}
-      aside={
-        <div className="flex grow items-center gap-2 pl-2">
-          <span className="text-soft">{ukTimeWords}</span>
-          <div className="ml-auto flex items-stretch">
-            <button type="button" aria-label={step(-1)} onClick={() => show(monthAfter(shown, -1))} className={STEP}>
-              <span aria-hidden="true">{previousGlyph}</span>
-            </button>
-            <button type="button" onClick={() => show(monthOf(today))} className="min-h-tap px-3 lg:min-h-0">
-              {todayWords}
-            </button>
-            <button type="button" aria-label={step(1)} onClick={() => show(monthAfter(shown, 1))} className={STEP}>
-              <span aria-hidden="true">{nextGlyph}</span>
-            </button>
+    <HomeSection league={league}>
+      <Panel
+        title={monthWords(firstDayOf(shown))}
+        aside={
+          <div className="flex grow items-center gap-2 pl-2">
+            <span className="text-soft">{ukTimeWords}</span>
+            <div className="ml-auto flex items-stretch">
+              <button type="button" aria-label={step(-1)} onClick={() => show(monthAfter(shown, -1))} className={STEP}>
+                <span aria-hidden="true">{previousGlyph}</span>
+              </button>
+              <button type="button" onClick={() => show(monthOf(today))} className="min-h-tap px-3 lg:min-h-0">
+                {todayWords}
+              </button>
+              <button type="button" aria-label={step(1)} onClick={() => show(monthAfter(shown, 1))} className={STEP}>
+                <span aria-hidden="true">{nextGlyph}</span>
+              </button>
+            </div>
           </div>
-        </div>
-      }
-    >
-      {events === undefined ? (
-        <Loading className="bg-panel px-3 py-2">{calendarLoadingWords}</Loading>
-      ) : (
-        <div role="grid" aria-label={monthWords(firstDayOf(shown))} className="relative overflow-x-auto">
-          <div role="row" className="grid min-w-max grid-cols-7 gap-px bg-head font-semibold text-ground lg:min-w-0">
-            {days.slice(0, 7).map((day) => (
-              <div key={day} role="columnheader" className="px-2.5 py-0.5">
-                {weekdayHeadWords(day)}
+        }
+      >
+        {events === undefined ? (
+          <Loading className="bg-panel px-3 py-2">{calendarLoadingWords}</Loading>
+        ) : (
+          <div role="grid" aria-label={monthWords(firstDayOf(shown))} className="relative overflow-x-auto">
+            <div role="row" className="grid min-w-max grid-cols-7 gap-px bg-head font-semibold text-ground lg:min-w-0">
+              {days.slice(0, 7).map((day) => (
+                <div key={day} role="columnheader" className="px-2.5 py-0.5">
+                  {weekdayHeadWords(day)}
+                </div>
+              ))}
+            </div>
+            {Array.from({ length: WEEKS }, (_, week) => (
+              <div key={week} role="row" className="mt-px grid min-w-max grid-cols-7 gap-px bg-ground lg:min-w-0">
+                {days.slice(week * 7, week * 7 + 7).map((day) => (
+                  <Day key={day} day={day} today={today} inMonth={monthOf(day).month === shown.month} events={byDay.get(day) ?? []} />
+                ))}
               </div>
             ))}
           </div>
-          {Array.from({ length: WEEKS }, (_, week) => (
-            <div key={week} role="row" className="mt-px grid min-w-max grid-cols-7 gap-px bg-ground lg:min-w-0">
-              {days.slice(week * 7, week * 7 + 7).map((day) => (
-                <Day key={day} day={day} today={today} inMonth={monthOf(day).month === shown.month} events={byDay.get(day) ?? []} />
-              ))}
-            </div>
-          ))}
-        </div>
-      )}
-    </Panel>
+        )}
+      </Panel>
+    </HomeSection>
   );
 }
 

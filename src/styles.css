@@ -139,6 +139,10 @@
   /* A rule's values on a phone: the column's name beside each box, so the boxes line up down a
      row (room for "After minutes") (#271) */
   --spacing-value-label: 88px;
+  /* The top bar on the desk: the least room the league's name and the next job's button give way to,
+     each cut with an ellipsis, before the bar wraps (Panel.tsx, TOP_BAR_GIVES) */
+  --flex-basis-bar-league: 120px;
+  --flex-basis-bar-job: 96px;
   /* The league switcher: its caret, and its list of leagues on the desk */
   --spacing-caret-width: 10px;
   --spacing-caret-height: 6px;

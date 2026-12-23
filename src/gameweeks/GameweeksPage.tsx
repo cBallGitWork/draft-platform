@@ -32,8 +32,9 @@ const cellClasses = "px-2 text-left align-middle";
  *  the season in two halves, a tick for each gameweek the league plays, all of its season's by
  *  default (#1618), until it begins, and beside them This season, what the ticks lead to. Each
  *  tick is sent as it's made; the server says why one wasn't. The scoring start's Edit › opens
- *  `settingsPath`. Under it, the Waivers panel (WaiversPanel.tsx). */
-export function GameweeksPage({ view, settingsPath }: { view: LeagueGameweeksView; settingsPath: string }) {
+ *  `settingsPath`. Under it, the Waivers panel (WaiversPanel.tsx). `inSection` under the
+ *  Commissioner section's title plate, which is the page's heading there. */
+export function GameweeksPage({ view, settingsPath, inSection = false }: { view: LeagueGameweeksView; settingsPath: string; inSection?: boolean }) {
   const { gameweeks, scoringStart, setUsed } = view;
   /** Which gameweek's tick is waiting on the server; useChange's own busy can't say which row. */
   const [sending, setSending] = useState<number | null>(null);
@@ -49,7 +50,7 @@ export function GameweeksPage({ view, settingsPath }: { view: LeagueGameweeksVie
 
   return (
     <div className={LEAGUE_DESK}>
-      <Panel title={GAMEWEEKS_TITLE} pageTitle className={LEAGUE_DESK_MAIN}>
+      <Panel title={GAMEWEEKS_TITLE} pageTitle={!inSection} className={LEAGUE_DESK_MAIN}>
         <div className="flex flex-col gap-2 px-2 py-2">
           <Problem problem={problem} />
           {gameweeks ? (
@@ -62,7 +63,7 @@ export function GameweeksPage({ view, settingsPath }: { view: LeagueGameweeksVie
             <Loading>{loadingWords}</Loading>
           )}
           <p>{howTickingWorks}</p>
-          <BackToLeagues className="self-start lg:min-h-0" />
+          {!inSection && <BackToLeagues className="self-start lg:min-h-0" />}
         </div>
       </Panel>
       <div className="flex flex-col gap-2">

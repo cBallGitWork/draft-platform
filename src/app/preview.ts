@@ -1,7 +1,8 @@
 // The screens without signing in, for screenshots: `/?preview=manager` (in two leagues),
 // `commissioner` (running the same two, so Mail offers a letter to either, and deleting a third),
-// `newcomer` (in none), `admin` (in none, seeing every league and offered "Create a league") or
-// `visitor` (signed out), on the dev server only (the ui-verifier agent's way in). The made-up
+// `newcomer` (in none), `admin` (in none, seeing every league and offered "Create a league"),
+// `adminInLeague` (with a team in the Pro League, and Mini beta to look in on) or `visitor` (signed
+// out), on the dev server only (the ui-verifier agent's way in). The made-up
 // leagues every feature's preview shares are src/shared/preview.ts's, as is `&limits`, which puts
 // them at the league limits (#2136).
 // The production bundle leaves this file out (main.tsx), and previewSession's own
@@ -56,6 +57,12 @@ const previewSessions = {
     // He may switch into either (S01.2), and is in neither until he does.
     switchableLeagueIds: [miniBeta.leagueId, proLeague.leagueId],
     currentLeagueId: null,
+  },
+  adminInLeague: {
+    ...manager,
+    email: "admin@example.com",
+    isAdmin: true,
+    leagues: [{ ...proLeague, powers: adminPowers }, miniBeta],
   },
   visitor: { signedIn: false },
 } satisfies Record<string, Session>;

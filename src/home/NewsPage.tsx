@@ -4,7 +4,8 @@ import type { Id } from "../../convex/_generated/dataModel";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { MAIL_PATH } from "../frame/menu";
 import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
-import { Loading, PageSection, Panel, PANEL_LIST_ROW, PanelNote } from "../ui/Panel";
+import { Loading, Panel, PANEL_LIST_ROW, PanelNote } from "../ui/Panel";
+import { HomeSection } from "./HomeSection";
 import type { HomeSeam, LeagueNews, NewsAsked, NewsMove } from "./seam";
 import {
   andListWords,
@@ -69,33 +70,35 @@ export function NewsPage({ league, seam }: { league: LeagueSummary; seam: HomeSe
   };
   const selected = chosen ?? first?.moves[0] ?? null;
   return (
-    <PageSection title={NEWS_TITLE} aside={<span className="text-soft">{newestFirstWords}</span>} className="grid items-start gap-2 lg:grid-cols-news">
-      <div className="bg-panel lg:col-start-1">
-        {first === undefined ? (
-          <Loading className="px-3 py-2">{newsLoadingWords}</Loading>
-        ) : (
-          <>
-            <PinnedLetter letter={first.pinnedLetter} />
-            <Filters teams={first.teams} filter={filter} filterBy={filterBy} />
-            {first.moves.length === 0 && first.older === null ? (
-              <PanelNote>{noNewsWords}</PanelNote>
-            ) : (
-              <table aria-label={newsTableLabel} className="w-full border-collapse">
-                <ColumnHeads columns={newsColumns} shown={COLUMNS} classOf={cellClasses} />
-                <tbody>
-                  <PageRows
-                    page={first}
-                    depth={0}
-                    shared={{ leagueId: league.leagueId, seam, filter, selected: selected && keyOf(selected), select: choose, opened, open }}
-                  />
-                </tbody>
-              </table>
-            )}
-          </>
-        )}
+    <HomeSection league={league}>
+      <div className="grid items-start gap-2 lg:grid-cols-news">
+        <Panel title={NEWS_TITLE} aside={<span className="text-soft">{newestFirstWords}</span>}>
+          {first === undefined ? (
+            <Loading className="px-3 py-2">{newsLoadingWords}</Loading>
+          ) : (
+            <>
+              <PinnedLetter letter={first.pinnedLetter} />
+              <Filters teams={first.teams} filter={filter} filterBy={filterBy} />
+              {first.moves.length === 0 && first.older === null ? (
+                <PanelNote>{noNewsWords}</PanelNote>
+              ) : (
+                <table aria-label={newsTableLabel} className="w-full border-collapse">
+                  <ColumnHeads columns={newsColumns} shown={COLUMNS} classOf={cellClasses} />
+                  <tbody>
+                    <PageRows
+                      page={first}
+                      depth={0}
+                      shared={{ leagueId: league.leagueId, seam, filter, selected: selected && keyOf(selected), select: choose, opened, open }}
+                    />
+                  </tbody>
+                </table>
+              )}
+            </>
+          )}
+        </Panel>
+        {selected !== null && <Detail move={selected} />}
       </div>
-      {selected !== null && <Detail move={selected} />}
-    </PageSection>
+    </HomeSection>
   );
 }
 
@@ -231,7 +234,7 @@ function Lines({ names }: { names: readonly string[] }) {
 /** The selected move: who joined the team, who left it and where he went, and who made it; for a
  *  trade, what each side got. */
 function Detail({ move }: { move: NewsMove }) {
-  const frame = { title: newsKindWords[move.kind], aside: <span>{whenWords(move.at)}</span>, className: "lg:col-start-2 lg:row-span-2 lg:row-start-1" };
+  const frame = { title: newsKindWords[move.kind], aside: <span>{whenWords(move.at)}</span> };
   if (move.kind === "tradeMade") {
     return (
       <Panel {...frame}>

@@ -2,9 +2,9 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 /** A section's tabs, butted like the menu's (plate.md, Shape): the frame's, the admin's
- *  dashboard's and Scoring's. The active one is the one marked `data-status="active"`, as a Link
- *  marks itself. */
-export const sectionTabClasses =
+ *  dashboard's, Scoring's and League settings'. The active one is the one marked
+ *  `data-status="active"`, as a Link marks itself. */
+const sectionTabClasses =
   "flex min-h-tap items-center border-l border-panel-rule px-4 font-semibold text-soft no-underline first:border-l-0 hover:text-fact lg:min-h-subtab " +
   "data-[status=active]:text-fact data-[status=active]:shadow-subtab-active";
 
@@ -13,12 +13,41 @@ export const subTabClasses =
   "min-h-tap border-l border-panel-rule px-4 font-semibold text-soft first:border-l-0 hover:text-fact lg:min-h-subtab " +
   "aria-pressed:text-fact aria-pressed:shadow-subtab-active";
 
+/** The row they sit in, under a page's title plate. */
+export const SECTION_TABS = "flex flex-wrap bg-panel shadow-panel-top";
+
 /** One section tab that is a route, active on its own address alone. */
 export function SectionTab({ path, label, children }: { path: string; label?: string; children: ReactNode }) {
   return (
     <Link to={path} activeOptions={{ exact: true, includeSearch: false }} className={sectionTabClasses} aria-label={label}>
       {children}
     </Link>
+  );
+}
+
+/** Section tabs that switch what the page shows, its address staying put: a row of buttons, the
+ *  chosen one pressed. */
+export function SectionTabButtons<Tab extends string>({
+  label,
+  tabs,
+  words,
+  chosen,
+  choose,
+}: {
+  label: string;
+  tabs: readonly Tab[];
+  words: Record<Tab, string>;
+  chosen: Tab;
+  choose: (tab: Tab) => void;
+}) {
+  return (
+    <div role="group" aria-label={label} className={SECTION_TABS}>
+      {tabs.map((tab) => (
+        <button key={tab} type="button" aria-pressed={chosen === tab} data-status={chosen === tab ? "active" : undefined} onClick={() => choose(tab)} className={sectionTabClasses}>
+          {words[tab]}
+        </button>
+      ))}
+    </div>
   );
 }
 

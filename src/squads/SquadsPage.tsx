@@ -43,17 +43,27 @@ import {
 
 /** A league's squads (spec/15, Assigning players), for its commissioners and the admin: find a
  *  player and put him on a team, move him or release him; each team's squad and the league's
- *  squad limits it breaks, which warn but never block. */
-export function SquadsPage({ league, seam }: { league: LeagueSummary; seam: SquadsSeam }) {
+ *  squad limits it breaks, which warn but never block. `inSection` under the Commissioner section's
+ *  title plate, which names the page and its league, so its own is left off. */
+export function SquadsPage({ league, seam, inSection = false }: { league: LeagueSummary; seam: SquadsSeam; inSection?: boolean }) {
   const squads = seam.useSquads(league.leagueId);
   const change = useChange();
+  const notices = (
+    <>
+      <Problem problem={change.problem} />
+      {squads?.some((squad) => squad.unheld.length > 0) && <Notice>{unheldNoticeWords}</Notice>}
+    </>
+  );
   return (
     <div className={PAGE_STACK}>
-      <PageSection title={SQUADS_TITLE} className="bg-panel">
-        <LeagueHeading name={league.name} />
-        <Problem problem={change.problem} />
-        {squads?.some((squad) => squad.unheld.length > 0) && <Notice>{unheldNoticeWords}</Notice>}
-      </PageSection>
+      {inSection ? (
+        notices
+      ) : (
+        <PageSection title={SQUADS_TITLE} className="bg-panel">
+          <LeagueHeading name={league.name} />
+          {notices}
+        </PageSection>
+      )}
       {squads === undefined ? (
         <Loading>{loadingWords}</Loading>
       ) : (

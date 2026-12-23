@@ -23,7 +23,6 @@ import { FEEDBACK_TITLE } from "../../../src/feedback/words";
 import { GUIDE_PATH } from "../../../src/guide/paths";
 import { GUIDE_TITLE } from "../../../src/guide/words";
 import { DRAFT_TITLE, stateWords } from "../../../src/draft/words";
-import { FIXED_NOW } from "../../../scripts/fixedClock.mjs";
 import {
   COMMISSIONER_INVITES_PATH,
   COMMISSIONER_PATH,
@@ -46,11 +45,12 @@ import {
   TRADES_NEW_PATH,
   TRADES_PATH,
 } from "../../../src/frame/menu";
+import { commissionerMenuWords } from "../../../src/frame/words";
 import { gameweeksPath } from "../../../src/gameweeks/paths";
 import { GAMEWEEKS_TITLE } from "../../../src/gameweeks/words";
 import { RECAP_PATH } from "../../../src/home/paths";
 import { PREVIEW_RECAP_GAMEWEEK } from "../../../src/home/preview";
-import { monthWords, NEWS_TITLE, recapTitle } from "../../../src/home/words";
+import { recapTitle } from "../../../src/home/words";
 import { invitesPath } from "../../../src/joining/paths";
 import { INVITES_TITLE, joinPageWords } from "../../../src/joining/words";
 import { settingsPath } from "../../../src/leagueSettings/paths";
@@ -90,11 +90,10 @@ const otherTeam = previewTeamNames[2];
 /** Built screens past the landing page. The invite link's tokens are joining/preview.ts's: one to
  *  ask with, one asked, one switched off. */
 export const BUILT_SCREENS: readonly BuiltScreen[] = [
-  // League home is titled with the league's name, its gameweek beside it read once in the strip.
+  // League home's tabs are titled with the league's name, the gameweek beside it read once in the strip.
   ["manager", HOME_PATH, proLeague.name],
-  ["manager", HOME_NEWS_PATH, NEWS_TITLE],
-  // The Calendar is titled with the month it opens on: the smoke run's fixed clock's.
-  ["manager", HOME_CALENDAR_PATH, monthWords(Date.UTC(new Date(FIXED_NOW).getUTCFullYear(), new Date(FIXED_NOW).getUTCMonth(), 1))],
+  ["manager", HOME_NEWS_PATH, proLeague.name],
+  ["manager", HOME_CALENDAR_PATH, proLeague.name],
   // Read the recap's page names its gameweek in the address's search: the preview's recap.
   ["manager", `${RECAP_PATH}?gameweek=${PREVIEW_RECAP_GAMEWEEK}`, recapTitle(PREVIEW_RECAP_GAMEWEEK)],
   // Its address with no gameweek, shared or bookmarked, opens the latest recap, the preview's (#1967).
@@ -132,11 +131,12 @@ export const BUILT_SCREENS: readonly BuiltScreen[] = [
   ["commissioner", squadsPath(miniBeta.leagueId), SQUADS_TITLE],
   ["commissioner", invitesPath(miniBeta.leagueId), INVITES_TITLE],
   ["commissioner", settingsPath(miniBeta.leagueId), SETTINGS_TITLE],
-  // The Commissioner section's tabs (S12.18), for the league the commissioner is in: the same pages.
-  ["commissioner", COMMISSIONER_PATH, GAMEWEEKS_TITLE],
-  ["commissioner", COMMISSIONER_INVITES_PATH, INVITES_TITLE],
-  ["commissioner", COMMISSIONER_SQUADS_PATH, SQUADS_TITLE],
-  ["commissioner", COMMISSIONER_SETTINGS_PATH, SETTINGS_TITLE],
+  // The Commissioner section's tabs (S12.18), for the league the commissioner is in: the same pages
+  // under the section's one title.
+  ["commissioner", COMMISSIONER_PATH, commissionerMenuWords.commissioner],
+  ["commissioner", COMMISSIONER_INVITES_PATH, commissionerMenuWords.commissioner],
+  ["commissioner", COMMISSIONER_SQUADS_PATH, commissionerMenuWords.commissioner],
+  ["commissioner", COMMISSIONER_SETTINGS_PATH, commissionerMenuWords.commissioner],
   // The admin's alone: a commissioner is sent back to Your leagues.
   ["admin", NEW_LEAGUE_PATH, NEW_LEAGUE_TITLE],
   ["newcomer", joinPath("preview"), joinPageWords.title],

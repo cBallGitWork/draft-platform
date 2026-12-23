@@ -47,7 +47,7 @@ import {
   TRADES_PATH,
 } from "../../../src/frame/menu";
 import { READ_FAILED_LOG } from "../../../src/frame/ReadFailed";
-import { ERROR_PAGE_TITLE, readFailedWords, retryWords } from "../../../src/frame/words";
+import { ERROR_PAGE_TITLE, readFailedWords, retryWords, sectionTabsLabel } from "../../../src/frame/words";
 import { gameweeksPath } from "../../../src/gameweeks/paths";
 import { RECAP_PATH } from "../../../src/home/paths";
 import { invitesPath } from "../../../src/joining/paths";
@@ -106,6 +106,17 @@ it("says plainly that reading failed, logs it, and leads back to Your leagues", 
   expect(logged).toHaveBeenCalledWith(READ_FAILED_LOG, failure);
 
   await goBackToLeagues(app);
+});
+
+it("keeps the section's tabs, so the pages beside the failed one are a click away", async () => {
+  silenceConsoleError();
+  const app = openApp(MATCHUP_PATH, manager);
+  app.trades.useTrades.mockImplementation(() => {
+    throw new Error(serverWords);
+  });
+  await userEvent.click(await screen.findByRole("link", { name: menuWords.trades }));
+  expect(await screen.findByRole("heading", { level: 1, name: ERROR_PAGE_TITLE })).toBeTruthy();
+  expect(screen.getByRole("navigation", { name: sectionTabsLabel })).toBeTruthy();
 });
 
 // Craig, 31 Oct 2026 (#489): no guess at the cause, such as the connection, and a Retry button;

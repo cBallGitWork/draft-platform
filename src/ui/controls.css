@@ -35,7 +35,7 @@
   font-weight: var(--font-weight-semibold);
 }
 
-/* The secondary action (plate.md, Colour roles): Sign out. */
+/* The secondary action (plate.md, Colour roles): Discard. */
 @utility secondary-action {
   display: flex;
   align-items: center;
