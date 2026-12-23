@@ -3,7 +3,7 @@ import { createRoute, redirect } from "@tanstack/react-router";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { CurrentLeague } from "./CurrentLeague";
 import { DraftPage } from "../draft/DraftPage";
-import { commissionerMenuWords } from "../frame/words";
+import { commissionerMenuWords, teamSettingsTab } from "../frame/words";
 import { GameweeksRoute } from "../gameweeks/GameweeksRoute";
 import { InvitesPage } from "../joining/InvitesPage";
 import { SettingsPage } from "../leagueSettings/SettingsPage";
@@ -14,7 +14,7 @@ import {
   COMMISSIONER_SETTINGS_PATH,
   COMMISSIONER_SQUADS_PATH,
   DRAFT_PATH,
-  HOME_CALENDAR_PATH, HOME_NEWS_PATH, HOME_PATH, MATCHUP_PATH, MY_TEAM_FIXTURES_PATH, MY_TEAM_PATH, MY_TEAM_SQUAD_PATH, MY_TEAM_TRANSACTIONS_PATH, PREMIER_LEAGUE_PATH, SCOUTING_PATH, TABLE_PATH, TRADES_NEW_PATH, TRADES_PATH } from "../frame/menu";
+  HOME_CALENDAR_PATH, HOME_NEWS_PATH, HOME_PATH, MATCHUP_PATH, MY_TEAM_FIXTURES_PATH, MY_TEAM_PATH, MY_TEAM_SETTINGS_PATH, MY_TEAM_SQUAD_PATH, MY_TEAM_TRANSACTIONS_PATH, PREMIER_LEAGUE_PATH, SCOUTING_PATH, TABLE_PATH, TRADES_NEW_PATH, TRADES_PATH } from "../frame/menu";
 import { CalendarPage } from "../home/CalendarPage";
 import { HomePage } from "../home/HomePage";
 import { NewsPage } from "../home/NewsPage";
@@ -27,6 +27,7 @@ import { SquadPage } from "../myTeam/SquadPage";
 import { tacticsSearchOf } from "../myTeam/tactics/paths";
 import { TacticsPage } from "../myTeam/tactics/TacticsPage";
 import { TransactionsPage } from "../myTeam/TransactionsPage";
+import { TeamSettingsPage } from "../myTeam/SettingsPage";
 import { MatchPage } from "../premierLeague/MatchPage";
 import { footballSearchOf, MATCH_ROUTE, matchSearchOf } from "../premierLeague/paths";
 import { PremierLeaguePage } from "../premierLeague/PremierLeaguePage";
@@ -100,6 +101,7 @@ const myTeamTacticsRoute = createRoute({
 const myTeamSquadRoute = leaguePage(MY_TEAM_SQUAD_PATH, menuWords.squad, "myTeam", SquadPage); // #364
 const myTeamFixturesRoute = leaguePage(MY_TEAM_FIXTURES_PATH, menuWords.fixtures, "myTeam", FixturesPage); // #365
 const myTeamTransactionsRoute = leaguePage(MY_TEAM_TRANSACTIONS_PATH, menuWords.transactions, "myTeam", TransactionsPage); // #366
+const myTeamSettingsRoute = leaguePage(MY_TEAM_SETTINGS_PATH, teamSettingsTab, "myTeam", TeamSettingsPage); // #3419
 
 // The matchup (#34), for anyone in the league: a team's head-to-head in a gameweek, the manager's
 // own in the latest begun unless the address names another.
@@ -237,6 +239,7 @@ export const frameChildren = [
   myTeamSquadRoute,
   myTeamFixturesRoute,
   myTeamTransactionsRoute,
+  myTeamSettingsRoute,
   matchupRoute,
   premierLeagueRoute,
   matchRoute,

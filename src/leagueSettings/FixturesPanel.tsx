@@ -7,7 +7,7 @@ import { Choice } from "../ui/Choice";
 import { MOVE_ACTION, Panel } from "../ui/Panel";
 import { ScoringStartRow } from "./ScoringStartRow";
 import type { LeagueSettingsSeam } from "./seam";
-import { SETTING_LINE, SETTING_ROWS, SettingRow } from "./SettingRow";
+import { SETTING_LINE, SETTING_ROWS, SettingRow } from "../ui/SettingRow";
 import {
   deadlineHint,
   deadlineLabel,

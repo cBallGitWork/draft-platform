@@ -3,7 +3,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { useChange } from "../shared/useChange";
 import { Loading, Problem } from "../ui/Panel";
 import type { LeagueSettingsSeam } from "./seam";
-import { SETTING_LINE, SettingRow } from "./SettingRow";
+import { SETTING_LINE, SettingRow } from "../ui/SettingRow";
 import { clearDraftStartWords, draftStartedFixedWords, draftStartHint, draftStartLabel, draftStartLoadingWords } from "./words";
 
 const HINT_ID = "settings-draft-start-hint";
