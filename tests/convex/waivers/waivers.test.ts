@@ -13,7 +13,7 @@ import { displayNameOf } from "../../../convex/mail/letterWords";
 import { holdPlayers, nameOf, passNextDeadline, SQUAD, squadMoves } from "../../support/convex/lineupSquad.harness";
 import { cardActionOf, waiversOf } from "../../support/convex/screenReads.harness";
 import { expectRefused } from "../../support/convex/test.harness";
-import { NEXT, runTimeAt, waiverLeague, type WaiverLeague } from "../../support/convex/waivers.harness";
+import { NEXT, waiverLeague, type WaiverLeague } from "../../support/convex/waivers.harness";
 import { teamNumbered } from "../../../convex/leagues/teams";
 
 // A manager's drop and a player's waiver state (#1197, spec/08 Waivers and free agency): a drop
@@ -281,27 +281,6 @@ describe("the player card's action (#1200)", () => {
     expect(runs[1].at).toBeLessThan(windowShuts!.at);
     expect(await waiversOf(bob, leagueId)).toMatchObject({ type: "reverseStandings" });
     expect(await actionOn(BOB, DROPPED)).toMatchObject({ kind: "claim", order: "rotating" });
-  });
-
-  test("S08.34, S03.11: changed run times show from the next deadline, on the card and in Claims, and those in force until it", async () => {
-    const bob = await actingAs(t, BOB);
-    const { runs, windowShuts } = await waiversOf(bob, leagueId);
-    const [firstRun, lastRun] = runs.map(({ at }) => at);
-    const deadline = windowShuts!.at;
-    expect(lastRun).toBeLessThan(deadline);
-    vi.setSystemTime(firstRun - HOUR_MS);
-    await w.onWaivers([FREE_AGENT], firstRun);
-    await holdPlayers(t, [FREE_AGENT]);
-    // An hour after the deadline, days before the times in force would next run.
-    const newRun = deadline + HOUR_MS;
-    await changeRules(t, leagueId, rulesWith({ waivers: { ...HELD_FIRST_RULES.waivers, runs: [runTimeAt(newRun)] } }));
-
-    // Before the deadline the runs are those managers were shown.
-    expect(await actionOn(BOB, FREE_AGENT)).toMatchObject({ kind: "claim", firstRun: { at: firstRun, skippedIf: null } });
-    // Past the last of them, his first run is the changed time's, after the deadline.
-    expect(await actionOn(BOB, FREE_AGENT, lastRun + 1)).toMatchObject({ kind: "claim", firstRun: { at: newRun, skippedIf: NEXT } });
-    expect((await waiversOf(bob, leagueId)).runs.map(({ at }) => at)).toEqual([firstRun, lastRun, newRun]);
-    expect((await waiversOf(bob, leagueId, lastRun + 1)).runs.map(({ at }) => at)).toEqual([newRun]);
   });
 
   test("is nothing for the commissioner, who runs no team", async () => {

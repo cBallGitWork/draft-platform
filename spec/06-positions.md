@@ -46,6 +46,8 @@ Feature 6 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
 - At first, positions worked out from starts are proposals: they count once the admin approves
   them, a whole club or one player at a time. A setting later lets them count straight away, with
   only changes waiting for him.
+- With that setting on, a new position worked out from starts is used at once and never waits in
+  his list; one flagged or removed still comes to him (Craig, 23 Dec 2026: "Only changes"). `S06.14`
 - A position the admin sets stays until he removes it; starts can still add others.
 - Support striker (SS): any forward (ST) or attacking midfielder (AM, for now; not W) can play
   there, with its own scoring, rules and tactics (Craig, 22 Oct 2026). Nobody marks him by hand.

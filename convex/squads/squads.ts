@@ -30,7 +30,7 @@ import { switchOf } from "../lineup/autoTeam";
 //
 // Each change to a squad files its league event in the same transaction, and nothing but these and
 // a draft pick (../draft/draftPicks.ts, filed as `playerAssigned`), a manager's drop
-// (../waivers/waivers.ts, `playerDropped`), a waiver run's claim (../waivers/claimTrial.ts,
+// (../waivers/waivers.ts, `playerDropped`), a waiver run's claim (../waivers/waiverRun.ts,
 // `playerClaimed` and `playerDropped`) and a free agent pickup (../waivers/freeAgents.ts,
 // `playerPickedUp` and `playerDropped`) and a trade (../trades/tradeReview.ts, `playerTraded`) writes squadPlayers, so the events say what every squad was
 // at any moment (squadPlace.ts `squadAt`, #415). A new way onto a team
@@ -124,9 +124,8 @@ export const release = mutation({
     const place = (await placeOf(ctx, leagueId, playerCode)) ?? refuse(squadRefusals.freeAgent(player.name));
     const team = await teamIn(ctx, leagueId, place.teamId);
     await ctx.db.delete("squadPlayers", place._id);
-    const went = hasLeft(player) ? ({ gone: true } as const) : {};
-    await recordEvent(ctx, leagueId, by, { kind: "playerReleased", playerCode, playerName: player.name, teamId: team._id, teamName: team.name, ...went });
-    await tellShortlisters(ctx, league, player, team, by, { released: true, ...went });
+    await recordEvent(ctx, leagueId, by, { kind: "playerReleased", playerCode, playerName: player.name, teamId: team._id, teamName: team.name });
+    await tellShortlisters(ctx, league, player, team, by, { released: true });
     await pickFirstLineupAgain(ctx, leagueId, team._id);
     await closeOffersHolding(ctx, leagueId, team._id, [playerCode]);
     return null;

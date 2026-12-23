@@ -42,7 +42,7 @@ export const homeFixture = (
 
 /** The reader's own panels with nothing in them: no news, no lineup saved, no waiver runs or claims,
  *  and none of his players or his opponent's playing. */
-export const quietYours: NonNullable<LeagueHome["yours"]> = { squadNews: [], lineup: { set: false, flagged: [] }, waiverRuns: [], laterWaiverRuns: [], deadlines: [], claims: 0, premierLeague: [] };
+export const quietYours: NonNullable<LeagueHome["yours"]> = { squadNews: [], lineup: { set: false, flagged: [] }, waiverRuns: [], claims: 0, premierLeague: [] };
 
 /** One man named under a Premier League match or in a Vidiprinter line, by his code. */
 export const man = (playerCode: number, name: string) => ({ playerCode, name });
