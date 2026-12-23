@@ -4,12 +4,10 @@
 
 import { afterEach, beforeEach, expect, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
-import { mapFpl } from "../../../convex/football/fpl/fpl";
-import { leagueUrl, liveFixturesUrl, mapSportmonks, scheduleUrl, SEEDED_COMPETITIONS, seasonTeamsUrl, SPORTMONKS_TOKEN_ENV } from "../../../convex/football/sportmonks/sportmonks";
+import { leagueUrl, liveFixturesUrl, scheduleUrl, SEEDED_COMPETITIONS, seasonTeamsUrl, SPORTMONKS_TOKEN_ENV } from "../../../convex/football/sportmonks/sportmonks";
 import { SM_STATE, type RawFixture, type SportmonksPayloads } from "../../../convex/football/sportmonks/sportmonksRaw";
 import { MINUTE_MS } from "../../../convex/shared/time";
-import { CLUB_CODE, recordedFpl } from "../recorded/fpl.payloads";
-import { SM, SM_PL, sportmonksLiveRead, sportmonksPremierLeague, sportmonksSeason } from "../recorded/sportmonks.payloads";
+import { SM, sportmonksLiveRead, sportmonksSeason } from "../recorded/sportmonks.payloads";
 import type { TestConvex } from "./test.harness";
 
 export const TOKEN = "test-token";
@@ -112,44 +110,5 @@ export async function sync(t: TestConvex, payloads: Parameters<typeof fakeSportm
 export function premierLeagueOn(t: TestConvex) {
   return t.run(async (ctx) => {
     for (const competition of SEEDED_COMPETITIONS) await ctx.db.insert("sportmonksCompetitions", { ...competition, on: true });
-  });
-}
-
-/** Both feeds' recorded Premier League rows held in the site's tables, ready for the link run
- *  (#1421): FPL's, from before rows named a competition, and Sportmonks'
- *  (sportmonks-pl-season.json), its club ids moved on by `PL_SHIFT`, as three of them are FPL's codes
- *  for other clubs. Only a fresh start clears that on a deployment (S20.39). */
-export async function bothFeedsHeld(t: TestConvex) {
-  await premierLeagueOn(t);
-  const { bootstrap, fixtures } = recordedFpl();
-  const fpl = mapFpl(bootstrap, fixtures);
-  const sportmonks = mapSportmonks(sportmonksPremierLeague());
-  const competition = PREMIER_LEAGUE;
-  await t.run(async (ctx) => {
-    for (const club of fpl.clubs) await ctx.db.insert("clubs", club);
-    for (const man of fpl.players) await ctx.db.insert("players", man);
-    for (const match of fpl.fixtures) await ctx.db.insert("fixtures", match);
-    for (const club of sportmonks.clubs) await ctx.db.insert("clubs", { ...club, code: club.code + PL_SHIFT, competition });
-    for (const man of sportmonks.players) await ctx.db.insert("players", { ...man, clubCode: man.clubCode + PL_SHIFT, competition });
-    for (const match of sportmonks.fixtures) await ctx.db.insert("fixtures", { ...onShiftedClubs(match), competition });
-  });
-}
-
-const onShiftedClubs = <Match extends { homeClubCode: number; awayClubCode: number }>(match: Match): Match => ({
-  ...match,
-  homeClubCode: match.homeClubCode + PL_SHIFT,
-  awayClubCode: match.awayClubCode + PL_SHIFT,
-});
-
-/** Last season's Arsenal v Man City, which neither feed sends now (#3162): FPL's as `fplCode` and,
- *  where given, Sportmonks' as `sportmonksCode`, kicking off `sportmonksMoved` later than FPL's. */
-export async function pastMatchesHeld(t: TestConvex, { fplCode, sportmonksCode, sportmonksMoved = 0 }: { fplCode: number; sportmonksCode?: number; sportmonksMoved?: number }) {
-  const kickoff = Date.parse("2025-12-06T15:00:00Z");
-  const droppedAt = Date.parse("2026-07-01T00:00:00Z");
-  await t.run(async (ctx) => {
-    await ctx.db.insert("fixtures", { code: fplCode, gameweek: 15, homeClubCode: CLUB_CODE.arsenal, awayClubCode: CLUB_CODE.manCity, kickoff, droppedAt });
-    if (sportmonksCode === undefined) return;
-    const sportmonks = { code: sportmonksCode, gameweek: 15, homeClubCode: SM_PL.arsenal, awayClubCode: SM_PL.manCity, kickoff: kickoff + sportmonksMoved };
-    await ctx.db.insert("fixtures", { ...onShiftedClubs(sportmonks), competition: PREMIER_LEAGUE, droppedAt });
   });
 }

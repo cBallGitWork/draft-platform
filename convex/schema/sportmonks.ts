@@ -112,26 +112,6 @@ export const sportmonksPositionsSyncFields = {
   ),
 };
 
-/** What a link to FPL's code is for (#1421): a club, a man or a match. */
-export const sportmonksLinkKind = v.union(v.literal("club"), v.literal("player"), v.literal("match"));
-
-/** One man in a past Premier League season's squads as Sportmonks sends them (#3091; spec/14
- *  S14.16; Craig, 8 Dec 2026, on #3022), so the link run can link a man who has since left the
- *  league. football/sportmonks/sportmonksPastSquads.ts stores each season once. */
-export const sportmonksPastSquadMan = v.object({
-  /** The year the season starts. */
-  season: v.number(),
-  /** His Sportmonks id. */
-  playerCode: v.number(),
-  shortName: v.string(),
-  fullName: v.string(),
-  /** YYYY-MM-DD, where Sportmonks sends one. */
-  birthDate: v.optional(v.string()),
-  /** His club that season, by its Sportmonks id and name: of two, the one he joined last. */
-  clubCode: v.number(),
-  club: v.string(),
-});
-
 export const sportmonksTables = {
   sportmonksCompetitions: defineTable(sportmonksCompetition).index("by_competition", ["competition"]),
   /** Each match's lineups and events as the newest live read gave them, replaced whole by each
@@ -151,56 +131,4 @@ export const sportmonksTables = {
   sportmonksPositionsSyncs: defineTable(sportmonksPositionsSyncFields).index("by_competition", ["competition"]),
   /** One row a live tick for each competition it found a match on in, each match read or why not. */
   sportmonksLiveTicks: defineTable(sportmonksTickFields).index("by_competition", ["competition"]),
-  /** Each Premier League club, man and match Sportmonks sends, by its Sportmonks id (`code`), and
-   *  FPL's `code` for it (#1421): what past seasons, keyed on FPL's codes, are converted through
-   *  (S14.16). Null while it links to nothing or to two, with the FPL codes it might be, for the
-   *  admin to link by hand. A link, once made, stands: the link run never works it out again
-   *  (football/sportmonks/fplLinksSync.ts). */
-  sportmonksFplLinks: defineTable({
-    kind: sportmonksLinkKind,
-    code: v.number(),
-    fplCode: v.union(v.number(), v.null()),
-    /** FPL codes it might be: none when nothing fits, two or more when it can't tell which, and
-     *  one that another row has too. Empty once linked. */
-    candidates: v.array(v.number()),
-    /** Linked by the admin, not by name. */
-    byHand: v.optional(v.literal(true)),
-    /** When the link run first held it. */
-    since: v.number(),
-  })
-    .index("by_kind_and_code", ["kind", "code"])
-    .index("by_kind_and_fplCode", ["kind", "fplCode"]),
-  /** When each man first played a minute in a competition, by his Sportmonks id, from the live
-   *  read's lineups (#1421): an unlinked Premier League man is listed for the admin from then on
-   *  (Craig, 12 Nov 2026: "Once he plays"). */
-  sportmonksFirstMinutes: defineTable({ playerCode: v.number(), competition: v.number(), at: v.number() }).index("by_playerCode_and_competition", [
-    "playerCode",
-    "competition",
-  ]),
-  /** Each FPL player code saved league data still holds that no Sportmonks man is linked to, and
-   *  when a search first found it (football/sportmonks/savedPlayerCodes.ts), on the admin's list
-   *  (S14.38). Gone once linked or no longer held. */
-  /** `standIn`: the key his saved rows were moved onto, never his FPL code, once players went onto
-   *  Sportmonks' ids without a link for him (S20.37); below zero, so no Sportmonks id is one. He
-   *  stays listed till linked rather than till no saved row holds his FPL code. `name`: his name,
-   *  kept here as no row keyed on his FPL code is left to give it. */
-  unlinkedSavedPlayers: defineTable({ fplCode: v.number(), since: v.number(), standIn: v.optional(v.number()), name: v.optional(v.string()) })
-    .index("by_fplCode", ["fplCode"])
-    .index("by_since", ["since"])
-    .index("by_standIn", ["standIn"]),
-  /** The players switch under way (migrations/playersOnSportmonksIds.ts), one row: the backup taken
-   *  before it, and the table and page it has reached, so a run cut off carries on where it stopped.
-   *  Gone once the switch is done. */
-  playerSwitchRuns: defineTable({ exportedTo: v.string(), startedAt: v.number(), table: v.string(), cursor: v.union(v.string(), v.null()) }),
-  /** The clubs switch under way (migrations/clubsOnSportmonksIds.ts), one row, as the players'. */
-  clubSwitchRuns: defineTable({ exportedTo: v.string(), startedAt: v.number(), table: v.string(), cursor: v.union(v.string(), v.null()) }),
-  /** The matches switch under way (migrations/matchesOnSportmonksIds.ts), one row, as the players'. */
-  matchSwitchRuns: defineTable({ exportedTo: v.string(), startedAt: v.number(), table: v.string(), cursor: v.union(v.string(), v.null()) }),
-  /** Each FPL code the clubs or matches switch found no link for, and the stand-in key, below zero
-   *  so no Sportmonks id is one, its saved rows moved onto instead of keeping it (S20.38;
-   *  football/sportmonks/playerSwitchRows.ts). On the admin's unlinked list till linked. */
-  switchStandIns: defineTable({ kind: v.union(v.literal("club"), v.literal("match")), fplCode: v.number(), standIn: v.number() })
-    .index("by_kind_and_fplCode", ["kind", "fplCode"])
-    .index("by_kind_and_standIn", ["kind", "standIn"]),
-  sportmonksPastSquadMen: defineTable(sportmonksPastSquadMan).index("by_season_and_playerCode", ["season", "playerCode"]).index("by_playerCode", ["playerCode"]),
 };

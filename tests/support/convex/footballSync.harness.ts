@@ -35,7 +35,7 @@ export async function footballRun(t: TestConvex, trigger: Infer<typeof syncTrigg
   const ctx = { runQuery: t.query, runMutation: t.mutation } as unknown as ActionCtx;
   const { upsertClubs, upsertPlayers } = internal.football.footballRows;
   const run = { competition: PREMIER_LEAGUE, ranAt: Date.now() };
-  const sent = cronRunOff(trigger) ? null : await readFpl(ctx).catch(() => null);
+  const sent = cronRunOff(trigger) ? null : await readFpl().catch(() => null);
   const clubs = sent && (await syncTable(ctx, "clubs", upsertClubs, sent.clubs, run));
   const players = sent && (await syncTable(ctx, "players", upsertPlayers, sent.players, run));
   await t.action(internal.football.footballSync.run, { trigger });

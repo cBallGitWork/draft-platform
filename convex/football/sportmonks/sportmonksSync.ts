@@ -11,8 +11,6 @@ import { mapSportmonks, readSportmonksPayloads, SEEDED_COMPETITIONS, sportmonksT
 import { calledNeverPlayed } from "./sportmonksMatch";
 import type { RawStage } from "./sportmonksRaw";
 import { PREMIER_LEAGUE } from "../../shared/competitions";
-import { readPastSquads } from "./sportmonksPastSquads";
-import { lookUpSavedMen } from "./fplLinksLookup";
 
 // Sportmonks' six-hourly read stored (#1391): each competition that is on (#1414), its clubs,
 // players, rounds and fixtures (footballRows.ts, #3467, #3468) and each match's score
@@ -67,19 +65,7 @@ async function syncCompetition(ctx: ActionCtx, token: string, competition: numbe
     const fixtures = football.betweenSeasons ? NO_WRITES : await syncFixtures(ctx, football.fixtures, run);
     // After the fixtures, whose kickoffs say which matches ended long before this read.
     const scores = await writeScores(ctx, { feed: "sportmonks", competition, readAt: ranAt }, football.scores);
-    // The Premier League's rows linked to FPL's codes (#1421); a link run that fails fails the run.
-    if (competition === PREMIER_LEAGUE) {
-      await markNeverPlayed(ctx, payloads.schedule);
-      // Each past season's squads, once each (#3091), so the link run has its men; one that fails
-      // is emailed and tried again next run, never stopping this season's links (S14.36).
-      const pastSeasons = await readPastSquads(ctx, token, ranAt);
-      if (pastSeasons.length > 0) console.log(`Sportmonks' past Premier League squads stored: ${pastSeasons.join(", ")}`);
-      const links = await ctx.runMutation(internal.football.sportmonks.fplLinksSync.link, { ranAt });
-      console.log(`Sportmonks' Premier League linked to FPL's codes: ${JSON.stringify(links)}`);
-      // Then each saved man no squad holds, looked up by name and date of birth (S20.36).
-      const lookedUp = await lookUpSavedMen(ctx, token, ranAt);
-      if (lookedUp > 0) console.log(`Saved men linked by Sportmonks' player search: ${lookedUp}`);
-    }
+    if (competition === PREMIER_LEAGUE) await markNeverPlayed(ctx, payloads.schedule);
     return {
       ok: true as const,
       clubs,

@@ -49,8 +49,7 @@ export const playerRecord = v.object({
   chanceOfPlaying: v.optional(v.union(v.number(), v.null())),
   /** Whether the feed says he can play (spec/06, Availability); absent on rows from before it. */
   availability: v.optional(availability),
-  /** His date of birth, "2001-09-05", where the feed sends one (#1421): what tells two men of one
-   *  name at a club apart when Sportmonks' players are linked to FPL's. */
+  /** His date of birth, "2001-09-05", where the feed sends one (#1421). */
   birthDate: v.optional(v.string()),
   /** His photo's address, where Sportmonks has one (S12.7); FPL's rows never hold one. */
   photo: v.optional(v.string()),
@@ -171,11 +170,7 @@ export const footballTables = {
     .index("by_code", ["code"])
     .index("by_droppedAt", ["droppedAt"])
     .index("by_competition", ["competition"]),
-  /** `fplCode`: FPL's code for him, once Sportmonks' man is linked to him (S14.16, #1421), kept as a
-   *  note when players move to Sportmonks' ids (Craig, 12 Nov 2026, on #1423). Absent while unlinked.
-   *  `left`: a man the players switch found no link for, keyed since on a stand-in; he keeps his
-   *  name and scores nothing more (S20.37). */
-  players: defineTable(playerRecord.extend({ droppedAt, competition, fplCode: v.optional(v.number()), left: v.optional(v.literal(true)) }))
+  players: defineTable(playerRecord.extend({ droppedAt, competition }))
     .index("by_code", ["code"])
     .index("by_clubCode_and_droppedAt", ["clubCode", "droppedAt"])
     .index("by_droppedAt", ["droppedAt"])

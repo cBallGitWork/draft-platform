@@ -119,7 +119,7 @@ test("S24.2: a goal the live tick gave a man from his stats stays his when his s
   expect(await tickOn(() => undefined)).toEqual(his);
 });
 
-test("#1422: a played round is read once, after the live tick's window, for the points comparison", async () => {
+test("#1422: a played round is read once, after the live tick's window", async () => {
   const t = freshConvex();
   await sync(t);
   const fixture = await t.run((ctx) => ctx.db.query("fixtures").withIndex("by_code", (q) => q.eq("code", SM.oldFirm)).unique());

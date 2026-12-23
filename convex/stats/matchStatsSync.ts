@@ -1,7 +1,7 @@
 import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
 import { internalAction, type ActionCtx } from "../_generated/server";
-import { codesByOpta, fixtureCodeIn, namedMen, type MatchIds } from "../football/feedIds";
+import { codesByOpta, fixtureCodeIn, namedMen } from "../football/feedIds";
 import { logFailure, outcomeOf } from "../shared/errors";
 import { CRON_TRIGGER, cronRunOff, withHeartbeat } from "../heartbeats/heartbeat";
 import { fplSeason, readFplPayloads } from "../football/fpl/fpl";
@@ -34,7 +34,6 @@ type MatchOutcome = Infer<typeof matchSyncOutcome>;
 interface GameweekReads {
   gameweek: number;
   codeByOpta: Map<string, number>;
-  matchIds: MatchIds;
   fplLines: FplStatLine[];
   /** The Premier League's list for the gameweek, by each match's key (`fixtureCodeIn`). */
   listed: Map<number | null, RawPlFixture>;
@@ -89,8 +88,7 @@ type BeforeFullTime = "wait" | "live";
 /** Each due match a gameweek at a time, since FPL's live stats and the Premier League's list come
  *  by gameweek. A gameweek whose reads fail fails each of its matches; a match that fails fails alone. */
 export async function syncDue(ctx: ActionCtx, due: DueMatch[], readAt: number, beforeFullTime: BeforeFullTime) {
-  const { bootstrap, fixtures, hiddenIds, hiddenMatchIds, matchIds } = await readFplPayloads(ctx);
-  const byKey = (list: RawPlFixture[]) => byFixtureCode(list, matchIds);
+  const { bootstrap, fixtures } = await readFplPayloads();
   const codeByOpta = codesByOpta(bootstrap.elements);
   // Read once, inside each gameweek's try: a season the Premier League doesn't list fails each due
   // match with the reason, not the whole run (#300).
@@ -106,13 +104,13 @@ export async function syncDue(ctx: ActionCtx, due: DueMatch[], readAt: number, b
       seasons ??= readPlSeasons(fplSeason(bootstrap));
       const { current } = await seasons;
       const [live, round] = await Promise.all([readFplLive(gameweek), readPlFixtures(current, gameweek)]);
-      const fplLines = fplStatLines(live, bootstrap.elements, fixtures, hiddenIds, hiddenMatchIds);
-      const listed = byKey(round);
+      const fplLines = fplStatLines(live, bootstrap.elements, fixtures);
+      const listed = byFixtureCode(round);
       // A postponed match FPL moves to another gameweek stays in the Premier League's list for the
       // one it was first set in (#2044), so one this gameweek's list leaves out is looked for in
       // the season's, read once a run.
       if (codes.some((fixtureCode) => !listed.has(fixtureCode))) {
-        seasonList ??= readPlFixtures(current).then(byKey);
+        seasonList ??= readPlFixtures(current).then(byFixtureCode);
         const all = await seasonList;
         for (const fixtureCode of codes) {
           const moved = all.get(fixtureCode);
@@ -120,7 +118,7 @@ export async function syncDue(ctx: ActionCtx, due: DueMatch[], readAt: number, b
         }
       }
       const scored = dueScores(listed, codes);
-      reads = { gameweek, codeByOpta, matchIds, fplLines, listed, clocks: new Map(scored.reads.map((read) => [read.fixtureCode, read.minutes])) };
+      reads = { gameweek, codeByOpta, fplLines, listed, clocks: new Map(scored.reads.map((read) => [read.fixtureCode, read.minutes])) };
       scores.reads.push(...scored.reads);
       scores.problems.push(...scored.problems);
     } catch (error: unknown) {
@@ -164,8 +162,8 @@ async function writeDueScores(ctx: ActionCtx, readAt: number, scores: ScoreReads
 }
 
 /** A Premier League list by each match's key. */
-function byFixtureCode(list: RawPlFixture[], matchIds: MatchIds): GameweekReads["listed"] {
-  return new Map(list.map((each) => [fixtureCodeIn(each, matchIds), each]));
+function byFixtureCode(list: RawPlFixture[]): GameweekReads["listed"] {
+  return new Map(list.map((each) => [fixtureCodeIn(each), each]));
 }
 
 /** Each due match's score from the Premier League's list. One the list leaves out is `syncMatch`'s
@@ -183,7 +181,7 @@ function dueScores(listed: GameweekReads["listed"], codes: number[]): ScoreReads
 async function syncMatch(
   ctx: ActionCtx,
   fixtureCode: number,
-  { gameweek, codeByOpta, matchIds, fplLines, listed, clocks }: GameweekReads,
+  { gameweek, codeByOpta, fplLines, listed, clocks }: GameweekReads,
   readAt: number,
   beforeFullTime: BeforeFullTime,
 ): Promise<{ outcome: MatchOutcome; thresholdSteps: SideMatchOutcome | null } | null> {
@@ -195,13 +193,13 @@ async function syncMatch(
   const fixture = await readPlFixture(summary.id);
   // Its records need only who started, so a sheet that does not draw its starters (#2967) is
   // reported on the run row and logged, and its men are still read.
-  const { slots, unmatched, faults } = matchSlots(fixture, codeByOpta, { onFault: "report", matchIds });
+  const { slots, unmatched, faults } = matchSlots(fixture, codeByOpta, { onFault: "report" });
   for (const fault of faults) logFailure(`match ${fixtureCode}'s sheet`, fault);
   const sheetFaults = faults.length > 0 ? { sheetFaults: faults } : {};
   const reads = new Map(
     await Promise.all(namedMen(fixture).map(async (man) => [man.id, await readPlPlayerStats(man.id, fixture.id)] as const)),
   );
-  const { lines } = plStatLines(fixture, reads, codeByOpta, matchIds);
+  const { lines } = plStatLines(fixture, reads, codeByOpta);
   const records = matchRecords(fixtureCode, slots, fplLines, lines);
   const matchOutcome = (written: Infer<typeof matchWrites>): MatchOutcome => ({ fixtureCode, ok: true, ...written, players: records.length, unmatched, ...sheetFaults });
   if (fullTime) {

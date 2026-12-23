@@ -124,14 +124,7 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   a deployment, that deployment's Premier League clubs, players and fixtures stay as FPL last sent
   them, on FPL's codes, kickoffs, injuries and signings included: FPL no longer writes them (#3467;
   Craig, 22 Dec 2026), and Sportmonks' Premier League is off there. Until it lands,
-  every key keeps FPL's name for it (`code`, `playerCode`, `clubCode`, `fixtureCode`). It replaces the switch built first (S20.34 to S20.38): FPL's adapters
-  handing players, clubs and matches over on Sportmonks' ids behind the `playerKey`, `clubKey` and
-  `matchKey` platform settings, never turned on; each switch's list of saved places holding a code
-  and a row's rewrite (`playerSwitchRows.ts`, `clubSwitchRows.ts`, `matchSwitchRows.ts` and
-  `savedMatchCodes.ts` in `convex/football/sportmonks/`), a man, club or match no link places put
-  on a stand-in below zero (`switchStandIns`, a man marked `left` on `players`), and its one-off
-  (`migrations/playersOnSportmonksIds.ts`, `clubsOnSportmonksIds.ts`, `matchesOnSportmonksIds.ts`,
-  a run row each in `playerSwitchRuns`, `clubSwitchRuns` and `matchSwitchRuns`), which #3445 deletes.
+  every key keeps FPL's name for it (`code`, `playerCode`, `clubCode`, `fixtureCode`).
 - Every football row (`clubs`, `players`, `fixtures`, `rounds`, `matchScores`), league, round
   table (`gameweekStarts`, `gameweekKickoffs`, `roundStarts`, `matchMoves`), match record
   (`playerMatchStats`) and match's place in the stats window (`matchStatsStatus`) carries its `competition`, Sportmonks' league id (`competition` in `convex/schema/football.ts`;
@@ -190,20 +183,8 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   date; one it calls abandoned or awarded gets the admin's own mark (`convex/match/abandonedMatches.ts`,
   #2164), set by whichever read sees it first, and never again once he takes it back
   (`abandonedMarksTakenBack`), unless the match has a new date, which puts it back to one not yet
-  played. Each
-  Sportmonks club, player and match's FPL `code` is a row in `sportmonksFplLinks`, null until
-  linked, a link once made standing (#1421, `fplLinksSync.ts`), and when each man first played a
-  minute a row in `sportmonksFirstMinutes` (`firstMinutes.ts`); `pointsCompare.ts` sets a gameweek's Sportmonks points
-  beside FPL's (#1422), a played round read once by hand through the live tick's writer
-  (`sportmonksLive:readRound`, #2945). Past seasons are linked too (S14.16): each past Premier
-  League season's squads are read once and stored, a row a man in `sportmonksPastSquadMen`
-  (`sportmonksPastSquads.ts`, #3091), beside past seasons' FPL players in `pastSeasonPlayers`
-  (`convex/pastSeasons/pastSeasonPlayers.ts`, #3090), and the link run matches them by name, the
-  admin linking the rest by hand (#3092); a saved man no squad holds is looked up in Sportmonks'
-  player search by name and date of birth (`fplLinksLookup.ts`, S20.36). Each FPL player code
-  saved league data holds that no man is linked to is a row in `unlinkedSavedPlayers`, the admin's
-  list, searched once a day and on demand (`savedPlayerCodes.ts`, #3016, S14.38). A goal sent with
-  no assister takes the site's assist rules, read off that commentary, its rule and whether it is
+  played. A played round can be read once by hand through the live tick's writer
+  (`sportmonksLive:readRound`, #2945). A goal sent with no assister takes the site's assist rules, read off that commentary, its rule and whether it is
   settled or dubious (#2811, `convex/football/sportmonks/sportmonksAssists.ts`, pure); each live
   read stores the answers on the match's `sportmonksMatches` row as `ruledAssists`, the rules
   named in `sportmonksAssistRule.ts` so the schema needn't import the rules (#2819); each

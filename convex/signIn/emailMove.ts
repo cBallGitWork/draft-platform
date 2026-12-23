@@ -8,12 +8,11 @@ import { ERASED_EMAIL, personMark } from "../shared/siteMark";
 import { admitEmail, isAllowed } from "./allowedEmails";
 
 // Moving a person from one email to another (spec/25 S25.6, S25.7; #3370, part of #3039): every
-// place saved data holds a person by email, as matchSwitchRows.ts lists the places holding a
-// fixture code, and the move itself. The sign-in rows and the allowed list move at once, so from
-// then on only the new address signs in (S25.6) and it is on the list in place of the old one
-// (S25.7), and so do the person's own rows (`moveOwnRows`); the rest move a page at a time after,
-// as the switches' rewrites do. Invites and join requests still waiting at the old address move to
-// the new one (Craig, 10 Dec 2026, on #3039); those already ended stay as they were sent.
+// place saved data holds a person by email, and the move itself. The sign-in rows and the allowed
+// list move at once, so from then on only the new address signs in (S25.6) and it is on the list in
+// place of the old one (S25.7), and so do the person's own rows (`moveOwnRows`); the rest move a
+// page at a time after. Invites and join requests still waiting at the old address move to the new
+// one (Craig, 10 Dec 2026, on #3039); those already ended stay as they were sent.
 
 /** Each table holding people by email, and where in its rows: a dotted path, each list on the way
  *  read item by item. Leagues and teams first, so who runs and manages what moves soonest. */

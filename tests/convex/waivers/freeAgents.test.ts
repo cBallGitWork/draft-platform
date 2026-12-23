@@ -7,6 +7,7 @@ import { dropRefusals } from "../../../convex/waivers/waivers";
 import { changeEveryRules, setUsed } from "../../support/convex/leagueRules.harness";
 import { withSquadMaximum } from "../../../convex/rules/squadMaximums";
 import { actingAs, eventsIn, ANN, BOB, CAT, TEAM_1, TEAM_2 } from "../../support/convex/leagues.harness";
+import { playerLeaves } from "../../support/convex/draftLists.harness";
 import { displayNameOf } from "../../../convex/mail/letterWords";
 import { nameOf, passNextDeadline, SQUAD } from "../../support/convex/lineupSquad.harness";
 import { expectRefused } from "../../support/convex/test.harness";
@@ -57,6 +58,11 @@ describe("in the window", () => {
     });
     const { transactions } = await (await actingAs(w.t, BOB)).query(api.squads.teamTransactions.ofMyTeam, { leagueId: w.leagueId });
     expect(transactions).toContainEqual(expect.objectContaining({ kind: "pickedUp", playerCode: SAKA }));
+  });
+
+  test("a player who has left the Premier League can't be picked up", async () => {
+    await playerLeaves(w.t, SAKA);
+    await expectRefused(pickUp(BOB, SAKA), pickUpRefusals.playerGone(nameOf(SAKA)));
   });
 
   test("two managers picking up the same free agent: the first wins", async () => {

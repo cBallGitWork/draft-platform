@@ -180,23 +180,22 @@ change is good".
   when: "Show the lab only to the admin; a manager sees what changed and from when" (Craig, 18 Nov
   2026, #2653). `S14.32`
 - Past seasons: "not much data this season, might need last". The five seasons 2021/22 to 2025/26
-  from ai-carling-premiership, copied once into our own data by a script, stay, each player matched
-  to his Sportmonks player through his FPL `code`: "sure" (Craig, 9 Nov 2026, on #1196). They hold
-  FPL's stats and FotMob's, SofaScore's and Understat's, not Sportmonks', so each category takes
+  from ai-carling-premiership, copied once into our own data by a script, stay until they are
+  reloaded from Sportmonks (`S20.40`): "sure" (Craig, 9 Nov 2026, on #1196). They are not matched
+  to Sportmonks' players through FPL's `code` (`S20.39`). They hold FPL's stats and FotMob's, SofaScore's and Understat's, not Sportmonks', so each category takes
   its nearest column, and one with none is marked "not tested" in the lab and the patch notes. `S14.16`
-- Past seasons' men are linked to Sportmonks by the link run, not kept on their FPL `code`, so this
-  replaces `S14.16`'s match through the `code` once the link lands: "the Alt. 'remember we are
-  getting away from fpl'. The link run also reads each past season's men from Sportmonks, so every
+- Past seasons' men are linked to Sportmonks by the link run, not kept on their FPL `code`: "the
+  Alt. 'remember we are getting away from fpl'. The link run also reads each past season's men from Sportmonks, so every
   past man is linked and no FPL code is kept for past seasons" (Craig, 8 Dec 2026, on #3022).
-  `S14.37`
+  Replaced by `S20.40`. `S14.37 withdrawn`
 - A past season's squads that Sportmonks fails to send never stop this season's FPL link run: "A
   failed past-season squad read is logged (and emails as a feed failure does) while this season's
   link run goes ahead; past seasons are tried again on the next run" (Craig, 10 Dec 2026, on
-  #3134). `S14.36`
+  #3134). Dropped with the link run (`S20.39`). `S14.36 withdrawn`
 - An unlinked man a past season's squad holds is on the admin's unlinked list even if he never
   plays again: "The admin's unlinked list also shows an unlinked man a past season's squad holds,
   with his candidates, so he can be linked by hand before the players switch" (Craig, 10 Dec 2026,
-  on #3141). `S14.38`
+  on #3141). Dropped with the link run (`S20.39`). `S14.38 withdrawn`
 - A role or team instruction whose stats weren't copied from the past seasons is listed as "not
   tested", naming its missing stats, with no average and no flag, in the lab and the patch notes
   (Craig, 7 Nov 2026, on #843: "a"). `S14.13`

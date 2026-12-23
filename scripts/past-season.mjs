@@ -14,7 +14,7 @@
 // printed (Craig, 13 Nov 2026, on #1541; spec/14 S14.24); every other row's player must have a
 // position in the season's FPL list: a miss stops the run, naming him. The season's old rows are cleared
 // first, so a second run replaces the first. The season's FPL players are stored too, with their
-// names and club, so the link run can match each to a Sportmonks man (#3090; pastSeasonPlayers.ts):
+// names and club, so the balance lab can name each (#3090; pastSeasonPlayers.ts):
 // an older season's list names clubs only by id, so its clubs are named with --teams (a JSON list or
 // a CSV with `id` and `name` columns). Then last season's points are re-priced under the
 // site's set as it stands (#1114; convex/pastSeasons/pastSeasonPoints.ts), a job that pages on by

@@ -26,7 +26,6 @@ import { syncTeamStats } from "./sportmonksTeamStats";
 import { stillPlaying, upsertScore } from "../matchScores";
 import { competitionNamed, competitionsHeld } from "./sportmonksSync";
 import { sameValue } from "../../scouting/scoutingPlayers";
-import { noteFirstMinutes } from "./firstMinutes";
 import { dueSheetsAt, syncTeamSheets } from "./sportmonksTeamSheets";
 import { chainedTick, delayLivePoints } from "../../stats/liveTicksChained";
 
@@ -165,9 +164,8 @@ export const roundMatches = internalQuery({
   },
 });
 
-/** A played round read once, as the live tick reads a match being played (#1422): the points
- *  comparison needs a whole gameweek's stats, and a deployment whose timed jobs are off (S20.23)
- *  never ticked through it. Run from the CLI:
+/** A played round read once, as the live tick reads a match being played (#1422), for a
+ *  deployment whose timed jobs are off (S20.23), which never ticked through it. Run from the CLI:
  *  `npx convex run football/sportmonks/sportmonksLive:readRound '{"competition":8,"gameweek":13}'`. */
 export const readRound = internalAction({
   args: { competition: v.number(), gameweek: v.number() },
@@ -363,9 +361,8 @@ async function writePlayerStats(
 }
 
 /** One match's live read: its score, and its lineups, events and blank goals' ruled assists
- *  (spec/24) replaced whole, each man playing his first minute of its competition noted (#1421).
- *  What a read leaves as it was isn't written again only to move `readAt` on, which nothing reads
- *  (#2000). Returns the ruled assists as stored: `commentary` says whether the read had any, and one
+ *  (spec/24) replaced whole. What a read leaves as it was isn't written again only to move
+ *  `readAt` on, which nothing reads (#2000). Returns the ruled assists as stored: `commentary` says whether the read had any, and one
  *  without it, which the rules can't go by, keeps each goal's last answer (spec/10 `S10.12`). A goal
  *  the men's own stats settle needs no commentary, and one they settled before stays so. */
 export const writeMatch = internalMutation({
@@ -386,7 +383,6 @@ export const writeMatch = internalMutation({
       .query("sportmonksMatches")
       .withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode))
       .unique();
-    await noteFirstMinutes(ctx, fixtureCode, men, held?.men ?? [], readAt);
     const heldAssists = held?.ruledAssists ?? [];
     const ruledAssists = settledByStats({ events, men }, commentary ? ruledNow : ruledNow.map((now) => lastRuling(heldAssists, now)), heldAssists);
     const row = { fixtureCode, men, events, ruledAssists, readAt };

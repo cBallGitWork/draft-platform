@@ -40,8 +40,8 @@ const personRow = v.object({
 export const pastSeasonRow = v.union(codedRow, personRow);
 
 /** One man in a past season's FPL player list, with his names and his FPL club that season, so the
- *  link run can match him to a Sportmonks man once he has left the Premier League (#3090; spec/14
- *  S14.16; Craig, 8 Dec 2026, on #3022). Copied with the season by scripts/past-season.mjs. */
+ *  balance lab can name him once he has left the Premier League (#3090; spec/14 S14.16). Copied with
+ *  the season by scripts/past-season.mjs. */
 export const pastSeasonPlayer = v.object({
   season: v.number(),
   playerCode: v.number(),

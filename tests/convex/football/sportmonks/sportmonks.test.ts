@@ -7,10 +7,11 @@ import { mapSportmonksMatch, smScoreRead } from "../../../../convex/football/spo
 import { SM_STATE } from "../../../../convex/football/sportmonks/sportmonksRaw";
 import { MISSING, NOT_IN_SPORTMONKS, SPORTMONKS_STAT_IDS, SPORTMONKS_STAT_TYPES } from "../../../../convex/football/sportmonks/sportmonksStats";
 import { STAT_CATALOGUE } from "../../../../convex/scoring/statCatalogueList";
-import { SM, sportmonksLiveRead, sportmonksSeason } from "../../../support/recorded/sportmonks.payloads";
+import { SM, SM_PL, sportmonksLiveRead, sportmonksPremierLeague, sportmonksSeason } from "../../../support/recorded/sportmonks.payloads";
 
 const oldFirm = () => sportmonksLiveRead().data[0];
 
+// S20.34: every club, player and match on Sportmonks' own id.
 test("the season maps to the seam: clubs, each squad's men by Sportmonks' id, rounds as gameweeks and matches under them", () => {
   const football = mapSportmonks(sportmonksSeason());
 
@@ -81,6 +82,12 @@ test("a man in two squads, moved mid-window, is filed under the club he joined l
   // The other way round: his Rangers spell is the newer one.
   rangers.players = rangers.players.map((man) => (man.player_id === SM.kyogo ? { ...man, start: "2026-10-01" } : man));
   expect(byCode().get(SM.kyogo)).toMatchObject({ clubCode: SM.rangers });
+});
+
+test("a man's date of birth is held where Sportmonks sends one, and left out where it doesn't", () => {
+  const men = new Map(mapSportmonks(sportmonksPremierLeague()).players.map((man) => [man.code, man]));
+  expect(men.get(SM_PL.saka)).toMatchObject({ birthDate: "2001-09-05" });
+  expect(men.get(SM_PL.oyelaran)).not.toHaveProperty("birthDate");
 });
 
 test("S05.68: a man wears the number of the club he joined last, and none until it gives him one, never his old club's", () => {

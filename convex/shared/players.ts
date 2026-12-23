@@ -28,9 +28,8 @@ export type PlayerCode = number;
  *  Premier League's. One who moved to another competition's club keeps his row, under that one. */
 export const isCurrent = (row: Pick<Doc<"players">, "droppedAt" | "competition">) => row.droppedAt === undefined && inPremierLeague(row);
 
-/** Whether the player has left the Premier League: he isn't in it now (`isCurrent`), or the players
- *  switch found no link for him and marked him left (S20.37). */
-export const hasLeft = (player: Pick<Doc<"players">, "droppedAt" | "left" | "competition">) => !isCurrent(player) || player.left === true;
+/** Whether the player has left the Premier League: he isn't in it now (`isCurrent`). */
+export const hasLeft = (player: Pick<Doc<"players">, "droppedAt" | "competition">) => !isCurrent(player);
 
 /** The clubs in the Premier League now, the ones the feed has dropped left out. */
 export function currentClubs(ctx: QueryCtx): Promise<Doc<"clubs">[]> {

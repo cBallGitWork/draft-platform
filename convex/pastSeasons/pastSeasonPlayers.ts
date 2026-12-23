@@ -1,7 +1,6 @@
-// A past season's FPL players with their names and club (#3090; spec/14 S14.16), so the link run
-// can match a man who has since left the Premier League to a Sportmonks man (Craig, 8 Dec 2026, on
-// #3022: "remember we are getting away from fpl"). Shaped from the season's FPL player list the
-// copy already reads (pastSeasonRows.ts), and stored with the season by scripts/past-season.mjs.
+// A past season's FPL players with their names and club (#3090; spec/14 S14.16), so the balance lab can
+// name a man who has since left the Premier League. Shaped from the season's FPL player list the copy
+// already reads (pastSeasonRows.ts), and stored with the season by scripts/past-season.mjs.
 // Imports at runtime only pastSeasonRows.ts (by its file name), so the script reads it in plain
 // Node. The shaping is pure; `pastFplMan` reads a stored man back.
 

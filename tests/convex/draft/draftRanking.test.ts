@@ -83,9 +83,6 @@ describe("a bad file", () => {
 
   test("S04.8: a file naming players by FPL's code, not Sportmonks' id, is refused, each line listed", async () => {
     const fplCode = (player: { code: number }) => player.code + 500_000;
-    await t.run(async (ctx) => {
-      for (const player of await ctx.db.query("players").collect()) await ctx.db.patch("players", player._id, { fplCode: fplCode(player) });
-    });
 
     expect(await upload(`${fplCode(SAKA)},1\n${fplCode(RICE)},2`)).toEqual({
       ok: false,

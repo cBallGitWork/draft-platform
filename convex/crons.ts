@@ -51,9 +51,6 @@ crons.interval("prune run logs", PRUNE_EVERY, internal.admin.runLogs.prune, {});
 crons.interval("sportmonks sync", FEED_SCHEDULES.sportmonks.every, internal.football.sportmonks.sportmonksSync.run, BY_CRON);
 // And the played matches' lineups, for positions (#1194, #1427, spec/06): daily at 06:00 UK time, whatever the clocks.
 crons.cron("sportmonks positions", DAILY_RUN_CRON, internal.football.sportmonks.sportmonksPositionsSync.daily, {});
-// And saved league data searched for FPL player codes no Sportmonks man links to (#3016), daily at
-// the same hour, not after each link run (Craig, 8 Dec 2026, on #3024).
-crons.cron("unlinked saved players", DAILY_RUN_CRON, internal.football.sportmonks.savedPlayerCodes.daily, {});
 
 // Not one of spec/20's jobs but the build pipeline's: wakes the lead every half hour, since GitHub's
 // schedule drops its passes (heartbeats/leadWake.ts). Only where its token is set: the development deployment, never the live one.

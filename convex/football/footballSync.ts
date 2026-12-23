@@ -30,7 +30,7 @@ export const run = internalAction({
       const ranAt = Date.now();
       const outcome: Infer<typeof footballSyncFields.outcome> = await outcomeOf(SYNC_FAILED_LOG, async () => {
         // It throws on a failed fetch or a changed payload, so only a whole list reaches `syncTable`.
-        const football = await readFpl(ctx);
+        const football = await readFpl();
         return {
           ok: true as const,
           gameweeks: await syncTable(ctx, "rounds", internal.football.footballRows.upsertRounds, football.gameweeks, { competition: PREMIER_LEAGUE, ranAt }),

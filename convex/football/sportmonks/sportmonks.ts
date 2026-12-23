@@ -43,8 +43,6 @@ const LIVE_INCLUDES = "participants;scores;periods;lineups.details;events;commen
 const SQUAD_INCLUDES = "players.player;sidelined.type;venue;coaches.coach";
 /** What the positions read asks for with each squad man: himself, with Sportmonks' positions for him. */
 export const POSITIONS_SQUAD_INCLUDES = "players.player.position;players.player.detailedPosition";
-/** What the past squads' read asks for with each squad man: himself alone (#3091). */
-export const PAST_SQUAD_INCLUDES = "players.player";
 /** What the positions read asks for with each played match: each side's formation and where each
  *  man lined up in it. */
 const LINEUPS_INCLUDES = "formations;lineups.detailedPosition";
@@ -85,11 +83,6 @@ export function lineupsUrl(fixtureIds: number[]): string {
 /** Up to `MULTI_FIXTURES_MAX` matches about to kick off, each with its line-ups. */
 export function teamSheetsUrl(fixtureIds: number[]): string {
   return `${SPORTMONKS_API_BASE}/fixtures/multi/${fixtureIds.join(",")}?include=${TEAM_SHEETS_INCLUDES}`;
-}
-
-/** Sportmonks' player search by name, a page at a time: every man of that name, at any club. */
-export function playerSearchUrl(name: string, page: number): string {
-  return `${SPORTMONKS_API_BASE}/players/search/${encodeURIComponent(name)}?per_page=${PER_PAGE}&page=${page}`;
 }
 
 /** The token, or null where none is set: then nothing reads Sportmonks (the live deployment). */
@@ -154,7 +147,7 @@ interface SquadMan { team: RawTeam; player: RawPlayer; clubNumber?: number }
  *  squads once, under the club he joined last, his current one (of two spells, the one whose `start`
  *  is later; one with no `start` counts as earliest, and of two equal, the club listed last, #2043).
  *  A squad man sent with no player throws, naming him. */
-export function squadMen(teams: RawTeam[]): Map<number, SquadMan> {
+function squadMen(teams: RawTeam[]): Map<number, SquadMan> {
   const men = new Map<number, SquadMan>();
   const joined = new Map<number, string>();
   for (const team of teams) {
@@ -171,7 +164,7 @@ export function squadMen(teams: RawTeam[]): Map<number, SquadMan> {
 
 /** A man's short name (his display name, else his common one, else his full one), full name and
  *  date of birth where Sportmonks sends one. */
-export function namesOf({ name, display_name, common_name, date_of_birth }: RawPlayer): { name: string; fullName: string; birthDate?: string } {
+function namesOf({ name, display_name, common_name, date_of_birth }: RawPlayer): { name: string; fullName: string; birthDate?: string } {
   return { name: display_name ?? common_name ?? name, fullName: name, ...(date_of_birth ? { birthDate: date_of_birth } : {}) };
 }
 
