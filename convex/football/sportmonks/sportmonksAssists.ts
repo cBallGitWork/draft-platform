@@ -30,7 +30,7 @@ export function blankGoalAssists(match: AssistMatchRead): RuledAssist[] {
   const rulings = blank.map((goal) => {
     const side = read.scoringSide(goal);
     const line = read.goalLine(goal);
-    if (goal.typeId === SM_EVENT_TYPE.penaltyGoal) return penalty(goal, side, line, read);
+    if (goal.typeId === SM_EVENT_TYPE.penaltyGoal) return penalty(goal, side, line ?? read.placeOf(goal), read);
     if (goal.typeId === SM_EVENT_TYPE.ownGoal) return ownGoal(goal, side, line, read);
     return openPlay(goal, side, line, read);
   });

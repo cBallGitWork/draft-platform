@@ -11,6 +11,9 @@ import { SM_STATE } from "./sportmonksIds";
 // and rate-limit fields. From the CLI, on the dev deployment, for the Scottish Premiership:
 // `npx convex run football/sportmonks/sportmonksRecording:read '{"competition": 501}'`.
 
+// `matches` reads named matches whole, to see the words Sportmonks sent where the site read them wrong:
+// `npx convex run football/sportmonks/sportmonksRecording:matches '{"ids": [19427208]}'`.
+
 /** How many finished matches the live read holds. */
 const RECORDED_MATCHES = 3;
 
@@ -29,5 +32,15 @@ export const read = internalAction({
       .slice(0, RECORDED_MATCHES);
     const { data } = await getData<RawFixture[]>(liveFixturesUrl(finished.map((match) => match.id)), token);
     return { season, fixture: { data } };
+  },
+});
+
+export const matches = internalAction({
+  args: { ids: v.array(v.number()) },
+  returns: v.any(),
+  handler: async (_ctx, { ids }) => {
+    const token = sportmonksToken();
+    if (token === null) throw new Error(`${SPORTMONKS_TOKEN_ENV} is not set on this deployment`);
+    return (await getData<RawFixture[]>(liveFixturesUrl(ids), token)).data;
   },
 });
