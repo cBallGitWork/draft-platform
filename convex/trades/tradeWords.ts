@@ -8,8 +8,7 @@ import { heldPlayerByCode } from "../shared/players";
 import type { TradePick } from "./tradePicks";
 
 // A trade as its letters name it (spec/08 Trades; #383): its teams, players and picks by name, and
-// who its letters go to; and which players and teams are in it, for every file that asks. Split
-// from tradeClose.ts, which closes offers.
+// who its letters go to. Split from tradeClose.ts, which closes offers.
 
 /** The log line for an offer naming a player the football sync doesn't hold. */
 export const unheldTradedWords = (playerCode: number) => `A trade offer names player ${playerCode}, whom the football sync doesn't hold`;
@@ -23,20 +22,10 @@ export async function tradedName(ctx: QueryCtx, playerCode: number): Promise<str
 /** A trade as its letters read it: an offer, or a pick trade that went through (tradePicks.ts). */
 type TradeTerms = Pick<Doc<"tradeOffers">, "fromTeamId" | "toTeamId" | "gives" | "gets" | "picks" | "note">;
 
-/** The two teams a trade is between. */
-export type TradeTeams = Pick<TradeTerms, "fromTeamId" | "toTeamId">;
-
-/** Every player in the trade, by code, those the offering team gives first. */
-export const playersIn = (offer: Pick<TradeTerms, "gives" | "gets">): number[] => [...offer.gives, ...offer.gets];
-
-/** Whether the team is one of the trade's two; never for a caller with no team. */
-export const isInTrade = (offer: TradeTeams, teamId: Id<"teams"> | undefined): boolean =>
-  offer.fromTeamId === teamId || offer.toTeamId === teamId;
-
 /** A trade's two teams, which must both still exist. */
 export async function teamsOfTrade(
   ctx: QueryCtx,
-  offer: TradeTeams,
+  offer: Pick<TradeTerms, "fromTeamId" | "toTeamId">,
 ): Promise<{ from: Doc<"teams">; to: Doc<"teams"> }> {
   const [from, to] = await Promise.all([ctx.db.get("teams", offer.fromTeamId), ctx.db.get("teams", offer.toTeamId)]);
   if (from === null || to === null) throw new Error(`A trade between teams ${offer.fromTeamId} and ${offer.toTeamId} names a team that no longer exists`);
@@ -82,7 +71,7 @@ export async function tradedSideOf(ctx: QueryCtx, playerCodes: readonly number[]
 }
 
 /** Both teams' managers, by email: those a trade's own letters go to. */
-export async function managersOf(ctx: QueryCtx, offer: TradeTeams): Promise<string[]> {
+export async function managersOf(ctx: QueryCtx, offer: Pick<TradeTerms, "fromTeamId" | "toTeamId">): Promise<string[]> {
   const { from, to } = await teamsOfTrade(ctx, offer);
   return [from, to].flatMap((team) => team.managerEmail ?? []);
 }
@@ -92,7 +81,7 @@ export async function managersOf(ctx: QueryCtx, offer: TradeTeams): Promise<stri
 export async function tradeSenderOf(
   ctx: QueryCtx,
   league: Doc<"leagues">,
-  offer: TradeTeams,
+  offer: Pick<TradeTerms, "fromTeamId" | "toTeamId">,
   by: string | undefined,
 ): Promise<LetterSender | undefined> {
   if (by === undefined) return undefined;

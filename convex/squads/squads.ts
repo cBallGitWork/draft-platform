@@ -12,10 +12,10 @@ import { areaShape } from "../lineup/pitchShape";
 import type { LeagueRules } from "../rules/leagueRulesShape";
 import type { Area } from "../lineup/pitch";
 import { playerPositionsNow } from "../positions/playerPositions";
+import { knownOnJoining } from "../positions/positionWarnings";
 import { areasShort } from "./areaMinimums";
 import { readOnce } from "../shared/readOnce";
-import { joinAnother, joinSquad } from "./joinSquad";
-import { heldOrNot, ownerOf, placeOf, squadOf, unheldCodes } from "./squadPlace";
+import { heldOrNot, joinAnother, ownerOf, placeOf, squadOf, unheldCodes } from "./squadPlace";
 import { pickFirstLineupAgain } from "../lineup/lineups";
 import { offWaivers } from "../waivers/waiverPlayers";
 import { closeOffersHolding } from "../trades/tradeClose";
@@ -33,10 +33,9 @@ import { switchOf } from "../lineup/autoTeam";
 // (../waivers/waivers.ts, `playerDropped`), a waiver run's claim (../waivers/waiverRun.ts,
 // `playerClaimed` and `playerDropped`) and a free agent pickup (../waivers/freeAgents.ts,
 // `playerPickedUp` and `playerDropped`) and a trade (../trades/tradeReview.ts, `playerTraded`) writes squadPlayers, so the events say what every squad was
-// at any moment (squadPlace.ts `squadAt`, #415). A new way onto a team
-// joins through joinSquad.ts. A new way to change a squad must file one of squadPlace.ts's
-// SQUAD_MOVES too, or join them, and pick each team's first lineup again (lineups.ts
-// `pickFirstLineupAgain`), so a team always has a lineup (#637).
+// at any moment (squadPlace.ts `squadAt`, #415). A new way to change a squad must file one of squadPlace.ts's SQUAD_MOVES too, or join
+// them, and pick each team's first lineup again (lineups.ts `pickFirstLineupAgain`), so a team
+// always has a lineup (#637).
 
 export const squadRefusals = {
   noPlayer: refusals.noPlayer,
@@ -77,7 +76,8 @@ export const assign = mutation({
     const place = await placeOf(ctx, leagueId, playerCode);
     if (place !== null) refuse(squadRefusals.alreadyOwned(player.name, (await teamIn(ctx, leagueId, place.teamId)).name));
     await roomOn(ctx, team);
-    await joinSquad(ctx, { leagueId, teamId, playerCode });
+    await ctx.db.insert("squadPlayers", { leagueId, teamId, playerCode });
+    await knownOnJoining(ctx, leagueId, teamId, playerCode);
     await offWaivers(ctx, leagueId, playerCode);
     await recordEvent(ctx, leagueId, by, { kind: "playerAssigned", playerCode, playerName: player.name, teamId, teamName: team.name });
     await pickFirstLineupAgain(ctx, leagueId, teamId);
@@ -98,6 +98,7 @@ export const move = mutation({
     await roomOn(ctx, team);
     const from = await teamIn(ctx, leagueId, place.teamId);
     await joinAnother(ctx, place, teamId);
+    await knownOnJoining(ctx, leagueId, teamId, playerCode);
     await recordEvent(ctx, leagueId, by, {
       kind: "playerMoved",
       playerCode,

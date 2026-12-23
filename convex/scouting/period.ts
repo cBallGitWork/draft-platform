@@ -1,7 +1,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { overridesIn } from "../gameweekScorer/heldMatches";
-import { matchRecordsOf, statusOf } from "../stats/matchRecordReads";
+import { matchRecordsOf } from "../stats/matchRecordReads";
 import type { StoredScoringSet } from "../scoring/scoringSetShape";
 import { siteScoringByGameweek, siteScoringInForce } from "../scoring/siteVersions";
 import { inTenths } from "../scoring/values";
@@ -10,6 +10,7 @@ import { premierLeagueOnly } from "../shared/competitions";
 import { CURRENT_FIXTURES_MOST, heldFixturesSeason } from "../shared/fixtures";
 import { groupedBy } from "../shared/groupedBy";
 import { seasonStartOf } from "../shared/time";
+import { statusOf } from "../stats/matchStats";
 import { matchPointsAt, pricedAtOf, type SeasonPointsOf } from "../stats/seasonPoints";
 import { countedStats, newestSeasonWithTotals, seasonTotals } from "../stats/seasonStats";
 import { addStats, type Stats } from "../stats/statTotals";

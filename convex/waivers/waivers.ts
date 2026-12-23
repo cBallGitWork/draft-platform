@@ -3,7 +3,8 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { mutation, query, type QueryCtx } from "../_generated/server";
 import { pickFirstLineupAgain } from "../lineup/lineups";
 import { managerOf, memberOf, playerOrRefuse, refuse, refusals, teamIn } from "../shared/leagueAccess";
-import type { WaiverOrderType } from "../rules/leagueRulesShape";
+import { WAIVER_ORDERS } from "../rules/leagueRulesShape";
+import { rulesInForceNow } from "../rules/rulesHistory";
 import { hasLeft, playerByCode } from "../shared/players";
 import { namedPlayer } from "../schema";
 import { heldOrNot, placeOf, squadOf } from "../squads/squadPlace";
@@ -41,7 +42,7 @@ export const drop = mutation({
     const { deadlines, now } = await waiversOpenFor(ctx, leagueId, dropRefusals);
     const player = await playerOrRefuse(ctx, playerCode);
     const place = await placeToDrop(ctx, leagueId, team._id, player);
-    await dropAndTell(ctx, league, team, place, { ...player, gone: hasLeft(player) }, email, { deadlines, now, letter: true });
+    await dropAndTell(ctx, league, team, place, player, email, { deadlines, now, letter: true });
     await pickFirstLineupAgain(ctx, leagueId, team._id);
     return null;
   },
@@ -87,13 +88,14 @@ const cardAction = v.union(
   v.object({ kind: v.literal("drop") }),
   /** On waivers, from when a run may take him. The run that can first take him moves with the
    *  clock, which this query doesn't take, so the browser works it out at its minute from
-   *  waiverClock.ts's `clockOf` and adds it (`CardAction`, #2008), with that run's bid order.
-   *  Where the caller's team won a bid at a run, the latest gameweek ended when it did, as the
+   *  waiverClock.ts's `clockOf` and adds it (`CardAction`, #2008). With it the league's bid order
+   *  and, where the caller's team won a bid at a run, the latest gameweek ended when it did, as the
    *  order's winners hold it (waiverOrder.ts), so the browser can say whether it bids last (#2648). */
   v.object({
     kind: v.literal("claim"),
     claimableFrom: v.number(),
     squad: v.array(namedPlayer),
+    order: v.union(...WAIVER_ORDERS.map((each) => v.literal(each))),
     won: v.union(v.object({ gameweek: v.union(v.number(), v.null()) }), v.null()),
   }),
   v.object({ kind: v.literal("pickUp"), squad: v.array(namedPlayer) }),
@@ -101,11 +103,11 @@ const cardAction = v.union(
 export type HeldCardAction = Infer<typeof cardAction>;
 /** The card's action as the screens show it: on waivers, `firstRun` is the run that can first take
  *  him, still to come, and the gameweek whose lock it may fall in (runsAhead.ts `firstRunTaking`),
- *  or null with no run times set; `order`, the bid order that run settles by (`orderAt`); `wonBid`, whether a bid the caller's team won still holds it at
+ *  or null with no run times set; `wonBid`, whether a bid the caller's team won still holds it at
  *  the back of the order. */
 export type CardAction =
   | Exclude<HeldCardAction, { kind: "claim" }>
-  | (Omit<Extract<HeldCardAction, { kind: "claim" }>, "claimableFrom" | "won"> & { firstRun: RunAhead | null; order: WaiverOrderType; wonBid: boolean });
+  | (Omit<Extract<HeldCardAction, { kind: "claim" }>, "claimableFrom" | "won"> & { firstRun: RunAhead | null; wonBid: boolean });
 
 /** What the player card offers the caller on this player (spec/12, the player card's actions;
  *  spec/08): drop him from his own squad, claim him off waivers or pick him up as a free agent,
@@ -127,8 +129,10 @@ export const cardActionOn = query({
     const squad = held.map(({ player }) => ({ playerCode: player.code, playerName: player.name })).sort((one, other) => one.playerName.localeCompare(other.playerName));
     const onWaivers = await waiverRowOf(ctx, leagueId, playerCode);
     if (onWaivers === null) return { kind: "pickUp", squad };
+    // The order the runs settle by now: a changed one counts from the next deadline (S03.11).
+    const { order } = (await rulesInForceNow(ctx, leagueId)).waivers;
     const orderRow = await waiverOrderRow(ctx, leagueId);
     const won = orderRow !== null && orderRow.winners.includes(team._id) ? { gameweek: orderRow.gameweek } : null;
-    return { kind: "claim", claimableFrom: onWaivers.claimableFrom, squad, won };
+    return { kind: "claim", claimableFrom: onWaivers.claimableFrom, squad, order, won };
   },
 });

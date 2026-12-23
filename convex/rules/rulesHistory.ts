@@ -113,14 +113,11 @@ export function rulesInForceAt(history: readonly RulesRow[], leagueId: Id<"leagu
   return rulesSince(saved, leagueId, latestBegun(deadlines, at));
 }
 
-/** The latest gameweek the league's recorded deadlines say has begun (passedDeadlines.ts), or null
- *  before any, so a read needs no clock. */
-export const begunNow = async (ctx: QueryCtx, leagueId: Id<"leagues">) => latestOf([...(await passedDeadlinesOf(ctx, leagueId)).keys()]);
-
-/** The league's `rulesSinceBegun` for the gameweek `begunNow`. What squads, trades, free agents and plans read: a
+/** The league's `rulesSinceBegun` for the latest gameweek its recorded deadlines say has begun
+ *  (passedDeadlines.ts), so a read needs no clock. What squads, trades, free agents and plans read: a
  *  change saved mid-gameweek acts only from the next deadline (S03.11). */
 export async function rulesInForceNow(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<LeagueRules> {
-  return rulesSinceBegun(ctx, leagueId, await begunNow(ctx, leagueId));
+  return rulesSinceBegun(ctx, leagueId, latestOf([...(await passedDeadlinesOf(ctx, leagueId)).keys()]));
 }
 
 /** The league's rules over the season: its latest, a waiting change's among them, those in force in

@@ -1,8 +1,6 @@
 import { expect, test, vi } from "vitest";
 import { COMMENTARY_BEHIND_MINUTES } from "../../../convex/football/matchCommentary";
-import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
 import { MINUTE_MS } from "../../../convex/shared/time";
-import { setLines } from "../../support/convex/footballRows.harness";
 import {
   annsScoredGame,
   EVERTON_STARTERS,
@@ -10,20 +8,16 @@ import {
   HULL_BENCH,
   HULL_KEEPER,
   HULL_SCORER,
-  keepDeadline,
   lineupOf,
   nameOf,
   PHILLIPS,
   scoresLeague,
   slotOf,
-  type ScoresLeague,
 } from "../../support/convex/gameweekScores.harness";
 import { fullTimeRecords, scoreRead } from "../../support/convex/gameweekScoresMatch.harness";
 import { MIDFIELD_GOAL } from "../../support/convex/gameweekScoresFixes.harness";
-import { ANN } from "../../support/convex/leagues.harness";
-import { holdLines, matchAs, matchLeague, storedLine, STREAM_BEHIND_SINCE_KICKOFF } from "../../support/convex/matchPage.harness";
+import { holdLines, storedLine, STREAM_BEHIND_SINCE_KICKOFF } from "../../support/convex/matchPage.harness";
 import { HULL_EVERTON } from "../../support/convex/matchStats.harness";
-import { holdSiteScoring } from "../../support/convex/siteScoring.harness";
 
 // The matchup's commentary (#434; spec/10, The matchup): Hull v Everton's stored lines as Ann's
 // matchup reads them, Ann fielding Hull and Bob Everton, each line priced for the men it names.
@@ -97,39 +91,4 @@ test("spec/10:94 a line naming a man on a lineup's bench shows his points in his
   expect(commentary).toEqual({ kind: "read", lines: [line], delayed: false });
   // Hull's score still counts only the men whose points count: the booking takes nothing off it.
   expect(slotOf(team, benchMan).counts).toBe(false);
-});
-
-/** Hull's scorer's goal, as the live tick stores its line. */
-const SCORERS_GOAL = "64' GOAL Scorer";
-
-/** Each line's words and worth once the scorer's goal is stored, on Ann's matchup and on the match page. */
-async function goalOnBothScreens(league: ScoresLeague) {
-  await fullTimeRecords(league);
-  await holdLines(league, [storedLine(1, SCORERS_GOAL, 64, "goal", [HULL_SCORER])]);
-  return [(await annsScoredGame(league, GAMEWEEK)).commentary, (await matchAs(league, ANN))!.commentary].map((commentary) => {
-    if (commentary.kind !== "read") throw new Error(`the commentary wasn't read: ${commentary.reason}`);
-    return commentary.lines.map(({ text, points }) => [text, points]);
-  });
-}
-
-// spec/10, The commentary (S10.3): a move of a man's team instructions has its own line, on both screens.
-test("S10.3 a goal that moves the scorer's team instruction shows the instruction's own line above it, on the matchup and the match page", async () => {
-  const league = await matchLeague();
-  // Ann picked none, so her lineup plays its formation's default pair, this one among them.
-  const goalAPoint = { instruction: "playOutFromTheBack", lines: [{ stats: [{ stat: "goals_scored", weight: 1 }], every: 1, points: 1 }] };
-  await league.t.run((ctx) => holdSiteScoring(ctx, { scoring: { ...FIRST_SCORING, instructions: [goalAPoint] }, kind: "fix" }));
-  const lines = [
-    [`64' ${await nameOf(league, HULL_SCORER)}: Play out from the back`, "+1"],
-    [SCORERS_GOAL, `+${MIDFIELD_GOAL}`],
-  ];
-  expect(await goalOnBothScreens(league)).toEqual([lines, lines]);
-});
-
-test("S22.19 in a classic league a goal is priced by the scorer's line, not the midfield slot he fills, on the matchup and the match page", async () => {
-  const league = await matchLeague(true);
-  await league.t.run((ctx) => setLines(ctx, new Map([[HULL_SCORER, "FWD"]])));
-  await keepDeadline(league);
-  // A goal is 4 to a forward in classic's set (`S22.13`).
-  const lines = [[SCORERS_GOAL, "+4"]];
-  expect(await goalOnBothScreens(league)).toEqual([lines, lines]);
 });

@@ -9,7 +9,7 @@ import { passedDeadlineOf } from "../gameweeks/passedDeadlines";
 import { GAMEWEEKS_MOST } from "../gameweeks/usedGameweeks";
 import { inUnplayedGameweek } from "../gameweeks/gameweekEnd";
 import { squadAt, squadCodes, squadMovesSince, type MovesSinceOf, type SquadMovesSince } from "../squads/squadPlace";
-import { lostPlayerName, playerNameOf } from "../shared/players";
+import { lostPlayerName, playerByCode } from "../shared/players";
 import { placementShape } from "../schema";
 import { lineupProblems, namedCodes, reconciled, stillKept, withUnmovedSetAside, type PlayerPositions } from "./lineup";
 import { firstLineup, keptOnBenchOf, withDroppedRoles } from "./firstLineup";
@@ -123,7 +123,7 @@ export async function lineupInGameweek(ctx: QueryCtx, leagueId: Id<"leagues">, t
 async function namesOf(ctx: QueryCtx, playerCodes: Iterable<number>): Promise<Map<number, string>> {
   const names = new Map<number, string>();
   for (const playerCode of playerCodes) {
-    names.set(playerCode, await playerNameOf(ctx, playerCode));
+    names.set(playerCode, (await playerByCode(ctx, playerCode))?.name ?? lostPlayerName(playerCode));
   }
   return names;
 }

@@ -10,7 +10,7 @@ import { fileLetter } from "../mail/letters";
 import { MOST_IN_SQUAD } from "../leagues/leagueLimits";
 import { everyLeague, scheduleEveryLeague, takeAllOrThrow } from "../shared/cappedRead";
 import { teamsOf } from "../shared/leagueAccess";
-import { playerNameOf } from "../shared/players";
+import { lostPlayerName, playerByCode } from "../shared/players";
 import { placeOf, squadOf } from "../squads/squadPlace";
 import { isClassic } from "../rules/gameMode";
 import { latestRules } from "../rules/rulesHistory";
@@ -168,7 +168,7 @@ async function warnLeague(ctx: MutationCtx, league: Doc<"leagues">): Promise<voi
         // Kept only once a letter goes out, so a manager who arrives later is still told.
         if (team.managerEmail === undefined) continue;
         await ctx.db.insert("positionWarnings", { teamId: team._id, playerCode, position, step });
-        const news = { playerName: await playerNameOf(ctx, playerCode), fromGameweek: next.gameweek, removeAfter: how.thresholds.removeAfter };
+        const news = { playerName: await nameOf(ctx, playerCode), fromGameweek: next.gameweek, removeAfter: how.thresholds.removeAfter };
         const letter =
           change.step === "lineFlagged" || change.step === "lineMoved"
             ? lineLetter({ ...news, ...change, line: change.position })
@@ -236,7 +236,7 @@ async function warnOfAdminRemoval(ctx: MutationCtx, playerCode: number, position
     if (!held.some((each) => each.position === position)) continue;
     const next = await saveGameweekOf(ctx, league._id, Date.now(), matches);
     if (next.kind !== "open") continue;
-    const letter = positionLetter({ step: "takenByAdmin", playerName: await playerNameOf(ctx, playerCode), position, fromGameweek: next.gameweek });
+    const letter = positionLetter({ step: "takenByAdmin", playerName: await nameOf(ctx, playerCode), position, fromGameweek: next.gameweek });
     await fileLetter(ctx, league, "positions", [team.managerEmail], letter);
   }
 }
@@ -264,3 +264,7 @@ function toldTo(ctx: QueryCtx, teamId: Id<"teams">): Promise<Doc<"positionWarnin
 
 const isTold = (told: Doc<"positionWarnings">[], playerCode: number, position: Position | Line, step: Step) =>
   told.some((each) => key(each.playerCode, each.position, each.step) === key(playerCode, position, step));
+
+async function nameOf(ctx: MutationCtx, playerCode: number): Promise<string> {
+  return (await playerByCode(ctx, playerCode))?.name ?? lostPlayerName(playerCode);
+}

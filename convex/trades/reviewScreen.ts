@@ -8,7 +8,6 @@ import { leagueOffers } from "./tradeClose";
 import { namedPicks, teamNameIn, tradedPlayer } from "./tradedPlayers";
 import { votersAmong } from "./tradeReviewers";
 import { termsShown } from "./tradeScreen";
-import { isInTrade } from "./tradeWords";
 
 // The trades the caller reviews, for the Offers tab's To review group (#383; Craig, 10 Nov 2026):
 // under a veto, those he may Block, and for the admin every one (S08.28); under a vote, those he may vote Against, with only his own vote
@@ -105,12 +104,13 @@ export const inLeague = query({
     const shown: TradeInReview[] = [];
     for (const offer of await leagueOffers(ctx, leagueId)) {
       if (offer.review === undefined) continue;
+      const inIt = offer.fromTeamId === ownTeamId || offer.toTeamId === ownTeamId;
       shown.push({
         offerId: offer._id,
         fromTeamName: nameOf(offer.fromTeamId),
         toTeamName: nameOf(offer.toTeamId),
         reviewEndsAt: offer.review.endsAt,
-        opens: isInTrade(offer, ownTeamId) || yoursOn(teams, offer, email) !== null,
+        opens: inIt || yoursOn(teams, offer, email) !== null,
       });
     }
     return shown.sort((one, other) => one.reviewEndsAt - other.reviewEndsAt);

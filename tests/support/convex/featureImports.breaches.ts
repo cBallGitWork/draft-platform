@@ -116,6 +116,7 @@ export const STILL_USED_BY_THREE: string[] = [
   "convex/positions/playerPositions",
   "convex/positions/positionSettings",
   "convex/positions/positionTables",
+  "convex/positions/positionWarnings",
   "convex/rules/firstRules",
   "convex/rules/gameMode",
   "convex/rules/leagueRulesShape",
@@ -137,9 +138,9 @@ export const STILL_USED_BY_THREE: string[] = [
   "convex/squads/squadPlace",
   "convex/squads/squads",
   "convex/stars/playerStars",
-  "convex/stats/gameweekFinals",
   "convex/stats/matchRecordReads",
   "convex/stats/matchRecords",
+  "convex/stats/matchStats",
   // The Squad tab's Season became his card's total (#628), making squads its third user beside
   // scouting and waivers; it reads stats, scoring and gameweekScorer, so it moves with them (#1581).
   "convex/stats/seasonPoints",

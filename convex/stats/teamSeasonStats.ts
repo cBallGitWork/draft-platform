@@ -10,7 +10,7 @@ import { seasonRules } from "../rules/rulesHistory";
 import { scheduleEveryLeague, takeAllOrThrow } from "../shared/cappedRead";
 import { datedCodes, sameCodes } from "../shared/fixtures";
 import { teamsOf } from "../shared/leagueAccess";
-import { allLocked } from "./gameweekFinals";
+import { allLocked } from "./matchStats";
 import { addStats, type Stats } from "./statTotals";
 import { countedTeamStats } from "./teamCountedStats";
 
@@ -21,8 +21,7 @@ import { countedTeamStats } from "./teamCountedStats";
 // kept (teamGameweekStats), so a gameweek reopened by a match moved in or out takes away what it
 // added, and is added again once final; so does one with a match marked abandoned, or the mark taken
 // back (`recountGameweek`). The lock of a gameweek's last match asks every league to
-// store, as it asks the table (gameweekFinals.ts, #1547); one gameweek is worked out a run, so a
-// season to catch up never outgrows a mutation.
+// store, as it asks the table (matchStats.ts, #1547); one gameweek is worked out a run, so a season to catch up never outgrows a mutation.
 // `rebuild` sets a league's totals afresh, after anything that changes who counted in a stored
 // gameweek: an admin's correction to a player's positions (auto-subs read them), say.
 

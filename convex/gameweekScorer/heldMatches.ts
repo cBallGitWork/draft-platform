@@ -4,7 +4,8 @@ import { takeAllOrThrow } from "../shared/cappedRead";
 import { MOST_TEAMS } from "../leagues/leagueLimits";
 import { gameweekFixtures, isPostponedFixture } from "../shared/fixtures";
 import type { PlayerCode } from "../shared/players";
-import { MATCH_RECORDS_MOST, matchRecordsOf, statusOf } from "../stats/matchRecordReads";
+import { statusOf } from "../stats/matchStats";
+import { MATCH_RECORDS_MOST, matchRecordsOf } from "../stats/matchRecordReads";
 
 // The gameweek's matches as held, for the scorer (teamGameweek.ts) and the screens that read them:
 // each match's state, its records and the league's overrides in it, and the predicates on them.
@@ -43,21 +44,15 @@ export async function heldMatches(ctx: QueryCtx, leagueId: Id<"leagues">, fixtur
  *  throws, never a silent cut. */
 export const MATCH_OVERRIDES_MOST = MATCH_RECORDS_MOST;
 
-/** The league's overrides of men's points in the match (#32), as held. Past MATCH_OVERRIDES_MOST it
- *  throws, its message ending in `why`: what the caller would cut short. */
-export function overrideRowsIn(ctx: QueryCtx, leagueId: Id<"leagues">, fixtureCode: number, why: string): Promise<Doc<"pointsOverrides">[]> {
-  return takeAllOrThrow(
+/** The league's overrides of men's points in the match (#32), by player. */
+export async function overridesIn(ctx: QueryCtx, leagueId: Id<"leagues">, fixtureCode: number): Promise<Map<PlayerCode, number>> {
+  const rows = await takeAllOrThrow(
     ctx.db
       .query("pointsOverrides")
       .withIndex("by_leagueId_and_fixtureCode_and_playerCode", (q) => q.eq("leagueId", leagueId).eq("fixtureCode", fixtureCode)),
     MATCH_OVERRIDES_MOST,
-    `League ${leagueId} holds more than ${MATCH_OVERRIDES_MOST} overrides in match ${fixtureCode}, so ${why}`,
+    `League ${leagueId} holds more than ${MATCH_OVERRIDES_MOST} overrides in match ${fixtureCode}, so its points would be cut short`,
   );
-}
-
-/** The league's overrides of men's points in the match, by player. */
-export async function overridesIn(ctx: QueryCtx, leagueId: Id<"leagues">, fixtureCode: number): Promise<Map<PlayerCode, number>> {
-  const rows = await overrideRowsIn(ctx, leagueId, fixtureCode, "its points would be cut short");
   return new Map(rows.map((row) => [row.playerCode, row.points]));
 }
 

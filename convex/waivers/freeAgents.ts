@@ -2,11 +2,11 @@ import { v } from "convex/values";
 import { mutation } from "../_generated/server";
 import { pickFirstLineupAgain } from "../lineup/lineups";
 import { positionedIn } from "../positions/playerLines";
+import { knownOnJoining } from "../positions/positionWarnings";
 import { recordEvent } from "../mail/letters";
 import { rulesInForceNow } from "../rules/rulesHistory";
 import { managerOf, playerOrRefuse, refuse } from "../shared/leagueAccess";
 import { hasLeft } from "../shared/players";
-import { joinSquad } from "../squads/joinSquad";
 import { placeOf } from "../squads/squadPlace";
 import { waiversOpenFor } from "./waiverLock";
 import { windowOpen } from "./waiverOrder";
@@ -54,10 +54,11 @@ export const pickUp = mutation({
     const onTeam = { teamId: team._id, teamName: team.name };
     let dropped = null;
     if (dropPlayer !== null && dropPlace !== null) {
-      const went = await dropAndTell(ctx, league, team, dropPlace, { ...dropPlayer, gone: hasLeft(dropPlayer) }, email, { deadlines, now, letter: false });
-      dropped = { playerCode: dropPlayer.code, playerName: dropPlayer.name, ...went };
+      const toWaivers = await dropAndTell(ctx, league, team, dropPlace, dropPlayer, email, { deadlines, now, letter: false });
+      dropped = { playerCode: dropPlayer.code, playerName: dropPlayer.name, toWaivers };
     }
-    await joinSquad(ctx, { leagueId, teamId: team._id, playerCode, pickedUpAt: now });
+    await ctx.db.insert("squadPlayers", { leagueId, teamId: team._id, playerCode, pickedUpAt: now });
+    await knownOnJoining(ctx, leagueId, team._id, playerCode);
     await recordEvent(ctx, leagueId, email, { kind: "playerPickedUp", playerCode, playerName: player.name, ...onTeam, dropped });
     await pickFirstLineupAgain(ctx, leagueId, team._id);
     return null;

@@ -1,7 +1,7 @@
 import { v, type Infer } from "convex/values";
 import { begunBy, isLocked, latestBegun, latestOf, nextDeadline, type LeagueDeadlines } from "../gameweeks/deadline";
 import { gameweekDeadline } from "../gameweeks/nextGameweek";
-import { WAIVER_ORDERS, waiverRulesShape, type LeagueRules, type WaiverOrderType } from "../rules/leagueRulesShape";
+import { waiverRulesShape, type LeagueRules } from "../rules/leagueRulesShape";
 import { HOUR_MS } from "../shared/time";
 import type { HeldPendingClaim, PendingClaim } from "./waiverClaims";
 import type { HeldWaivers, WaiversView } from "./waiverOrder";
@@ -48,9 +48,6 @@ export const heldWaiverClock = v.object({
   runs: waiverRulesShape.fields.runs,
   gameweeks: v.array(gameweekDeadline),
   underWay: v.array(v.number()),
-  /** The league's bid orders by the gameweek last begun, first first (`orderAt`): the one in force
-   *  before any, and each one a rule change brings in from a gameweek's deadline (S03.11). */
-  orders: v.array(v.object({ since: v.union(v.number(), v.null()), order: v.union(...WAIVER_ORDERS.map((each) => v.literal(each))) })),
 });
 export type HeldWaiverClock = Infer<typeof heldWaiverClock>;
 
@@ -79,16 +76,6 @@ export function firstRunsAt({ runs, gameweeks, underWay }: HeldWaiverClock, now:
   const deadlines = deadlinesOf(gameweeks);
   const underWayNow = underWayAt(deadlines, underWay, now);
   return (claimableFrom) => firstRunTaking(runs, deadlines, underWayNow, claimableFrom, now);
-}
-
-/** The bid order a run at `at` settles by: the one in force since the latest gameweek begun by then,
- *  so a changed one shows as soon as the run shown falls after the deadline it waits for (S03.11,
- *  S08.32). The player card's; Claims names the order in force, as its list is (waiverOrder.ts). */
-export function orderAt({ gameweeks, orders }: HeldWaiverClock, at: number): WaiverOrderType {
-  const begun = latestBegun(deadlinesOf(gameweeks), at);
-  const inForce = orders.findLast(({ since }) => since === null || (begun !== null && since <= begun));
-  if (inForce === undefined) throw new Error(`The waiver clock sent no bid order for ${new Date(at).toISOString()}`);
-  return inForce.order;
 }
 
 /** The latest gameweek the league has seen end by `now`, given which gameweeks are under way: the
@@ -165,12 +152,10 @@ export function claimsDueAt(held: readonly Pick<HeldPendingClaim, "claimableFrom
 /** The player card's action as the screens show it: a claim with the run that can first take him,
  *  and whether a bid the caller's team won still holds it at the back at `now`, judged from
  *  `clockOf`'s times: under rotating for good, under reverse table order until a gameweek ends, as
- *  waiverOrder.ts's `winnersNow` counts winners (#2648). The bid order is that run's (`orderAt`). */
+ *  waiverOrder.ts's `winnersNow` counts winners (#2648). */
 export function cardActionAt(held: HeldCardAction, clock: HeldWaiverClock, now: number): CardAction {
   if (held.kind !== "claim") return held;
   const { claimableFrom, won, ...claim } = held;
-  const firstRun = firstRunsAt(clock, now)(claimableFrom);
-  const order = orderAt(clock, firstRun?.at ?? now);
-  const wonBid = won !== null && (order === "rotating" || won.gameweek === endedAt(deadlinesOf(clock.gameweeks), clock.underWay, now));
-  return { ...claim, firstRun, order, wonBid };
+  const wonBid = won !== null && (claim.order === "rotating" || won.gameweek === endedAt(deadlinesOf(clock.gameweeks), clock.underWay, now));
+  return { ...claim, firstRun: firstRunsAt(clock, now)(claimableFrom), wonBid };
 }

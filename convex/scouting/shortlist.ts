@@ -3,7 +3,6 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { MOST_TEAMS } from "../leagues/leagueLimits";
 import { bylineOf, fileLetter } from "../mail/letters";
-import type { DropWent } from "../mail/waiverLetterWords";
 import { shortlistedClearedLetter, shortlistedDroppedLetter, shortlistedReleasedLetter, shortlistRefusals } from "./shortlistWords";
 import { clubRecord } from "../schema";
 import { takeAllOrThrow } from "../shared/cappedRead";
@@ -144,13 +143,13 @@ export async function tellShortlisters(
   player: { code: number; name: string },
   from: { name: string },
   by: string,
-  how: { released: true } | ({ released: false } & DropWent),
+  how: { released: true } | { released: false; toWaivers: boolean },
   { unread = false } = {},
 ): Promise<void> {
   const who = bylineOf(by);
   const letter = how.released
     ? shortlistedReleasedLetter(player.name, from.name, who)
-    : shortlistedDroppedLetter({ playerName: player.name, teamName: from.name, toWaivers: how.toWaivers, gone: how.gone }, who);
+    : shortlistedDroppedLetter({ playerName: player.name, teamName: from.name, toWaivers: how.toWaivers }, who);
   const entries = await shortlistersOf(ctx, league._id, player.code);
   await fileLetter(ctx, league, "waivers", [...(await managersHolding(ctx, league._id, entries)).keys()], letter, {
     readBy: unread ? undefined : by,

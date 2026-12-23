@@ -60,14 +60,6 @@ describe("with no review", () => {
     expect(await w.lettersTo(COMMISSIONER)).toContainEqual(letter);
   });
 
-  test("a traded player's new manager hears nothing of a position he lost before he joined (#1615)", async () => {
-    await w.hasLostCentreBack(SAKA);
-    await annTradesForSaka();
-
-    expect(await squadOf(w.annsTeam)).toContain(SAKA);
-    expect(await w.positionWarningsTo(ANN)).toEqual([]);
-  });
-
   test("the trade letter names a squad it pushed past the league's limits", async () => {
     const { offerId } = await w.offer(CAT, w.annsTeam, [RICE], []);
     await w.accept(ANN, offerId);

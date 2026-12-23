@@ -55,23 +55,6 @@ describe("a shortlisted player dropped", () => {
     expect(await shortlistLettersTo(CAT)).toEqual([letter]);
   });
 
-  test("S15.3: once he has left the Premier League, the letter says so, and never that bids on him settle or that he is a free agent", async () => {
-    await w.t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId: w.leagueId, teamId: w.annsTeam, playerCode: SAKA, pickedUpAt: Date.now() }));
-    await shortlist(BOB, [ANNS_FIRST_DROP, SAKA]);
-    for (const code of [ANNS_FIRST_DROP, SAKA]) {
-      await playerLeaves(w.t, code);
-      await drop(ANN, code);
-    }
-
-    const letters = await shortlistLettersTo(BOB);
-    for (const code of [ANNS_FIRST_DROP, SAKA]) {
-      expect(letters).toContainEqual({
-        subject: `${nameOf(code)}, on your shortlist, was dropped`, // one-home-ok: pins the whole letter a manager reads
-        body: `${displayNameOf(ANN)} dropped ${nameOf(code)} from ${TEAM_1}. He has left the Premier League.`, // one-home-ok: pins the whole letter a manager reads
-      });
-    }
-  });
-
   test("for a claim at a waiver run: the shortlisting manager is told",async () => {
     await shortlist(BOB, [ANNS_FIRST_DROP]);
     await w.onWaivers([SAKA]);

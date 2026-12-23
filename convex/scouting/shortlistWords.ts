@@ -1,6 +1,6 @@
 import { andListWords } from "../shared/moments";
 import type { Words } from "../mail/letterShape";
-import { afterDropWords, letGoBody, type DropWent } from "../mail/waiverLetterWords";
+import { letGoBody, onWaiversWords } from "../mail/waiverLetterWords";
 
 // What the letters to a manager about a player on his shortlist say (spec/16, spec/19 The
 // shortlist; #374), in one place for Craig to change: released, dropped, or clearing waivers; and
@@ -21,15 +21,15 @@ export function shortlistedReleasedLetter(playerName: string, teamName: string, 
 }
 
 /** To a manager whose shortlist holds a player just dropped from `teamName` by `who`: onto
- *  waivers, or, under the churn rule (spec/08), back to the free agents; `gone` once he has left the
- *  Premier League (S15.3). */
+ *  waivers, or, under the churn rule (spec/08), back to the free agents. */
 export function shortlistedDroppedLetter(
-  { playerName, teamName, ...went }: { playerName: string; teamName: string } & DropWent,
+  { playerName, teamName, toWaivers }: { playerName: string; teamName: string; toWaivers: boolean },
   who: string,
 ): Words {
+  const now = toWaivers ? `He's released, and bids on him settle in ${onWaiversWords}` : "He's a free agent again";
   return {
     subject: `${playerName}, on your shortlist, was dropped`,
-    body: `${who} dropped ${playerName} from ${teamName}. ${afterDropWords(went, "He's a free agent again.")}`,
+    body: `${who} dropped ${playerName} from ${teamName}. ${now}.`,
   };
 }
 

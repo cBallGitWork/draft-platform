@@ -8,7 +8,7 @@ import { everyLeague, takeShown } from "../shared/cappedRead";
 import { byKickoff, fixtureByCode, gameweekFixtures } from "../shared/fixtures";
 import { adminOf, refuse } from "../shared/leagueAccess";
 import { clubsByCode, type Clubs } from "../shared/players";
-import { askToStoreFinalGameweeks } from "../stats/gameweekFinals";
+import { askToStoreFinalGameweeks } from "../stats/matchStats";
 import { repriceMatches } from "../stats/seasonPointsMoves";
 import { followKickoffs } from "../scoring/patchKickoffs";
 import { recordPassedDeadlines } from "./deadlineRecorder";
