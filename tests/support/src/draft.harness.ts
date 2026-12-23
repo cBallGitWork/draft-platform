@@ -69,6 +69,8 @@ export type DraftData = {
   players?: readonly ListedPlayer[];
   greyed?: readonly GreyedPlayer[];
   figures?: RoomFigures;
+  /** Every man out or doubtful, by his code. */
+  flags?: ReturnType<DraftSeam["useFlags"]>;
   /** The reader's queue, by code, first choice first, when `lists` isn't given. */
   queue?: readonly number[];
   pickAnswer?: string | null;
@@ -98,6 +100,7 @@ export function fakeDraft({
   players = [],
   greyed = [],
   figures = blankFigures(players),
+  flags = new Map(),
   queue = [],
   pickAnswer = null,
   lists,
@@ -146,6 +149,7 @@ export function fakeDraft({
     usePlayersList: fakeScouting({ players }).usePlayersList,
     useGreyedOut: vi.fn<DraftSeam["useGreyedOut"]>(() => greyed),
     useFigures: vi.fn<DraftSeam["useFigures"]>(() => figures),
+    useFlags: vi.fn<DraftSeam["useFlags"]>(() => flags),
     useLists: vi.fn<DraftSeam["useLists"]>(() => (loading ? undefined : yourLists)),
     useDraftChanges: () => draftChanges,
     useCommissioner: vi.fn<DraftSeam["useCommissioner"]>(() => commissioner),

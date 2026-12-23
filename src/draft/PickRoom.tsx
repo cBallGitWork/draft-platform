@@ -77,6 +77,7 @@ export function PickRoom({
 }) {
   const greyed = seam.useGreyedOut(leagueId);
   const figures = seam.useFigures(leagueId);
+  const flags = seam.useFlags(leagueId);
   const lists = seam.useLists(leagueId);
   const changes = seam.useDraftChanges();
   const listChanges = seam.useListChanges();
@@ -91,6 +92,7 @@ export function PickRoom({
         leagueId={leagueId}
         usePlayersList={seam.usePlayersList}
         figures={figures}
+        flags={flags}
         started={draft.status !== "waiting"}
         whyNot={whyNot}
         queue={queue}

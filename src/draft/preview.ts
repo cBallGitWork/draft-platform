@@ -9,6 +9,7 @@ import { DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS } from "../../convex/shared/time"
 import { ARSENAL, CHELSEA, LIVERPOOL, previewListedPlayer, previewPlayersListOf } from "../scouting/preview";
 import { previewDone } from "../shared/preview";
 import { previewLists, previewListsPlayers, setPreviewPlayers, usePreviewAutoPick } from "./previewLists";
+import type { HisFlag } from "../shared/words";
 import type { BoardPick, CommissionerChanges, DraftChanges, DraftSeam, DraftState, GreyedPlayer, RoomFigures } from "./seam";
 
 const NAMES = ["Kroos Control", "Rovers XI", "Bale Out", "Pep Talk", "Klopp Shop", "Havertz Rent", "Xhaka Laka", "Saka Potatoes", "Show Me Your Moyes", "Dirty Dozen"];
@@ -104,6 +105,12 @@ const GREYED: readonly GreyedPlayer[] = [
   { code: 2, reason: "clubFull" },
   { code: 3, reason: "clubFull" },
 ];
+/** James is out, and Pope and Senesi of the queue doubtful, as the pictures have the last two. */
+const FLAGS: ReadonlyMap<number, HisFlag> = new Map([
+  [5, { availability: "out", availabilityReason: "Knee Injury" }],
+  [8105, { availability: "doubtful", availabilityReason: null }],
+  [8106, { availability: "doubtful", availabilityReason: null }],
+]);
 /** The preview's pick is made at once, and changes nothing. */
 const PREVIEW_CHANGES: DraftChanges = { makePick: done, undoMyPick: done };
 
@@ -149,6 +156,7 @@ export const previewDraft: DraftSeam = {
   usePlayersList: previewPlayersListOf(ROOM_PLAYERS),
   useGreyedOut: () => (isBefore() ? [] : GREYED),
   useFigures: () => figures,
+  useFlags: () => FLAGS,
   useDraftChanges: () => PREVIEW_CHANGES,
   ...previewLists,
   // The commissioner panel, for the preview's commissioner session: Dirty Dozen has no manager.

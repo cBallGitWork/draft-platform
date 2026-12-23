@@ -6,7 +6,9 @@ import type { CatalogueStat } from "../../convex/scoring/statCatalogueList";
 import { BesideLabel } from "../ui/BesideLabel";
 import { ClubShort } from "../ui/ClubName";
 import { StatBox } from "../ui/StatBox";
+import { StatusMark } from "../ui/StatusMark";
 import { statFigure } from "../shared/figures";
+import type { HisFlag } from "../shared/words";
 import type { ListedPlayer, PlayersFilters, PlayersSort } from "../scouting/seam";
 import { columns, figureWords, noFigureWords, noneMatchWords, statLabel } from "../scouting/words";
 import { useLastLoaded } from "../shared/useLastLoaded";
@@ -80,6 +82,7 @@ export function DraftPlayers({
   leagueId,
   usePlayersList,
   figures,
+  flags,
   started,
   whyNot,
   queue,
@@ -89,6 +92,8 @@ export function DraftPlayers({
   leagueId: Id<"leagues">;
   usePlayersList: DraftSeam["usePlayersList"];
   figures: RoomFigures | undefined;
+  /** Every man out or doubtful, by his code. */
+  flags: ReadonlyMap<number, HisFlag>;
   /** Whether the draft has started, so the count is of those left. */
   started: boolean;
   whyNot: WhyNot;
@@ -140,6 +145,7 @@ export function DraftPlayers({
                 <PlayerRow
                   key={player.code}
                   player={player}
+                  flag={flags.get(player.code)}
                   shown={shown}
                   whyNot={whyNot.get(player.code)}
                   queuePlace={queuePlace.get(player.code)}
@@ -173,10 +179,11 @@ export const whyNotWords = (player: ListedPlayer, whyNot: GreyedPlayer["reason"]
 /** A figure's cell words: the figure, or "—" where there is none. */
 const figureCell = (figure: number | null) => (figure === null ? noFigureWords : figureWords(figure));
 
-/** A player's row: greyed out, chip and all, with why, when the reader's team can't take him; his
- *  place in the reader's queue after his club. */
+/** A player's row: greyed out, chip and all, with why, when the reader's team can't take him; after
+ *  his club, his mark when he is out or doubtful, then his place in the reader's queue. */
 function PlayerRow({
   player,
+  flag,
   shown,
   whyNot,
   queuePlace,
@@ -184,6 +191,7 @@ function PlayerRow({
   select,
 }: {
   player: RoomPlayer;
+  flag: HisFlag | undefined;
   shown: readonly Column[];
   whyNot: GreyedPlayer["reason"] | undefined;
   queuePlace: number | undefined;
@@ -214,6 +222,7 @@ function PlayerRow({
                   {player.name}
                 </button>
                 <ClubShort club={player.club} className="ml-1 text-muted" />
+                <StatusMark flag={flag} className="ml-1.5 size-3 align-middle" />
                 {note !== null ? (
                   <span className="ml-2 text-muted">{note}</span>
                 ) : (

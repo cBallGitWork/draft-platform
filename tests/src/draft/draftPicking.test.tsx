@@ -41,7 +41,7 @@ import {
   yourSquadWords,
 } from "../../../src/draft/words";
 import { columns } from "../../../src/scouting/words";
-import { POSITION_NAMES } from "../../../src/shared/words";
+import { flagWords, POSITION_NAMES } from "../../../src/shared/words";
 import { columnHeadName, sortByLabel } from "../../../src/shared/controls/words";
 import { ARSENAL, CHELSEA } from "../../support/convex/footballRows.harness";
 import { draftOrder, emptyBoard, liveDraft, waitingDraft, YOUR_TEAM, type DraftData } from "../../support/src/draft.harness";
@@ -170,6 +170,13 @@ describe("the players list", () => {
     expect(rows[0].textContent).toContain(queueMarkWords(2));
     expect(rows[1].textContent).toContain(queueMarkWords(1));
     expect(rows[2].textContent).not.toContain(queueMarkWords(1).split(" ")[0]);
+  });
+
+  it("marks a man out or doubtful after his club, and nobody else", async () => {
+    const flag = { availability: "doubtful", availabilityReason: "Ankle" } as const;
+    openDraft({ draft: draftAt(true), flags: new Map([[RICE.code, flag]]) });
+    const marks = within(await list()).getAllByTitle(flagWords(flag)!);
+    expect(marks.map((mark) => within(mark.closest("tr")!).getByRole("button").textContent)).toEqual([RICE.name]);
   });
 
   it("swaps the overview for the stat picked in Scouting's stat box", async () => {
