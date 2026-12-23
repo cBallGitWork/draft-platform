@@ -165,7 +165,7 @@ describe("settings", () => {
     const newcastleGone = { ...DATA.queue!, clubs: [LEEDS, ARSENAL] };
     app.admin.useQueue.mockReturnValue(newcastleGone);
     // The fake queue isn't live, so another change on the dashboard has it read the queue again.
-    await userEvent.click(screen.getByRole("button", { name: switchModeWords.countAtOnce }));
+    await userEvent.click(screen.getByRole("radio", { name: switchModeWords.countAtOnce }));
     await waitFor(() => expect(app.admin.useQueue).toHaveLastReturnedWith(newcastleGone));
 
     const menu = screen.getByRole("combobox", { name: clubLabel }) as HTMLSelectElement;
@@ -196,9 +196,10 @@ describe("settings", () => {
     expect((await screen.findByRole("alert")).textContent).toBe(thresholdRefusals.removeAfter);
   });
 
-  it("switches how starts count, to the other way", async () => {
+  it("shows which way positions from starts are used, and switches to the other way", async () => {
     const app = openDashboard();
-    await userEvent.click(await screen.findByRole("button", { name: switchModeWords.countAtOnce }));
+    expect((await screen.findByRole("radio", { name: switchModeWords.proposals }) as HTMLInputElement).checked).toBe(true);
+    await userEvent.click(screen.getByRole("radio", { name: switchModeWords.countAtOnce }));
     expect(app.admin.setApproveMode).toHaveBeenCalledExactlyOnceWith("countAtOnce");
   });
 });

@@ -9,7 +9,7 @@ import { passedDeadlineOf } from "../gameweeks/passedDeadlines";
 import { GAMEWEEKS_MOST } from "../gameweeks/usedGameweeks";
 import { inUnplayedGameweek } from "../gameweeks/gameweekEnd";
 import { squadAt, squadCodes, squadMovesSince, type MovesSinceOf, type SquadMovesSince } from "../squads/squadPlace";
-import { lostPlayerName, playerNameOf } from "../shared/players";
+import { lostPlayerName, playerByCode } from "../shared/players";
 import { placementShape } from "../schema";
 import { lineupProblems, namedCodes, reconciled, stillKept, withUnmovedSetAside, type PlayerPositions } from "./lineup";
 import { firstLineup, keptOnBenchOf, withDroppedRoles } from "./firstLineup";
@@ -123,7 +123,7 @@ export async function lineupInGameweek(ctx: QueryCtx, leagueId: Id<"leagues">, t
 async function namesOf(ctx: QueryCtx, playerCodes: Iterable<number>): Promise<Map<number, string>> {
   const names = new Map<number, string>();
   for (const playerCode of playerCodes) {
-    names.set(playerCode, await playerNameOf(ctx, playerCode));
+    names.set(playerCode, (await playerByCode(ctx, playerCode))?.name ?? lostPlayerName(playerCode));
   }
   return names;
 }
@@ -168,7 +168,7 @@ async function checkedPositions(
   nameOf: NameOf,
 ): Promise<{ kept: number[]; positions: PlayerPositions }> {
   const { positions, mode } = await lineupPlayersIn(ctx, leagueId, rules, namedCodes(lineup));
-  const { problems, kept } = withUnmovedSetAside(lineupProblems(lineup, positions, rules, mode), lineup.starters, existing, fromGameweek);
+  const { problems, kept } = withUnmovedSetAside(lineupProblems(lineup, positions, { ...rules, mode }), lineup.starters, existing, fromGameweek);
   if (problems.length > 0) refuse(problems.map((problem) => problemWords(problem, nameOf)).join(" "));
   return { kept, positions };
 }
@@ -251,7 +251,7 @@ export async function pickFirstLineupAgain(ctx: MutationCtx, leagueId: Id<"leagu
   const { positions, mode } = await lineupPlayersIn(ctx, leagueId, rules, squad);
   const keptOnBench = row === null ? new Set<number>() : keptOnBenchOf(row, squad, positions);
   const starsOf = await starsLookupIn(ctx, squad, gameModeOf(rules));
-  const picked = withDroppedRoles(firstLineup(squad, positions, rules, keptOnBench, mode), starsOf, positions, row?.starters);
+  const picked = withDroppedRoles(firstLineup(squad, positions, { ...rules, mode }, keptOnBench), starsOf, positions, row?.starters);
   // Replacing its own row, it picks only the players: the rest of that row is left as it was.
   await writeRowFor(ctx, leagueId, teamId, fromGameweek, row, (replacing) =>
     replacing === null

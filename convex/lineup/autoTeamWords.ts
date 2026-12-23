@@ -19,7 +19,7 @@ export const autoTeamRefusals = {
 
 /** What Away mode does, as its letters say. */
 const autoTeamDoes =
-  "At each deadline it keeps the last line-up and swaps any starter who is out for the first bench player who fits. It never signs or drops a player.";
+  "At each deadline it keeps the last line-up and swaps anyone in the XI who is out for the first bench player who fits. It never signs or drops a player.";
 
 /** The letter for a person switching Away mode on or off, done by `who`. */
 export function autoTeamSwitchedWords(event: Switched, who: string): Words {

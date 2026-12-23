@@ -8,7 +8,7 @@ import { refusals } from "../../../convex/shared/leagueAccess";
 import { ARSENAL, CHELSEA, GONE, insertClubs, insertDroppedPlayer, insertPlayers, UNHELD, type HeldPlayer } from "../../support/convex/footballRows.harness";
 import { changeEveryRules, holdGameweeks, NO_AREA_MINIMUMS } from "../../support/convex/leagueRules.harness";
 import { expectRefused } from "../../support/convex/test.harness";
-import { draftSteps } from "../../support/convex/draft.harness";
+import { draftSteps, FIRST_PICK_MS } from "../../support/convex/draft.harness";
 import { ADMIN, COMMISSIONER, eventsIn, type TestConvex, ANN, BOB, CAT, freshLeague } from "../../support/convex/leagues.harness";
 import { teamNumbered } from "../../../convex/leagues/teams";
 
@@ -39,7 +39,7 @@ const [A1, A2, A3, A4, A5, A6] = ARSENAL_MIDS.map(({ code }) => code);
 const setSquadRules = (squad: Partial<LeagueRules["squad"]>) =>
   changeEveryRules(t, leagueId, (rules) => ({ ...rules, squad: { size: { minimum: 1, maximum: 2 }, minimumByArea: null, maxPerClub: null, ...squad } }));
 
-const { as, read, start, pickAndWait: pick } = draftSteps(() => ({ t, leagueId }));
+const { as, read, start, pass, pickFor, pickAndWait: pick } = draftSteps(() => ({ t, leagueId }));
 const squadsNow = async () =>
   (await (await as(COMMISSIONER)).query(api.squads.squads.squads, { leagueId })).map(({ teamId, players }) => ({ teamId, players: players.map(({ code, gone }) => ({ code, gone })) }));
 
@@ -187,6 +187,30 @@ describe("a pick is refused", () => {
 
     await expectRefused(pick(ANN, CHELSEA_MID.code), pickRefusals.breaksSquadRules("Player 201"));
     await pick(ANN, A1);
+  });
+});
+
+describe("a player another team needs (S04.35)", () => {
+  /** Squads of 3, a keeper each, and three keepers for the three teams. */
+  const spareKeeperTaken = async () => {
+    await setSquadRules({ size: { minimum: 1, maximum: 3 }, minimumByArea: { ...NO_AREA_MINIMUMS, goalkeeper: 1 } });
+    await start();
+    for (const [email, code] of [[ANN, K1], [BOB, A1], [CAT, A2], [CAT, A3], [BOB, A4]] as const) await pick(email, code);
+  };
+
+  test("S04.35: is refused to a manager and to the commissioner picking for him, saying why", async () => {
+    await spareKeeperTaken();
+    await expectRefused(pick(ANN, K2), pickRefusals.leavesOthersShort(`Player ${K2}`));
+    await expectRefused(pickFor(teams[0], K2), pickRefusals.leavesOthersShort(`Player ${K2}`));
+    for (const [email, code] of [[ANN, A5], [ANN, A6], [BOB, K2], [CAT, K3]] as const) await pick(email, code);
+    expect(await read()).toMatchObject({ status: "over" });
+  });
+
+  test("S04.35: is passed over by auto-pick, though he tops the queue", async () => {
+    await spareKeeperTaken();
+    await t.run((ctx) => ctx.db.insert("draftLists", { leagueId, teamId: teams[0], queue: [K2, A5], doNotDraft: [] }));
+    await pass(FIRST_PICK_MS);
+    expect((await squadsNow())[0].players.map(({ code }) => code).sort()).toEqual([A5, K1]);
   });
 });
 
