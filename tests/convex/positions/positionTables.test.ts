@@ -3,9 +3,8 @@ import { matchStarts } from "../../../convex/football/sportmonks/sportmonksPosit
 import { FORMATION_PLACES, formationPosition, isDrawn, labelPositions, placePosition, POSITIONS, positionRank, type Position } from "../../../convex/positions/positionTables";
 import { PLAYER, recordedPositions } from "../../support/recorded/positions.payloads";
 
-test("each formation draws the lines its label counts, but for Opta's 4-5-1, drawn as a 4-3-2-1", () => {
-  const drawn = Object.entries(FORMATION_PLACES).filter(([label, lines]) => lines.map((line) => line.length).join("-") !== label);
-  expect(drawn.map(([label, lines]) => [label, lines.map((line) => line.length).join("-")])).toEqual([["4-5-1", "4-3-2-1"]]);
+test("each formation draws the lines its label counts", () => {
+  for (const [label, lines] of Object.entries(FORMATION_PLACES)) expect(lines.map((line) => line.length).join("-")).toBe(label);
 });
 
 test("positions rank in POSITIONS' order, and none ranks last", () => {
@@ -49,7 +48,7 @@ test("by the rule, midfield's deepest line is CDM for one or two men and CM for 
     if (deepest.length === 3) expect(deepest, label).toEqual(["CM", "CM", "CM"]);
     if (middle.at(-1)!.length === 1) expect(middle.at(-1), label).toEqual(["CAM"]);
     for (const three of higher.filter((line) => line.length === 3)) expect(three, label).toEqual(["W", "CAM", "W"]);
-    const wide = back.length === 3 ? "WB" : "WM";
+    const wide = back.length === 3 ? "WB" : label === "4-5-1" ? "W" : "WM"; // a 4-5-1's is the data's, below
     for (const flat of middle.filter((line) => line.length >= 4)) expect([flat[0], flat.at(-1)], label).toEqual([wide, wide]);
     for (const four of middle.filter((line) => line.length === 4)) expect(four.slice(1, -1), label).toEqual(["CM", "CM"]);
   }
@@ -58,7 +57,7 @@ test("by the rule, midfield's deepest line is CDM for one or two men and CM for 
 // docs/positions.md: where the rule left a choice, the labels of the men who started there decided.
 test.each<[string, Position[], string, number]>([
   ["a 3-4-2-1's two behind the striker", ["W", "W"], "3-4-2-1", 2],
-  ["a 4-5-1's two wide men", ["W", "W"], "4-5-1", 2],
+  ["a 4-5-1's midfield five", ["W", "CM", "CM", "CM", "W"], "4-5-1", 1],
   ["a 4-3-2-1's two behind the striker", ["CAM", "CAM"], "4-3-2-1", 2],
   ["a 4-2-2-2's two behind the strikers", ["CAM", "CAM"], "4-2-2-2", 2],
   ["a 3-5-2's midfield", ["WB", "CM", "CDM", "CM", "WB"], "3-5-2", 1],
@@ -101,7 +100,7 @@ test("every starter on the recorded sheets is placed, and the 4-5-1's two wide m
 
   expect(placed.filter((slot) => slot.position === null)).toEqual([]);
   const fourFiveOne = placed.find((slot) => slot.playerCode === PLAYER.barnes && slot.formation === "4-5-1");
-  expect(fourFiveOne).toMatchObject({ line: 3, place: 1, position: "W" });
+  expect(fourFiveOne).toMatchObject({ line: 2, place: 4, position: "W" });
 });
 
 // Every name Sportmonks has for a position, broad or detailed (spec/06 `S06.4`), and what it gives.
