@@ -92,6 +92,8 @@ const yours: LeagueHome["yours"] = {
   squadNews,
   lineup: { set: true, flagged: flaggedStartersAt(flaggedStarters, Date.now()) },
   waiverRuns: FIRST_RULES.waivers.runs,
+  laterWaiverRuns: [],
+  deadlines: [],
   claims: 2,
   premierLeague,
 };

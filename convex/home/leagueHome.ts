@@ -16,7 +16,7 @@ import { formOf, RESULTS } from "../table/standings";
 import { gamesOf } from "../table/teamGames";
 import { draftIsOver, draftOf } from "../draft/draftRow";
 import { askStanding, askStandingShape } from "../leagues/commissionerAsks";
-import { leagueDeadlineOf } from "../gameweeks/leagueDeadlines";
+import { deadlineOf, leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { gameweekDeadline } from "../gameweeks/nextGameweek";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
 import { lastPlayedGameweek, scoredGameweeksOf } from "../gameweeks/usedGameweeks";
@@ -164,14 +164,15 @@ export const ofLeague = query({
     const form = formOf(gameModeOf(rules), teamIds, schedule, scores);
     const mine = team?._id ?? null;
     const thisGameweek = current ? { gameweek: current.gameweek, fixtures: scoredFixtures(current, results, named), byes: current.byes.map(named) } : null;
-    const deadlineIn = gameweek === null ? null : await leagueDeadlineOf(ctx, leagueId);
+    const deadlines = await leagueDeadlines(ctx, leagueId);
+    const deadlineIn = deadlineOf(deadlines);
     const following = gameweek === null ? undefined : (await gameweeksOf(ctx, league, schedule, gameModeOf(rules).hasMatchups)).find((each) => each > gameweek);
     return {
       format: rules.format,
       stage: await stageOf(ctx, league, gameweek, results),
       thisGameweek,
-      deadline: gameweek !== null && deadlineIn ? deadlineIn(gameweek) : null,
-      nextDeadline: following !== undefined && deadlineIn ? { gameweek: following, deadline: deadlineIn(following) } : null,
+      deadline: gameweek === null ? null : deadlineIn(gameweek),
+      nextDeadline: following === undefined ? null : { gameweek: following, deadline: deadlineIn(following) },
       table: shownRows(table.map(({ team, ...row }) => ({ teamId: team, ...row })), mine).map((row) => ({
         position: row.position,
         teamId: row.teamId,
@@ -189,7 +190,7 @@ export const ofLeague = query({
       pinnedLetter: league.pinnedLetter ?? null,
       recap: await homeRecap(ctx, leagueId, results),
       // Total points draws no head-to-heads, so his team meets no one in its gameweek (S12.39).
-      yours: team ? await yourGameweekOf(ctx, leagueId, team, gameweek === null ? undefined : { gameweek, opponents: current ? opponentsIn(current, team._id) : [] }) : null,
+      yours: team ? await yourGameweekOf(ctx, leagueId, team, gameweek === null ? undefined : { gameweek, opponents: current ? opponentsIn(current, team._id) : [] }, season, deadlines) : null,
       askToRun: await askStanding(ctx, league, email),
     };
   },
