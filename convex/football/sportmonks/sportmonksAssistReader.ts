@@ -184,8 +184,8 @@ export function commentaryReader(match: AssistMatchRead) {
       }
       return undefined;
     },
-    /** The side's man VAR named last on giving it a penalty before the goal, by the match's events. In
-     *  the 316 matches read on 23 Dec 2026 he was the fouled man all 5 times the commentary named one. */
+    /** The side's man VAR named last on giving it a penalty before the goal, by the match's
+     *  events: the fouled man, wherever the commentary could be checked (docs/sportmonks.md). */
     varPenalty(goal: SportmonksEvent, side: number): number | null {
       const since = (event: SportmonksEvent) => clockOf(goal) - clockOf(event);
       const given = match.events.findLast(

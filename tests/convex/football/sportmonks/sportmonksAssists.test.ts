@@ -405,6 +405,10 @@ describe("the same rules read in Sportmonks' loose words", () => {
       expect(ruling({})).toEqual({ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.varPenalty, settled: false });
     });
 
+    test("has it from five minutes before the goal", () => {
+      expect(ruling({ minute: 65 })).toMatchObject({ assisterId: 11, rule: ASSIST_RULE.varPenalty });
+    });
+
     test("gives way to the man the commentary says was fouled", () => {
       expect(ruling({ playerId: 10 }, [[66, "Newcastle United are awarded a penalty after Lewis Hall is fouled in the penalty area."]])).toEqual({ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.penaltyWon, settled: true });
     });
@@ -414,7 +418,7 @@ describe("the same rules read in Sportmonks' loose words", () => {
       ["an opponent", { playerId: 20 }],
       ["nobody", { playerId: null }],
       ["a man in another check", { addition: "Penalty disallowed" }],
-      ["a man in a penalty long before", { minute: 60 }],
+      ["a man in a penalty over five minutes before", { minute: 64 }],
       ["a man in a penalty after it", { minute: 75 }],
     ])("isn't %s", (_who, named) => {
       expect(ruling(named)).toEqual(none);
