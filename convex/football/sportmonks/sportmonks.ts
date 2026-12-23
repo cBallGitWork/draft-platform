@@ -16,7 +16,7 @@ import { smScoreRead } from "./sportmonksMatch";
 import { leagueUrl, scheduleUrl, seasonTeamsUrl, SPORTMONKS_NO_PHOTO, SPORTMONKS_TOKEN_ENV, SQUAD_INCLUDES } from "./sportmonksUrls";
 import { PREMIER_LEAGUE } from "../../shared/competitions";
 import { SPORTMONKS, type RawFixture, type RawLeague, type RawPlayer, type RawRound, type RawSeason, type RawSideline, type RawStage, type RawTeam, type RawTeamCoach, type SportmonksPayloads } from "./sportmonksRaw";
-import { AWAY, HOME, SM_STATE } from "./sportmonksIds";
+import { AWAY, HOME, SHORT_NAMES, SM_STATE } from "./sportmonksIds";
 
 export type SportmonksCompetition = Infer<typeof sportmonksCompetition>;
 /** The competitions the beta plays on (SPEC, *What it is*; Craig, #1196), the list's first rows:
@@ -74,10 +74,11 @@ export function seasonStart(season: RawSeason): number {
   return year;
 }
 
-/** A club's short name: Sportmonks' `short_code`, or, where it sends none, the name's first three
- *  letters, logged so a club standing on the made-up one shows in the run's logs. */
+/** A club's short name: Sportmonks' `short_code`, but for those in `SHORT_NAMES`, or, where it sends
+ *  none, the name's first three letters, logged so a club standing on the made-up one shows in the
+ *  run's logs. */
 export function shortNameOf(team: Pick<RawTeam, "id" | "name" | "short_code">): string {
-  if (team.short_code) return team.short_code;
+  if (team.short_code) return SHORT_NAMES[team.short_code] ?? team.short_code;
   const made = team.name.slice(0, 3).toUpperCase();
   console.warn(`${SPORTMONKS} sent club ${team.id} (${team.name}) with no short_code; using ${made}`);
   return made;
