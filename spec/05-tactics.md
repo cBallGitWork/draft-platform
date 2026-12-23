@@ -100,6 +100,11 @@ Feature 5 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   player can't be available for selection by anyone until he has a position" (Craig, 2 Dec 2026,
   #2801). Already in a squad, "he stays in the squad, on the bench. He can't be started, auto-subs
   never bring him on, he can be dropped" (Craig, 10 Dec 2026). `S05.69`
+- A starter who loses his only position (in a classic league, his line) before the deadline, and is
+  still in the eleven when it passes, counts as not playing: auto-subs cover him, as for any
+  starter who didn't play. Ann starts Spurs' new striker on Friday, the admin takes his only
+  position away on Saturday morning, and she doesn't log in: her first bench player who fits comes
+  on (Craig, 23 Dec 2026, on #3295: "yes" to Claude's recommendation). `S05.71`
 
 ## Moving players
 
@@ -450,6 +455,9 @@ From Craig, 1 Nov 2026.
 - One deadline per gameweek for every team, as in FPL: it locks the whole lineup, roles and formation
   included. Nothing locks player by player. Once passed, a deadline stays where it fell, even if
   the gameweek's first match is then postponed, as in FPL (20 Oct 2026). `S05.25`
+- A match moved a few days earlier for TV stays in its gameweek, and the deadline moves earlier with
+  it: gameweek 12's Arsenal v Spurs goes from Saturday to Thursday, so gameweek 12 locks on
+  Thursday (Craig, 23 Dec 2026: "yes" to Claude's recommendation). `S05.72`
 - Its time is a league rule leagues can change; the default is 15 minutes before the gameweek's
   first kickoff: "i have said multiple times we dont use fpls time, its 15 minutes" (Craig,
   9 Nov 2026, on #1196). `S05.20`

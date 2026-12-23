@@ -47,6 +47,8 @@ letters, newest first. It reports; it never advises.
 - The deadline letter is filed 24 hours before each gameweek's deadline, to every manager with a
   team, every gameweek, whether or not the lineup needs something (Craig, 10 Dec 2026, on #2971).
   `S16.14`
+- None goes out for a gameweek whose deadline passes while the league's draft is still running
+  ([S09.15](09-season-admin.md); Craig, 23 Dec 2026). `S16.16`
 - Once the deadline has passed, the deadline letter reads "GW10 locked Sat 14 Nov, 11:00", with no
   countdown and the lineup line as it locked, still linking to Tactics (Craig, 10 Dec 2026, on
   #2971). `S16.15`
