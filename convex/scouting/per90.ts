@@ -74,7 +74,7 @@ export const areaOf = query({
  *  (the list's, a catalogue key, an own stat's of the site's latest set, or null) joining his
  *  area's as the last when it isn't one. Anyone not in the league is refused, as is a stat neither
  *  holds. The site asks `everyone` and `areaOf` instead; this stays for a page still open from
- *  before them. */
+ *  before them, and can go in a later change. */
 export const figures = query({
   args: { leagueId: v.id("leagues"), playerCode: v.number(), stat: v.union(v.string(), v.null()), period: v.optional(period) },
   returns: per90Panel,

@@ -106,7 +106,7 @@ describe("the selected player's per-90 figures", () => {
     convex.areaOf.mockReset().mockImplementation((args: "skip" | object) => (args === "skip" ? undefined : "defence"));
   });
 
-  test("are worked out here, so the next player clicked asks the server for the same players and nothing about him", () => {
+  test("are worked out here from the same players whoever he is, asking nothing about one they place", () => {
     const { result, rerender } = per90Of(FIRST);
     expect(result.current).toMatchObject({ area: "midfield", ranked: true });
     expect(result.current!.figures[0]).toEqual({ ...GOALS, total: 5, perNinety: 0.5, percentile: 50 });
@@ -133,9 +133,13 @@ describe("the selected player's per-90 figures", () => {
     expect(per90Of(NEVER_PLAYED).result.current).toEqual({ area: null, ranked: false, figures: [] });
   });
 
-  test("are undefined, and ask for no area, while the players load", () => {
+  test("are undefined while the players load, his area asked for meanwhile, so one they don't place waits once", () => {
     convex.everyone.mockReturnValue(undefined);
-    expect(per90Of(FIRST).result.current).toBeUndefined();
-    expect(convex.areaOf).toHaveBeenLastCalledWith("skip");
+    const { result, rerender } = per90Of(BARELY_PLAYED);
+    expect(result.current).toBeUndefined();
+    expect(convex.areaOf).toHaveBeenLastCalledWith({ leagueId: A_LEAGUE_ID, playerCode: BARELY_PLAYED });
+    convex.everyone.mockReturnValue(everyone);
+    rerender({ code: BARELY_PLAYED });
+    expect(result.current).toMatchObject({ area: "defence", ranked: false });
   });
 });
