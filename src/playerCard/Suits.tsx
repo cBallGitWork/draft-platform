@@ -6,7 +6,7 @@ import { suitsHiddenWords } from "../shared/words";
 import { Panel, PanelNote } from "../ui/Panel";
 import { PositionChip } from "../ui/PositionChip";
 import { StarRating } from "../ui/StarRating";
-import { noPositionsWords, ROLE_FIT_TITLE } from "./words";
+import { noPositionWords, ROLE_FIT_TITLE } from "./words";
 
 /** Suits (the approved card): every role he can play, the one he suits best first, with its
  *  position's chip and his stars in it, for a player who is yours or your scout has reported on
@@ -16,7 +16,7 @@ export function Suits({ leagueId, playerCode, seam }: { leagueId: Id<"leagues">;
   return (
     <Panel title={ROLE_FIT_TITLE}>
       {stars === null && <PanelNote>{suitsHiddenWords}</PanelNote>}
-      {stars?.length === 0 && <PanelNote>{noPositionsWords}</PanelNote>}
+      {stars?.length === 0 && <PanelNote>{noPositionWords}</PanelNote>}
       {stars != null && stars.length > 0 && (
         <ul>
           {bestFirst(stars).map((each) => {

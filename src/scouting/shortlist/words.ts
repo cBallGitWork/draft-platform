@@ -18,7 +18,7 @@ export const shortlistListLabel = "Your shortlist";
 export const addToShortlistWords = "Add to shortlist";
 export const shortlistedWords = "Shortlisted";
 export const shortlistedGlyph = "✓";
-export const removeFromShortlistWords = `${shortlistedWords}: take off shortlist`;
+export const removeFromShortlistWords = `${shortlistedWords}: take him off`;
 /** A row's cross, for screen readers and the hover. */
 export const removeNamedLabel = (name: string) => `Take ${name} off your shortlist`;
 /** How many are on it, on its plate. */
