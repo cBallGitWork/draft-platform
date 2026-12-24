@@ -2,25 +2,29 @@
 // lineupEdits.ts, which makes the moves; this judges them. Whether a lineup may stand is still the
 // server's (convex/lineup/lineup.ts), told as each move saves.
 
-import { AREAS, GOALKEEPER_AREA, KEEPER_POSITION, playsCell, type Cell } from "../../../convex/lineup/pitch";
+import { AREAS, GOALKEEPER_AREA, KEEPER_POSITION, playsCell, type Area, type Cell } from "../../../convex/lineup/pitch";
 import { namedCodes, type LineupRules } from "../../../convex/lineup/lineup";
+import { limitsBreached } from "../../../convex/lineup/pitchLimits";
 import type { Position } from "../../../convex/positions/positionTables";
 import { standingIn, starts, swapped, type EditedLineup, type MoveRules, type RatingsOf } from "./lineupEdits";
 
 /** No stars: for the checks below, which ask only whether a move may stand, never which role he plays. */
 const NO_STARS: RatingsOf = () => [];
 
-/** How far an area's starters fall outside its limits: 0 within them. */
-function outsideLimits(draft: EditedLineup, area: Cell["area"], { areaLimits }: LineupRules): number {
-  const count = draft.starters.filter((starter) => starter.area === area).length;
-  const { minimum, maximum } = areaLimits[area];
-  return Math.max(0, minimum - count, count - maximum);
+/** How far each area's starters fall outside its limits, 0 within them: the server's count
+ *  (limitsBreached), so the screen refuses what a save would. */
+function outsideLimits(draft: EditedLineup, { areaLimits }: LineupRules): Record<Area, number> {
+  const counts = new Map<Area, number>();
+  for (const { area } of draft.starters) counts.set(area, (counts.get(area) ?? 0) + 1);
+  const breached = limitsBreached(counts, areaLimits);
+  return Object.fromEntries(AREAS.map((area) => [area, breached[area].above + breached[area].below])) as Record<Area, number>;
 }
 
 /** Whether a move keeps the limits: no area further outside its own than before. A swap leaves
  *  every cell held as it was, so it never should; the check stays so that one never can (#1022). */
 function keepsLimits(before: EditedLineup, after: EditedLineup, rules: LineupRules): boolean {
-  return AREAS.every((area) => outsideLimits(after, area, rules) <= outsideLimits(before, area, rules));
+  const [was, now] = [outsideLimits(before, rules), outsideLimits(after, rules)];
+  return AREAS.every((area) => now[area] <= was[area]);
 }
 
 /** Why a move is refused, which the line under the toolbar says (spec/05, The pitch; Craig,

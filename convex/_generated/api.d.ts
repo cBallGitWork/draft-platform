@@ -217,6 +217,7 @@ import type * as lineup_lineupRows from "../lineup/lineupRows.js";
 import type * as lineup_lineupWords from "../lineup/lineupWords.js";
 import type * as lineup_lineups from "../lineup/lineups.js";
 import type * as lineup_pitch from "../lineup/pitch.js";
+import type * as lineup_pitchLimits from "../lineup/pitchLimits.js";
 import type * as lineup_pitchShape from "../lineup/pitchShape.js";
 import type * as lineup_pitchWords from "../lineup/pitchWords.js";
 import type * as lineup_presets from "../lineup/presets.js";
@@ -775,6 +776,7 @@ declare const fullApi: ApiFromModules<{
   "lineup/lineupWords": typeof lineup_lineupWords;
   "lineup/lineups": typeof lineup_lineups;
   "lineup/pitch": typeof lineup_pitch;
+  "lineup/pitchLimits": typeof lineup_pitchLimits;
   "lineup/pitchShape": typeof lineup_pitchShape;
   "lineup/pitchWords": typeof lineup_pitchWords;
   "lineup/presets": typeof lineup_presets;

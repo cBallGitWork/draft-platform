@@ -14,6 +14,9 @@ import type { PlayerCode } from "../football/clubs/players";
 import { gameModeOf } from "../rules/gameMode";
 import { lineLimitsOf } from "../rules/firstRules";
 import type { LeagueRules } from "../rules/leagueRulesShape";
+import { limitsBreached, throwOnInvalidLimits, type AreaLimit } from "./pitchLimits";
+
+export type { AreaLimit } from "./pitchLimits";
 
 /** A football side's eleven: the product's rule, not a league's. */
 export const STARTER_COUNT = 11;
@@ -34,11 +37,6 @@ export interface Lineup {
   starters: readonly Placement[];
   /** In the order auto-subs use. How many sit on it isn't a rule: it is the squad's rest. */
   bench: readonly PlayerCode[];
-}
-
-export interface AreaLimit {
-  minimum: number;
-  maximum: number;
 }
 
 /** The league's rules this check reads: each area's minimum and maximum on the pitch (spec/03).
@@ -155,13 +153,14 @@ export function lineupProblems(lineup: Lineup, positions: PlayerPositions, { are
     if (cell.playerCodes.length > 1) problems.push({ kind: "cellShared", ...cell });
   }
 
+  const counts = new Map<Area, number>();
+  for (const { area, playerCodes } of standing.values()) counts.set(area, (counts.get(area) ?? 0) + playerCodes.length);
+  const breached = limitsBreached(counts, areaLimits);
   for (const area of AREAS) {
-    const starterCount = [...standing.values()]
-      .filter((cell) => cell.area === area)
-      .reduce((count, cell) => count + cell.playerCodes.length, 0);
+    const { starterCount, above, below } = breached[area];
     const { minimum, maximum } = areaLimits[area];
-    if (starterCount > maximum) problems.push({ kind: "aboveMaximum", area, starterCount, maximum });
-    if (starterCount < minimum) problems.push({ kind: "belowMinimum", area, starterCount, minimum });
+    if (above > 0) problems.push({ kind: "aboveMaximum", area, starterCount, maximum });
+    if (below > 0) problems.push({ kind: "belowMinimum", area, starterCount, minimum });
   }
   return problems;
 }
@@ -177,11 +176,12 @@ function lineProblems(starters: readonly Placement[], { lines, lineLimits }: Cla
     if (line === null) problems.push({ kind: "lineUnknown", playerCode });
     else counts.set(line, (counts.get(line) ?? 0) + 1);
   }
+  const breached = limitsBreached(counts, lineLimits);
   for (const line of LINE_NAMES) {
-    const starterCount = counts.get(line) ?? 0;
+    const { starterCount, above, below } = breached[line];
     const { minimum, maximum } = lineLimits[line];
-    if (starterCount > maximum) problems.push({ kind: "lineAboveMaximum", line, starterCount, maximum });
-    if (starterCount < minimum) problems.push({ kind: "lineBelowMinimum", line, starterCount, minimum });
+    if (above > 0) problems.push({ kind: "lineAboveMaximum", line, starterCount, maximum });
+    if (below > 0) problems.push({ kind: "lineBelowMinimum", line, starterCount, minimum });
   }
   return problems;
 }
@@ -282,14 +282,3 @@ export function reconciled<Starter extends Pick<Placement, "playerCode">>(
  *  Losing a man changes neither its shape nor the instructions that shape offers, so the scorer and
  *  the Tactics tab both read these. */
 export const slotsSetIn = <Slot>({ starters, vacated = [] }: { starters: readonly Slot[]; vacated?: readonly Slot[] }): Slot[] => [...starters, ...vacated];
-
-/** An invalid limit, an area's or in classic mode a line's, is the league's mistake, not the
- *  manager's: it is thrown, never reported as a problem with their lineup. leagueRulesCheck.ts
- *  refuses it when the league sets it (#25). */
-function throwOnInvalidLimits(limits: Readonly<Record<string, AreaLimit>>): void {
-  for (const [key, { minimum, maximum }] of Object.entries(limits)) {
-    if (!Number.isInteger(minimum) || !Number.isInteger(maximum) || minimum < 0 || maximum < minimum) {
-      throw new Error(`A limit on the pitch is whole numbers, 0 ≤ minimum ≤ maximum, not ${key} ${minimum}–${maximum}`);
-    }
-  }
-}
