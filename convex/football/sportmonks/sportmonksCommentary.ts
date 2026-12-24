@@ -48,7 +48,7 @@ export interface SportmonksCommentary {
 }
 
 /** The one-line reason a ruled assist shows once settled (`S24.18`), by the rule that gave it. */
-const ASSIST_REASON: Readonly<Record<AssistRule, string>> = {
+export const ASSIST_REASON: Readonly<Record<AssistRule, string>> = {
   [ASSIST_RULE.statsAssist]: "in his stats",
   [ASSIST_RULE.lastPass]: "last pass",
   [ASSIST_RULE.rebound]: "his shot, scored on the rebound",
@@ -61,6 +61,7 @@ const ASSIST_REASON: Readonly<Record<AssistRule, string>> = {
   [ASSIST_RULE.ownGoal]: "his cross or shot turned in",
   [ASSIST_RULE.obviousNone]: "no pass made it",
   [ASSIST_RULE.none]: "no pass made it",
+  [ASSIST_RULE.setByAdmin]: "set by the admin",
 };
 
 /** What a goal the rules ruled adds to its line (`S24.18`): "assist under review" while it is a
@@ -102,6 +103,7 @@ export function sportmonksCommentary(
       addedMinute: event.extraMinute,
       type: wording.type,
       playerCodes: menOf(event.playerId, event.relatedPlayerId ?? ruled?.assisterId ?? null),
+      ...(ruled !== undefined && { ruled: { underReview: !ruled.settled, reason: ruled.settled ? ASSIST_REASON[ruled.rule] : null } }),
     });
   }
   return { lines, unworded };

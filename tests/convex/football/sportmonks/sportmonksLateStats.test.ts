@@ -20,7 +20,7 @@ import { GAMEWEEK, HULL_SCORER, readTable, LEAGUE_KICKOFF, type ScoresLeague } f
 import { actingAs, ADMIN } from "../../../support/convex/leagues.harness";
 import { HULL_EVERTON } from "../../../support/convex/matchStats.harness";
 import { fullTimeRead, PREMIER_LEAGUE, SCOTTISH, TOKEN } from "../../../support/convex/sportmonks.harness";
-import { asHullEverton, matchDelayedFrom, LEAGUE_LIVE_READ, liveRead, readLeague, statusOfMatch } from "../../../support/convex/sportmonksLeague.harness";
+import { asHullEverton, lateRunReads, matchDelayedFrom, LEAGUE_LIVE_READ, liveRead, readLeague, statusOfMatch, tickReads } from "../../../support/convex/sportmonksLeague.harness";
 import { BELLOUMI } from "../../../support/convex/teamPoints.harness";
 import { clockRunsTo, elapse, pendingJobs, silenceConsoleError, type TestConvex } from "../../../support/convex/test.harness";
 import { SM } from "../../../support/recorded/sportmonks.payloads";
@@ -40,27 +40,8 @@ beforeEach(async () => {
   ({ t } = league);
 });
 
-type Read = { data: RawFixture[] } | null;
-/** Sportmonks answering `read`, refusing with none. */
-function sending(read: Read) {
-  const fetch = vi.fn(async (_url: string) => (read === null ? new Response(null, { status: 503 }) : Response.json(asHullEverton(read))));
-  vi.stubGlobal("fetch", fetch);
-  return fetch;
-}
-/** One live tick, or one late-stats run by the cron, at `at`, and what it asks for at once. */
-async function minuteTickAt(at: number, read: Read) {
-  vi.setSystemTime(at);
-  sending(read);
-  await t.action(tick, {});
-  await elapse(t, 0);
-}
-async function lateRunAt(at: number, read: Read, trigger: "cron" | "manual" = CRON_TRIGGER) {
-  vi.setSystemTime(at);
-  const fetch = sending(read);
-  await t.action(run, { trigger });
-  await elapse(t, 0);
-  return fetch;
-}
+const minuteTickAt = (at: number, read: Parameters<typeof tickReads>[2]) => tickReads(t, at, read);
+const lateRunAt = (at: number, read: Parameters<typeof lateRunReads>[2], trigger?: "cron" | "manual") => lateRunReads(t, at, read, trigger);
 
 const runs = () => t.run(async (ctx) => (await ctx.db.query("matchStatsSyncs").collect()).map(({ _id, _creationTime, ...row }) => row));
 const status = () => t.run((ctx) => ctx.db.query("matchStatsStatus").unique());
@@ -73,16 +54,21 @@ const annsPoints = async () => (await readTable(league))!.results.find((each) =>
 /** What the site's first scoring set gives for an assist. */
 const ASSIST_POINTS = 3;
 
+/** Each goal the recording sends with no assister given one, so none is dubious and the match locks an hour on. */
+const everyGoalNamed = (raw: RawFixture) => raw.events!.forEach((event) => {
+  if ([502, 506].includes(event.id)) event.related_player_id = SM.schmeichel;
+});
+
 /** Hull's scorer given `goals` where the recording has two. */
 const scorerWith = (goals: number) => (raw: RawFixture) =>
   void (raw.lineups!.find((man) => man.player_id === SM.kyogo)!.details!.find((detail) => detail.type_id === 52)!.data!.value = goals);
 
 test("S07.2: a correction inside the window moves the points; one after the lock is recorded and moves nothing", async () => {
-  await minuteTickAt(FULL_TIME, fullTimeRead());
+  await minuteTickAt(FULL_TIME, fullTimeRead(everyGoalNamed));
   expect(await statusOfMatch(t)).toBe("complete");
   const before = await annsPoints();
 
-  await lateRunAt(FULL_TIME + 10 * MINUTE_MS, fullTimeRead(scorerWith(1)));
+  await lateRunAt(FULL_TIME + 10 * MINUTE_MS, fullTimeRead((raw) => (everyGoalNamed(raw), scorerWith(1)(raw))));
   expect(await goalsHeld()).toBe(1);
   const corrected = await annsPoints();
   expect(corrected).toBeLessThan(before);
@@ -93,7 +79,7 @@ test("S07.2: a correction inside the window moves the points; one after the lock
   silenceConsoleError();
   await clockRunsTo(t, Date.now() + HOUR_MS);
   expect(await statusOfMatch(t)).toBe("locked");
-  await lateRunAt(Date.now() + HOUR_MS, fullTimeRead());
+  await lateRunAt(Date.now() + HOUR_MS, fullTimeRead(everyGoalNamed));
   expect(await goalsHeld()).toBe(1);
   expect(await annsPoints()).toBe(corrected);
   expect(await lateCorrections()).toMatchObject([{ fixtureCode: HULL_EVERTON, playerCode: HULL_SCORER, changes: [{ stat: "goals_scored", locked: 1, sent: 2 }] }]);

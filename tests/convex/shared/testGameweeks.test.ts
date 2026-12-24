@@ -126,6 +126,7 @@ describe("S20.47: the admin can't change one by hand either", () => {
     ["moving a match in", async () => (await admin()).mutation(api.gameweeks.matchMoves.move, { fixtureCode: NEXT_WEEK, gameweek: 17 })],
     ["marking a match abandoned", async () => (await admin()).mutation(api.match.abandonedMatches.mark, { fixtureCode: PLAYED })],
     ["taking a mark back", async () => (await admin()).mutation(api.match.abandonedMatches.unmark, { fixtureCode: ALSO_PLAYED })],
+    ["settling a dubious goal", async () => (await admin()).mutation(api.stats.dubiousGoals.settle, { fixtureCode: PLAYED, eventId: 1, assisterId: null })],
     ["setting its deadline", async () => (await admin()).mutation(api.admin.testMode.setDeadline, { gameweek: 17, deadline: NOW + MINUTE_MS })],
   ])("%s", async (_, attempt) => {
     await t.run((ctx) => ctx.db.insert("abandonedMatches", { fixtureCode: ALSO_PLAYED, at: KICKED_OFF, teamSheet: [] }));

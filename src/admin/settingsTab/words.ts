@@ -27,6 +27,7 @@ export const siteSettingsTitle = "Site settings";
 /** The settings Site settings holds; each feed's own is on Late feeds. */
 export const siteSettingLabels: Record<Exclude<SettingName, LateAfterSetting>, string> = {
   statCorrectionWindowMinutes: "Stat corrections, minutes after full time",
+  dubiousGoalsLockHours: "Dubious goals lock, hours after full time",
   scoutsPerTeam: "Scouts per team",
   matchdayHoursBefore: "Matchday mode, hours before the first kick-off",
   matchdayHoursAfter: "Matchday mode, hours after the last whistle",

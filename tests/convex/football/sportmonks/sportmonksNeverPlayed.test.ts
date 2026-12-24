@@ -126,7 +126,8 @@ describe("a match read as it is played", () => {
     expect(await scoreOf(t)).toMatchObject({ state: "fullTime", ...score });
     expect((await recordsOf(t)).find(({ playerCode }) => playerCode === HULL_SCORER)?.stats.goals_scored).toBe(2);
     expect(await statusOfMatch(t)).toBe("complete");
-    await elapse(t, 2 * HOUR_MS);
+    // Its two dubious goals wait for the admin first (S24.22).
+    await elapse(t, 3 * HOUR_MS);
     expect(await statusOfMatch(t)).toBe("locked");
 
     // Marked by him again, his newest say is what the feed's then agrees with.
@@ -196,7 +197,8 @@ describe("a match read as it is played", () => {
     await runAt("tick", next, liveRead(change));
     await (await actingAs(t, ADMIN)).mutation(api.match.abandonedMatches.unmark, { fixtureCode: HULL_EVERTON });
     await runAt("tick", next + MINUTE_MS, liveRead(change));
-    await elapse(t, 2 * HOUR_MS);
+    // Its two dubious goals wait for the admin first (S24.22).
+    await elapse(t, 3 * HOUR_MS);
     expect(await statusOfMatch(t)).toBe("locked");
     await clockRunsTo(t, Date.now()); // The lock asks each league to store, a job after a job.
     expect(await storedScores()).not.toEqual([]);

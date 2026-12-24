@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import { internal } from "../../_generated/api";
 import type { Doc } from "../../_generated/dataModel";
 import { internalAction, internalMutation, internalQuery, type ActionCtx, type QueryCtx } from "../../_generated/server";
-import { statCorrectionWindowMs } from "../../admin/platformSettings";
+import { longestLockWaitMs } from "../../admin/platformSettings";
 import { inPremierLeague } from "../../shared/competitions";
 import { LIVE_WINDOW_MS } from "../../shared/dueMatches";
 import { logFailure } from "../../shared/errors";
@@ -87,7 +87,7 @@ const byId = (one: Match, other: Match) => one.code - other.code;
 /** A past season's newest first, matches kicking off together by id. */
 const newestFirst = (one: Match, other: Match) => byKickoffOrder(other, one) || byId(one, other);
 
-/** The load's matches in a gameweek, over and past their correction window by `now`, and not
+/** The load's matches in a gameweek, over and past the longest wait for their lock by `now`, and not
  *  locked, past `after` in its order. One held with no matches at all is a mistake in the command, or
  *  a load before its matches were read. */
 async function matchesToLoad(ctx: QueryCtx, { competition, season: past }: LoadOf, now: number, after?: number): Promise<number[]> {
@@ -96,7 +96,7 @@ async function matchesToLoad(ctx: QueryCtx, { competition, season: past }: LoadO
   if (held.length === 0) throw new Error(`Competition ${competition} holds no matches, so none can be loaded`);
   const inOrder = past === undefined ? byId : newestFirst;
   const last = after === undefined ? null : await fixtureByCode(ctx, after, competition);
-  const overBy = now - LIVE_WINDOW_MS - (await statCorrectionWindowMs(ctx));
+  const overBy = now - LIVE_WINDOW_MS - (await longestLockWaitMs(ctx));
   const found: number[] = [];
   for (const match of held.toSorted(inOrder)) {
     if (last !== null && inOrder(match, last) <= 0) continue;
