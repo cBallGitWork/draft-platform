@@ -1,6 +1,9 @@
+import { ownGoalWords, scoreWords, versusWords } from "../../shared/match/words";
 import { gameweekShort } from "../../shared/when/words";
+import { figureOrNone, noFigureWords } from "../../shared/words";
 
-// The Matches tab's words (#1417; spec/07 S07.9; docs/design/approved/admin/1440-matches.png).
+// The Matches tab's words (#1417; spec/07 S07.9; docs/design/approved/admin/1440-matches.png), and its
+// match's (#3880; S07.13, S07.17; docs/design/approved/admin-matches/1440.png).
 
 export const fixturesTitle = "Fixtures";
 export const gameweekTabsLabel = "Gameweek";
@@ -11,7 +14,7 @@ export const fixtureColumns = {
 export const noGameweekMatchesWords = "No matches this gameweek.";
 export const noKickoffWords = "No time yet";
 /** A match's row button, its name first as it shows it (WCAG 2.5.3; S12.14). */
-export const pickMatchLabel = (match: string) => `${match}: move it`;
+export const pickMatchLabel = (match: string) => `${match}: open it`;
 
 const gameweekOrNoneWords = (gameweek: number | null) => (gameweek === null ? "no gameweek" : gameweekShort(gameweek));
 /** A match he moved in, and where it would be without him. */
@@ -30,5 +33,35 @@ export const noMovesWords = "None moved.";
 /** One row of his log: a move, or one undone, which sends the match back where it was. */
 export const moveLogWords = ({ from, to }: { from: number | null; to: number | null }) =>
   to === null ? `${gameweekOrNoneWords(from)}, undone` : `${gameweekOrNoneWords(from)} to ${gameweekOrNoneWords(to)}`;
+/** The men to look at in a match (S07.13, S07.17): those Sportmonks sent nothing for, and those
+ *  where its figure differs from his. */
+type Marks = { noStats: number; newer: number };
+export const matchMarkWords = ({ noStats, newer }: Marks) =>
+  [noStats > 0 && `${noStats} missing`, newer > 0 && `${newer} to check`].filter((words) => words !== false).join(", ");
+export const manMarkWords = ({ noStats, newer }: { noStats: boolean; newer: boolean }) =>
+  [noStats && "No stats", newer && "To check"].filter((words) => words !== false);
+
+export const unplayedMatchTitle = (home: string, away: string) => `${home} ${versusWords} ${away}`;
+export const playedMatchTitle = (home: string, homeGoals: number, awayGoals: number, away: string) => `${home} ${scoreWords(homeGoals, awayGoals)} ${away}`;
+export const notPlayedWords = "Not played yet.";
+export const provisionalWords = "Provisional";
+export const lockedWords = "Locked";
+export const goalColumns = {
+  minute: { short: "Goal", long: "Minute" },
+  scorer: { short: "Scorer", long: "Scorer" },
+  club: { short: "For", long: "Counts for" },
+} as const;
+/** A goal's scorer, an own goal marked, or none where Sportmonks named nobody. */
+export const scorerWords = ({ scorer, ownGoal }: { scorer: { name: string } | null; ownGoal: boolean }) =>
+  scorer === null ? noFigureWords : ownGoal ? `${scorer.name} ${ownGoalWords}` : scorer.name;
+export const clubTabsLabel = "Club";
+export const manColumns = {
+  player: { short: "Player", long: "Player" },
+  minutes: { short: "Mins", long: "Minutes" },
+  goals: { short: "Goals", long: "Goals" },
+  assists: { short: "Assists", long: "Assists" },
+} as const;
+export { figureOrNone, noFigureWords };
+
 /** Past the newest the log shows, said as the late corrections say it. */
 export { newestShownWords as moreMovesWords } from "../words";

@@ -12,10 +12,12 @@ import { FieldRow, LIST_AND_PANEL } from "../fields";
 import { PickButton, PickRow } from "../../ui/PickRow";
 import type { AdminSeam, GameweekMatch } from "../seam";
 import { loadingWords } from "../words";
+import { MatchPanel } from "./MatchPanel";
 import {
   fixtureColumns,
   fixturesTitle,
   gameweekTabsLabel,
+  matchMarkWords,
   moreMovesWords,
   movedFromWords,
   moveLogColumns,
@@ -33,7 +35,8 @@ import {
 // The dashboard's Matches tab (#1417; spec/07 S07.9: "The admin can move a match";
 // docs/design/approved/admin/1440-matches.png): a gameweek's fixtures, the picked one to move to
 // another gameweek or put back, the server warning him when a deadline lands badly; and his log of
-// moves, which only he sees (spec/15).
+// moves, which only he sees (spec/15). Beside them the picked match, marked where its stats need
+// him (#3880; spec/07 S07.13, S07.17; docs/design/approved/admin-matches/1440.png).
 
 const LEFT = () => "px-3 text-left";
 /** How many gameweeks' tabs show at once, the chosen one kept among them, fourth where it can be. */
@@ -58,6 +61,7 @@ function Matches({ seam, last, opening }: { seam: AdminSeam; last: number; openi
   const [picked, pick] = useState<number | null>(null);
   const [warnings, setWarnings] = useState<readonly string[]>([]);
   const matches = seam.useGameweekMatches(gameweek);
+  const marks = seam.useMatchMarks();
   const open = matches?.find((match) => match.fixtureCode === picked) ?? matches?.[0];
   function show(next: number) {
     setGameweek(next);
@@ -66,38 +70,43 @@ function Matches({ seam, last, opening }: { seam: AdminSeam; last: number; openi
   }
   return (
     <div className={LIST_AND_PANEL}>
-      <Panel title={fixturesTitle} className="lg:col-span-2">
-        <GameweekTabs gameweek={gameweek} last={last} show={show} />
-        {matches === undefined ? (
-          <Loading className="p-3">{loadingWords}</Loading>
-        ) : matches.length === 0 ? (
-          <PanelNote>{noGameweekMatchesWords}</PanelNote>
-        ) : (
-          <table aria-label={fixturesTitle} className="w-full border-collapse">
-            <ColumnHeads columns={fixtureColumns} classOf={LEFT} />
-            <tbody>
-              {matches.map((match) => (
-                <PickRow key={match.fixtureCode} picked={match === open}>
-                  <td className="w-40 px-3 text-soft">{match.kickoff === null ? noKickoffWords : whenWords(match.kickoff)}</td>
-                  <th scope="row" className="px-3 text-left font-normal">
-                    <PickButton picked={match === open} label={pickMatchLabel(match.match)} onPick={() => pick(match.fixtureCode)}>
-                      <span className="font-semibold">{match.match}</span>
-                    </PickButton>
-                    {match.move !== null && <span className="ml-3 text-event">{movedFromWords(match.move.unmoved)}</span>}
-                  </th>
-                </PickRow>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </Panel>
       <div className="flex flex-col gap-2">
+        <Panel title={fixturesTitle}>
+          <GameweekTabs gameweek={gameweek} last={last} show={show} />
+          {matches === undefined ? (
+            <Loading className="p-3">{loadingWords}</Loading>
+          ) : matches.length === 0 ? (
+            <PanelNote>{noGameweekMatchesWords}</PanelNote>
+          ) : (
+            <table aria-label={fixturesTitle} className="w-full border-collapse">
+              <ColumnHeads columns={fixtureColumns} classOf={LEFT} />
+              <tbody>
+                {matches.map((match) => {
+                  const marked = marks?.matches.find(({ fixtureCode }) => fixtureCode === match.fixtureCode)?.marks;
+                  return (
+                    <PickRow key={match.fixtureCode} picked={match === open}>
+                      <td className="w-40 px-3 text-soft">{match.kickoff === null ? noKickoffWords : whenWords(match.kickoff)}</td>
+                      <th scope="row" className="px-3 text-left font-normal">
+                        <PickButton picked={match === open} label={pickMatchLabel(match.match)} onPick={() => pick(match.fixtureCode)}>
+                          <span className="font-semibold">{match.match}</span>
+                        </PickButton>
+                        {match.move !== null && <span className="ml-3 text-event">{movedFromWords(match.move.unmoved)}</span>}
+                        {marked !== undefined && <span className="float-right text-event">{matchMarkWords(marked)}</span>}
+                      </th>
+                    </PickRow>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </Panel>
         {warnings.map((warning) => (
           <Notice key={warning}>{warning}</Notice>
         ))}
         {open !== undefined && <MovePanel key={open.fixtureCode} match={open} gameweek={gameweek} last={last} seam={seam} warn={setWarnings} />}
         <MoveLog seam={seam} />
       </div>
+      {open !== undefined && <MatchPanel key={open.fixtureCode} seam={seam} fixtureCode={open.fixtureCode} />}
     </div>
   );
 }

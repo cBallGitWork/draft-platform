@@ -65,6 +65,12 @@ export type AdminSeam = {
   useGameweekMatches(gameweek: number): readonly GameweekMatch[] | undefined;
   /** His moves and clears, newest first, live (a hook): undefined while they load (spec/15). */
   useMatchMoveLog(): { rows: readonly MatchMoveLogRow[]; more: boolean } | undefined;
+  /** The men with no stats and those where Sportmonks differs from his figure, for the tab and each
+   *  match, live (a hook): undefined while they load (spec/07 S07.13, S07.17). */
+  useMatchMarks(): MatchMarks | undefined;
+  /** A match's goals and each side's men who played, live (a hook): undefined while it loads, and
+   *  for no match (null). */
+  useMatch(fixtureCode: number | null): PlayedMatch | undefined;
   /** Moves the match to `gameweek`, or with null clears his move (spec/07 `S07.9`): resolves with
    *  the warnings about the deadline it moved, or with the words saying why it was refused. */
   moveMatch(fixtureCode: number, gameweek: number | null): Promise<{ warnings: string[] } | string>;
@@ -93,3 +99,5 @@ export type AdminSeam = {
 };
 
 export type TestLeagues = FunctionReturnType<typeof api.admin.testMode.leagues>;
+export type MatchMarks = FunctionReturnType<typeof api.admin.matchStatReads.tabMarks>;
+export type PlayedMatch = FunctionReturnType<typeof api.admin.matchStatReads.matchOf>;
