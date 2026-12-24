@@ -49,7 +49,7 @@ export const askVotedDownLetter: Words = {
  *  manager's went to a vote (#3179; Craig, 24 Dec 2026). */
 export const askDroppedLetter: Words = {
   subject: "Your ask to be commissioner was dropped",
-  body: "Asks to be commissioner now go to a vote of the league, and another manager's vote is on. You can ask again once it ends.",
+  body: "Asks now go to a league vote. Another manager's vote is on. You can ask again once it ends.",
 };
 /** The subject of the letter naming `email` the league's commissioner, however the role came. */
 export const commissionerSubject = (email: string) => `${displayNameOf(email)} is the commissioner`;
