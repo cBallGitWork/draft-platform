@@ -6,14 +6,16 @@
 // events, result and winning goal from the score and goal events, the clean sheet from his minutes
 // and the goals let in while he was on, as FPL gives it (#2545), and the half-time clean sheet and
 // goals conceded from the goal events' minutes. An assist the site's own rules give (spec/24) is
-// added to the count Sportmonks sends (`S24.15`). Pure; sportmonksLive.ts stores what it gives.
+// added to the count Sportmonks sends (`S24.15`). A man with none of his own sent at full time has
+// what the events show (sportmonksEventStats.ts, `S07.16`). Pure; sportmonksLive.ts stores what it gives.
 
 import type { ScoreRead } from "../scoreReads";
-import { CLEAN_SHEET_MINUTES, HALF_TIME_STATS, SECOND_YELLOWS } from "../../scoring/statKeys";
+import { CLEAN_SHEET_MINUTES, HALF_TIME_STATS } from "../../scoring/statKeys";
 import { groupedBy } from "../../shared/groupedBy";
 import { seasonStartYear } from "../../shared/time";
-import { ASSISTS, CLEAN_SHEETS, FOR_BEING_ON, MINUTES_STAT, RED_CARDS, YELLOW_CARDS, type PlayerMatchRecord } from "../../stats/matchRecords";
+import { ASSISTS, CLEAN_SHEETS, FOR_BEING_ON, MINUTES_STAT, type PlayerMatchRecord } from "../../stats/matchRecords";
 import { assistsToAdd, type RuledAssist } from "./sportmonksAssists";
+import { cardsOf, GOAL_TYPES, SENT_OFF_TYPES, toldByEvents } from "./sportmonksEventStats";
 import { SECOND_HALF, SM_EVENT_TYPE, SM_STATE } from "./sportmonksIds";
 import { fieldPlace } from "./sportmonksPositions";
 import { SPORTMONKS_STAT_IDS } from "./sportmonksStats";
@@ -35,9 +37,6 @@ export const HELD_STATS: ReadonlySet<string> = new Set([...Object.keys(SPORTMONK
 /** The last minute of the first half: a goal in its added time (45+2') is before half-time
  *  (Craig, 9 Nov 2026, on #990, `S05.16`). */
 const HALF_TIME_MINUTE = 45;
-
-/** The goal events: a goal, an own goal and a scored penalty. */
-const GOAL_TYPES: ReadonlySet<number> = new Set([SM_EVENT_TYPE.goal, SM_EVENT_TYPE.ownGoal, SM_EVENT_TYPE.penaltyGoal]);
 
 /** Sportmonks' match states before half-time, when its first-half score isn't settled yet. */
 const BEFORE_HALF_TIME: ReadonlySet<number> = new Set([
@@ -139,32 +138,12 @@ export function winningGoal(goals: readonly Goal[], winner: "home" | "away"): Go
   return ahead === null || ahead.ownGoal ? null : ahead;
 }
 
-/** The sendings-off: a straight red and a second yellow. */
-export const SENT_OFF_TYPES: ReadonlySet<number> = new Set([SM_EVENT_TYPE.redCard, SM_EVENT_TYPE.secondYellow]);
-
 /** The first season whose men's own stats carry their cards: 2021/22 to 2023/24 have them in the
  *  events alone (read across those seasons, 22 Dec 2026, #3446). */
 const CARDS_SENT_FROM = 2024;
 
 /** Whether the cards of a match kicked off at `kickoff` are in its events alone. */
 export const cardsInEvents = (kickoff: number | null): boolean => kickoff !== null && seasonStartYear(kickoff) < CARDS_SENT_FROM;
-
-/** The stat each card event is, as Sportmonks' own stats name it from `CARDS_SENT_FROM` on. */
-export const CARD_STATS: ReadonlyMap<number, string> = new Map([
-  [SM_EVENT_TYPE.yellowCard, YELLOW_CARDS],
-  [SM_EVENT_TYPE.redCard, RED_CARDS],
-  [SM_EVENT_TYPE.secondYellow, SECOND_YELLOWS],
-]);
-
-/** A man's cards counted from the events; a stat he has none of is left out, as Sportmonks leaves it. */
-function cardsOf(playerId: number, events: readonly SportmonksEvent[]): Record<string, number> {
-  const cards: Record<string, number> = {};
-  for (const event of events) {
-    const stat = CARD_STATS.get(event.typeId);
-    if (stat !== undefined && event.playerId === playerId) cards[stat] = (cards[stat] ?? 0) + 1;
-  }
-  return cards;
-}
 
 /** How many goals each man's side let in while he was on, by his id, walking the events in the
  *  order they happened: a starter is on from kick-off, a substitute from coming on, until he goes
@@ -225,16 +204,18 @@ export function sportmonksPlayerStats(match: SportmonksMatchRead): PlayerMatchRe
     const played = man.started || cameOn.has(man.playerId);
     const sentOfHim = sentStats(man, fixtureCode);
     const stats = played ? sentOfHim : {};
+    const workedOut = played && fullTime && man.stats.length === 0 ? toldByEvents(man, match.events, { ruledAssists: ruledAssists.get(man.playerId) ?? 0, conceded: concededOn.get(man.playerId) ?? 0 }) : null;
     if (played) {
       if (match.cardsFromEvents) Object.assign(stats, cardsOf(man.playerId, match.events));
       stats[WORKED_OUT.appearances] = 1;
       stats[WORKED_OUT.started] = man.started ? 1 : 0;
       stats[WORKED_OUT.subOn] = man.started ? 0 : 1;
       stats[WORKED_OUT.subOff] = wentOff.has(man.playerId) ? 1 : 0;
-      // With no stats sent his minutes aren't known, so only a goal let in settles it: a man whose
-      // last read is kept (S07.13) keeps the clean sheet it gave him.
+      if (workedOut !== null) Object.assign(stats, workedOut);
+      // With no stats sent before full time his minutes aren't known, so only a goal let in settles
+      // it: a man whose last read is kept (S07.13) keeps the clean sheet it gave him.
       const letIn = concededOn.get(man.playerId) !== 0;
-      if (man.stats.length > 0 || letIn) stats[WORKED_OUT.cleanSheet] = (stats[MINUTES_STAT] ?? 0) >= CLEAN_SHEET_MINUTES && !letIn ? 1 : 0;
+      if (man.stats.length > 0 || letIn || workedOut !== null) stats[WORKED_OUT.cleanSheet] = (stats[MINUTES_STAT] ?? 0) >= CLEAN_SHEET_MINUTES && !letIn ? 1 : 0;
       // With no stats sent his own count isn't known, so his last read's assists stand (S10.12).
       const ruled = ruledAssists.get(man.playerId);
       if (man.stats.length > 0 && ruled !== undefined) stats[ASSISTS] = (stats[ASSISTS] ?? 0) + ruled;
@@ -252,7 +233,17 @@ export function sportmonksPlayerStats(match: SportmonksMatchRead): PlayerMatchRe
     const substitutionLost = !played && (sentOfHim[MINUTES_STAT] ?? 0) > 0;
     const arrived = man.stats.length > 0 && !substitutionLost;
     const formationPlace = placeOf.get(man.playerId);
-    return { playerCode: man.playerId, fixtureCode, clubCode: man.teamId, started: man.started, played, arrived, stats, ...(formationPlace && { formationPlace }) };
+    return {
+      playerCode: man.playerId,
+      fixtureCode,
+      clubCode: man.teamId,
+      started: man.started,
+      played,
+      arrived,
+      stats,
+      ...(formationPlace && { formationPlace }),
+      ...(workedOut !== null && { workedOut: Object.keys(workedOut) }),
+    };
   });
 }
 

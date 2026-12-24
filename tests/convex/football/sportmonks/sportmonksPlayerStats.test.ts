@@ -81,10 +81,10 @@ test("an unused substitute is stored, marked as not having played, with no stats
   expect(mcCowan).toMatchObject({ started: false, played: false, stats: {} });
 });
 
-test("S24.15: a ruled assist is one more on Sportmonks' own count; a man it has sent no stats for is given none", () => {
-  const assists = (change: (raw: RawFixture) => void) => recordOf(sportmonksPlayerStats(oldFirm(SM_STATE.fullTime, change)), SM.mcCowan).assists;
+test("S24.15: a ruled assist is one more on Sportmonks' own count; a man it has sent no stats for is given none while it is played", () => {
+  const assists = (change: (raw: RawFixture) => void, stateId: number = SM_STATE.fullTime) => recordOf(sportmonksPlayerStats(oldFirm(stateId, change)), SM.mcCowan).assists;
   expect(assists(mcCowanSent)).toBe(1);
-  expect(assists(() => {})).toBeUndefined();
+  expect(assists(() => {}, SM_STATE.secondHalf)).toBeUndefined();
 });
 
 test("at full time the winners win, the losers lose, and the winning goal is the one that put Celtic ahead for good", () => {

@@ -59,7 +59,7 @@ export function ratedRoles(positions: readonly Position[]): RatedRole[] {
 
 /** A match record as the rating reads it: held whole or not, final (locked) or not, and when its
  *  match kicked off. */
-export type RatedRecord = Pick<Doc<"playerMatchStats">, "state" | "played" | "arrived" | "stats"> & { kickoff: number };
+export type RatedRecord = Pick<Doc<"playerMatchStats">, "state" | "played" | "arrived" | "workedOut" | "stats"> & { kickoff: number };
 
 /** The matches he is rated on (Craig, 1 Nov 2026): each final one he got on the pitch for, cameos
  *  included, his newest STARS_WINDOW, newest first. */

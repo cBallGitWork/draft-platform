@@ -5,6 +5,7 @@
 
 import { beforeEach, expect, test, vi } from "vitest";
 import { internal } from "../../../../convex/_generated/api";
+import { FIRST_PLATFORM_SETTINGS } from "../../../../convex/admin/platformSettingDefaults";
 import type { TableNames } from "../../../../convex/_generated/dataModel";
 import { MATCHES_A_CALL } from "../../../../convex/football/sportmonks/sportmonksReload";
 import { SPORTMONKS_TOKEN_ENV } from "../../../../convex/football/sportmonks/sportmonksUrls";
@@ -239,7 +240,7 @@ test("told how many, it stops there and works nothing out, and the next run carr
   expect((await statuses(t)).filter(({ state }) => state === "locked")).toHaveLength(PLAYED_MATCHES);
 });
 
-test("a match left out, one called abandoned and one with a man missing are named and left, the rest loaded, and no mark or letter made", SLOW_TEST, async () => {
+test("S07.16: a match left out and one called abandoned are named and left, one with a man missing loads with his stats worked out, and no mark or letter made", SLOW_TEST, async () => {
   const t = await emptied();
   const failures = silenceConsoleError();
   const [notOver, abandoned, unsent] = FIRST_CALL;
@@ -255,19 +256,18 @@ test("a match left out, one called abandoned and one with a man missing are name
   const said = (code: number) => failures.mock.calls.flat().find((line) => String(line).startsWith(`match ${code} wasn't loaded and locked`));
   expect(said(notOver)).toContain("Sportmonks has it as upcoming");
   expect(said(abandoned)).toContain("Sportmonks calls it abandoned, so it is left to late stats");
-  expect(said(unsent)).toContain("a man who played has no stats yet");
+  expect(said(unsent)).toBeUndefined();
   expect(await statusOf(t, notOver)).toBeUndefined();
   expect(await statusOf(t, abandoned)).toBeUndefined();
-  expect(await statusOf(t, unsent)).toMatchObject({ state: "provisional" });
-  expect((await statuses(t)).filter(({ state }) => state === "locked")).toHaveLength(PLAYED_MATCHES - 3);
+  expect(await statusOf(t, unsent)).toMatchObject({ state: "locked", workedOut: true });
+  expect((await statuses(t)).filter(({ state }) => state === "locked")).toHaveLength(PLAYED_MATCHES - 2);
   expect(await t.run((ctx) => ctx.db.query("abandonedMatches").collect())).toEqual([]);
   expect(await lettersSent(t)).toEqual([]);
-  expect(logged).toHaveBeenLastCalledWith(`Season load, competition ${PREMIER_LEAGUE}: done, these not locked: ${[notOver, abandoned, unsent].join(", ")}`);
-
-  // The man's stats come: run again, his match locks as if it had been whole the first time.
+  expect(logged).toHaveBeenLastCalledWith(`Season load, competition ${PREMIER_LEAGUE}: done, these not locked: ${[notOver, abandoned].join(", ")}`);
+  // It locked when its goals closed; the man's stats coming on the next load fill his record, the lock as it was.
   sending();
   await load(t);
-  expect(await statusOf(t, unsent)).toMatchObject({ state: "locked", lockedAt: EARLIER[2].kickoff + LOCKED_AFTER });
+  expect(await statusOf(t, unsent)).toMatchObject({ state: "locked", lockedAt: EARLIER[2].kickoff + LIVE_WINDOW_MS + FIRST_PLATFORM_SETTINGS.dubiousGoalsLockHours * HOUR_MS });
 });
 
 test("S07.2: a match still inside its correction window is left to late stats", SLOW_TEST, async () => {
