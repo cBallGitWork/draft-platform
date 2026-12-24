@@ -20,9 +20,8 @@ import { bylineOf, fileCommissionerLetter, fileLetter, runnerSender, wholeLeague
 import { settingsLink } from "../mail/letterLinks";
 import { tellIn } from "../mail/letterMoments";
 import { sendEmail } from "../outbound/email";
-import { takeTodaysEmail } from "../outbound/emailLimit";
 import { MINUTE_MS } from "../shared/time";
-import { emailOn } from "../signIn/emailSwitches";
+import { takeSwitchedEmail } from "../signIn/emailSwitches";
 import { zoneOf } from "../signIn/timeZone";
 import type { Clocked } from "./draftClock";
 
@@ -51,11 +50,8 @@ export async function tellUpNext(ctx: MutationCtx, league: Doc<"leagues">, clock
   if (to === undefined || clocked.atOnce) return;
   const news = { round: clocked.round, pick: clocked.pick, teamName: clocked.team.name, endsAt: clocked.paused ? null : clocked.endsAt };
   await fileLetter(ctx, league, "draft", [to], (tell) => upNextLetter(news, tell));
-  if (clocked.endsAt - clocked.startsAt <= UP_NEXT_EMAIL_OVER_MS || !(await emailOn(ctx, to, "onTheClock"))) return;
-  if (!(await takeTodaysEmail(ctx))) {
-    console.warn(`${to} wasn't emailed that they're up next in ${league.name}'s draft: the day's emails are all gone`);
-    return;
-  }
+  if (clocked.endsAt - clocked.startsAt <= UP_NEXT_EMAIL_OVER_MS) return;
+  if (!(await takeSwitchedEmail(ctx, to, "onTheClock", `that they're up next in ${league.name}'s draft`))) return;
   const { subject, body } = upNextLetter(news, tellIn(await zoneOf(ctx, to)));
   await ctx.scheduler.runAfter(0, internal.draft.draftLetters.sendUpNext, { to, subject, text: body });
 }

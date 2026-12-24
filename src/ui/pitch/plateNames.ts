@@ -1,9 +1,9 @@
-// The name on a starter's plate on the pitch: his surname, as the approved Tactics picture draws it
-// ("CB Van Dijk"), whole and never cut (Craig, 23 Dec 2026). His full name is in the Selection table
-// beside the pitch, and in his block's own name for screen readers.
+// The name on a man's plate, on the Tactics pitch and the matchup's tiles: his surname, as the
+// approved Tactics picture draws it ("CB Van Dijk"), whole and never cut (Craig, 23 Dec 2026). His
+// full name is in the tables beside each pitch, and in his plate's own name for screen readers.
 
-/** The small words that open a surname: "Van de Ven", "De Bruyne", "El Khannouss". */
-const SURNAME_OPENERS: ReadonlySet<string> = new Set(["van", "von", "de", "da", "do", "dos", "del", "della", "den", "der", "di", "la", "le", "el", "al", "ten", "ter", "st", "st."]);
+/** The small words that open a surname: "Van de Ven", "De Bruyne", "El Khannouss", "Mac Allister". */
+const SURNAME_OPENERS: ReadonlySet<string> = new Set(["mac", "van", "von", "de", "da", "do", "dos", "del", "della", "den", "der", "di", "la", "le", "el", "al", "ten", "ter", "st", "st."]);
 
 /** A last word that is no surname, so the name stays whole: an initial ("Matheus N."), "Jr", or one
  *  with no letter in it. */

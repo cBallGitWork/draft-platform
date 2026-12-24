@@ -17,7 +17,8 @@ import {
 } from "../shared/leagueAccess";
 import { nameKey, typedName } from "../shared/typedText";
 import { nameOnJoining } from "../signIn/displayName";
-import { recordEvent } from "../mail/letters";
+import { fileLetter, recordEvent } from "../mail/letters";
+import { pickColoursLetter } from "../mail/letterWords";
 import { closeOffersOfTeam } from "../trades/tradeClose";
 import { passReviews } from "../trades/tradeReviewers";
 import { withdrawClaimsOfTeam } from "../waivers/waiverClaims";
@@ -81,7 +82,8 @@ export function hasRoomForNewTeam(teams: Doc<"teams">[], league: Doc<"leagues">,
 
 /** Makes this email a manager in the league: of the vacated team `vacatedTeamId`, or of a new
  *  team while the league is under its maximum (spec/13, Teams), and lets them sign in. A request of
- *  theirs waiting to join the league is settled, whichever way they got in. Every
+ *  theirs waiting to join the league is settled, whichever way they got in, and a letter asks them to
+ *  pick the team's colours (S12.33), in Needs you until they do (mail/needsYou.ts). Every
  *  refusal comes before anything is written, so a caller may catch one: invites (#73) do. */
 export async function putOnTeam(
   ctx: MutationCtx,
@@ -126,6 +128,7 @@ export async function putOnTeam(
   }
   await admitEmail(ctx, email);
   await nameOnJoining(ctx, league, email);
+  await fileLetter(ctx, league, "colours", [email], pickColoursLetter(teamName, vacated !== null));
   const request = await waitingRequestOf(ctx, league._id, email);
   if (request !== null) await ctx.db.patch("joinRequests", request._id, { decision: "approved" });
   return { teamId, teamName };

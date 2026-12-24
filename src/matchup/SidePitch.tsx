@@ -1,6 +1,7 @@
 import { cellKey, LANES, sameCell } from "../../convex/lineup/pitch";
 import type { MatchupBenchSlot, MatchupSide, MatchupStarter } from "../../convex/matchup/matchupShape";
 import type { Starter } from "../myTeam/tactics/lineupEdits";
+import { plateNamesOf } from "../ui/pitch/plateNames";
 import { PITCH_ROOM_STYLE } from "../ui/pitch/pitchMarkings";
 import { PitchLines } from "../ui/pitch/PitchLines";
 import { RoleRuns } from "../ui/pitch/RoleRuns";
@@ -43,6 +44,9 @@ const asStarter = ({ playerCode, area, place, role }: OnPitch): Starter => ({ pl
  *  side's switch. */
 export function SidePitch({ side, picking, runsShown }: { side: TeamSide; picking: Picking; runsShown: boolean }) {
   const players = onPitch(side);
+  const bench = offPitch(side);
+  // Each man's name as the Tactics pitch's plates have it, his surname, whole and never cut.
+  const names = plateNamesOf([...players, ...bench].map(({ name }) => name));
   const starters = players.map(asStarter);
   const rows = rowLayoutOf(starters);
   return (
@@ -57,17 +61,17 @@ export function SidePitch({ side, picking, runsShown }: { side: TeamSide; pickin
                 const cell = { area, lane };
                 const at = starters.findIndex((starter) => sameCell(starter, cell));
                 if (at === -1) return <li key={cellKey(cell)} aria-hidden="true" />;
-                return <PlayerTile key={cellKey(cell)} man={players[at]} picking={picking} strip className="items-center justify-center p-1" />;
+                return <PlayerTile key={cellKey(cell)} man={players[at]} plateName={names[at]!} picking={picking} strip className="items-center justify-center p-0.5" />;
               }),
             )}
           </ul>
         </div>
       </div>
-      <div className="flex items-center gap-2 border-t border-panel-rule px-2 py-1">
-        <h3 className="w-12 shrink-0 font-bold">{BENCH_TITLE}</h3>
-        <ul aria-label={benchLabel(side.teamName)} className="flex min-w-0 grow justify-end gap-1">
-          {offPitch(side).map((man) => (
-            <PlayerTile key={man.playerCode} man={man} picking={picking} strip={false} className="w-tile" />
+      <div className="mx-2 flex items-start gap-2 border-t border-panel-edge px-1 py-1">
+        <h3 className="shrink-0 py-2 pr-1 font-semibold text-soft">{BENCH_TITLE}</h3>
+        <ul aria-label={benchLabel(side.teamName)} className="flex min-w-0 grow flex-wrap gap-1">
+          {bench.map((man, index) => (
+            <PlayerTile key={man.playerCode} man={man} plateName={names[players.length + index]!} picking={picking} strip={false} className="max-w-tile min-w-14 flex-1" />
           ))}
         </ul>
       </div>

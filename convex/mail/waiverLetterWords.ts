@@ -61,9 +61,11 @@ export function claimWithdrawnLetter(playerName: string): Words {
   };
 }
 
-/** To a manager alone when his claim fails at a waiver run (spec/08, spec/16), saying why. */
-export function claimFailedLetter({ playerName, dropName, why }: { playerName: string; dropName: string | null; why: ClaimFailure }): Words {
-  const because = {
+type FailedClaim = { playerName: string; dropName: string | null; why: ClaimFailure };
+
+/** Why a claim failed, in a sentence, as its letter and the waiver results email say it. */
+export function claimFailedWhy({ playerName, dropName, why }: FailedClaim): string {
+  return {
     ahead: `Another team was ahead of you in the bid order for ${playerName}.`,
     playerGone: `${playerName} has left the Premier League, so he couldn't join your squad.`,
     noPosition: `${playerName} has no position yet, so he couldn't join your squad.`,
@@ -71,5 +73,9 @@ export function claimFailedLetter({ playerName, dropName, why }: { playerName: s
     dropHeld: `${dropName ?? "The player you named to drop"} is in a trade under review, so he couldn't be dropped.`,
     limits: `Signing ${playerName} would have broken your squad limits.`,
   }[why];
-  return { subject: `Your bid for ${playerName} failed`, body: `${because} The bid is off and your squad hasn't changed.` };
+}
+
+/** To a manager alone when his claim fails at a waiver run (spec/08, spec/16), saying why. */
+export function claimFailedLetter(failed: FailedClaim): Words {
+  return { subject: `Your bid for ${failed.playerName} failed`, body: `${claimFailedWhy(failed)} The bid is off and your squad hasn't changed.` };
 }

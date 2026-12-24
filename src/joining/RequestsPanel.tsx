@@ -1,61 +1,39 @@
-import { Panel, PanelNote, Problem } from "../ui/Panel";
-import { useChange } from "../shared/useChange";
-import type { InvitesPageData, JoiningSeam } from "./seam";
-import { TeamSelect, useTeamChoice } from "./TeamChoice";
-import { noRequestsWords, requestsWords } from "./words";
+import { whenWords } from "../shared/when/words";
+import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
+import { Panel, PanelNote } from "../ui/Panel";
+import { PickButton, PickRow } from "../ui/PickRow";
+import type { InvitesPageData } from "./seam";
+import { noRequestsWords, requestColumns, requestsWords } from "./words";
 
-type Request = InvitesPageData["requests"][number];
+const WIDTHS: Partial<Record<keyof typeof requestColumns, string>> = { name: "lg:w-55", asked: "lg:w-45" };
+const cellOf = (column: keyof typeof requestColumns) => `${cellClassOf(true)} ${WIDTHS[column] ?? ""}`;
 
-/** spec/15, Joining a league: the requests the invite link made, each approved to a team the
- *  commissioner picks, a vacated one included, or refused. */
-export function RequestsPanel({ page, joining }: { page: InvitesPageData; joining: JoiningSeam }) {
+/** spec/15, Joining a league: the requests the invite link made; a row opens its answer. */
+export function RequestsPanel({ requests, picked, onPick }: { requests: InvitesPageData["requests"]; picked: string | undefined; onPick: (requestId: string) => void }) {
   return (
-    <Panel title={requestsWords.title}>
-      {page.requests.length === 0 ? (
+    <Panel title={requestsWords.title} aside={<span className="font-bold text-figure">{requests.length}</span>}>
+      {requests.length === 0 ? (
         <PanelNote>{noRequestsWords}</PanelNote>
       ) : (
-        <ul aria-label={requestsWords.title}>
-          {page.requests.map((request) => (
-            <RequestRow key={request.requestId} request={request} page={page} joining={joining} />
-          ))}
-        </ul>
+        <div className="p-2">
+          <table aria-label={requestsWords.title} className="w-full border-collapse">
+            <ColumnHeads columns={requestColumns} classOf={cellOf} />
+            <tbody>
+              {requests.map(({ requestId, name, email, askedAt }) => (
+                <PickRow key={requestId} picked={requestId === picked}>
+                  <th scope="row" className={cellOf("name")}>
+                    <PickButton picked={requestId === picked} onPick={() => onPick(requestId)}>
+                      {name}
+                    </PickButton>
+                  </th>
+                  <td className={`${cellOf("email")} text-soft wrap-anywhere`}>{email}</td>
+                  <td className={`${cellOf("asked")} text-soft`}>{whenWords(askedAt)}</td>
+                </PickRow>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </Panel>
-  );
-}
-
-function RequestRow({ request, page, joining }: { request: Request; page: InvitesPageData; joining: JoiningSeam }) {
-  const choice = useTeamChoice(page);
-  const { busy, problem, run } = useChange();
-  const { teamId } = choice;
-  return (
-    <li className="flex flex-col gap-2 border-b border-panel-rule px-3 py-2">
-      <span>
-        <span className="block text-lead font-semibold wrap-anywhere">{request.email}</span>
-        <span className="text-muted">{requestsWords.asked(request.askedAt)}</span>
-      </span>
-      <Problem problem={problem} />
-      <TeamSelect id={`team-for-${request.requestId}`} label={requestsWords.teamLabel(request.email)} choice={choice} />
-      <span className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          disabled={busy || teamId === undefined}
-          onClick={() => teamId !== undefined && void run(() => joining.approve(request.requestId, teamId))}
-          className="action"
-          aria-label={requestsWords.approveLabel(request.email)}
-        >
-          {requestsWords.approve}
-        </button>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void run(() => joining.refuse(request.requestId))}
-          className="secondary-action"
-          aria-label={requestsWords.refuseLabel(request.email)}
-        >
-          {requestsWords.refuse}
-        </button>
-      </span>
-    </li>
   );
 }

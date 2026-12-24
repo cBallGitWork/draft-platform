@@ -6,6 +6,7 @@ import type { LetterLink, LetterPlace } from "../../convex/mail/letterShape";
 import {
   DRAFT_PATH,
   MY_TEAM_PATH,
+  MY_TEAM_SETTINGS_PATH,
   MY_TEAM_SQUAD_PATH,
   MY_TEAM_TRANSACTIONS_PATH,
   SCOUTING_PATH,
@@ -14,6 +15,7 @@ import {
 } from "../frame/menu";
 import { recapLink } from "../home/paths";
 import { settingsPath } from "../leagueSettings/paths";
+import { matchupLink } from "../matchup/paths";
 import { PATCH_NOTES_PATH } from "../patches/paths";
 import { offerLink } from "../trades/paths";
 import { letterLinkWords, openOfferWords } from "./words";
@@ -26,6 +28,7 @@ const placePaths = {
   scouting: SCOUTING_PATH,
   table: TABLE_PATH,
   draft: DRAFT_PATH,
+  teamSettings: MY_TEAM_SETTINGS_PATH,
   patchNotes: PATCH_NOTES_PATH,
 } as const satisfies Record<LetterPlace, string>;
 
@@ -41,6 +44,8 @@ export function letterLinkTarget(
   switch (link.to) {
     case "recap":
       return { target: recapLink(link.gameweek), words };
+    case "matchup":
+      return { target: matchupLink(link.teamId, link.gameweek), words };
     case "settings":
       return inLeague(link.leagueId) ? { target: { to: settingsPath(link.leagueId) }, words } : null;
     default:

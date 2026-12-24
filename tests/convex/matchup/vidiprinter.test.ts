@@ -65,7 +65,7 @@ test("under the first set, the goal, the assist and the card show what they move
   const lines = shown(FIRST_SCORING as ScoringSet);
   expect(lines).toHaveLength(STORED.length + 1);
   expect(lines[0]).toBe("FT HUL 2–2 EVE: Joe Gelhardt 6, Sorba Thomas 5, Oliver McBurnie 1");
-  expect(lines.slice(-2)).toEqual(["KO HUL v EVE", "Line-ups out"]);
+  expect(lines.slice(-2)).toEqual(["KO HUL v EVE: Joe Gelhardt, Sorba Thomas, Oliver McBurnie", "Line-ups out"]);
   // Only the lineups' men's lines carry points, in the match's own order.
   expect(lines.filter((line) => line.includes(" | ") || /GOAL|YELLOW/.test(line))).toEqual([
     "74' GOAL Mohamed Belloumi, assist Elliot Stroud",
@@ -256,6 +256,18 @@ test("the full-time line names only the lineups' men, though a man in none has h
   const lines = vidiprinter([MATCH], players, FIRST_SCORING as ScoringSet);
   expect(lines[0].text).toBe("FT HUL 2–2 EVE: Joe Gelhardt 6, Sorba Thomas 5, Oliver McBurnie 1");
   expect(lines.find((line) => line.text === "68' GOAL Thierno Barry, assist Kiernan Dewsbury-Hall")?.points).toBe("Thierno Barry +4");
+});
+
+test("the kick-off line names only the lineups' men in the match, is about each of them, and stays plain with none; the second half's restart names nobody", () => {
+  const restart = { sourceId: 903, text: "46' Second half", minute: 46, addedMinute: 0, type: FEED_TYPE.start, playerCodes: [] };
+  const players = new Map(PLAYERS);
+  players.set(CODE.barry, { ...PLAYERS.get(CODE.gelhardt)!, name: "Thierno Barry", inLineup: false });
+  players.set(CODE.thomas, { ...PLAYERS.get(CODE.thomas)!, inMatch: new Map() });
+  const lines = vidiprinter([{ ...MATCH, lines: [restart, ...STORED], steps: [] }], players, FIRST_SCORING as ScoringSet);
+  const kickOff = lines.find(({ text }) => text.startsWith("KO"))!;
+  expect([kickOff.text, kickOff.points, kickOff.priced.about]).toEqual(["KO HUL v EVE: Joe Gelhardt, Oliver McBurnie", null, [CODE.gelhardt, CODE.mcBurnie]]);
+  expect(lines.some(({ text }) => text === restart.text)).toBe(true);
+  expect(vidiprinter([MATCH], new Map(), FIRST_SCORING as ScoringSet).some(({ text }) => text === "KO HUL v EVE")).toBe(true);
 });
 
 test("S22.19 in a classic league a goal moves the scorer by his line's row of classic's set, whatever cell he stands in", () => {

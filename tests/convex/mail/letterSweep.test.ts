@@ -29,7 +29,8 @@ import { tradeLeague } from "../../support/convex/trades.harness";
 // the last test, so a new one can't change a league quietly.
 //
 // The admin's changes outside any league aren't swept here: a patch to the site's scoring files
-// its own letter to every manager (siteScoring tests); a position correction files none, as its
+// its own letter to every manager (siteScoring tests); a match moved files one in
+// each league whose points it changes (matchMoveLetters tests); a position correction files none, as its
 // warning tells managers already (spec/15, The admin); the site's settings, club colours,
 // feedback, the draft ranking and a player's availability change no league's score, squad or who
 // runs a team.

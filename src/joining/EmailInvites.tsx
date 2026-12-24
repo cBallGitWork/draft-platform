@@ -1,128 +1,111 @@
-import { useState, type FormEvent } from "react";
-import { PANEL_BODY, PANEL_LIST_ROW, Panel, PanelNote, Problem } from "../ui/Panel";
+import { useId, useState, type FormEvent } from "react";
+import type { Id } from "../../convex/_generated/dataModel";
 import { useChange } from "../shared/useChange";
-import { useNowEachMinute } from "../shared/useMinute";
+import { dateWords } from "../shared/when/words";
+import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
+import { PANEL_BODY, Panel, PanelNote, Problem } from "../ui/Panel";
+import { PickButton, PickRow } from "../ui/PickRow";
+import { standingOf, type Invite } from "./inviteStanding";
 import type { InvitesPageData, JoiningSeam } from "./seam";
 import { TeamSelect, useTeamChoice } from "./TeamChoice";
-import {
-  couldNotJoinWords,
-  deliveryWords,
-  emailInvitesWords,
-  expiredWords,
-  forTeamWords,
-  inviteHint,
-  joinedWords,
-  noInvitesWords,
-} from "./words";
+import { emailInvitesWords, emailWord, inviteColumns, newTeamWords, noInvitesWords } from "./words";
 
-const EMAIL_ID = "invite-email";
-/** The hint, how an invite works, describes the email box. */
-const HINT_ID = "invite-hint";
+const WIDTHS: Partial<Record<keyof typeof inviteColumns, string>> = { team: "lg:w-39", sent: "lg:w-34", expires: "lg:w-34", standing: "lg:w-40" };
+/** The day it was sent is the desk's only: a phone's row has no room, and its panel says it. */
+const cellOf = (column: keyof typeof inviteColumns) => `${cellClassOf(true, column === "sent")} ${WIDTHS[column] ?? ""}`;
 
-type Invite = InvitesPageData["invites"][number];
-/** Resending or cancelling an invite, and whether a change is under way. */
-type InviteChange = { busy: boolean; resend(invite: Invite): void; cancel(invite: Invite): void };
-
-/** How the invite stands at `now`, and whether that needs the commissioner (plate.md: event). */
-function standingOf(invite: Invite, now: number): { words: string; needsYou: boolean } {
-  if (invite.joinedTeamName !== null) return { words: joinedWords(invite.joinedTeamName), needsYou: false };
-  if (invite.couldNotJoin !== null) return { words: couldNotJoinWords(invite.couldNotJoin), needsYou: true };
-  if (now >= invite.expiresAt) return { words: expiredWords, needsYou: false };
-  const needsYou = invite.delivery !== "sending" && invite.delivery !== "sent";
-  return { words: deliveryWords[invite.delivery](invite.expiresAt), needsYou };
+/** spec/13, Joining: each emailed invite, whose row opens it, over inviting another person by email
+ *  to a team with no manager or a new one. */
+export function EmailInvites({
+  page,
+  joining,
+  team,
+  now,
+  picked,
+  onPick,
+}: {
+  page: InvitesPageData;
+  joining: JoiningSeam;
+  team?: Id<"teams">;
+  now: number;
+  picked: string | undefined;
+  onPick: (inviteId: string) => void;
+}) {
+  return (
+    <Panel title={emailInvitesWords.title} aside={<span className="text-soft">{page.invites.length}</span>}>
+      {page.invites.length === 0 ? (
+        <PanelNote edge="b">{noInvitesWords}</PanelNote>
+      ) : (
+        <div className="p-2">
+          <table aria-label={emailInvitesWords.title} className="w-full border-collapse">
+            <ColumnHeads columns={inviteColumns} classOf={cellOf} unseen={["standing"]} />
+            <tbody>
+              {page.invites.map((invite) => (
+                <InviteRow key={invite.inviteId} invite={invite} now={now} picked={invite.inviteId === picked} onPick={() => onPick(invite.inviteId)} />
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <SendInvite page={page} joining={joining} team={team} />
+    </Panel>
+  );
 }
 
-/** spec/13, Joining: invite a person by email to a vacated team or a new one; each invite's
- *  standing, and resending or cancelling one not yet taken up. */
-export function EmailInvites({ page, joining }: { page: InvitesPageData; joining: JoiningSeam }) {
+function InviteRow({ invite, now, picked, onPick }: { invite: Invite; now: number; picked: boolean; onPick: () => void }) {
+  const { short, needsYou, over } = standingOf(invite, now);
+  const quiet = over ? "text-muted" : "text-soft";
+  const ink = over ? "text-muted" : "";
+  return (
+    <PickRow picked={picked}>
+      <th scope="row" className={`${cellOf("email")} ${ink} wrap-anywhere`}>
+        <PickButton picked={picked} onPick={onPick}>
+          {invite.email}
+        </PickButton>
+      </th>
+      <td className={`${cellOf("team")} ${ink}`}>{invite.teamName ?? newTeamWords}</td>
+      <td className={`${cellOf("sent")} ${quiet}`}>{dateWords(invite.sentAt)}</td>
+      <td className={`${cellOf("expires")} ${ink}`}>{dateWords(invite.expiresAt)}</td>
+      <td className={`${cellOf("standing")} ${needsYou ? "text-event" : quiet}`}>{short}</td>
+    </PickRow>
+  );
+}
+
+function SendInvite({ page, joining, team }: { page: InvitesPageData; joining: JoiningSeam; team?: Id<"teams"> }) {
   const [email, setEmail] = useState("");
-  const choice = useTeamChoice(page);
+  const choice = useTeamChoice(page, team);
   const { busy, problem, run } = useChange();
   const { teamId } = choice;
+  const emailId = useId();
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (teamId === undefined) return;
     if (await run(() => joining.invite(page.leagueId, email, teamId))) setEmail("");
   }
-
-  // An invite that lapses while the page is open shows as expired.
-  const now = useNowEachMinute();
-  const change: InviteChange = {
-    busy,
-    resend: (invite) => void run(() => joining.resendInvite(invite.inviteId)),
-    cancel: (invite) => void run(() => joining.cancelInvite(invite.inviteId)),
-  };
   return (
-    <Panel title={emailInvitesWords.title}>
+    <>
       <Problem problem={problem} />
-      <form onSubmit={send} className={PANEL_BODY}>
-        <label htmlFor={EMAIL_ID} className="font-semibold">
-          {emailInvitesWords.emailLabel}
-        </label>
-        <input
-          id={EMAIL_ID}
-          type="email"
-          required
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          aria-describedby={HINT_ID}
-          className="text-box"
-        />
-        <TeamSelect id="invite-team" label={emailInvitesWords.teamLabel} choice={choice} />
-        <p id={HINT_ID} className="text-muted">
-          {inviteHint}
-        </p>
-        <button type="submit" disabled={busy || teamId === undefined} className="action self-start">
+      <form onSubmit={(event) => void send(event)} className={`${PANEL_BODY} lg:flex-row lg:items-end lg:gap-3`}>
+        <span className="flex flex-col gap-1">
+          <label htmlFor={emailId} className="text-soft">
+            {emailWord}
+          </label>
+          <input
+            id={emailId}
+            type="email"
+            required
+            value={email}
+            placeholder={emailInvitesWords.box}
+            onChange={(event) => setEmail(event.target.value)}
+            className="text-box lg:min-h-8 lg:w-80"
+          />
+        </span>
+        <TeamSelect label={inviteColumns.team.short} choice={choice} className="lg:w-60" />
+        <button type="submit" disabled={busy || teamId === undefined} className="action self-start lg:min-h-8 lg:self-auto">
           {emailInvitesWords.send}
         </button>
       </form>
-      {page.invites.length === 0 ? (
-        <PanelNote edge="b">{noInvitesWords}</PanelNote>
-      ) : (
-        <ul aria-label={emailInvitesWords.listLabel} className="border-t border-panel-rule">
-          {page.invites.map((invite) => (
-            <InviteItem key={invite.inviteId} invite={invite} now={now} change={change} />
-          ))}
-        </ul>
-      )}
-    </Panel>
-  );
-}
-
-/** One invite: whom it's for, how it stands, and, until the person signs in, resend and cancel. */
-function InviteItem({ invite, now, change }: { invite: Invite; now: number; change: InviteChange }) {
-  const standing = standingOf(invite, now);
-  const ended = invite.joinedTeamName !== null || invite.couldNotJoin !== null;
-  return (
-    <li className={PANEL_LIST_ROW}>
-      <span className="text-lead font-semibold wrap-anywhere">{invite.email}</span>
-      <span className="text-muted">{forTeamWords(invite.teamName)}</span>
-      <span className={standing.needsYou ? "text-event" : undefined}>{standing.words}</span>
-      {!ended && (
-        <span className="flex flex-wrap gap-2">
-          {invite.delivery !== "waiting" && (
-            <button
-              type="button"
-              disabled={change.busy}
-              onClick={() => change.resend(invite)}
-              className="secondary-action"
-              aria-label={emailInvitesWords.resendLabel(invite.email)}
-            >
-              {emailInvitesWords.resend}
-            </button>
-          )}
-          <button
-            type="button"
-            disabled={change.busy}
-            onClick={() => change.cancel(invite)}
-            className="secondary-action"
-            aria-label={emailInvitesWords.cancelLabel(invite.email)}
-          >
-            {emailInvitesWords.cancel}
-          </button>
-        </span>
-      )}
-    </li>
+    </>
   );
 }

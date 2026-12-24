@@ -64,11 +64,12 @@ import { scoringPath } from "../../../src/scoring/paths";
 import { SIGN_IN_PATH } from "../../../src/signIn/paths";
 import { squadsPath } from "../../../src/squads/paths";
 import { findAnyWords } from "../../../src/admin/positionsTab/words";
-import { findLabel, menuWords } from "../../../src/shared/words";
+import { freeAgentWords, menuWords } from "../../../src/shared/words";
 import { EMPTY_QUEUE } from "../../support/src/admin.harness";
 import { silenceConsoleError } from "../../support/console.setup";
 import type { JoiningData } from "../../support/src/joining.harness";
 import { routerPaths, routesNotReached } from "../../support/src/routerPaths";
+import { squadWithWarnings } from "../../support/src/squads.harness";
 import { admin, adminSeeing, commissioned, league, manager, managerIn, newcomer, openApp, type AppSetUp, yourLeaguesHeading } from "../../support/src/shell.harness";
 
 type App = ReturnType<typeof openApp>;
@@ -200,6 +201,8 @@ const ONE_WAITING = { ...EMPTY_QUEUE, unplaced: [{ code: 9, name: "Okafor", full
 
 /** Types a name into the search box named `label`, which reads the players found. */
 const searchIn = (label: string) => async () => userEvent.type(await screen.findByRole("searchbox", { name: label }), "Saka");
+/** A league with a team, so Squads has one open. */
+const ONE_SQUAD = () => ({ squads: { squads: [squadWithWarnings("team-1", "Team 1")] } });
 const joiningFails: Failing = { setUp: (error) => ({ joining: joiningFailing(error) }) };
 
 /** Each screen that reads, where it is, who may open it, and how to make its read fail. The top
@@ -212,7 +215,8 @@ const screensThatRead: [string, string, Session, Failing][] = [
   ["an invite link", `${JOIN_PATH}/the-token`, manager, joiningFails],
   ["Gameweeks", gameweeksPath(leagueId), runner, { fail: (app, error) => app.gameweeks.useLeagueGameweeks.mockImplementation(failing(error)) }],
   ["Squads", squadsPath(leagueId), runner, { fail: (app, error) => app.squads.useSquads.mockImplementation(failing(error)) }],
-  ["Squads' Find a player", squadsPath(leagueId), runner, { fail: (app, error) => app.squads.useFoundPlayers.mockImplementation((_leagueId, text) => (text.trim() ? failing(error)() : [])), ask: searchIn(findLabel) }],
+  ["Squads' search for a free agent", squadsPath(leagueId), runner, { setUp: ONE_SQUAD, fail: (app, error) => app.squads.useFoundPlayers.mockImplementation((_leagueId, text) => (text.trim() ? failing(error)() : [])), ask: searchIn(freeAgentWords) }],
+  ["the squad picked on Squads", squadsPath(leagueId), runner, { setUp: ONE_SQUAD, fail: (app, error) => app.squads.useTeamPlayers.mockImplementation(failing(error)) }],
   ["Player scoring", scoringPath(leagueId), runner, { fail: (app, error) => app.scoring.useScoring.mockImplementation(failing(error)) }],
   ["League settings", settingsPath(leagueId), runner, { fail: (app, error) => app.leagueSettings.useSettings.mockImplementation(failing(error)) }],
   ["Commissioner's Gameweeks (S12.18)", COMMISSIONER_PATH, runner, { fail: (app, error) => app.gameweeks.useLeagueGameweeks.mockImplementation(failing(error)) }],
