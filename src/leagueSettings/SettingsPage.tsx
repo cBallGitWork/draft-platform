@@ -41,6 +41,7 @@ import {
   blankTimeoutsWords,
   blankTradeDeadlineWords,
   loadingWords,
+  RULES_TABS,
   runTwiceWords,
   draftStartSavedWords,
   savedWords,
@@ -83,8 +84,7 @@ export function SettingsPage({
   // The draft room's "Change the start" opens the Draft tab (SETTINGS_DRAFT_HASH; #1476).
   const hash = useRouterState({ select: (state) => state.location.hash });
   const [tab, choose] = useState<SettingsTab>(hash === SETTINGS_DRAFT_HASH ? "draft" : "fixtures");
-  // The League tab is for whoever runs the league, inside the Commissioner section alone (S03.12).
-  const shownTabs = inSection && league.powers.runs ? SETTINGS_TABS : SETTINGS_TABS.filter((shown) => shown !== "league");
+  const shownTabs = inSection && league.powers.runs ? SETTINGS_TABS : RULES_TABS;
   const tabs = { label: settingsTabsLabel, tabs: shownTabs, words: settingsTabWords, chosen: tab, choose };
   const body =
     view === undefined ? (

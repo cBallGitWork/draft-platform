@@ -249,6 +249,8 @@ export const saveFailedWords = failedWords(unsavedOutcome);
  *  each holds its own panels, and the edits are kept as they switch. */
 export const SETTINGS_TABS = ["fixtures", "squad", "draft", "waivers", "trades", "draftOrder", "league"] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
+/** The tabs outside the Commissioner section, the rules alone: League is for whoever runs it (S03.12). */
+export const RULES_TABS = SETTINGS_TABS.filter((tab) => tab !== "league");
 export const settingsTabsLabel = "League settings' tabs";
 export const settingsTabWords: Record<SettingsTab, string> = {
   fixtures: fixturesTitle,

@@ -1,5 +1,5 @@
-// Deleting a league (#75, spec/13, Deleting): Delete league and its plain confirm at the foot of
-// Commissioner > Settings (S12.18), for the admin or the commissioner, and on Your leagues Undo
+// Deleting a league (#75, spec/13, Deleting): Delete league and its plain confirm on Commissioner >
+// Settings' League tab (S12.18), for the admin or the commissioner, and on Your leagues Undo
 // while it's being deleted.
 
 import { screen } from "@testing-library/react";
@@ -19,7 +19,11 @@ const DELETES_AT = Date.parse("2026-10-21T09:00:00Z");
 const deleter = deleterOf(beingDeleted(commissioned, { deletesAt: DELETES_AT }));
 
 const deleteButton = () => screen.queryByRole("button", { name: deleteLeagueWords });
-const deleteButtonShown = () => screen.findByRole("button", { name: deleteLeagueWords });
+/** Delete league, once the League tab, where it alone shows (S12.18), is opened. */
+async function deleteButtonShown() {
+  await userEvent.click(await screen.findByRole("button", { name: settingsTabWords.league }));
+  return screen.findByRole("button", { name: deleteLeagueWords });
+}
 
 describe("Delete league", () => {
   it.each([
@@ -126,7 +130,7 @@ describe("a league being deleted", () => {
 
 it("S12.18: the keyboard goes to Delete league's question, and back to its button on Keep it", async () => {
   openApp(COMMISSIONER_SETTINGS_PATH, managerIn(commissioned));
-  const open = await screen.findByRole("button", { name: deleteLeagueWords });
+  const open = await deleteButtonShown();
   expect(document.activeElement).not.toBe(open);
   await userEvent.click(open);
   expect(document.activeElement).toBe(screen.getByRole("alertdialog", { name: confirmDelete(league.name) }));

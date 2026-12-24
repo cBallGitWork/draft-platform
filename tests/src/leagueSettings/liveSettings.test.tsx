@@ -8,7 +8,16 @@ import { MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { leagueSettingsOf, type LeagueSettings } from "../../../convex/rules/leagueSettingsPart";
 import { useLiveLeagueSettings } from "../../../src/leagueSettings/liveSettings";
-import { draftStartFailedWords, saveFailedWords, scoringStartFailedWords, teamOrderFailedWords } from "../../../src/leagueSettings/words";
+import {
+  coCommissionerFailedWords,
+  draftStartFailedWords,
+  maxTeamsFailedWords,
+  saveFailedWords,
+  scoringStartFailedWords,
+  teamOrderFailedWords,
+} from "../../../src/leagueSettings/words";
+import { refusals } from "../../../convex/shared/leagueAccess";
+import { RUNNERS } from "../../support/src/leagueSettings.harness";
 import { draftStartRefusals } from "../../../convex/draft/draftStart";
 import { scoringStartRefusals } from "../../../convex/gameweeks/scoringStart";
 import type { Id } from "../../../convex/_generated/dataModel";
@@ -28,10 +37,13 @@ const convex = vi.hoisted(() => ({
   setScoringStart: vi.fn(),
   draft: vi.fn(),
   setStart: vi.fn(),
+  runners: vi.fn(),
+  setMaxTeams: vi.fn(),
+  nameCoCommissioner: vi.fn(),
 }));
 vi.mock("convex/react", async () =>
   (await import("../../support/src/convexReact.harness")).fakeConvexReact({
-    queries: { "rules/leagueSettings:settings": convex.settings, "draft/draftOrder:teamOrder": convex.teamOrder, "gameweeks/scoringStart:ofLeague": convex.scoringStart, "gameweeks/leagueGameweeks:ofLeague": convex.gameweeks, "draft/draftStart:ofLeague": convex.draft },
+    queries: { "rules/leagueSettings:settings": convex.settings, "draft/draftOrder:teamOrder": convex.teamOrder, "gameweeks/scoringStart:ofLeague": convex.scoringStart, "gameweeks/leagueGameweeks:ofLeague": convex.gameweeks, "draft/draftStart:ofLeague": convex.draft, "leagues/leagueRunners:runners": convex.runners },
     mutations: {
       "rules/leagueSettings:changeSettings": convex.changeSettings,
       "draft/draftOrder:setTeamOrder": convex.setTeamOrder,
@@ -39,6 +51,8 @@ vi.mock("convex/react", async () =>
       "draft/draftCommissioner:markForCommissioner": convex.markForCommissioner,
       "gameweeks/scoringStart:setScoringStart": convex.setScoringStart,
       "draft/draftStart:setStart": convex.setStart,
+      "leagues/leagues:setMaxTeams": convex.setMaxTeams,
+      "leagues/leagues:nameCoCommissioner": convex.nameCoCommissioner,
     },
   }),
 );
@@ -172,4 +186,36 @@ test("setting the draft's start calls draft/draftStart:setStart, and resolves wi
   await refusesInItsOwnWords({ fake: convex.setStart, change: () => seam().setDraftStart(A_LEAGUE_ID, startsAt, null), words: draftStartRefusals.notAhead });
 
   await failsPlainly({ fake: convex.setStart, change: () => seam().setDraftStart(A_LEAGUE_ID, startsAt, null), doing: "Setting the draft's start", words: draftStartFailedWords });
+});
+
+test("S01.10: the League tab's runners are read from leagues/leagueRunners:runners", () => {
+  convex.runners.mockReturnValue(RUNNERS);
+
+  expect(renderHook(() => useLiveLeagueSettings().useRunners(A_LEAGUE_ID)).result.current).toBe(RUNNERS);
+  expect(convex.runners).toHaveBeenLastCalledWith({ leagueId: A_LEAGUE_ID });
+});
+
+test("S01.10: setting most teams calls leagues/leagues:setMaxTeams, and resolves with null, the server's refusal, or the failure said plainly", async () => {
+  convex.setMaxTeams.mockResolvedValueOnce(null);
+  expect(await seam().setMaxTeams(A_LEAGUE_ID, 6)).toBeNull();
+  expect(convex.setMaxTeams).toHaveBeenCalledExactlyOnceWith({ leagueId: A_LEAGUE_ID, maxTeams: 6 });
+
+  await refusesInItsOwnWords({ fake: convex.setMaxTeams, change: () => seam().setMaxTeams(A_LEAGUE_ID, 30), words: refusals.maxOutOfRange });
+
+  await failsPlainly({ fake: convex.setMaxTeams, change: () => seam().setMaxTeams(A_LEAGUE_ID, 6), doing: "Setting the most teams", words: maxTeamsFailedWords });
+});
+
+test("S01.10: naming the co-commissioner calls leagues/leagues:nameCoCommissioner, and resolves with null, the server's refusal, or the failure said plainly", async () => {
+  convex.nameCoCommissioner.mockResolvedValueOnce(null);
+  expect(await seam().nameCoCommissioner(A_LEAGUE_ID, null)).toBeNull();
+  expect(convex.nameCoCommissioner).toHaveBeenCalledExactlyOnceWith({ leagueId: A_LEAGUE_ID, email: null });
+
+  await refusesInItsOwnWords({ fake: convex.nameCoCommissioner, change: () => seam().nameCoCommissioner(A_LEAGUE_ID, "sam@example.com"), words: refusals.notNamer });
+
+  await failsPlainly({
+    fake: convex.nameCoCommissioner,
+    change: () => seam().nameCoCommissioner(A_LEAGUE_ID, "sam@example.com"),
+    doing: "Naming the co-commissioner",
+    words: coCommissionerFailedWords,
+  });
 });
