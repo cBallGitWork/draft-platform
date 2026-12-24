@@ -193,16 +193,16 @@ describe("the season's stats", () => {
 
 describe("the form", () => {
   test("is his points in each of the league's begun gameweeks, oldest first, '—' where none is priced", async () => {
-    expect((await rowOf(SAKA.code)).form).toEqual([sakaGw1(), 0]);
+    expect((await rowOf(SAKA.code)).form).toEqual([sakaGw1(), sakaGw2()]);
     expect((await rowOf(RAYA.code)).form).toEqual([null, null]);
   });
 });
 
 describe("the points", () => {
-  test("for the season are his total, every match at his main position; for the last gameweek, nothing for one he stayed benched (#628)", async () => {
+  test("for the season are his total, every match at his main position; for the last gameweek, what he scored though he stayed benched (S12.49, #628)", async () => {
     expect(sakaGw1()).not.toBe(priced(SAKA_GW1, ["W"], null));
     expect(sakaGw2()).toBeGreaterThan(0);
-    expect(await rowOf(SAKA.code)).toMatchObject({ seasonPoints: sakaSeason(), lastGameweekPoints: 0 });
+    expect(await rowOf(SAKA.code)).toMatchObject({ seasonPoints: sakaSeason(), lastGameweekPoints: sakaGw2() });
     expect((await read()).lastGameweek).toBe(2);
   });
 
@@ -230,7 +230,7 @@ describe("the points", () => {
     const overridden = 12.5;
     expect(sakaGw1()).not.toBe(overridden);
     await overrides(SAKA.code, GW1, overridden);
-    expect(await rowOf(SAKA.code)).toMatchObject({ seasonPoints: sakaSeason(overridden), lastGameweekPoints: 0 });
+    expect(await rowOf(SAKA.code)).toMatchObject({ seasonPoints: sakaSeason(overridden), lastGameweekPoints: sakaGw2() });
   });
 
   test("take an override of a match whose whole record hasn't arrived", async () => {
@@ -238,13 +238,13 @@ describe("the points", () => {
       await ctx.db.insert("playerMatchStats", completeRecord(PALMER.code, GW2.code, { minutes: 90, goals_scored: 1 }, { arrived: false }));
     });
     await overrides(PALMER.code, GW2, 4);
-    // Priced now, so no longer '—'; he wasn't in the lineup, so his team got nothing from it.
-    expect(await rowOf(PALMER.code)).toMatchObject({ seasonPoints: 4, lastGameweekPoints: 0 });
+    // Priced now, so no longer '—', and shown though he wasn't in the lineup (S12.49).
+    expect(await rowOf(PALMER.code)).toMatchObject({ seasonPoints: 4, lastGameweekPoints: 4 });
   });
 
   test("leave another league's override out", async () => {
     await overrides(SAKA.code, GW1, 12.5, await adminCreatesLeague(t));
-    expect(await rowOf(SAKA.code)).toMatchObject({ seasonPoints: sakaSeason(), lastGameweekPoints: 0 });
+    expect(await rowOf(SAKA.code)).toMatchObject({ seasonPoints: sakaSeason(), lastGameweekPoints: sakaGw2() });
   });
 });
 

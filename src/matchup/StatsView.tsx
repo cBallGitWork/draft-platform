@@ -212,7 +212,8 @@ function ManRow({ man, stats, instructed, picking }: { man: TileMan; stats: read
           {instructed && <td className={`${cellClassOf(false)} ${figure}`}>{blankAtNothing(instructions, signedWords)}</td>}
         </>
       ) : (
-        <td className={cellClassOf(true)}>
+        // A long line runs on to a second, so it never slides under his points.
+        <td className={`${cellClassOf(true)} whitespace-normal`}>
           {how.map(({ words, points }) => (
             <Fragment key={words}>
               {words}
