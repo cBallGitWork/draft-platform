@@ -8,18 +8,23 @@ import { describe, expect, it } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { TRADES_PATH } from "../../../src/frame/menu";
 import { CLOSED_FIRST } from "../../../src/trades/ClosedOffers";
+import type { FinishedTrade } from "../../../src/trades/seam";
 import {
   CLOSED_TITLE,
   closedTableLabel,
   closedWhyWords,
   dateWords,
+  FINISHED_TITLE,
+  finishedTableLabel,
   noClosedWords,
+  noFinishedWords,
   olderWords,
   thisSeasonWords,
 } from "../../../src/trades/words";
 import { manager, openApp } from "../../support/src/shell.harness";
 import {
   closedOffer,
+  finishedTrade,
   MY_TEAM,
   quietTrades,
   THEIR_TEAM,
@@ -77,5 +82,41 @@ describe("closed offers", () => {
     await userEvent.click(screen.getByRole("button", { name: olderWords }));
     expect(within(table).getAllByRole("row")).toHaveLength(many.length + 1);
     expect(screen.queryByRole("button", { name: olderWords })).toBeNull();
+  });
+});
+
+describe("finished trades", () => {
+  const openFinished = (...finished: FinishedTrade[]) =>
+    openApp(TRADES_PATH, manager, { trades: { view: { ...quietTrades, finished } } });
+
+  it("says so when none went through this season (S08.43)", async () => {
+    openFinished();
+    const panel = await screen.findByRole("region", { name: new RegExp(FINISHED_TITLE) });
+    expect(panel.textContent).toContain(thisSeasonWords);
+    expect(panel.textContent).toContain(noFinishedWords);
+  });
+
+  it("lists each from the manager's side, newest first as sent: who with, what he got and gave, and when (S08.43)", async () => {
+    const newer = finishedTrade({
+      eventId: "event-2" as Id<"leagueEvents">,
+      fromTeamId: MY_TEAM,
+      fromTeamName: "Team 1",
+      toTeamId: THEIR_TEAM,
+      toTeamName: "Team 3",
+      gives: [], // nobody from Team 1
+      at: Date.parse("2026-11-20T12:00:00Z"),
+    });
+    openFinished(newer, finishedTrade());
+    const table = await screen.findByRole("table", { name: finishedTableLabel });
+    const [first, second] = within(table).getAllByRole("row").slice(1);
+    expect(within(first).getByRole("rowheader").textContent).toBe("Team 3");
+    const firstCells = within(first).getAllByRole("cell").map((cell) => cell.textContent);
+    expect(firstCells[0]).toContain("Saka");
+    expect(firstCells[2]).toBe(dateWords(newer.at));
+    const cells = within(second).getAllByRole("cell").map((cell) => cell.textContent);
+    expect(within(second).getByRole("rowheader").textContent).toBe("Team 2");
+    expect(cells[0]).toContain("Palmer");
+    expect(cells[1]).toContain("Saka");
+    expect(cells[2]).toBe(dateWords(finishedTrade().at));
   });
 });

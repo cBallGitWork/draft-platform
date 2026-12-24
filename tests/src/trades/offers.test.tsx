@@ -1,6 +1,6 @@
 // Trades' Offers tab (#383; docs/design/approved/trades): reached from the menu; the manager's
 // offers grouped To you, From you and In review; the selected one's panel with what he can do:
-// Accept, Counter and Reject (behind a confirm) an offer to him, Withdraw his own, nothing once it
+// Accept and Reject (each behind a confirm) and Counter an offer to him, Withdraw his own, nothing once it
 // is in review; a limit his squad would break warns, and trades shut say why.
 
 import { screen, within } from "@testing-library/react";
@@ -16,6 +16,7 @@ import { noFigureWords } from "../../../src/shared/words";
 import { closesAfterLastMatchWords } from "../../../src/shared/trade/words";
 import {
   acceptWords,
+  acceptYesWords,
   counterWords,
   groupWords,
   noOffersWords,
@@ -174,6 +175,7 @@ describe("an offer to you", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: acceptWords }),
     );
+    await userEvent.click(screen.getByRole("button", { name: acceptYesWords }));
     expect(app.trades.accept).toHaveBeenCalledWith(league.leagueId, "offer-1");
     expect((await screen.findByRole("alert")).textContent).toBe(
       "The league's trade deadline has passed.",
