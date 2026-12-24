@@ -60,7 +60,7 @@ export const locksShort = (closesAt: number | null, now: number) => (closesAt ==
 export const locksLong = (closesAt: number | null, now: number) => {
   if (closesAt === null) return "Still playing. It locks after full-time if you don't settle it.";
   if (closesAt <= now) return `Locked. The ${rulesPick} stands in every league.`;
-  return `Locks ${withinADay(closesAt, now) ? `at ${timeOfDayWords(closesAt)}` : whenWords(closesAt)}. After that, the ${rulesPick} stands in every league.`;
+  return `Locks ${withinADay(closesAt, now) ? `at ${timeOfDayWords(closesAt)}` : whenWords(closesAt)} if you don't. The pick then stands in every league.`;
 };
 
 export const commentaryTitle = "Around the goal, from Sportmonks";
