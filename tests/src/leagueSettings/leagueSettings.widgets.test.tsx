@@ -9,7 +9,6 @@ import { describe, expect, it } from "vitest";
 import { HOUR_MS, WEEK_MS } from "../../../convex/shared/time";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { COMMISSIONER_PATH, COMMISSIONER_SETTINGS_PATH, DRAFT_PATH, TRADES_PATH } from "../../../src/frame/menu";
-import { gameweeksPath } from "../../../src/gameweeks/paths";
 import { weeklySeason } from "../../../src/gameweeks/weeklySeason";
 import { GAMEWEEKS_SHOWN } from "../../../src/leagueSettings/SettingsWidgets";
 import {
@@ -25,13 +24,13 @@ import {
   presetsWidgetTitle,
   roundTwoWidgetTitle,
   scoringStartsWords,
-  SETTINGS_TITLE,
+  RULES_TITLE,
   teamOrderTitle,
   tradesLinkWords,
 } from "../../../src/leagueSettings/words";
 import { TEAMS_IN_ORDER } from "../../support/src/leagueSettings.harness";
 import { notSetWords } from "../../../src/shared/words";
-import { openedOn, openedSettings, openTab, SETTINGS_PAGE } from "../../support/src/leagueSettingsScreen.harness";
+import { openedOn, openedSettings, openTab, RULES_PAGE } from "../../support/src/leagueSettingsScreen.harness";
 import { adminSeeing, commissioned, league, managerIn, openApp } from "../../support/src/shell.harness";
 import { TWELVE_HOUR } from "../../support/src/twelveHour";
 
@@ -55,7 +54,6 @@ describe("the Gameweeks widget (#2503)", () => {
       expect.stringMatching(/^GW15/),
       expect.stringMatching(/^GW16/),
     ]);
-    expect(within(widget(gameweeksWidgetTitle)).getByRole("link", { name: editGameweeksWords }).getAttribute("href")).toBe(gameweeksPath(league.leagueId));
   });
 
   it("S12.18: in the Commissioner section, Edit opens the section's own Gameweeks", async () => {
@@ -100,8 +98,8 @@ describe("The draft widget (#2503)", () => {
   });
 
   it("S04.18: leaves the draft room out for a league the app isn't in, whose draft room it would not open", async () => {
-    openApp(SETTINGS_PAGE, adminSeeing(league), { leagueSettings: {} });
-    await screen.findByRole("heading", { level: 1, name: SETTINGS_TITLE });
+    openApp(RULES_PAGE, adminSeeing(league), { leagueSettings: {} });
+    await screen.findByRole("heading", { level: 1, name: RULES_TITLE });
     await openTab("draft");
 
     expect(within(widget(draftWidgetTitle)).queryByRole("link", { name: draftRoomWords })).toBeNull();

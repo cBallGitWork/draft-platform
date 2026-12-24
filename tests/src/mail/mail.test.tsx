@@ -10,7 +10,7 @@ import type { FlaggedStarter } from "../../../convex/home/yourGameweek";
 import type { LetterSummary } from "../../../convex/mail/mail";
 import { UNREAD_COUNTED } from "../../../convex/mail/mailLimits";
 import { MAIL_PATH, MY_TEAM_PATH, TRADES_PATH } from "../../../src/frame/menu";
-import { settingsPath } from "../../../src/leagueSettings/paths";
+import { rulesPath } from "../../../src/leagueSettings/paths";
 import { quietHome, quietYours } from "../../support/src/home.harness";
 import { mainMenuLabel } from "../../../src/frame/words";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
@@ -142,7 +142,7 @@ describe("the letters", () => {
       openApp(MAIL_PATH, reader, { letters });
       await lettersPanel();
       const settings = within(await openOne("Letter 2")).getByRole("link", { name: `${letterLinkWords.settings} ${foldedGlyph}` });
-      expect(settings.getAttribute("href")).toBe(settingsPath(league.leagueId));
+      expect(settings.getAttribute("href")).toBe(rulesPath(league.leagueId));
     }
     cleanup();
 

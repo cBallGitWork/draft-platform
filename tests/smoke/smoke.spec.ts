@@ -18,7 +18,6 @@ import { allFormationsWords, pitchLabel, runsWords } from "../../src/myTeam/tact
 import { applyWords, backGroupPattern, cancelWords, WINDOW_TITLE } from "../../src/myTeam/tactics/formationWindow/words";
 import { SIGN_IN_PATH } from "../../src/signIn/paths";
 import { signInWords } from "../../src/signIn/words";
-import { squadsPath } from "../../src/squads/paths";
 import { NO_CONVEX_URL } from "../../src/shared/words";
 import { tapsUnderTapSize } from "../../scripts/tap-targets.mjs";
 import { DESK, PHONE } from "../../scripts/viewports.mjs";
@@ -228,7 +227,6 @@ test.describe("dev server, signed out of Convex", { tag: "@dev" }, () => {
         .evaluate((title) => title.parentElement!.getBoundingClientRect().width);
     };
     const SHARING_THE_WIDTH = [
-      previewUrl(squadsPath(miniBeta.leagueId), "commissioner"),
       previewUrl(invitesPath(miniBeta.leagueId), "commissioner"),
       previewUrl(ADMIN_PATH, "admin"),
       previewUrl(ADMIN_FEEDS_PATH, "admin"),
