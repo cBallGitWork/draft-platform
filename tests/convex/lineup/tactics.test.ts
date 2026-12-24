@@ -81,7 +81,7 @@ describe("the lineup to set", () => {
     expect(after.kind === "open" && after.runs).toEqual(FIRST_RUNS);
   });
 
-  test("S05.80 sends each instruction's points the site's scoring set holds in the gameweek, none while it scores none", async () => {
+  test("S05.84 sends each instruction's points the site's scoring set holds in the gameweek, none while it scores none", async () => {
     const before = await tacticsAs(ANN);
     expect(before.kind === "open" && before.instructionPoints).toEqual([]);
     const scoring = { ...FIRST_SCORING, ownStats: [...FIRST_ROLE_OWN_STATS], instructions: [...FIRST_INSTRUCTION_SCORING] };
