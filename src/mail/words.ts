@@ -42,8 +42,11 @@ export function senderWords(sender: LetterSummary["sender"]): string {
       return leagueSenderWords;
   }
 }
-/** The open letter's plate: "From Kroos Control". */
-export const fromWords = (sender: string) => `From ${sender}`;
+/** The open letter's plate: "From Kroos Control", "From the league", "From your scout". */
+export function fromWords(sender: LetterSummary["sender"]): string {
+  const words = senderWords(sender);
+  return `From ${sender.by === "league" || sender.by === "scout" ? words.charAt(0).toLowerCase() + words.slice(1) : words}`;
+}
 /** The open letter's one link, its last line (S16.2; approved/mail, The one link). */
 export const openOfferWords = "Open the offer in Trades";
 

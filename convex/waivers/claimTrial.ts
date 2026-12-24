@@ -71,7 +71,7 @@ export async function tryClaim(ctx: MutationCtx, run: Run, claim: Doc<"waiverCla
   if (!(await run.positioned(claim.playerCode))) return { won: false, why: "noPosition" };
   if (claim.dropCode !== null && !squad.includes(claim.dropCode)) return { won: false, why: "dropGone" };
   if (claim.dropCode !== null && held.has(claim.dropCode)) return { won: false, why: "dropHeld" };
-  if (await joinBreaks(squad, claim.playerCode, claim.dropCode, limits)) return { won: false, why: "limits" };
+  if ((await joinBreaks(squad, claim.playerCode, claim.dropCode, limits)).length > 0) return { won: false, why: "limits" };
 
   claimable.delete(claim.playerCode);
   await ctx.db.delete("waiverPlayers", onWaivers._id);

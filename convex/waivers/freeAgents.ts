@@ -4,16 +4,18 @@ import { undraftedDueIn } from "../draft/draftRow";
 import { lineupAfterSigning } from "../lineup/signedIn";
 import { positionedIn } from "../positions/playerLines";
 import { recordEvent } from "../mail/letters";
+import { AREA_IN_WORDS } from "../lineup/pitchWords";
 import { rulesInForceNow } from "../rules/rulesHistory";
 import { managerOf, playerOrRefuse, refuse } from "../shared/leagueAccess";
 import { hasLeft } from "../shared/players";
 import { joinSquad } from "../squads/joinSquad";
+import type { JoinLimit } from "../squads/limitsCompare";
 import { placeOf } from "../squads/squadPlace";
 import { waiversOpenFor } from "./waiverLock";
 import { windowOpen } from "./waiverOrder";
 import { waiverRowOf } from "./onWaivers";
 import { dropAndTell } from "./waiverPlayers";
-import { joiningBreaksLimits } from "./joiningLimits";
+import { limitsJoiningBreaks } from "./joiningLimits";
 import { claimRefusals } from "./waiverClaims";
 import { undraftedHeldWords } from "./undraftedWords";
 import { placeToDrop } from "./waivers";
@@ -23,9 +25,22 @@ import { placeToDrop } from "./waivers";
 // full squad he names who goes, and both happen at once, "like a trade with the waiver bin": the
 // player he drops goes on waivers, or straight back to the free agents under the churn rule, and a
 // man signed for a starter takes his slot if he can play it (`S05.76`). A pickup that would break
-// the squad's limits is refused, as a claim is at the run. The league gets a Mail letter for each.
+// the squad's limits is refused, as a claim is at the run, naming the limit. The league gets a Mail letter for each.
 // One with no position yet can't be picked up (`S08.36`), nor anyone
 // while the draft's undrafted are still to go on waivers (`S08.38`).
+
+/** Which of the squad's limits signing him would break. Only the man dropped for him can leave an
+ *  area short. */
+function limitWords(name: string, broken: JoinLimit): string {
+  switch (broken.kind) {
+    case "overMaximum":
+      return `Your squad is full. Drop someone to sign ${name}.`;
+    case "overClubMaximum":
+      return `Signing ${name} would give you ${broken.players} from ${broken.clubShortName}. The league allows ${broken.maximum} from one club.`;
+    case "underAreaMinimum":
+      return `That drop would leave you with ${broken.players || "nobody"} ${AREA_IN_WORDS[broken.area]}. The league needs at least ${broken.minimum}.`;
+  }
+}
 
 export const pickUpRefusals = {
   notDrafted: claimRefusals.notDrafted,
@@ -34,7 +49,7 @@ export const pickUpRefusals = {
   notFreeAgent: (name: string) => `${name} isn't a free agent.`,
   playerGone: claimRefusals.playerGone,
   noPosition: claimRefusals.noPosition,
-  limits: (name: string) => `Picking up ${name} would break your squad's limits.`,
+  limits: limitWords,
 };
 
 /** The manager picks up a free agent, `dropCode` going for him at once, or nobody when null. */
@@ -55,7 +70,8 @@ export const pickUp = mutation({
     const dropPlayer = dropCode === null ? null : (await playerOrRefuse(ctx, dropCode));
     const dropPlace = dropPlayer === null ? null : await placeToDrop(ctx, leagueId, team._id, dropPlayer);
     const squadRules = (await rulesInForceNow(ctx, leagueId)).squad;
-    if (await joiningBreaksLimits(ctx, leagueId, team._id, playerCode, dropCode, squadRules)) refuse(pickUpRefusals.limits(player.name));
+    const [broken] = await limitsJoiningBreaks(ctx, leagueId, team._id, playerCode, dropCode, squadRules);
+    if (broken !== undefined) refuse(pickUpRefusals.limits(player.name, broken));
 
     const onTeam = { teamId: team._id, teamName: team.name };
     let dropped = null;

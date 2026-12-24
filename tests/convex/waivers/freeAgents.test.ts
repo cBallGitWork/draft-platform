@@ -6,11 +6,11 @@ import { undraftedHeldWords } from "../../../convex/waivers/undraftedWords";
 import { WAIVER_MS } from "../../../convex/waivers/waiverLimits";
 import { dropRefusals } from "../../../convex/waivers/waivers";
 import { playerLeaves } from "../../support/convex/draftLists.harness";
-import { changeEveryRules, setUsed } from "../../support/convex/leagueRules.harness";
+import { changeEveryRules, NO_AREA_MINIMUMS, setUsed } from "../../support/convex/leagueRules.harness";
 import { withSquadMaximum } from "../../../convex/rules/squadMaximums";
 import { actingAs, eventsIn, ANN, BOB, CAT, TEAM_1, TEAM_2 } from "../../support/convex/leagues.harness";
 import { displayNameOf } from "../../../convex/mail/letterWords";
-import { nameOf, passNextDeadline, SQUAD, SQUAD_CLUB } from "../../support/convex/lineupSquad.harness";
+import { FOUR_FOUR_TWO, nameOf, passNextDeadline, SQUAD, SQUAD_CLUB } from "../../support/convex/lineupSquad.harness";
 import { held, syncRun } from "../../support/convex/seasonSync.harness";
 import { recordedOpening } from "../../support/recorded/season.payloads";
 import { expectRefused } from "../../support/convex/test.harness";
@@ -150,8 +150,20 @@ describe("in the window", () => {
 
   test("a pickup that would break the squad's limits is refused", async () => {
     await annsSquadFull();
-    await expectRefused(pickUp(ANN, SAKA), pickUpRefusals.limits(nameOf(SAKA)));
+    await expectRefused(pickUp(ANN, SAKA), `Your squad is full. Drop someone to sign ${nameOf(SAKA)}.`);
     expect(await w.squadCodes(w.annsTeam)).not.toContain(SAKA);
+  });
+
+  test("a pickup refused on a club's or an area's limit says which, and how many it would leave", async () => {
+    const keeper = FOUR_FOUR_TWO.starters.find(({ area }) => area === "goalkeeper")!.playerCode;
+    const needs = (minimums: Partial<typeof NO_AREA_MINIMUMS>) =>
+      changeEveryRules(w.t, w.leagueId, (rules) => ({ ...rules, squad: { ...rules.squad, minimumByArea: { ...NO_AREA_MINIMUMS, ...minimums } } }));
+    await needs({ goalkeeper: 1 });
+    await expectRefused(pickUp(ANN, SAKA, keeper), `That drop would leave you with nobody in goal. The league needs at least 1.`); // one-home-ok: pins the exact words a manager reads
+
+    const fromOneClub = SQUAD.length;
+    await changeEveryRules(w.t, w.leagueId, (rules) => ({ ...rules, squad: { ...rules.squad, minimumByArea: null, maxPerClub: fromOneClub } }));
+    await expectRefused(pickUp(ANN, SAKA), `Signing ${nameOf(SAKA)} would give you ${fromOneClub + 1} from ${SQUAD_CLUB.shortName}. The league allows ${fromOneClub} from one club.`);
   });
 
   test("a free agent picked up and dropped before the next deadline is a free agent again (the churn rule)", async () => {

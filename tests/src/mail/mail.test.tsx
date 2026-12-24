@@ -106,7 +106,7 @@ describe("the letters", () => {
     openApp(MAIL_PATH, manager, { letters: mailLetters });
     await lettersPanel();
     await userEvent.click(letterButton("Letter 3"));
-    const open = screen.getByRole("region", { name: new RegExp(`^${letterKindWords.commissioner}:\\s*${fromWords("commish, the commissioner")}$`) });
+    const open = screen.getByRole("region", { name: new RegExp(`^${letterKindWords.commissioner}:\\s*${fromWords(mailLetters.find(({ subject }) => subject === "Letter 3")!.sender)}$`) });
     expect(within(open).getByRole("heading", { level: 3 }).textContent).toBe("Letter 3");
     expect(within(open).getByText("The text of letter 3.")).toBeTruthy();
     expect(within(open).getByText("Tue 13 Oct, 1pm")).toBeTruthy();
@@ -121,7 +121,7 @@ describe("the letters", () => {
     expect(letterButton("Letter 1").textContent).toBe(`${leagueSenderWords}Letter 1${letterTime(mailLetter(1, true).at)}`);
 
     await userEvent.click(letterButton("Letter 1"));
-    expect(screen.getByRole("region", { name: fromWords(leagueSenderWords) })).toBeTruthy();
+    expect(screen.getByRole("region", { name: fromWords({ by: "league" }) })).toBeTruthy();
   });
 
   it("the open one ends with its one link, to where it shows; a league's settings for everyone in it (S16.2, S16.10, S03.12)", async () => {
