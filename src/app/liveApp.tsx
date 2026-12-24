@@ -212,7 +212,7 @@ function LiveShell({ linkCode }: { linkCode: string | null }) {
   return (
     <ClubColoursProvider held={clubColours}>
       {lineupDueWatch}
-      <ShellApp session={session} auth={auth} leagues={leagues} mail={mail} joining={joining} topBar={topBar} gameweeks={liveGameweeks} squads={squads} scoring={scoring} leagueSettings={leagueSettings} table={liveTable} scouting={liveScouting} playerCard={livePlayerCard} home={liveHome} myTeam={liveMyTeam} matchup={liveMatchup} premierLeague={liveCompetition} admin={admin} feedback={feedback} patches={patches} draft={liveDraft} trades={liveTrades} guide={liveGuide} />
+      <ShellApp session={session} auth={auth} leagues={leagues} mail={mail} joining={joining} topBar={topBar} gameweeks={liveGameweeks} squads={squads} scoring={scoring} leagueSettings={leagueSettings} table={liveTable} scouting={liveScouting} playerCard={livePlayerCard} home={liveHome} myTeam={liveMyTeam} matchup={liveMatchup} competition={liveCompetition} admin={admin} feedback={feedback} patches={patches} draft={liveDraft} trades={liveTrades} guide={liveGuide} />
     </ClubColoursProvider>
   );
 }

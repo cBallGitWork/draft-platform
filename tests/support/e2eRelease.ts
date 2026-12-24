@@ -63,6 +63,9 @@ function passThrough(ws: WebSocketRoute, old: () => boolean, mutations: string[]
   };
 }
 
+/** The app's socket to Convex. */
+export const SYNC_SOCKET = /\/api\/[^/]+\/sync$/;
+
 /** A faked release on `page`; call before the page first opens the app. */
 export async function fakeRelease(page: Page) {
   let oldCode = false;
@@ -72,7 +75,7 @@ export async function fakeRelease(page: Page) {
   page.on("request", (request) => {
     if (request.isNavigationRequest() && request.frame() === page.mainFrame()) oldCode = false;
   });
-  await page.routeWebSocket(/\/api\/[^/]+\/sync$/, (ws) => {
+  await page.routeWebSocket(SYNC_SOCKET, (ws) => {
     sayReleased = passThrough(ws, () => oldCode, mutations); // the page's newest connection
   });
 

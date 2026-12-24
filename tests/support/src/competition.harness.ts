@@ -31,7 +31,7 @@ export const plMatch = (
 /** What the fake server holds: how many gameweeks the season has (PL_GAMEWEEKS unless said), each
  *  gameweek's first kickoff, and each gameweek's matches (none for a gameweek not named); `loading`
  *  keeps both on their way. */
-export type PremierLeagueData = {
+export type CompetitionData = {
   seasonGameweeks?: number;
   firstKickoffs?: FirstKickoff[];
   matches?: Record<number, GameweekMatch[]>;
@@ -49,7 +49,7 @@ export type PremierLeagueData = {
 
 /** The fake seam, whose matches and table a test can change as a live query would (`send`,
  *  `sendStandings`): each screen reading them draws again. */
-export function fakePremierLeague({ seasonGameweeks = PL_GAMEWEEKS, firstKickoffs = [], matches = {}, standings = NO_STANDINGS, match = null, club = null, squad = null, loading = false, markRefusal = null }: PremierLeagueData = {}) {
+export function fakeCompetition({ seasonGameweeks = PL_GAMEWEEKS, firstKickoffs = [], matches = {}, standings = NO_STANDINGS, match = null, club = null, squad = null, loading = false, markRefusal = null }: CompetitionData = {}) {
   const held = serverStore<Record<number, GameweekMatch[] | undefined>>({ ...matches });
   const heldStandings = serverStore(standings);
   const markAbandoned = vi.fn<ReturnType<CompetitionSeam["useAbandonedMark"]>>(() => Promise.resolve(markRefusal));

@@ -10,7 +10,7 @@ import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
 import { holdMatch, T0 } from "../../support/convex/feeds.harness";
 import { freshConvex, pendingJobs } from "../../support/convex/test.harness";
-import { RULE_RUNS } from "../../support/ruleRuns";
+import { MODEL_RUNS } from "../../support/ruleRuns";
 
 /** holdMatch's gameweek. */
 const HELD_GAMEWEEK = 8;
@@ -43,6 +43,6 @@ test("S05.54: a gameweek's locks falling due together, run in any order, lock ev
       expect(finals).toEqual([HELD_GAMEWEEK]);
       expect(await pendingJobs(t, internal.table.finalScores.storeEveryLeague)).toHaveLength(1);
     }),
-    RULE_RUNS,
+    MODEL_RUNS, // each run builds a server of its own, about half a megabyte kept: 10,000 of them ran the night out of memory
   );
 });

@@ -136,7 +136,7 @@ const standings = {
   liveGameweek: CURRENT,
 };
 
-export const previewPremierLeague: CompetitionSeam = {
+export const previewCompetition: CompetitionSeam = {
   useGameweeks: () => ({ seasonGameweeks: previewSeasonGameweeks, firstKickoffs }),
   useGameweekMatches: (gameweek) => matches.get(gameweek) ?? [],
   // Each fixture opens its own page; the recorded match (matchPreview.ts) opens by its own code.

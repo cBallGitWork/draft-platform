@@ -4,7 +4,7 @@ Feature 12 of [SPEC.md](../SPEC.md). Only Craig's answers, from `/grill screens`
 The look's exact values are in [docs/design/plate.md](../docs/design/plate.md).
 
 **Contents:** [The frame](#the-frame) · [The look: Plate](#the-look-plate) · [Club colours](#club-colours) ·
-[Data in mock-ups](#data-in-mock-ups) · [Times](#times)
+[Fixture difficulty](#fixture-difficulty) · [Data in mock-ups](#data-in-mock-ups) · [Times](#times)
 
 ## The frame
 
@@ -178,7 +178,9 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
   - On Transactions, a bid's Pts is the man's points over the last 6 finished gameweeks, said in its title
     (Craig, 10 Nov 2026, on the Transactions picture: "Keep as Pts"). `S12.48`
   - **Transactions**: the team's claims, drops, trades and commissioner assignments, newest first,
-    from the same events Mail files. `S12.5`
+    from the same events Mail files. A draft pick reads "drafted"; "assigned" is only the
+    commissioner's hand moves (Craig, 8 Dec 2026, review-gaps grill: "yes" to Claude's
+    recommendation). `S12.5`
 - **The player card** is its own page, with Back, opened from any player's name anywhere (25 Oct
   2026). It holds:
   - his portrait: Sportmonks' photo of him, and his club's shirt as the site draws it where
@@ -291,6 +293,27 @@ From the look grill (Craig, 18 Nov 2026).
   defence, midfield, attack), as the pitch's chips do (Craig, 18 Nov 2026). `S12.29`
 - A player with several positions shows each code in its own area's colour ("DM CM") (Craig,
   18 Nov 2026: "Each code its own colour"). `S12.30`
+
+## Fixture difficulty
+
+How hard a club is to play, shown as a filled cell (`docs/design/plate.md`). From the difficulty and
+portraits grill (8 Dec 2026) and Craig's answers on #3052 (9 and 10 Dec 2026).
+
+- Each club has one difficulty, the same for every match against it, never worked out match by
+  match: "needs to be a league wide thing, not match by mathc, simpler" (Craig, 8 Dec 2026).
+  `S12.54`
+- It comes from the bookies' odds: once a month, each club's average chance of winning in the odds
+  on its matches that month. "use bookies odds or something, update every month or so" (Craig,
+  8 Dec 2026), then "yes" to reading the odds Sportmonks already sends. `S12.55`
+- It is a smooth scale from green (easy) to red (hard), not levels: a club's shade follows its own
+  chance, "just more than 5 options" (Craig, 10 Dec 2026). Clubs with the same chance get the same
+  shade, and a competition can have any number of clubs. `S12.56`
+- Home or away doesn't change it (Craig, 8 Dec 2026: "yes" to Claude's recommendation). `S12.57`
+- One difficulty per club for the whole site, never set per league (Craig, 8 Dec 2026: "yes" to
+  Claude's recommendation). `S12.58`
+- The admin can set a club's difficulty by hand, as he can any feed value (Craig's standing answer,
+  5 Nov 2026). `S12.59`
+- Before a month's odds exist the cell is the grey placeholder (Craig, 9 Dec 2026). `S12.60`
 
 ## Data in mock-ups
 

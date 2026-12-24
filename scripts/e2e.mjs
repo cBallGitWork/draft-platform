@@ -87,8 +87,8 @@ async function loadFootball(fake) {
 }
 
 /** Makes a league of bots and waits for its draft to end, so every bot has a squad and a lineup;
- *  says who they are. The run makes one before Playwright; a test whose deadline would lock the
- *  run's makes its own (tests/e2e/lineupWeek.e2e.spec.ts). */
+ *  says who they are. The run makes one before Playwright; a test may make one of its own, as one
+ *  whose deadline would lock the run's does (tests/e2e/lineupWeek.e2e.spec.ts). */
 export async function draftedLeague() {
   const drafted = JSON.parse(await convex(["run", "e2e/draftedLeague:seedDrafted"]));
   const until = Date.now() + DRAFT_WAIT_MS;

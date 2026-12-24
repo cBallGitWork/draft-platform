@@ -3,7 +3,7 @@ import { v, type Infer } from "convex/values";
 import { settingsChangeShape } from "../rules/leagueSettingsPart";
 import { teamColours } from "../shared/teamColours";
 import { signInReply } from "../signIn/signInReplies";
-import { competition } from "./football";
+import { competition } from "./footballData";
 import { joiningEvents } from "./joining";
 import { managerOfTeam, replaced } from "./people";
 import { squadEvents } from "./squads";
