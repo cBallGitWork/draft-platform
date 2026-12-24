@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from "react";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { keyOf, sameEntry } from "../../guide/paths";
-import { rowsOf, type Block, type FormationEntry, type Row } from "../../guide/rows";
+import { keyOf, rowsOf, sameEntry, type Block, type FormationEntry, type Row } from "../../guide/paths";
 import type { EntryKey, GuideEdits, GuideSeam, GuideSection } from "../../guide/seam";
 import { useChange } from "../../shared/useChange";
 import { ConfirmButton } from "../../ui/ConfirmButton";

@@ -5,8 +5,7 @@ import { LEAGUE_DESK, LEAGUE_DESK_MAIN } from "../leagues/LeagueLinks";
 import { foldedGlyph, openGlyph } from "../shared/controls/words";
 import { emptyGuideWords, loadingGuideWords } from "../shared/guideWords";
 import { Loading, PageSection, Panel, PanelNote } from "../ui/Panel";
-import { entryOf, GUIDE_PATH, guideSearchFor, keyOf, LEAGUE_PAGE_LINKS, sameEntry, type GuideSearch } from "./paths";
-import { rowsOf, type Block } from "./rows";
+import { entryOf, GUIDE_PATH, guideSearchFor, keyOf, LEAGUE_PAGE_LINKS, rowsOf, sameEntry, type Block, type GuideSearch } from "./paths";
 import type { EntryKey, GuideSection, GuideSeam } from "./seam";
 import {
   classicsFoldWords,

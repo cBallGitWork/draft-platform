@@ -21,6 +21,25 @@ export const keyOf = (entry: GuideSection["entries"][number]): EntryKey =>
 export const sameEntry = (a: EntryKey, b: EntryKey) =>
   "entryId" in a ? "entryId" in b && a.entryId === b.entryId : "formation" in b && a.formation.kind === b.formation.kind && a.formation.name === b.formation.name;
 
+type Entry = GuideSection["entries"][number];
+export type FormationEntry = Extract<Entry, { formation: unknown }>;
+/** A row a section lists, in the Guide and the admin's Guide tab: one of its own entries, or in
+ *  Tactics the Formations or Classic sides block, wherever the admin moved it among those (S23.21). */
+export type Row = { entry: Extract<Entry, { entryId: unknown }> } | { kind: FormationEntry["formation"]["kind"]; entries: FormationEntry[] };
+export type Block = Extract<Row, { kind: unknown }>;
+
+/** A section's rows in the list's order, each block's entries gathered under it. */
+export function rowsOf(entries: readonly Entry[]): Row[] {
+  const rows: Row[] = [];
+  for (const entry of entries) {
+    const last = rows.at(-1);
+    if ("entryId" in entry) rows.push({ entry });
+    else if (last !== undefined && "kind" in last && last.kind === entry.formation.kind) last.entries.push(entry);
+    else rows.push({ kind: entry.formation.kind, entries: [entry] });
+  }
+  return rows;
+}
+
 /** The Guide entries our own terms' hover help opens, by title (S23.11). Never one of the basics
  *  (S23.6). */
 export const TERM_ENTRIES = {
