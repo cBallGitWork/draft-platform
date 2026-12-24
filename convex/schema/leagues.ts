@@ -1,5 +1,6 @@
 import { defineTable } from "convex/server";
 import { v, type Infer } from "convex/values";
+import { settingsChangeShape } from "../rules/leagueSettingsPart";
 import { teamColours } from "../shared/teamColours";
 import { signInReply } from "../signIn/signInReplies";
 import { competition } from "./football";
@@ -141,13 +142,16 @@ export const leagueEvent = v.union(
   /** `changed` names the parts of LeagueRules that changed, such as "deadline". Events filed
    *  before the scoring became the site's (#354) may name "scoring" too, with `categories`, the
    *  scoring categories whose rules changed, by full name, and `wholePointsOnly`, its new value
-   *  when it was switched; both absent when they didn't change, and from events before #30. */
+   *  when it was switched; both absent when they didn't change, and from events before #30.
+   *  `was` and `now` are leagueSettingsPart.ts's `settingsChanged` (#3798), absent before it. */
   v.object({
     kind: v.literal("rulesChanged"),
     fromGameweek: v.number(),
     changed: v.array(v.string()),
     categories: v.optional(v.array(v.string())),
     wholePointsOnly: v.optional(v.boolean()),
+    was: v.optional(settingsChangeShape),
+    now: v.optional(settingsChangeShape),
   }),
   ...squadEvents,
   /** A commissioner's override of one player's points in one match (#32, spec/14): `from` is
