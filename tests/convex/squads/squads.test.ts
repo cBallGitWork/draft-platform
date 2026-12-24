@@ -90,7 +90,7 @@ test("each squad names its manager and its auto team, and whether its manager sw
 
 test("each squad gives its manager's display name, to anyone in the league, and the most players the rules let it hold (S25.12)", async () => {
   await setSquadRules({ size: { minimum: 11, maximum: 14 }, minimumByArea: null, maxPerClub: null });
-  await t.run((ctx) => ctx.db.insert("displayNames", { email: ANN, name: "Annie" }));
+  await (await actingAs(t, ANN)).mutation(api.signIn.displayName.change, { name: "Annie" });
   await (await actingAs(t, CAT)).mutation(api.leagues.teams.leave, { leagueId });
   const squads = await (await as(BOB)).squads();
   expect(squads.map(({ managerName, squadMaximum }) => [managerName, squadMaximum])).toEqual([
