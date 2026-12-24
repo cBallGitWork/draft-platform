@@ -79,6 +79,11 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:  # read only: the last three are for the other open pull requests and their `checks` results
+      contents: read
+      pull-requests: read
+      checks: read
+      statuses: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with:
@@ -119,6 +124,13 @@ jobs:
           tar -xzf "$tarball" actionlint
           shellcheck --version | sed -n 2p
           ./actionlint -color
+      # another open pull request giving the same ID to a different answer: last, so its result is as fresh as can be
+      - name: No other open pull request gives these spec IDs
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.number }}
+        run: node scripts/spec-ids-open.mjs "$PR"
 
   # `npm test`, split across runners: vitest's own shards, so every test file runs in exactly one of them
   unit:
