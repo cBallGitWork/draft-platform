@@ -37,7 +37,7 @@ function Leagues({ seam }: { seam: AdminSeam }) {
   const open = leagues.find(({ leagueId }) => leagueId === picked) ?? leagues[0];
   return (
     <>
-      <LeaguesPanel leagues={leagues} more={found.more} open={open} pick={pick} seam={seam.testLeague} />
+      <LeaguesPanel leagues={leagues} more={found.more} bots={withBots === undefined ? "loading" : withBots.more ? "more" : "all"} open={open} pick={pick} seam={seam.testLeague} />
       {open !== undefined && <PickedLeague key={open.leagueId} league={open} seam={seam} />}
     </>
   );

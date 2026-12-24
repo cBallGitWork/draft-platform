@@ -47,6 +47,7 @@ const edits = {
   removeEntry: nothingSaved,
   moveEntry: nothingSaved,
   moveFormationEntry: nothingSaved,
+  moveFormationBlock: nothingSaved,
   addSection: nothingSaved,
   renameSection: nothingSaved,
   removeSection: nothingSaved,

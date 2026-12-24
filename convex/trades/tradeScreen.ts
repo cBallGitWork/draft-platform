@@ -9,6 +9,7 @@ import { squadMaximumOf } from "../rules/squadMaximums";
 import { managerOf, teamsOf } from "../shared/leagueAccess";
 import { clubsByCode } from "../shared/players";
 import { closedOffer, closedOffersOf, type ClosedOffer } from "./closedOffers";
+import { finishedTrade, finishedTradesOf, type FinishedTrade } from "./finishedTrades";
 import { namedPicks, tradedPlayer, tradedShown, type TradedPlayer } from "./tradedPlayers";
 import { tradesShutReason } from "./tradeShutWords";
 import { squadCodes } from "../squads/squadPlace";
@@ -28,7 +29,7 @@ import { tradePick } from "../schema";
 // from, a player held in a trade under review marked, and one with no position yet left off
 // (`S08.37`). The teams, the offers and what moves with the clock are built in tradeScreenParts.ts.
 
-export type { ClosedOffer, TradedPlayer };
+export type { ClosedOffer, FinishedTrade, TradedPlayer };
 
 export type { Reviewer };
 
@@ -93,6 +94,8 @@ const heldTrades = v.object({
   offers: v.array(heldOffer),
   /** Those that ended this season without going through, newest first (closedOffers.ts). */
   closed: v.array(closedOffer),
+  /** Those that went through this season, newest first (finishedTrades.ts, `S08.43`). */
+  finished: v.array(finishedTrade),
   /** The league's deadlines (null where none is known), to tell the latest gameweek begun at a minute. */
   gameweeks: v.array(gameweekDeadline),
   /** For each latest gameweek begun a minute of the hour can see (tradesAt.ts's `begunInHour`): why
@@ -144,6 +147,7 @@ export const ofMyTeam = query({
     const myOffers = offers.filter((offer) => isInTrade(offer, mine._id));
     const shownOffers = await offersShown(ctx, mine, teams, myOffers, { myCodes, myLimitsNow, limitsBroken, positionsOf, clubOf });
     const phases = await phasesShown(ctx, league, teams, myOffers, deadlines, hour);
+    const shown = (code: number) => tradedShown(ctx, code, positionsOf, clubOf);
 
     return {
       myTeamId: mine._id,
@@ -151,9 +155,8 @@ export const ofMyTeam = query({
       teams: shownTeams,
       offers: shownOffers,
       // A season begins on an hour's start (time.ts's `seasonStartAt`), so the hour's is its minutes'.
-      closed: await closedOffersOf(ctx, mine._id, teams, hour, (code) =>
-        tradedShown(ctx, code, positionsOf, clubOf),
-      ),
+      closed: await closedOffersOf(ctx, mine._id, teams, hour, shown),
+      finished: await finishedTradesOf(ctx, mine._id, hour, shown),
       gameweeks: [...deadlines].map(([gameweek, deadline]) => ({ gameweek, deadline })),
       phases,
     };

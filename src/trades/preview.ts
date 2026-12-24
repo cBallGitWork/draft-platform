@@ -14,6 +14,7 @@ import { previewDone, proLeague } from "../shared/preview";
 import { previewIdOf } from "../shared/previewDraw";
 import type {
   ClosedOffer,
+  FinishedTrade,
   ScreenOffer,
   ScreenTeam,
   TradedPlayer,
@@ -108,6 +109,19 @@ const closedOffer = (
   why,
 });
 
+/** The manager's one trade done this season: Murillo in from the fourth team, one of theirs out. */
+const finishedTrade: FinishedTrade = {
+  eventId: "preview-finished-1" as Id<"leagueEvents">,
+  fromTeamId: previewIdOf(ME),
+  fromTeamName: ME,
+  toTeamId: previewIdOf(FOURTH),
+  toTeamName: FOURTH,
+  gives: [fourths.find((player) => player !== WELBECK)!],
+  gets: [MURILLO],
+  picks: null,
+  at: now - 9 * DAY_MS,
+};
+
 const view: TradesView = {
   myTeamId: previewIdOf(ME),
   shut: null,
@@ -130,6 +144,7 @@ const view: TradesView = {
     closedOffer("preview-closed-2", FOURTH, ME, [WELBECK], [MURILLO], "rejected", 4),
     closedOffer("preview-closed-3", ME, RIVAL, [ROGERS], [GYOKERES], "withdrawn", 5),
   ],
+  finished: [finishedTrade],
 };
 
 /** A trade between two other teams, in review under a commissioner veto: the manager's to block. */

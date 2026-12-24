@@ -3,7 +3,7 @@ import { api } from "../../../convex/_generated/api";
 import type { Lineup, LineupMode, PlayerPositions } from "../../../convex/lineup/lineup";
 import { lineupInGameweek } from "../../../convex/lineup/lineups";
 import { heldCell } from "../../../convex/lineup/pitch";
-import { withSigningsIn, withTradeIn, type SigningPlayers } from "../../../convex/lineup/signedIn";
+import { withDropIn, withSigningsIn, withTradeIn, type SigningPlayers } from "../../../convex/lineup/signedIn";
 import type { Position } from "../../../convex/positions/positionTables";
 import type { Line } from "../../../convex/shared/lineNames";
 import { lineLimitsOf } from "../../../convex/rules/firstRules";
@@ -102,6 +102,40 @@ describe("in a league", () => {
 
     expect(await annsLineup()).toEqual(locked);
     expect(withoutRoles((await annsLineup(NEXT + 1)).starters)).toEqual(swappedIn(SAKA, centreMid.playerCode));
+  });
+
+  test("S05.79 a starter dropped with nobody signed for him hands his slot to the first sub at once", async () => {
+    await w.drop(ANN, centreMid.playerCode);
+
+    const lineup = await annsLineup();
+    expect(withoutRoles(lineup.starters)).toEqual(swappedIn(firstSub, centreMid.playerCode));
+    expect(lineup).toMatchObject({ bench: FOUR_FOUR_TWO.bench.slice(1), vacated: [] });
+  });
+
+  test("S05.79 a starter dropped when no sub can come in legally leaves his slot empty", async () => {
+    // Nobody on Ann's bench keeps goal.
+    await w.drop(ANN, keeper.playerCode);
+
+    const lineup = await annsLineup();
+    expect(lineup.bench).toEqual(FOUR_FOUR_TWO.bench);
+    expect(lineup.vacated.map(({ playerCode }) => playerCode)).toEqual([keeper.playerCode]);
+  });
+
+  test("S05.79 a bench man dropped changes nothing in the eleven", async () => {
+    await w.drop(ANN, ANNS_FIRST_DROP);
+
+    const lineup = await annsLineup();
+    expect(withoutRoles(lineup.starters)).toEqual(withoutRoles(FOUR_FOUR_TWO.starters));
+    expect(lineup.bench).toEqual(FOUR_FOUR_TWO.bench.filter((code) => code !== ANNS_FIRST_DROP));
+  });
+
+  test("S05.79 a starter dropped once a gameweek has begun leaves its locked eleven alone and hands his slot on from the next", async () => {
+    await w.gameweekEnds(NEXT);
+    const locked = await annsLineup();
+    await w.drop(ANN, centreMid.playerCode);
+
+    expect(await annsLineup()).toEqual(locked);
+    expect(withoutRoles((await annsLineup(NEXT + 1)).starters)).toEqual(swappedIn(firstSub, centreMid.playerCode));
   });
 });
 
@@ -211,5 +245,16 @@ describe("the swap alone", () => {
       expect(withoutRoles(lineup!.starters)).toEqual(swappedIn(secondSub, striker.playerCode));
       expect(lineup!.bench).toEqual(FOUR_FOUR_TWO.bench.filter((code) => code !== secondSub));
     }
+  });
+
+  test("S05.79 in a classic league a starter dropped hands his slot to the first sub in bench order who keeps the limits", () => {
+    // The first sub is a second keeper, over GK's limit.
+    const lineup = withDropIn(ELEVEN, striker.playerCode, classic(null, ["GK", "CM"]));
+    expect(withoutRoles(lineup!.starters)).toEqual(swappedIn(secondSub, striker.playerCode));
+    expect(lineup!.bench).toEqual(FOUR_FOUR_TWO.bench.filter((code) => code !== secondSub));
+  });
+
+  test("S05.79 a bench man dropped puts nobody in", () => {
+    expect(withDropIn(ELEVEN, firstSub, normal())).toBeNull();
   });
 });

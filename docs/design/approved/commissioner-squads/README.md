@@ -1,8 +1,8 @@
 # Commissioner › Squads
 
 Route: `/commissioner/squads`. The picture draws the Commissioner item's Squads tab (`spec/12` S12.18, Craig's
-Run the league grill, 16 Nov 2026, on #2267). Today's Squads page is at
-/leagues/$leagueId/squads, on Your leagues' rows.
+Run the league grill, 16 Nov 2026, on #2267). The old Squads page at
+/leagues/$leagueId/squads is gone (#3209).
 
 ## The picture
 

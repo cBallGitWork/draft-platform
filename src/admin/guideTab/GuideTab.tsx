@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { keyOf, sameEntry } from "../../guide/paths";
+import { keyOf, rowsOf, sameEntry, type Block, type FormationEntry, type Row } from "../../guide/paths";
 import type { EntryKey, GuideEdits, GuideSeam, GuideSection } from "../../guide/seam";
 import { useChange } from "../../shared/useChange";
 import { ConfirmButton } from "../../ui/ConfirmButton";
@@ -59,18 +59,11 @@ export function GuideTab({ seam }: { seam: GuideSeam }) {
   );
 }
 
-/** Up and Down on an entry among the rows shown with it. `among` is the list the server places it
- *  in: the section's added entries, or Tactics' formation entries (S23.16). */
-function MoveButtons({ entry, shownWith, among, section, edits, change }: { entry: Entry; shownWith: readonly Entry[]; among: readonly Entry[]; section: GuideSection } & Editing) {
-  const at = shownWith.indexOf(entry);
-  // Before or after its neighbour: the neighbour's place once the entry is lifted out is its own.
-  const move = (by: -1 | 1) => {
-    const place = among.indexOf(shownWith[at + by]);
-    void change.run(() => ("entryId" in entry ? edits.moveEntry(entry.entryId, section.sectionId, place) : edits.moveFormationEntry(entry.formation, place)));
-  };
+/** Up and Down on the row at `at` among `count`, wrapped to sit on the row's right. */
+function Moves({ title, at, count, move, busy }: { title: string; at: number; count: number; move: (by: -1 | 1) => void; busy: boolean }) {
   return (
     <span className="ml-auto flex gap-1">
-      <UpDown title={entry.title} first={at === 0} last={at === shownWith.length - 1} move={move} busy={change.busy} />
+      <UpDown title={title} first={at === 0} last={at === count - 1} move={move} busy={busy} />
     </span>
   );
 }
@@ -125,7 +118,8 @@ function SectionList({
       if (!next.delete(fold)) next.add(fold);
       return next;
     });
-  const entryRow = (section: GuideSection, entry: Entry, shownWith: readonly Entry[], among: readonly Entry[], indent: string) => {
+  const { edits, change } = editing;
+  const entryRow = (section: GuideSection, entry: Entry, moves: ReactNode, indent: string) => {
     const current = open !== undefined && sameEntry(keyOf(entry), keyOf(open.entry));
     return (
       // On the phone the title takes its own line, its moves under it, so none is squeezed under the tap size.
@@ -133,35 +127,54 @@ function SectionList({
         <button type="button" aria-pressed={current} onClick={() => pick(keyOf(entry))} className="flex min-h-tap w-full items-center text-left lg:min-h-row lg:w-auto lg:flex-1">
           {entry.title}
         </button>
-        <MoveButtons entry={entry} shownWith={shownWith} among={among} section={section} {...editing} />
+        {moves}
         {"entryId" in entry && <MoveTo entryId={entry.entryId} title={entry.title} from={section} sections={sections} {...editing} />}
       </div>
     );
   };
-  const formationFold = (section: GuideSection, formations: readonly Entry[], kind: "preset" | "classic", title: string): ReactNode => {
-    const entries = formations.filter((entry) => "formation" in entry && entry.formation.kind === kind);
-    if (entries.length === 0) return null;
+  // Up and Down on a section's row: past an own entry, or a block moving the other way, so the
+  // server places blocks alone among Tactics' rows (#3395).
+  const moveRow = (section: GuideSection, rows: readonly Row[], at: number) => (by: -1 | 1) => {
+    const row = rows[at];
+    const next = rows[at + by];
+    const own = rows.flatMap((each) => ("entry" in each ? [each.entry] : []));
+    void change.run(() =>
+      "kind" in row
+        ? edits.moveFormationBlock(row.kind, at + by)
+        : "kind" in next
+          ? edits.moveFormationBlock(next.kind, at)
+          : edits.moveEntry(row.entry.entryId, section.sectionId, own.indexOf(next.entry)),
+    );
+  };
+  // A formation's entry moves inside its block (S23.16, S23.21).
+  const formationMoves = (block: readonly FormationEntry[], at: number) => (
+    <Moves title={block[at].title} at={at} count={block.length} move={(by) => void change.run(() => edits.moveFormationEntry(block[at].formation, at + by))} busy={change.busy} />
+  );
+  const blockRow = (section: GuideSection, rows: readonly Row[], at: number, block: Block): ReactNode => {
+    const title = block.kind === "preset" ? words.presets : words.classics;
     return (
-      <div key={kind}>
-        <Fold open={unfolded.has(kind)} toggle={toggle(kind)} title={title} count={entries.length} indent="pl-8" note={words.followsFormations} />
-        {unfolded.has(kind) && entries.map((entry) => entryRow(section, entry, entries, formations, "pl-14"))}
+      <div key={block.kind}>
+        <Fold open={unfolded.has(block.kind)} toggle={toggle(block.kind)} title={title} count={block.entries.length} indent="pl-8" note={words.followsFormations}>
+          <UpDown title={title} first={at === 0} last={at === rows.length - 1} move={moveRow(section, rows, at)} busy={change.busy} />
+        </Fold>
+        {unfolded.has(block.kind) && block.entries.map((entry, place) => entryRow(section, entry, formationMoves(block.entries, place), "pl-14"))}
       </div>
     );
   };
   return (
     <div>
       {sections.map((section, at) => {
-        // The list's two shapes: the admin's own entries, then Tactics' formation entries (S23.16).
-        const added = section.entries.filter((entry) => "entryId" in entry);
-        const formations = section.entries.filter((entry) => "formation" in entry);
+        const rows = rowsOf(section.entries);
         return (
           <div key={section.sectionId}>
             <SectionRow section={section} at={at} count={sections.length} open={unfolded.has(section.sectionId)} toggle={toggle(section.sectionId)} {...editing} />
             {unfolded.has(section.sectionId) && (
               <>
-                {added.map((entry) => entryRow(section, entry, added, added, "pl-8"))}
-                {formationFold(section, formations, "preset", words.presets)}
-                {formationFold(section, formations, "classic", words.classics)}
+                {rows.map((row, place) =>
+                  "kind" in row
+                    ? blockRow(section, rows, place, row)
+                    : entryRow(section, row.entry, <Moves title={row.entry.title} at={place} count={rows.length} move={moveRow(section, rows, place)} busy={change.busy} />, "pl-8"),
+                )}
                 <button type="button" onClick={() => add(section.sectionId)} className={`${ROW} pl-8 font-semibold`}>
                   {words.addEntry(section.title)}
                 </button>

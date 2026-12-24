@@ -51,6 +51,16 @@ export type LetterSender = Infer<typeof letterSender>;
 export const lineupStanding = v.object({ empty: v.number(), doubts: v.number(), out: v.number() });
 export type LineupStanding = Infer<typeof lineupStanding>;
 
+const newsOf = { teamId: v.id("teams"), teamName: v.string(), email: v.union(v.string(), v.null()) };
+/** One piece of news in the day's letter for who joined and whose Away mode changed (S16.18): the
+ *  team, as it was called then, and its manager, by email, or null with none. */
+export const dailyNews = v.union(
+  v.object({ what: v.literal("joined"), ...newsOf }),
+  v.object({ what: v.literal("away"), ...newsOf, endsAfter: v.union(v.number(), v.null()) }),
+  v.object({ what: v.literal("back"), ...newsOf }),
+);
+export type DailyNews = Infer<typeof dailyNews>;
+
 /** The trade offer a letter links to, if it links to one. */
 export const offerOf = (link: LetterLink | null | undefined): Id<"tradeOffers"> | undefined =>
   link != null && "offer" in link ? link.offer : undefined;

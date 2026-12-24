@@ -7,8 +7,8 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { GAMEWEEKS_TITLE } from "../../../src/gameweeks/words";
 import { COMMISSIONER_SETTINGS_PATH } from "../../../src/frame/menu";
-import { settingsPath } from "../../../src/leagueSettings/paths";
-import { SETTINGS_TITLE, settingsTabWords } from "../../../src/leagueSettings/words";
+import { rulesPath } from "../../../src/leagueSettings/paths";
+import { RULES_TITLE, settingsTabWords } from "../../../src/leagueSettings/words";
 import { INVITES_TITLE } from "../../../src/joining/words";
 import { SQUADS_TITLE } from "../../../src/squads/words";
 import { adminSeeing, beingDeleted, coCommissioned, commissioned, deleterOf, league, managerIn, openApp } from "../../support/src/shell.harness";
@@ -43,9 +43,9 @@ describe("Delete league", () => {
     }
   });
 
-  it("a manager who runs nothing isn't, on League settings", async () => {
-    openApp(settingsPath(league.leagueId), managerIn(league));
-    await screen.findByRole("heading", { name: SETTINGS_TITLE });
+  it("a manager who runs nothing isn't, on the league's Rules", async () => {
+    openApp(rulesPath(league.leagueId), managerIn(league));
+    await screen.findByRole("heading", { name: RULES_TITLE });
     expect(deleteButton()).toBeNull();
   });
 

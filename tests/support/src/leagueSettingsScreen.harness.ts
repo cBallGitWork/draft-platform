@@ -5,13 +5,18 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { leagueSettingsOf, type LeagueSettings } from "../../../convex/rules/leagueSettingsPart";
-import { settingsPath } from "../../../src/leagueSettings/paths";
-import { SETTINGS_TITLE, settingsTabWords, type SettingsTab } from "../../../src/leagueSettings/words";
+import { COMMISSIONER_SETTINGS_PATH } from "../../../src/frame/menu";
+import { commissionerMenuWords } from "../../../src/frame/words";
+import { rulesPath } from "../../../src/leagueSettings/paths";
+import { settingsTabWords, type SettingsTab } from "../../../src/leagueSettings/words";
 import { saveWords } from "../../../src/rules/words";
 import type { LeagueSettingsData } from "./leagueSettings.harness";
 import { commissioner, league, openApp } from "./shell.harness";
 
-export const SETTINGS_PAGE = settingsPath(league.leagueId);
+/** Where the commissioner edits the settings: Commissioner > Settings, in the league the app is in. */
+export const SETTINGS_PAGE = COMMISSIONER_SETTINGS_PATH;
+/** Where everyone in the league reads them, read-only (S03.12). */
+export const RULES_PAGE = rulesPath(league.leagueId);
 /** The settings the fake server holds unless a test says otherwise: the first rules'. */
 export const FIRST_SETTINGS = leagueSettingsOf(FIRST_RULES);
 
@@ -21,7 +26,7 @@ type App = ReturnType<typeof openSettings>;
 /** The screen opened as openSettings opens it, once its heading shows. */
 export async function openedSettings(data?: LeagueSettingsData) {
   const app = openSettings(data);
-  await screen.findByRole("heading", { level: 1, name: SETTINGS_TITLE });
+  await screen.findByRole("heading", { level: 1, name: commissionerMenuWords.commissioner });
   return app;
 }
 

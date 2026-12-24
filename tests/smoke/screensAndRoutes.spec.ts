@@ -22,10 +22,9 @@ import {
 } from "../../src/admin/words";
 import { MY_TEAM_PATH } from "../../src/frame/menu";
 import { playerCardLabel, selectionTableLabel } from "../../src/myTeam/tactics/words";
-import { gameweeksPath } from "../../src/gameweeks/paths";
 import { joinPath } from "../../convex/joining/joiningShared";
 import { invitesPath } from "../../src/joining/paths";
-import { settingsPath } from "../../src/leagueSettings/paths";
+import { rulesPath } from "../../src/leagueSettings/paths";
 import { LEAGUES_PATH, NEW_LEAGUE_PATH } from "../../src/leagues/paths";
 import { backToLeaguesWords, LEAGUES_TITLE, NEW_LEAGUE_TITLE } from "../../src/leagues/words";
 import { PATCH_NOTES_PATH } from "../../src/patches/paths";
@@ -34,7 +33,6 @@ import { playerCardPath } from "../../src/playerCard/paths";
 import { scoringPath } from "../../src/scoring/paths";
 import { SCORING_TITLE } from "../../src/scoring/words";
 import { proLeague } from "../../src/shared/preview";
-import { squadsPath } from "../../src/squads/paths";
 import { DESK } from "../../scripts/viewports.mjs";
 import { test } from "../support/smoke/errorsTest";
 import { expectPageSound } from "../support/smoke/pageChecks";
@@ -85,7 +83,7 @@ test.describe("screens and routes, on the dev server's preview", { tag: "@dev" }
     }
   });
 
-  for (const path of [gameweeksPath(L1), squadsPath(L1), scoringPath(L1), invitesPath(L1), NEW_LEAGUE_PATH]) {
+  for (const path of [scoringPath(L1), invitesPath(L1), NEW_LEAGUE_PATH]) {
     test(`UI-074 (flow.md:68, 70): the admin's ${backToLeaguesWords} on ${path} lands on Your leagues`, async ({ page }) => {
       await page.goto(previewUrl(path, "admin"));
       await page.getByRole("link", { name: backToLeaguesWords, exact: true }).click();
@@ -103,8 +101,8 @@ test.describe("screens and routes, on the dev server's preview", { tag: "@dev" }
     }
   });
 
-  test(`UI-074 (flow.md:69): the admin's ${backToLeaguesWords} on League settings lands on Your leagues`, async ({ page }) => {
-    await page.goto(previewUrl(settingsPath(L1), "admin"));
+  test(`UI-074 (flow.md:69): the admin's ${backToLeaguesWords} on Rules lands on Your leagues`, async ({ page }) => {
+    await page.goto(previewUrl(rulesPath(L1), "admin"));
     await page.getByRole("link", { name: backToLeaguesWords, exact: true }).click();
     await expect(page).toHaveURL((url) => url.pathname === LEAGUES_PATH);
     await expect(h1(page, LEAGUES_TITLE)).toBeVisible();

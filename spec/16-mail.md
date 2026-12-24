@@ -24,6 +24,10 @@ letters, newest first. It reports; it never advises.
   join, and they can change it later (Craig, 8 Dec 2026, review-gaps grill: "yes" to Claude's recommendation). `S16.11`
 - Run waivers now with no claims in files one letter to the whole league; with claims in, their
   own letters tell it ([S08.40](08-between-gameweeks.md); Craig, 24 Dec 2026, on #3410). `S16.17`
+- Who joined, and whose Away mode went on or off, reach a manager in one letter a day, never one
+  each: that day's next news joins the letter he has, which goes back to the top as unread. With
+  more than one piece of news it is from the league and links to the table (Craig, 24 Dec 2026, on
+  the bots' playtest: "Yes, build it"). `S16.18`
 - A cancelled invite files no letter of its own: the removal or leaving already files one (Craig,
   1 Nov 2026: "no"; #914).
 - Real-life news: a letter for each real-news note about a player in your squad (`spec/21`).

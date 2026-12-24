@@ -1,13 +1,14 @@
 // A league's squads (#31; spec/15 Assigning players), as docs/design/approved/commissioner-squads:
-// opened by whoever runs the league; pick a team to see its squad and the
+// Commissioner > Squads, opened by whoever runs the league; pick a team to see its squad and the
 // league's squad limits it breaks, pick a player to move or release him, and add a free agent.
 
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { playerCardPath } from "../../../src/playerCard/paths";
-import { adminSeeing, coCommissioned, commissioner, expectNotOffered, expectSentToLeagues, league, managerIn, openApp, withNoPart } from "../../support/src/shell.harness";
-import { squadsPath } from "../../../src/squads/paths";
+import { coCommissioned, commissioner, expectNotOffered, league, managerIn, openApp } from "../../support/src/shell.harness";
+import { COMMISSIONER_SQUADS_PATH, HOME_PATH } from "../../../src/frame/menu";
+import { commissionerMenuWords } from "../../../src/frame/words";
 import { SQUAD_MOST, squadWithWarnings, teamPlayer, type SquadsData } from "../../support/src/squads.harness";
 import { ARSENAL, CHELSEA, UNHELD } from "../../support/convex/footballRows.harness";
 import { noneFoundWords, searchingWords, unheldNoticeWords, unheldPlayerWords } from "../../../src/shared/words";
@@ -32,7 +33,7 @@ import {
   TEAMS_TITLE,
 } from "../../../src/squads/words";
 
-const PAGE = squadsPath(league.leagueId);
+const PAGE = COMMISSIONER_SQUADS_PATH;
 const saka = { code: 1001, name: "Saka", clubShortName: "ARS", gone: false };
 const TWO_TEAMS: SquadsData = {
   squads: [squadWithWarnings("team-1", "Team 1", [saka]), squadWithWarnings("team-2", "Team 2", [], [{ kind: "underMinimum", players: 0, minimum: 11 }])],
@@ -55,17 +56,18 @@ describe("reaching the squads", () => {
   it.each([
     ["the commissioner", commissioner],
     ["the co-commissioner", managerIn(coCommissioned)],
-    ["the admin, with no part in the league", adminSeeing(withNoPart(league))],
-  ])("%s opens them at their own address, as someone may have saved it", async (_, session) => {
+  ])("S12.18: %s opens them on Commissioner > Squads, as someone may have saved it", async (_, session) => {
     const app = openApp(PAGE, session);
-    expect(await screen.findByRole("heading", { level: 1, name: SQUADS_TITLE })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: commissionerMenuWords.commissioner })).toBeTruthy();
+    expect(screen.getByRole("link", { name: commissionerMenuWords.squads, current: "page" })).toBeTruthy();
     expect(app.path()).toBe(PAGE);
     expect(app.squads.useSquads).toHaveBeenCalledWith(league.leagueId);
   });
 
-  it("a manager isn't offered them, and is sent back to Your leagues if they go there", async () => {
+  it("S12.18: a manager isn't offered them, and is sent Home if they go there", async () => {
     await expectNotOffered(SQUADS_TITLE, managerIn(league));
-    await expectSentToLeagues(PAGE, managerIn(league));
+    const app = openApp(PAGE, managerIn(league));
+    await waitFor(() => expect(app.path()).toBe(HOME_PATH));
   });
 });
 
@@ -269,7 +271,7 @@ describe("with no team to offer", () => {
 describe("while the server answers", () => {
   it("says the squads are loading, to screen readers too", async () => {
     openSquads({ loading: true });
-    await screen.findByRole("heading", { level: 1, name: SQUADS_TITLE });
+    await screen.findByRole("heading", { level: 1, name: commissionerMenuWords.commissioner });
     expect(screen.getByRole("status").textContent).toBe(loadingWords);
   });
 

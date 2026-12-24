@@ -14,7 +14,7 @@ import {
   TRADES_PATH,
 } from "../frame/menu";
 import { recapLink } from "../home/paths";
-import { settingsPath } from "../leagueSettings/paths";
+import { rulesPath } from "../leagueSettings/paths";
 import { matchupLink } from "../matchup/paths";
 import { PATCH_NOTES_PATH } from "../patches/paths";
 import { offerLink } from "../trades/paths";
@@ -48,7 +48,7 @@ export function letterLinkTarget(
     case "matchup":
       return { target: matchupLink(link.teamId, link.gameweek), words };
     case "settings":
-      return inLeague(link.leagueId) ? { target: { to: settingsPath(link.leagueId), ...(link.tab && { hash: link.tab }) }, words } : null;
+      return inLeague(link.leagueId) ? { target: { to: rulesPath(link.leagueId), ...(link.tab && { hash: link.tab }) }, words } : null;
     default:
       return { target: { to: placePaths[link.to] }, words };
   }
