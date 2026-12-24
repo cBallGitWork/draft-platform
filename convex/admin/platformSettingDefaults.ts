@@ -3,7 +3,7 @@
 
 import type { Infer } from "convex/values";
 import type { platformSettingName } from "../schema";
-import { FEED_NAMES, FEED_SCHEDULES, FEEDS, lateAfterMs, lateAfterSetting, type LateAfterSetting } from "../shared/feedSchedule";
+import { FEED_NAMES, FEED_SCHEDULES, FEEDS, lateAfterMs, lateAfterSetting, type LateAfterSetting } from "../football/feed/feedSchedule";
 import { MINUTE_MS } from "../shared/time";
 
 export type SettingName = Infer<typeof platformSettingName>;

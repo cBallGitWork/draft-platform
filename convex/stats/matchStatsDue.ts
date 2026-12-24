@@ -7,14 +7,14 @@ import { stillPlaying } from "../football/matchScores";
 import { DAY_MS, HOUR_MS, MINUTE_MS, seasonStartAt, WEEK_MS } from "../shared/time";
 import { CURRENT_FIXTURES_MOST, currentFixtures, fixtureByCode } from "../shared/fixtures";
 import { takeAllOrThrow } from "../shared/cappedRead";
-import { dueMatch, type DueMatch } from "../shared/dueMatches";
+import { dueMatch, type DueMatch } from "../football/feed/dueMatches";
 import { rescoreEveryLive } from "../shared/liveRescore";
 import { inOneOf, testGameweeksHeld } from "../shared/testGameweeks";
 import { triedOf, unseenFromOf } from "./matchStats";
 import { isAbandoned, statusOf } from "./matchRecordReads";
 
 // Issue #27, split from matchStats.ts: which held matches a late-stats run reads now (#199), a
-// competition at a time (S20.39; football/sportmonks/sportmonksLateStats.ts).
+// competition at a time (S20.39; football/feed/sportmonksLateStats.ts).
 
 type State = Infer<typeof matchStatsState>;
 

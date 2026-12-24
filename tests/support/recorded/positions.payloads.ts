@@ -7,7 +7,7 @@
 // - This season's squads of four clubs: Newcastle's whole, the others cut to the men the sheets name.
 // Men who had left the league by the October recording (Trippier, Krafth) are left out.
 
-import type { RawFixture, RawLeague, RawStage, RawTeam } from "../../../convex/football/sportmonks/sportmonksRaw";
+import type { RawFixture, RawLeague, RawStage, RawTeam } from "../../../convex/football/feed/sportmonksRaw";
 import recorded from "./sportmonks-positions.json";
 
 export interface PositionsPayloads {

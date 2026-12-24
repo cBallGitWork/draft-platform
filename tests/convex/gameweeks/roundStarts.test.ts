@@ -1,7 +1,7 @@
 import type { Infer } from "convex/values";
 import { beforeEach, expect, test } from "vitest";
 import { internal } from "../../../convex/_generated/api";
-import { mapSportmonks } from "../../../convex/football/sportmonks/sportmonks";
+import { mapSportmonks } from "../../../convex/football/feed/sportmonks";
 import { DEFAULT_DEADLINE_RULE, leagueDeadline } from "../../../convex/gameweeks/deadline";
 import { firstKickoffs } from "../../../convex/gameweeks/gameweekStarts";
 import { inKickoffOrder, windowGameweek, windowOpenings } from "../../../convex/gameweeks/roundStarts";

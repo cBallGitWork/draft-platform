@@ -18,13 +18,13 @@ import crons from "../../convex/crons";
 // 2026, on #2971).
 test("S15.10 S16.5 S16.14: exactly nine timed jobs run: Sportmonks every six hours, late stats every 10 minutes, waiver runs and trade offers every 5 minutes, the late-feeds check every 5 minutes, deadline letters every 15 minutes, positions daily at 06:00 UK, clean-up daily, and the lead's wake-up every half hour", () => {
   expect(crons.crons).toEqual({
-    "late stats": { name: "football/sportmonks/sportmonksLateStats:run", args: [{ trigger: "cron" }], schedule: { type: "interval", minutes: 10 } },
+    "late stats": { name: "football/feed/sportmonksLateStats:run", args: [{ trigger: "cron" }], schedule: { type: "interval", minutes: 10 } },
     "waiver runs": { name: "waivers/waiverRun:runDue", args: [{}], schedule: { type: "interval", minutes: 5 } },
     "trade offers": { name: "trades/tradeClose:closeDue", args: [{}], schedule: { type: "interval", minutes: 5 } },
     "prune run logs": { name: "admin/runLogs:prune", args: [{}], schedule: { type: "interval", hours: 24 } },
-    "sportmonks sync": { name: "football/sportmonks/sportmonksSync:run", args: [{ trigger: "cron" }], schedule: { type: "interval", hours: 6 } },
+    "sportmonks sync": { name: "football/feed/sportmonksSync:run", args: [{ trigger: "cron" }], schedule: { type: "interval", hours: 6 } },
     // 05:00 and 06:00 UTC, and only the one at 06:00 UK runs it (sportmonksPositionsSync.daily).
-    "sportmonks positions": { name: "football/sportmonks/sportmonksPositionsSync:daily", args: [{}], schedule: { type: "cron", cron: "0 5,6 * * *" } },
+    "sportmonks positions": { name: "football/feed/sportmonksPositionsSync:daily", args: [{}], schedule: { type: "cron", cron: "0 5,6 * * *" } },
     "deadline letters": { name: "mail/deadlineLetter:fileDue", args: [{}], schedule: { type: "interval", minutes: 15 } },
     "late feeds": { name: "admin/feeds:emailLateFeeds", args: [{}], schedule: { type: "interval", minutes: 5 } },
     "wake the lead":{ name: "heartbeats/leadWake:wake", args: [{}], schedule: { type: "cron", cron: "19,49 * * * *" } },

@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { api, internal } from "../../../../convex/_generated/api";
 import { pointsOverrideRefusals } from "../../../../convex/football/competitionTable/clubPointsOverrides";
-import type { RawFixture } from "../../../../convex/football/sportmonks/sportmonksRaw";
+import type { RawFixture } from "../../../../convex/football/feed/sportmonksRaw";
 import type { ScoreRead } from "../../../../convex/football/scoreReads";
 import { refusals } from "../../../../convex/shared/leagueAccess";
 import { PREMIER_LEAGUE } from "../../../../convex/shared/competitions";

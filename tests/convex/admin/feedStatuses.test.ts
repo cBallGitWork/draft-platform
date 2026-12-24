@@ -4,7 +4,7 @@
 
 import { expect, test } from "vitest";
 import { internal } from "../../../convex/_generated/api";
-import { FEED_RUN_TABLES } from "../../../convex/shared/feedSchedule";
+import { FEED_RUN_TABLES } from "../../../convex/football/feed/feedSchedule";
 import { HOUR_MS } from "../../../convex/shared/time";
 import { feedAt, recordRun, T0 } from "../../support/convex/feeds.harness";
 import { SCOTTISH } from "../../support/convex/sportmonks.harness";
@@ -29,7 +29,7 @@ test("S15.2: the page judges a feed from its status row, never reading its runs"
 
 test("S15.2: a run logged by its sync's own record keeps its feed's status row", async () => {
   const t = freshConvex();
-  await t.mutation(internal.football.sportmonks.sportmonksPositionsSync.record, { competition: SCOTTISH, trigger: "manual", ranAt: T0, outcome: { ok: false, error: "the feed was down" } });
+  await t.mutation(internal.football.feed.sportmonksPositionsSync.record, { competition: SCOTTISH, trigger: "manual", ranAt: T0, outcome: { ok: false, error: "the feed was down" } });
 
   const status = await t.run((ctx) => ctx.db.query("feedStatuses").collect());
   expect(status).toMatchObject([{ feed: "sportmonksPositions", lastRun: { ranAt: T0, failure: "the feed was down" }, lastError: { at: T0 } }]);

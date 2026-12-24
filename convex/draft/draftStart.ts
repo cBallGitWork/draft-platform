@@ -6,7 +6,7 @@ import { draftRulesOf } from "../rules/firstRules";
 import { latestRules } from "../rules/rulesHistory";
 import type { LeagueRules } from "../rules/leagueRulesShape";
 import { orTell } from "../shared/errors";
-import { LEAGUE_JOB_FAILED } from "../shared/feedSchedule";
+import { LEAGUE_JOB_FAILED } from "../football/feed/feedSchedule";
 import { memberOf, refuse, runnerOf, teamsOf } from "../shared/leagueAccess";
 import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
 import { closePickTrades, undoCutTrades } from "../trades/tradePicks";

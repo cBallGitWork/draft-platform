@@ -3,7 +3,7 @@ import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { recordPassedDeadlines } from "../../../convex/gameweeks/deadlineRecorder";
 import { lineupInGameweek } from "../../../convex/lineup/lineups";
-import { LEAGUE_JOB_FAILED } from "../../../convex/shared/feedSchedule";
+import { LEAGUE_JOB_FAILED } from "../../../convex/football/feed/feedSchedule";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
 import { actingAs, ANN, BOB, COMMISSIONER, freshLeague, teamName, type TestConvex } from "../../support/convex/leagues.harness";
 import { FIRST_SUB } from "../../support/convex/lineup.harness";

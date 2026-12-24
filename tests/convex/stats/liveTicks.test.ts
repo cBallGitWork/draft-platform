@@ -1,13 +1,13 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import { TIMED_JOBS_SETTING } from "../../../convex/outbound/deploymentSettings";
-import { LIVE_WINDOW_MS } from "../../../convex/shared/dueMatches";
+import { LIVE_WINDOW_MS } from "../../../convex/football/feed/dueMatches";
 import { LINEUPS_OUT_BEFORE_KICKOFF_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { stagedGw6, stageTime, tickAt } from "../../support/convex/liveStats.harness";
 import { KICKOFF, withHullEverton } from "../../support/convex/matchStats.harness";
 import { freshConvex, pendingJobs, silenceConsoleError, type TestConvex } from "../../support/convex/test.harness";
 import { LIVE_NOW, sync, TOKEN } from "../../support/convex/sportmonks.harness";
-import { SPORTMONKS_TOKEN_ENV } from "../../../convex/football/sportmonks/sportmonksUrls";
+import { SPORTMONKS_TOKEN_ENV } from "../../../convex/football/feed/sportmonksUrls";
 import { CRON_TRIGGER } from "../../../convex/heartbeats/heartbeat";
 import type { ActionCtx } from "../../../convex/_generated/server";
 import { chainedTick } from "../../../convex/stats/liveTicksChained";
@@ -20,7 +20,7 @@ import { chainedTick } from "../../../convex/stats/liveTicksChained";
 beforeEach(() => vi.useFakeTimers());
 
 const SHEETS_OPEN = KICKOFF - LINEUPS_OUT_BEFORE_KICKOFF_MS;
-const ticksDue = async (t: TestConvex) => (await pendingJobs(t, internal.football.sportmonks.sportmonksLive.tick)).map((job) => job.scheduledTime);
+const ticksDue = async (t: TestConvex) => (await pendingJobs(t, internal.football.feed.sportmonksLive.tick)).map((job) => job.scheduledTime);
 const arm = (t: TestConvex) => t.mutation(internal.stats.liveTicks.arrange, { feed: "sportmonksLive", ranTick: false, busy: null });
 
 /** Hull v Everton held as the six-hourly read holds it, with a token set: the tick reads its team
@@ -70,7 +70,7 @@ test("a tick before any window reads nothing and sleeps until the team sheets' h
   vi.setSystemTime(SHEETS_OPEN - MINUTE_MS);
   const fetch = vi.fn();
   vi.stubGlobal("fetch", fetch);
-  await t.action(internal.football.sportmonks.sportmonksLive.tick, {});
+  await t.action(internal.football.feed.sportmonksLive.tick, {});
   expect(fetch).not.toHaveBeenCalled();
   expect(await ticksDue(t)).toEqual([SHEETS_OPEN]);
 });
@@ -112,7 +112,7 @@ const killChains = (t: TestConvex) =>
   t.run(async (ctx) => {
     for (const { scheduledId } of await ctx.db.query("liveTickChains").collect()) await ctx.scheduler.cancel(scheduledId);
   });
-const lateStatsRun = (t: TestConvex) => t.action(internal.football.sportmonks.sportmonksLateStats.run, { trigger: CRON_TRIGGER });
+const lateStatsRun = (t: TestConvex) => t.action(internal.football.feed.sportmonksLateStats.run, { trigger: CRON_TRIGGER });
 
 test("S20.23 where timed jobs are off, as on development, Sportmonks' tick is never armed, token or not", async () => {
   vi.stubEnv(SPORTMONKS_TOKEN_ENV, TOKEN);
@@ -144,7 +144,7 @@ test("a chain that died mid-match starts again at the next late stats run, a min
   vi.setSystemTime(LIVE_NOW);
   const t = freshConvex();
   await sync(t);
-  await t.action(internal.football.sportmonks.sportmonksLive.tick, {});
+  await t.action(internal.football.feed.sportmonksLive.tick, {});
   await killChains(t);
 
   await lateStatsRun(t);

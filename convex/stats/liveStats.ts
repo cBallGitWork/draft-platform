@@ -11,7 +11,7 @@ import { playerMatchRecord, sideMatchOutcome } from "../schema";
 import { inTestGameweek } from "../shared/testGameweeks";
 import { storeThresholdSteps } from "../matchup/thresholdSteps";
 
-// Issue #28: the stored side of the live tick (football/sportmonks/sportmonksLive.ts), which hands
+// Issue #28: the stored side of the live tick (football/feed/sportmonksLive.ts), which hands
 // each match before full time to `upsertLive`; from full time on it goes to
 // `matchStats.upsertMatch`, as late stats' reads do.
 

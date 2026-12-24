@@ -4,7 +4,7 @@
 import { vi } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import type { Doc } from "../../../convex/_generated/dataModel";
-import { leagueSeasonsUrl, lineupsUrl, POSITIONS_SQUAD_INCLUDES, scheduleUrl, seasonTeamsUrl } from "../../../convex/football/sportmonks/sportmonksUrls";
+import { leagueSeasonsUrl, lineupsUrl, POSITIONS_SQUAD_INCLUDES, scheduleUrl, seasonTeamsUrl } from "../../../convex/football/feed/sportmonksUrls";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { DAY_MS } from "../../../convex/shared/time";
 import { BRENTFORD_CODE, NEWCASTLE, PLAYER, recordedPositions, type PositionsPayloads } from "../recorded/positions.payloads";
@@ -32,8 +32,8 @@ function fakePositions({ league, teams, schedules, matches }: PositionsPayloads)
 export async function syncPositionsWith(t: TestConvex, payloads: PositionsPayloads) {
   await premierLeagueAlone(t);
   vi.stubGlobal("fetch", fakePositions(payloads));
-  await t.action(internal.football.sportmonks.sportmonksPositionsSync.run, { trigger: "manual" });
-  const [latest] = await t.query(internal.football.sportmonks.sportmonksPositionsSync.latest, {});
+  await t.action(internal.football.feed.sportmonksPositionsSync.run, { trigger: "manual" });
+  const [latest] = await t.query(internal.football.feed.sportmonksPositionsSync.latest, {});
   return latest.outcome;
 }
 

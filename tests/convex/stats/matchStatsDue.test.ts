@@ -113,7 +113,7 @@ test("the stored kickoff never moves back, so an older run's read can't undo a n
   const t = await premierLeagueHeld();
   const newer = FULL_TIME_READ + WEEK_MS;
   await syncAt(t, newer, recordedGw6());
-  await t.mutation(internal.football.sportmonks.sportmonksLateStats.record, {
+  await t.mutation(internal.football.feed.sportmonksLateStats.record, {
     competition: PREMIER_LEAGUE,
     trigger: "manual",
     ranAt: FULL_TIME_READ,

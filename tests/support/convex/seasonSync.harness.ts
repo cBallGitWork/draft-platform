@@ -4,8 +4,8 @@
 import type { Infer } from "convex/values";
 import { vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
-import { leagueUrl, scheduleUrl, seasonTeamsUrl, SPORTMONKS_TOKEN_ENV, standingsUrl } from "../../../convex/football/sportmonks/sportmonksUrls";
-import type { RawFixture, SportmonksPayloads } from "../../../convex/football/sportmonks/sportmonksRaw";
+import { leagueUrl, scheduleUrl, seasonTeamsUrl, SPORTMONKS_TOKEN_ENV, standingsUrl } from "../../../convex/football/feed/sportmonksUrls";
+import type { RawFixture, SportmonksPayloads } from "../../../convex/football/feed/sportmonksRaw";
 import type { syncTrigger } from "../../../convex/schema";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { BATCH_SIZE } from "../../../convex/shared/syncRuns";
@@ -46,7 +46,7 @@ export async function premierLeagueAlone(t: TestConvex) {
 /** One six-hourly run against the feeds as stubbed, and the run row it recorded. */
 export async function seasonRun(t: TestConvex, trigger: Infer<typeof syncTrigger>) {
   await premierLeagueAlone(t);
-  await t.action(internal.football.sportmonks.sportmonksSync.run, { trigger });
+  await t.action(internal.football.feed.sportmonksSync.run, { trigger });
   return (await t.run((ctx) => ctx.db.query("sportmonksSyncs").order("desc").first()))!;
 }
 

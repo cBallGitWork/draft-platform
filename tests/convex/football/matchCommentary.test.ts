@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import { COMMENTARY_BEHIND_MINUTES, EMPTY_STREAM, heldOf, STREAM_BEHIND, type CommentaryRead } from "../../../convex/football/matchCommentary";
-import type { RawFixture } from "../../../convex/football/sportmonks/sportmonksRaw";
-import { SM_STATE } from "../../../convex/football/sportmonks/sportmonksIds";
+import type { RawFixture } from "../../../convex/football/feed/sportmonksRaw";
+import { SM_STATE } from "../../../convex/football/feed/sportmonksIds";
 import { MINUTE_MS } from "../../../convex/shared/time";
 import { commentaryRead, stagedGw6, stageTime } from "../../support/convex/liveStats.harness";
 import { HULL_EVERTON } from "../../support/convex/matchStats.harness";
@@ -11,7 +11,7 @@ import { recordedMatch } from "../../support/recorded/gw6.payloads";
 
 // Hull v Everton's commentary replayed read by read into the store the live tick writes (#43): each
 // read replaces the match's lines, a stalled stream is recorded as delayed, and a screen reads the
-// lines back. The tick's own part is in sportmonks/sportmonksLive.commentary.test.ts.
+// lines back. The tick's own part is in feed/sportmonksLive.commentary.test.ts.
 
 /** The minutes the replay reads at: half-time, just after Everton's equaliser, near the end, and full time. */
 const AT = { theBreak: 45, equaliser: 55, late: 80 } as const;

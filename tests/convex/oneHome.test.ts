@@ -52,7 +52,7 @@ const STILL_DUPLICATED: Record<string, string[]> = {
  *  harness's; recordPassed and setUsedIn work on the test's own league. */
 const STILL_RESTATED: string[] = [
   "tests/convex/football/matchScores.test.ts SPURS -> tests/support/src/premierLeague.harness.ts",
-  "tests/convex/football/sportmonks/sportmonksPositionsSync.test.ts TOKEN -> tests/support/convex/sportmonks.harness.ts",
+  "tests/convex/football/feed/sportmonksPositionsSync.test.ts TOKEN -> tests/support/convex/sportmonks.harness.ts",
   "tests/convex/scouting/scoutingPlayers.test.ts KICKOFF -> tests/support/convex/matchStats.harness.ts",
   "tests/convex/table/playedFixtures.test.ts recordPassed -> tests/support/convex/deadlineRecorder.harness.ts",
   "tests/convex/table/playedFixtures.test.ts setUsedIn -> tests/support/convex/deadlineRecorder.harness.ts",

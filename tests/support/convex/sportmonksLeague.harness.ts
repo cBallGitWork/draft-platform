@@ -6,7 +6,7 @@ import { vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import { CRON_TRIGGER } from "../../../convex/heartbeats/heartbeat";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
-import type { RawFixture } from "../../../convex/football/sportmonks/sportmonksRaw";
+import type { RawFixture } from "../../../convex/football/feed/sportmonksRaw";
 import { MINUTE_MS } from "../../../convex/shared/time";
 import { SM, sportmonksLiveRead } from "../recorded/sportmonks.payloads";
 import { holdHullAndEverton, HULL_SCORER, LEAGUE_KICKOFF, scoresLeague, type ScoresLeague } from "./gameweekScores.harness";
@@ -64,14 +64,14 @@ function sending(read: Read) {
 export async function tickReads(t: TestConvex, at: number, read: Read) {
   vi.setSystemTime(at);
   sending(read);
-  await t.action(internal.football.sportmonks.sportmonksLive.tick, {});
+  await t.action(internal.football.feed.sportmonksLive.tick, {});
   await elapse(t, 0);
 }
 /** One late-stats run at `at`, by the cron, and what it asks for at once. */
 export async function lateRunReads(t: TestConvex, at: number, read: Read, trigger: "cron" | "manual" = CRON_TRIGGER) {
   vi.setSystemTime(at);
   const fetch = sending(read);
-  await t.action(internal.football.sportmonks.sportmonksLateStats.run, { trigger });
+  await t.action(internal.football.feed.sportmonksLateStats.run, { trigger });
   await elapse(t, 0);
   return fetch;
 }

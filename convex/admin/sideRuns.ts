@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
 import { internalMutation, type ActionCtx } from "../_generated/server";
 import { afterRunLogged } from "./feedStatuses";
-import { FEED_RUN_TABLES, sideFeedValidator } from "../shared/feedSchedule";
+import { FEED_RUN_TABLES, sideFeedValidator } from "../football/feed/feedSchedule";
 import { sideMatchOutcome, sideRunFields } from "../schema";
 import { logFailure } from "../shared/errors";
 

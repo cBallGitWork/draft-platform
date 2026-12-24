@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { internal } from "../../../convex/_generated/api";
-import { SPORTMONKS_STAT_IDS } from "../../../convex/football/sportmonks/sportmonksStats";
+import { SPORTMONKS_STAT_IDS } from "../../../convex/football/feed/sportmonksStats";
 import { MATCH_STAT_KEYS, statLineOf, statPointsOf } from "../../../convex/match/matchStatLine";
 import { HULL_SCORER } from "../../support/convex/gameweekScores.harness";
 import { fullTimeRecords } from "../../support/convex/gameweekScoresMatch.harness";

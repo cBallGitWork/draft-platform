@@ -120,7 +120,7 @@ heading's exact text, so renaming it means changing the skill's `sed` line too.
 - **Seam:** where one module meets another, through its interface. Tests poke a module at its
   seam.
 - **Adapter:** a thing that plugs in at a seam. The football layer's seam, `Football`, has one:
-  Sportmonks' (`convex/football/sportmonks/sportmonks.ts`, #1391), written by one writer
+  Sportmonks' (`convex/football/feed/sportmonks.ts`, #1391), written by one writer
   (`convex/football/footballRows.ts`, #3467, #3468); the recorded payloads the tests replay sit
   underneath it, through the faked fetch (`tests/support/convex/test.harness.ts`).
 - **Locality:** for whoever changes a module: a change, or a bug, sits in one place, not spread

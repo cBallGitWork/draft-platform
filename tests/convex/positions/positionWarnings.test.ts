@@ -67,7 +67,7 @@ async function syncRecorded() {
 
 /** A good positions sync recorded now, its warnings left waiting. */
 const recordSync = () =>
-  t.mutation(internal.football.sportmonks.sportmonksPositionsSync.record, {
+  t.mutation(internal.football.feed.sportmonksPositionsSync.record, {
     competition: PREMIER_LEAGUE,
     trigger: "manual",
     ranAt: Date.now(),

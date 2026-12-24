@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import { gameweekDeadline, thisGameweekAt } from "../gameweeks/nextGameweek";
 import { commentaryAt } from "../matchup/commentaryAt";
 import type { HeldHomeCommentary } from "../matchup/matchupShape";
-import { LIVE_WINDOW_MS } from "../shared/dueMatches";
+import { LIVE_WINDOW_MS } from "../football/feed/dueMatches";
 import { groupedBy } from "../shared/groupedBy";
 import { DAY_MS, HOUR_MS } from "../shared/time";
 import type { HeldLeagueHome, LeagueHome } from "./leagueHome";

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import { FAILURE_EMAIL_GAP_MS, emailsNow } from "../../../convex/admin/feedFailureEmails";
 import { EMAILS_PER_DAY } from "../../../convex/outbound/emailLimit";
-import { FEED_NAMES, FEEDS, SIDE_FEEDS, type Feed } from "../../../convex/shared/feedSchedule";
+import { FEED_NAMES, FEEDS, SIDE_FEEDS, type Feed } from "../../../convex/football/feed/feedSchedule";
 import { PRODUCT_NAME } from "../../../convex/shared/product";
 import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
 import { ADMIN, fakeResend, sentToday, setSentToday, signInDeployment, type SentEmail } from "../../support/convex/signIn.harness";
@@ -32,13 +32,13 @@ async function tick(ranAt: number, ran: "ok" | "failed" | "matchFailed" = "faile
     ran === "failed"
       ? { ok: false as const, error: ERROR }
       : { ok: true as const, matches: ran === "ok" ? [] : [{ fixtureCode: 1, ok: false as const, error: MATCH_ERROR }] };
-  await t.mutation(internal.football.sportmonks.sportmonksLive.recordTick, { ranAt, outcome });
+  await t.mutation(internal.football.feed.sportmonksLive.recordTick, { ranAt, outcome });
   await everyJobRuns(t);
 }
 
 /** A six-hourly sync at `ranAt` that failed. */
 async function seasonFails(ranAt: number) {
-  await t.mutation(internal.football.sportmonks.sportmonksSync.record, { trigger: "cron", ranAt, outcome: { ok: false, error: ERROR } });
+  await t.mutation(internal.football.feed.sportmonksSync.record, { trigger: "cron", ranAt, outcome: { ok: false, error: ERROR } });
   await everyJobRuns(t);
 }
 
@@ -72,7 +72,7 @@ describe("a feed that fails", () => {
       scores: { received: 1, written: 0, problems: [{ fixtureCode: 7, problem }] },
     };
     for (const ranAt of [now, now + HOUR_MS]) {
-      await t.mutation(internal.football.sportmonks.sportmonksSync.record, { competition: 8, trigger: "cron", ranAt, outcome });
+      await t.mutation(internal.football.feed.sportmonksSync.record, { competition: 8, trigger: "cron", ranAt, outcome });
     }
     await everyJobRuns(t);
     expect(sent.map((email) => email.text.includes(problem))).toEqual([true]);
@@ -80,11 +80,11 @@ describe("a feed that fails", () => {
 
   test("emails from every feed's own record of its run", async () => {
     const failed = { ok: false as const, error: ERROR };
-    await t.mutation(internal.football.sportmonks.sportmonksLateStats.record, { trigger: "manual", ranAt: now, outcome: failed });
+    await t.mutation(internal.football.feed.sportmonksLateStats.record, { trigger: "manual", ranAt: now, outcome: failed });
     for (const feed of SIDE_FEEDS) await t.mutation(internal.admin.sideRuns.record, { feed, ranAt: now, outcome: failed });
-    await t.mutation(internal.football.sportmonks.sportmonksSync.record, { trigger: "manual", ranAt: now, outcome: failed });
-    await t.mutation(internal.football.sportmonks.sportmonksLive.recordTick, { ranAt: now, outcome: failed });
-    await t.mutation(internal.football.sportmonks.sportmonksPositionsSync.record, { trigger: "manual", ranAt: now, outcome: failed });
+    await t.mutation(internal.football.feed.sportmonksSync.record, { trigger: "manual", ranAt: now, outcome: failed });
+    await t.mutation(internal.football.feed.sportmonksLive.recordTick, { ranAt: now, outcome: failed });
+    await t.mutation(internal.football.feed.sportmonksPositionsSync.record, { trigger: "manual", ranAt: now, outcome: failed });
     await everyJobRuns(t);
     expect(sent.map((email) => email.subject)).toEqual(FEEDS.map(subjectOf));
   });
@@ -120,7 +120,7 @@ describe("at most once a day for each feed", () => {
   test("each Sportmonks competition counts on its own, its email naming it (#1414)", async () => {
     const failed = { ok: false as const, error: ERROR };
     for (const competition of [8, 501, 8]) {
-      await t.mutation(internal.football.sportmonks.sportmonksSync.record, { competition, trigger: "cron", ranAt: now, outcome: failed });
+      await t.mutation(internal.football.feed.sportmonksSync.record, { competition, trigger: "cron", ranAt: now, outcome: failed });
     }
     await everyJobRuns(t);
     expect(sent.map((email) => email.subject)).toEqual([
@@ -167,7 +167,7 @@ describe("a failure that can't be emailed", () => {
   test("a refused email for one Sportmonks competition never frees another's (#1569)", async () => {
     const failed = { ok: false as const, error: ERROR };
     const sportmonksFails = async (competition: number, ranAt: number) => {
-      await t.mutation(internal.football.sportmonks.sportmonksSync.record, { competition, trigger: "cron", ranAt, outcome: failed });
+      await t.mutation(internal.football.feed.sportmonksSync.record, { competition, trigger: "cron", ranAt, outcome: failed });
       await everyJobRuns(t);
     };
     await sportmonksFails(501, now);

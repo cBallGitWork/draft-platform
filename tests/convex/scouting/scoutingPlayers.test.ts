@@ -67,7 +67,7 @@ test("one the sync stops sending is marked dropped on his row too, and unmarked 
 test("his label from the positions read is copied onto his row", async () => {
   const t = await withClubs();
   await sent(t, SAKA_ROW);
-  await t.mutation(internal.football.sportmonks.sportmonksPositionsSync.recordLabels, { labels: [{ playerCode: SAKA.code, label: "Midfielder" }] });
+  await t.mutation(internal.football.feed.sportmonksPositionsSync.recordLabels, { labels: [{ playerCode: SAKA.code, label: "Midfielder" }] });
   expect((await rowOf(t))?.positions.plLabel).toBe("Midfielder");
 });
 
