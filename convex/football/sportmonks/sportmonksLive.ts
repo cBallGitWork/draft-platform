@@ -29,6 +29,7 @@ import { stillPlaying, upsertScore } from "../matchScores";
 import { competitionNamed, competitionsHeld } from "./sportmonksSync";
 import { sameValue } from "../../scouting/scoutingPlayers";
 import { dueSheetsAt, syncTeamSheets } from "./sportmonksTeamSheets";
+import { writeLiveTable } from "./sportmonksStandings";
 import { chainedTick, delayLivePoints } from "../../stats/liveTicksChained";
 
 // Sportmonks' live tick (#1391), run every minute from kickoff while a match
@@ -120,8 +121,8 @@ export const tick = internalAction({
         }
         // Each competition with a match on is its own row: one the plan refuses fails alone.
         for (const competition of new Set(due.matches.map((match) => match.competition))) {
-          const codes = due.matches.filter((match) => match.competition === competition).map(({ fixtureCode }) => fixtureCode);
-          const { outcome, thresholdSteps, teamStats } = await tickCompetition(ctx, token, competition, codes, ranAt);
+          const on = due.matches.filter((match) => match.competition === competition);
+          const { outcome, thresholdSteps, teamStats } = await tickCompetition(ctx, token, competition, on, ranAt);
           await ctx.runMutation(internal.football.sportmonks.sportmonksLive.recordTick, { competition, ranAt, outcome });
           // The team stats and the threshold lines are the Premier League's alone. A tick that read none
           // of its matches leaves them no row, so they show late beside its failure rather than emailing
@@ -150,15 +151,17 @@ async function scoreLeagues(ctx: ActionCtx, { matches, liveScoresHeld }: Infer<t
 }
 
 /** One competition's live matches read, `MULTI_FIXTURES_MAX` to a call, and written, with how storing
- *  each one's threshold steps and team stats went (#522). The points of each match not read, or not written, stay as
+ *  each one's threshold steps and team stats went (#522), then its live table (`S18.4`), whose
+ *  failure is the row's. The points of each match not read, or not written, stay as
  *  last read, marked delayed (spec/10 `S10.12`). */
 async function tickCompetition(
   ctx: ActionCtx,
   token: string,
   competition: number,
-  live: number[],
+  on: LiveMatch[],
   ranAt: number,
 ): Promise<{ outcome: Infer<typeof sideRunFields.outcome> } & SideMatches> {
+  const live = on.map(({ fixtureCode }) => fixtureCode);
   const matches: MatchOutcome[] = [];
   const thresholdSteps: SideMatchOutcome[] = [];
   const teamStats: SideMatchOutcome[] = [];
@@ -176,6 +179,7 @@ async function tickCompetition(
         if (written.teamStats !== null) teamStats.push(written.teamStats);
       }
     }
+    await writeLiveTable(ctx, token, competition, on);
     outcome = { ok: true, matches };
   } catch (error: unknown) {
     outcome = { ok: false, error: logFailure(SPORTMONKS_TICK_FAILED_LOG, error) };

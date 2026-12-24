@@ -15,7 +15,7 @@ import { outcomesOf } from "../../../support/convex/feeds.harness";
 import { annsScoredGame, DEADLINE, GAMEWEEK, HULL_SCORER, HULL_STARTERS, HULL_BENCH, type ScoresLeague } from "../../../support/convex/gameweekScores.harness";
 import { actingAs, addManagers, ADMIN, adminCreatesLeague, BOB, CAT } from "../../../support/convex/leagues.harness";
 import { HULL_EVERTON } from "../../../support/convex/matchStats.harness";
-import { fullTimeRead, SCOTTISH, TOKEN } from "../../../support/convex/sportmonks.harness";
+import { fullTimeRead, SCOTTISH, stubSportmonks, TOKEN } from "../../../support/convex/sportmonks.harness";
 import { asHullEverton, matchDelayedFrom, LEAGUE_LIVE_READ, liveRead as live, matchIs, readLeague, statusOfMatch } from "../../../support/convex/sportmonksLeague.harness";
 import { elapse, silenceConsoleError, type TestConvex } from "../../../support/convex/test.harness";
 import { SM } from "../../../support/recorded/sportmonks.payloads";
@@ -31,7 +31,7 @@ beforeEach(() => {
 async function sportmonksTickAt(t: TestConvex, at: number, read: { data: RawFixture[] } | null) {
   vi.setSystemTime(at);
   const fetch = vi.fn(async () => (read === null ? new Response(null, { status: 503 }) : Response.json(asHullEverton(read))));
-  vi.stubGlobal("fetch", fetch);
+  stubSportmonks(fetch);
   await t.action(tick, {});
   await elapse(t, 0);
   return fetch;

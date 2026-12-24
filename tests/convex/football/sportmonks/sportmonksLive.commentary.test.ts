@@ -17,7 +17,7 @@ import { annsScoredGame, GAMEWEEK, nameOf, type ScoresLeague } from "../../../su
 import { actingAs, ANN, freshLeague } from "../../../support/convex/leagues.harness";
 import { matchAs } from "../../../support/convex/matchPage.harness";
 import { HULL_EVERTON } from "../../../support/convex/matchStats.harness";
-import { fullTimeRead, PREMIER_LEAGUE, premierLeagueOn, SCOTTISH, TOKEN } from "../../../support/convex/sportmonks.harness";
+import { fullTimeRead, PREMIER_LEAGUE, premierLeagueOn, SCOTTISH, stubSportmonks, TOKEN } from "../../../support/convex/sportmonks.harness";
 import { asHullEverton, LEAGUE_LIVE_READ, liveRead, matchIs, readLeague } from "../../../support/convex/sportmonksLeague.harness";
 import { BELLOUMI } from "../../../support/convex/teamPoints.harness";
 import { elapse, silenceConsoleError, type TestConvex } from "../../../support/convex/test.harness";
@@ -33,7 +33,7 @@ beforeEach(() => {
 /** One live tick at `at`, Sportmonks answering `read`, refusing with none. */
 async function tickReading(t: TestConvex, at: number, read: { data: RawFixture[] } | null) {
   vi.setSystemTime(at);
-  vi.stubGlobal("fetch", vi.fn(async () => (read === null ? new Response(null, { status: 503 }) : Response.json(asHullEverton(read)))));
+  stubSportmonks(async () => (read === null ? new Response(null, { status: 503 }) : Response.json(asHullEverton(read))));
   await t.action(tick, {});
   await elapse(t, 0);
 }
@@ -195,7 +195,7 @@ test("S10.7, S10.9: a whole recorded match gives the match page its scorer and e
     }
   });
   vi.setSystemTime(kickoff + 2 * HOUR_MS);
-  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ data: [raw] })));
+  stubSportmonks(async () => Response.json({ data: [raw] }));
   await t.action(tick, {});
 
   const page = (await (await actingAs(t, ANN)).query(api.match.matchPage.ofMatch, { leagueId, fixtureCode: code }))!;

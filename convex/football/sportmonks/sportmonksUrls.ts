@@ -60,6 +60,12 @@ export function standingsUrl(seasonId: number): string {
   return `${SPORTMONKS_API_BASE}/standings/seasons/${seasonId}?include=details`;
 }
 
+/** A league's table as it stands with its matches being played, each club's row with its record
+ *  (spec/18 `S18.4`: "Live during matches"). */
+export function liveStandingsUrl(leagueId: number): string {
+  return `${SPORTMONKS_API_BASE}/standings/live/leagues/${leagueId}?include=details`;
+}
+
 /** Up to `MULTI_FIXTURES_MAX` matches in one read, each with `includes`. */
 const fixturesUrl = (fixtureIds: number[], includes: string) => `${SPORTMONKS_API_BASE}/fixtures/multi/${fixtureIds.join(",")}?include=${includes}`;
 

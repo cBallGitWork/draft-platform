@@ -7,7 +7,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { internal } from "../../../../convex/_generated/api";
 import schema from "../../../../convex/schema";
 import { MINUTE_MS } from "../../../../convex/shared/time";
-import { fullTimeRead, PL_SHIFT, PREMIER_LEAGUE, premierLeagueOn, SCOTTISH, sync, useSportmonks } from "../../../support/convex/sportmonks.harness";
+import { fullTimeRead, PL_SHIFT, PREMIER_LEAGUE, premierLeagueOn, SCOTTISH, stubSportmonks, sync, useSportmonks } from "../../../support/convex/sportmonks.harness";
 import { freshConvex, type TestConvex } from "../../../support/convex/test.harness";
 import { SM, sportmonksLiveRead, sportmonksSeason } from "../../../support/recorded/sportmonks.payloads";
 
@@ -27,7 +27,7 @@ const scoreHeld = (fixtureCode: number) => t.run((ctx) => ctx.db.query("matchSco
  *  match short of one is read on, and by then as it was live. */
 async function tick({ fullTime = false } = {}) {
   const [match] = (fullTime ? fullTimeRead() : sportmonksLiveRead()).data;
-  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ data: [match, { ...match, id: OLD_FIRM_PL }] })));
+  stubSportmonks(async () => Response.json({ data: [match, { ...match, id: OLD_FIRM_PL }] }));
   await t.action(internal.football.sportmonks.sportmonksLive.tick, {});
 }
 
