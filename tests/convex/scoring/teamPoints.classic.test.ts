@@ -48,6 +48,15 @@ test("S22.23 a bench man the deadline kept no line for is greyed at his bench ce
   expect(keeper.line).toBeUndefined();
 });
 
+test("S05.71 a starter who lost his line and played, with no one to cover him, scores nothing and nothing throws", () => {
+  const scored = classic({ lines: new Map([...LINES, [GELHARDT, null]]), positionless: [GELHARDT] });
+  expect(scored.starters.find((slot) => slot.playerCode === GELHARDT)!.counts).toBe(false);
+  const withHim = classic();
+  const hisPoints = withHim.starters.find((slot) => slot.playerCode === GELHARDT)!.points!;
+  expect(hisPoints).not.toBe(0);
+  expect(scored.total).toBeCloseTo(withHim.total - hisPoints);
+});
+
 test("S22.23 a starter who counts with no line kept throws, never a guessed line", () => {
   expect(() => classic({ lines: new Map([...LINES, [GELHARDT, null]]) })).toThrow(/held no line at the deadline/);
 });

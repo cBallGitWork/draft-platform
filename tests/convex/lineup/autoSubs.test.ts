@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { gameweekPlay, type MatchPlayed } from "../../../convex/lineup/autoSubs";
+import { autoSubs, gameweekPlay, type MatchPlayed } from "../../../convex/lineup/autoSubs";
 import { filledLineup, openLimits, presetNamed, withPositions } from "../../support/convex/lineup.harness";
 import {
   KEEPER,
@@ -71,6 +71,23 @@ describe("who comes on", () => {
     const result = subbed(alone.lineup, alone.positions, plays(alone.lineup, [STRIKER]));
     expect(result.substitutions).toEqual([]);
     expect(result.unfilled).toEqual([STRIKER]);
+  });
+
+  test("S05.71 S06.15 a starter who lost his only position counts as not playing, though he played: the first who fits comes on", () => {
+    const { lineup, positions } = withBench([], ["ST"]);
+    const lost = withPositions(positions, STRIKER, []);
+    const result = autoSubs(lineup, lost, plays(lineup, []), openLimits(), []);
+    expect(result.substitutions).toEqual([strikerReplacedBy(SECOND)]);
+    expect(result.positionless).toEqual([STRIKER]);
+    expect(result.lineup.bench).toEqual([FIRST, STRIKER]);
+  });
+
+  test("S05.71 with no one on the bench to cover him, his slot is left unfilled and nothing throws", () => {
+    const { lineup, positions } = withBench(["GK"]);
+    const result = autoSubs(lineup, withPositions(positions, STRIKER, []), plays(lineup, []), openLimits(), []);
+    expect(result.substitutions).toEqual([]);
+    expect(result.unfilled).toEqual([STRIKER]);
+    expect(result.positionless).toEqual([STRIKER]);
   });
 
   test("a sub who also didn't play is passed over", () => {

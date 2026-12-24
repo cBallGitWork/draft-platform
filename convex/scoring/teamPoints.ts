@@ -47,6 +47,9 @@ export interface TeamPointsInput {
   doubleGameweekRule: DoubleGameweekRule;
   /** None means every starter counts. */
   substitutions: readonly Substitution[];
+  /** Starters with no position (in a classic league no line), who count as not playing (`S05.71`):
+   *  a sub covers each, or his slot scores nothing. None means there are none. */
+  positionless?: readonly PlayerCode[];
   /** The cell each bench player's greyed points are priced at while he hasn't come on: he has no
    *  slot of his own, so the caller says which (#29, Left for later). */
   benchCells: ReadonlyMap<PlayerCode, Cell>;
@@ -104,12 +107,13 @@ export interface TeamPoints {
  * nothing unless a sub comes on into it.
  */
 export function scoreTeam(input: TeamPointsInput): TeamPoints {
-  const { lineup, substitutions, benchCells } = input;
+  const { lineup, substitutions, benchCells, positionless = [] } = input;
   const substituted = substitutionsByPlayer(lineup, substitutions);
 
   const starters = lineup.starters.map((starter) => {
     const cell = { area: starter.area, lane: starter.lane } as Cell;
-    return slotPoints(input, starter.playerCode, cell, !substituted.subbedOff.has(starter.playerCode), starter.role, input.team);
+    const counts = !substituted.subbedOff.has(starter.playerCode) && !positionless.includes(starter.playerCode);
+    return slotPoints(input, starter.playerCode, cell, counts, starter.role, input.team);
   });
   const bench = lineup.bench.map((playerCode) => {
     const substitution = substituted.subbedOn.get(playerCode);
@@ -140,8 +144,8 @@ function slotPoints(input: TeamPointsInput, playerCode: PlayerCode, cell: Cell, 
 }
 
 /** His points in a classic league: by his line's row, with no role or team scoring (`S22.8`,
- *  `S22.19`). A man with no line never counts (`S22.23`: he never starts or comes on; `autoSubs`
- *  leaves him out before it picks a sub, from the same deadline lines), so one on the bench is
+ *  `S22.19`). A man with no line never counts (`S22.23`: he never comes on, and a starter counts as
+ *  not playing, `S05.71`; `autoSubs` works both out from the same deadline lines), so one on the bench is
  *  greyed at his bench cell; one who counts without a line throws, never a guess. */
 function classicSlotPoints(input: TeamPointsInput, lines: ReadonlyMap<PlayerCode, Line | null>, playerCode: PlayerCode, cell: Cell, counts: boolean): Omit<SlotPoints, "role"> {
   const line = lines.get(playerCode) ?? null;
