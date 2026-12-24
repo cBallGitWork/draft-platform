@@ -73,7 +73,7 @@ export const statColumns = (workedOut: boolean) => ({
 });
 export const takeWords = (figure: number) => `Take ${figure}`;
 export const takeLabel = (figure: number, stat: string) => `Take ${figure}, Sportmonks' ${stat.toLowerCase()}`;
-export const yoursLabel = (stat: string) => `${stat}: yours`;
+export const yoursLabel = (stat: string) => `Your ${stat.toLowerCase()}`;
 export const anotherStatWords = "Another stat";
 export const saveStatsWords = "Save his stats";
 
