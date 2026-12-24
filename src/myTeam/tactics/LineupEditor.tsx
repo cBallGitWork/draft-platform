@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { slotsSetIn, STARTER_COUNT } from "../../../convex/lineup/lineup";
 import type { LeagueSummary } from "../../../convex/leagues/myLeagues";
-import { Notice, Panel } from "../../ui/Panel";
+import { Notice, Panel, Status } from "../../ui/Panel";
 import { unheldNoticeWords } from "../../shared/words";
 import { markedBy } from "./focusMarks";
 import { FormationWindow } from "./formationWindow/FormationWindow";
@@ -138,7 +138,6 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
         canUndo={edits.canUndo}
         onUndo={edits.undo}
         onQuickPick={() => edits.edit(quickPick(draft, shape, tactics.squad))}
-        saved={edits.saved}
         switchedNote={edits.switchedNote}
         problem={refusalBesides(edits.problem, draft, squad, tactics.areaLimits)}
         standing={standingIssue(draft, squad, tactics.areaLimits)}
@@ -199,7 +198,17 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
           scrolled to, its whole length shows; the Selection table beside it takes the rest, and the
           widgets the right; on a phone each goes under the one before. */}
       <div style={PITCH_ROOM_STYLE} className="pitch-room flex flex-wrap items-start gap-2">
-        <Panel title={pitchTitle(inUse)} aside={<RunsSwitch shown={runsShown} onChange={setRunsShown} />} className="min-w-0 basis-pitch-panel">
+        <Panel
+          title={pitchTitle(inUse)}
+          aside={
+            <span className="flex items-center gap-3">
+              {/* When the last save landed, on the plate, so a save never moves the pitch. */}
+              <Status words={edits.saved} className="text-soft" />
+              <RunsSwitch shown={runsShown} onChange={setRunsShown} />
+            </span>
+          }
+          className="min-w-0 basis-pitch-panel"
+        >
           <p role="status" className="sr-only">
             {picked === null ? pickHintWords : movingHintWords(picked.name, picked.positions)}
           </p>
