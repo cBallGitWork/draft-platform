@@ -20,7 +20,7 @@ import { BOT_NAMES } from "./testLeagueLimits";
 /** Makes the league, its commissioner and its bots, and starts its draft; says who they are. */
 export const seedDrafted = internalMutation({
   args: {},
-  returns: v.object({ leagueId: v.id("leagues"), leagueName: v.string(), managers: v.array(v.string()) }),
+  returns: v.object({ leagueId: v.id("leagues"), leagueName: v.string(), commissioner: v.string(), managers: v.array(v.string()) }),
   handler: async (ctx) => {
     refuseUnlessE2E();
     const tag = seedTag();
@@ -32,7 +32,7 @@ export const seedDrafted = internalMutation({
     await botsOnAutoPick(ctx, leagueId);
     const refusal = await begin(ctx, await getLeague(ctx, leagueId), await draftOf(ctx, leagueId));
     if (refusal !== null) throw new Error(`The drafted league's draft couldn't start: ${refusal}`);
-    return { leagueId, leagueName, managers };
+    return { leagueId, leagueName, commissioner, managers };
   },
 });
 

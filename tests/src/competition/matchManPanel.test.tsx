@@ -7,7 +7,7 @@ import { expect, test } from "vitest";
 import { matchPath } from "../../../src/competition/paths";
 import { closeManPanelLabel, lineupViewLabel, lineupViewWords, manPanelLabel, manPanelWords, matchPitchLabel, matchStatColumns, noFigureWords, otherPointsLabel, provWords, sheetLabel } from "../../../src/competition/words";
 import { FIXTURE, man, matchOf, MEN, openMatch } from "../../support/src/matchPage.harness";
-import { ARSENAL, CHELSEA } from "../../support/src/premierLeague.harness";
+import { ARSENAL, CHELSEA } from "../../support/src/competition.harness";
 import { THEIR_TEAM_NAME } from "../../support/src/teams.harness";
 
 const NONE = { minutes: 0, goals: 0, assists: 0, shots: 0, shotsOnTarget: 0, shotsBlocked: 0, hitWoodwork: 0, bigChancesMissed: 0, keyPasses: 0, tackles: 0, cleanSheets: 0, goalsConceded: 0, saves: 0, yellowCards: 0, redCards: 0 };

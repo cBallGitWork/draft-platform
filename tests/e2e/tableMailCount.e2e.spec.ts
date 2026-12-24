@@ -16,10 +16,15 @@ const LIVE_MS = 10_000;
 /** Mail's tab in the menu, named "Mail" with nothing unread and "Mail, 3 unread" with some. */
 const mailTab = (page: Page) => page.getByRole("navigation", { name: mainMenuLabel }).getByRole("link", { name: new RegExp(`^${MAIL_TITLE}(,|$)`) });
 
-/** The unread count Mail's tab shows now. */
+/** How Mail's tab ends once its unread count has loaded, carrying the count. */
+const UNREAD_END = /(\d+) unread$/;
+
+/** The unread count Mail's tab shows once it has loaded. The tab says plain "Mail" until then, and the
+ *  seeded manager always has unread letters, so the count is read only after the label carries one. */
 async function unreadOn(page: Page): Promise<number> {
+  await expect(mailTab(page)).toHaveAttribute("aria-label", UNREAD_END, { timeout: LIVE_MS });
   const name = await mailTab(page).getAttribute("aria-label");
-  return name === null ? 0 : Number(name.match(/(\d+) unread$/)![1]);
+  return Number(name!.match(UNREAD_END)![1]);
 }
 
 test("UI-084, S12.53: a manager on the table sees Mail's unread count go up by one, without a reload, when the commissioner writes to the league", async ({ page, browser, request, baseURL }) => {
@@ -27,7 +32,6 @@ test("UI-084, S12.53: a manager on the table sees Mail's unread count go up by o
   const [, , manager] = e2eSeed.managers;
   await signInByCaughtEmail(page, request, baseURL!, manager);
   await page.goto(TABLE_PATH);
-  await expect(mailTab(page)).toBeVisible();
   const before = await unreadOn(page);
   let reloaded = false;
   page.on("load", () => (reloaded = true));

@@ -166,7 +166,8 @@ From `/grill the Tactics pitch` (Craig, 31 Oct 2026).
 - A player carries one of three marks: out (red) or doubtful (orange), from Sportmonks' injuries
   and suspensions, and no game (grey) when his club has no match in the gameweek. Which Sportmonks
   levels make out and which doubtful is set after the trial (Craig, 18 Nov 2026: "Both", "Three
-  marks"; "has to be sportsmonks for other leagues"). `S05.57`
+  marks"; "has to be sportsmonks for other leagues"). When a man is out or doubtful and his club
+  has no match too, the injury or ban shows (Craig, 24 Dec 2026, on #2669: "The injury"). `S05.57`
 - A man in the squad with no minutes in his club's last three finished gameweeks carries a small
   tag by his name on My team, "No minutes in 3", starter or bench alike; whether to drop him stays
   up to the manager. A gameweek his club didn't play in doesn't count, and before his club has

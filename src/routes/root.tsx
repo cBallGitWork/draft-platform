@@ -64,7 +64,7 @@ export type ShellContext = {
   home: HomeSeam;
   myTeam: MyTeamSeam;
   matchup: MatchupSeam;
-  premierLeague: CompetitionSeam;
+  competition: CompetitionSeam;
   admin: AdminSeam;
   feedback: FeedbackSeam;
   patches: PatchesSeam;
