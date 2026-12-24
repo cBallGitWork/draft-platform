@@ -44,8 +44,8 @@ import { onAutoTeam } from "./autoTeamSwitch";
 // (spec/05 `S05.49`). Only a lineup that couldn't stand as saved, and still can't, or one with such a
 // slot that can now field more men, is picked from the squad as a first lineup is (firstLineup.ts),
 // anyone out kept on the bench. While the league's draft is live its lineups are still filling, so
-// the auto team leaves them alone, as it does in a gameweek the league doesn't play, whose lineups
-// don't matter (spec/13, Gameweeks). Switching on or off files a Mail letter to the whole league (spec/16).
+// the auto team leaves them alone, as it does in a gameweek the league doesn't play (spec/13,
+// Gameweeks); a switch set to end then still goes off (`S09.15`). Switching on or off files a Mail letter to the whole league (spec/16).
 
 /** The auto team's lineup, with the slots still empty for who left the squad. */
 type AutoTeamLineup = FirstLineup & Pick<HeldLineup, "vacated">;
@@ -146,8 +146,10 @@ export const atDeadline = internalMutation({
 async function runTeams(ctx: MutationCtx, league: Doc<"leagues">, gameweek: number): Promise<string[]> {
   try {
     const rules = (await seasonRules(ctx, league._id)).inGameweek(gameweek);
-    const teams = (await draftIsLive(ctx, league._id)) ? [] : await teamsOf(ctx, league._id);
-    const played = isGameweekUsed(league, gameweek, await seasonGameweekCount(ctx));
+    // Drafting, no lineup is set, but a switch ending then goes off (Craig, 24 Dec 2026, on #3491).
+    const drafting = await draftIsLive(ctx, league._id);
+    const teams = (await teamsOf(ctx, league._id)).filter((team) => !drafting || (team.autoTeam?.endsAfter ?? Infinity) <= gameweek);
+    const played = !drafting && isGameweekUsed(league, gameweek, await seasonGameweekCount(ctx));
     const deadline = await passedDeadlineOf(ctx, league._id, gameweek);
     // The league's moves since the deadline, read once for every team.
     const movesSinceOf = deadline === null ? undefined : squadMovesFrom(ctx, league._id, deadline);
