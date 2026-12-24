@@ -9,7 +9,10 @@ import { GUIDE_PATH, guideSearchFor, keyOf, termEntryIn, type TermEntry } from "
 // switch, where a link can't sit, takes the text alone as its hover (useTermHover) and opens
 // nothing (Craig, 24 Dec 2026, on #3196: "Hover text only"). Never on the basics (S23.6).
 
-type Term = { className?: string; fallback?: string; children: ReactNode };
+// On the phone the link is a whole tap (plate.md, The phone: "every target 44px"), as ClubLink's is.
+const PHONE_TAP = "inline-flex min-h-tap min-w-tap items-center lg:min-h-0 lg:min-w-0";
+
+type Term ={ className?: string; fallback?: string; children: ReactNode };
 
 /** The Guide entry tied to `term`, null while the Guide loads or once the entry has gone, and its
  *  held text, undefined until it is there. */
@@ -36,7 +39,7 @@ export function GuideTerm({ entry: term, className, fallback, children }: Term &
     );
   }
   return (
-    <Link to={GUIDE_PATH} search={guideSearchFor(entry)} title={text ?? fallback} className={className}>
+    <Link to={GUIDE_PATH} search={guideSearchFor(entry)} title={text ?? fallback} className={`${PHONE_TAP}${className === undefined ? "" : ` ${className}`}`}>
       {children}
     </Link>
   );
