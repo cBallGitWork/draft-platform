@@ -85,6 +85,7 @@
   "draft/undrafted:makeUndraftedClaimable": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"claimableFrom":{"fieldType":{"type":"number"},"optional":false}}},
   "draft/undrafted:putUndraftedOnWaivers": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"claimableFrom":{"fieldType":{"type":"number"},"optional":false}}},
   "draft/undrafted:undraftedFailed": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"claimableFrom":{"fieldType":{"type":"number"},"optional":false},"error":{"fieldType":{"type":"string"},"optional":false}}},
+  "e2e/clockChange:kickOffAfterClockChange": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}}},
   "e2e/draftedLeague:seedDrafted": {"type":"object","value":{}},
   "e2e/expireSignInLinks:expireSignInLinks": {"type":"object","value":{"email":{"fieldType":{"type":"string"},"optional":false}}},
   "e2e/gameweekRun:finish": {"type":"object","value":{"runId":{"fieldType":{"type":"id","tableName":"testGameweeks"},"optional":false},"leaguesLeft":{"fieldType":{"type":"array","value":{"type":"string"}},"optional":false}}},
