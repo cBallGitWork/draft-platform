@@ -31,6 +31,11 @@ const useGameweekMatches: AdminSeam["useGameweekMatches"] = (gameweek) => useQue
 
 const useMatchMoveLog: AdminSeam["useMatchMoveLog"] = () => useQuery(api.gameweeks.matchMoves.log, {});
 
+const useMatchMarks: AdminSeam["useMatchMarks"] = () => useQuery(api.admin.matchStatReads.tabMarks, {});
+
+/** No match asks the server nothing. */
+const useMatch: AdminSeam["useMatch"] = (fixtureCode) => useQuery(api.admin.matchStatReads.matchOf, fixtureCode === null ? "skip" : { fixtureCode });
+
 const useTestModeOn: AdminSeam["useTestModeOn"] = () => useQuery(api.admin.testMode.isOn, {});
 
 const useTestLeagues: AdminSeam["useTestLeagues"] = () => useQuery(api.admin.testMode.leagues, {});
@@ -76,6 +81,8 @@ export function useLiveAdmin(): AdminSeam {
       useGameweeks,
       useGameweekMatches,
       useMatchMoveLog,
+      useMatchMarks,
+      useMatch,
       useFoundPlayers,
       usePlayer,
       useFeeds,

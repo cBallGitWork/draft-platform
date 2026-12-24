@@ -16,7 +16,7 @@ import {
 } from "./paths";
 import { needsYou } from "./feedsTab/needsYou";
 import { waitingRows } from "./positionsTab/waitingRows";
-import type { AdminSeam, FeedsReport, PositionsQueue } from "./seam";
+import type { AdminSeam, FeedsReport, MatchMarks, PositionsQueue } from "./seam";
 import {
   ADMIN_TITLE,
   adminTabsLabel,
@@ -35,7 +35,7 @@ import {
 } from "./words";
 
 /** What the tabs count, each undefined while it loads. */
-type Held = { queue: PositionsQueue | undefined; feeds: FeedsReport | undefined; dubiousGoals: number | undefined };
+type Held = { queue: PositionsQueue | undefined; feeds: FeedsReport | undefined; dubiousGoals: number | undefined; matchMarks: MatchMarks | undefined };
 type Tab = { path: string; label: string; waiting?: (held: Held) => number | undefined };
 
 /** The dashboard's tabs, each with how many wait for him there. */
@@ -46,7 +46,7 @@ const TABS: readonly Tab[] = [
     waiting: ({ queue }) => queue && waitingRows(queue).length,
   },
   { path: ADMIN_CLUBS_PATH, label: clubsTabWords, waiting: ({ queue }) => queue?.clubs.filter((club) => club.colours === null).length },
-  { path: ADMIN_MATCHES_PATH, label: matchesTabWords },
+  { path: ADMIN_MATCHES_PATH, label: matchesTabWords, waiting: ({ matchMarks }) => matchMarks && matchMarks.total.noStats + matchMarks.total.newer },
   { path: ADMIN_DUBIOUS_GOALS_PATH, label: dubiousGoalsTabWords, waiting: ({ dubiousGoals }) => dubiousGoals },
   { path: ADMIN_SCORING_PATH, label: scoringTabWords },
   { path: ADMIN_FEEDS_PATH, label: feedsTabWords, waiting: ({ feeds }) => feeds?.feeds.filter(({ state }) => needsYou(state)).length },
@@ -61,7 +61,7 @@ const TEST_TAB: Tab = { path: ADMIN_TEST_PATH, label: testTabWords };
 /** The dashboard's title plate over each of its tabs (routes/adminPages.tsx), the tabs on it with
  *  what waits on each (the approved admin pictures). Each has its own address. */
 export function AdminHeader({ seam }: { seam: AdminSeam }) {
-  const held = { queue: seam.useQueue(), feeds: seam.useFeeds(), dubiousGoals: seam.dubiousGoals.useWaitingCount() };
+  const held = { queue: seam.useQueue(), feeds: seam.useFeeds(), dubiousGoals: seam.dubiousGoals.useWaitingCount(), matchMarks: seam.useMatchMarks() };
   const tabs = seam.useTestModeOn() === true ? [...TABS, TEST_TAB] : TABS;
   return (
     <PageSection

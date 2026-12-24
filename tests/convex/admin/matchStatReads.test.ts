@@ -59,11 +59,13 @@ test("S07.13 S07.17: a match shows each side's men who played, the bench left ou
   expect(sides).toEqual([
     {
       clubCode: ARSENAL.code,
+      name: ARSENAL.name,
       marks: { noStats: 0, newer: 1 },
       men: [{ playerCode: SAKA.code, name: SAKA.name, started: true, minutes: 78, goals: 1, assists: 0, noStats: false, newer: true }],
     },
     {
       clubCode: CHELSEA.code,
+      name: CHELSEA.name,
       marks: { noStats: 1, newer: 0 },
       men: [{ playerCode: PALMER.code, name: PALMER.name, started: true, minutes: 90, goals: null, assists: null, noStats: true, newer: false }],
     },

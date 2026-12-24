@@ -10,8 +10,10 @@ import type {
   FeedsReport,
   FoundPlayerPositions,
   GameweekMatch,
+  MatchMarks,
   MatchMoveLogRow,
   PlatformSettings,
+  PlayedMatch,
   PlayerForAdmin,
   PositionsQueue,
   TestLeagues,
@@ -50,6 +52,10 @@ export type AdminData = {
   /** Any gameweek's matches (#1417), and his log of moves (undefined: still loading). */
   gameweekMatches?: readonly GameweekMatch[];
   moveLog?: { rows: readonly MatchMoveLogRow[]; more: boolean };
+  /** The men to look at, for the tab and each match (spec/07 S07.13, S07.17): none unless a test says. */
+  matchMarks?: MatchMarks;
+  /** Each played match the tab can open, by its code: one not played yet has no goals or men. */
+  playedMatches?: Record<number, PlayedMatch>;
   /** Whether test mode is on (spec/20 S20.25): off, as on the live site, unless a test says. */
   testMode?: boolean;
   /** The leagues test mode's reset offers (S20.26): none unless a test says. */
@@ -77,6 +83,10 @@ export const EMPTY_QUEUE: PositionsQueue = {
   thresholds: FIRST_THRESHOLDS,
 };
 
+/** A match not played yet: no goals, no men. */
+const NO_MEN = { marks: { noStats: 0, newer: 0 }, men: [] };
+const NOT_PLAYED: PlayedMatch = { locked: false, goals: [], sides: [{ clubCode: 1, name: "Home", ...NO_MEN }, { clubCode: 2, name: "Away", ...NO_MEN }] };
+
 /** A player no feed has named, as his panel holds him. */
 const NO_FEED: PlayerForAdmin = { positions: [], proposals: [], removed: [], unknownFormations: [], unknownLabel: null, label: null, unplacedArea: null, starts: [] };
 
@@ -95,6 +105,8 @@ export function fakeAdmin({
   settingsLoading = false,
   gameweekMatches = [],
   moveLog,
+  matchMarks = { total: { noStats: 0, newer: 0 }, matches: [] },
+  playedMatches = {},
   testMode = false,
   testLeagues = { leagues: [], more: false },
   botLeagues = { leagues: [], more: false },
@@ -124,6 +136,8 @@ export function fakeAdmin({
     useGameweeks: vi.fn<AdminSeam["useGameweeks"]>(() => ({ seasonGameweeks: SEASON_GAMEWEEKS, firstKickoffs: [{ gameweek: OPENING_GAMEWEEK, firstKickoff: 0 }] })),
     useGameweekMatches: vi.fn<AdminSeam["useGameweekMatches"]>(() => gameweekMatches),
     useMatchMoveLog: vi.fn<AdminSeam["useMatchMoveLog"]>(() => moveLog),
+    useMatchMarks: vi.fn<AdminSeam["useMatchMarks"]>(() => matchMarks),
+    useMatch: vi.fn<AdminSeam["useMatch"]>((code) => (code === null ? undefined : (playedMatches[code] ?? NOT_PLAYED))),
     moveMatch: vi.fn<AdminSeam["moveMatch"]>(async () => ({ warnings: [] })),
     useTestModeOn: vi.fn<AdminSeam["useTestModeOn"]>(() => testMode),
     setDeadline: vi.fn<AdminSeam["setDeadline"]>(async () => null),
