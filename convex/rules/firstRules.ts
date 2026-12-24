@@ -12,8 +12,9 @@ import { TIE_BREAKS } from "../table/standings";
 // The first rules a deployment gives a new league (#25), used once: the first league created
 // copies them into the admin's default rules row (`defaultLeagueRules`), and every league after
 // copies that row, which the admin edits (leagueRules.ts says how). Once that row exists, nothing
-// reads this file but `draftRulesOf`, `tradeRulesOf`, `instructionsOf`, `classicFormationsOf` and `lineLimitsOf`,
-// for rules saved before the draft, trades, the team instructions, the classic formations and the line limits were among them. The scoring is not a league's rule but the
+// reads this file but `draftRulesOf`, `tradeRulesOf`, `instructionsOf`, `classicFormationsOf`, `lineLimitsOf`
+// and `areaMinimumsOf`, for rules saved before the draft, trades, the team instructions, the classic formations,
+// the line limits and the area minimums were among them. The scoring is not a league's rule but the
 // site's (spec/14, Who owns it): ../scoring/firstScoring.ts holds the first set.
 //
 // Only the presets, the team instructions, the deadline, the double-gameweek rule, games a
@@ -87,6 +88,16 @@ const FIRST_LINE_LIMITS: Record<Line, AreaLimit> = {
 /** Each line's limits on a classic league's pitch: the first rules' for rules that never set them. */
 export const lineLimitsOf = (rules: Pick<LeagueRules, "lineLimits">): Record<Line, AreaLimit> => rules.lineLimits ?? FIRST_LINE_LIMITS;
 
+/** Craig's (24 Dec 2026; spec/03 `S03.13`): the fewest a new league's squads hold in each area, so
+ *  no draft leaves a team without a keeper. The midfielders' is the midfield row's, which holding
+ *  and wide men play too. */
+const FIRST_AREA_MINIMUMS: Record<Area, number> = { ...everyArea(0), goalkeeper: 2, defence: 4, midfield: 3, attack: 2 };
+
+/** The area minimums a new league starts on: the default rules', or the first rules' for defaults
+ *  saved with none, as every deployment's were before S03.13. For defaults with no minimums at all,
+ *  the admin saves each as 0. */
+export const areaMinimumsOf = ({ squad }: Pick<LeagueRules, "squad">): Record<Area, number> => squad.minimumByArea ?? { ...FIRST_AREA_MINIMUMS };
+
 export const FIRST_RULES: LeagueRules = {
   format: "headToHead", // a starting value (spec/01): the Tim Hortons league plays head-to-head matchups
   squad: {
@@ -94,7 +105,7 @@ export const FIRST_RULES: LeagueRules = {
     // maximum; 11 is only enough to field a team. No league is made with 14: a new league's
     // maximum is the site's for its size (squadMaximums.ts).
     size: { minimum: 11, maximum: 14 },
-    minimumByArea: null,
+    minimumByArea: { ...FIRST_AREA_MINIMUMS },
     maxPerClub: null,
   },
   // A starting value (spec/01): spec/05 sets no defaults. One goalkeeper, and room for every preset.

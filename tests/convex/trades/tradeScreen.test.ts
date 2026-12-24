@@ -104,7 +104,7 @@ describe("the Trades screen", () => {
   test("warns the manager of a limit the trade would push his own squad past", async () => {
     await w.offer(ANN, w.bobsTeam, [], [SAKA]);
     expect((await viewOf(BOB)).offers[0].warnings).toEqual([
-      { kind: "underMinimum", players: 1, minimum: 11 },
+      { kind: "underMinimum", players: 1, minimum: 11 }, { kind: "underAreaMinimum", area: "midfield", players: 1, minimum: 3 },
     ]);
     expect((await viewOf(ANN)).offers[0].warnings).toEqual([]);
   });

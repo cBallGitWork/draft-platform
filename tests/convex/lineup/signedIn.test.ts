@@ -7,6 +7,7 @@ import { withSigningsIn } from "../../../convex/lineup/signedIn";
 import type { Position } from "../../../convex/positions/positionTables";
 import type { Line } from "../../../convex/shared/lineNames";
 import { lineLimitsOf } from "../../../convex/rules/firstRules";
+import { changeEveryRules } from "../../support/convex/leagueRules.harness";
 import { actingAs, ANN } from "../../support/convex/leagues.harness";
 import { FOUR_FOUR_TWO, sent } from "../../support/convex/lineupSquad.harness";
 import { ANNS_FIRST_DROP, NEXT, PALMER, RICE, SAKA, waiverLeague, type WaiverLeague } from "../../support/convex/waivers.harness";
@@ -42,6 +43,8 @@ describe("in a league", () => {
   });
 
   test("S05.76 one who can't play the slot joins the end of the bench, the slot left empty", async () => {
+    // Ann holds only two forwards, a new league's fewest (S03.13).
+    await changeEveryRules(w.t, w.leagueId, (rules) => ({ ...rules, squad: { ...rules.squad, minimumByArea: null } }));
     await w.runWaivers();
     await w.pickUp(ANN, SAKA, striker.playerCode);
 

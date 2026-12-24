@@ -22,6 +22,8 @@ import { clockRunsTo, everyRow, silenceConsoleError, SLOW_TEST, type TestConvex 
 /** Smaller squads than a league's own, so ten of them leave men free to bid for in a world this size,
  *  and the two drafts are soon done. */
 const SQUAD_SIZE = 12;
+/** One keeper each, not a new league's two (S03.13): this world holds too few for every team to have two. */
+const KEEPERS_EACH = 1;
 const GAMEWEEKS_BEFORE_RESET = HELD_GAMEWEEKS - 1;
 /** Two drafts of ten teams and four gameweeks: the longest a busy machine takes. */
 const LONGEST_MS = 4 * SLOW_TEST.timeout;
@@ -31,7 +33,10 @@ const BETWEEN_LOOKS_MS = 3 * PICK_GAP_MS;
 test("S20.50: a seeded league drafts, plays three gameweeks, settles a bid, is reset, drafts again and plays on", { timeout: LONGEST_MS }, async () => {
   const t = await twoSeasons();
   const { leagueId } = await (await asAdmin(t)).mutation(api.admin.testLeague.seed, {});
-  await changeEveryRules(t, leagueId, ({ squad, ...rules }) => ({ ...rules, squad: { ...squad, size: { minimum: SQUAD_SIZE, maximum: SQUAD_SIZE } } }));
+  await changeEveryRules(t, leagueId, ({ squad, ...rules }) => ({
+    ...rules,
+    squad: { ...squad, size: { minimum: SQUAD_SIZE, maximum: SQUAD_SIZE }, minimumByArea: { ...squad.minimumByArea!, goalkeeper: KEEPERS_EACH } },
+  }));
   const teams = await teamsIn(t, leagueId);
   const { _id: myTeam } = teams.find(({ managerEmail }) => managerEmail === ADMIN)!;
   const { _id: botsTeam, managerEmail: bot } = teams.find(({ managerEmail }) => managerEmail !== ADMIN)!;
@@ -88,11 +93,12 @@ async function asPlayed(t: TestConvex) {
 }
 
 /** The league drafts, starting and picking as the admin does: its bots pick for themselves, and he
- *  takes a man for each of SQUAD_SHAPE's places, then midfielders. */
+ *  takes a man for each of SQUAD_SHAPE's places, the midfielders last, so his smaller squad still
+ *  meets a new league's minimums (S03.13). */
 async function drafted(t: TestConvex, leagueId: Id<"leagues">, myTeam: Id<"teams">) {
   const { start, pick, pass } = draftSteps(() => ({ t, leagueId }));
   await start(ADMIN);
-  const places = (Object.entries(SQUAD_SHAPE) as [SquadLine, number][]).flatMap(([line, each]) => Array.from({ length: each }, () => line));
+  const places = (Object.entries(SQUAD_SHAPE) as [SquadLine, number][]).flatMap(([line, each]) => Array.from({ length: line === "midfield" ? 0 : each }, () => line));
   for (;;) {
     const read = await (await asAdmin(t)).query(api.draft.draftStart.ofLeague, { leagueId });
     if (read.status === "over") break;

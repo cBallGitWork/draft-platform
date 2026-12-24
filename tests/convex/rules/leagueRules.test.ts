@@ -9,7 +9,7 @@ import { siteScoringInGameweek } from "../../../convex/scoring/siteVersions";
 import { scoreMatch } from "../../../convex/scoring/scoring";
 import { PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
 import { centreOf, EXAMPLE_SET } from "../../support/convex/scoring.example";
-import { changeRules, HELD_FIRST_RULES, holdGameweeks, latestRules, REORDERED_TIE_BREAKS, rulesIn, rulesRevision, rulesWith, TOTAL_POINTS } from "../../support/convex/leagueRules.harness";
+import { changeEveryRules, changeRules, HELD_FIRST_RULES, holdGameweeks, latestRules, NO_AREA_MINIMUMS, REORDERED_TIE_BREAKS, rulesIn, rulesRevision, rulesWith, TOTAL_POINTS } from "../../support/convex/leagueRules.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 import {
   actingAs,
@@ -52,6 +52,32 @@ describe("a new league", () => {
 
     expect((await latestRules(t, before))?.rules).toEqual(HELD_FIRST_RULES);
     expect((await latestRules(t, after))?.rules).toEqual(TOTAL_POINTS);
+  });
+
+  /** The minimums the first league made from defaults holding `minimumByArea` starts on. */
+  const startsOn = async (minimumByArea: LeagueRules["squad"]["minimumByArea"]) => {
+    await t.mutation(internal.rules.leagueRules.setDefaults, { rules: rulesWith({ squad: { ...FIRST_RULES.squad, minimumByArea } }) });
+    return (await latestRules(t, await adminCreatesLeague(t)))?.rules.squad.minimumByArea;
+  };
+  const NEW_LEAGUE = { ...NO_AREA_MINIMUMS, goalkeeper: 2, defence: 4, midfield: 3, attack: 2 };
+
+  test("S03.13 starts on 2 keepers, 4 in defence, 3 in midfield and 2 in attack", async () => {
+    expect((await latestRules(t, await adminCreatesLeague(t)))?.rules.squad.minimumByArea).toEqual(NEW_LEAGUE);
+  });
+
+  test("S03.13 starts on them too from defaults saved with none, a league already made keeping its own", async () => {
+    const before = await adminCreatesLeague(t, TEST_LEAGUE_TEAMS, "Before");
+    await changeEveryRules(t, before, (rules) => ({ ...rules, squad: { ...rules.squad, minimumByArea: null } }));
+
+    expect(await startsOn(null)).toEqual(NEW_LEAGUE);
+    expect((await latestRules(t, before))?.rules.squad.minimumByArea).toBeNull();
+  });
+
+  test.each([
+    ["the admin's own", { ...NO_AREA_MINIMUMS, goalkeeper: 1 }],
+    ["none, each saved as 0", NO_AREA_MINIMUMS],
+  ])("S03.13 starts on %s when the defaults hold them", async (_, minimums) => {
+    expect(await startsOn(minimums)).toEqual(minimums);
   });
 });
 

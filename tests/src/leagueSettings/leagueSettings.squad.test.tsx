@@ -35,11 +35,11 @@ import { descriptionOf, refusalBeside } from "../../support/src/describedBy";
 const clubTick = () => screen.getByRole("checkbox", { name: clubMaximumWords }) as HTMLInputElement;
 
 describe("the squad (#341)", () => {
-  it("opens on the league's maximum, no area with a minimum, and no club maximum", async () => {
+  it("opens on the league's maximum, each area's minimum, and no club maximum", async () => {
     await openedOn("squad");
 
     expect(box(squadMaximumLabel).value).toBe(String(FIRST_SETTINGS.squadMaximum));
-    for (const area of AREAS) expect(box(areaMinimumLabel(area)).value).toBe("0");
+    for (const area of AREAS) expect(box(areaMinimumLabel(area)).value).toBe(String(FIRST_SETTINGS.minimumByArea![area]));
     expect(clubTick().checked).toBe(false);
     expect(screen.queryByRole("textbox", { name: clubMaximumLabel })).toBeNull();
   });
@@ -47,7 +47,7 @@ describe("the squad (#341)", () => {
   it("saves each field changed: the maximum, a minimum in an area, and the club maximum turned on and set", async () => {
     const app = await openedOn("squad");
     await fill(squadMaximumLabel, "20");
-    await fill(areaMinimumLabel("defence"), "4");
+    await fill(areaMinimumLabel("defence"), "5");
     await userEvent.click(clubTick());
     await fill(clubMaximumLabel, "3");
     await save();
@@ -55,7 +55,7 @@ describe("the squad (#341)", () => {
     expect(savedSettings(app)).toEqual({
       ...FIRST_SETTINGS,
       squadMaximum: 20,
-      minimumByArea: { goalkeeper: 0, defence: 4, defensiveMidfield: 0, midfield: 0, attackingMidfield: 0, attack: 0 },
+      minimumByArea: { ...FIRST_SETTINGS.minimumByArea!, defence: 5 },
       maxPerClub: 3,
     });
     await waitFor(() => expect(screen.getByRole("status").textContent).toBe(savedWords(CHANGES_FROM)));
@@ -69,11 +69,11 @@ describe("the squad (#341)", () => {
     await userEvent.click(clubTick());
     await save();
 
-    expect(savedSettings(app)).toEqual(FIRST_SETTINGS);
+    expect(savedSettings(app)).toEqual({ ...FIRST_SETTINGS, minimumByArea: null });
   });
 
   it("putting a minimum back to 0 leaves nothing to save", async () => {
-    await openedOn("squad");
+    await openedOn("squad", { view: { part: { ...FIRST_SETTINGS, minimumByArea: null }, revision: REVISION, changesFrom: CHANGES_FROM } });
     await fill(areaMinimumLabel("attack"), "2");
     await fill(areaMinimumLabel("attack"), "0");
 

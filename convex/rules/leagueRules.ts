@@ -2,7 +2,7 @@ import { v, type Validator } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import { internalMutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import type { DeadlineRule } from "../gameweeks/deadline";
-import { classicFormationsOf, draftRulesOf, FIRST_RULES, instructionsOf, tieBreaksOf, tradeRulesOf } from "./firstRules";
+import { areaMinimumsOf, classicFormationsOf, draftRulesOf, FIRST_RULES, instructionsOf, tieBreaksOf, tradeRulesOf } from "./firstRules";
 import { getLeague, memberOf, refuse, runnerOf } from "../shared/leagueAccess";
 import { recordEvent } from "../mail/letters";
 import { bylineNow } from "../mail/namesNow";
@@ -119,14 +119,14 @@ async function squadMaximumBands(ctx: MutationCtx): Promise<readonly SquadMaximu
 }
 
 /** Gives a new league of `maxTeams` the admin's default rules from gameweek 1, every tie-break
- *  among them (`tieBreaksOf`), its squad maximum the site's for that many teams. Refused if that
+ *  among them (`tieBreaksOf`) and its area minimums (`areaMinimumsOf`), its squad maximum the site's for that many teams. Refused if that
  *  many teams can't play their games a gameweek, or if that maximum leaves the rules unsound. The
  *  first league a deployment makes writes the first rules (firstRules.ts) as those defaults. A
  *  classic league's rules say so (spec/22, `S22.2`); no other's carry it. */
 export async function giveDefaultRules(ctx: MutationCtx, leagueId: Id<"leagues">, maxTeams: number, classic = false): Promise<void> {
   const row = await defaultsRow(ctx);
   const held = row === null ? undefined : heldRules(row.rules);
-  const defaults = held && { ...held, tieBreaks: tieBreaksOf(held) };
+  const defaults = held && { ...held, tieBreaks: tieBreaksOf(held), squad: { ...held.squad, minimumByArea: areaMinimumsOf(held) } };
   if (defaults === undefined) await writeDefaults(ctx, FIRST_RULES);
   const { classic: _classic, ...base } = withSquadMaximum(defaults ?? FIRST_RULES, squadMaximumFor(await squadMaximumBands(ctx), maxTeams));
   const rules: LeagueRules = classic ? { ...base, classic } : base;

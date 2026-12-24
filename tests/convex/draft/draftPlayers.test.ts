@@ -79,8 +79,8 @@ describe("the players a team can't take", () => {
     ]);
   });
 
-  test("are none under the first rules, which set no club maximum and no area minimum, and no player is read to say so", async () => {
-    expect(HELD_FIRST_RULES.squad).toMatchObject({ maxPerClub: null, minimumByArea: null });
+  test("are none with no club maximum and no area minimum, and no player is read to say so", async () => {
+    await setSquadRules({ maxPerClub: null, minimumByArea: null });
     await start();
     await pick(ANN, ARSENAL_MID.code);
 

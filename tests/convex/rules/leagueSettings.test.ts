@@ -33,7 +33,7 @@ const FIRST: LeagueSettings = {
   tieBreaks: HELD_FIRST_RULES.tieBreaks,
   gamesPerGameweek: 1,
   squadMaximum: HELD_FIRST_RULES.squad.size!.maximum,
-  minimumByArea: null,
+  minimumByArea: HELD_FIRST_RULES.squad.minimumByArea,
   maxPerClub: null,
   areaLimits: HELD_FIRST_RULES.areaLimits,
   draft: { pickSeconds: 90, timeoutsBeforeAutoPick: 2, undrafted: "waivers" },
@@ -156,7 +156,7 @@ describe("changing them", () => {
 
 describe("the squad's make-up (#341)", () => {
   const SIZE = HELD_FIRST_RULES.squad.size!;
-  const MINIMUMS = { ...NO_AREA_MINIMUMS, goalkeeper: 2, defence: 4 };
+  const MINIMUMS = { ...NO_AREA_MINIMUMS, goalkeeper: 1, defence: 5 };
 
   test("saves the maximum, the minimums by area and the club maximum from the next gameweek, keeping the least squad size, with a letter", async () => {
     await change({ ...FIRST, squadMaximum: 25, minimumByArea: MINIMUMS, maxPerClub: 3 });
@@ -169,9 +169,9 @@ describe("the squad's make-up (#341)", () => {
 
   test("turns the minimums and the club maximum off again", async () => {
     await change({ ...FIRST, minimumByArea: MINIMUMS, maxPerClub: 3 });
-    await change(FIRST);
+    await change({ ...FIRST, minimumByArea: null });
 
-    expect((await rulesIn(t, leagueId, NEXT)).squad).toEqual(HELD_FIRST_RULES.squad);
+    expect((await rulesIn(t, leagueId, NEXT)).squad).toEqual({ ...HELD_FIRST_RULES.squad, minimumByArea: null });
   });
 
   test.each([
@@ -201,7 +201,7 @@ describe("the squad's make-up (#341)", () => {
       expect((await read())?.part.squadMaximum).toBeNull();
       await change({ ...FIRST, squadMaximum: null, maxPerClub: 2 });
 
-      expect((await rulesIn(t, leagueId, NEXT)).squad).toEqual({ size: null, minimumByArea: null, maxPerClub: 2 });
+      expect((await rulesIn(t, leagueId, NEXT)).squad).toEqual({ size: null, minimumByArea: FIRST.minimumByArea, maxPerClub: 2 });
     });
 
     test("refuses a maximum, as the screen can't add a limit", async () => {

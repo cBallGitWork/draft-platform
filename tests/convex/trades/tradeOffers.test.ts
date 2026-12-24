@@ -28,8 +28,8 @@ describe("an offer", () => {
   test("is filed, shown to both managers, and lettered to both, with its note", async () => {
     const { offerId, warnings } = await w.offer(ANN, w.bobsTeam, [ANNS_FIRST_DROP], [SAKA, PALMER], "Fancy a swap?");
 
-    // Bob's two-man squad goes further under its minimum.
-    expect(warnings.map((team) => team.warnings)).toEqual([[], [{ kind: "underMinimum", players: 1, minimum: 11 }]]);
+    // Bob's two-man squad goes further under its minimums.
+    expect(warnings.map((team) => team.warnings)).toEqual([[], [{ kind: "underMinimum", players: 1, minimum: 11 }, { kind: "underAreaMinimum", area: "midfield", players: 1, minimum: 3 }]]);
     for (const email of [ANN, BOB]) {
       expect(await w.mine(email)).toEqual([
         expect.objectContaining({
@@ -85,7 +85,7 @@ describe("an offer", () => {
     const { warnings } = await w.offer(ANN, w.catsTeam, [], [RICE]);
     expect(warnings).toEqual([
       { teamId: w.annsTeam, teamName: teamNumbered(1), warnings: [] },
-      { teamId: w.catsTeam, teamName: teamNumbered(3), warnings: [{ kind: "underMinimum", players: 0, minimum: 11 }] },
+      { teamId: w.catsTeam, teamName: teamNumbered(3), warnings: [{ kind: "underMinimum", players: 0, minimum: 11 }, { kind: "underAreaMinimum", area: "midfield", players: 0, minimum: 3 }] },
     ]);
     expect(await w.offers()).toHaveLength(1);
   });
