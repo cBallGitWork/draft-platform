@@ -17,7 +17,7 @@ import { DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS } from "../../../../convex/shared
 import { HULL_SCORER, LEAGUE_KICKOFF, type ScoresLeague } from "../../../support/convex/gameweekScores.harness";
 import { actingAs, ADMIN, COMMISSIONER } from "../../../support/convex/leagues.harness";
 import { EVERTON_CLUB, HULL_CITY, HULL_EVERTON } from "../../../support/convex/matchStats.harness";
-import { fullTimeRead, LIVE_NOW, PL_SHIFT, premierLeagueOn, sync, syncs, ticks, TOKEN, useSportmonks } from "../../../support/convex/sportmonks.harness";
+import { fullTimeRead, LIVE_NOW, PL_SHIFT, premierLeagueOn, stubSportmonks, sync, syncs, ticks, TOKEN, useSportmonks } from "../../../support/convex/sportmonks.harness";
 import { asHullEverton, LEAGUE_LIVE_READ, liveRead, readLeague, statusOfMatch } from "../../../support/convex/sportmonksLeague.harness";
 import { clockRunsTo, elapse, freshConvex, silenceConsoleError, type TestConvex } from "../../../support/convex/test.harness";
 import { SM, sportmonksSeason } from "../../../support/recorded/sportmonks.payloads";
@@ -60,7 +60,7 @@ describe("a match read as it is played", () => {
   async function runAt(job: Job, at: number, read: { data: RawFixture[] }): Promise<boolean> {
     vi.setSystemTime(at);
     const fetch = vi.fn(async () => Response.json(asHullEverton(read)));
-    vi.stubGlobal("fetch", fetch);
+    stubSportmonks(fetch);
     if (job === "tick") await t.action(internal.football.sportmonks.sportmonksLive.tick, {});
     else await t.action(internal.football.sportmonks.sportmonksLateStats.run, { trigger: "cron" });
     await elapse(t, 0);
@@ -313,7 +313,7 @@ describe("the six-hourly read", () => {
 
     vi.advanceTimersByTime(MINUTE_MS);
     const [scottish] = fullTimeRead().data;
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ data: [scottish, { ...liveRead(change).data[0], id: fixtureCode }] })));
+    stubSportmonks(async () => Response.json({ data: [scottish, { ...liveRead(change).data[0], id: fixtureCode }] }));
     await t.action(internal.football.sportmonks.sportmonksLive.tick, {});
     expect(await held()).toMatchObject({ state: "fullTime", ...score });
 

@@ -31,6 +31,7 @@ import {
   leagueUrl,
   lineupsUrl,
   liveFixturesUrl,
+  liveStandingsUrl,
   POSITIONS_SQUAD_INCLUDES,
   scheduleUrl,
   seasonTeamsUrl,
@@ -114,8 +115,9 @@ function recordedAnswers({ league, teams, schedule, placed }, match) {
     [leagueUrl(league.id), league],
     [seasonTeamsUrl(thisSeason, 1), teams],
     [scheduleUrl(thisSeason), schedule],
-    // No Premier League table is recorded: an empty one, so the run stores none.
+    // No Premier League table is recorded, live or not: an empty one, so neither read stores one.
     [standingsUrl(thisSeason), []],
+    [liveStandingsUrl(league.id), []],
     ...[liveFixturesUrl(ids), teamSheetsUrl(ids)].map((url) => [url, match]),
     // The positions read's: the league with its seasons, last season's schedule, and the squads with positions.
     [leagueSeasonsUrl(league.id), placed.league],
