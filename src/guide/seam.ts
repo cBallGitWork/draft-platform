@@ -28,6 +28,9 @@ export type GuideEdits = {
   /** Moves a formation's or classic side's entry to `place` among Tactics' formation entries, 0
    *  first (S23.16). */
   moveFormationEntry(formation: FormationKey, place: number): Change;
+  /** Moves Tactics' Formations or Classic sides row, its entries with it, to `place` among
+   *  Tactics' rows, its own entries and the two blocks, 0 first (#3395). */
+  moveFormationBlock(kind: FormationKey["kind"], place: number): Change;
   /** A new section at the foot of the list (S23.13). */
   addSection(title: string): Change;
   renameSection(sectionId: Id<"guideSections">, title: string): Change;
