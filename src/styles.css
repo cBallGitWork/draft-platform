@@ -199,6 +199,11 @@
   /* My team's Settings tab: the settings, and their Preview (approved/team/1440-settings.png) */
   --grid-template-columns-team-settings: minmax(0, 1fr) 25rem;
   --spacing-fixtures-list: calc(var(--spacing-row) * 21);
+  /* Commissioner's Squads: the teams, the picked one's squad, and the picked player's panel
+     (approved/commissioner-squads/1440.png) */
+  --grid-template-columns-commissioner-squads: minmax(0, 320fr) minmax(0, 676fr) minmax(0, 396fr);
+  /* Commissioner's Invites: its lists, and the picked one's panel (approved/commissioner-invites/1440.png) */
+  --grid-template-columns-commissioner-invites: minmax(0, 1004fr) minmax(0, 396fr);
   --grid-template-columns-facts: auto 1fr;
   /* Football's fixtures beside the table (approved/premier-league) */
   --grid-template-columns-football: minmax(0, 600fr) minmax(0, 800fr);

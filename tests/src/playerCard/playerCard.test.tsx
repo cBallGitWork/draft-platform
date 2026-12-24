@@ -80,6 +80,7 @@ describe("reaching it", () => {
       squads: { squads: [squadWithWarnings("team-1", "Team 1", [{ code: SAKA.code, name: "Saka", clubShortName: "ARS", gone: false }])] },
       playerCard: HELD,
     });
+    await userEvent.click(await screen.findByRole("button", { name: "Saka ARS" }));
     await userEvent.click(await screen.findByRole("link", { name: "Saka" }));
 
     expect(await screen.findByRole("heading", { level: 1, name: SAKA.fullName })).toBeTruthy();

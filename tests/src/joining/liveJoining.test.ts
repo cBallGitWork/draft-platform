@@ -4,7 +4,6 @@
 import { renderHook } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { silenceConsoleError } from "../../support/console.setup";
-import type { Id } from "../../../convex/_generated/dataModel";
 import { linkOffWords } from "../../../convex/joining/joiningShared";
 import { askFailedWords, replyWords } from "../../../src/signIn/words";
 import { useLiveJoining } from "../../../src/joining/liveJoining";
@@ -12,14 +11,13 @@ import { changeFailedWords } from "../../../src/shared/words";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { A_LEAGUE_ID, failsPlainly, refusesInItsOwnWords } from "../../support/src/convexReact.harness";
 
-const convex = vi.hoisted(() => ({ send: vi.fn(), remove: vi.fn(), make: vi.fn(), ask: vi.fn(), signInToJoin: vi.fn() }));
+const convex = vi.hoisted(() => ({ send: vi.fn(), make: vi.fn(), ask: vi.fn(), signInToJoin: vi.fn() }));
 vi.mock("convex/react", async () =>
   (await import("../../support/src/convexReact.harness")).fakeConvexReact({
     mutations: {
       "joining/invites:send": convex.send,
       "joining/invites:resend": vi.fn(),
       "joining/invites:cancel": vi.fn(),
-      "leagues/teams:removeManager": convex.remove,
       "joining/inviteLink:make": convex.make,
       "joining/inviteLink:switchOff": vi.fn(),
       "joining/joinRequests:approve": vi.fn(),
@@ -36,13 +34,6 @@ test("an invite joining/invites:send makes resolves with no problem, a new team 
   convex.send.mockResolvedValue(null);
   expect(await joining().invite(A_LEAGUE_ID, "ann@example.com", null)).toBeNull();
   expect(convex.send).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID, email: "ann@example.com", teamId: undefined });
-});
-
-test("removing a manager asks leagues/teams:removeManager for the league and team, and resolves with no problem", async () => {
-  convex.remove.mockResolvedValue(null);
-  const teamId = "team-1" as Id<"teams">;
-  expect(await joining().removeManager(A_LEAGUE_ID, teamId, "dan@example.com")).toBeNull();
-  expect(convex.remove).toHaveBeenCalledExactlyOnceWith({ leagueId: A_LEAGUE_ID, teamId, email: "dan@example.com" });
 });
 
 test("a change the server refuses resolves with the server's own words", async () => {

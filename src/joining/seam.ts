@@ -27,9 +27,6 @@ export type JoiningSeam = {
   invite(leagueId: Id<"leagues">, email: string, teamId: Id<"teams"> | null): Change;
   resendInvite(inviteId: Id<"invites">): Change;
   cancelInvite(inviteId: Id<"invites">): Change;
-  /** Removes the manager of a team in the league (spec/13, Leaving), `email`, whom the person was
-   *  asked about: refused if the team has another by then. The team stays, vacated. */
-  removeManager(leagueId: Id<"leagues">, teamId: Id<"teams">, email: string): Change;
   /** Makes the league's invite link, replacing any. */
   makeLink(leagueId: Id<"leagues">): Change;
   switchOffLink(leagueId: Id<"leagues">): Change;

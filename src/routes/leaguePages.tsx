@@ -15,7 +15,7 @@ import { startersNeedingYou } from "../shared/words";
 import { GAMEWEEKS_ROUTE } from "../gameweeks/paths";
 import { InvitesPage } from "../joining/InvitesPage";
 import { JoinPage } from "../joining/JoinPage";
-import { INVITES_ROUTE, JOIN_ROUTE } from "../joining/paths";
+import { INVITES_ROUTE, invitesSearchOf, JOIN_ROUTE } from "../joining/paths";
 import { LeaguesPage } from "../leagues/LeaguesPage";
 import { NewLeaguePage } from "../leagues/NewLeaguePage";
 import { LEAGUES_PATH, NEW_LEAGUE_PATH } from "../leagues/paths";
@@ -284,12 +284,14 @@ const invitesRoute = createRoute({
   getParentRoute: () => leaguePagesRoute,
   path: INVITES_ROUTE,
   head: titled(INVITES_TITLE),
+  validateSearch: invitesSearchOf,
   beforeLoad: runnersOnly,
   component: function Invites() {
     const joining = invitesRoute.useRouteContext({ select: (context) => context.joining });
     const { leagueId } = invitesRoute.useParams();
+    const { team } = invitesRoute.useSearch();
     // Keyed by the league, so a switch in the top bar starts the page afresh.
-    return <InvitesPage key={leagueId} leagueId={leagueId} joining={joining} />;
+    return <InvitesPage key={leagueId} leagueId={leagueId} joining={joining} team={team} />;
   },
 });
 
