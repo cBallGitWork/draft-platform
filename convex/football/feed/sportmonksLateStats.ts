@@ -11,7 +11,7 @@ import { delayLivePoints } from "../../stats/liveTicksChained";
 import { lateRunFields, recordLateRun } from "../../stats/matchStats";
 import { getData, sportmonksToken } from "./sportmonks";
 import { liveFixturesUrl } from "./sportmonksUrls";
-import { onPlayerStats, storeMatch } from "./sportmonksLive";
+import { onPlayerStats, storeMatch } from "./sportmonksStoreMatch";
 import type { RawFixture } from "./sportmonksRaw";
 import { competitionNamed, competitionsHeld } from "./sportmonksSync";
 

@@ -107,6 +107,7 @@ import type * as football_feed_sportmonksReload from "../football/feed/sportmonk
 import type * as football_feed_sportmonksReloadCheck from "../football/feed/sportmonksReloadCheck.js";
 import type * as football_feed_sportmonksStandings from "../football/feed/sportmonksStandings.js";
 import type * as football_feed_sportmonksStats from "../football/feed/sportmonksStats.js";
+import type * as football_feed_sportmonksStoreMatch from "../football/feed/sportmonksStoreMatch.js";
 import type * as football_feed_sportmonksSync from "../football/feed/sportmonksSync.js";
 import type * as football_feed_sportmonksTeamSheets from "../football/feed/sportmonksTeamSheets.js";
 import type * as football_feed_sportmonksTeamStats from "../football/feed/sportmonksTeamStats.js";
@@ -663,6 +664,7 @@ declare const fullApi: ApiFromModules<{
   "football/feed/sportmonksReloadCheck": typeof football_feed_sportmonksReloadCheck;
   "football/feed/sportmonksStandings": typeof football_feed_sportmonksStandings;
   "football/feed/sportmonksStats": typeof football_feed_sportmonksStats;
+  "football/feed/sportmonksStoreMatch": typeof football_feed_sportmonksStoreMatch;
   "football/feed/sportmonksSync": typeof football_feed_sportmonksSync;
   "football/feed/sportmonksTeamSheets": typeof football_feed_sportmonksTeamSheets;
   "football/feed/sportmonksTeamStats": typeof football_feed_sportmonksTeamStats;
