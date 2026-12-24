@@ -19,7 +19,8 @@ export function pickOf(email: string | undefined, people: readonly { email: stri
 export const emailOf = ({ pick, typed }: PersonPick): string | null => (pick === NO_ONE ? null : pick === BY_EMAIL ? typed.trim() : pick);
 
 /** A choice of person on the League tab (docs/design/approved/settings/1440-league.png): `noOne`
- *  first, then `people`, then "Someone else, by email", which opens the email box. */
+ *  first, then `people`, then "Someone else, by email", which opens the email box. `boxes` sizes the
+ *  list and the email box alike; without it each is as wide as `className` lays it out. */
 export function PersonPicker({
   label,
   emailLabel,
@@ -28,6 +29,7 @@ export function PersonPicker({
   value,
   onChange,
   className,
+  boxes = "",
 }: {
   label: string;
   emailLabel: string;
@@ -36,10 +38,12 @@ export function PersonPicker({
   value: PersonPick;
   onChange: (value: PersonPick) => void;
   className: string;
+  boxes?: string;
 }) {
+  const box = `text-box ${boxes}`;
   return (
     <div className={className}>
-      <select aria-label={label} className="text-box" value={value.pick} onChange={(event) => onChange({ ...value, pick: event.target.value })}>
+      <select aria-label={label} className={box} value={value.pick} onChange={(event) => onChange({ ...value, pick: event.target.value })}>
         <option value={NO_ONE}>{noOne}</option>
         {people.map((person) => (
           <option key={person.email} value={person.email}>
@@ -49,7 +53,7 @@ export function PersonPicker({
         <option value={BY_EMAIL}>{byEmailWords}</option>
       </select>
       {value.pick === BY_EMAIL && (
-        <input type="email" aria-label={emailLabel} className="text-box" value={value.typed} onChange={(event) => onChange({ ...value, typed: event.target.value })} />
+        <input type="email" aria-label={emailLabel} className={box} value={value.typed} onChange={(event) => onChange({ ...value, typed: event.target.value })} />
       )}
     </div>
   );

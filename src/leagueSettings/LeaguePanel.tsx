@@ -96,6 +96,7 @@ function LeaguePanel({ league, runners, edits }: { league: LeagueSummary; runner
                     value={edits.co}
                     onChange={edits.setCo}
                     className={SETTING_LINE}
+                    boxes="w-person-picker max-w-full"
                   />
                   <Problem problem={edits.coProblem} />
                 </>

@@ -43,6 +43,8 @@ each league's **commissioner**.
   on #2880). `S15.17`
 - The issue names who sent it by their team and league names only, never an email: personal
   details stay out of the repository (Craig, 10 Dec 2026, on #2880). `S15.18`
+- The Feedback page says what is sent is public: "The admin reads it, and it goes on our public
+  bug list under your team's name." (Craig, 24 Dec 2026, on #3200: "Say it's public"). `S15.19`
 - A feeds page: when Sportmonks' data last arrived, and whether scoring is behind. Sportmonks
   replaces FPL's and the Premier League's feeds (Craig, 9 Nov 2026, on #1196: "stop with fpl and
   prem, thats not scalable"). A feed that stops silently is the failure to catch. A feed or sync
@@ -69,7 +71,9 @@ each league's **commissioner**.
   skipped, named in the log and emailed to the admin, and the others carry on (Craig, 1 Nov 2026:
   "no", to whether one league's broken rules should stop the feed for every league; #896).
 - A league job that fails emails the admin, naming the league: waiver runs, trade closes, the live
-  tick and gameweek scoring, anything that changes a real league's saved data or points.
+  tick and gameweek scoring, the auto team at a deadline, the draft's own jobs and the
+  undrafted-waivers job (Craig, 24 Dec 2026, on #3577: "All three"), anything that changes a real
+  league's saved data or points.
   Housekeeping (positions syncs, pruning logs, waking the lead) stays in the run logs only. At most
   once a day per job, as feeds do: the first failure emails at once, repeats that day go only to
   the run logs, under the feed email's daily email limit (Craig, 10 Dec 2026, on #2874). `S15.15`

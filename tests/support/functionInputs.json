@@ -406,6 +406,7 @@
   "trades/letterOffer:offer": {"type":"object","value":{"letterId":{"fieldType":{"type":"id","tableName":"letters"},"optional":false}}},
   "trades/reviewScreen:inLeague": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}}},
   "trades/reviewScreen:toReview": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}}},
+  "trades/squadFigures:ofTeam": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"teamId":{"fieldType":{"type":"id","tableName":"teams"},"optional":false}}},
   "trades/tradeClose:closeDue": {"type":"object","value":{}},
   "trades/tradeClose:closeLeagueDue": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"now":{"fieldType":{"type":"number"},"optional":true}}},
   "trades/tradeOffers:accept": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"offerId":{"fieldType":{"type":"id","tableName":"tradeOffers"},"optional":false}}},

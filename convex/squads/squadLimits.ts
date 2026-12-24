@@ -6,5 +6,6 @@
 export const NEXT_MATCHES_SHOWN = 3;
 /** How many gameweeks the Schedule view holds (squadSchedule.ts). */
 export const SCHEDULE_GAMEWEEKS = 6;
-/** How many of the league's latest begun gameweeks his form holds (teamSquad.ts). */
+/** How many gameweeks a player's form holds: the league's latest begun on Squad (teamSquad.ts), and
+ *  the latest finished on a club's Squad tab (`S18.8`) and a trade's new offer (`S08.41`). */
 export const FORM_GAMEWEEKS = 5;

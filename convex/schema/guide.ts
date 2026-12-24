@@ -1,6 +1,7 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
 import { formationKind } from "../guide/formationEntries";
+import { guideTerm } from "../guide/terms";
 
 // The Guide (spec/23): its sections down the left and each section's entries, held as data so the
 // admin edits them on his dashboard without a build (S23.13), and an edit shows at once (S23.15).
@@ -20,6 +21,8 @@ export const guideTables = {
     text: v.optional(v.string()),
     /** Where it stands in its section: 0 first, with no gaps. */
     order: v.number(),
+    /** The term whose hover help this entry is (S23.11): kept whatever the admin retitles it (#3204). */
+    term: v.optional(guideTerm),
   }).index("by_section_and_order", ["sectionId", "order"]),
   /** An entry's text, plain for now (S23.9), held apart from the entry so reading the Guide's list
    *  reads titles alone and stays under Convex's read limit at its caps; it loads when the entry is

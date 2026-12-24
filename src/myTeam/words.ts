@@ -42,7 +42,7 @@ export const lastGameweekLong = (gameweek: number) => `Points in gameweek ${game
 /** A match whose kickoff time FPL hasn't set yet, in its hover. */
 export const noKickoffWords = "kick-off time not set";
 /** A points cell with no figure: none of his matches is priced yet. */
-export const noPointsWords = "No points yet.";
+export { noPointsWords } from "../shared/words";
 /** A player panel's Last GW block (S12.44): its bar, then his last gameweek's lines, or why there
  *  are none. */
 export const LAST_GAMEWEEK_HEAD = "Last GW";

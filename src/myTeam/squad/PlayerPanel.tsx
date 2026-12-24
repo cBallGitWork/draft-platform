@@ -5,6 +5,7 @@ import { starterLabelOf } from "../../../convex/lineup/roles";
 import { playerCardPath } from "../../playerCard/paths";
 import { useChange } from "../../shared/useChange";
 import { useEscapeCloses } from "../../shared/useEscapeCloses";
+import { FormPoints } from "../../ui/FormPoints";
 import { MoreLink } from "../../ui/MoreLink";
 import { CloseButton, Panel, Problem } from "../../ui/Panel";
 import { Placeholder } from "../../ui/Placeholder";
@@ -85,13 +86,7 @@ export function SquadPlayerPanel({
           <Figure points={player.lastGameweekPoints} />
         </Fact>
         <Fact term={panelRows.form}>
-          <span role="list" aria-label={formLabel(player.form.length)} className="flex gap-1">
-            {player.form.map((points, index) => (
-              <span role="listitem" key={index} className="min-w-6 bg-name-plate px-1 text-center">
-                <Figure points={points} />
-              </span>
-            ))}
-          </span>
+          <FormPoints form={player.form} label={formLabel(player.form.length)} />
         </Fact>
         <Fact term={panelRows.started}>
           <Figure points={player.started} />

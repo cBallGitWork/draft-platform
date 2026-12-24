@@ -1,5 +1,5 @@
 {
-  "quickCheck": "npm run typecheck && npm run lint",
+  "quickCheck": "node scripts/with-deadline.mjs 65 sh -c 'npm run typecheck && npm run lint'; exit $?",
   "quickCheckSeconds": 60,
   "build": {
     "check": "npm run check:rules",

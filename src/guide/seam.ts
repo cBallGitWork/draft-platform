@@ -40,8 +40,9 @@ export type GuideEdits = {
 export type GuideSeam = {
   /** Every section with its entries' titles, in order, live (a hook): undefined while it loads. */
   useSections(): readonly GuideSection[] | undefined;
-  /** An entry's text, live (a hook): null once it has gone, undefined while it loads. */
-  useEntryText(entry: EntryKey): string | null | undefined;
+  /** An entry's text, live (a hook): null once it has gone, undefined while it loads; asked of no
+   *  entry, null at once. */
+  useEntryText(entry: EntryKey | null): string | null | undefined;
   /** The entries whose text holds `term`, live (a hook): undefined while it loads. */
   useTextHits(term: string): TextHits | undefined;
   /** The admin's edits (a hook). */

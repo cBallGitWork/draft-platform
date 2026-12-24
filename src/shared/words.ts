@@ -97,7 +97,9 @@ export const STAT_POINTS_WORDS = "Stat points";
 export const ROLE_POINTS_WORDS = "Role points";
 export const TOTAL_WORDS = "Total";
 export const SEASON_POINTS_WORDS = "Season points";
-/** A player's season points as a column, on My team's squad table. */
+/** Why a player's season points are "—". */
+export const noPointsWords = "No points yet.";
+/** A player's season points as a column, on My team's squad table and a trade's new offer. */
 export const seasonPointsHead = { short: "Pts", long: "Points this season" };
 /** A breakdown's role line, on the player card and the matchup: "Role points, Attacking full-back". */
 export const roleLineLabel = (name: string) => `${ROLE_POINTS_WORDS}, ${name}`;
