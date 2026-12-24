@@ -17,7 +17,8 @@ import { heldCell, playsCell } from "./pitch";
 // A man signed for a starter goes straight into his slot (spec/05 `S05.76`): a free agent pickup
 // (../waivers/freeAgents.ts) or a bid won (../waivers/waiverRun.ts) that names a starter to drop.
 // A trade that takes a starter hands his slot on the same way, to the men who came in it (`S05.78`,
-// ../trades/tradeReview.ts). Every other way into a squad leaves him at the end of the bench
+// ../trades/tradeReview.ts). A starter dropped with nobody signed for him hands his slot to the first
+// sub (`S05.79`, ../waivers/waivers.ts `drop`). Every other way into a squad leaves him at the end of the bench
 // (lineup.ts `reconciled`).
 
 /** A signing and the man dropped for him. */
@@ -60,6 +61,13 @@ export function withTradeIn(lineup: Eleven, { arriving, departed }: TradedSides,
   return withHandoversIn(lineup, handovers, players);
 }
 
+/** The lineup after a starter is dropped with nobody signed for him: the first sub in bench order
+ *  comes in, picked as auto-subs pick; if no sub can come in legally the slot stays empty. Null if
+ *  nobody goes in, as when the man dropped was on the bench. Pure. */
+export function withDropIn(lineup: Eleven, dropped: PlayerCode, players: SigningPlayers): Eleven | null {
+  return withHandoversIn(lineup, [{ dropped, arriving: [], keptIfStarting: false }], players);
+}
+
 function withHandoversIn(lineup: Eleven, handovers: readonly Handover[], players: SigningPlayers): Eleven | null {
   const { positions, rules, ratingsOf, inSquad } = players;
   let { starters, bench } = lineup;
@@ -98,6 +106,12 @@ export async function lineupAfterSigning(ctx: MutationCtx, leagueId: Id<"leagues
  *  the next gameweek not yet begun. */
 export async function lineupAfterTrade(ctx: MutationCtx, leagueId: Id<"leagues">, teamId: Id<"teams">, sides: TradedSides): Promise<void> {
   await lineupAfterArrivals(ctx, leagueId, teamId, { arriving: sides.arriving, inLineup: (row, players) => withTradeIn(row, sides, players) });
+}
+
+/** After a drop with nobody signed for him, as after signings: a starter dropped hands his slot to
+ *  the first sub (`withDropIn`), from the next gameweek not yet begun. */
+export async function lineupAfterDrop(ctx: MutationCtx, leagueId: Id<"leagues">, teamId: Id<"teams">, dropped: PlayerCode): Promise<void> {
+  await lineupAfterArrivals(ctx, leagueId, teamId, { arriving: [], inLineup: (row, players) => withDropIn(row, dropped, players) });
 }
 
 async function lineupAfterArrivals(
