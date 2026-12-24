@@ -5,7 +5,9 @@
 // it saves a full-page screenshot for the tester to look at. A tester can't type an address: it
 // gets where it goes by clicking, as a real user would (Krug's test scripts keep users off search
 // for the same reason).
-// The project's own settings are in .studio/qa-panel.json (port, startPath, width, chrome).
+// The project's own settings are in .studio/qa-panel.json (port, startPath, width, chrome, browserPath).
+// The browser is the one at QA_WALK_BROWSER or "browserPath" when either is given, else this machine's
+// Chrome, else Playwright's own Chromium (a cloud container has only that; "chrome": false goes straight to it).
 // Run from the project: node scripts/qa-walk.mjs <shot.png> '[{"click":"Home"}]'
 
 import { readFileSync } from "node:fs";
@@ -20,13 +22,17 @@ const VIEW_HEIGHT = 900;
 /** How long one step may wait for what it names, and how long the page settles after it. */
 const STEP_TIMEOUT_MS = 5000;
 const SETTLE_MS = 400;
+/** The longest a page may take to finish drawing before it is shot as it is. */
+const DRAWN_TIMEOUT_MS = 5000;
+/** The browser to run, when it isn't Chrome or Playwright's own: a full path. */
+const BROWSER_ENV = "QA_WALK_BROWSER";
 /** What is printed, so one call never floods the tester's context. */
 const TEXT_LIMIT = 6000;
 const CONTROLS_LIMIT = 120;
 const LABEL_LIMIT = 60;
 const ERRORS_LIMIT = 20;
 /** Each step names one of these and nothing else. */
-const STEP_KINDS = ["click", "doubleClick", "clickRole", "fill", "select", "key", "scroll", "back", "reload"];
+const STEP_KINDS = ["click", "doubleClick", "clickRole", "fill", "select", "check", "uncheck", "key", "scroll", "back", "reload"];
 
 /** The project's settings, or why they can't be used. */
 export function readConfig(text) {
@@ -35,6 +41,19 @@ export function readConfig(text) {
   if (typeof config.startPath !== "string" || !config.startPath.startsWith("/"))
     throw new Error(`${CONFIG_PATH}: "startPath" must start with /`);
   return { width: DEFAULT_WIDTH, chrome: true, ...config };
+}
+
+/** Opens the browser the settings or QA_WALK_BROWSER name; without Chrome on this machine, Playwright's own. */
+export async function openBrowser(chromium, config, env = process.env) {
+  const executablePath = env[BROWSER_ENV] || config.browserPath;
+  if (executablePath) return chromium.launch({ executablePath });
+  if (!config.chrome) return chromium.launch();
+  try {
+    return await chromium.launch({ channel: "chrome" });
+  } catch (error) {
+    if (!/distribution 'chrome' is not found/i.test(error.message)) throw error;
+    return chromium.launch();
+  }
 }
 
 /** The steps, checked: each is one of STEP_KINDS, and none goes to an address. */
@@ -62,6 +81,19 @@ async function visible(locate, name, what) {
   throw new Error(`nothing visible named "${name}"${what ? ` as a ${what}` : ""}`);
 }
 
+/**
+ * Waits until the page has finished drawing: nothing left to load, its fonts in and its fades done. A
+ * page that never goes quiet, or an animation that never ends, is shot as it is after DRAWN_TIMEOUT_MS.
+ */
+async function drawn(page) {
+  await page.waitForLoadState("networkidle", { timeout: DRAWN_TIMEOUT_MS }).catch(() => {});
+  await page.evaluate(async (limit) => {
+    const fades = document.getAnimations().filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime));
+    const finished = Promise.all([document.fonts.ready, ...fades.map((fade) => fade.finished.catch(() => {}))]);
+    await Promise.race([finished, new Promise((resolve) => setTimeout(resolve, limit))]);
+  }, DRAWN_TIMEOUT_MS);
+}
+
 async function play(page, step) {
   const wait = { timeout: STEP_TIMEOUT_MS };
   const text = (name) => visible((exact) => page.getByText(name, { exact }), name);
@@ -71,12 +103,26 @@ async function play(page, step) {
     const [role, name] = step.clickRole;
     return (await visible((exact) => page.getByRole(role, { name, exact }), name, role)).click(wait);
   }
-  if ("fill" in step) return page.getByLabel(step.fill[0]).first().fill(step.fill[1], wait);
-  if ("select" in step) return page.getByLabel(step.select[0]).first().selectOption(step.select[1], wait);
+  const labelled = (name) => visible((exact) => page.getByLabel(name, { exact }), name, "field");
+  if ("fill" in step) return (await labelled(step.fill[0])).fill(step.fill[1], wait);
+  if ("select" in step) return (await labelled(step.select[0])).selectOption(step.select[1], wait);
+  if ("check" in step) return tick(page, step.check, true);
+  if ("uncheck" in step) return tick(page, step.uncheck, false);
   if ("key" in step) return page.keyboard.press(step.key);
   if ("scroll" in step) return page.mouse.wheel(0, step.scroll);
   if ("back" in step) return page.goBack();
   return page.reload();
+}
+
+/** Ticks or unticks the box or choice with this name, by its label where it sits in one, as sites often
+ *  draw their own box over the real one. */
+async function tick(page, name, on) {
+  const named = (exact) => page.getByRole("checkbox", { name, exact }).or(page.getByRole("radio", { name, exact }));
+  const box = await visible(named, name, "tick box or choice");
+  if ((await box.isChecked()) === on) return;
+  const label = box.locator("xpath=ancestor::label[1]");
+  await ((await label.count()) ? label : box).click({ timeout: STEP_TIMEOUT_MS });
+  if ((await box.isChecked()) !== on) throw new Error(`"${name}" was clicked but didn't ${on ? "tick" : "untick"}`);
 }
 
 async function walk(shot, stepsText) {
@@ -84,13 +130,14 @@ async function walk(shot, stepsText) {
   const steps = readSteps(stepsText);
   // The project's own Playwright, so the kit adds no dependency.
   const { chromium } = createRequire(join(process.cwd(), "package.json"))("@playwright/test");
-  const browser = await chromium.launch(config.chrome ? { channel: "chrome" } : {});
+  const browser = await openBrowser(chromium, config);
   const page = await browser.newPage({ viewport: { width: config.width, height: VIEW_HEIGHT } });
   const errors = [];
   page.on("pageerror", (error) => errors.push(`page error: ${error.message}`));
   page.on("console", (message) => message.type() === "error" && errors.push(`console error: ${message.text()}`));
   try {
     await page.goto(`http://localhost:${config.port}${config.startPath}`);
+    await drawn(page);
     for (const step of steps) {
       await play(page, step);
       await page.waitForTimeout(SETTLE_MS);
@@ -98,13 +145,16 @@ async function walk(shot, stepsText) {
   } catch (error) {
     console.log(`STEP FAILED: ${error.message.split("\n")[0]}`);
   }
+  await drawn(page).catch((error) => errors.push(`the page moved on while it was drawing: ${error.message.split("\n")[0]}`));
   await page.screenshot({ path: shot, fullPage: true });
   console.log(`ADDRESS: ${new URL(page.url()).pathname}`);
   console.log(`--- TEXT ---\n${(await page.innerText("body")).slice(0, TEXT_LIMIT)}`);
-  const controls = await page.$$eval("button, a, [role=tab], input, select", (elements, limit) =>
+  const controls = await page.$$eval("button, a, [role=tab], [role=checkbox], input, select", (elements, limit) =>
     elements.map((element) => {
-      const label = (element.getAttribute("aria-label") || element.innerText || element.getAttribute("placeholder") || "").trim();
-      return label ? `${element.tagName.toLowerCase()}: ${label.slice(0, limit)}` : "";
+      const written = element.matches("input, select") ? element.labels?.[0]?.innerText : element.innerText;
+      const label = (element.getAttribute("aria-label") || written || element.getAttribute("placeholder") || "").trim();
+      const kind = element.matches("input[type=checkbox], [role=checkbox]") ? "tick box" : element.matches("input[type=radio]") ? "choice" : element.tagName.toLowerCase();
+      return label ? `${kind}: ${label.slice(0, limit)}` : "";
     }).filter(Boolean), LABEL_LIMIT);
   console.log(`--- CONTROLS ---\n${[...new Set(controls)].slice(0, CONTROLS_LIMIT).join("\n")}`);
   console.log(`--- ERRORS ---\n${errors.length ? errors.slice(0, ERRORS_LIMIT).join("\n") : "none"}`);

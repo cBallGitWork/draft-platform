@@ -85,7 +85,7 @@ To see the screens without signing in, add `?preview=` to the address: `manager`
 (dev server only, with made-up figures). `npx vite` starts the app alone, without touching Convex,
 and then only the previews work.
 
-`npm run verify` runs the local gate; the [verify skill](../.claude/skills/verify/SKILL.md) lists
+`npm run verify` runs the local gate; the [skills' facts](../.studio/skills.md), under Verify, list
 what it checks and what CI runs besides.
 
 The app is in `src/` and the server in `convex/`, one folder per feature in each. The tests are in
