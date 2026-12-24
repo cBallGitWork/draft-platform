@@ -54,9 +54,28 @@ function asWritten(ratio: number, stated: number): number {
   return Number(ratio.toFixed(decimals));
 }
 
-/** Fixture difficulty's fills and inks, which plate.md gives as hex (not yet tokens). */
-function difficultyPairs(): [string, string][] {
-  return [...plate.matchAll(/\d `(#[0-9a-f]{6})` ink `(#[0-9a-f]{6})`/g)].map((found) => [found[1], found[2]]);
+/** Fixture difficulty's text, black or white, and the least contrast plate.md gives it. */
+const DIFFICULTY_INKS = ["#000000", "#ffffff"];
+const DIFFICULTY_LEAST = 4.58;
+/** Shades tried between one of the scale's colours and the next: any closer and rounding to hex outweighs the step. */
+const STEPS = 10;
+
+/** Fixture difficulty's five colours, easiest first, which plate.md gives as hex (not yet tokens). */
+function difficultyColours(): string[] {
+  const paragraph = plate.slice(plate.indexOf("**Fixture difficulty** fills"));
+  const scale = paragraph.slice(paragraph.indexOf("easiest to hardest:"), paragraph.indexOf("not yet tokens"));
+  return [...scale.matchAll(/`(#[0-9a-f]{6})`/g)].map((found) => found[1]);
+}
+
+/** The shades down the whole scale, easiest first, blended evenly between each colour and the next. */
+function difficultyShades(): string[] {
+  const channels = difficultyColours().map((colour) => [1, 3, 5].map((at) => parseInt(colour.slice(at, at + 2), 16)));
+  return channels.slice(0, -1).flatMap((from, span) =>
+    Array.from({ length: STEPS + 1 }, (_, step) => {
+      const blended = from.map((channel, i) => Math.round(channel + ((channels[span + 1][i] - channel) * step) / STEPS));
+      return `#${blended.map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
+    }),
+  );
 }
 
 /** Every `N.N:1` plate.md's Colour roles state, once each. */
@@ -73,10 +92,16 @@ describe("plate.md's contrast pairs", () => {
     else expect(ratio).toBeGreaterThanOrEqual(TEXT_CONTRAST);
   });
 
-  it("every fixture difficulty ink on its fill gives 5.2:1 or better", () => {
-    const pairs = difficultyPairs();
-    expect(pairs).toHaveLength(5);
-    expect(Math.min(...pairs.map(([fill, ink]) => asWritten(contrast(fill, ink), 5.2)))).toBe(5.2);
+  it("S12.56: black or white reads on every shade of fixture difficulty's scale", () => {
+    expect(difficultyColours()).toHaveLength(5);
+    const best = difficultyShades().map((shade) => Math.max(...DIFFICULTY_INKS.map((ink) => contrast(shade, ink))));
+    expect(asWritten(Math.min(...best), DIFFICULTY_LEAST)).toBeGreaterThanOrEqual(DIFFICULTY_LEAST);
+  });
+
+  it("S12.56: fixture difficulty's scale gets darker all the way from easiest to hardest", () => {
+    const onWhite = difficultyShades().map((shade) => contrast(shade, "#ffffff"));
+    expect(onWhite).toEqual([...onWhite].sort((one, other) => one - other));
+    expect(onWhite[0]).toBeLessThan(onWhite[onWhite.length - 1]);
   });
 
   it("the focus ring's cyan stands out on the page, a panel and the plate", () => {
@@ -85,7 +110,7 @@ describe("plate.md's contrast pairs", () => {
   });
 
   it("each ratio plate.md states is one a pair here holds", () => {
-    const held = new Set([...STATED.map(([, , stated]) => stated), 5.2]);
+    const held = new Set([...STATED.map(([, , stated]) => stated), DIFFICULTY_LEAST]);
     expect(ratiosStated().filter((ratio) => !held.has(ratio))).toEqual([]);
   });
 });
