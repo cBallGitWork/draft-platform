@@ -5,6 +5,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { refusals } from "../../../convex/shared/leagueAccess";
 import { COMMISSIONER_SETTINGS_PATH } from "../../../src/frame/menu";
 import { deleteLeagueWords } from "../../../src/leagues/words";
 import {
@@ -33,7 +34,7 @@ type Session = Parameters<typeof openApp>[1];
 
 const tabNames = () => within(screen.getByRole("group", { name: /tabs/ })).getAllByRole("button").map((tab) => tab.textContent);
 const picker = () => screen.getByRole("combobox", { name: coCommissionerLabel }) as HTMLSelectElement;
-const REFUSAL = "Most teams can't go below the 3 teams in the league.";
+const BELOW_TEAMS = refusals.belowTeams(league.teams);
 
 /** Commissioner › Settings opened on the League tab by `session`, the commissioner unless a test says. */
 async function openedOnLeague(data: LeagueSettingsData = {}, session: Session = managerIn(commissioned)) {
@@ -73,12 +74,12 @@ describe("the League tab (#1975)", () => {
 
   it("S01.10: a refusal of most teams shows by its box, and Discard puts the league's back", async () => {
     const app = await openedOnLeague();
-    app.leagueSettings.setMaxTeams.mockResolvedValueOnce(REFUSAL);
+    app.leagueSettings.setMaxTeams.mockResolvedValueOnce(BELOW_TEAMS);
     await fill(maxTeamsLabel, "2");
     await save();
 
     const refusal = await screen.findByRole("alert");
-    expect(refusal.textContent).toBe(REFUSAL);
+    expect(refusal.textContent).toBe(BELOW_TEAMS);
     expect(refusal.closest("div")!.contains(box(maxTeamsLabel))).toBe(true);
     expect(screen.queryByText(leagueSavedWords)).toBeNull();
 

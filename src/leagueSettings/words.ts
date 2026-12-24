@@ -234,9 +234,10 @@ export const coCommissionerEmailLabel = "Co-commissioner's email";
 /** In a league with no commissioner, in place of the Commissioner and Co-commissioner rows (S01.1). */
 export const runByLabel = "Run by";
 export const runByWords = (name: string) => `${name}, until the draft starts`;
-export const leagueSavedWords = "Saved";
+/** The League tab's bar once its changes are saved, as Draft order says it. */
+export const leagueSavedWords = orderSavedWords;
 export const runnersLoadingWords = "Loading who runs the league…";
-export const unchangedMaxTeamsOutcome = "most teams didn't change";
+export const unchangedMaxTeamsOutcome = "the team limit didn't change";
 export const maxTeamsFailedWords = failedWords(unchangedMaxTeamsOutcome);
 export const unchangedCoCommissionerOutcome = "the co-commissioner didn't change";
 export const coCommissionerFailedWords = failedWords(unchangedCoCommissionerOutcome);
