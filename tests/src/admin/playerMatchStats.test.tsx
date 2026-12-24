@@ -7,18 +7,26 @@ import { describe, expect, it } from "vitest";
 import { ASSISTS, GOALS, MINUTES_STAT, RED_CARDS, SAVES, YELLOW_CARDS } from "../../../convex/stats/matchRecords";
 import { anotherStatWords, saveStatsWords, statColumns, takeLabel, yoursLabel } from "../../../src/admin/matchesTab/words";
 import { ADMIN_MATCHES_PATH } from "../../../src/admin/paths";
+import { statColumns as sharedStatColumns } from "../../../src/shared/words";
 import type { GameweekMatch, PlayedMatch, PlayerMatchStats } from "../../../src/admin/seam";
 import { admin, openApp } from "../../support/src/shell.harness";
 
 const FULHAM_BURNLEY: GameweekMatch = { fixtureCode: 141, match: "Fulham v Burnley", kickoff: Date.parse("2026-12-06T15:00:00Z"), move: null };
 const FOSTER = 21;
-const man = { started: true, minutes: 78, goals: 1, assists: null, noStats: true, newer: false };
-const played = (locked: boolean): PlayedMatch => ({
+const YELLOWS = sharedStatColumns.yellowCards.long;
+const REDS = sharedStatColumns.redCards.long;
+/** Fulham v Burnley, Foster the one man shown: Sportmonks sent nothing for him. */
+const fulhamBurnley = (locked: boolean): PlayedMatch => ({
   locked,
   goals: [],
   sides: [
     { clubCode: 1, name: "Fulham", marks: { noStats: 0, newer: 0 }, men: [] },
-    { clubCode: 2, name: "Burnley", marks: { noStats: 1, newer: 0 }, men: [{ ...man, playerCode: FOSTER, name: "Lyle Foster" }] },
+    {
+      clubCode: 2,
+      name: "Burnley",
+      marks: { noStats: 1, newer: 0 },
+      men: [{ playerCode: FOSTER, name: "Lyle Foster", started: true, minutes: 78, goals: 1, assists: null, noStats: true, newer: false }],
+    },
   ],
 });
 const row = (stat: string, given: Partial<PlayerMatchStats["stats"][number]>) => ({ stat, sportmonks: null, workedOut: null, yours: null, newer: false, ...given });
@@ -32,7 +40,7 @@ const NEWER: PlayerMatchStats = {
 
 function openStats(figures: PlayerMatchStats, locked = false) {
   return openApp(ADMIN_MATCHES_PATH, admin, {
-    admin: { gameweekMatches: [FULHAM_BURNLEY], playedMatches: { [FULHAM_BURNLEY.fixtureCode]: played(locked) }, playerMatchStats: { [FOSTER]: { ...figures, locked } } },
+    admin: { gameweekMatches: [FULHAM_BURNLEY], playedMatches: { [FULHAM_BURNLEY.fixtureCode]: fulhamBurnley(locked) }, playerMatchStats: { [FOSTER]: { ...figures, locked } } },
   }).admin;
 }
 const statsPanel = async () => within(await screen.findByRole("region", { name: "Lyle Foster" }));
@@ -52,7 +60,7 @@ describe("a man's stats on the Matches tab", () => {
     const seam = openStats(NEWER);
     const panel = await statsPanel();
     await userEvent.type(panel.getByRole("spinbutton", { name: yoursLabel("Assists") }), "2");
-    await userEvent.clear(panel.getByRole("spinbutton", { name: yoursLabel("Yellow cards") }));
+    await userEvent.clear(panel.getByRole("spinbutton", { name: yoursLabel(YELLOWS) }));
     await userEvent.click(panel.getByRole("button", { name: saveStatsWords }));
     expect(seam.setMatchStat).toHaveBeenCalledWith(FULHAM_BURNLEY.fixtureCode, FOSTER, ASSISTS, 2);
     expect(seam.clearMatchStat).toHaveBeenCalledWith(FULHAM_BURNLEY.fixtureCode, FOSTER, YELLOW_CARDS);
@@ -73,8 +81,8 @@ describe("a man's stats on the Matches tab", () => {
     const panel = await statsPanel();
     const another = panel.getByRole("combobox", { name: anotherStatWords });
     expect(within(another).queryByRole("option", { name: "Goals scored" })).toBeNull();
-    await userEvent.selectOptions(another, "Red cards");
-    await userEvent.type(panel.getByRole("spinbutton", { name: yoursLabel("Red cards") }), "1");
+    await userEvent.selectOptions(another, REDS);
+    await userEvent.type(panel.getByRole("spinbutton", { name: yoursLabel(REDS) }), "1");
     await userEvent.click(panel.getByRole("button", { name: saveStatsWords }));
     expect(seam.setMatchStat).toHaveBeenCalledWith(FULHAM_BURNLEY.fixtureCode, FOSTER, RED_CARDS, 1);
   });
@@ -82,7 +90,7 @@ describe("a man's stats on the Matches tab", () => {
   it("S07.19: once the match locks the panel only shows his figures", async () => {
     openStats(NEWER, true);
     const panel = await statsPanel();
-    expect(panel.getByRole("rowheader", { name: "Yellow cards" }).parentElement?.textContent).toBe("Yellow cards01");
+    expect(panel.getByRole("rowheader", { name: YELLOWS }).parentElement?.textContent).toBe(`${YELLOWS}01`);
     expect(panel.queryByRole("spinbutton")).toBeNull();
     expect(panel.queryByRole("button")).toBeNull();
     expect(panel.queryByRole("combobox")).toBeNull();
