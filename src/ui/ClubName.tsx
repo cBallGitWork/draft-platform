@@ -1,12 +1,17 @@
 import { useClubColours } from "./clubColours";
 
+/** Where a club's full name takes over from its three letters: `sm` for a row's size, `lg` for the
+ *  scoreboard's, where "Wolverhampton" alone is wider than a side below lg (#3942). */
+const FULL_FROM = { sm: { full: "hidden sm:inline", short: "sm:hidden" }, lg: { full: "hidden lg:inline", short: "lg:hidden" } } as const;
+
 /** A club's name on the desk, its three letters on a phone, which has no room for "Nottingham
  *  Forest". The caller's element places and weights it: a fixture's span, the table's row head. */
-export function ClubName({ club }: { club: { name: string; shortName: string } }) {
+export function ClubName({ club, fullFrom = "sm" }: { club: { name: string; shortName: string }; fullFrom?: keyof typeof FULL_FROM }) {
+  const { full, short } = FULL_FROM[fullFrom];
   return (
     <>
-      <span className="hidden sm:inline">{club.name}</span>
-      <span className="sm:hidden" title={club.name}>
+      <span className={full}>{club.name}</span>
+      <span className={short} title={club.name}>
         {club.shortName}
       </span>
     </>

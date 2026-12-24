@@ -2,13 +2,8 @@ import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { footballLink, matchPath } from "./paths";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
-import { inkOn } from "../../convex/football/clubs/clubColours";
-import { useClubColours } from "../ui/clubColours";
-import { ClubMark } from "../ui/ClubName";
-import { ClubLink } from "./ClubLink";
 import { ColumnHeads } from "../ui/ColumnHeads";
-import { Loading, Notice, PAGE_STACK, PageSection, Panel, PanelNote, Status, TEXT_INKS } from "../ui/Panel";
-import { hasKickedOff, PlayedState } from "../ui/match/PlayedState";
+import { Loading, Notice, PAGE_STACK, PageSection, Panel, PanelNote } from "../ui/Panel";
 import { Vidiprinter } from "../matchup/Vidiprinter";
 import { OwnerName } from "../ui/OwnerName";
 import { GuideTerm } from "../ui/GuideTerm";
@@ -24,20 +19,18 @@ import { TeamStats } from "./MatchTeamStats";
 import { PageTabs } from "./PageTabs";
 import { TALL_PLATE } from "./tallPlate";
 import { AbandonedMark } from "./AbandonedMark";
+import { Scoreboard } from "./Scoreboard";
 import {
   backLabel,
   backWords,
   cameOnWords,
   wentOffWords,
   COMMENTARY_TITLE,
-  goalsWords,
   highlightsNotHeldLabel,
   LINEUP_VIEWS,
   lineupViewLabel,
   lineupViewWords,
   type LineupView,
-  kickoffDayWords,
-  livePointsDelayedWords,
   loadingMatchWords,
   MATCH_TITLE,
   MATCH_TABS,
@@ -48,7 +41,6 @@ import {
   matchTabWords,
   matchWhereWords,
   MOVED_TITLE,
-  noDateWords,
   noFigureWords,
   noLinesWords,
   noMatchWords,
@@ -58,15 +50,9 @@ import {
   previousGlyph,
   provisionalWords,
   provWords,
-  SCORE_LABEL,
-  ruledAssistLine,
-  ruledAssistsLabel,
-  scorersLabel,
-  scorersWords,
   sheetLabel,
   SUBSTITUTES_TITLE,
   unusedLabel,
-  versusWords,
 } from "./words";
 
 /** One real Premier League match (spec/10, The match page), live: the score and clock, each club's
@@ -177,65 +163,6 @@ function ProvTag() {
     <GuideTerm entry={TERM_ENTRIES.notFinal} fallback={provisionalWords} className="font-normal text-muted">
       {provWords}
     </GuideTerm>
-  );
-}
-
-/** The clubs' halves of the scoreboard, each in its first colour, with the score, or "v" before
- *  kickoff, and the clock on the plate between them; under it each side's scorers and when it kicks
- *  off (the approved picture). */
-function Scoreboard({ match: { home, away, score, kickoff, pointsDelayed, scorers }, children }: { match: MatchPageData; children: ReactNode }) {
-  const goals = goalsWords(score);
-  return (
-    <section aria-label={SCORE_LABEL}>
-      <div className="grid min-h-18 grid-cols-sides items-stretch">
-        <ScoreboardSide club={home} className="flex-row-reverse" />
-        <div className="flex flex-col items-center justify-center bg-plate px-4 shadow-bevel-plate sm:w-44">
-          {goals === null ? <p className="text-title font-bold text-soft">{versusWords}</p> : <p className="whitespace-nowrap text-title font-bold text-figure sm:text-score sm:leading-10">{goals}</p>}
-          <p aria-live="polite">{hasKickedOff(score) && <PlayedState score={score} long />}</p>
-        </div>
-        <ScoreboardSide club={away} className="" />
-      </div>
-      <div className="grid grid-cols-sides items-baseline gap-3 px-3 py-1 text-soft">
-        <Scorers club={home} goals={scorers.home} className="text-left" />
-        <p className="text-center">{kickoff === null ? noDateWords : kickoffDayWords(kickoff)}</p>
-        <Scorers club={away} goals={scorers.away} className="text-right" />
-      </div>
-      <Status words={pointsDelayed ? livePointsDelayedWords : null} className="alert-strip" />
-      {children}
-    </section>
-  );
-}
-
-/** A side's scorers under its half (S10.7; the approved picture: home's left, away's right); an
- *  empty cell before its first goal, keeping the kickoff in the middle. Under them, how the assist
- *  stands of each goal sent with no assister (spec/24 S24.18). */
-function Scorers({ club, goals, className }: { club: Club; goals: MatchPageData["scorers"]["home"]; className: string }) {
-  const ruled = goals.flatMap(({ minute, assist }) => (assist === undefined ? [] : [{ minute, assist }]));
-  return (
-    <div>
-      <p aria-label={scorersLabel(club.name)} className={className}>
-        {scorersWords(goals)}
-      </p>
-      {ruled.length > 0 && (
-        <ul aria-label={ruledAssistsLabel(club.name)} className={`${className} text-muted`}>
-          {ruled.map(({ minute, assist }, index) => (
-            <li key={index}>{ruledAssistLine(minute, assist)}</li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-/** One half of the scoreboard: the club's mark, beside the score, and its name on its first colour
- *  (spec/10, The match page; spec/12, Club colours), inked in whichever of the two inks reads on it. */
-function ScoreboardSide({ club, className }: { club: Club; className: string }) {
-  const { primary } = useClubColours()(club.code);
-  return (
-    <div data-club-side={club.shortName} className={`display-face flex items-center justify-start gap-2 px-3 text-title sm:px-5 ${TEXT_INKS[inkOn(primary)]} ${className}`} style={{ backgroundColor: primary }}>
-      <ClubMark code={club.code} size="heading" />
-      <ClubLink club={club} className="text-inherit" />
-    </div>
   );
 }
 
