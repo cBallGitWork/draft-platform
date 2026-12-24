@@ -11,7 +11,9 @@ import { tacticsSection } from "./guideTactics";
 // (guide/firstEntries.ts) as its starting entries. A section is found by its title, or added at the
 // foot; Tactics is the section holding the formation entries, made so if it isn't yet. An entry
 // whose title its section already holds is left as it is, so the admin's edits win and running it
-// again does nothing. Run it once on each deployment, after migrations/guideTactics:
+// again adds nothing. An entry it finds by its drafted title is tied to its term (terms.ts), so run
+// it again on each deployment once #3204 is in. Run it once on each deployment, after
+// migrations/guideTactics:
 //   npx convex run migrations/guideFirstEntries:addFirstEntries
 //   npx convex run --prod migrations/guideFirstEntries:addFirstEntries
 
@@ -26,9 +28,14 @@ export const addFirstEntries = internalMutation({
       const held = await entriesOf(ctx, sectionId);
       let order = held.length;
       for (const entry of entries) {
-        if (held.some((row) => row.title === entry.title)) continue;
+        const same = held.find((row) => row.title === entry.title);
+        if (same !== undefined) {
+          // An entry loaded before its term was (#3204) is tied to it now, by the title it was drafted with.
+          if (entry.term !== undefined && same.term === undefined) await ctx.db.patch("guideEntries", same._id, { term: entry.term });
+          continue;
+        }
         if (order >= GUIDE_ENTRIES_MOST) refuse(guideRefusals.sectionFull);
-        await holdText(ctx, await ctx.db.insert("guideEntries", { sectionId, title: entry.title, order: order++ }), entry.text);
+        await holdText(ctx, await ctx.db.insert("guideEntries", { sectionId, title: entry.title, term: entry.term, order: order++ }), entry.text);
         added++;
       }
     }

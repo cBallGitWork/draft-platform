@@ -5,8 +5,11 @@
 // the reader's league (S23.8). Plain text, a blank line between paragraphs (S23.9). No server
 // imports, so a test reads it too.
 
-/** One entry as drafted: its title down the left and its text. */
-export type DraftEntry = { title: string; text: string };
+import type { GuideTerm } from "./terms";
+
+/** One entry as drafted: its title down the left, its text, and the term whose hover help it is
+ *  (terms.ts). */
+export type DraftEntry = { title: string; term?: GuideTerm; text: string };
 
 /** Tactics, the section that also lists an entry per formation and classic side (S23.7). */
 export const TACTICS = "Tactics";
@@ -62,10 +65,12 @@ export const FIRST_GUIDE: readonly { section: string; entries: readonly DraftEnt
       },
       {
         title: "Roles",
+        term: "roles",
         text: "Every position on the pitch has a role, the keeper's too. A role is the job you give the player there, such as Poacher, Target man or Wing-back. The pitch shows each player's role under his name.\n\nPress a role to open the role card. It lists every role for that position with his stars in each, what each one scores more and less for, and what he'd have scored in it over his recent matches.\n\nA player you move into a position starts in the role he has the most stars for.",
       },
       {
-        title: "Role points",        text: "A player's role adds or takes away points for how he does its job, on top of his stat points. Each role rewards a few stats and punishes one bad action.\n\nHe gets +1 for each target of those stats he reaches and -1 for each target of the bad action, up to three each way, so a role moves him by 3 points at most in a match. The role card lists the targets. A short appearance off the bench counts the same as a full match.\n\nThe player card shows the net score and both sides, such as \"Poacher: +1\".",
+        title: "Role points",
+        term: "rolePoints",        text: "A player's role adds or takes away points for how he does its job, on top of his stat points. Each role rewards a few stats and punishes one bad action.\n\nHe gets +1 for each target of those stats he reaches and -1 for each target of the bad action, up to three each way, so a role moves him by 3 points at most in a match. The role card lists the targets. A short appearance off the bench counts the same as a full match.\n\nThe player card shows the net score and both sides, such as \"Poacher: +1\".",
       },
       {
         title: "Stars",
@@ -73,13 +78,16 @@ export const FIRST_GUIDE: readonly { section: string; entries: readonly DraftEnt
       },
       {
         title: "Suits and Best role",
+        term: "bestRole",
         text: "Suits is how many stars he has in the role he plays now. Best role is the role he has the most stars for.\n\nNeither changes his points. They show where he's likely to earn the most.",
       },
       {
-        title: "Best XI",        text: "Best XI picks the strongest eleven for your formation, going by stars. You can change any of it before the deadline.",
+        title: "Best XI",
+        term: "bestXi",        text: "Best XI picks the strongest eleven for your formation, going by stars. You can change any of it before the deadline.",
       },
       {
         title: "Movement",
+        term: "movement",
         text: "A role that gets forward or drifts has movement, a dashed arrow on the pitch showing where he'd go in a real match.\n\nMovement only pictures the role. It never changes his points.",
       },
       {
@@ -94,7 +102,8 @@ export const FIRST_GUIDE: readonly { section: string; entries: readonly DraftEnt
         text: "If a player in your XI plays no minutes, the first player in your bench order who can play his position comes on and takes his role. If nobody fits, the first who keeps your formation legal comes on in his own position, in his best role.\n\nIf nobody can come on, that position scores nothing. So your bench order matters.",
       },
       {
-        title: "Away mode",        text: "Away mode sets your line-up while you can't. It keeps your last line-up. At each deadline it swaps anyone in your XI who's marked out for the first bench player who fits. It never signs, drops or trades.\n\nYou or your commissioner can switch it on or off, and you can set the last gameweek it runs. The site switches it on for one gameweek if your line-up breaks the rules at the deadline. While it's on, nobody can trade with you, and the table shows your team as Away.",
+        title: "Away mode",
+        term: "awayMode",        text: "Away mode sets your line-up while you can't. It keeps your last line-up. At each deadline it swaps anyone in your XI who's marked out for the first bench player who fits. It never signs, drops or trades.\n\nYou or your commissioner can switch it on or off, and you can set the last gameweek it runs. The site switches it on for one gameweek if your line-up breaks the rules at the deadline. While it's on, nobody can trade with you, and the table shows your team as Away.",
       },
     ],
   },
@@ -102,10 +111,12 @@ export const FIRST_GUIDE: readonly { section: string; entries: readonly DraftEnt
     section: "Matchdays",
     entries: [
       {
-        title: "Not final",        text: "Points marked Not final can still change, because a match is still going, its stats aren't all in, or the gameweek's auto-subs aren't done. They're final once the gameweek's points are settled.",
+        title: "Not final",
+        term: "notFinal",        text: "Points marked Not final can still change, because a match is still going, its stats aren't all in, or the gameweek's auto-subs aren't done. They're final once the gameweek's points are settled.",
       },
       {
-        title: "Live feed",        text: "The Live feed lists what's happening in your players' matches, newest first.",
+        title: "Live feed",
+        term: "liveFeed",        text: "The Live feed lists what's happening in your players' matches, newest first.",
       },
       {
         title: "Not counting",
@@ -125,6 +136,7 @@ export const FIRST_GUIDE: readonly { section: string; entries: readonly DraftEnt
     entries: [
       {
         title: "Released players and bids",
+        term: "bids",
         text: "A dropped player is released. Nobody can sign him until bids on him settle. To bid for him, name who you'd drop if your squad is full, or pick \"Nobody, I have room\".\n\nRank your bids. If your first doesn't go through, the next is tried. If two of your bids name the same player to drop and the higher one goes through, the lower one is cancelled. No money changes hands.",
       },
       {
@@ -135,6 +147,7 @@ export const FIRST_GUIDE: readonly { section: string; entries: readonly DraftEnt
       },
       {
         title: "Trades and trade review",
+        term: "tradeReview",
         text: "Offer any mix of players and picks to another team. They can accept, turn it down or send a counter-offer.\n\nYour league can let the commissioner stop a trade, or let the other managers vote to stop it. See [League settings]. An accepted trade sits In review until the review period ends, then goes through.",
       },
     ],
@@ -156,7 +169,8 @@ export const FIRST_GUIDE: readonly { section: string; entries: readonly DraftEnt
     section: "Scoring",
     entries: [
       {
-        title: "Stat points",        text: "Stat points are what a player earns under the site's scoring for what he does: so many for a goal, an assist or a clean sheet, as in Fantasy Premier League. Add his role points for his total in the match.\n\nWhich stats count in your league, and for how many, is on [Rules].",
+        title: "Stat points",
+        term: "statPoints",        text: "Stat points are what a player earns under the site's scoring for what he does: so many for a goal, an assist or a clean sheet, as in Fantasy Premier League. Add his role points for his total in the match.\n\nWhich stats count in your league, and for how many, is on [Rules].",
       },
       {
         title: "Scoring changes",        text: "Any change to the site's scoring is announced seven days before it starts, saying what changes and why.\n\nThe Rule balance lab, in each change's notes, tests every role on real past matches. It shows whether any role scores too much or too little.",
