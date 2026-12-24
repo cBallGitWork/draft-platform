@@ -11,3 +11,6 @@ Feature 11 of [SPEC.md](../SPEC.md). Only Craig's answers.
 - Waiver results: one email per waiver run, only to managers who had a bid in it, listing what they
   won and lost (Craig, 23 Dec 2026, on #3234: "yes" to Claude's recommendation). A manager can
   switch it off (`S25.4`). `S11.1`
+- Waiver results emails past the day's email limit wait and go the next day, as invites do; none is
+  sent twice, and sign-in links keep their share of the day (Craig, 24 Dec 2026, on #3704: "Send
+  them the next day"). `S11.2`

@@ -282,12 +282,12 @@ export const leagueTables = {
     .index("by_offersAt", ["offersAt"]),
   unemailedDeletions: defineTable(unemailedDeletionFields).index("by_at", ["at"]),
   /** A manager's ask to be commissioner of a league with none, which the league votes on (spec/01
-   *  S01.6), or, asked before the vote, the admin approves or refuses (S01.3;
+   *  S01.6); one asked before the vote, once the admin's, became a vote or was dropped (S01.3;
    *  ../leagues/commissionerAsks.ts). */
   commissionerAsks: defineTable({
     leagueId: v.id("leagues"),
     email: v.string(),
-    /** Absent while it waits for the admin or its vote. */
+    /** Absent while it waits for its vote. */
     decision: v.optional(v.union(v.literal("approved"), v.literal("refused"))),
     /** Its league vote, on an ask made since the vote: when it ends, its scheduled end, and who
      *  voted each way, which nobody else reads before the result (S01.8). */
@@ -296,6 +296,5 @@ export const leagueTables = {
     ),
   })
     .index("by_leagueId_and_decision", ["leagueId", "decision"])
-    .index("by_leagueId_and_email_and_decision", ["leagueId", "email", "decision"])
-    .index("by_decision", ["decision"]),
+    .index("by_leagueId_and_email_and_decision", ["leagueId", "email", "decision"]),
 };

@@ -43,13 +43,13 @@ export const visitor: Session = { signedIn: false };
 
 /** What a person with these roles may do in a league, as the server's powersIn sends it (pinned
  *  in tests/convex/leagues/myLeagues.test.ts), so a fake league's powers follow its roles. */
-function powersOf(roles: LeagueSummary["roles"], admin: boolean): LeagueSummary["powers"] {
+function powersOf(roles: LeagueSummary["roles"], admin: boolean, settingUp = false): LeagueSummary["powers"] {
   const names = admin || roles.includes("commissioner");
-  return { names, runs: names || roles.includes("co-commissioner") };
+  return { names, runs: names || settingUp || roles.includes("co-commissioner") };
 }
 /** `leagues` with the powers the server would send this person in each. */
 const withPowers = (leagues: readonly LeagueSummary[], admin: boolean) =>
-  leagues.map((summary) => ({ ...summary, powers: powersOf(summary.roles, admin) }));
+  leagues.map((summary) => ({ ...summary, powers: powersOf(summary.roles, admin, summary.settingUp) }));
 
 /** A league as signIn/account:signedInAs sends it, for `manager`, who runs Team 1 in it. */
 export const league: LeagueSummary = {

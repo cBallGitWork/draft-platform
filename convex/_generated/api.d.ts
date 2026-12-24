@@ -179,6 +179,7 @@ import type * as leagues_leagues from "../leagues/leagues.js";
 import type * as leagues_liveCheckLeague from "../leagues/liveCheckLeague.js";
 import type * as leagues_myLeagues from "../leagues/myLeagues.js";
 import type * as leagues_teams from "../leagues/teams.js";
+import type * as leagues_waitingAsksToVotes from "../leagues/waitingAsksToVotes.js";
 import type * as lineup_autoSubs from "../lineup/autoSubs.js";
 import type * as lineup_autoTeam from "../lineup/autoTeam.js";
 import type * as lineup_autoTeamSwitch from "../lineup/autoTeamSwitch.js";
@@ -714,6 +715,7 @@ declare const fullApi: ApiFromModules<{
   "leagues/liveCheckLeague": typeof leagues_liveCheckLeague;
   "leagues/myLeagues": typeof leagues_myLeagues;
   "leagues/teams": typeof leagues_teams;
+  "leagues/waitingAsksToVotes": typeof leagues_waitingAsksToVotes;
   "lineup/autoSubs": typeof lineup_autoSubs;
   "lineup/autoTeam": typeof lineup_autoTeam;
   "lineup/autoTeamSwitch": typeof lineup_autoTeamSwitch;

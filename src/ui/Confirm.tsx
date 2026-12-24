@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 /** Moves the keyboard to the question when the button that asked it has gone, so it isn't left at the
  *  top of the page and a screen reader reads the question out. */
 function focusIfLost(question: HTMLElement | null) {
@@ -15,8 +17,11 @@ export function Confirm({
   onYes,
   onNo,
   plain = false,
+  note,
 }: {
   question: string;
+  /** A line between the question and its answers. */
+  note?: ReactNode;
   yes: string;
   no: string;
   busy: boolean;
@@ -27,6 +32,7 @@ export function Confirm({
   return (
     <>
       <p ref={focusIfLost} tabIndex={-1} className="text-event">{question}</p>
+      {note}
       <span className="flex flex-wrap gap-2">
         <button type="button" disabled={busy} onClick={onYes} className={plain ? "action" : "danger-action"}>
           {yes}

@@ -18,7 +18,7 @@ import { BoxRefusalContext } from "../rules/blank";
 import { DraftPanel } from "./DraftPanel";
 import { DraftWidget, GameweeksWidget, InReviewWidget, PresetsWidget, RoundTwoWidget } from "./SettingsWidgets";
 import { FixturesPanels } from "./FixturesPanel";
-import { LeaguePanel } from "./LeaguePanel";
+import { LeagueTab } from "./LeaguePanel";
 import type { LeagueSettingsSeam, SettingsView } from "./seam";
 import { SquadPanel } from "./SquadPanel";
 import { TeamOrderPanel } from "./TeamOrderPanel";
@@ -35,10 +35,10 @@ import {
   blankDeadlineWords,
   blankFewestStartingWords,
   blankGamesWords,
+  blankMissedPicksWords,
   blankMostStartingWords,
   blankPickClockWords,
   blankSquadMaximumWords,
-  blankTimeoutsWords,
   blankTradeDeadlineWords,
   loadingWords,
   RULES_TABS,
@@ -158,6 +158,8 @@ function Editor({
   // A manager who doesn't run the league reads every setting with nothing to edit, its controls
   // muted (S03.12; Craig, 10 Dec 2026, on #3149).
   const editable = league.powers.runs;
+  // The League tab saves through its own changes, and lays out its own two columns (LeaguePanel.tsx).
+  if (tab === "league") return <LeagueTab league={league} seam={seam} foot={foot} />;
   const bar = editable && <SaveBar draft={edits} notSaved savedWords={savedWords} savedNote={start.saved && edits.unchanged ? draftStartSavedWords : null} />;
   return (
     <div ref={rulesEdits.area} className="grid items-start gap-2 lg:grid-cols-table">
@@ -169,7 +171,6 @@ function Editor({
           {tab === "waivers" && <WaiversPanel waivers={draft.waivers} edit={(waivers) => edit({ ...draft, waivers })} bar={bar} />}
           {tab === "trades" && <TradesPanel trades={draft.trades} seasonGameweeks={view.seasonGameweeks} edit={(trades) => edit({ ...draft, trades })} bar={bar} />}
           {tab === "draftOrder" && <TeamOrderPanel leagueId={league.leagueId} seam={seam} />}
-          {tab === "league" && <LeaguePanel league={league} seam={seam} />}
         </BoxRefusalContext>
       </fieldset>
       <div className={`${PAGE_STACK} rule-controls`}>
@@ -179,7 +180,6 @@ function Editor({
         {tab === "draftOrder" && <RoundTwoWidget leagueId={league.leagueId} seam={seam} />}
         {tab === "draft" && <DraftWidget leagueId={league.leagueId} seam={seam} inCurrentLeague={inCurrentLeague} openDraftOrder={() => choose("draftOrder")} />}
         {tab === "waivers" && <WaiverOrderBeside league={league} seam={seam} type={draft.waivers.order === view.part.waivers.order ? undefined : draft.waivers.order} />}
-        {tab === "league" && foot}
       </div>
     </div>
   );
@@ -253,7 +253,7 @@ function blankRefusal(settings: LeagueSettings): string | null {
   }
   if (Number.isNaN(settings.maxPerClub)) return blankClubMaximumWords;
   if (Number.isNaN(settings.draft.pickSeconds)) return blankPickClockWords;
-  if (Number.isNaN(settings.draft.timeoutsBeforeAutoPick)) return blankTimeoutsWords;
+  if (Number.isNaN(settings.draft.timeoutsBeforeAutoPick)) return blankMissedPicksWords;
   if (Number.isNaN(settings.trades.deadline)) return blankTradeDeadlineWords;
   if (runTwice(settings.waivers.runs)) return runTwiceWords;
   return null;
