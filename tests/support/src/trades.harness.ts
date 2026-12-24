@@ -7,6 +7,7 @@ import { vi } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { HeldTrades } from "../../../convex/trades/tradeScreen";
 import type {
+  PlayerFigures,
   ClosedOffer,
   ScreenOffer,
   ScreenTeam,
@@ -143,6 +144,8 @@ export const tradeToReview = (rest: Partial<TradeToReview> = {}): TradeToReview 
 export type TradesData = {
   view?: TradesView;
   reviews?: TradeToReview[];
+  /** What the men on both squads have scored; undefined while it loads. */
+  figures?: PlayerFigures[];
   loading?: boolean;
   refusal?: string | null;
 };
@@ -150,6 +153,7 @@ export type TradesData = {
 export function fakeTrades({
   view = quietTrades,
   reviews = [],
+  figures,
   loading = false,
   refusal = null,
 }: TradesData = {}) {
@@ -180,6 +184,7 @@ export function fakeTrades({
       shown = next;
       act(() => listeners.forEach((listener) => listener()));
     },
+    useSquadFigures: vi.fn<TradesSeam["useSquadFigures"]>(() => (loading ? undefined : figures)),
     useReviews: vi.fn<TradesSeam["useReviews"]>(() =>
       loading ? undefined : reviews,
     ),

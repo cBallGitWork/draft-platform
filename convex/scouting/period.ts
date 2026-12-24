@@ -126,7 +126,7 @@ interface PeriodPricing {
  *  the site's set in force then, and the league's override of a match counts in its place
  *  (seasonPoints.ts); in an earlier season, under the site's set in force, never a waiting patch's,
  *  with no overrides, as last season's points are (shownSeasonPoints.ts). */
-export async function periodPricingOf(ctx: QueryCtx, season: number | null): Promise<PeriodPricing> {
+async function periodPricingOf(ctx: QueryCtx, season: number | null): Promise<PeriodPricing> {
   if (season !== null && season === (await heldFixturesSeason(ctx))) return { overridden: true, setIn: await siteScoringByGameweek(ctx) };
   const inForce = await siteScoringInForce(ctx);
   return { overridden: false, setIn: () => inForce };
@@ -161,4 +161,16 @@ export async function periodPointsIn(
     });
     return priced.length === 0 ? null : inTenths(priced.reduce((total, points) => total + points, 0));
   };
+}
+
+/** Each player's points in each of the last `count` finished gameweeks: the gameweeks, oldest first,
+ *  and a reader for each, as `periodPointsIn` prices them. A club's Squad tab and a trade's new
+ *  offer. `only` reads just those players' records. */
+export async function gameweeksPointsIn(ctx: QueryCtx, leagueId: Id<"leagues">, count: number, only?: readonly number[]): Promise<{ gameweeks: number[]; pointsIn: SeasonPointsOf[] }> {
+  const form = await lastGameweeksTotals(ctx, count, only);
+  const pricing = await periodPricingOf(ctx, form.season);
+  const pointsIn = await Promise.all(
+    form.gameweeks.map((gameweek) => periodPointsIn(ctx, leagueId, { ...form, matches: form.matches.filter((match) => match.gameweek === gameweek) }, pricing)),
+  );
+  return { gameweeks: form.gameweeks, pointsIn };
 }

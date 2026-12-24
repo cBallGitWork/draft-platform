@@ -497,6 +497,7 @@ import type * as trades_closedOffers from "../trades/closedOffers.js";
 import type * as trades_letterOffer from "../trades/letterOffer.js";
 import type * as trades_reviewPause from "../trades/reviewPause.js";
 import type * as trades_reviewScreen from "../trades/reviewScreen.js";
+import type * as trades_squadFigures from "../trades/squadFigures.js";
 import type * as trades_tradeClose from "../trades/tradeClose.js";
 import type * as trades_tradeLimits from "../trades/tradeLimits.js";
 import type * as trades_tradeOffers from "../trades/tradeOffers.js";
@@ -1033,6 +1034,7 @@ declare const fullApi: ApiFromModules<{
   "trades/letterOffer": typeof trades_letterOffer;
   "trades/reviewPause": typeof trades_reviewPause;
   "trades/reviewScreen": typeof trades_reviewScreen;
+  "trades/squadFigures": typeof trades_squadFigures;
   "trades/tradeClose": typeof trades_tradeClose;
   "trades/tradeLimits": typeof trades_tradeLimits;
   "trades/tradeOffers": typeof trades_tradeOffers;
