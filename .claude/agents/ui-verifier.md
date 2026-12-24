@@ -49,7 +49,7 @@ node scripts/shoot.mjs <route> <name> --phone    # and .shots/<name>-390.png
 
 It uses the Mac's Chrome, and prints for each width where the page landed and whether it scrolls
 sideways, and at 390 every tap under the tap size (`--spacing-tap`; plate.md, The phone):
-measured, not eyeballed. The phone waits until Craig asks (CLAUDE.md, Decided), so shoot 390
+measured, not eyeballed. The phone waits until Craig asks (`.claude/rules/ui.md`), so shoot 390
 (`--phone`) only when your caller asks for it. The smoke run in CI still loads each built screen
 at 390 and fails on sideways scroll or a tap under the tap size, and at 1440 lists plate.md's
 look-rule breaks as notes that never fail (`tests/smoke/builtScreens.spec.ts`,
@@ -59,6 +59,9 @@ look-rule breaks as notes that never fail (`tests/smoke/builtScreens.spec.ts`,
 - **A visitor** sees only the sign-in page: shoot `/`.
 - **A manager**: add `?preview=manager` (`src/app/preview.ts`): the signed-in frame with made-up
   figures, on the dev server only. Shoot the route itself, e.g. `"/team/squad?preview=manager"`.
+- **The admin's pages** (`/admin/…`): add `?preview=admin`, which draws every tab with made-up figures and needs no
+  server; as any other person they land on `/leagues`. League pages only the commissioner sees take `?preview=commissioner`.
+  A preview's reads have always landed, so a state still loading can't be shot: say so, UNVERIFIED.
 - **Always include `/` and `/?preview=manager`**, whatever the change touched: they are what
   every visitor and every manager opens first.
 - A page that reloads after a file change loses `?preview` and lands on `/sign-in`; the script's
