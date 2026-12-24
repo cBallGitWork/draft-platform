@@ -44,8 +44,8 @@ export const manMarkWords = ({ noStats, newer }: { noStats: boolean; newer: bool
 export const unplayedMatchTitle = (home: string, away: string) => `${home} ${versusWords} ${away}`;
 export const playedMatchTitle = (home: string, homeGoals: number, awayGoals: number, away: string) => `${home} ${scoreWords(homeGoals, awayGoals)} ${away}`;
 export const notPlayedWords = "Not played yet.";
-export const provisionalWords = "Provisional";
-export const lockedWords = "Locked";
+/** The match's stats, the picture's words: the admin's own state word, not the managers' "Not final". */
+export const matchStatsStateWords = { provisional: "Provisional", locked: "Locked" } as const;
 export const goalColumns = {
   minute: { short: "Goal", long: "Minute" },
   scorer: { short: "Scorer", long: "Scorer" },

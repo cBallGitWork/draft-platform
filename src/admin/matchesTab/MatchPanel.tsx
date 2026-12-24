@@ -8,13 +8,12 @@ import {
   clubTabsLabel,
   figureOrNone,
   goalColumns,
-  lockedWords,
   manColumns,
   manMarkWords,
+  matchStatsStateWords,
   noFigureWords,
   notPlayedWords,
   playedMatchTitle,
-  provisionalWords,
   scorerWords,
   unplayedMatchTitle,
 } from "./words";
@@ -43,7 +42,7 @@ export function MatchPanel({ seam, fixtureCode }: { seam: AdminSeam; fixtureCode
   const goalsFor = (side: Side) => match.goals.filter(({ clubCode }) => clubCode === side.clubCode).length;
   const title = playedMatchTitle(home.name, goalsFor(home), goalsFor(away), away.name);
   return (
-    <Panel title={title} aside={<span className="text-soft">{match.locked ? lockedWords : provisionalWords}</span>}>
+    <Panel title={title} aside={<span className="text-soft">{matchStatsStateWords[match.locked ? "locked" : "provisional"]}</span>}>
       {match.goals.length > 0 && <Goals match={match} title={title} />}
       <Sides sides={match.sides} />
     </Panel>

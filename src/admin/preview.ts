@@ -105,7 +105,7 @@ const arsenalSpurs: PlayedMatch = {
       name: "Spurs",
       marks: { noStats: 1, newer: 0 },
       men: [
-        { ...man, playerCode: 30, name: "Vicario" },
+        { ...man, playerCode: 30, name: "Kinsky" },
         { ...man, playerCode: 31, name: "Solanke", minutes: 88, goals: 1, assists: null, noStats: true },
       ],
     },

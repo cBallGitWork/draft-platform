@@ -6,7 +6,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { tabWaitingLabel, matchesTabWords } from "../../../src/admin/words";
-import { clubTabsLabel, fixturesTitle, notPlayedWords, pickMatchLabel, provisionalWords, scorerWords } from "../../../src/admin/matchesTab/words";
+import { clubTabsLabel, fixturesTitle, notPlayedWords, matchStatsStateWords, pickMatchLabel, scorerWords } from "../../../src/admin/matchesTab/words";
 import { ADMIN_MATCHES_PATH } from "../../../src/admin/paths";
 import type { GameweekMatch, PlayedMatch } from "../../../src/admin/seam";
 import type { AdminData } from "../../support/src/admin.harness";
@@ -15,7 +15,8 @@ import { admin, openApp } from "../../support/src/shell.harness";
 const FULHAM_BURNLEY: GameweekMatch = { fixtureCode: 141, match: "Fulham v Burnley", kickoff: Date.parse("2026-12-06T15:00:00Z"), move: null };
 const MAN_CITY_EVERTON: GameweekMatch = { fixtureCode: 142, match: "Man City v Everton", kickoff: Date.parse("2026-12-06T17:30:00Z"), move: null };
 
-const man = { started: true, minutes: 90, goals: 0, assists: 0, noStats: false, newer: false };
+/** A man who played all 90, with no goal, no assist and no mark. */
+const FULL_MATCH = { started: true, minutes: 90, goals: 0, assists: 0, noStats: false, newer: false };
 /** Fulham 1–1 Burnley: Sportmonks sent nothing for Foster, and Walker's minutes differ from the admin's. */
 const PLAYED: PlayedMatch = {
   locked: false,
@@ -24,14 +25,14 @@ const PLAYED: PlayedMatch = {
     { eventId: 2, minute: "63'", clubCode: 1, scorer: { playerCode: 22, name: "Kyle Walker" }, ownGoal: true },
   ],
   sides: [
-    { clubCode: 1, name: "Fulham", marks: { noStats: 0, newer: 0 }, men: [{ ...man, playerCode: 11, name: "Raúl Jiménez" }] },
+    { clubCode: 1, name: "Fulham", marks: { noStats: 0, newer: 0 }, men: [{ ...FULL_MATCH,playerCode: 11, name: "Raúl Jiménez" }] },
     {
       clubCode: 2,
       name: "Burnley",
       marks: { noStats: 1, newer: 1 },
       men: [
-        { ...man, playerCode: 21, name: "Lyle Foster", minutes: 78, goals: 1, assists: null, noStats: true },
-        { ...man, playerCode: 22, name: "Kyle Walker", minutes: 71, newer: true },
+        { ...FULL_MATCH,playerCode: 21, name: "Lyle Foster", minutes: 78, goals: 1, assists: null, noStats: true },
+        { ...FULL_MATCH,playerCode: 22, name: "Kyle Walker", minutes: 71, newer: true },
       ],
     },
   ],
@@ -53,7 +54,7 @@ describe("a played match on the Matches tab", () => {
   it("S07.13: opens the picked fixture's goals beside it, an own goal counting for the other side", async () => {
     openMatches();
     const panel = await matchPanel();
-    expect(panel.getByText(provisionalWords)).toBeTruthy();
+    expect(panel.getByText(matchStatsStateWords.provisional)).toBeTruthy();
     const [first, second] = panel.getByRole("table", { name: "Fulham 1–1 Burnley" }).querySelectorAll("tbody tr");
     expect(first.textContent).toBe("41'Lyle FosterBurnley");
     expect(second.textContent).toBe(`63'${scorerWords(PLAYED.goals[1])}Fulham`);
