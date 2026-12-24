@@ -1,7 +1,7 @@
 import { v, type Infer } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
-import { positionedIn } from "../positions/playerLines";
+import { cardLinesIn, positionedIn } from "../positions/playerLines";
 import { playerPositionsNow } from "../positions/playerPositions";
 import { ASSISTS, CLEAN_SHEETS, GOALS } from "../scoring/statKeys";
 import { memberOf, runnerOf } from "../shared/leagueAccess";
@@ -88,7 +88,8 @@ const roomFigure = v.object({
   /** Where he stands on the site's ranking, 1 the best: the admin's ranking, then last season's
    *  points, then newcomers by name, as auto-pick takes them (autoPickOrder.ts). */
   rank: v.number(),
-  /** His points in `lastSeason` under the site's scoring now, or null for a newcomer. */
+  /** His points in `lastSeason` under the site's scoring now, classic's at his line in a classic
+   *  league (`S22.25`), or null for a newcomer. */
   lastSeasonPoints: v.union(v.number(), v.null()),
   /** His season totals of the overview's stats, in the season Scouting shows (seasonStats.ts). */
   overview,
@@ -126,7 +127,7 @@ export const figures = query({
     await memberOf(ctx, leagueId);
     const lookup = await playerPositionsNow(ctx, leagueId);
     const players = await withAPosition(await everyPlayerNow(ctx), await positionedIn(ctx, leagueId, lookup));
-    const points = await lastSeasonPoints(ctx, lookup.positionsOf);
+    const points = await lastSeasonPoints(ctx, lookup.positionsOf, await cardLinesIn(ctx, leagueId, lookup));
     const ranked = (await draftRanking(ctx))?.players.map(({ code }) => code) ?? [];
     const rankOf = new Map(autoPickOrder(players, NO_LISTS, ranked, points).map((code, index) => [code, index + 1]));
     const season = await newestSeasonWithTotals(ctx);

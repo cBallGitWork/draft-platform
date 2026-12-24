@@ -4,13 +4,14 @@ import type { Id } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx } from "../_generated/server";
 import { overridesIn } from "../gameweekScorer/heldMatches";
 import { fileLetter, wholeLeague } from "../mail/letters";
-import { positionsNow } from "../positions/playerPositions";
+import { cardLinesIn } from "../positions/playerLines";
+import { playerPositionsNow } from "../positions/playerPositions";
 import { siteScoringByGameweek } from "../scoring/siteVersions";
 import { inTenths } from "../scoring/values";
 import { gameweekFixtures, heldFixturesSeason } from "../shared/fixtures";
 import { playerNameOf } from "../shared/players";
 import { matchRecordsOf } from "../stats/matchRecordReads";
-import { cardMatchPoints } from "../stats/seasonPoints";
+import { matchPointsAt, pricedAtOf } from "../stats/seasonPoints";
 import { playerOfTheSeasonLetter } from "./awardWords";
 
 // Player of the Season (spec/09, Awards; #2678): the player with the most points over the league's
@@ -19,7 +20,7 @@ import { playerOfTheSeasonLetter } from "./awardWords";
 // he played in, off the bench too, never one he sat out as an unused substitute; any still level
 // share it (Craig, 19 and 26 Nov 2026, on #2678). A match counts what his card shows for it in the
 // league (seasonPoints.ts): his base points at his main position under the site's set that
-// gameweek, or the league's override, which counts even while his record isn't whole. It is
+// gameweek, in a classic league classic's own at his line (spec/22 `S22.26`), or the league's override, which counts even while his record isn't whole. It is
 // awarded once every gameweek of the league is final (awards.ts's `giveAwards`), counted a gameweek
 // a run so a season of match records never meets Convex's read limits, and stored in `awards`, so
 // it is awarded and Mailed once.
@@ -63,16 +64,18 @@ const seasonAwardOf = (ctx: MutationCtx, leagueId: Id<"leagues">, season: number
 async function tallyGameweek(ctx: MutationCtx, leagueId: Id<"leagues">, gameweek: number, tallies: readonly SeasonTally[]): Promise<SeasonTally[]> {
   const byPlayer = new Map(tallies.map((tally) => [tally.playerCode, tally]));
   const set = (await siteScoringByGameweek(ctx))(gameweek);
-  const positionsOf = await positionsNow(ctx, leagueId);
+  const lookup = await playerPositionsNow(ctx, leagueId);
+  const lineOf = await cardLinesIn(ctx, leagueId, lookup);
   const why = "Player of the Season would be cut short";
   for (const fixture of await gameweekFixtures(ctx, gameweek, why)) {
     const overrides = await overridesIn(ctx, leagueId, fixture.code);
     for (const record of await matchRecordsOf(ctx, fixture.code, why)) {
       if (record.played === false) continue;
-      const positions = await positionsOf(record.playerCode);
-      // With no position his season points show "—" (seasonPoints.ts), overridden or not.
-      if (positions.length === 0) continue;
-      const points = overrides.get(record.playerCode) ?? cardMatchPoints(record, set, positions);
+      const at = pricedAtOf(await lookup.positionsOf(record.playerCode), await lineOf(record.playerCode));
+      // With no position, or no line in a classic league, his season points show "—"
+      // (seasonPoints.ts), overridden or not.
+      if (at === null) continue;
+      const points = overrides.get(record.playerCode) ?? matchPointsAt(record, set, at);
       if (points === null) continue;
       const before = byPlayer.get(record.playerCode) ?? { playerCode: record.playerCode, points: 0, games: 0 };
       byPlayer.set(record.playerCode, { ...before, points: inTenths(before.points + points), games: before.games + 1 });

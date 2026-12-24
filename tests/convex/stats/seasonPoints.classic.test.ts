@@ -68,6 +68,12 @@ test("S22.19 before the season's first match is priced, last season's points are
   expect((await pointsListed(league)).get(SAKA.code)).toBe(120);
 });
 
+test("S22.25 the draft room's last season points, auto-pick's fallback, are read at his line", async () => {
+  await league.t.run((ctx) => insertSeasonPoints(ctx, 2025, SAKA.code, { W: 100 }, { AM: 120, FWD: 90 }));
+  const { players } = await (await actingAs(league.t, ANN)).query(api.draft.draftPlayers.figures, { leagueId: league.leagueId });
+  expect(players.find(({ code }) => code === SAKA.code)?.lastSeasonPoints).toBe(120);
+});
+
 test("S22.19 the Squad tab shows his season points at his line, as the list does", async () => {
   const squad = await (await actingAs(league.t, ANN)).query(api.squads.teamSquad.ofMyTeam, { leagueId: league.leagueId, hour: clockHourOf(KICKOFF) });
   expect(squad.players.find(({ code }) => code === SAKA.code)?.seasonPoints).toBe(SAKA_AT_AM);

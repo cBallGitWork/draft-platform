@@ -84,6 +84,10 @@ from 18 Nov 2026: "Yes, do both" (Craig, on the spec PR and the build issues).
 - Appearance points are the classic 1, or 2 at 60 minutes: "its classic afterall" (Craig, 9 Nov
   2026). `S22.18`
 - A player scores by his line's row, whatever slot he fills. `S22.19`
+- Auto-pick's fallback ranking, last season's points, uses classic's points at his line: "Classic
+  points" (Craig, 24 Dec 2026, on #3416). `S22.25`
+- Player of the Season counts classic's points at his line: "Classic points" (Craig, 24 Dec 2026,
+  on #3416). `S22.26`
 
 ## Sportmonks' stats
 

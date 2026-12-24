@@ -5,6 +5,7 @@ import { EVERY_LEAGUE } from "../../../convex/positions/positionSettings";
 import { CLASSIC_SCORING } from "../../../convex/scoring/classicScoring";
 import { scoreMatch } from "../../../convex/scoring/scoring";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
+import type { Line } from "../../../convex/shared/lineNames";
 import { PLAYERS_PAGE } from "../../../convex/stats/matchRecords";
 import { lastSeasonPoints } from "../../../convex/stats/lastSeason";
 import { lastPricedSeason } from "../../../convex/stats/seasonPoints";
@@ -20,8 +21,16 @@ const LAST = TESTS_SEASON - 1;
 const player = (code: number, positions: HeldPlayer["positions"]): HeldPlayer => ({ code, name: `P${code}`, fullName: `P${code}`, clubCode: ARSENAL.code, positions });
 
 let t: TestConvex;
-const read = async () => new Map(await t.run(async (ctx) => [...(await lastSeasonPoints(ctx, await positionsNow(ctx, EVERY_LEAGUE)))]));
-const keep = (season: number, playerCode: number, points: Record<string, number>) => t.run((ctx) => insertSeasonPoints(ctx, season, playerCode, points));
+/** Every player's last season points, each at `lines`' line as a classic league reads him, or with
+ *  none at his main position. */
+const read = async (lines?: ReadonlyMap<number, Line | null>) =>
+  new Map(
+    await t.run(async (ctx) => [
+      ...(await lastSeasonPoints(ctx, await positionsNow(ctx, EVERY_LEAGUE), async (code) => (lines === undefined ? undefined : (lines.get(code) ?? null)))),
+    ]),
+  );
+const keep = (season: number, playerCode: number, points: Record<string, number>, lines?: Record<string, number>) =>
+  t.run((ctx) => insertSeasonPoints(ctx, season, playerCode, points, lines));
 /** This season's first match, which says which season is on. */
 const holdThisSeason = () => t.run((ctx) => ctx.db.insert("fixtures", { code: 1, gameweek: 1, homeClubCode: ARSENAL.code, awayClubCode: ARSENAL.code, kickoff: Date.UTC(TESTS_SEASON, 8, 1) }));
 
@@ -44,6 +53,26 @@ test("reads each player at his main position, one with no points there on 0, and
       [1, 120],
       [2, 0],
       [3, 0],
+    ]),
+  );
+});
+
+test("S22.25 in a classic league each player is read at his line, one with none on 0, and one whose row holds no lines is a newcomer until it is priced again", async () => {
+  await keep(LAST, 1, { CAM: 120, ST: 90 }, { AM: 140, FWD: 100 });
+  await keep(LAST, 2, { CB: 50 }, { DEF: 60 });
+  await keep(LAST, 3, { ST: 40 });
+  expect(
+    await read(
+      new Map<number, Line | null>([
+        [1, "FWD"],
+        [2, null],
+        [3, "FWD"],
+      ]),
+    ),
+  ).toEqual(
+    new Map([
+      [1, 100],
+      [2, 0],
     ]),
   );
 });

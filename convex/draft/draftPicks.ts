@@ -5,7 +5,7 @@ import { internalMutation, mutation, type MutationCtx, type QueryCtx } from "../
 import { pickFirstLineupAgain } from "../lineup/lineups";
 import { adminEmail } from "../signIn/allowedEmails";
 import { fileEvent } from "../mail/letters";
-import { positionedIn } from "../positions/playerLines";
+import { cardLinesIn, positionedIn } from "../positions/playerLines";
 import { playerPositionsNow, positionsNow } from "../positions/playerPositions";
 import { knownOnJoining } from "../positions/positionWarnings";
 import { managerOf, playerOrRefuse, refuse, runnerOf, teamIn } from "../shared/leagueAccess";
@@ -215,7 +215,7 @@ async function autoPickFor(ctx: QueryCtx, leagueId: Id<"leagues">, draft: Doc<"d
     players,
     await heldListsOf(ctx, turn.team),
     (await draftRanking(ctx))?.players.map(({ code }) => code) ?? [],
-    await lastSeasonPoints(ctx, positionsOf),
+    await lastSeasonPoints(ctx, positionsOf, await cardLinesIn(ctx, leagueId, lookup)),
   );
   const byCode = new Map(players.map((player) => [player.code, player]));
   for (const code of order) {
