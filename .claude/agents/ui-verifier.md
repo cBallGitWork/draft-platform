@@ -77,7 +77,7 @@ Differences in the made-up figures themselves don't count. No difference is a fi
 First, though, check whether this branch changed the screen at all. A branch often reaches a screen
 only through an import (a shared words file), and nothing it draws changes. Shoot the route on main
 too, from a worktree of `origin/main` on its own port (in a build, `node ../main-app/scripts/shoot.mjs
-<route> <name>`, which writes into `../main-app/.shots/`), and compare the two 1440 PNGs byte for byte
+<route> main-<name> --into .shots`, run from this checkout, as a build can't read `../main-app/`), and compare the two 1440 PNGs byte for byte
 (`cmp`). If they are identical, write "<route>: unchanged from main" and list no differences: the
 ones main already has aren't this branch's, and listing them puts them on its record for the reskin
 (Craig, 4 Nov 2026, on #1128). If they differ at all, compare with the picture as above.

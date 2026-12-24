@@ -10,6 +10,7 @@ wiring=(  # event|matcher|script, the matcher empty where the entry has none
   'PreToolUse|AskUserQuestion|mcp__ccd_turn__wrap_up|guard_ask.py'
   'PreToolUse|Bash|Write|Edit|MultiEdit|mcp__github__.*|guard_mode.py'
   'PreToolUse|SendMessage|mcp__ccd_session__.*|mcp__ccd_session_mgmt__send_message|guard_sessions.py'
+  'PreToolUse|mcp__.*__(create_deployment|request_promote|request_rollback|assign_alias)|guard_vercel.py'
   'UserPromptSubmit||last_prompt.py'
   'PostToolUse|Write|Edit|line_ceiling.py'
   'PostToolUse|Write|Edit|words_voice.py'
@@ -17,6 +18,7 @@ wiring=(  # event|matcher|script, the matcher empty where the entry has none
   'UserPromptSubmit||context_size.py'
   'SessionStart||quick_check.py'
   'Stop||quick_check.py'
+  'Stop||bare_numbers.py'
 )
 
 unwired() { # settings-file: a loud line for each row it doesn't wire, so silence means all are

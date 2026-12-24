@@ -18,6 +18,7 @@ import os
 import re
 
 from parsing import MARKED
+from run_command import call as run
 from screen_routes import screens_changed
 from where import TEXT_FILE_OPTS, arguments, runs_at, text_files
 
@@ -25,6 +26,8 @@ PR_CALLS = (["pr", "create"], ["pr", "edit"])
 BODY_OPTS = {"-b", "--body"}
 TITLE_OPTS = {"-t", "--title"}
 TEXT_OPTS = BODY_OPTS | TITLE_OPTS | TEXT_FILE_OPTS  # the options read here that take a value
+REPO_OPTS = {"-R", "--repo"}
+REMOTE = re.compile(r"([^/:]+/[^/:]+?)(?:\.git)?/?$")  # the owner/repo ending an origin's address
 TITLE_SOFT, TITLE_HARD = 100, 120  # characters
 REQUIRED = ("## What",)  # the template's headings
 ISSUE_LINE = re.compile(r"^(Part of|Closes) #\d+", re.M)  # the template's last line, filled in
@@ -61,9 +64,26 @@ def pr_call(words):
     return words[i + 2], words[i + 3 :]
 
 
+def repo_of(folder):
+    """The owner/repo a folder's origin points at, in lower case, or None if it has none."""
+    code, out = run(folder, "git", "remote", "get-url", "origin")
+    found = REMOTE.search(out.strip()) if code == 0 else None
+    return found.group(1).lower() if found else None
+
+
+def for_another_repo(args, folder):
+    """Whether these gh pr create args open a pull request on a repository known not to be this hook's own: its
+    screens and pictures are judged by its own rules (18 Nov 2026: Flol's was refused by ours, #2614). One it
+    can't tell is checked as ours."""
+    named = [value for opt, value in arguments(args, TEXT_OPTS | REPO_OPTS)[0] if opt in REPO_OPTS]
+    target = "/".join(named[-1].lower().split("/")[-2:]) if named else repo_of(folder)
+    own = repo_of(os.path.dirname(os.path.abspath(__file__)))
+    return bool(target and own and target != own)
+
+
 def bodies(args, cwd):
     """Each body these gh args give, as text; raises ValueError saying why one can't be read."""
-    found, _ = arguments(args, TEXT_OPTS)
+    found, _ = arguments(args, TEXT_OPTS | REPO_OPTS)
     out = []
     for opt, value in found:
         if opt in BODY_OPTS:
@@ -179,7 +199,7 @@ def pr_body_problem(cmds, cwd):
         if sub == "create" and not texts:
             return "gh pr create needs its body given, so the guard can check it. " + USE_A_FILE
         screens = {}
-        if sub == "create":
+        if sub == "create" and not for_another_repo(args, here or cwd):
             try:
                 screens = screens_changed(here or cwd)
             except ValueError as error:

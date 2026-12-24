@@ -82,6 +82,16 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "matcher": "mcp__.*__(create_deployment|request_promote|request_rollback|assign_alias)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard_vercel.py",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -135,6 +145,11 @@
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/quick_check.py",
             "timeout": 90,
             "statusMessage": "Running the quick checks"
+          },
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/bare_numbers.py",
+            "timeout": 10
           }
         ]
       }
