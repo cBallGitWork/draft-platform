@@ -1,7 +1,6 @@
 import { v, type Infer } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
-import { UNLISTED_NAME } from "../football/commentary";
 import { scoreOf } from "../football/matchScores";
 import { assistsSent, assistsToAdd, type RuledAssist } from "../football/sportmonks/sportmonksAssists";
 import { ASSIST_RULE } from "../football/sportmonks/sportmonksAssistRule";
@@ -16,7 +15,7 @@ import { inPremierLeague } from "../shared/competitions";
 import { fixtureByCode } from "../shared/fixtures";
 import { adminOf, refuse } from "../shared/leagueAccess";
 import { rescoreEveryLive } from "../shared/liveRescore";
-import { clubsByCode, type Clubs } from "../shared/players";
+import { clubsByCode, lostPlayerName, type Clubs } from "../shared/players";
 import { refuseTestGameweeks } from "../shared/testGameweeks";
 import { dubiousGoalRefusals } from "./dubiousGoalWords";
 import { dubiousGoalsOf, goalsClosed, goalsCloseAt, readMatchOf, rewriteGoals } from "./dubiousGoalRows";
@@ -175,7 +174,7 @@ async function dubiousGoalOf(ctx: QueryCtx, clubs: Clubs, { fixtureCode, competi
   const manOf = (id: number | null) => {
     if (id === null) return null;
     const man = match.men.find(({ playerId }) => playerId === id);
-    return { playerId: id, name: man?.name ?? UNLISTED_NAME, number: man?.number ?? null };
+    return { playerId: id, name: man?.name ?? lostPlayerName(id), number: man?.number ?? null };
   };
   return {
     fixtureCode,

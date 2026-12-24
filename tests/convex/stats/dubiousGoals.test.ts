@@ -13,6 +13,7 @@ import { dubiousGoalRefusals } from "../../../convex/stats/dubiousGoalWords";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { FIRST_PLATFORM_SETTINGS } from "../../../convex/admin/platformSettingDefaults";
 import { GAMEWEEK, HULL_SCORER, LEAGUE_KICKOFF, readTable, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
+import { PREMIER_LEAGUE_TITLE } from "../../../src/premierLeague/words";
 import { actingAs, ADMIN, ANN, COMMISSIONER } from "../../support/convex/leagues.harness";
 import { HULL_EVERTON } from "../../support/convex/matchStats.harness";
 import { fullTimeRead, PREMIER_LEAGUE, SCOTTISH, TOKEN } from "../../support/convex/sportmonks.harness";
@@ -315,7 +316,7 @@ test("S24.19, S24.21, S24.29: the list gives each goal waiting, with its men, th
   expect(first).toMatchObject({
     fixtureCode: HULL_EVERTON,
     eventId: REBOUND,
-    competition: "Premier League",
+    competition: PREMIER_LEAGUE_TITLE,
     home: { shortName: "HUL", goals: 2 },
     away: { shortName: "EVE", goals: 1 },
     minute: 12,
