@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { keyOf, sameEntry } from "../../guide/paths";
+import { rowsOf, type Block, type FormationEntry, type Row } from "../../guide/rows";
 import type { EntryKey, GuideEdits, GuideSeam, GuideSection } from "../../guide/seam";
 import { useChange } from "../../shared/useChange";
 import { ConfirmButton } from "../../ui/ConfirmButton";
@@ -57,24 +58,6 @@ export function GuideTab({ seam }: { seam: GuideSeam }) {
       )}
     </div>
   );
-}
-
-type Added = Extract<Entry, { entryId: unknown }>;
-type FormationEntry = Extract<Entry, { formation: unknown }>;
-/** A row a section lists: one of its own entries, or in Tactics the Formations or Classic sides
- *  block, which moves with all its entries (#3395). */
-type Row = { entry: Added } | { kind: FormationEntry["formation"]["kind"]; entries: FormationEntry[] };
-
-/** A section's rows in the list's order, each block's entries gathered under it. */
-function rowsOf(entries: readonly Entry[]): Row[] {
-  const rows: Row[] = [];
-  for (const entry of entries) {
-    const last = rows.at(-1);
-    if ("entryId" in entry) rows.push({ entry });
-    else if (last !== undefined && "kind" in last && last.kind === entry.formation.kind) last.entries.push(entry);
-    else rows.push({ kind: entry.formation.kind, entries: [entry] });
-  }
-  return rows;
 }
 
 /** Up and Down on the row at `at` among `count`, wrapped to sit on the row's right. */
@@ -174,7 +157,7 @@ function SectionList({
       busy={change.busy}
     />
   );
-  const blockRow = (section: GuideSection, rows: readonly Row[], at: number, block: Extract<Row, { kind: unknown }>): ReactNode => {
+  const blockRow = (section: GuideSection, rows: readonly Row[], at: number, block: Block): ReactNode => {
     const formations = rows.flatMap((each) => ("kind" in each ? each.entries : []));
     const title = block.kind === "preset" ? words.presets : words.classics;
     return (

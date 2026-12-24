@@ -6,6 +6,7 @@ import { foldedGlyph, openGlyph } from "../shared/controls/words";
 import { emptyGuideWords, loadingGuideWords } from "../shared/guideWords";
 import { Loading, PageSection, Panel, PanelNote } from "../ui/Panel";
 import { entryOf, GUIDE_PATH, guideSearchFor, keyOf, LEAGUE_PAGE_LINKS, sameEntry, type GuideSearch } from "./paths";
+import { rowsOf, type Block } from "./rows";
 import type { EntryKey, GuideSection, GuideSeam } from "./seam";
 import {
   classicsFoldWords,
@@ -95,7 +96,8 @@ function Fold({ open, toggle, look, children }: { open: boolean; toggle: () => v
   );
 }
 
-/** The sections, the open entry's unfolded; Tactics' formation entries in two folds of their own (S23.7). */
+/** The sections, the open entry's unfolded; Tactics' formation entries in two folds of their own
+ *  (S23.7), each where the admin put it among Tactics' entries (S23.21). */
 function SectionTree({ sections, opened }: { sections: readonly GuideSection[]; opened: EntryKey | null }) {
   const openPlace = opened === null ? undefined : placeOf(sections, opened);
   const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(() => {
@@ -115,18 +117,14 @@ function SectionTree({ sections, opened }: { sections: readonly GuideSection[]; 
       {entry.title}
     </EntryLink>
   );
-  const formationFold = (section: GuideSection, kind: "preset" | "classic", words: (count: number) => string) => {
-    const entries = section.entries.filter((entry) => "formation" in entry && entry.formation.kind === kind);
-    if (entries.length === 0) return null;
-    return (
-      <div key={kind}>
-        <Fold open={unfolded.has(kind)} toggle={toggle(kind)} look="pl-8">
-          {words(entries.length)}
-        </Fold>
-        {unfolded.has(kind) && entries.map((entry) => entryLink(entry, "pl-16"))}
-      </div>
-    );
-  };
+  const formationFold = ({ kind, entries }: Block) => (
+    <div key={kind}>
+      <Fold open={unfolded.has(kind)} toggle={toggle(kind)} look="pl-8">
+        {(kind === "preset" ? presetsFoldWords : classicsFoldWords)(entries.length)}
+      </Fold>
+      {unfolded.has(kind) && entries.map((entry) => entryLink(entry, "pl-16"))}
+    </div>
+  );
   return (
     <div>
       {sections.map((section) => (
@@ -135,11 +133,7 @@ function SectionTree({ sections, opened }: { sections: readonly GuideSection[]; 
             {section.title}
           </Fold>
           {unfolded.has(section.sectionId) && (
-            <>
-              {section.entries.filter((entry) => "entryId" in entry).map((entry) => entryLink(entry, "pl-12"))}
-              {formationFold(section, "preset", presetsFoldWords)}
-              {formationFold(section, "classic", classicsFoldWords)}
-            </>
+            <>{rowsOf(section.entries).map((row) => ("kind" in row ? formationFold(row) : entryLink(row.entry, "pl-12")))}</>
           )}
         </div>
       ))}
