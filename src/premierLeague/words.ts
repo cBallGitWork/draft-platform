@@ -4,7 +4,7 @@ import { assistWords } from "../../convex/football/commentary";
 import { DAY_MS, seasonName, seasonStartYear } from "../../convex/shared/time";
 import type { TableLine } from "../../convex/football/tableLines";
 import type { OtherPoints } from "../../convex/match/otherPoints";
-import { lastSeasonPointsColumn, listSeparator, menuWords, noFigureWords, notHeldLabel, roleLineLabel, signedWords, STAT_WORD, statColumns, statNames } from "../shared/words";
+import { lastSeasonPointsColumn, listSeparator, menuWords, noFigureWords, notHeldLabel, possessive, roleLineLabel, signedWords, STAT_WORD, statColumns, statNames } from "../shared/words";
 import { ascendingGlyph, backWords, descendingGlyph } from "../shared/controls/words";
 import { awayWords, homeWords, overrideWords, ownGoalWords, versusWords } from "../shared/match/words";
 import { dateWords, gameweekColumn, gameweekShort, gameweekWords, seasonShortWords, timeOfDayWords } from "../shared/when/words";
@@ -108,9 +108,9 @@ export const scorersWords = (goals: readonly { name: string; minute: string; own
   return [...minutesByName].map(([name, minutes]) => `${name} ${minutes.join(listSeparator)}`).join(listSeparator);
 };
 /** Under them, a goal whose assist the site ruled: "58' assist under review" (spec/24 S24.18). */
-export const ruledAssistsLabel = (club: string) => `Assists for ${club}'s goals`;
+export const ruledAssistsLabel = (club: string) => `Assists for ${possessive(club)} goals`;
 export const ruledAssistLine = (minute: string, assist: Parameters<typeof assistWords>[0]) => `${minute} ${assistWords(assist)}`;
-export const scorersLabel = (club: string) => `${club}'s scorers`;
+export const scorersLabel = (club: string) => `${possessive(club)} scorers`;
 export const loadingMatchWords = "Loading the match…";
 export const noMatchWords = "Match not found.";
 /** Under the score, the day and time it kicks off, in the viewer's own zone. */

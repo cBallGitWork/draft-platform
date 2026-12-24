@@ -206,8 +206,8 @@ function movedWords({ matchName, from, to }: Extract<LeagueEvent, { kind: "match
       body: `${who} took it out of gameweek ${from}. Its players' points don't count until it has a new gameweek.`,
     };
   }
-  const moved = from === null ? `${who} moved it there` : `${who} moved it from gameweek ${from}`;
-  return { subject: `${matchName} now counts in gameweek ${to}`, body: `${moved}, and its players' points moved with it.` };
+  const moved = from === null ? `${who} moved it there, so its players' points now count.` : `${who} moved it from gameweek ${from}, and its players' points moved with it.`;
+  return { subject: `${matchName} now counts in gameweek ${to}`, body: moved };
 }
 
 /** To a team's new manager, until he saves its colours (S12.33): in random ones if the team is new,

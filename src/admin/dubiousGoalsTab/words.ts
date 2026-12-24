@@ -6,7 +6,7 @@ import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { capitalised } from "../../../convex/shared/moments";
 import { DAY_MS } from "../../../convex/shared/time";
 import { fullTime, liveWords, ownGoalWords, scoreWords, versusWords } from "../../shared/match/words";
-import { listSeparator } from "../../shared/words";
+import { listSeparator, possessive } from "../../shared/words";
 import { timeOfDayWords, whenWords } from "../../shared/when/words";
 import type { DubiousGoal } from "./seam";
 
@@ -19,7 +19,7 @@ export const waitingColumns = {
   club: { short: "For", long: "The club it counts for" },
   match: { short: "Match", long: "Match" },
   pick: { short: "Rules' pick", long: "Who the rules give the assist to" },
-  locks: { short: "Locks", long: "When the rules' pick stands" },
+  locks: { short: "Locks", long: "When the rules' pick becomes final" },
 } as const;
 
 type Timed = { minute: number | null; extraMinute: number | null };
@@ -93,8 +93,6 @@ export const opensOutsideGlyph = "↗";
 /** What YouTube is searched for: the match's highlights, on the channel given. */
 export const videoSearch = ({ home, away }: DubiousGoal, channel = "") => `${home.name} v ${away.name} highlights ${channel}`.trim();
 
-const clubs = (club: string) => (club.endsWith("s") ? `${club}'` : `${club}'s`);
-
 type ReadingList = {
   /** The quick written sources, by name only; `club` is the one the goal counts for. */
   written: (club: string) => readonly string[];
@@ -115,7 +113,7 @@ const SKY_CHANNEL = "Sky Sports Football";
  *  person to read: none is read by our code. */
 const READING_LISTS: Readonly<Record<number, ReadingList>> = {
   [PREMIER_LEAGUE]: {
-    written: (club) => ["@OfficialFPL on X", SKY_REPORT, `${clubs(club)} match report`, "The Premier League's matchweek blog, Reporting tab"],
+    written: (club) => ["@OfficialFPL on X", SKY_REPORT, `${possessive(club)} match report`, "The Premier League's matchweek blog, Reporting tab"],
     videos: [{ channel: SKY_CHANNEL, videoAfter: "25 minutes" }],
   },
   [SCOTTISH_PREMIERSHIP]: {
@@ -126,11 +124,11 @@ const READING_LISTS: Readonly<Record<number, ReadingList>> = {
     ],
   },
   [BUNDESLIGA]: {
-    written: (club) => ["ZDFheute live ticker", "Sportschau live ticker, often the same text", `The local ${club} site's ticker`, "kicker"],
+    written: (club) => ["ZDFheute live ticker", "Sportschau live ticker, often the same text", `${possessive(club)} local site, live ticker`, "kicker"],
     videos: [{ channel: "Bundesliga", videoAfter: "20 minutes" }],
   },
   [LALIGA]: {
-    written: (club) => ["laliga.com minute by minute, just before the goal", `${clubs(club)} match report (crónica)`, "FutbolFantasy's log", "Europa Press report on Infobae"],
+    written: (club) => ["laliga.com minute by minute, just before the goal", `${possessive(club)} match report (crónica)`, "FutbolFantasy's log", "Europa Press report on Infobae"],
     videos: [{ channel: "LaLiga", videoAfter: "20 minutes" }],
   },
   [SERIE_A]: {
