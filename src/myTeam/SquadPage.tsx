@@ -104,7 +104,7 @@ function SquadPanel({ squad, tactics, selected, onSelect }: { squad: TeamSquad; 
           <h2 id={titleId} className="text-lead font-bold">
             {SQUAD_TITLE}
           </h2>
-          <Choice label={squadViewLabel} labelShown={false} name="squad-view" options={squadViews} words={squadViewWords} chosen={view} onChoose={setView} />
+          <Choice label={squadViewLabel} labelShown={false} name="squad-view" options={squadViews} words={squadViewWords} chosen={view} onChoose={setView} onPlate />
         </span>
         <span className="pr-3 text-soft">{squadCountWords(squad.players.length + squad.unheld.length, squad.squadMaximum)}</span>
       </div>

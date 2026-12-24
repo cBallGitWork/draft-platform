@@ -53,6 +53,7 @@ flowchart TD
     ACC["Account<br/>/account<br/>manager, commissioner, admin"]
     PN["Patch notes<br/>/patch-notes<br/>manager, commissioner, admin"]
     CARD["Player card<br/>/leagues/$leagueId/players/$playerCode<br/>manager, commissioner"]
+    OTEAMSET["Another team's settings<br/>/leagues/$leagueId/teams/$teamId/settings<br/>admin"]
     OTEAM["Another team's squad, read-only<br/>/leagues/$leagueId/teams/$teamId<br/>manager, commissioner"]
   end
   LP -.->|"signed out (an invite link keeps ?join)"| SIGNIN
@@ -154,6 +155,7 @@ flowchart TD
   CARD -.->|"its code isn't a number"| SCOUTING
   CARD -- "the owner's name" --> OTEAM
   OTEAM -- "a player's name" --> CARD
+  OTEAM -- "Team settings, for the admin" --> OTEAMSET
 
   MATCHUP -- "a player's status" --> MATCH
   PL -- "a fixture's score or v" --> MATCH
@@ -213,6 +215,7 @@ and File columns means no route yet. Whether a screen is spec'd or to grill, and
 | Premier League | `/premier-league` | src/premierLeague/PremierLeaguePage.tsx | spec/18 | built |
 | Match | `/premier-league/match/$fixtureCode` | src/premierLeague/MatchPage.tsx | spec/10 The match page | built |
 | Player card | `/leagues/$leagueId/players/$playerCode` | src/playerCard/PlayerCardPage.tsx | spec/12 The player card, spec/05, spec/14, spec/19 | built |
+| Another team's settings, for the admin | `/leagues/$leagueId/teams/$teamId/settings` | src/myTeam/SettingsPage.tsx | spec/12 S12.32, spec/15 | built |
 | Another team's squad, read-only | `/leagues/$leagueId/teams/$teamId` | src/myTeam/OtherTeamPage.tsx | spec/12 The player card | built |
 | Club | `/premier-league/club/$clubCode` | src/premierLeague/ClubPage.tsx | spec/18 Club pages | built |
 | Commissioner, tab Gameweeks | `/commissioner` | src/gameweeks/GameweeksPage.tsx | spec/12 S12.18, spec/13 Gameweeks | built |

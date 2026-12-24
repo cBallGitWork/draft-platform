@@ -152,8 +152,9 @@ name (the score).
   `--color-ground`, attacking midfield `--color-area-attacking-midfield` ink `--color-fact`, attack
   `--color-area-attack` ink `--color-ground` (12.2, 5.0, 6.0, 8.6, 5.6 and 7.9:1). A sweeper's SW
   and a wing-back's WB take the defence's, a support striker's SS the attacking midfield's. Built
-  once, `src/ui/PositionChip.tsx`.
-- **Position codes in words**: a squad's position line writes each code in its own area's colour
+  once, `src/ui/PositionChip.tsx`. A squad's table and his panel draw a chip for each position he
+  holds, side by side (the approved Squad picture).
+- **Position codes in words**: a line of words writes each code in its own area's colour
   (spec/12 S12.29, S12.30): goalkeeper, midfield and attack as the colour itself (11.2, 7.9 and
   7.3:1 on the panel), defence, defensive midfield and attacking midfield, which fall short of
   4.5:1 as words, on their chip's fill under its ink. Built once, `src/ui/PositionCodes.tsx`.

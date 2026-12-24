@@ -147,7 +147,7 @@ export function SelectedPlayer({
       <div className="flex flex-col gap-1 border-t border-panel-rule px-3 py-2 desk-controls-row">
         <YourClaim leagueId={leagueId} playerCode={player.code} seam={seam} />
         {comparing && <p className="text-soft">{pickSecondWords(player.name)}</p>}
-        <WaiverAction leagueId={leagueId} card={player} seam={seam} beside={others} />
+        <WaiverAction leagueId={leagueId} card={player} seam={seam} beside={others} bidSaid />
       </div>
     </Panel>
   );

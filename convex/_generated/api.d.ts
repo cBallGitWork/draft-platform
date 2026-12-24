@@ -503,6 +503,7 @@ import type * as trades_tradesAt from "../trades/tradesAt.js";
 import type * as waivers_backOnWaivers from "../waivers/backOnWaivers.js";
 import type * as waivers_bidsClosedWords from "../waivers/bidsClosedWords.js";
 import type * as waivers_bringRunForward from "../waivers/bringRunForward.js";
+import type * as waivers_claimRows from "../waivers/claimRows.js";
 import type * as waivers_claimTrial from "../waivers/claimTrial.js";
 import type * as waivers_freeAgents from "../waivers/freeAgents.js";
 import type * as waivers_joiningLimits from "../waivers/joiningLimits.js";
@@ -1025,6 +1026,7 @@ declare const fullApi: ApiFromModules<{
   "waivers/backOnWaivers": typeof waivers_backOnWaivers;
   "waivers/bidsClosedWords": typeof waivers_bidsClosedWords;
   "waivers/bringRunForward": typeof waivers_bringRunForward;
+  "waivers/claimRows": typeof waivers_claimRows;
   "waivers/claimTrial": typeof waivers_claimTrial;
   "waivers/freeAgents": typeof waivers_freeAgents;
   "waivers/joiningLimits": typeof waivers_joiningLimits;
