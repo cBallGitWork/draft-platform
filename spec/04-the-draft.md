@@ -139,6 +139,9 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
 - Auto-pick is a pick made for a manager by the draft, not by him (Craig, 2 Nov 2026).
 - It takes the best player left in his queue; when the queue is out, the best in the admin's
   ranking. It skips anyone greyed out or on his do-not-draft list.
+- The draft room calls a timeout, a pick whose clock ran out, a missed pick: its Auto-pick panel
+  reads "Missed picks 1 of 2", never "Timeouts" (Craig, 24 Dec 2026, on #3344: "Missed picks").
+  `S04.37`
 - A league setting says how many timeouts a manager gets before he goes on auto-pick, 2 unless
   the league changes it, or "never": then the clock runs for every pick (Craig, 2 Nov 2026). He can
   take control back himself.

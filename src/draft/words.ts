@@ -138,10 +138,11 @@ export const listChangeFailedWords = failedWords("your draft lists didn't change
 /** The auto-pick panel (spec/04, Auto-pick; #1100). */
 export const AUTO_PICK_TITLE = "Auto-pick";
 export const autoPickAside = (on: boolean) => (on ? "on auto-pick" : "you pick");
-export const timeoutsHead = "Timeouts";
-/** After "Timeouts 1 of 2": what the limit does, or that the league has none. */
-export const timeoutsWords = (limit: number | null) =>
-  limit === null ? "Your league never puts you on auto-pick." : `After ${limit === 1 ? "1 timeout" : `${limit} timeouts`} you go on auto-pick. It picks from your queue first, then the site's ranking.`;
+/** A clock run out is a missed pick on screen (Craig, 24 Dec 2026, on #3344: "Missed picks"). */
+export const missedPicksHead = "Missed picks";
+/** After "Missed picks 1 of 2": what the limit does, or that the league has none. */
+export const missedPicksWords = (limit: number | null) =>
+  limit === null ? "Your league never puts you on auto-pick." : `After ${limit === 1 ? "1 missed pick" : `${limit} missed picks`} you go on auto-pick. It picks from your queue first, then the site's ranking.`;
 /** While on it: his last pick, if the draft made it (Craig, 5 Nov 2026, on #1100). */
 export const onAutoPickWords = (lastAutoSlot: string | null) =>
   lastAutoSlot === null
