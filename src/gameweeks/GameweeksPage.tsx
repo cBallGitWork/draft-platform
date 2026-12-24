@@ -39,9 +39,21 @@ const CELLS: Record<keyof typeof gameweekColumns, string> = {
  *  the season in two halves, a tick for each gameweek the league plays, all of its season's by
  *  default (#1618), until it begins, and beside them This season, what the ticks lead to. Each
  *  tick is sent as it's made; the server says why one wasn't. The scoring start's Edit › opens
- *  `settingsPath`. Under it, the Waivers panel (WaiversPanel.tsx). `inSection` under the
- *  Commissioner section's title plate, which is the page's heading there. */
-export function GameweeksPage({ view, settingsPath, inSection = false }: { view: LeagueGameweeksView; settingsPath: string; inSection?: boolean }) {
+ *  `settingsPath`. Under it, the Waivers panel (WaiversPanel.tsx), its See them › there with
+ *  `claimsLink`. `inSection` under the Commissioner section's title plate, which is the page's
+ *  heading there. */
+export function GameweeksPage({
+  view,
+  settingsPath,
+  inSection = false,
+  claimsLink = false,
+}: {
+  view: LeagueGameweeksView;
+  settingsPath: string;
+  inSection?: boolean;
+  /** Whether See them › can open the claims: only in the league the app is in, whose My team it opens. */
+  claimsLink?: boolean;
+}) {
   const { gameweeks, scoringStart, setUsed } = view;
   /** Which gameweek's tick is waiting on the server; useChange's own busy can't say which row. */
   const [sending, setSending] = useState<number | null>(null);
@@ -76,7 +88,7 @@ export function GameweeksPage({ view, settingsPath, inSection = false }: { view:
       </Panel>
       <div className={PAGE_STACK}>
         {gameweeks && scoringStart !== undefined && <SeasonWidget gameweeks={gameweeks} start={scoringStart} now={now} settingsPath={settingsPath} />}
-        {view.waivers && <WaiversPanel waivers={view.waivers} runWaiversNow={view.runWaiversNow} />}
+        {view.waivers && <WaiversPanel waivers={view.waivers} runWaiversNow={view.runWaiversNow} claimsLink={claimsLink} />}
       </div>
     </div>
   );

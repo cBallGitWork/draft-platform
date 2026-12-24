@@ -60,6 +60,7 @@ export function ClaimsPanel({
   claims,
   waivers,
   runsLeague,
+  view: opensOn = "mine",
   selected,
   onSelect,
   onReorder,
@@ -69,6 +70,8 @@ export function ClaimsPanel({
   claims: readonly PendingClaim[];
   waivers: WaiversView | undefined;
   runsLeague: boolean;
+  /** The view it opens on: the address's, so the Waivers panel's See them › lands on every team's (S08.31). */
+  view?: ClaimsView;
   selected: Id<"waiverClaims"> | null;
   onSelect(claimId: Id<"waiverClaims">): void;
   onReorder(claimIds: Id<"waiverClaims">[]): void;
@@ -76,7 +79,7 @@ export function ClaimsPanel({
    *  the claims drawn before the first save landed would undo it (#1490). */
   busy: boolean;
 }) {
-  const [view, setView] = useState<ClaimsView>("mine");
+  const [view, setView] = useState<ClaimsView>(opensOn);
   const mine = claims.filter(({ yours }) => yours);
   const closed = closedWords(waivers);
   const everyTeam = runsLeague && view === "everyTeam";
