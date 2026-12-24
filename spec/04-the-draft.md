@@ -93,6 +93,10 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   2026, on #1090).
 - Each pick runs on a clock the league sets, from seconds (live) to hours (a slow draft over
   days), and the clock can pause.
+- A draft is slow when its pick time is an hour or more, so the draft room counts the wait to a
+  turn in hours or days ("in about 2 days") rather than in picks, and the commissioner's last-pick
+  line says when that pick was made (Craig, 24 Dec 2026, on #3667:
+  "An hour or more a pick"). `S04.39`
 - The pick clock runs from "shortest 15 seconds longest 24 hours", and a new league's is 90 seconds
   (Craig, 4 Nov 2026, on #1087).
 - Picks in the current draft can be traded in every league, before the draft starts only (Craig,

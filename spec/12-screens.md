@@ -40,7 +40,10 @@ The look's exact values are in [docs/design/plate.md](../docs/design/plate.md).
   only what needs them now, each line opening where it's done: join requests waiting (a count),
   teams with no lineup yet (a number only, never whose: neither sees a lineup before the deadline,
   `spec/10`), the draft order not set before the draft, trades waiting their veto, and a team with
-  no manager (Craig, 16 Nov 2026, #2267). `S12.17`
+  no manager (Craig, 16 Nov 2026, #2267). The one exception is the no-lineup line: it is plain and
+  opens nothing, as the approved commissioner picture draws it
+  (`docs/design/approved/home/1440-commissioner.png`; Craig, 18 Nov 2026: "Approve all four").
+  `S12.17`
 - The commissioner's screens move off Your leagues' rows into a **Commissioner** item in the top
   menu, shown only to the commissioner and co-commissioner, with the tabs Gameweeks | Invites |
   Squads | Settings; deleting the league is under Settings, for the commissioner alone
@@ -106,6 +109,8 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
       - Total-points leagues get the strip all season too, as head-to-head does (Craig, 19 Nov
         2026, on #2716: "Show deadlines all season: the same strip as head-to-head, next deadline
         with countdown, then "Season over" at the end"). `S12.39`
+      - Total-points Home keeps the Premier League panel for the strip's gameweek, as head-to-head
+        does (Craig, 24 Dec 2026, on #3519: "Keep it"). `S12.50`
     - Once this gameweek's deadline has passed and the next gameweek has no kickoff time yet, the
       first box names the next gameweek with a dash for its time, "GW10 locks —", until it is
       known (Craig, 10 Dec 2026, on #2892). `S12.38`
@@ -129,6 +134,9 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
     draft and waiver runs (`spec/08`); a gameweek shows only as its deadline
     (Craig, 18 Nov 2026: "Deadlines only"). It is drawn and approved through `/design` before it
     is built (Craig, 18 Nov 2026: "Month grid, like FM"). `S12.24`
+  - Home's News lists each move under the gameweek whose deadline comes next, so a free agent
+    signed on the Wednesday after Gameweek 12's matches is listed under Gameweek 13 (Craig, 24 Dec
+    2026, on #3706: "Gameweek 13"). `S12.51`
   - Craig, 16 Nov 2026, on #2443, how Home shows what needs a manager: no new panel. The
     deadline strip and Mail's Needs you are the to-do: Mail's panel sits at the top of the left
     column, under the strip, and opens on Needs you. Nothing more says what happens if he does
@@ -269,7 +277,8 @@ From the look grill (Craig, 18 Nov 2026).
   start on the same first colour while the palette has one free ("randomise but force them to
   choose a colour"). Until its manager saves his colours, a Needs you letter, "Pick your team's
   colours", opens his Team settings panel; saving the random ones counts as choosing, and nothing
-  else is blocked (Craig, 19 and 26 Nov 2026, on #2684). `S12.33`
+  else is blocked (Craig, 19 and 26 Nov 2026, on #2684). The admin saving a team's colours doesn't
+  count as its manager choosing, so the letter still waits on him (24 Dec 2026, on #3677). `S12.33`
 
 ### Colour that means something
 
