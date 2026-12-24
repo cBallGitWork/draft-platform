@@ -399,6 +399,7 @@ import type * as shared_players from "../shared/players.js";
 import type * as shared_product from "../shared/product.js";
 import type * as shared_ranks from "../shared/ranks.js";
 import type * as shared_readOnce from "../shared/readOnce.js";
+import type * as shared_refuse from "../shared/refuse.js";
 import type * as shared_shuffle from "../shared/shuffle.js";
 import type * as shared_siteMark from "../shared/siteMark.js";
 import type * as shared_siteVersion from "../shared/siteVersion.js";
@@ -936,6 +937,7 @@ declare const fullApi: ApiFromModules<{
   "shared/product": typeof shared_product;
   "shared/ranks": typeof shared_ranks;
   "shared/readOnce": typeof shared_readOnce;
+  "shared/refuse": typeof shared_refuse;
   "shared/shuffle": typeof shared_shuffle;
   "shared/siteMark": typeof shared_siteMark;
   "shared/siteVersion": typeof shared_siteVersion;
