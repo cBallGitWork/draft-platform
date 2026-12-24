@@ -19,8 +19,14 @@ const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
  *  (spec/13, Teams, S13.2). */
 const nameCharacters = (name: string) => [...graphemes.segment(name)].length;
 
-/** How a name is compared, so "Red Army" and "red army " are one name in a league. */
-export const nameKey = (name: string) => name.trim().toLowerCase();
+/** Characters Unicode says to ignore when drawing, such as a zero-width space, a joiner, a soft
+ *  hyphen or a Hangul filler. */
+const IGNORABLE = /\p{Default_Ignorable_Code_Point}/gu;
+
+/** How a name is compared, so "Red Army", "red army " and "Red Army" with a zero-width space in
+ *  it are one name in a league; the name itself is kept as typed (Craig, 24 Dec 2026, on #3732:
+ *  "Refuse it as taken"). */
+export const nameKey = (name: string) => name.replace(IGNORABLE, "").trim().toLowerCase();
 
 /** The first `count` characters of `name`, counted as they look (`nameCharacters`). */
 export const firstCharacters = (name: string, count: number) =>
@@ -30,9 +36,8 @@ export const firstCharacters = (name: string, count: number) =>
  *  reads as one of the site's marks (Craig, 10 Dec 2026, on #3133: "block it"). */
 export const unmarked = (typed: string) => typed.replaceAll(SITE_MARK, "").trim();
 
-/** Characters that show nothing on their own: spaces, the blank braille cell, and those Unicode
- *  says to ignore when drawing, such as a zero-width space, a joiner, a soft hyphen or a Hangul filler. */
-const INVISIBLE = /[\s\p{Default_Ignorable_Code_Point}⠀]/gu;
+/** Characters that show nothing on their own: spaces, the blank braille cell and the `IGNORABLE`. */
+const INVISIBLE = new RegExp(`[\\s${IGNORABLE.source}⠀]`, "gu");
 
 /** Whether `text` shows nothing, so a name of only a zero-width space is as blank as one of spaces (#3068). */
 const showsNothing = (text: string) => text.replace(INVISIBLE, "") === "";
