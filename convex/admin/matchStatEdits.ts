@@ -125,8 +125,9 @@ async function editableGoal(ctx: MutationCtx, fixtureCode: number, eventId: numb
   return { match, goal, moved };
 }
 
-/** A goal off `from`'s record and onto `to`'s, a hand-set figure of either's standing and its `feed`
- *  moved instead (`S07.17`). One with no record yet has the move from the match's next read. */
+/** A goal off `from`'s record and onto `to`'s. A hand-set goals figure of either's stands, as every
+ *  write lays it over his record, and only its `feed` moves, so clearing it later gives the feed's
+ *  goals with the move (`S07.17`). One with no record yet has the move from the match's next read. */
 async function moveAGoal(ctx: MutationCtx, fixtureCode: number, { from, to }: { from: number; to: number }): Promise<void> {
   for (const [playerCode, moved] of [[from, -1], [to, 1]] as const) {
     const row = await matchRecordOf(ctx, fixtureCode, playerCode);

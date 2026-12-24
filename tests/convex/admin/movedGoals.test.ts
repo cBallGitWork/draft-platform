@@ -72,6 +72,21 @@ test("S07.17, S07.18: his move stands through every later read, and giving it ba
   await expectRefused(giveBack(), matchStatEditRefusals.notMoved);
 });
 
+test("S07.17, S07.18: a goal moved off a man whose goals the admin typed leaves his typed figure standing through the next read, and the goal still reaches the other man", async () => {
+  const [scorer, keeper] = await goals();
+  await (await asAdmin(t)).mutation(api.admin.matchStatEdits.setStat, { fixtureCode: HULL_EVERTON, playerCode: HULL_SCORER, stat: "goals_scored", value: scorer! + 2 });
+  await moveTo(HULL_KEEPER);
+  await elapse(t, 0);
+  expect(await goals()).toEqual([scorer! + 2, keeper! + 1]);
+
+  await lateRunReads(t, FULL_TIME + 10 * MINUTE_MS, fullTimeRead());
+  expect(await goals()).toEqual([scorer! + 2, keeper! + 1]);
+
+  // Clearing his figure gives him the feed's goals less the one moved, so the match's tally holds.
+  await (await asAdmin(t)).mutation(api.admin.matchStatEdits.clearStat, { fixtureCode: HULL_EVERTON, playerCode: HULL_SCORER, stat: "goals_scored" });
+  expect(await goals()).toEqual([scorer! - 1, keeper! + 1]);
+});
+
 test("S07.18: a goal can't go to a man not yet on by then, to the other side, or be moved by a commissioner", async () => {
   const before = await goals();
   await expectRefused(moveTo(BELLOUMI), matchStatEditRefusals.notOnBySide);
