@@ -40,6 +40,14 @@ export function matchRecordsOf(ctx: QueryCtx, fixtureCode: number, why: string):
   );
 }
 
+/** The match as its live reads last stored it, or null before any. */
+export function readMatchOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"sportmonksMatches"> | null> {
+  return ctx.db
+    .query("sportmonksMatches")
+    .withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode))
+    .unique();
+}
+
 /** One man's record in the match, or null with none held. */
 export function matchRecordOf(ctx: QueryCtx, fixtureCode: number, playerCode: number): Promise<Doc<"playerMatchStats"> | null> {
   return ctx.db
