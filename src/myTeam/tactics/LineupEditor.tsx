@@ -54,6 +54,7 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
   );
   /** Each squad player's stars, which pick the role he starts on when dropped into a slot, and show on a lit player (#11). */
   const ratingsOf: RatingsOf = (playerCode) => squad.get(playerCode)?.stars ?? [];
+  const nameOf = (playerCode: number) => squad.get(playerCode)!.name;
   const reach = useMemo(() => (picked === null ? null : reachOf(draft, picked.playerCode, rules)), [draft, picked, rules]);
   const instructions = draft.instructions ?? tactics.picked;
   // The formation in use, by name: a classic formation's, or the preset's the eleven stand in (#991).
@@ -86,7 +87,7 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
       if (picked === null) return;
       const outcome = dropOutcome(draft, picked.playerCode, target, rules);
       if ("swapWith" in outcome) change(swapped(draft, picked.playerCode, outcome.swapWith, ratingsOf, rules.positionsOf), picked.playerCode);
-      else edits.refuse(refusalWords(outcome.refusal, (playerCode) => squad.get(playerCode)!.name));
+      else edits.refuse(refusalWords(outcome.refusal, nameOf));
     },
     onDragEnd: hand.putDown,
     onRoleCard: hand.openRoleCard,
@@ -111,6 +112,7 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
     inUse: presetKey,
     rules,
     ratingsOf,
+    nameOf,
     putDown: hand.putDown,
   });
   /** Up, down, or a drop on a bench row: the player at that place in the bench order. Up or Down
@@ -125,9 +127,8 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
   const bestXi = () => {
     const best = quickPick(draft, shape, tactics.squad);
     const { cameIn, droppedOut, moved } = changesIn(draft, best);
-    const namesOf = (codes: readonly number[]) => codes.map((code) => squad.get(code)!.name);
     edits.edit(best);
-    edits.say(bestXiWords({ cameIn: namesOf(cameIn), droppedOut: namesOf(droppedOut), moved }));
+    edits.say(bestXiWords({ cameIn: cameIn.map(nameOf), droppedOut: droppedOut.map(nameOf), moved }));
   };
 
   const selected = selectedCode === null ? undefined : squad.get(selectedCode);
