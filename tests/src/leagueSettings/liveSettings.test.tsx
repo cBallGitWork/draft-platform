@@ -16,6 +16,8 @@ import {
   scoringStartFailedWords,
   teamOrderFailedWords,
 } from "../../../src/leagueSettings/words";
+import { handOnFailedWords } from "../../../src/leagueSettings/handOn/words";
+import { stepDownFailedWords } from "../../../src/leagueSettings/stepDown/words";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { RUNNERS } from "../../support/src/leagueSettings.harness";
 import { draftStartRefusals } from "../../../convex/draft/draftStart";
@@ -40,6 +42,9 @@ const convex = vi.hoisted(() => ({
   runners: vi.fn(),
   setMaxTeams: vi.fn(),
   nameCoCommissioner: vi.fn(),
+  nameCommissioner: vi.fn(),
+  handOnSetUp: vi.fn(),
+  stepDownAsCoCommissioner: vi.fn(),
 }));
 vi.mock("convex/react", async () =>
   (await import("../../support/src/convexReact.harness")).fakeConvexReact({
@@ -53,6 +58,9 @@ vi.mock("convex/react", async () =>
       "draft/draftStart:setStart": convex.setStart,
       "leagues/leagues:setMaxTeams": convex.setMaxTeams,
       "leagues/leagues:nameCoCommissioner": convex.nameCoCommissioner,
+      "leagues/leagues:nameCommissioner": convex.nameCommissioner,
+      "leagues/leagues:handOnSetUp": convex.handOnSetUp,
+      "leagues/leagues:stepDownAsCoCommissioner": convex.stepDownAsCoCommissioner,
     },
   }),
 );
@@ -218,4 +226,34 @@ test("S01.10: naming the co-commissioner calls leagues/leagues:nameCoCommissione
     doing: "Naming the co-commissioner",
     words: coCommissionerFailedWords,
   });
+});
+
+test("S01.5: handing the league on calls leagues/leagues:nameCommissioner, and resolves with null, the server's refusal, or the failure said plainly", async () => {
+  convex.nameCommissioner.mockResolvedValueOnce(null);
+  expect(await seam().nameCommissioner(A_LEAGUE_ID, "jamie@example.com")).toBeNull();
+  expect(convex.nameCommissioner).toHaveBeenCalledExactlyOnceWith({ leagueId: A_LEAGUE_ID, email: "jamie@example.com" });
+
+  const change = () => seam().nameCommissioner(A_LEAGUE_ID, "jamie@example.com");
+  await refusesInItsOwnWords({ fake: convex.nameCommissioner, change, words: refusals.notNamer });
+  await failsPlainly({ fake: convex.nameCommissioner, change, doing: "Handing the league on", words: handOnFailedWords });
+});
+
+test("S01.11: handing on a league with no commissioner calls leagues/leagues:handOnSetUp, and resolves with null, the server's refusal, or the failure said plainly", async () => {
+  convex.handOnSetUp.mockResolvedValueOnce(null);
+  expect(await seam().handOnSetUp(A_LEAGUE_ID, "lou.b@example.com")).toBeNull();
+  expect(convex.handOnSetUp).toHaveBeenCalledExactlyOnceWith({ leagueId: A_LEAGUE_ID, email: "lou.b@example.com" });
+
+  const change = () => seam().handOnSetUp(A_LEAGUE_ID, "lou.b@example.com");
+  await refusesInItsOwnWords({ fake: convex.handOnSetUp, change, words: refusals.notSettingUp });
+  await failsPlainly({ fake: convex.handOnSetUp, change, doing: "Handing the league on", words: handOnFailedWords });
+});
+
+test("S25.10: the co-commissioner stepping down calls leagues/leagues:stepDownAsCoCommissioner, and resolves with null, the server's refusal, or the failure said plainly", async () => {
+  convex.stepDownAsCoCommissioner.mockResolvedValueOnce(null);
+  expect(await seam().stepDownAsCoCommissioner(A_LEAGUE_ID)).toBeNull();
+  expect(convex.stepDownAsCoCommissioner).toHaveBeenCalledExactlyOnceWith({ leagueId: A_LEAGUE_ID });
+
+  const change = () => seam().stepDownAsCoCommissioner(A_LEAGUE_ID);
+  await refusesInItsOwnWords({ fake: convex.stepDownAsCoCommissioner, change, words: refusals.notCoCommissioner });
+  await failsPlainly({ fake: convex.stepDownAsCoCommissioner, change, doing: "Stepping down", words: stepDownFailedWords });
 });

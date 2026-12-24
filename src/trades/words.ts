@@ -3,8 +3,8 @@
 
 import { pickWords } from "../../convex/mail/tradeLetterWords";
 import { NOTE_MOST } from "../../convex/trades/tradeLimits";
-import { changeFailedWords, leagueVoteWords } from "../shared/words";
-import { youGetWords, youGiveWords, closesWords } from "../shared/trade/words";
+import { changeFailedWords, leagueVoteWords, seasonPointsHead } from "../shared/words";
+import { youGetWords, youGiveWords, closesWords, nobodyWords } from "../shared/trade/words";
 import type { ClosedOffer, Reviewer } from "./seam";
 
 export { dateWords, whenWords } from "../shared/when/words";
@@ -75,6 +75,17 @@ export const closedColumns = {
 export const noClosedWords = "No closed offers this season.";
 export const olderWords = "Older ›";
 
+// The Finished trades panel: those that went through this season, newest first (`S08.43`).
+export const FINISHED_TITLE = "Finished trades";
+export const finishedTableLabel = "Your finished trades";
+export const finishedColumns = {
+  with: { short: withWords, long: withWords },
+  get: { short: "You got", long: "You got" },
+  give: { short: "You gave", long: "You gave" },
+  when: { short: "When", long: "When" },
+} as const;
+export const noFinishedWords = "No finished trades this season.";
+
 /** Why an offer closed, from the manager's side: `you` when his team is the one that acted. */
 export function closedWhyWords(why: ClosedOffer["why"], you: boolean): string {
   const who = you ? youWords : "They";
@@ -129,6 +140,18 @@ export const rejectQuestion = (teamName: string) =>
   `Reject ${teamName}'s offer?`;
 export const rejectYesWords = "Reject it";
 export const rejectNoWords = "Keep it";
+/** One side of a trade in a sentence: "Saka, Rice and Palmer", a pick, or nobody. */
+const sideWords = (names: readonly string[]) =>
+  names.length === 0
+    ? nobodyWords.toLowerCase()
+    : names.length === 1
+      ? names[0]!
+      : `${names.slice(0, -1).join(", ")} and ${names.at(-1)!}`;
+/** Accept's confirm (`S08.42`): who comes in and who goes, each side's names or its pick. */
+export const acceptQuestion = (teamName: string, comeIn: readonly string[], go: readonly string[]) =>
+  `Accept ${teamName}'s offer? You get ${sideWords(comeIn)}, you give ${sideWords(go)}.`;
+export const acceptYesWords = "Accept it";
+export const acceptNoWords = "Not yet";
 
 // A trade the manager reviews (Craig, 10 Nov 2026): its Others' trades to check group at the top of
 // Offers, and its panel with Vote to stop this trade, Against or Take back (Glossary, trade groups). Only his own vote shows, never the count.
@@ -162,13 +185,16 @@ export const squadCountWords = (count: number, maximum: number | null) =>
   maximum === null ? `${count}` : `${count} of ${maximum}`;
 export const partnerLabel = "Team to trade with";
 export const toTeamWords = (teamName: string) => `To ${teamName}`;
-export { squadTableLabel } from "../shared/words";
+export { noPointsWords, squadTableLabel } from "../shared/words";
 export const squadColumns = {
   /** Read out only: the approved picture draws no word over the tick boxes (#3345). */
   tick: { short: "", long: "In the offer" },
   position: { short: "Pos", long: "Position" },
   player: { short: "Player", long: "Player" },
+  points: seasonPointsHead,
+  form: { short: "Form", long: "Points in the last finished gameweeks, oldest first" },
 } as const;
+export const formLabel = (playerName: string) => `${playerName}'s points in the last finished gameweeks, oldest first`;
 export const tickLabel = (playerName: string) => `Trade ${playerName}`;
 /** The Picks block under each squad on the New offer tab (#1096; the approved trades README,
  *  Picks): the draft picks a team holds before the draft, one for one and nothing else (spec/04). */

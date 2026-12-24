@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { useId, useState, type FormEvent } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
-import { SETTINGS_DRAFT_HASH, settingsPath } from "../leagueSettings/paths";
+import { COMMISSIONER_SETTINGS_PATH } from "../frame/menu";
+import { SETTINGS_DRAFT_HASH } from "../leagueSettings/paths";
 import { toSeconds, type PickClockUnit } from "../leagueSettings/pickClock";
 import type { ListedPlayer } from "../scouting/seam";
 import type { Change } from "../shared/refusal";
@@ -91,7 +92,7 @@ export function CommissionerPanel({
               <Action disabled={changing.busy} onClick={() => run(() => changes.start(leagueId))}>
                 {startNowWords}
               </Action>
-              <Link to={settingsPath(leagueId)} hash={SETTINGS_DRAFT_HASH} className={DESK_ACTION}>
+              <Link to={COMMISSIONER_SETTINGS_PATH} hash={SETTINGS_DRAFT_HASH} className={DESK_ACTION}>
                 {changeStartWords}
               </Link>
               {view.unmanaged.map(({ teamId, name, marked }) => (

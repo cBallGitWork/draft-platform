@@ -54,7 +54,14 @@ export type OfferClosed =
   | { why: "playerLeft"; playerName: string; teamName: string }
   | { why: "leftPremierLeague"; playerName: string };
 
-/** To both managers when an offer closes unaccepted, saying why. */
+/** "Spurs FC's offer of Rice for Mbeumo is closed": its players name the offer, so two between the
+ *  same teams can be told apart (#3798). */
+function closedSubject({ fromTeamName, gives, gets }: TradeWords): string {
+  const of = (players: readonly string[]) => (players.length === 0 ? "nothing" : andListWords(players));
+  return `${fromTeamName}'s offer of ${of(gives)} for ${of(gets)} is closed`;
+}
+
+/** To both managers when an offer closes unaccepted, saying why, its headline naming its players. */
 export function offerClosedLetter(trade: TradeWords, closed: OfferClosed): Words {
   const because = (() => {
     switch (closed.why) {
@@ -78,7 +85,7 @@ export function offerClosedLetter(trade: TradeWords, closed: OfferClosed): Words
         return `Another trade took ${closed.pickName}.`;
     }
   })();
-  return { subject: `The trade between ${trade.fromTeamName} and ${trade.toTeamName} is closed`, body: `${because} The offer was: ${sides(trade)}` };
+  return { subject: closedSubject(trade), body: `${because} The offer was: ${sides(trade)}` };
 }
 
 /** To both managers when the draft starts and undoes their pick trade (#1457): `pickName`, one of

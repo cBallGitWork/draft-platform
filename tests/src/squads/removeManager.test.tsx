@@ -5,8 +5,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { refusals } from "../../../convex/shared/leagueAccess";
-import { invitesPath } from "../../../src/joining/paths";
-import { squadsPath } from "../../../src/squads/paths";
+import { COMMISSIONER_INVITES_PATH, COMMISSIONER_SQUADS_PATH } from "../../../src/frame/menu";
 import { inviteManagerWords, MANAGER_TITLE, noManagerWords, removeWords } from "../../../src/squads/words";
 import { commissioner, league, openApp } from "../../support/src/shell.harness";
 import { squadWithWarnings } from "../../support/src/squads.harness";
@@ -15,7 +14,7 @@ const DAN = "dan@example.com";
 const team1 = { ...squadWithWarnings("team-1", "Team 1"), managerName: "Dan", managerEmail: DAN };
 const vacated = { ...team1, managerName: null, managerEmail: null };
 
-const openPage = (squad: ReturnType<typeof squadWithWarnings> = team1) => openApp(squadsPath(league.leagueId), commissioner, { squads: { squads: [squad] } });
+const openPage = (squad: ReturnType<typeof squadWithWarnings> = team1) => openApp(COMMISSIONER_SQUADS_PATH, commissioner, { squads: { squads: [squad] } });
 const managerPanel = async () => within(await screen.findByRole("region", { name: MANAGER_TITLE }));
 const askToRemoveDan = async () => userEvent.click((await managerPanel()).getByRole("button", { name: removeWords.button("Dan") }));
 
@@ -62,7 +61,7 @@ describe("the picked team's manager", () => {
     const panel = await managerPanel();
     expect(panel.getByText(noManagerWords)).toBeTruthy();
     expect(panel.queryByRole("button")).toBeNull();
-    expect(panel.getByRole("link", { name: new RegExp(inviteManagerWords) }).getAttribute("href")).toBe(`${invitesPath(league.leagueId)}?team=team-1`);
+    expect(panel.getByRole("link", { name: new RegExp(inviteManagerWords) }).getAttribute("href")).toBe(`${COMMISSIONER_INVITES_PATH}?team=team-1`);
   });
 
   it.each([

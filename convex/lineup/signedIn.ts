@@ -16,10 +16,21 @@ import { heldCell, playsCell } from "./pitch";
 
 // A man signed for a starter goes straight into his slot (spec/05 `S05.76`): a free agent pickup
 // (../waivers/freeAgents.ts) or a bid won (../waivers/waiverRun.ts) that names a starter to drop.
-// Every other way into a squad leaves him at the end of the bench (lineup.ts `reconciled`).
+// A trade that takes a starter hands his slot on the same way, to the men who came in it (`S05.78`,
+// ../trades/tradeReview.ts). A starter dropped with nobody signed for him hands his slot to the first
+// sub (`S05.79`, ../waivers/waivers.ts `drop`). Every other way into a squad leaves him at the end of the bench
+// (lineup.ts `reconciled`).
 
 /** A signing and the man dropped for him. */
 export type Swap = { signed: PlayerCode; dropped: PlayerCode };
+
+/** A trade as one team sees it: the men who came in and those who left, each in the trade's order. */
+export type TradedSides = { arriving: readonly PlayerCode[]; departed: readonly PlayerCode[] };
+
+/** A starter's slot handed on: the man who left it and, in order, the men who may take it. A
+ *  signing's slot stays as it is when its man already starts (`keptIfStarting`); a trade's goes to
+ *  the first sub once every man who came in starts. */
+type Handover = { dropped: PlayerCode; arriving: readonly PlayerCode[]; keptIfStarting: boolean };
 
 type Eleven = Pick<Doc<"lineups">, "starters" | "bench">;
 
@@ -39,21 +50,43 @@ export interface SigningPlayers {
  *  order comes in, picked as auto-subs pick, and he joins the end of the bench; if no sub can come
  *  in legally the slot stays empty. Null if nobody goes in. Pure. */
 export function withSigningsIn(lineup: Eleven, swaps: readonly Swap[], players: SigningPlayers): Eleven | null {
+  return withHandoversIn(lineup, swaps.map(({ signed, dropped }) => ({ dropped, arriving: [signed], keptIfStarting: true })), players);
+}
+
+/** The lineup after a trade, as after signings: each starter who left, in lineup order, hands his
+ *  slot to the first man who came in, in the trade's order, who fits it, or else to the first sub.
+ *  Null if nobody goes in. Pure. */
+export function withTradeIn(lineup: Eleven, { arriving, departed }: TradedSides, players: SigningPlayers): Eleven | null {
+  const handovers = lineup.starters.filter(({ playerCode }) => departed.includes(playerCode)).map(({ playerCode }) => ({ dropped: playerCode, arriving, keptIfStarting: false }));
+  return withHandoversIn(lineup, handovers, players);
+}
+
+/** The lineup after a starter is dropped with nobody signed for him: the first sub in bench order
+ *  comes in, picked as auto-subs pick; if no sub can come in legally the slot stays empty. Null if
+ *  nobody goes in, as when the man dropped was on the bench. Pure. */
+export function withDropIn(lineup: Eleven, dropped: PlayerCode, players: SigningPlayers): Eleven | null {
+  return withHandoversIn(lineup, [{ dropped, arriving: [], keptIfStarting: false }], players);
+}
+
+function withHandoversIn(lineup: Eleven, handovers: readonly Handover[], players: SigningPlayers): Eleven | null {
   const { positions, rules, ratingsOf, inSquad } = players;
   let { starters, bench } = lineup;
   let anyIn = false;
-  for (const { signed, dropped } of swaps) {
+  for (const { dropped, arriving, keptIfStarting } of handovers) {
     const slot = starters.find(({ playerCode }) => playerCode === dropped);
-    // One signed back since the lineup was saved may still be named in it: his old slot is his.
-    if (slot === undefined || starters.some(({ playerCode }) => playerCode === signed)) continue;
-    const before: Lineup = { starters, bench: bench.filter((playerCode) => playerCode !== signed) };
+    if (slot === undefined) continue;
+    // One back since the lineup was saved may still be named in it: his old slot is his.
+    const free = arriving.filter((code) => !starters.some(({ playerCode }) => playerCode === code));
+    if (keptIfStarting && free.length === 0) continue;
+    const before: Lineup = { starters, bench: bench.filter((playerCode) => !free.includes(playerCode)) };
     const canComeOn = (playerCode: PlayerCode) => inSquad.has(playerCode) && holdsPositionIn(rules.mode, positions, playerCode);
     const subs = before.bench.filter(canComeOn);
-    const his = positions.get(signed) ?? [];
+    const comers = free.filter(canComeOn);
+    const fitting = rules.mode.classic ? undefined : comers.find((code) => playsCell(positions.get(code) ?? [], slot));
     const after =
-      !rules.mode.classic && canComeOn(signed) && playsCell(his, slot)
-        ? { starters: starters.map((starter) => (starter === slot ? droppedStarter(signed, slot, starters, ratingsOf(signed), his) : starter)), bench: before.bench }
-        : firstSubFor(before, slot, rules.mode.classic && canComeOn(signed) ? [signed, ...subs] : subs, positions, rules, ratingsOf)?.lineup;
+      fitting !== undefined
+        ? { starters: starters.map((starter) => (starter === slot ? droppedStarter(fitting, slot, starters, ratingsOf(fitting), positions.get(fitting) ?? []) : starter)), bench: before.bench }
+        : firstSubFor(before, slot, rules.mode.classic ? [...comers, ...subs] : subs, positions, rules, ratingsOf)?.lineup;
     if (after === undefined) continue;
     starters = after.starters.map(({ playerCode, role, ...cell }) => ({ playerCode, ...heldCell(cell), ...(role !== undefined && { role }) }));
     bench = after.bench.filter((playerCode) => playerCode !== dropped);
@@ -66,17 +99,38 @@ export function withSigningsIn(lineup: Eleven, swaps: readonly Swap[], players: 
  *  still holds one, and in a saved lineup each man signed for a starter takes his slot, or the first
  *  sub does, from the next gameweek not yet begun. The rest of the lineup stays as its manager set it. */
 export async function lineupAfterSigning(ctx: MutationCtx, leagueId: Id<"leagues">, teamId: Id<"teams">, swaps: readonly Swap[]): Promise<void> {
+  await lineupAfterArrivals(ctx, leagueId, teamId, swaps.length === 0 ? null : { arriving: swaps.map(({ signed }) => signed), inLineup: (row, players) => withSigningsIn(row, swaps, players) });
+}
+
+/** After a trade, as after signings: each starter who left hands his slot on (`withTradeIn`), from
+ *  the next gameweek not yet begun. */
+export async function lineupAfterTrade(ctx: MutationCtx, leagueId: Id<"leagues">, teamId: Id<"teams">, sides: TradedSides): Promise<void> {
+  await lineupAfterArrivals(ctx, leagueId, teamId, { arriving: sides.arriving, inLineup: (row, players) => withTradeIn(row, sides, players) });
+}
+
+/** After a drop with nobody signed for him, as after signings: a starter dropped hands his slot to
+ *  the first sub (`withDropIn`), from the next gameweek not yet begun. */
+export async function lineupAfterDrop(ctx: MutationCtx, leagueId: Id<"leagues">, teamId: Id<"teams">, dropped: PlayerCode): Promise<void> {
+  await lineupAfterArrivals(ctx, leagueId, teamId, { arriving: [], inLineup: (row, players) => withDropIn(row, dropped, players) });
+}
+
+async function lineupAfterArrivals(
+  ctx: MutationCtx,
+  leagueId: Id<"leagues">,
+  teamId: Id<"teams">,
+  arrivals: { arriving: readonly PlayerCode[]; inLineup: (row: Eleven, players: SigningPlayers) => Eleven | null } | null,
+): Promise<void> {
   await pickFirstLineupAgain(ctx, leagueId, teamId);
-  if (swaps.length === 0) return;
+  if (arrivals === null) return;
   const next = await saveGameweekOf(ctx, leagueId, Date.now());
   if (next.kind !== "open") return;
   const { season, gameweek: fromGameweek } = next;
   const row = await rowInForce(ctx, leagueId, teamId, fromGameweek);
   if (row === null || row.firstLineup === true) return;
   const rules = season.inGameweek(fromGameweek);
-  const codes = [...new Set([...namedCodes(row), ...swaps.map((swap) => swap.signed)])];
+  const codes = [...new Set([...namedCodes(row), ...arrivals.arriving])];
   const { positions, mode } = await lineupPlayersIn(ctx, leagueId, rules, codes);
-  const lineup = withSigningsIn(row, swaps, {
+  const lineup = arrivals.inLineup(row, {
     positions,
     rules: { areaLimits: rules.areaLimits, mode },
     ratingsOf: await starsLookupIn(ctx, codes, gameModeOf(rules)),

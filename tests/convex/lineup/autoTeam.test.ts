@@ -3,6 +3,7 @@ import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { recordPassedDeadlines } from "../../../convex/gameweeks/deadlineRecorder";
 import { seasonGameweeks } from "../../../convex/gameweeks/usedGameweeks";
+import { displayNameOf } from "../../../convex/mail/letterWords";
 import { autoTeamLetters, autoTeamRefusals, autoTeamSwitchedWords } from "../../../convex/lineup/autoTeamWords";
 import { lineupInGameweek } from "../../../convex/lineup/lineups";
 import type { Availability } from "../../../convex/shared/playerAvailability";
@@ -114,17 +115,22 @@ describe("switched on by a person", () => {
   });
 
   test("switching it on and off files a letter to the whole league", async () => {
-    await switches(ANN, true, NEXT + 2);
-    await switches(COMMISSIONER, false);
+    // Told in the day's one letter (S16.18), with who joined.
     const name = await teamNameOf();
-    const subjects = await subjectsTo(BOB);
-    const subjectOf = (on: boolean) => autoTeamSwitchedWords({ kind: "autoTeamSwitched", teamId: annsTeam, teamName: name, on, endsAfter: null }, ANN).subject;
-    expect(subjects).toContain(subjectOf(true));
-    expect(subjects).toContain(subjectOf(false));
-    const on = (await lettersTo(t, BOB)).find((letter) => letter.subject === subjectOf(true))!;
-    expect(on.body).toContain(`until after gameweek ${NEXT + 2}`);
+    const toldBob = async () => (await lettersTo(t, BOB)).map(({ body }) => body);
+    await switches(ANN, true, NEXT + 2);
+    expect(await toldBob()).toContainEqual(expect.stringContaining(`In Away mode: ${displayNameOf(ANN)} (${name}, until after gameweek ${NEXT + 2}).`)); // one-home-ok: pins the exact words a manager reads
+    await switches(COMMISSIONER, false);
+    expect(await toldBob()).toContainEqual(expect.stringContaining(`Out of Away mode: ${displayNameOf(ANN)} (${name}).`)); // one-home-ok: pins the exact words a manager reads
+    expect(await toldBob()).not.toContainEqual(expect.stringContaining("In Away mode")); // one-home-ok: pins the exact words a manager reads
+  });
+
+  test("a switch told alone says until when, and what Away mode does", () => {
+    const { subject, body } = autoTeamSwitchedWords({ kind: "autoTeamSwitched", teamId: annsTeam, teamName: "Rovers", on: true, endsAfter: NEXT + 2 }, ANN);
+    expect(subject).toBe("Rovers is in Away mode"); // one-home-ok: pins the exact words a manager reads
+    expect(body).toContain(`until after gameweek ${NEXT + 2}`);
     // "Starter" is American, so on screen it's the XI (SPEC.md Glossary, Craig, 18 Nov 2026; #3333).
-    expect(on.body).toContain("swaps anyone in the XI who is out for the first bench player who fits"); // one-home-ok: pins the exact words a manager reads
+    expect(body).toContain("swaps anyone in the XI who is out for the first bench player who fits"); // one-home-ok: pins the exact words a manager reads
   });
 
   test("the stars at the deadline are kept only after it sets the lineup, from the bench it set (#2041)", async () => {

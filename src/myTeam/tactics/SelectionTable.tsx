@@ -5,12 +5,12 @@ import { menuGlyph } from "../../shared/controls/words";
 import { cellClassOf, ColumnHeads } from "../../ui/ColumnHeads";
 import { PositionChip } from "../../ui/PositionChip";
 import { StarRating } from "../../ui/StarRating";
-import { GuideTerm } from "../../ui/GuideTerm";
+import { GuideTerm, useTermHover } from "../../ui/GuideTerm";
 import { TERM_ENTRIES } from "../../guide/paths";
 import { starsIn } from "../../../convex/stars/bestRole";
 import type { SquadRow } from "../../../convex/squads/teamSquad";
 import { StatusMark } from "../../ui/StatusMark";
-import { Figure, NextMatches } from "../SquadCells";
+import { Figure, NextMatches, NotPlayingTag } from "../SquadCells";
 import { markOf } from "./focusMarks";
 import { PositionMarks, positionMarksOf } from "./positionMarks";
 import { benchBestRole, landingOf, positionsIn, starts, startersInOrder, type EditedLineup, type Landing, type RatingsOf, type SquadMember, type Starter } from "./lineupEdits";
@@ -216,6 +216,7 @@ function SelectionRow({
         {/* A phone leaves out the club and the status, for the role's room (plate.md, The phone). */}
         {player.clubShortName !== null && <span className="ml-1 text-muted max-sm:hidden">{player.clubShortName}</span>}
         <StatusMark flag={player} className="ml-1 size-3 align-middle max-sm:hidden" />
+        <NotPlayingTag player={player} />
         <PositionMarks marks={positionMarksOf(player, "starter" in place ? place.starter : null)} />
       </th>
       <td className={`${cellClasses("next")} lg:p-0 lg:pr-px`}>
@@ -274,10 +275,13 @@ function PositionCell({ player, place }: { player: SquadMember; place: { starter
  *  (spec/05 Roles; #848). */
 function RoleButton({ player, starter, onRoleCard }: { player: SquadMember; starter: Starter; onRoleCard(playerCode: number): void }) {
   const role = roleIn(starter, starter.role).name;
+  // A button opening the role card, so the Roles Guide entry is its hover alone (#3196).
+  const hover = useTermHover(TERM_ENTRIES.roles);
   return (
     <button
       type="button"
       aria-label={roleLabel(player.name, role)}
+      title={hover}
       {...markOf("role", player.playerCode)}
       onClick={() => onRoleCard(player.playerCode)}
       className="flex min-h-tap max-w-full items-center gap-1.5 text-left text-lead lg:min-h-0"

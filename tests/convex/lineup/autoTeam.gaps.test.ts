@@ -8,7 +8,8 @@ import { WEEK_MS } from "../../../convex/shared/time";
 import { KEEPER } from "../../support/convex/autoSubs.harness";
 import { draftStarted, LIVE_DRAFT_ROUNDS } from "../../support/convex/draft.harness";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
-import { actingAs, ANN, COMMISSIONER, freshLeague, lettersTo, type TestConvex } from "../../support/convex/leagues.harness";
+import { autoTeamLetters } from "../../../convex/lineup/autoTeamWords";
+import { actingAs, ANN, COMMISSIONER, freshLeague, lettersTo, teamName, type TestConvex } from "../../support/convex/leagues.harness";
 import { FIRST_SUB, KEEPER_CELL, presetNamed } from "../../support/convex/lineup.harness";
 import { availabilityIs, FOUR_FOUR_TWO, holdPlayers, holdSquad, NEXT, passNextDeadline, sent, SQUAD, squadMoves, STARTERS } from "../../support/convex/lineupSquad.harness";
 import { elapse } from "../../support/convex/test.harness";
@@ -117,6 +118,19 @@ describe("a deadline passing while the squad is still filling", () => {
     await holdSquad(t, leagueId, annsTeam, SQUAD.filter((code) => !drafted.includes(code)));
 
     expect((await cellsIn(NEXT + 1)).size).toBe(STARTERS.length);
+  });
+
+  test("S09.15: Away mode set to end after the gameweek still ends then, with its letter, and the lineup is left alone", async () => {
+    await (await actingAs(t, ANN)).mutation(api.lineup.autoTeam.set, { leagueId, teamId: annsTeam, on: true, endsAfter: NEXT });
+    await draftStarted(t, leagueId, [annsTeam], LIVE_DRAFT_ROUNDS);
+    await holdSquad(t, leagueId, annsTeam, DRAFTED);
+    const before = await cellsIn(NEXT);
+    await availabilityIs(t, OUT, "out");
+    await deadlinePasses();
+
+    expect(await t.run(async (ctx) => (await ctx.db.get("teams", annsTeam))!.autoTeam ?? null)).toBeNull();
+    expect(await cellsIn(NEXT)).toEqual(before);
+    expect((await lettersTo(t, ANN)).map(({ subject }) => subject)).toContain(autoTeamLetters.ended(await teamName(t, annsTeam), NEXT).subject);
   });
 });
 

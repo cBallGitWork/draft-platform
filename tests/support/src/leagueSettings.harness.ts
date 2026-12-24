@@ -98,5 +98,8 @@ export function fakeLeagueSettings({
     useRunners: vi.fn<LeagueSettingsSeam["useRunners"]>(() => runners),
     setMaxTeams: vi.fn<LeagueSettingsSeam["setMaxTeams"]>(async () => null),
     nameCoCommissioner: vi.fn<LeagueSettingsSeam["nameCoCommissioner"]>(async () => null),
+    nameCommissioner: vi.fn<LeagueSettingsSeam["nameCommissioner"]>(async () => null),
+    handOnSetUp: vi.fn<LeagueSettingsSeam["handOnSetUp"]>(async () => null),
+    stepDownAsCoCommissioner: vi.fn<LeagueSettingsSeam["stepDownAsCoCommissioner"]>(async () => null),
   };
 }

@@ -1,9 +1,9 @@
 import { aNewTeamWords } from "../joining/joiningShared";
-import { andListWords, capitalised } from "../shared/moments";
-import type { LeagueRules } from "../rules/leagueRulesShape";
+import { andListWords } from "../shared/moments";
 import { autoTeamSwitchedWords } from "../lineup/autoTeamWords";
 import type { LeagueEvent } from "../schema";
 import { overrideLetterWords } from "./overrideLetterWords";
+import { rulesChangedBody } from "../rules/rulesLetterWords";
 import { afterDropWords, claimedBody, letGoBody, pickedUpBody, wonBidWords } from "./waiverLetterWords";
 import { personMark } from "../shared/siteMark";
 import type { TellMoment } from "./letterMoments";
@@ -44,6 +44,12 @@ export const askVoteLetter = (email: string): Words => ({
 export const askVotedDownLetter: Words = {
   subject: "You weren't voted commissioner",
   body: "Your ask to be commissioner didn't get a majority in 24 hours. You can ask again now.",
+};
+/** The letter to a manager whose ask, waiting from before the vote, was dropped as another
+ *  manager's went to a vote (#3179; Craig, 24 Dec 2026). */
+export const askDroppedLetter: Words = {
+  subject: "Your ask to be commissioner was dropped",
+  body: "Asks now go to a league vote. Another manager's vote is on. You can ask again once it ends.",
 };
 /** The subject of the letter naming `email` the league's commissioner, however the role came. */
 export const commissionerSubject = (email: string) => `${displayNameOf(email)} is the commissioner`;
@@ -252,39 +258,3 @@ function swappedBody(event: Extract<LeagueEvent, { kind: "fixturesSwapped" }>, w
 
 /** A match as a letter names it: "Arsenal v Chelsea". */
 export const matchWords = (home: string, away: string) => `${home} v ${away}`;
-
-/** Each part of a league's rules as a letter names it, the scoring, which letters filed before it
- *  became the site's (#354) name, and the odd team out, which those filed before the bye was
- *  dropped (S03.4) do. */
-const RULES_PART_WORDS: Record<keyof LeagueRules | "scoring" | "oddTeamOut", string> = {
-  format: "format",
-  squad: "squad limits",
-  areaLimits: "limits for each area",
-  presets: "formations",
-  classics: "classic formations",
-  deadline: "deadline",
-  doubleGameweek: "double gameweek rule",
-  tieBreaks: "tie-breaks",
-  oddTeamOut: "odd team out",
-  gamesPerGameweek: "games each gameweek",
-  waivers: "waivers",
-  draft: "draft settings",
-  trades: "trade settings",
-  instructions: "team instructions",
-  classic: "classic mode",
-  lineLimits: "classic mode's limits on the pitch",
-  scoring: "scoring",
-};
-
-const partWords = (part: string) => (Object.hasOwn(RULES_PART_WORDS, part) ? RULES_PART_WORDS[part as keyof typeof RULES_PART_WORDS] : part);
-
-/** "Ann changed the league's scoring and deadline, from gameweek 9. The scoring changed for Goals
- *  scored and Assists, and points are now whole numbers only." */
-function rulesChangedBody(event: Extract<LeagueEvent, { kind: "rulesChanged" }>, who: string): string {
-  const changed = `${who} changed the league's ${andListWords(event.changed.map(partWords))}, from gameweek ${event.fromGameweek}.`;
-  const details = [
-    ...(event.categories ? [`the scoring changed for ${andListWords(event.categories)}`] : []),
-    ...(event.wholePointsOnly === undefined ? [] : [event.wholePointsOnly ? "points are now whole numbers only" : "points can now be fractions"]),
-  ];
-  return details.length === 0 ? changed : `${changed} ${capitalised(details.join(", and "))}.`;
-}

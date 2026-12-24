@@ -16,6 +16,7 @@ import { BIG_CHANCES_CREATED } from "../../convex/scoring/statKeys";
 import type { MatchStats } from "../../convex/scoring/values";
 import { ASSISTS, CLEAN_SHEETS, GOALS, GOALS_CONCEDED, MINUTES_STAT, SAVES, YELLOW_CARDS } from "../../convex/stats/matchRecords";
 import { previewPlayers, previewScouts, previewShortlist } from "../scouting/preview";
+import { FORM_GAMEWEEKS } from "../../convex/squads/squadLimits";
 import { previewDone, previewGameMode, previewGameweek, previewSays, proLeague } from "../shared/preview";
 import { previewIdOf } from "../shared/previewDraw";
 import { PREVIEW_UNPLAYED, previewFlagOf } from "../myTeam/tactics/preview";
@@ -173,14 +174,16 @@ function cardOf(player: PreviewPlayer): PlayerCard {
 const cards = new Map(previewPlayers.map((player) => [player.code, cardOf(player)]));
 /** A preview player's season on his card, by his code, for My team's Squad tab to add up (#2455):
  *  his matches, his season points as the card totals them at his first position, and his points
- *  in a gameweek, null ("—") with no match there. */
+ *  in a gameweek, null ("—") with no match there, and his form, the last gameweeks before the one
+ *  under way. */
 export function previewSeasonOf(playerCode: number) {
   const matches = cards.get(playerCode)?.matches ?? [];
   const pointsIn = (gameweek: number) => {
     const there = matches.filter((match) => match.gameweek === gameweek);
     return there.length === 0 ? null : there.reduce((sum, match) => sum + (pointsOf(match, 0) ?? 0), 0);
   };
-  return { matches, seasonPoints: seasonFigures(matches, 0).seasonPoints, pointsIn };
+  const form = Array.from({ length: FORM_GAMEWEEKS }, (_, week) => pointsIn(previewGameweek - FORM_GAMEWEEKS + week));
+  return { matches, seasonPoints: seasonFigures(matches, 0).seasonPoints, pointsIn, form };
 }
 
 const playerOf = (playerCode: number) => previewPlayers.find(({ code }) => code === playerCode);

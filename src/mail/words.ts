@@ -15,6 +15,9 @@ export const loadingWords = "Loading your Mail…";
 export const unreadWords = "Unread";
 /** The button at the foot of the letters that opens the next page of older ones, worded as in the approved picture. */
 export const olderLettersWords = "Older ›";
+/** Under the letters shown, when the older ones Older opened couldn't be read, beside a button to ask again. */
+export const olderFailedWords = "Older letters didn't load. Check your connection.";
+export const tryAgainWords = "Try again";
 
 export { unreadFigure } from "../shared/words";
 export const unreadCount = (unread: number) => `${unreadFigure(unread)} unread`;

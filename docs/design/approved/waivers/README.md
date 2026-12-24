@@ -2,8 +2,8 @@
 
 Routes: My team's Transactions tab (`/team/transactions`, checked on
 `/team/transactions?preview=manager`), and League settings' Waivers tab
-(`/leagues/$leagueId/settings`, checked on
-`/leagues/preview-pro-league/settings?preview=commissioner`). For #1200, stories 2 and 3.
+(`/commissioner/settings`, checked on `/commissioner/settings?preview=commissioner`; it was
+/leagues/$leagueId/settings until that page went, #3209). For #1200, stories 2 and 3.
 
 ## The pictures
 

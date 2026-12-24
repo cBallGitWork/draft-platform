@@ -3,7 +3,7 @@ import { api } from "../../../convex/_generated/api";
 import type { Lineup, LineupMode, PlayerPositions } from "../../../convex/lineup/lineup";
 import { lineupInGameweek } from "../../../convex/lineup/lineups";
 import { heldCell } from "../../../convex/lineup/pitch";
-import { withSigningsIn, type SigningPlayers } from "../../../convex/lineup/signedIn";
+import { withDropIn, withSigningsIn, withTradeIn, type SigningPlayers } from "../../../convex/lineup/signedIn";
 import type { Position } from "../../../convex/positions/positionTables";
 import type { Line } from "../../../convex/shared/lineNames";
 import { lineLimitsOf } from "../../../convex/rules/firstRules";
@@ -103,6 +103,40 @@ describe("in a league", () => {
     expect(await annsLineup()).toEqual(locked);
     expect(withoutRoles((await annsLineup(NEXT + 1)).starters)).toEqual(swappedIn(SAKA, centreMid.playerCode));
   });
+
+  test("S05.79 a starter dropped with nobody signed for him hands his slot to the first sub at once", async () => {
+    await w.drop(ANN, centreMid.playerCode);
+
+    const lineup = await annsLineup();
+    expect(withoutRoles(lineup.starters)).toEqual(swappedIn(firstSub, centreMid.playerCode));
+    expect(lineup).toMatchObject({ bench: FOUR_FOUR_TWO.bench.slice(1), vacated: [] });
+  });
+
+  test("S05.79 a starter dropped when no sub can come in legally leaves his slot empty", async () => {
+    // Nobody on Ann's bench keeps goal.
+    await w.drop(ANN, keeper.playerCode);
+
+    const lineup = await annsLineup();
+    expect(lineup.bench).toEqual(FOUR_FOUR_TWO.bench);
+    expect(lineup.vacated.map(({ playerCode }) => playerCode)).toEqual([keeper.playerCode]);
+  });
+
+  test("S05.79 a bench man dropped changes nothing in the eleven", async () => {
+    await w.drop(ANN, ANNS_FIRST_DROP);
+
+    const lineup = await annsLineup();
+    expect(withoutRoles(lineup.starters)).toEqual(withoutRoles(FOUR_FOUR_TWO.starters));
+    expect(lineup.bench).toEqual(FOUR_FOUR_TWO.bench.filter((code) => code !== ANNS_FIRST_DROP));
+  });
+
+  test("S05.79 a starter dropped once a gameweek has begun leaves its locked eleven alone and hands his slot on from the next", async () => {
+    await w.gameweekEnds(NEXT);
+    const locked = await annsLineup();
+    await w.drop(ANN, centreMid.playerCode);
+
+    expect(await annsLineup()).toEqual(locked);
+    expect(withoutRoles((await annsLineup(NEXT + 1)).starters)).toEqual(swappedIn(firstSub, centreMid.playerCode));
+  });
 });
 
 describe("the swap alone", () => {
@@ -126,6 +160,7 @@ describe("the swap alone", () => {
       ...FOUR_FOUR_TWO.starters.map(({ playerCode, area }): [number, Line] => [playerCode, LINES[area]]),
       ...FOUR_FOUR_TWO.bench.map((code, index): [number, Line] => [code, benchLines[index] ?? "CM"]),
       [SAKA, signedLine],
+      [RICE, "CM"],
     ]);
     const mode: LineupMode = { classic: true, lines, lineLimits: lineLimitsOf({}) };
     return { ...normal(new Map()), rules: { ...openLimits(), mode } };
@@ -160,6 +195,43 @@ describe("the swap alone", () => {
     expect(withSigningsIn(ELEVEN, [{ signed: SAKA, dropped: keeper.playerCode }], normal())).toBeNull();
   });
 
+  test("S05.78 a trade's departed starters, in lineup order, each take the first man who came in who fits, then the first sub", () => {
+    // The striker leaves first in the trade but stands later in the lineup: the centre mid's slot is
+    // handed on first, to RICE, as SAKA plays only up front; then SAKA takes the striker's.
+    const sides = { arriving: [RICE, SAKA], departed: [striker.playerCode, centreMid.playerCode] };
+    const lineup = withTradeIn(ELEVEN, sides, normal(positionsWith([[SAKA, ["ST"]]])));
+    expect(withoutRoles(lineup!.starters)).toEqual(
+      swappedIn(RICE, centreMid.playerCode).map((starter) => (starter.playerCode === striker.playerCode ? { ...starter, playerCode: SAKA } : starter)),
+    );
+    expect(lineup!.bench).toEqual(FOUR_FOUR_TWO.bench);
+  });
+
+  test("S05.78 two starters traded for one man who fits neither: the first two subs who can come in take the slots", () => {
+    const sides = { arriving: [SAKA], departed: [striker.playerCode, leftBack.playerCode] };
+    const positions = positionsWith([[firstSub, ["FB"]], [secondSub, ["ST"]]]);
+    const lineup = withTradeIn(ELEVEN, sides, normal(positions));
+    const expected = swappedIn(firstSub, leftBack.playerCode).map((starter) => (starter.playerCode === striker.playerCode ? { ...starter, playerCode: secondSub } : starter));
+    expect(withoutRoles(lineup!.starters)).toEqual(expected);
+    expect(lineup!.bench).toEqual(FOUR_FOUR_TWO.bench.slice(2));
+  });
+
+  test("S05.78 two starters traded for one man who fits the first: he takes it and the first sub who can come in takes the other", () => {
+    const sides = { arriving: [SAKA], departed: [centreMid.playerCode, striker.playerCode] };
+    const lineup = withTradeIn(ELEVEN, sides, normal(positionsWith([[firstSub, ["ST"]]])));
+    const expected = swappedIn(SAKA, centreMid.playerCode).map((starter) => (starter.playerCode === striker.playerCode ? { ...starter, playerCode: firstSub } : starter));
+    expect(withoutRoles(lineup!.starters)).toEqual(expected);
+    expect(lineup!.bench).toEqual(FOUR_FOUR_TWO.bench.slice(1));
+  });
+
+  test("S05.78 in a classic league each departed starter's slot goes to the first man who came in who keeps the eleven valid", () => {
+    // A defender and a centre mid out for a striker and a midfielder: 4-4-2 to 3-4-3.
+    const sides = { arriving: [SAKA, RICE], departed: [centreMid.playerCode, leftBack.playerCode] };
+    const lineup = withTradeIn(ELEVEN, sides, classic("FWD", []));
+    expect(withoutRoles(lineup!.starters)).toEqual(
+      swappedIn(SAKA, leftBack.playerCode).map((starter) => (starter.playerCode === centreMid.playerCode ? { ...starter, playerCode: RICE } : starter)),
+    );
+  });
+
   test("S05.76 in a classic league he takes the slot whatever his line, while the eleven stays valid", () => {
     // 4-4-2 to 3-4-3: a defender out, a striker in.
     const lineup = withSigningsIn(ELEVEN, [{ signed: SAKA, dropped: leftBack.playerCode }], classic("FWD", []));
@@ -173,5 +245,16 @@ describe("the swap alone", () => {
       expect(withoutRoles(lineup!.starters)).toEqual(swappedIn(secondSub, striker.playerCode));
       expect(lineup!.bench).toEqual(FOUR_FOUR_TWO.bench.filter((code) => code !== secondSub));
     }
+  });
+
+  test("S05.79 in a classic league a starter dropped hands his slot to the first sub in bench order who keeps the limits", () => {
+    // The first sub is a second keeper, over GK's limit.
+    const lineup = withDropIn(ELEVEN, striker.playerCode, classic(null, ["GK", "CM"]));
+    expect(withoutRoles(lineup!.starters)).toEqual(swappedIn(secondSub, striker.playerCode));
+    expect(lineup!.bench).toEqual(FOUR_FOUR_TWO.bench.filter((code) => code !== secondSub));
+  });
+
+  test("S05.79 a bench man dropped puts nobody in", () => {
+    expect(withDropIn(ELEVEN, firstSub, normal())).toBeNull();
   });
 });

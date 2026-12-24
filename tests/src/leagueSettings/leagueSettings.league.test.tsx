@@ -27,7 +27,7 @@ import {
 } from "../../../src/leagueSettings/words";
 import { discardWords, notSavedWords } from "../../../src/rules/words";
 import { MANAGERS, RUNNERS, type LeagueSettingsData } from "../../support/src/leagueSettings.harness";
-import { box, fill, openTab, save, SETTINGS_PAGE } from "../../support/src/leagueSettingsScreen.harness";
+import { box, fill, openTab, RULES_PAGE, save } from "../../support/src/leagueSettingsScreen.harness";
 import { coCommissioned, commissioned, league, managerIn, openApp } from "../../support/src/shell.harness";
 
 type Session = Parameters<typeof openApp>[1];
@@ -51,7 +51,7 @@ describe("the League tab (#1975)", () => {
   });
 
   it("S03.12: isn't on the managers' read-only page", async () => {
-    openApp(SETTINGS_PAGE, managerIn(league));
+    openApp(RULES_PAGE, managerIn(league));
     await screen.findAllByRole("button", { name: settingsTabWords.fixtures });
     expect(screen.queryByRole("button", { name: settingsTabWords.league })).toBeNull();
     expect(RULES_TABS).not.toContain("league");

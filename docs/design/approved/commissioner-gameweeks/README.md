@@ -3,7 +3,7 @@
 Route: none yet. The picture draws a Commissioner item's Gameweeks tab, settled by Craig on 16 Nov
 2026 in the Run the league grill on #2267 (UI 9).
 
-Today's Gameweeks page is at /leagues/$leagueId/gameweeks, on Your leagues' rows.
+The old Gameweeks page at /leagues/$leagueId/gameweeks is gone (#3209).
 
 ## The picture
 

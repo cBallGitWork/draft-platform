@@ -1,10 +1,13 @@
-import { beforeEach, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { getFunctionName } from "convex/server";
 import { api, internal } from "../../../convex/_generated/api";
+import { anEmailLeftToday, OTHER_MAIL_PER_DAY, startOfNextDay } from "../../../convex/outbound/emailLimit";
 import { HOUR_MS } from "../../../convex/shared/time";
+import { waitingLog } from "../../../convex/waivers/waiverEmails";
 import { ANN, actingAs, BOB, CAT, LEAGUE_NAME } from "../../support/convex/leagues.harness";
 import { nameOf } from "../../support/convex/lineupSquad.harness";
-import { fakeResend, SITE_URL, spendTodaysEmails } from "../../support/convex/signIn.harness";
-import { elapse, silenceConsoleError, silenceConsoleWarn } from "../../support/convex/test.harness";
+import { fakeResend, sentToday, setSentToday, SITE_URL, spendTodaysEmails } from "../../support/convex/signIn.harness";
+import { elapse, everyJobRuns, pendingJobs, silenceConsoleError } from "../../support/convex/test.harness";
 import { ANNS_FIRST_DROP, PALMER, RICE, SAKA, waiverLeague, type WaiverLeague } from "../../support/convex/waivers.harness";
 
 // The waiver results email (S11.1): one for each manager who had a bid at a run, saying what he won
@@ -67,15 +70,56 @@ test("S25.4: a manager who switched waiver results off gets none, and the rest s
   expect((await runAndSend()).map(({ to }) => to)).toEqual([CAT]);
 });
 
-test("S11.1: with the day's emails gone none is sent, and that is logged; the run and its letters stand", async () => {
+test("S11.2: with the day's emails gone none is sent today, and that is logged; the run and its letters stand", async () => {
   await w.claim(BOB, SAKA);
   await spendTodaysEmails(w.t);
-  const warn = silenceConsoleWarn();
+  const logged = vi.spyOn(console, "log");
   expect(await runAndSend()).toEqual([]);
 
-  expect(warn).toHaveBeenCalledWith(expect.stringContaining(`${BOB} wasn't emailed how their bids went in ${LEAGUE_NAME}`));
+  expect(logged).toHaveBeenCalledWith(waitingLog(LEAGUE_NAME, 1));
   expect(await w.squadCodes(w.bobsTeam)).toContain(SAKA);
   expect((await w.lettersTo(BOB)).some(({ subject }) => subject.includes(nameOf(SAKA)))).toBe(true);
+});
+
+describe("S11.2: past the day's limit partway through a league's run", () => {
+  /** Bob and Cat each have a bid, and the run finds one of the day's emails left for other mail. */
+  async function runWithOneLeft() {
+    await w.claim(BOB, SAKA);
+    await w.claim(CAT, PALMER);
+    await setSentToday(w.t, OTHER_MAIL_PER_DAY - 1);
+    const ranAt = Date.now();
+    return { ranAt, sent: await runAndSend() };
+  }
+
+  test("S11.2: one goes today and the other waits for the next UTC day, then goes by itself", async () => {
+    const { ranAt, sent } = await runWithOneLeft();
+    expect(sent).toHaveLength(1);
+    const [first] = sent.map(({ to }) => to);
+    const other = first === BOB ? CAT : BOB;
+    expect(await sentToday(w.t)).toBe(OTHER_MAIL_PER_DAY);
+    expect((await pendingJobs(w.t)).map(({ name, args, scheduledTime }) => ({ name, managers: (args[0] as { managers: { to: string }[] }).managers.map(({ to }) => to), scheduledTime }))).toEqual([
+      { name: getFunctionName(internal.waivers.waiverEmails.emailResults), managers: [other], scheduledTime: startOfNextDay(ranAt) },
+    ]);
+
+    const tomorrow = fakeResend();
+    await everyJobRuns(w.t);
+    expect(Date.now()).toBe(startOfNextDay(ranAt));
+    expect(tomorrow.map(({ to }) => to)).toEqual([other]);
+    expect(tomorrow[0]?.text).toContain(other === BOB ? `You won ${nameOf(SAKA)}.` : `You won ${nameOf(PALMER)}.`);
+  });
+
+  test("S11.2: none is sent twice: the next day sends only those waiting", async () => {
+    const { sent } = await runWithOneLeft();
+    const later = fakeResend();
+    await everyJobRuns(w.t);
+    expect([...sent, ...later].map(({ to }) => to).sort()).toEqual([BOB, CAT].sort());
+  });
+
+  test("S11.2: sign-in links keep their share: the one waiting leaves today's kept emails for them", async () => {
+    await runWithOneLeft();
+    expect(await sentToday(w.t)).toBe(OTHER_MAIL_PER_DAY);
+    expect(await w.t.run((ctx) => anEmailLeftToday(ctx, "signInLink"))).toBe(true);
+  });
 });
 
 test("S11.1: one the email provider refuses is logged and not sent again; the run stands", async () => {

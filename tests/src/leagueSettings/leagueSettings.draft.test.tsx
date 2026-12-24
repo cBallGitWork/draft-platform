@@ -1,4 +1,4 @@
-// League settings' draft (#1087): its start date (#1476), the pick clock, the timeouts before
+// League settings' draft (#1087): its start date (#1476), the pick clock, the missed picks before
 // auto-pick and where undrafted players go, saved with the rest; and the draft order, saved a move or a random draw at a time,
 // with no switch between random and the commissioner's (Craig, 4 Nov 2026, on #1089: "Drop it").
 
@@ -10,8 +10,8 @@ import { draftStartRefusals } from "../../../convex/draft/draftStart";
 import { discardWords, notSavedWords } from "../../../src/rules/words";
 import {
   autoPickWords,
+  blankMissedPicksWords,
   blankPickClockWords,
-  blankTimeoutsWords,
   clearDraftStartWords,
   draftStartChangedWords,
   draftStartedFixedWords,
@@ -20,6 +20,7 @@ import {
   draftStartedWords,
   drawOrderWords,
   iPickLabel,
+  missedPicksLabel,
   moveDownLabel,
   moveUpLabel,
   neverAutoPickWords,
@@ -28,7 +29,6 @@ import {
   pickClockUnitWords,
   savedWords,
   teamOrderTitle,
-  timeoutsLabel,
   undraftedWords,
 } from "../../../src/leagueSettings/words";
 import { REVISION, TEAMS_IN_ORDER } from "../../support/src/leagueSettings.harness";
@@ -43,14 +43,14 @@ const withDraft = (draft: Partial<typeof FIRST_SETTINGS.draft>) => ({
 });
 
 describe("the draft settings (#1087)", () => {
-  it("opens on the league's: 90 seconds a pick, auto-pick after 2 timeouts, and waivers, with no draft order switch", async () => {
+  it("opens on the league's: 90 seconds a pick, auto-pick after 2 missed picks, and waivers, with no draft order switch", async () => {
     await openedOn("draft");
 
     expect(screen.queryByRole("radio", { name: "Random" })).toBeNull();
     expect(box(pickClockLabel).value).toBe("90");
     expect(radio(pickClockUnitWords.seconds).checked).toBe(true);
     expect(autoPickTick().checked).toBe(true);
-    expect(box(timeoutsLabel).value).toBe("2");
+    expect(box(missedPicksLabel).value).toBe("2");
     expect(radio(undraftedWords.waivers).checked).toBe(true);
   });
 
@@ -87,13 +87,13 @@ describe("the draft settings (#1087)", () => {
     expect(savedSettings(app).draft.pickSeconds).toBe(90);
   });
 
-  it("says never, and shows no box, with auto-pick after timeouts off; turned on, its box is saved", async () => {
+  it("says never, and shows no box, with auto-pick after missed picks off; turned on, its box is saved", async () => {
     const app = await openedOn("draft",withDraft({ timeoutsBeforeAutoPick: null }));
     expect(screen.getByText(neverAutoPickWords)).toBeTruthy();
-    expect(screen.queryByRole("textbox", { name: timeoutsLabel })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: missedPicksLabel })).toBeNull();
 
     await userEvent.click(autoPickTick());
-    await fill(timeoutsLabel, "15");
+    await fill(missedPicksLabel, "15");
     await save();
 
     expect(savedSettings(app).draft.timeoutsBeforeAutoPick).toBe(15);
@@ -101,7 +101,7 @@ describe("the draft settings (#1087)", () => {
 
   it.each([
     ["the pick clock", () => fill(pickClockLabel, ""), blankPickClockWords],
-    ["the timeouts", () => fill(timeoutsLabel, ""), blankTimeoutsWords],
+    ["the missed picks", () => fill(missedPicksLabel, ""), blankMissedPicksWords],
   ])("with %s left without a number, refuses the save itself and asks the server nothing", async (_, leaveBlank, words) => {
     const app = await openedOn("draft");
     await leaveBlank();

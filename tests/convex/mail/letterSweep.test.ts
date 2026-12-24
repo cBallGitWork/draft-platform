@@ -62,17 +62,6 @@ async function joiningLeague() {
   return { t, leagueId, annsTeam: annsTeam._id, inviteId, requestId };
 }
 
-/** joiningLeague's, with its commissioner gone and ANN asking to be one (spec/01 S01.3): written
- *  straight in, as a league made with none has no co-commissioner or invites to sweep. */
-async function askingLeague() {
-  const world = await joiningLeague();
-  const askId = await world.t.run(async (ctx) => {
-    await ctx.db.patch("leagues", world.leagueId, { commissionerEmail: undefined });
-    return ctx.db.insert("commissionerAsks", { leagueId: world.leagueId, email: ANN });
-  });
-  return { ...world, askId };
-}
-
 /** joiningLeague's, made with no commissioner and COMMISSIONER running it until the draft (S01.1). */
 async function setUpLeague() {
   const world = await joiningLeague();
@@ -133,7 +122,6 @@ const SWEPT: Record<string, Sweep<World>> = {
   "joining/invites:cancel": sweep({ world: joiningLeague, change: ({ inviteId }, by) => by.mutation(api.joining.invites.cancel, { inviteId }) }),
   "joining/inviteLink:make": sweep({ world: joiningLeague, change: ({ leagueId }, by) => by.mutation(api.joining.inviteLink.make, { leagueId }) }),
   "joining/inviteLink:switchOff": sweep({ world: joiningLeague, change: ({ leagueId }, by) => by.mutation(api.joining.inviteLink.switchOff, { leagueId }) }),
-  "leagues/commissionerAsks:approve": sweep({ world: askingLeague, onlyBy: ADMIN, change: ({ askId }, by) => by.mutation(api.leagues.commissionerAsks.approve, { askId }) }),
   "joining/joinRequests:approve": sweep({ world: joiningLeague, change: ({ requestId }, by) => by.mutation(api.joining.joinRequests.approve, { requestId }) }),
   "gameweeks/leagueGameweeks:setUsed": sweep({
     world: seasonLeague,
@@ -227,15 +215,17 @@ const SWEPT: Record<string, Sweep<World>> = {
 const NO_LETTER: Record<string, string> = {
   "joining/joinRequests:refuseRequest": "Refusing a join request files none (spec/13, Joining; spec/15)",
   "draft/draftPause:resume": "Resume sends none (spec/04, Mail)",
-  "leagues/commissionerAsks:refuseAsk": "spec/01 S01.3 names no letter for a refused ask to be commissioner: the league stays as it was",
   "leagues/lastLeague:switchTo": "Not a change to the league: which league the caller's own screens open (spec/13)",
   "admin/testMode:resetLeague": "spec/20 S20.26 names no letter for test mode's reset: a staging-only tool for the admin's own testing, never on live",
   "admin/testMode:nextWaiverRun": "spec/20 S20.26 names no letter for test mode's next waiver run: a staging-only tool, and the run it starts is the league's own (spec/08)",
   "admin/testLeague:signInAs": "Not a change to the league: a staging-only sign-in as one of its bots (spec/20 S20.28)",
 };
 
-/** Each letter filed in the league, oldest first, as who it went to. */
-const lettersIn = ({ t, leagueId }: World) => t.run(async (ctx) => (await ctx.db.query("letters").collect()).filter((letter) => letter.leagueId === leagueId).map(({ to }) => to));
+/** Each letter filed in the league, by its id: who it went to, and what it says. */
+const lettersIn = async ({ t, leagueId }: World) => {
+  const letters = await t.run(async (ctx) => (await ctx.db.query("letters").collect()).filter((letter) => letter.leagueId === leagueId));
+  return new Map(letters.map(({ _id, to, subject, body }) => [_id, { to, says: `${subject}: ${body}` }]));
+};
 /** Everyone with a part in the league as it is now. */
 const everyoneIn = ({ t, leagueId }: World) => t.run(async (ctx) => wholeLeague(ctx, (await ctx.db.get("leagues", leagueId))!));
 
@@ -248,10 +238,12 @@ describe.each([
     const w = await world();
     const by = await actingAs(w.t, email);
     if (first) await first(w, by);
-    const before = (await lettersIn(w)).length;
+    const before = await lettersIn(w);
     await change(w, by);
 
-    const to = new Set((await lettersIn(w)).slice(before));
+    // A new letter, or the day's own letter now telling this too (S16.18).
+    const filed = [...(await lettersIn(w))].filter(([id, { says }]) => before.get(id)?.says !== says);
+    const to = new Set(filed.map(([, letter]) => letter.to));
     const missed = (told ?? (await everyoneIn(w))).filter((reader) => !to.has(reader));
     expect(to.size).toBeGreaterThan(0);
     expect(missed).toEqual([]);

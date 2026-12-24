@@ -16,7 +16,6 @@ import type { Position } from "../../convex/positions/positionTables";
 import type { SeasonGameweeks } from "../shared/openingGameweek";
 import type { Change } from "../shared/refusal";
 import type { Id } from "../../convex/_generated/dataModel";
-import type { WaitingAsk } from "../../convex/leagues/commissionerAsks";
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "../../convex/_generated/api";
 import type { DubiousGoalsSeam } from "./dubiousGoalsTab/seam";
@@ -69,12 +68,6 @@ export type AdminSeam = {
   /** Moves the match to `gameweek`, or with null clears his move (spec/07 `S07.9`): resolves with
    *  the warnings about the deadline it moved, or with the words saying why it was refused. */
   moveMatch(fixtureCode: number, gameweek: number | null): Promise<{ warnings: string[] } | string>;
-  /** Managers' asks to be commissioner of a league with none, oldest first, live (a hook):
-   *  undefined while they load (spec/01 S01.3). */
-  useCommissionerAsks(): { asks: readonly WaitingAsk[]; more: boolean } | undefined;
-  /** Approves the ask: its manager is the league's commissioner at once. */
-  approveAsk(askId: Id<"commissionerAsks">): Change;
-  refuseAsk(askId: Id<"commissionerAsks">): Change;
   /** Whether this deployment has test mode on, live (a hook): undefined while it loads (spec/20
    *  S20.25). */
   useTestModeOn(): boolean | undefined;

@@ -31,8 +31,8 @@ import {
   whilePausedWords,
   youPickForWords,
 } from "../../../src/draft/words";
-import { DRAFT_PATH } from "../../../src/frame/menu";
-import { SETTINGS_DRAFT_HASH, settingsPath } from "../../../src/leagueSettings/paths";
+import { COMMISSIONER_SETTINGS_PATH, DRAFT_PATH } from "../../../src/frame/menu";
+import { SETTINGS_DRAFT_HASH } from "../../../src/leagueSettings/paths";
 import { commissionerView, draftOrder, emptyBoard, liveDraft, type DraftData } from "../../support/src/draft.harness";
 import { RICE } from "../../support/src/scoutingScreen.harness";
 import { coCommissioned, commissioner, league, manager, managerIn, openApp, panel } from "../../support/src/shell.harness";
@@ -78,10 +78,10 @@ describe("before the start", () => {
     expect(app.draft.changes.start).toHaveBeenCalledWith(league.leagueId);
   });
 
-  it("Change the start opens League settings' draft panel, the start date's home (#1476)", async () => {
+  it("Change the start opens Commissioner > Settings' draft panel, the start date's home (#1476)", async () => {
     openAs(commissioner);
     const link = within(await commissionerPanel()).getByRole("link", { name: changeStartWords });
-    expect(link.getAttribute("href")).toBe(`${settingsPath(league.leagueId)}#${SETTINGS_DRAFT_HASH}`);
+    expect(link.getAttribute("href")).toBe(`${COMMISSIONER_SETTINGS_PATH}#${SETTINGS_DRAFT_HASH}`);
   });
 
   it("offers no Change the start once the draft runs", async () => {

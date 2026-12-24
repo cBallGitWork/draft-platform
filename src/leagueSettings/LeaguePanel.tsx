@@ -1,13 +1,15 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { NumberBox } from "../rules/NumberBox";
 import { SaveBar, type SaveBarEdits } from "../rules/SaveBar";
 import { useChange } from "../shared/useChange";
-import { Loading, Panel, Problem } from "../ui/Panel";
+import { Loading, PAGE_STACK, Panel, Problem } from "../ui/Panel";
 import { SETTING_LINE, SETTING_ROWS, SettingRow } from "../ui/SettingRow";
+import { HandOnPanel } from "./HandOnPanel";
+import { emailOf, pickOf, PersonPicker, type PersonPick } from "./PersonPicker";
 import type { LeagueSettingsSeam, Runners } from "./seam";
+import { StepDownPanel } from "./StepDownPanel";
 import {
-  byEmailWords,
   coCommissionerEmailLabel,
   coCommissionerHint,
   coCommissionerLabel,
@@ -23,28 +25,54 @@ import {
   teamsNowWords,
 } from "./words";
 
-/** The co-commissioner picker's values beside a manager's email, which never looks like either. */
-const NOBODY = "";
-const BY_EMAIL = "by-email";
-
-/** The picker's choice, and the email typed once "Someone else, by email" is picked. */
-type CoPick = { pick: string; typed: string };
+const LEFT_COLUMN = `${PAGE_STACK} rule-controls min-w-0`;
+const RIGHT_COLUMN = `${PAGE_STACK} rule-controls`;
 
 /** The League tab (#1975; docs/design/approved/settings/1440-league.png), for whoever runs the
- *  league: the most teams, with the teams in it now, and who runs it. The commissioner and the admin
- *  name the co-commissioner: nobody, a manager, or anyone else by email. Both save at once through
- *  their own changes, not from the next gameweek (spec/13, Who runs it), each refusal by its own
- *  box. A league with no commissioner says who runs it until its draft instead (spec/01 S01.1). */
-export function LeaguePanel({ league, seam }: { league: LeagueSummary; seam: LeagueSettingsSeam }) {
+ *  league: the League panel on the left, and Hand the league on (HandOnPanel.tsx), or the
+ *  co-commissioner's Step down (StepDownPanel.tsx), with `foot` (Delete league) on the right,
+ *  Hand it on waiting while the panel has a change not saved. */
+export function LeagueTab({ league, seam, foot }: { league: LeagueSummary; seam: LeagueSettingsSeam; foot: ReactNode }) {
   const runners = seam.useRunners(league.leagueId);
-  if (runners === undefined) return <Loading>{runnersLoadingWords}</Loading>;
-  return <LeagueRows league={league} seam={seam} runners={runners} />;
+  return (
+    <div className="grid items-start gap-2 lg:grid-cols-table">
+      {runners === undefined ? (
+        <>
+          <Loading>{runnersLoadingWords}</Loading>
+          <div className={RIGHT_COLUMN}>{foot}</div>
+        </>
+      ) : (
+        <LeagueColumns league={league} seam={seam} runners={runners} foot={foot} />
+      )}
+    </div>
+  );
 }
 
-function LeagueRows({ league, seam, runners }: { league: LeagueSummary; seam: LeagueSettingsSeam; runners: Runners }) {
+function LeagueColumns({ league, seam, runners, foot }: { league: LeagueSummary; seam: LeagueSettingsSeam; runners: Runners; foot: ReactNode }) {
   const edits = useLeagueEdits(league, seam, runners);
+  return (
+    <>
+      <div className={LEFT_COLUMN}>
+        <LeaguePanel league={league} runners={runners} edits={edits} />
+      </div>
+      <div className={RIGHT_COLUMN}>
+        <HandOnPanel league={league} seam={seam} runners={runners} unsaved={!edits.bar.unchanged} />
+        <StepDownPanel league={league} seam={seam} />
+        {foot}
+      </div>
+    </>
+  );
+}
+
+/** The most teams, with the teams in it now, and who runs it. The commissioner and the admin name
+ *  the co-commissioner: nobody, a manager, or anyone else by email. Both save at once through their
+ *  own changes, not from the next gameweek (spec/13, Who runs it), each refusal by its own box. A
+ *  league with no commissioner says who runs it until its draft instead (spec/01 S01.1). */
+function LeaguePanel({ league, runners, edits }: { league: LeagueSummary; runners: Runners; edits: LeagueEdits }) {
   const { commissioner, coCommissioner, setUpBy } = runners;
-  const choices = runners.managers.filter(({ email }) => email !== commissioner?.email);
+  const choices = runners.managers
+    .filter(({ email }) => email !== commissioner?.email)
+    .map(({ email, name, teamName }) => ({ email, label: managerChoiceWords(name, teamName) }));
   return (
     <Panel title={leagueTitle}>
       <div className={SETTING_ROWS}>
@@ -63,26 +91,16 @@ function LeagueRows({ league, seam, runners }: { league: LeagueSummary; seam: Le
             <SettingRow label={coCommissionerLabel} hint={league.powers.names ? coCommissionerHint : undefined}>
               {league.powers.names ? (
                 <>
-                  <div className={SETTING_LINE}>
-                    <select aria-label={coCommissionerLabel} className="text-box" value={edits.co.pick} onChange={(event) => edits.setCo({ ...edits.co, pick: event.target.value })}>
-                      <option value={NOBODY}>{nobodyWords}</option>
-                      {choices.map(({ email, name, teamName }) => (
-                        <option key={email} value={email}>
-                          {managerChoiceWords(name, teamName)}
-                        </option>
-                      ))}
-                      <option value={BY_EMAIL}>{byEmailWords}</option>
-                    </select>
-                    {edits.co.pick === BY_EMAIL && (
-                      <input
-                        type="email"
-                        aria-label={coCommissionerEmailLabel}
-                        className="text-box"
-                        value={edits.co.typed}
-                        onChange={(event) => edits.setCo({ ...edits.co, typed: event.target.value })}
-                      />
-                    )}
-                  </div>
+                  <PersonPicker
+                    label={coCommissionerLabel}
+                    emailLabel={coCommissionerEmailLabel}
+                    noOne={nobodyWords}
+                    people={choices}
+                    value={edits.co}
+                    onChange={edits.setCo}
+                    className={SETTING_LINE}
+                    boxes="w-person-picker max-w-full"
+                  />
                   <Problem problem={edits.coProblem} />
                 </>
               ) : (
@@ -97,27 +115,18 @@ function LeagueRows({ league, seam, runners }: { league: LeagueSummary; seam: Le
   );
 }
 
-/** The co-commissioner as the picker starts on him: nobody, a manager in it, or anyone else by email. */
-function pickOf(runners: Runners): CoPick {
-  const email = runners.coCommissioner?.email;
-  if (email === undefined) return { pick: NOBODY, typed: "" };
-  const isManager = runners.managers.some((manager) => manager.email === email);
-  return isManager ? { pick: email, typed: "" } : { pick: BY_EMAIL, typed: email };
-}
-
-/** The email a pick names, or null for nobody. */
-const emailOf = ({ pick, typed }: CoPick): string | null => (pick === NOBODY ? null : pick === BY_EMAIL ? typed.trim() : pick);
+type LeagueEdits = ReturnType<typeof useLeagueEdits>;
 
 /** The tab's draft of the most teams and the co-commissioner: until edited, each as the league
  *  holds it. Save makes each change that differs, apart, and keeps one refused to try again. */
 function useLeagueEdits(league: LeagueSummary, seam: LeagueSettingsSeam, runners: Runners) {
   const [maxTeams, setMaxTeams] = useState<number | null>(null);
-  const [co, setCo] = useState<CoPick | null>(null);
+  const [co, setCo] = useState<PersonPick | null>(null);
   const [saved, setSaved] = useState(false);
   const maxSaving = useChange();
   const coSaving = useChange();
   const shownMax = maxTeams ?? league.maxTeams;
-  const shownCo = co ?? pickOf(runners);
+  const shownCo = co ?? pickOf(runners.coCommissioner?.email, runners.managers);
   const savedCo = runners.coCommissioner?.email ?? null;
   // NaN, a box left without a number, is a change, which the server refuses.
   const maxChanged = maxTeams !== null && maxTeams !== league.maxTeams;
@@ -163,7 +172,7 @@ function useLeagueEdits(league: LeagueSummary, seam: LeagueSettingsSeam, runners
       setMaxTeams(value);
       setSaved(false);
     },
-    setCo(value: CoPick) {
+    setCo(value: PersonPick) {
       setCo(value);
       setSaved(false);
     },

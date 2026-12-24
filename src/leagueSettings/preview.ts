@@ -19,6 +19,8 @@ import {
   unmovedOutcome,
   unsavedOutcome,
 } from "./words";
+import { unchangedHandOnOutcome } from "./handOn/words";
+import { unchangedStepDownOutcome } from "./stepDown/words";
 
 const view = {
   part: leagueSettingsOf(FIRST_RULES),
@@ -80,4 +82,7 @@ export const previewLeagueSettings: LeagueSettingsSeam = {
   useRunners: () => runners,
   setMaxTeams: previewSays(unchangedMaxTeamsOutcome),
   nameCoCommissioner: previewSays(unchangedCoCommissionerOutcome),
+  nameCommissioner: previewSays(unchangedHandOnOutcome),
+  handOnSetUp: previewSays(unchangedHandOnOutcome),
+  stepDownAsCoCommissioner: previewSays(unchangedStepDownOutcome),
 };

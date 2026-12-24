@@ -16,15 +16,15 @@ import { Changes, changesBetween } from "./Editor";
 import type { ScoringSeam, PatchGameweek, ScoringVersion, ScoringView } from "./seam";
 import {
   announceGameweekLabel,
+  announceGameweekWords,
   announcedWords,
   announceWords,
   comingWords,
   effectWords,
   FIRST_SET_FROM,
   firstSetWords,
-  noPatchGameweekWords,
+  noAnnounceGameweekWords,
   openVersionLabel,
-  patchGameweekWords,
   ranBeforeWords,
   ranWords,
   runLabWords,
@@ -84,7 +84,7 @@ export function AnnouncePanel({
     <Panel title={announceWords}>
       <Changes lines={changes} />
       {chosen === undefined ? (
-        <PanelNote>{noPatchGameweekWords}</PanelNote>
+        <PanelNote>{noAnnounceGameweekWords}</PanelNote>
       ) : (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2">
           <label htmlFor={ANNOUNCE_GAMEWEEK_ID} className="text-soft">
@@ -93,7 +93,7 @@ export function AnnouncePanel({
           <select id={ANNOUNCE_GAMEWEEK_ID} value={chosen.gameweek} onChange={(event) => pick(Number(event.target.value))} className="text-box min-w-0 grow">
             {gameweeks.map((each) => (
               <option key={each.gameweek} value={each.gameweek}>
-                {patchGameweekWords(each.gameweek, each.takesEffectAt)}
+                {announceGameweekWords(each.gameweek, each.takesEffectAt)}
               </option>
             ))}
           </select>

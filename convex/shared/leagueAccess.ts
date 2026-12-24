@@ -1,11 +1,12 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { ConvexError, v, type Infer } from "convex/values";
+import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { adminEmail, isEmailAddress, normaliseEmail } from "../signIn/allowedEmails";
 import { FEWEST_TEAMS, LEAGUE_NAME_MAX, MOST_TEAMS, TEAM_COLOURS_MOST, TEAM_NAME_MAX } from "../leagues/leagueLimits";
 import { leagueOpens } from "../leagues/leagueOpens";
 import { playerByCode } from "./players";
+import { refuse } from "./refuse";
 
 // Who may do what in a league (spec/13, Who runs it), checked on the server for every change.
 // The admin may do anything anywhere; the commissioner runs one league; the co-commissioner has
@@ -51,9 +52,7 @@ export const refusals = {
   alreadyCommissioner: (email: string) => `${email} is already this league's commissioner.`,
 } as const;
 
-export function refuse(reason: string): never {
-  throw new ConvexError(reason);
-}
+export { refuse };
 
 /** The player with `code` a manager or commissioner asked for, or the refusal that there is no such
  *  player: here a missing one is a request gone wrong, not data. It lives here, not in players.ts,

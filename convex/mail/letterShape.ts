@@ -16,16 +16,21 @@ export const letterKind = v.union(...LETTER_KINDS.map((kind) => v.literal(kind))
 export const LETTER_PLACES = ["trades", "transactions", "tactics", "squad", "scouting", "table", "draft", "teamSettings", "patchNotes"] as const;
 export type LetterPlace = (typeof LETTER_PLACES)[number];
 
+/** League settings' tabs a letter's link opens on (#3798), as src/leagueSettings/words.ts's
+ *  SETTINGS_TABS names them: the one holding the settings a rule change changed. */
+export const SETTINGS_LETTER_TABS = ["fixtures", "squad", "draft", "waivers", "trades"] as const;
+export type SettingsLetterTab = (typeof SETTINGS_LETTER_TABS)[number];
+
 /** Where a letter's one link goes (S16.2; approved/mail, The one link): the trade offer it is
  *  about, opened on Trades; a screen; a gameweek's recap; a team's matchup in a gameweek; or a
  *  league's settings, which only whoever runs the league opens (S16.10: a rule change links to
- *  League rules). */
+ *  League rules), on the tab `tab` names, else its first. */
 export const letterLink = v.union(
   v.object({ offer: v.id("tradeOffers") }),
   v.object({ to: v.union(...LETTER_PLACES.map((place) => v.literal(place))) }),
   v.object({ to: v.literal("recap"), gameweek: v.number() }),
   v.object({ to: v.literal("matchup"), teamId: v.id("teams"), gameweek: v.number() }),
-  v.object({ to: v.literal("settings"), leagueId: v.id("leagues") }),
+  v.object({ to: v.literal("settings"), leagueId: v.id("leagues"), tab: v.optional(v.union(...SETTINGS_LETTER_TABS.map((tab) => v.literal(tab)))) }),
 );
 export type LetterLink = Infer<typeof letterLink>;
 
@@ -45,6 +50,16 @@ export type LetterSender = Infer<typeof letterSender>;
  *  starters flagged doubtful and out (S12.9). */
 export const lineupStanding = v.object({ empty: v.number(), doubts: v.number(), out: v.number() });
 export type LineupStanding = Infer<typeof lineupStanding>;
+
+const newsOf = { teamId: v.id("teams"), teamName: v.string(), email: v.union(v.string(), v.null()) };
+/** One piece of news in the day's letter for who joined and whose Away mode changed (S16.18): the
+ *  team, as it was called then, and its manager, by email, or null with none. */
+export const dailyNews = v.union(
+  v.object({ what: v.literal("joined"), ...newsOf }),
+  v.object({ what: v.literal("away"), ...newsOf, endsAfter: v.union(v.number(), v.null()) }),
+  v.object({ what: v.literal("back"), ...newsOf }),
+);
+export type DailyNews = Infer<typeof dailyNews>;
 
 /** The trade offer a letter links to, if it links to one. */
 export const offerOf = (link: LetterLink | null | undefined): Id<"tradeOffers"> | undefined =>

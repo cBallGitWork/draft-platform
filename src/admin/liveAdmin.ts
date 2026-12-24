@@ -31,8 +31,6 @@ const useGameweekMatches: AdminSeam["useGameweekMatches"] = (gameweek) => useQue
 
 const useMatchMoveLog: AdminSeam["useMatchMoveLog"] = () => useQuery(api.gameweeks.matchMoves.log, {});
 
-const useCommissionerAsks: AdminSeam["useCommissionerAsks"] = () => useQuery(api.leagues.commissionerAsks.waiting, {});
-
 const useTestModeOn: AdminSeam["useTestModeOn"] = () => useQuery(api.admin.testMode.isOn, {});
 
 const useTestLeagues: AdminSeam["useTestLeagues"] = () => useQuery(api.admin.testMode.leagues, {});
@@ -63,8 +61,6 @@ export function useLiveAdmin(): AdminSeam {
   const setAvailability = useMutation(api.availability.availability.set);
   const savePlatformSettings = useMutation(api.admin.platformSettings.save);
   const moveMatch = useMutation(api.gameweeks.matchMoves.move);
-  const approveAsk = useMutation(api.leagues.commissionerAsks.approve);
-  const refuseAsk = useMutation(api.leagues.commissionerAsks.refuseAsk);
   const setDeadline = useMutation(api.admin.testMode.setDeadline);
   const nextDeadline = useMutation(api.admin.testMode.nextDeadline);
   const resetLeague = useMutation(api.admin.testMode.resetLeague);
@@ -77,7 +73,6 @@ export function useLiveAdmin(): AdminSeam {
       useQueue,
       useTestModeOn,
       useTestLeagues,
-      useCommissionerAsks,
       useGameweeks,
       useGameweekMatches,
       useMatchMoveLog,
@@ -98,8 +93,6 @@ export function useLiveAdmin(): AdminSeam {
       setAvailability: (code, availability) => refusalOf(() => setAvailability({ code, availability }), "Setting a player's availability", changeFailedWords),
       savePlatformSettings: (settings) => refusalOf(() => savePlatformSettings(settings), "Saving the site's settings", changeFailedWords),
       moveMatch: (fixtureCode, gameweek) => answerOf(() => moveMatch({ fixtureCode, gameweek }), "Moving a match", changeFailedWords),
-      approveAsk: (askId) => refusalOf(() => approveAsk({ askId }), "Approving an ask to be commissioner", changeFailedWords),
-      refuseAsk: (askId) => refusalOf(() => refuseAsk({ askId }), "Refusing an ask to be commissioner", changeFailedWords),
       setDeadline: (gameweek, deadline) => refusalOf(() => setDeadline({ gameweek, deadline }), "Setting a deadline", changeFailedWords),
       nextDeadline: () => answerOf(() => nextDeadline({}), "Moving on to the next deadline", changeFailedWords),
       resetLeague: (leagueId) => refusalOf(() => resetLeague({ leagueId }), "Resetting a league", changeFailedWords),
@@ -116,8 +109,6 @@ export function useLiveAdmin(): AdminSeam {
       dubiousGoals,
       testLeague,
       testGameweek,
-      approveAsk,
-      refuseAsk,
       approvePlayer,
       approveClub,
       setPosition,

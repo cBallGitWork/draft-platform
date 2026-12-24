@@ -1,20 +1,10 @@
-import type { ComponentType, ReactNode } from "react";
+import type { ComponentType } from "react";
 import { createRoute, redirect } from "@tanstack/react-router";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
+import { commissionerChildren } from "./commissionerPages";
 import { CurrentLeague } from "./CurrentLeague";
 import { DraftPage } from "../draft/DraftPage";
-import { commissionerMenuWords } from "../frame/words";
-import { GameweeksRoute } from "../gameweeks/GameweeksRoute";
-import { InvitesPage } from "../joining/InvitesPage";
-import { invitesSearchOf } from "../joining/paths";
-import { DeleteLeaguePanel } from "../leagues/LeagueDeletion";
-import { SettingsPage } from "../leagueSettings/SettingsPage";
-import { SquadsPage } from "../squads/SquadsPage";
 import {
-  COMMISSIONER_INVITES_PATH,
-  COMMISSIONER_PATH,
-  COMMISSIONER_SETTINGS_PATH,
-  COMMISSIONER_SQUADS_PATH,
   DRAFT_PATH,
   HOME_CALENDAR_PATH, HOME_NEWS_PATH, HOME_PATH, MATCHUP_PATH, MY_TEAM_FIXTURES_PATH, MY_TEAM_PATH, MY_TEAM_SETTINGS_PATH, MY_TEAM_SQUAD_PATH, MY_TEAM_TRANSACTIONS_PATH, PREMIER_LEAGUE_PATH, SCOUTING_PATH, TABLE_PATH, TRADES_NEW_PATH, TRADES_PATH } from "../frame/menu";
 import { CalendarPage } from "../home/CalendarPage";
@@ -28,6 +18,7 @@ import { FixturesPage } from "../myTeam/FixturesPage";
 import { SquadPage } from "../myTeam/SquadPage";
 import { tacticsSearchOf } from "../myTeam/tactics/paths";
 import { TacticsPage } from "../myTeam/tactics/TacticsPage";
+import { transactionsSearchOf } from "../myTeam/claims/paths";
 import { TransactionsPage } from "../myTeam/TransactionsPage";
 import { TeamSettingsPage } from "../myTeam/SettingsPage";
 import { MatchPage } from "../premierLeague/MatchPage";
@@ -43,11 +34,11 @@ import { newOfferSearchOf, offersSearchOf } from "../trades/paths";
 import { NEWS_TITLE, RECAP_TAB_TITLE } from "../home/words";
 import { MATCH_TITLE, PREMIER_LEAGUE_TITLE } from "../premierLeague/words";
 import { menuWords } from "../shared/words";
-import { PAGE_STACK, PageSection } from "../ui/Panel";
-import { CODE_DIGITS, LANDING_PATH, currentRunnersOnly, frameRoute, titled, type ShellContext } from "./root";
+import { CODE_DIGITS, LANDING_PATH, frameRoute, titled, type ShellContext } from "./root";
 
 // The pages under root.tsx's frameRoute, for anyone in a league, in its frame: every menu page but
-// Mail, whose route is with the league pages (leaguePages.tsx). Each league page is the current
+// Mail, whose route is with the league pages (leaguePages.tsx), and the Commissioner section's tabs
+// (commissionerPages.tsx), added with them. Each league page is the current
 // league's (CurrentLeague.tsx), so a switch to another league starts it afresh.
 
 // A signed-in manager lands on My team (spec/12).
@@ -116,7 +107,18 @@ const myTeamTacticsRoute = createRoute({
 });
 const myTeamSquadRoute = leaguePage(MY_TEAM_SQUAD_PATH, menuWords.squad, "myTeam", SquadPage); // #364
 const myTeamFixturesRoute = leaguePage(MY_TEAM_FIXTURES_PATH, menuWords.fixtures, "myTeam", FixturesPage); // #365
-const myTeamTransactionsRoute = leaguePage(MY_TEAM_TRANSACTIONS_PATH, menuWords.transactions, "myTeam", TransactionsPage); // #366
+// My team's Transactions tab (#366), open on every team's claims when the address says so (S08.31).
+const myTeamTransactionsRoute = createRoute({
+  getParentRoute: () => frameRoute,
+  path: MY_TEAM_TRANSACTIONS_PATH,
+  head: titled(menuWords.transactions),
+  validateSearch: transactionsSearchOf,
+  component: function Transactions() {
+    const { session, myTeam } = myTeamTransactionsRoute.useRouteContext();
+    const { claims } = myTeamTransactionsRoute.useSearch();
+    return <CurrentLeague session={session} page={(league) => <TransactionsPage league={league} seam={myTeam} claimsView={claims} />} />;
+  },
+});
 const myTeamSettingsRoute = leaguePage(MY_TEAM_SETTINGS_PATH, menuWords.settings, "myTeam", TeamSettingsPage); // #3419
 
 // The matchup (#34), for anyone in the league: a team's head-to-head in a gameweek, the manager's
@@ -213,63 +215,6 @@ const newOfferRoute = createRoute({
   },
 });
 
-/** A tab of the Commissioner section (S12.18), for whoever runs the league the app is in: `page`
- *  draws it for that league from the context, under the section's one title plate, which holds its
- *  tabs and names the league (docs/design/approved/commissioner-gameweeks). */
-function commissionerPage<Path extends string>(path: Path, title: string, page: (league: LeagueSummary, context: ShellContext) => ReactNode) {
-  const route = createRoute({
-    getParentRoute: () => frameRoute,
-    path,
-    head: titled(title),
-    beforeLoad: currentRunnersOnly,
-    component: function CommissionerPage() {
-      const context = route.useRouteContext();
-      return <CurrentLeague session={context.session} page={(league) => <CommissionerSection league={league}>{page(league, context)}</CommissionerSection>} />;
-    },
-  });
-  return route;
-}
-
-function CommissionerSection({ league, children }: { league: LeagueSummary; children: ReactNode }) {
-  return (
-    <PageSection title={commissionerMenuWords.commissioner} aside={<span className="self-center text-soft">{league.name}</span>} className={PAGE_STACK}>
-      {children}
-    </PageSection>
-  );
-}
-
-const commissionerGameweeksRoute = commissionerPage(COMMISSIONER_PATH, commissionerMenuWords.gameweeks, (league, { gameweeks }) => (
-  <GameweeksRoute league={league} seam={gameweeks} settingsPath={COMMISSIONER_SETTINGS_PATH} inSection />
-));
-// The address can name the team a new invite is first set to (Squads' "Invite a manager").
-const commissionerInvitesRoute = createRoute({
-  getParentRoute: () => frameRoute,
-  path: COMMISSIONER_INVITES_PATH,
-  head: titled(commissionerMenuWords.invites),
-  validateSearch: invitesSearchOf,
-  beforeLoad: currentRunnersOnly,
-  component: function CommissionerInvites() {
-    const { session, joining } = commissionerInvitesRoute.useRouteContext();
-    const { team } = commissionerInvitesRoute.useSearch();
-    return (
-      <CurrentLeague
-        session={session}
-        page={(league) => (
-          <CommissionerSection league={league}>
-            <InvitesPage leagueId={league.leagueId} joining={joining} team={team} inSection />
-          </CommissionerSection>
-        )}
-      />
-    );
-  },
-});
-const commissionerSquadsRoute = commissionerPage(COMMISSIONER_SQUADS_PATH, commissionerMenuWords.squads, (league, { squads }) => (
-  <SquadsPage league={league} seam={squads} inSection />
-));
-const commissionerSettingsRoute = commissionerPage(COMMISSIONER_SETTINGS_PATH, commissionerMenuWords.settings, (league, { leagueSettings, leagues }) => (
-  <SettingsPage league={league} seam={leagueSettings} inCurrentLeague inSection foot={<DeleteLeaguePanel league={league} deleteLeague={leagues.deleteLeague} />} />
-));
-
 export const frameChildren = [
   landingRoute,
   homeRoute,
@@ -289,8 +234,5 @@ export const frameChildren = [
   matchRoute,
   tradesRoute,
   newOfferRoute,
-  commissionerGameweeksRoute,
-  commissionerInvitesRoute,
-  commissionerSquadsRoute,
-  commissionerSettingsRoute,
+  ...commissionerChildren,
 ];

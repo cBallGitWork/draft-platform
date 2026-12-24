@@ -1,0 +1,15 @@
+// Where Transactions opens on every team's pending claims: the view in the address's search, so the
+// Waivers panel's See them › lands there (spec/08 S08.31; Craig, 24 Dec 2026, on #3405:
+// "Transactions, every team").
+
+import { MY_TEAM_TRANSACTIONS_PATH } from "../../frame/menu";
+import { claimsViews, type ClaimsView } from "./words";
+
+/** The address's search: the claims view open, left out for the manager's own. */
+type TransactionsSearch = { claims?: ClaimsView };
+
+/** A link's `to` and `search` for Transactions open on every team's claims. */
+export const everyTeamClaimsLink = { to: MY_TEAM_TRANSACTIONS_PATH, search: { claims: "everyTeam" } satisfies TransactionsSearch } as const;
+
+/** The search as the address holds it: a view the panel doesn't have is dropped. */
+export const transactionsSearchOf = ({ claims }: Record<string, unknown>): TransactionsSearch => ({ claims: claimsViews.find((known) => known === claims) });

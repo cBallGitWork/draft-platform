@@ -41,8 +41,8 @@ describe("letters about the league's events", () => {
   test("each goes to everyone in the league as it is after the event, and to nobody else", async () => {
     await addManagers(t, leagueId, [ANN, BOB]);
 
-    expect(await (await mailOf(ANN)).subjects()).toEqual([`${startingName(BOB)} joined as manager of ${TEAM_2}`, `${startingName(ANN)} joined as manager of ${TEAM_1}`, PICK_COLOURS]);
-    // Bob joined after Ann, so her letter was never his.
+    expect(await (await mailOf(ANN)).subjects()).toEqual(["2 managers joined", PICK_COLOURS]);
+    // Bob joined after Ann, so his never tells of her.
     expect(await (await mailOf(BOB)).subjects()).toEqual([`${startingName(BOB)} joined as manager of ${TEAM_2}`, PICK_COLOURS]);
     expect(await (await mailOf(CAT)).letters()).toEqual([]);
     expect(await (await mailOf(ADMIN)).letters()).toEqual([]);
@@ -58,7 +58,7 @@ describe("letters about the league's events", () => {
 
   test("someone with two parts in the league gets one copy", async () => {
     await addManagers(t, leagueId, [COMMISSIONER, ANN]);
-    const copies = (await everyLetter()).filter(([to, subject]) => to === COMMISSIONER && subject === `${displayNameOf(ANN)} joined as manager of ${TEAM_2}`);
+    const copies = (await everyLetter()).filter(([to, subject]) => to === COMMISSIONER && subject === "2 managers joined");
     expect(copies).toHaveLength(1);
   });
 
@@ -96,9 +96,9 @@ describe("letters about the league's events", () => {
     const unreadIn = (league: Id<"leagues">) => ann.query(api.mail.mail.unreadCount, { leagueId: league });
 
     expect(await unreadIn(leagueId)).toBe(3);
-    expect(await unreadIn(otherLeague)).toBe(4);
+    expect(await unreadIn(otherLeague)).toBe(3);
     expect(await unreadIn(leagueId)).toBe((await ann.query(api.mail.mail.latest, { leagueId }))?.unread);
-    expect(await (await mailOf(ANN)).unread()).toBe(6);
+    expect(await (await mailOf(ANN)).unread()).toBe(5);
   });
 
   test("the copy to whoever did it is filed read, and everyone else's unread", async () => {
@@ -123,10 +123,11 @@ describe("letters about the league's events", () => {
     await commissioner.mutation(api.leagues.teams.removeManager, { leagueId, teamId: annTeam });
     await addManagers(t, leagueId, [CAT]);
 
+    const joinedLetter = async (email: string) => (await (await mailOf(email)).letters()).find(({ subject }) => subject.endsWith("managers joined"))!.body;
     const ann = await (await mailOf(ANN)).subjects();
     expect(ann[0]).toBe(`${startingName(ANN)} was removed from ${TEAM_1}`);
-    expect(ann).not.toContain(`${startingName(CAT)} joined as manager of ${TEAM_3}`);
-    expect(await (await mailOf(BOB)).subjects()).toContain(`${startingName(CAT)} joined as manager of ${TEAM_3}`);
+    expect(await joinedLetter(ANN)).not.toContain(startingName(CAT));
+    expect(await joinedLetter(BOB)).toContain(`${startingName(CAT)} (${TEAM_3})`);
     expect(await (await mailOf(BOB)).subjects()).toContain(`${startingName(ANN)} was removed from ${TEAM_1}`);
   });
 
@@ -173,13 +174,14 @@ describe("letters about the league's events", () => {
     await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.leagues.setMaxTeams, { leagueId, maxTeams: 6 });
 
     const links = (await (await mailOf(BOB)).letters()).map(({ link }) => link);
-    expect(links).toEqual([null, { to: "settings", leagueId }, { to: "table" }, { to: "table" }, { to: "teamSettings" }]);
+    expect(links).toEqual([null, { to: "settings", leagueId, tab: "fixtures" }, { to: "table" }, { to: "table" }, { to: "teamSettings" }]);
   });
 });
 
 describe("unread", () => {
   test("a letter is unread until its reader opens it, and the count says so", async () => {
     await addManagers(t, leagueId, [ANN, BOB]);
+    await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.leagues.setMaxTeams, { leagueId, maxTeams: 6 });
     const ann = await mailOf(ANN);
     expect(await ann.unread()).toBe(3);
 

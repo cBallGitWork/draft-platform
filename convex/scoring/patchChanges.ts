@@ -59,7 +59,7 @@ function limitWords({ max, min }: PointsLimit): string {
   ];
   return ends.length === 0 ? NONE : ends.join(", ");
 }
-const minutesWords = (minutes: number) => `${minutes} minutes`;
+export const minutesWords = (minutes: number) => `${minutes} minutes`;
 
 /** Positions' words grouped where alike: "5" when every position says the same, else each group,
  *  "GK: 10; FB, CB: 6". Only the positions given are named. */
@@ -174,7 +174,7 @@ function runChanges(before: StoredScoringSet, after: StoredScoringSet): string[]
 
 /** Weighed stats added up, as a role's side and an instruction's line count them: "2 × Goals in
  *  box + Shots on target in box". */
-const partsWords = (parts: readonly WeighedStat[], set: StoredScoringSet) =>
+export const partsWords = (parts: readonly WeighedStat[], set: StoredScoringSet) =>
   parts.map(({ stat, weight }) => `${weight === 1 ? "" : `${figureWords(weight)} × `}${categoryName(stat, set.ownStats)}`).join(" + ");
 
 /** One line for each role whose scoring changed, named as managers say it, each side's bars and

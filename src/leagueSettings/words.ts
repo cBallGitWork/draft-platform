@@ -23,7 +23,8 @@ export const SETTINGS_TITLE = "League settings";
 export const RULES_TITLE = "Rules";
 export const loadingWords = "Loading the league settings…";
 
-export const fixturesTitle = "Fixtures";
+/** The first tab, the league's head-to-heads (Craig, 24 Dec 2026, on #3353); its address keeps "fixtures". */
+export const fixturesTitle = "Matchups";
 export const gamesLabel = "Games a gameweek";
 export const gamesUnit = "head-to-heads per team";
 export const blankGamesWords = noNumberWords(gamesLabel);
@@ -102,15 +103,16 @@ export const pickClockHint = `${PICK_SECONDS_FEWEST} seconds to ${inUnit(PICK_SE
 export const blankPickClockWords = noNumberWords(pickClockLabel);
 /** The Draft tab's row for auto-pick, the approved picture's short label. */
 export const autoPickLabel = "Auto-pick"; // literal-ok: the settings row's label; the draft room's AUTO_PICK_TITLE is another feature's, which featureImports keeps out
-export const autoPickWords = "Auto-pick after timeouts";
-/** The Auto-pick line as 1440-draft.png has it: a tick, "After", the box, "timeouts". */
+/** Missed picks, as the draft room says them (S04.37, S04.38). */
+export const autoPickWords = "Auto-pick after missed picks";
+/** The Auto-pick line as 1440-draft.png has it: a tick, "After", the box, then the unit. */
 export const autoPickAfterWords = "After";
-export const timeoutsUnitWords = "timeouts";
-export const timeoutsLabel = "Timeouts before auto-pick";
+export const missedPicksUnitWords = "missed picks";
+export const missedPicksLabel = "Missed picks before auto-pick";
 /** spec/04, Auto-pick. */
-export const timeoutsHint = "A clock that runs out counts as a timeout. Auto-pick takes from his queue, then the ranking.";
+export const missedPicksHint = "A clock that runs out counts as a missed pick. Auto-pick takes from his queue, then the ranking.";
 export const neverAutoPickWords = "Never: the clock runs for every pick.";
-export const blankTimeoutsWords = noNumberWords(timeoutsLabel, "turn auto-pick after timeouts off");
+export const blankMissedPicksWords = noNumberWords(missedPicksLabel, "turn auto-pick after missed picks off");
 /** "Waivers", not the Glossary's "released", as League settings keeps the rule's name (Craig, 18 Nov
  *  2026; the approved Draft tab, #3354). */
 export const undraftedLabel = "Undrafted players go to";
@@ -200,7 +202,7 @@ export const teamOrderFailedWords = failedWords(unmovedOutcome);
 
 export const savedWords = (gameweek: number) => savedFromWords("The new settings apply", gameweek, ", and the league gets a letter about it");
 
-/** The scoring start (spec/04, After the draft; Craig, 5 Nov 2026, on #1097), on Fixtures (#1190),
+/** The scoring start (spec/04, After the draft; Craig, 5 Nov 2026, on #1097), on Matchups (#1190),
  *  saved at once, apart from the settings' Save, as it isn't one of the league's rules rows. */
 export const scoringStartLabel = "Scoring starts in";
 export const scoringStartHint = "Earlier gameweeks score nothing and have no head-to-heads.";

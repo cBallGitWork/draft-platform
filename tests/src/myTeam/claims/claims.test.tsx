@@ -317,6 +317,13 @@ describe("for the commissioner", () => {
     expect(rows[2]).toBe(`Team 1 ${teamGroupWords(2, 3)}`);
     expect(screen.queryByRole("img", { name: dragHandleLabel("Eze") })).toBeNull();
   });
+
+  it("S08.31 opens on every team's claims when the address asks, as the Waivers panel's See them › does", async () => {
+    openApp(`${MY_TEAM_TRANSACTIONS_PATH}?claims=everyTeam`, runner, { myTeam: { claims: [...CLAIMS, theirs], squad, waivers } });
+    const rows = await claimRows(everyTeamTableLabel);
+
+    expect(rows[0]).toBe(`Team 2 ${teamGroupWords(1, 1)}`);
+  });
 });
 
 describe("the waiver order", () => {

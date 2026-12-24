@@ -19,7 +19,6 @@ import type {
 import type { DubiousGoal, DubiousGoalsSeam } from "../../../src/admin/dubiousGoalsTab/seam";
 import type { BotLeagues, TestLeagueSeam } from "../../../src/admin/testLeague/seam";
 import type { TestGameweek, TestGameweekSeam } from "../../../src/admin/testGameweek/seam";
-import type { WaitingAsk } from "../../../convex/leagues/commissionerAsks";
 
 /** The run time "Next waiver run" says it used, unless a test says otherwise. */
 export const NEXT_WAIVER_RUN = Date.parse("2026-12-16T18:00:00Z");
@@ -51,14 +50,14 @@ export type AdminData = {
   /** Any gameweek's matches (#1417), and his log of moves (undefined: still loading). */
   gameweekMatches?: readonly GameweekMatch[];
   moveLog?: { rows: readonly MatchMoveLogRow[]; more: boolean };
-  /** Managers' asks to be commissioner (spec/01 S01.3). */
-  commissionerAsks?: readonly WaitingAsk[];
   /** Whether test mode is on (spec/20 S20.25): off, as on the live site, unless a test says. */
   testMode?: boolean;
   /** The leagues test mode's reset offers (S20.26): none unless a test says. */
   testLeagues?: TestLeagues;
   /** The leagues with bots in (S20.28): none unless a test says. */
   botLeagues?: BotLeagues;
+  /** Keeps the bots still on their way (undefined). */
+  botsLoading?: boolean;
   /** The gameweek test mode last played or ended (S20.50): none unless a test says. */
   testGameweek?: TestGameweek;
   /** The goals waiting for the admin (spec/24 S24.19), read afresh each draw, so a test can change them
@@ -96,10 +95,10 @@ export function fakeAdmin({
   settingsLoading = false,
   gameweekMatches = [],
   moveLog,
-  commissionerAsks = [],
   testMode = false,
   testLeagues = { leagues: [], more: false },
   botLeagues = { leagues: [], more: false },
+  botsLoading = false,
   testGameweek,
   useDubiousGoals = () => [],
   moreDubiousGoals = false,
@@ -126,9 +125,6 @@ export function fakeAdmin({
     useGameweekMatches: vi.fn<AdminSeam["useGameweekMatches"]>(() => gameweekMatches),
     useMatchMoveLog: vi.fn<AdminSeam["useMatchMoveLog"]>(() => moveLog),
     moveMatch: vi.fn<AdminSeam["moveMatch"]>(async () => ({ warnings: [] })),
-    useCommissionerAsks: vi.fn<AdminSeam["useCommissionerAsks"]>(() => ({ asks: commissionerAsks, more: false })),
-    approveAsk: vi.fn<AdminSeam["approveAsk"]>(async () => null),
-    refuseAsk: vi.fn<AdminSeam["refuseAsk"]>(async () => null),
     useTestModeOn: vi.fn<AdminSeam["useTestModeOn"]>(() => testMode),
     setDeadline: vi.fn<AdminSeam["setDeadline"]>(async () => null),
     /** Moves gameweek 14 on to its deadline, unless a test says otherwise. */
@@ -147,7 +143,7 @@ export function fakeAdmin({
     },
     testLeague: {
       seed: vi.fn<TestLeagueSeam["seed"]>(async () => SEEDED_LEAGUE),
-      useBots: vi.fn<TestLeagueSeam["useBots"]>(() => botLeagues),
+      useBots: vi.fn<TestLeagueSeam["useBots"]>(() => (botsLoading ? undefined : botLeagues)),
       signInAs: vi.fn<TestLeagueSeam["signInAs"]>(async () => ({ token: TEST_TOKEN })),
     },
     testGameweek: {

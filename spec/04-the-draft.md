@@ -93,6 +93,10 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   2026, on #1090).
 - Each pick runs on a clock the league sets, from seconds (live) to hours (a slow draft over
   days), and the clock can pause.
+- A draft is slow when its pick time is an hour or more, so the draft room counts the wait to a
+  turn in hours or days ("in about 2 days") rather than in picks, and the commissioner's last-pick
+  line says when that pick was made (Craig, 24 Dec 2026, on #3667:
+  "An hour or more a pick"). `S04.39`
 - The pick clock runs from "shortest 15 seconds longest 24 hours", and a new league's is 90 seconds
   (Craig, 4 Nov 2026, on #1087).
 - Picks in the current draft can be traded in every league, before the draft starts only (Craig,
@@ -142,6 +146,9 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
 - The draft room calls a timeout, a pick whose clock ran out, a missed pick: its Auto-pick panel
   reads "Missed picks 1 of 2", never "Timeouts" (Craig, 24 Dec 2026, on #3344: "Missed picks").
   `S04.37`
+- League settings says missed picks too, to match the draft room: its Draft tab reads "Auto-pick
+  after missed picks" and "Missed picks before auto-pick", never "timeouts" (Craig, 24 Dec 2026, on
+  #3747: "Missed picks"). `S04.38`
 - A league setting says how many timeouts a manager gets before he goes on auto-pick, 2 unless
   the league changes it, or "never": then the clock runs for every pick (Craig, 2 Nov 2026). He can
   take control back himself.

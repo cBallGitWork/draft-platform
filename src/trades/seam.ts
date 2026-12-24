@@ -4,16 +4,18 @@
 import type { Id } from "../../convex/_generated/dataModel";
 import type {
   ClosedOffer,
+  FinishedTrade,
   Reviewer,
   ScreenOffer,
   ScreenTeam,
   TradedPlayer,
   TradesView,
 } from "../../convex/trades/tradeScreen";
+import type { PlayerFigures } from "../../convex/trades/squadFigures";
 import type { TradeToReview } from "../../convex/trades/reviewScreen";
 import type { Change } from "../shared/refusal";
 
-export type { ClosedOffer, Reviewer, ScreenOffer, ScreenTeam, TradedPlayer, TradesView, TradeToReview };
+export type { ClosedOffer, FinishedTrade, PlayerFigures, Reviewer, ScreenOffer, ScreenTeam, TradedPlayer, TradesView, TradeToReview };
 
 /** A draft pick in an offer (#1096): `teamId`'s pick in `round`, whoever holds it now. */
 export type TradePick = { round: number; teamId: Id<"teams"> };
@@ -53,6 +55,8 @@ export type TradeChanges = {
 export type TradesSeam = {
   /** The manager's offers and every team's squad, live (a hook): undefined while they load. */
   useTrades(leagueId: Id<"leagues">): TradesView | undefined;
+  /** What a team's players have scored, live (a hook): undefined while they load, or for no team. */
+  useSquadFigures(leagueId: Id<"leagues">, teamId: Id<"teams"> | null): readonly PlayerFigures[] | undefined;
   /** The trades in review the caller reviews, live (a hook): undefined while they load. A
    *  commissioner with no team asks it too. */
   useReviews(leagueId: Id<"leagues">): TradeToReview[] | undefined;

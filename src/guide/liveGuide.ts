@@ -11,7 +11,10 @@ const NO_HITS = { entries: [], more: false };
  *  the server's own words; any other failure is logged and said plainly. */
 export const liveGuide: GuideSeam = {
   useSections: () => useQuery(api.guide.guide.list, {}),
-  useEntryText: (entry) => useQuery(api.guide.entryTexts.entryText, { entry }),
+  useEntryText: (entry) => {
+    const text = useQuery(api.guide.entryTexts.entryText, entry === null ? "skip" : { entry });
+    return entry === null ? null : text;
+  },
   useTextHits: (term) => {
     const blank = term.trim() === "";
     const hits = useQuery(api.guide.guideSearch.search, blank ? "skip" : { term });
@@ -24,6 +27,7 @@ export const liveGuide: GuideSeam = {
     const removeEntry = useMutation(api.guide.guide.removeEntry);
     const moveEntry = useMutation(api.guide.guide.moveEntry);
     const moveFormationEntry = useMutation(api.guide.guide.moveFormationEntry);
+    const moveFormationBlock = useMutation(api.guide.guide.moveFormationBlock);
     const addSection = useMutation(api.guide.guide.addSection);
     const renameSection = useMutation(api.guide.guide.renameSection);
     const removeSection = useMutation(api.guide.guide.removeSection);
@@ -36,12 +40,13 @@ export const liveGuide: GuideSeam = {
         removeEntry: (entryId) => refusalOf(() => removeEntry({ entryId }), "Removing a Guide entry", changeFailedWords),
         moveEntry: (entryId, sectionId, place) => refusalOf(() => moveEntry({ entryId, sectionId, place }), "Moving a Guide entry", changeFailedWords),
         moveFormationEntry: (formation, place) => refusalOf(() => moveFormationEntry({ formation, place }), "Moving a formation's Guide entry", changeFailedWords),
+        moveFormationBlock: (kind, place) => refusalOf(() => moveFormationBlock({ kind, place }), "Moving the Guide's formation entries", changeFailedWords),
         addSection: (title) => refusalOf(() => addSection({ title }), "Adding a Guide section", changeFailedWords),
         renameSection: (sectionId, title) => refusalOf(() => renameSection({ sectionId, title }), "Renaming a Guide section", changeFailedWords),
         removeSection: (sectionId) => refusalOf(() => removeSection({ sectionId }), "Removing a Guide section", changeFailedWords),
         moveSection: (sectionId, place) => refusalOf(() => moveSection({ sectionId, place }), "Moving a Guide section", changeFailedWords),
       }),
-      [editEntry, editFormationEntry, addEntry, removeEntry, moveEntry, moveFormationEntry, addSection, renameSection, removeSection, moveSection],
+      [editEntry, editFormationEntry, addEntry, removeEntry, moveEntry, moveFormationEntry, moveFormationBlock, addSection, renameSection, removeSection, moveSection],
     );
   },
 };

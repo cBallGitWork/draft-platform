@@ -1,6 +1,5 @@
 // The commissioner's gameweeks (#74, #2267; spec/13, Gameweeks): the Commissioner section's first
-// tab (S12.18), built to docs/design/approved/commissioner-gameweeks; still reached from "Your
-// leagues" by whoever runs the league. A tick for each gameweek not begun, what it says when a tick
+// tab (S12.18), built to docs/design/approved/commissioner-gameweeks. A tick for each gameweek not begun, what it says when a tick
 // is refused, and This season beside them.
 
 import { act, screen, within } from "@testing-library/react";
@@ -10,10 +9,8 @@ import { PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { COMMISSIONER_INVITES_PATH, COMMISSIONER_PATH, COMMISSIONER_SETTINGS_PATH, COMMISSIONER_SQUADS_PATH, HOME_PATH } from "../../../src/frame/menu";
 import { commissionerMenuWords, sectionTabsLabel } from "../../../src/frame/words";
-import { LEAGUES_PATH } from "../../../src/leagues/paths";
-import { adminSeeing, coCommissioned, commissioner, league, managerIn, openApp, panel, withNoPart, yourLeaguesHeading } from "../../support/src/shell.harness";
+import { coCommissioned, commissioner, league, managerIn, openApp, panel } from "../../support/src/shell.harness";
 import { BEGUN, SCORING_START, season } from "../../support/src/gameweeks.harness";
-import { gameweeksPath } from "../../../src/gameweeks/paths";
 import {
   begunWords,
   playedWords,
@@ -28,7 +25,6 @@ import {
 import { expectColumnHeads } from "../../support/src/columnHeads";
 import { countdownWords, gameweekShort, gameweekWords, whenWords } from "../../../src/shared/when/words";
 
-const PAGE = gameweeksPath(league.leagueId);
 const REFUSAL = "Gameweek 17 has begun, so it can't be ticked or unticked.";
 const STILL_TO_COME = PL_GAMEWEEKS - BEGUN;
 
@@ -86,26 +82,6 @@ describe("the Commissioner section (S12.18)", () => {
     const app = openApp(COMMISSIONER_PATH, managerIn(league));
     await vi.waitFor(() => expect(app.path()).toBe(HOME_PATH));
     expect(screen.queryByRole("link", { name: commissionerMenuWords.commissioner })).toBeNull();
-    expect(app.gameweeks.useLeagueGameweeks).not.toHaveBeenCalled();
-  });
-});
-
-describe("the gameweeks' own address", () => {
-  it.each([
-    ["the commissioner", commissioner],
-    ["the co-commissioner", managerIn(coCommissioned)],
-    ["the admin, with no part in the league", adminSeeing(withNoPart(league))],
-  ])("%s opens them there, as someone may have saved it", async (_, session) => {
-    const app = openApp(PAGE, session);
-    expect(await screen.findByRole("heading", { level: 1, name: GAMEWEEKS_TITLE })).toBeTruthy();
-    expect(app.path()).toBe(PAGE);
-    expect(app.gameweeks.useLeagueGameweeks).toHaveBeenCalledWith(league.leagueId);
-  });
-
-  it("a manager who doesn't run the league, opening them, is sent back to their leagues", async () => {
-    const app = openApp(PAGE, managerIn(league));
-    expect(await yourLeaguesHeading()).toBeTruthy();
-    expect(app.path()).toBe(LEAGUES_PATH);
     expect(app.gameweeks.useLeagueGameweeks).not.toHaveBeenCalled();
   });
 });
