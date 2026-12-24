@@ -27,5 +27,7 @@ export const ASSIST_RULE = {
   obviousNone: "obviousNone",
   /** Nothing in the commentary gives one, as a flick-on or a real clearance (`S24.7`, `S24.9`). */
   none: "none",
+  /** The admin gave it to another man than the rules did, or to nobody (`S24.16`). */
+  setByAdmin: "setByAdmin",
 } as const;
 export type AssistRule = (typeof ASSIST_RULE)[keyof typeof ASSIST_RULE];

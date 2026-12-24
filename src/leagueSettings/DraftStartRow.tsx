@@ -79,7 +79,12 @@ export type DraftStartEdit = ReturnType<typeof useDraftStartEdit>;
 
 /** The "Starts" row: the date box and Clear while the draft waits; once it has started, words. */
 export function DraftStartRow({ start }: { start: DraftStartEdit }) {
-  return <SettingRow label={draftStartLabel}>{start.view === undefined ? <Loading>{draftStartLoadingWords}</Loading> : <DraftStart start={start} view={start.view} />}</SettingRow>;
+  const waiting = start.view !== undefined && !start.view.started;
+  return (
+    <SettingRow label={draftStartLabel} hint={waiting ? <p id={HINT_ID}>{draftStartHint}</p> : undefined}>
+      {start.view === undefined ? <Loading>{draftStartLoadingWords}</Loading> : <DraftStart start={start} view={start.view} />}
+    </SettingRow>
+  );
 }
 
 function DraftStart({ start, view }: { start: DraftStartEdit; view: NonNullable<DraftStartEdit["view"]> }) {
@@ -107,11 +112,6 @@ function DraftStart({ start, view }: { start: DraftStartEdit; view: NonNullable<
           </>
         )}
       </div>
-      {!view.started && (
-        <p id={HINT_ID} className="text-muted">
-          {draftStartHint}
-        </p>
-      )}
       <Problem problem={start.problem} />
     </>
   );

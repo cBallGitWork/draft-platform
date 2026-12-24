@@ -10,7 +10,6 @@ import { describe, expect, it } from "vitest";
 import type { LeagueSettings } from "../../../convex/rules/leagueSettingsPart";
 import {
   blankDeadlineWords,
-  deadlineHint,
   deadlineLabel,
   doubleGameweekWords,
   formatHint,
@@ -23,7 +22,7 @@ import {
   tieBreaksLabel,
   tieBreakWords,
 } from "../../../src/leagueSettings/words";
-import { descriptionOf, refusalBeside } from "../../support/src/describedBy";
+import { refusalBeside } from "../../support/src/describedBy";
 import { REVISION } from "../../support/src/leagueSettings.harness";
 import { box, fill, FIRST_SETTINGS, openedSettings, radio, save, savedSettings } from "../../support/src/leagueSettingsScreen.harness";
 import { CHANGES_FROM } from "../../support/src/scoring.harness";
@@ -58,10 +57,9 @@ describe("the format and double gameweeks", () => {
 });
 
 describe("the deadline", () => {
-  it("shows the league's minutes, its box described by its hint, and saves a change", async () => {
+  it("shows the league's minutes, and saves a change", async () => {
     const app = await openedSettings();
     expect(box(deadlineLabel).value).toBe(String(FIRST_SETTINGS.deadline.minutesBeforeFirstKickoff));
-    expect(descriptionOf(box(deadlineLabel))).toBe(deadlineHint);
     await fill(deadlineLabel, "90");
     await save();
 

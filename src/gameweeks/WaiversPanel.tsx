@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { Confirm } from "../ui/Confirm";
-import { Panel, Problem } from "../ui/Panel";
+import { PANEL_BODY, Panel, Problem } from "../ui/Panel";
+import { PanelFacts } from "../ui/PanelFacts";
 import { useChange } from "../shared/useChange";
 import { figureWords, noFigureWords } from "../shared/words";
 import { whenWords } from "../shared/when/words";
-import { Facts } from "./Facts";
 import type { LeagueGameweeksView, WaiversNow } from "./seam";
 import { runNowWords, waiversFactWords, waiversPanelTitle } from "./words";
 
@@ -22,14 +22,14 @@ export function WaiversPanel({ waivers, runWaiversNow }: { waivers: WaiversNow; 
 
   return (
     <Panel title={waiversPanelTitle}>
-      <Facts
+      <PanelFacts
         facts={[
           [waiversFactWords.freeAgency, waiversFactWords.freeAgencyStates[waivers.freeAgency]],
           [waiversFactWords.nextRun, waivers.nextRun === null ? noFigureWords : whenWords(waivers.nextRun)],
           [waiversFactWords.claimsDue, <span className="text-figure">{figureWords(waivers.claimsDue)}</span>],
         ]}
       />
-      <div className="flex flex-col items-start gap-2 px-3 py-2">
+      <div className={`${PANEL_BODY} rule-controls items-start`}>
         <Problem problem={problem} />
         {confirming && !locked ? (
           <Confirm

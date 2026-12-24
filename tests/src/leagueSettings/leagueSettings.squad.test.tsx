@@ -7,18 +7,16 @@ import { describe, expect, it } from "vitest";
 import { AREAS } from "../../../convex/lineup/pitch";
 import {
   areaMinimumLabel,
-  areaMinimumsHint,
+  areaLimitsHint,
   blankAreaMinimumWords,
   blankClubMaximumWords,
   blankFewestStartingWords,
   blankGamesWords,
   blankMostStartingWords,
   blankSquadMaximumWords,
-  clubMaximumHint,
   clubMaximumLabel,
   clubMaximumWords,
   fewestStartingLabel,
-  gamesHint,
   gamesLabel,
   mostStartingLabel,
   noMaximumWords,
@@ -26,9 +24,9 @@ import {
   savedWords,
   squadMaximumHint,
   squadMaximumLabel,
-  startingLimitsHint,
 } from "../../../src/leagueSettings/words";
-import { notSavedWords } from "../../../src/rules/words";
+import { appliesFromWords, notSavedWords } from "../../../src/rules/words";
+import { gameweekWords } from "../../../src/shared/when/words";
 import { REVISION } from "../../support/src/leagueSettings.harness";
 import { box, fill, FIRST_SETTINGS, openedOn, openedSettings, openTab, save, savedSettings } from "../../support/src/leagueSettingsScreen.harness";
 import { CHANGES_FROM } from "../../support/src/scoring.harness";
@@ -152,23 +150,17 @@ describe("the squad (#341)", () => {
 
   it("describes each box by its hint for screen readers, after any refusal beside it (#915)", async () => {
     await openedSettings();
-    expect(descriptionOf(box(gamesLabel))).toBe(gamesHint);
     await openTab("squad");
     await userEvent.click(clubTick());
     const hinted: (readonly [label: string, hint: string])[] = [
       [squadMaximumLabel, squadMaximumHint],
-      ...AREAS.flatMap((area) => [
-        [areaMinimumLabel(area), areaMinimumsHint] as const,
-        [fewestStartingLabel(area), startingLimitsHint] as const,
-        [mostStartingLabel(area), startingLimitsHint] as const,
-      ]),
-      [clubMaximumLabel, clubMaximumHint],
+      ...AREAS.map((area) => [areaMinimumLabel(area), areaLimitsHint] as const),
     ];
     for (const [label, hint] of hinted) expect(descriptionOf(box(label))).toBe(hint);
 
     await save();
     await screen.findByRole("alert");
-    expect(descriptionOf(box(clubMaximumLabel))).toBe(`${blankClubMaximumWords} ${clubMaximumHint}`);
+    expect(descriptionOf(box(clubMaximumLabel))).toBe(blankClubMaximumWords);
   });
 
   it("a refusal beside the club maximum goes with its box when the limit is turned off (#645)", async () => {
@@ -201,9 +193,11 @@ describe("the squad (#341)", () => {
     }
   });
 
-  it("S03.11: says new starting limits count from the next deadline, as every rule change does (#3219)", () => {
-    expect(startingLimitsHint).toContain("from the next deadline");
-    expect(startingLimitsHint).not.toContain("next gameweek");
+  it("S03.11: a changed starting limit says, beside Save, the gameweek it applies from (#3219)", async () => {
+    await openedOn("squad");
+    expect(screen.queryByText(appliesFromWords, { exact: false })).toBeNull();
+    await fill(mostStartingLabel("attack"), "3");
+    expect(screen.getByText(appliesFromWords, { exact: false }).parentElement!.textContent).toContain(gameweekWords(CHANGES_FROM));
   });
 
   it("S03.11: saves a lowered most and a raised fewest starting, from the next gameweek", async () => {

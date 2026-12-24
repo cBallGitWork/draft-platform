@@ -2,20 +2,19 @@
 // refused a change is in convex/rules/ (`rulesRefusals`, and leagueRulesCheck.ts's reasons), and
 // reaches the screen as is.
 
-import { DRAFT_FEWEST_TEAMS, PICK_SECONDS_FEWEST, PICK_SECONDS_MOST, TIMEOUTS_FEWEST, TIMEOUTS_MOST } from "../../convex/draft/draftLimits";
+import { DRAFT_FEWEST_TEAMS, PICK_SECONDS_FEWEST, PICK_SECONDS_MOST } from "../../convex/draft/draftLimits";
 import type { UndraftedGoTo } from "../../convex/draft/draftRules";
-import { FIRST_GAMEWEEK } from "../../convex/gameweeks/usedGameweeks";
-import { GAMES_FEWEST, MAX_PER_CLUB_FEWEST, MOST_IN_SQUAD } from "../../convex/leagues/leagueLimits";
-import { STARTER_COUNT } from "../../convex/lineup/lineup";
+import { MOST_IN_SQUAD } from "../../convex/leagues/leagueLimits";
 import type { Area } from "../../convex/lineup/pitch";
 import type { LeagueRules, TradeReview, WEEKDAYS } from "../../convex/rules/leagueRulesShape";
 import type { DoubleGameweekRule } from "../../convex/scoring/values";
-import { screenMoment, twelveHourWords } from "../../convex/shared/moments";
+import { capitalised, screenMoment, twelveHourWords } from "../../convex/shared/moments";
 import { hoursWords } from "../../convex/shared/time";
 import type { TieBreak } from "../../convex/table/standings";
 import { REVIEW_MS } from "../../convex/trades/tradeLimits";
 import { WAIVER_MS } from "../../convex/waivers/waiverLimits";
 import { noNumberWords, savedFromWords } from "../rules/words";
+import { afterLastMatchWords } from "../shared/when/words";
 import { AREA_WORDS, atMostWords, BID_ORDER_TITLE, commissionerVetoWords, failedWords, inReviewWords, leagueVoteWords, menuWords, notSetWords, pointsAgainstWords, pointsForWords } from "../shared/words";
 import { inUnit, type PickClockUnit } from "./pickClock";
 
@@ -27,9 +26,6 @@ export const loadingWords = "Loading the league settings…";
 export const fixturesTitle = "Fixtures";
 export const gamesLabel = "Games a gameweek";
 export const gamesUnit = "head-to-heads per team";
-export const gamesHint = `A whole number, ${GAMES_FEWEST} or more. With fewer other teams than that, each team plays every other once a gameweek.`;
-/** Craig, 22 Oct 2026 (#266): "games played in past are done". */
-export const redrawWords = "Saving redraws the head-to-heads from the gameweek it applies from. Gameweeks already played keep theirs.";
 export const blankGamesWords = noNumberWords(gamesLabel);
 /** The format (spec/03, S03.1): its lock, and why, is said again by the server's refusal. */
 export const formatLabel = "Format";
@@ -41,7 +37,6 @@ export const doubleGameweekWords: Record<DoubleGameweekRule, string> = { bothMat
 /** The deadline (spec/03, S03.3). */
 export const deadlineLabel = "Deadline";
 export const deadlineUnit = "minutes before the gameweek's first kick-off";
-export const deadlineHint = "A whole number, 0 or more.";
 export const blankDeadlineWords = noNumberWords(deadlineLabel);
 
 /** The table's tie-breaks, whose order the commissioner changes (spec/03, S03.2). */
@@ -54,7 +49,9 @@ export const playOffLegsLabel = "Play-off legs";
 
 export const squadTitle = "Squad";
 export const squadMaximumLabel = "Most players in a squad";
-export const squadMaximumHint = `A whole number from ${STARTER_COUNT} to ${MOST_IN_SQUAD} (a Premier League squad), and not below the squad's minimum size.`;
+/** The same box's row, the approved picture's short label. */
+export const squadMaximumRowLabel = "Most players";
+export const squadMaximumHint = `Sets the draft's rounds. ${MOST_IN_SQUAD} at most.`;
 /** Why the draft can't start without a squad size limit (Craig, 5 Nov 2026, on #1088: "Can't start
  *  without a max"). */
 export const noSquadSizeWords = "The draft can't start without a squad size limit. It has one round for each squad place.";
@@ -67,10 +64,7 @@ export const areaLimitsColumns = { squad: "In the squad", fewestStarting: "Fewes
 export const areaMinimumLabel = (area: Area) => `${AREA_WORDS[area]}, fewest in the squad`;
 export const fewestStartingLabel = (area: Area) => `${AREA_WORDS[area]}, fewest starting`;
 export const mostStartingLabel = (area: Area) => `${AREA_WORDS[area]}, most starting`;
-export const areaMinimumsHint = "In the squad: whole numbers, 0 for none. Together they can't be more than the most players in a squad. A player who plays two areas counts in one, whichever helps the squad.";
-/** S03.11 and Craig's answer on #2788 (2 Dec 2026): a saved line-up outside new limits is flagged
- *  and its manager fixes it before the deadline. */
-export const startingLimitsHint = `Starting: whole numbers. The fewest can't be more than the most, and the most can't be more than ${STARTER_COUNT}. Every formation preset must fit inside them. A change counts from the next deadline. A saved line-up outside the new limits is flagged for its manager to fix before then.`;
+export const areaLimitsHint = "A player who plays two areas counts in one, whichever helps.";
 /** S05.65: a most starting of 11 is no limit at all, said beside its box. */
 export const noMaximumWords = "no max";
 export const blankAreaMinimumWords = (area: Area) => noNumberWords(areaMinimumLabel(area), "put 0");
@@ -83,7 +77,6 @@ export const clubMaximumWords = "A limit on players from one club";
 /** spec/03's carry-over, which no rule holds yet: a placeholder in its place (the approved picture). */
 export const carryOverLabel = "Carry-over";
 export const clubMaximumLabel = "Most players from one club";
-export const clubMaximumHint = `A whole number, ${MAX_PER_CLUB_FEWEST} or more.`;
 export const blankClubMaximumWords = noNumberWords(clubMaximumLabel, "turn the limit off");
 
 export const draftTitle = "Draft";
@@ -105,7 +98,7 @@ export const draftStartFailedWords = failedWords(unchangedDraftStartOutcome);
 export const pickClockLabel = "Time for each pick";
 export const pickClockUnitLabel = "Time for each pick, in";
 export const pickClockUnitWords: Record<PickClockUnit, string> = { seconds: "Seconds", minutes: "Minutes", hours: "Hours" };
-export const pickClockHint = `From ${PICK_SECONDS_FEWEST} seconds to ${inUnit(PICK_SECONDS_MOST, "hours")} hours.`;
+export const pickClockHint = `${PICK_SECONDS_FEWEST} seconds to ${inUnit(PICK_SECONDS_MOST, "hours")} hours. Fixed while the draft runs, unless it's paused.`;
 export const blankPickClockWords = noNumberWords(pickClockLabel);
 /** The Draft tab's row for auto-pick, the approved picture's short label. */
 export const autoPickLabel = "Auto-pick"; // literal-ok: the settings row's label; the draft room's AUTO_PICK_TITLE is another feature's, which featureImports keeps out
@@ -115,7 +108,7 @@ export const autoPickAfterWords = "After";
 export const timeoutsUnitWords = "timeouts";
 export const timeoutsLabel = "Timeouts before auto-pick";
 /** spec/04, Auto-pick. */
-export const timeoutsHint = `A whole number, ${TIMEOUTS_FEWEST} to ${TIMEOUTS_MOST}. When a clock runs out, the pick is made for the manager and counts as a timeout. A manager on auto-pick can take control back himself.`;
+export const timeoutsHint = "A clock that runs out counts as a timeout. Auto-pick takes from his queue, then the ranking.";
 export const neverAutoPickWords = "Never: the clock runs for every pick.";
 export const blankTimeoutsWords = noNumberWords(timeoutsLabel, "turn auto-pick after timeouts off");
 /** "Waivers", not the Glossary's "released", as League settings keeps the rule's name (Craig, 18 Nov
@@ -133,16 +126,19 @@ export const tradeReviewWords: Record<TradeReview, string> = {
   veto: commissionerVetoWords,
   vote: leagueVoteWords,
 };
-/** spec/08, Trades, and Craig's answers on #383 (31 Oct and 6 Nov 2026). */
-export const tradeReviewHint =
-  `With no review, an accepted trade goes through at once. A review lasts ${hoursWords(REVIEW_MS)}. With a veto, a trade the commissioner is in goes to the co-commissioner, or to a vote if there isn't one. With a vote, it's blocked only if most managers still playing vote against it.`;
+/** What the chosen review does (the approved picture; spec/08, Trades, and Craig's answers on #383,
+ *  31 Oct and 6 Nov 2026). */
+export const tradeReviewHints: Record<TradeReview, string> = {
+  none: "An accepted trade goes through at once.",
+  veto: `The commissioner has ${hoursWords(REVIEW_MS)} to stop it. A trade the commissioner is in goes to the co-commissioner, or to a vote if there isn't one.`,
+  vote: `The other managers have ${hoursWords(REVIEW_MS)}. It's blocked only if most managers still playing vote against it.`,
+};
 export const tradeDeadlineWords = "A trade deadline";
 /** The Trade deadline line as 1440-trades.png has it: a tick, "No trades after", the gameweek. */
 export const tradeDeadlineAfterWords = "No trades after";
 export const tradeDeadlineLabel = "No trades after gameweek";
-/** Craig, 6 Nov 2026, on #383; the season's last gameweek is however many it has (#1618). */
-export const tradeDeadlineHint = (seasonGameweeks: number) =>
-  `A gameweek, ${FIRST_GAMEWEEK} to ${seasonGameweeks}. Trades stop after its last match. Open offers close, and a trade already in review still finishes.`;
+/** Craig, 6 Nov 2026, on #383. */
+export const tradeDeadlineHint = (gameweek: number) => `${capitalised(afterLastMatchWords(gameweek))}, open offers close. A trade already in review still finishes.`;
 export const blankTradeDeadlineWords = "The trade deadline has no gameweek. Choose one, or turn the deadline off, then save.";
 
 /** How waivers run (spec/03, spec/08; #1200, the waivers picture's Waivers tab). The tab keeps
@@ -208,7 +204,6 @@ export const savedWords = (gameweek: number) => savedFromWords("The new settings
  *  saved at once, apart from the settings' Save, as it isn't one of the league's rules rows. */
 export const scoringStartLabel = "Scoring starts in";
 export const scoringStartHint = "Earlier gameweeks score nothing and have no head-to-heads.";
-export const savesAtOnceWords = "A change saves at once.";
 /** The picker's choice while none is set. */
 export const noScoringStartWords = notSetWords;
 export const noScoringStartHint = "Not set. Every ticked gameweek scores until the draft ends, which sets it to the next gameweek.";

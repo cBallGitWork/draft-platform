@@ -1,8 +1,10 @@
 import { useRouterState } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { AREAS } from "../../convex/lineup/pitch";
 import type { LeagueSettings } from "../../convex/rules/leagueSettingsPart";
+import { COMMISSIONER_PATH } from "../frame/menu";
+import { gameweeksPath } from "../gameweeks/paths";
 import { BackToLeagues } from "../leagues/LeagueLinks";
 import { Loading, PAGE_STACK, PageSection, Panel, PanelNote } from "../ui/Panel";
 import { PlateTabs } from "../ui/PlateTabs";
@@ -58,17 +60,20 @@ import {
  *  how trades do (spec/08; #383), and the commissioner's draft order, which saves at once. The way
  *  back to Your leagues sits beside the league's name, as on the league's other runner pages (#2348).
  *  `inSection` under the Commissioner section's title plate, which names the league, so its tabs are
- *  a row of their own (docs/design/approved/settings/1440-commissioner.png). */
+ *  a row of their own, its Edit › opens the section's Gameweeks, and `foot` (Delete league) ends
+ *  the right-hand column (docs/design/approved/settings/1440-commissioner.png). */
 export function SettingsPage({
   league,
   seam,
   inCurrentLeague,
   inSection = false,
+  foot,
 }: {
   league: LeagueSummary;
   seam: LeagueSettingsSeam;
   inCurrentLeague: boolean;
   inSection?: boolean;
+  foot?: ReactNode;
 }) {
   // The settings are asked again each minute (liveSettings.ts), and the next minute's load mustn't
   // unmount the editor and throw its unsaved edits away; another league's loads afresh.
@@ -78,10 +83,23 @@ export function SettingsPage({
   const [tab, choose] = useState<SettingsTab>(hash === SETTINGS_DRAFT_HASH ? "draft" : "fixtures");
   const tabs = { label: settingsTabsLabel, tabs: SETTINGS_TABS, words: settingsTabWords, chosen: tab, choose };
   const body =
-    view === undefined ? <Loading>{loadingWords}</Loading> : <Editor league={league} seam={seam} view={view} tab={tab} choose={choose} inCurrentLeague={inCurrentLeague} />;
+    view === undefined ? (
+      <Loading>{loadingWords}</Loading>
+    ) : (
+      <Editor
+        league={league}
+        seam={seam}
+        view={view}
+        tab={tab}
+        choose={choose}
+        inCurrentLeague={inCurrentLeague}
+        gameweeks={inSection ? COMMISSIONER_PATH : gameweeksPath(league.leagueId)}
+        foot={foot}
+      />
+    );
   if (inSection) {
     return (
-      <div className={PAGE_STACK}>
+      <div className={`${PAGE_STACK} rule-controls`}>
         <SectionTabButtons {...tabs} />
         {body}
       </div>
@@ -104,7 +122,7 @@ export function SettingsPage({
 }
 
 /** The chosen tab's settings, its panels on the left and what they lead to on the right (the
- *  approved pictures), and the bar that saves them at the end of each tab but Draft order, whose
+ *  approved pictures), and the bar that saves them the last row of each tab but Draft order, whose
  *  moves save at once; the right-hand widgets are SettingsWidgets.tsx's. Edits are kept as the tabs switch, and one Save sends them all
  *  (rulesEdits.ts says how the draft follows the latest settings, and what a save over someone
  *  else's does). A save refused for a box left without a number says so beside that box, the
@@ -116,6 +134,8 @@ function Editor({
   tab,
   choose,
   inCurrentLeague,
+  gameweeks,
+  foot,
 }: {
   league: LeagueSummary;
   seam: LeagueSettingsSeam;
@@ -123,40 +143,39 @@ function Editor({
   tab: SettingsTab;
   choose: (tab: SettingsTab) => void;
   inCurrentLeague: boolean;
+  /** Where the Gameweeks widget's Edit › goes. */
+  gameweeks: string;
+  foot: ReactNode;
 }) {
   const rulesEdits = useRulesEdits(view, (settings, revision) => seam.save(league.leagueId, settings, revision), blankRefusal);
   const { draft, edit } = rulesEdits;
   const start = useDraftStartEdit(league.leagueId, seam);
-  const bar = withDraftStart(rulesEdits, start);
+  const edits = withDraftStart(rulesEdits, start);
   // A manager who doesn't run the league reads every setting with nothing to edit, its controls
   // muted (S03.12; Craig, 10 Dec 2026, on #3149).
   const editable = league.powers.runs;
+  const bar = editable && <SaveBar draft={edits} notSaved savedWords={savedWords} savedNote={start.saved && edits.unchanged ? draftStartSavedWords : null} />;
   return (
     <div ref={rulesEdits.area} className="grid items-start gap-2 lg:grid-cols-table">
-      <fieldset disabled={!editable} className={`${PAGE_STACK} min-w-0 ${editable ? "" : "read-only-controls"}`}>
+      <fieldset disabled={!editable} className={`${PAGE_STACK} rule-controls min-w-0 ${editable ? "" : "read-only-controls"}`}>
         <BoxRefusalContext value={rulesEdits.boxRefusal}>
-          {tab === "fixtures" && <FixturesPanels league={league} seam={seam} draft={draft} edit={edit} />}
-          {tab === "squad" && <SquadPanel draft={draft} edit={edit} />}
-          {tab === "draft" && <DraftPanel draft={draft.draft} edit={(draftRules) => edit({ ...draft, draft: draftRules })} start={start} />}
-          {tab === "waivers" && <WaiversPanel waivers={draft.waivers} edit={(waivers) => edit({ ...draft, waivers })} />}
-          {tab === "trades" && <TradesPanel trades={draft.trades} seasonGameweeks={view.seasonGameweeks} edit={(trades) => edit({ ...draft, trades })} />}
-          {tab === "draftOrder" ? (
-            <TeamOrderPanel leagueId={league.leagueId} seam={seam} />
-          ) : (
-            editable && <SaveBar draft={bar} notSaved savedWords={savedWords} savedNote={start.saved && bar.unchanged ? draftStartSavedWords : null} />
-          )}
+          {tab === "fixtures" && <FixturesPanels league={league} seam={seam} draft={draft} edit={edit} bar={bar} />}
+          {tab === "squad" && <SquadPanel draft={draft} edit={edit} bar={bar} />}
+          {tab === "draft" && <DraftPanel draft={draft.draft} edit={(draftRules) => edit({ ...draft, draft: draftRules })} start={start} bar={bar} />}
+          {tab === "waivers" && <WaiversPanel waivers={draft.waivers} edit={(waivers) => edit({ ...draft, waivers })} bar={bar} />}
+          {tab === "trades" && <TradesPanel trades={draft.trades} seasonGameweeks={view.seasonGameweeks} edit={(trades) => edit({ ...draft, trades })} bar={bar} />}
+          {tab === "draftOrder" && <TeamOrderPanel leagueId={league.leagueId} seam={seam} />}
         </BoxRefusalContext>
       </fieldset>
-      {tab === "fixtures" && <GameweeksWidget leagueId={league.leagueId} seam={seam} editable={editable} />}
-      {tab === "squad" && <PresetsWidget presetNames={view.presetNames} />}
-      {tab === "trades" && editable && <InReviewWidget leagueId={league.leagueId} seam={seam} inCurrentLeague={inCurrentLeague} />}
-      {tab === "draftOrder" && <RoundTwoWidget leagueId={league.leagueId} seam={seam} />}
-      {tab === "draft" && <DraftWidget leagueId={league.leagueId} seam={seam} inCurrentLeague={inCurrentLeague} openDraftOrder={() => choose("draftOrder")} />}
-      {tab === "waivers" && (
-        <div className={PAGE_STACK}>
-          <WaiverOrderBeside league={league} seam={seam} type={draft.waivers.order === view.part.waivers.order ? undefined : draft.waivers.order} />
-        </div>
-      )}
+      <div className={`${PAGE_STACK} rule-controls`}>
+        {tab === "fixtures" && <GameweeksWidget leagueId={league.leagueId} seam={seam} editable={editable} editPath={gameweeks} />}
+        {tab === "squad" && <PresetsWidget presetNames={view.presetNames} />}
+        {tab === "trades" && editable && <InReviewWidget leagueId={league.leagueId} seam={seam} inCurrentLeague={inCurrentLeague} />}
+        {tab === "draftOrder" && <RoundTwoWidget leagueId={league.leagueId} seam={seam} />}
+        {tab === "draft" && <DraftWidget leagueId={league.leagueId} seam={seam} inCurrentLeague={inCurrentLeague} openDraftOrder={() => choose("draftOrder")} />}
+        {tab === "waivers" && <WaiverOrderBeside league={league} seam={seam} type={draft.waivers.order === view.part.waivers.order ? undefined : draft.waivers.order} />}
+        {foot}
+      </div>
     </div>
   );
 }

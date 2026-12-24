@@ -11,6 +11,7 @@ import { FEEDS, lateAfterSetting } from "../shared/feedSchedule";
 /** A setting on the admin's dashboard form (spec/15). */
 export const platformSettingName = v.union(
   v.literal("statCorrectionWindowMinutes"),
+  v.literal("dubiousGoalsLockHours"),
   v.literal("scoutsPerTeam"),
   v.literal("matchdayHoursBefore"),
   v.literal("matchdayHoursAfter"),

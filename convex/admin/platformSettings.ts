@@ -17,6 +17,7 @@ const NAMES = Object.keys(settingRefusals) as SettingName[];
 
 const platformSettings = v.object({
   statCorrectionWindowMinutes: v.number(),
+  dubiousGoalsLockHours: v.number(),
   scoutsPerTeam: v.number(),
   matchdayHoursBefore: v.number(),
   matchdayHoursAfter: v.number(),
@@ -38,8 +39,8 @@ export const settings = query({
 /** Saves every platform setting from the admin's dashboard; one refused saves none. A lock
  *  already scheduled reads the window again when it fires, and a scout already out stays out. */
 export const save = mutation({
-  // The photos switch optional, so a save sent before it came still works.
-  args: { ...platformSettings.fields, showPlayerPhotos: v.optional(v.boolean()) },
+  // The photos switch and the dubious goals lock optional, so a save sent before each came still works.
+  args: { ...platformSettings.fields, showPlayerPhotos: v.optional(v.boolean()), dubiousGoalsLockHours: v.optional(v.number()) },
   returns: v.null(),
   handler: async (ctx, values) => {
     await adminOf(ctx);
@@ -51,6 +52,17 @@ export const save = mutation({
 /** The stat-correction window in milliseconds: the admin's setting, or the default. */
 export async function statCorrectionWindowMs(ctx: QueryCtx): Promise<number> {
   return (await valueOf(ctx, "statCorrectionWindowMinutes")) * MINUTE_MS;
+}
+
+/** How long after full time a match with a dubious goal waits for the admin, in milliseconds (`S24.22`):
+ *  his setting, or the default. */
+export async function dubiousGoalsLockMs(ctx: QueryCtx): Promise<number> {
+  return (await valueOf(ctx, "dubiousGoalsLockHours")) * HOUR_MS;
+}
+
+/** The longest any match whose men's stats are all in waits after full time to lock, in milliseconds. */
+export async function longestLockWaitMs(ctx: QueryCtx): Promise<number> {
+  return Math.max(await statCorrectionWindowMs(ctx), await dubiousGoalsLockMs(ctx));
 }
 
 /** How many scouts each team has: the admin's setting, or the default. */

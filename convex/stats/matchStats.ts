@@ -2,8 +2,7 @@ import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated/server";
-import { asHeld, isMatchComplete, isWhole, lockTime, statChanges, withCutOffHeld, type PlayerMatchRecord, type StatChange } from "./matchRecords";
-import { statCorrectionWindowMs } from "../admin/platformSettings";
+import { asHeld, isMatchComplete, isWhole, statChanges, withCutOffHeld, type PlayerMatchRecord, type StatChange } from "./matchRecords";
 import { matchStatsState, matchStatsSyncFields, playerMatchRecord } from "../schema";
 import { latestRuns } from "../shared/syncRuns";
 import { afterRunLogged } from "../admin/feedStatuses";
@@ -11,6 +10,7 @@ import { countedStats, moveSeasonTotals, seasonOfMatch, type RecordChange } from
 import { repriceChanged } from "./seasonPointsQueue";
 import { rebuildTotalsIfNoneKept } from "./seasonRebuilds";
 import { playerByCode } from "../shared/players";
+import { closeWaiting, lockAtOf, windowEndsAt } from "./dubiousGoalRows";
 import { askToStoreFinal } from "./gameweekFinals";
 import { isAbandoned, matchRecordsOf, statusOf } from "./matchRecordReads";
 import { readOnce } from "../shared/readOnce";
@@ -50,7 +50,8 @@ export const matchWrites = v.object({
  *  window written and nothing else: no league scores it yet, and season totals, points and stars
  *  are the Premier League's alone (S20.39).
  *  `loading`, a season's load by hand (football/sportmonks/sportmonksReload.ts), says the match is
- *  long over: once whole it locks here, at the moment its window closed and not at the load, and
+ *  long over: once whole it locks here, at the moment its window closed and not at the load, any
+ *  dubious goal of it as the rules picked it, no admin having been there to ask, and
  *  nothing follows from it, no total of a man held moved, no league, star or live score asked for: the
  *  load's end puts the season right in one go. */
 export const upsertMatch = internalMutation({
@@ -94,14 +95,18 @@ export const upsertMatch = internalMutation({
     const firstFound = status === null || loading ? ((await longOverBy(ctx, fixtureCode, readAt)) ?? readAt) : readAt;
     const fullTimeAt = status?.fullTimeAt ?? firstFound;
     const completeAt = complete ? (status?.completeAt ?? firstFound) : undefined;
-    const lockAt = completeAt === undefined ? undefined : lockTime(fullTimeAt, completeAt, await statCorrectionWindowMs(ctx));
-    const locksNow = loading && lockAt !== undefined && lockAt <= readAt;
+    const windowEnds = completeAt === undefined ? undefined : await windowEndsAt(ctx, { fullTimeAt, completeAt });
+    const locksNow = loading && windowEnds !== undefined && windowEnds <= readAt;
     const state: State = locksNow ? "locked" : complete ? "complete" : "provisional";
-    const fields = { fixtureCode, competition, state, fullTimeAt, completeAt, lastReadAt: readAt, ...(locksNow && { lockedAt: lockAt }) };
+    const fields = { fixtureCode, competition, state, fullTimeAt, completeAt, lastReadAt: readAt, ...(locksNow && { lockedAt: windowEnds }) };
     if (status === null) await ctx.db.insert("matchStatsStatus", fields);
     else await ctx.db.patch("matchStatsStatus", status._id, fields);
-    if (lockAt !== undefined && !locksNow && status?.state !== "complete") {
-      await ctx.scheduler.runAt(lockAt, internal.stats.matchStats.lock, { fixtureCode });
+    if (locksNow) await closeWaiting(ctx, fixtureCode);
+    // The lock puts itself off while a dubious goal waits. One complete already has it scheduled, unless
+    // the job was lost or its last such goal has just gone: past its time, it is asked for again (S24.22).
+    if (completeAt !== undefined && windowEnds !== undefined && !locksNow) {
+      const overdue = status?.state === "complete" && (await lockAtOf(ctx, { fixtureCode, fullTimeAt, completeAt })) <= readAt;
+      if (status?.state !== "complete" || overdue) await ctx.scheduler.runAt(windowEnds, internal.stats.matchStats.lock, { fixtureCode });
     }
     const gone = leftOut.filter((row) => row.played !== true);
     const writes = await writeRecords(ctx, { competition, records, held, state, counted, gone, loading });
@@ -113,30 +118,38 @@ export const upsertMatch = internalMutation({
 });
 
 /** Locks a complete match once its window has passed, reading the window again in case the admin
- *  changed it, and, its gameweek's last to lock, asks every league to store the scores it made final;
- *  too early, it reschedules itself. A match provisional again has its lock scheduled anew when it
+ *  changed it or a dubious goal waits for him (`S24.22`), and, its gameweek's last to lock, asks every
+ *  league to store the scores it made final; too early, it reschedules itself. A match provisional again has its lock scheduled anew when it
  *  is next complete, and one already locked stays as it is. */
 export const lock = internalMutation({
   // `now` is passed only by test mode, to lock as if the window had passed (../e2e/matchSteps.ts).
   args: { fixtureCode: v.number(), now: v.optional(v.number()) },
   returns: v.null(),
   handler: async (ctx, { fixtureCode, now = Date.now() }) => {
-    const status = await statusOf(ctx, fixtureCode);
-    if (status?.state !== "complete") return null;
-    if (status.completeAt === undefined) throw new Error(`match ${fixtureCode} is complete with no completeAt`);
-    const lockAt = lockTime(status.fullTimeAt, status.completeAt, await statCorrectionWindowMs(ctx));
-    if (now < lockAt) {
-      await ctx.scheduler.runAt(lockAt, internal.stats.matchStats.lock, { fixtureCode });
-      return null;
-    }
-    await ctx.db.patch("matchStatsStatus", status._id, { state: "locked", lockedAt: Date.now() });
-    for (const row of await matchRecordsOf(ctx, fixtureCode, "its lock")) {
-      await ctx.db.patch("playerMatchStats", row._id, { state: "locked" });
-    }
-    if (inPremierLeague(status)) await askToStoreFinal(ctx, fixtureCode, { onlyIfGameweekFinal: true });
+    const lockAt = await lockIfDue(ctx, fixtureCode, now);
+    if (lockAt !== null) await ctx.scheduler.runAt(lockAt, internal.stats.matchStats.lock, { fixtureCode });
     return null;
   },
 });
+
+/** Locks the match if it is complete and its time has come by `now`, each dubious goal still waiting
+ *  left as the rules picked it (`S24.22`); returns when it locks where that is still to come. One not
+ *  complete, or locked already, is left as it is, so a lock asked for twice happens once. */
+export async function lockIfDue(ctx: MutationCtx, fixtureCode: number, now: number): Promise<number | null> {
+  const status = await statusOf(ctx, fixtureCode);
+  if (status?.state !== "complete") return null;
+  const { fullTimeAt, completeAt } = status;
+  if (completeAt === undefined) throw new Error(`match ${fixtureCode} is complete with no completeAt`);
+  const lockAt = await lockAtOf(ctx, { fixtureCode, fullTimeAt, completeAt });
+  if (now < lockAt) return lockAt;
+  await closeWaiting(ctx, fixtureCode);
+  await ctx.db.patch("matchStatsStatus", status._id, { state: "locked", lockedAt: Date.now() });
+  for (const row of await matchRecordsOf(ctx, fixtureCode, "its lock")) {
+    await ctx.db.patch("playerMatchStats", row._id, { state: "locked" });
+  }
+  if (inPremierLeague(status)) await askToStoreFinal(ctx, fixtureCode, { onlyIfGameweekFinal: true });
+  return null;
+}
 
 /** What a late-stats run records: its row, and the kickoff `due` gave it. */
 export const lateRunFields = { ...matchStatsSyncFields, unseenFrom: v.optional(v.number()) };
@@ -207,7 +220,7 @@ type RowWrite = { competition: number; records: readonly PlayerMatchRecord[]; he
  *  `loading` moves only the totals of a man the site doesn't hold, gone from the league before the
  *  load, say: its end adds up every man held, and he would be short of these matches if he came back.
  *  `changed` names every man inserted or updated. */
-async function writeRecords(
+export async function writeRecords(
   ctx: MutationCtx,
   write: RowWrite & { counted?: HeldRows; gone?: readonly Doc<"playerMatchStats">[]; loading?: boolean },
 ): Promise<{ inserted: number; updated: number; changed: number[] }> {

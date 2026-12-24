@@ -159,7 +159,11 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   read stores the answers on the match's `sportmonksMatches` row as `ruledAssists`, the rules
   named in `sportmonksAssistRule.ts` so the schema needn't import the rules (#2819); each
   adds one to the assister's own count when his match's stats are worked out, unless Sportmonks'
-  count already holds it (S24.15, #3457).
+  count already holds it (S24.15, #3457). A dubious one is a row in `dubiousGoals` while it waits
+  for the admin, and his answer stays there, laid over the rules' pick at every later read
+  (`convex/stats/dubiousGoalRows.ts`, which also says when its match locks, S24.22);
+  `convex/stats/dubiousGoals.ts` lists and settles them, moving the men's own match stats, so every
+  league's points follow (#2812).
 - Match stats (#27): one record per player per match in `playerMatchStats`, keyed on
   Sportmonks' ids (above).
   Late stats (`convex/football/sportmonks/sportmonksLateStats.ts`, #3457) read each match past full

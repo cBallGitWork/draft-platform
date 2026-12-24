@@ -7,6 +7,7 @@ import { commissionerMenuWords } from "../frame/words";
 import { GameweeksRoute } from "../gameweeks/GameweeksRoute";
 import { InvitesPage } from "../joining/InvitesPage";
 import { invitesSearchOf } from "../joining/paths";
+import { DeleteLeaguePanel } from "../leagues/LeagueDeletion";
 import { SettingsPage } from "../leagueSettings/SettingsPage";
 import { SquadsPage } from "../squads/SquadsPage";
 import {
@@ -265,8 +266,8 @@ const commissionerInvitesRoute = createRoute({
 const commissionerSquadsRoute = commissionerPage(COMMISSIONER_SQUADS_PATH, commissionerMenuWords.squads, (league, { squads }) => (
   <SquadsPage league={league} seam={squads} inSection />
 ));
-const commissionerSettingsRoute = commissionerPage(COMMISSIONER_SETTINGS_PATH, commissionerMenuWords.settings, (league, { leagueSettings }) => (
-  <SettingsPage league={league} seam={leagueSettings} inCurrentLeague inSection />
+const commissionerSettingsRoute = commissionerPage(COMMISSIONER_SETTINGS_PATH, commissionerMenuWords.settings, (league, { leagueSettings, leagues }) => (
+  <SettingsPage league={league} seam={leagueSettings} inCurrentLeague inSection foot={<DeleteLeaguePanel league={league} deleteLeague={leagues.deleteLeague} />} />
 ));
 
 export const frameChildren = [

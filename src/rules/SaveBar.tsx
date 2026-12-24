@@ -12,8 +12,9 @@ import { appliesFromWords, discardWords, gameweekWords, loadLatestWords, notSave
  *  `saveLabel` names the save; a save that applies to no gameweek, such as a draft patch's, passes
  *  `appliesFrom` false. `savedNote`, when set, says a save that applies from no gameweek was made,
  *  in place of the unchanged note (League settings' draft start date alone, #1780). The `notSaved`
- *  kind (League settings, docs/design/approved/settings/1440.png) is muted until something
- *  changes, with no note, then says "Not saved" before the gameweek the change applies from.
+ *  kind (League settings, docs/design/approved/settings/1440.png) is its panel's last row, muted
+ *  until something changes, with no note, then says "Not saved" before the gameweek the change
+ *  applies from.
  *  `asked`, when set, is asked before the save is made (the live scoring, which every league takes
  *  at once). */
 export function SaveBar<Part>({
@@ -39,8 +40,8 @@ export function SaveBar<Part>({
   const changed = !draft.unchanged && !draft.overtaken;
   const saveButton = { disabled: draft.unchanged || draft.busy, onClick: () => void draft.saveDraft(), className: draft.unchanged ? "action-idle" : "action" };
   return (
-    <div className="bg-panel">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2">
+    <div className={notSaved ? undefined : "bg-panel"}>
+      <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 px-3 ${notSaved ? "py-3" : "py-2"}`}>
         {notSaved && changed && <span className="text-event">{notSavedWords}</span>}
         {appliesFrom && (!notSaved || changed) && (
           <span>

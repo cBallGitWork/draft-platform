@@ -8,7 +8,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { joinPath } from "../../../convex/joining/joiningShared";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
-import { commissioner, league, managerIn, openApp, yourLeaguesHeading } from "../../support/src/shell.harness";
+import { commissioner, expectSentToLeagues, league, managerIn, openApp } from "../../support/src/shell.harness";
 import { invitesPath } from "../../../src/joining/paths";
 import type { InvitesPageData } from "../../../src/joining/seam";
 import {
@@ -79,15 +79,13 @@ const eve = async () => within(await screen.findByRole("region", { name: "Eve" }
 const forBox = () => screen.getByRole<HTMLSelectElement>("combobox", { name: inviteColumns.team.short });
 
 describe("the invites page", () => {
-  it("is reached from the commissioner's leagues, and not offered to a manager", async () => {
-    const app = openApp("/leagues", commissioner, { joining: { invitesPage: page } });
-    await userEvent.click(await screen.findByRole("link", { name: INVITES_TITLE }));
+  it("opens at its own address, as someone may have saved it, and sends a manager who doesn't run the league to Your leagues", async () => {
+    const app = openPage();
+    expect(await screen.findByRole("heading", { level: 1, name: INVITES_TITLE })).toBeTruthy();
     expect(app.path()).toBe(invitesPath(league.leagueId));
     cleanup();
 
-    openApp("/leagues", managerIn(league));
-    await yourLeaguesHeading();
-    expect(screen.queryByRole("link", { name: INVITES_TITLE })).toBeNull();
+    await expectSentToLeagues(invitesPath(league.leagueId), managerIn(league));
   });
 
   it("shows how each invite stands, and says when invites wait for tomorrow", async () => {
