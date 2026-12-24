@@ -7,6 +7,7 @@ import { PREMIER_LEAGUE } from "../../../../convex/shared/competitions";
 import { HOUR_MS } from "../../../../convex/shared/time";
 import { actingAs } from "../../../support/convex/leagues.harness";
 import { holdRecordedPlStandings, syncRun } from "../../../support/convex/seasonSync.harness";
+import { HULL } from "../../../support/convex/matchStats.harness";
 import { asAdmin } from "../../../support/convex/positionsSync.harness";
 import { expectRefused, freshConvex, type TestConvex } from "../../../support/convex/test.harness";
 import { recordedSeason } from "../../../support/recorded/season.payloads";
@@ -18,14 +19,14 @@ import { clubCodeOfPlTeam, recordedStandings } from "../../../support/recorded/s
 
 const MANAGER = "manager@example.com";
 
-async function table(t: TestConvex) {
+async function shownTable(t: TestConvex) {
   return (await actingAs(t, MANAGER)).query(api.football.competitionTable.standings.ofSeason, {});
 }
 
 /** A row as [position, club code, P, W, D, L, GF, GA, GD, Pts]. */
 type Line = [number, number, number, number, number, number, number, number, number, number];
 async function lines(t: TestConvex): Promise<Line[]> {
-  return (await table(t)).rows.map((row) => [
+  return (await shownTable(t)).rows.map((row) => [
     row.position,
     row.club.code,
     row.played,
@@ -64,7 +65,7 @@ test("S18.2: the Premier League's standings held give the table as it showed the
   ]);
   expect(premierLeagues).toHaveLength(20);
   expect(await lines(t)).toEqual(premierLeagues);
-  const { provisional, liveGameweek } = await table(t);
+  const { provisional, liveGameweek } = await shownTable(t);
   expect({ provisional, liveGameweek }).toEqual({ provisional: false, liveGameweek: null });
 });
 
@@ -72,7 +73,7 @@ test("S18.2: before the competition's first standings are read, the table is emp
   const t = freshConvex();
   await syncRun(t, recordedSeason());
 
-  expect(await table(t)).toEqual({ rows: [], provisional: false, liveGameweek: null });
+  expect(await shownTable(t)).toEqual({ rows: [], provisional: false, liveGameweek: null });
 });
 
 // Small seasons held by hand: three clubs, and their standings as the live tick leaves them.
@@ -101,12 +102,12 @@ test("while a gameweek is live, each club shows its places moved since it began;
     await ctx.db.insert("clubStandings", { ...standing, clubId: 2, position: 2, provisional: true, gameweekStart: { gameweek: 3, position: 1 } });
     await ctx.db.insert("clubStandings", { ...standing, clubId: 3, position: 3, provisional: true, gameweekStart: { gameweek: 2, position: 2 } });
   });
-  const before = await table(t);
+  const before = await shownTable(t);
   expect(before.liveGameweek).toBeNull();
   expect(before.rows.map(({ moved }) => moved)).toEqual([null, null, null]);
 
   await read(t, 0, { state: "live", homeGoals: 3, awayGoals: 0, minutes: 60 }, 3);
-  const live = await table(t);
+  const live = await shownTable(t);
   expect({ liveGameweek: live.liveGameweek, provisional: live.provisional }).toEqual({ liveGameweek: 3, provisional: true });
   expect(live.rows.map(({ club, position, moved }) => [club.code, position, moved])).toEqual([
     [1, 1, 2],
@@ -116,10 +117,10 @@ test("while a gameweek is live, each club shows its places moved since it began;
 
   // Its first match over, its second still to come: the gameweek stays live.
   await read(t, HOUR_MS, { state: "fullTime", homeGoals: 3, awayGoals: 0, minutes: 90 }, 3);
-  expect((await table(t)).liveGameweek).toBe(3);
+  expect((await shownTable(t)).liveGameweek).toBe(3);
 
   await read(t, HOUR_MS, { state: "fullTime", homeGoals: 0, awayGoals: 0, minutes: 90 }, 4);
-  const over = await table(t);
+  const over = await shownTable(t);
   expect(over.liveGameweek).toBeNull();
   expect(over.rows.every(({ moved }) => moved === null)).toBe(true);
 });
@@ -131,8 +132,7 @@ test("while a gameweek is live, each club shows its places moved since it began;
 const setTotal = async (t: TestConvex, clubCode: number, points: number | null) =>
   (await asAdmin(t)).mutation(api.football.competitionTable.clubPointsOverrides.set, { clubCode, points });
 
-/** Hull City, 10th on 10 points in the recorded table. */
-const HULL = 88;
+// Hull City (HULL) are 10th on 10 points in the recorded table.
 
 /** Each row from 10th down as [position, club code, points]. */
 const lowerHalf = async (t: TestConvex) => (await lines(t)).slice(9).map(([position, club, , , , , , , , points]) => [position, club, points]);
