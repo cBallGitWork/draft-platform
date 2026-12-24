@@ -56,6 +56,7 @@ export const untouched = (lineup: Lineup, unfilled: number[] = []) => ({
   unfilled,
   lineup,
   carriedProblems: [],
+  positionless: [],
 });
 
 export const STRIKERS_CELL = { area: "attack", lane: "leftCentre" } as const;

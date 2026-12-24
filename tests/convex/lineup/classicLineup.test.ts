@@ -22,9 +22,9 @@ const FOUR_FOUR_TWO_LINES: [number, Line][] = [
 ];
 
 /** The 4-4-2 with a bench of one player per line given, first to last, every line known. */
-function classic(benchLines: Line[], changed: [number, Line][] = [], lineLimits = lineLimitsOf({})) {
+function classic(benchLines: Line[], changed: [number, Line | null][] = [], lineLimits = lineLimitsOf({})) {
   const lineup: Lineup = { ...fourFourTwo, bench: fourFourTwo.bench.slice(0, benchLines.length) };
-  const lines = new Map<number, Line>([...FOUR_FOUR_TWO_LINES, ...changed, ...lineup.bench.map((code, index): [number, Line] => [code, benchLines[index]])]);
+  const lines = new Map<number, Line | null>([...FOUR_FOUR_TWO_LINES, ...changed, ...lineup.bench.map((code, index): [number, Line] => [code, benchLines[index]])]);
   const mode: LineupMode & ClassicLineup = { classic: true, lines, lineLimits };
   return { lineup, mode };
 }
@@ -124,6 +124,20 @@ describe("a classic league's auto-subs", () => {
     const alone = classic(["CM"]);
     const noneLeft = { ...alone.mode, lines: new Map([...alone.mode.lines, [FIRST, null] as const]) };
     expect(subbedIn({ lineup: alone.lineup, mode: noneLeft }, [LEFT_MIDFIELDER]).unfilled).toEqual([LEFT_MIDFIELDER]);
+  });
+
+  test("S05.71 a starter who lost his line counts as not playing, though he played: the first who keeps the lines valid comes on", () => {
+    const { lineup, mode } = classic(["GK", "FWD"], [[10, null]]);
+    const result = subbedIn({ lineup, mode }, []);
+    expect(result.substitutions.map(({ off, on }) => [off, on])).toEqual([[STRIKER, SECOND]]);
+    expect(result.positionless).toEqual([STRIKER]);
+  });
+
+  test("S05.71 a starter who lost his line, with no one to cover him, leaves his slot unfilled and nothing throws", () => {
+    const { lineup, mode } = classic(["GK"], [[10, null]]);
+    const result = subbedIn({ lineup, mode }, []);
+    expect(result.substitutions).toEqual([]);
+    expect(result.unfilled).toEqual([STRIKER]);
   });
 
   test("S22.23 a bench player whose line the caller never gave throws, even with no sub needed: only null says he has none", () => {

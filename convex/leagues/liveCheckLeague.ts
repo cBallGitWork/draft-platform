@@ -7,7 +7,7 @@ import { pauseForDeletion } from "../draft/draftPause";
 import { draftIsOver, draftOf } from "../draft/draftRow";
 import { afterChoosing } from "../draft/draftTimeouts";
 import { saveGameweekOf } from "../gameweeks/saveGameweek";
-import { standingProblems } from "../lineup/autoSubs";
+import { standingProblems } from "../lineup/standing";
 import { lineupInGameweek } from "../lineup/lineups";
 import { lineupPlayersIn } from "../lineup/lineupPlayers";
 import { recordEvent } from "../mail/letters";

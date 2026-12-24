@@ -166,6 +166,7 @@ export function bySite({ team, formation = "", records, set, doubleGameweek }) {
       cell: { area, lane },
       role: subs.lineup.starters.find(({ playerCode }) => playerCode === on)?.role,
     })),
+    positionless: subs.positionless,
     benchCells: new Map(team.bench.map((code) => [code, ALL_CELLS[0]])),
     team: { instructions: team.instructions, backLine: team.backLine && { formation, scoring: team.backLine } },
   });

@@ -38,6 +38,21 @@ test("S22.23 a bench keeper the deadline kept with no line had none then: given 
   expect(slotOf(game.team, PHILLIPS).autoSub?.kind).not.toBe("off");
 });
 
+test("S05.71 a starting keeper the deadline kept with no line counts as not playing: the bench keeper comes on, and scoring doesn't throw", async () => {
+  const league = await scoresLeague({ classic: true });
+  await league.t.run(async (ctx) => {
+    await setLines(ctx);
+    const row = (await ctx.db.query("playerPositions").collect()).find(({ code }) => code === PHILLIPS)!;
+    await ctx.db.patch("playerPositions", row._id, { line: undefined });
+  });
+  await keepDeadline(league);
+  await fullTimeRecords(league);
+
+  const game = await annsScoredGame(league, GAMEWEEK);
+  expect(slotOf(game.team, PHILLIPS)).toMatchObject({ autoSub: { kind: "off" } });
+  expect(slotOf(game.team, HULL_KEEPER)).toMatchObject({ autoSub: { kind: "on" } });
+});
+
 test("S22.12 with nothing kept at the deadline he is read on his line now, DEF: no bench player keeps GK's one, so the keeper's slot stays empty", async () => {
   const league = await scoresLeague({ classic: true });
   await benchKeeperMovedToDefence(league);

@@ -5,17 +5,8 @@
 
 import type { Position } from "../positions/positionTables";
 import { hasPosition } from "../positions/lines";
-import {
-  OUT_OF_POSITION,
-  STARTER_COUNT,
-  lineupProblems,
-  type ClassicLineup,
-  type Lineup,
-  type LineupProblem,
-  type Placement,
-  type PlayerPositions,
-  type RulesInMode,
-} from "./lineup";
+import { STARTER_COUNT, type ClassicLineup, type Lineup, type LineupProblem, type Placement, type PlayerPositions, type RulesInMode } from "./lineup";
+import { isWorse, standingProblems } from "./standing";
 import { ALL_CELLS, AREAS, byPitchOrder, cellKey, GOALKEEPER_AREA, heldCell, LANES, playsCell, type Area, type Cell, type Lane } from "./pitch";
 import { roleIn, takesRole } from "./roles";
 import { droppedStarter } from "../stars/bestRole";
@@ -68,6 +59,9 @@ export interface AutoSubs {
   /** What the lineup carried in and still carries: fewer than eleven, or area limits a later rules
    *  change broke. Empty when it may stand, a starter who lost a position aside (spec/06). */
   carriedProblems: LineupProblem[];
+  /** Starters with no position (in classic mode no line): they count as not playing, whatever their
+   *  minutes, so each slot scores only through a sub (`S05.71`). */
+  positionless: PlayerCode[];
 }
 
 /** What a saved lineup can carry into a gameweek (#392): fewer than eleven, and a later rules change
@@ -111,11 +105,15 @@ export function autoSubs(
   if (corrupt.length > 0) {
     throw new Error(`Auto-subs can't work round ${corrupt.map((problem) => problem.kind).join(", ")}`);
   }
+  const holdsPosition = (playerCode: PlayerCode) =>
+    hasPosition(mode.classic ? { positions: NO_POSITIONS, line: lineOf(mode.lines, playerCode) } : { positions: positionsOf(weighed, playerCode), line: null }, mode.classic);
+  // A starter who lost his only position (in classic mode his line) counts as not playing (`S05.71`).
+  const positionless = lineup.starters.map(({ playerCode }) => playerCode).filter((playerCode) => !holdsPosition(playerCode));
   const playOf = (playerCode: PlayerCode): GameweekPlay => {
     if (departed.has(playerCode)) return "didNotPlay";
     const play = plays.get(playerCode);
     if (play === undefined) throw new Error(`Auto-subs need to know whether player ${playerCode} played`);
-    return play;
+    return positionless.includes(playerCode) ? "didNotPlay" : play;
   };
   // Asked of everyone at once, so a gap in what the caller knows fails every time, not only on
   // the day a sub is needed.
@@ -124,8 +122,7 @@ export function autoSubs(
   const placed = new Set(
     asSaved.bench.filter((playerCode) => {
       playOf(playerCode);
-      const held = mode.classic ? { positions: NO_POSITIONS, line: lineOf(mode.lines, playerCode) } : { positions: positionsOf(weighed, playerCode), line: null };
-      return hasPosition(held, mode.classic);
+      return holdsPosition(playerCode);
     }),
   );
 
@@ -149,7 +146,7 @@ export function autoSubs(
     starters: current.starters.filter(({ playerCode }) => !departed.has(playerCode)),
     bench: current.bench.filter((playerCode) => !departed.has(playerCode)),
   };
-  return { substitutions, unfilled, lineup: stillInSquad, carriedProblems: standingProblems(stillInSquad, positions, rules) };
+  return { substitutions, unfilled, lineup: stillInSquad, carriedProblems: standingProblems(stillInSquad, positions, rules), positionless };
 }
 
 /** Classic mode's (spec/22): the first on the bench, in bench order, who keeps the lineup valid
@@ -242,51 +239,6 @@ const pitchOrder = ({ area, lane }: Cell): [number, number] => [AREAS.indexOf(ar
 function compareInOrder(one: number[], other: number[]): number {
   const differing = one.findIndex((value, index) => value !== other[index]);
   return differing === -1 ? 0 : one[differing] - other[differing];
-}
-
-/** Whether `after` has a problem `before` hadn't, or any further from legal: a limit missed by more
- *  players. */
-function isWorse(after: LineupProblem[], before: LineupProblem[]): boolean {
-  const shortfalls = new Map(before.map((problem) => [problemKey(problem), shortfall(problem)]));
-  return after.some((problem) => shortfall(problem) > (shortfalls.get(problemKey(problem)) ?? 0));
-}
-
-/** The same problem before and after a sub: per area, or line, for a limit. */
-const problemKey = (problem: LineupProblem): string =>
-  "area" in problem ? `${problem.kind}/${problem.area}` : "line" in problem ? `${problem.kind}/${problem.line}` : problem.kind;
-
-/** How many players a problem is from legal. */
-function shortfall(problem: LineupProblem): number {
-  switch (problem.kind) {
-    case "belowMinimum":
-    case "lineBelowMinimum":
-      return problem.minimum - problem.starterCount;
-    case "aboveMaximum":
-    case "lineAboveMaximum":
-      return problem.starterCount - problem.maximum;
-    case "wrongStarterCount":
-      return Math.abs(STARTER_COUNT - problem.starterCount);
-    default:
-      // The rest were thrown or set aside before any sub, and a sub never makes them.
-      throw new Error(`A sub can't be weighed against ${problem.kind}`);
-  }
-}
-
-/** A sweeper or libero short of a back three: standing for auto-subs, never set aside by a save. */
-const NO_BACK_THREE: LineupProblem["kind"] = "noBackThree";
-
-/** The kinds a lineup may stand with: a starter out of position, as a save sets aside, and a back
- *  three a sub left short. */
-const STANDING_KINDS: readonly LineupProblem["kind"][] = [...OUT_OF_POSITION, NO_BACK_THREE];
-
-/** A lineup that may stand, minus a starter outside his areas or on a role his positions no longer
- *  take: one who lost a position after he was placed stays in his slot, on his role, for the
- *  gameweek (spec/06), and lineup.ts reports it alone so a caller can set it aside. A sub is only
- *  ever put where he plays, on a role he takes. A sweeper or libero left with
- *  fewer than three centre-backs by a sub elsewhere keeps his role (roles.ts's roleIn): which roles
- *  a formation offers is the manager's pick, never a reason to refuse a sub. */
-export function standingProblems(lineup: Lineup, positions: PlayerPositions, rules: RulesInMode) {
-  return lineupProblems(lineup, positions, rules).filter((problem) => !STANDING_KINDS.includes(problem.kind));
 }
 
 function positionsOf(positions: PlayerPositions, playerCode: PlayerCode) {
