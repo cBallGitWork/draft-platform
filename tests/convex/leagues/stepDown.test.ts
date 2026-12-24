@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { commissionerSubject, displayNameOf, steppedDownBody } from "../../../convex/mail/letterWords";
+import { coSteppedDownBody, commissionerSubject, steppedDownBody } from "../../../convex/mail/letterWords";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import {
   ADMIN,
@@ -122,7 +122,7 @@ describe("the co-commissioner stepping down", () => {
     expect(await leagueRow(t, leagueId)).not.toHaveProperty("coCommissionerEmail");
     expect(await commissionerNow()).toBe(COMMISSIONER);
     expect((await eventsIn(t, leagueId)).at(-1)).toEqual({ by: CO_COMMISSIONER, kind: "coCommissionerRemoved", email: CO_COMMISSIONER });
-    expect((await lettersTo(t, MANAGERS[0])).map(({ body }) => body)).toContain(`${displayNameOf(CO_COMMISSIONER)} stepped down as co-commissioner.`);
+    expect((await lettersTo(t, MANAGERS[0])).map(({ body }) => body)).toContain(coSteppedDownBody(CO_COMMISSIONER));
   });
 
   test("S25.10 only the co-commissioner can", async () => {
