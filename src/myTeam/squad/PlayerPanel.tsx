@@ -32,6 +32,7 @@ import {
   panelPlateWords,
   panelRows,
   playerCardWords,
+  seasonNoteWords,
   seasonWords,
   setRoleWords,
   signedWords,
@@ -82,7 +83,8 @@ export function SquadPlayerPanel({
           <SquadNumberBox player={player} change={change} save={(number) => numbers.set(leagueId, player.code, number)} />
         </Fact>
         <Fact term={panelRows.points}>
-          <span className="text-muted">{seasonWords}</span> <Figure points={player.seasonPoints} /> <span className="text-muted">{lastWords}</span>{" "}
+          <span className="text-muted">{seasonWords}</span> <Figure points={player.seasonPoints} /> <span className="text-muted">{seasonNoteWords}</span>{" "}
+          <span className="text-muted">{lastWords}</span>{" "}
           <Figure points={player.lastGameweekPoints} />
         </Fact>
         <Fact term={panelRows.form}>
