@@ -9,7 +9,7 @@ import { ColumnHeads } from "../../ui/ColumnHeads";
 import { Loading, Notice, PAGE_STACK, PANEL_BODY, Panel, PanelNote, Problem } from "../../ui/Panel";
 import { subTabClasses } from "../../ui/SectionTabs";
 import { FieldRow, LIST_AND_PANEL } from "../fields";
-import { PickButton, PickRow } from "../PickRow";
+import { PickButton, PickRow } from "../../ui/PickRow";
 import type { AdminSeam, GameweekMatch } from "../seam";
 import { loadingWords } from "../words";
 import {

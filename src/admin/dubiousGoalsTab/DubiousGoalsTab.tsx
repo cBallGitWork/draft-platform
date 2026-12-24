@@ -3,7 +3,7 @@ import { useChange } from "../../shared/useChange";
 import { useNowEachMinute } from "../../shared/useMinute";
 import { ColumnHeads, DESK_ONLY_CELL } from "../../ui/ColumnHeads";
 import { Loading, PAGE_STACK, Panel, PanelNote, Problem, Status } from "../../ui/Panel";
-import { PickButton, PickRow } from "../PickRow";
+import { PickButton, PickRow } from "../../ui/PickRow";
 import type { AdminSeam } from "../seam";
 import { loadingWords, moreAsksWords } from "../words";
 import { GoalPanel } from "./GoalPanel";

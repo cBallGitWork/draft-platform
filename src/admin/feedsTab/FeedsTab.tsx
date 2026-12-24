@@ -5,7 +5,7 @@ import { ColumnHeads, DESK_ONLY_CELL } from "../../ui/ColumnHeads";
 import { Loading, PAGE_STACK, Panel, PANEL_FACT_ROW, PanelNote } from "../../ui/Panel";
 import { Placeholder } from "../../ui/Placeholder";
 import { LIST_AND_PANEL } from "../fields";
-import { PickButton, PickRow } from "../PickRow";
+import { PickButton, PickRow } from "../../ui/PickRow";
 import type { AdminSeam, FeedsReport } from "../seam";
 import { needingYouFirst, needsYou } from "./needsYou";
 import {

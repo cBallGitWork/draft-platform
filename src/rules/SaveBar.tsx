@@ -49,7 +49,9 @@ export function SaveBar<Part>({
           </span>
         )}
         {children}
-        <span className="flex grow flex-wrap justify-end gap-2">
+        {/* A question takes a line of its own under these, so its buttons sit straight in the bar. */}
+        {asked !== undefined && <span className="grow" />}
+        <span className={asked === undefined ? "flex grow flex-wrap justify-end gap-2" : "contents"}>
           {changed && (
             <button type="button" onClick={draft.drop} className="secondary-action">
               {discardWords}
