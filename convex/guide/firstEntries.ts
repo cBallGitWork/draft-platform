@@ -47,10 +47,6 @@ export const FIRST_GUIDE: readonly { section: string; entries: readonly DraftEnt
         text: "When teams are level on points, the tie-breaks split them: Points for, Head-to-head and Points against. Your league sets their order. See [Rules].\n\nA change to the order counts from the next deadline. Places in gameweeks already played stay as they were.",
       },
       {
-        title: "Play-offs",
-        text: "Play-offs are extra games after the season that settle the final places. Your league sets how many teams are in them and how many legs each tie has. See [Rules].",
-      },
-      {
         title: "Getting around",
         text: "The button at the top right always names your next job, such as setting your line-up or answering an offer, and takes you there.\n\nThe Guide link beside Feedback opens this page from anywhere.",
       },

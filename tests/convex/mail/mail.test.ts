@@ -174,7 +174,7 @@ describe("letters about the league's events", () => {
     await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.leagues.setMaxTeams, { leagueId, maxTeams: 6 });
 
     const links = (await (await mailOf(BOB)).letters()).map(({ link }) => link);
-    expect(links).toEqual([null, { to: "settings", leagueId }, { to: "table" }, { to: "table" }, { to: "teamSettings" }]);
+    expect(links).toEqual([null, { to: "settings", leagueId, tab: "fixtures" }, { to: "table" }, { to: "table" }, { to: "teamSettings" }]);
   });
 });
 

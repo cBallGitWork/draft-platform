@@ -579,6 +579,12 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
   (Craig, 23 Dec 2026: "Yes, build it", before the bots play staging's season). It imports nothing of
   `convex/`, which its tests hold it to, so the rules are written in it a second time on purpose: a
   shared module would share its mistakes. It only reads, by hand, never on the site.
+- A run that needs a real Convex server starts its own: `node scripts/throwaway-convex.mjs <command...>`
+  runs the command against Convex's open-source server on that machine, one pinned version with this
+  checkout's `convex/` on it, and deletes it after (S20.17, #2320). A headless build may run `node` but not
+  `docker`, `curl` or a command with a setting in front of it, so a build starts one this way and no other. The
+  downloaded server, not Convex's Docker image: on GitHub's runner it starts in 0.2 seconds against 0.4, and
+  downloads in 2.3 against a 4.3 second pull (24 Dec 2026). The app is on it 4 to 8 seconds later.
 - `convex/table/` keeps its name, because the browser and the scheduler call its functions.
 - Where a screen's feature and its server split their jobs differently, they have different names
   (rule 1 holds for every other feature):

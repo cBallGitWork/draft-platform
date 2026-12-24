@@ -69,7 +69,7 @@ describe("a classic (spec/05; #991)", () => {
     expect(app.myTeam.lineupChanges.save.mock.lastCall![1].instructions).toEqual(KEEGANS.instructions);
     expect(instructionPicker("attacking").value).toBe(KEEGANS.instructions.attacking);
     expect(instructionPicker("defensive").value).toBe(KEEGANS.instructions.defensive);
-    await userEvent.selectOptions(instructionPicker("defensive"), "Get stuck in");
+    await userEvent.selectOptions(instructionPicker("defensive"), "getStuckIn");
     expect(pitchHeading(customWords(KEEGANS.name))).toBeTruthy();
     await pickClassicFormation(KEEGANS.name);
     expect(pitchHeading(KEEGANS.name)).toBeTruthy();

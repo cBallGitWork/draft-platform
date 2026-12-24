@@ -104,7 +104,7 @@ const PREVIEW_SQUAD_RULES = {
  *  the card and this tab tell the same minutes, points and next matches (#2455); the last one has
  *  played nothing yet, and two are flagged. */
 const LAST_GAMEWEEK = previewGameweek - 1;
-const players: TeamSquad["players"] = previewSquad.map(({ playerCode: code, name, clubCode, clubShortName, positions, number }) => {
+const players: TeamSquad["players"] = previewSquad.map(({ playerCode: code, name, clubCode, clubShortName, positions, number, notPlaying }) => {
   const { matches, seasonPoints, pointsIn, form } = previewSeasonOf(code);
   return {
     code,
@@ -113,6 +113,7 @@ const players: TeamSquad["players"] = previewSquad.map(({ playerCode: code, name
     positions,
     club: { code: clubCode, name: clubShortName, shortName: clubShortName },
     gone: false,
+    notPlaying,
     number,
     nextFixtures: nextMatches(clubCode),
     schedule: scheduleOf(clubCode),

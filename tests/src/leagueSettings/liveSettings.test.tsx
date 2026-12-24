@@ -17,6 +17,7 @@ import {
   teamOrderFailedWords,
 } from "../../../src/leagueSettings/words";
 import { handOnFailedWords } from "../../../src/leagueSettings/handOn/words";
+import { stepDownFailedWords } from "../../../src/leagueSettings/stepDown/words";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { RUNNERS } from "../../support/src/leagueSettings.harness";
 import { draftStartRefusals } from "../../../convex/draft/draftStart";
@@ -43,6 +44,7 @@ const convex = vi.hoisted(() => ({
   nameCoCommissioner: vi.fn(),
   nameCommissioner: vi.fn(),
   handOnSetUp: vi.fn(),
+  stepDownAsCoCommissioner: vi.fn(),
 }));
 vi.mock("convex/react", async () =>
   (await import("../../support/src/convexReact.harness")).fakeConvexReact({
@@ -58,6 +60,7 @@ vi.mock("convex/react", async () =>
       "leagues/leagues:nameCoCommissioner": convex.nameCoCommissioner,
       "leagues/leagues:nameCommissioner": convex.nameCommissioner,
       "leagues/leagues:handOnSetUp": convex.handOnSetUp,
+      "leagues/leagues:stepDownAsCoCommissioner": convex.stepDownAsCoCommissioner,
     },
   }),
 );
@@ -243,4 +246,14 @@ test("S01.11: handing on a league with no commissioner calls leagues/leagues:han
   const change = () => seam().handOnSetUp(A_LEAGUE_ID, "lou.b@example.com");
   await refusesInItsOwnWords({ fake: convex.handOnSetUp, change, words: refusals.notSettingUp });
   await failsPlainly({ fake: convex.handOnSetUp, change, doing: "Handing the league on", words: handOnFailedWords });
+});
+
+test("S25.10: the co-commissioner stepping down calls leagues/leagues:stepDownAsCoCommissioner, and resolves with null, the server's refusal, or the failure said plainly", async () => {
+  convex.stepDownAsCoCommissioner.mockResolvedValueOnce(null);
+  expect(await seam().stepDownAsCoCommissioner(A_LEAGUE_ID)).toBeNull();
+  expect(convex.stepDownAsCoCommissioner).toHaveBeenCalledExactlyOnceWith({ leagueId: A_LEAGUE_ID });
+
+  const change = () => seam().stepDownAsCoCommissioner(A_LEAGUE_ID);
+  await refusesInItsOwnWords({ fake: convex.stepDownAsCoCommissioner, change, words: refusals.notCoCommissioner });
+  await failsPlainly({ fake: convex.stepDownAsCoCommissioner, change, doing: "Stepping down", words: stepDownFailedWords });
 });

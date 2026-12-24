@@ -18,3 +18,6 @@ export const instructionShape = v.object({
 
 /** instructions.ts's InstructionPair. */
 export const instructionPairShape = v.object({ attacking: v.string(), defensive: v.string() });
+
+/** instructionsWords.ts's InstructionPoints. */
+export const instructionPointsShape = v.object({ instruction: v.string(), gains: v.array(v.string()), costs: v.array(v.string()) });
