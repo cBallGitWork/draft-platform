@@ -79,7 +79,7 @@ export const flagged = query({
     const byAdmin = await Promise.all([...settings.keys()].filter((code) => !read.has(code)).map((code) => playerByCode(ctx, code)));
     return [...byFeed, ...byAdmin.filter((player) => player !== null)]
       .filter(isCurrent)
-      .map((player) => ({ playerCode: player.code, ...flagFrom(player, availabilityFrom(player, settings.get(player.code) ?? null).availability) }))
+      .map((player) => ({ playerCode: player.code, ...flagFrom(player, availabilityFrom(player, settings.get(player.code) ?? null)) }))
       .filter((flag) => flag.availability !== UNFLAGGED);
   },
 });

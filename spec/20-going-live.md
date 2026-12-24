@@ -41,7 +41,10 @@ Feature 20 of [SPEC.md](../SPEC.md). Only Craig's answers, from `/grill #203 dep
   pass and never while a Premier League match is on; a day it can't, it waits for the next
   (Craig, 16 Nov 2026: "Gate before live", "Once a day"; #1347's release gate). A match is on from
   its kickoff to its full time; a day blocked all day waits for the next clear window (Craig,
-  17 Nov 2026, #2467). `S20.20`
+  17 Nov 2026, #2467). The lead starts the morning's move-up, and tries again that morning only when
+  something changed since the last try: a merge on `main`, or staging rebuilt (Craig, 10 Dec 2026,
+  #2956). When live hasn't moved in 2 days, whatever the reason, the run goes red and Craig is
+  emailed. `S20.20`
 - Nor does it move up on a day when any league's draft is scheduled or still running, or on the
   day of any league's first deadline. It waits quietly for the next morning's move-up, as on a
   match day, and the Today board says why it held (Craig, 10 Dec 2026, #2877). `S20.33`

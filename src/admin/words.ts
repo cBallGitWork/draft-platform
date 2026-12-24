@@ -1,7 +1,7 @@
 // What the admin's dashboard says, in one place for Craig to change in the pull request. Why the
 // server refused a change reaches the screen as is.
 
-import type { Availability } from "../../convex/shared/playerAvailability";
+import type { Availability, SidelineKind } from "../../convex/shared/playerAvailability";
 import { FEEDBACK_TITLE } from "../feedback/words";
 import { confirmDeleteWords } from "../shared/controls/words";
 import { AVAILABILITY_WORDS } from "../shared/words";
@@ -60,10 +60,20 @@ export const availabilityColumns = {
   set: { short: "Set to", long: "Set to" },
 } as const;
 export { AVAILABILITY_WORDS };
-/** The panel's choice: the feed's, or one set by hand. */
+/** The panel's choice: the feed's, or one set by hand, out as injured or suspended (S06.16). */
 export const FEED_CHOICE = "feed";
+export type AvailabilityChoice = typeof FEED_CHOICE | SidelineKind | Exclude<Availability, "out">;
 export const availabilityChoiceLabel = "Availability";
-export const availabilityChoiceWords = (choice: Availability | typeof FEED_CHOICE) => (choice === FEED_CHOICE ? "The feed" : AVAILABILITY_WORDS[choice]);
+const CHOICE_WORDS: Record<AvailabilityChoice, string> = {
+  [FEED_CHOICE]: "The feed",
+  injury: "Injured",
+  suspension: "Suspended",
+  doubtful: AVAILABILITY_WORDS.doubtful,
+  available: AVAILABILITY_WORDS.available,
+};
+export const availabilityChoiceWords = (choice: AvailabilityChoice) => CHOICE_WORDS[choice];
+/** What the admin set him to, in the list of those set by hand: Injured or Suspended for out. */
+export const setToWords = ({ set, setKind }: { set: Availability; setKind: SidelineKind | null }) => (setKind === null ? AVAILABILITY_WORDS[set] : CHOICE_WORDS[setKind]);
 /** What it changes (spec/06, spec/09): our own availability, the same in every league. */
 export const autoTeamReadsWords = "Away mode uses this in every league.";
 /** A player's row button: his name and club, as it shows them (WCAG 2.5.3; S12.14), then what it does. */

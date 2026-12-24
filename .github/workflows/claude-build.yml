@@ -93,7 +93,7 @@ jobs:
         run: '[[ "$ISSUE" =~ ^[0-9]+$ ]] && [[ -z "$PR" || "$PR" =~ ^[0-9]+$ ]] && [[ "$MODE" != fix || -n "$PR" ]]'
       # Nothing builds until setup is finished: the run says what is missing and stops green. That includes the `main`
       # ruleset: without it nothing stops the builder's account pushing to main, so no build starts (a free private
-      # repo is refused rulesets: the read fails, and counts as none). A comment run waits in the concurrency group
+      # repo is refused rulesets, which counts as none; any other failed read warns). A comment run waits in the concurrency group
       # behind any build of the same issue: by the time it starts, that build may have cleared the rules and built, so
       # it goes ahead only while the issue still has open rules.
       # It also reads who wrote the issue, for the prompt's last line: the builder follows an issue's body only when
@@ -111,7 +111,16 @@ jobs:
         run: |
           go=true
           # a refused read prints its error as the answer, so the read's own result is tested, then the count
-          if ! rules=$(gh api "repos/$GH_REPO/rules/branches/$DEFAULT_BRANCH" --jq 'length' 2>/dev/null) || ! [ "$rules" -gt 0 ] 2>/dev/null; then
+          refusal=""
+          if ! rules=$(gh api "repos/$GH_REPO/rules/branches/$DEFAULT_BRANCH" --jq 'length' 2>"$RUNNER_TEMP/rules-refusal"); then
+            rules=0
+            refusal=$(head -n 1 "$RUNNER_TEMP/rules-refusal")
+            # GitHub refuses rulesets to a free private repo: it has none. Any other refusal is a token or a permission
+            # gone wrong, so it warns rather than passing for a project not set up yet (Craig, 17 Nov 2026)
+            if [[ "$refusal" == *"Upgrade to GitHub Pro"* ]]; then refusal=""; fi
+            if [ -n "$refusal" ]; then echo "::warning::Couldn't read $DEFAULT_BRANCH's ruleset ($refusal)."; fi
+          fi
+          if ! [ "$rules" -gt 0 ] 2>/dev/null; then
             # a project whose main can't have a ruleset (a free private repo) may build anyway with "build.unguardedMain"
             # true: then only this run's own guards keep the builder off main (the "Guard main" step), and the run goes
             # red and opens an issue if main moved without a pull request (the "Check main" step)
@@ -120,6 +129,9 @@ jobs:
             if [ "$unguarded" = true ]; then
               echo "::notice::No ruleset on $DEFAULT_BRANCH: building with this run's own guards, as .studio/project.json allows (build.unguardedMain)."
               echo "unguarded=true" >> "$GITHUB_OUTPUT"
+            elif [ -n "$refusal" ]; then
+              echo "::warning::Nothing builds until $DEFAULT_BRANCH's ruleset can be read: check this job's token and permissions, then run the build again."
+              go=false
             else
               echo "::notice::No ruleset on $DEFAULT_BRANCH: nothing would stop the builder's account pushing to it, so nothing builds. Make the \`main\` ruleset first (it needs GitHub Pro on a private repo), or set build.unguardedMain in .studio/project.json."
               go=false

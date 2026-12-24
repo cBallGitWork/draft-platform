@@ -85,7 +85,7 @@ To see the screens without signing in, add `?preview=` to the address: `manager`
 (dev server only, with made-up figures). `npx vite` starts the app alone, without touching Convex,
 and then only the previews work.
 
-`npm run verify` runs the local gate; the [verify skill](../.claude/skills/verify/SKILL.md) lists
+`npm run verify` runs the local gate; the [skills' facts](../.studio/skills.md), under Verify, list
 what it checks and what CI runs besides.
 
 The app is in `src/` and the server in `convex/`, one folder per feature in each. The tests are in
@@ -226,12 +226,24 @@ To play a season through on staging, signed in there as the admin
 
 ## Restoring saved data
 
+The team is on Convex Professional (2 Dec 2026, #2875). Live backs up every day at 08:07 GMT, tables
+only, on its **Backup & Restore** page. The spending caps are on the team's Billing page: the hard one
+switches off every deployment, live too. Staging switches itself off past its own monthly limit, on
+its **Usage Limits** page.
+
 A release that could strand saved data (a table or field removed, or a type narrowed) backs it up
 first (`scripts/release.mjs`); one that only adds tables or fields, or widens a type, doesn't, and
 its log says it strands nothing. The backup's Vercel
 build log says `Backup taken: snapshot <timestamp>`, and Convex keeps it on the production
 deployment's **Backup & Restore** page. If the backup fails the release stops, nothing goes live,
 and the log says why: check that page and Convex's status, then redeploy from Vercel.
+
+To check a backup restores, put live's onto staging, which replaces staging's data (tested 2 Dec 2026):
+
+1. Staging's **Backup & Restore** page: **Backup Now**, so its own data can come back.
+2. **Restore from**: pick Production; on the backup's row menu, **Restore**. Only staging's tables are
+   replaced; its code, environment variables, schedules and files stay.
+3. Check the `leagues` table on staging holds live's leagues, with the same ids.
 
 To undo such a release with its data:
 
@@ -343,6 +355,8 @@ scoring ones refuse while one is):
 | `migrations/firstInstructionsVersion:redrawForSportmonks` | instructions score only what Sportmonks sends | run 24 Dec 2026 |
 | `lineup/highLineDropped:dropHighLine` | Hold a high line goes from every league, and who had it gets a Mail | run 24 Dec 2026 |
 | `migrations/guideEntryTexts:moveTexts` | Guide entries added before their text had its own table move to it | none to move |
+| `leagues/waitingAsksToVotes:everyLeague` | an ask to be commissioner still waiting for the admin becomes a league vote | none waiting |
+| `positions/positionSettingsMove:moveToPlatformSettings` | the positions settings move in with the site's other settings | none to move |
 | `migrations/guideFirstEntries:addFirstEntries` | the Guide's first entries go in, Tactics included | run 24 Dec 2026 |
 
 Live has had none of them checked: its turn is the fresh start's last step. Once both sites have run

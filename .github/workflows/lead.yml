@@ -362,10 +362,16 @@ jobs:
             gh issue view "$1" --json body --jq '.body // ""' | grep -oE 'spec/[0-9]+' | sort -u || true
           }
 
+          # a read as long as its limit may have left some out: say so, never plan on part of a list in silence (#3864)
+          reached_runs_read() { # a JSON list of runs, what they are
+            [ "$(jq length <<<"$1")" -lt "$RUNS_READ" ] || echo "::warning::$RUNS_READ $2 read, the most this step takes: a build past them goes uncounted, and could be started twice"
+          }
+
           # builds in flight, and the issues they hold (run-name "<mode> #N"), picked here from the newest runs, whatever
           # their status: GitHub's list by status runs minutes behind and leaves out a run waiting its turn, so the lead saw
           # "In flight: 0" and built #2776 and #3376 twice (2 and 10 Dec 2026, #2977)
           newest_runs=$(gh run list --workflow claude-build.yml --limit "$RUNS_READ" --json displayTitle,createdAt,status,event)
+          reached_runs_read "$newest_runs" "newest builds"
           running=$(jq -r '.[] | select(.status != "completed") | .displayTitle' <<<"$newest_runs" | grep -E '^(build|fix|rules-only) #[0-9]+$' || true)
           busy_issues=$(grep -oE '[0-9]+$' <<<"$running" | sort -u || true)
           in_flight=$(grep -cE '^(build|fix) #' <<<"$running" || true)
@@ -566,9 +572,11 @@ jobs:
           # #1022, #1095, #1102, #1114 all sat in the queue after merging), so it is swept, not built: the sweep
           # labels it stale, or clear if work is left. Only code PRs (`feat/`, `fix/`, a builder's `wip/`) count: a grill's docs PR names
           # the issues it files, which are not built yet (#1201 turned #1197 into a sweep: #1203)
-          merges=$(gh pr list --state merged --search "merged:>=$(date -u -d "$BUILT_DAYS days ago" +%F)" --limit "$BUILT_READ" --json title,body,headRefName,mergedAt \
-                     --jq '.[] | select(.headRefName | test("^(feat|fix|wip)/")) | .mergedAt as $at
-                           | ((.title | scan("\\(#([0-9]+)\\)")), ((.body // "") | scan("(?m)^\\s*-?\\s*(?:Closes|Fixes|Resolves|Part of|Part [0-9]+ of) #([0-9]+)"))) | "\(.[0]) \($at)"' | sort -u)
+          built=$(gh pr list --state merged --search "merged:>=$(date -u -d "$BUILT_DAYS days ago" +%F)" --limit "$BUILT_READ" --json title,body,headRefName,mergedAt)
+          [ "$(jq length <<<"$built")" -lt "$BUILT_READ" ] \
+            || echo "::warning::$BUILT_READ merged pull requests read, the most this step takes: an issue an older one built could be built again"
+          merges=$(jq -r '.[] | select(.headRefName | test("^(feat|fix|wip)/")) | .mergedAt as $at
+                           | ((.title | scan("\\(#([0-9]+)\\)")), ((.body // "") | scan("(?m)^\\s*-?\\s*(?:Closes|Fixes|Resolves|Part of|Part [0-9]+ of) #([0-9]+)"))) | "\(.[0]) \($at)"' <<<"$built" | sort -u)
           # only the issue a PR closes or is part of, from its title or that line: #1205 named #1199 in passing.
           # An issue the sweep already found work left in (CLEAR_LABEL) is built: swept again it would only be cleared
           # again, every night for BUILT_DAYS days
@@ -577,8 +585,9 @@ jobs:
           # tonight, so an issue whose last part said `Part of #n` closes, or goes on being built, within the hour (#3016
           # was finished on 9 Dec 2026, stayed open as a stopped build, and the 20 issues behind it waited all night, #3143)
           recent=$(date -u -d "$STOPPED_HOURS hours ago" +%FT%TZ)
-          started=$(gh run list --workflow claude-build.yml --event workflow_dispatch --created ">=$recent" --limit "$RUNS_READ" --json displayTitle,createdAt,status \
-                      | jq -c --argjson newest "$newest_runs" '. + [$newest[] | select(.event == "workflow_dispatch")]')  # that list runs behind too
+          started=$(gh run list --workflow claude-build.yml --event workflow_dispatch --created ">=$recent" --limit "$RUNS_READ" --json displayTitle,createdAt,status)
+          reached_runs_read "$started" "builds started in the last $STOPPED_HOURS hours"
+          started=$(jq -c --argjson newest "$newest_runs" '. + [$newest[] | select(.event == "workflow_dispatch")]' <<<"$started")  # that list runs behind too
           last_merge() { awk -v n="$1" '$1 == n && $2 > t { t = $2 } END { print t }' <<<"$merges"; }
           looked_since() { jq -e --arg n "$1" --arg t "$2" 'any(.[]; (.displayTitle | IN("build #\($n)", "rules-only #\($n)")) and .createdAt > $t)' <<<"$started" > /dev/null; }
           ready=$(for row in $ready; do
@@ -769,8 +778,9 @@ jobs:
           echo "No nightly run on $MAIN in $NIGHTLY_GAP_HOURS hours (last: ${last:-none}): starting one."
           [ "$DRY_RUN" = true ] || gh workflow run verify.yml --ref "$MAIN" -f alert=true
       # The morning move to live (S20.20): GitHub's schedule starts promote.yml eight hours late or more, so from
-      # 07:00 to 12:00 London the first pass on main starts it as the timed run, once a London day and only while live
-      # hasn't moved that day; promote.mjs decides whether to move.
+      # 07:00 to 12:00 London the first pass on main starts it as the timed run, only while live hasn't moved that day, and
+      # again only when something changed since the last try: a merge on main, or staging rebuilt (Craig, 10 Dec 2026,
+      # #2956). promote.mjs decides whether to move.
       - name: The morning move to live
         if: always() && (github.ref_name == github.event.repository.default_branch || inputs.dry_run == true)
         env:
@@ -782,12 +792,18 @@ jobs:
           today=$(TZ=Europe/London date +%F)
           moved=$(gh api "repos/$GITHUB_REPOSITORY/activity?ref=refs/heads/release&per_page=1" --jq '.[0].timestamp // ""')
           if [ -n "$moved" ] && [ "$(TZ=Europe/London date -d "$moved" +%F)" = "$today" ]; then echo "Live moved today ($moved): nothing to do."; exit 0; fi
-          # Once a London day: a run that didn't move says why (red when it's a fault), and one email a day is enough. Only
-          # the timed run counts (promote.yml's run-name), not a dry run or one by hand.
-          started=$(gh run list --workflow promote.yml --branch "$MAIN" --event workflow_dispatch --limit 20 --json createdAt,displayTitle \
-                      --jq '.[] | select(.displayTitle == "promote timed") | .createdAt' \
-                      | while read -r at; do TZ=Europe/London date -d "$at" +%F; done | grep -c "^$today$" || true)
-          if [ "$started" -gt 0 ]; then echo "Promote already ran today: the next try is tomorrow morning."; exit 0; fi
+          # The last try: a run that didn't move says why (red when it's a fault), and trying the same thing again only
+          # sends the same email. Only the timed run counts (promote.yml's run-name), not a dry run or one by hand.
+          tried=$(gh run list --workflow promote.yml --branch "$MAIN" --event workflow_dispatch --limit 20 --json createdAt,displayTitle \
+                    --jq '[.[] | select(.displayTitle == "promote timed") | .createdAt] | max // ""')
+          if [ -n "$tried" ] && [ "$(TZ=Europe/London date -d "$tried" +%F)" = "$today" ]; then
+            merged=$(gh api "repos/$GITHUB_REPOSITORY/commits/$MAIN" --jq .commit.committer.date)
+            rebuilt=$(gh api "repos/$GITHUB_REPOSITORY/commits/$MAIN/status" --jq '[.statuses[] | select(.context | startswith("Vercel")) | .updated_at] | max // ""')
+            if [[ ! "$merged" > "$tried" && ! "$rebuilt" > "$tried" ]]; then
+              echo "Promote ran at $tried, and nothing has merged or been rebuilt on staging since: the next try waits for one, or for tomorrow morning."; exit 0
+            fi
+            echo "Main or staging changed since the last try at $tried."
+          fi
           echo "Live hasn't moved today: starting the timed move up."
           [ "$DRY_RUN" = true ] || gh workflow run promote.yml --ref "$MAIN" -f timed=true || echo "::warning::couldn't start promote: the next pass tries again"
       # The tripwire (the env block says what trips it). It runs even when the pass above failed, and on main only, as

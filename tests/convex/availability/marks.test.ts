@@ -3,7 +3,7 @@ import { api } from "../../../convex/_generated/api";
 import { SM_STATE } from "../../../convex/football/feed/sportmonksIds";
 import { heldPlayerByCode } from "../../../convex/football/clubs/players";
 import { clubsPlayingIn, fixtureByCode } from "../../../convex/football/matches/fixtures";
-import { markOf } from "../../../convex/shared/playerAvailability";
+import { flagOf, markOf } from "../../../convex/shared/playerAvailability";
 import { syncWith } from "../../support/convex/seasonSync.harness";
 import { asAdmin } from "../../support/convex/positionsSync.harness";
 import { freshConvex, type TestConvex } from "../../support/convex/test.harness";
@@ -49,6 +49,36 @@ test("S05.57: the admin's setting wins over the feed's, and his out or doubt bea
   expect(await markIn(t, SAKA)).toEqual({ mark: "doubtful", reason: null });
   expect(await markIn(t, HAALAND)).toEqual({ mark: "injured", reason: null });
   expect(await markIn(t, SESSEGNON)).toEqual({ mark: "doubtful", reason: "Suspended - Expected back 7 Nov" });
+});
+
+test("S06.16: the admin's pick gives his mark whatever the feed says, and the feed's reason only where it is for the same thing", async () => {
+  const t = await openingSynced();
+  const admin = await asAdmin(t);
+  await admin.mutation(api.availability.availability.set, { code: SALIBA, availability: "out", sidelineKind: "suspension" });
+  await admin.mutation(api.availability.availability.set, { code: SESSEGNON, availability: "out", sidelineKind: "injury" });
+  await admin.mutation(api.availability.availability.set, { code: HAALAND, availability: "out", sidelineKind: "suspension" });
+  await admin.mutation(api.availability.availability.set, { code: SAKA, availability: "out", sidelineKind: "injury" });
+
+  // Saliba is injured by the feed, Sessegnon suspended: each reads the admin's pick, never the feed's other reason.
+  expect(await markIn(t, SALIBA)).toEqual({ mark: "suspended", reason: null });
+  expect(await markIn(t, SESSEGNON)).toEqual({ mark: "injured", reason: null });
+  expect(await markIn(t, HAALAND)).toEqual({ mark: "suspended", reason: null });
+  expect(await markIn(t, SAKA)).toEqual({ mark: "injured", reason: null });
+  expect(await t.run(async (ctx) => flagOf(ctx, await heldPlayerByCode(ctx, SALIBA, "no Saliba")))).toEqual({ availability: "out", availabilityReason: null });
+
+  await admin.mutation(api.availability.availability.set, { code: SESSEGNON, availability: "out", sidelineKind: "suspension" });
+  expect(await markIn(t, SESSEGNON)).toEqual({ mark: "suspended", reason: "Suspended - Expected back 7 Nov" });
+});
+
+test("S06.16: a man set plain out before the admin could pick reads injured, without a ban's reason", async () => {
+  const t = await openingSynced();
+  await t.run(async (ctx) => {
+    await ctx.db.insert("availabilitySettings", { code: SESSEGNON, availability: "out" });
+    await ctx.db.insert("availabilitySettings", { code: SALIBA, availability: "out" });
+  });
+
+  expect(await markIn(t, SESSEGNON)).toEqual({ mark: "injured", reason: null });
+  expect(await markIn(t, SALIBA)).toEqual({ mark: "injured", reason: "Back injury" });
 });
 
 test("S05.57: a match called off turns his club's men to no game at once", async () => {

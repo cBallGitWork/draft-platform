@@ -27,9 +27,10 @@ import type { AdminData } from "../../support/src/admin.harness";
 import { expectColumnHeads } from "../../support/src/columnHeads";
 import { admin, commissioner, expectSentToLeagues, openApp } from "../../support/src/shell.harness";
 
-const SAKA: AvailabilityRow = { code: 5, name: "Saka", clubShortName: "ARS", positions: ["W"], feed: "doubtful", set: "available" };
-const WATKINS: AvailabilityRow = { code: 8, name: "Watkins", clubShortName: "AVL", positions: ["ST"], feed: "out", set: "doubtful" };
-const ISAK: AvailabilityRow = { code: 9, name: "Isak", clubShortName: "LIV", positions: ["ST"], feed: "available", set: null };
+const SAKA: AvailabilityRow = { code: 5, name: "Saka", clubShortName: "ARS", positions: ["W"], feed: "doubtful", set: "available", setKind: null };
+const WATKINS: AvailabilityRow = { code: 8, name: "Watkins", clubShortName: "AVL", positions: ["ST"], feed: "out", set: "doubtful", setKind: null };
+const ISAK: AvailabilityRow = { code: 9, name: "Isak", clubShortName: "LIV", positions: ["ST"], feed: "available", set: null, setKind: null };
+const TONALI: AvailabilityRow = { code: 6, name: "Tonali", clubShortName: "NEW", positions: ["CM"], feed: "out", set: "out", setKind: "suspension" };
 
 const openAvailability = (data: AdminData = { setByHand: [SAKA, WATKINS], players: [SAKA, WATKINS, ISAK] }) =>
   openApp(ADMIN_AVAILABILITY_PATH, admin, { admin: data });
@@ -69,6 +70,13 @@ describe("set by hand", () => {
     expect(within(watkins).getByText(AVAILABILITY_WORDS.out).className).toContain("text-event");
   });
 
+  it("S06.16: one set out by hand reads Injured or Suspended, as the admin picked, never Out", async () => {
+    openAvailability({ setByHand: [TONALI], players: [TONALI] });
+    const [tonali] = within(within(await panelOf(setByHandTitle)).getByRole("table")).getAllByRole("row").slice(1);
+    expect(tonali.textContent).toBe(`CMTonali NEW${AVAILABILITY_WORDS.out}${availabilityChoiceWords("suspension")}`);
+    expect(keyOf(await panelOf(TONALI.name), "suspension").checked).toBe(true);
+  });
+
   it("says when nobody is set by hand, and opens no panel", async () => {
     openAvailability({ setByHand: [] });
     expect(await screen.findByText(noneSetByHandWords)).toBeTruthy();
@@ -98,8 +106,16 @@ describe("a player's panel", () => {
     const isak = await panelOf(ISAK.name);
     expect(keyOf(isak, FEED_CHOICE).checked).toBe(true);
 
-    await userEvent.click(keyOf(isak, "out"));
-    expect(app.admin.setAvailability).toHaveBeenCalledWith(ISAK.code, "out");
+    await userEvent.click(keyOf(isak, "injury"));
+    expect(app.admin.setAvailability).toHaveBeenCalledWith(ISAK.code, "out", "injury");
+  });
+
+  it("S06.16: marking him out, the admin picks suspended, and doubtful takes no kind", async () => {
+    const app = openAvailability();
+    await userEvent.click(keyOf(await panelOf(SAKA.name), "suspension"));
+    expect(app.admin.setAvailability).toHaveBeenLastCalledWith(SAKA.code, "out", "suspension");
+    await userEvent.click(keyOf(await panelOf(SAKA.name), "doubtful"));
+    expect(app.admin.setAvailability).toHaveBeenLastCalledWith(SAKA.code, "doubtful");
   });
 
   it("The feed gives him back to the feed's", async () => {
@@ -124,7 +140,7 @@ describe("a player's panel", () => {
   it("shows why a change was refused", async () => {
     const app = openAvailability();
     app.admin.setAvailability.mockResolvedValueOnce(refusals.notAdmin);
-    await userEvent.click(keyOf(await panelOf(SAKA.name), "out"));
+    await userEvent.click(keyOf(await panelOf(SAKA.name), "injury"));
     expect((await screen.findByRole("alert")).textContent).toBe(refusals.notAdmin);
   });
 });

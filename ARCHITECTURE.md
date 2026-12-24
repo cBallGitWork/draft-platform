@@ -480,11 +480,12 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
   `scripts/sightings.mjs` checks each find's shape; knip skips both and `spark-secrets.mjs`, whose
   tests are Forge's. A run's accounts are `convex/e2e/spark.ts`'s, behind the test-only setting like
   the seed; its logs are in `.spark/`, which git ignores.
-  Craig's shared skills (`/forge:grill`, `/forge:retro` and the rest) are Forge's `forge` plugin, which
-  `.claude/settings.json` switches on so his sessions on the Mac and the PC get one copy (17 Nov 2026).
-  It follows Forge's `main`, unpinned on purpose: it holds skills only (no hooks, no code), and a
-  pinned copy per project is the drift it replaces. GitHub's runs can't reach the private repo and
-  skip it (tested on sideband, run 44082610565), so builds and reviews use only this repo's files.
+  Craig's shared skills (`grill`, `deepen`, `refactor`, `retro`, `verify`, `wait-what`, `handover`,
+  `regression-pack`) are kit too (forge#83), so cloud runs and builds, which can't reach the private repo,
+  read the same copy as his sessions; what differs here is `.studio/skills.md`. knip skips
+  `scripts/regression-pack.mjs`, whose tests are Forge's: this project has no pack yet, so nothing runs it.
+  The kit's one deny list, `.studio/deny.json`, must sit in `.claude/settings.json`'s, which the kit check
+  enforces (forge#85).
 
 - `src/shared/`: non-visual code every screen uses: the hooks (`useEscapeCloses.ts`: Escape closes a
   panel as its cross does, #2312), refusal handling, the common words.
@@ -680,10 +681,10 @@ meant to land with the first code; the ones still open are tracked in issues, li
 - [x] **Verify gate**: retired as a Stop hook on 2 Nov 2026 (`docs/PLAN.md`); CI runs
       `npm run verify` on every pull request and the `main` ruleset requires it. A `/verify` skill
       runs the local gate and reports the count (epl-draft's;
-      [what it runs](.claude/skills/verify/SKILL.md)). Since 17 Nov 2026 a lighter Stop hook, Forge's
+      [what it runs](.studio/skills.md)). Since 17 Nov 2026 a lighter Stop hook, Forge's
       `quick_check.py`, runs `npm run typecheck && npm run lint` (about 18 seconds, `.studio/project.json`)
-      when a turn changed the work, in sessions and in builds alike, and sends Claude back on a failure;
-      it is not the gate, which stays CI's `npm run verify`.
+      when a turn changed the work, and sends Claude back on a failure. It runs only in sessions, never on
+      GitHub's runners (Craig, 17 Nov 2026: "Only sessions I watch"; #2548). It is not the gate, which stays CI's `npm run verify`.
 - [x] **Line ceiling**: a note when a file passes 250 and 300 lines (epl-draft's
       `.claude/hooks/line_ceiling.sh`, landed as `line_ceiling.py`).
 - [x] **UI rules by path**: `docs/design/plate.md`'s "Never" list in `.claude/rules/` so it loads

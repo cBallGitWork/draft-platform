@@ -43,7 +43,7 @@ value.
 - **Monitoring.** Every timed job and the pipeline ping a Healthchecks check that emails when late or
   failing, with the full ping address set. Errors go to Sentry (or say it is missing). An after-release
   check opens the main screens. Say which failure today would reach nobody.
-- **Spend and quotas.** For each service (Convex free plan, Vercel Pro and its budget pause, GitHub
+- **Spend and quotas.** For each service (Convex Professional and its spending caps, Vercel Pro and its budget pause, GitHub
   Actions minutes, Claude, Resend), what uses it most, roughly how close the month is to the limit, and
   what happens at the limit: stops, pauses or bills. Development polls and test runs count against the
   same plan as live where they share one. Bots on a public site count too.

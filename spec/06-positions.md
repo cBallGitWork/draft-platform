@@ -105,3 +105,5 @@ From `/grill the auto team and fixture edits` (5 Nov 2026).
   news and chance of playing: "ive heard its not great but lets see" (Craig, 9 Nov 2026, on
   #1196). How good it is gets judged in the Sportmonks trial. `S06.5`
 - It comes from the feed, and the admin can set it by hand over the feed (`spec/15`).
+  - Marking a man out by hand, the admin picks injured or suspended, and his mark follows (Craig,
+    24 Dec 2026: "Yes, let me pick"). `S06.16`
