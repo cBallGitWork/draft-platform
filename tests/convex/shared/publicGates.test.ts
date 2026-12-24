@@ -221,6 +221,7 @@ beforeEach(async () => {
       "trades/letterOffer:offer": () => caller.query(api.trades.letterOffer.offer, { letterId: annsLetter._id }),
       "trades/reviewScreen:inLeague": () => caller.query(api.trades.reviewScreen.inLeague, { leagueId }),
       "trades/reviewScreen:toReview": () => caller.query(api.trades.reviewScreen.toReview, { leagueId }),
+      "trades/squadFigures:ofTeam": () => caller.query(api.trades.squadFigures.ofTeam, { leagueId, teamId: rows.otherTeam._id }),
       "trades/tradeScreen:ofMyTeam": () => caller.query(api.trades.tradeScreen.ofMyTeam, { leagueId, hour: now }),
       "waivers/waiverClaims:countMine": () => caller.query(api.waivers.waiverClaims.countMine, { leagueId }),
       "waivers/waiverClaims:pending": () => caller.query(api.waivers.waiverClaims.pending, { leagueId }),

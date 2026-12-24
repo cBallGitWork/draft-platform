@@ -286,6 +286,7 @@ export const gates: Record<string, Gate> = {
   "trades/tradeReview:against": "manager",
   "trades/tradeReview:block": "member",
   "trades/tradeReview:takeBack": "manager",
+  "trades/squadFigures:ofTeam": "member",
   "trades/tradeScreen:ofMyTeam": "manager",
   "waivers/freeAgents:pickUp": "manager",
   "waivers/waiverClaims:changeDrop": "manager",

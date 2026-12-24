@@ -35,7 +35,8 @@ export function PlateTabLink({ path, label, children }: { path: string; label?: 
  *  pictures): one button each, the chosen one pressed. Tabs too many for the phone's width wrap
  *  onto the plate's next line rather than push the page sideways (League settings' six; #1034).
  *  `alone` butts them on a plate with no title (the approved Football picture). A `greyed` tab is
- *  a placeholder for one not built yet: greyed, not pressable, its hover saying what will show. */
+ *  a placeholder for one not built yet: greyed, not pressable, its hover saying what will show. A
+ *  tab's `hovers` text is its hover help (S23.11). */
 export function PlateTabs<Tab extends string>({
   label,
   tabs,
@@ -44,6 +45,7 @@ export function PlateTabs<Tab extends string>({
   choose,
   alone = false,
   greyed = {},
+  hovers = {},
 }: {
   label: string;
   tabs: readonly Tab[];
@@ -52,6 +54,7 @@ export function PlateTabs<Tab extends string>({
   choose: (tab: Tab) => void;
   alone?: boolean;
   greyed?: Partial<Record<Tab, string>>;
+  hovers?: Partial<Record<Tab, string>>;
 }) {
   return (
     <span role="group" aria-label={label} className={alone ? PLATE_TABS_ALONE : PLATE_TABS}>
@@ -62,7 +65,7 @@ export function PlateTabs<Tab extends string>({
           aria-pressed={chosen === tab}
           onClick={() => choose(tab)}
           disabled={greyed[tab] !== undefined}
-          title={greyed[tab]}
+          title={greyed[tab] ?? hovers[tab]}
           className={`${TAB} disabled:text-muted`}
         >
           {words[tab]}

@@ -13,6 +13,8 @@ import { SidePanel } from "./SidePanel";
 import { Vidiprinter } from "./Vidiprinter";
 import { CENTRE_VIEWS, openingView, StatsView, type CentreView } from "./StatsView";
 import { PlateTabs } from "../ui/PlateTabs";
+import { useTermHover } from "../ui/GuideTerm";
+import { TERM_ENTRIES } from "../guide/paths";
 import type { MatchupAsked, MatchupSeam } from "./seam";
 import {
   byeWords,
@@ -129,10 +131,12 @@ function ScoredMatchup({
   // The view opening first follows the gameweek until the manager picks one (S10.15).
   const [view, setView] = useState<CentreView | null>(null);
   const shown = view ?? openingView([team, opponent]);
+  // A tab is a button, so the Live feed's Guide entry is its hover alone (#3196).
+  const feedHover = useTermHover(TERM_ENTRIES.liveFeed);
   const tabs = (
     // Closer to the plate's edge than its title would be, the tabs having room of their own.
     <span className="-ml-3 flex self-stretch">
-      <PlateTabs label={centreViewsLabel} tabs={CENTRE_VIEWS} words={centreViewWords} chosen={shown} choose={setView} alone />
+      <PlateTabs label={centreViewsLabel} tabs={CENTRE_VIEWS} words={centreViewWords} chosen={shown} choose={setView} hovers={{ vidiprinter: feedHover }} alone />
     </span>
   );
   return (

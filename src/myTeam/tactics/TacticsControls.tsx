@@ -2,6 +2,8 @@ import { Choice } from "../../ui/Choice";
 import { NextGlyph } from "../../ui/MoreLink";
 import { Problem, Status } from "../../ui/Panel";
 import { TickBox } from "../../ui/TickBox";
+import { useTermHover } from "../../ui/GuideTerm";
+import { TERM_ENTRIES } from "../../guide/paths";
 import type { OpenTactics } from "./seam";
 import {
   allFormationsWords,
@@ -95,6 +97,8 @@ export function TacticsToolbar({
   standing: string | null;
 }) {
   const keyed = keyedPresets(presets, inUse);
+  // A button, so the Best XI Guide entry is its hover alone (#3196).
+  const quickPickHover = useTermHover(TERM_ENTRIES.bestXi);
   return (
     <div className="bg-panel">
       <div role="toolbar" aria-label={toolbarLabel} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2">
@@ -124,7 +128,7 @@ export function TacticsToolbar({
           <button type="button" aria-disabled={!canUndo} onClick={onUndo} className={canUndo ? TOOLBAR_BUTTON : "action-idle lg:px-3 lg:text-data"}>
             {undoWords}
           </button>
-          <button type="button" onClick={onQuickPick} className={TOOLBAR_BUTTON}>
+          <button type="button" onClick={onQuickPick} title={quickPickHover} className={TOOLBAR_BUTTON}>
             {quickPickWords}
           </button>
         </span>
@@ -154,8 +158,10 @@ function InstructionPicker({ side, offered, picked, onPick }: { side: Side; offe
 /** The desk's switch for the roles' runs, what movement is on its hover; a phone shows just the
  *  tapped player's run (spec/05 Runs). */
 export function RunsSwitch({ shown, onChange }: { shown: boolean; onChange: (shown: boolean) => void }) {
+  // A switch, so the Movement Guide entry is its hover alone (#3196).
+  const hover = useTermHover(TERM_ENTRIES.movement, runsExplained);
   return (
-    <div title={runsExplained} className="-my-1 self-center max-lg:hidden">
+    <div title={hover} className="-my-1 self-center max-lg:hidden">
       <TickBox inTableRow checked={shown} onChange={onChange}>
         {runsWords}
       </TickBox>

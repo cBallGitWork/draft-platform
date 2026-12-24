@@ -4,10 +4,11 @@ import { PRODUCT_NAME } from "../../convex/shared/product";
 import { bidsWord } from "../shared/words";
 
 /** A page whose data couldn't be read (ReadFailed.tsx): its title, the alert strip's words, the
- *  same whatever failed, a refusal too (spec/12), with no guess at the cause, and the button that
- *  reads again (Craig, 31 Oct 2026, #489). */
+ *  same whatever failed, a refusal too (spec/12), saying what failed like a failed save does
+ *  (`failedWords`; Craig, 24 Dec 2026, #3538: "Say what failed"), and the button that reads again
+ *  (Craig, 31 Oct 2026, #489). */
 export const ERROR_PAGE_TITLE = "This page can't be shown";
-export const readFailedWords = "Something went wrong";
+export const readFailedWords = "This page couldn't load. Check your connection and try again.";
 export const retryWords = "Retry";
 
 /** The browser tab's name for a page: the page first, so a row of tabs tells them apart (UI-184). */

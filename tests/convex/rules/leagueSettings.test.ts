@@ -248,9 +248,9 @@ describe("the draft (#1087)", () => {
     ["a pick clock over 24 hours", { pickSeconds: 86_401 }, "The pick clock must be from 15 seconds to 24 hours, in whole seconds, not 86401 seconds."],
     ["a pick clock of 25 hours", { pickSeconds: 90_000 }, "The pick clock must be from 15 seconds to 24 hours, in whole seconds, not 25 hours."],
     ["a fractional pick clock", { pickSeconds: 90.5 }, "The pick clock must be from 15 seconds to 24 hours, in whole seconds, not 90.5 seconds."],
-    ["0 timeouts", { timeoutsBeforeAutoPick: 0 }, "The timeouts before auto-pick must be a whole number from 1 to 15, not 0."],
-    ["16 timeouts", { timeoutsBeforeAutoPick: 16 }, "The timeouts before auto-pick must be a whole number from 1 to 15, not 16."],
-    ["a fractional count of timeouts", { timeoutsBeforeAutoPick: 2.5 }, "The timeouts before auto-pick must be a whole number from 1 to 15, not 2.5."],
+    ["0 missed picks (S04.38)", { timeoutsBeforeAutoPick: 0 }, "The missed picks before auto-pick must be a whole number from 1 to 15, not 0."],
+    ["16 missed picks (S04.38)", { timeoutsBeforeAutoPick: 16 }, "The missed picks before auto-pick must be a whole number from 1 to 15, not 16."],
+    ["a fractional count of missed picks (S04.38)", { timeoutsBeforeAutoPick: 2.5 }, "The missed picks before auto-pick must be a whole number from 1 to 15, not 2.5."],
   ])("refuses %s with the reason, and saves nothing", async (_, setting, reason) => {
     await expectRefused(change({ ...FIRST, draft: { ...DRAFT, ...setting } }), reason);
     expect(await rulesIn(t, leagueId, NEXT)).toEqual(HELD_FIRST_RULES);

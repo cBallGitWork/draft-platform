@@ -8,6 +8,7 @@
 import type { Id } from "../../convex/_generated/dataModel";
 import { DAY_MS, HOUR_MS } from "../../convex/shared/time";
 import type { ListedPlayer } from "../../convex/scouting/playersList";
+import { previewSeasonOf } from "../playerCard/preview";
 import { previewPlayers, previewRivals } from "../scouting/preview";
 import { previewDone, proLeague } from "../shared/preview";
 import { previewIdOf } from "../shared/previewDraw";
@@ -151,6 +152,10 @@ export const previewOfferToYou = view.offers[0]!;
 
 export const previewTrades: TradesSeam = {
   useTrades: () => view,
+  useSquadFigures: (_, teamId) => view.teams.find((each) => each.teamId === teamId)?.players.map(({ code }) => {
+    const { seasonPoints, form } = previewSeasonOf(code);
+    return { code, seasonPoints, form };
+  }),
   useReviews: () => toReview,
   useTradeChanges: () => ({
     offer: previewDone,

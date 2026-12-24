@@ -230,4 +230,9 @@ describe("the sign-in page's privacy note (S02.6)", () => {
     expect(await screen.findByRole("heading", { level: 1, name: FEEDBACK_TITLE })).toBeTruthy();
     expect(app.path()).toBe(FEEDBACK_PATH);
   });
+
+  it("S12.45: a visitor reads who the player photos come from", async () => {
+    openApp(SIGN_IN_PATH, visitor);
+    expect(await screen.findByText(privacyWords.photoCredit)).toBeTruthy();
+  });
 });
