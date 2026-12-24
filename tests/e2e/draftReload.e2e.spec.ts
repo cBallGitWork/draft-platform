@@ -5,7 +5,7 @@
 import { expect, test } from "@playwright/test";
 import { SECOND_MS } from "../../convex/shared/time";
 import { DRAFT_PATH } from "../../src/frame/menu";
-import { draftButton, expectHisPick, expectOnTheClock, secondsLeft, selectFirstPlayer, startedDraft } from "../support/e2eDraft";
+import { expectHisPick, expectOnTheClock, pressDraft, secondsLeft, selectFirstPlayer, startedDraft } from "../support/e2eDraft";
 import { signInByCaughtEmail } from "../support/e2eSignIn";
 
 /** The time left on his clock when he reloads, as the case has it. */
@@ -31,7 +31,7 @@ test("UI-107, S04.21: a reload on the clock with 40s left keeps his pick on the 
   expect(after).toBeGreaterThanOrEqual(before - took - CLOCK_SLACK_SECONDS);
 
   const name = await selectFirstPlayer(page);
-  await draftButton(page, name).click();
+  await pressDraft(page, name);
   await expectOnTheClock(page, 2);
   await page.reload();
   await expectOnTheClock(page, 2);

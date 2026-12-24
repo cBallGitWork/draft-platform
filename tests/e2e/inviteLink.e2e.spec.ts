@@ -9,7 +9,7 @@ import { invitesPath } from "../../src/joining/paths";
 import { joinPath } from "../../convex/joining/joiningShared";
 import { freshPage, newSeed, signInByCaughtEmail } from "../support/e2eSignIn";
 
-test("UI-103 (spec/13 Joining): the invite link copied from Invites opens the join page at /join/<token> for someone signed in who isn't in the league", async ({ page, browser, request, baseURL }) => {
+test("UI-103, S02.1 (spec/13 Joining): the invite link copied from Invites opens the join page at /join/<token> for someone signed in who isn't in the league", async ({ page, browser, request, baseURL }) => {
   test.slow(); // two people sign in, each through a caught email
   const [league, elsewhere] = await Promise.all([newSeed(), newSeed()]);
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);

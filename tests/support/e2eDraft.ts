@@ -2,6 +2,7 @@
 // draft from the draft room, and the room's header read as a manager sees it (src/draft/DraftPage.tsx).
 
 import { expect, type APIRequestContext, type Browser, type Page } from "@playwright/test";
+import { MINUTE_MS, SECOND_MS } from "../../convex/shared/time";
 import { DRAFT_PATH } from "../../src/frame/menu";
 import { clockHead, draftPlayerWords, onTheClockHead, pickOfHead, selectLabel, startNowWords, yourTeamWords } from "../../src/draft/words";
 import { freshPage, newSeed, signInByCaughtEmail, WAIT_MS, type E2ESeed } from "./e2eSignIn";
@@ -36,7 +37,7 @@ export async function expectHisPick(page: Page, pick: number) {
 /** The seconds the header's clock shows the pick on the clock has left. */
 export async function secondsLeft(page: Page): Promise<number> {
   const [minutes, seconds] = (await fact(page, clockHead).innerText()).trim().split(":").map(Number);
-  return minutes * 60 + seconds;
+  return (minutes * MINUTE_MS) / SECOND_MS + seconds;
 }
 
 /** Selects the first player the room lists, and says who. */
@@ -48,5 +49,5 @@ export async function selectFirstPlayer(page: Page): Promise<string> {
   return name;
 }
 
-/** The selected player's Draft button. */
-export const draftButton = (page: Page, name: string) => page.getByRole("button", { name: draftPlayerWords(name) });
+/** Presses Draft on the selected player, `name`. */
+export const pressDraft = (page: Page, name: string) => page.getByRole("button", { name: draftPlayerWords(name) }).click();

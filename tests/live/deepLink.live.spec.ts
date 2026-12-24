@@ -7,7 +7,7 @@ import { expect, test } from "@playwright/test";
 import { MY_TEAM_SQUAD_PATH } from "../../src/frame/menu";
 import { signInWords } from "../../src/signIn/words";
 
-test("UI-109 (spec/20 The domain): /team/squad opened directly and refreshed loads the site, never the host's 404", async ({ page }) => {
+test("UI-109, S20.18 (spec/20 The domain): the after-release check opens /team/squad opened directly and refreshed loads the site, never the host's 404", async ({ page }) => {
   // Signed out, the site moves him on to sign in, so the refresh is the address asked for again.
   for (const open of ["opened", "refreshed"]) {
     const response = await page.goto(MY_TEAM_SQUAD_PATH);

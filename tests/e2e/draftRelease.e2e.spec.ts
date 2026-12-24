@@ -7,7 +7,7 @@ import { expect, test } from "@playwright/test";
 import { SECOND_MS } from "../../convex/shared/time";
 import { DRAFT_PATH } from "../../src/frame/menu";
 import { newVersionWords, reloadWords } from "../../src/shared/words";
-import { draftButton, expectHisPick, expectOnTheClock, secondsLeft, selectFirstPlayer, startedDraft } from "../support/e2eDraft";
+import { expectHisPick, expectOnTheClock, pressDraft, secondsLeft, selectFirstPlayer, startedDraft } from "../support/e2eDraft";
 import { fakeRelease } from "../support/e2eRelease";
 import { signInByCaughtEmail } from "../support/e2eSignIn";
 
@@ -26,7 +26,7 @@ test("UI-139, S12.13: a release mid-draft on his pick shows the bar, Draft sends
   fake.release();
   const bar = page.getByRole("alert").filter({ hasText: newVersionWords });
   await expect(bar).toBeVisible();
-  await draftButton(page, name).click();
+  await pressDraft(page, name);
   await expect(page.getByText(newVersionWords)).toHaveCount(2); // the bar's, and the pick's answer
   expect(fake.mutations()).not.toContain(MAKE_PICK);
   await expectHisPick(page, 1);
@@ -35,7 +35,7 @@ test("UI-139, S12.13: a release mid-draft on his pick shows the bar, Draft sends
   await expectHisPick(page, 1);
   await expect(bar).toHaveCount(0);
   expect(await secondsLeft(page)).toBeGreaterThan(0);
-  await draftButton(page, await selectFirstPlayer(page)).click();
+  await pressDraft(page, await selectFirstPlayer(page));
   await expectOnTheClock(page, 2);
   expect(fake.mutations().filter((call) => call === MAKE_PICK)).toHaveLength(1);
 });
