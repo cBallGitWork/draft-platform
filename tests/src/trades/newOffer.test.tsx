@@ -21,6 +21,7 @@ import {
   pickWords,
   viaWords,
   sendOfferWords,
+  youAreAwayWords,
   squadTableLabel,
   tickLabel,
   YOUR_OFFER_TITLE,
@@ -214,6 +215,15 @@ describe("a new offer", () => {
     app.trades.showView({ ...quietTrades, shut: "tradeDeadline" });
     expect(send.disabled).toBe(true);
     expect(send.className).toBe("action-idle");
+  });
+
+  it("says he can't trade while his own team is on the auto team, with Send offer idle", async () => {
+    const [mine, theirs] = quietTrades.teams;
+    openNewOffer({ view: { ...quietTrades, teams: [{ ...mine, onAutoTeam: true }, theirs] } });
+    await tick("Team 1", SAKA.name);
+    await tick("Team 2", PALMER.name);
+    expect(screen.getByText(youAreAwayWords)).toBeTruthy();
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: sendOfferWords }).disabled).toBe(true);
   });
 
   it("says no other team can trade when every one is on the auto team", async () => {

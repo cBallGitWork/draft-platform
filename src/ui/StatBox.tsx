@@ -1,3 +1,4 @@
+import { HELD_STATS } from "../../convex/football/sportmonks/sportmonksPlayerStats";
 import { STAT_CATALOGUE, type CatalogueStat } from "../../convex/scoring/statCatalogueList";
 import { ownStatsGroupWords, scoredGroupWords } from "../shared/words";
 import { menuGlyph } from "../shared/controls/words";
@@ -68,7 +69,8 @@ export function StatBox({
 }
 
 /** The box's groups (spec/19, `S19.5`): the stats the site's set scores, in its order, then its
- *  own stats it doesn't score, then the catalogue's others by kind; a group holding none is left
+ *  own stats it doesn't score, then the catalogue's others by kind, only those a match's record can
+ *  hold (`S14.17`); a group holding none is left
  *  out. */
 function statGroups(
   ownStats: readonly CatalogueStat[],
@@ -80,7 +82,7 @@ function statGroups(
   return [
     { name: scoredGroupWords, stats: leading },
     { name: ownStatsGroupWords, stats: ownStats.filter((each) => !isScored(each)) },
-    ...byKind(STAT_CATALOGUE.filter((each) => !isScored(each))),
+    ...byKind(STAT_CATALOGUE.filter((each) => HELD_STATS.has(each.stat) && !isScored(each))),
   ].filter((group) => group.stats.length > 0);
 }
 

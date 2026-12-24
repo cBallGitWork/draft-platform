@@ -170,7 +170,9 @@ const cutWords = (cut: Cut | null) => {
 export const scoredUnderWords = (version: string | null) => `Scored under ${version === null ? "the first scoring set" : `version ${version}`}`;
 /** A role's points, signed: "+2", "−1", "0". */
 export const adjustmentWords = signedWords;
+/** One of a stat named in the plural: "1 goal conceded by half-time". */
+const oneOf = (name: string) => name.replace(/^goals /, "goal ");
 /** What made his role's points, each side that moved him with its stats (Craig, 5 Nov 2026): "+2:
  *  1 goal in box, 1 shot on target in box; −1: 1 big chance missed". */
 export const roleMadeOfWords = (sides: readonly { points: number; lines: readonly { name: string; actions: number }[] }[]) =>
-  sides.map(({ points, lines }) => `${signedWords(points)}: ${lines.map(({ name, actions }) => `${actions} ${name.toLowerCase()}`).join(", ")}`).join("; ");
+  sides.map(({ points, lines }) => `${signedWords(points)}: ${lines.map(({ name, actions }) => `${actions} ${actions === 1 ? oneOf(name.toLowerCase()) : name.toLowerCase()}`).join(", ")}`).join("; ");

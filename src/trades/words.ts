@@ -190,3 +190,5 @@ export const noPartnerWords = "No other team can trade now.";
 export const pickPartnerWords = "Pick a team to trade with.";
 /** A counter's team, which can't be changed, went on the auto team. */
 export const partnerCantTradeWords = (teamName: string) => `${teamName} can't trade now.`;
+/** The manager's own team is in Away mode, said before he builds an offer (spec/08). */
+export const youAreAwayWords = "You're in Away mode, so you can't trade. Switch it off on My team.";

@@ -199,7 +199,7 @@ export const autoTeamWords = "Away";
 /** What Away mode does, in one line: the hover on its chip and on My team's switch (Craig, 18 Nov 2026). */
 export const awayModeHoverWords = "Keeps your last line-up while you're away.";
 /** What Away mode does (spec/09), in full, in My team's Away mode panel. */
-export const autoTeamWhatWords = "Keeps your last line-up, swapping anyone in your XI who is out for the first bench player who fits. No bids, drops or trades.";
+export const autoTeamWhatWords = "Keeps your last line-up, swapping anyone in your XI who is out for the first bench player who fits. It never signs or drops anyone, and you can't trade while it's on.";
 
 /** A traded draft pick, named by the team whose pick it is: "Pickford Pirates' round 4 pick"
  *  (docs/design/approved/team-transactions/). */
