@@ -7,7 +7,7 @@ import type { RoleStars } from "../../../convex/stars/starsShape";
 import { FIRST_PRESETS } from "../../../convex/lineup/presets";
 import type { Position } from "../../../convex/positions/positionTables";
 import { KEEPER_CELL, openLimits, presetNamed } from "../../support/convex/lineup.harness";
-import { drawn } from "../../support/seededDraw";
+import { seededRandom } from "../../support/seededDraw";
 
 // A team's first lineup (spec/05, The pitch; #637, #836): each pick goes onto the pitch as it is
 // made, into the deepest open 4-4-2 slot he can play, or onto the bench in pick order; if the
@@ -84,8 +84,8 @@ describe("each pick goes onto the 4-4-2 as it is made", () => {
 
   test("placed one at a time, each pick lands where the whole sequence puts him, and no earlier pick moves", () => {
     for (let seed = 1; seed <= SQUADS; seed++) {
-      const draw = drawn(seed);
-      const players = Array.from({ length: SQUAD_SIZE }, (_, index) => [index + 1, DRAWN_POSITIONS[draw(DRAWN_POSITIONS.length)]] as [number, Position[]]);
+      const random = seededRandom(seed);
+      const players = Array.from({ length: SQUAD_SIZE }, (_, index) => [index + 1, random.oneOf(DRAWN_POSITIONS)] as [number, Position[]]);
       const { order, positions } = picked(...players);
       let before: FirstLineup = { starters: [], bench: [] };
       order.forEach((playerCode, index) => {

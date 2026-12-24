@@ -6,7 +6,7 @@
 import { standsAsClassicFormation, type ClassicFormation } from "../../../convex/lineup/classicFormations";
 import { sameCell } from "../../../convex/lineup/pitch";
 import { roleIn } from "../../../convex/lineup/roles";
-import { onSetRole, presetInUse, type EditedLineup, type MoveRules, type RatingsOf } from "./lineupEdits";
+import { onSetRole, onStandingCells, presetInUse, type EditedLineup, type MoveRules, type RatingsOf } from "./lineupEdits";
 import { reshaped } from "./reshape";
 import { customWords } from "./words";
 
@@ -19,7 +19,11 @@ export function onClassicFormation(draft: EditedLineup, classicFormation: Classi
   const { cells } = classicFormation;
   const { starters, bench } = reshaped(draft, cells, rules, ratingsOf);
   return {
-    starters: starters.map((starter) => onSetRole(starter, cells.find((slot) => sameCell(slot, starter))!.role, cells, ratingsOf, rules.positionsOf)),
+    starters: onStandingCells(
+      starters.map((starter) => onSetRole(starter, cells.find((slot) => sameCell(slot, starter))!.role, cells, ratingsOf, rules.positionsOf)),
+      ratingsOf,
+      rules.positionsOf,
+    ),
     bench,
     classicFormation: classicFormation.name,
     instructions: { ...classicFormation.instructions },
