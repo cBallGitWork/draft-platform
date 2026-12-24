@@ -105,8 +105,8 @@ describe("running it passes on (#3613)", () => {
   const handOn = async (from: string, email: string) => (await actingAs(t, from)).mutation(api.leagues.leagues.handOnSetUp, { leagueId, email });
   const leaves = async (email: string) => (await actingAs(t, email)).mutation(api.leagues.teams.leave, { leagueId });
   const letter = (email: string, replaced: string) => ({
-    subject: `${displayNameOf(email)} runs the league now`,
-    body: `${displayNameOf(email)} takes over from ${displayNameOf(replaced)}, and runs the league until the draft starts.`,
+    subject: `${displayNameOf(email)} runs the league now`, // one-home-ok: pins the exact words a manager reads
+    body: `${displayNameOf(email)} takes over from ${displayNameOf(replaced)}, and runs the league until the draft starts.`, // one-home-ok: pins the exact words a manager reads
   });
 
   test("S01.11, S01.12 once he leaves he can't change its settings, and the manager who joined first runs it and is told", async () => {
