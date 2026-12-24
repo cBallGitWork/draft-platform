@@ -32,9 +32,9 @@ test("with no ping address set, a job runs and nothing is pinged or scheduled", 
 test("a job that finishes pings its own check; a run by hand pings nothing", async () => {
   vi.stubEnv(PING_URL_ENV, `${BASE}/`);
   const fetch = pings();
-  await withHeartbeat("sportmonksLiveTick", async () => null);
+  await withHeartbeat("sportmonksPositions", async () => null);
   await withHeartbeat(null, async () => null);
-  expect(fetch.mock.calls.map(([url]) => url)).toEqual([`${BASE}/sportmonks-live-tick`]);
+  expect(fetch.mock.calls.map(([url]) => url)).toEqual([`${BASE}/sportmonks-positions`]);
 });
 
 test("a job that throws pings its check's failure, and still throws", async () => {
@@ -59,7 +59,8 @@ test("a ping Healthchecks refuses is logged and never fails the job", async () =
 /** The pings among everything a job fetched. */
 const pinged = (fetch: ReturnType<typeof pings>) => fetch.mock.calls.map(([url]) => url).filter((url) => url.startsWith(BASE));
 
-test("each sync pings its check when the cron runs it, and not when it's run by hand", async () => {
+// The live tick pings nothing: its Healthchecks check was deleted on 19 Nov 2026 (#2097).
+test("each sync pings its check when the cron runs it, and not when it's run by hand; the live tick pings none", async () => {
   vi.stubEnv(PING_URL_ENV, BASE);
   const fetch = pings();
   vi.useFakeTimers({ now: TOP_OF_HOUR });
@@ -73,7 +74,7 @@ test("each sync pings its check when the cron runs it, and not when it's run by 
   await t.action(internal.football.feed.sportmonksSync.run, { trigger: "cron" });
   await t.action(internal.football.feed.sportmonksLateStats.run, { trigger: "cron" });
   await t.action(internal.football.feed.sportmonksLive.tick, {});
-  expect(pinged(fetch)).toEqual([`${BASE}/sportmonks-sync`, `${BASE}/late-stats`, `${BASE}/sportmonks-live-tick`]);
+  expect(pinged(fetch)).toEqual([`${BASE}/sportmonks-sync`, `${BASE}/late-stats`]);
 });
 
 test("the daily clean-up pings once its last run log is pruned", async () => {
@@ -107,10 +108,10 @@ test("a job run more often than hourly pings only from the run in each hour's fi
   vi.useFakeTimers({ now: TOP_OF_HOUR + 10 * MINUTE_MS });
   await withHeartbeat("lateStats", async () => null, { minutes: 10 });
   await withHeartbeat("sportmonksSync", async () => null, { hours: 6 });
-  await expect(withHeartbeat("sportmonksLiveTick", () => Promise.reject(new Error("the read broke")), { minutes: 1 })).rejects.toThrow("the read broke");
+  await expect(withHeartbeat("waiverRuns", () => Promise.reject(new Error("the read broke")), { minutes: 5 })).rejects.toThrow("the read broke");
   vi.setSystemTime(TOP_OF_HOUR + 10 * MINUTE_MS - 1);
   await withHeartbeat("lateStats", async () => null, { minutes: 10 });
-  expect(pinged(fetch)).toEqual([`${BASE}/sportmonks-sync`, `${BASE}/sportmonks-live-tick/fail`, `${BASE}/late-stats`]);
+  expect(pinged(fetch)).toEqual([`${BASE}/sportmonks-sync`, `${BASE}/waiver-runs/fail`, `${BASE}/late-stats`]);
 
   vi.setSystemTime(TOP_OF_HOUR + 5 * MINUTE_MS);
   const t = freshConvex();
