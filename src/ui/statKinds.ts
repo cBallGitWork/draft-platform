@@ -13,8 +13,10 @@ const STAT_KINDS = Object.keys(statKindWords) as StatKind[];
 
 /** The patterns, tried in this order. */
 const KIND_PATTERNS: readonly (readonly [StatKind, RegExp])[] = [
-  // A shooter's shots blocked, and the man tackled, before defending's "block" and "tackle".
-  ["attacking", /^att_|blocked_scoring_att|assist_blocked_shot/],
+  // A shooter's shots blocked, and the man tackled, before defending's "block" and "tackle"; a
+  // carrier losing the ball, taking a man on and being fouled are attacking, as Sportmonks has them
+  // (Craig, 24 Dec 2026), before discipline's "foul".
+  ["attacking", /^att_|blocked_scoring_att|assist_blocked_shot|^(dispossessed|turnover|total_contest|was_fouled)$/],
   ["other", /times_tackled|shield_ball/],
   ["discipline", /card|yellow|foul|hand_ball|dangerous_play|penalty_conceded|offside(?!_provoked)/],
   [
