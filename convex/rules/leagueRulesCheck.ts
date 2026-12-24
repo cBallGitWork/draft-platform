@@ -62,7 +62,7 @@ function checkDraft({ pickSeconds, timeoutsBeforeAutoPick }: DraftRules): void {
     );
   }
   if (timeoutsBeforeAutoPick !== null) {
-    checkWholeNumberWithin(timeoutsBeforeAutoPick, "The timeouts before auto-pick", TIMEOUTS_FEWEST, TIMEOUTS_MOST);
+    checkWholeNumberWithin(timeoutsBeforeAutoPick, "The missed picks before auto-pick", TIMEOUTS_FEWEST, TIMEOUTS_MOST);
   }
 }
 

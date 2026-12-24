@@ -35,10 +35,10 @@ import {
   blankDeadlineWords,
   blankFewestStartingWords,
   blankGamesWords,
+  blankMissedPicksWords,
   blankMostStartingWords,
   blankPickClockWords,
   blankSquadMaximumWords,
-  blankTimeoutsWords,
   blankTradeDeadlineWords,
   loadingWords,
   RULES_TABS,
@@ -253,7 +253,7 @@ function blankRefusal(settings: LeagueSettings): string | null {
   }
   if (Number.isNaN(settings.maxPerClub)) return blankClubMaximumWords;
   if (Number.isNaN(settings.draft.pickSeconds)) return blankPickClockWords;
-  if (Number.isNaN(settings.draft.timeoutsBeforeAutoPick)) return blankTimeoutsWords;
+  if (Number.isNaN(settings.draft.timeoutsBeforeAutoPick)) return blankMissedPicksWords;
   if (Number.isNaN(settings.trades.deadline)) return blankTradeDeadlineWords;
   if (runTwice(settings.waivers.runs)) return runTwiceWords;
   return null;
