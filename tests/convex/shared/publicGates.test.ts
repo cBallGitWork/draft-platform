@@ -61,6 +61,9 @@ beforeEach(async () => {
       "admin/feeds:owed": () => caller.query(api.admin.feeds.owed, { now }),
       "admin/matchStatEdits:clearStat": () =>
         caller.mutation(api.admin.matchStatEdits.clearStat, { fixtureCode: SOME_CODE, playerCode: SOME_CODE, stat: "minutes" }),
+      "admin/matchStatEdits:giveGoalBack": () => caller.mutation(api.admin.matchStatEdits.giveGoalBack, { fixtureCode: SOME_CODE, eventId: SOME_CODE }),
+      "admin/matchStatEdits:moveGoal": () =>
+        caller.mutation(api.admin.matchStatEdits.moveGoal, { fixtureCode: SOME_CODE, eventId: SOME_CODE, playerCode: SOME_CODE }),
       "admin/matchStatEdits:setStat": () =>
         caller.mutation(api.admin.matchStatEdits.setStat, { fixtureCode: SOME_CODE, playerCode: SOME_CODE, stat: "minutes", value: 90 }),
       "admin/matchStatReads:matchOf": () => caller.query(api.admin.matchStatReads.matchOf, { fixtureCode: SOME_CODE }),

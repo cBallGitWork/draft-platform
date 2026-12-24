@@ -39,6 +39,7 @@ export const EMAIL_PLACES = {
   waiverClaims: ["by"],
   pointsOverrides: ["by"],
   matchStatEdits: ["by"],
+  movedGoals: ["by"],
   teamOverrides: ["by"],
   abandonedMatches: ["by"],
   unemailedDeletions: ["by", "email"],

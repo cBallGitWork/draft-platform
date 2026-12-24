@@ -65,6 +65,21 @@ export const settle = mutation({
   },
 });
 
+/** The admin's answer to the goal's assist, given with another scorer in mind, taken back once he
+ *  moves the goal (`S07.18`, `S24.16`): the rules' pick counts again and the goal waits for him, until
+ *  the match's goals close (`S24.22`), when his answer stands. Nothing for a goal he hasn't settled. */
+export async function reopenGoal(ctx: MutationCtx, fixtureCode: number, eventId: number, now: number): Promise<void> {
+  const row = (await dubiousGoalsOf(ctx, fixtureCode)).find((each) => each.eventId === eventId);
+  const match = await readMatchOf(ctx, fixtureCode);
+  if (row?.settled === undefined || match === null || (await goalsClosed(ctx, await statusOf(ctx, fixtureCode), now))) return;
+  const before = match.ruledAssists ?? [];
+  const after = before.map((one) => (one.eventId === eventId ? { eventId, ...row.pick, settled: false } : one));
+  await ctx.db.patch("dubiousGoals", row._id, { waiting: true, settled: undefined });
+  await ctx.db.patch("sportmonksMatches", match._id, { ruledAssists: after });
+  await moveAssists(ctx, match, row.competition, { before, after }, now);
+  await rewriteGoals(ctx, { ...match, ruledAssists: after }, [eventId]);
+}
+
 /** The match's men whose assists the new rulings change, their records written so: every league's
  *  points follow, as they do a feed's correction. A read already under way, which has the old
  *  rulings, then counts as older than what is held, and writes nothing. */
