@@ -1,6 +1,6 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
-import { droppedAt } from "./football";
+import { droppedAt } from "./footballData";
 import { positionInputs } from "./positions";
 
 // Scouts (#375, spec/19 Scouts and The report): each time a team sends one of its scouts to a
