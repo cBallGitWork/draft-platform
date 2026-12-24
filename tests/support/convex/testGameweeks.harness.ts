@@ -27,11 +27,11 @@ export const WORLD_CLUBS = SEASON_CLUBS.slice(0, 6);
 const playersAt = (clubs: readonly Club[]) => SEASON_PLAYERS.filter(({ clubCode }) => clubs.some(({ code }) => code === clubCode));
 export const WORLD_PLAYERS = playersAt(WORLD_CLUBS);
 /** The clubs a world plays, whose men are its players, and how many gameweeks it holds. */
-export interface World {
+export interface HeldWorld {
   clubs: Club[];
   gameweeks: number;
 }
-const SMALL_WORLD: World = { clubs: WORLD_CLUBS, gameweeks: HELD_GAMEWEEKS };
+const SMALL_WORLD: HeldWorld = { clubs: WORLD_CLUBS, gameweeks: HELD_GAMEWEEKS };
 const CODES = { seasonNow: 1_000, seasonBefore: 2_000 };
 /** The days a gameweek's matches fall on, one after another. */
 const MATCH_DAYS = 3;
@@ -47,7 +47,7 @@ function pairs(clubs: Club[], round: number): [Club, Club][] {
   return turned.slice(0, clubs.length / 2).map((club, index) => [club, turned[turned.length - 1 - index]]);
 }
 /** A season's matches, its gameweek 1 the circle's round `from`, its kickoffs `back` earlier. */
-const season = ({ clubs, gameweeks }: World, codes: number, from: number, back: number): SeasonFixture[] =>
+const season = ({ clubs, gameweeks }: HeldWorld, codes: number, from: number, back: number): SeasonFixture[] =>
   Array.from({ length: gameweeks }, (_, index) => index + 1).flatMap((gameweek) =>
     pairs(clubs, gameweek - 1 + from).map(([home, away], match) => ({
       code: codes + gameweek * 10 + match, gameweek, homeClubCode: home.code, awayClubCode: away.code, kickoff: kickoffIn(gameweek, match) - back,
@@ -55,13 +55,13 @@ const season = ({ clubs, gameweeks }: World, codes: number, from: number, back: 
   );
 /** A world's matches this season, and last season's: a round on from this season's, so no club meets
  *  who it met in the same gameweek last season. */
-const seasonsOf = (world: World) => ({ now: season(world, CODES.seasonNow, 0, 0), before: season(world, CODES.seasonBefore, 1, YEAR_OF_WEEKS) });
+const seasonsOf = (world: HeldWorld) => ({ now: season(world, CODES.seasonNow, 0, 0), before: season(world, CODES.seasonBefore, 1, YEAR_OF_WEEKS) });
 export const { now: seasonNow, before: seasonBefore } = seasonsOf(SMALL_WORLD);
 export const matchesOf = (gameweek: number, of = seasonNow) => of.filter((match) => match.gameweek === gameweek);
 
 /** The world with both seasons' matches held as the football sync and a past season's load hold
  *  them, in test mode, but no man's stats of last season's: recordingHeld holds those. */
-export async function worldHeld(world: World, atConvexLimits = false): Promise<{ t: TestConvex; before: SeasonFixture[] }> {
+export async function worldHeld(world: HeldWorld, atConvexLimits = false): Promise<{ t: TestConvex; before: SeasonFixture[] }> {
   const { now, before } = seasonsOf(world);
   const t = await signInDeployment(LEAGUES_MADE_AT, atConvexLimits);
   fakeResend();

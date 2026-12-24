@@ -16,7 +16,7 @@ import { scoresChecked } from "../../support/convex/scoreCheck.harness";
 import { SEASON_CLUBS, SEASON_PLAYERS, simulationSeed, squadLineOf, type Random } from "../../support/convex/seasonSimulation.harness";
 import { ADMIN } from "../../support/convex/signIn.harness";
 import { clockRunsTo, type TestConvex } from "../../support/convex/test.harness";
-import { failedJobs, latestRun, matchesOf, pressPlay, recordingHeld, runsOut, storedScores, worldHeld, type World } from "../../support/convex/testGameweeks.harness";
+import { failedJobs, latestRun, matchesOf, pressPlay, recordingHeld, runsOut, storedScores, worldHeld, type HeldWorld } from "../../support/convex/testGameweeks.harness";
 import { pickUpPlayer } from "../../support/convex/waivers.harness";
 import { seededRandom } from "../../support/seededDraw";
 
@@ -39,7 +39,7 @@ const progress = (what: string) => console.log(`${what} (${Math.round((wallClock
 
 /** Half the clubs, whose 250 men are nearly twice the league's squads: the in-memory backend goes through
  *  every row it holds at each read, so a gameweek's time grows with the men and matches held. */
-const WORLD: World = { clubs: SEASON_CLUBS.slice(0, 10), gameweeks: PL_GAMEWEEKS };
+const WORLD: HeldWorld = { clubs: SEASON_CLUBS.slice(0, 10), gameweeks: PL_GAMEWEEKS };
 /** How often the draft is looked at: well inside a manager's own clock. */
 const BETWEEN_LOOKS_MS = 3 * PICK_GAP_MS;
 /** More looks than any draft here takes: eight teams' picks, each one's clock running out. */
