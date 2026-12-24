@@ -16,6 +16,7 @@ export const livePlayerCard: PlayerCardSeam = {
   ...liveShortlist,
   ...liveScouts,
   usePlayerCard: (leagueId, playerCode, now) => useQuery(api.playerCard.playerCard.card, { leagueId, playerCode, now }),
+  useRuledGoals: (leagueId, playerCode, fixtureCode) => useQuery(api.stats.dubiousGoals.ruledGoalsOf, { leagueId, playerCode, fixtureCode }),
   // The action doesn't take the minute: the run that can first take him is worked out here at it
   // (useFirstRuns.ts, #2008), so it is read again only when it changes.
   useCardAction: function useCardAction(leagueId, playerCode) {

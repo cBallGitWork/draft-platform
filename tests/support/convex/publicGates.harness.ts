@@ -200,6 +200,7 @@ export const gates: Record<string, Gate> = {
   "matchup/matchup:ofTeam": "member",
   "matchup/matchupGameweek:gameweeksOf": "member",
   "playerCard/playerCard:card": "member",
+  "stats/dubiousGoals:ruledGoalsOf": "member",
   "playerCard/positionRank:atPosition": "member",
   "positions/playerPositions:approveClub": "admin",
   "positions/playerPositions:approvePlayer": "admin",

@@ -9,9 +9,9 @@
 import { FULL_MINUTES, HALF_MINUTES } from "../../shared/time";
 import type { ScoreRead } from "../scoreReads";
 import { byEventMinute, type SportmonksEvent } from "./sportmonksMatch";
-import { FEED_TYPE, fullTimeWords, kickOffWords, minuteOf, UNLISTED_NAME, type WrittenLine } from "../commentary";
+import { assistWords, FEED_TYPE, fullTimeWords, kickOffWords, minuteOf, UNLISTED_NAME, type WrittenLine } from "../commentary";
 import { behind, joinedReasons, type CommentaryRead, type MatchClubs } from "../matchCommentary";
-import { ASSIST_RULE, type AssistRule } from "./sportmonksAssistRule";
+import { ASSIST_REASON } from "./sportmonksAssistRule";
 import type { RuledAssist } from "./sportmonksAssists";
 import { SM_EVENT_TYPE } from "./sportmonksIds";
 
@@ -47,30 +47,11 @@ export interface SportmonksCommentary {
   unworded: SportmonksEvent[];
 }
 
-/** The one-line reason a ruled assist shows once settled (`S24.18`), by the rule that gave it. */
-export const ASSIST_REASON: Readonly<Record<AssistRule, string>> = {
-  [ASSIST_RULE.statsAssist]: "in his stats",
-  [ASSIST_RULE.lastPass]: "last pass",
-  [ASSIST_RULE.rebound]: "his shot, scored on the rebound",
-  [ASSIST_RULE.firstChance]: "set up the first chance",
-  [ASSIST_RULE.penaltyWon]: "won the penalty",
-  [ASSIST_RULE.handball]: "his shot hit the hand",
-  [ASSIST_RULE.varPenalty]: "won the penalty",
-  [ASSIST_RULE.freeKickWon]: "won the free kick",
-  [ASSIST_RULE.takerWonIt]: "the taker won it himself",
-  [ASSIST_RULE.ownGoal]: "his cross or shot turned in",
-  [ASSIST_RULE.obviousNone]: "no pass made it",
-  [ASSIST_RULE.none]: "no pass made it",
-  [ASSIST_RULE.setByAdmin]: "set by the admin",
-};
+/** An event's minute as its line shows it, null with none. */
+export const eventMinute = ({ minute, extraMinute }: Pick<SportmonksEvent, "minute" | "extraMinute">) => (minute === null ? null : minuteOf(minute, extraMinute));
 
-/** What a goal the rules ruled adds to its line (`S24.18`): "assist under review" while it is a
- *  dubious goal, then the assister, or "no assist", with the reason. */
-function ruledWords(ruled: RuledAssist, named: (id: number | null) => string | null): string {
-  if (!ruled.settled) return "assist under review";
-  const reason = ASSIST_REASON[ruled.rule];
-  return ruled.assisterId === null ? `no assist (${reason})` : `assist ${named(ruled.assisterId)} (${reason})`;
-}
+/** How a ruled assist stands (`S24.18`): under review while it is a dubious goal, then why. */
+export const standingOf = ({ settled, rule }: RuledAssist) => ({ underReview: !settled, reason: settled ? ASSIST_REASON[rule] : null });
 
 /** One match's events as lines, each man named by his Sportmonks player id in `nameById`. An event
  *  sent twice is one line, its newest sending; a man with no name given is `UNLISTED_NAME`. Events
@@ -95,15 +76,16 @@ export function sportmonksCommentary(
     }
     const ruled = ruledById.get(event.id);
     const said = wording.words(named(event.playerId) ?? UNLISTED_NAME, named(event.relatedPlayerId), event);
-    const words = ruled === undefined ? said : `${said}, ${ruledWords(ruled, named)}`;
+    const words = ruled === undefined ? said : `${said}, ${assistWords({ ...standingOf(ruled), assister: named(ruled.assisterId) })}`;
+    const minute = eventMinute(event);
     lines.push({
       sourceId: event.id,
-      text: event.minute === null ? words : `${minuteOf(event.minute, event.extraMinute)} ${words}`,
+      text: minute === null ? words : `${minute} ${words}`,
       minute: event.minute,
       addedMinute: event.extraMinute,
       type: wording.type,
       playerCodes: menOf(event.playerId, event.relatedPlayerId ?? ruled?.assisterId ?? null),
-      ...(ruled !== undefined && { ruled: { underReview: !ruled.settled, reason: ruled.settled ? ASSIST_REASON[ruled.rule] : null } }),
+      ...(ruled !== undefined && { ruled: standingOf(ruled) }),
     });
   }
   return { lines, unworded };

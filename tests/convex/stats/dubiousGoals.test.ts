@@ -10,11 +10,12 @@ import { SPORTMONKS_STAT_IDS } from "../../../convex/football/sportmonks/sportmo
 import { SPORTMONKS_TOKEN_ENV } from "../../../convex/football/sportmonks/sportmonksUrls";
 import type { RawFixture } from "../../../convex/football/sportmonks/sportmonksRaw";
 import { dubiousGoalRefusals } from "../../../convex/stats/dubiousGoalWords";
+import { refusals } from "../../../convex/shared/leagueAccess";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { FIRST_PLATFORM_SETTINGS } from "../../../convex/admin/platformSettingDefaults";
 import { GAMEWEEK, HULL_SCORER, LEAGUE_KICKOFF, readTable, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
 import { PREMIER_LEAGUE_TITLE } from "../../../src/premierLeague/words";
-import { actingAs, ADMIN, ANN, COMMISSIONER } from "../../support/convex/leagues.harness";
+import { actingAs, ADMIN, ANN, COMMISSIONER, OUTSIDER } from "../../support/convex/leagues.harness";
 import { HULL_EVERTON } from "../../support/convex/matchStats.harness";
 import { fullTimeRead, PREMIER_LEAGUE, SCOTTISH, TOKEN } from "../../support/convex/sportmonks.harness";
 import { LEAGUE_LIVE_READ, lateRunReads, liveRead, matchIs, readLeague, statusOfMatch, tickReads } from "../../support/convex/sportmonksLeague.harness";
@@ -23,7 +24,7 @@ import { clockRunsTo, elapse, expectRefused, silenceConsoleError, siteDown, type
 import { SM } from "../../support/recorded/sportmonks.payloads";
 
 const FULL_TIME = LEAGUE_KICKOFF + 2 * HOUR_MS;
-const { waiting, waitingCount, settle } = api.stats.dubiousGoals;
+const { waiting, waitingCount, settle, ruledGoalsOf } = api.stats.dubiousGoals;
 const { lock } = internal.stats.matchStats;
 
 /** What the site's first scoring set gives for an assist. */
@@ -111,9 +112,9 @@ test("S24.18: the goal's line says under review, then the man and why, or that t
   expect(await lineOf(REBOUND)).toMatchObject({ text: "12' GOAL Kyogo Furuhashi, assist Luke McCowan (his shot, scored on the rebound)", ruled: { underReview: false } });
   await settles(HEADER, TZOLAKIS);
   expect(await lineOf(HEADER)).toMatchObject({
-    text: "45+1' GOAL Kyogo Furuhashi, assist Kasper Schmeichel (set by the admin)",
+    text: "45+1' GOAL Kyogo Furuhashi, assist Kasper Schmeichel (after review)",
     playerCodes: [HULL_SCORER, TZOLAKIS],
-    ruled: { underReview: false, reason: "set by the admin" },
+    ruled: { underReview: false, reason: "after review" },
   });
 });
 
@@ -122,9 +123,28 @@ test("S24.18: the match page's scorers say how each goal's assist stands, naming
   const scorers = async () => (await (await actingAs(t, ANN)).query(api.match.matchPage.ofMatch, { leagueId: league.leagueId, fixtureCode: HULL_EVERTON }))!.scorers.home;
   expect((await scorers()).map(({ assist }) => assist)).toEqual(Array(2).fill({ underReview: true, assister: null, reason: null }));
   await settles(REBOUND, null);
-  expect((await scorers())[0]!.assist).toEqual({ underReview: false, assister: null, reason: "set by the admin" });
+  expect((await scorers())[0]!.assist).toEqual({ underReview: false, assister: null, reason: "after review" });
   await settles(REBOUND, BELLOUMI);
   expect((await scorers())[0]!.assist).toEqual({ underReview: false, assister: expect.any(String), reason: "his shot, scored on the rebound" });
+});
+
+test("S24.18: his card says how the assist of each of his goals the site ruled stands, and nothing of another man's", async () => {
+  await atFullTime();
+  const goalsOf = async (playerCode: number, email = ANN) =>
+    (await actingAs(t, email)).query(ruledGoalsOf, { leagueId: league.leagueId, playerCode, fixtureCode: HULL_EVERTON });
+  const underReview = { underReview: true, assister: null, reason: null };
+  expect(await goalsOf(HULL_SCORER)).toEqual([
+    { minute: "12'", assist: underReview },
+    { minute: "45+1'", assist: underReview },
+  ]);
+  await settles(REBOUND, BELLOUMI);
+  await settles(HEADER, null);
+  expect(await goalsOf(HULL_SCORER)).toEqual([
+    { minute: "12'", assist: { underReview: false, assister: expect.any(String), reason: "his shot, scored on the rebound" } },
+    { minute: "45+1'", assist: { underReview: false, assister: null, reason: expect.any(String) } },
+  ]);
+  expect(await goalsOf(BELLOUMI)).toEqual([]);
+  await expectRefused(goalsOf(HULL_SCORER, OUTSIDER), refusals.notInLeague);
 });
 
 test("S24.22: with a goal waiting the match isn't locked 2 hours 59 minutes after full time, and is at 3 hours, the rules' pick standing", async () => {

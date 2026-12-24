@@ -59,6 +59,8 @@ import {
   provisionalWords,
   provWords,
   SCORE_LABEL,
+  ruledAssistLine,
+  ruledAssistsLabel,
   scorersLabel,
   scorersWords,
   sheetLabel,
@@ -205,12 +207,23 @@ function Scoreboard({ match: { home, away, score, kickoff, pointsDelayed, scorer
 }
 
 /** A side's scorers under its half (S10.7; the approved picture: home's left, away's right); an
- *  empty cell before its first goal, keeping the kickoff in the middle. */
+ *  empty cell before its first goal, keeping the kickoff in the middle. Under them, how the assist
+ *  stands of each goal sent with no assister (spec/24 S24.18). */
 function Scorers({ club, goals, className }: { club: Club; goals: MatchPageData["scorers"]["home"]; className: string }) {
+  const ruled = goals.flatMap(({ minute, assist }) => (assist === undefined ? [] : [{ minute, assist }]));
   return (
-    <p aria-label={scorersLabel(club.name)} className={className}>
-      {scorersWords(goals)}
-    </p>
+    <div>
+      <p aria-label={scorersLabel(club.name)} className={className}>
+        {scorersWords(goals)}
+      </p>
+      {ruled.length > 0 && (
+        <ul aria-label={ruledAssistsLabel(club.name)} className={`${className} text-muted`}>
+          {ruled.map(({ minute, assist }, index) => (
+            <li key={index}>{ruledAssistLine(minute, assist)}</li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 

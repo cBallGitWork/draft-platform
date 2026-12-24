@@ -6,6 +6,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { ASSIST_REASON } from "../../../convex/football/sportmonks/sportmonksAssistRule";
 import { HOUR_MS } from "../../../convex/shared/time";
 import { MATCHUP_PATH, PREMIER_LEAGUE_PATH } from "../../../src/frame/menu";
 import { noMatchBreakdownWords, statusLabels } from "../../../src/matchup/words";
@@ -23,6 +24,7 @@ import {
   matchWhereWords,
   noLinesWords,
   noMatchWords,
+  ruledAssistsLabel,
   SCORE_LABEL,
   scorersLabel,
   scoreWords,
@@ -178,6 +180,29 @@ describe("the score and clock", () => {
     const away = screen.getByLabelText(scorersLabel(CHELSEA.name));
     expect(away.textContent).toBe(`Saliba 44' ${ownGoalWords}`);
     expect(away.className).toContain("text-right");
+  });
+
+  it("S24.18: under each side's scorers, how the assist of a goal the site ruled stands: under review, then the man or none, and why", async () => {
+    const underReview = { underReview: true, assister: null, reason: null };
+    const scorers = {
+      home: [
+        { name: "Saka", minute: "23'", ownGoal: false },
+        { name: "Gyökeres", minute: "58'", ownGoal: false, assist: underReview },
+        { name: "Saka", minute: "90+2'", ownGoal: false, assist: { underReview: false, assister: "Rice", reason: "last pass" } },
+      ],
+      away: [{ name: "Palmer", minute: "44'", ownGoal: false, assist: { underReview: false, assister: null, reason: ASSIST_REASON.takerWonIt } }],
+    };
+    openMatch({ match: matchOf({ scorers }) });
+    expect((await screen.findByLabelText(scorersLabel(ARSENAL.name))).textContent).toBe("Saka 23', 90+2', Gyökeres 58'");
+    const assistsOf = (club: string) => within(screen.getByRole("list", { name: ruledAssistsLabel(club) })).getAllByRole("listitem").map((line) => line.textContent);
+    expect(assistsOf(ARSENAL.name)).toEqual(["58' assist under review", "90+2' assist Rice (last pass)"]);
+    expect(assistsOf(CHELSEA.name)).toEqual([`44' no assist (${ASSIST_REASON.takerWonIt})`]);
+  });
+
+  it("S24.18: no line for a goal Sportmonks named the assister of", async () => {
+    openMatch({ match: matchOf({ scorers: { home: [{ name: "Saka", minute: "23'", ownGoal: false }], away: [] } }) });
+    await screen.findByLabelText(scorersLabel(ARSENAL.name));
+    expect(screen.queryByRole("list", { name: ruledAssistsLabel(ARSENAL.name) })).toBeNull();
   });
 
   it("before kickoff: v and the day and time it kicks off", async () => {

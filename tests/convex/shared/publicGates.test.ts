@@ -156,6 +156,7 @@ beforeEach(async () => {
       "matchup/matchup:ofTeam": () => caller.query(api.matchup.matchup.ofTeam, { leagueId, gameweek: null }),
       "matchup/matchupGameweek:gameweeksOf": () => caller.query(api.matchup.matchupGameweek.gameweeksOf, { leagueId }),
       "playerCard/playerCard:card": () => caller.query(api.playerCard.playerCard.card, { leagueId, playerCode: SOME_CODE, now }),
+      "stats/dubiousGoals:ruledGoalsOf": () => caller.query(api.stats.dubiousGoals.ruledGoalsOf, { leagueId, playerCode: SOME_CODE, fixtureCode: SOME_CODE }),
       "playerCard/positionRank:atPosition": () => caller.query(api.playerCard.positionRank.atPosition, { leagueId, playerCode: SOME_CODE, position: "CB" }),
       "positions/playerLines:setLine": () => caller.mutation(api.positions.playerLines.setLine, { code: SOME_CODE, line: "DEF" }),
       "positions/playerPositions:approveClub": () => caller.mutation(api.positions.playerPositions.approveClub, { clubCode: SOME_CODE }),

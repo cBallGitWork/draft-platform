@@ -31,3 +31,20 @@ export const ASSIST_RULE = {
   setByAdmin: "setByAdmin",
 } as const;
 export type AssistRule = (typeof ASSIST_RULE)[keyof typeof ASSIST_RULE];
+
+/** The one-line reason a ruled assist shows once settled (`S24.18`), by the rule that gave it. */
+export const ASSIST_REASON: Readonly<Record<AssistRule, string>> = {
+  [ASSIST_RULE.statsAssist]: "in his stats",
+  [ASSIST_RULE.lastPass]: "last pass",
+  [ASSIST_RULE.rebound]: "his shot, scored on the rebound",
+  [ASSIST_RULE.firstChance]: "set up the first chance",
+  [ASSIST_RULE.penaltyWon]: "won the penalty",
+  [ASSIST_RULE.handball]: "his shot hit the hand",
+  [ASSIST_RULE.varPenalty]: "won the penalty",
+  [ASSIST_RULE.freeKickWon]: "won the free kick",
+  [ASSIST_RULE.takerWonIt]: "the taker won it himself",
+  [ASSIST_RULE.ownGoal]: "his cross or shot turned in",
+  [ASSIST_RULE.obviousNone]: "no pass made it",
+  [ASSIST_RULE.none]: "no pass made it",
+  [ASSIST_RULE.setByAdmin]: "after review",
+};

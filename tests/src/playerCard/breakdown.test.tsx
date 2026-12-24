@@ -3,10 +3,10 @@
 // rule that cut it, and the version of the site's scoring it was scored under. The words come
 // from the scoring rows the server sends, never written apart from them.
 
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { PlayedMatch, PlayerCard } from "../../../src/playerCard/seam";
-import { breakdownLabel } from "../../../src/playerCard/words";
+import { breakdownLabel, RULED_GOALS_LABEL } from "../../../src/playerCard/words";
 import { scoredUnderWords } from "../../../src/shared/match/words";
 import { AT_ONE, AT_W, breakdownLines, category, openCard, perAction, type Category, type Why } from "../../support/src/playerCardScreen.harness";
 
@@ -79,5 +79,32 @@ describe("the version it was scored under", () => {
 
   it("names the first scoring set before any version", async () => {
     expect((await linesOf(cardWith([category("goals_scored", "Goals scored", 5)], null))).at(-1)).toBe("Scored under the first scoring set");
+  });
+});
+
+describe("his goals the site ruled the assist of", () => {
+  const card: PlayerCard = { ...AT_ONE, matches: [AT_W] };
+  const ruledGoals = new Map([
+    [
+      AT_W.fixtureCode,
+      [
+        { minute: "13'", assist: { underReview: true, assister: null, reason: null } },
+        { minute: "60'", assist: { underReview: false, assister: "Muñoz", reason: "last pass" } },
+      ],
+    ],
+  ]);
+
+  it("S24.18: each says under review, then the man and why, under the match's breakdown", async () => {
+    openCard(card, { cards: [card], ruledGoals });
+    const list = await screen.findByRole("list", { name: RULED_GOALS_LABEL });
+    expect(within(list).getAllByRole("listitem").map((line) => line.textContent)).toEqual(["Goal 13': assist under review", "Goal 60': assist Muñoz (last pass)"]);
+  });
+
+  it("S24.18: a match he didn't score in asks for none", async () => {
+    const goalless = { ...card, matches: [{ ...AT_W, stats: { minutes: 90 } }] };
+    const app = openCard(goalless, { cards: [goalless], ruledGoals });
+    await screen.findByLabelText(breakdownLabel(AT_W.gameweek));
+    expect(app.playerCard.useRuledGoals).not.toHaveBeenCalled();
+    expect(screen.queryByRole("list", { name: RULED_GOALS_LABEL })).toBeNull();
   });
 });

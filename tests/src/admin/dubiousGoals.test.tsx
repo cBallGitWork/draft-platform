@@ -4,7 +4,7 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ASSIST_REASON } from "../../../convex/football/sportmonks/sportmonksCommentary";
+import { ASSIST_REASON } from "../../../convex/football/sportmonks/sportmonksAssistRule";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { dubiousGoalRefusals } from "../../../convex/stats/dubiousGoalWords";

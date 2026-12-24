@@ -1,5 +1,6 @@
 // What the Premier League section says, in one place for Craig to change in the pull request.
 
+import { assistWords } from "../../convex/football/commentary";
 import { DAY_MS, seasonName, seasonStartYear } from "../../convex/shared/time";
 import type { TableLine } from "../../convex/football/tableLines";
 import type { OtherPoints } from "../../convex/match/otherPoints";
@@ -106,6 +107,9 @@ export const scorersWords = (goals: readonly { name: string; minute: string; own
   }
   return [...minutesByName].map(([name, minutes]) => `${name} ${minutes.join(listSeparator)}`).join(listSeparator);
 };
+/** Under them, a goal whose assist the site ruled: "58' assist under review" (spec/24 S24.18). */
+export const ruledAssistsLabel = (club: string) => `${club}'s assists checked`;
+export const ruledAssistLine = (minute: string, assist: Parameters<typeof assistWords>[0]) => `${minute} ${assistWords(assist)}`;
 export const scorersLabel = (club: string) => `${club}'s scorers`;
 export const loadingMatchWords = "Loading the match…";
 export const noMatchWords = "Match not found.";

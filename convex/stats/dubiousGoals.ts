@@ -3,19 +3,20 @@ import type { Doc } from "../_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { scoreOf } from "../football/matchScores";
 import { assistsSent, assistsToAdd, type RuledAssist } from "../football/sportmonks/sportmonksAssists";
-import { ASSIST_RULE } from "../football/sportmonks/sportmonksAssistRule";
+import { ASSIST_REASON, ASSIST_RULE } from "../football/sportmonks/sportmonksAssistRule";
 import { scoringSides } from "../football/sportmonks/sportmonksAssistReader";
-import { ASSIST_REASON } from "../football/sportmonks/sportmonksCommentary";
+import { eventMinute, standingOf } from "../football/sportmonks/sportmonksCommentary";
 import { answered, goalAnswered, menToPick } from "../football/sportmonks/sportmonksDubiousGoals";
 import { SM_EVENT_TYPE } from "../football/sportmonks/sportmonksIds";
 import { competitionNamed } from "../football/sportmonks/sportmonksSync";
+import { goalAssist } from "../match/matchScorers";
 import { clubRecord, saidLine } from "../schema";
 import { takeShown } from "../shared/cappedRead";
 import { inPremierLeague } from "../shared/competitions";
 import { fixtureByCode } from "../shared/fixtures";
-import { adminOf, refuse } from "../shared/leagueAccess";
+import { adminOf, memberOf, refuse } from "../shared/leagueAccess";
 import { rescoreEveryLive } from "../shared/liveRescore";
-import { clubsByCode, lostPlayerName, type Clubs } from "../shared/players";
+import { clubsByCode, lostPlayerName, playerNameOf, type Clubs } from "../shared/players";
 import { refuseTestGameweeks } from "../shared/testGameweeks";
 import { dubiousGoalRefusals } from "./dubiousGoalWords";
 import { dubiousGoalsOf, goalsClosed, goalsCloseAt, readMatchOf, rewriteGoals } from "./dubiousGoalRows";
@@ -196,3 +197,28 @@ async function dubiousGoalOf(ctx: QueryCtx, clubs: Clubs, { fixtureCode, competi
     closesAt: status === null ? null : await goalsCloseAt(ctx, status),
   };
 }
+
+/** One of a player's goals the site ruled the assist of, and how that stands (`S24.18`). */
+const ruledGoal = v.object({ minute: v.string(), assist: goalAssist });
+export type RuledGoal = Infer<typeof ruledGoal>;
+
+/** The goals a player scored in a match, but own goals, whose assist the site ruled, for his card and
+ *  anyone in the league. Read apart from the card, for the one match open on it: the card is read
+ *  again each minute, and a match's stored read is large. */
+export const ruledGoalsOf = query({
+  args: { leagueId: v.id("leagues"), playerCode: v.number(), fixtureCode: v.number() },
+  returns: v.array(ruledGoal),
+  handler: async (ctx, { leagueId, playerCode, fixtureCode }) => {
+    await memberOf(ctx, leagueId);
+    const match = await readMatchOf(ctx, fixtureCode);
+    const goals: RuledGoal[] = [];
+    for (const event of match?.events ?? []) {
+      const ruled = match?.ruledAssists?.find(({ eventId }) => eventId === event.id);
+      const minute = eventMinute(event);
+      if (event.playerId !== playerCode || event.typeId === SM_EVENT_TYPE.ownGoal || minute === null || ruled === undefined) continue;
+      const assister = ruled.settled && ruled.assisterId !== null ? await playerNameOf(ctx, ruled.assisterId) : null;
+      goals.push({ minute, assist: { ...standingOf(ruled), assister } });
+    }
+    return goals;
+  },
+});

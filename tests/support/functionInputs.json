@@ -368,6 +368,7 @@
   "stars/starsRefresh:refreshMatch": {"type":"object","value":{"fixtureCode":{"fieldType":{"type":"number"},"optional":false}}},
   "stars/starsRefresh:refreshMoved": {"type":"object","value":{"cursor":{"fieldType":{"type":"union","value":[{"type":"string"},{"type":"null"}]},"optional":false}}},
   "stars/starsRefresh:refreshThese": {"type":"object","value":{"playerCodes":{"fieldType":{"type":"array","value":{"type":"number"}},"optional":false}}},
+  "stats/dubiousGoals:ruledGoalsOf": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"playerCode":{"fieldType":{"type":"number"},"optional":false},"fixtureCode":{"fieldType":{"type":"number"},"optional":false}}},
   "stats/dubiousGoals:settle": {"type":"object","value":{"fixtureCode":{"fieldType":{"type":"number"},"optional":false},"eventId":{"fieldType":{"type":"number"},"optional":false},"assisterId":{"fieldType":{"type":"union","value":[{"type":"number"},{"type":"null"}]},"optional":false}}},
   "stats/dubiousGoals:waiting": {"type":"object","value":{}},
   "stats/dubiousGoals:waitingCount": {"type":"object","value":{}},

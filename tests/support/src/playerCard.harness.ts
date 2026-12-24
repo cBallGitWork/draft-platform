@@ -3,7 +3,7 @@
 
 import { vi } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
-import type { CardAction, PlayerCard, PlayerCardSeam, PositionRank, Released, WaiverChanges } from "../../../src/playerCard/seam";
+import type { CardAction, PlayerCard, PlayerCardSeam, PositionRank, Released, RuledGoal, WaiverChanges } from "../../../src/playerCard/seam";
 import { fakeScouts, type ScoutsData } from "./scouts.harness";
 import { serverStore } from "./serverStore";
 import { fakeShortlist, type ShortlistData } from "./shortlist.harness";
@@ -27,12 +27,14 @@ export type PlayerCardData = {
   released?: ReadonlyMap<number, Released>;
   /** His rank at each position, by "code position" ("1001 CAM"); loading for one not named. */
   ranks?: ReadonlyMap<string, PositionRank>;
+  /** His goals the site ruled the assist of, by the match (spec/24 S24.18). */
+  ruledGoals?: ReadonlyMap<number, readonly RuledGoal[]>;
 };
 
 const NO_ACTION: CardAction = { kind: "none" };
 type Claim = Extract<CardAction, { kind: "claim" }>;
 
-export function fakePlayerCard({ cards = [], loading = false, shortlist, scouts, overrideRefusal = null, actions = new Map(), waiverRefusal = null, released = new Map(), ranks = new Map() }: PlayerCardData = {}) {
+export function fakePlayerCard({ cards = [], loading = false, shortlist, scouts, overrideRefusal = null, actions = new Map(), waiverRefusal = null, released = new Map(), ranks = new Map(), ruledGoals = new Map() }: PlayerCardData = {}) {
   const override = vi.fn<ReturnType<PlayerCardSeam["useOverride"]>>(() => Promise.resolve(overrideRefusal));
   const answer = () => Promise.resolve(waiverRefusal);
   const heldActions = serverStore(actions);
@@ -67,6 +69,7 @@ export function fakePlayerCard({ cards = [], loading = false, shortlist, scouts,
     showActions: heldActions.set,
     useReleased: (_leagueId: unknown, playerCode: number): Released | null => released.get(playerCode) ?? null,
     usePositionRank: vi.fn<PlayerCardSeam["usePositionRank"]>((_leagueId, playerCode, position) => ranks.get(`${playerCode} ${position}`)),
+    useRuledGoals: vi.fn<PlayerCardSeam["useRuledGoals"]>((_leagueId, _playerCode, fixtureCode) => ruledGoals.get(fixtureCode) ?? []),
     ...fakeShortlist(shortlist),
     ...fakeScouts(scouts),
     usePlayerCard: vi.fn<PlayerCardSeam["usePlayerCard"]>((_leagueId, playerCode) =>
