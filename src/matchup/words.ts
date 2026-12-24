@@ -196,6 +196,7 @@ export const statsColumnWords = {
   player: { short: "Player", long: "Player" },
   minutes: { short: "Min", long: "Minutes" },
   role: { short: "Role +", long: "Role points" },
+  instructions: { short: "Inst +", long: "Instruction points" },
   howHeScored: { short: "How he scored", long: "How he scored" },
   points: { short: "Pts", long: "Points" },
 } as const;
@@ -223,12 +224,17 @@ const scoredStatWords = ({ stat, name, count }: { stat: string; name: string; co
   if (words === undefined) return `${count} ${name.toLowerCase()}`;
   return count === 1 ? words.one : words.many(count);
 };
-/** What earned or cost him points, his role's last: "Goal, assist, conceded 1, role +1"; empty
- *  where nothing but his minutes did (the approved 1440-stats picture). The role's figure comes
- *  apart, as the screen colours it. */
-export function howHeScoredWords(stats: readonly { stat: string; name: string; count: number }[], role: number): { lead: string; role: string | null } {
-  const said = [...stats.map(scoredStatWords), ...(role === 0 ? [] : ["role "])].join(", ");
-  return { lead: said.charAt(0).toUpperCase() + said.slice(1), role: role === 0 ? null : signedWords(role) };
+/** What earned or cost him points, then his role's and his team's instructions': "Goal, assist,
+ *  conceded 1, role +1, instructions −5"; empty where nothing but his minutes did (the approved
+ *  1440-stats picture). Each figure comes apart, as the screen colours it. */
+export function howHeScoredWords(stats: readonly { stat: string; name: string; count: number }[], { role, instructions }: { role: number; instructions: number }): { words: string; points: string | null }[] {
+  const extras = [
+    { words: "role ", points: role },
+    { words: "instructions ", points: instructions },
+  ].filter(({ points }) => points !== 0);
+  const lead = stats.map(scoredStatWords).join(", ");
+  const said = [...(lead === "" ? [] : [{ words: lead, points: null }]), ...extras.map(({ words, points }) => ({ words, points: signedWords(points) }))];
+  return said.map(({ words, points }, at) => ({ words: at === 0 ? words.charAt(0).toUpperCase() + words.slice(1) : `, ${words}`, points }));
 }
 
 /** Read out on each line about the man whose breakdown is open, marked with the cyan edge. */

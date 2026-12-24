@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_ROLES } from "../../../convex/lineup/roles";
 import { roleStatCounted, roleStatName } from "../../../convex/lineup/roleStatWords";
 import { FIRST_ROLES, FIRST_SCORING_WITH_ROLES } from "../../../convex/scoring/draftedRoleAdjustments";
-import { ACCURATE_CROSSES, BIG_CHANCES_MISSED, DISPOSSESSED, KEY_PASSES, RECOVERIES, SHOTS_ON_TARGET } from "../../../convex/scoring/statKeys";
+import { ACCURATE_CROSSES, BIG_CHANCES_MISSED, DISPOSSESSED, HALF_TIME_STATS, KEY_PASSES, RECOVERIES, SHOTS_ON_TARGET } from "../../../convex/scoring/statKeys";
 
 describe("a role's stats in words", () => {
   it.each(Object.values(DEFAULT_ROLES).flat())("$key says it rewards and costs just what its first scoring counts, stat for stat", ({ key, rewards, costs }) => {
@@ -24,6 +24,8 @@ describe("a role's stats in words", () => {
       "Big chance missed",
       "Dispossessed",
     ]);
+    // An instruction's stat no role scores goes by its category's name, counted the same.
+    expect(one(HALF_TIME_STATS.goalsConceded)).toBe("Goal conceded by half-time");
     expect(roleStatCounted(KEY_PASSES, 3)).toBe("Key passes");
   });
 

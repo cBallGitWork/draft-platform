@@ -70,19 +70,20 @@ export function roleLineOf(role: RolePoints, ownStats: readonly OwnStat[] | unde
   return {
     name: roleName(role.role),
     points: role.points,
-    sides: role.sides.map(({ points, lines }) => ({ points, lines: lines.map((line) => ({ ...line, name: roleStatCounted(line.stat, line.actions, ownStats) })) })),
+    sides: role.sides.map(({ points, lines }) => ({ points, lines: countedStats(lines, ownStats) })),
   };
 }
 
 /** Each instruction's line, named as the league's `instructions` name it (its key, for one no
- *  longer among them) and each stat as the set names it. */
+ *  longer among them) and each stat as a role's line says it. */
 export function instructionLinesOf(scored: readonly InstructionPoints[], instructions: readonly Instruction[], ownStats: readonly OwnStat[] | undefined): RoleLine[] {
   return scored.map(({ instruction, points, lines }) => ({
     name: instructions.find((each) => each.key === instruction)?.name ?? instruction,
     points,
-    sides: lines.map((line) => ({ points: line.points, lines: namedStats(line.stats, ownStats) })),
+    sides: lines.map((line) => ({ points: line.points, lines: countedStats(line.stats, ownStats) })),
   }));
 }
 
-const namedStats = (lines: readonly { stat: string; actions: number }[], ownStats: readonly OwnStat[] | undefined) =>
-  lines.map((line) => ({ ...line, name: categoryName(line.stat, ownStats) }));
+/** Each stat in the roles' own words, one or more of it as counted (roleStatWords.ts). */
+const countedStats = (lines: readonly { stat: string; actions: number }[], ownStats: readonly OwnStat[] | undefined) =>
+  lines.map((line) => ({ ...line, name: roleStatCounted(line.stat, line.actions, ownStats) }));

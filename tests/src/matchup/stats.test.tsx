@@ -132,6 +132,18 @@ describe("the matchup's Stats view", () => {
     expect(screen.getAllByRole("columnheader", { name: /Goals scored/ })[0].title).toBe("Goals scored");
   });
 
+  it("says what his team's instructions did to his points, so the row adds up, with a column of theirs in the full table", async () => {
+    const his = { ...match(90, 2, 0, 3), points: 6, instructions: [{ name: "Keep it tight early", points: -2, sides: [] }, { name: "Play out from the back", points: -3, sides: [] }] };
+    openMatchup({ matchup: scored({ starters: [{ ...HAALAND, points: 6, breakdown: [his] }] }) });
+    await screen.findByRole("table", { name: statsTableLabel("Saka Potatoes") });
+    expect(rowsOf("Saka Potatoes")[1]).toEqual(["ST", "Haaland MCI", "90", "2 goals, role +3, instructions −5", "6"]);
+    await everyStat();
+    expect(rowsOf("Saka Potatoes")[0].slice(-3)).toEqual([statsColumnWords.role.short, statsColumnWords.instructions.short, statsColumnWords.points.short]);
+    expect(rowsOf("Saka Potatoes")[1].slice(-3)).toEqual(["+3", "−5", "6"]);
+    // A man with none is blank under them.
+    expect(rowsOf("Kroos Control")[1].slice(-3)).toEqual(["", "", "3"]);
+  });
+
   it("S10.18: the full table has no column for a stat nobody in the matchup scored", async () => {
     openMatchup({ matchup: scored() });
     await screen.findByRole("table", { name: statsTableLabel("Saka Potatoes") });
