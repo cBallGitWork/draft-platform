@@ -28,9 +28,10 @@ export function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-/** A bad value as the reason shows it: NaN and undefined by name, text in quotes. */
+/** A bad value as the reason shows it: NaN and undefined by name, text in quotes. JSON has no
+ *  word for undefined, so that falls back to its name. */
 export function showValue(value: unknown): string {
-  return typeof value === "number" || value === undefined ? String(value) : JSON.stringify(value);
+  return typeof value === "number" ? String(value) : (JSON.stringify(value) ?? String(value));
 }
 
 /** Only the record's own keys count: a rule on `constructor` must not read Object's. A stat the
