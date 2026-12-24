@@ -223,6 +223,16 @@ describe("Your eleven", () => {
     expect(within(bench).getByText("S1")).toBeTruthy();
   });
 
+  it("plates the pitch and the bench with surnames, his whole name read out", async () => {
+    const whole: Record<string, string> = { Raya: "Bart Verbruggen", Saka: "Virgil van Dijk", Palmer: "Cole Palmer" };
+    const named = players.map((player) => ({ ...player, name: whole[player.name] ?? player.name }));
+    openSquad({ squad: squadOf(named), tactics: { ...lineup, squad: lineup.squad.map((member) => ({ ...member, name: whole[member.name] ?? member.name })) } });
+    const pitch = await screen.findByRole("list", { name: elevenPitchLabel });
+    expect(within(within(pitch).getByRole("listitem", { name: /^Bart Verbruggen/ })).getByText("Verbruggen")).toBeTruthy();
+    expect(within(within(pitch).getByRole("listitem", { name: /^Virgil van Dijk/ })).getByText("Van Dijk")).toBeTruthy();
+    expect(within(within(screen.getByRole("list", { name: elevenBenchLabel })).getByRole("listitem", { name: /^Cole Palmer/ })).getByText("Palmer")).toBeTruthy();
+  });
+
   it("S05.58: marks a player out or doubtful with his status chip's place, on the pitch and the bench", async () => {
     const doubtful = [{ ...SAKA, availability: "doubtful" as const }, { ...PALMER, availability: "out" as const }, RAYA];
     openSquad({ squad: squadOf(doubtful), tactics: lineup });
