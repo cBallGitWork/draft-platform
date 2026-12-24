@@ -30,7 +30,8 @@ const RIGHT_COLUMN = `${PAGE_STACK} rule-controls`;
 
 /** The League tab (#1975; docs/design/approved/settings/1440-league.png), for whoever runs the
  *  league: the League panel on the left, and Hand the league on (HandOnPanel.tsx), or the
- *  co-commissioner's Step down (StepDownPanel.tsx), with `foot` (Delete league) on the right, Hand it on waiting while the panel has a change not saved. */
+ *  co-commissioner's Step down (StepDownPanel.tsx), with `foot` (Delete league) on the right,
+ *  Hand it on waiting while the panel has a change not saved. */
 export function LeagueTab({ league, seam, foot }: { league: LeagueSummary; seam: LeagueSettingsSeam; foot: ReactNode }) {
   const runners = seam.useRunners(league.leagueId);
   return (
