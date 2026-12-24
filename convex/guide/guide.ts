@@ -8,6 +8,7 @@ import { typedName, typedText } from "../shared/typedText";
 import { dropText, formationEditOf, holdText } from "./entryTexts";
 import { formationKey as formation, heldDescription, LISTED_FORMATIONS, type FormationKind } from "./formationEntries";
 import { GUIDE_ENTRIES_MOST, GUIDE_FORMATIONS_MOST, GUIDE_SECTIONS_MOST, GUIDE_TEXT_MAX, GUIDE_TITLE_MAX } from "./guideLimits";
+import { guideTerm } from "./terms";
 
 // The Guide (spec/23): sections down the left, each with its entries in order. Every signed-in
 // manager reads it (S23.4); the admin alone changes it, an entry's text and adding, removing and
@@ -35,7 +36,8 @@ export const guideRefusals = {
 // The list carries titles alone, and an entry's text loads when it is opened (entryTexts.ts), so
 // the Guide at its caps stays under Convex's read limit (#2779).
 const guideEntry = v.union(
-  v.object({ entryId: v.id("guideEntries"), title: v.string() }),
+  // The term whose hover help it is, if any (terms.ts).
+  v.object({ entryId: v.id("guideEntries"), title: v.string(), term: v.optional(guideTerm) }),
   // A formation's entry's title is its name.
   v.object({ formation, title: v.string() }),
 );
@@ -84,7 +86,7 @@ export const list = query({
         sectionId: section._id,
         title: section.title,
         entries: [
-          ...(await entriesOf(ctx, section._id)).map((entry) => ({ entryId: entry._id, title: entry.title })),
+          ...(await entriesOf(ctx, section._id)).map((entry) => ({ entryId: entry._id, title: entry.title, term: entry.term })),
           ...(section.holdsFormations ? await formationEntriesOf(ctx) : []),
         ],
       })),

@@ -144,6 +144,7 @@ import type * as guide_formationEntries from "../guide/formationEntries.js";
 import type * as guide_guide from "../guide/guide.js";
 import type * as guide_guideLimits from "../guide/guideLimits.js";
 import type * as guide_guideSearch from "../guide/guideSearch.js";
+import type * as guide_terms from "../guide/terms.js";
 import type * as heartbeats_heartbeat from "../heartbeats/heartbeat.js";
 import type * as heartbeats_leadWake from "../heartbeats/leadWake.js";
 import type * as home_calendar from "../home/calendar.js";
@@ -680,6 +681,7 @@ declare const fullApi: ApiFromModules<{
   "guide/guide": typeof guide_guide;
   "guide/guideLimits": typeof guide_guideLimits;
   "guide/guideSearch": typeof guide_guideSearch;
+  "guide/terms": typeof guide_terms;
   "heartbeats/heartbeat": typeof heartbeats_heartbeat;
   "heartbeats/leadWake": typeof heartbeats_leadWake;
   "home/calendar": typeof home_calendar;

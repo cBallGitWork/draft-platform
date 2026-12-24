@@ -8029,6 +8029,58 @@
               "type": "number"
             },
             "optional": false
+          },
+          "term": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "awayMode"
+                },
+                {
+                  "type": "literal",
+                  "value": "notFinal"
+                },
+                {
+                  "type": "literal",
+                  "value": "bestRole"
+                },
+                {
+                  "type": "literal",
+                  "value": "liveFeed"
+                },
+                {
+                  "type": "literal",
+                  "value": "rolePoints"
+                },
+                {
+                  "type": "literal",
+                  "value": "statPoints"
+                },
+                {
+                  "type": "literal",
+                  "value": "tradeReview"
+                },
+                {
+                  "type": "literal",
+                  "value": "bids"
+                },
+                {
+                  "type": "literal",
+                  "value": "bestXi"
+                },
+                {
+                  "type": "literal",
+                  "value": "movement"
+                },
+                {
+                  "type": "literal",
+                  "value": "roles"
+                }
+              ]
+            },
+            "optional": true
           }
         }
       }

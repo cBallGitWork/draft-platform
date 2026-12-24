@@ -123,13 +123,13 @@ it("keeps the section's tabs, so the pages beside the failed one are a click awa
   expect(screen.getByRole("navigation", { name: sectionTabsLabel })).toBeTruthy();
 });
 
-// Craig, 31 Oct 2026 (#489): no guess at the cause, such as the connection, and a Retry button;
+// Craig, 24 Dec 2026 (#3538): say what failed, and a Retry button (31 Oct 2026, #489);
 // the buttons sit inside the panel's padding, not on its bottom edge (a margin collapses out of it).
-it("says only that something went wrong, offers Retry, and pads its buttons inside the panel", async () => {
+it("says the page couldn't load, offers Retry, and pads its buttons inside the panel", async () => {
   silenceConsoleError();
   await openTableThrowing(new Error(serverWords));
 
-  expect(screen.getByRole("alert").textContent).toBe("Something went wrong");
+  expect(screen.getByRole("alert").textContent).toBe(readFailedWords);
   const retry = screen.getByRole("button", { name: "Retry" });
   const buttonRow = retry.parentElement!;
   expect(buttonRow.classList.contains("p-3")).toBe(true);
