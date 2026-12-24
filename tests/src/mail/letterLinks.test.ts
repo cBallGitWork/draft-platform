@@ -16,7 +16,7 @@ import {
   TRADES_PATH,
 } from "../../../src/frame/menu";
 import { RECAP_PATH } from "../../../src/home/paths";
-import { settingsPath } from "../../../src/leagueSettings/paths";
+import { rulesPath } from "../../../src/leagueSettings/paths";
 import { matchupLink } from "../../../src/matchup/paths";
 import { letterLinkTarget } from "../../../src/mail/letterLinks";
 import { letterLinkWords, openOfferWords } from "../../../src/mail/words";
@@ -63,7 +63,7 @@ describe("letterLinkTarget", () => {
 
   it("S03.12, S16.10: links a league's settings for everyone in that league", () => {
     expect(letterLinkTarget({ to: "settings", leagueId }, inIt)).toEqual({
-      target: { to: settingsPath(leagueId) },
+      target: { to: rulesPath(leagueId) },
       words: letterLinkWords.settings,
     });
   });

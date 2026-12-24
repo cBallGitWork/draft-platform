@@ -47,15 +47,13 @@ import {
   TRADES_PATH,
 } from "../../../src/frame/menu";
 import { commissionerMenuWords } from "../../../src/frame/words";
-import { gameweeksPath } from "../../../src/gameweeks/paths";
-import { GAMEWEEKS_TITLE } from "../../../src/gameweeks/words";
 import { RECAP_PATH } from "../../../src/home/paths";
 import { PREVIEW_RECAP_GAMEWEEK } from "../../../src/home/preview";
 import { recapTitle } from "../../../src/home/words";
 import { invitesPath } from "../../../src/joining/paths";
 import { INVITES_TITLE, joinPageWords } from "../../../src/joining/words";
-import { settingsPath } from "../../../src/leagueSettings/paths";
-import { SETTINGS_TITLE } from "../../../src/leagueSettings/words";
+import { rulesPath } from "../../../src/leagueSettings/paths";
+import { RULES_TITLE } from "../../../src/leagueSettings/words";
 import { LEAGUES_PATH, NEW_LEAGUE_PATH } from "../../../src/leagues/paths";
 import { LEAGUES_TITLE, NEW_LEAGUE_TITLE } from "../../../src/leagues/words";
 import { MAIL_TITLE } from "../../../src/mail/words";
@@ -73,8 +71,6 @@ import { SCORING_TITLE } from "../../../src/scoring/words";
 import { previewPlayers } from "../../../src/scouting/preview";
 import { SCOUTING_TITLE } from "../../../src/scouting/words";
 import { previewIdOf } from "../../../src/shared/previewDraw";
-import { squadsPath } from "../../../src/squads/paths";
-import { SQUADS_TITLE } from "../../../src/squads/words";
 import { TABLE_PAGE_TITLE } from "../../../src/table/words";
 import { TRADES_TITLE } from "../../../src/trades/words";
 
@@ -129,10 +125,9 @@ export const BUILT_SCREENS: readonly BuiltScreen[] = [
   ["manager", FEEDBACK_PATH, FEEDBACK_TITLE],
   ["manager", GUIDE_PATH, GUIDE_TITLE],
   ["manager", ACCOUNT_PATH, ACCOUNT_TITLE],
-  ["commissioner", gameweeksPath(miniBeta.leagueId), GAMEWEEKS_TITLE],
-  ["commissioner", squadsPath(miniBeta.leagueId), SQUADS_TITLE],
   ["commissioner", invitesPath(miniBeta.leagueId), INVITES_TITLE],
-  ["commissioner", settingsPath(miniBeta.leagueId), SETTINGS_TITLE],
+  // The league's Rules, read-only (S03.12).
+  ["commissioner", rulesPath(miniBeta.leagueId), RULES_TITLE],
   // The Commissioner section's tabs (S12.18), for the league the commissioner is in: the same pages
   // under the section's one title.
   ["commissioner", COMMISSIONER_PATH, commissionerMenuWords.commissioner],

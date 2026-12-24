@@ -23,7 +23,7 @@ import { LeaguelessFrame } from "../frame/LeaguelessFrame";
 import { LEAGUES_PATH } from "../leagues/paths";
 import { leagueIn, leagueRunBy } from "../leagues/access";
 import type { LeaguesSeam } from "../leagues/seam";
-import { settingsPath } from "../leagueSettings/paths";
+import { rulesPath } from "../leagueSettings/paths";
 import type { LeagueSettingsSeam } from "../leagueSettings/seam";
 import { RULES_TITLE } from "../leagueSettings/words";
 import type { MailSeam } from "../mail/seam";
@@ -97,7 +97,7 @@ export const rootRoute = createRootRouteWithContext<ShellContext>()({
 /** A route's `head`: the browser tab names the page (UI-184), never only the product. */
 export const titled = (page: string) => () => ({ meta: [{ title: tabTitle(page) }] });
 
-/** The app's frame for someone in a league: the menu, its Rules opening the league's settings
+/** The app's frame for someone in a league: the menu, its Rules opening the league's rules, read-only
  *  (S03.12), the top bar and the league switcher. */
 function LeagueFrame({ context: { session, auth, leagues, patches, draft } }: { context: ShellContext }) {
   const topBar = useTopBar();
@@ -115,7 +115,7 @@ function LeagueFrame({ context: { session, auth, leagues, patches, draft } }: { 
       leagueSwitcher={leagueSwitcher}
       banner={banner}
       runsLeague={runsCurrentLeague(session)}
-      rules={{ path: settingsPath(session.currentLeagueId), label: RULES_TITLE }}
+      rules={{ path: rulesPath(session.currentLeagueId), label: RULES_TITLE }}
     />
   );
 }

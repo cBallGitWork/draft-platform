@@ -10,7 +10,7 @@ import { READ_FAILED_LOG } from "../../../../src/frame/ReadFailed";
 import { invitesPath } from "../../../../src/joining/paths";
 import type { InvitesPageData } from "../../../../src/joining/seam";
 import { emailWord } from "../../../../src/joining/words";
-import { settingsPath } from "../../../../src/leagueSettings/paths";
+import { rulesPath } from "../../../../src/leagueSettings/paths";
 import { LEAGUES_PATH } from "../../../../src/leagues/paths";
 import { LEAGUES_TITLE } from "../../../../src/leagues/words";
 import { matchupLink } from "../../../../src/matchup/paths";
@@ -21,11 +21,8 @@ import { clubPath } from "../../../../src/premierLeague/paths";
 import { scoringPath } from "../../../../src/scoring/paths";
 import { SCORING_TITLE } from "../../../../src/scoring/words";
 import { ESCAPE_KEY } from "../../../../src/shared/browserEvents";
-import { freeAgentWords } from "../../../../src/shared/words";
 import { SIGN_IN_PATH } from "../../../../src/signIn/paths";
 import { signInWords } from "../../../../src/signIn/words";
-import { squadWithWarnings } from "../../../support/src/squads.harness";
-import { squadsPath } from "../../../../src/squads/paths";
 import { silenceConsoleError } from "../../../support/console.setup";
 import { HELD, SAKA } from "../../../support/src/playerCardScreen.harness";
 import {
@@ -203,7 +200,7 @@ describe("switching on a page whose address names a league (S16.1)", () => {
   }
 
   it.each([
-    ["Rules", settingsPath],
+    ["Rules", rulesPath],
     [SCORING_TITLE, scoringPath],
     ["a player's card", (leagueId: string) => playerCardPath(leagueId, 5)],
     ["a player's card on one match", (leagueId: string) => `${playerCardPath(leagueId, 5)}?match=7`],
@@ -240,34 +237,33 @@ describe("switching on a page whose address names a league (S16.1)", () => {
   });
 
   it("picking the league they're already in, on another league's Rules, opens its own", async () => {
-    const app = openApp(settingsPath(miniBeta.leagueId), inTwo);
+    const app = openApp(rulesPath(miniBeta.leagueId), inTwo);
     await userEvent.click(await switcher());
     await userEvent.click(screen.getByRole("button", { current: true }));
 
-    await waitFor(() => expect(app.path()).toBe(settingsPath(league.leagueId)));
+    await waitFor(() => expect(app.path()).toBe(rulesPath(league.leagueId)));
     expect(app.leagues.switchLeague).not.toHaveBeenCalled();
   });
 
   it("stays put when the switch is refused", async () => {
-    const app = openApp(settingsPath(league.leagueId), inTwo);
+    const app = openApp(rulesPath(league.leagueId), inTwo);
     app.leagues.switchLeague.mockResolvedValue(refusals.notInLeague);
     await userEvent.click(await switcher());
     await userEvent.click(miniBetaChoice());
 
     await screen.findByRole("alert");
-    expect(app.path()).toBe(settingsPath(league.leagueId));
+    expect(app.path()).toBe(rulesPath(league.leagueId));
   });
 
   it("lands on Your leagues from a runner's page when they don't run the league picked", async () => {
     const runsOnlyLeague = managerIn(commissioned, { ...miniBeta, roles: ["manager"], teamName: "Team 9" });
-    const app = await switchToMiniBeta(squadsPath(league.leagueId), runsOnlyLeague);
+    const app = await switchToMiniBeta(invitesPath(league.leagueId), runsOnlyLeague);
     expect(await yourLeaguesHeading()).toBeTruthy();
     expect(app.path()).toBe(LEAGUES_PATH);
   });
 
   // Both leagues' data is to hand here, so only the page starting afresh clears what was typed.
   it.each([
-    ["Squads", squadsPath, () => screen.findByRole("searchbox", { name: freeAgentWords })],
     ["Invites", invitesPath, () => screen.findByRole("textbox", { name: emailWord })],
     [
       "a player's card",
@@ -279,7 +275,7 @@ describe("switching on a page whose address names a league (S16.1)", () => {
       },
     ],
   ])("starts %s afresh, so nothing typed for the old league is sent in the new one", async (_, pathIn, box) => {
-    const app = openApp(pathIn(league.leagueId), managerIn(commissioned, miniBeta), { playerCard: HELD, joining: { invitesPage: nothingAsked }, squads: { squads: [squadWithWarnings("team-1", "Team 1")] } });
+    const app = openApp(pathIn(league.leagueId), managerIn(commissioned, miniBeta), { playerCard: HELD, joining: { invitesPage: nothingAsked } });
     await userEvent.type(await box(), "typed@example.com");
     await userEvent.click(await switcher());
     await userEvent.click(miniBetaChoice());
