@@ -8,7 +8,7 @@ import { FormationWindow } from "./formationWindow/FormationWindow";
 import { formationNameOf } from "./classicFormationLineup";
 import { benchedAt, openingLineup, placeOf, positionsIn, presetInUse, swapped, withRole, type EditedLineup, type MoveRules, type RatingsOf } from "./lineupEdits";
 import { dropOutcome, reachOf } from "./swaps";
-import { quickPick } from "./quickPick";
+import { changesIn, quickPick } from "./quickPick";
 import { Pitch, type Moving } from "./pitch/Pitch";
 import { PITCH_ROOM_STYLE } from "../../ui/pitch/pitchMarkings";
 import { useFormationPicks } from "./useFormationPicks";
@@ -22,7 +22,7 @@ import { RoleCardWindow } from "./roleCard/RoleCard";
 import { InstructionsWidget } from "./widgets/InstructionsWidget";
 import type { MyTeamSeam } from "../seam";
 import type { OpenTactics } from "./seam";
-import { joinedBenchWords, movingHintWords, pickHintWords, pitchTitle, refusalWords, SELECTION_TITLE, startingWords } from "./words";
+import { bestXiWords, joinedBenchWords, movingHintWords, pickHintWords, pitchTitle, refusalWords, SELECTION_TITLE, startingWords } from "./words";
 
 // The Tactics tab's lineup, once it has loaded (TacticsPage.tsx): the toolbar, then the pitch, the
 // Selection table beside it with the bench in order, and down the right the selected player's panel
@@ -121,6 +121,15 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
     change(benchedAt(draft, playerCode, index), playerCode, focus || undefined);
   };
 
+  /** Best XI, then who came in and who dropped out (`S05.77`). */
+  const bestXi = () => {
+    const best = quickPick(draft, shape, tactics.squad);
+    const { cameIn, droppedOut, moved } = changesIn(draft, best);
+    const namesOf = (codes: readonly number[]) => codes.map((code) => squad.get(code)!.name);
+    edits.edit(best);
+    edits.say(bestXiWords({ cameIn: namesOf(cameIn), droppedOut: namesOf(droppedOut), moved }));
+  };
+
   const selected = selectedCode === null ? undefined : squad.get(selectedCode);
   const selectedPlace = selectedCode === null ? null : placeOf(draft, selectedCode);
   const joined = tactics.lineup.joinedBench;
@@ -137,8 +146,8 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
         onSavePreset={() => hand.openWindow("saving")}
         canUndo={edits.canUndo}
         onUndo={edits.undo}
-        onQuickPick={() => edits.edit(quickPick(draft, shape, tactics.squad))}
-        switchedNote={edits.switchedNote}
+        onQuickPick={bestXi}
+        note={edits.note}
         problem={refusalBesides(edits.problem, draft, squad, tactics.areaLimits)}
         standing={standingIssue(draft, squad, tactics.areaLimits)}
         cells={shape}

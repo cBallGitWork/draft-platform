@@ -69,6 +69,13 @@ export const presetsWords = "Presets";
 export const savePresetWords = "Save preset…";
 /** Fills the formation with the best eleven by stars (spec/05, Moving players; #849). */
 export const quickPickWords = "Best XI";
+/** What Best XI changed, said until the next move (spec/05 `S05.77`): "In: Saka, Rice. Out: Bogle,
+ *  Palmer." */
+export function bestXiWords({ cameIn, droppedOut, moved }: { cameIn: readonly string[]; droppedOut: readonly string[]; moved: boolean }): string {
+  if (cameIn.length === 0 && droppedOut.length === 0) return moved ? "Same XI, in new positions." : "No changes. This is already your best XI.";
+  const said = (head: string, names: readonly string[]) => (names.length === 0 ? [] : [`${head}: ${names.join(", ")}.`]);
+  return [...said("In", cameIn), ...said("Out", droppedOut)].join(" ");
+}
 
 /** Back one move, through every move since the tab was opened (spec/05, Moving players). */
 export const undoWords = "Undo";

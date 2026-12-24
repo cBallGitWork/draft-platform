@@ -132,6 +132,9 @@ From `/grill the Tactics pitch` (Craig, 31 Oct 2026), unless dated otherwise.
 - Undo goes back through every move since the manager opened the Tactics tab this visit. A save
   doesn't clear it: "save doesn't mean we leave the page" (Craig, 31 Oct 2026).
 - Best XI fills the current shape with the best eleven by stars. `S05.75`
+- After Best XI, a line under the toolbar lists who came in and who dropped out until the next move,
+  "In: Saka, Rice. Out: Bogle, Palmer.", or says nobody did (Craig, 24 Dec 2026: "Yes, build and
+  ship"). `S05.77`
 
 ## What the pitch shows
 
