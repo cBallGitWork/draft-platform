@@ -42,7 +42,7 @@ const savedRoleOf = (app: Awaited<ReturnType<typeof openedPitch>>, playerCode: n
   savedOf(app).starters.find((starter: { playerCode: number }) => starter.playerCode === playerCode)?.role;
 
 describe("a change of formation and back", () => {
-  it("S05.82 gives back the role picked once his slot offers it again", async () => {
+  it("S05.85 gives back the role picked once his slot offers it again", async () => {
     const app = await openedPitch(IN_A_433);
     await pickRole("Player 8", "Ball-winner");
     await pickFormation("4-4-2");
@@ -51,7 +51,7 @@ describe("a change of formation and back", () => {
     expect(savedRoleOf(app, 8)).toBe("ballWinner");
   });
 
-  it("S05.82 keeps a role picked in between over the one remembered", async () => {
+  it("S05.85 keeps a role picked in between over the one remembered", async () => {
     const app = await openedPitch(IN_A_433);
     await pickRole("Player 7", "Ball-winner");
     await pickFormation("4-4-2");

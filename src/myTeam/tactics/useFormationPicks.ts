@@ -41,7 +41,7 @@ export function useFormationPicks({
 }) {
   const { draft } = edits;
   /** The role last picked for each man while Tactics is open, which a change of formation gives him
-   *  back where his slot offers it again (spec/05 `S05.82`). A classic formation or a saved plan
+   *  back where his slot offers it again (spec/05 `S05.85`). A classic formation or a saved plan
    *  brings its own roles, so its lineup's roles replace every one. */
   const [remembered, setRemembered] = useState<RememberedRoles>(new Map());
   const rememberRolesOf = (lineup: EditedLineup) =>

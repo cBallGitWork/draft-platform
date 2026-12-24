@@ -465,7 +465,7 @@ From Craig, 1 Nov 2026.
   above, on his best-star role. A role picked for him since replaces the one remembered, and so
   does a classic formation or a saved plan, which bring their own roles. Undo works as before;
   nothing more is saved (Craig, 24 Dec 2026, on #3823: "Yes, build both"; "Going back to a
-  formation brings its roles back"). `S05.82`
+  formation brings its roles back"). `S05.85`
 - The player card shows what his role did to his points ("Attacking full-back: +2, two key
   passes").
 - Your tactics change only your own players' points, never your opponent's.

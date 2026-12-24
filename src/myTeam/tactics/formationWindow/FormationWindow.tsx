@@ -76,7 +76,7 @@ export function FormationWindow({
    *  (classicFormationLineup.ts). */
   inUse: string | null;
   draft: EditedLineup;
-  /** The roles a formation's preview gives back, as Use this does (spec/05 `S05.82`); none where absent. */
+  /** The roles a formation's preview gives back, as Use this does (spec/05 `S05.85`); none where absent. */
   remembered?: RememberedRoles;
   rules: Pick<MoveRules, "positionsOf">;
   ratingsOf: RatingsOf;
