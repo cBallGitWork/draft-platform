@@ -122,6 +122,8 @@ export function TacticsToolbar({
           <Status words={standing} className={problem === null ? `${ALERT_IN_ROW} font-semibold` : "sr-only"} />
           <Problem problem={problem} className={ALERT_IN_ROW} />
         </span>
+        {/* In the row's own room, so a save never moves the pitch under his hand. */}
+        <Status words={saved} className="-my-1.5 min-w-0 grow basis-24 text-right leading-4 text-soft" />
         <span className="ml-auto flex gap-2">
           {/* Never disabled, which would drop the focus of whoever undid the last move by keyboard. */}
           <button type="button" aria-disabled={!canUndo} onClick={onUndo} className={canUndo ? TOOLBAR_BUTTON : "action-idle lg:px-3 lg:text-data"}>
@@ -132,7 +134,6 @@ export function TacticsToolbar({
           </button>
         </span>
       </div>
-      <Status words={saved} className="px-3 pb-2" />
       <Status words={switchedNote} className="px-3 pb-2" />
     </div>
   );
