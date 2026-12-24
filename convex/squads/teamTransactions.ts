@@ -44,7 +44,7 @@ const transactionKind = v.union(
   v.literal("dropped"),
   v.literal("claimed"),
   v.literal("pickedUp"),
-  /** The football data lost him while he is on the team (S15.20); he stays on it. */
+  /** The football data lost him while he is on the team (S15.22); he stays on it. */
   v.literal("lostFromData"),
 );
 

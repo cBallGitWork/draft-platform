@@ -8,7 +8,7 @@ import { ARSENAL, insertClubs, UNHELD } from "../../support/convex/footballRows.
 import { RICE, SAKA, squadMoves } from "../../support/convex/lineupSquad.harness";
 import { pendingJobs } from "../../support/convex/test.harness";
 
-// A squad player the football data no longer holds at all (S15.20): one line in the league's
+// A squad player the football data no longer holds at all (S15.22): one line in the league's
 // history, on News and his team's Transactions, written by the check after a football sync, once
 // per team and player, and no letter.
 
@@ -37,7 +37,7 @@ const lines = () =>
   );
 const letters = () => t.run(async (ctx) => (await ctx.db.query("letters").collect()).length);
 
-test("S15.20: each squad player the football data has lost gets one line, by the name a squad move last gave him, else by number", async () => {
+test("S15.22: each squad player the football data has lost gets one line, by the name a squad move last gave him, else by number", async () => {
   await lose(SAKA);
   await check();
   expect((await lines()).toSorted(([one], [other]) => Number(one) - Number(other))).toEqual([
@@ -46,7 +46,7 @@ test("S15.20: each squad player the football data has lost gets one line, by the
   ]);
 });
 
-test("S15.20: the line is written once, however often the check runs or a page is read", async () => {
+test("S15.22: the line is written once, however often the check runs or a page is read", async () => {
   await lose(SAKA);
   await check();
   const ann = await actingAs(t, ANN);
@@ -56,7 +56,7 @@ test("S15.20: the line is written once, however often the check runs or a page i
   expect(await lines()).toHaveLength(2);
 });
 
-test("S15.20: his return writes nothing, and losing him again writes no second line", async () => {
+test("S15.22: his return writes nothing, and losing him again writes no second line", async () => {
   await lose(SAKA);
   await check();
   await t.run((ctx) => ctx.db.insert("players", { code: SAKA, name: "Saka", fullName: "Bukayo Saka", clubCode: ARSENAL.code }));
@@ -66,19 +66,19 @@ test("S15.20: his return writes nothing, and losing him again writes no second l
   expect((await lines()).filter(([code]) => code === SAKA)).toHaveLength(1);
 });
 
-test("S15.20: a player the data still holds gets no line", async () => {
+test("S15.22: a player the data still holds gets no line", async () => {
   await check();
   expect((await lines()).map(([code]) => code)).toEqual([UNHELD]);
 });
 
-test("S15.20: the line files no Mail letter", async () => {
+test("S15.22: the line files no Mail letter", async () => {
   const before = await letters();
   await lose(SAKA);
   await check();
   expect(await letters()).toBe(before);
 });
 
-test("S15.20: the line shows on the league's News and on his team's Transactions, and he stays on the team", async () => {
+test("S15.22: the line shows on the league's News and on his team's Transactions, and he stays on the team", async () => {
   await lose(SAKA);
   await check();
   const ann = await actingAs(t, ANN);
@@ -95,7 +95,7 @@ test("S15.20: the line shows on the league's News and on his team's Transactions
   expect(held).toContain(SAKA);
 });
 
-test("S15.20: after a Premier League sync every open league is checked, each in its own transaction", async () => {
+test("S15.22: after a Premier League sync every open league is checked, each in its own transaction", async () => {
   await t.mutation(internal.football.afterFootballSync.afterPlayersSynced, {});
   expect((await pendingJobs(t, internal.squads.lostPlayers.lineLostPlayersIn)).map(({ args }) => args[0])).toEqual([{ leagueId }]);
 });

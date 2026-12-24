@@ -150,7 +150,7 @@ function moveOf({ _id, _creationTime, at, event }: Row): FiledMove {
     case "playerMoved":
       return { ...done, joined: player, left: null, toWaivers: null, fromTeamId: event.fromTeamId, fromTeamName: event.fromTeamName };
     case "playerReleased":
-    // Out of the football data, though still on the team (S15.20): the screen says which.
+    // Out of the football data, though still on the team (S15.22): the screen says which.
     case "playerLostFromData":
       return { ...done, joined: null, left: player, toWaivers: null };
     case "playerDropped":

@@ -71,7 +71,7 @@ export const playersLeftIn = internalMutation({
 });
 
 /** At the end of a Premier League sync: every open league's squads checked for players the football
- *  data no longer holds at all, each league in its own transaction (S15.20, lostPlayers.ts). */
+ *  data no longer holds at all, each league in its own transaction (S15.22, lostPlayers.ts). */
 export const afterPlayersSynced = internalMutation({
   args: {},
   returns: v.null(),

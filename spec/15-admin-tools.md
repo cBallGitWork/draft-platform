@@ -123,7 +123,7 @@ How invites, the invite link and join requests work in detail is in
   The line shows on the league's News and on his team's Transactions, with no Mail letter: "Yes,
   News and Transactions". Once per team and player, his return writing nothing. It is spotted at
   the end of the football sync, and names him as a squad move last did, else by number. He stays
-  on the team, scoring nothing, until his manager drops him. `S15.20`
+  on the team, scoring nothing, until his manager drops him. `S15.22`
 
 ## The mini beta
 

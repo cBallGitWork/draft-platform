@@ -63,12 +63,12 @@ export const PLAYER_MOVES = ["playerAssigned", "playerDrafted", "playerMoved", "
 export const SQUAD_MOVES = [...PLAYER_MOVES, "playerTraded"] as const;
 
 /** The line saying the football data has lost a squad player, who stays on his team, so it is no
- *  squad move (S15.20, lostPlayers.ts). */
+ *  squad move (S15.22, lostPlayers.ts). */
 export const LOST_FROM_DATA = "playerLostFromData";
 
 /** The league events the screens list a team's moves from (My team's Transactions, League home,
  *  its News tab): every squad move but a trade's players, each trade as one (#1491), and each line
- *  for a player lost from the football data (S15.20). */
+ *  for a player lost from the football data (S15.22). */
 export const LISTED_MOVES = [...PLAYER_MOVES, LOST_FROM_DATA, "tradeMade"] as const;
 export type ListedKind = (typeof LISTED_MOVES)[number];
 /** A listed move of one player: any but a trade, which the screens list with both its sides. */

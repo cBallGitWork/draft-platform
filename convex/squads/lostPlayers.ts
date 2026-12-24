@@ -9,7 +9,7 @@ import { lostPlayerName, playerByCode } from "../shared/players";
 import { adminEmail } from "../signIn/allowedEmails";
 import { LOST_FROM_DATA, newestFirst, SQUAD_MOVES, squadRowsIn } from "./squadPlace";
 
-// A squad player the football data no longer holds at all (S15.20): his squad row already shows as
+// A squad player the football data no longer holds at all (S15.22): his squad row already shows as
 // an error (S15.3), and the league's history says so once, as one line on News and on his team's
 // Transactions, with no letter. Spotted after each football sync (../football/afterFootballSync.ts),
 // never by a read, so the line is written once however often a page is opened.

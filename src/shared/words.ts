@@ -19,7 +19,7 @@ import { gameweekWords, seasonShortWords } from "./when/words";
 export { unheldPlayerWords } from "../../convex/shared/players";
 /** Above a screen holding such a row (Craig, 31 Oct 2026, #323). */
 export const unheldNoticeWords = "Some football data is missing, and the rows it affects say so. Tell the admin.";
-/** News's and Transactions' note on the line for such a player (S15.20): he stays on his team. */
+/** News's and Transactions' note on the line for such a player (S15.22): he stays on his team. */
 export const stillOnTeamWords = "Still on the team";
 /** That line's kind, in News's and Transactions' Move column. */
 export const lostKindWords = "Out of the data";

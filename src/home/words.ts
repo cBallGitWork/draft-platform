@@ -172,7 +172,7 @@ export const fromTeamWords = (teamName: string) => `From ${teamName}`;
 export const gotWords = (teamName: string) => `${teamName} got`;
 export const letGoWords = (teamName: string) => `Left ${teamName}`;
 export const leftToWords = (toWaivers: boolean) => (toWaivers ? "Released" : "Back to the free agents");
-/** A squad player the football data has lost (S15.20): in the line, then his row's note and the
+/** A squad player the football data has lost (S15.22): in the line, then his row's note and the
  *  detail, as he stays on the team. */
 const lostFromDataWords = (playerName: string, teamName: string) => `${playerName} left the football data but stays on ${teamName}`;
 export { stillOnTeamWords } from "../shared/words";
