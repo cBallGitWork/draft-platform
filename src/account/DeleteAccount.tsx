@@ -1,6 +1,7 @@
 import { useState, type MouseEvent, type ReactNode } from "react";
 import type { AuthActions } from "../signIn/seam";
 import { useChange } from "../shared/useChange";
+import { useEscapeCloses } from "../shared/useEscapeCloses";
 import { Confirm } from "../ui/Confirm";
 import { Panel, Problem } from "../ui/Panel";
 import { CONFIRM_STRIP, GREYED_ACTION, SMALL_ACTION } from "./controls";
@@ -18,8 +19,10 @@ function dropDoubleClick(event: MouseEvent) {
   if (event.detail > 1) event.stopPropagation();
 }
 
-/** One "are you sure" in its orange-edged strip (docs/design/approved/account/1440-confirm.png). */
-function AreYouSure({ question, children }: { question: string; children: ReactNode }) {
+/** One "are you sure" in its orange-edged strip (docs/design/approved/account/1440-confirm.png).
+ *  Escape is its No. */
+function AreYouSure({ question, onNo, children }: { question: string; onNo: () => void; children: ReactNode }) {
+  useEscapeCloses(onNo);
   return (
     <div ref={focusOn} role="alertdialog" aria-label={question} tabIndex={-1} onClickCapture={dropDoubleClick} className={CONFIRM_STRIP}>
       {children}
@@ -37,7 +40,9 @@ export function DeleteAccount({ cannotDelete, deleteAccount, signOut }: { cannot
   const [backed, setBacked] = useState(false);
   const { busy, problem, run } = useChange();
 
+  /** No, or Escape. Once the delete is running it can't be called off, so the question stays up. */
   function cancel() {
+    if (busy) return;
     setBacked(true);
     setAsked(0);
   }
@@ -71,12 +76,12 @@ export function DeleteAccount({ cannotDelete, deleteAccount, signOut }: { cannot
           </button>
         )}
         {asked === 1 && (
-          <AreYouSure question={deleteAccountWords.first.question}>
+          <AreYouSure question={deleteAccountWords.first.question} onNo={cancel}>
             <Confirm {...deleteAccountWords.first} busy={busy} onYes={() => setAsked(2)} onNo={cancel} />
           </AreYouSure>
         )}
         {asked === 2 && (
-          <AreYouSure question={deleteAccountWords.second.question}>
+          <AreYouSure question={deleteAccountWords.second.question} onNo={cancel}>
             <Confirm {...deleteAccountWords.second} busy={busy} onYes={() => void deleteIt()} onNo={cancel} />
           </AreYouSure>
         )}

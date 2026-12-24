@@ -301,6 +301,12 @@
           "fields": [
             "signature"
           ]
+        },
+        {
+          "indexDescriptor": "sessionId",
+          "fields": [
+            "sessionId"
+          ]
         }
       ],
       "stagedDbIndexes": [],
@@ -5034,6 +5040,30 @@
                       "fieldType": {
                         "type": "literal",
                         "value": "commissionerSteppedDown"
+                      },
+                      "optional": false
+                    },
+                    "email": {
+                      "fieldType": {
+                        "type": "string"
+                      },
+                      "optional": false
+                    },
+                    "replaced": {
+                      "fieldType": {
+                        "type": "string"
+                      },
+                      "optional": false
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "value": {
+                    "kind": {
+                      "fieldType": {
+                        "type": "literal",
+                        "value": "setUpRolePassed"
                       },
                       "optional": false
                     },
