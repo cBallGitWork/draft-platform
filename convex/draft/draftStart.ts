@@ -45,7 +45,7 @@ export const draftStartRefusals = {
   /** Told in the letter once the deletion is undone (`clearPassedStart`). */
   beingDeleted: "The league was being deleted.",
   /** Told in the letter when the start fails on an error (`startOnDateFailed`). */
-  failed: "Something went wrong on the site.",
+  failed: "There was a fault on the site.",
 };
 
 /** Why the league's draft can't be given a date, or start now but for its squads (`begin` checks
