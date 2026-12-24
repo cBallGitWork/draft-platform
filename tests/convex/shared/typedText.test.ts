@@ -30,6 +30,14 @@ test("blank text, or only spaces, is refused as blank", () => {
   expect(refusalOf(" \t\n ")).toBe(REFUSALS.blank);
 });
 
+test("S13.2: a name of only invisible characters, a zero-width space among them, is refused as blank", () => {
+  for (const invisible of ["​", " ​ ", "‌‍⁠﻿", "­", "ㅤ", "⠀", "️"]) {
+    expect(refusalOf(invisible), JSON.stringify(invisible)).toBe(REFUSALS.blank);
+    expect(() => typedName(invisible, MOST, REFUSALS), JSON.stringify(invisible)).toThrow(ConvexError);
+  }
+  expect(typedName("a​b", MOST, REFUSALS)).toBe("a​b");
+});
+
 test("text of exactly the most characters is let in, and one more is refused as too long", () => {
   expect(refusalOf("abc")).toBeNull();
   expect(refusalOf("abcd")).toBe(REFUSALS.tooLong);
