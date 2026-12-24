@@ -10,6 +10,8 @@ import {
   noFigureWords,
   noKickoffWords,
   noNextFixtureWords,
+  notPlayingLabel,
+  notPlayingWords,
   shortThenLongName,
   whenWords,
 } from "./words";
@@ -29,6 +31,18 @@ export function StatusLine({ player }: { player: HisFlag }) {
       <StatusMark flag={player} className={`h-5 shrink-0 ${player.availability === "doubtful" ? "w-10" : "w-5"}`} />
       <span>{words}</span>
     </p>
+  );
+}
+
+/** The tag after the name of a man with no recent minutes (spec/05 `S05.83`): a square solid chip
+ *  in the no-game grey, its long words on hover and for screen readers; none for one playing. */
+export function NotPlayingTag({ player }: { player: { notPlaying: boolean } }) {
+  if (!player.notPlaying) return null;
+  return (
+    <span title={notPlayingLabel} className="ml-1 inline-block bg-form-drawn px-1 font-bold whitespace-nowrap text-ground">
+      <span aria-hidden="true">{notPlayingWords}</span>
+      <span className="sr-only">{notPlayingLabel}</span>
+    </span>
   );
 }
 
