@@ -8,7 +8,7 @@
 import { byPitchOrder, playsCell, type Cell } from "../../../convex/lineup/pitch";
 import { rolesFor } from "../../../convex/lineup/roles";
 import { bestRoleIn, droppedStarter, starsIn } from "../../../convex/stars/bestRole";
-import { standingIn, startersInOrder, type EditedLineup, type SquadMember, type Starter } from "./lineupEdits";
+import { onStandingCells, standingIn, startersInOrder, type EditedLineup, type SquadMember, type Starter } from "./lineupEdits";
 import { matchedCells } from "./matching";
 
 /** What Quick Pick reads of each squad player. */
@@ -66,7 +66,9 @@ export function quickPick(draft: EditedLineup, shape: readonly Cell[], squad: re
   }
   const inEleven = new Set(picked.map(({ playerCode }) => playerCode));
   const leftOut = startersInOrder(draft).map(({ playerCode }) => playerCode).filter((code) => !inEleven.has(code));
-  return { ...draft, starters: picked, vacated: cells.length > 0 ? cells : undefined, bench: [...leftOut, ...draft.bench.filter((code) => !inEleven.has(code))] };
+  const memberOf = (playerCode: number) => named.find((member) => member.playerCode === playerCode);
+  const starters = onStandingCells(picked, (code) => memberOf(code)?.stars ?? [], (code) => memberOf(code)?.positions ?? []);
+  return { ...draft, starters, vacated: cells.length > 0 ? cells : undefined, bench: [...leftOut, ...draft.bench.filter((code) => !inEleven.has(code))] };
 }
 
 /** Who starts in `after` and not in `before`, who the other way round, and whether anyone starting
