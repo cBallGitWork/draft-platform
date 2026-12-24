@@ -7,12 +7,12 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { commissioner, league, openApp } from "../../support/src/shell.harness";
-import { squadsPath } from "../../../src/squads/paths";
+import { COMMISSIONER_SQUADS_PATH } from "../../../src/frame/menu";
 import { squadWithWarnings } from "../../support/src/squads.harness";
 import { autoTeamLabel, autoTeamStateWords, MANAGER_TITLE, managersSwitchWords, noManagerWords, untilHandedOnWords } from "../../../src/squads/words";
 
 const teamOf = (teamName: string, changes: Partial<ReturnType<typeof squadWithWarnings>> = {}) => ({ ...squadWithWarnings(`id-${teamName}`, teamName), ...changes });
-const open = (squads: ReturnType<typeof teamOf>[]) => openApp(squadsPath(league.leagueId), commissioner, { squads: { squads } });
+const open = (squads: ReturnType<typeof teamOf>[]) => openApp(COMMISSIONER_SQUADS_PATH, commissioner, { squads: { squads } });
 /** The first team's, open when the page is: its switch is in the Manager panel. */
 const managerPanel = () => within(screen.getByRole("region", { name: MANAGER_TITLE }));
 const itsSwitch = async () => within(await screen.findByRole("radiogroup", { name: autoTeamLabel }));

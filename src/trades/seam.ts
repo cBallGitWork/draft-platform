@@ -4,6 +4,7 @@
 import type { Id } from "../../convex/_generated/dataModel";
 import type {
   ClosedOffer,
+  FinishedTrade,
   Reviewer,
   ScreenOffer,
   ScreenTeam,
@@ -14,7 +15,7 @@ import type { PlayerFigures } from "../../convex/trades/squadFigures";
 import type { TradeToReview } from "../../convex/trades/reviewScreen";
 import type { Change } from "../shared/refusal";
 
-export type { ClosedOffer, PlayerFigures, Reviewer, ScreenOffer, ScreenTeam, TradedPlayer, TradesView, TradeToReview };
+export type { ClosedOffer, FinishedTrade, PlayerFigures, Reviewer, ScreenOffer, ScreenTeam, TradedPlayer, TradesView, TradeToReview };
 
 /** A draft pick in an offer (#1096): `teamId`'s pick in `round`, whoever holds it now. */
 export type TradePick = { round: number; teamId: Id<"teams"> };

@@ -157,6 +157,12 @@ From `/grill trades` (25 Oct 2026).
   gameweeks beside his name, in both squads, so a manager can weigh up a deal without leaving the
   page. A trade's players elsewhere still show only their position and club (Craig, 24 Dec 2026, on
   the bots' playtest: "Yes, build and ship"). `S08.41`
+- Accept asks "are you sure?" before the trade goes through, naming who comes in and who goes, as
+  Reject asks first (Craig, 24 Dec 2026, #3796: "Build both"). `S08.42`
+- Trades lists the season's finished deals, the trades that went through, newest first, beside
+  Closed offers, whose table it follows (Craig, 24 Dec 2026, #3796: "Build both"). `S08.43`
+- An offer whose deadline has passed no longer shows as open on Trades, though the timed job that
+  closes it may not have run yet (#3796). `S08.44`
 - A trade deadline is a league setting, off by default: no trades after a gameweek the
   commissioner picks.
 - An offer made during the trade deadline's gameweek closes once that gameweek's last match is

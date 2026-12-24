@@ -12,7 +12,7 @@ import { GUIDE_PATH } from "../../../src/guide/paths";
 import type { GuideSection } from "../../../src/guide/seam";
 import { GUIDE_TITLE, goneWords, guideLinkWords, hitsWords, noHitsWords, presetsFoldWords, searchPlaceholder, sectionsTitle } from "../../../src/guide/words";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
-import { settingsPath } from "../../../src/leagueSettings/paths";
+import { rulesPath } from "../../../src/leagueSettings/paths";
 import { SETTINGS_TITLE } from "../../../src/leagueSettings/words";
 import { SIGN_IN_PATH } from "../../../src/signIn/paths";
 import { league, manager, newcomer, openApp, visitor } from "../../support/src/shell.harness";
@@ -99,6 +99,19 @@ describe("sections and entries", () => {
     expect(new URLSearchParams(app.search()).get("preset")).toBe(FIRST_PRESET.name);
     expect(within(entryPanel(FIRST_PRESET.name)).getByText(FIRST_PRESET.text)).toBeTruthy();
   });
+
+  it("S23.21: the Formations fold stands where the admin moved it, above Tactics' own entries", async () => {
+    const formations = LISTED_FORMATIONS.map(({ kind, name }) => ({ formation: { kind, name }, title: name }));
+    const tactics: GuideSection = {
+      ...section("Tactics", []),
+      entries: [...formations.filter((each) => each.formation.kind === "preset"), { entryId: entryId("Roles"), title: "Roles" }, ...formations.filter((each) => each.formation.kind === "classic")],
+    };
+    openApp(GUIDE_PATH, manager, { guide: { ...guide, sections: [tactics] } });
+    // The Guide opens on its first entry, a preset, so Tactics is open already.
+    const left = await screen.findByRole("region", { name: sectionsTitle });
+    const fold = within(left).getByRole("button", { name: presetsFoldWords(PRESETS.length) });
+    expect(fold.compareDocumentPosition(within(left).getByRole("link", { name: "Roles" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
 });
 
 describe("searching", () => {
@@ -153,8 +166,8 @@ describe("links to the reader's league", () => {
   it("S23.18: a bracketed Rules or League settings links to the manager's current league's Rules page", async () => {
     openApp(GUIDE_PATH, manager, { guide: linking });
     const entry = await opened();
-    expect(within(entry).getByRole("link", { name: "Rules" }).getAttribute("href")).toBe(settingsPath(league.leagueId));
-    expect(within(entry).getByRole("link", { name: SETTINGS_TITLE }).getAttribute("href")).toBe(settingsPath(league.leagueId));
+    expect(within(entry).getByRole("link", { name: "Rules" }).getAttribute("href")).toBe(rulesPath(league.leagueId));
+    expect(within(entry).getByRole("link", { name: SETTINGS_TITLE }).getAttribute("href")).toBe(rulesPath(league.leagueId));
     expect(within(entry).getAllByRole("paragraph").map((line) => line.textContent)).toEqual([
       "Whether your league plays roles is in its Rules.",
       `The draft order is in ${SETTINGS_TITLE}. See [Tactics] too.`,

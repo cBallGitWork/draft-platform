@@ -5,7 +5,7 @@
 [Placeholders](#placeholders) · [Canvas](#canvas)
 
 Route: `/admin` (Positions, its first tab), with Clubs, Matches, Settings and staging's Test beside it. The
-Dubious goals tab is drawn in `admin-dubious-goals`, Scoring in `admin-scoring`, Availability in `auto-team`; Feeds (#2272)
+Dubious goals tab is drawn in `admin-dubious-goals`, a match's goals and players in `admin-matches`, Scoring in `admin-scoring`, Availability in `auto-team`; Feeds (#2272)
 and Feedback have no picture yet. Each tab is its own file under `src/admin/`
 (#2271, part of #1034).
 

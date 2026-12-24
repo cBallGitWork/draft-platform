@@ -1,5 +1,5 @@
-// League settings (Craig, 22 Oct 2026): reached from "Your leagues" by whoever runs the league,
-// beside Player scoring; the double gameweek rule and games a gameweek, saved from the next gameweek, or
+// League settings (Craig, 22 Oct 2026): edited on Commissioner > Settings by whoever runs the league,
+// and read on the league's Rules by everyone in it (S03.12); the double gameweek rule and games a gameweek, saved from the next gameweek, or
 // the reason they weren't; and never over someone else's save. The squad's make-up (#341) is in
 // leagueSettings.squad.test.tsx.
 
@@ -19,7 +19,7 @@ import {
   doubleGameweekWords,
   savedWords,
   RULES_TABS,
-  SETTINGS_TITLE,
+  RULES_TITLE,
   settingsTabsLabel,
   settingsTabWords,
   squadMaximumLabel,
@@ -31,7 +31,7 @@ import type { Revision } from "../../../src/rules/rulesEdits";
 import { discardWords, gameweekWords, loadLatestWords, notSavedWords, overtakenWords, saveWords, unchangedWords } from "../../../src/rules/words";
 import { PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
 import { REVISION } from "../../support/src/leagueSettings.harness";
-import { box, fill, FIRST_SETTINGS, openedOn, openedSettings, openSettings, openTab, save, saveButton, savedSettings, SETTINGS_PAGE } from "../../support/src/leagueSettingsScreen.harness";
+import { box, fill, FIRST_SETTINGS, openedOn, openedSettings, openSettings, openTab, save, saveButton, savedSettings, RULES_PAGE, SETTINGS_PAGE } from "../../support/src/leagueSettingsScreen.harness";
 import { CHANGES_FROM } from "../../support/src/scoring.harness";
 import { descriptionOf, refusalBeside } from "../../support/src/describedBy";
 import { adminSeeing, coCommissioned, commissioner, expectSentToLeagues, league, managerIn, miniBeta, openApp, withNoPart } from "../../support/src/shell.harness";
@@ -45,19 +45,15 @@ describe("reaching it", () => {
     ["the commissioner", commissioner],
     ["the co-commissioner", managerIn(coCommissioned)],
     ["the admin, with no part in the league", adminSeeing(withNoPart(league))],
-  ])("%s opens it at its own address, as someone may have saved it", async (_, session) => {
-    const app = openApp(SETTINGS_PAGE, session);
-    expect(await screen.findByRole("heading", { level: 1, name: SETTINGS_TITLE })).toBeTruthy();
-    expect(app.path()).toBe(SETTINGS_PAGE);
+    ["a manager who doesn't run the league", managerIn(league)],
+  ])("S03.12: %s reads the league's Rules at their own address, every tab with nothing to edit or save", async (_, session) => {
+    const app = openApp(RULES_PAGE, session);
+    expect(await screen.findByRole("heading", { level: 1, name: RULES_TITLE })).toBeTruthy();
+    expect(app.path()).toBe(RULES_PAGE);
     expect(app.leagueSettings.useSettings).toHaveBeenCalledWith(league.leagueId);
-  });
-
-  it("S03.12: a manager who doesn't run the league reads every tab, with nothing to edit or save", async () => {
-    const app = openApp(SETTINGS_PAGE, managerIn(league));
-    expect(await screen.findByRole("heading", { level: 1, name: SETTINGS_TITLE })).toBeTruthy();
     expect(gamesBox().matches(":disabled")).toBe(true);
     expect(option("bestMatch").matches(":disabled")).toBe(true);
-    // Only those who run the league can open the Gameweeks screen, so nothing links a manager there.
+    // The gameweeks are edited in the Commissioner section, so Rules links nobody there.
     expect(screen.queryByRole("link", { name: editGameweeksWords })).toBeNull();
     for (const tab of RULES_TABS) {
       await openTab(tab);
@@ -70,10 +66,10 @@ describe("reaching it", () => {
   });
 
   it("S03.12: someone with no part in the league is sent back to Your leagues", async () => {
-    await expectSentToLeagues(SETTINGS_PAGE, managerIn(miniBeta));
+    await expectSentToLeagues(RULES_PAGE, managerIn(miniBeta));
   });
 
-  it("S03.12: the commissioner still edits and saves it", async () => {
+  it("S03.12: the commissioner still edits and saves it, on Commissioner > Settings", async () => {
     const app = await openedSettings();
     await setGames("2");
     await save();
@@ -85,8 +81,9 @@ describe("its tabs (#1034, the approved pictures)", () => {
   const tabs = () => within(screen.getByRole("group", { name: settingsTabsLabel })).getAllByRole("button");
   const region = (name: string) => screen.queryByRole("region", { name });
 
-  it("shows Matchups, Squad, Draft, Waivers, Trades and Draft order on the title plate, opening on Matchups, with the league's name", async () => {
-    await openedSettings();
+  it("S03.12: Rules shows Matchups, Squad, Draft, Waivers, Trades and Draft order on the title plate, opening on Matchups, with the league's name", async () => {
+    openApp(RULES_PAGE, commissioner);
+    await screen.findByRole("heading", { level: 1, name: RULES_TITLE });
 
     expect(tabs().map((tab) => tab.textContent)).toEqual(RULES_TABS.map((tab) => settingsTabWords[tab]));
     expect(tabs().filter((tab) => tab.getAttribute("aria-pressed") === "true").map((tab) => tab.textContent)).toEqual([settingsTabWords.fixtures]);

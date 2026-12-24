@@ -3,8 +3,8 @@
 **Contents:** [The pictures](#the-pictures) · [Approved](#approved) · [The Football Manager idea](#the-football-manager-idea) ·
 [Interaction notes](#interaction-notes) · [Placeholders](#placeholders) · [Canvas](#canvas)
 
-Route: `/leagues/$leagueId/settings`, checked on
-`/leagues/preview-pro-league/settings?preview=commissioner`. For #1034 (UI 10, League settings
+Route: `/commissioner/settings`, checked on `/commissioner/settings?preview=commissioner`; it was
+/leagues/$leagueId/settings until that page went (#3209). For #1034 (UI 10, League settings
 drawn whole) and #1190 (the scoring start). The Waivers tab's picture is in
 [`waivers`](../waivers/README.md) (`1440-settings.png`); these five tabs follow it.
 

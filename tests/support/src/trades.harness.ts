@@ -9,6 +9,7 @@ import type { HeldTrades } from "../../../convex/trades/tradeScreen";
 import type {
   PlayerFigures,
   ClosedOffer,
+  FinishedTrade,
   ScreenOffer,
   ScreenTeam,
   TradedPlayer,
@@ -96,6 +97,7 @@ export const quietTrades: TradesView = {
   ],
   offers: [],
   closed: [],
+  finished: [],
 };
 
 /** `view` as the server's hour read sends it (convex/trades/tradesAt.ts), before any gameweek has
@@ -121,6 +123,20 @@ export const closedOffer = (rest: Partial<ClosedOffer> = {}): ClosedOffer => ({
   picks: null,
   closedAt: Date.parse("2026-11-01T12:00:00Z"),
   why: "rejected",
+  ...rest,
+});
+
+/** Team 2's trade with Team 1 that went through, Palmer for Saka, unless `rest` says. */
+export const finishedTrade = (rest: Partial<FinishedTrade> = {}): FinishedTrade => ({
+  eventId: "event-1" as Id<"leagueEvents">,
+  fromTeamId: THEIR_TEAM,
+  fromTeamName: THEIR_TEAM_NAME,
+  toTeamId: MY_TEAM,
+  toTeamName: MY_TEAM_NAME,
+  gives: [PALMER],
+  gets: [SAKA],
+  picks: null,
+  at: Date.parse("2026-11-02T12:00:00Z"),
   ...rest,
 });
 

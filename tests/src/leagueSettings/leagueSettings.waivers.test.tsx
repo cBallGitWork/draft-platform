@@ -30,8 +30,8 @@ import {
   runDayLabel,
   runTimeLabel,
   runTwiceWords,
-  SETTINGS_TITLE,
 } from "../../../src/leagueSettings/words";
+import { commissionerMenuWords } from "../../../src/frame/words";
 import { ARSENAL } from "../../support/convex/footballRows.harness";
 import { NO_WAIVERS } from "../../support/src/myTeam.harness";
 import { REVISION, TEAMS_IN_ORDER } from "../../support/src/leagueSettings.harness";
@@ -235,7 +235,7 @@ describe("every team's pending claims, for a commissioner with no team (#1487)",
     const app = openApp(SETTINGS_PAGE, managerIn(commissioned), {
       leagueSettings: { waivers, claims },
     });
-    await screen.findByRole("heading", { level: 1, name: SETTINGS_TITLE });
+    await screen.findByRole("heading", { level: 1, name: commissionerMenuWords.commissioner });
     await openTab("waivers");
     await screen.findByRole("region", { name: WAIVER_ORDER_TITLE });
 

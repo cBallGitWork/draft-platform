@@ -12,7 +12,7 @@ import { joinFailedWords, joiningALeagueWords, yourJoinRequestWords } from "../.
 import { MAIL_TITLE } from "../../../src/mail/words";
 import { SIGN_IN_PATH } from "../../../src/signIn/paths";
 import { admin, adminSeeing, beingDeleted, coCommissioned, commissioned, league, manager, managerIn, miniBeta, newcomer, openApp, visitor, withNoPart, yourLeaguesHeading } from "../../support/src/shell.harness";
-import { gameweeksPath } from "../../../src/gameweeks/paths";
+import { rulesPath } from "../../../src/leagueSettings/paths";
 import { GAMEWEEKS_TITLE } from "../../../src/gameweeks/words";
 import { scoringPath } from "../../../src/scoring/paths";
 import { SCORING_TITLE } from "../../../src/scoring/words";
@@ -188,7 +188,7 @@ describe("the admin, with no part in a league", () => {
   });
 
   it.each([
-    ["Gameweeks", gameweeksPath],
+    ["Rules", rulesPath],
     ["Player scoring", scoringPath],
   ])("opening %s of a league past the list's cut lands on his leagues, which says some are missing (#297)", async (_, pathOf) => {
     const app = openApp(pathOf("league-past-the-cut"), { ...adminSeeing(withNoPart(league)), leaguesCut: true });

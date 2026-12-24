@@ -6,7 +6,7 @@ import { availabilityOf } from "../shared/playerAvailability";
 import { passedDeadlineOf } from "../gameweeks/passedDeadlines";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
 import { isGameweekUsed, usedGameweeksOf } from "../gameweeks/usedGameweeks";
-import { fileLetter, recordEvent, wholeLeague } from "../mail/letters";
+import { fileDaily, fileLetter, recordEvent, wholeLeague } from "../mail/letters";
 import { gameModeOf, type GameMode } from "../rules/gameMode";
 import { seasonRules } from "../rules/rulesHistory";
 import { leagueLabel, logFailure } from "../shared/errors";
@@ -217,7 +217,10 @@ async function runTeam(
   }
   if (fixedLetter) await fileLetter(ctx, league, "lineup", readers, autoTeamLetters.fixed(team.name, gameweek));
   if (ends) await ctx.db.patch("teams", team._id, { autoTeam: undefined });
-  if (endedLetter) await fileLetter(ctx, league, "lineup", readers, autoTeamLetters.ended(team.name, endsAfter));
+  if (endedLetter) {
+    const news = { what: "back", teamId: team._id, teamName: team.name, email: team.managerEmail ?? null } as const;
+    await fileDaily(ctx, league, "lineup", readers, autoTeamLetters.ended(team.name, endsAfter), news);
+  }
 }
 
 /** The team's manager, the league's commissioner, its co-commissioner or the admin switches its

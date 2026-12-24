@@ -75,10 +75,55 @@ describe("formation entries follow the formations list", () => {
   test("S23.16: the admin moves a formation entry within Tactics", async () => {
     await aGuide();
     await (await asAdmin(t)).mutation(api.guide.guide.moveFormationEntry, { formation: KEEGANS_ENTRY, place: 0 });
-    await (await asAdmin(t)).mutation(api.guide.guide.moveFormationEntry, { formation: FOUR_FOUR_TWO, place: 2 });
+    await (await asAdmin(t)).mutation(api.guide.guide.moveFormationEntry, { formation: FOUR_FOUR_TWO, place: 1 });
     const titles = (await tacticsEntries()).map((entry) => entry.title);
-    expect(titles.slice(0, 4)).toEqual([OWN, KEEGANS.name, "4-3-3", "4-4-2"]);
+    expect(titles.slice(0, 3)).toEqual([OWN, "4-3-3", "4-4-2"]);
+    // Each stays in its own row (S23.21): Keegan's heads the classic sides, not the presets.
+    expect(titles[1 + FIRST_PRESETS.length]).toBe(KEEGANS.name);
     expect(titles).toHaveLength(1 + LISTED_FORMATIONS.length);
+  });
+
+  test("S23.21: Up on the Formations row puts every formation entry above Tactics' own entry, for managers too", async () => {
+    await aGuide();
+    await (await asAdmin(t)).mutation(api.guide.guide.moveFormationBlock, { kind: "preset", place: 0 });
+    const titles = (await tacticsEntries()).map((entry) => entry.title);
+    expect(titles).toEqual([...FIRST_PRESETS.map(({ name }) => name), OWN, ...FIRST_CLASSIC_FORMATIONS.map(({ name }) => name)]);
+  });
+
+  test("S23.21: the Classic sides row moves above the Formations row, and each formation still moves inside its row", async () => {
+    await aGuide();
+    const admin = await asAdmin(t);
+    await admin.mutation(api.guide.guide.moveFormationBlock, { kind: "classic", place: 1 });
+    // Its place counts the presets alone, though the classic sides now stand above them.
+    await admin.mutation(api.guide.guide.moveFormationEntry, { formation: FOUR_FOUR_TWO, place: 1 });
+    const titles = (await tacticsEntries()).map((entry) => entry.title);
+    const classics = FIRST_CLASSIC_FORMATIONS.map(({ name }) => name);
+    expect(titles.slice(0, 1 + classics.length)).toEqual([OWN, ...classics]);
+    expect(titles.slice(1 + classics.length, 3 + classics.length)).toEqual(["4-3-3", "4-4-2"]);
+    expect(titles).toHaveLength(1 + LISTED_FORMATIONS.length);
+  });
+
+  test("S23.21: a moved block keeps its place among Tactics' own entries as one is removed and another moved in", async () => {
+    await aGuide();
+    const admin = await asAdmin(t);
+    const [basics, tactics] = await admin.query(api.guide.guide.list, {});
+    await admin.mutation(api.guide.guide.addEntry, { sectionId: tactics.sectionId, title: "Bench", text: "Subs." });
+    // Own entry, Formations, Bench, Classic sides.
+    await admin.mutation(api.guide.guide.moveFormationBlock, { kind: "preset", place: 1 });
+    const own = (await tacticsEntries())[0];
+    if (!("entryId" in own)) throw new Error("Tactics' own entry comes first");
+    await admin.mutation(api.guide.guide.removeEntry, { entryId: own.entryId });
+    // Move to puts an entry at the foot of the section (S23.17), under the Classic sides too.
+    const moved = await admin.mutation(api.guide.guide.addEntry, { sectionId: basics.sectionId, title: "Chips", text: "None." });
+    await admin.mutation(api.guide.guide.moveEntry, { entryId: moved, sectionId: tactics.sectionId, place: 1 });
+    const titles = (await tacticsEntries()).map((entry) => entry.title);
+    expect(titles).toEqual([...FIRST_PRESETS.map(({ name }) => name), "Bench", ...FIRST_CLASSIC_FORMATIONS.map(({ name }) => name), "Chips"]);
+  });
+
+  test("S23.21: a place outside Tactics' rows is refused, and a manager can't move a block", async () => {
+    await aGuide();
+    await expectRefused((await asAdmin(t)).mutation(api.guide.guide.moveFormationBlock, { kind: "preset", place: 3 }), guideRefusals.noPlace);
+    await expectRefused((await actingAs(t, ANN)).mutation(api.guide.guide.moveFormationBlock, { kind: "preset", place: 0 }), refusals.notAdmin);
   });
 
   test("S23.16: a formation entry can't be added for a side that isn't in the formations list", async () => {

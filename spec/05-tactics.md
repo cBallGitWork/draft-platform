@@ -497,6 +497,11 @@ From Craig, 1 Nov 2026.
   the bench and the first sub comes in; if no sub fits, the slot stays empty. A saved line-up never
   names a player the team no longer holds, and a gameweek already begun keeps the eleven it locked
   (Craig, 24 Dec 2026, on #3518: "The same as signings", "Yes, build them"). `S05.78`
+- A starter dropped with nobody signed for him hands his slot to the first sub at once, picked as
+  auto-subs pick; if no sub can come in legally, the slot stays empty. Drop Gordon from your eleven
+  and your first sub who fits is in it before you leave the page. Dropping a man on the bench
+  changes nothing in the eleven, and a gameweek already begun keeps the eleven it locked (Craig,
+  24 Dec 2026, on #3784: "just get a sub to take his spot"). `S05.79`
 
 ## Auto-subs
 

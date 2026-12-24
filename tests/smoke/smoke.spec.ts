@@ -18,7 +18,6 @@ import { allFormationsWords, pitchLabel, runsWords } from "../../src/myTeam/tact
 import { applyWords, backGroupPattern, cancelWords, WINDOW_TITLE } from "../../src/myTeam/tactics/formationWindow/words";
 import { SIGN_IN_PATH } from "../../src/signIn/paths";
 import { signInWords } from "../../src/signIn/words";
-import { squadsPath } from "../../src/squads/paths";
 import { NO_CONVEX_URL } from "../../src/shared/words";
 import { tapsUnderTapSize } from "../../scripts/tap-targets.mjs";
 import { DESK, PHONE } from "../../scripts/viewports.mjs";
@@ -215,6 +214,21 @@ test.describe("dev server, signed out of Convex", { tag: "@dev" }, () => {
     expect(small).toEqual(["Bare well (22px)", "Bare hidden radio (1px)", "Narrow sort (17px)", "input (22px)"]);
   });
 
+  // The league's Rules draw its settings as a read-only list in a disabled fieldset, each box as
+  // wide as its figure: nothing there is a tap (S03.12; #3209).
+  test("S03.12: the tap-size check skips a read-only form's controls, and still lists a small one outside it", async ({ page }) => {
+    await page.setContent(`
+      <style>
+        :root { --spacing-tap: 44px; }
+        input { width: 16px; height: 20px; padding: 0; }
+      </style>
+      <fieldset disabled><input aria-label="Read-only box" value="90"></fieldset>
+      <input aria-label="Small box" value="1">
+    `);
+    const { small } = await page.evaluate(tapsUnderTapSize);
+    expect(small).toEqual(["Small box (16px)"]);
+  });
+
   // The admin's and a commissioner's pages share the other pages' width on the desk (#296).
   test.describe("on the desk", () => {
     test.use({ viewport: DESK });
@@ -228,7 +242,6 @@ test.describe("dev server, signed out of Convex", { tag: "@dev" }, () => {
         .evaluate((title) => title.parentElement!.getBoundingClientRect().width);
     };
     const SHARING_THE_WIDTH = [
-      previewUrl(squadsPath(miniBeta.leagueId), "commissioner"),
       previewUrl(invitesPath(miniBeta.leagueId), "commissioner"),
       previewUrl(ADMIN_PATH, "admin"),
       previewUrl(ADMIN_FEEDS_PATH, "admin"),

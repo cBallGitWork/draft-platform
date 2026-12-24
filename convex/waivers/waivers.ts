@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { mutation, query, type QueryCtx } from "../_generated/server";
 import { undraftedDueIn } from "../draft/draftRow";
-import { pickFirstLineupAgain } from "../lineup/lineups";
+import { lineupAfterDrop } from "../lineup/signedIn";
 import { managerOf, memberOf, playerOrRefuse, refuse, refusals, teamIn } from "../shared/leagueAccess";
 import { squadIsFull } from "../leagues/leagueLimits";
 import type { WaiverOrderType } from "../rules/leagueRulesShape";
@@ -22,7 +22,8 @@ import { dropAndTell } from "./waiverPlayers";
 // A manager's drop, and a player's waiver state (#1197, spec/08 Waivers and free agency). A drop
 // is a release by the manager: the player leaves the squad, the league is told in Mail, as is each
 // manager whose shortlist holds him (../scouting/shortlist.ts), and the
-// team's first lineup is picked again, as the commissioner's release does (../squads/squads.ts).
+// team's first lineup is picked again, as the commissioner's release does (../squads/squads.ts);
+// in a saved lineup a starter dropped hands his slot to the first sub (spec/05 `S05.79`).
 // He goes on waivers for at least 24 hours, unless the churn rule sends him straight back to the
 // free agents: picked up as one and dropped before a deadline has passed. Dropping is never
 // restricted but in the lock (waiverLock.ts) and until the draft is over (#1326): before it,
@@ -48,7 +49,7 @@ export const drop = mutation({
     const player = await playerOrRefuse(ctx, playerCode);
     const place = await placeToDrop(ctx, leagueId, team._id, player);
     await dropAndTell(ctx, league, team, place, { ...player, gone: hasLeft(player) }, email, { deadlines, now, letter: true });
-    await pickFirstLineupAgain(ctx, leagueId, team._id);
+    await lineupAfterDrop(ctx, leagueId, team._id, player.code);
     return null;
   },
 });
