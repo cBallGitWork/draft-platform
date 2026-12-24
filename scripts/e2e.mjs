@@ -16,6 +16,7 @@ import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { SPORTMONKS_TOKEN_ENV } from "../convex/football/feed/sportmonksUrls.ts";
 import { ADMIN_EMAIL_SETTING, E2E_FUNCTIONS_SETTING, OUTSIDE_WORLD_SETTING, RESEND_KEY_SETTING, SITE_URL_SETTING } from "../convex/outbound/deploymentSettings.ts";
 import { startFakeWorld } from "./fake-world.mjs";
@@ -92,7 +93,7 @@ async function draftedLeague() {
   const until = Date.now() + DRAFT_WAIT_MS;
   while ((await convex(["run", "e2e/draftedLeague:isDrafted", JSON.stringify({ leagueId: drafted.leagueId })])) !== "true") {
     if (Date.now() > until) throw new Error(`the drafted league's draft didn't end within ${DRAFT_WAIT_MS / 1000} seconds`);
-    await new Promise((resolve) => setTimeout(resolve, DRAFT_ASK_MS));
+    await sleep(DRAFT_ASK_MS);
   }
   return drafted;
 }
