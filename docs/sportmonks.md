@@ -89,8 +89,7 @@ Seen in real Premier League answers, 17 Nov and 1 Dec 2026:
 - **With a match:** player ratings, captain (40), referees, weather, attendance, kit colours, TV
   stations, chances to win, odds, previews and reports, a likely eleven for the next round.
 - **With a player or club:** preferred foot, height, transfers, trophies, past injuries, season stats.
-- **Stats in no catalogue row:** passes in the final third (27269), chances created (9706), expected
-  goals on target (5305).
+- **Stats in no catalogue row:** chances created (9706), expected goals on target (5305).
 - **Refused on our plan:** `expectedLineups`, `matchfacts`.
 
 ## Look at a real answer

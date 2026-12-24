@@ -316,6 +316,11 @@ test("S07.7: the stats gameweek 10's Premier League lineups sent (17 Nov 2026, #
   expect(SPORTMONKS_STAT_TYPES.clean_sheets).toBe(MISSING);
 });
 
+test("S07.7: PASSES_IN_FINAL_THIRD (27269) is every final-third pass, as Sportmonks' docs define it, never only the successful ones (#2961)", () => {
+  expect(SPORTMONKS_STAT_TYPES.total_final_third_passes).toBe(27269);
+  expect(SPORTMONKS_STAT_TYPES.successful_final_third_passes).toBe(MISSING);
+});
+
 test("every catalogue stat has its Sportmonks type id or is marked missing, in one table, and nothing else is in it", () => {
   const catalogue = STAT_CATALOGUE.map(({ stat }) => stat).sort();
   expect(Object.keys(SPORTMONKS_STAT_TYPES).sort()).toEqual(catalogue);
