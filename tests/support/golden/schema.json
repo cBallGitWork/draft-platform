@@ -6923,12 +6923,6 @@
             "email",
             "decision"
           ]
-        },
-        {
-          "indexDescriptor": "by_decision",
-          "fields": [
-            "decision"
-          ]
         }
       ],
       "stagedDbIndexes": [],
