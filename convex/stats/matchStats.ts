@@ -21,7 +21,7 @@ import { longOverBy } from "../football/matchScores";
 import { delayPoints, livePrintsOf, sameRecord, undelayPoints } from "./livePrints";
 
 // Issue #27: the stored side of match stats. Sportmonks' live tick and late stats
-// (football/sportmonks/) hand each match's records to `upsertMatch`; `lock` closes the window; each late-stats run is a row in matchStatsSyncs.
+// (football/feed/) hand each match's records to `upsertMatch`; `lock` closes the window; each late-stats run is a row in matchStatsSyncs.
 
 type State = Infer<typeof matchStatsState>;
 /** What writing one match's records did: upsertMatch's, and upsertLive's before full time. Stored as schema/matchStats.ts's matchSyncOutcome. */
@@ -49,7 +49,7 @@ export const matchWrites = v.object({
  *  A match of another competition than the Premier League has its records and its place in the
  *  window written and nothing else: no league scores it yet, and season totals, points and stars
  *  are the Premier League's alone (S20.39).
- *  `loading`, a season's load by hand (football/sportmonks/sportmonksReload.ts), says the match is
+ *  `loading`, a season's load by hand (football/feed/sportmonksReload.ts), says the match is
  *  long over: once whole it locks here, at the moment its window closed and not at the load, any
  *  dubious goal of it as the rules picked it, no admin having been there to ask, and
  *  nothing follows from it, no total of a man held moved, no league, star or live score asked for: the

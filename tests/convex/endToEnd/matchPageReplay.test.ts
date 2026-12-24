@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
-import { METADATA, SM_STATE } from "../../../convex/football/sportmonks/sportmonksIds";
+import { METADATA, SM_STATE } from "../../../convex/football/feed/sportmonksIds";
 import type { MatchPageData } from "../../../convex/match/matchPage";
 import { matchPageAt } from "../../../convex/matchup/commentaryAt";
 import { inTenths } from "../../../convex/scoring/values";

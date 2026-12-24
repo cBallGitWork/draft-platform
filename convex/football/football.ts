@@ -5,7 +5,7 @@ import type { clubRow, fixtureRecord, playerRecord, roundRecord } from "../schem
 import type { ScoreReads } from "./scoreReads";
 
 /** The football layer's one seam: the real Premier League as any feed hands it to the platform.
- *  Sportmonks fills it (sportmonks/sportmonks.ts); another feed replaces it by returning the same. */
+ *  Sportmonks fills it (feed/sportmonks.ts); another feed replaces it by returning the same. */
 export interface Football {
   clubs: Infer<typeof clubRow>[];
   players: Infer<typeof playerRecord>[];

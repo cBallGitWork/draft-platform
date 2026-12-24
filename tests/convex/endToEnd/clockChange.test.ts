@@ -67,12 +67,12 @@ test("the season chain across the clocks going back on 25 Oct 2026: waivers run 
   // 06:00 UK: Saturday's at 05:00 UTC, the last of summer time, and Sunday's at 06:00 UTC, after the
   // clocks went back at 01:00 UTC. What a run reads is sportmonksPositionsSync's own tests', so the runs
   // started are counted and let go.
-  const positionRuns = () => pendingJobs(t, internal.football.sportmonks.sportmonksPositionsSync.run);
+  const positionRuns = () => pendingJobs(t, internal.football.feed.sportmonksPositionsSync.run);
   const started: number[] = [];
   for (const time of [SATURDAY_SIX, SATURDAY_SIX + HOUR_MS, SUNDAY_SIX - HOUR_MS, SUNDAY_SIX]) {
     vi.setSystemTime(time);
     const before = (await positionRuns()).length;
-    await t.mutation(internal.football.sportmonks.sportmonksPositionsSync.daily, {});
+    await t.mutation(internal.football.feed.sportmonksPositionsSync.daily, {});
     if ((await positionRuns()).length > before) started.push(time);
   }
   expect(started).toEqual([SATURDAY_SIX, SUNDAY_SIX]);

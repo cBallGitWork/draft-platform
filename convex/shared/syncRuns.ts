@@ -1,11 +1,11 @@
 import { v, type Infer, type PropertyValidators } from "convex/values";
 import type { TableNames } from "../_generated/dataModel";
 import { internalQuery } from "../_generated/server";
-import type { Every } from "./feedSchedule";
+import type { Every } from "../football/feed/feedSchedule";
 import { DAY_MS } from "./time";
 
 // Numbers the feeds' runs share, and the `latest` query each reads its runs back with. Each sync,
-// tick and check keeps its own run table (shared/feedSchedule.ts's FEED_RUN_TABLES), and
+// tick and check keeps its own run table (football/feed/feedSchedule.ts's FEED_RUN_TABLES), and
 // admin/runLogs.ts prunes them all.
 
 /** How many run rows each `latest` returns. */

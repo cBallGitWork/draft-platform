@@ -1,4 +1,4 @@
-import { HELD_STATS } from "../football/sportmonks/sportmonksPlayerStats";
+import { HELD_STATS } from "../football/feed/sportmonksPlayerStats";
 import { FIRST_INSTRUCTIONS, shapeAllows } from "../lineup/instructions";
 import { STARTER_COUNT } from "../lineup/lineup";
 import { AREA_OF_POSITION, WIDE_LANES, type Cell, type Lane, type SlotPosition } from "../lineup/pitch";

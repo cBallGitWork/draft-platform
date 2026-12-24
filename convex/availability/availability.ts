@@ -10,7 +10,7 @@ import { availability, position } from "../schema";
 
 // A player's availability (spec/06, Availability): out, doubtful or available, our own, so it
 // scales past the Premier League. The feed fills it through the football layer (Sportmonks' open
-// injuries and suspensions: football/sportmonks/sportmonks.ts), and the admin can set it by hand over the
+// injuries and suspensions: football/feed/sportmonks.ts), and the admin can set it by hand over the
 // feed, then clear it back (spec/15: the admin always has the option). This is the admin's side; what
 // every feature reads is shared/playerAvailability.ts.
 

@@ -6,7 +6,7 @@
 
 What the Premier League's own stream sent (#37), read from Craig's Mac on 20 Oct 2026 over all twenty
 finished matches of gameweeks 6 and 7. **The site no longer reads it** (#3459): a match's lines and
-team stats come from Sportmonks (#1426, `convex/football/sportmonks/sportmonksCommentary.ts`,
+team stats come from Sportmonks (#1426, `convex/football/feed/sportmonksCommentary.ts`,
 `sportmonksTeamStats.ts`). It is kept because Sportmonks' text commentary has the same words, Opta's:
 the four matches recorded for the tests (`tests/support/recorded/commentary.payloads.ts`), whose
 lines carry a type, check how we read each wording (`sportmonksCommentLines.ts`), and our own lines

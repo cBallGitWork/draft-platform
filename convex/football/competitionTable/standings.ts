@@ -89,6 +89,9 @@ export async function standingsOf(ctx: QueryCtx, competition: number, liveGamewe
   );
   const overrides = competition === PREMIER_LEAGUE ? await seasonPointsOverrides(ctx, latest.season) : new Map<number, number>();
   const clubOf = clubsByCode(ctx);
+  // A club with no start for the live gameweek has moved 0: its start is stamped from its held
+  // place by the gameweek's first live rewrite (sportmonksStandings.ts), so until that rewrite the
+  // held place still is the place the gameweek began with.
   const rows = await Promise.all(
     held.map(async ({ clubId, position, played, won, drawn, lost, goalsFor, goalsAgainst, goalDifference, points, gameweekStart }) => ({
       club: await clubOf(clubId),

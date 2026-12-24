@@ -10,7 +10,7 @@ Data, says how the site uses it). Sportmonks' own docs: <https://docs.sportmonks
 
 ## Where things live
 
-All in `convex/football/sportmonks/`:
+All in `convex/football/feed/`:
 
 | What | File |
 |---|---|
@@ -21,7 +21,7 @@ All in `convex/football/sportmonks/`:
 | The one call that sends the token (`getData`), and clubs, players and matches as ours | `sportmonks.ts` |
 | Which competitions are read | the `sportmonksCompetitions` table, never code |
 
-`tests/convex/football/sportmonks/sportmonksOneHome.test.ts` fails on an address or a code typed in
+`tests/convex/football/feed/sportmonksOneHome.test.ts` fails on an address or a code typed in
 any other file under `convex/`. Real recorded answers are in `tests/support/recorded/`.
 
 League ids on our plan: Premier League 8, Scottish Premiership 501, Bundesliga 82, Serie A 384,
@@ -66,7 +66,7 @@ Each starts `https://api.sportmonks.com/v3/football`.
   `sportmonksCommentLines.ts` reads the first, `sportmonksLooseLines.ts` the second. A line neither
   can read is named in the log. Not every goal's line is marked `is_goal`.
 - To see a match as Sportmonks sent it, on staging:
-  `npx convex run football/sportmonks/sportmonksRecording:matches '{"ids": [19427208]}'`.
+  `npx convex run football/feed/sportmonksRecording:matches '{"ids": [19427208]}'`.
 - A VAR event (type 10) with `addition` "Penalty awarded" names a man of the side given the penalty. In
   the 316 matches read on 23 Dec 2026 he was the fouled man all 5 times the commentary named one too.
 - Event type 1697 is a card VAR changed. That load held 10, each worded "Red card cancelled" or "Card

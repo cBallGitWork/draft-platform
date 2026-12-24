@@ -1,6 +1,6 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
-import { failureEmailKindValidator, feedValidator, leagueJobValidator } from "../shared/feedSchedule";
+import { failureEmailKindValidator, feedValidator, leagueJobValidator } from "../football/feed/feedSchedule";
 
 // When the admin was last emailed that each feed failed (#319, spec/15), or that the football feed
 // skipped a league (#980): one row a kind, so he

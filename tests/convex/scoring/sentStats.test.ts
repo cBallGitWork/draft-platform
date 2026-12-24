@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { HELD_STATS } from "../../../convex/football/sportmonks/sportmonksPlayerStats";
+import { HELD_STATS } from "../../../convex/football/feed/sportmonksPlayerStats";
 import { CLASSIC_SCORING } from "../../../convex/scoring/classicScoring";
 import { FIRST_INSTRUCTION_SCORING } from "../../../convex/scoring/draftedInstructionScoring";
 import { FIRST_SCORING_WITH_ROLES } from "../../../convex/scoring/draftedRoleAdjustments";

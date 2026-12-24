@@ -1,6 +1,6 @@
 import type { SettingName } from "../../../convex/admin/platformSettingDefaults";
 import type { ApproveMode } from "../../../convex/positions/positions";
-import { FEED_NAMES, type Feed, type LateAfterSetting } from "../../../convex/shared/feedSchedule";
+import { FEED_NAMES, type Feed, type LateAfterSetting } from "../../../convex/football/feed/feedSchedule";
 import { MINUTES_PER_HOUR } from "../../../convex/shared/time";
 import { feedColumns } from "../feedsTab/words";
 

@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
-import { LIVE_WINDOW_MS } from "../../../convex/shared/dueMatches";
+import { LIVE_WINDOW_MS } from "../../../convex/football/feed/dueMatches";
 import { heldRecords, recordsIn, stagedGw6, stageTime, tickAt } from "../../support/convex/liveStats.harness";
 import {
   FULL_TIME_READ,
@@ -22,7 +22,7 @@ import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 
 beforeEach(() => vi.useFakeTimers());
 
-const liveAt = async (t: TestConvex, now: number) => (await t.query(internal.football.sportmonks.sportmonksLive.live, { now })).matches;
+const liveAt = async (t: TestConvex, now: number) => (await t.query(internal.football.feed.sportmonksLive.live, { now })).matches;
 const HULL_EVERTON_LIVE = [{ fixtureCode: HULL_EVERTON, gameweek: GAMEWEEK, kickoff: KICKOFF, competition: PREMIER_LEAGUE }];
 /** The threshold lines' rows, the live tick's side feed (#522); one row a tick. */
 const thresholdOutcomes = (t: TestConvex) => outcomesOf(t, "thresholdSteps");

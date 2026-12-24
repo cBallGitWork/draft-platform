@@ -3,7 +3,7 @@
 
 import { expect, test, vi } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
-import { lateAfterMs, lateAfterSetting, FEED_SCHEDULES, FEEDS } from "../../../convex/shared/feedSchedule";
+import { lateAfterMs, lateAfterSetting, FEED_SCHEDULES, FEEDS } from "../../../convex/football/feed/feedSchedule";
 import { RUNS_READ } from "../../../convex/admin/feedStatuses";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { HOUR_MS, JULY, LINEUPS_OUT_BEFORE_KICKOFF_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";

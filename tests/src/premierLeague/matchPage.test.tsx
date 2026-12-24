@@ -6,7 +6,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { ASSIST_REASON } from "../../../convex/football/sportmonks/sportmonksAssistRule";
+import { ASSIST_REASON } from "../../../convex/football/feed/sportmonksAssistRule";
 import { HOUR_MS } from "../../../convex/shared/time";
 import { MATCHUP_PATH, PREMIER_LEAGUE_PATH } from "../../../src/frame/menu";
 import { noMatchBreakdownWords, statusLabels } from "../../../src/matchup/words";

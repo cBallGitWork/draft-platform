@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { matchStarts } from "../../../convex/football/sportmonks/sportmonksPositions";
+import { matchStarts } from "../../../convex/football/feed/sportmonksPositions";
 import { FORMATION_PLACES, formationPosition, isDrawn, labelPositions, placePosition, POSITIONS, positionRank, type Position } from "../../../convex/positions/positionTables";
 import { PLAYER, recordedPositions } from "../../support/recorded/positions.payloads";
 

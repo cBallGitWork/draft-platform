@@ -3,7 +3,7 @@ import { FEED_TYPE, fullTimeWords, kickOffWords, lineWords, withFullTimePoints }
 import { commentaryRead, stagedGw6 } from "../../support/convex/liveStats.harness";
 
 // Our own commentary's words (#43). What each of Sportmonks' events and comments is worded as is in
-// sportmonks/sportmonksCommentary.test.ts and sportmonks/sportmonksCommentLines.test.ts.
+// feed/sportmonksCommentary.test.ts and feed/sportmonksCommentLines.test.ts.
 
 const texts = (minute?: number) => {
   const read = commentaryRead(minute === undefined ? undefined : stagedGw6(minute).match);

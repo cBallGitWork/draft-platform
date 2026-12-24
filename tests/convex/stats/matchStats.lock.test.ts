@@ -14,7 +14,7 @@ import {
   withNoStatsOf,
 } from "../../support/convex/matchStats.harness";
 import { FULL_STATS, recordedGw6 } from "../../support/recorded/gw6.payloads";
-import type { RawFixture } from "../../../convex/football/sportmonks/sportmonksRaw";
+import type { RawFixture } from "../../../convex/football/feed/sportmonksRaw";
 import { insertLockedStatus } from "../../support/convex/footballRows.harness";
 import { elapse, freshConvex, pendingJobs, silenceConsoleError, type TestConvex } from "../../support/convex/test.harness";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
@@ -26,7 +26,7 @@ beforeEach(() => vi.useFakeTimers());
 async function lateRunAnswering(t: TestConvex, time: number, data: RawFixture[]) {
   vi.setSystemTime(time);
   vi.stubGlobal("fetch", vi.fn(async () => Response.json({ data })));
-  await t.action(internal.football.sportmonks.sportmonksLateStats.run, { trigger: "manual" });
+  await t.action(internal.football.feed.sportmonksLateStats.run, { trigger: "manual" });
   return (await t.query(internal.stats.matchStats.latest, {}))[0];
 }
 

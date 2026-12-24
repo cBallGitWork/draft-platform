@@ -2,7 +2,7 @@
 // commentary moves while the match is played, when the line-ups first appear and are confirmed, and
 // whether the team stats update live. Every 30 seconds, from 90 minutes before kickoff to 15 minutes
 // after full time, it makes the live tick's read of the match and the team sheets read, one after the
-// other (the same URLs and timeout, from football/sportmonks/sportmonksUrls.ts and football.ts), and
+// other (the same URLs and timeout, from football/feed/sportmonksUrls.ts and football.ts), and
 // saves each poll with its time to
 // .recordings/<fixture id>/ in this checkout, which git ignores. A failed read is saved with what
 // came back (its status, content type and text, cut at SAVED_TEXT_LIMIT characters), a body it
@@ -21,8 +21,8 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { TIMEOUT_MS } from "../convex/football/football.ts";
-import { SM_STATE } from "../convex/football/sportmonks/sportmonksIds.ts";
-import { liveFixturesUrl, SPORTMONKS_TOKEN_ENV, teamSheetsUrl } from "../convex/football/sportmonks/sportmonksUrls.ts";
+import { SM_STATE } from "../convex/football/feed/sportmonksIds.ts";
+import { liveFixturesUrl, SPORTMONKS_TOKEN_ENV, teamSheetsUrl } from "../convex/football/feed/sportmonksUrls.ts";
 import { errorMessage } from "../convex/shared/errors.ts";
 import { LOCALE } from "../convex/shared/moments.ts";
 import { HOUR_MS, MINUTE_MS, SECOND_MS } from "../convex/shared/time.ts";
@@ -36,7 +36,7 @@ const LEAD_MS = 90 * MINUTE_MS;
 /** Kept on after full time, for late lines and corrected totals. */
 const AFTER_FULL_TIME_MS = 15 * MINUTE_MS;
 /** A match abandoned, or a state that never turns to full time, stops recording here. The same
- *  window as LIVE_WINDOW_MS in convex/shared/dueMatches.ts, which plain node can't import: it imports its
+ *  window as LIVE_WINDOW_MS in convex/football/feed/dueMatches.ts, which plain node can't import: it imports its
  *  neighbours with no extension. tests/scripts/record-match.test.mjs holds the two equal. */
 const GIVE_UP_MS = 4 * HOUR_MS;
 /** Between one read and the next in a poll: politeness, not a rule of the feed. */

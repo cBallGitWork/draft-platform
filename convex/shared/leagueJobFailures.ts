@@ -4,7 +4,7 @@ import type { MutationCtx } from "../_generated/server";
 import { emailsNow } from "../admin/feedFailureEmails";
 import { takeTodaysEmail } from "../outbound/emailLimit";
 import { leagueLabel, logFailure } from "./errors";
-import { LEAGUE_JOB_FAILED, type LeagueJob } from "./feedSchedule";
+import { LEAGUE_JOB_FAILED, type LeagueJob } from "../football/feed/feedSchedule";
 
 // A league job that fails emails the admin (#2874, S15.15): a waiver run, a trade's close, the live
 // tick's scoring or a gameweek's, the jobs that change a real league's saved data or points. "At

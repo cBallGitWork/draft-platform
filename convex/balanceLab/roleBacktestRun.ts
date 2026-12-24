@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import { internalAction, internalQuery } from "../_generated/server";
-import { sportmonksPositionsOf } from "../football/sportmonks/sportmonksPositions";
+import { sportmonksPositionsOf } from "../football/feed/sportmonksPositions";
 import type { Position } from "../positions/positionTables";
 import { position } from "../schema";
 import { latestSiteScoring } from "../scoring/siteVersions";

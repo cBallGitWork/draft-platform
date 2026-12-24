@@ -8,7 +8,7 @@ import { api, internal } from "../../../convex/_generated/api";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../../../convex/_generated/server";
 import { draftListRefusals } from "../../../convex/draft/draftLists";
-import { dueSheetsAt } from "../../../convex/football/sportmonks/sportmonksTeamSheets";
+import { dueSheetsAt } from "../../../convex/football/feed/sportmonksTeamSheets";
 import { seasonGameweekCount } from "../../../convex/gameweeks/seasonGameweeks";
 import { clockHourOf } from "../../../convex/home/homeAt";
 import { homeRecap } from "../../../convex/home/recaps";

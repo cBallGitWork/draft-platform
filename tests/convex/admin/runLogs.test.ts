@@ -6,7 +6,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import { PRUNE_ORDER } from "../../../convex/admin/runLogs";
 import schema from "../../../convex/schema";
-import { FEED_RUN_TABLES, FEEDS, type Feed } from "../../../convex/shared/feedSchedule";
+import { FEED_RUN_TABLES, FEEDS, type Feed } from "../../../convex/football/feed/feedSchedule";
 import { BATCH_SIZE, FAILURE_KEPT_MS, LATEST_RUNS, SUCCESS_KEPT_MS } from "../../../convex/shared/syncRuns";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { recordRun, T0, type Ran } from "../../support/convex/feeds.harness";

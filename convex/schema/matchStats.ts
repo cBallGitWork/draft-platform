@@ -4,7 +4,7 @@ import { competition, failure, matchFailure, scoreWrites, syncTrigger } from "./
 import { formationPlace } from "./live";
 
 // Match stats (#27, spec/07 "Match stats"): one record per player per match,
-// from Sportmonks and keyed on its ids (S20.39, football/sportmonks/sportmonksPlayerStats.ts). Stats
+// from Sportmonks and keyed on its ids (S20.39, football/feed/sportmonksPlayerStats.ts). Stats
 // go by the catalogue's names (scoring/statCatalogueList.ts); a stat a whole record leaves out is 0.
 
 /** Provisional until full time and every man who played has his record; complete then;
@@ -83,7 +83,7 @@ export const matchSyncOutcome = v.union(
   matchFailure,
 );
 
-// One row per run of late stats for one competition (football/sportmonks/sportmonksLateStats.ts), so
+// One row per run of late stats for one competition (football/feed/sportmonksLateStats.ts), so
 // a failed read is on record, never silent.
 export const matchStatsSyncFields = {
   competition,

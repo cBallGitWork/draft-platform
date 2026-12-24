@@ -2,7 +2,7 @@ import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { leagueOpens } from "../leagues/leagueOpens";
 import { everyLeague } from "../shared/cappedRead";
-import { LIVE_WINDOW_MS } from "../shared/dueMatches";
+import { LIVE_WINDOW_MS } from "../football/feed/dueMatches";
 import { byKickoff, gameweekFixtures } from "../shared/fixtures";
 import { isTestGameweek } from "../shared/testGameweeks";
 import { isLocked } from "./deadline";

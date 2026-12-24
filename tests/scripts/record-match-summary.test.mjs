@@ -3,7 +3,7 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, vi } from "vitest";
-import { SM_STATE } from "../../convex/football/sportmonks/sportmonksIds.ts";
+import { SM_STATE } from "../../convex/football/feed/sportmonksIds.ts";
 import { recordedMatch } from "../support/recorded/gw6.payloads.ts";
 import { recordedLiveCommentary } from "../support/recorded/live.payloads.ts";
 import { summarise } from "../../scripts/record-match.mjs";

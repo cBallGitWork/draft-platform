@@ -3,8 +3,8 @@
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, vi } from "vitest";
-import { SM_STATE } from "../../convex/football/sportmonks/sportmonksIds.ts";
-import { liveFixturesUrl, teamSheetsUrl } from "../../convex/football/sportmonks/sportmonksUrls.ts";
+import { SM_STATE } from "../../convex/football/feed/sportmonksIds.ts";
+import { liveFixturesUrl, teamSheetsUrl } from "../../convex/football/feed/sportmonksUrls.ts";
 import { poll, record, SAVED_TEXT_LIMIT } from "../../scripts/record-match.mjs";
 import { matchState, summaryLine } from "../../scripts/record-match-summary.mjs";
 import { bodyOf, HULL_EVERTON, KICKOFF, TOKEN } from "../support/scripts/recordMatch.harness.mjs";

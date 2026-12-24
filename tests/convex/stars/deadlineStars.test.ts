@@ -2,7 +2,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { keptAtDeadline, keptBench } from "../../../convex/stars/deadlineStars";
-import { LEAGUE_JOB_FAILED } from "../../../convex/shared/feedSchedule";
+import { LEAGUE_JOB_FAILED } from "../../../convex/football/feed/feedSchedule";
 import { UNSURE, type Stars } from "../../../convex/stars/starsShape";
 import { bestRoleIn } from "../../../convex/stars/bestRole";
 import { everyRoleOf, roleIn } from "../../../convex/lineup/roles";

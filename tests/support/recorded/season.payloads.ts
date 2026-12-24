@@ -9,8 +9,8 @@
 // - The squads cut to 46 men: Hull's and Everton's forty in gameweek 6 (gw6.payloads.ts) and six others.
 //   Saliba is out injured and Sessegnon suspended; Hull's Mendy is out injured too.
 
-import type { RawFixture, RawRound, RawTeam, SportmonksPayloads } from "../../../convex/football/sportmonks/sportmonksRaw";
-import { SM_STATE } from "../../../convex/football/sportmonks/sportmonksIds";
+import type { RawFixture, RawRound, RawTeam, SportmonksPayloads } from "../../../convex/football/feed/sportmonksRaw";
+import { SM_STATE } from "../../../convex/football/feed/sportmonksIds";
 import season from "./sportmonks-gw6-season.json";
 
 /** The year every recording here is of starts: 2026/27. */

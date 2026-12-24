@@ -65,7 +65,7 @@ export const EMPTIED_ON_LIVE = [
   "leagueJobFailureEmails", "fixtureEdits",
 ];
 
-/** The feeds that were always Sportmonks' own (convex/shared/feedSchedule.ts), whose late settings and
+/** The feeds that were always Sportmonks' own (convex/football/feed/feedSchedule.ts), whose late settings and
  *  rows stay. The rest's go, those the old feeds shared with them too, whose late settings start afresh. */
 export const FEEDS_KEPT = ["sportmonks", "sportmonksLive", "sportmonksPositions"];
 const LATE_AFTER = "LateAfterMinutes";

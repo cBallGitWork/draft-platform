@@ -3,7 +3,7 @@ import { scoreMatch } from "../../../convex/scoring/scoring";
 import { CLASSIC_SCORING, DEFENDER_STAT, MIDFIELD_STAT } from "../../../convex/scoring/classicScoring";
 import { checkedOnce } from "../../../convex/scoring/scoringSet";
 import { LINE_NAMES, type Line } from "../../../convex/shared/lineNames";
-import { SPORTMONKS_STAT_IDS } from "../../../convex/football/sportmonks/sportmonksStats";
+import { SPORTMONKS_STAT_IDS } from "../../../convex/football/feed/sportmonksStats";
 import {
   ASSISTS,
   BLOCKS,

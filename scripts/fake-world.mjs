@@ -18,8 +18,8 @@
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
-import { SM_STATE } from "../convex/football/sportmonks/sportmonksIds.ts";
-import { leagueUrl, lineupsUrl, liveFixturesUrl, liveStandingsUrl, scheduleUrl, seasonTeamsUrl, standingsUrl, teamSheetsUrl } from "../convex/football/sportmonks/sportmonksUrls.ts";
+import { SM_STATE } from "../convex/football/feed/sportmonksIds.ts";
+import { leagueUrl, lineupsUrl, liveFixturesUrl, liveStandingsUrl, scheduleUrl, seasonTeamsUrl, standingsUrl, teamSheetsUrl } from "../convex/football/feed/sportmonksUrls.ts";
 import { MINUTE_MS, SECOND_MS } from "../convex/shared/time.ts";
 import { CHECKOUT, ranDirectly } from "./thisScript.mjs";
 

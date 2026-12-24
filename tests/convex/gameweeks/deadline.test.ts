@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { DEFAULT_DEADLINE_RULE, isLocked, leagueDeadline, type DeadlineRule } from "../../../convex/gameweeks/deadline";
-import { mapSportmonks } from "../../../convex/football/sportmonks/sportmonks";
+import { mapSportmonks } from "../../../convex/football/feed/sportmonks";
 import { recordedKickoffs } from "../../support/recorded/season.payloads";
 import { londonHour } from "../../../convex/shared/moments";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";

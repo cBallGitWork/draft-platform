@@ -4,7 +4,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import { TIMED_JOBS_SETTING } from "../../../convex/outbound/deploymentSettings";
-import { FEED_NAMES, lateAfterSetting } from "../../../convex/shared/feedSchedule";
+import { FEED_NAMES, lateAfterSetting } from "../../../convex/football/feed/feedSchedule";
 import { PRODUCT_NAME } from "../../../convex/shared/product";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { recordRun } from "../../support/convex/feeds.harness";

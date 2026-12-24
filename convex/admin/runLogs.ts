@@ -3,7 +3,7 @@ import { internal } from "../_generated/api";
 import { internalMutation } from "../_generated/server";
 import { failureOf, type RunOutcome } from "./feedState";
 import { scheduleHeartbeat } from "../heartbeats/heartbeat";
-import { FEED_RUN_TABLES, feedValidator, type Feed } from "../shared/feedSchedule";
+import { FEED_RUN_TABLES, feedValidator, type Feed } from "../football/feed/feedSchedule";
 import { BATCH_SIZE, FAILURE_KEPT_MS, LATEST_RUNS, SUCCESS_KEPT_MS } from "../shared/syncRuns";
 
 // Pruning the feeds' run logs (#146): every run of a sync or tick is a row, and nothing else ever

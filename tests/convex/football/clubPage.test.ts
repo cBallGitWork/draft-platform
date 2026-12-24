@@ -10,7 +10,7 @@ import { fakeResend, signInDeployment } from "../../support/convex/signIn.harnes
 import { expectRefused, SLOW_TEST } from "../../support/convex/test.harness";
 import { SM, sportmonksSeason } from "../../support/recorded/sportmonks.payloads";
 import { recordedSeason } from "../../support/recorded/season.payloads";
-import { mapSportmonks } from "../../../convex/football/sportmonks/sportmonks";
+import { mapSportmonks } from "../../../convex/football/feed/sportmonks";
 
 // A real club's page (#1936; spec/18, Club pages), the same read for any club the league's
 // competitions hold (`S18.11`): its table place, its last five results, its next match as an

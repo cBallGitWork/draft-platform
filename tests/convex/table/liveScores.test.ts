@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
-import { SPORTMONKS_TOKEN_ENV } from "../../../convex/football/sportmonks/sportmonksUrls";
+import { SPORTMONKS_TOKEN_ENV } from "../../../convex/football/feed/sportmonksUrls";
 import { HOUR_MS } from "../../../convex/shared/time";
 import { ANN, CAT, leagueRow } from "../../support/convex/leagues.harness";
 import { holdTypoRule, TYPO_STAT } from "../../support/convex/gameweekScoresFixes.harness";
@@ -106,7 +106,7 @@ test("once no match is live, the tick clears every row, and the screens work the
   await writeOverAnnsLive(league);
   vi.setSystemTime(LEAGUE_KICKOFF + 24 * HOUR_MS);
   vi.stubEnv(SPORTMONKS_TOKEN_ENV, TOKEN);
-  await league.t.action(internal.football.sportmonks.sportmonksLive.tick, {});
+  await league.t.action(internal.football.feed.sportmonksLive.tick, {});
   await elapse(league.t, 0);
   expect(await liveRow(league)).toBeNull();
   expect(await annsResult(league)).not.toBe(WRITTEN_OVER);

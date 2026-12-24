@@ -4,7 +4,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { tellUpNext } from "../../../convex/draft/draftLetters";
 import { draftStartRefusals } from "../../../convex/draft/draftStart";
 import { draftNotStartedLetter } from "../../../convex/mail/draftLetterWords";
-import { LEAGUE_JOB_FAILED } from "../../../convex/shared/feedSchedule";
+import { LEAGUE_JOB_FAILED } from "../../../convex/football/feed/feedSchedule";
 import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
 import { draftSteps } from "../../support/convex/draft.harness";
 import { ANN, BOB, COMMISSIONER, freshLeague, lettersTo, type TestConvex } from "../../support/convex/leagues.harness";
