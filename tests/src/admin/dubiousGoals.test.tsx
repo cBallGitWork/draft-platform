@@ -258,6 +258,18 @@ describe("settling a goal", () => {
     expect(goalPanel(WISSA)).toBeTruthy();
   });
 
+  it("S24.19 brings a goal picked from the list into sight, the open one too, and never moves the page by itself", async () => {
+    const into = vi.spyOn(Element.prototype, "scrollIntoView");
+    openGoals(MITOMA, WISSA);
+    expect(into).not.toHaveBeenCalled();
+    for (const goal of [WISSA, WISSA]) {
+      into.mockClear();
+      await userEvent.click(row(goal));
+      expect(into.mock.contexts).toEqual([goalPanel(goal)]);
+    }
+    into.mockRestore();
+  });
+
   it("S24.21 keeps the open goal, and his pick, as others come and go above it", async () => {
     const { store } = openGoals(MITOMA, WISSA);
     await userEvent.click(row(WISSA));

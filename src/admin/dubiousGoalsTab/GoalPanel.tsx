@@ -166,7 +166,7 @@ function WhereToCheck({ goal }: { goal: DubiousGoal }) {
       ))}
       {videos.map(({ channel, videoAfter }, index) => (
         <Source key={channel ?? ""} place={written.length + index + 1}>
-          <a href={videoSearchUrl(videoSearch(goal, channel))} target="_blank" rel="noreferrer" className="inline-flex min-h-tap items-center gap-1 underline lg:min-h-0">
+          <a href={videoSearchUrl(videoSearch(goal, channel))} target="_blank" rel="noreferrer" className="inline-flex min-h-tap items-center gap-1 lg:min-h-0">
             {channel === undefined ? anyHighlightsWords : onYouTubeWords(channel)}
             <span aria-hidden="true">{opensOutsideGlyph}</span>
           </a>{" "}

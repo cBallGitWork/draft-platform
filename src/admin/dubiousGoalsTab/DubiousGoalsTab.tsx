@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type Ref } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { useChange } from "../../shared/useChange";
 import { useNowEachMinute } from "../../shared/useMinute";
 import { ColumnHeads, DESK_ONLY_CELL } from "../../ui/ColumnHeads";
@@ -57,10 +57,16 @@ function WaitingGoals({ goals, more, settle }: { goals: readonly DubiousGoal[]; 
 
   const goalKey = goal === undefined ? null : keyOf(goal);
   const landing = useFocusKept(goalKey);
+  /** How many times he has opened a goal from the list, each bringing its panel into sight: on a phone it sits under the list. */
+  const [picks, setPicks] = useState(0);
+  useEffect(() => {
+    if (picks > 0) landing.current?.closest("section")?.scrollIntoView({ block: "nearest" });
+  }, [picks, landing]);
   const refusedHere = asked !== null && keyOf(asked) === goalKey;
 
   function show(next: Opened) {
     open(next);
+    setPicks(picks + 1);
     say(null);
     if (change.busy) return;
     change.clear();
@@ -107,7 +113,7 @@ function WaitingGoals({ goals, more, settle }: { goals: readonly DubiousGoal[]; 
 
 /** Where the keyboard lands when the goal that held it leaves the list and another opens, or none
  *  does (S12.14): only where its going left the focus nowhere. */
-function useFocusKept(goalKey: string | null): Ref<HTMLElement & HTMLParagraphElement> {
+function useFocusKept(goalKey: string | null): RefObject<(HTMLElement & HTMLParagraphElement) | null> {
   const landing = useRef<HTMLElement & HTMLParagraphElement>(null);
   const before = useRef(goalKey);
   useEffect(() => {
