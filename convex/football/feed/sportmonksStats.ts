@@ -6,9 +6,11 @@
 // 9 Nov 2026, on #1391, against `/v3/core/types`). Sportmonks has no in-box split, no shot
 // placement, no FPL index and no pass zones, which is most of what is missing (Craig, 9 Nov 2026,
 // on #1196). Clearances off the line have two types (582, 2271): the Premier League's gameweek 10
-// (17 Nov 2026, #2545) sent 582, as it did 95, 121 and 27269 (PASSES_IN_FINAL_THIRD), which
-// Sportmonks' docs define as every final-third pass, never only the successful ones (#2961). No match sends CLEANSHEET (194): it is a season-only type, so the clean sheet is worked out
-// in sportmonksPlayerStats.ts.
+// (17 Nov 2026, #2545) sent 582, as it did 95, 121 and 27269 (PASSES_IN_FINAL_THIRD). Sportmonks'
+// statistic types docs call 27269 "Number of passes in final third per player", with no word of
+// successful, so it is every final-third pass (Craig, 24 Dec 2026, on #2961). No match sends
+// CLEANSHEET (194): it is a season-only type, so the clean sheet is worked out in
+// sportmonksPlayerStats.ts.
 
 import { ACCURATE_LAUNCHES, LAUNCHES } from "../../scoring/statKeys";
 import { CLEAN_SHEETS } from "../../stats/matchRecords";
