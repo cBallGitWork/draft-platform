@@ -1,7 +1,7 @@
 // Regression journey J1, sign in (#2289): on the throwaway server, through the fake world's caught
 // emails, every way a sign-in link goes right and wrong (spec/02), and where it lands (spec/12).
 
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { inviteLinkWords, joinPageWords, signInToJoinWords } from "../../src/joining/words";
 import { invitesPath } from "../../src/joining/paths";
 import { MY_TEAM_PATH } from "../../src/frame/menu";
@@ -12,19 +12,13 @@ import { linkProblemWords, replyWords } from "../../src/signIn/words";
 import { ASKS_PER_HOUR } from "../../convex/signIn/signInLinks";
 import { SEEDED_DOMAIN } from "../../convex/shared/testManagers";
 import { convex } from "../../scripts/e2e.mjs";
-import { askForLink, caughtEmails, caughtLink, e2eSeed, WAIT_MS } from "../support/e2eSignIn";
+import { askForLink, caughtEmails, caughtLink, e2eSeed, freshPage, showsSignedIn, signInAs, WAIT_MS } from "../support/e2eSignIn";
 
 const [, ann, bea, cal] = e2eSeed.managers;
 
 /** An address on nobody's allowed list, new to each call. */
 const unlisted = (who: string) => `${who}-${Date.now().toString(36)}@${SEEDED_DOMAIN}`;
 
-/** A page in a browser of its own, signed in as nobody. */
-async function freshPage(browser: Browser, baseURL: string): Promise<Page> {
-  return await (await browser.newContext({ baseURL })).newPage();
-}
-
-const signedIn = (page: Page) => expect(page.getByRole("button", { name: signOutWords })).toBeVisible({ timeout: WAIT_MS });
 const linkExpired = (page: Page) => expect(page.getByText(linkProblemWords.expired)).toBeVisible({ timeout: WAIT_MS });
 
 test("S02.1, S12.53: Ann asks for a link, opens the caught one and lands on My team, Mail showing its unread count; S02.2, S02.7: the same link opened again says it has expired", async ({ page, browser, request, baseURL }) => {
@@ -34,7 +28,7 @@ test("S02.1, S12.53: Ann asks for a link, opens the caught one and lands on My t
   const link = await caughtLink(request, ann, since, baseURL!);
 
   await page.goto(link);
-  await signedIn(page);
+  await showsSignedIn(page);
   await expect(page).toHaveURL(new RegExp(`${MY_TEAM_PATH}$`));
   await expect(page.getByRole("link", { name: new RegExp(`^${unreadTabLabel(MAIL_TITLE, 1).replace(/1/, "\\d+")}$`) })).toBeVisible();
 
@@ -75,9 +69,7 @@ test(`S02.5: a ${ASKS_PER_HOUR + 1}th link in an hour gets "try again later"`, a
 });
 
 test("S02.1: an invite link opened signed out keeps the join through sign-in, for an email not on the list", async ({ page, browser, request, baseURL }) => {
-  await page.goto("/");
-  await page.goto(await caughtLink(request, e2eSeed.commissioner, await askForLink(page, e2eSeed.commissioner), baseURL!));
-  await signedIn(page);
+  await signInAs(page, request, e2eSeed.commissioner, baseURL!);
   await page.goto(invitesPath(e2eSeed.leagueId));
   await page.getByText(inviteLinkWords.on).click();
   const inviteLink = await page.getByLabel(inviteLinkWords.label).inputValue();
@@ -88,7 +80,7 @@ test("S02.1: an invite link opened signed out keeps the join through sign-in, fo
   await expect(joiner.getByText(signInToJoinWords)).toBeVisible({ timeout: WAIT_MS });
   const since = await askForLink(joiner, newcomer);
   await joiner.goto(await caughtLink(request, newcomer, since, baseURL!));
-  await signedIn(joiner);
+  await showsSignedIn(joiner);
   await expect(joiner).toHaveURL(inviteLink);
   await expect(joiner.getByRole("button", { name: joinPageWords.ask })).toBeVisible();
 });

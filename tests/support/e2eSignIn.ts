@@ -1,15 +1,16 @@
 // Signing in on an e2e run (tests/e2e/): ask the sign-in page for a link, then read it from the
 // emails the fake world caught instead of sending (scripts/fake-world.mjs).
 
-import { expect, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Browser, type Page } from "@playwright/test";
 import { SIGN_IN_SUBJECT_START } from "../../convex/signIn/signInEmail";
 import { E2E_ENV } from "../../scripts/e2e.mjs";
 import { FAKE_PATH, type CaughtEmail } from "../../scripts/fake-world.mjs";
 import { linkIn, newestMatch } from "../../scripts/sign-in-inbox.mjs";
+import { signOutWords } from "../../src/frame/words";
 import { signInWords } from "../../src/signIn/words";
 
 /** Who `convex/e2e/seed.ts` made for this run. */
-export const e2eSeed: { leagueId: string; admin: string; commissioner: string; managers: string[] } = JSON.parse(process.env[E2E_ENV.seed] ?? "{}");
+export const e2eSeed: { leagueId: string; leagueName: string; admin: string; commissioner: string; managers: string[] } = JSON.parse(process.env[E2E_ENV.seed] ?? "{}");
 const fakeWorld = process.env[E2E_ENV.fakeWorld];
 
 /** How long the caught email and the signed-in app may take: an action sends it, then Convex redeems the code. */
@@ -39,4 +40,19 @@ export async function caughtLink(request: APIRequestContext, email: string, sinc
     expect(link).not.toBeNull();
   }).toPass({ timeout: WAIT_MS });
   return link!;
+}
+
+/** A page in a browser of its own, signed in as nobody. */
+export async function freshPage(browser: Browser, baseURL: string): Promise<Page> {
+  return await (await browser.newContext({ baseURL })).newPage();
+}
+
+/** Passes once `page` shows the signed-in app. */
+export const showsSignedIn =(page: Page) => expect(page.getByRole("button", { name: signOutWords })).toBeVisible({ timeout: WAIT_MS });
+
+/** Signs `page` in as `email` through the caught sign-in link. */
+export async function signInAs(page: Page, request: APIRequestContext, email: string, siteUrl: string): Promise<void> {
+  await page.goto("/");
+  await page.goto(await caughtLink(request, email, await askForLink(page, email), siteUrl));
+  await showsSignedIn(page);
 }
