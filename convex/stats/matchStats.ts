@@ -6,19 +6,15 @@ import { asHeld, hasArrived, isMatchComplete, isWorkedOut, statChanges, withCutO
 import { matchStatsState, matchStatsSyncFields, playerMatchRecord } from "../schema";
 import { latestRuns } from "../shared/syncRuns";
 import { afterRunLogged } from "../admin/feedStatuses";
-import { countedStats, moveSeasonTotals, seasonOfMatch, type RecordChange } from "./seasonStats";
-import { repriceChanged } from "./seasonPointsQueue";
-import { rebuildTotalsIfNoneKept } from "./seasonRebuilds";
-import { playerByCode } from "../football/clubs/players";
 import { closeWaiting, lockAtOf, windowEndsAt } from "./dubiousGoalRows";
 import { askToStoreFinal } from "./gameweekFinals";
 import { isAbandoned, matchRecordsOf, statusOf } from "./matchRecordReads";
-import { readOnce } from "../shared/readOnce";
+import { writeRecords } from "./matchRecordWrites";
 import { rescoreEveryLive } from "../shared/liveRescore";
 import { inTestGameweek } from "../shared/testGameweeks";
 import { inPremierLeague, PREMIER_LEAGUE } from "../shared/competitions";
 import { longOverBy } from "../football/matches/matchScores";
-import { delayPoints, livePrintsOf, sameRecord, undelayPoints } from "./livePrints";
+import { delayPoints, livePrintsOf, undelayPoints } from "./livePrints";
 
 // Issue #27: the stored side of match stats. Sportmonks' live tick and late stats
 // (football/feed/) hand each match's records to `upsertMatch`; `lock` closes the window; each late-stats run is a row in matchStatsSyncs.
@@ -220,87 +216,6 @@ export function triedOf(ctx: QueryCtx, fixtureCode: number) {
     .query("matchStatsTries")
     .withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode))
     .unique();
-}
-
-type HeldRows = ReadonlyMap<number, Doc<"playerMatchStats">>;
-/** A match's records to write over its `held` ones, in the match's state. */
-type RowWrite = { competition: number; records: readonly PlayerMatchRecord[]; held: HeldRows; state: State };
-
-/** Each record as sent, in the match's state: a new man inserted, a changed one replaced whole, a
- *  `gone` one deleted, and, for a Premier League match, season totals and season points moved with
- *  it. `counted` is the rows the season rows already count: the held ones, but none at a live match's full time, as its live writes counted
- *  nothing (#2006), so each of its records, a held one the read leaves out too, is counted then.
- *  `loading` moves only the totals of a man the site doesn't hold, gone from the league before the
- *  load, say: its end adds up every man held, and he would be short of these matches if he came back.
- *  `changed` names every man inserted or updated. */
-export async function writeRecords(
-  ctx: MutationCtx,
-  write: RowWrite & { counted?: HeldRows; gone?: readonly Doc<"playerMatchStats">[]; loading?: boolean },
-): Promise<{ inserted: number; updated: number; changed: number[] }> {
-  const { competition, records, held, counted = held, gone = [], loading = false } = write;
-  const written = await writeRows(ctx, write);
-  for (const row of gone) await ctx.db.delete("playerMatchStats", row._id);
-  if (!inPremierLeague({ competition })) return written;
-  const sent = new Set([...records, ...gone].map(({ playerCode }) => playerCode));
-  const leftOut = [...held.values()].filter(({ playerCode }) => !sent.has(playerCode) && !counted.has(playerCode));
-  const moved: RecordChange[] = [...records, ...leftOut].flatMap((record) => {
-    const row = counted.get(record.playerCode);
-    if (row !== undefined && sameRecord(row, record)) return [];
-    return [{ playerCode: record.playerCode, fixtureCode: record.fixtureCode, before: row && countedStats(row), after: countedStats(record) }];
-  });
-  // One gone never played, so only what he did unused (a booking, say) comes off, and no points.
-  for (const row of gone) if (counted.has(row.playerCode)) moved.push({ playerCode: row.playerCode, fixtureCode: row.fixtureCode, before: countedStats(row), after: {} });
-  if (loading) {
-    const unheld: RecordChange[] = [];
-    for (const change of moved) if ((await playerByCode(ctx, change.playerCode)) === null) unheld.push(change);
-    await moveSeasonTotals(ctx, unheld);
-    return written;
-  }
-  // Before any totals move, as their rows would hide a deployment whose older records have none.
-  // Its rebuild sets every total afresh and then re-prices every season, so nobody is re-priced here.
-  const rebuilding = records.length > 0 && (await rebuildTotalsIfNoneKept(ctx, records[0].fixtureCode));
-  await moveSeasonTotals(ctx, moved);
-  if (!rebuilding) await repriceChanged(ctx, [...records, ...leftOut], counted);
-  return written;
-}
-
-/** Each record as sent, in the match's state, and nothing else: a new man inserted, under the season
- *  the match's kickoff falls in, a changed one replaced whole. The live tick's write (#2006); `writeRecords` moves the season rows with it. */
-export async function writeRows(
-  ctx: MutationCtx,
-  { competition, records, held, state }: RowWrite,
-): Promise<{ inserted: number; updated: number; changed: number[] }> {
-  let inserted = 0;
-  const changed: number[] = [];
-  const seasonOf = readOnce((fixtureCode: number) => seasonOfMatch(ctx, fixtureCode, competition));
-  for (const record of records) {
-    const row = held.get(record.playerCode);
-    if (row === undefined) {
-      await ctx.db.insert("playerMatchStats", {
-        ...record,
-        state,
-        competition,
-        season: await seasonOf(record.fixtureCode),
-        clubCode: record.clubCode ?? (await clubThatDay(ctx, record.playerCode)),
-      });
-      inserted += 1;
-      changed.push(record.playerCode);
-      continue;
-    }
-    const differs = !sameRecord(row, record);
-    if (differs) changed.push(record.playerCode);
-    if (!differs && row.state === state) continue;
-    // A starter sent with no place keeps the one held, as a man sent with no club does.
-    const formationPlace = record.formationPlace ?? (record.started ? row.formationPlace : undefined);
-    await ctx.db.replace("playerMatchStats", row._id, { ...record, state, competition, season: row.season, clubCode: record.clubCode ?? row.clubCode, formationPlace });
-  }
-  return { inserted, updated: changed.length - inserted, changed };
-}
-
-/** His club now, as his record is first written while the match is played or just after: the club
- *  he played it for (#502), where the feed sends none. None for a man the football sync doesn't hold. */
-async function clubThatDay(ctx: QueryCtx, playerCode: number): Promise<number | undefined> {
-  return (await playerByCode(ctx, playerCode))?.clubCode;
 }
 
 /** A row for each whole record that differs from the locked one, unless the last row for him

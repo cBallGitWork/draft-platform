@@ -57,6 +57,8 @@ export const GATE_REFUSALS = new Set<string>(
 export const gates: Record<string, Gate> = {
   "admin/feeds:feeds": "admin",
   "admin/feeds:owed": "admin",
+  "admin/matchStatEdits:clearStat": "admin",
+  "admin/matchStatEdits:setStat": "admin",
   "admin/platformSettings:save": "admin",
   "admin/platformSettings:settings": "admin",
   "admin/testLeague:bots": "admin",

@@ -523,9 +523,8 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
   auto-pick, board and letters.
 - The feed adapter: `convex/football/feed/`, Sportmonks' (#1391), with each feed's interval
   (`feedSchedule.ts`) and the matches a read is due for (`dueMatches.ts`).
-- A real competition's table (#50, #898, #899): `convex/football/competitionTable/`, the table worked
-  out from the results (`competitionTable.ts`), its tie-breaks and lines per competition
-  (`tieBreaks.ts`, `tableLines.ts`), the admin's totals (`clubPointsOverrides.ts`), the section's table
+- A real competition's table (#50, #898, #899): `convex/football/competitionTable/`, the table from
+  Sportmonks' standings (S18.2), its lines per competition (`tableLines.ts`), the admin's totals (`clubPointsOverrides.ts`), the section's table
   (`standings.ts`) and each round's first kickoff (`rounds.ts`).
 - A real competition's clubs: `convex/football/clubs/`, their players (`players.ts`), kits and colours
   (`clubKits.ts`, `clubColours.ts`) and a club's page (`clubPage.ts`, `clubFixtures.ts`).
