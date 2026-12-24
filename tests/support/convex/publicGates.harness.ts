@@ -34,8 +34,9 @@ export const GATES = {
   runnerOrNothing: { signedOut: ANSWERS_NOTHING, outsider: ANSWERS_NOTHING },
   /** The commissioner or the admin, naming a commissioner or co-commissioner. */
   namer: { signedOut: refusals.signedOut, outsider: refusals.notNamer },
-  /** The league's own commissioner alone, stepping down. */
+  /** The league's own commissioner, or co-commissioner, alone, stepping down. */
   commissioner: { signedOut: refusals.signedOut, outsider: refusals.notCommissioner },
+  coCommissioner: { signedOut: refusals.signedOut, outsider: refusals.notCoCommissioner },
   /** Whoever runs a league with no commissioner, handing that on. */
   settingUp: { signedOut: refusals.signedOut, outsider: refusals.notSettingUp },
   deleter: { signedOut: refusals.signedOut, outsider: refusals.notDeleter },
@@ -173,6 +174,7 @@ export const gates: Record<string, Gate> = {
   "leagues/leagues:nameCoCommissioner": "namer",
   "leagues/leagues:nameCommissioner": "namer",
   "leagues/leagues:stepDown": "commissioner",
+  "leagues/leagues:stepDownAsCoCommissioner": "coCommissioner",
   "leagues/leagues:setMaxTeams": "runner",
   "leagues/teams:addManager": "admin",
   "leagues/teams:leave": "manager",

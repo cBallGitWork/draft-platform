@@ -32,6 +32,8 @@ const forTeam = (teamName: string | null) => teamName ?? aNewTeamWords;
 /** The letter's words when commissioner `replaced` steps down and `email` takes the role on (S01.5). */
 export const steppedDownBody = (replaced: string, email: string) =>
   `${displayNameOf(replaced)} stepped down as the league's commissioner, and ${displayNameOf(email)} takes the role on.`;
+/** The letter's words when co-commissioner `email` steps down (S25.10). */
+export const coSteppedDownBody = (email: string) => `${displayNameOf(email)} stepped down as co-commissioner.`;
 /** The letter asking each other manager still playing to vote on `email`'s ask to be commissioner
  *  (spec/01 S01.8): nobody sees how it stands until the result. */
 export const askVoteLetter = (email: string): Words => ({
@@ -75,7 +77,11 @@ export function eventLetter(event: LeagueEvent, who: string, tell: TellMoment): 
         body: `${who} named ${displayNameOf(event.email)} the league's co-commissioner${inPlaceOf(event.replaced)}.`,
       };
     case "coCommissionerRemoved":
-      return { subject: `${displayNameOf(event.email)} is no longer co-commissioner`, body: `${who} removed ${displayNameOf(event.email)} as co-commissioner.` };
+      return {
+        subject: `${displayNameOf(event.email)} is no longer co-commissioner`,
+        // Stepping down is the co-commissioner removing himself (leagues.ts stepDownAsCoCommissioner).
+        body: who === displayNameOf(event.email) ? coSteppedDownBody(event.email) : `${who} removed ${displayNameOf(event.email)} as co-commissioner.`,
+      };
     case "managerAdded":
       return { subject: joinedSubject(event), body: `${who} added ${displayNameOf(event.email)} as the manager of ${event.teamName}.` };
     case "managerRemoved":

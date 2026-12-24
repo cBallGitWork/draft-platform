@@ -216,6 +216,7 @@
   "leagues/leagues:sendCommissionerLink": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"email":{"fieldType":{"type":"string"},"optional":false}}},
   "leagues/leagues:setMaxTeams": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"maxTeams":{"fieldType":{"type":"number"},"optional":false}}},
   "leagues/leagues:stepDown": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}}},
+  "leagues/leagues:stepDownAsCoCommissioner": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}}},
   "leagues/liveCheckLeague:make": {"type":"object","value":{}},
   "leagues/liveCheckLeague:remove": {"type":"object","value":{}},
   "leagues/teams:addManager": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"email":{"fieldType":{"type":"string"},"optional":false},"teamId":{"fieldType":{"type":"id","tableName":"teams"},"optional":true}}},

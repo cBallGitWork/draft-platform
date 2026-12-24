@@ -285,20 +285,20 @@ describe("S25.10: a manager who runs a league is told why he can't delete before
     return document.getElementById(button.getAttribute("aria-describedby")!)?.textContent;
   }
 
-  it("S25.10 a commissioner is told to make someone else commissioner of each league he runs", async () => {
-    expect(await reasonGreyed(managerIn(commissioned, miniBeta))).toBe(deleteAccountRefusals.commissioner([league.name, miniBeta.name]));
+  it("S25.10 a commissioner is told to hand on each league he runs", async () => {
+    expect(await reasonGreyed(managerIn(commissioned, miniBeta))).toBe(deleteAccountRefusals.stillRunning({ handOn: [league.name, miniBeta.name] }));
   });
 
   it("S25.10 a co-commissioner is told to step down", async () => {
-    expect(await reasonGreyed(managerIn(coCommissioned))).toBe(deleteAccountRefusals.stillRunning([league.name]));
+    expect(await reasonGreyed(managerIn(coCommissioned))).toBe(deleteAccountRefusals.stillRunning({ stepDown: [league.name] }));
   });
 
-  it("S25.10 S01.1 so is the manager running a league with no commissioner yet", async () => {
-    expect(await reasonGreyed(managerIn({ ...league, commissionerEmail: null, settingUp: true }))).toBe(deleteAccountRefusals.stillRunning([league.name]));
+  it("S25.10 S01.1 the manager running a league with no commissioner yet is told to hand it on", async () => {
+    expect(await reasonGreyed(managerIn({ ...league, commissionerEmail: null, settingUp: true }))).toBe(deleteAccountRefusals.stillRunning({ handOn: [league.name] }));
   });
 
   it("S25.10 with a league of each kind, he is told once, naming them all", async () => {
-    expect(await reasonGreyed(managerIn(coCommissioned, miniBeta))).toBe(deleteAccountRefusals.stillRunning([league.name, miniBeta.name]));
+    expect(await reasonGreyed(managerIn(coCommissioned, miniBeta))).toBe(deleteAccountRefusals.stillRunning({ handOn: [miniBeta.name], stepDown: [league.name] }));
   });
 
   it("S25.10 the admin, with no part in the leagues he can see, can delete", async () => {
@@ -310,7 +310,7 @@ describe("S25.10: a manager who runs a league is told why he can't delete before
 describe("S25.10: a delete refused while he runs a league", () => {
   it("shows the refusal naming his leagues, and he stays signed in", async () => {
     const app = openApp(ACCOUNT_PATH, manager);
-    const refusal = deleteAccountRefusals.stillRunning(["Pro League", "Mini Beta"]);
+    const refusal = deleteAccountRefusals.stillRunning({ handOn: ["Pro League", "Mini Beta"] });
     app.auth.deleteAccount.mockResolvedValue(refusal);
     await userEvent.click(await screen.findByRole("button", { name: deleteAccountWords.open }));
     await userEvent.click(screen.getByRole("button", { name: deleteAccountWords.first.yes }));

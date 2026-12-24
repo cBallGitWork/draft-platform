@@ -127,7 +127,9 @@ export async function handOver(
   await passReviews(ctx, league._id);
 }
 
-/** Hands the league to a new commissioner. Only the commissioner or the admin may. */
+/** Hands the league to a new commissioner, the co-commissioner included, whose role then ends
+ *  (`handOver`); any other co-commissioner stays on (spec/13 S13.17). Only the commissioner or the
+ *  admin may. */
 export const nameCommissioner = mutation({
   args: { leagueId: v.id("leagues"), email: v.string() },
   returns: v.null(),
@@ -135,7 +137,6 @@ export const nameCommissioner = mutation({
     const { email: by, league } = await namerOf(ctx, args.leagueId);
     const email = namedEmail(args.email);
     if (email === league.commissionerEmail) refuse(refusals.alreadyCommissioner(email));
-    if (email === league.coCommissionerEmail) refuse(refusals.alreadyCoCommissioner(email));
     await handOver(ctx, league, by, { kind: "commissionerNamed", email, replaced: league.commissionerEmail ?? null });
     return null;
   },
@@ -183,6 +184,22 @@ export const stepDown = mutation({
     if (by !== league.commissionerEmail) refuse(refusals.notCommissioner);
     const email = league.coCommissionerEmail ?? (await firstToHaveJoined(ctx, leagueId, by)) ?? refuse(refusals.noOneToTakeOver);
     await handOver(ctx, league, by, { kind: "commissionerSteppedDown", email, replaced: by });
+    return null;
+  },
+});
+
+/** spec/25 S25.10: the co-commissioner steps down, and the league has none. A trade in review goes
+ *  to whoever reviews it now (`passReviews`), as when he is removed. */
+export const stepDownAsCoCommissioner = mutation({
+  args: { leagueId: v.id("leagues") },
+  returns: v.null(),
+  handler: async (ctx, { leagueId }) => {
+    const by = await callerEmail(ctx);
+    const league = await getLeague(ctx, leagueId);
+    if (by !== league.coCommissionerEmail) refuse(refusals.notCoCommissioner);
+    await ctx.db.patch("leagues", leagueId, { coCommissionerEmail: undefined });
+    await recordEvent(ctx, leagueId, by, { kind: "coCommissionerRemoved", email: by });
+    await passReviews(ctx, leagueId);
     return null;
   },
 });

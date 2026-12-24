@@ -6,5 +6,5 @@ import { deleteRefusalOf } from "../../convex/signIn/accountWords";
  *  judges again, so a league missing from `leagues` is still refused. */
 export function whyCannotDelete(leagues: readonly LeagueSummary[]): string | null {
   const running = leagues.filter(({ roles, settingUp }) => settingUp === true || roles.includes("commissioner") || roles.includes("co-commissioner"));
-  return deleteRefusalOf(running.map(({ name, roles }) => ({ name, commissioner: roles.includes("commissioner") })));
+  return deleteRefusalOf(running.map(({ name, roles }) => ({ name, handsOn: !roles.includes("co-commissioner") })));
 }

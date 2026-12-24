@@ -73,7 +73,7 @@ export const deleteAccount = mutation({
   handler: async (ctx) => {
     const email = await callerEmail(ctx);
     const running = await leaguesRunBy(ctx, email);
-    const refusal = deleteRefusalOf(running.map((league) => ({ name: league.name, commissioner: league.commissionerEmail === email })));
+    const refusal = deleteRefusalOf(running.map((league) => ({ name: league.name, handsOn: league.coCommissionerEmail !== email })));
     if (refusal !== null) refuse(refusal);
     const teams = await takeAllOrThrow(ctx.db.query("teams").withIndex("by_managerEmail", (q) => q.eq("managerEmail", email)), MOST_ROWS, tooMany(email, "teams"));
     for (const team of teams) await leaveTeam(ctx, team, email);

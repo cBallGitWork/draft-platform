@@ -22,6 +22,7 @@ export const refusals = {
   notRunner: "Only the league's commissioner, its co-commissioner or the admin can do that.",
   notNamer: "Only the league's commissioner or the admin can name or remove a commissioner or co-commissioner.",
   notCommissioner: "Only the league's commissioner can step down as its commissioner.",
+  notCoCommissioner: "Only the league's co-commissioner can step down as its co-commissioner.",
   noOneToTakeOver: "There's no co-commissioner or other manager in the league to take the role on.",
   notSettingUp: "Only the manager running the league until the draft can hand it on.",
   alreadySettingUp: "You already run the league.",
@@ -48,7 +49,6 @@ export const refusals = {
   notEmail: (typed: string) => `"${typed}" isn't an email address.`,
   alreadyManager: (email: string) => `${email} already runs a team in this league.`,
   alreadyCommissioner: (email: string) => `${email} is already this league's commissioner.`,
-  alreadyCoCommissioner: (email: string) => `${email} is the co-commissioner: remove them as co-commissioner first.`,
 } as const;
 
 export function refuse(reason: string): never {
