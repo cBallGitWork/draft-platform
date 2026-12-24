@@ -154,6 +154,7 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
         cells={shape}
         instructions={tactics.instructions}
         picked={instructions}
+        points={tactics.instructionPoints}
         onInstruction={pickInstruction}
       />
       {joined.length > 0 && <Notice>{joinedBenchWords(joined.map((code) => squad.get(code)!.name))}</Notice>}
@@ -246,7 +247,7 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
               onBenchAt={toBenchAt}
             />
           )}
-          <InstructionsWidget instructions={tactics.instructions} picked={instructions} />
+          <InstructionsWidget instructions={tactics.instructions} picked={instructions} points={tactics.instructionPoints} />
         </div>
       </div>
     </div>

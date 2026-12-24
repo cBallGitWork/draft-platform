@@ -23,6 +23,9 @@ import { movedToFullBack } from "../../support/convex/positionStarts.harness";
 import { holdSiteScoring } from "../../support/convex/siteScoring.harness";
 import { FIRST_RUNS } from "../../../convex/scoring/draftedRoleRuns";
 import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
+import { FIRST_INSTRUCTION_SCORING } from "../../../convex/scoring/draftedInstructionScoring";
+import { FIRST_ROLE_OWN_STATS } from "../../../convex/scoring/draftedRoleAdjustments";
+import { instructionPointsOf } from "../../../convex/lineup/instructionsWords";
 import { tacticsOf } from "../../support/convex/screenReads.harness";
 
 // What My team's Tactics tab is set from (#14): the gameweek a save now is from, its league
@@ -76,6 +79,15 @@ describe("the lineup to set", () => {
     await t.run((ctx) => holdSiteScoring(ctx, { scoring: { ...FIRST_SCORING, runs: [...FIRST_RUNS] }, kind: "fix" }));
     const after = await tacticsAs(ANN);
     expect(after.kind === "open" && after.runs).toEqual(FIRST_RUNS);
+  });
+
+  test("S05.80 sends each instruction's points the site's scoring set holds in the gameweek, none while it scores none", async () => {
+    const before = await tacticsAs(ANN);
+    expect(before.kind === "open" && before.instructionPoints).toEqual([]);
+    const scoring = { ...FIRST_SCORING, ownStats: [...FIRST_ROLE_OWN_STATS], instructions: [...FIRST_INSTRUCTION_SCORING] };
+    await t.run((ctx) => holdSiteScoring(ctx, { scoring, kind: "fix" }));
+    const after = await tacticsAs(ANN);
+    expect(after.kind === "open" && after.instructionPoints).toEqual(instructionPointsOf(scoring));
   });
 
   test("keeps a squad player the football sync doesn't hold, saying so in place of his name (#323)", async () => {
