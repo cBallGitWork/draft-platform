@@ -13,7 +13,7 @@ import { signInWords } from "../../src/signIn/words";
 export type E2ESeed = { leagueId: string; leagueName: string; admin: string; commissioner: string; managers: string[] };
 
 /** Who `convex/e2e/draftedLeague.ts` made: a drafted league's commissioner and bots. */
-export type DraftedSeed = { leagueId: string; leagueName: string; commissioner: string; managers: string[] };
+export type DraftedSeed = Awaited<ReturnType<typeof draftedLeague>>;
 
 /** Who `convex/e2e/seed.ts` made for this run, and the bots of the league `convex/e2e/draftedLeague.ts` drafted. */
 export const e2eSeed: E2ESeed & { drafted: DraftedSeed } = JSON.parse(process.env[E2E_ENV.seed] ?? "{}");
