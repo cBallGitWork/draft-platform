@@ -35,8 +35,8 @@ change, push, merge, deploy or run anything against a deployment.
 - **Cost per read and write.** For each query or job that runs often (on every refresh, every minute,
   every live match), say roughly how many documents it reads and writes, and how that grows with teams.
   Plan for about 80 teams over 5-6 leagues. A live query that re-runs for every viewer on every change
-  is the usual leak. Compare with the plan's limits (Convex free: function calls, database bandwidth
-  and storage a month) and name the line it would cross first.
+  is the usual leak. Compare with the plan's limits (Convex Professional: the function calls, database
+  bandwidth and storage it includes a month, billed past that) and name the line it would cross first.
 - **Correctness.** Writes that must happen together happen in one mutation. A timed job or retry run
   twice does no harm. Times are stored once, in one zone, and shown in the user's. Errors are raised or
   logged, never swallowed. Who may call each function is checked on the server, not only on the screen.
