@@ -13,5 +13,10 @@ export const DEFAULT_PERIOD: Period = "season";
 /** How many finished gameweeks each period other than the season counts. */
 export const PERIOD_GAMEWEEKS = { last4: 4, last6: 6 } as const satisfies Record<Exclude<Period, "season">, number>;
 
+/** How many of his club's last finished gameweeks a man with no minutes in any of them is not
+ *  playing over: tagged on My team (spec/05 `S05.83`) and left out by Best XI where another fits
+ *  (`S05.82`). */
+export const NOT_PLAYING_GAMEWEEKS = 3;
+
 /** Every period, in the picker's order. */
 export const PERIODS: readonly Period[] = ["season", "last4", "last6"];
