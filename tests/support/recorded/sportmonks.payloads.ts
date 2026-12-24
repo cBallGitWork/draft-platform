@@ -25,6 +25,7 @@ import realLiveRead from "./sportmonks-fixture.json";
 import realSeason from "./sportmonks-season.json";
 import plSeason from "./sportmonks-pl-season.json";
 import standings from "./sportmonks-docs-standings.json";
+import liveStandings from "./sportmonks-docs-live-standings.json";
 
 /** The ids the tests name. */
 export const SM = {
@@ -106,6 +107,15 @@ export function sportmonksPremierLeague(): SportmonksPayloads {
 /** The six-hourly read's table body's `data`, a fresh copy each call. */
 export function sportmonksStandings(): RawStanding[] {
   return structuredClone(standings) as RawStanding[];
+}
+
+// sportmonks-docs-live-standings.json (#3825, spec/18 S18.4): the same table read live
+// (`standings/live/leagues`) at 67 minutes of the Old Firm, Celtic 2-1 up, shaped from Sportmonks'
+// v3 docs, not read. Swap it for a real read once one is made.
+
+/** The live tick's table body's `data`, a fresh copy each call. */
+export function sportmonksLiveStandings(): RawStanding[] {
+  return structuredClone(liveStandings) as RawStanding[];
 }
 
 // sportmonks-docs-player-search.json, Sportmonks' player search shaped from its v3 docs, not read,

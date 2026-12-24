@@ -15,6 +15,7 @@ import {
   premierLeagueOn,
   REFUSED,
   SCOTTISH,
+  stubSportmonks,
   sync,
   syncs,
   ticks,
@@ -109,10 +110,7 @@ test("during matches in two competitions the tick writes a row for each, one ref
   await sync(t);
   const plOldFirm = SM.oldFirm + PL_SHIFT;
   const refused = liveFixturesUrl([plOldFirm]);
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string) => (url === refused ? Response.json({ message: REFUSED }, { status: 403 }) : Response.json(sportmonksLiveRead()))),
-  );
+  stubSportmonks(async (url: string) => (url === refused ? Response.json({ message: REFUSED }, { status: 403 }) : Response.json(sportmonksLiveRead())));
   await t.action(internal.football.sportmonks.sportmonksLive.tick, {});
   // The jobs due now, not the next tick it schedules a minute on (#1999).
   await clockRunsTo(t, Date.now());

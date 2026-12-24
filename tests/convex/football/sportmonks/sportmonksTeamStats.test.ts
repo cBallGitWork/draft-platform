@@ -17,7 +17,7 @@ import type { ScoresLeague } from "../../../support/convex/gameweekScores.harnes
 import { ANN } from "../../../support/convex/leagues.harness";
 import { matchAs } from "../../../support/convex/matchPage.harness";
 import { HULL_EVERTON } from "../../../support/convex/matchStats.harness";
-import { fullTimeRead, SCOTTISH, TOKEN } from "../../../support/convex/sportmonks.harness";
+import { fullTimeRead, SCOTTISH, stubSportmonks, TOKEN } from "../../../support/convex/sportmonks.harness";
 import { asHullEverton, LEAGUE_LIVE_READ, liveRead, matchIs, readLeague } from "../../../support/convex/sportmonksLeague.harness";
 import { silenceConsoleError, type TestConvex } from "../../../support/convex/test.harness";
 import { SM } from "../../../support/recorded/sportmonks.payloads";
@@ -99,7 +99,7 @@ describe("in a league's match", () => {
 
   async function tickReading(at: number, change: (raw: RawFixture) => void, read = liveRead) {
     vi.setSystemTime(at);
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json(asHullEverton(read(change)))));
+    stubSportmonks(async () => Response.json(asHullEverton(read(change))));
     await t.action(internal.football.sportmonks.sportmonksLive.tick, {});
   }
   const held = () => t.run((ctx) => ctx.db.query("matchTeamStats").unique());
