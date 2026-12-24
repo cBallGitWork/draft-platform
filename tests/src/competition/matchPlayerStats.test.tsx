@@ -19,7 +19,7 @@ import {
 } from "../../../src/competition/words";
 import { expectColumnHeads } from "../../support/src/columnHeads";
 import { man, matchOf, openMatch } from "../../support/src/matchPage.harness";
-import { ARSENAL, CHELSEA } from "../../support/src/premierLeague.harness";
+import { ARSENAL, CHELSEA } from "../../support/src/competition.harness";
 import { MY_TEAM_NAME } from "../../support/src/teams.harness";
 
 const LINE = { minutes: 67, goals: 1, assists: 1, shots: 4, shotsOnTarget: 2, shotsBlocked: 1, hitWoodwork: 1, bigChancesMissed: 2, keyPasses: 2, tackles: 1, cleanSheets: 0, goalsConceded: 1, saves: 0, yellowCards: 0, redCards: 0 };

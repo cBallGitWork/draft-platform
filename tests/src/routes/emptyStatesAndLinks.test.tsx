@@ -34,7 +34,7 @@ import { draftOrder, emptyBoard } from "../../support/src/draft.harness";
 import { homeFixture, quietHome } from "../../support/src/home.harness";
 import { withHome } from "../../support/src/homeScreen.harness";
 import { mailLetter } from "../../support/src/mailScreen.harness";
-import { openSection } from "../../support/src/premierLeagueScreen.harness";
+import { openSection } from "../../support/src/competitionScreen.harness";
 import { namesShown, openScouting } from "../../support/src/scoutingScreen.harness";
 import { beingDeleted, commissioned, deleterOf, league, manager, managerIn, newcomer, openApp, panel, yourLeaguesHeading } from "../../support/src/shell.harness";
 import { openTable } from "../../support/src/tableScreen.harness";

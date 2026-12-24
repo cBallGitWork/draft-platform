@@ -4,7 +4,7 @@
 import { renderHook } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { liveCompetition } from "../../../src/competition/liveCompetition";
-import { ARSENAL, CHELSEA, plMatch } from "../../support/src/premierLeague.harness";
+import { ARSENAL, CHELSEA, plMatch } from "../../support/src/competition.harness";
 import { A_LEAGUE_ID } from "../../support/src/convexReact.harness";
 
 const NOW = Date.parse("2026-10-27T16:00:00Z");

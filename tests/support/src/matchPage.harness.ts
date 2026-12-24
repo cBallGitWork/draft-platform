@@ -5,7 +5,7 @@ import type { MatchMan, MatchPageData } from "../../../src/competition/seam";
 import { matchPath } from "../../../src/competition/paths";
 import { HOUR_MS } from "../../../convex/shared/time";
 import { NO_SUB } from "../../../convex/match/matchSubs";
-import { ARSENAL, CHELSEA, type PremierLeagueData } from "./premierLeague.harness";
+import { ARSENAL, CHELSEA, type CompetitionData } from "./competition.harness";
 import { manager, openApp } from "./shell.harness";
 import { MY_TEAM_NAME, THEIR_TEAM_NAME } from "./teams.harness";
 
@@ -69,4 +69,4 @@ export const matchOf = (more: Partial<MatchPageData> = {}): MatchPageData => ({
   ...more,
 });
 
-export const openMatch = (premierLeague: PremierLeagueData, path = matchPath(FIXTURE)) => openApp(path, manager, { premierLeague });
+export const openMatch = (competition: CompetitionData, path = matchPath(FIXTURE)) => openApp(path, manager, { competition });
