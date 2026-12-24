@@ -63,6 +63,10 @@ beforeEach(async () => {
         caller.mutation(api.admin.matchStatEdits.clearStat, { fixtureCode: SOME_CODE, playerCode: SOME_CODE, stat: "minutes" }),
       "admin/matchStatEdits:setStat": () =>
         caller.mutation(api.admin.matchStatEdits.setStat, { fixtureCode: SOME_CODE, playerCode: SOME_CODE, stat: "minutes", value: 90 }),
+      "admin/matchStatReads:matchOf": () => caller.query(api.admin.matchStatReads.matchOf, { fixtureCode: SOME_CODE }),
+      "admin/matchStatReads:playerStatsOf": () =>
+        caller.query(api.admin.matchStatReads.playerStatsOf, { fixtureCode: SOME_CODE, playerCode: SOME_CODE }),
+      "admin/matchStatReads:tabMarks": () => caller.query(api.admin.matchStatReads.tabMarks, {}),
       "admin/platformSettings:save": () =>
         caller.mutation(api.admin.platformSettings.save, FIRST_PLATFORM_SETTINGS),
       "admin/platformSettings:settings": () => caller.query(api.admin.platformSettings.settings, {}),

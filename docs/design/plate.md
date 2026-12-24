@@ -56,19 +56,20 @@ isn't flat (Craig, 31 Oct 2026; see Decided: Look B).
 | link | `--color-fact`, no underline at rest; a 1px `--color-derived` underline under the pointer (where a pointer hovers, as Controls' Hover) and with the focus ring, `--color-ground` where the ring is | a link, and a button drawn as one (Move, Dismiss). A bare link inside a sentence of running text keeps a 1px `--color-fact` underline at rest, as nothing else tells it from the words around it (WCAG 1.4.1); its first use is "Ask us" in the sign-in page's privacy note (S02.6) (Craig, 31 Oct 2026; see Decided) |
 
 **Fixture difficulty** fills the whole cell, CM style, with no digit (Craig), so colour carries it on screen by choice; the labels below carry it for
-screen readers. The fills fall in
-lightness from easiest to hardest, so the order survives red-green colour blindness:
-1 `#57e08a` ink `#04130a` · 2 `#93b83a` ink `#0c1a06` · 3 `#8a90a0` ink `#08090b` ·
-4 `#c9304f` ink `#ffffff` · 5 `#8c1236` ink `#ffffff`, not yet tokens (no built screen fills a
-difficulty cell yet). Each cell carries `title` and `aria-label`
-("Opponent BOU, home, difficulty 2 of 5, easy"; the words: very easy, easy, average, hard, very
-hard), with no legend (Craig, 1 Nov 2026: "remove difficulty key"), and rows keep a 1px ground
+screen readers. The fill is a smooth scale (spec/12 S12.56), blended evenly through five colours from
+easiest to hardest: `#57e08a` · `#93b83a` · `#8a90a0` · `#c9304f` · `#8c1236`, not yet tokens (no
+built screen fills a difficulty cell yet). It gets darker all the way, so the order survives
+red-green colour blindness. Its ends are the competition's easiest and hardest clubs that month, and
+its ink is `#000000` or `#ffffff`, whichever reads better on the shade (Claude's calls, 24 Dec 2026).
+Each cell carries `title` and `aria-label` ("Opponent BOU, home, easy"; the words, a fifth of the
+scale each: very easy, easy, average, hard, very hard), with no legend (Craig, 1 Nov 2026: "remove
+difficulty key"), and rows keep a 1px ground
 (`--color-ground`) gap.
 
 The pairs meet WCAG 2.1 AA (`contrast()` in `convex/football/clubs/clubColours.ts`, 31 Oct 2026): muted on
 a panel 6.8:1 and muted straight on the page 5.6:1, both at the page's lightest with the grain counted (the worse case; 6.4:1 on the glow alone), white on the plate
 12.8:1, role text on the plate 8.1:1, cyan on the plate 10.4:1, white on the stepper 10.3:1, the
-action's ink 18.7:1, the column head's ink 9.9:1, every difficulty ink on its fill 5.2:1 or better,
+action's ink 18.7:1, the column head's ink 9.9:1, a difficulty cell's ink 4.58:1 or better at every shade,
 the unread badge 8.9:1, the danger action's ink 7.8:1 (8.9:1 pressed, 6.6:1
 busy, white under the pointer 16.4:1) and its orange edge on a panel 8.2:1. Muted on the stepper is 4.2:1, so it is only ever a step that can't be taken
 (the stepper's greyed ◄ or ►, a disabled control). Check any new pair before using it. Cyan never

@@ -8,7 +8,7 @@ import { answered, goalAnswered, type SaidOfGoal } from "../football/feed/sportm
 import type { SportmonksEvent, SportmonksMan } from "../football/feed/sportmonksMatch";
 import { sameValue } from "../scouting/scoutingPlayers";
 import { takeAllOrThrow } from "../shared/cappedRead";
-import { statusOf } from "./matchRecordReads";
+import { readMatchOf, statusOf } from "./matchRecordReads";
 import { lockTime } from "./matchRecords";
 
 // The dubious goals waiting for the admin, and his answers (spec/24, #2812): kept in step with each
@@ -27,13 +27,6 @@ export function dubiousGoalsOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<
   );
 }
 
-/** The match as its live reads last stored it, or null before any. */
-export function readMatchOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"sportmonksMatches"> | null> {
-  return ctx.db
-    .query("sportmonksMatches")
-    .withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode))
-    .unique();
-}
 
 /** When a match over at `fullTimeAt` closes its dubious goals, settled or not (`S24.22`). */
 export const goalsCloseAt = async (ctx: QueryCtx, { fullTimeAt }: Pick<Doc<"matchStatsStatus">, "fullTimeAt">): Promise<number> => fullTimeAt + (await dubiousGoalsLockMs(ctx));
