@@ -73,7 +73,7 @@ describe("who comes on", () => {
     expect(result.unfilled).toEqual([STRIKER]);
   });
 
-  test("S05.71 a starter who lost his only position counts as not playing, though he played: the first who fits comes on", () => {
+  test("S05.71 S06.15 a starter who lost his only position counts as not playing, though he played: the first who fits comes on", () => {
     const { lineup, positions } = withBench([], ["ST"]);
     const lost = withPositions(positions, STRIKER, []);
     const result = autoSubs(lineup, lost, plays(lineup, []), openLimits(), []);
