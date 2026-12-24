@@ -75,6 +75,15 @@ describe("the matchup's Stats view", () => {
     expect(rowsOf("Kroos Control").slice(1)).toEqual([["ST", "Wood", "67", "Assist", "3"]]);
   });
 
+  it("greys a starter yet to play, his points among it, and no one who has played", async () => {
+    openMatchup({ matchup: scored({ wood: { ...WOOD, points: null, breakdown: [], status: { kind: "yetToPlay", fixtureCode: 1, kickoff: null } } }) });
+    await userEvent.click(await screen.findByRole("button", { name: STATS_TITLE }));
+    const rowOf = (teamName: string) => within(screen.getByRole("table", { name: statsTableLabel(teamName) })).getAllByRole("row")[1];
+    expect(rowOf("Kroos Control").className).toContain("text-muted");
+    expect(rowOf("Kroos Control").querySelector(".text-figure")).toBeNull();
+    expect(rowOf("Saka Potatoes").className).not.toContain("text-muted");
+  });
+
   it("S10.14: a sub who came on is listed with the men who count, and the man he replaced is not", async () => {
     const off = slot("Saka", { area: "attack", status: finished, points: 0, counts: false, autoSub: { kind: "off", playerCode: WOOD.playerCode, playerName: "Wood" } });
     const on = { ...WOOD, autoSub: { kind: "on" as const, playerCode: off.playerCode, playerName: "Saka" } };
