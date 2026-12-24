@@ -68,6 +68,10 @@ describe("letterLinkTarget", () => {
     });
   });
 
+  it("S16.10: opens a league's Rules on the tab a rule change's letter names (#3798)", () => {
+    expect(letterLinkTarget({ to: "settings", leagueId, tab: "trades" }, inIt)?.target).toEqual({ to: rulesPath(leagueId), hash: "trades" });
+  });
+
   it("S16.10: gives no link to a league's settings for a reader not in it", () => {
     const asked: Id<"leagues">[] = [];
     const inLeague = (id: Id<"leagues">) => (asked.push(id), false);

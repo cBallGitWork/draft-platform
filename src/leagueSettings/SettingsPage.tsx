@@ -8,7 +8,6 @@ import { BackToLeagues } from "../leagues/LeagueLinks";
 import { Loading, PAGE_STACK, PageSection, Panel, PanelNote } from "../ui/Panel";
 import { PlateTabs } from "../ui/PlateTabs";
 import { SectionTabButtons } from "../ui/SectionTabs";
-import { SETTINGS_DRAFT_HASH } from "./paths";
 import { useRulesEdits, type RulesEdits } from "../rules/rulesEdits";
 import { useDraftStartEdit, type DraftStartEdit } from "./DraftStartRow";
 import { useLastLoaded } from "../shared/useLastLoaded";
@@ -81,13 +80,14 @@ export function SettingsPage({
   // The settings are asked again each minute (liveSettings.ts), and the next minute's load mustn't
   // unmount the editor and throw its unsaved edits away; another league's loads afresh.
   const view = useLastLoaded(seam.useSettings(league.leagueId), league.leagueId);
-  // The draft room's "Change the start" opens the Draft tab (SETTINGS_DRAFT_HASH; #1476).
+  // The page opens on the tab its link names: the draft room's "Change the start" the Draft tab
+  // (SETTINGS_DRAFT_HASH; #1476), a rule change's letter the tab it changed (#3798).
   const hash = useRouterState({ select: (state) => state.location.hash });
-  const [tab, choose] = useState<SettingsTab>(hash === SETTINGS_DRAFT_HASH ? "draft" : "fixtures");
   // Edited in the Commissioner section alone; anywhere else it is the league's Rules, read-only for
   // everyone (S03.12; #3209).
   const editable = inSection && league.powers.runs;
   const shownTabs = editable ? SETTINGS_TABS : RULES_TABS;
+  const [tab, choose] = useState<SettingsTab>(shownTabs.find((shown) => shown === hash) ?? "fixtures");
   const tabs = { label: settingsTabsLabel, tabs: shownTabs, words: settingsTabWords, chosen: tab, choose };
   const body =
     view === undefined ? (
