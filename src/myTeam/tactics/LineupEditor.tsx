@@ -6,7 +6,7 @@ import { unheldNoticeWords } from "../../shared/words";
 import { markedBy } from "./focusMarks";
 import { FormationWindow } from "./formationWindow/FormationWindow";
 import { formationNameOf } from "./classicFormationLineup";
-import { benchedAt, openingLineup, placeOf, positionsIn, presetInUse, swapped, withRole, type EditedLineup, type MoveRules, type RatingsOf } from "./lineupEdits";
+import { benchedAt, openingLineup, placeOf, positionsIn, presetInUse, swapped, type EditedLineup, type MoveRules, type RatingsOf } from "./lineupEdits";
 import { dropOutcome, reachOf } from "./swaps";
 import { changesIn, quickPick } from "./quickPick";
 import { Pitch, type Moving } from "./pitch/Pitch";
@@ -96,14 +96,7 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
   const roleCardFor = typeof windowOpen === "object" ? draft.starters.find(({ playerCode }) => playerCode === windowOpen?.roleCard) : undefined;
   // Benched or gone from the squad, his card closes for good, so no later move opens it again.
   if (typeof windowOpen === "object" && windowOpen !== null && roleCardFor === undefined) hand.closeWindow();
-  /** His role card closed: picking a role on it gives him that role, as any move does. Either way
-   *  his Role ▾ takes the focus. */
-  const closeRoleCard = (playerCode: number, role?: string) => {
-    hand.closeWindow();
-    if (role === undefined) hand.focusOn([markedBy("role", playerCode)]);
-    else change(withRole(draft, playerCode, role), playerCode, [markedBy("role", playerCode)]);
-  };
-  const { pickPreset, pickClassicFormation, pickInstruction, plans } = useFormationPicks({
+  const { pickPreset, pickClassicFormation, pickInstruction, pickRole, remembered, plans } = useFormationPicks({
     leagueId: league.leagueId,
     seam,
     tactics,
@@ -115,6 +108,13 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
     nameOf,
     putDown: hand.putDown,
   });
+  /** His role card closed: picking a role on it gives him that role, as any move does. Either way
+   *  his Role ▾ takes the focus. */
+  const closeRoleCard = (playerCode: number, role?: string) => {
+    hand.closeWindow();
+    if (role === undefined) hand.focusOn([markedBy("role", playerCode)]);
+    else change(pickRole(playerCode, role), playerCode, [markedBy("role", playerCode)]);
+  };
   /** Up, down, or a drop on a bench row: the player at that place in the bench order. Up or Down
    *  keeps the focus on the button pressed. */
   const toBenchAt = (playerCode: number, index: number, pressed?: "up" | "down") => {
@@ -192,6 +192,7 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
           inForce={instructions}
           inUse={inUse}
           draft={draft}
+          remembered={remembered}
           rules={rules}
           ratingsOf={ratingsOf}
           onUse={(name) => {

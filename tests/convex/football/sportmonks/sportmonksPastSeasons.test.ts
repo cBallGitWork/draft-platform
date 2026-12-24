@@ -342,7 +342,7 @@ test("a stat a past season never sends is left out of a man's match and his tota
   for (const stats of [record.stats, totals.stats]) for (const never of ["ball_recovery", "recoveries", "expected_goals"]) expect(stats).not.toHaveProperty(never);
 });
 
-test("a match never played is left out and one with a man's stats missing is named, the rest loaded; a man sent with no more than a name is held under it", SLOW_TEST, async () => {
+test("S07.16: a match never played is left out and one with a man's stats missing loads, his worked out; a man sent with no more than a name is held under it", SLOW_TEST, async () => {
   const { t } = await playedLeague();
   const failures = silenceConsoleError();
   const warned = silenceConsoleWarn();
@@ -359,8 +359,9 @@ test("a match never played is left out and one with a man's stats missing is nam
 
   expect(warned.mock.calls.flat()).toContain(`Past season: matches never played, left out: ${awarded}`);
   expect((await rowsOf(t, "fixtures")).map(({ code }) => code)).not.toContain(awarded);
-  expect(failures.mock.calls.flat().find((line) => String(line).startsWith(`match ${unsent} wasn't loaded and locked`))).toContain("run the load again to ask once more");
-  expect([...(await statuses(t)).values()].filter(({ state }) => state === "locked")).toHaveLength(PAST_MATCHES - 2);
+  expect(failures.mock.calls.flat().find((line) => String(line).startsWith(`match ${unsent} wasn't loaded and locked`))).toBeUndefined();
+  expect([...(await statuses(t)).values()].filter(({ state }) => state === "locked")).toHaveLength(PAST_MATCHES - 1);
+  expect((await recordsOf(t, HULL_SCORER)).find(({ fixtureCode }) => fixtureCode === unsent)).toMatchObject({ arrived: false, workedOut: expect.arrayContaining(["minutes"]) });
   expect((await rowsOf(t, "players")).find(({ code }) => code === PAST_MAN)).toMatchObject({ name: "Mohamed Belloumi", fullName: "Mohamed Belloumi" });
   expect(await rowsOf(t, "abandonedMatches")).toEqual([]);
 });

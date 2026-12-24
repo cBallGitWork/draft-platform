@@ -1,7 +1,8 @@
 # Setting up
 
 **Contents:** [Start](#start) · [The live site](#the-live-site) · [Staging](#staging) ·
-[Restoring saved data](#restoring-saved-data) · [The fresh start](#the-fresh-start)
+[Restoring saved data](#restoring-saved-data) · [The fresh start](#the-fresh-start) ·
+[One-off runs](#one-off-runs)
 
 How to get the app running locally, and how the live site is set up. The project's own docs are
 [SPEC.md](../SPEC.md), [ARCHITECTURE.md](../ARCHITECTURE.md) and [CLAUDE.md](../CLAUDE.md).
@@ -72,7 +73,7 @@ The admin alone names a team's manager directly, the same way with the admin's `
 A Premier League club's points deduction has no screen yet either: the admin sets the club's total
 points this season, by FPL's club `code`, the same way, and `"points":null` goes back to its
 results' total:
-`npx convex run football/plPointsOverrides:set '{"clubCode":11,"points":4}' --identity '{"subject":"<admin's _id>|cli"}'`.
+`npx convex run football/competitionTable/clubPointsOverrides:set '{"clubCode":11,"points":4}' --identity '{"subject":"<admin's _id>|cli"}'`.
 
 The admin moves a match to another gameweek on his dashboard's Move a match panel, which also
 lists his moves. From the command line he moves it by the match's `code`, the same way, and `"gameweek":null` clears the move, back to the gameweek its kickoff
@@ -306,6 +307,8 @@ has reached, checks that against the site you name, and changes nothing until it
    `run` for live) changes nothing. `ok` must be true and `seasons` must list this season and each one loaded; if not,
    `problems` names each thing missing. On staging, close the door again after.
 
+11. Both sites, after step 10: the [one-off runs](#one-off-runs).
+
 To undo an emptying before new code goes on, put back that site's own backup. Without `--prod` the
 command always lands on staging, so live's backup would overwrite staging and leave live empty:
 
@@ -317,3 +320,34 @@ Staging can't reach the outside world: its `OUTSIDE_WORLD_URL` is a dead address
 nobody. While it loads, `npx convex env set OUTSIDE_WORLD_ALLOWS api.sportmonks.com` lets
 Sportmonks alone through. No other name works, so email stays blocked. After, close it:
 `npx convex env remove OUTSIDE_WORLD_ALLOWS`. A release refuses a live site that carries either.
+
+## One-off runs
+
+Changes to saved data that ship in the code but do nothing until they are run by hand (#2233). Each
+is safe to run again: done already, it changes nothing. Run them in this order, waiting for each to
+finish, once the season's gameweeks are loaded, with no scoring patch waiting to take effect (the
+scoring ones refuse while one is):
+
+`npx convex run <name>` for staging, `npx convex run --prod <name>` for live.
+
+| Run | What it does | Staging |
+|---|---|---|
+| `migrations/deadlineDefaultBackfill:moveDeadlinesToDefault` | deadlines on FPL's 90 minutes move to our 15 | none to move |
+| `migrations/everyTieBreak:addEveryTieBreak` | every league, and the defaults, get all three tie-breaks | run 24 Dec 2026 |
+| `migrations/teamColoursBackfill:giveTeamsColours` | a team with no colours gets a pair | run 24 Dec 2026 |
+| `migrations/letterNameMarks:markOldLetterNames` | names in old letters follow a changed name | none to mark |
+| `migrations/gameweekFinalsBackfill:recordFinalGameweeks` | records when each finished gameweek went final | run 24 Dec 2026 |
+| `migrations/firstRolesVersion:addRedrawnRoles` | the roles' points go into the site's scoring | run 24 Dec 2026 |
+| `migrations/firstRolesVersion:addFirstRuns` | the roles' run arrows go in | run 24 Dec 2026 |
+| `migrations/firstInstructionsVersion:addFirstInstructions` | the team instructions' points go in | run 24 Dec 2026 |
+| `migrations/firstInstructionsVersion:redrawForSportmonks` | instructions score only what Sportmonks sends | run 24 Dec 2026 |
+| `lineup/highLineDropped:dropHighLine` | Hold a high line goes from every league, and who had it gets a Mail | run 24 Dec 2026 |
+| `migrations/guideEntryTexts:moveTexts` | Guide entries added before their text had its own table move to it | none to move |
+| `migrations/guideFirstEntries:addFirstEntries` | the Guide's first entries go in, Tactics included | not yet |
+
+Live has had none of them checked: its turn is the fresh start's last step. Once both sites have run
+one, delete its file and its test.
+
+Each scoring run that changes something also rates every player again and prices the past seasons
+again, about 50 MB of Convex's monthly reading with two past seasons held (worked out from staging's rows, 24 Dec
+2026), so do them once, not one at a time over days.

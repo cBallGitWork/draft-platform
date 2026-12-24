@@ -160,17 +160,18 @@ describe("a read thinner than the last", () => {
     expect(await delayedFrom()).toBeNull();
   });
 
+  // S07.16: one sent with no stats has what his last read lacks worked out, so his points aren't delayed.
   test.each([
-    ["sent with no stats", kyogoUnsent, 1],
-    ["no longer named", without(SM.kyogo), undefined],
-  ])("at full time, a man who played %s keeps his last read, held, and the match completes only once he is sent (S07.10, S07.13)", async (_, thin, won) => {
+    ["sent with no stats", kyogoUnsent, 1, null],
+    ["no longer named", without(SM.kyogo), undefined, FULL_TIME],
+  ])("at full time, a man who played %s keeps his last read, held, and the match completes only once he is sent (S07.10, S07.13)", async (_, thin, won, delayed) => {
     await writeLive(live());
     expect(await writeFullTime(fullTime(thin))).toMatchObject({ state: "provisional" });
     const kyogo = (await rowsHeld()).get(SM.kyogo)!;
     expect(kyogo).toMatchObject({ held: true, stats: { minutes: 67, goals_scored: 2 } });
     // His result is worked out from the score, so a read that still names him gives it.
     expect(kyogo.stats[WORKED_OUT.wins]).toBe(won);
-    expect(await delayedFrom()).toBe(FULL_TIME);
+    expect(await delayedFrom()).toBe(delayed);
 
     expect(await writeFullTime(fullTime(), FULL_TIME + MINUTE_MS)).toMatchObject({ state: "complete" });
     expect((await rowsHeld()).get(SM.kyogo)?.held).toBeUndefined();

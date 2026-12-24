@@ -161,6 +161,9 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
     29 Oct 2026's "what his team got from him"). His next fixture is his club's next match not
     yet kicked off, so a match leaves it at its kickoff (Craig, 17 and 30 Nov 2026, on #2579:
     "Yes, give it an ID"). `S12.34`
+    That total leaves out his role points, and the Squad tab says so by it: in the season points
+    heading's long words and by the total in his season panel, such as "without role points"; the
+    figure doesn't change (Craig, 24 Dec 2026, on #3830: "Yes, add the note"). `S12.52`
     His last gameweek and form are what he scored, started or benched: "Squad tab should always show
     his points even as a sub, it's just in the matchup total score" (Craig, 31 Oct 2026). `S12.49`
     Craig's "ok" to Claude's suggestions for its approved picture (1 Nov 2026):

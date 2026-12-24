@@ -150,19 +150,14 @@ test("S20.39: a match first read long after it was played locks at once, its ful
   expect((await records()).map(({ state }) => state)).toEqual(Array(4).fill("locked"));
 });
 
-test("S07.2: a match read long after with a man still missing waits for him, then locks an hour after he comes", async () => {
+test("S07.16: a match read long after with a man still missing locks at once, his stats worked out", async () => {
   // Its lock makes the gameweek final, which asks for its recap, and Claude isn't set up here.
   silenceConsoleError();
   const weekOn = LEAGUE_KICKOFF + 7 * DAY_MS;
   await lateRunAt(weekOn, fullTimeRead((raw) => void (raw.lineups!.find((man) => man.player_id === SM.kyogo)!.details = [])));
-  expect(await statusOfMatch(t)).toBe("provisional");
-
-  const sent = weekOn + 10 * MINUTE_MS;
-  await lateRunAt(sent, fullTimeRead());
-  await clockRunsTo(t, sent + HOUR_MS - 1);
-  expect(await statusOfMatch(t)).toBe("complete");
-  await clockRunsTo(t, sent + HOUR_MS);
   expect(await statusOfMatch(t)).toBe("locked");
+  const worked = async () => (await records()).filter(({ workedOut }) => workedOut !== undefined);
+  expect(await worked()).toMatchObject([{ arrived: false, workedOut: expect.arrayContaining(["minutes", "goals_scored"]) }]);
 });
 
 test("a match Sportmonks doesn't yet have at full time waits: its score is written and no stats are", async () => {

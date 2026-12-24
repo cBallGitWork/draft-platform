@@ -7,6 +7,7 @@ import { presetNameOf } from "../../../../convex/lineup/presets";
 import { describedWith, type HeldDescription } from "../../../../convex/guide/formationEntries";
 import { classicFormationInUse, onClassicFormation } from "../classicFormationLineup";
 import type { EditedLineup, MoveRules, PresetShape as Shape, RatingsOf } from "../lineupEdits";
+import { reshaped, type RememberedRoles } from "../reshape";
 import { backGroups } from "./formationGroups";
 import { FormationPreview } from "./FormationPreview";
 import { FormationTile } from "./FormationTile";
@@ -53,6 +54,7 @@ export function FormationWindow({
   classicFormations,
   inUse,
   draft,
+  remembered,
   rules,
   ratingsOf,
   onUse,
@@ -74,6 +76,8 @@ export function FormationWindow({
    *  (classicFormationLineup.ts). */
   inUse: string | null;
   draft: EditedLineup;
+  /** The roles a formation's preview gives back, as Use this does (spec/05 `S05.85`); none where absent. */
+  remembered?: RememberedRoles;
   rules: Pick<MoveRules, "positionsOf">;
   ratingsOf: RatingsOf;
   onUse(name: string): void;
@@ -199,7 +203,17 @@ export function FormationWindow({
           )}
         </div>
         <div className="flex min-w-0 flex-col">
-          {shape !== null && <FormationPreview shape={shape} draft={draft} rules={rules} ratingsOf={ratingsOf} description={describe.preset(shape.name)} instructions={playedOn(shape.cells)} />}
+          {shape !== null && (
+            <FormationPreview
+              shape={shape}
+              draft={draft}
+              rules={rules}
+              ratingsOf={ratingsOf}
+              after={reshaped(draft, shape.cells, rules, ratingsOf, remembered)}
+              description={describe.preset(shape.name)}
+              instructions={playedOn(shape.cells)}
+            />
+          )}
           {classicFormation !== undefined && (
             <FormationPreview
               shape={classicFormation}

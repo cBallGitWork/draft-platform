@@ -13,7 +13,8 @@ import { inBatches } from "../../shared/syncRuns";
 import type { Football } from "../football";
 import { getData, kickoffOf, namesOf, photoOf, scheduledMatches, seasonStart, shortNameOf } from "./sportmonks";
 import { calledNeverPlayed, isFullTime, knownMen, type KnownLineup } from "./sportmonksMatch";
-import { CARD_STATS, cardsInEvents } from "./sportmonksPlayerStats";
+import { CARD_STATS } from "./sportmonksEventStats";
+import { cardsInEvents } from "./sportmonksPlayerStats";
 import { SPORTMONKS, type RawFixture, type RawLeague, type RawStage } from "./sportmonksRaw";
 import { leagueSeasonsUrl, scheduleUrl } from "./sportmonksUrls";
 

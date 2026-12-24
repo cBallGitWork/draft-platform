@@ -30,7 +30,7 @@ import { ranDirectly } from "./thisScript.mjs";
  *  them. A table a later change drops, or has dropped already, may stay here. */
 export const EMPTIED = [
   // Clubs, players and matches.
-  "clubs", "players", "fixtures", "gameweeks", "rounds", "matchScores", "clubNumbers", "clubColours", "plPointsOverrides", "clubStandings",
+  "clubs", "players", "fixtures", "gameweeks", "rounds", "matchScores", "clubNumbers", "clubColours", "clubPointsOverrides", "plPointsOverrides", "clubStandings",
   // Match stats.
   "playerMatchStats", "matchStatsStatus", "lateStatCorrections", "matchStatsTries", "matchStatsUnseenFrom", "abandonedMatches", "abandonedMarksTakenBack",
   "playerSeasonStats", "playerSeasonPoints", "teamGameweekStats", "teamSeasonStats",

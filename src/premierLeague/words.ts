@@ -2,7 +2,7 @@
 
 import { assistWords } from "../../convex/football/commentary";
 import { DAY_MS, seasonName, seasonStartYear } from "../../convex/shared/time";
-import type { TableLine } from "../../convex/football/tableLines";
+import type { TableLine } from "../../convex/football/competitionTable/tableLines";
 import type { OtherPoints } from "../../convex/match/otherPoints";
 import { lastSeasonPointsColumn, listSeparator, menuWords, noFigureWords, notHeldLabel, possessive, roleLineLabel, signedWords, STAT_WORD, statColumns, statNames } from "../shared/words";
 import { ascendingGlyph, backWords, descendingGlyph } from "../shared/controls/words";

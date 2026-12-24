@@ -84,7 +84,8 @@ test("S07.10, S07.13: full time with a man's stats missing is read again, comple
   const fullTime = LEAGUE_LIVE_READ + 30 * MINUTE_MS;
   await sportmonksTickAt(t, fullTime, fullTimeRead((raw) => void (raw.lineups!.find((man) => man.player_id === SM.kyogo)!.details = [])));
   expect(await statusOfMatch(t)).toBe("provisional");
-  expect(await matchDelayedFrom(t)).toBe(fullTime);
+  // What his last read lacks is worked out from the match, so no points wait on him (S07.16).
+  expect(await matchDelayedFrom(t)).toBeNull();
 
   await sportmonksTickAt(t, fullTime + MINUTE_MS, fullTimeRead());
   expect(await statusOfMatch(t)).toBe("complete");

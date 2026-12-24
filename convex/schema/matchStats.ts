@@ -33,6 +33,10 @@ export const playerMatchRecord = v.object({
   /** He played but the newest read had no stats for him, so these are his last read's, kept until a
    *  read fills them, the match provisional meanwhile (`S07.13`); absent once one has. */
   held: v.optional(v.literal(true)),
+  /** He played and full time came with none of his stats sent, so these stats were worked out from the
+   *  match's goals, assists, cards and substitutions, and count (`S07.16`); `arrived` still says his own
+   *  never came. Absent once Sportmonks' figures replace them. */
+  workedOut: v.optional(v.array(v.string())),
 });
 
 /** A player's season summed (playerSeasonPoints): `points` at each position
@@ -50,6 +54,9 @@ const matchStatsStatusFields = {
   state: matchStatsState,
   fullTimeAt: v.number(),
   completeAt: v.optional(v.number()),
+  /** Complete only by a man's worked-out stats (`S07.16`): it locks when the dubious goals close
+   *  (`S24.22`), not at the correction window's end. */
+  workedOut: v.optional(v.literal(true)),
   lockedAt: v.optional(v.number()),
   lastReadAt: v.number(),
 };

@@ -67,7 +67,10 @@ async function syncCompetition(ctx: ActionCtx, token: string, competition: numbe
     const fixtures = football.betweenSeasons ? NO_WRITES : await syncFixtures(ctx, football.fixtures, run);
     // After the fixtures, whose kickoffs say which matches ended long before this read.
     const scores = await writeScores(ctx, { readBy: "sixHourly", competition, readAt: ranAt }, football.scores);
-    if (competition === PREMIER_LEAGUE) await markNeverPlayed(ctx, payloads.schedule);
+    if (competition === PREMIER_LEAGUE) {
+      await markNeverPlayed(ctx, payloads.schedule);
+      await ctx.runMutation(internal.football.afterFootballSync.afterPlayersSynced, {});
+    }
     // The real table last (S18.2), so one refused or changed fails the run with the rest held.
     const standings = football.betweenSeasons ? undefined : await syncStandings(ctx, token, competition, payloads.league);
     return {

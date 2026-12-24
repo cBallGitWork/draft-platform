@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { HULL_EVERTON, mergedHullEverton, withNoStatsOf } from "../../support/convex/matchStats.harness";
+import { HULL_EVERTON, mergedHullEverton, withHullEvertonLive, withNoStatsOf } from "../../support/convex/matchStats.harness";
 import { isMatchComplete, isWhole, lockTime, statChanges, statValue } from "../../../convex/stats/matchRecords";
 import { FULL_STATS, recordedGw6 } from "../../support/recorded/gw6.payloads";
 import { HOUR_MS } from "../../../convex/shared/time";
@@ -28,8 +28,8 @@ test("an unused substitute is stored as not having played, his record whole and 
   expect(recordOf(FULL_STATS.coyle.code)).toMatchObject({ started: true, played: true });
 });
 
-test("a record whose stats have not been sent yet shows every stat as —", () => {
-  const coyle = recordOf(FULL_STATS.coyle.code, mergedHullEverton(withNoStatsOf(recordedGw6(), FULL_STATS.coyle.code)));
+test("a record whose stats have not been sent yet shows every stat as — while the match is played", () => {
+  const coyle = recordOf(FULL_STATS.coyle.code, mergedHullEverton(withHullEvertonLive(withNoStatsOf(recordedGw6(), FULL_STATS.coyle.code))));
   expect(coyle.arrived).toBe(false);
   expect(isWhole(coyle)).toBe(false);
   expect(statValue(coyle, "minutes")).toBeNull();

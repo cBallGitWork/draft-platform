@@ -12,32 +12,32 @@
 // override the total points", Craig, 1 Nov 2026; #898): the caller passes it, and it stands in
 // place of the points the club's results earn, the club placed by it.
 
-import { rankedGroups } from "../shared/groupedBy";
+import { rankedGroups } from "../../shared/groupedBy";
 import { HEAD_TO_HEAD_TIE_BREAKS, type CompetitionTieBreak, type CompetitionTieBreaking } from "./tieBreaks";
 
 /** A league match's points (Handbook C.4): the Premier League's, fixed. */
-const PL_MATCH_POINTS = { win: 3, draw: 1, loss: 0 } as const;
+const MATCH_POINTS = { win: 3, draw: 1, loss: 0 } as const;
 
 /** A league match: its home club and its away club. */
-export type PlMatch<Club> = { home: Club; away: Club };
+export type TableMatch<Club> = { home: Club; away: Club };
 
 /** A finished league match, or one being played as it stands: the home club's goals and the away
  *  club's. */
-export type PlResult<Club> = PlMatch<Club> & { homeGoals: number; awayGoals: number };
+export type TableResult<Club> = TableMatch<Club> & { homeGoals: number; awayGoals: number };
 
 /** What splits a tie: the competition's tie-breaking (tieBreaks.ts), whether the season is over,
  *  and the matches with no result, still to come or never played, which hold back the
  *  head-to-head steps. */
-export type PlTieBreaking<Club> = {
+export type TableTieBreaking<Club> = {
   competition: CompetitionTieBreaking;
   seasonOver: boolean;
-  unplayed: readonly PlMatch<Club>[];
+  unplayed: readonly TableMatch<Club>[];
 };
 
 /** The admin's total points for a club, in place of what its results earn (#898). */
-export type PlPointsOverrides<Club> = ReadonlyMap<Club, number>;
+export type TablePointsOverrides<Club> = ReadonlyMap<Club, number>;
 
-export type PlTableRow<Club> = {
+export type CompetitionTableRow<Club> = {
   club: Club;
   /** 1 at the top; clubs the order can't split share one, and the next club's skips past them
    *  (1, 2, 2, 4). */
@@ -52,18 +52,18 @@ export type PlTableRow<Club> = {
   points: number;
 };
 
-type Row<Club> = Omit<PlTableRow<Club>, "position">;
+type Row<Club> = Omit<CompetitionTableRow<Club>, "position">;
 
 /** The table: every club in `clubs`, a club with no results on nothing, a club in `overrides` on
  *  the admin's total. A club listed twice, a match or an override naming a club not in `clubs`, a
  *  club playing itself, goals that aren't a whole number from 0, or an override that isn't a whole
  *  number throws: each is the caller's bug. */
-export function plTable<Club>(
+export function competitionTable<Club>(
   clubs: readonly Club[],
-  results: readonly PlResult<Club>[],
-  { competition, seasonOver, unplayed }: PlTieBreaking<Club>,
-  overrides: PlPointsOverrides<Club> = new Map(),
-): PlTableRow<Club>[] {
+  results: readonly TableResult<Club>[],
+  { competition, seasonOver, unplayed }: TableTieBreaking<Club>,
+  overrides: TablePointsOverrides<Club> = new Map(),
+): CompetitionTableRow<Club>[] {
   const rows = new Map(clubs.map((club) => [club, emptyRow(club)]));
   if (rows.size !== clubs.length) throw new Error(`A club is listed twice in ${clubs.map(String).join(", ")}`);
   const rowOf = (club: Club) => {
@@ -100,11 +100,11 @@ export function plTable<Club>(
   });
 }
 
-function throwIfPlayingItself<Club>({ home, away }: PlMatch<Club>): void {
+function throwIfPlayingItself<Club>({ home, away }: TableMatch<Club>): void {
   if (home === away) throw new Error(`A match has ${String(home)} playing itself`);
 }
 
-function throwIfUncountable<Club>(result: PlResult<Club>): void {
+function throwIfUncountable<Club>(result: TableResult<Club>): void {
   throwIfPlayingItself(result);
   const { home, away, homeGoals, awayGoals } = result;
   for (const goals of [homeGoals, awayGoals]) {
@@ -128,8 +128,8 @@ const emptyRow = <Club>(club: Club): Row<Club> => ({
 
 /** The points a club's goals earn against the other side's. */
 function matchPoints(goals: number, against: number): number {
-  if (goals > against) return PL_MATCH_POINTS.win;
-  return goals === against ? PL_MATCH_POINTS.draw : PL_MATCH_POINTS.loss;
+  if (goals > against) return MATCH_POINTS.win;
+  return goals === against ? MATCH_POINTS.draw : MATCH_POINTS.loss;
 }
 
 function addResult<Club>(row: Row<Club>, goals: number, against: number): void {
@@ -143,7 +143,7 @@ function addResult<Club>(row: Row<Club>, goals: number, against: number): void {
   row.goalDifference = row.goalsFor - row.goalsAgainst;
 }
 
-type Matches<Club> = { results: readonly PlResult<Club>[]; unplayed: readonly PlMatch<Club>[]; headToHeadDue: boolean };
+type Matches<Club> = { results: readonly TableResult<Club>[]; unplayed: readonly TableMatch<Club>[]; headToHeadDue: boolean };
 
 /** Clubs level on points, split by the first tie-break, those still level by the next, and so on:
  *  each group returned is level on everything applied. A head-to-head step not yet due, or with a
@@ -164,7 +164,7 @@ function brokenTies<Club>(level: Row<Club>[], tieBreaks: readonly CompetitionTie
 function tieBreakKey<Club>(
   tieBreak: CompetitionTieBreak,
   level: readonly Row<Club>[],
-  results: readonly PlResult<Club>[],
+  results: readonly TableResult<Club>[],
 ): (row: Row<Club>) => number {
   switch (tieBreak) {
     case "goalDifference":
@@ -190,13 +190,13 @@ function tieBreakKey<Club>(
 /** How many places each club in `now` has moved since `before`, keyed by the club: up is positive,
  *  down negative, a club not in `before` unmoved (spec/18, The table: "each club shows how many
  *  places it has moved since it began"). Positions, not row order, so clubs sharing one stay put. */
-export function placesMoved<Club>(before: readonly PlTableRow<Club>[], now: readonly PlTableRow<Club>[]): Map<Club, number> {
+export function placesMoved<Club>(before: readonly CompetitionTableRow<Club>[], now: readonly CompetitionTableRow<Club>[]): Map<Club, number> {
   const was = new Map(before.map(({ club, position }) => [club, position]));
   return new Map(now.map(({ club, position }) => [club, (was.get(club) ?? position) - position]));
 }
 
 /** The matches between the clubs level. */
-function between<Club, M extends PlMatch<Club>>(level: readonly Row<Club>[], matches: readonly M[]): M[] {
+function between<Club, M extends TableMatch<Club>>(level: readonly Row<Club>[], matches: readonly M[]): M[] {
   const levelClubs = new Set(level.map((row) => row.club));
   return matches.filter(({ home, away }) => levelClubs.has(home) && levelClubs.has(away));
 }
