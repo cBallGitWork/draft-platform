@@ -50,8 +50,10 @@ GO_WORDS = re.compile(
 BARE_GO = re.compile(r"^\W*(file|yes|yes please|go|go on)\W*$", re.I)
 # a line that only names what to merge: "merge pr", "merge 3141 please", "merge 2847 and 2858" (refused, 2 Dec 2026). In a
 # longer sentence a number or "pr" after merge is talk: "merge 3 times a day is slow" (Craig, 10 Dec 2026, #2978)
-BARE_MERGE = re.compile(r"^\W*(?:(?:ok|okay|please|now|then|and),?\s+)?merge\s+(?:(?:the\s+)?prs?\b\s*)?(?:#?\d+(?:(?:\s*,\s*|\s+and\s+|\s*&\s*|\s+)#?\d+)*)?"
-                        r"(?:\s*,?\s*\b(?:please|now))*\W*$", re.I | re.M)
+# "merge" with nothing after it names nothing, so it isn't one.
+MERGE_NUMBERS = r"#?\d+(?:(?: *, *| +and +| *& *| +)#?\d+)*"
+BARE_MERGE = re.compile(rf"^[^\w\n]*(?:(?:ok|okay|please|now|then|and),? +)?merge +(?:(?:the +)?prs?(?: +{MERGE_NUMBERS})?|{MERGE_NUMBERS})"
+                        r"(?: *,? *\b(?:please|now))*[^\w\n]*$", re.I | re.M)
 # a message that opens with a go (9 Nov 2026, all refused: "file answers", "yes but multiple workflows in one
 # go"): "file" and an object, unless the object is followed by a verb ("file naming is odd" is talk), or "yes"
 OPENS_WITH_GO = re.compile(

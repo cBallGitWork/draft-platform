@@ -81,7 +81,7 @@ for go in "ok build it" "go ahead" "file it as an issue" "ship it" "merge that" 
 done
 # a message opening with yes is a go (Craig, 9 Nov 2026); other talk stays talk, and numbers need only answers
 for talk in "file naming is odd" "go figure, the cameo rule again" "what if we run the draft live" \
-  "merge conflicts again" "the merge queue was slow" "merge pr review took ages" "merge 3 times a day is slow" "merge 2 more and i am done with this" "i think one team tactic might be better?" "or shall i answer more qs first?" \
+  "merge conflicts again" "the merge queue was slow" "merge pr review took ages" "merge 3 times a day is slow" "merge 2 more and i am done with this" "merge" $'merge\n\nwhat does that do?' "i think one team tactic might be better?" "or shall i answer more qs first?" \
   "the file looks wrong" "yesterday was slow" "2 things bother me" "1 a but what about cameos" \
   "is the draft done yet" "the fix was odd" "post-match stats look off"; do
   said "$talk"
