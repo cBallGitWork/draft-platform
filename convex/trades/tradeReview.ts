@@ -110,10 +110,11 @@ async function failTrade(ctx: MutationCtx, offer: Doc<"tradeOffers">, words: Tra
 }
 
 /** Makes the trade: its players move at once, the league gets the usual trade letter, each team's
- *  first lineup is picked again and a starter traded away hands his slot on (`S05.78`), and any other open offer holding one of them closes. If it can't
- *  be made (`cantMake`), nobody moves and both managers are told. The letter is filed read for `by`
- *  only when `watched`: accepted with no review, not at a review's end. A throw must roll back the
- *  whole mutation, so the caller never catches it in the same transaction (`makeAtReviewEnd`). */
+ *  first lineup is picked again and a starter traded away hands his slot on (`S05.78`), and any
+ *  other open offer holding one of them closes. If it can't be made (`cantMake`), nobody moves and
+ *  both managers are told. The letter is filed read for `by` only when `watched`: accepted with no
+ *  review, not at a review's end. A throw must roll back the whole mutation, so the caller never
+ *  catches it in the same transaction (`makeAtReviewEnd`). */
 async function goThrough(ctx: MutationCtx, offer: Doc<"tradeOffers">, by: string, watched: boolean): Promise<void> {
   const league = await leagueOf(ctx, offer.leagueId);
   const words = await tradeWordsOf(ctx, offer);

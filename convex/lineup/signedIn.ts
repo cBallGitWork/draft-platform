@@ -26,8 +26,10 @@ export type Swap = { signed: PlayerCode; dropped: PlayerCode };
 /** A trade as one team sees it: the men who came in and those who left, each in the trade's order. */
 export type TradedSides = { arriving: readonly PlayerCode[]; departed: readonly PlayerCode[] };
 
-/** A starter's slot handed on: the man who left it and, in order, the men who may take it. */
-type Handover = { dropped: PlayerCode; arriving: readonly PlayerCode[] };
+/** A starter's slot handed on: the man who left it and, in order, the men who may take it. A
+ *  signing's slot stays as it is when its man already starts (`keptIfStarting`); a trade's goes to
+ *  the first sub once every man who came in starts. */
+type Handover = { dropped: PlayerCode; arriving: readonly PlayerCode[]; keptIfStarting: boolean };
 
 type Eleven = Pick<Doc<"lineups">, "starters" | "bench">;
 
@@ -47,14 +49,14 @@ export interface SigningPlayers {
  *  order comes in, picked as auto-subs pick, and he joins the end of the bench; if no sub can come
  *  in legally the slot stays empty. Null if nobody goes in. Pure. */
 export function withSigningsIn(lineup: Eleven, swaps: readonly Swap[], players: SigningPlayers): Eleven | null {
-  return withHandoversIn(lineup, swaps.map(({ signed, dropped }) => ({ dropped, arriving: [signed] })), players);
+  return withHandoversIn(lineup, swaps.map(({ signed, dropped }) => ({ dropped, arriving: [signed], keptIfStarting: true })), players);
 }
 
 /** The lineup after a trade, as after signings: each starter who left, in lineup order, hands his
  *  slot to the first man who came in, in the trade's order, who fits it, or else to the first sub.
  *  Null if nobody goes in. Pure. */
 export function withTradeIn(lineup: Eleven, { arriving, departed }: TradedSides, players: SigningPlayers): Eleven | null {
-  const handovers = lineup.starters.filter(({ playerCode }) => departed.includes(playerCode)).map(({ playerCode }) => ({ dropped: playerCode, arriving }));
+  const handovers = lineup.starters.filter(({ playerCode }) => departed.includes(playerCode)).map(({ playerCode }) => ({ dropped: playerCode, arriving, keptIfStarting: false }));
   return withHandoversIn(lineup, handovers, players);
 }
 
@@ -62,12 +64,12 @@ function withHandoversIn(lineup: Eleven, handovers: readonly Handover[], players
   const { positions, rules, ratingsOf, inSquad } = players;
   let { starters, bench } = lineup;
   let anyIn = false;
-  for (const { dropped, arriving } of handovers) {
+  for (const { dropped, arriving, keptIfStarting } of handovers) {
     const slot = starters.find(({ playerCode }) => playerCode === dropped);
     if (slot === undefined) continue;
     // One back since the lineup was saved may still be named in it: his old slot is his.
     const free = arriving.filter((code) => !starters.some(({ playerCode }) => playerCode === code));
-    if (arriving.length > 0 && free.length === 0) continue;
+    if (keptIfStarting && free.length === 0) continue;
     const before: Lineup = { starters, bench: bench.filter((playerCode) => !free.includes(playerCode)) };
     const canComeOn = (playerCode: PlayerCode) => inSquad.has(playerCode) && holdsPositionIn(rules.mode, positions, playerCode);
     const subs = before.bench.filter(canComeOn);

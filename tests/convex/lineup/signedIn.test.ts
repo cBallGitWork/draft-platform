@@ -181,6 +181,14 @@ describe("the swap alone", () => {
     expect(lineup!.bench).toEqual(FOUR_FOUR_TWO.bench.slice(2));
   });
 
+  test("S05.78 two starters traded for one man who fits the first: he takes it and the first sub who can come in takes the other", () => {
+    const sides = { arriving: [SAKA], departed: [centreMid.playerCode, striker.playerCode] };
+    const lineup = withTradeIn(ELEVEN, sides, normal(positionsWith([[firstSub, ["ST"]]])));
+    const expected = swappedIn(SAKA, centreMid.playerCode).map((starter) => (starter.playerCode === striker.playerCode ? { ...starter, playerCode: firstSub } : starter));
+    expect(withoutRoles(lineup!.starters)).toEqual(expected);
+    expect(lineup!.bench).toEqual(FOUR_FOUR_TWO.bench.slice(1));
+  });
+
   test("S05.78 in a classic league each departed starter's slot goes to the first man who came in who keeps the eleven valid", () => {
     // A defender and a centre mid out for a striker and a midfielder: 4-4-2 to 3-4-3.
     const sides = { arriving: [SAKA, RICE], departed: [centreMid.playerCode, leftBack.playerCode] };
