@@ -37,7 +37,7 @@ approved its rows (6 Nov 2026, #454).
   every stat. `S07.1 withdrawn`
 - The correction window (the admin's setting, `spec/15`) is 1 hour after full time; then its
   points lock. If a player's record still hasn't arrived by then, the match stays provisional and
-  locks an hour after it does. A correction after the lock doesn't change points, but shows on
+  locks an hour after it does; one that never arrives is `S07.16`'s. A correction after the lock doesn't change points, but shows on
   the feeds page ([15](15-admin-tools.md)). A match with a dubious goal locks later (`S24.22`). `S07.2`
 - A correction that takes a stat away (an assist removed) sets it back to 0. `S07.3`
 - Every player in either team sheet is stored; an unused substitute is marked as not having played. `S07.4`
@@ -57,6 +57,21 @@ approved its rows (6 Nov 2026, #454).
   wins. A player who played but has no row in a read keeps his last read until a later read fills
   it. Still missing at full time, the admin is shown him and can set his stats by hand, as the
   admin can always override a feed value (Craig, 14 Nov 2026, grill batch 1, #2192). `S07.13`
+- For a man who played and is still missing at full time, the site works out what the match's goals,
+  assists, cards and substitutions show, and that counts. The match then locks 3 hours after full
+  time, on the dubious goals lock's setting (`S24.22`). If Sportmonks' own figures come first they
+  replace the worked-out ones, and the match locks as `S07.2` says.
+  The admin can change them until then and never has to: "Work it out, then lock" (Craig, 24 Dec 2026,
+  on #2194). `S07.16`
+- A figure the admin sets by hand counts in every league and stands until he clears it; a later read
+  never replaces it, and shows beside his, taken in one click (Craig, 16 Nov and 10 Dec 2026, on
+  #2194). `S07.17`
+- The admin can give a goal to another man who had been on by then, or make it an own goal by the other
+  side, and give it back (Craig, 24 Dec 2026, on #2335, approving its picture). `S07.18`
+- Once a match locks, its stats and goals can't be changed by hand; a player's points then change by
+  the override (`S14.2`): "No, points only" (Craig, 24 Dec 2026, on #2335). `S07.19`
+- The winning goal is never given in a draw, or for an own goal, by hand either: "No, never in a draw"
+  (Craig, 24 Dec 2026, on #2335). `S07.20`
 
 ### Examples
 
