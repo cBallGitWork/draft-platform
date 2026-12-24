@@ -2,6 +2,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import { CRON_TRIGGER, PING_URL_ENV } from "../../../convex/heartbeats/heartbeat";
 import { TIMED_JOBS_SETTING } from "../../../convex/outbound/deploymentSettings";
+import { HOUR_MS } from "../../../convex/shared/time";
 import { premierLeagueAlone } from "../../support/convex/seasonSync.harness";
 import { waiverLeague } from "../../support/convex/waivers.harness";
 import { freshConvex, pendingJobs, silenceConsoleError, type TestConvex } from "../../support/convex/test.harness";
@@ -32,6 +33,9 @@ const runRows = (t: TestConvex) =>
   ]);
 
 test("off: the six-hourly read, late stats and the live tick fetch nothing and write no run row when their cron starts them", async () => {
+  // Away from the top of an hour, when a tick called by itself, as here, still pings (#2002): off, none is ever started.
+  vi.useFakeTimers();
+  vi.setSystemTime(Date.parse(DAILY_RUN_AT) + HOUR_MS / 2);
   const t = freshConvex();
   await premierLeagueAlone(t);
   jobsOff();
