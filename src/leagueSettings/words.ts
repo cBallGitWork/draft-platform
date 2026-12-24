@@ -102,15 +102,16 @@ export const pickClockHint = `${PICK_SECONDS_FEWEST} seconds to ${inUnit(PICK_SE
 export const blankPickClockWords = noNumberWords(pickClockLabel);
 /** The Draft tab's row for auto-pick, the approved picture's short label. */
 export const autoPickLabel = "Auto-pick"; // literal-ok: the settings row's label; the draft room's AUTO_PICK_TITLE is another feature's, which featureImports keeps out
-export const autoPickWords = "Auto-pick after timeouts";
-/** The Auto-pick line as 1440-draft.png has it: a tick, "After", the box, "timeouts". */
+/** Missed picks, as the draft room says them (S04.37, S04.38). */
+export const autoPickWords = "Auto-pick after missed picks";
+/** The Auto-pick line as 1440-draft.png has it: a tick, "After", the box, then the unit. */
 export const autoPickAfterWords = "After";
-export const timeoutsUnitWords = "timeouts";
-export const timeoutsLabel = "Timeouts before auto-pick";
+export const missedPicksUnitWords = "missed picks";
+export const missedPicksLabel = "Missed picks before auto-pick";
 /** spec/04, Auto-pick. */
-export const timeoutsHint = "A clock that runs out counts as a timeout. Auto-pick takes from his queue, then the ranking.";
+export const missedPicksHint = "A clock that runs out counts as a missed pick. Auto-pick takes from his queue, then the ranking.";
 export const neverAutoPickWords = "Never: the clock runs for every pick.";
-export const blankTimeoutsWords = noNumberWords(timeoutsLabel, "turn auto-pick after timeouts off");
+export const blankMissedPicksWords = noNumberWords(missedPicksLabel, "turn auto-pick after missed picks off");
 /** "Waivers", not the Glossary's "released", as League settings keeps the rule's name (Craig, 18 Nov
  *  2026; the approved Draft tab, #3354). */
 export const undraftedLabel = "Undrafted players go to";

@@ -14,6 +14,7 @@ import {
   scoringStartFailedWords,
   teamOrderFailedWords,
 } from "./words";
+import { handOnFailedWords } from "./handOn/words";
 
 /** The settings, read with no minute, so they are asked again only when they change; the gameweek a
  *  change takes effect from is judged here at the minute, so it moves on at a deadline (#2008). */
@@ -52,6 +53,8 @@ export function useLiveLeagueSettings(): LeagueSettingsSeam {
   const setStart = useMutation(api.draft.draftStart.setStart);
   const setMaxTeams = useMutation(api.leagues.leagues.setMaxTeams);
   const nameCoCommissioner = useMutation(api.leagues.leagues.nameCoCommissioner);
+  const nameCommissioner = useMutation(api.leagues.leagues.nameCommissioner);
+  const handOnSetUp = useMutation(api.leagues.leagues.handOnSetUp);
   return useMemo(
     () => ({
       useSettings,
@@ -74,7 +77,9 @@ export function useLiveLeagueSettings(): LeagueSettingsSeam {
       setMaxTeams: (leagueId, maxTeams) => refusalOf(() => setMaxTeams({ leagueId, maxTeams }), "Setting the most teams", maxTeamsFailedWords),
       nameCoCommissioner: (leagueId, email) =>
         refusalOf(() => nameCoCommissioner({ leagueId, email }), "Naming the co-commissioner", coCommissionerFailedWords),
+      nameCommissioner: (leagueId, email) => refusalOf(() => nameCommissioner({ leagueId, email }), "Handing the league on", handOnFailedWords),
+      handOnSetUp: (leagueId, email) => refusalOf(() => handOnSetUp({ leagueId, email }), "Handing the league on", handOnFailedWords),
     }),
-    [changeSettings, setTeamOrder, drawTeamOrder, mark, setScoringStart, setStart, setMaxTeams, nameCoCommissioner],
+    [changeSettings, setTeamOrder, drawTeamOrder, mark, setScoringStart, setStart, setMaxTeams, nameCoCommissioner, nameCommissioner, handOnSetUp],
   );
 }

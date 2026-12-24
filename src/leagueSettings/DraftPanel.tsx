@@ -15,27 +15,27 @@ import {
   autoPickLabel,
   autoPickWords,
   draftTitle,
+  missedPicksHint,
+  missedPicksLabel,
+  missedPicksUnitWords,
   neverAutoPickWords,
   pickClockHint,
   pickClockLabel,
   pickClockUnitLabel,
   pickClockUnitWords,
-  timeoutsHint,
-  timeoutsLabel,
-  timeoutsUnitWords,
   undraftedLabel,
   undraftedWords,
 } from "./words";
 
 const PICK_CLOCK_HINT_ID = "settings-pick-clock-hint";
-const TIMEOUTS_HINT_ID = "settings-timeouts-hint";
+const MISSED_PICKS_HINT_ID = "settings-missed-picks-hint";
 const UNDRAFTED_CHOICE = "undrafted";
 const PICK_CLOCK_UNIT_CHOICE = "pick-clock-unit";
 
 type Draft = LeagueSettings["draft"];
 
 /** How the draft runs (spec/04; #1087), one rule to a row (docs/design/approved/settings/
- *  1440-draft.png): its start date (#1476), the pick clock, the timeouts before
+ *  1440-draft.png): its start date (#1476), the pick clock, the missed picks before
  *  auto-pick, or never, and where the players nobody drafts go. The draft order is TeamOrderPanel's.
  *  The draft room's "Change the start" opens the page here (SETTINGS_DRAFT_HASH). The Save `bar` is its last row. */
 export function DraftPanel({ draft, edit, start, bar }: { draft: Draft; edit: (draft: Draft) => void; start: DraftStartEdit; bar: ReactNode }) {
@@ -47,7 +47,7 @@ export function DraftPanel({ draft, edit, start, bar }: { draft: Draft; edit: (d
           <SettingRow label={pickClockLabel} hint={<p id={PICK_CLOCK_HINT_ID}>{pickClockHint}</p>}>
             <PickClock seconds={draft.pickSeconds} onChange={(pickSeconds) => edit({ ...draft, pickSeconds })} />
           </SettingRow>
-          <SettingRow label={autoPickLabel} hint={draft.timeoutsBeforeAutoPick === null ? neverAutoPickWords : <p id={TIMEOUTS_HINT_ID}>{timeoutsHint}</p>}>
+          <SettingRow label={autoPickLabel} hint={draft.timeoutsBeforeAutoPick === null ? neverAutoPickWords : <p id={MISSED_PICKS_HINT_ID}>{missedPicksHint}</p>}>
             <div className={SETTING_LINE}>
               <TickBox checked={draft.timeoutsBeforeAutoPick !== null} onChange={(on) => edit({ ...draft, timeoutsBeforeAutoPick: blankOrOff(on) })}>
                 <ShownAs shown={autoPickAfterWords}>{autoPickWords}</ShownAs>
@@ -55,13 +55,13 @@ export function DraftPanel({ draft, edit, start, bar }: { draft: Draft; edit: (d
               {draft.timeoutsBeforeAutoPick !== null && (
                 <>
                   <NumberBox
-                    label={timeoutsLabel}
-                    hintId={TIMEOUTS_HINT_ID}
+                    label={missedPicksLabel}
+                    hintId={MISSED_PICKS_HINT_ID}
                     value={draft.timeoutsBeforeAutoPick}
                     onChange={(timeoutsBeforeAutoPick) => edit({ ...draft, timeoutsBeforeAutoPick })}
                   />
                   <span aria-hidden className="text-soft">
-                    {timeoutsUnitWords}
+                    {missedPicksUnitWords}
                   </span>
                 </>
               )}

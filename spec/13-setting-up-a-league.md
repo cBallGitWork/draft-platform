@@ -26,7 +26,10 @@ comes to exist, fills, changes and ends.
   within the league, up to 30 characters.
 - In a team's or league's name, an emoji counts as 1 character, as it looks, in the browser and
   the server alike. Spaces at either end are trimmed. Names differing only in capitals are the same
-  name, so "rovers " is refused when "Rovers" exists (Craig, 14 Nov 2026, grill batch 3). `S13.2`
+  name, so "rovers " is refused when "Rovers" exists (Craig, 14 Nov 2026, grill batch 3). Invisible
+  characters are ignored when names are compared, so "Rovers" with a zero-width space in it is
+  refused when "Rovers" exists; the name is kept as typed (Craig, 24 Dec 2026, on #3732: "Refuse
+  it as taken"). `S13.2`
 - The admin can name a team's manager directly, from the command line; the commissioner and
   co-commissioner invite instead (22 Oct 2026).
 

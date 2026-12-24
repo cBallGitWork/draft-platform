@@ -492,6 +492,11 @@ From Craig, 1 Nov 2026.
   (Craig, 24 Dec 2026, on #3710: "id imagine its easier to just replace him in the line up if it
   makes a valid formation", "and if not, just use the first ordered sub"; "Yes, build it", "with
   the first sub coming in for normal leagues too"). `S05.76`
+- A starter traded away is handled the same way: the man who came in takes his slot if he fits it
+  (in a classic league, if the eleven still makes a valid formation); if not, he goes to the end of
+  the bench and the first sub comes in; if no sub fits, the slot stays empty. A saved line-up never
+  names a player the team no longer holds, and a gameweek already begun keeps the eleven it locked
+  (Craig, 24 Dec 2026, on #3518: "The same as signings", "Yes, build them"). `S05.78`
 
 ## Auto-subs
 

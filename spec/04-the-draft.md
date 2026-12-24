@@ -142,6 +142,9 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
 - The draft room calls a timeout, a pick whose clock ran out, a missed pick: its Auto-pick panel
   reads "Missed picks 1 of 2", never "Timeouts" (Craig, 24 Dec 2026, on #3344: "Missed picks").
   `S04.37`
+- League settings says missed picks too, to match the draft room: its Draft tab reads "Auto-pick
+  after missed picks" and "Missed picks before auto-pick", never "timeouts" (Craig, 24 Dec 2026, on
+  #3747: "Missed picks"). `S04.38`
 - A league setting says how many timeouts a manager gets before he goes on auto-pick, 2 unless
   the league changes it, or "never": then the clock runs for every pick (Craig, 2 Nov 2026). He can
   take control back himself.
