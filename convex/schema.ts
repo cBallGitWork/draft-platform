@@ -30,7 +30,7 @@ import { sportmonksTables } from "./schema/sportmonks";
 
 // The database, one group of tables a feature, each in its own file in convex/schema/ with the
 // shapes it is made of. Everything the features read from the schema is re-exported here.
-export { availability, clubRecord, clubRow, clubColoursRecord, shirtPattern, playerRecord, fixtureRecord, roundRecord, standingRecord, matchState, scoreReader, scoreRead, scoreProblem, scoreWrites, tableWrites, syncTrigger } from "./schema/football";
+export { availability, sidelineKind, clubRecord, clubRow, clubColoursRecord, shirtPattern, playerRecord, fixtureRecord, roundRecord, standingRecord, matchState, scoreReader, scoreRead, scoreProblem, scoreWrites, tableWrites, syncTrigger } from "./schema/football";
 export { matchStatsState, playerMatchRecord, lateStatChange, matchSyncOutcome, matchStatsSyncFields } from "./schema/matchStats";
 export { position, line, startRecord, approveMode, changeThresholds } from "./schema/positions";
 export { sideMatchOutcome, sideRunFields, commentaryLine, ruledLine, sideTeamStats, teamSheetMan, formationPlace, liveTickFeed } from "./schema/live";

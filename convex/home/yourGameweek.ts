@@ -9,7 +9,7 @@ import type { LeagueDeadlines } from "../gameweeks/deadline";
 import type { SeasonRules } from "../rules/rulesHistory";
 import { scoreOf, scoreOnly } from "../football/matchScores";
 import { clubRecord, scoreRead } from "../schema";
-import { byKickoff, gameweekFixtures } from "../shared/fixtures";
+import { byKickoff, clubsKickoffs, gameweekFixtures } from "../shared/fixtures";
 import { clubsByCode, playerByCode } from "../shared/players";
 import { heldOrNot, squadOf } from "../squads/squadPlace";
 import { claimsOf } from "../waivers/claimRows";
@@ -108,16 +108,6 @@ export async function yourGameweekOf(
     claims: (await claimsOf(ctx, leagueId, team._id)).length,
     premierLeague: current === undefined ? [] : await premierLeagueOf(ctx, current, squad.map(({ player }) => player)),
   };
-}
-
-/** Each club's soonest match among `matches` by its kickoff, a postponed one left out. */
-function clubsKickoffs(matches: readonly Doc<"fixtures">[]): Map<number, number> {
-  const soonest = new Map<number, number>();
-  for (const { homeClubCode, awayClubCode, kickoff } of byKickoff(matches)) {
-    if (kickoff === null) continue;
-    for (const club of [homeClubCode, awayClubCode]) if (!soonest.has(club)) soonest.set(club, kickoff);
-  }
-  return soonest;
 }
 
 /** The team's lineup in `gameweek`, with its flagged starters. `squad` is the players the caller has

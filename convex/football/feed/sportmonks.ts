@@ -15,6 +15,7 @@ import { outsideUrl } from "../../outbound/outsideWorld";
 import { smScoreRead } from "./sportmonksMatch";
 import { leagueUrl, scheduleUrl, seasonTeamsUrl, SPORTMONKS_NO_PHOTO, SPORTMONKS_TOKEN_ENV, SQUAD_INCLUDES } from "./sportmonksUrls";
 import { PREMIER_LEAGUE } from "../../shared/competitions";
+import type { Availability, SidelineKind } from "../../shared/playerAvailability";
 import { SPORTMONKS, type RawFixture, type RawLeague, type RawPlayer, type RawRound, type RawSeason, type RawSideline, type RawStage, type RawTeam, type RawTeamCoach, type SportmonksPayloads } from "./sportmonksRaw";
 import { AWAY, HOME, SHORT_NAMES, SM_STATE } from "./sportmonksIds";
 
@@ -226,15 +227,27 @@ function endsLater(one: RawSideline, other: RawSideline): boolean {
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-/** A man's availability from his open injury or suspension: out, its name and his expected return
- *  where Sportmonks sends one as his reason,
- *  "Hamstring Injury - Expected back 22 Nov"; with none, available. Nothing is doubtful: Sportmonks sends no doubts (Craig, 10 Nov 2026,
- *  on #1420: "Injured or banned = out"). The admin's setting over it is read apart (spec/06). */
-function availabilityOf(sideline: RawSideline | undefined): Pick<Football["players"][number], "availability" | "availabilityReason"> {
+/** Which availability each kind of sideline makes, as data: which Sportmonks levels make doubtful is
+ *  set after the trial (S05.57). Until then injured or banned is out (Craig, 10 Nov 2026, on #1420:
+ *  "Injured or banned = out"). */
+const SIDELINE_AVAILABILITY: Record<SidelineKind, Availability> = { injury: "out", suspension: "out" };
+
+const isSidelineKind = (category: string | null | undefined): category is SidelineKind => !!category && Object.hasOwn(SIDELINE_AVAILABILITY, category);
+
+/** A man's availability from his open injury or suspension, by SIDELINE_AVAILABILITY, with its kind,
+ *  and its name and his expected return where Sportmonks sends one as his reason,
+ *  "Hamstring Injury - Expected back 22 Nov"; with none, available. The admin's setting over it is
+ *  read apart (spec/06). */
+function availabilityOf(sideline: RawSideline | undefined): Pick<Football["players"][number], "availability" | "availabilityReason" | "sidelineKind"> {
   if (sideline === undefined) return { availability: "available", availabilityReason: "" };
-  const reason = sideline.type?.name ?? sideline.category;
-  if (!reason) throw new Error(`${SPORTMONKS} sent sideline ${sideline.id} of player ${sideline.player_id} with no type or category`);
-  return { availability: "out", availabilityReason: sideline.end_date ? `${reason} - Expected back ${dayMonth(sideline.end_date)}` : reason };
+  const kind = sideline.category;
+  if (!isSidelineKind(kind)) throw new Error(`${SPORTMONKS} sent sideline ${sideline.id} of player ${sideline.player_id} with category ${JSON.stringify(sideline.category)}`);
+  const reason = sideline.type?.name ?? kind;
+  return {
+    availability: SIDELINE_AVAILABILITY[kind],
+    availabilityReason: sideline.end_date ? `${reason} - Expected back ${dayMonth(sideline.end_date)}` : reason,
+    sidelineKind: kind,
+  };
 }
 
 /** "2026-11-22" as "22 Nov". */

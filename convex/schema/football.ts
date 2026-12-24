@@ -1,6 +1,6 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
-import { AVAILABILITIES } from "../availability/availabilities";
+import { AVAILABILITIES, SIDELINE_KINDS } from "../availability/availabilities";
 import { SHIRT_PATTERNS } from "../football/clubColours";
 
 // The real Premier League, as the football layer hands it over (#21). Each row is keyed on a
@@ -35,6 +35,9 @@ export const clubColoursRecord = v.object({ primary: v.string(), secondary: v.st
  *  admin's over it (`convex/availability/`). The auto team reads only this (spec/09). */
 export const availability = v.union(...AVAILABILITIES.map((name) => v.literal(name)));
 
+/** What keeps a man out, an injury or a ban, as Sportmonks names it. */
+export const sidelineKind = v.union(...SIDELINE_KINDS.map((name) => v.literal(name)));
+
 export const playerRecord = v.object({
   code: v.number(),
   /** His short display name, e.g. "Saka". */
@@ -45,6 +48,9 @@ export const playerRecord = v.object({
   availability: v.optional(availability),
   /** Why the feed says he can't, and when he is due back where it says, "" for one who can (S12.8). */
   availabilityReason: v.optional(v.string()),
+  /** Whether what the feed says keeps him out is an injury or a ban (S05.59), none for one it
+   *  keeps in. */
+  sidelineKind: v.optional(sidelineKind),
   /** His date of birth, "2001-09-05", where the feed sends one (#1421). */
   birthDate: v.optional(v.string()),
   /** His photo's address, where Sportmonks has one (S12.7). */

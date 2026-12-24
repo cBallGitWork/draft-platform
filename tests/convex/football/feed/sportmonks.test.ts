@@ -24,10 +24,10 @@ test("the season maps to the seam: clubs, each squad's men by Sportmonks' id, ro
     { code: SM.hearts, name: "Heart of Midlothian", shortName: "HEA" },
   ]);
   expect(football.players).toEqual([
-    { code: SM.schmeichel, name: "Kasper Schmeichel", fullName: "Kasper Schmeichel", clubCode: SM.celtic, clubNumber: 1, availability: "out", availabilityReason: "Hamstring Injury - Expected back 22 Nov" },
+    { code: SM.schmeichel, name: "Kasper Schmeichel", fullName: "Kasper Schmeichel", clubCode: SM.celtic, clubNumber: 1, availability: "out", availabilityReason: "Hamstring Injury - Expected back 22 Nov", sidelineKind: "injury" },
     // No display name: the common one stands in.
     { code: SM.kyogo, name: "Kyogo", fullName: "Kyogo Furuhashi", clubCode: SM.celtic, clubNumber: 8, availability: "available", availabilityReason: "" },
-    { code: SM.tavernier, name: "James Tavernier", fullName: "James Tavernier", clubCode: SM.rangers, clubNumber: 2, availability: "out", availabilityReason: "Red Card Suspension" },
+    { code: SM.tavernier, name: "James Tavernier", fullName: "James Tavernier", clubCode: SM.rangers, clubNumber: 2, availability: "out", availabilityReason: "Red Card Suspension", sidelineKind: "suspension" },
   ]);
   expect(football.gameweeks).toEqual([
     { season: 2026, number: 11, deadline: Date.parse("2026-11-01T15:00:00Z") },

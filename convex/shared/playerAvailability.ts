@@ -1,7 +1,8 @@
 import { v, type Infer } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import { availability } from "../schema";
+import { MARKS } from "../availability/availabilities";
+import { availability, type sidelineKind } from "../schema";
 import { playerByCode } from "./players";
 
 // Whether a player can play (spec/06, Availability), the admin's setting over the feed's, as every
@@ -9,6 +10,7 @@ import { playerByCode } from "./players";
 // screen that shows a man `flagOf`. The admin sets it in availability/availability.ts.
 
 export type Availability = Infer<typeof availability>;
+export type SidelineKind = Infer<typeof sidelineKind>;
 
 /** What a feed sends with no flag on him, and what a row from before availability holds until the
  *  next football sync fills it. */
@@ -55,6 +57,34 @@ export const flagFrom = (player: Pick<Doc<"players">, "availabilityReason">, ava
   availability,
   availabilityReason: availability === UNFLAGGED ? null : player.availabilityReason || null,
 });
+
+/** The one mark he carries (S05.57, S05.59), null for none, with the feed's reason where he is out
+ *  or doubtful. */
+export const playerMarkShape = v.object({
+  mark: v.union(...MARKS.map((name) => v.literal(name)), v.null()),
+  reason: playerFlagShape.fields.availabilityReason,
+});
+export type PlayerMark = Infer<typeof playerMarkShape>;
+
+/** His mark from his row, the availability that counts (the admin's over the feed's) and the clubs
+ *  with a match in the gameweek (`clubsPlayingIn`). Out or doubtful beats no game when both apply
+ *  (Craig, 24 Dec 2026, on #2669: "The injury"). One out by the admin's say alone, with no ban from
+ *  the feed, is injured. Pure. */
+export function markFrom(
+  player: Pick<Doc<"players">, "clubCode" | "availabilityReason" | "sidelineKind">,
+  availability: Availability,
+  clubsPlaying: ReadonlySet<number>,
+): PlayerMark {
+  const { availabilityReason: reason } = flagFrom(player, availability);
+  if (availability === "out") return { mark: player.sidelineKind === "suspension" ? "suspended" : "injured", reason };
+  if (availability === "doubtful") return { mark: "doubtful", reason };
+  return { mark: clubsPlaying.has(player.clubCode) ? null : "noGame", reason: null };
+}
+
+/** His mark now, reading the admin's setting for him. */
+export async function markOf(ctx: QueryCtx, player: Pick<Doc<"players">, "code" | "clubCode" | "availability" | "availabilityReason" | "sidelineKind">, clubsPlaying: ReadonlySet<number>): Promise<PlayerMark> {
+  return markFrom(player, availabilityFrom(player, await settingOf(ctx, player.code)).availability, clubsPlaying);
+}
 
 /** The admin's setting for him, null for none. */
 export function settingOf(ctx: QueryCtx, code: number) {
