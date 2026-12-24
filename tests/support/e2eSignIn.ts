@@ -1,0 +1,42 @@
+// Signing in on an e2e run (tests/e2e/): ask the sign-in page for a link, then read it from the
+// emails the fake world caught instead of sending (scripts/fake-world.mjs).
+
+import { expect, type APIRequestContext, type Page } from "@playwright/test";
+import { SIGN_IN_SUBJECT_START } from "../../convex/signIn/signInEmail";
+import { E2E_ENV } from "../../scripts/e2e.mjs";
+import { FAKE_PATH, type CaughtEmail } from "../../scripts/fake-world.mjs";
+import { linkIn, newestMatch } from "../../scripts/sign-in-inbox.mjs";
+import { signInWords } from "../../src/signIn/words";
+
+/** Who `convex/e2e/seed.ts` made for this run. */
+export const seed: { leagueId: string; admin: string; commissioner: string; managers: string[] } = JSON.parse(process.env[E2E_ENV.seed] ?? "{}");
+const fakeWorld = process.env[E2E_ENV.fakeWorld];
+
+/** How long the caught email and the signed-in app may take: an action sends it, then Convex redeems the code. */
+export const WAIT_MS = 30_000;
+
+/** Every email the fake world has caught, newest last. */
+export async function caughtEmails(request: APIRequestContext): Promise<CaughtEmail[]> {
+  return await (await request.get(`${fakeWorld}${FAKE_PATH}/emails`)).json();
+}
+
+/** Asks the sign-in page open on `page` for a link to `email`; says when, for `caughtLink`. */
+export async function askForLink(page: Page, email: string): Promise<number> {
+  await page.getByLabel(signInWords.emailLabel).fill(email);
+  const since = Date.now();
+  await page.getByRole("button", { name: signInWords.send }).click();
+  return since;
+}
+
+/** The sign-in link emailed to `email` since `since`, once the fake world has caught it. The fake
+ *  shares this machine's clock, so an earlier link, which `newestMatch`'s allowance for Resend's
+ *  clock would take while the new one is on its way, is never read. */
+export async function caughtLink(request: APIRequestContext, email: string, since: number, siteUrl: string): Promise<string> {
+  let link: string | null = null;
+  await expect(async () => {
+    const sinceAsked = (await caughtEmails(request)).filter(({ created_at }) => Date.parse(created_at) >= since);
+    link = linkIn(newestMatch(sinceAsked, { to: email, subject: SIGN_IN_SUBJECT_START, since })?.text, siteUrl);
+    expect(link).not.toBeNull();
+  }).toPass({ timeout: WAIT_MS });
+  return link!;
+}
