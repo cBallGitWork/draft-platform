@@ -32,13 +32,14 @@ const placePaths = {
   patchNotes: PATCH_NOTES_PATH,
 } as const satisfies Record<LetterPlace, string>;
 
-/** Where the letter's link goes (a link's `to` and `search`) and what it says, or null when the
- *  reader can't open it: a league's settings, which everyone in the league reads (S03.12), for
- *  someone not in it (S16.10: a change that shows nowhere they can reach has no link). */
+/** Where the letter's link goes (a link's `to`, `search` and `hash`, the settings tab it opens on)
+ *  and what it says, or null when the reader can't open it: a league's settings, which everyone in
+ *  the league reads (S03.12), for someone not in it (S16.10: a change that shows nowhere they can
+ *  reach has no link). */
 export function letterLinkTarget(
   link: LetterLink,
   inLeague: (leagueId: Id<"leagues">) => boolean,
-): { target: { to: string; search?: object }; words: string } | null {
+): { target: { to: string; search?: object; hash?: string }; words: string } | null {
   if ("offer" in link) return { target: offerLink(link.offer), words: openOfferWords };
   const words = letterLinkWords[link.to];
   switch (link.to) {
@@ -47,7 +48,7 @@ export function letterLinkTarget(
     case "matchup":
       return { target: matchupLink(link.teamId, link.gameweek), words };
     case "settings":
-      return inLeague(link.leagueId) ? { target: { to: settingsPath(link.leagueId) }, words } : null;
+      return inLeague(link.leagueId) ? { target: { to: settingsPath(link.leagueId), ...(link.tab && { hash: link.tab }) }, words } : null;
     default:
       return { target: { to: placePaths[link.to] }, words };
   }

@@ -1,6 +1,7 @@
 import { v, type Infer } from "convex/values";
 import { draftRulesOf, drawRulesOf, tieBreaksOf, tradeRulesOf } from "./firstRules";
 import { squadMaximumOf } from "./squadMaximums";
+import { sortedJson } from "../shared/sortedJson";
 import { draftRulesShape, leagueRulesShape, tradeRulesShape, waiverRulesShape, type LeagueRules } from "./leagueRulesShape";
 
 // The part of a league's rules League settings edits (Craig, 22 Oct 2026): those that build the
@@ -51,3 +52,15 @@ export const leagueSettingsOf = (rules: LeagueRules): LeagueSettings => ({
   trades: tradeRulesOf(rules),
   waivers: rules.waivers,
 });
+
+/** The settings League settings shows that a save changed, each as it was and as it is now, which
+ *  the rule change's letter tells (#3798): none when only what it doesn't show changed. */
+export const settingsChangeShape = leagueSettingsShape.partial();
+export type SettingsChange = Infer<typeof settingsChangeShape>;
+
+export function settingsChanged(from: LeagueRules, to: LeagueRules): { was: SettingsChange; now: SettingsChange } {
+  const [before, after] = [leagueSettingsOf(from), leagueSettingsOf(to)];
+  const keys = (Object.keys(after) as (keyof LeagueSettings)[]).filter((key) => sortedJson(before[key]) !== sortedJson(after[key]));
+  const pick = (settings: LeagueSettings): SettingsChange => Object.fromEntries(keys.map((key) => [key, settings[key]]));
+  return { was: pick(before), now: pick(after) };
+}

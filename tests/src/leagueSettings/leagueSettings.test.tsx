@@ -25,6 +25,7 @@ import {
   squadMaximumLabel,
   squadTitle,
   teamOrderTitle,
+  tradesTitle,
 } from "../../../src/leagueSettings/words";
 import { WAIVER_ORDER_TITLE } from "../../../src/myTeam/claims/words";
 import type { Revision } from "../../../src/rules/rulesEdits";
@@ -121,6 +122,13 @@ describe("its tabs (#1034, the approved pictures)", () => {
     openApp(`${SETTINGS_PAGE}#${SETTINGS_DRAFT_HASH}`, commissioner);
 
     expect(await screen.findByRole("region", { name: draftTitle })).toBeTruthy();
+    expect(region(fixturesTitle)).toBeNull();
+  });
+
+  it("S16.10: opens on the tab a rule change's letter links to (#3798)", async () => {
+    openApp(`${SETTINGS_PAGE}#trades`, commissioner);
+
+    expect(await screen.findByRole("region", { name: tradesTitle })).toBeTruthy();
     expect(region(fixturesTitle)).toBeNull();
   });
 });

@@ -80,7 +80,14 @@ describe("changing them", () => {
     expect(await rulesIn(t, leagueId, NEXT - 1)).toEqual(HELD_FIRST_RULES);
     expect(await rulesIn(t, leagueId, NEXT)).toEqual({ ...HELD_FIRST_RULES, doubleGameweek: "bestMatch", gamesPerGameweek: 2 });
     expect((await eventsIn(t, leagueId)).filter((event) => event.kind === "rulesChanged")).toEqual([
-      { by: COMMISSIONER, kind: "rulesChanged", fromGameweek: NEXT, changed: ["doubleGameweek", "gamesPerGameweek"] },
+      {
+        by: COMMISSIONER,
+        kind: "rulesChanged",
+        fromGameweek: NEXT,
+        changed: ["doubleGameweek", "gamesPerGameweek"],
+        was: { doubleGameweek: FIRST.doubleGameweek, gamesPerGameweek: FIRST.gamesPerGameweek },
+        now: { doubleGameweek: "bestMatch", gamesPerGameweek: 2 },
+      },
     ]);
   });
 

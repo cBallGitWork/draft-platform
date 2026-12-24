@@ -38,6 +38,14 @@ describe("the trades' settings", () => {
     expect((await eventsIn(t, leagueId)).at(-1)).toMatchObject({ kind: "rulesChanged", changed: ["trades"] });
   });
 
+  test("S16.5, S16.10: its letter says what changed from what to what, and opens League settings on Trades (#3798)", async () => {
+    await change({ review: "vote", deadline: 30 });
+
+    const letter = await t.run(async (ctx) => (await ctx.db.query("letters").collect()).at(-1)!);
+    expect(letter.body).toContain("\n\nWho can stop a trade changes from the commissioner to the league.\nThe trade deadline changes from none to gameweek 30.");
+    expect(letter.link).toEqual({ to: "settings", leagueId, tab: "trades" });
+  });
+
   test.each([0, 39, 30.5])("refuses a trade deadline of gameweek %s, and saves nothing", async (deadline) => {
     await expectRefused(change({ review: "veto", deadline }), `The trade deadline's gameweek must be a whole number from 1 to 38, not ${deadline}.`);
     expect(await rulesIn(t, leagueId, NEXT)).toEqual(HELD_FIRST_RULES);
