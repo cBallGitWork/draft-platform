@@ -4,7 +4,9 @@ import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { PICK_GAP_MS } from "../../../convex/draft/draftClock";
 import { TEST_LEAGUE_TEAMS } from "../../../convex/e2e/testLeagueLimits";
+import { claimFailedLetter } from "../../../convex/mail/waiverLetterWords";
 import { HOUR_MS } from "../../../convex/shared/time";
+import { claimedName } from "../../../convex/waivers/claimRows";
 import { draftSteps } from "../../support/convex/draft.harness";
 import { PL_GAMEWEEKS, setLines } from "../../support/convex/footballRows.harness";
 import { changeEveryRules, rulesIn } from "../../support/convex/leagueRules.harness";
@@ -104,6 +106,22 @@ async function squadsAreLegal(t: TestConvex, { leagueId, teams }: League, gamewe
   expect(new Set(everyone).size, "no man in two squads").toBe(everyone.length);
 }
 
+/** A man dropped, and the managers who bid for him since. */
+type BidFor = { wanted: number; bidders: string[]; since: number };
+
+/** Whether each manager who bid was written to that signing the man would have broken his squad limits:
+ *  one swapped like for like by line can still leave a normal league's squad short in an area. */
+async function allRefusedForLimits(t: TestConvex, { leagueId }: League, { wanted, bidders, since }: BidFor): Promise<boolean> {
+  return await t.run(async (ctx) => {
+    const { subject, body } = claimFailedLetter({ playerName: await claimedName(ctx, wanted), dropName: null, why: "limits" });
+    for (const to of bidders) {
+      const letters = await ctx.db.query("letters").withIndex("by_to_and_leagueId_and_at", (q) => q.eq("to", to).eq("leagueId", leagueId).gte("at", since)).collect();
+      if (!letters.some((letter) => letter.subject === subject && letter.body === body)) return false;
+    }
+    return true;
+  });
+}
+
 /** `act`, or false when the league's rules refused it: any other error is the run's failure. */
 async function allowed(act: Promise<unknown>): Promise<boolean> {
   try {
@@ -117,7 +135,7 @@ async function allowed(act: Promise<unknown>): Promise<boolean> {
 
 /** The week between gameweeks: managers sign free agents, any line for any line, so some fit the man
  *  they came for and some don't; then a man is dropped and two managers bid for him. */
-async function moves(t: TestConvex, random: Random, league: League): Promise<{ signed: number; bidFor: number | null }> {
+async function moves(t: TestConvex, random: Random, league: League): Promise<{ signed: number; bidFor: BidFor | null }> {
   const { leagueId, teams, mine } = league;
   let signed = 0;
   for (let signing = 0; signing < SIGNINGS_A_WEEK; signing += 1) {
@@ -138,14 +156,15 @@ async function moves(t: TestConvex, random: Random, league: League): Promise<{ s
   const others = teams.filter((team) => team !== dropper);
   const wanted = random.oneOf(held.get(dropper._id)!);
   if (!(await allowed((await actingAs(t, dropper.managerEmail)).mutation(api.waivers.waivers.drop, { leagueId, playerCode: wanted })))) return { signed, bidFor: null };
-  let bids = 0;
+  const since = Date.now();
+  const bidders: string[] = [];
   for (let bid = 0; bid < BIDDERS; bid += 1) {
     const [bidder] = others.splice(random.between(0, others.length - 1), 1);
     const [dropCode] = held.get(bidder._id)!.filter((code) => lineOf.get(code) === lineOf.get(wanted));
     if (dropCode === undefined) continue;
-    if (await allowed((await actingAs(t, bidder.managerEmail)).mutation(api.waivers.waiverClaims.putIn, { leagueId, playerCode: wanted, dropCode }))) bids += 1;
+    if (await allowed((await actingAs(t, bidder.managerEmail)).mutation(api.waivers.waiverClaims.putIn, { leagueId, playerCode: wanted, dropCode }))) bidders.push(bidder.managerEmail);
   }
-  return { signed, bidFor: bids > 0 ? wanted : null };
+  return { signed, bidFor: bidders.length > 0 ? { wanted, bidders, since } : null };
 }
 
 test("S20.29: two leagues of bots draft and play a whole season, every score right by the score checker", async () => {
@@ -170,7 +189,7 @@ test("S20.29: two leagues of bots draft and play a whole season, every score rig
   for (let gameweek = 1; gameweek <= PL_GAMEWEEKS; gameweek += 1) {
     // Only now, for the same reason WORLD is small.
     await recordingHeld(t, random, matchesOf(gameweek, before));
-    const bids = new Map<League, number>();
+    const bids = new Map<League, BidFor>();
     if (gameweek > 1) {
       for (const league of leagues) {
         const week = await moves(t, random, league);
@@ -186,9 +205,10 @@ test("S20.29: two leagues of bots draft and play a whole season, every score rig
       expect((await storedScores(t, league.leagueId, gameweek)).size, `every team scored in gameweek ${gameweek}`).toBe(league.teams.length);
       await squadsAreLegal(t, league, gameweek);
     }
-    for (const [league, wanted] of bids) {
-      expect([...(await squads(t, league.leagueId)).values()].flat(), `the man bid for before gameweek ${gameweek} went to a bidder`).toContain(wanted);
-      bidFor += 1;
+    for (const [league, bid] of bids) {
+      const won = [...(await squads(t, league.leagueId)).values()].flat().includes(bid.wanted);
+      expect(won || (await allRefusedForLimits(t, league, bid)), `the man bid for before gameweek ${gameweek}, ${bid.wanted}, went to a bidder or broke each one's squad limits`).toBe(true);
+      if (won) bidFor += 1;
     }
     const { right, said } = await scoresChecked(t, gameweek);
     expect(right, said).toBe(true);
