@@ -1,9 +1,13 @@
 # Admin dashboard
 
-Route: `/admin` (Positions, its first tab), with Clubs, Matches and Settings beside it. The
+**Contents:** [The pictures](#the-pictures) · [Approved](#approved) ·
+[The Football Manager idea](#the-football-manager-idea) · [Interaction notes](#interaction-notes) ·
+[Placeholders](#placeholders) · [Canvas](#canvas)
+
+Route: `/admin` (Positions, its first tab), with Clubs, Matches, Settings and staging's Test beside it. The
 Dubious goals tab is drawn in `admin-dubious-goals`, Scoring in `admin-scoring`, Availability in `auto-team`; Feeds (#2272)
 and Feedback have no picture yet. Each tab is its own file under `src/admin/`
-(#2271, part of #1034). Staging's Test tab has no picture yet.
+(#2271, part of #1034).
 
 ## The pictures
 
@@ -25,6 +29,9 @@ and Feedback have no picture yet. Each tab is its own file under `src/admin/`
   rules' pick and why, Brighton's players plus No assist, and where to check (`S24.19`, `S24.29`;
   source `Admin-DubiousGoals.dc.html`).
 - `1440-guide.png`: the Guide tab, Roles open (`spec/23`, Writing it; source `Admin-Guide.dc.html`).
+- `1440-test.png`: staging's Test tab (`S20.25`): what reaches every league on the left, the leagues in
+  the middle, and Test league 3 picked, Jamie's sign-in link ready (`/admin/test`; source
+  `Admin-Test.dc.html`).
 
 ## Approved
 
@@ -51,6 +58,11 @@ photos, from Sportmonks", a tick box (`S12.46`).
 10 Dec 2026: Craig approved the Dubious goals tab (#2814) after three changes: each scorer's club
 shown, the highlights linked as a YouTube search for the match, and each player's real club
 number beside his name.
+
+24 Dec 2026: Craig, "Yes, do both", to merging Scoring and building the Test tab as drawn. He had
+asked for "a tab just for the stage/debug stuff" the day before. The four reviewers' fixes, before
+he saw it: one league list for every job, in place of three pickers; each note beside its button;
+Settle bids on one press; Reset offered on every league, bots or not.
 
 ## The Football Manager idea
 
@@ -82,6 +94,17 @@ FM's inbox: the list on the left, the picked item on the right, one tab per job.
   Formations and Classic sides follow the formations list: Up and Down only, no Move to or Remove
   (S23.16). The text is plain; [Rules] marks the link to the reader's league rules (S23.18).
 
+- **Test, every league:** the orange strip says how far the gameweek last played or ended has got: being
+  played, stopped part-way and what to press, or the leagues a step failed in. No strip before the
+  first. Play the next gameweek, Full time and Next deadline each ask first, in their own row. Set
+  deadline takes a gameweek and a time. What came of each, or why it was refused, shows under it.
+- **Test, Leagues:** a row opens the league on the right; Bots is blank for one with none. Make a
+  test league adds one. "No test leagues yet." with none, and "More leagues not shown." past what the
+  list holds.
+- **Test, the picked league:** Settle bids goes on one press. A bot's name gets his link, "Open as
+  Jamie", in his row, which opens a tab of its own; the last name pressed is the only one with a link.
+  A league with no bots shows only Settle bids and Reset. Reset asks first.
+
 ## Placeholders
 
 - None. Names, counts and times are samples.
@@ -89,4 +112,5 @@ FM's inbox: the list on the left, the picked item on the right, one tab per job.
 ## Canvas
 
 <https://claude.ai/artifact/HjawmrL2GPJ3bJzT1m3Cap>, boards `Admin-Positions` (and its `-Starts`,
-`-Flagged`, `-NoPosition`), `Admin-Clubs`, `Admin-Matches`, `Admin-Settings`, `Admin-DubiousGoals`.
+`-Flagged`, `-NoPosition`), `Admin-Clubs`, `Admin-Matches`, `Admin-Settings`, `Admin-DubiousGoals`,
+`Admin-Test`.
