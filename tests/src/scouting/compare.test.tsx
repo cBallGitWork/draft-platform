@@ -217,7 +217,7 @@ describe("compare with your player (Craig, 9 Nov 2026, on #1028, answers 1 and 4
   });
 
   it("a player on waivers is claimed the same way", async () => {
-    const app = await open({ yours: { ...YOURS, squadFull: true }, actions: new Map([[RICE.code, { kind: "claim", firstRun: null, squad: SQUAD, full: false, closed: false, order: "reverseStandings", wonBid: false }]]) });
+    const app = await open({ yours: { ...YOURS, squadFull: true }, actions: new Map([[RICE.code, { kind: "claim", firstRun: null, squad: SQUAD, full: false, closed: false, order: "reverseStandings", wonBid: false, bids: [] }]]) });
     await compareWithYours();
     await userEvent.click(screen.getByRole("button", { name: compareTakeWords("claim", "Rice", "Saka") }));
     expect(app.scouting.waiverChanges.claim).toHaveBeenCalledWith(league.leagueId, RICE.code, SAKA.code);
@@ -225,7 +225,7 @@ describe("compare with your player (Craig, 9 Nov 2026, on #1028, answers 1 and 4
 
   it("S08.39: a player whose bids have closed offers no bid, and says so", async () => {
     const firstRun = { at: Date.now() - 2 * MINUTE_MS, skippedIf: null };
-    await open({ actions: new Map([[RICE.code, { kind: "claim", firstRun, squad: SQUAD, full: false, closed: true, order: "reverseStandings", wonBid: false }]]) });
+    await open({ actions: new Map([[RICE.code, { kind: "claim", firstRun, squad: SQUAD, full: false, closed: true, order: "reverseStandings", wonBid: false, bids: [] }]]) });
     await compareWithYours();
     expect(screen.getByText(bidsClosedWords("Rice"))).toBeTruthy();
     expect(screen.queryByRole("button", { name: compareTakeWords("claim", "Rice", null) })).toBeNull();

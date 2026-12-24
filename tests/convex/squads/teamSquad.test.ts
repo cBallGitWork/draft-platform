@@ -283,6 +283,20 @@ describe("another team's squad", () => {
     expect(players.find(({ code }) => code === SAKA.code)?.seasonPoints).toBe(sakaSeason());
   });
 
+  test("asked for an hour, gives each player his club's next match, and none once he has left the league", async () => {
+    await t.run(async (ctx) => {
+      const palmer = await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", PALMER.code)).unique();
+      await ctx.db.patch("players", palmer!._id, { droppedAt: NOW });
+    });
+    const { players } = await (await actingAs(t, COMMISSIONER)).query(api.squads.otherSquad.ofTeam, { leagueId, teamId: annTeam, hour: NOW });
+    expect(Object.fromEntries(players.map(({ name, nextFixtures }) => [name, nextFixtures?.map(({ opponent, home }) => [opponent.shortName, home])]))).toEqual({
+      Raya: [[CHELSEA.shortName, true]],
+      Palmer: [],
+      Saka: [[CHELSEA.shortName, true]],
+      Nobody: [[ARSENAL.shortName, true]],
+    });
+  });
+
   test("is read by the commissioner, who runs no team, and refused to someone outside the league", async () => {
     expect((await readTeam(COMMISSIONER)).players).toHaveLength(4);
     await expectRefused(readTeam(OUTSIDER), refusals.notInLeague);

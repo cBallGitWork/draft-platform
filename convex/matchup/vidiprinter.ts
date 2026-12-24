@@ -7,6 +7,7 @@
 // conceded, −1"; thresholdSteps.ts); a move of his team's instructions has its own line, just
 // above the one that moved it ("~71' Rice: Get stuck in", +1; instructionLines.ts), so a goal
 // gets one more line per instruction it moves, uncapped: each man has at most his team's two; the
+// kick-off line names the lineups' men in the match, once their records are in, and the
 // full-time line lists the lineups' men who played, with their points in the match. Priced by the
 // slot and role each man is priced at, under the site's
 // set in force in the gameweek, which never changes once the gameweek has begun (spec/14), so a
@@ -17,7 +18,7 @@
 
 import type { Infer } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
-import { FEED_TYPE, withFullTimePoints } from "../football/commentary";
+import { FEED_TYPE, isKickOff, withFullTimePoints, withKickOffMen } from "../football/commentary";
 import type { InMatch } from "../gameweekScorer/teamGameweek";
 import type { Instruction } from "../lineup/instructions";
 import type { Cell } from "../lineup/pitch";
@@ -33,7 +34,7 @@ import { stepPoints } from "./thresholdSteps";
 import { signedWords } from "../shared/numberWords";
 import type { Line } from "../shared/lineNames";
 import type { PlayerCode } from "../shared/players";
-import { LINEUPS_OUT_BEFORE_KICKOFF_MS, MINUTE_MS } from "../shared/time";
+import { HALF_MINUTES, LINEUPS_OUT_BEFORE_KICKOFF_MS, MINUTE_MS } from "../shared/time";
 import type { commentaryLine } from "../schema";
 
 type StoredLine = Infer<typeof commentaryLine>;
@@ -118,9 +119,7 @@ const STATS_MOVED: Readonly<Record<string, readonly string[]>> = {
   [FEED_TYPE.ownGoal]: [EVENT_STATS.ownGoals, EVENT_STATS.assists],
 };
 
-/** A half's minutes, and the break after the first, so a second-half line sorts after the first
- *  half's added time. */
-const HALF_MINUTES = 45;
+/** The break after the first half, so a second-half line sorts after the first half's added time. */
 const HALF_TIME_MINUTES = 15;
 
 interface Placed {
@@ -170,7 +169,8 @@ function placedOf(match: VidiprinterMatch, players: ReadonlyMap<PlayerCode, Vidi
   return placed;
 }
 
-/** A stored line with its worth: the full-time line with the lineups' men's points in the match,
+/** A stored line with its worth: the kick-off line with the lineups' men in the match, in lineup
+ *  order, the full-time line with the lineups' men's points in the match,
  *  a goal, an assist, a card or an own goal with the points it moves, its team instructions' moves
  *  apart, each put in `instructed` with a key to follow the line's. */
 function priced(
@@ -184,6 +184,10 @@ function priced(
   if (stored.type === FEED_TYPE.matchEnds) {
     const played = fullTimePoints(fixtureCode, players);
     return { text: withFullTimePoints(stored.text, played), points: null, priced: { fixtureCode, about: played.map(({ playerCode }) => playerCode), moves: [] } };
+  }
+  if (isKickOff(stored)) {
+    const men = [...players].filter(([, { inLineup, inMatch }]) => inLineup && inMatch.has(fixtureCode));
+    return { text: withKickOffMen(stored.text, men.map(([, { name }]) => name)), points: null, priced: { fixtureCode, about: men.map(([playerCode]) => playerCode), moves: [] } };
   }
   const codes = stored.playerCodes ?? [];
   const about = [...new Set(codes.filter((code): code is PlayerCode => code !== null && code !== undefined && players.has(code)))];

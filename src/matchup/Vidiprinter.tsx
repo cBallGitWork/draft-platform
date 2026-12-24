@@ -4,9 +4,10 @@ import type { Id } from "../../convex/_generated/dataModel";
 import type { HomeCommentary, MatchupCommentary, NamedMan, TeamsCommentary } from "../../convex/matchup/matchupShape";
 import type { TermEntry } from "../guide/paths";
 import { playerCardOnMatch } from "../playerCard/paths";
+import { listSeparator } from "../shared/words";
 import { GuideTerm } from "../ui/GuideTerm";
 import { Panel, PanelNote, Status } from "../ui/Panel";
-import { columnHeadWords, commentaryColumnWords, commentaryDelayedWords, markedLineLabel, minuteColumnWords, pointsByMan, splitMinute, unreadCommentaryWords } from "./words";
+import { columnHeadWords, commentaryColumnWords, commentaryDelayedWords, fullTimeMen, markedLineLabel, minuteColumnWords, pointsByMan, splitMinute, unreadCommentaryWords, withWorthAfter } from "./words";
 
 /** The matchup's columns: each side's team name, team then opponent, as its lines' `columns` are,
  *  and the man whose breakdown is open, whose lines are marked. */
@@ -15,12 +16,18 @@ export interface VidiprinterTeams {
   marked: { playerCode: number; name: string } | null;
 }
 
+/** On the desk, a panel of the matchup's centre column taking the room the column has left, never
+ *  shorter than a few lines, and what scrolls within it. */
+export const FILLS_COLUMN = "lg:flex lg:min-h-60 lg:flex-1 lg:flex-col";
+export const FILLS_PANEL = "lg:max-h-none lg:min-h-0 lg:flex-1";
+
 /** CM's vidiprinter (spec/10): every line, newest first, each with what it is worth in the figure
  *  colour, and "Commentary delayed" while the stream falls behind. The matchup's (`teams`) gives
  *  each line's minute its own column and each team its own column of what a line is worth to its
- *  men, bench included (spec/10; #2856), under a head row, and marks the tapped man's lines with the current one's cyan edge (the
- *  approved picture; #1026); league home's and the match page's show what a line is worth to the
- *  men it names, the match page's with `minutes` in their own column and each man's points after his
+ *  men, bench included (spec/10; #2856), under a head row, each man's points after his name too, and
+ *  marks the tapped man's lines with the current one's cyan edge (the approved picture; #1026); on
+ *  the desk it fills the room its column has, and says it is delayed on its plate; league home's and
+ *  the match page's show what a line is worth to the men it names, the match page's with `minutes` in their own column and each man's points after his
  *  name (its approved picture). Each has its own `title` and words for no lines yet; a `heading`
  *  stands on the panel's plate in its title's place (the matchup's tabs, S10.14). */
 export function Vidiprinter({
@@ -47,9 +54,12 @@ export function Vidiprinter({
   /** League home's league, whose player cards its lines' names open (S12.37). */
   leagueId?: Id<"leagues">;
 }) {
+  const delayed = <Status words={commentary.kind === "read" && commentary.delayed ? commentaryDelayedWords : null} className={teams === undefined ? "alert-strip" : "text-event"} />;
   return (
     <Panel
-      className={className}
+      className={teams === undefined ? className : FILLS_COLUMN}
+      level={teams !== undefined}
+      aside={teams === undefined ? undefined : delayed}
       title={
         heading ??
         (term === undefined ? (
@@ -65,7 +75,7 @@ export function Vidiprinter({
         <PanelNote>{unreadCommentaryWords(commentary.reason)}</PanelNote>
       ) : (
         <>
-          <Status words={commentary.delayed ? commentaryDelayedWords : null} className="alert-strip" />
+          {teams === undefined && delayed}
           {commentary.lines.length === 0 ? (
             <PanelNote>{noLinesWords}</PanelNote>
           ) : (
@@ -83,7 +93,7 @@ export function Vidiprinter({
                 </p>
               )}
               {/* Scrolled within itself, so it is a stop for the keyboard too; relative, so its hidden words scroll with it, never past the page. */}
-              <ol aria-label={title} tabIndex={0} className="relative max-h-vidiprinter overflow-y-auto">
+              <ol aria-label={title} tabIndex={0} className={`relative max-h-vidiprinter overflow-y-auto${teams === undefined ? "" : ` ${FILLS_PANEL}`}`}>
                 {commentary.lines.map((line) => (
                   <Line key={line.key} line={line} teams={teams} minutes={minutes} leagueId={leagueId} />
                 ))}
@@ -105,11 +115,12 @@ type LineOf = Extract<MatchupCommentary | HomeCommentary | TeamsCommentary, { ki
 function Line({ line, teams, minutes, leagueId }: { line: LineOf; teams: VidiprinterTeams | undefined; minutes: boolean; leagueId: Id<"leagues"> | undefined }) {
   const marked = teams?.marked != null && "about" in line && line.about.includes(teams.marked.playerCode) ? teams.marked : null;
   // The matchup and the match page give each line's minute its own column; on league home it leads the line.
-  const { minute, rest } = teams === undefined && !minutes ? { minute: null, rest: line.text } : splitMinute(line.text);
+  const minuteApart = teams !== undefined || minutes;
+  const { minute, rest } = minuteApart ? splitMinute(line.text) : { minute: null, rest: line.text };
   return (
-    <li className={`flex items-baseline gap-3 border-t border-panel-rule px-3${minutes ? " pt-1 pb-0.75" : ""}${marked === null ? "" : " shadow-current-edge"}`}>
+    <li className={`flex items-baseline gap-3 border-t border-panel-rule px-3${minuteApart ? " pt-1 pb-0.75" : ""}${marked === null ? "" : " shadow-current-edge"}`}>
       {minute !== null && (
-        <span className={`w-vidiprinter-minute shrink-0 whitespace-nowrap ${minute.endsWith("'") ? "text-derived" : "text-soft"}`}>
+        <span className={`w-vidiprinter-minute shrink-0 whitespace-nowrap ${minute.endsWith("'") ? "text-derived" : "text-muted"}`}>
           {minute}
           {/* Read out as one line with its words. */}
           {minute !== "" && <span className="sr-only"> </span>}
@@ -118,8 +129,10 @@ function Line({ line, teams, minutes, leagueId }: { line: LineOf; teams: Vidipri
       <span className="grow">
         {leagueId !== undefined && "men" in line ? (
           <NamedWords text={rest} men={line.men} leagueId={leagueId} fixtureCode={line.fixtureCode} />
-        ) : minutes && "points" in line && line.points !== null ? (
+        ) : minuteApart && line.points !== null ? (
           <PricedWords text={rest} points={line.points} />
+        ) : teams !== undefined ? (
+          <FullTimeWords text={rest} />
         ) : (
           rest
         )}
@@ -158,7 +171,7 @@ function wordAt(text: string, name: string): number {
  *  his name, "GOAL Gyökeres +4, assist Saka +3", or a lone figure at its end. */
 function PricedWords({ text, points }: { text: string; points: string }) {
   const placed = pointsByMan(points)?.map((his) => ({ ...his, at: wordAt(text, his.name) })) ?? [];
-  if (placed.length === 0 || placed.some(({ at }) => at === -1)) return <LineWorth before={text} points={points} />;
+  if (placed.length === 0 || placed.some(({ at }) => at === -1)) return <LineWorth before={withWorthAfter(text)} points={points} />;
   const inOrder = placed.toSorted((one, other) => one.at - other.at).map((his) => ({ ...his, end: his.at + his.name.length }));
   return (
     <>
@@ -166,6 +179,20 @@ function PricedWords({ text, points }: { text: string; points: string }) {
         <LineWorth key={name} before={text.slice(inOrder[index - 1]?.end ?? 0, end)} points={points} />
       ))}
       {text.slice(inOrder.at(-1)!.end)}
+    </>
+  );
+}
+
+/** A full-time line's words with each man's points in the figure colour ("ARS 2–1 CHE: Saka 11, Palmer
+ *  6"), and any other line's as they are. */
+function FullTimeWords({ text }: { text: string }) {
+  const { score, men } = fullTimeMen(text);
+  return (
+    <>
+      {score}
+      {men.map(({ name, points }, index) => (
+        <LineWorth key={index} before={`${index === 0 ? "" : listSeparator}${name}`} points={points} />
+      ))}
     </>
   );
 }

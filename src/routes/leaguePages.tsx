@@ -15,7 +15,7 @@ import { startersNeedingYou } from "../shared/words";
 import { GAMEWEEKS_ROUTE } from "../gameweeks/paths";
 import { InvitesPage } from "../joining/InvitesPage";
 import { JoinPage } from "../joining/JoinPage";
-import { INVITES_ROUTE, JOIN_ROUTE } from "../joining/paths";
+import { INVITES_ROUTE, invitesSearchOf, JOIN_ROUTE } from "../joining/paths";
 import { LeaguesPage } from "../leagues/LeaguesPage";
 import { NewLeaguePage } from "../leagues/NewLeaguePage";
 import { LEAGUES_PATH, NEW_LEAGUE_PATH } from "../leagues/paths";
@@ -24,8 +24,10 @@ import { SETTINGS_ROUTE, settingsPath } from "../leagueSettings/paths";
 import { SettingsPage } from "../leagueSettings/SettingsPage";
 import { MailPage, leaguesToWriteFrom } from "../mail/MailPage";
 import { mailSearchOf } from "../mail/paths";
-import { OTHER_TEAM_ROUTE } from "../myTeam/paths";
+import { OTHER_TEAM_ROUTE, OTHER_TEAM_SETTINGS_ROUTE } from "../myTeam/paths";
 import { OtherTeamPage } from "../myTeam/OtherTeamPage";
+import { OtherTeamSettingsPage } from "../myTeam/SettingsPage";
+import { TEAM_SETTINGS_TITLE } from "../myTeam/words";
 import { PLAYER_CARD_ROUTE, playerCardSearchOf } from "../playerCard/paths";
 import { ClubPage } from "../premierLeague/ClubPage";
 import { CLUB_ROUTE, clubSearchOf } from "../premierLeague/paths";
@@ -214,7 +216,24 @@ const otherTeamRoute = createRoute({
     const { leagueId, teamId } = otherTeamRoute.useParams();
     const league = leagueIn(context.session, leagueId);
     // The address names the team; the server refuses one outside the league.
-    return league ? <OtherTeamPage key={teamId} league={league} teamId={teamId as Id<"teams">} seam={context.myTeam} /> : null;
+    return league ? <OtherTeamPage key={teamId} league={league} teamId={teamId as Id<"teams">} seam={context.myTeam} isAdmin={context.session.signedIn && context.session.isAdmin} /> : null;
+  },
+});
+
+// Another team's name and colours, for the admin alone (spec/15, The admin; #3422), opened from its page.
+const otherTeamSettingsRoute = createRoute({
+  getParentRoute: () => leaguePagesRoute,
+  path: OTHER_TEAM_SETTINGS_ROUTE,
+  head: titled(TEAM_SETTINGS_TITLE),
+  beforeLoad: ({ context, params }) => {
+    adminOnly({ context });
+    membersOnly({ context, params });
+  },
+  component: function OtherTeamSettings() {
+    const context = otherTeamSettingsRoute.useRouteContext();
+    const { leagueId, teamId } = otherTeamSettingsRoute.useParams();
+    const league = leagueIn(context.session, leagueId);
+    return league ? <OtherTeamSettingsPage key={teamId} league={league} teamId={teamId as Id<"teams">} seam={context.myTeam} /> : null;
   },
 });
 
@@ -265,12 +284,14 @@ const invitesRoute = createRoute({
   getParentRoute: () => leaguePagesRoute,
   path: INVITES_ROUTE,
   head: titled(INVITES_TITLE),
+  validateSearch: invitesSearchOf,
   beforeLoad: runnersOnly,
   component: function Invites() {
     const joining = invitesRoute.useRouteContext({ select: (context) => context.joining });
     const { leagueId } = invitesRoute.useParams();
+    const { team } = invitesRoute.useSearch();
     // Keyed by the league, so a switch in the top bar starts the page afresh.
-    return <InvitesPage key={leagueId} leagueId={leagueId} joining={joining} />;
+    return <InvitesPage key={leagueId} leagueId={leagueId} joining={joining} team={team} />;
   },
 });
 
@@ -284,4 +305,4 @@ const joinRoute = createRoute({
   },
 });
 
-export const leaguePagesChildren = [leaguesRoute, newLeagueRoute, mailRoute, invitesRoute, joinRoute, gameweeksRoute, squadsRoute, scoringRoute, playerCardRoute, clubRoute, otherTeamRoute, settingsRoute, ...adminPagesChildren, accountRoute, ...sitePagesChildren];
+export const leaguePagesChildren = [leaguesRoute, newLeagueRoute, mailRoute, invitesRoute, joinRoute, gameweeksRoute, squadsRoute, scoringRoute, playerCardRoute, clubRoute, otherTeamRoute, otherTeamSettingsRoute, settingsRoute, ...adminPagesChildren, accountRoute, ...sitePagesChildren];

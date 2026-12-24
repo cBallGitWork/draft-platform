@@ -224,6 +224,15 @@ describe("the invites page", () => {
     expect((await invitesPage(t, leagueId))?.invites.map((row) => row.inviteId)).toEqual([inviteId]);
   });
 
+  test("says when each was sent, and when again once resent", async () => {
+    const inviteId = await invite(t, leagueId, ANN);
+    const sentAt = Date.now();
+    expect((await inviteRow(inviteId))?.sentAt).toBe(sentAt);
+    vi.advanceTimersByTime(DAY_MS);
+    await (await asCommissioner(t)).mutation(api.joining.invites.resend, { inviteId });
+    expect((await inviteRow(inviteId))?.sentAt).toBe(sentAt + DAY_MS);
+  });
+
   test("says when more live invites exist than it lists, and not at exactly the most it lists (#410)", async () => {
     const addLive = (count: number, from: number) =>
       t.run(async (ctx) => {

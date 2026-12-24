@@ -42,6 +42,13 @@ describe("clockWords", () => {
     expect(clockWords("live", null)).toBe(liveWords);
   });
 
+  it("S10.21 says stoppage time apart from its half, and 47 minutes of the second half as they are", () => {
+    expect(clockWords("live", 47, 2)).toBe("45+2'");
+    expect(clockWords("live", 93, 3)).toBe("90+3'");
+    expect(clockWords("live", 47, undefined)).toBe("47'");
+    expect(clockWords("halfTime", 47, 2)).toBe(halfTime.short);
+  });
+
   it("says HT at half-time, whatever the clock read last", () => {
     expect(clockWords("halfTime", 47)).toBe(halfTime.short);
     expect(clockWords("halfTime", null)).toBe(halfTime.short);

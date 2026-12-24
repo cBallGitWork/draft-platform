@@ -48,7 +48,7 @@ const THU = WED + DAY_MS;
 /** A run that is surely made, and one that is skipped if `gameweek` is still on at it. */
 const made = (at: number) => ({ at, skippedIf: null });
 const mayBeSkipped = (at: number, gameweek: number) => ({ at, skippedIf: gameweek });
-const player = (playerCode: number, playerName: string) => ({ playerCode, playerName, positions: ["W" as const], club: ARSENAL, seasonPoints: 20 });
+const player = (playerCode: number, playerName: string) => ({ playerCode, playerName, positions: ["W" as const], club: ARSENAL, recentPoints: 20 });
 const [SEMENYO, EZE, KUDUS, CALVERT_LEWIN, MBEUMO] = [player(1, "Semenyo"), player(2, "Eze"), player(3, "Kudus"), player(4, "Calvert-Lewin"), player(5, "Mbeumo")];
 
 const claim = (id: string, claimed: PendingClaim["claim"], drop: PendingClaim["drop"], run: number | PendingClaim["run"], team = "Team 1"): PendingClaim => ({
@@ -61,7 +61,7 @@ const claim = (id: string, claimed: PendingClaim["claim"], drop: PendingClaim["d
   run: typeof run === "number" ? made(run) : run,
 });
 const CLAIMS = [claim("c1", SEMENYO, CALVERT_LEWIN, WED), claim("c2", EZE, CALVERT_LEWIN, WED), claim("c3", KUDUS, MBEUMO, THU)];
-const squad = { teamName: "Team 1", lastGameweek: null, players: [{ code: 4, name: "Calvert-Lewin" }, { code: 5, name: "Mbeumo" }], unheld: [], squadMaximum: null, scheduleGameweeks: [], limits: [] } as unknown as TeamSquad;
+const squad = { teamName: "Team 1", lastGameweek: null, players: [{ code: 4, name: "Calvert-Lewin", positions: ["ST"], club: ARSENAL }, { code: 5, name: "Mbeumo", positions: ["W"], club: ARSENAL }], unheld: [], squadMaximum: null, scheduleGameweeks: [], limits: [] } as unknown as TeamSquad;
 
 const open = (data: MyTeamData = {}, session = manager) => openApp(MY_TEAM_TRANSACTIONS_PATH, session, { myTeam: { claims: CLAIMS, squad, ...data } });
 const claimRows = async (label = claimsTableLabel) =>
@@ -87,6 +87,7 @@ describe("the pending claims", () => {
     open();
     const heads = within(await screen.findByRole("table", { name: claimsTableLabel })).getAllByRole("columnheader");
     expect(heads.map((head) => head.textContent)).toEqual(["", "Priority", "Pos", "In", "Pts", "Out"]);
+    expect(heads[4].title).toBe("Points, last 6 gameweeks");
   });
 
   it("opens a claim's panel, which changes its drop, keeping its rank, moves it within its run and withdraws it", async () => {
@@ -99,7 +100,11 @@ describe("the pending claims", () => {
     expect(within(panel).getByRole("combobox", { name: "Out" })).toBeTruthy();
     expect(within(panel).getByRole("link", { name: playerCardWords })).toBeTruthy();
     expect((within(panel).getByRole("button", { name: moveDownWords }) as HTMLButtonElement).disabled).toBe(true);
-    await userEvent.selectOptions(within(panel).getByRole("combobox"), "Mbeumo");
+    const picker = within(panel).getByRole("combobox");
+    expect(within(picker).getAllByRole("option").slice(1).map((option) => option.textContent)).toEqual(["ST Calvert-Lewin, ARS", "W Mbeumo, ARS"]);
+    // The box draws who goes now as the rows do: his chip, his name, his club.
+    expect(picker.previousElementSibling?.previousElementSibling?.textContent).toBe("WCalvert-Lewin ARS");
+    await userEvent.selectOptions(picker, "W Mbeumo, ARS");
     expect(app.myTeam.claimChanges.changeDrop).toHaveBeenCalledWith(league.leagueId, "c2", 5);
     await userEvent.click(within(panel).getByRole("button", { name: moveUpWords }));
     expect(app.myTeam.claimChanges.rank).toHaveBeenCalledWith(league.leagueId, ["c2", "c1", "c3"]);

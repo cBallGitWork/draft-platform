@@ -55,6 +55,7 @@ export const liveMyTeam: MyTeamSeam = {
   useMyAutoTeam: (leagueId) => useQuery(api.lineup.autoTeam.ofMyTeam, { leagueId }),
   useAutoTeamChanges: useLiveAutoTeamChanges,
   useTeamSettings: (leagueId) => useQuery(api.leagues.teams.ofMyTeam, { leagueId }),
+  useOtherTeamSettings: (leagueId, teamId) => useQuery(api.leagues.teams.ofTeam, { leagueId, teamId }),
   useTeamSettingsChanges: function useTeamSettingsChanges() {
     const rename = useMutation(api.leagues.teams.rename);
     const setColours = useMutation(api.leagues.teams.setColours);

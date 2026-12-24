@@ -26,6 +26,8 @@ export const closedWhy = v.union(
   v.literal("countered"),
   v.literal("deadline"),
   v.literal("tradeDeadline"),
+  /** Closed by a skipped gameweek, before one changed nothing (S13.16): never written now, and kept
+   *  for the rows that hold it. */
   v.literal("unusedGameweek"),
   v.literal("draftStarted"),
   v.literal("pickTraded"),

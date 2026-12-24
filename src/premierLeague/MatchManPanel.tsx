@@ -28,7 +28,7 @@ const CELLS: Record<keyof typeof manPanelColumns, string> = { stat: "px-3 text-l
 /** `clubCode` is the club he played the match for; null when it is neither side. `prov` is "not
  *  final" while the points are live (S10.10). `close` is the X at the plate's right, which shuts it. */
 export function MatchManPanel({ man, clubCode, leagueId, prov, close }: { man: MatchMan; clubCode: number | null; leagueId: string; prov: ReactNode; close: () => void }) {
-  const { name, position, marks, ownerTeamName, statLine, statPoints, otherPoints } = man;
+  const { name, position, marks, ownerTeamName, onWaivers, statLine, statPoints, otherPoints } = man;
   const shown = STATS.filter((stat) => (statLine?.[stat] ?? 0) !== 0 || (statPoints?.[stat] ?? 0) !== 0);
   return (
     <Panel
@@ -44,7 +44,7 @@ export function MatchManPanel({ man, clubCode, leagueId, prov, close }: { man: M
       }
       aside={
         <span className="flex items-center gap-2 font-bold text-fact">
-          <OwnerName teamName={ownerTeamName} />
+          <OwnerName teamName={ownerTeamName} onWaivers={onWaivers} />
           <CloseButton label={closeManPanelLabel(name)} close={close} className="lg:min-h-0 lg:min-w-0" />
         </span>
       }

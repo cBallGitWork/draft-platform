@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { mapSportmonks, shortNameOf } from "../../../../convex/football/sportmonks/sportmonks";
 import { CLUB_COLOURS } from "../../../../convex/football/clubColours";
 import { mapSportmonksMatch, smScoreRead } from "../../../../convex/football/sportmonks/sportmonksMatch";
-import { SM_STATE } from "../../../../convex/football/sportmonks/sportmonksIds";
+import { FIRST_HALF, SECOND_HALF, SM_STATE } from "../../../../convex/football/sportmonks/sportmonksIds";
 import { MISSING, NOT_IN_SPORTMONKS, SPORTMONKS_STAT_IDS, SPORTMONKS_STAT_TYPES } from "../../../../convex/football/sportmonks/sportmonksStats";
 import { STAT_CATALOGUE } from "../../../../convex/scoring/statCatalogueList";
 import { AUGUST, JUNE } from "../../../../convex/shared/time";
@@ -331,4 +331,28 @@ test("Coventry, sent as CVC, are COV, the name their first colours are held unde
   const shown = shortNameOf({ id: 1, name: "Coventry City", short_code: "CVC" });
   expect(shown).toBe("COV");
   expect(Object.values(CLUB_COLOURS).map(({ shortName }) => shortName)).toContain(shown);
+});
+
+/** The recorded Old Firm match, live, with one of its halves ticking at `minutes`, as Sportmonks
+ *  names its periods. No recording holds a match read in stoppage time itself. */
+function ticking(description: string, minutes: number) {
+  const [match] = sportmonksLiveRead().data;
+  return smScoreRead({ ...match, periods: [{ description, ticking: true, minutes }] });
+}
+
+test.each([
+  ["1st-half", 45, undefined],
+  ["1st-half", 47, 2],
+  ["2nd-half", 47, undefined],
+  ["2nd-half", 90, undefined],
+  ["2nd-half", 93, 3],
+  ["extra-time", 93, undefined],
+])("S10.21 the %s at %i minutes has %s of stoppage time", (half, minutes, stoppage) => {
+  expect(ticking(half, minutes)).toMatchObject({ minutes });
+  expect(ticking(half, minutes).stoppage).toBe(stoppage);
+});
+
+test("S10.21 the recorded match names its halves as the site reads them", () => {
+  const [match] = sportmonksLiveRead().data;
+  expect([FIRST_HALF, SECOND_HALF]).toEqual(expect.arrayContaining(match.periods!.map(({ description }) => description)));
 });

@@ -208,10 +208,15 @@ export const ofMyTeam = query({
 });
 
 /** Each of these clubs' matches after the hour starting at `hour` began, soonest first, by club
- *  code, up to its NEXT_MATCHES_SHOWN after the hour's end, so every minute of it has its next
- *  NEXT_MATCHES_SHOWN: the matches ahead are read soonest first until every club has all of them
- *  or none is left. */
-export async function nextFixturesOf(ctx: QueryCtx, clubCodes: ReadonlySet<number>, hour: number, clubs: Clubs): Promise<Map<number, NextFixture[]>> {
+ *  code, up to `shown` after the hour's end, so every minute of it has its next `shown`: the
+ *  matches ahead are read soonest first until every club has all of them or none is left. */
+export async function nextFixturesOf(
+  ctx: QueryCtx,
+  clubCodes: ReadonlySet<number>,
+  hour: number,
+  clubs: Clubs,
+  shown = NEXT_MATCHES_SHOWN,
+): Promise<Map<number, NextFixture[]>> {
   const next = new Map<number, NextFixture[]>();
   if (clubCodes.size === 0) return next;
   const afterHour = (held: readonly NextFixture[]) => held.filter(({ kickoff }) => kickoff >= hour + HOUR_MS).length;
@@ -220,11 +225,11 @@ export async function nextFixturesOf(ctx: QueryCtx, clubCodes: ReadonlySet<numbe
   for await (const fixture of ahead) {
     for (const [clubCode, opponentCode, home] of sidesOf(fixture)) {
       const held = next.get(clubCode) ?? [];
-      if (!clubCodes.has(clubCode) || afterHour(held) === NEXT_MATCHES_SHOWN) continue;
+      if (!clubCodes.has(clubCode) || afterHour(held) === shown) continue;
       // The index reads only matches kicking off after `hour`, so each has a kickoff time.
       const added = [...held, { gameweek: fixture.gameweek, kickoff: fixture.kickoff!, opponent: await clubs(opponentCode), home }];
       next.set(clubCode, added);
-      if (afterHour(added) === NEXT_MATCHES_SHOWN) full += 1;
+      if (afterHour(added) === shown) full += 1;
     }
     if (full === clubCodes.size) break;
   }

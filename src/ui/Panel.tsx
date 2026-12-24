@@ -7,8 +7,8 @@ import { usePageTabs } from "./pageTabs";
 // The pieces the screens' panels share (plate.md, Shape and Colour roles).
 
 /** The title plates of a page and of a panel: the panel's sits closer in. */
-const PAGE_PLATE_SHAPE = "px-4 py-1 shadow-bevel-plate";
-const PAGE_PLATE = `bg-plate ${PAGE_PLATE_SHAPE}`;
+const PAGE_PLATE_SHAPE = "px-4 shadow-bevel-plate";
+const PAGE_PLATE = `bg-plate py-1 ${PAGE_PLATE_SHAPE}`;
 const PANEL_PLATE = "bg-plate px-3 py-1 shadow-bevel-plate";
 
 /** The id of a page's heading, which its section is labelled by. */
@@ -79,17 +79,21 @@ export const TEXT_INKS: Record<Ink, string> = { dark: "text-ground", light: "tex
  *  `aside`'s coloured words take where they would be faint on it (styles.css, `one-ink:`). */
 function PageTitle({ children, aside, paint }: { children: ReactNode; aside?: ReactNode; paint?: TeamPaint }) {
   const plate = paint === undefined ? PAGE_PLATE : `${TEXT_INKS[paint.ink]} ${PAGE_PLATE_SHAPE}`;
+  // A team's band holds readings ruled off from each other, which fill its height, each padding
+  // itself, so the rules run all the way down; its name sits in the middle (the approved Tactics
+  // picture). Any other page's words share the title's line.
+  const [layout, room] = paint === undefined ? ["items-baseline", ""] : ["items-stretch", "self-center py-1 "];
   const style = paint === undefined ? undefined : { backgroundColor: paint.header };
   if (aside === undefined) {
     return (
-      <h1 id={PAGE_TITLE_ID} className={`${plate} text-title display-face`} style={style}>
+      <h1 id={PAGE_TITLE_ID} className={`${plate} ${room}text-title display-face`} style={style}>
         {children}
       </h1>
     );
   }
   return (
-    <div className={`flex flex-wrap items-baseline justify-between ${plate}`} style={style} data-ink={paint?.ink} data-one-ink={paint?.oneInk || undefined}>
-      <h1 id={PAGE_TITLE_ID} className="text-title display-face">
+    <div className={`flex flex-wrap ${layout} justify-between ${plate}`} style={style} data-ink={paint?.ink} data-one-ink={paint?.oneInk || undefined}>
+      <h1 id={PAGE_TITLE_ID} className={`${room}text-title display-face`}>
         {children}
       </h1>
       {aside}
@@ -98,7 +102,7 @@ function PageTitle({ children, aside, paint }: { children: ReactNode; aside?: Re
 }
 
 /** The stripe under a team's header: its second and third colours side by side, like a kit's trim. */
-function TeamStripe({ colours }: { colours: readonly string[] }) {
+export function TeamStripe({ colours }: { colours: readonly string[] }) {
   return (
     <div aria-hidden="true" data-team-stripe className="flex h-2">
       {colours.map((colour, index) => (
@@ -145,7 +149,8 @@ export function Status({ words, className }: { words: string | null; className: 
  *  far end, `className` is the caller's own, such as its share of a row, and `namesTeam` sets a
  *  title that is a team's name in the second face (plate.md, Type). `pageTitle` makes its title the
  *  page's heading, on a page whose approved picture draws its title in a panel's plate (Create a
- *  league's). */
+ *  league's). `level` draws its plate 36px on the desk whatever stands on it, so the plates of panels
+ *  side by side line up (the matchup's approved picture). */
 export function Panel({
   title,
   aside,
@@ -153,6 +158,7 @@ export function Panel({
   children,
   namesTeam = false,
   pageTitle = false,
+  level = false,
 }: {
   title: ReactNode;
   aside?: ReactNode;
@@ -160,11 +166,12 @@ export function Panel({
   children?: ReactNode;
   namesTeam?: boolean;
   pageTitle?: boolean;
+  level?: boolean;
 }) {
   const titleId = useId();
   return (
     <section aria-labelledby={titleId} className={className ? `bg-panel ${className}` : "bg-panel"}>
-      <PanelTitle id={titleId} aside={aside} titleClasses={namesTeam ? "display-face" : "font-bold"} pageTitle={pageTitle}>
+      <PanelTitle id={titleId} aside={aside} titleClasses={namesTeam ? "display-face" : "font-bold"} pageTitle={pageTitle} level={level}>
         {title}
       </PanelTitle>
       {children}
@@ -178,15 +185,27 @@ function PanelTitle({
   aside,
   titleClasses,
   pageTitle,
+  level,
   children,
 }: {
   id: string;
   aside?: ReactNode;
   titleClasses: string;
   pageTitle: boolean;
+  level: boolean;
   children: ReactNode;
 }) {
   const Heading = pageTitle ? "h1" : "h2";
+  if (level) {
+    return (
+      <div className={`flex items-center justify-between gap-2 ${PANEL_PLATE} lg:h-subtab lg:py-0`}>
+        <Heading id={id} className={`flex min-w-0 items-center self-stretch text-lead ${titleClasses}`}>
+          {children}
+        </Heading>
+        {aside}
+      </div>
+    );
+  }
   if (aside === undefined) {
     return (
       <Heading id={id} className={`${PANEL_PLATE} text-lead ${titleClasses}`}>

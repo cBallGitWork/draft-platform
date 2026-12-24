@@ -91,9 +91,10 @@ export async function writeScore(ctx: MutationCtx, read: SentScore): Promise<boo
   }
   if (!wins(read, held)) return false;
   const keepsMinute = read.minutes === null && isPlaying(read.state) && isPlaying(held.state);
-  const sent = keepsMinute ? { ...read, minutes: held.minutes } : read;
+  const sent = keepsMinute ? { ...read, minutes: held.minutes, stoppage: held.stoppage } : read;
   if (sameScore(sent, held)) return false;
-  await ctx.db.patch("matchScores", held._id, { ...sent, fullTimeAt: fullTimeAt(sent, held) });
+  // Its stoppage time named, as a patch keeps a field it isn't given: the first half's ends with it.
+  await ctx.db.patch("matchScores", held._id, { ...sent, stoppage: sent.stoppage, fullTimeAt: fullTimeAt(sent, held) });
   return true;
 }
 
@@ -102,7 +103,7 @@ export async function writeScore(ctx: MutationCtx, read: SentScore): Promise<boo
 export async function resetScore(ctx: MutationCtx, fixtureCode: number): Promise<void> {
   const held = await scoreOf(ctx, fixtureCode);
   if (held === null) return;
-  await ctx.db.patch("matchScores", held._id, { state: "upcoming", homeGoals: null, awayGoals: null, minutes: null, fullTimeAt: undefined });
+  await ctx.db.patch("matchScores", held._id, { state: "upcoming", homeGoals: null, awayGoals: null, minutes: null, stoppage: undefined, fullTimeAt: undefined });
 }
 
 /** When a match that kicked off longer before the read than one is polled for had ended by, at the
@@ -137,7 +138,8 @@ function sameScore(sent: ScoreRead, held: ScoreRead): boolean {
     sent.state === held.state &&
     sent.homeGoals === held.homeGoals &&
     sent.awayGoals === held.awayGoals &&
-    sent.minutes === held.minutes
+    sent.minutes === held.minutes &&
+    sent.stoppage === held.stoppage
   );
 }
 

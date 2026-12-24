@@ -6,10 +6,11 @@
 import type { WithoutSystemFields } from "convex/server";
 import type { Doc } from "../../../convex/_generated/dataModel";
 import type { MutationCtx } from "../../../convex/_generated/server";
+import { recordGameweekStarts } from "../../../convex/gameweeks/gameweekStarts";
 import { heldGameweeksSeason } from "../../../convex/gameweeks/seasonGameweeks";
 import type { Position } from "../../../convex/positions/positionTables";
 import { lineOfPosition } from "../../../convex/positions/lines";
-import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
+import { inPremierLeague, PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import type { Line } from "../../../convex/shared/lineNames";
 import { seasonStartYear } from "../../../convex/shared/time";
 
@@ -86,6 +87,11 @@ export const UNHELD = 9999;
 /** A match the match-stats sync read at full time and locked, all at `at`. */
 export const insertLockedStatus = (ctx: MutationCtx, fixtureCode: number, at: number) =>
   ctx.db.insert("matchStatsStatus", { fixtureCode, state: "locked", fullTimeAt: at, lockedAt: at, lastReadAt: at });
+
+/** Every gameweek the held matches kick off by `now` is recorded as begun, as the football sync does. */
+export const insertGameweekStarts = async (ctx: MutationCtx, now: number) => {
+  await recordGameweekStarts(ctx, (await ctx.db.query("fixtures").collect()).filter(inPremierLeague), now);
+};
 
 /** A player who has left the Premier League: a players row only, no positions. */
 export const GONE: PlayerRow = { code: 2001, name: "Gone", fullName: "Long Gone", clubCode: ARSENAL.code };

@@ -58,7 +58,9 @@ export type MyTeamSeam = TacticsSeam & TableSeam & SquadSeam & ClaimsSeam & {
   useAutoTeamChanges(): AutoTeamChanges;
   /** Its name and colours, for the Settings tab (S12.32), live (a hook): undefined while they load. */
   useTeamSettings(leagueId: Id<"leagues">): TeamSettings | undefined;
-  /** Renaming it and setting its colours (a hook). */
+  /** Another team's, for the admin alone (spec/15), live (a hook): undefined while they load. */
+  useOtherTeamSettings(leagueId: Id<"leagues">, teamId: Id<"teams">): TeamSettings | undefined;
+  /** Renaming a team and setting its colours (a hook). */
   useTeamSettingsChanges(): TeamSettingsChanges;
 };
 
