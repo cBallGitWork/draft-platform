@@ -3,8 +3,8 @@
 // passes alone, as neither is on main, and the second to merge then turns every pull request red: on
 // 24 Dec 2026 `S05.80` did, and two more were waiting (Craig: "Yes, build it").
 // One of the two keeps the ID, so they never both renumber: the one whose `checks` job has passed, as it
-// may merge at any moment, else the older pull request. A push runs this again, so the one let through
-// while the other was red still stops the other.
+// may merge at any moment, else the older pull request, unless its `checks` failed: it has a push to come,
+// whose own run finds the other passed and gives the ID up.
 // Run in verify.yml's `checks` job, last, so the other's result is as fresh as it can be; or from the
 // repo: `node scripts/spec-ids-open.mjs <this pull request's number>`. Reads GitHub through `gh`.
 
@@ -22,11 +22,13 @@ const OPEN_MOST = 200;
 /** Every ID `specs` (spec file names and texts) give, with its words. */
 export const givenBy = (specs) => new Map(specs.flatMap(([, text]) => [...givenIn(text)]));
 
-/** Whether a pull request's newest `checks` run passed, from its statusCheckRollup. */
-export function checksPassed(rollup) {
+/** How a pull request's newest `checks` run stands, from its statusCheckRollup: "passed", "failed", or
+ *  "waiting" while it runs or has yet to. */
+export function checksState(rollup) {
   const runs = (rollup ?? []).filter(({ name }) => name === CHECKS_JOB);
   const newest = runs.reduce((latest, run) => (latest === undefined || run.startedAt > latest.startedAt ? run : latest), undefined);
-  return newest?.conclusion === "SUCCESS";
+  if (!newest?.conclusion) return "waiting";
+  return newest.conclusion === "SUCCESS" ? "passed" : "failed";
 }
 
 /** The next ID free in `id`'s spec file, past every one in `taken`, which it joins. */
@@ -40,14 +42,14 @@ function nextFree(id, taken) {
 
 /** Each ID `mine` has to give up, as a line saying to whom and what to use instead. `main` is what
  *  origin/main gives, `mine` this pull request's `number` and `given`, `others` each other open one's,
- *  with its `url`, `title` and whether its checks have `passed`. The same words under one ID are the
+ *  with its `url`, `title` and how its `checks` stand. The same words under one ID are the
  *  same answer, on both on purpose. */
 export function clashes(main, mine, others) {
   const taken = new Set([main, mine.given, ...others.map(({ given }) => given)].flatMap((given) => [...given.keys()]));
   const problems = [];
   for (const [id, words] of mine.given) {
     if (main.has(id)) continue;
-    const keeper = others.find(({ number, given, passed }) => given.has(id) && given.get(id) !== words && (passed || number < mine.number));
+    const keeper = others.find(({ number, given, checks }) => given.has(id) && given.get(id) !== words && (checks === "passed" || (checks === "waiting" && number < mine.number)));
     if (keeper === undefined) continue;
     problems.push(
       `${id} is another answer's in ${keeper.url} ("${keeper.title}"), which keeps it: give yours here ${nextFree(id, taken)}, in the spec and in every comment, test and title naming it`,
@@ -76,7 +78,7 @@ if (ranDirectly(import.meta.url)) {
   const problems = clashes(
     givenBy(specsAt(BASE)),
     { number, given: givenBy(repoFiles(process.cwd()).specs) },
-    others.map(({ headRefOid, statusCheckRollup, ...each }) => ({ ...each, given: givenBy(specsAt(headRefOid)), passed: checksPassed(statusCheckRollup) })),
+    others.map(({ headRefOid, statusCheckRollup, ...each }) => ({ ...each, given: givenBy(specsAt(headRefOid)), checks: checksState(statusCheckRollup) })),
   );
   if (problems.length > 0) fail(problems.join("\nopen spec IDs: "));
   console.log(`open spec IDs: none clashes with the ${others.length} other open pull requests'`);
