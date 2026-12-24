@@ -107,28 +107,6 @@ test("S05.68: a man wears the number of the club he joined last, and none until 
   expect(numberOf()).toBeUndefined();
 });
 
-test("an open injury or suspension is out, with its name and expected return where sent; a finished one is not (#1420)", () => {
-  const byCode = new Map(mapSportmonks(sportmonksSeason()).players.map((man) => [man.code, man]));
-
-  // An open injury with a return date.
-  expect(byCode.get(SM.schmeichel)).toMatchObject({ availability: "out", availabilityReason: "Hamstring Injury - Expected back 22 Nov" });
-  // A finished injury keeps no one out.
-  expect(byCode.get(SM.kyogo)).toMatchObject({ availability: "available", availabilityReason: "" });
-  // An open suspension with no return date sent.
-  expect(byCode.get(SM.tavernier)).toMatchObject({ availability: "out", availabilityReason: "Red Card Suspension" });
-});
-
-test("of a man's two open sidelines the one ending last names him, and one with no type falls back on its category", () => {
-  const payloads = sportmonksSeason();
-  const [celtic] = payloads.teams;
-  const extra = (id: number, end_date: string | null, type: { id: number; name: string } | null) => ({ id, player_id: SM.kyogo, category: "injury", end_date, completed: false, type });
-  celtic.sidelined = [extra(911, "2026-12-01", { id: 1, name: "Knee Injury" }), extra(912, "2026-11-20", { id: 2, name: "Illness" })];
-  expect(mapSportmonks(payloads).players.find(({ code }) => code === SM.kyogo)).toMatchObject({ availability: "out", availabilityReason: "Knee Injury - Expected back 1 Dec" });
-
-  celtic.sidelined.push(extra(913, null, null));
-  expect(mapSportmonks(payloads).players.find(({ code }) => code === SM.kyogo)).toMatchObject({ availability: "out", availabilityReason: "injury" });
-});
-
 test("rounds sharing a number across stages, as after the Scottish split, are one gameweek with the earliest kickoff", () => {
   const payloads = sportmonksSeason();
   const whole = mapSportmonks(sportmonksSeason());

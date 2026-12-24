@@ -236,18 +236,17 @@ const isSidelineKind = (category: string | null | undefined): category is Sideli
 
 /** A man's availability from his open injury or suspension, by SIDELINE_AVAILABILITY, with its kind,
  *  and its name and his expected return where Sportmonks sends one as his reason,
- *  "Hamstring Injury - Expected back 22 Nov"; with none, available. The admin's setting over it is
- *  read apart (spec/06). */
+ *  "Hamstring Injury - Expected back 22 Nov"; with none, available. A sideline of any other kind
+ *  keeps him out, as every open one did before, with no kind; one odd row never stops the sync.
+ *  The admin's setting over it is read apart (spec/06). */
 function availabilityOf(sideline: RawSideline | undefined): Pick<Football["players"][number], "availability" | "availabilityReason" | "sidelineKind"> {
   if (sideline === undefined) return { availability: "available", availabilityReason: "" };
+  const reason = sideline.type?.name ?? sideline.category;
+  if (!reason) throw new Error(`${SPORTMONKS} sent sideline ${sideline.id} of player ${sideline.player_id} with no type or category`);
+  const availabilityReason = sideline.end_date ? `${reason} - Expected back ${dayMonth(sideline.end_date)}` : reason;
   const kind = sideline.category;
-  if (!isSidelineKind(kind)) throw new Error(`${SPORTMONKS} sent sideline ${sideline.id} of player ${sideline.player_id} with category ${JSON.stringify(sideline.category)}`);
-  const reason = sideline.type?.name ?? kind;
-  return {
-    availability: SIDELINE_AVAILABILITY[kind],
-    availabilityReason: sideline.end_date ? `${reason} - Expected back ${dayMonth(sideline.end_date)}` : reason,
-    sidelineKind: kind,
-  };
+  if (!isSidelineKind(kind)) return { availability: "out", availabilityReason };
+  return { availability: SIDELINE_AVAILABILITY[kind], availabilityReason, sidelineKind: kind };
 }
 
 /** "2026-11-22" as "22 Nov". */
