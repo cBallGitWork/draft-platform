@@ -24,7 +24,7 @@ it("S25.12: the open letter's plate says it is from the team, its manager's disp
   openApp(MAIL_PATH, manager, { letters: [fromKroos] });
   await lettersPanel();
   await userEvent.click(letterButton("Letter 1"));
-  const open = screen.getByRole("region", { name: new RegExp(`^${letterKindWords.league}:\\s*${fromWords(senderWords(kroos))}kroosy$`) });
+  const open = screen.getByRole("region", { name: new RegExp(`^${letterKindWords.league}:\\s*${fromWords(kroos)}kroosy$`) });
   expect(within(open).getByText("kroosy")).toBeTruthy();
 });
 
@@ -32,4 +32,10 @@ it("S25.12: a person's letter names them alone, with no line under", async () =>
   const commish: LetterSummary["sender"] = { by: "person", name: "commish", part: null };
   openApp(MAIL_PATH, manager, { letters: [mailLetter(1, false, commish, "commissioner")] });
   expect(await rowLines()).toEqual([senderWords(commish), "Letter 1"]);
+});
+
+it("the open letter's plate says the league and a scout mid-sentence, a team as it is named", () => {
+  expect(fromWords({ by: "league" })).toBe("From the league");
+  expect(fromWords({ by: "scout" })).toBe("From your scout");
+  expect(fromWords({ ...kroos, name: "The Lads" })).toBe("From The Lads");
 });

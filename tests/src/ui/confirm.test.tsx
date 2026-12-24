@@ -3,6 +3,7 @@
 
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { contrast } from "../../../convex/football/clubColours";
 import stylesCss from "../../../src/styles.css?raw";
@@ -42,6 +43,32 @@ describe("the confirm", () => {
     await userEvent.click(screen.getByRole("button", { name: NO }));
     expect(onYes).toHaveBeenCalledOnce();
     expect(onNo).toHaveBeenCalledOnce();
+  });
+
+  /** A button that asks the question in its place, `beside` it a control that stays. */
+  function Asks() {
+    const [asking, setAsking] = useState(false);
+    return (
+      <>
+        <button type="button" onClick={() => setTimeout(() => setAsking(true))}>Stays</button>
+        {asking ? <Confirm question="Delete the league?" yes={YES} no={NO} busy={false} onYes={vi.fn()} onNo={vi.fn()} /> : <button type="button" onClick={() => setAsking(true)}>Delete</button>}
+      </>
+    );
+  }
+
+  it("takes the keyboard to its question when the button pressed gives way to it, so Tab goes on to yes", async () => {
+    render(<Asks />);
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(document.activeElement).toBe(screen.getByText("Delete the league?"));
+    await userEvent.tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: YES }));
+  });
+
+  it("leaves the keyboard on a control still there", async () => {
+    render(<Asks />);
+    await userEvent.click(screen.getByRole("button", { name: "Stays" }));
+    await screen.findByText("Delete the league?");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Stays" }));
   });
 
   it("while busy, its yes is disabled", () => {

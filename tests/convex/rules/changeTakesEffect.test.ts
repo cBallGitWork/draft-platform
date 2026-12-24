@@ -237,7 +237,7 @@ test("S03.11 a free agent pickup keeps the squad maximum of the gameweek under w
 
   await w.gameweekEnds(WAIVERS_NEXT);
   await w.runWaivers();
-  await expectRefused(w.pickUp(ANN, PALMER), pickUpRefusals.limits(nameOf(PALMER)));
+  await expectRefused(w.pickUp(ANN, PALMER), pickUpRefusals.limits(nameOf(PALMER), { kind: "overMaximum", players: SQUAD.length + 2, maximum: SQUAD.length }));
   expect(await w.squadCodes(w.annsTeam)).not.toContain(PALMER);
 });
 

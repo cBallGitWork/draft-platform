@@ -263,7 +263,7 @@ function OpenLetter({ letter, inLeague, mail }: { letter: LetterSummary; inLeagu
   const link = letter.link === null ? null : letterLinkTarget(letter.link, inLeague);
   const from = (
     <span className="min-w-0">
-      {fromWords(senderWords(letter.sender))}
+      {fromWords(letter.sender)}
       {letter.sender.by === "team" && <ManagerName name={letter.sender.manager} />}
     </span>
   );
