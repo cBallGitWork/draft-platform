@@ -205,7 +205,7 @@ export const autoTeamWhatWords = "Keeps your last line-up, swapping anyone in yo
  *  (docs/design/approved/team-transactions/). */
 export const tradedPickWords = (round: number, teamName: string) => `${possessive(teamName)} round ${round} pick`;
 /** A team's name owning something: "Hull Hearts'", "Lions'", "Bob's" as it is, "Ann's XI's". */
-const possessive = (name: string) => (name.endsWith("'s") ? name : name.endsWith("s") ? `${name}'` : `${name}'s`);
+export const possessive = (name: string) => (name.endsWith("'s") ? name : name.endsWith("s") ? `${name}'` : `${name}'s`);
 /** One side of a trade that went through, each of its players and picks by name (#1491). */
 export const tradedNames = ({ players, picks }: TradedSide): string[] => [
   ...players.map(({ playerName }) => playerName),

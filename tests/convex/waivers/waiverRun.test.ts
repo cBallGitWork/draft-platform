@@ -71,7 +71,7 @@ describe("a run", () => {
     expect(await w.squadCodes(w.bobsTeam)).not.toContain(SAKA);
     const gone = claimFailedLetter({ playerName: nameOf(SAKA), dropName: null, why: "playerGone" });
     expect(await w.lettersTo(BOB)).toContainEqual(gone);
-    expect(gone.body).toContain(`${nameOf(SAKA)} has left the Premier League, so he couldn't join your squad.`);
+    expect(gone.body).toContain("He has left the Premier League, so he couldn't join your squad.");
   });
 });
 
@@ -102,7 +102,7 @@ describe("the letters", () => {
     const dropGone = claimFailedLetter({ playerName: nameOf(PALMER), dropName: nameOf(ANNS_FIRST_DROP), why: "dropGone" });
     expect(await w.lettersTo(ANN)).toEqual(expect.arrayContaining([ahead, dropGone]));
     expect(await w.lettersTo(CAT)).not.toContainEqual(ahead);
-    expect(ahead.body).toBe(`Another team was ahead of you in the bid order for ${nameOf(SAKA)}. The bid is off and your squad hasn't changed.`); // one-home-ok: pins the exact words a manager reads
+    expect(ahead.body).toBe("Another team was ahead of you in the bid order. The bid is off and your squad hasn't changed."); // one-home-ok: pins the exact words a manager reads
     expect(dropGone.body).toContain(`${nameOf(ANNS_FIRST_DROP)} was no longer in your squad to drop.`);
   });
 

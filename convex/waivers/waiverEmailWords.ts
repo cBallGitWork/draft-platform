@@ -7,9 +7,9 @@ import { datedSubject, siteUrl } from "../outbound/email";
 export type BidResult = { playerName: string; dropName: string | null; why: ClaimFailure | null };
 
 /** "You won Saka and dropped Rice.", or "You missed out on Saka. Another team was ahead of you in
- *  the bid order for Saka." */
+ *  the bid order." */
 export function bidLine({ playerName, dropName, why }: BidResult): string {
-  if (why !== null) return `You missed out on ${playerName}. ${claimFailedWhy({ playerName, dropName, why })}`;
+  if (why !== null) return `You missed out on ${playerName}. ${claimFailedWhy({ dropName, why })}`;
   return dropName === null ? `You won ${playerName}.` : `You won ${playerName} and dropped ${dropName}.`;
 }
 

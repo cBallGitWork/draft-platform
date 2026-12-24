@@ -63,15 +63,16 @@ export function claimWithdrawnLetter(playerName: string): Words {
 
 type FailedClaim = { playerName: string; dropName: string | null; why: ClaimFailure };
 
-/** Why a claim failed, in a sentence, as its letter and the waiver results email say it. */
-export function claimFailedWhy({ playerName, dropName, why }: FailedClaim): string {
+/** Why a claim failed, in a sentence, as its letter and the waiver results email say it,
+ *  each just after naming the player he bid for. */
+export function claimFailedWhy({ dropName, why }: Pick<FailedClaim, "dropName" | "why">): string {
   return {
-    ahead: `Another team was ahead of you in the bid order for ${playerName}.`,
-    playerGone: `${playerName} has left the Premier League, so he couldn't join your squad.`,
-    noPosition: `${playerName} has no position yet, so he couldn't join your squad.`,
+    ahead: "Another team was ahead of you in the bid order.",
+    playerGone: "He has left the Premier League, so he couldn't join your squad.",
+    noPosition: "He has no position yet, so he couldn't join your squad.",
     dropGone: `${dropName ?? "The player you named to drop"} was no longer in your squad to drop.`,
     dropHeld: `${dropName ?? "The player you named to drop"} is in a trade under review, so he couldn't be dropped.`,
-    limits: `Signing ${playerName} would have broken your squad limits.`,
+    limits: "Signing him would have broken your squad limits.",
   }[why];
 }
 
