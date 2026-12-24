@@ -5,10 +5,8 @@
 import { expect, test } from "@playwright/test";
 import { signOutWords } from "../../src/frame/words";
 import { linkProblemWords, replyWords, signInWords } from "../../src/signIn/words";
+import { SYNC_SOCKET } from "../support/e2eRelease";
 import { askForLink, caughtLink, freshPage, newSeed, showsSignedIn, signInByCaughtEmail, WAIT_MS } from "../support/e2eSignIn";
-
-/** The app's socket to Convex, which Convex Auth's client redeems a link's code over. */
-const SYNC_SOCKET = /\/api\/[^/]+\/sync$/;
 
 /** Whether a message the app sends on its socket redeems a link's code (`auth:signIn`; a refresh
  *  goes over HTTP instead). */
@@ -57,7 +55,7 @@ test("LG-023 S02.2: a link opened while the server can't be reached says it coul
   const since = await askForLink(page, ann);
   const link = await caughtLink(request, ann, since, baseURL!);
 
-  // The server goes as the code is sent: the socket closes before it arrives, which fails the
+  // Convex Auth's client redeems the code over the app's socket. The server goes as it is sent: the socket closes before it arrives, which fails the
   // redeem as a server that can't be reached does, and never reaches the server to spend the link.
   let serverDown = true;
   await page.routeWebSocket(SYNC_SOCKET, (socket) => {
