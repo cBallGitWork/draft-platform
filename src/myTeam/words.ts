@@ -136,7 +136,7 @@ export function transactionByWords(transaction: Transaction): string {
   if (transaction.kind === "traded") return withTeamWords(transaction.otherTeamName);
   // Nobody did it: the football data lost him, and he stays on the team (S15.20).
   if (transaction.kind === "lostFromData") return stillOnTeamWords;
-  const by =transaction.yours ? "You" : transaction.by;
+  const by = transaction.yours ? "You" : transaction.by;
   switch (transaction.kind) {
     case "movedIn":
       return `${by}, from ${transaction.otherTeamName}`;
