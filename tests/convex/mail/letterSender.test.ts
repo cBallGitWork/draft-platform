@@ -77,6 +77,7 @@ describe("S16.13: a letter nobody sent is the scout's, the site's or the league'
     ["scout", true, { by: "scout" }],
     ["patch", false, { by: "site" }],
     ["recap", true, { by: "league" }],
+    ["result", true, { by: "league" }],
   ] as const)("a %s letter", async (kind: LetterKind, inLeague, sender) => {
     const { t, leagueId } = await freshLeague({ managers: [ANN] });
     await t.run((ctx) =>
