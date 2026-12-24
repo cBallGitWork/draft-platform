@@ -32,8 +32,10 @@ const sections = [
   section(5, "Draft day", []),
 ];
 
-const textOf = (entry: EntryKey) =>
-  "entryId" in entry
+const textOf = (entry: EntryKey | null) =>
+  entry === null
+    ? null
+    : "entryId" in entry
     ? (texts[entry.entryId.replace("preview-", "")] ?? "")
     : (LISTED_FORMATIONS.find(({ kind, name }) => kind === entry.formation.kind && name === entry.formation.name)?.text ?? null);
 

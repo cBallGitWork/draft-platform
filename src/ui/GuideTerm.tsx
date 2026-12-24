@@ -1,31 +1,40 @@
 import { Link, useRouteContext } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { GUIDE_PATH, guideSearchFor, keyOf, type TermEntry } from "../guide/paths";
-import type { EntryKey, GuideSeam } from "../guide/seam";
+import { GUIDE_PATH, guideSearchFor, keyOf, termEntryIn, type TermEntry } from "../guide/paths";
 
 // Hover help on one of our own terms (spec/23 S23.11): its hover shows the term's Guide entry's
-// held text, and following it opens that entry. The entry is found by its title in the Guide's
-// list; while that loads, or once the admin has renamed or removed it, the term keeps its own hover
-// words, `fallback`, and opens nothing. Never on the basics (S23.6; TERM_ENTRIES).
+// held text, and following it opens that entry. The entry is the one tied to the term, whatever the
+// admin titles it (#3204); while the Guide loads, or once the admin has removed the entry, the term
+// keeps its own hover words, `fallback`, and opens nothing. A term that is already a button or a
+// switch, where a link can't sit, takes the text alone as its hover (useTermHover) and opens
+// nothing (Craig, 24 Dec 2026, on #3196: "Hover text only"). Never on the basics (S23.6).
 
 type Term = { className?: string; fallback?: string; children: ReactNode };
 
-/** The term, its hover help its Guide entry's. */
-export function GuideTerm({ entry, ...term }: Term & { entry: TermEntry }) {
+/** The Guide entry tied to `term` and its held text, each undefined while it loads or once it has
+ *  gone. */
+function useTermEntry(term: TermEntry) {
   const guide = useRouteContext({ from: "__root__", select: (context) => context.guide });
-  const found = guide.useSections()?.flatMap((section) => section.entries).find((each) => each.title === entry);
-  if (found === undefined) {
+  const found = termEntryIn(guide.useSections() ?? [], term);
+  const entry = found === undefined ? null : keyOf(found);
+  return { entry, text: guide.useEntryText(entry) ?? undefined };
+}
+
+/** A button's or a switch's hover: the term's Guide entry's held text, else `fallback`. */
+export function useTermHover(term: TermEntry, fallback?: string) {
+  return useTermEntry(term).text ?? fallback;
+}
+
+/** The term, its hover help its Guide entry's. */
+export function GuideTerm({ entry: term, className, fallback, children }: Term & { entry: TermEntry }) {
+  const { entry, text } = useTermEntry(term);
+  if (entry === null) {
     return (
-      <span title={term.fallback} className={term.className}>
-        {term.children}
+      <span title={fallback} className={className}>
+        {children}
       </span>
     );
   }
-  return <EntryLink guide={guide} entry={keyOf(found)} {...term} />;
-}
-
-function EntryLink({ guide, entry, className, fallback, children }: Term & { guide: GuideSeam; entry: EntryKey }) {
-  const text = guide.useEntryText(entry);
   return (
     <Link to={GUIDE_PATH} search={guideSearchFor(entry)} title={text ?? fallback} className={className}>
       {children}
