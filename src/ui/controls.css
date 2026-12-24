@@ -254,8 +254,8 @@
   }
 }
 
-/* League settings' boxes and buttons, 32px on the desk beside keys that keep their 44
-   (approved/settings); a phone keeps the full tap size. */
+/* The Commissioner pages' and Your leagues' boxes and buttons, 32px on the desk beside keys that keep
+   their 44 (approved/settings, commissioner-gameweeks, leagues); a phone keeps the full tap size. */
 @utility rule-controls {
   @media (width >= 64rem) {
     & :is(.number-box, .text-box, .action, .action-idle, .secondary-action, .danger-action) {
