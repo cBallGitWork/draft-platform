@@ -54,7 +54,7 @@ export function serverSettings({ fakeUrl, siteUrl, keys }) {
 }
 
 /** Runs `npx convex` against the throwaway server, `input` on its stdin, and returns what it printed. */
-async function convex(args, input) {
+export async function convex(args, input) {
   const { code, stdout, stderr } = await captured(process.execPath, [CONVEX_CLI, ...args], { cwd: CHECKOUT, env: process.env, input });
   if (code !== 0) throw new Error(`npx convex ${args.slice(0, 2).join(" ")} failed (${code}):\n${stdout}${stderr}`);
   return stdout.trim();
