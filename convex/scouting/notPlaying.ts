@@ -1,7 +1,7 @@
 import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import { heldFixturesSeason } from "../shared/fixtures";
-import { isCurrent, playerByCode } from "../shared/players";
+import { heldFixturesSeason } from "../football/matches/fixtures";
+import { isCurrent, playerByCode } from "../football/clubs/players";
 import { MINUTES_STAT, statValue } from "../stats/matchRecords";
 import { finishedGameweeks, recordsOf, type FinishedGameweek } from "./period";
 import { NOT_PLAYING_GAMEWEEKS } from "./periods";

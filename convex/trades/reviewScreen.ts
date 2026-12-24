@@ -3,7 +3,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
 import { positionsNow } from "../positions/playerPositions";
 import { memberOf, runnerOf, teamsOf } from "../shared/leagueAccess";
-import { clubsByCode } from "../shared/players";
+import { clubsByCode } from "../football/clubs/players";
 import { leagueOffers } from "./tradeClose";
 import { namedPicks, teamNameIn, termsShown, tradedPlayer } from "./tradedPlayers";
 import { mayBlock, votersAmong } from "./tradeReviewers";

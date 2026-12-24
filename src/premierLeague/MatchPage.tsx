@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { footballLink, matchPath } from "./paths";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
-import { inkOn } from "../../convex/football/clubColours";
+import { inkOn } from "../../convex/football/clubs/clubColours";
 import { useClubColours } from "../ui/clubColours";
 import { ClubMark } from "../ui/ClubName";
 import { ClubLink } from "./ClubLink";

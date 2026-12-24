@@ -1,15 +1,15 @@
 import type { Infer } from "convex/values";
 import { expect, test } from "vitest";
-import { api, internal } from "../../../convex/_generated/api";
-import type { ScoreRead } from "../../../convex/football/scoreReads";
-import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
-import type { scoreReader } from "../../../convex/schema";
-import { refusals } from "../../../convex/shared/leagueAccess";
-import { MINUTE_MS } from "../../../convex/shared/time";
-import { actingAs } from "../../support/convex/leagues.harness";
-import { syncRun, syncWith } from "../../support/convex/seasonSync.harness";
-import { expectRefused, freshConvex, type TestConvex } from "../../support/convex/test.harness";
-import { CLUB_CODE, FIXTURE_CODE, matchIn, recordedOpening } from "../../support/recorded/season.payloads";
+import { api, internal } from "../../../../convex/_generated/api";
+import type { ScoreRead } from "../../../../convex/football/matches/scoreReads";
+import { PREMIER_LEAGUE } from "../../../../convex/shared/competitions";
+import type { scoreReader } from "../../../../convex/schema";
+import { refusals } from "../../../../convex/shared/leagueAccess";
+import { MINUTE_MS } from "../../../../convex/shared/time";
+import { actingAs } from "../../../support/convex/leagues.harness";
+import { syncRun, syncWith } from "../../../support/convex/seasonSync.harness";
+import { expectRefused, freshConvex, type TestConvex } from "../../../support/convex/test.harness";
+import { CLUB_CODE, FIXTURE_CODE, matchIn, recordedOpening } from "../../../support/recorded/season.payloads";
 
 // Each match's score and clock, stored (#49): written by the six-hourly sync,
 // kept fresh by the live tick (tests/convex/stats/liveStats.scores.test.ts), and read a gameweek
@@ -96,7 +96,7 @@ const fullTime: ScoreRead = { ...live(2, 1, 96), state: "fullTime" };
 const upcoming: ScoreRead = { fixtureCode: LIVE, state: "upcoming", homeGoals: null, awayGoals: null, minutes: null };
 
 function write(t: TestConvex, readBy: Infer<typeof scoreReader>, readAt: number, read: ScoreRead) {
-  return t.mutation(internal.football.matchScores.upsertScores, { readBy, competition: PREMIER_LEAGUE, readAt, reads: [read] });
+  return t.mutation(internal.football.matches.matchScores.upsertScores, { readBy, competition: PREMIER_LEAGUE, readAt, reads: [read] });
 }
 
 async function heldLive(t: TestConvex) {
@@ -171,7 +171,7 @@ test("a gameweek's matches come in kickoff order with their clubs and scores, a 
     ctx.db.insert("fixtures", { code: 1, gameweek: 7, homeClubCode: COVENTRY.code, awayClubCode: SPURS.code, kickoff: later }),
   );
 
-  const matches = await (await actingAs(t, MANAGER)).query(api.football.matchScores.ofGameweek, { gameweek: 7 });
+  const matches = await (await actingAs(t, MANAGER)).query(api.football.matches.matchScores.ofGameweek, { gameweek: 7 });
 
   expect(matches).toEqual([
     {
@@ -193,11 +193,11 @@ test("a match the feed has dropped is left out of its gameweek", async () => {
     await ctx.db.patch("fixtures", fixture._id, { droppedAt: AT });
   });
 
-  expect(await (await actingAs(t, MANAGER)).query(api.football.matchScores.ofGameweek, { gameweek: 7 })).toEqual([]);
+  expect(await (await actingAs(t, MANAGER)).query(api.football.matches.matchScores.ofGameweek, { gameweek: 7 })).toEqual([]);
 });
 
 test("someone signed out is refused a gameweek's matches", async () => {
   const t = freshConvex();
 
-  await expectRefused(t.query(api.football.matchScores.ofGameweek, { gameweek: 7 }), refusals.signedOut);
+  await expectRefused(t.query(api.football.matches.matchScores.ofGameweek, { gameweek: 7 }), refusals.signedOut);
 });

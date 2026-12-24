@@ -4,7 +4,7 @@ import { availabilityOf, flagOf } from "../../../convex/shared/playerAvailabilit
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { syncWith } from "../../support/convex/seasonSync.harness";
 import { actingAs } from "../../support/convex/leagues.harness";
-import { heldPlayerByCode } from "../../../convex/shared/players";
+import { heldPlayerByCode } from "../../../convex/football/clubs/players";
 import { asAdmin } from "../../support/convex/positionsSync.harness";
 import { clubIn, CLUB_CODE, PLAYER_CODE, recordedOpening } from "../../support/recorded/season.payloads";
 import { expectRefused, freshConvex, type TestConvex } from "../../support/convex/test.harness";

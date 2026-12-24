@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { getData } from "../../../convex/football/feed/sportmonks";
+import { getData } from "../../../../convex/football/feed/sportmonks";
 
 test("a read gives up after 15 seconds, so a feed that never answers can't hold the action", async () => {
   const fetch = vi.fn(async (_url: string, _init?: RequestInit) => Response.json({ data: {} }));

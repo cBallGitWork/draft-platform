@@ -9,7 +9,7 @@ import type { QueryCtx } from "../_generated/server";
 import { namedCodes } from "../lineup/lineup";
 import { lineupsInGameweek, type HeldLineup } from "../lineup/lineups";
 import { teamsOf } from "../shared/leagueAccess";
-import type { PlayerCode } from "../shared/players";
+import type { PlayerCode } from "../football/clubs/players";
 import { ownerOf } from "../squads/squadPlace";
 
 

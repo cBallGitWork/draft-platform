@@ -6,7 +6,7 @@ import type { ReviewWords } from "../mail/tradeLetterWords";
 import type { PositionedNow } from "../positions/playerLines";
 import type { PositionsNow } from "../positions/playerPositions";
 import { positionRank } from "../positions/positionTables";
-import type { Clubs } from "../shared/players";
+import type { Clubs } from "../football/clubs/players";
 import { newlyBroken } from "../squads/limitsCompare";
 import type { LimitsBroken, SquadWarning } from "../squads/squads";
 import { shownPlayer, teamNameIn, termsShown, type TradedPlayer } from "./tradedPlayers";

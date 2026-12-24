@@ -1,7 +1,7 @@
 import { v, type Infer } from "convex/values";
-import { FEED_TYPE, minuteOf } from "../football/commentary";
-import type { StoredCommentary } from "../football/matchCommentary";
-import type { PlayerCode } from "../shared/players";
+import { FEED_TYPE, minuteOf } from "../football/matches/commentary";
+import type { StoredCommentary } from "../football/matches/matchCommentary";
+import type { PlayerCode } from "../football/clubs/players";
 
 // Who came on for whom, and when, for the match page's pitch (#2525; spec/10 S10.9; the approved
 // picture `1440-pitch.png`): a substitute who came on stands in the place of the man he replaced,

@@ -8,7 +8,7 @@ import { gameweekInputs, leagueReads, teamInGameweek, type LeagueReads } from ".
 import { MOST_TEAMS } from "../leagues/leagueLimits";
 import { seasonRules } from "../rules/rulesHistory";
 import { scheduleEveryLeague, takeAllOrThrow } from "../shared/cappedRead";
-import { datedCodes, sameCodes } from "../shared/fixtures";
+import { datedCodes, sameCodes } from "../football/matches/fixtures";
 import { teamsOf } from "../shared/leagueAccess";
 import { allLocked } from "./gameweekFinals";
 import { addStats, type Stats } from "./statTotals";

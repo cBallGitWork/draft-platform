@@ -1,15 +1,15 @@
 import { v, type Infer } from "convex/values";
-import { internal } from "../_generated/api";
-import type { Doc } from "../_generated/dataModel";
-import { internalMutation, internalQuery, type ActionCtx, type QueryCtx } from "../_generated/server";
-import { commentaryLine } from "../schema";
-import { logFailure } from "../shared/errors";
-import { fixtureByCode } from "../shared/fixtures";
+import { internal } from "../../_generated/api";
+import type { Doc } from "../../_generated/dataModel";
+import { internalMutation, internalQuery, type ActionCtx, type QueryCtx } from "../../_generated/server";
+import { commentaryLine } from "../../schema";
+import { logFailure } from "../../shared/errors";
+import { fixtureByCode } from "./fixtures";
 import { FEED_TYPE } from "./commentary";
-import { clubByCode } from "../shared/players";
+import { clubByCode } from "../clubs/players";
 import type { ScoreRead } from "./scoreReads";
-import { MINUTE_MS } from "../shared/time";
-import { earliestOf } from "../gameweeks/deadline";
+import { MINUTE_MS } from "../../shared/time";
+import { earliestOf } from "../../gameweeks/deadline";
 import { heldChunks, linesOf, writeChunks } from "./commentaryChunks";
 
 // Each live match's commentary, written by Sportmonks' live tick from the read its points come from
@@ -63,7 +63,7 @@ export async function syncCommentary(
 ): Promise<void> {
   let read: CommentaryRead;
   try {
-    const clubs = await ctx.runQuery(internal.football.matchCommentary.clubsOf, { fixtureCode });
+    const clubs = await ctx.runQuery(internal.football.matches.matchCommentary.clubsOf, { fixtureCode });
     read = await write(clubs);
     if (read.delayed !== null) logDelay(fixtureCode, read.delayed);
   } catch (error: unknown) {
@@ -79,7 +79,7 @@ export async function delayCommentary(ctx: ActionCtx, fixtureCodes: number[], re
 
 async function storeOrLog(ctx: ActionCtx, fixtureCode: number, readAt: number, read: CommentaryRead): Promise<void> {
   try {
-    await ctx.runMutation(internal.football.matchCommentary.store, { fixtureCode, readAt, ...read });
+    await ctx.runMutation(internal.football.matches.matchCommentary.store, { fixtureCode, readAt, ...read });
   } catch (error: unknown) {
     logFailure(`storing match ${fixtureCode}'s commentary failed`, error);
   }

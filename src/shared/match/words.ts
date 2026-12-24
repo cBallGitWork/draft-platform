@@ -1,7 +1,7 @@
 // What every screen says alike about a match: its sides, score, clock and commentary, a result and
 // form, a player's points for it, and what his role points and stars mean.
 
-import type { PlayingState } from "../../../convex/football/matchScores";
+import type { PlayingState } from "../../../convex/football/matches/matchScores";
 import type { MatchBreakdown } from "../../../convex/matchup/matchupShape";
 import { shownPosition } from "../../../convex/positions/positionTables";
 import type { CategoryWhy, Cut, PricedBy, SlotValue } from "../../../convex/scoring/scoring";

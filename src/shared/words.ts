@@ -16,7 +16,7 @@ import { gameweekWords, seasonShortWords } from "./when/words";
 
 /** A squad's row whose player the football sync doesn't hold, in place of his name: the Tactics
  *  tab has it from the server, which words it. */
-export { unheldPlayerWords } from "../../convex/shared/players";
+export { unheldPlayerWords } from "../../convex/football/clubs/players";
 /** Above a screen holding such a row (Craig, 31 Oct 2026, #323). */
 export const unheldNoticeWords = "Some football data is missing, and the rows it affects say so. Tell the admin.";
 /** News's and Transactions' note on the line for such a player (S15.22): he stays on his team. */

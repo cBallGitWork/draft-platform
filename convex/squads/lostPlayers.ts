@@ -5,7 +5,7 @@ import { leagueOpens } from "../leagues/leagueOpens";
 import { fileEvent } from "../mail/letters";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { teamsOf } from "../shared/leagueAccess";
-import { lostPlayerName, playerByCode } from "../shared/players";
+import { lostPlayerName, playerByCode } from "../football/clubs/players";
 import { adminEmail } from "../signIn/allowedEmails";
 import { LOST_FROM_DATA, newestFirst, SQUAD_MOVES, squadRowsIn } from "./squadPlace";
 

@@ -6,7 +6,7 @@ import { heldPositionsOf } from "../lineup/lineupPlayers";
 import { changedRolesLetter } from "../lineup/lineupWords";
 import { roleIn } from "../lineup/roles";
 import { fileLetter } from "../mail/letters";
-import { lostPlayerName, playerByCode } from "../shared/players";
+import { lostPlayerName, playerByCode } from "../football/clubs/players";
 import { onCutRole, withCutRolesDropped } from "../stars/bestRole";
 import { starsOfPlayers } from "../stars/playerStars";
 import { sortedJson } from "../shared/sortedJson";

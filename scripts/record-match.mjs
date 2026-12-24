@@ -20,7 +20,7 @@
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { TIMEOUT_MS } from "../convex/football/football.ts";
+import { TIMEOUT_MS } from "../convex/football/matches/football.ts";
 import { SM_STATE } from "../convex/football/feed/sportmonksIds.ts";
 import { liveFixturesUrl, SPORTMONKS_TOKEN_ENV, teamSheetsUrl } from "../convex/football/feed/sportmonksUrls.ts";
 import { errorMessage } from "../convex/shared/errors.ts";

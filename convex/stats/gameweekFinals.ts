@@ -1,7 +1,7 @@
 import { internal } from "../_generated/api";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { gameweeksWithNoFinal, recordFinal } from "../scoring/gameweekFinals";
-import { datedCodes, fixtureByCode, gameweekFixtures } from "../shared/fixtures";
+import { datedCodes, fixtureByCode, gameweekFixtures } from "../football/matches/fixtures";
 import { rescoreEveryLive } from "../shared/liveRescore";
 import { statusOf } from "./matchRecordReads";
 

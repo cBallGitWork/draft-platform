@@ -5,7 +5,7 @@
 // live read does (#2819; `LIVE_INCLUDES` in sportmonksUrls.ts).
 
 import type { Infer } from "convex/values";
-import type { ScoreRead } from "../scoreReads";
+import type { ScoreRead } from "../matches/scoreReads";
 import type { FeedCalled, sportmonksEvent, sportmonksLineupMan } from "../../schema";
 import { SPORTMONKS, type RawComment, type RawEvent, type RawFixture, type RawLineup, type RawPeriod } from "./sportmonksRaw";
 import { FULL_MINUTES, HALF_MINUTES } from "../../shared/time";

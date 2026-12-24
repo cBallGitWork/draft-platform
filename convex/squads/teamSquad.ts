@@ -7,7 +7,7 @@ import { clubRecord, position } from "../schema";
 import { managerOf } from "../shared/leagueAccess";
 import { premierLeagueOnly } from "../shared/competitions";
 import { flagOf, playerFlagShape } from "../shared/playerAvailability";
-import { clubsByCode, hasLeft, type Clubs } from "../shared/players";
+import { clubsByCode, hasLeft, type Clubs } from "../football/clubs/players";
 import { begunGameweeks } from "../gameweekScorer/gameweekScores";
 import { CLEAN_SHEETS, EVENT_STATS, MINUTES_STAT, SAVES } from "../stats/matchRecords";
 import { notPlayingOf } from "../scouting/notPlaying";

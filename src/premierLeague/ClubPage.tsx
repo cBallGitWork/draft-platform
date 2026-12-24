@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useId, useState, type ReactNode } from "react";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
-import { clubResultOf, goalsOf } from "../../convex/football/clubFixtures";
+import { clubResultOf, goalsOf } from "../../convex/football/clubs/clubFixtures";
 import { useMinute } from "../shared/useMinute";
 import { gameweekShort } from "../shared/when/words";
 import { ClubMark } from "../ui/ClubName";

@@ -7,7 +7,7 @@ import { playerPositionsNow } from "../positions/playerPositions";
 import { position } from "../schema";
 import { listedPlayers, ownListPlayer, shortlistOf } from "../scouting/shortlist";
 import { memberOf, ownTeam, playerOrRefuse, refuse, teamIn } from "../shared/leagueAccess";
-import { hasLeft, heldPlayerByCode } from "../shared/players";
+import { hasLeft, heldPlayerByCode } from "../football/clubs/players";
 import { placeOf } from "../squads/squadPlace";
 import { DRAFT_LIST_MOST } from "./draftLimits";
 import { withAPosition } from "./undrafted";

@@ -3,14 +3,14 @@ import {
   clubPageOf,
   fixturesOf,
   type HeldMatch,
-} from "../../../convex/football/clubFixtures";
-import { previewPremierLeague } from "../../../src/premierLeague/preview";
-import { previewClub, proLeague } from "../../../src/shared/preview";
+} from "../../../../convex/football/clubs/clubFixtures";
+import { previewPremierLeague } from "../../../../src/premierLeague/preview";
+import { previewClub, proLeague } from "../../../../src/shared/preview";
 import {
   ARSENAL,
   CHELSEA,
   SPURS,
-} from "../../support/src/premierLeague.harness";
+} from "../../../support/src/premierLeague.harness";
 
 // A club's matches from its side (spec/18, the Fixtures tab, `S18.9`): each at home or away by the
 // match's home and away clubs (#1966).

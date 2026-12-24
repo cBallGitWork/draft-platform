@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from "react";
-import type { Ink } from "../../convex/football/clubColours";
+import type { Ink } from "../../convex/football/clubs/clubColours";
 import type { TeamPaint } from "../../convex/shared/teamColours";
 import { closeGlyph } from "../shared/controls/words";
 import { usePageTabs } from "./pageTabs";

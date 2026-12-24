@@ -18,7 +18,7 @@
 
 import type { Infer } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
-import { FEED_TYPE, isKickOff, withFullTimePoints, withKickOffMen } from "../football/commentary";
+import { FEED_TYPE, isKickOff, withFullTimePoints, withKickOffMen } from "../football/matches/commentary";
 import type { InMatch } from "../gameweekScorer/teamGameweek";
 import type { Instruction } from "../lineup/instructions";
 import type { Cell } from "../lineup/pitch";
@@ -33,7 +33,7 @@ import { RED_CARDS, SECOND_YELLOWS, YELLOW_CARDS } from "../scoring/statKeys";
 import { stepPoints } from "./thresholdSteps";
 import { signedWords } from "../shared/numberWords";
 import type { Line } from "../shared/lineNames";
-import type { PlayerCode } from "../shared/players";
+import type { PlayerCode } from "../football/clubs/players";
 import { HALF_MINUTES, LINEUPS_OUT_BEFORE_KICKOFF_MS, MINUTE_MS } from "../shared/time";
 import type { commentaryLine } from "../schema";
 

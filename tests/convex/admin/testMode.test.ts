@@ -38,7 +38,7 @@ let leagueId: Id<"leagues">;
 beforeEach(async () => {
   t = await signInDeployment(GAMEWEEK_14 - DAY_MS);
   fakeResend();
-  await t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: SENT });
+  await t.mutation(internal.football.matches.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: SENT });
   leagueId = await adminCreatesLeague(t);
   vi.stubEnv(E2E_FUNCTIONS_SETTING, "on");
 });
@@ -196,7 +196,7 @@ describe("resetting a league to before its draft", () => {
     expect(await annsLetters()).toBe(1);
     await nextDeadline();
     // The feed's next sync puts the kickoffs back where they really are.
-    await t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: SENT });
+    await t.mutation(internal.football.matches.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: SENT });
     expect(await deadlineOf14()).toBeLessThan(Date.now() + 1);
 
     await resetLeague();

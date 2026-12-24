@@ -107,7 +107,7 @@ const HELPERS = [
   },
   {
     helper: "byKickoff(matches) or byKickoffOrder",
-    home: "convex/shared/fixtures.ts",
+    home: "convex/football/matches/fixtures.ts",
     does: "matches earliest kickoff first, those with no kickoff time last",
     selectors: ["LogicalExpression[operator='??'][left.property.name='kickoff'][right.name='Infinity']"],
   },

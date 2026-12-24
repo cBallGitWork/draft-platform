@@ -69,7 +69,7 @@ vi.mock("convex/react", async () =>
       "positions/unplacedAreas:setUnplacedArea": convex.setUnplacedArea,
       "positions/positionSettings:setApproveMode": vi.fn(),
       "positions/positionSettings:setChangeThresholds": convex.setChangeThresholds,
-      "football/clubKits:set": convex.setClubColours,
+      "football/clubs/clubKits:set": convex.setClubColours,
       "availability/availability:set": convex.setAvailability,
       "admin/platformSettings:save": convex.savePlatformSettings,
       "gameweeks/matchMoves:move": convex.moveMatch,
@@ -208,7 +208,7 @@ test("#1417: a gameweek's matches are asked of gameweeks/matchMoves:gameweekMatc
   await refusesInItsOwnWords({ fake: convex.moveMatch, change: () => seam().moveMatch(142, null), words: refusals.notAdmin });
 });
 
-test("a club's colours go to football/clubKits:set", async () => {
+test("a club's colours go to football/clubs/clubKits:set", async () => {
   convex.setClubColours.mockResolvedValue(null);
   const colours = { primary: "#D71920", secondary: "#FFFFFF", pattern: "stripes" as const };
   expect(await seam().setClubColours(999, colours)).toBeNull();

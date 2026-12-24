@@ -25,14 +25,14 @@ const OPENER_POSTPONED = { ...OPENER, gameweek: null, kickoff: null };
 
 beforeEach(async () => {
   await holdGameweeks(t, { next: GAMEWEEK });
-  await t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [SECOND] });
+  await t.mutation(internal.football.matches.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [SECOND] });
 });
 
 test("S14.39: a fix made between a gameweek's kickoffs reaches it, and still does once its first match is postponed", async () => {
   vi.setSystemTime(AFTER_OPENER_KICKOFF);
   expect(await fixAs(ADMIN, EDITED)).toBe(GAMEWEEK);
 
-  await t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [OPENER_POSTPONED] });
+  await t.mutation(internal.football.matches.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [OPENER_POSTPONED] });
 
   expect(await inGameweek(GAMEWEEK)).toEqual(EDITED);
   expect(await inGameweek(GAMEWEEK + 1)).toEqual(EDITED);
@@ -44,7 +44,7 @@ test("a first match dropped from the feed after kickoff leaves the gameweek's ve
   await fixAs(ADMIN, EDITED);
 
   const heldCodes = await t.run(async (ctx) => (await ctx.db.query("fixtures").collect()).map(({ code }) => code));
-  await t.mutation(internal.football.footballRows.markDropped, {
+  await t.mutation(internal.football.matches.footballRows.markDropped, {
     competition: PREMIER_LEAGUE,
     table: "fixtures",
     sentKeys: heldCodes.filter((code) => code !== OPENER.code),
@@ -57,7 +57,7 @@ test("a first match dropped from the feed after kickoff leaves the gameweek's ve
 
 test("a first match postponed before it kicks off moves the gameweek's start: a fix made before the next match reaches it", async () => {
   vi.setSystemTime(OPENER.kickoff - HOUR_MS);
-  await t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [OPENER_POSTPONED] });
+  await t.mutation(internal.football.matches.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [OPENER_POSTPONED] });
   vi.setSystemTime(AFTER_OPENER_KICKOFF);
 
   expect(await fixAs(ADMIN, EDITED)).toBe(GAMEWEEK);

@@ -6,7 +6,7 @@ import { isGameweekScored, type WithUnusedGameweeks } from "../gameweeks/usedGam
 import type { StoredScoringSet } from "../scoring/scoringSetShape";
 import type { SeasonRules } from "../rules/rulesHistory";
 import { leagueLabel, logFailure } from "../shared/errors";
-import { datedCodes, sameCodes } from "../shared/fixtures";
+import { datedCodes, sameCodes } from "../football/matches/fixtures";
 import { heldLiveScores } from "../shared/liveScoreRows";
 import { readOnce } from "../shared/readOnce";
 import type { MovesSinceOf } from "../squads/squadPlace";

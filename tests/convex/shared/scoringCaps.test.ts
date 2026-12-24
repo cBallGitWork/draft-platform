@@ -6,7 +6,7 @@ import { FIRST_GAMEWEEK } from "../../../convex/gameweeks/usedGameweeks";
 import { seasonRecords } from "../../../convex/stats/seasonRecords";
 import { seasonRules } from "../../../convex/rules/rulesHistory";
 import { LEAGUE_SQUAD_ROWS_MOST } from "../../../convex/squads/squadPlace";
-import { GAMEWEEK_MATCHES_MOST } from "../../../convex/shared/fixtures";
+import { GAMEWEEK_MATCHES_MOST } from "../../../convex/football/matches/fixtures";
 import { PLAYER_RECORDS_MOST } from "../../../convex/stats/matchRecords";
 import { LEAGUE_OVERRIDES_MOST } from "../../../convex/stats/seasonPoints";
 import { thresholdStepsOf, THRESHOLD_STEP_READS_MOST } from "../../../convex/matchup/thresholdSteps";
@@ -99,7 +99,7 @@ test(`a gameweek's matches for the fixtures screen: ${GAMEWEEK_MATCHES_MOST} are
   await readsToTheCapThenThrows(
     GAMEWEEK_MATCHES_MOST,
     holdGameweekMatches,
-    () => ann.query(api.football.matchScores.ofGameweek, { gameweek: EMPTY_GAMEWEEK }),
+    () => ann.query(api.football.matches.matchScores.ofGameweek, { gameweek: EMPTY_GAMEWEEK }),
     `More than ${GAMEWEEK_MATCHES_MOST} matches are held for gameweek ${EMPTY_GAMEWEEK}, so they would be cut short`,
   );
 });

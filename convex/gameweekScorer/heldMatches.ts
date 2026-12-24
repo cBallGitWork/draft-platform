@@ -2,8 +2,8 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { MOST_TEAMS } from "../leagues/leagueLimits";
-import { gameweekFixtures, isPostponedFixture } from "../shared/fixtures";
-import type { PlayerCode } from "../shared/players";
+import { gameweekFixtures, isPostponedFixture } from "../football/matches/fixtures";
+import type { PlayerCode } from "../football/clubs/players";
 import { MATCH_RECORDS_MOST, matchRecordsOf, statusOf } from "../stats/matchRecordReads";
 
 // The gameweek's matches as held, for the scorer (teamGameweek.ts) and the screens that read them:

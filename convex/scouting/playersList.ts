@@ -7,7 +7,7 @@ import { cardLinesIn, positionedFromRows } from "../positions/playerLines";
 import { howPositionsCount } from "../positions/positionSettings";
 import { clubRecord, position } from "../schema";
 import { memberOf, teamsOf } from "../shared/leagueAccess";
-import { clubOf, currentClubs } from "../shared/players";
+import { clubOf, currentClubs } from "../football/clubs/players";
 import { newestSeasonWithTotals } from "../stats/seasonStats";
 import type { Stats } from "../stats/statTotals";
 import { checkScoutingPlayersHeld, currentScoutingPlayersAt, scoutingPlayerByCode, type ScoutingPlayer } from "./scoutingPlayers";

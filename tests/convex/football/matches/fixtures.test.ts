@@ -1,10 +1,10 @@
 import { expect, test } from "vitest";
-import type { MutationCtx } from "../../../convex/_generated/server";
-import { fixtureByCode, gameweekFixtures, GAMEWEEK_MATCHES_MOST } from "../../../convex/shared/fixtures";
-import { EVERTON, GAMEWEEK, HULL, HULL_EVERTON, KICKOFF, withHullEverton } from "../../support/convex/matchStats.harness";
-import { MADE_UP_CODES } from "../../support/convex/test.harness";
+import type { MutationCtx } from "../../../../convex/_generated/server";
+import { fixtureByCode, gameweekFixtures, GAMEWEEK_MATCHES_MOST } from "../../../../convex/football/matches/fixtures";
+import { EVERTON, GAMEWEEK, HULL, HULL_EVERTON, KICKOFF, withHullEverton } from "../../../support/convex/matchStats.harness";
+import { MADE_UP_CODES } from "../../../support/convex/test.harness";
 
-// The two fixture reads every module shares (shared/fixtures.ts): one match by its code, and a
+// The two fixture reads every module shares (football/matches/fixtures.ts): one match by its code, and a
 // gameweek's current matches under a named cap, each caller saying what an overflow would cut short.
 
 /** The message's ending a caller passes, as the fixtures screen does. */

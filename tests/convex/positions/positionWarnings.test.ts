@@ -11,7 +11,7 @@ import { lineNow } from "../../../convex/positions/playerLines";
 import { FIRST_THRESHOLDS } from "../../../convex/positions/positionChanges";
 import { lineLetter, MOST_WARNINGS_A_TEAM, positionLetter } from "../../../convex/positions/positionWarnings";
 import type { Start } from "../../../convex/positions/positions";
-import { lostPlayerName } from "../../../convex/shared/players";
+import { lostPlayerName } from "../../../convex/football/clubs/players";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { DAY_MS, HOUR_MS, WEEK_MS } from "../../../convex/shared/time";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";

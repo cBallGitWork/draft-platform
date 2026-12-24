@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { FEED_TYPE } from "../../../convex/football/commentary";
+import { FEED_TYPE } from "../../../convex/football/matches/commentary";
 import type { Cell } from "../../../convex/lineup/pitch";
 import { vidiprinter, type StoredStep, type VidiprinterMatch, type VidiprinterPlayer, type VidiprinterTeam } from "../../../convex/matchup/vidiprinter";
 import { TWO_AT_THE_BACK } from "../../../convex/lineup/presets";

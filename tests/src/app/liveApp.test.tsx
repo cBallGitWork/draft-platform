@@ -48,7 +48,7 @@ vi.mock("convex/react", async () => {
         "joining/joinRequests:waitingMine": unlessSkipped(() => []),
         "scoring/patchNotes:banner": unlessSkipped(() => null),
         // Every club's colours, for the shirts and club marks: none held, so the file's first.
-        "football/clubKits:all": unlessSkipped(() => undefined),
+        "football/clubs/clubKits:all": unlessSkipped(() => undefined),
         // The server's version, still loading, so no new-version bar (newVersion.test.tsx has it).
         "release/version:current": () => undefined,
       },
@@ -71,7 +71,7 @@ vi.mock("convex/react", async () => {
             ["scoring/siteScoring:fix", "scoring/siteScoring:saveDraft", "scoring/siteScoring:announce", "scoring/siteScoring:withdraw"],
             ["rules/leagueSettings:changeSettings", "draft/draftOrder:setTeamOrder", "draft/draftOrder:drawTeamOrder", "draft/draftCommissioner:markForCommissioner"],
             ["gameweeks/scoringStart:setScoringStart", "signIn/emailChange:confirm"],
-            ["feedback/feedback:send", "feedback/feedback:markRead", "feedback/feedback:remove", "football/clubKits:set", "availability/availability:set"],
+            ["feedback/feedback:send", "feedback/feedback:markRead", "feedback/feedback:remove", "football/clubs/clubKits:set", "availability/availability:set"],
             ["guide/guide:editEntry", "guide/guide:editFormationEntry"],
             ["scoring/patchNotes:dismissBanner", "draft/draftStart:setStart", "admin/platformSettings:save", "gameweeks/matchMoves:move"],
             ["admin/testMode:setDeadline", "admin/testMode:nextDeadline", "admin/testMode:resetLeague", "admin/testMode:nextWaiverRun"],

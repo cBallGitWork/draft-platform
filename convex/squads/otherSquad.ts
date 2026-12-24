@@ -5,7 +5,7 @@ import { cardLinesIn } from "../positions/playerLines";
 import { positionsNow } from "../positions/playerPositions";
 import { clubRecord, position } from "../schema";
 import { memberOf, teamIn } from "../shared/leagueAccess";
-import { clubsByCode, hasLeft } from "../shared/players";
+import { clubsByCode, hasLeft } from "../football/clubs/players";
 import { heldOrNot, squadOf } from "./squadPlace";
 import { seasonPointsIn } from "../stats/seasonPoints";
 import { awardsOfTeam } from "../table/awards";

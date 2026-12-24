@@ -8,7 +8,7 @@ import { startRowsOf } from "./gameweekStarts";
 // last season's are kept beside this one's, never overwritten (#66).
 
 /** The season of the newest gameweeks held: the newest the feed sent. Absent while none is held.
- *  shared/fixtures.ts's `heldFixturesSeason` reads the
+ *  football/matches/fixtures.ts's `heldFixturesSeason` reads the
  *  held matches' season instead, which can differ while a new season's gameweeks or matches arrive
  *  before the other. */
 export async function heldGameweeksSeason(ctx: QueryCtx): Promise<number | undefined> {

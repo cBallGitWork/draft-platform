@@ -16,7 +16,7 @@ import { competitionsHeld } from "./sportmonksSync";
 import { METADATA } from "./sportmonksIds";
 
 // Each match's team sheets before kickoff (#1426; spec/10, The match page), read by Sportmonks' live
-// tick in the hour before it and stored one row a match (football/matchTeamSheets.ts). Sportmonks
+// tick in the hour before it and stored one row a match (football/matches/matchTeamSheets.ts). Sportmonks
 // can send a likely eleven first (Forest v Chelsea, 27 Nov 2026, had two men wrong 73 minutes
 // before kickoff), so a line-up counts only once Sportmonks marks it confirmed; until then it is as
 // if none were out (#2807). Each confirmed read replaces the held sheets, so a change made in the
@@ -68,7 +68,7 @@ async function readTeamSheets(ctx: ActionCtx, token: string, due: number[]): Pro
       const raw = read.find((match) => match.id === fixtureCode);
       if (raw === undefined) throw new Error(`${SPORTMONKS} sent no match ${fixtureCode}`);
       const men = isConfirmed(raw) ? sheetMen(raw) : [];
-      if (men.length > 0) await ctx.runMutation(internal.football.matchTeamSheets.store, { fixtureCode, men });
+      if (men.length > 0) await ctx.runMutation(internal.football.matches.matchTeamSheets.store, { fixtureCode, men });
       matches.push({ fixtureCode, ok: true });
     } catch (error: unknown) {
       matches.push({ fixtureCode, ok: false, error: logFailure(`match ${fixtureCode}'s team sheets failed`, error) });

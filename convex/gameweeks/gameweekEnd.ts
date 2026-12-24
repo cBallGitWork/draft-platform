@@ -1,7 +1,7 @@
 import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import { scoreOf } from "../football/matchScores";
-import { gameweekFixtures, isPostponedFixture } from "../shared/fixtures";
+import { scoreOf } from "../football/matches/matchScores";
+import { gameweekFixtures, isPostponedFixture } from "../football/matches/fixtures";
 import { abandonedOf } from "../stats/matchRecordReads";
 import { latestOf } from "./deadline";
 

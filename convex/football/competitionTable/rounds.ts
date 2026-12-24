@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import { query } from "../../_generated/server";
 import { firstKickoffs as firstKickoffsOf } from "../../gameweeks/gameweekStarts";
 import { seasonGameweekCount } from "../../gameweeks/seasonGameweeks";
-import { currentFixtures } from "../../shared/fixtures";
+import { currentFixtures } from "../matches/fixtures";
 import { callerEmail } from "../../shared/leagueAccess";
 
 // When each of the Premier League's gameweeks kicks off, for the section's fixtures and results

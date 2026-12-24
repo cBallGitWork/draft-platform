@@ -7,7 +7,7 @@ import { howPositionsCount } from "../positions/positionSettings";
 import { SQUAD_GROUPS, squadGroupOf, type SquadGroup } from "../positions/positionTables";
 import { position } from "../schema";
 import { memberOf } from "../shared/leagueAccess";
-import { currentPlayersAt, findClubByCode, isCurrent } from "../shared/players";
+import { currentPlayersAt, findClubByCode, isCurrent } from "../football/clubs/players";
 import { MINUTES_STAT, STARTS_STAT } from "../stats/matchRecords";
 import { newestSeasonWithTotals } from "../stats/seasonStats";
 import { FORM_GAMEWEEKS } from "../squads/squadLimits";

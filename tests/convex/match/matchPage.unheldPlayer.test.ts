@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { MatchMan } from "../../../convex/match/matchPage";
-import { unheldPlayerWords } from "../../../convex/shared/players";
+import { unheldPlayerWords } from "../../../convex/football/clubs/players";
 import { ANNS_TEAM, annsScoredGame, HULL_SCORER, lineupOf, losePlayer } from "../../support/convex/gameweekScores.harness";
 import { fullTimeRecords } from "../../support/convex/gameweekScoresMatch.harness";
 import { holdLines, manOf, matchAs, matchLeague, scorerFreeLeague, storedLine } from "../../support/convex/matchPage.harness";

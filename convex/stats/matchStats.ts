@@ -9,7 +9,7 @@ import { afterRunLogged } from "../admin/feedStatuses";
 import { countedStats, moveSeasonTotals, seasonOfMatch, type RecordChange } from "./seasonStats";
 import { repriceChanged } from "./seasonPointsQueue";
 import { rebuildTotalsIfNoneKept } from "./seasonRebuilds";
-import { playerByCode } from "../shared/players";
+import { playerByCode } from "../football/clubs/players";
 import { closeWaiting, lockAtOf, windowEndsAt } from "./dubiousGoalRows";
 import { askToStoreFinal } from "./gameweekFinals";
 import { isAbandoned, matchRecordsOf, statusOf } from "./matchRecordReads";
@@ -17,7 +17,7 @@ import { readOnce } from "../shared/readOnce";
 import { rescoreEveryLive } from "../shared/liveRescore";
 import { inTestGameweek } from "../shared/testGameweeks";
 import { inPremierLeague, PREMIER_LEAGUE } from "../shared/competitions";
-import { longOverBy } from "../football/matchScores";
+import { longOverBy } from "../football/matches/matchScores";
 import { delayPoints, livePrintsOf, sameRecord, undelayPoints } from "./livePrints";
 
 // Issue #27: the stored side of match stats. Sportmonks' live tick and late stats

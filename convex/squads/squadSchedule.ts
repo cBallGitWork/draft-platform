@@ -5,8 +5,8 @@ import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
 import { usedGameweeksOf } from "../gameweeks/usedGameweeks";
 import type { SaveGameweek } from "../gameweeks/saveGameweek";
 import { clubRecord } from "../schema";
-import { byKickoffOrder, gameweekFixtures } from "../shared/fixtures";
-import type { Clubs } from "../shared/players";
+import { byKickoffOrder, gameweekFixtures } from "../football/matches/fixtures";
+import type { Clubs } from "../football/clubs/players";
 import { SCHEDULE_GAMEWEEKS } from "./squadLimits";
 
 // The Squad tab's Schedule view (#1006; spec/12, My team's tabs: "his next 6 fixtures"): the next

@@ -7,7 +7,7 @@ import { playerPositionsNow } from "../positions/playerPositions";
 import { rulesInForceNow } from "../rules/rulesHistory";
 import { squadMaximumOf } from "../rules/squadMaximums";
 import { managerOf, teamsOf } from "../shared/leagueAccess";
-import { clubsByCode } from "../shared/players";
+import { clubsByCode } from "../football/clubs/players";
 import { closedOffer, closedOffersOf, type ClosedOffer } from "./closedOffers";
 import { finishedTrade, finishedTradesOf, type FinishedTrade } from "./finishedTrades";
 import { namedPicks, tradedPlayer, tradedShown, type TradedPlayer } from "./tradedPlayers";

@@ -11,7 +11,7 @@ import { FIRST_SCORING_WITH_ROLES } from "../../../convex/scoring/draftedRoleAdj
 import { FIRST_RUNS } from "../../../convex/scoring/draftedRoleRuns";
 import { lineupProblems, NOT_CLASSIC } from "../../../convex/lineup/lineup";
 import { PLANS_KEPT, planRefusals, problemWords } from "../../../convex/lineup/lineupWords";
-import { CLUB_COLOURS } from "../../../convex/football/clubColours";
+import { CLUB_COLOURS } from "../../../convex/football/clubs/clubColours";
 import { areasOf, cellsOf, LANES, type Cell } from "../../../convex/lineup/pitch";
 import { everyRoleOf } from "../../../convex/lineup/roles";
 import { NO_DATA, UNSURE, type RoleStars } from "../../../convex/stars/starsShape";

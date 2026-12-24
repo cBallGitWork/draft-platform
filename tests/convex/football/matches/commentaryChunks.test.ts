@@ -1,10 +1,10 @@
 import { expect, test } from "vitest";
-import { internal } from "../../../convex/_generated/api";
-import type { Doc, Id } from "../../../convex/_generated/dataModel";
-import { chunksOf, chunkWrites, COMMENTARY_LINES_A_CHUNK, linesOf } from "../../../convex/football/commentaryChunks";
-import { heldOf } from "../../../convex/football/matchCommentary";
-import { storedLine } from "../../support/convex/matchPage.harness";
-import { freshConvex } from "../../support/convex/test.harness";
+import { internal } from "../../../../convex/_generated/api";
+import type { Doc, Id } from "../../../../convex/_generated/dataModel";
+import { chunksOf, chunkWrites, COMMENTARY_LINES_A_CHUNK, linesOf } from "../../../../convex/football/matches/commentaryChunks";
+import { heldOf } from "../../../../convex/football/matches/matchCommentary";
+import { storedLine } from "../../../support/convex/matchPage.harness";
+import { freshConvex } from "../../../support/convex/test.harness";
 
 // A match's commentary in chunks (#2004, the database I/O cut 15 of #1995): a read that adds a
 // line writes only the newest chunk, where one row of every line was rewritten whole, and what a
@@ -27,7 +27,7 @@ const heldRows = (lines: ReturnType<typeof linesUpTo>): Doc<"commentaryChunks">[
   }));
 
 const store = (t: ReturnType<typeof freshConvex>, lines: ReturnType<typeof linesUpTo> | null, delayed: string | null = null) =>
-  t.mutation(internal.football.matchCommentary.store, { fixtureCode: CHUNKED_MATCH, readAt: 0, lines, delayed });
+  t.mutation(internal.football.matches.matchCommentary.store, { fixtureCode: CHUNKED_MATCH, readAt: 0, lines, delayed });
 
 test("chunks count from the oldest line, so reading them back gives the lines newest first", () => {
   const lines = linesUpTo(2 * COMMENTARY_LINES_A_CHUNK + 5);
@@ -94,8 +94,8 @@ test("the one-off move puts every finished match's lines in chunks, and running 
   const lines = linesUpTo(COMMENTARY_LINES_A_CHUNK + 1);
   await t.run((ctx) => ctx.db.insert("matchCommentary", { fixtureCode: CHUNKED_MATCH, lines, delayed: null }));
 
-  expect(await t.mutation(internal.football.commentaryChunksMove.moveToChunks, {})).toBe(1);
-  expect(await t.mutation(internal.football.commentaryChunksMove.moveToChunks, {})).toBe(0);
+  expect(await t.mutation(internal.football.matches.commentaryChunksMove.moveToChunks, {})).toBe(1);
+  expect(await t.mutation(internal.football.matches.commentaryChunksMove.moveToChunks, {})).toBe(0);
 
   expect(await t.run((ctx) => heldOf(ctx, CHUNKED_MATCH))).toEqual({ lines, delayed: null });
   expect(await t.run((ctx) => ctx.db.query("commentaryChunks").collect())).toHaveLength(2);

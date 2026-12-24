@@ -16,7 +16,7 @@ import { previewPlayers } from "../scouting/preview";
 import { previewFlagOf } from "../myTeam/tactics/preview";
 import { squadGroupOf } from "../../convex/positions/positionTables";
 import { bySquadOrder } from "../../convex/scouting/clubSquadOrder";
-import { clubPageOf, type HeldMatch } from "../../convex/football/clubFixtures";
+import { clubPageOf, type HeldMatch } from "../../convex/football/clubs/clubFixtures";
 
 const CLUBS = previewClubs;
 

@@ -1,0 +1,103 @@
+import { v } from "convex/values";
+import { query, type QueryCtx } from "../../_generated/server";
+import type { Doc } from "../../_generated/dataModel";
+import { clubRecord, clubRow, scoreRead } from "../../schema";
+import { takeAllOrThrow } from "../../shared/cappedRead";
+import { memberOf } from "../../shared/leagueAccess";
+import { inPremierLeague } from "../../shared/competitions";
+import { clubOf, findClubByCode, type Club } from "./players";
+import { RESULTS } from "../../table/standings";
+import { clubPageOf, type HeldMatch } from "./clubFixtures";
+import { scoredFixtures, standingsOf } from "../competitionTable/standings";
+import { scoreOnly } from "../matches/matchScores";
+
+// A real club's page under Football (#1936; spec/18, Club pages): its header (`S18.7`: its table
+// place, its last five results, its next match as an opponent card, and its stadium, capacity and
+// manager, #1938) and its Fixtures tab
+// (`S18.9`), one read per club and league. The league is the one the app is in: only its members
+// read it.
+
+const form = v.array(v.union(...RESULTS.map((result) => v.literal(result))));
+
+const clubFixture = v.object({
+  fixtureCode: v.number(),
+  /** Null while a postponed match waits for a new date. */
+  gameweek: v.union(v.number(), v.null()),
+  kickoff: v.union(v.number(), v.null()),
+  atHome: v.boolean(),
+  opponent: clubRecord,
+  /** Null until a feed's read has given its score; home's goals first. */
+  score: v.union(scoreRead.omit("fixtureCode"), v.null()),
+});
+
+const clubPage = v.object({
+  /** With its stadium, capacity and manager, each only where its row holds one. */
+  club: clubRow,
+  /** Its place in the table; null for a club no longer in it. */
+  position: v.union(v.number(), v.null()),
+  /** Its points in the table; null with no place there. */
+  points: v.union(v.number(), v.null()),
+  form,
+  /** Its next match, and the opponent's place and form; null when none is left. */
+  next: v.union(clubFixture.extend({ kickoff: v.number(), opponentPosition: v.union(v.number(), v.null()), opponentForm: form }), v.null()),
+  /** Its matches this season, in kickoff order, any with no time yet last. */
+  fixtures: v.array(clubFixture),
+});
+
+/** The club with `clubCode` as its page shows it; null while no club with the code is held in the
+ *  Premier League. */
+export const ofClub = query({
+  args: { leagueId: v.id("leagues"), clubCode: v.number() },
+  returns: v.union(clubPage, v.null()),
+  handler: async (ctx, { leagueId, clubCode }) => {
+    await memberOf(ctx, leagueId);
+    const held = await findClubByCode(ctx, clubCode);
+    if (held === null || !inPremierLeague(held)) return null;
+    const scored = await scoredFixtures(ctx);
+    const { rows } = await standingsOf(ctx, scored);
+    // Every club a current match names is a current club, in the table: standingsOf throws otherwise.
+    const tableClubs = new Map(rows.map(({ club, position, points }) => [club.code, { club, position, points }]));
+    const clubIn = (code: number): Club => {
+      const row = tableClubs.get(code);
+      if (row === undefined) throw new Error(`A current match names club ${code}, which isn't in the table`);
+      return row.club;
+    };
+    const markedAt = await abandonedAt(ctx);
+    const matches: HeldMatch[] = scored.map(({ fixture, score }) => ({
+      fixtureCode: fixture.code,
+      gameweek: fixture.gameweek,
+      kickoff: fixture.kickoff,
+      home: clubIn(fixture.homeClubCode),
+      away: clubIn(fixture.awayClubCode),
+      score: score === null ? null : scoreOnly(score),
+      // A kickoff after the mark is a new date, so the match is to come again.
+      abandoned: fixture.kickoff !== null && fixture.kickoff <= (markedAt.get(fixture.code) ?? Number.NEGATIVE_INFINITY),
+    }));
+    return clubPageOf(clubWithDetailsOf(held), matches, (code) => tableClubs.get(code) ?? null);
+  },
+});
+
+/** The most abandoned marks held, a handful a season. More throws, never a silent cut. */
+const ABANDONED_MOST = 200;
+
+/** When each abandoned match was marked so, by its code. */
+async function abandonedAt(ctx: QueryCtx): Promise<Map<number, number>> {
+  const marks = await takeAllOrThrow(
+    ctx.db.query("abandonedMatches"),
+    ABANDONED_MOST,
+    `More than ${ABANDONED_MOST} matches are marked abandoned, so one could show as a club's next`,
+  );
+  return new Map(marks.map(({ fixtureCode, at }) => [fixtureCode, at]));
+}
+
+/** The club as its header names it (`S18.7`): with its stadium, capacity and manager, each left off
+ *  where the row holds none, so the page greys it rather than make one up. */
+function clubWithDetailsOf(held: Doc<"clubs">) {
+  const { stadium, capacity, manager } = held;
+  return {
+    ...clubOf(held),
+    ...(stadium !== undefined && { stadium }),
+    ...(capacity !== undefined && { capacity }),
+    ...(manager !== undefined && { manager }),
+  };
+}

@@ -4,7 +4,7 @@ import { GAMEWEEKS_MOST } from "../gameweeks/usedGameweeks";
 import { takeAllOrThrow } from "./cappedRead";
 import { inPremierLeague } from "./competitions";
 import { testModeOn } from "./e2eGate";
-import { fixtureByCode, heldFixturesSeason } from "./fixtures";
+import { fixtureByCode, heldFixturesSeason } from "../football/matches/fixtures";
 import { refuse } from "./leagueAccess";
 import { seasonStartYear } from "./time";
 

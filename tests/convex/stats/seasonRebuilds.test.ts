@@ -41,7 +41,7 @@ const pointsJobs = async () => [
   ...(await pendingJobs(league.t, internal.stats.seasonPoints.refresh)),
 ];
 const totalsKept = async () => new Map(await league.t.run(async (ctx) => [...(await seasonTotals(ctx, SEASON))]));
-const sync = () => league.t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [] });
+const sync = () => league.t.mutation(internal.football.matches.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [] });
 
 const { state: _state, competition: _competition, season: _season, ...sakaGw3 } = record(SAKA.code, GW3.code, { minutes: 90, goals_scored: 4 });
 /** A full-time read of GW3: where totals move, a live read moving none (#2006). */

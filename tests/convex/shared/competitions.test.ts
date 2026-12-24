@@ -15,8 +15,8 @@ import { homeRecap } from "../../../convex/home/recaps";
 import { checkScoutingPlayersHeld, keepScoutingPlayer, scoutingPlayerByCode } from "../../../convex/scouting/scoutingPlayers";
 import { lastGameweeksTotals } from "../../../convex/scouting/period";
 import { inPremierLeague, PREMIER_LEAGUE } from "../../../convex/shared/competitions";
-import { CURRENT_FIXTURES_MOST, currentFixtures, fixtureByCode, gameweekFixtures, heldFixturesSeason } from "../../../convex/shared/fixtures";
-import { CURRENT_CLUBS_MOST, currentClubs, currentPlayersAt, hasLeft, playerByCode, playersNamed } from "../../../convex/shared/players";
+import { CURRENT_FIXTURES_MOST, currentFixtures, fixtureByCode, gameweekFixtures, heldFixturesSeason } from "../../../convex/football/matches/fixtures";
+import { CURRENT_CLUBS_MOST, currentClubs, currentPlayersAt, hasLeft, playerByCode, playersNamed } from "../../../convex/football/clubs/players";
 import { DAY_MS, HOUR_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import { ARSENAL, CHELSEA, insertClubs, insertGameweekStarts, insertLockedStatus, insertPlayers, PALMER, SAKA } from "../../support/convex/footballRows.harness";
 import { actingAs, ANN, freshLeague } from "../../support/convex/leagues.harness";
@@ -123,7 +123,7 @@ test("S20.39: another competition's match, club and players at it are not found 
   const ann = await actingAs(t, ANN);
   expect(await t.run((ctx) => fixtureByCode(ctx, THEIR_MATCH))).toBeNull();
   expect(await t.run((ctx) => currentPlayersAt(ctx, CELTIC.code))).toEqual([]);
-  expect(await ann.query(api.football.clubPage.ofClub, { leagueId, clubCode: CELTIC.code })).toBeNull();
+  expect(await ann.query(api.football.clubs.clubPage.ofClub, { leagueId, clubCode: CELTIC.code })).toBeNull();
   expect(await ann.query(api.scouting.clubSquad.ofClub, { leagueId, clubCode: CELTIC.code })).toBeNull();
 });
 
@@ -132,12 +132,12 @@ test("S20.39: another competition's score never reaches a Premier League screen:
   await anotherCompetitionHeld(t);
   const score = (fixtureCode: number, homeGoals: number) => ({ fixtureCode, state: "live" as const, homeGoals, awayGoals: 0, minutes: 60 });
   const write = (competition: number, reads: ReturnType<typeof score>[]) =>
-    t.mutation(internal.football.matchScores.upsertScores, { readBy: "live", competition, readAt: NOW, reads });
+    t.mutation(internal.football.matches.matchScores.upsertScores, { readBy: "live", competition, readAt: NOW, reads });
   await write(PREMIER_LEAGUE, [score(PLAYING, 1)]);
   const ann = await actingAs(t, ANN);
   const screens = async () => ({
     table: await ann.query(api.football.competitionTable.standings.ofSeason, {}),
-    matches: await ann.query(api.football.matchScores.ofGameweek, { gameweek: THIS_GAMEWEEK }),
+    matches: await ann.query(api.football.matches.matchScores.ofGameweek, { gameweek: THIS_GAMEWEEK }),
     page: await ann.query(api.match.matchPage.ofMatch, { leagueId, fixtureCode: PLAYING }),
     theirPage: await ann.query(api.match.matchPage.ofMatch, { leagueId, fixtureCode: THEIR_MATCH_ON }),
   });

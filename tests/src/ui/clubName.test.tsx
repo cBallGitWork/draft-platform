@@ -3,7 +3,7 @@
 
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { CLUB_COLOURS } from "../../../convex/football/clubColours";
+import { CLUB_COLOURS } from "../../../convex/football/clubs/clubColours";
 import { ClubMark } from "../../../src/ui/ClubName";
 import { styledColour } from "../../support/src/styledColour";
 

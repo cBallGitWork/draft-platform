@@ -5,7 +5,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { contrast } from "../../../../convex/football/clubColours";
+import { contrast } from "../../../../convex/football/clubs/clubColours";
 import { FORMATION_KEYS, keyedPresets } from "../../../../src/myTeam/tactics/TacticsControls";
 import { backGroups } from "../../../../src/myTeam/tactics/formationWindow/formationGroups";
 import { previewLabel } from "../../../../src/myTeam/tactics/formationWindow/words";

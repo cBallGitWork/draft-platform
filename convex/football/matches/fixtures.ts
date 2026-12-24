@@ -1,10 +1,10 @@
-import type { Doc } from "../_generated/dataModel";
-import type { QueryCtx } from "../_generated/server";
-import { matchWords } from "../mail/letterWords";
-import { takeAllOrThrow } from "./cappedRead";
-import { competitionOnly, PREMIER_LEAGUE, premierLeagueOnly } from "./competitions";
-import type { Clubs } from "./players";
-import { seasonStartOf, seasonStartYear } from "./time";
+import type { Doc } from "../../_generated/dataModel";
+import type { QueryCtx } from "../../_generated/server";
+import { matchWords } from "../../mail/letterWords";
+import { takeAllOrThrow } from "../../shared/cappedRead";
+import { competitionOnly, PREMIER_LEAGUE, premierLeagueOnly } from "../../shared/competitions";
+import type { Clubs } from "../clubs/players";
+import { seasonStartOf, seasonStartYear } from "../../shared/time";
 
 // The Premier League's matches as the football sync holds them (#21). Like clubs and players
 // (players.ts), a match is never deleted, only marked dropped when the feed stops sending it, so
