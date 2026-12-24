@@ -1,6 +1,6 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
-import { letterKind, letterLink, letterSender, lineupStanding } from "../mail/letterShape";
+import { dailyNews, letterKind, letterLink, letterSender, lineupStanding } from "../mail/letterShape";
 
 // Mail (#26, spec/16). A letter is filed as one row for each person it's to, so who got it is
 // fixed when it's filed: someone who joins later doesn't get the league's old letters.
@@ -43,6 +43,9 @@ export const letterFields = {
    *  read when it is shown (`deadlineLetter.ts`), and `stood`, how the lineup stood as it locked,
    *  kept once it has; absent on every other letter. */
   deadline: v.optional(v.object({ gameweek: v.number(), at: v.number(), teamId: v.id("teams"), stood: v.optional(lineupStanding) })),
+  /** On the day's letter for who joined and whose Away mode changed (S16.18): its UK day (`ukDayOf`)
+   *  and all it tells so far, which that day's next news joins; absent on every other letter. */
+  daily: v.optional(v.object({ day: v.number(), news: v.array(dailyNews) })),
   /** When `to` opened it; absent while unread. */
   readAt: v.optional(v.number()),
 };
@@ -52,6 +55,8 @@ export const mailTables = {
     .index("by_to_and_at", ["to", "at"])
     // One league's letters to someone, or with no league the site's (Mail, spec/16, S16.1).
     .index("by_to_and_leagueId_and_at", ["to", "leagueId", "at"])
+    // Someone's letter for the day in a league (S16.18).
+    .index("by_to_and_leagueId_and_day", ["to", "leagueId", "daily.day"])
     .index("by_leagueId", ["leagueId"])
     // A team's deadline letter for a gameweek (mail/deadlineLetter.ts, S16.15).
     .index("by_teamId_and_gameweek", ["deadline.teamId", "deadline.gameweek"]),
