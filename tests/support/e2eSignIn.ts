@@ -48,11 +48,12 @@ export async function freshPage(browser: Browser, baseURL: string): Promise<Page
 }
 
 /** Passes once `page` shows the signed-in app. */
-export const showsSignedIn =(page: Page) => expect(page.getByRole("button", { name: signOutWords })).toBeVisible({ timeout: WAIT_MS });
+export const showsSignedIn = (page: Page) => expect(page.getByRole("button", { name: signOutWords })).toBeVisible({ timeout: WAIT_MS });
 
-/** Signs `page` in as `email` through the caught sign-in link. */
-export async function signInAs(page: Page, request: APIRequestContext, email: string, siteUrl: string): Promise<void> {
+/** Signs `email` in through the sign-in page and the fake world's caught email. */
+export async function signInByCaughtEmail(page: Page, request: APIRequestContext, siteUrl: string, email: string): Promise<void> {
   await page.goto("/");
-  await page.goto(await caughtLink(request, email, await askForLink(page, email), siteUrl));
+  const since = await askForLink(page, email);
+  await page.goto(await caughtLink(request, email, since, siteUrl));
   await showsSignedIn(page);
 }

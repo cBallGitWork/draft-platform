@@ -1,13 +1,14 @@
 // Regression case UI-084 (#2352, #2305): on the throwaway server, a manager sits on the table while
 // the commissioner writes to the league (spec/16), and without a reload the manager's Mail tab
-// counts one more unread letter (spec/12, S12.53). Named to run after J1 (signInJourney): the
-// commissioner may ask for ASKS_PER_HOUR links an hour, and a retry here would spend J1's.
+// counts one more unread letter (spec/12, S12.53). Named to run after J1 (signInJourney): each
+// email may ask for ASKS_PER_HOUR links an hour, so the manager is the one J1 asks for only once
+// (managers[0] is draftRoom's and signIn's), leaving room for a retry.
 
 import { expect, test, type Page } from "@playwright/test";
 import { MAIL_PATH, TABLE_PATH } from "../../src/frame/menu";
 import { mainMenuLabel } from "../../src/frame/words";
 import { MAIL_TITLE, sendToWords, sentWords, unreadTabLabel, WRITE_TITLE, writeLabels } from "../../src/mail/words";
-import { e2eSeed, freshPage, signInAs } from "../support/e2eSignIn";
+import { e2eSeed, freshPage, signInByCaughtEmail } from "../support/e2eSignIn";
 
 /** "A few seconds": how long the new letter may take to reach an open page. */
 const LIVE_MS = 10_000;
@@ -23,8 +24,8 @@ async function unreadOn(page: Page): Promise<number> {
 
 test("UI-084, S12.53: a manager on the table sees Mail's unread count go up by one, without a reload, when the commissioner writes to the league", async ({ page, browser, request, baseURL }) => {
   test.slow(); // two people sign in, each through a caught email
-  const [manager] = e2eSeed.managers;
-  await signInAs(page, request, manager, baseURL!);
+  const [, , manager] = e2eSeed.managers;
+  await signInByCaughtEmail(page, request, baseURL!, manager);
   await page.goto(TABLE_PATH);
   await expect(mailTab(page)).toBeVisible();
   const before = await unreadOn(page);
@@ -32,7 +33,7 @@ test("UI-084, S12.53: a manager on the table sees Mail's unread count go up by o
   page.on("load", () => (reloaded = true));
 
   const commissioner = await freshPage(browser, baseURL!);
-  await signInAs(commissioner, request, e2eSeed.commissioner, baseURL!);
+  await signInByCaughtEmail(commissioner, request, baseURL!, e2eSeed.commissioner);
   await commissioner.goto(MAIL_PATH);
   await commissioner.getByRole("button", { name: WRITE_TITLE }).click();
   await commissioner.getByRole("textbox", { name: writeLabels.subject }).fill("Draft night");

@@ -12,7 +12,7 @@ import { linkProblemWords, replyWords } from "../../src/signIn/words";
 import { ASKS_PER_HOUR } from "../../convex/signIn/signInLinks";
 import { SEEDED_DOMAIN } from "../../convex/shared/testManagers";
 import { convex } from "../../scripts/e2e.mjs";
-import { askForLink, caughtEmails, caughtLink, e2eSeed, freshPage, showsSignedIn, signInAs, WAIT_MS } from "../support/e2eSignIn";
+import { askForLink, caughtEmails, caughtLink, e2eSeed, freshPage, showsSignedIn, signInByCaughtEmail, WAIT_MS } from "../support/e2eSignIn";
 
 const [, ann, bea, cal] = e2eSeed.managers;
 
@@ -69,7 +69,7 @@ test(`S02.5: a ${ASKS_PER_HOUR + 1}th link in an hour gets "try again later"`, a
 });
 
 test("S02.1: an invite link opened signed out keeps the join through sign-in, for an email not on the list", async ({ page, browser, request, baseURL }) => {
-  await signInAs(page, request, e2eSeed.commissioner, baseURL!);
+  await signInByCaughtEmail(page, request, baseURL!, e2eSeed.commissioner);
   await page.goto(invitesPath(e2eSeed.leagueId));
   await page.getByText(inviteLinkWords.on).click();
   const inviteLink = await page.getByLabel(inviteLinkWords.label).inputValue();
