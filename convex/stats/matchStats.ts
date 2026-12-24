@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated/server";
-import { asHeld, isMatchComplete, isWhole, statChanges, withCutOffHeld, type PlayerMatchRecord, type StatChange } from "./matchRecords";
+import { asHeld, hasArrived, isMatchComplete, statChanges, withCutOffHeld, type PlayerMatchRecord, type StatChange } from "./matchRecords";
 import { matchStatsState, matchStatsSyncFields, playerMatchRecord } from "../schema";
 import { latestRuns } from "../shared/syncRuns";
 import { afterRunLogged } from "../admin/feedStatuses";
@@ -10,7 +10,7 @@ import { countedStats, moveSeasonTotals, seasonOfMatch, type RecordChange } from
 import { repriceChanged } from "./seasonPointsQueue";
 import { rebuildTotalsIfNoneKept } from "./seasonRebuilds";
 import { playerByCode } from "../shared/players";
-import { closeWaiting, lockAtOf, windowEndsAt } from "./dubiousGoalRows";
+import { closeWaiting, goalsCloseAt, lockAtOf, windowEndsAt } from "./dubiousGoalRows";
 import { askToStoreFinal } from "./gameweekFinals";
 import { isAbandoned, matchRecordsOf, statusOf } from "./matchRecordReads";
 import { readOnce } from "../shared/readOnce";
@@ -67,10 +67,11 @@ export const upsertMatch = internalMutation({
     if (status?.state === "locked") {
       await ctx.db.patch("matchStatsStatus", status._id, { lastReadAt: readAt });
       // A man held not whole after the lock whose whole record arrives now fills the feed's gap:
-      // written, and his gameweek asked to store (#805). A guard: a match locks only with every man sent.
+      // written, and his gameweek asked to store (#805), one whose stats were worked out (S07.16) too: points
+      // stored final stay as they are. A guard: a match locks only with every man sent or worked out.
       const fillsGap = (record: PlayerMatchRecord) => {
         const row = held.get(record.playerCode);
-        return row !== undefined && !isWhole(row) && isWhole(record);
+        return row !== undefined && !hasArrived(row) && hasArrived(record);
       };
       const filled = sent.filter(fillsGap);
       const lateCorrections = await recordLateCorrections(ctx, sent.filter((record) => !fillsGap(record)), held, readAt);
@@ -89,24 +90,30 @@ export const upsertMatch = internalMutation({
     const missing = leftOut.filter((row) => row.played === true);
     const records = [...read.records, ...missing.map(asHeld)];
     const cutOff = read.cutOff || missing.length > 0;
-    if (cutOff) await delayPoints(ctx, fixtureCode, readAt);
-    else await undelayPoints(ctx, fixtureCode);
     const complete = !cutOff && isMatchComplete(records);
+    // Short only of men whose stats were worked out, it stays provisional and locks when the dubious
+    // goals close; Sportmonks' own figures coming first make it complete, to lock as S07.2 says (S07.16).
+    const workedOut = !complete && missing.length === 0 && isMatchComplete(records, { workedOut: true });
+    if (cutOff && !workedOut) await delayPoints(ctx, fixtureCode, readAt);
+    else await undelayPoints(ctx, fixtureCode);
     const firstFound = status === null || loading ? ((await longOverBy(ctx, fixtureCode, readAt)) ?? readAt) : readAt;
     const fullTimeAt = status?.fullTimeAt ?? firstFound;
     const completeAt = complete ? (status?.completeAt ?? firstFound) : undefined;
-    const windowEnds = completeAt === undefined ? undefined : await windowEndsAt(ctx, { fullTimeAt, completeAt });
-    const locksNow = loading && windowEnds !== undefined && windowEnds <= readAt;
+    const timedFrom = completeAt ?? (workedOut ? fullTimeAt : undefined);
+    const windowEnds = timedFrom === undefined ? undefined : await windowEndsAt(ctx, { fullTimeAt, completeAt: timedFrom });
+    const lockAt = windowEnds !== undefined && workedOut ? Math.max(windowEnds, await goalsCloseAt(ctx, { fullTimeAt })) : windowEnds;
+    const locksNow = loading && lockAt !== undefined && lockAt <= readAt;
     const state: State = locksNow ? "locked" : complete ? "complete" : "provisional";
-    const fields = { fixtureCode, competition, state, fullTimeAt, completeAt, lastReadAt: readAt, ...(locksNow && { lockedAt: windowEnds }) };
+    const fields = { fixtureCode, competition, state, fullTimeAt, completeAt, workedOut: workedOut ? (true as const) : undefined, lastReadAt: readAt, ...(locksNow && { lockedAt: lockAt }) };
     if (status === null) await ctx.db.insert("matchStatsStatus", fields);
     else await ctx.db.patch("matchStatsStatus", status._id, fields);
     if (locksNow) await closeWaiting(ctx, fixtureCode);
-    // The lock puts itself off while a dubious goal waits. One complete already has it scheduled, unless
+    // The lock puts itself off while a dubious goal waits. One already lockable has it scheduled, unless
     // the job was lost or its last such goal has just gone: past its time, it is asked for again (S24.22).
-    if (completeAt !== undefined && windowEnds !== undefined && !locksNow) {
-      const overdue = status?.state === "complete" && (await lockAtOf(ctx, { fixtureCode, fullTimeAt, completeAt })) <= readAt;
-      if (status?.state !== "complete" || overdue) await ctx.scheduler.runAt(windowEnds, internal.stats.matchStats.lock, { fixtureCode });
+    if (timedFrom !== undefined && lockAt !== undefined && !locksNow) {
+      const scheduled = status !== null && lockable(status) && (status.state === "complete") === complete;
+      const overdue = scheduled && (await lockAtOf(ctx, { fixtureCode, fullTimeAt, completeAt: timedFrom, workedOut: fields.workedOut })) <= readAt;
+      if (!scheduled || overdue) await ctx.scheduler.runAt(lockAt, internal.stats.matchStats.lock, { fixtureCode });
     }
     const gone = leftOut.filter((row) => row.played !== true);
     const writes = await writeRecords(ctx, { competition, records, held, state, counted, gone, loading });
@@ -137,10 +144,12 @@ export const lock = internalMutation({
  *  complete, or locked already, is left as it is, so a lock asked for twice happens once. */
 export async function lockIfDue(ctx: MutationCtx, fixtureCode: number, now: number): Promise<number | null> {
   const status = await statusOf(ctx, fixtureCode);
-  if (status?.state !== "complete") return null;
-  const { fullTimeAt, completeAt } = status;
+  if (status === null || !lockable(status)) return null;
+  const { fullTimeAt, workedOut } = status;
+  // One provisional only for worked-out stats is timed from full time (S07.16).
+  const completeAt = status.completeAt ?? (workedOut ? fullTimeAt : undefined);
   if (completeAt === undefined) throw new Error(`match ${fixtureCode} is complete with no completeAt`);
-  const lockAt = await lockAtOf(ctx, { fixtureCode, fullTimeAt, completeAt });
+  const lockAt = await lockAtOf(ctx, { fixtureCode, fullTimeAt, completeAt, workedOut });
   if (now < lockAt) return lockAt;
   await closeWaiting(ctx, fixtureCode);
   await ctx.db.patch("matchStatsStatus", status._id, { state: "locked", lockedAt: Date.now() });
@@ -150,6 +159,10 @@ export async function lockIfDue(ctx: MutationCtx, fixtureCode: number, now: numb
   if (inPremierLeague(status)) await askToStoreFinal(ctx, fixtureCode, { onlyIfGameweekFinal: true });
   return null;
 }
+
+/** Whether the match can lock when its time comes: complete, or provisional only for men whose stats
+ *  were worked out (`S07.16`). */
+const lockable = ({ state, workedOut }: Doc<"matchStatsStatus">) => state === "complete" || (state === "provisional" && workedOut === true);
 
 /** What a late-stats run records: its row, and the kickoff `due` gave it. */
 export const lateRunFields = { ...matchStatsSyncFields, unseenFrom: v.optional(v.number()) };
@@ -300,7 +313,7 @@ async function recordLateCorrections(
 ): Promise<number> {
   let recorded = 0;
   for (const record of records) {
-    if (!isWhole(record)) continue;
+    if (!hasArrived(record)) continue;
     const changes = statChanges(held.get(record.playerCode)?.stats ?? {}, record.stats);
     if (changes.length === 0) continue;
     const { fixtureCode, playerCode } = record;

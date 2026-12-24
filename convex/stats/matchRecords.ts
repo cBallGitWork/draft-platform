@@ -44,8 +44,14 @@ export const PENALTIES_MISSED = "penalties_missed";
 export const EVENT_STATS = { goals: GOALS, assists: ASSISTS, yellowCards: YELLOW_CARDS, redCards: RED_CARDS, ownGoals: OWN_GOALS } as const;
 
 /** His whole record has arrived: his stats sent, or enough to know he never came on. */
-export function isWhole(record: Pick<PlayerMatchRecord, "played" | "arrived">): boolean {
+export function hasArrived(record: Pick<PlayerMatchRecord, "played" | "arrived">): boolean {
   return record.played === false || record.arrived;
+}
+
+/** His record counts: it has arrived, or full time came without it and his stats were worked out
+ *  from the match (`S07.16`). */
+export function isWhole(record: Pick<PlayerMatchRecord, "played" | "arrived" | "workedOut">): boolean {
+  return hasArrived(record) || record.workedOut !== undefined;
 }
 
 /** The stats a man has for being on the pitch at all, whatever he did there: worked out from the
@@ -74,19 +80,23 @@ function isCutOff(held: Pick<PlayerMatchRecord, "arrived" | "stats">, sent: Pick
 }
 
 /** His record as held, in a read's shape: a stored row's own fields left out. */
-export function asRecord({ playerCode, fixtureCode, started, played, arrived, stats, clubCode, formationPlace, held }: PlayerMatchRecord): PlayerMatchRecord {
-  return { playerCode, fixtureCode, started, played, arrived, stats, clubCode, formationPlace, held };
+export function asRecord({ playerCode, fixtureCode, started, played, arrived, stats, clubCode, formationPlace, held, workedOut }: PlayerMatchRecord): PlayerMatchRecord {
+  return { playerCode, fixtureCode, started, played, arrived, stats, clubCode, formationPlace, held, workedOut };
 }
 
 /** His last read, marked held (`S07.13`), for a full-time read that no longer names him. */
 export const asHeld = (row: PlayerMatchRecord): PlayerMatchRecord => ({ ...asRecord(row), held: true });
 
 /** What a read cut off for him leaves: his last stats, marked held (`S07.13`), under what it did say
- *  of him (his start, his result, worked out from the match). One that says he never came on is
- *  wrong of him, so none of it is taken. */
+ *  of him (his start, his result, worked out from the match). A stat full time worked out (`S07.16`)
+ *  fills only what his last read lacks. One that says he never came on is wrong of him, so none of
+ *  it is taken. */
 function lastReadOf(row: PlayerMatchRecord, sent: PlayerMatchRecord): PlayerMatchRecord {
   if (sent.played === false) return asHeld(row);
-  return { ...asHeld(row), started: sent.started, played: sent.played ?? row.played, clubCode: sent.clubCode ?? row.clubCode, stats: { ...row.stats, ...sent.stats } };
+  const workedOut = new Set(sent.workedOut);
+  const [fills, said] = [true, false].map((worked) => Object.fromEntries(Object.entries(sent.stats).filter(([stat]) => workedOut.has(stat) === worked)));
+  const stats = { ...fills, ...row.stats, ...said };
+  return { ...asHeld(row), started: sent.started, played: sent.played ?? row.played, clubCode: sent.clubCode ?? row.clubCode, stats, workedOut: sent.workedOut };
 }
 
 /** A read's records with each man it is cut off for (`isCutOff`) keeping his last read
@@ -106,19 +116,20 @@ export function withCutOffHeld(
 }
 
 /** His stats once his whole record has arrived (isWhole), or null until then: what scoring prices. */
-export function statsIfWhole(record: Pick<PlayerMatchRecord, "played" | "arrived" | "stats">): Stats | null {
+export function statsIfWhole(record: Pick<PlayerMatchRecord, "played" | "arrived" | "workedOut" | "stats">): Stats | null {
   return isWhole(record) ? record.stats : null;
 }
 
 /** A stat's value, or null (shown "—", spec/14) while his whole record has not arrived. Once it
  *  has, a stat it leaves out is 0, and so is one a correction took away. */
-export function statValue(record: Pick<PlayerMatchRecord, "played" | "arrived" | "stats">, stat: string): number | null {
+export function statValue(record: Pick<PlayerMatchRecord, "played" | "arrived" | "workedOut" | "stats">, stat: string): number | null {
   return isWhole(record) ? (record.stats[stat] ?? 0) : null;
 }
 
-/** Every man who played has his whole record: a match read at full time stops being provisional. */
-export function isMatchComplete(records: readonly PlayerMatchRecord[]): boolean {
-  return records.length > 0 && records.every(isWhole);
+/** Every man who played has his whole record: a match read at full time stops being provisional.
+ *  `workedOut` counts a man's worked-out stats as his record (`S07.16`). */
+export function isMatchComplete(records: readonly PlayerMatchRecord[], { workedOut = false } = {}): boolean {
+  return records.length > 0 && records.every(workedOut ? isWhole : hasArrived);
 }
 
 /** When a complete match locks: the window after full time, or, for a match whose last record

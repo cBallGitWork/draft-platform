@@ -45,16 +45,16 @@ export async function goalsClosed(ctx: QueryCtx, status: Doc<"matchStatsStatus">
   return status.state === "locked" || now >= (await goalsCloseAt(ctx, status));
 }
 
-type Complete = Pick<Doc<"matchStatsStatus">, "fullTimeAt"> & { completeAt: number };
+type Complete = Pick<Doc<"matchStatsStatus">, "fullTimeAt" | "workedOut"> & { completeAt: number };
 
 /** When a complete match's correction window ends (`S07.2`). */
 export const windowEndsAt = async (ctx: QueryCtx, { fullTimeAt, completeAt }: Complete): Promise<number> => lockTime(fullTimeAt, completeAt, await statCorrectionWindowMs(ctx));
 
-/** When a complete match locks: its correction window's end, or, while a dubious goal waits, the moment
- *  they close, if that is later (`S24.22`). */
+/** When a complete match locks: its correction window's end, or, while a dubious goal waits or a man's
+ *  stats are worked out (`S07.16`), the moment the goals close, if that is later (`S24.22`). */
 export async function lockAtOf(ctx: QueryCtx, match: Complete & { fixtureCode: number }): Promise<number> {
   const windowEnds = await windowEndsAt(ctx, match);
-  const waiting = (await dubiousGoalsOf(ctx, match.fixtureCode)).some((row) => row.waiting);
+  const waiting = match.workedOut === true || (await dubiousGoalsOf(ctx, match.fixtureCode)).some((row) => row.waiting);
   return waiting ? Math.max(windowEnds, await goalsCloseAt(ctx, match)) : windowEnds;
 }
 
