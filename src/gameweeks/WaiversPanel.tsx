@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { everyTeamClaimsLink } from "../myTeam/claims/paths";
+import type { EveryTeamClaimsLink } from "../myTeam/claims/paths";
 import { Confirm } from "../ui/Confirm";
 import { PANEL_BODY, Panel, Problem } from "../ui/Panel";
 import { PanelFacts } from "../ui/PanelFacts";
@@ -12,16 +12,16 @@ import { runNowWords, waiversFactWords, waiversPanelTitle } from "./words";
 
 /** The Waivers panel under This season (docs/design/approved/commissioner-gameweeks; spec/08
  *  `S08.31`): free agency's state, the next run and the claims due, with See them › to every team's
- *  claims on My team › Transactions when `claimsLink`, then Run waivers now, the secondary action, with its line; pressed, its confirm in its
+ *  claims at `claimsLink` (Transactions, or League settings for a commissioner with no team), then Run waivers now, the secondary action, with its line; pressed, its confirm in its
  *  place, counting the claims a run now would decide; in the lock, greyed with the lock's line. */
 export function WaiversPanel({
   waivers,
   runWaiversNow,
-  claimsLink = false,
+  claimsLink,
 }: {
   waivers: WaiversNow;
   runWaiversNow: LeagueGameweeksView["runWaiversNow"];
-  claimsLink?: boolean;
+  claimsLink?: EveryTeamClaimsLink;
 }) {
   const [confirming, setConfirming] = useState(false);
   const { busy, problem, run } = useChange();
@@ -42,7 +42,7 @@ export function WaiversPanel({
             <>
               <span className="text-figure">{figureWords(waivers.claimsDue)}</span>
               {claimsLink && (
-                <Link {...everyTeamClaimsLink} className="ml-2 inline-flex min-h-tap min-w-tap items-center lg:min-h-0 lg:min-w-0">
+                <Link {...claimsLink} className="ml-2 inline-flex min-h-tap min-w-tap items-center lg:min-h-0 lg:min-w-0">
                   {waiversFactWords.seeThem}
                 </Link>
               )}

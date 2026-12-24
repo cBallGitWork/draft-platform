@@ -7,12 +7,13 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it } from "vitest";
 import { runNowRefusals } from "../../../convex/waivers/waiverRunNow";
-import { COMMISSIONER_PATH, MY_TEAM_TRANSACTIONS_PATH } from "../../../src/frame/menu";
+import { COMMISSIONER_PATH, COMMISSIONER_SETTINGS_PATH, MY_TEAM_TRANSACTIONS_PATH } from "../../../src/frame/menu";
+import { CLAIMS_TITLE } from "../../../src/myTeam/claims/words";
 import { runNowWords, waiversFactWords, waiversPanelTitle } from "../../../src/gameweeks/words";
 import { whenWords } from "../../../src/shared/when/words";
 import { noFigureWords } from "../../../src/shared/words";
 import { CLAIMS_DUE, WAIVERS_NOW } from "../../support/src/gameweeks.harness";
-import { coCommissioned, commissioner, managerIn, openApp, panel } from "../../support/src/shell.harness";
+import { coCommissioned, commissioned, commissioner, managerIn, openApp, panel } from "../../support/src/shell.harness";
 
 const waivers = async () => within(await panel(waiversPanelTitle));
 /** A fact's value on the panel, by its label. */
@@ -78,11 +79,19 @@ it("S08.31 above the button, free agency's state, the next run and the claims du
   expect(await fact(waiversFactWords.claimsDue)).toBe(`${CLAIMS_DUE}${waiversFactWords.seeThem}`);
 });
 
-it("S08.31 See them › opens My team's Transactions on every team's claims", async () => {
-  openApp(COMMISSIONER_PATH, commissioner);
-  const link = (await waivers()).getByRole("link", { name: waiversFactWords.seeThem });
+const seeThem = async () => (await waivers()).getByRole("link", { name: waiversFactWords.seeThem }).getAttribute("href");
 
-  expect(link.getAttribute("href")).toBe(`${MY_TEAM_TRANSACTIONS_PATH}?claims=everyTeam`);
+it("S08.31 See them › opens My team's Transactions on every team's claims", async () => {
+  openApp(COMMISSIONER_PATH, managerIn(commissioned));
+  expect(await seeThem()).toBe(`${MY_TEAM_TRANSACTIONS_PATH}?claims=everyTeam`);
+});
+
+it("S08.31 for a commissioner who runs no team, See them › opens League settings' Waivers tab", async () => {
+  openApp(COMMISSIONER_PATH, commissioner);
+  expect(await seeThem()).toBe(`${COMMISSIONER_SETTINGS_PATH}#waivers`);
+
+  await userEvent.click((await waivers()).getByRole("link", { name: waiversFactWords.seeThem }));
+  expect(await panel(CLAIMS_TITLE)).toBeTruthy();
 });
 
 it("S08.31 free agency open, and a dash for the next run with none ahead", async () => {
