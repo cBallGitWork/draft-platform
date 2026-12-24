@@ -18,7 +18,7 @@ export const homeWords = "(H)";
 export const awayWords = "(A)";
 /** A match as its cell shows it: "CHE (H)". */
 export const nextFixtureShort = (opponentCode: string, home: boolean) => `${opponentCode} ${home ? homeWords : awayWords}`;
-/** A match cell waits for fixture difficulty (to-grill: Where fixture difficulty comes from). */
+/** A match cell waits for fixture difficulty (spec/12 S12.60). */
 export const difficultyNotRatedWords = `difficulty ${notYetWords}`;
 /** A match's or a fixture's score, the first side's then the other's: "2–1", or a matchup's
  *  points, which can fall below 0: "−2–5". */

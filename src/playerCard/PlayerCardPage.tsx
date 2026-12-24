@@ -99,7 +99,7 @@ function News({ card }: { card: PlayerCard }) {
 }
 
 /** His club's next fixtures in a single row (Craig, 7 Nov 2026), each cell's fill waiting for
- *  fixture difficulty (to-grill), so it is the placeholder's outline round the match. */
+ *  fixture difficulty (spec/12 S12.60), so it is the placeholder's outline round the match. */
 function NextFixtures({ card }: { card: PlayerCard }) {
   return (
     <Panel title={nextFixturesTitle(card.club.name)}>
