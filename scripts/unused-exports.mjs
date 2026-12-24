@@ -31,7 +31,7 @@ const REGISTRATIONS = new Set([
 /** Files Convex reads by their default export, and auth.ts, whose every export Convex Auth reads. */
 const CONVEX_DEFAULTS = new Set(["convex/crons.ts", "convex/http.ts", "convex/schema.ts", "convex/auth.config.ts"]);
 const CONVEX_AUTH = "convex/auth.ts";
-/** Convex's generated files, whose api.d.ts imports every module whole, so it reads as no one's use. */
+/** Convex's generated files, whose api.d.ts imports every module whole, so they'd read every export. */
 const CONVEX_GENERATED = "convex/_generated/";
 /** The folders the app, Convex and the scripts live in, each read for what it imports. */
 const APP_ROOTS = ["src", "convex", "scripts"];
