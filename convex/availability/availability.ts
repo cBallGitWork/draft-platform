@@ -74,14 +74,14 @@ export const set = mutation({
     if (kind !== undefined && given !== "out") throw new Error(`Only a player set out has an injury or suspension, never one set ${given ?? "back to the feed's"}`);
     await heldPlayerByCode(ctx, code, `No player with code ${code} is held, so his availability can't be set`);
     const row = await settingOf(ctx, code);
-    const sidelineKind = given === "out" ? (kind ?? "injury") : undefined;
+    const outFor = given === "out" ? (kind ?? "injury") : undefined;
     if (given === null) {
       if (row !== null) await ctx.db.delete("availabilitySettings", row._id);
     } else if (row === null) {
-      await ctx.db.insert("availabilitySettings", { code, availability: given, sidelineKind });
+      await ctx.db.insert("availabilitySettings", { code, availability: given, sidelineKind: outFor });
     } else {
       // Undefined takes off a kind he had while out.
-      await ctx.db.patch("availabilitySettings", row._id, { availability: given, sidelineKind });
+      await ctx.db.patch("availabilitySettings", row._id, { availability: given, sidelineKind: outFor });
     }
     return null;
   },
