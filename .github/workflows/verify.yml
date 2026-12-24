@@ -215,14 +215,13 @@ jobs:
           retention-days: 7
 
   # `npm run e2e`: the app in Chromium against a throwaway Convex server of the run's own, with the fake world and the
-  # seeded leagues (spec/20, S20.17; #3858). In smoke's image and on smoke's terms, skipped on a docs-only pull request.
+  # seeded leagues (spec/20, S20.17; #3858), skipped on a docs-only pull request. On the runner itself, not in smoke's
+  # image, which has no unzip for the server's download; Chromium is Playwright's download, its libraries the runner's own.
   e2e:
     needs: changes
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.code == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    container:
-      image: mcr.microsoft.com/playwright:v${{ needs.changes.outputs.playwright_version }}-noble
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
@@ -230,6 +229,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: npx playwright install chromium
       - run: npm run e2e
 
   # `npm run nightly`: the long suites (scripts/nightly.mjs), never on a pull request; it grows as builds add suites.
