@@ -3,7 +3,7 @@
 
 import { expect, type APIRequestContext, type Browser, type Page } from "@playwright/test";
 import { SIGN_IN_SUBJECT_START } from "../../convex/signIn/signInEmail";
-import { convex, E2E_ENV } from "../../scripts/e2e.mjs";
+import { convex, draftedLeague, E2E_ENV } from "../../scripts/e2e.mjs";
 import { FAKE_PATH, type CaughtEmail } from "../../scripts/fake-world.mjs";
 import { linkIn, newestMatch } from "../../scripts/sign-in-inbox.mjs";
 import { signOutWords } from "../../src/frame/words";
@@ -12,12 +12,18 @@ import { signInWords } from "../../src/signIn/words";
 /** Who a seed (`convex/e2e/seed.ts`) made. */
 export type E2ESeed = { leagueId: string; leagueName: string; admin: string; commissioner: string; managers: string[] };
 
+/** Who `convex/e2e/draftedLeague.ts` made: a drafted league's commissioner and bots. */
+export type DraftedSeed = Awaited<ReturnType<typeof draftedLeague>>;
+
 /** Who `convex/e2e/seed.ts` made for this run, and the bots of the league `convex/e2e/draftedLeague.ts` drafted. */
-export const e2eSeed: E2ESeed & { drafted: { leagueId: string; managers: string[] } } = JSON.parse(process.env[E2E_ENV.seed] ?? "{}");
+export const e2eSeed: E2ESeed & { drafted: DraftedSeed } = JSON.parse(process.env[E2E_ENV.seed] ?? "{}");
 
 /** A league and people of a test's own, seeded now: its sign-ins leave the run's seed inside
  *  ASKS_PER_HOUR, and its draft can start without changing the run's league. */
 export const newSeed = async (): Promise<E2ESeed> => JSON.parse(await convex(["run", "e2e/seed:seed"]));
+/** A drafted league of a test's own, made now and drafted to its end: its trades and bids leave the
+ *  run's drafted league as Tactics' test reads it. */
+export const newDrafted = (): Promise<DraftedSeed> => draftedLeague();
 const fakeWorld = process.env[E2E_ENV.fakeWorld];
 
 /** How long the caught email and the signed-in app may take: an action sends it, then Convex redeems the code. */
